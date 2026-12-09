@@ -18,6 +18,12 @@
 //   highest of NET_PARTS, netViewX's since F8: above the shell's release, index.html's stamp, until F8's release stamps it), main.js taking the network's parts (netGen, @netset,
 //   @netview-pane) and the Network tab as PANES' function (netRows), the data's recipe netGen's options, its test passing
 //   with the made network's checks (F8: tools/nets/netgen.mjs, madeFacts merged into FACTS and quoted);
+// - (S1) from the cell template (--cell --set body): the same, no cell left where the code names the set (the word stays in
+//   the prose: a cell story is about one), needs the cell parts' floor (PART_FLOOR's highest of CELL_PARTS), main.js taking
+//   the cell's parts (@cell-data, @cell, @cell-pane) and the Cell tab (its key parts, PANES' function cellRows), the params
+//   renamed (body_iso ...), the narration its four chapters' clock ([[0, 0], [66, 66]]), its test passing with the proteins
+//   read and placed as the story does and the made cell's numbers (tools/engine/cellk.mjs), which e3_story.js merges into
+//   FACTS and quotes; --cell refused beside --net;
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
 //   built and listed (the set's name is never a name the code binds; the review of F5);
 // - (T1) the story's words as data (src/text.json, English only, from the template): a second language added builds, a key
@@ -53,7 +59,9 @@ const shell = shellRelease(ROOT), ceiling = shell === null ? Infinity : shell;
 const has = k => fs.existsSync(path.join(R, 'packages', k));
 // (V3) the network parts' floor: a --net story's needs, which may be above this shell until V3's release (F8: the highest of
 // NET_PARTS', netViewX's since it changed in place, above netSet's)
-const { PART_FLOOR, NET_PARTS, LANG_PARTS } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = Math.max(...NET_PARTS.map(n => PART_FLOOR[n]));
+const { PART_FLOOR, NET_PARTS, LANG_PARTS, CELL_PARTS } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = Math.max(...NET_PARTS.map(n => PART_FLOOR[n]));
+// (S1) the cell parts' floor: a --cell story's needs, above this shell until S1's release stamps it
+const CELLF = Math.max(...CELL_PARTS.map(n => PART_FLOOR[n]));
 // (T1) the words parts' floor: every template's needs since the story's words are data (LANG_PARTS), above this shell until
 // T1's release stamps it
 const LANGF = Math.max(...LANG_PARTS.map(n => PART_FLOOR[n]));
@@ -73,6 +81,7 @@ for (const [args, re, what] of [
   [['newx', '--set', 'constructor'], /--set constructor: a name every object has/, 'a set\'s name every object has (constructor)'],
   [['panel'], /the key panel is fine, but the first set's name is made from it \(panel: the key without its dashes\), and that is a word the timeline .*--set <name>/, 'a key whose set\'s name (made from it) the timeline keeps: keep the key, give --set'],
   [['newx', '--frob'], /--frob: no such switch/, 'a switch it does not know'],
+  [['newx', '--cell', '--net'], /--net and --cell: one template at a time/, '--cell beside --net'],
 ]) {
   const r = node([NEW, ...args, '--root', R]);
   ok(r.code === 1 && re.test(r.out), `refused: ${what}`, r.out);
@@ -82,7 +91,7 @@ ok(fs.readdirSync(path.join(R, 'packages')).length === 0, 'the refused runs wrot
 // ---- one from each template
 const made = [];
 for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial network'], 'trialn', 'TRIALN_DATA', 'orb'], ['globex', ['--globe', '--set', 'world'], 'world', 'GLOBEX_DATA', 'earth'],
-  ['netx', ['--net', '--set', 'web'], 'web', 'NETX_DATA', 'net']]) {
+  ['netx', ['--net', '--set', 'web'], 'web', 'NETX_DATA', 'net'], ['cellx', ['--cell', '--set', 'body'], 'body', 'CELLX_DATA', 'cell']]) {
   const r = node([NEW, key, ...extra, '--root', R, '--build']), pkg = path.join(R, 'packages', key), src = path.join(pkg, 'src');
   ok(r.code === 0 && /^wrote \S*packages\/\w+\/: story\.json \(needs \d+: the lowest the template's parts allow\)/m.test(r.out) && new RegExp(`wrote \\S*packages/${key}/main\\.js`).test(r.out) && /packages\/index\.json written/.test(r.out), `${key}: written, built and listed (--build)`, r.out);
   if (!has(key)) continue;
@@ -92,14 +101,17 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   // 341: its controls described once in XDEF since F4, CTL_PARTS)
   // (V3: a network story needs the network parts' floor, NETF, which is above this shell until V3's release stamps it; a copy
   // never stamped holds no needs, so no ceiling then)
-  const top = Math.max(ceiling, LANGF, key === 'netx' ? NETF : 0);
+  const top = Math.max(ceiling, LANGF, key === 'netx' ? NETF : key === 'cellx' ? CELLF : 0), END = key === 'cellx' ? 66 : 40;
   ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= top, `${key}: story.json's key, list, engine and needs (341 to ${top === Infinity ? 'any: index.html never stamped' : top})`, JSON.stringify(sj));
   ok(key !== 'netx' || sj.needs === Math.max(NETF, LANGF), `${key}: needs the network parts' floor (PART_FLOOR's highest of NET_PARTS, ${NETF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
+  ok(key !== 'cellx' || sj.needs === Math.max(CELLF, LANGF), `${key}: needs the cell parts' floor (PART_FLOOR's highest of CELL_PARTS, ${CELLF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);
   ok(!fs.existsSync(path.join(src, 'sets', gone + '.js')) && !fs.existsSync(path.join(src, 'minis.js')), `${key}: no example set (sets/${gone}.js) and no minis.js left to delete`);
-  const left = textOf(src).filter(([, t]) => new RegExp(`\\b${gone}\\b|\\b${gone}_|YOURKEY`).test(t)).map(([f]) => f);
+  // (S1: "cell" is also the cell story's subject, in its words and comments: only where the code names the set)
+  const goneRe = key === 'cellx' ? /'cell'|"cell"|\bcell_|SETS\.cell\b|sets\/cell\.js|\{ cell: \{|scene\.cell\b|YOURKEY/ : new RegExp(`\\b${gone}\\b|\\b${gone}_|YOURKEY`);
+  const left = textOf(src).filter(([, t]) => goneRe.test(t)).map(([f]) => f);
   ok(!left.length, `${key}: the template's set's name (${gone}) and YOURKEY gone from every source`, left.join(' '));
   const T = f => fs.readFileSync(path.join(src, f), 'utf8');
   const M = fs.existsSync(path.join(pkg, 'main.js')) ? fs.readFileSync(path.join(pkg, 'main.js'), 'utf8') : '';
@@ -119,6 +131,18 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
     ok(!miss.length && /network: netRows/.test(T('engine/e4_explore.js')) && /param: 'web_node'/.test(T('engine/e4_explore.js')) && /'web_la', 'web_lb', 'web_sel', 'web_view'/.test(T('engine/e4_explore.js')),
       `${key}: main.js takes the network's parts (netGen, @netset, @netview-pane), PANES.network is netRows, the params renamed (web_node, web_la ...)`, miss.join(' '));
   }
+  // (S1) the cell story: its set on cellSet with the data's proteins and moves, main.js taking the cell's parts and the Cell
+  // tab (key parts, PANES' function cellRows), the set's params renamed in XDEF's fields, STEP and the timeline
+  if (key === 'cellx') {
+    const uses = [...M.matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/));
+    ok(/^SETS\.body = K => cellSet\(K, \{ proteins: CELLX_DATA\.proteins, moves: CELLX_DATA\.moves, /m.test(T('sets/body.js')) && /'body'\);$/m.test(T('sets/body.js')),
+      `${key}: SETS.body on cellSet, the data's proteins and moves`);
+    const miss = ['CELLK', 'BALLD', 'CELLD', 'cellSet', 'cellOk', 'cellOf', 'cellPress', 'cellRows', 'pickWith~3', 'pickPos~3', 'pickText~3', 'choosePick~3'].filter(n => !uses.includes(n));
+    const e4 = T('engine/e4_explore.js');
+    ok(!miss.length && /\['parts', T\('tab\.parts'\)\]/.test(e4) && /parts: cellRows \}/.test(e4) && /param: v => \(\{ body_iso: CELLK\.ix\(v\) \}\)/.test(e4) && /param: 'body_sel'/.test(e4) && /param: 'body_shell'/.test(e4)
+      && /param: 'body_move'/.test(e4) && /new Set\(\['body_iso', 'body_sel'\]\)/.test(e4) && /"body_org"/.test(T('timeline.json')) && /^const NARROW = \{ body: \{/m.test(T('engine/e3_story.js')),
+      `${key}: main.js takes the cell's parts (@cell-data, @cell, @cell-pane), the Cell tab keeps its key (parts: cellRows), the params renamed (body_iso, body_sel, body_shell, body_move, body_org; NARROW)`, miss.join(' '));
+  }
   let b = node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']);
   ok(b.code === 0 && /is up to date/.test(b.out) && /byte for byte/.test(b.out), `${key}: the build's --check passes`, b.out);
   b = node([path.join(src, 'build.mjs'), '--root', ROOT]);
@@ -129,23 +153,23 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   // there; the group @story-std reads it, tlNarration, and the build pastes it into TIMELINE)
   {
     const tl = JSON.parse(T('timeline.json')), n = tl.narration || {};
-    ok(JSON.stringify(n.sync) === '[[0,0],[40,40]]' && JSON.stringify(n.ends) === '{}' && n.about.includes(`node tools/voice/narrate.mjs ${key} writes`) && !/<key>/.test(T('timeline.json')),
-      `${key}: its timeline holds the narration's timing, the story's own clock ([[0, 0], [40, 40]], no ends), its words naming the story's key`, JSON.stringify(n));
+    ok(JSON.stringify(n.sync) === `[[0,0],[${END},${END}]]` && JSON.stringify(n.ends) === '{}' && n.about.includes(`node tools/voice/narrate.mjs ${key} writes`) && !/<key>/.test(T('timeline.json')),
+      `${key}: its timeline holds the narration's timing, the story's own clock ([[0, 0], [${END}, ${END}]], no ends), its words naming the story's key`, JSON.stringify(n));
     const tlm = /^const TIMELINE = (\{.*\});$/m.exec(M), uses = [...M.matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/));
-    ok(tlm && JSON.stringify(JSON.parse(tlm[1]).narration) === '{"sync":[[0,0],[40,40]],"ends":{}}' && uses.includes('tlNarration') && !uses.includes('NARRATION_SYNC') && !/^const NARRATION_(SYNC|ENDS)/m.test(T('engine/e3_story.js')),
+    ok(tlm && JSON.stringify(JSON.parse(tlm[1]).narration) === `{"sync":[[0,0],[${END},${END}]],"ends":{}}` && uses.includes('tlNarration') && !uses.includes('NARRATION_SYNC') && !/^const NARRATION_(SYNC|ENDS)/m.test(T('engine/e3_story.js')),
       `${key}: main.js takes tlNarration (the group @story-std) and its TIMELINE holds the narration; e3_story.js no table`);
     // the build refuses a narration whose last pair is not the story's end (the chapters lengthened, the pairs not), and a
     // timeline without one, saying what to write; the file put back as it was
     const file = path.join(src, 'timeline.json'), was = T('timeline.json');
-    const longer = JSON.parse(was); longer.chapters[longer.chapters.length - 1].b = 50;
+    const longer = JSON.parse(was), LONG = END + 10; longer.chapters[longer.chapters.length - 1].b = LONG;
     fs.writeFileSync(file, JSON.stringify(longer));
     let f = node([path.join(src, 'build.mjs'), '--root', ROOT]);
-    ok(f.code !== 0 && /narration\.sync ends at story 40 s, the last chapter \(\w+\) at 50 s: the last pair is the story's end \(with no recording yet, the story's own clock: \[\[0, 0\], \[50, 50\]\]/.test(f.out),
+    ok(f.code !== 0 && new RegExp(`narration\\.sync ends at story ${END} s, the last chapter \\(\\w+\\) at ${LONG} s: the last pair is the story's end \\(with no recording yet, the story's own clock: \\[\\[0, 0\\], \\[${LONG}, ${LONG}\\]\\]`).test(f.out),
       `${key}: the build refuses chapters that end after the narration's last pair, saying the pair to write`, f.out);
     const none = JSON.parse(was); delete none.narration;
     fs.writeFileSync(file, JSON.stringify(none));
     f = node([path.join(src, 'build.mjs'), '--root', ROOT]);
-    ok(f.code !== 0 && /src\/timeline\.json holds none: write its "narration" between "start" and "ev", "narration": \{ "sync": \[\[0, 0\], \[40, 40\]\], "ends": \{\} \}/.test(f.out),
+    ok(f.code !== 0 && f.out.includes(`src/timeline.json holds none: write its "narration" between "start" and "ev", "narration": { "sync": [[0, 0], [${END}, ${END}]], "ends": {} }`),
       `${key}: the build refuses a timeline without the narration, saying what to write`, f.out);
     fs.writeFileSync(file, was);
     f = node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']);
@@ -158,6 +182,11 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   if (key === 'netx') ok(/^ok {3}the made network has as many nodes as the recipe$/m.test(b.out) && /^ok {3}madeFacts: hubLinks is the most links any node has \(the hub\)$/m.test(b.out)
     && /^ {2}if \(NET\.deg\) Object\.assign\(FACTS, NETX_DATA\.madeFacts\(NET\.deg, NET\.hub\)\);$/m.test(T('engine/e3_story.js')) && /T\('title\.hub', FACTS\.hubLinks\)/.test(T('engine/e3_story.js')),
     `${key}: its test checks the made network's numbers (madeFacts), which e3_story.js merges into FACTS and quotes`, b.out);
+  // (S1) a cell story's test reads and places its proteins and makes the cell in Node (tools/engine/cellk.mjs); its words
+  // quote the made cell's numbers, merged into FACTS as buildStory begins
+  if (key === 'cellx') ok(/^ok {3}the proteins read as the story reads them \(CELLK\.parse\): 26$/m.test(b.out) && /^ok {3}the moves start where their proteins are \(1\)$/m.test(b.out) && /^ok {3}madeFacts: pores counts the nuclear pores of the made cell$/m.test(b.out)
+    && /^ {2}Object\.assign\(FACTS, CELLX_DATA\.madeFacts\(CELLK\.model\(\)\)\);$/m.test(T('engine/e3_story.js')) && /num\(FACTS\.pores\)/.test(T('engine/e3_story.js')),
+    `${key}: its test reads and places the proteins as the story does and checks the made cell's numbers (madeFacts), which e3_story.js merges into FACTS and quotes`, b.out);
   // (F8) the shared state's shape starts as a draft: a field added under the same COLLAB_V is recorded again, not refused,
   // until the story's first publication seals the record (publish.mjs); the file put back, the build current again
   {

@@ -1062,3 +1062,77 @@ const pickText = p => {
 // (V3) a pick clicked or pressed: NETV's press (a node selects it alone, or none when it was alone; the card's cross clears,
 // its link opens)
 function choosePick(p) { if (p && p.net) GL.sets[p.net].netv.press(p.h); }
+//#part cellOk
+// ======================================================== THE CELL TAB (S1) ==
+// (S1, 9 December 2026; tools/engine/SPEC.md, "The cell (S1)") a cell story's Cell tab, the group @cell-pane: one place
+// shown alone (chips: All and each place that holds a protein), the story's own switches as field rows (the skins, a move),
+// the protein selected and how to select one, and the proteins picked, pointed at and pressed (four pick parts in place of
+// @explore-std's stubs, which the story drops: -STEP -pickWith -pickPos -pickText -choosePick, writing its STEP). Its fields,
+// each optional (the tab shows a control only where its field is in XDEF): cellIso (str: a place's key, '' all; param v =>
+// ({ <set>_iso: CELLK.ix(v) })), cellSel (int: a protein's number, -1 none; param '<set>_sel'), cellShell (bool, a switch;
+// param '<set>_shell') and cellMove (bool, a switch; param '<set>_move'), all outcomes, so a shared room sees one view and
+// one selection. One cell a story's tab: the first set of SET_ORDER that is a cell set (cellSet). The rows' words are the
+// engine's, in English (as the Network tab's)
+// cellOk: the tests of the Cell tab's fields, for XDEF's ok: a place's key ('' none), a protein's number (-1 none)
+const cellOk = { place: s => s === '' || CELLK.ix(s) >= 0, prot: i => i >= -1 && i < 65536 };
+//#part cellOf
+// (S1) the cell set the Cell tab drives: the first of SET_ORDER that is a cell set -> its cellv (cellSet), or null
+const cellOf = () => { for (const k of SET_ORDER) { const s = GL.sets && GL.sets[k]; if (s && s.cellv) return s.cellv; } return null; };
+//#part cellPress
+// (S1) a place's chip pressed: that place shown alone, or all again when it was ('' for All), set by hand
+function cellPress(q) {
+  const c = cellOf();
+  xSet('cellIso', X.cellIso === q ? '' : q, true);
+  if (c && typeof sfxAct === 'function') sfxAct('step', c.key, null);
+  renderAll();
+}
+//#part cellRows
+// (S1) the Cell tab's rows, for PANES: { parts: cellRows } (or () => [...cellRows(), ...rows of the story's own]): the places as
+// chips where XDEF has cellIso (All, then each place that holds a protein, in its colour), the switches cellShell and
+// cellMove as field rows where XDEF has them, then the protein selected (its name and what it does; then its places in this
+// map, a place a move of it ends in said apart) or how to select one
+function cellRows() {
+  const c = cellOf();
+  if (!c) return [{ sub: 'The cell is being made...', px: 24, lh: 34, lines: 2 }];
+  const out = [];
+  if (xOf('cellIso')) out.push({ head: 'Show one place', chips: [{ id: 'cell:all', label: 'All', on: !X.cellIso, act: () => cellPress('') }]
+    .concat(c.used.map(q => ({ id: 'cell:' + q, label: CELLK.PLACES[CELLK.ix(q)][2], on: X.cellIso === q, col: CELLK.hex(q), act: () => cellPress(q) }))), px: 22, h: 46, gap: 12 });
+  for (const f of ['cellShell', 'cellMove']) if (xOf(f) && TOGGLE[f] !== undefined) out.push({ field: f });
+  const i = xOf('cellSel') ? X.cellSel : -1, p = i >= 0 ? c.P[i] : null;
+  if (!p) { out.push({ sub: xOf('cellSel') ? 'Point at a protein for its name; press it to select it.' : 'Point at a protein for its name.', px: 22, lh: 30, lines: 2, gap: 12 }); return out; }
+  // (its name and what it does, cut at three lines on the headset's panel; its places on a row of their own, never cut: a
+  // place a move of it ends in said apart, since its balls there show only once the move has brought them)
+  const nm = q => CELLK.PLACES[CELLK.ix(q)][1].toLowerCase(), to = (c.M || []).filter(m => m.prot === i).map(m => m.to);
+  const here = p.at.map(a => a.place).filter(q => !to.includes(q)), there = p.at.map(a => a.place).filter(q => to.includes(q));
+  out.push({ sub: `Selected: ${p.sym}, ${p.name}: ${p.what}`, px: 22, lh: 30, lines: 3, gap: 4 });
+  out.push({ sub: `In this map: ${here.map(nm).join(', ')}.` + (there.length ? ` Once it has moved: ${there.map(nm).join(', ')}.` : ''), px: 22, lh: 30, lines: 2, gap: 12 });
+  return out;
+}
+//#part pickWith~3
+// (S1) what a ray (a THREE.Raycaster in world coordinates) points at in the cell on show in explore mode: a protein's ball
+// (BALLD's pick: { cell, i, p }), or null. The ray's distance stays out: the headset's tip keys on the pick's JSON, and a
+// distance that shakes with the hand would redraw and upload the tip's canvas every 100 ms while one ball is pointed at
+function pickWith(rc) {
+  const c = cellOf();
+  if (!c || APP.mode !== 'explore' || X.scene !== c.key) return null;
+  const h = c.hit(rc);
+  return h ? { cell: c.key, i: h.i, p: h.p } : null;
+}
+//#part pickPos~3
+// (S1) where a pick is, in its set's own frame (the headset's ray and tip): its ball's middle
+function pickPos(p) { return p && p.cell ? GL.sets[p.cell].cellv.pos(p.i) : null; }
+//#part pickText~3
+// (S1) a pick's tip: the protein's symbol, then its name, what it does and its places
+const pickText = p => {
+  if (!p || !p.cell) return ['', ''];
+  const q = GL.sets[p.cell].cellv.P[p.p];
+  return q ? [q.sym, `${q.name}: ${q.what} · ${q.at.map(a => CELLK.PLACES[CELLK.ix(a.place)][2]).join(', ')}`] : ['', ''];
+};
+//#part choosePick~3
+// (S1) a pick clicked or pressed: its protein selected (cellSel, by hand), or none when it was
+function choosePick(p) {
+  if (!p || !p.cell || !xOf('cellSel')) return;
+  xSet('cellSel', X.cellSel === p.p ? -1 : p.p, true);
+  if (typeof sfxAct === 'function') sfxAct('pick', p.cell, null);
+  renderAll();
+}

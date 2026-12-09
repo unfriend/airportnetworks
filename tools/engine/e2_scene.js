@@ -4259,3 +4259,238 @@ function applyCamera(v) {
   const { C, T, up } = globePose(c[0], c[1], (c[2] + 1) * (GL.fit || 1) - 1, c[3], c[4]);
   GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
 }
+//#part CELLD
+// ============================================================ A CELL DRAWN ==
+// (S1, 9 December 2026; tools/engine/SPEC.md, "The cell (S1)") the cell's skins, drawn once from CELLK's model: the shader
+// both cells drew them with (ppicell's and spatial's shellMaterial: a lit rim, see-through, no depth written; the ER's
+// sheets perforated by CELLK's erMask, the mitochondria's cristae), the copies of each organelle merged into one geometry
+// (mergeCopies), so a skin is one draw: the plasma membrane, the nucleus, its pores, the nucleolus, the ER, the Golgi, the
+// mitochondria (an outer and an inner membrane), the lysosomes, endosomes and peroxisomes, the centrosome, and the
+// cytoskeleton (one LineSegments: microtubules and an actin web under the membrane). 12 draws; at the default detail 0.5
+// (the exposome's halved spheres) 28,024 triangles, at 1 (the segments the two cells use) 115,584 (CELLK.tris). Small skins and the ER
+// draw their front faces only (spatial's: headsets are short of fill), the membrane, the nucleus and the Golgi both.
+// CELLD.skins(K, set, C, o) -> { group, orgs (by CELLK.ORGS' key: the materials of that organelle), objs (by key: its
+//   meshes and lines), mats, alpha(key, a) (an organelle's strength, 0 to 1: its materials' uK; at 0 its draws hidden, no
+//   call spent on what is not yet shown), tris }; o: { detail (0.5), pores (true), cytosk (true) }. The materials take the
+//   set's fade (set.uA) and go into set.mats
+const CELLD = (() => {
+  // (the shell material: rgb as a GLSL vec3's text, its alpha at the middle and the rim; kind 'er' or 'mito')
+  function shell(set, rgb, a0, a1, kind, front) {
+    const defs = kind === 'er' ? '#define ER\n' : kind === 'mito' ? '#define MITO\n' : '', own = !!kind;
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uL: { value: new THREE.Vector3(0, 0, 1) }, uA: set.uA, uK: { value: 1 }, uG: { value: new THREE.Vector3(0, 1, 0) } },
+      transparent: true, depthWrite: false, side: front ? THREE.FrontSide : THREE.DoubleSide,
+      vertexShader: (own ? 'attribute vec3 aO; attribute float aP; varying float vP;\n' : '') + `varying vec3 vN, vW, vO;
+void main() { vO = ${own ? 'aO' : 'position'};${own ? ' vP = aP;' : ''} vN = normalize((modelMatrix * vec4(normal, 0.0)).xyz); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: defs + (own ? 'varying float vP;\n' : '') + `uniform vec3 uL, uG; uniform float uA, uK; varying vec3 vN, vW, vO;
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+  float rim = pow(1.0 - abs(dot(n, v)), 2.5);
+  float lit = 0.75 + 0.25 * max(dot(n, uL), 0.0);
+  float a = ${a0} + ${a1} * rim;
+  vec3 col = vec3(${rgb}) * lit;
+#ifdef ER
+  vec3 d = normalize(vO);
+  float k = vP;
+  float m = sin(5.3 * d.x + 1.7 * k + 0.3) * sin(4.1 * d.y - 0.9 * k + 1.1) * sin(4.7 * d.z + 2.3 * k + 0.5)
+    + 0.45 * sin(9.1 * d.x - 6.3 * d.z + 3.1 * k) * sin(7.7 * d.y + 5.2 * d.x - 1.3 * k) + 0.18 - max(0.0, dot(d, uG) - 0.72) * 6.0;
+  float sheet = smoothstep(0.0, 0.06, m);
+  if (sheet < 0.01) discard;
+  float edge = 1.0 - smoothstep(0.06, 0.24, m);
+  a = (a + 0.07 * edge) * sheet;
+  col += vec3(0.2, 0.45, 0.3) * edge * 0.35;
+#endif
+#ifdef MITO
+  float x = vO.x / vP;
+  float crista = 1.0 - smoothstep(0.0, 0.16, abs(fract(x * 4.5 + 0.5) - 0.5) * 2.0);
+  a += 0.16 * crista * (1.0 - abs(x));
+  col += vec3(0.4, 0.15, 0.1) * crista;
+#endif
+  gl_FragColor = vec4(col, a * uA * uK);
+}`,
+    });
+    set.mats.push(m);
+    return m;
+  }
+  // copies of geometries merged into one, each vertex keeping its own coordinates (aO: scaled, not turned or moved, as the
+  // two cells scaled their geometry first: a mitochondrion's x over its length aP runs -1 to 1, its cristae's) and its
+  // copy's number (aP: the ER's sheet, a mitochondrion's length) where own; { geo, pos, quat, scale, k }
+  function merge(list, own) {
+    let nv = 0, ni = 0;
+    for (const o of list) { nv += o.geo.attributes.position.count; ni += o.geo.index.count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), O = own ? new Float32Array(nv * 3) : null, A = own ? new Float32Array(nv) : null, I = new Uint32Array(ni);
+    const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s1 = new THREE.Vector3(1, 1, 1);
+    let ov = 0, oi = 0;
+    for (const o of list) {
+      const g = o.geo, gp = g.attributes.position, gn = g.attributes.normal, sc = o.scale || s1;
+      m.compose(o.pos ? p0.set(o.pos[0], o.pos[1], o.pos[2]) : p0.set(0, 0, 0), o.quat || q0, o.scale || s1);
+      nm.getNormalMatrix(m);
+      for (let i = 0; i < gp.count; i++) {
+        const j = 3 * (ov + i);
+        v.fromBufferAttribute(gp, i); if (O) { O[j] = v.x * sc.x; O[j + 1] = v.y * sc.y; O[j + 2] = v.z * sc.z; A[ov + i] = o.k || 0; }
+        v.applyMatrix4(m); P[j] = v.x; P[j + 1] = v.y; P[j + 2] = v.z;
+        v.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize(); N[j] = v.x; N[j + 1] = v.y; N[j + 2] = v.z;
+      }
+      for (let i = 0; i < g.index.count; i++) I[oi + i] = g.index.array[i] + ov;
+      ov += gp.count; oi += g.index.count;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    if (own) { g.setAttribute('aO', new THREE.BufferAttribute(O, 3)); g.setAttribute('aP', new THREE.BufferAttribute(A, 1)); }
+    g.setIndex(new THREE.BufferAttribute(I, 1));
+    return g;
+  }
+  function skins(K, set, C, o) {
+    o = o || {};
+    const S = CELLK.SEG(o.detail), group = new THREE.Group(), orgs = {}, objs = {}, all = [], MITO_IN = 0.72;
+    for (const [k] of CELLK.ORGS) { orgs[k] = []; objs[k] = []; }
+    let tris = 0;
+    const add = (g, mat, org, order) => {
+      const m = new THREE.Mesh(g, mat);
+      m.renderOrder = order; m.matrixAutoUpdate = false; m.updateMatrix();
+      group.add(m); orgs[org].push(mat); objs[org].push(m); if (!all.includes(mat)) all.push(mat);
+      tris += g.index ? g.index.count / 3 : 0;
+      return m;
+    };
+    const V = (a, b, c) => new THREE.Vector3(a, b, c), sphere = (r, [w, h], t0, tl) => new THREE.SphereGeometry(r, w, h, 0, Math.PI * 2, t0 || 0, tl === undefined ? Math.PI : tl);
+    const pmG = sphere(1, S.pm); pmG.scale(C.pm[0], C.pm[1], C.pm[2]); pmG.computeVertexNormals();
+    add(pmG, shell(set, '0.35, 0.75, 0.95', 0.02, 0.40), 'pm', 1);
+    add(merge([{ geo: sphere(C.nuc.r, S.nuc), pos: C.nuc.c }]), shell(set, '0.66, 0.54, 1.0', 0.045, 0.5), 'nuc', 1);
+    if (o.pores !== false && C.pores.length) {
+      const tor = new THREE.TorusGeometry(0.0125, 0.0035, S.pore[0], S.pore[1]), z = V(0, 0, 1);
+      add(merge(C.pores.map(d => ({ geo: tor, pos: [C.nuc.c[0] + d[0] * C.nuc.r, C.nuc.c[1] + d[1] * C.nuc.r, C.nuc.c[2] + d[2] * C.nuc.r], quat: new THREE.Quaternion().setFromUnitVectors(z, V(d[0], d[1], d[2])) }))),
+        shell(set, '0.55, 0.68, 1.0', 0.35, 0.4, '', true), 'nuc', 2);
+    }
+    add(merge([{ geo: sphere(C.nucl.r, S.nucl), pos: C.nucl.c }]), shell(set, '0.95, 0.6, 1.0', 0.12, 0.45, '', true), 'nucl', 2);
+    const erM = shell(set, '0.3, 0.9, 0.6', 0.04, 0.27, 'er', true);
+    erM.uniforms.uG.value.set(C.gdir[0], C.gdir[1], C.gdir[2]);
+    add(merge(C.er.r.map((r, k) => ({ geo: sphere(r, S.er), pos: C.nuc.c, k })), true), erM, 'er', 3);
+    const gq = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(C.gdir[0], C.gdir[1], C.gdir[2]));
+    add(merge(C.golgi.r.map((r, k) => ({ geo: sphere(r, S.golgi, 0, C.golgi.ang[k]), pos: C.nuc.c, quat: gq }))), shell(set, '1.0, 0.64, 0.25', 0.12, 0.48), 'golgi', 4);
+    // (each mitochondrion's two membranes: the outer skin and an inner one, MITO_IN of its size)
+    const mg = sphere(1, S.mito);
+    add(merge(C.mitos.flatMap(m => [1, MITO_IN].map(f => ({ geo: mg, pos: m.c, scale: V(m.a * f, m.b * f, m.b * f), quat: new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), V(m.axis[0], m.axis[1], m.axis[2])), k: m.a * f }))), true),
+      shell(set, '1.0, 0.42, 0.36', 0.07, 0.5, 'mito', true), 'mito', 5);
+    const ball = sphere(1, S.ball);
+    const balls = (list, rgb, a0, a1, org, order) => add(merge(list.map(b => ({ geo: ball, pos: b.c, scale: V(b.r, b.r, b.r) }))), shell(set, rgb, a0, a1, '', true), org, order);
+    balls(C.lysos, '1.0, 0.4, 0.78', 0.14, 0.5, 'lyso', 6);
+    balls(C.endos, '0.2, 0.88, 0.82', 0.08, 0.5, 'endo', 7);
+    balls(C.peroxs, '0.78, 0.95, 0.3', 0.16, 0.5, 'perox', 8);
+    // (the centrosome: two centrioles at right angles; the cytoskeleton: microtubules from it, an actin web under the membrane)
+    const cg = new THREE.CylinderGeometry(0.007, 0.007, 0.03, S.centro[0], 1), c = C.centro;
+    add(merge([{ geo: cg, pos: c }, { geo: cg, pos: [c[0] + 0.012, c[1], c[2] + 0.01], quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.4)) }]),
+      shell(set, '0.85, 0.9, 1.0', 0.35, 0.4, '', true), 'cytosk', 9);
+    if (o.cytosk !== false) {
+      const seg = [], ar = CELLK.rng(41), v3 = K.v3;
+      for (const m of C.mts) for (let k = 0; k < m.length - 1; k++) seg.push(...m[k], ...m[k + 1]);
+      for (let i = 0; i < 520; i++) {
+        const z = ar() * 2 - 1, t = ar() * Math.PI * 2, s = Math.sqrt(1 - z * z), p = [s * Math.cos(t), z, s * Math.sin(t)];
+        const q = v3.mul(p, (0.935 + 0.02 * ar()) / C.eScale(p)), n = v3.norm(q), d = v3.norm(Math.abs(n[0]) < 0.9 ? v3.cross(n, [1, 0, 0]) : v3.cross(n, [0, 1, 0])), b2 = v3.cross(n, d), a = ar() * Math.PI, L = 0.03 + 0.05 * ar();
+        const w = v3.add(v3.mul(d, Math.cos(a)), v3.mul(b2, Math.sin(a)));
+        seg.push(...v3.sub(q, v3.mul(w, L / 2)), ...v3.add(q, v3.mul(w, L / 2)));
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(seg), 3));
+      const mat = new THREE.ShaderMaterial({ uniforms: { uA: set.uA, uK: { value: 1 } }, transparent: true, depthWrite: false,
+        vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform float uA, uK; void main() { gl_FragColor = vec4(0.75, 0.82, 0.9, 0.16 * uA * uK); }' });
+      set.mats.push(mat);
+      const ls = new THREE.LineSegments(g, mat);
+      ls.renderOrder = 3; ls.matrixAutoUpdate = false; ls.updateMatrix();
+      group.add(ls); orgs.cytosk.push(mat); objs.cytosk.push(ls); all.push(mat);
+    }
+    const alpha = (k, a) => { const M = orgs[k], J = objs[k]; for (let i = 0; i < M.length; i++) M[i].uniforms.uK.value = a; for (let i = 0; i < J.length; i++) J[i].visible = a > 0; };
+    return { group, orgs, objs, mats: all, alpha, tris };
+  }
+  return { shell, merge, skins };
+})();
+//#part cellSet
+// (S1) the cell as a story's set: SETS.cell = K => cellSet(K, { proteins: YOURKEY_DATA.proteins, per: 6, moves: [...] },
+// 'cell'). Its options: proteins (CELLK.parse's lines, or its list), per (balls a protein in each of its places: 6), size
+// (a ball's radius: 0.013, the cell's radius 1), seed (the spots' salt: 1), moves (CELLK.moves' list: [{ sym, from, to, at }]),
+// detail (the skins': 0.5), pores, cytosk (false: none), cell (CELLK.model's options), way (the balls' BALLD way: 'ico80', real
+// spheres, up to spheres balls, else 'imp'), spheres (that count: DRAW.spheres80, 10,000, measured for balls alone; a
+// story or a bench A/B lowers it should the skins and the balls together go over the frame). The proteins are one draw (BALLD), coloured by their place. The set (k
+// its key): params <k>_shell (the skins' strength, 0 to 1), <k>_org (the organelles revealed in CELLK.ORGS' order, 0 to
+// 10, each easing in over one: 1 the membrane alone), <k>_prot (the proteins revealed, 0 to 1, each at its turn), <k>_iso
+// (a place's number, CELLK.ix: its proteins and its organelle bright, the rest dim; -1 none: a step param), <k>_sel (a
+// protein's number in the list: its balls larger and bright, the rest dim; -1 none: a step param) and <k>_move (0 to 1: the
+// moves, each over its own stretch of it, seekable); update(S, t) depends only on these. Anchors: centre, each organelle
+// (pm, nuc, nucl, ne, er, golgi, mito, lyso, endo, perox, cytosk, centro), sel (the selected protein's first ball, where
+// it is now) and mover (the first move's first traveller, where it is now). Views: default (the whole cell), close and
+// nucleus. keepClear (the skins, not the balls: inside the membrane). cellv: the Cell tab's hold on it (@cell-pane:
+// { key, P, L, C, used, hit(rc) -> { i, p, t } or null, pos(i) -> [x, y, z] in the set's frame }). A set's controls: its view
+function cellSet(K, O, name) {
+  const { clamp } = K, k = name || 'cell', set = K.newSet(k);
+  O = O || {};
+  const C = CELLK.model(O.cell || {}), P = typeof O.proteins === 'string' ? CELLK.parse(O.proteins) : O.proteins || [];
+  const L = CELLK.layout(C, P, { per: O.per, size: O.size, seed: O.seed }), M = CELLK.moves(C, L, P, O.moves || []), A = CELLK.anchors(C);
+  const sk = CELLD.skins(K, set, C, { detail: O.detail, pores: O.pores, cytosk: O.cytosk });
+  set.group.add(sk.group);
+  // the proteins: one draw, real spheres while few
+  const lim = O.spheres !== undefined ? O.spheres : (typeof DRAW === 'object' && DRAW && DRAW.spheres80) || BALLD.DEF.spheres80, NORG = CELLK.ORGS.length;
+  const B = BALLD.make({ n: Math.max(1, L.n), count: L.n, ball: L.ball.slice(), way: O.way || (L.n <= lim ? 'ico80' : 'imp'), set, name: k + ':proteins' });
+  set.group.add(B.group);
+  // (each ball's travel: -1 none, else its move; the balls a move ends on, hidden while it moves)
+  const mvOf = new Int16Array(L.n).fill(-1), endOf = new Int16Array(L.n).fill(-1);
+  M.forEach((m, j) => { for (let i = 0; i < m.count; i++) mvOf[m.first + i] = j; for (let i = 0; i < m.toN; i++) endOf[m.to0 + i] = j; });
+  const COL = CELLK.PLACES.map(p => p[3]), toIx = M.map(m => CELLK.ix(m.to));
+  const byte = s => (s >= 1 ? 255 : s <= 0 ? 0 : Math.max(1, Math.round(s * 127)));
+  // (what was drawn last: the colours and sizes are written again only when one of these changed)
+  const last = [NaN, NaN, NaN, NaN];
+  let mvU = -1;
+  function paint(pr, iso, sel, u) {
+    for (let i = 0; i < L.n; i++) {
+      let q = L.place[i], c = COL[q], s = clamp((pr * 1.15 - L.rand[i]) / 0.15, 0, 1), r = c[0], g = c[1], b = c[2];
+      const j = mvOf[i];
+      if (j >= 0) {   // (a traveller: its colour turns to its new place's as it passes the middle of its way; no new array)
+        const w = CELLK.moveU(M[j], u, L.rand[i]), q2 = toIx[j], c2 = COL[q2];
+        if (w >= 0.6) q = q2;
+        if (w > 0 && w < 1) { const f = clamp((w - 0.3) / 0.4, 0, 1); r += (c2[0] - r) * f; g += (c2[1] - g) * f; b += (c2[2] - b) * f; } else if (w >= 1) { r = c2[0]; g = c2[1]; b = c2[2]; }
+      } else if (endOf[i] >= 0) s = 0;
+      let k2 = 1;
+      if (iso >= 0 && q !== iso) { k2 = 0.25; s *= 0.35; }
+      const mine = sel >= 0 && L.prot[i] === sel;
+      if (sel >= 0 && !mine) k2 *= 0.4;
+      const lift = mine ? 0.35 : 0;
+      B.color(i, Math.min(1, r * k2 + lift), Math.min(1, g * k2 + lift), Math.min(1, b * k2 + lift));
+      B.show(i, byte(s));
+      B.ball[4 * i + 3] = L.size * (mine ? 1.6 : 1);
+    }
+    B.tinted(); B.moved();
+  }
+  let selNow = -1, uNow = 0;
+  // (each anchor its own array, written in place: one caller holding sel and mover sees both)
+  const _s = [0, 0, 0], _m = [0, 0, 0];
+  const ballAt = (i, a) => { a[0] = B.ball[4 * i]; a[1] = B.ball[4 * i + 1]; a[2] = B.ball[4 * i + 2]; return a; };
+  const anchors = Object.assign({}, A, {
+    sel: () => (selNow >= 0 && L.of[selNow] && L.of[selNow][1] ? ballAt(L.of[selNow][0], _s) : A.centre),
+    mover: () => (M.length && M[0].count ? ballAt(M[0].first, _m) : A.centre),
+  });
+  const p = {};
+  p[k + '_a'] = 0; p[k + '_shell'] = 1; p[k + '_org'] = CELLK.ORGS.length; p[k + '_prot'] = 1; p[k + '_iso'] = -1; p[k + '_sel'] = -1; p[k + '_move'] = 0;
+  const views = { default: [20, 12, 3.4, 0, 0, 0], close: [30, 8, 2.3, 0, 0, 0], nucleus: [25, 10, 1.5, C.nuc.c[0], C.nuc.c[1], C.nuc.c[2]] };
+  return Object.assign(set, {
+    params: p,
+    update(S) {
+      const sh = clamp(S[k + '_shell'], 0, 1), org = S[k + '_org'], iso = Math.round(S[k + '_iso']), io = iso >= 0 && iso < CELLK.PLACES.length ? CELLK.org(CELLK.PLACES[iso][0]) : -1;
+      for (let j = 0; j < NORG; j++) sk.alpha(CELLK.ORGS[j][0], sh * clamp(org - j, 0, 1) * (iso >= 0 && j !== io ? 0.3 : 1));
+      const pr = clamp(S[k + '_prot'], 0, 1), sel = Math.round(S[k + '_sel']), u = clamp(S[k + '_move'] || 0, 0, 1);
+      selNow = sel >= 0 && sel < P.length ? sel : -1; uNow = u;
+      if (u !== mvU) { for (let j = 0; j < M.length; j++) { const m = M[j]; CELLK.moveAt(C, L, m, u, B.ball); B.moved(m.first, m.count); } mvU = u; }
+      if (pr !== last[0] || iso !== last[1] || selNow !== last[2] || u !== last[3]) { last[0] = pr; last[1] = iso; last[2] = selNow; last[3] = u; paint(pr, iso, selNow, u); }
+      B.group.visible = pr > 0;
+    },
+    anchors, labels: [],
+    // (the skins kept clear of your head; the balls, inside the membrane, not sampled)
+    keepClear: o => (B.objects().includes(o) ? () => false : null),
+    cam: views,
+    controls: [{ key: 'view', label: 'View', options: [['default', 'Whole'], ['close', 'Close'], ['nucleus', 'Nucleus']] }],
+    explore() { return { [k + '_org']: CELLK.ORGS.length, [k + '_prot']: 1 }; },
+    cellv: {
+      key: k, P, L, C, M, used: L.used, balls: B, tris: () => sk.tris + B.stats().tris,
+      hit: rc => { if (!set.group.visible || !B.group.visible) return null; const h = B.pick(rc.ray.origin, rc.ray.direction); return h.i >= 0 ? { i: h.i, p: L.prot[h.i], t: h.t } : null; },
+      pos: i => ballAt(i, [0, 0, 0]),
+    },
+  });
+}

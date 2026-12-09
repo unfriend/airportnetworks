@@ -1,19 +1,20 @@
 // A new story package from the template (F5, 8 December 2026: the trial of that day copied the template by hand, renamed
 // its example set in five places of four files and could delete nothing; tools/packages/AUTHORING.md, "Quick start").
-// usage (from anywhere): node tools/packages/new.mjs <key> [--globe | --net] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
+// usage (from anywhere): node tools/packages/new.mjs <key> [--globe | --net | --cell] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
 // It writes packages/<key>/ in the app's folder (the folder this tool is in, or --root's: a copy elsewhere, a test's):
 //   story.json   the key, the title (--title, else FILL IN), "list": "hidden", "engine": 1, needs the lowest the
 //                template's parts allow (the build's floor, tools/engine/story.mjs needsFloor; the shell's release,
 //                index.html's stamp, if it cannot be read), the fields only you know saying FILL IN (check.mjs warns while one does)
 //   README.md    who made it, what it shows, its data and the permission to show it: FILL IN
 //   src/         the template's (tools/packages/template, template-globe with --globe, template-net with --net: V3, 9
-//                December 2026, a network on the shared viewer made from a seed) build.mjs, timeline.json and
+//                December 2026, a network on the shared viewer made from a seed; template-cell with --cell: S1, 9
+//                December 2026, a cell on the shared parts with proteins placed where each is documented) build.mjs, timeline.json and
 //                engine files, its set as sets/<set>.js and its data as sets/data.js, with the story's key and the set's
 //                name put in everywhere (build.mjs's SETS, from which the build writes SET_ORDER, NARROW, SCENES, the
 //                timeline, the set's params, the data's <KEY>_DATA): nothing left to rename or delete; src/README.md (what each file is for) and
 //                src/test-data.mjs (the story's own test of its data, a start)
 // --set <name>: the first set's name (a lower-case letter, then letters or digits; unsaid: the key without its dashes, or
-// earth with --globe, net with --net). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
+// earth with --globe, net with --net, cell with --cell). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
 // --root), the only file it writes outside packages/<key>/. It refuses, writing nothing: a key that is not one (a lower-case
 // letter, then 1 to 30 lower-case letters, digits or -), one the app has (stories/list.js, a story in packages/: the app
 // this tool is in, with --root too, since a story made in a copy is meant to come into the app, where that key is taken),
@@ -28,7 +29,7 @@ import { shellRelease } from '../lib/shell.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(here, '..', '..');
 const A = process.argv.slice(2), val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
-const VALUED = ['--set', '--title', '--root'], FLAGS = ['--globe', '--net', '--build', '--help', '-h'];
+const VALUED = ['--set', '--title', '--root'], FLAGS = ['--globe', '--net', '--cell', '--build', '--help', '-h'];
 const fail = m => { console.log(m); process.exit(1); };
 if (A.includes('--help') || A.includes('-h') || !A.length) {
   const t = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
@@ -37,16 +38,16 @@ if (A.includes('--help') || A.includes('-h') || !A.length) {
 }
 for (let i = 0; i < A.length; i++) {
   if (VALUED.includes(A[i])) { if (A[i + 1] === undefined || A[i + 1].startsWith('--')) fail(`${A[i]} wants a value`); i++; continue; }
-  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) fail(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 3)].join(' ')})`);
+  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) fail(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 4)].join(' ')})`);
 }
 const key = A.find((a, i) => !a.startsWith('-') && !VALUED.includes(A[i - 1]));
-const GLOBE = A.includes('--globe'), NETT = A.includes('--net'), ROOT = path.resolve(val('--root') || APP);
-if (GLOBE && NETT) fail('--globe and --net: one template at a time (a globe story or a network story)');
-const TPL_DIR = GLOBE ? 'template-globe' : NETT ? 'template-net' : 'template', TPL = path.join(here, TPL_DIR);
-const TPL_SET = GLOBE ? 'earth' : NETT ? 'net' : 'orb';
+const GLOBE = A.includes('--globe'), NETT = A.includes('--net'), CELLT = A.includes('--cell'), ROOT = path.resolve(val('--root') || APP);
+if (GLOBE + NETT + CELLT > 1) fail(`${['--globe', '--net', '--cell'].filter(f => A.includes(f)).join(' and ')}: one template at a time (a globe story, a network story or a cell story)`);
+const TPL_DIR = GLOBE ? 'template-globe' : NETT ? 'template-net' : CELLT ? 'template-cell' : 'template', TPL = path.join(here, TPL_DIR);
+const TPL_SET = GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : 'orb';
 
 // ---- the key and the set's name, checked before anything is written
-if (!key) fail('usage: node tools/packages/new.mjs <key> [--globe | --net] [--set <name>] [--title "<title>"] [--build] [--root <dir>]');
+if (!key) fail('usage: node tools/packages/new.mjs <key> [--globe | --net | --cell] [--set <name>] [--title "<title>"] [--build] [--root <dir>]');
 if (!/^[a-z][a-z0-9-]{1,30}$/.test(key)) fail(`${key} is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or - (tools/packages/SPEC.md, "story.json")`);
 const ctx = { self: {} };
 vm.runInNewContext(fs.readFileSync(path.join(APP, 'stories', 'list.js'), 'utf8'), ctx, { filename: 'stories/list.js' });
@@ -68,7 +69,7 @@ const JS_WORDS = new Set(('break case catch class const continue debugger defaul
   + 'import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package '
   + 'private protected public await arguments eval').split(' '));
 const NOT_SET = new Set(['camera', 'panel', 'labels', 'sound', 'globe', 'data', 'constructor']);
-const set = val('--set') || (GLOBE ? 'earth' : NETT ? 'net' : key.replace(/-/g, ''));
+const set = val('--set') || (GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : key.replace(/-/g, ''));
 if (!/^[a-z][a-z0-9]{0,23}$/.test(set)) fail(`--set ${set}: a set's name is a lower-case letter, then up to 23 lower-case letters or digits (its params are ${set}_a ...)`);
 if (JS_WORDS.has(set) || NOT_SET.has(set)) {
   const why = JS_WORDS.has(set) ? 'a word JavaScript keeps' : set === 'constructor' ? 'a name every object has' : 'a word the timeline or the data names for itself';
@@ -100,9 +101,14 @@ if (!Number.isInteger(needs)) fail('no needs: neither the build\'s floor nor the
 // ---- the files, made in memory first (nothing is written until every one is made)
 const out = new Map();   // (path in the package -> text)
 const read = f => fs.readFileSync(path.join(TPL, f), 'utf8');
-// the template's set's name, its params and its data's constant, renamed (orb_grow -> <set>_grow; orbit stays orbit)
+// the template's set's name, its params and its data's constant, renamed (orb_grow -> <set>_grow; orbit stays orbit). (S1) The
+// cell template's set is named cell, a word its words use too (a cell, the cell's rooms): there only where it names the set,
+// its params (cell_org), a string ('cell', "cell"), SETS.cell, scene.cell's words, NARROW's key and its file, never the
+// word in a sentence nor a part's name (cellSet, cellRows) or a field's (cellIso)
 const rename = t => {
   let s = t.split('YOURKEY_DATA').join(DATA);
+  if (set !== TPL_SET && CELLT) return s.replace(/\bcell_/g, set + '_').replace(/(['"])cell\1/g, `$1${set}$1`).replace(/\bSETS\.cell\b/g, 'SETS.' + set)
+    .replace(/\bscene\.cell\b/g, 'scene.' + set).replace(/\{ cell: \{/g, `{ ${set}: {`).replace(/\bsets\/cell\.js\b/g, `sets/${set}.js`);
   if (set !== TPL_SET) {
     s = s.replace(new RegExp(`\\b${TPL_SET}_`, 'g'), set + '_').replace(new RegExp(`\\b${TPL_SET}\\b`, 'g'), set);
     if (!GLOBE && !NETT) s = s.replace(/\bOrb\b/g, Title);
@@ -154,12 +160,12 @@ FILL IN: what the story shows, in a sentence or two, for someone who has not ope
 - **Permission**: FILL IN: who allowed the data and pictures to be shown here, and how (made-up example data needs none).
 
 Its sources are \`src/\` (\`src/README.md\` says what each file is for). Made with \`node tools/packages/new.mjs\` from the
-${GLOBE ? 'globe template (`tools/packages/template-globe/`)' : NETT ? 'network template (`tools/packages/template-net/`)' : 'template (`tools/packages/template/`)'}.
+${GLOBE ? 'globe template (`tools/packages/template-globe/`)' : NETT ? 'network template (`tools/packages/template-net/`)' : CELLT ? 'cell template (`tools/packages/template-cell/`)' : 'template (`tools/packages/template/`)'}.
 `);
 out.set('src/README.md', `# ${T}: its sources
 
 This folder is the \`src/\` of the story package \`packages/${key}/\`, made by \`node tools/packages/new.mjs\` from the
-${GLOBE ? 'globe template, `tools/packages/template-globe/`' : NETT ? 'network template, `tools/packages/template-net/`' : 'template, `tools/packages/template/`'}. The author's guide is \`tools/packages/AUTHORING.md\`: start with its
+${GLOBE ? 'globe template, `tools/packages/template-globe/`' : NETT ? 'network template, `tools/packages/template-net/`' : CELLT ? 'cell template, `tools/packages/template-cell/`' : 'template, `tools/packages/template/`'}. The author's guide is \`tools/packages/AUTHORING.md\`: start with its
 quick start. Rewrite this file as the story grows: what it shows, its sets and where its data comes from.
 
 | File | What you write there |
@@ -170,7 +176,7 @@ quick start. Rewrite this file as the story grows: what it shows, its sets and w
 | \`text.json\` | the story's words, each by its key in each of its languages (\`langs\`: English only to start; a language more is its words for every key, and a switch shows on the panel): the panel's lines, the chapters' names (\`ch.<chapter>\`), the labels', the tabs', the scenes' and the controls' words (\`tools/packages/AUTHORING.md\`, section 15) |
 | \`engine/e3_story.js\` | \`NARROW\`, \`FACTS\`, each chapter's text as \`storyHTML()\` (its lines named for the timeline, its words \`T('<key>')\` from \`text.json\`); the rest is shared, \`//#use @story-std\` |
 | \`engine/e4_explore.js\` | explore mode: the scenes, tabs and panes (\`PANES\`), the shared state (\`XDEF\`, \`COLLAB_V\`); the rest is shared, \`//#use @explore-std\` (with \`exploreMore\`, \`tabPicked\` and picking of your own) |
-${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}${NETT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the network\'s parts, added to the default head and scene (`//#extend`), and its options, `NET` (its recipe the data\'s `gen`, its size, look and node card) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
+${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}${NETT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the network\'s parts, added to the default head and scene (`//#extend`), and its options, `NET` (its recipe the data\'s `gen`, its size, look and node card) |\n' : ''}${CELLT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the cell\'s parts, added to the default head and scene (`//#extend`): `@cell-data` and `@cell`; the cell\'s options are its set\'s, in `sets/' + set + '.js` (its proteins and moves the data\'s) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
 
 The other engine files are the shared defaults (\`tools/engine/defaults/\`). To add to one, write a file of its name in
 \`engine/\` that begins with the line \`//#extend\`: your lines join the default's, whose later changes still reach you.
@@ -187,7 +193,26 @@ node tools/voice/narrate.mjs ${key} --lines                          # what a sy
 `);
 // (F8: a network story's test makes the very network the story makes, tools/nets/netgen.mjs, and checks the numbers the
 // data computes from it, madeFacts; the app's folder found as the build finds it, or from where the command runs)
-const facts = NETT
+// (S1: a cell story's test reads its proteins, places them and makes its cell as the story does, tools/engine/cellk.mjs,
+// and checks the numbers the data computes, facts and madeFacts, and the moves)
+const facts = CELLT
+  ? `// the proteins, the cell and the moves as the story makes them (tools/engine/cellk.mjs: CELLK's text run here), the balls a
+// protein in each of its places as the set's file says (per)
+const { CELLK } = await import(pathToFileURL(path.join(app, 'tools', 'engine', 'cellk.mjs')).href);
+let P = [], M = [];
+try { P = CELLK.parse(D.proteins); ok(P.length > 0, \`the proteins read as the story reads them (CELLK.parse): \${P.length}\`); } catch (e) { ok(false, 'the proteins read as the story reads them (CELLK.parse)', e.message); }
+ok(D.facts.proteins === P.length, 'facts.proteins is the number of proteins', D.facts.proteins);
+ok(D.facts.places === new Set(P.flatMap(p => p.at.map(a => a.place))).size, 'facts.places counts the places they are in', D.facts.places);
+ok(D.facts.moverIx === undefined || (P[D.facts.moverIx] && P[D.facts.moverIx].sym === D.facts.mover), 'facts.moverIx is the number of the moving protein in the list', D.facts.moverIx);
+const per = +((/\\bper: (\\d+)/.exec(fs.readFileSync(path.join(here, 'sets', '${set}.js'), 'utf8')) || [])[1] || 6);
+const C = CELLK.model(), L = CELLK.layout(C, P, { per });
+try { M = CELLK.moves(C, L, P, D.moves || []); ok(true, \`the moves start where their proteins are (\${M.length})\`); } catch (e) { ok(false, 'the moves start where their proteins are', e.message); }
+ok(L.n <= 10000, \`its balls (\${L.n}: \${per} a protein in each of its places) within DRAW.spheres80, 10,000, so drawn as real spheres\`, L.n);
+const MF = typeof D.madeFacts === 'function' ? D.madeFacts(C) : {};
+for (const [k, v] of Object.entries(MF)) ok(typeof v !== 'number' || Number.isFinite(v), \`madeFacts: \${k} is a finite number where it is a number\`, v);
+ok(MF.mitos === undefined || MF.mitos === C.mitos.length, 'madeFacts: mitos counts the mitochondria of the made cell', MF.mitos);
+ok(MF.pores === undefined || MF.pores === C.pores.length, 'madeFacts: pores counts the nuclear pores of the made cell', MF.pores);`
+  : NETT
   ? `ok(D.gen && typeof D.gen === 'object' && Number.isInteger(D.gen.n) && D.gen.n >= 4 && D.gen.n <= 10000, 'the recipe of the network (gen, the options of netGen) has 4 to 10,000 nodes', JSON.stringify(D.gen));
 ok(D.facts.nodes === D.gen.n, 'facts.nodes is the number of nodes the network is made with', D.facts.nodes);
 // the made network: the very network the story makes from gen (tools/nets/netgen.mjs: netGen's text run here), its links
@@ -202,20 +227,22 @@ ok(M.links === undefined || M.links === G.m, 'madeFacts: links is the number of 
   ? `ok(D.places && typeof D.places === 'object' && D.facts.places === Object.keys(D.places).length, 'facts.places counts the places the data names', D.facts.places);
 for (const [n, p] of Object.entries(D.places || {})) ok(Array.isArray(p) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180, \`the place \${n} is [latitude, longitude] in range\`, JSON.stringify(p));`
   : `ok(Number.isInteger(D.N) && D.N > 0 && D.facts.points === D.N, 'facts.points is the number of points the set draws', D.facts.points);`;
+// (the tool a network's or a cell's test runs: the part's own text in Node)
+const TOOL = NETT ? 'tools/nets/netgen.mjs' : 'tools/engine/cellk.mjs';
 out.set('src/test-data.mjs', `// ${key}'s own test (tools/packages/AUTHORING.md, section 10, "Your own tests"): its data, sets/data.js, read in Node as
 // the story reads it, and the numbers it quotes (${DATA}.facts, FACTS in the text). Add a check for each number the
 // story quotes, computed again here from the data. Exits 1 on a failure; the last line sums it up.
-// usage: node packages/${key}/src/test-data.mjs${NETT ? ' [--root <the app\'s folder>]' : ''}
+// usage: node packages/${key}/src/test-data.mjs${NETT || CELLT ? ' [--root <the app\'s folder>]' : ''}
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
-import { fileURLToPath${NETT ? ', pathToFileURL' : ''} } from 'url';
+import { fileURLToPath${NETT || CELLT ? ', pathToFileURL' : ''} } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-${NETT ? `// (the app's folder, which holds tools/nets/netgen.mjs: --root <dir>, else the first folder up from here or from where the
+${NETT || CELLT ? `// (the app's folder, which holds ${TOOL}: --root <dir>, else the first folder up from here or from where the
 // command runs)
-const ri = process.argv.indexOf('--root'), up = d => { for (let p = path.resolve(d); ; p = path.dirname(p)) { if (fs.existsSync(path.join(p, 'tools', 'nets', 'netgen.mjs'))) return p; if (path.dirname(p) === p) return null; } };
+const ri = process.argv.indexOf('--root'), up = d => { for (let p = path.resolve(d); ; p = path.dirname(p)) { if (fs.existsSync(path.join(p, ${TOOL.split('/').map(x => `'${x}'`).join(', ')}))) return p; if (path.dirname(p) === p) return null; } };
 const app = ri >= 0 ? path.resolve(process.argv[ri + 1] || '.') : up(here) || up(process.cwd());
-if (!app || !fs.existsSync(path.join(app, 'tools', 'nets', 'netgen.mjs'))) { console.log('FAIL no tools/nets/netgen.mjs found: run it from the folder of the app, or give that folder with --root <dir>'); process.exit(1); }
+if (!app || !fs.existsSync(path.join(app, ${TOOL.split('/').map(x => `'${x}'`).join(', ')}))) { console.log('FAIL no ${TOOL} found: run it from the folder of the app, or give that folder with --root <dir>'); process.exit(1); }
 ` : ''}let bad = 0, n = 0;
 const ok = (c, m, more) => { n++; if (c) console.log('ok   ' + m); else { bad++; console.log('FAIL ' + m + (more !== undefined ? ': ' + more : '')); } };
 // (the data file as the story has it: its Node export line finds no module here, so the constant is read back by name)

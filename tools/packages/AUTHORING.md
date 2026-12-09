@@ -5,7 +5,7 @@
 From the repository's root:
 
 ```
-node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network)
+node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network; --cell: a cell)
 node packages/<key>/src/build.mjs && node tools/packages/scan.mjs  # main.js, then the index: after every change in src/
 node packages/<key>/src/test-data.mjs                              # your data's own test
 node tools/packages/check.mjs packages/<key> --load                # the rules, then the story in a page and the headset's panel
@@ -108,6 +108,7 @@ Three other files go with this one:
 13. A globe story
 14. A network story
 15. Words in more than one language
+16. A cell story
 
 ## 1. What a story is
 
@@ -1727,3 +1728,86 @@ second language to the first's chapter times.
 **Testing.** `node tools/packages/check.mjs packages/<key> --load` with two languages puts each on, checks the words
 change and both panels paint, in the story and in explore mode. Untested on a headset until someone wears one: the
 switch on the headset's panels and a second recording swapped in a headset session (section 7).
+
+## 16. A cell story
+
+A human cell as the scene, with proteins placed where each is documented (9 December 2026, S1; `needs` 351 until that
+release is out, the build prints the lowest; every part and option in `tools/engine/SPEC.md`, "The cell (S1)"). It is the
+cell the spatial interactome and Back into the cell draw (the same membrane, nucleus, envelope and pores, nucleolus, ER,
+Golgi, mitochondria, lysosomes, endosomes, peroxisomes and cytoskeleton, the same numbers), now shared parts any story
+takes; those two stories keep their own copies.
+
+**The cell template** (`tools/packages/template-cell/`: a cell with 26 proteins as a set, its Cell tab in explore mode).
+`node tools/packages/new.mjs <key> --cell --build` starts one (Quick start; `--set <name>` names the cell's set, `cell`
+unsaid). By hand: copy it instead of the template in section 2, step 2, and go on as there, `"needs"` the build's floor.
+Built, it is a working story of four chapters: the membrane alone; the rooms revealed one by one and labelled; the proteins
+placed, then the ER's alone; NF-κB selected and moved through a nuclear pore into the nucleus. Then explore mode with the
+Cell tab. Its files beside the template's:
+
+- `sets/data.js`: the proteins, one a line, and the moves:
+
+  ```js
+  const proteins = `
+  INS|Insulin|a hormone that lowers blood sugar|ext
+  RELA|NF-κB p65|switches on inflammation genes|cyto nuc
+  NUP62|Nup62|lines the nuclear pore|ne:pore
+  CS|Citrate synthase|starts the citric acid cycle|mito:in
+  `;
+  const moves = [{ sym: 'RELA', from: 'cyto', to: 'nuc', at: [0, 1] }];
+  ```
+
+  A line is `SYM|name|what it does|places`, its usual place first. The places are thirteen: `ext` (outside the cell), `pm`
+  (the plasma membrane), `cyto`, `cytosk`, `nuc`, `nucl` (the nucleolus), `ne` (the nuclear envelope), `er`, `golgi`,
+  `mito`, `lyso`, `endo` (endosomes and vesicles), `perox`. A hint after a colon says where in one: `in` (inside an
+  organelle: its lumen or matrix), `out` (its outer face), `pore` (a nuclear pore), `mt` or `actin` (the cytoskeleton's);
+  one hint a place, and only where it means something (`in` and `out` on the membranes and organelles, `pore` on `ne`,
+  `mt` and `actin` on `cytosk`); the four fields have `|` between them, so no `|` inside a field.
+  Give each protein the places UniProt's subcellular location and the Human Protein Atlas give it, the main ones only:
+  the science rule (`AGENTS.md`) asks for well-documented locations and, for links, textbook complexes only; the template
+  draws none. Say "in this map" for anything counted from your list. A line it cannot read fails `src/test-data.mjs`
+  and stops the story's load, the line named (`CELLK.parse`).
+  A move takes a protein's balls in one place to another over a stretch of the set's `cell_move` (`at`, 0 to 1): to its
+  own balls there if it lists that place (hidden until they arrive), across the envelope through the nearest pore. Every
+  number the words quote is in `facts`, those of the made cell (its organelles, its pores) in `madeFacts(C)`, which
+  `engine/e3_story.js` merges into `FACTS` as `buildStory` begins; `src/test-data.mjs` reads, places and moves the proteins
+  in Node as the story does (`tools/engine/cellk.mjs`) and checks each number again.
+- `sets/cell.js`: the set, one line: `cellSet(K, { proteins, moves, per: 8, detail: 0.5 }, 'cell')`. `per` is the balls a
+  protein in each of its places (one is a dot, eight a small cloud); up to 10,000 balls are drawn as real spheres in one
+  draw (`DRAW.spheres80`; past that, impostors). `detail` is the skins' (0.5: 28,024 triangles; 1, the two stories' own:
+  115,584). Its params: `cell_org` (the organelles revealed in order, 0 to 10, each over one: 1 is the membrane alone, 2
+  adds the nucleus ...), `cell_shell` (the skins' strength), `cell_prot` (the proteins revealed, 0 to 1), `cell_iso` (a
+  place alone, by number: `"$er"` in the template, `storyVals()`'s), `cell_sel` (a protein selected, by its number in the
+  list), `cell_move`; all seekable. Its anchors (for labels and sounds): `centre`, each organelle (`pm`, `nuc`, `nucl`,
+  `ne`, `er`, `golgi`, `mito`, `lyso`, `endo`, `perox`, `cytosk`, `centro`), `sel` and `mover` (where the selected and the
+  moving protein are now). Its views: `default`, `close`, `nucleus`.
+- `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by the cell's parts: `//#use
+  @cell-data` and `//#use @cell`. The cell's options are the set's own, in `sets/cell.js`.
+- `timeline.json`: chapters as section 4, with the cell's own events: `cell_org` ramped from 0 to 1 (the membrane) and 1 to
+  10 (the rooms), labels at the organelles' anchors (`"set": "cell", "at": "nuc"`), `cell_prot` ramped 0 to 1, `cell_iso`
+  jumping to `"$er"` and back, `cell_sel` jumping to `"$mover"` with the camera on the `nucleus` view, `cell_move` ramped
+  0 to 1, and the sounds (`grow`, `pick`, `whoosh`) at anchors. A step param (`cell_iso`, `cell_sel`) jumps; the others
+  ramp.
+- `engine/e4_explore.js`: the Cell tab, `//#use @cell-pane` before `XDEF`, `PANES.parts = cellRows` (the tab's key,
+  `parts`, is not the set's name), and its fields, each written out in `XDEF` (a field you leave out is a control the tab
+  leaves out):
+
+  ```js
+  cellIso: { first: '', kind: 'str', ok: cellOk.place, param: v => ({ cell_iso: CELLK.ix(v) }) },
+  cellSel: { first: -1, kind: 'int', ok: cellOk.prot, param: 'cell_sel' },
+  cellShell: { first: true, kind: 'bool', toggle: () => T('x.cellShell'), param: 'cell_shell' },
+  cellMove: { first: false, kind: 'bool', toggle: () => T('x.cellMove'), param: 'cell_move' },
+  ```
+
+  The places are chips (*Show one place*), the membranes and the move switches, the protein pointed at is named at the
+  tip and pressed is selected in `cellSel` (so a shared room sees the same), the selected one's line under them. The last
+  line drops `@explore-std`'s picking stubs, which the group replaces: `//#use @explore-std -STEP -pickWith -pickPos
+  -pickText -choosePick` (and the story writes its `STEP`: `cell_iso`, `cell_sel`).
+
+Make it yours: your proteins and their places, a move of your own (or none: `moves: []`, and drop `cellMove`), the words,
+more chapters; `per` and `detail` to taste, within `tools/packages/DRAWING.md`. A set beside the cell (an arrow to a
+protein) places itself at the cell's anchors, `anchorOf('cell', 'sel')`, as section 14's set beside a network.
+
+The set harness draws the cell alone: `node tools/engine/shot.mjs <key> cell --p cell_a:1` (with `--cam close`, `--p
+cell_iso:4` ... for the others; `cell_a` rests at 0 in the template). Pictures of the story come from `node
+tools/packages/check.mjs packages/<key> --load --shots <dir>`. What only a headset shows (the see-through skins' cost near
+and inside the cell, the tab and the pick in a worn headset) stays untested until someone wears one (section 7).
