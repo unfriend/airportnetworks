@@ -487,3 +487,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   fixed, no existing build moved (`all.mjs --check`, 31 builds), every cheap check green. Next: its measurement on q3x
   (an overlay of a scratch story from the starter), the logbook's release post; the L5 review and the M5 builder still
   running.
+- **12:30** Row L5's review back (4 medium, 10 low: the adb.json write not atomic, the care look running during
+  measurements, HOT at 48 C on CPU and GPU, names sent by shape not by a fixed list; the lows), its fix round started with
+  every finding and the owner's sound rule. The body starter's measurement started on q3u (q3x is M5's), for part 52. The
+  owner on row LB: "exposome is all good from my side, was just an idea a friend had": LB dropped, not built. Next in the
+  order: row V5 (a selected node's neighbours' links, *when selected only*) beside M5's fixes.
