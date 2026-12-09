@@ -176,3 +176,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   `index.html`'s stamp through one helper (`tools/lib/shell.mjs`, checked against `version.json`); `check.mjs` warns of a
   `needs` above the shell's release and fails `--load` at once, before Chromium starts; the page's wait ends as soon as the
   shell refuses a story. test-check 99 of 99 with the browser, test-new 75 of 75. Run `wf_80f3107f-80f`, three agents, 0.46M tokens.
+- 00:33: row V1c started: **the bench's fixed view fixes the studio's floor too** (run `wf_25b93af3-e69`, branch
+  `bench-floor`, worktree `.claude/worktrees/bench-floor`, from `0a02ade2`; builder, review, fix round). In the fixed view a
+  studio scene is to sit at the fixed view's own floor, 1.6 m under the head, on every headset; outside bench mode nothing
+  changes. After it: a shell release, then the studio baselines again on q3x (`memes`, `datanet`, `memes-top`). The brief is
+  in the script (`bench-fixed-view-fixes-studio-floor-wf_25b93af3-e69.js`).
