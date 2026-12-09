@@ -523,3 +523,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   0 against `cmd media_session volume --set 5`, `--adj raise` and an injected `input keyevent 24`; no fixed volume
   (`mUseFixedVolume=false`), no `cmd audio` commands. So preflight reads the volume and says to set it with the buttons;
   `--fix` cannot. The owner sets the four by hand. No further work on it.
+- **14:20** Row V5 (a selected node's neighbours' links) released as **networks-v354** (workflow `wf_597b4523-88b`: one
+  build, three reviews with five low findings, a fix round, a check: all addressed). Owed before `main`: the A/B of
+  `net.sel2` on q3x near the eye (8,000 ribbons at a hub close to the head; 2,000 the fallback). Row M5's review and fix
+  round still running (`wf_b81a0020-3bf`), with the first system trace; M5 releases as v355.
