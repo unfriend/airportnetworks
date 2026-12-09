@@ -57,8 +57,8 @@ Plan row HB (9 December 2026; `src/README.md`, "Hidden balls"): a tenth scene, s
    edge, inside); the last second's frames, the card's time where it has a timer and the balls drawn (read back without
    waiting, at most once a second; with blink on, the cut's); *Measure every cut here* (a table, a log line a row, never in
    the shared state); a verdict a cut and *Send my choice*, by the brief's fallback: the verdicts and the pick in this
-   scene's part of the shared state (`COLLAB_V` 2, 3 with a+b1's `v_ab1`; in a room one person's verdict overwrites another's; `FORMAT` not
-   bumped, a shell file: the release's call), the table and the choice as lines of the log a note carries and events of
+   scene's part of the shared state (`COLLAB_V` 2, 3 with a+b1's `v_ab1`; in a room one person's verdict overwrites another's; `FORMAT` a
+   shell file: networks-76 at v358 for 2, the next shell release's bump for 3), the table and the choice as lines of the log a note carries and events of
    the run log (`HOST.notes.runEvent`, while one records), the panel saying *hold B or Y and say your choice* (`notes.js`
    unchanged). Its bench plan `bench/plans/hidden.json` (each crowd, cut and size; about 9 minutes with a+b1; the million's 45 s
    build wait to be checked on the first run). A package change only; no shell file.

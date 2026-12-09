@@ -36,11 +36,12 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
   // with a+b1, still fits under them with the Pyramid row on show)
   let tx = -1;
   if (acts.length && y + 56 <= bottom) {
-    setFont(ctx, vfont(22));
-    let aw = 0;
-    for (const [, n] of acts) aw += textW(ctx, n) + 26 + 8;   // (flow's chips: the label, 26 of padding, 8 between)
-    if (tb && W - aw - 8 >= 240) tx = x + aw + 8;
+    const r0 = P.regions.length;
     const h = flow(ctx, P, acts.map(([id, n]) => ({ id: 'act:' + id, label: n, on: false, fn: () => sceneAct(X.scene, id) })), x, y + 4, W, bottom, { px: 22, h: 50 });
+    // (where flow's chips end, read from the regions it drew, so its padding is not copied here: only when every chip is
+    // on one row, with 240 left for the title)
+    const last = P.regions[P.regions.length - 1];
+    if (tb && h === 50 && P.regions.length - r0 === acts.length && x + W - (last.x + last.w + 16) >= 240) tx = last.x + last.w + 16;
     if (tx >= 0) { ctx.font = vfont(22, 700); ctx.fillStyle = VC.ink; ctx.textBaseline = 'middle'; ctx.fillText(fitText(ctx, tb.title, x + W - tx), tx, y + 4 + 26); ctx.textBaseline = 'top'; }
     y += h + 16;
   }

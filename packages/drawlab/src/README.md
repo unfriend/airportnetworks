@@ -349,8 +349,10 @@ scene's middle staying 1.25 m away; on a page just outside it), *10x: inside*;
 the camera flies there; the scene is placed as every scene is, `GL.rig` never past `HOST.anchor`, the free head's rules
 kept); *Blink* (before and the cut on show by turns, each half a second; a+b1 too); *Pyramid* (cut c only); *Verdict on*
 the cut on show (*Not yet*, *Fine*, *Visible*, *Not this*; a+b1 has its own, `v_ab1`); the buttons *Measure every cut
-here* and *Send my choice*. On the headset's panel the last measure's title stands beside the buttons where it fits, so
-the table of six cuts still fits under them with the *Pyramid* row on show.
+here* and *Send my choice*. On the headset's panel the last measure's title stands beside the buttons where it fits
+(where they end is read from the buttons `flow` drew, its padding not copied), so the table of six cuts still fits under
+them with the *Pyramid* row on show. While the outside set is still being found, the note names every cut that takes a's
+part (*Cuts a and a+b1 wait for the outside set*, from `LAB.HB.BITS`): until then they draw without it, a+b1 as b1.
 
 **The live line** (four times a second on the page; the headset's panel patches only its strip, once a second, never the
 whole card, and not while a cut is measured or the bench holds the page): the last second's frames (median and worst ms,
@@ -384,10 +386,10 @@ spoken note is a prompt, for what the numbers cannot say, and carries the log's 
 pick among them, as every drawlab scene's controls are. So in a room one person's verdict overwrites another's, and one
 person picking the million makes every device in the room build it. The state stays plain JSON of outcomes (no frame
 times, nothing per device). `COLLAB_V` went from 1 to 2 (and to 3 with a+b1: `v_ab1` a new key, `ab1` a new value of `cut`
-and `pick`; `FORMAT` again the release's call) and a copy ignores a state of another `v`, so an older drawlab never
-takes the new keys wrongly; `FORMAT` in `shared.js` was not bumped (a shell file, which this package change may not touch):
-whether to bump it at the release that carries the scene is the main conversation's call (AGENTS.md asks for it whenever a
-story's state changes shape). The other way, verdicts per device and in the log only, would need them out of
+and `pick`) and a copy ignores a state of another `v`, so an older drawlab never takes the new keys wrongly (nor a newer one
+an older state). `FORMAT` in `shared.js` is a shell file, which a package change may not touch: the release that carried
+the scene bumped it for `COLLAB_V` 2 (networks-76, v358); `COLLAB_V` 3 needs the next shell release to bump it again
+(AGENTS.md asks for it whenever a story's state changes shape). The other way, verdicts per device and in the log only, would need them out of
 `collabState`, which takes every control of every scene.
 
 **Built a slice at a time**: on show only (nothing while hidden), 6 ms a frame in a headset and 10 on a page (above the

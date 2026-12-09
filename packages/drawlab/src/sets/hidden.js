@@ -275,6 +275,9 @@ void main() {
 
 SETS.hidden = function (K) {
   const set = K.newSet('hidden'), H = HB_LAB, B = LAB.HB, CUTK = B.CUTS.map(c => c[0]);
+  // the note while the outside set is still being found: every cut that takes a's part named (a and a+b1), each drawn
+  // without that part until then (a+b1 as b1 alone)
+  const A_WAIT = (n => n.length > 1 ? `Cuts ${n.slice(0, -1).join(', ')} and ${n[n.length - 1]} wait for the outside set: until it is found they draw without a's part.` : `Cut ${n[0]} waits for the outside set: until it is found it draws without a's part.`)(B.SHOWN.filter(([k]) => B.BITS[CUTK.indexOf(k)] & B.BIT.a).map(([, n]) => n.split(':')[0]));
   const NoD = { depthTest: false, depthWrite: false };
   const sm = (o, fade) => {
     const m = new THREE.ShaderMaterial(o);
@@ -930,7 +933,7 @@ SETS.hidden = function (K) {
     }
     if (MW.on) s = `Measuring ${(B.CUTS[CUTK.indexOf(MW.list[MW.i])] || ['', ''])[1]} (${MW.i + 1} of ${MW.list.length}). ` + s;
     ST.live = s;
-    const note = C.st !== 'ready' ? 'Building: nothing is measured until it is done.' : !C.trained ? 'Cut a waits for the outside set.' : ST.cut === 4 && !ST.fbf ? 'Cut c needs float targets (EXT_color_buffer_float), which this browser lacks: it draws as before.' : '';
+    const note = C.st !== 'ready' ? 'Building: nothing is measured until it is done.' : !C.trained ? A_WAIT : ST.cut === 4 && !ST.fbf ? 'Cut c needs float targets (EXT_color_buffer_float), which this browser lacks: it draws as before.' : '';
     if (note !== ST.note) { ST.note = note; sigNow(); if (set.onChange) set.onChange(); }
     if (set.onLive) set.onLive();
   }
