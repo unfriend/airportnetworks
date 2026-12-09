@@ -5999,8 +5999,8 @@ function dataSpots(set, key, n) {
     key, n,
     put(k, f, i, j, x, y, z, r) {
       if (k < 0 || k >= n) return;
-      const q = 4 * k;
-      if (F[k] === f && I[k] === i && J[k] === j && P[q] === x && P[q + 1] === y && P[q + 2] === z && P[q + 3] === r) return;
+      const q = 4 * k, fr = Math.fround;   // (compared as the floats they are kept as: an unmoved spot is no move)
+      if (F[k] === f && I[k] === i && J[k] === j && P[q] === fr(x) && P[q + 1] === fr(y) && P[q + 2] === fr(z) && P[q + 3] === fr(r)) return;
       F[k] = f; I[k] = i; J[k] = j; P[q] = x; P[q + 1] = y; P[q + 2] = z; P[q + 3] = r;
       ver++;
     },

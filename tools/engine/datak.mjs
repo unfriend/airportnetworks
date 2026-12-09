@@ -3,10 +3,10 @@
 // generator writes a pack with (tools/engine/SPEC.md, "Data and sources (S5)"):
 //   import { DATAK, packField, packText, writePack } from '<the app>/tools/engine/datak.mjs';
 //   const L = DATAK.open(D); L.get('rain', 3, 0); L.sourceOf('rain', 3); DATAK.check(D) (what is wrong, [] none)
-//   packField(values, { t, x, d, deflate, src, si, name, unit, dp, items, cols, n }) -> a field: the values made codes of
-//     type t by x undone (each op's inverse, last first, then rounded), refused where a code falls outside t or does not
-//     give the value back within half a step; base64 (b), or deflated (z, with deflate); si a list (one a source's place in
-//     src, an item or a value) as base64
+//   packField(values, { t, x, d, deflate, round, src, si, name, unit, dp, items, cols, n }) -> a field: the values made
+//     codes of type t by x undone (each op's inverse, last first, then rounded), refused where a code falls outside t or
+//     does not give the value back (to a millionth; with round, within half a step); base64 (b), or deflated (z, with
+//     deflate); si a list (one a source's place in src, an item or a value) as base64
 //   packText(name, pack, from) -> the text of sets/data.js: the constant, made by a function run once, and its Node export
 //     line; writePack(file, name, pack, from) writes it (from: the generator, named in the file's first line)
 import zlib from 'zlib';
@@ -28,10 +28,11 @@ export function packField(values, o = {}) {
     }
     codes[i] = c;
   });
-  // (each value given back within half a step of x: a rounding the codes cannot hold is a fault of the recipe)
-  if (x && RANGE[t]) {
-    const back = DATAK.apply(codes, x, false, Float64Array), step = Math.abs(DATAK.apply(Float64Array.of(1), x, false, Float64Array)[0] - DATAK.apply(Float64Array.of(0), x, false, Float64Array)[0]);
-    values.forEach((v, i) => { if (Math.abs(back[i] - v) > step / 2 + 1e-9 * Math.max(1, Math.abs(v))) throw new Error(`packField: value ${i}, ${v}, comes back as ${back[i]}`); });
+  // (each value given back as it was, to a millionth: a value the codes cannot hold is a fault of the recipe, refused; with
+  // round, within half a step of x, the codes then rounding the values as a story wants them shown)
+  if (RANGE[t]) {
+    const back = DATAK.apply(codes, x, false, Float64Array), step = x ? Math.abs(DATAK.apply(Float64Array.of(1), x, false, Float64Array)[0] - DATAK.apply(Float64Array.of(0), x, false, Float64Array)[0]) : 1;
+    values.forEach((v, i) => { if (Math.abs(back[i] - v) > (o.round ? step / 2 : 0) + 1e-6 * Math.max(1, Math.abs(v))) throw new Error(`packField: value ${i}, ${v}, comes back as ${back[i]}${o.round ? '' : ' (round: true lets the codes round it)'}`); });
   }
   const buf = Buffer.from(codes.buffer, codes.byteOffset, codes.byteLength), f = { t };
   if (o.deflate) f.z = zlib.deflateRawSync(buf, { level: 9 }).toString('base64'); else f.b = buf.toString('base64');

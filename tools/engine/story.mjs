@@ -976,7 +976,10 @@ export const ROW_NEEDS = {
 // their drawing parts (rowAdds) and checks them (rowParts) as for written rows. netRows (@netview-pane): its head and chips
 // rows, its field rows (a slider, a switch) and its words
 export const ROWS_MADE = { netRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], cellRows: [['head', 'chips'], ['toggle'], ['sub']],
-  protRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], bodyRows: [['head', 'chips'], ['toggle'], ['sub']], zoomRows: [['head', 'chips'], ['num'], ['sub']] };
+  protRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], bodyRows: [['head', 'chips'], ['toggle'], ['sub']], zoomRows: [['head', 'chips'], ['num'], ['sub']],
+  // (S5) dataRows (@data-pane): the number picked (big, sub), the field picked (title), the fields (head, chips), the sources
+  // (head, list: a kind of ROW_DECL's, whose parts rowAdds adds for a made row too) and the about line (note)
+  dataRows: [['big'], ['sub'], ['title'], ['head', 'chips'], ['head', 'list'], ['note']] };
 const rowsMade = take => Object.keys(ROWS_MADE).filter(n => take.has(n)).flatMap(n => ROWS_MADE[n].map(ks => ({ keys: new Map(ks.map(k => [k, true])) })));
 // (F4) the row keys that only the variant paneRows~2 turns into rows the panes draw: a story with such a row takes that part
 // itself (paneRows, which every story before F4 takes, declares the same name and leaves them undrawn)
@@ -1064,7 +1067,7 @@ export function rowAdds(own, files) {
   for (const [side, pane] of [['page', 'renderPane'], ['xr', 'drawPane']]) {
     if (!take.has(pane)) continue;
     for (const r of paneRowsOf(text).concat(rowsMade(take))) for (const kind of rowKinds(r, ctl)[side]) want.push(...(ROW_NEEDS[side][kind] || []));
-    for (const kind in ROW_DECL) if (paneHas(text, [kind])) want.push(...[].concat(ROW_DECL[kind][pane] || []));
+    for (const kind in ROW_DECL) if (paneHas(text, [kind]) || rowsMade(take).some(r => r.keys.has(kind))) want.push(...[].concat(ROW_DECL[kind][pane] || []));
     if (paneSearch(text)) for (const n of SEARCH_ROW_DECL[pane]) want.push(n, ...[].concat(NEEDS_DECL[n] || []));
   }
   const out = new Map();

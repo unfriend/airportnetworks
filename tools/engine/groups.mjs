@@ -232,12 +232,16 @@ export const GROUPS = {
   // e2_scene: the numbers a set draws made pickable (S5), 1 part: a spot a number, kept where the number is drawn, and the
   // ray's nearest (dataSpots: set.datav); needs @data-data's lookup for the tab
   data: { area: 'e2_scene', text: '//#use dataSpots' },
-  // e4_explore: a data story's Sources tab (S5), 10 parts: the lookup (the story's LOOK), its fields' tests, the set whose
-  // numbers a pick reads, a field's chip and a source's row pressed, the rows, the pick's memo key (pickSig) and the numbers
+  // e4_explore: a data story's Sources tab (S5), 12 parts: the lookup (the story's LOOK), its fields' tests, the set whose
+  // numbers a pick reads, a field's chip and a source's row pressed, the rows, the pick's memo key (pickSig), the sources'
+  // list on the page (listHtml, itemAttrs: a list row's, which the build cannot add to a story's own e4_explore.js; the
+  // headset's drawList it adds to e6_panels.js; a story with list rows of its own takes them here too) and the numbers
   // picked, pointed at and pressed (four parts in place of @explore-std's stubs, which the story drops with STEP: -STEP
   // -pickWith -pickPos -pickText -choosePick)
   'data-pane': { area: 'e4_explore', text: [
     '//#use dataLook dataOk dataOf dataPress dataRows dataSig',
+    '// the sources\' list on the page',
+    '//#use itemAttrs listHtml',
     '// the numbers picked, pointed at and pressed, in place of the four stubs',
     '//#use pickWith~7 pickPos~7 pickText~7 choosePick~7',
   ].join('\n') },
