@@ -827,8 +827,9 @@ ceiling and one on its side would see the story on its side.
   4.24 m on q3u (job `20261209-002027-rkml`), by headset and by day, and the meme set's top look cost 13.24, 10.51 and
   8.85 ms at those heights in that one job (the cost follows the height). Since V1c, while the fixed view holds
   (`HOST.xr.benchViewOn()`), `xrFloorRead` gives `XR.floorY` = 0: the fixed view's own floor, 1.6 m under the head it
-  places, the height *no floor known* gives too (`XR_EYE` 1.6), as a standing person's; the real floor is still read
-  beside it (`XR.floorReal`). The studio places its scene each frame, so the first frame of a placement moves a scene
+  places, about where a standing person's eyes put it, whatever the rig's height (*no floor known*, `XR.floorY` null,
+  stands the scene `XR_EYE`, 1.6 m, under the rig instead: the same height only while the rig stands at the head, as a
+  placement puts it); the real floor is still read beside it (`XR.floorReal`). The studio places its scene each frame, so the first frame of a placement moves a scene
   placed before it onto that floor; let go (the job's end, `view: 'asis'`), the real floor again on the next frame.
   Outside bench mode nothing changes (a worn headset's floor is always the real one); a story that takes `xrFloorRead`
   later gets the same rule without a change of its own. The job's View line then reads *the scene 1.6 m away,

@@ -5,17 +5,17 @@
 - 43: Which suite after which change (14.3 KB)
 - 90: Listing the tests and the docs' tools (3.9 KB)
 - 135: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 180: The smoke test (`tools/smoke.mjs`) (73.1 KB)
+- 180: The smoke test (`tools/smoke.mjs`) (73.5 KB)
   - 227: Smoke blocks (45.1 KB)
   - 309: `--only <words>` and `--block <id>` (1.8 KB)
   - 329: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 339: The headset bench: testing on the real Quest from the cloud (v232) (20.9 KB)
-- 537: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (23.8 KB)
-- 629: Other tools (46.7 KB)
-- 695: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 707: Known red results on this machine (27.8 KB)
-- 762: Traps for a test writer (12.1 KB)
-- 875: Useful URL hashes and the console (4.8 KB)
+  - 339: The headset bench: testing on the real Quest from the cloud (v232) (21.2 KB)
+- 540: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (23.8 KB)
+- 632: Other tools (46.7 KB)
+- 698: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 710: Known red results on this machine (27.8 KB)
+- 765: Traps for a test writer (12.1 KB)
+- 878: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -499,7 +499,10 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   opens the studio's smallest example (`dub-techno`): its scene's root stands 1.6 m straight under the head (`view.world`
   1.6 m, elevation -90, and `bench.mjs show`'s View line says so), not on the real floor read there (3.2 m under it before
   V1c); after the job on the session's real floor again (-1.6 m); a later job's fixed view (a `measure`) moves the scene
-  placed meanwhile onto the fixed floor (`XR.floorY` 0, `XR.floorReal` still the real one). After touching `xrFloor`,
+  placed meanwhile onto the fixed floor (`XR.floorY` 0, `XR.floorReal` still the real one). Then (V1c's fix round) the
+  session's `local-floor` refused as the studio asks again (`xrFloor`): no floor known (`XR.floorY` null, the scene 1.6 m
+  under the rig), a fixed view's floor 0 all the same, and the session ended while that view holds leaves no floor
+  behind (`XR.floorY`, `XR.floorReal` null: the studio's `xrEnded`), so nothing stays at 0. After touching `xrFloor`,
   `xrFloorRead` (`tools/engine/e5_xr.js`), the studio's scene pose (`tools/studio/engine/e8_xr.js` `xrPlaceLife`) or the
   fixed view (`index.html` `benchView`). With `--unreleased` every page's `version.json` names the tree's studio file
   (its fingerprint and `STUDIO_BUILD`, as `tools/release.mjs` will), so a builder's rebuilt studio opens before its release

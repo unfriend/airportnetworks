@@ -492,7 +492,9 @@ async function datanetSection() {
 // the fixed view's test lies) whose session's local-floor is 1.6 m under 'local''s origin (smoke's fake: the seat's H less
 // 1.6), so the real floor read in three.js's space is not the fixed view's: the studio's scene (dub-techno) opened in the
 // fixed view stands on the fixed view's own floor, 1.6 m straight under the head (not the real floor's -1.6 there, 3.2 m
-// under it); after the job, on the real floor again; a later job's fixed view moves the scene placed meanwhile onto it
+// under it); after the job, on the real floor again; a later job's fixed view moves the scene placed meanwhile onto it;
+// then local-floor refused (no floor known, null; 0 in a fixed view all the same) and the session ended while a fixed
+// view holds (no floor left behind)
 async function floorSection() {
   const L = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'floor', lying: [-1.8, 0.45, -1.7, -128, -70, 35] });
   await waitPhase(L.p, 'enter');
@@ -519,7 +521,23 @@ async function floorSection() {
   const a2 = await at();
   ok(held && Math.abs(a2.real + 1.6) < 0.01, 'a measure\'s fixed view: the scene placed before it moved onto the fixed floor (y 0), the real floor still read beside it (' + JSON.stringify(a2) + ')');
   await L.p.waitForFunction(() => !HOST.bench.state().job && !HOST.xr.benchViewOn(), null, { polling: 250, timeout: 30000 }).catch(() => {});
+  // (V1c's fix round) a session whose local-floor is refused, as on a headset without one: the studio asks again (xrFloor)
+  // and gets none, so no floor known (XR.floorY null: the scene a standing eye height under the rig); a fixed view puts it on
+  // the fixed floor all the same (y 0), and a session that ends while the view holds leaves no floor behind (the studio's
+  // xrEnded), so nothing stays at 0 for the next session
+  await L.p.evaluate(() => { const P = XRSession.prototype, rq = P.requestReferenceSpace; P.requestReferenceSpace = function (type) { return type === 'local-floor' ? Promise.reject(new DOMException('local-floor refused by the test', 'NotSupportedError')) : rq.call(this, type); }; });
+  const fl = () => L.p.evaluate(() => { try { return HOST.cur.peek('({ on: XR.on, bv: HOST.xr.benchViewOn(), space: !!XR.floorSpace, floorY: XR.floorY, real: XR.floorReal, y: Math.round(GL.world.matrixWorld.elements[13] * 1000) / 1000, rig: Math.round(GL.rig.matrixWorld.elements[13] * 1000) / 1000 })'); } catch (e) { return { err: String(e && e.message || e) }; } });
+  const flWait = (src, ms) => L.p.waitForFunction(src => { try { return !!HOST.cur.peek(src); } catch (e) { return false; } }, src, { polling: 100, timeout: ms }).then(() => true).catch(() => false);
+  await L.p.evaluate(() => HOST.cur.peek('xrFloor(XR.session), 0'));
+  const none = await flWait('!HOST.xr.benchViewOn() && !XR.floorSpace && XR.floorY === null && XR.floorReal === null && Math.abs(GL.rig.matrixWorld.elements[13] - GL.world.matrixWorld.elements[13] - 1.6) < 0.01', 10000);
+  ok(none, 'local-floor refused: no floor known (XR.floorY null), the scene 1.6 m under the rig (' + JSON.stringify(await fl()) + ')');
+  await benchAsync(['send', 'measure', 'sec=4', '--hs', hs, '--no-wait']);
+  const held0 = await flWait('HOST.xr.benchViewOn() && XR.floorY === 0 && XR.floorReal === null && Math.abs(GL.world.matrixWorld.elements[13]) < 0.01', 20000);
+  ok(held0, 'local-floor refused, a measure\'s fixed view: the scene on the fixed floor all the same (XR.floorY 0, y 0: ' + JSON.stringify(await fl()) + ')');
   await L.p.evaluate(() => HOST.session && HOST.session.end()).catch(() => {});
+  const ended = await flWait('!HOST.session && !XR.on && !XR.floorSpace && XR.floorY === null && XR.floorReal === null', 10000);
+  ok(held0 && ended, 'the session ended while the fixed view held: no floor left behind, XR.floorY and XR.floorReal null (' + JSON.stringify(await fl()) + ')');
+  await L.p.waitForFunction(() => !HOST.bench.state().job, null, { polling: 250, timeout: 30000 }).catch(() => {});
   await L.ctx.close();
 }
 
