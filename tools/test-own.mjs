@@ -56,12 +56,13 @@ const LOGS = val('--logs', '') ? path.resolve(val('--logs', '')) : null;
 const APP = path.resolve(val('--app', ROOT));
 const GROUP = process.platform !== 'win32';   // (a process group a test: not on Windows, where p.kill stops the test alone)
 
-// the release of the app test-bake serves (sw.js VERSION): hello's timeline needs 312
-const releaseOf = dir => { try { const m = /const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(dir, 'sw.js'), 'utf8')); return m ? +m[1] : 0; } catch (e) { return 0; } };
+// the shell's release of the app test-bake serves (HOST.shell.n, index.html's stamp; never sw.js's VERSION, which can be ahead
+// of it, as tools/release.mjs moves the stamp only when a shell file changes): hello's timeline needs 312
+const releaseOf = dir => { try { const m = /shell: \{ n: (\d+), id: '[0-9a-f]*'/.exec(fs.readFileSync(path.join(dir, 'index.html'), 'utf8')); return m ? +m[1] : 0; } catch (e) { return 0; } };
 // the tests known by name: args, a longer timeout, a browser part (flag: the test's own switch that skips it; only: the
 // whole test is a browser run), a note for the table
 const KNOWN = {
-  'tools/engine/test-bake.mjs': { args: ['--app', APP], timeout: 590, browser: 'only', need: () => (releaseOf(APP) >= 312 ? '' : `--app ${APP} is release ${releaseOf(APP)}; hello's timeline needs 312 (give --app <a copy with 312 or later>)`) },
+  'tools/engine/test-bake.mjs': { args: ['--app', APP], timeout: 590, browser: 'only', need: () => (releaseOf(APP) >= 312 ? '' : `--app ${APP} runs shell ${releaseOf(APP)}; hello's timeline needs 312 (give --app <a copy whose shell is 312 or later>)`) },
   'tools/engine/test-draw.mjs': { timeout: 590, browser: '--no-browser' },
   'tools/nets/test.mjs': { timeout: 590, browser: '--no-browser' },
   'tools/nets/test-convert.mjs': { timeout: 590, browser: '--no-browser' },

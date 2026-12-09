@@ -51,6 +51,9 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
   hidden `landing` (v267, the headset's Stories screen with no story) was unused from v270, `home.js` drawing that
   screen, and was removed (`#landing` is an unknown key: the start page).
 - `needs` (optional): the oldest shell release it works with (`HOST.shell.n`); refused on an older shell, as a story.
+  The shell release is the number `tools/release.mjs` stamps into `index.html` (`version.json`'s `shell.n`): the release
+  in which a shell file last changed, so it can be below `sw.js`'s `VERSION` (networks-v344 ran shell 343). `check.mjs`
+  warns on a `needs` above it, and `--load` fails at once, naming it (9 December 2026).
 - `minis` (optional, v190): the file of its miniatures, `minis.js` (a `.js` file of the folder; "Miniatures" below).
 - `icon` (optional, v185): its stations' miniature in a shared room, a miniature's name `<key>.<set>`: one of its own
   (in its `minis` file: the usual case), or another package's or the shell's (`lowpoly.js`), which shows only where

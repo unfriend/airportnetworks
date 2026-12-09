@@ -4,7 +4,7 @@
 //   constructor, a key whose set's name (made from it) is such a word (the message says to keep the key and give --set),
 //   a switch it does not know;
 // - from the template, with --build and --title: story.json (the key, the title, hidden, engine 1, needs the build's floor:
-//   the plain build then says nothing on needs, and the floor is no higher than sw.js's shell), README.md, src/ with the key
+//   the plain build then says nothing on needs, and the floor is no higher than the shell's release, index.html's stamp), README.md, src/ with the key
 //   and the set's name put in everywhere (no orb left, the set's file and params, SCENES, the timeline, SETS: the build
 //   writes SET_ORDER from SETS since F3, so main.js has it and the engine files do not), the data as <KEY>_DATA read as
 //   FACTS; main.js built, the build's --check passing, the index written and current
@@ -35,7 +35,9 @@ let summed = false;
 process.on('exit', () => { if (!summed) console.log(`FAIL test-new.mjs ended by a throw (above): the made-up app kept: ${R}`); });
 for (const f of ['stories/list.js', 'tools/packages/SPEC.md']) { fs.mkdirSync(path.dirname(path.join(R, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(R, f)); }
 fs.mkdirSync(path.join(R, 'packages'));
-const shell = +/const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
+// (the shell's release a page of this checkout runs, HOST.shell.n: index.html's stamp, never sw.js's VERSION, which can be
+// ahead of it: tools/release.mjs moves the stamp only when a shell file changes)
+const shell = +/shell: \{ n: (\d+), id: '[0-9a-f]*'/.exec(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'))[1];
 const has = k => fs.existsSync(path.join(R, 'packages', k));
 const textOf = dir => { const out = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|mjs|json)$/.test(e.name) && !['program.json', 'shape.json'].includes(e.name)) out.push([path.relative(dir, p), fs.readFileSync(p, 'utf8')]); } })(dir); return out; };
 

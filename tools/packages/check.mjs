@@ -91,6 +91,9 @@ const MB = 1 << 20;
 let fails = 0, warns = 0;
 const fail = (where, m) => { fails++; console.log(`FAIL ${where}: ${m}`); };
 const warn = (where, m) => { warns++; console.log(`warn ${where}: ${m}`); };
+// the shell's release of the app this package is checked in and served with (HOST.shell.n): index.html's stamp, written by
+// tools/release.mjs; none in a copy never stamped (id ''), which the shell does not hold a package's needs against either
+const shellStamp = () => { try { const m = /shell: \{ n: (\d+), id: '([0-9a-f]*)'/.exec(fs.readFileSync(path.join(root, 'index.html'), 'utf8')); return m && m[2] ? { n: +m[1] } : null; } catch (e) { return null; } };
 if (!fs.existsSync(base) || !fs.statSync(base).isDirectory()) { console.log(`FAIL ${show}: no such folder`); process.exit(1); }
 
 // ---------------------------------------------------------------- story.json --
@@ -133,6 +136,10 @@ if (sj) {
   if (sj.order !== undefined && sj.needs === undefined) fail(sjf, 'has an order but no needs (the shell release it needs, a whole number)');
   if (sj.order !== undefined && sj.list === 'hidden') warn(sjf, 'a hidden story with an order: the scan leaves it out of the order');
   if (Number.isInteger(sj.api) && sj.api > 1) warn(sjf, `api ${sj.api}: this app's Story API is 1, so it would refuse it`);
+  // (9 December 2026) and a needs above this app's shell: HOST.shell.n, index.html's stamp, never sw.js's VERSION (which can be
+  // ahead of it: tools/release.mjs moves the stamp only when a shell file changes); --load fails it (load, below)
+  const stamp = shellStamp();
+  if (stamp && Number.isInteger(sj.needs) && sj.needs > stamp.n) warn(sjf, `needs ${sj.needs}: this app's shell is release ${stamp.n} (index.html's stamp, HOST.shell.n; sw.js's VERSION can be ahead of it), so it would refuse it`);
   // (F5: tools/packages/new.mjs writes FILL IN in the fields it cannot know)
   for (const k of Object.keys(sj)) if (typeof sj[k] === 'string' && /^FILL IN\b/.test(sj[k])) warn(sjf, `${k} still says ${JSON.stringify(sj[k]).slice(0, 70)}: write the story's own`);
 }
@@ -354,6 +361,15 @@ function playwrightFix(msg) {
     : 'install it there, npm i --no-save playwright && npx playwright install chromium, or set PLAYWRIGHT_MODULE to a copy\'s index.mjs'} (tools/packages/AUTHORING.md, section 10)`;
 }
 async function load() {
+  // (9 December 2026) a needs above the shell of the app it is served with: the page refuses the story as needing a newer
+  // app (a console warning, no error), and the wait below ran out after 180 s with no reason given. The shell's release is
+  // index.html's stamp (HOST.shell.n, version.json's shell.n), which tools/release.mjs moves only when a shell file changes,
+  // so sw.js's VERSION can be ahead of it (v344 kept shell 343): said at once, before Chromium starts
+  const stamp = shellStamp();
+  if (stamp && Number.isInteger(sj.needs) && sj.needs > stamp.n) {
+    fail(`${show} (loaded)`, `story.json's needs is ${sj.needs}, but the app it is served with runs shell ${stamp.n} (index.html's stamp, HOST.shell.n; sw.js's VERSION can be ahead of it): the page refuses the story as needing a newer app. State the lowest needs the build prints, or load it with an app whose shell is ${sj.needs} or later`);
+    return;
+  }
   // the index of this package alone, fingerprinted as tools/packages/scan.mjs does
   function fingerprint(s) {
     let a = 0xdeadbeef, b = 0x41c6ce57;
@@ -439,7 +455,14 @@ async function load() {
           continue;
         }
       } else await p.goto(`${url}index.html?nosw#${name}&t=0`);
-      await p.waitForFunction(k => typeof HOST === 'object' && HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), name, { timeout: 180000 });
+      // (loaded, or refused by the shell, which then never starts it: said, not waited out)
+      const got = await p.waitForFunction(k => {
+        if (typeof HOST !== 'object') return false;
+        if (HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done')) return 'loaded';
+        const m = HOST.packages && HOST.packages.get(k);
+        return m && m.refused ? 'refused' : false;
+      }, name, { timeout: 180000 });
+      if (await got.jsonValue() === 'refused') throw new Error(`the shell refuses the story (its card says it needs a newer version of the app: story.json's api, needs or engine is beyond this app's)`);
       const T = await p.evaluate(() => HOST.cur.peek('T_END'));
       // a moment of the story, playing
       await p.evaluate(() => HOST.cur.peek('APP.t = 0.5; APP.playing = true'));

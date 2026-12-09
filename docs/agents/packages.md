@@ -11,12 +11,12 @@
 - 252: The rules a package keeps (0.5 KB)
 - 260: The app's own stories as packages (v185) (3.9 KB)
 - 298: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 380: Writing one (17.9 KB)
+- 380: Writing one (18.5 KB)
   - 391: The template (`tools/packages/template/`) (5.3 KB)
   - 446: The example (`packages/hello/`) (3.1 KB)
   - 479: The cell stress test (`packages/cellstress/`) (2.7 KB)
   - 502: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 531: Checking one (`tools/packages/check.mjs`) (3.2 KB)
+  - 531: Checking one (`tools/packages/check.mjs`) (3.7 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -533,6 +533,12 @@ when its models fail to load at the load.
 `node tools/packages/check.mjs packages/<key> [--load] [--phone] [--shots <dir>]` (`docs/agents/testing.md`, "Other tools", the `check.mjs` and `scan.mjs` rows; the old text:
 `docs/history/testing.md`, "Story packages"): the rules of `SPEC.md`, statically and with `--load` headless. A package's author runs it after building;
 `packages/hello` passes it with `--load --phone`, and a copy with the rules broken fails on each.
+
+A `needs` above the shell's release of the app it is checked in (`HOST.shell.n`: `index.html`'s stamp, `version.json`'s
+`shell.n`, which `tools/release.mjs` moves only when a shell file changes, so it can be below `sw.js`'s `VERSION`) is a
+warning, and under `--load` a failure at once, before Chromium starts; a package the page refuses for any reason (`api`,
+`needs`, `engine`) fails `--load` as soon as the shell marks it `refused` (9 December 2026: networks-v344 ran shell 343,
+test-check's package stated 344 from `VERSION`, and `--load` waited out its 180 s with no reason given).
 
 Since 7 December 2026 it also warns, never fails, on the story rules nothing else checks, read off the story's own code
 (an engine story's `main.js`; the engine's parts are not read with it, and a `main.js` built whole gets a note instead):
