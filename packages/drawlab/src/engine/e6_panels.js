@@ -32,9 +32,20 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
   if (lv) y += liveBlock(P, x, y, W) + 8;
   y += textBlock(ctx, noteLine(), x, y, W, 20, 27, VC.muted, 400, 3) + 14;
   for (const c of cs.slice(1)) { if (y + 52 > bottom) break; y = drawCtlRow(ctx, P, c, x, y, W, bottom); }
-  if (acts.length && y + 56 <= bottom) y += flow(ctx, P, acts.map(([id, n]) => ({ id: 'act:' + id, label: n, on: false, fn: () => sceneAct(X.scene, id) })), x, y + 4, W, bottom, { px: 22, h: 50 }) + 16;
-  if (tb && y + 60 <= bottom) {
-    ctx.font = vfont(22, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, tb.title, W), x, y); y += 30;
+  // (the table's title beside the buttons where it fits, a line saved: so the hidden balls' table of every cut, seven rows
+  // with a+b1, still fits under them with the Pyramid row on show)
+  let tx = -1;
+  if (acts.length && y + 56 <= bottom) {
+    setFont(ctx, vfont(22));
+    let aw = 0;
+    for (const [, n] of acts) aw += textW(ctx, n) + 26 + 8;   // (flow's chips: the label, 26 of padding, 8 between)
+    if (tb && W - aw - 8 >= 240) tx = x + aw + 8;
+    const h = flow(ctx, P, acts.map(([id, n]) => ({ id: 'act:' + id, label: n, on: false, fn: () => sceneAct(X.scene, id) })), x, y + 4, W, bottom, { px: 22, h: 50 });
+    if (tx >= 0) { ctx.font = vfont(22, 700); ctx.fillStyle = VC.ink; ctx.textBaseline = 'middle'; ctx.fillText(fitText(ctx, tb.title, x + W - tx), tx, y + 4 + 26); ctx.textBaseline = 'top'; }
+    y += h + 16;
+  }
+  if (tb && y + (tx >= 0 ? 30 : 60) <= bottom) {
+    if (tx < 0) { ctx.font = vfont(22, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, tb.title, W), x, y); y += 30; }
     const cw = [0.3, 0.16, 0.16, 0.16, 0.22];
     for (let i = 0; i < tb.rows.length && y + 26 <= bottom; i++) {
       let cx = x;

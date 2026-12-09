@@ -243,18 +243,19 @@ const planMOLC = { v: 1, label: 'MOLC A/B: the middle level after its fix, with 
 
 // ---- the hidden balls plan, bench/plans/hidden.json (plan row HB, 9 December 2026; src/README.md, "Hidden balls"): on the
 // second Quest 3, each crowd (Protein crowds' 100,000 and its million, Back into the cell's cube) and each cut (before, a,
-// b1, b2, c) measured at the scene's three sizes from the bench's fixed view: 1x outside, 3x at the edge (the head about
-// 0.1 m inside the near face), 10x inside. A job a crowd (the million last, its b2 at the end of its job: up to 65,536 spheres of
-// 80 triangles, the frame most likely too long for the headset, so it costs no other measure); each opens the lab, picks
-// the scene, the crowd at 1x before (blink off, the pyramid at half size), waits for its build (the crowds' own build, the
-// cell order, the sending a piece a frame, the outside set a direction a frame: generous waits, since the ready check
-// fails at once while it builds, and marks the measure after it), then each size: the size set (the camera flies 1.6 s),
-// then each cut, 1.5 s to settle, the ready check and 4 s measured. Pictures: before and c at 1x, every cut at 10x (seven a
-// job). About 8 minutes in all
+// b1, a+b1, b2, c: LAB.HB.SHOWN, a+b1 right after a and b1) measured at the scene's three sizes from the bench's fixed view:
+// 1x outside, 3x at the edge (the head about 0.1 m inside the near face), 10x inside. A part a crowd (the million last,
+// its b2 at the end of its part: up to 65,536 spheres of 80 triangles, the frame most likely too long for the headset, so
+// it costs no other measure); each opens the lab, picks the scene, the crowd at 1x before (blink off, the pyramid at half
+// size), waits for its build (the crowds' own build, the cell order, the sending a piece a frame, the outside set a
+// direction a frame: generous waits, since the ready check fails at once while it builds, and marks the measure after it),
+// then each size: the size set (the camera flies 1.6 s), then each cut, 1.5 s to settle, the ready check and 4 s
+// measured. Pictures: before and c at 1x, every cut at 10x (eight a part). The relay's cut makes two jobs (the bed and the
+// cell; the million). About 9 minutes in all
 S = [];
 for (const k of Object.keys(was)) delete was[k];
 S.push({ cmd: 'report' });
-const HB = LAB.HB, HBV = HB.VIEWS.map(v => v[0]), HBC = HB.CUTS.map(c => c[0]);
+const HB = LAB.HB, HBV = HB.VIEWS.map(v => v[0]), HBC = HB.SHOWN.map(c => c[0]);
 // (the build waits: the million's 45 s is a guess not yet tried on a Quest; if its first rows come back not ready, raise it)
 for (const [crowd, build] of [['c100k', 20], ['cell', 20], ['c1m', 45]]) {
   part();

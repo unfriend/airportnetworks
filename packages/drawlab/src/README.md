@@ -331,13 +331,26 @@ the same balls, sizes and colours, each in the lab's cube of side 1.2:
   pyramid, scale and size go in with that eye's draw). It needs float targets (`EXT_color_buffer_float`); without them it
   draws as before and says so. Headless, c's pictures are those of before pixel for pixel (1x and 10x, the 100,000 bed and
   the cell), and inside (10x) it drew 3,857 of the 36,714 balls in view (the cell: 1,843 of 16,984).
+- *a+b1* (added the evening of 9 December 2026, after q3x's run of the plan, jobs `20261209-190946-wbha` and `-ext5`: a
+  the largest saving on the million, inside 18.6 to 10.0 ms; b1 the largest GPU drop on the 100,000 bed and the cell, the
+  cell inside 84 to 63 %; b2 and c out): a and b1 at once, only the outside set drawn and every ball of it flat at its
+  front. Which parts a cut takes is `LAB.HB.BITS` (a, b1, b2, c as bits; `show()` in `sets/hidden.js` reads them), so each
+  of the five cuts before it takes only its own part, as before, and keeps its number (`hidden_cut` 0 to 4; a+b1 is 5); the
+  test proves both. It is offered, judged, measured and planned right after a and b1 (`LAB.HB.SHOWN`: before, a, b1,
+  a+b1, b2, c). Headless at 10x its picture is b1's with a's few balls left out (the 100,000 bed: 454 pixels of 256,000
+  differ from b1's, as a's 417 from before's; the cell: 89 against a's 98), and it drew 33,342 of the bed's balls in view
+  (a 33,779, b1 36,265, before 36,714; the cell: 16,173, a 16,463, b1 16,689, before 16,984). b1's own picture, and so
+  a+b1's, differs from before's nearly everywhere at 10x (each near ball a point at its front: drawn a little larger, with
+  no depth of its own); that is what the verdicts judge.
 
-**The controls**: *Crowd*; *Cut*; *Size* (the view's distance, so that in a headset the scene is 1, 3 or 10 times the
+**The controls**: *Crowd*; *Cut* (six chips on one line of the headset's panel: *a+b1* is the short one); *Size* (the view's distance, so that in a headset the scene is 1, 3 or 10 times the
 lab's size, `xrSize`: *1x: outside*, *3x: at the edge* (in a headset the head about 0.1 m inside the near face, the
 scene's middle staying 1.25 m away; on a page just outside it), *10x: inside*;
 the camera flies there; the scene is placed as every scene is, `GL.rig` never past `HOST.anchor`, the free head's rules
-kept); *Blink* (before and the cut on show by turns, each half a second); *Pyramid* (cut c only); *Verdict on* the cut on
-show (*Not yet*, *Fine*, *Visible*, *Not this*); the buttons *Measure every cut here* and *Send my choice*.
+kept); *Blink* (before and the cut on show by turns, each half a second; a+b1 too); *Pyramid* (cut c only); *Verdict on*
+the cut on show (*Not yet*, *Fine*, *Visible*, *Not this*; a+b1 has its own, `v_ab1`); the buttons *Measure every cut
+here* and *Send my choice*. On the headset's panel the last measure's title stands beside the buttons where it fits, so
+the table of six cuts still fits under them with the *Pyramid* row on show.
 
 **The live line** (four times a second on the page; the headset's panel patches only its strip, once a second, never the
 whole card, and not while a cut is measured or the bench holds the page): the last second's frames (median and worst ms,
@@ -350,7 +363,7 @@ pyramid or eye last changed (2 cm, 3 degrees), never while a cut is measured or 
 the cut picked, in a frame that shows it (*... balls drawn by the cut*), never *before*'s half seconds. For b2 every
 sphere counts (the card draws each). While building it says how far it is.
 
-**Measure every cut here**: each cut in turn where you stand (blink off): 1.5 s to settle and until nothing builds, 4 s
+**Measure every cut here**: each cut in turn where you stand (blink off; in `LAB.HB.SHOWN`'s order, a+b1 after a and b1): 1.5 s to settle and until nothing builds, 4 s
 whose frames and card times are summed up (median, worst, missed), then a count; a row each in the table under the
 buttons (cut, median and worst ms, GPU ms, balls drawn), each row also a log line `drawlab hidden` (crowd, size, cut, the
 numbers, the frames, the balls, the eye's place) into the log a note carries (`HOST.collab.log`, and a run log's event
@@ -359,7 +372,7 @@ when one records). The cut and blink go back after; pressing it again stops it.
 **The choice comes back this way** (the brief's fallback, `notes.js` not changed: a story cannot write a note's own text,
 but `HOST.notes.runEvent` writes an event into the run log while one records, which developer mode does by itself): the
 verdicts and the chosen cut are this scene's controls, so they are in its part of the shared state
-(`collab.state().ctl.hidden`: `v_a`, `v_b1`, `v_b2`, `v_c` and `pick`; `COLLAB_V` 2). *Send my choice* sets `pick` to the
+(`collab.state().ctl.hidden`: `v_a`, `v_b1`, `v_ab1`, `v_b2`, `v_c` and `pick`; `COLLAB_V` 3). *Send my choice* sets `pick` to the
 cut on show and writes the line `drawlab hidden choice` (the pick, every verdict, the crowd and size, and the last table in
 at most 200 characters), as each measured row writes `drawlab hidden`: into the log a note carries (`HOST.collab.log`) and,
 while a run log records, as its events `drawlabhiddenchoice` and `drawlabhidden` (`HOST.notes.runEvent`). So the choice
@@ -370,7 +383,8 @@ spoken note is a prompt, for what the numbers cannot say, and carries the log's 
 **In a shared room** (a choice, kept): every control of the scene is in its part of the shared state, the verdicts and the
 pick among them, as every drawlab scene's controls are. So in a room one person's verdict overwrites another's, and one
 person picking the million makes every device in the room build it. The state stays plain JSON of outcomes (no frame
-times, nothing per device). `COLLAB_V` went from 1 to 2 and a copy ignores a state of another `v`, so an older drawlab never
+times, nothing per device). `COLLAB_V` went from 1 to 2 (and to 3 with a+b1: `v_ab1` a new key, `ab1` a new value of `cut`
+and `pick`; `FORMAT` again the release's call) and a copy ignores a state of another `v`, so an older drawlab never
 takes the new keys wrongly; `FORMAT` in `shared.js` was not bumped (a shell file, which this package change may not touch):
 whether to bump it at the release that carries the scene is the main conversation's call (AGENTS.md asks for it whenever a
 story's state changes shape). The other way, verdicts per device and in the log only, would need them out of
@@ -399,9 +413,10 @@ as much on the card. A developer scene, so no freeing on the way; the page's rel
 20 and 45 s: the ready check fails at once while it builds, and marks the measure after it; the 45 s is a guess not yet
 tried on a Quest: on the first run read the million's first rows, and if they say *not ready* raise its wait in
 `src/plan.mjs`), then each size (1x, 3x, 10x)
-and each cut: 1.5 s, the ready check, 4 s measured, named `hidden <crowd> <cut> <size>`; the million's b2 (up to 65,536
-spheres of 80 triangles) last of all. 45 measures, 21 pictures (before and c at 1x, every cut at 10x), 254 steps; the
-relay's cut makes two jobs (the bed and the cell, 167 steps and 14 pictures; the million, 87 and 7); about 8 minutes. The
+and each cut (before, a, b1, a+b1, b2, c): 1.5 s, the ready check, 4 s measured, named `hidden <crowd> <cut> <size>`; the
+million's b2 (up to 65,536 spheres of 80 triangles) last of all. 54 measures, 24 pictures (before and c at 1x, every cut
+at 10x), 293 steps; the relay's cut makes two jobs (the bed and the cell, 193 steps and 16 pictures; the million, 100 and
+8); about 9 minutes (with a+b1; 45 measures and about 8 minutes before it). The
 bench's draw counts (`renderer.info`) leave c's passes out (they run in their own render before the frame's counters are
 reset); its frame times and GPU rows hold them.
 

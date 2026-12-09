@@ -51,13 +51,14 @@ Plan row HB (9 December 2026; `src/README.md`, "Hidden balls"): a tenth scene, s
 
 6. **Hidden balls** (`src/sets/hidden.js`, its choices `LAB.HB` in `src/sets/lab.js`): Protein crowds' 100,000 and
    million beds and Back into the cell's cube, built as `tools/engine/hidden.html` builds them, one at a time, a slice at
-   a time; the cuts before, a, b1, b2 and c switched live (c on the graphics card alone, both eyes, nothing read back;
+   a time; the cuts before, a, b1, b2 and c switched live, and a+b1 (a and b1 at once, added after q3x's run; `LAB.HB.BITS`)
+   (c on the graphics card alone, both eyes, nothing read back;
    its pyramid read at `tools/engine/hidden.html`'s level, at most 3 x 3 texels); blink; three sizes (outside, at the
    edge, inside); the last second's frames, the card's time where it has a timer and the balls drawn (read back without
    waiting, at most once a second; with blink on, the cut's); *Measure every cut here* (a table, a log line a row, never in
    the shared state); a verdict a cut and *Send my choice*, by the brief's fallback: the verdicts and the pick in this
-   scene's part of the shared state (`COLLAB_V` 2; in a room one person's verdict overwrites another's; `FORMAT` not
+   scene's part of the shared state (`COLLAB_V` 2, 3 with a+b1's `v_ab1`; in a room one person's verdict overwrites another's; `FORMAT` not
    bumped, a shell file: the release's call), the table and the choice as lines of the log a note carries and events of
    the run log (`HOST.notes.runEvent`, while one records), the panel saying *hold B or Y and say your choice* (`notes.js`
-   unchanged). Its bench plan `bench/plans/hidden.json` (each crowd, cut and size; about 8 minutes; the million's 45 s
+   unchanged). Its bench plan `bench/plans/hidden.json` (each crowd, cut and size; about 9 minutes with a+b1; the million's 45 s
    build wait to be checked on the first run). A package change only; no shell file.
