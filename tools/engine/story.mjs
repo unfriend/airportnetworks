@@ -102,7 +102,11 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // the protein set and the controls' parts)
   protPrep: ['PROTK', 'MOLS', 'molLoad', 'molCoarse'], protSet: ['PROTK', 'protPrep', 'MOLS', 'molParse', 'molMaterial', 'molCoarse', 'BALLD', 'MOLC'],
   protKindP: 'protOf', protPress: ['protOf', 'xSet', 'renderAll'], protRows: ['protOf', 'protPress', 'xOf', 'NUM', 'TOGGLE'],
-  protSig: 'protOf', 'pickWith~4': 'protOf', 'choosePick~4': ['xOf', 'xSet', 'renderAll'] };
+  protSig: 'protOf', 'pickWith~4': 'protOf', 'choosePick~4': ['xOf', 'xSet', 'renderAll'],
+  // (S3, 9 December 2026: the body; the making reads the data half and the points' generator when called, the set those and
+  // the making, the Body tab the body set and the controls' parts)
+  bodyPrep: ['BODYK', 'ORGANK', 'bodyCloud'], bodySet: ['BODYK', 'ORGANK', 'bodyPrep'], bodyOk: 'BODYK', bodyPress: ['bodyOf', 'xSet', 'renderAll'],
+  bodyRows: ['bodyOf', 'bodyPress', 'xOf', 'TOGGLE'], bodySig: 'bodyOf', 'pickWith~5': 'bodyOf', 'choosePick~5': ['xOf', 'xSet', 'renderAll'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG' };
@@ -174,6 +178,10 @@ const DECL_HOW = {
   PROTK: 'take the group: //#use @prot-data in engine/e1_head.js; tools/engine/SPEC.md, "Proteins (S2)"',
   ...Object.fromEntries(['protPrep', 'MOLS', 'molLoad', 'molCoarse', 'molMaterial', 'MOLC'].map(n => [n, 'take the group: //#use @prot in engine/e2_scene.js, after @prot-data in engine/e1_head.js; tools/engine/SPEC.md, "Proteins (S2)"'])),
   ...Object.fromEntries(['protOf', 'protPress'].map(n => [n, 'take the group: //#use @prot-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "Proteins (S2)"'])),
+  // (S3: the body, tools/engine/SPEC.md, "The body (S3)")
+  ...Object.fromEntries(['BODYK', 'ORGANK'].map(n => [n, 'take the group: //#use @body-data in engine/e1_head.js; tools/engine/SPEC.md, "The body (S3)"'])),
+  ...Object.fromEntries(['bodyCloud', 'bodyPrep'].map(n => [n, 'take the group: //#use @body in engine/e2_scene.js, after @body-data in engine/e1_head.js; tools/engine/SPEC.md, "The body (S3)"'])),
+  ...Object.fromEntries(['bodyOf', 'bodyPress'].map(n => [n, 'take the group: //#use @body-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "The body (S3)"'])),
   // (F3: the standard explore mode, @explore-std, after the story's own)
   TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
@@ -230,6 +238,10 @@ export const CELL_PARTS = ['CELLK', 'CELLD', 'cellSet', 'cellOk', 'cellOf', 'cel
 // (S2, 9 December 2026: tools/engine/SPEC.md, "Proteins (S2)") the proteins' data (the group @prot-data), the proteins drawn
 // as a set (@prot, the model and drawing parts aside: theirs since v225 and step 10) and the Protein tab (@prot-pane)
 export const PROT_PARTS = ['PROTK', 'protPrep', 'protSet', 'protOk', 'protOf', 'protKindP', 'protPress', 'protRows', 'protSig', 'pickWith~4', 'pickPos~4', 'pickText~4', 'choosePick~4'];
+// (S3, 9 December 2026: tools/engine/SPEC.md, "The body (S3)") the body's data and the organs' models (the group
+// @body-data), the body drawn as a set (@body) and the Body tab (@body-pane)
+export const BODY_PARTS = ['BODYK', 'ORGANK', 'bodyCloud', 'bodyPrep', 'bodySet', 'bodyOk', 'bodyOf', 'bodyPress', 'bodyRows', 'bodySig', 'pickWith~5', 'pickPos~5',
+  'pickText~5', 'choosePick~5'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -288,7 +300,10 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   Object.fromEntries(CELL_PARTS.map(n => [n, 351])),
   // (S2, 9 December 2026: proteins, PROT_PARTS, above. released in 352; the protein template has no story.json (new.mjs writes the floor into a new story's), and no published story
   // takes these)
-  Object.fromEntries(PROT_PARTS.map(n => [n, 352])));
+  Object.fromEntries(PROT_PARTS.map(n => [n, 352])),
+  // (S3, 9 December 2026: the body, BODY_PARTS, above. released in 353; the body template has no story.json (new.mjs writes
+  // the floor into a new story's), and no published story takes these)
+  Object.fromEntries(BODY_PARTS.map(n => [n, 353])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -930,7 +945,7 @@ export const ROW_NEEDS = {
 // their drawing parts (rowAdds) and checks them (rowParts) as for written rows. netRows (@netview-pane): its head and chips
 // rows, its field rows (a slider, a switch) and its words
 export const ROWS_MADE = { netRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], cellRows: [['head', 'chips'], ['toggle'], ['sub']],
-  protRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']] };
+  protRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], bodyRows: [['head', 'chips'], ['toggle'], ['sub']] };
 const rowsMade = take => Object.keys(ROWS_MADE).filter(n => take.has(n)).flatMap(n => ROWS_MADE[n].map(ks => ({ keys: new Map(ks.map(k => [k, true])) })));
 // (F4) the row keys that only the variant paneRows~2 turns into rows the panes draw: a story with such a row takes that part
 // itself (paneRows, which every story before F4 takes, declares the same name and leaves them undrawn)

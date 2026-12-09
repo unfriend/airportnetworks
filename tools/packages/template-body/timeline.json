@@ -1,0 +1,63 @@
+{
+  "v": 1,
+  "about": "The body template's chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. The scan's tracer arrives by body_pet (0 just injected, 1 the steady scan) and is shown by body_scan (0 to 1); the organs come in the data's order by body_org (each easing in over one: 0 none, $n all, from storyVals in engine/e3_story.js), named by body_names (0 to 1); one body system alone by body_sys ($sys, its number; -1 none: a step param), an organ selected by body_sel ($sel, its number in the list; -1 none: a step param) and brought out of the body by body_focus (0 to 1), turned by body_turn (degrees); all seekable. Labels stand on the set's anchors: centre, head, feet, chest, belly, injection, aorta, spot, sel and each organ's key. The set's views: default and side (the whole figure), torso and organ (the spot where an organ is brought out). Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs <key>).",
+  "chapters": [
+    { "key": "title", "name": "A body", "a": 0, "b": 16 },
+    { "key": "organs", "name": "Inside", "a": 16, "b": 32 },
+    { "key": "system", "name": "One system", "a": 32, "b": 44 },
+    { "key": "organ", "name": "One organ", "a": 44, "b": 58 },
+    { "key": "explore", "name": "Explore", "a": 58, "b": 66 }
+  ],
+  "start": { "body_pet": 0, "body_scan": 1, "body_org": 0, "body_names": 0, "body_sys": -1, "body_sel": -1, "body_focus": 0, "body_turn": 0 },
+  "narration": {
+    "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs <key> writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
+    "sync": [
+      [0, 0],
+      [66, 66]
+    ],
+    "ends": {}
+  },
+  "ev": [
+    { "t": 0, "on": "camera", "what": "cam", "set": "body", "view": "default", "spin": -10 },
+    { "t": 0.2, "on": "body", "what": "show", "dur": 1.8 },
+    { "t": 0.5, "on": "body_pet", "what": "ramp", "dur": 9, "from": 0, "to": 1 },
+    { "t": 0.6, "on": "panel", "what": "line", "line": "title.title" },
+    { "t": 1.6, "on": "panel", "what": "line", "line": "title.lede" },
+    { "t": 3, "on": "panel", "what": "line", "line": "title.scan", "dur": 6 },
+    { "t": 3, "on": "labels", "what": "label", "set": "body", "at": "injection", "html": "{lbl.scan}", "dur": 5, "cls": "amb" },
+    { "t": 3, "on": "sound", "what": "cue", "name": "grow", "set": "body", "at": "aorta", "opt": { "dur": 7, "gain": 0.35 }, "note": "the tracer spreads" },
+    { "t": 9, "on": "panel", "what": "line", "line": "title.where" },
+    { "t": 13, "on": "panel", "what": "line", "line": "title.credits" },
+    { "t": 16, "on": "camera", "what": "cam", "set": "body", "view": "torso", "spin": 6 },
+    { "t": 16.5, "on": "body_org", "what": "ramp", "dur": 9, "from": 0, "to": "$n" },
+    { "t": 16.5, "on": "body_names", "what": "ramp", "dur": 2, "from": 0, "to": 1 },
+    { "t": 16.5, "on": "sound", "what": "cue", "name": "grow", "set": "body", "at": "chest", "opt": { "dur": 9, "gain": 0.3 }, "note": "the organs come in" },
+    { "t": 16.6, "on": "panel", "what": "line", "line": "organs.title" },
+    { "t": 17.5, "on": "panel", "what": "line", "line": "organs.count" },
+    { "t": 24, "on": "panel", "what": "line", "line": "organs.ghost" },
+    { "t": 32.5, "on": "body_sys", "what": "jump", "from": -1, "to": "$sys" },
+    { "t": 32.5, "on": "sound", "what": "cue", "name": "step", "set": "body", "at": "belly", "note": "one system alone" },
+    { "t": 32.6, "on": "panel", "what": "line", "line": "system.title" },
+    { "t": 33.5, "on": "panel", "what": "line", "line": "system.which" },
+    { "t": 38, "on": "panel", "what": "line", "line": "system.rest" },
+    { "t": 43, "on": "body_sys", "what": "jump", "from": "$sys", "to": -1 },
+    { "t": 44, "on": "body_names", "what": "ramp", "dur": 1.5, "from": 1, "to": 0 },
+    { "t": 44.5, "on": "body_sel", "what": "jump", "from": -1, "to": "$sel" },
+    { "t": 44.5, "on": "sound", "what": "cue", "name": "pick", "set": "body", "at": "sel", "note": "one organ selected" },
+    { "t": 44.6, "on": "panel", "what": "line", "line": "organ.title" },
+    { "t": 45, "on": "body_focus", "what": "ramp", "dur": 3, "from": 0, "to": 1 },
+    { "t": 45, "on": "body_turn", "what": "ramp", "dur": 12.5, "from": 0, "to": 150 },
+    { "t": 45, "on": "camera", "what": "cam", "set": "body", "view": "organ", "spin": 8 },
+    { "t": 46, "on": "panel", "what": "line", "line": "organ.out" },
+    { "t": 47.5, "on": "labels", "what": "label", "set": "body", "at": "sel", "html": "{lbl.sel}", "dur": 6, "cls": "cyn" },
+    { "t": 51, "on": "panel", "what": "line", "line": "organ.model" },
+    { "t": 56, "on": "body_focus", "what": "ramp", "dur": 2, "from": 1, "to": 0 },
+    { "t": 57.9, "on": "body_sel", "what": "jump", "from": "$sel", "to": -1 },
+    { "t": 58, "on": "camera", "what": "cam", "set": "body", "view": "default", "spin": 10 },
+    { "t": 58, "on": "sound", "what": "cue", "name": "whoosh", "set": "body", "at": "centre", "note": "back to the whole body" },
+    { "t": 58.6, "on": "panel", "what": "line", "line": "explore.title" },
+    { "t": 59.5, "on": "panel", "what": "line", "line": "explore.how" },
+    { "t": 62, "on": "panel", "what": "line", "line": "explore.go" },
+    { "t": 66, "on": "camera", "what": "cam", "set": "body", "view": "default", "spin": 14, "ease": "spin" }
+  ]
+}

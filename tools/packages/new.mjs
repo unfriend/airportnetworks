@@ -1,6 +1,6 @@
 // A new story package from the template (F5, 8 December 2026: the trial of that day copied the template by hand, renamed
 // its example set in five places of four files and could delete nothing; tools/packages/AUTHORING.md, "Quick start").
-// usage (from anywhere): node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
+// usage (from anywhere): node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
 // It writes packages/<key>/ in the app's folder (the folder this tool is in, or --root's: a copy elsewhere, a test's):
 //   story.json   the key, the title (--title, else FILL IN), "list": "hidden", "engine": 1, needs the lowest the
 //                template's parts allow (the build's floor, tools/engine/story.mjs needsFloor; the shell's release,
@@ -10,7 +10,8 @@
 //                December 2026, a network on the shared viewer made from a seed; template-cell with --cell: S1, 9
 //                December 2026, a cell on the shared parts with proteins placed where each is documented; template-protein
 //                with --protein: S2, 9 December 2026, proteins from their structure files, one at three distances and a
-//                crowd of them) build.mjs, timeline.json and
+//                crowd of them; template-body with --body: S3, 9 December 2026, a body as a whole-body PET scan with organ
+//                models placed by anatomy) build.mjs, timeline.json and
 //                engine files, its set as sets/<set>.js and its data as sets/data.js, with the story's key and the set's
 //                name put in everywhere (build.mjs's SETS, from which the build writes SET_ORDER, NARROW, SCENES, the
 //                timeline, the set's params, the data's <KEY>_DATA): nothing left to rename or delete; src/README.md (what each file is for) and
@@ -18,7 +19,7 @@
 //                structures' recipe, tools/mol/build.py's) and models/ (the structure files themselves, copied from
 //                packages/ppicell/models/ with their entries of its index.json, so the story runs before anyone builds one)
 // --set <name>: the first set's name (a lower-case letter, then letters or digits; unsaid: the key without its dashes, or
-// earth with --globe, net with --net, cell with --cell, prot with --protein). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
+// earth with --globe, net with --net, cell with --cell, prot with --protein, body with --body). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
 // --root), the only file it writes outside packages/<key>/. It refuses, writing nothing: a key that is not one (a lower-case
 // letter, then 1 to 30 lower-case letters, digits or -), one the app has (stories/list.js, a story in packages/: the app
 // this tool is in, with --root too, since a story made in a copy is meant to come into the app, where that key is taken),
@@ -33,7 +34,7 @@ import { shellRelease } from '../lib/shell.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(here, '..', '..');
 const A = process.argv.slice(2), val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
-const VALUED = ['--set', '--title', '--root'], FLAGS = ['--globe', '--net', '--cell', '--protein', '--build', '--help', '-h'];
+const VALUED = ['--set', '--title', '--root'], FLAGS = ['--globe', '--net', '--cell', '--protein', '--body', '--build', '--help', '-h'];
 const fail = m => { console.log(m); process.exit(1); };
 if (A.includes('--help') || A.includes('-h') || !A.length) {
   const t = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
@@ -42,16 +43,16 @@ if (A.includes('--help') || A.includes('-h') || !A.length) {
 }
 for (let i = 0; i < A.length; i++) {
   if (VALUED.includes(A[i])) { if (A[i + 1] === undefined || A[i + 1].startsWith('--')) fail(`${A[i]} wants a value`); i++; continue; }
-  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) fail(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 5)].join(' ')})`);
+  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) fail(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 6)].join(' ')})`);
 }
 const key = A.find((a, i) => !a.startsWith('-') && !VALUED.includes(A[i - 1]));
-const GLOBE = A.includes('--globe'), NETT = A.includes('--net'), CELLT = A.includes('--cell'), PROTT = A.includes('--protein'), ROOT = path.resolve(val('--root') || APP);
-if (GLOBE + NETT + CELLT + PROTT > 1) fail(`${['--globe', '--net', '--cell', '--protein'].filter(f => A.includes(f)).join(' and ')}: one template at a time (a globe story, a network story, a cell story or a protein story)`);
-const TPL_DIR = GLOBE ? 'template-globe' : NETT ? 'template-net' : CELLT ? 'template-cell' : PROTT ? 'template-protein' : 'template', TPL = path.join(here, TPL_DIR);
-const TPL_SET = GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : PROTT ? 'prot' : 'orb';
+const GLOBE = A.includes('--globe'), NETT = A.includes('--net'), CELLT = A.includes('--cell'), PROTT = A.includes('--protein'), BODYT = A.includes('--body'), ROOT = path.resolve(val('--root') || APP);
+if (GLOBE + NETT + CELLT + PROTT + BODYT > 1) fail(`${['--globe', '--net', '--cell', '--protein', '--body'].filter(f => A.includes(f)).join(' and ')}: one template at a time (a globe story, a network story, a cell story, a protein story or a body story)`);
+const TPL_DIR = GLOBE ? 'template-globe' : NETT ? 'template-net' : CELLT ? 'template-cell' : PROTT ? 'template-protein' : BODYT ? 'template-body' : 'template', TPL = path.join(here, TPL_DIR);
+const TPL_SET = GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : PROTT ? 'prot' : BODYT ? 'body' : 'orb';
 
 // ---- the key and the set's name, checked before anything is written
-if (!key) fail('usage: node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein] [--set <name>] [--title "<title>"] [--build] [--root <dir>]');
+if (!key) fail('usage: node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body] [--set <name>] [--title "<title>"] [--build] [--root <dir>]');
 if (!/^[a-z][a-z0-9-]{1,30}$/.test(key)) fail(`${key} is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or - (tools/packages/SPEC.md, "story.json")`);
 const ctx = { self: {} };
 vm.runInNewContext(fs.readFileSync(path.join(APP, 'stories', 'list.js'), 'utf8'), ctx, { filename: 'stories/list.js' });
@@ -73,7 +74,7 @@ const JS_WORDS = new Set(('break case catch class const continue debugger defaul
   + 'import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package '
   + 'private protected public await arguments eval').split(' '));
 const NOT_SET = new Set(['camera', 'panel', 'labels', 'sound', 'globe', 'data', 'constructor']);
-const set = val('--set') || (GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : PROTT ? 'prot' : key.replace(/-/g, ''));
+const set = val('--set') || (GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : PROTT ? 'prot' : BODYT ? 'body' : key.replace(/-/g, ''));
 if (!/^[a-z][a-z0-9]{0,23}$/.test(set)) fail(`--set ${set}: a set's name is a lower-case letter, then up to 23 lower-case letters or digits (its params are ${set}_a ...)`);
 if (JS_WORDS.has(set) || NOT_SET.has(set)) {
   const why = JS_WORDS.has(set) ? 'a word JavaScript keeps' : set === 'constructor' ? 'a name every object has' : 'a word the timeline or the data names for itself';
@@ -110,9 +111,13 @@ const read = f => fs.readFileSync(path.join(TPL, f), 'utf8');
 // its params (cell_org), a string ('cell', "cell"), SETS.cell, scene.cell's words, NARROW's key and its file, never the
 // word in a sentence nor a part's name (cellSet, cellRows) or a field's (cellIso). (S2) The protein template's set, prot,
 // likewise: its params (prot_one), strings, SETS.prot, scene.prot, NARROW's key and its file, never a part's name (protSet,
-// protRows, protKindP) or a field's (protKind)
+// protRows, protKindP) or a field's (protKind). (S3) The body template's set, body, likewise: its params (body_org), strings,
+// SETS.body, scene.body, NARROW's key and its file, never the word in a sentence (the body), a part's name (bodySet,
+// bodyRows) or a field's (bodySys)
 const rename = t => {
   let s = t.split('YOURKEY_DATA').join(DATA);
+  if (set !== TPL_SET && BODYT) return s.replace(/\bbody_/g, set + '_').replace(/(['"])body\1/g, `$1${set}$1`).replace(/\bSETS\.body\b/g, 'SETS.' + set)
+    .replace(/\bscene\.body\b/g, 'scene.' + set).replace(/\{ body: \{/g, `{ ${set}: {`).replace(/\bsets\/body\.js\b/g, `sets/${set}.js`);
   if (set !== TPL_SET && PROTT) return s.replace(/\bprot_/g, set + '_').replace(/(['"])prot\1/g, `$1${set}$1`).replace(/\bSETS\.prot\b/g, 'SETS.' + set)
     .replace(/\bscene\.prot\b/g, 'scene.' + set).replace(/\{ prot: \{/g, `{ ${set}: {`).replace(/\bsets\/prot\.js\b/g, `sets/${set}.js`);
   if (set !== TPL_SET && CELLT) return s.replace(/\bcell_/g, set + '_').replace(/(['"])cell\1/g, `$1${set}$1`).replace(/\bSETS\.cell\b/g, 'SETS.' + set)
@@ -182,12 +187,12 @@ FILL IN: what the story shows, in a sentence or two, for someone who has not ope
 - **Permission**: FILL IN: who allowed the data and pictures to be shown here, and how (made-up example data needs none).
 
 Its sources are \`src/\` (\`src/README.md\` says what each file is for). Made with \`node tools/packages/new.mjs\` from the
-${GLOBE ? 'globe template (`tools/packages/template-globe/`)' : NETT ? 'network template (`tools/packages/template-net/`)' : CELLT ? 'cell template (`tools/packages/template-cell/`)' : PROTT ? 'protein template (`tools/packages/template-protein/`)' : 'template (`tools/packages/template/`)'}.
+${GLOBE ? 'globe template (`tools/packages/template-globe/`)' : NETT ? 'network template (`tools/packages/template-net/`)' : CELLT ? 'cell template (`tools/packages/template-cell/`)' : PROTT ? 'protein template (`tools/packages/template-protein/`)' : BODYT ? 'body template (`tools/packages/template-body/`)' : 'template (`tools/packages/template/`)'}.
 `);
 out.set('src/README.md', `# ${T}: its sources
 
 This folder is the \`src/\` of the story package \`packages/${key}/\`, made by \`node tools/packages/new.mjs\` from the
-${GLOBE ? 'globe template, `tools/packages/template-globe/`' : NETT ? 'network template, `tools/packages/template-net/`' : CELLT ? 'cell template, `tools/packages/template-cell/`' : PROTT ? 'protein template, `tools/packages/template-protein/`' : 'template, `tools/packages/template/`'}. The author's guide is \`tools/packages/AUTHORING.md\`: start with its
+${GLOBE ? 'globe template, `tools/packages/template-globe/`' : NETT ? 'network template, `tools/packages/template-net/`' : CELLT ? 'cell template, `tools/packages/template-cell/`' : PROTT ? 'protein template, `tools/packages/template-protein/`' : BODYT ? 'body template, `tools/packages/template-body/`' : 'template, `tools/packages/template/`'}. The author's guide is \`tools/packages/AUTHORING.md\`: start with its
 quick start. Rewrite this file as the story grows: what it shows, its sets and where its data comes from.
 
 | File | What you write there |
@@ -198,7 +203,7 @@ quick start. Rewrite this file as the story grows: what it shows, its sets and w
 | \`text.json\` | the story's words, each by its key in each of its languages (\`langs\`: English only to start; a language more is its words for every key, and a switch shows on the panel): the panel's lines, the chapters' names (\`ch.<chapter>\`), the labels', the tabs', the scenes' and the controls' words (\`tools/packages/AUTHORING.md\`, section 15) |
 | \`engine/e3_story.js\` | \`NARROW\`, \`FACTS\`, each chapter's text as \`storyHTML()\` (its lines named for the timeline, its words \`T('<key>')\` from \`text.json\`); the rest is shared, \`//#use @story-std\` |
 | \`engine/e4_explore.js\` | explore mode: the scenes, tabs and panes (\`PANES\`), the shared state (\`XDEF\`, \`COLLAB_V\`); the rest is shared, \`//#use @explore-std\` (with \`exploreMore\`, \`tabPicked\` and picking of your own) |
-${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}${NETT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the network\'s parts, added to the default head and scene (`//#extend`), and its options, `NET` (its recipe the data\'s `gen`, its size, look and node card) |\n' : ''}${CELLT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the cell\'s parts, added to the default head and scene (`//#extend`): `@cell-data` and `@cell`; the cell\'s options are its set\'s, in `sets/' + set + '.js` (its proteins and moves the data\'s) |\n' : ''}${PROTT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the proteins\' parts, added to the default head and scene (`//#extend`): `@prot-data` and `@prot`; the proteins\' options are their set\'s, `PROT` in `sets/' + set + '.js` (its proteins and crowd the data\'s) |\n| `models.json` | the structures\' recipe (`tools/mol/README.md`): a protein of your own is an entry here, built into `../models/` by `tools/mol/build.py packages/' + key + '/src/models.json packages/' + key + '/models` (its Python and setup: `tools/mol/README.md`), then a line in `sets/data.js` |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
+${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}${NETT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the network\'s parts, added to the default head and scene (`//#extend`), and its options, `NET` (its recipe the data\'s `gen`, its size, look and node card) |\n' : ''}${CELLT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the cell\'s parts, added to the default head and scene (`//#extend`): `@cell-data` and `@cell`; the cell\'s options are its set\'s, in `sets/' + set + '.js` (its proteins and moves the data\'s) |\n' : ''}${PROTT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the proteins\' parts, added to the default head and scene (`//#extend`): `@prot-data` and `@prot`; the proteins\' options are their set\'s, `PROT` in `sets/' + set + '.js` (its proteins and crowd the data\'s) |\n| `models.json` | the structures\' recipe (`tools/mol/README.md`): a protein of your own is an entry here, built into `../models/` by `tools/mol/build.py packages/' + key + '/src/models.json packages/' + key + '/models` (its Python and setup: `tools/mol/README.md`), then a line in `sets/data.js` |\n' : ''}${BODYT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the body\'s parts, added to the default head and scene (`//#extend`): `@body-data` and `@body`; the body\'s options are its set\'s, `BODY` in `sets/' + set + '.js` (its organs the data\'s, each one of `BODYK`\'s, placed by anatomy) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
 
 The other engine files are the shared defaults (\`tools/engine/defaults/\`). To add to one, write a file of its name in
 \`engine/\` that begins with the line \`//#extend\`: your lines join the default's, whose later changes still reach you.
@@ -219,7 +224,26 @@ node tools/voice/narrate.mjs ${key} --lines                          # what a sy
 // and checks the numbers the data computes, facts and madeFacts, and the moves)
 // (S2: a protein story's test reads its proteins as the story does, finds each one's structure file and its credit, and
 // packs the crowd from those files as the story packs it, tools/engine/protk.mjs, checking that every molecule fits)
-const facts = PROTT
+// (S3: a body story's test reads its organs as the story does, builds each one's model and its pick spheres,
+// tools/engine/bodyk.mjs, and checks the numbers the data computes)
+const facts = BODYT
+  ? `// the organs as the story reads them (tools/engine/bodyk.mjs: BODYK's and ORGANK's text run here), each one's model built
+// and its pick spheres, and the numbers the data quotes
+const { BODYK, ORGANK } = await import(pathToFileURL(path.join(app, 'tools', 'engine', 'bodyk.mjs')).href);
+let L = [];
+try { L = BODYK.parse(D.organs); ok(L.length > 0, \`the organs read as the story reads them (BODYK.parse): \${L.length}\`); } catch (e) { ok(false, 'the organs read as the story reads them (BODYK.parse)', e.message); }
+ok(D.facts.organs === L.length, 'facts.organs is the number of organs', D.facts.organs);
+for (const o of L) {
+  const g = ORGANK.geo(o.model), b = g ? BODYK.blobs(g.pos) : [];
+  ok(!!g && g.idx.length > 0 && b.length > 0, \`\${o.key}: its model (\${o.model}) built, \${g ? g.idx.length / 3 : 0} triangles, \${b.length} pick spheres\`);
+}
+ok(D.facts.sys === undefined || BODYK.sysIx(D.facts.sys) >= 0, 'facts.sys is one of BODYK.SYSTEMS', D.facts.sys);
+ok(D.facts.sys === undefined || L.some(o => o.sys === D.facts.sys), 'the system shown alone has organs among the story\\'s', D.facts.sys);
+ok(D.facts.selIx === undefined || (L[D.facts.selIx] && L[D.facts.selIx].name.toLowerCase() === D.facts.selName && L[D.facts.selIx].what === D.facts.selWhat),
+  'facts.selIx, selName and selWhat: the organ brought out, by number, name and what it does', D.facts.selName);
+const tris = [...new Set(L.map(o => o.model))].reduce((s, m) => s + ORGANK.geo(m).idx.length / 3, 0) + L.filter(o => o.pair).reduce((s, o) => s + ORGANK.geo(o.model).idx.length / 3, 0);
+ok(tris <= 60000, \`the organs' triangles, a pair's two copies counted (\${tris}), within 60,000 (the merged mesh drawn twice at most: solid and ghosts)\`, tris);`
+  : PROTT
   ? `// the proteins as the story reads them (tools/engine/protk.mjs: PROTK's text run here), each one's structure file in the
 // package's models/ folder with the credit the line gives (models/index.json, tools/mol/build.py's), and the crowd packed
 // from those files as the story packs it (protMade: e2_scene.js's protPrep run here)
@@ -276,17 +300,17 @@ ok(M.links === undefined || M.links === G.m, 'madeFacts: links is the number of 
 for (const [n, p] of Object.entries(D.places || {})) ok(Array.isArray(p) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180, \`the place \${n} is [latitude, longitude] in range\`, JSON.stringify(p));`
   : `ok(Number.isInteger(D.N) && D.N > 0 && D.facts.points === D.N, 'facts.points is the number of points the set draws', D.facts.points);`;
 // (the tool a network's or a cell's test runs: the part's own text in Node)
-const TOOL = NETT ? 'tools/nets/netgen.mjs' : PROTT ? 'tools/engine/protk.mjs' : 'tools/engine/cellk.mjs';
+const TOOL = NETT ? 'tools/nets/netgen.mjs' : PROTT ? 'tools/engine/protk.mjs' : BODYT ? 'tools/engine/bodyk.mjs' : 'tools/engine/cellk.mjs';
 out.set('src/test-data.mjs', `// ${key}'s own test (tools/packages/AUTHORING.md, section 10, "Your own tests"): its data, sets/data.js, read in Node as
 // the story reads it, and the numbers it quotes (${DATA}.facts, FACTS in the text). Add a check for each number the
 // story quotes, computed again here from the data. Exits 1 on a failure; the last line sums it up.
-// usage: node packages/${key}/src/test-data.mjs${NETT || CELLT || PROTT ? ' [--root <the app\'s folder>]' : ''}
+// usage: node packages/${key}/src/test-data.mjs${NETT || CELLT || PROTT || BODYT ? ' [--root <the app\'s folder>]' : ''}
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
-import { fileURLToPath${NETT || CELLT || PROTT ? ', pathToFileURL' : ''} } from 'url';
+import { fileURLToPath${NETT || CELLT || PROTT || BODYT ? ', pathToFileURL' : ''} } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-${NETT || CELLT || PROTT ? `// (the app's folder, which holds ${TOOL}: --root <dir>, else the first folder up from here or from where the
+${NETT || CELLT || PROTT || BODYT ? `// (the app's folder, which holds ${TOOL}: --root <dir>, else the first folder up from here or from where the
 // command runs)
 const ri = process.argv.indexOf('--root'), up = d => { for (let p = path.resolve(d); ; p = path.dirname(p)) { if (fs.existsSync(path.join(p, ${TOOL.split('/').map(x => `'${x}'`).join(', ')}))) return p; if (path.dirname(p) === p) return null; } };
 const app = ri >= 0 ? path.resolve(process.argv[ri + 1] || '.') : up(here) || up(process.cwd());

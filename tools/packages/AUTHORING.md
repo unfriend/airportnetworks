@@ -5,7 +5,7 @@
 From the repository's root:
 
 ```
-node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network; --cell: a cell; --protein: proteins)
+node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network; --cell: a cell; --protein: proteins; --body: a body)
 node packages/<key>/src/build.mjs && node tools/packages/scan.mjs  # main.js, then the index: after every change in src/
 node packages/<key>/src/test-data.mjs                              # your data's own test
 node tools/packages/check.mjs packages/<key> --load                # the rules, then the story in a page and the headset's panel
@@ -78,12 +78,12 @@ Never in your story's shared state: the settings that belong to the device, such
 This guide takes you from nothing to a published story. It follows one path, in the order you meet things: the
 folder, the template, sets, chapters, explore mode, shared rooms, the headset, the rules, replacing a part, testing and
 publishing. Sections 1 to 12 take their examples from the example story, `packages/hello/` (*Six handshakes*: sixty people in a ring,
-and how a few shortcuts bring everyone close); open it beside this guide. Sections 13 to 17 take theirs from the starters they
-are about (`tools/packages/template-globe/`, `template-net/`, `template-cell/`, `template-protein/`, and section 15's words file from
+and how a few shortcuts bring everyone close); open it beside this guide. Sections 13 to 18 take theirs from the starters they
+are about (`tools/packages/template-globe/`, `template-net/`, `template-cell/`, `template-protein/`, `template-body/`, and section 15's words file from
 `packages/airports/src/text.json` and the starters' own `text.json` (`tools/packages/template/text.json` and the rest); `hello` has none).
 
 It describes the app as it is at networks-v352 (9 December 2026). Section 12, "What is coming", lists the steps of the
-plan (`docs/plan-2026-12-08.md`: the framework F1 to F8, the network starter V3, translations T1, the cell S1, proteins S2),
+plan (`docs/plan-2026-12-08.md`: the framework F1 to F8, the network starter V3, translations T1, the cell S1, proteins S2, the body S3),
 all done at v352; a step the plan adds later is there first, and until it is done you do it the way written here.
 
 Three other files go with this one:
@@ -113,6 +113,7 @@ Three other files go with this one:
 15. Words in more than one language
 16. A cell story
 17. A protein story
+18. A body story
 
 ## 1. What a story is
 
@@ -1436,7 +1437,7 @@ and `docs/agents/*` are brought up to date by the maintainers at a release. Your
 ## 12. What is coming
 
 From `docs/plan-2026-12-06.md` (the numbered steps, all done) and `docs/plan-2026-12-08.md` (the framework for future
-stories, F1 to F8: the preparations, with only airports moved onto them for now; then V3, T1, S1 and S2, the starters for network, translated, cell and protein stories, no story moved onto them). Until a step is done, use the way this
+stories, F1 to F8: the preparations, with only airports moved onto them for now; then V3, T1, S1, S2 and S3, the starters for network, translated, cell, protein and body stories, no story moved onto them). Until a step is done, use the way this
 guide describes.
 
 | Step | What it brings an author |
@@ -1455,7 +1456,7 @@ guide describes.
 | - | done (needs 320, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
 | - | done (needs 320, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
 | F1 | done (8 December 2026, tools only): the build checks each pane row's drawing parts and `needs` (the plain build too, printing the lowest `needs`); `check.mjs --load` paints the headset's panel on every tab; `shot.mjs` prints the params as drawn (sections 1, 5 and 10) |
-| F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide; since V3, S1 and S2 the switches `--net`, `--cell` and `--protein` too (one template at a time) |
+| F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide; since V3, S1, S2 and S3 the switches `--net`, `--cell`, `--protein` and `--body` too (one template at a time) |
 | F2 | done (8 December 2026, tools and airports' sources; airports' program the same lines, moved): defaults you add to instead of replacing (`//#extend`, `-name` to drop a part), and the build adding the headset's drawing parts each pane row needs, so a slider needs no copy of `e6_panels.js`; airports' head and panel and the globe template's scene extend the defaults (section 2) |
 | F3 | done (8 December 2026, `needs` 338; airports the only story changed): the plumbing out of your files, the groups `@story-std`, `@story-end` and `@explore-std` (`exploreTargets`, `buildExplore`, `pickTab`, `renderAll`, `sceneRows`, `X`, `CH`, `chNarrT`, `storyRun` and the pick stubs as parts), the hooks `exploreMore`, `tabPicked`, `storyVals` and `storyTimed`, one list of sets (the build writes `SET_ORDER` from `build.mjs`'s list; Quick start, sections 2, 4 and 5; `tools/engine/SPEC.md`, "The standard story and explore mode") |
 | F4 | done (8 December 2026, `needs` 341; airports the only story changed, its two sliders): each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, placed by a `field` row, a `toggle` row kind; both templates show one of each (Quick start, sections 5 and 6; `tools/engine/SPEC.md`, "Each control described once") |
@@ -1465,6 +1466,7 @@ guide describes.
 | T1 | done (9 December 2026, networks-v350, `needs` 350; airports the only story changed, English only): a story's words as data, `src/text.json` by key and language, `T('<key>', ...values)`, one language switch a device on the page and the headset's panel, a recording a language (section 15) |
 | S1 | done (9 December 2026, networks-v351, `needs` 351; no story changed): the cell as a standard, shared parts (`CELLK`, `CELLD`, `cellSet`) that draw the cell and place a story's proteins where each is documented, with seekable moves, the Cell tab (`@cell-pane`), `tools/packages/template-cell/` and `new.mjs <key> --cell` (section 16; `tools/engine/SPEC.md`, "The cell (S1)") |
 | S2 | done (9 December 2026, networks-v352, `needs` 352; no story changed): proteins as a standard, one protein at three distances and a crowd of them packed from a seed (`PROTK`, `protSet`), the Protein tab (`@prot-pane`), `tools/packages/template-protein/` and `new.mjs <key> --protein` (section 17; `tools/engine/SPEC.md`, "Proteins (S2)") |
+| S3 | done (9 December 2026, `needs` 353, the body parts' release; no story changed): the body and its organs as a standard, the LBI tour's figure as a PET scan with micro's thirty organ models placed by anatomy inside it (`BODYK`, `ORGANK`, `bodySet`), one system alone, one organ brought out to a spot and back, the Body tab (`@body-pane`), `tools/packages/template-body/` and `new.mjs <key> --body` (section 18; `tools/engine/SPEC.md`, "The body (S3)") |
 
 ## 13. A globe story
 
@@ -1907,3 +1909,96 @@ The set harness draws it alone: `node tools/engine/shot.mjs <key> prot --p prot_
 come from `node tools/packages/check.mjs packages/<key> --load --shots <dir>`. What only a headset shows (the crowd's cost
 from inside, the levels changing as the head moves, the tab and the pick in a worn headset) stays untested until someone
 wears one (section 7).
+
+## 18. A body story
+
+A human body and its organs as the scene (9 December 2026, S3; `needs` 353, the body parts' release; the build prints the
+lowest; every part and option in `tools/engine/SPEC.md`, "The body (S3)"). The LBI tour's standing figure as a total-body
+PET scan, with the tissue microanatomy story's organ models inside it, each where it lies: organs shown in turn and named,
+one body system alone (the rest ghosts), one organ selected and brought out of the body to a spot in front of the chest,
+turned there and put back, all seekable. Shared parts any story takes now; the LBI tour, micro, ovary, pet, topo, zoom and
+dive keep their own.
+
+**The body template** (`tools/packages/template-body/`: twelve organs in the figure as a set, its Body tab in explore
+mode). `node tools/packages/new.mjs <key> --body --build` starts one (Quick start; `--set <name>` names the set, `body`
+unsaid). By hand: copy it instead of the template in section 2, step 2, and go on as there, `"needs"` the build's floor.
+Built, it is a working story of five chapters: the scan as the tracer spreads; the organs coming in one by one, named,
+the scan cooling to a ghost behind them; digestion alone, every other organ a ghost; the heart selected, brought out to
+the spot and turning, then put back; then explore mode with the Body tab. Its files beside the template's:
+
+- `sets/data.js`: the organs, one a line, and what the chapters show:
+
+  ```js
+  const organs = `
+  brain|Brain|thinks, feels and steers the rest of the body
+  heart|Heart|pumps blood round the body
+  kidneys|Kidneys|filter the blood and make urine
+  `;
+  const show = { sys: 'digestion', organ: 'heart' };
+  ```
+
+  A line is `key|name|what it does`. The key is one of the thirty organs the shared table knows (`BODYK.ORGANS` in
+  `tools/engine/e1_head.js`): brain, pituitary, salivary, thyroid, oesophagus, lungs, heart, aorta, breasts, liver,
+  stomach, spleen, pancreas, adrenals, kidneys, intestine, colon, marrow, bladder, tubes, ovaries, uterus, cervix, vagina,
+  prostate, testes, fat, skin, muscle, nerve. The table holds each one's model, its body system, its size and its place,
+  so a line places its organ by anatomy with nothing more; a pair (the kidneys, adrenals, ovaries, breasts ...) is drawn
+  as two, the first on the person's left (the copy a selection brings out) and the second its mirror image, and named as
+  one. The name is your word for it; what it does a short, well
+  documented line, as a textbook would say it (the science rule, `AGENTS.md`). Three fields with `|` between them, so no
+  `|` inside a field; the order is the order the organs come in. `show` names the system the third chapter shows alone (a
+  key of `BODYK.SYSTEMS`: `nervous`, `endocrine`, `breathing`, `circulation`, `digestion`, `urinary`, `reproductive`,
+  `blood`, `movement`, `skin`) and the organ the fourth brings out (a key above). Every number the words quote is in
+  `facts`, and `engine/e3_story.js` adds those it counts from the organs as the story reads them (how many systems they
+  belong to, how many are in the one shown alone). `src/test-data.mjs` reads the organs as the story does
+  (`tools/engine/bodyk.mjs`), builds each one's model with its pick spheres, checks what `show` names and the quoted
+  numbers, and keeps the organs' triangles within 60,000 (the starter's twelve are 26,620; all thirty 59,300).
+- `sets/body.js`: the set, `BODY = { organs, spot: [0, 0.25, 0.42], focusR: 0.22 }` and `SETS.body = K => bodySet(K,
+  BODY, 'body')`, its prep `bodyPrep(BODY, ms)` (the figure's 52,394 points and the organs' models made in the load's
+  steps). `spot` is where an organ brought out stands (in front of the chest), `focusR` its radius there; `scan: false`
+  leaves the figure out (the organs alone), `ghost` sets a ghost organ's strength (0.2). Its params: `body_pet` (the
+  tracer: 0 just injected, 1 the steady scan), `body_scan` (the scan's strength), `body_org` (the organs shown in the
+  list's order: ramp it from 0 to `"$n"`, the template's `storyVals()`, and each eases in over one), `body_names` (their
+  labels), `body_sys` (one system alone, its number: `"$sys"`), `body_sel` (an organ selected, its number in the list:
+  `"$sel"`), `body_focus` (the selected organ brought out, 0 to 1) and `body_turn` (it turned there, degrees); all
+  seekable. Its anchors (for labels and sounds): `centre`, `head`, `feet`, `chest`, `belly`, `injection`, `aorta` (the
+  figure's point on the aortic arch), `spot`, `sel`, and each organ as `organ:<key>` and as its key where that is free:
+  every organ but the aorta, which is `organ:aorta` only, since `aorta` stays the figure's. Its views:
+  `default` and `side` (the whole figure), `torso` and `organ` (the spot).
+- `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by the body's parts: `//#use
+  @body-data` and `//#use @body`.
+- `timeline.json`: chapters as section 4, with the body's own events: `body_pet` ramped from 0 to 1, `body_org` ramped
+  to `"$n"` with `body_names`, the camera on `torso` and then `organ`, `body_sys` jumping to `"$sys"` and back to -1,
+  `body_sel` to `"$sel"`, `body_focus` and `body_turn` ramped, a label at `sel`, and the sounds (`grow`, `step`, `pick`,
+  `whoosh`). A step param (`body_sys`, `body_sel`) jumps; the others ramp.
+- `engine/e4_explore.js`: the Body tab, `//#use @body-pane` before `XDEF`, `PANES.organs = bodyRows` (the tab's key,
+  `organs`, is not the set's name), and its fields, each written out in `XDEF` (a field you leave out is a control the
+  tab leaves out):
+
+  ```js
+  bodySys: { first: '', kind: 'str', ok: bodyOk.sys, param: v => ({ body_sys: BODYK.sysIx(v) }) },
+  bodySel: { first: -1, kind: 'int', ok: bodyOk.organ, param: 'body_sel' },
+  bodyScan: { first: true, kind: 'bool', toggle: () => T('x.bodyScan'), param: 'body_scan' },
+  bodyFocus: { first: false, kind: 'bool', toggle: () => T('x.bodyFocus'), param: 'body_focus' },
+  ```
+
+  `bodyOk` cannot know your list: a system none of your organs belongs to, or a number past your last organ, counts as
+  none in the set and the tab; to refuse them in a shared room too, narrow the field's `ok` (`ok: v => bodyOk.organ(v) && v
+  < YOURKEY_DATA.facts.organs`). The systems your organs belong to are chips (*Show one system*), *Scan* and *Bring the
+  organ out* switches; the organ
+  pointed at is named at the tip with what it does and its system, and pressed is selected in `bodySel` (so a shared room
+  sees the same), its lines under the switches. The last line drops `@explore-std`'s picking stubs, which the group
+  replaces: `//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick` (and the story writes its `STEP`:
+  `body_sys`, `body_sel`). The group also brings the story's `pickSig` (`bodySig`: a headset's still ray over a still body
+  is not tested again); a story with a `pickSig` of its own drops it (`-bodySig`) and calls `bodyOf().sig(out)` there.
+
+Make it yours: your organs and what each does, the system and the organ the chapters show, the spot, the words, more
+chapters. An organ the table lacks is not a line yet: it is a row of `BODYK.ORGANS` and a model of `ORGANK` (a change to
+the shared parts, `tools/engine/SPEC.md`). A set beside the body places itself at its anchors, `anchorOf('body', 'sel')`
+or `anchorOf('body', 'heart')`.
+
+The set harness draws it alone: `node tools/engine/shot.mjs <key> body --p body_a:1,body_org:12,body_names:1 --cam torso`
+(with `--p body_a:1,body_org:12,body_sel:3,body_focus:1 --cam organ` for the heart brought out; `body_a` rests at 0 in the
+template). Pictures of the story come from `node tools/packages/check.mjs packages/<key> --load --shots <dir>`. Counted
+headless, the scan is one draw of 52,394 points and the organs one or two (solid and ghosts, 26,620 triangles each for
+the twelve), the organ brought out one more; what a frame costs on a Quest 3, the tab and the pick in a worn headset stay
+untested until someone measures and wears one (section 7; `tools/packages/DRAWING.md`, "The body and its organs").

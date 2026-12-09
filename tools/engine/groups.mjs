@@ -189,6 +189,22 @@ export const GROUPS = {
     '// the molecules picked, pointed at and pressed, in place of the four stubs',
     '//#use pickWith~4 pickPos~4 pickText~4 choosePick~4',
   ].join('\n') },
+  // e1_head: the body's data half (S3, 9 December 2026), 2 parts: the organs a story may show, each placed by anatomy with
+  // its system, size and turn, a story's organs read from its lines, a model's pick spheres (BODYK), and micro's organ models
+  // (ORGANK); no three.js, so Node tests run them
+  'body-data': { area: 'e1_head', text: '//#use BODYK ORGANK' },
+  // e2_scene: the body drawn as a story's set (S3), 3 parts: lbi's figure as a PET scan, its points made a slice a step
+  // (bodyCloud), the making in the load's steps (bodyPrep) and the set (bodySet: the scan, the organs in it, one system alone,
+  // an organ selected and brought out, seekable); needs @body-data
+  body: { area: 'e2_scene', text: '//#use bodyCloud bodyPrep bodySet' },
+  // e4_explore: a body story's Body tab (S3), 9 parts: its fields' tests, the body set, a system's chip pressed, the rows, the
+  // pick's memo key (pickSig) and the organs picked, pointed at and pressed (four parts in place of @explore-std's stubs,
+  // which the story drops with STEP: -STEP -pickWith -pickPos -pickText -choosePick)
+  'body-pane': { area: 'e4_explore', text: [
+    '//#use bodyOk bodyOf bodyPress bodyRows bodySig',
+    '// the organs picked, pointed at and pressed, in place of the four stubs',
+    '//#use pickWith~5 pickPos~5 pickText~5 choosePick~5',
+  ].join('\n') },
 };
 
 const USE = /^\/\/#use (.+)$/;
