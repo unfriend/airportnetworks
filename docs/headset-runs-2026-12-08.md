@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Part 43 splits the studio's editing cost in a room (plan row ST1, 04:47 to 05:17 UTC; the last room run on networks-v349). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Part 43 splits the studio's editing cost in a room (plan row ST1, 04:47 to 05:17 UTC; the last room run on networks-v349). On networks-v349: part 44 is the meme set's near node rows at two scene heights (05:22 to 05:25 UTC); part 45 traces the aging ovary's long explore frame (05:27 to 05:46 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1605,3 +1605,55 @@ culling a scene's static items, a larger change that must keep the look) and a f
 data: the owner's call). A profile inside a room cannot be taken yet: `bench.js` refuses script steps in a shared room
 (`heldWhy(true)` in `scriptFn`), and the studio's profile record lives inside one studio instance. Untested: how a worn
 headset's room feels.
+
+## 44. The meme set near a node at two scene heights (networks-v349, plan row V1c)
+
+Part 40 found the meme set's *near, node x4* rows on q3x at 12.37 to 12.97 ms since v346 (GPU 97 to 99 %), against 8.34 to
+8.39 ms before, and part 33 had shown the top look's cost following the scene's height under the head. Job
+`20261209-052409-3fq1` (q3x, page `zxtw6v8v`, 120 Hz, plan `m2v/near-heights2.json`: memes, loaded, the near view, node x4;
+then the same after the script step `memes-top.json` uses, *scene root 4.24 m under the head*; 5 s a row; done) measured the
+three rows at both heights. A first try, `20261209-052157-8xgw`, failed at its picture step (the 35 s timeout) after the same
+three rows at 1.47 m, within 0.1 ms.
+
+| row | 1.47 m under the head (the near view now) | 4.24 m (the height before v346, part 33) |
+|---|---|---|
+| near, node x4 | 12.33 / 14.12 / 157; GPU 98 % | 8.41 / 9.21 / 5; GPU 50 % |
+| near, node x4, links 6 px | 12.90 / 14.87 / 237; GPU 98 to 99 % | 8.35 / 9.28 / 1; GPU 44 to 45 % |
+| near, node x4, links 6 px, names x2 | 12.92 / 14.53 / 261; GPU 99 % | 8.33 / 9.39 / 0; GPU 44 to 45 % |
+
+(mean / p95 / missed in about 5 s; GPU from the adb helper's VrApi rows of each step.) Script 1.80 to 1.87 ms, 20 calls an
+eye and 34,999 points in every row at both heights; VrApi 78 to 82 fps at 1.47 m, 114 to 120 fps at 4.24 m.
+
+**What it says: the height, as the top look.** The same draws cost twice the GPU when the scene is nearer the head (more of
+the screen filled); nothing in the near view itself changed. Row V1c is done: these rows measure the bench's view, not a
+regression. Only two heights were run (part 33's 3.59 and 4.04 m were not), and only the bench's view: a wearer's head height
+is untested.
+
+## 45. The aging ovary's long explore frame, traced (networks-v349, plan row M2b)
+
+On q3u the ovary's explore showed one 50.5 ms frame in 100 s with no collection beside it (`20261209-050155-kgre`). Run
+`wf_d7af2ad1-ac4` held the ovary's explore on q3x (page `zxtw6v8v`, story `e69c1b99`, borrowed 120 Hz with automatic quality
+off) in three page jobs, a script logging every session frame's gap, the page's own callback time and the heap, and reading
+the Stories screen's warming counters every 5 s, while the adb helper traced 30 s windows tied to the script step (the
+helper needs about 19 s between traces to reduce one):
+
+| page job | logged | traces (30 s, done) | frames over 30 ms | longest |
+|---|---|---|---|---|
+| `20261209-052702-2zgq` | 165 s | 4 (`dm3b`, `v6t8`, `ro9n`, `hama`; `bdc4` failed: the job had ended) | 33.1 ms at 39.0 s (a collection, 12 MB), **58.4 ms at 82.8 s**, 31.7 ms at 88.2 s (a collection, 12.9 MB) | 58.4 ms |
+| `20261209-053203-93kh` | 230 s | 5 | none | 22.6 ms (a collection, traced) |
+| `20261209-053740-v8w4` | 230 s | 5 | none | 24.2 ms |
+
+About 64 % of the logged time was traced; each of job 1's long frames fell in an untraced gap (and its list is cut at 25
+frames, so one more frame of 25 to 33 ms after 125 s has no time). The 58.4 ms frame: no heap drop (320.2 to 320.3 MB),
+5.6 ms of the page's own callbacks, and no entry from the page's long-task and long-animation-frame observers (none in any
+job), followed 0.3 s later by one of 20.8 ms, the same shape as `kgre`'s 50.5 ms frame then 18.95 ms. The traced windows are
+alike: the page's main thread 61 to 62 % busy, most of it waiting (`OnFrame > GetGpuFenceHandle`, 5.1 to 5.5 s of every
+30 s, two waits a frame of 0.75 ms; `SubmitLayers > WaitForGetOffsetInRange` 1.2 to 1.4 s), script about 2.3 ms a frame; the
+traced collection frames' mark-compact phases 1.1 to 2.9 ms on the main thread. The Stories cards' warming never moved
+(152 draws, 152 uploads, 152 primes; 17 of 17 done) in 625 s: that lead is refuted.
+
+**What it says: rare, outside the page's script, not caught.** Two such frames in about 725 s over two headsets, not a
+collection, not a long task, not the story's script. One coincidence is left open: in job 1 the warming record's *why* read
+*hands* (the unworn headset's hand input busy) from 80 to 95 s, where the 58.4 and 31.7 ms frames fell, and jobs 2 and 3,
+which never read *hands*, had no frame over 30 ms. Not chased further; noted in row M2b. Untested: anything a worn headset
+would show (hands, head motion).
