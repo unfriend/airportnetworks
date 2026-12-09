@@ -641,3 +641,7 @@ that you just started and try to finish the rest and write everything into md fi
   memory higher than q3x's (one run); the logbook still lacks posts for v357, v358 and the HB measurement (`tools/logbook/README.md`).
 - Scratch worktrees left for the owner to remove when convenient (none holds work to keep): `zoombench`, `zoombench2`,
   `std-data`, and the merged `hb-scene`, `hb-count`'s, `std-zoom`'s, `zoom-warm`'s and `fleet-relay`'s worktrees.
+
+**20:40.** The zoom warm-up checked on both Quest 3s (workflow `wf_92b9ac55-7b9`, 0.46M tokens): both hitches gone or much
+smaller on both devices; one new hitch on q3x at 57.5 to 59.5 s (one sample, after a seek): repeat once. Numbers in the plan's
+S4 row. The overlay had already lapsed (nothing left on the relay). Still running at the stop: the a+b1 cut (`wf_66ee347f-375`).
