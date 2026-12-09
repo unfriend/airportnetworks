@@ -166,3 +166,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   `nv-v3`, worktree `.claude/worktrees/nv-v3`, from `ebdf3373`; builder, review, fix round; its floor 346, renumbered at the
   merge). If the session stops: the brief is in the script (`network-story-starter-with-real-spheres-wf_44c4f2e7-031.js`)
   and the plan row V3.
+- 00:40: V1b's top look measured on q3u (`memes-top`, `20261209-002027-rkml`): the same 22 draws take 13.24 ms with the scene
+  3.59 m under the head, 10.51 at 4.04 m (v336's height), 8.85 at q3u's own 4.24 m: the scene's height, not the viewer.
+  New small row V1c (the bench's fixed view fixes the studio's floor too), after `fix-l4` (both near the bench's code).
+  The push at 00:35 did not drop the running jobs on q3x and q2s.
