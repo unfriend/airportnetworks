@@ -25,7 +25,9 @@ network's nodes as real spheres, a seekable network set, a network made from a s
 the network template (V3, 9 December 2026; "Network stories (V3)"), and a story's words by key and language, with one
 language switch a device and a recording a language (T1, 9 December 2026; "Translations as data (T1)"), and the cell as
 a standard: the two cells the app drew as one model, proteins placed where each is documented and moved through a pore,
-the cell as a set and its tab, and the cell template (S1, 9 December 2026; "The cell (S1)").
+the cell as a set and its tab, and the cell template (S1, 9 December 2026; "The cell (S1)"), and proteins as a standard:
+one protein at three distances and a crowd of them packed from a seed, the Protein tab and the protein template (S2, 9
+December 2026; "Proteins (S2)").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -237,12 +239,12 @@ and every older shell that opens the stories never see a group, and `node tools/
 | --- | --- | --- | --- | --- |
 | `@xr-core` | `e5_xr` | 93 | the headset: the session, placing, labels, pointing, the grip, the sticks, the panels' frame | ppicell (`-xrSceneHit`), zoom (`-xrCap`) |
 | `@xr-home` | `e5_xr` | 20 | the shell's Stories screen and the sticks on a carried scene or panel (v270) | 15: cdk5, dive, endo, exposome, flock, lbi, nmd, pass, pet, ppicell, proteins, robots, spatial, tutorial, zoom |
-| `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | drawlab; through `defaults/e5_xr.js` (9: cellstress, crowds, hello, micro, mutation, ovary, qubits, soil, topo; the template, the globe template, the network template, the cell template) |
+| `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | drawlab; through `defaults/e5_xr.js` (9: cellstress, crowds, hello, micro, mutation, ovary, qubits, soil, topo; the template, the globe template, the network template, the cell template, the protein template) |
 | `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | airports |
 | `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story but airports (25); proteins (`-sigMain`), spatial (`-sigMain`) |
 | `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (25); proteins (`-sfxPos`), spatial (`-sfxPos`), zoom (`-slideDOM`) |
 | `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 19: cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom |
-| `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; through `defaults/e7_app.js` (the template, the globe template, the network template, the cell template) |
+| `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; through `defaults/e7_app.js` (the template, the globe template, the network template, the cell template, the protein template) |
 | `@globe-look` | `e2_scene` | 17 | the globe's look: the land and lakes, the options, the land's picture, the surface's and the glow's shaders and meshes, the light, a point's fade behind it, places and km ("The globe parts") | exposome, pass; the globe template |
 | `@globe` | `e2_scene` | 21 | `@globe-look`, a globe as a set (`globeSet`, `globePrep`) and the globe's camera on a page (`globePose`, `applyCamera~2`) | airports (`-globeSet` `-globePrep`) |
 | `@globecam` | `e3_story` | 9 | a globe story's camera (`[lat, lon, height, tilt, heading]` waypoints, eased, the longitude unwrapped) and its labels' fade behind the globe | airports |
@@ -250,14 +252,17 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@netview-data` | `e1_head` | 3 | the network viewer's data half: the graph maths, a network as data (a pack) and the viewer's view, hints, card fields and controls (`NETVS`; "The network viewer") | the network template |
 | `@netview` | `e2_scene` | 4 | the network viewer itself: what may be drawn, labels in batches, a pack drawn (`NETD`) and the live viewer (`NETV`); needs `@netview-data` (V1: the studio takes the group, no story yet) | the network template |
 | `@netset` | `e2_scene` | 5 | (to write) | the network template |
-| `@story-std` | `e3_story` | 74 | the standard story (F3, "The standard story and explore mode"): the chapters from the timeline's data (`CH`), the narration's timing without a recording (`NARRATION_SYNC`) and the chapters' times on its clock (`chNarrT`), the params at rest and keyed, the views, the camera, the labels, the timeline as data and the page's timeline; first in a story's `e3_story.js` | the template, the globe template, the network template, the cell template |
-| `@story-end` | `e3_story` | 3 | the end of `buildStory` (F3), a block: `@chapters`, `cam` and `storyRun` (everything timed built: `tlRun` with the story's `storyVals()` and `storyTimed()`) | the template, the globe template, the network template, the cell template |
+| `@story-std` | `e3_story` | 74 | the standard story (F3, "The standard story and explore mode"): the chapters from the timeline's data (`CH`), the narration's timing without a recording (`NARRATION_SYNC`) and the chapters' times on its clock (`chNarrT`), the params at rest and keyed, the views, the camera, the labels, the timeline as data and the page's timeline; first in a story's `e3_story.js` | the template, the globe template, the network template, the cell template, the protein template |
+| `@story-end` | `e3_story` | 3 | the end of `buildStory` (F3), a block: `@chapters`, `cam` and `storyRun` (everything timed built: `tlRun` with the story's `storyVals()` and `storyTimed()`) | the template, the globe template, the network template, the cell template, the protein template |
 | `@lang` | `e3_story` | 10 | (to write) | airports |
-| `@explore-std` | `e4_explore` | 74 | the standard explore mode (F3): the state `X` from `XDEF`, the scenes and their controls, `XDEF`'s controls described once (F4: `NUM`, `TOGGLE`, `setNum`, `xToggle`, `xParams` ..., "Each control described once"), the targets the sets ease to (`exploreTargets~2`, with the fields' params and the story's `exploreMore`), the shared state (`xOk~2`: a slider's ends), the page's panel (`buildExplore`, `pickTab` with the story's `tabPicked`, `renderAll`, the Scene tab's `sceneRows`), the panes (`paneRows~2`: field and toggle rows) and the canvas with nothing to pick (the four stubs); last in a story's `e4_explore.js`, after its `SCENES`, `TABS`, `XDEF`, `COLLAB_V` and `PANES` | the template, the globe template, the network template (`-STEP` `-pickWith` `-pickPos` `-pickText` `-choosePick`), the cell template (`-STEP` `-pickWith` `-pickPos` `-pickText` `-choosePick`) |
+| `@explore-std` | `e4_explore` | 74 | the standard explore mode (F3): the state `X` from `XDEF`, the scenes and their controls, `XDEF`'s controls described once (F4: `NUM`, `TOGGLE`, `setNum`, `xToggle`, `xParams` ..., "Each control described once"), the targets the sets ease to (`exploreTargets~2`, with the fields' params and the story's `exploreMore`), the shared state (`xOk~2`: a slider's ends), the page's panel (`buildExplore`, `pickTab` with the story's `tabPicked`, `renderAll`, the Scene tab's `sceneRows`), the panes (`paneRows~2`: field and toggle rows) and the canvas with nothing to pick (the four stubs); last in a story's `e4_explore.js`, after its `SCENES`, `TABS`, `XDEF`, `COLLAB_V` and `PANES` | the template, the globe template, the network template (`-STEP` `-pickWith` `-pickPos` `-pickText` `-choosePick`), the cell template (`-STEP` `-pickWith` `-pickPos` `-pickText` `-choosePick`), the protein template (`-STEP` `-pickWith` `-pickPos` `-pickText` `-choosePick`) |
 | `@netview-pane` | `e4_explore` | 16 | (to write) | the network template |
 | `@cell-data` | `e1_head` | 1 | the cell's data half (S1, "The cell (S1)"): `CELLK`, the places and the cell model (ppicell's and spatial's numbers), the proteins' text read, placed by place and moved through a pore, all seekable and run in Node too (`tools/engine/cellk.mjs`) | the cell template |
 | `@cell` | `e2_scene` | 3 | the cell drawn (S1): `BALLD` (the proteins as real spheres), `CELLD` (the membranes and organelles in 12 draws) and `cellSet` (the set: its params, anchors, views, `keepClear` and `cellv` for the pane); needs `@cell-data` | the cell template |
 | `@cell-pane` | `e4_explore` | 8 | the cell's pane and picks (S1): `cellOk`, `cellOf`, `cellPress`, `cellRows` (a place's chips, the fields' switches, the picked protein's line) and the canvas's pick of a protein (`pickWith~3` ... `choosePick~3`, which `@explore-std`'s stubs give way to with `-pickWith -pickPos -pickText -choosePick`) | the cell template |
+| `@prot-data` | `e1_head` | 1 | the proteins' data half (S2, "Proteins (S2)"): `PROTK`, the proteins' text read, the crowd packed in a cube from its seed (ppicell's packing, to the last bit) and the bridge to a cell's symbols, run in Node too (`tools/engine/protk.mjs`) | the protein template |
+| `@prot` | `e2_scene` | 9 | the proteins drawn (S2): the model parts (`MOLS`, `molLoad`, `molParse`, `molMaterial`, `molCoarse`), `BALLD`, `MOLC`, `protPrep` (the files fetched, the crowd packed in the load's steps) and `protSet` (one protein at three distances and a crowd of them at three distances: its params, anchors, views, `keepClear` and `protv` for the pane); needs `@prot-data` | the protein template |
+| `@prot-pane` | `e4_explore` | 10 | the proteins' pane and picks (S2): `protOk`, `protOf`, `protKindP`, `protPress`, `protRows` (a protein's chips, the fields' switch and slider, the protein's or the picked molecule's lines), `protSig` (the story's `pickSig`: a still ray not tested again) and the canvas's pick of a molecule (`pickWith~4` ... `choosePick~4`, which `@explore-std`'s stubs give way to with `-pickWith -pickPos -pickText -choosePick`) | the protein template |
 
 <!-- /takenby -->
 
@@ -319,11 +324,11 @@ and every older shell that opens the stories never see a group, and `node tools/
 
 | Default | Taken by | Extended by (`//#extend`, with its drops) | Its own file the same (it may go) | Its own file the same but for comment and blank lines |
 | --- | --- | --- | --- | --- |
-| `defaults/e1_head.js` | 9: cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial, zoom; the template, the globe template | airports; the network template, the cell template | none | none |
-| `defaults/e2_scene.js` | the template | the globe template, the network template, the cell template | none | none |
-| `defaults/e5_xr.js` | 9: cellstress, crowds, hello, micro, mutation, ovary, qubits, soil, topo; the template, the globe template, the network template, the cell template | none | none | none |
-| `defaults/e6_panels.js` | the template, the globe template, the network template, the cell template | airports (`-sigMainS` `-XR_TITLE` `-stats` `-drawFootX`) | none | none |
-| `defaults/e7_app.js` | the template, the globe template, the network template, the cell template | none | none | none |
+| `defaults/e1_head.js` | 9: cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial, zoom; the template, the globe template | airports; the network template, the cell template, the protein template | none | none |
+| `defaults/e2_scene.js` | the template | the globe template, the network template, the cell template, the protein template | none | none |
+| `defaults/e5_xr.js` | 9: cellstress, crowds, hello, micro, mutation, ovary, qubits, soil, topo; the template, the globe template, the network template, the cell template, the protein template | none | none | none |
+| `defaults/e6_panels.js` | the template, the globe template, the network template, the cell template, the protein template | airports (`-sigMainS` `-XR_TITLE` `-stats` `-drawFootX`) | none | none |
+| `defaults/e7_app.js` | the template, the globe template, the network template, the cell template, the protein template | none | none | none |
 
 <!-- /takenby -->
 
@@ -526,12 +531,12 @@ from the stories into one version") and made each a part.
 | --- | --- | --- | --- | --- |
 | `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (19: cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
 | `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` (airports fills its `data-grow` bars on a line of its own after it; robots has its `liveEls` line between the two) | `@chapters` (19: cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), pass, robots | cdk5 (`K_T *` each time) |
-| `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | `@story-end` (the template, the globe template, the network template, the cell template), 11: cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
-| `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template, the network template, the cell template), endo, lbi, nmd, pass | none |
-| `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 320; airports' `'/'`) opens the tab with the search row and focuses `#q` (pass has its language switch's listener before it) | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template, the network template, the cell template), pass | endo, lbi, nmd (a `/` key to the search) |
-| `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template, the network template, the cell template), endo, lbi, nmd, pass | none |
-| `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | every story but drawlab, proteins, spatial (23); the template, the globe template, the network template, the cell template | none |
-| `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | 14: airports, cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo; the template, the globe template, the network template, the cell template | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
+| `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | `@story-end` (the template, the globe template, the network template, the cell template, the protein template), 11: cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
+| `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template, the network template, the cell template, the protein template), endo, lbi, nmd, pass | none |
+| `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 320; airports' `'/'`) opens the tab with the search row and focuses `#q` (pass has its language switch's listener before it) | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template, the network template, the cell template, the protein template), pass | endo, lbi, nmd (a `/` key to the search) |
+| `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template, the network template, the cell template, the protein template), endo, lbi, nmd, pass | none |
+| `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | every story but drawlab, proteins, spatial (23); the template, the globe template, the network template, the cell template, the protein template | none |
+| `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | 14: airports, cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo; the template, the globe template, the network template, the cell template, the protein template | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
 | `e1_head` | `smin`, `smax`, `perp` | a set's helpers, for new sets: a `//#use smin smax` line in the story's own `engine/e1_head.js`, before `//@@SETS@@`; such a set is drawn by `tools/engine/shot.mjs` (the set program brings the head's parts), never by a story's own `harness.html` that loads set files with the kit alone; `perp` reads `K.v3`, no drop-in for the copies' own `v3` | none | the copies stay: lbi's body, micro's organs, nmd's motor, the ovary's organ, pet's liver, organs and scan (smin; smax in five of them), cellstress, the exposome (two) and ppicell's cell (perp) |
 
 <!-- /takenby -->
@@ -835,9 +840,9 @@ for its Data network):
 | `e1_head` | `MATHS` | airports, drawlab |
 | `e1_head` | `SLICE` | drawlab |
 | `e1_head` | `NETK` | `@netview-data` (the network template) |
-| `e2_scene` | `molCoarse` | drawlab |
-| `e2_scene` | `BALLD` | `@cell` (the cell template), drawlab |
-| `e2_scene` | `MOLC` | drawlab |
+| `e2_scene` | `molCoarse` | `@prot` (the protein template), drawlab |
+| `e2_scene` | `BALLD` | `@cell` (the cell template), `@prot` (the protein template), drawlab |
+| `e2_scene` | `MOLC` | `@prot` (the protein template), drawlab |
 | `e2_scene` | `LABELD` | `@netview` (the network template), drawlab |
 | `e2_scene` | `DRAW`, `NETD` | `@netview` (the network template) |
 
@@ -1164,14 +1169,14 @@ hooks (a story's own is its version). A story that keeps its own `render*`, `dra
 
 | Area | Parts | Taken by |
 | --- | --- | --- |
-| `e4_explore` | `XKEYS`, `xFirst` | `@explore-std` (the template, the globe template, the network template, the cell template), airports, hello, soil |
+| `e4_explore` | `XKEYS`, `xFirst` | `@explore-std` (the template, the globe template, the network template, the cell template, the protein template), airports, hello, soil |
 | `e4_explore` | `xOk` | hello, soil |
-| `e4_explore` | `xApply`, `collabState`, `collabApply`, `PANE_ACT`, `paneWords` | `@explore-std` (the template, the globe template, the network template, the cell template), airports, hello, soil |
+| `e4_explore` | `xApply`, `collabState`, `collabApply`, `PANE_ACT`, `paneWords` | `@explore-std` (the template, the globe template, the network template, the cell template, the protein template), airports, hello, soil |
 | `e4_explore` | `paneRows` | airports, hello, soil |
-| `e4_explore` | `paneItems`, `paneCtl`, `paneKey`, `renderPane`, `renderPanes`, `paneClick` | `@explore-std` (the template, the globe template, the network template, the cell template), airports, hello, soil |
-| `e4_explore` | `paneInput` | `@explore-std` (the template, the globe template, the network template, the cell template), airports, soil |
-| `e6_panels` | `sigMainX`, `drawPane` | airports, hello, soil; the template, the globe template, the network template, the cell template |
-| `e6_panels` | `drawTabPane` | airports, hello; the template, the globe template, the network template, the cell template |
+| `e4_explore` | `paneItems`, `paneCtl`, `paneKey`, `renderPane`, `renderPanes`, `paneClick` | `@explore-std` (the template, the globe template, the network template, the cell template, the protein template), airports, hello, soil |
+| `e4_explore` | `paneInput` | `@explore-std` (the template, the globe template, the network template, the cell template, the protein template), airports, soil |
+| `e6_panels` | `sigMainX`, `drawPane` | airports, hello, soil; the template, the globe template, the network template, the cell template, the protein template |
+| `e6_panels` | `drawTabPane` | airports, hello; the template, the globe template, the network template, the cell template, the protein template |
 
 <!-- /takenby -->
 
@@ -1517,9 +1522,9 @@ Who takes them (`takenby.mjs`):
 
 | Area | Parts | Taken by |
 | --- | --- | --- |
-| `e3_story` | `TL_KINDS`, `tlNorm` | `@story-std` (the template, the globe template, the network template, the cell template), airports, hello |
+| `e3_story` | `TL_KINDS`, `tlNorm` | `@story-std` (the template, the globe template, the network template, the cell template, the protein template), airports, hello |
 | `e3_story` | `tlChapters` | hello |
-| `e3_story` | `TLX`, `tlLines`, `tlCheck`, `tlBuild`, `tlRun`, `tlAt`, `tlApply` | `@story-std` (the template, the globe template, the network template, the cell template), airports, hello |
+| `e3_story` | `TLX`, `tlLines`, `tlCheck`, `tlBuild`, `tlRun`, `tlAt`, `tlApply` | `@story-std` (the template, the globe template, the network template, the cell template, the protein template), airports, hello |
 
 <!-- /takenby -->
 
@@ -3000,3 +3005,144 @@ build adds their drawing parts. The groups are pinned in `tools/engine/test-grou
 - Untested on a headset: everything a frame costs (the starter's 13 calls and 45,304 triangles, the see-through skins'
   fill near and inside the cell, detail 1's 115,584), the Cell tab in a worn headset, the pick on balls with a hand, the
   close-view fit (`keepClear`) with a head near the membrane.
+
+## Proteins (S2, 9 December 2026)
+
+Plan row S2 (`docs/plan-2026-12-08.md`), "proteins as a standard, framework only": the parts and a starter for a new
+story whose scene is proteins as structures; no story moved (ppicell, crowds, drawlab and zoom keep their own:
+`node tools/engine/all.mjs --check` showed every build unchanged byte for byte, no `main.js` or `program.json` changed).
+Generalised from Back into the cell's `sets/structs.js`, `balls.js`, `crowd.js` and `models.js` (a protein's structure
+file, its coarse balls, its surface, its residues as balls, a crowd of a few kinds packed in a cube) on the drawing parts
+of step 10 (`BALLD`, `MOLC`, `molCoarse`) and `DRAW`'s numbers. Three groups:
+
+| Group | Area | Parts |
+| --- | --- | --- |
+| `@prot-data` | `e1_head` | `PROTK` |
+| `@prot` | `e2_scene` | `MOLS`, `molLoad`, `molParse`, `molMaterial`, `molCoarse`, `BALLD`, `MOLC`, `protPrep`, `protSet` (needs `@prot-data`) |
+| `@prot-pane` | `e4_explore` | `protOk`, `protOf`, `protKindP`, `protPress`, `protRows`, `protSig`, `pickWith~4`, `pickPos~4`, `pickText~4`, `choosePick~4` |
+
+### The data half: `PROTK` (`e1_head`, the group `@prot-data`)
+
+Plain JavaScript, no three.js: `tools/engine/protk.mjs` runs the part's own text in Node, and `protMade(dir, O)` there
+reads a folder's structure files and packs the crowd with the very text of `e2_scene.js`'s `molParse`, `molCoarse` and
+`protPrep` (a story's `src/test-data.mjs`, `tools/engine/test-protein.mjs`).
+
+- `PROTK.parse(text)`: one protein a line, `key|name|what it does|credit|share`, with an optional sixth field `|SYM SYM`
+  (`#` a comment). The key is its structure file's name in the story's own `models/` folder (`models/<key>.mol`, built by
+  `tools/mol/build.py` from `src/models.json`; `tools/mol/README.md`); the credit is where the structure comes from (the
+  file's own: a story's test checks they agree); the share its part of a crowd (above 0, relative to their sum); the
+  symbols the gene symbols a cell story's lines (S1, `CELLK.parse`'s `SYM`) name it by. It throws, naming the line, on a
+  line of the wrong form (five or six fields, so no `|` inside one), a key that is no key, a key an anchor of `protSet`
+  takes (`centre`, `hero`, `sel`, `corner`, `chain<n>`), a key twice, an empty field, a share that is no number above 0,
+  a symbol that is none, more than 255 proteins (a crowd's kinds are bytes).
+- `PROTK.packer(o)`: a crowd packed a slice at a time, as ppicell packed its cube (`test-protein.mjs` proves it packs
+  ppicell's own cube again to the last bit, every molecule's kind, middle and phase and every ball where it landed): the
+  kinds largest first (by reach), each molecule a random middle in the cube and a random turn (three.js r128's Euler turn
+  in its own arithmetic, `PROTK.quat` and `turn`, with no three.js), kept where none of its balls comes nearer another's
+  than `tol` (0.9) times their two radii, a kind stopping at its share of `want` or after `misses` (400) tries in a row;
+  `obst` keeps room free (the protein shown alone's place in the middle, `protPrep`'s `hole`). From its seed (23), the same
+  crowd on every device and at every seek: nothing in it is live. `step(ms)`, `done()`, `mols`, `arrays()` (what `MOLC.make`
+  takes).
+- `PROTK.PAL` (the crowd's colours in turn, ppicell's five first), `CHAINS` (a protein's chains' colours, near), `rng`
+  (mulberry32), `reach(balls)`, `bySym(P, sym)` (the bridge to S1: the protein that stands for a cell protein's symbol, so
+  a cell story can open one of its proteins as its structure; S4's to use).
+
+### The proteins drawn: `protPrep` and `protSet` (`e2_scene`, the group `@prot`)
+
+- `protPrep(O, ms)`: a step of the set's making, in the load's steps (`SETS.prot.prep = ms => protPrep(PROT, ms)`): the
+  lines read, the structure files fetched from the story's own `models/` (`O.urlOf`, unsaid `f => pkgUrl('models/' + f)`;
+  a file that cannot be had leaves its protein out), each one's coarse balls (`molCoarse`: the file's own), then the crowd
+  packed a slice a step. What it made stays on the options (`O.made`), so the set is made at once from it.
+- `protSet(K, O, name)`: the set. Options: `proteins`, `urlOf`, `crowd` (`{ side: 550, want: 600, tol, seed: 23, misses }`
+  in angstroms; `false`: none), `size` (the cube's side in the set's units, 1.2), `hole` (`false`: no room kept), `heroR`
+  (every protein shown alone at this radius, 0.32), `colours`, and `MOLC`'s `px`, `fade`, `budget`. Params (`k` its key):
+  `<k>_a`; the protein alone: `<k>_one` (0 to 1, a dither fade), `<k>_look` (0 far: its few coarse balls; 1 middle: its
+  surface; 2 near: each residue a ball coloured by its chain; a dithered cross-fade over 0.4 about 0.5 and 1.5, one look
+  showing the lower share of its pixels and the next the upper, never both whole), `<k>_hero` (which, by number; a step
+  param), `<k>_chain` (one chain lit, the others dim and the surface glowing over its residues; -1 none; a step param),
+  `<k>_fit` (its size, from its own to the crowd's scale in the room at the crowd's middle: one protein shrinking into the
+  crowd it is one of); the crowd: `<k>_open` (from a dot to the cube; 0 hidden), `<k>_kind` (one protein lit, the others
+  dim; -1 none; a step param), `<k>_sel` (a molecule selected: its kind lit, its far balls bright and a level ring about
+  it, drawn over the molecules in front, 480 triangles, one draw while one is selected; a step param); and
+  `<k>_turn` (both turned about the vertical, degrees: the crowd's only motion, never live). `update(S, t)` reads only
+  these; the crowd's levels (far balls, middle surfaces, near surfaces) follow the camera (`MOLC`, by each molecule's size on
+  screen) and are settled again at a seek (a jump of `t` or of `<k>_open` past 0.25), so a crowd jumped to has the levels
+  a crowd made there has (`test-protein.mjs`: the same draws, counts, colours and bytes whatever came before). Anchors:
+  `centre`, `hero` (above the protein alone), `chain0` ... `chain7` (its chains' middles; a chain it lacks: the centre),
+  `corner`, `sel` and each protein's key (its molecule nearest the middle), each its own array, where it is now. Views:
+  `far`, `default`, `near` (the protein alone), `cube` and `inside` (the crowd). `keepClear`: the protein alone sampled, the
+  crowd (which `inside` stands in) not. `explore()`: the crowd open, the one alone hidden. `protv`, the tab's hold: `key`,
+  `P`, `n`, `kind`, `count`, `hex(i)`, `info(i)` (residues, chains, size), `hit(raycaster)` (the protein alone while it is
+  shown, else the first molecule the ray meets, each a sphere of 0.8 its reach, the radii worked out once: no per-frame
+  picks, nothing made per ray), `sig(out)` (what `hit` reads beyond the ray and the set's matrix, for `protSig`), `pos(m)`, `stats()`
+  (`{ hero, crowd, over }`), `crowd` (its `MOLC`).
+- The protein alone is one `BALLD` (its coarse balls, then its residues; real spheres up to `DRAW.spheres80`, the near
+  balls counted only while they show; colours written when the lit chain changes, each look's alpha bytes, far or near,
+  sent only when that look's byte changes, so a far-to-middle fade sends the few far balls) and its surface as one tinted instance (`molMaterial`, a dithered copy only while it
+  fades). The crowd is `MOLC`: far balls in one `BALLD` draw, middle and near surfaces instanced by kind.
+
+The starter's cost, counted headless (`tools/engine/shot.mjs`, 640x400): the protein alone 1 call (ubiquitin far 480
+triangles, middle 1,200, near 6,560; tubulin's pair near 69,040, a cross-fade 2 calls); the crowd of 600 seen whole 5
+calls, 125,648 triangles; from inside 15 calls, 394,508 triangles; from far 1 call, its far balls alone; every view within
+`DRAW` (`MOLC`'s `over()` empty). Frame times are the headset's (below).
+
+### The Protein tab (`e4_explore`, the group `@prot-pane`)
+
+`protRows` (the tab's `PANES` function): *Light one protein* (*Show one protein* while `protOne` is on; chips: All and
+each protein, in its colour), the fields `protOne` (a switch) and `protLook` (a slider) where `XDEF` has them, then the
+protein alone's lines or the selected molecule's (*Alone: name - what it does*; its residues, chains and size, the
+structure's longest side; its credit), or how to select one. `protOk.kind` and `protOk.mol` test the fields `protKind` (a key, `''` none) and `protSel` (a
+molecule's number, -1 none); `protKindP(k, v)` turns a key into `<k>_kind` and `<k>_hero`; `protOf()` finds the first
+protein set of `SET_ORDER`; `protPress(q)` sets `protKind` from a chip. A pick is `{ prot, m, k }` (`pickWith~4`; `m` -1
+the protein alone), never the ray's distance (S1's reason); pointing names the protein and its credit (`pickText~4`),
+pressing selects the molecule in `protSel` and again lets go (`choosePick~4`, the `pick` sound through `sfxAct`), so a
+shared room sees the same. `protSig` is the story's `pickSig` (`pickMemo`, `e5_xr.js`): the scene and the protein set's
+`sig(out)` (shown alone or the crowd, their sizes and turn), so a headset's still ray over a still crowd is not tested
+again each frame; a story with a `pickSig` of its own drops it (`-protSig`) and calls `protOf().sig(out)` there. The
+story drops `@explore-std`'s stubs: `//#use @explore-std -STEP -pickWith -pickPos
+-pickText -choosePick`.
+
+### The template and `new.mjs --protein`
+
+`tools/packages/template-protein/` (its `README.md`; `tools/packages/AUTHORING.md`, section 17): the template with its
+set replaced by proteins: `sets/data.js` (four illustrative, well-documented structures from the Protein Data Bank, public
+domain (CC0): ubiquitin 1UBQ, calmodulin 1CLL, actin 1ATN, tubulin's alpha-beta pair 1JFF, each with its credit, share
+and symbols; the crowd, 600 in a cube 55 nm across from seed 23; the complex, tubulin's chains A and B; `facts`),
+`models.json` (Back into the cell's own recipe for the four), `sets/prot.js` (`PROT` and `protSet`, `protPrep` as its
+prep), `engine/e1_head.js` and `engine/e2_scene.js` (`//#extend`: `@prot-data`, `@prot`), `engine/e3_story.js` (four
+chapters' words, `storyVals()` `complex` and `lit`, `NARROW`), `engine/e4_explore.js` (`@prot-pane`, the four fields,
+`PANES.protein`, `STEP`), `text.json` and `timeline.json` (four chapters, 64 s: ubiquitin from far to near; the crowd
+whole, from inside, calmodulin lit; tubulin's pair near, each chain lit and labelled; explore; the narration on its own
+clock, `[[0, 0], [64, 64]]`). `node tools/packages/new.mjs <key> --protein [--set <name>]` writes it (the set `prot`
+unsaid, renamed where the code names it: its params, strings, `SETS.prot`, `scene.prot`, `NARROW`'s key, its file), copies
+the four structure files and their `index.json` entries from `packages/ppicell/models/` into the package's `models/` (so it
+runs before anyone builds a structure; refused, writing nothing, if one is missing there), its `needs` the floor below,
+and a `src/test-data.mjs` that reads the proteins, finds each file and its credit, and packs the crowd in Node as the story
+does (`protMade`). The set harness draws it: `node tools/engine/shot.mjs <key> prot --p prot_a:1` (`--p prot_one:0,
+prot_open:1 --cam cube` for the crowd; `prot_a` rests at 0).
+
+### The floors
+
+`PART_FLOOR` 352 for `PROT_PARTS` (`tools/engine/story.mjs`: `PROTK`, `protPrep`, `protSet`, the ten of `@prot-pane`),
+until S2's release is known: at the merge, change it there to that release. The model parts, `BALLD` and `MOLC` need none
+of their own (in `engine.js` since step 10, v307). `NEEDS_DECL` says what each reads, `DECL_HOW` which group to take,
+`ROWS_MADE` the rows `protRows` makes (chips, num, toggle, sub), so the build adds their drawing parts. The groups are
+pinned in `tools/engine/test-groups.mjs` (`prot-data`, `prot`, `prot-pane`). No published story takes them.
+
+### The proof (9 December 2026)
+
+- `node tools/engine/test-protein.mjs` (61 checks): the groups and `protk.mjs`; parse and its refusals; the packer is
+  ppicell's cube to the last bit, the same sliced as at once; the template's crowd all 600 inside, no two balls nearer than
+  0.9 times their radii, the middle's room free, the same twice; the set's params, the looks' bytes complementary, each
+  protein alone near within `DRAW.spheres80`, a chain lit, the crowd at the views `cube`, `inside`, `far` within `DRAW`,
+  the levels following the camera; seeks in any order giving the same draws as a fresh set; anchors (`sel` following the
+  turn), views, `keepClear`, `explore()`, `hit`; `protOk`, `protKindP`; the template's facts and credits.
+- `node tools/packages/test-new.mjs` (`--protein --set mol`: written, built, `--check`, the index, its data's test, the
+  protein parts in `main.js`, the params renamed, the files copied byte for byte, `needs` the floor; `--protein` refused
+  beside `--cell`); on a copy stamped a release higher, its `check.mjs --load` too (216 of 216); `test-groups.mjs`;
+  `node tools/engine/all.mjs --check`; `pack.mjs --check`.
+- A `--protein` story loaded headless on a copy stamped a release higher (`check.mjs --load`: played, explored, the
+  headset's panel painted on both tabs), pictured at eleven story times and in explore mode, and its set alone in ten views.
+- Untested on a headset: everything a frame costs (the crowd from inside, 15 calls and about 395,000 triangles; tubulin's
+  pair near; the cross-fades' dithered draws; `MOLC` moving molecules between levels while the head moves), the Protein tab
+  in a worn headset, the pick on molecules with a hand, the close-view fit (`keepClear`) with a head near the protein.

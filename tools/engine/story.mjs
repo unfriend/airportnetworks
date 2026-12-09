@@ -97,7 +97,12 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // (S1, 9 December 2026: the cell; the skins and the set read CELLK and BALLD when called, the Cell tab the cell set and the
   // controls' parts)
   CELLD: 'CELLK', cellSet: ['CELLK', 'CELLD', 'BALLD'], cellOk: 'CELLK', cellPress: ['cellOf', 'xSet', 'renderAll'],
-  cellRows: ['CELLK', 'cellOf', 'cellPress', 'xOf', 'TOGGLE'], 'pickWith~3': 'cellOf', 'pickText~3': 'CELLK', 'choosePick~3': ['xOf', 'xSet', 'renderAll'] };
+  cellRows: ['CELLK', 'cellOf', 'cellPress', 'xOf', 'TOGGLE'], 'pickWith~3': 'cellOf', 'pickText~3': 'CELLK', 'choosePick~3': ['xOf', 'xSet', 'renderAll'],
+  // (S2, 9 December 2026: proteins; the set reads the proteins' data half and the drawing parts when called, the Protein tab
+  // the protein set and the controls' parts)
+  protPrep: ['PROTK', 'MOLS', 'molLoad', 'molCoarse'], protSet: ['PROTK', 'protPrep', 'MOLS', 'molParse', 'molMaterial', 'molCoarse', 'BALLD', 'MOLC'],
+  protKindP: 'protOf', protPress: ['protOf', 'xSet', 'renderAll'], protRows: ['protOf', 'protPress', 'xOf', 'NUM', 'TOGGLE'],
+  protSig: 'protOf', 'pickWith~4': 'protOf', 'choosePick~4': ['xOf', 'xSet', 'renderAll'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG' };
@@ -165,6 +170,10 @@ const DECL_HOW = {
   CELLK: 'take the group: //#use @cell-data in engine/e1_head.js; tools/engine/SPEC.md, "The cell (S1)"',
   ...Object.fromEntries(['CELLD', 'BALLD'].map(n => [n, 'take the group: //#use @cell in engine/e2_scene.js, after @cell-data in engine/e1_head.js (or BALLD on a line of its own); tools/engine/SPEC.md, "The cell (S1)"'])),
   ...Object.fromEntries(['cellOf', 'cellPress'].map(n => [n, 'take the group: //#use @cell-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "The cell (S1)"'])),
+  // (S2: proteins, tools/engine/SPEC.md, "Proteins (S2)")
+  PROTK: 'take the group: //#use @prot-data in engine/e1_head.js; tools/engine/SPEC.md, "Proteins (S2)"',
+  ...Object.fromEntries(['protPrep', 'MOLS', 'molLoad', 'molCoarse', 'molMaterial', 'MOLC'].map(n => [n, 'take the group: //#use @prot in engine/e2_scene.js, after @prot-data in engine/e1_head.js; tools/engine/SPEC.md, "Proteins (S2)"'])),
+  ...Object.fromEntries(['protOf', 'protPress'].map(n => [n, 'take the group: //#use @prot-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "Proteins (S2)"'])),
   // (F3: the standard explore mode, @explore-std, after the story's own)
   TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
@@ -218,6 +227,9 @@ export const LANG_PARTS = ['LANGS', 'langStart', 'LANG', 'T', 'num', 'chName', '
 // (S1, 9 December 2026: tools/engine/SPEC.md, "The cell (S1)") the cell's data (the group @cell-data), the cell drawn as a set
 // (@cell, BALLD aside: step 10's) and the Cell tab (@cell-pane)
 export const CELL_PARTS = ['CELLK', 'CELLD', 'cellSet', 'cellOk', 'cellOf', 'cellPress', 'cellRows', 'pickWith~3', 'pickPos~3', 'pickText~3', 'choosePick~3'];
+// (S2, 9 December 2026: tools/engine/SPEC.md, "Proteins (S2)") the proteins' data (the group @prot-data), the proteins drawn
+// as a set (@prot, the model and drawing parts aside: theirs since v225 and step 10) and the Protein tab (@prot-pane)
+export const PROT_PARTS = ['PROTK', 'protPrep', 'protSet', 'protOk', 'protOf', 'protKindP', 'protPress', 'protRows', 'protSig', 'pickWith~4', 'pickPos~4', 'pickText~4', 'choosePick~4'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -275,7 +287,11 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (S1, 9 December 2026: the cell, CELL_PARTS, above. 351 if S1's release is 351: at the merge, change it here to that
   // release; the cell template has no story.json (new.mjs writes the floor into a new story's), and no published story takes
   // these)
-  Object.fromEntries(CELL_PARTS.map(n => [n, 351])));
+  Object.fromEntries(CELL_PARTS.map(n => [n, 351])),
+  // (S2, 9 December 2026: proteins, PROT_PARTS, above. 352 if S2's release is 352: at the merge, change it here to that
+  // release; the protein template has no story.json (new.mjs writes the floor into a new story's), and no published story
+  // takes these)
+  Object.fromEntries(PROT_PARTS.map(n => [n, 352])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -916,7 +932,8 @@ export const ROW_NEEDS = {
 // function name, PANES = { net: netRows }): the rows each makes, read as if PANES held them (rowsMade), so the build adds
 // their drawing parts (rowAdds) and checks them (rowParts) as for written rows. netRows (@netview-pane): its head and chips
 // rows, its field rows (a slider, a switch) and its words
-export const ROWS_MADE = { netRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], cellRows: [['head', 'chips'], ['toggle'], ['sub']] };
+export const ROWS_MADE = { netRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], cellRows: [['head', 'chips'], ['toggle'], ['sub']],
+  protRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']] };
 const rowsMade = take => Object.keys(ROWS_MADE).filter(n => take.has(n)).flatMap(n => ROWS_MADE[n].map(ks => ({ keys: new Map(ks.map(k => [k, true])) })));
 // (F4) the row keys that only the variant paneRows~2 turns into rows the panes draw: a story with such a row takes that part
 // itself (paneRows, which every story before F4 takes, declares the same name and leaves them undrawn)

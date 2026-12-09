@@ -1136,3 +1136,93 @@ function choosePick(p) {
   if (typeof sfxAct === 'function') sfxAct('pick', p.cell, null);
   renderAll();
 }
+//#part protOk
+// ===================================================== THE PROTEIN TAB (S2) ==
+// (S2, 9 December 2026; tools/engine/SPEC.md, "Proteins (S2)") a protein story's Protein tab, the group @prot-pane: one
+// protein lit (chips: All and each of the story's proteins, in its colour), the story's switches and sliders as field rows
+// (one protein alone, its distance), the molecule selected and how to select one, and the molecules picked, pointed at and
+// pressed (four pick parts in place of @explore-std's stubs, which the story drops: -STEP -pickWith -pickPos -pickText
+// -choosePick, writing its STEP). Its fields, each optional (the tab shows a control only where its field is in XDEF):
+// protKind (str: a protein's key, '' none; param v => protKindP('<set>', v): <set>_kind and <set>_hero), protSel (int: a
+// molecule of the crowd, -1 none; param '<set>_sel'), protOne (bool, a switch: one protein alone, the crowd hidden; param v
+// => ({ <set>_one: v ? 1 : 0, <set>_open: v ? 0 : 1 })) and protLook (num, a slider: the protein's distance, 0 far to 2 near;
+// param '<set>_look'), all outcomes, so a shared room sees one view and one selection. One protein set a story's tab: the
+// first set of SET_ORDER that is one (protSet). The rows' words are the engine's, in English (as the Cell tab's)
+// protOk: the tests of the Protein tab's fields, for XDEF's ok: a protein's key ('' none: its form, since the set that knows
+// the keys is made after the state's first test), a molecule's number (-1 none)
+const protOk = { kind: s => s === '' || /^[a-z][a-z0-9_-]{0,31}$/.test(s), mol: i => i >= -1 && i < 1048576 };
+//#part protOf
+// (S2) the protein set the Protein tab drives: the first of SET_ORDER that is a protein set -> its protv (protSet), or null
+const protOf = () => { for (const k of SET_ORDER) { const s = GL.sets && GL.sets[k]; if (s && s.protv) return s.protv; } return null; };
+//#part protKindP
+// (S2) the params of protKind's value v (a protein's key, '' none) for the set named k: that protein lit in the crowd
+// (<k>_kind, its number, -1 none) and shown alone (<k>_hero, the first protein for none)
+const protKindP = (k, v) => { const p = protOf(), i = p && v ? p.P.findIndex(q => q.key === v) : -1; return { [k + '_kind']: i, [k + '_hero']: Math.max(0, i) }; };
+//#part protPress
+// (S2) a protein's chip pressed: that protein lit (and shown alone, with protOne), or all again when it was ('' for All),
+// set by hand
+function protPress(q) {
+  const v = protOf();
+  xSet('protKind', X.protKind === q ? '' : q, true);
+  if (v && typeof sfxAct === 'function') sfxAct('step', v.key, null);
+  renderAll();
+}
+//#part protRows
+// (S2) the Protein tab's rows, for PANES: { protein: protRows } (or () => [...protRows(), ...rows of the story's own]): the
+// proteins as chips where XDEF has protKind (All, then each in its colour), the fields protOne and protLook as field rows
+// where XDEF has them, then the protein shown alone (its name, what it does, its residues and chains, its credit) or the
+// molecule selected (its protein's name and what it does, its credit), else how to select one
+function protRows() {
+  const v = protOf();
+  if (!v) return [{ sub: 'The proteins are being made...', px: 24, lh: 34, lines: 2 }];
+  const out = [], one = xOf('protOne') && X.protOne;
+  if (xOf('protKind')) out.push({ head: one ? 'Show one protein' : 'Light one protein', chips: [{ id: 'prot:all', label: 'All', on: !X.protKind, act: () => protPress('') }]
+    .concat(v.P.map((p, i) => ({ id: 'prot:' + p.key, label: p.name, on: X.protKind === p.key, col: v.hex(i), act: () => protPress(p.key) }))), px: 22, h: 46, gap: 12 });
+  for (const f of ['protOne', 'protLook']) if (xOf(f) && (NUM[f] || TOGGLE[f] !== undefined)) out.push({ field: f });
+  const say = (head, i) => {
+    const p = v.P[i], q = v.info(i);
+    out.push({ sub: `${head}: ${p.name} - ${p.what}`, px: 22, lh: 30, lines: 3, gap: 4 });
+    // (its longest side: a structure's size is in its own axes, not sorted)
+    out.push({ sub: (q ? `${q.residues.toLocaleString('en-GB')} residues, ${q.chains.length} chain${q.chains.length > 1 ? 's' : ''}, about ${Math.round(Math.max(...q.size) / 10)} nm across. ` : '') + `${p.credit}.`, px: 22, lh: 30, lines: 2, gap: 12 });
+  };
+  if (one) { const i = Math.max(0, v.P.findIndex(p => p.key === X.protKind)); if (v.P[i]) say('Alone', i); return out; }
+  const m = xOf('protSel') ? X.protSel : -1;
+  if (m >= 0 && m < v.n) say('Selected', v.kind[m]);
+  else out.push({ sub: xOf('protSel') ? 'Point at a molecule for its name; press it to select it.' : 'Point at a molecule for its name.', px: 22, lh: 30, lines: 2, gap: 12 });
+  return out;
+}
+//#part protSig
+// (S2) the story's pickSig (pickMemo, e5_xr.js): what a pick reads beyond the ray and the sets' matrices (the scene on show,
+// the protein set's own frames: the hero alone or the crowd, their sizes and turn), so a still ray over a still crowd is not
+// tested again each frame; no protein set yet: test the ray. A story with a pickSig of its own drops it (-protSig) and
+// calls protOf().sig(out) in its own
+function pickSig(out) { const v = protOf(); if (!v) return false; out.push(X.scene); v.sig(out); }
+//#part pickWith~4
+// (S2) what a ray (a THREE.Raycaster in world coordinates) points at among the proteins on show in explore mode: a molecule
+// of the crowd, or the protein shown alone ({ prot, m (-1 the one alone), k (its protein) }), or null; no ray distance (the
+// headset's tip keys on the pick's JSON: S1's reason)
+function pickWith(rc) {
+  const v = protOf();
+  if (!v || APP.mode !== 'explore' || X.scene !== v.key) return null;
+  const h = v.hit(rc);
+  return h ? { prot: v.key, m: h.m, k: h.k } : null;
+}
+//#part pickPos~4
+// (S2) where a pick is, in its set's own frame (the headset's ray and tip): its molecule's middle, or the protein alone's
+function pickPos(p) { return p && p.prot ? GL.sets[p.prot].protv.pos(p.m) : null; }
+//#part pickText~4
+// (S2) a pick's tip: the protein's name, then what it does and its credit
+const pickText = p => {
+  if (!p || !p.prot) return ['', ''];
+  const q = GL.sets[p.prot].protv.P[p.k];
+  return q ? [q.name, `${q.what} · ${q.credit}`] : ['', ''];
+};
+//#part choosePick~4
+// (S2) a pick clicked or pressed: its molecule selected (protSel, by hand), or none when it was; the protein alone is not
+// selected (its chips choose it)
+function choosePick(p) {
+  if (!p || !p.prot || p.m < 0 || !xOf('protSel')) return;
+  xSet('protSel', X.protSel === p.m ? -1 : p.m, true);
+  if (typeof sfxAct === 'function') sfxAct('pick', p.prot, null);
+  renderAll();
+}

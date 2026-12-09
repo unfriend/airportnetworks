@@ -1913,3 +1913,133 @@ const CELLK = (() => {
   }
   return { PLACES, ORGS, HINTS, HINT_AT, ix, org, hex, model, parse, spot, layout, moves, moveU, moveAt, anchors, SEG, tris, hash, rng };
 })();
+//#part PROTK
+// ============================================================== PROTEINS ==
+// (S2, 9 December 2026; tools/engine/SPEC.md, "Proteins (S2)") proteins as a standard, their data half: a story's proteins
+// read from lines of text, each the structure file of its own models/ folder (tools/mol/build.py's .mol, its key the file's
+// name), and a crowd of them packed in a cube, none overlapping. Generalised from ppicell's crowd (sets/crowd.js, its CROWD:
+// tools/engine/test-protein.mjs proves PROTK.packer packs ppicell's cube again to the last bit); which proteins, their shares
+// and the crowd's size are the story's. Plain JavaScript with no three.js (tools/engine/protk.mjs runs this very text in
+// Node); the proteins drawn are protSet (e2_scene, the group @prot: one protein at three distances and the crowd at three
+// distances, MOLC).
+// PROTK.parse(text) -> [{ key, name, what, credit, share, syms }]: one protein a line, "key|name|what it does|credit|share"
+//   with an optional sixth field, "|SYM SYM" (# starts a comment line): key the structure file's name (models/<key>.mol: a
+//   lower-case letter, then up to 31 lower-case letters, digits, _ or -), its name and what it does in a few words, its credit
+//   (where the structure comes from: "PDB 1UBQ (Vijay-Kumar et al., 1987)", the file's own credit), its share of a crowd (a
+//   number above 0; the shares are taken relative to their sum), and the gene symbols it stands for in a cell story's lines
+//   (CELLK.parse's SYM: the bridge to S1, PROTK.bySym). Throws, naming the line, on a line it cannot read (a | inside a field
+//   among them), a key twice, a key an anchor of protSet names (centre, hero, sel, corner, chain<n>), more than 255 proteins
+//   (a crowd's kinds are bytes)
+// PROTK.PAL: the muted colours a crowd's kinds take in turn (ppicell's crowd's five first, in its order); PROTK.CHAINS: a
+//   protein's chains' colours, near (each residue a ball)
+// PROTK.rng(seed) -> () => a number in [0, 1): mulberry32, ppicell's crowd's
+// PROTK.quat(x, y, z, out) -> out [x, y, z, w]: the turn of Euler angles x, y, z (radians, order XYZ) as three.js r128's
+//   setFromEuler makes it, to the last bit; PROTK.turn(q, v, out) -> out: v turned by q as three.js r128's applyQuaternion
+// PROTK.reach(balls) -> how far a molecule reaches from its middle: the largest |b| + r of its balls [[x, y, z, r], ...]
+// PROTK.packer(o) -> { step(ms) -> true once done, done(), mols, arrays() }: a crowd packed a slice at a time (ms milliseconds a
+//   call: a set's prep, 25 a load step), as ppicell packed its cube: the kinds largest first (by reach; a tie keeps the given
+//   order), each molecule a random middle in the cube (its reach inside it) and a random turn (Euler angles, each 0 to 6.283),
+//   kept where none of its balls comes nearer another's than tol times their two radii (a grid of cells two balls across),
+//   a kind stopping at its share of want or after misses tries in a row; o: { kinds ([{ balls (its coarse balls, any unit:
+//   the cube's), share, want (its count, over share) }]), side (the cube's side, the balls' unit), want (all the molecules),
+//   tol (0.9), seed (23), misses (400), obst ([{ p: [x, y, z], r }]: room kept free, as the hero's place in the middle) }.
+//   mols: [{ k (its kind's number), c [x, y, z] (its middle), q [x, y, z, w] (its turn), ph (a phase, 0 to 6.283) }] in the
+//   order packed; arrays() -> { n, kind (Uint8Array), pos (Float32Array(3n)), quat (Float32Array(4n)), ph (Float32Array),
+//   count (each kind's) }, what MOLC.make takes (pos scaled by the story). The same options give the same crowd, on every
+//   device and at every seek: nothing in it is live
+// PROTK.bySym(P, sym) -> the number of the protein that stands for a cell protein's symbol, -1 none
+const PROTK = (() => {
+  const PAL = [[0.55, 0.72, 0.6], [0.76, 0.7, 0.55], [0.78, 0.62, 0.72], [0.55, 0.62, 0.8], [0.66, 0.7, 0.76], [0.8, 0.6, 0.5], [0.5, 0.72, 0.76], [0.72, 0.72, 0.5]];
+  const CHAINS = [[0.98, 0.7, 0.32], [0.4, 0.72, 0.98], [0.56, 0.9, 0.5], [0.94, 0.52, 0.82], [0.95, 0.9, 0.45], [0.55, 0.92, 0.9]];
+  const KEY = /^[a-z][a-z0-9_-]{0,31}$/, SYM = /^[A-Za-z0-9][A-Za-z0-9.-]{0,19}$/, ANCHOR = /^(centre|hero|sel|corner|chain\d+)$/;
+  function parse(text) {
+    const out = [], seen = new Set();
+    String(text == null ? '' : text).split('\n').forEach((raw, li) => {
+      const l = raw.trim();
+      if (!l || l[0] === '#') return;
+      const at = `line ${li + 1} ("${l.length > 70 ? l.slice(0, 67) + '...' : l}")`, f = l.split('|').map(s => s.trim()), bad = m => { throw new Error(`PROTK.parse: ${at}: ${m}`); };
+      if (f.length < 5 || f.length > 6) bad('five or six fields with | between them, key|name|what it does|credit|share, then |SYM SYM if it stands for cell proteins (so no | inside a field)');
+      const [key, name, what, credit, sh, syms] = f;
+      if (!KEY.test(key)) bad(`${key} is not a key: a lower-case letter, then up to 31 lower-case letters, digits, _ or - (its structure file is models/${key}.mol)`);
+      if (ANCHOR.test(key)) bad(`${key} is a name protSet's anchors take for themselves (centre, hero, sel, corner, chain<n>): name its file otherwise`);
+      if (seen.has(key)) bad(`${key} twice`);
+      if (!name || !what || !credit) bad('its name, what it does and its credit (where its structure comes from) each say something');
+      const share = Number(sh);
+      if (!(share > 0) || !isFinite(share)) bad(`its share, ${sh || '(none)'}, is a number above 0 (its part of a crowd)`);
+      const sy = (syms || '').split(/\s+/).filter(Boolean);
+      for (const s of sy) if (!SYM.test(s)) bad(`${s} is not a gene symbol (letters and digits, as a cell story's lines name its proteins)`);
+      seen.add(key);
+      out.push({ key, name, what, credit, share, syms: sy });
+    });
+    if (out.length > 255) throw new Error(`PROTK.parse: ${out.length} proteins: at most 255 (a crowd's kinds are bytes)`);
+    return out;
+  }
+  const rng = seed => { let s = seed | 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  // (three.js r128's own arithmetic, in its order, so a turn here is the one ppicell's crowd made with THREE.Euler)
+  function quat(x, y, z, out) {
+    const l = Math.cos(x / 2), c = Math.cos(y / 2), h = Math.cos(z / 2), u = Math.sin(x / 2), d = Math.sin(y / 2), p = Math.sin(z / 2);
+    out[0] = u * c * h + l * d * p; out[1] = l * d * h - u * c * p; out[2] = l * c * p + u * d * h; out[3] = l * c * h - u * d * p;
+    return out;
+  }
+  function turn(q, v, out) {
+    const e = v[0], n = v[1], i = v[2], r = q[0], s = q[1], a = q[2], o = q[3];
+    const l = o * e + s * i - a * n, c = o * n + a * e - r * i, h = o * i + r * n - s * e, u = -r * e - s * n - a * i;
+    out[0] = l * o + u * -r + c * -a - h * -s; out[1] = c * o + u * -s + h * -r - l * -a; out[2] = h * o + u * -a + l * -s - c * -r;
+    return out;
+  }
+  // (a loop, no array made: the crowd's pick reads it per molecule; the same numbers as Math.max over them, NaN included)
+  const reach = balls => { if (!balls || !balls.length) return 0; let r = -Infinity; for (const b of balls) r = Math.max(r, Math.hypot(b[0], b[1], b[2]) + b[3]); return r; };
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  function packer(o) {
+    o = o || {};
+    const side = +o.side || 1, HALF = side / 2, TOL = o.tol === undefined ? 0.9 : o.tol, MISS = o.misses === undefined ? 400 : o.misses;
+    const kinds = (o.kinds || []).map((k, ki) => ({ ki, balls: k.balls || [], reach: reach(k.balls), share: +k.share || 0, want: k.want }));
+    const sum = kinds.reduce((t, k) => t + k.share, 0), norm = Math.abs(sum - 1) > 1e-9 && sum > 0 ? sum : 1;
+    for (const k of kinds) if (k.want === undefined) k.want = k.balls.length ? Math.round((o.want || 0) * k.share / norm) : 0;
+    const order = kinds.slice().sort((a, b) => b.reach - a.reach || a.ki - b.ki);
+    const maxR = Math.max(1e-9, ...kinds.flatMap(k => k.balls.map(b => b[3]))), CW = 2 * maxR, obst = o.obst || [];
+    const rnd = rng(o.seed === undefined ? 23 : o.seed);
+    const st = { oi: 0, n: 0, tries: 0, done: false }, mols = [];
+    let grid = new Map();
+    const key = (a, b, c) => a + 2000 * b + 4e6 * c, cell = v => Math.floor((v + HALF) / CW);
+    const Q = [0, 0, 0, 1], V = [0, 0, 0];
+    function fits(pts) {
+      for (const [x, y, z, r] of pts) {
+        for (const b of obst) if (Math.hypot(b.p[0] - x, b.p[1] - y, b.p[2] - z) < TOL * (b.r + r)) return false;
+        const gx = cell(x), gy = cell(y), gz = cell(z);
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+          for (const q of grid.get(key(gx + dx, gy + dy, gz + dz)) || []) if (Math.hypot(q[0] - x, q[1] - y, q[2] - z) < TOL * (q[3] + r)) return false;
+        }
+      }
+      return true;
+    }
+    function step(ms) {
+      const t0 = now();
+      while (!st.done && now() - t0 < ms) {
+        const k = order[st.oi];
+        if (!k || st.n >= k.want || st.tries > MISS) { if (!k) { st.done = true; break; } st.oi++; st.n = 0; st.tries = 0; continue; }
+        const room = HALF - k.reach, c = [0, 1, 2].map(() => (rnd() * 2 - 1) * room);
+        quat(rnd() * 6.283, rnd() * 6.283, rnd() * 6.283, Q);
+        const pts = k.balls.map(b => { V[0] = b[0]; V[1] = b[1]; V[2] = b[2]; turn(Q, V, V); return [c[0] + V[0], c[1] + V[1], c[2] + V[2], b[3]]; });
+        if (!fits(pts)) { st.tries++; continue; }
+        st.tries = 0; st.n++;
+        mols.push({ k: k.ki, c, q: Q.slice(), ph: rnd() * 6.283 });
+        for (const b of pts) {
+          const g = key(cell(b[0]), cell(b[1]), cell(b[2]));
+          if (!grid.has(g)) grid.set(g, []);
+          grid.get(g).push(b);
+        }
+      }
+      if (st.done) grid = null;
+      return st.done;
+    }
+    function arrays() {
+      const n = mols.length, kind = new Uint8Array(n), pos = new Float32Array(3 * n), quat4 = new Float32Array(4 * n), ph = new Float32Array(n), count = kinds.map(() => 0);
+      mols.forEach((m, i) => { kind[i] = m.k; count[m.k]++; pos.set(m.c, 3 * i); quat4.set(m.q, 4 * i); ph[i] = m.ph; });
+      return { n, kind, pos, quat: quat4, ph, count };
+    }
+    return { step, done: () => st.done, mols, arrays, kinds };
+  }
+  const bySym = (P, sym) => P.findIndex(p => p.syms.includes(sym));
+  return { PAL, CHAINS, parse, rng, quat, turn, reach, packer, bySym };
+})();

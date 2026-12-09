@@ -5,7 +5,7 @@
 From the repository's root:
 
 ```
-node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network; --cell: a cell)
+node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network; --cell: a cell; --protein: proteins)
 node packages/<key>/src/build.mjs && node tools/packages/scan.mjs  # main.js, then the index: after every change in src/
 node packages/<key>/src/test-data.mjs                              # your data's own test
 node tools/packages/check.mjs packages/<key> --load                # the rules, then the story in a page and the headset's panel
@@ -109,6 +109,7 @@ Three other files go with this one:
 14. A network story
 15. Words in more than one language
 16. A cell story
+17. A protein story
 
 ## 1. What a story is
 
@@ -1458,6 +1459,7 @@ guide describes.
 | F7 | done as V3 (9 December 2026, `needs` 347 until its release; no story changed): a starter for network stories, `tools/packages/template-net/` and `new.mjs <key> --net`: a small network's nodes as spheres, a seekable network set (`@netset`), a seeded generator (`netGen`), the Network tab (`@netview-pane`) (section 14; `tools/engine/SPEC.md`, "Network stories (V3)") |
 | F8 | done (9 December 2026, `needs` 349 for a network story, `netViewX`; no story changed): the trial again, a small network story from `new.mjs --net`, its friction logged and fixed: the made network's numbers (`madeFacts`, `tools/nets/netgen.mjs`), a warning for a switch that drives a set explore mode hides, a draft shape record while the story is hidden, *Its own* over `NET` (sections 4, 5, 6 and 14; `tools/engine/SPEC.md`, "The second trial (F8)") |
 | T1 | done (9 December 2026, `needs` 350 until its release; airports the only story changed, English only): a story's words as data, `src/text.json` by key and language, `T('<key>', ...values)`, one language switch a device on the page and the headset's panel, a recording a language (section 15) |
+| S2 | done (9 December 2026, `needs` 352 until its release; no story changed): proteins as a standard, one protein at three distances and a crowd of them packed from a seed (`PROTK`, `protSet`), the Protein tab (`@prot-pane`), `tools/packages/template-protein/` and `new.mjs <key> --protein` (section 17; `tools/engine/SPEC.md`, "Proteins (S2)") |
 
 ## 13. A globe story
 
@@ -1811,3 +1813,89 @@ The set harness draws the cell alone: `node tools/engine/shot.mjs <key> cell --p
 cell_iso:4` ... for the others; `cell_a` rests at 0 in the template). Pictures of the story come from `node
 tools/packages/check.mjs packages/<key> --load --shots <dir>`. What only a headset shows (the see-through skins' cost near
 and inside the cell, the tab and the pick in a worn headset) stays untested until someone wears one (section 7).
+
+## 17. A protein story
+
+Proteins as the scene, each as its structure (9 December 2026, S2; `needs` 352 until that release is out, the build
+prints the lowest; every part and option in `tools/engine/SPEC.md`, "Proteins (S2)"). One protein alone at three
+distances (far: a few balls, its rough shape; middle: its surface; near: each amino acid a ball, coloured by its chain)
+and a crowd of a few kinds packed in a cube, drawn at three distances by how near each molecule is: Back into the cell's
+crowd, now shared parts any story takes; Back into the cell, crowds, drawlab and zoom keep their own.
+
+**The protein template** (`tools/packages/template-protein/`: four proteins and a crowd of them as a set, its Protein tab
+in explore mode). `node tools/packages/new.mjs <key> --protein --build` starts one (Quick start; `--set <name>` names the
+set, `prot` unsaid); it copies the four structure files into the package's `models/` from Back into the cell's. By hand:
+copy it instead of the template in section 2, step 2, copy those four files and their `index.json` entries from
+`packages/ppicell/models/` into `packages/<key>/models/`, and go on as there, `"needs"` the build's floor. Built, it is a
+working story of four chapters: ubiquitin from far to near; the crowd of 600 seen whole, then from inside, calmodulin lit
+wherever it is; tubulin's alpha-beta pair near, each chain lit and labelled; then explore mode with the Protein tab. Its
+files beside the template's:
+
+- `sets/data.js`: the proteins, one a line, the crowd and the complex:
+
+  ```js
+  const proteins = `
+  ubq|Ubiquitin|marks proteins to be broken down|PDB 1UBQ (Vijay-Kumar et al., 1987)|0.45|UBB UBC
+  tub|Tubulin|an alpha-beta pair: the building block of microtubules|PDB 1JFF (Lowe et al., 2001)|0.15|TUBA1A TUBB
+  `;
+  const crowd = { side: 550, want: 600, seed: 23 };
+  const complex = { key: 'tub', chains: ['A', 'B'] };
+  ```
+
+  A line is `key|name|what it does|credit|share|symbols`. The key is the name of its structure file in the package's
+  `models/` folder (`models/<key>.mol`); the credit where the structure comes from, as the file's own credit says
+  (`src/test-data.mjs` checks they agree); the share its part of the crowd (relative); the symbols (optional) the gene
+  symbols a cell story names it by (section 16), so a cell's protein can be opened as its structure later. Five or six
+  fields with `|` between them, so no `|` inside a field. The science rule (`AGENTS.md`) asks for illustrative but
+  correct structures, well documented: a Protein Data Bank entry (public domain, CC0; `tools/mol/build.py` fetches it from
+  the PDB by its code), credited as its authors, and for complexes, textbook ones only. Say "in this crowd" for anything counted from your list. The crowd is
+  `side` angstroms across (550: 55 nm) and holds `want` molecules by the shares, packed from `seed` so that none
+  overlaps: the same crowd on every device and at every seek. Every number the words quote is in `facts`;
+  `src/test-data.mjs` reads the proteins, finds each file and its credit, and packs the crowd in Node as the story does
+  (`tools/engine/protk.mjs`), checking that every molecule fits.
+- `models.json` (in `src/`): the structures' recipe for `tools/mol/build.py` (`tools/mol/README.md`: where each comes from,
+  its chains, its looks). A protein of your own is an entry there, built with `tools/mol/build.py
+  packages/<key>/src/models.json packages/<key>/models` (its Python and setup in `tools/mol/README.md`), then a line in
+  `sets/data.js`.
+- `sets/prot.js`: the set, `PROT = { proteins, crowd, size: 1.2, heroR: 0.32 }` and `SETS.prot = K => protSet(K, PROT,
+  'prot')`, its prep `protPrep(PROT, ms)` (the files fetched and the crowd packed in the load's steps). `size` is the
+  cube's side in the set's units, `heroR` the radius every protein is shown alone at. Its params: `prot_one` (the protein
+  alone shown, 0 to 1), `prot_look` (0 far, 1 middle, 2 near; between, a cross-fade), `prot_hero` (which protein, by its
+  number in the list: `"$complex"` in the template, `storyVals()`'s), `prot_chain` (one chain lit, -1 none), `prot_open`
+  (the crowd, 0 hidden to 1), `prot_fit` (the protein alone shrunk into the room at the crowd's middle, 0 to 1),
+  `prot_kind` (one protein lit in the crowd: `"$lit"`), `prot_sel` (a molecule selected), `prot_turn` (both turned,
+  degrees); all seekable. Its anchors (for labels and sounds): `centre`, `hero`, `chain0`, `chain1` ..., `corner`, `sel`
+  and each protein's key (its molecule nearest the middle). Its views: `far`, `default`, `near`, `cube`, `inside`.
+- `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by the proteins' parts: `//#use
+  @prot-data` and `//#use @prot`.
+- `timeline.json`: chapters as section 4, with the proteins' own events: `prot_look` ramped from 0 to 2, `prot_open` and
+  `prot_fit` ramped, the camera on `cube` and then `inside`, `prot_kind` jumping to `"$lit"`, `prot_hero` to
+  `"$complex"`, `prot_chain` jumping 0 then 1 with labels at `chain0` and `chain1`, and the sounds (`grow`, `pick`,
+  `step`, `whoosh`). A step param (`prot_kind`, `prot_hero`, `prot_sel`, `prot_chain`) jumps; the others ramp.
+- `engine/e4_explore.js`: the Protein tab, `//#use @prot-pane` before `XDEF`, `PANES.protein = protRows` (the tab's key,
+  `protein`, is not the set's name), and its fields, each written out in `XDEF` (a field you leave out is a control the
+  tab leaves out):
+
+  ```js
+  protKind: { first: '', kind: 'str', ok: protOk.kind, param: v => protKindP('prot', v) },
+  protSel: { first: -1, kind: 'int', ok: protOk.mol, param: 'prot_sel' },
+  protOne: { first: false, kind: 'bool', toggle: () => T('x.protOne'), param: v => ({ prot_one: v ? 1 : 0, prot_open: v ? 0 : 1 }) },
+  protLook: { first: 1, kind: 'num', num: { label: () => T('x.protLook'), min: 0, max: 2, step: 0.05, text: v => T(v < 0.5 ? 'x.far' : v < 1.5 ? 'x.mid' : 'x.near') }, param: 'prot_look' },
+  ```
+
+  The proteins are chips (*Light one protein*), *One protein alone* a switch, *Distance* a slider; the molecule pointed
+  at is named at the tip with its credit, and pressed is selected in `protSel` (so a shared room sees the same). The last
+  line drops `@explore-std`'s picking stubs, which the group replaces: `//#use @explore-std -STEP -pickWith -pickPos
+  -pickText -choosePick` (and the story writes its `STEP`: `prot_kind`, `prot_hero`, `prot_sel`, `prot_chain`). The group
+  also brings the story's `pickSig` (`protSig`: a headset's still ray over a still crowd is not tested again); a story
+  with a `pickSig` of its own drops it (`-protSig`) and calls `protOf().sig(out)` there.
+
+Make it yours: your structures and their credits, the crowd's size and shares, the complex, the words, more chapters;
+within `tools/packages/DRAWING.md` (`DRAW.molFar`, `molMid`, `molNear`, `molTris`: the crowd's levels keep to them by
+themselves, `MOLC`'s budgets). A set beside the proteins places itself at their anchors, `anchorOf('prot', 'sel')`.
+
+The set harness draws it alone: `node tools/engine/shot.mjs <key> prot --p prot_a:1` (with `--p prot_look:2 --cam near`,
+`--p prot_one:0,prot_open:1 --cam cube` ... for the others; `prot_a` rests at 0 in the template). Pictures of the story
+come from `node tools/packages/check.mjs packages/<key> --load --shots <dir>`. What only a headset shows (the crowd's cost
+from inside, the levels changing as the head moves, the tab and the pick in a worn headset) stays untested until someone
+wears one (section 7).
