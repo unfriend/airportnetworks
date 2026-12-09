@@ -1,0 +1,15 @@
+{
+  "version": "networks-v356",
+  "date": "2026-12-09",
+  "new": [
+    "When you pick a node in a big network, its neighbours' own links are drawn with at most 2,000 thin lines instead of 4,000.",
+    "Both bench Quest 3s showed that 4,000 cost about a millisecond a frame when a big hub is close to your eyes; 2,000 costs half of that, and away from the head neither costs anything you can measure.",
+    "Nothing else looks or behaves differently."
+  ],
+  "test": [
+    "Every story's build checked, the network parts' own test and the studio's build."
+  ],
+  "untested": [
+    "How 2,000 neighbours' links look next to 4,000 in a headset: the strongest links are kept, so a hub's picture should change little."
+  ]
+}

@@ -84,7 +84,7 @@ such field).
 
 ### DRAW
 
-`{ points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, sel2: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24 }`
+`{ points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, sel2: 2000, draws: 23, sharp: 32, sharpPx: 256, names: 24 }`
 (draws 18 until 7 December 2026: "The bundles"; 20 until step 17, which adds the sharp pictures near the eye and two pages
 of labels; `sharp`, the sharp pictures kept on the chip at once, `sharpPx` their side, `names` the nodes near the eye named
 at once: guesses until the bench measures them, `tools/packages/DRAWING.md`; `sharp` 32, not 64, because they draw over
@@ -97,7 +97,7 @@ triangles a sphere past 500 nodes, so 160,000 at the cap, where drawlab's `spher
 `tools/packages/DRAWING.md`), and `netBallsMax` (10,000), the most a host or a pack's hint (`nodeBalls`) may ask for;
 `over()` names a count of spheres past it. Both guesses until the bench measures them (`bench/plans/netballs.json`).
 
-V5 (9 December 2026) adds `sel2` (4,000): the most of a selection's neighbours' own links drawn with it ("The neighbours'
+V5 (9 December 2026) adds `sel2` (4,000 at first, 2,000 since networks-v356: measured on both Quest 3s (9 December 2026, bench jobs 20261209-160744-e6af on q3x and 20261209-160753-fra1 on q3u, a hub of 9,007 links near the eye): 4,000 cost about 1.1 ms a frame and 22 missed frames a second there, 2,000 half of it, nothing away from the head): the most of a selection's neighbours' own links drawn with it ("The neighbours'
 links", below), in the selection's own draw, so no draw more; 4,000 so a hub's 4,000 ribbons and its neighbours' 4,000 stay
 under the 10,000 ribbons drawlab held at 120 Hz away from the head (`tools/packages/DRAWING.md`); a guess until the bench
 measures a selection. 0: none.
@@ -358,7 +358,7 @@ only* (nothing new while only pointing). A selection (`net.select(nodes)`) draws
 neighbours, the lit neighbours' own links: the second-degree links.
 
 - **Which.** The links of the lit neighbours (the other ends of the selection's own drawn links, at most `DRAW.sel`), each
-  once, strongest first (in a pack, the lowest link indices), at most `DRAW.sel2` (4,000), leaving out a loop, a link with
+  once, strongest first (in a pack, the lowest link indices), at most `DRAW.sel2` (2,000 since networks-v356), leaving out a loop, a link with
   a selected end (the selection's own), a link with a hidden other end (`filter`'s `hide`: never a hidden node, as the own
   links) and a kind the selection's switches leave out (`filter`'s `sel`, as the own links). A link between two lit
   neighbours is one of them (a triangle closed). The far ends are not lit: they are drawn as every node is.
@@ -383,7 +383,13 @@ neighbours, the lit neighbours' own links: the second-degree links.
   outside bench mode) always `DRAW.sel2`. Per device, never in a room. The measurement V5 still owes before `main` moves
   (8,000 ribbons near the eye, which drawlab's 10,000 away from the head do not cover: `tools/packages/DRAWING.md`):
   `node tools/bench/bench.mjs ab <a network story> net.sel2 0 4000 --t <s with its hub selected> --hs q3x`, the hub close to
-  the eye (`--view`); over the budget, `DRAW.sel2` 2,000.
+  the eye (`--view`); over the budget, `DRAW.sel2` 2,000. Done on 9 December 2026 on both Quest 3s at once (`bighub-test`, a
+  relay scene with a hub of 9,007 links; the plan in the session's scratch, the jobs e6af on q3x and fra1 on q3u): away from
+  the head 0 against 4,000 showed no difference in missed frames or script (GPU 2.8 to 4.5 % busier); near the eye, where the
+  headset was already GPU bound at 80 to 88 fps with no ribbons, 0 to 2,000 to 4,000 was 11.2, 11.8 and 12.3 ms a frame and
+  9, 21 and 32 missed frames a second on q3x (q3u within 0.07 ms), script flat at 1.35 ms: about 0.15 ms a 1,000 ribbons, all
+  GPU. So `DRAW.sel2` is 2,000 since networks-v356; a rule that draws fewer when the head is close is the next step if 2,000
+  near the eye is still too much (its 0.6 ms is under the 1 ms line, not free).
 - **How they draw.** In the selection's own instanced draw, so no draw more (`DRAW.draws` stays 23): the neighbours' first
   and the selection's own after them, over them; each instance says whose it is in its colour's fourth byte (255 own, 0 a
   neighbour's), and the ribbon shader takes `ribbon2` for those (`[width, least pixels, alpha]`, `[half the ribbon's width,

@@ -49,7 +49,7 @@
   - 1582: Streams, trails and loops on the beat (2.7 KB)
 - 1606: Networks (17.1 KB)
   - 1608: Networks (Small World): the contract (17.1 KB)
-- 1765: Data networks (43.0 KB)
+- 1765: Data networks (43.1 KB)
   - 1767: Data networks (slice N2): the item (12.8 KB)
   - 1883: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (5.1 KB)
   - 1933: Data networks (NA): the look, sizes and brightness (4.7 KB)
@@ -1909,7 +1909,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   `net` glides to `net_memes`). A layer the hints start off (the meme set's `extra`) moves nothing when switched on. Each
   layout change glides 1.5 s. The selected node's links are ribbons facing the eye in their kind's colour, and (V5, 9
   December 2026; the owner: "When selected only") its neighbours' own links too, thinner and dimmer ribbons beneath them
-  (at most `DRAW.sel2`, 4,000, strongest first, of the kinds the selection keeps, none to a hidden node; chosen at the
+  (at most `DRAW.sel2`, 2,000 since networks-v356, strongest first, of the kinds the selection keeps, none to a hidden node; chosen at the
   selection, a hub's over a few frames; nothing while only pointing; nothing in the room but the selection: NETD,
   `tools/nets/SPEC.md`, "The neighbours' links"). Sharp
   pictures: the nearest nodes' (where the eye looks) 512-pixel pictures (one byte-range request each, the card's way)

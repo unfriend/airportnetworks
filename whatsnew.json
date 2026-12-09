@@ -1,17 +1,15 @@
 {
-  "version": "networks-v355",
+  "version": "networks-v356",
   "date": "2026-12-09",
   "new": [
-    "Smoother frames in a headset: the shared story engine, the protein crowds and the invisible threads story make far less throwaway memory every frame, so the browser has to stop and tidy up less often.",
-    "On the bench Quest 3 the protein crowds' explore went from about 25 to 12.5 KB of throwaway memory a frame, the invisible threads' from 18 to 15.",
-    "Nothing looks or behaves differently."
+    "When you pick a node in a big network, its neighbours' own links are drawn with at most 2,000 thin lines instead of 4,000.",
+    "Both bench Quest 3s showed that 4,000 cost about a millisecond a frame when a big hub is close to your eyes; 2,000 costs half of that, and away from the head neither costs anything you can measure.",
+    "Nothing else looks or behaves differently."
   ],
   "test": [
-    "Every story's build checked, every story's and tool's own test, crowds' culling test, and the smoke blocks for the exposome, Network theory, proteins, the headset and the Stories screen.",
-    "The review's one real fault fixed before the release: the studio's short intro would have shown an empty stage. Its eight small findings fixed too."
+    "Every story's build checked, the network parts' own test and the studio's build."
   ],
   "untested": [
-    "The same measurement on this release in the headset, before and after (next).",
-    "Whether fewer long frames show in a worn headset over a whole story."
+    "How 2,000 neighbours' links look next to 4,000 in a headset: the strongest links are kept, so a hub's picture should change little."
   ]
 }

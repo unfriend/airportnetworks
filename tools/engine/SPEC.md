@@ -2759,7 +2759,7 @@ the studio's data networks and every network story have it at once, with no line
   a, b)` reading the other end beside the link in the row; the caller's own arrays (`o`: `out`, `hk`, `hp`, `hu`), so it
   makes only the stepper. `NETK.selLinks` merges a pack's rows the same way since (a hub of 18,751 links: 0.1 to 0.3 ms
   in Node for its first 4,000 once warm, 1 to 1.4 ms its first call, from 2 to 3 ms), the same links as before.
-- **`DRAW.sel2`** (`e2_scene`, 4,000; 0 none): the most of a selection's neighbours' own links drawn with it; with
+- **`DRAW.sel2`** (`e2_scene`, 2,000 since networks-v356, 4,000 before; 0 none; measured on both Quest 3s (9 December 2026, bench jobs 20261209-160744-e6af on q3x and 20261209-160753-fra1 on q3u, a hub of 9,007 links near the eye): 4,000 cost about 1.1 ms a frame and 22 missed frames a second there, 2,000 half of it, nothing away from the head): the most of a selection's neighbours' own links drawn with it; with
   `DRAW.sel` under the 10,000 ribbons drawlab held away from the head (`tools/packages/DRAWING.md`).
 - **NETD**: `select(nodes)` chooses the lit neighbours' links (no loop, no selected or hidden other end, the selection's
   kinds) with `ringSteps`: a selection of at most 512 own links 2,048 links off the rows in its own call and 2,048 a frame

@@ -1678,10 +1678,10 @@ void main() {
 // story or a pack's hint (nodeBalls) may ask for (10,000: drawlab's spheres80; NETD's over() names a count past it).
 // V5 (9 December 2026; the owner: a selected node's "links and its neighbours links, for use with networks where we cannot
 // show all links all the time"): sel2, a selection's neighbours' own links drawn with it (the second-degree links), thinner
-// and dimmer ribbons in the selection's own draw (no draw more), the strongest first: 4,000, so a hub's 4,000 ribbons and
-// its neighbours' 4,000 stay under the 10,000 ribbons drawlab held at 120 Hz away from the head (bench job bdht; none
-// near it: DRAWING.md, "What drawlab measured"); a guess until the bench measures a selection (0: none drawn).
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, sel2: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24, netBalls: 2000, netBallsMax: 10000 };
+// and dimmer ribbons in the selection's own draw (no draw more), the strongest first: 2,000 since networks-v356 (4,000
+// before; measured on both Quest 3s, jobs e6af on q3x and fra1 on q3u, a hub of 9,007 links near the eye: 4,000 cost about
+// 1.1 ms a frame there, 2,000 half of it, nothing away from the head; tools/nets/SPEC.md, "The neighbours' links"; 0: none drawn).
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, sel2: 2000, draws: 23, sharp: 32, sharpPx: 256, names: 24, netBalls: 2000, netBallsMax: 10000 };
 //#part NETD
 // ========================================================= NETWORK LOOK ==
 // A network pack (NETK.load) drawn (tools/nets/SPEC.md, "NETD"): its nodes as pictures (opaque squares written to depth,

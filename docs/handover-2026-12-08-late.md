@@ -562,3 +562,14 @@ live performance. Workflow `wf_1d032d7b-ac9` builds it as a Draw lab scene *Hidd
 only, pushed without a release when done; then the owner opens `#drawlab` in developer mode on q3u and q3x measures the scene's
 bench plan `bench/plans/hidden.json`. Still running beside it: S4 (`wf_766e770d-57e`), the helper's output to the relay
 (`wf_77815fce-137`), both Quest 3s measured side by side (`wf_2c732802-cd2`).
+
+**16:50.** Both Quest 3s measured side by side (workflow `wf_2c732802-cd2`, 0.61M tokens). V5 at a real hub (relay scene
+`bighub-test`, hub 9,007 links): near the eye 4,000 neighbours' ribbons cost 1.1 ms a frame and 22 missed frames a second on
+both, 2,000 half of it, away from the head nothing: **networks-v356** sets `DRAW.sel2` to 2,000 (a shell release: `engine.js`
+and the studio rebuilt; nets test 169 of 169). The ovary's cold-open stall: once in a 10 s trace on both Quest 3s, 21 to 34
+ms, the renderer's main thread running 13 to 24 ms of it with its thread pool beside it, no starvation, reclaim or GPU clock;
+the browser traces rule out main-thread garbage, compile, decode and uploads as a steady cause; what the work is stays open
+(a per-frame stall list in the trace table would name it). q3u's census matches q3x in 8 of 10 rows; its exposome rows (14.3
+and 18.7 KB a frame) are as high as q3x's before v355, with the current exposome package (fingerprint 31c57252 in the job):
+one run, unresolved. A slip to know: both measuring agents shared one scratch folder and four of q3u's cold opens went to
+q3x; they were redone on q3u and not counted. Next brief: one scratch folder an agent.
