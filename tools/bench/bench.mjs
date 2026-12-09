@@ -19,7 +19,7 @@ import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
 import { checksCmd } from './cmd/checks.mjs';
 import { overlayCmd, overlayLine } from './cmd/overlay.mjs';
 import { traceLine, traceMd, recordLine, recordMd, phoneMd, crowdLine, crowdMd } from './cmd/show.mjs';
-import { groupBody, groupRefusal, groupLine, groupMd, groupOf, jobHz } from './cmd/group.mjs';
+import { groupBody, groupRefusal, groupLine, groupMd, groupOf, jobHz, pickScenes, sceneNote } from './cmd/group.mjs';
 
 const NOSCRIPTS = 'This relay runs no scripts: a script step needs a relay started with --bench-scripts (relay/README.md; never the main site\'s relay).';
 const NOBODY = 'No headset is listening: put bench mode on at the headset (developer mode, Debug tab).';
@@ -564,6 +564,9 @@ async function runGroup(plan, f) {
   const s = await heads(), deaf = O.group.filter(h => !listening(s, h.id).length);
   if (deaf.length) die(NOBODY + ` (not listening: ${deaf.map(h => h.name || h.id).join(', ')})`, 3);
   if (g.body.members.some(m => hasScript(m.job)) && !s.scripts) die(NOSCRIPTS, 2);
+  // (L4's fix, SPEC 37.8: a studio pick names one of the relay's own scenes; one its listing lacks is said before posting)
+  const pw = pickScenes(plan), pn = pw.length ? sceneNote(pw, await call('/api/scenes', undefined, { soft: true })) : '';
+  if (pn) console.error(pn);
   await queueFits(g.body.members.length);
   const a = await call('/api/bench/groups', g.body, { soft: true });
   if (a.status !== 201) die('The group was refused: ' + ((a.j && a.j.error) || a.status));

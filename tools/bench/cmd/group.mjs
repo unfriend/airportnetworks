@@ -28,6 +28,18 @@ export function groupRefusal(body) {
   for (const [k, m] of (body.members || []).entries()) { const n = Buffer.byteLength(JSON.stringify(m.job)); if (n > MAX_JOB) return `members[${k}]: a job is at most ${MAX_JOB >> 10} KB (this one is ${Math.ceil(n / 1024)} KB)`; }
   return parseGroup(JSON.parse(text)).error || '';
 }
+// (L4's fix, SPEC 37.8) the scenes a plan's group picks open for the studio's circle: a circle in a room reads only the relay's
+// own scenes (never an example), so run asks the relay's listing before posting
+export const pickScenes = plan => [...new Set((plan.steps || []).filter(s => s && s.cmd === 'group' && s.do === 'pick' && s.story === 'studio' && s.scene).map(s => String(s.scene)))];
+// what run says before posting when the relay's listing (call's soft answer to /api/scenes) lacks one of them: '' when it has
+// them all (the studio part is soft: the rest of the plan runs, so a note, not a refusal)
+export function sceneNote(want, a) {
+  if (!want.length) return '';
+  const have = a && a.status === 200 && a.j && Array.isArray(a.j.scenes) ? new Set(a.j.scenes.map(x => String((x && x.name) || x))) : null;
+  const gone = have ? want.filter(n => !have.has(n)) : want;
+  if (!gone.length) return '';
+  return `Note: ${have ? 'the relay has no scene ' + gone.map(n => JSON.stringify(n)).join(', ') : 'the relay lists no scenes (it answered ' + ((a && a.status) || 'nothing') + ' for its listing)'}: the plan's studio part (soft) will fail at its room wait, saying so; the rest of the plan runs.`;
+}
 // a group step's figures in show's step table
 export function groupLine(o) {
   if (!o) return '';
@@ -44,8 +56,9 @@ export function groupLine(o) {
 }
 const nm = r => (r.group && r.group.name) || r.hs || '?';
 const stepsOf = r => (r.result && r.result.steps) || [];
-// the refresh rate a job ran at (L4's fix, 9 December 2026): its report step's (taken once the plan's with had borrowed its
-// settings, hz 120 in every plan), else its measured stretches' (the most common), else the report the page made before the
+// the refresh rate a job ran at (L4's fix, 9 December 2026): its report step's (every step runs after the plan's with has
+// borrowed its settings, bench.js's borrows before step 1; hz 120 in every plan), else its measured stretches' (the most
+// common), else the report the page made before the
 // job borrowed them (result.report: q3x's own settings, 90 Hz with the automatic quality on, had idled at 72 Hz, and the
 // report's device column said 72 Hz beside stretches measured at 8.34 ms)
 export function jobHz(r) {

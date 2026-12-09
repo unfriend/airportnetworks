@@ -1328,8 +1328,8 @@ async function crowdRound() {
 async function togetherRound() {
   const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-')), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-together-')), SC = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-scenes-'));
   notesDirs.push(ND, DIR, SC);
-  // (L4's fix: scenes as the test relay holds them, 15 on 9 December 2026: the plan's bliss-xp, the relay's copy of the example,
-  // and 14 others with nothing in them, so the Scene pane runs taller than the headset panel and its Edit row lies below the
+  // (L4's fix: scenes as the test relay holds them, 15 on 9 December 2026: the plan's bliss-xp, here the repository's example (the
+  // test relay's own is an older copy of it, 77 objects against 81: SPEC 37.8), and 14 others with nothing in them, so the Scene pane runs taller than the headset panel and its Edit row lies below the
   // fold, where the real headsets' edit step found no button; the scene test is not on the test relay, so not here either)
   fs.cpSync(path.join(ROOT, 'examples', 'bliss-xp'), path.join(SC, 'bliss-xp'), { recursive: true });
   for (let i = 1; i <= 14; i++) { const d = path.join(SC, 'another scene ' + String(i).padStart(2, '0')); fs.mkdirSync(d); fs.writeFileSync(path.join(d, 'layout.json'), '{"v":1,"items":[]}'); }
@@ -1436,8 +1436,10 @@ async function togetherRound() {
     const stI = (R, i) => ((R && R.result && R.result.steps) || []).find(x => x.i === i) || null, wA = stI(ra, 12), wB = stI(rb, 9), sA = stI(ra, 13), sB = stI(rb, 10);
     const noScene = x => !!(x && !x.ok && /room wait studio: the studio cannot read the scene "no such scene" \(the relay has no scene of that name\)/.test(x.err || '') && x.out && x.out.ms < 60000);
     const noState = x => !!(x && !x.ok && /state: no collab\.state\(\) to compare, the actor: the studio sends none yet: its scene no such scene cannot be read \(the relay has no scene of that name\)/.test(x.err || ''));
-    ok(noScene(wA) && noScene(wB) && noState(sA) && noState(sB),
-      'a studio scene the relay has not got: each room wait for the studio fails at once saying so, and the sync point\'s state check says why there is none (' + JSON.stringify([wA, wB, sA, sB].map(x => x && [x.ok, String(x.err || '').slice(0, 200), x.out && x.out.ms])).slice(0, 1200) + ')');
+    // (and run said so before posting, from the relay's listing, where for the plan as shipped it said nothing: bliss-xp is there)
+    const said = /Note: the relay has no scene "no such scene": the plan's studio part \(soft\) will fail at its room wait/.test(rN.err || '') && !/Note: the relay/.test(rG.err || '');
+    ok(noScene(wA) && noScene(wB) && noState(sA) && noState(sB) && said,
+      'a studio scene the relay has not got: run says so before posting, each room wait for the studio fails at once saying so, and the sync point\'s state check says why there is none (' + (said ? 'run\'s note' : 'run\'s note missing: ' + String(rN.err || '').trim().slice(0, 200)) + '; ' + JSON.stringify([wA, wB, sA, sB].map(x => x && [x.ok, String(x.err || '').slice(0, 200), x.out && x.out.ms])).slice(0, 1200) + ')');
 
     // ---- 3. a member whose page went away (its browser context closed, as a headset whose Wi-Fi dropped): its job stays running
     // at the relay with no word, so the actor's sync point fails once that member sent none for LOST_MS (30 s), saying so, and

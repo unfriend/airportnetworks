@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
-import { groupBody, groupRefusal } from './cmd/group.mjs';
+import { groupBody, groupRefusal, pickScenes, sceneNote } from './cmd/group.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..', '..'), TOOL = path.join(HERE, 'bench.mjs');
 const PASS = 'toolpass' + crypto.randomBytes(4).toString('hex');
@@ -583,6 +583,11 @@ try {
     for (const h of ['grpt0001', 'grpt0002']) await api('/api/bench/hello', { hs: h, report: { phase: 'idle', xr: 'ar', model: h === 'grpt0001' ? 'Quest 3' : 'Quest 2' } });
     const r = tool(['run', 'together', '--hs', 'grpt0001,grpt0002', '--no-wait']), gid = r.out.trim();
     ok(r.code === 0 && /^g\d{8}-\d{6}-[a-z0-9]{4}$/.test(gid) && /Group \S+ queued: grpt0001 \S+, grpt0002 \S+/.test(r.err), 'posted as one group: its id (' + r.all.slice(0, 200) + ')');
+    // (L4's fix, SPEC 37.8: the studio pick's scene asked of the relay's listing before posting; this relay keeps no scenes)
+    const tj = JSON.parse(fs.readFileSync(path.join(REPO, 'bench', 'plans', 'together.json'), 'utf8')), pw = pickScenes(tj), lst = n => ({ status: 200, j: { scenes: n.map(name => ({ name, files: 1 })) } });
+    ok(pw.join() === 'bliss-xp' && /Note: the relay lists no scenes \(it answered 404 for its listing\): the plan's studio part \(soft\) will fail at its room wait/.test(r.err)
+      && sceneNote(pw, lst(['a', 'bliss-xp'])) === '' && /^Note: the relay has no scene "bliss-xp": /.test(sceneNote(pw, lst(['test']))) && sceneNote([], null) === '',
+      'run together asks the relay for the studio pick\'s scene before posting: bliss-xp in the plan, a note where the listing lacks it or the relay keeps none, none where it is there (' + ((/Note: .*/.exec(r.err) || ['no note'])[0]).slice(0, 200) + ')');
     const take = async hs => { const n = await fetch(BASE + `/api/bench/next?hs=${hs}&xr=ar&wait=1`, { headers: H }); return n.status === 200 ? (await n.json()).job : null; };
     const a = await take('grpt0001'), b = await take('grpt0002');
     ok(a && b && a.group.role === 'act' && b.group.role === 'see' && a.steps.some(x => x.cmd === 'group' && x.do === 'same') && !b.steps.some(x => x.cmd === 'group' && x.do === 'same'), 'each headset takes its own member\'s job: the actor\'s steps with group same, the other\'s without');

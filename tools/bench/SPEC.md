@@ -3578,8 +3578,9 @@ Stories screen, the group's room, a join, the pretend hand's calibration (soft),
 and a picture; the actor's *Everyone into one story: hello*, `room wait story`, sync *in-story* (story, circle, present,
 drawn); the actor seeks to 20 s paused, plays, pauses, opens explore and sets one control, each followed by a sync point and
 one comparing (time within 0.5 s, 0.75 s playing; explore's `collab.state()` equal); 10 s measured together; then (soft: it
-needs the relay scene `bliss-xp`, the relay's copy of the example `examples/bliss-xp`, which the test relay holds; until
-L4's fix the scene `test`, which it never held: 37.8) `same` released, the studio picked with scene `bliss-xp`, an object
+needs the relay's own scene `bliss-xp`, which the test relay holds, an older copy of the example `examples/bliss-xp`: a
+studio circle in a room reads only the relay's scenes, never an example; until L4's fix the scene `test`, which it never
+held: 37.8) `same` released, the studio picked with scene `bliss-xp`, an object
 moved by the actor's pretend hand and its record and the studio's `collab.state()` compared on every headset (the station's
 state, the same on every device by design), 10 s measured in the studio, the move undone; the room left, sync *left*, `room
 clean`. `with.hz: 120` is asked of every member, as in the other plans: each headset takes the highest rate it lists at or
@@ -3592,8 +3593,10 @@ goes to that role alone (`tools/bench/cmd/group.mjs` `groupBody`), every other t
 
 `tools/bench/bench.mjs run <plan with a group> --hs a,b[,c,d]` (ids or helper names, 36.4; a list only for `run`): the
 group checked as the relay would (`groupRefusal`, `--dry` prints each member's steps without asking the relay), every
-headset listening (else exit 3 naming the deaf), the queue room for all, one `POST`, *Group <gid> queued: q3x <id>, q3u
-<id>*, then each member's step and each sync point as it changes, and the report: members and devices, *The group's room*
+headset listening (else exit 3 naming the deaf), each studio pick's scene asked of the relay's listing (since L4's fix,
+37.8: one it lacks, or a relay that keeps no scenes, said as *Note: the relay has no scene "x": the plan's studio part (soft)
+will fail at its room wait, saying so; the rest of the plan runs.*, and posted all the same; `pickScenes`, `sceneNote` in
+`tools/bench/cmd/group.mjs`), the queue room for all, one `POST`, *Group <gid> queued: q3x <id>, q3u <id>*, then each member's step and each sync point as it changes, and the report: members and devices, *The group's room*
 (a row a headset), one table a sync point (headset, role, ok, came ms, waited ms, story, mode, t, playing, circle,
 lists/hears/drew, state, item, checks, hands sent, differs or error), *Frame time while together* (a row a measure step and
 headset, with its device: a Quest 2's frame times are noted, not judged). Exit 0 only when every member is done; `--no-wait`
@@ -3614,7 +3617,8 @@ record, listing, view or job file, the log's one line, the members after a resta
 tools/bench/test-tool.mjs`, "run together": the plan as shipped cut for two and four headsets, `--dry`, the refusals (one
 headset, five, a list outside `run`, a plan without a group, the main site), the posting, `show <gid>`'s tables and `jobs`,
 and (L4's fix) the rate each member ran at: a report step's 120 Hz and a measured stretch's 90 Hz over a report before the job
-that read 72 Hz, in the Devices line, the frame-time rows and a job's own header.
+that read 72 Hz, in the Devices line, the frame-time rows and a job's own header; and `run together`'s note before posting
+(its relay keeps no scenes; `sceneNote` with a listing that has the plan's `bliss-xp` and one that lacks it).
 `node tools/bench/test.mjs --only together` (add `--unreleased` before a release: it serves `index.html` with an empty
 `MODS_FP`, so the working tree's `bench.js` runs, and turns Chromium's local network checks off for that page): two pretend
 headsets, each a browser context of its own, in one bench room on a relay of its own with the plan's scene; the
@@ -3627,12 +3631,13 @@ browser context closed, as a headset whose Wi-Fi dropped): the actor's sync poin
 `LOST_MS`, saying so, and the actor leaves the room. A member's page that reloads (the job
 lost, 34.3) is proved by the relay's test alone. Since L4's fix (37.8) the round is the real case: both pages have the
 room's limited menu (no `collabMenus` full: `page()`'s `limited`, which also takes back smoke's `FPS_FAKE` asking for full),
-the relay holds 15 scenes as the test relay does (`bliss-xp`, a copy of `examples/bliss-xp`, and 14 empty ones with long
-names), so the Scene pane runs taller than the headset panel, and the studio part, soft in the plan, must pass here: editing
+the relay holds 15 scenes as the test relay does (`bliss-xp`, a copy of the repository's `examples/bliss-xp`, where the test
+relay's own is an older copy, 37.8, and 14 empty ones with long names), so the Scene pane runs taller than the headset panel, and the studio part, soft in the plan, must pass here: editing
 on after the pane scrolled to its Edit button, an object moved, its record and the studio's state the same on both, the
 move undone, both looks' menu `limited`; and the cancelled member's group first picks the studio with a scene the relay has
-not got: both room waits fail at once saying so, and its sync point's state check names why there is none (20 checks, about
-2.5 minutes). What it cannot prove: two real devices (both pages run on one machine's clock, at one seat, each lined up by
+not got: `run` says so before posting (and nothing for the plan as shipped), both room waits fail at once saying so, and its
+sync point's state check names why there is none (20 checks, about 2.5 minutes). What it cannot prove: the move on the test
+relay's own, older `bliss-xp`, two real devices (both pages run on one machine's clock, at one seat, each lined up by
 its own pretend hand in memory, so the shared space is not a physical one), a worn headset, Wi-Fi between headsets, sound,
 frame times worth reading. On the Quest: the first run should be `run together --hs q3x,q3u`, its *joined* table (present,
 heard, drawn) read before the time checks, then all four.
@@ -3652,13 +3657,22 @@ heard, drawn) read before the time checks, then all four.
 - *editing is off*, then *item: the actor named no item it moved; state: no collab.state() to compare*: the test relay has no
   scene `test`, so each headset's studio opened it fresh for the circle and its listing came back 404 (`missing`): no items,
   and the studio's `collabState()` stays `undefined` while a scene opened fresh for its circle has its saved layout unread
-  (`freshWait`, `tools/studio/engine/e6_items.js`). Fix: the plan's scene `bliss-xp` (on the test relay, whole, checked 9
-  December 2026; the scene the dev plan's studio part already edits); `room wait studio` waits for the listing and fails at
-  once naming a scene it cannot read; the look's `none` says why a state is missing. The studio's state is comparable by
+  (`freshWait`, `tools/studio/engine/e6_items.js`). Fix: the plan's scene `bliss-xp`, the test relay's own scene of that name
+  (read from its listing on 9 December 2026: 130 files, its layout saved on 12 November 2026, 77 objects, 16 cubes, 17
+  sounds, 7 groups: an older copy of `examples/bliss-xp`, which has 81, 22, 35 and 10). It is not the example the dev and
+  after plans open (`open scene=bliss-xp src=examples`): a studio circle in a room reads only the relay's scenes (an example
+  open as a device comes to the circle goes back to the relay first, `exLeave` in `roomState`, `e6_items.js`), so a group
+  pick names a relay scene, and `run` asks the relay's listing for it before posting (37.5); `room wait studio` waits for
+  the listing and fails at once naming a scene it cannot read; the look's `none` says why a state is missing. The studio's state is comparable by
   design (the station's shared state, the same on every device), so the plan keeps `want: ['item', 'state']`.
+- The move never changes the relay's scene: a job is a dry run (SPEC 19: `bench.js` sets `B.dry` for the whole job, and the
+  studio's `getJSON` refuses every write while `HOST.bench.dry()`, `tools/studio/engine/e4_files.js`), a layout is saved only
+  by the Save button, never by itself, the moved record lives in the bench room's state, dropped with the room, and a job's
+  end takes back a move it did not undo (`editPutBack`). A job that dies between `edit move` and `edit undo` leaves nothing on
+  the relay.
 - *q3x: Quest 3, 72 Hz* beside stretches measured at 8.34 ms: the device column read `result.report`, taken before the job
   borrowed `with: { hz: 120, auto: false }`, when q3x's own settings (90 Hz, automatic quality on) had idled at 72 Hz. Fix:
-  `jobHz` (37.5).
+  `jobHz` (37.5). A `report` step can never come before the borrow: `bench.js` borrows a job's `with` before its first step.
 
 `bench.js` changed: a shell module (`MODS_FP`), so it needs a release; until then the browser test runs with `--unreleased`.
 Run again: `node tools/bench/bench.mjs run together --hs q3x,q3u`.

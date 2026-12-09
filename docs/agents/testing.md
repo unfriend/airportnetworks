@@ -5,17 +5,17 @@
 - 43: Which suite after which change (14.3 KB)
 - 90: Listing the tests and the docs' tools (3.9 KB)
 - 135: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 180: The smoke test (`tools/smoke.mjs`) (72.3 KB)
+- 180: The smoke test (`tools/smoke.mjs`) (72.5 KB)
   - 227: Smoke blocks (45.1 KB)
   - 309: `--only <words>` and `--block <id>` (1.8 KB)
   - 329: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 339: The headset bench: testing on the real Quest from the cloud (v232) (20.1 KB)
-- 530: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (23.9 KB)
-- 623: Other tools (46.0 KB)
-- 689: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 701: Known red results on this machine (27.3 KB)
-- 756: Traps for a test writer (12.1 KB)
-- 869: Useful URL hashes and the console (4.8 KB)
+  - 339: The headset bench: testing on the real Quest from the cloud (v232) (20.2 KB)
+- 531: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
+- 625: Other tools (46.0 KB)
+- 691: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 703: Known red results on this machine (27.3 KB)
+- 758: Traps for a test writer (12.1 KB)
+- 871: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -473,8 +473,9 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   `relay/test.mjs --bench-group` alone. The studio part is soft in the plan but asserted here: editing on with the Scene
   pane scrolled to its Edit row (as on the Quests on 9 December 2026, where the row lay below the fold), an item moved and
   taken back, *move seen* with the same item and the same `collab.state()` on both, both looks' menu `limited`. A further
-  group picks a scene the relay does not have: `room wait until studio` fails in under a minute naming it, and a sync point
-  wanting `state` says why the actor has none (SPEC 37.8). Before
+  group picks a scene the relay does not have: `run` says so before posting, `room wait until studio` fails in under a minute
+  naming it, and a sync point wanting `state` says why the actor has none (SPEC 37.8). Its `bliss-xp` is the repository's;
+  the test relay's own is an older copy, so the move on that one is proved only on the headsets. Before
   a release add `--unreleased` (any round): `index.html` is served with an empty `MODS_FP` so the working tree's `bench.js`
   runs (otherwise the page refuses a `bench.js` of another release and never reaches phase *enter*), and Chromium's local
   network checks are off (a routed page has no address space, and its socket to the relay was blocked). What it cannot
@@ -552,7 +553,8 @@ cancelled, no room code in any record, listing, view or job file, the code only 
 after a restart.) `node tools/bench/test-tool.mjs` covers the cloud side (the plan cut at its
 reload, the hold, `--dry`, a main-site address refused; L4: `run together`'s `--dry`, refusals, posting, `show <gid>` and
 `jobs`, and that the device column and a job's header give the rate a member ran at in the job, not the one read before it
-borrowed its settings). It checks every file `sw.js` `SHELL` names. After a relay change that delays replies (v220's
+borrowed its settings, and `run together`'s note before posting when the relay lists no scene of the plan's studio pick).
+It checks every file `sw.js` `SHELL` names. After a relay change that delays replies (v220's
 20 ms corking) a straggler after a reply can break a `q.length = 0` pattern: the test waits 60 ms. The full list of what
 `relay/test.mjs` checks is `relay/docs/testing.md`; the old retelling is in `docs/history/testing.md`, section "relay/test.mjs".
 

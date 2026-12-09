@@ -270,7 +270,7 @@
    "scene": "bliss-xp",
    "who": "act",
    "soft": true,
-   "label": "the studio at the circle, scene bliss-xp (the relay's copy of examples/bliss-xp)"
+   "label": "the studio at the circle, the relay's own scene bliss-xp (not the example)"
   },
   {
    "cmd": "room",
