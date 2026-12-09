@@ -315,3 +315,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   write-up: its probes say look `discs`), `studio-edit` again (`fgrd`): the edit steps 9.25 to 9.91 ms, script 4.4 to 5.0 ms,
   about 50 calls, against part 38's room (17.8 ms, 11.7, 205): row ST1's cost is mostly the room. The write-up of parts 39 to
   42 started (run `wf_2ce82137-3e7`: a Sonnet writer with charts, a Sonnet checker).
+- 04:42: headset-runs parts 39 to 42 written and checked (run `wf_2ce82137-3e7`): 39 the Sharp text fix, 40 the studio and
+  data networks at the fixed floor (charts `memes-v339-v348.png`, `datanet-v339-v348.png` in `<scratchpad>/charts/`), 41 the
+  spheres (they were spheres: `stats.mode` balls, 160 k triangles; the probe's look `discs` is only the record's name), 42 the
+  ladder's lines. Finding: five of the meme plan's 46 rows are slower since v346's floor fix (the top look 15.36 ms, node x4
+  near 12.4 to 13.0 ms at GPU 97 to 99 %): the scene's height in the new fixed view; the new baselines. Rows V1c and V3 updated.

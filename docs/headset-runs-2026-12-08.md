@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1416,3 +1416,151 @@ frame, 205 calls and 157 k triangles; the seeing one, editing off, 9.0 ms. That 
 item's outline, tag and handle drawn), measured here for the first time on q3x inside a room; whether it is the room or the
 editing look alone is not told apart by this run (the dev plan's studio edit steps on q3x, solo, are the comparison: new
 plan row ST1). How a worn headset's shared room feels and sounds is untested.
+
+## 39. The Sharp text fix (networks-v348, plan row M2b)
+
+Sharp text writes each sharp label into a layer of one texture; until v347 that write read the browser's `UNPACK_ROW_LENGTH` state first. A trace of v346 (job `20261209-025826-pevo`, airports from 31 s on q3u) had shown 50 `GetIntegerv` calls waiting on the graphics process (`WaitForGetOffset`, 1.55 ms each, 4.57 ms the longest) in 14 s. v348 (released 03:53 UTC on 9 December) no longer reads it. Plan row M2b asked two things: does the frame time change, and do the waits go. Nobody wore either headset.
+
+**(a) The A/B on q3x** (page `zxtw6v8v`), job `20261209-035722-graj`: asked 03:57:22 UTC, taken 39.7 s later, done after 137.9 s, 2 steps. Airports from 40 s, playing, 120 Hz, `sharp.read` 0 against 1, ABBAABBA (ABBA twice), 10 s a stretch, 2 s settle, about 1,200 frames a stretch. `bench.mjs ab --read 20261209-035722-graj` gives:
+
+|  | missed/s | GPU % | script ms | mean ms | p95 | longest | calls an eye | tris k |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A (0) | 0.57 | 58.5 | 1.19 | 8.36 | 9.23 | 33.3 | 9.9 | 44.4 |
+| B (1) | 0.57 | 58.9 | 1.21 | 8.37 | 9.20 | 33.7 | 9.9 | 44.4 |
+| B - A | 0 | 0.4 | 0.01 | 0.01 | -0.03 | 0.5 | 0 | 0 |
+
+The report's verdict for all four measures (missed frames, GPU busy, script, mean) is *within the spread: no difference shown*. Whole-job VrApi 119.3 fps (lowest 64, in the open step), GPU 60 %, CPU 36 %, 42 C.
+
+**(b) The traces on q3u** (page `qt3r5nuh`, 120 Hz, automatic quality off, 14 s each), four pairs of a page job and a trace job, `sharp.read` set to 0 (way 0) and to 1 (way 1) by the page job's first script. Airports from 31 s and pet near chapter 2. In all four page jobs the bench's fixed view failed (*no session frame came*), so the scene stood where the headset had it; the two ways of a pair share that. Earlier tries from 04:02 UTC are not used here. The agent's notes are `m2b/notes-m2b-v348.txt` and its reports `m2b/v348-*.md` in the scratchpad.
+
+| story, way | page job, trace job | `GetIntegerv` > `WaitForGetOffset` waits | mean / longest ms | main thread busy | script a frame | XR frame intervals | page job gaps > 10 ms, > 16.7 ms |
+|---|---|---:|---|---:|---:|---:|---|
+| airports, way 0 | `20261209-040915-9qzw`, `20261209-040927-0fm7` | **none** | - | 4.8 ms (p95 5.5) | 2.0 ms | 1,671 | 21, 4 |
+| airports, way 1 | `20261209-041051-oobl`, `20261209-041103-8c5w` | **52** | 1.60 / 4.51 | 4.8 ms (p95 5.6) | 2.0 ms | 1,657 | 30, 9 |
+| pet, way 0 | `20261209-041216-x2it`, `20261209-041228-effg` | **none** | - | 5.2 ms (p95 6.1) | 2.3 ms | 1,899 | 44, 7 |
+| pet, way 1 | `20261209-041232-lf8s`, `20261209-041255-tnhq` | **54** | 1.55 / 5.66 | 5.2 ms (p95 6.2) | 2.3 ms | 1,888 | 62, 4 |
+
+v346's one trace (`20261209-025826-pevo`, airports): 50 waits, 1.55 ms mean, 4.57 ms longest, main thread busy 4.8 ms (p95 5.6). The waits of way 1 sit where v346's were (52 and 54 against 50; the 83 ms in all of a 14 s trace is about 0.6 % of the main thread's time). Trace totals: main thread busy 56.5 % and 56.8 % (airports), 61.4 % and 61.5 % (pet); GPU process busy 13 % and 13.3 %, 13.8 % and 14.0 %. Page-job VrApi (all steps): airports 119.4 fps GPU 58 % and 119.2 fps GPU 58 %; pet 111.9 fps (lowest 7, a story open) GPU 75 % and 117.3 fps (lowest 97) GPU 71 %.
+
+**What it says.** The fix does what it was made to do and costs nothing seen: with way 0 the headset never waits on that call (none in two traces), with way 1 it waits 52 to 54 times in 14 s, and the frames, the main thread's busy time and the script time are the same in each pair (4.8 against 4.8 ms, 5.2 against 5.2 ms), as is the A/B on q3x (8.36 against 8.37 ms, 0.57 missed a second for both). The wait was real but small (about 1.6 ms, 3 or 4 times a second), too small to show in frame time, so removing it is a clean-up, not a gain you can measure in frame time. The page jobs count more gaps over 10 ms with way 1 in both stories (30 against 21, 62 against 44); one 17 s window each and the A/B's 9,600 frames showed no such difference, so this is not read as a cost. Untested: how sharp text looks at the layer write (the pictures were not looked at) and a worn headset.
+
+## 40. The studio and the data networks at the fixed floor (networks-v348, plan rows V1c and ST1)
+
+Part 33 found that the scene's height under the head, not the viewer, decided the meme set's top look, and plan row V1c moved the bench's fixed view so that every studio scene stands 1.6 m under the head (the floor height the studio itself uses; v346). Every studio baseline on this page was taken with the older view, so each moves once. Four plans ran on q3x (page `zxtw6v8v`, 120 Hz in the job, 90 Hz and automatic quality on before it, nobody wearing it), asked on networks-v348 (three at 03:57 UTC, the studio plan's rerun at 04:14 UTC), studio build `1fca0677` as expected, `errs` 0 in every row. They are compared with part 31's runs of v339 (the last before V1c on q3x; v336 and v337 gave the same rows, parts 26 and 28): the datanet job `20261208-222643-ynhs` and the meme job `20261208-222645-h5gr`.
+
+| plan | job | steps | taken after asking | done after | whole-job VrApi |
+|---|---|---:|---:|---:|---|
+| datanet (2,000 nodes) | `20261209-035730-dfpn` | 33 | 170.3 s | 214.2 s | 119.5 fps (lowest 90), GPU 59 %, CPU 36 % |
+| the meme set, top look at three heights (`memes-top`) | `20261209-035732-jhnz` | 22 | 382.9 s | 68.6 s | 90.9 fps (lowest 62), GPU 86 % |
+| the meme set (`memes`) | `20261209-035750-xl59` | 163 | 715.5 s | 779.7 s | 116.2 fps (lowest 62), GPU 73 %, CPU 38 %, 42 C |
+| studio editing (`studio-edit`) | `20261209-041439-fgrd` | 35 | 828.1 s | 231.7 s | 107.8 fps (lowest 9, the open), GPU 55 %, CPU 43 % |
+
+The first try of the studio plan, `20261209-035734-v2rg`, **failed**: asked 03:57:34, taken 450.0 s later, its first picture step (step 5) timed out after 35 s and the job ended after 87.3 s. Its one measuring step before that (viewing, 8.56 ms mean, p95 10.31, 35 missed) agrees with the rerun's (8.55, 10.30, 32). Picture steps timing out after 35 s have happened before (part 34).
+
+**The datanet plan** (now `dfpn`, before `ynhs`; mean ms / p95 / missed; js ms a frame; draws an eye):
+
+| measure | now | before (v339) |
+|---|---|---|
+| fixed | 8.34 / 9.22 / 0; js 1.20; 6 | 8.33 / 9.08 / 0; js 1.22; 6 |
+| rays, fixed | 8.37 / 9.09 / 7; js 1.63; 9.4 | 8.38 / 9.18 / 6; js 1.44; 8.5 |
+| selected | 8.36 / 9.15 / 3; js 1.46; 15 | 8.36 / 9.16 / 3; js 1.47; 15 |
+| selected, card moved | 8.33 / 8.88 / 0; js 1.54; 17 | 8.34 / 9.20 / 0; js 1.48; 17 |
+| near | 8.33 / 8.97 / 0; js 1.25; 6 | 8.37 / 9.34 / 9; js 1.26; 6 |
+| rays, near | 8.33 / 9.12 / 0; js 1.44; 9.6 | 8.34 / 9.06 / 1; js 1.48; 10.4 |
+| near and selected | 8.36 / 9.05 / 3; js 1.45; 15 | 8.35 / 9.15 / 4; js 1.42; 15 |
+| near, selected, card moved | 8.33 / 9.01 / 0; js 1.31; 9 | 8.35 / 9.02 / 4; js 1.34; 9 |
+
+The budget step: 7 draws an eye, 22,016 KB uploaded, 0 programs, as in v336 to v339. Every mean is 8.33 to 8.37 ms; the worst frames (41.34 ms in *rays*, 18.73 and 19.76 ms in the two selected rows) are one or two frames in 10 s, as before. The fixed floor changed nothing here. Chart `datanet-v339-v348.png` (v339 first, v348 second).
+
+**The meme plan** (now `xl59`, before `h5gr`; both 163 steps, 46 measured rows). **Forty-one of the 46 rows are within 0.10 ms in mean** (8.33 to 8.43 ms now; draws an eye the same, js 1.5 to 2.2 ms). The five that moved:
+
+| measure | now (mean / p95 / missed; js; calls) | before (v339) |
+|---|---|---|
+| rays, near | 8.55 / 10.19 / 28; js 2.17; 24.5 | 8.40 / 9.30 / 11; js 1.95; 23.9 |
+| everything at the top | **15.36 / 17.51 / 334**; js 1.82; 22 | 13.59 / 15.24 / 330; js 1.71; 22 |
+| near, node x4 | **12.37 / 14.14 / 158**; js 1.75; 20 | 8.36 / 9.28 / 1; js 1.75; 20 |
+| near, node x4, links 6 px | **12.94 / 14.89 / 244**; js 1.75; 20 | 8.39 / 9.46 / 4; js 1.76; 20 |
+| near, node x4, links 6 px, names x2 | **12.97 / 14.79 / 260**; js 1.76; 20 | 8.34 / 9.45 / 0; js 1.79; 20 |
+
+Other rows for orientation (now / before): fixed 8.36 / 8.33 (3 and 0 missed); rays, fixed 8.40 / 8.34 (10 and 1); selected 8.37 / 8.36 (7 and 4; worst 43.05 ms against 32.06); selected, card moved 8.33 / 8.34 (0 and 0); near 8.39 / 8.38 (8 and 7; worst 44.4 ms against 22.58); near selected with ribbons 8.35 / 8.34 (5 and 0); near selected with ribbons, card moved 8.36 / 8.35 (4 and 2); time with labels 8.33 / 8.39 (0 and 4); near, look x1 8.35 / 8.34. Frames over 30 ms now: steps 11, 29, 69, 135 and 144 (43.05, 32.55, 44.40, 33.09 and 65.18 ms), each one frame or two in a 5 to 10 s stretch. The pack was ready as before (`ms` 0, 34,967 nodes, 397,360 links) and the report has no warning. Chart `memes-v339-v348.png`.
+
+The three that moved most are the near view with the nodes at x4 (four times the size): 8.4 ms became 12.4 to 13.0 ms with 158 to 260 missed, at 97 to 99 % GPU (VrApi steps 151 to 159: 77 to 89 fps, 97 to 99 % GPU). What changed for these steps since v339 is where the scene stands (V1c, v346) and the headset's pose (the report's view lines say where the head went). That fits part 33: the nearer the scene, the more of the eye the x4 nodes fill, and the fill, not the script, sets the cost. Not proved separately for this view (no run of the near x4 step at two heights was made).
+
+**The top look at three heights again** (`jhnz`, the plan `memes-top`; part 33's, on q3x now, 22 steps, done after 68.6 s): the same 22 draws and 34,999 points, the head moved by a script.
+
+| scene under the head | mean / p95 / worst ms | missed | part 33 (q3u) |
+|---|---|---:|---|
+| 1.6 m (the new fixed view) | 15.15 / 16.70 / 17.87 | 331 | not measured |
+| 3.59 m | 13.11 / 14.87 / 15.90 | 269 | 13.24 / 14.77 / 15.94, 304 missed |
+| 4.04 m | 10.29 / 12.10 / 13.65 | 16 | 10.51 / 12.34 / 13.53, 12 missed |
+
+The plain look before it: 8.33 ms, p95 8.92, 0 missed. These match part 33's within 0.25 ms on another Quest 3, which answers the question of V1b once more: the top look costs more the nearer the scene is under the head (8.85 ms at 4.24 m, 10.3 at 4.04, 13.1 at 3.59, 15.2 at 1.6) and V1c's floor is the nearest of them. So the top look's 13.6 to 15.4 ms in the meme plan is a measure of that view, not a regression; the plan's top look and near x4 rows now sit at the heavy end by design. Chart for the three heights: part 33's `memes-top-heights.png`.
+
+**Studio editing** (`fgrd`, plan `studio-edit`; bliss-xp, editing on, a pretend hand; 35 steps, every step ok, 10 pictures). Mean / p95 / missed; js ms; calls an eye; triangles k:
+
+| measure | mean / p95 / missed | js | calls | tris k |
+|---|---|---:|---:|---:|
+| viewing (editing off) | 8.55 / 10.30 / 32 | 3.36 | 35 | 18 |
+| edit idle | 9.25 / 10.53 / 5 | 4.40 | 47 | 32 |
+| edit point (ray swept across the items) | 9.70 / 11.26 / 13 | 4.83 | 50.7 | 34 |
+| edit select | 9.58 / 10.94 / 9 | 4.73 | 51.2 | 33 |
+| edit cycle (20 s, 20 presses) | 9.91 / 11.77 / 73 | 5.02 | 51.2 | 34 |
+| edit cubes | 9.77 / 11.22 / 13 | 4.91 | 53.1 | 33 |
+| edit move (an object carried 20 cm) | 9.62 / 11.04 / 13 | 4.86 | 49.7 | 34 |
+| edit size | 9.67 / 11.14 / 8 | 4.84 | 52.5 | 34 |
+| edit panel | 9.45 / 10.86 / 4 | 4.64 | 51.7 | 33 |
+| near, edit idle | 8.40 / 9.46 / 10 | 3.19 | 9 | 12 |
+| near, edit move | 8.55 / 10.51 / 32 | 3.52 | 10.7 | 12 |
+| viewing again | 8.53 / 10.43 / 33 | 3.44 | 35 | 18 |
+
+Undo put the moved object back each time (3 times). **Before:** no solo run of this plan on q3x is on this page. The nearest are the dev plan's studio steps on q3u (the long run after v326: edit idle 8.74 ms, edit move 9.27; later long runs 8.57 to 8.79 and 8.66 to 8.79) and part 29's q3x at 90 Hz and 72 Hz (not comparable). So the table says what the studio costs now, not a change: editing adds about 0.7 to 1.4 ms and 1 to 1.6 ms of script over viewing, at the fixed floor. The viewing step itself shows 32 to 35 missed frames in 10 s at 8.55 ms (p95 10.3), more than the 2 to 10 of the older dev-plan studio step (a different view).
+
+**What it says about row ST1.** Part 38's acting headset in the two-headset room ran the studio at 17.8 ms a frame, script 11.7 ms, 205 calls and 157 k triangles, editing on. The same scene, editing on, solo on q3x now runs at **9.25 to 9.91 ms, script 4.4 to 5.0 ms, about 50 calls and 32 to 34 k triangles**. So the editing look alone is not the cost: it explains about 1 ms and 1.6 ms of script. The other 8 ms, 7 ms of script, 150 calls and 120 k triangles come with the room (the second headset's body and hands drawn, the room's keys, or the editing shown to the room); this run does not tell those apart. The fix for ST1 belongs in what the room adds to the acting headset's frame, not in the editing look. Untested: a worn headset, a person editing with real hands, and which part of the room's drawing it is.
+
+## 41. Network spheres (networks-v348, plan row V3): the 2,000-node test set drawn as real spheres
+
+v347 draws networks of up to 2,000 nodes as real spheres (`DRAW.netBalls`; the shared viewer's balls way, `tools/engine/e2_scene.js`; the plan row V3). The plan `bench/plans/netballs.json` opens the scene `netballs` (the studio's 2,000-node, 6,000-link test network) and measures it fixed and near, with a pick, a selection, a layout glide and the nodes at x4. Job `20261209-035743-wn0f` on q3x (page `zxtw6v8v`, nobody wearing it): asked 03:57:43 UTC, taken 528.9 s later, done after 193.5 s, 33 steps, every step ok, `errs` 0, studio build `1fca0677`. Whole-job VrApi 119.5 fps (lowest 91), GPU 70 %, CPU 36 %.
+
+**Were the nodes spheres? Yes.** The probes report `"look": "discs"`, which is only the name of the view's second look: the record keeps `discs` and the viewer's button for it reads *Spheres* when the balls way is on, *Discs* otherwise (`tools/engine/e1_head.js`, the Look control; the draw is chosen by `DRAW.netBalls` and the pack's `nodeBalls` hint, `e2_scene.js`). What shows it is the drawing numbers in the same probes (`--json`, steps 4 and 32):
+
+- `stats.mode` is `"balls"` (not points or pictures), `stats.balls` is `{ n: 2000, tris: 160000, detail: 1 }` and `stats.draws` is 2.
+- The scene probe (step 8): 24 objects, 4 meshes, 0 instances, 1 line object of 12,000 line vertices, **0 points**, and the renderer's last frame at 10 calls, **320,012 triangles** (both eyes) and 0 points.
+- The budget step: 5 calls an eye and 160 k triangles an eye, 0 points (the datanet job's budget: 7 calls, 0 triangles, 2,004 points), 22,016 KB uploaded, 0 programs.
+- The measured rows: tris k 160 and points 0, against datanet's 0 triangles and 2,000 to 2,008 points.
+
+So the measured network was spheres, 80 triangles each, and the plan needed no step to set the look to Spheres (the record's look `discs` is the one the balls way draws; a plan row to also measure the same scene with the balls way off, for a before and after on one scene, would still be useful). The pictures were not looked at; that the spheres look like spheres is untested.
+
+**The table** (`wn0f`, 2,000 spheres) against part 40's datanet job `dfpn` (the same 2,000 nodes as points or pictures): mean / p95 / missed; js ms; calls and tris k as the report's Measured table gives them.
+
+| measure | spheres | points or pictures (`dfpn`) |
+|---|---|---|
+| fixed | 8.34 / 8.89 / 1; js 1.23; 5; 160 | 8.34 / 9.22 / 0; js 1.20; 6; 0 |
+| rays, fixed | 8.35 / 8.98 / 3; js 1.56; 8.3; 160 | 8.37 / 9.09 / 7; js 1.63; 9.4; 0 |
+| selected | 8.36 / 9.12 / 6; js 1.64; 14; 160 | 8.36 / 9.15 / 3; js 1.46; 15; 0 |
+| glide (ring layout, 360 frames) | 8.33 / 8.90 / 0; js 1.25; 5; 160 | no such step |
+| near | 8.36 / 9.02 / 3; js 1.23; 4; 160 | 8.33 / 8.97 / 0; js 1.25; 6; 0 |
+| rays, near | 8.34 / 9.09 / 1; js 1.49; 7.6; 160 | 8.33 / 9.12 / 0; js 1.44; 9.6; 0 |
+| near and selected | 8.37 / 9.30 / 6; js 1.57; 13; 160 | 8.36 / 9.05 / 3; js 1.45; 15; 0 |
+| near, spheres x4 | 8.33 / 9.03 / 0; js 1.19; 4; 160 | no such step |
+
+Worst frames: 13.59, 25.49, 18.92, 9.32, 20.73, 16.22, 31.13 and 9.61 ms in the order of the rows, at most 6 missed in 10 s. The pick and the selection worked on spheres: node 898 picked at 2.48 m and node 600 near at 1.35 m, each pressed, selected and let go again (the selection row draws 8 and 4 points for the marks).
+
+**What it says.** Spheres cost nothing in frame time at 2,000 nodes: 8.33 to 8.37 ms in every row, as with points and pictures, with fewer calls (4 to 14 against 6 to 15) and 160 k triangles an eye in place of none. The headset pays in the GPU: whole-job GPU 70 % against 59 % for the point version (the same plan length, the same view), well under the 97 to 99 % of the meme plan's heavy rows. The spheres at x4 near the head, which is the fill case, held 8.33 ms with 0 missed, so the balls way has room at this size; 10,000 spheres (`DRAW.netBallsMax`, drawlab's number) were not measured here. How the spheres look in a headset, and with a hand, is untested.
+
+## 42. The quality ladder's own lines (networks-v348, plan row AQ2): why nmd, the ovary and cdk5 stepped down
+
+Part 34 found three stories ending in 72 Hz at low GPU on q3x at the users' defaults (nmd's explore, the ovary's chapter 2, cdk5's start of chapter 2), one pass each. Plan row AQ2 asked what the ladder saw in each place. The plan `aq2-plan.json` resets the ladder (`reset`: level 0, 90 Hz), plays one place and then reads the ladder's own log lines through a script step, nine places in all: nmd's explore with rays, the ovary's chapter 2 and cdk5 into chapter 2, each three times in three rounds, every round starting from level 0 and 90 Hz. Job `20261209-040632-tmka` on q3x (page `zxtw6v8v`, the app's defaults: automatic quality on, 90 Hz, nobody wearing it): asked 04:06:32 UTC, taken 973.8 s later (behind the studio jobs of part 40), done after 341.0 s, 76 steps, every step ok, `errs` 0, studio build `1fca0677`. Saved copies: `aq2/tmka.md` and `aq2/tmka.json` in the scratchpad. Whole-job VrApi: 88.1 fps (lowest 12, a story open), GPU 43 %, CPU 34 %, 42 C. Every row is marked *not comparable* with the bench's usual.
+
+| place | round 1 | round 2 | round 3 |
+|---|---|---|---|
+| nmd, explore, rays | 11.11 ms, p95 12.38, 0 missed, js 2.43; level 0, 90 Hz | 11.11, p95 11.98, 0, js 2.57; level 0 | 11.11, p95 12.39, 0, js 2.48; level 0 |
+| ovary, chapter 2 | 11.16 ms, p95 12.22, 3 missed, worst 26.36; level 0 | 11.18, p95 12.49, 7, worst 29.21; level 0 | **12.88, p95 14.57, 4, worst 26.07, 783 frames; level 0r (72 Hz)** |
+| cdk5, into chapter 2 | 11.11 ms, p95 11.97, 0 missed; level 0 | 11.12, p95 12.20, 1; level 0 | 11.11, p95 12.03, 0; level 0 |
+
+Also measured on the way: nmd's chapter 2 and its start 11.11 to 11.17 ms (the largest worst frame 43.46 ms, 5 missed, in round 3's start of chapter 2), cdk5's chapter 2 11.12 to 11.14 ms.
+
+**What the ladder's lines say.** nmd's explore held 90 Hz in all three rounds. Its log has one line, from round 1: `act: hitch`, 2 late of 89 frames in one run (the longest 25.9 ms, the others at the rest of 11.1 ms), *let pass as clean*; the later rounds had none. cdk5 held 90 Hz in all three, and its ladder state after each round was clean (22 clean windows, no hitch, no stepdown). The ovary held twice. In round 3 its log has the line that stepped it down: `act: down`, window of 90 frames, **5 late in 5 separate runs** (`lateN` 5, `runs` 5), the other frames at a rest of 10.6 ms, `soft` false (no moment such as a seek close before), js 2.1 ms, why *5 of 90 frames late*; the state afterwards `rate 72`, `steps 1`. In the other two rounds the ovary's ladder ended at 9 and 8 clean windows with no step (6 in round 3, after its step).
+
+**The verdict: the ladder behaves as meant, and row AQ2 is done with no change.** A single long frame counts once, and two late frames in one window are a hitch that passes as clean (nmd's 25.9 ms frame). What stepped the ovary down was not one stall but five late frames spread through one second at a scene that sits at the edge of 90 Hz (11.16 to 11.18 ms mean, 3 to 7 missed in 10 s even when it holds), so a step to 72 Hz there is the rule working, not a false alarm. That also reads part 34's three stepdowns: each was one pass, not a rate: nmd's one 64 ms frame, cdk5's adjacent pair, and the ovary's borderline window. Here the same places held 90 Hz in 8 of 9 passes, and the ninth step was the ovary's.
+
+**What the reader, the builder and the review found from the code** (the agent's notes: `aq2/notes.txt`): a single long frame counts once in a window; cdk5's adjacent pair of late frames passes as a hitch (the builder's simulation, `aq2/sim.mjs`, ran cdk5's pair alone and it never steps); the builder ran the smoke block for automatic quality, 9 of 9 ok. The review's one low note, that two late frames in every window could be missed, was checked with `aq2/sim-low.mjs`: seven windows of two late frames give no step and the eighth steps; it is written down in `docs/agents/shell.md` (lines 1157 and 1158) and in the smoke's comments (`tools/smoke.mjs`, lines 19414 to 19430). No tree change came out of AQ2. Untested: how a stepped-down level looks and whether a worn headset hitches in the same places (the owner's own sessions may show more).
