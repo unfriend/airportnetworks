@@ -305,7 +305,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/peer.mjs` - links two `p2p/` pages through the relay's `/peerjs` (`docs/agents/testing.md`); `tools/icons.html` - a page
   that shows the station icons; `docs/props.md` (the catalogue of sets, written by hand, no tool writes it; made for the design room, which was
   deleted on 7 December 2026; its paths brought up to date then: `tools/lowpoly/props.json`, lbi's `demo.js` gone),
-  `docs/pet-poster-comparison.md`: notes, not read by any tool.
+  `docs/pet-poster-comparison.md` and `docs/cellview-research.md` (9 December 2026: how cellVIEW draws large cells and the
+  work citing it, for plan rows HB, AD and S4): notes, not read by any tool.
 - `tools/perf.mjs` (v145) - measures what each scene costs per frame in a pretend headset (`node tools/perf.mjs [url] [--only
   words] [--json f] [--md f] [--frames N] [--list]`, `--from a.json,b.json --md r.md` merges runs); see "Testing".
 - `tools/test-own.mjs` (7 December 2026) - every story's and tool's own cheap tests in one run (`packages/*/src/test-*.mjs`,
