@@ -5722,7 +5722,9 @@ void main() {
     const ribM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uW: { value: RW[0] }, uPx: { value: RW[1] }, uA: { value: 0.9 },
       uW2: { value: RW2[0] }, uPx2: { value: RW2[1] }, uA2: { value: RW2[2] } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false });
     const selO = new T.Mesh(ribG, ribM); selO.frustumCulled = false; selO.visible = false; selO.renderOrder = base + pages.length + 2; inner.add(selO);
-    let selN = 0, selN2 = 0, ring = null;
+    let selN = 0, selN2 = 0, ring = null, ringJ = 0;
+    const sel2Ab = () => (typeof HOST === 'object' && HOST && HOST.bench && typeof HOST.bench.ab === 'function' ? Math.max(0, Math.min(SL2, HOST.bench.ab('net.sel2', SL2) | 0)) : SL2);
+    let K2 = SL2;
     const rib1 = (q, e, own) => {
       const a = at[P.e[2 * e]], b = at[P.e[2 * e + 1]], kq = kOf ? kOf[e] : 0;
       for (let c = 0; c < 3; c++) { rib.aA.array[3 * q + c] = posA[3 * a + c]; rib.aAt.array[3 * q + c] = toA[3 * a + c]; rib.aB.array[3 * q + c] = posA[3 * b + c]; rib.aBt.array[3 * q + c] = toA[3 * b + c]; rib.aKc.array[4 * q + c] = kCol[3 * kq + c]; }
@@ -5740,9 +5742,17 @@ void main() {
       ribSend(selN2 + selN);
       ribG.instanceCount = selN2 + selN; selO.visible = selN2 + selN > 0;
     };
+    const ribGrow = () => {
+      if (selN2) for (const k in rib) { const x = rib[k], is = x.itemSize; x.array.copyWithin(selN2 * is, 0, selN * is); }
+      for (let q = 0; q < selN2; q++) rib1(q, sel2E[q], 0);
+      ribSend(selN2 + selN);
+      ribG.instanceCount = selN2 + selN; selO.visible = selN2 + selN > 0;
+    };
     const RING_STEP = o.ringStep > 0 ? Math.ceil(o.ringStep) : 2048;
     const ringOk = (e, a, b) => a !== b && !selMk[b] && !hid[b] && !!selOn[kOf ? kOf[e] : 0];
+    const ringMake = j => { ringJ = 0; ring = K2 && j && !dead ? NETK.ringSteps(P, nbN, j, K2, ringOk, null, RK) : null; };
     const ringStep = () => { if (ring.step(RING_STEP)) { selN2 = ring.n; ring = null; return true; } return false; };
+    const ringBusy = () => !!ring || ringJ > 0;
     const nbG = new T.BufferGeometry(); nbG.setAttribute('position', aPos); nbG.setAttribute('aTo', aTo); nbG.setAttribute('aCol', aCol); nbG.setAttribute('aSize', aSize); nbG.setIndex(new T.BufferAttribute(ni, 1)); nbG.setDrawRange(0, 0);
     const nbO = obj(nbG, glowM, base + pages.length + 3); nbO.visible = false;
     const MK = 16, mp = new Float32Array(3 * MK), mc = new Uint8Array(4 * MK), ms = new Float32Array(MK), mk = new T.BufferGeometry();
@@ -5770,27 +5780,29 @@ void main() {
       mk.attributes.position.needsUpdate = true; mk.attributes.aCol.needsUpdate = true; mk.attributes.aSize.needsUpdate = true;
       mk.setDrawRange(0, j); mkO.visible = j > 0;
     };
-    let mine = new Set();
-    const selOk = e => { const a = P.e[2 * e], b = P.e[2 * e + 1]; return !!selOn[kOf ? kOf[e] : 0] && (!hid[a] || mine.has(a)) && (!hid[b] || mine.has(b)); };
+    const selOk = e => { const a = P.e[2 * e], b = P.e[2 * e + 1]; return !!selOn[kOf ? kOf[e] : 0] && (!hid[a] || selMk[a] === 1) && (!hid[b] || selMk[b] === 1); };
+    const RING_NOW = o.ringNow >= 0 ? o.ringNow | 0 : 512;
     function select(list) {
       for (let q = 0; q < sel.length; q++) selMk[sel[q]] = 0;
       sel = Array.from(list || []).filter(i => i >= 0 && i < n);
-      mine = new Set(sel);
       for (let q = 0; q < sel.length; q++) selMk[sel[q]] = 1;
-      const E = sel.length ? NETK.selLinks(P, sel, SL, null, selOk) : new Uint32Array(0), lit = new Set();
-      for (let e = 0; e < E.length; e++) {
-        const a = P.e[2 * E[e]], b = P.e[2 * E[e] + 1];
-        selE[e] = E[e];
-        if (!mine.has(a)) lit.add(a); if (!mine.has(b)) lit.add(b);
+      const E = sel.length ? NETK.selLinks(P, sel, SL, null, selOk) : new Uint32Array(0);
+      let j = 0;
+      const pe = P.e, nm = ni.length, mE = E.length;
+      selE.set(E);
+      for (let e = 0; e < mE; e++) {
+        const x = 2 * E[e], a = pe[x], b = pe[x + 1];
+        if (!selMk[a] && j < nm) { selMk[a] = 2; nbN[j++] = a; }
+        if (!selMk[b] && j < nm) { selMk[b] = 2; nbN[j++] = b; }
       }
-      let j = 0; for (const i of lit) { if (j >= ni.length) break; nbN[j] = i; ni[j++] = at[i]; }
-      selN = E.length; selN2 = 0;
-      ring = SL2 && j && !dead ? NETK.ringSteps(P, nbN, j, SL2, ringOk, null, RK) : null;
-      if (ring) ringStep();
+      for (let q = 0; q < j; q++) { const i = nbN[q]; selMk[i] = 0; ni[q] = at[i]; }
+      selN = E.length; selN2 = 0; K2 = sel2Ab();
+      if (E.length <= RING_NOW) { ringMake(j); if (ring) ringStep(); }
+      else { ring = null; ringJ = K2 && !dead ? j : 0; }
       ribFill();
       nbG.index.needsUpdate = true; nbG.setDrawRange(0, j); nbO.visible = j > 0;
       marks();
-      return { nodes: sel.length + j, links: E.length, links2: selN2, more: !!ring };
+      return { nodes: sel.length + j, links: E.length, links2: selN2, more: ringBusy() };
     }
     function filter(f) {
       f = f || {};
@@ -6076,7 +6088,9 @@ void main() {
     function update(now, camera) {
       if (dead) return;
       if (glide) step(now);
-      if (ring && ringStep()) ribFill();
+      if (ringJ) ringMake(ringJ);
+      else if (ring && ringStep()) ribGrow();
+      else if (SL2 && sel.length && sel2Ab() !== K2) select(sel);
       if (lastL !== cur && !glide) { centres(); lastL = cur; }
       const xs = r && r.xr && r.xr.isPresenting && r.xr.getSession && r.xr.getSession(), bl = xs && xs.renderState && xs.renderState.baseLayer;
       if (r) U.uHalfH.value = 0.5 * (bl && bl.framebufferHeight ? bl.framebufferHeight : r.getDrawingBufferSize(V0).y);
@@ -6186,7 +6200,7 @@ void main() {
       let axOn = 0, axDrawn = 0; if (axesAt === cur && axesOn) for (const a of axList) if (a.l === cur || a.l < 0) axOn++;
       for (let q = 0; q < axUsed && q < axList.length; q++) if (LB.on(axK[q])) axDrawn++;
       const kinds = []; for (let q = 0; q < K; q++) kinds.push({ on: kOn[q], sel: selOn[q], drawn: kGive[q] });
-      return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, sel2: selN2, sel2More: !!ring, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
+      return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, sel2: selN2, sel2More: ringBusy(), lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
         hidden, kinds, near: nearCount, nearPx: Math.round(nearPx * 10) / 10, p11: nearP11, sharp: { on: nearOn, n: SN, px: SPX, want: shW, resident, shown, asking: shAsk, uploads: shUp, bytes: shBytes, failed: shFail, atlas: shMade ? SC * SPX * SR * SPX * 4 * 4 / 3 : 0 },
         names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null, look: look(), thick: thick ? thick.g.instanceCount : 0,
         balls: ballsOn && restObj ? { n, tris: n * ballI.tris, detail: ballI.detail } : null, fade: FA, blend: bX > 0 ? { a: bA, b: bB, x: bX } : null };
@@ -6195,7 +6209,7 @@ void main() {
     const brief = () => { BR.loaded = loaded; BR.failed = failed; BR.mode = mode(); BR.hidden = hidN; BR.links = drawn; BR.sharpFailed = shFail; return BR; };
     const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (s.balls && s.balls.n > (B.netBallsMax || 10000)) out.push(`balls ${s.balls.n} > ${B.netBallsMax || 10000}`); if (LB) out.push(...LB.over()); return out; };
     function dispose() {
-      dead = true; ring = null;
+      dead = true; ring = null; ringJ = 0;
       if (ctl) ctl.abort();
       if (rd) rd.close();
       if (kick) { const k = kick; kick = null; k(); }
@@ -6211,7 +6225,7 @@ void main() {
       if (group.parent) group.parent.remove(group);
     }
     return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide || bX > 0, moved: () => mvN,
-      layoutAt, blending: () => bX > 0, place: nodePos, fade, selMore: () => !!ring,
+      layoutAt, blending: () => bX > 0, place: nodePos, fade, selMore: ringBusy,
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };
@@ -31802,7 +31816,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '55539b025ffde40a';
+const STUDIO_BUILD = '2cdc1057f02d31a2';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

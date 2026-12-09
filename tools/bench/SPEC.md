@@ -1642,6 +1642,10 @@ every `panelTick`, never only at load; a taker opts a pane out with a stated `pa
 in `docs/agents/shell.md`. `sharp.read` (Sharp text's write of a panel into its layer, `index.html`, plan row M2b,
 single-frame hitches, December 2026; default 0: `UNPACK_ROW_LENGTH` put back to 0, not read; 1: read back first, as
 before, a wait for the GPU process each write; read at each write), described in `docs/agents/shell.md`, "Sharp text".
+`net.sel2` (the shared network viewer's neighbours' links, NETD in `tools/engine/e2_scene.js`, plan row V5, December 2026;
+default `DRAW.sel2`, 4,000, and never more: a job's count of a selection's neighbours' links, 0 none; read at each
+selection and each frame while one is shown, a change choosing them again, so the step needs no reopening; for every
+network story and the studio's data networks), described in `tools/nets/SPEC.md`, "The neighbours' links".
 
 **23.3 The tool** (R): `node tools/bench/bench.mjs ab <story> <name> <a> <b> [--sec 10] [--rounds 2] [--order abba|abab]
 [--settle 2] [--t s [--play]] [--explore [--tab n]] [--rays sweep] [--view ...] [--hs id] [--no-wait] [--dry]` posts one

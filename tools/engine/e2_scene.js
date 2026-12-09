@@ -1718,9 +1718,12 @@ const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, 
 //   end selected or hidden (filter's hide), no loop, the strongest first (NETK.ringSteps: the neighbours' rows merged, never
 //   walked whole), at most DRAW.sel2, as thinner and dimmer ribbons (ribbon2) in the selection's own draw, beneath its own,
 //   gliding and fading as they do. Only a selection draws them, never a hover (the owner, 9 December 2026: "When selected
-//   only"). Chosen once a selection, never a frame: the first 2,048 links off the rows in select's own call (all a node of
-//   tens of links needs), the rest 2,048 a frame in update, drawn once all are chosen; selMore() is true meanwhile, and
-//   select's answer says links2 (so far) and more. Nothing in a room: they follow from the selection on every device.
+//   only"). Chosen once a selection, never a frame: a selection of at most 512 own links takes the first 2,048 links off
+//   the rows in select's own call (all a node of tens of links needs), the rest 2,048 a frame in update; past 512 own links
+//   (a hub) select's call leaves them all to update (V5's review: the selecting frame holds only the own links), which
+//   makes the choice in one frame and takes 2,048 a frame in the next. Drawn once all are chosen; selMore() is true
+//   meanwhile, and select's answer says links2 (so far) and more. Nothing in a room: they follow from the selection on
+//   every device. A bench job's switch net.sel2 (0 to DRAW.sel2; tools/bench/SPEC.md 23.2) sets their count, for an A/B.
 // The balls (V3, 9 December 2026; tools/nets/SPEC.md, "The balls"): with o.balls, the nodes that would be discs are real
 //   spheres, one instanced draw of an indexed icosphere (320 triangles up to 500 nodes, 80 past them), each at its node's
 //   place (gliding as the points glide), its diameter its node's as a disc's (uNode by its size, through the fit; never
@@ -2155,7 +2158,13 @@ void main() {
     const ribM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uW: { value: RW[0] }, uPx: { value: RW[1] }, uA: { value: 0.9 },
       uW2: { value: RW2[0] }, uPx2: { value: RW2[1] }, uA2: { value: RW2[2] } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false });
     const selO = new T.Mesh(ribG, ribM); selO.frustumCulled = false; selO.visible = false; selO.renderOrder = base + pages.length + 2; inner.add(selO);
-    let selN = 0, selN2 = 0, ring = null;
+    let selN = 0, selN2 = 0, ring = null, ringJ = 0;
+    // (V5's review: the bench's switch net.sel2, tools/bench/SPEC.md 23.2: a job's count of neighbours' links, 0 to SL2, so
+    // one A/B job compares none with the budget on a selection held still; outside a job that set it (and so outside bench
+    // mode) always SL2, the shipped budget. Read at each selection and, while one is shown, each frame (a Map lookup): a
+    // change chooses the selection's links again. K2: the count the selection on show was chosen with. Never in a room)
+    const sel2Ab = () => (typeof HOST === 'object' && HOST && HOST.bench && typeof HOST.bench.ab === 'function' ? Math.max(0, Math.min(SL2, HOST.bench.ab('net.sel2', SL2) | 0)) : SL2);
+    let K2 = SL2;
     // (one ribbon, instance q, link e: its ends where their nodes are now and where they glide to, its kind's colour, and in
     // the colour's fourth byte whose it is: 255 the selection's own, 0 a neighbour's)
     const rib1 = (q, e, own) => {
@@ -2179,17 +2188,32 @@ void main() {
       ribSend(selN2 + selN);
       ribG.instanceCount = selN2 + selN; selO.visible = selN2 + selN > 0;
     };
+    // (V5's review: once the neighbours' links are chosen, the own ribbons, already there in [0, selN), moved up behind them
+    // by a copy (a memmove an attribute) and only the neighbours' written in front: half ribFill's writes in that frame)
+    const ribGrow = () => {
+      if (selN2) for (const k in rib) { const x = rib[k], is = x.itemSize; x.array.copyWithin(selN2 * is, 0, selN * is); }
+      for (let q = 0; q < selN2; q++) rib1(q, sel2E[q], 0);
+      ribSend(selN2 + selN);
+      ribG.instanceCount = selN2 + selN; selO.visible = selN2 + selN > 0;
+    };
     // (V5) the second-degree links: a lit neighbour's link whose other end is neither selected nor hidden, of a kind the
-    // selection's switches keep, no loop. Chosen RING_STEP links off the neighbours' rows a call: the first call in the
-    // selection's own, the rest one a frame in update (a hub of 18,751 links, its 4,000 lit neighbours: about 8,000 taken
-    // off in 3 to 5 frames, at most about 0.4 ms each in Node; a node of tens of links: done in the selection's own call).
-    // o.ringStep: another count a call (a test's few, to see the steps)
+    // selection's switches keep, no loop. Chosen RING_STEP links off the neighbours' rows a call. A selection of at most
+    // RING_NOW own links (below) makes the choice and takes its first step in its own call (a node of tens of links: done
+    // there); past them its own call leaves both to update (V5's review: so the selecting frame holds only the own links),
+    // which makes the choice (the heap over the lit neighbours' rows, ringJ of them) in one frame and steps in the next ones
+    // (the biggest hub of a 100,000-node pack, 26,556 links, its 4,000 lit neighbours, in Node: 5 frames of 0.3 to 0.45 ms,
+    // the heap's, three steps' of 2,048 and the last's with the ribbons; at most about 1.5 ms before the JIT, the first
+    // selections). o.ringStep: another count a call (a test's few, to see the steps)
     const RING_STEP = o.ringStep > 0 ? Math.ceil(o.ringStep) : 2048;
     const ringOk = (e, a, b) => a !== b && !selMk[b] && !hid[b] && !!selOn[kOf ? kOf[e] : 0];
+    const ringMake = j => { ringJ = 0; ring = K2 && j && !dead ? NETK.ringSteps(P, nbN, j, K2, ringOk, null, RK) : null; };
     const ringStep = () => { if (ring.step(RING_STEP)) { selN2 = ring.n; ring = null; return true; } return false; };
+    const ringBusy = () => !!ring || ringJ > 0;
     const nbG = new T.BufferGeometry(); nbG.setAttribute('position', aPos); nbG.setAttribute('aTo', aTo); nbG.setAttribute('aCol', aCol); nbG.setAttribute('aSize', aSize); nbG.setIndex(new T.BufferAttribute(ni, 1)); nbG.setDrawRange(0, 0);
     // (V5: the lit neighbours' glow and the marks drawn after the ribbons, over them: a neighbour of a hub has its own
-    // hundred links' ribbons starting at it, which drawn over its glow hid it in the headless pictures; under the labels)
+    // hundred links' ribbons starting at it, which drawn over its glow hid it in the headless pictures; under the labels.
+    // Their depth test stays on (glowM's, markM's default), so a node in front still hides them: only their order among the
+    // see-through draws moved, and against the links, additive as they are, the order changes nothing)
     const nbO = obj(nbG, glowM, base + pages.length + 3); nbO.visible = false;
     const MK = 16, mp = new Float32Array(3 * MK), mc = new Uint8Array(4 * MK), ms = new Float32Array(MK), mk = new T.BufferGeometry();
     mk.setAttribute('position', new T.BufferAttribute(mp, 3)); mk.setAttribute('aTo', mk.attributes.position); mk.setAttribute('aCol', new T.BufferAttribute(mc, 4, true)); mk.setAttribute('aSize', new T.BufferAttribute(ms, 1));
@@ -2225,30 +2249,38 @@ void main() {
       mk.setDrawRange(0, j); mkO.visible = j > 0;
     };
     // (the selection's links: of the kinds its switches keep (filter's sel), each other end shown; a selected node hidden
-    // since keeps its own)
-    let mine = new Set();
-    const selOk = e => { const a = P.e[2 * e], b = P.e[2 * e + 1]; return !!selOn[kOf ? kOf[e] : 0] && (!hid[a] || mine.has(a)) && (!hid[b] || mine.has(b)); };
+    // since keeps its own: selMk 1)
+    const selOk = e => { const a = P.e[2 * e], b = P.e[2 * e + 1]; return !!selOn[kOf ? kOf[e] : 0] && (!hid[a] || selMk[a] === 1) && (!hid[b] || selMk[b] === 1); };
+    // (V5's review: past RING_NOW own links the neighbours' links are left to update whole, ringMake above, so the selecting
+    // frame holds only the own links' choice, the lit neighbours and the own ribbons: the biggest hub of a 100,000-node pack
+    // (26,556 links), 0.25 to 1 ms in Node by the machine's load (1.2 to 2.8 ms the first ones, before the JIT), from 1.6 to
+    // 2.7 (4 to 12.5) before; a selection of fewer still gets its neighbours' links in its own call)
+    const RING_NOW = o.ringNow >= 0 ? o.ringNow | 0 : 512;   // (o.ringNow: another, a test's 0 to see a hub's way on a small pack)
     // (-> { nodes (the selected and lit), links (the selection's own drawn), links2 (V5: its neighbours' links drawn so far),
     // more (true while those are still being chosen, a step a frame in update: selMore()) })
     function select(list) {
       for (let q = 0; q < sel.length; q++) selMk[sel[q]] = 0;
       sel = Array.from(list || []).filter(i => i >= 0 && i < n);
-      mine = new Set(sel);
       for (let q = 0; q < sel.length; q++) selMk[sel[q]] = 1;
-      const E = sel.length ? NETK.selLinks(P, sel, SL, null, selOk) : new Uint32Array(0), lit = new Set();
-      for (let e = 0; e < E.length; e++) {
-        const a = P.e[2 * E[e]], b = P.e[2 * E[e] + 1];
-        selE[e] = E[e];
-        if (!mine.has(a)) lit.add(a); if (!mine.has(b)) lit.add(b);
+      const E = sel.length ? NETK.selLinks(P, sel, SL, null, selOk) : new Uint32Array(0);
+      // (the lit neighbours, each once in the order the links name them: marked 2 in selMk while gathered, no Set, and the
+      // marks taken off again before the choice below, which reads selMk as the selected nodes alone)
+      let j = 0;
+      const pe = P.e, nm = ni.length, mE = E.length;
+      selE.set(E);
+      for (let e = 0; e < mE; e++) {
+        const x = 2 * E[e], a = pe[x], b = pe[x + 1];
+        if (!selMk[a] && j < nm) { selMk[a] = 2; nbN[j++] = a; }
+        if (!selMk[b] && j < nm) { selMk[b] = 2; nbN[j++] = b; }
       }
-      let j = 0; for (const i of lit) { if (j >= ni.length) break; nbN[j] = i; ni[j++] = at[i]; }
-      selN = E.length; selN2 = 0;
-      ring = SL2 && j && !dead ? NETK.ringSteps(P, nbN, j, SL2, ringOk, null, RK) : null;
-      if (ring) ringStep();
+      for (let q = 0; q < j; q++) { const i = nbN[q]; selMk[i] = 0; ni[q] = at[i]; }
+      selN = E.length; selN2 = 0; K2 = sel2Ab();
+      if (E.length <= RING_NOW) { ringMake(j); if (ring) ringStep(); }
+      else { ring = null; ringJ = K2 && !dead ? j : 0; }
       ribFill();
       nbG.index.needsUpdate = true; nbG.setDrawRange(0, j); nbO.visible = j > 0;
       marks();
-      return { nodes: sel.length + j, links: E.length, links2: selN2, more: !!ring };
+      return { nodes: sel.length + j, links: E.length, links2: selN2, more: ringBusy() };
     }
     // what is drawn of the network (step 17): f.on, the link kinds drawn (a flag a kind, in P.kinds' order; null: all);
     // f.sel, the kinds a selection's ribbons show (null: as on); f.hide, a byte a node (the pack's order) whose nodes are
@@ -2618,7 +2650,11 @@ void main() {
     function update(now, camera) {
       if (dead) return;
       if (glide) step(now);
-      if (ring && ringStep()) ribFill();   // (V5: the neighbours' links chosen a step a frame, drawn once all are chosen)
+      // (V5: the neighbours' links of a large selection's chosen here, the heap made in one frame, then a step a frame; drawn
+      // once all are chosen)
+      if (ringJ) ringMake(ringJ);
+      else if (ring && ringStep()) ribGrow();
+      else if (SL2 && sel.length && sel2Ab() !== K2) select(sel);   // (the bench's net.sel2 changed: chosen again)
       if (lastL !== cur && !glide) { centres(); lastL = cur; }
       // (half the eye's height in pixels: the headset's frame buffer's, else the page's drawing buffer)
       const xs = r && r.xr && r.xr.isPresenting && r.xr.getSession && r.xr.getSession(), bl = xs && xs.renderState && xs.renderState.baseLayer;
@@ -2769,7 +2805,7 @@ void main() {
       let axOn = 0, axDrawn = 0; if (axesAt === cur && axesOn) for (const a of axList) if (a.l === cur || a.l < 0) axOn++;
       for (let q = 0; q < axUsed && q < axList.length; q++) if (LB.on(axK[q])) axDrawn++;
       const kinds = []; for (let q = 0; q < K; q++) kinds.push({ on: kOn[q], sel: selOn[q], drawn: kGive[q] });
-      return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, sel2: selN2, sel2More: !!ring, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
+      return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, sel2: selN2, sel2More: ringBusy(), lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
         hidden, kinds, near: nearCount, nearPx: Math.round(nearPx * 10) / 10, p11: nearP11, sharp: { on: nearOn, n: SN, px: SPX, want: shW, resident, shown, asking: shAsk, uploads: shUp, bytes: shBytes, failed: shFail, atlas: shMade ? SC * SPX * SR * SPX * 4 * 4 / 3 : 0 },
         names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null, look: look(), thick: thick ? thick.g.instanceCount : 0,
         balls: ballsOn && restObj ? { n, tris: n * ballI.tris, detail: ballI.detail } : null, fade: FA, blend: bX > 0 ? { a: bA, b: bB, x: bX } : null };
@@ -2780,7 +2816,7 @@ void main() {
     const brief = () => { BR.loaded = loaded; BR.failed = failed; BR.mode = mode(); BR.hidden = hidN; BR.links = drawn; BR.sharpFailed = shFail; return BR; };
     const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (s.balls && s.balls.n > (B.netBallsMax || 10000)) out.push(`balls ${s.balls.n} > ${B.netBallsMax || 10000}`); if (LB) out.push(...LB.over()); return out; };
     function dispose() {
-      dead = true; ring = null;
+      dead = true; ring = null; ringJ = 0;
       if (ctl) ctl.abort();
       if (rd) rd.close();
       if (kick) { const k = kick; kick = null; k(); }   // (a reading never started ends at once)
@@ -2796,7 +2832,7 @@ void main() {
       if (group.parent) group.parent.remove(group);
     }
     return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide || bX > 0, moved: () => mvN,
-      layoutAt, blending: () => bX > 0, place: nodePos, fade, selMore: () => !!ring,
+      layoutAt, blending: () => bX > 0, place: nodePos, fade, selMore: ringBusy,
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };

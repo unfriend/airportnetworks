@@ -898,6 +898,30 @@ if (!A.includes('--no-browser')) {
         const r1 = B1.inner.children.find(x => x.isMesh && x.geometry.isInstancedBufferGeometry), k1 = r1.geometry.attributes.aKc.array;
         out.steps = [s0.links2, B0.stats().sel2, f1, fr, B1.stats().sel2, b2.length, r1.geometry.instanceCount === s1.links + b2.length, k1[3] === 0 && k1[4 * (r1.geometry.instanceCount - 1) + 3] === 255,
           B0.stats().draws, B1.stats().draws];
+        // (V5's review: a hub's way, here past ringNow 0 own links: nothing chosen in select's own call, the heap made in the
+        // next update and the links taken off in the ones after, the same links, the own ribbons kept behind them)
+        const B3 = V.NETD.make(P, { renderer: V.renderer, look: 'discs', ringNow: 0 }); B3.filter({ hide });
+        const s3a = B3.select([i]), f3 = [s3a.links2, s3a.more, B3.selMore()];
+        B3.update(0); f3.push(B3.stats().sel2, B3.selMore());
+        let fr3 = 1; while (B3.selMore() && fr3 < 100) { B3.update(fr3 / 120); fr3++; }
+        const r3 = B3.inner.children.find(x => x.isMesh && x.geometry.isInstancedBufferGeometry), a3 = r3.geometry.attributes, aR = rib.geometry.attributes;
+        // (the same instances as the selection made at once on net: every attribute byte for byte, net's filter put back first)
+        net.filter({ hide }); net.select([i]);
+        const same3 = r3.geometry.instanceCount === rib.geometry.instanceCount && ['aA', 'aAt', 'aB', 'aBt', 'aKc'].every(k => { const x = a3[k].array, y = aR[k].array, m = r3.geometry.instanceCount * a3[k].itemSize; for (let q = 0; q < m; q++) if (x[q] !== y[q]) return false; return true; });
+        out.hub = [f3, fr3, B3.stats().sel2, b2.length, same3];
+        // (the bench's switch net.sel2 (tools/bench/SPEC.md 23.2): a job's 5 chooses 5, each frame read, a change chosen again;
+        // its value past the budget held to it; with no switch the budget)
+        const ab = { 'net.sel2': 5 }, H0 = window.HOST.bench;
+        window.HOST.bench = { ab: (k, d) => (k in ab ? ab[k] : d) };
+        const B4 = V.NETD.make(P, { renderer: V.renderer, look: 'discs' }); B4.filter({ hide });
+        const s4 = B4.select([i]); while (B4.selMore()) B4.update(0);
+        const ab4 = [s4.links2, B4.stats().sel2];
+        ab['net.sel2'] = 0; B4.update(0); ab4.push(B4.stats().sel2);
+        ab['net.sel2'] = 1e9; B4.update(0); while (B4.selMore()) B4.update(0); ab4.push(B4.stats().sel2);
+        delete ab['net.sel2']; B4.update(0); ab4.push(B4.stats().sel2);
+        window.HOST.bench = H0;
+        out.ab = [ab4, b2.length];
+        B3.dispose(); B4.dispose();
         // (only a selection draws them: a hover alone draws no ribbon)
         B1.select([]);
         const T3 = THREE, s3 = P.layout(0); B1.inner.updateWorldMatrix(true, false);
@@ -927,6 +951,10 @@ if (!A.includes('--no-browser')) {
         'V5: the neighbours\' own links with the selection, in its one draw beneath its own: the strongest first, neither end selected or hidden, only the kinds its switches keep', JSON.stringify([kr.sel2, kr.selK, kr.selK2]));
       ok(kr.steps[0] === 0 && kr.steps[1] === 0 && kr.steps[2][0] && kr.steps[2][1] && kr.steps[2][2] === 0 && kr.steps[3] > 1 && kr.steps[4] === kr.steps[5] && kr.steps[6] && kr.steps[7] && kr.steps[8] === kr.steps[9] && kr.hov[0] >= 0 && !kr.hov[1] && kr.hov[2] === 0,
         'V5: none with a budget of none (as many draws as with them); a few a step chosen over frames (none drawn until all are), the same links; a hover alone draws none', JSON.stringify([kr.steps, kr.hov]));
+      ok(kr.hub[0][0] === 0 && kr.hub[0][1] && kr.hub[0][2] && kr.hub[0][3] === 0 && kr.hub[0][4] && kr.hub[1] > 1 && kr.hub[2] === kr.hub[3] && kr.hub[4],
+        'V5\'s review: a hub\'s selection (past ringNow own links) chooses none in its own call, makes the heap in the next frame and takes the links off after; the same ribbons, byte for byte, as chosen at once', JSON.stringify(kr.hub));
+      ok(kr.ab[0][0] === 5 && kr.ab[0][1] === 5 && kr.ab[0][2] === 0 && kr.ab[0][3] === kr.ab[1] && kr.ab[0][4] === kr.ab[1],
+        'V5\'s review: the bench\'s switch net.sel2 (5, then 0, then past the budget, then none) chooses the neighbours\' links again each time it changes, never past the budget', JSON.stringify(kr.ab));
       say(`V5: node 4 selected, ${kr.sel[0]} links of its own and ${kr.sel2[0]} of its neighbours' (${kr.selK2[0]} with kinds ${kr.selK2[2]} kept); 3 links a step: ${kr.steps[3]} frames`);
       ok(kr.back[0] === 0 && kr.back[2] === 400, 'every filter taken off: nothing hidden, the links shared among all again', JSON.stringify(kr.back));
       ok(kr.cache.every(Boolean), 'each kind\'s shown links kept between switches: the same links drawn after the kinds, the hidden nodes or the count changed and came back', JSON.stringify(kr.cache));

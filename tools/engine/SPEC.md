@@ -2757,17 +2757,25 @@ the studio's data networks and every network story have it at once, with no line
 - **`NETK.ringSteps(G, from, nf, k, ok, w, o)`** (`e1_head`): the strongest k links of the nodes listed, each once,
   strongest first, a step at a time (`step(most)`), by a heap over their rows (a pack's rows come strongest first), `ok(e,
   a, b)` reading the other end beside the link in the row; the caller's own arrays (`o`: `out`, `hk`, `hp`, `hu`), so it
-  makes only the stepper. `NETK.selLinks` merges a pack's rows the same way since (a hub of 18,751 links: 0.45 to 1.1 ms
-  in Node for its first 4,000, from 2.3 to 3 ms), the same links as before.
+  makes only the stepper. `NETK.selLinks` merges a pack's rows the same way since (a hub of 18,751 links: 0.1 to 0.3 ms
+  in Node for its first 4,000 once warm, 1 to 1.4 ms its first call, from 2 to 3 ms), the same links as before.
 - **`DRAW.sel2`** (`e2_scene`, 4,000; 0 none): the most of a selection's neighbours' own links drawn with it; with
   `DRAW.sel` under the 10,000 ribbons drawlab held away from the head (`tools/packages/DRAWING.md`).
 - **NETD**: `select(nodes)` chooses the lit neighbours' links (no loop, no selected or hidden other end, the selection's
-  kinds) with `ringSteps`, 2,048 links off the rows in its own call and 2,048 a frame in `update` after that, and draws
+  kinds) with `ringSteps`: a selection of at most 512 own links 2,048 links off the rows in its own call and 2,048 a frame
+  in `update` after that; past 512 (a hub; V5's review) none in its own call, which then holds only the own links, the lit
+  neighbours (a byte a node, no `Set`) and the own ribbons (0.25 to 1 ms in Node for a hub of 26,556 links, 1.2 to 2.8
+  the first ones before the JIT; from 1.6 to 2.7 and 4 to 12.5 before the review), the heap made in `update`'s next frame
+  and 2,048 a frame after (0.3 to 0.45 ms each, at most about 1.5 cold). It draws
   them, once all are chosen, as thinner and dimmer ribbons (`o.ribbon2`, `[width, least pixels, alpha]`, `[half the
   ribbon's width, 1, 0.35]`) in the selection's own instanced draw, beneath its own (no draw more: `DRAW.draws` stays 23),
   gliding, blending and fading as they do; its answer says `links2` and `more`, `selMore()` is true while it chooses,
-  `stats()` has `sel2` and `sel2More`. The lit neighbours' glow and the marks are drawn after the ribbons since (over
-  them). Nothing per frame but a step while one is under way; nothing made but the stepper.
+  `stats()` has `sel2` and `sel2More`; the bench's switch `net.sel2` (V5's review, `tools/bench/SPEC.md` 23.2: 0 to
+  `DRAW.sel2`, read each frame while a selection is shown, a change chosen again; outside a bench job the budget) lets one
+  `ab` job measure it. The lit neighbours' glow and the marks are drawn after the ribbons since (over
+  them; their depth test stays on, so a node in front still hides them: only their order among the see-through draws
+  changed, and both are additive, so against the links nothing changed either). Nothing per frame but a step while one is
+  under way and the switch's lookup while a selection is shown; nothing made but the stepper.
 - **`netSet`** (`@netset`): its `idle` says busy while its network's selection is still choosing (only while the set is
   on show), so a paused page at rest draws on until the neighbours' links are in (`pageBusy`).
 - **NETV, NETVS, the studio, the network starter**: unchanged; they select as before and get the neighbours' links.
@@ -2777,13 +2785,15 @@ the studio's data networks and every network story have it at once, with no line
 - **The floors**: unchanged (NETD and `netSet` stay 347, NETK 323). A story's own code calls nothing new; the behaviour
   comes with the shell's `engine.js`, its NETK, NETD and `netSet` from the same file, so on an older shell a network
   story simply draws no neighbours' links. Only `engine.js` and the studio's build change (every story's `main.js` and
-  `src/program.json` stay byte for byte), which needs a shell release (networks-v354 or v355).
-- **The proof** (9 December 2026): `node tools/nets/test.mjs` (167 checks): in Node, a pack's selection's links and
+  `src/program.json` stay byte for byte), which needs a shell release: the release that carries V5 (its number in plan row
+  V5).
+- **The proof** (9 December 2026): `node tools/nets/test.mjs` (169 checks since V5's review): in Node, a pack's selection's links and
   `ringSteps` at once and two links a step against brute force on 40 random graphs (loops, repeats, ties, a node taken out,
   `ok` asked with the listed node and the other end); in Chromium (`tools/nets/view.html`), node 4 of the kinds pack
   selected: its 11 neighbours' links the brute force's, in the one draw beneath its own (the fourth bytes), the kinds kept
-  (one kind: 1), none with `sel2` 0 and as many draws, three links a step over four frames the same links, a hover alone
-  none. The headless pictures: a ring, a scale-free network near and far and a hub, with and without (`&sel2=0`). Not
+  (one kind: 1), none with `sel2` 0 and as many draws, three links a step over four frames the same links, a hub's way
+  (`o.ringNow` 0: none in `select`'s own call, the heap in the next frame) the same ribbons byte for byte, the bench's
+  `net.sel2` (5, 0, past the budget, none) chosen again at each change, a hover alone none. The headless pictures: a ring, a scale-free network near and far and a hub, with and without (`&sel2=0`). Not
   measured on a headset.
 
 ## Translations as data (T1, 9 December 2026)

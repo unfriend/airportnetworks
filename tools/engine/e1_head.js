@@ -449,8 +449,9 @@ const NETK = (() => {
   const top = (G, k, w) => (G.sorted ? Uint32Array.from({ length: Math.min(k, G.m) }, (_, i) => i) : keep(w, k, null, G.m));
   // the selection's links: every link of the nodes listed, each once, the strongest k (of a pack: first k by index); ok(e),
   // when given, keeps only the links it says yes to (step 17: the kinds switched on, the other end not hidden). Of a pack,
-  // its rows merged (ringSteps, below: V5), so a hub of 18,751 links gives its first 4,000 in about 0.3 ms in Node, not
-  // the 2.3 to 3 ms of every one of its links gathered and sorted
+  // its rows merged (ringSteps, below: V5), so a hub of 18,751 links gives its first 4,000 in about 0.1 to 0.3 ms in Node
+  // once warm (1 to 1.4 ms its first call), not the 2 to 3 ms of every one of its links gathered and sorted (the 0.45 to
+  // 1.1 ms V5 first wrote down counted NETD's lit neighbours gathered in a Set with it: tools/nets/SPEC.md, "Measured")
   function selLinks(G, nodes, k, w, ok) {
     if (G.sorted) {
       const L = Array.isArray(nodes) || ArrayBuffer.isView(nodes) ? nodes : Array.from(nodes), R = ringSteps(G, L, L.length, k, ok, w);
