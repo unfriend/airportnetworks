@@ -170,3 +170,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   `nv-v3`, worktree `.claude/worktrees/nv-v3`, from `ebdf3373`; builder, review, fix round; its floor 346, renumbered at the
   merge). If the session stops: the brief is in the script (`network-story-starter-with-real-spheres-wf_44c4f2e7-031.js`)
   and the plan row V3.
+- 00:31: the package check's fix merged (`fix-f4f6`, merge `78912067`; tools and docs only, no release). The red result was the
+  test's own: it took `sw.js`'s `VERSION` (344) for the shell's release, which stayed 343 (v344 changed no shell file), so its
+  slider package, needing 344, was refused in the page with only a warning and the wait ran out at 180 s. The tests now read
+  `index.html`'s stamp through one helper (`tools/lib/shell.mjs`, checked against `version.json`); `check.mjs` warns of a
+  `needs` above the shell's release and fails `--load` at once, before Chromium starts; the page's wait ends as soon as the
+  shell refuses a story. test-check 99 of 99 with the browser, test-new 75 of 75. Run `wf_80f3107f-80f`, three agents, 0.46M tokens.
