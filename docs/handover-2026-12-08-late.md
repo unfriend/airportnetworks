@@ -513,3 +513,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - **13:40** The owner ran `fleet preflight --fix`: it fixed the other settings but could not set the volume. To do: a
   fallback by volume key presses (`input keyevent` 24/25, one step at a time, read back after each) once the helper's
   first-run branch is in; the owner asked for the preflight's volume lines.
+- **13:50** The preflight's volume, real: all four Quests read 0/15 and the owner confirms sound is off on all of them
+  ("sound is off on all of them atm so the reading is correct but it cannot be set"); `cmd media_session volume --set` is
+  kept at 0 by the headset. The camera permission was not granted on any of the four, now granted by `--fix`. Asked the
+  owner for a probe (dumpsys audio's STREAM_MUSIC and fixed volume; one `input keyevent 24` and a read back) to choose
+  the fallback: key presses if they move it.
