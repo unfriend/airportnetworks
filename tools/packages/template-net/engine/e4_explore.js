@@ -13,15 +13,17 @@ const TABS = [['scenes', 'Scene'], ['network', 'Network']];
 // the shared state beyond the tab, the scene and the sets' controls, each field once (tools/engine/SPEC.md, "Panes and
 // state described once"; written out: the build reads its shape off the text). The Network tab's fields (each optional:
 // the tab shows a control only where its field is here): the look, the layout by number (first: the story's last, the
-// springs), the links drawn (-1: the budget's), the columns the sizes, colours and names follow ('' its own), the look's
-// sliders (NETNUM's, each driving a param of the set), the nodes selected, and the node card's switch (NET.card asks for it)
+// springs), the links drawn (-1: the budget's), the columns the sizes, colours and names follow ('' its own; each first
+// NET's, engine/e2_scene.js), the look's sliders (NETNUM's, each driving a param of the set), the nodes selected, and the
+// node card's switch (NET.card asks for it). In explore mode these fields stand in for the set's layout and selection
+// params (net_la, net_lb, net_mix, net_sel): a field of your own driving one of those does nothing there
 const XDEF = {
-  netLook: { first: 'discs', kind: 'str', in: NETVS.LOOKS },
+  netLook: { first: NET.look || 'discs', kind: 'str', in: NETVS.LOOKS },
   netLay: { first: 1, kind: 'int', ok: netOk.lay },
   netLinks: { first: -1, kind: 'int', ok: netOk.links },
-  netSize: { first: '', kind: 'str', ok: netOk.col },
-  netColor: { first: '', kind: 'str', ok: netOk.col },
-  netLabel: { first: '', kind: 'str', ok: netOk.col },
+  netSize: { first: NET.size || '', kind: 'str', ok: netOk.col },
+  netColor: { first: NET.color || '', kind: 'str', ok: netOk.col },
+  netLabel: { first: NET.label || '', kind: 'str', ok: netOk.col },
   netNodeK: { first: 1, kind: 'num', num: NETNUM.nodeK, param: 'net_node' },
   netNodeB: { first: 1, kind: 'num', num: NETNUM.nodeB, param: 'net_bright' },
   netLinkW: { first: 1, kind: 'num', num: NETNUM.linkW, param: 'net_linkw' },

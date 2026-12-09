@@ -127,7 +127,7 @@ say(behind ? `GitHub's dev has ${behind} commit(s) this computer does not have y
 const changedHere = () => new Set(status().map(x => x.f).concat(unsent));
 const touched = f => changedHere().has(f);
 const saved = new Map();   // (for --dry: every file this command may write, as it was)
-for (const f of [P + 'main.js', P + 'minis.js', ...GEN]) saved.set(f, readBuf(f));
+for (const f of [P + 'main.js', P + 'minis.js', P + 'src/shape.json', ...GEN]) saved.set(f, readBuf(f));
 const VERSION = () => (/const VERSION = '([^']+)'/.exec(fs.readFileSync(abs('sw.js'), 'utf8')) || [])[1] || '';
 
 async function playwright() {
@@ -294,6 +294,14 @@ async function mergeDev() {
 // ---------------------------------------------------------------- run --
 await buildAndCheck(true);
 await voiceCheck();
+// (F8) a story's first publication seals its shared state's shape: src/shape.json, a draft as tools/packages/new.mjs starts it
+// (the v rule waiting: a changed shape recorded again under the same COLLAB_V), loses its draft line, so from now on a
+// change of the shape needs a raised COLLAB_V (tools/engine/story.mjs, the v rule). After the build, which recorded the
+// shape as it is now
+{
+  const f = P + 'src/shape.json', b = readBuf(f), t = b ? b.toString('utf8') : '';
+  if (/^ {2}"draft": true,\n/m.test(t)) { fs.writeFileSync(abs(f), t.replace(/^ {2}"draft": true,\n/m, '')); say(`(${f}: the shared state's shape sealed, as this is the story's first publication: from now on a change of its shape needs a raised COLLAB_V)`); }
+}
 
 const now = status();
 const toAdd = now.filter(x => x.f.startsWith(P) || (x.xy !== '??' && (GEN.has(x.f) || allowOther))).map(x => x.f);
