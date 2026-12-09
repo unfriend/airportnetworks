@@ -65,7 +65,12 @@ tie to the neighbour met first in the row; and how many shortest paths there are
 ordered pairs a path still joins, the largest part's share, the links with an end out, each once in a graph `csr` made);
 `skip` names nodes taken out (`skip[i]` truthy: never entered), `order(w, m)`, `keep(w, k, idx, m)` (links kept within a budget, for any story: the k strongest without
 sorting them all), `strongest(G, i, k, w)` (a node's), `top(G, k, w)` (the graph's), `selLinks(G, nodes, k, w, ok)` (a
-selection's; `ok(e)`, step 17, keeps only the links it says yes to). Pictures: `slots(pos, n, has, { cols, rows })`. The pack: `pack(T, o)`, `load(bytes, { verify })`,
+selection's; `ok(e)`, step 17, keeps only the links it says yes to; of a pack, V5, its rows merged by `ringSteps`: a hub of
+18,751 links gives its first 4,000 in about 0.1 to 0.3 ms here once warm (1 to 1.4 ms the first call), not the 2 to 3 ms of
+every one gathered and sorted),
+`ringSteps(G, from, nf, k, ok, w, o)` (V5: the strongest k links of the nf nodes listed, each once, strongest first, a step at a
+time: `step(most)` takes at most `most` links off the rows and says whether it is done; `ok(e, a, b)` with a the listed node
+whose row holds the link and b its other end, read beside it in the row; "The neighbours' links" below). Pictures: `slots(pos, n, has, { cols, rows })`. The pack: `pack(T, o)`, `load(bytes, { verify })`,
 `hash(u8)`, `hashing(u8)` (the same hash a part at a time: `.step(words)` -> `''` while it goes on, then the hash),
 `verifier(bytes)` (a pack's fingerprint checked a part at a time: `.step(words)` -> `undefined`, then `true` or `false`;
 what is no pack at all `true` at once, left to `load`). Picking: `grid(pos, n, { leaf })` (or a slice a call, `gridSteps`) -> `{ near(x, y, z, r, skip), ray(ox, oy, oz, dx, dy, dz, r, skip), nearest(x, y, z, k, r, out, d2, skip), lo, hi, leaf, boxes,
@@ -79,7 +84,7 @@ such field).
 
 ### DRAW
 
-`{ points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24 }`
+`{ points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, sel2: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24 }`
 (draws 18 until 7 December 2026: "The bundles"; 20 until step 17, which adds the sharp pictures near the eye and two pages
 of labels; `sharp`, the sharp pictures kept on the chip at once, `sharpPx` their side, `names` the nodes near the eye named
 at once: guesses until the bench measures them, `tools/packages/DRAWING.md`; `sharp` 32, not 64, because they draw over
@@ -91,6 +96,11 @@ V3 (9 December 2026) adds two: `netBalls` (2,000), the most nodes NETV draws as 
 triangles a sphere past 500 nodes, so 160,000 at the cap, where drawlab's `spheres80` held 10,000 such spheres on a Quest 3,
 `tools/packages/DRAWING.md`), and `netBallsMax` (10,000), the most a host or a pack's hint (`nodeBalls`) may ask for;
 `over()` names a count of spheres past it. Both guesses until the bench measures them (`bench/plans/netballs.json`).
+
+V5 (9 December 2026) adds `sel2` (4,000): the most of a selection's neighbours' own links drawn with it ("The neighbours'
+links", below), in the selection's own draw, so no draw more; 4,000 so a hub's 4,000 ribbons and its neighbours' 4,000 stay
+under the 10,000 ribbons drawlab held at 120 Hz away from the head (`tools/packages/DRAWING.md`); a guess until the bench
+measures a selection. 0: none.
 
 ### NETD
 
@@ -154,7 +164,8 @@ What step 17 draws (NETD, `tools/engine/e2_scene.js`):
   it (a selected node hidden since keeps its own).
 - **Ribbons.** A selection's links (at most `DRAW.sel`, of the kinds `sel` keeps) are flat bands facing the eye, one
   instanced draw (a quad an instance: each end where it is and where it glides to, the kind's colour), at least
-  `ribbon[1]` pixels wide; they glide with their ends.
+  `ribbon[1]` pixels wide; they glide with their ends. V5: its lit neighbours' own links in the same draw, beneath them
+  ("The neighbours' links", below); the lit neighbours' glow and the marks are drawn after the ribbons since (over them).
 - **Sharp pictures near the eye.** Every 0.2 s (and at once after a glide or a filter; never while gliding) the nodes
   nearest the eye come from the pick grid (`nearest`: no walk of every node), 16 times as many as are named or sharp (512 nearest: about 0.1 ms here), those
   within a cone the eye looks along kept (tan 1.3 / p11 of the projection: about 55 degrees in a headset, 31 on a page; the
@@ -260,7 +271,7 @@ How it draws (one eye; 100,000 nodes on 13 pages):
 | 13 | the picture pages, nearest first (each page's `renderOrder` from its nodes' middle, each frame) | `THREE.Points`, opaque, depth written, no `discard`; a page not yet read draws its nodes as discs |
 | 0 or 1 | the nodes without a picture | discs (or, with `look: 'discs'` or `'glow'`, every node in this one draw) |
 | 1 | the links, strongest first: the first `links` of the pack's | `LineSegments` indexed into the nodes' own positions (so they follow a glide), additive, no depth written |
-| 1 | the selection's links, at most `DRAW.sel` | ribbons (step 17): flat bands facing the eye in their kind's colour, one instanced draw |
+| 1 | the selection's links, at most `DRAW.sel`, and (V5) its neighbours' own links, at most `DRAW.sel2` | ribbons (step 17): flat bands facing the eye in their kind's colour, one instanced draw; the neighbours' thinner and dimmer, beneath |
 | 1 | the selection's neighbours | glow points indexed into the nodes' positions |
 | 1 | the selected nodes and the hover mark (16 at most) | glow points of their own |
 | 0 or 1 | the sharp pictures near the eye (step 17) | points over the thumbnails, from an atlas of their own |
@@ -338,6 +349,68 @@ time, 8.33 to 8.37 ms in every row (`docs/headset-runs-2026-12-08.md`, part 41).
   alpha (links, thick links, lit neighbours, marks and the glow look, additive; the selection's ribbons, blended), the
   spheres by a 4 x 4 dither, the parts that cut (picture and disc points, the sharp pictures) and the caller's labels
   hidden below a half; nothing made. A story's set is also hidden whole under 0.003 (the kit's `setAlpha`).
+
+### The neighbours' links (V5, 9 December 2026)
+
+The owner (9 December 2026): "For networks viewer add if a node is selected show its links and its neighbours links, for
+use with networks where we cannot show all links all the time for performance reasons"; and, of when: *When selected
+only* (nothing new while only pointing). A selection (`net.select(nodes)`) draws, besides its own links and its lit
+neighbours, the lit neighbours' own links: the second-degree links.
+
+- **Which.** The links of the lit neighbours (the other ends of the selection's own drawn links, at most `DRAW.sel`), each
+  once, strongest first (in a pack, the lowest link indices), at most `DRAW.sel2` (4,000), leaving out a loop, a link with
+  a selected end (the selection's own), a link with a hidden other end (`filter`'s `hide`: never a hidden node, as the own
+  links) and a kind the selection's switches leave out (`filter`'s `sel`, as the own links). A link between two lit
+  neighbours is one of them (a triangle closed). The far ends are not lit: they are drawn as every node is.
+- **How they are chosen.** `NETK.ringSteps` merges the neighbours' rows (each strongest first in a pack) through a heap of
+  their places, keyed by link index, so the k strongest are found in about k log(neighbours) steps, never by walking every
+  row whole (a hub's 4,000 neighbours may hold most of a network's links); the filter reads the other end beside the link
+  in the row (`rn`), not the links' ends array (a read across the whole network each). The heap's three arrays, the chosen
+  links and a byte a node (the selected ones) are NETD's own, made once at `make`: a selection makes only the stepper.
+- **When.** Once a selection, never in a frame of pointing. A selection of at most 512 own links takes the first 2,048
+  links off the rows in `select`'s own call (all a node of tens of links needs) and `update` 2,048 a frame after that;
+  past 512 own links (a hub) `select`'s call leaves all of it to `update` (V5's review: so the selecting frame holds only
+  the own links' choice, the lit neighbours and the own ribbons), which makes the heap in one frame and takes 2,048 a frame
+  in the next ones. The ribbons are filled once all are chosen (the own ones, already drawn, moved up behind the
+  neighbours' by one copy an attribute, so that frame writes only the neighbours'); meanwhile `select`'s answer says `more`, `selMore()` is true, and `stats()` has `sel2` (0) and `sel2More`. A
+  story's network set (`netSet`) counts as busy meanwhile (its `idle`), so a paused page at rest draws on until they are
+  in. `o.ringStep`: another count a call (the test's 3, to see the steps); `o.ringNow`: another count of own links past
+  which `select` leaves the choice to `update` (the test's 0, a hub's way on a small pack). A new selection, a filter or
+  `dispose` drops a choice under way.
+- **The bench's switch** (V5's review): `net.sel2` (`tools/bench/SPEC.md` 23.2), a job's count of neighbours' links, 0 to
+  `DRAW.sel2`, read at each selection and each frame while one is shown (a Map lookup); a change chooses the selection's
+  links again, so one `ab` job compares none with the budget on a selection held still. Outside a job that set it (and so
+  outside bench mode) always `DRAW.sel2`. Per device, never in a room. The measurement V5 still owes before `main` moves
+  (8,000 ribbons near the eye, which drawlab's 10,000 away from the head do not cover: `tools/packages/DRAWING.md`):
+  `node tools/bench/bench.mjs ab <a network story> net.sel2 0 4000 --t <s with its hub selected> --hs q3x`, the hub close to
+  the eye (`--view`); over the budget, `DRAW.sel2` 2,000.
+- **How they draw.** In the selection's own instanced draw, so no draw more (`DRAW.draws` stays 23): the neighbours' first
+  and the selection's own after them, over them; each instance says whose it is in its colour's fourth byte (255 own, 0 a
+  neighbour's), and the ribbon shader takes `ribbon2` for those (`[width, least pixels, alpha]`, `[half the ribbon's width,
+  1, 0.35]`; the own 0.9). Their ends glide with the nodes and blend with `layoutAt`, as the own ribbons'; `fade` dims
+  them with the rest; `look`'s `linkW` keeps them no thinner than the links round them. The instances are sent by ranges,
+  only those in use (at most 8,000 a selection, about 0.4 MB). The lit neighbours' glow and the marks are drawn after the
+  ribbons since V5 (`renderOrder` past the ribbons', under the labels): a hub's neighbour has its hundred second-degree
+  ribbons starting at it, which drawn over its glow hid it in the headless pictures. Their depth test stays on (the
+  materials' default; only depth writes are off), so a node in front still hides them: what changed is only their order
+  among the see-through draws, and with the links (additive too) the order changes nothing.
+- **A room.** Nothing new is shared: the selection is already in the room (NETVS's `sel`), and the neighbours' links follow
+  from it, the filter and the pack on every device, the same everywhere. No `FORMAT`, `COLLAB_V` or `shape.json` change.
+- **Measured** (this machine, Node 22, busy with other work; median of ten after four warm-ups; a 100,000-node scale-free
+  pack, 499,779 links): its biggest hub (1,161 links, all lit): the own links with the lit neighbours gathered 0.22 to
+  0.36 ms, the neighbours' 4,000 (from 26,216 candidates) 0.4 to 0.75 ms in all, at most 0.2 to 0.3 ms a call of 2,048, in
+  3 calls. With a hub of 18,751 links added (its 4,000 strongest drawn and lit): `selLinks` alone 0.1 to 0.3 ms for its
+  first 4,000 (1 to 1.4 ms its first call, not yet compiled; 2 to 3 ms before `selLinks` merged the rows), the
+  neighbours' 4,000 (from 42,649) 0.9 to 1.3 ms in all, at most 0.4 ms a call (the first, with the heap made, 0.6), in 3
+  to 5 calls. After V5's review (`select` whole, NETD itself run in Node on three.js with no renderer, a hub of 26,556
+  links in a 525,616-link pack, its 4,000 own links and 4,000 lit neighbours; medians of nine after three, which vary with
+  the machine's load): `select`'s own call 0.25 to 1 ms (optimised, the own links about 0.1, the lit neighbours, marked in a
+  byte a node and no `Set`, about 0.07 to 0.4, the own ribbons about 0.1), 1.2 to 2.8 ms the first three, before the JIT
+  has compiled it (as a page runs it: a selection is rare); then 5 frames of `update`, 0.3 to 0.45 ms each (the heap, three
+  steps of 2,048, the last with the neighbours' ribbons written in front of the own ones, moved up by a copy), at most
+  about 1.5 ms the first ones. Before the review, the same harness: `select`'s own call 1.6 to 2.7 ms, 4 to 12.5 ms the
+  first ones (the lit neighbours in a `Set`, the heap and the first 2,048 in it). On a Quest 3 not measured (a guess: two
+  to three times these).
 
 ### netGen (V3, 9 December 2026)
 
@@ -570,6 +643,7 @@ It is built in about three times the grid's time (9 ms), once a layout.
 | 8 named layouts | `NETK.LIMITS.layouts` | wwiznet's guide ("up to 8 named layouts") |
 | 20,000 links drawn by default, 60,000 at most | `DRAW.links`, `DRAW.linksMax` | the owner's starting limits; the cost is in pixels of blended lines, not in the count (seven questions, 2) |
 | 4,000 links of a selection | `DRAW.sel` | the plan (details doc, "Drawing") |
+| 4,000 of a selection's neighbours' links | `DRAW.sel2` | V5's guess: with `sel` under the 10,000 ribbons drawlab held away from the head (bench job `bdht`); near the eye unmeasured, the A/B on `net.sel2` owed before `main` moves ("The neighbours' links") |
 | 23 draws an eye | `DRAW.draws` | the plan's 18 (13 pages, the nodes without a picture, the links, the selection's links, its glow, the mark), 20 since 7 December 2026: 15 pages for 30,000 nodes at 64 px; 23 since step 17: the sharp pictures and two pages of labels (a guess) |
 | 32 sharp pictures at 256 px, 24 names | `DRAW.sharp`, `DRAW.sharpPx`, `DRAW.names` | step 17's guesses; 32 rather than 64 from bench job 20261207-125528-muzo (the meme set before step 17: the near view at GPU 96 to 97 %, the sharp pictures drawn over their thumbnails; `tools/packages/DRAWING.md`) |
 | 32 px thumbnails, 4,096 x 2,048 pages, 8,192 a page | the pack's `pics`, `NETK.slots` | the plan ("To agree" 4 and 5: 26 MB to download, 73 MB of headset memory for 100,000) |
@@ -657,7 +731,8 @@ The plan's figures (1.99 MB a page, 31.6 s, 35 ms to unpack) were on made-up til
 `node tools/nets/test.mjs` (about two minutes; nothing written): the tables (a generated set and the awkward cases, missing
 values such as `NA` and `-inf`, numbers past a 32-bit float, a strength or size column that is text or missing, `-0`)
 round trip to the same bytes; 100,000 floats read back as the same 32-bit floats in at most 9 digits; the graph maths
-against brute force on 40 random graphs (self-links, repeats, ties, links without weight) and as the pack has them, and
+against brute force on 40 random graphs (self-links, repeats, ties, links without weight) and as the pack has them (V5:
+with a pack's selection's links and its neighbours' links, `ringSteps` at once and two links a step), and
 (7 December 2026) with nodes taken out on 60 more (`skip` in `bfs`, `reach` and its order and `components`; `best`'s
 path, weight and count against the heaviest of the shortest paths and their number worked out by hops; `joined` against
 union-find), the airports story's `src/test-globe.mjs` the same maths against its old copies on its real network; the
@@ -681,7 +756,10 @@ page 0, and all of it drawn in Chromium). Step 17 adds: a pack with kinds (versi
 `e`'s order, the hints copied, past `LIMITS.kinds` the rest one kind `other`, a damaged `k` or `kinds` refused, a pack
 without kinds byte for byte as before), `P.codes`, the grid's k nearest against brute force with and without a skip mask;
 in Chromium the links' shares among the kinds on (each kind's strongest first, two kinds off, the budget kept), hidden nodes
-neither drawn nor picked and their links gone, the selection's ribbons in the selection's kinds, the names near the eye
+neither drawn nor picked and their links gone, the selection's ribbons in the selection's kinds (V5: its neighbours'
+links with them in the one draw, beneath, against brute force with all kinds and with one; none with `sel2` 0, as many
+draws; three links a step chosen over frames, the same; a hub's way (`ringNow` 0) the same ribbons byte for byte; the
+bench's `net.sel2` 5, 0, past the budget and none; a hover alone draws none), the names near the eye
 (`DRAW.names` at most, one batch), the map's labels, and the sharp pictures (a NETD given a `sharp.get` from a canvas'
 pictures: asked, cut to their middle square, sent one a frame with their levels, the bytes those levels' exactly, no
 WebGL warning, shown in one draw, at most `n` on the chip, two that failed their first read asked again after `retry`,

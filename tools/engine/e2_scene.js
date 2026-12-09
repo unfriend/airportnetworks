@@ -1670,14 +1670,20 @@ void main() {
 // most so many nodes drawn as real spheres (NETV's choice, NETD's balls: 80 triangles a node past 500 nodes, 320 up to
 // them; 2,000 at 80 triangles is 160,000, where drawlab held 10,000 such spheres on a Quest 3), netBallsMax, the most a
 // story or a pack's hint (nodeBalls) may ask for (10,000: drawlab's spheres80; NETD's over() names a count past it).
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24, netBalls: 2000, netBallsMax: 10000 };
+// V5 (9 December 2026; the owner: a selected node's "links and its neighbours links, for use with networks where we cannot
+// show all links all the time"): sel2, a selection's neighbours' own links drawn with it (the second-degree links), thinner
+// and dimmer ribbons in the selection's own draw (no draw more), the strongest first: 4,000, so a hub's 4,000 ribbons and
+// its neighbours' 4,000 stay under the 10,000 ribbons drawlab held at 120 Hz away from the head (bench job bdht; none
+// near it: DRAWING.md, "What drawlab measured"); a guess until the bench measures a selection (0: none drawn).
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, sel2: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24, netBalls: 2000, netBallsMax: 10000 };
 //#part NETD
 // ========================================================= NETWORK LOOK ==
 // A network pack (NETK.load) drawn (tools/nets/SPEC.md, "NETD"): its nodes as pictures (opaque squares written to depth,
 // no discard, as large as the chip's points go, their thumbnails on KTX2 picture pages transcoded in a worker of its own
 // for the chip: ETC2, else ASTC, else BC1 on a laptop; a chip with none of them draws discs), as discs or as glow; its links
 // additive, the strongest of each kind switched on sharing one draw range kept within DRAW; a selection lit (the nodes,
-// their neighbours, and at most DRAW.sel of their links as ribbons, flat bands facing the eye in each link kind's colour);
+// their neighbours, and at most DRAW.sel of their links as ribbons, flat bands facing the eye in each link kind's colour;
+// V5: and in the same draw at most DRAW.sel2 of the lit neighbours' own links, thinner and dimmer, beneath them);
 // a hover mark; the nodes near the eye sharper (their 512-pixel pictures, fetched by the caller, cut to the thumbnail's
 // middle square and kept at DRAW.sharpPx with their own smaller levels on an atlas of their own, at most DRAW.sharp at
 // once) and named (LABELD, at most
@@ -1693,6 +1699,7 @@ const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, 
 //   ArrayBuffer or a function i -> either), basis (the transcoder's folder, 'basis/'), layout (0), linkA (0.08), links
 //   (DRAW.links), budget (fields over DRAW), order (renderOrder of the first page), kindColors (a '#rrggbb' a link kind, for
 //   the ribbons), ribbon ([width, least pixels]: [0.004, 1.5], the width in the world's units, so metres in a headset),
+//   ribbon2 (V5, the neighbours' links: [width, least pixels, alpha]: [half ribbon's width, 1, 0.35]; the selection's own 0.9),
 //   sharp ({ get: i -> a Promise of node i's picture (a Blob) or null, n (DRAW.sharp), px (DRAW.sharpPx), min (48: drawn
 //   pixels from which a near node asks for it), retry (10,000: ms after which one that could not be read is asked again) }), names (i -> node i's name: the near names), labels ({ h, near } in the
 //   group's units: a label's height and the distance past which it grows, [0.012, 0.35]), balls (V3: true, its nodes drawn
@@ -1704,8 +1711,19 @@ const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, 
 //   read, from the first update on), dispose(), look(l), size(i), gliding(), moved() (V1b: a count that grows whenever it
 //   moves or adds something under its group, the fit's place in each frame of a glide and its last, the thick links made or
 //   dropped, a labels' page made: a host whose walk of the scene must be told compares it each frame, as NETV does for the
-//   studio's touch), V3's layoutAt(a, b, x), blending(), place(i, out) and fade(a) (below) }. P comes from NETK.load; a pack
-//   fetched from elsewhere is loaded with { verify: true }.
+//   studio's touch), V3's layoutAt(a, b, x), blending(), place(i, out) and fade(a) (below), V5's selMore() (below) }. P comes
+//   from NETK.load; a pack fetched from elsewhere is loaded with { verify: true }.
+// The neighbours' links (V5, 9 December 2026; tools/nets/SPEC.md, "The neighbours' links"): select(nodes) also draws the
+//   lit neighbours' own links, the second-degree links: of the kinds the selection's switches keep (filter's sel), neither
+//   end selected or hidden (filter's hide), no loop, the strongest first (NETK.ringSteps: the neighbours' rows merged, never
+//   walked whole), at most DRAW.sel2, as thinner and dimmer ribbons (ribbon2) in the selection's own draw, beneath its own,
+//   gliding and fading as they do. Only a selection draws them, never a hover (the owner, 9 December 2026: "When selected
+//   only"). Chosen once a selection, never a frame: a selection of at most 512 own links takes the first 2,048 links off
+//   the rows in select's own call (all a node of tens of links needs), the rest 2,048 a frame in update; past 512 own links
+//   (a hub) select's call leaves them all to update (V5's review: the selecting frame holds only the own links), which
+//   makes the choice in one frame and takes 2,048 a frame in the next. Drawn once all are chosen; selMore() is true
+//   meanwhile, and select's answer says links2 (so far) and more. Nothing in a room: they follow from the selection on
+//   every device. A bench job's switch net.sel2 (0 to DRAW.sel2; tools/bench/SPEC.md 23.2) sets their count, for an A/B.
 // The balls (V3, 9 December 2026; tools/nets/SPEC.md, "The balls"): with o.balls, the nodes that would be discs are real
 //   spheres, one instanced draw of an indexed icosphere (320 triangles up to 500 nodes, 80 past them), each at its node's
 //   place (gliding as the points glide), its diameter its node's as a disc's (uNode by its size, through the fit; never
@@ -1835,21 +1853,23 @@ void main() {
 }`;
   // the selection's links as ribbons (step 17: a line is one pixel wide in a headset): a band from one end to the other,
   // turned about its own line to face the eye (across both the line and the eye's ray to it), uW wide in the world's units
-  // and at least uPx pixels, in its link kind's colour; its ends glide with the nodes (aA to aAt, aB to aBt by uMix).
-  // position: x 0 or 1 (which end), y -1 or 1 (which side); one instance a link
+  // and at least uPx pixels, in its link kind's colour at uA; its ends glide with the nodes (aA to aAt, aB to aBt by uMix).
+  // V5: a lit neighbour's own link (the second-degree links, the colour's fourth byte 0) in the same draw, uW2 wide, at
+  // least uPx2 pixels, at uA2 (thinner and dimmer). position: x 0 or 1 (which end), y -1 or 1 (which side); one instance a link
   const RIB_V = `
-attribute vec3 aA, aAt, aB, aBt, aKc;
-uniform float uMix, uHalfH, uW, uPx; varying vec3 vC;
+attribute vec3 aA, aAt, aB, aBt; attribute vec4 aKc;
+uniform float uMix, uHalfH, uW, uPx, uA, uW2, uPx2, uA2; varying vec4 vC;
 void main() {
   vec4 a = modelViewMatrix * vec4(mix(aA, aAt, uMix), 1.0), b = modelViewMatrix * vec4(mix(aB, aBt, uMix), 1.0);
   vec4 p = position.x < 0.5 ? a : b;
   vec3 s = cross(b.xyz - a.xyz, p.xyz); float l = length(s);
   s = l > 1e-12 ? s / l : vec3(0.0, 1.0, 0.0);
-  float w = max(uW, uPx * max(-p.z, 1e-4) / (uHalfH * projectionMatrix[1][1]));
+  bool own = aKc.a > 0.5;
+  float w = max(own ? uW : uW2, (own ? uPx : uPx2) * max(-p.z, 1e-4) / (uHalfH * projectionMatrix[1][1]));
   p.xyz += s * (position.y * 0.5 * w);
-  vC = aKc; gl_Position = projectionMatrix * p;
+  vC = vec4(aKc.rgb, own ? uA : uA2); gl_Position = projectionMatrix * p;
 }`;
-  const RIB_F = `uniform float uA; varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }`;
+  const RIB_F = `varying vec4 vC; void main() { gl_FragColor = vC; }`;
   // the link kinds' colours where the caller gives none (a kind its own, in the kinds' order)
   const KIND_COLS = ['#46d9ff', '#ffd166', '#ff6b8b', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
   const DISC_F = `uniform float uB; varying vec3 vC; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(vC * (1.0 - 0.9 * d) * uB, 1.0); }`;
@@ -2114,34 +2134,90 @@ void main() {
     }
     const links = kk => { want = Math.max(0, Math.min(LM, kk === undefined ? B.links : kk | 0)); return relink(); };
     links(o.links);
-    // the selection: its links (at most B.sel, of the kinds its own switches keep) as ribbons in a draw of their own, its
-    // nodes' neighbours glowing (one draw), the selected nodes and the hover mark glowing brighter (a few points of their
-    // own, placed each frame)
+    // the selection: its links (at most B.sel, of the kinds its own switches keep) as ribbons in a draw of their own, and in
+    // the same draw (V5) its lit neighbours' own links, the second-degree links (at most B.sel2, dimmer and thinner, beneath
+    // the selection's own); its nodes' neighbours glowing (one draw), the selected nodes and the hover mark glowing brighter
+    // (a few points of their own, placed each frame)
     const SL = Math.max(0, B.sel | 0), ni = new Uint32Array(Math.max(1, SL)), selE = new Uint32Array(Math.max(1, SL));
-    const ribG = new T.InstancedBufferGeometry(), RW = o.ribbon || [0.004, 1.5];
+    const SL2 = Math.max(0, (B.sel2 === undefined ? 4000 : B.sel2) | 0), RN = Math.max(1, SL + SL2);
+    // (V5: the second-degree links chosen and the lit neighbours they hang from, by node; the heap the choice walks the
+    // neighbours' rows with, ringSteps'; a byte a node, the selected ones 1: all made once here, so a selection makes only
+    // the stepper)
+    const sel2E = new Uint32Array(Math.max(1, SL2)), nbN = new Uint32Array(Math.max(1, SL)), selMk = new Uint8Array(n);
+    const RK = { out: sel2E, hk: new Uint32Array(Math.max(1, SL)), hp: new Uint32Array(Math.max(1, SL)), hu: new Uint32Array(Math.max(1, SL)) };
+    const ribG = new T.InstancedBufferGeometry(), RW = o.ribbon || [0.004, 1.5], RW2 = o.ribbon2 || [RW[0] / 2, 1, 0.35];
     ribG.setAttribute('position', new T.BufferAttribute(new Float32Array([0, -1, 0, 0, 1, 0, 1, -1, 0, 1, 1, 0]), 3));
     ribG.setIndex([0, 2, 1, 1, 2, 3]);
     const rib = {};
-    for (const [k, a] of [['aA', 3], ['aAt', 3], ['aB', 3], ['aBt', 3]]) ribG.setAttribute(k, rib[k] = new T.InstancedBufferAttribute(new Float32Array(a * Math.max(1, SL)), a));
-    ribG.setAttribute('aKc', rib.aKc = new T.InstancedBufferAttribute(new Uint8Array(3 * Math.max(1, SL)), 3, true));
+    for (const [k, a] of [['aA', 3], ['aAt', 3], ['aB', 3], ['aBt', 3]]) ribG.setAttribute(k, rib[k] = new T.InstancedBufferAttribute(new Float32Array(a * RN), a));
+    ribG.setAttribute('aKc', rib.aKc = new T.InstancedBufferAttribute(new Uint8Array(4 * RN), 4, true));
+    // (sent to the chip by ranges, ribSend: the first upload sends the whole arrays and leaves a range set before it in place,
+    // so it is put back to the whole here, as the links' index does)
+    for (const k in rib) { const x = rib[k]; x.setUsage(T.DynamicDrawUsage); x.onUpload(() => { x.updateRange.count = -1; }); }
     ribG.instanceCount = 0;
-    const ribM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uW: { value: RW[0] }, uPx: { value: RW[1] }, uA: { value: 0.9 } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false });
+    const ribM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uW: { value: RW[0] }, uPx: { value: RW[1] }, uA: { value: 0.9 },
+      uW2: { value: RW2[0] }, uPx2: { value: RW2[1] }, uA2: { value: RW2[2] } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false });
     const selO = new T.Mesh(ribG, ribM); selO.frustumCulled = false; selO.visible = false; selO.renderOrder = base + pages.length + 2; inner.add(selO);
-    let selN = 0;
-    // (the ribbons' ends where their nodes are now and where they glide to: at a selection, a new layout and a glide's end)
-    const ribFill = () => {
-      for (let q = 0; q < selN; q++) {
-        const e = selE[q], a = at[P.e[2 * e]], b = at[P.e[2 * e + 1]], kq = kOf ? kOf[e] : 0;
-        for (let c = 0; c < 3; c++) { rib.aA.array[3 * q + c] = posA[3 * a + c]; rib.aAt.array[3 * q + c] = toA[3 * a + c]; rib.aB.array[3 * q + c] = posA[3 * b + c]; rib.aBt.array[3 * q + c] = toA[3 * b + c]; rib.aKc.array[3 * q + c] = kCol[3 * kq + c]; }
-      }
-      for (const k in rib) rib[k].needsUpdate = true;
-      ribG.instanceCount = selN; selO.visible = selN > 0;
+    let selN = 0, selN2 = 0, ring = null, ringJ = 0;
+    // (V5's review: the bench's switch net.sel2, tools/bench/SPEC.md 23.2: a job's count of neighbours' links, 0 to SL2, so
+    // one A/B job compares none with the budget on a selection held still; outside a job that set it (and so outside bench
+    // mode) always SL2, the shipped budget. Read at each selection and, while one is shown, each frame (a Map lookup): a
+    // change chooses the selection's links again. K2: the count the selection on show was chosen with. Never in a room)
+    const sel2Ab = () => (typeof HOST === 'object' && HOST && HOST.bench && typeof HOST.bench.ab === 'function' ? Math.max(0, Math.min(SL2, HOST.bench.ab('net.sel2', SL2) | 0)) : SL2);
+    let K2 = SL2;
+    // (one ribbon, instance q, link e: its ends where their nodes are now and where they glide to, its kind's colour, and in
+    // the colour's fourth byte whose it is: 255 the selection's own, 0 a neighbour's)
+    const rib1 = (q, e, own) => {
+      const a = at[P.e[2 * e]], b = at[P.e[2 * e + 1]], kq = kOf ? kOf[e] : 0;
+      for (let c = 0; c < 3; c++) { rib.aA.array[3 * q + c] = posA[3 * a + c]; rib.aAt.array[3 * q + c] = toA[3 * a + c]; rib.aB.array[3 * q + c] = posA[3 * b + c]; rib.aBt.array[3 * q + c] = toA[3 * b + c]; rib.aKc.array[4 * q + c] = kCol[3 * kq + c]; }
+      rib.aKc.array[4 * q + 3] = own;
     };
+    // (instances [0, m) sent to the chip: only those, joined with a range set and not yet sent; three.js puts a range back
+    // to none (-1) once it has sent it)
+    const ribSend = m => {
+      for (const k in rib) {
+        const x = rib[k], u = x.updateRange, hi = m * x.itemSize;
+        u.count = Math.max(1, u.count >= 0 ? Math.max(u.offset + u.count, hi) : hi); u.offset = 0; x.needsUpdate = true;
+      }
+    };
+    // (the ribbons where their nodes are now and where they glide to: at a selection, when its neighbours' links are chosen,
+    // at a new layout and a glide's end. The neighbours' first, the selection's own after them, so drawn over them)
+    const ribFill = () => {
+      for (let q = 0; q < selN2; q++) rib1(q, sel2E[q], 0);
+      for (let q = 0; q < selN; q++) rib1(selN2 + q, selE[q], 255);
+      ribSend(selN2 + selN);
+      ribG.instanceCount = selN2 + selN; selO.visible = selN2 + selN > 0;
+    };
+    // (V5's review: once the neighbours' links are chosen, the own ribbons, already there in [0, selN), moved up behind them
+    // by a copy (a memmove an attribute) and only the neighbours' written in front: half ribFill's writes in that frame)
+    const ribGrow = () => {
+      if (selN2) for (const k in rib) { const x = rib[k], is = x.itemSize; x.array.copyWithin(selN2 * is, 0, selN * is); }
+      for (let q = 0; q < selN2; q++) rib1(q, sel2E[q], 0);
+      ribSend(selN2 + selN);
+      ribG.instanceCount = selN2 + selN; selO.visible = selN2 + selN > 0;
+    };
+    // (V5) the second-degree links: a lit neighbour's link whose other end is neither selected nor hidden, of a kind the
+    // selection's switches keep, no loop. Chosen RING_STEP links off the neighbours' rows a call. A selection of at most
+    // RING_NOW own links (below) makes the choice and takes its first step in its own call (a node of tens of links: done
+    // there); past them its own call leaves both to update (V5's review: so the selecting frame holds only the own links),
+    // which makes the choice (the heap over the lit neighbours' rows, ringJ of them) in one frame and steps in the next ones
+    // (the biggest hub of a 100,000-node pack, 26,556 links, its 4,000 lit neighbours, in Node: 5 frames of 0.3 to 0.45 ms,
+    // the heap's, three steps' of 2,048 and the last's with the ribbons; at most about 1.5 ms before the JIT, the first
+    // selections). o.ringStep: another count a call (a test's few, to see the steps)
+    const RING_STEP = o.ringStep > 0 ? Math.ceil(o.ringStep) : 2048;
+    const ringOk = (e, a, b) => a !== b && !selMk[b] && !hid[b] && !!selOn[kOf ? kOf[e] : 0];
+    const ringMake = j => { ringJ = 0; ring = K2 && j && !dead ? NETK.ringSteps(P, nbN, j, K2, ringOk, null, RK) : null; };
+    const ringStep = () => { if (ring.step(RING_STEP)) { selN2 = ring.n; ring = null; return true; } return false; };
+    const ringBusy = () => !!ring || ringJ > 0;
     const nbG = new T.BufferGeometry(); nbG.setAttribute('position', aPos); nbG.setAttribute('aTo', aTo); nbG.setAttribute('aCol', aCol); nbG.setAttribute('aSize', aSize); nbG.setIndex(new T.BufferAttribute(ni, 1)); nbG.setDrawRange(0, 0);
-    const nbO = obj(nbG, glowM, 0); nbO.visible = false;
+    // (V5: the lit neighbours' glow and the marks drawn after the ribbons, over them: a neighbour of a hub has its own
+    // hundred links' ribbons starting at it, which drawn over its glow hid it in the headless pictures; under the labels.
+    // Their depth test stays on (glowM's, markM's default), so a node in front still hides them: only their order among the
+    // see-through draws moved, and against the links, additive as they are, the order changes nothing)
+    const nbO = obj(nbG, glowM, base + pages.length + 3); nbO.visible = false;
     const MK = 16, mp = new Float32Array(3 * MK), mc = new Uint8Array(4 * MK), ms = new Float32Array(MK), mk = new T.BufferGeometry();
     mk.setAttribute('position', new T.BufferAttribute(mp, 3)); mk.setAttribute('aTo', mk.attributes.position); mk.setAttribute('aCol', new T.BufferAttribute(mc, 4, true)); mk.setAttribute('aSize', new T.BufferAttribute(ms, 1));
-    const mkO = obj(mk, markM, 0); mkO.visible = false;
+    const mkO = obj(mk, markM, base + pages.length + 3); mkO.visible = false;
     let sel = [], hov = -1, hovT = -1, glide = null, dead = false;
     // the pick grid of each layout: built here and when a layout is chosen, never in a frame of pointing
     // (a layout's pick grid: built whole when first asked, or finished whole if prep had begun it a slice a call)
@@ -2173,23 +2249,38 @@ void main() {
       mk.setDrawRange(0, j); mkO.visible = j > 0;
     };
     // (the selection's links: of the kinds its switches keep (filter's sel), each other end shown; a selected node hidden
-    // since keeps its own)
-    let mine = new Set();
-    const selOk = e => { const a = P.e[2 * e], b = P.e[2 * e + 1]; return !!selOn[kOf ? kOf[e] : 0] && (!hid[a] || mine.has(a)) && (!hid[b] || mine.has(b)); };
+    // since keeps its own: selMk 1)
+    const selOk = e => { const a = P.e[2 * e], b = P.e[2 * e + 1]; return !!selOn[kOf ? kOf[e] : 0] && (!hid[a] || selMk[a] === 1) && (!hid[b] || selMk[b] === 1); };
+    // (V5's review: past RING_NOW own links the neighbours' links are left to update whole, ringMake above, so the selecting
+    // frame holds only the own links' choice, the lit neighbours and the own ribbons: the biggest hub of a 100,000-node pack
+    // (26,556 links), 0.25 to 1 ms in Node by the machine's load (1.2 to 2.8 ms the first ones, before the JIT), from 1.6 to
+    // 2.7 (4 to 12.5) before; a selection of fewer still gets its neighbours' links in its own call)
+    const RING_NOW = o.ringNow >= 0 ? o.ringNow | 0 : 512;   // (o.ringNow: another, a test's 0 to see a hub's way on a small pack)
+    // (-> { nodes (the selected and lit), links (the selection's own drawn), links2 (V5: its neighbours' links drawn so far),
+    // more (true while those are still being chosen, a step a frame in update: selMore()) })
     function select(list) {
+      for (let q = 0; q < sel.length; q++) selMk[sel[q]] = 0;
       sel = Array.from(list || []).filter(i => i >= 0 && i < n);
-      mine = new Set(sel);
-      const E = sel.length ? NETK.selLinks(P, sel, SL, null, selOk) : new Uint32Array(0), lit = new Set();
-      for (let e = 0; e < E.length; e++) {
-        const a = P.e[2 * E[e]], b = P.e[2 * E[e] + 1];
-        selE[e] = E[e];
-        if (!mine.has(a)) lit.add(a); if (!mine.has(b)) lit.add(b);
+      for (let q = 0; q < sel.length; q++) selMk[sel[q]] = 1;
+      const E = sel.length ? NETK.selLinks(P, sel, SL, null, selOk) : new Uint32Array(0);
+      // (the lit neighbours, each once in the order the links name them: marked 2 in selMk while gathered, no Set, and the
+      // marks taken off again before the choice below, which reads selMk as the selected nodes alone)
+      let j = 0;
+      const pe = P.e, nm = ni.length, mE = E.length;
+      selE.set(E);
+      for (let e = 0; e < mE; e++) {
+        const x = 2 * E[e], a = pe[x], b = pe[x + 1];
+        if (!selMk[a] && j < nm) { selMk[a] = 2; nbN[j++] = a; }
+        if (!selMk[b] && j < nm) { selMk[b] = 2; nbN[j++] = b; }
       }
-      selN = E.length; ribFill();
-      let j = 0; for (const i of lit) { if (j >= ni.length) break; ni[j++] = at[i]; }
+      for (let q = 0; q < j; q++) { const i = nbN[q]; selMk[i] = 0; ni[q] = at[i]; }
+      selN = E.length; selN2 = 0; K2 = sel2Ab();
+      if (E.length <= RING_NOW) { ringMake(j); if (ring) ringStep(); }
+      else { ring = null; ringJ = K2 && !dead ? j : 0; }
+      ribFill();
       nbG.index.needsUpdate = true; nbG.setDrawRange(0, j); nbO.visible = j > 0;
       marks();
-      return { nodes: sel.length + j, links: E.length };
+      return { nodes: sel.length + j, links: E.length, links2: selN2, more: ringBusy() };
     }
     // what is drawn of the network (step 17): f.on, the link kinds drawn (a flag a kind, in P.kinds' order; null: all);
     // f.sel, the kinds a selection's ribbons show (null: as on); f.hide, a byte a node (the pack's order) whose nodes are
@@ -2326,7 +2417,7 @@ void main() {
       if (a === FA || dead) return FA;
       FA = a;
       lineA.value = linkA0 * LK.linkA * FA;
-      ribM.uniforms.uA.value = 0.9 * FA; glowM.uniforms.uA.value = 0.75 * FA; markM.uniforms.uA.value = FA;
+      ribM.uniforms.uA.value = 0.9 * FA; ribM.uniforms.uA2.value = RW2[2] * FA; glowM.uniforms.uA.value = 0.75 * FA; markM.uniforms.uA.value = FA;
       if (glowAll) glowAll.uniforms.uA.value = (o.glowA === undefined ? 0.8 : o.glowA) * FA;
       FADE.value = FA;
       const on = FA >= 0.5;
@@ -2559,6 +2650,11 @@ void main() {
     function update(now, camera) {
       if (dead) return;
       if (glide) step(now);
+      // (V5: the neighbours' links of a large selection's chosen here, the heap made in one frame, then a step a frame; drawn
+      // once all are chosen)
+      if (ringJ) ringMake(ringJ);
+      else if (ring && ringStep()) ribGrow();
+      else if (SL2 && sel.length && sel2Ab() !== K2) select(sel);   // (the bench's net.sel2 changed: chosen again)
       if (lastL !== cur && !glide) { centres(); lastL = cur; }
       // (half the eye's height in pixels: the headset's frame buffer's, else the page's drawing buffer)
       const xs = r && r.xr && r.xr.isPresenting && r.xr.getSession && r.xr.getSession(), bl = xs && xs.renderState && xs.renderState.baseLayer;
@@ -2641,7 +2737,7 @@ void main() {
           if (LK.linkW > 1) { if (!thick) { thick = thickMake(Math.max(1, want, drawn)); thickFill(false); } thickM.uniforms.uPx.value = LK.linkW; }
           else thickDrop();
           linkO.visible = drawn > 0 && !thick;
-          ribM.uniforms.uPx.value = Math.max(RW[1], LK.linkW);   // (a selection's ribbons never thinner than the links round them)
+          ribM.uniforms.uPx.value = Math.max(RW[1], LK.linkW); ribM.uniforms.uPx2.value = Math.max(RW2[1], LK.linkW);   // (a selection's ribbons, its neighbours' too, never thinner than the links round them)
         }
         if (l.names !== undefined) { LK.names = lkNum(l.names, 0.1, 10); LH = LH0 * LK.names; }
         if (l.node !== undefined || l.pics !== undefined) { nearT = -1; namesPlace(); }
@@ -2709,7 +2805,7 @@ void main() {
       let axOn = 0, axDrawn = 0; if (axesAt === cur && axesOn) for (const a of axList) if (a.l === cur || a.l < 0) axOn++;
       for (let q = 0; q < axUsed && q < axList.length; q++) if (LB.on(axK[q])) axDrawn++;
       const kinds = []; for (let q = 0; q < K; q++) kinds.push({ on: kOn[q], sel: selOn[q], drawn: kGive[q] });
-      return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
+      return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, sel2: selN2, sel2More: ringBusy(), lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
         hidden, kinds, near: nearCount, nearPx: Math.round(nearPx * 10) / 10, p11: nearP11, sharp: { on: nearOn, n: SN, px: SPX, want: shW, resident, shown, asking: shAsk, uploads: shUp, bytes: shBytes, failed: shFail, atlas: shMade ? SC * SPX * SR * SPX * 4 * 4 / 3 : 0 },
         names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null, look: look(), thick: thick ? thick.g.instanceCount : 0,
         balls: ballsOn && restObj ? { n, tris: n * ballI.tris, detail: ballI.detail } : null, fade: FA, blend: bX > 0 ? { a: bA, b: bB, x: bX } : null };
@@ -2720,7 +2816,7 @@ void main() {
     const brief = () => { BR.loaded = loaded; BR.failed = failed; BR.mode = mode(); BR.hidden = hidN; BR.links = drawn; BR.sharpFailed = shFail; return BR; };
     const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (s.balls && s.balls.n > (B.netBallsMax || 10000)) out.push(`balls ${s.balls.n} > ${B.netBallsMax || 10000}`); if (LB) out.push(...LB.over()); return out; };
     function dispose() {
-      dead = true;
+      dead = true; ring = null; ringJ = 0;
       if (ctl) ctl.abort();
       if (rd) rd.close();
       if (kick) { const k = kick; kick = null; k(); }   // (a reading never started ends at once)
@@ -2736,7 +2832,7 @@ void main() {
       if (group.parent) group.parent.remove(group);
     }
     return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide || bX > 0, moved: () => mvN,
-      layoutAt, blending: () => bX > 0, place: nodePos, fade,
+      layoutAt, blending: () => bX > 0, place: nodePos, fade, selMore: ringBusy,
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };
@@ -3827,7 +3923,9 @@ function netSet(K, N, name) {
       v.load();   // (a stage while it loads; once ready, a changed view applied)
       v.step(performance.now(), eye(), set.group.visible, true, ex ? N.hv : -1);
     },
-    idle() { if (vOf() && v.state !== 'ready' && v.state !== 'failed' && v.state !== 'wait') { v.load(); return true; } return false; },
+    // (V5: also while a selection's neighbours' links are still being chosen, a step a drawn frame: a paused page at rest
+    // draws on until they are, pageBusy)
+    idle() { if (vOf() && v.state !== 'ready' && v.state !== 'failed' && v.state !== 'wait') { v.load(); return true; } return !!(v && v.net && set.group.visible && v.net.selMore()); },
     anchors, labels: [],
     keepClear: true,   // (drawn where its geometry is: a headset keeps it clear of your head)
     cam: { default: [20, 12, 3.4, 0, 0, 0], close: [30, 8, 2.2, 0, 0, 0] },

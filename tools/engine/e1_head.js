@@ -448,12 +448,75 @@ const NETK = (() => {
   // the k strongest links of the whole graph (in a pack: the first k)
   const top = (G, k, w) => (G.sorted ? Uint32Array.from({ length: Math.min(k, G.m) }, (_, i) => i) : keep(w, k, null, G.m));
   // the selection's links: every link of the nodes listed, each once, the strongest k (of a pack: first k by index); ok(e),
-  // when given, keeps only the links it says yes to (step 17: the kinds switched on, the other end not hidden)
+  // when given, keeps only the links it says yes to (step 17: the kinds switched on, the other end not hidden). Of a pack,
+  // its rows merged (ringSteps, below: V5), so a hub of 18,751 links gives its first 4,000 in about 0.1 to 0.3 ms in Node
+  // once warm (1 to 1.4 ms its first call), not the 2 to 3 ms of every one of its links gathered and sorted (the 0.45 to
+  // 1.1 ms V5 first wrote down counted NETD's lit neighbours gathered in a Set with it: tools/nets/SPEC.md, "Measured")
   function selLinks(G, nodes, k, w, ok) {
+    if (G.sorted) {
+      const L = Array.isArray(nodes) || ArrayBuffer.isView(nodes) ? nodes : Array.from(nodes), R = ringSteps(G, L, L.length, k, ok, w);
+      R.step(Infinity);
+      return R.out.slice(0, R.n);
+    }
     const seen = new Set();
     for (const i of nodes) for (let x = G.ro[i], e = G.ro[i + 1]; x < e; x++) if (!ok || ok(G.re[x])) seen.add(G.re[x]);
     const list = Uint32Array.from(seen);
     return G.sorted ? list.sort().slice(0, k) : keep(w, k, list);
+  }
+  // the neighbours' links (V5, 9 December 2026: the second-degree links), a step at a time: of the nodes listed (from, nf of
+  // them: NETD's lit neighbours of a selection), their strongest k links, each once, strongest first, leaving out those
+  // ok(e, a, b) says no to: a the listed node whose row holds it, b its other end (NETD: a loop, a selected or hidden other
+  // end, a kind the selection's switches leave out; a link in two listed rows is asked once, from the row it comes off
+  // first). In a pack (sorted: each row strongest first) the rows merged through a heap of their places, so the k are found
+  // in about k log nf steps, not the rows' whole length (a hub's 4,000 neighbours may hold most of the network's links), and
+  // ok reads the other end beside the link in the row (rn), not the links' ends (e, a read across the whole network each);
+  // a step takes at most `most` links off the rows, so a caller spreads a large one over frames. Else (no pack) every row's
+  // links gathered and the k strongest kept (keep, by w), at once. o: { out (a Uint32Array of at least k), hk, hp, hu
+  // (Uint32Arrays of at least nf: the heap's links, places and rows' nodes) }: the caller's own, so a selection makes nothing
+  // but the stepper; else made. -> { out, n (found so far, out[0..n) strongest first), done, step(most) -> done }
+  function ringSteps(G, from, nf, k, ok, w, o) {
+    k = Math.max(0, k | 0); nf = Math.max(0, Math.min(nf | 0, from.length));
+    const out = o && o.out && o.out.length >= k ? o.out : new Uint32Array(Math.max(1, k)), R = { out, n: 0, done: false, step: null };
+    const fin = () => true;
+    if (!k || !nf) { R.done = true; R.step = fin; return R; }
+    const ro = G.ro, re = G.re, rn = G.rn;
+    if (!G.sorted) {
+      const asked = new Set(), yes = [];
+      for (let q = 0; q < nf; q++) { const u = from[q]; for (let x = ro[u], e = ro[u + 1]; x < e; x++) { const l = re[x]; if (asked.has(l)) continue; asked.add(l); if (!ok || ok(l, u, rn[x])) yes.push(l); } }
+      const kept = keep(w, k, Uint32Array.from(yes));
+      out.set(kept); R.n = kept.length; R.done = true; R.step = fin;
+      return R;
+    }
+    const buf = a => (o && o[a] && o[a].length >= nf ? o[a] : new Uint32Array(nf)), hk = buf('hk'), hp = buf('hp'), hu = buf('hu');
+    let h = 0, last = -1;
+    for (let q = 0; q < nf; q++) { const u = from[q], a = ro[u]; if (a < ro[u + 1]) { hk[h] = re[a]; hp[h] = a; hu[h] = u; h++; } }
+    // (a min-heap by link index: a row's place sifted down to where its link, hk (re at its place, kept beside it so a
+    // comparison reads no row), is no stronger than its children's)
+    const down = i => {
+      const v = hk[i], x = hp[i], y = hu[i];
+      for (;;) {
+        let c = 2 * i + 1;
+        if (c >= h) break;
+        if (c + 1 < h && hk[c + 1] < hk[c]) c++;
+        if (hk[c] >= v) break;
+        hk[i] = hk[c]; hp[i] = hp[c]; hu[i] = hu[c]; i = c;
+      }
+      hk[i] = v; hp[i] = x; hu[i] = y;
+    };
+    for (let i = (h >> 1) - 1; i >= 0; i--) down(i);
+    // (each link taken off in rising order, so a link in two rows (both its ends listed) comes twice in a row: asked once)
+    R.step = most => {
+      for (let t = 0; h > 0 && R.n < k && t < most; t++) {
+        const e = hk[0], x = hp[0], u = hu[0], b = rn[x];
+        if (x + 1 < ro[u + 1]) { hk[0] = re[x + 1]; hp[0] = x + 1; } else if (--h > 0) { hk[0] = hk[h]; hp[0] = hp[h]; hu[0] = hu[h]; }
+        if (h > 1) down(0);
+        if (e === last) continue;
+        last = e;
+        if (!ok || ok(e, u, b)) out[R.n++] = e;
+      }
+      return (R.done = h === 0 || R.n >= k);
+    };
+    return R;
   }
 
   // ---- thumbnails grouped by where their nodes sit (the picture pages, tools/nets/SPEC.md): the nodes with a picture in
@@ -995,7 +1058,7 @@ const NETK = (() => {
   }
 
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, reach, path, best, components, joined, order, keep, strongest, top,
-    selLinks, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
+    selLinks, ringSteps, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
 })();
 //#part NETVS
 // ===================================================== NETWORK VIEW STATE ==

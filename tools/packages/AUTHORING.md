@@ -1638,6 +1638,11 @@ shape, then explore mode with the Network tab. Its files beside the template's:
   leave it out and there is no card at all (the owner: "not always shown, only if the story needs it"). The card of your
   own (`own: true`: the headset menu's *Card* page) and a card anyone moves (`card: { shared: true, move, can }`) are there
   for a story that wants them (`tools/engine/SPEC.md`, "The network set").
+  A selection (the story's `net_sel` or explore mode's) draws the node's links as ribbons and, from the shell release that
+  carries V5 (plan row V5 names it), its neighbours' own links too, thinner and dimmer beneath them (at most `DRAW.sel2`, 4,000, the strongest first); nothing
+  while only pointing, nothing to write and nothing in `state()` (it follows from the selection). For none, set
+  `DRAW.sel2 = 0;` in `engine/e2_scene.js` after its `//#use @netview @netset` line (`tools/engine/SPEC.md`, "A selection's
+  neighbours' links").
 - `timeline.json`: chapters as section 4, with the network's own events: a label on its hub (`"set": "net", "at": "hub"`),
   the story's selection jumping to it (`{ "on": "net_sel", "what": "jump", "from": -1, "to": "$hub" }`: `$hub` is
   `storyVals()`'s in `engine/e3_story.js`), the layouts blended (`{ "on": "net_mix", "what": "ramp", "dur": 8, "from": 0,
