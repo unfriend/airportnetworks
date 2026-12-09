@@ -508,3 +508,24 @@ same on a Quest; what they cost there is not measured yet (no headset was used f
 | 3 calls with the scan, 53,240 triangles | one system alone: the solid and the ghost draw each send the whole merged index, 26,620 triangles for the starter's twelve organs and 59,300 for all thirty (a slot not shown there collapses to nothing in the vertex shader); the ghost draw is skipped while no organ is a ghost. What sending the whole index twice costs is to be read on `q3x` | measured (headless) | `shot.mjs` (`body_sys:4`), `test-body.mjs` |
 | 3 to 4 calls, 28,456 to 55,076 triangles | an organ brought out (its own model, the heart 1,836 triangles): out whole 3 calls (scan, ghosts, it); half-way with a system alone 4 | measured (headless) | `test-body.mjs` (`body_focus` 0.5), `shot.mjs` (`body_focus:1`) |
 | not measured | frame time and GPU busy on `q3x` (the scan's 52,394 points with their blending, the ghosts' see-through layer over the figure, the organ brought out near the head), a worn headset, sound | - | - |
+
+## The zoom across scales (9 December 2026)
+
+The zoom starter (`template-zoom`, S4: `zoomSet` on `ZOOMK`, its levels the globe parts' `globeSet`, `bodySet`, `cellSet`
+and two `protSet`s) counted headless only, in software graphics (a page at 960x600 on a copy stamped a release higher, one
+frame's calls and triangles read off three.js's `renderer.info` at each moment; `tools/engine/test-zoom.mjs` for the
+zoom's own draws). The zoom draws at most two levels at once (`ZOOMK.weights`; the chain refuses three), so a frame costs at
+most the two levels of a hand-over and two draws of its own; what a frame costs on a Quest is not measured yet (no headset
+was used for S4).
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 1 call, 960 triangles; 1 call, 2 triangles | the zoom's own: the canvas (a sphere about the focus seen from inside, drawn first, writing no depth, shown only between levels) and the scale bar (one quad, its label from a canvas of 54 round lengths made once: a frame writes uniforms only) | measured (headless) | `test-zoom.mjs`, "the counts" |
+| 4 to 5 calls, 44,000 triangles | the Earth whole and near (the globe parts' sphere, glow and land, and the bar) | measured (headless) | the starter at 2 s and 10 s |
+| 3 calls, 962 triangles | between levels: the canvas and the bar alone (the Earth gone by a 50 km view, the person not yet in until about 290 m; again from 23 cm to 3 mm, and around 2 µm) | measured (headless) | the starter at 14, 17.5, 47 and 62 s |
+| 4 to 6 calls, 16,400 to 18,900 triangles | the person (the scan and the organs, the liver selected), and going as the cell comes | measured (headless) | the starter at 22 to 44 s |
+| 6 calls, 10,800 triangles; 15 calls, 35,700 | the cell coming in over the canvas; the cell whole (`CELLD`'s 12 draws at detail 0.5 and its proteins) | measured (headless) | the starter at 49.5 and 53 s |
+| 4 to 8 calls, 480 to 161,800 triangles | the proteins' crowd coming in (far balls), then whole at a 100 nm view (`MOLC` at its own levels: 488 of 600 molecules as middle surfaces) | measured (headless) | the starter at 64 and 66.5 s |
+| 14 calls (19 at most), 390,000 triangles | the hand-over to one protein: the crowd at a 25 nm view (500 middle, 100 near) and the protein in its middle; the starter's heaviest moment on a page, as S2's crowd "inside" (387 k triangles, 8.34 ms, GPU 82 % on `q3x`, above). In a headset the crowd goes sooner (its level's `outXR: [-0.1, 0.2]`: gone by a 35 nm view, about 68.7 s), so this moment is not drawn together there; not measured on a headset (`bench whole`, 66 to 72 s, before the starter is called done) | measured (headless, page) | the starter at 69 s |
+| 3 calls, 6,560 triangles | one protein alone at its true size (each residue a ball) | measured (headless) | the starter at 73 s |
+| not measured | frame time and GPU busy on `q3x` at each hand-over (two levels at once, the canvas's full-screen fill, the crowd as the camera nears it), a worn headset (each level gone sooner there, `outXR`), the canvas's pattern (its octaves faded by `fwidth`, seen in software graphics only), sound | - | - |

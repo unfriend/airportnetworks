@@ -573,3 +573,12 @@ the browser traces rule out main-thread garbage, compile, decode and uploads as 
 and 18.7 KB a frame) are as high as q3x's before v355, with the current exposome package (fingerprint 31c57252 in the job):
 one run, unresolved. A slip to know: both measuring agents shared one scratch folder and four of q3u's cold opens went to
 q3x; they were redone on q3u and not counted. Next brief: one scratch folder an agent.
+
+**17:35.** S4, the zoom across scales as a standard, done: workflow `wf_766e770d-57e` (1.15M tokens: a reading of Scale Trotter
+and the dive and zoom stories, one Opus builder, three reviewers, a fix round of thirteen findings, a verifier) on `std-zoom`
+(a0a22dc8, 65f8080a), merged into `dev` and released as **networks-v357**: v356 had gone out first without the zoom parts, so
+their floor moved from 356 to 357 (`story.mjs`, the docs). `ZOOMK`, `zoomSet` and the Zoom tab (groups `@zoom-data`, `@zoom`,
+`@zoom-pane`), the starter `tools/packages/template-zoom/` (`new.mjs <key> --zoom`: the Earth, a person in Vienna, a liver cell, a
+protein crowd, one protein; 82 s). test-zoom 75/75, test-groups 149/149, test-new 303/303 (no browser), every build unchanged.
+Not yet: the starter's page check and a headset run (the heaviest moment counted headless: about 390,000 triangles at the crowd's
+hand-over to one protein, 66 to 72 s). Next: measure a story from the starter on both Quest 3s, as S3's body was (part 52).

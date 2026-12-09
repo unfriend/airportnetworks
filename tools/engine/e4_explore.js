@@ -1315,3 +1315,119 @@ function choosePick(p) {
   if (typeof sfxAct === 'function') sfxAct('pick', p.body, null);
   renderAll();
 }
+//#part zoomOk
+// ======================================================== THE ZOOM TAB (S4) ==
+// (S4, 9 December 2026; tools/engine/SPEC.md, "The zoom across scales (S4)") a zoom story's Zoom tab, the group @zoom-pane:
+// the levels as chips (each takes the view there, gliding at a scale's pace), the view's size as a slider (its words the
+// scale bar's, km to nm), what is across the view now, the thing selected on the level on show and how to select one, and
+// the things picked, pointed at and pressed on the largest level on show (four pick parts in place of @explore-std's stubs,
+// which the story drops: -STEP -pickWith -pickPos -pickText -choosePick, writing its STEP). Its fields, each optional (the
+// tab shows a control only where its field is in XDEF): zoomZ (num: the view's size, log10 of metres; param '<set>_z') and
+// zoomSel (int[]: [level, thing], [-1, -1] none; param zoomSelP: the level's own selection param, <level>_sel, the others'
+// -1), outcomes both, so a shared room sees one view and one selection. One zoom set a story's tab: the first of SET_ORDER
+// that is one (zoomSet). The rows' words are the engine's, in English (as the Cell, Protein and Body tabs'), the levels'
+// names their data's
+// zoomOk: the tests of the Zoom tab's fields, for XDEF's ok: a view's size within any zoom's (1e-12 m to 1e9 m), a
+// selection [level, thing] of whole numbers (-1 none). They cannot know the story's levels (XDEF is read before the set is
+// made): a level past the last, or a thing past its level's, counts as none in the set and in zoomRows
+const zoomOk = {
+  z: v => typeof v === 'number' && isFinite(v) && v >= -12 && v <= 9,
+  sel: v => Array.isArray(v) && v.length === 2 && v.every(x => Number.isInteger(x)) && v[0] >= -1 && v[0] < 32 && v[1] >= -1 && v[1] < 1e6,
+};
+//#part zoomOf
+// (S4) the zoom set the Zoom tab drives: the first of SET_ORDER that is a zoom set -> its zoomv (zoomSet), or null (an
+// indexed loop: asked each frame of explore mode, zoomSelP and zoomTick)
+const zoomOf = () => { for (let i = 0; i < SET_ORDER.length; i++) { const s = GL.sets && GL.sets[SET_ORDER[i]]; if (s && s.zoomv) return s.zoomv; } return null; };
+//#part zoomSelP
+// (S4) zoomSel's param (XDEF's param: v => zoomSelP(v)): the level's own selection param set to the thing, every other
+// level's to -1 (one object kept: no object a frame)
+const zoomSelP = v => {
+  const z = zoomOf(), o = zoomSelP.o || (zoomSelP.o = {});
+  if (!z) return o;
+  for (let i = 0; i < z.n; i++) { const q = z.sel(i); if (q) o[q] = v && v[0] === i ? v[1] : -1; }
+  return o;
+};
+//#part zoomPress
+// (S4) a level's chip pressed: the view taken there (its home, gliding at a scale's pace), set by hand
+function zoomPress(i) {
+  const v = zoomOf();
+  if (!v || !xOf('zoomZ')) return;
+  xSet('zoomZ', +v.home(i).toFixed(2), true);
+  if (typeof sfxAct === 'function') sfxAct('step', v.key, null);
+  renderAll();
+}
+//#part zoomRows
+// (S4) the Zoom tab's rows, for PANES: { zoom: zoomRows } (or () => [...zoomRows(), ...rows of the story's own]): the levels
+// as chips where XDEF has zoomZ (the largest on show lit), the slider zoomZ as a field row, what is across the view now,
+// then the thing selected (its name and words) where XDEF has zoomSel, else how to select one
+function zoomRows() {
+  const v = zoomOf();
+  if (!v) return [{ sub: 'The zoom is being made...', px: 24, lh: 34, lines: 2 }];
+  const out = [], top = v.top();
+  if (xOf('zoomZ')) {
+    out.push({ head: 'Go to', chips: v.levels.map((o, i) => ({ id: 'zoom:' + o.key, label: o.name, on: i === top, act: () => zoomPress(i) })), px: 22, h: 46, gap: 12 });
+    if (NUM.zoomZ) out.push({ field: 'zoomZ' });
+  }
+  out.push({ sub: `Across the view: ${v.words()}`, px: 22, lh: 30, lines: 1, gap: 4 });
+  const s = xOf('zoomSel') ? X.zoomSel : null, ok = s && s[0] >= 0 && s[0] < v.n && v.canSel(s[0], s[1]);
+  const w = ok ? v.text(s[0], s[1], -1) : null;
+  if (w && w[0]) out.push({ sub: `Selected: ${w[0]} - ${w[1]}`, px: 22, lh: 30, lines: 3, gap: 12 });
+  else out.push({ sub: xOf('zoomSel') ? 'Point at something for its name; press it to select it.' : 'Point at something for its name.', px: 22, lh: 30, lines: 2, gap: 12 });
+  return out;
+}
+//#part zoomTick
+// (S4) the Zoom tab kept up to date while the view moves by itself (explore mode's glide after a chip or the slider, or a
+// shared room's view arriving: the words across the view and the chip lit change, the tab's fields do not), from the
+// story's exploreMore (function exploreMore() { zoomTick(); }, or a line in its own), each frame of explore mode. What the
+// tab shows of the view is kept (ZOOMW: the view to a two-hundredth of a decade, the level on show, when it was taken),
+// taken again at once when the level on show changes or the glide has come to rest, else at most four times a second;
+// each time it changes the page's panes are written again (renderAll; not in a headset) and the headset's panel signature
+// changes (zoomPanelSig, the story's sigMainXS), so its panel is drawn again at most as often, never a frame. Numbers
+// only: no string or object a frame
+const ZOOMW = [NaN, -2, 0];
+function zoomTick() {
+  const v = zoomOf();
+  if (!v) return;
+  const q = Math.round(v.now() * 200), top = v.top(), t = performance.now();
+  if (q === ZOOMW[0] && top === ZOOMW[1]) return;
+  if (top === ZOOMW[1] && v.moving() && t - ZOOMW[2] < 250) return;
+  ZOOMW[0] = q; ZOOMW[1] = top; ZOOMW[2] = t;
+  if (!(typeof XR !== 'undefined' && XR.on)) renderAll();
+}
+//#part zoomPanelSig
+// (S4) the headset's panel signature's part for the Zoom tab (sigMainXS: const sigMainXS = () => zoomPanelSig();): what
+// zoomTick keeps of the view, one array (sigMainX copies it out at once)
+const zoomPanelSig = () => ZOOMW;
+//#part zoomSig
+// (S4) the story's pickSig (pickMemo, e5_xr.js): what a pick reads beyond the ray and the sets' matrices (the scene on show,
+// the view's size, the largest level on show and that level's own), so a still ray over a still zoom is not tested again
+// each frame; no zoom set yet, or a level with no memo key of its own (a cell): test the ray. A story with a pickSig of its
+// own drops it (-zoomSig) and calls zoomOf().sig(out) in its own
+function pickSig(out) { const v = zoomOf(); if (!v) return false; out.push(X.scene); return v.sig(out); }
+//#part pickWith~6
+// (S4) what a ray (a THREE.Raycaster in world coordinates) points at on the largest level on show in explore mode ({ zoom,
+// lv (the level), it (the thing: an organ, a protein, a molecule; -1 a protein shown alone), c (its copy, ball or kind) }),
+// or null; no ray distance (the headset's tip keys on the pick's JSON: S1's reason)
+function pickWith(rc) {
+  const v = zoomOf();
+  if (!v || APP.mode !== 'explore' || X.scene !== v.key) return null;
+  const h = v.hit(rc);
+  return h ? { zoom: v.key, lv: h.lv, it: h.it, c: h.c } : null;
+}
+//#part pickPos~6
+// (S4) where a pick is, in the zoom set's frame (the headset's ray and tip): its thing's middle, where its level stands now
+function pickPos(p) { return p && p.zoom ? GL.sets[p.zoom].zoomv.pos(p.lv, p.it, p.c) : null; }
+//#part pickText~6
+// (S4) a pick's tip: the thing's name, then its words (its level's set says them)
+const pickText = p => (p && p.zoom ? GL.sets[p.zoom].zoomv.text(p.lv, p.it, p.c) : ['', '']);
+//#part choosePick~6
+// (S4) a pick clicked or pressed: its thing selected (zoomSel, by hand), or none when it was; a thing its level does not
+// select (a protein shown alone) is not
+function choosePick(p) {
+  const v = p && p.zoom ? GL.sets[p.zoom].zoomv : null;
+  if (!v || !xOf('zoomSel') || !v.canSel(p.lv, p.it)) return;
+  const s = X.zoomSel, same = s && s[0] === p.lv && s[1] === p.it;
+  xSet('zoomSel', same ? [-1, -1] : [p.lv, p.it], true);
+  if (typeof sfxAct === 'function') sfxAct('pick', p.zoom, null);
+  renderAll();
+}

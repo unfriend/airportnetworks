@@ -1,0 +1,16 @@
+{
+  "version": "networks-v357",
+  "date": "2026-12-09",
+  "new": [
+    "For story authors: a new starter for a zoom across scales. One smooth zoom goes from the whole Earth down to a person, one of their cells, a crowd of proteins and a single protein at its true size, with a scale bar always on screen.",
+    "At most two levels are drawn at once, and the zoom can be scrubbed back and forth like any story. A new Zoom tab has a chip for each level, a slider for the view's size, and shows what you have picked.",
+    "No existing story changes: the dive and the one-thread zoom keep their own way for now."
+  ],
+  "test": [
+    "The zoom parts' own test (75 checks), the starters' test, the groups' test, and every story's build checked unchanged."
+  ],
+  "untested": [
+    "A story made from the zoom starter has not been played in a headset yet: frame time at the hand-overs, the scale bar's reading and the comfort of the zoom's pace.",
+    "The starter's page check in a browser, the Zoom tab with a controller, and the zoom in a shared room on real devices."
+  ]
+}

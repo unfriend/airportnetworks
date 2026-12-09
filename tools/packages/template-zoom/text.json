@@ -1,0 +1,95 @@
+{
+  "about": "The story's words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/engine/SPEC.md, \"Translations as data (T1)\"; tools/packages/AUTHORING.md, section 15). The first language is the one the story is written in. A language more: add its code to langs and its words to every key (the build refuses a key without it); a second language shows a switch on the panel, page and headset alike. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, lbl.* a label's words ({lbl.place} in a timeline label), x.* a control's; {0}, {1} ... are the numbers and names the story fills in. The Zoom tab's own rows (the levels' chips, what is across the view, the thing selected) are the engine's words, the levels' names the zoom's (sets/zoom.js), the things' names and words their data's.",
+  "langs": [
+    "en"
+  ],
+  "strings": {
+    "ch.title": {
+      "en": "The Earth"
+    },
+    "ch.body": {
+      "en": "A person"
+    },
+    "ch.cell": {
+      "en": "A cell"
+    },
+    "ch.prot": {
+      "en": "Proteins"
+    },
+    "ch.explore": {
+      "en": "Explore"
+    },
+    "title.lede": {
+      "en": "A zoom story, made from the zoom template"
+    },
+    "title.earth": {
+      "en": "The Earth, {0} across. The bar below says how much of it fits across the view."
+    },
+    "title.down": {
+      "en": "Down towards {0}: each power of ten, the bar steps from 5 to 2 to 1 and the view keeps going."
+    },
+    "title.credits": {
+      "en": "Made with the app's kit, engine and zoom parts. The globe is the network theory story's, the body the LBI tour's scan with the microanatomy story's organs, the cell and the proteins the shared parts'."
+    },
+    "body.title": {
+      "en": "A person"
+    },
+    "body.size": {
+      "en": "A person, about {0} tall, and {1} of the organs inside."
+    },
+    "body.into": {
+      "en": "Into the {0}."
+    },
+    "cell.title": {
+      "en": "A cell"
+    },
+    "cell.size": {
+      "en": "A {2} cell, about {0} across: some {1} of them would line up across a millimetre."
+    },
+    "cell.parts": {
+      "en": "{0} of its proteins, each where it is found in our cells."
+    },
+    "prot.title": {
+      "en": "Proteins"
+    },
+    "prot.crowd": {
+      "en": "A cube of the cell's inside, {0} a side, {1} powers of ten below the Earth: {2} molecules of {3} proteins, packed so that none overlaps."
+    },
+    "prot.one": {
+      "en": "One protein, {0}, about {1} at its longest: from its rough shape to each of its building blocks."
+    },
+    "explore.title": {
+      "en": "Explore"
+    },
+    "explore.how": {
+      "en": "Pick a level to glide there, or slide the view's size; point at an organ, a protein or a molecule for its name, press it to select it."
+    },
+    "explore.go": {
+      "en": "Explore"
+    },
+    "lbl.place": {
+      "en": "<b>Vienna</b> · where we stand"
+    },
+    "lbl.into": {
+      "en": "<b>The liver</b> · where we go in"
+    },
+    "lbl.hero": {
+      "en": "<b>Ubiquitin</b> · one protein"
+    },
+    "tab.scenes": {
+      "en": "Scene"
+    },
+    "tab.scales": {
+      "en": "Zoom"
+    },
+    "scene.zoom": {
+      "en": "Zoom"
+    },
+    "scene.zoom.about": {
+      "en": "From the Earth to one protein. Pick a level or slide the view's size; point at something for its name; press it to select it."
+    },
+    "x.zoomZ": {
+      "en": "Across the view"
+    }
+  }
+}

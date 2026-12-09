@@ -205,6 +205,26 @@ export const GROUPS = {
     '// the organs picked, pointed at and pressed, in place of the four stubs',
     '//#use pickWith~5 pickPos~5 pickText~5 choosePick~5',
   ].join('\n') },
+  // e1_head: the zoom's data half (S4, 9 December 2026), 1 part: a chain of levels across scales, which are drawn at a view's
+  // size and how much (two at most), where each stands, the root's tilt, the scale bar's round length and words, a
+  // timeline's pace and explore mode's glide (ZOOMK); no three.js, so Node tests run it
+  'zoom-data': { area: 'e1_head', text: '//#use ZOOMK' },
+  // e2_scene: the zoom as a story's set (S4), 11 parts: the build budget and the card's warm-up for the hidden levels (BUILD,
+  // buildMs, buildTurn, PRIME, primeCheck, primeStep: a story whose updateSets~3 takes them already drops them here, -BUILD
+  // ...), a level's own kit (zoomKit), the canvas and the scale bar (zoomDraw), the making in the load's steps (zoomPrep,
+  // zoomMake) and the set (zoomSet: its levels' sets in holders, faded and placed by Z, seekable); needs @zoom-data and the
+  // groups of the levels' own sets (@globe-look with globeSet and globePrep, @body, @cell, @prot ...)
+  zoom: { area: 'e2_scene', text: '//#use BUILD buildMs buildTurn PRIME primeCheck primeStep zoomKit zoomDraw zoomPrep zoomMake zoomSet' },
+  // e4_explore: a zoom story's Zoom tab (S4), 12 parts: its fields' tests, the zoom set, the selection's param, a level's chip
+  // pressed, the rows, the tab kept up to date while the view glides and the headset panel's signature for it (the story's
+  // exploreMore calls zoomTick, its sigMainXS is zoomPanelSig), the pick's memo key (pickSig) and the things picked, pointed
+  // at and pressed on the largest level on show (four parts in place of @explore-std's stubs, which the story drops with
+  // STEP: -STEP -pickWith -pickPos -pickText -choosePick)
+  'zoom-pane': { area: 'e4_explore', text: [
+    '//#use zoomOk zoomOf zoomSelP zoomPress zoomRows zoomTick zoomPanelSig zoomSig',
+    '// the things picked, pointed at and pressed, in place of the four stubs',
+    '//#use pickWith~6 pickPos~6 pickText~6 choosePick~6',
+  ].join('\n') },
 };
 
 const USE = /^\/\/#use (.+)$/;

@@ -2,32 +2,32 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
-- 221: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (34.4 KB)
-- 526: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 566: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 638: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 660: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 708: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 731: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 778: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 808: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 856: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 920: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 999: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1103: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1189: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1272: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1341: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1391: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1445: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1519: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1573: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1600: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1673: Draw lab (`packages/drawlab/`, a hidden test bench) (4.4 KB)
-- 1713: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1766: A free head (v280 to v282) (3.8 KB)
-- 1803: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
-- 2054: From CLAUDE.md (6.4 KB)
+- 221: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (36.2 KB)
+- 542: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 582: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 654: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 676: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 724: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 747: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 794: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 824: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 872: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 936: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 1015: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1119: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1205: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1288: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1357: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1407: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1461: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1535: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1589: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1616: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1689: Draw lab (`packages/drawlab/`, a hidden test bench) (4.4 KB)
+- 1729: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1782: A free head (v280 to v282) (3.8 KB)
+- 1819: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
+- 2070: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -335,7 +335,7 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   panel lines named, `data-line`; its pulses and snaps kept as code; its sound cues now listed the data's first, then the code's,
   so an older hello copy's `cues` edits, kept by place, are dropped by their `was`), and airports in step 18 (97 placed
   events; what it works out stays code, its own `cam` and `buildCamera`). Every other story keeps its timeline as code, unchanged.
-  All the templates (`tools/packages/template/`, `template-globe/`; `template-net/` since V3, `template-cell/` since S1, `template-protein/` since S2, `template-body/` since S3) start on the data since 7 December 2026 (a `timeline.json`
+  All the templates (`tools/packages/template/`, `template-globe/`; `template-net/` since V3, `template-cell/` since S1, `template-protein/` since S2, `template-body/` since S3, `template-zoom/` since S4) start on the data since 7 December 2026 (a `timeline.json`
   each, an empty code argument; their timed state, pictures and panel the same as before: `tools/engine/SPEC.md`, "The
   templates"), so a story made from either does.
   Proof: hello's timed parts exactly as before, `same` 0.00% at every paused moment, `panelsame` 0; tests `node
@@ -405,6 +405,22 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   brought out to a spot and back, all seekable, picked by each model's pick spheres. No existing story moved (lbi, micro,
   ovary, pet, topo, zoom and dive keep their own). Counted headless only: 2 calls and 26,620 triangles for the starter's
   twelve organs with the scan, 4 at most; frame time on q3x not measured yet (`SPEC.md`, "The body (S3)"; `AUTHORING.md`, 18).
+- The zoom across scales as a standard (S4, 9 December 2026, floor 357): `new.mjs <key> --zoom` (`tools/packages/template-zoom/`);
+  `ZOOMK`, `zoomKit`, `zoomDraw`, `zoomPrep`, `zoomSet` (groups `@zoom-data`, `@zoom`, `@zoom-pane`; `tools/engine/zoomk.mjs` runs
+  `ZOOMK` in Node): one seekable zoom whose levels are sets of their own (the globe parts', `bodySet`, `cellSet`, two
+  `protSet`s: the Earth, a person at a place, a liver cell, a crowd of proteins, one protein at its true size), one value
+  moving it (`<k>_z`, log10 of the metres across the view), at most two levels drawn at once, each faded by its weight and
+  sooner in a headset (no `keepClear`: nothing moves for a head), the colour of a grown level's stuff round the view until
+  the next is whole (the canvas), the focus panned on the screen, a scale bar drawn in the scene (km to nm), the timeline's
+  pace and explore mode's glide tied to scale (half a decade a second at a ramp's peak, the build warns; 0.6 a second,
+  dive's), the Zoom tab with the view's size and the selection in `XDEF` (kept up to date while the view glides, at most
+  four times a second: `zoomTick` from the story's `exploreMore`, `zoomPanelSig` its `sigMainXS`). A zoom story takes
+  `updateSets~3`: its build turns and its sending to the card serve the hidden levels (each sent once, however far from
+  the view), and the zoom never calls `primeStep` itself; the shared levels are made whole in the load's steps. Taken from
+  dive and zoom without changing them (both keep their own). Counted headless only: at most 14 calls and about 390,000
+  triangles, at the hand-over from the crowd to one protein on a page (in a headset the starter's crowd goes sooner, so
+  the two are not drawn together there); frame time on q3x not measured yet (`SPEC.md`, "The zoom across scales (S4)";
+  `AUTHORING.md`, 19).
 - The standard story and its controls (F3, v338; F4, v341; F6, v344): the groups `@story-std`, `@story-end` and
   `@explore-std` (a story's `e3_story.js` and `e4_explore.js` keep only its content; one list of sets in `build.mjs`, from
   which the build writes `SET_ORDER`), `XDEF`'s `num` and `toggle` fields with the set `param` each drives (`CTL_PARTS`,
