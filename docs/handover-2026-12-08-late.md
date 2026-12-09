@@ -492,3 +492,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   every finding and the owner's sound rule. The body starter's measurement started on q3u (q3x is M5's), for part 52. The
   owner on row LB: "exposome is all good from my side, was just an idea a friend had": LB dropped, not built. Next in the
   order: row V5 (a selected node's neighbours' links, *when selected only*) beside M5's fixes.
+- **12:50** The body starter measured on q3u (headset runs part 52; q3x was M5's): 120 Hz in the whole story and every
+  view, the GPU 43 to 68 %, the fewest missed frames of the three starters; the defaults stay. Row V5 (a selected node's
+  neighbours' links) started as a workflow (`wf_597b4523-88b`: one Opus builder on branch `nv-v5`, three Sonnet
+  reviewers, one Opus fix round, a Sonnet check).
