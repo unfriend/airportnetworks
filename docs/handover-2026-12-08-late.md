@@ -538,3 +538,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   Headset runs part 53 (the garbage) and part 54 (the first system trace: no cause named yet). For the owner: pull `dev`
   and restart `fleet watch` again. Next: on q3x once it runs v355, the garbage census against v353, V5's `net.sel2` A/B
   near the eye, and a trace on the fixed reducer; then S4 beside HB's count.
+- **15:20** The owner asked for the helper's output straight into the relay (multiple choice: "All, --fix too", q3u
+  "q3u too"): raw system traces (compressed, behind the password, 7 days, every name; q3u included), preflight's table,
+  and preflight with or without `--fix` started from the cloud. Workflow `wf_77815fce-137` builds it (branch
+  `fleet-relay`, three reviews, a fix round, a check); tools only, the owner restarts `fleet watch` once after. Running
+  beside it: `wf_0aa094fa-124` (v355 measured on q3x; hidden balls counted, trial cuts, pictures for the owner) and
+  `wf_766e770d-57e` (row S4, the zoom across scales).
