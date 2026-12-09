@@ -3486,7 +3486,7 @@ most), `bar(W, frac, out)` (the longest round length within `frac` of a view `W`
 ### The zoom drawn: `zoomKit`, `zoomDraw`, `zoomPrep`, `zoomMake` and `zoomSet` (`e2_scene`, the group `@zoom`)
 
 - `zoomSet(K, ZOOM, '<k>')`, the set (`SETS.zoom = K => zoomSet(K, ZOOM, 'zoom')`): `ZOOM` is `{ levels, tilt, above, below,
-  canvas (false: none), ruler (false: none) }`, each level `ZOOMK.chain`'s fields with `make`, `prep` (its set's prep: a
+  canvas (false: none), ruler (false: none), warm (decades, 2 unsaid: the warm, below) }`, each level `ZOOMK.chain`'s fields with `make`, `prep` (its set's prep: a
   globe's land, a body's scan and models, the proteins' files and crowd) and `explore` (params of its own set's that
   explore mode sets after the set's own: the one protein stays shown, `{ mol_one: 1 }`). Its params: `<k>_z` (the view's
   size, the one value the timeline moves; the first level's home unsaid), `<k>_ruler` (the scale bar, 0 to 1), `<k>_canvas`
@@ -3522,6 +3522,25 @@ most), `bar(W, frac, out)` (the longest round length within `frac` of a view `W`
   of the 54 round lengths made once, so a frame writes uniforms only; `zoomDraw.drop()` frees it on the card, the zoom
   set's `dispose`). The canvas's pattern has three octaves a decade apart, each faded to its mean brightness where a pixel
   cannot hold it (`fwidth` of the direction): no moire, no shimmer as Z moves (seen in software graphics only).
+- The warm (9 December 2026, after v357's first-use hitches on both Quest 3s: the crowd's swap to one protein linked the
+  dithered surface and sent the protein's label in one frame, the body's arrival sent the organs' seven labels in one).
+  Nothing a level draws with is first compiled or first sent on the frame its weight rises. At the load, LOAD's `warm`
+  (`e7_app`) compiles each object's `userData.alt` too, the other materials it draws with (`protSet`'s hero surface carries
+  its dithered copy), its own material put back at once. While the story runs, a level within `ZOOM.warm` decades of Z
+  (2 unsaid; 0: none of this) of coming in, either way, or first on show (the load, a seek), is handed once to
+  `PRIME.warm(root)`, one level a frame: each material and alternate still without a program, compiled with the scene's
+  lights, and each texture not yet sent, whatever its size, queued for `primeStep`, one thing a frame (its large meshes
+  went at the load, `primeCheck`; small ones are left to their first frame: a few kilobytes, and some a story never shows).
+  `primeStep` carries the scene's lights, fog and environment in its own draws and compiles, as the frame that shows them
+  does (three.js r128 keys every program by the scene's light counts: its draws without lights had linked a second program
+  for each mesh it sent, nine at the starter's load, never used again). In a headset each level's labels are made ahead,
+  hidden, one a frame, while it is near (the zoom's labels carry `warm()`, `xrUpdate` makes them), and the story's timed
+  labels on the zoom from its start (`labelsAhead`; other stories' labels are made as they show, as before); `xrWarm`
+  compiles the shell's notes (a picture on both sides) in every story. Measured headless in the pretend Quest (the starter, 90 Hz): programs 31 at the
+  load and 31 at the end (before: 29, then 38 by the first frame, 40 at the end); from 20 to 28 s and from 61 to 70 s no
+  program linked and no picture sent (before: the note's link and eight pictures at 24.9 to 27.1 s, the surface's 6.2 ms
+  link at 68.7 s and the protein's label at 69.0 s), after a seek straight to 63 s too; the organs' labels made at 13.6 s,
+  one a frame (`test-zoom.mjs`, "the warm").
 
 ### The Zoom tab (`e4_explore`, the group `@zoom-pane`)
 

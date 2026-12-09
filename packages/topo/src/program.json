@@ -1,7 +1,7 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): program and own are fingerprints of the whole program and of the story's own text, comments and spaces left out. When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package's fingerprint.",
-  "program": "1f4de798fe48ecee",
-  "lines": 7738,
+  "program": "44e8e254e355ecab",
+  "lines": 7788,
   "own": "7fccc8223524cc16",
   "defaults": ["e5_xr"],
   "takes": ["lbi/body","micro/organs"],

@@ -64,7 +64,35 @@ function buildTurn(jobs, dt) {
 // frame (v137): its first frame on show otherwise uploads some 5 MB of textures and 20 MB of buffers at once. Each mesh
 // is drawn once, unseen, into a 1 x 1 target by a camera looking away from everything (frustum culling and the headset's view off for that draw), put back where
 // it was; a texture goes through renderer.initTexture. Any failure stops it for good; nothing else depends on it.
-const PRIME = { q: [], sc: null, cam: null, off: false };
+// (S4's warm, 9 December 2026) That draw carries the scene's lights, fog and environment, as the frame that shows it does:
+// three.js r128 keys every program by the scene's light counts, an unlit material's too, so a draw in a scene without
+// lights linked a second program for each mesh it sent (nine at the zoom starter's load, none of them ever used again).
+// PRIME.warm(root) queues what the card has not had of everything under root (a zoom's next level, a few decades before
+// its weight rises): each material without a program, and each of an object's userData.alt (the other materials it draws
+// with), compiled with the scene's lights (an item { o, m }), and each texture not yet sent, whatever its size; not its
+// meshes (the large ones are primeCheck's; a small one's buffers are a few kilobytes, and a level's meshes include some a
+// story never shows: drawing them all sent half a megabyte more at the starter's cell). Sent one a frame by primeStep; it
+// returns how many it queued
+const PRIME = { q: [], sc: null, cam: null, off: false,
+  warm(root) {
+    const r = GL.renderer;
+    if (PRIME.off || !r || !root || !root.traverse) return 0;
+    const P = r.properties, n0 = PRIME.q.length, seen = new Set();
+    const tex = t => {
+      if (!t || !t.isTexture || seen.has(t) || t.isCubeTexture || t.isDataTexture3D || t.isDataTexture2DArray || !(t.version > 0) || !t.image || t.image.complete === false) return;
+      seen.add(t);
+      if (P.get(t).__version !== t.version) PRIME.q.push(t);
+    };
+    root.traverse(o => {
+      if (!o.material || !o.geometry || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+      const ms = [].concat(o.material), alt = o.userData && Array.isArray(o.userData.alt) ? o.userData.alt.filter(m => m && m.isMaterial) : [];
+      for (const m of ms.concat(alt)) {
+        tex(m.map); for (const k in m.uniforms || {}) tex(m.uniforms[k].value);
+        if (!seen.has(m) && !P.get(m).currentProgram) { seen.add(m); PRIME.q.push({ o, m }); }
+      }
+    });
+    return PRIME.q.length - n0;
+  } };
 //#part primeCheck
 function primeCheck(s) {
   if (PRIME.off || s.primed || (s.idle && s.buildPend !== false) || !GL.renderer) return;
@@ -74,7 +102,7 @@ function primeCheck(s) {
     if (!o.material || !o.geometry || !(o.isMesh || o.isPoints || o.isLine)) return;
     const ms = [].concat(o.material);
     for (const m of ms) { tex(m.map); for (const k in m.uniforms || {}) tex(m.uniforms[k].value); }
-    if (ms.some(m => m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial)) return;   // (a lit built-in would link a program for this scene's lack of lights)
+    if (ms.some(m => m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial)) return;   // (a lit built-in: left to its first frame, as before the draw carried the scene's lights)
     const p = o.geometry.attributes.position;
     if (o.isInstancedMesh || (p && p.count > 3000)) PRIME.q.push(o);
   });
@@ -83,12 +111,22 @@ function primeCheck(s) {
 function primeStep(dt) {
   const r = GL.renderer;
   if (PRIME.off || !PRIME.q.length || !r || dt > 0.02) return;   // (only while frames come at 50 a second or better)
-  const o = PRIME.q.shift();
+  const o = PRIME.q.shift(), sc = PRIME.sc || (PRIME.sc = new THREE.Scene()), sl = GL.scene || null;
   try {
     if (o.isTexture) { r.initTexture(o); return; }
+    // (the scene's lights as its children, not moved there: each keeps its parent; its fog and environment)
+    sc.children = sl ? sl.children.filter(x => x.isLight) : [];
+    sc.fog = sl ? sl.fog : null; sc.environment = sl ? sl.environment : null;
+    if (!o.isObject3D) {   // (PRIME.warm's { o, m }: m compiled as o draws it, o's own material put back at once)
+      if (r.properties.get(o.m).currentProgram) return;
+      const ob = o.o;
+      sc.children.push({ traverse: f => { const m0 = ob.material; ob.material = o.m; try { f(ob); } finally { ob.material = m0; } }, traverseVisible() {} });
+      r.compile(sc, GL.camera);
+      return;
+    }
     const par = o.parent;
     if (!par || [].concat(o.material).some(m => !(r.properties.get(m).currentProgram))) return;   // (no program yet: drawing it would link one here)
-    const rt = r.primeRT || (r.primeRT = new THREE.WebGLRenderTarget(1, 1)), sc = PRIME.sc || (PRIME.sc = new THREE.Scene());
+    const rt = r.primeRT || (r.primeRT = new THREE.WebGLRenderTarget(1, 1));
     let cam = PRIME.cam;
     if (!cam) { cam = PRIME.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 10); cam.position.set(0, 1e5, 0); cam.lookAt(0, 2e5, 0); cam.updateMatrixWorld(); }   // (looking away from everything: all clipped, nothing shaded)
     const vis = o.visible, cull = o.frustumCulled, mw = o.matrixWorld.clone(), was = r.getRenderTarget(), xr = r.xr.enabled, ar = r.autoClear;
@@ -99,6 +137,7 @@ function primeStep(dt) {
       sc.remove(o); par.add(o); o.visible = vis; o.frustumCulled = cull; o.matrixWorld.copy(mw);
     }
   } catch (e) { PRIME.off = true; PRIME.q.length = 0; console.warn('prime: stopped', e); }
+  finally { sc.children = []; sc.fog = null; sc.environment = null; }
 }
 //#part STRIP_FIT
 // on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
@@ -4695,6 +4734,7 @@ function protSet(K, O, name) {
       surf.setMatrixAt(0, new T.Matrix4().makeScale(H.q.scale, H.q.scale, H.q.scale).setPosition(H.q.off[0] - cen[0], H.q.off[1] - cen[1], H.q.off[2] - cen[2]));
       surf.instanceColor = new T.InstancedBufferAttribute(new Float32Array(fc[i]), 3);
       surf.frustumCulled = false; surf.visible = false; surf.name = k + ':hero:' + p.key + ':surface';
+      surf.userData.alt = [dith];   // (the other material it draws with, compiled with it: LOAD's warm, PRIME.warm)
       hg.add(surf);
     }
     return { i, m, B, nF, nN, nCh, chFirst, chLast, chMid, surf, whole, dith, s0: heroR / H.radius, tris: surf ? H.looks.surface[0].t : 0, lc: -2, lf: -1, ln: -1 };
@@ -5698,10 +5738,11 @@ function zoomPrep(O, ms) {
 function zoomMake(d) { const k = zoomKit(), s = d.make(k); s.kit = k; return s; }
 //#part zoomSet
 // (S4) one zoom across scales as a story's set: SETS.zoom = K => zoomSet(K, ZOOM, 'zoom'), its prep zoomPrep (above). ZOOM:
-// { levels: [...], tilt, above, below, canvas (false: none), ruler (false: none) }; each level is ZOOMK.chain's (key, size,
-// unit, globe, place, at, origin, turn, focus, canvas, in, out, outXR, name) with make (K => a set: globeSet, bodySet,
-// cellSet, protSet or a story's own, its key the level's), prep (its prep, if it has one) and explore (params of its own
-// set's that explore mode sets after the set's own explore: a protein shown alone keeps its hero, { mol_one: 1 }); at and
+// { levels: [...], tilt, above, below, canvas (false: none), ruler (false: none), warm (decades, 2: the warm, in update) };
+// each level is ZOOMK.chain's (key, size, unit, globe, place, at, origin, turn, focus, canvas, in, out, outXR, name)
+// with make (K => a set: globeSet, bodySet, cellSet, protSet or a story's own, its key the level's), prep (its prep, if
+// it has one) and explore (params of its own set's that explore mode sets after the set's own explore: a protein shown
+// alone keeps its hero, { mol_one: 1 }); at and
 // focus may name an anchor of the level before (at) or of the level itself (focus), and unit may be a function of the
 // level's made set (s => metres: a hero at its true size, its radius read off its file), each read once the sets are made
 // (size stays a number: the slider's ends are read off the sizes before any set is made). The set (k its key): params <k>_z
@@ -5812,8 +5853,11 @@ function zoomSet(K, O, name) {
   });
   // each level's labels, faded with it
   const labels = [];
-  S_.forEach((s, i) => { for (const L of s.labels || []) if (typeof L.at === 'string') labels.push(Object.assign({}, L, { at: s.key + '.' + L.at, alpha: S => F.w[i] * (L.alpha ? L.alpha(S) : 1) })); });
+  S_.forEach((s, i) => { for (const L of s.labels || []) if (typeof L.at === 'string') labels.push(Object.assign({}, L, { at: s.key + '.' + L.at, alpha: S => F.w[i] * (L.alpha ? L.alpha(S) : 1), warm: () => NR[i] === 1 })); });
   const xrOn = () => !!(typeof GL !== 'undefined' && GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting);
+  // (S4's warm) a level within ZW decades of Z of coming in, either way, or on show (NR); each level sent to the card whole
+  // once (WM), the first frame it is near
+  const ZW = O.warm === undefined ? 2 : Math.max(0, +O.warm || 0), NR = new Uint8Array(n), WM = new Uint8Array(n);
   function place(Z) {
     ZOOMK.weights(Z, xrOn(), F); ZOOMK.frames(Z, F);
     now.tl = ZOOMK.tilt(Z, F.tilt); now.z = Z;
@@ -5846,6 +5890,31 @@ function zoomSet(K, O, name) {
       // (one build slice a frame between the hidden levels, the frame's (buildMs), never beside another set still building;
       // GL.jobPend is updateSets' own: pageBusy asks the zoom's idle; the story's updateSets~3 sends things to the card)
       if (jobs.length && !others()) turn(jobs, dt, typeof buildMs === 'function' ? buildMs(dt) : 2);
+      // (S4's warm, 9 December 2026) a level a few decades from coming in, either way (ZW of Z: the view at a scale's pace
+      // takes seconds over them), or first on show (the load, a seek): PRIME.warm queues each material and alternate
+      // (userData.alt) still without a program, compiled with the scene's lights, and each texture not yet sent, whatever its
+      // size, sent one a frame by the story's primeStep (updateSets~3); one level a frame, each once (its large meshes went
+      // at the load, primeCheck). Its labels are made ahead in a headset meanwhile (warm: NR; the story's timed labels on the
+      // zoom from its start, labelsAhead; xrUpdate), and the zoom's own canvas and bar queued at its first frame. A level's
+      // first frame on show then links nothing and sends no picture: at v357 the starter's swap from the crowd to its one
+      // protein linked the dithered surface and sent the protein's label there, its body the organs' seven labels, in one
+      // frame each on both Quest 3s
+      if (ZW > 0) {
+        const xr = xrOn();
+        for (let i = 0; i < n; i++) {
+          const o = F.L[i], wo = xr ? o.outXR : o.out, hi = i ? o.L - o.in[0] : Infinity, lo = i < n - 1 ? o.L - wo[1] : -Infinity;
+          NR[i] = F.w[i] > 0.003 || (G.z > hi ? G.z - hi : G.z < lo ? lo - G.z : 0) < ZW ? 1 : 0;
+        }
+        if (typeof PRIME !== 'undefined' && PRIME.warm && typeof GL !== 'undefined' && GL.renderer) {
+          if (!now.cw) { now.cw = true; if (cv) PRIME.warm(cv); if (rl) PRIME.warm(rl); }
+          for (let i = 0; i < n; i++) {
+            const s = S_[i];
+            if (!NR[i] || WM[i] || (s.idle && s.buildPend !== false && F.w[i] <= 0.003)) continue;   // (one still building: once it is whole)
+            WM[i] = 1; PRIME.warm(s.group);
+            break;
+          }
+        }
+      }
       // the canvas: the one transition under way, its level's colour; the pattern a decade a turn of Z
       if (cv) {
         let c = 0, j = -1;
@@ -5866,6 +5935,7 @@ function zoomSet(K, O, name) {
       }
     },
     anchors, labels,
+    labelsAhead: ZW > 0,   // (S4's warm: the story's timed labels on the zoom made in a headset from its start, one a frame, xrUpdate)
     cam: { default: [0, 8, 3.5, 0, 0, 0], side: [70, 6, 3.5, 0, 0, 0], top: [0, 75, 3.5, 0, 0, 0] },
     controls: [{ key: 'view', label: 'View', options: [['default', 'Front'], ['side', 'Side'], ['top', 'Above']] }],
     // (one answer kept, filled by an indexed loop: each frame of explore mode reads it at once; each level's explore gives

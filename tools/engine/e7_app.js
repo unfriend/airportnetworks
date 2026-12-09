@@ -287,7 +287,10 @@ function loadStep() {
 //#part warm
 // shaders compiled now, so a set's first appearance does not stall the story: each material once (LOAD.seen), with
 // the scene's lights as when it is drawn (renderer.compile on a stand-in scene that holds the lights and one object,
-// not its children), until a slice has taken 50 ms; true while some are left
+// not its children), until a slice has taken 50 ms; true while some are left. (S4's warm, 9 December 2026) An object's
+// userData.alt, the other materials it draws with (protSet's hero surface while it fades: its dithered copy), compiled
+// with it too, its own material put back at once: one no object held at the load was linked the first frame it drew
+// (the zoom starter's one protein at 68.7 s)
 function warm(root) {
   const t0 = performance.now();
   if (!LOAD.warm) {
@@ -295,14 +298,20 @@ function warm(root) {
     root.traverse(o => {
       const id = o.material && [].concat(o.material).map(m => m.uuid).join() + (o.isInstancedMesh ? 'i' : '') + (o.isSkinnedMesh ? 's' : '');
       if (id && !LOAD.seen.has(id)) { LOAD.seen.add(id); list.push(o); }
+      const alt = o.material && o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [];   // (an array of materials only: a model's own extras may say alt)
+      for (const m of alt) {
+        if (!m || !m.isMaterial) continue;
+        const ia = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.isSkinnedMesh ? 's' : '');
+        if (!LOAD.seen.has(ia)) { LOAD.seen.add(ia); list.push({ o, m }); }
+      }
     });
     LOAD.warm = { list, i: 0, sc: new THREE.Scene() };
   }
   const W = LOAD.warm, lights = GL.scene.children.filter(o => o.isLight);
   try {
     while (W.i < W.list.length && performance.now() - t0 < 50) {
-      const o = W.list[W.i++];
-      W.sc.children = lights.concat({ traverse: f => f(o), traverseVisible() {} });
+      const e = W.list[W.i++], o = e.isObject3D ? e : e.o;
+      W.sc.children = lights.concat({ traverse: e.isObject3D ? f => f(o) : f => { const m0 = o.material; o.material = e.m; try { f(o); } finally { o.material = m0; } }, traverseVisible() {} });
       GL.renderer.compile(W.sc, GL.camera);
     }
   } catch (e) { W.i = W.list.length; /* compiled on first use instead */ }

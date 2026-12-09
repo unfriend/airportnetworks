@@ -2141,6 +2141,17 @@ tissue between the organ and the cell. The starter shows only the canvas from ab
 3 mm and around 2 µm; dive fills such gaps with its region, city, park and picnic, its liver and lobule. A set beside the
 zoom places itself at its anchors, `anchorOf('zoom', 'body.liver')`.
 
+Nothing a level draws with waits for its first frame on show (9 December 2026, after the starter's two first-use hitches
+on both Quest 3s at v357: the crowd's swap to one protein linked a shader and sent a label in one frame, the body's
+arrival sent the organs' seven labels in one). The zoom does it for you: every material is compiled in the load, the
+other materials an object switches to with them (give an object of a level of your own its switch-to materials as
+`userData.alt = [...]`, as `protSet`'s hero surface carries its dithered copy); a level about two decades of the view from
+coming in has its pictures sent and anything still uncompiled compiled, one thing a frame; in a headset its labels are
+made then, hidden, one a frame, and the story's timed labels on the zoom from the start. `ZOOM.warm` is that distance in
+decades of the view (2 unsaid; 0 turns it off). Headless in the pretend Quest the starter now links no shader after its
+first frame and sends no picture from 20 to 28 s or from 61 to 70 s (`tools/engine/SPEC.md`, "The zoom drawn", the warm);
+what the two moments cost on a worn Quest 3 is the bench's to say (`bench.mjs whole <key>`).
+
 The set harness draws it alone: `node tools/engine/shot.mjs <key> zoom --p zoom_z:0.6,body_org:7,body_names:1` (the
 person, the scale bar at 1 m), `--p zoom_z:-4.6,cell_org:10,cell_prot:1` (the cell, at 10 µm). Pictures of the story come
 from `node tools/packages/check.mjs packages/<key> --load --shots <dir>`. Counted headless, the zoom's own draws are two
