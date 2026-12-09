@@ -392,7 +392,8 @@ void main() { gl_FragColor = vec4(litC(vC, normalize(vN), normalize(vV), normali
   const visOf = (from, until) => prog(ageNow, from - 1.5, from + 1.5) * (1 - prog(ageNow, until - 1.5, until + 1.5));
 
   // ------------------------------------------------------------- update
-  const hi = [0, 0, 0, 0, 0, 0];
+  // (the lists the frame walks, made once: plan row M2b, the explore-mode stall)
+  const hi = [0, 0, 0, 0, 0, 0], HIM = [solidMat, glassMat, organMat, wedgeMat, thecaMat];
   function update(S, t, dt) {
     if (!built) step(K.showMs(dt, 4));
     const g = smooth(clamp(S.organ_grow, 0, 1)), age = clamp(S.organ_age, 20, 70), open = smooth(clamp(S.organ_open, 0, 1)), body = clamp(S.organ_body, 0, 1);
@@ -413,8 +414,8 @@ void main() { gl_FragColor = vec4(litC(vC, normalize(vN), normalize(vV), normali
     pelvis.visible = partner.visible = pa > 0.01;
     // picked out: follicles, scars, vessels, the corpus luteum (the poster's colors), the rest dims
     hi[VES] = clamp(S.organ_vessel, 0, 1); hi[ALB] = clamp(S.organ_albicans, 0, 1); hi[FOL] = clamp(S.organ_follicle, 0, 1); hi[LUTK] = clamp(S.organ_luteum, 0, 1);
-    const dim = 0.45 * Math.max(...hi);
-    for (const m of [solidMat, glassMat, organMat, wedgeMat, thecaMat]) L.setHi(m, hi, dim);
+    const dim = 0.45 * Math.max(hi[0], hi[1], hi[2], hi[3], hi[4], hi[5]);
+    for (const m of HIM) L.setHi(m, hi, dim);
     spMat.uniforms.uHiF.value = hi[FOL]; spMat.uniforms.uS.value = ovary.scale.x;
   }
 

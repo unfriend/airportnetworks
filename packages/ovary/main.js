@@ -1468,7 +1468,8 @@ void main() { gl_FragColor = vec4(litC(vC, normalize(vN), normalize(vV), normali
   const visOf = (from, until) => prog(ageNow, from - 1.5, from + 1.5) * (1 - prog(ageNow, until - 1.5, until + 1.5));
 
   // ------------------------------------------------------------- update
-  const hi = [0, 0, 0, 0, 0, 0];
+  // (the lists the frame walks, made once: plan row M2b, the explore-mode stall)
+  const hi = [0, 0, 0, 0, 0, 0], HIM = [solidMat, glassMat, organMat, wedgeMat, thecaMat];
   function update(S, t, dt) {
     if (!built) step(K.showMs(dt, 4));
     const g = smooth(clamp(S.organ_grow, 0, 1)), age = clamp(S.organ_age, 20, 70), open = smooth(clamp(S.organ_open, 0, 1)), body = clamp(S.organ_body, 0, 1);
@@ -1489,8 +1490,8 @@ void main() { gl_FragColor = vec4(litC(vC, normalize(vN), normalize(vV), normali
     pelvis.visible = partner.visible = pa > 0.01;
     // picked out: follicles, scars, vessels, the corpus luteum (the poster's colors), the rest dims
     hi[VES] = clamp(S.organ_vessel, 0, 1); hi[ALB] = clamp(S.organ_albicans, 0, 1); hi[FOL] = clamp(S.organ_follicle, 0, 1); hi[LUTK] = clamp(S.organ_luteum, 0, 1);
-    const dim = 0.45 * Math.max(...hi);
-    for (const m of [solidMat, glassMat, organMat, wedgeMat, thecaMat]) L.setHi(m, hi, dim);
+    const dim = 0.45 * Math.max(hi[0], hi[1], hi[2], hi[3], hi[4], hi[5]);
+    for (const m of HIM) L.setHi(m, hi, dim);
     spMat.uniforms.uHiF.value = hi[FOL]; spMat.uniforms.uS.value = ovary.scale.x;
   }
 
@@ -2265,7 +2266,9 @@ void main() {
   for (const k in TAG) anchors['tag_' + k] = () => inA([TAG[k].x, TAG[k].y, 0.02]);
 
   // ------------------------------------------------------------- update
+  // (the lists the frame walks, made once: plan row M2b, the explore-mode stall)
   const hi = [0, 0, 0, 0, 0, 0], TIP = 70 * Math.PI / 180, invA = new THREE.Matrix4(), hv = new THREE.Vector3();
+  const SBM = [SB.slabMat, SB.objMat, SB.fadeMat, SB.rimMat], SAB = [SA, SB], WHITE = [1, 1, 1];
   function update(S, t, dt) {
     if (!built) step(K.showMs(dt, 4));
     const age = clamp(S.section_age, 20, 70), pair = smooth(clamp(S.section_pair, 0, 1));
@@ -2279,17 +2282,17 @@ void main() {
     gA.position.set(-0.6 * pair, -0.5 * lift, -0.05 * lift); gA.scale.setScalar(sc); gA.rotation.x = -TIP * lift;
     gB.position.set(0.62 * pair + 1.3 * (1 - pair), 0, -0.45 * (1 - pair)); gB.scale.setScalar(0.58);
     gB.visible = pair > 0.01;
-    for (const m of [SB.slabMat, SB.objMat, SB.fadeMat, SB.rimMat]) m.uniforms.uFade.value = (m === SB.fadeMat ? 0.75 : 1) * prog(pair, 0, 0.6);
+    for (const m of SBM) m.uniforms.uFade.value = (m === SB.fadeMat ? 0.75 : 1) * prog(pair, 0, 0.6);
     SB.maskMat.uniforms.uGrow.value = prog(pair, 0.5, 1);
     barA.visible = barB.visible = pair > 0.3;
     // picked out
     hi[VES] = clamp(S.section_vessel, 0, 1); hi[MAC] = clamp(S.section_macrophage, 0, 1); hi[ALB] = clamp(S.section_albicans, 0, 1); hi[FOL] = clamp(S.section_follicle, 0, 1); hi[CYS] = clamp(S.section_cyst, 0, 1);
-    const pick = Math.max(...hi);
+    const pick = Math.max(hi[0], hi[1], hi[2], hi[3], hi[4], hi[5]);
     // method 1
     const tiles = clamp(S.section_tiles, 0, 1), feat = clamp(S.section_feat, 0, 1), forest = clamp(S.section_forest, 0, 1), pred = clamp(S.section_pred, 0, 1);
     const mask = clamp(S.section_mask, 0, 1), net = clamp(S.section_net, 0, 1);
     const dark = 0.65 * prog(feat, 0, 0.3) * (1 - prog(pred, 0, 0.4)) + 0.35 * prog(net, 0, 0.4) + 0.25 * prog(kinds, 0.1, 0.6);
-    for (const Sx of [SA, SB]) {
+    for (const Sx of SAB) {
       L.setHi(Sx.objMat, hi, 0.5 * pick + 0.6 * dark); L.setHi(Sx.fadeMat, hi, 0.5 * pick + 0.6 * dark); L.setHi(Sx.maskMat, hi);
       Sx.slabMat.uniforms.uDim.value = pick; Sx.slabMat.uniforms.uDark.value = Sx === SA ? dark : 0;
       Sx.maskMat.uniforms.uMask.value = Sx === SA ? (mask > 0 ? 1 : 0) : 0;
@@ -2309,7 +2312,8 @@ void main() {
     pathMat.uniforms.uVote.value = (forest - 0.35) / 0.5 * 0.94;
     verdict.material.uniforms.uT.value = clamp((forest - 0.8) / 0.15, 0, 1); verdict.visible = forest > 0.8;
     tileHi.visible = (forest > 0.05 || feat > 0.05) && pred < 0.6;
-    tileHi.material.color.setRGB(...(forest > 0.95 ? L.GLOW[FOL] : [1, 1, 1]));
+    const th = forest > 0.95 ? L.GLOW[FOL] : WHITE;
+    tileHi.material.color.setRGB(th[0], th[1], th[2]);
     predMat.uniforms.uMask.value = pred > 0 ? 1 : 0; predMat.uniforms.uSweep.value = lerp(-1.25, 1.3, pred);
     // the network
     nodeMat.uniforms.uNet.value = linkMat.uniforms.uNet.value = stemMat.uniforms.uNet.value = net;
@@ -2390,7 +2394,8 @@ void main() {
       { text: ['Neighbor network by kind', 'illustrative'], at: 'kindsLabel', cls: 'mag', alpha: S => prog(S.section_net, 0.3, 0.6) * prog(S.section_kinds || 0, 0.3, 0.45) },
       // (the hubs' names: only where section_names asks for them, as explore's By kind view does)
       ...[VES, MAC, ALB, FOL, CYS].map(k => ({ text: [NAMES[k], ''], at: 'hub_' + OVARY_DATA.kinds[k].key, cls: KCLS[k],
-        alpha: S => prog(S.section_names || 0, 0.3, 1) * prog(S.section_kinds || 0, 0.55, 0.85) * prog(S.section_net, 0.3, 0.6) * smooth(Math.min(1, hubsAt(clamp(S.section_age, 20, 70)).n[k] * 1.5 - 0.3)) })),
+        // (the hubs' sizes read only while their names can show, not each frame of an age easing: plan row M2b, the stall)
+        alpha: S => { const f = prog(S.section_names || 0, 0.3, 1) * prog(S.section_kinds || 0, 0.55, 0.85) * prog(S.section_net, 0.3, 0.6); return f && f * smooth(Math.min(1, hubsAt(clamp(S.section_age, 20, 70)).n[k] * 1.5 - 0.3)); } })),
     ],
     cam: {
       default: [0, 8, 3.5, 0, 0, 0], close: [10, 16, 0.85, REP.follicle.x, REP.follicle.y, 0], pair: [0, 6, 3.4, 0, 0, 0],
@@ -2404,14 +2409,15 @@ void main() {
     ],
     explore(c) {
       const v = c.view || 'section', s = c.show || 'none', tt = c.t || 0;
+      // (the kinds picked out as plain keys, no names put together: explore mode asks every frame; plan row M2b, its stall)
       const out = { section_age: +(c.age || 30), section_pair: v === 'pair' ? 1 : 0, section_tiles: 0, section_feat: 0, section_forest: 0, section_pred: 0, section_mask: 0, section_net: 0,
-        section_lift: 0, section_kinds: 0, section_names: 0 };
-      for (const k of ['vessel', 'macrophage', 'albicans', 'follicle', 'cyst']) out['section_' + k] = s === k ? 1 : 0;
+        section_lift: 0, section_kinds: 0, section_names: 0, section_vessel: s === 'vessel' ? 1 : 0, section_macrophage: s === 'macrophage' ? 1 : 0,
+        section_albicans: s === 'albicans' ? 1 : 0, section_follicle: s === 'follicle' ? 1 : 0, section_cyst: s === 'cyst' ? 1 : 0 };
       if (v === 'tiles') { out.section_tiles = 1; out.section_feat = 1; }
       if (v === 'forest') { out.section_tiles = 1; out.section_feat = 1; out.section_forest = clamp(tt / 8, 0, 1); out.section_pred = clamp((tt - 8) / 4, 0, 1); }
       if (v === 'masks') out.section_mask = clamp(tt / 5, 0, 1);
       if (v === 'network') out.section_net = 1;
-      if (v === 'kinds') Object.assign(out, { section_net: 1, section_lift: 1, section_kinds: 1, section_names: 1 });
+      if (v === 'kinds') { out.section_net = 1; out.section_lift = 1; out.section_kinds = 1; out.section_names = 1; }
       return out;
     },
     api() {
@@ -2545,9 +2551,11 @@ ${frag}
   for (const a of DEC) anchors['age' + a] = onArc(ageAng(a), ARC_R - 0.22, HY0 + 0.01);
 
   // ------------------------------------------------------------- update
+  // (the slides' parts in a list made once, not one a frame: plan row M2b, the ovary's per-frame garbage)
+  const PARTS = [glass, tissue, label];
   function update(S) {
     const sl = clamp(S.charts_slides, 0, 1), hs = clamp(S.charts_hist, 0, 1);
-    for (const me of [glass, tissue, label]) { me.material.uniforms.uIn.value = sl; me.material.uniforms.uHist.value = hs; }
+    for (const me of PARTS) { me.material.uniforms.uIn.value = sl; me.material.uniforms.uHist.value = hs; }
     slides.visible = sl > 0.001;
     for (const me of HB.children) { me.material.opacity = me.userData.op * prog(hs, 0.4, 1) * sl * set.uA.value; me.visible = me.material.opacity > 0.002; }
   }
@@ -2594,9 +2602,12 @@ function fadeDepth(s, a) {
 }
 //#use sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep
 // show each set as far as S fades it in, and let the visible ones update (the hidden ones idle); in the story a set
-// may be turned to meet the camera (see buildCamera)
+// may be turned to meet the camera (see buildCamera). (The hidden ones' list is one kept for every frame: plan row M2b,
+// the explore-mode stall.)
+const HID = [];
 function updateSets(S, t, dt, story) {
-  const hid = [];
+  const hid = HID;
+  hid.length = 0;
   for (const k of SET_ORDER) {
     const s = GL.sets[k], a = S[k + '_a'] || 0;
     s.group.rotation.y = story ? setYaw(k, t) * D2R : 0;
@@ -3033,8 +3044,12 @@ const SCENES = [
 //#use SCENE_SHORT
 const TABS = [['objects', 'Objects'], ['age', 'Age'], ['methods', 'Methods'], ['scenes', 'Scenes']];
 // the sets' own Age controls give way to the story's age slider (X.age), which drives them all
-const isAge = c => /^age$/i.test(c.key) || /^age$/i.test(c.label || '');
-const ctlsOf = k => (GL.sets[k].controls || []).filter(c => !isAge(c));
+// (one pattern, and each set's list made once, by its controls: explore mode asks every frame, and what it made each
+// frame filled a headset's heap until a long collection missed a frame: plan row M2b, the explore-mode stall; kept for
+// the page's life, as CAM_FOR below: a set's controls and cam are fixed once it is built, nothing writes to them after)
+const AGE_RE = /^age$/i, CTLS = new WeakMap(), NO_CTLS = [];
+const isAge = c => AGE_RE.test(c.key) || AGE_RE.test(c.label || '');
+const ctlsOf = k => { const a = GL.sets[k].controls || NO_CTLS; let r = CTLS.get(a); if (!r) CTLS.set(a, r = a.filter(c => !isAge(c))); return r; };
 //#use ctlShown AGE0
 const X = { tab: 'objects', scene: 'section', ctl: {}, t0: 0, turn: 'on', kind: null, age: 30, method: 'rf' };
 //#use XS
@@ -3044,9 +3059,16 @@ const STEP = new Set();
 //#use orbit ctlValue ctlOf optKey
 const hasOpt = (k, key, v) => { const c = ctlOf(k, key); return !!(c && c.options.some(o => o[0] === v)); };
 //#use ageOpt
-// a view option's camera: the one it stands for, or the cam view of the same name
+// a view option's camera: the one it stands for, or the cam view of the same name (each found once: the frame asks
+// every time, viewCam)
 const CAM_ALIAS = { organ: { cut: 'default', closed: 'whole', body: 'pelvis' }, section: { section: 'default', masks: 'mask', network: 'net' } };
+const CAM_FOR = {};
 function camFor(k, v) {
+  const m = CAM_FOR[k] || (CAM_FOR[k] = new Map());
+  if (!m.has(v)) m.set(v, camFind(k, v));
+  return m.get(v);
+}
+function camFind(k, v) {
   const c = GL.sets[k].cam || {}, al = CAM_ALIAS[k] || {}, vc = ctlOf(k, 'view'), o = vc && vc.options.find(x => x[0] === v), n = o ? String(o[1]).toLowerCase() : '';
   for (const x of [al[v], v, n, al[n]]) if (x && c[x]) return x;
   return null;
@@ -3058,33 +3080,44 @@ const KIND_TEXT = { vessel: 'Tubes that carry blood, here cut across: a wall rou
   cyst: 'Fluid-filled sacs. Only the segmentation looks for them.' };
 
 // what the chosen scene and its controls ask for: that set fully in, every other set out; then what the panes pick
+// (it runs every frame, so it makes nothing new there: plan row M2b, the explore-mode stall. One answer is written again
+// each frame, DEF's params at rest and over them the scene's params, its explore() and the panes', in the order as
+// before; each scene keeps the values it hands its explore(), and the Age option is found again only for a new age, in
+// the one entry each Age control keeps)
+const XT = { out: {}, keys: [], fade: [], c: {}, age: new Map() }, BODY_RE = /body/;
+const xtPut = src => { for (const n in src) if (n in DEF) XT.out[n] = src[n]; };
+const ageAt = ct => { let a = XT.age.get(ct); if (!a) XT.age.set(ct, a = { age: NaN, v: null }); if (a.age !== X.age) { a.age = X.age; a.v = ageOpt(ct); } return a.v; };
 function exploreTargets(now = performance.now()) {
-  const k = X.scene, s = GL.sets[k], tg = Object.assign({}, s.params);
-  tg[k + '_a'] = 1;
-  const c = { t: (now - X.t0) / 1000 };
-  for (const ct of s.controls || []) c[ct.key] = isAge(ct) ? ageOpt(ct) : ctlValue(k, ct);
-  if (s.explore) Object.assign(tg, s.explore(c));
+  // (DEF's keys listed once, at the first call: DEF is whole from the load step Writing the story (buildDefaults), before
+  // explore mode is built or asked, and nothing adds to it after)
+  if (!XT.keys.length) for (const n in DEF) { XT.keys.push(n); XT.fade.push(n.endsWith('_a')); }
+  const k = X.scene, s = GL.sets[k], out = XT.out, N = XT.keys, sc = XT.c[k] || (XT.c[k] = { a: k + '_a', c: {} }), c = sc.c;
+  for (let i = 0; i < N.length; i++) out[N[i]] = XT.fade[i] ? 0 : XS[N[i]];
+  xtPut(s.params);
+  if (sc.a in DEF) out[sc.a] = 1;
+  c.t = (now - X.t0) / 1000;
+  for (const ct of s.controls || NO_CTLS) c[ct.key] = isAge(ct) ? ageAt(ct) : ctlValue(k, ct);
+  if (s.explore) xtPut(s.explore(c));
   // the age slider drives the ovary and the section to the year (the sets' own Age options are steps of ten); on the Age
   // tab the cut-away ovary carries its tags (each method's count on the poster's lines) instead of its parts' names
   if (k === 'organ') {
-    tg.organ_age = X.age;
-    if (viewIs('organ', /body/)) Object.assign(tg, GL.sets.body.params, { body_a: 1, body_net: 0, body_state: 0, body_blank: 0 });   // the ovary in the tour's body
-    else if (X.tab === 'age') Object.assign(tg, { organ_counts: 1, organ_parts: 0 });
+    out.organ_age = X.age;
+    if (viewIs('organ', BODY_RE)) { xtPut(GL.sets.body.params); out.body_a = 1; out.body_net = 0; out.body_state = 0; out.body_blank = 0; }   // the ovary in the tour's body
+    else if (X.tab === 'age') { out.organ_counts = 1; out.organ_parts = 0; }
   }
-  if (k === 'section') tg.section_age = X.age;
-  const out = {};
-  for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
+  if (k === 'section') out.section_age = X.age;
   return out;
 }
 function exploreStep(dt, now) {
-  const tg = exploreTargets(now), k = 1 - Math.exp(-dt * 3.5);
+  const tg = exploreTargets(now), k = 1 - Math.exp(-dt * 3.5), N = XT.keys, F = XT.fade;
   // a set coming in waits until the one going out is gone: the ovary and the section stand in one place, and two
   // see-through models there flicker in a headset as their drawing order flips with the head. One going out also drops
   // a little more each frame, so it is gone in about half a second instead of lingering faintly for one more (the
   // owner, 2 November 2026: "ovary section and more still overlaps on transitions")
-  const going = Object.keys(DEF).some(n => n.endsWith('_a') && tg[n] === 0 && XS[n] > 0);
-  for (const n in DEF) {
-    const fade = n.endsWith('_a');
+  let going = false;
+  for (let i = 0; i < N.length && !going; i++) going = F[i] && tg[N[i]] === 0 && XS[N[i]] > 0;
+  for (let i = 0; i < N.length; i++) {
+    const n = N[i], fade = F[i];
     if (going && fade && tg[n] > XS[n]) continue;
     XS[n] = STEP.has(n) ? tg[n] : Math.abs(tg[n] - XS[n]) < 1e-6 ? tg[n] : XS[n] + (tg[n] - XS[n]) * k;   // (snapped at the end: pickMemo's key)
     if (fade && tg[n] === 0) XS[n] = Math.max(0, XS[n] - dt * 0.6);

@@ -112,9 +112,11 @@ ${frag}
   for (const a of DEC) anchors['age' + a] = onArc(ageAng(a), ARC_R - 0.22, HY0 + 0.01);
 
   // ------------------------------------------------------------- update
+  // (the slides' parts in a list made once, not one a frame: plan row M2b, the ovary's per-frame garbage)
+  const PARTS = [glass, tissue, label];
   function update(S) {
     const sl = clamp(S.charts_slides, 0, 1), hs = clamp(S.charts_hist, 0, 1);
-    for (const me of [glass, tissue, label]) { me.material.uniforms.uIn.value = sl; me.material.uniforms.uHist.value = hs; }
+    for (const me of PARTS) { me.material.uniforms.uIn.value = sl; me.material.uniforms.uHist.value = hs; }
     slides.visible = sl > 0.001;
     for (const me of HB.children) { me.material.opacity = me.userData.op * prog(hs, 0.4, 1) * sl * set.uA.value; me.visible = me.material.opacity > 0.002; }
   }

@@ -715,7 +715,9 @@ void main() {
   for (const k in TAG) anchors['tag_' + k] = () => inA([TAG[k].x, TAG[k].y, 0.02]);
 
   // ------------------------------------------------------------- update
+  // (the lists the frame walks, made once: plan row M2b, the explore-mode stall)
   const hi = [0, 0, 0, 0, 0, 0], TIP = 70 * Math.PI / 180, invA = new THREE.Matrix4(), hv = new THREE.Vector3();
+  const SBM = [SB.slabMat, SB.objMat, SB.fadeMat, SB.rimMat], SAB = [SA, SB], WHITE = [1, 1, 1];
   function update(S, t, dt) {
     if (!built) step(K.showMs(dt, 4));
     const age = clamp(S.section_age, 20, 70), pair = smooth(clamp(S.section_pair, 0, 1));
@@ -729,17 +731,17 @@ void main() {
     gA.position.set(-0.6 * pair, -0.5 * lift, -0.05 * lift); gA.scale.setScalar(sc); gA.rotation.x = -TIP * lift;
     gB.position.set(0.62 * pair + 1.3 * (1 - pair), 0, -0.45 * (1 - pair)); gB.scale.setScalar(0.58);
     gB.visible = pair > 0.01;
-    for (const m of [SB.slabMat, SB.objMat, SB.fadeMat, SB.rimMat]) m.uniforms.uFade.value = (m === SB.fadeMat ? 0.75 : 1) * prog(pair, 0, 0.6);
+    for (const m of SBM) m.uniforms.uFade.value = (m === SB.fadeMat ? 0.75 : 1) * prog(pair, 0, 0.6);
     SB.maskMat.uniforms.uGrow.value = prog(pair, 0.5, 1);
     barA.visible = barB.visible = pair > 0.3;
     // picked out
     hi[VES] = clamp(S.section_vessel, 0, 1); hi[MAC] = clamp(S.section_macrophage, 0, 1); hi[ALB] = clamp(S.section_albicans, 0, 1); hi[FOL] = clamp(S.section_follicle, 0, 1); hi[CYS] = clamp(S.section_cyst, 0, 1);
-    const pick = Math.max(...hi);
+    const pick = Math.max(hi[0], hi[1], hi[2], hi[3], hi[4], hi[5]);
     // method 1
     const tiles = clamp(S.section_tiles, 0, 1), feat = clamp(S.section_feat, 0, 1), forest = clamp(S.section_forest, 0, 1), pred = clamp(S.section_pred, 0, 1);
     const mask = clamp(S.section_mask, 0, 1), net = clamp(S.section_net, 0, 1);
     const dark = 0.65 * prog(feat, 0, 0.3) * (1 - prog(pred, 0, 0.4)) + 0.35 * prog(net, 0, 0.4) + 0.25 * prog(kinds, 0.1, 0.6);
-    for (const Sx of [SA, SB]) {
+    for (const Sx of SAB) {
       L.setHi(Sx.objMat, hi, 0.5 * pick + 0.6 * dark); L.setHi(Sx.fadeMat, hi, 0.5 * pick + 0.6 * dark); L.setHi(Sx.maskMat, hi);
       Sx.slabMat.uniforms.uDim.value = pick; Sx.slabMat.uniforms.uDark.value = Sx === SA ? dark : 0;
       Sx.maskMat.uniforms.uMask.value = Sx === SA ? (mask > 0 ? 1 : 0) : 0;
@@ -759,7 +761,8 @@ void main() {
     pathMat.uniforms.uVote.value = (forest - 0.35) / 0.5 * 0.94;
     verdict.material.uniforms.uT.value = clamp((forest - 0.8) / 0.15, 0, 1); verdict.visible = forest > 0.8;
     tileHi.visible = (forest > 0.05 || feat > 0.05) && pred < 0.6;
-    tileHi.material.color.setRGB(...(forest > 0.95 ? L.GLOW[FOL] : [1, 1, 1]));
+    const th = forest > 0.95 ? L.GLOW[FOL] : WHITE;
+    tileHi.material.color.setRGB(th[0], th[1], th[2]);
     predMat.uniforms.uMask.value = pred > 0 ? 1 : 0; predMat.uniforms.uSweep.value = lerp(-1.25, 1.3, pred);
     // the network
     nodeMat.uniforms.uNet.value = linkMat.uniforms.uNet.value = stemMat.uniforms.uNet.value = net;
@@ -840,7 +843,8 @@ void main() {
       { text: ['Neighbor network by kind', 'illustrative'], at: 'kindsLabel', cls: 'mag', alpha: S => prog(S.section_net, 0.3, 0.6) * prog(S.section_kinds || 0, 0.3, 0.45) },
       // (the hubs' names: only where section_names asks for them, as explore's By kind view does)
       ...[VES, MAC, ALB, FOL, CYS].map(k => ({ text: [NAMES[k], ''], at: 'hub_' + OVARY_DATA.kinds[k].key, cls: KCLS[k],
-        alpha: S => prog(S.section_names || 0, 0.3, 1) * prog(S.section_kinds || 0, 0.55, 0.85) * prog(S.section_net, 0.3, 0.6) * smooth(Math.min(1, hubsAt(clamp(S.section_age, 20, 70)).n[k] * 1.5 - 0.3)) })),
+        // (the hubs' sizes read only while their names can show, not each frame of an age easing: plan row M2b, the stall)
+        alpha: S => { const f = prog(S.section_names || 0, 0.3, 1) * prog(S.section_kinds || 0, 0.55, 0.85) * prog(S.section_net, 0.3, 0.6); return f && f * smooth(Math.min(1, hubsAt(clamp(S.section_age, 20, 70)).n[k] * 1.5 - 0.3)); } })),
     ],
     cam: {
       default: [0, 8, 3.5, 0, 0, 0], close: [10, 16, 0.85, REP.follicle.x, REP.follicle.y, 0], pair: [0, 6, 3.4, 0, 0, 0],
@@ -854,14 +858,15 @@ void main() {
     ],
     explore(c) {
       const v = c.view || 'section', s = c.show || 'none', tt = c.t || 0;
+      // (the kinds picked out as plain keys, no names put together: explore mode asks every frame; plan row M2b, its stall)
       const out = { section_age: +(c.age || 30), section_pair: v === 'pair' ? 1 : 0, section_tiles: 0, section_feat: 0, section_forest: 0, section_pred: 0, section_mask: 0, section_net: 0,
-        section_lift: 0, section_kinds: 0, section_names: 0 };
-      for (const k of ['vessel', 'macrophage', 'albicans', 'follicle', 'cyst']) out['section_' + k] = s === k ? 1 : 0;
+        section_lift: 0, section_kinds: 0, section_names: 0, section_vessel: s === 'vessel' ? 1 : 0, section_macrophage: s === 'macrophage' ? 1 : 0,
+        section_albicans: s === 'albicans' ? 1 : 0, section_follicle: s === 'follicle' ? 1 : 0, section_cyst: s === 'cyst' ? 1 : 0 };
       if (v === 'tiles') { out.section_tiles = 1; out.section_feat = 1; }
       if (v === 'forest') { out.section_tiles = 1; out.section_feat = 1; out.section_forest = clamp(tt / 8, 0, 1); out.section_pred = clamp((tt - 8) / 4, 0, 1); }
       if (v === 'masks') out.section_mask = clamp(tt / 5, 0, 1);
       if (v === 'network') out.section_net = 1;
-      if (v === 'kinds') Object.assign(out, { section_net: 1, section_lift: 1, section_kinds: 1, section_names: 1 });
+      if (v === 'kinds') { out.section_net = 1; out.section_lift = 1; out.section_kinds = 1; out.section_names = 1; }
       return out;
     },
     api() {
