@@ -1,20 +1,20 @@
 {
-  "version": "networks-v350",
+  "version": "networks-v351",
   "date": "2026-12-09",
   "new": [
-    "For people who write stories: a story's words can be data, one file of words by key and language (src/text.json). Chapter names, the panel, captions, pane rows and slider labels come from it, numbers are written the way each language writes them, and a recording per language is played where one exists.",
-    "The language is each device's own: chosen from the address, the device's last choice for that story, or the device's languages. A switch shows at the foot of the story's panel on a page and in a headset only when a story has two or more languages.",
-    "The build refuses a word missing in a language the story lists, a key the story names that the file lacks, and a chapter name that differs from the timeline; the package check warns of words the story never uses.",
-    "Network theory takes its words from the file, in English only, and looks and plays exactly as before. All three starters (new.mjs, --globe, --net) begin with a words file.",
-    "The studio's Voice lane reads a story's lines whose words are in the file."
+    "For people who write stories: a cell as a standard. Shared parts draw a cell (its membrane, nucleus with pores, the endoplasmic reticulum, Golgi, mitochondria, lysosomes, endosomes, peroxisomes and the cytoskeleton) and place proteins by their documented location, one list a story writes.",
+    "Proteins can move between places over story time, through a nuclear pore and round the nucleus, and every moment can be jumped to.",
+    "A new cell story starts from its own starter: new.mjs <key> --cell writes four short chapters (the membrane, the rooms, 26 proteins in their places, NF-kB moving into the nucleus) and a Cell tab that shows one place, the membranes, the move and the chosen protein.",
+    "Pointing at a protein names it, pressing selects it, and a shared room sees the same selection.",
+    "No existing story changed; each keeps its own cell for now."
   ],
   "test": [
-    "Network theory compared with the release before: the same pictures on desk and phone, the same panels over 57 moments and 419 clicks, the same 14,430 headset panel values, the same room state.",
-    "Every other story's build unchanged (31 builds), the starters' tests (129), the package check's (99), the groups' (137), the panes' (279), the words checks (19), the timeline's (88), every story's own test, and the smoke block for Network theory.",
-    "A second language tried in a copy: German refused while one key lacked it, then switched back and forth, numbers rewritten each way."
+    "Every existing story's build unchanged byte for byte (31 builds), the cell parts' own test (71 checks: the two cells' numbers to the last bit, seeking, placements, moves, the pick), the starters' test (171) and a cell story made, built and loaded with its panels painted.",
+    "The review's two medium findings fixed before the release: the mitochondria's stripes, and a pick label that redrew while pointing steadily."
   ],
   "untested": [
-    "The language switch pressed in a worn headset, at the story panel's foot and in explore panes.",
-    "A second language's recording swapped during a headset session (no story has a second recording yet)."
+    "A cell story's frame time in a headset, close to and inside the membrane, and with thousands of proteins.",
+    "The Cell tab and the protein pick with a real controller, and the close view near the membrane.",
+    "The cell's sound cues (unheard)."
   ]
 }

@@ -1,0 +1,20 @@
+{
+  "version": "networks-v351",
+  "date": "2026-12-09",
+  "new": [
+    "For people who write stories: a cell as a standard. Shared parts draw a cell (its membrane, nucleus with pores, the endoplasmic reticulum, Golgi, mitochondria, lysosomes, endosomes, peroxisomes and the cytoskeleton) and place proteins by their documented location, one list a story writes.",
+    "Proteins can move between places over story time, through a nuclear pore and round the nucleus, and every moment can be jumped to.",
+    "A new cell story starts from its own starter: new.mjs <key> --cell writes four short chapters (the membrane, the rooms, 26 proteins in their places, NF-kB moving into the nucleus) and a Cell tab that shows one place, the membranes, the move and the chosen protein.",
+    "Pointing at a protein names it, pressing selects it, and a shared room sees the same selection.",
+    "No existing story changed; each keeps its own cell for now."
+  ],
+  "test": [
+    "Every existing story's build unchanged byte for byte (31 builds), the cell parts' own test (71 checks: the two cells' numbers to the last bit, seeking, placements, moves, the pick), the starters' test (171) and a cell story made, built and loaded with its panels painted.",
+    "The review's two medium findings fixed before the release: the mitochondria's stripes, and a pick label that redrew while pointing steadily."
+  ],
+  "untested": [
+    "A cell story's frame time in a headset, close to and inside the membrane, and with thousands of proteins.",
+    "The Cell tab and the protein pick with a real controller, and the close view near the membrane.",
+    "The cell's sound cues (unheard)."
+  ]
+}

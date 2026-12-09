@@ -10,7 +10,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## Where things stand
 
-- `dev` is **networks-v350** (`FORMAT` `networks-75`, shell 350) since 07:05 on 9 December (v349 at 05:04, v348 at 03:52, v347 at 03:49, v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
+- `dev` is **networks-v351** (`FORMAT` `networks-75`, shell 351) since 08:24 on 9 December (v350 at 07:05, v349 at 05:04, v348 at 03:52, v347 at 03:49, v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
   owner says. Everything committed on `dev` is pushed.
 - This evening's releases:
   - v335: the data network's look, several headsets over adb, `//#extend`.
@@ -136,7 +136,7 @@ part 41), M2b's shared cost (v348, Sharp text's wait gone: part 39), F8 (v349), 
 change; its long explore frame is not a collection, cause open).
 
 1. Row T1 released as v350 at 07:05 (translations as data) and Network theory measured on q3x (part 46: the same frames).
-   Row S1 (the cell as a standard) building: merge and release it as its fix round reports, then its starter on q3x.
+   Row S1 (the cell as a standard) released as v351 at 08:24: a cell story from the starter measured on q3x next (an overlay).
    Row ST1 finished at 05:18 with no code change (part 43): what is left of it is in the plan row, none of it small.
 2. Row M2b, what is left: the panel's whole repaint in a text frame and `updateStoryDOM`'s page layout while a headset
    presents (the ovary's rare long explore frame was traced at 05:47, part 45: not caught, outside the story's script; one
@@ -386,3 +386,6 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - **07:20** Network theory on v350 on q3x (part 46): played whole, every chapter's mean within 0.07 ms of v344's, 134 missed
   in 190 s against 245; the slider and switch plan 11.11 ms in every row, 0 missed, the closures tab drawn from the words
   file as before. Words through `T()` cost nothing a frame.
+- **08:24** Row S1 merged (`std-cell`, d926c93d and the fix round 9c2ca443; review: two medium, eight low, all handled) and
+  released as **networks-v351** (shell 351, floor 351): the cell as a standard, framework only; every existing build
+  unchanged (31 builds); test-cell 71 of 71, test-groups 140 of 140; scan, release, studio, home, toc and arch current.
