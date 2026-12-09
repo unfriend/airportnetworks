@@ -659,3 +659,12 @@ drawlab's state may now read `ab1`). The owner's look in the Quest tomorrow can 
 push waits until the two runs above (`ijjl`, `7iiy`) end, so they are not lost. The a+b1 cut is unmeasured on a headset;
 the bench plan `hidden.json` now measures it too (about 9 minutes, two jobs).
 
+
+**21:42.** The four unattended runs read (read-only; written up as part 57 of `docs/headset-runs-2026-12-08.md`, plan rows HB and
+S4 updated). Hidden balls on q3u (`wkzz`, `7iiy`) agree with q3x's: b2 and c out, a the biggest saving on the 1M, b1 about 6
+ms on the 1M and nothing by frame time on the 100k (120 Hz on both devices); frame times within about 0.1 to 0.7 ms. q3u's GPU
+table is blank for the 100k, so b1's 100k GPU saving rests on q3x. The zoom repeat on q3x (`u9t5`, `ijjl`): the 57.5 to 59.5 s
+stall did not recur (2 missed, 16.7 ms); the swap from crowd to protein at 61.5 to 63.5 s is the one stretch not clean (5 missed,
+17.6 ms), smaller than at v357; a play-through without a seek would settle the seek question. **To pick up:** the owner's look
+at the hidden-balls scene in the Quest, now with a+b1 (released as networks-v359); the a+b1 cut measured by `hidden.json`;
+S5 restarted (stopped unbuilt); the logbook posts for v357, v358, v359 and these runs are still not in.

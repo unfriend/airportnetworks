@@ -35,6 +35,7 @@ Part 53 is the stall fix round's per-frame garbage, headless and on q3x (plan ro
 Part 54 is the first system trace on q3x: the aging ovary's chapter 2 and explore, Network theory at story time 13 to 22 (plan rows M5 and L5, 13:25 to 13:55 UTC).
 Part 55 is networks-v355 measured on q3x (the garbage census against v353, the first `net.sel2` A/B), then both Quest 3s side by side (q3x and q3u: the neighbours' links at a real hub, the ovary's cold-open stall traced, q3u's census; plan rows M5 and V5, 15:30 to 16:30 UTC) and the decision behind networks-v356 (`DRAW.sel2` 2,000, released 16:44 UTC).
 Part 56 is the hidden balls of the crowds counted headless (plan row HB, branch `hb-count`; software graphics, no headset; the owner asked for an interactive scene to decide in, not yet built).
+Part 57 reads four unattended runs from the evening of 9 December: the hidden-balls cuts on q3u beside q3x (plan row HB) and the zoom warm-up repeated on q3x (plan row S4; networks-v358, 19:47 to 20:00 UTC).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -2370,3 +2371,96 @@ sheets, asked for "an interactive scene with sliders/buttons where i can watch i
 get my decisions directly and we also see the performance directly". That scene, a Draw lab scene *Hidden balls* with every
 cut switchable, a blink, a size control, live frame and GPU times, a measure-every-cut button and the choice sent back, is
 being built (workflow `wf_1d032d7b-ac9`, branch `hb-scene`); **no result yet**, and nothing of it has run on a headset.
+
+## 57. Hidden balls on q3u beside q3x, and the zoom repeat on q3x (networks-v358; plan rows HB and S4)
+
+Four unattended jobs queued at the end of the last session (9 December 2026, 19:47 to about 20:00 UTC) and read the next
+session with `bench.mjs show <id>` only; nothing was queued or changed. All four are done, no step failed, `errs` 0 in every
+measure row. The pictures of the hidden-balls jobs were not looked at (`bench.mjs pic <id>`; the owner decides on them).
+
+**Hidden balls on q3u (plan row HB, the hidden-balls cuts).** The Draw lab scene *Hidden balls* with the cuts before, a,
+b1, b2 and c (the a+b1 cut came later, in networks-v359, so it is not in these jobs), the same plan on both Quest 3s.
+
+| Job | Device | Shell | Steps | Ran for | Settings |
+|---|---|---|---|---|---|
+| `20261209-194740-wkzz` (100k and cell) | q3u (`qt3r5nuh`) | networks-v358 | 167 | 426.9 s | 120 Hz, auto quality off, walk on |
+| `20261209-194741-7iiy` (the 1M) | q3u | networks-v358 | 87 | 249.4 s | the same |
+| `20261209-190946-wbha` (100k and cell) | q3x (`zxtw6v8v`) | networks-v357 | 167 | 421.8 s | 90 Hz before the job (120 in it), auto on, walk off |
+| `20261209-190946-ext5` (the 1M) | q3x | networks-v357 | 87 | 338.1 s | the same |
+
+Views: 1x outside, 3x edge, 10x inside. Mean ms (p95), missed frames, q3u then q3x:
+
+| 100k crowd | before | a | b1 | b2 | c |
+|---|---|---|---|---|---|
+| outside | 8.34 (9.01) 0 / 8.33 (8.96) 0 | 8.33 / 8.34, 0 | 8.34 / 8.33, 0 | 20.21 (21.45) 254 / 20.64 (23.00) 279 | 8.34 / 8.33, 0 |
+| edge | 8.33 (9.18) 0 / 8.34 (9.18) 0 | 8.34 / 8.34, 0 | 8.33 / 8.34, 0 | 31.00 (33.08) 390 / 31.54 (34.36) 385 | 8.33 / 8.33, 0 |
+| inside | 8.33 (9.01) 0 / 8.33 (9.11) 0 | 8.34 / 8.34, 0 | 8.39 (9.11) 4 / 8.33, 0 | 21.01 (22.58) 305 / 21.43 (23.72) 303 | 8.34 / 8.41 (9.28) 5 |
+
+| Cell (ppicell's crowd) | before | a | b1 | b2 | c |
+|---|---|---|---|---|---|
+| outside | 8.44 (9.07) 7 / 8.34 (8.90) 0 | 8.34 / 8.34, 0 and 1 | 8.33 / 8.33, 0 | 21.78 (23.78) 332 / 22.07 (24.06) 351 | 8.34 / 8.33, 0 |
+| edge | 8.34 (9.03) 0 / 8.33 (9.12) 0 | 8.34 / 8.33, 0 | 8.34 / 8.33, 0 | 22.35 (24.31) 355 / 22.75 (24.51) 357 | 8.34 / 8.33, 0 |
+| inside | 8.33 (8.94) 0 / 8.39 (9.10) 4 | 8.34 / 8.33, 0 | 8.34 / 8.33, 0 | 15.73 (17.50) 261 / 16.10 (18.37) 254 | 8.44 (9.17) 6 / 8.33, 0 |
+
+| 1M crowd | before | a | b1 | b2 | c |
+|---|---|---|---|---|---|
+| outside | 14.40 (16.86) 275 / 14.57 (17.51) 264 | 11.72 (13.14) 54 / 11.93 (13.63) 91 | 14.26 (16.06) 277 / 14.60 (17.80) 273 | 14.28 (16.09) 281 / 14.79 (18.56) 263 | 19.81 (21.46) 241 / 20.20 (22.84) 270 |
+| edge | 23.20 (25.66) 344 / 23.86 (26.78) 346 | 14.01 (15.59) 279 / 14.33 (15.78) 286 | 17.22 (19.37) 233 / 17.63 (20.16) 228 | 40.05 (44.87) 404 / 40.34 (43.04) 403 | 19.23 (21.20) 242 / 19.67 (21.97) 248 |
+| inside | 18.15 (20.09) 229 / 18.63 (21.11) 238 | 9.76 (11.84) 2 / 9.98 (12.14) 10 | 12.25 (13.81) 122 / 12.45 (14.32) 146 | 33.45 (37.08) 371 / 34.25 (38.42) 372 | 15.86 (18.74) 254 / 16.18 (18.02) 249 |
+
+(a, b1 and c cells of the 100k and cell tables are shortened to the means where every value was 8.33 to 8.34 ms; the
+extremes are the ones named. Frame times of q3u and q3x agree within about 0.1 to 0.7 ms everywhere.)
+
+- **Change against before on the 1M, q3u (q3x):** a outside -2.68 (-2.64), edge -9.19 (-9.53), inside -8.39 (-8.65); b1
+  outside -0.14 (+0.03), edge -5.98 (-6.23), inside -5.90 (-6.18); c outside +5.41 (+5.63), edge -3.97 (-4.19), inside -2.29
+  (-2.45); b2 +16.85 ms at the edge and +15.3 inside, about equal outside (on the 1M, b2 outside draws no triangles).
+- **b2** draws 2.96 M triangles outside and 5.24 M at the edge and inside of the 100k, 3.38 M on the cell, with stalls of
+  about 4.1 s in the window. **c** doubles the points and calls (100k: 99,836 to 199,672 points; 1M calls 11 to 30 outside,
+  17 to 36 at the edge).
+- **Single hitches** on q3u: cell before outside (7 missed, worst 49.6 ms), cell c inside (6 missed, 48.3 ms), 100k b1
+  inside (4 missed, 18.7 ms); q3x has the same kind (cell before inside 4, 100k c inside 5).
+- **GPU busy (adb VrApi, sampled every second step, so approximate).** q3u wkzz has **no GPU figure for steps 1 to 124**
+  (the 100k and the cell's outside half; values start at step 125). Cell on q3u: edge before about 82 %, a 81, b1 68 to 75,
+  b2 99; inside before about 82, a 83 to 84, b1 61, b2 98, c 80 to 82. q3x 100k: edge before 91 to 94, b1 81; outside before
+  71, b1 65 to 69, c 82; inside before 82 to 83, b1 72 to 73. On the 1M every step is 95 to 99 % on both devices, so GPU
+  cannot separate the cuts there (job averages 97 %, 65.7 fps on q3u and 64.9 on q3x); only frame times do.
+- **Verdict.** q3u agrees with q3x's: b2 out, c out, a the biggest saving on the 1M (free on the 100k and the cell), b1
+  about 6 ms on the 1M at the edge and inside, nothing outside; on the 100k b1 changes no frame time (120 Hz both
+  devices), its GPU saving (94 to 81 %) is q3x only, and the cell's (82 to 68 to 75 edge, 82 to 61 inside) is confirmed on
+  q3u.
+
+**The zoom warm-up repeated on q3x (plan row S4; networks-v358, overlay hello `eac9c1b0`, q3x).** The question: does the
+57.5 to 59.5 s hitch seen once after v358 (6 missed, 54.9 ms) recur? Jobs `20261209-194952-u9t5` (the whole story, 4 steps,
+92.0 s, one script step of 80 s in 13 slices of 5 s, 6.13 s apart; about 65 of the story's 82 s measured, 7,784 frames) and
+`20261209-194957-ijjl` (hand-overs in 2 s windows and five pictures, 44 steps, 136.7 s). The job headers say 90 Hz for u9t5
+and 120 Hz for ijjl; VrApi shows about 120 in both.
+
+| Chapter (u9t5) | Story time (s) | Mean ms | p95 | Worst ms | Missed |
+|---|---|---|---|---|---|
+| 0 | 3.6 to 28.2 | 8.38 | 9.25 | 20.41 | 15 |
+| 1 | 28.2 to 40.5 | 8.38 | 9.32 | 16.56 | 8 |
+| 2 | 40.5 to 58.9 | 8.35 | 9.40 | 16.84 | 3 |
+| 3 | 58.9 to 77.3 | 8.37 | 9.53 | 16.74 | 9 |
+| 4 | 77.3 to 82.3 | 8.36 | 9.19 | 16.73 | 2 |
+
+- **No recurrence as a stall.** ijjl step 20 (57.5 to 59.5 s, after a seek to chapter 3 at t 59.12): 250 frames, mean 8.37
+  ms, worst 16.67 ms, 2 missed. The u9t5 slice from 58.91 s: 4 missed, worst 16.7 ms.
+- Whole story 37 missed frames in 7,784 (0.57 a second; v358's first check 0.46, v357 0.8); longest frame 20.4 ms at about
+  16 s (v358 first check 17, v357 43); slice means 8.33 to 8.44 ms.
+- Hand-overs in ijjl: Earth to person (14.5 to 26.5 s) worst 10.0 to 16.9 ms, 0 to 3 missed; person to cell (43.5 to 53.5 s)
+  worst 10.0 to 17.0, the entry at 43.5 clean at 10.5 ms (16.1 at the first v358 check, 50.7 at v357); the crowd's peak
+  (59.5 to 61.5 s, 186k triangles) clean at 9.75 ms and 55 % GPU; **the swap from crowd to protein (61.5 to 63.5 s) is the one
+  stretch not clean: 5 missed, worst 17.62 ms, p99 14.98, stall 26.1 ms, GPU 62 %**, smaller than v357's (20.3 ms, 9 missed);
+  from 63.5 s clean (9.3 to 11.2 ms worst). Textures 38, geometries 77 and programs 42 stay flat, so no new first-use costs;
+  `q` 0, errors 0.
+- GPU (adb): u9t5 119.5 fps, GPU 51 %, CPU 35 %; ijjl 119.6 fps, GPU 50 %, 42 C; nothing over budget.
+- Pictures (left eye, 640 x 670, five at t 64 to 73 s): the proteins chapter, a cube of packed molecules then one protein;
+  scale bar and timeline present, nothing looks broken.
+
+**What stays open.** (1) Both samples follow a seek, and u9t5's slices leave about 1.1 s unmeasured between them, 57.8 to
+58.9 s included: a play-through without a seek on q3x would settle whether the earlier 54.9 ms was the seek. (2) q3u's GPU
+figures for the 100k and the cell's outside half are missing; b1's 100k GPU saving rests on q3x. (3) The owner's look at
+the hidden-balls scene in the Quest (the pictures, with a+b1 since networks-v359) decides between a, b1 and a+b1.
+(4) The a+b1 cut is not measured on a headset yet (`bench/plans/hidden.json`, about 9 minutes). Corrections made on
+re-reading: q3u's cell b1 at the edge is 68 to 75 % GPU (61 % is the inside); the p50 lies within 0.1 ms of the mean on the
+100k except b2 at the edge (0.17), and up to 0.69 ms on the 1M.
