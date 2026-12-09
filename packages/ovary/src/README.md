@@ -30,3 +30,10 @@ the trends are told on the ovary, whose tags give each method's count on the pos
 approximate), and in words; the scores are tags on the section's own objects. Of the donors the data keeps only their
 ages, filling the histogram's bars (the one graph, in passing). The lines, r and p are the poster's. The network of the
 last chapter is the poster's next step, drawn as an illustration and gathered into hubs by kind.
+
+Explore mode makes next to nothing new a frame in the story's own code (plan row M2b, the explore-mode stall, 9 December
+2026: a headset's heap filled with about 14 KB a frame and a long collection missed a frame about every 45 s).
+`exploreTargets` writes one kept object, each scene keeps the values it hands its `explore()`, `ctlsOf` and `camFor`
+answer from what they found once, and the sets' updates walk lists made once (a set's `explore()` still answers with one
+small new object). Keep it so: no object, array, closure, pattern or joined string made each frame there (the headset's
+own part, `tools/engine/e5_xr.js`, is shared and not covered).

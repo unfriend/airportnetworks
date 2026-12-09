@@ -25,9 +25,12 @@ function fadeDepth(s, a) {
 }
 //#use sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep
 // show each set as far as S fades it in, and let the visible ones update (the hidden ones idle); in the story a set
-// may be turned to meet the camera (see buildCamera)
+// may be turned to meet the camera (see buildCamera). (The hidden ones' list is one kept for every frame: plan row M2b,
+// the explore-mode stall.)
+const HID = [];
 function updateSets(S, t, dt, story) {
-  const hid = [];
+  const hid = HID;
+  hid.length = 0;
   for (const k of SET_ORDER) {
     const s = GL.sets[k], a = S[k + '_a'] || 0;
     s.group.rotation.y = story ? setYaw(k, t) * D2R : 0;
