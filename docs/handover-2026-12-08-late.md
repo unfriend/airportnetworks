@@ -292,3 +292,11 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   the bench cannot see at 72 Hz, or the pair came from the rate switch. Review: no findings; the reader's proposed change
   (dropping `w.runs <= 1`) not justified. The window lines job `20261209-040632-tmka` queued on q3x (each place three times,
   `aqTest({ reset: true })` before each, the last 12 `auto quality` lines returned by a script step).
+- 04:15: the Sharp text waits traced each way on q3u at v348 (run `wf_f02fd25f-efa`; page and trace jobs `9qzw`/`0fm7`,
+  `oobl`/`8c5w`, `x2it`/`effg`, `lf8s`/`tnhq`; each page job's script step answered the switch): with the new way (0)
+  no `GetIntegerv > WaitForGetOffset` chain at all, in airports and pet; with the old read (1) 52 waits (1.60 ms mean, 4.51
+  longest) and 54 (1.55, 5.66): about 83 ms of blocked main thread in 14 to 16 s, as v346's 50. Frames over 10 and 16.7
+  ms, the trace's busy and script % within run-to-run noise (the order flips between stories), as q3x's A/B. So v348's fix
+  does what it says; it does not by itself remove a missed frame at these loads. Also: `datanet` (`dfpn`), `memes-top`
+  (`jhnz`) and `netballs` (`wn0f`) done on q3x; `studio-edit` (`v2rg`) failed on a picture step's 35 s time-out (the
+  relay's picture path, as part 34's), sent again as `20261209-041439-fgrd`; `memes` (`xl59`) running.
