@@ -41,6 +41,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { shellStamp } from './lib/shell.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const A = process.argv.slice(2);
@@ -57,8 +58,9 @@ const APP = path.resolve(val('--app', ROOT));
 const GROUP = process.platform !== 'win32';   // (a process group a test: not on Windows, where p.kill stops the test alone)
 
 // the shell's release of the app test-bake serves (HOST.shell.n, index.html's stamp; never sw.js's VERSION, which can be ahead
-// of it, as tools/release.mjs moves the stamp only when a shell file changes): hello's timeline needs 312
-const releaseOf = dir => { try { const m = /shell: \{ n: (\d+), id: '[0-9a-f]*'/.exec(fs.readFileSync(path.join(dir, 'index.html'), 'utf8')); return m ? +m[1] : 0; } catch (e) { return 0; } };
+// of it, as tools/release.mjs moves the stamp only when a shell file changes; tools/lib/shell.mjs): hello's timeline needs 312.
+// A copy never stamped (id '') holds no needs, as its page refuses none; a folder with no stamp at all is older than any of this
+const releaseOf = dir => { const s = shellStamp(dir); return !s ? 0 : s.id ? s.n : Infinity; };
 // the tests known by name: args, a longer timeout, a browser part (flag: the test's own switch that skips it; only: the
 // whole test is a browser run), a note for the table
 const KNOWN = {

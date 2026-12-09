@@ -23,6 +23,7 @@ import os from 'os';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { shellRelease } from '../lib/shell.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 let bad = 0, checks = 0;
 const ok = (c, m, more) => { checks++; if (!c) { bad++; console.log('FAIL ' + m + (more !== undefined ? ': ' + String(more).slice(0, 1500) : '')); } };
@@ -36,8 +37,9 @@ process.on('exit', () => { if (!summed) console.log(`FAIL test-new.mjs ended by 
 for (const f of ['stories/list.js', 'tools/packages/SPEC.md']) { fs.mkdirSync(path.dirname(path.join(R, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(R, f)); }
 fs.mkdirSync(path.join(R, 'packages'));
 // (the shell's release a page of this checkout runs, HOST.shell.n: index.html's stamp, never sw.js's VERSION, which can be
-// ahead of it: tools/release.mjs moves the stamp only when a shell file changes)
-const shell = +/shell: \{ n: (\d+), id: '[0-9a-f]*'/.exec(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'))[1];
+// ahead of it: tools/release.mjs moves the stamp only when a shell file changes; tools/lib/shell.mjs, null in a copy never
+// stamped, whose page holds no needs, so no ceiling then)
+const shell = shellRelease(ROOT), ceiling = shell === null ? Infinity : shell;
 const has = k => fs.existsSync(path.join(R, 'packages', k));
 const textOf = dir => { const out = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|mjs|json)$/.test(e.name) && !['program.json', 'shape.json'].includes(e.name)) out.push([path.relative(dir, p), fs.readFileSync(p, 'utf8')]); } })(dir); return out; };
 
@@ -71,7 +73,7 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   const sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8'));
   // (338: the template's plumbing is the standard story and explore mode's parts since F3, tools/engine/story.mjs STD_PARTS;
   // 341: its controls described once in XDEF since F4, CTL_PARTS)
-  ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= shell, `${key}: story.json's key, list, engine and needs (341 to ${shell})`, JSON.stringify(sj));
+  ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= ceiling, `${key}: story.json's key, list, engine and needs (341 to ${shell === null ? 'any: index.html never stamped' : shell})`, JSON.stringify(sj));
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);

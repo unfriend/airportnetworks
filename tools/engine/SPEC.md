@@ -499,6 +499,9 @@ from the stories into one version") and made each a part.
   checks), writing nothing, and prints the lowest `needs` the story can state (`needsFloor`: the highest of the floors its
   text meets, and what sets it); a `needs` above that floor is a note, never a failure (a story may lean on a change inside
   a part that kept its name, which no floor sees); `tools/packages/new.mjs` writes the floor into a new `story.json`.
+  A floor and a `needs` are shell releases, `HOST.shell.n` (index.html's stamp, `tools/lib/shell.mjs`), never `sw.js`'s
+  `VERSION`, which `tools/release.mjs` moves past the shell when no shell file changes: a `needs` above the shell is
+  refused by the page (v344 kept shell 343; `tools/packages/check.mjs` warns, and its `--load` fails at once, 9 December 2026).
   The check reads `main.js`, where a group is already its plain `//#use` lines, so a part
   a group brings is checked as one named alone. If the release is not 308: change the number in `PART_FLOOR`, then
   `node tools/engine/all.mjs --check` names every story below it (each that takes one: the table below); the docs' 308 (this section,

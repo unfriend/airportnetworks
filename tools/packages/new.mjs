@@ -23,6 +23,7 @@ import path from 'path';
 import vm from 'vm';
 import { spawnSync } from 'child_process';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { shellRelease } from '../lib/shell.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(here, '..', '..');
 const A = process.argv.slice(2), val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
@@ -79,8 +80,9 @@ const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA', Title = set[0].toUp
 const { setsText, texts, needsFloor, withOrder, storyFiles } = await import(pathToFileURL(path.join(APP, 'tools', 'engine', 'story.mjs')).href);
 const TL = await import(pathToFileURL(path.join(APP, 'tools', 'engine', 'timeline.mjs')).href);
 // (the fallback: the shell's release, HOST.shell.n, index.html's stamp; never sw.js's VERSION, which can be ahead of it, as
-// tools/release.mjs moves the stamp only when a shell file changes: a needs of VERSION's number can be refused by the page)
-const shellOf = () => { try { const m = /shell: \{ n: (\d+), id: '[0-9a-f]+'/.exec(fs.readFileSync(path.join(APP, 'index.html'), 'utf8')); return m ? +m[1] : null; } catch (e) { return null; } };
+// tools/release.mjs moves the stamp only when a shell file changes: a needs of VERSION's number can be refused by the page;
+// tools/lib/shell.mjs, null in a copy never stamped)
+const shellOf = () => shellRelease(APP);
 const tplSets = (/const SETS = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(TPL, 'build.mjs'), 'utf8')) || [])[1];
 let needs = null, needsWhy = '';
 try {
