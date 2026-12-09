@@ -3888,7 +3888,7 @@ on the headset wrote into the trace's marker file (atrace's `tracing_mark_write`
 categories traced, `SYS_CATS`, apps' own markers are not switched on, so these are rare: the helper's clock marker and
 programs that write the file themselves). The Wi-Fi network's name the helper last read is replaced by `<wifi>` in the copy
 sent (40.4). The owner's word covers the names; that the raw text also holds such marker text is said here, in 40.4 and in
-the helper's line, for the owner to confirm. The reduced record (the step's `out`, `show`, the listing) still names only what
+the helper's line, and the owner confirmed it on 9 December 2026, about 18:30, asked whether marker text may go to the relay too: "Yes, as is" (the raw trace whole, the Wi-Fi name masked, the same password and seven days). The reduced record (the step's `out`, `show`, the listing) still names only what
 the fixed lists above name. A job whose id is not a bench
 job's (`JOB_ID`: `^\d{8}-\d{6}-[a-z0-9]{4}$`) is left alone before anything runs, so no id goes into a file name unchecked
 (*A job whose id is not a bench job id was left alone (nothing run, nothing written).*).
@@ -4237,7 +4237,7 @@ written and such lines are rare (the helper's clock marker, programs that write 
 name the helper last read (fleet care, once a minute) is replaced by `<wifi>` wherever it stands as a whole word in the copy
 sent (`ssidHide`; a name of fewer than 3 characters is left, as it would match ordinary text); the copy `--keep-traces`
 keeps on the owner's computer is left whole. The owner's word covers the names; the marker text is said here, in 38.4, in
-the helper's line and in `systrace-raw`'s, for the owner to confirm (open). Preflight's table carries no network's name
+the helper's line and in `systrace-raw`'s; the owner confirmed it on 9 December 2026, about 18:30, asked whether marker text may go to the relay too: "Yes, as is" (the raw trace whole, the Wi-Fi name masked, the same password and seven days). Preflight's table carries no network's name
 and no password (40.2: no field can hold one, and no cell keeps a text of another form than its own). The relay's log
 names jobs, steps, parts, bytes and counts only.
 

@@ -590,3 +590,9 @@ organs coming in, 57 ms on q3u only). Numbers in the plan's S4 row. The helper's
 `wf_77815fce-137`, 0.90M tokens: one builder, three reviewers, thirteen findings fixed, a verifier) merged from `fleet-relay`
 (117c0cc7, ee0409e2): tools and relay only, no release. After the push the owner restarts `fleet watch` once; open question to
 the owner: whether text programs write into a system trace (markers) may go to the relay (SPEC 40.4; the Wi-Fi name is masked).
+
+**18:40.** The Hidden balls scene merged from `hb-scene` (a package change: drawlab, `tools/engine/hidden.*`, its bench plan;
+details in the plan's HB row). The owner tries it on q3u (`#drawlab`, Explore, scene *Hidden balls*) and sends the choice;
+q3x runs `bench/plans/hidden.json`. `FORMAT` must go up at the next shell release (drawlab's state changed shape, `COLLAB_V` 2).
+The owner's word on the raw traces' marker text: "Yes, as is" (tools/bench/SPEC.md 38.4 and 40.4). Running: the zoom's
+warm-up (workflow `wf_733a5428-de5`, branch `zoom-warm`).

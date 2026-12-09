@@ -1309,12 +1309,14 @@ airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
 
 <!-- takenby: uses (tools/engine/takenby.mjs) -->
 
-14 of 26 built stories take 23 files of 8 others (each build's `--uses`, `node tools/engine/uses.mjs`):
+14 of 26 built stories take 25 files of 9 others (each build's `--uses`, `node tools/engine/uses.mjs`):
 
 | File taken | Taken by (besides its own story) |
 | --- | --- |
 | `packages/airports/src/sets/graph.js` | pass, proteins |
 | `packages/airports/src/sets/model.js` | pass |
+| `packages/crowds/src/sets/crowds.js` | drawlab |
+| `packages/crowds/src/sets/cull.js` | drawlab |
 | `packages/lbi/src/sets/atp.js` | zoom |
 | `packages/lbi/src/sets/body.js` | micro, ovary, pet, topo, zoom |
 | `packages/lbi/src/sets/tissue.js` | micro |
