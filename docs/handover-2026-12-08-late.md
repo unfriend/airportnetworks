@@ -320,3 +320,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   spheres (they were spheres: `stats.mode` balls, 160 k triangles; the probe's look `discs` is only the record's name), 42 the
   ladder's lines. Finding: five of the meme plan's 46 rows are slower since v346's floor fix (the top look 15.36 ms, node x4
   near 12.4 to 13.0 ms at GPU 97 to 99 %): the scene's height in the new fixed view; the new baselines. Rows V1c and V3 updated.
+- 04:43: the studio's editing cost in a room started (row ST1, run `wf_af6c4ee8-41c`, script
+  `studio-editing-cost-in-a-shared-room-wf_af6c4ee8-41c.js`): a Sonnet agent profiles `STUDIO.bench.prof` solo and in a
+  `together` room on q3x (acting) with q2s (`<scratchpad>/st1/`), an Opus builder on branch `st1-room`
+  (`.claude/worktrees/st1-room`, from 48c3b52a), review, fix round. q3u stays with the ovary's traces.
