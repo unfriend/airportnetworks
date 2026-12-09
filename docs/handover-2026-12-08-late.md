@@ -668,3 +668,7 @@ stall did not recur (2 missed, 16.7 ms); the swap from crowd to protein at 61.5 
 17.6 ms), smaller than at v357; a play-through without a seek would settle the seek question. **To pick up:** the owner's look
 at the hidden-balls scene in the Quest, now with a+b1 (released as networks-v359); the a+b1 cut measured by `hidden.json`;
 S5 restarted (stopped unbuilt); the logbook posts for v357, v358, v359 and these runs are still not in.
+
+**22:05.** The logbook posts for 9 December are in (pushed to the test relay): v357 (the zoom starter), v358 (its warm-up and
+the hidden-balls scene), v359 (the cut a+b1), the hidden balls on both Quest 3s and the zoom repeat on q3x, with four
+frame-time charts and the headless picture sheet of before, a, b1 and a+b1. Nothing about the logbook is left open.
