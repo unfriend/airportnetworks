@@ -31,6 +31,8 @@ On networks-v352 (released 09:16 UTC): part 49 is a protein story from the start
 Part 50 is the automatic short and long runs of networks-v352 on q3x and the two Quest 2 (09:20 to 10:22 UTC), the first q3x long run with all seven parts done.
 Part 51 hunts the stalls' causes on q3x with the browser's traces and a frame logger (plan row M5, 10:55 to about 11:45 UTC).
 Part 52 is a body story from the starter on q3u (networks-v353, plan row S3, the body as a standard; 12:27 to 12:46 UTC).
+Part 53 is the stall fix round's per-frame garbage, headless and on q3x (plan row M5, about 12:00 to 13:20 UTC).
+Part 54 is the first system trace on q3x: the aging ovary's chapter 2 and explore, Network theory at story time 13 to 22 (plan rows M5 and L5, 13:25 to 13:55 UTC).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -2080,3 +2082,49 @@ The fix round's builder, 9 December 2026; the rule it left is in `docs/agents/st
 - **A census from a checkout ahead of the site** needs `--any-fp` (or an overlay): an `open` that expects a fingerprint the
   site does not serve fails, and the next step then measures the page as it was (twice the studio, 43.6 KB a frame, first
   read as crowds; `tools/bench/SPEC.md`, "expect").
+
+## 54. The first system trace on q3x (networks-v353, plan rows M5 and L5)
+
+The adb helpers on the owner's computer ran row L5's system trace from about 13:20 (atrace's text and the GPU's kgsl
+files, reduced on that computer, names only from fixed lists; `tools/bench/SPEC.md` 38). One Sonnet agent took 18 traces
+on q3x (`zxtw6v8v`, AR, not worn, on its charger at 76 %, 120 Hz in the job), each 10 s, beside the page's own measured
+stretch: a bare one at rest (`20261209-132543-kpjb`, crowds' explore), the aging ovary's chapter 2 and its explore (three
+runs each with `--systrace`, three more with the manual form `send systrace --to adb job=<id> step=<n>`), Network theory
+from story time 12.8 (three with the gate, three without). Records saved in the scratchpad
+(`/tmp/claude-0/s/769908269664/scratchpad/m5rev/`); the agent's report `trace-report.json` there.
+
+**What the build offers.** All five categories asked (`sched`, `freq`, `thermal`, `memreclaim`, `gfx`); six CPUs, cluster
+0-1 (at most 2,054 MHz) and 2-5 (2,362 MHz); the GPU's busy share from `gpu_busy_percentage` (no `kgsl_gpubusy` events),
+its clock read 456 MHz in every window of every trace (a level the OS held, not a misreading); the busy share matched the
+helper's VrApi for the same stretch (43 to 44 % in the ovary's chapter 2, 61 to 63 % in its explore). Of SPEC 38.7's
+first-run checks: (a) the blocked reasons charge about 95 % of the D sleep to real kernel functions (the tracking cameras'
+`cam_isp_ul_retrieve_results` 21 s of 30 in the bare trace, SPI, ADC and I2C transfers, thermal reads); (b) `ps -A -T`
+names the threads and groups them by process; (c) not testable (no gpubusy events); (d) and (e) consistent with the
+helper's readings and the page's clock.
+
+**The reducer's faults, found here and fixed after** (branch `fleet-firstrun`, merged at networks-v355): atrace keeps no
+ring by default, so each CPU's buffer filled after about 5 s (595,000 events in every trace whatever the load) and the rest
+showed as ghosts: threads running for seconds (a kworker 3.76 s, a statsd binder 3.70 s), runnable waits of 5 s, and 40
+to 85 "frames over 20 ms" in traces whose page worst was 10.7 to 17 ms. 310 to 357 threads had no `ps` entry (they ended
+before `ps` ran after the capture). The fix cuts every figure to the stretch in which every busy CPU recorded, sizes the
+buffer by the length (12 MB a CPU for 10 s), takes `ps` before and after, drops `gfx`, samples the GPU every 100 ms, and
+lists the kgsl files found. Every frame figure below is therefore unverified.
+
+**Heat.** Thermal status 0 in all 18 traces, clocks flat, no reclaim in any frame: nothing thermal. The readings at rest
+and in the ovary (CPU 64 to 71 C, GPU 62 to 68, the "skin" zone 62 to 67, the "battery" zone 58 to 63 while the battery
+itself read 41 C) are board sensors on a headset charging in a warm room, so HOT now follows the thermal status alone
+(SPEC 39.3).
+
+**The stalls.** Of 13 page stretches only three had a frame over 20 ms: the ovary's chapter 2 once in seven (40.72 ms,
+`20261209-132719-auai`, the first ovary run after crowds, a cold open; another 23.25 ms whose trace failed) and Network
+theory once (22.79 ms, `20261209-134741-osyw`). The ovary's 53 ms and 44 ms frames and Network theory's 36.8 ms (part 51)
+were not seen again in 1 to 7 runs each. In the ovary's trace a 116 ms stretch at 1.1 s held the renderer's main thread
+91 ms with a worker pool beside it, but the same shape showed in a run whose page worst was 13.5 ms, so it is at least partly
+a ghost of the overflow; in Network theory's an 82 ms stretch had a write lock on the renderer's memory map
+(`rwsem_down_write_slowpath`) beside a worker pool burst: a candidate for a frame the page's script does not cause, one case
+only. **So no cause is named yet**: the next trace, on the fixed reducer with `--keep-traces` on the owner's computer, has
+to catch a stall inside its recorded stretch.
+
+**A tool note.** `--systrace` waits 25 s before the measured step (the helper's start), so the story plays on and a stretch
+two seconds into a chapter is measured 27 s later; for a moment in a story use the manual form with a 12 s wait first. A
+plan's trace gate now follows the plan's cut (fixed with the reducer).

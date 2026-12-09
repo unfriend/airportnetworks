@@ -531,3 +531,10 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   zoom across scales, Scale Trotter read first) beside HB's count (hidden crowd balls; before/after pictures to the owner
   before any cut), then S5 beside HB's build, AD last. `main` stays at v331: *decide later*, ask again about 12
   December with a list of what changed.
+- **15:00** Row M5's stall fixes released as **networks-v355** (merged from `m5-stalls-fix` after its review: one high
+  fault, the studio's intro state empty since its own `buildDefaults` never filled `DEFK`, and eight lows, all fixed and
+  checked); the helper's first-run fixes merged with it (`fleet-firstrun`: HOT from the thermal status alone; the system
+  trace's reducer cut to the stretch every CPU recorded, since atrace's buffers filled after 5 s and showed ghosts).
+  Headset runs part 53 (the garbage) and part 54 (the first system trace: no cause named yet). For the owner: pull `dev`
+  and restart `fleet watch` again. Next: on q3x once it runs v355, the garbage census against v353, V5's `net.sel2` A/B
+  near the eye, and a trace on the fixed reducer; then S4 beside HB's count.

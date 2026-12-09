@@ -905,7 +905,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 354, id: '7da5292bd76fd9a7', format: 'networks-75' },
+  shell: { n: 355, id: 'fd5ae39d54229667', format: 'networks-75' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3589,7 +3589,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"f3e93643a61128b9","ships":"19f2415c1d21bb67","notes":"e73a3d3666c7f2f4","perfRun":"e618e84b1db225cc","bench":"7d04d3cccc009a2a","engine":"37750a3cb86d5143","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"f3e93643a61128b9","ships":"19f2415c1d21bb67","notes":"e73a3d3666c7f2f4","perfRun":"e618e84b1db225cc","bench":"7d04d3cccc009a2a","engine":"f4aa707508a3438b","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
@@ -5825,7 +5825,7 @@ HOST.unknown = (function () {
 </script>
 <script src="sfx.js"></script>
 <script src="shared.js"></script>
-<script src="home.js?v=57e55855647e5e65"></script>
+<script src="home.js?v=f0df351c7e2f1974"></script>
 <script>
 'use strict';
 // the Stories screen's cards, one per story (again when the list changes while the app runs: HOST.live). A story
