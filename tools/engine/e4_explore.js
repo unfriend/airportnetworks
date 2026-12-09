@@ -1181,8 +1181,9 @@ function protRows() {
   for (const f of ['protOne', 'protLook']) if (xOf(f) && (NUM[f] || TOGGLE[f] !== undefined)) out.push({ field: f });
   const say = (head, i) => {
     const p = v.P[i], q = v.info(i);
-    out.push({ sub: `${head}: ${p.name}: ${p.what}`, px: 22, lh: 30, lines: 3, gap: 4 });
-    out.push({ sub: (q ? `${q.residues.toLocaleString('en-GB')} residues, ${q.chains.length} chain${q.chains.length > 1 ? 's' : ''}, about ${Math.round(q.size[0] / 10)} nm across. ` : '') + `${p.credit}.`, px: 22, lh: 30, lines: 2, gap: 12 });
+    out.push({ sub: `${head}: ${p.name} - ${p.what}`, px: 22, lh: 30, lines: 3, gap: 4 });
+    // (its longest side: a structure's size is in its own axes, not sorted)
+    out.push({ sub: (q ? `${q.residues.toLocaleString('en-GB')} residues, ${q.chains.length} chain${q.chains.length > 1 ? 's' : ''}, about ${Math.round(Math.max(...q.size) / 10)} nm across. ` : '') + `${p.credit}.`, px: 22, lh: 30, lines: 2, gap: 12 });
   };
   if (one) { const i = Math.max(0, v.P.findIndex(p => p.key === X.protKind)); if (v.P[i]) say('Alone', i); return out; }
   const m = xOf('protSel') ? X.protSel : -1;
@@ -1190,6 +1191,12 @@ function protRows() {
   else out.push({ sub: xOf('protSel') ? 'Point at a molecule for its name; press it to select it.' : 'Point at a molecule for its name.', px: 22, lh: 30, lines: 2, gap: 12 });
   return out;
 }
+//#part protSig
+// (S2) the story's pickSig (pickMemo, e5_xr.js): what a pick reads beyond the ray and the sets' matrices (the scene on show,
+// the protein set's own frames: the hero alone or the crowd, their sizes and turn), so a still ray over a still crowd is not
+// tested again each frame; no protein set yet: test the ray. A story with a pickSig of its own drops it (-protSig) and
+// calls protOf().sig(out) in its own
+function pickSig(out) { const v = protOf(); if (!v) return false; out.push(X.scene); v.sig(out); }
 //#part pickWith~4
 // (S2) what a ray (a THREE.Raycaster in world coordinates) points at among the proteins on show in explore mode: a molecule
 // of the crowd, or the protein shown alone ({ prot, m (-1 the one alone), k (its protein) }), or null; no ray distance (the

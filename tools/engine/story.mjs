@@ -100,9 +100,9 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   cellRows: ['CELLK', 'cellOf', 'cellPress', 'xOf', 'TOGGLE'], 'pickWith~3': 'cellOf', 'pickText~3': 'CELLK', 'choosePick~3': ['xOf', 'xSet', 'renderAll'],
   // (S2, 9 December 2026: proteins; the set reads the proteins' data half and the drawing parts when called, the Protein tab
   // the protein set and the controls' parts)
-  protPrep: ['PROTK', 'MOLS', 'molLoad', 'molCoarse'], protSet: ['PROTK', 'protPrep', 'MOLS', 'molMaterial', 'molCoarse', 'BALLD', 'MOLC'],
+  protPrep: ['PROTK', 'MOLS', 'molLoad', 'molCoarse'], protSet: ['PROTK', 'protPrep', 'MOLS', 'molParse', 'molMaterial', 'molCoarse', 'BALLD', 'MOLC'],
   protKindP: 'protOf', protPress: ['protOf', 'xSet', 'renderAll'], protRows: ['protOf', 'protPress', 'xOf', 'NUM', 'TOGGLE'],
-  'pickWith~4': 'protOf', 'choosePick~4': ['xOf', 'xSet', 'renderAll'] };
+  protSig: 'protOf', 'pickWith~4': 'protOf', 'choosePick~4': ['xOf', 'xSet', 'renderAll'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG' };
@@ -229,7 +229,7 @@ export const LANG_PARTS = ['LANGS', 'langStart', 'LANG', 'T', 'num', 'chName', '
 export const CELL_PARTS = ['CELLK', 'CELLD', 'cellSet', 'cellOk', 'cellOf', 'cellPress', 'cellRows', 'pickWith~3', 'pickPos~3', 'pickText~3', 'choosePick~3'];
 // (S2, 9 December 2026: tools/engine/SPEC.md, "Proteins (S2)") the proteins' data (the group @prot-data), the proteins drawn
 // as a set (@prot, the model and drawing parts aside: theirs since v225 and step 10) and the Protein tab (@prot-pane)
-export const PROT_PARTS = ['PROTK', 'protPrep', 'protSet', 'protOk', 'protOf', 'protKindP', 'protPress', 'protRows', 'pickWith~4', 'pickPos~4', 'pickText~4', 'choosePick~4'];
+export const PROT_PARTS = ['PROTK', 'protPrep', 'protSet', 'protOk', 'protOf', 'protKindP', 'protPress', 'protRows', 'protSig', 'pickWith~4', 'pickPos~4', 'pickText~4', 'choosePick~4'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and

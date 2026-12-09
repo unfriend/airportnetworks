@@ -12,9 +12,9 @@ const YOURKEY_DATA = (() => {
   // and the last field the gene symbols a cell story's lines name it by (CELLK.parse's SYM: the same protein, or a close
   // relative of the same fold, so a cell story can open one of its proteins as its structure). These four are
   // illustrative and well documented, each a structure from the Protein Data Bank (public domain, CC0): ubiquitin (1UBQ,
-  // human), calmodulin (1CLL, human), actin (1ATN, skeletal muscle actin, a close relative of the actin in every cell) and
-  // tubulin (1JFF, an alpha-beta pair, the building block of microtubules), four of a cell's most plentiful proteins, as
-  // ppicell's crowd has them; the shares are illustrative too. Replace them with your own (src/models.json, then
+  // human), calmodulin (1CLL, a recombinant calmodulin, nearly the same in every animal), actin (1ATN, skeletal muscle
+  // actin, a close relative of the actin in every cell) and tubulin (1JFF, an alpha-beta pair, the building block of
+  // microtubules), four abundant proteins of a cell, as ppicell's crowd has them; the shares are illustrative too. Replace them with your own (src/models.json, then
   // tools/mol/build.py); say "in this crowd" for anything counted from them
   const proteins = `
 ubq|Ubiquitin|marks proteins to be broken down|PDB 1UBQ (Vijay-Kumar et al., 1987)|0.45|UBB UBC

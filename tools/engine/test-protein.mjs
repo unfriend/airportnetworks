@@ -42,8 +42,8 @@ const names = (g, area) => resolve('//#use @' + g, area).text.match(/^\/\/#use .
 const take = (area, list) => { const P = parts(area); return list.map(n => { if (!P.has(n)) throw new Error(`tools/engine/${area}.js has no part ${n}`); return P.get(n); }).join('\n'); };
 const N1 = names('prot-data', 'e1_head'), N2 = names('prot', 'e2_scene'), N4 = names('prot-pane', 'e4_explore');
 ok(J(N1) === J(['PROTK']) && J(N2) === J(['MOLS', 'molLoad', 'molParse', 'molMaterial', 'molCoarse', 'BALLD', 'MOLC', 'protPrep', 'protSet'])
-  && J(N4) === J(['protOk', 'protOf', 'protKindP', 'protPress', 'protRows', 'pickWith~4', 'pickPos~4', 'pickText~4', 'choosePick~4']),
-'the groups: @prot-data is PROTK; @prot MOLS ... MOLC, protPrep and protSet; @prot-pane the tab and its four picks', J([N1, N2, N4]));
+  && J(N4) === J(['protOk', 'protOf', 'protKindP', 'protPress', 'protRows', 'protSig', 'pickWith~4', 'pickPos~4', 'pickText~4', 'choosePick~4']),
+'the groups: @prot-data is PROTK; @prot MOLS ... MOLC, protPrep and protSet; @prot-pane the tab, the pick\'s memo key and its four picks', J([N1, N2, N4]));
 const text = take('e1_head', N1) + '\n' + take('e2_scene', ['DRAW', ...N2]);
 const cam = new THREE.PerspectiveCamera(32, 1.6, 0.01, 400), GL = { camera: cam };
 const X = new Function('THREE', 'K', 'GL', 'pkgUrl', text + '\nreturn { PROTK, MOLS, molParse, protPrep, protSet, MOLC, BALLD, DRAW };')(THREE, K, GL, f => f);
@@ -106,6 +106,10 @@ for (let j = 0; j < A.n; j++) {
 ok(!outside && !overlap && !inHole && M.hole > 30, `every molecule inside the cube, no two balls nearer than 0.9 times their radii (the nearest ${worst.toFixed(3)}), the hero's room (${M.hole.toFixed(1)} angstroms) free`, `${outside} outside, ${overlap} overlaps, ${inHole} in the room`);
 const M2 = protMade(path.join(ROOT, 'packages', 'ppicell', 'models'), { proteins: D.proteins, crowd: D.crowd });
 ok(J([...M2.A.pos]) === J([...A.pos]) && J([...M2.A.quat]) === J([...A.quat]) && J([...M2.A.kind]) === J([...A.kind]), 'the same options give the same crowd (protMade twice)');
+// (PROTK.reach is a loop since the fix round: the same numbers as the spread it replaced, for every kind, none and NaN)
+const reach0 = balls => (balls && balls.length ? Math.max(...balls.map(b => Math.hypot(b[0], b[1], b[2]) + b[3])) : 0);
+ok(M.coarse.every(c => PROTK.reach(c) === reach0(c)) && PROTK.reach([]) === 0 && PROTK.reach(null) === 0 && Number.isNaN(PROTK.reach([[0, 0, 0, NaN], [1, 0, 0, 1]])),
+  'PROTK.reach: the largest |b| + r, the very numbers of Math.max over them (no array made)', J(M.coarse.map(c => [PROTK.reach(c), reach0(c)])));
 ok(J(M.coarse.map(c => c.length)) === J([6, 6, 14, 25]), "each protein's coarse balls are its file's own (ubiquitin 6, calmodulin 6, actin 14, tubulin's pair 25)", J(M.coarse.map(c => c.length)));
 
 // ---- the set (its structure files read as the story fetches them)
@@ -146,6 +150,24 @@ for (const L of [0.2, 0.5, 0.8, 1.2, 1.5, 1.8]) {
   const by = bal.length ? bal[0].array : null, other = L < 1 ? (by ? by[0] : 0) : (by ? by[6] : 0);
   // complementary: the fading-out look below 128, the coming-in one 128 and above (or the reverse), never both shown whole
   ok(!(uV === 255 && other === 255) && (uV === 0 || other === 0 || (uV < 128) !== (other < 128)), `the looks' bytes at look ${L}: one shows the lower share, the other the upper (a dithered cross-fade)`, `${uV} ${other}`);
+}
+// the hero's bytes sent by look: a far-to-middle fade marks the far balls' span only, a middle-to-near one the residues'
+{
+  const colAttr = () => { const g = s.group.children[0], B = g.children.find(o => o.name && o.name.endsWith(':hero:ubq')); return [...B.children, B].flatMap(o => (o.isMesh || o.isPoints ? Object.values(o.geometry.attributes).filter(a => a.array instanceof Uint8Array && a.itemSize === 4) : []))[0]; };
+  s.update(Object.assign({}, S0, { mol_look: 0.4 }), 1);
+  const ca = colAttr(); ca.updateRange.count = -1;
+  s.update(Object.assign({}, S0, { mol_look: 0.45 }), 1);
+  const far = [ca.updateRange.offset, ca.updateRange.count];
+  ca.updateRange.count = -1;
+  s.update(Object.assign({}, S0, { mol_look: 0.46 }), 1);
+  s.update(Object.assign({}, S0, { mol_look: 1.6 }), 1);
+  ca.updateRange.count = -1;
+  s.update(Object.assign({}, S0, { mol_look: 1.65 }), 1);
+  const near = [ca.updateRange.offset, ca.updateRange.count];
+  ca.updateRange.count = -1;
+  s.update(Object.assign({}, S0, { mol_look: 1.65 }), 1);
+  const still = ca.updateRange.count;
+  ok(J(far) === J([0, 24]) && J(near) === J([24, 4 * 76]) && still === -1, "the hero's colours sent by span: a far fade its 6 far balls, a near fade its 76 residues, a still look nothing", J({ far, near, still }));
 }
 // each protein alone, near, within DRAW; tubulin's two chains
 const DR = X.DRAW;
@@ -199,6 +221,19 @@ ok(J(selA) === J(selP) && Math.hypot(...selA) > 0.01, 'the anchor sel is the sel
 st1(Object.assign({}, Sc, { mol_sel: 17, mol_turn: 90 }), 50);
 const selB = s.anchors.sel();
 ok(Math.abs(selB[0] - selA[2]) < 1e-6 && Math.abs(selB[2] + selA[0]) < 1e-6, 'the anchor sel follows the crowd\'s turn (90 degrees)', J([selA, selB]));
+const ringOf = set => set.group.children.find(o => o.name === 'mol:crowd').children.find(o => o.name === 'mol:crowd:sel');
+const ring = ringOf(s);
+ring.updateWorldMatrix(true, false);
+const ringW = new THREE.Vector3().setFromMatrixPosition(ring.matrixWorld);
+ok(ring.visible && ringW.distanceTo(new THREE.Vector3(...s.anchors.sel())) < 1e-5, 'the selected molecule has a ring about it, at its middle (the anchor sel, the crowd turned)', J([ringW.toArray(), s.anchors.sel()]));
+st1(Sc, 50);
+ok(!ringOf(s).visible, 'no ring while no molecule is selected');
+// the pick's memo key (protSig's): the same while nothing that hit reads moves, another when the crowd turns, opens or the
+// protein alone shows
+const sigOf = S => { st1(S, 50); const o = []; s.protv.sig(o); return J(o); };
+const sg0 = sigOf(Sc), sg1 = sigOf(Sc);
+ok(sg0 === sg1 && sigOf(Object.assign({}, Sc, { mol_turn: 10 })) !== sg0 && sigOf(Object.assign({}, Sc, { mol_open: 0.7 })) !== sg0 && sigOf(Object.assign({}, Sc, { mol_one: 1 })) !== sg0
+  && sigOf(Object.assign({}, Sc, { mol_kind: 2 })) === sg0, 'protv.sig: unchanged for a still crowd (and a kind lit), changed by a turn, the opening and the protein alone', sg0);
 const keyA = s.anchors.cam();
 ok(Array.isArray(keyA) && Math.hypot(...keyA) < 0.3, "the anchor of a protein's key: its molecule nearest the cube's middle", J(keyA));
 ok(['centre', 'hero', 'corner', 'sel', 'chain0', 'chain7', 'ubq', 'cam', 'actin', 'tub'].every(a => a in s.anchors), 'the anchors: centre, hero, corner, sel, chain0 ... chain7 and each protein\'s key');

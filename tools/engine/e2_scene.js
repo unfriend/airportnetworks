@@ -4593,24 +4593,33 @@ function protSet(K, O, name) {
       surf.frustumCulled = false; surf.visible = false; surf.name = k + ':hero:' + p.key + ':surface';
       hg.add(surf);
     }
-    return { i, m, B, nF, nN, nCh, chFirst, chLast, chMid, surf, whole, dith, s0: heroR / H.radius, tris: surf ? H.looks.surface[0].t : 0, last: '' };
+    return { i, m, B, nF, nN, nCh, chFirst, chLast, chMid, surf, whole, dith, s0: heroR / H.radius, tris: surf ? H.looks.surface[0].t : 0, lc: -2, lf: -1, ln: -1 };
   });
-  // (the hero's balls painted: far its colour, near each chain's (one chain: the protein's own), a chain lit; and shown by
-  // the looks' bytes)
-  function paintHero(h, bF, bN, ch) {
+  // (the hero's balls painted, when its lit chain changes: far its colour, near each chain's (one chain: the protein's own),
+  // a chain lit; the alpha bytes kept, heroShow's)
+  function paintHero(h, ch) {
     const B = h.B, c = fc[h.i];
-    for (let j = 0; j < h.nF; j++) { B.color(j, c[0], c[1], c[2]); B.show(j, bF); }
+    for (let j = 0; j < h.nF; j++) B.color(j, c[0], c[1], c[2]);
     for (let j = 0; j < h.nN; j++) {
       const cc = h.m.res.chain[j] % h.nCh, q = h.nCh > 1 ? PROTK.CHAINS[cc % PROTK.CHAINS.length] : c, f = ch >= 0 && cc !== ch ? 0.3 : 1;
-      B.color(h.nF + j, q[0] * f, q[1] * f, q[2] * f); B.show(h.nF + j, bN);
+      B.color(h.nF + j, q[0] * f, q[1] * f, q[2] * f);
     }
     B.tinted();
     const U = h.whole.uniforms;
     if (ch >= 0 && ch < h.nCh && h.chFirst[ch] >= 0) { U.uHi.value.set(h.chFirst[ch], h.chLast[ch]); U.uHiC.value.setRGB(...PROTK.CHAINS[ch % PROTK.CHAINS.length]); U.uHiK.value = 1; } else U.uHiK.value = 0;
   }
+  // (the hero's looks shown by their alpha bytes, each span sent only when its byte changes: a fade between far and middle
+  // sends the few far balls, not the residues)
+  function heroShow(h, bF, bN) {
+    const B = h.B;
+    if (bF !== h.lf) { h.lf = bF; for (let j = 0; j < h.nF; j++) B.show(j, bF); B.tinted(0, h.nF); }
+    if (bN !== h.ln) { h.ln = bN; for (let j = 0; j < h.nN; j++) B.show(h.nF + j, bN); B.tinted(h.nF, h.nN); }
+  }
   // ---- the crowd (MOLC): its middles from angstroms into the set's units (per), in a frame of its own (cg: opened, turned)
   const per = st.side ? (O.size || 1.2) / st.side : 1, n = A.n, cg = new T.Group();
   cg.name = k + ':crowd'; set.group.add(cg);
+  // (each protein's pick radius in the crowd's frame, once: 0.8 its reach)
+  const pickR = st.coarse.map(b => 0.8 * PROTK.reach(b) * per);
   const pos = new Float32Array(3 * n);
   for (let j = 0; j < 3 * n; j++) pos[j] = A.pos[j] * per;
   const crowd = n ? MOLC.make(set, { kinds: P.map((p, i) => ({ name: p.key, c: col[i], balls: st.coarse[i] })), n, kind: A.kind, pos, quat: A.quat, scale: per,
@@ -4620,6 +4629,11 @@ function protSet(K, O, name) {
   // (each molecule's first far ball, as MOLC keeps them: its kind's coarse balls, in order)
   const first = new Uint32Array(n + 1);
   for (let j = 0; j < n; j++) first[j + 1] = first[j] + st.coarse[A.kind[j]].length;
+  // (the selected molecule's ring: its middle and near surfaces keep their kind's tint, so a ring about it, level, in the
+  // crowd's frame, opaque and drawn over the molecules in front (no depth test, last), shows which one it is, deep in the
+  // crowd too; 480 triangles, one draw only while a molecule is selected)
+  const ring = new T.Mesh(new T.TorusGeometry(1, 0.045, 6, 40), K.fade(set, new T.MeshBasicMaterial({ color: 0xffffff, depthTest: false })));
+  ring.rotation.x = Math.PI / 2; ring.visible = false; ring.renderOrder = 10; ring.name = k + ':crowd:sel'; cg.add(ring);
   // (each protein's molecule nearest the middle: its anchor)
   const nearest = P.map((p, i) => { let b = -1, bd = Infinity; for (let j = 0; j < n; j++) if (A.kind[j] === i) { const d = Math.hypot(pos[3 * j], pos[3 * j + 1], pos[3 * j + 2]); if (d < bd) { bd = d; b = j; } } return b; });
   const meshKind = crowd ? crowd.meshes().map(me => { const r = me.name.slice((k + ':crowd:').length); return P.findIndex(p => r.startsWith(p.key + ':')); }) : [];
@@ -4665,15 +4679,15 @@ function protSet(K, O, name) {
       now.open = o; now.os = Math.max(0.02, o * o); now.turn = turn; now.sel = selN; now.one = one; now.lit = lit;
       // the hero: its size (its own, or the crowd's in its gap), its looks' bytes (a dithered cross-fade), its chain lit
       const h = heroes[hi];
-      heroes.forEach(x => { if (x && x !== h) { x.B.group.visible = false; if (x.surf) x.surf.visible = false; } });
+      for (let q = 0; q < nK; q++) { const x = heroes[q]; if (x && x !== h) { x.B.group.visible = false; if (x.surf) x.surf.visible = false; } }
       now.hero = h ? hi : -1;
       if (h) {
         const s1 = per * now.os, s = Math.exp(Math.log(h.s0) + (Math.log(Math.max(1e-9, s1)) - Math.log(h.s0)) * fit);
         now.s = s; hg.scale.setScalar(s); hg.rotation.y = turn * D2;
         const f1 = smooth((L - 0.3) / 0.4), f2 = smooth((L - 1.3) / 0.4);
         const bF = L < 1 ? lo((1 - f1) * one) : 0, bM = L < 1 ? up(f1 * one) : lo((1 - f2) * one), bN = L < 1 ? 0 : up(f2 * one), c = ch >= 0 && ch < h.nCh ? ch : -1;
-        const tag = bF + ',' + bN + ',' + c;
-        if (tag !== h.last) { h.last = tag; paintHero(h, bF, bN, c); }
+        if (c !== h.lc) { h.lc = c; paintHero(h, c); }
+        heroShow(h, bF, bN);
         // (the near balls counted only while they show: the far ones come first, so a far look draws its few alone)
         h.B.group.visible = bF > 0 || bN > 0; h.B.count(bN > 0 ? h.nF + h.nN : h.nF);
         if (h.surf) { h.surf.visible = bM > 0; h.surf.material = bM >= 255 ? h.whole : h.dith; h.dith.uniforms.uV.value = bM; }
@@ -4681,10 +4695,13 @@ function protSet(K, O, name) {
       // the crowd: opened from a dot, turned, its kinds lit, its levels by the camera (settled again at a seek)
       cg.visible = !!crowd && o > 0.003;
       cg.scale.setScalar(now.os); cg.rotation.y = turn * D2;
-      if (lit !== lastC[0] || selN !== lastC[1]) { lastC[0] = lit; lastC[1] = selN; paintCrowd(lit, selN); }
+      if (lit !== lastC[0] || selN !== lastC[1]) {
+        lastC[0] = lit; lastC[1] = selN; paintCrowd(lit, selN);
+        ring.visible = selN >= 0;
+        if (selN >= 0) { ring.position.set(pos[3 * selN], pos[3 * selN + 1], pos[3 * selN + 2]); ring.scale.setScalar(1.5 * pickR[A.kind[selN]]); }
+      }
       if (cg.visible) {
         const c = cam(), jump = !settled || !(Math.abs(t - lastT) <= 0.25) || !(Math.abs(o - lastO) <= 0.25);
-        if (c) c.updateMatrixWorld();
         if (jump) { crowd.settle(c); settled = true; } else crowd.update(performance.now() / 1000, c);
       } else settled = false;
       lastT = t; lastO = o;
@@ -4712,13 +4729,16 @@ function protSet(K, O, name) {
         O3.copy(rc.ray.origin).applyMatrix4(R3); D3.copy(rc.ray.direction).transformDirection(R3);
         let best = -1, bt = Infinity;
         for (let j = 0; j < n; j++) {
-          const rr = 0.8 * PROTK.reach(st.coarse[A.kind[j]]) * per, x = pos[3 * j] - O3.x, y = pos[3 * j + 1] - O3.y, z = pos[3 * j + 2] - O3.z, tc = x * D3.x + y * D3.y + z * D3.z;
+          const rr = pickR[A.kind[j]], x = pos[3 * j] - O3.x, y = pos[3 * j + 1] - O3.y, z = pos[3 * j + 2] - O3.z, tc = x * D3.x + y * D3.y + z * D3.z;
           if (tc < 0) continue;
           const d2 = x * x + y * y + z * z - tc * tc;
           if (d2 < rr * rr) { const tt = tc - Math.sqrt(rr * rr - d2); if (tt < bt) { bt = tt; best = j; } }
         }
         return best >= 0 ? { m: best, k: A.kind[best] } : null;
       },
+      // (what hit reads beyond the ray and the set's matrix, for the story's pickSig: an unmoved ray over an unchanged set is
+      // not tested again, pickMemo)
+      sig(out) { out.push(set.group.visible ? 1 : 0, now.one >= 0.5 ? 1 : 0, now.hero, now.s, cg.visible ? 1 : 0, now.os, now.turn); },
       pos: m => (m >= 0 && m < n ? molAt(m, [0, 0, 0]) : [0, 0, 0]),
       stats() {
         const h = heroes[now.hero], hb = h && h.B.group.visible ? h.B.stats() : null, ht = h && h.surf && h.surf.visible ? h.tris : 0;

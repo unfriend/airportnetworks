@@ -1987,7 +1987,8 @@ const PROTK = (() => {
     out[0] = l * o + u * -r + c * -a - h * -s; out[1] = c * o + u * -s + h * -r - l * -a; out[2] = h * o + u * -a + l * -s - c * -r;
     return out;
   }
-  const reach = balls => (balls && balls.length ? Math.max(...balls.map(b => Math.hypot(b[0], b[1], b[2]) + b[3])) : 0);
+  // (a loop, no array made: the crowd's pick reads it per molecule; the same numbers as Math.max over them, NaN included)
+  const reach = balls => { if (!balls || !balls.length) return 0; let r = -Infinity; for (const b of balls) r = Math.max(r, Math.hypot(b[0], b[1], b[2]) + b[3]); return r; };
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   function packer(o) {
     o = o || {};

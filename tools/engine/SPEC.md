@@ -262,7 +262,7 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@cell-pane` | `e4_explore` | 8 | the cell's pane and picks (S1): `cellOk`, `cellOf`, `cellPress`, `cellRows` (a place's chips, the fields' switches, the picked protein's line) and the canvas's pick of a protein (`pickWith~3` ... `choosePick~3`, which `@explore-std`'s stubs give way to with `-pickWith -pickPos -pickText -choosePick`) | the cell template |
 | `@prot-data` | `e1_head` | 1 | the proteins' data half (S2, "Proteins (S2)"): `PROTK`, the proteins' text read, the crowd packed in a cube from its seed (ppicell's packing, to the last bit) and the bridge to a cell's symbols, run in Node too (`tools/engine/protk.mjs`) | the protein template |
 | `@prot` | `e2_scene` | 9 | the proteins drawn (S2): the model parts (`MOLS`, `molLoad`, `molParse`, `molMaterial`, `molCoarse`), `BALLD`, `MOLC`, `protPrep` (the files fetched, the crowd packed in the load's steps) and `protSet` (one protein at three distances and a crowd of them at three distances: its params, anchors, views, `keepClear` and `protv` for the pane); needs `@prot-data` | the protein template |
-| `@prot-pane` | `e4_explore` | 9 | the proteins' pane and picks (S2): `protOk`, `protOf`, `protKindP`, `protPress`, `protRows` (a protein's chips, the fields' switch and slider, the protein's or the picked molecule's lines) and the canvas's pick of a molecule (`pickWith~4` ... `choosePick~4`, which `@explore-std`'s stubs give way to with `-pickWith -pickPos -pickText -choosePick`) | the protein template |
+| `@prot-pane` | `e4_explore` | 10 | the proteins' pane and picks (S2): `protOk`, `protOf`, `protKindP`, `protPress`, `protRows` (a protein's chips, the fields' switch and slider, the protein's or the picked molecule's lines), `protSig` (the story's `pickSig`: a still ray not tested again) and the canvas's pick of a molecule (`pickWith~4` ... `choosePick~4`, which `@explore-std`'s stubs give way to with `-pickWith -pickPos -pickText -choosePick`) | the protein template |
 
 <!-- /takenby -->
 
@@ -3019,7 +3019,7 @@ of step 10 (`BALLD`, `MOLC`, `molCoarse`) and `DRAW`'s numbers. Three groups:
 | --- | --- | --- |
 | `@prot-data` | `e1_head` | `PROTK` |
 | `@prot` | `e2_scene` | `MOLS`, `molLoad`, `molParse`, `molMaterial`, `molCoarse`, `BALLD`, `MOLC`, `protPrep`, `protSet` (needs `@prot-data`) |
-| `@prot-pane` | `e4_explore` | `protOk`, `protOf`, `protKindP`, `protPress`, `protRows`, `pickWith~4`, `pickPos~4`, `pickText~4`, `choosePick~4` |
+| `@prot-pane` | `e4_explore` | `protOk`, `protOf`, `protKindP`, `protPress`, `protRows`, `protSig`, `pickWith~4`, `pickPos~4`, `pickText~4`, `choosePick~4` |
 
 ### The data half: `PROTK` (`e1_head`, the group `@prot-data`)
 
@@ -3062,7 +3062,8 @@ reads a folder's structure files and packs the crowd with the very text of `e2_s
   param), `<k>_chain` (one chain lit, the others dim and the surface glowing over its residues; -1 none; a step param),
   `<k>_fit` (its size, from its own to the crowd's scale in the room at the crowd's middle: one protein shrinking into the
   crowd it is one of); the crowd: `<k>_open` (from a dot to the cube; 0 hidden), `<k>_kind` (one protein lit, the others
-  dim; -1 none; a step param), `<k>_sel` (a molecule selected: its kind lit and its far balls bright; a step param); and
+  dim; -1 none; a step param), `<k>_sel` (a molecule selected: its kind lit, its far balls bright and a level ring about
+  it, drawn over the molecules in front, 480 triangles, one draw while one is selected; a step param); and
   `<k>_turn` (both turned about the vertical, degrees: the crowd's only motion, never live). `update(S, t)` reads only
   these; the crowd's levels (far balls, middle surfaces, near surfaces) follow the camera (`MOLC`, by each molecule's size on
   screen) and are settled again at a seek (a jump of `t` or of `<k>_open` past 0.25), so a crowd jumped to has the levels
@@ -3072,10 +3073,12 @@ reads a folder's structure files and packs the crowd with the very text of `e2_s
   `far`, `default`, `near` (the protein alone), `cube` and `inside` (the crowd). `keepClear`: the protein alone sampled, the
   crowd (which `inside` stands in) not. `explore()`: the crowd open, the one alone hidden. `protv`, the tab's hold: `key`,
   `P`, `n`, `kind`, `count`, `hex(i)`, `info(i)` (residues, chains, size), `hit(raycaster)` (the protein alone while it is
-  shown, else the first molecule the ray meets, each a sphere of 0.8 its reach: no per-frame picks), `pos(m)`, `stats()`
+  shown, else the first molecule the ray meets, each a sphere of 0.8 its reach, the radii worked out once: no per-frame
+  picks, nothing made per ray), `sig(out)` (what `hit` reads beyond the ray and the set's matrix, for `protSig`), `pos(m)`, `stats()`
   (`{ hero, crowd, over }`), `crowd` (its `MOLC`).
 - The protein alone is one `BALLD` (its coarse balls, then its residues; real spheres up to `DRAW.spheres80`, the near
-  balls counted only while they show) and its surface as one tinted instance (`molMaterial`, a dithered copy only while it
+  balls counted only while they show; colours written when the lit chain changes, each look's alpha bytes, far or near,
+  sent only when that look's byte changes, so a far-to-middle fade sends the few far balls) and its surface as one tinted instance (`molMaterial`, a dithered copy only while it
   fades). The crowd is `MOLC`: far balls in one `BALLD` draw, middle and near surfaces instanced by kind.
 
 The starter's cost, counted headless (`tools/engine/shot.mjs`, 640x400): the protein alone 1 call (ubiquitin far 480
@@ -3087,13 +3090,16 @@ calls, 125,648 triangles; from inside 15 calls, 394,508 triangles; from far 1 ca
 
 `protRows` (the tab's `PANES` function): *Light one protein* (*Show one protein* while `protOne` is on; chips: All and
 each protein, in its colour), the fields `protOne` (a switch) and `protLook` (a slider) where `XDEF` has them, then the
-protein alone's lines or the selected molecule's (*name: what it does*; its residues, chains and size; its credit), or
-how to select one. `protOk.kind` and `protOk.mol` test the fields `protKind` (a key, `''` none) and `protSel` (a
+protein alone's lines or the selected molecule's (*Alone: name - what it does*; its residues, chains and size, the
+structure's longest side; its credit), or how to select one. `protOk.kind` and `protOk.mol` test the fields `protKind` (a key, `''` none) and `protSel` (a
 molecule's number, -1 none); `protKindP(k, v)` turns a key into `<k>_kind` and `<k>_hero`; `protOf()` finds the first
 protein set of `SET_ORDER`; `protPress(q)` sets `protKind` from a chip. A pick is `{ prot, m, k }` (`pickWith~4`; `m` -1
 the protein alone), never the ray's distance (S1's reason); pointing names the protein and its credit (`pickText~4`),
 pressing selects the molecule in `protSel` and again lets go (`choosePick~4`, the `pick` sound through `sfxAct`), so a
-shared room sees the same. The story drops `@explore-std`'s stubs: `//#use @explore-std -STEP -pickWith -pickPos
+shared room sees the same. `protSig` is the story's `pickSig` (`pickMemo`, `e5_xr.js`): the scene and the protein set's
+`sig(out)` (shown alone or the crowd, their sizes and turn), so a headset's still ray over a still crowd is not tested
+again each frame; a story with a `pickSig` of its own drops it (`-protSig`) and calls `protOf().sig(out)` there. The
+story drops `@explore-std`'s stubs: `//#use @explore-std -STEP -pickWith -pickPos
 -pickText -choosePick`.
 
 ### The template and `new.mjs --protein`
@@ -3117,7 +3123,7 @@ prot_open:1 --cam cube` for the crowd; `prot_a` rests at 0).
 
 ### The floors
 
-`PART_FLOOR` 352 for `PROT_PARTS` (`tools/engine/story.mjs`: `PROTK`, `protPrep`, `protSet`, the nine of `@prot-pane`),
+`PART_FLOOR` 352 for `PROT_PARTS` (`tools/engine/story.mjs`: `PROTK`, `protPrep`, `protSet`, the ten of `@prot-pane`),
 until S2's release is known: at the merge, change it there to that release. The model parts, `BALLD` and `MOLC` need none
 of their own (in `engine.js` since step 10, v307). `NEEDS_DECL` says what each reads, `DECL_HOW` which group to take,
 `ROWS_MADE` the rows `protRows` makes (chips, num, toggle, sub), so the build adds their drawing parts. The groups are

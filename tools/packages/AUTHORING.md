@@ -1886,7 +1886,9 @@ files beside the template's:
   The proteins are chips (*Light one protein*), *One protein alone* a switch, *Distance* a slider; the molecule pointed
   at is named at the tip with its credit, and pressed is selected in `protSel` (so a shared room sees the same). The last
   line drops `@explore-std`'s picking stubs, which the group replaces: `//#use @explore-std -STEP -pickWith -pickPos
-  -pickText -choosePick` (and the story writes its `STEP`: `prot_kind`, `prot_hero`, `prot_sel`, `prot_chain`).
+  -pickText -choosePick` (and the story writes its `STEP`: `prot_kind`, `prot_hero`, `prot_sel`, `prot_chain`). The group
+  also brings the story's `pickSig` (`protSig`: a headset's still ray over a still crowd is not tested again); a story
+  with a `pickSig` of its own drops it (`-protSig`) and calls `protOf().sig(out)` there.
 
 Make it yours: your structures and their credits, the crowd's size and shares, the complex, the words, more chapters;
 within `tools/packages/DRAWING.md` (`DRAW.molFar`, `molMid`, `molNear`, `molTris`: the crowd's levels keep to them by

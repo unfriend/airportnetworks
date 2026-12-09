@@ -180,11 +180,12 @@ export const GROUPS = {
   // among them, drops it here, -BALLD), a crowd at three distances (MOLC) and the set (protPrep, protSet: one protein at
   // three distances and the crowd, seekable); needs @prot-data
   prot: { area: 'e2_scene', text: '//#use MOLS molLoad molParse molMaterial molCoarse BALLD MOLC protPrep protSet' },
-  // e4_explore: a protein story's Protein tab (S2), 9 parts: its fields' tests, the protein set, a chip's params and press,
-  // the rows, and the molecules picked, pointed at and pressed (four parts in place of @explore-std's stubs, which the story
-  // drops with STEP: -STEP -pickWith -pickPos -pickText -choosePick)
+  // e4_explore: a protein story's Protein tab (S2), 10 parts: its fields' tests, the protein set, a chip's params and press,
+  // the rows, the pick's memo key (pickSig: the headset's still rays not tested again), and the molecules picked, pointed at
+  // and pressed (four parts in place of @explore-std's stubs, which the story drops with STEP: -STEP -pickWith -pickPos
+  // -pickText -choosePick)
   'prot-pane': { area: 'e4_explore', text: [
-    '//#use protOk protOf protKindP protPress protRows',
+    '//#use protOk protOf protKindP protPress protRows protSig',
     '// the molecules picked, pointed at and pressed, in place of the four stubs',
     '//#use pickWith~4 pickPos~4 pickText~4 choosePick~4',
   ].join('\n') },
