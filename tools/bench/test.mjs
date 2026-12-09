@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--only studio|datanet|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -197,6 +197,18 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
     // network checks then block its socket to this machine's relay)
     ...(UNRELEASED ? ['--disable-features=LocalNetworkAccessChecks'] : [])] });
 const errors = [];
+// (--unreleased) the tree's studio file as version.json names it: its fingerprint (index.html's HOST.fingerprint, the same
+// function as tools/release.mjs's) and its build stamp (STUDIO_BUILD), read once
+let studioRead;
+function studioNow() {
+  if (studioRead !== undefined) return studioRead;
+  const t = fs.readFileSync(path.join(ROOT, 'stories', 'studio.js'), 'utf8'), m = /const STUDIO_BUILD = '([0-9a-f]{16})';/.exec(t);
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (studioRead = m ? { fp: (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0'), build: m[1] } : null);
+}
 async function page(url, o = {}) {
   // (o.ctx: another page of the same device, its storage shared, the context's scripts as they are; o.limited: no collabMenus
   // full, so in a room the page shows the room's limited menu as a real bench headset does: the together round, L4's fix)
@@ -230,6 +242,10 @@ async function page(url, o = {}) {
   // names the last release's bench.js, which the page refuses; served unstamped, as an unreleased checkout's, it takes the
   // shell's modules as they come)
   if (UNRELEASED && !o.ctx) await ctx.route(u => /^\/(index\.html)?$/.test(u.pathname), async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/const MODS_FP = \{[^}\n]*\};/, 'const MODS_FP = {};') }); });
+  // (and its version.json names the tree's studio file, its fingerprint and build stamp, as tools/release.mjs will write them
+  // (V1c): a builder's rebuilt studio is then the one the site serves, and a job that opens a scene is not refused with
+  // 'reload the page'. A section's own route for version.json, added later, still answers first)
+  if (UNRELEASED && !o.ctx) await ctx.route(u => u.pathname === '/version.json', async route => { try { const res = await route.fetch(), b = await res.json(), S = studioNow(); if (S) b.stories = Object.assign({}, b.stories, { studio: Object.assign({}, b.stories && b.stories.studio, S) }); await route.fulfill({ response: res, json: b }); } catch (e) { /* the page went on meanwhile */ } });
   const p = await ctx.newPage();
   p.setDefaultTimeout(120000);
   const tag = o.tag || 'page';
@@ -473,6 +489,59 @@ async function datanetSection() {
   const bg = (st.find(x => x.cmd === 'budget') || {}).out;
   ok(bg && bg.story === 'studio' && bg.explore && bg.explore.calls > 0, 'the budget step: the scene\'s draws an eye (' + JSON.stringify(bg && { explore: bg.explore && { calls: bg.explore.calls, tri: bg.explore.tri, pts: bg.explore.pts }, run: bg.run }) + ')');
   await S.ctx.close();
+}
+// ------------------------------------------------------------ the studio's floor in the fixed view (plan row V1c, SPEC 15)
+// node tools/bench/test.mjs --only floor runs this alone. A headset lying near the floor (0.45 m, pitched and rolled, as
+// the fixed view's test lies) whose session's local-floor is 1.6 m under 'local''s origin (smoke's fake: the seat's H less
+// 1.6), so the real floor read in three.js's space is not the fixed view's: the studio's scene (dub-techno) opened in the
+// fixed view stands on the fixed view's own floor, 1.6 m straight under the head (not the real floor's -1.6 there, 3.2 m
+// under it); after the job, on the real floor again; a later job's fixed view moves the scene placed meanwhile onto it;
+// then local-floor refused (no floor known, null; 0 in a fixed view all the same) and the session ended while a fixed
+// view holds (no floor left behind)
+async function floorSection() {
+  const L = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'floor', lying: [-1.8, 0.45, -1.7, -128, -70, 35] });
+  await waitPhase(L.p, 'enter');
+  await L.p.evaluate(() => HOST.bench.test({ stillMs: 300, stillMax: 3000 }));
+  await L.p.click('#benchEnter');
+  await L.p.waitForFunction(() => !!HOST.session && HOST.bench.state().phase === 'idle', null, { polling: 250, timeout: 60000 });
+  const hs = (await state(L.p)).hs;
+  // (the scene's root, GL.world, in three.js's space, and the studio's two floors: the one it stands on and the real one)
+  const at = () => L.p.evaluate(() => { const P = e => { try { return HOST.cur.peek(e); } catch (x) { return null; } }; return { story: HOST.curKey, bv: HOST.xr.benchViewOn(), y: P('Math.round(GL.world.matrixWorld.elements[13] * 1000) / 1000'), floorY: P('XR.floorY'), real: P('XR.floorReal') }; });
+  const r = await benchAsync(['send', 'open', 'scene=dub-techno', 'src=examples', '--hs', hs, '--need', 'xr', '--any-fp', '--json'], { timeout: 400 });   // (the smallest example, no files; --any-fp: a builder's studio before its release; not blocking: --unreleased's route answers the page)
+  const j = r.code === 0 ? jobOf(r) : {}, o = (j.result && j.result.steps && j.result.steps[0] && j.result.steps[0].out) || {}, v = o.view || {}, w = v.world || {};
+  ok(r.code === 0 && v.applied && v.mode === 'fixed' && Math.abs(v.pitch + 70) < 1 && w.d !== undefined && Math.abs(w.d - 1.6) < 0.02 && Math.abs(w.elev + 90) < 0.5,
+    'the studio in the fixed view on the lying headset: its scene\'s root 1.6 m straight under the head, the fixed view\'s own floor, not the real one (' + JSON.stringify({ world: w, head: v.head, y: v.y, pitch: v.pitch }) + (r.code ? '; ' + whyNot(r, j) : '') + '; ' + el() + ')');
+  const vl = (j.id ? bench(['show', j.id]).out : '').split('\n').find(l => /^- View:/.test(l)) || '';
+  ok(/; the scene 1\.6 m away, bearing 0, elevation -90 degrees/.test(vl), 'bench.mjs show\'s View line: the studio\'s scene 1.6 m away, straight down (' + vl.trim() + ')');
+  // after the job: the fixed view let go, the studio recentred in front of the real head, its scene on the real floor again
+  await L.p.waitForFunction(() => !HOST.bench.state().job && !HOST.xr.benchViewOn(), null, { polling: 250, timeout: 30000 }).catch(() => {});
+  await L.p.waitForFunction(() => { try { return Math.abs(HOST.cur.peek('GL.world.matrixWorld.elements[13]') + 1.6) < 0.01; } catch (e) { return false; } }, null, { polling: 250, timeout: 10000 }).catch(() => {});
+  const a1 = await at();
+  ok(a1.story === 'studio' && !a1.bv && Math.abs(a1.y + 1.6) < 0.01 && Math.abs(a1.floorY + 1.6) < 0.01 && Math.abs(a1.real + 1.6) < 0.01, 'after the job the studio\'s scene stands on the session\'s real floor again (-1.6 m in three.js\'s own space: ' + JSON.stringify(a1) + ')');
+  // a later job's fixed view (a measure's placement) moves the scene placed meanwhile onto the fixed floor, y = 0
+  await benchAsync(['send', 'measure', 'sec=4', '--hs', hs, '--no-wait']);
+  const held = await L.p.waitForFunction(() => { try { return HOST.xr.benchViewOn() && HOST.cur.peek('XR.floorY') === 0 && Math.abs(HOST.cur.peek('GL.world.matrixWorld.elements[13]')) < 0.01; } catch (e) { return false; } }, null, { polling: 100, timeout: 20000 }).then(() => true).catch(() => false);
+  const a2 = await at();
+  ok(held && Math.abs(a2.real + 1.6) < 0.01, 'a measure\'s fixed view: the scene placed before it moved onto the fixed floor (y 0), the real floor still read beside it (' + JSON.stringify(a2) + ')');
+  await L.p.waitForFunction(() => !HOST.bench.state().job && !HOST.xr.benchViewOn(), null, { polling: 250, timeout: 30000 }).catch(() => {});
+  // (V1c's fix round) a session whose local-floor is refused, as on a headset without one: the studio asks again (xrFloor)
+  // and gets none, so no floor known (XR.floorY null: the scene a standing eye height under the rig); a fixed view puts it on
+  // the fixed floor all the same (y 0), and a session that ends while the view holds leaves no floor behind (the studio's
+  // xrEnded), so nothing stays at 0 for the next session
+  await L.p.evaluate(() => { const P = XRSession.prototype, rq = P.requestReferenceSpace; P.requestReferenceSpace = function (type) { return type === 'local-floor' ? Promise.reject(new DOMException('local-floor refused by the test', 'NotSupportedError')) : rq.call(this, type); }; });
+  const fl = () => L.p.evaluate(() => { try { return HOST.cur.peek('({ on: XR.on, bv: HOST.xr.benchViewOn(), space: !!XR.floorSpace, floorY: XR.floorY, real: XR.floorReal, y: Math.round(GL.world.matrixWorld.elements[13] * 1000) / 1000, rig: Math.round(GL.rig.matrixWorld.elements[13] * 1000) / 1000 })'); } catch (e) { return { err: String(e && e.message || e) }; } });
+  const flWait = (src, ms) => L.p.waitForFunction(src => { try { return !!HOST.cur.peek(src); } catch (e) { return false; } }, src, { polling: 100, timeout: ms }).then(() => true).catch(() => false);
+  await L.p.evaluate(() => HOST.cur.peek('xrFloor(XR.session), 0'));
+  const none = await flWait('!HOST.xr.benchViewOn() && !XR.floorSpace && XR.floorY === null && XR.floorReal === null && Math.abs(GL.rig.matrixWorld.elements[13] - GL.world.matrixWorld.elements[13] - 1.6) < 0.01', 10000);
+  ok(none, 'local-floor refused: no floor known (XR.floorY null), the scene 1.6 m under the rig (' + JSON.stringify(await fl()) + ')');
+  await benchAsync(['send', 'measure', 'sec=4', '--hs', hs, '--no-wait']);
+  const held0 = await flWait('HOST.xr.benchViewOn() && XR.floorY === 0 && XR.floorReal === null && Math.abs(GL.world.matrixWorld.elements[13]) < 0.01', 20000);
+  ok(held0, 'local-floor refused, a measure\'s fixed view: the scene on the fixed floor all the same (XR.floorY 0, y 0: ' + JSON.stringify(await fl()) + ')');
+  await L.p.evaluate(() => HOST.session && HOST.session.end()).catch(() => {});
+  const ended = await flWait('!HOST.session && !XR.on && !XR.floorSpace && XR.floorY === null && XR.floorReal === null', 10000);
+  ok(held0 && ended, 'the session ended while the fixed view held: no floor left behind, XR.floorY and XR.floorReal null (' + JSON.stringify(await fl()) + ')');
+  await L.p.waitForFunction(() => !HOST.bench.state().job, null, { polling: 250, timeout: 30000 }).catch(() => {});
+  await L.ctx.close();
 }
 
 // ------------------------------------------------------------ the shorter loop (SPEC 30.1, 30 November 2026): the page's rounds
@@ -1886,6 +1955,7 @@ try {
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
   if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'floor') { console.log('-- floor (' + el() + ')'); await floorSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'datanet') { console.log('-- datanet (' + el() + ')'); await datanetSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   // ------------------------------------------------------------ refused at start without a password off loopback
   {
@@ -2353,6 +2423,8 @@ try {
   await studioSection();
   console.log('-- datanet (' + el() + ')');
   await datanetSection();
+  console.log('-- floor (' + el() + ')');
+  await floorSection();
   await shorterLoop();
 
   // a page with bench mode waiting for the headset view, as a person sees it

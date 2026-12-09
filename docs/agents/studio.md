@@ -49,51 +49,51 @@
   - 1581: Streams, trails and loops on the beat (2.7 KB)
 - 1605: Networks (17.1 KB)
   - 1607: Networks (Small World): the contract (17.1 KB)
-- 1764: Data networks (38.6 KB)
+- 1764: Data networks (40.1 KB)
   - 1766: Data networks (slice N2): the item (12.8 KB)
   - 1882: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
   - 1928: Data networks (NA): the look, sizes and brightness (4.7 KB)
   - 1972: Data networks (V1): the viewer moved into shared parts (4.5 KB)
   - 2015: Data networks (V2): outside editing (7.0 KB)
-  - 2080: Data networks (V1b): every move the viewer makes told to the walk (5.0 KB)
-- 2125: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 2127: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 2185: VR goggles (2.3 KB)
-  - 2206: Behaviours (5.0 KB)
-  - 2249: Things on walls (3.7 KB)
-- 2282: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2284: Motions (3.7 KB)
-  - 2319: Recorded paths (13.7 KB)
-  - 2437: The ghost, Pause and placing what moves (5.4 KB)
-  - 2486: A model's timeline (4.0 KB)
-  - 2524: As it moves: clip by distance (3.8 KB)
-- 2556: Editing, performance and saving (76.8 KB)
-  - 2558: Nothing see-through while editing (3.1 KB)
-  - 2588: Performance (4.6 KB)
-  - 2630: Editing without the cost (2.7 KB)
-  - 2656: Frame time while editing (v242) (48.8 KB)
-  - 3116: Editing (11.2 KB)
-  - 3216: The panes (5.3 KB)
-  - 3265: Saving (1.1 KB)
-- 3278: Example scenes, placement, shared rooms and trackers (23.2 KB)
-  - 3280: Example scenes (4.2 KB)
-  - 3318: Placement in a headset (5.4 KB)
-  - 3368: Shared rooms (0.7 KB)
-  - 3378: Trackers (0.5 KB)
-  - 3386: The Bliss XP room (example scene) (4.1 KB)
-  - 3421: The studio tour (example scene) (2.2 KB)
-  - 3444: Game screens (0.9 KB)
-  - 3455: The tracker guide (example scene) (2.9 KB)
-  - 3482: Untested on a headset (2.2 KB)
-- 3504: Live sound (v162) (0.9 KB)
-- 3515: Props on trackers and a character worn with them (6.5 KB)
-  - 3517: The trackers here (0.5 KB)
-  - 3524: Props (0.9 KB)
-  - 3535: A character worn with trackers (3.0 KB)
-  - 3564: Takes (0.6 KB)
-  - 3573: Mirror the visitor (1.5 KB)
-- 3590: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3646: From CLAUDE.md (1.9 KB)
+  - 2080: Data networks (V1b): every move the viewer makes told to the walk (6.4 KB)
+- 2139: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 2141: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 2199: VR goggles (2.3 KB)
+  - 2220: Behaviours (5.0 KB)
+  - 2263: Things on walls (3.7 KB)
+- 2296: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2298: Motions (3.7 KB)
+  - 2333: Recorded paths (13.7 KB)
+  - 2451: The ghost, Pause and placing what moves (5.4 KB)
+  - 2500: A model's timeline (4.0 KB)
+  - 2538: As it moves: clip by distance (3.8 KB)
+- 2570: Editing, performance and saving (76.9 KB)
+  - 2572: Nothing see-through while editing (3.1 KB)
+  - 2602: Performance (4.6 KB)
+  - 2644: Editing without the cost (2.7 KB)
+  - 2670: Frame time while editing (v242) (48.8 KB)
+  - 3130: Editing (11.3 KB)
+  - 3231: The panes (5.3 KB)
+  - 3280: Saving (1.1 KB)
+- 3293: Example scenes, placement, shared rooms and trackers (23.2 KB)
+  - 3295: Example scenes (4.2 KB)
+  - 3333: Placement in a headset (5.4 KB)
+  - 3383: Shared rooms (0.7 KB)
+  - 3393: Trackers (0.5 KB)
+  - 3401: The Bliss XP room (example scene) (4.1 KB)
+  - 3436: The studio tour (example scene) (2.2 KB)
+  - 3459: Game screens (0.9 KB)
+  - 3470: The tracker guide (example scene) (2.9 KB)
+  - 3497: Untested on a headset (2.2 KB)
+- 3519: Live sound (v162) (0.9 KB)
+- 3530: Props on trackers and a character worn with them (6.5 KB)
+  - 3532: The trackers here (0.5 KB)
+  - 3539: Props (0.9 KB)
+  - 3550: A character worn with trackers (3.0 KB)
+  - 3579: Takes (0.6 KB)
+  - 3588: Mirror the visitor (1.5 KB)
+- 3605: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3661: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2121,6 +2121,20 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   cause and what is left is the fixed view's floor, not NETV; if both read about 13.5 ms, V1 adds GPU work and the search
   goes on. Not changed here: a fixed view that also fixes the studio's floor moves every studio baseline (the owner's or the
   main conversation's call); until the plan has run, step 136 (144 since v339) is not called fixed.
+- **The bench's fixed floor** (plan row V1c, 9 December 2026): the plan ran on q3u (job `20261209-002027-rkml`, v344): the
+  top look as placed, the scene's root 4.24 m under the head there, 8.85 ms; moved to 3.59 m, 13.24 ms; to 4.04 m,
+  10.51 ms (adb's rows: GPU busy 97 to 98 % in all three, 113, 80 and 92 frames a second). The height is the cause,
+  not NETV. So while the bench's fixed
+  view holds (`HOST.xr.benchViewOn()`), the shared part `xrFloorRead` (`tools/engine/e5_xr.js`) gives `XR.floorY` = 0:
+  the fixed view's own floor, 1.6 m under the head it places, whichever headset and however it lies, and whatever the
+  rig's height (*no floor known* stands the scene `XR_EYE` under the rig: the same 1.6 m only while the rig is at the
+  head); the real floor is still read beside it (`XR.floorReal`) and comes back on the next frame once the view is let
+  go (the job's end, `view: 'asis'`). `xrPlaceLife` places the scene every frame, so nothing is
+  cached; outside bench mode nothing changes. A job's View line reads *the scene 1.6 m away, bearing 0, elevation -90
+  degrees* for a studio scene. Every studio baseline on the bench moves once with it (the memes, datanet and memes-top
+  plans, `bliss-xp` in the dev, after and ghost plans, studio-edit): taken again on q3x after the release; the scene now
+  stands at 1.6 m, nearer than any height measured before, so the top look may cost more than 13.24 ms
+  (`tools/bench/SPEC.md` 15; the test `node tools/bench/test.mjs --only floor`).
 
 ## Shapes, locks, goggles and behaviours
 
@@ -3187,7 +3201,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   shell's numbers, the scene moving as with its own walk, in a shared room too; the notice, the menu row's note and the
   card's line under *Carry it* say which: "The studio's two stick modes" under "Four headset settings"); in AR you walk
   for real, and objects stand on the real
-  floor (the session's `local-floor`, its height in the renderer's space from `frame.getPose`; at a station the room's).
+  floor (the session's `local-floor`, its height in the renderer's space from `frame.getPose`; at a station the room's;
+  in the headset bench's fixed view, since V1c, that view's own floor, 1.6 m under the head: `xrFloorRead`, below).
   From the inside (models can be touched and moved from the inside): when
   the ray finds nothing at all and the controller is inside an object's unseen box (a room scan you stand in), that
   object is pointed at, the smallest such box if several (`rayPick(ray, { inside: true })`, `insidePick`; anything the ray

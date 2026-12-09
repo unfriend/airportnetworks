@@ -1114,18 +1114,28 @@ function xrAdopt() {
 // (T4, v290: the studio's real floor; no story takes it yet) the session's local-floor, asked for once the session is set
 // (xrStart) or taken over (xrAdopt): XR.floorSpace (null till it comes, or refused), its height XR.floorY (null: unknown).
 // A taker states xrFloor by taking it, calls xrFloorRead(frame, ref) each session frame (a story: from xrPosed) and places
-// its scene on XR.floorY where known (null or undefined: 1.6 m under the eyes); it clears XR.floorSpace and XR.floorY in its
-// xrEnded (the shared xrEnded leaves them; the studio's own xrEnded clears them)
+// its scene on XR.floorY where known (null or undefined: a standing eye height, 1.6 m, under its rig); it clears
+// XR.floorSpace and XR.floorY in its xrEnded (the shared xrEnded leaves them; the studio's own xrEnded clears them).
+// XR.floorReal: the real floor as last read (V1c: XR.floorY is the bench's fixed floor while its fixed view holds,
+// xrFloorRead)
 function xrFloor(session) {
-  XR.floorSpace = null; XR.floorY = null;
+  XR.floorSpace = null; XR.floorY = null; XR.floorReal = null;
   if (!session || !session.requestReferenceSpace) return;
   session.requestReferenceSpace('local-floor').then(s => { if (XR.session === session) XR.floorSpace = s; }, () => { /* none: 1.6 m under the eyes */ });
 }
 //#part xrFloorRead
-// (T4, v290: with xrFloor) the real floor's height in the local space ref, from XR.floorSpace in this XRFrame; a pose
-// that throws forgets the space
+// (T4, v290: with xrFloor) the real floor's height in the local space ref, from XR.floorSpace in this XRFrame (XR.floorReal;
+// a pose that throws forgets the space), and the floor the scene stands on, XR.floorY: the real one, except (V1c, 9 December
+// 2026) while the headset bench's fixed view holds (HOST.xr.benchViewOn, v233; bench mode only), when it is that view's own
+// floor, y = 0 in three.js's space, 1.6 m under the head it places whatever the rig's height (the null default stands a
+// scene 1.6 m under the rig: the same only while the rig is at the head, as a placement puts it). The real floor's pose
+// is read in three.js's own space (the shell answers only rays, grips and joints from the fixed view's: index.html,
+// dress), so in the fixed view it gave a number from wherever the session began, and the studio's scene stood 3.6 to
+// 4.2 m under the bench's head on the Quests, by headset and by day. Let go (the job's end, view asis), the real floor
+// again on the next frame; outside bench mode the floor is always the real one
 function xrFloorRead(frame, ref) {
-  if (XR.floorSpace) { try { const fp = frame.getPose(XR.floorSpace, ref); if (fp) XR.floorY = fp.transform.position.y; } catch (e) { XR.floorSpace = null; } }
+  if (XR.floorSpace) { try { const fp = frame.getPose(XR.floorSpace, ref); if (fp) XR.floorReal = fp.transform.position.y; } catch (e) { XR.floorSpace = null; } }
+  XR.floorY = HOST.xr && HOST.xr.benchViewOn && HOST.xr.benchViewOn() ? 0 : XR.floorReal === undefined ? null : XR.floorReal;
 }
 //#part xrEnded
 function xrEnded() {

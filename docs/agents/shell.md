@@ -41,19 +41,19 @@
   - 2362: Run logs (*Record a run*) (15.8 KB)
   - 2508: Reading notes in a headset (v148) (2.4 KB)
 - 2534: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2664: The headset bench (`HOST.bench`, `bench.js`, v232) (37.0 KB)
-  - 2935: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (7.5 KB)
-- 3005: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3049: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3114: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3158: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3245: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3311: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3426: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3471: A page of the headset's menu (`HOST.menuPage`, V2) (0.8 KB)
-- 3481: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3589: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3680: From CLAUDE.md (6.1 KB)
+- 2664: The headset bench (`HOST.bench`, `bench.js`, v232) (37.5 KB)
+  - 2939: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (7.5 KB)
+- 3009: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3053: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3118: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3162: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3249: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3315: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3430: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3475: A page of the headset's menu (`HOST.menuPage`, V2) (0.8 KB)
+- 3485: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3593: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3684: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2778,11 +2778,15 @@ how the shell does it.
   report and the result carry `view` (`y`, `pitch`, `roll`, `yaw` as it really lay; `head` as the story has it; `rig`
   and `world` from the head: the numbers that stay the same run to run); `bench.mjs show` prints one line and marks
   segments measured *AS IS*. Still varying with the pose: the passthrough behind the story, occlusion's real depth
-  (borrow `occl: 'off'`), the real floor and room, real controllers, the headset's own state. v234: the Quest's browser
-  hands every session callback the same `XRFrame` object, frame after frame, so a frame dressed once stays dressed; the
-  head is read through the frame's own `getViewerPose` (`RAW`, kept as `dress` wraps it), never by waiting for an
-  undressed frame (v233 did, and on the Quest no placement ever came). The bench's test's pretend headset reuses one
-  frame object likewise.
+  (borrow `occl: 'off'`), the real floor and room, real controllers, the headset's own state. The studio's floor does not
+  (plan row V1c, 9 December 2026): while the fixed view holds (`HOST.xr.benchViewOn()`) the shared part `xrFloorRead`
+  (`tools/engine/e5_xr.js`) gives `XR.floorY` = 0, the fixed view's own floor 1.6 m under the head, in place of the real
+  `local-floor` read in three.js's own space (which put the studio's scene 3.6 to 4.2 m under the bench's head, by
+  headset and day); the real floor again once the view is let go, and always outside bench mode (`tools/bench/SPEC.md`
+  15). v234: the Quest's browser hands every session callback the same `XRFrame` object, frame after frame, so a frame
+  dressed once stays dressed; the head is read through the frame's own `getViewerPose` (`RAW`, kept as `dress` wraps
+  it), never by waiting for an undressed frame (v233 did, and on the Quest no placement ever came). The bench's test's
+  pretend headset reuses one frame object likewise.
 - **Placed once it lies still; a move while measuring** (v234; the owner: "be sure to recenter again once I placed the
   headset stable on a table"): `benchView(true, { ms, cm, deg, max })` places only once the raw head (`RAW`, as
   `benchPlace` reads it) has moved less than 1 cm and 1 degree over 1 s (the window starts again wherever the head went),
