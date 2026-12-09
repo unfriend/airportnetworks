@@ -267,10 +267,10 @@
    "cmd": "group",
    "do": "pick",
    "story": "studio",
-   "scene": "test",
+   "scene": "bliss-xp",
    "who": "act",
    "soft": true,
-   "label": "the studio at the circle, the relay's scene test (tools/studio/test/scenes)"
+   "label": "the studio at the circle, scene bliss-xp (the relay's copy of examples/bliss-xp)"
   },
   {
    "cmd": "room",

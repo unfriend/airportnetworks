@@ -19,7 +19,7 @@ import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
 import { checksCmd } from './cmd/checks.mjs';
 import { overlayCmd, overlayLine } from './cmd/overlay.mjs';
 import { traceLine, traceMd, recordLine, recordMd, phoneMd, crowdLine, crowdMd } from './cmd/show.mjs';
-import { groupBody, groupRefusal, groupLine, groupMd, groupOf } from './cmd/group.mjs';
+import { groupBody, groupRefusal, groupLine, groupMd, groupOf, jobHz } from './cmd/group.mjs';
 
 const NOSCRIPTS = 'This relay runs no scripts: a script step needs a relay started with --bench-scripts (relay/README.md; never the main site\'s relay).';
 const NOBODY = 'No headset is listening: put bench mode on at the headset (developer mode, Debug tab).';
@@ -126,7 +126,7 @@ function figures(s) {
     case 'measure': return `${o.n} frames, mean ${o.mean} ms, p95 ${o.p95} ms, ${cell(o.miss)} missed`;
     case 'rays': return `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses` + (o.gripped ? `, ${o.gripped} grips` : '') + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
     case 'edit': return (o.edit !== undefined ? `editing ${o.was ? 'on' : 'off'} -> ${o.edit ? 'on' : 'off'}` : o.undo && o.frames === undefined ? `undo ${o.undo.join(' -> ')}${o.id ? ', ' + o.id + (o.back ? ' back as it was' : ' NOT back') : ''}`
-      : `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses${o.gripped ? ', ' + o.gripped + ' grips' : ''}${o.name ? '; ' + o.name : ''}${o.reached ? '; ' + o.reached + ' in reach' : ''}${o.far != null ? '; moved ' + Math.round(o.far * 100) + ' cm' : ''}${o.sel !== undefined ? '; selected ' + (o.sel || 'nothing') : ''}`) + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
+      : `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses${o.gripped ? ', ' + o.gripped + ' grips' : ''}${o.name ? '; ' + o.name : ''}${o.reached ? '; ' + o.reached + ' in reach' : ''}${o.far != null ? '; moved ' + Math.round(o.far * 100) + ' cm' : ''}${o.sel !== undefined ? '; selected ' + (o.sel || 'nothing') : ''}`) + (o.scrolled ? `; its pane scrolled ${o.scrolled} times to the button` : '') + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
     case 'pic': return `picture ${o.n}: ${o.w} x ${o.h}, ${Math.round((o.bytes || 0) / 1024)} KB`;
     case 'probe': case 'script': return clean(JSON.stringify(o).slice(0, 160));
     case 'wait': return `${o.waited} s`;
@@ -165,13 +165,15 @@ function showMd(r) {
   // (v246: the studio file the page ran, by its build stamp, against the one expected)
   const sr = r.result && r.result.report && r.result.report.studio, se = r.expect && r.expect.studio;
   if (sr && sr.build) L.push(`- Studio running: build ${String(sr.build).slice(0, 8)}${se ? (String(sr.build).startsWith(se) ? ' (as expected)' : ' (STALE: expected ' + String(se).slice(0, 8) + ')') : ''}`);
-  if (R.release) L.push(`- ${[R.device, R.model, R.browser].filter(Boolean).join(', ')}; release ${R.release} (served ${cell(R.served)}); ${R.xr ? R.xr.toUpperCase() : 'a page'} at ${cell(R.hz)} Hz${R.eyeW ? `, eye ${R.eyeW} x ${R.eyeH}` : ''}; battery ${cell(R.battery)} %`);
+  // (the rate read before the job borrowed its settings, and the one it ran at when that differs: L4's fix, jobHz)
+  const ran = R.release ? jobHz(r) : null, hzSay = ran && +R.hz > 0 && ran !== +R.hz ? `${cell(R.hz)} Hz before the job, ${ran} Hz in it` : `${cell(R.hz)} Hz`;
+  if (R.release) L.push(`- ${[R.device, R.model, R.browser].filter(Boolean).join(', ')}; release ${R.release} (served ${cell(R.served)}); ${R.xr ? R.xr.toUpperCase() : 'a page'} at ${hzSay}${R.eyeW ? `, eye ${R.eyeW} x ${R.eyeH}` : ''}; battery ${cell(R.battery)} %`);
   const sc = r.steps.map((s, i) => (s && s.cmd === 'script' ? `step ${i + 1}: ${Buffer.byteLength(String(s.code || ''))} B, sha256 ${createHash('sha256').update(String(s.code || '')).digest('hex').slice(0, 12)}` : '')).filter(Boolean);
   if (sc.length) L.push(`- Script code: ${sc.join('; ')} (the text: show --json)`);
   // (SPEC 35: the session's inputs as the job began, and the real sources' presses during it, counted: a job before has none)
   const PR = r.result && r.result.presses;
   if (R.inputs || PR) L.push(`- Inputs: ${R.inputs ? clean(String(R.inputs.line || '')) : 'not read (no headset session)'}${PR ? `; real presses ${(PR.select || 0) + (PR.squeeze || 0)} (select ${cell(PR.select)}, squeeze ${cell(PR.squeeze)})` : ''}`);
-  if (R.settings) L.push(`- Settings: ${Object.entries(R.settings).map(([k, v]) => k + ' ' + cell(v)).join(', ')}`);
+  if (R.settings) L.push(`- Settings before the job: ${Object.entries(R.settings).map(([k, v]) => k + ' ' + cell(v)).join(', ')}`);
   // (a relay before v233 keeps no view in the result: the last step that recorded one)
   const vl = viewLine((r.result && r.result.view) || (((r.result && r.result.steps) || []).map(s => s.out && (s.out.view || (s.out.seg && s.out.seg.view))).filter(Boolean).pop()));
   if (vl) L.push('- ' + vl);
