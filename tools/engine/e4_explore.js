@@ -789,11 +789,13 @@ function xCtl(key) {
 // what a num leaves out: label the field's name, col cyan, step 1 for a whole number ('int') and a hundredth of the range
 // else, text the value with as many decimals as the step. A slider on a log ruler (log: true, the story's own sOf and vOf)
 // that gives no step gets none, 0, no grid (a hundredth of the range is coarse at the ruler's low end; a whole number
-// still 1), and its text three figures
+// still 1), and its text three figures. (T1) A label given as a function (() => T('<key>'): the story's words in the
+// language on show) is read each time the slider is drawn
 const NUM = (() => {
   const o = xCtl('num');
   for (const n in o) {
     const f = xOf(n), kd = String(Array.isArray(f[1].kind) ? f[1].kind[f[2]] : f[1].kind), d = o[n] = Object.assign({ label: n, col: '#46d9ff' }, o[n]);
+    if (typeof d.label === 'function') Object.defineProperty(d, 'label', { get: d.label, enumerable: true });
     if (d.step === undefined) d.step = /^int\b/.test(kd) ? 1 : d.log ? 0 : (d.max - d.min) / 100;
     if (!d.text) { const k = (String(d.step).split('.')[1] || '').length; d.text = d.step ? v => (+v).toFixed(k) : v => String(+(+v).toPrecision(3)); }
   }

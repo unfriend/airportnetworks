@@ -939,3 +939,21 @@ return {
     });
   },
 };
+//#part narrationName
+// (T1) a language's recording, a file of the package: audio/narration.mp3 for the story's first language (LANGS[0]),
+// audio/narration-<language>.mp3 for another where the index lists it, else the first's: a language without a recording
+// of its own plays the first's while its words stay on show in the language chosen (one timeline: every language's
+// recording keeps the narration's timing, NARRATION_SYNC, as the pass story's two do)
+const narrationName = l => { const f = l === LANGS[0] ? 'audio/narration.mp3' : `audio/narration-${l}.mp3`, m = pkgMeta(); return m && m.files && m.files[f] ? f : 'audio/narration.mp3'; };
+//#part narrationFile~2
+// (T1) the story's recording in the language on show (narrationName), played only when the index lists one (hasNarration~2)
+const narrationFile = () => pkgUrl(narrationName(LANG));
+//#part hasNarration~2
+// (T1) whether the package has a recording to play: the first language's, or the language on show's (audioInit~2 reads it)
+const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && (m.files['audio/narration.mp3'] || m.files[narrationName(LANG)])); };
+//#part audioLang
+// (T1) the language changed (setLang): its recording, from where the story is now, as a copy's recording comes in
+// (arrVoiceSwap, the part ARR: the shell keeps one recording at a time, fetched again or the service worker's copy, and
+// decoded, the story running on its own clock meanwhile; the timeline's end the new recording's). An arrangement's
+// recording stays (it has one language); a language whose recording is the one playing changes nothing
+function audioLang() { arrVoiceSwap(); }

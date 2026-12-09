@@ -21,7 +21,7 @@
     { "t": 1.6, "on": "panel", "what": "line", "line": "title.lede" },
     { "t": 3, "on": "panel", "what": "line", "line": "title.nodes", "dur": 8.5 },
     { "t": 6, "on": "panel", "what": "line", "line": "title.hub", "dur": 5.5 },
-    { "t": 6, "on": "labels", "what": "label", "set": "net", "at": "hub", "html": "<b>Its hub</b> · the most links", "dur": 13, "cls": "amb" },
+    { "t": 6, "on": "labels", "what": "label", "set": "net", "at": "hub", "html": "{lbl.hub}", "dur": 13, "cls": "amb" },
     { "t": 7, "on": "net_sel", "what": "jump", "from": -1, "to": "$hub" },
     { "t": 7, "on": "sound", "what": "cue", "name": "pick", "set": "net", "at": "hub", "note": "the hub selected" },
     { "t": 12, "on": "panel", "what": "line", "line": "title.copy" },

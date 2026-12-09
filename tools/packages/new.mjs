@@ -115,11 +115,15 @@ const copyLine = `Copy tools/packages/${TPL_DIR} to packages/&lt;key&gt;/src and
 out.set('src/build.mjs', rename(read('build.mjs')));
 // (the file's words name the story's tools with <key>: the story's own key there, F6)
 out.set('src/timeline.json', rename(read('timeline.json')).split('<key>').join(key));
+// (T1) the story's words, by key and language (English only, as the template's), with the set's name put in and the lines
+// that say what to copy said for the new story
+let storyWords = say(rename(read('text.json')), copyLine, `Its sources are packages/${key}/src: make them yours.`);
+storyWords = say(storyWords, '"The template\'s set: points in a ball. Grow and spread them."', '"Points in a ball. Grow and spread them."');
+storyWords = say(storyWords, '"The Earth, the globe template\'s set. Drag to turn it; pick a view."', '"The Earth. Drag to turn it; pick a view."');
+out.set('src/text.json', storyWords);
 for (const f of fs.readdirSync(path.join(TPL, 'engine')).sort()) {
   let t = rename(read('engine/' + f));
   t = say(t, copyLine, `Its sources are packages/${key}/src: make them yours.`);
-  t = say(t, "'The template\\'s set: points in a ball. Grow and spread them.'", "'Points in a ball. Grow and spread them.'");
-  t = say(t, "'The Earth, the globe template\\'s set. Drag to turn it; pick a view.'", "'The Earth. Drag to turn it; pick a view.'");
   out.set('src/engine/' + f, t);
 }
 let data = rename(read('sets/data.js'));
@@ -163,7 +167,8 @@ quick start. Rewrite this file as the story grows: what it shows, its sets and w
 | \`sets/data.js\` | the story's data and every number it quotes, \`${DATA}\` (its \`facts\` are \`FACTS\` in the text): a file that is not a set, first in \`build.mjs\`'s \`SETS\` |
 | \`sets/${set}.js\` | the first set, \`SETS.${set}\`: what the story draws (its params start \`${set}_\`); more sets go beside it, each listed once, in \`build.mjs\`'s \`SETS\`, in the order the story shows them (the build writes \`SET_ORDER\` from it) |
 | \`timeline.json\` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues; and the narration's timing (\`narration\`: the story's own clock until \`node tools/voice/narrate.mjs ${key}\` writes a synthetic voice's there, with \`audio/narration.mp3\`; its last pair is the last chapter's end, so it moves with that end: the build refuses the story until it does and prints the pair) |
-| \`engine/e3_story.js\` | \`NARROW\`, \`FACTS\`, each chapter's text (its lines named for the timeline); the rest is shared, \`//#use @story-std\` |
+| \`text.json\` | the story's words, each by its key in each of its languages (\`langs\`: English only to start; a language more is its words for every key, and a switch shows on the panel): the panel's lines, the chapters' names (\`ch.<chapter>\`), the labels', the tabs', the scenes' and the controls' words (\`tools/packages/AUTHORING.md\`, section 15) |
+| \`engine/e3_story.js\` | \`NARROW\`, \`FACTS\`, each chapter's text as \`storyHTML()\` (its lines named for the timeline, its words \`T('<key>')\` from \`text.json\`); the rest is shared, \`//#use @story-std\` |
 | \`engine/e4_explore.js\` | explore mode: the scenes, tabs and panes (\`PANES\`), the shared state (\`XDEF\`, \`COLLAB_V\`); the rest is shared, \`//#use @explore-std\` (with \`exploreMore\`, \`tabPicked\` and picking of your own) |
 ${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}${NETT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the network\'s parts, added to the default head and scene (`//#extend`), and its options, `NET` (its recipe the data\'s `gen`, its size, look and node card) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
 

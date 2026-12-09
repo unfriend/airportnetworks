@@ -27,6 +27,10 @@ folder differs in these files:
   `"$hub"`, a value `engine/e3_story.js`'s `storyVals()` gives), then the ring blended into its springs (`net_mix` ramped
   from 0 to 1) and the nodes grown (`net_node`); and the narration's timing (the story's own clock until
   `node tools/voice/narrate.mjs <key>` writes a voice's).
+- `text.json` (T1, 9 December 2026): the story's words by key, English only (`tools/packages/AUTHORING.md`, section 15):
+  the chapters' names, the panel's lines (the counts filled in as `{0}`, `{1}` ...), the hub's label (`{lbl.hub}` in
+  `timeline.json`), the tabs (`tab.scenes`, `tab.network`), the scene and the node card's switch (`x.netCard`); the
+  Network tab's own rows are the engine's words. A second language is a column more.
 - `engine/e3_story.js`: its words (the counts from the data, `FACTS`, with the made network's merged in as `buildStory`
   begins: `madeFacts`) and `storyVals()` (`hub`).
 - `engine/e4_explore.js`: the Network tab (`//#use @netview-pane`, before `XDEF`): the viewer's controls as rows, the

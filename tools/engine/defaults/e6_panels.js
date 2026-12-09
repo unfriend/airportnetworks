@@ -10,6 +10,8 @@
 // (FLOW_BOLD); a story with its own value writes that const here and takes the name off this line
 //#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
+// under the story the line and the hint, and with more than one language the language switch (T1)
+//#use drawMainFoot
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 //#use drawExplorePane

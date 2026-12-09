@@ -5,7 +5,7 @@
 // reported) and the Stories screen, and compares the change signature, the clickable regions and the pixels exactly.
 // Then the click-through: at explore mode and at each tab, every tab button (id tab:...) and every footer button is
 // pressed (region.fn(), the moment set up afresh before each) and the state after it compared: X's scalars, APP.mode,
-// orbit.to, XR.kbd.open, XR.stories, LANG where the story has it, the main panel's signature. The pass story's moments run twice, the second
+// orbit.to, XR.kbd.open, XR.stories, LANG where the story has it (and more than one language: T1), the main panel's signature. The pass story's moments run twice, the second
 // time in German (setLang('de', false): the device's choice not stored). Written for step 1b of the packages plan and
 // extended for the independence plan (slice S1).
 // Steady: after the story has loaded and its sets have finished building (GL.jobPend), the page's frame loop is stopped;
@@ -222,7 +222,7 @@ const CLICK = (src, pn, id) => WRAP(`${src}; frames(${FRAMES});
   if (!R) err = 'no region'; else if (typeof R.fn !== 'function') err = 'no function'; else try { R.fn(); } catch (e) { err = String(e).slice(0, 160); }
   const sc = {}; for (const k of Object.keys(X)) { const v = X[k]; if (v === null || ['number', 'string', 'boolean'].includes(typeof v)) sc[k] = v; }
   const M = XR.main; let sig = ''; try { sig = M.sig(); } catch (e) { sig = 'sig error'; }
-  const out = { err, X: sc, mode: APP.mode, to: orbit.to ? Array.from(orbit.to) : null, kbd: XR.kbd.open, stories: XR.stories, lang: typeof LANG === 'undefined' ? null : LANG, sig, rc: XR.needRecenter };
+  const out = { err, X: sc, mode: APP.mode, to: orbit.to ? Array.from(orbit.to) : null, kbd: XR.kbd.open, stories: XR.stories, lang: typeof LANG === 'undefined' || (typeof LANGS !== 'undefined' && LANGS.length < 2) ? null : LANG, sig, rc: XR.needRecenter };
   try { frames(${FRAMES}); out.rd = RD(CNT(), c0);
     out.after = [XR.main, XR.foot].map(Q => { const left = HSH(Q); FRESH(Q); const fresh = HSH(Q); return [Q.sig(), fresh, left === fresh, Q.regions.length]; });
   } catch (e) { out.afterErr = String(e).slice(0, 160); }
@@ -410,8 +410,9 @@ for (const key of KEYS) {
   for (const m of [...HINT, ...(EXTRA[key] || [])]) base.push(m);
   base.push(['stories', 'XR.kbd.open = false; XR.stories = true; 0']);
   const moments = base.map(m => m.slice());
-  // (the pass story in German too: the device's language, not stored)
-  if (await peek(pB, 'typeof setLang === "function" && typeof LANG !== "undefined"')) {
+  // (the pass story in German too: the device's language, not stored; T1, 9 December 2026: a story on the shared words parts
+  // only where it lists German, LANGS, and its language compared only where it has more than one, as above)
+  if (await peek(pB, 'typeof setLang === "function" && typeof LANG !== "undefined" && (typeof LANGS === "undefined" || LANGS.includes("de"))')) {
     moments.push(['de', 'XR.stories = false; setLang("de", false); 0']);
     for (const [n, src, o] of base) moments.push(['de:' + n, src, o]);
   }

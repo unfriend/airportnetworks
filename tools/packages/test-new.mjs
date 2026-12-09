@@ -20,7 +20,11 @@
 //   with the made network's checks (F8: tools/nets/netgen.mjs, madeFacts merged into FACTS and quoted);
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
 //   built and listed (the set's name is never a name the code binds; the review of F5);
-// - (browser) check.mjs --load on each: loaded, played, explored, the headset's panel painted; skipped with --no-browser,
+// - (T1) the story's words as data (src/text.json, English only, from the template): a second language added builds, a key
+//   without it refused (the message names the key and the language), a T('<key>') the words lack refused, words named
+//   nowhere warned by check.mjs; every template's needs at least the words parts' floor (LANG_PARTS);
+// - (browser) check.mjs --load on each: loaded, played, explored, the headset's panel painted (the two-language story: its
+//   switch on the page and the headset's panel, each language put on and painted); skipped with --no-browser,
 //   and for a story whose needs are above this shell (the network story before F8's release: said, not failed).
 // usage: node tools/packages/test-new.mjs [--no-browser]   (exits 1 on a failure, a throw too; its made-up app in the
 // temporary folder, removed when every check passed, else kept and named)
@@ -49,7 +53,10 @@ const shell = shellRelease(ROOT), ceiling = shell === null ? Infinity : shell;
 const has = k => fs.existsSync(path.join(R, 'packages', k));
 // (V3) the network parts' floor: a --net story's needs, which may be above this shell until V3's release (F8: the highest of
 // NET_PARTS', netViewX's since it changed in place, above netSet's)
-const { PART_FLOOR, NET_PARTS } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = Math.max(...NET_PARTS.map(n => PART_FLOOR[n]));
+const { PART_FLOOR, NET_PARTS, LANG_PARTS } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = Math.max(...NET_PARTS.map(n => PART_FLOOR[n]));
+// (T1) the words parts' floor: every template's needs since the story's words are data (LANG_PARTS), above this shell until
+// T1's release stamps it
+const LANGF = Math.max(...LANG_PARTS.map(n => PART_FLOOR[n]));
 const textOf = dir => { const out = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|mjs|json)$/.test(e.name) && !['program.json', 'shape.json'].includes(e.name)) out.push([path.relative(dir, p), fs.readFileSync(p, 'utf8')]); } })(dir); return out; };
 
 // ---- refused, nothing written
@@ -85,9 +92,9 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   // 341: its controls described once in XDEF since F4, CTL_PARTS)
   // (V3: a network story needs the network parts' floor, NETF, which is above this shell until V3's release stamps it; a copy
   // never stamped holds no needs, so no ceiling then)
-  const top = key === 'netx' ? Math.max(ceiling, NETF) : ceiling;
+  const top = Math.max(ceiling, LANGF, key === 'netx' ? NETF : 0);
   ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= top, `${key}: story.json's key, list, engine and needs (341 to ${top === Infinity ? 'any: index.html never stamped' : top})`, JSON.stringify(sj));
-  ok(key !== 'netx' || sj.needs === NETF, `${key}: needs the network parts' floor (PART_FLOOR's highest of NET_PARTS, ${NETF})`, sj.needs);
+  ok(key !== 'netx' || sj.needs === Math.max(NETF, LANGF), `${key}: needs the network parts' floor (PART_FLOOR's highest of NET_PARTS, ${NETF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);
@@ -149,7 +156,7 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   // (F8) a network story's test makes the same network in Node (tools/nets/netgen.mjs) and checks madeFacts on it; its
   // words quote a number of the made network, merged into FACTS as buildStory begins
   if (key === 'netx') ok(/^ok {3}the made network has as many nodes as the recipe$/m.test(b.out) && /^ok {3}madeFacts: hubLinks is the most links any node has \(the hub\)$/m.test(b.out)
-    && /^ {2}if \(NET\.deg\) Object\.assign\(FACTS, NETX_DATA\.madeFacts\(NET\.deg, NET\.hub\)\);$/m.test(T('engine/e3_story.js')) && /\$\{FACTS\.hubLinks\}/.test(T('engine/e3_story.js')),
+    && /^ {2}if \(NET\.deg\) Object\.assign\(FACTS, NETX_DATA\.madeFacts\(NET\.deg, NET\.hub\)\);$/m.test(T('engine/e3_story.js')) && /T\('title\.hub', FACTS\.hubLinks\)/.test(T('engine/e3_story.js')),
     `${key}: its test checks the made network's numbers (madeFacts), which e3_story.js merges into FACTS and quotes`, b.out);
   // (F8) the shared state's shape starts as a draft: a field added under the same COLLAB_V is recorded again, not refused,
   // until the story's first publication seals the record (publish.mjs); the file put back, the build current again
@@ -180,6 +187,48 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   const c = node([path.join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', R, '--check']);
   ok(c.code === 0, 'step: the index is current (scan.mjs --root --check)', c.out);
 }
+// ---- (T1) the story's words as data: the template's text.json copied (src/text.json, English only, the set's name put in),
+// a second language added (every key's words in it) built, main.js's TEXT holding both; one key without it refused, the
+// message naming the key and the language; a T('<key>') the words lack refused; words named nowhere warned by check.mjs;
+// the files put back. In the browser (below) the switch on the page's story panel and the headset's panel, each language
+// put on and painted (check.mjs --load)
+{
+  const key = 'duo', r = node([NEW, key, '--root', R, '--build']), src = path.join(R, 'packages', key, 'src'), file = path.join(src, 'text.json');
+  ok(r.code === 0 && has(key), `${key}: made from the template and built`, r.out);
+  if (has(key)) {
+    const T = f => fs.readFileSync(path.join(src, f), 'utf8'), was = T('text.json'), d = JSON.parse(was), build = () => node([path.join(src, 'build.mjs'), '--root', ROOT]);
+    ok(JSON.stringify(d.langs) === '["en"]' && Object.keys(d.strings).length > 10 && d.strings['ch.title'] && d.strings['scene.duo'] && !/orb/i.test(was) && /\{lbl\.set\}/.test(T('timeline.json'))
+      && /\$\{T\('title\.lede'\)\}/.test(T('engine/e3_story.js')), `${key}: src/text.json English only, the chapters' names (ch.*), the scene's words under the set's name, a label's words by {key}, the panel's words T('<key>')`, was.slice(0, 300));
+    const two = JSON.parse(was); two.langs = ['en', 'de'];
+    for (const k in two.strings) two.strings[k].de = '[de] ' + two.strings[k].en;
+    fs.writeFileSync(file, JSON.stringify(two, null, 2));
+    let b = build();
+    const tx = /^const TEXT = (\{.*\});$/m.exec(fs.readFileSync(path.join(R, 'packages', key, 'main.js'), 'utf8')), TX = tx ? JSON.parse(tx[1]) : null;
+    ok(b.code === 0 && TX && JSON.stringify(TX.langs) === '["en","de"]' && TX.strings['title.lede'].de === '[de] ' + two.strings['title.lede'].en,
+      `${key}: a second language (de) builds, main.js's TEXT holding both`, b.out);
+    const gap = JSON.parse(JSON.stringify(two)); delete gap.strings['title.lede'].de;
+    fs.writeFileSync(file, JSON.stringify(gap, null, 2));
+    b = build();
+    ok(b.code !== 0 && b.out.includes('"title.lede" has no "de", a language the story lists (langs: en, de): write its words in de'),
+      `${key}: a key without the second language refused, naming the key and the language`, b.out);
+    fs.writeFileSync(file, JSON.stringify(two, null, 2));
+    const e3 = path.join(src, 'engine', 'e3_story.js'), e3was = T('engine/e3_story.js');
+    fs.writeFileSync(e3, e3was.replace("${T('grow.spread')}", "${T('grow.spread')} ${T('grow.nowhere')}"));
+    b = build();
+    ok(b.code !== 0 && b.out.includes('T(\'grow.nowhere\') in the story\'s text: src/text.json has no "grow.nowhere"'), `${key}: a T('<key>') the words lack refused`, b.out);
+    fs.writeFileSync(e3, e3was);
+    const extra = JSON.parse(JSON.stringify(two)); extra.strings['zz.spare'] = { en: 'spare', de: 'übrig' };
+    fs.writeFileSync(file, JSON.stringify(extra, null, 2));
+    b = build();
+    const c = node([path.join(here, 'check.mjs'), path.join(R, 'packages', key)]);
+    ok(b.code === 0 && c.code === 0 && /src\/text\.json has words the story names nowhere: zz\.spare \(/.test(c.out) && !/names nowhere: [^(]*\b(ch|tab|scene|title|grow|lbl|x)\./.test(c.out),
+      `${key}: words the story names nowhere warned by check.mjs (and none of the template's)`, c.out);
+    fs.writeFileSync(file, JSON.stringify(two, null, 2));
+    b = build();
+    ok(b.code === 0 && node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']).code === 0, `${key}: in two languages again, built and current`, b.out);
+    made.push(key);
+  }
+}
 // (browser) the story loads, plays, explores, and its headset panel paints
 if (!process.argv.includes('--no-browser')) {
   for (const key of made) {
@@ -189,6 +238,8 @@ if (!process.argv.includes('--no-browser')) {
     if (shell !== null && need > shell) { console.log(`(${key} needs ${need}, this shell is ${shell}: its check.mjs --load waits for that release)`); continue; }
     const r = node([path.join(here, 'check.mjs'), path.join(R, 'packages', key), '--load'], { timeout: 280000 });
     ok(r.code === 0 && new RegExp(`loaded ${key} on a desktop page: \\d+ s of story, played, explored; the headset's panel painted [2-9]`).test(r.out), `${key} (browser): check.mjs --load passes, the headset's panel painted`, r.out);
+    // (T1) the two-language story: the switch on the page and the headset's panel, each language put on and painted
+    if (key === 'duo') ok(/the language switch on the page and the headset's panel, en, de, each put on and painted/.test(r.out), `${key} (browser): the language switch shows on the page and the headset's panel, de put on and painted`, r.out);
   }
 } else console.log('(--no-browser: check.mjs --load left out)');
 

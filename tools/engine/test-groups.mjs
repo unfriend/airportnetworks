@@ -21,7 +21,8 @@
 //   and gets the one the build writes from its sets (withOrder; a story's own kept), its SCENES checked against them
 //   (orderFaults; both read as tokens, and orderWarnings says what it cannot read and a first set that is not the first
 //   scene), and @story-std, @story-end and @explore-std are pinned, in the order the program reads them as it
-//   starts; each real story whose own e1_head.js,
+//   starts; (T1) @lang (the story's words) in @story-std before the chapters, @story-end writing the panel from them
+//   (panelWrite), and the template without its text.json refused; each real story whose own e1_head.js,
 //   e2_scene.js, e5_xr.js, e6_panels.js or e7_app.js reads as the default builds the same text without it (the files the
 //   main conversation may delete);
 // - the duplicate-name check: a part a group brings and the story's own declaration, the same part taken twice (a group
@@ -45,6 +46,7 @@ import { fileURLToPath } from 'url';
 import { GROUPS, groupNames, checkGroups, resolve, engineFile, topLevel, DEFAULTS } from './groups.mjs';
 import { texts, dupes, compiles, needDecl, ENGINE, programText, programCheck, PROGRAM_MOVED, withOrder, orderFaults, orderWarnings, declaresOrder, storyFiles } from './story.mjs';
 import { read as readTimeline, pasteText } from './timeline.mjs';
+import { read as readWords, pasteText as pasteWords } from './text.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
@@ -67,9 +69,12 @@ ok(groupNames('netview-data').join(' ') === 'NETG NETK NETVS' && groupNames('net
 // narration's timing before T_END and chNarrT, xFirst before X. F6: the narration's timing is the timeline file's,
 // tlNarration, in place of F3's NARRATION_SYNC, the story's own clock)
 const std = groupNames('story-std'), xstd = groupNames('explore-std'), at = (a, n) => a.indexOf(n);
-ok(std.length === 64 && groupNames('story-end').join(' ') === 'chapterSections chapterItems cam storyRun' && xstd.length === 74, '@story-std 64 parts, @story-end 4 (@chapters, cam, storyRun), @explore-std 74 (F3; 61 before F4\'s controls)', [std.length, xstd.length]);
+ok(std.length === 74 && groupNames('story-end').join(' ') === 'panelWrite cam storyRun' && xstd.length === 74, '@story-std 74 parts (64 before T1\'s words, @lang), @story-end 3 (panelWrite, cam, storyRun; @chapters, cam, storyRun before T1), @explore-std 74 (F3; 61 before F4\'s controls)', [std.length, xstd.length]);
+// (T1: the story's words, the group @lang, before the chapters, whose names it gives)
+ok(groupNames('lang').join(' ') === 'LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang' && at(std, 'LANGS') < at(std, 'LANG') && at(std, 'LANG') < at(std, 'tlChapters~2')
+  && at(std, 'chName') < at(std, 'CH') && std.includes('label~2') && !std.includes('label') && !std.includes('tlChapters'), '@lang 10 parts (e3_story), in @story-std before the chapters (tlChapters~2 names them by chName), its labels\' words by key (label~2)', std.join(' '));
 ok(std.includes('tlNarration') && !std.includes('NARRATION_SYNC'), '@story-std takes the narration\'s timing from the timeline file (tlNarration), not the clock of its own (F6)', std.join(' '));
-ok(at(std, 'tlChapters') < at(std, 'CH') && at(std, 'CH') < at(std, 'tlNarration') && at(std, 'tlNarration') < at(std, 'T_END') && at(std, 'T_END') < at(std, 'chNarrT') && at(std, 'CH') < at(std, 'C')
+ok(at(std, 'tlChapters~2') < at(std, 'CH') && at(std, 'CH') < at(std, 'tlNarration') && at(std, 'tlNarration') < at(std, 'T_END') && at(std, 'T_END') < at(std, 'chNarrT') && at(std, 'CH') < at(std, 'C')
   && at(xstd, 'XKEYS') < at(xstd, 'X') && at(xstd, 'xFirst') < at(xstd, 'X')
   && at(xstd, 'xCtl') < at(xstd, 'NUM') && at(xstd, 'xOf') < at(xstd, 'NUM') && at(xstd, 'xCtl') < at(xstd, 'TOGGLE') && at(xstd, 'xCtl') < at(xstd, 'xParams'), '@story-std and @explore-std in the order the program reads them as it starts (F4: xOf and xCtl before NUM, TOGGLE and xParams)');
 ok(Object.values(GROUPS).every(g => fs.existsSync(path.join(HERE, g.area + '.js'))), 'each group\'s area has a parts file');
@@ -79,7 +84,7 @@ const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', x
   chapters: '241cc2a841403a1c', init: 'bd66631faa55f55b',
   'globe-look': 'ce73297e7d7b43fa', globe: '82c3b5764444ccd3', globecam: 'a6b7ca18d2c5a57e', 'globe-orbit': 'f3c6f5fe7d3bd162',
   'netview-data': '4e4005c179e89f3b', netview: '0107ee456fc9b3a5', netset: '6c97ec00725b2a8f',
-  'story-std': 'cfb2f3344f4e000d', 'story-end': '88e5c7665e7913d9', 'explore-std': 'e619177edc6f65c5', 'netview-pane': '47c957c9aa07ffdf' };
+  'story-std': '46a2723179b22c8d', 'story-end': 'dc0c08fe9355b199', lang: 'a0d11e87c7c8dd12', 'explore-std': 'e619177edc6f65c5', 'netview-pane': '47c957c9aa07ffdf' };
 ok(Object.keys(PINNED).join(' ') === Object.keys(GROUPS).join(' '), 'every group pinned', Object.keys(GROUPS).join(' '));
 for (const g of Object.keys(GROUPS)) {
   const h = crypto.createHash('sha256').update(resolve('//#use @' + g, GROUPS[g].area).text).digest('hex').slice(0, 16);
@@ -156,7 +161,9 @@ const tpl = story('tpl', tplFiles), TF = ['e1_head', ...ENGINE].map(f => engineF
 ok(TF.filter(e => e.isDefault).map(e => e.area).join(' ') === 'e1_head e2_scene e5_xr e6_panels e7_app' && TF.every(e => e.isDefault || /tpl\/src\/engine\//.test(e.file)), 'the template takes the five defaults, its chapters and explore its own', TF.map(e => e.file).join(' '));
 // (its timeline as data, tools/packages/template/timeline.json, pasted after the sets as the build pastes it: TIMELINE)
 // (F3: and the SET_ORDER the build writes from its list of sets, withOrder, as the template declares none)
-const TPL_TL = pasteText(readTimeline(path.join(ROOT, 'tools', 'packages', 'template')).data), TPL_SETS0 = 'SETS.orb = function (K) { return {}; };\n' + TPL_TL;
+// (T1: and its words, tools/packages/template/text.json, after the timeline, as the build pastes them: TEXT)
+const TPL_TL = pasteText(readTimeline(path.join(ROOT, 'tools', 'packages', 'template')).data), TPL_TX = pasteWords(readWords(path.join(ROOT, 'tools', 'packages', 'template')).data);
+const TPL_SETS0 = 'SETS.orb = function (K) { return {}; };\n' + TPL_TL + TPL_TX;
 const TPL_OWN = storyFiles(tpl, 'tpl').map(e => e.text).join('\n'), TPL_SETS = withOrder(TPL_SETS0, TPL_OWN);
 ok(!/SET_ORDER/.test(tplFile('e3_story').replace(/^\/\/.*$/gm, '')) && /^const SET_ORDER = \['orb'\];$/m.test(TPL_SETS) && withOrder(TPL_SETS0 + 'SETS.two = function (K) { return {}; };\n', TPL_OWN).includes("const SET_ORDER = ['orb', 'two'];"),
   'the template declares no SET_ORDER: the build writes it from the sets, in their order (F3)', TPL_SETS.slice(-200));
@@ -180,8 +187,10 @@ ok(orderWarnings(TPL_OWN, ['orb']).length === 0 && W5.length === 1 && /^explore 
 const TT = texts(tpl, 'tpl', TPL_SETS);
 ok(dupes(tpl, TPL_SETS, TT.files, 'function makeKit(THREE) { return {}; }\n').length === 0 && compiles(TT.full) === null && needDecl(TT.own).length === 0, 'the template with the defaults and its timeline as data: nothing declared twice, the whole program compiles, nothing undeclared that a part needs', needDecl(TT.own).join(' | '));
 ok(/^const TIMELINE = \{/m.test(TT.full) && /^function tlRun\(/m.test(TT.full) && /^\/\/#use cam storyRun$/m.test(TT.own) && /^ {2}tlRun\(wp, cam, typeof storyVals /m.test(TT.full) && !/^const CH = /m.test(TT.own.replace(/^\/\/#use .*$/gm, '')), 'the template times its story as data: TIMELINE pasted, tlRun taken and called (storyRun, F3), no CH of its own');
-const TNT = needDecl(texts(tpl, 'tpl', withOrder('SETS.orb = function (K) { return {}; };\n', TPL_OWN)).own);
+const TNT = needDecl(texts(tpl, 'tpl', withOrder('SETS.orb = function (K) { return {}; };\n' + TPL_TX, TPL_OWN)).own);
 ok(TNT.length === 1 && /reads TIMELINE, but the story declares no TIMELINE \(write src\/timeline\.json/.test(TNT[0]), 'the template without its timeline.json: refused (write src/timeline.json)', TNT.join(' | '));
+const TNW = needDecl(texts(tpl, 'tpl', withOrder('SETS.orb = function (K) { return {}; };\n' + TPL_TL, TPL_OWN)).own);
+ok(TNW.length === 1 && /reads TEXT, but the story declares no TEXT \(write src\/text\.json/.test(TNW[0]), 'the template without its text.json: refused (write src/text.json; T1)', TNW.join(' | '));
 ok(/^HOST\.register\('tpl', function \(HOST\) \{$/m.test(TT.own) && /^const KEY = 'tpl';$/m.test(TT.own), 'the default head takes the story\'s key (@@KEY@@)');
 // (the template's files, the sets without the line the build writes: what a tool that pastes the sets otherwise would get)
 const NO = needDecl(texts(tpl, 'tpl', TPL_SETS0).own);

@@ -2,8 +2,10 @@
 // ------------------------------------------------------------- narration --
 // Captions only, unless the package has a recording, audio/narration.mp3 (the narration's timing matches the story to it:
 // src/timeline.json's narration since F6, which tools/voice/narrate.mjs writes with the recording; NARRATION_SYNC in
-// e3_story.js before): it plays once the index lists it, and without one no request for it is made.
-//#use narrationFile hasNarration audioInit~2
+// e3_story.js before): it plays once the index lists it, and without one no request for it is made. (T1) A recording a
+// language: audio/narration.mp3 for the first, audio/narration-<language>.mp3 for another (the first's where it has none),
+// changed with the language (audioLang)
+//#use narrationName narrationFile~2 hasNarration~2 audioInit~2 audioLang
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos

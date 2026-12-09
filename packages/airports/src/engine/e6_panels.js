@@ -19,12 +19,12 @@ const XR_CARRY = 'the globe';
 // the on-panel keyboard for searching airports (the shared drawKeyboard, in place of the Airport and Paths panes while
 // open: their search rows): its hint names the end the Paths tab fills; two codes with TO between them are a route (pair),
 // found with Find route; no digits, a Space key; each suggestion an airport's code, its city and country, its routes
-// (searchItem, e4_explore.js)
+// (searchItem, e4_explore.js); its words the story's (T1: read as the keyboard is drawn, in the language on show)
 const KBD = {
-  hint: () => (X.tab === 'path' ? `Search the ${XR.pick === 'from' ? 'From' : 'To'} airport` : 'Search an airport by code or city'),
-  noun: 'airport', tip: 'Tip: type two codes with TO between them, like AMS TO SYD, to find a route.',
+  hint: () => (X.tab === 'path' ? T('kbd.end', T(XR.pick === 'from' ? 'p.from' : 'p.to')) : T('kbd.hint')),
+  get noun() { return T('kbd.noun'); }, get tip() { return T('kbd.tip'); },
   row: { x: 106, px: 23, cut: 300 }, digits: false, space: true,
-  pair: { test: /\s(to|-|>)\s/i, say: 'Press Find route for the shortest path between these two airports.', label: 'Find route',
+  pair: { test: /\s(to|-|>)\s/i, get say() { return T('kbd.pair'); }, get label() { return T('kbd.go'); },
     go(q) { XR.kbd.open = false; XR.kbd.q = ''; runQuery(q); } },
 };
 // the airport's stats wrapped, with the community's swatch (stats~3); explore mode's footer described once, PANES.bar

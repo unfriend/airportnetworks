@@ -19,6 +19,6 @@
   "minis": "minis.js",
   "icon": "airports.globe",
   "order": 10,
-  "needs": 341,
+  "needs": 350,
   "engine": 1
 }

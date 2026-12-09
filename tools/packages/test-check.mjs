@@ -227,13 +227,13 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   const TPL = path.join(ROOT, 'tools', 'packages', 'template');
   for (const f of fs.readdirSync(TPL)) if (!['README.md', 'minis.js'].includes(f)) fs.cpSync(path.join(TPL, f), path.join(src, f), { recursive: true });
   const { ADD_NOTE, PART_FLOOR } = await import('../engine/story.mjs');
-  // (F4: the template's controls are parts of PART_FLOOR.NUM's release, 341; the builds here state that floor even while the
-  // checkout's shell is older, and the browser part asks a shell of that release or later). The shell is the release a page
-  // of this checkout runs, HOST.shell.n, index.html's stamp (version.json's shell.n), never sw.js's VERSION: release.mjs
+  // (F4: the template's controls are parts of PART_FLOOR.NUM's release, 341, and since T1 its words of PART_FLOOR.LANGS's,
+  // 350; the builds here state that floor even while the checkout's shell is older, and the browser part asks a shell of
+  // that release or later). The shell is the release a page of this checkout runs, HOST.shell.n, index.html's stamp (version.json's shell.n), never sw.js's VERSION: release.mjs
   // moves the stamp only when a shell file changes, so VERSION can be ahead of it (v344 changed tools and templates alone and
   // kept shell 343; a needs of 344 was refused by the page, and --load waited its 180 s for a story that never started)
   // (tools/lib/shell.mjs, the one reader of the stamp check.mjs uses too; null in a copy never stamped, which holds no needs)
-  const shell = shellRelease(ROOT), NEED = Math.max(shell || 0, PART_FLOOR.NUM);
+  const shell = shellRelease(ROOT), NEED = Math.max(shell || 0, PART_FLOOR.NUM, PART_FLOOR.LANGS);
   // (the review of 9 December 2026) the helper reads the stamp as release.mjs writes it: the release and id version.json's
   // shell names (release.mjs writes both), so a change to the stamp's form fails here rather than leaving every needs unheld
   { const st = shellStamp(ROOT), v = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).shell;
@@ -243,10 +243,11 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   fs.writeFileSync(path.join(pkg, 'README.md'), 'A made-up package for tools/packages/test-check.mjs.\n');
   sj(NEED);
   // the slider of AUTHORING.md section 5 as the template writes it (F4): XDEF's size with its num and param, core with its
-  // toggle, each placed by a field row after the Scene tab's shared rows (sceneRows)
+  // toggle, each placed by a field row after the Scene tab's shared rows (sceneRows); their labels the story's words (T1:
+  // T('x.size'), T('x.core') from src/text.json), the language switch's rows last (langRows, nothing with one language)
   const e4 = path.join(src, 'engine', 'e4_explore.js'), e6 = path.join(src, 'engine', 'e6_panels.js');
   const e4t = fs.readFileSync(e4, 'utf8');
-  ok(/^ {2}size: \{ first: 1, kind: 'num', num: \{ label: 'Size'/m.test(e4t) && /^ {2}core: \{ first: true, kind: 'bool', toggle: 'Core'/m.test(e4t) && /\{ field: 'size' \}, \{ field: 'core' \}/.test(e4t) && /^\/\/#use @explore-std$/m.test(e4t),
+  ok(/^ {2}size: \{ first: 1, kind: 'num', num: \{ label: \(\) => T\('x\.size'\)/m.test(e4t) && /^ {2}core: \{ first: true, kind: 'bool', toggle: \(\) => T\('x\.core'\)/m.test(e4t) && /\{ field: 'size' \}, \{ field: 'core' \}, \.\.\.langRows\(\)/.test(e4t) && /^\/\/#use @explore-std$/m.test(e4t),
     'F1, F4: the template\'s slider and switch are XDEF\'s size and core, placed by field rows (the template changed under the test?)');
   const build = () => { const r = spawnSync(process.execPath, [path.join(src, 'build.mjs'), '--root', ROOT], { cwd: ROOT, encoding: 'utf8' }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
   const main = () => (fs.existsSync(path.join(pkg, 'main.js')) ? fs.readFileSync(path.join(pkg, 'main.js'), 'utf8') : '');
@@ -266,8 +267,8 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   // field gives no toggle; each refused, main.js left as the last build wrote it; a switch named as a device's setting warned
   const good = main();
   for (const [t, re, what] of [
-    [e4t.replace("kind: 'num', num: { label: 'Size'", "kind: 'num', toggle: 'Big', num: { label: 'Size'"), /XDEF's size gives a toggle \(a switch\) but its kind is 'num'/, 'a toggle on a number field'],
-    [e4t.replace(/num: \{ label: 'Size'.*?\}, param/, 'param'), /its PANES holds a row \{ field: 'size' \}, but XDEF gives size no num and no toggle/, 'a field row whose field gives neither control'],
+    [e4t.replace("kind: 'num', num: { label: () => T('x.size')", "kind: 'num', toggle: 'Big', num: { label: () => T('x.size')"), /XDEF's size gives a toggle \(a switch\) but its kind is 'num'/, 'a toggle on a number field'],
+    [e4t.replace(/num: \{ label: \(\) => T\('x\.size'\).*?\}, param/, 'param'), /its PANES holds a row \{ field: 'size' \}, but XDEF gives size no num and no toggle/, 'a field row whose field gives neither control'],
     [e4t.replace("{ field: 'size' }, { field: 'core' }", "{ toggle: 'size' }, { field: 'core' }"), /its PANES holds a row \{ toggle: 'size' \}, but XDEF gives size no toggle/, 'a toggle row whose field gives no toggle'],
   ]) {
     ok(t !== e4t, `F4: ${what} written into the template's explore (the template changed under the test?)`);
@@ -275,13 +276,13 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
     r = build();
     ok(r.code === 1 && re.test(r.out) && main() === good, `F4: ${what} refused by the build, main.js as it was`, r.out);
   }
-  fs.writeFileSync(e4, e4t.replace("toggle: 'Core'", "toggle: 'Subtitles'"));
+  fs.writeFileSync(e4, e4t.replace("toggle: () => T('x.core')", "toggle: 'Subtitles'"));
   r = build();
   ok(r.code === 0 && /warning: .*XDEF's core is a switch named 'Subtitles', which reads as a setting that belongs to the device/.test(r.out), 'F4: a switch named as a device\'s setting builds, with a warning', r.out);
   // (the review of F1) a num or field key in a chips row's items, in a table and in a name's value is no row: built with
   // the default e6_panels.js (no numRow, and none added: F2); the field rows taken out (XDEF kept, so the shared state's
   // shape stays the one recorded)
-  fs.writeFileSync(e4, e4t.replace("const PANES = { scenes: () => [...sceneRows(), { field: 'size' }, { field: 'core' }] };",
+  fs.writeFileSync(e4, e4t.replace("const PANES = { scenes: () => [...sceneRows(), { field: 'size' }, { field: 'core' }, ...langRows()] };",
     "const PANES = {\n  scenes: () => {\n    const W = { num: 'size' }, T = { k: { field: 'size', stats: [] } };\n    return [\n      { chips: [{ id: 'nest', label: 'Nested', num: 'size', field: 'size', act: () => {} }], only: 'page' },\n      ...sceneRows(),\n    ];\n  },\n};"));
   ok(/num: 'size', field: 'size', act/.test(fs.readFileSync(e4, 'utf8')) && /const W = \{ num: 'size' \}/.test(fs.readFileSync(e4, 'utf8')), 'F1 review: the nested num and field keys are written into the template\'s explore (the template changed under the test?)');
   r = build();
@@ -291,8 +292,9 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   sj(300);
   r = build();
   const fl = /the lowest needs packages\/numx can state is (\d+) \(/.exec(r.out);
-  // (338: the template's plumbing is the standard story and explore mode's parts since F3; 341: its controls since F4)
-  ok(r.code === 1 && /story\.json's needs is 300, but main\.js names /.test(r.out) && fl && +fl[1] >= 341 && +fl[1] <= NEED, 'F1: needs too low refused by the plain build, with the lowest it can state', r.out);
+  // (338: the template's plumbing is the standard story and explore mode's parts since F3; 341: its controls since F4; 350:
+  // its words since T1)
+  ok(r.code === 1 && /story\.json's needs is 300, but main\.js names /.test(r.out) && fl && +fl[1] >= PART_FLOOR.LANGS && +fl[1] <= NEED, 'F1: needs too low refused by the plain build, with the lowest it can state', r.out);
   if (fl) {
     sj(+fl[1]);
     r = build();

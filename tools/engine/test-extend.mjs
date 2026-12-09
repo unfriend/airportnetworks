@@ -28,6 +28,7 @@ import { fileURLToPath } from 'url';
 import { engineFile, resolve, DEFAULTS } from './groups.mjs';
 import { texts, dupes, compiles, needDecl, rowParts, rowAdds, storyFiles, programText, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
 import { read as readTimeline, pasteText } from './timeline.mjs';
+import { read as readWords, pasteText as pasteWords } from './text.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
@@ -49,8 +50,9 @@ const story = (name, files = {}) => {
   }
   return src;
 };
-// (the sets as the build gives them: with the SET_ORDER it writes from them, F3, as the template declares none)
-const SETS = withOrder('SETS.orb = function (K) { return {}; };\n' + pasteText(readTimeline(TPL).data), '');
+// (the sets as the build gives them: with the SET_ORDER it writes from them, F3, as the template declares none; then the
+// timeline and, since T1, the template's words, src/text.json, as the build pastes them)
+const SETS = withOrder('SETS.orb = function (K) { return {}; };\n' + pasteText(readTimeline(TPL).data) + pasteWords(readWords(TPL).data), '');
 const kit = 'function makeKit(THREE) { return {}; }\n';
 const clean = (src, key) => { const T = texts(src, key, SETS); return { T, dup: dupes(src, SETS, T.files, kit), comp: compiles(T.full), nd: needDecl(T.own) }; };
 const lines = t => t.split('\n');
@@ -88,7 +90,7 @@ const lines = t => t.split('\n');
   const X = engineFile(story('xrcap', { e5_xr: '//#extend -xrCap\n// a cap of its own\nfunction xrCap(R0) { return R0; }\n' }), 'e5_xr');
   ok(lines(X.raw)[0] === '//#use @xr -xrCap' && !X.uses.some(x => x.name === 'xrCap') && X.uses.length === 112, 'a group line of the default gets the -name (//#use @xr -xrCap)', lines(X.raw)[0]);
   ok(clean(path.join(TMP, 'xrcap', 'src'), 'xrcap').dup.length === 0, 'its own xrCap beside @xr -xrCap: nothing declared twice');
-  const N = engineFile(story('narr', { e7_app: '//#extend -narrationFile -hasNarration -audioInit~2\n' }), 'e7_app'), NL = lines(N.text);
+  const N = engineFile(story('narr', { e7_app: '//#extend -narrationName -narrationFile~2 -hasNarration~2 -audioInit~2 -audioLang\n' }), 'e7_app'), NL = lines(N.text);
   ok(NL[1] === '// ------------------------------------------------------------- narration --' && /^\/\/#use audioSync /.test(NL[2]) && !/Captions only/.test(N.text), 'a section\'s header above a dropped line stays (// ---- narration --), the comment lines below it go', NL.slice(0, 3).join(' / '));
 }
 
@@ -105,11 +107,11 @@ const lines = t => t.split('\n');
   throws(() => engineFile(story('variant1', { e7_app: '//#extend -audioInit\n' }), 'e7_app'), /line 1: -audioInit: tools\/engine\/defaults\/e7_app\.js takes no part audioInit; it takes audioInit~2: a variant is dropped by its whole name \(-audioInit~2\)/, 'a variant dropped by its plain name: refused, the whole name to write named');
   throws(() => engineFile(story('variant2', { e6_panels: '//#extend -vSlider~2\n' }), 'e6_panels'), /takes no part vSlider~2; it takes vSlider: a variant is dropped by its whole name \(-vSlider\)/, 'a variant the default does not take: refused, the one it takes named');
   ok(engineFile(story('variant3', { e7_app: '//#extend -audioInit~2\nfunction audioInit() {}\n' }), 'e7_app').uses.every(u => u.name !== 'audioInit~2'), '-audioInit~2 drops the variant');
-  throws(() => engineFile(story('both', { e6_panels: '//#extend\n// again\n//#use vSlider numRow\n' }), 'e6_panels'), /both\/src\/engine\/e6_panels\.js line 3: vSlider is taken by tools\/engine\/defaults\/e6_panels\.js too \(line 18\): take it off this line, or write -vSlider on the \/\/#extend line/, 'a part the own lines take that the default takes too: refused');
+  throws(() => engineFile(story('both', { e6_panels: '//#extend\n// again\n//#use vSlider numRow\n' }), 'e6_panels'), /both\/src\/engine\/e6_panels\.js line 3: vSlider is taken by tools\/engine\/defaults\/e6_panels\.js too \(line 20\): take it off this line, or write -vSlider on the \/\/#extend line/, 'a part the own lines take that the default takes too: refused');
   ok(engineFile(story('moved', { e6_panels: '//#extend -vSlider\n//#use vSlider\n' }), 'e6_panels').uses.filter(x => x.name === 'vSlider').length === 1, 'dropped there and taken here: allowed (one vSlider)');
   const files = src => ['e1_head', ...ENGINE].map(f => engineFile(src, f));
   let m = dupes(story('variant', { e6_panels: '//#extend\n//#use stats~3\n' }), SETS, files(path.join(TMP, 'variant', 'src')), kit);
-  ok(m.length === 1 && /^stats is declared at top level 2 times: the part e6_panels stats \(tools\/engine\/defaults\/e6_panels\.js line 18\) and the part e6_panels stats~3 \(\S+variant\/src\/engine\/e6_panels\.js line 2\)\. Keep one: write -stats on the \/\/#extend line \(\S+variant\/src\/engine\/e6_panels\.js line 1\)/.test(m[0]), 'a variant beside the default\'s part: refused, the -name on the //#extend line named', m.join(' | '));
+  ok(m.length === 1 && /^stats is declared at top level 2 times: the part e6_panels stats \(tools\/engine\/defaults\/e6_panels\.js line 20\) and the part e6_panels stats~3 \(\S+variant\/src\/engine\/e6_panels\.js line 2\)\. Keep one: write -stats on the \/\/#extend line \(\S+variant\/src\/engine\/e6_panels\.js line 1\)/.test(m[0]), 'a variant beside the default\'s part: refused, the -name on the //#extend line named', m.join(' | '));
   m = dupes(story('owntitle', { e6_panels: '//#extend\n// its title\nconst XR_TITLE = \'Own\';\n' }), SETS, files(path.join(TMP, 'owntitle', 'src')), kit);
   ok(m.length === 1 && /the part e6_panels XR_TITLE \(tools\/engine\/defaults\/e6_panels\.js line 11\) and \S+owntitle\/src\/engine\/e6_panels\.js line 3\. Keep one: write -XR_TITLE on the \/\/#extend line/.test(m[0]), 'the story\'s own const beside a default\'s part: refused, its own file\'s line named', m.join(' | '));
   m = dupes(story('defcap', { e4_explore: tplFile('e4_explore') + 'function xrCap(R0) { return R0; }\n' }), SETS, files(path.join(TMP, 'defcap', 'src')), kit);

@@ -7,8 +7,12 @@
 //#use storyT narrT T_END
 // the chapters and the placed changes are data, src/timeline.json (TIMELINE, pasted by the build; tools/engine/SPEC.md,
 // "The timeline as data"): retimed in the studio on a copy and baked back; what is worked out stays code (buildStory, tlRun)
+// the story's words (T1, the group @lang: tools/engine/SPEC.md, "Translations as data (T1)"): src/text.json, each by its key
+// in each of the story's languages (English only: "langs": ["en"]), read by T('<key>', ...values), its numbers by num();
+// before the chapters, whose names are its ch.<key> (tlChapters~2: chName)
+//#use @lang
 // (the chapters CH, then their times on the recording's clock: chNarrT)
-//#use TL_KINDS tlNorm tlChapters TLX CH chNarrT
+//#use TL_KINDS tlNorm tlChapters~2 TLX CH chNarrT
 // the engine's own params beside the set's (DEF): none; none keyed at an even pace or on a log scale (evalTrack)
 //#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // (the story's own lists beside the engine's: the path's hops, the camera's legs along it)
@@ -20,6 +24,9 @@ const FIT = {}, NARROW = {};
 // (explore's chips and stats)
 //#use legendHTML swCol
 
+// the numbers the panel's words quote, worked out once as the story is built (buildStory) and read by its text (storyHTML),
+// which is written again when the language changes
+const FIG = {};
 function buildStory() {
   const { deg, code, city } = NET;
   const ams = A('AMS'), atl = A('ATL'), anc = A('ANC');
@@ -39,71 +46,24 @@ function buildStory() {
   ST.rob = { base, rnd, tg };
 
   // ------------------------------------------------------------ panel copy
+  // (the numbers the text quotes: FIG, read by storyHTML below. Only numbers are kept: a number shown is written by storyHTML,
+  // in the language on show (num: 12,345 or 12.345), so the degrees' bars are a function it calls, and the path's length in
+  // km a number)
   const bins = [[1, 1], [2, 2], [3, 4], [5, 8], [9, 16], [17, 32], [33, 64], [65, 128], [129, 256]];
   const counts = bins.map(([lo, hi]) => Array.from(deg).filter(d => d >= lo && d <= hi).length);
   const mx = Math.max(...counts), lmax = Math.log1p(NET.maxDeg);
   const degColor = x => { const c = x < 0.45 ? [[0.12, 0.34, 1], [0.16, 0.86, 1], x / 0.45] : x < 0.78 ? [[0.16, 0.86, 1], [1, 0.72, 0.18], (x - 0.45) / 0.33] : [[1, 0.72, 0.18], [1, 0.42, 0.12], (x - 0.78) / 0.22];
     return 'rgb(' + c[0].map((v, k) => Math.round(255 * (v + (c[1][k] - v) * c[2]))).join(',') + ')'; };
-  const degBars = bins.map(([lo, hi], k) => `<div class="bar"><span class="v">${fmt(counts[k])}</span>
+  FIG.degBars = () => bins.map(([lo, hi], k) => `<div class="bar"><span class="v">${num(counts[k])}</span>
     <div class="fill" data-grow="${3.2 + 0.24 * k}" style="height:${(100 * counts[k] / mx).toFixed(1)}%;background:${degColor(Math.log1p(Math.sqrt(lo * hi)) / lmax)}"></div>
     <span class="k">${lo === hi ? lo : k === bins.length - 1 ? lo + '+' : lo + '–' + hi}</span></div>`).join('');
   const hm = Math.max(...HOP_DIST);
-  const hopBars = HOP_DIST.slice(0, 10).map((f, k) => `<div class="bar"><span class="v">${f >= 0.01 ? Math.round(f * 100) + '%' : f > 0 ? '<1%' : ''}</span>
+  FIG.hopBars = HOP_DIST.slice(0, 10).map((f, k) => `<div class="bar"><span class="v">${f >= 0.01 ? Math.round(f * 100) + '%' : f > 0 ? '<1%' : ''}</span>
     <div class="fill" data-grow="${22.6 + 0.18 * k}" style="height:${(100 * f / hm).toFixed(1)}%;background:var(--violet)"></div><span class="k">${k + 1}</span></div>`).join('');
-  // (the communities' legend, a line each, one after another: legendHTML)
-  const legend = legendHTML(COMM_NAMES.map((n, k) => [COMM_COLORS[k], k === 9 ? STATS.nComm - 9 + ' smaller clusters' : n, 4.8 + 0.24 * k]));
-  const kmUI = path ? fmt(Math.round(km(path[0], path[L]) / 10) * 10) : '';
-  const html = {
-    title: `<svg class="route-mark" viewBox="0 0 360 44" aria-hidden="true"><path id="titleArc" d="M8 36 Q180 -16 352 36" fill="none" stroke="var(--magenta)" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle cx="8" cy="36" r="4.5" fill="var(--magenta)"/><circle cx="352" cy="36" r="4.5" fill="var(--magenta)" id="titleDot" opacity="0"/></svg>
-      <h1 data-line="title.h">Network theory</h1>
-      <p class="lede" data-line="title.lede">told with the world's airline network</p>
-      <p data-line="title.count">${fmt(NET.N)} airports and ${fmt(NET.E)} non-stop routes, plotted where they really are. Eight ideas, one story, then the network is yours to explore.</p>`,
-    nodes: `<h2 data-line="nodes.h">Nodes</h2>
-      <p data-line="nodes.node">Every airport is a node: a single point in the network. These are all ${fmt(NET.N)} airports with scheduled non-stop flights, each at its true position.</p>
-      <p data-line="nodes.rules">A network doesn't care what its nodes are. People, web pages, power stations and proteins all follow the same rules.</p>`,
-    edges: `<h2 data-line="edges.h">Edges</h2>
-      <p data-line="edges.edge">A non-stop route between two airports is an edge, also called a link. London Heathrow to New York JFK is one edge.</p>
-      <p data-line="edges.all">All together, ${fmt(NET.E)} routes tie the airports into one network.</p>
-      <p class="note" data-line="edges.note">Each route counts once, whichever way you fly it, so this network is undirected.</p>`,
-    degree: `<h2 data-line="degree.h">Degree</h2>
-      <p data-line="degree.def">A node's degree is its number of edges. Amsterdam has ${deg[ams]}: direct flights to ${deg[ams]} airports.</p>
-      <p data-line="degree.pillars">Pillar height shows degree. The tallest towers are the great hubs.</p>`,
-    hubs: `<h2 data-line="hubs.h">Hubs and heavy tails</h2>
-      <p data-line="hubs.unequal">Degrees are wildly unequal. ${fmt(small)} airports have only one or two routes, while ${big} hubs have more than 128 each and take part in ${Math.round(100 * touch / NET.E)}% of all routes.</p>
-      <p class="caption" data-line="hubs.caption">Airports by number of routes</p>
-      <div class="bars" data-line="hubs.bars">${degBars}</div>
-      <p data-line="hubs.tail">Few hubs, many spokes: a heavy-tailed degree distribution, a signature shared by many real networks, from the web to protein interactions.</p>`,
-    paths: `<h2 data-line="paths.h">Shortest paths</h2>
-      <p data-line="paths.def">A shortest path uses the fewest edges between two nodes. ${path ? `${esc(city[path[0]])} to ${esc(city[path[L]])}: ${kmUI} km apart, yet only ${L} flights.` : ''}</p>
-      <div class="big violet" data-line="paths.count"><span id="flights">0</span><small id="flightsWord">flights</small></div>
-      <p class="caption" data-line="paths.caption">Share of all airport pairs, by flights needed</p>
-      <div class="bars" data-line="paths.bars">${hopBars}</div>
-      <p data-line="paths.small">On average any two airports are ${STATS.avgHops} flights apart, and ${Math.round(STATS.within6 * 100)}% of pairs need 6 or fewer: a small world. Even the most remote pair, ${STATS.diamPair[0]} to ${STATS.diamPair[1]}, needs only ${STATS.diameter}.</p>`,
-    betweenness: `<h2 data-line="betweenness.h">Betweenness</h2>
-      <p data-line="betweenness.def">Betweenness counts how many shortest paths pass through a node: who sits between everyone else. Watch the pillars switch from degree to betweenness.</p>
-      <p data-line="betweenness.atl">Atlanta has ${deg[atl]} routes but ranks only #${NET.btwRank[atl]}, because most of them stay inside the US. Anchorage has just ${deg[anc]}, yet ranks #${NET.btwRank[anc]}: it is the bridge between remote Alaska and the rest of the world.</p>`,
-    communities: `<h2 data-line="communities.h">Communities</h2>
-      <p data-line="communities.def">Communities are groups of nodes linked densely to each other and sparsely to the rest. The Louvain algorithm found these from the route list alone. It never saw a map, yet it traced the world's regions.</p>
-      ${legend}`,
-    robustness: `<h2 data-line="robustness.h">Robustness</h2>
-      <p data-line="robustness.q">What happens when airports close? Track the share of airport pairs that can still reach each other.</p>
-      <div class="big" data-line="robustness.pct" id="robPct">${Math.round(base * 100)}%</div>
-      <p class="caption" data-line="robustness.caption">of airport pairs still connected</p>
-      <div style="display:grid">
-        <p data-line="robustness.random" style="grid-area:1/1">First we close 100 random airports: barely a dent. Most airports are small, so random failures rarely hit a hub.</p>
-        <p data-line="robustness.central" style="grid-area:1/1">Now we close the 100 most central airports, the ones with the highest betweenness.</p>
-      </div>
-      <p data-line="robustness.price" class="amber">Robust to random failure, fragile under targeted attack: the price of relying on hubs.</p>`,
-    outro: `<h2 data-line="outro.h">Network theory</h2>
-      <ul class="concepts" data-line="outro.concepts">${CH.slice(1, 9).map(c => `<li>${c.name}</li>`).join('')}</ul>
-      <p data-line="outro.turn">Now it's your turn. Search any airport, trace shortest paths, isolate communities, or close airports and watch what breaks.</p>
-      <p data-line="outro.go"><button class="btn primary" id="btnGoExplore" type="button">Explore the network</button></p>
-      <p class="credits" data-line="outro.credits">Routes: OpenFlights.org (Open Database License), 2014 snapshot. Coastlines: Natural Earth (public domain). Statistics computed with NetworkX on the full graph.</p>`,
-  };
-  // the panel's sections and their timed lines (chapterSections, chapterItems), then the bars of the degrees and the hops,
-  // which grow one after another (data-grow: their times worked out from their place; updateStoryDOM grows them)
-//#use @chapters
-  for (const it of ST.items) it.grow = Array.from(it.sec.querySelectorAll('[data-grow]')).map(el => ({ el, at: it.ch.a + parseFloat(el.dataset.grow), s: -1 }));
+  Object.assign(FIG, { ams, atl, anc, big, touch, small, path, L, base, pathKm: path ? Math.round(km(path[0], path[L]) / 10) * 10 : 0 });
+  // the panel's sections and their timed lines from the story's words (panelWrite: storyPanel), then the bars of the
+  // degrees and the hops, which grow one after another (storyItems below)
+//#use panelWrite
 
   // ------------------------------------------------------------ highlights
   setHighlight('ex', [[A('LHR'), A('JFK')]], [0.85, 0.95, 1.0], { radius: 0.0034 });
@@ -150,7 +110,7 @@ function buildStory() {
     }
     a = C.betweenness.a; b = C.betweenness.b;
     ['CDG', 'LAX', 'FRA', 'ATL'].forEach((c, k) => label('globe', G.at(A(c), true), `<b>${c}</b>#${NET.btwRank[A(c)]}`, a + 11.2 + 0.6 * k, a + 16.8, 'grn'));
-    label('globe', G.at(anc, true), `<b>ANC</b>#${NET.btwRank[anc]} with ${deg[anc]} routes`, a + 18.8, b - 0.8, 'grn');
+    label('globe', G.at(anc, true), T('lbl.anc', NET.btwRank[anc], deg[anc]), a + 18.8, b - 0.8, 'grn');
     // the share of pairs still connected as airports close (updateStoryDOM): base until the random closures' ramp ends,
     // then each ramp's end brings its number (a step whose ramp a copy took out is left out)
     const end = e => (e ? e.t + e.dur : null), pct = TLX.lines.get('robustness.pct');
@@ -187,6 +147,63 @@ function buildStory() {
     }
   });
 }
+// Each chapter's text (the panel), from the story's words in the language on show (T: src/text.json) and the numbers
+// buildStory worked out (FIG): written as the story is built (panelWrite) and again when the language changes (setLang)
+function storyHTML() {
+  const { deg, city } = NET, { ams, atl, anc, big, touch, small, path, L, base } = FIG;
+  // (the communities' legend, a line each, one after another: legendHTML)
+  const legend = legendHTML(COMM_NAMES.map((n, k) => [COMM_COLORS[k], k === 9 ? T('comm.more', STATS.nComm - 9) : n, 4.8 + 0.24 * k]));
+  return {
+    title: `<svg class="route-mark" viewBox="0 0 360 44" aria-hidden="true"><path id="titleArc" d="M8 36 Q180 -16 352 36" fill="none" stroke="var(--magenta)" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle cx="8" cy="36" r="4.5" fill="var(--magenta)"/><circle cx="352" cy="36" r="4.5" fill="var(--magenta)" id="titleDot" opacity="0"/></svg>
+      <h1 data-line="title.h">${T('title.h')}</h1>
+      <p class="lede" data-line="title.lede">${T('title.lede')}</p>
+      <p data-line="title.count">${T('title.count', num(NET.N), num(NET.E))}</p>`,
+    nodes: `<h2 data-line="nodes.h">${T('nodes.h')}</h2>
+      <p data-line="nodes.node">${T('nodes.node', num(NET.N))}</p>
+      <p data-line="nodes.rules">${T('nodes.rules')}</p>`,
+    edges: `<h2 data-line="edges.h">${T('edges.h')}</h2>
+      <p data-line="edges.edge">${T('edges.edge')}</p>
+      <p data-line="edges.all">${T('edges.all', num(NET.E))}</p>
+      <p class="note" data-line="edges.note">${T('edges.note')}</p>`,
+    degree: `<h2 data-line="degree.h">${T('degree.h')}</h2>
+      <p data-line="degree.def">${T('degree.def', deg[ams])}</p>
+      <p data-line="degree.pillars">${T('degree.pillars')}</p>`,
+    hubs: `<h2 data-line="hubs.h">${T('hubs.h')}</h2>
+      <p data-line="hubs.unequal">${T('hubs.unequal', num(small), big, Math.round(100 * touch / NET.E))}</p>
+      <p class="caption" data-line="hubs.caption">${T('hubs.caption')}</p>
+      <div class="bars" data-line="hubs.bars">${FIG.degBars()}</div>
+      <p data-line="hubs.tail">${T('hubs.tail')}</p>`,
+    paths: `<h2 data-line="paths.h">${T('paths.h')}</h2>
+      <p data-line="paths.def">${T('paths.def')} ${path ? T('paths.example', esc(city[path[0]]), esc(city[path[L]]), num(FIG.pathKm), L) : ''}</p>
+      <div class="big violet" data-line="paths.count"><span id="flights">0</span><small id="flightsWord">${T('paths.flights')}</small></div>
+      <p class="caption" data-line="paths.caption">${T('paths.caption')}</p>
+      <div class="bars" data-line="paths.bars">${FIG.hopBars}</div>
+      <p data-line="paths.small">${T('paths.small', STATS.avgHops, Math.round(STATS.within6 * 100), STATS.diamPair[0], STATS.diamPair[1], STATS.diameter)}</p>`,
+    betweenness: `<h2 data-line="betweenness.h">${T('betweenness.h')}</h2>
+      <p data-line="betweenness.def">${T('betweenness.def')}</p>
+      <p data-line="betweenness.atl">${T('betweenness.atl', deg[atl], NET.btwRank[atl], deg[anc], NET.btwRank[anc])}</p>`,
+    communities: `<h2 data-line="communities.h">${T('communities.h')}</h2>
+      <p data-line="communities.def">${T('communities.def')}</p>
+      ${legend}`,
+    robustness: `<h2 data-line="robustness.h">${T('robustness.h')}</h2>
+      <p data-line="robustness.q">${T('robustness.q')}</p>
+      <div class="big" data-line="robustness.pct" id="robPct">${Math.round(base * 100)}%</div>
+      <p class="caption" data-line="robustness.caption">${T('robustness.caption')}</p>
+      <div style="display:grid">
+        <p data-line="robustness.random" style="grid-area:1/1">${T('robustness.random')}</p>
+        <p data-line="robustness.central" style="grid-area:1/1">${T('robustness.central')}</p>
+      </div>
+      <p data-line="robustness.price" class="amber">${T('robustness.price')}</p>`,
+    outro: `<h2 data-line="outro.h">${T('outro.h')}</h2>
+      <ul class="concepts" data-line="outro.concepts">${CH.slice(1, 9).map(c => `<li>${c.name}</li>`).join('')}</ul>
+      <p data-line="outro.turn">${T('outro.turn')}</p>
+      <p data-line="outro.go"><button class="btn primary" id="btnGoExplore" type="button">${T('outro.go')}</button></p>
+      <p class="credits" data-line="outro.credits">${T('outro.credits')}</p>`,
+  };
+}
+// the bars of the degrees and the hops grow one after another (data-grow: their times worked out from their place;
+// updateStoryDOM grows them): each chapter's, once its panel is written (storyPanel)
+function storyItems() { for (const it of ST.items) it.grow = Array.from(it.sec.querySelectorAll('[data-grow]')).map(el => ({ el, at: it.ch.a + parseFloat(el.dataset.grow), s: -1 })); }
 // the timeline built from the data and the code above (tlRun), and a copy's laid in its place (tlApply, from the
 // arrangement: tools/engine/SPEC.md, "A copy plays its timeline")
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
@@ -196,7 +213,8 @@ function buildStory() {
 //#use @globecam
 // the labels: the story's on the globe's points (an airport by its code in the data, 'LHR' or 'AMS.top'; G.at(i) in the
 // code), shown from tIn to tOut, and the sets' (none)
-//#use LBL labelEl label sfxSpan buildSetLabels setLabelAlpha~2 _v labelPos _placed placeLabels
+// (label~2: a label's words may name the story's words, {<key>}, T1)
+//#use LBL labelEl label~2 sfxSpan buildSetLabels setLabelAlpha~2 _v labelPos _placed placeLabels
 
 //#use curCh
 function updateStoryDOM(t) {
@@ -231,7 +249,7 @@ function updateStoryDOM(t) {
   if (c.key === 'paths') {
     const n = ST.hopEnds.filter(x => t >= x).length;
     $('#flights').textContent = n;
-    $('#flightsWord').textContent = n === 1 ? 'flight' : 'flights';
+    $('#flightsWord').textContent = T(n === 1 ? 'paths.flight' : 'paths.flights');
   }
   if (c.key === 'robustness') {
     let s = ST.robSteps[0];

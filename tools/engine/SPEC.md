@@ -1,6 +1,6 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, the standard story and explore mode, each control described once, and network stories
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, the standard story and explore mode, each control described once, network stories, and translations as data
 
-Sixteen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Seventeen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
 duplicate-name check, with the tables of who takes what that `tools/engine/takenby.mjs` writes (slice P1-3; "Groups,
 defaults and the duplicate-name check"), the blocks and helpers the stories
@@ -22,7 +22,8 @@ explore mode", "One list of sets"), and each control described once: a field of 
 switch (`toggle`) and its param, from which `NUM`, `TOGGLE`, the setters by hand, the field and toggle rows of `PANES` and
 the targets come (F4, 8 December 2026; "Each control described once"), and network stories on the shared viewer: a small
 network's nodes as real spheres, a seekable network set, a network made from a seed, the Network tab as a group of parts and
-the network template (V3, 9 December 2026; "Network stories (V3)").
+the network template (V3, 9 December 2026; "Network stories (V3)"), and a story's words by key and language, with one
+language switch a device and a recording a language (T1, 9 December 2026; "Translations as data (T1)").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -238,7 +239,7 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | airports |
 | `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story but airports (25); proteins (`-sigMain`), spatial (`-sigMain`) |
 | `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (25); proteins (`-sfxPos`), spatial (`-sfxPos`), zoom (`-slideDOM`) |
-| `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom |
+| `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 19: cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom |
 | `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; through `defaults/e7_app.js` (the template, the globe template) |
 | `@globe-look` | `e2_scene` | 17 | the globe's look: the land and lakes, the options, the land's picture, the surface's and the glow's shaders and meshes, the light, a point's fade behind it, places and km ("The globe parts") | exposome, pass; the globe template |
 | `@globe` | `e2_scene` | 21 | `@globe-look`, a globe as a set (`globeSet`, `globePrep`) and the globe's camera on a page (`globePose`, `applyCamera~2`) | airports (`-globeSet` `-globePrep`) |
@@ -247,8 +248,9 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@netview-data` | `e1_head` | 3 | the network viewer's data half: the graph maths, a network as data (a pack) and the viewer's view, hints, card fields and controls (`NETVS`; "The network viewer") | none (inside another group only) |
 | `@netview` | `e2_scene` | 4 | the network viewer itself: what may be drawn, labels in batches, a pack drawn (`NETD`) and the live viewer (`NETV`); needs `@netview-data` (V1: the studio takes the group, no story yet) | none (inside another group only) |
 | `@netset` | `e2_scene` | 5 | (to write) | none (inside another group only) |
-| `@story-std` | `e3_story` | 64 | the standard story (F3, "The standard story and explore mode"): the chapters from the timeline's data (`CH`), the narration's timing without a recording (`NARRATION_SYNC`) and the chapters' times on its clock (`chNarrT`), the params at rest and keyed, the views, the camera, the labels, the timeline as data and the page's timeline; first in a story's `e3_story.js` | the template, the globe template |
-| `@story-end` | `e3_story` | 4 | the end of `buildStory` (F3), a block: `@chapters`, `cam` and `storyRun` (everything timed built: `tlRun` with the story's `storyVals()` and `storyTimed()`) | the template, the globe template |
+| `@story-std` | `e3_story` | 74 | the standard story (F3, "The standard story and explore mode"): the chapters from the timeline's data (`CH`), the narration's timing without a recording (`NARRATION_SYNC`) and the chapters' times on its clock (`chNarrT`), the params at rest and keyed, the views, the camera, the labels, the timeline as data and the page's timeline; first in a story's `e3_story.js` | the template, the globe template |
+| `@story-end` | `e3_story` | 3 | the end of `buildStory` (F3), a block: `@chapters`, `cam` and `storyRun` (everything timed built: `tlRun` with the story's `storyVals()` and `storyTimed()`) | the template, the globe template |
+| `@lang` | `e3_story` | 10 | (to write) | airports |
 | `@explore-std` | `e4_explore` | 74 | the standard explore mode (F3): the state `X` from `XDEF`, the scenes and their controls, `XDEF`'s controls described once (F4: `NUM`, `TOGGLE`, `setNum`, `xToggle`, `xParams` ..., "Each control described once"), the targets the sets ease to (`exploreTargets~2`, with the fields' params and the story's `exploreMore`), the shared state (`xOk~2`: a slider's ends), the page's panel (`buildExplore`, `pickTab` with the story's `tabPicked`, `renderAll`, the Scene tab's `sceneRows`), the panes (`paneRows~2`: field and toggle rows) and the canvas with nothing to pick (the four stubs); last in a story's `e4_explore.js`, after its `SCENES`, `TABS`, `XDEF`, `COLLAB_V` and `PANES` | the template, the globe template |
 | `@netview-pane` | `e4_explore` | 16 | (to write) | none (inside another group only) |
 
@@ -517,8 +519,8 @@ from the stories into one version") and made each a part.
 
 | Area | Part | Where it goes | Taken by (`takenby.mjs`) | Kept their own copy, and why |
 | --- | --- | --- | --- | --- |
-| `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), `@story-end` (the template, the globe template), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
-| `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` (airports fills its `data-grow` bars on a line of its own after it; robots has its `liveEls` line between the two) | `@chapters` (20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), `@story-end` (the template, the globe template), pass, robots | cdk5 (`K_T *` each time) |
+| `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (19: cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
+| `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` (airports fills its `data-grow` bars on a line of its own after it; robots has its `liveEls` line between the two) | `@chapters` (19: cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), pass, robots | cdk5 (`K_T *` each time) |
 | `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | `@story-end` (the template, the globe template), 11: cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
 | `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template), endo, lbi, nmd, pass | none |
 | `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 320; airports' `'/'`) opens the tab with the search row and focuses `#q` (pass has its language switch's listener before it) | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template), pass | endo, lbi, nmd (a `/` key to the search) |
@@ -1507,7 +1509,9 @@ Who takes them (`takenby.mjs`):
 
 | Area | Parts | Taken by |
 | --- | --- | --- |
-| `e3_story` | `TL_KINDS`, `tlNorm`, `tlChapters`, `TLX`, `tlLines`, `tlCheck`, `tlBuild`, `tlRun`, `tlAt`, `tlApply` | `@story-std` (the template, the globe template), airports, hello |
+| `e3_story` | `TL_KINDS`, `tlNorm` | `@story-std` (the template, the globe template), airports, hello |
+| `e3_story` | `tlChapters` | hello |
+| `e3_story` | `TLX`, `tlLines`, `tlCheck`, `tlBuild`, `tlRun`, `tlAt`, `tlApply` | `@story-std` (the template, the globe template), airports, hello |
 
 <!-- /takenby -->
 
@@ -2717,3 +2721,134 @@ half); every check passed. What it found, by cost, and what changed:
   needs `default`): each a sentence in `AUTHORING.md` 3 and 14, the template's `README.md` and `timeline.json`'s `about`.
 - **`COLLAB_V` raised on a story nobody shares yet**: the draft record above.
 
+## Translations as data (T1, 9 December 2026)
+
+Row T1 of `docs/plan-2026-12-08.md`, the framework part only: a story's words in one data file, by key and language, so a
+second language is a column more and no code. The pass story keeps its own way (its language switch, `passLang`); no
+other story moved but airports, English only.
+
+### The file: `src/text.json`
+
+```json
+{ "about": "...", "langs": ["en"], "strings": { "title.lede": { "en": "A story package, made from the template" },
+  "title.points": { "en": "{0} points gather into a ball." }, "ch.title": { "en": "Hello" } } }
+```
+
+- `langs`: the story's languages, codes (`en`, `de`, `pt-BR`); the first is the one it is written in: its recording is
+  `audio/narration.mp3`, a chapter's name in it is the timeline's.
+- `strings`: a key (a letter, then letters, digits, `_ . -`; 80 at most) and its words in every language listed. `{0}`,
+  `{1}` ... are values the story fills in. The words are what the place they go to takes: HTML on the story panel and in
+  a label (a `<b>` may stand there), plain text in the panes.
+- Keys the shared parts read by name: `ch.<chapter>` (a chapter's name; in the first language the same as
+  `timeline.json`'s, which the studio and the bake read), `tab.<tab>`, `scene.<set>` and `scene.<set>.about` (the tabs'
+  and scenes' words, put into `TABS` and `SCENES` when the language changes). Every other key is the story's own.
+- The build pastes the file after the sets and the timeline as one line, `const TEXT = { langs, strings }` (`about` left
+  out; `tools/engine/text.mjs` `pasteText`). `TIMELINE.fp` does not change with it.
+
+### The parts (the group `@lang`, `e3_story`)
+
+`@story-std` takes `@lang` before the chapters (airports, which takes the parts one by one, on a line of its own):
+
+- `LANGS` (the story's languages), `langStart` and `LANG`: the language on show on this device. One language: that one,
+  nothing read or kept. More: the link's `&lang=<code>` (kept), this story's choice kept on this device (`localStorage`
+  `<key>Lang`, as the pass story keeps `passLang`: one story's choice is not another's, whose languages may differ), the
+  device's own languages in order (`de-AT` is `de` where the story has no `de-AT`), else the first. **Never in a room's
+  state**: `XDEF` holds no language, `collab.state()` is the same in every language.
+- `T(key, ...values)`: the words in the language on show, `{n}` filled. A key the story lacks gives the key itself (the
+  build refuses a key `T` is given that names none: below).
+- `num(n)`: a whole number as the language writes it (12,345 in English, as the kit's `fmt`; 12.345 in German).
+- `chName`, `tlChapters~2`: the chapters named in the language on show. `label~2`: a label's `{<key>}` (a timeline label,
+  `"<b>LHR</b>{lbl.london}"`) put in.
+- `storyPanel` (and the block `panelWrite`, in `@story-end` where `@chapters` stood): the story panel written from the
+  story's own `storyHTML()` (one chapter's panel text a key, in the language on show), with `langSwitch` above the
+  chapters, then each chapter's timed elements and the story's own `storyItems()` where it has one. The subtitles in a
+  headset (`xrCaption`) read the same elements, so they follow.
+- `langRows()`: the switch as a chips row for `PANES` (`...langRows()` where the story wants it; nothing with one
+  language). `drawMainFoot` (`e6_panels`, in the default): the switch at the foot of the headset's story panel, at the
+  hint's right, regions `lang:<code>`; a story with one language draws exactly what it drew before.
+- `setLang(l, keep = true)`: the language changed on this device. It names the chapters again, writes the story panel
+  again, times the lines and the timeline again (an arrangement laid over it again), the chapter list, `TABS` and
+  `SCENES`, a set's own `setLang` where one has it, the panes, explore mode's labels, the headset's panels (drawn again
+  whole), then `audioLang`.
+- `NUM` (changed in place): a slider's `label` may be a function, `() => T('x.size')`, read each time it is drawn; a
+  switch's `toggle` and a pane row's words already could be.
+
+### A recording a language (`e7_app`, in the default)
+
+`narrationName(l)`: `audio/narration.mp3` for the first language, `audio/narration-<code>.mp3` for another where the
+package's index lists it, else the first's (the words stay in the language chosen). `narrationFile~2` and
+`hasNarration~2` read it for the language on show. `audioLang()` (from `setLang`) swaps the recording from where the story
+is, as a copy's recording comes in (`arrVoiceSwap`); an arrangement's recording stays. One timeline: every language's
+recording keeps the narration's timing, as the pass story's two do.
+
+### What the build checks (`tools/engine/story.mjs`, `tools/engine/text.mjs`)
+
+- The file itself (`check`): its fields, the codes, every key in every listed language, no language the story does not
+  list. A translation whose `{n}` differ from the first language's is a warning. A key without a listed language:
+
+  ```
+  packages/airports: src/text.json:
+    "title.lede" has no "de", a language the story lists (langs: en, de): write its words in de
+  ```
+
+- The words against the story (`storyFaults`): a key `T` is given that the file lacks
+  (`T('zz.nowhere') in the story's text: src/text.json has no "zz.nowhere" (write its words there, in en, de)`), a
+  timeline label's `{<key>}` the file lacks, `ch.<key>` in the first language unlike the timeline's name; with more than
+  one language a chapter without `ch.<key>` is a warning. A key `T` is given (`tCalls`, read off the text, nothing run;
+  `foo.T(...)`, `new T(...)` and `function T(` are not calls of it): one written whole as its first argument,
+  `T('paths.def')`; each whole value of that argument, `T(n === 1 ? 'p.more.one' : 'p.more', n)` (a value: at the
+  argument's start or after `?`, `:`, `||`, `&&` or `??`, and at its end or before `:`, `||`, `&&` or `??`; not a
+  comparison's `'btw' === m` nor a part of a sum); and where the argument is a property, `T(X.pathErr)`, each whole value
+  the text gives that property (`X.pathErr = 'p.err.ends'`, `X.pathErr = c ? 'p.err.closed' : 'p.err.none'`). A key put
+  together, `T('color.' + v)` or ``T(`color.${v}`)``, cannot be read whole: a warning when the file has no key that
+  begins so (the shared parts' `ch.`, `tab.` and `scene.` excepted, each guarded where it is read). A key passed through
+  a plain name, `T(k)`, is not read: the words it names show as the key when missing.
+- The words and the parts come together: `T` or `LANGS` taken without `src/text.json`, or the file without `@lang`, is
+  refused, naming the line to write.
+- `PART_FLOOR`: `LANG_PARTS` (the 18 parts above) at 350, so a story taking them states `needs` 350. 350 if T1's release
+  is 350: at the merge, change it in `story.mjs` to that release, then airports' `story.json`.
+- `tools/packages/check.mjs` warns on a key the story names nowhere (`unused`: a key counts as named when it is quoted
+  whole, written `{key}`, begins with a prefix `T` is given with a value after it, `T('color.' + v)`, or is a
+  `ch.`/`tab.`/`scene.` key of a chapter, tab or scene the story names). With `--load` and more than one language it
+  finds the page's switch and the headset's `lang:` regions, puts each other language on, checks that the words change
+  and that both panels paint in the story and in explore mode, then puts the first back.
+
+### The templates and `new.mjs`
+
+All three templates (`template`, `template-globe`, `template-net`) start on it, English only: `text.json` beside
+`timeline.json`, their panel text in `storyHTML()` by `T()`, a timeline label's words as `{lbl.*}`, their controls'
+labels `() => T('x.*')`, `...langRows()` at the end of their Scene tab. `new.mjs` copies the file to `src/text.json`.
+
+### Airports, the only story that moved
+
+`needs` 349 to 350. Its 157 keys (`packages/airports/src/text.json`): the chapter names, every panel line, the tabs and
+scenes, the explore panes' words (closures, pillars, modes, paths, hubs, communities and their errors), the headset
+keyboard's words (`kbd.*`, getters in `e6_panels.js`). Left in English as data or engine words: the cities and airport
+names, the communities' names (`COMM_NAMES`), the sets' own control words, the shell's and the engine's words (the mode
+button among them). Its `collab.state()`, `shape.json`, `COLLAB_V`, `timeline.json` and `FORMAT` are unchanged; its
+program differs in 328 normalised lines (129 out, 199 in; `progdiff.mjs`), program `5ac69c47167c5576` to
+`6ade3c060422f5c3`, `main.js` 475,027 to 483,443 bytes.
+
+### The proof (9 December 2026)
+
+- `node tools/engine/all.mjs --check`: every story's `main.js` and `src/program.json` but airports' byte for byte, the
+  studio's and `home.js` too; `node tools/engine/pack.mjs --check`; `engine.js` 814,216 to 826,721 bytes, gzipped
+  (`gzip -9`) 268,839 to 272,801 (3.9 KB more): a shell release.
+- airports against a copy of `10bd0015`, both stamped by `release.mjs`: `same.mjs` (desk and phone, t 25, 50, 75 and
+  explore: 0.00 %), five story moments and seven explore states (0.00 % but the airport tab 0.22 % and the path 0.04 %,
+  which the base against itself gives too: animation), `panelsame.mjs` (57 moments, 419 clicks, the same; its `lang`
+  field read only for a story with two languages), `xrsame.mjs` (14,430 values, 0 differ), `shot.mjs airports globe` (no
+  difference), and the page's texts in 19 steps (228 texts and `collabState()` the same).
+- `test-groups.mjs` 137, `test-extend.mjs` 50, `test-globe.mjs` 81 (the globe template refused at 341, taken at 350),
+  `tools/packages/test-check.mjs` 99, `test-new.mjs` 129 (a two-language copy built, a missing `de` and an unknown key
+  refused, a spare key warned, the switch shown and pressed on the page and the headset's panel); `node tools/test-own.mjs`
+  on the stamped copy (the studio's change below applied there): all 40 passed; smoke blocks `airports`, `engine`, `stated`, `headset`.
+- In the tree, `test-check.mjs` and `test-new.mjs` are red until release 350 (their stories need 350).
+- The studio's voice lane (`tools/studio/engine/e7i_timing.js`, `tlSay`, `tlArgs`) reads a line's words out of
+  `main.js`; a line written `${T('<key>')}` needs the words from `TEXT`. The change was left out of this row (another
+  builder works in `tools/studio/`) and goes in after it (`tlText`, a function before `tlSay` that reads each
+  `T('<key>', ...)` as its words in the first language, then `tlSay`'s `T = tlText(String(text))`): until then
+  airports' Voice lane finds none of its spoken lines and `test-bake.mjs` fails 5 of 32 checks (with it, 85 of 85, the
+  studio built with it on the stamped copy).
+- Untested on a headset: the switch at the story panel's foot and in explore mode's panes in a worn headset, a second
+  language's recording swapped in a headset session.

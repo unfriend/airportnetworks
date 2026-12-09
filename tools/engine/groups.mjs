@@ -99,25 +99,36 @@ export const GROUPS = {
   // e2_scene: a network as a story's set (V3, 9 December 2026), 5 parts: its own view, the headset eye's projection, the set
   // on the viewer (seekable: its layouts blended by its params) and its making in the load's steps; needs @netview and netGen
   netset: { area: 'e2_scene', text: '//#use netView0 netEyeP11 netSet netPrepRead netPrep' },
-  // e3_story: the standard story (F3, 8 December 2026), 64 parts: the chapters from the timeline's data and the
-  // narration's timing, the timeline file's too (tlNarration, F6: with no recording yet the story's own clock, a voice's
-  // once tools/voice/narrate.mjs has written it there), the params at rest and keyed, the views, the camera, the labels,
-  // the timeline as data and the page's timeline; a story's engine/e3_story.js takes it first, then holds its content
-  // alone (NARROW, its words: buildStory with @story-end). A part dropped (-name) is the story's own
+  // e3_story: the standard story (F3, 8 December 2026), 74 parts: the story's words by key and language (T1: @lang, with
+  // the chapters named and labels' {<key>} put in, in the language on show: tlChapters~2, label~2), the chapters from the
+  // timeline's data and the narration's timing, the timeline file's too (tlNarration, F6: with no recording yet the
+  // story's own clock, a voice's once tools/voice/narrate.mjs has written it there), the params at rest and keyed, the
+  // views, the camera, the labels, the timeline as data and the page's timeline; a story's engine/e3_story.js takes it
+  // first, then holds its content alone (NARROW, its words: storyHTML() and buildStory with @story-end). A part dropped
+  // (-name) is the story's own
   'story-std': { area: 'e3_story', text: [
     '//#use head',
+    '// the story\'s words by key and language (T1: src/text.json), before the chapters, which are named in the language on show',
+    '//#use @lang',
     '// the chapters and the narration\'s timing, both the timeline\'s data (src/timeline.json: its chapters and its narration)',
-    '//#use TL_KINDS tlNorm tlChapters TLX CH tlNarration storyT narrT T_END chNarrT',
+    '//#use TL_KINDS tlNorm tlChapters~2 TLX CH tlNarration storyT narrT T_END chNarrT',
     '//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift',
     '//#use FIT narrowOf anchorOf API f2 word listOf inkCol swCol',
-    '//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText',
+    '//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label~2 sfxSpan buildSetLabels labelText',
     '//#use tlLines tlCheck tlBuild tlRun tlAt tlApply',
     '//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE',
     '//#use lastTick updateTimeline',
   ].join('\n') },
-  // e3_story: the end of buildStory (F3), 4 parts, a block where the story's html is written: the story panel's chapters
-  // (@chapters), the part cam and everything timed built (storyRun: tlRun with the story's storyVals() and storyTimed())
-  'story-end': { area: 'e3_story', text: ['//#use @chapters', '//#use cam storyRun'].join('\n') },
+  // e3_story: the end of buildStory (F3), 3 parts, a block where the story's panel is written: the story panel from the
+  // story's words (panelWrite: storyPanel, from the story's storyHTML(); T1 in place of @chapters), the part cam and
+  // everything timed built (storyRun: tlRun with the story's storyVals() and storyTimed())
+  'story-end': { area: 'e3_story', text: ['//#use panelWrite', '//#use cam storyRun'].join('\n') },
+  // e3_story: the story's words by key and language (T1, 9 December 2026), 10 parts: the story's languages and the one on
+  // show on this device (LANGS, langStart, LANG), a word by its key (T), a number as the language writes it (num), a chapter's
+  // name (chName), the switch on the page's story panel (langSwitch) and the panel written from the story's words with it
+  // (storyPanel), the switch as a row of explore mode's panes (langRows) and the switch itself (setLang); before CH, which
+  // tlChapters~2 names in the language on show (@story-std holds it; airports takes it on a line of its own)
+  lang: { area: 'e3_story', text: '//#use LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang' },
   // e4_explore: the standard explore mode (F3), 74 parts: the state (X from XDEF), the scenes and their controls, the
   // targets the sets ease to, the shared state, the page's panel (buildExplore, pickTab, renderAll, the Scene tab's rows
   // sceneRows) and its panes, and the canvas with nothing to pick (the four stubs); a story's engine/e4_explore.js takes it

@@ -1,0 +1,28 @@
+{
+  "about": "The story's words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/engine/SPEC.md, \"Translations as data (T1)\"; tools/packages/AUTHORING.md, section 15). The first language is the one the story is written in. A language more: add its code to langs and its words to every key (the build refuses a key without it); a second language shows a switch on the panel, page and headset alike. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, lbl.* a label's words ({lbl.vienna} in a timeline label), x.* a control's; {0}, {1} ... are the numbers and names the story fills in.",
+  "langs": ["en"],
+  "strings": {
+    "ch.title": { "en": "The Earth" },
+    "ch.places": { "en": "Places" },
+    "title.lede": { "en": "A globe story, made from the globe template" },
+    "title.earth": { "en": "The Earth, its land, lakes and grid, lit from over your shoulder." },
+    "title.set.name": { "en": "A set" },
+    "title.set": { "en": "the globe, faded in and out by the story" },
+    "title.copy": { "en": "Copy tools/packages/template-globe to packages/&lt;key&gt;/src and make it yours." },
+    "title.credits": { "en": "Made with the app's kit, engine and globe parts." },
+    "places.title": { "en": "Places" },
+    "places.fade": { "en": "A label pinned to a place fades as the place turns away behind the globe. The data names {0} places." },
+    "places.fade.one": { "en": "A label pinned to a place fades as the place turns away behind the globe. The data names one place." },
+    "places.vienna": { "en": "Vienna, a place by name" },
+    "places.tokyo": { "en": "Tokyo, a place by number" },
+    "places.explore": { "en": "Explore mode follows: the globe's views as buttons." },
+    "places.go": { "en": "Explore" },
+    "lbl.vienna": { "en": "<b>Vienna</b>" },
+    "lbl.tokyo": { "en": "<b>Tokyo</b>" },
+    "tab.scenes": { "en": "Scene" },
+    "scene.earth": { "en": "Earth" },
+    "scene.earth.about": { "en": "The Earth, the globe template's set. Drag to turn it; pick a view." },
+    "x.pins": { "en": "Pins" },
+    "x.pinH": { "en": "Pin height" }
+  }
+}
