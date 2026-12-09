@@ -454,3 +454,5 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   only inside (9.85 ms, GPU 98 %); a held ray and a selection cost nothing measurable. The starter's 55 nm cube packs at most
   about 1,350. Written into DRAWING.md ("Proteins alone and in crowds"), the engine SPEC's S2 note, AUTHORING 17, the plan
   row and the logbook. No new builds now: S3 to S5 wait for the owner.
+- **09:52** The owner (multiple choice): **stay paused**. No new builds while the owner tries v352 on `dev`; the session
+  only writes up the headset's automatic runs after a push, and waits for the owner's word on rows S3 to S5 and on `main`.
