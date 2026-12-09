@@ -2895,8 +2895,10 @@ Plain JavaScript, no three.js: `tools/engine/cellk.mjs` runs the part's own text
   the story's own. A hint says where in a place: `in` an organelle's lumen or matrix (the envelope's inner face), `out`
   its outer face, `pore` (and `pore-in`, `pore-out`) a nuclear pore, `mt` and `actin` the cytoskeleton's two; none: the
   membrane for a membrane or organelle, the volume for the cytosol, nucleus, nucleolus and outside. It throws, naming the
-  line, on a line of the wrong form, a place or hint it does not know, a symbol twice, a place twice. spatial's whole list
-  reads.
+  line, on a line of the wrong form (four fields with `|` between them, so no `|` inside one: the message says so), a
+  place or hint it does not know, a hint where it means nothing (`in` and `out` only on `pm`, `ne`, `er`, `golgi`,
+  `mito`, `lyso`, `endo`, `perox`; the pores only on `ne`; `mt` and `actin` only on `cytosk`: `CELLK.HINT_AT`), more
+  than one hint on a place (`nuc:in:x`), a symbol twice, a place twice. spatial's whole list reads.
 - `CELLK.layout(C, P, { per, size, seed })`: `per` balls (6) a protein in each of its places, radius `size` (0.013), as
   `{ n, ball (x, y, z, r a ball), place, prot, rand, runs, of, used }`; each protein's spots from a seed of its own (a hash
   of its symbol, place and `seed`), so a protein added or removed moves no other.
@@ -2907,7 +2909,8 @@ Plain JavaScript, no three.js: `tools/engine/cellk.mjs` runs the part's own text
   `from` the protein does not list. `CELLK.moveAt(C, L, m, u, out)`: the travellers at progress `u`, a function of `u`
   alone (seekable), each a little after the last (`moveU`).
 - `CELLK.anchors(C)`, `CELLK.SEG(detail)`, `CELLK.tris(detail)`: label places; each skin's segments; the triangles three.js
-  r128 makes (28,024 at the default detail 0.5, the exposome's halved spheres; 115,584 at 1, the two cells' own).
+  r128 makes (28,024 at the default detail 0.5, the exposome's halved spheres; 115,584 at 1, the segments the two cells use; the total is CELLD's own,
+  with two mitochondrion membranes as ppicell has, where spatial has one).
 
 ### The cell drawn: `CELLD` and `cellSet` (`e2_scene`, the group `@cell`)
 
@@ -2915,16 +2918,19 @@ Plain JavaScript, no three.js: `tools/engine/cellk.mjs` runs the part's own text
   sheets cut by `erMask`, the mitochondria's cristae), each organelle kind's copies merged into one geometry: 12 draws (the
   membrane, the nucleus, its pores, the nucleolus, the ER, the Golgi, the mitochondria's two membranes, lysosomes,
   endosomes, peroxisomes, the centrosome, the cytoskeleton's lines). Small skins and the ER draw front faces only (spatial's
-  rule: a headset is short of fill). `alpha(key, a)` an organelle's strength; at 0 its draws are hidden.
+  rule: a headset is short of fill). `alpha(key, a)` an organelle's strength; at 0 its draws are hidden. Each vertex
+  keeps its own coordinate scaled but not turned or moved (`aO`, as the two cells scaled their geometry first), so a
+  mitochondrion's `aO.x / aP` runs -1 to 1 and its cristae are the two cells' (about four and a half stripes).
 - `cellSet(K, O, name)`: the set. Options: `proteins` (`parse`'s text or list), `per`, `size`, `seed`, `moves`, `detail`
   (0.5), `pores`, `cytosk`, `cell` (`model`'s options), `way` (the balls' `BALLD` way: `'ico80'`, real spheres of 80
-  triangles, up to `DRAW.spheres80`, 10,000; `'imp'` past). Params (`k` its key): `<k>_a`, `<k>_shell` (the skins, 0 to
+  triangles, up to `spheres` balls; `'imp'` past), `spheres` (that count: `DRAW.spheres80`, 10,000, measured for balls
+  alone on drawlab; a story or a bench A/B lowers it should the skins and the balls together go over a frame). Params (`k` its key): `<k>_a`, `<k>_shell` (the skins, 0 to
   1), `<k>_org` (organelles revealed in `ORGS`' order, 0 to 10, each easing in over one), `<k>_prot` (proteins revealed, 0
   to 1, each at its turn, a dither fade), `<k>_iso` (a place's number, alone: its balls and organelle bright, the rest dim;
   -1 none; a step param), `<k>_sel` (a protein's number, its balls larger and bright, the rest dim; a step param),
   `<k>_move` (0 to 1, the moves); `update(S)` reads only these, and repaints the balls only when one of `prot`, `iso`,
-  `sel`, `move` changed. Anchors: `centre`, each organelle, `sel` and `mover` (where the selected protein's first ball and
-  the first traveller are now). Views: `default` [20, 12, 3.4], `close` [30, 8, 2.3], `nucleus` [25, 10, 1.5 at the
+  `sel`, `move` changed, with no new arrays a ball while a move runs (`moveAt` and the colours write in place). Anchors: `centre`, each organelle, `sel` and `mover` (where the selected protein's first ball and
+  the first traveller are now; each its own array, written in place). Views: `default` [20, 12, 3.4], `close` [30, 8, 2.3], `nucleus` [25, 10, 1.5 at the
   nucleus]. `keepClear`: the skins as every mesh (the close-view fit keeps the membrane 0.35 m from where the head was);
   the balls, inside it, not sampled. `explore()`: every organelle and protein shown. `cellv`: the Cell tab's hold (`P`,
   `L`, `C`, `M`, `used`, `balls`, `tris()`, `hit(raycaster)`, `pos(i)`).
@@ -2938,9 +2944,13 @@ The starter's cost, counted headless (`tools/engine/shot.mjs`): 13 calls, 45,304
 
 `cellRows` (the tab's `PANES` function): *Show one place* (chips: All and each place the story's proteins use, with its
 colour), the fields `cellShell` and `cellMove` as switches where `XDEF` has them, and the picked protein's line
-(*Selected: SYM, name: what. In this map: its places.*), or how to pick. `cellOk.place` and `cellOk.prot` test the
+(*Selected: SYM, name: what*, cut at three lines on the headset's panel, then on a row of its own, never cut, *In this
+map: its places.*, a place a move of it ends in said apart, *Once it has moved: the nucleus.*, since its balls there
+show only once the move has brought them), or how to pick. `cellOk.place` and `cellOk.prot` test the
 fields `cellIso` (a place's key, `''` none) and `cellSel` (a protein's number, -1 none); `cellOf()` finds the first cell
-set of the story; `cellPress(q)` sets `cellIso` from a chip. Pointing at a ball names its protein (`pickText~3`), pressing
+set of the story; `cellPress(q)` sets `cellIso` from a chip. A pick is `{ cell, i, p }` (`pickWith~3`), never the ray's
+distance: the headset's tip keys on the pick's JSON, and a distance that shakes with the hand would redraw and upload
+it every 100 ms (v235, v236). Pointing at a ball names its protein (`pickText~3`), pressing
 selects it in `cellSel` and again lets go (`choosePick~3`, the `pick` sound through `sfxAct`): the story's `XDEF` holds
 the selection, so a shared room sees the same. The story drops `@explore-std`'s stubs:
 `//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick`.
@@ -2973,10 +2983,12 @@ build adds their drawing parts. The groups are pinned in `tools/engine/test-grou
 
 ### The proof (9 December 2026)
 
-- `node tools/engine/test-cell.mjs` (62 checks): the model is ppicell's and spatial's cells to the last bit; parse and its
-  refusals; every ball of spatial's whole list and the template's where its place and hint say; the layout the same twice,
+- `node tools/engine/test-cell.mjs` (71 checks): the model is ppicell's and spatial's cells to the last bit; parse and its
+  refusals (a hint where it means nothing, two hints, a `|` inside a field among them); every ball of spatial's whole list and the template's where its place and hint say; the layout the same twice,
   a protein added moving no other; the moves (pore, ends, seekable, refusals); the set's params, seeks in any order, the
-  organelles revealed (hidden at 0), a place alone, a protein selected, anchors, views, `keepClear`, `explore()`, a pick;
+  organelles revealed (hidden at 0), a place alone, a protein selected, anchors (sel and mover each its own array), views,
+  `keepClear`, `explore()`, a pick (the same ball from two distances the same pick); the skins' own coordinates (a
+  mitochondrion's `aO.x / aP` within -1 to 1, the ER's on its sheets);
   the counts (the skins' triangles as three.js makes them, 13 draws at most, 216 balls in one draw, impostors past
   `DRAW.spheres80`, the template's whole cell under 50,000 triangles).
 - `node tools/packages/test-new.mjs` (`--cell --set body`: written, built, `--check`, the index, its data's test, the cell

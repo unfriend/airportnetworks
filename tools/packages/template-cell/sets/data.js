@@ -12,7 +12,8 @@ const YOURKEY_DATA = (() => {
   // in (inside an organelle: its lumen or matrix; the envelope's inner face), out (an organelle's outer face, the cytosol's
   // side), pore (in a nuclear pore; pore-in and pore-out at its nuclear and cytosolic faces), mt or actin (on microtubules,
   // on actin under the membrane); none: in the membrane of
-  // the membranes and organelles, through the volume of the others.
+  // the membranes and organelles, through the volume of the others. One hint a place, only where it means something (in
+  // and out on pm, ne and the organelles; the pores on ne; mt and actin on cytosk), and no | inside a field.
   // These are illustrative, well-documented locations, each the main one UniProt's subcellular location and the Human
   // Protein Atlas give (a protein found in many places shows its usual ones only), and no links: a story that draws
   // interactions keeps to textbook complexes. Replace them with your own; say "in this map" for anything counted from them

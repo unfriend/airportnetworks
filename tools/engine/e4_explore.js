@@ -1089,8 +1089,8 @@ function cellPress(q) {
 //#part cellRows
 // (S1) the Cell tab's rows, for PANES: { parts: cellRows } (or () => [...cellRows(), ...rows of the story's own]): the places as
 // chips where XDEF has cellIso (All, then each place that holds a protein, in its colour), the switches cellShell and
-// cellMove as field rows where XDEF has them, then the protein selected (its name, what it does and its places in this map)
-// or how to select one
+// cellMove as field rows where XDEF has them, then the protein selected (its name and what it does; then its places in this
+// map, a place a move of it ends in said apart) or how to select one
 function cellRows() {
   const c = cellOf();
   if (!c) return [{ sub: 'The cell is being made...', px: 24, lh: 34, lines: 2 }];
@@ -1099,18 +1099,24 @@ function cellRows() {
     .concat(c.used.map(q => ({ id: 'cell:' + q, label: CELLK.PLACES[CELLK.ix(q)][2], on: X.cellIso === q, col: CELLK.hex(q), act: () => cellPress(q) }))), px: 22, h: 46, gap: 12 });
   for (const f of ['cellShell', 'cellMove']) if (xOf(f) && TOGGLE[f] !== undefined) out.push({ field: f });
   const i = xOf('cellSel') ? X.cellSel : -1, p = i >= 0 ? c.P[i] : null;
-  out.push({ sub: p ? `Selected: ${p.sym}, ${p.name}: ${p.what}. In this map: ${p.at.map(a => CELLK.PLACES[CELLK.ix(a.place)][1].toLowerCase()).join(', ')}.`
-    : xOf('cellSel') ? 'Point at a protein for its name; press it to select it.' : 'Point at a protein for its name.', px: 22, lh: 30, lines: 3, gap: 12 });
+  if (!p) { out.push({ sub: xOf('cellSel') ? 'Point at a protein for its name; press it to select it.' : 'Point at a protein for its name.', px: 22, lh: 30, lines: 2, gap: 12 }); return out; }
+  // (its name and what it does, cut at three lines on the headset's panel; its places on a row of their own, never cut: a
+  // place a move of it ends in said apart, since its balls there show only once the move has brought them)
+  const nm = q => CELLK.PLACES[CELLK.ix(q)][1].toLowerCase(), to = (c.M || []).filter(m => m.prot === i).map(m => m.to);
+  const here = p.at.map(a => a.place).filter(q => !to.includes(q)), there = p.at.map(a => a.place).filter(q => to.includes(q));
+  out.push({ sub: `Selected: ${p.sym}, ${p.name}: ${p.what}`, px: 22, lh: 30, lines: 3, gap: 4 });
+  out.push({ sub: `In this map: ${here.map(nm).join(', ')}.` + (there.length ? ` Once it has moved: ${there.map(nm).join(', ')}.` : ''), px: 22, lh: 30, lines: 2, gap: 12 });
   return out;
 }
 //#part pickWith~3
 // (S1) what a ray (a THREE.Raycaster in world coordinates) points at in the cell on show in explore mode: a protein's ball
-// (BALLD's pick: { cell, i, p, t }), or null
+// (BALLD's pick: { cell, i, p }), or null. The ray's distance stays out: the headset's tip keys on the pick's JSON, and a
+// distance that shakes with the hand would redraw and upload the tip's canvas every 100 ms while one ball is pointed at
 function pickWith(rc) {
   const c = cellOf();
   if (!c || APP.mode !== 'explore' || X.scene !== c.key) return null;
   const h = c.hit(rc);
-  return h ? { cell: c.key, i: h.i, p: h.p, t: h.t } : null;
+  return h ? { cell: c.key, i: h.i, p: h.p } : null;
 }
 //#part pickPos~3
 // (S1) where a pick is, in its set's own frame (the headset's ray and tip): its ball's middle

@@ -87,6 +87,11 @@ refuses('A|a|b|pm\n\n# x\nB|b|c|golgy', /line 4 .*no place golgy/, 'a place it d
 refuses('A|a|b|mito:matrix', /no hint matrix/, 'a hint it does not know');
 refuses('A|a|b|pm\nA|a|b|cyto', /A is there twice/, 'a symbol twice');
 refuses('A|a|b|pm cyto pm:in', /a place named twice/, 'a place twice');
+refuses('A|a|b|nuc:in:x', /nuc:in:x: one hint a place/, 'more than one hint on a place (nuc:in:x)');
+refuses('A|a|b|nuc:pore', /the hint pore fits only ne/, 'a hint where it means nothing (nuc:pore)');
+refuses('A|a|b|cyto:mt', /the hint mt fits only cytosk/, 'a hint where it means nothing (cyto:mt)');
+refuses('A|a|b|lyso cyto:in', /the hint in fits only pm ne er golgi mito lyso endo perox/, 'in or out on a place with no inside (cyto:in)');
+refuses('A|a|b, c|d|pm', /four fields, \| between them: no \| inside one/, 'a | inside a field, saying | is the separator');
 ok(CELLK.parse('# only a comment\n\n').length === 0, 'comments and blank lines are no proteins');
 ok(CELLK.ix('er') === 7 && CELLK.ix('') === -1 && CELLK.org('cyto') === -1 && CELLK.org('ne') === CELLK.org('nuc') && CELLK.hex('pm') === '#4dc7ff', 'ix, org and hex');
 
@@ -206,6 +211,9 @@ ok(uK.some(v => v === 1) && uK.some(v => v === 0) && uK.some(v => v > 0.49 && v 
   set.update(S({ cell_move: 0.5 }), 0);
   const mv = set.anchors.mover();
   ok(J(mv) === J(V.pos(V.M[0].first)) && J(mv) !== J([L.ball[4 * V.M[0].first], L.ball[4 * V.M[0].first + 1], L.ball[4 * V.M[0].first + 2]]), 'the anchor mover follows the first traveller');
+  set.update(S({ cell_move: 0.5, cell_sel: 0 }), 0);
+  const a1 = set.anchors.sel(), a2 = set.anchors.mover();
+  ok(a1 !== a2 && J(a1) === J(V.pos(L.of[0][0])) && J(a2) === J(V.pos(V.M[0].first)) && J(a1) !== J(a2), 'the anchors sel and mover each their own array: a caller holding both sees both');
   set.update(S({ cell_move: 1 }), 0);
   set.update(S({ cell_prot: 0 }), 0);
   ok(V.balls.group.visible === false, 'no proteins at cell_prot 0: their draw hidden');
@@ -224,15 +232,28 @@ ok(J(set.explore()) === J({ cell_org: 10, cell_prot: 1 }), 'explore(): every org
   const i = V.L.of[0][0], p = V.pos(i), from = new THREE.Vector3(p[0], p[1], p[2] + 3), rc = new THREE.Raycaster(from, new THREE.Vector3(0, 0, -1));
   const h = V.hit(rc);
   ok(h && h.p === V.L.prot[h.i] && h.t > 2.9 && h.t < 3.05, 'cellv.hit: a ray down onto a ball finds a protein', J(h));
+  // (the Cell tab's pick, @cell-pane's pickWith~3 as a story pastes it: the same ball pointed at from two distances is the
+  // same pick, so the headset's tip, keyed on its JSON, is not drawn again while a hand shakes)
+  const P4 = parts('e4_explore'), pw = new Function('SET_ORDER', 'GL', 'APP', 'X', P4.get('cellOf') + '\n' + P4.get('pickWith~3') + '\nreturn pickWith;')(['cell'], { sets: { cell: set } }, { mode: 'explore' }, { scene: 'cell' });
+  const far = new THREE.Raycaster(new THREE.Vector3(p[0], p[1], p[2] + 3.2), new THREE.Vector3(0, 0, -1)), k1 = pw(rc), k2 = pw(far);
+  ok(k1 && k1.i === h.i && J(k1) === J(k2) && !('t' in k1), 'the pick (pickWith~3): the same ball from 3 m and 3.2 m is the same pick, no distance in it', J([k1, k2]));
 }
 
 // ---- the counts within DRAW
 const T5 = CELLK.tris(0.5), T1 = CELLK.tris(1);
-ok(T5.all === 28024 && T1.all === 115584, `the skins: ${T5.all} triangles at the default detail, ${T1.all} at 1 (the two cells' own)`, J([T5.all, T1.all]));
+ok(T5.all === 28024 && T1.all === 115584, `the skins: ${T5.all} triangles at the default detail, ${T1.all} at 1 (the segments the two cells use)`, J([T5.all, T1.all]));
 {
   const sk = CELLD.skins(K, K.newSet('t'), C0, {}), sk1 = CELLD.skins(K, K.newSet('t1'), C0, { detail: 1 });
   let draws = 0; sk.group.traverse(o => { if (o.isMesh || o.isLineSegments) draws++; });
   ok(sk.tris === T5.all && sk1.tris === T1.all, 'three.js makes the skins with as many triangles as CELLK.tris says', J([sk.tris, sk1.tris]));
+  // (the mitochondria's cristae: each vertex's own coordinate over its copy's length runs -1 to 1, as the two cells' shader
+  // reads it; the ER's own coordinates its sheet's sphere, unscaled)
+  const mg = sk.objs.mito[0].geometry, mO = mg.attributes.aO.array, mP = mg.attributes.aP.array;
+  let mx = 0; for (let i = 0; i < mP.length; i++) mx = Math.max(mx, Math.abs(mO[3 * i] / mP[i]));
+  ok(mx > 0.99 && mx <= 1.0001, `the mitochondria's own coordinates scaled as the two cells': max |aO.x / aP| ${mx.toFixed(4)} (1 is theirs)`);
+  const eg = sk.objs.er[0].geometry, eO = eg.attributes.aO.array, eP = eg.attributes.aP.array;
+  let ew = 0; for (let i = 0; i < eP.length; i++) ew = Math.max(ew, Math.abs(Math.hypot(eO[3 * i], eO[3 * i + 1], eO[3 * i + 2]) - C0.er.r[eP[i]]));
+  ok(ew < 1e-5, "the ER's own coordinates on its sheets' spheres (each sheet's radius, its number in aP)", ew);
   ok(draws <= 13, `the skins in ${draws} draws (13 at most: one an organelle kind, the mitochondria's two membranes, the pores, the centrosome, the cytoskeleton)`);
   const st = V.balls.stats();
   ok(st.way === 'ico80' && st.balls === 216 && st.draws === 1 && st.tris === 216 * 80, `the template's proteins: 216 real spheres in one draw (${st.tris} triangles)`, J(st));

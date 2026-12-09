@@ -1759,7 +1759,9 @@ Cell tab. Its files beside the template's:
   A line is `SYM|name|what it does|places`, its usual place first. The places are thirteen: `ext` (outside the cell), `pm`
   (the plasma membrane), `cyto`, `cytosk`, `nuc`, `nucl` (the nucleolus), `ne` (the nuclear envelope), `er`, `golgi`,
   `mito`, `lyso`, `endo` (endosomes and vesicles), `perox`. A hint after a colon says where in one: `in` (inside an
-  organelle: its lumen or matrix), `out` (its outer face), `pore` (a nuclear pore), `mt` or `actin` (the cytoskeleton's).
+  organelle: its lumen or matrix), `out` (its outer face), `pore` (a nuclear pore), `mt` or `actin` (the cytoskeleton's);
+  one hint a place, and only where it means something (`in` and `out` on the membranes and organelles, `pore` on `ne`,
+  `mt` and `actin` on `cytosk`); the four fields have `|` between them, so no `|` inside a field.
   Give each protein the places UniProt's subcellular location and the Human Protein Atlas give it, the main ones only:
   the science rule (`AGENTS.md`) asks for well-documented locations and, for links, textbook complexes only; the template
   draws none. Say "in this map" for anything counted from your list. A line it cannot read fails `src/test-data.mjs`

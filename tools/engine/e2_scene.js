@@ -4267,7 +4267,7 @@ function applyCamera(v) {
 // (mergeCopies), so a skin is one draw: the plasma membrane, the nucleus, its pores, the nucleolus, the ER, the Golgi, the
 // mitochondria (an outer and an inner membrane), the lysosomes, endosomes and peroxisomes, the centrosome, and the
 // cytoskeleton (one LineSegments: microtubules and an actin web under the membrane). 12 draws; at the default detail 0.5
-// (the exposome's halved spheres) 28,024 triangles, at 1 (the two cells' own) 115,584 (CELLK.tris). Small skins and the ER
+// (the exposome's halved spheres) 28,024 triangles, at 1 (the segments the two cells use) 115,584 (CELLK.tris). Small skins and the ER
 // draw their front faces only (spatial's: headsets are short of fill), the membrane, the nucleus and the Golgi both.
 // CELLD.skins(K, set, C, o) -> { group, orgs (by CELLK.ORGS' key: the materials of that organelle), objs (by key: its
 //   meshes and lines), mats, alpha(key, a) (an organelle's strength, 0 to 1: its materials' uK; at 0 its draws hidden, no
@@ -4312,8 +4312,9 @@ void main() {
     set.mats.push(m);
     return m;
   }
-  // copies of geometries merged into one, each vertex keeping its own coordinates (aO) and its copy's number (aP: the ER's
-  // sheet, a mitochondrion's length) where own; { geo, pos, quat, scale, k }
+  // copies of geometries merged into one, each vertex keeping its own coordinates (aO: scaled, not turned or moved, as the
+  // two cells scaled their geometry first: a mitochondrion's x over its length aP runs -1 to 1, its cristae's) and its
+  // copy's number (aP: the ER's sheet, a mitochondrion's length) where own; { geo, pos, quat, scale, k }
   function merge(list, own) {
     let nv = 0, ni = 0;
     for (const o of list) { nv += o.geo.attributes.position.count; ni += o.geo.index.count; }
@@ -4321,12 +4322,12 @@ void main() {
     const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s1 = new THREE.Vector3(1, 1, 1);
     let ov = 0, oi = 0;
     for (const o of list) {
-      const g = o.geo, gp = g.attributes.position, gn = g.attributes.normal;
+      const g = o.geo, gp = g.attributes.position, gn = g.attributes.normal, sc = o.scale || s1;
       m.compose(o.pos ? p0.set(o.pos[0], o.pos[1], o.pos[2]) : p0.set(0, 0, 0), o.quat || q0, o.scale || s1);
       nm.getNormalMatrix(m);
       for (let i = 0; i < gp.count; i++) {
         const j = 3 * (ov + i);
-        v.fromBufferAttribute(gp, i); if (O) { O[j] = v.x; O[j + 1] = v.y; O[j + 2] = v.z; A[ov + i] = o.k || 0; }
+        v.fromBufferAttribute(gp, i); if (O) { O[j] = v.x * sc.x; O[j + 1] = v.y * sc.y; O[j + 2] = v.z * sc.z; A[ov + i] = o.k || 0; }
         v.applyMatrix4(m); P[j] = v.x; P[j + 1] = v.y; P[j + 2] = v.z;
         v.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize(); N[j] = v.x; N[j + 1] = v.y; N[j + 2] = v.z;
       }
@@ -4398,7 +4399,7 @@ void main() {
       ls.renderOrder = 3; ls.matrixAutoUpdate = false; ls.updateMatrix();
       group.add(ls); orgs.cytosk.push(mat); objs.cytosk.push(ls); all.push(mat);
     }
-    const alpha = (k, a) => { for (const m of orgs[k]) m.uniforms.uK.value = a; for (const o of objs[k]) o.visible = a > 0; };
+    const alpha = (k, a) => { const M = orgs[k], J = objs[k]; for (let i = 0; i < M.length; i++) M[i].uniforms.uK.value = a; for (let i = 0; i < J.length; i++) J[i].visible = a > 0; };
     return { group, orgs, objs, mats: all, alpha, tris };
   }
   return { shell, merge, skins };
@@ -4408,7 +4409,8 @@ void main() {
 // 'cell'). Its options: proteins (CELLK.parse's lines, or its list), per (balls a protein in each of its places: 6), size
 // (a ball's radius: 0.013, the cell's radius 1), seed (the spots' salt: 1), moves (CELLK.moves' list: [{ sym, from, to, at }]),
 // detail (the skins': 0.5), pores, cytosk (false: none), cell (CELLK.model's options), way (the balls' BALLD way: 'ico80', real
-// spheres, up to DRAW.spheres80 balls, else 'imp'). The proteins are one draw (BALLD), coloured by their place. The set (k
+// spheres, up to spheres balls, else 'imp'), spheres (that count: DRAW.spheres80, 10,000, measured for balls alone; a
+// story or a bench A/B lowers it should the skins and the balls together go over the frame). The proteins are one draw (BALLD), coloured by their place. The set (k
 // its key): params <k>_shell (the skins' strength, 0 to 1), <k>_org (the organelles revealed in CELLK.ORGS' order, 0 to
 // 10, each easing in over one: 1 the membrane alone), <k>_prot (the proteins revealed, 0 to 1, each at its turn), <k>_iso
 // (a place's number, CELLK.ix: its proteins and its organelle bright, the rest dim; -1 none: a step param), <k>_sel (a
@@ -4426,43 +4428,44 @@ function cellSet(K, O, name) {
   const sk = CELLD.skins(K, set, C, { detail: O.detail, pores: O.pores, cytosk: O.cytosk });
   set.group.add(sk.group);
   // the proteins: one draw, real spheres while few
-  const lim = (typeof DRAW === 'object' && DRAW && DRAW.spheres80) || BALLD.DEF.spheres80;
+  const lim = O.spheres !== undefined ? O.spheres : (typeof DRAW === 'object' && DRAW && DRAW.spheres80) || BALLD.DEF.spheres80, NORG = CELLK.ORGS.length;
   const B = BALLD.make({ n: Math.max(1, L.n), count: L.n, ball: L.ball.slice(), way: O.way || (L.n <= lim ? 'ico80' : 'imp'), set, name: k + ':proteins' });
   set.group.add(B.group);
   // (each ball's travel: -1 none, else its move; the balls a move ends on, hidden while it moves)
   const mvOf = new Int16Array(L.n).fill(-1), endOf = new Int16Array(L.n).fill(-1);
   M.forEach((m, j) => { for (let i = 0; i < m.count; i++) mvOf[m.first + i] = j; for (let i = 0; i < m.toN; i++) endOf[m.to0 + i] = j; });
-  const COL = CELLK.PLACES.map(p => p[3]);
+  const COL = CELLK.PLACES.map(p => p[3]), toIx = M.map(m => CELLK.ix(m.to));
   const byte = s => (s >= 1 ? 255 : s <= 0 ? 0 : Math.max(1, Math.round(s * 127)));
   // (what was drawn last: the colours and sizes are written again only when one of these changed)
   const last = [NaN, NaN, NaN, NaN];
   let mvU = -1;
   function paint(pr, iso, sel, u) {
     for (let i = 0; i < L.n; i++) {
-      let q = L.place[i], c = COL[q], s = clamp((pr * 1.15 - L.rand[i]) / 0.15, 0, 1);
+      let q = L.place[i], c = COL[q], s = clamp((pr * 1.15 - L.rand[i]) / 0.15, 0, 1), r = c[0], g = c[1], b = c[2];
       const j = mvOf[i];
-      if (j >= 0) {   // (a traveller: its colour turns to its new place's as it passes the middle of its way)
-        const w = CELLK.moveU(M[j], u, L.rand[i]), q2 = CELLK.ix(M[j].to);
+      if (j >= 0) {   // (a traveller: its colour turns to its new place's as it passes the middle of its way; no new array)
+        const w = CELLK.moveU(M[j], u, L.rand[i]), q2 = toIx[j], c2 = COL[q2];
         if (w >= 0.6) q = q2;
-        if (w > 0 && w < 1) { const f = clamp((w - 0.3) / 0.4, 0, 1), c2 = COL[q2]; c = [c[0] + (c2[0] - c[0]) * f, c[1] + (c2[1] - c[1]) * f, c[2] + (c2[2] - c[2]) * f]; } else if (w >= 1) c = COL[q2];
+        if (w > 0 && w < 1) { const f = clamp((w - 0.3) / 0.4, 0, 1); r += (c2[0] - r) * f; g += (c2[1] - g) * f; b += (c2[2] - b) * f; } else if (w >= 1) { r = c2[0]; g = c2[1]; b = c2[2]; }
       } else if (endOf[i] >= 0) s = 0;
       let k2 = 1;
       if (iso >= 0 && q !== iso) { k2 = 0.25; s *= 0.35; }
       const mine = sel >= 0 && L.prot[i] === sel;
       if (sel >= 0 && !mine) k2 *= 0.4;
       const lift = mine ? 0.35 : 0;
-      B.color(i, Math.min(1, c[0] * k2 + lift), Math.min(1, c[1] * k2 + lift), Math.min(1, c[2] * k2 + lift));
+      B.color(i, Math.min(1, r * k2 + lift), Math.min(1, g * k2 + lift), Math.min(1, b * k2 + lift));
       B.show(i, byte(s));
       B.ball[4 * i + 3] = L.size * (mine ? 1.6 : 1);
     }
     B.tinted(); B.moved();
   }
   let selNow = -1, uNow = 0;
-  const _a = [0, 0, 0];
-  const ballAt = i => { _a[0] = B.ball[4 * i]; _a[1] = B.ball[4 * i + 1]; _a[2] = B.ball[4 * i + 2]; return _a; };
+  // (each anchor its own array, written in place: one caller holding sel and mover sees both)
+  const _s = [0, 0, 0], _m = [0, 0, 0];
+  const ballAt = (i, a) => { a[0] = B.ball[4 * i]; a[1] = B.ball[4 * i + 1]; a[2] = B.ball[4 * i + 2]; return a; };
   const anchors = Object.assign({}, A, {
-    sel: () => (selNow >= 0 && L.of[selNow] && L.of[selNow][1] ? ballAt(L.of[selNow][0]) : A.centre),
-    mover: () => (M.length && M[0].count ? ballAt(M[0].first) : A.centre),
+    sel: () => (selNow >= 0 && L.of[selNow] && L.of[selNow][1] ? ballAt(L.of[selNow][0], _s) : A.centre),
+    mover: () => (M.length && M[0].count ? ballAt(M[0].first, _m) : A.centre),
   });
   const p = {};
   p[k + '_a'] = 0; p[k + '_shell'] = 1; p[k + '_org'] = CELLK.ORGS.length; p[k + '_prot'] = 1; p[k + '_iso'] = -1; p[k + '_sel'] = -1; p[k + '_move'] = 0;
@@ -4471,10 +4474,10 @@ function cellSet(K, O, name) {
     params: p,
     update(S) {
       const sh = clamp(S[k + '_shell'], 0, 1), org = S[k + '_org'], iso = Math.round(S[k + '_iso']), io = iso >= 0 && iso < CELLK.PLACES.length ? CELLK.org(CELLK.PLACES[iso][0]) : -1;
-      CELLK.ORGS.forEach(([o], j) => sk.alpha(o, sh * clamp(org - j, 0, 1) * (iso >= 0 && j !== io ? 0.3 : 1)));
+      for (let j = 0; j < NORG; j++) sk.alpha(CELLK.ORGS[j][0], sh * clamp(org - j, 0, 1) * (iso >= 0 && j !== io ? 0.3 : 1));
       const pr = clamp(S[k + '_prot'], 0, 1), sel = Math.round(S[k + '_sel']), u = clamp(S[k + '_move'] || 0, 0, 1);
       selNow = sel >= 0 && sel < P.length ? sel : -1; uNow = u;
-      if (u !== mvU) { for (const m of M) { CELLK.moveAt(C, L, m, u, B.ball); B.moved(m.first, m.count); } mvU = u; }
+      if (u !== mvU) { for (let j = 0; j < M.length; j++) { const m = M[j]; CELLK.moveAt(C, L, m, u, B.ball); B.moved(m.first, m.count); } mvU = u; }
       if (pr !== last[0] || iso !== last[1] || selNow !== last[2] || u !== last[3]) { last[0] = pr; last[1] = iso; last[2] = selNow; last[3] = u; paint(pr, iso, selNow, u); }
       B.group.visible = pr > 0;
     },
@@ -4487,7 +4490,7 @@ function cellSet(K, O, name) {
     cellv: {
       key: k, P, L, C, M, used: L.used, balls: B, tris: () => sk.tris + B.stats().tris,
       hit: rc => { if (!set.group.visible || !B.group.visible) return null; const h = B.pick(rc.ray.origin, rc.ray.direction); return h.i >= 0 ? { i: h.i, p: L.prot[h.i], t: h.t } : null; },
-      pos: i => { const a = ballAt(i); return [a[0], a[1], a[2]]; },
+      pos: i => ballAt(i, [0, 0, 0]),
     },
   });
 }

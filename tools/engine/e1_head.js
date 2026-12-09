@@ -1600,14 +1600,17 @@ const perp = d => K.v3.norm(Math.abs(d[0]) < 0.9 ? K.v3.cross(d, [1, 0, 0]) : K.
 //   cells turn each mitochondrion's axis from a different perpendicular, the only number in which they differ) }
 // CELLK.PLACES [[key, name, short, [r, g, b], organelle]] (spatial's thirteen, in its order and colours); CELLK.ORGS [[key,
 //   name]] (the organelles in the order a story reveals them: cellSet's <k>_org); CELLK.ix(key) (a place's number, -1 for
-//   none or ''), CELLK.org(key) (its organelle's number, -1 for the cytosol), CELLK.hex(key) ('#rrggbb'), CELLK.HINTS
+//   none or ''), CELLK.org(key) (its organelle's number, -1 for the cytosol), CELLK.hex(key) ('#rrggbb'), CELLK.HINTS,
+//   CELLK.HINT_AT (each hint's places)
 // CELLK.parse(text) -> [{ sym, name, what, at: [{ place, hint }] }]: one protein a line, "SYM|name|what it does|place[:hint]
 //   place2[:hint] ..." (spatial's PROTEINS format; # starts a comment line), its first place its usual one; a place is a key
 //   of PLACES; a hint says where in it: in (inside an organelle, its lumen or matrix; the envelope's inner face), out (an
 //   organelle's or the envelope's outer face, the cytosol's side), pore (in a nuclear pore; pore-in and pore-out at its
 //   nuclear and its cytosolic face, as spatial's list has them), mt and actin (on microtubules,
 //   on actin under the membrane); none: in the membrane for the membranes and organelles, through the volume for the
-//   others. Throws, naming the line, on a line it cannot read, a place or hint it does not know, a symbol twice
+//   others. Throws, naming the line, on a line it cannot read (a | inside a field among them), a place or hint it does not
+//   know, a hint where it means nothing (in and out only on pm ne er golgi mito lyso endo perox, the pores only on ne, mt
+//   and actin only on cytosk), more than one hint a place, a symbol twice
 // CELLK.spot(C, place, hint, r) -> [x, y, z]: a spot in the place, drawn with the random numbers r
 // CELLK.layout(C, P, o) -> { n, ball (Float32Array(4n): x, y, z, radius), place (Uint8Array: each ball's place), prot
 //   (Uint16Array: its protein), rand (Float32Array: its turn to show, 0 to 1), runs [[protein, place, first, count]], of
@@ -1622,8 +1625,9 @@ const perp = d => K.v3.norm(Math.abs(d[0]) < 0.9 ? K.v3.cross(d, [1, 0, 0]) : K.
 //   into out (a Float32Array of 4 a ball, as L.ball), each a little after the last (by its rand), all home at 1: a function
 //   of u alone, so seeking works; CELLK.moveU(m, u) a ball's own progress
 // CELLK.anchors(C) -> { centre, pm, nuc, nucl, ne, er, golgi, mito, lyso, endo, perox, cytosk, centro }: label places
-// CELLK.SEG(detail) -> each skin's segments at a detail (1: the two cells' own; 0.5: the exposome's halved spheres, cellSet's
-//   default), CELLK.tris(detail) -> { <skin>: triangles, all } as three.js r128 makes them (CELLD builds from SEG)
+// CELLK.SEG(detail) -> each skin's segments at a detail (1: the segments the two cells use; 0.5: the exposome's halved spheres,
+//   cellSet's default), CELLK.tris(detail) -> { <skin>: triangles, all } as three.js r128 makes them (CELLD builds from SEG;
+//   its total is CELLD's, not either cell's: CELLD draws two mitochondrion membranes as ppicell does, spatial one)
 const CELLK = (() => {
   const PLACES = [
     ['ext', 'Outside the cell', 'Outside', [0.86, 0.90, 0.97], 'pm'],
@@ -1643,6 +1647,10 @@ const CELLK = (() => {
   const ORGS = [['pm', 'Plasma membrane'], ['nuc', 'Nucleus'], ['nucl', 'Nucleolus'], ['er', 'Endoplasmic reticulum'], ['golgi', 'Golgi apparatus'],
     ['mito', 'Mitochondria'], ['lyso', 'Lysosomes'], ['endo', 'Endosomes'], ['perox', 'Peroxisomes'], ['cytosk', 'Cytoskeleton']];
   const HINTS = ['in', 'out', 'pore', 'pore-in', 'pore-out', 'mt', 'actin'];
+  // (the places each hint means something in: spot reads in and out on the membranes and organelles, the pores on the
+  // envelope, mt and actin on the cytoskeleton; any other pair is refused, not quietly ignored)
+  const IO = ['pm', 'ne', 'er', 'golgi', 'mito', 'lyso', 'endo', 'perox'];
+  const HINT_AT = { in: IO, out: IO, pore: ['ne'], 'pore-in': ['ne'], 'pore-out': ['ne'], mt: ['cytosk'], actin: ['cytosk'] };
   const PIX = new Map(PLACES.map((p, i) => [p[0], i])), OIX = new Map(ORGS.map((o, i) => [o[0], i]));
   const ix = k => (PIX.has(k) ? PIX.get(k) : -1);
   const org = k => { const p = PLACES[ix(k)]; return p && p[4] ? OIX.get(p[4]) : -1; };
@@ -1744,13 +1752,18 @@ const CELLK = (() => {
       const line = raw.trim();
       if (!line || line[0] === '#') return;
       const f = line.split('|').map(s => s.trim()), at = `line ${n + 1} (${line.slice(0, 60)})`;
-      if (f.length !== 4 || !f[0] || !f[3]) throw new Error(`CELLK.parse: ${at}: write SYM|name|what it does|place[:hint] ...`);
+      if (f.length !== 4 || !f[0] || !f[3]) throw new Error(`CELLK.parse: ${at}: write SYM|name|what it does|place[:hint] ... (four fields, | between them: no | inside one)`);
       if (seen.has(f[0])) throw new Error(`CELLK.parse: ${at}: ${f[0]} is there twice`);
       seen.add(f[0]);
-      const places = f[3].split(/\s+/).map(w => { const [place, hint] = w.split(':'); return { place, hint: hint || '' }; });
+      const places = f[3].split(/\s+/).map(w => {
+        const [place, hint, ...more] = w.split(':');
+        if (more.length) throw new Error(`CELLK.parse: ${at}: ${w}: one hint a place (place:hint)`);
+        return { place, hint: hint || '' };
+      });
       for (const a of places) {
         if (ix(a.place) < 0) throw new Error(`CELLK.parse: ${at}: no place ${a.place} (the places: ${PLACES.map(p => p[0]).join(' ')})`);
         if (a.hint && !HINTS.includes(a.hint)) throw new Error(`CELLK.parse: ${at}: no hint ${a.hint} (the hints: ${HINTS.join(' ')})`);
+        if (a.hint && !HINT_AT[a.hint].includes(a.place)) throw new Error(`CELLK.parse: ${at}: ${a.place}:${a.hint}: the hint ${a.hint} fits only ${HINT_AT[a.hint].join(' ')}`);
       }
       if (new Set(places.map(a => a.place)).size !== places.length) throw new Error(`CELLK.parse: ${at}: a place named twice`);
       out.push({ sym: f[0], name: f[1] || f[0], what: f[2], at: places });
@@ -1846,21 +1859,32 @@ const CELLK = (() => {
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   // (a ball's own progress: the move's share of u, each ball a little after the last by its turn, all home at 1)
   const moveU = (m, u, rd) => { const w = m.b > m.a ? clamp((u - m.a) / (m.b - m.a), 0, 1) : u >= m.b ? 1 : 0; return clamp(w * 1.3 - rd * 0.3, 0, 1); };
+  // (no new arrays a ball and a frame while a move runs: the way's corners A and B and the place q in scratch, the lerps
+  // written out; the same operations in the same order as v3's, so the places are the same to the last bit)
+  const _A = [0, 0, 0], _B = [0, 0, 0], _q = [0, 0, 0];
+  const lerpTo = (o, a0, a1, a2, b0, b1, b2, t) => { o[0] = a0 + (b0 - a0) * t; o[1] = a1 + (b1 - a1) * t; o[2] = a2 + (b2 - a2) * t; };
   function moveAt(C, L, m, u, out) {
-    const N = C.nuc;
+    const N = C.nuc, c = N.c, H = L.ball, T = m.T, R = N.r * 1.08, into = m.to === 'nuc' || m.to === 'nucl';
+    if (m.via) {
+      // (the leg in the cytosol kept off the envelope: a traveller on the nucleus's far side goes round it, not through)
+      const d = m.via, ka = N.r * (into ? 1.08 : 0.9), kb = N.r * (into ? 0.9 : 1.08);
+      _A[0] = c[0] + d[0] * ka; _A[1] = c[1] + d[1] * ka; _A[2] = c[2] + d[2] * ka;
+      _B[0] = c[0] + d[0] * kb; _B[1] = c[1] + d[1] * kb; _B[2] = c[2] + d[2] * kb;
+    }
     for (let j = 0; j < m.count; j++) {
       const i = m.first + j, w = moveU(m, u, L.rand[i]);
-      const p0 = [L.ball[4 * i], L.ball[4 * i + 1], L.ball[4 * i + 2]], p1 = [m.T[3 * j], m.T[3 * j + 1], m.T[3 * j + 2]];
-      let p;
-      if (!m.via) p = v3.lerp(p0, p1, sm(w));
+      const a0 = H[4 * i], a1 = H[4 * i + 1], a2 = H[4 * i + 2], b0 = T[3 * j], b1 = T[3 * j + 1], b2 = T[3 * j + 2];
+      if (!m.via) lerpTo(_q, a0, a1, a2, b0, b1, b2, sm(w));
       else {
-        // (the leg in the cytosol kept off the envelope: a traveller on the nucleus's far side goes round it, not through)
-        const into = m.to === 'nuc' || m.to === 'nucl', A = v3.add(N.c, v3.mul(m.via, N.r * (into ? 1.08 : 0.9))), B = v3.add(N.c, v3.mul(m.via, N.r * (into ? 0.9 : 1.08)));
-        const off = q => { const d = v3.sub(q, N.c), l = v3.len(d), R = N.r * 1.08; return l < R ? v3.add(N.c, v3.mul(d, R / (l || 1))) : q; };
-        p = w < 0.45 ? v3.lerp(p0, A, sm(w / 0.45)) : w < 0.6 ? v3.lerp(A, B, sm((w - 0.45) / 0.15)) : v3.lerp(B, p1, sm((w - 0.6) / 0.4));
-        if (into ? w < 0.45 : w >= 0.6) p = off(p);
+        if (w < 0.45) lerpTo(_q, a0, a1, a2, _A[0], _A[1], _A[2], sm(w / 0.45));
+        else if (w < 0.6) lerpTo(_q, _A[0], _A[1], _A[2], _B[0], _B[1], _B[2], sm((w - 0.45) / 0.15));
+        else lerpTo(_q, _B[0], _B[1], _B[2], b0, b1, b2, sm((w - 0.6) / 0.4));
+        if (into ? w < 0.45 : w >= 0.6) {
+          const d0 = _q[0] - c[0], d1 = _q[1] - c[1], d2 = _q[2] - c[2], l = Math.hypot(d0, d1, d2);
+          if (l < R) { const f = R / (l || 1); _q[0] = c[0] + d0 * f; _q[1] = c[1] + d1 * f; _q[2] = c[2] + d2 * f; }
+        }
       }
-      out[4 * i] = p[0]; out[4 * i + 1] = p[1]; out[4 * i + 2] = p[2];
+      out[4 * i] = _q[0]; out[4 * i + 1] = _q[1]; out[4 * i + 2] = _q[2];
     }
   }
   function anchors(C) {
@@ -1887,5 +1911,5 @@ const CELLK = (() => {
     t.all = Object.values(t).reduce((a, b) => a + b, 0);
     return t;
   }
-  return { PLACES, ORGS, HINTS, ix, org, hex, model, parse, spot, layout, moves, moveU, moveAt, anchors, SEG, tris, hash, rng };
+  return { PLACES, ORGS, HINTS, HINT_AT, ix, org, hex, model, parse, spot, layout, moves, moveU, moveAt, anchors, SEG, tris, hash, rng };
 })();
