@@ -2755,7 +2755,7 @@ other story moved but airports, English only.
   device's own languages in order (`de-AT` is `de` where the story has no `de-AT`), else the first. **Never in a room's
   state**: `XDEF` holds no language, `collab.state()` is the same in every language.
 - `T(key, ...values)`: the words in the language on show, `{n}` filled. A key the story lacks gives the key itself (the
-  build refuses `T('<key>')` written whole that names none).
+  build refuses a key `T` is given that names none: below).
 - `num(n)`: a whole number as the language writes it (12,345 in English, as the kit's `fmt`; 12.345 in German).
 - `chName`, `tlChapters~2`: the chapters named in the language on show. `label~2`: a label's `{<key>}` (a timeline label,
   `"<b>LHR</b>{lbl.london}"`) put in.
@@ -2791,10 +2791,18 @@ recording keeps the narration's timing, as the pass story's two do.
     "title.lede" has no "de", a language the story lists (langs: en, de): write its words in de
   ```
 
-- The words against the story (`storyFaults`): `T('<key>')` written whole that the file lacks
+- The words against the story (`storyFaults`): a key `T` is given that the file lacks
   (`T('zz.nowhere') in the story's text: src/text.json has no "zz.nowhere" (write its words there, in en, de)`), a
   timeline label's `{<key>}` the file lacks, `ch.<key>` in the first language unlike the timeline's name; with more than
-  one language a chapter without `ch.<key>` is a warning.
+  one language a chapter without `ch.<key>` is a warning. A key `T` is given (`tCalls`, read off the text, nothing run;
+  `foo.T(...)`, `new T(...)` and `function T(` are not calls of it): one written whole as its first argument,
+  `T('paths.def')`; each whole value of that argument, `T(n === 1 ? 'p.more.one' : 'p.more', n)` (a value: at the
+  argument's start or after `?`, `:`, `||`, `&&` or `??`, and at its end or before `:`, `||`, `&&` or `??`; not a
+  comparison's `'btw' === m` nor a part of a sum); and where the argument is a property, `T(X.pathErr)`, each whole value
+  the text gives that property (`X.pathErr = 'p.err.ends'`, `X.pathErr = c ? 'p.err.closed' : 'p.err.none'`). A key put
+  together, `T('color.' + v)` or ``T(`color.${v}`)``, cannot be read whole: a warning when the file has no key that
+  begins so (the shared parts' `ch.`, `tab.` and `scene.` excepted, each guarded where it is read). A key passed through
+  a plain name, `T(k)`, is not read: the words it names show as the key when missing.
 - The words and the parts come together: `T` or `LANGS` taken without `src/text.json`, or the file without `@lang`, is
   refused, naming the line to write.
 - `PART_FLOOR`: `LANG_PARTS` (the 18 parts above) at 350, so a story taking them states `needs` 350. 350 if T1's release

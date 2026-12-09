@@ -860,6 +860,11 @@ const PANES = {
   'ctlWarnings (F8): a param of a set that is no scene, without its fade, warned; with the fade, exploreMore setting it, a scene\'s param, no set\'s: not', H("'halo_on'").join(' / '));
   const W = t => ctlWarnings(XT.replace("toggle: 'Show'", `toggle: '${t}'`));
   ok(W('Labels').length === 1 && W('Subtitles').length === 1 && W('Show labels').length === 1 && W('sound effects').length === 1 && /reads as a setting that belongs to the device/.test(W('Labels')[0]) && !W('Show').length && !W('Labels on the map').length, 'ctlWarnings: a switch named as a device\'s setting (Labels, Subtitles, Show labels, sound effects) warned; Show and words of the story\'s own not', W('Labels').join(' / '));
+  // (T1's fix round) a switch named by the story's words, () => T('<key>'): read through src/text.json, in each language
+  const WT = (en, words = true) => ctlWarnings(XT.replace("toggle: 'Show'", "toggle: () => T('x.lab')"), words ? { langs: ['en', 'de'], strings: { 'x.lab': { en, de: 'Beschriftung' } } } : undefined);
+  ok(WT('Labels').length === 1 && /switch named 'Labels' \(T\('x\.lab'\), src\/text\.json\), which reads as a setting that belongs to the device/.test(WT('Labels')[0]) && !WT('Hub ring').length && !WT('Labels', false).length
+    && xdefCtls(XT.replace("toggle: 'Show'", "toggle: () => T('x.lab')")).get('on').tkey === 'x.lab' && xdefCtls(XT.replace("toggle: 'Show'", "toggle: () => foo.T('x.lab')")).get('on').tkey === null,
+  'ctlWarnings (T1): a switch named () => T(\'x.lab\') whose words are Labels warned, naming its key; Hub ring not; no words given: not read; foo.T(...) is no key', WT('Labels').join(' / '));
 }
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up packages in ${TMP}${KEEP ? ', kept' : ', removed'})`);
 process.exit(fails ? 1 : 0);

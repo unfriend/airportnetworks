@@ -516,7 +516,9 @@ the story's own by key, `T('<key>')`, from `src/text.json` (section 15: a second
   read out).
 - The last chapter's button `<button id="btnGoExplore">` opens explore mode.
 - You write `storyHTML()`, returning one chapter's text a key (T1, 9 December 2026: a function, so the panel is
-  written again in another language); the line `//#use @story-end` in `buildStory` (`panelWrite`, `cam` and
+  written again in another language: keep the numbers it quotes as numbers, worked out once in `buildStory`, and write
+  them inside `storyHTML()` with `num()`, never a string made before it, which would keep the first language's 12,345 or
+  12.345 after a switch); the line `//#use @story-end` in `buildStory` (`panelWrite`, `cam` and
   `storyRun`) writes the sections onto the panel with the language switch above them and times each `data-at` line
   (`storyPanel`; before T1 the parts `chapterSections` and `chapterItems`, the group `@chapters`, which an older story
   names by itself after its `html`), then builds the timeline (`tlRun`, below,
@@ -1703,8 +1705,12 @@ English only. The language is each device's own, never shared in a room.
 | `{<key>}` in a timeline label's `html` | put in by the label (`"html": "<b>LHR</b>{lbl.london}"`) |
 | any other | yours: `T('<key>')` in `storyHTML()`, `PANES`, a control's label (`num: { label: () => T('x.size') }`, `toggle: () => T('x.core')`: a function, read each time it is drawn) |
 
-`T('<key>')` written whole that the file lacks is refused by the build; `tools/packages/check.mjs` warns on a key the story
-names nowhere. A key built at run time is counted as named when the story writes its start, `T('color.' + c)`.
+A key the file lacks is refused by the build where the build can read it: `T('<key>')` written whole, each whole value of
+`T`'s first argument (`T(n === 1 ? 'p.more.one' : 'p.more', n)`), and each value the story gives a property it hands to `T`
+(`X.pathErr = 'p.err.ends'` for `T(X.pathErr)`). A key put together, `T('color.' + c)`, is warned of only when no key
+begins so, and one passed through a plain name, `T(k)`, is not read: write those keys with care, a missing one shows as
+the key itself. `tools/packages/check.mjs` warns on a key the story names nowhere; a key built at run time is counted as
+named when the story writes its start, `T('color.' + c)`.
 
 **The switch.** With more than one language, the parts show one switch a device: on the page above the story panel's
 chapters, in the headset under the story panel (at the hint's right), and in explore mode where your `PANES` put

@@ -46,19 +46,21 @@ function buildStory() {
   ST.rob = { base, rnd, tg };
 
   // ------------------------------------------------------------ panel copy
-  // (the numbers the text quotes: FIG, read by storyHTML below)
+  // (the numbers the text quotes: FIG, read by storyHTML below. Only numbers are kept: a number shown is written by storyHTML,
+  // in the language on show (num: 12,345 or 12.345), so the degrees' bars are a function it calls, and the path's length in
+  // km a number)
   const bins = [[1, 1], [2, 2], [3, 4], [5, 8], [9, 16], [17, 32], [33, 64], [65, 128], [129, 256]];
   const counts = bins.map(([lo, hi]) => Array.from(deg).filter(d => d >= lo && d <= hi).length);
   const mx = Math.max(...counts), lmax = Math.log1p(NET.maxDeg);
   const degColor = x => { const c = x < 0.45 ? [[0.12, 0.34, 1], [0.16, 0.86, 1], x / 0.45] : x < 0.78 ? [[0.16, 0.86, 1], [1, 0.72, 0.18], (x - 0.45) / 0.33] : [[1, 0.72, 0.18], [1, 0.42, 0.12], (x - 0.78) / 0.22];
     return 'rgb(' + c[0].map((v, k) => Math.round(255 * (v + (c[1][k] - v) * c[2]))).join(',') + ')'; };
-  FIG.degBars = bins.map(([lo, hi], k) => `<div class="bar"><span class="v">${num(counts[k])}</span>
+  FIG.degBars = () => bins.map(([lo, hi], k) => `<div class="bar"><span class="v">${num(counts[k])}</span>
     <div class="fill" data-grow="${3.2 + 0.24 * k}" style="height:${(100 * counts[k] / mx).toFixed(1)}%;background:${degColor(Math.log1p(Math.sqrt(lo * hi)) / lmax)}"></div>
     <span class="k">${lo === hi ? lo : k === bins.length - 1 ? lo + '+' : lo + '–' + hi}</span></div>`).join('');
   const hm = Math.max(...HOP_DIST);
   FIG.hopBars = HOP_DIST.slice(0, 10).map((f, k) => `<div class="bar"><span class="v">${f >= 0.01 ? Math.round(f * 100) + '%' : f > 0 ? '<1%' : ''}</span>
     <div class="fill" data-grow="${22.6 + 0.18 * k}" style="height:${(100 * f / hm).toFixed(1)}%;background:var(--violet)"></div><span class="k">${k + 1}</span></div>`).join('');
-  Object.assign(FIG, { ams, atl, anc, big, touch, small, path, L, base, kmUI: path ? num(Math.round(km(path[0], path[L]) / 10) * 10) : '' });
+  Object.assign(FIG, { ams, atl, anc, big, touch, small, path, L, base, pathKm: path ? Math.round(km(path[0], path[L]) / 10) * 10 : 0 });
   // the panel's sections and their timed lines from the story's words (panelWrite: storyPanel), then the bars of the
   // degrees and the hops, which grow one after another (storyItems below)
 //#use panelWrite
@@ -169,10 +171,10 @@ function storyHTML() {
     hubs: `<h2 data-line="hubs.h">${T('hubs.h')}</h2>
       <p data-line="hubs.unequal">${T('hubs.unequal', num(small), big, Math.round(100 * touch / NET.E))}</p>
       <p class="caption" data-line="hubs.caption">${T('hubs.caption')}</p>
-      <div class="bars" data-line="hubs.bars">${FIG.degBars}</div>
+      <div class="bars" data-line="hubs.bars">${FIG.degBars()}</div>
       <p data-line="hubs.tail">${T('hubs.tail')}</p>`,
     paths: `<h2 data-line="paths.h">${T('paths.h')}</h2>
-      <p data-line="paths.def">${T('paths.def')} ${path ? T('paths.example', esc(city[path[0]]), esc(city[path[L]]), FIG.kmUI, L) : ''}</p>
+      <p data-line="paths.def">${T('paths.def')} ${path ? T('paths.example', esc(city[path[0]]), esc(city[path[L]]), num(FIG.pathKm), L) : ''}</p>
       <div class="big violet" data-line="paths.count"><span id="flights">0</span><small id="flightsWord">${T('paths.flights')}</small></div>
       <p class="caption" data-line="paths.caption">${T('paths.caption')}</p>
       <div class="bars" data-line="paths.bars">${FIG.hopBars}</div>

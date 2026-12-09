@@ -86,9 +86,13 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   netGen: 'NETK', netSet: ['NETV', 'netView0', 'netEyeP11'], netPrep: ['NETV', 'netGen', 'netView0', 'netPrepRead'],
   netRows: ['NETVS', 'NUM', 'TOGGLE', 'xOf', 'netPress'], netPress: ['NETVS', 'xSet', 'xOf', 'renderAll'], netSelSetX: ['xSet', 'renderAll'],
   // (T1, 9 December 2026: the story's words; LANGS reads TEXT, LANG langStart as the program starts, CH (tlChapters~2) the
-  // language on show: PART_BEFORE; the story panel the story's storyHTML() when written, at the build and on a switch)
+  // language on show: PART_BEFORE; the story panel the story's storyHTML() when written, at the build and on a switch;
+  // setLang, on a switch, what it writes again unguarded: the timeline and its lines, the chapter list and its tick, an
+  // arrangement (ARR, arrApply, arrTimed), the tabs and scenes, the sets, the panes, the story's DOM, the tip's sprite. The
+  // group @story-std takes them all; a story that takes @lang alone is told here, not by a throw on its first switch)
   LANGS: 'TEXT', T: 'TEXT', LANG: ['LANGS', 'langStart'], chName: ['TEXT', 'T', 'TIMELINE'], 'tlChapters~2': ['TIMELINE', 'chName', 'LANG'], 'label~2': 'T',
-  storyPanel: ['storyHTML', 'langSwitch', 'setLang'], panelWrite: 'storyPanel', langRows: 'setLang', setLang: ['LANGS', 'chName', 'storyPanel'],
+  storyPanel: ['storyHTML', 'langSwitch', 'setLang'], panelWrite: 'storyPanel', langRows: 'setLang',
+  setLang: ['LANGS', 'chName', 'storyPanel', 'tlLines', 'tlBuild', 'trackHTML', 'lastTick', 'ARR', 'TABS', 'SCENES', 'SET_ORDER', 'renderAll', 'updateStoryDOM', 'dropSprite'],
   narrationName: 'LANGS', 'narrationFile~2': ['narrationName', 'LANG'], 'hasNarration~2': ['narrationName', 'LANG'], audioLang: 'ARR' };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
@@ -128,6 +132,9 @@ const DECL_HOW = {
   ...Object.fromEntries(['LANGS', 'langStart', 'LANG', 'chName', 'langSwitch', 'storyPanel', 'setLang', 'narrationName'].map(n => [n,
     `take the part: //#use ${n} in engine/e3_story.js (the group @lang holds it, before CH; narrationName in engine/e7_app.js); tools/engine/SPEC.md, "Translations as data (T1)"`])),
   ARR: 'take the part: //#use ARR in engine/e7_app.js, as tools/engine/defaults/e7_app.js has it (audioLang changes the recording as a copy\'s comes in)',
+  // (T1's fix round: what setLang writes again, which @story-std takes; dropSprite the headset's, in e5_xr's default)
+  ...Object.fromEntries(['tlLines', 'tlBuild', 'trackHTML', 'lastTick', 'updateStoryDOM', 'dropSprite'].map(n => [n,
+    `take the part: //#use ${n} in engine/${n === 'dropSprite' ? 'e5_xr.js (the group @xr holds it)' : 'e3_story.js (the group @story-std holds it)'}: setLang writes it again when the language changes; tools/engine/SPEC.md, "Translations as data (T1)"`])),
   PANES: 'const PANES = { <tab>: [rows] } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
   matches: 'function matches(q, limit), the indices of the items q finds, best first, in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
   searchItem: 'const searchItem = (i, side) => [its name, a line, a note, the note\'s colour in the headset], in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
@@ -1033,7 +1040,8 @@ export function rowParts(key, own, files) {
 // several fields (tools/engine/SPEC.md, "Each control described once"). The build reads them off the text as it reads the
 // state's shape (nothing is run): Map(field -> { kind, num, toggle, param }), each of the three true where the field's
 // entry gives it (a value that is no list stands for each field of the entry alike; null or undefined in a list: none),
-// toggle its words where written as a string; null where the story has no XDEF
+// toggle its words where written as a string, tkey the key of the story's words where its words are T('<key>') (a
+// function, () => T('x.core'): T1's fix round); null where the story has no XDEF
 export function xdefCtls(text) {
   const T = declTokens(text, 'XDEF');
   if (!T) return null;
@@ -1069,7 +1077,17 @@ export function xdefCtls(text) {
         if (typeof w === 'string' && /^[a-z][a-z0-9]*_\w+$/.test(w) && !pn.includes(w)) pn.push(w);
       }
     }
-    names.forEach((n, i) => out.set(n, { kind: kd[i] && kd[i].s !== undefined ? kd[i].s : null, num: !none(nm[i]), toggle: none(tg[i]) ? false : tg[i].s !== undefined ? tg[i].s : true, param: !none(pm[i]), params: pn }));
+    // (T1's fix round: a toggle's words given as the story's, () => T('<key>'): the first T('<string>') in its value)
+    const tkey = x => {
+      if (none(x) || x.s !== undefined) return null;
+      for (let k = T.indexOf(x), d = 0; k >= 0 && k < end; k++) {
+        const y = T[k];
+        if (y.t === 'id' && y.v === 'T' && isP(T[k + 1], '(') && T[k + 2] && T[k + 2].s !== undefined && !(T[k - 1] && isP(T[k - 1], '.'))) return T[k + 2].s;
+        if (y.t === 'p') { if ('([{'.includes(y.v)) d++; else if (')]}'.includes(y.v)) { if (d === 0) break; d--; } else if (y.v === ',' && d === 0) break; }
+      }
+      return null;
+    };
+    names.forEach((n, i) => out.set(n, { kind: kd[i] && kd[i].s !== undefined ? kd[i].s : null, num: !none(nm[i]), toggle: none(tg[i]) ? false : tg[i].s !== undefined ? tg[i].s : true, tkey: tkey(tg[i]), param: !none(pm[i]), params: pn }));
   });
   return out;
 }
@@ -1105,10 +1123,16 @@ export function ctlFaults(own) {
   return [...new Set(out)];
 }
 // (F4) a switch whose words name a setting that belongs to the device: [] or a warning each (not a failure: a story may
-// show a choice of its own under such words, but it says so)
-export function ctlWarnings(own) {
+// show a choice of its own under such words, but it says so). words: the story's words (src/text.json's data, T1), by
+// which a switch named () => T('<key>') is read in each of its languages
+export function ctlWarnings(own, words) {
   const ctl = xdefCtls(own.replace(/^\/\/#use .*$/gm, '')) || new Map(), out = [];
-  for (const [n, c] of ctl) if (typeof c.toggle === 'string' && DEVICE_WORDS.test(c.toggle.trim())) out.push(`XDEF's ${n} is a switch named '${c.toggle}', which reads as a setting that belongs to the device (each person's own, never in a story's state): name what the story itself shows, or leave it to the headset's settings (tools/packages/AUTHORING.md, section 6, "Settings that belong to the device")`);
+  const said = c => (typeof c.toggle === 'string' ? [c.toggle] : c.tkey && words && words.strings && Object.prototype.hasOwnProperty.call(words.strings, c.tkey)
+    ? (words.langs || []).map(l => words.strings[c.tkey][l]).filter(w => typeof w === 'string') : []);
+  for (const [n, c] of ctl) {
+    const w = said(c).find(x => DEVICE_WORDS.test(x.trim()));
+    if (w !== undefined) out.push(`XDEF's ${n} is a switch named '${w}'${typeof c.toggle === 'string' ? '' : ` (T('${c.tkey}'), src/text.json)`}, which reads as a setting that belongs to the device (each person's own, never in a story's state): name what the story itself shows, or leave it to the headset's settings (tools/packages/AUTHORING.md, section 6, "Settings that belong to the device")`);
+  }
   // (F8, 9 December 2026) a param of a set that is no scene of explore mode: explore mode shows the scene's set alone (its
   // <set>_a 1, every other set's 0: exploreTargets), so a field driving such a set's param draws nothing unless the field,
   // or the story's exploreMore, brings that set's fade in too (a trial's switch read "on" and drew nothing, and every check
@@ -1276,7 +1300,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   // (F4: XDEF's controls, a slider's, a switch's and a param's parts)
   const cf = ctlFaults(own);
   if (cf.length) fail(`packages/${key}: ${cf.join('\n')}`);
-  for (const w of ctlWarnings(own)) console.log(`warning: packages/${key}: ${w}`);
+  for (const w of ctlWarnings(own, tx && tx.data)) console.log(`warning: packages/${key}: ${w}`);
   const hc = helperCopies(key, own);
   if (hc.length) fail(`packages/${key}: ${hc.join('\n')}`);
   // (the v rule, slice P1-7: on a write and on --check, not for --full or --sets, which write no record)

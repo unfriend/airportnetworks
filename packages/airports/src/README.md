@@ -312,7 +312,10 @@ Its words are `src/text.json`, by key, English only (`tools/engine/SPEC.md`, "Tr
 - `engine/e3_story.js` takes the group `@lang` and `tlChapters~2`, `label~2` on lines of their own; the panel's text is
   `storyHTML()`, each line's words `T('<key>')` (numbers by `num()` or the kit's `fmt`, as before), written by
   `storyPanel` (the part `panelWrite` in `buildStory` where `@chapters` stood); the legend is a part of that text, and the
-  growing bars are `storyItems()`, which `storyPanel` calls, so both come again with the panel.
+  growing bars are `storyItems()`, which `storyPanel` calls, so both come again with the panel. `buildStory` keeps only
+  numbers for it (`FIG`): a number shown is written by `storyHTML()` in the language on show (`num()`: 12,345 or 12.345),
+  so the degrees' bars are a function it calls (`FIG.degBars()`) and the path's length a number (`FIG.pathKm`); the
+  fix round of 9 December 2026 (a German device switched to English kept "17.970 km" until then).
 - `engine/e4_explore.js`: the tabs, scenes, pane rows, chips, errors and the two sliders' labels (`() => T('cl.closed')`,
   `() => T('bar.routes')`) by key; the colour, pillar, mode and bar words by a prefix (`T('color.' + c)`).
 - `engine/e6_panels.js`: the keyboard's hint, noun, tip and the pair's words are getters, read as the keyboard is drawn.

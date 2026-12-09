@@ -74,15 +74,84 @@ export function extract(text) {
 }
 // a story's text without the words' own line (a key is named by the story only outside it)
 const withoutText = text => String(text).replace(/^const TEXT = \{.*\};$/m, '');
-// the keys the story's own text names by T('<key>' ...) (a key written whole as T's first argument)
-const tKeys = text => new Set([...withoutText(text).matchAll(/\bT\(\s*(['"`])([A-Za-z][\w.-]*)\1\s*[,)]/g)].map(m => m[2]));
+// a call of the story's T: T( not part of a longer name, nor another object's method (foo.T), nor a constructor or the
+// function's own declaration (new T(, function T()
+const T_CALL = /(?<![\w.$])(?<!\bnew\s+)(?<!\bfunction\s+)T\(/g;
+// the expression that starts at i in text, up to the , ; or closing bracket that ends it at its own depth (strings, template
+// literals with their ${...} and comments stepped over): [its end, its depth-0 string literals as { s, at, end }, where at
+// and end are the literal's place in text, the comments' places [from, to)]. Read off the text, nothing run: a regular
+// expression's brackets may mislead it
+function expr(text, i, rem = []) {
+  const lits = [];
+  let d = 0, k = i;
+  for (; k < text.length; k++) {
+    const c = text[k];
+    if (c === '/' && text[k + 1] === '/') { const e = text.indexOf('\n', k); rem.push([k, e < 0 ? text.length : e]); k = e < 0 ? text.length : e; continue; }
+    if (c === '/' && text[k + 1] === '*') { const e = text.indexOf('*/', k + 2); rem.push([k, e < 0 ? text.length : e + 2]); k = e < 0 ? text.length : e + 1; continue; }
+    if (c === "'" || c === '"' || c === '`') {
+      const a = k;
+      let tpl = false;
+      for (k++; k < text.length && text[k] !== c; k++) {
+        if (text[k] === '\\') { k++; continue; }
+        if (c === '`' && text[k] === '$' && text[k + 1] === '{') { tpl = true; k = expr(text, k + 2, rem)[0]; }
+      }
+      if (d === 0 && !tpl) lits.push({ s: text.slice(a + 1, k), at: a, end: k + 1 });
+      continue;
+    }
+    if ('([{'.includes(c)) d++;
+    else if (')]}'.includes(c)) { if (d === 0) break; d--; }
+    else if (d === 0 && (c === ',' || c === ';')) break;
+  }
+  return [k, lits, rem];
+}
+// a depth-0 literal of an expression that is a whole value of it, not a part of one: what comes before it (past spaces) is
+// the expression's start, ? : || && or ??, and what comes after it its end, : || && or ?? (so not 'color.' + v, a
+// comparison's 'btw' === mode, nor a condition's 'x' ? ...); a comment between counts as a space
+function wholeLits(text, a, b, lits, rem) {
+  const sp = k => /\s/.test(text[k]) || rem.some(([f, t]) => k >= f && k < t);
+  const before = at => { let k = at - 1; while (k >= a && sp(k)) k--; return k < a ? '' : text[k]; };
+  const after = at => { let k = at; while (k < b && sp(k)) k++; return k >= b ? '' : text.slice(k, k + 2); };
+  return lits.filter(l => {
+    const p = before(l.at), n = after(l.end);
+    return (p === '' || '?:|&'.includes(p)) && (n === '' || n[0] === ':' || n === '||' || n === '&&' || n === '??');
+  }).map(l => l.s);
+}
+const KEYISH = /^[A-Za-z][\w.-]*$/;
+// the keys the story's own text names in a call of T: a key written whole as T's first argument (T('paths.def')), each
+// whole value of that argument (T(n === 1 ? 'p.more.one' : 'p.more', n)), and, where the argument is a property
+// (T(X.pathErr)), each whole value the text gives that property (X.pathErr = 'p.err.ends'; X.pathErr = c ? 'a' : 'b');
+// and the prefixes of the keys it puts together (T('color.' + v), T(`color.${v}`)): { keys, pre }
+function tCalls(text) {
+  const t = withoutText(text), keys = new Set(), pre = new Set(), props = new Set();
+  for (const m of t.matchAll(T_CALL)) {
+    const a = m.index + m[0].length, [b, lits, rem] = expr(t, a), arg = t.slice(a, b).trim();
+    for (const s of wholeLits(t, a, b, lits, rem)) if (KEYISH.test(s)) keys.add(s);
+    const p = /^(['"])([\w.-]+)\1\s*\+/.exec(arg) || /^`([\w.-]+)\$\{/.exec(arg);
+    if (p) pre.add(p[2] || p[1]);
+    if (/^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+$/.test(arg)) props.add(arg);
+  }
+  for (const P of props) {
+    const re = new RegExp(`(?<![\\w.$])${P.replace(/[.$]/g, '\\$&')}\\s*=(?!=)`, 'g');
+    for (const m of t.matchAll(re)) {
+      const a = m.index + m[0].length, [b, lits, rem] = expr(t, a);
+      for (const s of wholeLits(t, a, b, lits, rem)) if (KEYISH.test(s)) keys.add(s);
+    }
+  }
+  return { keys, pre };
+}
+// (the prefixes the shared parts put keys together with, each guarded there: a story without such words is no fault)
+const SHARED_PRE = ['ch.', 'tab.', 'scene.'];
 // the {key} a label's words name (a word of the story's in a label of the timeline: label~2 puts it in)
 const braceKeys = html => [...String(html).matchAll(/\{([A-Za-z][\w.-]*)\}/g)].map(m => m[1]);
 // the build's checks of the words against the story: { out, warn }. own: the story's own text (main.js as the build writes
 // it); tl: its timeline's data, or null
 export function storyFaults(d, ownText, tl) {
   const out = [], warn = [], S = d.strings, first = d.langs[0];
-  for (const k of tKeys(ownText)) if (!own(S, k)) out.push(`T('${k}') in the story's text: src/${FILE} has no "${k}" (write its words there, in ${d.langs.join(', ')})`);
+  const tc = tCalls(ownText);
+  for (const k of tc.keys) if (!own(S, k)) out.push(`T('${k}') in the story's text: src/${FILE} has no "${k}" (write its words there, in ${d.langs.join(', ')})`);
+  // (a key put together, T('color.' + v): which ones the text cannot say, but none at all under its prefix is words shown as
+  // their keys)
+  for (const p of tc.pre) if (!SHARED_PRE.includes(p) && !Object.keys(S).some(k => k.startsWith(p))) warn.push(`T('${p}' + ...) in the story's text puts keys together under ${p}, but src/${FILE} has no key that begins so: those words would show as their keys (write them there, ${p}<value>, in ${d.langs.join(', ')})`);
   if (tl) {
     for (const c of tl.chapters || []) {
       const k = 'ch.' + c.key;
@@ -100,7 +169,7 @@ export function storyFaults(d, ownText, tl) {
 export function unused(d, text) {
   const T = withoutText(text), q = new Set([...T.matchAll(/(['"`])([A-Za-z][\w.-]*)\1/g)].map(m => m[2]));
   for (const m of T.matchAll(/\{([A-Za-z][\w.-]*)\}/g)) q.add(m[1]);
-  const pre = [...T.matchAll(/\bT\(\s*(?:(['"])([\w.-]+)\1\s*\+|`([\w.-]+)\$\{)/g)].map(m => m[2] || m[3]);
+  const pre = [...tCalls(text).pre];
   return Object.keys(d.strings).filter(k => {
     if (q.has(k) || pre.some(p => k.startsWith(p))) return false;
     const m = /^(ch|tab|scene)\.([\w-]+)(\.about)?$/.exec(k);
