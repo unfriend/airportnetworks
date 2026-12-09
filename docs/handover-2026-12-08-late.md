@@ -510,3 +510,6 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   one fix round (dev merged in) and a check for M5; beside it the first system trace on q3x (the ovary's chapter 2 and
   explore, Network theory at t 16), then the helper's first-run fixes (HOT, the reducer) reviewed and fixed. Then
   release v354 with M5 and the A/B census on q3x.
+- **13:40** The owner ran `fleet preflight --fix`: it fixed the other settings but could not set the volume. To do: a
+  fallback by volume key presses (`input keyevent` 24/25, one step at a time, read back after each) once the helper's
+  first-run branch is in; the owner asked for the preflight's volume lines.
