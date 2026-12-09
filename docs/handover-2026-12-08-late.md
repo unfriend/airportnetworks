@@ -501,3 +501,12 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   the media volume at about 30 % and not muted, read back). Tools only, no release; tried only against the stand-in adb.
   For the owner: pull `dev`, restart `fleet watch`, then `node tools/bench/adb/adb.mjs fleet preflight`, then `--fix`.
   Then the first system trace on q3x (the ovary's frame outside the page; SPEC 38.7's first-run checks).
+- **13:30** The owner restarted the adb helpers on the new code: all four report fleet care. Every one showed HOT at
+  thermal status 0 (skin 53 to 64 C, CPU/GPU 58 to 87 C): the review's 48 C and 85 C lines are wrong for a Quest, to be
+  set from real readings. Row M5's fix round built (branch `m5-stalls-fix`, dcf589e2): per-frame garbage cut in the
+  shared parts, crowds and the exposome (on q3x crowds' explore 25 to 12.5 KB a frame, the exposome's 17.9 to 14.7);
+  Network theory's "t 25" is story time about 16 and a collection of the load's garbage, nothing to spread; the smaller
+  live heap not done (a lost context's restore needs the CPU arrays). Workflow `wf_b81a0020-3bf` started: three reviews,
+  one fix round (dev merged in) and a check for M5; beside it the first system trace on q3x (the ovary's chapter 2 and
+  explore, Network theory at t 16), then the helper's first-run fixes (HOT, the reducer) reviewed and fixed. Then
+  release v354 with M5 and the A/B census on q3x.
