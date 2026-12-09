@@ -64,12 +64,24 @@ export function parseBenchRoom(b) {
   if (b.avoid !== undefined && (!Array.isArray(b.avoid) || b.avoid.length > 64 || !b.avoid.every(c => typeof c === 'string' && /^[A-Za-z]{3}$/.test(c)))) return { error: 'avoid: at most 64 room codes (three letters)' };
   return { hs: b.hs, version: b.version, avoid: (b.avoid || []).map(c => c.toUpperCase()) };
 }
-// (SPEC 27, 29: a trace timed to a page job's step; the screen recording, an experiment, the Quest's helper only)
-const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'], trace: ['sec', 'job', 'step'], record: ['sec', 'how'] };
+// (SPEC 27, 29: a trace timed to a page job's step; the screen recording, an experiment, the Quest's helper only; SPEC 38: the
+// system trace, atrace and kgsl reduced on the helper's computer, timed like a trace)
+const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'], trace: ['sec', 'job', 'step'], systrace: ['sec', 'job', 'step'], record: ['sec', 'how'] };
 export const KINDS = ['quest', 'phone'];   // (SPEC 26.3: the device an adb helper drives; an older helper asks with none: quest)
 // (L3, SPEC 36.4: the name the owner gave the headset an adb helper serves, as tools/bench/adb/adb.mjs takes it: a letter, then
 // up to 15 letters, digits or -; listed beside the helper, so the cloud's --hs takes it. An older helper sends none)
 export const HELPER_NAME = /^[a-z][a-z0-9-]{0,15}$/;
+// (L5, SPEC 39.4: the fleet care numbers a helper sends with each ask for a job, numbers and fixed words only, each checked; a
+// value out of its range is left out, never an error, so an older or newer helper is never refused. The Wi-Fi network's name
+// and the apps' names never come)
+const FRONTS = ['page', 'browser', 'shell', 'other'], PROXES = ['close', 'open', 'none'];
+export function parseCare(q) {
+  const g = k => { const v = q.get(k); return v == null || v === '' ? null : v; };
+  const n = (k, a, b, int) => { const v = g(k); if (v == null || !/^-?\d{1,4}(\.\d{1,2})?$/.test(v)) return undefined; const x = +v; return x >= a && x <= b && (!int || Number.isInteger(x)) ? x : undefined; };
+  const c = { heat: n('heat', -40, 150, true), soc: n('soc', -40, 200, true), therm: n('therm', 0, 6, true), rssi: n('rssi', -127, 0, true), free: n('free', 0, 4096), front: FRONTS.includes(g('front')) ? g('front') : undefined, prox: PROXES.includes(g('prox')) ? g('prox') : undefined };
+  for (const k of Object.keys(c)) if (c[k] === undefined) delete c[k];
+  return Object.keys(c).length ? c : null;
+}
 export const ABNAME = /^[a-z][a-z0-9-]{0,31}\.[a-z0-9-]{1,32}$/;   // (SPEC 23.2: the story's key, a dot, the switch)
 export const VIEWS = ['fixed', 'near', 'inside', 'asis'];
 const JOB_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'with', 'sound', 'limit', 'ttl', 'adb', 'from', 'why', 'steps', 'view', 'expect', 'kind']);
@@ -197,7 +209,7 @@ function stepError(s, i, to) {
       if (typeof s.note !== 'string' || !NOTE_ID.test(s.note)) return `${at}.note: a note's id (its snapshot is replayed)`;
       if (has('measure') && typeof s.measure !== 'boolean') return `${at}.measure: true or false`;
       break;
-    case 'trace':
+    case 'trace': case 'systrace':
       if (has('sec') && !num(s.sec, 1, 30)) return `${at}.sec: 1 to 30`;
       if (has('job') !== has('step')) return `${at}: job and step together (the page job's step it starts with), or neither`;
       if (has('job') && (typeof s.job !== 'string' || !NOTE_ID.test(s.job))) return `${at}.job: a page job's id`;

@@ -487,3 +487,39 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   fixed, no existing build moved (`all.mjs --check`, 31 builds), every cheap check green. Next: its measurement on q3x
   (an overlay of a scratch story from the starter), the logbook's release post; the L5 review and the M5 builder still
   running.
+- **12:30** Row L5's review back (4 medium, 10 low: the adb.json write not atomic, the care look running during
+  measurements, HOT at 48 C on CPU and GPU, names sent by shape not by a fixed list; the lows), its fix round started with
+  every finding and the owner's sound rule. The body starter's measurement started on q3u (q3x is M5's), for part 52. The
+  owner on row LB: "exposome is all good from my side, was just an idea a friend had": LB dropped, not built. Next in the
+  order: row V5 (a selected node's neighbours' links, *when selected only*) beside M5's fixes.
+- **12:50** The body starter measured on q3u (headset runs part 52; q3x was M5's): 120 Hz in the whole story and every
+  view, the GPU 43 to 68 %, the fewest missed frames of the three starters; the defaults stay. Row V5 (a selected node's
+  neighbours' links) started as a workflow (`wf_597b4523-88b`: one Opus builder on branch `nv-v5`, three Sonnet
+  reviewers, one Opus fix round, a Sonnet check).
+- **13:05** Row L5 (fleet care and the system trace) merged into `dev` after its fix round (da98a69f: every review
+  finding fixed; the owner's sound rule in: preflight checks Do Not Disturb off, `--fix` turns it off and never on, and
+  the media volume at about 30 % and not muted, read back). Tools only, no release; tried only against the stand-in adb.
+  For the owner: pull `dev`, restart `fleet watch`, then `node tools/bench/adb/adb.mjs fleet preflight`, then `--fix`.
+  Then the first system trace on q3x (the ovary's frame outside the page; SPEC 38.7's first-run checks).
+- **13:30** The owner restarted the adb helpers on the new code: all four report fleet care. Every one showed HOT at
+  thermal status 0 (skin 53 to 64 C, CPU/GPU 58 to 87 C): the review's 48 C and 85 C lines are wrong for a Quest, to be
+  set from real readings. Row M5's fix round built (branch `m5-stalls-fix`, dcf589e2): per-frame garbage cut in the
+  shared parts, crowds and the exposome (on q3x crowds' explore 25 to 12.5 KB a frame, the exposome's 17.9 to 14.7);
+  Network theory's "t 25" is story time about 16 and a collection of the load's garbage, nothing to spread; the smaller
+  live heap not done (a lost context's restore needs the CPU arrays). Workflow `wf_b81a0020-3bf` started: three reviews,
+  one fix round (dev merged in) and a check for M5; beside it the first system trace on q3x (the ovary's chapter 2 and
+  explore, Network theory at t 16), then the helper's first-run fixes (HOT, the reducer) reviewed and fixed. Then
+  release v354 with M5 and the A/B census on q3x.
+- **13:40** The owner ran `fleet preflight --fix`: it fixed the other settings but could not set the volume. To do: a
+  fallback by volume key presses (`input keyevent` 24/25, one step at a time, read back after each) once the helper's
+  first-run branch is in; the owner asked for the preflight's volume lines.
+- **13:50** The preflight's volume, real: all four Quests read 0/15 and the owner confirms sound is off on all of them
+  ("sound is off on all of them atm so the reading is correct but it cannot be set"); `cmd media_session volume --set` is
+  kept at 0 by the headset. The camera permission was not granted on any of the four, now granted by `--fix`. Asked the
+  owner for a probe (dumpsys audio's STREAM_MUSIC and fixed volume; one `input keyevent 24` and a read back) to choose
+  the fallback: key presses if they move it.
+- **14:00** Volume closed (the owner: "do not further go into this, will just manually enable volume"). On a Quest 2
+  (build with Quest Browser 158) the speaker's media volume (STREAM_MUSIC, speaker 0 of 15; headphone 9, USB 3) is kept at
+  0 against `cmd media_session volume --set 5`, `--adj raise` and an injected `input keyevent 24`; no fixed volume
+  (`mUseFixedVolume=false`), no `cmd audio` commands. So preflight reads the volume and says to set it with the buttons;
+  `--fix` cannot. The owner sets the four by hand. No further work on it.

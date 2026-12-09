@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// The adb helper's test (tools/bench/SPEC.md, sections 9.7, 26.6, 27.4 and 29.3): no headset, no phone. A stand-in adb (shim/adb.mjs, behind an
+// The adb helper's test (tools/bench/SPEC.md, sections 9.7, 26.6, 27.4, 29.3, 36, 38 and 39): no headset, no phone. A stand-in adb (shim/adb.mjs, behind an
 // executable `adb` the test writes into its temporary folder), a local headless Chromium with a remote-debugging port
 // standing in for Quest Browser's DevTools, and a stand-in relay on a free port that also serves a stand-in bench page
 // (HOST.bench.state() and #benchEnter, recording whether the press was trusted).
 //   node tools/bench/adb/test.mjs [--tmp <folder>] [--only <round,round>]   (PLAYWRIGHT_MODULE where Playwright is not found by name)
+// Rounds: parse, find, open, watch, relayid, zoom, wireless, phone, traces, record, systrace (SPEC 38), care (L5, SPEC 39),
+// fleet (L3 and L5's preflight), password.
 // Every real-device behaviour stays untested here.
 import http from 'node:http';
 import net from 'node:net';
@@ -13,10 +15,13 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, isNet,
-  parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY } from './adb.mjs';
-import { traceMd } from '../cmd/show.mjs';
-import { parseMdns, mdnsHas } from './fleet.mjs';
+import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, cfgRead, isNet,
+  parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY,
+  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY } from './adb.mjs';
+import { systraceReducer, parsePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, KGSL_FILES } from './systrace.mjs';
+import { traceMd, systraceMd, careLine } from '../cmd/show.mjs';
+import { parseMdns, mdnsHas, parseVolume, PF_REFUSED } from './fleet.mjs';
+import { makeSystrace } from './shim/systrace.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.join(HERE, 'adb.mjs');
@@ -104,11 +109,14 @@ H.room = { state: code ? 'joined' : 'off', aligned: D.k === 'ok', src: D.h || ''
 document.querySelector('#btnAR').addEventListener('click', (e) => { window.__press = { trusted: e.isTrusted }; if (e.isTrusted) { H.session = {}; H.mode = 'immersive-ar'; } });
 </script>`;
 
+// (the shim's other app in front: its name stays on this computer; SPEC 38's made-up trace is shim/systrace.mjs)
+const SECRET_APP = 'com.secret.other';
+
 // ---------- the stand-in relay (SPEC section 4.2, the parts the helper uses) ----------
 const jobs = new Map();
 const reqs = [];
 let seq = 0, heads = null;   // (heads: the pages GET /api/bench lists, when a check sets them; else HS's alone)
-const newId = () => '20261128-1422' + String(10 + (seq++)).padStart(2, '0') + '-t' + crypto.randomBytes(2).toString('hex').slice(0, 3);
+const newId = () => '20261128-' + String(142210 + (seq++)) + '-t' + crypto.randomBytes(2).toString('hex').slice(0, 3);   // (the relay's own shape: the helper takes no other)
 const summary = (j) => ({ id: j.id, label: j.label, state: j.state, why: j.why || '', at: j.at, ended: j.ended || 0, hs: j.hs || '', steps: j.steps.length, ok: j.result ? j.result.ok : null });
 const body = (req) => new Promise((res) => { const b = []; req.on('data', (c) => b.push(c)); req.on('end', () => res(Buffer.concat(b))); });
 const relay = http.createServer(async (req, res) => {
@@ -230,6 +238,17 @@ try {
       parseWifiIp('10.1.2.3\n') === '10.1.2.3' && parseWifiIp('35: wlan0: <NO-CARRIER>') === '' && parseWifiIp('    inet 169.254.3.4/16') === '' && parseWifiIp('') === '', "the headset's Wi-Fi address from ip addr, ip route or getprop; none when it has none");
     ok(configFile({}, 'darwin', '/Users/o') === path.join('/Users/o', '.config', 'airportnetworks-bench', 'adb.json') && configFile({ XDG_CONFIG_HOME: '/x/c' }, 'linux', '/h') === path.join('/x/c', 'airportnetworks-bench', 'adb.json') &&
       configFile({ APPDATA: 'C:/U/o/AppData/Roaming' }, 'win32', 'C:/U/o').startsWith('C:/U/o/AppData/Roaming') && !configFile({}, 'linux', '/h').startsWith(path.resolve(HERE, '..', '..', '..')), "the remembered address lives in the user's own config place, outside the repository");
+    {
+      // (L5 fix round: a file there that does not read is told from a missing one, so no writer puts a near-empty file over it)
+      const cd = path.join(RUN, 'cfgread'), cf = path.join(cd, 'adb.json');
+      fs.mkdirSync(cd, { recursive: true });
+      const r0 = cfgRead(cf);
+      fs.writeFileSync(cf, '{"fleet": {"q3a": {"addr": "192.168.1.31:5555"'); const r1 = cfgRead(cf);
+      fs.writeFileSync(cf, '[1, 2]'); const r2 = cfgRead(cf);
+      fs.writeFileSync(cf, '{"addr": "192.168.1.31:5555"}'); const r3 = cfgRead(cf);
+      ok(r0.bad === '' && !Object.keys(r0.c).length && r1.bad === 'not JSON' && r2.bad === 'not an object' && r3.bad === '' && r3.c.addr === '192.168.1.31:5555',
+        "adb.json's read: missing (nothing to keep), cut off or not an object (kept: never written over), whole", JSON.stringify([r0, r1, r2, r3]));
+    }
     ok(isNet('192.168.1.23:5555') && isNet('adb-2G0YC1ZF8B0123-AbCd._adb-tls-connect._tcp') && !isNet('2G0YC1ZF8B0123') && !isNet('emulator-5554'), 'a Wi-Fi device is told from a cable one by its name');
     // (SPEC 26.4, 26.5: a phone's power, thermal status and rows)
     const pa = parsePower('Power Manager State:\n  mWakefulness=Asleep\n\nDisplay Power: state=OFF\n'), pb = parsePower('  mWakefulness=Awake\nDisplay Power: state=ON\n');
@@ -993,6 +1012,280 @@ try {
   // (L3, tools/bench/SPEC.md 36: several headsets by name over Wi-Fi; the stand-in adb's fleet mode, two Quest 3 and two
   // Quest 2, each with its own DevTools: a page of the local Chromium behind a stand-in that lists only that page and names
   // Quest Browser as its package)
+  // (SPEC 38: the system trace, atrace and kgsl reduced on the helper's computer; a made-up trace, then a job through the
+  // stand-in adb)
+  if (want('systrace')) {
+    console.log('The system trace (SPEC 38)');
+    setNet({}); clearQueue();
+    const G = makeSystrace();
+    const pol = parsePolicies('policy0 0 1 2 3 / 2016000 1785600\npolicy4 4 5 6 7 / 2841600 2016000\nnot a policy line\n');
+    ok(pol.length === 2 && pol[1].cpus.join() === '4,5,6,7' && pol[1].maxKHz === 2841600 && pol[1].curKHz === 2016000 && parseCats('         sched - CPU Scheduling\n  memreclaim - Kernel Memory Reclaim\n').has('memreclaim'),
+      'the clusters and atrace\'s categories read', JSON.stringify(pol));
+    const red = systraceReducer({ cpus: 8, policies: pol });
+    for (const l of G.text.split('\n')) red.feedLine(l);
+    for (const l of G.kgsl.split('\n')) red.feedSample(l);
+    const o = red.finish({ ps: parsePs(G.ps), policies: pol, sec: 2 }), os_ = JSON.stringify(o);
+    ok(o.events > 2000 && o.lost === 12 && o.cpus === 8 && os_.length < 120000, 'the made-up trace: its events, the 12 the kernel lost, eight CPUs, within 120 KB (' + os_.length + ' bytes)', os_.slice(0, 400));
+    ok(!/secret/i.test(os_) && !/\/data\/|SECRET-42|level /.test(os_), "no app's name, no userspace mark and no path in the record (an app's process and threads only as app and other)", os_.slice(0, 1500));
+    const P = Object.fromEntries(o.procs.rows.map((r) => [r[0], r])), T = o.threads.rows.map((r) => r[0] + '/' + r[1]);
+    ok(['renderer', 'gpu', 'browser', 'surfaceflinger', 'system_server', 'compositor', 'kernel', 'app'].every((k) => P[k]) && P.app[1] === 1745 && P.renderer[2] === 15 && P.gpu[1] === 336,
+      'per process: busy and longest run, the named ones by their fixed labels (renderer, gpu, browser, compositor, surfaceflinger, system_server), the app as app', JSON.stringify(o.procs.rows));
+    ok(['renderer/CrRendererMain', 'gpu/CrGpuMain', 'system_server/binder:#_#', 'kernel/kworker', 'compositor/TimeWarp', 'app/other'].every((k) => T.includes(k)) &&
+      o.threads.rows.find((r) => r[1] === 'CrRendererMain')[6] === 30, 'per thread: Chromium\'s and the system\'s names (digits as #), the app\'s thread as other; the renderer\'s longest wait 30 ms', JSON.stringify(o.threads.rows));
+    ok(o.frame && o.frame.n >= 160 && o.frame.median === 11.1 && o.frame.over20 === 1 && o.frame.longest === 50, 'frames: the renderer\'s wake-ups after 1.5 ms asleep (median 11.1 ms, one over 20 ms, 50 ms)', JSON.stringify(o.frame));
+    const f = o.long[0] || {};
+    ok(o.long.length === 1 && f.ms === 50 && f.wait === 30 && f.waitMax === 30 && f.run === 15 && f.s === 5 && f.top[0][0] === 'app' && f.top[0][1] === 'other' && f.top[1][1] === 'CrRendererMain' &&
+      f.reclaim === 5 && f.gpuMain === 2 && f.gpuPct >= 80 && f.gpuMHz >= 560 && f.mhz.join() === '1786,2266',
+      'the frame over 20 ms: its 30 ms runnable while the app ran on its CPU (what ran, by label), the direct reclaim in it, the GPU and the clocks then', JSON.stringify(f));
+    ok(o.win.ms === 10 && o.win.cols.join() === 'ms,cpu %,cpu0-3 MHz,cpu4-7 MHz,gpu %,gpu MHz' && o.win.gpuFrom === 'gpu_busy_percentage' && o.win.rows.length >= 180 &&
+      o.win.rows[5][3] === 2016 && o.win.rows[150][3] === 2266 && o.win.rows.some((r) => r[4] === 90 && r[5] === 587) && o.win.rows[20][4] === 40,
+      'the 10 ms windows: CPU busy, each cluster\'s clock, the GPU\'s busy share and clock', JSON.stringify(o.win.rows.slice(0, 3)));
+    ok(o.dBlocked.length === 1 && o.dBlocked[0][0] === '__lock_page_killable' && o.heatTrace.cpu === 46.3 && o.heatTrace.gpu === 51.2 && o.sync && o.sync.offset === 1765280000000 - 98,
+      'D sleep by where (the kernel\'s function, no offsets), the hottest zones by kind, atrace\'s clock marker', JSON.stringify([o.dBlocked, o.heatTrace, o.sync]));
+    // (gpubusy's counters alone: a share from their growth; a CPU's clock unknown before its first event when nothing was read)
+    const r2 = systraceReducer({});
+    for (const l of G.text.split('\n')) r2.feedLine(l);
+    for (const l of ['s 0.50 1000 10000 - -', 's 0.51 1500 11000 - -', 's 0.52 1500 11000 - -', 's 0.53 100 1000 - -']) r2.feedSample(l);
+    const o2 = r2.finish({}), gi = o2.win.cols.indexOf('gpu %');
+    ok(o2.win.gpuFrom === 'gpubusy' && o2.win.rows[40][gi] === 50 && o2.win.rows[42][gi] === 50 && o2.win.rows[43][gi] === 18 && o2.win.rows[44][gi] === 10 && o2.win.rows[39][gi] === null && o2.win.rows[60][gi] === null && /told apart by their clock changes/.test(o2.notes.join()) && /process|unknown/.test(JSON.stringify(o2.procs.rows)) && !/secret/i.test(JSON.stringify(o2)),
+      'no ps and no policies: processes unknown (only Chromium\'s thread names kept), clusters from their clock changes; gpubusy\'s counters give the share between two samples, nothing past 100 ms after the last', JSON.stringify(o2.win.rows.slice(40, 46)) + o2.notes.join());
+    const pl = (user, name, pid = 7, ppid = 1) => procLabel({ pid, ppid, user, name });
+    ok(safeName('binder:1200_5') === 'binder:#_#' && safeName('http://x/y') === '' && safeName('a'.repeat(40)) === '' && pl('u0_a150', 'com.secret.game') === 'app' &&
+      pl('u0_i9', 'com.secret.game:remote') === 'app' && pl('u0_a60', 'com.oculus.browser') === 'browser' && pl('u0_a70', 'com.oculus.vrshell') === 'vrshell' && pl('root', '[kworker/u16:3]', 150, 2) === 'kernel' &&
+      pl('system', '/system/bin/surfaceflinger') === 'surfaceflinger' && pl('system', 'system_server') === 'system_server' && pl('system', 'com.oculus.systemdriver') === 'compositor',
+      'names: digits as #, an address or a long string refused, an app (and its isolated process) as app, the fixed labels', '');
+    // (L5 review: names only from fixed lists; a number for a user, adb's shell, root, a package that looks like the system's)
+    ok(pl('10150', 'com.secret.game') === 'app' && pl('1000', 'secretd') === 'system' && pl('shell', 'sh') === 'adb shell' && pl('root', '/data/local/tmp/secretd') === 'system' &&
+      pl('u0_a77', 'com.oculus.secretbeta') === 'app' && pl('u0_a78', 'com.meta.secret') === 'app' && pl('u0_a79', 'com.android.secretthing') === 'app' && pl('nobody?', 'x') === 'app' &&
+      pl('system', 'com.oculus.horizon') === 'com.oculus.horizon' && pl('u0_a12', 'com.oculus.horizon') === 'com.oculus.horizon' && pl('logd', '/system/bin/logd') === 'logd' &&
+      pl('system', '/vendor/bin/hw/android.hardware.graphics.composer@2.4-service') === 'hal graphics.composer' && pl('system', '/vendor/bin/hw/android.hardware.secretthing@1.0-service') === 'hal' &&
+      pl('u0_a80', 'android.hardware.sensors@2.0-service') === 'app' && pl('u0_a81', 'MyTimeWarpGame') === 'app',
+      'names default deny: a process off the lists is system (a system user) or app (any other, a numeric uid from 10000 too), adb\'s shell as adb shell, the hardware services by kind', '');
+    ok(threadLabel('SecretGameThr', 'app') === 'other' && threadLabel('CrRendererMain', 'unknown') === 'CrRendererMain' && threadLabel('x/1', 'unknown') === 'other' && threadLabel('kworker/u16:3', 'kernel') === 'kworker' &&
+      threadLabel('SecretWorker', 'system') === 'other' && threadLabel('SecretWorker', 'system_server') === 'other' && threadLabel('binder:1200_5', 'system_server') === 'binder:#_#' && threadLabel('secretmod_thread', 'kernel') === 'kernel' &&
+      threadLabel('irq/123-qcom,smmu', 'kernel') === 'irq' && threadLabel('kswapd0', 'kernel') === 'kswapd#' && threadLabel('crtc_commit:118', 'kernel') === 'crtc_commit' && threadLabel('HeapTaskDaemon', 'app') === 'HeapTaskDaemon',
+      'thread names only from the lists (Chromium\'s, Android\'s, the kernel\'s first word), whoever\'s process: any other as other or kernel');
+    const sc = samplerScript(10, KGSL_FILES), sc1 = samplerScript(4, ['gpuclk']);
+    ok(!/"/.test(sc) && /read p < \$K\/gpu_busy_percentage/.test(sc) && /sleep 0\.02/.test(sc) && /\+ 13 \)\)/.test(sc) && /b=- t=-/.test(sc1) && /p=-/.test(sc1) && /read c < \$K\/gpuclk/.test(sc1),
+      'the sampler: no double quotes, only the files the GPU has read, ending by itself 3 s after the capture', sc);
+    {
+      // (L5 review: lines as kernels print them, not only the made-up trace's format: no tgid column, 4, 5 and 6-letter flags, a
+      // <...> comm, prev_state R+, D|W and I, sched_waking with target_cpu, print and tracing_mark lines, kgsl_gpubusy and
+      // gpu_frequency, thermal without flags, a lost-events line, a cut-off end)
+      const sw = (cpu, ts, pc, pp, ps, nc, np, who = pc + '-' + pp, flags = 'd..2.', tg = '') => `${who.padStart(16)} ${tg}[00${cpu}] ${flags} ${ts}: sched_switch: prev_comm=${pc} prev_pid=${pp} prev_prio=120 prev_state=${ps} ==> next_comm=${nc} next_pid=${np} next_prio=120`;
+      const wk = (cpu, ts, c, pid, t) => `          <idle>-0     [00${cpu}] dNh4. ${ts}: sched_waking: comm=${c} pid=${pid} prio=120 target_cpu=00${t}`;
+      const R = 'CrRendererMain', frame = (w, a, b, tg) => [wk(2, w, R, 5001, 1), sw(1, a, 'swapper/1', 0, 'R', R, 5001, '<idle>-0'), sw(1, b, R, 5001, 'S', 'swapper/1', 0, tg ? '<...>-5001' : undefined, tg ? 'd..2.1' : 'd..2.', tg ? '( 5000) ' : '')];
+      const RL = ['# tracer: nop', '#',
+        '          atrace-1234  [000] ...1. 99.999000: print: tracing_mark_write: trace_event_clock_sync: realtime_ts=1765290000000',
+        ...frame('100.000000', '100.000100', '100.002100'),
+        sw(2, '100.000200', 'swapper/2', 0, 'R', 'secret.app', 7000, '<idle>-0'), sw(2, '100.010200', 'secret.app', 7000, 'S', 'sh', 8000),
+        sw(2, '100.012200', 'sh', 8000, 'S', 'secretd', 8100), sw(2, '100.013200', 'secretd', 8100, 'S', 'beta', 7100),
+        '            beta-7100  [002] ...1. 100.013500: print: tracing_mark_write: B|7100|SECRET-99 /data/user/0/com.oculus.secretbeta',
+        sw(2, '100.014200', 'beta', 7100, 'S', 'swapper/2', 0),
+        ...frame('100.010000', '100.010100', '100.012100').map((l) => l.replace('[002] dNh4.', '(-----) [002] dNh4.')), ...frame('100.020000', '100.020100', '100.022100', true),
+        wk(2, '100.030000', R, 5001, 1), sw(1, '100.030100', 'swapper/1', 0, 'R', R, 5001, '<idle>-0'),
+        '          <idle>-0     [004] d..2. 100.040000: gpu_frequency: state=587000 gpu_id=0',
+        sw(1, '100.045000', R, 5001, 'R+', 'kworker/1:1', 77, '<...>-5001', 'd..2.1', '( 5000) '), sw(1, '100.046000', 'kworker/1:1', 77, 'I', R, 5001, undefined, 'd..3', '(-----) '),
+        ' kgsl_worker_thr-300   [004] .... 100.050000: kgsl_gpubusy: d_name=kgsl-3d0 busy=8000 elapsed=10000',
+        '  thermal-engine-800   [000] 100.050000: thermal_temperature: thermal_zone=skin-therm id=40 temp_prev=35000 temp=36500',
+        'CPU:2 [LOST 3 EVENTS]',
+        sw(1, '100.060000', R, 5001, 'S', 'swapper/1', 0), ...frame('100.070000', '100.070100', '100.072100'), ...frame('100.080000', '100.080100', '100.081100'),
+        sw(3, '100.090000', 'swapper/3', 0, 'R', 'binder:600_2', 602, '<idle>-0'), sw(4, '100.090000', 'swapper/4', 0, 'R', 'android.ui', 1210, '<idle>-0'),
+        sw(3, '100.100000', 'binder:600_2', 602, 'D|W', 'swapper/3', 0, undefined, 'd..2.', '(  600) '), sw(4, '100.100000', 'android.ui', 1210, 'S', 'swapper/4', 0, undefined, 'd..2.', '( 1200) '),
+        wk(5, '100.099900', 'android.ui', 1210, 4), sw(4, '100.101000', 'swapper/4', 0, 'R', 'android.ui', 1210, '<idle>-0'), sw(4, '100.103000', 'android.ui', 1210, 'S', 'swapper/4', 0),
+        wk(0, '100.104000', 'binder:600_2', 602, 3), '          <idle>-0     [000] dNh5. 100.104010: sched_blocked_reason: pid=602 iowait=1 caller=f2fs_wait_on_page_writeback+0x4c/0x80',
+        sw(3, '100.104100', 'swapper/3', 0, 'R', 'binder:600_2', 602, '<idle>-0'), sw(3, '100.150000', 'binder:600_2', 602, 'D', 'swapper/3', 0),
+        wk(0, '100.153000', 'binder:600_2', 602, 3), sw(3, '100.153100', 'swapper/3', 0, 'R', 'binder:600_2', 602, '<idle>-0'), sw(3, '100.155000', 'binder:600_2', 602, 'S', 'swapper/3', 0),
+        ...frame('100.200000', '100.200100', '100.202100'), ...frame('100.210000', '100.210100', '100.212100'), ...frame('100.220000', '100.220100', '100.222100'),
+        '           <...>-5001  ( 5000) [001] d..2.1  100.2235', '  CrRendererMain-5001  [001] d..2. 100.224000: sched_switch: prev_comm=CrRende'];
+      const rps = parsePs(['USER PID PPID TID NAME CMD', 'u0_i9 5000 700 5000 com.oculus.browser:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 CrRendererMain',
+        'u0_i9 5000 700 5001 com.oculus.browser:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 CrRendererMain', 'system 600 1 600 /system/bin/surfaceflinger surfaceflinger',
+        'system 600 1 602 /system/bin/surfaceflinger binder:600_2', 'system 1200 700 1210 system_server android.ui', 'root 77 2 77 [kworker/1:1] kworker/1:1', '10150 7000 700 7000 com.secret.app secret.app',
+        'shell 8000 1 8000 sh sh', 'root 8100 1 8100 /data/local/tmp/secretd secretd', 'u0_a77 7100 700 7100 com.oculus.secretbeta beta'].join('\n'));
+      const rr = systraceReducer({});
+      for (const l of RL) rr.feedLine(l);
+      const ro = rr.finish({ ps: rps }), rs = JSON.stringify(ro), RP = Object.fromEntries(ro.procs.rows.map((r) => [r[0], r])), RT = Object.fromEntries(ro.threads.rows.map((r) => [r[0] + '/' + r[1], r]));
+      const empty = systraceReducer({}), hdr = systraceReducer({});
+      for (const l of ['# tracer: nop', 'capturing trace... done', 'TRACE:']) hdr.feedLine(l);
+      ok(ro.lost === 3 && ro.frame && ro.frame.n === 6 && ro.frame.median === 10 && ro.frame.over20 === 1 && ro.frame.longest === 40 && ro.frame.asleep === 1 && ro.frame.asleepLongest === 120 &&
+        ro.long.length === 1 && ro.long[0].ms === 40 && ro.long[0].run === 28.9 && ro.long[0].wait === 1.1 && ro.gaps.length === 1 && ro.gaps[0].ms === 120 && ro.gaps[0].s === 118.9,
+        'real-format lines: the frames read (no tgid, 4 to 6-letter flags, <...>, R+ and I, target_cpu); a 40 ms frame the renderer was busy in is long, a 120 ms gap it slept through is counted apart', JSON.stringify([ro.frame, ro.long, ro.gaps]).slice(0, 900));
+      ok(JSON.stringify(ro.dBlocked) === '[["f2fs_wait_on_page_writeback",1,4]]' && RT['surfaceflinger/binder:#_#'] && RT['surfaceflinger/binder:#_#'][7] === 7 && RT['system_server/android.ui'] && RT['system_server/android.ui'][5] === 1 && RT['system_server/android.ui'][2] === 12,
+        'the blocked reason said after the wake names the D sleep that ended (4 ms), never a later one without its own (3 ms not charged); a wake stamped before the switch-out counts nothing (runnable 1 ms, not 1.1)', JSON.stringify([ro.dBlocked, RT['surfaceflinger/binder:#_#'], RT['system_server/android.ui']]));
+      ok(ro.win.gpuFrom === 'kgsl_gpubusy events' && ro.win.rows.some((r) => r[r.length - 2] === 80 && r[r.length - 1] === 587) && ro.heatTrace.skin === 36.5 && ro.sync && ro.sync.offset === 1765290000000 - 99999 &&
+        ['renderer', 'surfaceflinger', 'system_server', 'kernel', 'app', 'adb shell', 'system'].every((k) => RP[k]) && RP.app[3] === 2 && RT['kernel/kworker'] && RT['renderer/CrRendererMain'],
+        'kgsl_gpubusy (80 %) and gpu_frequency (kHz, 587 MHz), thermal without flags, print\'s clock marker; the processes by label: the numeric uid and the look-alike package as app, root\'s binary as system, adb\'s shell apart', JSON.stringify([ro.win.rows.slice(4, 6), ro.procs.rows]));
+      ok(!/secret|beta|10150|\/data\//i.test(rs) && empty.finish({}).events === 0 && hdr.finish({}).events === 0 && /atrace gave no events/.test(hdr.finish({}).notes.join()),
+        "none of the app's, the root binary's or the mark's names in the record; an empty trace and a header alone: no events, said", rs.slice(0, 600));
+    }
+    ok(/^## System trace \(step 1\): 2 s/.test(systraceMd(o, 0)) && /\| app \| other \| 1745 \|/.test(systraceMd(o, 0)) && /Frames over 20 ms/.test(systraceMd(o, 0)) && /Windows around the 50 ms frame/.test(systraceMd(o, 0)),
+      'show: the tables (processes, threads, the long frames, the windows around them)', systraceMd(o, 0).slice(0, 800));
+
+    // through the stand-in adb: armed, timed to a page job's step, the raw text kept only with --keep-traces
+    fs.writeFileSync(path.join(RUN, 'systrace.txt'), G.text); fs.writeFileSync(path.join(RUN, 'kgsl.txt'), G.kgsl); fs.writeFileSync(path.join(RUN, 'ps.txt'), G.ps);
+    const KEEP = path.join(RUN, 'systraces');
+    await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
+    const pj = await api('/api/bench/jobs', { v: 1, label: 'systraced page job', to: 'page', need: 'any', steps: [{ cmd: 'wait', sec: 5 }, { cmd: 'measure', sec: 2 }] });
+    await api('/api/bench/next?hs=' + HS + '&wait=1');
+    await api('/api/bench/jobs/' + pj.id + '/progress', { hs: HS, step: 0, of: 2, note: 'wait' });
+    const sj = await api('/api/bench/jobs', { v: 1, label: 'systrace', to: 'adb', steps: [{ cmd: 'systrace', sec: 2, job: pj.id, step: 1 }] });
+    const nA = adbLog().length;
+    const w = helper(['watch', '--once', '--no-awake', '--site', site('ok'), '--keep-traces', KEEP], {}, 90000);
+    ok(await until(() => /System trace: armed, waiting for job/.test(w.out), 25000), 'armed first (categories, the GPU\'s files, the clusters, the heat), then waiting for the step', w.out);
+    await sleep(1500);
+    const L0 = adbCmds(nA);
+    ok(!L0.some((l) => /atrace -t/.test(l)) && L0.some((l) => /shell atrace --list_categories/.test(l)) && L0.some((l) => /shell ls \/sys\/class\/kgsl\/kgsl-3d0/.test(l)), 'nothing captured before the step', L0.join('\n'));
+    await api('/api/bench/jobs/' + pj.id + '/progress', { hs: HS, step: 1, of: 2, note: 'measure' });
+    ok(await until(() => /^(done|failed)$/.test(jobs.get(sj.id).state), 40000), 'the system trace job ends', w.out);
+    await w.done;
+    const S = jobs.get(sj.id), so = (S.result && S.result.steps[0] && S.result.steps[0].out) || {}, L = adbCmds(nA);
+    const at = fs.existsSync(path.join(RUN, 'atrace.log')) ? fs.readFileSync(path.join(RUN, 'atrace.log'), 'utf8').trim().split('\n').pop() : '';
+    ok(S.state === 'done' && so.tool === 'atrace' && so.cats.join() === 'sched,freq,thermal,memreclaim,gfx' && at === JSON.stringify(['atrace', '-t', '2', '-b', '4096', 'sched', 'freq', 'thermal', 'memreclaim', 'gfx']) &&
+      !L.some((l) => /async_stop/.test(l)) && /the kgsl sampler read every 20 ms or so, about 50 short processes a second of its own/.test(so.notes) &&
+      L.some((l) => /kgsl-3d0; read u x < \/proc\/uptime/.test(l)) && L.some((l) => l.endsWith('shell ps -A -T -o USER,PID,PPID,TID,NAME,CMD')),
+      'atrace with the categories the headset lists, its buffer, the kgsl sampler beside it, ps after', JSON.stringify(so).slice(0, 500) + '\n' + at);
+    ok(so.t0 === 1765280000000 && so.t1 > so.t0 && so.frame && so.frame.over20 === 1 && so.long.length === 1 && so.win.gpuFrom === 'gpu_busy_percentage' && so.policies.length === 2 && so.heat && so.heat.before && so.heat.before.cpu === 36.4 && !('first' in so) && !('sync' in so),
+      'the record: the headset\'s clock from atrace\'s marker, the frames, the windows, the clusters, the heat before and after', JSON.stringify(so).slice(0, 600));
+    ok(!/secret/i.test(JSON.stringify(S)) && !/\/data\//.test(JSON.stringify(S)), 'nothing of the app or of a path in what the relay got');
+    const kept = fs.existsSync(KEEP) ? fs.readdirSync(KEEP) : [], kt = kept.length ? fs.readFileSync(path.join(KEEP, kept[0]), 'utf8') : '';
+    ok(kept.length === 1 && kept[0] === sj.id + '.systrace.txt' && kt.includes('SecretGameThr') && /^s 0\.\d+ - - 40 /m.test(kt) && /The raw system trace is kept in /.test(w.out) && /the raw trace is kept on the owner's computer/.test(so.notes),
+      '--keep-traces: the raw text and the sampler\'s lines on this computer only, said', kept.join() + '\n' + w.out);
+    // (no atrace on the headset: a clear line, the step failed)
+    setNet({ care: { noatrace: true } });
+    const nj = await api('/api/bench/jobs', { v: 1, label: 'no atrace', to: 'adb', steps: [{ cmd: 'systrace', sec: 1 }] });
+    await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+    ok(jobs.get(nj.id).state === 'failed' && /this headset has no atrace that lists its categories \(\/system\/bin\/sh: atrace: inaccessible or not found\)/.test(jobs.get(nj.id).why), 'a build without atrace: the step fails with a clear line', jobs.get(nj.id).why);
+    // (L5 review: an atrace that does not end by itself: tracing stopped on the headset afterwards, said)
+    setNet({ care: { atraceExit: 1 } });
+    const ej = await api('/api/bench/jobs', { v: 1, label: 'atrace ends in an error', to: 'adb', steps: [{ cmd: 'systrace', sec: 1 }] });
+    await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+    const eo = (jobs.get(ej.id).result && jobs.get(ej.id).result.steps[0].out) || {}, alog = fs.readFileSync(path.join(RUN, 'atrace.log'), 'utf8').trim().split('\n');
+    ok(jobs.get(ej.id).state === 'done' && /atrace did not end by itself: stopped afterwards \(atrace --async_stop\)/.test(eo.notes || '') && alog[alog.length - 1] === JSON.stringify(['atrace', '--async_stop']),
+      'an atrace that ends in an error: its events kept, tracing stopped on the headset (atrace --async_stop), said in the notes', (eo.notes || '') + '\n' + alog.slice(-2).join('\n'));
+    setNet({});
+    // (L5 review: a job id of another shape names no file and reaches no path: left alone)
+    ok(JOB_ID.test('20261209-121500-ab12') && !JOB_ID.test('../../x') && !JOB_ID.test('20261209-121500-ab12/../x') && !JOB_ID.test(''), "a job id: the relay's shape only");
+    jobs.set('../evil', { id: '../evil', state: 'queued', to: 'adb', at: Date.now(), steps: [{ cmd: 'systrace', sec: 1 }] });
+    const bw = await helper(['watch', '--once', '--no-awake', '--site', site('ok'), '--keep-traces', KEEP], {}, 60000).done;
+    ok(/A job whose id is not a bench job id was left alone \(nothing run, nothing written\)\./.test(bw.out) && fs.readdirSync(KEEP).length === 1 && !fs.existsSync(path.join(RUN, 'evil.systrace.txt')), 'a job whose id is not the relay\'s shape: left alone, no file', bw.out);
+    jobs.get('../evil').state = 'cancelled';
+    // (L5 review: while a job runs the minute's looks leave the headset alone, the activities at most every five minutes; a closed
+    // terminal (SIGHUP) gives the override back as Ctrl+C does)
+    const nM = adbLog().length;
+    const mj = await api('/api/bench/jobs', { v: 1, label: 'systrace, the looks held', to: 'adb', steps: [{ cmd: 'systrace', sec: 2 }] });
+    const wm = helper(['watch', '--site', site('ok')], { BENCH_ADB_LOOK_MS: '400' }, 90000);
+    ok(await until(() => /^(done|failed)$/.test(jobs.get(mj.id).state), 40000), 'the job ends', wm.out);
+    await sleep(2500);
+    wm.ch.kill('SIGHUP');
+    const wmr = await wm.done, LM = adbCmds(nM), iA = LM.findIndex((l) => /shell atrace -t/.test(l)), iP = LM.findIndex((l) => /shell ps -A -T/.test(l));
+    ok(jobs.get(mj.id).state === 'done' && iA > 0 && iP > iA && !LM.slice(iA, iP).some((l) => /shell dumpsys (vrpowermanager|activity activities|wifi)|shell cmd wifi status|shell df \/|random\/boot_id/.test(l)) &&
+      LM.slice(iP).some((l) => /shell dumpsys vrpowermanager/.test(l)) && LM.slice(iP).some((l) => /shell df \/sdcard/.test(l)) && LM.filter((l) => /shell dumpsys activity activities/.test(l)).length === 1 && FRONT_EVERY === 300000,
+      'while the job ran: no fleet care read, no proximity look (each every 0.4 s here, back after it); the activities read once (at most every five minutes)', LM.join('\n').slice(-3000));
+    ok(wmr.code === 129 && /The headset may sleep again as it is set to/.test(wmr.out), 'SIGHUP (a closed terminal): the override given back, exit 129', wmr.out.slice(-600));
+    // (a phone's helper: not on a phone)
+    await page.goto(site('ph') + '#dev=on&bench=on');
+    const pj2 = await api('/api/bench/jobs', { v: 1, label: 'systrace on a phone', to: 'adb', kind: 'phone', steps: [{ cmd: 'systrace', sec: 1 }] });
+    await helper(['watch', '--once', '--no-awake', '--phone', '--site', site('ph')], { SHIM_DEVICES: 'both' }, 60000).done;
+    ok(jobs.get(pj2.id).state === 'failed' && /not on a phone/.test(jobs.get(pj2.id).why), "a phone's helper refuses it: the Quest's helper only", jobs.get(pj2.id).why);
+    jobs.get(pj.id).state = 'cancelled';
+  }
+
+  // (L5, SPEC 39: fleet care on one headset: the readers, check, watch's proximity read-back, a restart, a new address)
+  if (want('care')) {
+    console.log('Fleet care (L5, SPEC 39)');
+    setNet({}); clearQueue();
+    const h = parseHeat('Thermal Status: 2\nCached temperatures:\n\tTemperature{mValue=44.25, mType=0, mName=cpu-0, mStatus=0}\n\tTemperature{mValue=47.1, mType=0, mName=cpu-4, mStatus=0}\n\tTemperature{mValue=41, mType=1, mName=gpu, mStatus=0}\n\tTemperature{mValue=33.1, mType=2, mName=battery, mStatus=0}\n\tTemperature{mValue=36.0, mType=3, mName=skin, mStatus=0}\n');
+    ok(h.status === 2 && h.cpu === 47.1 && h.gpu === 41 && h.battery === 33.1 && h.skin === 36 && heatTop(h) === 47.1 && parseHeat('nothing here') === null && parseHeat('Thermal Status: 0\n').status === 0, 'heat: the thermal status and the hottest of each kind', JSON.stringify(h));
+    const w1 = parseWifi('Wifi is enabled\nWifi is connected to "Lab 5G"\nWifiInfo: SSID: "Lab 5G", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -61, Link speed: 866Mbps, Tx Link speed: 866Mbps, Frequency: 5500MHz, Net ID: 0\n');
+    const w2 = parseWifi('Wi-Fi is enabled\nmWifiInfo SSID: "Guest", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -74, Link speed: 433Mbps, Frequency: 2437MHz, Net ID: 0\n');
+    const w3 = parseWifi('Wifi is disabled\n'), w4 = parseWifi('Wifi is enabled\nWifi is not connected\n'), w5 = parseWifi('Unknown command: status');
+    ok(w1.ssid === 'Lab 5G' && w1.rssi === -61 && w1.mbps === 866 && w1.mhz === 5500 && w1.connected && w2.ssid === 'Guest' && w2.rssi === -74 && w3.on === false && w4.on && !w4.connected && w5 === null,
+      'Wi-Fi: cmd wifi status and dumpsys wifi (an older build), off, not connected, refused', JSON.stringify([w1, w2, w3, w4, w5]));
+    const d1 = parseDf('Filesystem       1K-blocks     Used Available Use% Mounted on\n/dev/fuse        110000000 66700000  43300000  61% /storage/emulated\n'), d2 = parseDf('Filesystem             Size   Used   Free   Blksize\n/sdcard                108.4G  64.1G  44.3G   4096\n');
+    ok(d1.freeGB === 41.3 && d1.totalGB === 104.9 && d2.freeGB === 44.3 && d2.totalGB === 108.4 && parseDf('df: /sdcard: No such file') === null, 'storage: toybox\'s df and an older one\'s', JSON.stringify([d1, d2]));
+    const A12 = '  * Task{a1 #42 type=standard A=10060:com.oculus.browser U=0 visible=true visibleRequested=true mode=fullscreen sz=1}\n    * Hist  #0: ActivityRecord{d4 u0 com.oculus.browser/.PanelActivity t42}\n  * Task{0f #2 type=home A=1000:com.oculus.vrshell U=0 visible=true sz=1}\n    * Hist  #0: ActivityRecord{ab u0 com.oculus.vrshell/.MainActivity t2}\n  * Task{11 #7 type=standard A=10150:com.example.game U=0 visible=false sz=1}\n    * Hist  #0: ActivityRecord{22 u0 com.example.game/.Main t7}\n  ResumedActivity: ActivityRecord{d4 u0 com.oculus.browser/.PanelActivity t42}\n';
+    const A10 = '  Stack #12: type=standard mode=fullscreen\n    * TaskRecord{4a1 #42 A=com.example.game U=0 StackId=12 sz=1}\n      * Hist #0: ActivityRecord{5b2 u0 com.example.game/.Main t42}\n          visible=true sleeping=false\n  mResumedActivity: ActivityRecord{5b2 u0 com.example.game/.Main t42}\n';
+    const AS = '  * Task{0f #2 type=home A=1000:com.oculus.vrshell U=0 visible=true sz=1}\n    * Hist  #0: ActivityRecord{ab u0 com.oculus.vrshell/.MainActivity t2}\n  ResumedActivity: ActivityRecord{ab u0 com.oculus.vrshell/.MainActivity t2}\n';
+    const f12 = parseFront(A12), f10 = parseFront(A10), fs_ = parseFront(AS);
+    ok(f12.front === 'com.oculus.browser' && f12.visible.join() === 'com.oculus.browser' && f10.front === 'com.example.game' && fs_.front === '' && parseFront('no activities') === null &&
+      frontWord(f12, 'com.oculus.browser', true) === 'page' && frontWord(f12, 'com.oculus.browser', false) === 'browser' && frontWord(f10, 'com.oculus.browser', true) === 'other' && frontWord(fs_, 'com.oculus.browser', true) === 'shell',
+      'the app in front: Android 12\'s and 10\'s lists, the shell\'s own windows left out; to the relay only a fixed word', JSON.stringify([f12, f10, fs_]));
+    const pk = parsePackage('Packages:\n  Package [com.oculus.browser] (3f):\n    versionName=39.2.0.10.65\n      runtime permissions:\n        android.permission.CAMERA: granted=false, flags=[ ]\n        horizonos.permission.HEADSET_CAMERA: granted=true, flags=[ ]\n');
+    ok(parseProx('  Virtual proximity state: CLOSE\n') === 'CLOSE' && parseProx('mHeadsetMounted=false') === null && pk.version === '39.2.0.10.65' && pk.perms['android.permission.CAMERA'] === false && pk.perms['horizonos.permission.HEADSET_CAMERA'] === true && parsePackage('Unable to find package: x') === null,
+      'the proximity override\'s state, a package\'s version and permissions', JSON.stringify(pk));
+    const cq = careQuery({ heat: h, wifi: w1, disk: d1, front: f10, prox: 'CLOSE', browser: 'com.oculus.browser' }, true);
+    ok(cq === '&heat=36&soc=47&therm=2&rssi=-61&free=41.3&front=other&prox=close' && careQuery(null) === '' && careQuery({ heat: null, wifi: null, disk: null, front: null, prox: null, browser: 'x' }, null) === '&prox=none',
+      'to the relay: numbers and fixed words only, never the network\'s or an app\'s name', cq);
+    ok(careFlags({ heat: h, wifi: w2, disk: { freeGB: 1.2, totalGB: 100 }, front: fs_, browser: 'com.oculus.browser' }, {}).map((x) => x.split(':')[0]).join() === 'HOT,Wi-Fi weak,storage LOW,NOT in front' &&
+      careLine({ name: 'q3x', care: { heat: 52, therm: 2, rssi: -75, free: 1.5, front: 'other', prox: 'open', at: Date.now() - 300000 } }, Date.now()) === 'q3x: 52 C (thermal 2) HOT, Wi-Fi -75 dBm weak, 1.5 GB free LOW, NOT in front: another app, proximity NOT held (5 min old)',
+      'the flags in the helper\'s log and in status\'s line', careLine({ name: 'q3x', care: { heat: 52, therm: 2, rssi: -75, free: 1.5, front: 'other', prox: 'open', at: Date.now() - 300000 } }, Date.now()));
+    // (L5 review: HOT from the thermal status 2, the skin or the battery at 48 C, or the CPU or the GPU at 85 C: the chip's zones
+    // read above 48 C under an ordinary load)
+    ok(!heatHot({ cpu: 60, gpu: 55, skin: 36, battery: 33, status: 0 }) && heatHot({ cpu: 86, status: 0 }) && heatHot({ gpu: 85 }) && heatHot({ skin: 48 }) && heatHot({ battery: 49, status: 1 }) && heatHot({ status: 2 }) && !heatHot(null) && !heatHot({}) &&
+      careLine({ name: 'q3a', care: { heat: 36, soc: 70, therm: 1 } }) === 'q3a: 36 C, CPU/GPU 70 C (thermal 1)' && careLine({ name: 'q3a', care: { heat: 40, soc: 88, therm: 1 } }) === 'q3a: 40 C, CPU/GPU 88 C (thermal 1) HOT' &&
+      careLine({ name: 'q3a', care: { heat: 49 } }) === 'q3a: 49 C HOT',
+      'HOT: the thermal status 2, the skin or battery from 48 C, the CPU or GPU from 85 C; status says both numbers', careLine({ name: 'q3a', care: { heat: 40, soc: 88, therm: 1 } }));
+
+    // check on a headset over Wi-Fi: each a line
+    shim('disconnect');
+    let r = await helper(['wireless']).done;
+    ok(r.code === 0 && JSON.parse(fs.readFileSync(CFG, 'utf8')).addr === '192.168.1.23:5555', 'the headset switched to Wi-Fi first (wireless)', r.out);
+    await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
+    r = await helper(['check', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }).done;
+    ok(r.code === 0 && /Heat: CPU 36\.4 C, battery 33\.1 C, thermal status 1 \(light\)\./.test(r.out) && /Wi-Fi: "BenchNet", -52 dBm \(good\), 1201 Mbit\/s, 5 GHz\./.test(r.out) &&
+      /Storage: 41\.3 GB free of 104\.9 GB\./.test(r.out) && /In front: Quest Browser\./.test(r.out) && /Proximity: /.test(r.out) && !/Fleet care:/.test(r.out),
+      'check: heat, Wi-Fi, storage, the app in front and the proximity override, a line each, nothing flagged', r.out);
+    setNet({ thermal: 3, care: { front: SECRET_APP, wifi: { ssid: 'Guest', rssi: -80, mbps: 72, mhz: 2437 }, freeKB: 1048576, noprox: true } });
+    r = await helper(['check', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }).done;
+    ok(r.code === 0 && /In front: com\.secret\.other \(NOT Quest Browser: the headset has left the page\)\./.test(r.out) && /Fleet care: HOT/.test(r.out) && /Fleet care: Wi-Fi weak: -80 dBm/.test(r.out) && /Fleet care: storage LOW: 1 GB free/.test(r.out) &&
+      /Fleet care: NOT in front: com\.secret\.other is in front/.test(r.out) && /Proximity: not reported by this build/.test(r.out) && /2\.4 GHz/.test(r.out),
+      'check flags what needs a look: hot, weak Wi-Fi, little storage, another app in front; a build without the override said so', r.out);
+    setNet({ care: { old: true } });
+    r = await helper(['check', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }).done;
+    ok(r.code === 0 && /Wi-Fi: "BenchNet", -52 dBm \(good\)/.test(r.out) && /In front: Quest Browser\./.test(r.out) && !/TypeError|ReferenceError/.test(r.out), 'an older build (Android 10): Wi-Fi from dumpsys wifi, its activity list read', r.out);
+
+    // watch: the override read back, the care numbers with each ask, a restart, a new address
+    setNet({});
+    const nR = reqs.length, nA = adbLog().length;
+    const w = helper(['watch', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }, 240000);
+    const asks = () => reqs.slice(nR).filter((x) => /\/next\?role=adb/.test(x));
+    ok(await until(() => /Read back: the headset reports "Virtual proximity state: CLOSE" \(held as worn\)\./.test(w.out) && /Care: Heat: CPU 36\.4 C/.test(w.out), 25000), 'watch: the override sent and read back (CLOSE), the care numbers in the log at the start', w.out);
+    ok(await until(() => asks().some((x) => /&heat=33&soc=36&therm=1&rssi=-52&free=41\.3&front=page&prox=close&wait=/.test(x)), 30000) && !asks().some((x) => /BenchNet|com\.|oculus/i.test(x.split(' ')[1])),
+      'each ask for a job carries the care numbers and fixed words (front=page once the page is seen), never a name', asks().slice(-2).join('\n'));
+    // (a restart: the link lost, the headset back with a new boot id: the override put on again)
+    setNet({ down: true });
+    ok(await until(() => /Lost the headset 192\.168\.1\.23:5555/.test(w.out), 15000), 'the headset drops', w.out);
+    const nB = adbLog().length;
+    setNet({ care: { boot: 'cccccccc-0000-4000-8000-000000000002' } });
+    ok(await until(() => /The headset restarted \(its boot id changed\): a restart drops the proximity override, so it is put on again\./.test(w.out), 40000) &&
+      await until(() => adbCmds(nB).some((l) => /shell am broadcast -a com\.oculus\.vrpowermanager\.prox_close/.test(l)) && (w.out.match(/held as worn/g) || []).length === 2, 15000),
+      'back with a new boot id: the restart said, the override sent again and read back', w.out.slice(-1500));
+    // (a new address from the Wi-Fi: found again by its serial number in adb's mDNS, the new address remembered)
+    setNet({ care: { boot: 'cccccccc-0000-4000-8000-000000000002' }, ip: '192.168.1.40', mdns: true });
+    ok(await until(() => /The headset 2G0YC1ZF8B0123 answers at 192\.168\.1\.40:5555 now \(was 192\.168\.1\.23:5555; remembered in /.test(w.out), 40000) &&
+      await until(() => /The headset is back: 192\.168\.1\.40:5555 over Wi-Fi/.test(w.out), 10000) && JSON.parse(fs.readFileSync(CFG, 'utf8')).addr === '192.168.1.40:5555' &&
+      adbCmds(nA).includes('mdns services') && adbCmds(nA).includes('connect 192.168.1.40:5555'),
+      'a new address: found by its serial number in adb\'s mDNS, connected, remembered, back', w.out.slice(-1500));
+    const nJ = await api('/api/bench/jobs', { v: 1, label: 'after the move', to: 'adb', steps: [{ cmd: 'devshot', n: 1 }] });
+    ok(await until(() => jobs.get(nJ.id).state === 'done', 30000) && adbCmds(nA).slice(-12).some((l) => l.startsWith('-s 192.168.1.40:5555 ')) && !adbCmds(nA).slice(-12).some((l) => l.startsWith('-s 192.168.1.23:5555 ')), 'its jobs go on at the new address', jobs.get(nJ.id).state);
+    w.ch.kill('SIGINT');
+    const wr = await w.done;
+    ok(wr.code === 130 && /The headset may sleep again as it is set to \(its proximity state reads DISABLED\)\./.test(wr.out) && !/\] Error:|TypeError|ReferenceError|uncaught/.test(wr.out), 'Ctrl+C: the override given back and read back; never a crash', wr.out.slice(-800));
+    // (a Quest 2's build without the override: said once, sent every five minutes unread, nothing breaks)
+    setNet({ ip: '192.168.1.40', care: { noprox: true, boot: 'dddddddd-0000-4000-8000-000000000003' } });
+    r = await helper(['watch', '--once', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }, 60000).done;
+    ok(r.code === 0 && /This headset does not report its proximity state \(no "Virtual proximity state" in dumpsys vrpowermanager: a Quest 2 or an older build\)/.test(r.out) && /The headset may sleep again as it is set to\./.test(r.out) && !/TypeError|ReferenceError/.test(r.out),
+      'a build without the override: a clear line, the helper carries on', r.out);
+    setNet({ ip: '192.168.1.40', care: { proxStuck: true } });
+    r = await helper(['watch', '--once', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }, 60000).done;
+    ok(r.code === 0 && /The proximity override reads (FAR|DISABLED) even after sending it again: this build does not take it/.test(r.out), 'an override the build does not take: said, carrying on', r.out);
+    // (the single headset back on the cable for the rounds after: wireless off while it still answers at its new address)
+    setNet({ ip: '192.168.1.40' });
+    r = await helper(['wireless', 'off']).done;
+    ok(r.code === 0 && !fs.existsSync(CFG), 'wireless off at the new address: forgotten', r.out);
+    setNet({}); shim('disconnect');
+  }
+
   if (want('fleet')) {
     console.log('Several headsets by name over Wi-Fi (fleet, L3)');
     clearQueue();
@@ -1080,15 +1373,20 @@ try {
       // list
       setFleet({ asleep: [FL.q2a] });
       r = await fleet(['list']).done;
-      ok(r.code === 0 && /\| q3a \| 2G0YC1ZF8B0123 \| Quest 3 \| Wi-Fi 192\.168\.1\.31:5555 \| 87 %, charging \| awake \| fq3a0001 \| networks-v334 \| ar \| ABC \| yes \(the shared space\) \|/.test(r.out) &&
-        /\| q3b \| 2G0YC1ZF8B0456 \| Quest 3 \| Wi-Fi 192\.168\.1\.32:5555 \| 64 % \| awake \| fq3b0002 \| networks-v334 \| ar \| ABC \| yes \(its own spots\) \|/.test(r.out) &&
-        /\| q2a \| 1WMHH81A2B0001 \| Quest 2 \| Wi-Fi 192\.168\.1\.33:5555 \| 41 % \| asleep \| fq2a0003 \| networks-v334 \| ar \| ABC \| lining up \(the shared space\) \|/.test(r.out) &&
-        /\| q2b \| 1WMHH81A2B0002 \| Quest 2 \| Wi-Fi 192\.168\.1\.34:37123 \| 15 % \| awake \| fq2b0004 \| networks-v334 \| ar \| ABC \| yes \(the shared space\) \|/.test(r.out),
-        'list: each by its name, serial, model (two Quest 3, two Quest 2), Wi-Fi address, battery, awake, its bench id, release, session, room and line-up', r.out);
+      ok(r.code === 0 && /\| q3a \| 2G0YC1ZF8B0123 \| Quest 3 \| Wi-Fi 192\.168\.1\.31:5555 \| 87 %, charging \| awake \| 41\.5 C CPU \| "BenchNet" -52 dBm \| 41\.3 GB \| Quest Browser \| fq3a0001 \| networks-v334 \| ar \| ABC \| yes \(the shared space\) \|/.test(r.out) &&
+        /\| q3b \| 2G0YC1ZF8B0456 \| Quest 3 \| Wi-Fi 192\.168\.1\.32:5555 \| 64 % \| awake \| 52\.5 C CPU \(thermal 2\) \| "BenchNet" -61 dBm \| 12 GB \| Quest Browser \| fq3b0002 \| networks-v334 \| ar \| ABC \| yes \(its own spots\) \|/.test(r.out) &&
+        /\| q2a \| 1WMHH81A2B0001 \| Quest 2 \| Wi-Fi 192\.168\.1\.33:5555 \| 41 % \| asleep \| 38 C CPU \| "Guest" -74 dBm \| 1\.5 GB \| shell only \| fq2a0003 \| networks-v334 \| ar \| ABC \| lining up \(the shared space\) \|/.test(r.out) &&
+        /\| q2b \| 1WMHH81A2B0002 \| Quest 2 \| Wi-Fi 192\.168\.1\.34:37123 \| 15 % \| awake \| 40 C CPU \| "BenchNet" -58 dBm \| 20 GB \| NOT: com\.secret\.other \| fq2b0004 \| networks-v334 \| ar \| ABC \| yes \(the shared space\) \|/.test(r.out),
+        'list: each by its name, serial, model (two Quest 3, two Quest 2), Wi-Fi address, battery, awake, heat, Wi-Fi, storage and the app in front (L5), its bench id, release, session, room and line-up', r.out);
+      ok(/^q3b: HOT: CPU 52\.5 C, GPU 50 C, skin 33 C, battery 34 C, thermal status 2 \(moderate\)/m.test(r.out) && /^q2a: Wi-Fi weak: -74 dBm/m.test(r.out) && /^q2a: storage LOW: 1\.5 GB free/m.test(r.out) &&
+        /^q2a: NOT in front: only the system shell shows, Quest Browser is not in front/m.test(r.out) && /^q2b: NOT in front: com\.secret\.other is in front, not Quest Browser/m.test(r.out) && !/^q3a: /m.test(r.out),
+        'list (L5): a line for each thing to look at: hot, a weak network, little storage, another app or only the shell in front', r.out);
       r = await fleet(['list', '--json']).done;
       let J = null;
       try { J = JSON.parse(r.so); } catch {}
-      ok(r.code === 0 && Array.isArray(J) && J.length === 4 && J.map((x) => x.name + ' ' + x.model).join() === 'q2a Quest 2,q2b Quest 2,q3a Quest 3,q3b Quest 3' && J.every((x) => /^f.{7}$/.test(x.bench)), 'list --json: the same as JSON, alone on stdout', r.out);
+      ok(r.code === 0 && Array.isArray(J) && J.length === 4 && J.map((x) => x.name + ' ' + x.model).join() === 'q2a Quest 2,q2b Quest 2,q3a Quest 3,q3b Quest 3' && J.every((x) => /^f.{7}$/.test(x.bench)) &&
+        J.find((x) => x.name === 'q3b').heat === '52.5 C CPU (thermal 2)' && J.find((x) => x.name === 'q2a').front === 'shell only' && J.find((x) => x.name === 'q2a').flags.length === 3 && J.find((x) => x.name === 'q3a').flags.length === 0,
+        'list --json: the same as JSON, alone on stdout (with the care columns and flags)', r.out);
       // one off the network, one restarted, one whose wireless debugging port changed
       setFleet({ down: [FL.q3b], restart: [FL.q2a], wdPort: 37999 });
       r = await fleet(['list']).done;
@@ -1101,6 +1399,70 @@ try {
       setFleet({ wdPort: 37999 });
       r = await fleet(['list']).done;
       ok(r.code === 0 && !/NOT REACHED/.test(r.out) && (r.out.match(/\| networks-v334 \|/g) || []).length === 4, 'back on the network: every headset reached again by itself', r.out);
+
+      // preflight (L5, SPEC 39.5): the settings a bench run needs, one table, a line per problem; --fix sets what it may.
+      // (the owner's rule, 9 December 2026: Do Not Disturb OFF on every headset, the media volume about 30 % and not muted)
+      const vA12 = '- STREAM_MUSIC:\n   Muted: false\n   Muted Internally: false\n   Min: 0\n   Max: 15\n   streamVolume:5\n   Current: 2 (speaker): 5, 4000000 (usb_headset): 3, 40000000 (default): 9\n   Devices: speaker\n- STREAM_ALARM:\n   Muted: false\n   Min: 1\n   Max: 7\n';
+      const vA10 = '- STREAM_MUSIC:\n   Mute count: 1\n   Min: 0\n   Max: 15\n   Current: 2 (speaker): 7, 40000000 (default): 9\n   Devices: speaker\n';
+      const pv1 = parseVolume('[V] will get volume\n[V] Connecting to AudioService\n[V] volume is 5 in range [0..15]\n', vA12), pv2 = parseVolume('', vA10), pv3 = parseVolume('[V] volume is 0 in range [0..15]\n', vA10);
+      ok(pv1 && pv1.v === 5 && pv1.max === 15 && pv1.min === 0 && pv1.muted === false && pv2 && pv2.v === 7 && pv2.muted === true && pv2.max === 15 && pv3 && pv3.v === 7 && pv3.muted === true &&
+        parseVolume('', '') === null && parseVolume('[V] volume is 4 in range [0..15]', '') && parseVolume('[V] volume is 4 in range [0..15]', '').muted === null && parseVolume('', '- STREAM_ALARM:\n   Max: 7\n   streamVolume:3\n') === null &&
+        PF_REFUSED.test("cmd: Can't find service: media_session") && PF_REFUSED.test('Unknown command: set_dnd') && PF_REFUSED.test('/system/bin/sh: media: inaccessible or not found') &&
+        !PF_REFUSED.test('Broadcasting: Intent { act=com.oculus.vrpowermanager.prox_close flg=0x400000 }\nBroadcast completed: result=0') && !PF_REFUSED.test('[V] will set volume to index=5\n[V] Connecting to AudioService') && !PF_REFUSED.test(''),
+        "preflight's volume read: cmd media_session's line, dumpsys audio's block (Android 12's Muted, Android 10's Mute count; the index kept under a mute), nothing readable null; a refused try told from benign output", JSON.stringify([pv1, pv2, pv3]));
+      r = await fleet(['preflight']).done;
+      ok(r.code === 5 && /\| q3a \| off \| 5\/15 \(33 %\) \| 240 min \| off \| CAMERA, HEADSET_CAMERA \| FAR \(not held\) \| "BenchNet" -52 dBm \| 39\.2\.0\.10\.65 \| on \|/.test(r.out) &&
+        /\| q3b \| ON \| 1\/15 \(7 %, LOW\) \| 15 s \(SHORT\) \| ON \| CAMERA NOT granted, HEADSET_CAMERA NOT granted \| FAR \(not held\) \| "BenchNet" -61 dBm \| 39\.2\.0\.10\.65 \| paused \|/.test(r.out) &&
+        /\| q2a \| ON \| 15\/15 \(100 %, LOUD\) \| 60 min \| off \| not asked for \| not reported \| "Guest" -74 dBm \| 39\.2\.0\.10\.65 \| not reported \|/.test(r.out) &&
+        /\| q2b \| ON \| MUTED, 6\/15 \(40 %\) \| 240 min \| off \| CAMERA, HEADSET_CAMERA \| FAR \(not held\) \| "BenchNet" -58 dBm \| 38\.1\.0\.7\.52 \| not reported \|/.test(r.out),
+        'preflight: Do Not Disturb, the media volume, the screen timeout, battery saver, the camera permission, the proximity override, the Wi-Fi, the browser and the guardian, a row each', r.out);
+      ok(!/^q3a: Do Not Disturb/m.test(r.out) && !/^q3a: the media volume/m.test(r.out) && /^q3b: Do Not Disturb is on: .*--fix switches it off\.$/m.test(r.out) &&
+        /^q3b: the media volume is 1\/15 \(7 %, LOW\): too low, .*about 30 %\)\. --fix sets it to 5 of 15\.$/m.test(r.out) && /^q2a: the media volume is 15\/15 \(100 %, LOUD\): too loud, /m.test(r.out) &&
+        /^q2b: the media volume is MUTED, 6\/15 \(40 %\): muted, .*--fix sets it to 5 of 15 and unmutes it\.$/m.test(r.out) && /^q2a: Do Not Disturb is on/m.test(r.out) && /^q2b: Do Not Disturb is on/m.test(r.out) &&
+        /^q3a: the proximity override is not held \(FAR\)/m.test(r.out) && /^q3b: the screen timeout is 15 s: .*--fix sets it to 4 hours\.$/m.test(r.out) &&
+        /^q3b: battery saver is on: .*--fix switches it off\.$/m.test(r.out) && /^q3b: Quest Browser lacks its camera permission \(CAMERA NOT granted, HEADSET_CAMERA NOT granted\)/m.test(r.out) &&
+        /^q3b: note: the guardian is paused \(debug\.oculus\.guardian_pause\): read only, left as it is\.$/m.test(r.out) &&
+        /^q2a: Wi-Fi is on "Guest", not "BenchNet" like the others: connect it in its Wi-Fi settings \(preflight never changes the network\)\.$/m.test(r.out) &&
+        /^q2a: note: the proximity override could not be read on this headset \(not reported\); not counted\.$/m.test(r.out) &&
+        /^q2b: Quest Browser is 38\.1\.0\.7\.52, the others 39\.2\.0\.10\.65: update it/m.test(r.out) && /^14 problems left: run again with --fix for the ones it can set\.$/m.test(r.out),
+        'preflight: a clear line per problem (Do Not Disturb on, the volume low, loud or muted), what --fix would do, notes for the guardian and what a Quest 2 cannot report; exit 5', r.out);
+      n0 = adbLog().length;
+      r = await fleet(['preflight', '--fix']).done;
+      let LP = adbCmds(n0);
+      const iD = LP.indexOf('-s 192.168.1.33:5555 shell cmd notification set_dnd off'), iZ = LP.indexOf('-s 192.168.1.33:5555 shell settings put global zen_mode 0');
+      const iV = LP.indexOf('-s 192.168.1.33:5555 shell cmd media_session volume --stream 3 --set 5'), iW = LP.indexOf('-s 192.168.1.33:5555 shell media volume --stream 3 --set 5');
+      ok(r.code === 5 && LP.includes('-s 192.168.1.32:5555 shell cmd notification set_dnd off') && LP.includes('-s 192.168.1.34:37999 shell cmd notification set_dnd off') &&
+        LP.includes('-s 192.168.1.32:5555 shell cmd media_session volume --stream 3 --set 5') && LP.includes('-s 192.168.1.34:37999 shell cmd media_session volume --stream 3 --set 5') &&
+        !LP.some((l) => /^-s 192\.168\.1\.31:5555 shell (cmd notification|settings put global zen_mode|cmd media_session volume --stream 3 --set|media volume)/.test(l)) &&
+        iD >= 0 && iZ > iD && iV >= 0 && iW > iV && !LP.some((l) => /set_dnd on|zen_mode [1-9]/.test(l)) &&
+        LP.includes('-s 192.168.1.32:5555 shell settings put system screen_off_timeout 14400000') &&
+        LP.includes('-s 192.168.1.32:5555 shell cmd power set-mode 0') && LP.includes('-s 192.168.1.32:5555 shell pm grant com.oculus.browser android.permission.CAMERA') &&
+        LP.includes('-s 192.168.1.32:5555 shell pm grant com.oculus.browser horizonos.permission.HEADSET_CAMERA') &&
+        ['192.168.1.31:5555', '192.168.1.32:5555', '192.168.1.34:37999'].every((a) => LP.includes('-s ' + a + ' shell am broadcast -a com.oculus.vrpowermanager.prox_close')) &&
+        !LP.some((l) => /^-s 192\.168\.1\.33:5555 shell (cmd power|pm grant|am broadcast)/.test(l)) &&
+        !LP.some((l) => /setprop|svc wifi|cmd wifi (connect|add|set|forget)|settings put global wifi|pm install|guardian_pause [01]/.test(l)) &&
+        /\| q3a \| off \| 5\/15 \(33 %\) \| 240 min \| off \| CAMERA, HEADSET_CAMERA \| held \(fixed\) \|/.test(r.out) &&
+        /\| q3b \| off \(fixed\) \| 5\/15 \(33 %\) \(fixed\) \| 240 min \(fixed\) \| off \(fixed\) \| CAMERA, HEADSET_CAMERA \(fixed\) \| held \(fixed\) \|/.test(r.out) &&
+        /\| q2a \| off \(fixed\) \| 5\/15 \(33 %\) \(fixed\) \| 60 min \| off \|/.test(r.out) && /\| q2b \| off \(fixed\) \| 5\/15 \(33 %\) \(fixed\) \| 240 min \| off \|/.test(r.out) &&
+        /^2 problems left after --fix\.$/m.test(r.out) && /^q2a: Wi-Fi is on "Guest"/m.test(r.out) && /^q2b: Quest Browser is 38\.1\.0\.7\.52/m.test(r.out),
+        'preflight --fix: Do Not Disturb off (never on), the volume to 5 of 15 and unmuted, the timeout 4 hours, battery saver off, the camera granted, the override held, each read back; an older build: cmd refused, the setting or `media volume` instead; never the Wi-Fi, the browser or the guardian; the two left said', r.out + '\n' + LP.join('\n'));
+      // (a Quest 2 on Android 10: no set-mode; the setting itself written instead; the Wi-Fi asked by name)
+      setFleet({ wdPort: 37999, care: { [FL.q2a]: { saver: 1 } } });
+      n0 = adbLog().length;
+      r = await fleet(['preflight', 'q2a', '--fix', '--ssid', 'Guest']).done;
+      LP = adbCmds(n0);
+      const iM = LP.indexOf('-s 192.168.1.33:5555 shell cmd power set-mode 0'), iL = LP.indexOf('-s 192.168.1.33:5555 shell settings put global low_power 0');
+      ok(r.code === 0 && iM >= 0 && iL > iM && /\| q2a \| off \| 5\/15 \(33 %\) \| 60 min \| off \(fixed\) \|/.test(r.out) && /^Every headset reached is ready \(after --fix\)\.$/m.test(r.out) && !/\| q3a \|/.test(r.out),
+        'preflight on an older build: cmd refused, the setting written instead; --ssid Guest: its network is the one asked for; exit 0', r.out + '\n' + LP.join('\n'));
+      // (a build that answers neither the volume command nor dumpsys audio: said, not counted)
+      setFleet({ wdPort: 37999, care: { [FL.q3a]: { novol: true } } });
+      r = await fleet(['preflight', 'q3a', '--json']).done;
+      J = null;
+      try { J = JSON.parse(r.so); } catch {}
+      ok(r.code === 0 && Array.isArray(J) && J.length === 1 && J[0].name === 'q3a' && J[0].dnd.ok === true && J[0].vol.ok === null && J[0].prox.say === 'held' && J[0].guardian.say === 'on' && J[0].wifi.ok === true &&
+        /q3a: note: the media volume could not be read on this headset \(unknown\); not counted\./.test(r.out),
+        'preflight --json: alone on stdout; a volume no command answers: a note, not counted', r.out);
+      setFleet({ wdPort: 37999 });
 
       // shot: each at once, a folder with the contact sheet
       const SD = path.join(RUN, 'fleet-shot'), nS = fs.existsSync(FSHOTS) ? fs.readFileSync(FSHOTS, 'utf8').split('\n').filter(Boolean).length : 0;
@@ -1154,6 +1516,14 @@ try {
         'reopen: Quest Browser force-stopped, the link opened (in single quotes), Enter AR pressed with a real input event, each step said; no other headset touched', r.out + '\n' + L.join('\n'));
       await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#s=ABC&inar');   // (a new load: a change of the hash alone keeps the page)
 
+      // (L5 fix round: adb.json written whole, a temporary file renamed over it; one that does not read is never written over)
+      const cfgWhole = fs.readFileSync(CFG, 'utf8');
+      fs.writeFileSync(CFG, cfgWhole.slice(0, 40));
+      r = await fleet(['forget', 'q3b']).done;
+      const cut = fs.readFileSync(CFG, 'utf8');
+      fs.writeFileSync(CFG, cfgWhole);
+      ok(r.code === 1 && /adb\.json could not be read \(not JSON\): left as it is, nothing written; fix or remove it by hand\./.test(r.out) && cut === cfgWhole.slice(0, 40) &&
+        !fs.readdirSync(path.dirname(CFG)).some((f) => /\.tmp-/.test(f)), 'a cut-off adb.json: forget refuses and leaves it as it is; no temporary file left by the writes before', r.out + '\n' + fs.readdirSync(path.dirname(CFG)).join(' '));
       // forget, and add by an address adb reaches already
       r = await fleet(['forget', 'q3b']).done;
       c = readCfg();

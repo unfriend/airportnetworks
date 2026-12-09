@@ -30,6 +30,7 @@ Part 48 is all four headsets in one bench room (09:02 to 09:07 UTC).
 On networks-v352 (released 09:16 UTC): part 49 is a protein story from the starter, served by an overlay (09:22 to 09:42 UTC).
 Part 50 is the automatic short and long runs of networks-v352 on q3x and the two Quest 2 (09:20 to 10:22 UTC), the first q3x long run with all seven parts done.
 Part 51 hunts the stalls' causes on q3x with the browser's traces and a frame logger (plan row M5, 10:55 to about 11:45 UTC).
+Part 52 is a body story from the starter on q3u (networks-v353, plan row S3, the body as a standard; 12:27 to 12:46 UTC).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1968,3 +1969,92 @@ was `OnFrame > CommandBuffer::GetGpuFenceHandle`, 5.69 to 8.15 ms.
   chapter 2 begins at 26: what that moment prepares (the camera move, chapter 2's pane and labels) allocates enough to set
   off a collection where the heap is near its limit, and costs up to 37 ms of other work where it is not. Next: a trace on
   that second.
+
+## 52. A body story from the starter on q3u (networks-v353, plan row S3, the body as a standard)
+
+No story takes the body parts yet (S3 is framework only), so a body story was made as parts 47 and 49 made a cell and a
+protein story, by one Sonnet agent: in a scratch worktree (`.claude/worktrees/bodybench`, dev at e1284d2f, nothing
+committed) the example package `hello` was moved aside and `new.mjs hello --body --title "The body"` written in its place,
+served to bench pages only by the overlay (fingerprint 946c5abd, overlay 5f97a88d), cleared at the end. One bench-only line
+was added in the scratch copy (`exploreMore` merging `window.__bb` into explore's params), since the scan alone (`body_org`
+0) cannot be reached from a job otherwise. **The headset was q3u** (`qt3r5nuh`, a Quest 3, the owner's, allowed for now),
+not q3x, which the stall hunt (row M5) held: these are a Quest 3's numbers but not set beside q3x's baseline. Every job at
+120 Hz, the fair settings (occlusion off, automatic quality off, foveation the story's), the bench's fixed view, nobody
+wearing it. Jobs had to be sent from the scratch worktree (from the main checkout a job expects the deploy's fingerprint:
+`20261209-122456-d8c2`); a docs push at about 12:33 restarted the relay and dropped the overlay (`20261209-123325-5mbi`
+failed on the fingerprint; put again, sent again).
+
+**Opening** (`20261209-122711-7ylq`): explore at its default view 8.38 / 9.33 / 5 (worst 45.5 ms, the first stretch after
+the open); 5 calls, 27 k triangles and 52,394 points, script 0.86 ms, GPU 55 to 57 %, 117.5 fps; load 770 ms, build 527 ms.
+
+**(a) Played whole** (`20261209-124356-o5um`, the starter's five chapters, 66 s; mean / p95 / missed):
+
+| chapter | reading |
+|---|---|
+| 0 A body | 8.33 / 9.15 / 0 |
+| 1 Inside | 8.43 / 9.28 / 13 |
+| 2 One system | 8.38 / 9.02 / 7 |
+| 3 One organ | 8.37 / 9.21 / 6 |
+| 4 Explore | 8.35 / 9.19 / 2 |
+
+28 missed in about 66 s (0.42 a second: the cell starter 0.58, part 47; the protein starter 0.9, part 49), each a single
+frame of about 17 ms (the organs coming in at t 22 s, 19.3 ms; t 28 s; the digestive system at t 40 s; the heart brought
+out at t 53 s); script 0.94 to 1.26 ms; GPU 61 % over the job; VrApi 120 fps, at least 114.
+
+**(b) Stretches**, 10 s each (`20261209-122859-ztvo`, which failed at its step 24 on a picture's 35 s timeout after its
+five measures, so its GPU rows came from `20261209-124535-bm3h`, the same five without pictures; then
+`20261209-123641-nr4l`; mean / p95 / missed; calls an eye; triangles; script; GPU):
+
+| stretch | reading |
+|---|---|
+| the scan alone | 8.34 / 9.14 / 0; 4; 52,394 points; 0.77; 56 % |
+| the organs alone (scan off) | 8.34 / 8.89 / 0; 4; 26.6 k; 0.80; 43 % |
+| scan and organs (explore's default) | 8.36 / 9.21 / 3 (worst 17.4); 5; 26.6 k; 0.83; 57 % |
+| the digestive system alone, the rest ghosts | 8.34 / 9.14 / 0; 6; 53.2 k; 0.85; 59 % |
+| the circulatory system alone | 8.38 / 9.01 / 7 (one frame of 42.7 ms in the first stretch); 6; 53.2 k; 0.83; 60 % |
+| the heart brought out | 8.38 / 9.00 / 6 (worst 34.5, the first stretch after the view change); 6; 28.5 k; 0.86; 61 % |
+| the liver brought out | 8.33 / 8.88 / 0; 6; 28.1 k; 0.84; 64 % |
+| explore's default view | 8.33 / 9.27 / 0; 5; 26.6 k; 0.85; 56 % |
+| the torso view, every organ | 8.33 / 8.99 / 0; 5; 27 k; 0.78; 62 % |
+
+The set's own counts match `tools/engine/SPEC.md` (26,620 triangles for the twelve organs, 53,240 with a system alone and
+its ghosts, 28,456 with the heart out; the scan one draw, the organs one, two together). The panel alone is about 42 % of
+the GPU, so the scan's 52,394 points cost about 13 points, the organs 1 to 2, a system alone or an organ brought out 2 to 8.
+
+**(c) Pointing and a selection** (`20261209-123953-u05i`; a pretend hand's ray held on the body, hovering every frame,
+1,196 of 1,196 and 1,201 of 1,201; a press with the ray held selected the small intestine at the default view and the
+stomach at the torso view):
+
+| view | no ray | ray held | an organ selected, ray held |
+|---|---|---|---|
+| default | 8.33 / 9.14 / 0; 5 calls; 56 % | 8.37 / 9.02 / 5 (worst 17.5, the ray's first stretch); 9 calls; 57 % | 8.34 / 8.98 / 1; 10 calls; 29.1 k; 57 % |
+| torso | 8.34 / 8.91 / 0; 5 calls; 62 % | 8.33 / 8.93 / 0; 9 calls; 63 % | 8.34 / 8.86 / 0; 10 calls; 28.5 k; 63 % |
+
+The ray's own lines are the four extra calls and 0.2 to 0.3 ms of script; the selection's ring one call and 1.5 to 2.5 k
+triangles. A held ray and a selection cost no measurable frame time or GPU.
+
+**(d) Seeking** (`20261209-124213-xyif`, story mode, playing, 10 s after each seek; mean / p95 / missed / worst):
+
+| seek to | reading |
+|---|---|
+| t 20 s (the organs coming in) | 8.39 / 9.00 / 8 / 17.2 ms |
+| t 46.5 s (half-way through the bring-out) | 8.36 / 9.04 / 4 / 16.8 |
+| back to t 20 s | 8.37 / 9.04 / 6 / 16.9 |
+| t 33 s (one system alone) | 8.34 / 8.98 / 1 / 17.1 |
+| t 46.5 s again | 8.39 / 9.20 / 9 / 27.1 |
+| t 3 s | 8.36 / 9.21 / 4 / 16.5 |
+
+In story mode the panel and labels raise the calls (17 with the organs, 6.3 at the bring-out), 30 to 47 k triangles,
+script 0.94 to 1.30 ms, GPU 59 to 68 % (the highest of the run, at the seeks to 20 and 33 s).
+
+**What it says.** The body starter's defaults are comfortable on a Quest 3: 120 Hz in the whole story and every view (mean
+8.33 to 8.43 ms, p95 8.86 to 9.33), the GPU 43 to 68 %, 0.8 to 1.3 ms of script, the fewest missed frames of the three
+starters. The scan is the one real cost (about 13 GPU points for 52,394 points); the organs, a system alone, a brought-out
+organ, the pick and the selection add little. Seeking back and forth is smooth. As in parts 47 and 49, single frames of 17
+to 54 ms come in the first stretch after an open, a view change or a ray's start (45.5 ms after the open, 42.7 ms for the
+circulatory system, 34.5 ms for the heart): the *first stretch* family of row M5's hunt, not the body parts' own. The heap
+read 102 to 167 MB over the jobs, textures 24 to 41 and geometries 26 to 38 growing as pictures and panels were made. So the
+defaults stay. Untested: q3x's own numbers (this was q3u), a worn headset (the head moving through the figure, comfort and
+the close view near a brought-out organ), real hands and the pick tip's words, the system chips pressed by hand,
+passthrough and occlusion, automatic quality, sound, a shared room, a Quest 3S. Pictures:
+`/tmp/claude-0/s/769908269664/scratchpad/s3bench/pics/` (open, b1, b2, c, d, whole; the scratchpad only).
