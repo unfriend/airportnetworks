@@ -28,6 +28,7 @@ On networks-v350 (released 07:05 UTC): part 46 is Network theory with its words 
 On networks-v351 (released 08:24 UTC): part 47 is a cell story from the starter, served by an overlay (08:29 to 08:54 UTC).
 Part 48 is all four headsets in one bench room (09:02 to 09:07 UTC).
 On networks-v352 (released 09:16 UTC): part 49 is a protein story from the starter, served by an overlay (09:22 to 09:42 UTC).
+Part 50 is the automatic short and long runs of networks-v352 on q3x and the two Quest 2 (09:20 to 10:22 UTC), the first q3x long run with all seven parts done.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1193,7 +1194,7 @@ Each cell reads mean / p95 / worst ms, missed frames. Chapter 2 and "into" (the 
 
 *Against part 27's q2s table.* On the Quest 2 the ladder stepped six stories (airports, nmd, endo, ovary, exposome, ppicell) and went as far as level 3r (ovary, exposome); there the GPU was 95 to 98 % in airports and exposome, and the steps helped (endo's chapter had 75 missed on q2c, which stayed at 90 Hz, and 2 on q2s). On q3x the GPU was never over 84 % in an explore step, no level above 0 was reached, and the one story that is the heavy one on both, the exposome, held 90 Hz and 11.13 ms with 3 missed. The ovary is the one story that stepped down on both headsets, and on q3x it did so at 30 to 37 % GPU: a Quest 3 at the users' defaults does lose 90 Hz to single stalls in stories that could hold it (ovary, micro), as the Quest 2 did in lbi and nmd. This run does not say how often: it is one pass.
 
-*Against automatic quality off.* There is no q3x run of the whole dev plan with automatic quality off at 120 Hz yet (q3x joined the bench on the evening of 8 December), so there is no q3x row to set these beside. For scale only, q3u (another Quest 3) at 120 Hz with automatic quality off held 8.33 to 8.55 ms in most stories' explore in part 1's table; a q3x baseline of its own is still to be taken.
+*Against automatic quality off.* (Since taken: part 50, networks-v352.) There was no q3x run of the whole dev plan with automatic quality off at 120 Hz yet (q3x joined the bench on the evening of 8 December), so there is no q3x row to set these beside. For scale only, q3u (another Quest 3) at 120 Hz with automatic quality off held 8.33 to 8.55 ms in most stories' explore in part 1's table; a q3x baseline of its own is still to be taken.
 
 *What a user gives up.* A stepped-down story runs at 13.9 ms a frame instead of 11.1 ms. How a stepped-down level looks (foveation, a smaller view) is untested: nobody wore the headset and the pictures were not looked at.
 
@@ -1853,3 +1854,58 @@ measured (lower values for 3,000 molecules are an estimate, not measured); and a
 Untested: a worn headset (the head moving through the crowd, so MOLC's level changes and fades: no molecule moved level here
 with the head still; real hands, the pick tip and its words; comfort and the close view near the lone protein), passthrough
 and occlusion, automatic quality, sound, a shared room, a Quest 3S.
+
+## 50. After networks-v352: the short run and the long run on q3x, q2s and q2c
+
+The three bench headsets ran the automatic plans by themselves after networks-v352: q3x (Quest 3, page `zxtw6v8v`, the one
+whose numbers count), q2s (`f0xb79lm`) and q2c (`1zilbetj`), both Quest 2, which are not officially supported (noted only).
+Every job is `from auto`, why *update: shell 352* (short run) or *idle: the long run after shell 352* (long run). The plans'
+own `with` put each job at occlusion off, automatic quality off and 120 Hz; `q` is 0 in every stretch. So this is the q3x
+baseline that part 29's last paragraph said was missing: the whole dev plan with automatic quality off at 120 Hz, all seven
+parts done (q3x ran it once before, on networks-v350 at 07:36, but its part 4 `20261209-074957-fwez` failed with *twelve
+hours passed* and parts 5 and 6 never ran).
+
+**The short run** (*after a release: every story opened, explore measured 5 s*): 18 jobs, all done, none failed or lost,
+`errs` 0 in every stretch (24 stories a headset), asked 09:20:17 to 09:20:23; q3x took them between the cloud's protein
+starter jobs (part 49) and ended about 09:33.
+q3x `20261209-092017-3cgs`, `-092019-nd3f`, `-092020-fm01`, `-092021-byzf`, `-092022-3b24`, `-092023-u2bj`;
+q2s `20261209-092017-p9yq`, `-092018-fhhh`, `-092019-f60s`, `-092020-m68f`, `-092021-3da2`, `-092022-25lc`;
+q2c `20261209-092017-f4we`, `-092018-tbt8`, `-092019-6jty`, `-092020-zqea`, `-092021-ey5j`, `-092023-91ca`.
+On q3x the means are 8.33 to 8.53 ms. Frames of 25 ms or more: Network theory's explore 39.44 ms (mean 8.46, p95 9.33,
+9 missed), the ovary's explore 44.11 ms (8.4, 9.18, 4 missed), the exposome's explore 96.65 ms (8.51, 9.07, 13 missed; one
+frame, the longest of the day on q3x). The dive's explore is 15.65 ms (1 missed): its cut-off stall is not there.
+
+**The long run** (*dev: every story, a chapter (after 2 s) and its start played through*): 21 jobs (a page part and six
+parts a headset), all done, none failed or lost, `errs` 0 in all 67 stretches a headset (22 stories; zoom and the dive are
+not in this plan).
+q3x `20261209-095653-q37j` (page part), `-095720-74ln`, `-100156-vchl`, `-100622-zb0f`, `-101047-5obc`, `-101548-xzpd`,
+`-102013-rzgo`, 09:56 to about 10:22 UTC; q2s `20261209-094227-8fay` to `-100906-uw5n` and q2c `20261209-094228-7v5s` to
+`-100910-usdz`, 09:42 to about 10:11.
+On q3x the means are 8.33 to 8.55 ms without the studio's edit stretches (the highest ppicell's rays, 8.55, p95 11.53, 43
+missed); the studio's edit idle is 9.07 ms (p95 10.41) and edit move 9.61 (p95 11.04). Stretches with a frame of 25 ms or
+more on q3x:
+
+| story · stretch | mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|
+| airports · into chapter 2 | 8.4 | 8.94 | 40.27 | 9 |
+| ovary · chapter 2 | 8.42 | 9.14 | 52.96 | 14 |
+| soil · rays | 8.36 | 9.15 | 30.7 | 5 |
+| exposome · into chapter 2 | 8.38 | 9.25 | 25.51 | 7 |
+| exposome · rays | 8.38 | 9.1 | 41.55 | 7 |
+| proteins · into chapter 2 | 8.4 | 9.24 | 27.43 | 9 |
+| tutorial · into chapter 2 | 8.43 | 9.34 | 37.43 | 15 |
+| tutorial · rays | 8.37 | 9.27 | 41.09 | 6 |
+| crowds · chapter 1 | 8.39 | 9.21 | 37.09 | 11 |
+| studio · edit move | 9.61 | 11.04 | 37.14 | 16 |
+
+**The known stalls on q3x.** Network theory: its chapter 2 is clean (16.35 ms) but *into chapter 2* has 40.27 ms. The
+ovary: chapter 2 52.96 ms, explore 44.11 ms (short run). Crowds' chapter 1: 37.09 ms. The studio's edit move: 37.14 ms
+(edit idle 17.9). The pet story's *into chapter 2* 16.5 ms and the dive's explore 15.65 ms are clean. New single frames:
+the exposome's explore 96.65 ms, its rays 41.55, the tutorial's two, soil's rays, proteins' 27.43; each is one frame in a 5
+or 10 s stretch. Beside v350's partial q3x run (the ovary's chapter 2 27.56 ms, Network theory's *into chapter 2* 16.41)
+these are two single runs, not a change shown.
+
+**The two Quest 2 (noted only).** Short runs 12 of 12 done, `errs` 0, means 8.33 to 14.21 ms (the highest Network
+theory's explore on both). Long runs 14 of 14 done, `errs` 0, means 8.33 to 21.93 ms. Both show slow stretches q3x does not:
+the exposome's rays (q2s 21.93 ms, q2c 21.82; q3x 8.36), endo's chapter 2 (about 12.1 ms on both; q3x 8.47) and ppicell's
+rays (about 11.9; q3x 8.55). Stretches with a frame of 25 ms or more: 23 on q2s, 17 on q2c (q3x 10).

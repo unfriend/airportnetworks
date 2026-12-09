@@ -159,7 +159,7 @@ change; its long explore frame is not a collection, cause open).
    coincidence with the hand input left open).
 3. (Done at 09:07: row L4 on all four headsets, 15 of 16 sync points, part 48.)
 4. (Done at 05:47: the meme set's near node x4 rows are the scene's height, part 44.)
-5. Rows S1 to S5: S1 done (v351), S2 done (v352) and measured on q3x (part 49, 09:22 to 09:42); **no new builds** since (the owner, 9 December, morning): every md file checked and brought up to date at v352 (two runs, 09:22 to 09:40); S3 to S5 wait for the owner.
+5. Rows S1 to S5: S1 done (v351), S2 done (v352) and measured on q3x (part 49). The pause of 09:52 was lifted at 10:50 (a new session): the next round is proposed in the plan ("The owner's word at 10:50 on 9 December": rows M5 the stalls' causes, LB links in batches, V5 a selected node's neighbours' links, HB hidden balls, AD adaptive detail, L5 fleet care, with S3 to S5) and waits for the owner's go.
 6. Waiting on the owner: rows S3 to S5 (the body and its organs, zoom across scales, data and sources as standards), `main` (stays at v331 for the event on 14 December; "decide later"), the relay's `bliss-xp` (the owner's), the small open items of M2b and ST1 (the plan's rows).
 
 Clean-up notes (nothing is deleted without the owner's word): the scratch worktree `.claude/worktrees/cellbench` (the cell
@@ -456,3 +456,11 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   row and the logbook. No new builds now: S3 to S5 wait for the owner.
 - **09:52** The owner (multiple choice): **stay paused**. No new builds while the owner tries v352 on `dev`; the session
   only writes up the headset's automatic runs after a push, and waits for the owner's word on rows S3 to S5 and on `main`.
+- **10:22** The automatic short and long runs of v352 finished on q3x, q2s and q2c: 39 jobs, all done, `errs` 0; the first
+  q3x long run with all seven parts (automatic quality off, 120 Hz), so q3x has a baseline of its own. Written up as part
+  50 of `docs/headset-runs-2026-12-08.md` and posted to the logbook (post 200, with a chart).
+- **10:50** (a new session) The owner lifted the pause: "lets finish the frameworks work and also try to find the cause
+  for the performance stalls", with six points (a selected node's neighbours' links, links in batches, Lyrebird's adaptive
+  detail, hidden balls in crowds, how CellWalk does it, qfleetctrlr). Four cheap readers (the three links, our code) and
+  the md files gave the proposed round, now in the plan ("The owner's word at 10:50 on 9 December"); a nine-agent sweep of
+  every md file was started first and stopped by the owner's word ("it should be all in md files and easy to digest").
