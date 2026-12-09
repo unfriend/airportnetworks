@@ -378,7 +378,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   the studio's Voice-lane patch (`tlText` in `e7i_timing.js`, test-bake 85 of 85) and released as **networks-v350** (shell
   350, floor 350): a story's words as data, Network theory and the three starters on it, Network theory the same as v349.
   Checks: 31 builds, scan, release, studio, toc and arch current; test-text 19 of 19. Next: airports whole on q3x.
-- **07:14** Network theory played whole on q3x at v350 (`20261209-070959-x65p`) and its slider and switch plan
+- **07:11** Network theory played whole on q3x at v350 (`20261209-070959-x65p`) and its slider and switch plan
   (`20261209-071005-nrsr`) queued, to compare with part 36. Row S1 (the cell as a standard, framework only) started: run
   `wf_4b2527e7-40b` (a reader maps the two cells, an Opus builder on `std-cell` from 6cc603fd, review, fix round). A shell
   release follows when it reports.
