@@ -30,6 +30,12 @@
 //   and their index.json entries copied from packages/ppicell/models/ byte for byte, src/models.json the template's recipe,
 //   the narration its four chapters' clock ([[0, 0], [64, 64]]), its test passing with the proteins read, their files and
 //   credits found and the crowd packed as the story packs it (tools/engine/protk.mjs); --protein refused beside --cell;
+// - (S3) from the body template (--body --set fig): the same, no body left where the code names the set (the word stays in
+//   the prose: a body story is about one), needs the body parts' floor (PART_FLOOR's highest of BODY_PARTS), main.js taking
+//   the body's parts (@body-data, @body, @body-pane) and the Body tab (its key organs, PANES' function bodyRows), the params
+//   renamed (fig_sys ...), the narration its five chapters' clock ([[0, 0], [66, 66]]), its test passing with the organs
+//   read as the story reads them and each one's model built with its pick spheres (tools/engine/bodyk.mjs), the numbers
+//   e3_story.js counts from them merged into FACTS and quoted; --body refused beside --protein;
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
 //   built and listed (the set's name is never a name the code binds; the review of F5);
 // - (T1) the story's words as data (src/text.json, English only, from the template): a second language added builds, a key
@@ -65,11 +71,13 @@ const shell = shellRelease(ROOT), ceiling = shell === null ? Infinity : shell;
 const has = k => fs.existsSync(path.join(R, 'packages', k));
 // (V3) the network parts' floor: a --net story's needs, which may be above this shell until V3's release (F8: the highest of
 // NET_PARTS', netViewX's since it changed in place, above netSet's)
-const { PART_FLOOR, NET_PARTS, LANG_PARTS, CELL_PARTS, PROT_PARTS } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = Math.max(...NET_PARTS.map(n => PART_FLOOR[n]));
+const { PART_FLOOR, NET_PARTS, LANG_PARTS, CELL_PARTS, PROT_PARTS, BODY_PARTS } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = Math.max(...NET_PARTS.map(n => PART_FLOOR[n]));
 // (S1) the cell parts' floor: a --cell story's needs, above this shell until S1's release stamps it
 const CELLF = Math.max(...CELL_PARTS.map(n => PART_FLOOR[n]));
 // (S2) the protein parts' floor: a --protein story's needs, above this shell until S2's release stamps it
 const PROTF = Math.max(...PROT_PARTS.map(n => PART_FLOOR[n]));
+// (S3) the body parts' floor: a --body story's needs, above this shell until S3's release stamps it
+const BODYF = Math.max(...BODY_PARTS.map(n => PART_FLOOR[n]));
 // (T1) the words parts' floor: every template's needs since the story's words are data (LANG_PARTS), above this shell until
 // T1's release stamps it
 const LANGF = Math.max(...LANG_PARTS.map(n => PART_FLOOR[n]));
@@ -91,6 +99,7 @@ for (const [args, re, what] of [
   [['newx', '--frob'], /--frob: no such switch/, 'a switch it does not know'],
   [['newx', '--cell', '--net'], /--net and --cell: one template at a time/, '--cell beside --net'],
   [['newx', '--protein', '--cell'], /--cell and --protein: one template at a time/, '--protein beside --cell'],
+  [['newx', '--body', '--protein'], /--protein and --body: one template at a time/, '--body beside --protein'],
 ]) {
   const r = node([NEW, ...args, '--root', R]);
   ok(r.code === 1 && re.test(r.out), `refused: ${what}`, r.out);
@@ -101,7 +110,7 @@ ok(fs.readdirSync(path.join(R, 'packages')).length === 0, 'the refused runs wrot
 const made = [];
 for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial network'], 'trialn', 'TRIALN_DATA', 'orb'], ['globex', ['--globe', '--set', 'world'], 'world', 'GLOBEX_DATA', 'earth'],
   ['netx', ['--net', '--set', 'web'], 'web', 'NETX_DATA', 'net'], ['cellx', ['--cell', '--set', 'body'], 'body', 'CELLX_DATA', 'cell'],
-  ['protx', ['--protein', '--set', 'mol'], 'mol', 'PROTX_DATA', 'prot']]) {
+  ['protx', ['--protein', '--set', 'mol'], 'mol', 'PROTX_DATA', 'prot'], ['bodyx', ['--body', '--set', 'fig'], 'fig', 'BODYX_DATA', 'body']]) {
   const r = node([NEW, key, ...extra, '--root', R, '--build']), pkg = path.join(R, 'packages', key), src = path.join(pkg, 'src');
   ok(r.code === 0 && /^wrote \S*packages\/\w+\/: story\.json \(needs \d+: the lowest the template's parts allow\)/m.test(r.out) && new RegExp(`wrote \\S*packages/${key}/main\\.js`).test(r.out) && /packages\/index\.json written/.test(r.out), `${key}: written, built and listed (--build)`, r.out);
   if (!has(key)) continue;
@@ -111,18 +120,20 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   // 341: its controls described once in XDEF since F4, CTL_PARTS)
   // (V3: a network story needs the network parts' floor, NETF, which is above this shell until V3's release stamps it; a copy
   // never stamped holds no needs, so no ceiling then)
-  const top = Math.max(ceiling, LANGF, key === 'netx' ? NETF : key === 'cellx' ? CELLF : key === 'protx' ? PROTF : 0), END = key === 'cellx' ? 66 : key === 'protx' ? 64 : 40;
+  const top = Math.max(ceiling, LANGF, key === 'netx' ? NETF : key === 'cellx' ? CELLF : key === 'protx' ? PROTF : key === 'bodyx' ? BODYF : 0), END = key === 'cellx' || key === 'bodyx' ? 66 : key === 'protx' ? 64 : 40;
   ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= top, `${key}: story.json's key, list, engine and needs (341 to ${top === Infinity ? 'any: index.html never stamped' : top})`, JSON.stringify(sj));
   ok(key !== 'netx' || sj.needs === Math.max(NETF, LANGF), `${key}: needs the network parts' floor (PART_FLOOR's highest of NET_PARTS, ${NETF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'cellx' || sj.needs === Math.max(CELLF, LANGF), `${key}: needs the cell parts' floor (PART_FLOOR's highest of CELL_PARTS, ${CELLF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'protx' || sj.needs === Math.max(PROTF, LANGF), `${key}: needs the protein parts' floor (PART_FLOOR's highest of PROT_PARTS, ${PROTF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
+  ok(key !== 'bodyx' || sj.needs === Math.max(BODYF, LANGF), `${key}: needs the body parts' floor (PART_FLOOR's highest of BODY_PARTS, ${BODYF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);
   ok(!fs.existsSync(path.join(src, 'sets', gone + '.js')) && !fs.existsSync(path.join(src, 'minis.js')), `${key}: no example set (sets/${gone}.js) and no minis.js left to delete`);
   // (S1: "cell" is also the cell story's subject, in its words and comments: only where the code names the set)
   const goneRe = key === 'cellx' ? /'cell'|"cell"|\bcell_|SETS\.cell\b|sets\/cell\.js|\{ cell: \{|scene\.cell\b|YOURKEY/
-    : key === 'protx' ? /'prot'|"prot"|\bprot_|SETS\.prot\b|sets\/prot\.js|\{ prot: \{|scene\.prot\b|YOURKEY/ : new RegExp(`\\b${gone}\\b|\\b${gone}_|YOURKEY`);
+    : key === 'protx' ? /'prot'|"prot"|\bprot_|SETS\.prot\b|sets\/prot\.js|\{ prot: \{|scene\.prot\b|YOURKEY/
+    : key === 'bodyx' ? /'body'|"body"|\bbody_|SETS\.body\b|sets\/body\.js|\{ body: \{|scene\.body\b|YOURKEY/ : new RegExp(`\\b${gone}\\b|\\b${gone}_|YOURKEY`);
   const left = textOf(src).filter(([, t]) => goneRe.test(t)).map(([f]) => f);
   ok(!left.length, `${key}: the template's set's name (${gone}) and YOURKEY gone from every source`, left.join(' '));
   const T = f => fs.readFileSync(path.join(src, f), 'utf8');
@@ -171,6 +182,18 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
     ok(mine.length === 4 && mine.every(m => JSON.stringify(m) === JSON.stringify(pidx.find(q => q.name === m.name)) && fs.readFileSync(path.join(pkg, 'models', m.file)).equals(fs.readFileSync(path.join(PM, m.file))))
       && T('models.json') === fs.readFileSync(path.join(here, 'template-protein', 'models.json'), 'utf8'),
       `${key}: its four structure files and their index.json entries copied from packages/ppicell/models/ byte for byte, src/models.json the template's recipe`, JSON.stringify(mine));
+  }
+  // (S3) the body story: its set on bodySet and bodyPrep with the data's organs, main.js taking the body's parts and the Body
+  // tab (its key organs, PANES' function bodyRows), the set's params renamed in XDEF's fields, STEP and the timeline
+  if (key === 'bodyx') {
+    const uses = [...M.matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/)), e4 = T('engine/e4_explore.js');
+    ok(/^const BODY = \{ organs: BODYX_DATA\.organs, /m.test(T('sets/fig.js')) && /^SETS\.fig = K => bodySet\(K, BODY, 'fig'\);$/m.test(T('sets/fig.js')) && /^SETS\.fig\.prep = ms => bodyPrep\(BODY, ms\);/m.test(T('sets/fig.js')),
+      `${key}: SETS.fig on bodySet and bodyPrep, the data's organs`, T('sets/fig.js'));
+    const miss = BODY_PARTS.filter(n => !uses.includes(n));
+    ok(!miss.length && /\['organs', T\('tab\.organs'\)\]/.test(e4) && /organs: bodyRows \}/.test(e4) && /param: v => \(\{ fig_sys: BODYK\.sysIx\(v\) \}\)/.test(e4) && /param: 'fig_sel'/.test(e4) && /param: 'fig_scan'/.test(e4)
+      && /param: 'fig_focus'/.test(e4) && /new Set\(\['fig_sys', 'fig_sel'\]\)/.test(e4) && /"fig_org"/.test(T('timeline.json')) && /"fig_pet"/.test(T('timeline.json')) && /^const NARROW = \{ fig: \{/m.test(T('engine/e3_story.js'))
+      && /T\('organs\.count', num\(FACTS\.organs\), num\(FACTS\.systems\)\)/.test(T('engine/e3_story.js')),
+      `${key}: main.js takes the body's parts (@body-data, @body, @body-pane), the Body tab keeps its key (organs: bodyRows), the params renamed (fig_sys, fig_sel, fig_scan, fig_focus, fig_org, fig_pet; NARROW), FACTS' counted systems quoted`, miss.join(' '));
   }
   let b = node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']);
   ok(b.code === 0 && /is up to date/.test(b.out) && /byte for byte/.test(b.out), `${key}: the build's --check passes`, b.out);
@@ -221,6 +244,11 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   if (key === 'protx') ok(/^ok {3}the proteins read as the story reads them \(PROTK\.parse\): 4$/m.test(b.out) && /^ok {3}tub: its credit is its file's$/m.test(b.out)
     && /^ok {3}the crowd: every molecule it wants fits \(600 of 600\)$/m.test(b.out) && /^ok {3}the complex: its structure has the chains the data names \(facts\.chains\)$/m.test(b.out),
     `${key}: its test reads the proteins, finds their files and credits and packs the crowd as the story does (600 of 600)`, b.out);
+  // (S3) a body story's test reads its organs as the story does and builds each one's model with its pick spheres
+  // (tools/engine/bodyk.mjs)
+  if (key === 'bodyx') ok(/^ok {3}the organs read as the story reads them \(BODYK\.parse\): 12$/m.test(b.out) && /^ok {3}heart: its model \(heart\) built, \d+ triangles, \d+ pick spheres$/m.test(b.out)
+    && /^ok {3}facts\.selIx, selName and selWhat: the organ brought out, by number, name and what it does$/m.test(b.out) && /^ok {3}the organs' triangles, a pair's two copies counted \(\d+\), within 60,000/m.test(b.out),
+    `${key}: its test reads the organs as the story does, builds each model with its pick spheres and checks the quoted numbers`, b.out);
   // (F8) the shared state's shape starts as a draft: a field added under the same COLLAB_V is recorded again, not refused,
   // until the story's first publication seals the record (publish.mjs); the file put back, the build current again
   {

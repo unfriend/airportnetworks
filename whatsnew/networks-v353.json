@@ -1,0 +1,20 @@
+{
+  "version": "networks-v353",
+  "date": "2026-12-09",
+  "new": [
+    "For people who write stories: the body and its organs as a standard. Shared parts show a whole-body PET scan with thirty organs placed inside it by anatomy, each named.",
+    "A story can show one body system alone with the other organs as ghosts, and bring one organ out in front of the chest, larger and turning, then put it back.",
+    "A new body story starts from its own starter: new.mjs <key> --body writes five short chapters (the scan as the tracer spreads, twelve organs coming in, digestion alone, the heart brought out, then explore) and a Body tab.",
+    "Pointing at an organ names it, pressing selects it, and a shared room sees the same selection.",
+    "No existing story changed; each keeps its own body and organs for now."
+  ],
+  "test": [
+    "Every existing story's build unchanged byte for byte (31 builds), the body parts' own test (47 checks: the scan and all thirty organs the same as lbi's and micro's to the last byte, seeking, pairs, picks), the starters' test and a body story made, built and loaded with its panels painted.",
+    "The review's six low findings fixed before the release: shorter loading steps, the figure's named points kept, every pair brought out from the same side, room values the story cannot show ignored."
+  ],
+  "untested": [
+    "A body story's frame time in a headset, with all organs, one system alone and an organ brought out.",
+    "The Body tab, pressing an organ with a hand and how the ghosts look in a headset.",
+    "The body story's sound cues (unheard)."
+  ]
+}

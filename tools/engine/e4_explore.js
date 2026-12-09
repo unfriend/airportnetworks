@@ -1226,3 +1226,85 @@ function choosePick(p) {
   if (typeof sfxAct === 'function') sfxAct('pick', p.prot, null);
   renderAll();
 }
+//#part bodyOk
+// ======================================================== THE BODY TAB (S3) ==
+// (S3, 9 December 2026; tools/engine/SPEC.md, "The body (S3)") a body story's Body tab, the group @body-pane: one body
+// system shown alone (chips: All and each system the story's organs belong to, in its colour), the story's switches as field
+// rows (the scan, an organ brought out), the organ selected and how to select one, and the organs picked, pointed at and
+// pressed (four pick parts in place of @explore-std's stubs, which the story drops: -STEP -pickWith -pickPos -pickText
+// -choosePick, writing its STEP). Its fields, each optional (the tab shows a control only where its field is in XDEF):
+// bodySys (str: a system's key, '' none; param v => ({ <set>_sys: BODYK.sysIx(v) })), bodySel (int: an organ, its number in
+// the story's list, -1 none; param '<set>_sel'), bodyScan (bool, a switch: the scan shown; param '<set>_scan') and bodyFocus
+// (bool, a switch: the selected organ brought out; param '<set>_focus'), all outcomes, so a shared room sees one view and one
+// selection. One body set a story's tab: the first set of SET_ORDER that is one (bodySet). The rows' words are the engine's,
+// in English (as the Cell and Protein tabs'), the systems' names BODYK's
+// bodyOk: the tests of the Body tab's fields, for XDEF's ok: a system's key ('' none), an organ's number (-1 none). They
+// cannot know the story's list (XDEF is read before the set is made): a system none of its organs belongs to, or a number
+// past its last organ, passes here and counts as none in the set and in bodyRows; a story's own ok may narrow them (ok: v =>
+// bodyOk.organ(v) && v < YOURKEY_DATA.facts.organs)
+const bodyOk = { sys: s => s === '' || BODYK.sysIx(s) >= 0, organ: i => i >= -1 && i < 256 };
+//#part bodyOf
+// (S3) the body set the Body tab drives: the first of SET_ORDER that is a body set -> its bodyv (bodySet), or null
+const bodyOf = () => { for (const k of SET_ORDER) { const s = GL.sets && GL.sets[k]; if (s && s.bodyv) return s.bodyv; } return null; };
+//#part bodyPress
+// (S3) a system's chip pressed: that system shown alone, or all again when it was ('' for All), set by hand
+function bodyPress(q) {
+  const v = bodyOf();
+  xSet('bodySys', X.bodySys === q ? '' : q, true);
+  if (v && typeof sfxAct === 'function') sfxAct('step', v.key, null);
+  renderAll();
+}
+//#part bodyRows
+// (S3) the Body tab's rows, for PANES: { organs: bodyRows } (or () => [...bodyRows(), ...rows of the story's own]): the
+// systems as chips where XDEF has bodySys (All, then each the story's organs belong to, in its colour), the fields bodyScan
+// and bodyFocus as field rows where XDEF has them, then the organ selected (its name and what it does, its system, a pair
+// said), else how to select one. Read as the set reads them: a system none of the story's organs belongs to is none (All
+// lit), an organ's number outside the list none
+function bodyRows() {
+  const v = bodyOf();
+  if (!v) return [{ sub: 'The body is being made...', px: 24, lh: 34, lines: 2 }];
+  const out = [], sys = v.systems(), on = sys.some(s => s.key === X.bodySys) ? X.bodySys : '';
+  if (xOf('bodySys')) out.push({ head: 'Show one system', chips: [{ id: 'body:all', label: 'All', on: !on, act: () => bodyPress('') }]
+    .concat(sys.map(s => ({ id: 'body:' + s.key, label: s.name, on: on === s.key, col: s.hex, act: () => bodyPress(s.key) }))), px: 22, h: 46, gap: 12 });
+  for (const f of ['bodyScan', 'bodyFocus']) if (xOf(f) && TOGGLE[f] !== undefined) out.push({ field: f });
+  const i = xOf('bodySel') ? X.bodySel : -1, o = i >= 0 && i < v.n ? v.L[i] : null;
+  if (o) {
+    out.push({ sub: `Selected: ${o.name} - ${o.what}`, px: 22, lh: 30, lines: 3, gap: 4 });
+    out.push({ sub: `${v.sysName(i)}${o.pair ? '. Two of them, left and right' : ''}.`, px: 22, lh: 30, lines: 1, gap: 12 });
+  } else out.push({ sub: xOf('bodySel') ? 'Point at an organ for its name; press it to select it.' : 'Point at an organ for its name.', px: 22, lh: 30, lines: 2, gap: 12 });
+  return out;
+}
+//#part bodySig
+// (S3) the story's pickSig (pickMemo, e5_xr.js): what a pick reads beyond the ray and the sets' matrices (the scene on show,
+// the body set's own: the organs shown, the system, the selected organ and how far it is brought out), so a still ray over a
+// still body is not tested again each frame; no body set yet: test the ray. A story with a pickSig of its own drops it
+// (-bodySig) and calls bodyOf().sig(out) in its own
+function pickSig(out) { const v = bodyOf(); if (!v) return false; out.push(X.scene); v.sig(out); }
+//#part pickWith~5
+// (S3) what a ray (a THREE.Raycaster in world coordinates) points at among the organs on show in explore mode ({ body, i (an
+// organ, its number in the story's list), c (its copy: 1 a pair's second) }), or null; no ray distance (the headset's tip
+// keys on the pick's JSON: S1's reason)
+function pickWith(rc) {
+  const v = bodyOf();
+  if (!v || APP.mode !== 'explore' || X.scene !== v.key) return null;
+  const h = v.hit(rc);
+  return h ? { body: v.key, i: h.i, c: h.c } : null;
+}
+//#part pickPos~5
+// (S3) where a pick is, in its set's own frame (the headset's ray and tip): its organ's middle (its first copy's)
+function pickPos(p) { return p && p.body ? GL.sets[p.body].bodyv.pos(p.i) : null; }
+//#part pickText~5
+// (S3) a pick's tip: the organ's name, then what it does and its system
+const pickText = p => {
+  if (!p || !p.body) return ['', ''];
+  const v = GL.sets[p.body].bodyv, o = v.L[p.i];
+  return o ? [o.name, `${o.what} · ${v.sysName(p.i)}`] : ['', ''];
+};
+//#part choosePick~5
+// (S3) a pick clicked or pressed: its organ selected (bodySel, by hand), or none when it was
+function choosePick(p) {
+  if (!p || !p.body || !xOf('bodySel')) return;
+  xSet('bodySel', X.bodySel === p.i ? -1 : p.i, true);
+  if (typeof sfxAct === 'function') sfxAct('pick', p.body, null);
+  renderAll();
+}
