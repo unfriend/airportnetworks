@@ -2,7 +2,7 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (19.8 KB)
-- 215: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (29.8 KB)
+- 215: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (29.9 KB)
 - 482: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
 - 522: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
 - 594: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
@@ -329,7 +329,7 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   panel lines named, `data-line`; its pulses and snaps kept as code; its sound cues now listed the data's first, then the code's,
   so an older hello copy's `cues` edits, kept by place, are dropped by their `was`), and airports in step 18 (97 placed
   events; what it works out stays code, its own `cam` and `buildCamera`). Every other story keeps its timeline as code, unchanged.
-  Both templates (`tools/packages/template/`, `template-globe/`) start on the data since 7 December 2026 (a `timeline.json`
+  Both templates (`tools/packages/template/`, `template-globe/`; the network template `template-net/` too, V3) start on the data since 7 December 2026 (a `timeline.json`
   each, an empty code argument; their timed state, pictures and panel the same as before: `tools/engine/SPEC.md`, "The
   templates"), so a story made from either does.
   Proof: hello's timed parts exactly as before, `same` 0.00% at every paused moment, `panelsame` 0; tests `node

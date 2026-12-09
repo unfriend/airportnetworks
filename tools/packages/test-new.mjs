@@ -13,16 +13,20 @@
 //   @story-std) and its TIMELINE holds; the build refusing chapters that end after the narration's last pair and a
 //   timeline without the narration, each saying what to write;
 // - from the globe template (--globe --set world): the same, no earth left, the globe's places the data's;
+// - (V3) from the network template (--net --set web): the same, no net left, needs the network parts' floor (PART_FLOOR's
+//   netSet: above the shell's release, index.html's stamp, until V3's release stamps it), main.js taking the network's parts (netGen, @netset,
+//   @netview-pane) and the Network tab as PANES' function (netRows), the data's recipe netGen's options, its test passing;
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
 //   built and listed (the set's name is never a name the code binds; the review of F5);
-// - (browser) check.mjs --load on both: loaded, played, explored, the headset's panel painted; skipped with --no-browser.
+// - (browser) check.mjs --load on each: loaded, played, explored, the headset's panel painted; skipped with --no-browser,
+//   and for a story whose needs are above this shell (the network story before V3's release: said, not failed).
 // usage: node tools/packages/test-new.mjs [--no-browser]   (exits 1 on a failure, a throw too; its made-up app in the
 // temporary folder, removed when every check passed, else kept and named)
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { shellRelease } from '../lib/shell.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 let bad = 0, checks = 0;
@@ -41,6 +45,8 @@ fs.mkdirSync(path.join(R, 'packages'));
 // stamped, whose page holds no needs, so no ceiling then)
 const shell = shellRelease(ROOT), ceiling = shell === null ? Infinity : shell;
 const has = k => fs.existsSync(path.join(R, 'packages', k));
+// (V3) the network parts' floor: a --net story's needs, which may be above this shell until V3's release
+const { PART_FLOOR } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = PART_FLOOR.netSet;
 const textOf = dir => { const out = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|mjs|json)$/.test(e.name) && !['program.json', 'shape.json'].includes(e.name)) out.push([path.relative(dir, p), fs.readFileSync(p, 'utf8')]); } })(dir); return out; };
 
 // ---- refused, nothing written
@@ -65,7 +71,8 @@ ok(fs.readdirSync(path.join(R, 'packages')).length === 0, 'the refused runs wrot
 
 // ---- one from each template
 const made = [];
-for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial network'], 'trialn', 'TRIALN_DATA', 'orb'], ['globex', ['--globe', '--set', 'world'], 'world', 'GLOBEX_DATA', 'earth']]) {
+for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial network'], 'trialn', 'TRIALN_DATA', 'orb'], ['globex', ['--globe', '--set', 'world'], 'world', 'GLOBEX_DATA', 'earth'],
+  ['netx', ['--net', '--set', 'web'], 'web', 'NETX_DATA', 'net']]) {
   const r = node([NEW, key, ...extra, '--root', R, '--build']), pkg = path.join(R, 'packages', key), src = path.join(pkg, 'src');
   ok(r.code === 0 && /^wrote \S*packages\/\w+\/: story\.json \(needs \d+: the lowest the template's parts allow\)/m.test(r.out) && new RegExp(`wrote \\S*packages/${key}/main\\.js`).test(r.out) && /packages\/index\.json written/.test(r.out), `${key}: written, built and listed (--build)`, r.out);
   if (!has(key)) continue;
@@ -73,7 +80,11 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   const sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8'));
   // (338: the template's plumbing is the standard story and explore mode's parts since F3, tools/engine/story.mjs STD_PARTS;
   // 341: its controls described once in XDEF since F4, CTL_PARTS)
-  ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= ceiling, `${key}: story.json's key, list, engine and needs (341 to ${shell === null ? 'any: index.html never stamped' : shell})`, JSON.stringify(sj));
+  // (V3: a network story needs the network parts' floor, NETF, which is above this shell until V3's release stamps it; a copy
+  // never stamped holds no needs, so no ceiling then)
+  const top = key === 'netx' ? Math.max(ceiling, NETF) : ceiling;
+  ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= top, `${key}: story.json's key, list, engine and needs (341 to ${top === Infinity ? 'any: index.html never stamped' : top})`, JSON.stringify(sj));
+  ok(key !== 'netx' || sj.needs === NETF, `${key}: needs the network parts' floor (PART_FLOOR.netSet, ${NETF})`, sj.needs);
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);
@@ -88,6 +99,16 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   ok(new RegExp(`^const ${data} = \\(\\(\\) => \\{$`, 'm').test(T('sets/data.js')) && new RegExp(`^if \\(typeof module !== 'undefined'\\) module\\.exports = ${data};$`, 'm').test(T('sets/data.js'))
     && new RegExp(`^const FACTS = ${data}\\.facts;$`, 'm').test(T('engine/e3_story.js')) && /\$\{[^}]*FACTS\./.test(T('engine/e3_story.js')), `${key}: the data ${data} with its export line, read as FACTS and quoted in the text`);
   ok(key !== 'globex' || /places: GLOBEX_DATA\.places/.test(T('engine/e2_scene.js')), `${key}: the globe's places are the data's`);
+  // (V3) the network story: its options NET the data's recipe, its set on netSet and netPrep, main.js taking the network's
+  // parts and the Network tab (PANES' function netRows), the set's params renamed in XDEF's sliders and STEP
+  if (key === 'netx') {
+    const uses = [...M.matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/));
+    ok(/^const NET = \{ gen: NETX_DATA\.gen,/m.test(T('engine/e2_scene.js')) && /^SETS\.web = K => netSet\(K, NET, 'web'\);$/m.test(T('sets/web.js')) && /^SETS\.web\.prep = \(\) => netPrep\(NET\);/m.test(T('sets/web.js')),
+      `${key}: NET the data's recipe, SETS.web on netSet and netPrep`);
+    const miss = ['netGen', 'NETK', 'NETVS', 'NETD', 'NETV', 'netSet', 'netPrep', 'netRows', 'netPress', 'pickWith~2', 'choosePick~2'].filter(n => !uses.includes(n));
+    ok(!miss.length && /network: netRows/.test(T('engine/e4_explore.js')) && /param: 'web_node'/.test(T('engine/e4_explore.js')) && /'web_la', 'web_lb', 'web_sel', 'web_view'/.test(T('engine/e4_explore.js')),
+      `${key}: main.js takes the network's parts (netGen, @netset, @netview-pane), PANES.network is netRows, the params renamed (web_node, web_la ...)`, miss.join(' '));
+  }
   let b = node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']);
   ok(b.code === 0 && /is up to date/.test(b.out) && /byte for byte/.test(b.out), `${key}: the build's --check passes`, b.out);
   b = node([path.join(src, 'build.mjs'), '--root', ROOT]);
@@ -141,6 +162,10 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
 // (browser) the story loads, plays, explores, and its headset panel paints
 if (!process.argv.includes('--no-browser')) {
   for (const key of made) {
+    // (V3: a story needing a shell above this one is refused by it: said, not failed; tools/packages/check.mjs --load on a
+    // copy whose sw.js says that release meanwhile, or after the release)
+    const need = JSON.parse(fs.readFileSync(path.join(R, 'packages', key, 'story.json'), 'utf8')).needs;
+    if (shell !== null && need > shell) { console.log(`(${key} needs ${need}, this shell is ${shell}: its check.mjs --load waits for that release)`); continue; }
     const r = node([path.join(here, 'check.mjs'), path.join(R, 'packages', key), '--load'], { timeout: 280000 });
     ok(r.code === 0 && new RegExp(`loaded ${key} on a desktop page: \\d+ s of story, played, explored; the headset's panel painted [2-9]`).test(r.out), `${key} (browser): check.mjs --load passes, the headset's panel painted`, r.out);
   }

@@ -11,12 +11,12 @@
 - 252: The rules a package keeps (0.5 KB)
 - 260: The app's own stories as packages (v185) (3.9 KB)
 - 298: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 380: Writing one (18.5 KB)
-  - 391: The template (`tools/packages/template/`) (5.3 KB)
-  - 446: The example (`packages/hello/`) (3.1 KB)
-  - 479: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 502: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 531: Checking one (`tools/packages/check.mjs`) (3.7 KB)
+- 380: Writing one (18.8 KB)
+  - 391: The template (`tools/packages/template/`) (5.6 KB)
+  - 447: The example (`packages/hello/`) (3.1 KB)
+  - 480: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 503: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 532: Checking one (`tools/packages/check.mjs`) (3.7 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -391,6 +391,7 @@ molInstanced` on the package's `e2_scene.js` `//#use` line). Credit each entry a
 ### The template (`tools/packages/template/`)
 
 A globe story starts from `tools/packages/template-globe/` instead (its `README.md`); it uses the shared globe parts and needs shell 320 (`tools/engine/SPEC.md`, "The globe parts"; `tools/packages/AUTHORING.md` 13).
+A network story starts from `tools/packages/template-net/` (V3, 9 December 2026: `new.mjs <key> --net`; a network made from a seed on the shared network viewer, the Network tab; needs V3's release, 347 until it is known: `tools/engine/SPEC.md`, "Network stories (V3)"; `tools/packages/AUTHORING.md` 14).
 
 Copy it to `packages/<key>/src/`, write `packages/<key>/story.json` and `README.md`, then `node
 packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:

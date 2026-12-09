@@ -96,6 +96,9 @@ export const GROUPS = {
   // e2_scene: the network viewer itself (V1), 4 parts: what may be drawn, labels in batches, a pack drawn (NETD) and the
   // live viewer (NETV: its loading, the card, the tip, picking and pressing through hooks); needs @netview-data
   netview: { area: 'e2_scene', text: '//#use DRAW LABELD NETD NETV' },
+  // e2_scene: a network as a story's set (V3, 9 December 2026), 5 parts: its own view, the headset eye's projection, the set
+  // on the viewer (seekable: its layouts blended by its params) and its making in the load's steps; needs @netview and netGen
+  netset: { area: 'e2_scene', text: '//#use netView0 netEyeP11 netSet netPrepRead netPrep' },
   // e3_story: the standard story (F3, 8 December 2026), 64 parts: the chapters from the timeline's data and the
   // narration's timing, the timeline file's too (tlNarration, F6: with no recording yet the story's own clock, a voice's
   // once tools/voice/narrate.mjs has written it there), the params at rest and keyed, the views, the camera, the labels,
@@ -133,6 +136,15 @@ export const GROUPS = {
     '// nothing to pick: a story with things to pick drops these four (-pickWith -pickPos -pickText -choosePick), writing its own',
     '//#use pickWith pickPos pickText choosePick',
     '//#use _rc pickAt bindCanvas',
+  ].join('\n') },
+  // e4_explore: a network story's Network tab (V3, 9 December 2026), 17 parts: the viewer's controls as the panes' rows, its
+  // sliders and tests for XDEF, explore mode's view and selection, the card's switch, the signature, and the network picked and pressed
+  // (four parts in place of @explore-std's stubs, which the story drops with STEP: -STEP -pickWith -pickPos -pickText
+  // -choosePick); before the story's XDEF, which takes NETNUM and netOk
+  'netview-pane': { area: 'e4_explore', text: [
+    '//#use NETP NETPD NETNUM netOk netOf netViewX netSelX netSelSetX netCardX netPress netRows netSig',
+    '// the network picked, pointed at and pressed, in place of the four stubs',
+    '//#use pickWith~2 pickPos~2 pickText~2 choosePick~2',
   ].join('\n') },
 };
 

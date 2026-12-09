@@ -1666,8 +1666,11 @@ void main() {
 // bench measures them, DRAWING.md): sharp, the sharp pictures kept on the chip near the eye at once (sharpPx a side, their
 // atlas 2,048 x 1,024 for 32 of 256 px, about 11 MB with its levels; 32, not 64: they draw over their thumbnails, and the
 // meme set's near view already kept the Quest 3's GPU 96 to 97 % busy without them, bench job 20261207-125528-muzo);
-// names, the nodes near the eye named at once.
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24 };
+// names, the nodes near the eye named at once. V3 (9 December 2026; the owner: "Real spheres"): netBalls, a network of at
+// most so many nodes drawn as real spheres (NETV's choice, NETD's balls: 80 triangles a node past 500 nodes, 320 up to
+// them; 2,000 at 80 triangles is 160,000, where drawlab held 10,000 such spheres on a Quest 3), netBallsMax, the most a
+// story or a pack's hint (nodeBalls) may ask for (10,000: drawlab's spheres80; NETD's over() names a count past it).
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24, netBalls: 2000, netBallsMax: 10000 };
 //#part NETD
 // ========================================================= NETWORK LOOK ==
 // A network pack (NETK.load) drawn (tools/nets/SPEC.md, "NETD"): its nodes as pictures (opaque squares written to depth,
@@ -1692,7 +1695,8 @@ const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, 
 //   the ribbons), ribbon ([width, least pixels]: [0.004, 1.5], the width in the world's units, so metres in a headset),
 //   sharp ({ get: i -> a Promise of node i's picture (a Blob) or null, n (DRAW.sharp), px (DRAW.sharpPx), min (48: drawn
 //   pixels from which a near node asks for it), retry (10,000: ms after which one that could not be read is asked again) }), names (i -> node i's name: the near names), labels ({ h, near } in the
-//   group's units: a label's height and the distance past which it grows, [0.012, 0.35]) }
+//   group's units: a label's height and the distance past which it grows, [0.012, 0.35]), balls (V3: true, its nodes drawn
+//   as real spheres wherever they would be discs: no picture pages drawn and not the glow look; NETV says when) }
 // net: { group (add it to the scene; NETD fits the layout inside it), update(now, camera) each frame, layout(l, now, secs),
 //   links(k), filter({ on, sel, hide }), select(nodes), pick(origin, dir, r), hover(origin, dir, now, r), hoverAt(i),
 //   sharp(on), names(on), axes(list), axesOn(on), labelSize(h, near), hidden(i), kinds(), stats(), brief() (a few counts for a signature read each
@@ -1700,7 +1704,24 @@ const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, 
 //   read, from the first update on), dispose(), look(l), size(i), gliding(), moved() (V1b: a count that grows whenever it
 //   moves or adds something under its group, the fit's place in each frame of a glide and its last, the thick links made or
 //   dropped, a labels' page made: a host whose walk of the scene must be told compares it each frame, as NETV does for the
-//   studio's touch) }. P comes from NETK.load; a pack fetched from elsewhere is loaded with { verify: true }.
+//   studio's touch), V3's layoutAt(a, b, x), blending(), place(i, out) and fade(a) (below) }. P comes from NETK.load; a pack
+//   fetched from elsewhere is loaded with { verify: true }.
+// The balls (V3, 9 December 2026; tools/nets/SPEC.md, "The balls"): with o.balls, the nodes that would be discs are real
+//   spheres, one instanced draw of an indexed icosphere (320 triangles up to 500 nodes, 80 past them), each at its node's
+//   place (gliding as the points glide), its diameter its node's as a disc's (uNode by its size, through the fit; never
+//   held to the chip's largest point, so the pick's capped ball is left out for them), its colour its node's, lit as
+//   BALLD's balls (the same light), opaque and written to depth with no discard (a dithered twin only while fade is under
+//   1). Hit, hover and select are the points': the same pick grid and ball, the same marks and ribbons; mode() 'balls'.
+// layoutAt(a, b, x) (V3): layouts a and b blended at x (0 to 1), held, no glide: what a story's seekable network (netSet)
+//   asks for at its time, the same whatever came before; the nodes drawn at the mix on the chip (uMix), b's places brought
+//   into a's fit, so each node stands at the mix of where each layout's own fit draws it (the network keeps its size); only
+//   a layout not already in place is sent again. At an end (x 0: a alone; x 1: b alone) it stands as
+//   layout(l) leaves it once its glide ends: picked, named, its labels shown; between, it is moving as a glide is (no pick,
+//   no hover, no names or labels: gliding() and blending() true). layout(l) after it glides from where it stands.
+//   place(i, out): node i where it is drawn now, in the layout's units (a blend's: layout a's, b's brought into its fit; out a
+//   Vector3). fade(a) (V3): the whole network
+//   faded by a (a story's set coming and going): the links, ribbons, glows and marks by their brightness, the balls by a
+//   dither, the points (pictures and discs) and the labels hidden below a half; -> a
 // look(l) (NA, 8 December 2026; tools/nets/SPEC.md, "The look"): l's fields, each optional, changed in place (uniforms,
 //   and only the thick links' own draw made or dropped), never a remake: node (the nodes' size, a factor on o.node), nodeB
 //   (their brightness, a factor on their colour; the glow look's on its glow; a selection's marks keep theirs), pics (the
@@ -1849,6 +1870,51 @@ void main() {
   p.xyz += s * (position.y * 0.5 * uPx * max(-p.z, 1e-4) / (uHalfH * projectionMatrix[1][1]));
   vC = c.a > 0.5 ? c.rgb : uCol; gl_Position = projectionMatrix * p;
 }`;
+  // the balls (V3): an icosphere of radius 1 at each node (an instance a node: iPos gliding to iTo by uMix, iCol, iSize,
+  // the twins of the points' own arrays), its diameter the node's as a disc's (uNode by its size, through the fit), a hidden
+  // node (size below 0) put outside the view; lit as BALLD's balls (its light in the eye's frame, the same numbers), opaque.
+  // Far away a sphere is drawn no smaller than 0.8 px in radius (its 80 or 320 triangles' outline still holds a pixel's
+  // centre wherever it falls: no shimmer of a sub-pixel sphere), as a disc is drawn no smaller than 1 px; near, as large as
+  // it is (no cap: a real sphere). FADE (the twin while the set fades, fade): a 4 x 4 dither shows that share of its pixels
+  const BALL_V = `
+attribute vec3 iPos, iTo; attribute vec4 iCol; attribute float iSize;
+uniform float uMix, uFit, uHalfH; uniform vec2 uNode; uniform vec3 uCol;
+varying vec3 vC, vN, vP;
+void main() {
+  if (iSize < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vC = iCol.a > 0.5 ? iCol.rgb : uCol;
+  vec3 c = mix(iPos, iTo, uMix); float r = 0.5 * mix(uNode.x, uNode.y, iSize) / uFit;
+  float px = r * length(modelViewMatrix[0].xyz) * uHalfH * projectionMatrix[1][1] / max(-(modelViewMatrix * vec4(c, 1.0)).z, 1e-4);
+  vec4 mv = modelViewMatrix * vec4(c + position * (r * max(1.0, 0.8 / max(px, 1e-6))), 1.0);
+  vN = normalMatrix * position; vP = mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`;
+  const BALL_F = `uniform float uB, uFade; varying vec3 vC, vN, vP;
+float netB2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+vec3 balShade(vec3 c, vec3 n, float nv) {
+  vec3 L = normalize(vec3(-0.45, 0.6, 0.66));
+  float diff = max(dot(n, L), 0.0), spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 28.0), rim = pow(1.0 - nv, 2.0);
+  return c * (0.42 + 0.62 * diff) * (0.78 + 0.22 * nv) + 0.22 * spec + 0.18 * rim * c;
+}
+void main() {
+#ifdef FADE
+  vec2 a = gl_FragCoord.xy; if (netB2(0.5 * a) * 0.25 + netB2(a) + 1.0 / 32.0 >= uFade) discard;
+#endif
+  vec3 n = normalize(vN); float nv = max(dot(n, normalize(-vP)), 0.0);
+  gl_FragColor = vec4(balShade(vC, n, nv) * uB, 1.0);
+}`;
+  // (an indexed icosphere of radius 1, its normals its positions: BALLD's, detail 1 (42 corners, 80 triangles) or 2 (162, 320))
+  const ICO = {};
+  function ico(detail) {
+    if (ICO[detail]) return ICO[detail];
+    const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; });
+    let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    for (let d = 0; d < detail; d++) {
+      const mid = new Map(), m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (!mid.has(k)) { const v = [0, 1, 2].map(i => V[a][i] + V[b][i]), l = Math.hypot(v[0], v[1], v[2]); V.push(v.map(x => x / l)); mid.set(k, V.length - 1); } return mid.get(k); };
+      F = F.flatMap(([a, b, c]) => { const ab = m(a, b), bc = m(b, c), ca = m(c, a); return [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]; });
+    }
+    return (ICO[detail] = { pos: new Float32Array([].concat(...V)), idx: new Uint16Array([].concat(...F)), tris: F.length, detail });
+  }
 
   function make(P, o) {
     o = o || {};
@@ -1856,6 +1922,7 @@ void main() {
     const B = Object.assign({}, typeof DRAW === 'object' ? DRAW : {}, o.budget || {});
     const cap = r ? caps(r) : { maxPt: 64 }, pics = P.pic && P.head.pics && P.head.pics.pages ? P.head.pics : null;
     const tgt = (o.look || 'pictures') === 'pictures' && pics && o.pages ? target(cap) : null;
+    const ballsOn = !!o.balls && !tgt && o.look !== 'glow';   // (V3: the nodes that would be discs drawn as spheres)
     const lodMax = pics ? Math.max(0, Math.log2(pics.px / 4)) : 0;
     // the draw order: the nodes on each page together (page by page), then those without a picture
     const ord = new Uint32Array(n), at = new Uint32Array(n), pages = [];
@@ -1878,6 +1945,9 @@ void main() {
     const put = (dst, l) => { const s = lay(l); for (let j = 0; j < n; j++) { const i = ord[j]; dst[3 * j] = s[3 * i]; dst[3 * j + 1] = s[3 * i + 1]; dst[3 * j + 2] = s[3 * i + 2]; } };
     let cur = Math.max(0, Math.min(P.layouts.length - 1, o.layout | 0));
     put(posA, cur); toA.set(posA);
+    let posL = cur, toL = cur, toIn = -1;   // (V3: the layout each holds, -1 a glide's or a blend's mix; toIn the layout whose fit
+    // toA's places were brought into for a blend, -1 its own; layoutAt sends only what changed)
+    let bA = -1, bB = -1, bX = 0, FA = 1;   // (V3: a blend held, layoutAt's a, b and mix (bX 0: none); the fade, fade(a))
     for (let j = 0; j < n; j++) { const i = ord[j]; colA.set(P.col.subarray(4 * i, 4 * i + 4), 4 * j); sizeA[j] = P.size[i]; picA[j] = pics && P.pic[i] !== NONE ? P.pic[i] % pics.per : -1; }
     // (each node's own size kept: a hidden node's is -1 while hidden, filter; hid a byte a node, in the pack's order, which
     // the pick grid leaves out)
@@ -1919,7 +1989,21 @@ void main() {
     const base = o.order | 0;
     for (const pg of pages) { pg.obj = obj(geo(pg.start, pg.count), disc, base + pg.p); pg.mat = null; }
     const glowAll = o.look === 'glow' ? mat(DOT_V, GLOW_F, { uK: { value: 1.6 }, uA: { value: o.glowA === undefined ? 0.8 : o.glowA } }, add) : null;
-    const restObj = rest.count ? obj(geo(rest.start, rest.count), glowAll || disc, base + pages.length) : null;
+    // (V3) the balls: their instanced attributes the twins of the points' (the same arrays, each sent with its twin: dirty),
+    // one draw in the discs' place; a dithered twin of their material while the set fades (FA under 1), both compiled by prep
+    const TW = new Map(), FADE = { value: 1 };
+    const dirty = a => { a.needsUpdate = true; const t = TW.get(a); if (t) t.needsUpdate = true; };
+    let ballM = null, ballFM = null, ballI = null;
+    function ballObj() {
+      const I = ballI = ico(n <= 500 ? 2 : 1), g = new T.InstancedBufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(I.pos, 3)); g.setIndex(new T.BufferAttribute(I.idx, 1));
+      for (const [k, a] of [['iPos', aPos], ['iTo', aTo], ['iCol', aCol], ['iSize', aSize]]) { const x = new T.InstancedBufferAttribute(a.array, a.itemSize, a.normalized); g.setAttribute(k, x); TW.set(a, x); }
+      g.instanceCount = n;
+      ballM = mat(BALL_V, BALL_F, { uFade: FADE }); ballFM = mat(BALL_V, BALL_F, { uFade: FADE }, { defines: { FADE: '' } });
+      const x = new T.Mesh(g, ballM); x.frustumCulled = false; x.renderOrder = base + pages.length; inner.add(x);
+      return x;
+    }
+    const restObj = rest.count ? (ballsOn ? ballObj() : obj(geo(rest.start, rest.count), glowAll || disc, base + pages.length)) : null;
     // the links' kinds (step 17: the pack's k and kinds; a pack without them, one kind): each kind's links strongest first
     // (the pack's order kept: a counting sort), so the drawn ones are shared among the kinds switched on, the strongest of
     // each, and one kind's weights never crowd out another's
@@ -2070,6 +2154,11 @@ void main() {
       inner.scale.setScalar(s); inner.position.set(-(f.c[0] + (g.c[0] - f.c[0]) * x) * s, -(f.c[1] + (g.c[1] - f.c[1]) * x) * s, -(f.c[2] + (g.c[2] - f.c[2]) * x) * s); U.uFit.value = s;
       mvN++;
     };
+    const fits = [], fitOf = l => fits[l] || (fits[l] = fit(l));   // (V3: each layout's fit once, for a blend each frame)
+    // (V3) layout b's places brought into layout a's fit, in draw order: drawn with a's fit they stand where b's own fit puts
+    // them, so a blend mixes the places as each layout is drawn and the network keeps its size half way (a's 300-node ring is
+    // 95 units across, its springs 15: mixing the raw places and the two fits drew it twice as large half way)
+    const putIn = (dst, b, a) => { const s = lay(b), fb = fitOf(b), fa = fitOf(a), k = fb.s / fa.s; for (let j = 0; j < n; j++) { const i = ord[j]; for (let c = 0; c < 3; c++) dst[3 * j + c] = (s[3 * i + c] - fb.c[c]) * k + fa.c[c]; } };
     let F = fit(cur);
     place(F, F, 0);
     // (the marks placed where their nodes are now: the selected ones, at most MK - 1, then the hovered one; nothing made, as
@@ -2113,7 +2202,7 @@ void main() {
       let cnt = 0, ch = false;
       for (let i = 0; i < n; i++) { const v = h && h[i] ? 1 : 0; if (v !== hid[i]) { hid[i] = v; ch = true; } cnt += v; }
       hidAny = cnt > 0; hidN = cnt;   // (counted here, once a filter: stats() and brief() only read it)
-      if (ch) { hidVer++; for (let j = 0; j < n; j++) sizeA[j] = hid[ord[j]] ? -1 : size0[j]; aSize.needsUpdate = true; if (hov >= 0 && hid[hov]) { hov = -1; } nearT = -1; }
+      if (ch) { hidVer++; for (let j = 0; j < n; j++) sizeA[j] = hid[ord[j]] ? -1 : size0[j]; dirty(aSize); if (hov >= 0 && hid[hov]) { hov = -1; } nearT = -1; }
       relink();
       select(sel);
       return drawn;
@@ -2130,7 +2219,7 @@ void main() {
     // from the camera it was given; 0 until then)
     let eyeK = 0;
     function pick(origin, dir, rr) {
-      if (glide || dead) return -1;
+      if (glide || bX > 0 || dead) return -1;
       inner.updateWorldMatrix(true, false);
       M4.copy(inner.matrixWorld).invert();
       V1.copy(origin).applyMatrix4(M4); V2.copy(origin).add(dir).applyMatrix4(M4).sub(V1);
@@ -2142,7 +2231,8 @@ void main() {
       // or the look's: its ball no larger than three quarters of that drawn at its distance from the eye (the eye of the last
       // update), so a ray beside a capped picture does not pick it; met outside that, the ray tried again with that smaller
       // ball (every node beyond it is drawn at least as large), at most three nodes tried; nothing made)
-      for (let t = 0; h.i >= 0 && camL && eyeK > 0; t++) {
+      // (V3: a ball is drawn as large as it is, however near: no such cap for the balls)
+      for (let t = 0; h.i >= 0 && camL && eyeK > 0 && !ballsOn; t++) {
         const s = at[h.i], x = posA[3 * s], y = posA[3 * s + 1], z = posA[3 * s + 2];
         const rc = 0.75 * cap.maxPt * Math.hypot(x - camL.x, y - camL.y, z - camL.z) / eyeK;
         if (rc >= rad) break;   // (drawn as large as its ball there)
@@ -2154,7 +2244,7 @@ void main() {
       return h.i;
     }
     function hover(origin, dir, now, rr) {
-      if (glide) { if (hov >= 0) { hov = -1; marks(); } return -1; }
+      if (glide || bX > 0) { if (hov >= 0) { hov = -1; marks(); } return -1; }
       if (hovT >= 0 && now - hovT < 0.1) return hov;
       hovT = now;
       const h = origin ? pick(origin, dir, rr) : -1;
@@ -2163,19 +2253,21 @@ void main() {
     }
     // (the hover mark on node i, or none (-1), from the caller's own pick: the studio's page pointer and two hands, each
     // picked at its own pace, mark one node; none while positions glide)
-    function hoverAt(i) { const h = !glide && !dead && Number.isInteger(i) && i >= 0 && i < n && !hid[i] ? i : -1; if (h !== hov) { hov = h; marks(); } return hov; }
+    function hoverAt(i) { const h = !glide && !(bX > 0) && !dead && Number.isInteger(i) && i >= 0 && i < n && !hid[i] ? i : -1; if (h !== hov) { hov = h; marks(); } return hov; }
     // another layout: glide to it over secs (on the graphics chip: position to aTo by uMix), then the new positions kept.
     // Chosen while gliding: it glides on from where the nodes are. Its pick grid is built now (once a layout)
     function layout(l, now, secs) {
       l = Math.max(0, Math.min(P.layouts.length - 1, l | 0));
       let from = F;
-      if (glide) {
-        const x = U.uMix.value, g = glide;
+      // (from where the nodes are drawn: a glide's mix, or (V3) a blend's, layoutAt; the blend let go)
+      if (glide || bX > 0) {
+        const x = U.uMix.value, f0 = glide ? glide.from : fitOf(bA), f1 = glide ? glide.to : f0;   // (a blend's places all in a's fit)
         for (let j = 0; j < 3 * n; j++) posA[j] += (toA[j] - posA[j]) * x;
-        aPos.needsUpdate = true;
-        from = { s: g.from.s + (g.to.s - g.from.s) * x, c: [0, 1, 2].map(a => g.from.c[a] + (g.to.c[a] - g.from.c[a]) * x) };
+        dirty(aPos); posL = -1;
+        from = { s: f0.s + (f1.s - f0.s) * x, c: [0, 1, 2].map(a => f0.c[a] + (f1.c[a] - f0.c[a]) * x) };
       }
-      put(toA, l); aTo.needsUpdate = true; U.uMix.value = 0;
+      bA = bB = -1; bX = 0;
+      put(toA, l); dirty(aTo); toL = l; toIn = -1; U.uMix.value = 0;
       const G = fit(l);
       gridOf(l);
       glide = { from, to: G, l, t0: now || 0, secs: secs === undefined ? 1.5 : secs };
@@ -2189,8 +2281,61 @@ void main() {
     function step(now) {
       const g = glide, x = Math.min(1, Math.max(0, (now - g.t0) / g.secs)), e = x * x * (3 - 2 * x);
       U.uMix.value = e; place(g.from, g.to, e);
-      if (x >= 1) { posA.set(toA); aPos.needsUpdate = true; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); if (selN) ribFill(); thickFill(true); nearT = -1; axesAt = -2; }
+      if (x >= 1) { posA.set(toA); dirty(aPos); posL = toL; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); if (selN) ribFill(); thickFill(true); nearT = -1; axesAt = -2; }
       if (sel.length || hov >= 0 || mkO.visible) marks();
+    }
+    // (V3) layouts a and b blended at x, held (no glide): the nodes drawn at the mix (uMix), b's places brought into a's fit
+    // (putIn), so each node is drawn at the mix of where each layout's own fit puts it, and the network keeps its size;
+    // a layout sent to the chip only when not already in its array (a story's scrub moves x alone: a uniform a frame). At x
+    // 0 it stands as layout(a) leaves it at its glide's end, at 1 as layout(b) does; between, nothing is picked, hovered or
+    // named. The same (a, b, x) again changes nothing
+    function layoutAt(a, b, x) {
+      if (dead) return;
+      const L = P.layouts.length - 1, cl = l => Math.max(0, Math.min(L, l | 0));
+      a = cl(a); b = cl(b); x = typeof x === 'number' && x > 0 ? Math.min(1, x) : 0;
+      if (x >= 1) { a = b; x = 0; }
+      if (a === b) x = 0;
+      if (!glide && (x > 0 ? bX === x && bA === a && bB === b : !(bX > 0) && cur === a && posL === a)) return;
+      const was = !!glide || bX > 0;
+      let ch = false;
+      glide = null;
+      if (posL !== a) { put(posA, a); dirty(aPos); posL = a; ch = true; }
+      if (x > 0 && (toL !== b || toIn !== a)) { putIn(toA, b, a); dirty(aTo); toL = b; toIn = a; ch = true; }
+      gridOf(a);   // (its pick grid: built once a layout, ahead by prep)
+      U.uMix.value = x; cur = a; F = fitOf(a);
+      place(F, F, 0);
+      if (x > 0) { bA = a; bB = b; bX = x; hov = -1; if (!was) labelsOff(); }
+      else { bA = bB = -1; bX = 0; if (was) { nearT = -1; axesAt = -2; } }
+      if (ch || !was !== !(x > 0)) { if (selN) ribFill(); thickFill(false); }
+      if (sel.length || hov >= 0 || mkO.visible) marks();
+    }
+    // (V3) node i where it is drawn now, in the layout's units (a glide's or a blend's mix; a blend's in layout a's, b's
+    // places brought into its fit), into out (a Vector3) -> out
+    function nodePos(i, out) {
+      out = out || new T.Vector3();
+      if (!(i >= 0 && i < n)) return out.set(0, 0, 0);
+      const s = at[i], x = U.uMix.value;
+      return out.set(posA[3 * s] + (toA[3 * s] - posA[3 * s]) * x, posA[3 * s + 1] + (toA[3 * s + 1] - posA[3 * s + 1]) * x, posA[3 * s + 2] + (toA[3 * s + 2] - posA[3 * s + 2]) * x);
+    }
+    // (V3) the whole network faded by a (0 to 1; a story's set coming and going): the see-through parts by their alpha (the
+    // links, thick links, the glow look, the lit neighbours (nbO) and marks, additive; the selection's ribbons (selO, ribM),
+    // blended), the balls by a dither (their twin material), the points that cut (pictures, discs, the sharp pictures) and
+    // the labels hidden below a half; the kit's setAlpha hides the set's whole group under 0.003. Nothing made -> a
+    function fade(a) {
+      a = typeof a === 'number' && Number.isFinite(a) ? Math.min(1, Math.max(0, a)) : 1;
+      if (a === FA || dead) return FA;
+      FA = a;
+      lineA.value = linkA0 * LK.linkA * FA;
+      ribM.uniforms.uA.value = 0.9 * FA; glowM.uniforms.uA.value = 0.75 * FA; markM.uniforms.uA.value = FA;
+      if (glowAll) glowAll.uniforms.uA.value = (o.glowA === undefined ? 0.8 : o.glowA) * FA;
+      FADE.value = FA;
+      const on = FA >= 0.5;
+      if (ballsOn && restObj) restObj.material = FA < 1 ? ballFM : ballM;
+      else if (restObj && !glowAll) restObj.visible = on;
+      for (const pg of pages) pg.obj.visible = on;
+      if (shO) shO.visible = on && nearOn && shO.geometry.drawRange.count > 0;
+      if (LB) LB.group.visible = on;
+      return FA;
     }
     // ---- near the eye (step 17): every NEAR_S s (and at once after a glide or a filter) the nodes nearest the eye from the
     // pick grid (NETK's nearest: no walk of every node; 16 times as many as are named or sharp, since only those within the
@@ -2248,7 +2393,7 @@ void main() {
       shO = obj(g, shM, base + pages.length + 1); shO.visible = false;
     }
     const shSend = (i, c) => { const s = at[i]; shA[s] = c; const u = aSh.updateRange; if (u.count < 0) { u.offset = s; u.count = 1; } else { const e = Math.max(u.offset + u.count, s + 1); u.offset = Math.min(u.offset, s); u.count = e - u.offset; } aSh.needsUpdate = true; };
-    const shList = () => { let k = 0; for (let c = 0; c < SN; c++) { const i = shCell[c]; if (i >= 0 && (shSt.get(i) || {}).st === 'on') shIdx[k++] = at[i]; } shO.geometry.index.needsUpdate = true; shO.geometry.setDrawRange(0, k); shO.visible = k > 0 && nearOn; shShown = k; return k; };
+    const shList = () => { let k = 0; for (let c = 0; c < SN; c++) { const i = shCell[c]; if (i >= 0 && (shSt.get(i) || {}).st === 'on') shIdx[k++] = at[i]; } shO.geometry.index.needsUpdate = true; shO.geometry.setDrawRange(0, k); shO.visible = k > 0 && nearOn && FA >= 0.5; shShown = k; return k; };
     const shClose = a => { if (a) { for (const m of a) if (m && m.close) m.close(); a.length = 0; } };
     function shGet(i) {
       const x = { st: 'ask', cell: -1, bmp: null, t: shTick, at: 0 }, lv = [];
@@ -2407,7 +2552,7 @@ void main() {
       return { read, failed, why };
     });
     // the page centres in the layout (for nearest first), where the layout is now
-    const centres = () => { for (const pg of pages) { pg.c.fill(0); for (let j = pg.start; j < pg.start + pg.count; j++) for (let a = 0; a < 3; a++) pg.c[a] += toA[3 * j + a]; for (let a = 0; a < 3; a++) pg.c[a] /= Math.max(1, pg.count); } };
+    const centres = () => { for (const pg of pages) { pg.c.fill(0); for (let j = pg.start; j < pg.start + pg.count; j++) for (let a = 0; a < 3; a++) pg.c[a] += posA[3 * j + a]; for (let a = 0; a < 3; a++) pg.c[a] /= Math.max(1, pg.count); } };
     centres();
     const rank = new Int32Array(pages.length), dist = new Float64Array(pages.length), V0 = new T.Vector2();
     let lastL = cur;
@@ -2446,7 +2591,7 @@ void main() {
         }
         // (near the eye: the sharp pictures and the names, from a query every NEAR_S s; none while it glides)
         if ((nearOn && SN && mode() === 'pictures') || (namesOn && NN)) {
-          if (!glide && (nearT < 0 || now - nearT >= NEAR_S)) {
+          if (!glide && !(bX > 0) && (nearT < 0 || now - nearT >= NEAR_S)) {
             nearT = now;
             const p11 = camera.projectionMatrix ? Math.abs(camera.projectionMatrix.elements[5]) || 1 : 1;
             const m = nearQuery(camL, p11, Math.min(nearOn && SN ? SMIN : Infinity, namesOn && NN ? 16 : Infinity));
@@ -2460,7 +2605,7 @@ void main() {
         }
         if (SN && nearOn && r && shW) sharpStep(r);
         if (LB) {
-          if (!glide && axesAt !== cur && axList.length) axesShow();
+          if (!glide && !(bX > 0) && axesAt !== cur && axList.length) axesShow();
           const s = U.uFit.value;
           LB.height(LH / s); if (LB.near) LB.near(LNEAR / s);
           if (LB.pending()) { LB.prep(1.2); if (LB.group.children.length !== lbN) { lbN = LB.group.children.length; mvN++; } }   // (a page made: V1b)
@@ -2472,7 +2617,7 @@ void main() {
     // (per device: the sharp pictures near the eye, the names near it; a caller's own labels on or off; their sizes)
     // (switched on once prep is done (a device's setting changed after load): the atlas made in the switch's frame, not in
     // the first frame a picture waits for it in a walk near; its program was compiled by prep whether on or off)
-    function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; if (nearOn && prepQ && !prepQ.length && mode() === 'pictures') shMake(r); nearT = -1; return nearOn; }
+    function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && FA >= 0.5 && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; if (nearOn && prepQ && !prepQ.length && mode() === 'pictures') shMake(r); nearT = -1; return nearOn; }
     function namesOnOff(on) { namesOn = !!on && NN > 0; if (!namesOn && LB) { for (let k = 0; k < nmUsed; k++) { nmOf[k] = -1; LB.alpha(nmK[k], 0); } nmAt.clear(); } nearT = -1; return namesOn; }
     function axesOnOff(on) { axesOn = !!on; axesAt = -2; return axesOn; }
     function labelSize(h, nr) { if (h > 0) { LH0 = h; LH = LH0 * LK.names; } if (nr > 0) LNEAR = nr; }
@@ -2490,7 +2635,7 @@ void main() {
         if (l.node !== undefined) { LK.node = lkNum(l.node, 0.05, 16); nodeD[0] = nodeD0[0] * LK.node; nodeD[1] = nodeD0[1] * LK.node; U.uNode.value.set(nodeD[0], nodeD[1]); }
         if (l.nodeB !== undefined) U.uB.value = LK.nodeB = lkNum(l.nodeB, 0, 8);
         if (l.pics !== undefined) PK.value = LK.pics = lkNum(l.pics, 0.05, 16);   // (the marks follow in update, by the mode then)
-        if (l.linkA !== undefined) { LK.linkA = lkNum(l.linkA, 0, 16); lineA.value = linkA0 * LK.linkA; }
+        if (l.linkA !== undefined) { LK.linkA = lkNum(l.linkA, 0, 16); lineA.value = linkA0 * LK.linkA * FA; }
         if (l.linkW !== undefined) {
           LK.linkW = lkNum(l.linkW, 1, 16);
           if (LK.linkW > 1) { if (!thick) { thick = thickMake(Math.max(1, want, drawn)); thickFill(false); } thickM.uniforms.uPx.value = LK.linkW; }
@@ -2546,13 +2691,17 @@ void main() {
         // one pixel is first chosen does not make it; a stand-in band of one link compiled and let go, its material kept; made
         // and let go in this one call, never walked, so not counted in moved(): V1b's review)
         prepQ.push(() => { const m = mvN, x = thick || thickMake(1), ok = compileOne(x.o, warm); if (x !== thick) { thickFree(x); mvN = m; } return ok ? 1 : 0; });
+        // (V3: the balls' dithered twin, drawn only while the set fades: compiled on the balls themselves, their material
+        // lent for the one call)
+        if (ballsOn && restObj) prepQ.push(() => { const m0 = restObj.material; restObj.material = ballFM; const ok = compileOne(restObj, warm); restObj.material = m0; return ok ? 1 : 0; });
       }
       while (prepQ.length) { const k = prepQ[0](); if (k !== 2) prepQ.shift(); if (k) break; }
       return prepQ.length > 0;
     }
-    const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (thick && thick.o.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
+    const draws = () => pages.filter(pg => pg.obj.visible).length + (restObj && restObj.visible ? 1 : 0) + (linkO.visible ? 1 : 0) + (thick && thick.o.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
     // (pictures unless the chip takes no picture format or every page failed: then every node is a disc)
-    const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : 'discs');
+    // (V3: 'balls' where the discs are drawn as spheres)
+    const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : ballsOn && restObj ? 'balls' : 'discs');
     const stats = () => {
       const hidden = hidN;
       let resident = 0, shown = 0; for (let k = 0; k < SN; k++) { const y = shCell[k] >= 0 ? shSt.get(shCell[k]) : null; if (y) { resident++; if (y.st === 'on') shown++; } }
@@ -2562,13 +2711,14 @@ void main() {
       const kinds = []; for (let q = 0; q < K; q++) kinds.push({ on: kOn[q], sel: selOn[q], drawn: kGive[q] });
       return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
         hidden, kinds, near: nearCount, nearPx: Math.round(nearPx * 10) / 10, p11: nearP11, sharp: { on: nearOn, n: SN, px: SPX, want: shW, resident, shown, asking: shAsk, uploads: shUp, bytes: shBytes, failed: shFail, atlas: shMade ? SC * SPX * SR * SPX * 4 * 4 / 3 : 0 },
-        names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null, look: look(), thick: thick ? thick.g.instanceCount : 0 };
+        names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null, look: look(), thick: thick ? thick.g.instanceCount : 0,
+        balls: ballsOn && restObj ? { n, tris: n * ballI.tris, detail: ballI.detail } : null, fade: FA, blend: bX > 0 ? { a: bA, b: bB, x: bX } : null };
     };
     // (what a pane's signature reads each frame: a few fields, one object kept, nothing walked and nothing made; stats()
     // is for the tests, the bench and over())
     const BR = { loaded: 0, failed: 0, pages: pages.length, mode: '', hidden: 0, links: 0, sharpFailed: 0 };
     const brief = () => { BR.loaded = loaded; BR.failed = failed; BR.mode = mode(); BR.hidden = hidN; BR.links = drawn; BR.sharpFailed = shFail; return BR; };
-    const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (LB) out.push(...LB.over()); return out; };
+    const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (s.balls && s.balls.n > (B.netBallsMax || 10000)) out.push(`balls ${s.balls.n} > ${B.netBallsMax || 10000}`); if (LB) out.push(...LB.over()); return out; };
     function dispose() {
       dead = true;
       if (ctl) ctl.abort();
@@ -2576,7 +2726,7 @@ void main() {
       if (kick) { const k = kick; kick = null; k(); }   // (a reading never started ends at once)
       held = 0;
       inner.traverse(x => { if (x.geometry) x.geometry.dispose(); });
-      for (const m of [disc, lineM, ribM, glowM, markM, glowAll, shM, thickM]) if (m) m.dispose();
+      for (const m of [disc, lineM, ribM, glowM, markM, glowAll, shM, thickM, ballM, ballFM]) if (m) m.dispose();
       if (shTex) shTex.dispose();
       for (const [, x] of shSt) shClose(x.bmp);
       shSt.clear();
@@ -2585,7 +2735,8 @@ void main() {
       queue = [];
       if (group.parent) group.parent.remove(group);
     }
-    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide, moved: () => mvN,
+    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide || bX > 0, moved: () => mvN,
+      layoutAt, blending: () => bX > 0, place: nodePos, fade,
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };
@@ -2624,7 +2775,10 @@ void main() {
 //   ten times a second while a hand or a drag holds it (h: 1) and as it is let go; null: beside the network again, Back),
 //   can() (moving it allowed now; none: whenever it may be used) }, gate: { grab() (a hand or a drag may carry the network
 //   now: the host carries it), view() (its view may be changed now) } (none given: neither), own (false: no card of your
-//   own from this viewer), title() (the network's name on the card of your own) }
+//   own from this viewer), title() (the network's name on the card of your own), and V3's (9 December 2026;
+//   tools/engine/SPEC.md, "Network stories (V3)"): balls (true: its nodes drawn as spheres up to DRAW.netBallsMax nodes;
+//   false: never; absent: up to DRAW.netBalls (2,000), or netBallsMax where the pack's hints say nodeBalls), card.hide
+//   (true: no node card at all, a story that did not ask for one; a function: none while it says true, read each frame) }
 // v: its state as fields (key, gen, state, why, P, H, show, net, ms, sel, selW, same, hov, cardK, draws, pic, said, armed,
 //   box ...; the host reads them, and writes state, why and its own fields while it fetches), and reset(key) (another
 //   source: the drawing let go, -> its gen), take(buf) (a pack's bytes: checked, read and drawn from the next load()),
@@ -2634,7 +2788,10 @@ void main() {
 //   shift), select(n), open(i), say(text, now), dev(k, on), picFor(i), bigBlob(i), usable(), dispose(); V2's canGrab(),
 //   canView() (the gates as now), cardCan(), cardBack(), card.shared(pose|null, glide) (the host's stored place given: from
 //   the room, glide: 250 ms there; ignored while this device holds it), card.own() (the card of your own when it is this
-//   viewer's: { id, i, fp, ok, name, pic } or null), card.pose() (the place in effect, null: beside the network)
+//   viewer's: { id, i, fp, ok, name, pic } or null), card.pose() (the place in effect, null: beside the network); V3's
+//   balls (its nodes drawn as spheres: NETD's balls, chosen at make), blend(a, b, x) (layouts a and b held blended at x,
+//   NETD's layoutAt, the view's layout left alone meanwhile, kept through a remake; blend(null): let go, the view's layout
+//   glided to)
 // NETV.hit(rc) (what a ray meets first of every viewer that may be used: { id, i, part ('node', 'link', 'close',
 // 'card'), dist, point } or null), ray(rc, c) (a hand's pick, every DN_HOV ms at most: c.dnH, c.dnT), pressHand(c) (a
 // hand's trigger: picked again along c.o, c.d), pagePoint(rc, other) (the page's pick when nearer than other: the hit or
@@ -2800,7 +2957,7 @@ const NETV = (() => {
     const R = o.renderer, F = o.frame, src = o.src, fx = o.fx || {}, dev = o.dev || { pics: true, names: true };
     const touch = F.touch || noop, chk = F.chk || noop, changed = o.changed || noop, note = o.note || noop, now = o.now || (() => performance.now());
     const act = fx.act || noop, buzz = fx.buzz || noop, link = fx.link || linkGo, why = fx.why || linkWhy;
-    const CS = o.card || {}, shared = !!CS.shared, gate = o.gate || {};
+    const CS = o.card || {}, shared = !!CS.shared, gate = o.gate || {}, hideCard = () => (typeof CS.hide === 'function' ? !!CS.hide() : !!CS.hide);   // (V3: hide, no card at all)
     const warm = x => {
       if (o.warm) { o.warm(x); return; }
       const sc = new T.Scene(), G = typeof GL !== 'undefined' ? GL : null;
@@ -2855,7 +3012,9 @@ const NETV = (() => {
       // or a drag here moves (held: 1 meanwhile), written last at wrote; pd a page's drag; ownOn: this viewer gives a card of
       // your own)
       cp: null, cpG: 0, cpP: new T.Vector3(), cpQ: new T.Quaternion(), cpH: { p: [0, 0, 0], q: [0, 0, 0, 1] }, held: 0, wrote: 0, pd: null, ownOn: o.own !== false,
-      title: typeof o.title === 'function' ? o.title : null };
+      title: typeof o.title === 'function' ? o.title : null,
+      // (V3: balls, its nodes drawn as spheres (build); bl, a blend the host holds ([a, b, x]: blend), kept through a remake)
+      balls: false, bl: null };
     const fresh = () => Object.assign(v, { P: null, H: null, Q: null, net: null, desc: '', ms: {}, buf: null, vf: null, cq: null, big: false, kc: null, mk: null, lay: 0, links: 0,
       selW: undefined, same: false, sel: [], hov: -1, tipI: -1, tipR: null, rec: null, cardK: '', fk: '', marksOn: true, lw: 0, lk: null, marksN: 0, ar: null,
       mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null, mvN: -1 });
@@ -2901,7 +3060,7 @@ const NETV = (() => {
       const S = v.show = NETVS.show(v, r);
       const fk = S.on.map(Number).join('') + '/' + S.sel.map(Number).join('') + '/' + S.hk;
       if (fk !== v.fk) { v.fk = fk; net.filter({ on: S.on.length ? S.on : null, sel: S.sel.length ? S.sel : null, hide: S.hide }); }
-      if (S.lay !== v.lay) { v.lay = S.lay; net.layout(S.lay, performance.now() / 1000, glide ? 1.5 : 0); fitBox(); }
+      if (S.lay !== v.lay && !v.bl) { v.lay = S.lay; net.layout(S.lay, performance.now() / 1000, glide ? 1.5 : 0); fitBox(); }   // (V3: not while a blend is held)
       const mk = r.marks !== false;
       if (mk !== v.marksOn) { v.marksOn = mk; net.axesOn(mk); }
     }
@@ -2913,8 +3072,12 @@ const NETV = (() => {
       const Q = v.Q = NETVS.view(P, r), H = v.H || (v.H = NETVS.hints(P)), S = NETVS.show(v, r);
       // (each link kind's colour: the hints', else the palette's; the ribbons and the pane's switches the same)
       v.kc = (P.kinds || []).map((k, q) => H.kindCols[q] || NETVS.PAL[q % NETVS.PAL.length]);
+      // (V3: spheres for a small network: up to DRAW.netBalls nodes, or netBallsMax where the host or the pack's hints ask;
+      // never where the host says false)
+      const bc = o.balls === false ? -1 : o.balls === true || H.balls ? DRAW.netBallsMax || 10000 : DRAW.netBalls || 2000;
+      v.balls = P.n <= bc;
       try {
-        v.net = NETD.make(Q, { renderer: R, look: r.look, size: 1, layout: S.lay, links: r.links === undefined ? DRAW.links : r.links, name: o.name, basis: o.basis || 'basis/',
+        v.net = NETD.make(Q, { renderer: R, look: r.look, size: 1, layout: S.lay, balls: v.balls, links: r.links === undefined ? DRAW.links : r.links, name: o.name, basis: o.basis || 'basis/',
           pages: pics && !v.big ? i => src.page(i) : null, kindColors: v.kc,
           // (near the eye, per device: the 512-pixel pictures from the bundles, and the names as the card has them)
           sharp: P.big && !v.big ? { get: i => v.bigBlob(i) } : null, names: i => v.name(i), labels: { h: DN_LABEL_H / sc, near: DN_LABEL_NEAR / sc } });
@@ -2922,6 +3085,7 @@ const NETV = (() => {
       v.mk = NETVS.mk(r); v.lay = v.net.layoutNow(); v.links = r.links === undefined ? DRAW.links : r.links; v.selW = undefined; v.hov = -1; v.tipI = -1; v.rec = r; v.cardK = '';
       v.fk = ''; v.marksOn = true; v.lw = sc; v.lk = null; v.marksN = 0; v.ar = null; v.mkG = undefined; v.pw = 0; v.mvN = -1; v.ms.marks = 0; v.ms.marksMost = 0; v.ms.prep = 0; v.ms.prepMost = 0;
       apply(false);
+      if (v.bl) { v.net.layoutAt(v.bl[0], v.bl[1], v.bl[2]); v.lay = v.net.layoutNow(); }   // (V3: a blend held, kept)
       v.net.sharp(dev.pics); v.net.names(dev.names);
       F.mid.add(v.net.group);
       v.state = 'marks';
@@ -2996,7 +3160,7 @@ const NETV = (() => {
       if (v.state === 'prep') {
         const t0 = performance.now();
         if (!v.pw) { let more = false; try { more = v.net.prep(warm); } catch (e) { more = false; } if (!more) v.pw = 1; }
-        else { cardWarm(); v.pw = 0; v.state = 'ready'; changed(); }
+        else { if (CS.hide !== true) cardWarm(); v.pw = 0; v.state = 'ready'; changed(); }
         const t = performance.now() - t0;
         M.prep = Math.round(((M.prep || 0) + t) * 10) / 10; M.prepMost = Math.max(M.prepMost || 0, Math.round(t * 10) / 10);
         return;
@@ -3019,6 +3183,14 @@ const NETV = (() => {
     v.restyle = () => { const r = o.view(); if (v.net && !NETVS.sameLook(v.lk, r)) { v.lk = r; v.net.look(NETVS.lookOf(r)); } };
     v.relabel = () => { v.cardK = ''; if (v.net) { v.net.names(false); v.net.names(dev.names); } };
     v.dev = (k, on) => { if (v.net) { if (k === 'pics') v.net.sharp(on); else v.net.names(on); } };
+    // (V3) layouts a and b held blended at x (NETD's layoutAt: a story's seekable network sets it from its time each frame;
+    // the same again changes nothing); null: let go, the view's own layout glided to at its next load()
+    v.blend = (a, b, x) => {
+      if (a === null || a === undefined) { if (v.bl) { v.bl = null; v.lay = -1; v.ar = null; v.rec = null; } return; }
+      const B = v.bl || (v.bl = [0, 0, 0]);
+      B[0] = a | 0; B[1] = b | 0; B[2] = +x || 0;
+      if (v.net) { v.net.layoutAt(B[0], B[1], B[2]); const l = v.net.layoutNow(); if (l !== v.lay) { v.lay = l; fitBox(); } }
+    };
     // ---- its picture
     // node i's 512-pixel picture: one byte-range request to its bundle; a server that sends the whole file is read only as
     // far as the picture's end (32 MB at most), then let go; a part (206) whose Content-Range names another range (a
@@ -3234,6 +3406,7 @@ const NETV = (() => {
     };
     // node i where it is drawn now, in the world (its layout's place through NETD's fit)
     v.nodeAt = (i, out) => {
+      if (v.net.blending()) { v.net.place(i, out); v.net.inner.updateWorldMatrix(true, false); return out.applyMatrix4(v.net.inner.matrixWorld); }   // (V3: where a blend draws it)
       const k = 3 * (v.net.layoutNow() * v.P.n + i), pos = v.P.pos;   // (the pack's places read in place: no view made a frame)
       v.net.inner.updateWorldMatrix(true, false);
       return out.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(v.net.inner.matrixWorld);
@@ -3266,7 +3439,7 @@ const NETV = (() => {
       const same = !!net && v.same, sel = net ? v.sel : null;
       // (the card: this pack's selection of a node or more; another pack's, saying the network changed, only while it holds
       // a node: a clear, kept as an empty list so it reaches everyone, shows none here either)
-      const showCard = !!net && !!W && (same ? sel.length > 0 : W.n.length > 0) && drawn;
+      const showCard = !!net && !!W && (same ? sel.length > 0 : W.n.length > 0) && drawn && !hideCard();   // (V3: none where hidden)
       if (showCard !== card.visible) { card.visible = showCard; touch(card); }
       if (showCard) {
         if (!card.parent) F.parent.add(card);
@@ -3553,6 +3726,201 @@ const NETV = (() => {
   return { make, hit, of, ray, pressHand, pagePoint, release, grip, carry, letGo, pageGrab, pageDrag, pageUp, own: ownOf, ownEl: () => (OWN ? OWN.el : null),
     all: ALL, LABEL_H: DN_LABEL_H, LABEL_NEAR: DN_LABEL_NEAR, HOV: DN_HOV, ARM: DN_ARM };
 })();
+//#part netSet
+// ============================================================== A NETWORK SET ==
+// (V3, 9 December 2026; tools/engine/SPEC.md, "Network stories (V3)") a network as a story's set, on the shared viewer
+// (NETV): SETS.net = K => netSet(K, NET, 'net'), and SETS.net.prep = () => netPrep(NET), which makes the network and loads
+// it in the load's steps (both as functions: a set's file is pasted before engine/e2_scene.js states NET). NET, the story's
+// options (engine/e2_scene.js): { gen (netGen's options: the network made from a seed, the same on every device), scale
+// (its longest side in the set's units: 2), look ('discs': its nodes as spheres up to DRAW.netBalls nodes, NETV's balls;
+// 'glow'), links (at most so many drawn: DRAW.links), size, color, label (the columns its sizes, colours and names follow:
+// NETVS's view), balls (NETV's: true, spheres up to DRAW.netBallsMax nodes; false, never), card (true: the node card beside
+// the network while a node is selected, in the story and in explore mode, where the Network tab's switch may turn it off;
+// an object: the same, with V2's shared place, NETV's o.card { shared, move(pose), can() }, the story keeping the place and
+// giving it back with N.v.card.shared(pose); unsaid: no card at all), own (true: the card of your own, the headset menu's
+// Card page and the page's panel; unsaid: none), gate (NETV's o.gate: { grab(), view() }; unsaid: neither), title (the
+// card of your own's network name), anchors ({ <name>: a node's number }: label and sound anchors on nodes) }. The set (k its key):
+// params <k>_la and <k>_lb (two layouts by number: step params), <k>_mix (0: la alone ... 1: lb alone, a blend between,
+// NETD's layoutAt: ramp it and seeking finds the same picture), <k>_node, <k>_bright, <k>_links, <k>_linkw, <k>_names (the
+// look: node size and brightness, link brightness, link width in pixels, name size; 1 each, as the view's nodeK, nodeB,
+// linkB, linkW and nameK), <k>_sel (a node selected by the story, -1 none: a step param), <k>_view (1: explore mode's view,
+// the Network tab's fields (@netview-pane): its look, layout (glided to), links, sizes, colours and names, and X's
+// selection; explore(c) gives it); update(S, t) depends only on these and the time. Anchors: centre, hub (the node with
+// the most links) and NET.anchors' names, each where its node is drawn now. cam: default and close. netv: the pane's hold
+// on it ({ N, v(), hit(rc), hover(i), press(h), stats() }). The viewer's state is N.v (NETV's v), its log of presses N.log
+// (the last 20: tests). Fades with the set: NETD's fade (the balls dithered, the points and labels hidden below a half).
+// The viewer is read where it is used (vOf): a load's buildSet runs the prep until done before it makes the set, but a set
+// made sooner (a harness of its own) takes the viewer, and its frame, once netPrep has made it, and netPrep then leaves the
+// set's view and selection in place (N.held)
+function netSet(K, N, name) {
+  const { THREE } = K, k = name || 'net', set = K.newSet(k);
+  N.key = k; N.held = true;
+  let v = null;
+  const vOf = () => { if (!v && N.v) { v = N.v; if (N.root && N.root.parent !== set.group) set.group.add(N.root); } return v; };
+  vOf();
+  const LKN = NETVS.LK;
+  // (the view NETV draws: the story's own (NET) or explore mode's fields, with the look from the params; a new object only
+  // when one of them changed: NETV compares it by reference, and a ramp of the look changes it at a hundredth's steps)
+  // (IN the inputs of the view made last, IA the ones now: one array each, filled every frame)
+  const IN = new Array(7).fill(undefined), IA = new Array(7), r2 = x => Math.round(x * 100) / 100;
+  const lk = (S, p, f) => r2(clamp(S[k + p] === undefined ? 1 : S[k + p], LKN[f].lo, LKN[f].hi));
+  let VW = null, ex = false;
+  function viewOf(S, e) {
+    const Xv = e && typeof netViewX === 'function' ? netViewX(k) : null;
+    IA[0] = e; IA[1] = Xv; IA[2] = lk(S, '_node', 'nodeK'); IA[3] = lk(S, '_bright', 'nodeB'); IA[4] = lk(S, '_links', 'linkB'); IA[5] = lk(S, '_linkw', 'linkW'); IA[6] = lk(S, '_names', 'nameK');
+    let same = !!VW;
+    for (let j = 0; j < IA.length && same; j++) same = IN[j] === IA[j];
+    if (same) return VW;
+    for (let j = 0; j < IA.length; j++) IN[j] = IA[j];
+    const r = netView0(N);
+    if (Xv) for (const f in Xv) if (Xv[f] !== undefined) r[f] = Xv[f];
+    r.nodeK = IA[2]; r.nodeB = IA[3]; r.linkB = IA[4]; r.linkW = IA[5]; r.nameK = IA[6];
+    return (VW = r);
+  }
+  N.view = () => VW || (VW = netView0(N));
+  // (the selection NETV shows: the story's <k>_sel, or explore mode's X; one object while it stays the same)
+  let W = null, wKey;
+  N.selGet = () => {
+    if (!vOf() || !v.P) return null;
+    const key = ex ? (typeof netSelX === 'function' ? netSelX(k) : null) : N.selS;
+    if (key !== wKey || !W) { wKey = key; W = { fp: v.P.fp, n: Array.isArray(key) ? key.slice(0, NETVS.SEL) : Number.isInteger(key) && key >= 0 ? [key] : [], at: 0 }; }
+    return W;
+  };
+  N.selSet = W2 => { if (ex && typeof netSelSetX === 'function') netSelSetX(k, W2.n); };
+  N.cardOn = () => (ex && typeof netCardX === 'function' ? netCardX(k) : !!N.card);
+  N.usable = () => typeof APP !== 'undefined' && APP.mode === 'explore' && set.group.visible;
+  // (the eye NETD measures the nodes near it by: the page's camera, or the headset's head with an eye's projection; N.cam,
+  // netPrep's, made with the viewer)
+  const ONE = new THREE.Vector3(1, 1, 1);
+  const eye = () => {
+    const cam = N.cam;
+    if (typeof XR !== 'undefined' && XR.on && GL.renderer.xr.isPresenting) { cam.matrixWorld.compose(XR.head, XR.headQ, ONE); cam.projectionMatrix.elements[5] = netEyeP11(); }
+    else { GL.camera.updateMatrixWorld(); cam.matrixWorld.copy(GL.camera.matrixWorld); cam.projectionMatrix.copy(GL.camera.projectionMatrix); }
+    return cam;
+  };
+  // (the fade: NETD's, with the set's)
+  const sa = set.setAlpha;
+  set.setAlpha = a => { sa(a); if (vOf() && v.net) v.net.fade(a); };
+  // (an anchor on a node: where it is drawn now, one array an anchor, read at once by its callers (anchorOf); the hub read
+  // each time, so it holds once netPrepRead has found it; the centre until then)
+  const _a = new THREE.Vector3();
+  const at = gi => { const o = [0, 0, 0]; return () => {
+    const i = gi();
+    if (!vOf() || !v.net || !(i >= 0)) { o[0] = o[1] = o[2] = 0; return o; }
+    v.nodeAt(i, _a); set.group.updateWorldMatrix(true, false); set.group.worldToLocal(_a); o[0] = _a.x; o[1] = _a.y; o[2] = _a.z; return o;
+  }; };
+  const anchors = { centre: [0, 0, 0], hub: at(() => N.hub) };
+  for (const [n, i] of Object.entries(N.anchors || {})) anchors[n] = at(() => i);
+  const p = {};
+  p[k + '_a'] = 0; p[k + '_la'] = 0; p[k + '_lb'] = 0; p[k + '_mix'] = 0; p[k + '_sel'] = -1; p[k + '_view'] = 0;
+  for (const s of ['_node', '_bright', '_links', '_linkw', '_names']) p[k + s] = 1;
+  return Object.assign(set, {
+    params: p,
+    update(S, t) {
+      if (!vOf()) return;
+      ex = S[k + '_view'] > 0.5;
+      // the layouts: the story's blend (seekable), or explore mode's view (its layout glided to)
+      if (ex) v.blend(null);
+      else v.blend(Math.round(S[k + '_la']) || 0, Math.round(S[k + '_lb']) || 0, clamp(S[k + '_mix'] || 0, 0, 1));
+      N.selS = Math.round(S[k + '_sel']);
+      viewOf(S, ex);
+      v.load();   // (a stage while it loads; once ready, a changed view applied)
+      v.step(performance.now(), eye(), set.group.visible, true, ex ? N.hv : -1);
+    },
+    idle() { if (vOf() && v.state !== 'ready' && v.state !== 'failed' && v.state !== 'wait') { v.load(); return true; } return false; },
+    anchors, labels: [],
+    keepClear: true,   // (drawn where its geometry is: a headset keeps it clear of your head)
+    cam: { default: [20, 12, 3.4, 0, 0, 0], close: [30, 8, 2.2, 0, 0, 0] },
+    explore() { return { [k + '_view']: 1 }; },
+    netv: {
+      N, v: vOf,
+      hit: rc => (vOf() && v.net && N.usable() ? v.hit(rc) : null),
+      hover: i => { N.hv = i; },
+      press: h => (vOf() && h ? v.press(h, null, false) : false),
+      stats: () => (vOf() && v.net ? v.net.stats() : null),
+    },
+  });
+}
+//#part netView0
+// (V3) a network set's own view, from its options (NET): its look, links, and the columns its sizes, colours and names follow
+function netView0(N) {
+  const r = { look: N.look || 'discs' };
+  if (N.links !== undefined) r.links = N.links;
+  for (const f of ['size', 'color', 'label']) if (N[f]) r[f] = N[f];
+  return r;
+}
+//#part netEyeP11
+// (V3) a headset eye's projection, its vertical scale: the first eye camera the shell has locked (HOST.xrEyes: only its
+// matrix read, never a pose asked of it; kept while the shell's set holds it, as the studio's dnEyeP11), else a Quest 3's
+// (0.835)
+const NET_EYE = { c: null };
+function netEyeP11() {
+  let c = NET_EYE.c;
+  const E = typeof HOST !== 'undefined' ? HOST.xrEyes : null;
+  if (c && !(E && E.has(c))) c = NET_EYE.c = null;
+  if (!c && E && E.size) for (const x of E) if (x && !x.isArrayCamera && x.projectionMatrix) { c = NET_EYE.c = x; break; }
+  const p = c ? Math.abs(c.projectionMatrix.elements[5]) : 0;
+  return p > 0.2 && p < 20 ? p : 0.835;
+}
+//#part netPrep
+// (V3) a step of a network set's making, in the load's steps (SETS.net.prep = () => netPrep(NET)): the network made
+// (netGen's job, its force layout a few ms a step), packed (NETK.pack), its viewer made (NETV, into a frame of its own that
+// netSet puts in its group), and loaded one stage a step (the pack's fingerprint checked, read, its hints, NETD made, made
+// ready ahead); true once ready (or failed: said in the console, and the set shows nothing). A pack read: N.pack, its
+// nodes' links N.deg, its hub N.hub
+function netPrep(N) {
+  try {
+    if (!N.job) N.job = netGen.job(N.gen || {});
+    if (!N.packed) {
+      // (a step each: the force layout's rounds, 6 ms at a time; the texts; read as tables; packed)
+      if (!N.job.step(6)) return false;
+      if (!N.tables) { N.tables = NETK.tables(N.job.out); return false; }
+      N.bytes = NETK.pack(N.tables, { pics: false });
+      N.packed = true; N.tables = null;
+      return false;
+    }
+    if (!N.v) {
+      N.root = new THREE.Group(); N.holder = new THREE.Group(); N.root.add(N.holder);
+      N.holder.scale.setScalar(N.scale || 2);
+      N.cam = new THREE.PerspectiveCamera(); N.cam.matrixAutoUpdate = false;
+      N.log = []; N.hv = -1; N.selS = -1;
+      const u = N.bytes, noop = () => {};
+      N.v = NETV.make({ id: 'net:' + (N.key || 'net'), name: 'net', renderer: GL.renderer, col: N.col || '#46d9ff', balls: N.balls,
+        view: () => N.view(), scale: () => N.scale || 2, now: () => performance.now(),
+        sel: { get: () => N.selGet(), set: W => N.selSet(W) },
+        src: { page: () => Promise.reject(new Error('no pictures')), get: () => Promise.reject(new Error('no files')), bundle: () => '', image: () => null },
+        frame: { mid: N.holder, parent: N.root, holder: N.holder, touch: noop, chk: noop },
+        usable: () => !!N.usable && N.usable(),
+        fx: { act: (n, p) => { if (typeof sfxAct === 'function') sfxAct(n, N.key || 'net', null); } },
+        note: (i, what) => { N.log.push([i, what]); if (N.log.length > 20) N.log.shift(); },
+        changed: () => { if (typeof APP !== 'undefined' && APP.mode === 'explore' && typeof renderAll === 'function') renderAll(); },
+        // (the card only where the story asks for it, NET.card, and V2's shared place, the card of your own and the gates
+        // passed on as the story gives them: none unsaid)
+        card: N.card ? Object.assign({}, typeof N.card === 'object' ? N.card : {}, { hide: () => !(N.cardOn && N.cardOn()) }) : { hide: true },
+        own: N.own === true, gate: N.gate && typeof N.gate === 'object' ? N.gate : undefined, title: typeof N.title === 'function' ? N.title : undefined });
+      // (until netSet: its own view, nothing selected; the story's params then. A set made already (N.held) keeps its own)
+      if (!N.held) { const V0 = netView0(N); N.view = () => V0; N.selGet = () => null; N.selSet = noop; }
+      N.v.take(u.buffer.byteLength === u.length ? u.buffer : u.slice().buffer);
+      N.bytes = null;
+      return false;
+    }
+    const v = N.v;
+    if (v.state === 'failed') { console.warn('network: ' + v.why); return true; }
+    if (v.state !== 'ready') { v.load(); if (v.state === 'make' || v.state === 'marks' || v.state === 'prep' || v.state === 'ready') netPrepRead(N); return v.state === 'ready'; }
+    return true;
+  } catch (e) { console.warn('network: not made', e); return true; }
+}
+//#part netPrepRead
+// (V3) once the pack is read: each node's links (N.deg) and the node with the most (N.hub), for the anchors and the words
+function netPrepRead(N) {
+  const P = N.v.P;
+  if (!P || N.deg) return;
+  const d = N.deg = new Uint32Array(P.n);
+  for (let e = 0; e < 2 * P.m; e++) d[P.e[e]]++;
+  let h = 0;
+  for (let i = 1; i < P.n; i++) if (d[i] > d[h]) h = i;
+  N.hub = h;
+}
 //#part GLOBE_LAND
 // ================================================================= GLOBE ==
 // The globe parts (tools/engine/SPEC.md, "The globe parts"; tools/packages/AUTHORING.md, "A globe story"): the Earth a

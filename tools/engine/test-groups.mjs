@@ -78,8 +78,8 @@ ok(Object.values(GROUPS).every(g => fs.existsSync(path.join(HERE, g.area + '.js'
 const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', xr: 'a9abf2bd1bac4932', 'xr-on': 'b64da043e415cba5', panel: '7ed81eec85d85f88', audio: '1be10b08d21d8339',
   chapters: '241cc2a841403a1c', init: 'bd66631faa55f55b',
   'globe-look': 'ce73297e7d7b43fa', globe: '82c3b5764444ccd3', globecam: 'a6b7ca18d2c5a57e', 'globe-orbit': 'f3c6f5fe7d3bd162',
-  'netview-data': '4e4005c179e89f3b', netview: '0107ee456fc9b3a5',
-  'story-std': 'cfb2f3344f4e000d', 'story-end': '88e5c7665e7913d9', 'explore-std': 'e619177edc6f65c5' };
+  'netview-data': '4e4005c179e89f3b', netview: '0107ee456fc9b3a5', netset: '6c97ec00725b2a8f',
+  'story-std': 'cfb2f3344f4e000d', 'story-end': '88e5c7665e7913d9', 'explore-std': 'e619177edc6f65c5', 'netview-pane': '47c957c9aa07ffdf' };
 ok(Object.keys(PINNED).join(' ') === Object.keys(GROUPS).join(' '), 'every group pinned', Object.keys(GROUPS).join(' '));
 for (const g of Object.keys(GROUPS)) {
   const h = crypto.createHash('sha256').update(resolve('//#use @' + g, GROUPS[g].area).text).digest('hex').slice(0, 16);

@@ -441,7 +441,7 @@ function dnetBlocks(it, B, dis, mv) {
   B.push({ p: 'With editing off, anyone pointing at a node sees its name; a press shows its card (its picture, its values, its link), for everyone here or each person on their own. Shift-click adds nodes (12 at most).', c: 'faint' });
   // (V2: its card's place, for everyone; Back puts it beside the network again, anyone)
   if (r.card) B.push({ label: 'Its card: where it was left', row: [{ id: 'dn:back', label: 'Back beside the network', act: 'dnBack', v: it.id, dis: editLocked() }] });
-  const C = NETVS.controls({ r, P, H: D && D.H, S: D && D.show, kc: D && D.kc, big: !!(D && D.big), marks: D ? D.marksN : 0, st, dev: DN.dev });
+  const C = NETVS.controls({ r, P, H: D && D.H, S: D && D.show, kc: D && D.kc, big: !!(D && D.big), marks: D ? D.marksN : 0, st, dev: DN.dev, balls: !!(D && D.balls) });
   // (this device's own, anyone may switch them: the sharp pictures near you, the names near you)
   for (const c of C) if (c.dev) B.push(dnBlock(c, dis));
   if (dis) {

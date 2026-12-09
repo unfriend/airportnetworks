@@ -586,7 +586,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   December 2026, `sets/orb.js`, `timeline.json` (its chapters and timed changes as data since v321), `README.md`,
   `minis.js`) and `template-globe/` (the globe template, 7 December 2026: the template with the Earth as its set,
   `sets/earth.js`, its own `engine/e2_scene.js` with `GLOBE` and `@globe-look` and its `timeline.json`, a story with
-  labels on places and a legend; `AUTHORING.md`, section 13). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
+  labels on places and a legend; `AUTHORING.md`, section 13) and `template-net/` (the network template, V3, 9 December 2026:
+  a network made from a seed on the shared viewer as its set, `sets/net.js` (`netSet`, `netPrep`), its data the recipe
+  (`netGen`'s options), `engine/e1_head.js` and `e2_scene.js` extending the defaults with the network's parts and `NET`, its
+  `engine/e4_explore.js` the Network tab (`@netview-pane`); `new.mjs <key> --net`; `AUTHORING.md`, section 14). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
   `src/`, `story.json`, `main.js`, `icon.png`, `README.md`; since step 16 its chapters and timed changes are data,
   `src/timeline.json`, which its build pastes into `main.js` and `tools/engine/bake.mjs` writes). A package whose `e4_explore.js` declares `XDEF` (step 13:
   hello, soil, airports since v320, one made from the template) has `src/shape.json` too: the shape of its shared state, written by its build

@@ -1,18 +1,19 @@
 // A new story package from the template (F5, 8 December 2026: the trial of that day copied the template by hand, renamed
 // its example set in five places of four files and could delete nothing; tools/packages/AUTHORING.md, "Quick start").
-// usage (from anywhere): node tools/packages/new.mjs <key> [--globe] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
+// usage (from anywhere): node tools/packages/new.mjs <key> [--globe | --net] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
 // It writes packages/<key>/ in the app's folder (the folder this tool is in, or --root's: a copy elsewhere, a test's):
 //   story.json   the key, the title (--title, else FILL IN), "list": "hidden", "engine": 1, needs the lowest the
 //                template's parts allow (the build's floor, tools/engine/story.mjs needsFloor; the shell's release,
 //                index.html's stamp, if it cannot be read), the fields only you know saying FILL IN (check.mjs warns while one does)
 //   README.md    who made it, what it shows, its data and the permission to show it: FILL IN
-//   src/         the template's (tools/packages/template, or template-globe with --globe) build.mjs, timeline.json and
+//   src/         the template's (tools/packages/template, template-globe with --globe, template-net with --net: V3, 9
+//                December 2026, a network on the shared viewer made from a seed) build.mjs, timeline.json and
 //                engine files, its set as sets/<set>.js and its data as sets/data.js, with the story's key and the set's
 //                name put in everywhere (build.mjs's SETS, from which the build writes SET_ORDER, NARROW, SCENES, the
 //                timeline, the set's params, the data's <KEY>_DATA): nothing left to rename or delete; src/README.md (what each file is for) and
 //                src/test-data.mjs (the story's own test of its data, a start)
 // --set <name>: the first set's name (a lower-case letter, then letters or digits; unsaid: the key without its dashes, or
-// earth with --globe). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
+// earth with --globe, net with --net). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
 // --root), the only file it writes outside packages/<key>/. It refuses, writing nothing: a key that is not one (a lower-case
 // letter, then 1 to 30 lower-case letters, digits or -), one the app has (stories/list.js, a story in packages/: the app
 // this tool is in, with --root too, since a story made in a copy is meant to come into the app, where that key is taken),
@@ -27,7 +28,7 @@ import { shellRelease } from '../lib/shell.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(here, '..', '..');
 const A = process.argv.slice(2), val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
-const VALUED = ['--set', '--title', '--root'], FLAGS = ['--globe', '--build', '--help', '-h'];
+const VALUED = ['--set', '--title', '--root'], FLAGS = ['--globe', '--net', '--build', '--help', '-h'];
 const fail = m => { console.log(m); process.exit(1); };
 if (A.includes('--help') || A.includes('-h') || !A.length) {
   const t = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
@@ -36,14 +37,16 @@ if (A.includes('--help') || A.includes('-h') || !A.length) {
 }
 for (let i = 0; i < A.length; i++) {
   if (VALUED.includes(A[i])) { if (A[i + 1] === undefined || A[i + 1].startsWith('--')) fail(`${A[i]} wants a value`); i++; continue; }
-  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) fail(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 2)].join(' ')})`);
+  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) fail(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 3)].join(' ')})`);
 }
 const key = A.find((a, i) => !a.startsWith('-') && !VALUED.includes(A[i - 1]));
-const GLOBE = A.includes('--globe'), ROOT = path.resolve(val('--root') || APP), TPL = path.join(here, GLOBE ? 'template-globe' : 'template');
-const TPL_SET = GLOBE ? 'earth' : 'orb';
+const GLOBE = A.includes('--globe'), NETT = A.includes('--net'), ROOT = path.resolve(val('--root') || APP);
+if (GLOBE && NETT) fail('--globe and --net: one template at a time (a globe story or a network story)');
+const TPL_DIR = GLOBE ? 'template-globe' : NETT ? 'template-net' : 'template', TPL = path.join(here, TPL_DIR);
+const TPL_SET = GLOBE ? 'earth' : NETT ? 'net' : 'orb';
 
 // ---- the key and the set's name, checked before anything is written
-if (!key) fail('usage: node tools/packages/new.mjs <key> [--globe] [--set <name>] [--title "<title>"] [--build] [--root <dir>]');
+if (!key) fail('usage: node tools/packages/new.mjs <key> [--globe | --net] [--set <name>] [--title "<title>"] [--build] [--root <dir>]');
 if (!/^[a-z][a-z0-9-]{1,30}$/.test(key)) fail(`${key} is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or - (tools/packages/SPEC.md, "story.json")`);
 const ctx = { self: {} };
 vm.runInNewContext(fs.readFileSync(path.join(APP, 'stories', 'list.js'), 'utf8'), ctx, { filename: 'stories/list.js' });
@@ -65,7 +68,7 @@ const JS_WORDS = new Set(('break case catch class const continue debugger defaul
   + 'import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package '
   + 'private protected public await arguments eval').split(' '));
 const NOT_SET = new Set(['camera', 'panel', 'labels', 'sound', 'globe', 'data', 'constructor']);
-const set = val('--set') || (GLOBE ? 'earth' : key.replace(/-/g, ''));
+const set = val('--set') || (GLOBE ? 'earth' : NETT ? 'net' : key.replace(/-/g, ''));
 if (!/^[a-z][a-z0-9]{0,23}$/.test(set)) fail(`--set ${set}: a set's name is a lower-case letter, then up to 23 lower-case letters or digits (its params are ${set}_a ...)`);
 if (JS_WORDS.has(set) || NOT_SET.has(set)) {
   const why = JS_WORDS.has(set) ? 'a word JavaScript keeps' : set === 'constructor' ? 'a name every object has' : 'a word the timeline or the data names for itself';
@@ -102,13 +105,13 @@ const rename = t => {
   let s = t.split('YOURKEY_DATA').join(DATA);
   if (set !== TPL_SET) {
     s = s.replace(new RegExp(`\\b${TPL_SET}_`, 'g'), set + '_').replace(new RegExp(`\\b${TPL_SET}\\b`, 'g'), set);
-    if (!GLOBE) s = s.replace(/\bOrb\b/g, Title);
+    if (!GLOBE && !NETT) s = s.replace(/\bOrb\b/g, Title);
   }
   return s;
 };
 // a line of the template's own words that says what to copy, said for the new story instead (left as it is if not found)
 const say = (t, from, to) => (t.includes(from) ? t.split(from).join(to) : t);
-const copyLine = `Copy tools/packages/${GLOBE ? 'template-globe' : 'template'} to packages/&lt;key&gt;/src and make it yours.`;
+const copyLine = `Copy tools/packages/${TPL_DIR} to packages/&lt;key&gt;/src and make it yours.`;
 out.set('src/build.mjs', rename(read('build.mjs')));
 // (the file's words name the story's tools with <key>: the story's own key there, F6)
 out.set('src/timeline.json', rename(read('timeline.json')).split('<key>').join(key));
@@ -143,12 +146,12 @@ FILL IN: what the story shows, in a sentence or two, for someone who has not ope
 - **Permission**: FILL IN: who allowed the data and pictures to be shown here, and how (made-up example data needs none).
 
 Its sources are \`src/\` (\`src/README.md\` says what each file is for). Made with \`node tools/packages/new.mjs\` from the
-${GLOBE ? 'globe template (`tools/packages/template-globe/`)' : 'template (`tools/packages/template/`)'}.
+${GLOBE ? 'globe template (`tools/packages/template-globe/`)' : NETT ? 'network template (`tools/packages/template-net/`)' : 'template (`tools/packages/template/`)'}.
 `);
 out.set('src/README.md', `# ${T}: its sources
 
 This folder is the \`src/\` of the story package \`packages/${key}/\`, made by \`node tools/packages/new.mjs\` from the
-${GLOBE ? 'globe template, `tools/packages/template-globe/`' : 'template, `tools/packages/template/`'}. The author's guide is \`tools/packages/AUTHORING.md\`: start with its
+${GLOBE ? 'globe template, `tools/packages/template-globe/`' : NETT ? 'network template, `tools/packages/template-net/`' : 'template, `tools/packages/template/`'}. The author's guide is \`tools/packages/AUTHORING.md\`: start with its
 quick start. Rewrite this file as the story grows: what it shows, its sets and where its data comes from.
 
 | File | What you write there |
@@ -158,7 +161,7 @@ quick start. Rewrite this file as the story grows: what it shows, its sets and w
 | \`timeline.json\` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues; and the narration's timing (\`narration\`: the story's own clock until \`node tools/voice/narrate.mjs ${key}\` writes a synthetic voice's there, with \`audio/narration.mp3\`; its last pair is the last chapter's end, so it moves with that end: the build refuses the story until it does and prints the pair) |
 | \`engine/e3_story.js\` | \`NARROW\`, \`FACTS\`, each chapter's text (its lines named for the timeline); the rest is shared, \`//#use @story-std\` |
 | \`engine/e4_explore.js\` | explore mode: the scenes, tabs and panes (\`PANES\`), the shared state (\`XDEF\`, \`COLLAB_V\`); the rest is shared, \`//#use @explore-std\` (with \`exploreMore\`, \`tabPicked\` and picking of your own) |
-${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
+${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}${NETT ? '| `engine/e1_head.js`, `engine/e2_scene.js` | the network\'s parts, added to the default head and scene (`//#extend`), and its options, `NET` (its recipe the data\'s `gen`, its size, look and node card) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
 
 The other engine files are the shared defaults (\`tools/engine/defaults/\`). To add to one, write a file of its name in
 \`engine/\` that begins with the line \`//#extend\`: your lines join the default's, whose later changes still reach you.
@@ -169,11 +172,14 @@ section 2, "Your own engine file"). From the repository's root:
 node packages/${key}/src/build.mjs && node tools/packages/scan.mjs   # after every change in src/
 node packages/${key}/src/test-data.mjs                               # the data's own test
 node tools/packages/check.mjs packages/${key} --load                 # the rules, then the story in a page and the headset's panel
-node tools/engine/shot.mjs ${key} ${set} --t 3                          # one set in a picture
+${NETT ? `node tools/packages/check.mjs packages/${key} --load --shots <dir>   # pictures of the story, explore mode and the headset's panel (the set harness, shot.mjs, cannot draw a network set alone: V3)` : `node tools/engine/shot.mjs ${key} ${set} --t 3                          # one set in a picture`}
 node tools/voice/narrate.mjs ${key} --lines                          # what a synthetic voice would read (the folder served first: tools/voice/README.md)
 \`\`\`
 `);
-const facts = GLOBE
+const facts = NETT
+  ? `ok(D.gen && typeof D.gen === 'object' && Number.isInteger(D.gen.n) && D.gen.n >= 4 && D.gen.n <= 10000, 'the recipe of the network (gen, the options of netGen) has 4 to 10,000 nodes', JSON.stringify(D.gen));
+ok(D.facts.nodes === D.gen.n, 'facts.nodes is the number of nodes the network is made with', D.facts.nodes);`
+  : GLOBE
   ? `ok(D.places && typeof D.places === 'object' && D.facts.places === Object.keys(D.places).length, 'facts.places counts the places the data names', D.facts.places);
 for (const [n, p] of Object.entries(D.places || {})) ok(Array.isArray(p) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180, \`the place \${n} is [latitude, longitude] in range\`, JSON.stringify(p));`
   : `ok(Number.isInteger(D.N) && D.N > 0 && D.facts.points === D.N, 'facts.points is the number of points the set draws', D.facts.points);`;
@@ -211,6 +217,6 @@ if (A.includes('--build')) {
 console.log(`next, from the repository's root:
 ${A.includes('--build') ? '' : `  node ${rel(path.join(pkg, 'src', 'build.mjs'))}${ROOT === APP ? '' : ` --root ${rel(APP)}`} && node tools/packages/scan.mjs${R}   # after every change in src/\n`}  node ${rel(path.join(pkg, 'src', 'test-data.mjs'))}
   node tools/packages/check.mjs ${rel(pkg)} --load
-  node tools/engine/shot.mjs ${key} ${set} --t 3${ROOT === APP ? '' : '   (shot.mjs reads packages/ of the app\'s own folder)'}
+  ${NETT ? `node tools/packages/check.mjs packages/${key} --load --shots <dir>   (pictures; shot.mjs cannot draw a network set alone)` : `node tools/engine/shot.mjs ${key} ${set} --t 3${ROOT === APP ? '' : '   (shot.mjs reads packages/ of the app\'s own folder)'}`}
   node relay/server.mjs --static . --watch --build, then http://localhost:8787/#${key}
 and write the fields that say FILL IN in story.json and README.md (check.mjs warns while one does)`);

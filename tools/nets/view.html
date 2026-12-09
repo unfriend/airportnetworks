@@ -8,8 +8,8 @@
      shell's engine.js carries them (the same text a story pastes), with three.js r128 from the app's root. Serve the
      repository's folder and open tools/nets/view.html?set=<folder with net.bin and pages/>. Not part of the app: no story,
      no room, nothing saved. Point to see a node's name, click to select it (and its neighbours), keys 1 to 9 a layout.
-     Address options: set, look=discs, layout, sel, links, size, spin=0 (hold still), cam=x,y,z, basis (the transcoder's
-     folder, ../../basis/). window.__view holds what the tests read: { ready, P, net, NETK, renderer, camera, frames }. -->
+     Address options: set, look=discs, balls=1 (the discs drawn as spheres, V3), layout, sel, links, size, spin=0 (hold
+     still), cam=x,y,z, basis (the transcoder's folder, ../../basis/). window.__view holds what the tests read: { ready, P, net, NETK, renderer, camera, frames }. -->
 <style>
   html, body { margin: 0; height: 100%; background: #05070c; color: #cfd8e6; font: 13px/1.4 sans-serif; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; }
@@ -49,7 +49,7 @@
     V.P = P; V.loadMs = t2 - t1; V.fetchMs = t1 - t0;
     const pics = P.head.pics, pages = pics ? i => set + 'pages/page-' + String(i).padStart(2, '0') + '.bin' : null, t3 = performance.now();
     const net = V.net = NETD.make(P, { renderer, pages, basis: Q.get('basis') || '../../basis/', look: Q.get('look') || 'pictures',
-      layout: +(Q.get('layout') || 0), size: +(Q.get('size') || 1), links: Q.get('links') ? +Q.get('links') : undefined,
+      layout: +(Q.get('layout') || 0), size: +(Q.get('size') || 1), links: Q.get('links') ? +Q.get('links') : undefined, balls: Q.get('balls') === '1',
       names: Q.get('names') === '1' ? i => P.name(i) : null });
     V.makeMs = performance.now() - t3;
     scene.add(net.group);

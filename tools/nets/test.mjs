@@ -632,6 +632,69 @@ if (SET) {
     }
   }
   ok(!bad.length, 'NETVS.press: every control\'s press as the controls say it (a seg\'s choice on afterwards, a switch flipped, a step moved)', J(bad));
+  // (V3) a small network's discs drawn as spheres: the button says Spheres and a note says so, no note on a point's largest
+  // size (a sphere has none); the same where only c.balls says it (nothing drawn yet)
+  const Cb = NV.controls(Object.assign(ctx({ look: 'discs', nodeK: 2 }), { st: Object.assign({}, st, { mode: 'balls', nodes: 400 }) })), Cc = NV.controls(Object.assign(ctx({ look: 'discs' }), { st: null, balls: true }));
+  // (c.balls while the pictures are drawn: the discs' button says Spheres, no spheres' note, the point-size note kept)
+  const Cp = NV.controls(Object.assign(ctx({ look: 'pictures', nodeK: 2 }), { st: Object.assign({}, st, { mode: 'pictures', nodes: 400 }), balls: true }));
+  const lookOf = C => byId(C, 'look').opts.map(o => o.label).join('/'), notes = C => C.filter(c => c.kind === 'note').map(c => c.text || c.label).join(' | ');
+  ok(lookOf(Cb) === 'Pictures/Spheres/Glow' && /A small network: its 400 nodes drawn as spheres\./.test(notes(Cb)) && !/stops growing/.test(notes(Cb)) && lookOf(Cc) === 'Pictures/Spheres/Glow' && lookOf(C0) === 'Pictures/Discs/Glow'
+    && /stops growing/.test(notes(NV.controls(ctx({ look: 'discs', nodeK: 2 })))) && lookOf(Cp) === 'Pictures/Spheres/Glow' && !/as spheres/.test(notes(Cp)) && /stops growing/.test(notes(Cp)),
+  'NETVS.controls (V3): spheres named Spheres with a note, no point-size note; the button Spheres where they would be drawn (no note while pictures are); Discs otherwise', J([lookOf(Cb), notes(Cb), lookOf(Cc), lookOf(Cp), notes(Cp)]));
+}
+
+// ---- netGen (V3): a network made from a seed, its very text run in Node (tools/nets/SPEC.md, "netGen"): each kind's pack
+// the same bytes twice and the fingerprint written here (the same on every device: its sine and cosine its own series),
+// made a slice at a time the same as at once, each link once and no loops, its options held within their ranges, the
+// layouts and their names by kind, the hint nodeBalls read by NETVS.hints; its sine and cosine against Math's
+{
+  const DRAW = new Function(parts('e2_scene').get('DRAW') + '\nreturn DRAW;')();
+  const NV = new Function('DRAW', parts('e1_head').get('NETVS') + '\nreturn NETVS;')(DRAW);
+  const G = new Function('NETK', parts('e1_head').get('netGen') + '\nreturn netGen;')(NETK), J = x => JSON.stringify(x);
+  // (the fingerprints of n 300, seed 7: a change to netGen that changes them changes every story's network made from a seed
+  // and every selection kept of one; write the new ones here only on purpose)
+  const FP = { smallworld: 'fc76950be70e3178', scalefree: '4e6392dd0c54b661', communities: '560c0b79002d15ce', ring: 'e170638b0fe86983', grid: 'fb14c0bbedf1c504' };
+  const LAY = { smallworld: ['ring', 'force'], scalefree: ['force', 'sphere'], communities: ['force', 'groups'], ring: ['ring', 'force'], grid: ['grid', 'force'] };
+  const got = {}, bad = [];
+  for (const kind of G.KINDS) {
+    const t0 = performance.now(), b1 = G.pack({ kind, n: 300, seed: 7 }), made = performance.now() - t0, b2 = G.pack({ kind, n: 300, seed: 7 }), P = NETK.load(b1, { verify: true });
+    got[kind] = P.fp;
+    if (!same(b1, b2)) bad.push(kind + ': not the same bytes twice');
+    if (P.n !== 300 || J(P.layouts) !== J(LAY[kind])) bad.push(kind + ': ' + J([P.n, P.layouts]));
+    const seen = new Set(), t = G({ kind, n: 300, seed: 7 }), rows = t.edges.trim().split('\n').slice(1);
+    for (const r of rows) { const [a, c] = r.split('\t'), k = [a, c].sort().join(' '); if (a === c) bad.push(kind + ': a loop ' + r); if (seen.has(k)) bad.push(kind + ': a link twice ' + r); seen.add(k); }
+    if (P.m !== rows.length || P.m < 290) bad.push(kind + ': links ' + P.m + ' of ' + rows.length);
+    if (kind === 'communities' && !P.head.fields.includes('group')) bad.push(kind + ': no group column');
+    say(`netGen ${kind}: 300 nodes, ${P.m} links, layouts ${P.layouts.join(' and ')}, made in ${made.toFixed(1)} ms, fingerprint ${P.fp}`);
+  }
+  ok(!bad.length, 'netGen: each kind the same bytes twice, its layouts by kind, each link once and no loops', J(bad));
+  ok(J(got) === J(FP), 'netGen: each kind\'s fingerprint (n 300, seed 7) the one written here (the same on every device and run)', J(got));
+  ok(G.pack({ kind: 'smallworld', n: 300, seed: 8 }).length && NETK.load(G.pack({ kind: 'smallworld', n: 300, seed: 8 })).fp !== FP.smallworld, 'netGen: another seed, another network');
+  // a slice at a time (the force layout's rounds and the rows in pieces) the same texts as at once
+  const once = G({ kind: 'communities', n: 700, seed: 3 }), j = G.job({ kind: 'communities', n: 700, seed: 3 });
+  let calls = 0, parts0 = [];
+  while (!j.step(0.2) && calls < 100000) { calls++; if (calls % 50 === 0) parts0.push(j.part()); }
+  ok(calls > 3 && j.out && j.out.nodes === once.nodes && j.out.edges === once.edges && J(j.out.config) === J(once.config) && parts0.every((x, i) => x >= 0 && x <= 1 && (!i || x >= parts0[i - 1])) && j.part() === 1,
+    'netGen.job: made a slice at a time (0.2 ms a call) the same texts as at once; part() from 0 to 1, never back', J([calls, parts0.slice(0, 5)]));
+  // options held within their ranges; layouts and their names; the hint for spheres
+  const o1 = G.opts({ n: 1, k: 99, p: 5, groups: 40, seed: 2.5, kind: 'x', layouts: ['ring', 'ring', 'nope'] }), o2 = G.opts({ n: 1e6 });
+  ok(o1.n === 4 && o1.k === 32 && o1.p === 1 && o1.groups === 12 && o1.seed === 1 && o1.kind === 'smallworld' && J(o1.layouts) === '["ring"]' && o2.n === 10000 && o2.rounds === 60 && G.opts({}).rounds === 150,
+    'netGen.opts: each held within its range, an unknown kind the small world, a layout named once, fewer rounds past 2,000 nodes', J([o1.n, o1.k, o1.p, o1.groups, o1.seed, o1.kind, o1.layouts, o2.n, o2.rounds]));
+  const Pl = NETK.load(G.pack({ kind: 'grid', n: 64, layouts: ['grid', 'sphere', 'groups', 'ring'], labels: { grid: 'Rows', ring: '  ' }, balls: true }));
+  const Hl = NV.hints(Pl), H0 = NV.hints(NETK.load(G.pack({ n: 64 })));
+  ok(J(Pl.layouts) === '["grid","sphere","groups","ring"]' && J(Hl.layLabels) === J({ grid: 'Rows', sphere: 'Sphere', groups: 'Groups', ring: 'Ring' }) && Hl.balls === true && H0.balls === false && !('nodeBalls' in (NETK.load(G.pack({ n: 64 })).head.show || {})),
+    'netGen: the layouts asked for, in order, named (a name given, else its own); balls: true the hint nodeBalls, which NETVS.hints reads (none without it)', J([Pl.layouts, Hl.layLabels, Hl.balls, H0.balls]));
+  // its own sine and cosine
+  let worst = 0;
+  const sc = [0, 0];
+  for (let t = -50; t <= 50; t += 0.0137) { G.sc(t, sc); worst = Math.max(worst, Math.abs(sc[0] - Math.sin(t)), Math.abs(sc[1] - Math.cos(t))); }
+  ok(worst < 1e-9, 'netGen\'s sine and cosine (its own series): within 1e-9 of Math\'s from -50 to 50', worst);
+  // the largest: 10,000 nodes, a slice at a time, the longest call
+  const jb = G.job({ kind: 'scalefree', n: 10000, seed: 5 }), t0 = performance.now();
+  let longest = 0, n10 = 0;
+  for (;;) { const a = performance.now(), done = jb.step(6); longest = Math.max(longest, performance.now() - a); n10++; if (done) break; }
+  say(`netGen 10,000 nodes (scale-free): ${n10} calls of 6 ms asked, the longest ${longest.toFixed(1)} ms, ${(performance.now() - t0).toFixed(0)} ms in all`);
+  ok(jb.out && jb.out.n === 10000 && longest < 30, 'netGen.job at 10,000 nodes: made in slices, none past 30 ms (this machine; a force round is cut every 1,024 nodes)', longest.toFixed(1));
 }
 
 // ---- headless Chromium: the pack the same as in Node, NETD drawing it within DRAW, its pick the grid's
@@ -1278,6 +1341,113 @@ if (!A.includes('--no-browser')) {
           'NETV (V2): its menu page draws Show it and Forget it, its signature changed; the page\'s panel shows it, its cross forgets it; disposed: gone, the panel taken away, the page dropped', JSON.stringify([nv.menu, nv.panel, nv.forgot, nv.gone2]));
       }
       await Nv.page.close();
+      // V3: the balls (a small network's nodes as spheres, one instanced draw): pick, hover and select the same as the
+      // discs' on the same pack; their draws; layoutAt (two layouts held blended, seekable: no pick while blended, the
+      // same places for the same arguments); fade; and NETV's choice by the node count (DRAW.netBalls, the hint nodeBalls
+      // up to DRAW.netBallsMax, o.balls false never)
+      ok(engine.includes('"netGen":'), 'engine.js carries netGen (else: node tools/engine/pack.mjs)');
+      const Bl = await open('&look=discs');
+      const bl = await Bl.page.evaluate(async () => {
+        try {
+          const V = window.__view, T = THREE, P = V.P, out = {}, R = V.renderer;
+          V.net.group.visible = false;
+          const A = V.NETD.make(P, { renderer: R, look: 'discs' }), B = V.NETD.make(P, { renderer: R, look: 'discs', balls: true });
+          V.scene.add(A.group); V.scene.add(B.group);
+          const o = new T.Vector3(0.01, 0.02, 3), p = new T.Vector3(), L0 = P.layout(0);
+          const world = (net, i, L) => { net.inner.updateWorldMatrix(true, false); return p.set(L[3 * i], L[3 * i + 1], L[3 * i + 2]).applyMatrix4(net.inner.matrixWorld).clone(); };
+          const diff = [];
+          let met = 0, t = 10;
+          for (let i = 0; i < P.n; i += 37) {
+            const d = world(A, i, L0).sub(o).normalize(), d2 = world(B, i, L0).sub(o).normalize(), a = A.pick(o, d, 0.004), b = B.pick(o, d2, 0.004);
+            const ha = A.hover(o, d, t, 0.003), hb = B.hover(o, d2, t, 0.003); t += 0.05;
+            if (a >= 0) met++;
+            if (a !== b || ha !== hb || Math.abs(d.dot(d2) - 1) > 1e-9) diff.push([i, a, b, ha, hb]);
+          }
+          const miss = [A.pick(o, new T.Vector3(1, 0, 0), 0.004), B.pick(o, new T.Vector3(1, 0, 0), 0.004)];
+          const sa = A.select([5, 9]), sb = B.select([5, 9]);
+          out.same = { met, diff: diff.slice(0, 5), miss, sel: [JSON.stringify(sa), JSON.stringify(sb)] };
+          A.select([]); B.select([]); A.hover(o, new T.Vector3(1, 0, 0), 99); B.hover(o, new T.Vector3(1, 0, 0), 99);
+          // their draws: the renderer's own count with only one of them on show
+          const count = (on) => { A.group.visible = on === A; B.group.visible = on === B; R.info.reset(); R.render(V.scene, V.camera); return R.info.render.calls; };
+          const sA = A.stats(), sB = B.stats();
+          out.draws = [sA.mode, sA.draws, count(A), sB.mode, sB.draws, count(B), sB.balls];
+          B.group.visible = true; A.group.visible = false;
+          // layoutAt: blended half way between 0 and 1, then 1 alone, then seeking back
+          const L1 = P.layout(1), L2 = P.layout(2), i = 77, q = new T.Vector3();
+          // (layout b's place brought into layout a's fit: where b's own fit draws it, in a's units; a fit is the box centred,
+          // its longest side the group's size)
+          const box = l => { const b = P.head.layouts[l]; return { e: Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1, c: [0, 1, 2].map(a => (b.lo[a] + b.hi[a]) / 2) }; };
+          const inA = (Lb, b, a, k) => { const fb = box(b), fa = box(a); return (Lb[k] - fb.c[k % 3]) * fa.e / fb.e + fa.c[k % 3]; };
+          B.layoutAt(0, 1, 0.5);
+          const mid = B.place(i, q).toArray(), want = [0, 1, 2].map(a => (L0[3 * i + a] + inA(L1, 1, 0, 3 * i + a)) / 2);
+          // (drawn: the world place half way between the world places of the two layouts drawn alone, each in its own fit)
+          const wMid = B.place(i, new T.Vector3()).applyMatrix4((B.inner.updateWorldMatrix(true, false), B.inner.matrixWorld)).toArray();
+          B.layoutAt(0, 0, 0); const w0 = world(B, i, L0).toArray(); B.layoutAt(1, 1, 0); const w1 = world(B, i, L1).toArray(); B.layoutAt(0, 1, 0.5);
+          const midW = Math.max(...wMid.map((v, a) => Math.abs(v - (w0[a] + w1[a]) / 2)));
+          const dm = world(B, i, L0).sub(o).normalize();
+          out.half = [B.blending(), B.gliding(), B.layoutNow(), Math.max(...mid.map((v, a) => Math.abs(v - want[a]))), B.pick(o, dm, 0.01), B.hover(o, dm, 50, 0.01), midW];
+          B.layoutAt(0, 2, 0.3); const s1 = B.place(i, new T.Vector3()).toArray();
+          B.layoutAt(1, 2, 0.8); B.layoutAt(2, 0, 0.1);
+          B.layoutAt(0, 2, 0.3); const s2 = B.place(i, new T.Vector3()).toArray();
+          out.seek = [JSON.stringify(s1) === JSON.stringify(s2), Math.max(...s1.map((v, a) => Math.abs(v - (L0[3 * i + a] + (inA(L2, 2, 0, 3 * i + a) - L0[3 * i + a]) * 0.3))))];
+          B.layoutAt(0, 1, 1);
+          A.layout(1, 10, 0);
+          const d1 = world(A, i, L1).sub(o).normalize(), d1b = world(B, i, L1).sub(o).normalize();
+          out.one = [B.blending(), B.layoutNow(), JSON.stringify(B.place(i, new T.Vector3()).toArray()) === JSON.stringify([L1[3 * i], L1[3 * i + 1], L1[3 * i + 2]]), A.pick(o, d1, 0.004), B.pick(o, d1b, 0.004)];
+          B.layoutAt(1, 1, 0.4);
+          out.same1 = [B.blending(), B.layoutNow()];
+          B.layoutAt(0, 0, 0);
+          out.back = [B.blending(), B.layoutNow(), B.pick(o, world(B, i, L0).sub(o).normalize(), 0.004) >= 0];
+          // fade: the balls take their dithered twin below 1, the plain material at 1; the value said by stats
+          B.fade(0.4); const f1 = [B.stats().fade, B.stats().draws];
+          B.fade(1); out.fade = [f1, B.stats().fade, B.stats().draws];
+          A.dispose(); B.dispose();
+          // NETV's choice: a viewer made on each pack, as the studio and the stories make it
+          const E = HOST.engine.parts, src = ['e1_head NETG', 'e1_head NETK', 'e1_head NETVS', 'e1_head netGen', 'e2_scene DRAW', 'e2_scene LABELD', 'e2_scene NETD', 'e2_scene NETV'].map(s => E[s.split(' ')[0]][s.split(' ')[1]]).join('\n');
+          const { NETV, netGen, DRAW } = new Function('THREE', src + '\nreturn { NETV, netGen, DRAW };')(THREE);
+          const mk = async (bytes, balls) => {
+            const holder = new T.Object3D(), mid2 = new T.Group(); holder.add(mid2); V.scene.add(holder);
+            const tag = () => { const o2 = new T.Object3D(); o2.userData.set = () => {}; o2.userData.drop = () => {}; return o2; };
+            let W = null;
+            const v = NETV.make({ id: 'b' + Math.random(), name: 'balls', renderer: R, basis: '../../basis/', col: '#46d9ff', view: () => ({ look: 'discs' }), scale: () => 1, now: () => 5000, balls,
+              sel: { get: () => W, set: x => { W = x; } }, src: { page: () => Promise.reject(new Error('none')), get: () => Promise.reject(new Error('none')), bundle: () => '', image: () => null },
+              frame: { mid: mid2, parent: V.scene, holder, touch: () => {}, chk: () => {}, fit: () => {} }, usable: () => true, tag, fx: { act: () => {}, buzz: () => {}, link: () => ({ ok: true }), why: () => '' },
+              note: () => {}, changed: () => {} });
+            v.reset('b'); v.take(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+            for (let k = 0; k < 800 && v.state !== 'ready' && v.state !== 'failed'; k++) v.load();
+            const r = [v.state, v.balls, v.net && v.net.mode(), v.net && v.net.stats().balls && v.net.stats().balls.detail];
+            v.dispose(); V.scene.remove(holder);
+            return r;
+          };
+          const g = o2 => netGen.pack(Object.assign({ kind: 'ring', rounds: 0, layouts: ['ring'] }, o2));
+          out.cap = { lim: [DRAW.netBalls, DRAW.netBallsMax], at: await mk(g({ n: DRAW.netBalls })), past: await mk(g({ n: DRAW.netBalls + 1 })), hint: await mk(g({ n: DRAW.netBalls + 1, balls: true })),
+            off: await mk(g({ n: 400 }), false), on: await mk(g({ n: 400 })), small: await mk(g({ n: 400 }), true) };
+          return out;
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      });
+      if (bl.err) ok(false, 'V3: the balls in Chromium', bl.err);
+      else {
+        ok(bl.same.met > 10 && !bl.same.diff.length && bl.same.miss[0] === -1 && bl.same.miss[1] === -1 && bl.same.sel[0] === bl.same.sel[1],
+          'NETD (V3): the balls picked, hovered and selected the same as the discs on the same pack (a node a ray meets, none past it, a selection\'s counts)', JSON.stringify(bl.same));
+        ok(bl.draws[0] === 'discs' && bl.draws[3] === 'balls' && bl.draws[1] === bl.draws[4] && bl.draws[2] === bl.draws[1] && bl.draws[5] === bl.draws[4] && bl.draws[6] && bl.draws[6].n === small.P.n && bl.draws[6].detail === 1 && bl.draws[6].tris === 80 * small.P.n,
+          'NETD (V3): the balls one instanced draw as the discs one draw (the renderer\'s own count); past 500 nodes 80 triangles a sphere', JSON.stringify(bl.draws));
+        ok(bl.half[0] && bl.half[1] && bl.half[2] === 0 && bl.half[3] < 1e-4 && bl.half[4] === -1 && bl.half[5] === -1 && bl.half[6] < 1e-5,
+          'NETD.layoutAt (V3): half way between two layouts each node half way (place: b brought into a\'s fit), drawn half way between where each layout alone draws it, blending, nothing picked or hovered', JSON.stringify(bl.half));
+        ok(bl.seek[0] && bl.seek[1] < 1e-4 && JSON.stringify(bl.one) === JSON.stringify([false, 1, true, bl.one[3], bl.one[3]]) && bl.one[3] >= 0 && JSON.stringify(bl.same1) === '[false,1]' && JSON.stringify(bl.back) === '[false,0,true]',
+          'NETD.layoutAt (V3): seekable (the same places for the same arguments, whatever came before); x 1 the second layout itself, picked as layout() picks; a layout with itself, and back to one, not blending', JSON.stringify([bl.seek, bl.one, bl.same1, bl.back]));
+        ok(bl.fade[0][0] === 0.4 && bl.fade[1] === 1 && bl.fade[0][1] === bl.fade[2], 'NETD.fade (V3): its value said, the draws the same faded', JSON.stringify(bl.fade));
+        const c = bl.cap;
+        ok(c.lim[0] === 2000 && c.lim[1] === 10000 && JSON.stringify(c.at) === '["ready",true,"balls",1]' && JSON.stringify(c.past) === '["ready",false,"discs",null]' && JSON.stringify(c.hint) === '["ready",true,"balls",1]'
+          && JSON.stringify(c.off) === '["ready",false,"discs",null]' && JSON.stringify(c.on) === '["ready",true,"balls",2]' && JSON.stringify(c.small) === '["ready",true,"balls",2]',
+          'NETV (V3): spheres up to DRAW.netBalls (2,000) nodes, discs past it; the hint nodeBalls spheres up to DRAW.netBallsMax; balls false never; 320 triangles a sphere up to 500 nodes', JSON.stringify(c));
+      }
+      await Bl.page.close();
+      // view.html's balls=1: drawn as spheres, the renderer's count its own, a node selected
+      const Bv = await open('&look=discs&balls=1&sel=123&cam=0,0.3,1.6');
+      const sv = await Bv.page.evaluate(() => Object.assign(window.__view.net.stats(), { calls: (window.__view.renderer.info.reset(), window.__view.renderer.render(window.__view.scene, window.__view.camera), window.__view.renderer.info.render.calls) }));
+      ok(!Bv.errs.length && sv.mode === 'balls' && sv.calls === sv.draws, 'view.html balls=1 (V3): the discs drawn as spheres, the renderer\'s count the same as NETD\'s', JSON.stringify([Bv.errs.slice(0, 2), sv.mode, sv.draws, sv.calls]));
+      if (process.env.NETS_PICS) await Bv.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-balls.png') });
+      await Bv.page.close();
       const Gw = await open('&look=glow');
       const sg = await Gw.page.evaluate(() => window.__view.net.stats());
       ok(sg.mode === 'glow' && sg.draws === 2 && !Gw.errs.length, 'look=glow: every node in one additive draw', JSON.stringify(sg));
