@@ -41,6 +41,26 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
   hours of bench mode ran out at 22:25; it was put back with `bench.mjs send open --to adb --hs q3u` and asks again on
   v339. The Quest 2 is not officially supported: its results are noted, never fixed.
 
+## If the usage limit cut the night (01:20 on 9 December: the owner warned of the five-hour limit, reset about 02:55)
+
+Six workflows were running. A cut kills the agent in flight; finished agents replay from cache. Resume each with
+`Workflow({scriptPath: '<dir>/<script>', resumeFromRunId: '<run>'})`, `<dir>` being
+`/root/.claude/projects/-home-user-airportnetworks/f2bc4067-ce46-51a3-928c-0346ab60f17c/workflows/scripts`. A resumed
+builder starts its prompt again over the worktree as it was left: its uncommitted files are its own unfinished work (read
+`git -C <worktree> status` and `diff` first; the builder's brief says to commit by explicit paths).
+
+| work | run, script | worktree, branch | state at 01:19 | after it |
+|---|---|---|---|---|
+| the two faults of the first two-headset run (row L4) | `wf_cf3cb7c8-5be`, `fix-the-multi-headset-plan-after-its-first-real-run-...js` | `.claude/worktrees/fix-l4`, `fix-l4` | build and review-round commits in (last `f01adaa2`): nearly done | merge, release (`bench.js` is a shell module), `bench.mjs run together --hs q3x,q3u`, then on all four |
+| the network story starter with real spheres (row V3) | `wf_44c4f2e7-031`, `network-story-starter-with-real-spheres-...js` | `.claude/worktrees/nv-v3`, `nv-v3` | builder at work, 13 files uncommitted | review and fix round, merge (floor 346 renumbered to the release), release, its bench plan on q3x |
+| the bench's fixed view fixes the studio's floor (row V1c) | `wf_25b93af3-e69`, `bench-fixed-view-fixes-studio-floor-...js` | `.claude/worktrees/bench-floor`, `bench-floor` | builder's commit `8a2a23d2` in; review next | merge, release, the studio baselines again on q3x (`memes`, `datanet`, `memes-top`) |
+| the single-frame hitches traced and fixed (row M2b) | `wf_ce562083-ed6`, `hitches-traced-and-fixed-...js` | `.claude/worktrees/m2b-hitches`, `m2b-hitches` | tracing on q3u (notes and reports in the scratchpad's `m2b/`) | builder, review, fix; one A/B round each on q3x |
+| Network theory's controls checked with aimed rays (row F4) | `wf_9c54cebc-336`, `airports-controls-aimed-check-...js` | none (changes no file; scratchpad `f4aim/`) | software try done, headset next | parts 37 on: the verdict on the headset panel's slider |
+
+The headset-runs write-up (parts 32 to 36) and the package check's fix are done and pushed. If the session itself is gone:
+the worktrees and branches above live only on this machine (nothing but `dev` is pushed), and the scratchpad holds the
+reports (`runs344/`, `m2b/`, `f4aim/`), the charts (`charts/`) and the logbook folder (`logbook339`; or pull it again).
+
 ## The owner's answers this evening (all in the plan)
 
 - *Move them too*: *Move the scene to this circle* takes screens, link cards and data networks (row SM).
