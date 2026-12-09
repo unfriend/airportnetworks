@@ -16,7 +16,10 @@
 //   pick (a ray through an organ meets it, the nearest first; none through empty space), its views, controls, keepClear (the
 //   slots' meshes not sampled), explore(), bodyPrep without the scan;
 // - the counts (tools/packages/DRAWING.md): the scan's points, the organs' triangles and draws for the template's organs;
-// - the Body tab's parts: bodyOk;
+// - the review's fixes: every pair's first copy on the person's left (a right model, the kidney, mirrored there, each hilum
+//   towards the middle), the figure's anchors kept beside the organs' (aorta; organ:<key>), no ghost draw while no organ is
+//   a ghost, a system without the story's organs and an organ past its list read as none by the set and the tab;
+// - the Body tab's parts: bodyOk and bodyRows;
 // - the template's data (tools/packages/template-body/sets/data.js): its facts are its organs'.
 // usage: node tools/engine/test-body.mjs   (exits 1 on a failure)
 import fs from 'fs';
@@ -83,9 +86,12 @@ ok(ORGANK.col('heart').length === 3 && ORGANK.col('heart').every(v => v >= 0 && 
 
 // ---- the organs: the table
 const SY = new Set(BODYK.SYSTEMS.map(s => s[0]));
-const badRow = BODYK.ORGANS.filter(o => o.length !== 11 || !all.includes(o[2]) || !SY.has(o[3]) || !['', 'f', 'm'].includes(o[4]) || !(o[5] > 0 && o[5] < 0.2) || !Number.isFinite(o[6]) || ![0, 1].includes(o[10]));
+const badRow = BODYK.ORGANS.filter(o => o.length !== 11 || !all.includes(o[2]) || !SY.has(o[3]) || !['', 'f', 'm'].includes(o[4]) || !(o[5] > 0 && o[5] < 0.2) || !Number.isFinite(o[6]) || ![0, 1, -1].includes(o[10]));
 ok(BODYK.ORGANS.length === 30 && !badRow.length && new Set(BODYK.ORGANS.map(o => o[0])).size === 30 && new Set(BODYK.ORGANS.map(o => o[2])).size === 30,
-  'BODYK.ORGANS: thirty organs, one a model of ORGANK\'s each, every system BODYK\'s, sizes and turns numbers, pairs 0 or 1', J(badRow.map(o => o[0])));
+  'BODYK.ORGANS: thirty organs, one a model of ORGANK\'s each, every system BODYK\'s, sizes and turns numbers, pairs 0, 1 or -1', J(badRow.map(o => o[0])));
+// (every pair's first copy on the same side, the person's left, +x: the one a selection brings out, its anchor and label)
+const pairRows = BODYK.ORGANS.filter(o => o[10]);
+ok(pairRows.length === 7 && pairRows.every(o => o[7] > 0), 'every pair\'s first copy on the person\'s left (+x), the same side for all seven', J(pairRows.map(o => [o[0], o[7]])));
 // (each organ inside lbi's figure: a point of the scan within 3 cm of its middle, and of its mirror's for a pair)
 const near = (x, y, z) => { let b = Infinity; for (let i = 0; i < C.n; i++) { const dx = C.pos[3 * i] - x, dy = C.pos[3 * i + 1] - y, dz = C.pos[3 * i + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < b) b = d; } return Math.sqrt(b); };
 const outside = BODYK.ORGANS.flatMap(o => [[o[7], o[8], o[9]]].concat(o[10] ? [[-o[7], o[8], o[9]]] : []).map(p => [o[0], near(...p)])).filter(q => q[1] > 0.03);
@@ -123,6 +129,11 @@ let mir = true;
 for (let v = 0; v < kv && mir; v++) mir = P[3 * (v0 + kv + v)] === -P[3 * (v0 + v)] && P[3 * (v0 + kv + v) + 1] === P[3 * (v0 + v) + 1] && P[3 * (v0 + kv + v) + 2] === P[3 * (v0 + v) + 2];
 for (let i = 0; i < ki && mir; i += 3) mir = I[i0 + ki + i] - kv === I[i0 + i] && I[i0 + ki + i + 1] - kv === I[i0 + i + 2] && I[i0 + ki + i + 2] - kv === I[i0 + i + 1];
 ok(mir && L.filter(o => o.pair).length === 2, 'a pair\'s second copy is its first\'s mirror image (x negated, its triangles wound the other way)');
+// (the kidney is a right model, BODYK's pair -1: its second copy, at -x, the model as it is; its first, at +x, the mirror
+// image; so each kidney's hilum, where its vessels are, faces the middle of the body)
+const KG = ORGANK.geo('kidney'), Cl = solid.geometry.attributes.aCol.array;
+const asIs = KG.pos.every((v, j) => P[3 * (v0 + kv) + j] === v), hil = c0 => { let x = 0, n = 0; for (let v = c0; v < c0 + kv; v++) if (Cl[3 * v + 2] > Cl[3 * v] + 0.3) { x += P[3 * v]; n++; } return n ? x / n : NaN; };
+ok(L[8].flip && asIs && hil(v0) < -0.2 && hil(v0 + kv) > 0.2, 'a right model (the kidney): its first copy (+x) the mirror image, its second (-x) the model as it is; each hilum (its vessels) towards the middle', J([L[8].flip, asIs, hil(v0), hil(v0 + kv)]));
 // seekable: a fingerprint of the uniforms, the organ brought out, the scan, the anchors and each organ's place
 const U = m => m.material.uniforms;
 const fp = set => {
@@ -156,9 +167,12 @@ ok(out.position.distanceTo(new THREE.Vector3(...sp)) < 1e-9 && Math.abs(out.scal
 s.setAlpha(1); s.group.updateMatrixWorld(true);
 const rc = new THREE.Raycaster(), ray = (from, to) => { rc.ray.origin.set(...from); rc.ray.direction.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize(); return s.bodyv.hit(rc); };
 s.update(S({ bod_org: 12 }), 1); s.group.updateMatrixWorld(true);
-const hBrain = ray([0, 0.745, 2], [0, 0.745, 0]), hHeart = ray([0.0405, 0.29, 2], [0.0405, 0.29, 0.06]), hKid = ray([0.0648, 0.098, -2], [0.0648, 0.098, 0]), hNone = ray([0.6, 0.3, 2], [0.6, 0.3, 0]);
-ok(J(hBrain) === J({ i: 0, c: 0 }) && J(hHeart) === J({ i: 3, c: 0 }) && J(hKid) === J({ i: 8, c: 1 }) && hNone === null,
-  'the pick: rays through the brain, the heart and (from behind) the left kidney meet them (the kidney its mirrored copy); a ray beside the body none', J([hBrain, hHeart, hKid, hNone]));
+const hBrain = ray([0, 0.745, 2], [0, 0.745, 0]), hHeart = ray([0.0405, 0.29, 2], [0.0405, 0.29, 0.06]), hKid = ray([0.0648, 0.098, -2], [0.0648, 0.098, 0]), hKid2 = ray([-0.0648, 0.098, -2], [-0.0648, 0.098, 0]), hNone = ray([0.6, 0.3, 2], [0.6, 0.3, 0]);
+ok(J(hBrain) === J({ i: 0, c: 0 }) && J(hHeart) === J({ i: 3, c: 0 }) && J(hKid) === J({ i: 8, c: 0 }) && J(hKid2) === J({ i: 8, c: 1 }) && hNone === null,
+  'the pick: rays through the brain, the heart and (from behind) each kidney meet them (the left kidney the first copy, the right the second); a ray beside the body none', J([hBrain, hHeart, hKid, hKid2, hNone]));
+// (a right model brought out: its first copy, the left kidney, drawn alone as the mirror image it is in the body)
+s.update(S({ bod_org: 12, bod_sel: 8, bod_focus: 1 }), 1);
+ok(out.visible && KG.pos.every((v, j) => out.geometry.attributes.position.array[j] === (j % 3 === 0 ? -v : v)), 'the kidneys brought out: the left kidney, the mirror image of the model as in the body');
 s.update(S({ bod_org: 12, bod_sel: 0, bod_focus: 1 }), 1); s.group.updateMatrixWorld(true);
 ok(J(ray([sp[0], sp[1], 2], sp)) === J({ i: 0, c: 0 }), 'the pick: the organ brought out (the brain) meets a ray at the spot');
 s.update(S({ bod_org: 12, bod_sys: 2 }), 1); s.group.updateMatrixWorld(true);
@@ -171,18 +185,30 @@ ok(J(s.explore({ t: 2 })) === J({ bod_org: 12, bod_names: 0, bod_pet: 1, bod_tur
 ok(s.keepClear(solid)() === false && s.keepClear(ghost)() === false && s.keepClear(scan) === null && s.keepClear(out) === null, 'keepClear: the slots\' meshes not sampled; the scan and the organ brought out kept clear');
 ok(J(s.bodyv.systems().map(q => q.key)) === J(['nervous', 'endocrine', 'breathing', 'circulation', 'digestion', 'urinary', 'blood']) && s.bodyv.sysName(3) === 'Circulation' && s.bodyv.hex(3) === '#ff5a5a',
   'bodyv.systems: those the organs belong to, in BODYK\'s order; sysName and hex', J(s.bodyv.systems()));
-const lab = s.labels.find(l => l.at === 'heart');
+const lab = s.labels.find(l => l.at === 'organ:heart');
 ok(s.labels.length === 12 && lab.alpha(S({ bod_org: 12, bod_names: 1 })) === 1 && lab.alpha(S({ bod_org: 2, bod_names: 1 })) === 0 && lab.alpha(S({ bod_org: 12, bod_names: 1, bod_sys: 4 })) === 0.25,
   'the labels: each organ\'s name on its first copy, shown with it, dim outside the system shown');
 // the counts (DRAWING.md): the template's organs
 s.update(S({ bod_org: 12 }), 1);
-const st0 = s.bodyv.stats();
+const st0 = s.bodyv.stats(), g0 = ghost.visible;
 s.update(S({ bod_org: 12, bod_sys: 4, bod_sel: 3, bod_focus: 0.5 }), 1);
 const st1 = s.bodyv.stats();
-ok(st0.points === 52394 && st0.tris === 26620 && st0.draws === 2 && st1.draws === 4 && st1.tris === 2 * 26620 + 1836, `the counts: the scan ${st0.points} points; the organs ${st0.tris} triangles in one draw, at most two more draws (ghosts and the organ brought out, while it comes out)`, J([st0, st1]));
+ok(st0.points === 52394 && st0.tris === 26620 && st0.draws === 2 && !g0 && st1.draws === 4 && st1.tris === 2 * 26620 + 1836, `the counts: the scan ${st0.points} points; the organs ${st0.tris} triangles in one draw, at most two more draws (ghosts and the organ brought out, while it comes out)`, J([st0, st1]));
+// (no ghost drawn while no slot is a ghost: ghost 0, a system alone, its other organs gone, not drawn as ghosts)
+const gs = make({ scan: false, ghost: 0 }), gm = gs.group.getObjectByName('bod:ghosts');
+gs.update(Object.assign({}, gs.params, { bod_a: 1, bod_org: 12, bod_sys: 4 }), 1);
+ok(!gm.visible && gs.bodyv.stats().draws === 1, 'the ghost draw skipped while every ghost alpha is 0 (ghost: 0, a system alone): one draw, the organs of the system', J(gs.bodyv.stats()));
 // without the scan
 const ns = make({ scan: false });
 ok(!ns.group.getObjectByName('bod:scan') && ns.bodyv.stats().points === 0, 'bodyPrep and bodySet with scan false: the organs alone');
+// the anchors: an organ never takes a name the set has (the organ aorta beside lbi's point on the arch, aorta): each organ is
+// organ:<key>, and its key where that is free; centre, spot and sel stay the set's
+const as = X.bodySet(K, { organs: 'aorta|Aorta|carries blood from the heart\nheart|Heart|pumps blood', scan: false }, 'bod');
+as.update(Object.assign({}, as.params, { bod_a: 1, bod_org: 2 }), 1);
+ok(J(as.anchors.aorta) === J(BODYK.ANCHORS.aorta) && J(as.anchors['organ:aorta']()) === J(BODYK.byKey('aorta').slice(7, 10)) && as.anchors.heart === as.anchors['organ:heart']
+  && J(as.anchors.heart()) === J(BODYK.byKey('heart').slice(7, 10)) && J(as.anchors.centre) === J([0, 0, 0]) && J(as.anchors.spot) === J([0, 0.25, 0.42]) && J(as.anchors.sel()) === J([0, 0, 0])
+  && as.labels.every(l => typeof as.anchors[l.at] === 'function'),
+  'the anchors: aorta stays lbi\'s arch with the organ aorta listed (organ:aorta its place), heart and organ:heart the organ, centre, spot and sel the set\'s; each label on its organ:<key>');
 // a slice at a time: bodyPrep in 2 ms steps
 const O2 = { organs: D.organs };
 let steps = 0;
@@ -191,6 +217,18 @@ ok(steps > 5 && pairs.every(([a]) => same(O2.made.C[a], C[a])) && J(Object.keys(
 // the Body tab's tests
 ok(X.bodyOk.sys('') && X.bodyOk.sys('digestion') && !X.bodyOk.sys('Digestion') && !X.bodyOk.sys('constructor') && X.bodyOk.organ(-1) && X.bodyOk.organ(11) && !X.bodyOk.organ(-2) && !X.bodyOk.organ(256),
   'bodyOk: a system\'s key or none, an organ\'s number or -1');
+// the Body tab's rows read the fields as the set does (bodyOk cannot know the story's list): a system none of the organs
+// belongs to is none (All lit, no system chip lit), an organ's number past the list none (how to select one); a system
+// of the list lit, an organ in the list said
+const rowsOf = (XV, set) => new Function('BODYK', 'X', 'xOf', 'TOGGLE', 'SET_ORDER', 'GL', 'xSet', 'renderAll', take('e4_explore', ['bodyOf', 'bodyPress', 'bodyRows']) + '\nreturn bodyRows();')(
+  BODYK, XV, f => f in XV, { bodyScan: 0, bodyFocus: 0 }, ['bod'], { sets: { bod: set } }, () => {}, () => {});
+const r1 = rowsOf({ bodySys: 'reproductive', bodySel: 200, bodyScan: true, bodyFocus: false }, s), c1 = r1[0].chips;
+const r2 = rowsOf({ bodySys: 'urinary', bodySel: 8, bodyScan: true, bodyFocus: false }, s), c2 = r2[0].chips;
+ok(c1[0].on && !c1.slice(1).some(c => c.on) && c1.length === 8 && r1.some(r => r.field === 'bodyScan') && /^Point at an organ/.test(r1[r1.length - 1].sub)
+  && !c2[0].on && c2.find(c => c.on).id === 'body:urinary' && r2.some(r => r.sub === 'Selected: Kidneys - filter the blood and make urine') && r2.some(r => r.sub === 'Urinary. Two of them, left and right.'),
+  'bodyRows: a system without the story\'s organs is none (All lit), an organ number past the list none; a listed system lit, a listed organ said (a pair too)', J([c1.map(c => c.on), r1.map(r => r.sub || r.field || r.head)]));
+s.update(S({ bod_org: 12, bod_sys: 6 }), 1);
+ok(solid.visible && !ghost.visible && s.bodyv.stats().draws === 2, 'the set: a system none of the organs belongs to (reproductive) is none: every organ solid, no ghost draw');
 // the template's facts
 ok(D.facts.organs === L.length && L[D.facts.selIx].name.toLowerCase() === D.facts.selName && L[D.facts.selIx].what === D.facts.selWhat && BODYK.sysIx(D.facts.sys) >= 0 && L.some(o => o.sys === D.facts.sys),
   'the template\'s facts: its organs counted, the one brought out by number, name and what it does, its system BODYK\'s', J(D.facts));

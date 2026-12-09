@@ -7,7 +7,8 @@
 // list's length all), body_names (their names, 0 to 1), body_sys (one body system alone, BODYK.SYSTEMS' number, -1 none: a
 // step param), body_sel (an organ selected, its number in the list, -1 none: a step param), body_focus (the selected organ
 // brought out to the spot, 0 to 1) and body_turn (it turned, degrees). Its anchors: centre, head, feet, chest, belly,
-// injection, aorta, spot, sel and each organ's key; its views default and side (the whole figure), torso and organ (the
+// injection, aorta (the figure's point on the arch), spot, sel, and each organ as organ:<key> and as its key where that
+// is free (all but the aorta: organ:aorta); its views default and side (the whole figure), torso and organ (the
 // spot). Explore mode's Body tab drives body_sys, body_sel, body_scan and body_focus through the fields of XDEF
 // (engine/e4_explore.js)
 const BODY = { organs: YOURKEY_DATA.organs, spot: [0, 0.25, 0.42], focusR: 0.22 };

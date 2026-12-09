@@ -4754,7 +4754,9 @@ function protSet(K, O, name) {
 // figure as a total-body PET scan (packages/lbi/src/sets/body.js, its points to the letter: soft tissue, the skeleton, the
 // organs' uptake and the blood vessels, about 52,000 points, each with its steady intensity, its uptake window, its blood
 // transient, its size and its response), made as a generator so the load makes it a slice a step (bodyPrep): a yield after
-// each row of its grid, every 500 points of tissue, each few vertebrae, each rib, side and organ. Its result: { n, pos (x
+// each row of its grid, every 250 points of tissue, every 300 points of each fill (ellFill, tubeFill and the vessels'
+// flow are generators, taken with yield*), each few vertebrae, each rib, side and organ: never more than about 1 ms of
+// Node's work between two, and none of them draws a random number, so the figure is the same however it is sliced. Its result: { n, pos (x
 // slimmed), aI, aU, aB, aSz, aK }, the arrays lbi's scan draws, the same on every device (its seeds lbi's: 34, and 5 for the
 // bowel). K: the kit (its rng, unit, smooth, clamp, v3 and THREE's centripetal Catmull-Rom curve, as lbi's)
 function* bodyCloud(K) {
@@ -4881,8 +4883,10 @@ function* bodyCloud(K) {
     kidney: [0.1, 0.3], pelvis: [0.26, 0.55], ureter: [0.42, 0.8], bladder: [0.5, 0.96], gut: [0.24, 0.78], gland: [0.18, 0.66],
   };
   const jit = a => 1 + (R() * 2 - 1) * a;
+  // (S3) the fills are generators, a yield every SL points (bodyPrep's slices; taken with yield*), the points as lbi's
+  const SL = 300;
   // n points uniformly inside an ellipsoid (optionally on rotated axes); fn(p, q, a) gives the intensity (q radius 0..1)
-  function ellFill(c, r, n, fn, up, size, axes, bA, bT) {
+  function* ellFill(c, r, n, fn, up, size, axes, bA, bT) {
     for (let k = 0, guard = 0; k < n && guard < n * 4; guard++) {
       const a = [R() * 2 - 1, R() * 2 - 1, R() * 2 - 1], q = Math.hypot(a[0], a[1], a[2]);
       if (q > 1) continue;
@@ -4892,6 +4896,7 @@ function* bodyCloud(K) {
       if (I <= 0) continue;
       put(p, I, up, size, bA, bT);
       k++;
+      if (k % SL === 0) yield;
     }
   }
   // an orthonormal frame whose first axis points along d
@@ -4909,12 +4914,13 @@ function* bodyCloud(K) {
     return { len, at: s => { c.getPointAt(clamp(s, 0, 1), tmp); return [tmp.x, tmp.y, tmp.z]; } };
   }
   // n points inside a tube of radius rad(s) along a curve; fn(s, p) gives the intensity
-  function tubeFill(pts, rad, n, fn, up, size) {
+  function* tubeFill(pts, rad, n, fn, up, size) {
     const c = curve(pts);
     for (let k = 0; k < n; k++) {
       const s = R(), u = K.unit(R), rr = (typeof rad === 'function' ? rad(s) : rad) * Math.cbrt(R());
       const p = v3.add(c.at(s), v3.mul(u, rr)), I = fn(s, p);
       if (I > 0) put(p, I, up, size);
+      if ((k + 1) % SL === 0) yield;
     }
   }
 
@@ -4952,7 +4958,7 @@ function* bodyCloud(K) {
       // ends up with a similar number of points along a ray (smooth projection at a low fill cost).
       if (d < -0.045 && R() < 0.67) continue;
       k++;
-      if (k % 500 === 0) yield;
+      if (k % 250 === 0) yield;
       // deeper tissue (muscle) takes up a little more than skin and fat; the chest is darker (air in the lungs)
       const [m, th] = part(p);
       let I = 0.13 + 0.045 * K.smooth(-d / 0.03) + 0.04 * (noise(p[0] * 14, p[1] * 14, p[2] * 14) - 0.5) + 0.06 * (m - 0.5);
@@ -4975,12 +4981,12 @@ function* bodyCloud(K) {
     [0, 0.18, -0.052], [0, 0.08, -0.034], [0, 0.0, -0.04]]);
   for (let v = 0; v < 24; v++) {
     const s = (v + 0.5) / 24, c = spine.at(s), r = 0.011 + 0.012 * s;
-    ellFill(c, [r * 1.15, 0.0085 + 0.006 * s, r], 34 + Math.round(30 * s), bone(MARROW), UP.bone, bs);
-    ellFill(v3.add(c, [0, -0.004, -0.03 - 0.008 * s]), [0.005, 0.006, 0.014], 8, bone(BONE), UP.bone, bs);
+    yield* ellFill(c, [r * 1.15, 0.0085 + 0.006 * s, r], 34 + Math.round(30 * s), bone(MARROW), UP.bone, bs);
+    yield* ellFill(v3.add(c, [0, -0.004, -0.03 - 0.008 * s]), [0.005, 0.006, 0.014], 8, bone(BONE), UP.bone, bs);
     if (v % 6 === 5) yield;
   }
   // sacrum and pelvis (iliac wings as curved plates, pubic and ischial rami)
-  tubeFill([[0, -0.01, -0.05], [0, -0.06, -0.072], [0, -0.11, -0.082], [0, -0.135, -0.07]], s => 0.03 * (1 - s) + 0.008, 260,
+  yield* tubeFill([[0, -0.01, -0.05], [0, -0.06, -0.072], [0, -0.11, -0.082], [0, -0.135, -0.07]], s => 0.03 * (1 - s) + 0.008, 260,
     bone(MARROW), UP.bone, bs);
   for (const s of SIDES) {
     const c = [0.072 * s, -0.012, -0.02];
@@ -4991,8 +4997,9 @@ function* bodyCloud(K) {
       put(p, (p[1] > 0.035 ? MARROW + 0.03 : MARROW) * jit(0.15), UP.bone, bs);
       k++;
     }
-    tubeFill([[0.02 * s, -0.095, 0.055], [0.06 * s, -0.09, 0.035], [0.088 * s, -0.068, 0.006]], 0.008, 70, bone(BONE), UP.bone, bs);
-    tubeFill([[0.025 * s, -0.11, 0.045], [0.06 * s, -0.13, 0.0], [0.09 * s, -0.08, -0.01]], 0.009, 70, bone(BONE), UP.bone, bs);
+    yield* tubeFill([[0.02 * s, -0.095, 0.055], [0.06 * s, -0.09, 0.035], [0.088 * s, -0.068, 0.006]], 0.008, 70, bone(BONE), UP.bone, bs);
+    yield* tubeFill([[0.025 * s, -0.11, 0.045], [0.06 * s, -0.13, 0.0], [0.09 * s, -0.08, -0.01]], 0.009, 70, bone(BONE), UP.bone, bs);
+    yield;
   }
   // ribs: 12 pairs curving forward and down from the spine; the upper seven reach the sternum
   for (let i = 0; i < 12; i++) {
@@ -5005,14 +5012,14 @@ function* bodyCloud(K) {
         const th = 0.12 + (tmax * PI - 0.12) * k / 8;
         pts.push([s * (0.018 + W * Math.sin(th)), yb - 0.085 * (th / PI) - 0.02 * Math.sin(th), 0.004 - D * Math.cos(th)]);
       }
-      tubeFill(pts, 0.0045, 140, bone(BONE + 0.02, 0.08), UP.bone, bs);
+      yield* tubeFill(pts, 0.0045, 140, bone(BONE + 0.02, 0.08), UP.bone, bs);
     }
     yield;
   }
-  tubeFill([[0, 0.475, 0.092], [0, 0.4, 0.103], [0, 0.31, 0.104]], 0.011, 160, bone(MARROW), UP.bone, bs);   // sternum
+  yield* tubeFill([[0, 0.475, 0.092], [0, 0.4, 0.103], [0, 0.31, 0.104]], 0.011, 160, bone(MARROW), UP.bone, bs);   // sternum
   for (const s of SIDES) {
     // clavicle
-    tubeFill([[0.016 * s, 0.488, 0.075], [0.09 * s, 0.505, 0.058], [0.16 * s, 0.52, -0.002]], 0.0065, 80, bone(BONE), UP.bone, bs);
+    yield* tubeFill([[0.016 * s, 0.488, 0.075], [0.09 * s, 0.505, 0.058], [0.16 * s, 0.52, -0.002]], 0.0065, 80, bone(BONE), UP.bone, bs);
     // scapula: a thin triangle on the back, turned up with the raised arm
     const A = [0.055 * s, 0.45, -0.095], B = [0.155 * s, 0.505, -0.06], C = [0.125 * s, 0.32, -0.088];
     for (let k = 0; k < 200; k++) {
@@ -5020,111 +5027,113 @@ function* bodyCloud(K) {
       if (a + b > 1) { a = 1 - a; b = 1 - b; }
       put(v3.add(A, v3.add(v3.mul(v3.sub(B, A), a), v3.mul(v3.sub(C, A), b))), BONE * 0.9 * jit(0.15), UP.bone, bs);
     }
+    yield;
     // arm: humerus, radius and ulna, and the bones of the hand fanning out to the fingers
     const sh = mir(J.shoulder, s), el = mir(J.elbow, s), wr = wrists[s], tp = tips[s];
-    ellFill(sh, [0.02, 0.02, 0.02], 40, bone(MARROW), UP.bone, bs);
-    tubeFill([sh, el], 0.0095, 210, bone(LONG), UP.bone, bs);
+    yield* ellFill(sh, [0.02, 0.02, 0.02], 40, bone(MARROW), UP.bone, bs);
+    yield* tubeFill([sh, el], 0.0095, 210, bone(LONG), UP.bone, bs);
     const fw = frame(v3.sub(wr, el));
     for (const o of [-0.008, 0.008]) {
-      tubeFill([v3.add(el, v3.mul(fw[2], o)), v3.add(wr, v3.mul(fw[2], o * 1.4))], 0.0055, 90, bone(BONE), UP.bone, bs);
+      yield* tubeFill([v3.add(el, v3.mul(fw[2], o)), v3.add(wr, v3.mul(fw[2], o * 1.4))], 0.0055, 90, bone(BONE), UP.bone, bs);
     }
     const fh = frame(v3.sub(tp, wr));
     for (let f = 0; f < 5; f++) {
       const o = (f - 2) * 0.016, a = v3.add(wr, v3.mul(fh[2], o * 0.4));
       const b = v3.add(tp, v3.add(v3.mul(fh[2], o), v3.mul(fh[0], f === 2 ? 0.012 : -Math.abs(f - 2) * 0.01)));
-      tubeFill([a, b], 0.0035, 28, bone(BONE), UP.bone, 0.012);
+      yield* tubeFill([a, b], 0.0035, 28, bone(BONE), UP.bone, 0.012);
     }
+    yield;
     // leg: femoral head and neck, femur, knee, patella, tibia, fibula, foot
     const hp = mir(J.hip, s), kn = mir(J.knee, s), an = mir(J.ankle, s);
-    ellFill(v3.add(hp, [0.002 * s, 0.002, 0]), [0.022, 0.022, 0.022], 50, bone(MARROW), UP.bone, bs);
-    tubeFill([hp, [0.135 * s, -0.09, -0.004], [0.13 * s, -0.12, 0.0]], 0.012, 70, bone(MARROW), UP.bone, bs);
-    tubeFill([[0.13 * s, -0.11, 0.0], [0.115 * s, -0.3, 0.008], kn], 0.011, 360, bone(LONG), UP.bone, bs);
+    yield* ellFill(v3.add(hp, [0.002 * s, 0.002, 0]), [0.022, 0.022, 0.022], 50, bone(MARROW), UP.bone, bs);
+    yield* tubeFill([hp, [0.135 * s, -0.09, -0.004], [0.13 * s, -0.12, 0.0]], 0.012, 70, bone(MARROW), UP.bone, bs);
+    yield* tubeFill([[0.13 * s, -0.11, 0.0], [0.115 * s, -0.3, 0.008], kn], 0.011, 360, bone(LONG), UP.bone, bs);
     // the knee joint: a soft glow (the joint takes up a little more than the shafts), not a cluster of beads
-    ellFill(v3.add(kn, [0, 0.002, -0.004]), [0.038, 0.024, 0.032], 110, soft(() => 0.27 * jit(0.06), 0.4), UP.bone, 0.018);
-    ellFill(v3.add(kn, [0, 0.008, 0.045]), [0.016, 0.02, 0.008], 30, bone(BONE + 0.04), UP.bone, bs);
+    yield* ellFill(v3.add(kn, [0, 0.002, -0.004]), [0.038, 0.024, 0.032], 110, soft(() => 0.27 * jit(0.06), 0.4), UP.bone, 0.018);
+    yield* ellFill(v3.add(kn, [0, 0.008, 0.045]), [0.016, 0.02, 0.008], 30, bone(BONE + 0.04), UP.bone, bs);
     yield;
-    tubeFill([v3.add(kn, [0, -0.02, 0.0]), v3.add(an, [0, 0.01, 0.004])], s2 => 0.013 - 0.004 * s2, 320, bone(LONG), UP.bone, bs);
-    tubeFill([v3.add(kn, [0.032 * s, -0.03, -0.018]), v3.add(an, [0.024 * s, 0.0, -0.01])], 0.0055, 110, bone(BONE * 0.95), UP.bone,
+    yield* tubeFill([v3.add(kn, [0, -0.02, 0.0]), v3.add(an, [0, 0.01, 0.004])], s2 => 0.013 - 0.004 * s2, 320, bone(LONG), UP.bone, bs);
+    yield* tubeFill([v3.add(kn, [0.032 * s, -0.03, -0.018]), v3.add(an, [0.024 * s, 0.0, -0.01])], 0.0055, 110, bone(BONE * 0.95), UP.bone,
       bs);
-    ellFill(v3.add(an, [0, -0.02, -0.004]), [0.022, 0.016, 0.026], 50, bone(BONE + 0.04), UP.bone, bs);
+    yield* ellFill(v3.add(an, [0, -0.02, -0.004]), [0.022, 0.016, 0.026], 50, bone(BONE + 0.04), UP.bone, bs);
     const hl = mir(J.heel, s), to = mir(J.toe, s);
     for (let f = 0; f < 5; f++) {
       const a = v3.add(hl, [0.004 * s * (f - 2), 0.012, 0.03]), b = v3.add(to, [0.011 * s * (f - 2), 0.002, -0.004 * Math.abs(f - 2)]);
-      tubeFill([a, b], 0.004, 30, bone(BONE), UP.bone, 0.012);
+      yield* tubeFill([a, b], 0.004, 30, bone(BONE), UP.bone, 0.012);
     }
     yield;
   }
   // skull (faint behind the bright brain) and jaw
-  ellFill([0, 0.722, -0.004], [0.074, 0.105, 0.094], 450, (p, q) => (q > 0.88 ? 0.24 * jit(0.15) : 0), UP.bone, bs);
-  tubeFill([[-0.055, 0.66, -0.01], [-0.045, 0.6, 0.04], [0, 0.585, 0.075], [0.045, 0.6, 0.04], [0.055, 0.66, -0.01]], 0.006, 140,
+  yield* ellFill([0, 0.722, -0.004], [0.074, 0.105, 0.094], 450, (p, q) => (q > 0.88 ? 0.24 * jit(0.15) : 0), UP.bone, bs);
+  yield* tubeFill([[-0.055, 0.66, -0.01], [-0.045, 0.6, 0.04], [0, 0.585, 0.075], [0.045, 0.6, 0.04], [0.055, 0.66, -0.01]], 0.006, 140,
     bone(0.26), UP.bone, bs);
 
   yield;
   // -------------------------------------------------------------- organs --
   const os = 0.021;
   // brain: grey matter (cortex, deep nuclei) brightest of all; cerebellum just below
-  ellFill([0, 0.738, -0.008], [0.066, 0.06, 0.084], 1500, soft((p, q) => {
+  yield* ellFill([0, 0.738, -0.008], [0.066, 0.06, 0.084], 1500, soft((p, q) => {
     const folds = noise(p[0] * 70, p[1] * 70, p[2] * 70);
     if (q > 0.72) return 1.0 + 0.12 * folds;
     return Math.hypot(Math.abs(p[0]) - 0.02, p[1] - 0.728, p[2] + 0.004) < 0.02 ? 0.95 : 0.62 + 0.1 * folds;
   }, 0.4), UP.brain, 0.02);
-  ellFill([0, 0.668, -0.058], [0.05, 0.027, 0.032], 260, soft(() => 0.8, 0.3), UP.brain, 0.02);
+  yield* ellFill([0, 0.668, -0.058], [0.05, 0.027, 0.032], 260, soft(() => 0.8, 0.3), UP.brain, 0.02);
   // glands and muscles of the head and neck: eyes' muscles, tonsils, salivary glands, larynx, thyroid
   for (const s of SIDES) {
-    ellFill([0.03 * s, 0.705, 0.072], [0.011, 0.009, 0.012], 24, soft(() => 0.42, 0.5), UP.gland, 0.014);
-    ellFill([0.017 * s, 0.618, 0.02], [0.01, 0.012, 0.01], 30, soft(() => 0.62, 0.5), UP.gland, 0.014);
-    ellFill([0.06 * s, 0.645, -0.002], [0.012, 0.024, 0.018], 40, soft(() => 0.38, 0.5), UP.gland, 0.014);
-    ellFill([0.035 * s, 0.6, 0.03], [0.011, 0.01, 0.011], 24, soft(() => 0.45, 0.5), UP.gland, 0.014);
-    ellFill([0.017 * s, 0.548, 0.042], [0.009, 0.019, 0.009], 40, soft(() => 0.42, 0.5), UP.gland, 0.014);
+    yield* ellFill([0.03 * s, 0.705, 0.072], [0.011, 0.009, 0.012], 24, soft(() => 0.42, 0.5), UP.gland, 0.014);
+    yield* ellFill([0.017 * s, 0.618, 0.02], [0.01, 0.012, 0.01], 30, soft(() => 0.62, 0.5), UP.gland, 0.014);
+    yield* ellFill([0.06 * s, 0.645, -0.002], [0.012, 0.024, 0.018], 40, soft(() => 0.38, 0.5), UP.gland, 0.014);
+    yield* ellFill([0.035 * s, 0.6, 0.03], [0.011, 0.01, 0.011], 24, soft(() => 0.45, 0.5), UP.gland, 0.014);
+    yield* ellFill([0.017 * s, 0.548, 0.042], [0.009, 0.019, 0.009], 40, soft(() => 0.42, 0.5), UP.gland, 0.014);
   }
-  ellFill([0, 0.57, 0.04], [0.012, 0.012, 0.01], 24, soft(() => 0.48, 0.5), UP.gland, 0.014);
+  yield* ellFill([0, 0.57, 0.04], [0.012, 0.012, 0.01], 24, soft(() => 0.48, 0.5), UP.gland, 0.014);
   yield;
   // heart: the left ventricle's thick wall burns white-hot, the right ventricle less; blood in the chambers flashes early
   const lvAxes = frame([0.646, -0.57, 0.494]), rvAxes = frame([0.5, -0.6, 0.62]);
   resp = RESP.heart;
-  ellFill([0.042, 0.293, 0.052], [0.062, 0.041, 0.041], 750, soft((p, q) => (q > 0.6 ? 1.05 : 0.3), 0.4), UP.heart, os, lvAxes);
-  ellFill([-0.004, 0.285, 0.074], [0.05, 0.036, 0.022], 260, (p, q) => (q > 0.72 ? 0.55 : 0), UP.heart, os, rvAxes);
+  yield* ellFill([0.042, 0.293, 0.052], [0.062, 0.041, 0.041], 750, soft((p, q) => (q > 0.6 ? 1.05 : 0.3), 0.4), UP.heart, os, lvAxes);
+  yield* ellFill([-0.004, 0.285, 0.074], [0.05, 0.036, 0.022], 260, (p, q) => (q > 0.72 ? 0.55 : 0), UP.heart, os, rvAxes);
   resp = RESP.none;
-  ellFill([0.042, 0.293, 0.052], [0.04, 0.024, 0.024], 220, () => 0.26, [0.08, 0.14], os, lvAxes, 0.85, 0.08);
-  ellFill([-0.004, 0.285, 0.074], [0.04, 0.028, 0.016], 160, () => 0.24, [0.05, 0.1], os, rvAxes, 0.95, 0.04);
-  ellFill([-0.036, 0.315, 0.03], [0.026, 0.03, 0.024], 140, () => 0.22, [0.04, 0.1], os, null, 0.95, 0.03);   // right atrium
-  ellFill([0.018, 0.335, -0.002], [0.026, 0.022, 0.02], 120, () => 0.22, [0.08, 0.14], os, null, 0.8, 0.075);   // left atrium
+  yield* ellFill([0.042, 0.293, 0.052], [0.04, 0.024, 0.024], 220, () => 0.26, [0.08, 0.14], os, lvAxes, 0.85, 0.08);
+  yield* ellFill([-0.004, 0.285, 0.074], [0.04, 0.028, 0.016], 160, () => 0.24, [0.05, 0.1], os, rvAxes, 0.95, 0.04);
+  yield* ellFill([-0.036, 0.315, 0.03], [0.026, 0.03, 0.024], 140, () => 0.22, [0.04, 0.1], os, null, 0.95, 0.03);   // right atrium
+  yield* ellFill([0.018, 0.335, -0.002], [0.026, 0.022, 0.02], 120, () => 0.22, [0.08, 0.14], os, null, 0.8, 0.075);   // left atrium
   // lungs: little uptake, but the blood passes through them early
-  for (const L of lungs) ellFill(L, [L[3], L[4], L[5]], 480, () => 0.05, [0.06, 0.12], 0.022, null, 0.36, 0.055);
+  for (const L of lungs) yield* ellFill(L, [L[3], L[4], L[5]], 480, () => 0.05, [0.06, 0.12], 0.022, null, 0.36, 0.055);
   // liver: a big wedge under the right diaphragm, medium (orange); spleen beside the stomach
   const liverI = p => 0.44 + 0.08 * (noise(p[0] * 30, p[1] * 30, p[2] * 30) - 0.5);
-  ellFill([-0.082, 0.205, 0.012], [0.082, 0.088, 0.085], 1050, (p, q, a) => (a[1] < -0.55 + 0.5 * a[0] ? 0 : liverI(p)), UP.liver,
+  yield* ellFill([-0.082, 0.205, 0.012], [0.082, 0.088, 0.085], 1050, (p, q, a) => (a[1] < -0.55 + 0.5 * a[0] ? 0 : liverI(p)), UP.liver,
     0.022, null, 0.22, 0.12);
-  ellFill([0.005, 0.232, 0.035], [0.075, 0.042, 0.055], 430, (p, q, a) => (a[1] < -0.3 - 0.5 * a[0] ? 0 : liverI(p)), UP.liver,
+  yield* ellFill([0.005, 0.232, 0.035], [0.075, 0.042, 0.055], 430, (p, q, a) => (a[1] < -0.3 - 0.5 * a[0] ? 0 : liverI(p)), UP.liver,
     0.022, null, 0.22, 0.12);
   const n40 = p => noise(p[0] * 40, p[1] * 40, p[2] * 40);
-  ellFill([0.12, 0.2, -0.056], [0.03, 0.056, 0.03], 300, soft(p => 0.46 + 0.04 * n40(p), 0.15), UP.spleen, os, along([0.35, 1, -0.2]));
+  yield* ellFill([0.12, 0.2, -0.056], [0.03, 0.056, 0.03], 300, soft(p => 0.46 + 0.04 * n40(p), 0.15), UP.spleen, os, along([0.35, 1, -0.2]));
   // stomach (with the gullet) and pancreas
-  tubeFill([[0.004, 0.56, 0.0], [0.006, 0.42, -0.035], [0.02, 0.33, -0.03], [0.055, 0.29, -0.005]], 0.006, 140, () => 0.3 * jit(0.1),
+  yield* tubeFill([[0.004, 0.56, 0.0], [0.006, 0.42, -0.035], [0.02, 0.33, -0.03], [0.055, 0.29, -0.005]], 0.006, 140, () => 0.3 * jit(0.1),
     UP.gut, 0.016);
-  tubeFill([[0.06, 0.29, -0.004], [0.104, 0.24, 0.02], [0.1, 0.17, 0.05], [0.05, 0.13, 0.07], [0.0, 0.142, 0.062],
+  yield* tubeFill([[0.06, 0.29, -0.004], [0.104, 0.24, 0.02], [0.1, 0.17, 0.05], [0.05, 0.13, 0.07], [0.0, 0.142, 0.062],
     [-0.026, 0.162, 0.046]], s => 0.034 - 0.018 * s, 460, (s, p) => 0.27 + 0.06 * n40(p), UP.gut, os);
-  tubeFill([[-0.036, 0.116, 0.02], [0.02, 0.135, -0.006], [0.07, 0.15, -0.026], [0.106, 0.166, -0.04]], s => 0.016 - 0.006 * s, 240,
+  yield* tubeFill([[-0.036, 0.116, 0.02], [0.02, 0.135, -0.006], [0.07, 0.15, -0.026], [0.106, 0.166, -0.04]], s => 0.016 - 0.006 * s, 240,
     (s, p) => 0.3 + 0.06 * n40(p), UP.liver, os);
   yield;
   // kidneys (bright cortex, white-hot collecting system as the tracer is cleared into the urine), ureters, bladder
   resp = RESP.urine;
   for (const s of SIDES) {
     const c = [0.072 * s, s > 0 ? 0.115 : 0.098, -0.066], ax = along([-0.24 * s, 1, 0.12]);
-    ellFill(c, [0.026, 0.052, 0.022], 400, soft(p => 0.72 + 0.18 * noise(p[0] * 110, p[1] * 110, p[2] * 110), 0.3), UP.kidney, os, ax,
+    yield* ellFill(c, [0.026, 0.052, 0.022], 400, soft(p => 0.72 + 0.18 * noise(p[0] * 110, p[1] * 110, p[2] * 110), 0.3), UP.kidney, os, ax,
       0.3, 0.12);
     // calyces collecting the urine, and the renal pelvis
     for (let k = 0; k < 5; k++) {
       const u = (k - 2) / 2.2, cc = v3.add(c, [(-0.004 - 0.006 * (1 - u * u)) * s, u * 0.034, 0.003]);
-      ellFill(cc, [0.007, 0.007, 0.006], 26, () => 0.98, UP.pelvis, 0.014);
+      yield* ellFill(cc, [0.007, 0.007, 0.006], 26, () => 0.98, UP.pelvis, 0.014);
     }
-    ellFill(v3.add(c, [-0.016 * s, -0.004, 0.003]), [0.007, 0.012, 0.006], 40, () => 1.0, UP.pelvis, 0.015);
+    yield* ellFill(v3.add(c, [-0.016 * s, -0.004, 0.003]), [0.007, 0.012, 0.006], 40, () => 1.0, UP.pelvis, 0.015);
     const ureter = [[0.06 * s, c[1] - 0.008, -0.058], [0.05 * s, 0.03, -0.046], [0.056 * s, -0.04, -0.03], [0.046 * s, -0.094, 0.0],
       [0.024 * s, -0.11, 0.03]];
     // urine moves down the ureters in waves (peristalsis), so they show in segments
-    tubeFill(ureter, 0.0045, 170, u => 0.82 * (0.45 + 0.55 * Math.pow(Math.sin(u * 9 + s), 2)), UP.ureter, 0.015);
+    yield* tubeFill(ureter, 0.0045, 170, u => 0.82 * (0.45 + 0.55 * Math.pow(Math.sin(u * 9 + s), 2)), UP.ureter, 0.015);
   }
-  ellFill([0, -0.112, 0.045], [0.048, 0.036, 0.04], 400, soft(() => 1.0, 0.4), UP.bladder, 0.022);
+  yield* ellFill([0, -0.112, 0.045], [0.048, 0.036, 0.04], 400, soft(() => 1.0, 0.4), UP.bladder, 0.022);
   resp = RESP.none;
   yield;
   // bowel: small intestine coiled in the middle, the colon framing it; uptake patchy
@@ -5136,11 +5145,11 @@ function* bodyCloud(K) {
       p = v3.add(p, v3.mul(dir, 0.026));
       pts.push([clamp(p[0], -0.085, 0.085), clamp(p[1], -0.05, 0.1), clamp(p[2], -0.02, 0.08)]);
     }
-    tubeFill(pts, 0.011, 1050, (s, q) => 0.22 + 0.14 * Math.pow(noise(q[0] * 30, q[1] * 30, q[2] * 30), 2), UP.gut, 0.018);
+    yield* tubeFill(pts, 0.011, 1050, (s, q) => 0.22 + 0.14 * Math.pow(noise(q[0] * 30, q[1] * 30, q[2] * 30), 2), UP.gut, 0.018);
     const colon = [[-0.104, -0.065, 0.024], [-0.11, 0.04, 0.004], [-0.098, 0.13, 0.02], [-0.03, 0.104, 0.074],
       [0.04, 0.104, 0.074], [0.11, 0.152, 0.004], [0.116, 0.05, -0.012], [0.104, -0.04, 0.004], [0.06, -0.085, 0.034],
       [0.0, -0.08, -0.03], [0.0, -0.13, -0.064]];
-    tubeFill(colon, 0.019, 820, (s, q) => 0.24 + 0.5 * Math.pow(noise(q[0] * 18 + 3, q[1] * 18, q[2] * 18), 3), UP.gut, 0.02);
+    yield* tubeFill(colon, 0.019, 820, (s, q) => 0.24 + 0.5 * Math.pow(noise(q[0] * 18 + 3, q[1] * 18, q[2] * 18), 3), UP.gut, 0.02);
   }
 
   yield;
@@ -5148,34 +5157,35 @@ function* bodyCloud(K) {
   // the tracer is injected into a vein of the right arm, passes the right heart and the lungs, then the arteries
   const BLOOD = 0.23, vs = 0.014;
   // the tracer shows in a vessel once the bolus arrives (a bright flash), then settles to the blood level
-  const flow = (pts, rad, n, arrive, amp) => {
+  function* flow(pts, rad, n, arrive, amp) {
     const c = curve(pts);
     for (let k = 0; k < n; k++) {
       const s = R(), p = v3.add(c.at(s), v3.mul(K.unit(R), rad * Math.cbrt(R()))), arr = Math.min(0.62, arrive(s, c.len));
       put(p, BLOOD * jit(0.1), [arr, arr + 0.06], vs, amp, arr);
+      if ((k + 1) % SL === 0) yield;
     }
     return c.len;
-  };
+  }
   const vessel = (pts, rad, n, a0, amp, speed) => flow(pts, rad, n, (s, len) => a0 + s * len * speed, amp);
   const vein = (pts, rad, n, a0, a1) => flow(pts, rad, n, s => a0 + (a1 - a0) * s, 1.0);
   const INJ = [-0.21, 0.83, 0.03];   // the injection site, in a vein of the right forearm
-  vein([INJ, mir(J.elbow, -1), [-0.24, 0.62, 0.01], [-0.17, 0.48, 0.0], [-0.08, 0.465, 0.03], [-0.026, 0.42, 0.024],
+  yield* vein([INJ, mir(J.elbow, -1), [-0.24, 0.62, 0.01], [-0.17, 0.48, 0.0], [-0.08, 0.465, 0.03], [-0.026, 0.42, 0.024],
     [-0.034, 0.33, 0.03]], 0.006, 600, 0.0, 0.045);
-  vein([[-0.026, -0.02, -0.02], [-0.024, 0.15, -0.02], [-0.03, 0.29, 0.02]], 0.008, 160, 0.28, 0.32);
+  yield* vein([[-0.026, -0.02, -0.02], [-0.024, 0.15, -0.02], [-0.03, 0.29, 0.02]], 0.008, 160, 0.28, 0.32);
   const sp = 0.22;
   const aorta = [[0.03, 0.31, 0.04], [0.015, 0.4, 0.035], [0.0, 0.43, 0.0], [0.016, 0.4, -0.04], [0.016, 0.25, -0.04],
     [0.01, 0.1, -0.022], [0.0, -0.01, -0.016]];
-  const aLen = vessel(aorta, 0.009, 420, 0.09, 0.9, sp);
+  const aLen = yield* vessel(aorta, 0.009, 420, 0.09, 0.9, sp);
   for (const s of SIDES) {
     const kn = mir(J.knee, s), an = mir(J.ankle, s), el = mir(J.elbow, s), sh = mir(J.shoulder, s);
     // leg, neck and arm arteries
-    vessel([[0.004 * s, -0.01, -0.016], [0.045 * s, -0.07, 0.01], [0.08 * s, -0.12, 0.04], [0.088 * s, -0.3, 0.02],
+    yield* vessel([[0.004 * s, -0.01, -0.016], [0.045 * s, -0.07, 0.01], [0.08 * s, -0.12, 0.04], [0.088 * s, -0.3, 0.02],
       v3.add(kn, [0, 0, -0.03]), v3.add(an, [0, 0.03, -0.005]), mir(J.toe, s)], 0.005, 520, 0.09 + aLen * sp, 0.75, sp);
-    vessel([[0.008 * s, 0.43, 0.0], [0.025 * s, 0.55, 0.022], [0.03 * s, 0.66, 0.0], [0.03 * s, 0.72, -0.02]], 0.0042, 120,
+    yield* vessel([[0.008 * s, 0.43, 0.0], [0.025 * s, 0.55, 0.022], [0.03 * s, 0.66, 0.0], [0.03 * s, 0.72, -0.02]], 0.0042, 120,
       0.11, 0.8, sp);
-    vessel([[0.01 * s, 0.43, 0.0], [0.09 * s, 0.48, 0.0], v3.add(sh, [0, 0.01, 0.01]), v3.add(el, [-0.012 * s, -0.01, 0.012]),
+    yield* vessel([[0.01 * s, 0.43, 0.0], [0.09 * s, 0.48, 0.0], v3.add(sh, [0, 0.01, 0.01]), v3.add(el, [-0.012 * s, -0.01, 0.012]),
       v3.add(wrists[s], [0, -0.006, 0])], 0.0042, 380, 0.11, 0.75, sp);
-    vessel([[0.01 * s, 0.11, -0.022], [0.06 * s, 0.1, -0.05]], 0.004, 40, 0.13, 0.7, sp);   // renal arteries
+    yield* vessel([[0.01 * s, 0.11, -0.022], [0.06 * s, 0.1, -0.05]], 0.004, 40, 0.13, 0.7, sp);   // renal arteries
     yield;
   }
   const NB = N;
@@ -5184,7 +5194,8 @@ function* bodyCloud(K) {
 //#part bodyPrep
 // (S3) a step of a body set's making, in the load's steps (SETS.body.prep = ms => bodyPrep(BODY, ms)): the story's organs
 // read (BODYK.parse), the figure's points made a slice at a time (bodyCloud; O.scan false: none), then the organs' models
-// built (ORGANK.build) and each model's pick spheres (BODYK.blobs), in ms milliseconds a step (25 unsaid); true once done.
+// built (ORGANK.build, micro's slices) and each model's pick spheres (BODYK.blobs, a model at a time), in ms milliseconds a
+// step (25 unsaid), the clock looked at between slices and models; true once done.
 // What it made is kept on the options (O.made: { L (the organs), C (the points), blobs (by model) }), so the set is made at
 // once from it; a set made without its prep (a test, the set harness) does it all in one go
 function bodyPrep(O, ms) {
@@ -5192,13 +5203,19 @@ function bodyPrep(O, ms) {
   if (st.done) return true;
   const until = performance.now() + (ms === undefined ? 25 : ms);
   if (!st.L) st.L = typeof O.organs === 'string' ? BODYK.parse(O.organs) : (O.organs || []);
+  let did = false;   // (made something in this step: a step makes at least one slice or model, so even ms 0 ends)
   if (!st.C && O.scan !== false) {
     const g = st.job || (st.job = bodyCloud(K));
+    did = true;
     for (;;) { const r = g.next(); if (r.done) { st.C = r.value; st.job = null; break; } if (performance.now() > until) return false; }
   }
   const ids = [...new Set(st.L.map(o => o.model))];
+  if (ids.some(m => !ORGANK.has(m))) did = true;
   if (!ORGANK.build(ids, Math.max(0, until - performance.now()))) return false;
-  if (!st.blobs) { st.blobs = {}; for (const m of ids) st.blobs[m] = BODYK.blobs(ORGANK.geo(m).pos); }
+  // each model's pick spheres, a model at a time, the clock looked at before each (the brain's take the longest: about
+  // 1 ms in Node, a few on a Quest), so a step stays within its ms whatever the list
+  const B = st.blobs || (st.blobs = {});
+  for (const m of ids) if (!B[m]) { if (did && performance.now() > until) return false; B[m] = BODYK.blobs(ORGANK.geo(m).pos); did = true; }
   st.done = true;
   return true;
 }
@@ -5214,9 +5231,11 @@ function bodyPrep(O, ms) {
 // organs ghosts; -1 none: a step param), <k>_sel (an organ selected, its number in the list: it glows and stays lit; -1
 // none: a step param), <k>_focus (0 to 1: the selected organ brought out of the body to the spot, grown to focusR, the rest
 // ghosts and the scan dimmed) and <k>_turn (the organ brought out turned about the vertical, degrees). update(S, t) reads
-// only these: seekable. A pair (the kidneys, the ovaries ...) is two copies, the second its mirror image at -x; one selected
-// brings out its first. Anchors: centre, head, feet, chest, belly, injection, aorta (lbi's),
-// spot, sel (the selected organ) and each organ's key (its first copy), each where it is now, its own array. Views: default
+// only these: seekable. A pair (the kidneys, the ovaries ...) is two copies, the first on the person's left (+x) for every
+// pair and the second its mirror image at -x (a right model, BODYK's pair -1: the first the mirror image); one selected
+// brings out its first. Anchors: centre, head, feet, chest, belly, injection, aorta (lbi's, kept),
+// spot, sel (the selected organ) and each organ as organ:<key> (its first copy) and as its key where that is free (all but
+// the aorta, whose key stays lbi's point on the arch), each where it is now, its own array. Views: default
 // and side (lbi's, the whole figure), torso and organ (the spot). keepClear: the points and the organ brought out (sampled);
 // the organs drawn by their slots (placed in the shader, their raw vertices a unit sphere), not.
 // bodyv, the Body tab's hold (@body-pane): { key, L (the organs), n, systems() (those the organs belong to: { key, name, hex,
@@ -5285,15 +5304,15 @@ void main() {
   const slots = [], first = new Int32Array(nO);
   L.forEach(o => {
     first[o.i] = slots.length;
-    slots.push({ o: o.i, c: 0, at: o.at.slice(), turn: o.turn });
-    if (o.pair) slots.push({ o: o.i, c: 1, at: [-o.at[0], o.at[1], o.at[2]], turn: -o.turn });
+    slots.push({ o: o.i, c: 0, at: o.at.slice(), turn: o.flip ? -o.turn : o.turn, mir: !!o.flip });
+    if (o.pair) slots.push({ o: o.i, c: 1, at: [-o.at[0], o.at[1], o.at[2]], turn: o.flip ? o.turn : -o.turn, mir: !o.flip });
   });
   const nS = slots.length, M = ORGANK.merged(slots.map(q => L[q.o].model)), g = new T.BufferGeometry();
-  // (a pair's second copy mirrored, not turned: its model's x negated, its normals' too, its triangles wound the other way,
-  // and its turn the first's negated, so a left breast faces forward as the right does)
+  // (a pair's mirrored copy, not turned: its model's x negated, its normals' too, its triangles wound the other way, and its
+  // turn negated, so a left breast faces forward as the right does: the second copy, or a right model's first)
   for (let s = 0, v0 = 0, i0 = 0; s < nS; s++) {
     const G = ORGANK.geo(L[slots[s].o].model), nv = G.pos.length / 3, ni = G.idx.length;
-    if (slots[s].c === 1) {
+    if (slots[s].mir) {
       for (let v = v0; v < v0 + nv; v++) { M.pos[3 * v] = -M.pos[3 * v]; M.nrm[3 * v] = -M.nrm[3 * v]; }
       for (let i = i0; i < i0 + ni; i += 3) { const x = M.idx[i + 1]; M.idx[i + 1] = M.idx[i + 2]; M.idx[i + 2] = x; }
     }
@@ -5314,12 +5333,20 @@ void main() {
   // fit of a close view samples it where it is
   const outQ = [new T.Vector4(0, 0.8, 0, 0)], outMat = mat([new T.Vector4(0, 0, 0, 1)], outQ, false, sh1), outGeo = {};
   set.mats.push(solidMat, ghostMat, outMat);
-  const geoOf = m => {
-    if (outGeo[m]) return outGeo[m];
+  // (a right model's first copy brought out is its mirror image, as in the slots)
+  const geoOf = (m, mi) => {
+    const key = mi ? m + ':mirror' : m;
+    if (outGeo[key]) return outGeo[key];
     const G = ORGANK.geo(m), q = new T.BufferGeometry();
-    q.setAttribute('position', new T.BufferAttribute(G.pos, 3)); q.setAttribute('normal', new T.BufferAttribute(G.nrm, 3));
-    q.setAttribute('aCol', new T.BufferAttribute(G.col, 3)); q.setAttribute('aSlot', new T.BufferAttribute(new Float32Array(G.pos.length / 3), 1)); q.setIndex(new T.BufferAttribute(G.idx, 1));
-    return (outGeo[m] = q);
+    let pos = G.pos, nrm = G.nrm, idx = G.idx;
+    if (mi) {
+      pos = pos.slice(); nrm = nrm.slice(); idx = idx.slice();
+      for (let v = 0; v < pos.length; v += 3) { pos[v] = -pos[v]; nrm[v] = -nrm[v]; }
+      for (let i = 0; i < idx.length; i += 3) { const x = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = x; }
+    }
+    q.setAttribute('position', new T.BufferAttribute(pos, 3)); q.setAttribute('normal', new T.BufferAttribute(nrm, 3));
+    q.setAttribute('aCol', new T.BufferAttribute(G.col, 3)); q.setAttribute('aSlot', new T.BufferAttribute(new Float32Array(G.pos.length / 3), 1)); q.setIndex(new T.BufferAttribute(idx, 1));
+    return (outGeo[key] = q);
   };
   const out = new T.Mesh(nO ? geoOf(L[0].model) : new T.BufferGeometry(), outMat);
   out.frustumCulled = false; out.visible = false; out.renderOrder = 1; out.name = k + ':out';
@@ -5330,7 +5357,7 @@ void main() {
     const j = 5 * s;
     if (last[j] === x && last[j + 1] === y && last[j + 2] === z && last[j + 3] === r && last[j + 4] === tr) return;
     last[j] = x; last[j + 1] = y; last[j + 2] = z; last[j + 3] = r; last[j + 4] = tr;
-    const c = Math.cos(tr), sn = Math.sin(tr), b = B[s], w = bw[s], mx = slots[s].c === 1 ? -1 : 1;
+    const c = Math.cos(tr), sn = Math.sin(tr), b = B[s], w = bw[s], mx = slots[s].mir ? -1 : 1;
     for (let i = 0; i < b.length; i++) {
       const q = b[i], qx = q[0] * mx;
       w[4 * i] = x + (qx * c + q[2] * sn) * r; w[4 * i + 1] = y + q[1] * r; w[4 * i + 2] = z + (-qx * sn + q[2] * c) * r; w[4 * i + 3] = q[3] * r;
@@ -5339,9 +5366,13 @@ void main() {
   const cur = L.map(o => o.at.slice()), now = { org: 0, sys: -1, sel: -1, ef: 0, turn: 0, outM: '' };
   const anchors = { centre: [0, 0, 0], spot: spot.slice(), sel: () => (now.sel >= 0 ? cur[now.sel] : anchors.centre) };
   for (const a in BODYK.ANCHORS) anchors[a] = BODYK.ANCHORS[a].slice();
-  L.forEach(o => { anchors[o.key] = () => cur[o.i]; });
+  // each organ where it is now: 'organ:<key>' always, and its key too unless the set already names it (the organ aorta:
+  // 'aorta' stays lbi's point on the arch, which the template's sound cue takes), never centre, spot or sel
+  L.forEach(o => { const f = () => cur[o.i]; anchors['organ:' + o.key] = f; if (!Object.prototype.hasOwnProperty.call(anchors, o.key)) anchors[o.key] = f; });
   const lerp = (a, b, f) => a + (b - a) * f;
   const sysUsed = SYS.map((s, i) => i).filter(i => L.some(o => o.sx === i));
+  // (the system shown alone, by number: one none of the organs belongs to is none, as the Body tab reads it)
+  const sysAt = S => { const y = Math.round(S[k + '_sys']); return sysUsed.includes(y) ? y : -1; };
   const p0 = {};
   for (const [q, v] of [['a', 0], ['pet', 1], ['scan', 1], ['org', 0], ['names', 0], ['sys', -1], ['sel', -1], ['focus', 0], ['turn', 0]]) p0[k + '_' + q] = v;
   const R3 = new T.Matrix4(), O3 = new T.Vector3(), D3 = new T.Vector3();
@@ -5349,7 +5380,7 @@ void main() {
     params: p0,
     update(S, t) {
       const pet = clamp(S[k + '_pet'], 0, 1), sc = clamp(S[k + '_scan'], 0, 1), org = clamp(S[k + '_org'], 0, nO);
-      const sy = Math.round(S[k + '_sys']), sys = sy >= 0 && sy < SYS.length ? sy : -1, se = Math.round(S[k + '_sel']), sel = se >= 0 && se < nO ? se : -1;
+      const sys = sysAt(S), se = Math.round(S[k + '_sel']), sel = se >= 0 && se < nO ? se : -1;
       const ef = sel >= 0 ? smooth(clamp(S[k + '_focus'], 0, 1)) : 0, turn = (S[k + '_turn'] || 0) * D2, g0 = smooth(clamp(org, 0, 1));
       now.org = org; now.sys = sys; now.sel = sel; now.ef = ef; now.turn = turn;
       // the scan: lbi's tracer; it cools and dims to a ghost as the first organ comes (as lbi's does for its network), more
@@ -5378,7 +5409,8 @@ void main() {
       // the selected organ's first copy, drawn alone: from its place to the spot, from its size to focusR, turned by <k>_turn
       if (sel >= 0) {
         const o = L[sel], s = first[sel], q = slots[s], oe = Math.max(smooth(clamp(org - sel, 0, 1)), ef);
-        if (now.outM !== o.model) { out.geometry = geoOf(o.model); now.outM = o.model; }
+        const om = o.model + (q.mir ? ':mirror' : '');
+        if (now.outM !== om) { out.geometry = geoOf(o.model, q.mir); now.outM = om; }
         const x = lerp(q.at[0], spot[0], ef), y = lerp(q.at[1], spot[1], ef), z = lerp(q.at[2], spot[2], ef);
         const r = Math.exp(lerp(Math.log(o.r), Math.log(focusR), ef)) * (0.6 + 0.4 * oe), tr = q.turn + turn * ef;
         out.position.set(x, y, z); out.scale.setScalar(r); out.rotation.set(0, tr, 0);
@@ -5391,8 +5423,8 @@ void main() {
     anchors,
     // (each organ's name on its first copy, while shown and named; dim outside the system shown, gone but the selected's
     // while one is brought out)
-    labels: L.map(o => ({ text: [o.name, ''], at: o.key, cls: '', alpha: S => {
-      const sy = Math.round(S[k + '_sys']), se = Math.round(S[k + '_sel']), lit = sy < 0 || o.sx === sy || o.i === se;
+    labels: L.map(o => ({ text: [o.name, ''], at: 'organ:' + o.key, cls: '', alpha: S => {
+      const sy = sysAt(S), se = Math.round(S[k + '_sel']), lit = sy < 0 || o.sx === sy || o.i === se;
       return clamp(S[k + '_org'] - o.i, 0, 1) * clamp(S[k + '_names'] || 0, 0, 1) * (lit ? 1 : 0.25) * (o.i === se ? 1 : 1 - clamp(S[k + '_focus'] || 0, 0, 1));
     } })),
     // (the points and the organ brought out kept clear of your head; the slots' meshes, whose raw vertices are unit spheres

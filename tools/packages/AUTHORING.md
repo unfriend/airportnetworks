@@ -1942,7 +1942,8 @@ the spot and turning, then put back; then explore mode with the Body tab. Its fi
   stomach, spleen, pancreas, adrenals, kidneys, intestine, colon, marrow, bladder, tubes, ovaries, uterus, cervix, vagina,
   prostate, testes, fat, skin, muscle, nerve. The table holds each one's model, its body system, its size and its place,
   so a line places its organ by anatomy with nothing more; a pair (the kidneys, adrenals, ovaries, breasts ...) is drawn
-  as two, the second its mirror image, and named as one. The name is your word for it; what it does a short, well
+  as two, the first on the person's left (the copy a selection brings out) and the second its mirror image, and named as
+  one. The name is your word for it; what it does a short, well
   documented line, as a textbook would say it (the science rule, `AGENTS.md`). Three fields with `|` between them, so no
   `|` inside a field; the order is the order the organs come in. `show` names the system the third chapter shows alone (a
   key of `BODYK.SYSTEMS`: `nervous`, `endocrine`, `breathing`, `circulation`, `digestion`, `urinary`, `reproductive`,
@@ -1959,8 +1960,9 @@ the spot and turning, then put back; then explore mode with the Body tab. Its fi
   list's order: ramp it from 0 to `"$n"`, the template's `storyVals()`, and each eases in over one), `body_names` (their
   labels), `body_sys` (one system alone, its number: `"$sys"`), `body_sel` (an organ selected, its number in the list:
   `"$sel"`), `body_focus` (the selected organ brought out, 0 to 1) and `body_turn` (it turned there, degrees); all
-  seekable. Its anchors (for labels and sounds): `centre`, `head`, `feet`, `chest`, `belly`, `injection`, `aorta`,
-  `spot`, `sel` and each organ's key (an organ's anchor wins over the figure's of the same name: the aorta). Its views:
+  seekable. Its anchors (for labels and sounds): `centre`, `head`, `feet`, `chest`, `belly`, `injection`, `aorta` (the
+  figure's point on the aortic arch), `spot`, `sel`, and each organ as `organ:<key>` and as its key where that is free:
+  every organ but the aorta, which is `organ:aorta` only, since `aorta` stays the figure's. Its views:
   `default` and `side` (the whole figure), `torso` and `organ` (the spot).
 - `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by the body's parts: `//#use
   @body-data` and `//#use @body`.
@@ -1979,7 +1981,10 @@ the spot and turning, then put back; then explore mode with the Body tab. Its fi
   bodyFocus: { first: false, kind: 'bool', toggle: () => T('x.bodyFocus'), param: 'body_focus' },
   ```
 
-  The systems your organs belong to are chips (*Show one system*), *Scan* and *Bring the organ out* switches; the organ
+  `bodyOk` cannot know your list: a system none of your organs belongs to, or a number past your last organ, counts as
+  none in the set and the tab; to refuse them in a shared room too, narrow the field's `ok` (`ok: v => bodyOk.organ(v) && v
+  < YOURKEY_DATA.facts.organs`). The systems your organs belong to are chips (*Show one system*), *Scan* and *Bring the
+  organ out* switches; the organ
   pointed at is named at the tip with what it does and its system, and pressed is selected in `bodySel` (so a shared room
   sees the same), its lines under the switches. The last line drops `@explore-std`'s picking stubs, which the group
   replaces: `//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick` (and the story writes its `STEP`:

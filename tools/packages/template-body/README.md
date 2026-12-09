@@ -20,8 +20,10 @@ says holds here (starting, the defaults, the rules, the timeline as data); this 
   `BODYK.SYSTEMS`, -1 none: the others' organs become ghosts; a step param), `body_sel` (an organ selected, its number in
   the list, -1 none; a step param), `body_focus` (the selected organ brought out to the spot, 0 to 1) and `body_turn` (it
   turned there, in degrees). A pair (the kidneys, adrenals, ovaries, breasts ...: `BODYK.ORGANS`' last field) is drawn
-  twice, the second copy mirrored, and picked as either; the lungs are one model. Its anchors: `centre`, `head`, `feet`, `chest`, `belly`,
-  `injection`, `aorta`, `spot`, `sel` and each organ's key; its views `default` and `side` (the whole figure), `torso` and
+  twice, the first copy on the person's left (the one a selection brings out) and the second its mirror image, and picked
+  as either; the lungs are one model. Its anchors: `centre`, `head`, `feet`, `chest`, `belly`,
+  `injection`, `aorta` (the figure's, on the aortic arch), `spot`, `sel`, and each organ as `organ:<key>` and as its key
+  where that is free (all but the aorta, `organ:aorta` only); its views `default` and `side` (the whole figure), `torso` and
   `organ` (the spot).
 - `engine/e1_head.js` and `engine/e2_scene.js`: the defaults extended (`//#extend`) by the body's parts (`@body-data`:
   `BODYK`, the systems, the organs' table, the parser, `ORGANK`, micro's thirty models, in the head; `@body`: `bodyCloud`,

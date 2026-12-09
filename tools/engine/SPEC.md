@@ -3202,20 +3202,24 @@ Plain JavaScript, no three.js: `tools/engine/bodyk.mjs` runs the two parts' own 
 - `BODYK.ORGANS`: the thirty organs a body story may show, `[key, name, model, system, sex, radius, turn, x, y, z,
   pair]`, in lbi's figure's frame (y up, facing +z, the person's left +x, the soles at -0.95, the crown at 0.82, every x
   slimmed as lbi slims it): its model (one of `ORGANK`'s thirty, each once), its system, `'f'`, `'m'` or `''`, the radius
-  of its model's unit sphere, its turn about the vertical, its middle, and whether it is a pair (the second copy its mirror
-  image at -x: the breasts, adrenals, kidneys, bone marrow, fallopian tubes, ovaries, testes). Every organ and its mirror
+  of its model's unit sphere, its turn about the vertical, its middle, and whether it is a pair (the breasts, adrenals,
+  kidneys, bone marrow, fallopian tubes, ovaries, testes): 0 one copy; 1 or -1 two, the first on the person's left (+x, where
+  the table places it, the same side for every pair: the copy a selection brings out, its anchor and its label) and the
+  second its mirror image at -x; -1 where the model is a right one (micro's kidney, its hilum facing +x in its own frame; its
+  adrenal and ovary drawn the same way), so the first copy is the model's mirror image and the second the model as it is,
+  each kidney's hilum towards the middle (the proof). Every organ and its mirror
   lie within 0.03 of a point of the scan (the proof). `byKey(key)`.
 - `BODYK.parse(text)`: the story's organs, one a line, `key|name|what it does` (`#` a comment, blank lines skipped): the
   key one of `ORGANS`', the name the story's own word, what it does a short textbook line. It throws, naming the line, on a
   line of the wrong form (three fields, so no `|` inside one), an empty field, a key that is none of `ORGANS`' (the message
   lists them), a key twice, and no organs at all. Each organ read is `{ i, key, name, what, model, sys, sx (its system's
-  number), sex, r, turn, at, pair }`.
+  number), sex, r, turn, at, pair, flip }` (`flip`: a right model's pair, the first copy mirrored).
 - `BODYK.blobs(pos, k)`: a model's pick spheres, `k` (6) of them, `[x, y, z, r]` in its unit frame, from its vertices
   (farthest points first, eight rounds of moving each to its vertices' middle, each radius the distance nine in ten of its
   vertices lie within), the same on every device.
-- `BODYK.ANCHORS` (lbi's: `head`, `feet`, `chest`, `belly`, `injection`, `aorta`) and `TALL` (sole to crown, 1.776). The
-  organ key `aorta` names an anchor too: a story that lists the aorta among its organs gets the organ's place under it
-  (the organs' anchors are set after the figure's).
+- `BODYK.ANCHORS` (lbi's: `head`, `feet`, `chest`, `belly`, `injection`, `aorta`, the point on the aortic arch the
+  template's sound cue takes) and `TALL` (sole to crown, 1.776). The organ key `aorta` is a name of the figure's too: the
+  figure's anchor keeps it, and the organ is reached as `organ:aorta` (below, `bodySet`'s anchors).
 - `ORGANK`: micro's `ORGAN3D` (`packages/micro/src/sets/organs.js`), the thirty models to the last bit: `ids`, `extra`,
   `idOf`, `geo(id)` (`{ pos, nrm, col, idx }`, a unit sphere's size), `lite(id)`, `merged(ids)` (one geometry with a slot a
   copy), `shader(n, o)` (the slots' uniforms: `uP[n]` place and size, `uQ[n]` alpha, glow, turn and tint), `build(ids, ms)`
@@ -3223,12 +3227,15 @@ Plain JavaScript, no three.js: `tools/engine/bodyk.mjs` runs the two parts' own 
 
 ### The body drawn: `bodyCloud`, `bodyPrep` and `bodySet` (`e2_scene`, the group `@body`)
 
-- `bodyCloud(K)`: lbi's figure as a generator, a yield after each row of its grid, every 500 points of tissue, each few
-  vertebrae, each rib, side and organ section (more than 40 yields), its seeds lbi's: `{ n, pos, aI, aU, aB, aSz, aK }`,
-  52,394 points, the arrays lbi's scan draws byte for byte.
+- `bodyCloud(K)`: lbi's figure as a generator, a yield after each row of its grid, every 250 points of tissue, every 300
+  points of each fill (`ellFill`, `tubeFill` and the vessels' `flow` are generators, taken with `yield*`), each few
+  vertebrae, each rib, side and organ section (181 slices; the slowest's median about 1 ms in Node, 3.6 ms before the review
+  of S3; none of the yields draws a random number, so the figure is the same however it is sliced), its seeds lbi's: `{ n,
+  pos, aI, aU, aB, aSz, aK }`, 52,394 points, the arrays lbi's scan draws byte for byte.
 - `bodyPrep(O, ms)`: a step of the set's making, in the load's steps (`SETS.body.prep = ms => bodyPrep(BODY, ms)`): the
-  lines read, the figure's points a slice at a time (`O.scan` false: none), the models built (`ORGANK.build`) and each
-  model's pick spheres. What it made stays on the options (`O.made`), so the set is made at once from it; a set made
+  lines read, the figure's points a slice at a time (`O.scan` false: none), the models built (`ORGANK.build`, micro's
+  slices) and each model's pick spheres, a model at a time, the clock looked at between slices and models (a step makes at
+  least one, so even 0 ms ends). What it made stays on the options (`O.made`), so the set is made at once from it; a set made
   without its prep (a test, the set harness) does it all at once.
 - `bodySet(K, O, name)`: the set. Options: `organs` (`BODYK.parse`'s lines, or its list), `scan` (`false`: the organs
   alone), `spot` (where an organ brought out stands, `[0, 0.25, 0.42]`, in front of the chest), `focusR` (its radius there,
@@ -3239,19 +3246,24 @@ Plain JavaScript, no three.js: `tools/engine/bodyk.mjs` runs the two parts' own 
   organs ghosts, their labels dim; -1 none; a step param); `<k>_sel` (an organ selected, its number in the list: it glows;
   -1 none; a step param); `<k>_focus` (the selected organ's first copy brought out of the body to the spot, grown to
   `focusR` on a log scale, every other organ a ghost and the scan dimmed); `<k>_turn` (it turned there, degrees). `update(S,
-  t)` reads only these. Anchors: `centre`, the figure's (`head`, `feet`, `chest`, `belly`, `injection`, `aorta`), `spot`,
-  `sel` (the selected organ, where it is now) and each organ's key (its first copy), each its own array. Views: `default`
+  t)` reads only these; a system none of the organs belongs to counts as none (no ghosts), an organ number past the list as
+  none. Anchors: `centre`, the figure's (`head`, `feet`, `chest`, `belly`, `injection`, `aorta`), `spot`, `sel` (the selected
+  organ, where it is now), and each organ (its first copy, where it is now) as `organ:<key>` and as its key where the set
+  does not name it already (every organ but the aorta, whose key stays the figure's point on the arch; never `centre`,
+  `spot` or `sel`), each its own array; the labels sit on `organ:<key>`. Views: `default`
   and `side` (lbi's, the whole figure), `torso` and `organ` (the spot); a `view` control (Body, Torso, Side, Organ).
   `explore(c)`: every organ, no names, the steady scan, the organ brought out turning. `keepClear`: the points and the organ
   brought out sampled; the organs' slots (placed in the shader, their raw vertices a unit sphere) not.
 - Drawn as: the scan, lbi's material to the letter (`k:scan`, drawn after the organs with lbi's brightest-along-the-ray
   blending, so its glow stays over an organ only where it lies in front), one draw; the organs, every copy a slot of one
   merged geometry placed, turned and lit by its slot's uniforms, drawn twice from one geometry: solid (`k:organs`, depth
-  written) and as ghosts (`k:ghosts`, a cool tint, no depth), each slot in one of the two, a draw each while any slot shows
-  there; the organ brought out, its model alone (`k:out`, made at its first selection, placed by its matrix so the close
-  view's fit samples it), one draw while `<k>_focus` is above 0. A pair's second copy is mirrored in the merged arrays (x
-  and the normals' x negated, its triangles wound the other way, its turn negated), so a left breast faces forward as the
-  right does.
+  written) and as ghosts (`k:ghosts`, a cool tint, no depth), each slot in one of the two; each draw sends the whole
+  merged index (26,620 triangles for the starter's twelve, 59,300 for all thirty: a slot shown in the other collapses to
+  nothing in the vertex shader), and is skipped (hidden) while no slot shows there (the ghosts while no organ is a ghost, or
+  `ghost` 0), a test of the frame's own params, so a seek gives the same; the organ brought out, its model alone (`k:out`, made at its first selection, placed by its matrix so the close
+  view's fit samples it; a right model's first copy brought out as its mirror image), one draw while `<k>_focus` is above
+  0. A pair's mirrored copy (the second, or a right model's first) is mirrored in the merged arrays (x and the normals' x
+  negated, its triangles wound the other way, its turn negated), so a left breast faces forward as the right does.
 - `bodyv`, the tab's hold: `key`, `L`, `n`, `systems()` (those the organs belong to: `{ key, name, hex, i }`), `hex(i)`,
   `sysName(i)`, `hit(raycaster)` (the organs shown solid and the one brought out, each its pick spheres in the set's frame,
   kept where each slot is now; the nearest entered: `{ i, c }`, the organ and its copy, or null; a ghost is never met; no
@@ -3269,7 +3281,10 @@ each shown in one); one brought out 3 calls, 28,456 (the heart's 1,836 more); ha
 colour), the fields `bodyScan` and `bodyFocus` (switches) where `XDEF` has them, then the selected organ's lines (*Selected:
 name - what it does*, its system, *Two of them, left and right* for a pair), or how to select one. `bodyOk.sys` and
 `bodyOk.organ` test the fields `bodySys` (a system's key, `''` all) and `bodySel` (an organ's number, -1 none); `bodyOf()`
-finds the first body set of `SET_ORDER`; `bodyPress(q)` sets `bodySys` from a chip (the `step` sound). A pick is `{ body,
+finds the first body set of `SET_ORDER`; `bodyPress(q)` sets `bodySys` from a chip (the `step` sound). `bodyOk` cannot
+know the story's list (`XDEF` is read before the set is made): a system none of its organs belongs to and an organ number
+past its last pass it, and the set and `bodyRows` read them as none (All lit, how to select one); a story's own `ok` may
+narrow them (`ok: v => bodyOk.organ(v) && v < YOURKEY_DATA.facts.organs`). A pick is `{ body,
 i, c }` (`pickWith~5`), never the ray's distance (S1's reason); pointing names the organ, what it does and its system
 (`pickText~5`), pressing selects it in `bodySel` and again lets go (`choosePick~5`, the `pick` sound through `sfxAct`), so
 a shared room sees the same. `bodySig` is the story's `pickSig` (`pickMemo`, `e5_xr.js`): the scene and the body set's
@@ -3305,15 +3320,18 @@ nine of `@body-pane`), S3's release. `NEEDS_DECL` says what each reads, `DECL_HO
 
 ### The proof (9 December 2026)
 
-- `node tools/engine/test-body.mjs` (40 checks, about 2 s): the groups and `bodyk.mjs`; `bodyCloud` is lbi's scan to the
+- `node tools/engine/test-body.mjs` (47 checks, about 2 s): the groups and `bodyk.mjs`; `bodyCloud` is lbi's scan to the
   last bit (52,394 points, every array), the same made a slice at a time; `ORGANK` builds micro's thirty models and their
   lite copies again to the last bit, `merged` and `shader` the same; the table (thirty rows, each model once, every organ
   and its mirror inside the figure); `parse` and its refusals; `blobs` (the same each time, reaching nine in ten of a
-  model's vertices); the set's params; a pair's mirror; seeks in any order giving the same uniforms, organ brought out,
+  model's vertices); every pair's first copy on the person's left; the set's params; a pair's mirror, the kidney a right
+  model (its first copy mirrored, each hilum towards the middle, brought out mirrored); seeks in any order giving the same uniforms, organ brought out,
   scan, anchors and places as a fresh set; one system alone; an organ selected and brought out to the spot at `focusR`,
   turned; the pick (the brain, the heart, the left kidney from behind as the second copy, nothing beside the body, the
-  organ brought out, a ghost not met); `sig`; views, `explore()`, `keepClear`, systems and labels; the counts; `scan:
-  false`; `bodyPrep` in 2 ms steps; `bodyOk`; the template's facts.
+  organ brought out, a ghost not met); `sig`; views, `explore()`, `keepClear`, systems and labels; the counts, no ghost draw
+  while no slot is a ghost; the anchors (`aorta` kept with the organ aorta listed, `organ:<key>`); `scan: false`; `bodyPrep`
+  in 2 ms steps; `bodyOk`, and `bodyRows` reading a system without the story's organs and an organ past the list as none;
+  the template's facts.
 - `node tools/packages/test-new.mjs` (`--body --set fig`: written, built, `--check`, the index, its data's test, the body
   parts in `main.js`, the Body tab keeping its key, the params renamed, `needs` the floor; `--body` refused beside
   `--protein`); on a copy stamped a release higher, its `check.mjs --load` too (262 of 262); `test-groups.mjs` (146);

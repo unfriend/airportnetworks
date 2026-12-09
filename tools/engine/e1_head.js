@@ -2052,7 +2052,10 @@ const PROTK = (() => {
 // (One thread, the zoom story, placed the eleven it shows so, packages/zoom/src/sets/person.js; the rest from micro's map of
 // where each tissue lies, packages/micro/src/data/gen_data.mjs). Plain JS, no three.js: tools/engine/bodyk.mjs runs it in
 // Node. BODYK: SYSTEMS ([key, name, colour]), ORGANS ([key, name, model, system, sex ('f', 'm' or ''), radius, turn, x, y,
-// z, pair]: a pair's second copy its mirror image at -x), sysIx(key) (-1 none), byKey(key),
+// z, pair]: pair 0 one copy; 1 or -1 two, the first on the person's left (+x, where the table places it, the same side for
+// every pair) and the second its mirror image at -x; -1 where the model is a right one (micro's kidney, its hilum facing +x
+// in its own frame; its adrenal and ovary, drawn the same way), so the first copy is its mirror image and the second as it is),
+// sysIx(key) (-1 none), byKey(key),
 // parse(text) (the story's organs, one a line: key|name|what it does; a line it cannot read throws, naming the line),
 // blobs(pos, k) (a model's pick spheres: k of them, [x, y, z, r] in its unit frame, from its vertices, the same on every
 // device), ANCHORS (head, feet, chest, belly, injection, aorta: lbi's) and TALL (sole to crown, in the set's units)
@@ -2064,7 +2067,7 @@ const BODYK = (() => {
     ['reproductive', 'Reproductive', '#ff7ac8'], ['blood', 'Blood', '#7ee08a'], ['movement', 'Muscle', '#e0905a'], ['skin', 'Skin', '#f0d0b0'],
   ];
   const H = Math.PI / 2;
-  // [key, name, model, system, sex, radius, turn, x, y, z, pair]
+  // [key, name, model, system, sex, radius, turn (the model as it is), x, y, z, pair (0, 1, or -1: a right model)]
   const ORGANS = [
     ['brain', 'Brain', 'brain', 'nervous', '', 0.088, -H, 0, 0.745, 0, 0],
     ['pituitary', 'Pituitary gland', 'pituitary', 'endocrine', '', 0.012, 0, 0, 0.705, 0.01, 0],
@@ -2079,14 +2082,14 @@ const BODYK = (() => {
     ['stomach', 'Stomach', 'stomach', 'digestion', '', 0.072, 0, 0.0765, 0.2, 0.05, 0],
     ['spleen', 'Spleen', 'spleen', 'blood', '', 0.05, 0, 0.108, 0.2, -0.056, 0],
     ['pancreas', 'Pancreas', 'pancreas', 'digestion', '', 0.072, 0, 0.027, 0.14, -0.008, 0],
-    ['adrenals', 'Adrenal glands', 'adrenal', 'endocrine', '', 0.022, 0, -0.056, 0.155, -0.064, 1],
-    ['kidneys', 'Kidneys', 'kidney', 'urinary', '', 0.058, 0, -0.0648, 0.098, -0.066, 1],
+    ['adrenals', 'Adrenal glands', 'adrenal', 'endocrine', '', 0.022, 0, 0.056, 0.155, -0.064, -1],
+    ['kidneys', 'Kidneys', 'kidney', 'urinary', '', 0.058, 0, 0.0648, 0.098, -0.066, -1],
     ['intestine', 'Small intestine', 'smallint', 'digestion', '', 0.11, 0, -0.009, 0.02, 0.05, 0],
     ['colon', 'Colon', 'colon', 'digestion', '', 0.13, 0, 0, 0.03, 0.03, 0],
     ['marrow', 'Bone marrow', 'marrow', 'blood', '', 0.05, 0, 0.081, -0.005, -0.045, 1],
     ['bladder', 'Bladder', 'bladder', 'urinary', '', 0.045, 0, 0, -0.112, 0.045, 0],
     ['tubes', 'Fallopian tubes', 'fallopian', 'reproductive', 'f', 0.04, 0, 0.06, -0.04, 0, 1],
-    ['ovaries', 'Ovaries', 'ovary', 'reproductive', 'f', 0.018, 0, -0.06, -0.06, 0, 1],
+    ['ovaries', 'Ovaries', 'ovary', 'reproductive', 'f', 0.018, 0, 0.06, -0.06, 0, -1],
     ['uterus', 'Uterus', 'uterus', 'reproductive', 'f', 0.045, 0, 0, -0.07, 0.02, 0],
     ['cervix', 'Cervix', 'cervix', 'reproductive', 'f', 0.02, 0, 0, -0.1, 0.02, 0],
     ['vagina', 'Vagina', 'vagina', 'reproductive', 'f', 0.03, 0, 0, -0.13, 0.02, 0],
@@ -2117,7 +2120,7 @@ const BODYK = (() => {
       if (!o) throw new Error(`${at}: no organ ${f[0]} (BODYK's: ${ORGANS.map(q => q[0]).join(' ')})`);
       if (seen.has(f[0])) throw new Error(`${at}: ${f[0]} twice`);
       seen.add(f[0]);
-      out.push({ i: out.length, key: f[0], name: f[1], what: f[2], model: o[2], sys: o[3], sx: sysIx(o[3]), sex: o[4], r: o[5], turn: o[6], at: [o[7], o[8], o[9]], pair: !!o[10] });
+      out.push({ i: out.length, key: f[0], name: f[1], what: f[2], model: o[2], sys: o[3], sx: sysIx(o[3]), sex: o[4], r: o[5], turn: o[6], at: [o[7], o[8], o[9]], pair: !!o[10], flip: o[10] < 0 });
     });
     if (!out.length) throw new Error('organs: none (one a line: key|name|what it does)');
     return out;

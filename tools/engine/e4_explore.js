@@ -1238,7 +1238,10 @@ function choosePick(p) {
 // (bool, a switch: the selected organ brought out; param '<set>_focus'), all outcomes, so a shared room sees one view and one
 // selection. One body set a story's tab: the first set of SET_ORDER that is one (bodySet). The rows' words are the engine's,
 // in English (as the Cell and Protein tabs'), the systems' names BODYK's
-// bodyOk: the tests of the Body tab's fields, for XDEF's ok: a system's key ('' none), an organ's number (-1 none)
+// bodyOk: the tests of the Body tab's fields, for XDEF's ok: a system's key ('' none), an organ's number (-1 none). They
+// cannot know the story's list (XDEF is read before the set is made): a system none of its organs belongs to, or a number
+// past its last organ, passes here and counts as none in the set and in bodyRows; a story's own ok may narrow them (ok: v =>
+// bodyOk.organ(v) && v < YOURKEY_DATA.facts.organs)
 const bodyOk = { sys: s => s === '' || BODYK.sysIx(s) >= 0, organ: i => i >= -1 && i < 256 };
 //#part bodyOf
 // (S3) the body set the Body tab drives: the first of SET_ORDER that is a body set -> its bodyv (bodySet), or null
@@ -1255,13 +1258,14 @@ function bodyPress(q) {
 // (S3) the Body tab's rows, for PANES: { organs: bodyRows } (or () => [...bodyRows(), ...rows of the story's own]): the
 // systems as chips where XDEF has bodySys (All, then each the story's organs belong to, in its colour), the fields bodyScan
 // and bodyFocus as field rows where XDEF has them, then the organ selected (its name and what it does, its system, a pair
-// said), else how to select one
+// said), else how to select one. Read as the set reads them: a system none of the story's organs belongs to is none (All
+// lit), an organ's number outside the list none
 function bodyRows() {
   const v = bodyOf();
   if (!v) return [{ sub: 'The body is being made...', px: 24, lh: 34, lines: 2 }];
-  const out = [];
-  if (xOf('bodySys')) out.push({ head: 'Show one system', chips: [{ id: 'body:all', label: 'All', on: !X.bodySys, act: () => bodyPress('') }]
-    .concat(v.systems().map(s => ({ id: 'body:' + s.key, label: s.name, on: X.bodySys === s.key, col: s.hex, act: () => bodyPress(s.key) }))), px: 22, h: 46, gap: 12 });
+  const out = [], sys = v.systems(), on = sys.some(s => s.key === X.bodySys) ? X.bodySys : '';
+  if (xOf('bodySys')) out.push({ head: 'Show one system', chips: [{ id: 'body:all', label: 'All', on: !on, act: () => bodyPress('') }]
+    .concat(sys.map(s => ({ id: 'body:' + s.key, label: s.name, on: on === s.key, col: s.hex, act: () => bodyPress(s.key) }))), px: 22, h: 46, gap: 12 });
   for (const f of ['bodyScan', 'bodyFocus']) if (xOf(f) && TOGGLE[f] !== undefined) out.push({ field: f });
   const i = xOf('bodySel') ? X.bodySel : -1, o = i >= 0 && i < v.n ? v.L[i] : null;
   if (o) {
