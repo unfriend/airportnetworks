@@ -10,7 +10,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## Where things stand
 
-- `dev` is **networks-v351** (`FORMAT` `networks-75`, shell 351) since 08:24 on 9 December (v350 at 07:05, v349 at 05:04, v348 at 03:52, v347 at 03:49, v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
+- `dev` is **networks-v352** (`FORMAT` `networks-75`, shell 352) since 09:16 on 9 December (v351 at 08:24, v350 at 07:05, v349 at 05:04, v348 at 03:52, v347 at 03:49, v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
   owner says. Everything committed on `dev` is pushed.
 - This evening's releases:
   - v335: the data network's look, several headsets over adb, `//#extend`.
@@ -143,7 +143,7 @@ change; its long explore frame is not a collection, cause open).
    coincidence with the hand input left open).
 3. (Done at 09:07: row L4 on all four headsets, 15 of 16 sync points, part 48.)
 4. (Done at 05:47: the meme set's near node x4 rows are the scene's height, part 44.)
-5. Rows S1 to S5: S1 done (v351), S2 building; then **no new builds** (the owner, 9 December, morning): after S2 and its headset run, every md file checked and brought up to date; S3 to S5 wait for the owner.
+5. Rows S1 to S5: S1 done (v351), S2 done (v352), its headset run next; then **no new builds** (the owner, 9 December, morning): after S2 and its headset run, every md file checked and brought up to date; S3 to S5 wait for the owner.
 
 Before each release run the cheap checks: `node --check`, the builds' `--check`, `scan.mjs --check` and `release.mjs
 --check`. The full suites run only before `main` moves.
@@ -406,3 +406,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - **09:07** All four headsets in one bench room (`g20261209-090159-2yhc`, part 48): 15 of 16 sync points; the studio move
   missed its item on the relay's much-changed `bliss-xp` (the plan step's aim, not chased); `hello` together 8.33 to
   8.43 ms on all four, the acting headset's studio 16.46 ms (the scene's draws, as part 43).
+- **09:16** Row S2 merged (`std-prot`, 5928b692 and the fix round e967388a; review: one medium, the crowd's pick walking
+  every molecule with an array each, every frame and controller, without `pickSig`, and six low, all handled) and released
+  as **networks-v352** (shell 352, floor 352): proteins as a standard, framework only; every existing build unchanged (31
+  builds); test-protein 66 of 66, test-groups 143 of 143, test-new 216 of 216 on a stamped copy; scan, release, toc and arch
+  current. Logbook post 197. Next: a protein story from the starter measured on q3x the same way as the cell (an overlay of
+  `hello` from a scratch worktree, `.claude/worktrees/protbench`); no push while it holds.
