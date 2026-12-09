@@ -169,7 +169,9 @@ numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
 
 Moved out of AGENTS.md (docs/agents/shared-rooms.md); the facts and the owner's words that explain why rules exist.
 
-### FORMAT bumps (networks-10 to networks-76)
+### FORMAT bumps (networks-10 to networks-77)
+
+networks-77 (9 December 2026, v359, HB): the Draw lab's hidden-balls scene gains the cut a+b1 (a's outside set and b1's flat near balls at once): `cut` and `pick` may read `ab1`, a verdict `v_ab1`; drawlab's `COLLAB_V` 3.
 
 networks-76 (9 December 2026, HB, the hidden-balls scene the owner decides in; `docs/plan-2026-12-08.md`, HB): the Draw lab's `collab.state()` changes shape: its scene *Hidden balls* adds to `ctl.hidden` the crowd, the cut, the size, Blink, the pyramid, the verdicts `v_a`, `v_b1`, `v_b2`, `v_c` and the pick (drawlab's `COLLAB_V` 2). Released with networks-v358.
 

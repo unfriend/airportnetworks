@@ -27,7 +27,8 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-76';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-77';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-77 (9 December 2026, HB): the Draw lab's hidden-balls scene gains the cut a+b1 (cut and pick may read ab1, verdict v_ab1; drawlab's COLLAB_V 3)
   // networks-76 (9 December 2026, HB): the Draw lab's state() changes shape (its scene Hidden balls: ctl.hidden gains the
   // crowd, cut, size, blink, pyramid, the verdicts v_a, v_b1, v_b2, v_c and the pick; drawlab's COLLAB_V 2)
   // networks-75 (8 December 2026, V2): the studio's data network record (w.<id>) gains grab and view ('edit' when only

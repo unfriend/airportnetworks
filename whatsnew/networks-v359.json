@@ -1,0 +1,14 @@
+{
+  "version": "networks-v359",
+  "date": "2026-12-09",
+  "new": [
+    "The Draw lab's hidden-balls scene has one more way to choose: a+b1, both cuts at once, between b1 and b2 on the Cut row, with its own verdict.",
+    "The shared-room format goes up by one, because the scene's cut and verdicts can now read a+b1."
+  ],
+  "test": [
+    "The Draw lab's own test (546 checks), its build and its bench plans checked; pictures of a+b1 headless on the 100,000 bed and the cell."
+  ],
+  "untested": [
+    "How a+b1 looks and how fast it draws on a headset: the owner looks at it in the Quest."
+  ]
+}

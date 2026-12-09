@@ -652,3 +652,10 @@ S4 row. The overlay had already lapsed (nothing left on the relay). Still runnin
 - The zoom warm-up repeated on q3x (overlay hello eac9c1b0 from `.claude/worktrees/zoombench2`, until 21:49): whole story
   `20261209-194952-u9t5` and hand-overs `20261209-194957-ijjl`: does the new 57.5 to 59.5 s hitch recur?
 - The automatic long run after shell 358 follows on each headset by itself. All four headsets were seen at 20:45.
+
+**21:10.** The cut a+b1 (plan row HB) built by a workflow (`hb-combo`, ef57bfec and its review's fixes fb2ed3b6; 546 of 546
+checks, review found nothing blocking), merged into `dev` and released as **networks-v359** (FORMAT networks-77, since
+drawlab's state may now read `ab1`). The owner's look in the Quest tomorrow can choose before, a, b1, a+b1, b2 or c. The
+push waits until the two runs above (`ijjl`, `7iiy`) end, so they are not lost. The a+b1 cut is unmeasured on a headset;
+the bench plan `hidden.json` now measures it too (about 9 minutes, two jobs).
+
