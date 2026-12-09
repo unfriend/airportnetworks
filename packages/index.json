@@ -712,10 +712,10 @@
       "icon": "crowds.cube",
       "needs": 321,
       "engine": 1,
-      "fp": "46333e501a728e42",
-      "bytes": 152533,
+      "fp": "b536b347b3eaa213",
+      "bytes": 153048,
       "files": {
-        "main.js": "eff4c2641a028298",
+        "main.js": "08748d2cfa3404e2",
         "minis.js": "311bc8b4c5fd63f8",
         "story.json": "e139e9a2cafc36c3"
       }
