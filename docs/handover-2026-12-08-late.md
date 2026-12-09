@@ -34,7 +34,10 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
   - Part 29: q3x at the users' defaults. It stepped down to 72 Hz on single hitches at 30 to 42 % GPU (row AQ).
   - Part 30: airports played whole on v338, 8.41 ms. F3 costs nothing; chapter 2's 32 ms hitch is still there (row M2b).
   - Part 31: V2 on q3x. It costs nothing a frame, and moving the card redraws nothing; the top look is still V1's.
-- The logbook has every post up to 22:50 (the v339 release and its measurement, with two charts).
+- The night's releases: v345 (several headsets in one room fixed, L4), v346 (the fixed view fixes the studio's floor,
+  V1c), v347 (network stories with real spheres, V3), v348 (Sharp text no longer waits for the GPU process, M2b), v349 (the
+  network starter after its second trial, F8). Headset runs: parts 32 to 42 of `docs/headset-runs-2026-12-08.md`.
+- The logbook has every post up to 05:10 on 9 December (every release and measurement of the night, with charts).
 - The bench's headsets: **q3x** (Quest 3, page `zxtw6v8v`), **q2s** (`f0xb79lm`) and **q2c** (`1zilbetj`), the two
   Quest 2. **q3u** (`qt3r5nuh`) is the owner's, but the owner lent it for 6 to 8 hours from about 22:00 ("use the q3u
   headset for the next 6 to 8 hours, ill be back then"), so until about 04:00 to 06:00 UTC on 9 December. Its twelve
@@ -125,19 +128,24 @@ build is one Opus builder, one Sonnet review and one Opus fix round given every 
     not in the repository: pull first to see the newest.
   - L4 has no shared part, so its brief's floor 342 needs no `PART_FLOOR` at the merge.
 
-## Next, in order
+## Next, in order (rewritten at 05:10 on 9 December)
 
-1. Merge and release each built row as its fix round reports: AQ, F4, L4, F6, SM, V1b, in the order they finish, one
-   release each.
-2. Measure each on the headsets:
-   - AQ: part 29's plan again on q3x and part 27's on a Quest 2.
-   - F4: airports whole on q3x.
-   - L4: the `together` plan on q3x and q3u, then all four.
-   - V1b: the meme plan on q3x.
-3. Then wave 2e: V3, the starter for network stories with real spheres (after F4).
-4. Then F8, the trial of a small story from `new.mjs --net`.
-5. Then T1 (translations as data, the framework and airports), S1 to S5 (the standards, framework only) and M2b (the
-   hitches, one A/B round each).
+Done in the night (each in the log below and the plan): AQ (v340, then row AQ2 closed with no change), F4, L4 (16 of 16
+on two real headsets, v345), F6, SM, V1b and V1c (v346, the baselines taken again: part 40), V3 (v347, spheres measured:
+part 41), M2b's shared cost (v348, Sharp text's wait gone: part 39), F8 (v349), the ovary's own garbage cut (a package
+change; its long explore frame is not a collection, cause open).
+
+1. Running: row ST1 (the studio's editing cost in a room: profile solo and in a room on q3x with q2s, then cuts; run
+   `wf_af6c4ee8-41c`, branch `st1-room`) and row T1 (translations as data: run `wf_f3a26e60-13e`, branch `fw-lang`).
+   Merge and release each as its fix round reports (T1 changes `engine.js`: a shell release; ST1 the studio's build, a
+   shell file too); then airports played whole on q3x after T1 (the same frames as part 36), and the room plan again for
+   ST1.
+2. Row M2b, what is left: the ovary's 50 ms explore frame with no collection beside it (a trace long enough to catch
+   one; `home.js`'s Stories cards warmed during explore as a lead), the panel's whole repaint in a text frame, and
+   `updateStoryDOM`'s page layout while a headset presents.
+3. Row L4: `run together` on all four headsets once the owner says q3u may join.
+4. The meme set's node x4 near at 12.4 to 13 ms since v346 (part 40): whether it is the scene's height, as the top look.
+5. Rows S1 to S5 (the standards, framework only), one at a time.
 
 Before each release run the cheap checks: `node --check`, the builds' `--check`, `scan.mjs --check` and `release.mjs
 --check`. The full suites run only before `main` moves.
