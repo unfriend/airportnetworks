@@ -1049,7 +1049,9 @@ owner agreed to this change ("yes do it that way").
   (`HOST.packages.read`, v240 review: it used to empty it, so the open said *no such story*); the open then runs on
   those files and its result says `index: 'site index unreadable, ran on cached files'` (`show` prints it).
   The failure names `--any-fp` (v246), and a job's own limit grows by 130 s for each open that expects a file
-  (`roomFor` in `bench.mjs`).
+  (`roomFor` in `bench.mjs`). A measuring job sent from a checkout ahead of the site needs `--any-fp` (or an overlay):
+  after an `open` fails on its `expect`, the job's next step measures whatever page was on show (plan row M5, 9 December
+  2026: twice the studio, first read as crowds; `docs/headset-runs-2026-12-08.md`, part 53).
 - **The studio's build** (v246): `tools/studio/build.mjs` stamps an id into `stories/studio.js` (`STUDIO_BUILD`, the hash
   of the built files; `STUDIO.build`) and `tools/release.mjs` names it in `version.json` (`stories.studio.build`). An open
   of a scene, or of the studio itself, reads `version.json` past every cache (`HOST.live.check`, `studioFresh`), waits as

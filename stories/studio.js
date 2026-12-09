@@ -6927,6 +6927,7 @@ const DEF = {}, DEFK = [];
 function buildDefaults() {
   for (const k of SET_ORDER) Object.assign(DEF, GL.sets[k].params);
   for (const k of SET_ORDER) DEF[k + '_a'] = 0;
+  DEFK.length = 0; DEFK.push(...Object.keys(DEF));
 }
 const TR = {};
 const key = (n, t, v) => { (TR[n] = TR[n] || []).push([t, v]); };
@@ -6945,6 +6946,7 @@ function evalTrack(n, t) {
 }
 function storyState(t, out) {
   const s = out || {};
+  if (!DEFK.length) for (const n in DEF) DEFK.push(n);
   for (let i = 0; i < DEFK.length; i++) { const n = DEFK[i]; s[n] = evalTrack(n, t); }
   return s;
 }
@@ -31733,7 +31735,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '841d3e668c138652';
+const STUDIO_BUILD = '204d2b38aec9c1ae';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

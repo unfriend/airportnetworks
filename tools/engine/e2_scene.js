@@ -179,7 +179,8 @@ const FRAME = {};
 // show each set as far as S fades it in, and let the visible ones update (the hidden ones idle); in the story a set
 // may be turned to meet the camera (see buildCamera)
 function updateSets(S, t, dt, story) {
-  const ak = updateSets.ak || (updateSets.ak = SET_ORDER.map(k => k + '_a'));   // (the names kept, an indexed loop: no garbage a frame, M5)
+  let ak = updateSets.ak;   // (the names kept, an indexed loop: no garbage a frame, M5; made again if SET_ORDER grows or shrinks)
+  if (!ak || ak.length !== SET_ORDER.length) ak = updateSets.ak = SET_ORDER.map(k => k + '_a');
   for (let i = 0; i < SET_ORDER.length; i++) {
     const k = SET_ORDER[i], s = GL.sets[k], a = S[ak[i]] || 0;
     s.group.rotation.y = story ? setYaw(k, t) * D2R : 0;
@@ -214,7 +215,8 @@ function track(o, x, w, g, dz, gain, top, dt) {
 // show each set as far as S fades it in, and let the visible ones update; in the story a set
 // may be turned to meet the camera (see buildCamera)
 function updateSets(S, t, dt, story) {
-  const ak = updateSets.ak || (updateSets.ak = SET_ORDER.map(k => k + '_a'));   // (the names kept, an indexed loop: no garbage a frame, M5)
+  let ak = updateSets.ak;   // (the names kept, an indexed loop: no garbage a frame, M5; made again if SET_ORDER grows or shrinks)
+  if (!ak || ak.length !== SET_ORDER.length) ak = updateSets.ak = SET_ORDER.map(k => k + '_a');
   for (let i = 0; i < SET_ORDER.length; i++) {
     const k = SET_ORDER[i], s = GL.sets[k], a = S[ak[i]] || 0;
     s.group.rotation.y = story ? setYaw(k, t) * D2R : 0;
@@ -228,7 +230,8 @@ function updateSets(S, t, dt, story) {
 // may be turned to meet the camera (see buildCamera)
 function updateSets(S, t, dt, story) {
   const hid = [];
-  const ak = updateSets.ak || (updateSets.ak = SET_ORDER.map(k => k + '_a'));   // (the names kept, an indexed loop: no garbage a frame, M5)
+  let ak = updateSets.ak;   // (the names kept, an indexed loop: no garbage a frame, M5; made again if SET_ORDER grows or shrinks)
+  if (!ak || ak.length !== SET_ORDER.length) ak = updateSets.ak = SET_ORDER.map(k => k + '_a');
   for (let i = 0; i < SET_ORDER.length; i++) {
     const k = SET_ORDER[i], s = GL.sets[k], a = S[ak[i]] || 0;
     s.group.rotation.y = story ? setYaw(k, t) * D2R : 0;

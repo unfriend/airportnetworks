@@ -1571,9 +1571,11 @@ function exploreTargets(now = performance.now()) {
   const cs = s.controls;
   if (cs) for (let i = 0; i < cs.length; i++) c[cs[i].key] = ctlValue(k, cs[i]);
   if (s.explore) Object.assign(tg, s.explore(c));
-  // (one object kept for the answer, every caller reads it at once, and DEF's names kept once it is filled: no garbage a
-  // frame, M5; the story's own list, not the engine's DEFK, so this text runs on an older shell too)
-  const out = exploreTargets.out || (exploreTargets.out = {}), K = exploreTargets.k && exploreTargets.k.length ? exploreTargets.k : (exploreTargets.k = Object.keys(DEF));
+  // (one object kept for the answer, every caller reads it at once, and DEF's names kept: no garbage a frame, M5; the
+  // engine's DEFK where the shell has it, the one list its exploreStep reads too, else a list of the story's own, so this
+  // text runs on an older shell too)
+  const out = exploreTargets.out || (exploreTargets.out = {});
+  const K = typeof DEFK !== 'undefined' && DEFK.length ? DEFK : exploreTargets.k && exploreTargets.k.length ? exploreTargets.k : (exploreTargets.k = Object.keys(DEF));
   for (let i = 0; i < K.length; i++) { const n = K[i]; out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n]; }
   return out;
 }
@@ -1742,7 +1744,10 @@ function choosePick(p) {}
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes). The
 // read-out's live figures (readLine, cullLine: frame rate, ms) change every frame: they are left out (v235: a tick once a
 // second; v236: not even that), and readPatch paints and sends only their block, once a second
-// (M5) whatLine read at most every quarter second here: it reads the set's stats(), copies of its records, garbage a frame
+// (M5) whatLine read at most every quarter second here: it reads the set's stats(), copies of its records, garbage a frame.
+// The headset's card paints the same kept line (drawScenesPane), so card and signature agree (no second upload), and a
+// crowd built reads it again at once (onBuild, e7_app.js): the line's inputs (the crowd's size, kind and molecules) change
+// only then
 const WSIG = { at: -1e9, v: '' };
 const whatSig = () => { const n = performance.now(); if (n - WSIG.at > 250) { WSIG.at = n; WSIG.v = whatLine(); } return WSIG.v; };
 function sigMainX() {
@@ -1806,7 +1811,7 @@ function drawCtlRows(ctx, P, tab, x, y, W, bottom) {
 // the balls: the read-out, what is in the scene and the controls (renderScenes' twin)
 function drawScenesPane(ctx, P, x, y, W, bottom) {
   y += readBlock(P, readLine, x, y, W, 23, 31, VC.ink, 4) + 8;
-  y += textBlock(ctx, whatLine(), x, y, W, 21, 29, VC.muted, 400, 3) + 14;
+  y += textBlock(ctx, whatSig(), x, y, W, 21, 29, VC.muted, 400, 3) + 14;   // (the signature's kept line, M5)
   drawCtlRows(ctx, P, 'scenes', x, y, W, bottom);
 }
 // the culling: what the tab is, the read-out, what each switch leaves out, the switches and Hold (renderCull's twin)
@@ -1887,7 +1892,7 @@ const APP = {
 //#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
-  GL.sets.crowds.onBuild = () => renderAll();   // (the panes' lines, once the set has built a crowd)
+  GL.sets.crowds.onBuild = () => { WSIG.at = -1e9; renderAll(); };   // (the panes' lines, once the set has built a crowd; the headset card's what-line read again, e6_panels.js)
   GL.sets.crowds.onStats = () => { readTick(); readPatch(); };   // (the read-out, each half second; the headset's panel once a second)
 //#use initStart initKeys initPlay
   if (hp.has('explore')) {

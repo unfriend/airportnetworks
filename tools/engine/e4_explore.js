@@ -32,6 +32,7 @@ const afterUpdate = f => { NEXT.push(f); };
 //#part exploreStep
 function exploreStep(dt, now) {
   const tg = exploreTargets(now), k = 1 - Math.exp(-dt * 3.5);
+  if (!DEFK.length) for (const n in DEF) DEFK.push(n);   // (DEF's names: the DEF part)
   // (LOG's params ease on their log scale, as in the story: logMix)
   for (let i = 0; i < DEFK.length; i++) { const n = DEFK[i]; XS[n] = STEP.has(n) ? tg[n] : LOG.has(n) ? logMix(XS[n], tg[n], k) : Math.abs(tg[n] - XS[n]) < 1e-6 ? tg[n] : XS[n] + (tg[n] - XS[n]) * k; }   // (snapped at the end: a value still shrinking would change the picks' key every frame, pickMemo)
   // a gently swaying scene, unless you are steering it or a set asks for stillness
@@ -693,6 +694,7 @@ function exploreTargets(now = performance.now()) {
   if (typeof exploreMore === 'function') exploreMore(tg, c);
   // (one object kept for the answer, every caller reads it at once; DEF's names from DEFK: no garbage a frame, M5)
   const out = exploreTargets.out || (exploreTargets.out = {});
+  if (!DEFK.length) for (const n in DEF) DEFK.push(n);   // (DEF's names: the DEF part)
   for (let i = 0; i < DEFK.length; i++) { const n = DEFK[i]; out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n]; }
   return out;
 }
@@ -910,6 +912,7 @@ function exploreTargets(now = performance.now()) {
   if (typeof exploreMore === 'function') exploreMore(tg, c);
   // (one object kept for the answer, every caller reads it at once; DEF's names from DEFK: no garbage a frame, M5)
   const out = exploreTargets.out || (exploreTargets.out = {});
+  if (!DEFK.length) for (const n in DEF) DEFK.push(n);   // (DEF's names: the DEF part)
   for (let i = 0; i < DEFK.length; i++) { const n = DEFK[i]; out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n]; }
   return out;
 }
