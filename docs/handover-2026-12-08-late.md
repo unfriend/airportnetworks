@@ -339,3 +339,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   keeps hidden, *Its own* undoing `NET.size`, `netViewX` floor 349, the guide), two left as engine changes (a blend slider in
   explore, `{name}` in a timeline label). Checks: every story's build unchanged (31), panes 278, groups 134, nets 165, test-new
   120 and test-check 99 with the browser on the stamped release. Next for the framework: row T1 (translations as data).
+- 05:06: the ovary's heap again on q3u with the new package (`20261209-050155-kgre`, ovary `e69c1b99`, 100 s idle in explore,
+  against v348's `vdrt`): young collections every 3.1 s as before (32 against 33), so the story's cut of about 4 KB a frame does
+  not show on the headset; the longest frame 50.5 ms with **no collection beside it** (heap 245.4 to 245.5 MB), four more of
+  16.8 to 19.8 ms (two at a full collection). So the ovary's long explore frame is not a garbage collection, as I had
+  assumed: cause open (row M2b); a trace long enough to catch it next, with `home.js`'s card warming as a lead.
