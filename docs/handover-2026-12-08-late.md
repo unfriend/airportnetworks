@@ -518,3 +518,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   kept at 0 by the headset. The camera permission was not granted on any of the four, now granted by `--fix`. Asked the
   owner for a probe (dumpsys audio's STREAM_MUSIC and fixed volume; one `input keyevent 24` and a read back) to choose
   the fallback: key presses if they move it.
+- **14:00** Volume closed (the owner: "do not further go into this, will just manually enable volume"). On a Quest 2
+  (build with Quest Browser 158) the speaker's media volume (STREAM_MUSIC, speaker 0 of 15; headphone 9, USB 3) is kept at
+  0 against `cmd media_session volume --set 5`, `--adj raise` and an injected `input keyevent 24`; no fixed volume
+  (`mUseFixedVolume=false`), no `cmd audio` commands. So preflight reads the volume and says to set it with the buttons;
+  `--fix` cannot. The owner sets the four by hand. No further work on it.
