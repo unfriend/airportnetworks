@@ -225,6 +225,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
   the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
   (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).
+- The Draw lab's hidden balls (v358, v359, plan row HB): the scene the owner decides in, cuts a, b1, a+b1, b2 and c with a verdict each, its state in `collab.state()` (`COLLAB_V` 3, FORMAT networks-77); `packages/drawlab/src/README.md`, `bench/plans/hidden.json`.
 - Releases: bump `VERSION` in `sw.js`, run `node tools/release.mjs`, rewrite `whatsnew.json`. The main site is
   GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
   (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to
