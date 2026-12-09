@@ -157,6 +157,21 @@ export const GROUPS = {
     '// the network picked, pointed at and pressed, in place of the four stubs',
     '//#use pickWith~2 pickPos~2 pickText~2 choosePick~2',
   ].join('\n') },
+  // e1_head: a cell's data half (S1, 9 December 2026), 1 part: the cell's model, its places, a story's proteins read and
+  // placed by their documented place, and a protein's move (CELLK); no three.js, so Node tests run it
+  'cell-data': { area: 'e1_head', text: '//#use CELLK' },
+  // e2_scene: a cell drawn as a story's set (S1), 3 parts: many balls in one draw (BALLD: the proteins; a story that takes
+  // BALLD on a line of its own drops it here, -BALLD), the cell's skins (CELLD) and the set (cellSet: seekable, its
+  // organelles, proteins, a place alone, a protein selected and its moves by its params); needs @cell-data
+  cell: { area: 'e2_scene', text: '//#use BALLD CELLD cellSet' },
+  // e4_explore: a cell story's Cell tab (S1), 8 parts: its fields' tests, the cell set, a place's chip pressed, the rows, and
+  // the proteins picked, pointed at and pressed (four parts in place of @explore-std's stubs, which the story drops with STEP:
+  // -STEP -pickWith -pickPos -pickText -choosePick)
+  'cell-pane': { area: 'e4_explore', text: [
+    '//#use cellOk cellOf cellPress cellRows',
+    '// the proteins picked, pointed at and pressed, in place of the four stubs',
+    '//#use pickWith~3 pickPos~3 pickText~3 choosePick~3',
+  ].join('\n') },
 };
 
 const USE = /^\/\/#use (.+)$/;

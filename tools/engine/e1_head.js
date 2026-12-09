@@ -1583,3 +1583,309 @@ const smax = (a, b, k) => -smin(-a, -b, k);
 // exposome hands its two to the cut of ppicell's cell). A new set takes this one as smin: //#use perp in the story's own
 // engine/e1_head.js, before //@@SETS@@ (the same harness limit)
 const perp = d => K.v3.norm(Math.abs(d[0]) < 0.9 ? K.v3.cross(d, [1, 0, 0]) : K.v3.cross(d, [0, 1, 0]));
+//#part CELLK
+// ================================================================== A CELL ==
+// (S1, 9 December 2026; tools/engine/SPEC.md, "The cell (S1)") the cell as a standard, its data half: an illustrative human
+// cell (about 20 micrometres across, scaled to radius 1: the plasma membrane, the nucleus with its envelope, pores and
+// nucleolus, the ER, the Golgi, mitochondria, lysosomes, endosomes, peroxisomes and the cytoskeleton), its thirteen places,
+// a story's proteins read from lines of text, each placed where it is documented (a place of the short list, HPA and
+// UniProt style), and a protein moving from one place to another (seekable). Generalised from the two cells the app had
+// (ppicell's sets/cell.js and spatial's sets/model.js, whose numbers model() gives again: tools/engine/test-cell.mjs proves
+// it); the data, which proteins and where, is the story's. Plain JavaScript with no three.js (tools/engine/cellk.mjs runs
+// this very text in Node); the cell drawn is CELLD and cellSet (e2_scene, the group @cell).
+// CELLK.model(o) -> the cell: { pm (the membrane's ellipsoid's radii), nuc { c, r }, nucl { c, r }, gdir (the Golgi's side), er
+//   { r: [3 sheets] }, golgi { r, ang }, centro, erMask(d, k) (> 0 where sheet k is, along the unit direction d), eScale(p)
+//   (1 on the membrane), mitos [{ c, axis, a, b }], lysos, endos, peroxs [{ c, r }], pores [unit directions], mts [[points]]
+//   (microtubules from the centrosome) }; o: { seed (17), pores (44), axes ('ppicell', the default, or 'spatial': the two
+//   cells turn each mitochondrion's axis from a different perpendicular, the only number in which they differ) }
+// CELLK.PLACES [[key, name, short, [r, g, b], organelle]] (spatial's thirteen, in its order and colours); CELLK.ORGS [[key,
+//   name]] (the organelles in the order a story reveals them: cellSet's <k>_org); CELLK.ix(key) (a place's number, -1 for
+//   none or ''), CELLK.org(key) (its organelle's number, -1 for the cytosol), CELLK.hex(key) ('#rrggbb'), CELLK.HINTS
+// CELLK.parse(text) -> [{ sym, name, what, at: [{ place, hint }] }]: one protein a line, "SYM|name|what it does|place[:hint]
+//   place2[:hint] ..." (spatial's PROTEINS format; # starts a comment line), its first place its usual one; a place is a key
+//   of PLACES; a hint says where in it: in (inside an organelle, its lumen or matrix; the envelope's inner face), out (an
+//   organelle's or the envelope's outer face, the cytosol's side), pore (in a nuclear pore; pore-in and pore-out at its
+//   nuclear and its cytosolic face, as spatial's list has them), mt and actin (on microtubules,
+//   on actin under the membrane); none: in the membrane for the membranes and organelles, through the volume for the
+//   others. Throws, naming the line, on a line it cannot read, a place or hint it does not know, a symbol twice
+// CELLK.spot(C, place, hint, r) -> [x, y, z]: a spot in the place, drawn with the random numbers r
+// CELLK.layout(C, P, o) -> { n, ball (Float32Array(4n): x, y, z, radius), place (Uint8Array: each ball's place), prot
+//   (Uint16Array: its protein), rand (Float32Array: its turn to show, 0 to 1), runs [[protein, place, first, count]], of
+//   (protein -> [first, count]: its balls together), used (the places that hold a protein, in PLACES' order) }: per balls a
+//   protein in each of its places (o.per: 6), each of radius o.size (0.013), from a seed of its own (the protein's symbol,
+//   its place and o.seed: 1), so a protein added changes no other's spots
+// CELLK.moves(C, L, P, list) -> [{ prot, from, to, a, b, first, count, to0, toN, via (a pore's direction or null), T
+//   (Float32Array: each traveller's end) }]: list [{ sym, from, to, at: [a, b] }]: the protein's balls in from travel to to
+//   as the move's param goes from a to b (0 and 1 unsaid); they end on its balls in to where it lists to (hidden while it
+//   moves: cellSet), else on spots there of their own; through the nearest nuclear pore when one place is inside the
+//   nucleus and the other not. CELLK.moveAt(C, L, m, u, out) writes the travellers' places at the move's progress u (0 to 1)
+//   into out (a Float32Array of 4 a ball, as L.ball), each a little after the last (by its rand), all home at 1: a function
+//   of u alone, so seeking works; CELLK.moveU(m, u) a ball's own progress
+// CELLK.anchors(C) -> { centre, pm, nuc, nucl, ne, er, golgi, mito, lyso, endo, perox, cytosk, centro }: label places
+// CELLK.SEG(detail) -> each skin's segments at a detail (1: the two cells' own; 0.5: the exposome's halved spheres, cellSet's
+//   default), CELLK.tris(detail) -> { <skin>: triangles, all } as three.js r128 makes them (CELLD builds from SEG)
+const CELLK = (() => {
+  const PLACES = [
+    ['ext', 'Outside the cell', 'Outside', [0.86, 0.90, 0.97], 'pm'],
+    ['pm', 'Plasma membrane', 'Membrane', [0.30, 0.78, 1.00], 'pm'],
+    ['cyto', 'Cytosol', 'Cytosol', [1.00, 0.82, 0.30], ''],
+    ['cytosk', 'Cytoskeleton', 'Cytoskeleton', [0.70, 0.76, 0.86], 'cytosk'],
+    ['nuc', 'Nucleus', 'Nucleus', [0.64, 0.52, 1.00], 'nuc'],
+    ['nucl', 'Nucleolus', 'Nucleolus', [0.96, 0.62, 1.00], 'nucl'],
+    ['ne', 'Nuclear envelope', 'Envelope', [0.44, 0.60, 1.00], 'nuc'],
+    ['er', 'Endoplasmic reticulum', 'ER', [0.26, 0.88, 0.56], 'er'],
+    ['golgi', 'Golgi apparatus', 'Golgi', [1.00, 0.62, 0.22], 'golgi'],
+    ['mito', 'Mitochondria', 'Mitochondria', [1.00, 0.36, 0.33], 'mito'],
+    ['lyso', 'Lysosomes', 'Lysosomes', [1.00, 0.36, 0.76], 'lyso'],
+    ['endo', 'Endosomes and vesicles', 'Endosomes', [0.16, 0.86, 0.80], 'endo'],
+    ['perox', 'Peroxisomes', 'Peroxisomes', [0.76, 0.93, 0.26], 'perox'],
+  ];
+  const ORGS = [['pm', 'Plasma membrane'], ['nuc', 'Nucleus'], ['nucl', 'Nucleolus'], ['er', 'Endoplasmic reticulum'], ['golgi', 'Golgi apparatus'],
+    ['mito', 'Mitochondria'], ['lyso', 'Lysosomes'], ['endo', 'Endosomes'], ['perox', 'Peroxisomes'], ['cytosk', 'Cytoskeleton']];
+  const HINTS = ['in', 'out', 'pore', 'pore-in', 'pore-out', 'mt', 'actin'];
+  const PIX = new Map(PLACES.map((p, i) => [p[0], i])), OIX = new Map(ORGS.map((o, i) => [o[0], i]));
+  const ix = k => (PIX.has(k) ? PIX.get(k) : -1);
+  const org = k => { const p = PLACES[ix(k)]; return p && p[4] ? OIX.get(p[4]) : -1; };
+  const hex = k => { const p = PLACES[ix(k)]; return p ? '#' + p[3].map(c => Math.round(c * 255).toString(16).padStart(2, '0')).join('') : '#8090a0'; };
+  // (the two cells' own helpers, the same operations in the same order, so model() gives their numbers to the last bit)
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const v3 = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    len: a => Math.hypot(a[0], a[1], a[2]),
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
+  };
+  const rng = seed => () => {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  // (ppicell's perpendicular, and spatial's)
+  const perpP = d => v3.norm(Math.abs(d[0]) < 0.9 ? v3.cross(d, [1, 0, 0]) : v3.cross(d, [0, 1, 0]));
+  const perpS = d => v3.norm(v3.cross(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+  const unit = r => { const z = r() * 2 - 1, t = r() * Math.PI * 2, s = Math.sqrt(1 - z * z); return [s * Math.cos(t), z, s * Math.sin(t)]; };
+  const inBall = (r, c, R) => v3.add(c, v3.mul(unit(r), R * Math.cbrt(r())));
+  // (a string's 32-bit hash, FNV-1a: a protein's own seed)
+  const hash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };
+  function model(o) {
+    o = o || {};
+    const rnd = rng(o.seed === undefined ? 17 : o.seed), perp = o.axes === 'spatial' ? perpS : perpP;
+    const pm = [1.0, 0.8, 0.94], nuc = { c: [-0.12, 0.0, -0.05], r: 0.34 }, nucl = { c: [-0.035, 0.075, 0.025], r: 0.095 };
+    const gdir = v3.norm([0.55, 0.3, 0.62]), er = { r: [0.41, 0.455, 0.5] };
+    const golgi = { r: [0.575, 0.605, 0.635, 0.665, 0.695], ang: [0.36, 0.34, 0.31, 0.28, 0.24] };
+    const centro = v3.add(nuc.c, v3.mul(gdir, 0.53));
+    const eScale = p => Math.sqrt((p[0] / pm[0]) ** 2 + (p[1] / pm[1]) ** 2 + (p[2] / pm[2]) ** 2);
+    // (the ER's sheets, perforated: the same formula as CELLD's ER shader)
+    const erMask = (d, k) => {
+      const a = Math.sin(5.3 * d[0] + 1.7 * k + 0.3) * Math.sin(4.1 * d[1] - 0.9 * k + 1.1) * Math.sin(4.7 * d[2] + 2.3 * k + 0.5);
+      const b = Math.sin(9.1 * d[0] - 6.3 * d[2] + 3.1 * k) * Math.sin(7.7 * d[1] + 5.2 * d[0] - 1.3 * k);
+      return a + 0.45 * b + 0.18 - Math.max(0, v3.dot(d, gdir) - 0.72) * 6;
+    };
+    // (free spots in the cytoplasm for the organelles, away from the membrane, the nucleus and its ER, the Golgi and each other)
+    const spots = [];
+    const okSpot = (p, r) => {
+      if (eScale(p) > 0.9 - r * 1.2) return false;
+      const dg = v3.sub(p, nuc.c), dn = v3.len(dg);
+      if (dn < 0.56 + r) return false;
+      if (Math.acos(clamp(v3.dot(v3.norm(dg), gdir), -1, 1)) < 0.5 && dn < 0.8) return false;
+      return spots.every(s => v3.len(v3.sub(s.c, p)) > s.r + r + 0.05);
+    };
+    const place = (n, r, rmin, rmax) => {
+      const out = [];
+      for (let t = 0; t < 4000 && out.length < n; t++) {
+        const z = rnd() * 2 - 1, th = rnd() * Math.PI * 2, s = Math.sqrt(1 - z * z), rr = rmin + (rmax - rmin) * rnd();
+        const p = [s * Math.cos(th) * rr * pm[0], z * rr * pm[1], s * Math.sin(th) * rr * pm[2]];
+        if (okSpot(p, r)) { const q = { c: p, r }; spots.push(q); out.push(q); }
+      }
+      return out;
+    };
+    // (mitochondria: long, lying across the radial direction)
+    const mitos = place(7, 0.12, 0.55, 0.86).map(q => {
+      const radial = v3.norm(q.c), t = perp(radial), b = v3.cross(radial, t), a = rnd() * Math.PI;
+      return { c: q.c, axis: v3.norm(v3.add(v3.mul(t, Math.cos(a)), v3.mul(b, Math.sin(a)))), a: 0.115 + 0.03 * rnd(), b: 0.036 };
+    });
+    const lysos = place(7, 0.05, 0.5, 0.78).map(q => ({ c: q.c, r: 0.044 + 0.01 * rnd() }));
+    const endos = place(8, 0.045, 0.62, 0.92).map(q => ({ c: q.c, r: 0.038 + 0.01 * rnd() }));
+    const peroxs = place(5, 0.035, 0.5, 0.88).map(q => ({ c: q.c, r: 0.03 }));
+    // (nuclear pores, evenly over the envelope: spatial's; no random numbers)
+    const pores = [], NP = o.pores === undefined ? 44 : o.pores, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < NP; i++) {
+      const y = 1 - 2 * (i + 0.5) / NP, s = Math.sqrt(1 - y * y), th = ga * i + 0.4;
+      pores.push(v3.norm([Math.cos(th) * s, y, Math.sin(th) * s]));
+    }
+    // (microtubules: from the centrosome out to the cell's edge, bending round the nucleus)
+    const mts = [];
+    for (let i = 0; i < 34; i++) {
+      const z = 1 - 2 * (i + 0.5) / 34, s = Math.sqrt(1 - z * z), th = ga * i * 1.3 + 1.1;
+      const d = v3.norm([Math.cos(th) * s, z * 0.8, Math.sin(th) * s]);
+      if (v3.dot(d, v3.norm(v3.sub(nuc.c, centro))) > 0.55) continue;
+      const pts = [centro.slice()];
+      let p = centro.slice(), dir = d;
+      for (let k = 0; k < 40; k++) {
+        p = v3.add(p, v3.mul(dir, 0.045));
+        const off = v3.sub(p, nuc.c), dn = v3.len(off);
+        if (dn < 0.53) p = v3.add(nuc.c, v3.mul(off, 0.53 / dn));
+        dir = v3.norm(v3.add(dir, v3.mul(v3.norm(v3.sub(p, nuc.c)), 0.12)));
+        pts.push(p.slice());
+        if (eScale(p) > 0.93) break;
+      }
+      if (pts.length > 4) mts.push(pts);
+    }
+    return { pm, nuc, nucl, gdir, er, golgi, centro, erMask, eScale, mitos, lysos, endos, peroxs, pores, mts };
+  }
+  function parse(text) {
+    const out = [], seen = new Set();
+    String(text || '').split('\n').forEach((raw, n) => {
+      const line = raw.trim();
+      if (!line || line[0] === '#') return;
+      const f = line.split('|').map(s => s.trim()), at = `line ${n + 1} (${line.slice(0, 60)})`;
+      if (f.length !== 4 || !f[0] || !f[3]) throw new Error(`CELLK.parse: ${at}: write SYM|name|what it does|place[:hint] ...`);
+      if (seen.has(f[0])) throw new Error(`CELLK.parse: ${at}: ${f[0]} is there twice`);
+      seen.add(f[0]);
+      const places = f[3].split(/\s+/).map(w => { const [place, hint] = w.split(':'); return { place, hint: hint || '' }; });
+      for (const a of places) {
+        if (ix(a.place) < 0) throw new Error(`CELLK.parse: ${at}: no place ${a.place} (the places: ${PLACES.map(p => p[0]).join(' ')})`);
+        if (a.hint && !HINTS.includes(a.hint)) throw new Error(`CELLK.parse: ${at}: no hint ${a.hint} (the hints: ${HINTS.join(' ')})`);
+      }
+      if (new Set(places.map(a => a.place)).size !== places.length) throw new Error(`CELLK.parse: ${at}: a place named twice`);
+      out.push({ sym: f[0], name: f[1] || f[0], what: f[2], at: places });
+    });
+    return out;
+  }
+  // a spot in a place: on its membrane (the membranes and organelles unless hinted), inside it (in), on its outer face (out),
+  // through the volume (the cytosol, nucleus, nucleolus and outside), in a pore, on a microtubule or on actin
+  function spot(C, place, hint, r) {
+    const N = C.nuc, h = hint || '';
+    const many = { mito: C.mitos, lyso: C.lysos, endo: C.endos, perox: C.peroxs }[place];
+    switch (place) {
+      case 'ext': { const d = unit(r); return v3.mul(d, (1.06 + 0.12 * Math.cbrt(r())) / C.eScale(d)); }
+      case 'pm': { const d = unit(r); return v3.mul(d, (h === 'in' ? 0.972 : h === 'out' ? 1.012 : 0.99) / C.eScale(d)); }
+      case 'cyto': for (let k = 0; k < 200; k++) { const p = inBall(r, [0, 0, 0], 0.9), q = [p[0] * C.pm[0], p[1] * C.pm[1], p[2] * C.pm[2]]; if (v3.len(v3.sub(q, N.c)) > 0.56 && C.eScale(q) < 0.88) return q; }
+        return v3.mul(C.pm, 0.7);
+      case 'cytosk': {
+        if (h === 'actin') { const d = unit(r); return v3.mul(d, (0.925 + 0.02 * r()) / C.eScale(d)); }
+        const m = C.mts[Math.floor(r() * C.mts.length)], k = Math.floor(r() * (m.length - 1));
+        return v3.add(v3.lerp(m[k], m[k + 1], r()), v3.mul(unit(r), 0.008));
+      }
+      case 'nuc': for (let k = 0; k < 200; k++) { const p = inBall(r, N.c, N.r * 0.9); if (v3.len(v3.sub(p, C.nucl.c)) > C.nucl.r * 1.15) return p; }
+        return N.c.slice();
+      case 'nucl': return inBall(r, C.nucl.c, C.nucl.r * 0.85);
+      case 'ne': {
+        if (h.startsWith('pore') && C.pores.length) { const d = C.pores[Math.floor(r() * C.pores.length)], a = r() * Math.PI * 2, t = perpP(d), b = v3.cross(d, t), k = r();
+          return v3.add(N.c, v3.add(v3.mul(d, N.r * (h === 'pore-in' ? 0.955 + 0.01 * k : h === 'pore-out' ? 1.035 + 0.01 * k : 0.99 + 0.02 * k)), v3.mul(v3.add(v3.mul(t, Math.cos(a)), v3.mul(b, Math.sin(a))), 0.0125))); }
+        const d = unit(r); return v3.add(N.c, v3.mul(d, N.r * (h === 'in' ? 0.975 : h === 'out' ? 1.025 : 1.0)));
+      }
+      case 'er': case 'golgi': {
+        const n = place === 'er' ? 3 : 5, off = h === 'in' ? 0 : h === 'out' ? 0.008 : 0.004 * (r() < 0.5 ? -1 : 1);
+        for (let t = 0; t < 400; t++) {
+          const k = Math.floor(r() * n), d = unit(r);
+          if (place === 'er' ? C.erMask(d, k) > 0.05 : Math.acos(clamp(v3.dot(d, C.gdir), -1, 1)) < C.golgi.ang[k]) return v3.add(N.c, v3.mul(d, (place === 'er' ? C.er.r[k] : C.golgi.r[k]) + off));
+        }
+        return v3.add(N.c, v3.mul(C.gdir, C.golgi.r[0]));
+      }
+      case 'mito': {
+        const m = many[Math.floor(r() * many.length)], p1 = perpP(m.axis), p2 = v3.cross(m.axis, p1), u = h === 'in' ? inBall(r, [0, 0, 0], 0.62) : unit(r), s = h === 'in' ? 1 : h === 'out' ? 1.08 : 1;
+        return v3.add(m.c, v3.add(v3.mul(m.axis, s * m.a * u[0]), v3.add(v3.mul(p1, s * m.b * u[1]), v3.mul(p2, s * m.b * u[2]))));
+      }
+      default: {   // (lysosomes, endosomes, peroxisomes)
+        const o = many[Math.floor(r() * many.length)];
+        return h === 'in' ? inBall(r, o.c, o.r * 0.8) : v3.add(o.c, v3.mul(unit(r), o.r * (h === 'out' ? 1.14 : 1.0)));
+      }
+    }
+  }
+  function layout(C, P, o) {
+    o = o || {};
+    const per = Math.max(1, (o.per === undefined ? 6 : o.per) | 0), size = o.size || 0.013, seed = o.seed === undefined ? 1 : o.seed;
+    const runs = [], of = [];
+    let n = 0;
+    P.forEach((p, i) => { of.push([n, p.at.length * per]); for (const a of p.at) { runs.push([i, ix(a.place), n, per]); n += per; } });
+    const ball = new Float32Array(4 * n), place = new Uint8Array(n), prot = new Uint16Array(n), rand = new Float32Array(n);
+    for (const [i, q, a, c] of runs) {
+      const at = P[i].at.find(x => ix(x.place) === q), r = rng(hash(P[i].sym + '@' + at.place + '#' + seed));
+      for (let j = a; j < a + c; j++) {
+        const s = spot(C, at.place, at.hint, r);
+        ball[4 * j] = s[0]; ball[4 * j + 1] = s[1]; ball[4 * j + 2] = s[2]; ball[4 * j + 3] = size;
+        place[j] = q; prot[j] = i; rand[j] = r();
+      }
+    }
+    const used = PLACES.map(p => p[0]).filter((k, q) => runs.some(x => x[1] === q));
+    return { n, ball, place, prot, rand, runs, of, used, per, size };
+  }
+  function moves(C, L, P, list) {
+    const out = [], inside = q => q === 'nuc' || q === 'nucl';
+    for (const mv of list || []) {
+      const pi = P.findIndex(p => p.sym === mv.sym);
+      if (pi < 0) throw new Error(`CELLK.moves: no protein ${mv.sym}`);
+      if (ix(mv.from) < 0 || ix(mv.to) < 0) throw new Error(`CELLK.moves: ${mv.sym}: no place ${ix(mv.from) < 0 ? mv.from : mv.to}`);
+      const R = L.runs.find(x => x[0] === pi && x[1] === ix(mv.from));
+      if (!R) throw new Error(`CELLK.moves: ${mv.sym} lists no ${mv.from}: a move starts where the protein is`);
+      const T = L.runs.find(x => x[0] === pi && x[1] === ix(mv.to)), first = R[2], count = R[3], E = new Float32Array(3 * count);
+      const at = (mv.at || [0, 1]), r = rng(hash(mv.sym + '>' + mv.to));
+      for (let j = 0; j < count; j++) {
+        const s = T && j < T[3] ? [L.ball[4 * (T[2] + j)], L.ball[4 * (T[2] + j) + 1], L.ball[4 * (T[2] + j) + 2]] : spot(C, mv.to, '', r);
+        E[3 * j] = s[0]; E[3 * j + 1] = s[1]; E[3 * j + 2] = s[2];
+      }
+      // (the pore nearest the travellers' middle on the side outside the nucleus)
+      let via = null;
+      if (inside(mv.from) !== inside(mv.to) && C.pores.length) {
+        const src = inside(mv.from) ? E : L.ball, st = inside(mv.from) ? 3 : 4, o0 = inside(mv.from) ? 0 : first, m = [0, 0, 0];
+        for (let j = 0; j < count; j++) for (let a = 0; a < 3; a++) m[a] += src[st * (o0 + j) + a] / count;
+        const d = v3.norm(v3.sub(m, C.nuc.c));
+        let best = -2;
+        for (const p of C.pores) { const c = v3.dot(p, d); if (c > best) { best = c; via = p; } }
+      }
+      out.push({ prot: pi, from: mv.from, to: mv.to, a: at[0], b: at[1], first, count, to0: T ? T[2] : -1, toN: T ? T[3] : 0, via, T: E });
+    }
+    return out;
+  }
+  const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  // (a ball's own progress: the move's share of u, each ball a little after the last by its turn, all home at 1)
+  const moveU = (m, u, rd) => { const w = m.b > m.a ? clamp((u - m.a) / (m.b - m.a), 0, 1) : u >= m.b ? 1 : 0; return clamp(w * 1.3 - rd * 0.3, 0, 1); };
+  function moveAt(C, L, m, u, out) {
+    const N = C.nuc;
+    for (let j = 0; j < m.count; j++) {
+      const i = m.first + j, w = moveU(m, u, L.rand[i]);
+      const p0 = [L.ball[4 * i], L.ball[4 * i + 1], L.ball[4 * i + 2]], p1 = [m.T[3 * j], m.T[3 * j + 1], m.T[3 * j + 2]];
+      let p;
+      if (!m.via) p = v3.lerp(p0, p1, sm(w));
+      else {
+        // (the leg in the cytosol kept off the envelope: a traveller on the nucleus's far side goes round it, not through)
+        const into = m.to === 'nuc' || m.to === 'nucl', A = v3.add(N.c, v3.mul(m.via, N.r * (into ? 1.08 : 0.9))), B = v3.add(N.c, v3.mul(m.via, N.r * (into ? 0.9 : 1.08)));
+        const off = q => { const d = v3.sub(q, N.c), l = v3.len(d), R = N.r * 1.08; return l < R ? v3.add(N.c, v3.mul(d, R / (l || 1))) : q; };
+        p = w < 0.45 ? v3.lerp(p0, A, sm(w / 0.45)) : w < 0.6 ? v3.lerp(A, B, sm((w - 0.45) / 0.15)) : v3.lerp(B, p1, sm((w - 0.6) / 0.4));
+        if (into ? w < 0.45 : w >= 0.6) p = off(p);
+      }
+      out[4 * i] = p[0]; out[4 * i + 1] = p[1]; out[4 * i + 2] = p[2];
+    }
+  }
+  function anchors(C) {
+    const on = d => v3.mul(v3.norm(d), 1 / C.eScale(v3.norm(d)));
+    let erA = null;
+    for (let i = 0; i < 400 && !erA; i++) { const d = v3.norm([Math.cos(i), 0.35 + 0.3 * Math.sin(i * 1.7), Math.sin(i)]); if (C.erMask(d, 2) > 0.4 && v3.dot(d, C.gdir) < 0) erA = d; }
+    return { centre: [0, 0, 0], pm: on([0.5, 0.7, 0.35]), nuc: v3.add(C.nuc.c, [0.05, C.nuc.r * 0.95, 0.1]), nucl: C.nucl.c.slice(), ne: v3.add(C.nuc.c, v3.mul(v3.norm([-0.6, 0.5, 0.6]), C.nuc.r)),
+      er: v3.add(C.nuc.c, v3.mul(erA || [-1, 0, 0], C.er.r[2])), golgi: v3.add(C.nuc.c, v3.mul(C.gdir, C.golgi.r[4] + 0.02)), mito: C.mitos[0].c.slice(),
+      lyso: C.lysos[0].c.slice(), endo: C.endos[0].c.slice(), perox: C.peroxs[0].c.slice(), cytosk: C.mts[Math.floor(C.mts.length / 2)][6].slice(), centro: C.centro.slice() };
+  }
+  // (each skin's sphere segments [around, down] at a detail; a torus's pore [radial, tubular]; the centrosome's cylinder)
+  const seg = (n, d, lo) => Math.max(lo, Math.round(n * d));
+  const SEG = d => {
+    d = d === undefined ? 0.5 : d;
+    return { pm: [seg(128, d, 12), seg(80, d, 8)], nuc: [seg(96, d, 12), seg(64, d, 8)], nucl: [seg(48, d, 8), seg(32, d, 6)], er: [seg(80, d, 12), seg(56, d, 8)],
+      golgi: [seg(64, d, 8), seg(10, d, 3)], mito: [seg(40, d, 8), seg(20, d, 6)], ball: [seg(28, d, 8), seg(18, d, 6)], pore: [seg(6, d, 3), seg(14, d, 6)], centro: [seg(12, d, 6), 1] };
+  };
+  // (three.js r128's triangles: a whole sphere 2w(h - 1), a cap from the pole 2wh - w, a torus 2rt, a closed cylinder 2rh + 2r)
+  function tris(d, C) {
+    C = C || model();
+    const S = SEG(d), sp = ([w, h]) => 2 * w * (h - 1), t = {
+      pm: sp(S.pm), nuc: sp(S.nuc), pores: C.pores.length * 2 * S.pore[0] * S.pore[1], nucl: sp(S.nucl), er: 3 * sp(S.er), golgi: 5 * (2 * S.golgi[0] * S.golgi[1] - S.golgi[0]),
+      mito: 2 * C.mitos.length * sp(S.mito), lyso: C.lysos.length * sp(S.ball), endo: C.endos.length * sp(S.ball), perox: C.peroxs.length * sp(S.ball), centro: 2 * (2 * S.centro[0] * S.centro[1] + 2 * S.centro[0]) };
+    t.all = Object.values(t).reduce((a, b) => a + b, 0);
+    return t;
+  }
+  return { PLACES, ORGS, HINTS, ix, org, hex, model, parse, spot, layout, moves, moveU, moveAt, anchors, SEG, tris, hash, rng };
+})();

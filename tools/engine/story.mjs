@@ -93,7 +93,11 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   LANGS: 'TEXT', T: 'TEXT', LANG: ['LANGS', 'langStart'], chName: ['TEXT', 'T', 'TIMELINE'], 'tlChapters~2': ['TIMELINE', 'chName', 'LANG'], 'label~2': 'T',
   storyPanel: ['storyHTML', 'langSwitch', 'setLang'], panelWrite: 'storyPanel', langRows: 'setLang',
   setLang: ['LANGS', 'chName', 'storyPanel', 'tlLines', 'tlBuild', 'trackHTML', 'lastTick', 'ARR', 'TABS', 'SCENES', 'SET_ORDER', 'renderAll', 'updateStoryDOM', 'dropSprite'],
-  narrationName: 'LANGS', 'narrationFile~2': ['narrationName', 'LANG'], 'hasNarration~2': ['narrationName', 'LANG'], audioLang: 'ARR' };
+  narrationName: 'LANGS', 'narrationFile~2': ['narrationName', 'LANG'], 'hasNarration~2': ['narrationName', 'LANG'], audioLang: 'ARR',
+  // (S1, 9 December 2026: the cell; the skins and the set read CELLK and BALLD when called, the Cell tab the cell set and the
+  // controls' parts)
+  CELLD: 'CELLK', cellSet: ['CELLK', 'CELLD', 'BALLD'], cellOk: 'CELLK', cellPress: ['cellOf', 'xSet', 'renderAll'],
+  cellRows: ['CELLK', 'cellOf', 'cellPress', 'xOf', 'TOGGLE'], 'pickWith~3': 'cellOf', 'pickText~3': 'CELLK', 'choosePick~3': ['xOf', 'xSet', 'renderAll'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG' };
@@ -157,6 +161,10 @@ const DECL_HOW = {
   netGen: 'take the part: //#use netGen in engine/e1_head.js, after @netview-data; tools/nets/SPEC.md, "netGen"',
   ...Object.fromEntries(['netView0', 'netEyeP11', 'netPrepRead'].map(n => [n, 'take the group: //#use @netset in engine/e2_scene.js, after @netview; tools/engine/SPEC.md, "Network stories (V3)"'])),
   netPress: 'take the group: //#use @netview-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "Network stories (V3)"',
+  // (S1: the cell, tools/engine/SPEC.md, "The cell (S1)")
+  CELLK: 'take the group: //#use @cell-data in engine/e1_head.js; tools/engine/SPEC.md, "The cell (S1)"',
+  ...Object.fromEntries(['CELLD', 'BALLD'].map(n => [n, 'take the group: //#use @cell in engine/e2_scene.js, after @cell-data in engine/e1_head.js (or BALLD on a line of its own); tools/engine/SPEC.md, "The cell (S1)"'])),
+  ...Object.fromEntries(['cellOf', 'cellPress'].map(n => [n, 'take the group: //#use @cell-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "The cell (S1)"'])),
   // (F3: the standard explore mode, @explore-std, after the story's own)
   TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
@@ -207,6 +215,9 @@ export const NET_PARTS = ['netGen', 'netView0', 'netEyeP11', 'netSet', 'netPrepR
 // switch at the story's foot (drawMainFoot) and a recording per language (narrationName ... audioLang)
 export const LANG_PARTS = ['LANGS', 'langStart', 'LANG', 'T', 'num', 'chName', 'tlChapters~2', 'label~2', 'langSwitch', 'storyPanel', 'panelWrite', 'langRows',
   'setLang', 'drawMainFoot', 'narrationName', 'narrationFile~2', 'hasNarration~2', 'audioLang'];
+// (S1, 9 December 2026: tools/engine/SPEC.md, "The cell (S1)") the cell's data (the group @cell-data), the cell drawn as a set
+// (@cell, BALLD aside: step 10's) and the Cell tab (@cell-pane)
+export const CELL_PARTS = ['CELLK', 'CELLD', 'cellSet', 'cellOk', 'cellOf', 'cellPress', 'cellRows', 'pickWith~3', 'pickPos~3', 'pickText~3', 'choosePick~3'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -260,7 +271,11 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (T1, 9 December 2026: the story's words, LANG_PARTS, above; NUM changed in place, a slider's label may be a function, so
   // a story writing one needs this release too. 350 if T1's release is 350: at the merge, change it here to that release,
   // then airports' story.json needs, which the build refuses below it; new.mjs writes it into a new story's)
-  Object.fromEntries(LANG_PARTS.map(n => [n, 350])));
+  Object.fromEntries(LANG_PARTS.map(n => [n, 350])),
+  // (S1, 9 December 2026: the cell, CELL_PARTS, above. 351 if S1's release is 351: at the merge, change it here to that
+  // release; the cell template has no story.json (new.mjs writes the floor into a new story's), and no published story takes
+  // these)
+  Object.fromEntries(CELL_PARTS.map(n => [n, 351])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -901,7 +916,7 @@ export const ROW_NEEDS = {
 // function name, PANES = { net: netRows }): the rows each makes, read as if PANES held them (rowsMade), so the build adds
 // their drawing parts (rowAdds) and checks them (rowParts) as for written rows. netRows (@netview-pane): its head and chips
 // rows, its field rows (a slider, a switch) and its words
-export const ROWS_MADE = { netRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']] };
+export const ROWS_MADE = { netRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], cellRows: [['head', 'chips'], ['toggle'], ['sub']] };
 const rowsMade = take => Object.keys(ROWS_MADE).filter(n => take.has(n)).flatMap(n => ROWS_MADE[n].map(ks => ({ keys: new Map(ks.map(k => [k, true])) })));
 // (F4) the row keys that only the variant paneRows~2 turns into rows the panes draw: a story with such a row takes that part
 // itself (paneRows, which every story before F4 takes, declares the same name and leaves them undrawn)
