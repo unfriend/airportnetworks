@@ -52,10 +52,10 @@ builder starts its prompt again over the worktree as it was left: its uncommitte
 | work | run, script | worktree, branch | state at 01:19 | after it |
 |---|---|---|---|---|
 | the two faults of the first two-headset run (row L4) | `wf_cf3cb7c8-5be`, `fix-the-multi-headset-plan-after-its-first-real-run-...js` | `.claude/worktrees/fix-l4`, `fix-l4` | **done, merged, v345** | merge, release (`bench.js` is a shell module), `bench.mjs run together --hs q3x,q3u`, then on all four |
-| the network story starter with real spheres (row V3) | `wf_44c4f2e7-031`, `network-story-starter-with-real-spheres-...js` | `.claude/worktrees/nv-v3`, `nv-v3` | builder at work, 13 files uncommitted | review and fix round, merge (floor 346 renumbered to the release), release, its bench plan on q3x |
+| the network story starter with real spheres (row V3) | `wf_44c4f2e7-031`, `network-story-starter-with-real-spheres-...js` | `.claude/worktrees/nv-v3`, `nv-v3` | cut at 01:20, started again at 02:56 as run `wf_9c055ec7-2bf` | review and fix round, merge (floor 346 renumbered to the release), release, its bench plan on q3x |
 | the bench's fixed view fixes the studio's floor (row V1c) | `wf_25b93af3-e69`, `bench-fixed-view-fixes-studio-floor-...js` | `.claude/worktrees/bench-floor`, `bench-floor` | **done, merged, v346** | merge, release, the studio baselines again on q3x (`memes`, `datanet`, `memes-top`) |
-| the single-frame hitches traced and fixed (row M2b) | `wf_ce562083-ed6`, `hitches-traced-and-fixed-...js` | `.claude/worktrees/m2b-hitches`, `m2b-hitches` | tracing on q3u (notes and reports in the scratchpad's `m2b/`) | builder, review, fix; one A/B round each on q3x |
-| Network theory's controls checked with aimed rays (row F4) | `wf_9c54cebc-336`, `airports-controls-aimed-check-...js` | none (changes no file; scratchpad `f4aim/`) | software try done, headset next | parts 37 on: the verdict on the headset panel's slider |
+| the single-frame hitches traced and fixed (row M2b) | `wf_ce562083-ed6`, `hitches-traced-and-fixed-...js` | `.claude/worktrees/m2b-hitches`, `m2b-hitches` | cut at 01:20, started again at 03:00 as run `wf_69333f51-5b7` | builder, review, fix; one A/B round each on q3x |
+| Network theory's controls checked with aimed rays (row F4) | `wf_9c54cebc-336`, `airports-controls-aimed-check-...js` | none (changes no file; scratchpad `f4aim/`) | **done**: its job ran before the cut, written up as part 37 | parts 37 on: the verdict on the headset panel's slider |
 
 The headset-runs write-up (parts 32 to 36) and the package check's fix are done and pushed. If the session itself is gone:
 the worktrees and branches above live only on this machine (nothing but `dev` is pushed), and the scratchpad holds the
@@ -246,3 +246,6 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - 02:54: **v346 released**: the bench's fixed view fixes the studio's floor (row V1c; merge of `bench-floor`): a studio scene
   1.6 m under the head on every headset, the real floor back when the view is let go, nothing outside bench mode. Next: the
   studio baselines on q3x, the hitch traces started again on q3u (continuing from `m2b/`).
+- 03:00: the hitch traces started again (run `wf_69333f51-5b7`, q3u, continuing from `m2b/`); logbook posts for v346 and
+  parts 37 and 38 in. Waiting for q3x and q3u to run v346, then on q3x `memes`, `datanet`, `memes-top` (the studio
+  baselines at the new floor) and `studio-edit` solo (row ST1's comparison).
