@@ -27,16 +27,22 @@ const ZOOM = {
     // a person standing at the place, a unit a metre, the feet on the ground
     { name: 'Body', size: 1.8, unit: 1, place: YOURKEY_DATA.place.at, origin: [0, -0.93, 0], focus: [0, 0, 0], canvas: '#7a3428',
       make: K => bodySet(K, BODY, 'body'), prep: ms => bodyPrep(BODY, ms) },
-    // a liver cell (20 micrometres across, its radius a unit) in the organ the zoom goes into
+    // a cell of the organ the zoom goes into (the starter's a liver cell: 20 micrometres across, its radius a unit)
     { name: 'Cell', size: 2e-5, unit: 1e-5, at: YOURKEY_DATA.into, canvas: '#183a44',
       make: K => cellSet(K, CELL, 'cell') },
     // the proteins' crowd, a cube 55 nanometres a side (1.2 of its units), in the cell's cytosol; its own hero stays hidden
-    // (prot_one 0: the next level is the one protein)
-    { name: 'Proteins', size: 5.5e-8, unit: 5.5e-8 / 1.2, at: [0.55, 0.15, 0.35],
+    // (prot_one 0: the next level is the one protein). In a headset it goes sooner than a level's usual (outXR: from 0.8 to
+    // 1.6 times the view, not 1.25 to 2.5), so the crowd seen from inside and the one protein coming in, the starter's
+    // heaviest moment, are not drawn together there (tools/packages/DRAWING.md, "The zoom across scales"; not measured on a
+    // headset yet)
+    { name: 'Proteins', size: 5.5e-8, unit: 5.5e-8 / 1.2, at: [0.55, 0.15, 0.35], outXR: [-0.1, 0.2],
       make: K => protSet(K, PROT, 'prot'), prep: ms => protPrep(PROT, ms) },
-    // one protein at its true size in the crowd's middle (ubiquitin's longest side, 4.6 nm: a decade below the crowd at least);
-    // a unit is what its radius makes it, read off its file once the set is made (heroR set units are its own radius); in
-    // explore mode it stays shown (protSet's own explore hides a hero)
+    // one protein at its true size in the crowd's middle; a unit is what its radius makes it, read off its file once the set
+    // is made (heroR set units are its own radius); in explore mode it stays shown (protSet's own explore hides a hero). Its
+    // size is the view's at this level, a number here (the slider's ends are read off the sizes before any set is made): the
+    // longest side of the first protein's structure file (ubiquitin's model, 4.6 nm: models/index.json's size, in angstroms),
+    // a decade below the crowd at least. With another protein first in the data, give its longest side here (src/
+    // test-data.mjs checks the two agree); the words quote the side read off the file itself (engine/e3_story.js, molLong)
     { name: 'One protein', size: 4.6e-9, unit: s => 1e-10 * s.protv.info(0).radius / MOL.heroR, at: [0, 0, 0],
       explore: { mol_one: 1, mol_fit: 0, mol_look: 2 },
       make: K => protSet(K, MOL, 'mol'), prep: ms => protPrep(MOL, ms) },

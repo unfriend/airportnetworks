@@ -27,6 +27,12 @@ const FACTS = YOURKEY_DATA.facts;
 const SIZE = ZOOM.levels.map(o => ZOOMK.words(o.size));
 Object.assign(FACTS, { earth: SIZE[0], body: SIZE[1], cell: SIZE[2], crowd: SIZE[3], mol: SIZE[4], perMm: Math.round(1e-3 / ZOOM.levels[2].size),
   decades: Math.round(Math.log10(ZOOM.levels[0].size / ZOOM.levels[3].size)) });
+// the one protein's longest side, read off its structure file once the zoom is made (the last level's size is the view's
+// there, typed in sets/zoom.js: the slider's ends are read before any set is made); before that, that size's words
+const molLong = () => {
+  const z = zoomOf(), s = z && z.sets[z.n - 1], m = s && s.protv && s.protv.info(0);
+  return m ? ZOOMK.words(1e-10 * Math.max(m.size[0], m.size[1], m.size[2])) : FACTS.mol;
+};
 // the values timeline.json names as "$name" (tools/engine/SPEC.md, "The timeline as data"): the organs' number, which body_org
 // ramps to (all shown), and the organ the zoom goes into (body_sel), by number
 function storyVals() { return { n: FACTS.organs, into: FACTS.intoIx }; }
@@ -46,11 +52,11 @@ function storyHTML() {
       <p data-line="body.size">${T('body.size', FACTS.body, num(FACTS.organs))}</p>
       <p data-line="body.into" style="color:${CYAN}">${T('body.into', FACTS.intoName)}</p>`,
     cell: `<h2 data-line="cell.title">${T('cell.title')}</h2>
-      <p data-line="cell.size">${T('cell.size', FACTS.cell, num(FACTS.perMm))}</p>
+      <p data-line="cell.size">${T('cell.size', FACTS.cell, num(FACTS.perMm), FACTS.intoName)}</p>
       <p data-line="cell.parts">${T('cell.parts', num(FACTS.cellProteins))}</p>`,
     prot: `<h2 data-line="prot.title">${T('prot.title')}</h2>
       <p data-line="prot.crowd">${T('prot.crowd', FACTS.crowd, num(FACTS.decades), num(FACTS.molecules), num(FACTS.proteins))}</p>
-      <p data-line="prot.one" style="color:${AMBER}">${T('prot.one', FACTS.hero, FACTS.mol)}</p>`,
+      <p data-line="prot.one" style="color:${AMBER}">${T('prot.one', FACTS.hero, molLong())}</p>`,
     explore: `<h2 data-line="explore.title">${T('explore.title')}</h2>
       <p data-line="explore.how">${T('explore.how')}</p>
       <p data-line="explore.go"><button class="btn primary" id="btnGoExplore" type="button">${T('explore.go')}</button></p>`,

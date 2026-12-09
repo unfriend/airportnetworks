@@ -5585,9 +5585,11 @@ const zoomKit = () => { if (typeof makeKit !== 'function') return K; const k = m
 //#part zoomDraw
 // (S4) what the zoom draws of its own, each one draw: the canvas (Scale Trotter's flat context: a level that has grown past
 // the view leaves the colour of its stuff all round it, a pattern that grows a decade a turn of Z, until the next level is
-// whole; a sphere about the focus seen from inside, drawn first and writing no depth, so everything else draws over it) and
-// the scale bar (a round length, 1, 2 or 5 of a power of ten, and its words, km to nm, under the focus and facing the eye:
-// the bar as long as that length is at the focus; its labels a canvas made once, 54 slots, so a frame writes uniforms only)
+// whole; a sphere about the focus seen from inside, drawn first and writing no depth, so everything else draws over it; each
+// of its three octaves faded to its mean brightness where a pixel cannot hold it, fwidth of the direction, so it neither
+// shows a moire nor shimmers as Z moves) and the scale bar (a round length, 1, 2 or 5 of a power of ten, and its words, km to
+// nm, under the focus and facing the eye: the bar as long as that length is at the focus; its labels a canvas made once, 54
+// slots, so a frame writes uniforms only; drop() frees it on the card, the zoom set's dispose)
 const zoomDraw = (() => {
   const QW = 1.3, QH = 0.22, COLS = 4, SW = 256, SH = 48, AW = 1024;
   let atlas = null;
@@ -5605,6 +5607,8 @@ const zoomDraw = (() => {
     t.minFilter = THREE.LinearMipmapLinearFilter;
     return (atlas = t);
   }
+  // (the labels' texture freed on the card and forgotten: a story's next load, or a later ruler, makes it again)
+  function drop() { if (atlas) atlas.dispose(); atlas = null; }
   function canvas() {
     const m = new THREE.ShaderMaterial({
       uniforms: { uCol: { value: new THREE.Color(0x203040) }, uA: { value: 0 }, uU: { value: 0 } },
@@ -5614,16 +5618,17 @@ varying vec3 vP;
 float cells(vec3 p) { vec3 s = sin(p); return smoothstep(0.02, 0.45, abs(s.x * s.y * s.z)); }
 void main() {
   vec3 d = normalize(vP);
-  float sum = 0.0, ws = 0.0;
+  float px = length(fwidth(d)), sum = 0.0, ws = 0.0;
   for (int j = 0; j < 3; j++) {
-    float e = uU + float(j), w = sin(3.14159265 * e / 3.0);
+    float e = uU + float(j), w = sin(3.14159265 * e / 3.0), f = 4.0 * pow(10.0, e);
     w *= w;
-    sum += w * cells(d * 4.0 * pow(10.0, e) + vec3(e * 1.7));
+    sum += w * mix(0.45, cells(d * f + vec3(e * 1.7)), 1.0 - smoothstep(0.15, 0.6, f * px));
     ws += w;
   }
   float g = sum / max(ws, 1e-3);
   gl_FragColor = vec4(uCol * (0.5 + 0.65 * g), uA);
 }`,
+      extensions: { derivatives: true },
       side: THREE.BackSide, depthWrite: false, depthTest: false, transparent: false,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     });
@@ -5671,7 +5676,7 @@ void main() {
   }
   // (the bar's slot: its label's place in the labels' canvas, into the uniform)
   function slot(u, i) { u.set((i % COLS) * SW / AW, 1 - (Math.floor(i / COLS) + 1) * SH / AW, SW / AW, SH / AW); }
-  return { canvas, ruler, slot, QW, QH };
+  return { canvas, ruler, slot, drop, QW, QH };
 })();
 //#part zoomPrep
 // (S4) a step of a zoom set's making, in the load's steps (SETS.zoom.prep = ms => zoomPrep(ZOOM, ms)): each level's own prep
@@ -5706,15 +5711,19 @@ function zoomMake(d) { const k = zoomKit(), s = d.make(k); s.kit = k; return s; 
 // which the timeline moves as it would the level alone (body_org, prot_one ...); update(S, t, dt) depends only on these in
 // the story: seekable. Each level hangs in a holder of its own under the root (the root turned by the tilt), scaled and
 // placed by ZOOMK.frames so the focus stays at the middle; at most two levels drawn (ZOOMK.weights), each faded by its
-// weight, the others hidden (a hidden level that builds in slices builds by turns, buildTurn, and one within three
-// decades of the view is sent to the card first, primeCheck). Anchors: centre and focus (the middle), and each level's as
+// weight, the others hidden: a hidden level is sent to the card once, the first frame it is hidden (primeCheck; the story's
+// updateSets~3 sends one thing a frame, primeStep), and one that builds in slices (a story's own, with idle(): the shared
+// sets are made whole in the load's steps) builds by turns, one slice a frame between them and never beside another set of
+// the story that still builds (idle(dt, ms) serves updateSets' turn while the zoom itself is hidden; pageBusy asks it too).
+// Anchors: centre and focus (the middle), and each level's as
 // <level>.<anchor> (body.liver, cell.nuc, prot.hero ...), where it is now, its own array. Labels: each level's, faded with
 // it. Views: default, side and top, about the focus. No keepClear: a level is faded by Z alone, never for a head; in a
 // headset each level goes sooner (ZOOMK.TIER.outXR), before it reaches the wearer. zoomv, the Zoom tab's hold
 // (@zoom-pane): { key, F (the chain), sets, levels ([{ key, name }]), now() (the view's Z), top() (the largest level on show),
-// home(i), words(), hit(rc) -> { lv, it, c } or null (the largest level on show, if it is a body, a cell, proteins or a set
-// with a pickv of its own), text(lv, it, c), pos(lv, it, c) -> [x, y, z] in the set's frame, sel(lv) (the level's selection
-// param or null), sig(out), stats() }
+// home(i), words(), moving() (explore mode's glide under way), hit(rc) -> { lv, it, c } or null (the largest level on show,
+// if it is a body, a cell, proteins or a set with a pickv of its own), text(lv, it, c) (c -1: the thing's own, a molecule's
+// kind read off the crowd), pos(lv, it, c) -> [x, y, z] in the set's frame, sel(lv) (the level's selection param or null,
+// made once), canSel(lv, it), sig(out), stats() }
 function zoomSet(K, O, name) {
   const { clamp } = K, T = THREE, k = name || 'zoom', set = K.newSet(k);
   const st = O.made || (O.made = { i: 0, pre: false, sets: [], done: false }), LV = O.levels;
@@ -5762,13 +5771,36 @@ function zoomSet(K, O, name) {
     if (s.cellv) { const c = s.cellv; return { hit: rc => { const h = c.hit(rc); return h && { it: h.p, c: h.i }; },
       text: it => (c.P[it] ? [c.P[it].sym, `${c.P[it].name}: ${c.P[it].what}`] : ['', '']),
       pos: (it, b) => c.pos(b >= 0 ? b : c.L.of[it] ? c.L.of[it][0] : 0), sig: null, sel: it => it >= 0 }; }
+    // (a molecule's words by its kind: the pick's, else read off the crowd, as the tab asks with c -1 for the thing selected)
     if (s.protv) { const v = s.protv; return { hit: rc => { const h = v.hit(rc); return h && { it: h.m, c: h.k }; },
-      text: (it, c) => (v.P[c] ? [v.P[c].name, `${v.P[c].what} · ${v.P[c].credit}`] : ['', '']), pos: it => v.pos(it), sig: out => v.sig(out), sel: it => it >= 0 }; }
+      text: (it, c) => { const q = v.P[c >= 0 ? c : it >= 0 && it < v.n ? v.kind[it] : -1]; return q ? [q.name, `${q.what} · ${q.credit}`] : ['', '']; },
+      pos: it => v.pos(it), sig: out => v.sig(out), sel: it => it >= 0 }; }
     return null;
   });
+  // (each level's selection param, made once: <level>_sel where its set has one and the tab can select on it, else null)
+  const SK = S_.map((s, i) => (AD[i] && AD[i].sel && (s.key + '_sel') in p ? s.key + '_sel' : null));
   // the view now (explore mode's glide, else the param exactly) and the tilt; the hidden levels that build in slices (kept
-  // list: no array a frame) and the bar's answer (kept)
-  const G = { z: p[kz], v: 0 }, now = { tl: 0, glided: false, z: NaN }, jobs = [], BR = {};
+  // list: no array a frame), all that do (idl), the bar's answer and explore()'s (kept)
+  const G = { z: p[kz], v: 0 }, now = { tl: 0, glided: false, z: NaN, bi: 0 }, jobs = [], idl = S_.filter(s => s.idle), BR = {}, EX = {};
+  // (levels that build in slices, by turns as buildTurn hands them: one given ms, the others only asked whether they still
+  // have work, idle(dt, 0); true while any has)
+  function turn(list, dt, ms) {
+    let pend = 0, any = false;
+    for (let i = 0; i < list.length; i++) if (list[i].buildPend !== false) pend++;
+    let go = pend ? now.bi++ % pend : -1;
+    for (let i = 0; i < list.length; i++) {
+      const j = list[i], mine = j.buildPend !== false && go-- === 0;
+      j.buildPend = j.idle(dt, mine ? ms : 0) !== false;
+      if (j.buildPend) any = true;
+    }
+    return any;
+  }
+  // (another set of the story still building: updateSets' buildTurn gives this frame's slice to it)
+  const others = () => {
+    if (typeof SET_ORDER === 'undefined' || typeof GL === 'undefined' || !GL.sets) return false;
+    for (let i = 0; i < SET_ORDER.length; i++) { const o = GL.sets[SET_ORDER[i]]; if (o && o !== set && o.idle && o.buildPend) return true; }
+    return false;
+  };
   const tiltOf = (a, out) => { const c = Math.cos(now.tl * D2R), s = Math.sin(now.tl * D2R), y = a[1], z = a[2]; out[0] = a[0]; out[1] = c * y - s * z; out[2] = s * y + c * z; return out; };
   // each level's anchors as <level>.<anchor>, in the set's frame where the level is now (each its own array)
   const anchors = { centre: [0, 0, 0], focus: [0, 0, 0] };
@@ -5806,11 +5838,14 @@ function zoomSet(K, O, name) {
           s.update(S, t, dt);
         } else {
           if (s.idle) jobs.push(s);
-          if (Math.abs(F.L[i].L - G.z) < 3.5 && typeof primeCheck === 'function') primeCheck(s);
+          // (to the card once, however far from the view: a seek or a chip may jump past it; a zoom sent whole while it was
+          // hidden, updateSets~3's primeCheck, sent its levels with it)
+          if (typeof primeCheck === 'function') { if (set.primed) s.primed = true; primeCheck(s); }
         }
       }
-      if (jobs.length && typeof buildTurn === 'function') buildTurn(jobs, dt);
-      if (typeof primeStep === 'function') primeStep(dt);
+      // (one build slice a frame between the hidden levels, the frame's (buildMs), never beside another set still building;
+      // GL.jobPend is updateSets' own: pageBusy asks the zoom's idle; the story's updateSets~3 sends things to the card)
+      if (jobs.length && !others()) turn(jobs, dt, typeof buildMs === 'function' ? buildMs(dt) : 2);
       // the canvas: the one transition under way, its level's colour; the pattern a decade a turn of Z
       if (cv) {
         let c = 0, j = -1;
@@ -5823,7 +5858,7 @@ function zoomSet(K, O, name) {
         const a = A * clamp(S[kr] === undefined ? 1 : S[kr], 0, 1);
         rl.visible = a > 0.003;
         if (rl.visible) {
-          ZOOMK.bar(Math.pow(10, G.z), 0.45, BR);
+          ZOOMK.bar(Math.pow(10, G.z), ZOOMK.BARF, BR);
           const u = rl.material.uniforms;
           u.uA.value = a; u.uBar.value = BR.k * F.V / 2;
           if (now.slot !== BR.slot) { zoomDraw.slot(u.uUV.value, BR.slot); now.slot = BR.slot; }
@@ -5833,12 +5868,24 @@ function zoomSet(K, O, name) {
     anchors, labels,
     cam: { default: [0, 8, 3.5, 0, 0, 0], side: [70, 6, 3.5, 0, 0, 0], top: [0, 75, 3.5, 0, 0, 0] },
     controls: [{ key: 'view', label: 'View', options: [['default', 'Front'], ['side', 'Side'], ['top', 'Above']] }],
-    explore(c) { const o = { [kg]: 1 }; S_.forEach((s, i) => { if (s.explore) Object.assign(o, s.explore(c)); if (LV[i].explore) Object.assign(o, LV[i].explore); }); return o; },
+    // (one answer kept, filled by an indexed loop: each frame of explore mode reads it at once; each level's explore gives
+    // the same keys each time, as every set's does)
+    explore(c) {
+      EX[kg] = 1;
+      for (let i = 0; i < n; i++) { const s = S_[i]; if (s.explore) Object.assign(EX, s.explore(c)); if (LV[i].explore) Object.assign(EX, LV[i].explore); }
+      return EX;
+    },
+    // (the zoom hidden: its levels that build in slices take updateSets' turn between them, ms or each one's own default)
+    idle(dt, ms) { return idl.length ? turn(idl, dt, ms) : false; },
     finish() { for (const s of S_) if (s.finish) s.finish(); },
-    dispose() { for (const s of S_) if (s.dispose) s.dispose(); if (cv) { cv.geometry.dispose(); cv.material.dispose(); } if (rl) { rl.geometry.dispose(); rl.material.dispose(); } },
+    dispose() {
+      for (const s of S_) if (s.dispose) s.dispose();
+      if (cv) { cv.geometry.dispose(); cv.material.dispose(); }
+      if (rl) { rl.geometry.dispose(); rl.material.dispose(); zoomDraw.drop(); }
+    },
     zoomv: {
       key: k, F, sets: S_, n, levels: F.L.map(o => ({ key: o.key, name: o.name })),
-      now: () => G.z, top: () => F.top, home: i => ZOOMK.home(F, i), words: () => ZOOMK.words(Math.pow(10, G.z)),
+      now: () => G.z, top: () => F.top, home: i => ZOOMK.home(F, i), words: () => ZOOMK.words(Math.pow(10, G.z)), moving: () => G.v !== 0,
       hit(rc) {
         const i = F.top;
         if (i < 0 || F.w[i] < 0.5 || !set.group.visible || !AD[i]) return null;
@@ -5850,7 +5897,7 @@ function zoomSet(K, O, name) {
         const a = AD[lv], q = a ? a.pos(it, c) : null;
         return q ? tiltOf(ZOOMK.toRoot(F, lv, q, [0, 0, 0]), [0, 0, 0]) : null;
       },
-      sel: lv => (AD[lv] && AD[lv].sel && (S_[lv].key + '_sel') in p ? S_[lv].key + '_sel' : null),
+      sel: lv => (lv >= 0 && lv < n ? SK[lv] : null),
       canSel: (lv, it) => !!(AD[lv] && AD[lv].sel && AD[lv].sel(it)),
       // (the pick's memo key: the view and the largest level, then that level's own; a level with none: test the ray)
       sig(out) { out.push(G.z, F.top); const a = AD[F.top]; if (!a || !a.sig) return false; a.sig(out); },

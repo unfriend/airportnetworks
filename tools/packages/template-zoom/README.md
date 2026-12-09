@@ -33,7 +33,9 @@ the view leaves the colour of its stuff round the view (its canvas) until the ne
   built files from `packages/ppicell/models/`.
 - `engine/e1_head.js` and `engine/e2_scene.js`: the defaults extended (`//#extend`) by the levels' parts and the zoom's
   (`@body-data`, `@cell-data`, `@prot-data` and `@zoom-data` in the head; `@globe-look` with `globeSet` and
-  `globePrep`, `@body`, `@cell`, `@prot` without its `BALLD` (`@cell` has it) and `@zoom` in the scene).
+  `globePrep`, `@body`, `@cell`, `@prot` without its `BALLD` (`@cell` has it) and `@zoom` in the scene), and
+  `updateSets~3` in place of the default's `updateSets~2` (`//#extend -updateSets~2`): its build turns and its sending to
+  the card one thing a frame serve the zoom's hidden levels too.
 - `timeline.json`: five chapters (82 s): the whole Earth, then down to the place (`zoom_z` from 7.4 to 0.6 over 21 s);
   a person, the organs coming in and the liver selected (`"$into"`); into the liver to a cell (to -4.4 over 15 s), its
   organelles and proteins coming in; into the cytosol to the proteins' crowd (to -7 over 8 s), the ubiquitins lit, and
@@ -42,22 +44,28 @@ the view leaves the colour of its stuff round the view (its canvas) until the ne
   zoom ramp at most half a decade a second at its peak; and the narration's timing (the story's own clock, `[[0, 0],
   [82, 82]]`, until `node tools/voice/narrate.mjs <key>` writes a voice's).
 - `text.json` (T1): the story's words by key, English only (`tools/packages/AUTHORING.md`, section 15): the chapters,
-  the panel's lines (the sizes and counts filled in as `{0}`, `{1}` ...), the labels, the tabs (`tab.scenes`,
-  `tab.scales`: the Zoom tab), the scene and the slider (`x.zoomZ`); the Zoom tab's own rows are the engine's words.
+  the panel's lines (the sizes, counts and the data's names filled in as `{0}`, `{1}` ...), the labels, the tabs
+  (`tab.scenes`, `tab.scales`: the Zoom tab), the scene and the slider (`x.zoomZ`); the Zoom tab's own rows are the
+  engine's words. The three labels (`lbl.place`, `lbl.into`, `lbl.hero`) name the data's place, organ and first protein
+  in their own words (a timeline label's `{lbl.*}` takes no values): change them with `place`, `into` and `proteins` in
+  `sets/data.js` (`src/test-data.mjs` fails while a label does not name what the data says).
 - `engine/e3_story.js`: its words (the levels' sizes in the scale bar's words, how many cells line up across a millimetre,
-  the powers of ten from the Earth to the crowd: `FACTS`), `storyVals()` (`n`, `into`) and `NARROW`.
+  the powers of ten from the Earth to the crowd: `FACTS`; the one protein's longest side read off its structure file,
+  `molLong`), `storyVals()` (`n`, `into`) and `NARROW`.
 - `engine/e4_explore.js`: the Zoom tab (`//#use @zoom-pane`, before `XDEF`): the levels' chips (Go to), the view's size as
   a slider and what is across the view, and the thing selected (`zoomRows`, `PANES.scales`); the fields of `XDEF`
   (`zoomZ`, `zoomSel`), each driving its params of the set (F4), so a shared room sees the same view and selection; an
   organ, a protein or a molecule named by pointing and selected by pressing (the canvas's `pickWith~6` ...
-  `choosePick~6`) in `zoomSel`; `STEP` holds the view's size, the glide and the levels' step params; the last line drops
-  `@explore-std`'s `STEP` and its four pick stubs, which the group replaces.
+  `choosePick~6`) in `zoomSel`; the tab kept up to date while the view glides (`exploreMore` calls `zoomTick`, `sigMainXS`
+  is `zoomPanelSig`: at most four times a second, never a frame); `STEP` holds the view's size, the glide and the levels'
+  step params; the last line drops `@explore-std`'s `STEP` and its four pick stubs, which the group replaces.
 - `src/test-data.mjs` (written by `new.mjs`): the data's test: the levels as the story chains them
   (`tools/engine/zoomk.mjs`, `sets/zoom.js` read with the data, each level's key the one its `make` names, a unit given as
   a function worked out from the structure file: no refusal, two levels at most at every view), the timeline's zoom within
   the slider's ends and every zoom ramp within half a decade a second, the organs, the cell's proteins and the crowd's
-  read as their parts read them (the crowd packed from its files), the organ the zoom goes into among the organs, and the
-  quoted numbers agreeing.
+  read as their parts read them (the crowd packed from its files), the organ the zoom goes into among the organs, the
+  quoted numbers agreeing, the one protein's level as large as its structure file's longest side, and the labels naming
+  the data's place, organ and protein.
 
 Start one with `node tools/packages/new.mjs <key> --zoom --build` (`--set <name>` names the set, `zoom` when unsaid, never
 a level's name; `tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`.

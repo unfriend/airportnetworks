@@ -1335,8 +1335,9 @@ const zoomOk = {
   sel: v => Array.isArray(v) && v.length === 2 && v.every(x => Number.isInteger(x)) && v[0] >= -1 && v[0] < 32 && v[1] >= -1 && v[1] < 1e6,
 };
 //#part zoomOf
-// (S4) the zoom set the Zoom tab drives: the first of SET_ORDER that is a zoom set -> its zoomv (zoomSet), or null
-const zoomOf = () => { for (const k of SET_ORDER) { const s = GL.sets && GL.sets[k]; if (s && s.zoomv) return s.zoomv; } return null; };
+// (S4) the zoom set the Zoom tab drives: the first of SET_ORDER that is a zoom set -> its zoomv (zoomSet), or null (an
+// indexed loop: asked each frame of explore mode, zoomSelP and zoomTick)
+const zoomOf = () => { for (let i = 0; i < SET_ORDER.length; i++) { const s = GL.sets && GL.sets[SET_ORDER[i]]; if (s && s.zoomv) return s.zoomv; } return null; };
 //#part zoomSelP
 // (S4) zoomSel's param (XDEF's param: v => zoomSelP(v)): the level's own selection param set to the thing, every other
 // level's to -1 (one object kept: no object a frame)
@@ -1374,6 +1375,29 @@ function zoomRows() {
   else out.push({ sub: xOf('zoomSel') ? 'Point at something for its name; press it to select it.' : 'Point at something for its name.', px: 22, lh: 30, lines: 2, gap: 12 });
   return out;
 }
+//#part zoomTick
+// (S4) the Zoom tab kept up to date while the view moves by itself (explore mode's glide after a chip or the slider, or a
+// shared room's view arriving: the words across the view and the chip lit change, the tab's fields do not), from the
+// story's exploreMore (function exploreMore() { zoomTick(); }, or a line in its own), each frame of explore mode. What the
+// tab shows of the view is kept (ZOOMW: the view to a two-hundredth of a decade, the level on show, when it was taken),
+// taken again at once when the level on show changes or the glide has come to rest, else at most four times a second;
+// each time it changes the page's panes are written again (renderAll; not in a headset) and the headset's panel signature
+// changes (zoomPanelSig, the story's sigMainXS), so its panel is drawn again at most as often, never a frame. Numbers
+// only: no string or object a frame
+const ZOOMW = [NaN, -2, 0];
+function zoomTick() {
+  const v = zoomOf();
+  if (!v) return;
+  const q = Math.round(v.now() * 200), top = v.top(), t = performance.now();
+  if (q === ZOOMW[0] && top === ZOOMW[1]) return;
+  if (top === ZOOMW[1] && v.moving() && t - ZOOMW[2] < 250) return;
+  ZOOMW[0] = q; ZOOMW[1] = top; ZOOMW[2] = t;
+  if (!(typeof XR !== 'undefined' && XR.on)) renderAll();
+}
+//#part zoomPanelSig
+// (S4) the headset's panel signature's part for the Zoom tab (sigMainXS: const sigMainXS = () => zoomPanelSig();): what
+// zoomTick keeps of the view, one array (sigMainX copies it out at once)
+const zoomPanelSig = () => ZOOMW;
 //#part zoomSig
 // (S4) the story's pickSig (pickMemo, e5_xr.js): what a pick reads beyond the ray and the sets' matrices (the scene on show,
 // the view's size, the largest level on show and that level's own), so a still ray over a still zoom is not tested again

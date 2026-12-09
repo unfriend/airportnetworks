@@ -18,10 +18,16 @@
 //   the same holders, alphas, canvas, ruler and anchors whatever came before), two levels at most visible, the hidden ones
 //   not updated, a level's labels faded with it, explore() merged (a level's own explore last), the glide in explore mode,
 //   a level's unit as a function of its made set, zoomPrep a step at a time, its refusals (an anchor that is not there, a
-//   chain's fault), dispose;
-// - the Zoom tab's parts: zoomOk, zoomSelP (one object, the level's own param), zoomRows, the pick's four parts;
+//   chain's fault), dispose (the bar's labels freed on the card), explore() one kept answer, the build turns (one slice a
+//   frame between the hidden levels that build in slices, none beside another set still building, the zoom's idle while it
+//   is hidden; every hidden level sent to the card once, never a primeStep of the zoom's own);
+// - the real levels: bodySet, cellSet and two protSets as the template makes them, in a zoom: a ray on each names its
+//   thing, and the tab's words for the thing selected (text with c -1) are the pick's, a crowd's molecule among them;
+// - the Zoom tab's parts: zoomOk, zoomSelP (one object, the level's own param), zoomRows, zoomTick and zoomPanelSig (the tab
+//   kept up to date at most four times a second while the view glides), the pick's four parts;
 // - the template (tools/packages/template-zoom): its data's facts, its levels chained as the story chains them (no fault,
-//   two at most), its timeline within the ends and at a scale's pace;
+//   two at most), its timeline within the ends and at a scale's pace, its last level as large as its protein's file says,
+//   its labels naming its data;
 // - the counts (tools/packages/DRAWING.md): the zoom's own draws, the canvas and the bar.
 // usage: node tools/engine/test-zoom.mjs   (exits 1 on a failure)
 import fs from 'fs';
@@ -46,12 +52,13 @@ const names = (g, area) => resolve('//#use @' + g, area).text.match(/^\/\/#use .
 const take = (area, list) => { const P = parts(area); return list.map(n => { if (!P.has(n)) throw new Error(`tools/engine/${area}.js has no part ${n}`); return P.get(n); }).join('\n'); };
 const N1 = names('zoom-data', 'e1_head'), N2 = names('zoom', 'e2_scene'), N4 = names('zoom-pane', 'e4_explore');
 ok(J(N1) === J(['ZOOMK']) && J(N2) === J(['BUILD', 'buildMs', 'buildTurn', 'PRIME', 'primeCheck', 'primeStep', 'zoomKit', 'zoomDraw', 'zoomPrep', 'zoomMake', 'zoomSet'])
-  && J(N4) === J(['zoomOk', 'zoomOf', 'zoomSelP', 'zoomPress', 'zoomRows', 'zoomSig', 'pickWith~6', 'pickPos~6', 'pickText~6', 'choosePick~6']),
-'the groups: @zoom-data is ZOOMK; @zoom the build turns, the card\'s priming and the zoom\'s five; @zoom-pane the tab, the pick\'s memo key and its four picks', J([N1, N2, N4]));
+  && J(N4) === J(['zoomOk', 'zoomOf', 'zoomSelP', 'zoomPress', 'zoomRows', 'zoomTick', 'zoomPanelSig', 'zoomSig', 'pickWith~6', 'pickPos~6', 'pickText~6', 'choosePick~6']),
+'the groups: @zoom-data is ZOOMK; @zoom the build turns, the card\'s priming and the zoom\'s five; @zoom-pane the tab, its keeping up, the pick\'s memo key and its four picks', J([N1, N2, N4]));
 const ownE2 = ['zoomKit', 'zoomDraw', 'zoomPrep', 'zoomMake', 'zoomSet'];
-// (makeKit given or not: a level's kit of its own, or the story's)
-const build = mk => new Function('THREE', 'K', 'GL', 'makeKit', 'const D2R = Math.PI / 180;\n' + take('e1_head', N1) + '\n' + take('e2_scene', ownE2)
-  + '\nreturn { ZOOMK, zoomKit, zoomDraw, zoomPrep, zoomMake, zoomSet };')(THREE, K, {}, mk);
+// (makeKit given or not: a level's kit of its own, or the story's; env: the story's build turns and card parts, stubbed, and
+// its sets, where a check asks for them)
+const build = (mk, env = {}) => new Function('THREE', 'K', 'GL', 'makeKit', 'primeCheck', 'primeStep', 'buildMs', 'SET_ORDER', 'const D2R = Math.PI / 180;\n' + take('e1_head', N1) + '\n' + take('e2_scene', ownE2)
+  + '\nreturn { ZOOMK, zoomKit, zoomDraw, zoomPrep, zoomMake, zoomSet };')(THREE, K, env.GL || {}, mk, env.primeCheck, env.primeStep, env.buildMs, env.SET_ORDER);
 const X = build(makeKit), { ZOOMK } = X;
 const NODE = await import('./zoomk.mjs');
 ok(NODE.ZOOMK.chain.toString() === ZOOMK.chain.toString() && NODE.ZOOMK.weights.toString() === ZOOMK.weights.toString() && J(NODE.ZOOMK.LABELS) === J(ZOOMK.LABELS),
@@ -61,7 +68,7 @@ ok(NODE.ZOOMK.chain.toString() === ZOOMK.chain.toString() && NODE.ZOOMK.weights.
 const W = [[1.2742e7, '12,700 km'], [1e7, '10,000 km'], [1.8, '1.8 m'], [0.2, '20 cm'], [0.005, '5 mm'], [5e-6, '5 µm'], [2e-5, '20 µm'], [5.5e-8, '55 nm'], [5e-10, '0.5 nm'], [1000, '1 km'], [999.9, '1 km'], [0, '0 m']];
 const wbad = W.filter(([m, w]) => ZOOMK.words(m) !== w).map(([m, w]) => `${m}: ${ZOOMK.words(m)}, not ${w}`);
 ok(!wbad.length, 'ZOOMK.words: km to nm, three figures, thousands marked', wbad.join('; '));
-const LB = ZOOMK.LABELS;
+const LB = ZOOMK.LABELS, LBmin = () => LB[0];
 ok(LB.length === 54 && LB.every((m, i) => !i || m > LB[i - 1]) && near(LB[0], 1e-10, 1e-22) && near(LB[53], 5e7, 1e-3)
   && LB.every(m => [1, 2, 5].some(d => near(m / Math.pow(10, Math.floor(Math.log10(m) + 1e-9)), d, 1e-9))),
 'ZOOMK.LABELS: 54 round lengths, 1, 2 and 5 of each power of ten from 0.1 nm to 50,000 km, rising', LB.length);
@@ -100,6 +107,12 @@ refuse(L => { L[2].in = [1, -1]; }, /cell: in is \[from, to\]/, 'refused: a wind
 refuse(L => { L[2].size = 2e-2; L[2].unit = 1e-2; L[3].size = 2e-3; L[3].unit = 1e-3; }, /prot: comes in before body has gone \(three levels drawn at once\)/, 'refused: three levels drawn at once');
 refuse(L => { delete L[1].canvas; }, /body: nothing is drawn between .* across: give it a canvas/, 'refused: a gap with nothing drawn and no canvas');
 refuse(L => { L.opt = { tilt: [[2, 0], [5, 90]] }; }, /tilt is \[\[Z, degrees\]/, 'refused: a tilt not from the largest Z down');
+refuse(L => { L.push({ key: 'atom', size: 2e-10, unit: 1e-10, at: [0, 0, 0] }); L[3].size = 5e-9; L[3].unit = 5e-9; }, /atom: the view at the slider's end, 0\.0\d+ nm across, is under what the scale bar names \(0\.222 nm at the least\)/,
+  'refused: a last level so small that the slider\'s end is under what the scale bar names (its bar would outgrow its plate)');
+const FB = ZOOMK.chain(L3(), { below: 2.5 }), barK = [];
+if (FB.err.length) for (let z = F0.zMax; z >= Math.log10(LBmin()) - 0.5; z -= 0.01) { const r = ZOOMK.bar(Math.pow(10, z), ZOOMK.BARF, {}); if (Math.pow(10, z) * ZOOMK.BARF >= LBmin() && r.k > ZOOMK.BARF + 1e-9) barK.push(z.toFixed(2)); }
+ok(FB.err.length === 1 && /prot: the view at the slider's end/.test(FB.err[0]) && !barK.length && ZOOMK.BARF === 0.45,
+  'every view a chain allows has its bar within BARF of the view (0.45): the chain refuses a lower end under 0.22 nm', FB.err.join('; ') + ' ' + barK.slice(0, 4).join(' '));
 
 // ---- the weights: two levels at most, continuous, the canvas between
 const drawnBad = [], jump = [], canvasBad = [];
@@ -237,7 +250,8 @@ S.update(SS(4.2), 0, 0.016);
 const cOn = S.group.children[1].visible && S.group.children[1].material.uniforms.uCol.value.getHexString() === '3c5a3e';
 S.update(Object.assign(SS(4.2), { zm_canvas: 0 }), 0, 0.016);
 ok(rOff && cOn && !S.group.children[1].visible, 'zoomSet: the bar off at zm_ruler 0; the canvas in the going level\'s colour between the globe and the body, off at zm_canvas 0');
-ok(J(S.explore({})) === J({ zm_glide: 1, ea_x: 1, ea_sel: 5, bo_x: 1, bo_sel: 5, ce_x: 1, ce_sel: 5, pr_x: 7, pr_sel: 5 }), 'zoomSet.explore: the glide, each level\'s explore, a level\'s own explore last', J(S.explore({})));
+ok(J(S.explore({})) === J({ zm_glide: 1, ea_x: 1, ea_sel: 5, bo_x: 1, bo_sel: 5, ce_x: 1, ce_sel: 5, pr_x: 7, pr_sel: 5 }) && S.explore({}) === S.explore({ t: 1 }),
+  'zoomSet.explore: the glide, each level\'s explore, a level\'s own explore last; one answer kept (no object a frame)', J(S.explore({})));
 // (explore mode's glide: the first frame at the value, then towards a new one at a scale's pace)
 const G0 = Object.assign(SS(-5), { zm_glide: 1 });
 S.update(G0, 0, 0.016);
@@ -269,6 +283,69 @@ let disposed = 0;
 S4.zoomv.sets.forEach(s => { s.dispose = () => disposed++; });
 S4.dispose();
 ok(disposed === 4, 'zoomSet.dispose disposes every level');
+// (the bar's labels, on a page: made once on a canvas, freed on the card by the zoom's dispose, made again by a later ruler)
+globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillText() {} }) }) };
+try {
+  const XD = build(makeKit), SD = XD.zoomSet(K, ZL(), 'zd'), t1 = SD.group.children[2].material.uniforms.uMap.value;
+  let freed = 0;
+  if (t1) t1.addEventListener('dispose', () => freed++);
+  SD.dispose();
+  const t2 = XD.zoomDraw.ruler(SD).material.uniforms.uMap.value;
+  ok(!!t1 && t1.isTexture && freed === 1 && !!t2 && t2 !== t1, 'zoomSet.dispose frees the bar\'s labels on the card (zoomDraw.drop); a later ruler makes them again', `${!!t1} ${freed} ${t2 !== t1}`);
+} finally { delete globalThis.document; }
+
+// ---- the build turns and the card: one slice a frame between the hidden levels that build in slices (buildMs), none beside
+// another set of the story still building, the zoom's idle serving updateSets' turn while it is hidden; every hidden level
+// sent to the card once (primeCheck), however far from the view; never a primeStep of the zoom's own (updateSets~3's)
+const BT = { calls: [], primed: [], steps: 0 }, other = { idle: () => true, buildPend: true }, work = { ce: 3, pr: 2 };
+const envT = { primeCheck: s => { if (!s.primed) { s.primed = true; BT.primed.push(s.key); } }, primeStep: () => { BT.steps++; }, buildMs: () => 1.5, SET_ORDER: ['zt', 'other'], GL: { sets: { other } } };
+const XT = build(makeKit, envT), OT = ZL();
+const slicer = key => ({ idle(dt, ms) { BT.calls.push([key, ms]); if (ms > 0) work[key]--; return work[key] > 0; } });
+OT.levels[2].make = fake('ce', slicer('ce')); OT.levels[3].make = fake('pr', slicer('pr'));
+const ST = XT.zoomSet(K, OT, 'zt'), ZT = Object.assign({}, ST.params, { zt_z: 7.2 });
+envT.GL.sets.zt = ST;
+ST.update(ZT, 0, 0.016);
+ok(!BT.calls.length && J(BT.primed) === J(['bo', 'ce', 'pr']), 'the zoom\'s hidden levels: none built beside another set still building; each sent to the card at once, however far from the view', J([BT.calls, BT.primed]));
+other.buildPend = false;
+const idle1 = ST.idle(0.016, 4), c1 = J(BT.calls);
+BT.calls = [];
+let most1 = 0, frames = 0;
+while ((work.ce > 0 || work.pr > 0) && frames < 20) { BT.calls = []; ST.update(ZT, 0, 0.016); most1 = Math.max(most1, BT.calls.filter(c => c[1] > 0).length); if (BT.calls.some(c => c[1] > 0 && c[1] !== 1.5)) most1 = 99; frames++; }
+ok(idle1 === true && c1 === J([['ce', 4], ['pr', 0]]) && most1 === 1 && work.ce === 0 && work.pr === 0 && ST.idle(0, 0) === false && BT.steps === 0 && J(BT.primed) === J(['bo', 'ce', 'pr']),
+  'the build turns: the zoom\'s idle gives updateSets\' ms to one level, the others asked only; in its update one slice a frame (buildMs) by turns until none has work; no primeStep of its own',
+  J({ idle1, c1, most1, work, frames, steps: BT.steps }));
+
+// ---- the real levels: bodySet, cellSet and two protSets as the template makes them (its options, sets/zoom.js), in a zoom
+// with its levels' own parts: a ray on each names its thing, and the words the tab gives the thing selected (text with
+// c -1: zoomRows) are the pick's (the adapters of bodyv, cellv and protv; a crowd's molecule by its kind)
+const TPLZ = path.join(ROOT, 'tools', 'packages', 'template-zoom');
+const zc = vm.createContext({ SETS: {}, globeOptions: o => o });
+vm.runInContext(fs.readFileSync(path.join(TPLZ, 'sets', 'data.js'), 'utf8') + '\n' + fs.readFileSync(path.join(TPLZ, 'sets', 'zoom.js'), 'utf8') + '\nthis.Z = ZOOM; this.O = { body: BODY, cell: CELL, prot: PROT, mol: MOL };', zc);
+const realE2 = [...new Set(['DRAW', ...names('cell', 'e2_scene'), ...names('prot', 'e2_scene'), ...names('body', 'e2_scene'), ...ownE2])];
+const XR3 = new Function('THREE', 'K', 'GL', 'pkgUrl', 'makeKit', 'const D2R = Math.PI / 180;\n' + take('e1_head', ['BODYK', 'ORGANK', 'CELLK', 'PROTK', ...N1]) + '\n' + take('e2_scene', realE2)
+  + '\nreturn { PROTK, MOLS, molParse, bodySet, cellSet, protSet, zoomSet };')(THREE, K, { camera: new THREE.PerspectiveCamera(32, 1.6, 0.01, 400) }, f => f, makeKit);
+for (const p of XR3.PROTK.parse(zc.Z.levels && vm.runInContext('YOURKEY_DATA.proteins', zc))) {
+  const b = fs.readFileSync(path.join(ROOT, 'packages', 'ppicell', 'models', p.key + '.mol'));
+  XR3.MOLS.m[p.key] = Object.assign(XR3.molParse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), { pend: false });
+}
+const mk3 = { Body: k => XR3.bodySet(k, zc.O.body, 'body'), Cell: k => XR3.cellSet(k, zc.O.cell, 'cell'), Proteins: k => XR3.protSet(k, zc.O.prot, 'prot'), 'One protein': k => XR3.protSet(k, zc.O.mol, 'mol') };
+const LR = zc.Z.levels.slice(1).map(d => Object.assign({}, d, { prep: undefined, place: undefined, make: mk3[d.name] }));
+const SR = XR3.zoomSet(K, { levels: LR, above: 0.6, below: 0.6 }, 'zr'), VR = SR.zoomv, EXR = Object.assign({}, SR.explore({ t: 0 }));
+const rr = new THREE.Raycaster(), realBad = [], realSeen = [];
+for (let lv = 0; lv < VR.n; lv++) {
+  SR.setAlpha(1);
+  SR.update(Object.assign({}, SR.params, EXR, { zr_z: VR.home(lv), zr_glide: 0, body_org: 7, cell_org: 10, cell_prot: 1 }), 1, 0.016);
+  SR.group.updateMatrixWorld(true);
+  let h = null;
+  for (let a = 0; a < 400 && !h; a++) { rr.set(new THREE.Vector3(((a % 20) - 9.5) * 0.06, (Math.floor(a / 20) - 9.5) * 0.06, 3.5), new THREE.Vector3(0, 0, -1)); h = VR.hit(rr); }
+  if (!h) { realBad.push(`${VR.levels[lv].key}: no hit`); continue; }
+  const w = VR.text(h.lv, h.it, h.c), ws = VR.text(h.lv, h.it, -1), q = VR.pos(h.lv, h.it, h.c);
+  realSeen.push(`${VR.levels[lv].key} ${w[0]}`);
+  if (h.lv !== lv || !w[0] || !w[1] || !q || q.length !== 3 || !q.every(Number.isFinite)) realBad.push(`${VR.levels[lv].key}: ${J([h, w, q])}`);
+  // (the thing selected: the same words where the level selects it; the one protein shown alone selects nothing)
+  if (VR.canSel(h.lv, h.it) ? J(ws) !== J(w) || VR.sel(h.lv) !== VR.levels[lv].key + '_sel' : h.it !== -1) realBad.push(`${VR.levels[lv].key} selected: ${J([h, ws, w])}`);
+}
+ok(!realBad.length && J(VR.levels.map(o => o.key)) === J(['body', 'cell', 'prot', 'mol']), `the real levels in a zoom: a ray on each names its thing, and the tab's words for the thing selected are the pick's (${realSeen.join('; ')})`, realBad.join('; '));
 
 // ---- the counts: the zoom's own draws (DRAWING.md)
 const cvo = X.zoomDraw.canvas(), rlo = X.zoomDraw.ruler(S);
@@ -278,9 +355,9 @@ ok(tris(cvo.geometry) === 960 && tris(rlo.geometry) === 2 && cvo.renderOrder < 0
 
 // ---- the Zoom tab's parts
 const P4 = take('e4_explore', N4);
-const tab = new Function('THREE', 'env', `let { SET_ORDER, GL, X, APP, NUM } = env; const xOf = k => k in X; const xSet = (k, v) => { env.set = [k, v]; X[k] = v; }; const renderAll = () => {};
+const tab = new Function('THREE', 'env', `let { SET_ORDER, GL, X, APP, NUM } = env; const xOf = k => k in X; const xSet = (k, v) => { env.set = [k, v]; X[k] = v; }; const renderAll = () => { env.renders = (env.renders || 0) + 1; };
 ${P4}
-return { zoomOk, zoomOf, zoomSelP, zoomPress, zoomRows, pickSig, pickWith, pickPos, pickText, choosePick };`);
+return { zoomOk, zoomOf, zoomSelP, zoomPress, zoomRows, zoomTick, zoomPanelSig, pickSig, pickWith, pickPos, pickText, choosePick };`);
 const env = { SET_ORDER: ['zm'], GL: { sets: { zm: S } }, X: { zoomZ: 0, zoomSel: [-1, -1], scene: 'zm' }, APP: { mode: 'explore' }, NUM: { zoomZ: {} } };
 const T4 = tab(THREE, env);
 ok(T4.zoomOk.z(-8) && !T4.zoomOk.z(10) && !T4.zoomOk.z('1') && T4.zoomOk.sel([1, 3]) && T4.zoomOk.sel([-1, -1]) && !T4.zoomOk.sel([1.5, 0]) && !T4.zoomOk.sel([1]) && !T4.zoomOk.sel([-2, 0]),
@@ -292,6 +369,31 @@ ok(J(env.set) === J(['zoomZ', +V.home(1).toFixed(2)]), 'zoomPress: a chip takes 
 const rows = T4.zoomRows();
 ok(rows.length === 4 && rows[0].chips.length === 4 && rows[0].chips[1].label === 'Body' && rows[1].field === 'zoomZ' && /^Across the view: /.test(rows[2].sub) && /Point at something/.test(rows[3].sub),
   'zoomRows: the levels as chips, the slider, what is across the view, how to select', J(rows.map(r => r.head || r.field || r.sub)));
+// (the tab kept up to date while the view glides: at once when the level on show changes or the glide comes to rest, else at
+// most four times a second; the headset panel's signature the kept numbers, one array)
+const ZW = T4.zoomPanelSig(), rn = () => env.renders || 0;
+S.update(SS(-5), 0, 0.016);
+T4.zoomTick();
+const r0 = rn();
+T4.zoomTick();
+const same0 = rn() === r0;
+const GZ = Object.assign(SS(-5), { zm_glide: 1 });
+S.update(GZ, 0, 0.016);
+S.update(Object.assign({}, GZ, { zm_z: -4.6 }), 0, 0.05);
+const top0 = V.top(), mv = V.moving();
+T4.zoomTick();
+const soon = rn();
+ZW[2] -= 300;
+T4.zoomTick();
+const later = rn();
+for (let i = 0; i < 200 && V.moving(); i++) S.update(Object.assign({}, GZ, { zm_z: -4.6 }), 0, 0.05);
+T4.zoomTick();
+const rest = rn();
+S.update(SS(0.4), 0, 0.016);
+T4.zoomTick();
+ok(r0 >= 1 && same0 && mv && V.top() !== top0 && soon === r0 && later === r0 + 1 && rest === r0 + 2 && rn() === r0 + 3 && T4.zoomPanelSig() === ZW && ZW[1] === V.top() && ZW[0] === Math.round(V.now() * 200),
+  'zoomTick: the tab written again when the view has changed, at most four times a second while it glides, at once when it rests or the level on show changes; zoomPanelSig its kept numbers',
+  J({ r0, same0, mv, soon, later, rest, now: rn(), ZW }));
 const pk = T4.pickWith({ hitMe: 1 });
 ok(T4.pickWith({}) === null && J(pk) === J({ zoom: 'zm', lv: 1, it: 2, c: 0 }) && J(T4.pickText(pk)) === J(['bo 2', 'words']) && T4.pickPos(pk).length === 3,
   'the pick\'s parts: what a ray meets on the largest level on show, its words and its place', J(pk));
@@ -330,6 +432,13 @@ ok(zev.length === 4 && zev.every(e => [e.from, e.to].every(v => v >= FT.zMin && 
   'the template\'s timeline: its zoom within the ends, every ramp within half a decade a second', J(ZOOMK.pace(TL.ev, 'zoom_z')));
 const rT = ZOOMK.range(Z.levels, Z), e4 = fs.readFileSync(path.join(TPL, 'engine', 'e4_explore.js'), 'utf8'), first0 = +(/zoomZ: \{ first: (-?[\d.]+)/.exec(e4) || [])[1];
 ok(near(rT[0], FT.zMin) && near(rT[1], FT.zMax) && near(first0, +ZOOMK.home(FT, 4).toFixed(2), 1e-9), 'the template\'s slider: the chain\'s ends; explore mode first at the last level\'s home, where the story ends', `${first0} against ${ZOOMK.home(FT, 4)}`);
+
+const TXT = JSON.parse(fs.readFileSync(path.join(TPL, 'text.json'), 'utf8')), TL0 = TXT.langs[0], hz = M.models[Pro[0].key].head.size, longM = 1e-10 * Math.max(...hz);
+const lblBad = [['lbl.place', D.place.name], ['lbl.into', D.facts.intoName], ['lbl.hero', D.facts.hero]].filter(([k, w]) => !TXT.strings[k][TL0].toLowerCase().includes(w.toLowerCase()));
+const e3 = fs.readFileSync(path.join(TPL, 'engine', 'e3_story.js'), 'utf8');
+ok(Math.abs(Z.levels[4].size / longM - 1) < 0.15 && !lblBad.length && /\{2\} cell/.test(TXT.strings['cell.size'][TL0]) && /T\('prot\.one', FACTS\.hero, molLong\(\)\)/.test(e3) && J(Z.levels[3].outXR) === J([-0.1, 0.2]),
+  `the template: its one protein's level as large as its file's longest side (${ZOOMK.words(longM)}), which its words quote (molLong); its labels naming its data's place, organ and protein; its cell named by the data's organ; its crowd gone sooner in a headset`,
+  J({ size: Z.levels[4].size, longM, lblBad }));
 
 console.log(bad ? `${checks - bad} of ${checks} checks passed, ${bad} FAILED` : `${checks} of ${checks} checks passed`);
 process.exit(bad ? 1 : 0);

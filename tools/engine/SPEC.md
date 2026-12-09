@@ -273,7 +273,7 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@body-pane` | `e4_explore` | 9 | the body's pane and picks (S3): `bodyOk`, `bodyOf`, `bodyPress`, `bodyRows` (a system's chips, the scan and bring-out switches, the selected organ's lines), `bodySig` (the story's `pickSig`) and the canvas's pick of an organ (`pickWith~5` ... `choosePick~5`, which `@explore-std`'s stubs give way to with `-pickWith -pickPos -pickText -choosePick`) | the body template |
 | `@zoom-data` | `e1_head` | 1 | the zoom's data half (S4, "The zoom across scales (S4)"): `ZOOMK` (a zoom's levels chained and refused, each level's weight and the canvas between, each level's frame with the focus panned on the screen, the tilt, the scale bar's round length and its words km to nm, a timeline's pace, explore mode's glide), run in Node too (`tools/engine/zoomk.mjs`) | the zoom template |
 | `@zoom` | `e2_scene` | 11 | the zoom drawn (S4): the build turns and the card's priming (`BUILD` ... `primeStep`, which a story with its own drops), `zoomKit` (a kit a level), `zoomDraw` (the canvas and the scale bar, one draw each), `zoomPrep` (each level made in the load's steps) and `zoomSet` (one zoom across scales: the levels in holders, two drawn at most, faded, seekable; its params, anchors, labels, views and `zoomv` for the pane); needs `@zoom-data` | the zoom template |
-| `@zoom-pane` | `e4_explore` | 10 | the zoom's pane and picks (S4): `zoomOk`, `zoomOf`, `zoomSelP`, `zoomPress`, `zoomRows` (the levels as chips, the view's size as a slider, what is across the view, the thing selected), `zoomSig` (the story's `pickSig`) and the canvas's pick on the largest level on show (`pickWith~6` ... `choosePick~6`, which `@explore-std`'s stubs give way to with `-pickWith -pickPos -pickText -choosePick`) | the zoom template |
+| `@zoom-pane` | `e4_explore` | 12 | the zoom's pane and picks (S4): `zoomOk`, `zoomOf`, `zoomSelP`, `zoomPress`, `zoomRows` (the levels as chips, the view's size as a slider, what is across the view, the thing selected), `zoomTick` and `zoomPanelSig` (the tab kept up to date while the view glides, at most four times a second: the story's `exploreMore` and `sigMainXS`), `zoomSig` (the story's `pickSig`) and the canvas's pick on the largest level on show (`pickWith~6` ... `choosePick~6`, which `@explore-std`'s stubs give way to with `-pickWith -pickPos -pickText -choosePick`) | the zoom template |
 
 <!-- /takenby -->
 
@@ -336,7 +336,7 @@ and every older shell that opens the stories never see a group, and `node tools/
 | Default | Taken by | Extended by (`//#extend`, with its drops) | Its own file the same (it may go) | Its own file the same but for comment and blank lines |
 | --- | --- | --- | --- | --- |
 | `defaults/e1_head.js` | 9: cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial, zoom; the template, the globe template | airports; the network template, the cell template, the protein template, the body template, the zoom template | none | none |
-| `defaults/e2_scene.js` | the template | the globe template, the network template, the cell template, the protein template, the body template, the zoom template | none | none |
+| `defaults/e2_scene.js` | the template | the globe template, the network template, the cell template, the protein template, the body template, the zoom template (`-updateSets~2`) | none | none |
 | `defaults/e5_xr.js` | 9: cellstress, crowds, hello, micro, mutation, ovary, qubits, soil, topo; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template | none | none | none |
 | `defaults/e6_panels.js` | the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template | airports (`-sigMainS` `-XR_TITLE` `-stats` `-drawFootX`) | none | none |
 | `defaults/e7_app.js` | the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template | none | none | none |
@@ -3416,9 +3416,12 @@ the colour of its stuff round it until the next is whole: the canvas) and CellWa
 | --- | --- | --- |
 | `@zoom-data` | `e1_head` | `ZOOMK` |
 | `@zoom` | `e2_scene` | `BUILD`, `buildMs`, `buildTurn`, `PRIME`, `primeCheck`, `primeStep`, `zoomKit`, `zoomDraw`, `zoomPrep`, `zoomMake`, `zoomSet` (needs `@zoom-data`) |
-| `@zoom-pane` | `e4_explore` | `zoomOk`, `zoomOf`, `zoomSelP`, `zoomPress`, `zoomRows`, `zoomSig`, `pickWith~6`, `pickPos~6`, `pickText~6`, `choosePick~6` |
+| `@zoom-pane` | `e4_explore` | `zoomOk`, `zoomOf`, `zoomSelP`, `zoomPress`, `zoomRows`, `zoomTick`, `zoomPanelSig`, `zoomSig`, `pickWith~6`, `pickPos~6`, `pickText~6`, `choosePick~6` |
 
-A story with `updateSets~3` (it holds `BUILD` ... `primeStep` already) drops those six from `@zoom` (`-BUILD -buildMs ...`).
+A zoom story updates its sets with `updateSets~3` (the starter: `//#extend -updateSets~2` and `//#use updateSets~3` after
+`@zoom`): its `buildTurn` and `primeStep` serve the zoom's hidden levels too, and the zoom set never calls `primeStep`
+itself (on `updateSets~2` the levels go to the card only in a paused page's quiet frames). A story whose own lines hold
+`BUILD` ... `primeStep` already drops those six from `@zoom` (`-BUILD -buildMs ...`).
 
 ### The model
 
@@ -3472,11 +3475,12 @@ level), ref, tilt, zMin, zMax, V }` and its frame arrays (`w`, `c`, `iw`, `ow`, 
 or a key twice; a size or unit not above 0; a level less than a decade below the one before; `place` where the level before
 is no globe, none where it is one, `at` on a globe; a point that is not three numbers; a window backwards; a canvas that is
 no colour; three levels at once; a gap with nothing drawn and no canvas (the headset's windows, the earlier); a tilt not
-from the largest Z down. Besides: `home(F, i)` (a level a little under the view, `L + 0.2`, within the ends), `toRoot(F, i,
+from the largest Z down; a slider's lower end under what the scale bar names (its shortest length, 0.1 nm, at `BARF`,
+0.45, of the view: a view under 0.22 nm across, where an atom's level would draw a bar longer than its plate). Besides: `home(F, i)` (a level a little under the view, `L + 0.2`, within the ends), `toRoot(F, i,
 p, out)` (a level's point in the root before the tilt), `up` and `down` (a point between two levels), `tilt(Z, T)`,
 `words(m)` (a length in words, km to nm, three figures, thousands marked: 12,700 km, 1.8 m, 20 µm, 0.5 nm), `LABELS` (the 54
-round lengths, 1, 2 and 5 of each power of ten from 0.1 nm to 50,000 km), `bar(W, frac, out)` (the longest round length
-within `frac` of a view `W` metres across: `{ m, k, slot }`), `pace(ev, key, max, vals)`, `glide(g, want, dt, rate)`,
+round lengths, 1, 2 and 5 of each power of ten from 0.1 nm to 50,000 km), `BARF` (0.45, the bar's share of the view at
+most), `bar(W, frac, out)` (the longest round length within `frac` of a view `W` metres across: `{ m, k, slot }`), `pace(ev, key, max, vals)`, `glide(g, want, dt, rate)`,
 `range(levels, opt)`, `onGlobe`, `euler` and `mul`.
 
 ### The zoom drawn: `zoomKit`, `zoomDraw`, `zoomPrep`, `zoomMake` and `zoomSet` (`e2_scene`, the group `@zoom`)
@@ -3491,23 +3495,33 @@ within `frac` of a view `W` metres across: `{ m, k, slot }`), `pace(ev, key, max
   timeline moves as it would the level alone (`body_org`, `cell_prot`, `prot_kind`, `mol_look` ...). `update(S, t, dt)`
   reads only these in the story: seekable. Each frame: the weights and frames at Z, the holders placed, each level faded by
   its weight; a shown level updated with its kit's point size scaled by its holder (`zoomKit`: a kit a level, sharing the
-  story's clock, so points keep their size on screen); a hidden level not updated, built by turns where it builds in slices
-  (`buildTurn`) and sent to the card within 3.5 decades of the view (`primeCheck`), so no level is first drawn at a
-  hand-over. Anchors: `centre` and `focus` (the middle), and each level's as `<level>.<anchor>` (`earth.vienna`,
+  story's clock, so points keep their size on screen); a hidden level not updated, and sent to the card once, the first
+  frame it is hidden, however far from the view (`primeCheck`: a seek or a chip may jump past it; `updateSets~3`'s
+  `primeStep` sends one thing a frame; a zoom sent whole while it was hidden sent its levels with it). The shared levels
+  (`globeSet`, `bodySet`, `cellSet`, `protSet`) are made whole in the load's steps (`zoomPrep`: each level's own prep in
+  slices, then its set in a step of its own, as long as that set's own story's step; `protSet`'s crowd and surfaces in one);
+  only a story's own level with `idle()` (`SLICE`'s) builds in slices once the story runs: one slice a frame between the
+  hidden ones (`buildMs`, by turns as `buildTurn` hands them), never beside another set of the story still building
+  (that one has `updateSets`' turn), and the zoom's own `idle(dt, ms)` gives `updateSets`' turn to them while the zoom
+  itself is hidden (`pageBusy` asks it too; `GL.jobPend` is left to `updateSets`). Anchors: `centre` and `focus` (the middle), and each level's as `<level>.<anchor>` (`earth.vienna`,
   `body.liver`, `body.sel`, `cell.nuc`, `prot.ubq`, `mol.hero`), each where the level stands now, its own array. Labels:
   each level's, at its anchors, faded with it. Views: `default`, `side` and `top`, about the focus; a control `view`.
-  `explore(c)`: `<k>_glide` 1, then each level's explore and its own `explore`. `zoomv`, the Zoom tab's hold: `{ key, F,
-  sets, n, levels ([{ key, name }]), now() (the view's Z), top() (the largest level on show), home(i), words(), hit(rc) ->
-  { lv, it, c } (on the largest level on show at half weight or more: a body's organs, a cell's proteins, a crowd's
-  molecules, or a story's set with a `pickv` of that form), text(lv, it, c), pos(lv, it, c), sel(lv) (the level's
-  `<level>_sel` param), canSel(lv, it), sig(out), stats() }`.
+  `explore(c)`: `<k>_glide` 1, then each level's explore and its own `explore`, into one answer kept on the set (an indexed
+  loop: no object of the zoom's a frame; each level's own explore makes its own answer, as in its own story). `zoomv`, the
+  Zoom tab's hold: `{ key, F, sets, n, levels ([{ key, name }]), now() (the view's Z), top() (the largest level on show),
+  home(i), words(), moving() (the glide under way), hit(rc) -> { lv, it, c } (on the largest level on show at half weight
+  or more: a body's organs, a cell's proteins, a crowd's molecules, or a story's set with a `pickv` of that form), text(lv,
+  it, c) (`c` -1, as the tab asks for the thing selected: the thing's own words, a crowd's molecule by its kind),
+  pos(lv, it, c), sel(lv) (the level's `<level>_sel` param, made once), canSel(lv, it), sig(out), stats() }`.
 - `zoomPrep(ZOOM, ms)`, its prep (`SETS.zoom.prep = ms => zoomPrep(ZOOM, ms)`): one action a load step, each level's own
   prep a slice at a time, then that level's set in a step of its own (`zoomMake`), so every level is made before the story
   starts; a set made without its prep (a test, the set harness) makes each level at once.
 - `zoomDraw`: the canvas (a sphere of radius 30 about the focus seen from inside, 960 triangles, drawn first and writing no
   depth, so everything draws over it) and the scale bar (one quad under the focus facing the eye drawing it, the camera's
   `matrixWorld` read, never asked: v228's rule; the bar as long as its round length is at the focus; its label from a canvas
-  of the 54 round lengths made once, so a frame writes uniforms only).
+  of the 54 round lengths made once, so a frame writes uniforms only; `zoomDraw.drop()` frees it on the card, the zoom
+  set's `dispose`). The canvas's pattern has three octaves a decade apart, each faded to its mean brightness where a pixel
+  cannot hold it (`fwidth` of the direction): no moire, no shimmer as Z moves (seen in software graphics only).
 
 ### The Zoom tab (`e4_explore`, the group `@zoom-pane`)
 
@@ -3520,7 +3534,12 @@ canvas's pick (`pickWith~6` ... `choosePick~6`, in place of `@explore-std`'s stu
 -choosePick` on its line, the story writing its `STEP`): what a ray meets on the largest level on show, its words, its
 place in the set's frame, a press selecting it in `zoomSel` and a second letting it go; `zoomSig` is the story's `pickSig`
 (the scene, the view, the largest level and that level's own memo key; a level without one tests the ray). The rows' words
-are the engine's, in English, as the Cell, Protein and Body tabs'.
+are the engine's, in English, as the Cell, Protein and Body tabs'. While the view glides by itself (a chip, the slider, a
+shared room's view arriving) the tab's fields stay as they are, so the story keeps the tab up to date: its `exploreMore`
+calls `zoomTick()` each frame of explore mode, which keeps the view to a two-hundredth of a decade and the level on show
+(`ZOOMW`, numbers only), takes them again at once when the level changes or the glide rests and else at most four times a
+second, and each time writes the page's panes again (`renderAll`, not in a headset); its `sigMainXS` is `zoomPanelSig`,
+those numbers, so the headset's panel is drawn again at most as often, never a frame.
 
 **Shared rooms**: the view's size and the selection are `XDEF` fields, so `collab.state()` carries them (`zoomZ`,
 `zoomSel`), the build records their shape in `src/shape.json` under `COLLAB_V`, and every device in a room shows one view
@@ -3535,11 +3554,14 @@ eleven proteins; the crowd's four proteins, whose structure files `new.mjs` copi
 crowd; `facts`), `sets/zoom.js` (`ZOOM` and its five levels: the Earth, a person standing at the place, a liver cell at the
 body's anchor `liver`, the proteins' crowd at a point of the cytosol, one protein at its true size in the crowd's middle,
 its unit read off its file; the levels' options, `GLOBE` among them, so the set harness draws the zoom alone; `zoomSet`,
-`zoomPrep` as its prep), `engine/e1_head.js` and `engine/e2_scene.js` (`//#extend`: the levels' data and parts and the
-zoom's), `engine/e3_story.js` (five chapters' words; `FACTS` adds each level's
-size in the bar's words, how many cells line up across a millimetre and the powers of ten from the Earth to the crowd;
-`storyVals()` `n` and `into`; `NARROW`), `engine/e4_explore.js` (`@zoom-pane`, the two fields, `PANES.scales`, `STEP`; explore
-mode first at the last level's home, where the story ends), `text.json` and `timeline.json` (five chapters, 82 s: the whole
+`zoomPrep` as its prep; the crowd gone sooner in a headset, `outXR: [-0.1, 0.2]`, so it and the one protein coming in, the
+heaviest moment, are not drawn together there), `engine/e1_head.js` and `engine/e2_scene.js` (`//#extend`: the levels' data
+and parts and the zoom's; `updateSets~3` in place of the default's `updateSets~2`), `engine/e3_story.js` (five chapters'
+words; `FACTS` adds each level's size in the bar's words, how many cells line up across a millimetre and the powers of ten
+from the Earth to the crowd; the one protein's longest side read off its structure file once the zoom is made, `molLong`,
+since the last level's `size` is the view's there, typed as a number; `storyVals()` `n` and `into`; `NARROW`),
+`engine/e4_explore.js` (`@zoom-pane`, the two fields, `PANES.scales`, `STEP`, `exploreMore` calling `zoomTick` and
+`sigMainXS` `zoomPanelSig`; explore mode first at the last level's home, where the story ends), `text.json` and `timeline.json` (five chapters, 82 s: the whole
 Earth, down to the place, 7.4 to 0.6 over 21 s; a person, the organs, the liver selected; into the liver to a cell, -4.4
 over 15 s; into the cytosol to the crowd, -7 over 8 s, the ubiquitins lit, and into one of them, -8.2 over 4 s, its look
 from coarse balls to each residue; explore; every ramp within half a decade a second; the narration on its own clock,
@@ -3548,7 +3570,9 @@ where the code names it, never a level's name: earth, body, cell, prot and mol a
 and a `src/test-data.mjs` that reads `sets/zoom.js` with the data and chains the levels as the story does (each level's key
 the one its `make` names, a unit given as a function worked out from the structure file), checks two levels at most at
 every view, the timeline's zoom within the ends and at a scale's pace, the organs, the cell's proteins and the crowd read as
-their parts read them (the crowd packed), and the quoted numbers.
+their parts read them (the crowd packed), the quoted numbers, the last level's size against its protein's longest side
+read off the file, and the three labels (`lbl.place`, `lbl.into`, `lbl.hero`) naming the data's place, organ and first
+protein: a timeline label's `{lbl.*}` takes no values, so those words change with the data by hand.
 
 ### Limits
 
@@ -3559,28 +3583,39 @@ their parts read them (the crowd packed), and the quoted numbers.
 - The levels' own explore params are merged: two levels with the same set's explore (two `protSet`s) set their own keys
   only, and a level's `explore` field sets what its set's own would hide.
 - The one protein's level hangs in the crowd's middle at true scale; the crowd's own hero stays hidden (`prot_one` 0), so
-  no protein is drawn twice.
+  no protein is drawn twice. A level's `size` is a number (the slider's ends are read before any set is made): with
+  another protein first in the data, give the last level that protein's longest side (`models/index.json`'s `size`, in
+  angstroms; the story's test checks it); the words quote the side read off the file.
+- The shared levels are made whole in the load's steps, one step a level (`protSet` packs its crowd and makes its surfaces
+  in one, as S2's own story does): if a bench shows one of those steps long, the crowd's packing (`PROTK.packer`'s
+  `step(ms)`) is the one to split.
 
 ### The floors
 
 `PART_FLOOR` 356 for `ZOOM_PARTS` (`tools/engine/story.mjs`: `ZOOMK`, `zoomKit`, `zoomDraw`, `zoomPrep`, `zoomMake`,
-`zoomSet`, the ten of `@zoom-pane`), S4's release. `NEEDS_DECL` says what each reads, `DECL_HOW` which group to take,
+`zoomSet`, the twelve of `@zoom-pane`), S4's release. `NEEDS_DECL` says what each reads, `DECL_HOW` which group to take,
 `ROWS_MADE` the rows `zoomRows` makes (chips, num, sub), so the build adds their drawing parts. The groups are pinned in
 `tools/engine/test-groups.mjs` (`zoom-data`, `zoom`, `zoom-pane`). No published story takes them.
 
 ### The proof (9 December 2026)
 
-- `node tools/engine/test-zoom.mjs` (67 checks, about 2 s): the groups and `zoomk.mjs`; `words`, the 54 lengths, `bar`
-  over 17 decades; the chain and its fourteen refusals; at most two levels at every view on a page and in a headset, each
+- `node tools/engine/test-zoom.mjs` (75 checks, about 3 s; 67 before the review's fixes): the groups and `zoomk.mjs`;
+  `words`, the 54 lengths, `bar` over 17 decades; the chain and its fifteen refusals (an atom's level under what the bar
+  names among them, every allowed view's bar within `BARF`); at most two levels at every view on a page and in a headset, each
   weight continuous, the canvas only between, `top`; a headset's level going sooner, a globe keeping its own window; a
   point the same place in the root read in either level, the focus at the middle at every view, the pan under 1 % of the
   view a hundredth of a decade (no late swerve); `home`, `tilt`; `pace` and `glide`; `zoomPrep` a step at a time with a
   kit a level; `zoomSet` on made-up levels: its params, seeks in any order giving the same holders, alphas, canvas, bar and
   anchors, two levels visible at most, a hidden level not updated, labels faded, the bar and canvas switches, `explore()`
-  with a level's own last, the glide at a scale's pace, a unit as a function, `zoomv`'s pick, words, place and memo key,
-  its refusals, `dispose`; the zoom's own draws (960 and 2 triangles); `zoomOk`, `zoomSelP`, `zoomPress`, `zoomRows`, the
-  four picks and `pickSig`; the template's facts, its five levels chained (the one protein at its true size), two at most,
-  its timeline within the ends and at a scale's pace, explore mode first where the story ends.
+  with a level's own last into one kept answer, the glide at a scale's pace, a unit as a function, `zoomv`'s pick, words,
+  place and memo key, its refusals, `dispose` (the bar's labels freed on the card); the build turns (one slice a frame,
+  none beside another set building, the zoom's `idle`, every hidden level to the card once, no `primeStep` of its own);
+  the real levels (`bodySet`, `cellSet`, two `protSet`s as the template makes them): a ray on each names its thing and the
+  tab's words for the thing selected are the pick's, a crowd's molecule among them; the zoom's own draws (960 and 2
+  triangles); `zoomOk`, `zoomSelP`, `zoomPress`, `zoomRows`, `zoomTick` and `zoomPanelSig`, the four picks and `pickSig`;
+  the template's facts, its five levels chained (the one protein at its true size), two at most, its timeline within the
+  ends and at a scale's pace, explore mode first where the story ends, its last level as large as its protein's file says,
+  its labels naming its data.
 - `node tools/packages/test-new.mjs` (`--zoom --set trip`: written, built, `--check`, the index, its data's test with the
   five levels chained, the zoom's and every level's parts in `main.js`, the Zoom tab keeping its key, the params renamed,
   the structure files copied, `needs` the floor; `--zoom` refused beside `--body` and with `--set mol`; 303 of 303 without
@@ -3592,5 +3627,9 @@ their parts read them (the crowd packed), and the quoted numbers.
   at the liver named it and a press selected it (`zoomSel` `[1, 3]`, `body_sel` 3, carried in `collab.state()`), the same
   for a cell's albumin, and `apply(state())` gave `state()` back.
 - Untested on a headset: everything a frame costs at the hand-overs (two levels at once, the canvas's fill, the crowd at a
-  25 nm view), the levels going sooner in a worn headset, the scale bar read in a headset, the Zoom tab with a hand, the
+  25 nm view: the starter's heaviest moment, about 390,000 triangles counted headless, as S2's crowd "inside", 8.34 ms on
+  `q3x`, before the protein, the canvas and the bar; not measured on a headset: measure 66 to 72 s with `bench whole` and
+  its GPU-busy rows before calling the starter done, and narrow the crowd's `outXR` or its near count if it is over), the
+  levels going sooner in a worn headset, the canvas's pattern in a headset (its octaves' fade seen in software graphics
+  only), the scale bar read in a headset, the Zoom tab with a hand, the
   pick with a ray, comfort at the timeline's pace and the glide's, sound, a shared room.

@@ -2067,7 +2067,11 @@ tab. Its files beside the template's:
   ```
 
   `size` is what the level measures across, in metres (the Earth 12,742 km, a person 1.8 m, a cell 20 µm, the crowd 55 nm,
-  one protein 4.6 nm), each at least a decade below the one before. `unit` is the metres of one of its set's own units
+  one protein 4.6 nm), each at least a decade below the one before. It is a number, read before any set is made (the
+  slider's ends): the one protein's is the longest side of its structure file (`models/index.json`'s `size`, in
+  angstroms), so with another protein first in the data give its longest side there (your test checks the two agree; the
+  words quote the side read off the file, `molLong` in `engine/e3_story.js`). The last level may not be so small that the
+  slider's end is under 0.22 nm across: the scale bar's shortest length is 0.1 nm (the chain refuses it). `unit` is the metres of one of its set's own units
   (the globe's radius is the Earth's, 6,371 km; a body's unit is a metre; a cell's radius is one unit), or `s => metres`,
   worked out once the set is made (the one protein's from its file's radius, so it stands at its true size). Where it sits
   in the level before: `place: [lat, lon]` on a globe (the person, `origin: [0, -0.93, 0]` putting the feet on the
@@ -2076,7 +2080,8 @@ tab. Its files beside the template's:
   `focus` is where the view goes in the level (unsaid, where the next level sits). `canvas` is the colour of the level's
   stuff (the ground, the liver's tissue, the cytosol), drawn round the view after the level has grown past it and until
   the next is whole. `in`, `out` and `outXR` are its windows (log10 of its size over the view's: when it comes in, when it
-  goes on a page and in a headset; `ZOOMK.TIER` unsaid; the Earth keeps longer, `out: [1.8, 2.4]`). `explore` sets params
+  goes on a page and in a headset; `ZOOMK.TIER` unsaid; the Earth keeps longer, `out: [1.8, 2.4]`; the crowd goes sooner
+  in a headset, `outXR: [-0.1, 0.2]`, so that it and the one protein coming in are not drawn together there). `explore` sets params
   of its own set's after the set's own explore (the one protein stays shown: `{ mol_one: 1, mol_fit: 0, mol_look: 2 }`).
   `ZOOMK.chain` refuses, naming the level, when the set is made and in your `src/test-data.mjs`: a level less than a
   decade below the one before, three levels drawn at once, a gap where nothing is drawn and no canvas, `place` where the
@@ -2088,8 +2093,11 @@ tab. Its files beside the template's:
   `body.liver`, `body.sel`, `cell.nuc`, `prot.ubq`, `mol.hero`); its views `default`, `side` and `top`, about the focus.
 - `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by the levels' parts and the zoom's:
   `@body-data`, `@cell-data`, `@prot-data` and `@zoom-data` in the head; `@globe-look` with `globeSet` and `globePrep`,
-  `@body`, `@cell`, `@prot -BALLD` (`@cell` has it) and `@zoom` in the scene. A level of another kind is its parts here and
-  a line in `levels`.
+  `@body`, `@cell`, `@prot -BALLD` (`@cell` has it) and `@zoom` in the scene, and `updateSets~3` in place of the default's
+  `updateSets~2` (`//#extend -updateSets~2` on the first line, `//#use updateSets~3` last): its build turns and its sending
+  to the card, one thing a frame, serve the zoom's hidden levels too (the zoom never sends them itself). A level of another
+  kind is its parts here and a line in `levels`; the shared levels are made whole in the load's steps, and a level of your
+  own that builds in slices (`SLICE`'s `idle`) takes one slice a frame while it is hidden.
 - `timeline.json`: chapters as section 4, with the zoom's own events: `zoom_z` ramped from one level to the next, and
   each level's events while it is on show (`body_org` ramped to `"$n"` with `body_names`, `body_sel` jumping to
   `"$into"`, `cell_org` and `cell_prot` ramped, `prot_kind` lit, `mol_look` from 0 to 2, `mol_turn`), labels at the levels'
@@ -2117,7 +2125,15 @@ tab. Its files beside the template's:
   and its picking stubs, which the group replaces: `//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick`,
   and the story writes its `STEP` (`zoom_z`, `zoom_glide` and the levels' step params: `body_sys`, `body_sel`, `cell_iso`,
   `cell_sel`, `prot_hero`, `prot_chain`, `prot_kind`, `prot_sel`, the same four of `mol_`). The group also brings the
-  story's `pickSig` (`zoomSig`: a headset's still ray over a still view is not tested again).
+  story's `pickSig` (`zoomSig`: a headset's still ray over a still view is not tested again). While the view glides by
+  itself the tab's own fields do not change, so two lines keep the tab up to date, at most four times a second and never a
+  frame: `function exploreMore() { zoomTick(); }` (or the call in an `exploreMore` of your own) and `const sigMainXS = () =>
+  zoomPanelSig();` (the headset's panel).
+
+  The three labels' words in `text.json` (`lbl.place`, `lbl.into`, `lbl.hero`) name the data's place, organ and first
+  protein in words of their own: a timeline label's `{lbl.*}` takes no values, so change them when you change `place`,
+  `into` or the first protein (your test fails while one does not name what the data says). The panel's lines take theirs
+  as values (`{0}`, `{1}` ...: the cell's line names the data's organ).
 
 Make it yours: your place, the organ the zoom goes into, the cell's and the crowd's proteins, the words, the chapters'
 times. A level of your own goes into `levels` with its size, unit and place: a city between the Earth and the person, a
@@ -2130,6 +2146,9 @@ person, the scale bar at 1 m), `--p zoom_z:-4.6,cell_org:10,cell_prot:1` (the ce
 from `node tools/packages/check.mjs packages/<key> --load --shots <dir>`. Counted headless, the zoom's own draws are two
 (the canvas, 960 triangles, and the scale bar, 2), and a frame draws at most the two levels of a hand-over beside them: the
 heaviest moment is the hand-over to one protein, the crowd at a 25 nm view with the protein in its middle (14 calls, about
-390,000 triangles, as section 17's crowd seen from inside). What a frame costs on a Quest 3 at each hand-over, the levels
-going sooner in a worn headset, the scale bar read there, the tab and the pick with a hand stay untested until someone
-measures and wears one (section 7; `tools/packages/DRAWING.md`, "The zoom across scales").
+390,000 triangles, as section 17's crowd seen from inside, which took 8.34 ms on a Quest 3 by itself); in a headset the
+crowd goes sooner, so that moment is not drawn together there. Not measured on a headset: measure the stretch from 66 to
+72 s on the bench (`bench.mjs whole <key>`, its GPU-busy rows) before you call your zoom done, and narrow the crowd's
+`outXR` further or lower its near count if it is over. What a frame costs on a Quest 3 at each hand-over, the levels going
+sooner in a worn headset, the canvas's pattern and the scale bar read there, the tab and the pick with a hand stay
+untested until someone measures and wears one (section 7; `tools/packages/DRAWING.md`, "The zoom across scales").

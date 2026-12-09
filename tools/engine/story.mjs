@@ -111,7 +111,8 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // (S4, 9 December 2026: the zoom; the drawing and the set read the zoom's data half when called, the making a level's kit,
   // the Zoom tab the zoom set and the controls' parts)
   zoomDraw: 'ZOOMK', zoomMake: 'zoomKit', zoomPrep: 'zoomMake', zoomSet: ['ZOOMK', 'zoomDraw', 'zoomMake'], zoomSelP: 'zoomOf',
-  zoomPress: ['zoomOf', 'xOf', 'xSet', 'renderAll'], zoomRows: ['zoomOf', 'zoomPress', 'xOf', 'NUM'], zoomSig: 'zoomOf', 'pickWith~6': 'zoomOf',
+  zoomPress: ['zoomOf', 'xOf', 'xSet', 'renderAll'], zoomRows: ['zoomOf', 'zoomPress', 'xOf', 'NUM'], zoomTick: ['zoomOf', 'renderAll'], zoomPanelSig: 'zoomTick',
+  zoomSig: 'zoomOf', 'pickWith~6': 'zoomOf',
   'choosePick~6': ['xOf', 'xSet', 'renderAll'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
@@ -191,7 +192,7 @@ const DECL_HOW = {
   // (S4: the zoom, tools/engine/SPEC.md, "The zoom across scales (S4)")
   ZOOMK: 'take the group: //#use @zoom-data in engine/e1_head.js; tools/engine/SPEC.md, "The zoom across scales (S4)"',
   ...Object.fromEntries(['zoomKit', 'zoomDraw', 'zoomMake'].map(n => [n, 'take the group: //#use @zoom in engine/e2_scene.js, after @zoom-data in engine/e1_head.js; tools/engine/SPEC.md, "The zoom across scales (S4)"'])),
-  ...Object.fromEntries(['zoomOf', 'zoomPress'].map(n => [n, 'take the group: //#use @zoom-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "The zoom across scales (S4)"'])),
+  ...Object.fromEntries(['zoomOf', 'zoomPress', 'zoomTick'].map(n => [n, 'take the group: //#use @zoom-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "The zoom across scales (S4)"'])),
   // (F3: the standard explore mode, @explore-std, after the story's own)
   TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
@@ -255,7 +256,7 @@ export const BODY_PARTS = ['BODYK', 'ORGANK', 'bodyCloud', 'bodyPrep', 'bodySet'
 // (S4, 9 December 2026: tools/engine/SPEC.md, "The zoom across scales (S4)") the zoom's data (the group @zoom-data), the zoom
 // drawn as a set (@zoom, the build budget's and the card's warm-up parts aside: theirs since v136 and v137) and the Zoom tab
 // (@zoom-pane)
-export const ZOOM_PARTS = ['ZOOMK', 'zoomKit', 'zoomDraw', 'zoomPrep', 'zoomMake', 'zoomSet', 'zoomOk', 'zoomOf', 'zoomSelP', 'zoomPress', 'zoomRows', 'zoomSig',
+export const ZOOM_PARTS = ['ZOOMK', 'zoomKit', 'zoomDraw', 'zoomPrep', 'zoomMake', 'zoomSet', 'zoomOk', 'zoomOf', 'zoomSelP', 'zoomPress', 'zoomRows', 'zoomTick', 'zoomPanelSig', 'zoomSig',
   'pickWith~6', 'pickPos~6', 'pickText~6', 'choosePick~6'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];

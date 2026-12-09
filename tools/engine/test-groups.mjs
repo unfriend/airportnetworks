@@ -88,7 +88,7 @@ const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', x
   'cell-data': '496955d4dd5c8d76', cell: '6566e370319d20b8', 'cell-pane': '18b0698fdf7f4da1',
   'prot-data': '4fe6468daa9876eb', prot: 'fb5f3a4bbbc1f2c2', 'prot-pane': 'ce56e1b13bbb3755',
   'body-data': '9f57f86b8c93b0f3', body: 'f88612edd958dd89', 'body-pane': '01b659de767a84d4',
-  'zoom-data': 'fe13cf0c0c516951', zoom: '515654be3eeac043', 'zoom-pane': '56a60f889b4ce73f' };
+  'zoom-data': 'fe13cf0c0c516951', zoom: '515654be3eeac043', 'zoom-pane': '7b7a97731ef5130d' };
 ok(Object.keys(PINNED).join(' ') === Object.keys(GROUPS).join(' '), 'every group pinned', Object.keys(GROUPS).join(' '));
 for (const g of Object.keys(GROUPS)) {
   const h = crypto.createHash('sha256').update(resolve('//#use @' + g, GROUPS[g].area).text).digest('hex').slice(0, 16);

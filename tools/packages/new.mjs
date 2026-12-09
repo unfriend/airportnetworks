@@ -291,7 +291,19 @@ const TL = JSON.parse(fs.readFileSync(path.join(here, 'timeline.json'), 'utf8'))
 const inR = v => typeof v !== 'number' || (v >= F.zMin - 1e-9 && v <= F.zMax + 1e-9);
 ok(inR(TL.start && TL.start.${set}_z) && zs.every(e => inR(e.from) && inR(e.to) && inR(e.v)), \`the timeline's ${set}_z within the zoom's range, \${F.zMin.toFixed(2)} to \${F.zMax.toFixed(2)}\`);
 const fast = ZOOMK.pace(TL.ev, '${set}_z');
-ok(!fast.length, \`the timeline's zoom at most \${ZOOMK.RATE.max} decades a second at a ramp's peak (ZOOMK.pace; the build warns too)\`, JSON.stringify(fast));`
+ok(!fast.length, \`the timeline's zoom at most \${ZOOMK.RATE.max} decades a second at a ramp's peak (ZOOMK.pace; the build warns too)\`, JSON.stringify(fast));
+// (the one protein's level: its size, the view's there, a number in sets/${set}.js since the slider's ends are read before any
+// set is made, as large as the first protein's longest side read off its structure file, which the words quote)
+const lz = (Z.levels || [])[(Z.levels || []).length - 1], hs = madeAs.protv.info(0);
+if (lz && typeof lz.unit === 'function' && hs) {
+  const long = 1e-10 * Math.max(hs.size[0], hs.size[1], hs.size[2]);
+  ok(Math.abs(lz.size / long - 1) < 0.15, \`the last level's size, \${ZOOMK.words(lz.size)}, the first protein's longest side read off its file (\${ZOOMK.words(long)}): give it that\`, lz.size);
+}
+// (the labels' words name the data's place, organ and first protein: a timeline label's {lbl.*} takes no values, so they
+// change with the data, by hand)
+const TJ = JSON.parse(fs.readFileSync(path.join(here, 'text.json'), 'utf8')), L0 = (TJ.langs || ['en'])[0], TX = TJ.strings || {};
+for (const [k, w] of [['lbl.place', D.place.name], ['lbl.into', D.facts.intoName], ['lbl.hero', D.facts.hero]])
+  if (TX[k]) ok(String(TX[k][L0] || '').toLowerCase().includes(String(w).toLowerCase()), \`text.json's \${k} names the data's \${w} (change the label's words with the data)\`, TX[k][L0]);`
   : BODYT
   ? `// the organs as the story reads them (tools/engine/bodyk.mjs: BODYK's and ORGANK's text run here), each one's model built
 // and its pick spheres, and the numbers the data quotes

@@ -219,7 +219,7 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
     const miss = [...ZOOM_PARTS, 'globeSet', 'globePrep', 'BODYK', 'bodySet', 'CELLK', 'cellSet', 'PROTK', 'protSet', 'MOLC', 'BALLD'].filter(n => !uses.includes(n));
     ok(!miss.length && /\['scales', T\('tab\.scales'\)\]/.test(e4) && /scales: zoomRows \}/.test(e4) && /param: 'trip_z'/.test(e4) && /param: v => zoomSelP\(v\)/.test(e4)
       && /new Set\(\['trip_z', 'trip_glide', 'body_sys', 'body_sel'/.test(e4) && /'mol_sel'\]\)/.test(e4) && /"trip_z"/.test(T('timeline.json')) && /"mol_look"/.test(T('timeline.json'))
-      && /^const NARROW = \{ trip: \{/m.test(T('engine/e3_story.js')) && /T\('prot\.one', FACTS\.hero, FACTS\.mol\)/.test(T('engine/e3_story.js')),
+      && /^const NARROW = \{ trip: \{/m.test(T('engine/e3_story.js')) && /T\('prot\.one', FACTS\.hero, molLong\(\)\)/.test(T('engine/e3_story.js')) && /T\('cell\.size', FACTS\.cell, num\(FACTS\.perMm\), FACTS\.intoName\)/.test(T('engine/e3_story.js')),
       `${key}: main.js takes the zoom's parts (@zoom-data, @zoom, @zoom-pane) and every level's, the Zoom tab (scales: zoomRows), the params renamed (trip_z, trip_glide; NARROW), the levels' kept, the sizes quoted from the levels`, miss.join(' '));
     const mine = fs.existsSync(path.join(pkg, 'models', 'index.json')) ? JSON.parse(fs.readFileSync(path.join(pkg, 'models', 'index.json'), 'utf8')).models : [];
     ok(mine.length === 4 && mine.every(m => fs.existsSync(path.join(pkg, 'models', m.file))) && T('models.json') === fs.readFileSync(path.join(here, 'template-zoom', 'models.json'), 'utf8'),

@@ -39,4 +39,9 @@ const PANES = { scenes: () => [...sceneRows(), ...langRows()], scales: zoomRows 
 // a place, a protein, a chain, a kind, a molecule), the one protein's as the crowd's
 const STEP = new Set(['zoom_z', 'zoom_glide', 'body_sys', 'body_sel', 'cell_iso', 'cell_sel', 'prot_hero', 'prot_chain', 'prot_kind', 'prot_sel',
   'mol_hero', 'mol_chain', 'mol_kind', 'mol_sel']);
+// the Zoom tab kept up to date while the view glides by itself (a chip pressed, the slider, a shared room's view): its words
+// and the chip lit taken again at most four times a second, the page's panes written again then and the headset's panel
+// drawn again (zoomTick, each frame of explore mode; zoomPanelSig, the headset panel's signature), never a frame
+function exploreMore() { zoomTick(); }
+const sigMainXS = () => zoomPanelSig();
 //#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick

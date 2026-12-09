@@ -2703,11 +2703,13 @@ const ZOOMK = (() => {
     return Math.max(0, Math.min(LABELS.length - 1, 3 * (e - E0) + j));
   }
   const round = m => LABELS[slot(m)];
-  // the scale bar for a view W metres across: the round length m at or below frac of it (0.45), k its share of the view,
+  // the scale bar's share of the view at most (BARF): its round length at or below 0.45 of the view
+  const BARF = 0.45;
+  // the scale bar for a view W metres across: the round length m at or below frac of it (BARF), k its share of the view,
   // its slot (written into out: no new object a frame)
   function bar(W, frac, out) {
     out = out || {};
-    const i = slot(W * (frac || 0.45));
+    const i = slot(W * (frac || BARF));
     out.m = LABELS[i]; out.k = out.m / W; out.slot = i;
     return out;
   }
@@ -2740,8 +2742,9 @@ const ZOOMK = (() => {
   // of what is wrong, each naming its level: fewer than two levels; a key twice or not one; a size or unit not above 0; a
   // level less than a decade smaller than the one before; place where the level before is no globe, at where it is one; a
   // point that is not three numbers; three levels drawn at once (a level gone before the one after the next comes in);
-  // nothing drawn between two levels (in the headset's window, the earlier) without a canvas. weights and frames write
-  // into the chain's own arrays: no new array a frame
+  // nothing drawn between two levels (in the headset's window, the earlier) without a canvas; a view at the slider's lower
+  // end under what the scale bar names (its shortest length, 0.1 nm, at BARF of the view: 0.22 nm across; an atom's level
+  // would draw a bar longer than its plate). weights and frames write into the chain's own arrays: no new array a frame
   function chain(levels, opt) {
     opt = opt || {};
     const err = [], n = (levels || []).length, seen = new Set();
@@ -2805,6 +2808,8 @@ const ZOOMK = (() => {
     if (!Array.isArray(tilt) || tilt.some((t, j) => !Array.isArray(t) || t.length !== 2 || !isFinite(t[0]) || !isFinite(t[1]) || (j && t[0] >= tilt[j - 1][0])))
       err.push('tilt is [[Z, degrees], ...], Z from the largest down');
     const zMax = n ? L[0].L + (opt.above !== undefined ? opt.above : 0.6) : 0, zMin = n ? L[n - 1].L - (opt.below !== undefined ? opt.below : 0.4) : 0;
+    if (n && Math.pow(10, zMin) * BARF < LABELS[0] * (1 - 1e-9))
+      err.push(`${L[n - 1].key}: the view at the slider's end, ${words(Math.pow(10, zMin))} across, is under what the scale bar names (${words(LABELS[0] / BARF)} at the least): a larger size or a smaller below`);
     return { n, L, err, ref, tilt, zMin, zMax, V,
       // (the frames' arrays, written by weights and frames; G the focus in each level's own units, P each level's way to it)
       w: new Float64Array(n), c: new Float64Array(n), iw: new Float64Array(n), ow: new Float64Array(n), s: new Float64Array(n),
@@ -2912,5 +2917,5 @@ const ZOOMK = (() => {
     opt = opt || {};
     return [Math.log10(levels[levels.length - 1].size) - (opt.below !== undefined ? opt.below : 0.4), Math.log10(levels[0].size) + (opt.above !== undefined ? opt.above : 0.6)];
   };
-  return { TIER, RATE, V, UNITS, LABELS, words, round, slot, bar, chain, home, weights, frames, toRoot, up, down, tilt, pace, glide, range, onGlobe, euler, mul };
+  return { TIER, RATE, V, UNITS, LABELS, BARF, words, round, slot, bar, chain, home, weights, frames, toRoot, up, down, tilt, pace, glide, range, onGlobe, euler, mul };
 })();

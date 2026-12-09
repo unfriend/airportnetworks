@@ -44,7 +44,7 @@
       "en": "A cell"
     },
     "cell.size": {
-      "en": "A liver cell, about {0} across: some {1} of them would line up across a millimetre."
+      "en": "A {2} cell, about {0} across: some {1} of them would line up across a millimetre."
     },
     "cell.parts": {
       "en": "{0} of its proteins, each where it is found in our cells."
