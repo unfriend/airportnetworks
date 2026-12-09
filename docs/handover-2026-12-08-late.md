@@ -527,3 +527,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   build, three reviews with five low findings, a fix round, a check: all addressed). Owed before `main`: the A/B of
   `net.sel2` on q3x near the eye (8,000 ribbons at a hub close to the head; 2,000 the fallback). Row M5's review and fix
   round still running (`wf_b81a0020-3bf`), with the first system trace; M5 releases as v355.
+- **14:45** The owner (multiple choice): after v355 (the stall fixes) is out and measured, *go on in order*: S4 (the
+  zoom across scales, Scale Trotter read first) beside HB's count (hidden crowd balls; before/after pictures to the owner
+  before any cut), then S5 beside HB's build, AD last. `main` stays at v331: *decide later*, ask again about 12
+  December with a list of what changed.
