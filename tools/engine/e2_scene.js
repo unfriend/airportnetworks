@@ -1873,15 +1873,19 @@ void main() {
   // the balls (V3): an icosphere of radius 1 at each node (an instance a node: iPos gliding to iTo by uMix, iCol, iSize,
   // the twins of the points' own arrays), its diameter the node's as a disc's (uNode by its size, through the fit), a hidden
   // node (size below 0) put outside the view; lit as BALLD's balls (its light in the eye's frame, the same numbers), opaque.
-  // FADE (the twin while the set fades, fade): a 4 x 4 dither shows that share of its pixels
+  // Far away a sphere is drawn no smaller than 0.8 px in radius (its 80 or 320 triangles' outline still holds a pixel's
+  // centre wherever it falls: no shimmer of a sub-pixel sphere), as a disc is drawn no smaller than 1 px; near, as large as
+  // it is (no cap: a real sphere). FADE (the twin while the set fades, fade): a 4 x 4 dither shows that share of its pixels
   const BALL_V = `
 attribute vec3 iPos, iTo; attribute vec4 iCol; attribute float iSize;
-uniform float uMix, uFit; uniform vec2 uNode; uniform vec3 uCol;
+uniform float uMix, uFit, uHalfH; uniform vec2 uNode; uniform vec3 uCol;
 varying vec3 vC, vN, vP;
 void main() {
   if (iSize < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vC = iCol.a > 0.5 ? iCol.rgb : uCol;
-  vec4 mv = modelViewMatrix * vec4(mix(iPos, iTo, uMix) + position * (0.5 * mix(uNode.x, uNode.y, iSize) / uFit), 1.0);
+  vec3 c = mix(iPos, iTo, uMix); float r = 0.5 * mix(uNode.x, uNode.y, iSize) / uFit;
+  float px = r * length(modelViewMatrix[0].xyz) * uHalfH * projectionMatrix[1][1] / max(-(modelViewMatrix * vec4(c, 1.0)).z, 1e-4);
+  vec4 mv = modelViewMatrix * vec4(c + position * (r * max(1.0, 0.8 / max(px, 1e-6))), 1.0);
   vN = normalMatrix * position; vP = mv.xyz;
   gl_Position = projectionMatrix * mv;
 }`;
@@ -2313,9 +2317,10 @@ void main() {
       const s = at[i], x = U.uMix.value;
       return out.set(posA[3 * s] + (toA[3 * s] - posA[3 * s]) * x, posA[3 * s + 1] + (toA[3 * s + 1] - posA[3 * s + 1]) * x, posA[3 * s + 2] + (toA[3 * s + 2] - posA[3 * s + 2]) * x);
     }
-    // (V3) the whole network faded by a (0 to 1; a story's set coming and going): the additive parts (links, thick links,
-    // ribbons, lit neighbours, marks, the glow look) by their brightness, the balls by a dither (their twin material), the
-    // points that cut (pictures, discs, the sharp pictures) and the labels hidden below a half. Nothing made -> a
+    // (V3) the whole network faded by a (0 to 1; a story's set coming and going): the see-through parts by their alpha (the
+    // links, thick links, the glow look, the lit neighbours (nbO) and marks, additive; the selection's ribbons (selO, ribM),
+    // blended), the balls by a dither (their twin material), the points that cut (pictures, discs, the sharp pictures) and
+    // the labels hidden below a half; the kit's setAlpha hides the set's whole group under 0.003. Nothing made -> a
     function fade(a) {
       a = typeof a === 'number' && Number.isFinite(a) ? Math.min(1, Math.max(0, a)) : 1;
       if (a === FA || dead) return FA;
@@ -3743,34 +3748,40 @@ const NETV = (() => {
 // selection; explore(c) gives it); update(S, t) depends only on these and the time. Anchors: centre, hub (the node with
 // the most links) and NET.anchors' names, each where its node is drawn now. cam: default and close. netv: the pane's hold
 // on it ({ N, v(), hit(rc), hover(i), press(h), stats() }). The viewer's state is N.v (NETV's v), its log of presses N.log
-// (the last 20: tests). Fades with the set: NETD's fade (the balls dithered, the points and labels hidden below a half)
+// (the last 20: tests). Fades with the set: NETD's fade (the balls dithered, the points and labels hidden below a half).
+// The viewer is read where it is used (vOf): a load's buildSet runs the prep until done before it makes the set, but a set
+// made sooner (a harness of its own) takes the viewer, and its frame, once netPrep has made it, and netPrep then leaves the
+// set's view and selection in place (N.held)
 function netSet(K, N, name) {
   const { THREE } = K, k = name || 'net', set = K.newSet(k);
-  N.key = k;
-  if (N.root) set.group.add(N.root);
-  const v = N.v || null, LKN = NETVS.LK;
+  N.key = k; N.held = true;
+  let v = null;
+  const vOf = () => { if (!v && N.v) { v = N.v; if (N.root && N.root.parent !== set.group) set.group.add(N.root); } return v; };
+  vOf();
+  const LKN = NETVS.LK;
   // (the view NETV draws: the story's own (NET) or explore mode's fields, with the look from the params; a new object only
   // when one of them changed: NETV compares it by reference, and a ramp of the look changes it at a hundredth's steps)
-  const IN = new Array(8).fill(undefined), r2 = x => Math.round(x * 100) / 100;
+  // (IN the inputs of the view made last, IA the ones now: one array each, filled every frame)
+  const IN = new Array(7).fill(undefined), IA = new Array(7), r2 = x => Math.round(x * 100) / 100;
   const lk = (S, p, f) => r2(clamp(S[k + p] === undefined ? 1 : S[k + p], LKN[f].lo, LKN[f].hi));
   let VW = null, ex = false;
   function viewOf(S, e) {
     const Xv = e && typeof netViewX === 'function' ? netViewX(k) : null;
-    const a = [e, Xv, lk(S, '_node', 'nodeK'), lk(S, '_bright', 'nodeB'), lk(S, '_links', 'linkB'), lk(S, '_linkw', 'linkW'), lk(S, '_names', 'nameK')];
+    IA[0] = e; IA[1] = Xv; IA[2] = lk(S, '_node', 'nodeK'); IA[3] = lk(S, '_bright', 'nodeB'); IA[4] = lk(S, '_links', 'linkB'); IA[5] = lk(S, '_linkw', 'linkW'); IA[6] = lk(S, '_names', 'nameK');
     let same = !!VW;
-    for (let j = 0; j < a.length && same; j++) same = IN[j] === a[j];
+    for (let j = 0; j < IA.length && same; j++) same = IN[j] === IA[j];
     if (same) return VW;
-    for (let j = 0; j < a.length; j++) IN[j] = a[j];
+    for (let j = 0; j < IA.length; j++) IN[j] = IA[j];
     const r = netView0(N);
     if (Xv) for (const f in Xv) if (Xv[f] !== undefined) r[f] = Xv[f];
-    r.nodeK = a[2]; r.nodeB = a[3]; r.linkB = a[4]; r.linkW = a[5]; r.nameK = a[6];
+    r.nodeK = IA[2]; r.nodeB = IA[3]; r.linkB = IA[4]; r.linkW = IA[5]; r.nameK = IA[6];
     return (VW = r);
   }
   N.view = () => VW || (VW = netView0(N));
   // (the selection NETV shows: the story's <k>_sel, or explore mode's X; one object while it stays the same)
   let W = null, wKey;
   N.selGet = () => {
-    if (!v.P) return null;
+    if (!vOf() || !v.P) return null;
     const key = ex ? (typeof netSelX === 'function' ? netSelX(k) : null) : N.selS;
     if (key !== wKey || !W) { wKey = key; W = { fp: v.P.fp, n: Array.isArray(key) ? key.slice(0, NETVS.SEL) : Number.isInteger(key) && key >= 0 ? [key] : [], at: 0 }; }
     return W;
@@ -3778,27 +3789,35 @@ function netSet(K, N, name) {
   N.selSet = W2 => { if (ex && typeof netSelSetX === 'function') netSelSetX(k, W2.n); };
   N.cardOn = () => (ex && typeof netCardX === 'function' ? netCardX(k) : !!N.card);
   N.usable = () => typeof APP !== 'undefined' && APP.mode === 'explore' && set.group.visible;
-  // (the eye NETD measures the nodes near it by: the page's camera, or the headset's head with an eye's projection)
-  const cam = N.cam, ONE = new THREE.Vector3(1, 1, 1);
+  // (the eye NETD measures the nodes near it by: the page's camera, or the headset's head with an eye's projection; N.cam,
+  // netPrep's, made with the viewer)
+  const ONE = new THREE.Vector3(1, 1, 1);
   const eye = () => {
+    const cam = N.cam;
     if (typeof XR !== 'undefined' && XR.on && GL.renderer.xr.isPresenting) { cam.matrixWorld.compose(XR.head, XR.headQ, ONE); cam.projectionMatrix.elements[5] = netEyeP11(); }
     else { GL.camera.updateMatrixWorld(); cam.matrixWorld.copy(GL.camera.matrixWorld); cam.projectionMatrix.copy(GL.camera.projectionMatrix); }
     return cam;
   };
   // (the fade: NETD's, with the set's)
   const sa = set.setAlpha;
-  set.setAlpha = a => { sa(a); if (v && v.net) v.net.fade(a); };
+  set.setAlpha = a => { sa(a); if (vOf() && v.net) v.net.fade(a); };
+  // (an anchor on a node: where it is drawn now, one array an anchor, read at once by its callers (anchorOf); the hub read
+  // each time, so it holds once netPrepRead has found it; the centre until then)
   const _a = new THREE.Vector3();
-  const at = i => () => { if (!v || !v.net || !(i >= 0)) return [0, 0, 0]; v.nodeAt(i, _a); set.group.updateWorldMatrix(true, false); set.group.worldToLocal(_a); return [_a.x, _a.y, _a.z]; };
-  const anchors = { centre: [0, 0, 0], hub: at(N.hub) };
-  for (const [n, i] of Object.entries(N.anchors || {})) anchors[n] = at(i);
+  const at = gi => { const o = [0, 0, 0]; return () => {
+    const i = gi();
+    if (!vOf() || !v.net || !(i >= 0)) { o[0] = o[1] = o[2] = 0; return o; }
+    v.nodeAt(i, _a); set.group.updateWorldMatrix(true, false); set.group.worldToLocal(_a); o[0] = _a.x; o[1] = _a.y; o[2] = _a.z; return o;
+  }; };
+  const anchors = { centre: [0, 0, 0], hub: at(() => N.hub) };
+  for (const [n, i] of Object.entries(N.anchors || {})) anchors[n] = at(() => i);
   const p = {};
   p[k + '_a'] = 0; p[k + '_la'] = 0; p[k + '_lb'] = 0; p[k + '_mix'] = 0; p[k + '_sel'] = -1; p[k + '_view'] = 0;
   for (const s of ['_node', '_bright', '_links', '_linkw', '_names']) p[k + s] = 1;
   return Object.assign(set, {
     params: p,
     update(S, t) {
-      if (!v) return;
+      if (!vOf()) return;
       ex = S[k + '_view'] > 0.5;
       // the layouts: the story's blend (seekable), or explore mode's view (its layout glided to)
       if (ex) v.blend(null);
@@ -3808,17 +3827,17 @@ function netSet(K, N, name) {
       v.load();   // (a stage while it loads; once ready, a changed view applied)
       v.step(performance.now(), eye(), set.group.visible, true, ex ? N.hv : -1);
     },
-    idle() { if (v && v.state !== 'ready' && v.state !== 'failed' && v.state !== 'wait') { v.load(); return true; } return false; },
+    idle() { if (vOf() && v.state !== 'ready' && v.state !== 'failed' && v.state !== 'wait') { v.load(); return true; } return false; },
     anchors, labels: [],
     keepClear: true,   // (drawn where its geometry is: a headset keeps it clear of your head)
     cam: { default: [20, 12, 3.4, 0, 0, 0], close: [30, 8, 2.2, 0, 0, 0] },
     explore() { return { [k + '_view']: 1 }; },
     netv: {
-      N, v: () => v,
-      hit: rc => (v && v.net && N.usable() ? v.hit(rc) : null),
+      N, v: vOf,
+      hit: rc => (vOf() && v.net && N.usable() ? v.hit(rc) : null),
       hover: i => { N.hv = i; },
-      press: h => (v && h ? v.press(h, null, false) : false),
-      stats: () => (v && v.net ? v.net.stats() : null),
+      press: h => (vOf() && h ? v.press(h, null, false) : false),
+      stats: () => (vOf() && v.net ? v.net.stats() : null),
     },
   });
 }
@@ -3879,9 +3898,8 @@ function netPrep(N) {
         // passed on as the story gives them: none unsaid)
         card: N.card ? Object.assign({}, typeof N.card === 'object' ? N.card : {}, { hide: () => !(N.cardOn && N.cardOn()) }) : { hide: true },
         own: N.own === true, gate: N.gate && typeof N.gate === 'object' ? N.gate : undefined, title: typeof N.title === 'function' ? N.title : undefined });
-      // (until netSet: its own view, nothing selected; the story's params then)
-      const V0 = netView0(N);
-      N.view = () => V0; N.selGet = () => null; N.selSet = noop;
+      // (until netSet: its own view, nothing selected; the story's params then. A set made already (N.held) keeps its own)
+      if (!N.held) { const V0 = netView0(N); N.view = () => V0; N.selGet = () => null; N.selSet = noop; }
       N.v.take(u.buffer.byteLength === u.length ? u.buffer : u.slice().buffer);
       N.bytes = null;
       return false;

@@ -300,10 +300,14 @@ points' own arrays (place, next place, colour, size: twins of the same typed arr
 so a glide, a filter's hidden node (size below 0: drawn outside the view) and a layout change move the spheres exactly as
 the discs. A sphere's diameter is its node's as a disc's (`o.node`'s `[least, most]` by its size, through the fit, times
 the look's node size), drawn as large as it is however near: never capped at the chip's largest point as a disc is, so
-the pick's capped ball (a ray beside a capped point does not pick it) is left out for spheres. Lit as BALLD's balls (the
+the pick's capped ball (a ray beside a capped point does not pick it) is left out for spheres. Far away it is drawn no
+smaller than 0.8 px in radius (its outline, 80 or 320 triangles, still holds a pixel's centre wherever it falls), as a disc
+is drawn no smaller than 1 px; the pick's ball stays the node's own (a far node is as small a target as it is). Lit as BALLD's balls (the
 same light in the eye's frame, rim and highlight), opaque, written to depth, no discard; its colour the node's, times the
 brightness (`look({ nodeB })`). While `fade(a)` is under 1 a dithered twin of its material is drawn instead (both compiled
-by `prep`). The glow look and the picture look never draw spheres.
+by `prep`). The glow look and the picture look never draw spheres; whether they are drawn is decided at `make` (no
+picture target), so a pictures look whose every page failed falls back to discs as points, not spheres (`mode()`
+`'discs'`), until the network is made again in the discs look.
 
 Hit, hover and select are the points': the same pick grid and the same ball a node (`pick`, `hover`, `hoverAt`), the same
 marks, lit neighbours and ribbons. `tools/nets/test.mjs` proves it on one pack drawn twice, as discs and as spheres: every
@@ -328,9 +332,10 @@ drawn as spheres.* (`NETVS.controls`' `c.balls` or `st.mode`). `view.html?balls=
   caller's labels (`gliding()` and `blending()` true). `layout(l)` after a blend glides from where it stands.
 - `place(i, out)`: node i where it is drawn now (a glide's or a blend's mix), in the layout's units (`out` a
   `THREE.Vector3`); NETV's `nodeAt` reads it while a blend is held (a label or a sound anchored on a node follows it).
-- `fade(a)`: the whole network faded by `a` (0 to 1: a story's set coming and going): the additive parts (links, thick
-  links, ribbons, lit neighbours, marks, the glow look) by their brightness, the spheres by a 4 x 4 dither, the parts that
-  cut (picture and disc points, the sharp pictures) and the caller's labels hidden below a half; nothing made.
+- `fade(a)`: the whole network faded by `a` (0 to 1: a story's set coming and going): the see-through parts by their
+  alpha (links, thick links, lit neighbours, marks and the glow look, additive; the selection's ribbons, blended), the
+  spheres by a 4 x 4 dither, the parts that cut (picture and disc points, the sharp pictures) and the caller's labels
+  hidden below a half; nothing made. A story's set is also hidden whole under 0.003 (the kit's `setAlpha`).
 
 ### netGen (V3, 9 December 2026)
 

@@ -1557,7 +1557,8 @@ shape, then explore mode with the Network tab. Its files beside the template's:
   in a few seconds of slices). The layouts by name, in order: `force` (springs), `ring`, `sphere`, `grid`, `groups`; the
   timeline names them by number in that order. The same seed makes the same network on every device and every run, so a
   selection made in one room holds in another.
-- `sets/net.js`: the set, two lines (`netSet` and its `prep`, `netPrep`: the network made and loaded in the load's steps).
+- `sets/net.js`: the set, two lines (`netSet` and its `prep`, `netPrep`: the network made and loaded in the load's steps,
+  which the load runs until done before it makes the set; a set made sooner takes the network once it is made).
   Its params: `net_la` and `net_lb` (two layouts by number), `net_mix` (0 the first, 1 the second: a blend between that
   seeking finds again), `net_node`, `net_bright`, `net_links`, `net_linkw`, `net_names` (the look), `net_sel` (a node the
   story selects, -1 none), `net_view` (explore mode's view, set by explore mode itself). Its anchors: `centre` and `hub`
@@ -1590,7 +1591,7 @@ shape, then explore mode with the Network tab. Its files beside the template's:
   ```
 
   The layout and look are chips, the sizes and brightness sliders (F4), the node pressed in explore mode is `netSel` (so a
-  shared room sees the same), the card's switch `netCard`. The last line drops `@explore-std`'s picking stubs, which the
+  shared room sees the same), the card's switch `netCard` (shown only where `NET.card` asks for the card). The last line drops `@explore-std`'s picking stubs, which the
   group replaces: `//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick` (and the story writes its `STEP`:
   `net_la`, `net_lb`, `net_sel`, `net_view`).
 

@@ -5463,12 +5463,14 @@ void main() {
 }`;
   const BALL_V = `
 attribute vec3 iPos, iTo; attribute vec4 iCol; attribute float iSize;
-uniform float uMix, uFit; uniform vec2 uNode; uniform vec3 uCol;
+uniform float uMix, uFit, uHalfH; uniform vec2 uNode; uniform vec3 uCol;
 varying vec3 vC, vN, vP;
 void main() {
   if (iSize < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vC = iCol.a > 0.5 ? iCol.rgb : uCol;
-  vec4 mv = modelViewMatrix * vec4(mix(iPos, iTo, uMix) + position * (0.5 * mix(uNode.x, uNode.y, iSize) / uFit), 1.0);
+  vec3 c = mix(iPos, iTo, uMix); float r = 0.5 * mix(uNode.x, uNode.y, iSize) / uFit;
+  float px = r * length(modelViewMatrix[0].xyz) * uHalfH * projectionMatrix[1][1] / max(-(modelViewMatrix * vec4(c, 1.0)).z, 1e-4);
+  vec4 mv = modelViewMatrix * vec4(c + position * (r * max(1.0, 0.8 / max(px, 1e-6))), 1.0);
   vN = normalMatrix * position; vP = mv.xyz;
   gl_Position = projectionMatrix * mv;
 }`;
@@ -31701,7 +31703,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '205013f1b9caef83';
+const STUDIO_BUILD = 'db7365b61aa366d6';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

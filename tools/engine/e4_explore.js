@@ -999,7 +999,8 @@ function netPress(o) {
 // control has its field in XDEF (a field row), a note as words, the others chips (each option, its press netPress, one that
 // would change nothing shown off; no Pictures without pictures, no choice of one); the link kinds, hubs and layers left out (a made network has none: V3), and the rows
 // the story's NET.rowsOff names (control ids; unsaid: links and label, the links drawn and what the names follow, so that
-// the tab fits a headset's panel, 1,200 pixels); then the node selected and the card's switch
+// the tab fits a headset's panel, 1,200 pixels); then the node selected and the card's switch (netCard: only where the
+// story's NET.card asks for the card, which is otherwise never drawn, so the switch would turn nothing)
 function netRows() {
   const n = netOf(), v = n && n.v(), off = n && Array.isArray(n.N.rowsOff) ? n.N.rowsOff : ['links', 'label'];
   if (!v || !v.P) return [{ sub: v && v.state === 'failed' ? 'The network could not be made: ' + v.why : 'The network is being made...', px: 24, lh: 34, lines: 2 }];
@@ -1017,13 +1018,19 @@ function netRows() {
   }
   const s = X.netSel || [], i = s.length ? s[s.length - 1] : -1;
   if (i >= 0 && i < v.P.n) out.push({ sub: `Selected: ${v.name(i)}, ${n.N.deg ? n.N.deg[i] : 0} links${s.length > 1 ? ` (and ${s.length - 1} more)` : ''}.`, px: 22, lh: 30, lines: 2, gap: 12 });
-  if (XDEF.netCard) out.push({ field: 'netCard' });
+  if (XDEF.netCard && n.N.card) out.push({ field: 'netCard' });
   return out;
 }
 //#part netSig
 // (V3) what the headset's panel signature adds for the Network tab (sigMainXS: const sigMainXS = () => netSig();): the
-// network's loading state, how its nodes are drawn and this device's switches (X's fields are sigMainX's already)
-const netSig = () => { const n = netOf(), v = n && n.v(); return [v ? v.state : '', v && v.net ? v.net.mode() : '', NETPD.pics ? 1 : 0, NETPD.names ? 1 : 0]; };
+// network's loading state, how its nodes are drawn and this device's switches (X's fields are sigMainX's already); one
+// array, filled each time (sigMainX copies it out at once)
+const NETSIG = ['', '', 0, 0];
+const netSig = () => {
+  const n = netOf(), v = n && n.v(), a = NETSIG;
+  a[0] = v ? v.state : ''; a[1] = v && v.net ? v.net.mode() : ''; a[2] = NETPD.pics ? 1 : 0; a[3] = NETPD.names ? 1 : 0;
+  return a;
+};
 //#part pickWith~2
 // (V3) what a ray (a THREE.Raycaster in world coordinates) points at in the network on show: its node, or its card's words
 // (NETV's hit: { net, h }), or null; the node pointed at is the viewer's hover (its mark)

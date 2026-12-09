@@ -2524,16 +2524,20 @@ always shown, only if the story needs it"; visitors get the viewer too (V2); fra
 story's `main.js` and `src/program.json` byte for byte, `all.mjs --check`). What it brings, each below: spheres for small
 networks in NETD (the studio's Data network gets them through NETV), a seekable network set, a network made from a seed,
 the Network tab as a group of parts, and `tools/packages/template-net/` with `node tools/packages/new.mjs <key> --net`.
-`engine.js` grew from 754,930 to 809,627 bytes (249,153 to 267,248 gzipped at level 9); `stories/studio.js` 7.8 KB (NETD's
+`engine.js` grew from 754,930 to 812,706 bytes (249,153 to 268,303 gzipped at level 9); `stories/studio.js` 8.3 KB (NETD's
 spheres and NETVS's button).
 
 ### The spheres, the blend and the generator (NETD, NETV, `netGen`)
 
 - **NETD** (`tools/nets/SPEC.md`, "The balls" and "layoutAt, place and fade"): `o.balls` draws the nodes that would be
   discs as real spheres, one instanced draw (320 triangles a sphere up to 500 nodes, 80 past), with the points' own pick
-  grid, hover, selection, marks and ribbons; `layoutAt(a, b, x)` holds two layouts blended at a fixed mix (seekable: the
-  same arguments, the same places); `place(i, out)`, `blending()`, `fade(a)`; `mode()` `'balls'`; `DRAW.netBalls` 2,000
-  and `DRAW.netBallsMax` 10,000.
+  grid, hover, selection, marks and ribbons; a sphere far away is drawn no smaller than 0.8 px in radius (as a disc no
+  smaller than 1 px: no shimmer of sub-pixel spheres), near as large as it is (a real sphere: no cap such as a point's);
+  `layoutAt(a, b, x)` holds two layouts blended at a fixed mix (seekable: the same arguments, the same places);
+  `place(i, out)`, `blending()`, `fade(a)`; `mode()` `'balls'`; `DRAW.netBalls` 2,000 and `DRAW.netBallsMax` 10,000.
+  Whether spheres are drawn is decided when NETD is made (never with a picture target): a pack in the pictures look whose
+  every page failed falls back to discs drawn as points (`mode()` `'discs'`), while NETV's `v.balls` and the look button's
+  *Spheres* say what the discs look draws, which a press of it does.
 - **NETV**: `o.balls` (true: spheres up to `DRAW.netBallsMax` nodes; false: never; absent: up to `DRAW.netBalls`, or up to
   `netBallsMax` where the pack's hint `nodeBalls` says so); `v.balls` (chosen at each make); `v.blend(a, b, x)` (NETD's
   `layoutAt`, held through a remake, the view's own layout left alone meanwhile; `v.blend(null)` lets go, and the view's
@@ -2571,7 +2575,9 @@ SETS.net.prep = () => netPrep(NET);   // the network made and loaded a step at a
   scaled to `scale`), and loaded one NETV stage a step (`verify`, `read`, `hints`, `make`, `marks`, `prep`) until ready;
   `netPrepRead` then counts each node's links (`NET.deg`) and finds the hub (`NET.hub`, the most links), which the timeline
   may name (`storyVals()`: `{ hub: NET.hub }`, so `"to": "$hub"`). A failure is said in the console and the set shows
-  nothing; the story goes on.
+  nothing; the story goes on. `buildSet` runs the prep until it is done and only then makes the set; a set made sooner (a
+  harness of one's own) reads the viewer where it uses it, takes it and its frame once `netPrep` has made it, and keeps its
+  own view and selection (`NET.held`, which `netPrep` leaves alone); it shows nothing until then.
 - **`netSet(K, NET, name)`**, the set (its key `k`): params `<k>_la` and `<k>_lb` (two layouts by number: step params),
   `<k>_mix` (0 the first alone, 1 the second: NETV's `blend`, NETD's `layoutAt`; ramp it and seeking finds the same
   picture), `<k>_node`, `<k>_bright`, `<k>_links`, `<k>_linkw`, `<k>_names` (the look: node size and brightness, link
@@ -2579,7 +2585,8 @@ SETS.net.prep = () => netPrep(NET);   // the network made and loaded a step at a
   hundredths so a ramp makes a new view at most a hundredth a step), `<k>_sel` (a node the story selects, -1 none: a step
   param), `<k>_view` (1: explore mode's view: the Network tab's `XDEF` fields and its selection; `explore()` gives it).
   `update(S, t)` depends only on these and the time (AGENTS.md: seeking works). Anchors: `centre`, `hub` and `NET.anchors`'
-  names, each where its node is drawn now (labels and sound cues follow it through a blend). Views: `default` and `close`.
+  names, each where its node is drawn now (labels and sound cues follow it through a blend; one array an anchor, filled
+  each time it is asked; `hub` the centre until the hub is found). Views: `default` and `close`.
   It fades with the set (`setAlpha`: NETD's `fade`). `keepClear` true (a headset keeps it clear of your head). `netv`: the
   Network tab's hold on it (`{ N, v(), hit(rc), hover(i), press(h), stats() }`). The eye NETD measures near nodes by: the
   page's camera, or in a headset the head with an eye's projection (`netEyeP11`: the first eye camera the shell locked,
@@ -2598,7 +2605,8 @@ NETPD NETNUM netOk netOf netViewX netSelX netSelSetX netCardX netPress netRows n
   switch is a field row (F4: `{ field }`), a note is words, the others chips (each option a chip, its press `netPress`,
   which applies `NETVS.press`'s patch as `xSet` by hand; an option whose press would change nothing shown off; no
   *Pictures* for a pack without them; a choice of one left out); the link kinds, hubs and layers are left out (a made
-  network has none), and `NET.rowsOff`'s ids; then *Selected: <name>, N links* and the card's switch. The build reads the
+  network has none), and `NET.rowsOff`'s ids; then *Selected: <name>, N links* and the card's switch (only where `NET.card`
+  asks for the card: without it no card is drawn, and a switch would turn nothing). The build reads the
   rows such a function makes as if `PANES` held them (`ROWS_MADE` in `tools/engine/story.mjs`: `netRows` makes head and
   chips, num, toggle and words rows), so it adds their headset drawing parts and checks them as for written rows.
 - **The fields** (each optional: the tab shows a control only where its field is in `XDEF`): `netLook` (str, in
