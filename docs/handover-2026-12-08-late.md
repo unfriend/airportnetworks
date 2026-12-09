@@ -689,3 +689,13 @@ soil's and cdk5's lookups and S1 to S4's way, one Opus builder, three reviewers,
 floor 360); and the look into row HO, the headset overview (readers on the relay's bench data, the adb helper's fleet care
 and preflight, the page's own knowledge and the password pages; one proposal; a critic), which ends with the owner's
 questions before anything is built. Row AD set aside for now.
+
+**23:40.** The headset overview (row HO) looked into (workflow `wf_429a4d8c-0a9`, seven agents, 1.06M tokens against about 1.5M
+said): the plan is the section *The headset overview (HO)* of `docs/plan-2026-12-08.md`. Most of the data is already on the test
+relay (`GET /api/bench`: each bench page's report with release, model, battery, story; each adb helper's care with heat,
+Wi-Fi, free space, the app in front), read today only by the cloud's `bench.mjs status`; volume only in the preflight table;
+depth not reported; nothing switches bench mode off from outside the headset. Three slices: the read-only page (HO1), new
+readings (HO2: battery and volume from the helper, depth and the end of bench mode from the page; a shell release), the actions
+(HO3: screenshot by Meta's capture through the helper, bench mode on, renew and off, the day's settings, reload); about 9M in
+all. The owner's questions asked (password, the bench-mode buttons, scope, when to build). S5's build still running
+(`wf_ff0b94d3-667`).
