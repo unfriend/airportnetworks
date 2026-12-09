@@ -582,3 +582,11 @@ their floor moved from 356 to 357 (`story.mjs`, the docs). `ZOOMK`, `zoomSet` an
 protein crowd, one protein; 82 s). test-zoom 75/75, test-groups 149/149, test-new 303/303 (no browser), every build unchanged.
 Not yet: the starter's page check and a headset run (the heaviest moment counted headless: about 390,000 triangles at the crowd's
 hand-over to one protein, 66 to 72 s). Next: measure a story from the starter on both Quest 3s, as S3's body was (part 52).
+
+**18:15.** The zoom starter on both Quest 3s (workflow `wf_c32d202a-54b`, 0.47M tokens; scratch worktree
+`.claude/worktrees/zoombench`, hello moved aside there, nothing committed; overlay cleared): 120 Hz held on both, every
+chapter 8.36 to 8.42 ms; two first-use hitches to warm up (the crowd's swap to one protein, 20 ms q3x and 47.7 ms q3u; the
+organs coming in, 57 ms on q3u only). Numbers in the plan's S4 row. The helper's output to the relay (row L5, workflow
+`wf_77815fce-137`, 0.90M tokens: one builder, three reviewers, thirteen findings fixed, a verifier) merged from `fleet-relay`
+(117c0cc7, ee0409e2): tools and relay only, no release. After the push the owner restarts `fleet watch` once; open question to
+the owner: whether text programs write into a system trace (markers) may go to the relay (SPEC 40.4; the Wi-Fi name is masked).
