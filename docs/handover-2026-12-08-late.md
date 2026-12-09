@@ -202,3 +202,6 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   after one long frame at 32 to 42 % GPU (new row AQ2); 35 q2s (a note); 36 Network theory whole 8.42 ms against v338's
   8.41, and the slider plan's sweep was **not aimed at the controls** (the generic `preset: sweep`), so the drag is not yet
   shown on a headset: an aimed check next.
+- 01:06: logbook posts for parts 32, 34, 35 and 36 in, with three charts (part 33 had its post at 00:22). The aimed check of
+  Network theory's controls started (run `wf_9c54cebc-336`: an Opus agent finds the closures slider and steps on the
+  headset panel, aims rays at them on q3x, reads `closeK` before and after; a Sonnet agent verifies; changes no file).
