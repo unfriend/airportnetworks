@@ -2417,7 +2417,7 @@ void main() {
       if (v === 'forest') { out.section_tiles = 1; out.section_feat = 1; out.section_forest = clamp(tt / 8, 0, 1); out.section_pred = clamp((tt - 8) / 4, 0, 1); }
       if (v === 'masks') out.section_mask = clamp(tt / 5, 0, 1);
       if (v === 'network') out.section_net = 1;
-      if (v === 'kinds') Object.assign(out, { section_net: 1, section_lift: 1, section_kinds: 1, section_names: 1 });
+      if (v === 'kinds') { out.section_net = 1; out.section_lift = 1; out.section_kinds = 1; out.section_names = 1; }
       return out;
     },
     api() {
@@ -3045,7 +3045,8 @@ const SCENES = [
 const TABS = [['objects', 'Objects'], ['age', 'Age'], ['methods', 'Methods'], ['scenes', 'Scenes']];
 // the sets' own Age controls give way to the story's age slider (X.age), which drives them all
 // (one pattern, and each set's list made once, by its controls: explore mode asks every frame, and what it made each
-// frame filled a headset's heap until a long collection missed a frame: plan row M2b, the explore-mode stall)
+// frame filled a headset's heap until a long collection missed a frame: plan row M2b, the explore-mode stall; kept for
+// the page's life, as CAM_FOR below: a set's controls and cam are fixed once it is built, nothing writes to them after)
 const AGE_RE = /^age$/i, CTLS = new WeakMap(), NO_CTLS = [];
 const isAge = c => AGE_RE.test(c.key) || AGE_RE.test(c.label || '');
 const ctlsOf = k => { const a = GL.sets[k].controls || NO_CTLS; let r = CTLS.get(a); if (!r) CTLS.set(a, r = a.filter(c => !isAge(c))); return r; };
@@ -3081,11 +3082,14 @@ const KIND_TEXT = { vessel: 'Tubes that carry blood, here cut across: a wall rou
 // what the chosen scene and its controls ask for: that set fully in, every other set out; then what the panes pick
 // (it runs every frame, so it makes nothing new there: plan row M2b, the explore-mode stall. One answer is written again
 // each frame, DEF's params at rest and over them the scene's params, its explore() and the panes', in the order as
-// before; each scene keeps the values it hands its explore(), and the Age option is found again only for a new age)
+// before; each scene keeps the values it hands its explore(), and the Age option is found again only for a new age, in
+// the one entry each Age control keeps)
 const XT = { out: {}, keys: [], fade: [], c: {}, age: new Map() }, BODY_RE = /body/;
 const xtPut = src => { for (const n in src) if (n in DEF) XT.out[n] = src[n]; };
-const ageAt = ct => { let a = XT.age.get(ct); if (!a || a.age !== X.age) XT.age.set(ct, a = { age: X.age, v: ageOpt(ct) }); return a.v; };
+const ageAt = ct => { let a = XT.age.get(ct); if (!a) XT.age.set(ct, a = { age: NaN, v: null }); if (a.age !== X.age) { a.age = X.age; a.v = ageOpt(ct); } return a.v; };
 function exploreTargets(now = performance.now()) {
+  // (DEF's keys listed once, at the first call: DEF is whole from the load step Writing the story (buildDefaults), before
+  // explore mode is built or asked, and nothing adds to it after)
   if (!XT.keys.length) for (const n in DEF) { XT.keys.push(n); XT.fade.push(n.endsWith('_a')); }
   const k = X.scene, s = GL.sets[k], out = XT.out, N = XT.keys, sc = XT.c[k] || (XT.c[k] = { a: k + '_a', c: {} }), c = sc.c;
   for (let i = 0; i < N.length; i++) out[N[i]] = XT.fade[i] ? 0 : XS[N[i]];

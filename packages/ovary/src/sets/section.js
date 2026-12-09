@@ -866,7 +866,7 @@ void main() {
       if (v === 'forest') { out.section_tiles = 1; out.section_feat = 1; out.section_forest = clamp(tt / 8, 0, 1); out.section_pred = clamp((tt - 8) / 4, 0, 1); }
       if (v === 'masks') out.section_mask = clamp(tt / 5, 0, 1);
       if (v === 'network') out.section_net = 1;
-      if (v === 'kinds') Object.assign(out, { section_net: 1, section_lift: 1, section_kinds: 1, section_names: 1 });
+      if (v === 'kinds') { out.section_net = 1; out.section_lift = 1; out.section_kinds = 1; out.section_names = 1; }
       return out;
     },
     api() {
