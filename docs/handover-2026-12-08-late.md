@@ -139,10 +139,10 @@ change; its long explore frame is not a collection, cause open).
    reports (it changes `engine.js`: a shell release); then airports played whole on q3x (the same frames as part 36). Row
    ST1 finished at 05:18 with no code change (part 43): what is left of it is in the plan row, none of it small.
 2. Row M2b, what is left: the panel's whole repaint in a text frame and `updateStoryDOM`'s page layout while a headset
-   presents (the ovary's rare long explore frame was traced at 05:50, part 45: not caught, outside the story's script; one
+   presents (the ovary's rare long explore frame was traced at 05:47, part 45: not caught, outside the story's script; one
    coincidence with the hand input left open).
 3. Row L4: `run together` on all four headsets once the owner says q3u may join.
-4. (Done at 05:50: the meme set's near node x4 rows are the scene's height, part 44.)
+4. (Done at 05:47: the meme set's near node x4 rows are the scene's height, part 44.)
 5. Rows S1 to S5 (the standards, framework only), one at a time.
 
 Before each release run the cheap checks: `node --check`, the builds' `--check`, `scan.mjs --check` and `release.mjs
@@ -369,7 +369,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   ovary's explore held about 150 s with every frame logged and adb traces over it (row M2b: catch the 50 ms frame and name
   its work; the Stories cards' warming counters read before and after, the one lead); each reading checked against the job
   reports by a second agent. Scratch folder `m2v/`.
-- **05:50** Run `wf_d7af2ad1-ac4` done (0.59M tokens; each reading checked against the job reports): row V1c **done**, the
+- **05:47** Run `wf_d7af2ad1-ac4` done (0.59M tokens; each reading checked against the job reports): row V1c **done**, the
   meme set's near node x4 rows are the scene's height as the top look (1.47 m under the head 12.3 to 12.9 ms at GPU 98 to
   99 %, 4.24 m 8.33 to 8.41 ms at 44 to 50 %, the same draws: part 44); row M2b's ovary frame **not caught** (one 58.4 ms
   frame in 625 s on q3x, in an untraced gap; no collection, no long task, the page's callbacks 5.6 ms; the Stories cards'
