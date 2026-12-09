@@ -1,0 +1,113 @@
+{
+  "about": "The story's words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/engine/SPEC.md, \"Translations as data (T1)\"; tools/packages/AUTHORING.md, section 15). The first language is the one the story is written in. A language more: add its code to langs and its words to every key (the build refuses a key without it); a second language shows a switch on the panel, page and headset alike. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, lbl.* a label's words ({lbl.hero} in a timeline label), x.* a control's; {0}, {1} ... are the numbers and names the story fills in. The Protein tab's own rows (the proteins, the one selected) are the engine's words, the proteins' names and what they do the data's.",
+  "langs": [
+    "en"
+  ],
+  "strings": {
+    "ch.title": {
+      "en": "One protein"
+    },
+    "ch.crowd": {
+      "en": "A crowd"
+    },
+    "ch.pair": {
+      "en": "A pair"
+    },
+    "ch.explore": {
+      "en": "Explore"
+    },
+    "title.lede": {
+      "en": "A protein story, made from the protein template"
+    },
+    "title.far": {
+      "en": "From afar, a protein is a few balls: its rough shape at a glance."
+    },
+    "title.mid": {
+      "en": "Closer, its surface: the shape its partners and the water around it meet."
+    },
+    "title.near": {
+      "en": "Closest, each amino acid a ball: one chain, folded into this shape."
+    },
+    "title.credits": {
+      "en": "Made with the app's kit, engine and protein parts. Structures from the Protein Data Bank."
+    },
+    "crowd.title": {
+      "en": "A crowd"
+    },
+    "crowd.size": {
+      "en": "{0} molecules of {1} proteins in a cube {2} nanometres across, packed so that none overlaps."
+    },
+    "crowd.levels": {
+      "en": "Each is drawn as near as it is: whole up close, a surface further off, a few balls far away."
+    },
+    "crowd.lit": {
+      "en": "One protein lit wherever it is in the crowd: {0}."
+    },
+    "pair.title": {
+      "en": "A pair"
+    },
+    "pair.two": {
+      "en": "Many proteins work in complexes. Tubulin is a pair: {0} chains, each a protein of its own."
+    },
+    "pair.alpha": {
+      "en": "Alpha-tubulin, one chain."
+    },
+    "pair.beta": {
+      "en": "Beta-tubulin, the other. The two hold on to each other and work as one."
+    },
+    "pair.stack": {
+      "en": "Pairs like this stack end to end into microtubules, the long tracks of a cell."
+    },
+    "explore.title": {
+      "en": "Explore"
+    },
+    "explore.how": {
+      "en": "Light one protein or show it alone and move it nearer; point at a molecule for its name, press it to select it."
+    },
+    "explore.go": {
+      "en": "Explore"
+    },
+    "lbl.hero": {
+      "en": "<b>Ubiquitin</b> · one protein"
+    },
+    "lbl.cube": {
+      "en": "<b>A crowd</b> · of proteins"
+    },
+    "lbl.lit": {
+      "en": "<b>Calmodulin</b> · lit"
+    },
+    "lbl.alpha": {
+      "en": "<b>Alpha-tubulin</b>"
+    },
+    "lbl.beta": {
+      "en": "<b>Beta-tubulin</b>"
+    },
+    "tab.scenes": {
+      "en": "Scene"
+    },
+    "tab.protein": {
+      "en": "Protein"
+    },
+    "scene.prot": {
+      "en": "Proteins"
+    },
+    "scene.prot.about": {
+      "en": "Four illustrative proteins from the Protein Data Bank, alone and in a crowd. Point at a molecule for its name; press it to select it."
+    },
+    "x.protOne": {
+      "en": "One protein alone"
+    },
+    "x.protLook": {
+      "en": "Distance"
+    },
+    "x.far": {
+      "en": "far"
+    },
+    "x.mid": {
+      "en": "middle"
+    },
+    "x.near": {
+      "en": "near"
+    }
+  }
+}

@@ -172,6 +172,22 @@ export const GROUPS = {
     '// the proteins picked, pointed at and pressed, in place of the four stubs',
     '//#use pickWith~3 pickPos~3 pickText~3 choosePick~3',
   ].join('\n') },
+  // e1_head: proteins' data half (S2, 9 December 2026), 1 part: a story's proteins read from its lines and a crowd of them
+  // packed in a cube, seeded (PROTK); no three.js, so Node tests run it
+  'prot-data': { area: 'e1_head', text: '//#use PROTK' },
+  // e2_scene: proteins drawn as a story's set (S2), 9 parts: the structure files loaded and read (MOLS, molLoad, molParse,
+  // molMaterial), each one's coarse balls (molCoarse), many balls in one draw (BALLD: a story that takes it elsewhere, @cell
+  // among them, drops it here, -BALLD), a crowd at three distances (MOLC) and the set (protPrep, protSet: one protein at
+  // three distances and the crowd, seekable); needs @prot-data
+  prot: { area: 'e2_scene', text: '//#use MOLS molLoad molParse molMaterial molCoarse BALLD MOLC protPrep protSet' },
+  // e4_explore: a protein story's Protein tab (S2), 9 parts: its fields' tests, the protein set, a chip's params and press,
+  // the rows, and the molecules picked, pointed at and pressed (four parts in place of @explore-std's stubs, which the story
+  // drops with STEP: -STEP -pickWith -pickPos -pickText -choosePick)
+  'prot-pane': { area: 'e4_explore', text: [
+    '//#use protOk protOf protKindP protPress protRows',
+    '// the molecules picked, pointed at and pressed, in place of the four stubs',
+    '//#use pickWith~4 pickPos~4 pickText~4 choosePick~4',
+  ].join('\n') },
 };
 
 const USE = /^\/\/#use (.+)$/;

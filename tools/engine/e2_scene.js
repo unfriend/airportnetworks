@@ -4494,3 +4494,237 @@ function cellSet(K, O, name) {
     },
   });
 }
+//#part protPrep
+// ============================================================== PROTEINS ==
+// (S2, 9 December 2026; tools/engine/SPEC.md, "Proteins (S2)") a step of a protein set's making, in the load's steps
+// (SETS.prot.prep = ms => protPrep(PROT, ms)): the story's proteins read (PROTK.parse), their structure files fetched from
+// the story's own models/ folder (O.urlOf, unsaid f => pkgUrl('models/' + f); molReady: a file that cannot be had leaves its
+// protein out, said in the console), each one's coarse balls (molCoarse: the file's own list, else fitted once), then the
+// crowd packed a slice a step (PROTK.packer, ms milliseconds); true once done. What it made is kept on the options (O.made:
+// { P, coarse, A (PROTK's arrays, the crowd's middles in angstroms), side, hole }), so the set is made at once from it; a
+// set made without its prep (a test, the set harness) does it all in one go
+function protPrep(O, ms) {
+  const st = O.made || (O.made = { P: null, coarse: null, job: null, A: null, done: false });
+  if (st.done) return true;
+  if (!st.P) st.P = typeof O.proteins === 'string' ? PROTK.parse(O.proteins) : (O.proteins || []);
+  const urlOf = O.urlOf || (f => pkgUrl('models/' + f));
+  if (!molReady(urlOf, st.P.map(p => p.key))) return false;
+  if (!st.coarse) {
+    // (a protein whose file did not come, or has no surface, has no balls: neither drawn nor packed)
+    st.coarse = st.P.map(p => { const m = MOLS.m[p.key]; return m && m.res && !m.err ? molCoarse(m) : []; });
+    const C = O.crowd === false ? null : Object.assign({ side: 550, want: 600, tol: 0.9, seed: 23, misses: 400 }, O.crowd || {});
+    st.side = C ? C.side : 0;
+    // (the hero's room in the crowd's middle: the largest protein's reach, so the one shown alone shrinks into a gap of its
+    // own, <k>_fit; o.hole false: none)
+    st.hole = C && O.hole !== false ? Math.max(0, ...st.P.map((p, i) => { const m = MOLS.m[p.key]; return Math.max(PROTK.reach(st.coarse[i]), m && m.head && !m.err ? m.head.radius : 0); })) : 0;
+    if (C) st.job = PROTK.packer({ kinds: st.P.map((p, i) => ({ balls: st.coarse[i], share: p.share })), side: C.side, want: C.want, tol: C.tol, seed: C.seed, misses: C.misses,
+      obst: st.hole ? [{ p: [0, 0, 0], r: st.hole }] : [] });
+    if (ms !== Infinity) return false;
+  }
+  if (st.job && !st.job.step(ms === undefined ? 25 : ms)) return false;
+  st.A = st.job ? st.job.arrays() : { n: 0, kind: new Uint8Array(0), pos: new Float32Array(0), quat: new Float32Array(0), ph: new Float32Array(0), count: st.P.map(() => 0) };
+  st.job = null; st.done = true;
+  return true;
+}
+//#part protSet
+// (S2) proteins as a story's set: one protein at three distances (the hero) and a crowd of them at three distances (MOLC),
+// SETS.prot = K => protSet(K, PROT, 'prot'), its prep protPrep (above). Options (O): proteins (PROTK.parse's lines, or its
+// list), urlOf (where the structure files are), crowd ({ side (the cube's side in angstroms, 550: 55 nm), want (molecules,
+// 600), tol (0.9), seed (23), misses (400) }; false: none), size (the cube's side in the set's units, 1.2), hole (false: no
+// room kept in the crowd's middle), heroR (the hero's radius in the set's units, 0.32: every protein shown alone at that
+// size), colours ([[r, g, b], ...]: the proteins' colours, PROTK.PAL unsaid), px, fade, budget (MOLC's: its levels' pixels,
+// its fade, its budgets over DRAW's). The set (k its key): params <k>_one (the hero shown, 0 to 1, a dither fade), <k>_look
+// (the hero's look, 0 far: its few coarse balls; 1 middle: its surface; 2 near: each residue a ball, coloured by its chain;
+// between, a dithered cross-fade over 0.4 about 0.5 and 1.5), <k>_hero (which protein, by number: a step param), <k>_chain (a
+// chain of the hero lit, the others dim and its surface glowing there; -1 none: a step param), <k>_open (the crowd, from a
+// dot to the cube: 0 hidden), <k>_fit (the hero's size, 0 its own, 1 the crowd's scale in the gap at its middle: one
+// protein shrinking into the crowd it is one of), <k>_kind (a protein of the crowd lit, the others dim; -1 none: a step
+// param), <k>_sel (a molecule of the crowd selected, by number: its kind lit and its far balls bright; -1 none: a step
+// param) and <k>_turn (the hero and the crowd turned about the vertical, degrees). update(S, t) reads only these; the crowd's
+// levels follow the camera (MOLC: by each molecule's size on screen) and are settled again at a seek (a jump of t or of
+// <k>_open past 0.25), so a crowd jumped to has the levels a crowd made there would have. The crowd's places and turns are
+// PROTK.packer's, from its seed: the same on every device and at every seek. Anchors: centre, hero (the hero's top), chain0,
+// chain1 ... (the hero's chains' middles), corner (the cube's), sel (the selected molecule) and each protein's key (the
+// molecule of that protein nearest the cube's middle), each where it is now, its own array. Views: far, default, near
+// (the hero), cube and inside (the crowd). keepClear: the hero (sampled); the crowd, which a view may stand inside, not.
+// protv, the Protein tab's hold (@prot-pane): { key, P, n (molecules), kind (each one's protein), hex(i), info(i) (a
+// protein's residues, chains and size in angstroms), hit(raycaster) -> { m (a molecule's number, -1 the hero), k (its
+// protein) } or null, pos(m) -> [x, y, z] in the set's frame, stats() { hero, crowd, over }, crowd (its MOLC) }
+function protSet(K, O, name) {
+  const { clamp, smooth } = K, k = name || 'prot', set = K.newSet(k), T = THREE;
+  O = O || {};
+  protPrep(O, Infinity);
+  const st = O.made, P = st.P, A = st.A, nK = P.length, D2 = Math.PI / 180;
+  const PAL = O.colours || PROTK.PAL, col = P.map((p, i) => PAL[i % PAL.length]), fcOf = c => { const m = Math.max(c[0], c[1], c[2]) || 1; return [c[0] / m, c[1] / m, c[2] / m]; };
+  const fc = col.map(fcOf), hex = i => '#' + col[i].map(v => Math.round(255 * clamp(v, 0, 1)).toString(16).padStart(2, '0')).join('');
+  const models = P.map(p => { const m = MOLS.m[p.key]; return m && m.head && m.res && !m.err ? m : null; });
+  const lim = (typeof DRAW === 'object' && DRAW && DRAW.spheres80) || BALLD.DEF.spheres80;
+  // ---- the hero: each protein alone, at three distances, in a frame of its own (hg: scaled to angstroms, turned)
+  const hg = new T.Group(); hg.name = k + ':hero'; set.group.add(hg);
+  const heroR = O.heroR || 0.32, lo = s => (s >= 0.999 ? 255 : s <= 0.001 ? 0 : Math.max(1, Math.min(127, Math.round(128 * s))));
+  const up = s => (s >= 0.999 ? 255 : s <= 0.001 ? 0 : Math.max(128, Math.min(254, 255 - Math.round(128 * (1 - s)))));
+  const heroes = P.map((p, i) => {
+    const m = models[i];
+    if (!m) return null;
+    const H = m.head, R = m.res, cen = H.centre, cb = st.coarse[i], nF = cb.length, nN = R.n, nCh = Math.max(1, H.chains.length);
+    // far (its coarse balls) and near (each residue a ball, as molMesh's balls size them) in one draw, real spheres while few
+    const B = BALLD.make({ n: Math.max(1, nF + nN), count: nF + nN, way: nF + nN <= lim ? 'ico80' : 'imp', set, name: k + ':hero:' + p.key });
+    cb.forEach((b, j) => B.set(j, b[0], b[1], b[2], b[3]));
+    const chFirst = new Int32Array(nCh).fill(-1), chLast = new Int32Array(nCh).fill(-1), chMid = Array.from({ length: nCh }, () => [0, 0, 0, 0]);
+    for (let j = 0; j < nN; j++) {
+      const x = R.pos[3 * j] - cen[0], y = R.pos[3 * j + 1] - cen[1], z = R.pos[3 * j + 2] - cen[2], c = R.chain[j] % nCh;
+      B.set(nF + j, x, y, z, R.kind[j] === 1 ? 3.0 : R.kind[j] === 2 ? 1.8 : 2.3);
+      if (chFirst[c] < 0) chFirst[c] = j; chLast[c] = j;
+      const q = chMid[c]; q[0] += x; q[1] += y; q[2] += z; q[3]++;
+    }
+    for (const q of chMid) if (q[3]) { q[0] /= q[3]; q[1] /= q[3]; q[2] /= q[3]; }
+    B.moved(); B.group.visible = false; hg.add(B.group);
+    // middle: its full surface (level 0) as one copy, tinted (an instanced mesh of one, as molInstanced draws: its tint is the
+    // instance colour); whole by molMaterial's own program, dithered (a discard) only while it fades, the highlight shared
+    const whole = molMaterial(set), dith = molMaterial(set);
+    for (const u of ['uHi', 'uHiC', 'uHiK']) dith.uniforms[u] = whole.uniforms[u];
+    dith.uniforms.uV = { value: 255 };
+    dith.fragmentShader = 'uniform float uV;\n' + BALLD.DITHER + dith.fragmentShader.replace('\nvoid main() {\n', '\nvoid main() {\n  if (balHide(uV)) discard;\n');
+    let surf = null;
+    if (H.looks && H.looks.surface) {
+      surf = new T.InstancedMesh(molGeo(m, 'surface', 0), whole, 1);
+      surf.setMatrixAt(0, new T.Matrix4().makeScale(H.q.scale, H.q.scale, H.q.scale).setPosition(H.q.off[0] - cen[0], H.q.off[1] - cen[1], H.q.off[2] - cen[2]));
+      surf.instanceColor = new T.InstancedBufferAttribute(new Float32Array(fc[i]), 3);
+      surf.frustumCulled = false; surf.visible = false; surf.name = k + ':hero:' + p.key + ':surface';
+      hg.add(surf);
+    }
+    return { i, m, B, nF, nN, nCh, chFirst, chLast, chMid, surf, whole, dith, s0: heroR / H.radius, tris: surf ? H.looks.surface[0].t : 0, last: '' };
+  });
+  // (the hero's balls painted: far its colour, near each chain's (one chain: the protein's own), a chain lit; and shown by
+  // the looks' bytes)
+  function paintHero(h, bF, bN, ch) {
+    const B = h.B, c = fc[h.i];
+    for (let j = 0; j < h.nF; j++) { B.color(j, c[0], c[1], c[2]); B.show(j, bF); }
+    for (let j = 0; j < h.nN; j++) {
+      const cc = h.m.res.chain[j] % h.nCh, q = h.nCh > 1 ? PROTK.CHAINS[cc % PROTK.CHAINS.length] : c, f = ch >= 0 && cc !== ch ? 0.3 : 1;
+      B.color(h.nF + j, q[0] * f, q[1] * f, q[2] * f); B.show(h.nF + j, bN);
+    }
+    B.tinted();
+    const U = h.whole.uniforms;
+    if (ch >= 0 && ch < h.nCh && h.chFirst[ch] >= 0) { U.uHi.value.set(h.chFirst[ch], h.chLast[ch]); U.uHiC.value.setRGB(...PROTK.CHAINS[ch % PROTK.CHAINS.length]); U.uHiK.value = 1; } else U.uHiK.value = 0;
+  }
+  // ---- the crowd (MOLC): its middles from angstroms into the set's units (per), in a frame of its own (cg: opened, turned)
+  const per = st.side ? (O.size || 1.2) / st.side : 1, n = A.n, cg = new T.Group();
+  cg.name = k + ':crowd'; set.group.add(cg);
+  const pos = new Float32Array(3 * n);
+  for (let j = 0; j < 3 * n; j++) pos[j] = A.pos[j] * per;
+  const crowd = n ? MOLC.make(set, { kinds: P.map((p, i) => ({ name: p.key, c: col[i], balls: st.coarse[i] })), n, kind: A.kind, pos, quat: A.quat, scale: per,
+    px: O.px, fade: O.fade, budget: O.budget, name: k + ':crowd' }) : null;
+  if (crowd) { crowd.prep(Infinity); cg.add(crowd.group); }
+  cg.visible = false;
+  // (each molecule's first far ball, as MOLC keeps them: its kind's coarse balls, in order)
+  const first = new Uint32Array(n + 1);
+  for (let j = 0; j < n; j++) first[j + 1] = first[j] + st.coarse[A.kind[j]].length;
+  // (each protein's molecule nearest the middle: its anchor)
+  const nearest = P.map((p, i) => { let b = -1, bd = Infinity; for (let j = 0; j < n; j++) if (A.kind[j] === i) { const d = Math.hypot(pos[3 * j], pos[3 * j + 1], pos[3 * j + 2]); if (d < bd) { bd = d; b = j; } } return b; });
+  const meshKind = crowd ? crowd.meshes().map(me => { const r = me.name.slice((k + ':crowd:').length); return P.findIndex(p => r.startsWith(p.key + ':')); }) : [];
+  function paintCrowd(lit, sel) {
+    if (!crowd) return;
+    for (let j = 0; j < n; j++) {
+      const kk = A.kind[j], f = lit < 0 || kk === lit ? 1 : 0.3, l = j === sel ? 0.35 : 0, c = fc[kk];
+      for (let b = first[j]; b < first[j + 1]; b++) crowd.balls.color(b, Math.min(1, c[0] * f + l), Math.min(1, c[1] * f + l), Math.min(1, c[2] * f + l));
+    }
+    crowd.balls.tinted();
+    crowd.meshes().forEach((me, q) => {
+      const kk = meshKind[q], a = me.instanceColor && me.instanceColor.array;
+      if (kk < 0 || !a) return;
+      const f = lit < 0 || kk === lit ? 1 : 0.3, c = fc[kk];
+      for (let j = 0; j < a.length; j += 3) { a[j] = c[0] * f; a[j + 1] = c[1] * f; a[j + 2] = c[2] * f; }
+      me.instanceColor.needsUpdate = true;
+    });
+  }
+  // ---- what is shown now, for the anchors, the pick and the Protein tab
+  const now = { hero: -1, s: 1, open: 0, os: 0.02, turn: 0, sel: -1, one: 0, lit: -1 };
+  const lastC = [NaN, NaN];
+  let lastT = NaN, lastO = NaN, settled = false;
+  const cam = () => (typeof GL !== 'undefined' && GL && GL.camera) || null;
+  const rotY = (x, y, z, out) => { const c = Math.cos(now.turn * D2), s = Math.sin(now.turn * D2); out[0] = x * c + z * s; out[1] = y; out[2] = -x * s + z * c; return out; };
+  const molAt = (j, out) => rotY(pos[3 * j] * now.os, pos[3 * j + 1] * now.os, pos[3 * j + 2] * now.os, out);
+  const _h = [0, 0, 0], _c = [0, 0, 0], _s = [0, 0, 0], _ch = [];
+  const anchors = { centre: [0, 0, 0],
+    hero: () => { const h = heroes[now.hero]; _h[0] = 0; _h[1] = h ? now.s * h.m.head.radius * 1.05 : 0; _h[2] = 0; return _h; },
+    corner: () => { const e = (O.size || 1.2) / 2 * now.os; return rotY(e, e, e, _c); },
+    sel: () => (now.sel >= 0 && now.sel < n ? molAt(now.sel, _s) : anchors.centre) };
+  for (let c = 0; c < 8; c++) { _ch.push([0, 0, 0]); anchors['chain' + c] = () => { const h = heroes[now.hero], q = h && h.chMid[c]; return q && q[3] ? rotY(q[0] * now.s, q[1] * now.s, q[2] * now.s, _ch[c]) : anchors.centre; }; }
+  P.forEach((p, i) => { const a = [0, 0, 0]; anchors[p.key] = () => (nearest[i] >= 0 ? molAt(nearest[i], a) : anchors.centre); });
+  const p0 = {};
+  for (const [q, v] of [['a', 0], ['one', 1], ['look', 1], ['hero', 0], ['chain', -1], ['open', 0], ['fit', 0], ['kind', -1], ['sel', -1], ['turn', 0]]) p0[k + '_' + q] = v;
+  const R3 = new T.Matrix4(), O3 = new T.Vector3(), D3 = new T.Vector3(), V3 = new T.Vector3();
+  return Object.assign(set, {
+    params: p0,
+    update(S, t) {
+      const one = clamp(S[k + '_one'], 0, 1), L = clamp(S[k + '_look'], 0, 2), hi = clamp(Math.round(S[k + '_hero']), 0, Math.max(0, nK - 1)), ch = Math.round(S[k + '_chain']);
+      const o = clamp(S[k + '_open'], 0, 1), fit = clamp(S[k + '_fit'], 0, 1), turn = S[k + '_turn'] || 0;
+      const lit0 = Math.round(S[k + '_kind']), sel = Math.round(S[k + '_sel']), selN = sel >= 0 && sel < n ? sel : -1;
+      const lit = lit0 >= 0 && lit0 < nK ? lit0 : selN >= 0 ? A.kind[selN] : -1;
+      now.open = o; now.os = Math.max(0.02, o * o); now.turn = turn; now.sel = selN; now.one = one; now.lit = lit;
+      // the hero: its size (its own, or the crowd's in its gap), its looks' bytes (a dithered cross-fade), its chain lit
+      const h = heroes[hi];
+      heroes.forEach(x => { if (x && x !== h) { x.B.group.visible = false; if (x.surf) x.surf.visible = false; } });
+      now.hero = h ? hi : -1;
+      if (h) {
+        const s1 = per * now.os, s = Math.exp(Math.log(h.s0) + (Math.log(Math.max(1e-9, s1)) - Math.log(h.s0)) * fit);
+        now.s = s; hg.scale.setScalar(s); hg.rotation.y = turn * D2;
+        const f1 = smooth((L - 0.3) / 0.4), f2 = smooth((L - 1.3) / 0.4);
+        const bF = L < 1 ? lo((1 - f1) * one) : 0, bM = L < 1 ? up(f1 * one) : lo((1 - f2) * one), bN = L < 1 ? 0 : up(f2 * one), c = ch >= 0 && ch < h.nCh ? ch : -1;
+        const tag = bF + ',' + bN + ',' + c;
+        if (tag !== h.last) { h.last = tag; paintHero(h, bF, bN, c); }
+        // (the near balls counted only while they show: the far ones come first, so a far look draws its few alone)
+        h.B.group.visible = bF > 0 || bN > 0; h.B.count(bN > 0 ? h.nF + h.nN : h.nF);
+        if (h.surf) { h.surf.visible = bM > 0; h.surf.material = bM >= 255 ? h.whole : h.dith; h.dith.uniforms.uV.value = bM; }
+      }
+      // the crowd: opened from a dot, turned, its kinds lit, its levels by the camera (settled again at a seek)
+      cg.visible = !!crowd && o > 0.003;
+      cg.scale.setScalar(now.os); cg.rotation.y = turn * D2;
+      if (lit !== lastC[0] || selN !== lastC[1]) { lastC[0] = lit; lastC[1] = selN; paintCrowd(lit, selN); }
+      if (cg.visible) {
+        const c = cam(), jump = !settled || !(Math.abs(t - lastT) <= 0.25) || !(Math.abs(o - lastO) <= 0.25);
+        if (c) c.updateMatrixWorld();
+        if (jump) { crowd.settle(c); settled = true; } else crowd.update(performance.now() / 1000, c);
+      } else settled = false;
+      lastT = t; lastO = o;
+    },
+    anchors, labels: [],
+    // (the hero kept clear of your head; the crowd, which a view may stand inside, not sampled)
+    keepClear: ob => { for (let q = ob; q; q = q.parent) if (q === cg) return () => false; return null; },
+    cam: { far: [20, 12, 7, 0, 0, 0], default: [20, 12, 2.4, 0, 0, 0], near: [28, 8, 1.15, 0, 0, 0], cube: [25, 15, 3.4, 0, 0, 0], inside: [35, 6, 0.55, 0, 0, 0] },
+    controls: [{ key: 'view', label: 'View', options: [['default', 'Protein'], ['near', 'Near'], ['cube', 'Crowd'], ['inside', 'Inside']] }],
+    explore() { return { [k + '_open']: 1, [k + '_one']: 0, [k + '_fit']: 0, [k + '_look']: 1, [k + '_turn']: 0 }; },
+    dispose() { if (crowd) crowd.dispose(); for (const h of heroes) if (h) h.B.dispose(); },
+    protv: {
+      key: k, P, n, kind: A.kind, crowd, hex, count: A.count,
+      info: i => { const m = models[i]; return m ? { residues: m.res.n, chains: m.head.chains.slice(), size: m.head.size.slice(), radius: m.head.radius } : null; },
+      // (a ray: the hero while it is shown alone, else the molecule of the crowd it meets first, each a sphere of 0.8 its reach)
+      hit(rc) {
+        if (!set.group.visible) return null;
+        if (now.one >= 0.5 && now.hero >= 0) {
+          const h = heroes[now.hero]; hg.updateWorldMatrix(true, false);
+          V3.setFromMatrixPosition(hg.matrixWorld);
+          return rc.ray.distanceSqToPoint(V3) < Math.pow(0.8 * h.m.head.radius * hg.matrixWorld.getMaxScaleOnAxis(), 2) ? { m: -1, k: now.hero } : null;
+        }
+        if (!cg.visible || !n) return null;
+        cg.updateWorldMatrix(true, false); R3.copy(cg.matrixWorld).invert();
+        O3.copy(rc.ray.origin).applyMatrix4(R3); D3.copy(rc.ray.direction).transformDirection(R3);
+        let best = -1, bt = Infinity;
+        for (let j = 0; j < n; j++) {
+          const rr = 0.8 * PROTK.reach(st.coarse[A.kind[j]]) * per, x = pos[3 * j] - O3.x, y = pos[3 * j + 1] - O3.y, z = pos[3 * j + 2] - O3.z, tc = x * D3.x + y * D3.y + z * D3.z;
+          if (tc < 0) continue;
+          const d2 = x * x + y * y + z * z - tc * tc;
+          if (d2 < rr * rr) { const tt = tc - Math.sqrt(rr * rr - d2); if (tt < bt) { bt = tt; best = j; } }
+        }
+        return best >= 0 ? { m: best, k: A.kind[best] } : null;
+      },
+      pos: m => (m >= 0 && m < n ? molAt(m, [0, 0, 0]) : [0, 0, 0]),
+      stats() {
+        const h = heroes[now.hero], hb = h && h.B.group.visible ? h.B.stats() : null, ht = h && h.surf && h.surf.visible ? h.tris : 0;
+        return { hero: { protein: h ? P[h.i].key : null, draws: (hb ? hb.draws : 0) + (ht ? 1 : 0), balls: hb ? hb.balls : 0, tris: (hb ? hb.tris : 0) + ht },
+          crowd: crowd && cg.visible ? crowd.stats() : null, over: crowd ? crowd.over() : [] };
+      },
+    },
+  });
+}
