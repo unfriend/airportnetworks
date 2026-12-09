@@ -483,3 +483,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - **12:30** Row L5 built on branch `fleet-care-L5` (fd4788d9; the system trace, SPEC 38, and fleet care, SPEC 39), its
   review running. The owner: Do Not Disturb caused silent headsets before; preflight is to make sure every Quest plays
   sound at about 30 % volume: Do Not Disturb off, never on; goes into L5's fix round.
+- **13:05** Row S3, the body as a standard, released as **networks-v353** (7742cb1f): the review's six low findings
+  fixed, no existing build moved (`all.mjs --check`, 31 builds), every cheap check green. Next: its measurement on q3x
+  (an overlay of a scratch story from the starter), the logbook's release post; the L5 review and the M5 builder still
+  running.
