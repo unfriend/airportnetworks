@@ -2965,10 +2965,10 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
     ok(JSON.stringify(of('q2a')) === '["pgq2a001"]' && JSON.stringify(of('q3a')) === '["pgq3a002"]' && s1.adb.some(a => a.hs === 'adb' && a.name === 'q2b') && s1.adb.some(a => a.hs === HSQ && !a.name),
       'a named helper listed once, beside the page it asks for now (not still as adb, not beside its old page); other names and the unnamed ones kept (' + JSON.stringify(s1.adb.map(a => a.hs + ' ' + (a.name || '-'))) + ')');
     // (L5, SPEC 39.4: each ask carries the helper's care numbers and fixed words, listed beside it; anything else left out)
-    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=47&therm=2&rssi=-61&free=41.3&front=other&prox=close&wait=0');
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=47&soc=60&therm=2&rssi=-61&free=41.3&front=other&prox=close&wait=0');
     const c1 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
-    ok(c1.heat === 47 && c1.therm === 2 && c1.rssi === -61 && c1.free === 41.3 && c1.front === 'other' && c1.prox === 'close' && c1.at > 0, 'a helper\'s care listed beside it, with when (' + JSON.stringify(c1) + ')');
-    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=40&therm=9&rssi=5&free=-1&front=com.secret.app&prox=maybe&ssid=BenchNet&wait=0');
+    ok(c1.heat === 47 && c1.soc === 60 && c1.therm === 2 && c1.rssi === -61 && c1.free === 41.3 && c1.front === 'other' && c1.prox === 'close' && c1.at > 0, 'a helper\'s care listed beside it, with when (' + JSON.stringify(c1) + ')');
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=40&soc=999&therm=9&rssi=5&free=-1&front=com.secret.app&prox=maybe&ssid=BenchNet&wait=0');
     const c2 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
     ok(c2.heat === 40 && Object.keys(c2).sort().join() === 'at,heat' && !/secret|BenchNet|ssid/.test(JSON.stringify(c2)), 'values out of range, an app\'s name and a network\'s are left out, never an error (' + JSON.stringify(c2) + ')');
     const s2 = await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=abc&wait=0');

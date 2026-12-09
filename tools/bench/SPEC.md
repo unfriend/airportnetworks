@@ -3737,19 +3737,25 @@ system trace job posted to the helper beside the page that took the job, *System
 stretch), `--systrace` on an adb job (`send systrace --to adb` is that), with `--no-wait`, and on `run together`.
 
 **38.2 What it runs on the headset.** Nothing installed: only the shell's own commands. Armed before the step, so the
-capture starts within the poll: `atrace --list_categories` (the step asks `sched`, `freq`, `idle`, `thermal`, `memreclaim`,
-`gfx`, those listed; no `sched`: the step fails; none listed: *this headset has no atrace that lists its categories
+capture starts within the poll: `atrace --list_categories` (the step asks `sched`, `freq`, `thermal`, `memreclaim`, `gfx`,
+those listed; no `idle`: its `cpu_idle` events were never read, a CPU's idle share is the rest of its busy share in the
+windows; no `sched`: the step fails; none listed: *this headset has no atrace that lists its categories
 (<the shell's words>)*), `ls /sys/class/kgsl/kgsl-3d0` (which of `gpubusy`, `gpu_busy_percentage`, `gpuclk` exist), the
 cpufreq policies (one line each: related CPUs, the most and the present kHz) and `dumpsys thermalservice`. Then `atrace -t
-<sec> -b <kB>` (half a megabyte a second a CPU, 4 to 16 MB) streamed line by line, with the kgsl sampler beside it: a
-remote `sh` loop (no double quotes, `samplerScript`) that reads `/proc/uptime` (atrace's own clock) and the files the GPU
-has about every 10 ms, prints `s <uptime> <gpubusy busy> <gpubusy total> <gpu_busy_percentage> <gpuclk Hz>` (`-` for a
+<sec> -b <kB>` (`-b` is a CPU's buffer: half a megabyte a second, 4 to 8 MB, so 5 MB a CPU for 10 s and at most 64 MB on
+eight CPUs) streamed line by line, with the kgsl sampler beside it: a remote `sh` loop (no double quotes, `samplerScript`)
+that reads `/proc/uptime` (atrace's own clock) and the files the GPU has about every 20 ms (`sleep 0.02`: about 50 short
+processes a second of its own, under adb's shell, so they show as `adb shell` and the record's `notes` say so), prints `s <uptime> <gpubusy busy> <gpubusy total> <gpu_busy_percentage> <gpuclk Hz>` (`-` for a
 missing file) and ends by itself 3 s after the capture's length on the headset's own clock, so it never outlives a lost
-connection by more. After it: `ps -A -T -o USER,PID,PPID,TID,NAME,CMD` and the heat again.
+connection by more. After it: `ps -A -T -o USER,PID,PPID,TID,NAME,CMD` and the heat again. When atrace did not end by
+itself (a timeout, an error, the connection lost), `atrace --async_stop` runs afterwards, so the headset is not left tracing
+with its buffers held (said in `notes`: *atrace did not end by itself: stopped afterwards ...*); a helper that quits while a
+capture runs (Ctrl+C, SIGTERM, SIGHUP) stops it the same way.
 
 **38.3 The reduction** (`tools/bench/adb/systrace.mjs`, `systraceReducer`, on the owner's computer as the text streams).
 ftrace's text lines (`<comm>-<tid> (<tgid>) [<cpu>] <flags> <seconds>: <event>: <fields>`, with or without the tgid and
-flags columns); read: `sched_switch`, `sched_waking`/`sched_wakeup`, `sched_blocked_reason`,
+flags columns, the flags of four to six characters, a `<...>` name where the kernel lost it); a line older than a
+thread's last change of state does not move that change back; read: `sched_switch`, `sched_waking`/`sched_wakeup`, `sched_blocked_reason`,
 `mm_vmscan_direct_reclaim_begin`/`end`, `cpu_frequency`, `gpu_frequency`, `kgsl_pwrlevel`, `kgsl_gpubusy`,
 `thermal_temperature`, the lost-events lines (`CPU:N [LOST n EVENTS]`), and of `tracing_mark_write` only atrace's own
 `trace_event_clock_sync: realtime_ts=` (the headset's wall clock for `t0` and `t1`; without it, the helper's reading of the
@@ -3760,28 +3766,42 @@ then the thread list cut, until it fits):
   for a CPU, the longest such wait, ms in D sleep, the share of the CPUs;
 - `frame`: the page renderer's frames: the `CrRendererMain` (a browser child's when `ps` says) with the most wake-ups after
   at least 1.5 ms asleep, each wake-up a frame start (a guess from scheduling, said in `notes`): n, median, p95, over 20 ms,
-  over 33 ms, the longest;
+  over 33 ms, the longest. A gap over 20 ms is a long frame only when the renderer's main thread was busy for at least half
+  of it (running, runnable or in D sleep); one it slept through for the most part is counted apart (`asleep`,
+  `asleepLongest`: an idle page, or one waiting on the GPU or the compositor, which scheduling alone cannot tell apart) and
+  left out of n, the median and the rest;
 - `long`: each frame over 20 ms (the longest 20): when, its ms, the renderer's own run, runnable, longest wait, asleep, D
   sleep and where, `CrGpuMain`'s ms, the six labelled threads that ran most on any CPU in it, each cluster's clock, the
   CPUs' busy share, the GPU's busy share and clock, direct reclaim ms;
+- `gaps`: the same figures for the five longest gaps over 20 ms that the renderer slept through;
 - `win`: per window (10 ms) its start, the CPUs' busy share, each cluster's clock (MHz), the GPU's busy share (kgsl's own
   `kgsl_gpubusy` events, else `gpu_busy_percentage`, else the growth of `gpubusy`'s two counters between two samples, held
   from the earlier; `gpuFrom` says which) and clock; a sampled value holds at most 100 ms past the last sample;
-- `dBlocked` (D sleep by the kernel function named, offsets dropped), `heatTrace` (the hottest thermal zone of each kind
+- `dBlocked` (D sleep by the kernel function named, offsets dropped: `sched_blocked_reason`, which the kernel writes as it
+  wakes the thread, after `sched_waking`; taken while the thread is still in D, else charged to the D sleep that ended at
+  most 2 ms before it; a thread leaving D forgets its caller, so a stale one never carries over to a later sleep), `heatTrace` (the hottest thermal zone of each kind
   during the capture), `events`, `lost`, `cpus`, `policies` (each cluster's CPUs and most MHz, from the policies or, when
   none were read, told apart by their clock changes, said), `notes`.
 
 The step adds `tool: 'atrace'`, `cats`, `t0`, `t1`, `heat: { before, after }` and its own notes.
 
-**38.4 Names.** Only a fixed list leaves the owner's computer (`procLabel`, `threadLabel`): processes as `browser`,
-`gpu` (the browser's privileged or GPU child), `renderer` (the child whose threads include `CrRendererMain`), `other
-renderer`, `surfaceflinger`, `system_server`, `vrshell`, `systemux`, `compositor` (Meta's system driver), `kernel`, `idle`,
-`unknown` (no `ps` entry), other system processes by their name with each run of digits as `#` (`safeName`: an address, a
-path or a name too long refused, then `system`); any app (a `u0_a…` or isolated `u0_i…` user, not a `com.oculus.`,
-`com.meta.`, `com.android.` or `android.` package) is `app` and its threads `other` (Chromium's own thread names kept in an
-`unknown` process); threads of the other processes by their name with digits as `#`. No argument, no userspace mark, no path. The raw
-text stays only with `--keep-traces <dir>` (`<dir>/<job id>.systrace.txt`, with the sampler's lines; a folder this
-computer refuses is said, the step still done).
+**38.4 Names.** Nothing is named by its shape: only names on fixed lists leave the owner's computer (`procLabel`,
+`threadLabel` in `systrace.mjs`), everything else is a fixed word. Processes, on their name as `ps` gives it: `browser`,
+`browser child` (any `com.oculus.browser:` process; `gpu` for the privileged or GPU child, `renderer` for the child whose
+threads include `CrRendererMain`, `other renderer`), `surfaceflinger`, `system_server`, `vrshell`, `systemux`,
+`compositor` (Meta's system driver, a compositor or timewarp binary), `kernel` (kthreadd's children), `idle`, `unknown`
+(no `ps` entry); Android's own daemons and system packages and the Quest's own system packages on the list `SYS_PROCS`
+by that name; then every process whose user is not one of the system's (`SYS_USERS`: Android's fixed users by the names
+toybox gives them, or a number under 10000) is `app`, whatever its name (a `u0_a…` or `u0_i…` user, a number from 10000,
+a package named like the system's); the system's own hardware services `hal <kind>` for a kind on `HAL_KINDS`, else `hal`;
+adb's shell (this helper's sampler, `ps`, `dumpsys`) `adb shell`; any other process of a system user `system`. Threads:
+the names on `T_FIXED` (Chromium's, Android's runtime and system threads, the compositor's, each run of digits as `#`),
+in any process; every other thread `other`; the kernel's threads by their first word from `K_THREADS` (`kworker`,
+`ksoftirqd`, `kswapd`, `kgsl…` and the like), else `kernel`. No argument, no userspace mark, no path, no user's name. The
+lists grow by hand after a real run (38.7). The raw text stays only with `--keep-traces <dir>` (`<dir>/<job id>.systrace.txt`,
+with the sampler's lines; a folder this computer refuses is said, the step still done). A job whose id is not a bench
+job's (`JOB_ID`: `^\d{8}-\d{6}-[a-z0-9]{4}$`) is left alone before anything runs, so no id goes into a file name unchecked
+(*A job whose id is not a bench job id was left alone (nothing run, nothing written).*).
 
 **38.5 Show.** `bench.mjs show` prints the step's line (*8 CPUs, 2 s, 2589 events (12 LOST); renderer frames: 166, median
 11.1 ms ...; busiest app 1745 ms ...; GPU 41 % busy on average, 90 % at most (gpu_busy_percentage)*), the clusters, the
@@ -3789,16 +3809,38 @@ processes and threads tables, the frames over 20 ms, a summary of each window co
 windows around the three longest frames, the heat, the D sleeps and the notes (`systraceLine`, `systraceMd` in
 `tools/bench/cmd/show.mjs`).
 
-**38.6 Tests.** `node tools/bench/adb/test.mjs --only systrace`: the made-up trace (two clusters of four CPUs, the renderer
+**38.6 Tests.** `node tools/bench/adb/test.mjs --only systrace` (34 checks): the made-up trace (two clusters of four CPUs, the renderer
 waking every 11.1 ms, one 50 ms frame while an app's thread holds its CPU with a direct reclaim and the GPU busier, a D
 sleep, 12 events lost, an app's mark with a secret and a path) reduced: its labels, frames, the long frame's figures, the
 windows, the clock, under 120 KB, nothing of the app, the mark or the path; the same without `ps` or policies; `gpubusy`'s
-counters; the names' rules; the sampler's script; `systraceMd`; then a job through the stand-in adb (armed first, nothing
+counters; the names' rules (a numeric user, `root` and `shell`, a third-party package named `com.meta.`/`com.oculus.`,
+the threads of a process not on a list: none sent by name); a block of lines as a real kernel writes them, beside the
+stand-in's own format (no tgid column, six-character flags, a `<...>` name, `prev_state=R+` and `D|W`, `sched_waking`
+with `target_cpu`, a `tracing_mark_write` clock line and a print, `kgsl_gpubusy`, `gpu_frequency`, `thermal_temperature`,
+`sched_blocked_reason` after the wake, a gap the renderer slept through), an empty trace and one cut off mid-line; the
+sampler's script (20 ms); `systraceMd`; then a job through the stand-in adb (armed first, nothing
 captured before the step, atrace's arguments and buffer, the sampler, `ps`, the headset's clock from the marker, the raw
-text only with `--keep-traces`), a build without atrace and a phone's helper refusing it. `relay/test.mjs`: the step's
+text only with `--keep-traces`, no `idle` asked, no `--async_stop` after a clean run), atrace ending with an error
+(`--async_stop` run and said), a job id that is not a bench id (nothing run, no file), the minute's looks held while a job
+runs and SIGHUP ending the helper with 129, a build without atrace and a phone's helper refusing it. `relay/test.mjs`: the step's
 fields (good, a step without a job, half a second, a path for a job, on a page job). `tools/bench/test-tool.mjs`: `send
 --systrace` (the job posted for the measure step, its tables shown), its four refusals, `send systrace --to adb --hs q3a`,
 and `show` of a system trace record.
+
+**38.7 First real run checks.** Written against AOSP's atrace and the kernel's ftrace text only; the first capture on a
+Quest checks these (each marked *(first run: ...)* where `systrace.mjs` or `adb.mjs` reads it):
+
+- (a) `sched_blocked_reason`'s order against the wake: the reducer takes it after `sched_waking` while the thread is still
+  in D, else within 2 ms of the D sleep's end; another order on Meta's kernel would charge a sleep to the wrong caller
+  (`setState`, `dBlocked`);
+- (b) toybox's `ps -A -T -o USER,PID,PPID,TID,NAME,CMD`: that `NAME` is the thread's name and `CMD` the process's under
+  `-T`, and the users' names (`SYS_USERS`) as a Quest's toybox prints them;
+- (c) `kgsl_gpubusy`'s `busy` and `elapsed`: read as microseconds over the time since the last event;
+- (d) `thermal_temperature`'s `temp`: read as millidegrees;
+- (e) the trace clock against `/proc/uptime`: the sampler's lines are put on atrace's clock by their uptime; a build whose
+  trace clock is not the boot clock would shift the GPU's samples against the scheduling;
+- and the name lists (`SYS_PROCS`, `HAL_KINDS`, `T_FIXED`, `K_THREADS`): a real run's `system`, `app` and `other` rows say
+  what a Quest runs that the lists do not name yet; a name is added by hand, never sent by shape.
 
 ## 39. Fleet care: unworn headsets kept ready (L5, 9 December 2026)
 
@@ -3814,8 +3856,10 @@ state*: `CLOSE` holds (*Read back: ... (held as worn)*, said once); anything els
 *this build does not take it* if it still does not read `CLOSE`); a new boot id: *The headset restarted (its boot id
 changed): ... put on again*, at once when the link comes back (`linkTick`) and in the minute's look. No such line (a Quest 2
 or an older build): one line, and the override every five minutes unread (`AWAKE.every`). Nothing is read while the link
-is lost, and a read that adb did not carry is no answer. On exit `automation_disable` and one read (*The headset may sleep
-again as it is set to (its proximity state reads DISABLED).*).
+is lost, and a read that adb did not carry is no answer. On exit (Ctrl+C, SIGTERM, and SIGHUP when the terminal is closed:
+exit 129) `automation_disable` and one read (*The headset may sleep again as it is set to (its proximity state reads
+DISABLED).*). `kill -9` or a power cut on the owner's computer leaves the override held until the headset restarts; by
+hand: `adb -s <address> shell am broadcast -a com.oculus.vrpowermanager.automation_disable` (README, "Fleet care").
 
 **39.2 A new address.** `watch` reads `getprop ro.serialno` when it starts (`HW`). A lost headset is looked for as before
 (the remembered address, adb's devices); not found there, by its serial number: another address adb already has (or the
@@ -3823,7 +3867,12 @@ cable) whose serial number is `HW`, else adb's mDNS (`adb mdns services`, an ins
 connect type) at an address that is not the old one, connected and its serial number read back before it counts
 (`movedTo`). Taken: *The headset <HW> answers at <address> now (was <old>; remembered in <adb.json>).* (`rememberAddr`: a
 named helper's `fleet` entry when its serial number matches, else the one address `adb.mjs` keeps). An address that answers
-with another headset's serial number is refused (*answers with another headset*). `fleet watch` reads the new address off
+with another headset's serial number is refused (*answers with another headset*), checked for any device found, the cable
+too, whenever `HW` is known. `adb.json` is written whole to `<file>.tmp-<pid>` and renamed over the file, and read again
+just before each change is merged in (`cfgRead`, `writeCfg`; `fleet.mjs` `saveFleet` merges only the names it changes), so
+two helpers under `fleet watch` keep each other's addresses; a file that is there but does not parse (cut off, not an
+object) is left as it is and nothing is written (*<file> could not be read (not JSON): left as it is, nothing written; fix
+or remove it by hand.*: a helper says it and goes on, `fleet add`, `remember` and `forget` refuse). `fleet watch` reads the new address off
 its helper's line and starts it there next time.
 
 **39.3 The care numbers** (`careOf`, one look; each part null where its command is refused or says nothing readable):
@@ -3831,45 +3880,69 @@ its helper's line and starts it there next time.
 status`, else `dumpsys wifi | grep -m 4 -E 'Wi-Fi is|Wifi is|mWifiInfo'` (`parseWifi`: on, connected, the network's name,
 dBm, link Mbit/s, MHz), `df /sdcard`, else `df /data` (`parseDf`: toybox's 1K blocks or an older df's sizes), `dumpsys
 activity activities` (`parseFront`: the resumed and visible apps, Android 12's task lines and 10's activity lines, without
-the system's own windows, `SHELL_APPS`; the app in front is the first resumed, else visible, that is not the system's) and,
-for `check`, the override. Flags (`careFlags`): *HOT* (thermal status 2 or more, or 48 C or more on CPU, GPU or skin), *Wi-Fi
+the system's own windows, `SHELL_APPS`; the app in front is the first resumed, else visible, that is not the system's; the
+heaviest dump of the look, so read at most every five minutes, `FRONT_EVERY`, the last answer kept between) and,
+for `check`, the override. Flags (`careFlags`): *HOT* (`heatHot`: thermal status 2 or more, or 48 C or more on the skin or
+the battery, or 85 C or more on the CPU or GPU, `HOT`: a chip's own zones read over 48 C under an ordinary load; the
+thresholds are untested on a headset), *Wi-Fi
 weak* (under -70 dBm), *Wi-Fi off* or *not connected*, *storage LOW* (under 2 GB), *NOT in front* (another app, or only the
 shell), *Quest Browser is in front, but no bench page of the site is open*. Where: `check` a line each (`careLines`, and
 *Proximity: ...*) and a *Fleet care:* warning a flag; `watch` once a minute (`careTick`): its lines on start and after a
-reconnect, a warning when a flag comes or goes; `fleet list` the columns *heat*, *Wi-Fi*, *free*, *in front* and a line a
-flag (`--json`: `heat`, `wifi`, `free`, `front`, `flags`). The network's and apps' names stay on the owner's computer.
+reconnect, a warning when a flag comes or goes. Never while a job runs: the minute's look and the override's read
+(`proxTick`) wait while one of the helper's own job steps runs (`systrace`, `trace`, `vrapi`, any) and for 15 s after a page
+round last saw the headset's page on a job (`jobBusy`), since a `dumpsys` hitches a frame and would show in the trace; the
+override's read after a reconnect still runs. `fleet list` the columns *heat* (the hottest reading and its kind: *52.5 C
+CPU (thermal 2)*), *Wi-Fi*, *free*, *in front* and a line a flag (`--json`: `heat`, `wifi`, `free`, `front`, `flags`). The network's and apps' names stay on the owner's computer.
 
 **39.4 To the relay.** Each long poll carries the last look as numbers and fixed words only (`careQuery`): `heat` (the
-hottest of CPU, GPU and skin, whole °C, -40 to 150), `therm` (0 to 6), `rssi` (-127 to 0), `free` (GB, 0 to 4096), `front`
+hotter of the skin and the battery, whole °C, -40 to 150), `soc` (the hotter of the CPU and the GPU, -40 to 200), `therm`
+(0 to 6), `rssi` (-127 to 0), `free` (GB, 0 to 4096), `front`
 (`page`, `browser`, `shell`, `other`), `prox` (`close`, `open`, `none`). `relay/bench.mjs` `parseCare` keeps the valid ones
 and leaves out any other value or key (never an error, never a name: an `ssid` or a package is dropped); `benchHelper` keeps
 them with `at` beside the helper (`GET /api/bench`: `adb[].care`, `headsets[].adb.care`), an ask with none keeps the last.
-Backward compatible both ways. `bench.mjs status` ends with *Fleet care (each helper's last look, L5): <name>: 52 C (thermal
-2) HOT, Wi-Fi -75 dBm weak, 1.5 GB free LOW, NOT in front: another app, proximity NOT held* (`careLine`, *(n min old)* from
-3 minutes).
+Backward compatible both ways (an older helper's `heat` was the hottest of all). `bench.mjs status` ends with *Fleet care
+(each helper's last look, L5): <name>: 40 C, CPU/GPU 88 C (thermal 1) HOT, Wi-Fi -75 dBm weak, 1.5 GB free LOW, NOT in
+front: another app, proximity NOT held* (`careLine`, HOT by the same rule, *(n min old)* from 3 minutes).
 
 **39.5 Preflight.** `node tools/bench/adb/adb.mjs fleet preflight [<name ...>|all] [--fix] [--ssid <name>] [--json]`
-(`pfRead`): `settings get global zen_mode` (Do Not Disturb on: not 0), `settings get system screen_off_timeout` (an hour or
-more), `settings get global low_power` (battery saver off), `dumpsys package com.oculus.browser` (its version;
-`android.permission.CAMERA` and `horizonos.permission.HEADSET_CAMERA` granted where asked for), `getprop
-debug.oculus.guardian_pause` (read only), the override, the Wi-Fi (against `--ssid`, else the name most headsets are on).
-One table (name, Do Not Disturb, screen timeout, battery saver, camera, proximity, Wi-Fi, Quest Browser, guardian), a clear
-line for each problem with what fixes it, a note for what a build cannot report (not counted), and *n problems left* or
-*Every headset reached is ready*. `--fix` (`PF_FIX`, each a list of tries, the first the headset takes): `cmd notification
-set_dnd on`, else `settings put global zen_mode 1`; `settings put system screen_off_timeout 14400000`; `cmd power set-mode
-0`, else `settings put global low_power 0`; `pm grant com.oculus.browser <permission>`; `prox_close`; then each read back
-(*(fixed)*, *(fix refused)*). The Wi-Fi network, the browser's version and the guardian are checked only, never written.
-Exit 5 while a problem is left (after `--fix`: one it cannot set), 3 a headset not reached.
+(`pfRead`, each setting its own reader in `PF_READ`): `settings get global zen_mode` (Do Not Disturb: off is 0; the owner,
+9 December 2026: "Do Not Disturb — i think this caused me a lot of issues with no sound in the past, so better make sure all
+the quests play sound and are on about 30% volume if possible"), the media volume (the music stream, 3: `cmd media_session
+volume --stream 3 --get`, *volume is 5 in range [0..15]*, else Android 10's `media volume --stream 3 --get`, and `dumpsys
+audio`'s `- STREAM_MUSIC:` block for *Muted:* (Android 10: *Mute count:*), its *Min:* and *Max:* where the command says
+nothing, and the index kept under a mute, the speaker's, since the command says 0 while muted; `parseVolume`: fine at 20 to
+45 % of the range and not muted, `VOL_FINE`), `settings get system screen_off_timeout` (an hour or more), `settings get
+global low_power` (battery saver off), `dumpsys package com.oculus.browser` (its version; `android.permission.CAMERA` and
+`horizonos.permission.HEADSET_CAMERA` granted where asked for), `getprop debug.oculus.guardian_pause` (read only), the
+override, the Wi-Fi (against `--ssid`, else the name most headsets are on). One table (name, Do Not Disturb, volume, screen
+timeout, battery saver, camera, proximity, Wi-Fi, Quest Browser, guardian; the volume cell as *5/15 (33 %)*, *1/15 (7 %,
+LOW)*, *MUTED, 6/15 (40 %)*), a clear line for each problem with what fixes it, a note for what a build cannot report (*could
+not be read on this headset (unknown); not counted*), and *n problems left* or *Every headset reached is ready*. `--fix`
+(`PF_FIX`, each a list of tries): Do Not Disturb only ever switched off, `cmd notification set_dnd off`, else `settings put
+global zen_mode 0` (nothing turns it on); the volume to round(0.3 x max), at least 1, `cmd media_session volume --stream 3
+--set <n>`, else `media volume --stream 3 --set <n>` (a volume of 1 or more unmutes the stream: AudioService's own rule);
+`settings put system screen_off_timeout 14400000`; `cmd power set-mode 0`, else `settings put global low_power 0`; `pm
+grant com.oculus.browser <permission>`; `prox_close`. After each try that key is read again, and the next try runs only
+while it still reads wrong; a try that fails or whose words say it was refused (`PF_REFUSED`: an exception, *Unknown
+command*, a usage text, *not found*, *Can't find service*) goes on to the next without counting. Then everything is read
+again for the table (*(fixed)*, *(fix refused)*). The Wi-Fi network, the browser's version and the guardian are checked
+only, never written. Exit 5 while a problem is left (after `--fix`: one it cannot set), 3 a headset not reached. **Tried on
+no headset**: the commands are AOSP's; a Quest build that answers neither volume command, or prints neither format, gives
+*unknown*, not counted.
 
-**39.6 Tests.** `node tools/bench/adb/test.mjs --only care` (21 checks): the readers on Android 12's and 10's outputs, the
-numbers to the relay with no name, `check`'s lines, its flags and a build without the override, an Android 10 build's
+**39.6 Tests.** `node tools/bench/adb/test.mjs --only care` (22 checks): the readers on Android 12's and 10's outputs, the
+numbers to the relay with no name (`heat` and `soc` apart, the HOT rule), `check`'s lines, its flags and a build without the override, an Android 10 build's
 `dumpsys wifi`; a long `watch` over Wi-Fi: the override read back, each ask carrying `front=page` and `prox=close`, never a
 name; a restart (the link down, back with a new boot id: said, the override sent and read back); a new address
 (`net.json`'s `ip` and `mdns`: found in mDNS by the serial number, connected, remembered, its jobs going on there); Ctrl+C
 read back; a build without the override and one that will not take it. `--only fleet`: the list's care columns, flag lines
-and `--json`; `preflight` (each column, nine problems and their lines), `--fix` (each fix and its read-back, nothing written
-to the Wi-Fi, the browser or the guardian, two left, exit 5), an Android 10 build's fallbacks with `--ssid`, `--json`. The
+and `--json`, the heat cell's kind; `parseVolume` on Android 12's and 10's words, muted and not, `PF_REFUSED` on refusals
+and on harmless output; `preflight` (each column, Do Not Disturb on three headsets, a low, a loud and a muted volume, 14
+problems and their lines), `--fix` (each fix and its read-back: `set_dnd off` and `--set 5`, never `set_dnd on` or
+`zen_mode` 1, nothing written to the Wi-Fi, the browser or the guardian, two left, exit 5), an Android 10 build's
+fallbacks (`zen_mode 0`, `media volume`, `low_power 0`) with `--ssid`, a build with no volume command (*not counted*),
+`--json`; `adb.json` cut off: `forget` refuses, the file left as it was, no `.tmp-` file left. The
 shim (`tools/bench/adb/shim/adb.mjs`, `careReply`): each headset's care profile (`FLEET[].care`; single mode `net.json`'s
-`care`), its settings written by a fix kept in its state file. `relay/test.mjs`: care listed beside its helper, out of range
-values, an app's and a network's name dropped, an ask with nothing readable keeping the last. `tools/bench/test-tool.mjs`:
-`status`' care line.
+`care`; `zen`, `vol`, `volMax`, `muted`, `novol`), its settings written by a fix kept in its state file. `relay/test.mjs`: care listed beside its helper, out of range
+values, an app's and a network's name dropped, `soc` kept and an out-of-range one dropped, an ask with nothing readable
+keeping the last. `tools/bench/test-tool.mjs`: `status`' care line, and HOT from the CPU/GPU reading alone.

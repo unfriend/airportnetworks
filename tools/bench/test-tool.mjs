@@ -237,11 +237,11 @@ try {
   });
   await step('status: each helper\'s fleet care, its numbers and fixed words, flagged where they need a look (L5, SPEC 39.4)', async () => {
     await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&name=q3a&heat=52&therm=2&rssi=-75&free=1.5&front=other&prox=open&wait=0', { headers: H });
-    await fetch(BASE + '/api/bench/next?role=adb&hs=pagec003&kind=quest&name=q2a&heat=38&therm=0&rssi=-52&free=41.3&front=page&prox=none&ssid=BenchNet&wait=0', { headers: H });
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagec003&kind=quest&name=q2a&heat=38&soc=88&therm=0&rssi=-52&free=41.3&front=page&prox=none&ssid=BenchNet&wait=0', { headers: H });
     const st = tool(['status']);
     ok(/Fleet care \(each helper's last look, L5\): /.test(st.out) && /q3a: 52 C \(thermal 2\) HOT, Wi-Fi -75 dBm weak, 1\.5 GB free LOW, NOT in front: another app, proximity NOT held/.test(st.out) &&
-      /q2a: 38 C \(thermal 0\), Wi-Fi -52 dBm, 41\.3 GB free, the bench page in front, proximity not reported/.test(st.out) && !/BenchNet/.test(st.all),
-      'status: a line of each helper\'s heat, Wi-Fi, storage, the app in front and the proximity override, flagged; never a network\'s name (' + (st.out.match(/Fleet care[^\n]*/) || [''])[0] + ')');
+      /q2a: 38 C, CPU\/GPU 88 C \(thermal 0\) HOT, Wi-Fi -52 dBm, 41\.3 GB free, the bench page in front, proximity not reported/.test(st.out) && !/BenchNet/.test(st.all),
+      'status: a line of each helper\'s heat (HOT from the CPU/GPU reading alone too), Wi-Fi, storage, the app in front and the proximity override, flagged; never a network\'s name (' + (st.out.match(/Fleet care[^\n]*/) || [''])[0] + ')');
   });
   // ---- records the test writes, read back as the tool reads a job's record
   await step('send --trace: the trace job posted for the page job\'s measure step, to the helper beside the page that took it', async () => {

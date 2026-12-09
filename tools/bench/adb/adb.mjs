@@ -200,13 +200,28 @@ export function configFile(env = process.env, plat = process.platform, home = os
   return path.join(base, 'airportnetworks-bench', 'adb.json');
 }
 // (SPEC 26.2: a phone's address under `phone`, beside the headset's at the top)
-export function cfgRaw() { try { const c = JSON.parse(fs.readFileSync(configFile(), 'utf8')); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch { return {}; } }
+// (L5 fix round: { c, bad }: bad when the file is there but does not read as an object, so that no writer puts a near-empty file
+// over it: several helpers under fleet watch share it, and a write is a temporary file renamed over it, never a half-written one)
+export function cfgRead(f = configFile()) {
+  let t;
+  try { t = fs.readFileSync(f, 'utf8'); } catch (e) { return { c: {}, bad: e.code === 'ENOENT' ? '' : e.code || 'unreadable' }; }
+  try { const c = JSON.parse(t); return c && typeof c === 'object' && !Array.isArray(c) ? { c, bad: '' } : { c: {}, bad: 'not an object' }; } catch { return { c: {}, bad: 'not JSON' }; }
+}
+export function cfgRaw() { return cfgRead().c; }
+// the file read again just before a change is merged in; null (said once) when it cannot be read: nothing is written then
+function cfgFresh() {
+  const r = cfgRead();
+  if (!r.bad) return r.c;
+  warn(configFile() + ' could not be read (' + r.bad + '): left as it is, nothing written (fix or remove it by hand).');
+  return null;
+}
 function loadCfg() {
   const r = cfgRaw(), c = O.phone ? r.phone : r;
   return c && typeof c.addr === 'string' && isNet(c.addr) ? c : null;
 }
 function saveCfg(c) {
-  const f = configFile(), raw = cfgRaw();
+  const f = configFile(), raw = cfgFresh();
+  if (!raw) return f;
   const mine = { addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() };
   const all = O.phone ? Object.assign(pickCfg(raw), { phone: mine }) : Object.assign(mine, raw.phone ? { phone: raw.phone } : {});
   if (raw.fleet && typeof raw.fleet === 'object') all.fleet = raw.fleet;   // (L3: the named headsets stay, fleet.mjs's)
@@ -216,7 +231,8 @@ function saveCfg(c) {
 const pickCfg = (r) => (typeof r.addr === 'string' ? { addr: r.addr, serial: r.serial || '', model: r.model || '', at: r.at || '' } : {});
 // forget this device's address (the other's stays); the file goes when nothing is left
 function forgetCfg() {
-  const f = configFile(), raw = cfgRaw();
+  const f = configFile(), raw = cfgFresh();
+  if (!raw) return;
   const rest = O.phone ? pickCfg(raw) : raw.phone ? { phone: raw.phone } : {};
   if (raw.fleet && typeof raw.fleet === 'object') rest.fleet = raw.fleet;   // (L3: the named headsets stay)
   if (Object.keys(rest).length) writeCfg(rest); else if (fs.existsSync(f)) fs.rmSync(f, { force: true });
@@ -227,8 +243,13 @@ export function writeCfg(all) {
   // made before with wider rights)
   fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
   try { fs.chmodSync(path.dirname(f), 0o700); } catch (e) { /* not ours to change (Windows): as it is */ }
-  fs.writeFileSync(f, JSON.stringify(all, null, 2) + '\n', { mode: 0o600 });
-  try { fs.chmodSync(f, 0o600); } catch (e) { /* as above */ }
+  // (L5 fix round: written whole to a file of this process's own, then renamed over the old one, so no other helper ever reads
+  // half a file)
+  const tmp = f + '.tmp-' + process.pid;
+  fs.writeFileSync(tmp, JSON.stringify(all, null, 2) + '\n', { mode: 0o600 });
+  try { fs.chmodSync(tmp, 0o600); } catch (e) { /* as above */ }
+  try { fs.renameSync(tmp, f); }
+  catch (e) { fs.writeFileSync(f, fs.readFileSync(tmp)); fs.rmSync(tmp, { force: true }); }   // (Windows, the file held open elsewhere: in place)
 }
 export const RESTART = 'Wireless adb is off after a restart: plug the cable in once and run: node tools/bench/adb/adb.mjs wireless';
 
@@ -446,8 +467,16 @@ export function parseHeat(text) {
   }
   return any ? out : null;
 }
-// the hottest of CPU, GPU and skin (the battery warms on its charger: said apart)
-export const heatTop = (h) => (h ? [h.cpu, h.gpu, h.skin].filter((x) => x != null).reduce((a, b) => (a == null || b > a ? b : a), null) : null);
+// the hottest of CPU, GPU and skin (the battery warms on its charger: said apart), for a table's cell
+const hottest = (a) => a.filter((x) => x != null).reduce((m, x) => (m == null || x > m ? x : m), null);
+export const heatTop = (h) => (h ? hottest([h.cpu, h.gpu, h.skin]) : null);
+// HOT (SPEC 39.3, the L5 review): the thermal status 2 or more, the skin or the battery at 48 C or more, or the CPU or the GPU at
+// 85 C or more: the chip's own zones read well above 48 C under an ordinary load, so 48 C there would flag every run.
+// Untested on a headset: both lines are guesses until a Quest has been read hot.
+export const HOT = { body: 48, soc: 85 };
+export const heatBody = (h) => (h ? hottest([h.skin, h.battery]) : null);   // (what is sent as heat: the skin or the battery)
+export const heatSoc = (h) => (h ? hottest([h.cpu, h.gpu]) : null);         // (sent as soc)
+export const heatHot = (h) => !!h && ((h.status != null && h.status >= 2) || (heatBody(h) != null && heatBody(h) >= HOT.body) || (heatSoc(h) != null && heatSoc(h) >= HOT.soc));
 export function heatText(h) {
   if (!h) return 'heat unknown (no dumpsys thermalservice)';
   const p = [['CPU', h.cpu], ['GPU', h.gpu], ['skin', h.skin], ['battery', h.battery]].filter(([, v]) => v != null).map(([k, v]) => k + ' ' + v + ' C');
@@ -561,6 +590,8 @@ export function careLines(c, { pageOpen = null, browserName = 'Quest Browser' } 
   return L;
 }
 
+// the minute's looks (fleet care, the proximity override read back): BENCH_ADB_LOOK_MS shortens them for the helper's own test
+const LOOK_MS = Math.max(200, +process.env.BENCH_ADB_LOOK_MS || 60 * 1000);
 // Keeping the headset awake. The commands differ between headset software versions; each entry says where it comes
 // from. None of them changes a stored setting. A command that is refused is said once, and the rest carry on.
 const AWAKE = {
@@ -571,7 +602,7 @@ const AWAKE = {
     { what: 'proximity sensor held as covered', args: ['shell', 'am', 'broadcast', '-a', 'com.oculus.vrpowermanager.prox_close'] },
   ],
   every: 5 * 60 * 1000, // where the build cannot be read back (no "Virtual proximity state"): sent again every five minutes
-  look: 60 * 1000,      // read back every minute (L5): sent again at once when it no longer reads CLOSE, and after a restart
+  look: LOOK_MS,        // read back every minute (L5): sent again at once when it no longer reads CLOSE, and after a restart
   off: [
     // The same power manager: hand the proximity sensor back to the hardware (ends the "automation" state prox_close
     // began). Older system software used com.oculus.vrpowermanager.prox_open for this; automation_disable is the one
@@ -636,7 +667,7 @@ export async function bootIdOf(run = adb) {
 }
 let bootId = '', proxSent = 0, proxBusy = false, proxLast;
 async function proxTick(why, force) {
-  if (!awakeOn || O.phone || proxBusy || LINK.lost) return;
+  if (!awakeOn || O.phone || proxBusy || LINK.lost || (jobBusy() && !force)) return;   // (a job running: the next minute's look)
   proxBusy = true;
   try {
     const b = await bootIdOf();
@@ -1725,7 +1756,7 @@ async function traceStep(st, job) {
   if (O.keep) {
     try {
       fs.mkdirSync(O.keep, { recursive: true });
-      rawFile = path.join(O.keep, job.id + '.trace.json');
+      rawFile = path.join(O.keep, idFile(job, '.trace.json'));
       raw = fs.openSync(rawFile, 'w');
       fs.writeSync(raw, '{"traceEvents":[');
     } catch (e) { keepLost(e); }
@@ -1776,8 +1807,9 @@ async function traceStep(st, job) {
 
 // the cpufreq policies in one line each (policy0 0 1 2 3 / max kHz current kHz); no double quotes in a remote script
 const POLICY_SH = 'for p in /sys/devices/system/cpu/cpufreq/policy*; do read r < $p/related_cpus; read m < $p/cpuinfo_max_freq; read c < $p/scaling_cur_freq; echo ${p##*/} $r / $m $c; done';
-// the kgsl sampler: every 10 ms or so the boot clock (/proc/uptime, the same clock as atrace's) and the files the GPU has,
-// until sec + 3 s have passed on the headset's own clock (it ends by itself if this computer goes away)
+// the kgsl sampler: every 20 ms or so the boot clock (/proc/uptime, the same clock as atrace's: a first real run checks it,
+// SPEC 38.7) and the files the GPU has, until sec + 3 s have passed on the headset's own clock (it ends by itself if this
+// computer goes away). Its own load: one short `sleep` process each turn, about 50 a second, under the label adb shell.
 export function samplerScript(sec, files) {
   const has = (f) => files.includes(f);
   return ['K=' + KGSL, 'read u x < /proc/uptime', 'e=$(( ${u%.*} + ' + (Math.ceil(sec) + 3) + ' ))',
@@ -1785,7 +1817,7 @@ export function samplerScript(sec, files) {
     has('gpubusy') ? 'read b t < $K/gpubusy' : 'b=- t=-',
     has('gpu_busy_percentage') ? 'read p < $K/gpu_busy_percentage' : 'p=-',
     has('gpuclk') ? 'read c < $K/gpuclk' : 'c=-',
-    'p=${p%% *}', 'echo s $u ${b:--} ${t:--} ${p:--} ${c:--}', 'sleep 0.01', 'done'].join('; ');
+    'p=${p%% *}', 'echo s $u ${b:--} ${t:--} ${p:--} ${c:--}', 'sleep 0.02', 'done'].join('; ');
 }
 // a remote command's lines as they come; resolves when it ends ({ ok, err }) or after ms (then it is ended)
 function adbLines(args, onLine, ms) {
@@ -1800,6 +1832,12 @@ function adbLines(args, onLine, ms) {
     ch.on('error', (e) => end({ ok: false, err: e.message }));
     ch.on('close', (code) => end({ ok: code === 0, err: err.trim().split(/\r?\n/)[0] || (code ? 'exit ' + code : '') }));
   });
+}
+// tracing off on the headset and atrace's buffer back to its smallest (its dump thrown away there): '' when it went, else why
+let systracing = false;
+async function atraceStop() {
+  const r = await adb(['shell', 'atrace --async_stop > /dev/null 2>&1'], { timeout: 15000 });
+  return r.ok ? '' : 'which failed: ' + firstLine(r);
 }
 async function systraceStep(st, job) {
   if (O.phone) throw new Error('not on a phone (the Quest\'s helper only)');
@@ -1833,20 +1871,28 @@ async function systraceStep(st, job) {
   // (--keep-traces: the raw text on this computer, a refusal there said in notes, never the step)
   let raw = null, rawFile = '', keepErr = '';
   if (O.keep) {
-    try { fs.mkdirSync(O.keep, { recursive: true }); rawFile = path.join(O.keep, job.id + '.systrace.txt'); raw = fs.openSync(rawFile, 'w'); }
+    try { fs.mkdirSync(O.keep, { recursive: true }); rawFile = path.join(O.keep, idFile(job, '.systrace.txt')); raw = fs.openSync(rawFile, 'w'); }
     catch (e) { keepErr = String(e.message || e); raw = null; rawFile = ''; }
   }
   const keepLine = (l) => { if (raw == null) return; try { fs.writeSync(raw, l + '\n'); } catch (e) { keepErr = String(e.message || e); try { fs.closeSync(raw); } catch {} raw = null; rawFile = ''; } };
-  // (atrace's buffer per CPU in KB: half a megabyte a second, 4 to 16 MB)
-  const kb = Math.max(4096, Math.min(16384, Math.round(sec * 512)));
+  // (atrace's buffer per CPU in KB: half a megabyte a second, 4 to 8 MB, so at most 64 MB on eight CPUs for 30 s)
+  const kb = Math.max(4096, Math.min(8192, Math.round(sec * 512)));
   const t0h = hNow();
   const samp = kfiles.length ? adbLines(['shell', samplerScript(sec, kfiles)], (l) => { red.feedSample(l); keepLine(l); }, (sec + 15) * 1000) : Promise.resolve({ ok: true });
-  const at = await adbLines(['shell', 'atrace', '-t', String(Math.ceil(sec)), '-b', String(kb)].concat(cats), (l) => { red.feedLine(l); keepLine(l); }, (sec + 90) * 1000);
+  let at = null;
+  systracing = true;
+  try { at = await adbLines(['shell', 'atrace', '-t', String(Math.ceil(sec)), '-b', String(kb)].concat(cats), (l) => { red.feedLine(l); keepLine(l); }, (sec + 90) * 1000); }
+  finally {
+    systracing = false;
+    // (a capture that did not end by itself, cut by the timeout or an error: tracing off and the buffer given back on the headset)
+    if (!at || !at.ok) { const st = await atraceStop(); notes.push('atrace did not end by itself: stopped afterwards (atrace --async_stop' + (st ? ', ' + st : '') + ')'); }
+    if (raw != null) { try { fs.closeSync(raw); } catch {} }
+  }
   const t1h = hNow();
   const sr = await samp;
-  if (raw != null) { try { fs.closeSync(raw); } catch {} }
   if (!at.ok && !red.events()) throw new Error('atrace would not trace: ' + (at.err || 'no answer'));
   if (!sr.ok) notes.push('the kgsl sampler stopped early');
+  else if (kfiles.length) notes.push('the kgsl sampler read every 20 ms or so, about 50 short processes a second of its own (adb shell)');
   // (after: which thread is whose, and the heat)
   const psr = await adb(['shell', 'ps', '-A', '-T', '-o', 'USER,PID,PPID,TID,NAME,CMD'], { timeout: 20000 });
   const ps = psr.ok ? parsePs(psr.out) : null;
@@ -1943,7 +1989,7 @@ async function recordStep(st, job) {
   const tried = [], notes = [];
   // (the video stays on this computer: only its name goes into out; the folder made first, so a refusal fails the step
   // before anything records)
-  const name = job.id + '.mp4', file = path.join(recDir(), name);
+  const name = idFile(job, '.mp4'), file = path.join(recDir(), name);
   try { fs.mkdirSync(recDir(), { recursive: true }); } catch (e) { throw new Error('no folder for the video on this computer (' + recDir() + '): ' + (e.message || e)); }
   let got = null, used = null;
   // (auto: screenrecord first since the Quest 3's first run, where it gave 19 MB for 8 s and Meta's capture no file)
@@ -2027,7 +2073,15 @@ const ADB_CMDS = {
     return { onto, from, to, n: v.vrapi ? v.vrapi.n : 0, all: v.vrapi ? v.vrapi.all : null, notes: v.notes };
   },
 };
+// (L5 review: a job id goes into the relay's paths and the kept files' names, so only the relay's own shape is taken)
+export const JOB_ID = /^\d{8}-\d{6}-[a-z0-9]{4}$/;
+const idFile = (job, ext) => { if (!JOB_ID.test(String(job && job.id))) throw new Error('the job id is not a bench job id: nothing is kept under it'); return job.id + ext; };
 async function runAdbJob(job) {
+  if (!job || typeof job.id !== 'string' || !JOB_ID.test(job.id)) { warn('A job whose id is not a bench job id was left alone (nothing run, nothing written).'); return; }
+  jobsOn++;
+  try { await runAdbJobSteps(job); } finally { jobsOn--; }
+}
+async function runAdbJobSteps(job) {
   const steps = Array.isArray(job.steps) ? job.steps : [];
   const hs = job.hs || HS || 'adb';
   const res = { hs, ok: true, why: '', t0: Date.now(), t1: 0, steps: [], report: BAT ? { battery: { level: BAT.level, charging: BAT.charging, plugged: BAT.plugged, tempC: BAT.tempC } } : null };
@@ -2201,6 +2255,7 @@ async function pageRound(press) {
   forget('state');
   pageOk = true;
   const s = q.s;
+  if (s.job) pageJobAt = Date.now();   // (the page runs a job: fleet care waits, L5 review)
   if (s.hs && /^[a-z0-9]{8}$/.test(s.hs)) HS = s.hs;
   sayOnce('phase', phaseLine(s));
   if (s.phase === 'held' && HELD[s.why]) sayOnce('held', HELD[s.why]); else forget('held');
@@ -2331,7 +2386,7 @@ async function reconnect() {
     if (!O.userSerial) O.serial = '';
     const d = await findDevice({ connect: false });
     // (an address that answers with another headset's serial number: that one's lease took the address)
-    if (HW && !O.phone && d.net) {
+    if (HW && !O.phone) {
       const hw = await hwSerial(d.serial);
       if (hw && hw !== HW) { sayOnce('other', d.serial + ' answers with another headset (' + hw + '), not ' + HW + ': looking for ' + HW + ' elsewhere.', true); throw new Fail('another headset'); }
     }
@@ -2367,12 +2422,13 @@ function adopt(d, old) {
 // a new address into adb.json: a named headset's under `fleet` (its serial number checked), else the one address adb.mjs keeps
 function rememberAddr(addr) {
   if (O.name) {
-    const raw = cfgRaw(), f = raw.fleet && raw.fleet[O.name];
+    const raw = cfgFresh(), f = raw && raw.fleet && raw.fleet[O.name];
     if (!f || typeof f !== 'object' || f.serial !== HW) return false;
     f.addr = addr; f.at = new Date().toISOString();
     writeCfg(raw);
     return true;
   }
+  if (cfgRead().bad) { cfgFresh(); return false; }
   const c = loadCfg();
   if (c && c.serial && c.serial !== HW) return false;
   saveCfg({ addr, serial: HW, model: (c && c.model) || '' });
@@ -2418,12 +2474,16 @@ async function batteryTick(force) {
 
 // Fleet care in the watch log (L5, SPEC 39.3): heat, Wi-Fi, storage and the app in front, once a minute; said on start and
 // when a warning comes or goes. The same numbers go to the relay with each ask for a job (SPEC 39.4; never a name).
-let CARE = null, careSaid = null;
+let CARE = null, careSaid = null, frontAt = 0;
+// (L5 review: while a job of this helper's runs, or the page runs one, the minute's looks leave the headset alone: a dumpsys of
+// the activities hitches a frame and would show in a system trace; the next minute after the job looks again)
+let jobsOn = 0, pageJobAt = 0;
+export const FRONT_EVERY = 5 * 60 * 1000;   // dumpsys activity activities at most this often (the heaviest of the looks)
+const jobBusy = () => jobsOn > 0 || Date.now() - pageJobAt < 15000;
 export function careFlags(c, { pageOpen = null } = {}) {
   const f = [];
   if (!c) return f;
-  const top = heatTop(c.heat);
-  if ((c.heat && c.heat.status >= 2) || (top != null && top >= 48)) f.push('HOT: ' + heatText(c.heat) + ' (frame times will suffer; let it cool)');
+  if (heatHot(c.heat)) f.push('HOT: ' + heatText(c.heat) + ' (frame times will suffer; let it cool)');
   if (c.wifi && c.wifi.connected && c.wifi.rssi != null && c.wifi.rssi < -70) f.push('Wi-Fi weak: ' + c.wifi.rssi + ' dBm (pictures and jobs may be cut)');
   if (c.wifi && (!c.wifi.on || !c.wifi.connected)) f.push('Wi-Fi ' + (c.wifi.on ? 'not connected' : 'off'));
   if (c.disk && c.disk.freeGB < 2) f.push('storage LOW: ' + c.disk.freeGB + ' GB free (recordings and captures may fail)');
@@ -2432,8 +2492,10 @@ export function careFlags(c, { pageOpen = null } = {}) {
   return f;
 }
 async function careTick(force) {
-  if (O.phone || LINK.lost) return;
-  const c = await careOf(adb, { browser: O.browser, prox: false });
+  if (O.phone || LINK.lost || jobBusy()) return;
+  const front = !CARE || force || Date.now() - frontAt >= FRONT_EVERY;
+  const c = await careOf(adb, { browser: O.browser, prox: false, front });
+  if (front) frontAt = Date.now(); else c.front = CARE.front;
   c.prox = proxLast;
   CARE = c;
   const pageOpen = P ? true : pageOk, flags = careFlags(c, { pageOpen });
@@ -2448,8 +2510,10 @@ async function careTick(force) {
 // the numbers sent with each ask for a job (SPEC 39.4): fixed words and numbers, never the network's or an app's name
 export function careQuery(c, pageOpen) {
   if (!c) return '';
-  const q = [], top = heatTop(c.heat);
-  if (top != null) q.push('heat=' + Math.round(top));
+  // (heat: the skin or the battery; soc: the CPU or the GPU; the relay's HOT reads them as careFlags does)
+  const q = [], body = heatBody(c.heat), soc = heatSoc(c.heat);
+  if (body != null) q.push('heat=' + Math.round(body));
+  if (soc != null) q.push('soc=' + Math.round(soc));
   if (c.heat && c.heat.status != null) q.push('therm=' + c.heat.status);
   if (c.wifi && c.wifi.connected && c.wifi.rssi != null) q.push('rssi=' + c.wifi.rssi);
   if (c.disk) q.push('free=' + c.disk.freeGB);
@@ -2492,7 +2556,7 @@ async function cmdWatch() {
   setInterval(attachTick, 5000);
   setInterval(linkTick, 5000);
   setInterval(() => { batteryTick(false).catch(() => {}); }, 60000);
-  if (!O.phone) setInterval(() => { careTick(false).catch(() => {}); }, 60000);
+  if (!O.phone) setInterval(() => { careTick(false).catch(() => {}); }, LOOK_MS);
   if (O.phone) setInterval(() => { phoneTick().catch(() => {}); }, 5000);   // (SPEC 26.4: every 5 s)
   for (;;) {
     if (quitting) break;
@@ -2606,7 +2670,8 @@ function quit(code) {
     logcatStop();
     // (a capture the helper started never outlives it: STOP_CAPTURE first, asked twice)
     const stopCap = async () => { if (!capturing) return; const no = await stopCapture(5000); if (no) warn('The capture service would not stop (' + no + '): the headset may still be recording; stop it from its menu.'); else say('Stopped the screen capture this helper started.'); };
-    try { await Promise.race([(async () => { await stopCap(); await awakeStop(); await unforwardAll(); })(), sleep(capturing ? 22000 : 10000)]); } catch {}
+    const stopTrace = async () => { if (systracing) await atraceStop(); };
+    try { await Promise.race([(async () => { await stopCap(); await stopTrace(); await awakeStop(); await unforwardAll(); })(), sleep(capturing ? 22000 : 10000)]); } catch {}
     if (P) P.cdp.close();
     process.exit(code);
   })();
@@ -2619,6 +2684,8 @@ async function main() {
   try { parseArgs(process.argv.slice(2)); } catch (e) { console.error(scrub(e.message)); process.exit(e.code || 1); }
   process.on('SIGINT', () => { if (!stopping) say('Stopping.'); quit(130); });   // (L3: once, when Ctrl+C reaches a fleet helper twice, from the console and from fleet watch)
   process.on('SIGTERM', () => quit(143));
+  // (L5 review: a closed terminal, or on Windows its window closed, puts the proximity override back as Ctrl+C does)
+  process.on('SIGHUP', () => quit(129));
   if (process.platform === 'win32') process.on('SIGBREAK', () => quit(130));
   process.on('uncaughtException', (e) => { warn('Error: ' + (e && e.message || e)); quit(1); });
   process.on('unhandledRejection', (e) => { warn('Error: ' + (e && e.message || e)); quit(1); });

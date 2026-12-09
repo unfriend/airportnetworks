@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Fail, adbRaw, useAdb, listDevices, connectQuiet, settle, hwSerial, isNet, isQuest, modelName, parseSockets, parseBattery, parsePower,
-  parseWifiIp, pressPoint, Cdp, cfgRaw, writeCfg, configFile, devshot, nameWhy, parseMdns, mdnsHas, mdnsList, connectType,
+  parseWifiIp, pressPoint, Cdp, cfgRead, writeCfg, configFile, devshot, nameWhy, parseMdns, mdnsHas, mdnsList, connectType,
   careOf, careFlags, heatTop, parseProx, parsePackage, parseWifi } from './adb.mjs';
 // (L5: adb's mDNS moved into adb.mjs, so a single helper finds its headset again by itself; the test still imports them here)
 export { parseMdns, mdnsHas };
@@ -42,9 +42,10 @@ Several headsets at once, each by a name (a letter, then up to 15 letters, digit
                                the app in front, the page's bench id and release, its session, its room and line-up when a
                                room page is open
   preflight [<name ...>|all] [--fix] [--ssid <name>]   a bench day's settings on each, one table and a line per problem:
-                               Do Not Disturb, the screen timeout, battery saver, Quest Browser's camera permission, the
-                               proximity override, the Wi-Fi network (against --ssid, else the same on all), Quest
-                               Browser's version (the same on all), the guardian (read only); --fix sets the first five
+                               Do Not Disturb (off), the media volume (about 30 %, not muted), the screen timeout,
+                               battery saver, Quest Browser's camera permission, the proximity override, the Wi-Fi network
+                               (against --ssid, else the same on all), Quest Browser's version (the same on all), the
+                               guardian (read only); --fix sets the first six, each read back
   shot [<name ...>|all] [--out <dir>]   a capture of each at once (Meta's capture service, else screencap), saved in a
                                folder with index.html, a contact sheet with each name, time and line-up
   lu [<name ...>|all] [--json] each page's line-up, read over DevTools (works when its room connection is lost)
@@ -121,9 +122,16 @@ export function fleetOf(raw) {
   for (const [n, v] of Object.entries(f)) if (!nameWhy(n) && v && typeof v.addr === 'string' && typeof v.serial === 'string') out[n] = v;
   return out;
 }
-const fleetCfg = () => fleetOf(cfgRaw());
-function saveFleet(fl) {
-  const raw = cfgRaw();
+// (L5 fix round: a file there that does not read stops a fleet command before it guesses the names or writes anything)
+const cfgBad = (bad) => new Fail(configFile() + ' could not be read (' + bad + '): left as it is, nothing written; fix or remove it by hand.');
+const fleetCfg = () => { const r = cfgRead(); if (r.bad) throw cfgBad(r.bad); return fleetOf(r.c); };
+// the names changed ({ name: its record, or null to forget it }) merged into the file as it is now: read again just before, so a
+// helper's new address written meanwhile stays; a file there that does not read is never written over (L5 fix round)
+function saveFleet(patch) {
+  const r = cfgRead();
+  if (r.bad) throw cfgBad(r.bad);
+  const raw = r.c, fl = raw.fleet && typeof raw.fleet === 'object' && !Array.isArray(raw.fleet) ? raw.fleet : {};
+  for (const [n, v] of Object.entries(patch)) { if (v) fl[n] = v; else delete fl[n]; }
   if (Object.keys(fl).length) raw.fleet = fl; else delete raw.fleet;
   writeCfg(raw);
 }
@@ -154,16 +162,16 @@ async function reach(names, { connect = true } = {}) {
   const lost = connect ? items.filter((it) => it.rec.addr && !readyAt(it.rec.addr)) : [];
   if (lost.length) {
     const md = await mdnsList();
-    let moved = false;
+    const moved = {};
     for (const it of lost) {
       const e = md.find((m) => mdnsHas(m, it.rec.serial) && connectType(m.type) && m.addr !== it.rec.addr);
       if (!e) continue;
       const c = await connectQuiet(e.addr, 6000);
       if (!c.ok) continue;
       it.note = 'found again at ' + e.addr + ' (was ' + it.rec.addr + '; remembered)';
-      fl[it.name].addr = e.addr; fl[it.name].at = new Date().toISOString(); moved = true;
+      fl[it.name].addr = e.addr; fl[it.name].at = new Date().toISOString(); moved[it.name] = fl[it.name];
     }
-    if (moved) { saveFleet(fl); all = await listDevices(); }
+    if (Object.keys(moved).length) { saveFleet(moved); all = await listDevices(); }
   }
   const ready = all.filter((d) => d.state === 'device');
   const addrs = new Set(items.map((it) => it.rec.addr));
@@ -327,7 +335,7 @@ async function remember(n, e, addr, how) {
   const fl = fleetCfg();
   nameFree(fl, n, hw);
   fl[n] = { addr, serial: hw, model: modelName(e), how, at: new Date().toISOString() };
-  saveFleet(fl);
+  saveFleet({ [n]: fl[n] });
   say(n + ': ' + [fl[n].model, hw].filter(Boolean).join(', ') + ', answers at ' + addr + ' (remembered in ' + configFile() + ').');
   return 0;
 }
@@ -395,7 +403,7 @@ async function cmdForget() {
   if (!fl[n] || F.args.length !== 1) throw new Fail('Usage: fleet forget <name> (named: ' + (Object.keys(fl).sort().join(', ') || 'none') + ').');
   const r = fl[n];
   delete fl[n];
-  saveFleet(fl);
+  saveFleet({ [n]: null });
   if (r.addr && (await listDevices().catch(() => [])).some((d) => d.serial === r.addr)) await adbRaw(['disconnect', r.addr], { timeout: 5000 });
   say('Forgot ' + label(n, r) + ' at ' + r.addr + '. The headset is left as it is (its adb goes back to the cable after its next restart).');
   return 0;
@@ -417,12 +425,13 @@ async function cmdList() {
   const rows = await Promise.all(R.items.map(async (it) => Object.assign({ it }, it.d ? await look(it.d) : {})).concat(R.others.map(async (d) => Object.assign({ it: { name: '', d, rec: null } }, await look(d)))));
   await unforward();
   const out = rows.map(({ it, bat, awake, lu, care }) => {
-    const x = lu && lu.x, w = luWords(x), d = it.d, c = care || {}, top = heatTop(c.heat);
+    // (the hottest reading named by its kind: HOT itself is careFlags' own rule, SPEC 39.3)
+    const x = lu && lu.x, w = luWords(x), d = it.d, c = care || {}, top = heatTop(c.heat), kind = top == null ? '' : top === c.heat.cpu ? 'CPU' : top === c.heat.gpu ? 'GPU' : 'skin';
     const pageOpen = lu ? !lu.why : null;
     return { name: it.name || '', serial: d ? d.hw || d.serial : it.rec.serial, model: d ? modelName(d) || (it.rec && it.rec.model) : it.rec.model,
       reached: d ? (d.net ? 'Wi-Fi ' + d.serial : 'cable') : 'NOT REACHED', battery: bat ? bat.level + ' %' + (bat.charging ? ', charging' : bat.full ? ', full' : '') : '', awake: awake || '',
       bench: x ? x.hs : '', release: x ? x.rel : '', session: x ? x.xr || 'none' : '', room: w.room, lined: x && x.code ? w.lined + (w.how ? ' (' + w.how + ')' : '') : '',
-      heat: top != null ? top + ' C' + (c.heat.status ? ' (thermal ' + c.heat.status + ')' : '') : c.heat && c.heat.status != null ? 'thermal ' + c.heat.status : '',
+      heat: top != null ? top + ' C ' + kind + (c.heat.status ? ' (thermal ' + c.heat.status + ')' : '') : c.heat && c.heat.status != null ? 'thermal ' + c.heat.status : '',
       wifi: !c.wifi ? '' : !c.wifi.on ? 'off' : !c.wifi.connected ? 'not connected' : (c.wifi.ssid ? '"' + c.wifi.ssid + '" ' : '') + (c.wifi.rssi != null ? c.wifi.rssi + ' dBm' : ''),
       free: c.disk ? c.disk.freeGB + ' GB' : '',
       front: !c.front ? '' : !c.front.front ? 'shell only' : c.front.front === BROWSER ? (pageOpen === false ? 'Quest Browser, no bench page' : 'Quest Browser') : 'NOT: ' + c.front.front,
@@ -602,40 +611,88 @@ const vnum = (v) => String(v || '').split(/[.\-+]/).map((x) => +x || 0);
 const vcmp = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
 // the most common value (ties: the newest version, or the first)
 const usual = (vals, cmp) => { const n = new Map(); for (const v of vals) if (v) n.set(v, (n.get(v) || 0) + 1); return [...n.entries()].sort((a, b) => b[1] - a[1] || (cmp ? cmp(b[0], a[0]) : 0))[0]?.[0] || ''; };
-// one headset's settings: each { v (what it reads), ok (true, false, or null when unknown), say (the cell) }
+// The media volume (STREAM_MUSIC, stream 3; the owner, 9 December 2026: "Do Not Disturb — i think this caused me a lot of
+// issues with no sound in the past, so better make sure all the quests play sound and are on about 30% volume if possible"):
+// `cmd media_session volume --stream 3 --get` says "volume is 5 in range [0..15]" (Android 10: `media volume`); dumpsys audio's
+// STREAM_MUSIC block says whether it is muted (getStreamVolume says 0 while muted, so the index kept under the mute is
+// dumpsys's: the speaker's, else streamVolume, else the default device's), and its range where the command says nothing.
+// { v, min, max, muted (null when not said) } or null. Untested on a headset: the two formats are AOSP's (SPEC 39.5).
+export function parseVolume(get, dump) {
+  const g = String(get || '').match(/volume is (\d+) in range \[(\d+)\.\.(\d+)\]/);
+  const blk = (String(dump || '').split(/^- STREAM_MUSIC:[^\S\n]*$/m)[1] || '').split(/^- STREAM_/m)[0];
+  const n = (re) => { const m = blk.match(re); return m ? +m[1] : null; };
+  const mu = blk.match(/^\s*Muted: (true|false)/m), mc = n(/Mute count: (\d+)/);
+  const muted = mu ? mu[1] === 'true' : mc != null ? mc > 0 : null;
+  const dIx = n(/\(speaker\): (\d+)/) ?? n(/streamVolume:\s*(\d+)/) ?? n(/\(default\): (\d+)/);
+  const min = g ? +g[2] : n(/^\s*Min: (\d+)/m) ?? 0, max = g ? +g[3] : n(/^\s*Max: (\d+)/m);
+  const v = g && !(muted && +g[1] === 0 && dIx != null) ? +g[1] : dIx;
+  return v == null || max == null || !(max > min) ? null : { v, min, max, muted };
+}
+export const VOL_FINE = [20, 45];   // per cent of the range: fine; --fix sets round(0.3 x max), at least 1
+const word = (r) => (r.ok ? String(r.out).trim() : null);
+// each setting's own read (the fix reads its one key back after each try): { v (what it reads), ok (true, false, or null when
+// unknown), say (the cell) }
+const PF_READ = {
+  dnd: async (sh) => {
+    const z = word(await sh(['settings', 'get', 'global', 'zen_mode'])), zi = /^\d+$/.test(z || '') ? +z : z === 'null' ? 0 : null;
+    return { v: zi, ok: zi == null ? null : zi === 0, say: zi == null ? 'unknown' : zi ? 'ON' : 'off' };
+  },
+  vol: async (sh) => {
+    const [g0, d] = await Promise.all([sh(['cmd', 'media_session', 'volume', '--stream', '3', '--get']), sh(["dumpsys audio | grep -A 12 -E '^- STREAM_MUSIC:'"], 15000)]);
+    const g = g0.ok && /volume is \d+ in range/.test(g0.out) ? g0 : await sh(['media', 'volume', '--stream', '3', '--get']);
+    const p = parseVolume(g.ok ? g.out : '', d.ok ? d.out : '');
+    if (!p) return { v: null, ok: null, say: 'unknown' };
+    const pct = Math.round((p.v - p.min) / (p.max - p.min) * 100), fine = pct >= VOL_FINE[0] && pct <= VOL_FINE[1];
+    return { v: Object.assign(p, { pct, target: Math.max(p.min, 1, Math.round(0.3 * p.max)) }), ok: !p.muted && fine,
+      say: (p.muted ? 'MUTED, ' : '') + p.v + '/' + p.max + ' (' + pct + ' %' + (p.muted ? '' : pct < VOL_FINE[0] ? ', LOW' : pct > VOL_FINE[1] ? ', LOUD' : '') + ')' };
+  },
+  timeout: async (sh) => {
+    const t = word(await sh(['settings', 'get', 'system', 'screen_off_timeout'])), ti = /^\d+$/.test(t || '') ? +t : null;
+    return { v: ti, ok: ti == null ? null : ti >= 3600000, say: ti == null ? 'unknown' : ti >= 3600000 ? Math.round(ti / 60000) + ' min' : Math.round(ti / 1000) + ' s (SHORT)' };
+  },
+  saver: async (sh) => {
+    const l = word(await sh(['settings', 'get', 'global', 'low_power'])), li = /^\d$/.test(l || '') ? +l : l === 'null' ? 0 : null;
+    return { v: li, ok: li == null ? null : li === 0, say: li == null ? 'unknown' : li ? 'ON' : 'off' };
+  },
+  prox: async (sh) => {
+    const r = await sh(['dumpsys', 'vrpowermanager']), prox = r.ok ? parseProx(r.out) : null;
+    return { v: prox, ok: prox == null ? null : prox === 'CLOSE', say: prox == null ? 'not reported' : prox === 'CLOSE' ? 'held' : prox + ' (not held)' };
+  },
+};
+// one headset's settings, each as PF_READ gives it
 export async function pfRead(run) {
   const sh = (args, ms = 10000) => run(['shell'].concat(args), { timeout: ms });
-  const [zen, sot, lp, pk, gp, vp, wf] = await Promise.all([
-    sh(['settings', 'get', 'global', 'zen_mode']), sh(['settings', 'get', 'system', 'screen_off_timeout']), sh(['settings', 'get', 'global', 'low_power']),
-    sh(['dumpsys', 'package', BROWSER], 20000), sh(['getprop', 'debug.oculus.guardian_pause']), sh(['dumpsys', 'vrpowermanager']), sh(['cmd', 'wifi', 'status']),
+  const [dnd, vol, timeout, saver, prox, pk, gp, wf] = await Promise.all([
+    PF_READ.dnd(sh), PF_READ.vol(sh), PF_READ.timeout(sh), PF_READ.saver(sh), PF_READ.prox(sh),
+    sh(['dumpsys', 'package', BROWSER], 20000), sh(['getprop', 'debug.oculus.guardian_pause']), sh(['cmd', 'wifi', 'status']),
   ]);
-  const word = (r) => (r.ok ? String(r.out).trim() : null);
-  const z = word(zen), t = word(sot), l = word(lp), g = word(gp), pkg = pk.ok ? parsePackage(pk.out) : null, prox = vp.ok ? parseProx(vp.out) : null;
+  const g = word(gp), pkg = pk.ok ? parsePackage(pk.out) : null;
   let wifi = wf.ok ? parseWifi(wf.out) : null;
   if (!wifi) { const d = await sh(["dumpsys wifi | grep -m 4 -E 'Wi-Fi is|Wifi is|mWifiInfo'"]); wifi = d.ok ? parseWifi(d.out) : null; }
-  const zi = /^\d+$/.test(z || '') ? +z : z === 'null' ? 0 : null, ti = /^\d+$/.test(t || '') ? +t : null, li = /^\d$/.test(l || '') ? +l : l === 'null' ? 0 : null;
   const cam = pkg ? CAMERA.filter((c) => c in pkg.perms) : [];
   return {
-    dnd: { v: zi, ok: zi == null ? null : zi !== 0, say: zi == null ? 'unknown' : zi ? 'on' : 'OFF' },
-    timeout: { v: ti, ok: ti == null ? null : ti >= 3600000, say: ti == null ? 'unknown' : ti >= 3600000 ? Math.round(ti / 60000) + ' min' : Math.round(ti / 1000) + ' s (SHORT)' },
-    saver: { v: li, ok: li == null ? null : li === 0, say: li == null ? 'unknown' : li ? 'ON' : 'off' },
+    dnd, vol, timeout, saver,
     camera: { v: cam, ok: !pkg ? null : cam.length ? cam.every((c) => pkg.perms[c]) : null,
       say: !pkg ? 'unknown (no ' + BROWSER + ')' : !cam.length ? 'not asked for' : cam.map((c) => c.split('.').pop() + (pkg.perms[c] ? '' : ' NOT granted')).join(', ') },
-    prox: { v: prox, ok: prox == null ? null : prox === 'CLOSE', say: prox == null ? 'not reported' : prox === 'CLOSE' ? 'held' : prox + ' (not held)' },
+    prox,
     wifi: { v: wifi, ok: null, say: !wifi ? 'unknown' : !wifi.on ? 'OFF' : !wifi.connected ? 'NOT connected' : (wifi.ssid ? '"' + wifi.ssid + '"' : '(hidden name)') + (wifi.rssi != null ? ' ' + wifi.rssi + ' dBm' : '') },
     browser: { v: pkg ? pkg.version : '', ok: null, say: pkg ? pkg.version || '?' : 'NOT installed' },
     guardian: { v: g, ok: null, say: g == null || g === '' ? 'not reported' : g === '1' || g === 'true' ? 'paused' : 'on' },
   };
 }
-// the fixes (--fix): each a list of tries, the first that the headset takes; the guardian, the Wi-Fi and the browser's version
-// are never written
+// the fixes (--fix): each a list of tries, in order, until the key reads right; the guardian, the Wi-Fi and the browser's version
+// are never written, and Do Not Disturb is only ever switched off (the owner's rule above)
 const PF_FIX = {
-  dnd: [['cmd', 'notification', 'set_dnd', 'on'], ['settings', 'put', 'global', 'zen_mode', '1']],
-  timeout: [['settings', 'put', 'system', 'screen_off_timeout', String(FOUR_H)]],
-  saver: [['cmd', 'power', 'set-mode', '0'], ['settings', 'put', 'global', 'low_power', '0']],
-  prox: [['am', 'broadcast', '-a', 'com.oculus.vrpowermanager.prox_close']],
+  dnd: () => [['cmd', 'notification', 'set_dnd', 'off'], ['settings', 'put', 'global', 'zen_mode', '0']],
+  // (a volume of 1 or more also unmutes the stream: AudioService's own rule for setStreamVolume)
+  vol: (cur) => [['cmd', 'media_session', 'volume', '--stream', '3', '--set', String(cur.v.target)], ['media', 'volume', '--stream', '3', '--set', String(cur.v.target)]],
+  timeout: () => [['settings', 'put', 'system', 'screen_off_timeout', String(FOUR_H)]],
+  saver: () => [['cmd', 'power', 'set-mode', '0'], ['settings', 'put', 'global', 'low_power', '0']],
+  prox: () => [['am', 'broadcast', '-a', 'com.oculus.vrpowermanager.prox_close']],
 };
-const PF_WHAT = { dnd: 'Do Not Disturb', timeout: 'the screen timeout', saver: 'battery saver', camera: "Quest Browser's camera permission", prox: 'the proximity override', wifi: 'the Wi-Fi network', browser: "Quest Browser's version", guardian: 'the guardian' };
+// a try the headset refused by its words (a missing command or service, an exception, a usage text); anything else is read back
+export const PF_REFUSED = /^\s*(?:Exception\b|Error:|Security exception|java\.lang\.\w+|Unknown command|usage:)|: (?:not found|inaccessible or not found)\s*$|Can't find service/im;
+const PF_WHAT = { dnd: 'Do Not Disturb', vol: 'the media volume', timeout: 'the screen timeout', saver: 'battery saver', camera: "Quest Browser's camera permission", prox: 'the proximity override', wifi: 'the Wi-Fi network', browser: "Quest Browser's version", guardian: 'the guardian' };
 async function cmdPreflight() {
   const fl = fleetCfg(), names = namesOf(F.args, fl);
   if (!names.length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet add <name>.', 3);
@@ -643,9 +700,15 @@ async function cmdPreflight() {
   const rows = await Promise.all(R.items.filter((it) => it.d).map(async (it) => {
     const run = runOf(it.d), r = await pfRead(run), fixed = [];
     if (F.fix) {
-      for (const k of ['dnd', 'timeout', 'saver', 'prox']) {
+      const sh = (args, ms = 10000) => run(['shell'].concat(args), { timeout: ms });
+      for (const k of ['dnd', 'vol', 'timeout', 'saver', 'prox']) {
         if (r[k].ok !== false) continue;
-        for (const args of PF_FIX[k]) { const x = await run(['shell'].concat(args), { timeout: 10000 }); if (x.ok && !/Exception|Error|Unknown|not found|usage:/i.test(x.out + ' ' + x.err)) break; }
+        // (each try read back: the next only when the headset refused it or the key still reads wrong)
+        for (const args of PF_FIX[k](r[k])) {
+          const x = await sh(args);
+          if (!x.ok || PF_REFUSED.test(x.out + '\n' + x.err)) continue;
+          if ((await PF_READ[k](sh)).ok) break;
+        }
         fixed.push(k);
       }
       if (r.camera.ok === false) { for (const c of r.camera.v) await run(['shell', 'pm', 'grant', BROWSER, c], { timeout: 10000 }); fixed.push('camera'); }
@@ -662,12 +725,12 @@ async function cmdPreflight() {
     x.r.wifi.ok = !w ? null : w.on && w.connected && (!ssid || w.ssid === ssid);
     x.r.browser.ok = !x.r.browser.v ? false : rows.length < 2 ? true : x.r.browser.v === ver;
   }
-  const keys = ['dnd', 'timeout', 'saver', 'camera', 'prox', 'wifi', 'browser', 'guardian'];
+  const keys = ['dnd', 'vol', 'timeout', 'saver', 'camera', 'prox', 'wifi', 'browser', 'guardian'];
   const cell = (x, k) => x.r[k].say + (x.fixed.includes(k) ? (x.r[k].ok ? ' (fixed)' : ' (fix refused)') : '');
   if (F.json) {
     console.log(JSON.stringify(rows.map((x) => ({ name: x.name, address: x.d.serial, fixed: x.fixed, ...Object.fromEntries(keys.map((k) => [k, { ok: x.r[k].ok, say: x.r[k].say }])) })), null, 2));
   } else {
-    console.log(table(['name', 'Do Not Disturb', 'screen timeout', 'battery saver', 'camera', 'proximity', 'Wi-Fi', 'Quest Browser', 'guardian'], rows.map((x) => [x.name, ...keys.map((k) => cell(x, k))])));
+    console.log(table(['name', 'Do Not Disturb', 'volume', 'screen timeout', 'battery saver', 'camera', 'proximity', 'Wi-Fi', 'Quest Browser', 'guardian'], rows.map((x) => [x.name, ...keys.map((k) => cell(x, k))])));
   }
   // a clear line per problem, with what fixes it
   let left = 0;
@@ -675,7 +738,8 @@ async function cmdPreflight() {
   for (const x of rows) {
     const n = x.name, r = x.r;
     const bad = (k, m) => { left++; line(n + ': ' + m); };
-    if (r.dnd.ok === false) bad('dnd', 'Do Not Disturb is off: a notification may cover the page or take the focus. ' + (F.fix ? 'The headset refused to switch it on: switch it on in its quick settings.' : '--fix switches it on.'));
+    if (r.dnd.ok === false) bad('dnd', "Do Not Disturb is on: it has silenced the headsets before (the owner's rule: off on every headset). " + (F.fix ? 'The headset kept it on: switch it off in its quick settings.' : '--fix switches it off.'));
+    if (r.vol.ok === false) bad('vol', 'the media volume is ' + r.vol.say + ': ' + (r.vol.v.muted ? 'muted, ' : r.vol.v.pct < VOL_FINE[0] ? 'too low, ' : 'too loud, ') + "the narration and sounds may not be heard as meant (the owner's rule: about 30 %). " + (F.fix ? 'The headset kept it: set it with the volume buttons to about a third.' : '--fix sets it to ' + r.vol.v.target + ' of ' + r.vol.v.max + (r.vol.v.muted ? ' and unmutes it' : '') + '.'));
     if (r.timeout.ok === false) bad('timeout', 'the screen timeout is ' + r.timeout.say.replace(' (SHORT)', '') + ': an unworn headset may sleep mid-run. ' + (F.fix ? 'The headset kept it: set it to the longest in its settings (Display, or Power).' : '--fix sets it to 4 hours.'));
     if (r.saver.ok === false) bad('saver', 'battery saver is on: it slows the CPU and GPU, so frame times are not comparable. ' + (F.fix ? 'The headset kept it on: switch it off in its settings (Battery).' : '--fix switches it off.'));
     if (r.camera.ok === false) bad('camera', "Quest Browser lacks its camera permission (" + r.camera.say + '): passthrough may stay black. ' + (F.fix ? 'pm grant was refused: allow it in Settings, Apps, Quest Browser, Permissions.' : '--fix grants it (pm grant).'));

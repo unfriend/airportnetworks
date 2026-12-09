@@ -106,8 +106,10 @@ const line = (t, body, tag = 'VrApi') => (t / 1000).toFixed(3).padStart(15, ' ')
 // nothing held), old (Android 10, a Quest 2's older build: no cmd wifi status, no set_dnd, no set-mode), wifi ({ ssid, rssi,
 // mbps, mhz } or 'off'), freeKB, front ('browser', 'shell' or an app's package), browser (Quest Browser's versionName or ''
 // when not installed), cam ('granted', 'denied' or 'none': not asked for), guardian (debug.oculus.guardian_pause), noatrace,
-// zen, timeout, saver (their first values). S: what a command changed (saved by save()): zen, timeout, saver, cam, prox,
-// proxBoot. The system trace's text, the kgsl sampler's lines and ps come from $SHIM_DIR/systrace.txt, kgsl.txt and ps.txt.
+// atraceExit (atrace -t's exit code), zen, timeout, saver (their first values), vol, volMax (the media volume and its range's top, 5 of 15 unless said), muted,
+// novol (a build that answers neither the volume command nor dumpsys audio). S: what a command changed (saved by save()): zen,
+// timeout, saver, vol, muted, cam, prox, proxBoot. An old build has no `cmd media_session`, only `media volume`, and dumpsys
+// audio's older "Mute count". The system trace's text, the kgsl sampler's lines and ps come from $SHIM_DIR/systrace.txt, kgsl.txt and ps.txt.
 const BOOT0 = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed';
 const SECRET = 'com.secret.other';   // (an app the owner has: its name must never reach the relay)
 async function careReply(a, D, S, save) {
@@ -163,7 +165,21 @@ async function careReply(a, D, S, save) {
     if (a[2] === 'get') { const x = v(k); return done((x == null ? 'null' : String(x)) + '\n'); }
     S[k] = /^\d+$/.test(a[5] || '') ? +a[5] : a[5]; await save(); return done('');
   }
-  if (c === 'shell cmd notification set_dnd on') { if (D.old) return done('Unknown command: set_dnd\n', 255); S.zen = 1; await save(); return done(''); }
+  if (c === 'shell cmd notification set_dnd on' || c === 'shell cmd notification set_dnd off') { if (D.old) return done('Unknown command: set_dnd\n', 255); S.zen = a[4] === 'on' ? 1 : 0; await save(); return done(''); }
+  // the media volume (stream 3): `cmd media_session volume` (an old build: `media volume` only) and dumpsys audio's block
+  if ((a[1] === 'cmd' && a[2] === 'media_session' && a[3] === 'volume') || (a[1] === 'media' && a[2] === 'volume')) {
+    if (D.novol || (D.old && a[1] === 'cmd')) return a[1] === 'cmd' ? done("cmd: Can't find service: media_session\n", 255) : done('/system/bin/sh: media: inaccessible or not found\n', 127);
+    const mx = D.volMax || 15, i = a.indexOf('--set');
+    if (i > 0 && /^\d+$/.test(a[i + 1] || '')) { S.vol = +a[i + 1]; if (S.vol > 0) S.muted = false; await save(); return done('[V] will set volume to index=' + S.vol + '\n[V] Connecting to AudioService\n'); }
+    if (a.includes('--get')) return done('[V] will get volume\n[V] Connecting to AudioService\n[V] volume is ' + (v('muted') ? 0 : v('vol') ?? 5) + ' in range [0..' + mx + ']\n');
+    return done('usage: media volume [options]\n', 1);
+  }
+  if (c.startsWith('shell dumpsys audio |')) {
+    if (D.novol) return done('', 1);
+    const mx = D.volMax || 15, x = v('vol') ?? 5, mu = !!v('muted');
+    return done('- STREAM_MUSIC:\n' + (D.old ? '   Mute count: ' + (mu ? 1 : 0) : '   Muted: ' + mu + '\n   Muted Internally: false') + '\n   Min: 0\n   Max: ' + mx + '\n   streamVolume:' + (mu ? 0 : x) +
+      '\n   Current: 2 (speaker): ' + x + ', 4000000 (usb_headset): 3, 40000000 (default): 9\n   Devices: speaker\n--\n- STREAM_ALARM:\n   Muted: false\n   Min: 1\n   Max: 7\n   streamVolume:6\n');
+  }
   if (c === 'shell cmd power set-mode 0') { if (D.old) return done('Unknown command: set-mode\n', 255); S.saver = 0; await save(); return done(''); }
   if (c === 'shell dumpsys package com.oculus.browser') {
     if (D.browser === '') return done('Unable to find package: com.oculus.browser\n');
@@ -187,8 +203,9 @@ async function careReply(a, D, S, save) {
   if (a[1] === 'atrace' && a[2] === '-t') {
     fs.appendFileSync(path.join(dir, 'atrace.log'), JSON.stringify(a.slice(1)) + '\n');
     await new Promise((r) => setTimeout(r, Math.min(2, +a[3] || 1) * 1000));
-    return done(file('systrace.txt') || 'capturing trace... done\nTRACE:\n');
+    return done(file('systrace.txt') || 'capturing trace... done\nTRACE:\n', D.atraceExit || 0);   // (atraceExit: an atrace that ends with an error)
   }
+  if (c === 'shell atrace --async_stop > /dev/null 2>&1') { fs.appendFileSync(path.join(dir, 'atrace.log'), JSON.stringify(['atrace', '--async_stop']) + '\n'); return done(''); }
   if (c === 'shell ls /sys/class/kgsl/kgsl-3d0') return done('available_frequencies\ndevfreq\ngpu_busy_percentage\ngpubusy\ngpuclk\nmax_gpuclk\nthermal_pwrlevel\n');
   if (c.startsWith('shell for p in /sys/devices/system/cpu/cpufreq/policy*')) return done('policy0 0 1 2 3 / 2016000 1785600\npolicy4 4 5 6 7 / 2841600 2016000\n');
   if (sh && /kgsl-3d0/.test(c) && /while/.test(c)) {
@@ -209,13 +226,13 @@ async function careReply(a, D, S, save) {
 // (metacam's TAKE_SCREENSHOT or screencap) takes 1.5 s and is written to fleet-shots.jsonl with its start and end.
 const FLEET = [
   { hw: '2G0YC1ZF8B0123', model: 'Quest_3', product: 'eureka', ip: '192.168.1.31', bat: { level: 87, status: 2, ac: true, usb: false, temp: 312 }, metacam: true,
-    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000031', heat: [41.5, 39.0, 33.1, 30.2], wifi: { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 }, freeKB: 43300000, front: 'browser', zen: 0, timeout: 14400000, saver: 0, browser: '39.2.0.10.65', cam: 'granted', guardian: '0' } },
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000031', heat: [41.5, 39.0, 33.1, 30.2], wifi: { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 }, freeKB: 43300000, front: 'browser', zen: 0, vol: 5, timeout: 14400000, saver: 0, browser: '39.2.0.10.65', cam: 'granted', guardian: '0' } },
   { hw: '2G0YC1ZF8B0456', model: 'Quest_3', product: 'eureka', ip: '192.168.1.32', bat: { level: 64, status: 3, ac: false, usb: false, temp: 330 }, metacam: true,
-    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000032', heat: [52.5, 50.0, 34.0, 33.0], status: 2, wifi: { ssid: 'BenchNet', rssi: -61, mbps: 866, mhz: 5500 }, freeKB: 12600000, front: 'browser', zen: 1, timeout: 15000, saver: 1, browser: '39.2.0.10.65', cam: 'denied', guardian: '1' } },
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000032', heat: [52.5, 50.0, 34.0, 33.0], status: 2, wifi: { ssid: 'BenchNet', rssi: -61, mbps: 866, mhz: 5500 }, freeKB: 12600000, front: 'browser', zen: 1, vol: 1, timeout: 15000, saver: 1, browser: '39.2.0.10.65', cam: 'denied', guardian: '1' } },
   { hw: '1WMHH81A2B0001', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.33', bat: { level: 41, status: 3, ac: false, usb: false, temp: 305 }, metacam: false,
-    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000033', heat: [38.0, null, 30.5, null], noprox: true, old: true, wifi: { ssid: 'Guest', rssi: -74, mbps: 433, mhz: 5745 }, freeKB: 1572864, front: 'shell', zen: 1, timeout: 3600000, saver: 0, browser: '39.2.0.10.65', cam: 'none', guardian: '' } },
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000033', heat: [38.0, null, 30.5, null], noprox: true, old: true, wifi: { ssid: 'Guest', rssi: -74, mbps: 433, mhz: 5745 }, freeKB: 1572864, front: 'shell', zen: 1, vol: 15, timeout: 3600000, saver: 0, browser: '39.2.0.10.65', cam: 'none', guardian: '' } },
   { hw: '1WMHH81A2B0002', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.34', bat: { level: 15, status: 3, ac: false, usb: false, temp: 340 }, metacam: true, wd: true,
-    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000034', heat: [40.0, 37.5, 34.0, 31.0], wifi: { ssid: 'BenchNet', rssi: -58, mbps: 866, mhz: 5180 }, freeKB: 20971520, front: SECRET, zen: 1, timeout: 14400000, saver: 0, browser: '38.1.0.7.52', cam: 'granted', guardian: '' } },
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000034', heat: [40.0, 37.5, 34.0, 31.0], wifi: { ssid: 'BenchNet', rssi: -58, mbps: 866, mhz: 5180 }, freeKB: 20971520, front: SECRET, zen: 1, vol: 6, muted: true, timeout: 14400000, saver: 0, browser: '38.1.0.7.52', cam: 'granted', guardian: '' } },
 ];
 // a device's dumpsys thermalservice: its status and temperatures (cpu, gpu, battery, skin; null: not listed)
 const thermalText = (status, h) => 'IsStatusOverride: false\nThermal Status: ' + (status || 0) + '\nCached temperatures:\n' +

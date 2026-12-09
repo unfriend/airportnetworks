@@ -2,12 +2,13 @@
 // files, reduced on the helper's computer to numbers whose names come from a fixed list: no arguments, addresses or
 // strings of the headset's go to the relay. Pure (no adb, no files): adb.mjs runs the capture and feeds the lines in;
 // tools/bench/adb/test.mjs feeds a made-up trace.
-// Untested on a headset: written against AOSP's atrace and the kernel's ftrace text; no Quest build has run it yet.
+// Untested on a headset: written against AOSP's atrace and the kernel's ftrace text; no Quest build has run it yet. What a
+// first real run must check is listed in SPEC 38.7 and marked "(first run: ...)" where it is read.
 
 // atrace's categories asked for, those the headset lists (sched: who ran where and the waits; freq: CPU and GPU clocks;
-// idle; thermal; memreclaim: direct reclaim; gfx: the GPU's memory events where a build has them). Userspace slices that
-// come with them are never read.
-export const SYS_CATS = ['sched', 'freq', 'idle', 'thermal', 'memreclaim', 'gfx'];
+// thermal; memreclaim: direct reclaim; gfx: the GPU's memory events where a build has them). Userspace slices that come with
+// them are never read. (No idle: its cpu_idle events were never read; a CPU's idle share is the windows' busy share's rest.)
+export const SYS_CATS = ['sched', 'freq', 'thermal', 'memreclaim', 'gfx'];
 export const KGSL = '/sys/class/kgsl/kgsl-3d0';
 export const KGSL_FILES = ['gpubusy', 'gpu_busy_percentage', 'gpuclk'];
 const WIN = 10000;          // µs: the windows' width (coarser when the record would pass its size)
@@ -33,7 +34,8 @@ export function parsePolicies(text) {
   }
   return out.sort((a, b) => a.cpus[0] - b.cpus[0]);
 }
-// toybox `ps -A -T -o USER,PID,PPID,TID,NAME,CMD`: threads (tid -> pid, comm) and processes (pid -> user, ppid, name)
+// toybox `ps -A -T -o USER,PID,PPID,TID,NAME,CMD`: threads (tid -> pid, comm) and processes (pid -> user, ppid, name). (first run:
+// that toybox under -T gives NAME as the process's name and CMD as the thread's, as AOSP's does; SPEC 38.7)
 export function parsePs(text) {
   const threads = new Map(), procs = new Map();
   for (const l of String(text || '').split(/\r?\n/)) {
@@ -46,10 +48,10 @@ export function parsePs(text) {
   return { threads, procs };
 }
 
-// ---------- names: a fixed list, or a system name of a checked shape ----------
+// ---------- names: only from fixed lists (default deny, SPEC 38.4) ----------
 
-// a name of a fixed shape (letters first; letters, digits, _ . : - and spaces), digit runs written # (a thread's number, a
-// binder's pool, a CPU's): '' when it does not fit, so the caller says 'other'
+// a name's shape before it is looked up (letters first; letters, digits, _ . : - and spaces), digit runs written # (a thread's
+// number, a binder's pool, a CPU's): '' when it does not fit
 export function safeName(s, max = 32) {
   const t = String(s || '').replace(/\d+/g, '#').trim();
   return t.length <= max && /^[A-Za-z_][\w#.:\- ]*$/.test(t) ? t : '';
@@ -62,14 +64,24 @@ const PROC_FIXED = [
   [/^system_server$/, 'system_server'],
   [/^com\.oculus\.vrshell$/, 'vrshell'],
   [/^com\.oculus\.systemux$/, 'systemux'],
-  [/compositor|^com\.oculus\.systemdriver$|timewarp/i, 'compositor'],
+  [/^com\.oculus\.systemdriver$|^(?:\/\S+\/)?(?:compositor|vrcompositor|timewarp)\w*$/i, 'compositor'],
 ];
-// Chromium's own thread names (the browser's processes; and for a thread whose process ended before ps looked)
-const KNOWN_THREADS = new Set(['CrRendererMain', 'CrGpuMain', 'VizCompositorTh', 'Compositor', 'CompositorTileW', 'Chrome_ChildIOT',
-  'Chrome_IOThread', 'ThreadPoolForeg', 'ThreadPoolBackg', 'ThreadPoolServi', 'ThreadPoolSingl', 'DedicatedWorker', 'RenderThread',
-  'Media', 'AudioOutputDevi', 'GpuMemoryThread', 'VizWebView', 'CrBrowserMain']);
-const isAppUser = (u) => /^u\d+_[ai]\d+$/.test(String(u || ''));
-const SYS_PKG = /^(?:com\.oculus\.|com\.meta\.|com\.android\.|android\.)/;
+// the other system processes named by themselves: Android's own daemons and system packages and the Quest's own system
+// packages, a fixed list (a name not on it is system, or app; the list grows by hand after a real run, SPEC 38.7)
+const SYS_PROCS = new Set(['init', 'ueventd', 'logd', 'lmkd', 'servicemanager', 'hwservicemanager', 'vndservicemanager', 'vold', 'netd',
+  'installd', 'zygote', 'zygote64', 'webview_zygote', 'audioserver', 'cameraserver', 'mediaserver', 'media.codec', 'media.extractor',
+  'media.swcodec', 'media.metrics', 'mediadrmserver', 'statsd', 'incidentd', 'traced', 'traced_probes', 'heapprofd', 'perfetto', 'adbd',
+  'keystore2', 'gatekeeperd', 'storaged', 'tombstoned', 'wificond', 'thermal-engine', 'thermalserviced', 'android.process.media',
+  'android.process.acore', 'com.android.systemui', 'com.android.phone', 'com.android.bluetooth', 'com.android.networkstack.process',
+  'com.oculus.horizon', 'com.oculus.vrruntimeservice', 'com.oculus.guardian', 'com.oculus.vrguardianservice', 'com.oculus.ocms',
+  'com.oculus.shellenv', 'com.oculus.os.vrlockscreen', 'com.oculus.os.clearactivity']);
+// the hardware services (android.hardware.graphics.composer@2.4-service and the like): these kinds by name, any other as hal
+const HAL_KINDS = new Set(['graphics.composer', 'graphics.allocator', 'sensors', 'audio', 'power', 'thermal', 'camera.provider', 'health',
+  'memtrack', 'usb', 'wifi', 'bluetooth', 'gnss', 'vibrator', 'light', 'gatekeeper', 'keymaster', 'drm']);
+// the users that are the system's (Android's fixed ids below 10000, by the names toybox's ps gives them, or as a number below
+// 10000): any other user (an app's u0_a.., an isolated u0_i.., a number from 10000, a name not on this list) is an app's
+const SYS_USERS = /^(?:root|system|shell|radio|bluetooth|graphics|input|audio|camera|log|wifi|media\w*|drm\w*|nfc|keystore|logd|statsd|incidentd|lmkd|llkd|gpu_service|network_stack|audioserver|cameraserver|mediacodec|mediaex|tombstoned|nobody|credstore|gsid|artd|secure_element|webview_zygote|sdcard_\w+|dns\w*|clat|vpn|usb|mtp|install|adb|dhcp|gps|mount|hsm|lowpan|uwb|keymaster|context_hub|ext_\w+|external_storage|prng_seeder|virtualizationservice|diced|dmesgd|bpf|wakelock|uhid|readproc|everybody|misc|traced\w*|heapprofd|vendor_\w+|oem_\d+)$/;
+const sysUser = (u) => { const x = String(u || ''); return SYS_USERS.test(x) || (/^\d+$/.test(x) && +x < 10000); };
 export function procLabel(p) {
   if (!p) return 'unknown';
   if (p.pid === 0) return 'idle';
@@ -77,16 +89,29 @@ export function procLabel(p) {
   const n = String(p.name || '').replace(/^\[|\]$/g, '');
   for (const [re, l] of PROC_FIXED) if (re.test(n)) return l;
   if (/^com\.oculus\.browser:/.test(n)) return 'browser child';
-  const base = n.split('/').pop();
-  // (a third-party app: never its name, only `app`; an app's isolated process likewise)
-  if (isAppUser(p.user) && !SYS_PKG.test(base)) return 'app';
-  return safeName(base.split(':')[0], 48) || 'system';
+  const base = n.split('/').pop(), pkg = base.split(':')[0];
+  if (SYS_PROCS.has(pkg)) return pkg;
+  if (!sysUser(p.user)) return 'app';          // (never an app's name, nor of a process ps names no system user for)
+  const hal = base.match(/^(?:android|vendor)\.hardware\.([a-z_.]+?)@[\d.]+-service/);
+  if (hal) return HAL_KINDS.has(hal[1]) ? 'hal ' + hal[1] : 'hal';
+  return p.user === 'shell' ? 'adb shell' : 'system';   // (adb's shell: this helper's sampler, ps, dumpsys ...)
 }
+// the threads named by themselves, a fixed list (as safeName writes them): Chromium's, Android's runtime and system ones, the
+// compositor's; any other thread is other, whoever's process it is
+const T_FIXED = new Set(['CrRendererMain', 'CrGpuMain', 'CrBrowserMain', 'CrUtilityMain', 'VizCompositorTh', 'Compositor', 'CompositorTileW',
+  'Chrome_ChildIOT', 'Chrome_IOThread', 'Chrome_InProcGp', 'ThreadPoolForeg', 'ThreadPoolBackg', 'ThreadPoolServi', 'ThreadPoolSingl',
+  'DedicatedWorker', 'ServiceWorker t', 'RenderThread', 'Media', 'AudioOutputDevi', 'GpuMemoryThread', 'GpuWatchdog', 'VizWebView',
+  'MemoryInfra', 'NetworkService', 'binder:#_#', 'HwBinder:#_#', 'RenderEngine', 'surfaceflinger', 'system_server', 'app', 'sf',
+  'android.display', 'android.anim', 'android.anim.lf', 'android.ui', 'android.fg', 'android.bg', 'android.io', 'ActivityManager',
+  'PowerManagerSer', 'HeapTaskDaemon', 'FinalizerDaemon', 'ReferenceQueueD', 'FinalizerWatchd', 'Signal Catcher', 'Jit thread pool',
+  'hwuiTask#', 'GPU completion', 'main', 'TimeWarp', 'VrApi', 'kgsl_worker_thr']);
+// the kernel's own threads (children of kthreadd: names the kernel gives), by their first word from a fixed list, else kernel
+const K_THREADS = /^(?:kworker|ksoftirqd|migration|rcu_\w+|rcuo\w*|irq|kswapd#?|kcompactd#?|kgsl\w*|crtc_\w+|cpuhp|watchdog\w*|kthreadd|kblockd|writeback|khungtaskd|oom_reaper|kauditd|f#fs_\w+|jbd#|loop#|kverityd|psimon|devfreq\w*|hwrng|ufs\w*|scsi_\w+|spi#|mmc\w*|ion\w*|msm\w*|sde\w*|qmi\w*)/;
 export function threadLabel(comm, plabel) {
   if (plabel === 'idle') return 'idle';
-  if (plabel === 'kernel') return safeName(String(comm || '').split('/')[0]) || 'kernel';
-  if (plabel === 'app' || plabel === 'unknown') return KNOWN_THREADS.has(comm) ? comm : 'other';
-  return safeName(comm) || 'other';
+  if (plabel === 'kernel') { const m = safeName(String(comm || '').split('/')[0]).match(K_THREADS); return m ? m[0] : 'kernel'; }
+  const n = safeName(comm);
+  return n && T_FIXED.has(n) ? n : 'other';
 }
 const zoneClass = (z) => (/gpu/i.test(z) ? 'gpu' : /cpu|apc|cluster|silver|gold/i.test(z) ? 'cpu' : /batt/i.test(z) ? 'battery' : /skin|xo|quiet|case|shell|therm/i.test(z) ? 'skin' : 'other');
 
@@ -109,7 +134,7 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
   const heat = {}, blocked = new Map(), callers = [''], callerIx = new Map([['', 0]]);
   const thr = (tid, comm) => {
     let t = T.get(tid);
-    if (!t) { t = { tid, tgid: 0, comm: '', st: -1, since: 0, run: 0, runs: 0, longest: 0, wait: 0, waits: 0, waitMax: 0, sS: 0, sD: 0, reclaim: 0, rcSince: 0, fs: null, keep: null, caller: 0 }; T.set(tid, t); }
+    if (!t) { t = { tid, tgid: 0, comm: '', st: -1, since: 0, run: 0, runs: 0, longest: 0, wait: 0, waits: 0, waitMax: 0, sS: 0, sD: 0, reclaim: 0, rcSince: 0, fs: null, keep: null, caller: 0, dLen: 0, dEnd: -1, dKeep: -1 }; T.set(tid, t); }
     if (comm && comm !== '<...>' && comm !== t.comm) {
       t.comm = comm;
       if (KEEP_STATE.has(comm) && !t.keep) t.keep = [];
@@ -117,6 +142,7 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
     }
     return t;
   };
+  // (a time older than the state's start, out of order between CPUs: the state changes, nothing is counted, its start stays)
   const setState = (t, s, ts) => {
     if (t.st >= 0 && ts >= t.since) {
       const d = ts - t.since;
@@ -125,11 +151,15 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
         if (!ivFull) { ivS.push(t.since); ivE.push(ts); ivT.push(t.tid); if (d > ivLen) ivLen = d; if (ivS.length >= IV_MAX) ivFull = true; }
       } else if (t.st === ST.W) { t.wait += d; t.waits++; if (d > t.waitMax) t.waitMax = d; }
       else if (t.st === ST.S) t.sS += d;
-      else if (t.st === ST.D) { t.sD += d; if (t.caller) { const b = blocked.get(t.caller); if (b) b.us += d; } }
+      else if (t.st === ST.D) {
+        t.sD += d;
+        if (t.caller) { const b = blocked.get(t.caller); if (b) b.us += d; }
+        if (s !== ST.D) { t.dLen = t.caller ? 0 : d; t.dEnd = ts; t.dKeep = t.keep && d > 0 ? t.keep.length : -1; }   // (the D sleep just ended, for a reason that comes after the wake)
+      }
       if (t.keep && d > 0) t.keep.push(t.st, t.since, ts, t.st === ST.D ? t.caller : 0);
     }
-    if (t.st === ST.D && s !== ST.D) t.caller = 0;
-    t.st = s; t.since = ts;
+    if (t.st === ST.D && s !== ST.D) t.caller = 0;   // (a reason belongs to one D sleep: never carried to a later one)
+    t.st = s; if (ts >= t.since) t.since = ts;
   };
   const wake = (t, ts) => {
     if (t.st === ST.R || t.st === ST.W) return;
@@ -179,14 +209,22 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
         return;
       }
       case 'sched_blocked_reason': {
+        // (the kernel's function a D sleep waited in, never its offsets. Said at the wake, as the kernel enqueues the task, so
+        // after sched_waking: it names the D sleep that just ended; one said while the thread is still in D names that one.
+        // first run: the order on a Quest's kernel, SPEC 38.7)
         const w = body.match(/pid=(\d+) iowait=\d+ caller=([A-Za-z_][\w.]{0,47})/);
         if (!w) return;
         const t = thr(+w[1], ''), name = w[2];
         let ix = callerIx.get(name);
         if (ix == null) { if (callers.length >= 256) return; ix = callers.length; callers.push(name); callerIx.set(name, ix); }
-        t.caller = ix;
         const b = blocked.get(ix) || { n: 0, us: 0 };
         b.n++; blocked.set(ix, b);
+        if (t.st === ST.D) t.caller = ix;
+        else if (t.dEnd >= 0 && ts >= t.dEnd && ts - t.dEnd <= 2000 && t.dLen) {
+          b.us += t.dLen;
+          if (t.keep && t.dKeep >= 0 && t.keep[t.dKeep] === ST.D) t.keep[t.dKeep + 3] = ix;
+          t.dLen = 0;
+        }
         return;
       }
       case 'mm_vmscan_direct_reclaim_begin': { thr(htid, '').rcSince = ts; return; }
@@ -211,11 +249,13 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
         return;
       }
       case 'kgsl_gpubusy': {
+        // (busy and elapsed in µs, the share over the elapsed time before the event. first run: their units, SPEC 38.7)
         const w = body.match(/busy=(\d+) elapsed=(\d+)/);
         if (w && +w[2] > 0) gpuB.push(ts - +w[2], ts, Math.min(1, +w[1] / +w[2]));
         return;
       }
       case 'thermal_temperature': {
+        // (temp in millidegrees. first run: the unit on a Quest's zones, SPEC 38.7)
         const w = body.match(/thermal_zone=(\S+) id=\d+ temp_prev=-?\d+ temp=(-?\d+)/);
         if (!w) return;
         const k = zoneClass(w[1]), v = Math.round(+w[2] / 100) / 10;
@@ -356,22 +396,37 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
     };
     // the frames of the page's renderer
     let frame = null;
-    const long = [];
+    const long = [], gaps = [];
     const winAt = (win, a, b, col) => { const i0 = Math.floor((a - first) / (win.ms * 1000)), i1 = Math.floor((b - first) / (win.ms * 1000)); let s = 0, k = 0; for (let i = Math.max(0, i0); i <= Math.min(win.rows.length - 1, i1); i++) { const v = win.rows[i][col]; if (v != null) { s += v; k++; } } return k ? Math.round(s / k) : null; };
     const w10 = build(WIN);
     if (rend) {
       const fs = rend.fs, d = [];
       for (let i = 1; i < fs.length; i++) d.push(fs[i] - fs[i - 1]);
-      const srt = d.slice().sort((a, b) => a - b), q = (p) => srt[Math.min(srt.length - 1, Math.floor(p * srt.length))];
-      frame = { thread: 'CrRendererMain', n: d.length, median: ms(q(0.5)), p95: ms(q(0.95)), over20: d.filter((x) => x > 20000).length, over33: d.filter((x) => x > 33333).length, longest: ms(srt[srt.length - 1] || 0) };
+      // (a keep list's states inside [a, b): its entries end in order, so the first that ends past a is found by halves)
+      const inKeep = (k, a, b) => {
+        const o = [0, 0, 0, 0], cal = new Map();
+        let lo = 0, hi = k.length / 4;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (k[mid * 4 + 2] <= a) lo = mid + 1; else hi = mid; }
+        for (let i = lo * 4; i < k.length && k[i + 1] < b; i += 4) { const s = Math.max(a, k[i + 1]), e = Math.min(b, k[i + 2]); if (e > s) { o[k[i]] += e - s; if (k[i] === ST.D && k[i + 3]) cal.set(k[i + 3], (cal.get(k[i + 3]) || 0) + e - s); } }
+        return { o, cal };
+      };
+      // (L5 review: a gap over 20 ms is a long frame only when the renderer's main thread was busy for most of it: running,
+      // runnable or in D sleep. Asleep for most of it, it is counted apart: an idle page, or one waiting on the GPU or the
+      // compositor, which scheduling alone cannot tell apart)
+      const asleep = new Set();
+      for (let i = 0; i < d.length; i++) if (d[i] > LONG) { const { o } = inKeep(rend.keep || [], fs[i], fs[i + 1]); if (o[ST.R] + o[ST.W] + o[ST.D] < d[i] / 2) asleep.add(i); }
+      const fr = d.filter((_, i) => !asleep.has(i)), gp = d.filter((_, i) => asleep.has(i));
+      const srt = fr.slice().sort((a, b) => a - b), q = (p) => srt[Math.min(srt.length - 1, Math.floor(p * srt.length))];
+      frame = { thread: 'CrRendererMain', n: fr.length, median: ms(q(0.5) || 0), p95: ms(q(0.95) || 0), over20: fr.filter((x) => x > LONG).length, over33: fr.filter((x) => x > 33333).length, longest: ms(srt[srt.length - 1] || 0),
+        asleep: gp.length, asleepLongest: ms(Math.max(0, ...gp)) };
       const gpuMains = [...T.values()].filter((t) => t.comm === 'CrGpuMain' && t.keep);
-      const inKeep = (k, a, b) => { const o = [0, 0, 0, 0], cal = new Map(); for (let i = 0; i < k.length; i += 4) { const s = Math.max(a, k[i + 1]), e = Math.min(b, k[i + 2]); if (e > s) { o[k[i]] += e - s; if (k[i] === ST.D && k[i + 3]) cal.set(k[i + 3], (cal.get(k[i + 3]) || 0) + e - s); } } return { o, cal }; };
       const waitMaxIn = (k, a, b) => { let m = 0; for (let i = 0; i < k.length; i += 4) if (k[i] === ST.W) { const s = Math.max(a, k[i + 1]), e = Math.min(b, k[i + 2]); if (e - s > m) m = e - s; } return m; };
       const lowE = (x) => { let lo = 0, hi = ivE.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (ivE[mid] < x) lo = mid + 1; else hi = mid; } return lo; };
-      const picks = [];
-      for (let i = 0; i < d.length; i++) if (d[i] > LONG) picks.push(i);
-      picks.sort((x, y) => d[y] - d[x]);
-      for (const i of picks.slice(0, 20).sort((x, y) => x - y)) {
+      const busyPicks = [], sleepPicks = [];
+      for (let i = 0; i < d.length; i++) if (d[i] > LONG) (asleep.has(i) ? sleepPicks : busyPicks).push(i);
+      busyPicks.sort((x, y) => d[y] - d[x]); sleepPicks.sort((x, y) => d[y] - d[x]);
+      const picks = busyPicks.slice(0, 20).concat(sleepPicks.slice(0, 5)).sort((x, y) => x - y);
+      for (const i of picks) {
         const a = fs[i], b = fs[i + 1], { o, cal } = inKeep(rend.keep || [], a, b);
         const top = new Map();
         // (the runs ended at or after a, in the order they ended, up to the longest run past b)
@@ -386,14 +441,14 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
         let rcl = 0;
         for (let j = 0; j < rc.length; j += 2) { const s = Math.max(a, rc[j]), e = Math.min(b, rc[j + 1]); if (e > s) rcl += e - s; }
         const dIn = [...cal.entries()].sort((x, y) => y[1] - x[1])[0];
-        long.push({
+        (asleep.has(i) ? gaps : long).push({
           at: ms(a - first), ms: ms(b - a), run: ms(o[ST.R]), wait: ms(o[ST.W]), waitMax: ms(waitMaxIn(rend.keep || [], a, b)), s: ms(o[ST.S]), d: ms(o[ST.D]),
           dIn: dIn ? callers[dIn[0]] : '', gpuMain: ms(gm),
           top: [...top.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, v]) => { const [p, t] = k.split('\u0000'); return [p, t, ms(v)]; }),
           mhz: pl.map((_, c) => winAt(w10, a, b, 2 + c)), cpuPct: winAt(w10, a, b, 1), gpuPct: winAt(w10, a, b, 2 + pl.length), gpuMHz: winAt(w10, a, b, 3 + pl.length), reclaim: ms(rcl),
         });
       }
-      notes.push("frames: the page renderer's main thread waking after " + WAKE_GAP / 1000 + ' ms or more asleep (a guess from scheduling; a frame may be split where it waits mid-frame)');
+      notes.push("frames: the page renderer's main thread waking after " + WAKE_GAP / 1000 + ' ms or more asleep (a guess from scheduling; a frame may be split where it waits mid-frame); a gap over 20 ms it slept through for the most part is counted apart, not as a long frame');
     } else notes.push("no frames: no renderer main thread (CrRendererMain) woke repeatedly in the trace (is a page running?)");
     const policiesOut = pl.map((p) => ({ cpus: p.cpus.length > 1 ? p.cpus[0] + '-' + p.cpus[p.cpus.length - 1] : String(p.cpus[0]), maxMHz: p.maxKHz ? Math.round(p.maxKHz / 1000) : null }));
     const dBlocked = [...blocked.entries()].sort((x, y) => y[1].us - x[1].us).slice(0, 8).map(([k, v]) => [callers[k], v.n, ms(v.us)]);
@@ -403,7 +458,7 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
       sec: sec || Math.round(span / 1e5) / 10, span: ms(span), events, lost, cpus: ncpu, policies: policiesOut,
       procs: { cols: ['process', 'busy ms', 'longest run ms', 'threads', '% of the CPUs'], rows: procRows },
       threads: { cols: ['process', 'thread', 'busy ms', 'longest run ms', 'runs', 'runnable ms', 'longest wait ms', 'D sleep ms', 'threads'], rows: threadRows },
-      frame, long, win: w10, heatTrace: heat, dBlocked, sync: sync ? { offset: sync.real - Math.round(sync.ts / 1000) } : null, first, last, notes,
+      frame, long, gaps, win: w10, heatTrace: heat, dBlocked, sync: sync ? { offset: sync.real - Math.round(sync.ts / 1000) } : null, first, last, notes,
     };
     // (at most OUT_MAX bytes: coarser windows first, then fewer threads)
     for (const W of [20000, 50000, 100000, 250000]) { if (JSON.stringify(out).length <= OUT_MAX) break; out.win = build(W); }

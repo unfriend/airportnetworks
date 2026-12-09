@@ -78,7 +78,7 @@ const FRONTS = ['page', 'browser', 'shell', 'other'], PROXES = ['close', 'open',
 export function parseCare(q) {
   const g = k => { const v = q.get(k); return v == null || v === '' ? null : v; };
   const n = (k, a, b, int) => { const v = g(k); if (v == null || !/^-?\d{1,4}(\.\d{1,2})?$/.test(v)) return undefined; const x = +v; return x >= a && x <= b && (!int || Number.isInteger(x)) ? x : undefined; };
-  const c = { heat: n('heat', -40, 150, true), therm: n('therm', 0, 6, true), rssi: n('rssi', -127, 0, true), free: n('free', 0, 4096), front: FRONTS.includes(g('front')) ? g('front') : undefined, prox: PROXES.includes(g('prox')) ? g('prox') : undefined };
+  const c = { heat: n('heat', -40, 150, true), soc: n('soc', -40, 200, true), therm: n('therm', 0, 6, true), rssi: n('rssi', -127, 0, true), free: n('free', 0, 4096), front: FRONTS.includes(g('front')) ? g('front') : undefined, prox: PROXES.includes(g('prox')) ? g('prox') : undefined };
   for (const k of Object.keys(c)) if (c[k] === undefined) delete c[k];
   return Object.keys(c).length ? c : null;
 }

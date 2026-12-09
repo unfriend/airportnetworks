@@ -163,43 +163,59 @@ line, never a crash, where a build lacks a feature.
   state: CLOSE*). When it reads anything else it is sent again and read again (said once if the build will not take it).
   A restart drops it: the helper reads the kernel's boot id (`/proc/sys/kernel/random/boot_id`) each minute and when the
   headset comes back, and puts it on again after a restart. A build that does not report the state (a Quest 2 on an older
-  build) gets one line saying so and the override every five minutes unread. On exit (Ctrl+C) `automation_disable` hands
-  the sensor back and the state is read once more (*its proximity state reads DISABLED*).
+  build) gets one line saying so and the override every five minutes unread. On exit (Ctrl+C, or the terminal closed:
+  SIGHUP) `automation_disable` hands the sensor back and the state is read once more (*its proximity state reads
+  DISABLED*). `kill -9` or a power cut leaves it held until the headset restarts; undo it by hand with `adb -s <address>
+  shell am broadcast -a com.oculus.vrpowermanager.automation_disable`.
 - **A new address.** `watch` reads the headset's serial number (`getprop ro.serialno`) when it starts. When Wi-Fi gives
   the headset a new address, the helper finds the same serial number among adb's devices or in adb's mDNS (`adb mdns
   services`: `adb-<serial>` at its new address), connects, checks the number and remembers the address (`adb.json`; a named
   headset's under `fleet`): *The headset <serial> answers at <address> now (was <old>; remembered in ...)*. An address that
-  answers with another headset's serial number is never taken for it. `fleet watch` follows the new address too.
-- **The app in front** (`dumpsys activity activities`, Android 10's and 12's forms): the first resumed or visible app that
-  is not the system's own (the shell, its panels, the lock screen, the guardian). `check` says *In front: Quest Browser*, or
+  answers with another headset's serial number is never taken for it (on the cable too). `fleet watch` follows the new
+  address too. `adb.json` is shared by every helper under `fleet watch`: each change is read in again just before it is
+  merged and written to a file of its own, then renamed over the old one, so no helper reads half a file; a file there that
+  does not read is never written over (*... could not be read (not JSON): left as it is, nothing written*).
+- **The app in front** (`dumpsys activity activities`, Android 10's and 12's forms, read at most every five minutes: it is
+  the heaviest of the looks): the first resumed or visible app that is not the system's own (the shell, its panels, the lock
+  screen, the guardian). `check` says *In front: Quest Browser*, or
   which app, or *only the system shell*; `watch` warns *Fleet care: NOT in front: ...* when the headset left Quest Browser,
   and *Quest Browser is in front, but no bench page of the site is open* when the page is gone.
 - **Heat** (`dumpsys thermalservice`: the thermal status 0 to 6 and the hottest CPU, GPU, skin and battery readings),
   **Wi-Fi** (`cmd wifi status`, else `dumpsys wifi` on an older build: the network's name, its signal in dBm, the link
-  speed and band) and **storage** (`df /sdcard`, else `/data`). Flagged: status 2 or more, or 48 C or more (*HOT*); a
-  signal below -70 dBm (*Wi-Fi weak*); Wi-Fi off or not connected; under 2 GB free (*storage LOW*).
+  speed and band) and **storage** (`df /sdcard`, else `/data`). Flagged: thermal status 2 or more, the skin or the battery
+  at 48 C or more, or the CPU or the GPU at 85 C or more (*HOT*: the chip's own zones read above 48 C under an ordinary
+  load; both lines untested on a headset); a signal below -70 dBm (*Wi-Fi weak*); Wi-Fi off or not connected; under 2 GB
+  free (*storage LOW*).
+- **Quiet while a job runs.** While a job of the helper's runs, or the page runs one, the minute's looks (fleet care, the
+  proximity read-back) leave the headset alone, so no `dumpsys` hitches a measured frame or shows in a system trace; the
+  next minute after the job looks again.
 
 Where they show: `check` prints a line each (*Heat: CPU 36.4 C, battery 33.1 C, thermal status 1 (light).*, *Wi-Fi:
 "BenchNet", -52 dBm (good), 1201 Mbit/s, 5 GHz.*, *Storage: 41.3 GB free of 104.9 GB.*, *In front: Quest Browser.*,
 *Proximity: held as worn (Virtual proximity state: CLOSE).*) and a *Fleet care:* warning for each flag; `watch` logs the
 same on start, after a reconnect, and a warning when a flag comes or goes (looked at once a minute); `fleet list` has the
-columns *heat*, *Wi-Fi*, *free* and *in front* and a line per flag; the cloud's `bench.mjs status` ends with *Fleet care
-(each helper's last look, L5): q3x: 41 C (thermal 0), Wi-Fi -52 dBm, 41.3 GB free, the bench page in front, proximity
-held*. To the relay go only numbers and fixed words with each ask for a job (`heat`, `therm`, `rssi`, `free`, `front`:
-page, browser, shell or other, `prox`: close, open or none); never the network's name or an app's.
+columns *heat* (the hottest reading and its kind), *Wi-Fi*, *free* and *in front* and a line per flag; the cloud's
+`bench.mjs status` ends with *Fleet care (each helper's last look, L5): q3x: 33 C, CPU/GPU 41 C (thermal 0), Wi-Fi -52 dBm,
+41.3 GB free, the bench page in front, proximity held*. To the relay go only numbers and fixed words with each ask for a
+job (`heat`: the skin or the battery, `soc`: the CPU or the GPU, `therm`, `rssi`, `free`, `front`: page, browser, shell or
+other, `prox`: close, open or none); never the network's name or an app's.
 
 **Preflight**, before a bench day: `node tools/bench/adb/adb.mjs fleet preflight [<name ...>|all] [--fix] [--ssid <name>]`.
-One table, a column each: Do Not Disturb (`settings get global zen_mode`), the screen timeout (`screen_off_timeout`, an
-hour or more), battery saver (`low_power`), Quest Browser's camera permissions (`dumpsys package com.oculus.browser`:
+One table, a column each: Do Not Disturb, which must be **off** (`settings get global zen_mode`, 0; the owner, 9 December
+2026: it has silenced the headsets before), the media volume at about 30 % and not muted (`cmd media_session volume
+--stream 3 --get`, Android 10: `media volume`, and `dumpsys audio`'s STREAM_MUSIC block for its mute; fine at 20 to 45 % of
+the range), the screen timeout (`screen_off_timeout`, an hour or more), battery saver (`low_power`), Quest Browser's camera permissions (`dumpsys package com.oculus.browser`:
 `android.permission.CAMERA`, `horizonos.permission.HEADSET_CAMERA`, for passthrough), the proximity override, the Wi-Fi
 network (against `--ssid`, else the same on every headset), Quest Browser's version (the same on every headset) and the
 guardian (`getprop debug.oculus.guardian_pause`: read only, never written). A clear line for each problem, with what fixes
-it; a note for what a build cannot report (not counted). With `--fix` it sets the first five: Do Not Disturb on (`cmd
-notification set_dnd on`, else `settings put global zen_mode 1`), the timeout 4 hours (`settings put system
-screen_off_timeout 14400000`), battery saver off (`cmd power set-mode 0`, else `settings put global low_power 0`), the
-camera granted (`pm grant`), the override held (undo: `adb -s <address> shell am broadcast -a
-com.oculus.vrpowermanager.automation_disable`, or a restart); then reads each back, and the table says what the headset
-holds now (*(fixed)*, or *(fix refused)* with what to do by hand). The Wi-Fi, the browser and the guardian are never
+it; a note for what a build cannot report (*could not be read on this headset ...; not counted*). With `--fix` it sets
+the first six: Do Not Disturb **off**, never on (`cmd notification set_dnd off`, else `settings put global zen_mode 0`),
+the volume to round(0.3 x its maximum), at least 1, which also unmutes it (`cmd media_session volume --stream 3 --set <n>`,
+else `media volume ...`), the timeout 4 hours (`settings put system screen_off_timeout 14400000`), battery saver off (`cmd
+power set-mode 0`, else `settings put global low_power 0`), the camera granted (`pm grant`), the override held (undo: `adb
+-s <address> shell am broadcast -a com.oculus.vrpowermanager.automation_disable`, or a restart). Each try is read back, and
+the next is tried only when the headset refused it or the setting still reads wrong; the table says what the headset holds
+now (*(fixed)*, or *(fix refused)* with what to do by hand). The Wi-Fi, the browser and the guardian are never
 changed. Exit 5 while a problem is left. Run it once after pulling: `node tools/bench/adb/adb.mjs fleet preflight`, then
 with `--fix` if it lists problems it can set.
 
@@ -271,12 +287,15 @@ the stand-in adb and a made-up trace only; Meta's builds may lack categories or 
 in its notes or fails with a clear line (*this headset has no atrace that lists its categories (...)*).
 
 Nothing is installed on the headset: only what Android gives. Armed first (so the capture starts within the half second
-the helper polls the page job's progress): `atrace --list_categories` (the categories asked are `sched`, `freq`, `idle`,
+the helper polls the page job's progress): `atrace --list_categories` (the categories asked are `sched`, `freq`,
 `thermal`, `memreclaim`, `gfx`, those the headset lists; `sched` is needed), which of the GPU's kgsl files exist
 (`/sys/class/kgsl/kgsl-3d0`: `gpubusy`, `gpu_busy_percentage`, `gpuclk`), the CPU clusters (`cpufreq/policy*`) and the
-heat. Then `atrace -t <sec> -b <buffer>` with a small shell loop beside it that reads the kgsl files about every 10 ms
-against `/proc/uptime` (the same clock as atrace's) and ends by itself 3 s after the capture. After it, `ps -A -T` (which
-thread is whose) and the heat again. Its text is reduced on this computer as it streams, and only the reduction goes to the
+heat. Then `atrace -t <sec> -b <buffer>` (4 to 8 MB a CPU) with a small shell loop beside it that reads the kgsl files
+about every 20 ms against `/proc/uptime` (atrace's own clock, a first real run checks it) and ends by itself 3 s after the
+capture; its own load (about 50 short `sleep` processes a second) shows as *adb shell* and is said in the notes. An atrace
+that does not end by itself (cut by the timeout or an error, or the helper stopped meanwhile) is followed by `atrace
+--async_stop` on the headset, its output thrown away there, so tracing and its buffer do not stay on. After it, `ps -A -T`
+(which thread is whose) and the heat again. Its text is reduced on this computer as it streams, and only the reduction goes to the
 relay:
 
 - per process and per thread: busy time, longest run, runs, time runnable but waiting for a CPU, the longest such wait,
@@ -285,13 +304,18 @@ relay:
   share (kgsl's own events, else `gpu_busy_percentage`, else the growth of `gpubusy`'s two counters) and clock;
 - frames: the page renderer's `CrRendererMain` waking after 1.5 ms or more asleep (a guess from scheduling, said so); each
   frame over 20 ms with what ran in it: its own run and wait, the six threads that ran most on any CPU, `CrGpuMain`, the
-  clocks, the GPU, direct reclaim;
+  clocks, the GPU, direct reclaim. A gap over 20 ms counts as a long frame only when the renderer was running, runnable or
+  in D sleep for most of it; one it slept through (an idle page, or one waiting on the GPU or the compositor) is counted
+  apart (`frame.asleep`, the five longest in `gaps`);
 - where threads slept in D (the kernel's function, no offsets), the hottest thermal zones by kind, the events the kernel
   lost.
 
-Names come from a fixed list only: the browser and its renderer and GPU processes, `surfaceflinger`, `system_server`,
-Meta's shell and compositor, the kernel; other system processes by their name with digits as `#`; any app is `app` and its
-threads `other`. Userspace marks (`tracing_mark_write`) are never read except atrace's own clock marker, which gives the
+Names come from fixed lists only (default deny): the browser and its renderer and GPU processes, `surfaceflinger`,
+`system_server`, Meta's shell and compositor, the kernel, Android's and the Quest's own daemons and system packages on a
+list, the hardware services by kind (`hal graphics.composer`), adb's shell (`adb shell`: the helper's own commands); any
+other process of a system user is `system`, any other at all `app` (an app's user, a number from 10000, a name that looks
+like the system's but is not on the list). Threads likewise: Chromium's, Android's and the kernel's names on a list
+(digits as `#`), any other `other`. Userspace marks (`tracing_mark_write`) are never read except atrace's own clock marker, which gives the
 headset's wall clock (`t0`, `t1`). The raw text stays only with `--keep-traces <dir>` (`<dir>/<job id>.systrace.txt`, with
 the sampler's lines; it names every process and thread: never commit or share it). `bench.mjs show` prints the tables
 (processes, threads, the frames over 20 ms, a summary of the windows and the windows around the three longest frames).
@@ -385,14 +409,23 @@ with its name and own page's id, one dropping and coming back, Ctrl+C putting ea
 headset's `wireless`, `check` and `wireless off` keeping the names. The system trace (SPEC 38, `systrace`): a made-up
 atrace text (`shim/systrace.mjs`: two clusters, a renderer waking every 11.1 ms, one 50 ms frame while an app's thread
 holds its CPU with a direct reclaim, a D sleep, lost events, an app's mark with a secret and a path) reduced to its
-tables, nothing of the app or the mark in them; the names' rules; the sampler's script; no `ps` and no clusters; then a
-job through the stand-in adb, armed first and started on a page job's step, atrace's arguments, the sampler and `ps`, the
-headset's clock from atrace's marker, the raw text only with `--keep-traces`; a build without atrace and a phone refused.
+tables, nothing of the app or the mark in them; the names' rules (default deny: a numeric user, adb's shell, root's own
+binary, packages that look like the system's); fixed lines in real kernels' formats (no tgid column, 4 to 6-letter flags, a
+`<...>` comm, `R+`, `D|W` and `I`, `sched_waking` with `target_cpu`, `print` and `tracing_mark_write`, `kgsl_gpubusy`,
+`gpu_frequency`, thermal without flags, lost events, a cut-off end, an empty trace), the blocked reason said after the wake
+and never carried to a later D sleep, a wake stamped before the switch-out, a gap the renderer slept through counted apart;
+the sampler's script; no `ps` and no clusters; then a job through the stand-in adb, armed first and started on a page job's
+step, atrace's arguments, the sampler and `ps`, the headset's clock from atrace's marker, the raw text only with
+`--keep-traces`; an atrace ending in an error (stopped afterwards with `--async_stop`); a job id of another shape left
+alone; the minute's looks held while a job runs (`BENCH_ADB_LOOK_MS` shortens them for the test) and SIGHUP; a build
+without atrace and a phone refused.
 Fleet care (L5, `care`): the readers on Android 12's and 10's outputs (heat, Wi-Fi, storage, the app in front, the
 override, a package), the numbers sent with no name, `check`'s lines and flags (hot, weak Wi-Fi, little storage, another
 app in front, no override), a long `watch` over Wi-Fi (the override read back, the care numbers with each ask, a restart
 by its new boot id with the override put on again, a new address found by its serial number in mDNS and remembered, its
 jobs going on there, Ctrl+C read back), a Quest 2 without the override and a build that will not take it. In `fleet`: the
-list's care columns and flag lines, `preflight` (each column, nine problems and their lines), `--fix` (each fix and its
-read-back, never the Wi-Fi, the browser or the guardian, two left), an Android 10 build's fallbacks with `--ssid`, and
-`--json`. Everything only the Quest or a phone can show stays untested.
+list's care columns and flag lines, `preflight` (each column, Do Not Disturb on and the volume low, loud or muted among
+fourteen problems and their lines, the volume readers on Android 12's and 10's outputs), `--fix` (each fix and its
+read-back, Do Not Disturb only ever off, the volume to 5 of 15, never the Wi-Fi, the browser or the guardian, two left), an
+Android 10 build's fallbacks (`zen_mode 0`, `media volume`, `low_power 0`) with `--ssid`, a build whose volume cannot be
+read (a note), `--json`, and a cut-off `adb.json` left as it is. Everything only the Quest or a phone can show stays untested.
