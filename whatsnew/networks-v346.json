@@ -1,0 +1,14 @@
+{
+  "version": "networks-v346",
+  "date": "2026-12-09",
+  "new": [
+    "For the headset bench: in its fixed view a studio scene now stands 1.6 m under the head on every headset, however the headset lies, instead of on the real floor read in a space that moves with the head. Studio measurements from different headsets and days can now be compared.",
+    "When the fixed view is let go, the scene goes back to the real floor at once. Outside bench mode nothing changes."
+  ],
+  "test": [
+    "The bench's software test of the studio's floor: a lying pretend headset, the fixed view's 1.6 m, the real floor back after the job, a refused floor and a session that ends while the view holds (15 checks); the studio and data network blocks (38 and 18 checks)."
+  ],
+  "untested": [
+    "The studio's measurements on a real headset at the new height: they move once, and are taken again next on the Quest 3."
+  ]
+}

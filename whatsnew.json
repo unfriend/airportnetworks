@@ -1,15 +1,14 @@
 {
-  "version": "networks-v345",
+  "version": "networks-v346",
   "date": "2026-12-09",
   "new": [
-    "For the headset bench: a plan with several headsets in one room now runs its studio part on real headsets too. When the studio's Edit button is below the fold of its panel, the bench scrolls the panel to it as a person would.",
-    "The plan opens the relay's own studio scene, and the bench says at once, before it posts, when the relay has no scene of that name.",
-    "A group report shows the refresh rate each headset ran at during the job, not the rate it idled at before."
+    "For the headset bench: in its fixed view a studio scene now stands 1.6 m under the head on every headset, however the headset lies, instead of on the real floor read in a space that moves with the head. Studio measurements from different headsets and days can now be compared.",
+    "When the fixed view is let go, the scene goes back to the real floor at once. Outside bench mode nothing changes."
   ],
   "test": [
-    "The bench's software test of several headsets together, now with the room's limited menu and fifteen scenes on the relay as on the test relay: 20 checks. The relay's group checks (61) and the bench tool's checks (157)."
+    "The bench's software test of the studio's floor: a lying pretend headset, the fixed view's 1.6 m, the real floor back after the job, a refused floor and a session that ends while the view holds (15 checks); the studio and data network blocks (38 and 18 checks)."
   ],
   "untested": [
-    "The studio part of the multi-headset plan on real headsets: it runs next on two Quest 3."
+    "The studio's measurements on a real headset at the new height: they move once, and are taken again next on the Quest 3."
   ]
 }

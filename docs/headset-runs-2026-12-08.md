@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1363,3 +1363,56 @@ The worst slices: from 120.28 s (chapter 5) 8.72 ms, 16 missed, 43.57 ms (v338: 
 | airport tab, still | 11.11 / 11.53 / 11.86 | 0 | 1.60 |
 
 VrApi: 90.2 fps (lowest 85), GPU 84 %, CPU 31 %, 41 C, level 0 throughout. The pictures (left eye where the headset lies, 960 x 1006, in `/tmp/claude-0/s/480176727735/scratchpad/runs344/pics/`) were looked at: **they show no change**. All three show the closures tab at 0 airports closed, 98.4 % of pairs still reach each other, the largest group 99.2 %, 0 of 18,858 routes lost, "Closed by hand: none yet"; only the globe's turn differs in the third. Read against the plan, that is no fault shown: both `rays` steps use the generic `preset: sweep` (a ray swept across the view), not a path aimed at the slider or the step buttons, so the held press of step 6 went down wherever the sweep pointed at 2 s, and the 17 short presses of step 8 likewise. The numbers say the ray hovered something for 430 frames and the presses were sent (no error, no missed frame, js 1.9 ms), not that any of them landed on a control. So this plan tests the frame time of a ray over the panel, not the controls: an aimed check (a script step that finds the slider's place on the headset panel, holds a press there and moves along it, and reads the story's `closeK` before and after) follows. How the slider and switches feel in a worn headset is untested.
+
+## 37. Network theory's controls pressed by aimed rays (networks-v344, plan row F4)
+
+Part 36's slider plan swept a ray across the view and pressed wherever it pointed, so it showed nothing about the controls.
+This job aims instead: job `20261209-011617-f4un` on q3x (page `zxtw6v8v`, nobody wearing it), asked 01:16:17 UTC, taken
+91.4 s later, done after 83.3 s, 17 steps, every step ok. The plan borrowed the bench's usual settings (120 Hz, automatic
+quality off). A script step reads the headset panel's own hit regions (the closures slider `num:closeK`, 948 x 48 at
+canvas 38, 396; the step buttons; the footer's route lines buttons), turns their canvas places into points in the room
+through the panel's mesh, and holds or presses a pretend ray there; the story's `collab.state()` is read before and after
+each control. Plan and script: the scratchpad's `f4aim/airports-aim.json`, `aim.js`.
+
+| control | `closeK` | `routes` | the panel's picture |
+|---|---:|---:|---|
+| before | 0 | 0.65 | 98.4 % of airport pairs still reach each other |
+| the slider's knob held at 0 and dragged to two thirds | 200 | 0.65 | 25.3 %, the largest group 50.3 % |
+| +10, +10, -1 pressed | 219 | 0.65 | 23.4 %, 48.5 % |
+| the footer's route lines + pressed | 219 | 0.8 | the closures panel unchanged (the lines are drawn on the globe) |
+| Reopen all airports, route lines - pressed | 0 | 0.65 | 98.4 % again |
+
+Every control did what a person's press should: the drag set the slider by its knob, each step added its amount, the
+footer's switch moved the route lines, and Reopen put the closures back. The pictures (left eye where the headset lies)
+agree with the numbers. Frame time with the closures tab still: 8.33 ms mean, p95 9.24, 0 missed before the drag; 8.33,
+p95 8.99, 0 missed after it (8 calls, 44 k triangles, js about 1 ms). So the controls described once (v341) work on the
+headset panel. How a drag feels in a worn headset, with a real hand, is untested. (The verifying agent was cut by the usage
+limit; the main conversation checked the state values and the five pictures itself.)
+
+## 38. Several real headsets in one bench room, again after the fix (networks-v345, plan row L4)
+
+v345 fixed what part 32 found (the studio's Edit row below the fold of its Scene pane on the test relay's 15 scenes, a
+scene the relay lacks, the device column's idle rate). Group `g20261209-025200-18fg`: q3x acting (`20261209-025200-y9q5`,
+50 steps) and q3u seeing (`20261209-025200-1pfe`, 38 steps), asked 02:52:00 UTC, both done, every step ok, nobody wearing
+either. Saved reports: the scratchpad's `together-18fg-group.md` and `together-20261209-025200-*.md`.
+
+- **Every sync point passed, 16 of 16**, the studio's three this time: in the studio (both on the relay's `bliss-xp` at
+  the All stories circle, the same state), moved (the actor's Scene pane scrolled once to its Edit button, editing on, an
+  object moved 20 cm with the pretend hand), move-seen (the same item `990x54` and the same state on both), the move
+  undone, editing off.
+- Times agreed as in part 32: after the seek q3x read 20 s and q3u 20.15; after play 24.02 and 24.1; after the pause
+  24.25 and 24.4; in explore 24.25 and 24.26. Each heard and drew the other at every point (hands sent at 13 to 15 a second).
+- **The device column reads right now**: q3x 120 Hz (90 Hz before the job borrowed its settings), q3u 120 Hz.
+
+| stretch | headset | role | frames | mean | p95 | worst | missed/s | calls | tris k | js ms |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| hello, together | q3x | act | 1198 | 8.38 | 9.43 | 23.89 | 0.6 | 18.5 | 29 | 1.67 |
+| hello, together | q3u | see | 1199 | 8.37 | 9.27 | 28.65 | 0.3 | 14.3 | 28 | 1.53 |
+| studio, together | q3x | act, editing on | 563 | **17.8** | 19.66 | 22.33 | 56.5 | 205 | 157 | **11.66** |
+| studio, together | q3u | see | 1114 | 9.01 | 10.26 | 37.34 | 1.5 | 46.4 | 29 | 4.16 |
+
+**A finding:** with editing on in the room, the acting Quest 3 ran the studio at 17.8 ms a frame, its script alone 11.7 ms a
+frame, 205 calls and 157 k triangles; the seeing one, editing off, 9.0 ms. That is the editing look over `bliss-xp` (every
+item's outline, tag and handle drawn), measured here for the first time on q3x inside a room; whether it is the room or the
+editing look alone is not told apart by this run (the dev plan's studio edit steps on q3x, solo, are the comparison: new
+plan row ST1). How a worn headset's shared room feels and sounds is untested.

@@ -10,7 +10,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## Where things stand
 
-- `dev` is **networks-v345** (`FORMAT` `networks-75`, shell 345) since 01:21 on 9 December; `main` stays at **v331** for the event on 14 December until the
+- `dev` is **networks-v346** (`FORMAT` `networks-75`, shell 346) since 02:54 on 9 December (v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
   owner says. Everything committed on `dev` is pushed.
 - This evening's releases:
   - v335: the data network's look, several headsets over adb, `//#extend`.
@@ -53,7 +53,7 @@ builder starts its prompt again over the worktree as it was left: its uncommitte
 |---|---|---|---|---|
 | the two faults of the first two-headset run (row L4) | `wf_cf3cb7c8-5be`, `fix-the-multi-headset-plan-after-its-first-real-run-...js` | `.claude/worktrees/fix-l4`, `fix-l4` | **done, merged, v345** | merge, release (`bench.js` is a shell module), `bench.mjs run together --hs q3x,q3u`, then on all four |
 | the network story starter with real spheres (row V3) | `wf_44c4f2e7-031`, `network-story-starter-with-real-spheres-...js` | `.claude/worktrees/nv-v3`, `nv-v3` | builder at work, 13 files uncommitted | review and fix round, merge (floor 346 renumbered to the release), release, its bench plan on q3x |
-| the bench's fixed view fixes the studio's floor (row V1c) | `wf_25b93af3-e69`, `bench-fixed-view-fixes-studio-floor-...js` | `.claude/worktrees/bench-floor`, `bench-floor` | builder's commit `8a2a23d2` in; review next | merge, release, the studio baselines again on q3x (`memes`, `datanet`, `memes-top`) |
+| the bench's fixed view fixes the studio's floor (row V1c) | `wf_25b93af3-e69`, `bench-fixed-view-fixes-studio-floor-...js` | `.claude/worktrees/bench-floor`, `bench-floor` | **done, merged, v346** | merge, release, the studio baselines again on q3x (`memes`, `datanet`, `memes-top`) |
 | the single-frame hitches traced and fixed (row M2b) | `wf_ce562083-ed6`, `hitches-traced-and-fixed-...js` | `.claude/worktrees/m2b-hitches`, `m2b-hitches` | tracing on q3u (notes and reports in the scratchpad's `m2b/`) | builder, review, fix; one A/B round each on q3x |
 | Network theory's controls checked with aimed rays (row F4) | `wf_9c54cebc-336`, `airports-controls-aimed-check-...js` | none (changes no file; scratchpad `f4aim/`) | software try done, headset next | parts 37 on: the verdict on the headset panel's slider |
 
@@ -231,3 +231,18 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   relay: it opens the relay's `bliss-xp`, and `bench.mjs run` says before posting when a scene is missing. The device
   column shows the rate a headset ran at in the job. Software test with the limited menu and 15 scenes: 20 of 20. Next:
   `run together --hs q3x,q3u` once both run shell 345, then on all four.
+- 01:20 to 02:50: **the five-hour usage limit** cut every workflow at about 01:20 (the network starter's builder, the
+  floor's fix round, the hitch traces, the aimed check). What each left: the floor's fix round had committed (`021d8f31`);
+  the aimed check had run its job (`20261209-011617-f4un`); the hitch traces had run about fifteen jobs on q3u (scratchpad
+  `m2b/`); the starter's builder left 13 files uncommitted in `nv-v3`.
+- 02:52: the two-headset run again on v345 (group `g20261209-025200-18fg`, q3x and q3u): **16 of 16 sync points**, the
+  studio move seen on both, the device column right (part 38). A finding: the acting q3x's studio with editing on at 17.8 ms
+  a frame, script 11.7 ms (new row ST1).
+- 02:55: the aimed check written up from its job (part 37): the slider dragged to 200, +10 +10 -1 to 219, the route lines
+  switch and Reopen all did what a press should; the controls described once work on the headset panel. Its verifying
+  agent was cut; the main conversation read the five pictures and the state values itself.
+- 02:56: the network starter's workflow started again (run `wf_9c055ec7-2bf`, the builder told to continue from the
+  worktree's uncommitted files; the floor it names now 347).
+- 02:54: **v346 released**: the bench's fixed view fixes the studio's floor (row V1c; merge of `bench-floor`): a studio scene
+  1.6 m under the head on every headset, the real floor back when the view is let go, nothing outside bench mode. Next: the
+  studio baselines on q3x, the hitch traces started again on q3u (continuing from `m2b/`).
