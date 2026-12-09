@@ -141,7 +141,7 @@ change; its long explore frame is not a collection, cause open).
 2. Row M2b, what is left: the panel's whole repaint in a text frame and `updateStoryDOM`'s page layout while a headset
    presents (the ovary's rare long explore frame was traced at 05:47, part 45: not caught, outside the story's script; one
    coincidence with the hand input left open).
-3. Row L4: `run together` on all four headsets (q3u allowed since 08:39 on 9 December, "use it for now"), once q3x is free.
+3. (Done at 09:07: row L4 on all four headsets, 15 of 16 sync points, part 48.)
 4. (Done at 05:47: the meme set's near node x4 rows are the scene's height, part 44.)
 5. Rows S1 to S5: S1 done (v351), S2 building; then **no new builds** (the owner, 9 December, morning): after S2 and its headset run, every md file checked and brought up to date; S3 to S5 wait for the owner.
 
@@ -403,3 +403,6 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   120 Hz everywhere at the defaults, GPU 44 to 60 %; 9,990 spheres GPU 83 to 95 %. My docs push at 08:27 dropped its first
   overlay (two jobs failed, put again). The four-headset room run sent at 09:02 (group `g20261209-090159-2yhc`, q3x acting,
   q3u, q2s, q2c); q2s and q2c needed `send open --to adb` first.
+- **09:07** All four headsets in one bench room (`g20261209-090159-2yhc`, part 48): 15 of 16 sync points; the studio move
+  missed its item on the relay's much-changed `bliss-xp` (the plan step's aim, not chased); `hello` together 8.33 to
+  8.43 ms on all four, the acting headset's studio 16.46 ms (the scene's draws, as part 43).
