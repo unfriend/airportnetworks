@@ -918,6 +918,17 @@ fade the dithered copies hold exactly the surfaces under 255 and draw after the 
 drawlab's own
 `src/test-lab.mjs` runs its sets through the parts.
 
+**Hidden balls** (plan row HB, 9 December 2026). `node tools/engine/hidden.mjs [--crowds crowds,ppicell,protein] [--n
+100000,1000000] [--trials a,b,c] [--pics <dir>]` counts how many of a crowd's balls are hidden behind others, headless:
+`tools/engine/hidden.html` builds the protein crowds bed (`CROWDS.build`), ppicell's crowd (`CROWD.pack`) and the protein
+starter's (`tools/engine/protk.mjs`) with their own code and draws each ball's number into an id picture with the stories'
+impostor depth (true depth per pixel, or flat at the front), from outside, at the edge and inside; float counters give the
+fragments drawn, those that pass the depth test in draw order and, by a model, those the GPU shades. Its cuts (switches of
+the tool, nothing in a shared part): `a` the balls no outside view reaches left out, `b` near balls flat (`b1`) or as
+80-triangle meshes (`b2`) so early depth rejection works, `c` a depth pyramid (last pose's visible balls drawn first, or a
+pre-pass of every ball flat at its middle) and each ball tested against it; each with the pixels that differ and before and
+after pictures.
+
 ### Who takes what
 
 - drawlab: `MATHS`, `SLICE` (its head), `molCoarse`, `BALLD`, `MOLC`, `LABELD` (its `e2_scene.js`): every part, the bench

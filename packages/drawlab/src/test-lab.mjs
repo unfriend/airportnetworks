@@ -17,7 +17,11 @@
 // - the A/B plan, bench/plans/drawlab-ab.json (step 10): the far scene's control 'lod' (far, mixed) and the labels' 'page'
 //   (big, small) among their controls; every ctl step a value of the scene on show (lod and page among them, each set
 //   both ways and back to its default by the end), a ready check before every A/B step, each A/B step on the switch
-//   drawlab.parts (a the lab's own, b the parts), labels each once and within the relay's 80 characters.
+//   drawlab.parts (a the lab's own, b the parts), labels each once and within the relay's 80 characters;
+// - the hidden balls (plan row HB, sets/hidden.js): its controls and when each is offered, its params, its three sizes on
+//   xrSize's law, the cell's cube and the 100,000 bed built a slice at a time as the scene builds them (every ball inside the
+//   cube and its cell's reach), and its plan, bench/plans/hidden.json: every crowd, cut and size measured once after a ready
+//   check, the million's b2 last, three parts of at most 200 steps and 20 pictures.
 // usage: node packages/drawlab/src/test-lab.mjs   (exits 1 on a failure; a few seconds)
 import fs from 'fs';
 import path from 'path';
@@ -34,16 +38,18 @@ const pp = f => strip(fs.readFileSync(path.join(root, 'packages', 'ppicell', 'sr
 const crowd = pp('crowd');
 const info = {};
 for (const m of JSON.parse(fs.readFileSync(path.join(root, 'packages', 'ppicell', 'models', 'index.json'), 'utf8')).models) info[m.name] = [m.title, m.credit, m.radius];
-const SET_FILES = ['lab', 'balls', 'mols', 'labels', 'meshes', 'lines', 'points', 'pics'];
+const SET_FILES = ['lab', 'balls', 'mols', 'labels', 'meshes', 'lines', 'points', 'pics', 'hidden'];
+// (Protein crowds' cull.js and crowds.js up to its set, as the build pastes them after ppicell's: the hidden balls' bed)
+const cr = f => strip(fs.readFileSync(path.join(root, 'packages', 'crowds', 'src', 'sets', f + '.js'), 'utf8')), crowds = cr('crowds');
 // (the head's shared parts the sets call as they load: MATHS, SLICE, as the build pastes them before the sets)
 const HEAD = ['MATHS', 'SLICE'].map(n => parts('e1_head').get(n));
-const src = [...HEAD, pp('structs'), pp('balls'), crowd.slice(0, crowd.indexOf('\nSETS.crowd = function')),
+const src = [...HEAD, pp('structs'), pp('balls'), crowd.slice(0, crowd.indexOf('\nSETS.crowd = function')), cr('cull'), crowds.slice(0, crowds.indexOf('\nSETS.crowds = function')),
   ...SET_FILES.map(f => strip(fs.readFileSync(path.join(here, 'sets', f + '.js'), 'utf8')).replace('/*@@MOL_INFO@@*/{}', () => JSON.stringify(info))),
-  ';({ LAB, BALLS_LAB, MOL_LAB, LBL_LAB, MESH_LAB, LINK_LAB, PIC_LAB, SETS })'].join('\n');
+  ';({ LAB, BALLS_LAB, MOL_LAB, LBL_LAB, MESH_LAB, LINK_LAB, PIC_LAB, HB_LAB, SETS })'].join('\n');
 const K = makeKit(THREE);
 const ctx = { THREE, K, SETS: {}, performance, console, Math, HOST: {}, fmt: n => Math.round(n).toLocaleString('en-US'), clamp: K.clamp,
-  Float32Array, Uint8Array, Uint16Array, Uint32Array, Map, Set, Array, Object, JSON, Number, String, Promise, URL };
-const { LAB, BALLS_LAB, MOL_LAB, LBL_LAB, MESH_LAB, LINK_LAB, PIC_LAB, SETS } = vm.runInNewContext(src, ctx);
+  Float32Array, Float64Array, Int32Array, Uint8Array, Uint16Array, Uint32Array, Map, Set, Array, Object, JSON, Number, String, Promise, URL };
+const { LAB, BALLS_LAB, MOL_LAB, LBL_LAB, MESH_LAB, LINK_LAB, PIC_LAB, HB_LAB, SETS } = vm.runInNewContext(src, ctx);
 let bad = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log('FAIL ' + m); } };
 const run = f => { let k = 0; while (!f(25)) if (++k > 1e5) throw new Error('a prep that never ends'); };
@@ -181,6 +187,57 @@ PIC_LAB.rungs.forEach((pages, r) => {
   ok(seen['molfar.lod'] && seen['molfar.lod'].size === 2 && cur.molfar.lod === 'far' && seen['labels.page'] && seen['labels.page'].size === 2 && cur.labels.page === 'big', 'the A/B plan: lod and page each set both ways, and back to their defaults by the end');
   const abs = S.filter(s => s.cmd === 'ab');
   ok(readyBefore && abs.length >= 10 && abs.every(s => s.name === 'drawlab.parts' && s.a === 0 && s.b === 1 && s.label.length <= 80) && new Set(abs.map(s => s.label)).size === abs.length, `the A/B plan: ${abs.length} A/B steps on drawlab.parts (a the lab's own, b the parts), each after a ready check, labels each once and within 80 characters`);
+}
+// ---- the hidden balls (plan row HB): its controls, its sizes, two of its crowds built as the scene builds them, its plan
+{
+  const B = LAB.HB, c = B.ctls(), keys = c.map(x => x.key);
+  ok(typeof SETS.hidden === 'function', 'hidden: a set');
+  ok(JSON.stringify(keys) === '["crowd","cut","view","blink","pyr","v_a","v_b1","v_b2","v_c"]', `hidden: its controls crowd, cut, size, blink, pyramid and a verdict on each cut (${keys.join(', ')})`);
+  ok(JSON.stringify(B.CUTS.map(x => x[0])) === '["before","a","b1","b2","c"]' && JSON.stringify(B.CROWDS.map(x => x[0])) === '["c100k","c1m","cell"]', 'hidden: the cuts before, a, b1, b2, c; the crowds c100k, c1m, cell');
+  const vals = Object.fromEntries(c.map(x => [x.key, x.options[0][0]]));
+  ok(c.filter(x => x.key.startsWith('v_')).every(x => !x.when(vals) && x.when(Object.assign({}, vals, { cut: x.key.slice(2) }))) && !c.find(x => x.key === 'pyr').when(vals) && c.find(x => x.key === 'pyr').when(Object.assign({}, vals, { cut: 'c' })), 'hidden: a verdict offered only for the cut on show, the pyramid only for c');
+  const last = Object.fromEntries(c.map(x => [x.key, x.options[x.options.length - 1][0]])), ex = B.explore(last), p = B.params();
+  ok(Object.keys(p).every(k => k in ex) && ex.hidden_crowd === 2 && ex.hidden_cut === 4 && ex.hidden_blink === 1 && ex.hidden_pyr === 2, 'hidden: explore maps each control\'s last option to its params');
+  const law = d => LAB.M * Math.min(10, Math.max(0.12, Math.pow(LAB.D0 / d, 0.85)));   // (xrSize, e5_xr.js)
+  const cam = B.cam();
+  ok(B.VIEWS.every(([k, , m, d]) => Math.abs(law(d) / LAB.M - m) < 1e-9 && cam[k] && cam[k][2] === d) && cam.default[2] === LAB.D0, `hidden: its sizes 1, 3 and 10 times the lab's in a headset (${B.VIEWS.map(v => v[3].toFixed(3)).join(', ')} units away on a page)`);
+  // the cell's cube and the 100,000 bed, each a slice at a time, every ball inside the lab's cube (half 0.6), its cells' ranges
+  // whole, each cell's balls inside its box
+  const built = (key, label) => {
+    const J = HB_LAB.job(key, K), t0 = performance.now();
+    let k = 0; while (!J.step(25)) if (++k > 1e6) throw new Error('a crowd that never ends');
+    const D = J.out; let inside = true, inCell = true;
+    for (let i = 0; i < D.N; i++) for (let q = 0; q < 3; q++) if (Math.abs(D.P[4 * i + q]) > 0.6 + 1e-6) inside = false;
+    for (let cc = 0; cc < D.NC; cc++) for (let j = D.start[cc]; j < D.start[cc] + D.count[cc]; j++) if (Math.hypot(D.P[4 * j] - D.cen[3 * cc], D.P[4 * j + 1] - D.cen[3 * cc + 1], D.P[4 * j + 2] - D.cen[3 * cc + 2]) > D.rad[cc] + 1e-5) inCell = false;
+    ok(D.start[D.NC] === D.N && D.count.reduce((a, b) => a + b, 0) === D.N && inside && inCell, `hidden ${label}: ${D.N.toLocaleString('en-GB')} balls in ${D.NC} cells, each inside the cube and its cell's reach, built in ${k + 1} slices (${Math.round(performance.now() - t0)} ms here)`);
+    return D;
+  };
+  const cell = built('cell', 'cell');
+  ok(cell.allTrue && cell.maxPt === 256 && !cell.shrink && cell.ao === 0 && cell.NC === 64, 'hidden cell: every ball with its true depth, at most 256 pixels, not shrunk, no ambient occlusion (hidden.html\'s)');
+  const bed = built('c100k', '100,000 bed');
+  ok(Math.abs(bed.N - 100000) < 5000 && !bed.allTrue && bed.shrink && bed.ao === 1, `hidden 100,000 bed: about 100,000 balls (${bed.N}), near and far by distance, shrunk past the chip's largest point`);
+  // the plan: only the bench's own steps, jobs of at most 200 steps and 20 pictures, every ctl a value of the scene on show,
+  // a ready check before every measure, every crowd and cut at every size, the million's b2 last
+  const plan = JSON.parse(fs.readFileSync(path.join(root, 'bench', 'plans', 'hidden.json'), 'utf8')), S = plan.steps;
+  const CMDS = new Set(['report', 'open', 'explore', 'view', 'ctl', 'measure', 'pic', 'wait']);
+  ok(plan.v === 1 && plan.need === 'xr' && plan.limit <= 900 && plan.label.length <= 80 && S.every(s => CMDS.has(s.cmd)), 'the hidden plan: v 1, a headset session, only the bench\'s own steps');
+  const parts = [[]]; for (const st of S) { const P = parts[parts.length - 1]; if (st.cmd === 'open' && P.some(x => x.cmd === 'open')) parts.push([]); parts[parts.length - 1].push(st); }
+  ok(parts.length === 3 && parts.every(P => P.length <= 200 && P.filter(x => x.cmd === 'pic').length <= 20), `the hidden plan: three parts each from an open (${parts.map(P => P.length).join(', ')} steps)`);
+  let scene = '', bad0 = 0, readyBefore = true; const cur = {}, got = [];
+  S.forEach((st, i) => {
+    if (st.cmd === 'ctl') {
+      if (st.key === 'scene') { scene = st.value; if (scene !== 'hidden') bad0++; return; }
+      if (st.key === 'ready') return;
+      if (!c.find(x => x.key === st.key && x.options.some(o => o[0] === st.value))) bad0++;
+      cur[st.key] = st.value;
+    }
+    if (st.cmd === 'measure') { got.push([cur.crowd, cur.cut, cur.view].join(' ')); if (!(S[i - 1].cmd === 'ctl' && S[i - 1].key === 'ready')) readyBefore = false; if (st.name !== `hidden ${cur.crowd} ${cur.cut} ${cur.view}`) bad0++; }
+  });
+  const want = B.CROWDS.flatMap(([cw]) => B.CUTS.flatMap(([ct]) => B.VIEWS.map(([v]) => [cw, ct, v].join(' '))));
+  ok(!bad0, 'the hidden plan: every ctl a value of the hidden scene\'s, every measure named after what is on show');
+  ok(readyBefore, 'the hidden plan: a ready check before every measure');
+  ok(want.every(w => got.includes(w)) && new Set(got).size === got.length && got.length === want.length, `the hidden plan: each of the ${want.length} crowd, cut and size measured once`);
+  ok(got.slice(-3).every(g => g.startsWith('c1m b2 ')), 'the hidden plan: the million\'s b2 last');
 }
 console.log(`${checks - bad} of ${checks} checks passed`);
 process.exit(bad ? 1 : 0);

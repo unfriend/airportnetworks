@@ -4,8 +4,9 @@
 // before an open: tools/bench/SPEC.md 8), each of which stands by itself. And (step 10) bench/plans/drawlab-ab.json: the
 // shared drawing parts against the lab's own drawing, one ab step on the switch drawlab.parts at each rung that decided the
 // parts' defaults (below); and bench/plans/molc-ab.json: MOLC's middle level again after its fix (7 December 2026), with
-// controls (below).
-// usage: node packages/drawlab/src/plan.mjs           -> writes bench/plans/drawlab.json, drawlab-ab.json and molc-ab.json
+// controls (below); and bench/plans/hidden.json: the hidden balls scene's crowds and cuts at its three sizes (below).
+// usage: node packages/drawlab/src/plan.mjs           -> writes bench/plans/drawlab.json, drawlab-ab.json, molc-ab.json and
+//                                                        hidden.json (the hidden balls scene's cuts, below)
 //        node packages/drawlab/src/plan.mjs --check   -> exits 1 if a plan is not what this writes, or if run would cut
 //                                                        it into a job the relay refuses (its own parseJob)
 import fs from 'fs';
@@ -240,13 +241,45 @@ view('fixed'); ways('molfar', { lod: 'far' }); ctl('n', 0);
 const planMOLC = { v: 1, label: 'MOLC A/B: the middle level after its fix, with controls, by hand only',
   need: 'xr', limit: 900, ttl: 3600, adb: true, with: { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' }, steps: S };
 
+// ---- the hidden balls plan, bench/plans/hidden.json (plan row HB, 9 December 2026; src/README.md, "Hidden balls"): on the
+// second Quest 3, each crowd (Protein crowds' 100,000 and its million, Back into the cell's cube) and each cut (before, a,
+// b1, b2, c) measured at the scene's three sizes from the bench's fixed view: 1x outside, 3x at the edge (the head about
+// 0.1 m inside the near face), 10x inside. A job a crowd (the million last, its b2 at the end of its job: up to 65,536 spheres of
+// 80 triangles, the frame most likely too long for the headset, so it costs no other measure); each opens the lab, picks
+// the scene, the crowd at 1x before (blink off, the pyramid at half size), waits for its build (the crowds' own build, the
+// cell order, the sending a piece a frame, the outside set a direction a frame: generous waits, since the ready check
+// fails at once while it builds, and marks the measure after it), then each size: the size set (the camera flies 1.6 s),
+// then each cut, 1.5 s to settle, the ready check and 4 s measured. Pictures: before and c at 1x, every cut at 10x (seven a
+// job). About 8 minutes in all
+S = [];
+for (const k of Object.keys(was)) delete was[k];
+S.push({ cmd: 'report' });
+const HB = LAB.HB, HBV = HB.VIEWS.map(v => v[0]), HBC = HB.CUTS.map(c => c[0]);
+// (the build waits: the million's 45 s is a guess not yet tried on a Quest; if its first rows come back not ready, raise it)
+for (const [crowd, build] of [['c100k', 20], ['cell', 20], ['c1m', 45]]) {
+  part();
+  ctl('scene', 'hidden', 'hidden balls'); ctl('blink', 'off'); ctl('pyr', 'half'); ctl('view', HBV[0]); ctl('cut', 'before');
+  ctl('crowd', crowd); wait(build);
+  const one = (v, cut) => {
+    ctl('cut', cut); wait(1.5); ready();
+    measure(`hidden ${crowd} ${cut} ${v}`);
+    if (v === '10x' || (v === '1x' && (cut === 'before' || cut === 'c'))) pic();
+  };
+  const last = crowd === 'c1m' ? ['b2'] : [];
+  for (const v of HBV) { ctl('view', v); wait(3); for (const cut of HBC.filter(x => !last.includes(x))) one(v, cut); }
+  for (const cut of last) for (const v of HBV) { ctl('view', v); wait(3); one(v, cut); }
+  ctl('cut', 'before');
+}
+const planHB = { v: 1, label: 'hidden balls: each crowd and cut, outside, at the edge and inside, by hand only',
+  need: 'xr', limit: 900, ttl: 3600, adb: true, with: { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' }, steps: S };
+
 const js = v => JSON.stringify(v).replace(/,"/g, ', "').replace(/":/g, '": ');
 const text = P => '{ "v": 1,\n' + Object.entries(P).filter(([k]) => k !== 'v' && k !== 'steps').map(([k, v]) => ` ${JSON.stringify(k)}: ${js(v)}`).join(',\n')
   + ',\n "steps": [\n' + P.steps.map(s => '  ' + js(s)).join(',\n') + '\n ]\n}\n';
 // each plan: its text, its sum, its checks (no two measures named alike, its jobs as bench.mjs run would cut them, each as
 // the relay checks it: its own parseJob, the body's size), then written or compared
 let bad = false;
-for (const [name, P] of [['drawlab.json', plan], ['drawlab-ab.json', planAB], ['molc-ab.json', planMOLC]]) {
+for (const [name, P] of [['drawlab.json', plan], ['drawlab-ab.json', planAB], ['molc-ab.json', planMOLC], ['hidden.json', planHB]]) {
   const St = P.steps, out = text(P);
   JSON.parse(out);
   const file = path.join(root, 'bench', 'plans', name), c = t => St.filter(s => s.cmd === t).length;

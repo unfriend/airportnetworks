@@ -1,10 +1,10 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): program and own are fingerprints of the whole program and of the story's own text, comments and spaces left out. When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package's fingerprint.",
-  "program": "f1199aecdbf68b1f",
-  "lines": 5371,
-  "own": "ac03ef072b94d334",
+  "program": "48719925c3bc3e13",
+  "lines": 6518,
+  "own": "632d85f515abda27",
   "defaults": [],
-  "takes": ["ppicell/structs","ppicell/balls","ppicell/crowd (cut)","ppicell/models/index.json"],
+  "takes": ["ppicell/structs","ppicell/balls","ppicell/crowd (cut)","crowds/cull","crowds/crowds (cut)","ppicell/models/index.json"],
   "parts": {
     "e1_head": ["D2R","$","fmt","esc","css","K","d_smooth_clamp","MATHS","SLICE"],
     "e2_scene": ["head","GL","STRIP_FIT","FRAME","frameOf","buildScene","buildSet","sceneJoin","BUILD","buildMs","buildTurn","PRIME","primeCheck","primeStep","updateSets~3","_vd","viewDir","narrowK","lowK","applyCamera","_yA","keepCamera","resize","LV","updateLight","MOLS","molLoad","molParse","molMaterial","molInstanced","molCoarse","BALLD","MOLC","LABELD"],

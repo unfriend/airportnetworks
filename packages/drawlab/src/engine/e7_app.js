@@ -38,6 +38,15 @@ const APP = {
 function initEnd() {
   // (a scene whose state changed by itself, the picture pages once read: the panes' lines again)
   for (const k of SET_ORDER) GL.sets[k].onChange = () => { if (APP.mode === 'explore') renderAll(); };
+  // (the hidden balls: its controls set and read by the scene itself, its measure going through the cuts and its choice
+  // sent as a control, so the shared state carries it; its live line, four times a second: the page's, and the headset's
+  // patch once a second)
+  for (const k of SET_ORDER) {
+    const s = GL.sets[k];
+    s.ui = { set: (key, v) => { if (X.scene === k) setCtl(k, key, v); else { const c = ctlOf(k, key); if (c && c.options.some(o => o[0] === v)) (X.ctl[k] = X.ctl[k] || {})[key] = v; } },
+      get: key => { const c = ctlOf(k, key); return c ? ctlValue(k, c) : undefined; } };
+    s.onLive = () => { if (APP.mode === 'explore' && X.scene === k) { liveTick(); livePatch(); } };
+  }
   LBL.storyAll = ST.labels.concat(LBL.sets);
   LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
   applyTheme();
