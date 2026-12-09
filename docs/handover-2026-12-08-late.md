@@ -679,3 +679,13 @@ null as an optional feature and a required one is refused in 12 ms. Through the 
 wearer pressed Allow, two cameras (640 x 480 by default, up to 1,728 x 1,728), 30 frames a second while the AR view ran at
 about 106, no pose. **The camera permission for the test site is now granted in q3u's browser** until the owner resets it
 (site settings, Camera). Written up as part 58 of `docs/headset-runs-2026-12-08.md`; the scripts are in `tools/bench/camera/`.
+
+**23:15.** A new session (git current: `dev` = `origin/dev` at b2987a9c, networks-v359; `main` at v331; this machine has no
+scratch worktrees left, so nothing to clean up). No new notes on the relay, so the owner's hidden-balls choice is still to
+come. The owner's word at 23:10: "skip the adaptive detail for now but do the S5, also look into ... an overview over the
+headsets on a desktop or tablet page with logged in relay password" (in the plan). Started: S5, data and sources as a
+standard, again from its row (branch `std-data` from b2987a9c, worktree `.claude/worktrees/std-data`: a reading of topo's,
+soil's and cdk5's lookups and S1 to S4's way, one Opus builder, three reviewers, one fix round given every finding, a check;
+floor 360); and the look into row HO, the headset overview (readers on the relay's bench data, the adb helper's fleet care
+and preflight, the page's own knowledge and the password pages; one proposal; a critic), which ends with the owner's
+questions before anything is built. Row AD set aside for now.
