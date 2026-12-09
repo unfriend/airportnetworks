@@ -761,11 +761,11 @@
       "list": "hidden",
       "needs": 321,
       "engine": 1,
-      "fp": "bc97897926051bab",
-      "bytes": 2251544,
+      "fp": "cd97e01c91f53f9e",
+      "bytes": 2254479,
       "files": {
         "data/page.ktx2": "d4d39cd7b1b76871",
-        "main.js": "697d209612f5c15c",
+        "main.js": "3a23a7f9341a45d6",
         "story.json": "53b2ebfe49db5947"
       }
     },

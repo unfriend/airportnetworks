@@ -21,7 +21,9 @@
 // - the hidden balls (plan row HB, sets/hidden.js): its controls and when each is offered, its params, its three sizes on
 //   xrSize's law, the cell's cube and the 100,000 bed built a slice at a time as the scene builds them (every ball inside the
 //   cube and its cell's reach), and its plan, bench/plans/hidden.json: every crowd, cut and size measured once after a ready
-//   check, the million's b2 last, three parts of at most 200 steps and 20 pictures.
+//   check, the million's b2 last, three parts of at most 200 steps and 20 pictures; the cut a+b1 (9 December 2026): a's and
+//   b1's parts at once, every other cut its own part alone and its number unchanged, offered, judged and measured right
+//   after a and b1, its verdict in the state (the scene's COLLAB_V 3).
 // usage: node packages/drawlab/src/test-lab.mjs   (exits 1 on a failure; a few seconds)
 import fs from 'fs';
 import path from 'path';
@@ -192,8 +194,14 @@ PIC_LAB.rungs.forEach((pages, r) => {
 {
   const B = LAB.HB, c = B.ctls(), keys = c.map(x => x.key);
   ok(typeof SETS.hidden === 'function', 'hidden: a set');
-  ok(JSON.stringify(keys) === '["crowd","cut","view","blink","pyr","v_a","v_b1","v_b2","v_c"]', `hidden: its controls crowd, cut, size, blink, pyramid and a verdict on each cut (${keys.join(', ')})`);
-  ok(JSON.stringify(B.CUTS.map(x => x[0])) === '["before","a","b1","b2","c"]' && JSON.stringify(B.CROWDS.map(x => x[0])) === '["c100k","c1m","cell"]', 'hidden: the cuts before, a, b1, b2, c; the crowds c100k, c1m, cell');
+  ok(JSON.stringify(keys) === '["crowd","cut","view","blink","pyr","v_a","v_b1","v_ab1","v_b2","v_c"]', `hidden: its controls crowd, cut, size, blink, pyramid and a verdict on each cut (${keys.join(', ')})`);
+  ok(JSON.stringify(B.CUTS.map(x => x[0])) === '["before","a","b1","b2","c","ab1"]' && JSON.stringify(B.CROWDS.map(x => x[0])) === '["c100k","c1m","cell"]', 'hidden: the cuts before, a, b1, b2, c by their old numbers, a+b1 last; the crowds c100k, c1m, cell');
+  // (a+b1: a's outside set and b1's flat near balls at once; every single cut only its own part, as before it came; offered,
+  // judged, picked and measured right after a and b1)
+  const BI = B.BIT, cutOf = k => B.CUTS.findIndex(x => x[0] === k);
+  ok(JSON.stringify(B.BITS) === JSON.stringify([0, BI.a, BI.b1, BI.b2, BI.c, BI.a | BI.b1]) && new Set([BI.a, BI.b1, BI.b2, BI.c]).size === 4 && [BI.a, BI.b1, BI.b2, BI.c].every(b => b && !(b & (b - 1))), `hidden: each cut's parts (${B.BITS.join(', ')}): before none, a, b1, b2 and c each its own alone, a+b1 a's and b1's`);
+  ok(JSON.stringify(B.SHOWN.map(x => x[0])) === '["before","a","b1","ab1","b2","c"]' && B.SHOWN.every(x => B.CUTS.includes(x)) && JSON.stringify(c.find(x => x.key === 'cut').options) === JSON.stringify(B.SHOWN) && B.CUTS.find(x => x[0] === 'ab1')[1] === 'a+b1' && c.find(x => x.key === 'v_ab1').label === 'Verdict on a+b1', 'hidden: a+b1 offered right after a and b1 (the cut\'s chips in that order, its chip a+b1), its verdict "Verdict on a+b1"');
+  ok(B.explore({ crowd: 'c100k', cut: 'ab1', blink: 'off', pyr: 'half' }).hidden_cut === 5 && ['before', 'a', 'b1', 'b2', 'c'].every((k, i) => B.explore({ cut: k }).hidden_cut === i && cutOf(k) === i), 'hidden: a+b1 is cut 5, before to c keep 0 to 4');
   const vals = Object.fromEntries(c.map(x => [x.key, x.options[0][0]]));
   ok(c.filter(x => x.key.startsWith('v_')).every(x => !x.when(vals) && x.when(Object.assign({}, vals, { cut: x.key.slice(2) }))) && !c.find(x => x.key === 'pyr').when(vals) && c.find(x => x.key === 'pyr').when(Object.assign({}, vals, { cut: 'c' })), 'hidden: a verdict offered only for the cut on show, the pyramid only for c');
   const last = Object.fromEntries(c.map(x => [x.key, x.options[x.options.length - 1][0]])), ex = B.explore(last), p = B.params();
@@ -234,10 +242,16 @@ PIC_LAB.rungs.forEach((pages, r) => {
     if (st.cmd === 'measure') { got.push([cur.crowd, cur.cut, cur.view].join(' ')); if (!(S[i - 1].cmd === 'ctl' && S[i - 1].key === 'ready')) readyBefore = false; if (st.name !== `hidden ${cur.crowd} ${cur.cut} ${cur.view}`) bad0++; }
   });
   const want = B.CROWDS.flatMap(([cw]) => B.CUTS.flatMap(([ct]) => B.VIEWS.map(([v]) => [cw, ct, v].join(' '))));
+  // (a+b1 measured right after a and b1 at each crowd and size, as Measure every cut here takes them)
+  const after = B.CROWDS.every(([cw]) => B.VIEWS.every(([v]) => { const i = got.indexOf(`${cw} ab1 ${v}`); return i >= 2 && got[i - 1] === `${cw} b1 ${v}` && got[i - 2] === `${cw} a ${v}`; }));
   ok(!bad0, 'the hidden plan: every ctl a value of the hidden scene\'s, every measure named after what is on show');
   ok(readyBefore, 'the hidden plan: a ready check before every measure');
   ok(want.every(w => got.includes(w)) && new Set(got).size === got.length && got.length === want.length, `the hidden plan: each of the ${want.length} crowd, cut and size measured once`);
   ok(got.slice(-3).every(g => g.startsWith('c1m b2 ')), 'the hidden plan: the million\'s b2 last');
+  ok(after && got.filter(g => g.split(' ')[1] === 'ab1').length === 9, 'the hidden plan: a+b1 at each crowd and size, right after a and b1');
+  // (the scene's state: v_ab1 a new key of ctl.hidden, so its shape changed and COLLAB_V went from 2 to 3)
+  const e4 = fs.readFileSync(path.join(here, 'engine', 'e4_explore.js'), 'utf8'), cv = /const COLLAB_V = (\d+);/.exec(e4);
+  ok(cv && cv[1] === '3', `the scene's state: COLLAB_V 3 for a+b1 and v_ab1 (${cv ? cv[1] : 'none'})`);
 }
 console.log(`${checks - bad} of ${checks} checks passed`);
 process.exit(bad ? 1 : 0);

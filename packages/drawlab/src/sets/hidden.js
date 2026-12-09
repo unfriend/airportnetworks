@@ -14,6 +14,8 @@
 //       into a depth target of its own (its middle's depth: never in front of what the picture shows), a pyramid of the
 //       deepest of four made of it by shader passes, and the vertex shader leaving out each ball whose nearest depth lies
 //       behind the deepest value under its square; nothing is read back
+//   a+b1  a and b1 at once (9 December 2026): only the outside set drawn, every ball of it flat at its front (LAB.HB's
+//       BITS say which parts a cut takes; show() reads them)
 // Blink shows before and the cut by turns, twice a second; the live line gives the last second's frames (median, worst,
 // missed at the refresh rate), the graphics card's time where it has a timer, and how many balls were drawn (counted on
 // the card into a small target and read back without waiting, at most once a second and only after a change); "Measure
@@ -273,6 +275,9 @@ void main() {
 
 SETS.hidden = function (K) {
   const set = K.newSet('hidden'), H = HB_LAB, B = LAB.HB, CUTK = B.CUTS.map(c => c[0]);
+  // the note while the outside set is still being found: every cut that takes a's part named (a and a+b1), each drawn
+  // without that part until then (a+b1 as b1 alone)
+  const A_WAIT = (n => n.length > 1 ? `Cuts ${n.slice(0, -1).join(', ')} and ${n[n.length - 1]} wait for the outside set: until it is found they draw without a's part.` : `Cut ${n[0]} waits for the outside set: until it is found it draws without a's part.`)(B.SHOWN.filter(([k]) => B.BITS[CUTK.indexOf(k)] & B.BIT.a).map(([, n]) => n.split(':')[0]));
   const NoD = { depthTest: false, depthWrite: false };
   const sm = (o, fade) => {
     const m = new THREE.ShaderMaterial(o);
@@ -702,7 +707,7 @@ SETS.hidden = function (K) {
     if (!ui || !ST.on) return;
     MW.on = true; MW.rows.length = 0; MW.crowd = ui.get('crowd'); MW.view = ui.get('view'); MW.saved = [ui.get('cut'), ui.get('blink')];
     LAB.eye(_e); MW.eye[0] = r2(_e.x); MW.eye[1] = r2(_e.y); MW.eye[2] = r2(_e.z);
-    MW.list = CUTK.slice(); MW.i = -1;
+    MW.list = B.SHOWN.map(c => c[0]); MW.i = -1;   // (a+b1 beside a and b1)
     if (MW.saved[1] !== 'off') ui.set('blink', 'off');
     measureNext();
   }
@@ -757,12 +762,12 @@ SETS.hidden = function (K) {
     const ui = set.ui;
     if (!ui) return;
     const cut = ui.get('cut'), v = {};
-    for (const k of CUTK.slice(1)) v[k] = ui.get('v_' + k);
+    for (const [k] of B.SHOWN.slice(1)) v[k] = ui.get('v_' + k);
     ui.set('pick', cut);
     const tab = MW.rows.map(r => `${r.cut} ${r.med === null ? '-' : r.med}/${r.worst === null ? '-' : r.worst} ms gpu ${r.gpu === null ? '-' : r.gpu} drawn ${r.drawn === null ? '-' : r.drawn}`).join('; ');
     logRow('drawlab hidden choice', Object.assign({ pick: cut, crowd: ui.get('crowd'), view: ui.get('view'), table: tab.slice(0, 200), tableCrowd: MW.crowd, tableView: MW.view }, v));
     SENT.at = performance.now();
-    SENT.line = `Sent: ${B.CUTS.find(c => c[0] === cut)[1]}${CUTK.slice(1).map(k => `, ${k} ${v[k] === 'none' ? 'not judged' : (B.VERDICTS.find(x => x[0] === v[k]) || ['', v[k]])[1].toLowerCase()}`).join('')}. It is in this scene's shared state and the run log: hold B or Y and say your choice.`;
+    SENT.line = `Sent: ${B.CUTS.find(c => c[0] === cut)[1]}${B.SHOWN.slice(1).map(([k, n]) => `, ${n.split(':')[0]} ${v[k] === 'none' ? 'not judged' : (B.VERDICTS.find(x => x[0] === v[k]) || ['', v[k]])[1].toLowerCase()}`).join('')}. It is in this scene's shared state and the run log: hold B or Y and say your choice.`;
     sigNow();
     if (set.onChange) set.onChange();
   }
@@ -772,18 +777,20 @@ SETS.hidden = function (K) {
   }
 
   // ---- the frame
-  const CUT_U = [0, 1, 0, 0, 2];   // (the drawn balls' uCut by cut: a the seen texture, c the pyramid)
+  // the cut on show by its parts (LAB.HB's BITS: a the outside set, the drawn balls' uCut 1; b1 every ball flat; b2 the
+  // spheres; c the pyramid, uCut 2): a single cut takes only its own part, as before a+b1 came; a+b1 takes a's and b1's
   function show(C) {
-    const cut = ST.shown, pcs = C.pieces, a = cut === 1 && C.trained ? 1 : 0, c = cut === 4 && ST.fbf ? 2 : 0;
+    const cut = ST.shown, f = B.BITS[cut] || 0, pcs = C.pieces, a = f & B.BIT.a && C.trained ? 1 : 0, c = f & B.BIT.c && ST.fbf ? 2 : 0;
+    const b1 = (f & B.BIT.b1) !== 0, b2 = (f & B.BIT.b2) !== 0;
     HU.cut.value = a || c;
     for (let p = 0; p < pcs.length; p++) {
-      const P = pcs[p], b1 = cut === 2, b2 = cut === 3;
+      const P = pcs[p];
       P.t.visible = !b1; P.f.visible = true; P.cT.visible = !b1; P.cF.visible = true;
       P.gT.setDrawRange(b2 ? P.nM : 0, b2 ? P.nT - P.nM : P.nT);
       P.gF.setDrawRange(b1 ? 0 : P.nT, b1 ? P.n : P.n - P.nT);
       for (let e = 0; e < 2; e++) P.pre[e].visible = true;
     }
-    C.mesh.visible = cut === 3 && C.mN > 0; C.mesh.geometry.instanceCount = cut === 3 ? C.mN : 0;
+    C.mesh.visible = b2 && C.mN > 0; C.mesh.geometry.instanceCount = b2 ? C.mN : 0;
   }
   function hideAll(keep) {
     for (let j = 0; j < CRL.length; j++) {
@@ -821,7 +828,7 @@ SETS.hidden = function (K) {
   return Object.assign(set, {
     params: B.params(),
     cam: B.cam(),
-    controls: B.ctls().concat({ key: 'pick', label: 'Your choice', options: [['none', 'None']].concat(B.CUTS), when: () => false }),
+    controls: B.ctls().concat({ key: 'pick', label: 'Your choice', options: [['none', 'None']].concat(B.SHOWN), when: () => false }),
     explore: c => B.explore(c),
     // (nothing built while hidden: the crowds are built only on show, a slice a frame)
     idle: () => false,
@@ -894,6 +901,7 @@ SETS.hidden = function (K) {
           'near balls flat at their front too, no depth of their own, so the graphics card can skip what lies behind',
           'near balls as spheres of 80 triangles (the nearest 65,536), the rest as before',
           'every ball tested each frame against a depth pyramid the graphics card builds from a first pass, in each eye; those behind it left out',
+          'a and b1 at once: only the balls some view from outside sees (96 parallel views), and each of them flat at its front, no depth of its own',
         ][cut] || '';
         return `${n} of ${k[1]}, ${(B.CUTS[cut] || B.CUTS[0])[1].replace(/^Before$/, 'before')}: ${what}.`;
       },
@@ -925,7 +933,7 @@ SETS.hidden = function (K) {
     }
     if (MW.on) s = `Measuring ${(B.CUTS[CUTK.indexOf(MW.list[MW.i])] || ['', ''])[1]} (${MW.i + 1} of ${MW.list.length}). ` + s;
     ST.live = s;
-    const note = C.st !== 'ready' ? 'Building: nothing is measured until it is done.' : !C.trained ? 'Cut a waits for the outside set.' : ST.cut === 4 && !ST.fbf ? 'Cut c needs float targets (EXT_color_buffer_float), which this browser lacks: it draws as before.' : '';
+    const note = C.st !== 'ready' ? 'Building: nothing is measured until it is done.' : !C.trained ? A_WAIT : ST.cut === 4 && !ST.fbf ? 'Cut c needs float targets (EXT_color_buffer_float), which this browser lacks: it draws as before.' : '';
     if (note !== ST.note) { ST.note = note; sigNow(); if (set.onChange) set.onChange(); }
     if (set.onLive) set.onLive();
   }

@@ -317,23 +317,32 @@ LAB.NET = LAB.net(100000, 6120);
 // verdicts and the depth pyramid's sizes. Its controls: crowd, cut, size (view), blink, pyramid (cut c only) and a verdict
 // for the cut on show (none for before)
 LAB.HB = (() => {
-  // (short names, so each row of chips fits one line of the headset's panel; the scene's say line tells each in full)
+  // (short names, so each row of chips fits one line of the headset's panel, the six cuts too; the scene's say line tells
+  // each in full)
   const CROWDS = [['c100k', '100,000 (crowds)'], ['c1m', '1 million (crowds)'], ['cell', 'Back into the cell']];
-  const CUTS = [['before', 'Before'], ['a', 'a: outside'], ['b1', 'b1: flat'], ['b2', 'b2: meshes'], ['c', 'c: GPU']];
+  // the cuts by their number (the param hidden_cut: a cut's place here, so a new cut goes last and the others keep theirs);
+  // a+b1 (9 December 2026, after q3x's measure: a the largest saving on the million, b1 the largest GPU drop on the 100,000
+  // bed and the cell) is a's outside set and b1's flat near balls at once
+  const CUTS = [['before', 'Before'], ['a', 'a: outside'], ['b1', 'b1: flat'], ['b2', 'b2: meshes'], ['c', 'c: GPU'], ['ab1', 'a+b1']];
+  // ... and what each cut does, as bits of its parts (BIT; the scene's show() reads them): every single cut only its own
+  const BIT = { a: 1, b1: 2, b2: 4, c: 8 }, PARTS = { before: [], a: ['a'], b1: ['b1'], b2: ['b2'], c: ['c'], ab1: ['a', 'b1'] };
+  const BITS = CUTS.map(([k]) => PARTS[k].reduce((s, p) => s | BIT[p], 0));
+  // the order they are offered, measured (Measure every cut here, the bench's plan) and judged in: a+b1 beside a and b1
+  const SHOWN = ['before', 'a', 'b1', 'ab1', 'b2', 'c'].map(k => CUTS.find(c => c[0] === k));
   const VIEWS = [['1x', '1x: outside', 1], ['3x', '3x: at the edge', 3], ['10x', '10x: inside', 10]].map(([k, n, m]) => [k, n, m, LAB.D0 / Math.pow(m, 1 / 0.85)]);
   const VERDICTS = [['none', 'Not yet'], ['fine', 'Fine'], ['visible', 'Visible'], ['not', 'Not this']];
   const PYR = [['half', 'Half size'], ['full', 'Full size'], ['quarter', 'Quarter size']];
   const AZ = 32, EL = 22;   // (the view's side: hidden.html's for the crowds bed)
   const ctls = () => [
     { key: 'crowd', label: 'Crowd', options: CROWDS },
-    { key: 'cut', label: 'Cut', options: CUTS },
+    { key: 'cut', label: 'Cut', options: SHOWN },
     { key: 'view', label: 'Size', options: VIEWS.map(([k, n]) => [k, n]) },
     { key: 'blink', label: 'Blink', options: [['off', 'Off'], ['on', 'On: before and the cut by turns']] },
     { key: 'pyr', label: 'Pyramid', options: PYR, when: v => v.cut === 'c' },
-  ].concat(CUTS.slice(1).map(([k, n]) => ({ key: 'v_' + k, label: 'Verdict on ' + n.split(':')[0], options: VERDICTS, when: v => v.cut === k })));
+  ].concat(SHOWN.slice(1).map(([k, n]) => ({ key: 'v_' + k, label: 'Verdict on ' + n.split(':')[0], options: VERDICTS, when: v => v.cut === k })));
   const params = () => ({ hidden_crowd: 0, hidden_cut: 0, hidden_blink: 0, hidden_pyr: 0 });
   const at = (list, v) => Math.max(0, list.findIndex(x => x[0] === v));
   const explore = c => ({ hidden_crowd: at(CROWDS, c.crowd), hidden_cut: at(CUTS, c.cut), hidden_blink: c.blink === 'on' ? 1 : 0, hidden_pyr: at(PYR, c.pyr) });
   const cam = () => Object.assign({ default: [AZ, EL, VIEWS[0][3], 0, 0, 0] }, ...VIEWS.map(([k, , , d]) => ({ [k]: [AZ, EL, d, 0, 0, 0] })));
-  return { CROWDS, CUTS, VIEWS, VERDICTS, PYR, ctls, params, explore, cam };
+  return { CROWDS, CUTS, BIT, BITS, SHOWN, VIEWS, VERDICTS, PYR, ctls, params, explore, cam };
 })();

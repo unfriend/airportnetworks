@@ -82,8 +82,9 @@ function ctlSound(k, key, v) { sfxAct('step', k, null); }
 // What everyone at a station sees alike in explore mode: the scene and every scene's controls (its rung and its ways).
 // The camera is each person's own. v: the shape of this state (a package that changes its state's shape bumps v, and
 // apply ignores a state of another v, from an older copy on another device). v2 (9 December 2026): the hidden balls
-// scene's controls (its verdicts and the choice sent among them).
-const COLLAB_V = 2;
+// scene's controls (its verdicts and the choice sent among them). v3 (the same evening): its cut a+b1 (cut, pick) and
+// that cut's verdict (v_ab1).
+const COLLAB_V = 3;
 //#use collabView collabSetView
 function collabState() {
   const ctl = {};
