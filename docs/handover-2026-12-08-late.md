@@ -181,3 +181,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   studio scene is to sit at the fixed view's own floor, 1.6 m under the head, on every headset; outside bench mode nothing
   changes. After it: a shell release, then the studio baselines again on q3x (`memes`, `datanet`, `memes-top`). The brief is
   in the script (`bench-fixed-view-fixes-studio-floor-wf_25b93af3-e69.js`).
+- 00:52: the jobs sent on v344 all done (reports saved in the scratchpad's `runs344/`): q3x the users' defaults plan
+  (`-w5e0`, `-a3kt`, `-rnut`) and airports whole (`-d2sq`); q2s the same defaults plan (`-et2r`, `-845t`, `-7xz1`). F4's
+  slider plan (`-hrqr`) expired, not taken within 900 s behind the 199-step plan: sent again as `20261209-005222-rmns` on q3x.
+  Next: headset-runs parts 32 on (L4's first run, V1b's heights, the defaults on q3x against part 29, q2s against part 27,
+  airports whole against part 30 with the slider plan), with charts and logbook posts.
