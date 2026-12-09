@@ -5524,7 +5524,7 @@ void main() {
     const put = (dst, l) => { const s = lay(l); for (let j = 0; j < n; j++) { const i = ord[j]; dst[3 * j] = s[3 * i]; dst[3 * j + 1] = s[3 * i + 1]; dst[3 * j + 2] = s[3 * i + 2]; } };
     let cur = Math.max(0, Math.min(P.layouts.length - 1, o.layout | 0));
     put(posA, cur); toA.set(posA);
-    let posL = cur, toL = cur;
+    let posL = cur, toL = cur, toIn = -1;
     let bA = -1, bB = -1, bX = 0, FA = 1;
     for (let j = 0; j < n; j++) { const i = ord[j]; colA.set(P.col.subarray(4 * i, 4 * i + 4), 4 * j); sizeA[j] = P.size[i]; picA[j] = pics && P.pic[i] !== NONE ? P.pic[i] % pics.per : -1; }
     const size0 = sizeA.slice(), hid = new Uint8Array(n);
@@ -5692,6 +5692,7 @@ void main() {
       mvN++;
     };
     const fits = [], fitOf = l => fits[l] || (fits[l] = fit(l));
+    const putIn = (dst, b, a) => { const s = lay(b), fb = fitOf(b), fa = fitOf(a), k = fb.s / fa.s; for (let j = 0; j < n; j++) { const i = ord[j]; for (let c = 0; c < 3; c++) dst[3 * j + c] = (s[3 * i + c] - fb.c[c]) * k + fa.c[c]; } };
     let F = fit(cur);
     place(F, F, 0);
     const mark1 = (i, j, x) => { const s = at[i]; for (let a = 0; a < 3; a++) mp[3 * j + a] = posA[3 * s + a] + (toA[3 * s + a] - posA[3 * s + a]) * x; for (let a = 0; a < 4; a++) mc[4 * j + a] = colA[4 * s + a]; ms[j] = size0[s]; };
@@ -5768,13 +5769,13 @@ void main() {
       l = Math.max(0, Math.min(P.layouts.length - 1, l | 0));
       let from = F;
       if (glide || bX > 0) {
-        const x = U.uMix.value, f0 = glide ? glide.from : fitOf(bA), f1 = glide ? glide.to : fitOf(bB);
+        const x = U.uMix.value, f0 = glide ? glide.from : fitOf(bA), f1 = glide ? glide.to : f0;
         for (let j = 0; j < 3 * n; j++) posA[j] += (toA[j] - posA[j]) * x;
         dirty(aPos); posL = -1;
         from = { s: f0.s + (f1.s - f0.s) * x, c: [0, 1, 2].map(a => f0.c[a] + (f1.c[a] - f0.c[a]) * x) };
       }
       bA = bB = -1; bX = 0;
-      put(toA, l); dirty(aTo); toL = l; U.uMix.value = 0;
+      put(toA, l); dirty(aTo); toL = l; toIn = -1; U.uMix.value = 0;
       const G = fit(l);
       gridOf(l);
       glide = { from, to: G, l, t0: now || 0, secs: secs === undefined ? 1.5 : secs };
@@ -5802,10 +5803,10 @@ void main() {
       let ch = false;
       glide = null;
       if (posL !== a) { put(posA, a); dirty(aPos); posL = a; ch = true; }
-      if (x > 0 && toL !== b) { put(toA, b); dirty(aTo); toL = b; ch = true; }
+      if (x > 0 && (toL !== b || toIn !== a)) { putIn(toA, b, a); dirty(aTo); toL = b; toIn = a; ch = true; }
       gridOf(a);
       U.uMix.value = x; cur = a; F = fitOf(a);
-      place(F, x > 0 ? fitOf(b) : F, x);
+      place(F, F, 0);
       if (x > 0) { bA = a; bB = b; bX = x; hov = -1; if (!was) labelsOff(); }
       else { bA = bB = -1; bX = 0; if (was) { nearT = -1; axesAt = -2; } }
       if (ch || !was !== !(x > 0)) { if (selN) ribFill(); thickFill(false); }
@@ -31700,7 +31701,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '14b2168b7bc6c54e';
+const STUDIO_BUILD = '205013f1b9caef83';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

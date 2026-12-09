@@ -1598,3 +1598,8 @@ Make it yours: the recipe, its layouts and their names, the words, more chapters
 (the Network tab drives the first network set of `build.mjs`'s list). A network of your own data (a pack made by `node tools/nets/convert.mjs`, pictures and all) loaded from the
 story's own files is the next step, not built yet: `netPrep` makes its network from `gen` alone. What only a headset shows
 (spheres' frame time, the tab in a worn headset) stays untested until someone wears one (section 7).
+
+The set harness (`node tools/engine/shot.mjs <key> <set>`) cannot draw a network set alone: `netSet` reads explore mode's
+parts and the story's own `NET`, which the harness does not paste. Pictures of a network story come from
+`node tools/packages/check.mjs packages/<key> --load --shots <dir>` (the story played, explore mode, the panel), which
+`new.mjs --net` prints in its next steps.

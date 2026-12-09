@@ -2628,6 +2628,9 @@ then `net_mix` ramped 0 to 1 over 8 s, the ring pulling into its springs, and `n
 own clock, F6). The template asks for the card because its story selects the hub, whose card names it; a story that needs
 none drops `card` from `NET` and `netCard` from `XDEF`. `node tools/packages/new.mjs <key> --net [--set <name>]` writes it
 (the set `net` unsaid), its `needs` the floor below.
+The set harness (`tools/engine/shot.mjs`) cannot draw a network set alone (`netSet` reads explore mode's parts and
+the story's `NET`, which it does not paste: *TABS is not defined*); `new.mjs --net` names `check.mjs --load --shots <dir>`
+for pictures instead, in the README it writes and its next steps.
 
 ### The floors
 
@@ -2639,8 +2642,8 @@ them. The groups are pinned in `tools/engine/test-groups.mjs` (`netset`, `netvie
 
 ### The proof (9 December 2026)
 
-- `node tools/nets/test.mjs` (165 checks, and 166 with the button's check): NETD's spheres against its discs on one pack
-  (pick, hover, select, draws), `layoutAt` (half way, seekable, the ends, back to one), `fade`, NETV's choice by the node
+- `node tools/nets/test.mjs` (165 checks): NETD's spheres against its discs on one pack
+  (pick, hover, select, draws), `layoutAt` (half way, drawn half way between where each layout alone draws a node, seekable, the ends, back to one), `fade`, NETV's choice by the node
   count and the hint, `view.html?balls=1`; `netGen` in Node (fingerprints, slices, options, layouts, hint, its sine).
 - `node tools/packages/test-new.mjs` (`--net --set web`: written, built, `--check`, the index, its data's test, the network
   parts in `main.js`, the params renamed, `needs` the floor; its `check.mjs --load` waits for V3's release, said);

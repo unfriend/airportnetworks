@@ -320,7 +320,7 @@ drawn as spheres.* (`NETVS.controls`' `c.balls` or `st.mode`). `view.html?balls=
 ### layoutAt, place and fade (V3, 9 December 2026)
 
 - `layoutAt(a, b, x)`: layouts `a` and `b` held blended at `x` (0 to 1), with no glide: the nodes drawn at the mix on the
-  chip (`uMix`), the fit between the two layouts' boxes. What a story's seekable network set asks for at its time
+  chip (`uMix`), b's places brought into a's fit (so each node stands at the mix of where each layout's own fit draws it, and the network keeps its size half way). What a story's seekable network set asks for at its time
   (`netSet`): the same arguments give the same places whatever came before (a glide cut short, another blend), so seeking
   works. Only a layout not already in the point arrays is sent again; a scrub that moves `x` alone changes a uniform. At
   `x` 0 it stands as `layout(a)` leaves it once its glide ends (picked, hovered, named, its labels shown), at `x` 1 (or

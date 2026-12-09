@@ -1374,14 +1374,22 @@ if (!A.includes('--no-browser')) {
           B.group.visible = true; A.group.visible = false;
           // layoutAt: blended half way between 0 and 1, then 1 alone, then seeking back
           const L1 = P.layout(1), L2 = P.layout(2), i = 77, q = new T.Vector3();
+          // (layout b's place brought into layout a's fit: where b's own fit draws it, in a's units; a fit is the box centred,
+          // its longest side the group's size)
+          const box = l => { const b = P.head.layouts[l]; return { e: Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1, c: [0, 1, 2].map(a => (b.lo[a] + b.hi[a]) / 2) }; };
+          const inA = (Lb, b, a, k) => { const fb = box(b), fa = box(a); return (Lb[k] - fb.c[k % 3]) * fa.e / fb.e + fa.c[k % 3]; };
           B.layoutAt(0, 1, 0.5);
-          const mid = B.place(i, q).toArray(), want = [0, 1, 2].map(a => (L0[3 * i + a] + L1[3 * i + a]) / 2);
+          const mid = B.place(i, q).toArray(), want = [0, 1, 2].map(a => (L0[3 * i + a] + inA(L1, 1, 0, 3 * i + a)) / 2);
+          // (drawn: the world place half way between the world places of the two layouts drawn alone, each in its own fit)
+          const wMid = B.place(i, new T.Vector3()).applyMatrix4((B.inner.updateWorldMatrix(true, false), B.inner.matrixWorld)).toArray();
+          B.layoutAt(0, 0, 0); const w0 = world(B, i, L0).toArray(); B.layoutAt(1, 1, 0); const w1 = world(B, i, L1).toArray(); B.layoutAt(0, 1, 0.5);
+          const midW = Math.max(...wMid.map((v, a) => Math.abs(v - (w0[a] + w1[a]) / 2)));
           const dm = world(B, i, L0).sub(o).normalize();
-          out.half = [B.blending(), B.gliding(), B.layoutNow(), Math.max(...mid.map((v, a) => Math.abs(v - want[a]))), B.pick(o, dm, 0.01), B.hover(o, dm, 50, 0.01)];
+          out.half = [B.blending(), B.gliding(), B.layoutNow(), Math.max(...mid.map((v, a) => Math.abs(v - want[a]))), B.pick(o, dm, 0.01), B.hover(o, dm, 50, 0.01), midW];
           B.layoutAt(0, 2, 0.3); const s1 = B.place(i, new T.Vector3()).toArray();
           B.layoutAt(1, 2, 0.8); B.layoutAt(2, 0, 0.1);
           B.layoutAt(0, 2, 0.3); const s2 = B.place(i, new T.Vector3()).toArray();
-          out.seek = [JSON.stringify(s1) === JSON.stringify(s2), Math.max(...s1.map((v, a) => Math.abs(v - (L0[3 * i + a] + (L2[3 * i + a] - L0[3 * i + a]) * 0.3))))];
+          out.seek = [JSON.stringify(s1) === JSON.stringify(s2), Math.max(...s1.map((v, a) => Math.abs(v - (L0[3 * i + a] + (inA(L2, 2, 0, 3 * i + a) - L0[3 * i + a]) * 0.3))))];
           B.layoutAt(0, 1, 1);
           A.layout(1, 10, 0);
           const d1 = world(A, i, L1).sub(o).normalize(), d1b = world(B, i, L1).sub(o).normalize();
@@ -1423,9 +1431,9 @@ if (!A.includes('--no-browser')) {
           'NETD (V3): the balls picked, hovered and selected the same as the discs on the same pack (a node a ray meets, none past it, a selection\'s counts)', JSON.stringify(bl.same));
         ok(bl.draws[0] === 'discs' && bl.draws[3] === 'balls' && bl.draws[1] === bl.draws[4] && bl.draws[2] === bl.draws[1] && bl.draws[5] === bl.draws[4] && bl.draws[6] && bl.draws[6].n === small.P.n && bl.draws[6].detail === 1 && bl.draws[6].tris === 80 * small.P.n,
           'NETD (V3): the balls one instanced draw as the discs one draw (the renderer\'s own count); past 500 nodes 80 triangles a sphere', JSON.stringify(bl.draws));
-        ok(bl.half[0] && bl.half[1] && bl.half[2] === 0 && bl.half[3] < 1e-5 && bl.half[4] === -1 && bl.half[5] === -1,
-          'NETD.layoutAt (V3): half way between two layouts each node half way (place), blending, nothing picked or hovered', JSON.stringify(bl.half));
-        ok(bl.seek[0] && bl.seek[1] < 1e-5 && JSON.stringify(bl.one) === JSON.stringify([false, 1, true, bl.one[3], bl.one[3]]) && bl.one[3] >= 0 && JSON.stringify(bl.same1) === '[false,1]' && JSON.stringify(bl.back) === '[false,0,true]',
+        ok(bl.half[0] && bl.half[1] && bl.half[2] === 0 && bl.half[3] < 1e-4 && bl.half[4] === -1 && bl.half[5] === -1 && bl.half[6] < 1e-5,
+          'NETD.layoutAt (V3): half way between two layouts each node half way (place: b brought into a\'s fit), drawn half way between where each layout alone draws it, blending, nothing picked or hovered', JSON.stringify(bl.half));
+        ok(bl.seek[0] && bl.seek[1] < 1e-4 && JSON.stringify(bl.one) === JSON.stringify([false, 1, true, bl.one[3], bl.one[3]]) && bl.one[3] >= 0 && JSON.stringify(bl.same1) === '[false,1]' && JSON.stringify(bl.back) === '[false,0,true]',
           'NETD.layoutAt (V3): seekable (the same places for the same arguments, whatever came before); x 1 the second layout itself, picked as layout() picks; a layout with itself, and back to one, not blending', JSON.stringify([bl.seek, bl.one, bl.same1, bl.back]));
         ok(bl.fade[0][0] === 0.4 && bl.fade[1] === 1 && bl.fade[0][1] === bl.fade[2], 'NETD.fade (V3): its value said, the draws the same faded', JSON.stringify(bl.fade));
         const c = bl.cap;

@@ -1713,11 +1713,13 @@ const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, 
 //   BALLD's balls (the same light), opaque and written to depth with no discard (a dithered twin only while fade is under
 //   1). Hit, hover and select are the points': the same pick grid and ball, the same marks and ribbons; mode() 'balls'.
 // layoutAt(a, b, x) (V3): layouts a and b blended at x (0 to 1), held, no glide: what a story's seekable network (netSet)
-//   asks for at its time, the same whatever came before; the nodes drawn at the mix on the chip (uMix), the fit between the
-//   two boxes; only a layout not already in place is sent again. At an end (x 0: a alone; x 1: b alone) it stands as
+//   asks for at its time, the same whatever came before; the nodes drawn at the mix on the chip (uMix), b's places brought
+//   into a's fit, so each node stands at the mix of where each layout's own fit draws it (the network keeps its size); only
+//   a layout not already in place is sent again. At an end (x 0: a alone; x 1: b alone) it stands as
 //   layout(l) leaves it once its glide ends: picked, named, its labels shown; between, it is moving as a glide is (no pick,
 //   no hover, no names or labels: gliding() and blending() true). layout(l) after it glides from where it stands.
-//   place(i, out): node i where it is drawn now, in the layout's units (out a Vector3). fade(a) (V3): the whole network
+//   place(i, out): node i where it is drawn now, in the layout's units (a blend's: layout a's, b's brought into its fit; out a
+//   Vector3). fade(a) (V3): the whole network
 //   faded by a (a story's set coming and going): the links, ribbons, glows and marks by their brightness, the balls by a
 //   dither, the points (pictures and discs) and the labels hidden below a half; -> a
 // look(l) (NA, 8 December 2026; tools/nets/SPEC.md, "The look"): l's fields, each optional, changed in place (uniforms,
@@ -1939,7 +1941,8 @@ void main() {
     const put = (dst, l) => { const s = lay(l); for (let j = 0; j < n; j++) { const i = ord[j]; dst[3 * j] = s[3 * i]; dst[3 * j + 1] = s[3 * i + 1]; dst[3 * j + 2] = s[3 * i + 2]; } };
     let cur = Math.max(0, Math.min(P.layouts.length - 1, o.layout | 0));
     put(posA, cur); toA.set(posA);
-    let posL = cur, toL = cur;   // (V3: the layout each holds, -1 a glide's or a blend's mix; layoutAt sends only what changed)
+    let posL = cur, toL = cur, toIn = -1;   // (V3: the layout each holds, -1 a glide's or a blend's mix; toIn the layout whose fit
+    // toA's places were brought into for a blend, -1 its own; layoutAt sends only what changed)
     let bA = -1, bB = -1, bX = 0, FA = 1;   // (V3: a blend held, layoutAt's a, b and mix (bX 0: none); the fade, fade(a))
     for (let j = 0; j < n; j++) { const i = ord[j]; colA.set(P.col.subarray(4 * i, 4 * i + 4), 4 * j); sizeA[j] = P.size[i]; picA[j] = pics && P.pic[i] !== NONE ? P.pic[i] % pics.per : -1; }
     // (each node's own size kept: a hidden node's is -1 while hidden, filter; hid a byte a node, in the pack's order, which
@@ -2148,6 +2151,10 @@ void main() {
       mvN++;
     };
     const fits = [], fitOf = l => fits[l] || (fits[l] = fit(l));   // (V3: each layout's fit once, for a blend each frame)
+    // (V3) layout b's places brought into layout a's fit, in draw order: drawn with a's fit they stand where b's own fit puts
+    // them, so a blend mixes the places as each layout is drawn and the network keeps its size half way (a's 300-node ring is
+    // 95 units across, its springs 15: mixing the raw places and the two fits drew it twice as large half way)
+    const putIn = (dst, b, a) => { const s = lay(b), fb = fitOf(b), fa = fitOf(a), k = fb.s / fa.s; for (let j = 0; j < n; j++) { const i = ord[j]; for (let c = 0; c < 3; c++) dst[3 * j + c] = (s[3 * i + c] - fb.c[c]) * k + fa.c[c]; } };
     let F = fit(cur);
     place(F, F, 0);
     // (the marks placed where their nodes are now: the selected ones, at most MK - 1, then the hovered one; nothing made, as
@@ -2250,13 +2257,13 @@ void main() {
       let from = F;
       // (from where the nodes are drawn: a glide's mix, or (V3) a blend's, layoutAt; the blend let go)
       if (glide || bX > 0) {
-        const x = U.uMix.value, f0 = glide ? glide.from : fitOf(bA), f1 = glide ? glide.to : fitOf(bB);
+        const x = U.uMix.value, f0 = glide ? glide.from : fitOf(bA), f1 = glide ? glide.to : f0;   // (a blend's places all in a's fit)
         for (let j = 0; j < 3 * n; j++) posA[j] += (toA[j] - posA[j]) * x;
         dirty(aPos); posL = -1;
         from = { s: f0.s + (f1.s - f0.s) * x, c: [0, 1, 2].map(a => f0.c[a] + (f1.c[a] - f0.c[a]) * x) };
       }
       bA = bB = -1; bX = 0;
-      put(toA, l); dirty(aTo); toL = l; U.uMix.value = 0;
+      put(toA, l); dirty(aTo); toL = l; toIn = -1; U.uMix.value = 0;
       const G = fit(l);
       gridOf(l);
       glide = { from, to: G, l, t0: now || 0, secs: secs === undefined ? 1.5 : secs };
@@ -2273,7 +2280,8 @@ void main() {
       if (x >= 1) { posA.set(toA); dirty(aPos); posL = toL; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); if (selN) ribFill(); thickFill(true); nearT = -1; axesAt = -2; }
       if (sel.length || hov >= 0 || mkO.visible) marks();
     }
-    // (V3) layouts a and b blended at x, held (no glide): the nodes drawn at the mix (uMix), the fit between the two boxes;
+    // (V3) layouts a and b blended at x, held (no glide): the nodes drawn at the mix (uMix), b's places brought into a's fit
+    // (putIn), so each node is drawn at the mix of where each layout's own fit puts it, and the network keeps its size;
     // a layout sent to the chip only when not already in its array (a story's scrub moves x alone: a uniform a frame). At x
     // 0 it stands as layout(a) leaves it at its glide's end, at 1 as layout(b) does; between, nothing is picked, hovered or
     // named. The same (a, b, x) again changes nothing
@@ -2288,16 +2296,17 @@ void main() {
       let ch = false;
       glide = null;
       if (posL !== a) { put(posA, a); dirty(aPos); posL = a; ch = true; }
-      if (x > 0 && toL !== b) { put(toA, b); dirty(aTo); toL = b; ch = true; }
+      if (x > 0 && (toL !== b || toIn !== a)) { putIn(toA, b, a); dirty(aTo); toL = b; toIn = a; ch = true; }
       gridOf(a);   // (its pick grid: built once a layout, ahead by prep)
       U.uMix.value = x; cur = a; F = fitOf(a);
-      place(F, x > 0 ? fitOf(b) : F, x);
+      place(F, F, 0);
       if (x > 0) { bA = a; bB = b; bX = x; hov = -1; if (!was) labelsOff(); }
       else { bA = bB = -1; bX = 0; if (was) { nearT = -1; axesAt = -2; } }
       if (ch || !was !== !(x > 0)) { if (selN) ribFill(); thickFill(false); }
       if (sel.length || hov >= 0 || mkO.visible) marks();
     }
-    // (V3) node i where it is drawn now, in the layout's units (a glide's or a blend's mix), into out (a Vector3) -> out
+    // (V3) node i where it is drawn now, in the layout's units (a glide's or a blend's mix; a blend's in layout a's, b's
+    // places brought into its fit), into out (a Vector3) -> out
     function nodePos(i, out) {
       out = out || new T.Vector3();
       if (!(i >= 0 && i < n)) return out.set(0, 0, 0);
