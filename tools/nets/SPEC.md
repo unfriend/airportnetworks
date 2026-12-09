@@ -10,7 +10,7 @@ the laptop's converter and the Upload pane's row (below, "The conversion (slice 
 N4. The meme set's tables from a scrape of Know Your Meme (step 17, part 1, `tools/nets/memes/`): below, "The meme set". One
 story takes one of them: airports takes `NETG`, the graph maths (7 December 2026, the framework's pilot).
 
-The network viewer (V1, 8 December 2026): the layer above these parts, written for the studio's Data network until then,
+The network viewer (the shared viewer, V1, 8 December 2026; its use with editing off, with its gates and its card, V2, 8 December 2026): the layer above these parts, written for the studio's Data network until then,
 is two more shared parts, `NETVS` (`e1_head`: the view state, the hints, the card's fields and the controls as data) and
 `NETV` (`e2_scene`: the live viewer on a pack, its loading stages, the map's labels, the card, its picture, the tip,
 picking and pressing), in `tools/engine/SPEC.md`, "The network viewer"; the groups `@netview-data` (`NETG NETK NETVS`) and
@@ -1548,7 +1548,7 @@ relay (710 MB, not sent from here: the password is the owner's), the way there f
 the session's proxy with the password as its network secret, `NODE_USE_ENV_PROXY=1`: never run; a 268 MB upload through
 the proxy may meet a size or time limit, so `push.mjs --dry` first), the studio's Upload pane converting this set on a
 laptop (the same conversion, run here in Node only), the time and memory on a laptop, and how the five maps read in 3D
-(seen here only in seven pictures). The dropped tags wait for the owner (the type list is decided: part 3).
+(seen here only in seven pictures). *Since then:* the set's frame time with 34,973 picture points and 20,000 links, its loading and its glides between the layouts were measured on the Quest 3 (`docs/headset-runs-2026-12-07.md` part 14, job not kept there, 84 to 97 % GPU before step 17; part 16, job `20261207-150612-oqpk`; part 18, job `20261207-162117-bqb4`); the relay copy, the push from a cloud session, the laptop conversion and how the five maps read in 3D are still as said. The dropped tags wait for the owner (the type list is decided: part 3).
 
 V3 (9 December 2026), only a headset shows: the frame time of 2,000 spheres at 80 triangles (160,000 triangles in one
 draw) fixed, near and at x4 (their fill: a sphere is never capped as a point is), a glide of 2,000 spheres, how the lit
@@ -1562,4 +1562,4 @@ names and the ribbons on top of 34,967 picture points (the budget's 23 draws an 
 are enough near you and 256 px sharp enough; the eye's projection (read from the eye since step 17's follow-up; `DN_XR_P11`
 0.835 until then) choosing the right nodes at the view's edge; the 1.5 s glides between the five layouts and to `net_memes` with the hubs off; how the names (1.2 cm up to 0.35 m)
 and the time layout's years, lanes and legend read in 3D; the selected node's ribbons in a headset's eyes. Every one of
-these is in `bench/plans/memes.json` (not run from here: no bench command in this step).
+these is in `bench/plans/memes.json` (not run from here: no bench command in this step). *Since then run on the bench Quest 3:* the sharp pictures, names, ribbons, glides and the near views in `docs/headset-runs-2026-12-07.md` part 16 (job `20261207-150612-oqpk`, v314: 8.33 ms in most stretches, GPU 55 to 80 %, left: single long frames at a few switches and one 117 ms frame on the first walk with sharp pictures) and part 18 (job `20261207-162117-bqb4`, v319: the walk's 117 ms and the tags and time layouts' long frames gone, ribbons near the eye 19.6 ms and flips of 16 to 21 ms left); the eye's projection read on the Quest, 0.835. Still unseen: whether 32 sharp pictures at 256 px are enough, how the names and the time layout read in 3D.

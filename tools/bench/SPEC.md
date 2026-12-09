@@ -2504,8 +2504,13 @@ deadbeef message green; `docs/agents/testing.md`, known red results.)
   found the sync mojo call named by its method (`GpuChannel::WaitForGetOffsetInRange`) and added three names and the
   main thread's GC names. Untested on the Quest: which chains it shows, whether `OnFrame` holds
   `XRFrameProvider::ProcessScheduledFrame` there (`frame.anchor` says), and the Quest Browser's own sync names.
-- Still untested on the headset: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
-  *running on* and the ignore rule against the real test place.
+  *Since then (9 December 2026, q3u):* traces ran on the Quest 3 and read the blocked waits by name (`GetIntegerv` >
+  `WaitForGetOffset`, `OnFrame > GetGpuFenceHandle`; `docs/headset-runs-2026-12-08.md` part 39, jobs `20261209-040927-0fm7`
+  and `-041103-8c5w` among eight, and part 45, `wf_d7af2ad1-ac4`: 30 s windows, `dm3b`, `v6t8`, `ro9n`, `hama`). Which
+  categories Quest Browser accepts and what a trace costs with them were not written up.
+- Still untested on the headset when written: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
+  *running on* and the ignore rule against the real test place. (Traces have run on the Quest 3 since: `docs/headset-runs-2026-12-08.md`
+  parts 39 and 45, which read the main thread's busy time and script a frame; the other three were not named there.)
 
 ## 32. Rooms on the bench (R1, December 2026)
 
@@ -3181,7 +3186,9 @@ instance attribute (a texture read fewer a vertex), and the view test (each eye'
 round a body's head's vertical, where a cone and a 1.6 m ball drew 28 of a ring's 40 with 14 in view). Headless, the
 tick's *overlay*: 40 in front 0.94 to 1.08 ms a frame before, 0.75 to 0.86 after; 60 in front 1.43 to 1.50, then 1.00
 to 1.04; 40 in a ring 0.74 to 0.92 (26 drawn), then 0.44 to 0.56 (18); 60 in a ring 1.08 to 1.16 (37), then 0.68 to
-0.73 (32). Untested on the Quest until the next runs: the drift plan (*soundZone* flat, about 0.03 ms a frame, is the
+0.73 (32). Untested on the Quest until the next runs (run since, 6 December 2026, v299: the drift plan flat at 8.33 to 8.37 ms, job
+`20261206-221055-nbd4`, and the crowd plan, job `20261206-221057-9elp`: 40 in front 8.56 ms, 60 in front 9.05 ms,
+`docs/headset-runs-2026-12-06.md` part 5; the estimates below were not read out in those words): the drift plan (*soundZone* flat, about 0.03 ms a frame, is the
 estimate), the crowd plan (*overlay* at 40 in front about 2.3 to 2.6 ms and at 60 about 3.4 to 3.8, the investigation's
 estimate from the solver alone; the ring lower again; the GPU's share with one texture read fewer a vertex), and whether a
 body ever pops in at the edge of the view.
@@ -3197,7 +3204,7 @@ grows minute by minute is a leak of the same kind. Run it after a change to anyt
 an event. What it shows of the sound is the bench's case only: the job is hushed (no `sound`), nobody wears the headset
 or taps it, so the shell's context is suspended or *running* with its clock standing still, the case in which v297 piled
 up the zone's events (and the one an unworn headset at an event is in); a worn headset whose context renders, where the
-audio thread clears the events as it plays (headless, running: 8 to 18 us a call before v299, flat), is never seen here.
+audio thread clears the events as it plays (headless, running: 8 to 18 us a call before v299, flat), is never seen here. Run on the Quest 3 on v299 (job `20261206-221055-nbd4`, 514 s, 45 steps ok): the frame mean stayed 8.33 to 8.37 ms through all eight minutes (v297: 8.33 rising to 16.25) and the room tick 0.94 to 0.72 ms a frame (`docs/headset-runs-2026-12-06.md` part 5).
 Write its result as the bench's suspended (or stopped-clock) case, not as a worn headset's.
 
 ## 34. The short run after a release, the long run when idle, lost jobs (step 1c, December 2026)

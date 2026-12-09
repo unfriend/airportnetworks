@@ -77,8 +77,10 @@ Never in your story's shared state: the settings that belong to the device, such
 
 This guide takes you from nothing to a published story. It follows one path, in the order you meet things: the
 folder, the template, sets, chapters, explore mode, shared rooms, the headset, the rules, replacing a part, testing and
-publishing. Every example comes from the example story, `packages/hello/` (*Six handshakes*: sixty people in a ring,
-and how a few shortcuts bring everyone close). Open it beside this guide.
+publishing. Sections 1 to 12 take their examples from the example story, `packages/hello/` (*Six handshakes*: sixty people in a ring,
+and how a few shortcuts bring everyone close); open it beside this guide. Sections 13 to 17 take theirs from the starters they
+are about (`tools/packages/template-globe/`, `template-net/`, `template-cell/`, `template-protein/`, and section 15's words file from
+`packages/airports/src/text.json` and the starters' own `text.json` (`tools/packages/template/text.json` and the rest); `hello` has none).
 
 It describes the app as it is at networks-v352 (9 December 2026). Section 12, "What is coming", lists the steps of the
 plan (`docs/plan-2026-12-08.md`: the framework F1 to F8, the network starter V3, translations T1, the cell S1, proteins S2),

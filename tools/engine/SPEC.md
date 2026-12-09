@@ -2400,7 +2400,10 @@ normalised lines, exactly those (`progdiff.mjs`). It keeps its own `X`, `explore
   of `//#extend` packages, was the copy's own scaffolded globe story, a third. In the tree `test-new.mjs` and
   `test-check.mjs` are red until release 338 (`docs/agents/testing.md`, "Known red results").
 - Untested on a headset: airports' explore mode in a worn headset (the panel's tabs and footer, the bar's sliders and
-  segments, the keyboard) and a scaffolded story there.
+  segments, the keyboard) and a scaffolded story there. *Measured since (9 December 2026):* Network theory on the standard story was
+  played whole on q3x, nobody wearing it (`docs/headset-runs-2026-12-08.md` part 30, job `20261208-220400-xsxx`, v338: 8.41 ms
+  mean, 1.09 missed a second, GPU 77 %, the same as part 25's run before it). Still untested: a worn headset's hands in the
+  explore panel, the keyboard, a scaffolded story there.
 
 ## Each control described once (F4, 8 December 2026)
 
@@ -2543,7 +2546,11 @@ rows; their sets read the params (`sets/orb.js`, `sets/earth.js`, which now make
   its browser: passed. In the tree `test-new.mjs` and `test-check.mjs` are red until release 341 (their stories need 341;
   `docs/agents/testing.md`, "Known red results").
 - Untested on a headset: airports' closures slider and its ±10 and ±1, the route lines' − and +, and a template's slider
-  and switch in a worn headset.
+  and switch in a worn headset. *Measured since (9 December 2026):* on q3x, nobody wearing it, Network theory played whole
+  (part 36 of `docs/headset-runs-2026-12-08.md`, job `20261209-002032-d2sq`, v344: means within 0.01 ms of v338's) and its
+  slider and switch plan (job `20261209-005222-rmns`: 11 steps ok, 0 missed, 11.11 ms at 90 Hz); then part 37, job
+  `20261209-011617-f4un`, with pretend rays aimed at the panel's own hit regions: the drag set the slider, each step added
+  its amount, the route lines changed and Reopen all put it back. Still untested: a worn headset's real hands and comfort.
 
 ## Network stories (V3, 9 December 2026)
 
@@ -2863,7 +2870,11 @@ program differs in 328 normalised lines (129 out, 199 in; `progdiff.mjs`), progr
   airports' Voice lane finds none of its spoken lines and `test-bake.mjs` fails 5 of 32 checks (with it, 85 of 85, the
   studio built with it on the stamped copy).
 - Untested on a headset: the switch at the story panel's foot and in explore mode's panes in a worn headset, a second
-  language's recording swapped in a headset session.
+  language's recording swapped in a headset session. *Measured since (9 December 2026):* Network theory with its words
+  from `src/text.json` on q3x, nobody wearing it (`docs/headset-runs-2026-12-08.md` part 46, v350: played whole, job
+  `20261209-070959-x65p`, every chapter's mean within 0.07 ms of v344's; the slider and switch plan, job
+  `20261209-071005-nrsr`, 0 missed, the closures tab drawn from the words file as before). No second language exists yet,
+  so the switch was never pressed; still untested: that, a recording swapped in a session, a worn headset, how any voice sounds (unheard).
 
 ## The cell (S1, 9 December 2026)
 
@@ -3003,7 +3014,13 @@ build adds their drawing parts. The groups are pinned in `tools/engine/test-grou
   panel painted on both tabs), pictured at five story times and in explore mode, and its set alone in five views.
 - Untested on a headset: everything a frame costs (the starter's 13 calls and 45,304 triangles, the see-through skins'
   fill near and inside the cell, detail 1's 115,584), the Cell tab in a worn headset, the pick on balls with a hand, the
-  close-view fit (`keepClear`) with a head near the membrane.
+  close-view fit (`keepClear`) with a head near the membrane. *Measured since (9 December 2026, v351):* a story made from the
+  starter on q3x, nobody wearing it (`docs/headset-runs-2026-12-08.md` part 47): played whole, job `20261209-083542-17cj`,
+  8.37 to 8.39 ms, GPU 52 %; explore stretches, job `20261209-083544-wm2p` (216 balls: 16 calls, 45 k triangles, GPU 44 to
+  60 %), and the ladders with 8,910 and 9,990 real spheres (jobs `yx51`, `u9yo`) and detail 1 (`fj05`, `2ftf`): every row held
+  120 Hz by its mean, the GPU 83 to 97 % busy at the full counts, detail 0.5 right. Pictures looked at (the cell, its
+  proteins, the Cell tab as meant). Still untested: a worn headset (comfort, the head inside the cell, the pick tip with a
+  hand), 6,000 or 7,000 balls, sound.
 
 ## Proteins (S2, 9 December 2026)
 

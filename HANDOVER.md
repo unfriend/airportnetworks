@@ -113,6 +113,8 @@ its proof of the same look and one measurement on the Quest:
 - **Rooms on the bench (v293, 6 December 2026, the owner: "add testing for shared rooms on the bench headset"): R1 done.** The bench headset can take a bench room of its own (`room` and `peer` steps, `bench/plans/rooms.json`, `tools/bench/SPEC.md` 32, `docs/agents/shell.md` "Rooms on the bench"); AR only, run only when asked (`node tools/bench/bench.mjs run rooms`), not in the automatic plan. Proved headless (`tools/bench/test.mjs --only rooms`, `relay/test.mjs`) and run once on the real Quest (6 December 2026, `docs/headset-runs-2026-12-06.md`): the join from the Stories screen, leaving, the reload with the boot's rejoin and the press of Enter AR in the room all worked, but a lone Quest does not line up in a fresh room (it stays in *calibrate*), so no circle step ran. R2 is built in networks-v294: a shared room uses the shell's Stories screen instead of loading the first story as an invisible carrier (proved headless; on the Quest `bench.mjs run rooms` compares it with the record R1 took: the first story loaded, home *hosted*). Next (`docs/handover-2026-12-06.md`, "What to do next"): a step with which a bench job calibrates the room by itself, so the circles can be seen on the bench at all. Later: VR room runs and the place paths (a kept place is still never seen on the bench).
 
 One list, last checked against the code and the newer docs on 26 November 2026 (v213); nothing in it was run on that day.
+Checked again on 9 December 2026 (networks-v352, the md check) against `git log`, `docs/agents/testing.md` and the handover pages: an entry the
+newer work finished or replaced says *since vN*; the rest still stands as written.
 Where a line says "last recorded", the state may have changed since. Each entry's own *Untested* is in
 [docs/history/releases.md](docs/history/releases.md).
 
@@ -120,7 +122,9 @@ Where a line says "last recorded", the state may have changed since. Each entry'
 
 1. The whole release run (smoke, relay, collab, update, live, sound) before `main` moves: no release since v135 has had it
    beyond each builder's own blocks; the studio smoke block holds a stick check edited at v202 and not run. Full suites run
-   only before `main` moves (`AGENTS.md`, "Testing").
+   only before `main` moves (`AGENTS.md`, "Testing"). *Since v326 (8 December 2026) done once:* every suite ran on the newest release
+   (smoke, relay, collab 29 of 30 rounds, update, live, sound: `docs/handover-2026-12-08.md`); `main` is at v331 and the suites
+   run again before it moves.
 2. Terms: the EBI Complex Portal and the Human Protein Atlas (complex memberships in
    `packages/ppicell/src/sets/sides.js`, places in `data.js` and `data/lookup.json`: "we will confirm the terms later",
    `docs/data-and-permissions.md`); DisGeNET's and the Global Burden of Disease's (IHME) non-commercial terms, whether they
@@ -188,11 +192,13 @@ sound)
     a studio character worn with any mix of devices, the mirror robot, the sharp text, the tour, Back into the cell's sides,
     complexes and your own network, the exposome story, the font) has not been tried on a headset, with trackers or on the
     owner's relays.
+    *Since v232 (bench) and v298:* frame rate, drawing and how every story looks are measured on real Quests by the bench (`docs/headset-runs-2026-12-0*.md`),
+    so "frame rate" and "the stories open" above are no longer untested; what a worn headset alone shows (controllers, comfort, sound, trackers) still is.
 
 *Known bugs and noisy tests* (none blocks a release; each is a few hours or less; last recorded in v191 and v178 and not
 re-run since)
 
-13. Tests: the known red results and their causes are kept in `docs/agents/testing.md`, "Known red results on this machine"; row K (27 November 2026) fixed the anchored-placement and studio-sequences reds as the tests' own, and `smoke.mjs --only studio` as one run times out (use `--block studio`). Still open: the full `node tools/collab.mjs` run has not reached its end on the cloud machine (smooth,
+13. Tests: the known red results and their causes are kept in `docs/agents/testing.md`, "Known red results on this machine"; row K (27 November 2026) fixed the anchored-placement and studio-sequences reds as the tests' own, and `smoke.mjs --only studio` as one run times out (use `--block studio`). *Since v326 (8 December 2026):* the full `node tools/collab.mjs` run reached its end on the cloud machine (29 rounds of 30 green, `--near`'s rejoin red once under load; `docs/handover-2026-12-08.md`), and the reds of v320 to v324 are the tests' or fixed (the table). Older text, kept: the run had not reached its end (smooth,
     walk, welcome and the relay-clock checks fail only in long runs under software drawing; `--all`, `--ask` and `--design`
     pass alone); `tools/output/test-page.mjs` says "cannot be checked here" for live sound's pace (to be tried on a real
     output page); the robots do not dock in the smoke test about one run in eight (a robot still driving after 20 s, or

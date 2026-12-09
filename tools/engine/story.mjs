@@ -204,7 +204,7 @@ const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabAp
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
 // (7 December 2026, the provable clean-ups: tools/engine/SPEC.md, "Blocks and helpers as parts") the parts made from copies
 // many stories held the same: audioInit with the recording's guard (audioInit~2) and the one-line settings with their
-// common value; 321 if their release is 321
+// common value; released in 321
 // (F3, 8 December 2026: tools/engine/SPEC.md, "The standard story and explore mode") the parts the groups @story-std,
 // @story-end and @explore-std brought that no shell had before: the template's own plumbing made shared (the chapters, the
 // narration's timing without a recording, its chapters' times, everything timed built; the state, the targets, the
@@ -239,13 +239,13 @@ export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'si
 // names each story.json below it (the 22 that take the parts); the docs' 308: tools/engine/SPEC.md, "Blocks and helpers as parts"
 export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', 'chapterItems', 'initStart', 'initKeys', 'initPlay', 'initGo',
   'storyReturn', 'cam', 'smin', 'smax', 'perp'].map(n => [n, 308])),
-  // (slice P1-7, step 13: the state and the panes described once, XDEF and PANES; 309 if step 13's release is 309)
+  // (slice P1-7, step 13: the state and the panes described once, XDEF and PANES; released in 309)
   Object.fromEntries(PANE_PARTS.map(n => [n, 309])),
-  // (slice P1-8, step 15: the search parts; 311 if step 15's release is 311. renderPane, drawPane and sigMainX stay 309: a
+  // (slice P1-8, step 15: the search parts; released in 311. renderPane, drawPane and sigMainX stay 309: a
   // story without a search row draws with them as before; one whose PANES holds a search row needs SEARCH_ROW_FLOOR, above,
   // whose renderPane and drawPane know the row, and proof() says so)
   Object.fromEntries(['searchBox', 'attachSuggest', 'drawKeyboard', 'xrPickSuggestion'].map(n => [n, 311])),
-  // (slice P1-9, step 16: the timeline as data; 312 if step 16's release is 312)
+  // (slice P1-9, step 16: the timeline as data; released in 312)
   Object.fromEntries(TL_PARTS.map(n => [n, 312])),
   // (step 19, the globe parts; 320: shells 318 and 319 went out without them, so their release is 320: GLOBE_PARTS, below)
   Object.fromEntries(GLOBE_PARTS.map(n => [n, 320])),
@@ -254,42 +254,39 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (the provable clean-ups, 7 December 2026: CLEAN_PARTS, above)
   Object.fromEntries(CLEAN_PARTS.map(n => [n, 321])),
   // (the airports pilot, 7 December 2026: the narration's timing as data, the part tlNarration, which reads the timeline
-  // file's narration; 321 if its release is 321: for another, change it here, then airports' story.json needs, which the
-  // build refuses below it; tools/release.mjs --check refuses a package that needs a newer shell than the release stamps)
+  // file's narration; released in 321 (a different release would be changed here, then airports' story.json needs, which the
+  // build refuses below it); tools/release.mjs --check refuses a package that needs a newer shell than the release stamps)
   { tlNarration: 321 },
   // (the airports pilot, part 2, 7 December 2026: the graph maths as a part of their own, NETG, with reach, best, joined and
   // a skip in bfs and components, which airports' graph maths take; NETK, which kept its name, is built on it since, so a
   // story taking either needs the release that has them: 323, since 321 and 322 went out without them)
   { NETG: 323, NETK: 323 },
-  // (V1, 8 December 2026: the network viewer, its view state NETVS and the live viewer NETV, moved out of the studio; 337 if
-  // V1's release is 337. V2, the same day: the card's shared place, the card of your own and the gates, released in 339 (after
+  // (V1, 8 December 2026: the network viewer, its view state NETVS and the live viewer NETV, moved out of the studio; V1 released in 337. V2, the same day: the card's shared place, the card of your own and the gates, released in 339 (after
   // F3's 338): a story built on them needs that release; no story takes them yet)
   { NETVS: 339, NETV: 339 },
   // (F3, 8 December 2026: the standard story and explore mode, the plumbing out of the author's files: STD_PARTS, above;
-  // 338 if F3's release is 338: for another, change it here, then airports' story.json needs, which the build refuses below it)
+  // released in 338; a different release would be changed here, then airports' story.json needs, which the build refuses below it)
   Object.fromEntries(STD_PARTS.map(n => [n, 338])),
-  // (F4, 8 December 2026: each control described once, CTL_PARTS, above; 341, F4's release (AQ took 340): for another, change it
+  // (F4, 8 December 2026: each control described once, CTL_PARTS, above; released in 341 (AQ took 340); a different release would be changed
   // here, then airports' and the templates' needs, which the build refuses below it)
   Object.fromEntries(CTL_PARTS.map(n => [n, 341])),
   // (V3, 9 December 2026: network stories, NET_PARTS, above; the viewer's balls, layoutAt, fade, blend and card.hide changed
-  // NETVS, NETD and NETV in place, so a story taking them needs V3's release too. 347 until V3's release is known (346 went
-  // to the studio's floor): at the merge, change it here to that release; the network template has no story.json (new.mjs
+  // NETVS, NETD and NETV in place, so a story taking them needs V3's release too. released in 347 (346 went
+  // to the studio's floor); the network template has no story.json (new.mjs
   // writes the floor into a new story's), and no published story takes these)
   Object.fromEntries(NET_PARTS.map(n => [n, 347])), { NETVS: 347, NETV: 347, NETD: 347 },
   // (F8, 9 December 2026: netViewX changed in place, a column field in XDEF deciding over NET, '' too, so the Network tab's
-  // Its own undoes NET.size 'degree'; on an older shell the chip does nothing. 349 if F8's release is 349: at the merge,
-  // change it here to that release; new.mjs then writes it into a new network story's needs. No published story takes it)
+  // Its own undoes NET.size 'degree'; on an older shell the chip does nothing. released in 349; new.mjs
+  // writes it into a new network story's needs. No published story takes it)
   { netViewX: 349 },
   // (T1, 9 December 2026: the story's words, LANG_PARTS, above; NUM changed in place, a slider's label may be a function, so
-  // a story writing one needs this release too. 350 if T1's release is 350: at the merge, change it here to that release,
-  // then airports' story.json needs, which the build refuses below it; new.mjs writes it into a new story's)
+  // a story writing one needs this release too. released in 350 (airports' story.json needs 350,
+  // which the build refuses below it); new.mjs writes it into a new story's)
   Object.fromEntries(LANG_PARTS.map(n => [n, 350])),
-  // (S1, 9 December 2026: the cell, CELL_PARTS, above. 351 if S1's release is 351: at the merge, change it here to that
-  // release; the cell template has no story.json (new.mjs writes the floor into a new story's), and no published story takes
+  // (S1, 9 December 2026: the cell, CELL_PARTS, above. released in 351; the cell template has no story.json (new.mjs writes the floor into a new story's), and no published story takes
   // these)
   Object.fromEntries(CELL_PARTS.map(n => [n, 351])),
-  // (S2, 9 December 2026: proteins, PROT_PARTS, above. 352 if S2's release is 352: at the merge, change it here to that
-  // release; the protein template has no story.json (new.mjs writes the floor into a new story's), and no published story
+  // (S2, 9 December 2026: proteins, PROT_PARTS, above. released in 352; the protein template has no story.json (new.mjs writes the floor into a new story's), and no published story
   // takes these)
   Object.fromEntries(PROT_PARTS.map(n => [n, 352])));
 const fail = m => { console.log(m); process.exit(1); };

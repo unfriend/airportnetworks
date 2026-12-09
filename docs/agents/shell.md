@@ -10,7 +10,7 @@
   - 418: What a story states and what it hears (v277) (20.5 KB)
 - 621: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 666: Loading, and taking over a headset session (3.1 KB)
-- 698: The start screen and the address (25.9 KB)
+- 698: The start screen and the address (26.2 KB)
 - 929: Repeat and the slideshow (3.6 KB)
 - 967: Placement in the headset (8.1 KB)
 - 1042: Labels, cards, free moving and subtitles (3.9 KB)
@@ -879,7 +879,7 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
     - `HOST.home.state().mode` is `'off'`, `'bare'` or `'hosted'`; `state().on` says whose rig holds the cards (`home`,
       `story`) and `hostedN` how many sessions hosted. `HOST.home.cards()` is the test seam: `[{ key, hash, visible }]`
       (the header is `'head'`); `parts().land` holds the panels themselves.
-    - **The first story with no usable home** (home.js missing, refused or older than api 2; until v293 also a joined room): `enter()`
+    - **The first story with no usable home** (home.js missing or refused, or its `useHome` test false: the file ran, `ok`, `api >= 1` and `enterBare`, `leave`, `exit`, `xrPose`, `say` functions; an `api` 1 file is still used for the start page, and only the hosted Stories screen inside a story, `xrHomeOK`, and `detach` need `api >= 2`; until v293 also a joined room): `enter()`
       remembers it in `B.first` once the session is on (cleared however `HOST.start` then ends, so a refused or failed
       Enter VR leaves no mark on the story picked next on the page), and `HOST.bare.took(key)` (called from `HOST.run` and, with `''`, from `HOST.start`'s
       failure path) lets `leave(key)` take it away when its session ended while it loaded, so the start page comes

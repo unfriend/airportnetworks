@@ -1,15 +1,33 @@
 # The headset runs of 8 December 2026
 
-What the Quest 3 on the bench (`qt3r5nuh`, AR, 120 Hz, bench mode) measured in the night of 7 to 8 December 2026, after
-the page `docs/headset-runs-2026-12-07.md`: the short run after networks-v321 (part 1), Network theory after its graph
-maths moved, networks-v323 (part 2), the short and long runs after networks-v324 (parts 3 and 4) and after networks-v325 (parts 5 and 6),
-and the short run after networks-v326 (part 7); an adb capture (part 8); then every automatic run after networks-v326 to
-networks-v334 (parts 9 to 24: the long run after v326, and a short and a long run after each of v327 to v334 that ran, with the
-lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
-run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
-whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Part 43 splits the studio's editing cost in a room (plan row ST1, 04:47 to 05:17 UTC; the last room run on networks-v349). On networks-v349: part 44 is the meme set's near node rows at two scene heights (05:22 to 05:25 UTC); part 45 traces the aging ovary's long explore frame (05:27 to 05:46 UTC). On networks-v350 (released 07:05 UTC): part 46 is Network theory with its words from the words file, played whole and its controls pressed (07:10 to 07:15 UTC). On networks-v351 (released 08:24 UTC): part 47 is a cell story from the starter, served by an overlay (08:29 to 08:54 UTC). Part 48 is all four headsets in one bench room (09:02 to 09:07 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
-<id>`, `whole --read`, `budget --read`); none is estimated.
+What the Quest 3 on the bench (`qt3r5nuh`, AR, 120 Hz, bench mode; named q3u from 8 December: that page served until part 25, and q3x (`zxtw6v8v`) from part 26, each part naming its headset) measured in the night of 7 to 8 December 2026, after the page `docs/headset-runs-2026-12-07.md`: the short run after networks-v321 (part 1),
+Network theory after its graph maths moved, networks-v323 (part 2), the short and long runs after networks-v324 (parts 3 and 4) and after networks-v325 (parts 5 and 6), and the short run after networks-v326 (part 7);
+an adb capture (part 8);
+then every automatic run after networks-v326 to networks-v334 (parts 9 to 24: the long run after v326, and a short and a long run after each of v327 to v334 that ran, with the lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played whole (part 25, to about 19:15 UTC);
+and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04 to 20:23 UTC);
+and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC).
+Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC).
+Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC).
+Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC).
+Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC).
+Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC);
+part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC);
+part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC);
+part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC);
+part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC);
+part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC);
+part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC).
+Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC);
+part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC);
+part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC);
+part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC).
+Part 43 splits the studio's editing cost in a room (plan row ST1, 04:47 to 05:17 UTC; the last room run on networks-v349).
+On networks-v349: part 44 is the meme set's near node rows at two scene heights (05:22 to 05:25 UTC);
+part 45 traces the aging ovary's long explore frame (05:27 to 05:46 UTC).
+On networks-v350 (released 07:05 UTC): part 46 is Network theory with its words from the words file, played whole and its controls pressed (07:10 to 07:15 UTC).
+On networks-v351 (released 08:24 UTC): part 47 is a cell story from the starter, served by an overlay (08:29 to 08:54 UTC).
+Part 48 is all four headsets in one bench room (09:02 to 09:07 UTC).
+Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
 
@@ -1178,7 +1196,7 @@ Each cell reads mean / p95 / worst ms, missed frames. Chapter 2 and "into" (the 
 
 *What a user gives up.* A stepped-down story runs at 13.9 ms a frame instead of 11.1 ms. How a stepped-down level looks (foveation, a smaller view) is untested: nobody wore the headset and the pictures were not looked at.
 
-## 30. Network theory played whole on q3x (networks-v338, plan row F3)
+## 30. Network theory played whole on q3x (networks-v338, plan row F3: the standard story and explore mode as shared parts)
 
 v338 moved Network theory onto the standard story and explore mode (plan row F3: the plumbing as shared parts; its panels and headset values were the same as v337's in the headless comparisons). The job is `20261208-220400-xsxx` (`bench.mjs whole airports`, q3x, page `zxtw6v8v`, nobody wearing it): done, 4 steps, no failure, release networks-v338, airports package 61192244, ended in explore mode, 233 s played, 190 s measured in 5 s slices (42 s between them, where each slice first settles). The story's chapters are counted from 0 below, as in part 25. The report's own *weakest chapter* line counts the same stretch from 1 and calls it chapter 4 (65 s on).
 
@@ -1330,7 +1348,7 @@ Ended explore at 90 Hz: nmd, micro, ovary (11.47 ms; it began the step at 72 Hz)
 
 **What it says.** About the same number of stories lose 90 Hz as in part 27 (seven rows against six), but the stories differ: the ovary, nmd and ppicell now end explore at 90 Hz, while lbi, pet, proteins and spatial, at 46 to 65 % GPU, step down; and the deepest level is 1r against 3r in v336, so the ladder stops sooner. airports, endo and the exposome are at 95 to 98 % GPU and have no room left. Untested: how any of it looks, and a worn Quest 2. Charts: `aq-q2s-v336-v344-p1.png`, `aq-q2s-v337-v344-p2.png`.
 
-## 36. Network theory on networks-v344: played whole, and its slider and switches pressed
+## 36. Network theory on networks-v344: played whole, and its slider and switches pressed (plan row F4: each control described once)
 
 v341 described each control once (plan row F4: airports' two sliders and its switches now come from the shared field list `XDEF`) and v344 gave the templates narration as data (plan row F6; airports already had it). Two jobs on q3x (page `zxtw6v8v`, nobody wearing it).
 
@@ -1364,7 +1382,7 @@ The worst slices: from 120.28 s (chapter 5) 8.72 ms, 16 missed, 43.57 ms (v338: 
 
 VrApi: 90.2 fps (lowest 85), GPU 84 %, CPU 31 %, 41 C, level 0 throughout. The pictures (left eye where the headset lies, 960 x 1006, in `/tmp/claude-0/s/480176727735/scratchpad/runs344/pics/`) were looked at: **they show no change**. All three show the closures tab at 0 airports closed, 98.4 % of pairs still reach each other, the largest group 99.2 %, 0 of 18,858 routes lost, "Closed by hand: none yet"; only the globe's turn differs in the third. Read against the plan, that is no fault shown: both `rays` steps use the generic `preset: sweep` (a ray swept across the view), not a path aimed at the slider or the step buttons, so the held press of step 6 went down wherever the sweep pointed at 2 s, and the 17 short presses of step 8 likewise. The numbers say the ray hovered something for 430 frames and the presses were sent (no error, no missed frame, js 1.9 ms), not that any of them landed on a control. So this plan tests the frame time of a ray over the panel, not the controls: an aimed check (a script step that finds the slider's place on the headset panel, holds a press there and moves along it, and reads the story's `closeK` before and after) follows. How the slider and switches feel in a worn headset is untested.
 
-## 37. Network theory's controls pressed by aimed rays (networks-v344, plan row F4)
+## 37. Network theory's controls pressed by aimed rays (networks-v344, plan row F4: each control described once)
 
 Part 36's slider plan swept a ray across the view and pressed wherever it pointed, so it showed nothing about the controls.
 This job aims instead: job `20261209-011617-f4un` on q3x (page `zxtw6v8v`, nobody wearing it), asked 01:16:17 UTC, taken

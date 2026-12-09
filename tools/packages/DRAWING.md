@@ -21,8 +21,9 @@ behind the rules are `docs/agents/stories.md`, "Frame time in a headset".
 - **derived**: worked out from measured numbers, or plain arithmetic.
 - **guess**: a chosen default, a rule of thumb from a brief, or an estimate nobody has measured yet. The section
   "What drawlab measured" settled several of them on 7 December 2026 (bench jobs `8lol`, `bdht`, `hj4g`).
-- **Sources** are file:line at networks-v299 (`dev` at 3a9983d), or a bench job id. Lines move as files grow: if a
-  line no longer says it, search the file for the quoted words.
+- **Sources** are file:line at networks-v299 (`dev` at 3a9983d), or a bench job id. Lines move as files grow, and by networks-v352 many of the
+  numbers have drifted (not renumbered: the table was written at v299): read each as a name, Grep the file for the quoted words
+  (or the headset-runs page's part) and take the line you find.
 - **An eye, a frame.** three.js r128 draws every object once for each eye. The bench's counts (`budget`) are an eye's;
   points "both eyes" are twice as many. An eye in the bench's baseline is 1,680 x 1,760 pixels (scale 1, measured,
   `tools/bench/budgets/quest-3.json`). The eye's size follows the headset's resolution setting, so other sources name

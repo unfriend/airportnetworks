@@ -185,7 +185,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   (v337), `MATHS` in airports (v323), `BALLD` in the cell parts (`@cell`, v351) and `BALLD` with `MOLC` in the protein parts (`@prot`, v352).
 - Shared blocks (v308, step 11): the chapter list (`chapterSections`, `chapterItems`, `cam` in `tools/engine/e3_story.js`) and the
   start and end of a story (`initStart`, `initKeys`, `initPlay`, `initGo`, `storyReturn` in `e7_app.js`), groups `@chapters` and
-  `@init`; 23 stories take them (all but proteins, spatial and drawlab; airports since step 18); a story that
+  `@init`; 23 stories take them (counted again at v352 from each `src/program.json`: all 26 built packages but proteins, spatial and drawlab; airports since step 18, its chapters now through `@story-std`'s `tlChapters`); a story that
   uses a part newer than its `needs` is refused by the build (`PART_FLOOR`, `tools/engine/story.mjs`; `tools/engine/SPEC.md`,
   "Blocks and helpers as parts").
 - Panes and state described once (v309, step 13): `PANES` (a tab's rows, drawn on the page by `renderPane` and in the
@@ -484,7 +484,7 @@ once (`--only`).
 | a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |
 | `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
-| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 30 rounds; a throw ends only its round; one round with its flag) |
+| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 38 rounds at v352: `--list` marks 36 flags as in the main run, `docs/agents/testing.md`; a throw ends only its round; one round with its flag) |
 | `output.js` | `node tools/output/test-page.mjs` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: `node tools/engine/shot.mjs <key> <set>` (or its own `src/shot.mjs`), then `sweep.mjs` |
 | spatial's lists, cell or `solveLayout()` | `node packages/spatial/src/layout.mjs --check` |

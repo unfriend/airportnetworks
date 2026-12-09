@@ -1,4 +1,4 @@
-# Handover, 8 and 9 December 2026, night: `dev` at networks-v344, every branch of the night merged, the headset runs next
+# Handover, 8 and 9 December 2026, night: `dev` at networks-v352 (proteins as a standard), every branch merged, the S2 headset run and the md-file check running
 
 Rewritten at about 23:45 UTC on 8 December 2026, at the owner's word ("make sure to write the plan and each completed step
 into the md files and the dev logbook just in case we run out of tokens here"). The first version, at 21:35, was written
@@ -7,6 +7,9 @@ when the owner warned of the five-hour usage limit; its state (v337, wave 2c) is
 finishes is written here, in the plan and in the logbook as it is done. The earlier pages are
 `docs/handover-2026-12-08.md` (v326), `docs/handover-2026-12-07.md`, `docs/handover-2026-12-06.md` and
 `docs/handover-2026-12-03.md`.
+
+"Where things stand" and "Next, in order" were rewritten at 05:10 on 9 December and brought to v352 at 09:20 the same
+morning; the log at the end is kept as it happened.
 
 ## Where things stand
 
@@ -36,15 +39,23 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
   - Part 31: V2 on q3x. It costs nothing a frame, and moving the card redraws nothing; the top look is still V1's.
 - The night's releases: v345 (several headsets in one room fixed, L4), v346 (the fixed view fixes the studio's floor,
   V1c), v347 (network stories with real spheres, V3), v348 (Sharp text no longer waits for the GPU process, M2b), v349 (the
-  network starter after its second trial, F8). Headset runs: parts 32 to 42 of `docs/headset-runs-2026-12-08.md`.
-- The logbook has every post up to 05:10 on 9 December (every release and measurement of the night, with charts).
+  network starter after its second trial, F8). Headset runs: parts 32 to 48 of `docs/headset-runs-2026-12-08.md`: 43 the
+  studio's editing in a room split (ST1), 44 the meme set near a node at two heights (V1c), 45 the ovary's long explore
+  frame traced (M2b), 46 Network theory on v350 (T1), 47 the cell starter on q3x (S1), 48 four headsets in one bench room (L4).
+- The morning's releases, each a framework only (no existing story moved): v350 translations as data (plan row T1: a
+  story's words by key and language), v351 the cell as a standard (S1), v352 proteins as a standard (S2).
+- The logbook has every post up to the v352 post (197) at 09:16 on 9 December (every release and measurement, with charts).
 - The bench's headsets: **q3x** (Quest 3, page `zxtw6v8v`), **q2s** (`f0xb79lm`) and **q2c** (`1zilbetj`), the two
-  Quest 2. **q3u** (`qt3r5nuh`) is the owner's, but the owner lent it for 6 to 8 hours from about 22:00 ("use the q3u
-  headset for the next 6 to 8 hours, ill be back then"), so until about 04:00 to 06:00 UTC on 9 December. Its twelve
+  Quest 2. **q3u** (`qt3r5nuh`) is the owner's. The owner first lent it for 6 to 8 hours from about 22:00 ("use the q3u
+  headset for the next 6 to 8 hours, ill be back then"), until about 04:00 to 06:00 UTC on 9 December; that is superseded: at
+  08:39 on 9 December the owner said "use it for now, i will let you know if i need it", so the bench may use it until the
+  owner asks for it back. Its twelve
   hours of bench mode ran out at 22:25; it was put back with `bench.mjs send open --to adb --hs q3u` and asks again on
   v339. The Quest 2 is not officially supported: its results are noted, never fixed.
 
 ## If the usage limit cut the night (01:20 on 9 December: the owner warned of the five-hour limit, reset about 02:55)
+
+*History: all done, kept for the record.*
 
 Five workflows were running. A cut kills the agent in flight; finished agents replay from cache. Resume each with
 `Workflow({scriptPath: '<dir>/<script>', resumeFromRunId: '<run>'})`, `<dir>` being
@@ -78,6 +89,8 @@ reports (`runs344/`, `m2b/`, `f4aim/`), the charts (`charts/`) and the logbook f
   cause was never found.
 
 ## In flight at 23:45 (the rows since then: the last section)
+
+*History: all done, kept for the record.*
 
 Two workflows of this session run in the background. Their scripts, with every brief, are in the session's folder
 `/root/.claude/projects/-home-user-airportnetworks/<session>/workflows/scripts/`, as long as this machine lives. Each
@@ -130,14 +143,17 @@ build is one Opus builder, one Sonnet review and one Opus fix round given every 
 
 ## Next, in order (rewritten at 05:10 on 9 December)
 
-Done in the night (each in the log below and the plan): AQ (v340, then row AQ2 closed with no change), F4, L4 (16 of 16
-on two real headsets, v345), F6, SM, V1b and V1c (v346, the baselines taken again: part 40), V3 (v347, spheres measured:
-part 41), M2b's shared cost (v348, Sharp text's wait gone: part 39), F8 (v349), the ovary's own garbage cut (a package
+Done in the night (each in the log below and the plan): AQ (automatic quality steps down only for a heavy scene; v340, then
+row AQ2 closed with no change), F4 (each control described once), L4 (several real headsets in one bench room; 16 of 16
+on two real headsets, v345), F6 (narration as data in the templates), SM (*Move the scene to this circle* takes every kind of
+item), V1b (the viewer's top look and the lost touch) and V1c (the bench's fixed view fixes the studio's floor; v346, the
+baselines taken again: part 40), V3 (network stories with real spheres; v347, spheres measured:
+part 41), M2b's shared cost (M2b: the single-frame hitches; v348, Sharp text's wait gone: part 39), F8 (the network starter's second trial; v349), the ovary's own garbage cut (a package
 change; its long explore frame is not a collection, cause open).
 
 1. Row T1 released as v350 at 07:05 (translations as data) and Network theory measured on q3x (part 46: the same frames).
-   Row S1 (the cell as a standard) released as v351 at 08:24: a cell story from the starter measured on q3x next (an overlay).
-   Row ST1 finished at 05:18 with no code change (part 43): what is left of it is in the plan row, none of it small.
+   Row S1 (the cell as a standard) released as v351 at 08:24, done and measured on q3x (part 47: an overlay of a cell story from the starter).
+   Row ST1 (the studio's editing cost in a room) finished at 05:18 with no code change (part 43): what is left of it is in the plan row, none of it small.
 2. Row M2b, what is left: the panel's whole repaint in a text frame and `updateStoryDOM`'s page layout while a headset
    presents (the ovary's rare long explore frame was traced at 05:47, part 45: not caught, outside the story's script; one
    coincidence with the hand input left open).
@@ -145,16 +161,19 @@ change; its long explore frame is not a collection, cause open).
 4. (Done at 05:47: the meme set's near node x4 rows are the scene's height, part 44.)
 5. Rows S1 to S5: S1 done (v351), S2 done (v352), its headset run next; then **no new builds** (the owner, 9 December, morning): after S2 and its headset run, every md file checked and brought up to date; S3 to S5 wait for the owner.
 
+Clean-up notes (nothing is deleted without the owner's word): the scratch worktree `.claude/worktrees/cellbench` (the cell
+starter's run, part 47) is left, with its overlay cleared.
+
 Before each release run the cheap checks: `node --check`, the builds' `--check`, `scan.mjs --check` and `release.mjs
 --check`. The full suites run only before `main` moves.
 
 ## Done since 21:35, as it happened
 
-- 21:56: wave 2d started (F4, L4, F6, SM).
 - 21:54: v338 released (F3).
+- 21:56: wave 2d started (F4, L4, F6, SM).
 - 22:10 to 22:20: parts 28 to 30 written, and the logbook charts tool merged.
-- 22:24: the AQ and V1b workflow started.
 - 22:23: v339 released (V2).
+- 22:24: the AQ and V1b workflow started.
 - 22:47: part 31 written (V2 on q3x), the logbook's v339 posts with two charts, and q3u back in bench mode.
 - 23:45, the branches: `fw-ctl` (F4) built, reviewed, fixed (`82c7c54e`); `ev-multi` (L4) the same (`b62591d6`; its SPEC
   section 37 is on the branch until merged); `st-move` (SM) the same (`187f2dd5`); `fix-aq` (AQ) the same (`71532b19`);
@@ -244,14 +263,14 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - 02:52: the two-headset run again on v345 (group `g20261209-025200-18fg`, q3x and q3u): **16 of 16 sync points**, the
   studio move seen on both, the device column right (part 38). A finding: the acting q3x's studio with editing on at 17.8 ms
   a frame, script 11.7 ms (new row ST1).
+- 02:54: **v346 released**: the bench's fixed view fixes the studio's floor (row V1c; merge of `bench-floor`): a studio scene
+  1.6 m under the head on every headset, the real floor back when the view is let go, nothing outside bench mode. Next: the
+  studio baselines on q3x, the hitch traces started again on q3u (continuing from `m2b/`).
 - 02:55: the aimed check written up from its job (part 37): the slider dragged to 200, +10 +10 -1 to 219, the route lines
   switch and Reopen all did what a press should; the controls described once work on the headset panel. Its verifying
   agent was cut; the main conversation read the five pictures and the state values itself.
 - 02:56: the network starter's workflow started again (run `wf_9c055ec7-2bf`, the builder told to continue from the
   worktree's uncommitted files; the floor it names now 347).
-- 02:54: **v346 released**: the bench's fixed view fixes the studio's floor (row V1c; merge of `bench-floor`): a studio scene
-  1.6 m under the head on every headset, the real floor back when the view is let go, nothing outside bench mode. Next: the
-  studio baselines on q3x, the hitch traces started again on q3u (continuing from `m2b/`).
 - 03:00: the hitch traces started again (run `wf_69333f51-5b7`, q3u, continuing from `m2b/`); logbook posts for v346 and
   parts 37 and 38 in. Waiting for q3x and q3u to run v346, then on q3x `memes`, `datanet`, `memes-top` (the studio
   baselines at the new floor) and `studio-edit` solo (row ST1's comparison).

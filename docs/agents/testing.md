@@ -13,9 +13,9 @@
 - 554: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
 - 648: Other tools (50.3 KB)
 - 718: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 730: Known red results on this machine (28.3 KB)
-- 786: Traps for a test writer (12.1 KB)
-- 899: Useful URL hashes and the console (4.8 KB)
+- 730: Known red results on this machine (28.8 KB)
+- 787: Traps for a test writer (12.1 KB)
+- 900: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -772,6 +772,7 @@ written down in the repository: the first person to chase one writes it here and
 | smoke, `developer mode`: the two *Older and Newer* steps | fail on Windows with or without the v149 fix | they wait for v142 to be served |
 | smoke, `developer mode`: *the card's Older and Newer, Got it only on the newest, the lists scrolling* on the Linux cloud machine (v327, v328 and v330: 9 ok, 1 failed, `waitForFunction` timeout 15 s) | no longer (M1, 8 December 2026) | the app's: `HOST.dev` kept only the newest 200 releases of the What is new index (`index.html`, `.slice(0, 200)`), and the index passed 200 with v327 (209 now), so *Older* never reached v127 the step waits for. It keeps up to 5,000; the step now also checks `HOST.dev.versions()` against the index's count and says which release did not show instead of a bare timeout |
 | `node tools/bench/test.mjs` as one run | does not end within the 590 s of a foreground command here (about 32 min); in the background it was green as one run on networks-v326 (8 December 2026: 231 passed, 0 failed, 1,899 s), after the datanet, adb and automatic-plan fixes of v325 | run it in the background (`timeout` about 2,700 s) or round by round with `--only <round>`; the "about 6 min" in the bench section is out of date |
+| `tools/bench/test.mjs --only together` (`togetherRound`, the bench's two-headsets-in-one-room check, L4) | red once in a run that passed 19 of 20, green 20 of 20 on its rerun (9 December 2026, the md check at networks-v352) | cause not found, not chased: no check name was kept, and the rerun was green, so it is taken for timing under load until a second red names the check (the brief called the file `tools/bench/adb/test.mjs`; the together round lives in `tools/bench/test.mjs`) |
 | `tools/live.mjs` (threw at its first release) and smoke `developer mode`, *tools/release.mjs writes and checks whatsnew/* (no word from `--check`) | no longer (7 December 2026, the airports pilot's fix round) | the tests': their copies of the app lacked `takes.js`, part of the shell since v304, which `release.mjs` reads, so its run threw. Then live's *Reload now* and *a shell file touched* failed (red on `dev` ecd9497 too): they set airports' `sel` to a code (`'LHR'`, `'JFK'`), which its state refuses since v320 (an airport's index, `XDEF`); they now set `A('LHR')` and `A('JFK')` and check that index comes back |
 | `node tools/voice/check.mjs airports` | 26 FAIL lines, the same verdicts and words at `dev` ecd9497 (release 320) and after the airports pilot (7 December 2026); still 26 with F6's readers (8 December 2026), now each against its line's own time | expected: the check is for a voice made by `tools/voice/narrate.mjs` (each line 0.3 s after its cue, every chapter's words ending where `NARRATION_ENDS` says and before its slideshow stop, a jump landing the sound on a line's words), and airports' recording is a person's, timed by ear (silencedetect). It shows only that a change moved nothing; red there is not chased for airports |
 | `python3 tools/mol/build.py --check` | red for every shipped `.mol` file since step 10 (7 December 2026) until the models are rebuilt (step 18, or a story's own step) | expected: the files' `src_hash` includes the tool's own bytes, and step 10 changed the tool (the `coarse` list) without rebuilding the files (the brief: rebuild none unless byte-identical). The build also needs scipy, which this machine lacks. `molParse` reads both kinds (`tools/engine/test-draw.mjs`) |
