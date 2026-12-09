@@ -13,6 +13,7 @@ const SCENES = [
   ['lines', 'Lines', 'A made-up network\'s links: lines one pixel wide, or ribbons turned to face you, added up as a glow or opaque.'],
   ['points', 'Points', 'A made-up network\'s nodes, one point each: a soft glow added up, or opaque discs written to depth.'],
   ['pics', 'Picture points', 'Each node a small picture from a page of thumbnails: opaque squares written to depth, the page in the chip\'s own compressed format or uncompressed.'],
+  ['hidden', 'Hidden balls', 'A crowd of balls with the cuts that leave out the hidden ones, each switched live: judge whether a cut shows, see what it saves on this device, and send your choice.'],
 ];
 //#use SCENE_SHORT
 const TABS = [['scenes', 'Scenes']];
@@ -69,6 +70,8 @@ function setCtl(k, key, v) {
   if (ctlValue(k, c) !== v) ctlSound(k, key, v);
   (X.ctl[k] = X.ctl[k] || {})[key] = v;
   X.t0 = performance.now();
+  // a view has its own camera (the hidden balls' sizes: outside, at the edge, inside)
+  if (key === 'view' && k === X.scene) flyTo(view(k, viewCam(k) || 'default'));
   renderAll();
 }
 // (sound effects: a control changed)
@@ -78,8 +81,9 @@ function ctlSound(k, key, v) { sfxAct('step', k, null); }
 // ------------------------------------------------------- shared rooms --
 // What everyone at a station sees alike in explore mode: the scene and every scene's controls (its rung and its ways).
 // The camera is each person's own. v: the shape of this state (a package that changes its state's shape bumps v, and
-// apply ignores a state of another v, from an older copy on another device).
-const COLLAB_V = 1;
+// apply ignores a state of another v, from an older copy on another device). v2 (9 December 2026): the hidden balls
+// scene's controls (its verdicts and the choice sent among them).
+const COLLAB_V = 2;
 //#use collabView collabSetView
 function collabState() {
   const ctl = {};
@@ -110,6 +114,7 @@ function buildExplore() {
   $('#explore').addEventListener('click', ev => {
     const b = ev.target.closest('[data-act]');
     if (b && b.dataset.act === 'ctl') sceneCtl(X.scene, b.dataset.ctl, b.dataset.v);
+    else if (b && b.dataset.act === 'act') sceneAct(X.scene, b.dataset.id);
   });
   renderAll();
   $('#viewctl').innerHTML = `<div class="grp"><span>Turn</span><div class="seg" data-ctl="turn" role="group" aria-label="Turn">${[['on', 'On'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X.turn === v}">${n}</button>`).join('')}</div></div>`;
@@ -132,9 +137,19 @@ const ctlRow = c => `<p class="grp-h">${esc(c.label)}</p><div class="chips">${c.
 function renderScenes() {
   const pane = $('#pane-scenes');
   if (!pane) return;
-  const sc = SCENES.find(s => s[0] === X.scene), cs = ctlsOf(X.scene).filter(c => ctlShown(X.scene, c));
-  pane.innerHTML = ctlRow(cs[0]) + `<p class="sub">${esc(sc[2])}</p><p class="sub lab-say"><b>${esc(sayLine())}</b></p><p class="sub">${esc(noteLine())}</p>` + cs.slice(1).map(ctlRow).join('');
+  const sc = SCENES.find(s => s[0] === X.scene), cs = ctlsOf(X.scene).filter(c => ctlShown(X.scene, c)), lv = liveLine(), tb = tableOf();
+  pane.innerHTML = ctlRow(cs[0]) + `<p class="sub">${esc(sc[2])}</p><p class="sub lab-say"><b>${esc(sayLine())}</b></p>` + (lv ? `<p class="sub lab-live"><b>${esc(lv)}</b></p>` : '') + `<p class="sub">${esc(noteLine())}</p>` + cs.slice(1).map(ctlRow).join('') +
+    actsOf(X.scene).map(([id, n]) => chip(`data-act="act" data-id="${id}"`, esc(n), false)).join('').replace(/^(.+)$/, '<div class="chips" style="margin-top:10px">$1</div>') +
+    (tb ? `<p class="grp-h">${esc(tb.title)}</p><table class="lab-tab" style="width:100%;border-collapse:collapse;font-size:12px">${tb.rows.map((r, i) => `<tr>${r.map(v => `<${i ? 'td' : 'th'} style="text-align:left;padding:2px 6px 2px 0">${esc(v)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>` : '');
 }
+// a scene's buttons (the hidden balls': Measure every cut here, Send my choice), what one does, its live line (the last
+// second's frames: changed four times a second, so never in the panes' signature; liveTick writes it on the page, the
+// headset's panel patches it once a second, livePatch) and the table of its last measure
+const actsOf = k => (GL.sets[k] && GL.sets[k].actions ? GL.sets[k].actions() : []);
+function sceneAct(k, id) { const s = GL.sets[k]; if (s && s.act) { s.act(id); renderAll(); } }
+const liveLine = () => { const a = GL.sets[X.scene] ? api(X.scene) : null; return a && a.live ? a.live() : ''; };
+const tableOf = () => { const a = GL.sets[X.scene] ? api(X.scene) : null; return a && a.table ? a.table() : null; };
+function liveTick() { const s = liveLine(); document.querySelectorAll('#explore .lab-live b').forEach(e => { if (e.textContent !== s) e.textContent = s; }); }
 //#use updateExtraLabels
 
 //#use _rc

@@ -205,6 +205,318 @@ const CROWD = (() => {
   return { SIDE, HALF, PER_A, KINDS, JIG, P, pack };
 })();
 
+// ---- packages/crowds/src/sets/cull.js, read at build time
+// The culling's sums on the grid, apart from three.js so node can test them (src/test-cull.mjs). The balls are sorted
+// into G x G x G cells (index i + G * (j + G * k)); each cell has an opacity, how much of a line of sight one cell long
+// its balls block on average: count * pi * mean(r^2) * shadow / h^2, the optical depth of things scattered at random (a
+// line through a cloud of n things a unit volume, each hiding an area s, meets on average n * s of them a unit length).
+// shadow: 1 for the made-up cloud (lone balls); for the packed crowd each kind's share of its balls' discs that its
+// molecule really hides (its balls overlap one another: CROWDS.shadow), so the count is of molecules, not balls.
+const CULL = (() => {
+  // each cell's opacity -> the least of its 3 x 3 x 3 neighbourhood, outside the grid counting as empty: a line of sight
+  // that only grazes a cell, or runs along the cube's skin, is never credited with more than its thinnest neighbour
+  function erode(op, G) {
+    const out = new Float32Array(G * G * G);
+    for (let k = 0; k < G; k++) for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+      let m = Infinity;
+      for (let dk = -1; dk <= 1; dk++) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const x = i + di, y = j + dj, z = k + dk;
+        const v = x < 0 || y < 0 || z < 0 || x >= G || y >= G || z >= G ? 0 : op[x + G * (y + G * z)];
+        if (v < m) m = v;
+      }
+      out[i + G * (j + G * k)] = m;
+    }
+    return out;
+  }
+  // (the sweep's orders and steps, kept for the grid's size: nothing is made a frame)
+  const SC = { G: 0, o: null, s: null };
+  // tau[c]: the least optical depth in front of cell c as seen from the eye e (in cell units, [x, y, z], anywhere): a
+  // sweep outwards from the eye's cell, each cell taking the least of its neighbours one step towards the eye (along any
+  // of the axes on which the eye lies beyond it: the 26-neighbour steps a line of sight from the eye to any point of the
+  // cell can take) plus that neighbour's opacity. A neighbour outside the grid gives 0 (nothing in front), and so does
+  // the eye's own cell: the eye may stand at its far face, so a line leaving it need cross none of it. Why it is a lower
+  // bound: a line from the eye to a cell D steps away (the most cells it moves along any one axis) crosses D - 1 whole
+  // slabs of cells between them along that axis, each for at least a cell's length, and within a slab it stays inside
+  // the 3 x 3 x 3 neighbourhood of a cell of some chain of steps, so the least over every chain, each step charged its
+  // cell's eroded (least of the neighbourhood) opacity, is never more than the line's own depth on an even crowd.
+  // (A ball of the cell may reach out of it by its radius, a few hundredths of a cell: what that shortens is in the
+  // threshold's margin.) O(cells), allocating nothing.
+  function sweep(op, G, e, tau) {
+    if (SC.G !== G) SC.G = G, SC.o = [new Int16Array(G), new Int16Array(G), new Int16Array(G)], SC.s = [new Int8Array(G), new Int8Array(G), new Int8Array(G)];
+    const ex = Math.floor(e[0]), ey = Math.floor(e[1]), ez = Math.floor(e[2]);
+    for (let a = 0; a < 3; a++) {
+      const ea = a === 0 ? ex : a === 1 ? ey : ez, c = Math.min(G - 1, Math.max(0, ea)), o = SC.o[a], s = SC.s[a];
+      let n = 0;
+      o[n++] = c;
+      for (let d = 1; d < G; d++) { if (c - d >= 0) o[n++] = c - d; if (c + d < G) o[n++] = c + d; }
+      for (let i = 0; i < G; i++) s[i] = i === ea ? 0 : i < ea ? 1 : -1;
+    }
+    const inGrid = ex >= 0 && ey >= 0 && ez >= 0 && ex < G && ey < G && ez < G, eyeC = inGrid ? ex + G * (ey + G * ez) : -1;
+    const [ox, oy, oz] = SC.o, [sx, sy, sz] = SC.s;
+    for (let kk = 0; kk < G; kk++) for (let jj = 0; jj < G; jj++) for (let ii = 0; ii < G; ii++) {
+      const i = ox[ii], j = oy[jj], k = oz[kk], dx = sx[i], dy = sy[j], dz = sz[k], c = i + G * (j + G * k);
+      if (!dx && !dy && !dz) { tau[c] = 0; continue; }
+      let m = Infinity;
+      for (let b = 1; b < 8; b++) {
+        if ((b & 1 && !dx) || (b & 2 && !dy) || (b & 4 && !dz)) continue;
+        const x = i + (b & 1 ? dx : 0), y = j + (b & 2 ? dy : 0), z = k + (b & 4 ? dz : 0);
+        if (x < 0 || y < 0 || z < 0 || x >= G || y >= G || z >= G) { m = 0; break; }
+        const p = x + G * (y + G * z), v = tau[p] + (p === eyeC ? 0 : op[p]);
+        if (v < m) m = v;
+      }
+      tau[c] = m;
+    }
+    return tau;
+  }
+  // how deep a cell must lie (in optical depth) to be left out as hidden, from what it means: a line of sight through a
+  // random crowd gets through depth tau with chance exp(-tau) at most, and no more lines end in hidden cells than there
+  // are pixels, so with tau = ln(pixels / EPS) the pixels wrongly left empty number EPS a frame at most, on average
+  // (both eyes' pixels in a headset: a 1280 x 800 page gives about 18.4, a Quest's two eyes about 20.3). The bound holds
+  // for a random crowd (src/test-cull.mjs casts rays into random and packed ones to check it); a packed crowd's
+  // molecules are not random (their balls overlap, which the shadow share takes out; they leave channels between them),
+  // so it is a well-founded rule there, checked by pictures, not a proof.
+  const EPS = 0.01, tauFor = px => Math.log(Math.max(1, px) / EPS);
+  return { erode, sweep, tauFor, EPS };
+})();
+
+// ---- packages/crowds/src/sets/crowds.js (up to its set), read at build time
+// Protein crowds: up to a million balls in a cube, drawn two ways and culled four ways, with a read-out of what it costs.
+// The balls: a made-up cloud (seeded, the same on every device) or the crowd of Back into the cell (packages/ppicell:
+// PPI_STRUCTS' coarse balls of ubiquitin, calmodulin, actin, GAPDH and tubulin, CROWD's kinds, shares and colours),
+// packed as crowd.js packs its cube but wrapping round the faces, so that copies of the one packed cube (each turned
+// one of the cube's 24 ways) fill a bigger cube without a seam. Drawn as sphere impostors (one point each, a lit sphere
+// with its true depth, as crowd.js draws them) or as instanced low-poly spheres (three levels of detail); both read the
+// same balls, sorted into a grid of cells, each cell a contiguous range, so a draw is a run of cells. Culling (each a
+// switch): cells out of view, detail by distance (far balls cheaper, sub-pixel ones thinned and the rest enlarged),
+// front-to-back order, and cells hidden behind full ones (sets/cull.js). Everything is built in slices between frames,
+// and sent to the graphics card a piece a frame.
+const CROWDS = (() => {
+  const KINDS = CROWD.KINDS, SIDE = CROWD.SIDE, HALF = SIDE / 2, TOL = 0.9;   // (TOL: how far two balls may overlap, as crowd.js)
+  const maxR = Math.max(...KINDS.flatMap(k => k.balls.map(b => b[3]))), NG = Math.max(3, Math.floor(SIDE / (2 * maxR))), CW = SIDE / NG;
+  const rnd = (s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(31);
+  // the tile: molecules (kind, middle) and their balls (offsets from the middle, already turned, and radius)
+  const T = { done: false, ki: 0, n: 0, tries: 0, mk: [], mc: [], m0: [0], bo: [], wx: [], grid: Array.from({ length: NG * NG * NG }, () => []) };
+  const wrap = v => v - SIDE * Math.floor((v + HALF) / SIDE);
+  const gi = v => Math.min(NG - 1, Math.floor((wrap(v) + HALF) / CW));
+  const near = d => d - SIDE * Math.round(d / SIDE);
+  function fits(pts) {
+    for (const [x, y, z, r] of pts) {
+      const a = gi(x), b = gi(y), c = gi(z);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        const cell = T.grid[(a + dx + NG) % NG + NG * ((b + dy + NG) % NG + NG * ((c + dz + NG) % NG))];
+        for (const j of cell) {
+          const W = T.wx;
+          if (Math.hypot(near(W[4 * j] - x), near(W[4 * j + 1] - y), near(W[4 * j + 2] - z)) < TOL * (W[4 * j + 3] + r)) return false;
+        }
+      }
+    }
+    return true;
+  }
+  const Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Euler();
+  // a slice of the packing (ms milliseconds): each molecule a random spot and turn, kept where none of its balls comes
+  // too near another's (round the faces too); a kind stops at its share (CROWD's want) or after many misses in a row
+  function pack(ms) {
+    const t0 = performance.now();
+    while (!T.done && performance.now() - t0 < ms) {
+      const k = KINDS[T.ki];
+      if (!k) { T.done = true; break; }
+      if (T.n >= k.want || T.tries > 400) { T.ki++; T.n = 0; T.tries = 0; continue; }
+      const c = [0, 1, 2].map(() => (rnd() * 2 - 1) * HALF);
+      Q.setFromEuler(E.set(rnd() * 6.283, rnd() * 6.283, rnd() * 6.283));
+      const off = k.balls.map(b => { V.set(b[0], b[1], b[2]).applyQuaternion(Q); return [V.x, V.y, V.z, b[3]]; });
+      const pts = off.map(o => [c[0] + o[0], c[1] + o[1], c[2] + o[2], o[3]]);
+      if (!fits(pts)) { T.tries++; continue; }
+      T.tries = 0; T.n++;
+      T.mk.push(T.ki); T.mc.push(...c);
+      for (let i = 0; i < pts.length; i++) {
+        const j = T.wx.length / 4, p = pts[i];
+        T.wx.push(wrap(p[0]), wrap(p[1]), wrap(p[2]), p[3]); T.bo.push(...off[i]);
+        T.grid[gi(p[0]) + NG * (gi(p[1]) + NG * gi(p[2]))].push(j);
+      }
+      T.m0.push(T.bo.length / 4);
+    }
+    if (T.done && T.grid) { T.grid = null; T.wx = null; T.nb = T.bo.length / 4; T.nm = T.mk.length; T.bo = new Float32Array(T.bo); T.mc = new Float32Array(T.mc); }
+    return T.done;
+  }
+  // the cube's 24 turns, as matrices of -1, 0 and 1 (rows): every signed permutation of the axes that keeps handedness
+  const ROTS = [];
+  for (const p of [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 0, 2]]) for (let s = 0; s < 8; s++) {
+    const sg = [s & 1 ? -1 : 1, s & 2 ? -1 : 1, s & 4 ? -1 : 1], odd = p[0] === 0 ? p[1] !== 1 : p[0] === 1 ? p[1] !== 2 : p[1] !== 0;
+    if ((sg[0] * sg[1] * sg[2] < 0) !== odd) continue;
+    ROTS.push(p.map((a, r) => { const row = [0, 0, 0]; row[a] = sg[r]; return row; }));
+  }
+  // each kind's shadow share (sets/cull.js): the mean area its molecule hides, seen from 32 directions (its balls' discs
+  // drawn on a fine grid across each), over the sum of its balls' discs. A molecule's balls overlap one another, so it
+  // hides less than their discs add up to, and an opacity counting discs would call a packed crowd deeper than it is.
+  // shadowOf(k, d): the area seen from direction d (0 to ND - 1), a slice of the build each
+  const SHADOW = [], ND = 32;
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  function shadowOf(k, d) {
+    const B = k.balls, reach = Math.max(...B.map(b => Math.hypot(b[0], b[1], b[2]) + b[3]));
+    const px = Math.min(...B.map(b => b[3])) / 6, M = Math.ceil(2 * reach / px) + 2, hit = new Uint8Array(M * M);
+    const z = 1 - 2 * (d + 0.5) / ND, s = Math.sqrt(1 - z * z), a = d * 2.399963, n = [s * Math.cos(a), s * Math.sin(a), z];
+    let u = cross(n, Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]);
+    const ul = Math.hypot(u[0], u[1], u[2]); u = [u[0] / ul, u[1] / ul, u[2] / ul];
+    const v = cross(n, u);
+    let c = 0;
+    for (const b of B) {
+      const x = dot(b, u) + reach, y = dot(b, v) + reach, r = b[3], r2 = r * r;
+      for (let j = Math.max(0, Math.floor((y - r) / px)); j <= Math.min(M - 1, Math.ceil((y + r) / px)); j++) {
+        const dy = (j + 0.5) * px - y;
+        for (let i = Math.max(0, Math.floor((x - r) / px)); i <= Math.min(M - 1, Math.ceil((x + r) / px)); i++) {
+          const q = i + M * j, dx = (i + 0.5) * px - x;
+          if (!hit[q] && dx * dx + dy * dy <= r2) { hit[q] = 1; c++; }
+        }
+      }
+    }
+    return c * px * px;
+  }
+  // ------------------------------------------------------------ the balls, built in slices
+  // build(K, n, what, seed): a generator that yields after every small piece of work (a few hundred balls; the caller
+  // stops at the frame's build budget); its result R holds every ball sorted by cell: P (x, y, z, r; floats), C (r, g,
+  // b, ambient occlusion; bytes), E (cell number low, high, phase, kind; bytes), each 4 a ball and W * rows long (the
+  // mesh's textures), and the grid: G cells a side, each cell's start, count, middle, reach, mean radius, and its
+  // opacity (sets/cull.js) eroded. D: the cube's side in the scene, whatever it holds (more balls, smaller ones)
+  const D = 1.2, HD = D / 2, W = 2048, GMAX = 6, KC = KINDS.map(k => k.c), SHARE = KINDS.map(k => k.share);
+  function* build(K, n, what, seed, gOver) {
+    const t0 = performance.now(), r = K.rng(seed), clamp = K.clamp;
+    let N = 0, P, KD, PH, w = 0;
+    if (what === 1) {
+      while (SHADOW.length < KINDS.length) {
+        const k = KINDS[SHADOW.length];
+        let area = 0;
+        for (let d = 0; d < ND; d++) { area += shadowOf(k, d); yield; }
+        SHADOW.push(area / ND / k.balls.reduce((s, b) => s + Math.PI * b[3] * b[3], 0));
+      }
+      // the packed crowd: copies of the tile, each turned, cropped to a cube holding about n balls, scaled to D
+      const S = SIDE, H = HALF, s = S * Math.cbrt(n / T.nb), h = s / 2, sc = D / s, A = Math.ceil(h / S + 0.5);
+      const keep = [], m = [0, 0, 0];
+      for (let a = -A; a <= A; a++) for (let b = -A; b <= A; b++) for (let c = -A; c <= A; c++) {
+        if (Math.abs(a * S) - H > h || Math.abs(b * S) - H > h || Math.abs(c * S) - H > h) continue;
+        const R3 = ROTS[Math.floor(K.rng(7 + (a + 50) * 10007 + (b + 50) * 101 + (c + 50))() * 24)];
+        for (let i = 0; i < T.nm; i++) {
+          for (let q = 0; q < 3; q++) m[q] = R3[q][0] * T.mc[3 * i] + R3[q][1] * T.mc[3 * i + 1] + R3[q][2] * T.mc[3 * i + 2];
+          const x = a * S + m[0], y = b * S + m[1], z = c * S + m[2];
+          if (Math.abs(x) < h && Math.abs(y) < h && Math.abs(z) < h) keep.push(i, x, y, z, R3);
+          if ((++w & 511) === 0) yield;
+        }
+      }
+      for (let i = 0; i < keep.length; i += 5) { N += T.m0[keep[i] + 1] - T.m0[keep[i]]; if ((++w & 16383) === 0) yield; }
+      yield;
+      P = new Float32Array(4 * N); KD = new Uint8Array(N); PH = new Uint8Array(N);
+      yield;
+      let j = 0;
+      for (let i = 0; i < keep.length; i += 5) {
+        const mi = keep[i], R3 = keep[i + 4], ph = Math.floor(r() * 256);
+        for (let b = T.m0[mi]; b < T.m0[mi + 1]; b++) {
+          const ox = T.bo[4 * b], oy = T.bo[4 * b + 1], oz = T.bo[4 * b + 2];
+          for (let q = 0; q < 3; q++) P[4 * j + q] = clamp((keep[i + 1 + q] + R3[q][0] * ox + R3[q][1] * oy + R3[q][2] * oz) * sc, -HD, HD);
+          P[4 * j + 3] = T.bo[4 * b + 3] * sc; KD[j] = T.mk[mi]; PH[j] = ph; j++;
+        }
+        if (((w += T.m0[mi + 1] - T.m0[mi]) & ~511) !== 0) { w = 0; yield; }   // (every 512 balls or so)
+      }
+    } else {
+      // the cloud: n balls at random in the cube, a fifth of it filled (they may overlap), kinds by CROWD's shares
+      N = n; P = new Float32Array(4 * N); KD = new Uint8Array(N); PH = new Uint8Array(N);
+      yield;
+      const r0 = D * Math.cbrt(0.2 / (N * 4.18879 * 1.09)), cum = SHARE.map((s, i) => SHARE.slice(0, i + 1).reduce((a, b) => a + b, 0));
+      for (let i = 0; i < N; i++) {
+        P[4 * i] = (r() - 0.5) * D; P[4 * i + 1] = (r() - 0.5) * D; P[4 * i + 2] = (r() - 0.5) * D; P[4 * i + 3] = r0 * (0.7 + 0.6 * r());
+        const u = r() * cum[cum.length - 1];
+        let k = 0;
+        while (k < cum.length - 1 && u > cum[k]) k++;
+        KD[i] = k; PH[i] = Math.floor(r() * 256);
+        if ((i & 511) === 511) yield;
+      }
+    }
+    // the grid: about 1,500 balls a cell, 2 to GMAX cells a side (gOver: a developer's own size, 2 to 10). (v242) GMAX 6,
+    // not 10: a million balls made 729 cells, and the Quest's graphics card stayed at 90 to 98 % whether 250,000 or
+    // 40,000 of their balls were drawn (nothing of the crowd: 40 %), while a hundred thousand (64 cells) drew 200,000 at
+    // 60 %: the load followed the ranges drawn (thinned cells are never joined: 729 ranges, each eye), not the points or
+    // the pixels. The bet: each range costs the tiled card a fixed few microseconds, each eye (window.__crowdsDev.grid
+    // and .split, below, test it on the device)
+    const G = gOver >= 2 ? Math.min(10, Math.round(gOver)) : clamp(Math.round(Math.cbrt(N / 1500)), 2, GMAX), NC = G * G * G, h = D / G, cellOf = new Uint16Array(N), count = new Uint32Array(NC);
+    // (a ball's cell on one axis: clamped both ways, since a ball clamped to the cube's side lies a float's rounding
+    // outside it, and -1 would be the row before's far cell)
+    const ix = (v, n, s) => Math.max(0, Math.min(n - 1, Math.floor((v + HD) / s)));
+    let rSum = 0;
+    for (let i = 0; i < N; i++) {
+      const c = ix(P[4 * i], G, h) + G * (ix(P[4 * i + 1], G, h) + G * ix(P[4 * i + 2], G, h));
+      cellOf[i] = c; count[c]++; rSum += P[4 * i + 3];
+      if ((i & 1023) === 1023) yield;
+    }
+    // ambient occlusion: how crowded each ball's neighbourhood is (a fine grid's counts, smoothed over 3 x 3 x 3), from
+    // light at the cube's skin to dark deep inside
+    const rm = rSum / Math.max(1, N), FG = clamp(Math.round(D / (3 * rm)), 4, 96), fh = D / FG, fc = new Float32Array(FG ** 3), fi = new Uint32Array(N);
+    yield;
+    for (let i = 0; i < N; i++) {
+      const c = ix(P[4 * i], FG, fh) + FG * (ix(P[4 * i + 1], FG, fh) + FG * ix(P[4 * i + 2], FG, fh));
+      fi[i] = c; fc[c]++;
+      if ((i & 1023) === 1023) yield;
+    }
+    const src = new Float32Array(fc.length);
+    yield;
+    for (let ax = 0, st = 1; ax < 3; ax++, st *= FG) {
+      src.set(fc);
+      yield;
+      for (let c = 0; c < fc.length; c++) {
+        const q = Math.floor(c / st) % FG;
+        fc[c] = src[c] + (q > 0 ? src[c - st] : 0) + (q < FG - 1 ? src[c + st] : 0);
+        if ((c & 4095) === 4095) yield;
+      }
+    }
+    const ref = 27 * N / FG ** 3;
+    // sorted by cell, each cell's balls in a random order (so the first m of a cell are a fair sample of it: thinning)
+    const start = new Uint32Array(NC + 1);
+    for (let c = 0; c < NC; c++) start[c + 1] = start[c] + count[c];
+    const fill = start.slice(0, NC), perm = new Uint32Array(N);
+    yield;
+    for (let i = 0; i < N; i++) { perm[fill[cellOf[i]]++] = i; if ((i & 4095) === 4095) yield; }
+    for (let c = 0; c < NC; c++) {
+      for (let j = start[c + 1] - 1; j > start[c]; j--) {
+        const q = start[c] + Math.floor(r() * (j - start[c] + 1)), t = perm[j]; perm[j] = perm[q]; perm[q] = t;
+        if ((++w & 2047) === 0) yield;
+      }
+    }
+    const rows = Math.max(1, Math.ceil(N / W)), Pz = new Float32Array(4 * W * rows);
+    yield;
+    const C = new Uint8Array(4 * W * rows), Ez = new Uint8Array(4 * W * rows);
+    yield;
+    for (let j = 0; j < N; j++) {
+      const i = perm[j], c = cellOf[i], k = KD[i], col = KC[k];
+      Pz[4 * j] = P[4 * i]; Pz[4 * j + 1] = P[4 * i + 1]; Pz[4 * j + 2] = P[4 * i + 2]; Pz[4 * j + 3] = P[4 * i + 3];
+      C[4 * j] = col[0] * 255; C[4 * j + 1] = col[1] * 255; C[4 * j + 2] = col[2] * 255;
+      C[4 * j + 3] = Math.round(255 * clamp(fc[fi[i]] / ref, 0, 1.25) / 1.25);
+      Ez[4 * j] = c & 255; Ez[4 * j + 1] = c >> 8; Ez[4 * j + 2] = PH[i]; Ez[4 * j + 3] = k;
+      if ((j & 511) === 511) yield;
+    }
+    // each cell: its balls' middles' box, the reach beyond it, the mean radius and the opacity at size 1 (each ball's
+    // disc times its kind's shadow share: the packed crowd's molecules, sets/cull.js)
+    const cen = new Float32Array(3 * NC), rad = new Float32Array(NC), rMean = new Float32Array(NC), rMax = new Float32Array(NC), op = new Float32Array(NC);
+    const sh = what === 1 ? SHADOW : KINDS.map(() => 1), lo = [0, 0, 0], hi = [0, 0, 0];
+    let maxR = 0;
+    for (let c = 0; c < NC; c++) {
+      lo[0] = lo[1] = lo[2] = Infinity; hi[0] = hi[1] = hi[2] = -Infinity;
+      let rs = 0, r2 = 0, rx = 0;
+      for (let j = start[c]; j < start[c + 1]; j++) {
+        for (let q = 0; q < 3; q++) { const v = Pz[4 * j + q]; if (v < lo[q]) lo[q] = v; if (v > hi[q]) hi[q] = v; }
+        const rr = Pz[4 * j + 3]; rs += rr; r2 += rr * rr * sh[Ez[4 * j + 3]]; if (rr > rx) rx = rr;
+        if ((++w & 2047) === 0) yield;
+      }
+      const m = count[c];
+      if (!m) continue;
+      for (let q = 0; q < 3; q++) cen[3 * c + q] = (lo[q] + hi[q]) / 2;
+      rad[c] = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2; rMean[c] = rs / m; rMax[c] = rx; maxR = Math.max(maxR, rx);
+      op[c] = Math.PI * r2 / (h * h);
+    }
+    const kinds = KC.map(() => 0);
+    for (let i = 0; i < N; i++) { kinds[KD[i]]++; if ((i & 16383) === 16383) yield; }
+    return { n: N, what, P: Pz, C, E: Ez, rows, G, NC, h, start, count, cen, rad, rMean, rMax, maxR, op, opE: CULL.erode(op, G), kinds,
+      mols: what === 1 ? Math.round(N / (T.nb / T.nm)) : N, ms: Math.round(performance.now() - t0) };
+  }
+  return { T, pack, ROTS, KINDS, SIDE, HALF, SHADOW, shadowOf, build, D, W, GMAX };
+})();
+
 // The draw lab's helpers, shared by its sets (src/README.md): the scenes' ladders, the seeded layouts they draw, the
 // shaders the network parts draw with (written here as the nets branch's NETD draws them: picture points opaque and
 // written to depth with no discard, discs, glow, links), the chip's limits and a KTX2 reader in a worker of its own.
@@ -518,6 +830,32 @@ void main() {
 })();
 // one made-up network for the lines, points and picture scenes (the first 30,000 nodes are the lines' and the pictures')
 LAB.NET = LAB.net(100000, 6120);
+// The hidden balls scene's choices (plan row HB, sets/hidden.js; src/README.md, "Hidden balls"), here so that the bench's
+// plan (src/plan.mjs) and the lab's test read them without a page: its crowds, its cuts, its three sizes (a view each, at
+// the distance whose headset size, xrSize's law, is 1, 3 and 10 times the lab's: outside, at the edge, inside), the
+// verdicts and the depth pyramid's sizes. Its controls: crowd, cut, size (view), blink, pyramid (cut c only) and a verdict
+// for the cut on show (none for before)
+LAB.HB = (() => {
+  // (short names, so each row of chips fits one line of the headset's panel; the scene's say line tells each in full)
+  const CROWDS = [['c100k', '100,000 (crowds)'], ['c1m', '1 million (crowds)'], ['cell', 'Back into the cell']];
+  const CUTS = [['before', 'Before'], ['a', 'a: outside'], ['b1', 'b1: flat'], ['b2', 'b2: meshes'], ['c', 'c: GPU']];
+  const VIEWS = [['1x', '1x: outside', 1], ['3x', '3x: at the edge', 3], ['10x', '10x: inside', 10]].map(([k, n, m]) => [k, n, m, LAB.D0 / Math.pow(m, 1 / 0.85)]);
+  const VERDICTS = [['none', 'Not yet'], ['fine', 'Fine'], ['visible', 'Visible'], ['not', 'Not this']];
+  const PYR = [['half', 'Half size'], ['full', 'Full size'], ['quarter', 'Quarter size']];
+  const AZ = 32, EL = 22;   // (the view's side: hidden.html's for the crowds bed)
+  const ctls = () => [
+    { key: 'crowd', label: 'Crowd', options: CROWDS },
+    { key: 'cut', label: 'Cut', options: CUTS },
+    { key: 'view', label: 'Size', options: VIEWS.map(([k, n]) => [k, n]) },
+    { key: 'blink', label: 'Blink', options: [['off', 'Off'], ['on', 'On: before and the cut by turns']] },
+    { key: 'pyr', label: 'Pyramid', options: PYR, when: v => v.cut === 'c' },
+  ].concat(CUTS.slice(1).map(([k, n]) => ({ key: 'v_' + k, label: 'Verdict on ' + n.split(':')[0], options: VERDICTS, when: v => v.cut === k })));
+  const params = () => ({ hidden_crowd: 0, hidden_cut: 0, hidden_blink: 0, hidden_pyr: 0 });
+  const at = (list, v) => Math.max(0, list.findIndex(x => x[0] === v));
+  const explore = c => ({ hidden_crowd: at(CROWDS, c.crowd), hidden_cut: at(CUTS, c.cut), hidden_blink: c.blink === 'on' ? 1 : 0, hidden_pyr: at(PYR, c.pyr) });
+  const cam = () => Object.assign({ default: [AZ, EL, VIEWS[0][3], 0, 0, 0] }, ...VIEWS.map(([k, , , d]) => ({ [k]: [AZ, EL, d, 0, 0, 0] })));
+  return { CROWDS, CUTS, VIEWS, VERDICTS, PYR, ctls, params, explore, cam };
+})();
 
 // Balls (src/README.md): up to 400,000 balls at random through the ball of the scene, a fifth of it filled at the top
 // rung, drawn three ways: spheres of triangles copied by the graphics card (an indexed icosphere of 20 or 80 triangles,
@@ -1378,10 +1716,936 @@ SETS.pics = function (K) {
 };
 SETS.pics.prep = ms => PIC_LAB.prep(ms);
 
+// Hidden balls (plan row HB, 9 December 2026; src/README.md, "Hidden balls"): the cuts tools/engine/hidden.mjs counted
+// headless, drawn live for the owner to judge in a headset. Three crowds, built as tools/engine/hidden.html builds them
+// (the same balls, sizes and colours): the protein crowds bed at 100,000 and at a million balls (CROWDS.build, seed
+// 11 + n + 7, its tile packed first) and Back into the cell's cube (CROWD.pack, every ball with its true depth, at most
+// 256 pixels), each scaled into the lab's cube of side 1.2. Drawn as the crowds bed draws them before any cut: its balls
+// sorted into cells, the cells nearest the eye first, a cell's balls with their true depth where its mean ball is at least
+// 4 pixels across (hidden.html's planCrowds, with no thinning and no near meshes: README), flat at their front further
+// away; Back into the cell's every ball with its true depth. The cuts, each switched live:
+//   a   the outside set: the balls some parallel view from outside sees (96 directions, an id picture of 1,024 x 1,024
+//       each, found on the graphics card, one direction a frame), every other ball left out by the vertex shader
+//   b1  near balls flat at their front too (no depth of their own: early depth rejection works)
+//   b2  near balls as spheres of 80 triangles (copied by the graphics card; at most 65,536, the nearest)
+//   c   culling on the graphics card alone, each frame and each eye: every ball's disc drawn first, shrunk by half a texel,
+//       into a depth target of its own (its middle's depth: never in front of what the picture shows), a pyramid of the
+//       deepest of four made of it by shader passes, and the vertex shader leaving out each ball whose nearest depth lies
+//       behind the deepest value under its square; nothing is read back
+// Blink shows before and the cut by turns, twice a second; the live line gives the last second's frames (median, worst,
+// missed at the refresh rate), the graphics card's time where it has a timer, and how many balls were drawn (counted on
+// the card into a small target and read back without waiting, at most once a second and only after a change); "Measure
+// every cut here" takes each cut for 4 s where you stand, a row each, each row a log line; the verdicts and the choice go
+// into this scene's part of the shared state, the table and the choice into the log a note carries.
+// Everything is built a slice at a time on show (the crowds' own build, the cell order, the sending to the card a piece a
+// frame, the outside set a direction a frame), nothing while hidden; nothing is made a frame (kept arrays, indexed loops).
+const HB_LAB = (() => {
+  const CH = 131072, CAP = 65536, NEAR_PX = 4, LMAX = 12, FAR = 1e6, ID = 1024, SW = 2048, DIRS = 96;
+  // a crowd's balls, a slice at a time: J.step(ms) true once done; J.out { N, P (x, y, z, r), C (r, g, b, ambient
+  // occlusion; bytes), NC, start, count, cen, rad, rMean, maxR, maxPt (0: the chip's), shrink, ao, allTrue }; J.f how far
+  function job(key, K) {
+    const J = { key, out: null, f: 0 };
+    if (key !== 'cell') {
+      const n = key === 'c1m' ? 1000000 : 100000;
+      let it = null, y = 0;
+      J.step = ms => {
+        const t0 = performance.now();
+        if (!CROWDS.T.done) { CROWDS.pack(ms); J.f = 0.3 * Math.min(1, CROWDS.T.ki / CROWDS.KINDS.length); return false; }
+        // (each kind's shadow share feeds only the crowds story's cell culling, never a ball: set to 1 here, its 160 slow
+        // slices skipped; the balls are the same)
+        if (!it) { while (CROWDS.SHADOW.length < CROWDS.KINDS.length) CROWDS.SHADOW.push(1); it = CROWDS.build({ rng: K.rng, clamp: K.clamp }, n, 1, 11 + n + 7, 0); }
+        for (;;) {
+          const r = it.next();
+          if (r.done) {
+            const R = r.value;
+            J.out = { N: R.n, P: R.P, C: R.C, NC: R.NC, start: R.start, count: R.count, cen: R.cen, rad: R.rad, rMean: R.rMean, maxR: R.maxR, maxPt: 0, shrink: true, ao: 1, allTrue: false };
+            J.f = 1;
+            return true;
+          }
+          J.f = 0.3 + 0.7 * Math.min(0.99, ++y / (n * 0.008));
+          if (performance.now() - t0 > ms) return false;
+        }
+      };
+      return J;
+    }
+    // Back into the cell's cube (hidden.html's loadPpicell): CROWD.pack, each ball jiggled to time 0, its kind's colour, no
+    // ambient occlusion, scaled from the cube's half (CROWD.HALF) to the lab's (0.6) and sorted into 4 x 4 x 4 cells
+    const G = 4, NC = G * G * G, HD = CROWDS.D / 2, h = CROWDS.D / G;
+    let ph = 0, i = 0, N = 0, P0 = null, C0 = null, cof = null, fill = null;
+    const o = { N: 0, P: null, C: null, NC, start: new Uint32Array(NC + 1), count: new Uint32Array(NC), cen: new Float32Array(3 * NC), rad: new Float32Array(NC), rMean: new Float32Array(NC), maxR: 0, maxPt: 256, shrink: false, ao: 0, allTrue: true };
+    const ix = v => Math.max(0, Math.min(G - 1, Math.floor((v + HD) / h)));
+    const lo = new Float32Array(3 * NC).fill(Infinity), hi = new Float32Array(3 * NC).fill(-Infinity), rs = new Float64Array(NC);
+    J.step = ms => {
+      const t0 = performance.now();
+      if (ph === 0) { if (!CROWD.pack(ms)) { J.f = 0.5 * Math.min(1, CROWD.P.ki / CROWD.KINDS.length); return false; } ph = 1; N = CROWD.P.balls.length; P0 = new Float32Array(4 * N); C0 = new Uint8Array(4 * N); cof = new Uint8Array(N); }
+      const S = HD / CROWD.HALF, B = CROWD.P.balls, M = CROWD.P.mols, J0 = CROWD.JIG;
+      while (ph === 1 && i < N) {
+        const b = B[i], m = M[b[4]], k = CROWD.KINDS[m.k], p = m.ph;
+        const x = (b[0] + J0 * Math.sin(p)) * S, yy = (b[1] + J0 * Math.sin(p * 2.1)) * S, z = (b[2] + J0 * Math.sin(p * 0.7)) * S;
+        P0[4 * i] = x; P0[4 * i + 1] = yy; P0[4 * i + 2] = z; P0[4 * i + 3] = b[3] * S;
+        C0[4 * i] = k.c[0] * 255; C0[4 * i + 1] = k.c[1] * 255; C0[4 * i + 2] = k.c[2] * 255; C0[4 * i + 3] = 0;
+        const c = cof[i] = ix(x) + G * (ix(yy) + G * ix(z));
+        o.count[c]++;
+        if ((++i & 2047) === 0 && performance.now() - t0 > ms) { J.f = 0.5 + 0.25 * i / N; return false; }
+      }
+      if (ph === 1) {
+        ph = 2; i = 0; o.N = N; o.P = new Float32Array(4 * N); o.C = new Uint8Array(4 * N);
+        for (let c = 0; c < NC; c++) o.start[c + 1] = o.start[c] + o.count[c];
+        fill = o.start.slice(0, NC);
+      }
+      while (i < N) {
+        const c = cof[i], j = fill[c]++;
+        for (let q = 0; q < 4; q++) { o.P[4 * j + q] = P0[4 * i + q]; o.C[4 * j + q] = C0[4 * i + q]; }
+        for (let q = 0; q < 3; q++) { const v = P0[4 * i + q]; if (v < lo[3 * c + q]) lo[3 * c + q] = v; if (v > hi[3 * c + q]) hi[3 * c + q] = v; }
+        const r = P0[4 * i + 3]; rs[c] += r; if (r > o.maxR) o.maxR = r;
+        if ((++i & 2047) === 0 && performance.now() - t0 > ms) { J.f = 0.75 + 0.25 * i / N; return false; }
+      }
+      for (let c = 0; c < NC; c++) {
+        if (!o.count[c]) continue;
+        for (let q = 0; q < 3; q++) o.cen[3 * c + q] = (lo[3 * c + q] + hi[3 * c + q]) / 2;
+        o.rad[c] = Math.hypot(hi[3 * c] - lo[3 * c], hi[3 * c + 1] - lo[3 * c + 1], hi[3 * c + 2] - lo[3 * c + 2]) / 2; o.rMean[c] = rs[c] / o.count[c];
+      }
+      P0 = C0 = cof = null;
+      J.out = o; J.f = 1;
+      return true;
+    };
+    return J;
+  }
+  // ---- the parallel views of cut a (hidden.html's trainOutside): direction k of DIRS, the eye 4 half-widths out, the
+  // box's half-width hw round the cube (its half 0.6, its corners and a margin)
+  const HW = 0.6 * Math.sqrt(3) * 1.05 + 0.02 * 0.6;
+  function dirOf(k, out) { const y = 1 - 2 * (k + 0.5) / DIRS, r = Math.sqrt(1 - y * y), a = k * 2.399963229728653; out[0] = r * Math.cos(a); out[1] = y; out[2] = r * Math.sin(a); return out; }
+  // a view matrix looking from e at the origin, into a kept Matrix4 (hidden.html's lookAt), and the parallel projection
+  function lookAt(m, e) {
+    let zx = e[0], zy = e[1], zz = e[2]; const zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    let ux = 0, uy = 1, uz = 0;
+    if (Math.abs(zy) > 0.999) { uy = 0; uz = 1; }
+    let xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx; const xl = Math.hypot(xx, xy, xz); xx /= xl; xy /= xl; xz /= xl;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx, E = m.elements;
+    E[0] = xx; E[1] = yx; E[2] = zx; E[3] = 0; E[4] = xy; E[5] = yy; E[6] = zy; E[7] = 0; E[8] = xz; E[9] = yz; E[10] = zz; E[11] = 0;
+    E[12] = -(xx * e[0] + xy * e[1] + xz * e[2]); E[13] = -(yx * e[0] + yy * e[1] + yz * e[2]); E[14] = -(zx * e[0] + zy * e[1] + zz * e[2]); E[15] = 1;
+    return m;
+  }
+  function ortho(m, hw, n, f) { const E = m.elements; E.fill(0); E[0] = 1 / hw; E[5] = 1 / hw; E[10] = -2 / (f - n); E[14] = -(f + n) / (f - n); E[15] = 1; return m; }
+  // ---- the shaders. A ball as the crowds draw it: one point as big as the ball, its round face shaded (hidden.html's
+  // shade) and, with its true depth, its depth written where the sphere's surface is; flat (HB_FLAT): the point at the
+  // ball's front, no depth of its own. hbOut: a ball left out by the cut on show (uCut 1: not in the outside set; 2: behind
+  // the deepest value of the pyramid under its square, the level where that square spans at most 2 x 2 texels)
+  const SHADE = `
+vec3 shade(vec3 c, vec3 n) {
+  vec3 L = normalize(vec3(-0.45, 0.6, 0.66));
+  float diff = max(dot(n, L), 0.0), spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 28.0), rim = pow(1.0 - n.z, 2.0);
+  return c * (0.42 + 0.62 * diff) * (0.78 + 0.22 * n.z) + 0.22 * spec + 0.18 * rim * c;
+}`;
+  const VHEAD = `
+attribute float aR; attribute vec4 aC;
+uniform float uHalf, uMaxPt, uShrink, uAo, uCut, uBase, uSub;
+uniform highp sampler2D uSeen, uPA, uPB;
+uniform vec4 uLv[${LMAX}]; uniform vec3 uPy;
+bool hbOut(int id, float zn, vec4 clip, float size, mat4 Pm) {
+  if (uCut > 0.5 && uCut < 1.5) return texelFetch(uSeen, ivec2(id & 2047, id >> 11), 0).r < 0.5;
+  if (uCut < 1.5) return false;
+  float nz = Pm[3][2] / (Pm[2][2] - 1.0);
+  if (zn <= nz || clip.w <= 1e-6) return false;
+  vec2 p = (clip.xy / clip.w * 0.5 + 0.5) * uPy.xy;
+  float h = (0.5 * size + 1.0) / uSub;
+  vec2 lo = clamp(p - h, vec2(0.0), uPy.xy - 0.001), hi = clamp(p + h, vec2(0.0), uPy.xy - 0.001);
+  int L = int(ceil(log2(max(max(hi.x - lo.x, hi.y - lo.y), 1.0))));
+  if (L >= int(uPy.z + 0.5)) return false;
+  float s = exp2(float(L));
+  vec4 o = uLv[L];
+  ivec2 og = ivec2(o.xy), mx = ivec2(o.zw) - 1, a = min(ivec2(lo / s), mx), b = min(ivec2(hi / s), mx);
+  float m = (L & 1) == 0
+    ? max(max(texelFetch(uPA, og + a, 0).r, texelFetch(uPA, og + ivec2(b.x, a.y), 0).r), max(texelFetch(uPA, og + ivec2(a.x, b.y), 0).r, texelFetch(uPA, og + b, 0).r))
+    : max(max(texelFetch(uPB, og + a, 0).r, texelFetch(uPB, og + ivec2(b.x, a.y), 0).r), max(texelFetch(uPB, og + ivec2(a.x, b.y), 0).r, texelFetch(uPB, og + b, 0).r));
+  return zn > m * 1.0001;
+}`;
+  const BALL_V = VHEAD + `
+varying vec3 vC, vP; varying float vR;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float r = aR * length(modelViewMatrix[0].xyz), zn = -mv.z - r;
+#ifdef HB_FLAT
+  mv.z += r;
+#endif
+  vec4 clip = projectionMatrix * mv;
+  float want = 2.0 * r * projectionMatrix[1][1] * uHalf / max(-mv.z, 1e-4), size = clamp(want, 1.0, uMaxPt);
+  if (aR <= 0.0 || hbOut(int(uBase) + gl_VertexID, zn, clip, size, projectionMatrix)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; return; }
+  gl_Position = clip; gl_PointSize = size;
+  vR = uShrink > 0.5 ? r * min(1.0, size / max(want, 1e-6)) : r;
+  vC = aC.rgb * mix(1.0, 1.0 - 0.6 * aC.a, uAo); vP = mv.xyz;
+}`;
+  const BALL_F = `
+uniform float uA; uniform mat4 projectionMatrix;
+varying vec3 vC, vP; varying float vR;
+${SHADE}
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0; c.y = -c.y;
+  float d2 = dot(c, c);
+  if (d2 > 1.0 || uA < 0.004) discard;
+  vec3 n = vec3(c, sqrt(1.0 - d2));
+#ifndef HB_FLAT
+  vec4 q = projectionMatrix * vec4(vP + n * vR, 1.0);
+  gl_FragDepthEXT = clamp(q.z / q.w * 0.5 + 0.5, 0.0, 1.0);
+#endif
+  gl_FragColor = vec4(shade(vC, n), uA);
+}`;
+  // b2's spheres: an icosphere of 80 triangles a ball (LAB.ico(1): 42 vertices), each copy's middle and radius (aB) and
+  // colour (aCol) per instance
+  const MESH_V = `
+attribute vec4 aB; attribute vec4 aCol;
+uniform float uAo;
+varying vec3 vC, vN;
+void main() {
+  vN = normalize(mat3(modelViewMatrix) * position);
+  vC = aCol.rgb * mix(1.0, 1.0 - 0.6 * aCol.a, uAo);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(aB.xyz + position * aB.w, 1.0);
+}`;
+  const MESH_F = `uniform float uA; varying vec3 vC, vN; ${SHADE}
+void main() { if (uA < 0.004) discard; gl_FragColor = vec4(shade(vC, normalize(vN)), uA); }`;
+  // c's first pass, an eye's: every ball's disc at its middle's depth (the view's distance, into a float target), its
+  // radius in the pyramid's texels less half a texel's diagonal, so a texel counts as covered only where the whole of it
+  // is; too small, none
+  const PRE_V = `
+attribute float aR;
+uniform mat4 uMV, uP; uniform float uHalf, uMaxPt, uSub;
+varying float vZ;
+void main() {
+  vec4 mv = uMV * vec4(position, 1.0);
+  float r = aR * length(uMV[0].xyz), want = 2.0 * r * uP[1][1] * uHalf / max(-mv.z, 1e-4), size = clamp(want, 1.0, uMaxPt);
+  float R = 0.5 * size / uSub - 0.7072;
+  vZ = -mv.z;
+  gl_Position = R < 0.5 || mv.z > -1e-4 || aR <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : uP * mv;
+  gl_PointSize = 2.0 * max(R, 0.5);
+}`;
+  const PRE_F = `varying float vZ; void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; if (dot(c, c) > 1.0) discard; gl_FragColor = vec4(vZ, 0.0, 0.0, 1.0); }`;
+  // a level of the pyramid: each texel the deepest of the four under it one level down (the other atlas: no feedback)
+  const TRI_V = `uniform float uZ; void main() { gl_Position = vec4(position.xy, uZ, 1.0); }`;
+  const LVL_F = `
+uniform highp sampler2D uSrc; uniform vec4 uFrom; uniform vec2 uTo;
+void main() {
+  ivec2 d = ivec2(gl_FragCoord.xy) - ivec2(uTo), og = ivec2(uFrom.xy), mx = ivec2(uFrom.zw) - 1;
+  ivec2 s0 = min(d * 2, mx), s1 = min(d * 2 + 1, mx);
+  float m = max(max(texelFetch(uSrc, og + s0, 0).r, texelFetch(uSrc, og + ivec2(s1.x, s0.y), 0).r), max(texelFetch(uSrc, og + ivec2(s0.x, s1.y), 0).r, texelFetch(uSrc, og + s1, 0).r));
+  gl_FragColor = vec4(m, 0.0, 0.0, 1.0);
+}`;
+  const CLR_F = `uniform vec4 uClr; void main() { gl_FragColor = uClr; }`;
+  // the count: each ball the eye draws (its middle in view, not left out by the cut) adds 1 / 255 to the pixel of its
+  // number's low 16 bits in a target of 256 x 256 (a million balls: 16 at most a pixel)
+  const CNT_V = VHEAD + `
+uniform mat4 uMV, uP; uniform float uFlat;
+void main() {
+  vec4 mv = uMV * vec4(position, 1.0);
+  float r = aR * length(uMV[0].xyz), zn = -mv.z - r;
+  if (uFlat > 0.5) mv.z += r;
+  vec4 clip = uP * mv;
+  float want = 2.0 * r * uP[1][1] * uHalf / max(-mv.z, 1e-4), size = clamp(want, 1.0, uMaxPt);
+  int id = int(uBase) + gl_VertexID;
+  bool inView = clip.w > 0.0 && all(lessThanEqual(abs(clip.xyz), vec3(clip.w)));
+  if (aR <= 0.0 || !inView || hbOut(id, zn, clip, size, uP)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; return; }
+  gl_Position = vec4((vec2(float(id & 255), float((id >> 8) & 255)) + 0.5) / 128.0 - 1.0, 0.0, 1.0);
+  gl_PointSize = 1.0;
+}`;
+  const CNT_F = `void main() { gl_FragColor = vec4(1.0 / 255.0, 0.0, 0.0, 1.0); }`;
+  // cut a's id picture: every ball with its true depth, seen along parallel rays, its number + 1 as its colour
+  const ID_V = `
+attribute float aR;
+uniform mat4 uV, uP; uniform float uHalf, uMaxPt, uShrink, uBase;
+varying vec3 vP; varying float vR; flat varying highp int vId;
+void main() {
+  vec4 mv = uV * vec4(position, 1.0);
+  float want = 2.0 * aR * uP[1][1] * uHalf, size = clamp(want, 1.0, uMaxPt);
+  gl_Position = aR <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : uP * mv; gl_PointSize = size;
+  vR = uShrink > 0.5 ? aR * min(1.0, size / max(want, 1e-6)) : aR;
+  vP = mv.xyz; vId = int(uBase) + gl_VertexID + 1;
+}`;
+  const ID_F = `
+uniform mat4 uP; varying vec3 vP; varying float vR; flat varying highp int vId;
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0; c.y = -c.y;
+  float d2 = dot(c, c);
+  if (d2 > 1.0) discard;
+  vec4 q = uP * vec4(vP + vec3(c, sqrt(1.0 - d2)) * vR, 1.0);
+  gl_FragDepthEXT = clamp(q.z / q.w * 0.5 + 0.5, 0.0, 1.0);
+  gl_FragColor = vec4(float(vId & 255), float((vId >> 8) & 255), float((vId >> 16) & 255), 255.0) / 255.0;
+}`;
+  // ... and each of its pixels marks its ball seen: one point a pixel, at the ball's texel of the seen texture (2,048 wide)
+  const SC_V = `
+uniform highp sampler2D uId; uniform float uRows;
+void main() {
+  vec4 c = texelFetch(uId, ivec2(gl_VertexID & ${ID - 1}, gl_VertexID >> ${Math.log2(ID)}), 0);
+  int v = int(c.r * 255.0 + 0.5) + 256 * int(c.g * 255.0 + 0.5) + 65536 * int(c.b * 255.0 + 0.5);
+  gl_PointSize = 1.0;
+  if (v == 0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  int id = v - 1;
+  gl_Position = vec4((vec2(float(id & ${SW - 1}), float(id >> ${Math.log2(SW)})) + 0.5) / vec2(${SW}.0, uRows) * 2.0 - 1.0, 0.0, 1.0);
+}`;
+  const PR_V = 'void main() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; }';
+  const PR_F = 'void main() { gl_FragColor = vec4(0.0); }';
+  return { CH, CAP, NEAR_PX, LMAX, FAR, ID, SW, DIRS, HW, job, dirOf, lookAt, ortho, BALL_V, BALL_F, MESH_V, MESH_F, PRE_V, PRE_F, TRI_V, LVL_F, CLR_F, CNT_V, CNT_F, ID_V, ID_F, SC_V, PR_V, PR_F };
+})();
+
+SETS.hidden = function (K) {
+  const set = K.newSet('hidden'), H = HB_LAB, B = LAB.HB, CUTK = B.CUTS.map(c => c[0]);
+  const NoD = { depthTest: false, depthWrite: false };
+  const sm = (o, fade) => {
+    const m = new THREE.ShaderMaterial(o);
+    if (fade) {
+      Object.defineProperty(m, 'transparent', { configurable: true, get: () => set.uA.value < 0.999, set() {} });
+      Object.defineProperty(m, 'depthWrite', { configurable: true, get: () => set.uA.value >= 0.999, set() {} });
+      set.mats.push(m);
+    }
+    return m;
+  };
+  // the drawn balls' uniforms: shared by both kinds of point and the count (the cut, the crowd's limits); per object and
+  // eye in its onBeforeRender (its first ball's number, the eye's scale, the crowd's seen texture, the eye's pyramid)
+  const HU = { cut: { value: 0 }, maxPt: { value: 64 }, shrink: { value: 1 }, ao: { value: 1 } };
+  const LV0 = Array.from({ length: H.LMAX }, () => new THREE.Vector4());
+  const ballU = () => ({ uA: set.uA, uHalf: { value: 400 }, uMaxPt: HU.maxPt, uShrink: HU.shrink, uAo: HU.ao, uCut: HU.cut, uBase: { value: 0 }, uSub: { value: 1 },
+    uSeen: { value: null }, uPA: { value: null }, uPB: { value: null }, uLv: { value: LV0 }, uPy: { value: new THREE.Vector3(1, 1, 0) } });
+  const MT = sm({ uniforms: ballU(), vertexShader: H.BALL_V, fragmentShader: H.BALL_F, extensions: { fragDepth: true } }, true);
+  const MF = sm({ defines: { HB_FLAT: 1 }, uniforms: ballU(), vertexShader: H.BALL_V, fragmentShader: H.BALL_F }, true);
+  const MM = sm({ uniforms: { uA: set.uA, uAo: HU.ao }, vertexShader: H.MESH_V, fragmentShader: H.MESH_F }, true);
+  const MC = sm(Object.assign({ uniforms: Object.assign(ballU(), { uMV: { value: new THREE.Matrix4() }, uP: { value: new THREE.Matrix4() }, uFlat: { value: 0 } }), vertexShader: H.CNT_V, fragmentShader: H.CNT_F,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }, NoD));
+  const MPRE = [0, 1].map(() => sm({ uniforms: { uMV: { value: new THREE.Matrix4() }, uP: { value: new THREE.Matrix4() }, uHalf: { value: 400 }, uMaxPt: HU.maxPt, uSub: { value: 2 } }, vertexShader: H.PRE_V, fragmentShader: H.PRE_F, depthFunc: THREE.LessDepth }));
+  const MID = sm({ uniforms: { uV: { value: new THREE.Matrix4() }, uP: { value: new THREE.Matrix4() }, uHalf: { value: H.ID / 2 }, uMaxPt: HU.maxPt, uShrink: HU.shrink, uBase: { value: 0 } }, vertexShader: H.ID_V, fragmentShader: H.ID_F, extensions: { fragDepth: true }, depthFunc: THREE.LessEqualDepth });
+  const MSC = sm(Object.assign({ uniforms: { uId: { value: null }, uRows: { value: 1 } }, vertexShader: H.SC_V, fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' }, NoD));
+  const MPR = sm({ vertexShader: H.PR_V, fragmentShader: H.PR_F });
+  const clr = (c, z) => sm(Object.assign({ uniforms: { uClr: { value: new THREE.Vector4(...c) }, uZ: { value: z } }, vertexShader: H.TRI_V, fragmentShader: H.CLR_F, side: THREE.DoubleSide },
+    z > 0.5 ? { depthFunc: THREE.AlwaysDepth } : NoD));
+  const TRI = new THREE.BufferGeometry();
+  TRI.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  const PSC = new THREE.Camera();   // (the passes' camera: their shaders take their own matrices)
+  const ex = o => { o.frustumCulled = false; o.matrixAutoUpdate = false; return o; };
+  const sceneOf = () => { const s = new THREE.Scene(); s.autoUpdate = false; return s; };
+  // ---- state
+  const ST = { on: false, fid: 0, key: '', ci: 0, cut: 0, shown: 0, pyr: 0, gl2: false, fbf: false, maxPt: 64, xr: false, ordAt: -1e9, live: '', liveAt: -1e9, sig: '', note: '', err: '' };
+  const CR = {}, CRL = [];   // the crowds built (or building), by key, and as a list (indexed loops: no garbage a frame)
+  const HK = { cams: null, ne: 1, E: [null, null], vw: [1, 1], vh: [1, 1], half: [400, 400], p11: 2, pos: [0, 0, 0], fwd: [0, 0, 1], prevB: null, prevA: null, hooked: false };
+  const _e = new THREE.Vector3(), _v2 = new THREE.Vector2(), _d3 = [0, 0, 0];
+  // an off-screen render of one of the passes' scenes, the headset's own eyes out of it, nothing cleared but by the
+  // scene's own objects; the target the frame had given back after
+  function offRender(scene, target) {
+    const r = GL.renderer, xr = r.xr.enabled, ac = r.autoClear, was = r.getRenderTarget();
+    r.xr.enabled = false; r.autoClear = false;
+    try { r.setRenderTarget(target); r.render(scene, PSC); } finally { r.setRenderTarget(was); r.xr.enabled = xr; r.autoClear = ac; }
+  }
+  // an object of a pass that draws into its own target (and region of it) first
+  const into = (rt, reg) => function (r) { if (reg) { rt.viewport.copy(reg); rt.scissor.copy(reg); rt.scissorTest = true; } r.setRenderTarget(rt); };
+
+  // ---- the crowds on the card: a piece of CH balls a geometry (sent a piece a frame), its balls' order (their cells
+  // nearest first, those with their true depth before the flat ones) an index of its own, three geometries over the same
+  // buffers (the true range, the flat range, all) so each draw has its own range
+  const PS = sceneOf(), TS = sceneOf(), PRS = sceneOf();
+  const PYG = [new THREE.Group(), new THREE.Group()], CNTG = new THREE.Group();
+  PS.add(PYG[0], PYG[1], CNTG);
+  function obrMain(r, sc, cam) {
+    const u = this.material.uniforms, e = HK.cams && cam === HK.cams[1] ? 1 : 0, C = this.userData.C, Y = PY[e];
+    u.uBase.value = this.userData.base; u.uHalf.value = HK.half[e];
+    u.uSeen.value = C.seen ? C.seen.texture : null;
+    if (Y && Y.ok) { u.uPA.value = Y.A.texture; u.uPB.value = Y.B.texture; u.uLv.value = Y.lv; u.uPy.value = Y.py; u.uSub.value = Y.subT; }
+    this.material.uniformsNeedUpdate = true;
+  }
+  function obrCount() {
+    const u = this.material.uniforms, C = this.userData.C, Y = PY[0];
+    u.uBase.value = this.userData.base; u.uFlat.value = this.userData.flat;
+    u.uSeen.value = C.seen ? C.seen.texture : null;
+    if (Y && Y.ok) { u.uPA.value = Y.A.texture; u.uPB.value = Y.B.texture; u.uLv.value = Y.lv; u.uPy.value = Y.py; u.uSub.value = Y.subT; }
+    this.material.uniformsNeedUpdate = true;
+  }
+  function obrBase() { this.material.uniforms.uBase.value = this.userData.base; this.material.uniformsNeedUpdate = true; }
+  function gpuOf(C) {
+    const D = C.D, pcs = [];
+    for (let a = 0; a < D.N; a += H.CH) {
+      const b = Math.min(D.N, a + H.CH), n = b - a, ib = new THREE.InterleavedBuffer(D.P.subarray(4 * a, 4 * b), 4);
+      const pos = new THREE.InterleavedBufferAttribute(ib, 3, 0), aR = new THREE.InterleavedBufferAttribute(ib, 1, 3), aC = new THREE.BufferAttribute(D.C.subarray(4 * a, 4 * b), 4, true);
+      const ix = [new Uint32Array(n), new Uint32Array(n)], idx = new THREE.BufferAttribute(ix[0], 1);
+      const geo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('aR', aR); g.setAttribute('aC', aC); g.setIndex(idx); return g; };
+      const P = { a, n, ix, cur: 0, idx, gT: geo(), gF: geo(), gA: geo(), nT: 0, nM: 0 };
+      P.gT.setDrawRange(0, 0); P.gF.setDrawRange(0, 0);
+      const pt = (g, m, ud, obr, parent, ro) => { const o = ex(new THREE.Points(g, m)); o.userData = Object.assign({ C, base: a }, ud); if (obr) o.onBeforeRender = obr; o.renderOrder = ro || 0; o.visible = false; parent.add(o); return o; };
+      P.t = LAB.lean(pt(P.gT, MT, {}, obrMain, set.group)); P.f = LAB.lean(pt(P.gF, MF, {}, obrMain, set.group));
+      P.cT = pt(P.gT, MC, { flat: 0 }, obrCount, CNTG, 1001); P.cF = pt(P.gF, MC, { flat: 1 }, obrCount, CNTG, 1001);
+      P.pre = [0, 1].map(e => pt(P.gA, MPRE[e], {}, null, PYG[e], 100 * e + 1));
+      P.id = pt(P.gA, MID, {}, obrBase, TS, 1);
+      P.t.name = 'hidden:true'; P.f.name = 'hidden:flat';
+      pcs.push(P);
+    }
+    C.pieces = pcs;
+    // b2's spheres: the nearest true balls copied (at most CAP), two copies of their arrays (one drawn, one filled)
+    const src = LAB.ico(1), g = new THREE.InstancedBufferGeometry();
+    g.setIndex(src.index); g.setAttribute('position', src.attributes.position);
+    const MB = [new Float32Array(4 * H.CAP), new Float32Array(4 * H.CAP)], MCc = [new Uint8Array(4 * H.CAP), new Uint8Array(4 * H.CAP)];
+    const ib = new THREE.InstancedInterleavedBuffer(MB[0], 4, 1), ac = new THREE.InstancedBufferAttribute(MCc[0], 4, true);
+    g.setAttribute('aB', new THREE.InterleavedBufferAttribute(ib, 4, 0)); g.setAttribute('aCol', ac);
+    g.instanceCount = 0;
+    C.mesh = LAB.lean(ex(new THREE.Mesh(g, MM))); C.mesh.visible = false; C.mesh.name = 'hidden:mesh';
+    set.group.add(C.mesh);
+    Object.assign(C, { MB, MCc, mib: ib, mac: ac, mcur: 0, mN: 0 });
+    // the cells' order: kept arrays (the order wanted, the order drawn), the comparator made once
+    const NC = D.NC;
+    C.or = { ord: new Int32Array(NC), tru: new Uint8Array(NC), d: new Float32Array(NC), kOrd: new Int32Array(NC).fill(-1), kTru: new Uint8Array(NC), first: true };
+    C.byD = (x, y) => C.or.d[x] - C.or.d[y];
+    C.rb = null;
+    C.rbs = { ord: new Int32Array(NC), tru: new Uint8Array(NC), pass: 0, ci: 0, j: -1, w: new Int32Array(pcs.length), nT: new Int32Array(pcs.length), m: new Int32Array(pcs.length), taken: 0 };
+    C.pq = pcs.map(p => p.gA).concat(g);   // (to send to the card, one a frame)
+    C.dir = 0; C.trained = false; C.seen = null;
+  }
+
+  // ---- the cells' order, from the eye (in the set's frame): nearest first, a cell with its true depth where its mean ball
+  // is at least NEAR_PX pixels across seen from its nearest point (hidden.html's planCrowds), else flat
+  function classify(C) {
+    const D = C.D, O = C.or, e = LAB.eye(_e), px0 = HK.p11 * HK.half[0];
+    for (let c = 0; c < D.NC; c++) {
+      O.ord[c] = c;
+      if (!D.count[c]) { O.d[c] = Infinity; O.tru[c] = 0; continue; }
+      const d = Math.hypot(D.cen[3 * c] - e.x, D.cen[3 * c + 1] - e.y, D.cen[3 * c + 2] - e.z);
+      O.d[c] = d;
+      O.tru[c] = D.allTrue || D.rMean[c] * px0 / Math.max(d - (D.rad[c] + D.maxR), 1e-3) >= H.NEAR_PX ? 1 : 0;
+    }
+    O.ord.sort(C.byD);
+    let same = !O.first;
+    for (let c = 0; same && c < D.NC; c++) if (O.ord[c] !== O.kOrd[c] || O.tru[c] !== O.kTru[c]) same = false;
+    return !same;
+  }
+  function rebuildStart(C) {
+    const R = C.rbs, O = C.or;
+    R.ord.set(O.ord); R.tru.set(O.tru); R.pass = 0; R.ci = 0; R.j = -1; R.w.fill(0); R.nT.fill(0); R.m.fill(0); R.taken = 0;
+    C.rb = R;
+  }
+  // a slice of the order written into each piece's spare index: the true cells in order, then the flat ones; the first
+  // CAP true balls copied for b2's spheres as they go (so each piece's spheres are the first of its true range)
+  function rebuildStep(C, ms) {
+    const R = C.rb, D = C.D, pcs = C.pieces, t0 = performance.now(), MBs = C.MB[1 - C.mcur], MCs = C.MCc[1 - C.mcur];
+    let work = 0;
+    while (R.pass < 2) {
+      if (R.ci >= D.NC) { if (R.pass === 0) R.nT.set(R.w); R.pass++; R.ci = 0; R.j = -1; continue; }
+      const c = R.ord[R.ci];
+      if (!D.count[c] || (R.tru[c] === 1) !== (R.pass === 0)) { R.ci++; continue; }
+      if (R.j < 0) R.j = D.start[c];
+      const end = D.start[c] + D.count[c];
+      while (R.j < end) {
+        const p = (R.j / H.CH) | 0, P = pcs[p], stop = Math.min(end, P.a + P.n), arr = P.ix[1 - P.cur];
+        let w = R.w[p];
+        for (let g = R.j; g < stop; g++) arr[w++] = g - P.a;
+        if (R.pass === 0 && R.taken < H.CAP) {
+          const k = Math.min(stop - R.j, H.CAP - R.taken);
+          for (let q = 0; q < k; q++) { const s = 4 * (R.j + q), t = 4 * (R.taken + q); for (let z = 0; z < 4; z++) { MBs[t + z] = D.P[s + z]; MCs[t + z] = D.C[s + z]; } }
+          R.m[p] += k; R.taken += k;
+        }
+        work += stop - R.j; R.w[p] = w; R.j = stop;
+        if (work > 32768) { work = 0; if (performance.now() - t0 > ms) return false; }
+      }
+      R.ci++; R.j = -1;
+    }
+    // done: every piece's new index drawn from the next frame, its ranges with it; the spheres' arrays likewise
+    for (let p = 0; p < pcs.length; p++) {
+      const P = pcs[p];
+      P.cur = 1 - P.cur; P.idx.array = P.ix[P.cur]; P.idx.needsUpdate = true; P.nT = R.nT[p]; P.nM = R.m[p];
+    }
+    C.mcur = 1 - C.mcur; C.mN = R.taken;
+    C.mib.array = C.MB[C.mcur]; C.mib.updateRange.offset = 0; C.mib.updateRange.count = 4 * C.mN; C.mib.needsUpdate = true;
+    C.mac.array = C.MCc[C.mcur]; C.mac.updateRange.offset = 0; C.mac.updateRange.count = 4 * C.mN; C.mac.needsUpdate = true;
+    C.or.kOrd.set(R.ord); C.or.kTru.set(R.tru); C.or.first = false;
+    C.rb = null;
+    return true;
+  }
+
+  // ---- sent to the card, a piece a frame: drawn by no pixel into a target of 1 x 1 (as the crowds story does)
+  let PRT = null, PRO = null, PRM = null;
+  function prime(g) {
+    if (!PRT) {
+      PRT = new THREE.WebGLRenderTarget(1, 1);
+      PRO = ex(new THREE.Points(TRI, MPR)); PRM = ex(new THREE.Mesh(TRI, MPR));
+      PRS.add(PRO, PRM);
+    }
+    const o = g.isInstancedBufferGeometry ? PRM : PRO;
+    PRO.visible = o === PRO; PRM.visible = o === PRM; o.geometry = g;
+    offRender(PRS, PRT);
+    o.geometry = TRI;
+  }
+
+  // ---- cut a's outside set, a direction a frame: the id picture, then a point for each of its pixels into the seen texture
+  let IDRT = null, SCO = null, IDC = null;
+  const _mv = new THREE.Matrix4();
+  function trainStep(C) {
+    if (!IDRT) {
+      IDRT = new THREE.WebGLRenderTarget(H.ID, H.ID, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, stencilBuffer: false, generateMipmaps: false });
+      IDC = ex(new THREE.Mesh(TRI, clr([0, 0, 0, 0], 0.99999))); IDC.renderOrder = 0;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Uint8Array(H.ID * H.ID), 1));
+      SCO = ex(new THREE.Points(g, MSC)); SCO.renderOrder = 2;
+      TS.add(IDC, SCO);
+    }
+    if (!C.seen) C.seen = new THREE.WebGLRenderTarget(H.SW, Math.max(1, Math.ceil(C.D.N / H.SW)), { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false });
+    H.dirOf(C.dir, _d3);
+    const k = H.HW * 4;
+    _d3[0] *= k; _d3[1] *= k; _d3[2] *= k;
+    H.lookAt(MID.uniforms.uV.value, _d3); H.ortho(MID.uniforms.uP.value, H.HW, H.HW * 2, H.HW * 6);
+    MSC.uniforms.uId.value = IDRT.texture; MSC.uniforms.uRows.value = C.seen.height;
+    SCO.onBeforeRender = into(C.seen, null);
+    for (let j = 0; j < CRL.length; j++) { const X2 = CRL[j]; if (X2.pieces) for (let p = 0; p < X2.pieces.length; p++) X2.pieces[p].id.visible = X2 === C; }
+    offRender(TS, IDRT);
+    if (++C.dir >= H.DIRS) C.trained = true;
+  }
+
+  // ---- cut c's pyramid, an eye's: two float atlases (even levels in A, beside its base; odd ones in B, one under
+  // another), sized from the eye's drawn size over the pyramid's (half: a texel for 2 x 2 pixels); its levels' regions
+  // (uLv: x, y, width, height), the objects that clear it, draw the first pass and make each level
+  const PY = [null, null], SUBS = [2, 1, 4];
+  function pyrOf(e, vw, vh, sub) {
+    let Y = PY[e];
+    if (Y && Y.vw === vw && Y.vh === vh && Y.sub === sub) return Y;
+    if (!Y) {
+      Y = PY[e] = { lv: Array.from({ length: H.LMAX }, () => new THREE.Vector4()), py: new THREE.Vector3(), A: null, B: null, ok: false, reg: [], lvo: [] };
+      Y.clr = ex(new THREE.Mesh(TRI, clr([H.FAR, 0, 0, 1], 0.99999))); Y.clr.renderOrder = 100 * e; PYG[e].add(Y.clr);
+      for (let L = 1; L < H.LMAX; L++) {
+        const m = sm(Object.assign({ uniforms: { uSrc: { value: null }, uFrom: { value: new THREE.Vector4() }, uTo: { value: new THREE.Vector2() }, uZ: { value: 0 } }, vertexShader: H.TRI_V, fragmentShader: H.LVL_F, side: THREE.DoubleSide }, NoD));
+        const o = ex(new THREE.Mesh(TRI, m)); o.renderOrder = 100 * e + 10 + L; PYG[e].add(o); Y.lvo[L] = o;
+      }
+    }
+    if (Y.A) { Y.A.dispose(); Y.B.dispose(); }
+    const W0 = Math.ceil(vw / sub), H0 = Math.ceil(vh / sub), sz = [[W0, H0]];
+    while (sz.length < H.LMAX && (sz[sz.length - 1][0] > 1 || sz[sz.length - 1][1] > 1)) { const [w, h] = sz[sz.length - 1]; sz.push([Math.max(1, Math.ceil(w / 2)), Math.max(1, Math.ceil(h / 2))]); }
+    let ay = 0, by = 0, aw = W0, bw = 1;
+    for (let L = 0; L < sz.length; L++) {
+      const [w, h] = sz[L];
+      if (L === 0) Y.lv[0].set(0, 0, w, h);
+      else if (L & 1) { Y.lv[L].set(0, by, w, h); by += h; bw = Math.max(bw, w); }
+      else { Y.lv[L].set(W0, ay, w, h); ay += h; aw = Math.max(aw, W0 + w); }
+    }
+    for (let L = sz.length; L < H.LMAX; L++) Y.lv[L].set(0, 0, 1, 1);
+    const opt = d => ({ format: THREE.RedFormat, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: d, stencilBuffer: false, generateMipmaps: false });
+    Y.A = new THREE.WebGLRenderTarget(aw, Math.max(H0, ay), opt(true)); Y.B = new THREE.WebGLRenderTarget(bw, Math.max(1, by), opt(false));
+    Y.py.set(W0, H0, sz.length);
+    Y.subT = Math.min(vw / W0, vh / H0); Y.subP = Math.max(vw / W0, vh / H0);
+    Y.clr.onBeforeRender = into(Y.A, Y.reg[0] = new THREE.Vector4().copy(Y.lv[0]));
+    for (let L = 1; L < H.LMAX; L++) {
+      const o = Y.lvo[L], u = o.material.uniforms, odd = L & 1;
+      o.visible = L < sz.length;
+      u.uSrc.value = (odd ? Y.A : Y.B).texture; u.uFrom.value.copy(Y.lv[L - 1]); u.uTo.value.set(Y.lv[L].x, Y.lv[L].y);
+      o.onBeforeRender = into(odd ? Y.B : Y.A, Y.reg[L] = new THREE.Vector4().copy(Y.lv[L]));
+    }
+    Object.assign(Y, { vw, vh, sub, ok: true });
+    return Y;
+  }
+
+  // ---- the count of balls drawn: a pass now and then (after a change, the eye still for 0.6 s, at most once a second;
+  // never while measuring or while the bench holds the page), read back through a pixel buffer once the card says done
+  const CNT = { rt: null, pbo: null, sync: null, arr: new Uint8Array(256 * 256 * 4), at: -1e9, val: -1, due: false, force: false, chg: 0, chgN: 0, syncKey: -1, syncMN: 0, fid: -1, got: -1e9, cut: -1 };
+  let CNC = null;
+  // (what the count follows besides the eye, as one number: the crowd, the cut on show, the pyramid)
+  const countKey = () => ST.ci * 100 + ST.shown * 10 + ST.pyr;
+  // ---- the graphics card's time for the scene's frame, where it has a timer (EXT_disjoint_timer_query_webgl2)
+  const TQ = { ext: null, gl: null, pool: [], q: [], cur: null, made: 0, tried: false };
+  function timerBegin(r) {
+    if (!TQ.tried) { TQ.tried = true; try { TQ.gl = r.getContext(); TQ.ext = r.capabilities.isWebGL2 ? TQ.gl.getExtension('EXT_disjoint_timer_query_webgl2') : null; } catch (e) { TQ.ext = null; } }
+    if (!TQ.ext || TQ.cur) return;
+    let q = TQ.pool.pop();
+    if (!q && TQ.made < 6) { q = TQ.gl.createQuery(); TQ.made++; }
+    if (!q) return;
+    TQ.gl.beginQuery(TQ.ext.TIME_ELAPSED_EXT, q); TQ.cur = q;
+  }
+  function timerEnd() {
+    if (!TQ.cur) return;
+    TQ.gl.endQuery(TQ.ext.TIME_ELAPSED_EXT);
+    TQ.cur.hbAt = performance.now(); TQ.cur.hbFlag = CNT.fid === ST.fid ? 1 : 0;   // (when, and whether a count pass was in it)
+    TQ.q.push(TQ.cur); TQ.cur = null;
+  }
+  function timerPoll() {
+    const gl = TQ.gl;
+    while (TQ.q.length) {
+      const q = TQ.q[0];
+      if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break;
+      const dis = gl.getParameter(TQ.ext.GPU_DISJOINT_EXT), ns = gl.getQueryParameter(q, gl.QUERY_RESULT);
+      TQ.q.shift(); TQ.pool.push(q);
+      if (!dis && !q.hbFlag) gpuSample(ns / 1e6, q.hbAt);
+    }
+  }
+
+  // ---- the frame's numbers: the last second's frames (each frame's dt, the frames after a count pass left out) and the
+  // card's times; a measure's window of its own
+  const FS = { ms: new Float32Array(512), at: new Float64Array(512), i: 0, scr: new Float32Array(1024), g: new Float32Array(256), gat: new Float64Array(256), gi: 0, gtmp: new Float32Array(256), gscr: new Float32Array(512), skip: 0,
+    med: 0, worst: 0, missed: 0, hz: 0, gpu: -1, n: 0 };
+  const MW = { on: false, phase: '', list: [], i: 0, t0: 0, w0: 0, t: null, rows: [], saved: null, crowd: '', view: '', ms: new Float32Array(2048), n: 0, g: new Float32Array(512), gn: 0, eye: [0, 0, 0], k0: 0 };
+  function gpuSample(ms, at) {
+    FS.g[FS.gi] = ms; FS.gat[FS.gi] = at; FS.gi = (FS.gi + 1) & 255;
+    if (MW.on && MW.phase === 'win' && at >= MW.w0 && MW.gn < MW.g.length) MW.g[MW.gn++] = ms;
+  }
+  const hzOf = best => {
+    const s = HOST.session, v = s && Number(s.frameRate);
+    if (GL.renderer.xr.isPresenting && v > 0 && isFinite(v)) return v;
+    const f = 1000 / Math.max(best, 1e-3), R = [60, 72, 90, 120, 144];
+    let h = R[0]; for (const x of R) if (Math.abs(x - f) < Math.abs(h - f)) h = x;
+    return h;
+  };
+  // median, worst, missed (each frame's whole refresh periods past the first) and the refresh rate, of n kept samples
+  function sumUp(src, n, out) {
+    const s = FS.scr;
+    s.fill(Infinity);
+    for (let i = 0; i < n && i < s.length; i++) s[i] = src[i];
+    s.sort();
+    const m = Math.min(n, s.length);
+    out.n = m;
+    if (!m) { out.med = out.worst = out.missed = 0; return out; }
+    out.med = s[(m - 1) >> 1]; out.worst = s[m - 1];
+    out.hz = hzOf(s[Math.floor(m * 0.05)]);
+    let miss = 0; const T = 1000 / out.hz;
+    for (let i = 0; i < m; i++) miss += Math.max(0, Math.round(s[i] / T) - 1);
+    out.missed = miss;
+    return out;
+  }
+  const medOf = (src, n, scr) => { scr.fill(Infinity); for (let i = 0; i < n && i < scr.length; i++) scr[i] = src[i]; scr.sort(); const m = Math.min(n, scr.length); return m ? scr[(m - 1) >> 1] : -1; };
+  const LASTW = { ms: new Float32Array(512), n: 0 }, SUM = { med: 0, worst: 0, missed: 0, hz: 0, n: 0 };
+  function statsTick(now) {
+    let n = 0;
+    for (let i = 0; i < 512; i++) if (FS.at[i] > 0 && now - FS.at[i] <= 1000) LASTW.ms[n++] = FS.ms[i];
+    sumUp(LASTW.ms, n, SUM);
+    FS.med = SUM.med; FS.worst = SUM.worst; FS.missed = SUM.missed; FS.hz = SUM.hz; FS.n = SUM.n;
+    let gn = 0;
+    for (let i = 0; i < 256; i++) if (FS.gat[i] > 0 && now - FS.gat[i] <= 1000) FS.gtmp[gn++] = FS.g[i];
+    FS.gpu = gn ? medOf(FS.gtmp, gn, FS.gscr) : -1;
+  }
+
+  // ---- the frame hooks on the scene: before it draws, cut c's passes for each eye and the count (one render of the
+  // passes' scene, each group into its own targets), the card's timer begun; after, the timer ended
+  function before(r, scene, cam) {
+    if (!set.group.visible || !ST.on) return;
+    const arr = !!(cam.isArrayCamera && cam.cameras && cam.cameras.length >= 2), rt = r.getRenderTarget();
+    HK.cams = arr ? cam.cameras : null; HK.ne = arr ? 2 : 1;
+    for (let e = 0; e < HK.ne; e++) {
+      const c = arr ? cam.cameras[e] : cam;
+      if (arr) { HK.vw[e] = c.viewport.z; HK.vh[e] = c.viewport.w; } else if (rt) { HK.vw[e] = rt.width; HK.vh[e] = rt.height; } else { r.getDrawingBufferSize(_v2); HK.vw[e] = _v2.x; HK.vh[e] = _v2.y; }
+      HK.half[e] = HK.vh[e] / 2; HK.E[e] = c;
+    }
+    const E0 = HK.E[0], me = E0.matrixWorld.elements;
+    HK.p11 = E0.projectionMatrix.elements[5];
+    HK.pos[0] = me[12]; HK.pos[1] = me[13]; HK.pos[2] = me[14]; HK.fwd[0] = -me[8]; HK.fwd[1] = -me[9]; HK.fwd[2] = -me[10];
+    timerBegin(r);
+    const C = CR[ST.key], live = C && C.st === 'ready';
+    const doC = live && ST.shown === 4 && ST.fbf, doN = live && CNT.due && r.capabilities.isWebGL2;
+    if (!doC && !doN) return;
+    for (let e = 0; e < 2; e++) PYG[e].visible = doC && e < HK.ne;
+    if (doC) {
+      for (let e = 0; e < HK.ne; e++) {
+        const Y = pyrOf(e, HK.vw[e], HK.vh[e], SUBS[ST.pyr] || 2), u = MPRE[e].uniforms, c = HK.E[e];
+        u.uMV.value.multiplyMatrices(c.matrixWorldInverse, set.group.matrixWorld); u.uP.value.copy(c.projectionMatrix);
+        u.uHalf.value = HK.half[e]; u.uSub.value = Y.subP;
+      }
+    }
+    CNTG.visible = doN;
+    if (doN) {
+      if (!CNT.rt) {
+        CNT.rt = new THREE.WebGLRenderTarget(256, 256, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false });
+        CNC = ex(new THREE.Mesh(TRI, clr([0, 0, 0, 0], 0))); CNC.renderOrder = 1000; CNC.onBeforeRender = into(CNT.rt, null); CNTG.add(CNC);
+      }
+      const u = MC.uniforms;
+      u.uMV.value.multiplyMatrices(E0.matrixWorldInverse, set.group.matrixWorld); u.uP.value.copy(E0.projectionMatrix); u.uHalf.value = HK.half[0];
+    }
+    offRender(PS, rt);
+    if (doN) countRead(r);
+  }
+  function after() { timerEnd(); }
+  function hook() {
+    if (HK.hooked || !GL.scene) return;
+    const S = GL.scene;
+    HK.prevB = S.onBeforeRender; HK.prevA = S.onAfterRender;
+    HK.b = function (r, s, c, t) { HK.prevB.call(this, r, s, c, t); before(r, s, c); };
+    HK.a = function (r, s, c) { HK.prevA.call(this, r, s, c); after(); };
+    S.onBeforeRender = HK.b; S.onAfterRender = HK.a;
+    HK.hooked = true;
+  }
+  function countRead(r) {
+    const gl = r.getContext();
+    CNT.due = false; CNT.force = false; CNT.fid = ST.fid; CNT.at = performance.now(); CNT.cut = ST.shown;
+    try {
+      if (!CNT.pbo) { CNT.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, CNT.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, CNT.arr.byteLength, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); }
+      const was = r.getRenderTarget();
+      r.setRenderTarget(CNT.rt);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, CNT.pbo);
+      gl.readPixels(0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      r.setRenderTarget(was);
+      if (CNT.sync) gl.deleteSync(CNT.sync);
+      CNT.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+      CNT.syncKey = CNT.chgN; CNT.syncMN = ST.shown === 3 ? CR[ST.key].mN : 0;
+    } catch (e) { CNT.sync = null; ST.err = 'count: ' + ((e && e.message) || e); }
+  }
+  function countPoll() {
+    if (!CNT.sync) return;
+    const gl = GL.renderer.getContext();
+    // (MDN's way, WebGL best practices: clientWaitSync with no wait, the fence deleted, then the buffer read, its shadow copy
+    // the browser made as the fence passed: nothing waits)
+    const w = gl.clientWaitSync(CNT.sync, 0, 0);
+    if (w !== gl.ALREADY_SIGNALED && w !== gl.CONDITION_SATISFIED) return;
+    gl.deleteSync(CNT.sync); CNT.sync = null;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, CNT.pbo);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, CNT.arr);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    let s = 0;
+    for (let i = 0; i < CNT.arr.length; i += 4) s += CNT.arr[i];
+    if (CNT.syncKey === CNT.chgN) { CNT.val = s + CNT.syncMN; CNT.got = performance.now(); }
+  }
+  // a change the count must follow (the crowd, the cut, the pyramid, the eye 2 cm or 3 degrees away): counted again 0.6 s
+  // after the last one, at most once a second
+  const CE = { pos: [0, 0, 0], fwd: [0, 0, 1], key: -1 };
+  function countWatch(now) {
+    const k = countKey(), dp = Math.hypot(HK.pos[0] - CE.pos[0], HK.pos[1] - CE.pos[1], HK.pos[2] - CE.pos[2]);
+    const df = HK.fwd[0] * CE.fwd[0] + HK.fwd[1] * CE.fwd[1] + HK.fwd[2] * CE.fwd[2];
+    if (k !== CE.key || dp > 0.02 || df < 0.99863) {
+      CE.key = k; for (let i = 0; i < 3; i++) { CE.pos[i] = HK.pos[i]; CE.fwd[i] = HK.fwd[i]; }
+      CNT.chg = now; CNT.chgN++; CNT.val = -1;   // (a count still on its way from before is then not taken)
+    }
+    const hold = !!(HOST.bench && HOST.bench.hold && HOST.bench.hold());
+    if (CNT.force || (!MW.on && !hold && CNT.val < 0 && now - CNT.chg > 600 && now - CNT.at > 1000 && !CNT.sync)) CNT.due = true;
+  }
+
+  // ---- the measure: each cut for 4 s where you stand (1.5 s to settle first, and until nothing builds), its frames and
+  // card times summed up and its balls counted after; a row each, each row a log line; the cut and blink put back after
+  const quiet = () => { const C = CR[ST.key]; return !!C && C.st === 'ready' && !C.rb && !C.pq.length && C.trained; };
+  function logRow(ev, o) {
+    try { if (HOST.collab && HOST.collab.log) HOST.collab.log(ev, o); } catch (e) { /* none */ }
+    try { if (HOST.notes && HOST.notes.runEvent) HOST.notes.runEvent(ev.replace(/[^a-z0-9]/g, ''), o); } catch (e) { /* none */ }
+  }
+  const r2 = v => Math.round(v * 100) / 100;
+  function measureStart() {
+    if (MW.on) { measureEnd('stopped'); return; }
+    const ui = set.ui;
+    if (!ui || !ST.on) return;
+    MW.on = true; MW.rows.length = 0; MW.crowd = ui.get('crowd'); MW.view = ui.get('view'); MW.saved = [ui.get('cut'), ui.get('blink')];
+    LAB.eye(_e); MW.eye[0] = r2(_e.x); MW.eye[1] = r2(_e.y); MW.eye[2] = r2(_e.z);
+    MW.list = CUTK.slice(); MW.i = -1;
+    if (MW.saved[1] !== 'off') ui.set('blink', 'off');
+    measureNext();
+  }
+  function measureNext() {
+    MW.i++;
+    if (MW.i >= MW.list.length) { measureEnd('done'); return; }
+    set.ui.set('cut', MW.list[MW.i]);
+    MW.phase = 'settle'; MW.t0 = performance.now();
+    sigNow(); later();
+  }
+  function measureTick() {
+    MW.t = null;
+    if (!MW.on || LOAD.gone) return;   // (dispose clears it too: the set's own)
+    const now = performance.now();
+    if (MW.phase === 'settle') {
+      if (now - MW.t0 > 20000) { rowOf(null); measureNext(); return; }
+      if (now - MW.t0 >= 1500 && quiet() && (ST.shown !== 4 || PY[0])) { MW.phase = 'win'; MW.w0 = now; MW.n = 0; MW.gn = 0; MW.k0 = CNT.got; }
+    } else if (MW.phase === 'win') {
+      if (now - MW.w0 >= 4000) { MW.phase = 'count'; MW.t0 = now; CNT.force = true; CNT.val = -1; }
+    } else if (MW.phase === 'count') {
+      if ((CNT.val >= 0 && CNT.got > MW.k0) || now - MW.t0 > 2500) { rowOf(CNT.val >= 0 && CNT.got > MW.k0 ? CNT.val : null); measureNext(); return; }
+    }
+    later();
+  }
+  // (the measure's next look, a tenth of a second on: kept in MW.t, which the set's dispose clears)
+  function later() { MW.t = setTimeout(measureTick, 100); }
+  const W4 = { med: 0, worst: 0, missed: 0, hz: 0, n: 0 };
+  function rowOf(drawn) {
+    const cut = MW.list[MW.i];
+    if (drawn === null && MW.phase === 'settle') { MW.rows.push({ cut, med: null, worst: null, missed: null, gpu: null, drawn: null, n: 0, hz: 0, why: 'not ready' }); logRow('drawlab hidden', { crowd: MW.crowd, view: MW.view, cut, ready: false }); return; }
+    sumUp(MW.ms, MW.n, W4);
+    const g = MW.gn ? medOf(MW.g, MW.gn, FS.gscr) : -1;
+    const row = { cut, med: r2(W4.med), worst: r2(W4.worst), missed: W4.missed, gpu: g >= 0 ? r2(g) : null, drawn, n: W4.n, hz: W4.hz };
+    MW.rows.push(row);
+    logRow('drawlab hidden', { crowd: MW.crowd, view: MW.view, cut, med: row.med, worst: row.worst, missed: row.missed, hz: row.hz, frames: row.n, gpu: row.gpu, drawn, balls: CR[ST.key] && CR[ST.key].D ? CR[ST.key].D.N : null, x: MW.eye[0], y: MW.eye[1], z: MW.eye[2] });
+  }
+  function measureEnd(why) {
+    if (MW.t) clearTimeout(MW.t);
+    MW.t = null; MW.on = false; MW.phase = '';
+    const ui = set.ui;
+    if (ui && MW.saved) { ui.set('cut', MW.saved[0]); if (MW.saved[1] !== 'off') ui.set('blink', MW.saved[1]); }
+    if (why === 'stopped') logRow('drawlab hidden', { crowd: MW.crowd, view: MW.view, stopped: true, rows: MW.rows.length });
+    sigNow();
+    if (set.onChange) set.onChange();
+  }
+  // ---- the choice: the cut on show with the verdicts, into this scene's controls (so the shared state carries them) and
+  // a log line with the table; a note to say it is the owner's (B or Y held): HOST.notes takes no text
+  const SENT = { at: 0, line: '' };
+  function send() {
+    const ui = set.ui;
+    if (!ui) return;
+    const cut = ui.get('cut'), v = {};
+    for (const k of CUTK.slice(1)) v[k] = ui.get('v_' + k);
+    ui.set('pick', cut);
+    const tab = MW.rows.map(r => `${r.cut} ${r.med === null ? '-' : r.med}/${r.worst === null ? '-' : r.worst} ms gpu ${r.gpu === null ? '-' : r.gpu} drawn ${r.drawn === null ? '-' : r.drawn}`).join('; ');
+    logRow('drawlab hidden choice', Object.assign({ pick: cut, crowd: ui.get('crowd'), view: ui.get('view'), table: tab.slice(0, 200), tableCrowd: MW.crowd, tableView: MW.view }, v));
+    SENT.at = performance.now();
+    SENT.line = `Sent: ${B.CUTS.find(c => c[0] === cut)[1]}${CUTK.slice(1).map(k => `, ${k} ${v[k] === 'none' ? 'not judged' : (B.VERDICTS.find(x => x[0] === v[k]) || ['', v[k]])[1].toLowerCase()}`).join('')}. It is in this scene's shared state and the log: hold B or Y and say your choice.`;
+    sigNow();
+    if (set.onChange) set.onChange();
+  }
+  // what the panes' signature must follow besides the controls: the actions' labels, the table, the note's line
+  function sigNow() {
+    ST.sig = [MW.on ? 'm' + MW.i : '', MW.rows.length, SENT.at, ST.note].join('|');
+  }
+
+  // ---- the frame
+  const CUT_U = [0, 1, 0, 0, 2];   // (the drawn balls' uCut by cut: a the seen texture, c the pyramid)
+  function show(C) {
+    const cut = ST.shown, pcs = C.pieces, a = cut === 1 && C.trained ? 1 : 0, c = cut === 4 && ST.fbf ? 2 : 0;
+    HU.cut.value = a || c;
+    for (let p = 0; p < pcs.length; p++) {
+      const P = pcs[p], b1 = cut === 2, b2 = cut === 3;
+      P.t.visible = !b1; P.f.visible = true; P.cT.visible = !b1; P.cF.visible = true;
+      P.gT.setDrawRange(b2 ? P.nM : 0, b2 ? P.nT - P.nM : P.nT);
+      P.gF.setDrawRange(b1 ? 0 : P.nT, b1 ? P.n : P.n - P.nT);
+      for (let e = 0; e < 2; e++) P.pre[e].visible = true;
+    }
+    C.mesh.visible = cut === 3 && C.mN > 0; C.mesh.geometry.instanceCount = cut === 3 ? C.mN : 0;
+  }
+  function hideAll(keep) {
+    for (let j = 0; j < CRL.length; j++) {
+      const C = CRL[j];
+      if (C === keep || !C.pieces) continue;
+      for (let p = 0; p < C.pieces.length; p++) { const P = C.pieces[p]; P.t.visible = P.f.visible = P.cT.visible = P.cF.visible = P.pre[0].visible = P.pre[1].visible = false; }
+      C.mesh.visible = false;
+    }
+  }
+  function frameStats(dt, now) {
+    if (FS.skip > 0) { FS.skip--; return; }
+    const ms = dt * 1000;
+    if (!(ms > 0)) return;
+    FS.ms[FS.i] = ms; FS.at[FS.i] = now; FS.i = (FS.i + 1) & 511;
+    if (MW.on && MW.phase === 'win' && MW.n < MW.ms.length) MW.ms[MW.n++] = ms;
+  }
+  set.dispose = () => {
+    if (MW.t) clearTimeout(MW.t);
+    MW.t = null; MW.on = false;
+    const S = GL.scene;
+    if (S && HK.hooked) { if (S.onBeforeRender === HK.b) S.onBeforeRender = HK.prevB; if (S.onAfterRender === HK.a) S.onAfterRender = HK.prevA; }
+    HK.hooked = false;
+    const gl = GL.renderer && GL.renderer.getContext();
+    try { if (gl && CNT.sync) gl.deleteSync(CNT.sync); if (gl && CNT.pbo) gl.deleteBuffer(CNT.pbo); } catch (e) { /* gone */ }
+    try { if (TQ.gl) for (const q of TQ.pool.concat(TQ.q)) TQ.gl.deleteQuery(q); } catch (e) { /* gone */ }
+    CNT.sync = null; CNT.pbo = null;
+    for (const t of [PRT, IDRT, CNT.rt, PY[0] && PY[0].A, PY[0] && PY[0].B, PY[1] && PY[1].A, PY[1] && PY[1].B]) if (t) t.dispose();
+    for (const C of CRL) { if (C.seen) C.seen.dispose(); if (C.pieces) for (const P of C.pieces) { P.gT.dispose(); P.gF.dispose(); P.gA.dispose(); } if (C.mesh) C.mesh.geometry.dispose(); }
+    for (const s of [PS, TS, PRS]) s.traverse(o => { if (o.material) o.material.dispose(); if (o.geometry) o.geometry.dispose(); });
+    TRI.dispose();
+  };
+  LAB.finish(set);
+
+  const BUD = () => (GL.renderer.xr.isPresenting ? 6 : 10);   // (the build's milliseconds a frame while on show: nothing is measured until it is done)
+  return Object.assign(set, {
+    params: B.params(),
+    cam: B.cam(),
+    controls: B.ctls().concat({ key: 'pick', label: 'Your choice', options: [['none', 'None']].concat(B.CUTS), when: () => false }),
+    explore: c => B.explore(c),
+    // (nothing built while hidden: the crowds are built only on show, a slice a frame)
+    idle: () => false,
+    ready(v) {
+      if (!ST.gl2) return false;
+      const C = CR[v.crowd];
+      return !!C && C.st === 'ready' && !C.rb && !C.pq.length && C.trained && (v.cut !== 'c' || ST.fbf);
+    },
+    update(S, t, dt) {
+      const now = performance.now();
+      ST.fid++;
+      if (!ST.on) {
+        ST.on = true;
+        const c = LAB.caps();
+        ST.gl2 = c.gl2; ST.maxPt = c.maxPt;
+        ST.fbf = ST.gl2 && GL.renderer.extensions.has('EXT_color_buffer_float');
+        hook();
+      }
+      frameStats(dt, now);
+      if (!ST.gl2) { ST.note = 'This scene needs WebGL 2, which this browser does not offer.'; return; }
+      const key = B.CROWDS[Math.round(S.hidden_crowd)] ? B.CROWDS[Math.round(S.hidden_crowd)][0] : 'c100k';
+      const cut = Math.round(S.hidden_cut), blink = Math.round(S.hidden_blink) === 1;
+      ST.key = key; ST.ci = Math.round(S.hidden_crowd); ST.cut = cut; ST.pyr = Math.round(S.hidden_pyr);
+      ST.shown = blink && Math.floor(t * 2) % 2 === 1 ? 0 : cut;   // (blink: before and the cut by turns, each half a second)
+      let C = CR[key];
+      if (!C) { C = CR[key] = { key, st: 'build', J: H.job(key, K), D: null, pieces: null }; CRL.push(C); }
+      hideAll(C);
+      if (CNT.sync) countPoll();
+      if (TQ.ext) timerPoll();
+      // the work of the frame: building, ordering, sending, finding the outside set (each a slice; nothing measured meanwhile)
+      let ms = BUD();
+      if (C.st === 'build') {
+        if (!C.J.step(ms)) { liveTick(now, C); return; }
+        C.D = C.J.out; C.J = null; gpuOf(C); C.st = 'order';
+        ms = 0;
+      }
+      HU.maxPt.value = C.D.maxPt || ST.maxPt; HU.shrink.value = C.D.shrink ? 1 : 0; HU.ao.value = C.D.ao;
+      if (now - ST.ordAt > 250 || C.or.first) {
+        ST.ordAt = now;
+        if (!C.rb && classify(C)) rebuildStart(C);
+      }
+      if (C.rb && ms >= 0) { const t1 = performance.now(); rebuildStep(C, Math.max(1, BUD() - (t1 - now))); }
+      if (C.st === 'order' && !C.or.first) C.st = 'send';
+      if (C.st === 'send') {
+        if (C.pq.length) { try { prime(C.pq.shift()); } catch (e) { C.pq.length = 0; ST.err = 'sending: ' + ((e && e.message) || e); } }
+        if (!C.pq.length) { C.st = 'ready'; FS.skip = 3; }
+      }
+      if (C.st === 'ready') {
+        if (!C.trained && !C.rb) { try { trainStep(C); } catch (e) { C.trained = true; ST.err = 'outside set: ' + ((e && e.message) || e); } FS.skip = 1; }
+        show(C);
+        countWatch(now);
+        if (CNT.due) FS.skip = Math.max(FS.skip, 2);
+      } else {
+        for (let p = 0; p < C.pieces.length; p++) C.pieces[p].t.visible = C.pieces[p].f.visible = false;
+        C.mesh.visible = false;
+      }
+      liveTick(now, C);
+    },
+    // the panes: the actions (buttons), what an action does, the table of the last measure, the live line
+    actions: () => [['measure', MW.on ? 'Stop measuring' : 'Measure every cut here'], ['send', 'Send my choice']],
+    act(id) { if (id === 'measure') measureStart(); else if (id === 'send') send(); },
+    busy: () => MW.on && MW.phase !== 'settle',   // (its frames being counted: the headset's live patch waits)
+    sigKey: () => ST.sig,
+    api: () => ({
+      say(S) {
+        const k = B.CROWDS[Math.round(S.hidden_crowd)] || B.CROWDS[0], C = CR[k[0]], n = C && C.D ? fmt(C.D.N) + ' balls' : 'Balls';
+        const cut = Math.round(S.hidden_cut), what = [
+          C && C.D && C.D.allTrue ? 'every ball one point with its true depth (as Back into the cell draws it)' : 'its cells nearest first, near balls one point each with their true depth, far ones flat at their front (as Protein crowds draws them)',
+          'only the balls some view from outside sees (96 parallel views), the rest left out',
+          'near balls flat at their front too, no depth of their own, so the graphics card can skip what lies behind',
+          'near balls as spheres of 80 triangles (the nearest 65,536), the rest as before',
+          'every ball tested each frame against a depth pyramid the graphics card builds from a first pass, in each eye; those behind it left out',
+        ][cut] || '';
+        return `${n} of ${k[1]}, ${(B.CUTS[cut] || B.CUTS[0])[1].replace(/^Before$/, 'before')}: ${what}.`;
+      },
+      note: () => [ST.note, SENT.line, ST.err ? 'Fault: ' + ST.err : ''].filter(Boolean).join(' '),
+      live: () => ST.live,
+      table() {
+        if (!MW.rows.length && !MW.on) return null;
+        const f = v => (v === null || v === undefined ? '-' : String(v));
+        const rows = [['Cut', 'Median ms', 'Worst ms', 'GPU ms', 'Balls drawn']];
+        for (const r of MW.rows) rows.push([(B.CUTS.find(c => c[0] === r.cut) || [r.cut, r.cut])[1], f(r.med), f(r.worst), r.gpu === null ? (TQ.ext ? '-' : 'no timer') : f(r.gpu), r.drawn === null ? '-' : fmt(r.drawn)]);
+        return { title: `${(B.CROWDS.find(c => c[0] === MW.crowd) || ['', MW.crowd])[1]}, ${MW.view}${MW.on ? ', measuring' : ''}`, rows };
+      },
+    }),
+  });
+  // the live line (each quarter second; the panes take it from there: liveTick in e4_explore.js, the headset's patch once
+  // a second): building, or the last second's frames, the card's time, the balls drawn; the note's state line
+  function liveTick(now, C) {
+    if (now - ST.liveAt < 250) return;
+    ST.liveAt = now;
+    statsTick(now);
+    let s;
+    if (C.st === 'build') s = `Building the crowd: ${Math.round(100 * C.J.f)} %.`;
+    else if (C.st === 'order' || C.st === 'send') s = 'Sending the crowd to the graphics card.';
+    else {
+      const f = `Last second: median ${FS.med.toFixed(1)} ms, worst ${FS.worst.toFixed(1)} ms, ${FS.missed} missed at ${Math.round(FS.hz)} Hz`;
+      const g = TQ.ext ? (FS.gpu >= 0 ? `; graphics card ${FS.gpu.toFixed(1)} ms` : '; graphics card: no time yet') : '; no GPU timer';
+      const d = CNT.val >= 0 ? `; ${fmt(CNT.val)} of ${fmt(C.D.N)} balls drawn` : '; balls drawn: counting';
+      s = f + g + d + '.' + (!C.trained ? ` Finding the outside set: ${C.dir} of ${H.DIRS} views.` : '');
+    }
+    if (MW.on) s = `Measuring ${(B.CUTS[CUTK.indexOf(MW.list[MW.i])] || ['', ''])[1]} (${MW.i + 1} of ${MW.list.length}). ` + s;
+    ST.live = s;
+    const note = C.st !== 'ready' ? 'Building: nothing is measured until it is done.' : !C.trained ? 'Cut a waits for the outside set.' : ST.cut === 4 && !ST.fbf ? 'Cut c needs float targets (EXT_color_buffer_float), which this browser lacks: it draws as before.' : '';
+    if (note !== ST.note) { ST.note = note; sigNow(); if (set.onChange) set.onChange(); }
+    if (set.onLive) set.onLive();
+  }
+};
+
 //#from e2_scene
 //#use head GL
 // the sets, in the order the Scene control lists them (each sets/<name>.js defines SETS.<name>; list the files in build.mjs)
-const SET_ORDER = ['balls', 'molfar', 'molmid', 'molnear', 'labels', 'meshes', 'lines', 'points', 'pics'];
+const SET_ORDER = ['balls', 'molfar', 'molmid', 'molnear', 'labels', 'meshes', 'lines', 'points', 'pics', 'hidden'];
 //#use STRIP_FIT FRAME frameOf buildScene buildSet sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep updateSets~3 _vd viewDir
 //#use narrowK lowK applyCamera _yA keepCamera resize LV updateLight
 //#use MOLS molLoad molParse molMaterial molInstanced molCoarse BALLD MOLC LABELD
@@ -1469,6 +2733,7 @@ const SCENES = [
   ['lines', 'Lines', 'A made-up network\'s links: lines one pixel wide, or ribbons turned to face you, added up as a glow or opaque.'],
   ['points', 'Points', 'A made-up network\'s nodes, one point each: a soft glow added up, or opaque discs written to depth.'],
   ['pics', 'Picture points', 'Each node a small picture from a page of thumbnails: opaque squares written to depth, the page in the chip\'s own compressed format or uncompressed.'],
+  ['hidden', 'Hidden balls', 'A crowd of balls with the cuts that leave out the hidden ones, each switched live: judge whether a cut shows, see what it saves on this device, and send your choice.'],
 ];
 //#use SCENE_SHORT
 const TABS = [['scenes', 'Scenes']];
@@ -1525,6 +2790,8 @@ function setCtl(k, key, v) {
   if (ctlValue(k, c) !== v) ctlSound(k, key, v);
   (X.ctl[k] = X.ctl[k] || {})[key] = v;
   X.t0 = performance.now();
+  // a view has its own camera (the hidden balls' sizes: outside, at the edge, inside)
+  if (key === 'view' && k === X.scene) flyTo(view(k, viewCam(k) || 'default'));
   renderAll();
 }
 // (sound effects: a control changed)
@@ -1534,8 +2801,9 @@ function ctlSound(k, key, v) { sfxAct('step', k, null); }
 // ------------------------------------------------------- shared rooms --
 // What everyone at a station sees alike in explore mode: the scene and every scene's controls (its rung and its ways).
 // The camera is each person's own. v: the shape of this state (a package that changes its state's shape bumps v, and
-// apply ignores a state of another v, from an older copy on another device).
-const COLLAB_V = 1;
+// apply ignores a state of another v, from an older copy on another device). v2 (9 December 2026): the hidden balls
+// scene's controls (its verdicts and the choice sent among them).
+const COLLAB_V = 2;
 //#use collabView collabSetView
 function collabState() {
   const ctl = {};
@@ -1566,6 +2834,7 @@ function buildExplore() {
   $('#explore').addEventListener('click', ev => {
     const b = ev.target.closest('[data-act]');
     if (b && b.dataset.act === 'ctl') sceneCtl(X.scene, b.dataset.ctl, b.dataset.v);
+    else if (b && b.dataset.act === 'act') sceneAct(X.scene, b.dataset.id);
   });
   renderAll();
   $('#viewctl').innerHTML = `<div class="grp"><span>Turn</span><div class="seg" data-ctl="turn" role="group" aria-label="Turn">${[['on', 'On'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X.turn === v}">${n}</button>`).join('')}</div></div>`;
@@ -1588,9 +2857,19 @@ const ctlRow = c => `<p class="grp-h">${esc(c.label)}</p><div class="chips">${c.
 function renderScenes() {
   const pane = $('#pane-scenes');
   if (!pane) return;
-  const sc = SCENES.find(s => s[0] === X.scene), cs = ctlsOf(X.scene).filter(c => ctlShown(X.scene, c));
-  pane.innerHTML = ctlRow(cs[0]) + `<p class="sub">${esc(sc[2])}</p><p class="sub lab-say"><b>${esc(sayLine())}</b></p><p class="sub">${esc(noteLine())}</p>` + cs.slice(1).map(ctlRow).join('');
+  const sc = SCENES.find(s => s[0] === X.scene), cs = ctlsOf(X.scene).filter(c => ctlShown(X.scene, c)), lv = liveLine(), tb = tableOf();
+  pane.innerHTML = ctlRow(cs[0]) + `<p class="sub">${esc(sc[2])}</p><p class="sub lab-say"><b>${esc(sayLine())}</b></p>` + (lv ? `<p class="sub lab-live"><b>${esc(lv)}</b></p>` : '') + `<p class="sub">${esc(noteLine())}</p>` + cs.slice(1).map(ctlRow).join('') +
+    actsOf(X.scene).map(([id, n]) => chip(`data-act="act" data-id="${id}"`, esc(n), false)).join('').replace(/^(.+)$/, '<div class="chips" style="margin-top:10px">$1</div>') +
+    (tb ? `<p class="grp-h">${esc(tb.title)}</p><table class="lab-tab" style="width:100%;border-collapse:collapse;font-size:12px">${tb.rows.map((r, i) => `<tr>${r.map(v => `<${i ? 'td' : 'th'} style="text-align:left;padding:2px 6px 2px 0">${esc(v)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>` : '');
 }
+// a scene's buttons (the hidden balls': Measure every cut here, Send my choice), what one does, its live line (the last
+// second's frames: changed four times a second, so never in the panes' signature; liveTick writes it on the page, the
+// headset's panel patches it once a second, livePatch) and the table of its last measure
+const actsOf = k => (GL.sets[k] && GL.sets[k].actions ? GL.sets[k].actions() : []);
+function sceneAct(k, id) { const s = GL.sets[k]; if (s && s.act) { s.act(id); renderAll(); } }
+const liveLine = () => { const a = GL.sets[X.scene] ? api(X.scene) : null; return a && a.live ? a.live() : ''; };
+const tableOf = () => { const a = GL.sets[X.scene] ? api(X.scene) : null; return a && a.table ? a.table() : null; };
+function liveTick() { const s = liveLine(); document.querySelectorAll('#explore .lab-live b').forEach(e => { if (e.textContent !== s) e.textContent = s; }); }
 //#use updateExtraLabels
 
 //#use _rc
@@ -1625,8 +2904,11 @@ function xrSize(d) { return LAB.M * clamp(Math.pow(LAB.D0 / d, 0.85), 0.12, 10);
 //#use sigMainS
 // explore mode in the main panel's signature: everything its pane shows (drawn again only when this changes; no figure
 // on it changes by itself from frame to frame, so the card is painted and sent only when a control or a scene's state does)
+// (a scene's own state the panes show besides its controls, the hidden balls' buttons and table: its sigKey; its live
+// line, changed four times a second, is left out and patched alone, livePatch below)
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), sayLine(), noteLine()].join('|');
+  const s = GL.sets[X.scene];
+  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), sayLine(), noteLine(), s && s.sigKey ? s.sigKey() : ''].join('|');
 }
 //#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
@@ -1644,12 +2926,62 @@ function drawCtlRow(ctx, P, c, x, y, W, bottom) {
 }
 // the scene control, what the scene is, what its rung draws, its note and its own controls (renderScenes' twin)
 function drawScenesPane(ctx, P, x, y, W, bottom) {
-  const sc = SCENES.find(s => s[0] === X.scene), cs = ctlsOf(X.scene).filter(c => ctlShown(X.scene, c));
+  const sc = SCENES.find(s => s[0] === X.scene), cs = ctlsOf(X.scene).filter(c => ctlShown(X.scene, c)), lv = liveLine() !== '', tb = tableOf(), acts = actsOf(X.scene);
   y = drawCtlRow(ctx, P, cs[0], x, y, W, bottom) + 4;
-  y += textBlock(ctx, sc[2], x, y, W, 21, 29, VC.muted, 400, 3) + 8;
-  y += textBlock(ctx, sayLine(), x, y, W, 23, 31, VC.ink, 700, 4) + 8;
+  // (the hidden balls with a table: what the scene is left out and its say line shorter, so the table fits the card)
+  if (!tb) y += textBlock(ctx, sc[2], x, y, W, 21, 29, VC.muted, 400, lv ? 2 : 3) + 8;
+  y += textBlock(ctx, sayLine(), x, y, W, 23, 31, VC.ink, 700, tb ? 2 : lv ? 3 : 4) + 8;
+  if (lv) y += liveBlock(P, x, y, W) + 8;
   y += textBlock(ctx, noteLine(), x, y, W, 20, 27, VC.muted, 400, 3) + 14;
   for (const c of cs.slice(1)) { if (y + 52 > bottom) break; y = drawCtlRow(ctx, P, c, x, y, W, bottom); }
+  if (acts.length && y + 56 <= bottom) y += flow(ctx, P, acts.map(([id, n]) => ({ id: 'act:' + id, label: n, on: false, fn: () => sceneAct(X.scene, id) })), x, y + 4, W, bottom, { px: 22, h: 50 }) + 16;
+  if (tb && y + 60 <= bottom) {
+    ctx.font = vfont(22, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, tb.title, W), x, y); y += 30;
+    const cw = [0.3, 0.16, 0.16, 0.16, 0.22];
+    for (let i = 0; i < tb.rows.length && y + 26 <= bottom; i++) {
+      let cx = x;
+      ctx.font = vfont(20, i ? 400 : 700); ctx.fillStyle = i ? VC.ink : VC.muted;
+      for (let j = 0; j < tb.rows[i].length; j++) { ctx.fillText(fitText(ctx, String(tb.rows[i][j]), cw[j] * W - 10), cx, y); cx += cw[j] * W; }
+      y += 26;
+    }
+  }
+}
+// (the live line on the headset's main panel: painted with the card, then painted again over the card's own background and
+// sent alone once a second, livePatch, a strip of some 1024 x 100, never the whole card; a line that now wraps to another
+// number of lines has the whole card drawn again. Not while the scene measures a cut or the bench holds the page: their
+// frames are being counted. Protein crowds' readPatch, the same way)
+const LVP = { t: 0, cv: null };
+function liveBlock(P, x, y, W) {
+  P.lvN = (P.nd || 0) + 1;
+  P.ctx.font = vfont(21, 400);
+  const n = Math.min(3, wrapLines(P.ctx, liveLine(), W).length);
+  P.lv = { x, y, W, n };
+  return textBlock(P.ctx, liveLine(), x, y, W, 21, 29, VC.ink, 400, 3);
+}
+function livePatch() {
+  const P = XR.main, now = performance.now(), s = GL.sets[X.scene];
+  if (!P || !P.ctx || APP.mode !== 'explore' || !P.lv || P.lvN !== P.nd || now - LVP.t < 1000) return;
+  if (s && s.busy && s.busy()) return;
+  if (HOST.bench && HOST.bench.hold && HOST.bench.hold()) return;
+  if (P.want === false && !(!HOST.collab.mirroring || HOST.collab.mirroring())) return;   // (not drawn now: panelTick's own rule)
+  LVP.t = now;
+  const ctx = P.ctx, b = P.lv, line = liveLine();
+  ctx.font = vfont(21, 400);
+  if (Math.min(3, wrapLines(ctx, line, b.W).length) !== b.n) { P.last = null; return; }
+  const x0 = Math.max(0, Math.floor(b.x - 4)), x1 = Math.min(P.w, Math.ceil(b.x + b.W + 4)), y0 = Math.max(0, Math.floor(b.y - 3)), y1 = Math.min(P.h, Math.ceil(b.y + b.n * 29 + 3));
+  if (x1 <= x0 || y1 <= y0) return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+  ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
+  rr(ctx, 0, 0, P.w, P.h, 26); ctx.fillStyle = XR.clear ? VC.bg : 'rgba(8,15,28,0.97)'; ctx.fill();   // (panelPaint's background)
+  textBlock(ctx, line, b.x, b.y, b.W, 21, 29, VC.ink, 400, 3);
+  ctx.restore();
+  const cv = LVP.cv = LVP.cv || document.createElement('canvas');
+  if (cv.width !== x1 - x0 || cv.height !== y1 - y0) { cv.width = x1 - x0; cv.height = y1 - y0; }
+  const c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height); c.drawImage(P.cv, x0, y0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+  panelPatch(P, cv, x0, y0);
 }
 
 //#use sigFoot drawFoot drawFootX
@@ -1696,6 +3028,15 @@ const APP = {
 function initEnd() {
   // (a scene whose state changed by itself, the picture pages once read: the panes' lines again)
   for (const k of SET_ORDER) GL.sets[k].onChange = () => { if (APP.mode === 'explore') renderAll(); };
+  // (the hidden balls: its controls set and read by the scene itself, its measure going through the cuts and its choice
+  // sent as a control, so the shared state carries it; its live line, four times a second: the page's, and the headset's
+  // patch once a second)
+  for (const k of SET_ORDER) {
+    const s = GL.sets[k];
+    s.ui = { set: (key, v) => { if (X.scene === k) setCtl(k, key, v); else { const c = ctlOf(k, key); if (c && c.options.some(o => o[0] === v)) (X.ctl[k] = X.ctl[k] || {})[key] = v; } },
+      get: key => { const c = ctlOf(k, key); return c ? ctlValue(k, c) : undefined; } };
+    s.onLive = () => { if (APP.mode === 'explore' && X.scene === k) { liveTick(); livePatch(); } };
+  }
   LBL.storyAll = ST.labels.concat(LBL.sets);
   LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
   applyTheme();

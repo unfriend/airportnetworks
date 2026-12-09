@@ -311,3 +311,29 @@ void main() {
 })();
 // one made-up network for the lines, points and picture scenes (the first 30,000 nodes are the lines' and the pictures')
 LAB.NET = LAB.net(100000, 6120);
+// The hidden balls scene's choices (plan row HB, sets/hidden.js; src/README.md, "Hidden balls"), here so that the bench's
+// plan (src/plan.mjs) and the lab's test read them without a page: its crowds, its cuts, its three sizes (a view each, at
+// the distance whose headset size, xrSize's law, is 1, 3 and 10 times the lab's: outside, at the edge, inside), the
+// verdicts and the depth pyramid's sizes. Its controls: crowd, cut, size (view), blink, pyramid (cut c only) and a verdict
+// for the cut on show (none for before)
+LAB.HB = (() => {
+  // (short names, so each row of chips fits one line of the headset's panel; the scene's say line tells each in full)
+  const CROWDS = [['c100k', '100,000 (crowds)'], ['c1m', '1 million (crowds)'], ['cell', 'Back into the cell']];
+  const CUTS = [['before', 'Before'], ['a', 'a: outside'], ['b1', 'b1: flat'], ['b2', 'b2: meshes'], ['c', 'c: GPU']];
+  const VIEWS = [['1x', '1x: outside', 1], ['3x', '3x: at the edge', 3], ['10x', '10x: inside', 10]].map(([k, n, m]) => [k, n, m, LAB.D0 / Math.pow(m, 1 / 0.85)]);
+  const VERDICTS = [['none', 'Not yet'], ['fine', 'Fine'], ['visible', 'Visible'], ['not', 'Not this']];
+  const PYR = [['half', 'Half size'], ['full', 'Full size'], ['quarter', 'Quarter size']];
+  const AZ = 32, EL = 22;   // (the view's side: hidden.html's for the crowds bed)
+  const ctls = () => [
+    { key: 'crowd', label: 'Crowd', options: CROWDS },
+    { key: 'cut', label: 'Cut', options: CUTS },
+    { key: 'view', label: 'Size', options: VIEWS.map(([k, n]) => [k, n]) },
+    { key: 'blink', label: 'Blink', options: [['off', 'Off'], ['on', 'On: before and the cut by turns']] },
+    { key: 'pyr', label: 'Pyramid', options: PYR, when: v => v.cut === 'c' },
+  ].concat(CUTS.slice(1).map(([k, n]) => ({ key: 'v_' + k, label: 'Verdict on ' + n.split(':')[0], options: VERDICTS, when: v => v.cut === k })));
+  const params = () => ({ hidden_crowd: 0, hidden_cut: 0, hidden_blink: 0, hidden_pyr: 0 });
+  const at = (list, v) => Math.max(0, list.findIndex(x => x[0] === v));
+  const explore = c => ({ hidden_crowd: at(CROWDS, c.crowd), hidden_cut: at(CUTS, c.cut), hidden_blink: c.blink === 'on' ? 1 : 0, hidden_pyr: at(PYR, c.pyr) });
+  const cam = () => Object.assign({ default: [AZ, EL, VIEWS[0][3], 0, 0, 0] }, ...VIEWS.map(([k, , , d]) => ({ [k]: [AZ, EL, d, 0, 0, 0] })));
+  return { CROWDS, CUTS, VIEWS, VERDICTS, PYR, ctls, params, explore, cam };
+})();

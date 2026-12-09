@@ -45,3 +45,16 @@ Step 10 (slice P1-6, 7 December 2026: `docs/plan-2026-12-06.md`, step 10; the pa
    an A/B plan of about 12 minutes, `bench/plans/drawlab-ab.json` (written by `src/plan.mjs`, run by hand only), which
    also measures the far scene's mixed crowd (`MOLC`'s own levels, budgets and fade, the parts alone) and the labels on
    small pages. No other story moves onto the parts in this step. `story.json` `needs` 307: the shell whose `engine.js` holds the parts.
+
+Plan row HB (9 December 2026; `src/README.md`, "Hidden balls"): a tenth scene, so the owner can judge the hidden-ball cuts
+`tools/engine/hidden.mjs` counted, inside a Quest 3, and send the choice back.
+
+6. **Hidden balls** (`src/sets/hidden.js`, its choices `LAB.HB` in `src/sets/lab.js`): Protein crowds' 100,000 and
+   million beds and Back into the cell's cube, built as `tools/engine/hidden.html` builds them, one at a time, a slice at
+   a time; the cuts before, a, b1, b2 and c switched live (c on the graphics card alone, both eyes, nothing read back);
+   blink; three sizes (outside, at the edge, inside); the last second's frames, the card's time where it has a timer and
+   the balls drawn (read back without waiting, at most once a second); *Measure every cut here* (a table, a log line a
+   row, never in the shared state); a verdict a cut and *Send my choice*, by the brief's fallback: the verdicts and the
+   pick in this scene's part of the shared state, the table in the log, the panel saying *hold B or Y and say your
+   choice* (`notes.js` unchanged). Its bench plan `bench/plans/hidden.json` (each crowd, cut and size; about 8 minutes).
+   A package change only; no shell file.

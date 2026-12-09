@@ -3,7 +3,9 @@
 // packages/ppicell/src/sets/structs.js (PPI_STRUCTS: each molecule's coarse balls), balls.js (BALLS: the impostor
 // material, BALLS.half) and crowd.js cut before its set (CROWD: the kinds, their shares and colours); and the five crowd
 // models' titles, credits and radii from packages/ppicell/models/index.json (MOL_INFO in sets/mols.js; the models
-// themselves are fetched from ppicell's package as it runs). Rebuild after a change to any of them.
+// themselves are fetched from ppicell's package as it runs). The hidden balls scene (sets/hidden.js) also takes two of
+// Protein crowds' files the same way: packages/crowds/src/sets/cull.js (CULL) and crowds.js cut before its set (CROWDS: its
+// tile and its build). Rebuild after a change to any of them.
 // usage: node packages/drawlab/src/build.mjs          -> writes packages/drawlab/main.js
 //        node packages/drawlab/src/build.mjs --check  -> exits 1 if main.js is out of date (or if the program the shell puts
 //                                                       together from it is not the whole program)
@@ -18,9 +20,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), ri = args.indexOf('--root');
 const fail = m => { console.log(m); process.exit(1); };
 // the sets, in the order the story uses them (sets/<name>.js; the helpers the sets share go first)
-const SET_FILES = ['lab', 'balls', 'mols', 'labels', 'meshes', 'lines', 'points', 'pics'];
-// ppicell's, pasted first (crowd.js only up to its set: CROWD, not SETS.crowd)
+const SET_FILES = ['lab', 'balls', 'mols', 'labels', 'meshes', 'lines', 'points', 'pics', 'hidden'];
+// ppicell's, pasted first (crowd.js only up to its set: CROWD, not SETS.crowd); then Protein crowds' (sets/hidden.js builds its
+// bed as it does: CULL, and crowds.js up to its set, CROWDS)
 const PPICELL = [['structs', null], ['balls', null], ['crowd', '\nSETS.crowd = function']];
+const CROWDS_FILES = [['cull', null], ['crowds', '\nSETS.crowds = function']];
 // the crowd's five models (MOL_INFO: [title, credit, radius in angstroms])
 const KINDS = ['tub', 'gapdh', 'actin', 'cam', 'ubq'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
@@ -34,8 +38,9 @@ const { build, use, useFile } = await import(pathToFileURL(path.join(root, 'tool
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 // (each taken by use(), tools/engine/story.mjs's uses, which refuses a missing file or a cut whose marker moved; pasted with
 // a line naming it, as text of the build's own)
-const pp = PPICELL.map(([f, cut]) => `// ---- ${useFile('ppicell/' + f).rel}${cut ? ' (up to its set)' : ''}, read at build time\n` +
-  use('ppicell/' + f, cut ? { upTo: cut } : {}).replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '').trimEnd() + '\n\n').join('');
+const paste = (key, list) => list.map(([f, cut]) => `// ---- ${useFile(key + '/' + f).rel}${cut ? ' (up to its set)' : ''}, read at build time\n` +
+  use(key + '/' + f, cut ? { upTo: cut } : {}).replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '').trimEnd() + '\n\n').join('');
+const pp = paste('ppicell', PPICELL) + paste('crowds', CROWDS_FILES);
 const models = JSON.parse(use('ppicell/models/index.json')).models, info = {};
 for (const k of KINDS) {
   const m = models.find(x => x.name === k);

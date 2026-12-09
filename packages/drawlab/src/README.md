@@ -10,10 +10,11 @@ node packages/drawlab/src/build.mjs          # writes packages/drawlab/main.js (
 node tools/packages/scan.mjs                 # then the index
 node packages/drawlab/src/test-lab.mjs       # the ladders, the layouts and the bench's plan checked (node only, a few seconds)
 node packages/drawlab/src/page.mjs --check   # the picture page is what its generator makes (about 35 s)
-node packages/drawlab/src/plan.mjs           # writes the bench's three plans from the ladders (--check: are they current?)
+node packages/drawlab/src/plan.mjs           # writes the bench's four plans from the ladders (--check: are they current?)
 node tools/bench/bench.mjs run bench/plans/drawlab.json      # the plan on the headset (three jobs, about 19 minutes; by hand only)
 node tools/bench/bench.mjs run bench/plans/drawlab-ab.json   # the shared parts against the lab's own (one job, about 12 minutes; by hand only)
 node tools/bench/bench.mjs run bench/plans/molc-ab.json      # MOLC's middle level after its fix, with controls (one job, about 5 minutes; by hand only)
+node tools/bench/bench.mjs run bench/plans/hidden.json --hs q3u   # the hidden balls' crowds and cuts (two jobs, about 8 minutes; by hand only)
 node tools/engine/test-draw.mjs              # the shared drawing parts drawlab takes (node and a page, about a minute)
 ```
 
@@ -23,9 +24,11 @@ node tools/engine/test-draw.mjs              # the shared drawing parts drawlab 
   (never copied or changed): `structs.js` (`PPI_STRUCTS`, each crowd molecule as a few coarse balls), `balls.js` (`BALLS`:
   the impostor material, the points' scale) and `crowd.js` up to its set (`CROWD`: the five kinds, their shares and
   colours); and the five crowd models' titles, credits and radii from `packages/ppicell/models/index.json` (`MOL_INFO`).
+  Then two of Protein crowds' files the same way, for the hidden balls (below): `packages/crowds/src/sets/cull.js` (`CULL`)
+  and `crowds.js` up to its set (`CROWDS`: its tile and its build, so the bed is the crowds story's own).
 - `page.mjs`: the picture page's generator (below); `data/page.ktx2` is its output, committed.
-- `plan.mjs`: the bench's plans' generator (below); `bench/plans/drawlab.json`, `bench/plans/drawlab-ab.json` and
-  `bench/plans/molc-ab.json` are its output, committed (`--check`). It runs `lab.js` in node after the engine's `MATHS` and `SLICE` (read from
+- `plan.mjs`: the bench's plans' generator (below); `bench/plans/drawlab.json`, `bench/plans/drawlab-ab.json`,
+  `bench/plans/molc-ab.json` and `bench/plans/hidden.json` are its output, committed (`--check`). It runs `lab.js` in node after the engine's `MATHS` and `SLICE` (read from
   `tools/engine/e1_head.js` with `parts.mjs`), as the build pastes them.
 - `sets/lab.js`: `LAB`, what the sets share: the ladders (`LADDER`, `MID`: the middle rung), each scene's controls
   (`WAYS`, `ctls`, `params`, `explore`), the seeded layouts (`spread`: a jittered grid in a seeded order, any prefix spread
@@ -39,6 +42,8 @@ node tools/engine/test-draw.mjs              # the shared drawing parts drawlab 
   for all a step does: about 26 ms at most headless, the engine's shader slices aside), so no step runs long; a rung
   only changes what is drawn of buffers built once at the top rung (an instance count, a draw range, which objects are
   visible), so climbing a ladder sends nothing to the graphics card but what a rung first shows.
+- `sets/hidden.js`: the tenth scene, the hidden balls (below; its choices, `LAB.HB`, in `lab.js`, so the plan and the test
+  read them without a page).
 - `engine/`: the template's, its `//#use` lines taking the shared drawing parts (`e1_head.js`: `MATHS SLICE`;
   `e2_scene.js`: `molCoarse BALLD MOLC LABELD` after the molecule parts), with one tab (`e4_explore.js`, `e6_panels.js`: HTML and headset twins), an 8-second story
   (`e3_story.js`) and the scene's size in a headset (`e5_xr.js`, `xrSize`).
@@ -280,6 +285,100 @@ head a third of the way from where it lies to the scene's middle, about 0.42 m f
 (some of the scene behind the head, nothing of it nearer than about 0.18 m in front); inside is its middle. Neither is a
 view of a scene's surface from close by. So `lines-near`, 60,000 ribbons added up round the head, is mostly white: the
 stress the brief names, not a fault.
+
+## Hidden balls (plan row HB, 9 December 2026)
+
+The cuts `tools/engine/hidden.mjs` counted headless (an id picture of each crowd's balls), drawn live for the owner to judge
+in a headset, with what each costs on the device beside it, and a way to send the choice back.
+
+**Opening it.** `#drawlab` (or the Stories screen in developer mode), *Explore*, then the scene *Hidden balls*; on a page
+straight to a look: `#drawlab&explore&scene=hidden&crowd=c100k&cut=c&view=10x&now` (any control by its key or its name).
+In a headset the same panel holds every control. The scene needs WebGL 2 (it says so where there is none).
+
+**The crowds** (one at a time; each built only when first shown, then kept), as `tools/engine/hidden.html` builds them,
+the same balls, sizes and colours, each in the lab's cube of side 1.2:
+
+- *100,000 (crowds)* and *1 million (crowds)*: Protein crowds' packed bed (`CROWDS.build`, its tile packed first, seed
+  11 + n + 7), every ball's colour and crowding (ambient occlusion) its own; drawn as that story draws it before any cut:
+  its 64 or 216 cells nearest the eye first, a cell's balls one point each with their true depth where its mean ball is at
+  least 4 pixels across seen from the cell's nearest point (hidden.html's `planCrowds`), flat at their front further away;
+  no thinning and no near meshes (hidden.html's *before*), a ball past the chip's largest point shrunk to it. Each kind's
+  shadow share (`CROWDS.SHADOW`) is set to 1 before the build: it feeds only the crowds story's cell culling, never a ball,
+  and its 160 slow slices are skipped.
+- *Back into the cell*: ppicell's cube (`CROWD.pack`), each ball jiggled to time 0, its kind's colour, no ambient
+  occlusion, every ball with its true depth, at most 256 pixels (hidden.html's `loadPpicell`), sorted into 4 x 4 x 4 cells.
+
+**The cuts** (each switched live; the say line under the scene control tells the one on show in full):
+
+- *Before*: as above.
+- *a: outside*: only the balls some parallel view from outside sees (96 directions round the cube, an id picture of
+  1,024 x 1,024 each with every ball's true depth, its pixels marking their balls in a texture of 2,048 a row, all on the
+  graphics card, one direction a frame); every other ball is left out by the vertex shader. A perspective view near the
+  cube sees a few balls no parallel view does: that is what to judge (headless: 17 pixels of 256,000 differ at 1x, 417 at
+  10x, the 100,000 bed).
+- *b1: flat*: the near balls flat at their front too (no depth of their own, so the card's early depth test works).
+- *b2: meshes*: the near balls as spheres of 80 triangles (`LAB.ico(1)`, copied by the card), at most 65,536, the
+  nearest; the rest as before.
+- *c: GPU*: culling on the graphics card alone, each frame and each eye, nothing read back: before the frame draws, one
+  off-screen render draws, for each eye with its own camera, every ball's disc at its middle's depth (the view's distance,
+  into a float target of half the eye's size: *Pyramid* picks full or a quarter; each disc shrunk by half a texel's
+  diagonal, so only texels it covers whole count, and never in front of what the picture shows), then a pyramid of the
+  deepest of four made of it level by level by shader passes; the balls' vertex shader then takes each ball's square on
+  screen, the level where it spans at most 2 x 2 texels, and leaves out the ball whose nearest point lies behind the
+  deepest value there. Both eyes are right in WebXR (three.js r128 draws each object for each eye in turn: the eye's
+  pyramid, scale and size go in with that eye's draw). It needs float targets (`EXT_color_buffer_float`); without them it
+  draws as before and says so. Headless, c's pictures are those of before pixel for pixel (1x and 10x, the 100,000 bed and
+  the cell), and inside (10x) it drew 3,857 of the 36,714 balls in view (the cell: 1,843 of 16,984).
+
+**The controls**: *Crowd*; *Cut*; *Size* (the view's distance, so that in a headset the scene is 1, 3 or 10 times the
+lab's size, `xrSize`: *1x: outside*, *3x: at the edge* (in a headset the head about 0.1 m inside the near face, the
+scene's middle staying 1.25 m away; on a page just outside it), *10x: inside*;
+the camera flies there; the scene is placed as every scene is, `GL.rig` never past `HOST.anchor`, the free head's rules
+kept); *Blink* (before and the cut on show by turns, each half a second); *Pyramid* (cut c only); *Verdict on* the cut on
+show (*Not yet*, *Fine*, *Visible*, *Not this*); the buttons *Measure every cut here* and *Send my choice*.
+
+**The live line** (four times a second on the page; the headset's panel patches only its strip, once a second, never the
+whole card, and not while a cut is measured or the bench holds the page): the last second's frames (median and worst ms,
+missed frames at the refresh rate: the session's, or on a page the nearest common rate to the fastest frames), the
+graphics card's time for the frame where `EXT_disjoint_timer_query_webgl2` is offered (else *no GPU timer*), and how many
+balls were drawn: each ball the eye draws (in view, not left out) adds one to a pixel of a 256 x 256 target on the card;
+the target is read into a pixel buffer (`readPixels` into a `PIXEL_PACK_BUFFER`), fenced, and read once the fence has
+passed (`clientWaitSync` with no wait, then `getBufferSubData`): at most once a second, only 0.6 s after the crowd, cut,
+pyramid or eye last changed (2 cm, 3 degrees), never while a cut is measured or a bench job runs. For b2 every sphere
+counts (the card draws each). While building it says how far it is.
+
+**Measure every cut here**: each cut in turn where you stand (blink off): 1.5 s to settle and until nothing builds, 4 s
+whose frames and card times are summed up (median, worst, missed), then a count; a row each in the table under the
+buttons (cut, median and worst ms, GPU ms, balls drawn), each row also a log line `drawlab hidden` (crowd, size, cut, the
+numbers, the frames, the balls, the eye's place) into the log a note carries (`HOST.collab.log`, and a run log's event
+when one records). The cut and blink go back after; pressing it again stops it.
+
+**The choice comes back this way** (the brief's fallback: `HOST.notes` has no way to write a note's text, only to start
+and stop one, and `notes.js` is not changed): the verdicts and the chosen cut are this scene's controls, so they are in its
+part of the shared state (`collab.state().ctl.hidden`: `v_a`, `v_b1`, `v_b2`, `v_c` and `pick`; `COLLAB_V` 2). *Send my
+choice* sets `pick` to the cut on show and writes a log line `drawlab hidden choice` (the pick, every verdict, the crowd
+and size, and the last table in at most 200 characters); the panel then says what was sent and *hold B or Y and say your
+choice*: the owner's spoken note carries the log's last lines, read in the cloud with `node tools/notes/notes.mjs list`
+and `pull <id>`.
+
+**Built a slice at a time**: on show only (nothing while hidden), 6 ms a frame in a headset and 10 on a page (above the
+engine's 1 ms: nothing is measured until it is done, and the panel says so): the crowds' own build, the cells' order (again
+in slices whenever the eye's place changes it, into a spare index, swapped whole), the sending to the card (a piece of
+131,072 balls a frame), the outside set (a direction a frame). One slice of Protein crowds' own build stays longer at a
+million (about 20 ms headless). Nothing is made a frame (kept arrays and matrices, indexed loops).
+
+**The bench** (`bench/plans/hidden.json`, written by `src/plan.mjs`, for the second Quest 3; by hand only): each crowd
+(the 100,000 bed, the cell, the million last) opened in its own part, the crowd at 1x before, a wait for its build (20,
+20 and 45 s: the ready check fails at once while it builds, and marks the measure after it), then each size (1x, 3x, 10x)
+and each cut: 1.5 s, the ready check, 4 s measured, named `hidden <crowd> <cut> <size>`; the million's b2 (up to 65,536
+spheres of 80 triangles) last of all. 45 measures, 21 pictures (before and c at 1x, every cut at 10x), 254 steps; the
+relay's cut makes two jobs (the bed and the cell, 167 steps and 14 pictures; the million, 87 and 7); about 8 minutes. The
+bench's draw counts (`renderer.info`) leave c's passes out (they run in their own render before the frame's counters are
+reset); its frame times and GPU rows hold them.
+
+**Untested**: everything on a headset (both eyes' culling, the sizes and comfort, the GPU timer's presence, the frame
+times, the count's read-back there). Headless Chrome warned once that its shadow copy for the count's read was discarded
+(a performance note of its software path: the read then copies 256 KB already finished); not seen on a device yet.
 
 ## Decisions beyond the brief
 
