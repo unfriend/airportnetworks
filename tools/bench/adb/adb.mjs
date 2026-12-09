@@ -146,7 +146,8 @@ export function adbRaw(args, { binary = false, timeout = 20000 } = {}) {
   return new Promise((res) => {
     execFile(cmd, full, { encoding: binary ? 'buffer' : 'utf8', timeout, maxBuffer: 64 << 20, windowsHide: true }, (err, out, errOut) => {
       if (err && err.code === 'ENOENT') return res({ ok: false, missing: true, out: binary ? Buffer.alloc(0) : '', err: 'adb was not found' });
-      res({ ok: !err, out: out == null ? '' : out, err: String(errOut || '') + (err && !errOut ? String(err.message || err) : '') });
+      // (code: the exit code when it ended by itself, null when it was ended (killed: the timeout))
+      res({ ok: !err, out: out == null ? '' : out, err: String(errOut || '') + (err && !errOut ? String(err.message || err) : ''), code: !err ? 0 : Number.isInteger(err.code) ? err.code : null, killed: !!(err && err.killed) });
     });
   });
 }
@@ -1843,20 +1844,32 @@ function adbLines(args, onLine, ms) {
   return new Promise((res) => {
     let ch, err = '', done = false;
     const end = (r) => { if (done) return; done = true; clearTimeout(tm); res(r); };
-    try { ch = spawn(cmd, full, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { res({ ok: false, err: e.message }); return; }
-    const tm = setTimeout(() => { try { ch.kill(); } catch {} end({ ok: false, err: 'no end within ' + Math.round(ms / 1000) + ' s' }); }, ms);
+    try { ch = spawn(cmd, full, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { res({ ok: false, err: e.message, spawn: true }); return; }
+    const tm = setTimeout(() => { try { ch.kill(); } catch {} end({ ok: false, err: 'no end within ' + Math.round(ms / 1000) + ' s', late: true }); }, ms);
     createInterface({ input: ch.stdout }).on('line', (l) => { try { onLine(l); } catch {} });
     ch.stderr.on('data', (d) => { if (err.length < 2000) err += d; });
-    ch.on('error', (e) => end({ ok: false, err: e.message }));
-    ch.on('close', (code) => end({ ok: code === 0, err: err.trim().split(/\r?\n/)[0] || (code ? 'exit ' + code : '') }));
+    ch.on('error', (e) => end({ ok: false, err: e.message, spawn: true }));
+    ch.on('close', (code) => end({ ok: code === 0, code, err: err.trim().split(/\r?\n/)[0] || (code ? 'exit ' + code : '') }));
   });
 }
+// a remote command's failure in fixed words for the relay (SPEC 38.4, the L5 and M5 review): atrace's or the shell's own text may
+// name anything the device chooses (a path, a package or process name, a build), so it is said on this computer's console only
+// (sayRaw) and the record gets the exit code's word: 127 not found, 126 not allowed, else exit N; our own timeout as itself
+export const exitWord = (r) => (!r ? 'no answer' : r.missing ? 'adb was not found' : r.spawn ? 'adb could not start' : r.late ? r.err : r.killed ? 'no end in time'
+  : r.code === 127 ? 'not found, exit 127' : r.code === 126 ? 'not allowed, exit 126' : Number.isInteger(r.code) ? 'exit ' + r.code : 'no answer');
+const sayRaw = (what, r) => { const t = r && !r.late ? (String(r.err || '').trim() || String(r.out || '').trim()).split(/\r?\n/)[0] : ''; if (t) warn(what + ' said (on this computer only, never sent): ' + t.slice(0, 300)); };
 // tracing off on the headset and atrace's buffer back to its smallest (its dump thrown away there): '' when it went, else why
 let systracing = false;
 async function atraceStop() {
   const r = await adb(['shell', 'atrace --async_stop > /dev/null 2>&1'], { timeout: 15000 });
-  return r.ok ? '' : 'which failed: ' + firstLine(r);
+  if (!r.ok) sayRaw('atrace --async_stop', r);
+  return r.ok ? '' : 'which failed (' + exitWord(r) + ')';
 }
+// how long the system trace step waits for its page job's step, in s (SPEC 38.1): as long as this job's limit leaves after the
+// capture, 120 s kept for arming, atrace's dump, ps and the heat after (the relay expires a running job after its limit and a
+// minute with no word, and this step's only word is its start); at least 60 s where the limit allows it, never past the limit
+// less the capture (a limit of 60 and 10 s: 50 s), at least 5 s, at most 900
+export const sysWaitS = (limit, sec) => { const lim = +limit > 0 ? +limit : 300; return Math.max(5, Math.min(900, Math.round(Math.max(Math.min(60, lim - sec), lim - sec - 120)))); };
 async function systraceStep(st, job) {
   if (O.phone) throw new Error('not on a phone (the Quest\'s helper only)');
   const sec = num(st.sec) >= 1 ? Math.min(30, num(st.sec)) : 10;
@@ -1867,7 +1880,7 @@ async function systraceStep(st, job) {
   const lc = await adb(['shell', 'atrace', '--list_categories'], { timeout: 15000 });
   const known = parseCats(lc.out);
   // (what the shell said first: adb's own "Command failed" line says nothing of why)
-  if (!known.size) throw new Error('this headset has no atrace that lists its categories (' + ((String(lc.out || '').trim() || String(lc.err || '').trim()).split(/\r?\n/)[0] || 'no answer') + ')');
+  if (!known.size) { sayRaw('atrace --list_categories', lc); throw new Error('this headset has no atrace that lists its categories (' + exitWord(lc) + ')'); }
   const cats = SYS_CATS.filter((c) => known.has(c));
   if (!cats.includes('sched')) throw new Error('atrace on this headset has no sched category (it lists ' + [...known].slice(0, 12).join(', ') + ')');
   const notes = [];
@@ -1885,10 +1898,9 @@ async function systraceStep(st, job) {
   const ps0r = await adb(PS_ARGS, { timeout: 20000 });
   const ps0 = ps0r.ok ? parsePs(ps0r.out) : null;
   if (st.job !== undefined) {
-    // (the wait for the step: as long as this job's limit leaves after the capture, the page job's time in the queue included.
-    // The relay expires a running job after its limit and a minute with no word, and this step's only word is its start: 120 s
-    // are kept for arming, atrace's dump of its buffers, ps and the heat after)
-    const lim = +job.limit > 0 ? +job.limit : 300, waitS = Math.max(60, Math.min(900, Math.round(lim - sec - 120)));
+    // (the wait for the step: as long as this job's limit leaves after the capture, the page job's time in the queue included,
+    // sysWaitS)
+    const waitS = sysWaitS(job.limit, sec);
     say('System trace: armed, waiting for job ' + st.job + ' to reach step ' + (st.step + 1) + ' (step=' + st.step + '; at most ' + waitS + ' s, its time in the queue included).');
     const why = await waitForStep(st.job, st.step, waitS * 1000, true);
     if (why) throw new Error(why);
@@ -1912,7 +1924,7 @@ async function systraceStep(st, job) {
     const tA = Date.now();
     at = await capture();
     // (a buffer the headset will not give, refused at once with nothing traced: asked again at the first run's size)
-    if (!at.ok && !red.events() && kb > 5120 && Date.now() - tA < 5000) { notes.push('atrace refused a ' + kb + ' KB buffer a CPU (' + (at.err || 'no answer') + '): asked again with 5120 KB'); kb = 5120; at = await capture(); }
+    if (!at.ok && !red.events() && kb > 5120 && Date.now() - tA < 5000) { sayRaw('atrace -b ' + kb, at); notes.push('atrace refused a ' + kb + ' KB buffer a CPU (' + exitWord(at) + '): asked again with 5120 KB'); kb = 5120; at = await capture(); }
   } finally {
     systracing = false;
     // (a capture that did not end by itself, cut by the timeout or an error: tracing off and the buffer given back on the headset)
@@ -1921,7 +1933,8 @@ async function systraceStep(st, job) {
   }
   const t1h = hNow();
   const sr = await samp;
-  if (!at.ok && !red.events()) throw new Error('atrace would not trace: ' + (at.err || 'no answer'));
+  if (!at.ok) sayRaw('atrace -t', at);
+  if (!at.ok && !red.events()) throw new Error('atrace would not trace (' + exitWord(at) + ')');
   if (!sr.ok) notes.push('the kgsl sampler stopped early');
   else if (kfiles.length) notes.push('the kgsl sampler read every ' + SAMPLE_S * 1000 + ' ms or so, about ' + Math.round(1 / SAMPLE_S) + ' short processes a second of its own (adb shell)');
   // (after: which thread is whose, with the listing before, and the heat)

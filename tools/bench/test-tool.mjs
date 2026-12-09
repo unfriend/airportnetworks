@@ -300,6 +300,11 @@ try {
     const ds = tool(['run', pf, '--systrace', '--dry', '--any-fp']), dt = tool(['run', pf, '--trace', '--dry', '--any-fp']);
     ok(ds.code === 0 && /steps: report, wait \(the trace gate\), open, seek, wait, measure/.test(ds.out) && dt.code === 0 && /steps: report, open, seek, wait, wait \(the trace gate\), measure/.test(dt.out),
       'run --systrace: the 25 s wait before open, seek and the plan\'s own wait (the story reaches the measured stretch as untraced); --trace: right before the measure (' + ds.out.trim() + ' / ' + dt.out.trim() + ')');
+    // (the L5 and M5 review: a plan cut before the open that leads into the measure keeps the wait in the measured job, before that open)
+    const pc = write('lead-cut.json', { label: 'lead cut', steps: [{ cmd: 'open', story: 'flock' }, ...Array.from({ length: 20 }, () => ({ cmd: 'pic' })), { cmd: 'open', story: 'hello' }, { cmd: 'seek', t: 2 }, { cmd: 'measure', sec: 3 }, { cmd: 'pic' }] });
+    const dc = tool(['run', pc, '--systrace', '--dry', '--any-fp']), dcj = dc.out.split(/\n(?=job )/);
+    ok(dc.code === 0 && dcj.length === 2 && /^job 1 of 2: 21 steps, 20 pictures/.test(dcj[0]) && !/trace gate/.test(dcj[0]) && /^job 2 of 2: 5 steps, 1 pictures/.test(dcj[1]) && /steps: wait \(the trace gate\), open, seek, measure, pic/.test(dcj[1]),
+      'run --systrace with a plan cut before the open leading into the measure: the 25 s wait in the measured job, before its open, none at the end of the job before (' + dc.out.trim().replace(/\n/g, ' / ') + ')');
     // (the page job ended before the gate: said with both counts and the relay's last progress, the first run's t0ea)
     const pe = spawn(process.execPath, [TOOL, 'send', 'measure', 'sec=5', '--hs', 'pagea001', '--need', 'page', '--systrace'], { env: { ...process.env, NOTES_RELAY: BASE, NOTES_TOKEN: PASS } });
     let eerr = '';

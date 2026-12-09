@@ -18,7 +18,8 @@ const LONG = 20000;         // µs: a frame over this is listed with what ran in
 const WAKE_GAP = 1500;      // µs: the renderer's main thread waking after at least this asleep starts a frame
 const ST_MAX = 6e6;         // the threads' states kept (five numbers each) for the figures, the windows and the long frames
 const OUT_MAX = 120000;     // bytes: the step's record at most
-const CUT_MIN = 50000;      // µs: a busy CPU whose events stop more than this before the trace's end has filled its buffer
+const CUT_MIN = 50000;      // µs: a busy CPU whose events stop more than this before the trace's end may have filled its buffer
+const QUIET_X = 4;          // ... when that stretch is also more than this many times its longest quiet stretch before (else it is idle)
 const BUSY_SHARE = 0.6;     // a CPU with at least this share of the busiest CPU's events is a busy one (a full buffer holds about as many)
 
 // `atrace --list_categories`: the category names ("         sched - CPU Scheduling")
@@ -53,13 +54,15 @@ export function parsePs(text) {
   return { threads, procs };
 }
 // two listings as one, the later one first: ps before the capture and after it (first run: 310 to 357 threads that ended before
-// the one ps after it were unknown in every trace, most of them the sampler's own short processes)
+// the one ps after it were unknown in every trace, most of them the sampler's own short processes). A thread only the listing
+// before names is marked old: that listing is taken as the helper arms, up to the wait for the step (minutes) before the capture,
+// so its tid may have been given to a new thread since; the reducer takes an old entry only where the trace agrees (the L5 and
+// M5 review: the thread's name in the trace is the one ps gave, and its tgid, when the trace has one, the same pid)
 export function mergePs(before, after) {
   if (!before) return after || null;
-  if (!after) return before;
-  const threads = new Map(before.threads), procs = new Map(before.procs);
-  for (const [k, v] of after.threads) threads.set(k, v);
-  for (const [k, v] of after.procs) procs.set(k, v);
+  const threads = new Map(), procs = new Map(before.procs);
+  for (const [k, v] of before.threads) threads.set(k, Object.assign({}, v, { old: true }));
+  if (after) { for (const [k, v] of after.threads) threads.set(k, v); for (const [k, v] of after.procs) procs.set(k, v); }
   return { threads, procs };
 }
 
@@ -155,7 +158,8 @@ const ST = { R: 0, W: 1, S: 2, D: 3 };
 export function systraceReducer({ cpus = 0, policies = [] } = {}) {
   const T = new Map();
   const cpu = [];                       // per CPU: { tid, since } (tid 0: idle)
-  const cN = [], cF = [], cL = [];      // per CPU: its events, its first and its last (µs): where its buffer began and stopped
+  const cN = [], cF = [], cL = [], cG = [];   // per CPU: its events, its first and its last (µs): where its buffer began and stopped;
+  // and its longest stretch without an event between them (a tickless CPU is quiet for a while as often as it likes)
   let first = null, last = 0, events = 0, lost = 0, late = 0, sync = null, seen = new Set(), maxCpu = cpus - 1, header = null, samplerPid = 0;
   const kinds = new Map(), zones = new Map();
   // the states the threads left, in the order they ended: thread, state, start and end (µs from the first line), a D sleep's
@@ -223,7 +227,7 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
     if (ts > last) last = ts; else if (ts < last - 1000) late++;
     if (c > maxCpu) maxCpu = c;
     events++;
-    cN[c] = (cN[c] || 0) + 1; if (cF[c] == null) cF[c] = ts; if (!(cL[c] >= ts)) cL[c] = ts;
+    cN[c] = (cN[c] || 0) + 1; if (cF[c] == null) cF[c] = ts; if (!(cL[c] >= ts)) { if (cL[c] != null && ts - cL[c] > (cG[c] || 0)) cG[c] = ts - cL[c]; cL[c] = ts; }
     const kd = evKind(ev); kinds.set(kd, (kinds.get(kd) || 0) + 1);
     seen.add(ev);
     const htid = +m[2];
@@ -356,15 +360,23 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
     // nothing more, and a thread switched in there before shows running, one woken for it runnable, to the trace's end; a ring
     // would lose each CPU's start instead). The busy CPUs, those with at least BUSY_SHARE of the busiest one's events (a full
     // buffer holds about as many), are whole from their first event to their last; the figures keep to where all of them are,
-    // when that cuts more than CUT_MIN off either end
+    // when that cuts more than CUT_MIN off either end. A busy CPU counts as full (or as begun late) only when its silence at that
+    // end is also more than QUIET_X times its longest quiet stretch in between (the L5 and M5 review: a busy tickless CPU merely
+    // idle for the last 50 ms was taken for a full buffer, and every figure lost the tail); one quiet no longer than it had been
+    // before is idle, said, and nothing is cut for it
     let busyMax = 0;
     for (let c = 0; c < cN.length; c++) if (cN[c] > busyMax) busyMax = cN[c];
     let begin = first, end = last, endCpu = -1, beginCpu = -1;
+    const quiet = [];
     for (let c = 0; c < cN.length; c++) {
       if (!(cN[c] >= busyMax * BUSY_SHARE)) continue;
-      if (cL[c] < end) { end = cL[c]; endCpu = c; }
-      if (cF[c] > begin) { begin = cF[c]; beginCpu = c; }
+      const gEnd = last - cL[c], gBegin = cF[c] - first, gIn = cG[c] || 0;
+      if (gEnd > CUT_MIN && gEnd <= QUIET_X * gIn) quiet.push('CPU ' + c + ' has no events in the last ' + Math.round(gEnd / 1e4) / 100 + ' s, no more than ' + QUIET_X + ' times its longest quiet stretch before (' + Math.round(gIn / 100) / 10 + ' ms): taken as idle, not a full buffer');
+      else if (cL[c] < end) { end = cL[c]; endCpu = c; }
+      if (gBegin > CUT_MIN && gBegin <= QUIET_X * gIn) quiet.push('CPU ' + c + "'s events begin " + Math.round(gBegin / 1e4) / 100 + ' s in, no more than ' + QUIET_X + ' times its longest quiet stretch after (' + Math.round(gIn / 100) / 10 + ' ms): taken as idle, nothing cut');
+      else if (cF[c] > begin) { begin = cF[c]; beginCpu = c; }
     }
+    notes.push(...quiet);
     if (last - end <= CUT_MIN) { end = last; endCpu = -1; }
     if (begin - first <= CUT_MIN) { begin = first; beginCpu = -1; }
     if (end - begin < 2 * CUT_MIN) { begin = first; end = last; endCpu = beginCpu = -1; notes.push('no stretch in which every busy CPU recorded: nothing cut'); }
@@ -385,7 +397,12 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
     }
     // the processes and threads by label
     const P = ps || { threads: new Map(), procs: new Map() };
-    const pidOf = (t, depth = 0) => { const e = P.threads.get(t.tid); if (e) return e.pid; if (t.tgid) return t.tgid; const m = t.mate && depth < 8 ? T.get(t.mate) : null; return m ? pidOf(m, depth + 1) : 0; };
+    // (a ps entry the trace contradicts is not taken: its tgid, when the trace has one, another pid; or, for an entry only the
+    // listing before the wait names (old, mergePs), its name another: a tid given to a new thread since)
+    const psFits = (t, e) => (t.tgid ? t.tgid === e.pid : !e.old || !t.comm || !e.comm || t.comm === e.comm);
+    let psOff = 0;
+    const pidOf = (t, depth = 0) => { const e = P.threads.get(t.tid); if (e && psFits(t, e)) return e.pid; if (t.tgid) return t.tgid; const m = t.mate && depth < 8 ? T.get(t.mate) : null; return m ? pidOf(m, depth + 1) : 0; };
+    for (const t of T.values()) { const e = P.threads.get(t.tid); if (e && !psFits(t, e) && (t.run || t.wait)) psOff++; }
     const procOf = (t) => { const pid = pidOf(t); return pid ? Object.assign({ pid }, P.procs.get(pid) || {}) : null; };
     // (a thread whose process neither listing names: this helper's sampler's (its shell's pid said in its first line), a thread
     // of or a process made by a task the trace saw make it (task_newtask), its process's first thread's; else 'unknown')
@@ -575,6 +592,7 @@ export function systraceReducer({ cpus = 0, policies = [] } = {}) {
     if (lost) notes.push('the kernel lost ' + lost + ' events (its buffer filled): the busy times are low by that much');
     if (sFull) notes.push('over ' + ST_MAX + ' thread states: the later ones are left out of the figures, the windows and the long frames');
     if (unkN) notes.push(unkN + ' threads (' + ms(unkMs) + ' ms busy) of processes neither ps listing names nor the trace saw made: unknown');
+    if (psOff) notes.push(psOff + ' threads whose ps entry the trace contradicts (another tgid, or another name in the listing from before the wait): that entry not taken');
     if (samplerPid) notes.push("this helper's sampler (its shell and the short processes it starts) is in adb shell");
     const out = {
       sec: sec || Math.round((last - first) / 1e5) / 10, span: ms(span), events, lost, cpus: ncpu, policies: policiesOut, cut,

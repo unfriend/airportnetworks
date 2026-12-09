@@ -106,7 +106,7 @@ const line = (t, body, tag = 'VrApi') => (t / 1000).toFixed(3).padStart(15, ' ')
 // nothing held), old (Android 10, a Quest 2's older build: no cmd wifi status, no set_dnd, no set-mode), wifi ({ ssid, rssi,
 // mbps, mhz } or 'off'), freeKB, front ('browser', 'shell' or an app's package), browser (Quest Browser's versionName or ''
 // when not installed), cam ('granted', 'denied' or 'none': not asked for), guardian (debug.oculus.guardian_pause), noatrace,
-// atraceExit (atrace -t's exit code), zen, timeout, saver (their first values), vol, volMax (the media volume and its range's top, 5 of 15 unless said), muted,
+// atraceExit (atrace -t's exit code), atraceMaxKB (an atrace -b over it refused at once, exit 1, its words naming SECRET), zen, timeout, saver (their first values), vol, volMax (the media volume and its range's top, 5 of 15 unless said), muted,
 // novol (a build that answers neither the volume command nor dumpsys audio). S: what a command changed (saved by save()): zen,
 // timeout, saver, vol, muted, cam, prox, proxBoot. An old build has no `cmd media_session`, only `media volume`, and dumpsys
 // audio's older "Mute count". The system trace's text, the kgsl sampler's lines and ps come from $SHIM_DIR/systrace.txt, kgsl.txt and ps.txt
@@ -204,6 +204,8 @@ async function careReply(a, D, S, save) {
   if (a[1] === 'atrace' && a[2] === '-t') {
     fs.appendFileSync(path.join(dir, 'atrace.log'), JSON.stringify(a.slice(1)) + '\n');
     fs.writeFileSync(path.join(dir, 'ps.phase'), 'after');
+    // (atraceMaxKB: a buffer the headset will not give, refused at once with nothing traced, its words naming an app's package)
+    if (D.atraceMaxKB && a[4] === '-b' && +a[5] > D.atraceMaxKB) { process.stderr.write('atrace: error setting buffer_size_kb for ' + SECRET + ': Cannot allocate memory\n'); return done('', 1); }
     await new Promise((r) => setTimeout(r, Math.min(2, +a[3] || 1) * 1000));
     return done(file('systrace.txt') || 'capturing trace... done\nTRACE:\n', D.atraceExit || 0);   // (atraceExit: an atrace that ends with an error)
   }

@@ -287,33 +287,36 @@ page job's measured step, as `--trace`, but with the 25 s wait put before the st
 phone's refuses it). For plan row M5, which asks what else runs on the headset while a frame is slow. First run on a
 Quest 3 on 9 December 2026 (18 traces; what it answered and changed: SPEC 38.7). A build may lack categories or the GPU's
 files, and the step then says so in its notes or fails with a clear line (*this headset has no atrace that lists its
-categories (...)*).
+categories (not found, exit 127)*). atrace's and the shell's own words on a failure are printed on this computer's console
+only, never sent: the record says a fixed word from the exit code.
 
 `step=` counts from 0, as the page job's steps do in the record; the helper says each step both ways (*waiting for job <id>
 to reach step 6 (step=5; at most 170 s, its time in the queue included)*), and `send systrace --to adb job=<id> step=<i>`
 names the step before anything is captured (*step=5 is job <id>'s step 6 of 6: measure 10 s*). The helper waits for the
-step as long as its own job's limit leaves after the capture (60 to 900 s; about 3 minutes for a 10 s capture in the default 300 s), the page job's
-time in the queue included.
+step as long as its own job's limit leaves after the capture (at most 900 s, at least 60 s where the limit allows it; about
+3 minutes for a 10 s capture in the default 300 s), the page job's time in the queue included. `run --systrace` puts its
+wait in after cutting the plan into jobs, so a plan of more than 20 pictures keeps the wait in the job with the measure.
 
 Nothing is installed on the headset: only what Android gives. Armed first (so the capture starts within the half second
 the helper polls the page job's progress): `atrace --list_categories` (the categories asked are `sched`, `freq`,
 `thermal`, `memreclaim`, those the headset lists; `sched` is needed; no `gfx` since the first run), which of the GPU's
 kgsl files exist (`/sys/class/kgsl/kgsl-3d0`: `gpubusy`, `gpu_busy_percentage`, `gpuclk`), the CPU clusters
 (`cpufreq/policy*`), the heat and `ps -A -T` (which thread is whose). Then `atrace -t <sec> -b <buffer>` (1.2 MB a second,
-4 to 16 MB a CPU: 12 MB for 10 s on a Quest 3) with a small shell loop beside it that says its own pid, then reads the kgsl
+4 to 16 MB a CPU: 12 MB for 10 s on a Quest 3; a buffer refused at once is asked again at 5 MB, said) with a small shell loop beside it that says its own pid, then reads the kgsl
 files about every 100 ms against `/proc/uptime` (atrace's own clock: on the first run every 10 ms window had a sample) and
 ends by itself 3 s after the capture; its own load (about 10 short `sleep` processes a second) shows as *adb shell* and is
 said in the notes. An atrace that does not end by itself (cut by the timeout or an error, or the helper stopped meanwhile)
 is followed by `atrace --async_stop` on the headset, its output thrown away there, so tracing and its buffer do not stay
-on. After it, `ps -A -T` again (a thread that ended during the capture is still named from the listing before, or by the
-task that made it) and the heat again. Its text is reduced on this computer as it streams, and only the reduction goes to
+on. After it, `ps -A -T` again (a thread that ended during the capture is still named from the listing before, where the
+trace agrees with it, or by the task that made it) and the heat again. Its text is reduced on this computer as it streams, and only the reduction goes to
 the relay.
 
 atrace keeps no ring: a CPU whose buffer fills records nothing more (on the first run each CPU's 5 MB filled, the busiest
 about 5 s into 10, and every figure after it was a ghost: threads shown running or runnable for seconds, frames over
 20 ms by the dozen). The reduction keeps to the stretch in which every busy CPU recorded and says where it stopped (*CPU
 3's trace buffer filled 5 s into the 10 s trace ...: every figure stops there*), with each CPU's events and the kinds of
-event that fill the buffer. It gives:
+event that fill the buffer; a busy CPU quiet at the end no longer than it had been quiet before is idle, not full, and
+nothing is cut for it (said). It gives:
 
 - per process and per thread: busy time, longest run, runs, time runnable but waiting for a CPU, the longest such wait,
   time blocked in D sleep;

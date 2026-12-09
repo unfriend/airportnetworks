@@ -17,7 +17,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, cfgRead, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY,
-  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY } from './adb.mjs';
+  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, sysWaitS, exitWord } from './adb.mjs';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine } from '../cmd/show.mjs';
 import { parseMdns, mdnsHas, parseVolume, PF_REFUSED } from './fleet.mjs';
@@ -1154,6 +1154,32 @@ try {
         /\| 3 \| \d+ \| 1 \| [\d.]+ \|/.test(md) && /Events by kind \(what fills the buffer\): sched_switch \d+/.test(md) && /the buffers held \d+ of \d+ written/.test(md) && /The GPU's kgsl files read: gpu_busy_percentage, gpuclk\./.test(md),
         'show: the cut, each CPU\'s events, the kinds and the buffer, the kgsl files read', md.slice(0, 1600));
     }
+    {
+      // (the L5 and M5 review: the cut's rule. Two busy CPUs, a thread switched in and out every millisecond on each; CPU 1 quiet for
+      // the last 100 ms of a 2 s trace after a 200 ms quiet stretch in the middle (a tickless CPU, idle: nothing cut, said), or
+      // stopping 600 ms before the end with no quiet stretch before (a full buffer: cut there))
+      const TG = { 102: 1200 };   // (the trace's tgid column: only for thread 102)
+      const sw = (ms, c, p, n) => `${(p ? 'w' + p : '<idle>').padStart(16)}-${p} (${TG[p] || '-----'}) [00${c}] d..2 ${(ms / 1000).toFixed(6)}: sched_switch: prev_comm=${p ? 'w' + p : 'swapper/' + c} prev_pid=${p} prev_prio=120 prev_state=${p ? 'S' : 'R'} ==> next_comm=${n ? 'w' + n : 'swapper/' + c} next_pid=${n} next_prio=120`;
+      const two = (keep1) => { const ev = []; for (let t = 1000; t < 3000; t++) { ev.push([t, sw(t, 0, 0, 100)], [t + 0.5, sw(t + 0.5, 0, 100, 0)]); if (keep1(t)) ev.push([t + 0.2, sw(t + 0.2, 1, 0, 101)], [t + 0.7, sw(t + 0.7, 1, 101, 0)]); }
+        const r = systraceReducer({ cpus: 2 }); for (const [, l] of ev.sort((x, y) => x[0] - y[0])) r.feedLine(l); return r.finish({ sec: 2 }); };
+      const qo = two((t) => t < 2900 && (t < 1500 || t >= 1700)), qn = qo.notes.join('\n');
+      const fo2 = two((t) => t < 2400), fn2 = fo2.notes.join('\n');
+      ok(qo.cut === null && qo.span >= 1999 && /CPU 1 has no events in the last 0\.1 s, no more than 4 times its longest quiet stretch before \(200\.\d ms\): taken as idle, not a full buffer/.test(qn) && !/buffer filled/.test(qn) &&
+        fo2.cut && fo2.cut.end === 1 && Math.abs(fo2.cut.to - 1399.7) < 0.2 && /CPU 1's trace buffer filled 1\.4 s into the 2 s trace/.test(fn2),
+        'a busy CPU quiet at the end no longer than it was quiet before: idle, nothing cut, said; one that stops 600 ms early with no quiet stretch before: a full buffer, cut there', JSON.stringify([qo.cut, qo.span, fo2.cut]) + '\n' + qn + '\n' + fn2);
+      // (a tid in the ps from before the wait only, given to a new thread since (another name in the trace, no tgid column): that
+      // entry is not taken; the same tid and name: taken; the trace's tgid wins over a listing, even the one after)
+      const pb = parsePs(['USER PID PPID TID NAME CMD', 'u0_i9 6000 700 6000 com.oculus.browser:sandboxed_process9 CrRendererMain', 'u0_i9 6000 700 101 com.oculus.browser:sandboxed_process9 Chrome_ChildIOT',
+        'system 1200 700 100 system_server w100'].join('\n'));
+      const mp = mergePs(pb, parsePs('USER PID PPID TID NAME CMD\nsystem 1200 700 1200 system_server system_server\nu0_i9 6000 700 102 com.oculus.browser:sandboxed_process9 w102\n'));
+      const rr2 = systraceReducer({ cpus: 2 }), ev2 = [];
+      for (let t = 1000; t < 1300; t++) ev2.push([t, sw(t, 0, 0, 100)], [t + 0.4, sw(t + 0.4, 0, 100, 102)], [t + 0.6, sw(t + 0.6, 0, 102, 0)], [t + 0.2, sw(t + 0.2, 1, 0, 101)], [t + 0.7, sw(t + 0.7, 1, 101, 0)]);
+      for (const [, l] of ev2.sort((x, y) => x[0] - y[0])) rr2.feedLine(l);
+      const mo = rr2.finish({ ps: mp }), MP = Object.fromEntries(mo.procs.rows.map((r) => [r[0], r[3]]));
+      ok(mp.threads.get(101).old === true && !mp.threads.get(1200).old && !mp.threads.get(102).old && JSON.stringify(MP) === JSON.stringify({ system_server: 2, unknown: 1 }) &&
+        /2 threads whose ps entry the trace contradicts \(another tgid, or another name in the listing from before the wait\): that entry not taken/.test(mo.notes.join()),
+        'a tid only the ps before the wait names, its name in the trace another (w101, not Chrome_ChildIOT): not taken as the browser\'s (unknown), said; one whose name agrees (w100): taken; the trace\'s tgid (1200) over the ps after\'s pid (6000): system_server', JSON.stringify([mo.procs.rows, mo.notes]));
+    }
     ok(/^## System trace \(step 1\): 2 s/.test(systraceMd(o, 0)) && /\| app \| other \| 1745 \|/.test(systraceMd(o, 0)) && /Frames over 20 ms/.test(systraceMd(o, 0)) && /Windows around the 50 ms frame/.test(systraceMd(o, 0)),
       'show: the tables (processes, threads, the long frames, the windows around them)', systraceMd(o, 0).slice(0, 800));
 
@@ -1172,7 +1198,7 @@ try {
     await sleep(1500);
     const L0 = adbCmds(nA);
     ok(!L0.some((l) => /atrace -t/.test(l)) && L0.some((l) => /shell atrace --list_categories/.test(l)) && L0.some((l) => /shell ls \/sys\/class\/kgsl\/kgsl-3d0/.test(l)) && L0.some((l) => /shell ps -A -T/.test(l)) &&
-      /waiting for job \S+ to reach step 2 \(step=1; at most \d+ s, its time in the queue included\)/.test(w.out), 'nothing captured before the step (the processes listed before it); the wait says the step both ways and counts the page job\'s time in the queue', L0.join('\n') + '\n' + w.out);
+      /waiting for job \S+ to reach step 2 \(step=1; at most 178 s, its time in the queue included\)/.test(w.out), 'nothing captured before the step (the processes listed before it); the wait says the step both ways and counts the page job\'s time in the queue', L0.join('\n') + '\n' + w.out);
     await api('/api/bench/jobs/' + pj.id + '/progress', { hs: HS, step: 1, of: 2, note: 'measure' });
     ok(await until(() => /^(done|failed)$/.test(jobs.get(sj.id).state), 40000), 'the system trace job ends', w.out);
     await w.done;
@@ -1208,7 +1234,8 @@ try {
     setNet({ care: { noatrace: true } });
     const nj = await api('/api/bench/jobs', { v: 1, label: 'no atrace', to: 'adb', steps: [{ cmd: 'systrace', sec: 1 }] });
     await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
-    ok(jobs.get(nj.id).state === 'failed' && /this headset has no atrace that lists its categories \(\/system\/bin\/sh: atrace: inaccessible or not found\)/.test(jobs.get(nj.id).why), 'a build without atrace: the step fails with a clear line', jobs.get(nj.id).why);
+    ok(jobs.get(nj.id).state === 'failed' && /this headset has no atrace that lists its categories \(not found, exit 127\)$/.test(jobs.get(nj.id).why),
+      'a build without atrace: the step fails with a clear line, in fixed words (the shell\'s own words on this computer\'s console only)', jobs.get(nj.id).why);
     // (L5 review: an atrace that does not end by itself: tracing stopped on the headset afterwards, said)
     setNet({ care: { atraceExit: 1 } });
     const ej = await api('/api/bench/jobs', { v: 1, label: 'atrace ends in an error', to: 'adb', steps: [{ cmd: 'systrace', sec: 1 }] });
@@ -1216,7 +1243,23 @@ try {
     const eo = (jobs.get(ej.id).result && jobs.get(ej.id).result.steps[0].out) || {}, alog = fs.readFileSync(path.join(RUN, 'atrace.log'), 'utf8').trim().split('\n');
     ok(jobs.get(ej.id).state === 'done' && /atrace did not end by itself: stopped afterwards \(atrace --async_stop\)/.test(eo.notes || '') && alog[alog.length - 1] === JSON.stringify(['atrace', '--async_stop']),
       'an atrace that ends in an error: its events kept, tracing stopped on the headset (atrace --async_stop), said in the notes', (eo.notes || '') + '\n' + alog.slice(-2).join('\n'));
+    // (the L5 and M5 review: a buffer the headset refuses at once, nothing traced: asked again at 5120 KB, said in fixed words; atrace's
+    // own words, which here name an app's package, only on this computer's console)
+    setNet({ care: { atraceMaxKB: 5120 } });
+    const bj = await api('/api/bench/jobs', { v: 1, label: 'atrace refuses the buffer', to: 'adb', steps: [{ cmd: 'systrace', sec: 10 }] });
+    const bwr = await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+    const B = jobs.get(bj.id), bo = (B.result && B.result.steps[0] && B.result.steps[0].out) || {}, blog = fs.readFileSync(path.join(RUN, 'atrace.log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((x) => x[1] === '-t').slice(-2);
+    ok(B.state === 'done' && blog.length === 2 && blog[0][4] === '12288' && blog[1][4] === '5120' && bo.bufKB === 5120 && /atrace refused a 12288 KB buffer a CPU \(exit 1\): asked again with 5120 KB/.test(bo.notes || '') &&
+      !/secret|Cannot allocate/i.test(JSON.stringify(B)) && /atrace -b 12288 said \(on this computer only, never sent\): atrace: error setting buffer_size_kb for com\.secret\.other/.test(bwr.out),
+      'a 12 MB buffer refused at once (10 s on eight CPUs): asked again with 5120 KB, the record\'s note in fixed words (exit 1), atrace\'s own words (an app\'s name) on this computer\'s console only', JSON.stringify(blog) + '\n' + (bo.notes || '') + '\n' + (B.why || ''));
     setNet({});
+    // (the wait for the step, sysWaitS: the job's limit less the capture and 120 s, at least 60 s where the limit allows, never past
+    // the limit less the capture, at least 5 s; and atrace's failures in fixed words)
+    ok(sysWaitS(300, 30) === 150 && sysWaitS(300, 2) === 178 && sysWaitS(undefined, 10) === 170 && sysWaitS(60, 10) === 50 && sysWaitS(200, 10) === 70 && sysWaitS(1, 30) === 5 && sysWaitS(3600, 10) === 900 &&
+      exitWord({ ok: false, code: 127, err: '/system/bin/sh: atrace: inaccessible or not found' }) === 'not found, exit 127' && exitWord({ ok: false, code: 1, err: 'com.secret.other' }) === 'exit 1' &&
+      exitWord({ ok: false, late: true, err: 'no end within 100 s' }) === 'no end within 100 s' && exitWord({ ok: false, killed: true, code: null, err: 'x' }) === 'no end in time' && exitWord(null) === 'no answer',
+      'the wait for the step at limits 300 (sec 30: 150 s; sec 2: 178 s), 60 (50 s, not past the limit), 1 (5 s); a failure\'s fixed words (never its text)',
+      JSON.stringify([sysWaitS(300, 30), sysWaitS(300, 2), sysWaitS(60, 10), sysWaitS(200, 10), sysWaitS(1, 30)]));
     // (L5 review: a job id of another shape names no file and reaches no path: left alone)
     ok(JOB_ID.test('20261209-121500-ab12') && !JOB_ID.test('../../x') && !JOB_ID.test('20261209-121500-ab12/../x') && !JOB_ID.test(''), "a job id: the relay's shape only");
     jobs.set('../evil', { id: '../evil', state: 'queued', to: 'adb', at: Date.now(), steps: [{ cmd: 'systrace', sec: 1 }] });

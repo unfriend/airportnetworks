@@ -811,13 +811,16 @@ if (cmd === 'status') {
   const ex = expectOf(plan.steps);
   if (ex) { plan.expect = ex; roomFor(plan, ex); }
   // (a job holds at most 20 pictures: a plan asking for more goes as several jobs, cut before an open step, in order)
-  // (--trace: the wait put before the traced step, in the first job of the plan that has one: its page part first)
   if (O.trace && O.systrace) die('Usage: --trace or --systrace, one at a time');
-  if (O.trace || O.systrace) { if (Array.isArray(page) && page.some(TRACED)) page.splice(0, page.length, ...traceGate(page, !!O.systrace)); else if ((plan.steps || []).some(TRACED)) plan.steps = traceGate(plan.steps, !!O.systrace); }
   // (SPEC 32.5: cut after a reload in the middle too, the part after it held; a plan with room steps only there; SPEC 8:
   // at most 200 steps a job too, 7 December 2026)
   const pj = planJobs(plan, page);
   if (pj.error) die(pj.error);
+  // (--trace: the wait put before the traced step, in the first job of the plan that has one, its page part first. After the
+  // cut, not before (the L5 and M5 review, 9 December 2026): --systrace's wait goes before the open that leads into the
+  // measure, and a cut there ended one job with the wait and began the next with the open, so postTrace found no gate in the
+  // measured job and the helper was armed as the measure began. A job of 200 steps with the wait is refused below, as any)
+  if (O.trace || O.systrace) { const tj = pj.jobs.find(j => (j.body.steps || []).some(TRACED)); if (tj) tj.body.steps = traceGate(tj.body.steps, !!O.systrace); }
   const parts = pj.jobs.filter(j => !j.page), held = parts.some(j => j.after);
   if ((plan.steps || []).some(ROOMY) && onMain(RELAY)) die(NOMAIN);
   // (every job checked as the relay checks it, on the very body postJob sends, before anything is posted and in --dry: the
