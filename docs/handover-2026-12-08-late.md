@@ -196,3 +196,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   `.claude/worktrees/m2b-hitches`, from `ca59ed5c`). A Sonnet agent traces each on q3u (the owner's Quest 3, lent for the
   night, so q3x stays free for the studio baselines and the two-headset run), then an Opus builder fixes the small ones,
   a review and a fix round; one A/B round each on q3x after. Its jobs may be lost to a push; it sends them again.
+- 01:05: **headset-runs parts 32 to 36 written** (run `wf_1c9a959d-734`, a writer and a checker, nine numbers corrected):
+  32 L4's first run (15 of 16 sync points); 33 the top look's three heights; 34 q3x at the users' defaults after the
+  automatic-quality fix: no chapter 2 starts at 72 Hz any more (eight on v337), but three of 67 segments still end at 72 Hz
+  after one long frame at 32 to 42 % GPU (new row AQ2); 35 q2s (a note); 36 Network theory whole 8.42 ms against v338's
+  8.41, and the slider plan's sweep was **not aimed at the controls** (the generic `preset: sweep`), so the drag is not yet
+  shown on a headset: an aimed check next.

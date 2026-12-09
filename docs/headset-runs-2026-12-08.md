@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1225,3 +1225,141 @@ The budget step is the same as on v336 and v337: 22,016 KB uploaded, 0 programs.
 **The meme plan.** All 44 rows of part 28 were compared, and the two new ones. Every ordinary row is 8.33 to 8.39 ms, within 0.06 ms of v336 and v337. The rows with the most missed frames on v339: near 8.38 ms (7 missed, 22.58 worst; 3 and 4 before), time with labels 8.39 (4; 0 and 4 before), links 6 px 8.39 (4; 0 and 5), pictures x4 8.34 (3, 22.35 worst; 0 and 0), selected 8.36 (4, 32.06 worst; 0 and 1). The two new rows: selected with the card moved 8.34 ms, 0 missed; near, selected, ribbons, card moved 8.35 ms, 2 missed. **Look at the top**: 10.74 ms and 26 missed on v336, 13.54 on v337, **13.59 ms and 330 missed on v339**: the cost V1 brought (part 28) is unchanged by V2, and plan row V1b looks for it.
 
 **What it says.** V2 costs nothing a frame on q3x: every ordinary row of both plans is within 0.06 ms of v337 and v336, and moving the card costs nothing (8.34 and 8.35 ms, no redraw). The single long frames (32.06 ms in *selected*, 30.62 ms in *near selected, card moved*) are one or two frames in a 5 to 10 s stretch, as in parts 26 and 28, at the same means; one run each does not tell them from noise. The top look is V1's, not V2's. How the card, its grip and a shared move feel in a headset, and a second person moving it in a room, are untested.
+
+## 32. Several real headsets in one bench room: the first run (networks-v344, plan row L4)
+
+Plan row L4 (released in networks-v342; `tools/bench/SPEC.md` 37, plan `bench/plans/together.json`) puts two to four named bench headsets into one bench room the relay makes for them, the first one acting, the others seeing, and compares them at sync points. This is its first run on real headsets: group `g20261209-001753-2x5q`, **q3x** acting (job `20261209-001753-awou`, 50 steps) and **q3u** seeing (job `20261209-001753-gcq1`, 38 steps; q3u is the owner's Quest 3, lent for the night). Both asked 00:17:53 UTC, taken 0.4 s and 0.7 s later, done after 63.8 s and 63.5 s. Release networks-v344, studio build 8e80ea96 (the relay's scene test). Nobody wore either headset.
+
+The room formed in 212 ms (q3x waited 248 ms, q3u 41 ms). Sixteen sync points: **fifteen passed**; one failed, the studio move (below). The ones that carry numbers (the story is `hello`; `t` is story time in seconds, as each headset read it):
+
+| sync point | q3x (acts) | q3u (sees) | what was compared |
+|---|---|---|---|
+| joined | 1 listed, 1 heard, 1 drawn | 1 / 1 / 1 | each lists, hears and draws the other; head lines 7.3 and 7.2 a second |
+| in-story | t 0.48, state `9461b0da` | t 0.28, same state | one story, one circle (`all01`), playing |
+| seek-seen | t 20, paused | t 20.14, paused | seek to 20 s |
+| play-seen | t 24.18 | t 24.19 | played 3 s |
+| pause-seen | t 24.54 | t 24.68 | paused, 0.14 s apart |
+| explore-seen | state `3c1cb0a8` | state `3c1cb0a8` | explore mode and the rewiring at 0.3 the same |
+
+The longest wait at any point was 1.5 s, the studio move (`moved`: q3u waited 1,492 ms for q3x). Hands were sent at 14.4 to 15 lines a second on both.
+
+Frame time with the other in the room (10 s each; mean / p95 / worst ms, missed):
+
+| stretch | q3x | q3u |
+|---|---|---|
+| hello, explore | 8.35 / 9.33 / 15.07, 2 | 8.33 / 9.13 / 11.65, 0 |
+| studio | 8.34 / 9.19 / 11.05, 0 | 8.36 / 9.12 / 13.41, 4 |
+
+The headsets' own rows (VrApi, whole job): q3x 117.6 fps (lowest 73), GPU 42 %, CPU 39 %, 41 C; q3u 118.5 fps (lowest 84), GPU 41 %, CPU 36 %, 40 C. Both measured at 120 Hz (8.3 ms), so two headsets in one room cost no frame time.
+
+**Two faults**, both sent to a fix workflow (branch `fix-l4`, still running when this was written):
+
+- **The studio move did not run.** Step 39 (editing on) failed with *the headset panel shows no edit button*: on a real headset in a bench room the studio's headset panel offers no edit button (the test pages get the full menu, which is why the pretend-device tests never saw it). Step 40 then failed with *editing is off*, the actor named no item, and the `move-seen` point failed on both headsets (*item: the actor named no item it moved; state: no collab.state() to compare*). The room, the studio and the leave all worked.
+- **The device column read q3x at its idle 72 Hz** ("Quest 3, 72 Hz") although it measured at 120 Hz (8.35 ms, 117.6 fps); the report's device line is read before the job borrows its refresh rate. A reporting fault only.
+
+**What it says.** Two real Quest 3s agree on story, mode, play state and time to within 0.2 s through seek, play, pause and explore, and each draws the other. The run is to be repeated after the fix, then on all four headsets (the two Quest 2 are not officially supported: their results would be noted only). Untested: a worn headset's room (nobody wore either), sound, and the studio move on a real headset.
+
+## 33. The meme set's top look at three scene heights (networks-v344, plan row V1b)
+
+Parts 28 and 31 found the meme set's *top look* costing 13.5 ms on q3x in v337 and v339 against 10.74 ms in v336. Plan row V1b's question: is that the viewer's cost or the scene's height under the head? Job `20261209-002027-rkml` (plan `bench/plans/memes-top.json`, q3u, page `qt3r5nuh`, studio build 371e2fe3 as expected): asked 00:20:27 UTC, taken 0.4 s later, done after 70.2 s, 22 steps, `errs` 0. The same 22 draws and 35,000 points were measured three times, only the head's height moved by a script (the scene's root under the head: 4.24 m is where q3u's fixed view put it; 3.59 m was q3x's in v337 and v339; 4.04 m was v336's).
+
+| scene under the head | mean / p95 / worst ms | missed | VrApi fps, GPU % | where it was seen before |
+|---|---|---:|---|---|
+| 4.24 m (q3u's view) | 8.85 / 10.46 / 14.46 | 11 | 113, 97 % | |
+| 3.59 m | 13.24 / 14.77 / 15.94 | 304 | 80.3, 98 % | v337 on q3x: 13.57 and 13.54 ms (rerun); v339: 13.59 ms |
+| 4.04 m | 10.51 / 12.34 / 13.53 | 12 | 91.8, 98 % | v336 on q3x: 10.74 ms |
+
+The plain look before the top look measured 8.34 ms, 0 missed (GPU 59 %). The headset's GPU is near its limit at all three heights (97 to 99 %), so the percentage does not tell them apart; the frame rate does.
+
+**What it says.** The scene's height under the head, not the viewer, decides it: the same draws cost 8.85, 10.51 or 13.24 ms as the scene sinks from 4.24 to 3.59 m under the head, and the numbers sit on the old q3x ones (10.74 at 4.04 m, 13.5 at 3.59 m). So parts 28 and 31 compared three runs of one view at different heights, and the *viewer's cost* was not the finding. Consequence: plan row V1c (the bench's fixed view also fixes the studio's floor, so every bench job sees a studio scene 1.6 m under the head), building on branch `bench-floor` since 00:34; every studio baseline moves once after it. Chart: `memes-top-heights.png`. The three pictures were not looked at; a worn headset's real heights are untested.
+
+## 34. q3x at the users' defaults again, after the automatic-quality fix (networks-v344, plan row AQ)
+
+Part 29 found q3x at the users' defaults (automatic quality on, 90 Hz) stepping stories down to 72 Hz on single stalls at 30 to 42 % GPU. Release v340 changed that (the automatic-quality fix, plan row AQ: a story's load is not judged until its frame loop has run 3 s and 2.5 s after a moment such as a seek or a mode change; a window with one or two late frames is a hitch counted as clean; a step down soon after a moment is soft; the hold after a failed step up is per scene). The same plan (`with` occl off, auto true, hz 90) ran on networks-v344, nobody wearing q3x (page `zxtw6v8v`). The question: does the Quest 3 still step stories down on single hitches at low GPU?
+
+| job | what | steps | state |
+|---|---|---:|---|
+| `20261209-002023-w5e0` | page part | 4 | done, 6.0 s, asked 00:20:23 UTC |
+| `20261209-002024-a3kt` | part 1 of 2, airports to robots | 199 | done, 1,457 s, taken 6.2 s after asking (00:20:24) |
+| `20261209-002025-rnut` | part 2 of 2, tutorial, crowds, studio | 27 | done, 161 s, taken 1,463 s after asking (about 00:44:48) |
+
+Part 29's v337 jobs: page part lost, 199 steps 1,385 s, 27 steps 158 s. Every row is *not comparable* with the bench's usual (automatic quality on). All studio expected-build checks held and `errs` was 0 in every step. No measuring step failed; three picture steps of part 1 did (step 44: the relay answered 502; steps 94 and 104: timed out after 35 s), so those pictures are missing. Whole-job VrApi: part 1 88.5 fps (lowest 8), GPU 48 %, CPU 31 %, 42 C (v337: 86.9, 45 %); part 2 88.4 fps (lowest 45), GPU 39 % (v337: 86.1, 38 %); page part 78.5 fps (lowest 60), GPU 33 %. The lows are story opens.
+
+Where a level above 90 Hz showed (the report's `q` is the level at the end of a segment, `q0` at its start; `r` is the refresh rate at 72 Hz; every other segment ended at level 0 and 90 Hz, 11.1 ms):
+
+| story and segment | v337 (part 29) | v344 |
+|---|---|---|
+| nmd, explore (rays) | 90 Hz, 11.11 ms | **0r, 72 Hz**: 13.23 / 14.78 / 64.29 ms, 5 missed; VrApi GPU 42 % |
+| ovary, chapter 2 | 0r, 13.93 ms | **0r**: 12.92 / 14.42 / 31.34, 5 missed; GPU 32 % |
+| ovary, into (the start of the next chapter) | 0r, 13.89 ms | started 0r, **back at 90 Hz**: 13.24 / 14.50 / 17.21, 1 missed |
+| ovary, explore | 0r, 13.89 ms | **90 Hz, 11.11 ms**, GPU 45 % |
+| micro, explore | 0r, 13.89 ms | 90 Hz, 11.15 ms (22.48 worst, 3 missed), level 0 |
+| cdk5, into (the start of the next chapter) | 90 Hz | **0r**: 11.62 / 14.10 / 30.90, 2 missed; GPU 41 % |
+| the studio (bliss-xp, edit move) | 0r, 13.89 and 13.60 ms | 90 Hz: 11.11 ms and 11.22 / 12.62 / 35.88, 6 missed |
+| crowds, chapter 1 (part 2) | | started 0r, back at 90 Hz, 11.77 ms, 3 missed |
+
+Eight stories began chapter 2 at 72 Hz in v337 (lbi, nmd, endo, pet, micro, pass, exposome, ppicell); in v344 none did (only the ovary's "into" segment and crowds' chapter 1 began at 72 Hz). Chapter-2 means: every story but ovary is 11.11 to 11.17 ms (v337: lbi 11.72, nmd 12.05, endo 12.33, pet 11.99, micro 12.6, pass 12.6, exposome 12.67, ppicell 12.28 ms). Heavy scenes held 90 Hz at level 0 as before: airports 85 % GPU in explore, endo 78 %, exposome 77 % and 55 %. The chart's table (rows by story place: 2 lbi, 3 nmd, 4 endo, 5 pet, 6 micro, 7 ovary, 8 qubits, 9 mutation, 10 topo, 11 pass, 12 soil, 13 cdk5, 14 exposome, 15 proteins, 16 spatial, 17 ppicell, 18 flock, 19 robots) also shows the single long frames are still there and not from the ladder: micro's chapter 2 55.49 ms (v337: 69.61), 5 missed, no step down; proteins' 43.93 ms; the next-chapter starts of mutation (40.58 ms, 7 missed) and lbi (31.08 ms, 6 missed).
+
+**What it says.** The fix works for most of it: where v337 left the ovary at 72 Hz through its whole story and micro and the studio at 72 Hz, v344 brings the ovary and studio back to 90 Hz, no chapter 2 starts at 72 Hz, and all the sustained chapter-2 means drop to 11.1 ms. But **a Quest 3 at the users' defaults still steps down on single hitches at low GPU**: nmd's explore (one 64 ms frame, GPU 42 %), the ovary's chapter 2 (GPU 32 %) and cdk5 (GPU 41 %) each ended in 72 Hz. It is one pass each, so it is not a rate. Untested: how a stepped-down level looks, and whether a worn headset hitches in the same places (nobody wore q3x; the pictures were not looked at). Charts (v337 blue, v344 orange): `aq-q3x-v337-v344-p1.png`, `aq-q3x-v337-v344-p2.png`.
+
+## 35. q2s at the users' defaults on networks-v344 (a note: the Quest 2 is not officially supported)
+
+The Quest 2 is not officially supported (the owner, 8 December 2026): these numbers are noted, not a fault to fix, and no story is cut back for them. The same plan as part 34 ran on q2s (page `f0xb79lm`, automatic quality on, 90 Hz, nobody wearing it) beside part 27's q2s run (v336, and the last part on v337).
+
+| job | what | steps | state |
+|---|---|---:|---|
+| `20261209-001759-et2r` | page part | 4 | done, 6.1 s, asked 00:17:59 UTC |
+| `20261209-001800-845t` | part 1 of 2 | 199 | done, 1,540 s, taken 6.1 s after asking |
+| `20261209-001801-7xz1` | part 2 of 2 | 27 | done, 159 s, taken 1,545 s after asking (about 00:43:46) |
+
+Part 27's q2s jobs: `20261208-202806-bb22`, `20261208-202807-7xeq`, `20261208-202808-13fd`. Whole-job VrApi: part 1 84.5 fps (lowest 4), GPU 66 %, CPU 28 %, 38.2 C; part 2 81 fps (lowest 10), GPU 57 %; page part 71.5 fps, GPU 49 %. Unlike part 27 (where a v337 push broke the studio steps), **the studio ran** (build 371e2fe3).
+
+Explore (`rays`) rows that ended at 72 Hz or above level 0, mean / p95 / worst ms, missed (GPU from the VrApi row):
+
+| story | v344 | level | part 27 (v336) |
+|---|---|---|---|
+| airports | 14.01 / 15.77 / 20.19, 0 (96 % GPU) | 0r | 72 Hz, 0r |
+| lbi | 13.88 / 14.13 / 14.74, 0 (46 %) | 0r | 90 Hz |
+| endo | 12.89 / 14.20 / 20.98, 1 (95 %) | 0r | 72 Hz, 2r |
+| pet | 13.88 / 14.13 / 14.47, 0 (54 %) | 0r | 90 Hz |
+| exposome (step 143) | 17.40 / 20.52 / 22.82, 19 (98 %) | 1r | 72 Hz, 2r then 3r, 30 missed |
+| proteins | 13.88 / 14.11 / 15.22, 0 (50 %) | 0r | 90 Hz |
+| spatial | 12.22 / 14.13 / 29.20, 2 (65 %) | 0r | 90 Hz |
+
+Ended explore at 90 Hz: nmd, micro, ovary (11.47 ms; it began the step at 72 Hz), qubits, mutation, topo, pass, soil, cdk5, ppicell (11.49 ms; also began at 72 Hz), flock, robots, the tutorial and crowds. The studio ran at 72 Hz: bliss-xp level 1r (13.96 ms), editing idle 0r (13.90), edit move 1r (14.06 / 14.62 / 52.69, 9 missed). Worst stalls: endo's "into" segment 112.89 ms (13 missed, level 0r), the ovary's chapter 2 99.11 ms (12 missed, level 1r) and its "into" 87.07 ms (10 missed). The other 1r levels: the exposome's two explore steps and the studio's two steps above. Three picture steps of part 1 timed out after 35 s (steps 74, 104, 114); no measuring step failed.
+
+**What it says.** About the same number of stories lose 90 Hz as in part 27 (seven rows against six), but the stories differ: the ovary, nmd and ppicell now end explore at 90 Hz, while lbi, pet, proteins and spatial, at 46 to 65 % GPU, step down; and the deepest level is 1r against 3r in v336, so the ladder stops sooner. airports, endo and the exposome are at 95 to 98 % GPU and have no room left. Untested: how any of it looks, and a worn Quest 2. Charts: `aq-q2s-v336-v344-p1.png`, `aq-q2s-v337-v344-p2.png`.
+
+## 36. Network theory on networks-v344: played whole, and its slider and switches pressed
+
+v341 described each control once (plan row F4: airports' two sliders and its switches now come from the shared field list `XDEF`) and v344 gave the templates narration as data (plan row F6; airports already had it). Two jobs on q3x (page `zxtw6v8v`, nobody wearing it).
+
+**(a) Played whole**, job `20261209-002032-d2sq` (`bench.mjs whole airports`): asked 00:20:32 UTC, taken 1,615.9 s later (about 00:47:28; it waited behind part 34's two long jobs), done after 245.6 s (about 00:51:34), 4 steps, release networks-v344, airports package a810a7ba, 233 s played, 190 s measured in 5 s slices; chapters counted from 0 as in part 30 (job `20261208-220400-xsxx`, networks-v338). Whole story: **8.42 ms mean**, 245 missed in 22,611 frames (1.29 a second), longest frame 54.47 ms (the last slice, from 230.82 s, the story's end). VrApi (step 3, the story): 119.2 fps (lowest 113), GPU 77 % (78 % in the whole-story table, 83 % in the last step), CPU 37 %, 42 C. The report's weakest chapter (counted from 1) is chapter 5, 83 s on, which is chapter 4 here: 8.47 ms, 2.2 missed a second, GPU 82 %. Part 30's: 8.41 ms, 207 missed in 22,645 frames (1.09 a second), longest 45.95 ms, GPU 77 %, CPU 36 %.
+
+| chapter | from s | measured s | mean ms | p95 | worst | missed (v338 in brackets) | missed/s |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 3.6 | 15 | 8.36 | 9.23 | 16.68 | 5 (14) | 0.33 |
+| 1 | 22.01 | 15 | 8.36 | 9.18 | 17.24 | 6 (6) | 0.40 |
+| 2 | 40.4 | 20 | 8.44 | 9.6 | 34.97 | 34 (17) | 1.70 |
+| 3 | 64.99 | 15 | 8.44 | 9.57 | 17.89 | 20 (29) | 1.33 |
+| 4 | 83.42 | 20 | 8.47 | 10.32 | 24.63 | 44 (37) | 2.20 |
+| 5 | 108.02 | 25 | 8.48 | 10.96 | 43.57 | 42 (37) | 1.68 |
+| 6 | 138.75 | 25 | 8.42 | 10.08 | 22.42 | 30 (21) | 1.20 |
+| 7 | 169.44 | 10 | 8.4 | 10 | 18.21 | 11 (7) | 1.10 |
+| 8 | 181.72 | 30 | 8.4 | 9.75 | 17.58 | 32 (30) | 1.07 |
+| 9 | 218.55 | 15 | 8.44 | 9.77 | 54.47 | 21 (9) | 1.40 |
+
+The worst slices: from 120.28 s (chapter 5) 8.72 ms, 16 missed, 43.57 ms (v338: from 120.2 s, 8.72 ms, 14 missed); chapter 4's start 8.5 ms, 15 missed, 24.63 ms; chapter 2's start (from 40.4 s) 33.12 ms, 5 missed (v338: 32.48 ms, 4); from 58.82 s 34.97 ms, 11 missed. The 45.95 ms first slice of v338 is 16.5 ms here, and chapter 3's 32.35 ms start slice is 17.3 ms.
+
+**What it says.** The means are the same to 0.01 ms (8.42 against 8.41) and the GPU the same, so each control described once and the narration as data cost nothing a frame in the story. The missed frames are somewhat more (1.29 against 1.09 a second, 245 against 207), and the longest frame is the story's last 15 s slice (54.47 ms) rather than its first; same device, one run each, inside what such runs differ by, but chapters 2, 6, 7 and 9 each have more than in v338. The hitch at chapter 2's start is still there (it was in part 25 as well). Explore mode was not measured here.
+
+**(b) The slider and switch plan**, job `20261209-005222-rmns` (plan `f4/airports-f4b.json`: the closures slider dragged, the -10, -1, +1 and +10 steps and the route lines pressed): asked 00:52:22 UTC, taken 0.4 s later, done after 61.4 s, 11 steps, every step ok, 0 missed. A first try, `20261209-002039-hrqr`, expired after 900 s behind the 199-step plan of part 34. q3x's own stored settings are the app's defaults (90 Hz, automatic quality on, occlusion depth) and this plan borrows none, so every row is marked *not comparable* with the bench's usual (occlusion and automatic quality off, 120 Hz): it checks that the controls work on the headset, and is not a baseline.
+
+| step | mean / p95 / worst ms | missed | js ms |
+|---|---|---:|---:|
+| closures tab, still | 11.11 / 11.96 / 12.82 | 0 | 1.63 |
+| slider dragged (900 frames, 430 hovering, 1 press) | 11.11 / 12.05 / 13.81 | 0 | 1.91 |
+| steps and route lines pressed (901 frames, 431 hovering, 17 presses) | 11.11 / 11.86 / 12.80 | 0 | 1.87 |
+| airport tab, still | 11.11 / 11.53 / 11.86 | 0 | 1.60 |
+
+VrApi: 90.2 fps (lowest 85), GPU 84 %, CPU 31 %, 41 C, level 0 throughout. The pictures (left eye where the headset lies, 960 x 1006, in `/tmp/claude-0/s/480176727735/scratchpad/runs344/pics/`) were looked at: **they show no change**. All three show the closures tab at 0 airports closed, 98.4 % of pairs still reach each other, the largest group 99.2 %, 0 of 18,858 routes lost, "Closed by hand: none yet"; only the globe's turn differs in the third. Read against the plan, that is no fault shown: both `rays` steps use the generic `preset: sweep` (a ray swept across the view), not a path aimed at the slider or the step buttons, so the held press of step 6 went down wherever the sweep pointed at 2 s, and the 17 short presses of step 8 likewise. The numbers say the ray hovered something for 430 frames and the presses were sent (no error, no missed frame, js 1.9 ms), not that any of them landed on a control. So this plan tests the frame time of a ray over the panel, not the controls: an aimed check (a script step that finds the slider's place on the headset panel, holds a press there and moves along it, and reads the story's `closeK` before and after) follows. How the slider and switches feel in a worn headset is untested.
