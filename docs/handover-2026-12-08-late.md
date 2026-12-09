@@ -645,3 +645,10 @@ that you just started and try to finish the rest and write everything into md fi
 **20:40.** The zoom warm-up checked on both Quest 3s (workflow `wf_92b9ac55-7b9`, 0.46M tokens): both hitches gone or much
 smaller on both devices; one new hitch on q3x at 57.5 to 59.5 s (one sample, after a seek): repeat once. Numbers in the plan's
 S4 row. The overlay had already lapsed (nothing left on the relay). Still running at the stop: the a+b1 cut (`wf_66ee347f-375`).
+
+**20:50.** Unattended runs queued at the stop, to read in the next session (read-only: `node tools/bench/bench.mjs show <id>`):
+- The hidden-balls plan on q3u (the second Quest 3 beside q3x's `wbha`/`ext5`): `20261209-194740-wkzz` (1 of 2) and
+  `20261209-194741-7iiy` (2 of 2).
+- The zoom warm-up repeated on q3x (overlay hello eac9c1b0 from `.claude/worktrees/zoombench2`, until 21:49): whole story
+  `20261209-194952-u9t5` and hand-overs `20261209-194957-ijjl`: does the new 57.5 to 59.5 s hitch recur?
+- The automatic long run after shell 358 follows on each headset by itself. All four headsets were seen at 20:45.
