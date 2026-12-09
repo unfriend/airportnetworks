@@ -272,3 +272,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   `quality-stepdowns-left-after-the-fix-wf_402b72d9-bbc.js`): a Sonnet reader on part 34's run logs (`<scratchpad>/aq2/`), an
   Opus builder on branch `fix-aq2` (`.claude/worktrees/fix-aq2`, from da3028e4) only if the ladder's rule is at fault,
   review, fix round; a change there is a shell release.
+- 03:58: q3x had stayed on v346 (it never reloaded onto v347): `send reload --hs q3x` put it on v348 at 03:57. Queued on
+  q3x behind its short after-release run: the Sharp text A/B `20261209-035722-graj` (`ab airports sharp.read 0 1 --t 40
+  --play`, borrowing auto off, 120 Hz), `datanet` `20261209-035730-dfpn`, `memes-top` `20261209-035732-jhnz`, `studio-edit`
+  `20261209-035734-v2rg`, `netballs` `20261209-035743-wn0f` (its plan had three step labels over the relay's 80 characters,
+  refused at the first send: shortened, commit on `dev`; nothing checked them before a send), `memes` `20261209-035750-xl59`.
