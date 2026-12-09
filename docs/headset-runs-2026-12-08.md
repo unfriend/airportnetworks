@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Part 43 splits the studio's editing cost in a room (plan row ST1, 04:47 to 05:17 UTC; the last room run on networks-v349). On networks-v349: part 44 is the meme set's near node rows at two scene heights (05:22 to 05:25 UTC); part 45 traces the aging ovary's long explore frame (05:27 to 05:46 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Part 43 splits the studio's editing cost in a room (plan row ST1, 04:47 to 05:17 UTC; the last room run on networks-v349). On networks-v349: part 44 is the meme set's near node rows at two scene heights (05:22 to 05:25 UTC); part 45 traces the aging ovary's long explore frame (05:27 to 05:46 UTC). On networks-v350 (released 07:05 UTC): part 46 is Network theory with its words from the words file, played whole and its controls pressed (07:10 to 07:15 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1657,3 +1657,39 @@ collection, not a long task, not the story's script. One coincidence is left ope
 *hands* (the unworn headset's hand input busy) from 80 to 95 s, where the 58.4 and 31.7 ms frames fell, and jobs 2 and 3,
 which never read *hands*, had no frame over 30 ms. Not chased further; noted in row M2b. Untested: anything a worn headset
 would show (hands, head motion).
+
+## 46. Network theory on networks-v350, its words from the words file (plan row T1)
+
+v350 moved Network theory's words into `src/text.json` (plan row T1: the panel, chapter names, captions, pane rows and
+slider labels read through `T()`; English only). The same two jobs as part 36 on q3x (page `zxtw6v8v`, nobody wearing it),
+airports package `291a9389`:
+
+**(a) Played whole**, job `20261209-070959-x65p` (`bench.mjs whole airports`): asked 07:09:59 UTC, done 07:14, 233 s played,
+190 s measured in 5 s slices, every step ok.
+
+| chapter | from s | measured s | mean ms (v344, part 36) | p95 | worst slice: mean, missed, longest |
+|---:|---:|---:|---:|---:|---|
+| 0 | 3.61 | 15 | 8.35 (8.36) | 9.09 | 8.35, 1, 16.27 ms |
+| 1 | 22.01 | 15 | 8.36 (8.36) | 9.23 | 8.40, 5, 16.96 ms |
+| 2 | 40.41 | 20 | 8.37 (8.44) | 9.22 | 8.40, 5, 16.99 ms |
+| 3 | 64.95 | 15 | 8.42 (8.44) | 9.60 | 8.44, 6, 16.31 ms |
+| 4 | 83.36 | 20 | 8.43 (8.47) | 10.09 | 8.46, 10, 16.70 ms |
+| 5 | 107.92 | 25 | 8.46 (8.48) | 10.46 | 8.44, 9, 16.62 ms |
+| 6 | 138.65 | 25 | 8.36 (8.42) | 9.38 | 8.43, 8, 17.22 ms |
+| 7 | 169.32 | 10 | 8.39 (8.40) | 9.72 | 8.42, 6, 19.42 ms |
+| 8 | 181.59 | 30 | 8.37 (8.40) | 9.67 | 8.41, 5, 16.81 ms |
+| 9 | 218.38 | 15 | 8.38 (8.44) | 9.47 | 8.42, 6, 17.27 ms |
+
+Missed frames 134 in 190 s (0.71 a second) against v344's 245 (1.29); the longest frame 32.76 ms at chapter 2's start
+(v344: 54.47 ms in the last slice, 33.12 ms at chapter 2's start); VrApi over the play 119.7 fps, GPU 77 %, CPU 35 %, 42 C.
+
+**(b) The slider and switch plan**, job `20261209-071005-nrsr` (plan `f4/airports-f4b.json`, at the users' 90 Hz): every
+step ok, 0 missed in every row; the closures tab still 11.11 ms (p95 11.80), the slider dragged 11.11 ms (js 1.94, 431
+hovering, 1 press), the steps and route lines pressed 11.11 ms (js 1.88, 17 presses), the airport tab 11.11 ms (js 1.58);
+v344's rows were the same 11.11 ms with js 1.60 to 1.91. The third picture (after the presses) shows the closures tab drawn
+from the words file as before: *Closures*, *Airports closed*, the -10, -1, +1 and +10 steps, 98.4 % of airport pairs,
+the largest group 99.2 %, 0 of 18,858 routes lost, the footer's Color and Pillars rows.
+
+**What it says.** Words through `T()` cost nothing a frame in the headset: every chapter's mean within 0.07 ms of v344's,
+the controls the same to the hundredth, fewer missed frames this run (one run each, inside what such runs vary). No second
+language exists yet, so the switch itself was not pressed (untested in a worn headset).

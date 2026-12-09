@@ -135,7 +135,8 @@ on two real headsets, v345), F6, SM, V1b and V1c (v346, the baselines taken agai
 part 41), M2b's shared cost (v348, Sharp text's wait gone: part 39), F8 (v349), the ovary's own garbage cut (a package
 change; its long explore frame is not a collection, cause open).
 
-1. Row T1 released as v350 at 07:05 (translations as data): airports played whole on q3x next (the same frames as part 36).
+1. Row T1 released as v350 at 07:05 (translations as data) and Network theory measured on q3x (part 46: the same frames).
+   Row S1 (the cell as a standard) building: merge and release it as its fix round reports, then its starter on q3x.
    Row ST1 finished at 05:18 with no code change (part 43): what is left of it is in the plan row, none of it small.
 2. Row M2b, what is left: the panel's whole repaint in a text frame and `updateStoryDOM`'s page layout while a headset
    presents (the ovary's rare long explore frame was traced at 05:47, part 45: not caught, outside the story's script; one
@@ -382,3 +383,6 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   (`20261209-071005-nrsr`) queued, to compare with part 36. Row S1 (the cell as a standard, framework only) started: run
   `wf_4b2527e7-40b` (a reader maps the two cells, an Opus builder on `std-cell` from 6cc603fd, review, fix round). A shell
   release follows when it reports.
+- **07:20** Network theory on v350 on q3x (part 46): played whole, every chapter's mean within 0.07 ms of v344's, 134 missed
+  in 190 s against 245; the slider and switch plan 11.11 ms in every row, 0 missed, the closures tab drawn from the words
+  file as before. Words through `T()` cost nothing a frame.
