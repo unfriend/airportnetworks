@@ -1,15 +1,14 @@
 {
-  "version": "networks-v347",
+  "version": "networks-v348",
   "date": "2026-12-09",
   "new": [
-    "In the studio, a data network of up to 2,000 nodes can now be drawn as real spheres: its look button reads Pictures, Spheres or Glow, and the spheres are picked, hovered and selected like the points.",
-    "For people who write stories: a starter for network stories. `new.mjs <key> --net` writes a story with a seeded example network (small world, scale free, communities, ring or grid), a network set whose layouts blend smoothly and seek like any set, and a Network tab with its view, selection and node card.",
-    "A network laid out again blends between its two layouts at the same size, instead of swelling half way."
+    "In a headset with Sharp text on, writing the panel's text into its layer no longer asks the graphics process for a value it has to wait for: that wait cost about 1.5 ms each time, sometimes up to 5 ms, once a second in every story.",
+    "Developers: the bench switch sharp.read (1 reads the value as before) compares the two ways in one A/B job."
   ],
   "test": [
-    "The network parts' tests (98 without a browser, 165 with it), a new story from the network template built and loaded headless (300 spheres, the blend, 0 errors), the studio's data network block in the smoke test, the framework's tests (groups 134, new 107, check 96, panes 270)."
+    "The Sharp text block of the smoke test (12 checks, a pretend Quest with pretend layers) before and after, the package scan and the documents' contents tables."
   ],
   "untested": [
-    "Spheres on a headset: the frame time of 2,000 spheres, near and far, and picking them with a controller ray; the Network tab in a worn headset."
+    "The gain on a real headset is expected, not yet measured: about 3 ms less in a frame that rewrites the text, so the once-a-second missed refresh should mostly go. The larger single-frame hitches seen earlier (airports, the PET story, the aging ovary) are not fixed by this alone."
   ]
 }

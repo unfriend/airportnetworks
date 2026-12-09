@@ -10,7 +10,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## Where things stand
 
-- `dev` is **networks-v347** (`FORMAT` `networks-75`, shell 347) since 03:49 on 9 December (v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
+- `dev` is **networks-v348** (`FORMAT` `networks-75`, shell 348) since 03:52 on 9 December (v347 at 03:49, v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
   owner says. Everything committed on `dev` is pushed.
 - This evening's releases:
   - v335: the data network's look, several headsets over adb, `//#extend`.
@@ -54,7 +54,7 @@ builder starts its prompt again over the worktree as it was left: its uncommitte
 | the two faults of the first two-headset run (row L4) | `wf_cf3cb7c8-5be`, `fix-the-multi-headset-plan-after-its-first-real-run-...js` | `.claude/worktrees/fix-l4`, `fix-l4` | **done, merged, v345** | merge, release (`bench.js` is a shell module), `bench.mjs run together --hs q3x,q3u`, then on all four |
 | the network story starter with real spheres (row V3) | `wf_44c4f2e7-031`, `network-story-starter-with-real-spheres-...js` | `.claude/worktrees/nv-v3`, `nv-v3` | **done, merged, v347** | review and fix round, merge (floor 346 renumbered to the release), release, its bench plan on q3x |
 | the bench's fixed view fixes the studio's floor (row V1c) | `wf_25b93af3-e69`, `bench-fixed-view-fixes-studio-floor-...js` | `.claude/worktrees/bench-floor`, `bench-floor` | **done, merged, v346** | merge, release, the studio baselines again on q3x (`memes`, `datanet`, `memes-top`) |
-| the single-frame hitches traced and fixed (row M2b) | `wf_ce562083-ed6`, `hitches-traced-and-fixed-...js` | `.claude/worktrees/m2b-hitches`, `m2b-hitches` | cut at 01:20, started again at 03:00 as run `wf_69333f51-5b7` | builder, review, fix; one A/B round each on q3x |
+| the single-frame hitches traced and fixed (row M2b) | `wf_ce562083-ed6`, `hitches-traced-and-fixed-...js` | `.claude/worktrees/m2b-hitches`, `m2b-hitches` | cut at 01:20, started again at 03:00 as run `wf_69333f51-5b7`; **done, merged, v348** | one A/B round on q3x (`sharp.read` 0 against 1) |
 | Network theory's controls checked with aimed rays (row F4) | `wf_9c54cebc-336`, `airports-controls-aimed-check-...js` | none (changes no file; scratchpad `f4aim/`) | **done**: its job ran before the cut, written up as part 37 | parts 37 on: the verdict on the headset panel's slider |
 
 The headset-runs write-up (parts 32 to 36) and the package check's fix are done and pushed. If the session itself is gone:
@@ -254,3 +254,11 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   v345 and v346 joined `test-new.mjs`'s shell stamp and network floor by hand; test-new 110 and test-check 99 with the
   browser. Next on q3x: the `netballs` scene to the relay and its plan, then the studio baselines (`memes`, `datanet`,
   `memes-top`, `studio-edit` solo for row ST1).
+- 03:52: **v348 released**: the hitch traces on q3u at v346 (run `wf_69333f51-5b7`) reproduced none of the earlier hitches
+  (airports 33 ms, pet 62 ms, ovary 37.6, 40.8, 30 ms); the ovary's explore has one 33 to 43 ms frame both times, most
+  likely a major garbage collection (heap 245 to 290 MB), not fixed. The shared cost they found: Sharp text's layer write
+  read `UNPACK_ROW_LENGTH`, a value Chromium's GL client must ask the GPU process for (about 50 waits in 14 s, 1.55 ms on
+  average, up to 5 ms, once a second in every story). `index.html` now puts it back to 0 instead; bench switch `sharp.read`
+  (1: the old read) for the A/B. Review: five low findings, one fixed (the comment). The gain is expected, not measured.
+  Left for row M2b: the ovary's explore GC, the panel's whole repaint in a text frame (3 to 5 ms), `updateStoryDOM`'s page
+  layout while a headset presents (1.7 to 1.9 ms). Next on q3x: the A/B, `netballs`, the studio baselines, `studio-edit` solo.
