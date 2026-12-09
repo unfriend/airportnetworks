@@ -268,3 +268,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   branch `fw-f8` (`.claude/worktrees/fw-f8`, from v348), existing stories byte for byte the same; review; fix round. Waiting
   for q3x to run v348 (it had not reloaded onto v347), then on q3x the A/B of Sharp text (`ab airports sharp.read 0 1`),
   `netballs`, `datanet`, `memes-top`, `studio-edit`, `memes`.
+- 03:55: the quality stepdowns left after the fix started (row AQ2, run `wf_402b72d9-bbc`, script
+  `quality-stepdowns-left-after-the-fix-wf_402b72d9-bbc.js`): a Sonnet reader on part 34's run logs (`<scratchpad>/aq2/`), an
+  Opus builder on branch `fix-aq2` (`.claude/worktrees/fix-aq2`, from da3028e4) only if the ladder's rule is at fault,
+  review, fix round; a change there is a shell release.
