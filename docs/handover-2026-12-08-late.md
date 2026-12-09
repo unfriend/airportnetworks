@@ -149,3 +149,10 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   part, `check.mjs --load` on its slider package (a template story with F4's slider and switch) times out at 180 s in
   the page (`page.waitForFunction`); each passed alone, every story's `main.js` is unchanged. A fix workflow takes it
   (branch `fix-f4f6`). Next: the headset runs, then wave 2e (V3).
+- 00:18: headset jobs sent on v344 (read each with `node tools/bench/bench.mjs show <id>`):
+  - L4 on q3x and q3u: group `g20261209-001753-2x5q` (members `20261209-001753-awou`, q3x acting, and `-gcq1`).
+  - AQ on the Quest 2 q2s, the users' defaults plan: `20261209-001759-et2r`, `-001800-845t`, `-001801-7xz1` (a note only).
+  - After the group: on q3x part 29's plan again (AQ), `whole airports` and F4's slider plan
+    (`/tmp/claude-0/s/480176727735/scratchpad/f4/airports-f4.json`); on q3u `bench/plans/memes-top.json` (V1b); then
+    `run together` on all four.
+  - The fix workflow for the package check (run `wf_80f3107f-80f`, worktree `.claude/worktrees/fix-f4f6`) runs beside them.
