@@ -164,8 +164,26 @@ const differs = (G, pos, n, o, d, r) => { const h = G.ray(o[0], o[1], o[2], d[0]
       if (!same([...NETK.strongest(P, i, k)], mine.slice(0, k))) { bad.push(`seed ${seed}: the pack's strongest of ${i}`); break; }
     }
     if (NETK.components(P).count !== C.count) bad.push(`seed ${seed}: the pack's components`);
+    // (V5) a pack's selection's links (its rows merged) and its neighbours' links (ringSteps, a step at a time, and at once):
+    // as brute force, each link once, by index, an ok that leaves out loops and links reaching a node taken out
+    const ends = x => [P.e[2 * x], P.e[2 * x + 1]];
+    for (const k of [0, 1, 3, 7, m + 5]) {
+      const S = [Math.floor(R() * n), Math.floor(R() * n)], inS = Array.from({ length: m }, (_, x) => x).filter(x => ends(x).some(v => S.includes(v)));
+      if (!same([...NETK.selLinks(P, S, k)], inS.slice(0, k))) bad.push(`seed ${seed}: the pack's selection's links ${k}`);
+      // (the nodes listed, and one not listed taken out; ok is asked with a the listed node whose row holds the link, b its
+      // other end: anything else is a fault)
+      const from = [...new Set(Array.from({ length: 1 + Math.floor(R() * 4) }, () => Math.floor(R() * n)))], out = new Set();
+      for (let t = 0; t < 8 && !out.size; t++) { const c = Math.floor(R() * n); if (!from.includes(c)) out.add(c); }
+      let wrong = 0;
+      const okR = (x, a, b) => { const [p, q] = ends(x); if (!from.includes(a) || !((p === a && q === b) || (p === b && q === a))) wrong++; return a !== b && !out.has(b); };
+      const brute = Array.from({ length: m }, (_, x) => x).filter(x => { const [a, b] = ends(x); return a !== b && (from.includes(a) || from.includes(b)) && !out.has(a) && !out.has(b); }).slice(0, k);
+      const one = NETK.ringSteps(P, from, from.length, k, okR), slow = NETK.ringSteps(P, from, from.length, k, okR);
+      one.step(Infinity);
+      let steps = 0; while (!slow.step(2)) steps++;
+      if (!same([...one.out.slice(0, one.n)], brute) || !same([...slow.out.slice(0, slow.n)], brute) || !one.done || wrong) bad.push(`seed ${seed}: the neighbours' links ${k}: ${[...one.out.slice(0, one.n)]} / ${brute}${wrong ? `, ok asked wrongly ${wrong} times` : ''}`);
+    }
   }
-  ok(!bad.length, 'degree, BFS (and within 2 hops), shortest path, components, the order, keep, top, a node\'s and a selection\'s strongest links: as brute force on 40 random graphs (self-links, repeats, ties, links without weight), and as the pack has them', bad.slice(0, 5).join('; '));
+  ok(!bad.length, 'degree, BFS (and within 2 hops), shortest path, components, the order, keep, top, a node\'s and a selection\'s strongest links: as brute force on 40 random graphs (self-links, repeats, ties, links without weight), and as the pack has them, with a pack\'s selection\'s links and its neighbours\' links (V5: ringSteps at once and two links a step)', bad.slice(0, 5).join('; '));
 }
 // (7 December 2026, the airports story's graph maths on NETK) nodes taken out (skip), the search's order (reach), the
 // heaviest of the shortest paths and their count (best), what stays joined (joined), against brute force on the graph
@@ -853,10 +871,39 @@ if (!A.includes('--no-browser')) {
         out.pickHid = [picks, hitHidden];
         // (a selection of a shown node: its links of the kinds kept, the other end shown; ribbons one draw)
         const i = 4, mineLinks = sk => { let c = 0; const seen = new Set(); for (let x = P.ro[i]; x < P.ro[i + 1]; x++) { const e = P.re[x]; if (seen.has(e)) continue; seen.add(e); const a = P.e[2 * e], b = P.e[2 * e + 1], j = a === i ? b : a; if (sk[P.k[e]] && (!hide[j] || j === i)) c++; } return c; };
+        // (V5: the lit neighbours' own links in the same draw, before the selection's own (the colour's fourth byte 0, then
+        // 255): brute force, every link once by index, one end lit, neither end selected or hidden, no loop, of the kinds kept)
+        const nbrLinks = (sk, k) => {
+          const lit = new Set(); for (let x = P.ro[i]; x < P.ro[i + 1]; x++) { const e = P.re[x], a = P.e[2 * e], b = P.e[2 * e + 1], j = a === i ? b : a; if (j !== i && sk[P.k[e]] && !hide[j]) lit.add(j); }
+          const L = []; for (let e = 0; e < P.m && L.length < k; e++) { const a = P.e[2 * e], b = P.e[2 * e + 1]; if (a !== b && (lit.has(a) || lit.has(b)) && a !== i && b !== i && !hide[a] && !hide[b] && sk[P.k[e]]) L.push(e); }
+          return L;
+        };
+        const fourth = (n2, n1) => { const c = rib.geometry.attributes.aKc.array; let ok = true; for (let q = 0; q < n2 + n1; q++) ok = ok && c[4 * q + 3] === (q < n2 ? 0 : 255); return ok; };
         const d0 = net.stats().draws, sl = net.select([i]), rib = net.inner.children.find(x => x.isMesh && x.geometry.isInstancedBufferGeometry);
-        out.sel = [sl.links, mineLinks([1, 1, 1, 1]), rib.visible, rib.geometry.instanceCount, net.stats().draws - d0];
+        const b2 = nbrLinks([1, 1, 1, 1], V.DRAW.sel2);
+        out.sel = [sl.links, mineLinks([1, 1, 1, 1]), rib.visible, rib.geometry.instanceCount - sl.links2, net.stats().draws - d0];
+        out.sel2 = [sl.links2, b2.length, sl.more, net.stats().sel2, rib.geometry.instanceCount === sl.links + sl.links2, fourth(sl.links2, sl.links)];
         net.filter({ hide, sel: [0, 1, 0, 0] });
-        out.selK = [net.stats().sel, mineLinks([0, 1, 0, 0]), rib.geometry.instanceCount];
+        out.selK = [net.stats().sel, mineLinks([0, 1, 0, 0]), rib.geometry.instanceCount - net.stats().sel2, net.stats().sel2, nbrLinks([0, 1, 0, 0], V.DRAW.sel2).length];
+        // (only the kind of node 4's first own link to a shown node kept: its neighbours' links of that kind alone)
+        let k0 = 0; for (let x = P.ro[i]; x < P.ro[i + 1]; x++) { const e = P.re[x], j = P.e[2 * e] === i ? P.e[2 * e + 1] : P.e[2 * e]; if (j !== i && !hide[j]) { k0 = P.k[e]; break; } }
+        const kTwo = [0, 1, 2, 3].map(q => (q === k0 ? 1 : 0));
+        net.filter({ hide, sel: kTwo });
+        out.selK2 = [net.stats().sel2, nbrLinks(kTwo, V.DRAW.sel2).length, kTwo.join('')];
+        // (a budget of none: no neighbours' links; a few links a step: chosen over frames (more, then update), the same ones)
+        const B0 = V.NETD.make(P, { renderer: V.renderer, look: 'discs', budget: { sel2: 0 } }), B1 = V.NETD.make(P, { renderer: V.renderer, look: 'discs', ringStep: 3 });
+        B0.filter({ hide }); B1.filter({ hide });
+        const s0 = B0.select([i]), s1 = B1.select([i]), f1 = [s1.more, B1.selMore(), B1.stats().sel2];
+        let fr = 0; while (B1.selMore() && fr < 10000) { B1.update(fr / 120); fr++; }
+        const r1 = B1.inner.children.find(x => x.isMesh && x.geometry.isInstancedBufferGeometry), k1 = r1.geometry.attributes.aKc.array;
+        out.steps = [s0.links2, B0.stats().sel2, f1, fr, B1.stats().sel2, b2.length, r1.geometry.instanceCount === s1.links + b2.length, k1[3] === 0 && k1[4 * (r1.geometry.instanceCount - 1) + 3] === 255,
+          B0.stats().draws, B1.stats().draws];
+        // (only a selection draws them: a hover alone draws no ribbon)
+        B1.select([]);
+        const T3 = THREE, s3 = P.layout(0); B1.inner.updateWorldMatrix(true, false);
+        const p3 = new T3.Vector3(s3[3 * i], s3[3 * i + 1], s3[3 * i + 2]).applyMatrix4(B1.inner.matrixWorld), o3 = new T3.Vector3(0, 0, 3);
+        out.hov = [B1.hover(o3, p3.clone().sub(o3).normalize(), 50, 0.01), r1.visible, B1.stats().sel2];
+        B0.dispose(); B1.dispose();
         net.filter({});
         out.back = [net.stats().hidden, net.links(400), sum(drawnK())];
         net.select([]);
@@ -876,6 +923,11 @@ if (!A.includes('--no-browser')) {
       ok(kr.two[0] === 400 && same(kr.two[1], share(400, [1, 1, 0, 0])) && kr.firstOk, 'two kinds switched off: the others share the links drawn, each kind\'s strongest first', JSON.stringify([kr.two, kr.firstOk]));
       ok(kr.hid[1] === kr.hid[3] && kr.hid[2] === Math.ceil(kindPack.P.n / 3) && kr.hid[4] && !kr.hid[5] && kr.pickHid[0] > kindPack.P.n / 2 && !kr.pickHid[1], 'every third node hidden: none of their links drawn, none of them picked', JSON.stringify([kr.hid, kr.pickHid]));
       ok(kr.sel[0] === kr.sel[1] && kr.sel[2] && kr.sel[3] === kr.sel[0] && kr.sel[4] >= 1 && kr.selK[0] === kr.selK[1] && kr.selK[2] === kr.selK[0] && kr.selK[0] < kr.sel[0], 'a selection\'s ribbons: one instanced draw, its links to shown nodes, only the kinds its own switches keep', JSON.stringify([kr.sel, kr.selK]));
+      ok(kr.sel2[0] > 0 && kr.sel2[0] === kr.sel2[1] && kr.sel2[2] === false && kr.sel2[3] === kr.sel2[0] && kr.sel2[4] && kr.sel2[5] && kr.selK[3] === kr.selK[4] && kr.selK[3] < kr.sel2[0] && kr.selK2[0] === kr.selK2[1] && kr.selK2[0] > 0 && kr.selK2[0] < kr.sel2[0],
+        'V5: the neighbours\' own links with the selection, in its one draw beneath its own: the strongest first, neither end selected or hidden, only the kinds its switches keep', JSON.stringify([kr.sel2, kr.selK, kr.selK2]));
+      ok(kr.steps[0] === 0 && kr.steps[1] === 0 && kr.steps[2][0] && kr.steps[2][1] && kr.steps[2][2] === 0 && kr.steps[3] > 1 && kr.steps[4] === kr.steps[5] && kr.steps[6] && kr.steps[7] && kr.steps[8] === kr.steps[9] && kr.hov[0] >= 0 && !kr.hov[1] && kr.hov[2] === 0,
+        'V5: none with a budget of none (as many draws as with them); a few a step chosen over frames (none drawn until all are), the same links; a hover alone draws none', JSON.stringify([kr.steps, kr.hov]));
+      say(`V5: node 4 selected, ${kr.sel[0]} links of its own and ${kr.sel2[0]} of its neighbours' (${kr.selK2[0]} with kinds ${kr.selK2[2]} kept); 3 links a step: ${kr.steps[3]} frames`);
       ok(kr.back[0] === 0 && kr.back[2] === 400, 'every filter taken off: nothing hidden, the links shared among all again', JSON.stringify(kr.back));
       ok(kr.cache.every(Boolean), 'each kind\'s shown links kept between switches: the same links drawn after the kinds, the hidden nodes or the count changed and came back', JSON.stringify(kr.cache));
       ok(JSON.stringify(kr.ax) === '[3,1,3,0]' && !kr.over.length, 'a caller\'s labels: on their own layout once it stands (one that takes any layout everywhere), none when switched off', JSON.stringify([kr.ax, kr.over]));

@@ -1,4 +1,4 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, the standard story and explore mode, each control described once, network stories, translations as data, the cell, proteins and the body as standards
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, the standard story and explore mode, each control described once, network stories, a selection's neighbours' links, translations as data, the cell, proteins and the body as standards
 
 Nineteen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
@@ -2745,6 +2745,46 @@ half); every check passed. What it found, by cost, and what changed:
   the middle: for the springs), **`cam` on a set that is never a scene** (it may go: only a scene or a `cam` event's set
   needs `default`): each a sentence in `AUTHORING.md` 3 and 14, the template's `README.md` and `timeline.json`'s `about`.
 - **`COLLAB_V` raised on a story nobody shares yet**: the draft record above.
+
+## A selection's neighbours' links (V5, 9 December 2026)
+
+The owner (9 December 2026): "For networks viewer add if a node is selected show its links and its neighbours links, for
+use with networks where we cannot show all links all the time for performance reasons", *when selected only* (nothing new
+while only pointing). Plan row V5 (`docs/plan-2026-12-08.md`), branch `nv-v5`. The whole of it is in the shared parts, so
+the studio's data networks and every network story have it at once, with no line of their own; the detail is
+`tools/nets/SPEC.md`, "The neighbours' links".
+
+- **`NETK.ringSteps(G, from, nf, k, ok, w, o)`** (`e1_head`): the strongest k links of the nodes listed, each once,
+  strongest first, a step at a time (`step(most)`), by a heap over their rows (a pack's rows come strongest first), `ok(e,
+  a, b)` reading the other end beside the link in the row; the caller's own arrays (`o`: `out`, `hk`, `hp`, `hu`), so it
+  makes only the stepper. `NETK.selLinks` merges a pack's rows the same way since (a hub of 18,751 links: 0.45 to 1.1 ms
+  in Node for its first 4,000, from 2.3 to 3 ms), the same links as before.
+- **`DRAW.sel2`** (`e2_scene`, 4,000; 0 none): the most of a selection's neighbours' own links drawn with it; with
+  `DRAW.sel` under the 10,000 ribbons drawlab held away from the head (`tools/packages/DRAWING.md`).
+- **NETD**: `select(nodes)` chooses the lit neighbours' links (no loop, no selected or hidden other end, the selection's
+  kinds) with `ringSteps`, 2,048 links off the rows in its own call and 2,048 a frame in `update` after that, and draws
+  them, once all are chosen, as thinner and dimmer ribbons (`o.ribbon2`, `[width, least pixels, alpha]`, `[half the
+  ribbon's width, 1, 0.35]`) in the selection's own instanced draw, beneath its own (no draw more: `DRAW.draws` stays 23),
+  gliding, blending and fading as they do; its answer says `links2` and `more`, `selMore()` is true while it chooses,
+  `stats()` has `sel2` and `sel2More`. The lit neighbours' glow and the marks are drawn after the ribbons since (over
+  them). Nothing per frame but a step while one is under way; nothing made but the stepper.
+- **`netSet`** (`@netset`): its `idle` says busy while its network's selection is still choosing (only while the set is
+  on show), so a paused page at rest draws on until the neighbours' links are in (`pageBusy`).
+- **NETV, NETVS, the studio, the network starter**: unchanged; they select as before and get the neighbours' links.
+- **A room**: no change of shape. The selection is already shared (NETVS's `sel`); the neighbours' links follow from it,
+  the filter and the pack, the same on every device. No `FORMAT`, `COLLAB_V` or `src/shape.json` change, and no switch:
+  a story that wants none sets `DRAW.sel2 = 0` in its own `engine/e2_scene.js` (a call, `budget: { sel2: 0 }`).
+- **The floors**: unchanged (NETD and `netSet` stay 347, NETK 323). A story's own code calls nothing new; the behaviour
+  comes with the shell's `engine.js`, its NETK, NETD and `netSet` from the same file, so on an older shell a network
+  story simply draws no neighbours' links. Only `engine.js` and the studio's build change (every story's `main.js` and
+  `src/program.json` stay byte for byte), which needs a shell release (networks-v354 or v355).
+- **The proof** (9 December 2026): `node tools/nets/test.mjs` (167 checks): in Node, a pack's selection's links and
+  `ringSteps` at once and two links a step against brute force on 40 random graphs (loops, repeats, ties, a node taken out,
+  `ok` asked with the listed node and the other end); in Chromium (`tools/nets/view.html`), node 4 of the kinds pack
+  selected: its 11 neighbours' links the brute force's, in the one draw beneath its own (the fourth bytes), the kinds kept
+  (one kind: 1), none with `sel2` 0 and as many draws, three links a step over four frames the same links, a hover alone
+  none. The headless pictures: a ring, a scale-free network near and far and a hub, with and without (`&sel2=0`). Not
+  measured on a headset.
 
 ## Translations as data (T1, 9 December 2026)
 

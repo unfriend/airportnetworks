@@ -8,7 +8,7 @@
      shell's engine.js carries them (the same text a story pastes), with three.js r128 from the app's root. Serve the
      repository's folder and open tools/nets/view.html?set=<folder with net.bin and pages/>. Not part of the app: no story,
      no room, nothing saved. Point to see a node's name, click to select it (and its neighbours), keys 1 to 9 a layout.
-     Address options: set, look=discs, balls=1 (the discs drawn as spheres, V3), layout, sel, links, size, spin=0 (hold
+     Address options: set, look=discs, balls=1 (the discs drawn as spheres, V3), layout, sel, sel2 (V5: at most so many of the selection's neighbours' links, DRAW.sel2; 0 none), links, size, spin=0 (hold
      still), cam=x,y,z, basis (the transcoder's folder, ../../basis/). window.__view holds what the tests read: { ready, P, net, NETK, renderer, camera, frames }. -->
 <style>
   html, body { margin: 0; height: 100%; background: #05070c; color: #cfd8e6; font: 13px/1.4 sans-serif; overflow: hidden; }
@@ -50,7 +50,7 @@
     const pics = P.head.pics, pages = pics ? i => set + 'pages/page-' + String(i).padStart(2, '0') + '.bin' : null, t3 = performance.now();
     const net = V.net = NETD.make(P, { renderer, pages, basis: Q.get('basis') || '../../basis/', look: Q.get('look') || 'pictures',
       layout: +(Q.get('layout') || 0), size: +(Q.get('size') || 1), links: Q.get('links') ? +Q.get('links') : undefined, balls: Q.get('balls') === '1',
-      names: Q.get('names') === '1' ? i => P.name(i) : null });
+      names: Q.get('names') === '1' ? i => P.name(i) : null, budget: Q.get('sel2') !== null ? { sel2: +Q.get('sel2') } : undefined });
     V.makeMs = performance.now() - t3;
     scene.add(net.group);
     if (Q.get('sel')) V.sel = net.select(Q.get('sel').split(',').map(Number));
@@ -75,7 +75,7 @@
       hov = V.net.hover(ray.ray.origin, ray.ray.direction, t);
       const s = V.net.stats();
       info.textContent = `${V.P.n.toLocaleString('en-GB')} nodes, ${s.links.toLocaleString('en-GB')} of ${V.P.m.toLocaleString('en-GB')} links drawn, layout ${V.P.layouts[V.net.layoutNow()]}; ${s.mode}: ${s.loaded} of ${s.pages} pages; ${s.draws} draws` +
-        (hov >= 0 ? `\n${V.P.name(hov)} (${V.P.id(hov)})` : '') + (V.sel ? `\nselected: ${V.sel.nodes} lit, ${V.sel.links} links` : '');
+        (hov >= 0 ? `\n${V.P.name(hov)} (${V.P.id(hov)})` : '') + (V.sel ? `\nselected: ${V.sel.nodes} lit, ${V.sel.links} links, ${s.sel2} of the neighbours'` : '');
     }
     renderer.render(scene, camera);
     V.frames++;

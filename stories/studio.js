@@ -422,10 +422,56 @@ const NETK = (() => {
   }
   const top = (G, k, w) => (G.sorted ? Uint32Array.from({ length: Math.min(k, G.m) }, (_, i) => i) : keep(w, k, null, G.m));
   function selLinks(G, nodes, k, w, ok) {
+    if (G.sorted) {
+      const L = Array.isArray(nodes) || ArrayBuffer.isView(nodes) ? nodes : Array.from(nodes), R = ringSteps(G, L, L.length, k, ok, w);
+      R.step(Infinity);
+      return R.out.slice(0, R.n);
+    }
     const seen = new Set();
     for (const i of nodes) for (let x = G.ro[i], e = G.ro[i + 1]; x < e; x++) if (!ok || ok(G.re[x])) seen.add(G.re[x]);
     const list = Uint32Array.from(seen);
     return G.sorted ? list.sort().slice(0, k) : keep(w, k, list);
+  }
+  function ringSteps(G, from, nf, k, ok, w, o) {
+    k = Math.max(0, k | 0); nf = Math.max(0, Math.min(nf | 0, from.length));
+    const out = o && o.out && o.out.length >= k ? o.out : new Uint32Array(Math.max(1, k)), R = { out, n: 0, done: false, step: null };
+    const fin = () => true;
+    if (!k || !nf) { R.done = true; R.step = fin; return R; }
+    const ro = G.ro, re = G.re, rn = G.rn;
+    if (!G.sorted) {
+      const asked = new Set(), yes = [];
+      for (let q = 0; q < nf; q++) { const u = from[q]; for (let x = ro[u], e = ro[u + 1]; x < e; x++) { const l = re[x]; if (asked.has(l)) continue; asked.add(l); if (!ok || ok(l, u, rn[x])) yes.push(l); } }
+      const kept = keep(w, k, Uint32Array.from(yes));
+      out.set(kept); R.n = kept.length; R.done = true; R.step = fin;
+      return R;
+    }
+    const buf = a => (o && o[a] && o[a].length >= nf ? o[a] : new Uint32Array(nf)), hk = buf('hk'), hp = buf('hp'), hu = buf('hu');
+    let h = 0, last = -1;
+    for (let q = 0; q < nf; q++) { const u = from[q], a = ro[u]; if (a < ro[u + 1]) { hk[h] = re[a]; hp[h] = a; hu[h] = u; h++; } }
+    const down = i => {
+      const v = hk[i], x = hp[i], y = hu[i];
+      for (;;) {
+        let c = 2 * i + 1;
+        if (c >= h) break;
+        if (c + 1 < h && hk[c + 1] < hk[c]) c++;
+        if (hk[c] >= v) break;
+        hk[i] = hk[c]; hp[i] = hp[c]; hu[i] = hu[c]; i = c;
+      }
+      hk[i] = v; hp[i] = x; hu[i] = y;
+    };
+    for (let i = (h >> 1) - 1; i >= 0; i--) down(i);
+    R.step = most => {
+      for (let t = 0; h > 0 && R.n < k && t < most; t++) {
+        const e = hk[0], x = hp[0], u = hu[0], b = rn[x];
+        if (x + 1 < ro[u + 1]) { hk[0] = re[x + 1]; hp[0] = x + 1; } else if (--h > 0) { hk[0] = hk[h]; hp[0] = hp[h]; hu[0] = hu[h]; }
+        if (h > 1) down(0);
+        if (e === last) continue;
+        last = e;
+        if (!ok || ok(e, u, b)) out[R.n++] = e;
+      }
+      return (R.done = h === 0 || R.n >= k);
+    };
+    return R;
   }
   function slots(pos, n, has, o) {
     const cols = (o && o.cols) || 128, rows = (o && o.rows) || 64, per = cols * rows, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -866,7 +912,7 @@ const NETK = (() => {
     return { n, lo, hi, leaf, boxes: count, depth, near, ray, nearest, bytes: items.byteLength + B.byteLength + kid.byteLength + ia.byteLength + ib.byteLength };
   }
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, reach, path, best, components, joined, order, keep, strongest, top,
-    selLinks, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
+    selLinks, ringSteps, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
 })();
 const NETVS = (() => {
   const LOOKS = ['pictures', 'discs', 'glow'], LINKS = [0, 2000, 5000, 10000, 20000, 40000, 60000], SEL = 12, LIST = 32;
@@ -5074,7 +5120,7 @@ function updateLight(xr) {
   if (xr) K.U.uPx.value = XR.viewH * 0.5 * XR.R;
   else K.U.uPx.value = GL.renderer.getDrawingBufferSize(_v2).y * 0.5;
 }
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24, netBalls: 2000, netBallsMax: 10000 };
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, sel2: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24, netBalls: 2000, netBallsMax: 10000 };
 const LABELD = (() => {
   const DEF = { labelSprites: 20, labelsBatch: 200 };
   const budget = o => {
@@ -5433,18 +5479,19 @@ void main() {
   vIn = 0.5 * exp2(clamp(ceil(lod), 0.0, uLodMax)) / uCellPx;
 }`;
   const RIB_V = `
-attribute vec3 aA, aAt, aB, aBt, aKc;
-uniform float uMix, uHalfH, uW, uPx; varying vec3 vC;
+attribute vec3 aA, aAt, aB, aBt; attribute vec4 aKc;
+uniform float uMix, uHalfH, uW, uPx, uA, uW2, uPx2, uA2; varying vec4 vC;
 void main() {
   vec4 a = modelViewMatrix * vec4(mix(aA, aAt, uMix), 1.0), b = modelViewMatrix * vec4(mix(aB, aBt, uMix), 1.0);
   vec4 p = position.x < 0.5 ? a : b;
   vec3 s = cross(b.xyz - a.xyz, p.xyz); float l = length(s);
   s = l > 1e-12 ? s / l : vec3(0.0, 1.0, 0.0);
-  float w = max(uW, uPx * max(-p.z, 1e-4) / (uHalfH * projectionMatrix[1][1]));
+  bool own = aKc.a > 0.5;
+  float w = max(own ? uW : uW2, (own ? uPx : uPx2) * max(-p.z, 1e-4) / (uHalfH * projectionMatrix[1][1]));
   p.xyz += s * (position.y * 0.5 * w);
-  vC = aKc; gl_Position = projectionMatrix * p;
+  vC = vec4(aKc.rgb, own ? uA : uA2); gl_Position = projectionMatrix * p;
 }`;
-  const RIB_F = `uniform float uA; varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }`;
+  const RIB_F = `varying vec4 vC; void main() { gl_FragColor = vC; }`;
   const KIND_COLS = ['#46d9ff', '#ffd166', '#ff6b8b', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
   const DISC_F = `uniform float uB; varying vec3 vC; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(vC * (1.0 - 0.9 * d) * uB, 1.0); }`;
   const GLOW_F = `uniform float uA, uB; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(mix(vC, vec3(1.0), 0.45), pow(max(0.0, 1.0 - d), 1.5) * uA * uB); }`;
@@ -5661,29 +5708,46 @@ void main() {
     const links = kk => { want = Math.max(0, Math.min(LM, kk === undefined ? B.links : kk | 0)); return relink(); };
     links(o.links);
     const SL = Math.max(0, B.sel | 0), ni = new Uint32Array(Math.max(1, SL)), selE = new Uint32Array(Math.max(1, SL));
-    const ribG = new T.InstancedBufferGeometry(), RW = o.ribbon || [0.004, 1.5];
+    const SL2 = Math.max(0, (B.sel2 === undefined ? 4000 : B.sel2) | 0), RN = Math.max(1, SL + SL2);
+    const sel2E = new Uint32Array(Math.max(1, SL2)), nbN = new Uint32Array(Math.max(1, SL)), selMk = new Uint8Array(n);
+    const RK = { out: sel2E, hk: new Uint32Array(Math.max(1, SL)), hp: new Uint32Array(Math.max(1, SL)), hu: new Uint32Array(Math.max(1, SL)) };
+    const ribG = new T.InstancedBufferGeometry(), RW = o.ribbon || [0.004, 1.5], RW2 = o.ribbon2 || [RW[0] / 2, 1, 0.35];
     ribG.setAttribute('position', new T.BufferAttribute(new Float32Array([0, -1, 0, 0, 1, 0, 1, -1, 0, 1, 1, 0]), 3));
     ribG.setIndex([0, 2, 1, 1, 2, 3]);
     const rib = {};
-    for (const [k, a] of [['aA', 3], ['aAt', 3], ['aB', 3], ['aBt', 3]]) ribG.setAttribute(k, rib[k] = new T.InstancedBufferAttribute(new Float32Array(a * Math.max(1, SL)), a));
-    ribG.setAttribute('aKc', rib.aKc = new T.InstancedBufferAttribute(new Uint8Array(3 * Math.max(1, SL)), 3, true));
+    for (const [k, a] of [['aA', 3], ['aAt', 3], ['aB', 3], ['aBt', 3]]) ribG.setAttribute(k, rib[k] = new T.InstancedBufferAttribute(new Float32Array(a * RN), a));
+    ribG.setAttribute('aKc', rib.aKc = new T.InstancedBufferAttribute(new Uint8Array(4 * RN), 4, true));
+    for (const k in rib) { const x = rib[k]; x.setUsage(T.DynamicDrawUsage); x.onUpload(() => { x.updateRange.count = -1; }); }
     ribG.instanceCount = 0;
-    const ribM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uW: { value: RW[0] }, uPx: { value: RW[1] }, uA: { value: 0.9 } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false });
+    const ribM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uW: { value: RW[0] }, uPx: { value: RW[1] }, uA: { value: 0.9 },
+      uW2: { value: RW2[0] }, uPx2: { value: RW2[1] }, uA2: { value: RW2[2] } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false });
     const selO = new T.Mesh(ribG, ribM); selO.frustumCulled = false; selO.visible = false; selO.renderOrder = base + pages.length + 2; inner.add(selO);
-    let selN = 0;
-    const ribFill = () => {
-      for (let q = 0; q < selN; q++) {
-        const e = selE[q], a = at[P.e[2 * e]], b = at[P.e[2 * e + 1]], kq = kOf ? kOf[e] : 0;
-        for (let c = 0; c < 3; c++) { rib.aA.array[3 * q + c] = posA[3 * a + c]; rib.aAt.array[3 * q + c] = toA[3 * a + c]; rib.aB.array[3 * q + c] = posA[3 * b + c]; rib.aBt.array[3 * q + c] = toA[3 * b + c]; rib.aKc.array[3 * q + c] = kCol[3 * kq + c]; }
-      }
-      for (const k in rib) rib[k].needsUpdate = true;
-      ribG.instanceCount = selN; selO.visible = selN > 0;
+    let selN = 0, selN2 = 0, ring = null;
+    const rib1 = (q, e, own) => {
+      const a = at[P.e[2 * e]], b = at[P.e[2 * e + 1]], kq = kOf ? kOf[e] : 0;
+      for (let c = 0; c < 3; c++) { rib.aA.array[3 * q + c] = posA[3 * a + c]; rib.aAt.array[3 * q + c] = toA[3 * a + c]; rib.aB.array[3 * q + c] = posA[3 * b + c]; rib.aBt.array[3 * q + c] = toA[3 * b + c]; rib.aKc.array[4 * q + c] = kCol[3 * kq + c]; }
+      rib.aKc.array[4 * q + 3] = own;
     };
+    const ribSend = m => {
+      for (const k in rib) {
+        const x = rib[k], u = x.updateRange, hi = m * x.itemSize;
+        u.count = Math.max(1, u.count >= 0 ? Math.max(u.offset + u.count, hi) : hi); u.offset = 0; x.needsUpdate = true;
+      }
+    };
+    const ribFill = () => {
+      for (let q = 0; q < selN2; q++) rib1(q, sel2E[q], 0);
+      for (let q = 0; q < selN; q++) rib1(selN2 + q, selE[q], 255);
+      ribSend(selN2 + selN);
+      ribG.instanceCount = selN2 + selN; selO.visible = selN2 + selN > 0;
+    };
+    const RING_STEP = o.ringStep > 0 ? Math.ceil(o.ringStep) : 2048;
+    const ringOk = (e, a, b) => a !== b && !selMk[b] && !hid[b] && !!selOn[kOf ? kOf[e] : 0];
+    const ringStep = () => { if (ring.step(RING_STEP)) { selN2 = ring.n; ring = null; return true; } return false; };
     const nbG = new T.BufferGeometry(); nbG.setAttribute('position', aPos); nbG.setAttribute('aTo', aTo); nbG.setAttribute('aCol', aCol); nbG.setAttribute('aSize', aSize); nbG.setIndex(new T.BufferAttribute(ni, 1)); nbG.setDrawRange(0, 0);
-    const nbO = obj(nbG, glowM, 0); nbO.visible = false;
+    const nbO = obj(nbG, glowM, base + pages.length + 3); nbO.visible = false;
     const MK = 16, mp = new Float32Array(3 * MK), mc = new Uint8Array(4 * MK), ms = new Float32Array(MK), mk = new T.BufferGeometry();
     mk.setAttribute('position', new T.BufferAttribute(mp, 3)); mk.setAttribute('aTo', mk.attributes.position); mk.setAttribute('aCol', new T.BufferAttribute(mc, 4, true)); mk.setAttribute('aSize', new T.BufferAttribute(ms, 1));
-    const mkO = obj(mk, markM, 0); mkO.visible = false;
+    const mkO = obj(mk, markM, base + pages.length + 3); mkO.visible = false;
     let sel = [], hov = -1, hovT = -1, glide = null, dead = false;
     const grids = [], gridB = [], gridOf = l => grids[l] || (grids[l] = gridB[l] ? gridB[l].step(Infinity) : NETK.grid(P.layout(l), n));
     gridOf(cur);
@@ -5709,19 +5773,24 @@ void main() {
     let mine = new Set();
     const selOk = e => { const a = P.e[2 * e], b = P.e[2 * e + 1]; return !!selOn[kOf ? kOf[e] : 0] && (!hid[a] || mine.has(a)) && (!hid[b] || mine.has(b)); };
     function select(list) {
+      for (let q = 0; q < sel.length; q++) selMk[sel[q]] = 0;
       sel = Array.from(list || []).filter(i => i >= 0 && i < n);
       mine = new Set(sel);
+      for (let q = 0; q < sel.length; q++) selMk[sel[q]] = 1;
       const E = sel.length ? NETK.selLinks(P, sel, SL, null, selOk) : new Uint32Array(0), lit = new Set();
       for (let e = 0; e < E.length; e++) {
         const a = P.e[2 * E[e]], b = P.e[2 * E[e] + 1];
         selE[e] = E[e];
         if (!mine.has(a)) lit.add(a); if (!mine.has(b)) lit.add(b);
       }
-      selN = E.length; ribFill();
-      let j = 0; for (const i of lit) { if (j >= ni.length) break; ni[j++] = at[i]; }
+      let j = 0; for (const i of lit) { if (j >= ni.length) break; nbN[j] = i; ni[j++] = at[i]; }
+      selN = E.length; selN2 = 0;
+      ring = SL2 && j && !dead ? NETK.ringSteps(P, nbN, j, SL2, ringOk, null, RK) : null;
+      if (ring) ringStep();
+      ribFill();
       nbG.index.needsUpdate = true; nbG.setDrawRange(0, j); nbO.visible = j > 0;
       marks();
-      return { nodes: sel.length + j, links: E.length };
+      return { nodes: sel.length + j, links: E.length, links2: selN2, more: !!ring };
     }
     function filter(f) {
       f = f || {};
@@ -5825,7 +5894,7 @@ void main() {
       if (a === FA || dead) return FA;
       FA = a;
       lineA.value = linkA0 * LK.linkA * FA;
-      ribM.uniforms.uA.value = 0.9 * FA; glowM.uniforms.uA.value = 0.75 * FA; markM.uniforms.uA.value = FA;
+      ribM.uniforms.uA.value = 0.9 * FA; ribM.uniforms.uA2.value = RW2[2] * FA; glowM.uniforms.uA.value = 0.75 * FA; markM.uniforms.uA.value = FA;
       if (glowAll) glowAll.uniforms.uA.value = (o.glowA === undefined ? 0.8 : o.glowA) * FA;
       FADE.value = FA;
       const on = FA >= 0.5;
@@ -6007,6 +6076,7 @@ void main() {
     function update(now, camera) {
       if (dead) return;
       if (glide) step(now);
+      if (ring && ringStep()) ribFill();
       if (lastL !== cur && !glide) { centres(); lastL = cur; }
       const xs = r && r.xr && r.xr.isPresenting && r.xr.getSession && r.xr.getSession(), bl = xs && xs.renderState && xs.renderState.baseLayer;
       if (r) U.uHalfH.value = 0.5 * (bl && bl.framebufferHeight ? bl.framebufferHeight : r.getDrawingBufferSize(V0).y);
@@ -6070,7 +6140,7 @@ void main() {
           if (LK.linkW > 1) { if (!thick) { thick = thickMake(Math.max(1, want, drawn)); thickFill(false); } thickM.uniforms.uPx.value = LK.linkW; }
           else thickDrop();
           linkO.visible = drawn > 0 && !thick;
-          ribM.uniforms.uPx.value = Math.max(RW[1], LK.linkW);
+          ribM.uniforms.uPx.value = Math.max(RW[1], LK.linkW); ribM.uniforms.uPx2.value = Math.max(RW2[1], LK.linkW);
         }
         if (l.names !== undefined) { LK.names = lkNum(l.names, 0.1, 10); LH = LH0 * LK.names; }
         if (l.node !== undefined || l.pics !== undefined) { nearT = -1; namesPlace(); }
@@ -6116,7 +6186,7 @@ void main() {
       let axOn = 0, axDrawn = 0; if (axesAt === cur && axesOn) for (const a of axList) if (a.l === cur || a.l < 0) axOn++;
       for (let q = 0; q < axUsed && q < axList.length; q++) if (LB.on(axK[q])) axDrawn++;
       const kinds = []; for (let q = 0; q < K; q++) kinds.push({ on: kOn[q], sel: selOn[q], drawn: kGive[q] });
-      return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
+      return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, sel2: selN2, sel2More: !!ring, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
         hidden, kinds, near: nearCount, nearPx: Math.round(nearPx * 10) / 10, p11: nearP11, sharp: { on: nearOn, n: SN, px: SPX, want: shW, resident, shown, asking: shAsk, uploads: shUp, bytes: shBytes, failed: shFail, atlas: shMade ? SC * SPX * SR * SPX * 4 * 4 / 3 : 0 },
         names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null, look: look(), thick: thick ? thick.g.instanceCount : 0,
         balls: ballsOn && restObj ? { n, tris: n * ballI.tris, detail: ballI.detail } : null, fade: FA, blend: bX > 0 ? { a: bA, b: bB, x: bX } : null };
@@ -6125,7 +6195,7 @@ void main() {
     const brief = () => { BR.loaded = loaded; BR.failed = failed; BR.mode = mode(); BR.hidden = hidN; BR.links = drawn; BR.sharpFailed = shFail; return BR; };
     const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (s.balls && s.balls.n > (B.netBallsMax || 10000)) out.push(`balls ${s.balls.n} > ${B.netBallsMax || 10000}`); if (LB) out.push(...LB.over()); return out; };
     function dispose() {
-      dead = true;
+      dead = true; ring = null;
       if (ctl) ctl.abort();
       if (rd) rd.close();
       if (kick) { const k = kick; kick = null; k(); }
@@ -6141,7 +6211,7 @@ void main() {
       if (group.parent) group.parent.remove(group);
     }
     return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide || bX > 0, moved: () => mvN,
-      layoutAt, blending: () => bX > 0, place: nodePos, fade,
+      layoutAt, blending: () => bX > 0, place: nodePos, fade, selMore: () => !!ring,
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };
@@ -31732,7 +31802,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'bc4bbbc83c7f88fb';
+const STUDIO_BUILD = '55539b025ffde40a';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
