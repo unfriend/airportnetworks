@@ -2142,8 +2142,8 @@ comparison of the two measurers is the workflow's `cmp` part (18 checks, a list 
 
 **The garbage census, q3x, v355 against v353** (M5). The same plan on both releases, 12 s a row, 120 Hz in the job
 (`G-all2.json`, `--any-fp`): v355 is job `20261209-153110-z6ok`, v353 is `20261209-130926-bak9`. The page's script reports
-frame gaps and collections, not the bench's missed frames or GPU; the headset's own fps read 118.7 to 121 in every step of
-the v355 job.
+frame gaps and collections, not the bench's missed frames or GPU; the headset's own fps was 119.7 to 120.3 in each of the ten measured script steps (120 and 120.1 are typical) and 118.7 over
+the whole job, with dips to 68 and 85 in the opens of the exposome and crowds.
 
 | story, mode | v353 KB a frame | v355 KB a frame | v353 collections | v355 collections | v353 p99 ms | v355 p99 ms | v353 longest ms | v355 longest ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -2158,7 +2158,7 @@ the v355 job.
 | hello, story | 30.8 | 27.1 | 7 | 6 | 10.4 | 10.0 | 16.9 | 17.3 |
 | hello, explore | 30.0 | 26.4 | 7 | 8 | 9.4 | 9.6 | 9.8 | 14.8 |
 
-p50 was 8.3 to 8.4 ms in every row of both jobs. Every story and explore row except hello fell to 9.4 to 12.1 KB a frame
+p50 was 8.3 to 8.4 ms in every row of v355 (8.3 to 8.5 in v353, the exposome story). Every story and explore row except hello fell to 9.4 to 12.1 KB a frame
 (from 10.1 to 25.7); the big gains are crowds (25.7 and 25.0 to 12.1 and 11.7), the exposome's explore (17.8 to 11.8) and
 the story rows of Network theory, proteins and the exposome (14 to 16 down to 9 to 10). Collections fell in 7 rows, stayed level in 2 and rose in one (hello's explore, 7 to 8; counted from the table: the
 measurer wrote "8 of 10", the handover "9 of 10"). Frames over 17 ms: v353 had two rows with 2 each (proteins' story,
@@ -2189,7 +2189,7 @@ only the first `ab` of a job; the other figures are the measurers' sums of the s
 | near, 2,000 against 4,000 | 21.02, 11.80, p95 13.65, 1.35 | 33.08, 12.36, p95 14.16, 1.37 | 18.54, 11.73, p95 13.41, 1.37 | 29.90, 12.26, p95 13.98, 1.38 |
 
 - **Away from the head** (the fixed middle view) 4,000 ribbons cost nothing in missed frames, mean frame time or script; the
-  headset's GPU busy share rose 4.5 points on q3x (more than its spread, 1.3 and 0.9) and 2.8 on q3u (inside its spread).
+  headset's GPU busy share rose 4.5 points on q3x (more than its spread, 1.3 and 0.9) and 2.8 on q3u (2.7 from the arm means, the tool's rounding; inside its spread).
   VrApi fps 118.8 to 120.8 on q3x and 115 to 120.8 on q3u, the headset at 120 Hz with room to spare.
 - **Near the eye** (the head 0.74 m from the cloud's centre, the hub in view) neither headset held 120 Hz: fps 80 to 94.8 on
   q3x, 81 to 88 on q3u, GPU busy 94 to 99 %. The scene is already GPU bound with no ribbons (A misses 8 to 10 frames a second
@@ -2238,8 +2238,8 @@ gaps.
   ms (24.4 once) of each 21 to 34 ms stall; the largest wait in the traces is the renderer waiting on the GPU fence
   (`GetGpuFenceHandle`, 1.8 to 2.3 s over 10 s, mean wait 0.77 ms on q3x). The big cores ran below their 2,362 MHz maximum
   (1,548 to 2,131 MHz) in every stall on both, with the CPU 45 to 56 % busy: a clock ramp is possible, not shown (no
-  controlled comparison). Stalls came about once in a 10 s trace (5 of 8 systrace runs had one 21 to 24 ms frame, one had
-  two, two had none, the 89 ms frame being the capture's arming), not the five long frames of the first look. Most of
+  controlled comparison). Stalls came about once in a 10 s trace (4 of 8 systrace runs had one stall of 23 to 24 ms, 1 had two
+  (21.7 and 33.4 ms), 3 had none; a 9th frame, 89 ms at 0.04 s, is the capture's arming), not the five long frames of the first look. Most of
   them the page's frame gaps did not see (page worst 12.6 to 16.9 ms in four of the five jobs whose trace had one). The
   traced jobs cost about 11 to 13 extra missed frames each (the tracing's own load), so they are not clean cold-open
   measurements. **What the work is stays open**: confidence is high that it is main-thread work, low on which. The next
@@ -2261,7 +2261,8 @@ fingerprint `31c57252`; q3x `20261209-153110-z6ok`):
 | hello, story | 27.1 / 6 / 1 | 29.3 / 7 / 0 |
 | hello, explore | 26.4 / 8 / 0 | 28.5 / 7 / 0 |
 
-Eight of ten rows match q3x within 1 KB a frame, p50 8.3 to 8.4 ms and p99 9.4 to 9.9 on both. **The two exposome rows are
+Eight of ten rows match q3x within 2.2 KB a frame (six within 1 KB; hello's two are about 2 KB higher), p50 8.3 to 8.4 ms on
+both, p99 9.2 to 10.0 on q3x and 9.4 to 9.9 on q3u. **The two exposome rows are
 unexplained**: 14.3 and 18.7 KB a frame on q3u against 9.4 and 11.8 on q3x, and they equal q3x's v353 figures before the
 fix (14.3 and 17.8, job `20261209-130926-bak9`). Whether the fix fails to hold on q3u, or the heap's state or the order the
 stories were opened in (the exposome row follows a cold open on q3u) decides it, one run cannot say. q3u also had five
