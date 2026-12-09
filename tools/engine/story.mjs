@@ -45,6 +45,7 @@ import { engineFile, twice, resolve, topLevel, DEFAULTABLE, DEFAULTS } from './g
 import { read as readTimeline, pasteText, storyFaults } from './timeline.mjs';
 import { read as readWords, pasteText as pasteWords, storyFaults as wordFaults } from './text.mjs';
 import { norm } from './hooks.mjs';
+import { ZOOMK } from './zoomk.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this
@@ -106,7 +107,12 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // (S3, 9 December 2026: the body; the making reads the data half and the points' generator when called, the set those and
   // the making, the Body tab the body set and the controls' parts)
   bodyPrep: ['BODYK', 'ORGANK', 'bodyCloud'], bodySet: ['BODYK', 'ORGANK', 'bodyPrep'], bodyOk: 'BODYK', bodyPress: ['bodyOf', 'xSet', 'renderAll'],
-  bodyRows: ['bodyOf', 'bodyPress', 'xOf', 'TOGGLE'], bodySig: 'bodyOf', 'pickWith~5': 'bodyOf', 'choosePick~5': ['xOf', 'xSet', 'renderAll'] };
+  bodyRows: ['bodyOf', 'bodyPress', 'xOf', 'TOGGLE'], bodySig: 'bodyOf', 'pickWith~5': 'bodyOf', 'choosePick~5': ['xOf', 'xSet', 'renderAll'],
+  // (S4, 9 December 2026: the zoom; the drawing and the set read the zoom's data half when called, the making a level's kit,
+  // the Zoom tab the zoom set and the controls' parts)
+  zoomDraw: 'ZOOMK', zoomMake: 'zoomKit', zoomPrep: 'zoomMake', zoomSet: ['ZOOMK', 'zoomDraw', 'zoomMake'], zoomSelP: 'zoomOf',
+  zoomPress: ['zoomOf', 'xOf', 'xSet', 'renderAll'], zoomRows: ['zoomOf', 'zoomPress', 'xOf', 'NUM'], zoomSig: 'zoomOf', 'pickWith~6': 'zoomOf',
+  'choosePick~6': ['xOf', 'xSet', 'renderAll'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG' };
@@ -182,6 +188,10 @@ const DECL_HOW = {
   ...Object.fromEntries(['BODYK', 'ORGANK'].map(n => [n, 'take the group: //#use @body-data in engine/e1_head.js; tools/engine/SPEC.md, "The body (S3)"'])),
   ...Object.fromEntries(['bodyCloud', 'bodyPrep'].map(n => [n, 'take the group: //#use @body in engine/e2_scene.js, after @body-data in engine/e1_head.js; tools/engine/SPEC.md, "The body (S3)"'])),
   ...Object.fromEntries(['bodyOf', 'bodyPress'].map(n => [n, 'take the group: //#use @body-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "The body (S3)"'])),
+  // (S4: the zoom, tools/engine/SPEC.md, "The zoom across scales (S4)")
+  ZOOMK: 'take the group: //#use @zoom-data in engine/e1_head.js; tools/engine/SPEC.md, "The zoom across scales (S4)"',
+  ...Object.fromEntries(['zoomKit', 'zoomDraw', 'zoomMake'].map(n => [n, 'take the group: //#use @zoom in engine/e2_scene.js, after @zoom-data in engine/e1_head.js; tools/engine/SPEC.md, "The zoom across scales (S4)"'])),
+  ...Object.fromEntries(['zoomOf', 'zoomPress'].map(n => [n, 'take the group: //#use @zoom-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "The zoom across scales (S4)"'])),
   // (F3: the standard explore mode, @explore-std, after the story's own)
   TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
@@ -242,6 +252,11 @@ export const PROT_PARTS = ['PROTK', 'protPrep', 'protSet', 'protOk', 'protOf', '
 // @body-data), the body drawn as a set (@body) and the Body tab (@body-pane)
 export const BODY_PARTS = ['BODYK', 'ORGANK', 'bodyCloud', 'bodyPrep', 'bodySet', 'bodyOk', 'bodyOf', 'bodyPress', 'bodyRows', 'bodySig', 'pickWith~5', 'pickPos~5',
   'pickText~5', 'choosePick~5'];
+// (S4, 9 December 2026: tools/engine/SPEC.md, "The zoom across scales (S4)") the zoom's data (the group @zoom-data), the zoom
+// drawn as a set (@zoom, the build budget's and the card's warm-up parts aside: theirs since v136 and v137) and the Zoom tab
+// (@zoom-pane)
+export const ZOOM_PARTS = ['ZOOMK', 'zoomKit', 'zoomDraw', 'zoomPrep', 'zoomMake', 'zoomSet', 'zoomOk', 'zoomOf', 'zoomSelP', 'zoomPress', 'zoomRows', 'zoomSig',
+  'pickWith~6', 'pickPos~6', 'pickText~6', 'choosePick~6'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -303,7 +318,11 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   Object.fromEntries(PROT_PARTS.map(n => [n, 352])),
   // (S3, 9 December 2026: the body, BODY_PARTS, above. released in 353; the body template has no story.json (new.mjs writes
   // the floor into a new story's), and no published story takes these)
-  Object.fromEntries(BODY_PARTS.map(n => [n, 353])));
+  Object.fromEntries(BODY_PARTS.map(n => [n, 353])),
+  // (S4, 9 December 2026: the zoom, ZOOM_PARTS, above. 356, the next release (353 to 355 went out without them; a different
+  // release would be changed here); the zoom template has no story.json (new.mjs writes the floor into a new story's), and
+  // no published story takes these)
+  Object.fromEntries(ZOOM_PARTS.map(n => [n, 356])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -945,7 +964,7 @@ export const ROW_NEEDS = {
 // their drawing parts (rowAdds) and checks them (rowParts) as for written rows. netRows (@netview-pane): its head and chips
 // rows, its field rows (a slider, a switch) and its words
 export const ROWS_MADE = { netRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], cellRows: [['head', 'chips'], ['toggle'], ['sub']],
-  protRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], bodyRows: [['head', 'chips'], ['toggle'], ['sub']] };
+  protRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], bodyRows: [['head', 'chips'], ['toggle'], ['sub']], zoomRows: [['head', 'chips'], ['num'], ['sub']] };
 const rowsMade = take => Object.keys(ROWS_MADE).filter(n => take.has(n)).flatMap(n => ROWS_MADE[n].map(ks => ({ keys: new Map(ks.map(k => [k, true])) })));
 // (F4) the row keys that only the variant paneRows~2 turns into rows the panes draw: a story with such a row takes that part
 // itself (paneRows, which every story before F4 takes, declares the same name and leaves them undrawn)
@@ -1310,6 +1329,10 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     if (sf.out.length) fail(`packages/${key}: src/timeline.json:\n${sf.out.map(m => '  ' + m).join('\n')}`);
     for (const w of sf.warn) console.log(`warning: packages/${key}: src/timeline.json: ${w}`);
   }
+  // (S4: a zoom's pace: the timeline's ramps of a zoom set's view, <k>_z, faster at their peak than ZOOMK.RATE.max decades a
+  // second are said, not failed: a zoom too fast to follow reads as a cut; tools/engine/SPEC.md, "The zoom across scales (S4)")
+  if (tl) for (const m of sets.matchAll(/\bzoomSet\(\s*K\s*,\s*[^,()]+,\s*'([a-z][a-z0-9]*)'\s*\)/g))
+    for (const r of ZOOMK.pace(tl.data.ev, m[1] + '_z')) console.log(`warning: packages/${key}: src/timeline.json: the zoom's ramp of ${m[1]}_z at ${r.t} s (${r.from} to ${r.to} in ${r.dur} s) moves ${r.peak} decades a second at its peak, over ZOOMK.RATE.max's ${ZOOMK.RATE.max}: a zoom too fast to follow reads as a cut; give it longer (tools/engine/SPEC.md, "The zoom across scales (S4)")`);
   // (the narration as data: a file that holds the narration's timing is read by the part tlNarration, which needs it; the
   // one without the other is a story that plays the wrong timing, or none)
   const takesNarr = /^\/\/#use .*\btlNarration\b/m.test(own), hasNarr = !!(tl && tl.data.narration);

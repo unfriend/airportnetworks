@@ -5575,3 +5575,286 @@ void main() {
     },
   });
 }
+//#part zoomKit
+// ======================================================= THE ZOOM (S4) ==
+// (S4, 9 December 2026; tools/engine/SPEC.md, "The zoom across scales (S4)") a level's own kit: the kit made again (makeKit,
+// pasted in every story), its clock the story's (K.U.uTime) and its point scale its own (U.uPx: the story's times the
+// level's scale, written each frame by zoomSet), so a level's points keep their size in its own units however far it is
+// scaled; the story's kit itself where there is no makeKit (a test's)
+const zoomKit = () => { if (typeof makeKit !== 'function') return K; const k = makeKit(THREE); k.U.uTime = K.U.uTime; return k; };
+//#part zoomDraw
+// (S4) what the zoom draws of its own, each one draw: the canvas (Scale Trotter's flat context: a level that has grown past
+// the view leaves the colour of its stuff all round it, a pattern that grows a decade a turn of Z, until the next level is
+// whole; a sphere about the focus seen from inside, drawn first and writing no depth, so everything else draws over it) and
+// the scale bar (a round length, 1, 2 or 5 of a power of ten, and its words, km to nm, under the focus and facing the eye:
+// the bar as long as that length is at the focus; its labels a canvas made once, 54 slots, so a frame writes uniforms only)
+const zoomDraw = (() => {
+  const QW = 1.3, QH = 0.22, COLS = 4, SW = 256, SH = 48, AW = 1024;
+  let atlas = null;
+  // (the labels, made once a page: B612 where it has come, else the page's sans-serif)
+  function labels() {
+    if (atlas !== null) return atlas;
+    if (typeof document === 'undefined') return (atlas = false);
+    const cv = document.createElement('canvas');
+    cv.width = AW; cv.height = AW;
+    const g = cv.getContext('2d');
+    if (!g) return (atlas = false);
+    g.font = '600 32px B612, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+    ZOOMK.LABELS.forEach((m, i) => g.fillText(ZOOMK.words(m), (i % COLS) * SW + SW / 2, Math.floor(i / COLS) * SH + SH / 2 + 1));
+    const t = new THREE.CanvasTexture(cv);
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    return (atlas = t);
+  }
+  function canvas() {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(0x203040) }, uA: { value: 0 }, uU: { value: 0 } },
+      vertexShader: 'varying vec3 vP;\nvoid main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uCol; uniform float uA, uU;
+varying vec3 vP;
+float cells(vec3 p) { vec3 s = sin(p); return smoothstep(0.02, 0.45, abs(s.x * s.y * s.z)); }
+void main() {
+  vec3 d = normalize(vP);
+  float sum = 0.0, ws = 0.0;
+  for (int j = 0; j < 3; j++) {
+    float e = uU + float(j), w = sin(3.14159265 * e / 3.0);
+    w *= w;
+    sum += w * cells(d * 4.0 * pow(10.0, e) + vec3(e * 1.7));
+    ws += w;
+  }
+  float g = sum / max(ws, 1e-3);
+  gl_FragColor = vec4(uCol * (0.5 + 0.65 * g), uA);
+}`,
+      side: THREE.BackSide, depthWrite: false, depthTest: false, transparent: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    });
+    const o = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), m);
+    o.renderOrder = -1000; o.frustumCulled = false; o.visible = false; o.name = 'zoom:canvas';
+    return o;
+  }
+  const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
+  function ruler(set) {
+    const t = labels();
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uA: { value: 0 }, uBar: { value: 0.3 }, uHas: { value: t ? 1 : 0 }, uUV: { value: new THREE.Vector4(0, 0, 0.25, SH / AW) }, uMap: { value: t || null } },
+      vertexShader: 'varying vec2 vQ;\nvoid main() { vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uA, uBar, uHas; uniform vec4 uUV; uniform sampler2D uMap;
+varying vec2 vQ;
+void main() {
+  vec2 p = vQ * vec2(${QW.toFixed(2)}, ${QH.toFixed(2)});
+  float hw = max(uBar + 0.09, 0.25), hh = 0.1;
+  vec2 d = abs(p) - vec2(hw, hh) + 0.03;
+  float plate = 1.0 - smoothstep(0.0, 0.006, length(max(d, 0.0)) - 0.03);
+  float by = -0.045, th = 0.006, aa = 0.003;
+  float bar = smoothstep(th + aa, th, abs(p.y - by)) * smoothstep(uBar + aa, uBar, abs(p.x));
+  float tick = smoothstep(th + aa, th, abs(abs(p.x) - uBar)) * step(by - th, p.y) * step(p.y, by + 0.035);
+  float ink = max(bar, tick);
+  vec2 lb = (p - vec2(0.0, 0.035)) / vec2(${(0.07 * SW / SH).toFixed(4)}, 0.07) + 0.5;
+  if (uHas > 0.5 && lb.x > 0.0 && lb.x < 1.0 && lb.y > 0.0 && lb.y < 1.0) ink = max(ink, texture2D(uMap, uUV.xy + lb * uUV.zw).a);
+  float a = max(0.62 * plate, ink) * uA;
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(mix(vec3(0.03, 0.05, 0.08), vec3(1.0), ink), a);
+}`,
+      transparent: true, depthWrite: false, depthTest: false,
+    });
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
+    o.renderOrder = 999; o.frustumCulled = false; o.visible = false; o.name = 'zoom:ruler';
+    // (where it stands, a draw at a time: under the focus (the set's middle) by 0.8 of the root's units, facing the eye drawing
+    // it, the root's size in the world from the set's matrix; the camera's matrixWorld read, never asked: v228's rule)
+    o.onBeforeRender = (r, sc, cam) => {
+      const g = set.group.matrixWorld.elements, e = cam.matrixWorld.elements, s = Math.hypot(g[0], g[1], g[2]);
+      _m.extractRotation(cam.matrixWorld); _q.setFromRotationMatrix(_m);
+      const ul = Math.hypot(e[4], e[5], e[6]) || 1;
+      _p.set(g[12] - 0.8 * s * e[4] / ul, g[13] - 0.8 * s * e[5] / ul, g[14] - 0.8 * s * e[6] / ul);
+      o.matrixWorld.compose(_p, _q, _s.set(QW * s, QH * s, 1));
+    };
+    return o;
+  }
+  // (the bar's slot: its label's place in the labels' canvas, into the uniform)
+  function slot(u, i) { u.set((i % COLS) * SW / AW, 1 - (Math.floor(i / COLS) + 1) * SH / AW, SW / AW, SH / AW); }
+  return { canvas, ruler, slot, QW, QH };
+})();
+//#part zoomPrep
+// (S4) a step of a zoom set's making, in the load's steps (SETS.zoom.prep = ms => zoomPrep(ZOOM, ms)): each level's own prep
+// in its turn (a globe's land, a body's points and models, the proteins' files and crowd, each a slice of ms at a time),
+// then that level's set made in a step of its own with a kit of its own (zoomKit), so every level is made before the story
+// starts and none in a frame at a hand-over; true once every level is made. Kept on the options (O.made: { sets }); a set
+// made without its prep (a test, the set harness) makes each level at once, as each level's own set does
+function zoomPrep(O, ms) {
+  const st = O.made || (O.made = { i: 0, pre: false, sets: [], done: false });
+  if (st.done) return true;
+  const d = O.levels[st.i];
+  if (d.prep && !st.pre) { if (d.prep(ms === undefined ? 25 : ms)) st.pre = true; return false; }
+  st.sets[st.i] = zoomMake(d);
+  st.i++; st.pre = false;
+  return (st.done = st.i >= O.levels.length);
+}
+//#part zoomMake
+// (S4) a level's set, made with its own kit (kept on it, s.kit)
+function zoomMake(d) { const k = zoomKit(), s = d.make(k); s.kit = k; return s; }
+//#part zoomSet
+// (S4) one zoom across scales as a story's set: SETS.zoom = K => zoomSet(K, ZOOM, 'zoom'), its prep zoomPrep (above). ZOOM:
+// { levels: [...], tilt, above, below, canvas (false: none), ruler (false: none) }; each level is ZOOMK.chain's (key, size,
+// unit, globe, place, at, origin, turn, focus, canvas, in, out, outXR, name) with make (K => a set: globeSet, bodySet,
+// cellSet, protSet or a story's own, its key the level's), prep (its prep, if it has one) and explore (params of its own
+// set's that explore mode sets after the set's own explore: a protein shown alone keeps its hero, { mol_one: 1 }); at and
+// focus may name an anchor of the level before (at) or of the level itself (focus), and unit may be a function of the
+// level's made set (s => metres: a hero at its true size, its radius read off its file), each read once the sets are made
+// (size stays a number: the slider's ends are read off the sizes before any set is made). The set (k its key): params <k>_z
+// (the view's size, log10 of the metres across it: the one value the timeline moves), <k>_ruler (the scale bar, 0 to 1),
+// <k>_canvas (the canvas's strength, 0 to 1) and <k>_glide (explore mode's: 1 glides to <k>_z at a scale's pace, ZOOMK.glide;
+// 0, the story's, is <k>_z exactly), and every level's own params but its fade (<level>_a: the zoom fades its levels),
+// which the timeline moves as it would the level alone (body_org, prot_one ...); update(S, t, dt) depends only on these in
+// the story: seekable. Each level hangs in a holder of its own under the root (the root turned by the tilt), scaled and
+// placed by ZOOMK.frames so the focus stays at the middle; at most two levels drawn (ZOOMK.weights), each faded by its
+// weight, the others hidden (a hidden level that builds in slices builds by turns, buildTurn, and one within three
+// decades of the view is sent to the card first, primeCheck). Anchors: centre and focus (the middle), and each level's as
+// <level>.<anchor> (body.liver, cell.nuc, prot.hero ...), where it is now, its own array. Labels: each level's, faded with
+// it. Views: default, side and top, about the focus. No keepClear: a level is faded by Z alone, never for a head; in a
+// headset each level goes sooner (ZOOMK.TIER.outXR), before it reaches the wearer. zoomv, the Zoom tab's hold
+// (@zoom-pane): { key, F (the chain), sets, levels ([{ key, name }]), now() (the view's Z), top() (the largest level on show),
+// home(i), words(), hit(rc) -> { lv, it, c } or null (the largest level on show, if it is a body, a cell, proteins or a set
+// with a pickv of its own), text(lv, it, c), pos(lv, it, c) -> [x, y, z] in the set's frame, sel(lv) (the level's selection
+// param or null), sig(out), stats() }
+function zoomSet(K, O, name) {
+  const { clamp } = K, T = THREE, k = name || 'zoom', set = K.newSet(k);
+  const st = O.made || (O.made = { i: 0, pre: false, sets: [], done: false }), LV = O.levels;
+  for (let i = 0; i < LV.length; i++) if (!st.sets[i]) { if (LV[i].prep) LV[i].prep(Infinity); st.sets[i] = zoomMake(LV[i]); }
+  const S_ = st.sets.slice(0, LV.length), n = LV.length;
+  // (an anchor's point, read once: an array, or a function's answer copied)
+  const pt = (s, a) => { let p = typeof a === 'string' ? s && s.anchors && s.anchors[a] : a; if (typeof p === 'function') p = p(); return Array.isArray(p) ? [p[0], p[1], p[2]] : null; };
+  const spec = LV.map((d, i) => {
+    const o = Object.assign({}, d, { key: S_[i].key });
+    if (typeof d.unit === 'function') o.unit = d.unit(S_[i]);
+    if (d.globe) o.globe = { r: d.globe.r || (S_[i].globe ? S_[i].globe.group.scale.x : 1) };
+    if (i && typeof d.at === 'string') { o.at = pt(S_[i - 1], d.at); if (!o.at) throw new Error(`zoom: ${o.key}: ${S_[i - 1].key} has no anchor ${d.at}`); }
+    if (typeof d.focus === 'string') { o.focus = pt(S_[i], d.focus); if (!o.focus) throw new Error(`zoom: ${o.key}: no anchor ${d.focus} for its focus`); }
+    return o;
+  });
+  const F = ZOOMK.chain(spec, O);
+  if (F.err.length) throw new Error('zoom: ' + F.err.join('; '));
+  const kz = k + '_z', kr = k + '_ruler', kg = k + '_glide', kc = k + '_canvas';
+  // the root (turned by the tilt) and each level's holder
+  const root = new T.Group(), hold = [], _M = new T.Matrix4();
+  root.name = k + ':root';
+  set.group.add(root);
+  for (let i = 0; i < n; i++) {
+    const h = new T.Group(), R = F.L[i].R;
+    h.name = k + ':' + F.L[i].key;
+    _M.set(R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, 0, 1);
+    h.quaternion.setFromRotationMatrix(_M);
+    h.add(S_[i].group); root.add(h); hold.push(h);
+    S_[i].setAlpha(0);
+  }
+  const cv = O.canvas === false ? null : zoomDraw.canvas(), rl = O.ruler === false ? null : zoomDraw.ruler(set);
+  if (cv) set.group.add(cv);
+  if (rl) set.group.add(rl);
+  const COL = F.L.map(o => (o.canvas ? new T.Color(o.canvas) : null));
+  // the params: the zoom's, then each level's but its fade
+  const p = {};
+  p[kz] = ZOOMK.home(F, 0); p[kr] = 1; p[kc] = 1; p[kg] = 0;
+  for (const s of S_) for (const q in s.params || {}) if (q !== s.key + '_a') p[q] = s.params[q];
+  // what a level offers the tab: its pick, its words, a pick's place, the pick's memo key, a selection (adapters of the
+  // shared sets' holds; a story's own set may carry a pickv of this form)
+  const AD = S_.map(s => {
+    if (s.pickv) return s.pickv;
+    if (s.bodyv) { const b = s.bodyv; return { hit: rc => { const h = b.hit(rc); return h && { it: h.i, c: h.c }; },
+      text: it => (b.L[it] ? [b.L[it].name, `${b.L[it].what} · ${b.sysName(it)}`] : ['', '']), pos: it => b.pos(it), sig: out => b.sig(out), sel: it => it >= 0 }; }
+    if (s.cellv) { const c = s.cellv; return { hit: rc => { const h = c.hit(rc); return h && { it: h.p, c: h.i }; },
+      text: it => (c.P[it] ? [c.P[it].sym, `${c.P[it].name}: ${c.P[it].what}`] : ['', '']),
+      pos: (it, b) => c.pos(b >= 0 ? b : c.L.of[it] ? c.L.of[it][0] : 0), sig: null, sel: it => it >= 0 }; }
+    if (s.protv) { const v = s.protv; return { hit: rc => { const h = v.hit(rc); return h && { it: h.m, c: h.k }; },
+      text: (it, c) => (v.P[c] ? [v.P[c].name, `${v.P[c].what} · ${v.P[c].credit}`] : ['', '']), pos: it => v.pos(it), sig: out => v.sig(out), sel: it => it >= 0 }; }
+    return null;
+  });
+  // the view now (explore mode's glide, else the param exactly) and the tilt; the hidden levels that build in slices (kept
+  // list: no array a frame) and the bar's answer (kept)
+  const G = { z: p[kz], v: 0 }, now = { tl: 0, glided: false, z: NaN }, jobs = [], BR = {};
+  const tiltOf = (a, out) => { const c = Math.cos(now.tl * D2R), s = Math.sin(now.tl * D2R), y = a[1], z = a[2]; out[0] = a[0]; out[1] = c * y - s * z; out[2] = s * y + c * z; return out; };
+  // each level's anchors as <level>.<anchor>, in the set's frame where the level is now (each its own array)
+  const anchors = { centre: [0, 0, 0], focus: [0, 0, 0] };
+  S_.forEach((s, i) => {
+    for (const a of Object.keys(s.anchors || {})) {
+      const o = [0, 0, 0];
+      anchors[s.key + '.' + a] = () => { let q = s.anchors[a]; if (typeof q === 'function') q = q(); return tiltOf(ZOOMK.toRoot(F, i, q || anchors.centre, o), o); };
+    }
+  });
+  // each level's labels, faded with it
+  const labels = [];
+  S_.forEach((s, i) => { for (const L of s.labels || []) if (typeof L.at === 'string') labels.push(Object.assign({}, L, { at: s.key + '.' + L.at, alpha: S => F.w[i] * (L.alpha ? L.alpha(S) : 1) })); });
+  const xrOn = () => !!(typeof GL !== 'undefined' && GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting);
+  function place(Z) {
+    ZOOMK.weights(Z, xrOn(), F); ZOOMK.frames(Z, F);
+    now.tl = ZOOMK.tilt(Z, F.tilt); now.z = Z;
+    root.rotation.x = now.tl * D2R;
+    for (let i = 0; i < n; i++) { hold[i].scale.setScalar(F.s[i]); hold[i].position.set(F.pos[3 * i], F.pos[3 * i + 1], F.pos[3 * i + 2]); }
+  }
+  place(G.z);
+  return Object.assign(set, {
+    params: p, log: [].concat(...S_.map(s => s.log || [])),
+    update(S, t, dt) {
+      const zt = clamp(S[kz], F.zMin, F.zMax);
+      if ((S[kg] || 0) > 0.5 && now.glided) ZOOMK.glide(G, zt, dt || 0); else { G.z = zt; G.v = 0; }
+      now.glided = (S[kg] || 0) > 0.5;
+      place(G.z);
+      const A = set.uA.value;
+      jobs.length = 0;
+      for (let i = 0; i < n; i++) {
+        const s = S_[i], w = F.w[i];
+        s.setAlpha(A * w);
+        if (w > 0.003) {
+          if (s.kit && s.kit !== K) s.kit.U.uPx.value = K.U.uPx.value * F.s[i];
+          s.update(S, t, dt);
+        } else {
+          if (s.idle) jobs.push(s);
+          if (Math.abs(F.L[i].L - G.z) < 3.5 && typeof primeCheck === 'function') primeCheck(s);
+        }
+      }
+      if (jobs.length && typeof buildTurn === 'function') buildTurn(jobs, dt);
+      if (typeof primeStep === 'function') primeStep(dt);
+      // the canvas: the one transition under way, its level's colour; the pattern a decade a turn of Z
+      if (cv) {
+        let c = 0, j = -1;
+        for (let i = 0; i < n; i++) if (F.c[i] > c) { c = F.c[i]; j = i; }
+        const a = A * c * clamp(S[kc] === undefined ? 1 : S[kc], 0, 1);
+        cv.visible = a > 0.003 && j >= 0;
+        if (cv.visible) { const u = cv.material.uniforms; u.uA.value = a; u.uU.value = G.z - Math.floor(G.z); u.uCol.value.copy(COL[j]); }
+      }
+      if (rl) {
+        const a = A * clamp(S[kr] === undefined ? 1 : S[kr], 0, 1);
+        rl.visible = a > 0.003;
+        if (rl.visible) {
+          ZOOMK.bar(Math.pow(10, G.z), 0.45, BR);
+          const u = rl.material.uniforms;
+          u.uA.value = a; u.uBar.value = BR.k * F.V / 2;
+          if (now.slot !== BR.slot) { zoomDraw.slot(u.uUV.value, BR.slot); now.slot = BR.slot; }
+        }
+      }
+    },
+    anchors, labels,
+    cam: { default: [0, 8, 3.5, 0, 0, 0], side: [70, 6, 3.5, 0, 0, 0], top: [0, 75, 3.5, 0, 0, 0] },
+    controls: [{ key: 'view', label: 'View', options: [['default', 'Front'], ['side', 'Side'], ['top', 'Above']] }],
+    explore(c) { const o = { [kg]: 1 }; S_.forEach((s, i) => { if (s.explore) Object.assign(o, s.explore(c)); if (LV[i].explore) Object.assign(o, LV[i].explore); }); return o; },
+    finish() { for (const s of S_) if (s.finish) s.finish(); },
+    dispose() { for (const s of S_) if (s.dispose) s.dispose(); if (cv) { cv.geometry.dispose(); cv.material.dispose(); } if (rl) { rl.geometry.dispose(); rl.material.dispose(); } },
+    zoomv: {
+      key: k, F, sets: S_, n, levels: F.L.map(o => ({ key: o.key, name: o.name })),
+      now: () => G.z, top: () => F.top, home: i => ZOOMK.home(F, i), words: () => ZOOMK.words(Math.pow(10, G.z)),
+      hit(rc) {
+        const i = F.top;
+        if (i < 0 || F.w[i] < 0.5 || !set.group.visible || !AD[i]) return null;
+        const h = AD[i].hit(rc);
+        return h ? { lv: i, it: h.it, c: h.c } : null;
+      },
+      text: (lv, it, c) => (AD[lv] ? AD[lv].text(it, c) : ['', '']),
+      pos(lv, it, c) {
+        const a = AD[lv], q = a ? a.pos(it, c) : null;
+        return q ? tiltOf(ZOOMK.toRoot(F, lv, q, [0, 0, 0]), [0, 0, 0]) : null;
+      },
+      sel: lv => (AD[lv] && AD[lv].sel && (S_[lv].key + '_sel') in p ? S_[lv].key + '_sel' : null),
+      canSel: (lv, it) => !!(AD[lv] && AD[lv].sel && AD[lv].sel(it)),
+      // (the pick's memo key: the view and the largest level, then that level's own; a level with none: test the ray)
+      sig(out) { out.push(G.z, F.top); const a = AD[F.top]; if (!a || !a.sig) return false; a.sig(out); },
+      stats() { return { z: G.z, w: Array.from(F.w), top: F.top, canvas: !!(cv && cv.visible), ruler: !!(rl && rl.visible) }; },
+    },
+  });
+}

@@ -5,7 +5,7 @@
 From the repository's root:
 
 ```
-node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network; --cell: a cell; --protein: proteins; --body: a body)
+node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network; --cell: a cell; --protein: proteins; --body: a body; --zoom: a zoom across scales)
 node packages/<key>/src/build.mjs && node tools/packages/scan.mjs  # main.js, then the index: after every change in src/
 node packages/<key>/src/test-data.mjs                              # your data's own test
 node tools/packages/check.mjs packages/<key> --load                # the rules, then the story in a page and the headset's panel
@@ -78,13 +78,13 @@ Never in your story's shared state: the settings that belong to the device, such
 This guide takes you from nothing to a published story. It follows one path, in the order you meet things: the
 folder, the template, sets, chapters, explore mode, shared rooms, the headset, the rules, replacing a part, testing and
 publishing. Sections 1 to 12 take their examples from the example story, `packages/hello/` (*Six handshakes*: sixty people in a ring,
-and how a few shortcuts bring everyone close); open it beside this guide. Sections 13 to 18 take theirs from the starters they
-are about (`tools/packages/template-globe/`, `template-net/`, `template-cell/`, `template-protein/`, `template-body/`, and section 15's words file from
+and how a few shortcuts bring everyone close); open it beside this guide. Sections 13 to 19 take theirs from the starters they
+are about (`tools/packages/template-globe/`, `template-net/`, `template-cell/`, `template-protein/`, `template-body/`, `template-zoom/`, and section 15's words file from
 `packages/airports/src/text.json` and the starters' own `text.json` (`tools/packages/template/text.json` and the rest); `hello` has none).
 
 It describes the app as it is at networks-v352 (9 December 2026). Section 12, "What is coming", lists the steps of the
-plan (`docs/plan-2026-12-08.md`: the framework F1 to F8, the network starter V3, translations T1, the cell S1, proteins S2, the body S3),
-all done at v352; a step the plan adds later is there first, and until it is done you do it the way written here.
+plan (`docs/plan-2026-12-08.md`: the framework F1 to F8, the network starter V3, translations T1, the cell S1, proteins S2, the body S3, the zoom S4),
+all done by v356; a step the plan adds later is there first, and until it is done you do it the way written here.
 
 Three other files go with this one:
 
@@ -114,6 +114,7 @@ Three other files go with this one:
 16. A cell story
 17. A protein story
 18. A body story
+19. A zoom story
 
 ## 1. What a story is
 
@@ -1437,7 +1438,7 @@ and `docs/agents/*` are brought up to date by the maintainers at a release. Your
 ## 12. What is coming
 
 From `docs/plan-2026-12-06.md` (the numbered steps, all done) and `docs/plan-2026-12-08.md` (the framework for future
-stories, F1 to F8: the preparations, with only airports moved onto them for now; then V3, T1, S1, S2 and S3, the starters for network, translated, cell, protein and body stories, no story moved onto them). Until a step is done, use the way this
+stories, F1 to F8: the preparations, with only airports moved onto them for now; then V3, T1, S1, S2, S3 and S4, the starters for network, translated, cell, protein, body and zoom stories, no story moved onto them). Until a step is done, use the way this
 guide describes.
 
 | Step | What it brings an author |
@@ -1456,7 +1457,7 @@ guide describes.
 | - | done (needs 320, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
 | - | done (needs 320, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
 | F1 | done (8 December 2026, tools only): the build checks each pane row's drawing parts and `needs` (the plain build too, printing the lowest `needs`); `check.mjs --load` paints the headset's panel on every tab; `shot.mjs` prints the params as drawn (sections 1, 5 and 10) |
-| F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide; since V3, S1, S2 and S3 the switches `--net`, `--cell`, `--protein` and `--body` too (one template at a time) |
+| F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide; since V3, S1, S2, S3 and S4 the switches `--net`, `--cell`, `--protein`, `--body` and `--zoom` too (one template at a time) |
 | F2 | done (8 December 2026, tools and airports' sources; airports' program the same lines, moved): defaults you add to instead of replacing (`//#extend`, `-name` to drop a part), and the build adding the headset's drawing parts each pane row needs, so a slider needs no copy of `e6_panels.js`; airports' head and panel and the globe template's scene extend the defaults (section 2) |
 | F3 | done (8 December 2026, `needs` 338; airports the only story changed): the plumbing out of your files, the groups `@story-std`, `@story-end` and `@explore-std` (`exploreTargets`, `buildExplore`, `pickTab`, `renderAll`, `sceneRows`, `X`, `CH`, `chNarrT`, `storyRun` and the pick stubs as parts), the hooks `exploreMore`, `tabPicked`, `storyVals` and `storyTimed`, one list of sets (the build writes `SET_ORDER` from `build.mjs`'s list; Quick start, sections 2, 4 and 5; `tools/engine/SPEC.md`, "The standard story and explore mode") |
 | F4 | done (8 December 2026, `needs` 341; airports the only story changed, its two sliders): each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, placed by a `field` row, a `toggle` row kind; both templates show one of each (Quick start, sections 5 and 6; `tools/engine/SPEC.md`, "Each control described once") |
@@ -1467,6 +1468,7 @@ guide describes.
 | S1 | done (9 December 2026, networks-v351, `needs` 351; no story changed): the cell as a standard, shared parts (`CELLK`, `CELLD`, `cellSet`) that draw the cell and place a story's proteins where each is documented, with seekable moves, the Cell tab (`@cell-pane`), `tools/packages/template-cell/` and `new.mjs <key> --cell` (section 16; `tools/engine/SPEC.md`, "The cell (S1)") |
 | S2 | done (9 December 2026, networks-v352, `needs` 352; no story changed): proteins as a standard, one protein at three distances and a crowd of them packed from a seed (`PROTK`, `protSet`), the Protein tab (`@prot-pane`), `tools/packages/template-protein/` and `new.mjs <key> --protein` (section 17; `tools/engine/SPEC.md`, "Proteins (S2)") |
 | S3 | done (9 December 2026, `needs` 353, the body parts' release; no story changed): the body and its organs as a standard, the LBI tour's figure as a PET scan with micro's thirty organ models placed by anatomy inside it (`BODYK`, `ORGANK`, `bodySet`), one system alone, one organ brought out to a spot and back, the Body tab (`@body-pane`), `tools/packages/template-body/` and `new.mjs <key> --body` (section 18; `tools/engine/SPEC.md`, "The body (S3)") |
+| S4 | done (9 December 2026, `needs` 356, the zoom parts' release; no story changed): the zoom across scales as a standard, one seekable zoom from the Earth to a person, a cell, a crowd of proteins and one protein at its true size, a scale bar always on screen, at most two levels drawn at once with the colour of the last one's stuff between (`ZOOMK`, `zoomSet`), the Zoom tab (`@zoom-pane`), `tools/packages/template-zoom/` and `new.mjs <key> --zoom` (section 19; `tools/engine/SPEC.md`, "The zoom across scales (S4)") |
 
 ## 13. A globe story
 
@@ -2007,3 +2009,127 @@ template). Pictures of the story come from `node tools/packages/check.mjs packag
 headless, the scan is one draw of 52,394 points and the organs one or two (solid and ghosts, 26,620 triangles each for
 the twelve), the organ brought out one more; what a frame costs on a Quest 3, the tab and the pick in a worn headset stay
 untested until someone measures and wears one (section 7; `tools/packages/DRAWING.md`, "The body and its organs").
+
+## 19. A zoom story
+
+One zoom across scales as the scene (9 December 2026, S4; `needs` 356, the zoom parts' release; the build prints the
+lowest; every part and option in `tools/engine/SPEC.md`, "The zoom across scales (S4)"). From the whole Earth to a person
+standing at a place, into one of the person's organs to a cell, into the cell to a crowd of proteins and to one protein at
+its true size, with a scale bar always on screen (a round length, kilometres to nanometres, drawn in the scene, so a
+headset shows it too). One value moves it all, the size of the view, and every moment of it is seekable. Shared parts any
+story takes now; All the way in (`dive`) and One thread (`zoom`) keep their own.
+
+**The zoom template** (`tools/packages/template-zoom/`: five levels as one set, its Zoom tab in explore mode).
+`node tools/packages/new.mjs <key> --zoom --build` starts one (Quick start; `--set <name>` names the set, `zoom` unsaid,
+never a level's name: `earth`, `body`, `cell`, `prot` and `mol` are refused); it copies the crowd's four structure files
+from `packages/ppicell/models/` into the package's `models/`. By hand: copy it instead of the template in section 2, step
+2, copy those files, and go on as there, `"needs"` the build's floor. Built, it is a working story of five chapters (82 s):
+the whole Earth, then down to the place (the view from 25,000 km across to 4 m over 21 s); a person standing there, the
+organs coming in and the liver selected; into the liver to one of its cells (to 40 µm over 15 s), its organelles and
+proteins coming in; into the cytosol to the proteins' crowd (to 100 nm over 8 s), the ubiquitins lit, and into one of them
+at its true size (to 6 nm over 4 s), its look from coarse balls to each building block; then explore mode with the Zoom
+tab. Its files beside the template's:
+
+- `sets/data.js`: where the person stands, the organs, the organ the zoom goes into, the cell's proteins and the crowd's:
+
+  ```js
+  const place = { key: 'vienna', name: 'Vienna', at: [48.21, 16.37] };
+  const organs = `
+  liver|Liver|stores sugar, makes proteins for the blood and clears waste
+  `;
+  const cell = `
+  ALB|Albumin|the blood's main protein, made in the liver|er:in ext
+  `;
+  const proteins = `
+  ubq|Ubiquitin|marks proteins to be broken down|PDB 1UBQ (Vijay-Kumar et al., 1987)|0.45|UBB UBC
+  `;
+  const crowd = { side: 550, want: 600, seed: 23 };
+  const into = 'liver';
+  ```
+
+  Each list is the one its level's part reads, written as the starters before this one say: `organs` as section 18's (each
+  a key of `BODYK.ORGANS`, placed by anatomy), `cell` as section 16's (each place a documented one), `proteins` and `crowd`
+  as section 17's (each protein with its structure file in `models/`; the first is the one the zoom ends on). `place` is a
+  name and `[latitude, longitude]`; `into` the organ the zoom goes into, a key of `organs`. Every number the words quote is
+  in `facts`, and `engine/e3_story.js` adds those it reads off the levels (each level's size in the scale bar's words, how
+  many cells line up across a millimetre, the powers of ten from the Earth to the crowd). `src/test-data.mjs` reads the
+  levels with the data and chains them as the story does (`tools/engine/zoomk.mjs`), checks that at most two are drawn at
+  every view on a page and in a headset, that the timeline's zoom stays within the slider's ends and at a scale's pace, and
+  reads the organs, the cell's proteins and the crowd as their parts read them (the crowd packed from its files).
+- `sets/zoom.js`: the levels' options (`GLOBE`, `BODY`, `CELL`, `PROT`, `MOL`: here, not in an engine file, so the set
+  harness draws the zoom alone), the zoom, `ZOOM = { levels, above: 0.6, below: 0.6 }`, and `SETS.zoom = K => zoomSet(K,
+  ZOOM, 'zoom')`, its prep `zoomPrep(ZOOM, ms)` (each level's own prep, then its set, a step at a time in the load's
+  steps, so every level is made before the story starts). A level is a set of its own and what places it:
+
+  ```js
+  { name: 'Cell', size: 2e-5, unit: 1e-5, at: YOURKEY_DATA.into, canvas: '#183a44',
+    make: K => cellSet(K, CELL, 'cell') },
+  ```
+
+  `size` is what the level measures across, in metres (the Earth 12,742 km, a person 1.8 m, a cell 20 µm, the crowd 55 nm,
+  one protein 4.6 nm), each at least a decade below the one before. `unit` is the metres of one of its set's own units
+  (the globe's radius is the Earth's, 6,371 km; a body's unit is a metre; a cell's radius is one unit), or `s => metres`,
+  worked out once the set is made (the one protein's from its file's radius, so it stands at its true size). Where it sits
+  in the level before: `place: [lat, lon]` on a globe (the person, `origin: [0, -0.93, 0]` putting the feet on the
+  ground), else `at`, a point of the level before or the name of one of its anchors (the cell at the body's `liver`, the
+  crowd at a point of the cell's cytosol, the one protein at the crowd's middle), `origin` and `turn` if it needs them.
+  `focus` is where the view goes in the level (unsaid, where the next level sits). `canvas` is the colour of the level's
+  stuff (the ground, the liver's tissue, the cytosol), drawn round the view after the level has grown past it and until
+  the next is whole. `in`, `out` and `outXR` are its windows (log10 of its size over the view's: when it comes in, when it
+  goes on a page and in a headset; `ZOOMK.TIER` unsaid; the Earth keeps longer, `out: [1.8, 2.4]`). `explore` sets params
+  of its own set's after the set's own explore (the one protein stays shown: `{ mol_one: 1, mol_fit: 0, mol_look: 2 }`).
+  `ZOOMK.chain` refuses, naming the level, when the set is made and in your `src/test-data.mjs`: a level less than a
+  decade below the one before, three levels drawn at once, a gap where nothing is drawn and no canvas, `place` where the
+  level before is no globe, and the rest the SPEC lists. The zoom's params: `zoom_z` (the view's size, log10 of the metres
+  across it: 7.4 the whole Earth, 0.6 a person, -4.4 a cell, -8.2 one protein), `zoom_ruler` (the scale bar, 0 to 1),
+  `zoom_canvas` (the canvas, 0 to 1), `zoom_glide` (explore mode's), and every level's own (`body_org`, `body_sel`,
+  `cell_org`, `cell_prot`, `prot_kind`, `mol_look`, `mol_turn` ...), each as section 16, 17 or 18 says; a level's fade
+  (`<level>_a`) is the zoom's to set. Its anchors: `centre`, `focus` and each level's as `<level>.<anchor>` (`earth.vienna`,
+  `body.liver`, `body.sel`, `cell.nuc`, `prot.ubq`, `mol.hero`); its views `default`, `side` and `top`, about the focus.
+- `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by the levels' parts and the zoom's:
+  `@body-data`, `@cell-data`, `@prot-data` and `@zoom-data` in the head; `@globe-look` with `globeSet` and `globePrep`,
+  `@body`, `@cell`, `@prot -BALLD` (`@cell` has it) and `@zoom` in the scene. A level of another kind is its parts here and
+  a line in `levels`.
+- `timeline.json`: chapters as section 4, with the zoom's own events: `zoom_z` ramped from one level to the next, and
+  each level's events while it is on show (`body_org` ramped to `"$n"` with `body_names`, `body_sel` jumping to
+  `"$into"`, `cell_org` and `cell_prot` ramped, `prot_kind` lit, `mol_look` from 0 to 2, `mol_turn`), labels at the levels'
+  anchors (`body.liver`, `mol.hero`) and the sounds. Camera speed is tied to scale: a ramp eases, so its peak is 1.5 times
+  its mean, and the build warns of a ramp of `zoom_z` past half a decade a second at its peak (`ZOOMK.pace`; your test
+  refuses it): from the Earth at 7.4 to a person at 0.6 takes at least 6.8 / 0.5 x 1.5 = 20.4 s (the template's 21). A
+  level's events run while it is hidden too, so a seek finds it as it should be.
+- `engine/e4_explore.js`: the Zoom tab, `//#use @zoom-pane` before `XDEF`, `PANES.scales = zoomRows` (the tab's key,
+  `scales`, is not the set's name), and its two fields:
+
+  ```js
+  zoomZ: { first: -8.14, kind: 'num', num: { label: () => T('x.zoomZ'), min: ZOOM_RANGE[0], max: ZOOM_RANGE[1], step: 0.05, text: v => ZOOMK.words(Math.pow(10, v)) },
+    ok: zoomOk.z, param: 'zoom_z' },
+  zoomSel: { first: [-1, -1], kind: 'int[]', ok: zoomOk.sel, param: v => zoomSelP(v) },
+  ```
+
+  `ZOOM_RANGE = ZOOMK.range(ZOOM.levels, ZOOM)` gives the slider's ends from the sizes alone (`XDEF` is read before any
+  set is made); explore mode first shows the last level a little under the view, where the story ends (-8.14,
+  `ZOOMK.home`). The levels are chips (*Go to*: the view glides there at 0.6 decades a second at most, gaining speed, the
+  same pace in kilometres as in nanometres), the view's size a slider whose words are the scale bar's, what is across the
+  view now, and the thing selected. Pointed at, an organ, a protein of the cell or a molecule of the crowd is named at the
+  tip; pressed, it is selected in `zoomSel` (`[level, thing]`, `[-1, -1]` none; `zoomSelP` gives it to that level's own
+  `<level>_sel` and -1 to the others), so a shared room sees the same view and the same selection; each device glides to
+  the shared view at its own frames, and nothing per device is in the state. The last line drops `@explore-std`'s `STEP`
+  and its picking stubs, which the group replaces: `//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick`,
+  and the story writes its `STEP` (`zoom_z`, `zoom_glide` and the levels' step params: `body_sys`, `body_sel`, `cell_iso`,
+  `cell_sel`, `prot_hero`, `prot_chain`, `prot_kind`, `prot_sel`, the same four of `mol_`). The group also brings the
+  story's `pickSig` (`zoomSig`: a headset's still ray over a still view is not tested again).
+
+Make it yours: your place, the organ the zoom goes into, the cell's and the crowd's proteins, the words, the chapters'
+times. A level of your own goes into `levels` with its size, unit and place: a city between the Earth and the person, a
+tissue between the organ and the cell. The starter shows only the canvas from about a 50 km view to 290 m, from 23 cm to
+3 mm and around 2 µm; dive fills such gaps with its region, city, park and picnic, its liver and lobule. A set beside the
+zoom places itself at its anchors, `anchorOf('zoom', 'body.liver')`.
+
+The set harness draws it alone: `node tools/engine/shot.mjs <key> zoom --p zoom_z:0.6,body_org:7,body_names:1` (the
+person, the scale bar at 1 m), `--p zoom_z:-4.6,cell_org:10,cell_prot:1` (the cell, at 10 µm). Pictures of the story come
+from `node tools/packages/check.mjs packages/<key> --load --shots <dir>`. Counted headless, the zoom's own draws are two
+(the canvas, 960 triangles, and the scale bar, 2), and a frame draws at most the two levels of a hand-over beside them: the
+heaviest moment is the hand-over to one protein, the crowd at a 25 nm view with the protein in its middle (14 calls, about
+390,000 triangles, as section 17's crowd seen from inside). What a frame costs on a Quest 3 at each hand-over, the levels
+going sooner in a worn headset, the scale bar read there, the tab and the pick with a hand stay untested until someone
+measures and wears one (section 7; `tools/packages/DRAWING.md`, "The zoom across scales").

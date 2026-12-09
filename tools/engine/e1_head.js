@@ -2659,3 +2659,258 @@ void main() {
   const col = id => (ORG[id] ? ORG[id].parts[0].c.slice() : [0.8, 0.8, 0.8]);
   return { ids, extra, idOf, geo, lite, merged, shader, build, has, col, version: () => ver, names: BYNAME };
 })();
+//#part ZOOMK
+// ======================================================= THE ZOOM (S4) ==
+// (S4, 9 December 2026; tools/engine/SPEC.md, "The zoom across scales (S4)") the zoom's data half: one zoom across scales
+// as a chain of levels, each a set with its size in metres (size: what it measures across, shown whole), its unit (the
+// metres of one of its set's units) and where it sits inside the level before it; the view's size, Z (log10 of the metres
+// across the view ball), the one value the timeline moves; which levels are drawn at a Z and how much (weights: at most
+// two), where each stands (frames: the focus at the root's middle, each level scaled and turned into the root's frame), the
+// root's tilt, the scale bar's round length and its words (km to nm), and a timeline's pace; no three.js, so Node tests run
+// it (tools/engine/zoomk.mjs). Scale Trotter's way (docs/cellview-research.md): two levels at most, the finer inside the
+// coarser, the coarser flattened to a canvas round the view before it goes, the thresholds as data, the speed a scale's
+const ZOOMK = (() => {
+  // when a level is drawn, by lf, log10 of its size over the view's: it comes in as it grows from a dot (in: from 1/160 of
+  // the view, whole at a tenth) and goes as it grows past the view (out: from 2.5 times the view, gone at 8; in a headset
+  // sooner, outXR: from 1.25 times, gone at 2.5, as the wearer's head stands nearer the focus than a page's camera and a
+  // level all round the focus must be gone before it reaches the head: "A free head", nothing moves for a head). A level
+  // may give its own in, out and outXR (a globe whose surface lies under the focus, away from the head, keeps longer; its
+  // out alone serves the headset too)
+  const TIER = { in: [-2.2, -1.0], out: [0.4, 0.9], outXR: [0.1, 0.4] };
+  // the pace: a timeline's zoom faster than max decades a second is said by pace (the build's warning, the tests'); explore
+  // mode glides to a new Z at most glide decades a second, gaining speed by acc a second (the speed is a scale's: the same
+  // decades a second in metres or nanometres, as dive's DIVE_RATE; glide is dive's explore walk, 0.6, min(0.6, 0.12 + 1.2
+  // |dZ|): the Earth to a protein, 15 decades, in about 26 s)
+  const RATE = { max: 0.5, glide: 0.6, acc: 3 };
+  // the view ball's diameter in the root's units: the engine's views stand 3.5 back with a 32-degree lens, about 2 high
+  const V = 2;
+  const UNITS = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
+  const ss = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), R2 = Math.PI / 180;
+  // a length in words, km to nm (three figures, thousands marked): 10,000 km, 1.8 m, 20 cm, 5 µm, 0.5 nm
+  function words(m) {
+    if (!(m > 0) || !isFinite(m)) return '0 m';
+    let u = UNITS[UNITS.length - 1];
+    for (const x of UNITS) if (m >= x[0] * 0.9995) { u = x; break; }
+    const v = +(m / u[0]).toPrecision(3), [a, b] = String(v).split('.');
+    return a.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (b ? '.' + b : '') + ' ' + u[1];
+  }
+  // the scale bar's lengths: 1, 2 and 5 of each power of ten from 0.1 nm to 50,000 km (each a slot of the bar's labels)
+  const E0 = -10, E1 = 7, LABELS = [];
+  for (let e = E0; e <= E1; e++) for (const j of [1, 2, 5]) LABELS.push(+(j + 'e' + e));
+  // the round length at or below m (1, 2 or 5 of its power of ten) as its slot in LABELS
+  function slot(m) {
+    const e = Math.floor(Math.log10(m) + 1e-9), f = m / Math.pow(10, e), j = f >= 5 - 1e-6 ? 2 : f >= 2 - 1e-6 ? 1 : 0;
+    return Math.max(0, Math.min(LABELS.length - 1, 3 * (e - E0) + j));
+  }
+  const round = m => LABELS[slot(m)];
+  // the scale bar for a view W metres across: the round length m at or below frac of it (0.45), k its share of the view,
+  // its slot (written into out: no new object a frame)
+  function bar(W, frac, out) {
+    out = out || {};
+    const i = slot(W * (frac || 0.45));
+    out.m = LABELS[i]; out.k = out.m / W; out.slot = i;
+    return out;
+  }
+  // 3 x 3 rotations, row by row (Float64Array(9)): a times b, a's transpose, Euler XYZ in degrees
+  const mul = (a, b) => { const o = new Float64Array(9); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[3 * r + c] = a[3 * r] * b[c] + a[3 * r + 1] * b[3 + c] + a[3 * r + 2] * b[6 + c]; return o; };
+  const tr = a => Float64Array.of(a[0], a[3], a[6], a[1], a[4], a[7], a[2], a[5], a[8]);
+  const I3 = () => Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+  function euler(d) {
+    const [x, y, z] = (d || [0, 0, 0]).map(v => (v || 0) * R2), cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
+    return mul(mul(Float64Array.of(1, 0, 0, 0, cx, -sx, 0, sx, cx), Float64Array.of(cy, 0, sy, 0, 1, 0, -sy, 0, cy)), Float64Array.of(cz, -sz, 0, sz, cz, 0, 0, 0, 1));
+  }
+  // a level on a globe: its axes in the globe's frame, x east, y up, z south (towards a camera that looks north), turned by
+  // yaw degrees about the up; its origin on the surface at [lat, lon] (the globe parts' frame: globeXYZ, globePose)
+  function onGlobe(lat, lon, yaw) {
+    const la = lat * R2, lo = lon * R2;
+    const U = [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)];
+    const N = [-Math.sin(la) * Math.cos(lo), Math.cos(la), Math.sin(la) * Math.sin(lo)], E = [-Math.sin(lo), 0, -Math.cos(lo)];
+    return mul(Float64Array.of(E[0], U[0], -N[0], E[1], U[1], -N[1], E[2], U[2], -N[2]), euler([0, yaw || 0, 0]));
+  }
+  const num3 = p => Array.isArray(p) && p.length === 3 && p.every(v => typeof v === 'number' && isFinite(v));
+  // A chain from its levels, each { key, size, unit, globe (true or { r }: a globe, its radius r of its set's units, 1
+  // unsaid), place ([lat, lon] on the globe before it, with yaw (degrees about its up) and height (in the globe's radii)), at
+  // ([x, y, z] in the set before it; an anchor's name is resolved by zoomSet), origin (its own point set there, [0, 0, 0]),
+  // turn ([x, y, z] degrees, Euler XYZ: its axes in the frame of the one before), focus (its own point the view centres on
+  // while it is the largest on show: unsaid, where the next sits; the last's, its middle), canvas (the colour of its stuff,
+  // '#rrggbb', drawn round the view as it goes and the next comes), in, out, outXR (its windows: TIER), name (its words) },
+  // and the options: tilt ([[Z, degrees], ...] from the largest Z down: the root turned about its x by that, 90 looking
+  // straight down on a globe's place, north up; unsaid [[5.5, 90], [2, 0]] where the first level is a globe, else none),
+  // above and below (the slider's ends past the first level and before the last: 0.6 and 0.4 decades). Refused, err a list
+  // of what is wrong, each naming its level: fewer than two levels; a key twice or not one; a size or unit not above 0; a
+  // level less than a decade smaller than the one before; place where the level before is no globe, at where it is one; a
+  // point that is not three numbers; three levels drawn at once (a level gone before the one after the next comes in);
+  // nothing drawn between two levels (in the headset's window, the earlier) without a canvas. weights and frames write
+  // into the chain's own arrays: no new array a frame
+  function chain(levels, opt) {
+    opt = opt || {};
+    const err = [], n = (levels || []).length, seen = new Set();
+    if (n < 2) err.push('a zoom has two levels at least');
+    const lv = (levels || []).map((d, i) => {
+      d = d || {};
+      const k = d.key;
+      if (typeof k !== 'string' || !/^[a-z][a-z0-9]{0,23}$/.test(k)) err.push(`level ${i}: its key ${k}: a lower-case letter, then letters or digits`);
+      else if (seen.has(k)) err.push(`level ${i}: the key ${k} twice`);
+      seen.add(k);
+      if (!(d.size > 0) || !(d.unit > 0)) err.push(`${k}: size and unit, in metres, above 0`);
+      const out = d.out || TIER.out, o = {
+        key: k, name: d.name || k, size: d.size, unit: d.unit, L: Math.log10(d.size), globe: d.globe ? { r: (d.globe && d.globe.r) || 1 } : null,
+        in: d.in || TIER.in, out, outXR: d.outXR || (d.out ? d.out : TIER.outXR), canvas: d.canvas || null,
+        at: [0, 0, 0], origin: d.origin || [0, 0, 0], A: I3(), f: d.focus || null, R: I3(), q: 1,
+      };
+      for (const w of ['in', 'out', 'outXR']) if (!(Array.isArray(o[w]) && o[w].length === 2 && o[w][0] < o[w][1])) err.push(`${k}: ${w} is [from, to], from below to`);
+      if (!num3(o.origin)) err.push(`${k}: origin is three numbers`);
+      if (o.f && !num3(o.f)) err.push(`${k}: focus is three numbers (an anchor's name is resolved by zoomSet)`);
+      if (d.canvas && !/^#[0-9a-f]{6}$/i.test(d.canvas)) err.push(`${k}: canvas is a colour, #rrggbb`);
+      return [o, d];
+    });
+    for (let i = 1; i < lv.length; i++) {
+      const [o, d] = lv[i], [p] = lv[i - 1];
+      o.q = o.unit / p.unit;
+      if (p.L - o.L < 1) err.push(`${o.key}: a decade smaller than ${p.key} at least (${words(o.size)} inside ${words(p.size)})`);
+      if (p.globe) {
+        if (!(Array.isArray(d.place) && d.place.length === 2 && Math.abs(d.place[0]) <= 90 && Math.abs(d.place[1]) <= 180)) { err.push(`${o.key}: on the globe ${p.key}, place is [lat, lon]`); continue; }
+        if (d.at !== undefined) err.push(`${o.key}: on a globe, place, not at`);
+        o.A = onGlobe(d.place[0], d.place[1], d.yaw);
+        const la = d.place[0] * R2, lo = d.place[1] * R2, r = p.globe.r * (1 + (d.height || 0));
+        o.at = [r * Math.cos(la) * Math.cos(lo), r * Math.sin(la), -r * Math.cos(la) * Math.sin(lo)];
+      } else {
+        if (d.place !== undefined) err.push(`${o.key}: place is for a level on a globe; ${p.key} is none: give at`);
+        if (d.at !== undefined && !num3(d.at)) err.push(`${o.key}: at is three numbers (an anchor's name is resolved by zoomSet)`);
+        else if (d.at) o.at = d.at.slice();
+        if (d.turn !== undefined && !num3(d.turn)) err.push(`${o.key}: turn is three numbers, degrees`);
+        else o.A = euler(d.turn);
+      }
+    }
+    const L = lv.map(x => x[0]);
+    // three at once: level i gone (its out's end) before level i + 2 comes in (its in's start)
+    for (let i = 0; i + 2 < n; i++) if (L[i].L - L[i].out[1] < L[i + 2].L - L[i + 2].in[0] - 1e-9)
+      err.push(`${L[i + 2].key}: comes in before ${L[i].key} has gone (three levels drawn at once): more room between them, or narrower windows`);
+    // nothing drawn: level i gone before level i + 1 comes in (the headset's window, the earlier), and no canvas
+    for (let i = 0; i + 1 < n; i++) if (!L[i].canvas && L[i].L - L[i].outXR[1] > L[i + 1].L - L[i + 1].in[0] + 1e-9)
+      err.push(`${L[i].key}: nothing is drawn between ${words(Math.pow(10, L[i].L - L[i].outXR[1]))} and ${words(Math.pow(10, L[i + 1].L - L[i + 1].in[0]))} across: give it a canvas`);
+    // the focus: each level's own (unsaid, where the next sits; the last's its middle), and when the view moves from it to
+    // the next's: from just after the level fills the view (zf0) to when the next comes in (zf1)
+    for (let i = 0; i < n; i++) {
+      const o = L[i];
+      if (!o.f) o.f = i + 1 < n ? L[i + 1].at.slice() : [0, 0, 0];
+      if (i + 1 < n) { o.zf1 = L[i + 1].L - L[i + 1].in[0]; o.zf0 = Math.max(o.L + 0.5, o.zf1 + 0.3); }
+    }
+    // the turns: the first level that is no globe stands upright in the root (its R the identity), the others by their axes
+    let ref = L.findIndex(o => !o.globe);
+    if (ref < 0) ref = 0;
+    for (let i = ref + 1; i < n; i++) L[i].R = mul(L[i - 1].R, L[i].A);
+    for (let i = ref - 1; i >= 0; i--) L[i].R = mul(L[i + 1].R, tr(L[i + 1].A));
+    const tilt = opt.tilt !== undefined ? opt.tilt : L.length && L[0].globe ? [[5.5, 90], [2, 0]] : [];
+    if (!Array.isArray(tilt) || tilt.some((t, j) => !Array.isArray(t) || t.length !== 2 || !isFinite(t[0]) || !isFinite(t[1]) || (j && t[0] >= tilt[j - 1][0])))
+      err.push('tilt is [[Z, degrees], ...], Z from the largest down');
+    const zMax = n ? L[0].L + (opt.above !== undefined ? opt.above : 0.6) : 0, zMin = n ? L[n - 1].L - (opt.below !== undefined ? opt.below : 0.4) : 0;
+    return { n, L, err, ref, tilt, zMin, zMax, V,
+      // (the frames' arrays, written by weights and frames; G the focus in each level's own units, P each level's way to it)
+      w: new Float64Array(n), c: new Float64Array(n), iw: new Float64Array(n), ow: new Float64Array(n), s: new Float64Array(n),
+      G: new Float64Array(3 * n), P: new Float64Array(3 * n), pos: new Float64Array(3 * n), t: new Float64Array(n), z: NaN, top: -1 };
+  }
+  // where a level stands whole: its size a little under the view's
+  const home = (F, i) => Math.max(F.zMin, Math.min(F.zMax, F.L[i].L + 0.2));
+  // each level's weight at Z (F.w: its in times its out, the first never coming in, the last never going), the canvas
+  // between level i and the next (F.c[i]: as i goes and the next is not yet whole, where i has a canvas) and the largest on
+  // show (F.top, the level with the most weight); xr: the headset's out windows
+  function weights(Z, xr, F) {
+    const L = F.L, n = F.n;
+    let top = -1, tw = 0;
+    for (let i = 0; i < n; i++) {
+      const o = L[i], lf = o.L - Z, wi = o.in, wo = xr ? o.outXR : o.out;
+      F.iw[i] = i ? ss((lf - wi[0]) / (wi[1] - wi[0])) : 1;
+      F.ow[i] = i < n - 1 ? 1 - ss((lf - wo[0]) / (wo[1] - wo[0])) : 1;
+      F.w[i] = F.iw[i] * F.ow[i];
+      if (F.w[i] > tw + 1e-9) { tw = F.w[i]; top = i; }
+    }
+    for (let i = 0; i < n; i++) F.c[i] = i < n - 1 && L[i].canvas ? (1 - F.ow[i]) * (1 - F.iw[i + 1]) : 0;
+    F.top = top;
+    return F;
+  }
+  // a point of level i + 1 in level i's units (up), and one of level i in level i + 1's (down): p at pj, into out at oj
+  function up(F, i, p, pj, out, oj) {
+    const c = F.L[i + 1], A = c.A, q = c.q, x = p[pj] - c.origin[0], y = p[pj + 1] - c.origin[1], z = p[pj + 2] - c.origin[2];
+    out[oj] = c.at[0] + q * (A[0] * x + A[1] * y + A[2] * z); out[oj + 1] = c.at[1] + q * (A[3] * x + A[4] * y + A[5] * z); out[oj + 2] = c.at[2] + q * (A[6] * x + A[7] * y + A[8] * z);
+  }
+  function down(F, i, p, pj, out, oj) {
+    const c = F.L[i + 1], A = c.A, q = 1 / c.q, x = p[pj] - c.at[0], y = p[pj + 1] - c.at[1], z = p[pj + 2] - c.at[2];
+    out[oj] = c.origin[0] + q * (A[0] * x + A[3] * y + A[6] * z); out[oj + 1] = c.origin[1] + q * (A[1] * x + A[4] * y + A[7] * z); out[oj + 2] = c.origin[2] + q * (A[2] * x + A[5] * y + A[8] * z);
+  }
+  // each level's frame at Z: its scale s (root units to one of its units: V u / 10^Z) and where its origin stands (pos: the
+  // focus at the root's middle, -s R G); R is its turn, fixed (F.L[i].R). The focus G is one point in every level: each
+  // level's own focus, moving to the next's as the view closes in (F.t[i], 0 to 1 from zf0 to zf1, eased on the screen, not in
+  // the level's units: the next's spot slides to the middle from where it stands on the screen at zf0, its offset there
+  // shrinking smoothly as the view closes in, so the view never heads elsewhere and swerves late; a smooth zoom and pan,
+  // as van Wijk and Nuij's), worked out in the levels'
+  // own units, from the finest up (P: each level's way, its own focus eased towards the next's), then from the first level
+  // still on its way (k) up and down the chain, a step at a time, so no level's numbers pass through another's far larger or
+  // smaller ones (float64 throughout; float32 only on the card, each level's own sizes)
+  function frames(Z, F) {
+    const L = F.L, n = F.n, P = F.P, G = F.G, T = F.t;
+    for (let i = 0; i < n; i++) T[i] = i === n - 1 ? 1 : Z >= L[i].zf0 ? 0 : 1 - (1 - ss((L[i].zf0 - Z) / (L[i].zf0 - L[i].zf1))) * Math.pow(10, Z - L[i].zf0);
+    const fl = L[n - 1].f;
+    P[3 * n - 3] = fl[0]; P[3 * n - 2] = fl[1]; P[3 * n - 1] = fl[2];
+    for (let i = n - 2; i >= 0; i--) {
+      up(F, i, P, 3 * i + 3, P, 3 * i);
+      const f = L[i].f, t = T[i];
+      for (let a = 0; a < 3; a++) P[3 * i + a] = f[a] + (P[3 * i + a] - f[a]) * t;
+    }
+    let k = 0;
+    while (k < n - 1 && T[k] >= 1) k++;
+    G[3 * k] = P[3 * k]; G[3 * k + 1] = P[3 * k + 1]; G[3 * k + 2] = P[3 * k + 2];
+    for (let j = k - 1; j >= 0; j--) up(F, j, G, 3 * j + 3, G, 3 * j);
+    for (let j = k + 1; j < n; j++) down(F, j - 1, G, 3 * j - 3, G, 3 * j);
+    const w = Math.pow(10, -Z) * V;
+    for (let i = 0; i < n; i++) {
+      const s = F.s[i] = L[i].unit * w, R = L[i].R, x = G[3 * i], y = G[3 * i + 1], z = G[3 * i + 2];
+      F.pos[3 * i] = -s * (R[0] * x + R[1] * y + R[2] * z); F.pos[3 * i + 1] = -s * (R[3] * x + R[4] * y + R[5] * z); F.pos[3 * i + 2] = -s * (R[6] * x + R[7] * y + R[8] * z);
+    }
+    F.z = Z;
+    return F;
+  }
+  // a point p of level i in the root's frame at the last frames (before the tilt), into out
+  function toRoot(F, i, p, out) {
+    const s = F.s[i], R = F.L[i].R, x = p[0], y = p[1], z = p[2];
+    out[0] = F.pos[3 * i] + s * (R[0] * x + R[1] * y + R[2] * z); out[1] = F.pos[3 * i + 1] + s * (R[3] * x + R[4] * y + R[5] * z); out[2] = F.pos[3 * i + 2] + s * (R[6] * x + R[7] * y + R[8] * z);
+    return out;
+  }
+  // the root's tilt at Z, degrees: the list's first above it, its last below, eased between
+  function tilt(Z, T) {
+    if (!T || !T.length) return 0;
+    if (Z >= T[0][0]) return T[0][1];
+    for (let j = 1; j < T.length; j++) if (Z >= T[j][0]) { const a = T[j - 1], b = T[j]; return b[1] + (a[1] - b[1]) * ss((Z - b[0]) / (a[0] - b[0])); }
+    return T[T.length - 1][1];
+  }
+  // the ramps of a timeline's events on the param key faster at their peak than max decades a second (RATE.max unsaid; a
+  // ramp eases, so its peak is 1.5 times its mean): [{ t, dur, from, to, peak }]; vals: the values of '$name'
+  function pace(ev, key, max, vals) {
+    const v = x => (typeof x === 'string' && x[0] === '$' && vals ? vals[x.slice(1)] : x), out = [];
+    for (const e of ev || []) if (e && e.on === key && e.what === 'ramp') {
+      const a = v(e.from), b = v(e.to), peak = 1.5 * Math.abs(b - a) / Math.max(1e-6, e.dur);
+      if (typeof a === 'number' && typeof b === 'number' && peak > (max === undefined ? RATE.max : max) + 1e-9) out.push({ t: e.t, dur: e.dur, from: a, to: b, peak: +peak.toFixed(3) });
+    }
+    return out;
+  }
+  // explore mode's glide (g: { z, v }) a frame towards want: at most RATE.glide decades a second, slowing as it nears (0.12 +
+  // 1.2 decades a second a decade away), gaining speed by RATE.acc a second, never past want
+  function glide(g, want, dt, rate) {
+    rate = rate || RATE;
+    const d = want - g.z;
+    if (Math.abs(d) < 1e-4) { g.z = want; g.v = 0; return g; }
+    if (!(dt > 0)) return g;
+    const sg = Math.sign(d), tgt = sg * Math.min(rate.glide, 0.12 + 1.2 * Math.abs(d));
+    if (Math.sign(g.v) === sg && Math.abs(tgt) < Math.abs(g.v)) g.v = tgt;
+    else g.v += Math.max(-rate.acc * dt, Math.min(rate.acc * dt, tgt - g.v));
+    const step = g.v * dt;
+    if (Math.sign(d - step) !== sg) { g.z = want; g.v = 0; } else g.z += step;
+    return g;
+  }
+  // the slider's ends for a story's levels, from their sizes alone (XDEF's num is read before any set is made), as chain's
+  const range = (levels, opt) => {
+    opt = opt || {};
+    return [Math.log10(levels[levels.length - 1].size) - (opt.below !== undefined ? opt.below : 0.4), Math.log10(levels[0].size) + (opt.above !== undefined ? opt.above : 0.6)];
+  };
+  return { TIER, RATE, V, UNITS, LABELS, words, round, slot, bar, chain, home, weights, frames, toRoot, up, down, tilt, pace, glide, range, onGlobe, euler, mul };
+})();
