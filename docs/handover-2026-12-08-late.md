@@ -389,3 +389,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - **08:24** Row S1 merged (`std-cell`, d926c93d and the fix round 9c2ca443; review: two medium, eight low, all handled) and
   released as **networks-v351** (shell 351, floor 351): the cell as a standard, framework only; every existing build
   unchanged (31 builds); test-cell 71 of 71, test-groups 140 of 140; scan, release, studio, home, toc and arch current.
+- **08:27** Two runs started. `wf_b6ef1b59-3f3` measures a cell story from the starter on q3x: in a scratch worktree
+  (`.claude/worktrees/cellbench`) the example package `hello` is replaced by `new.mjs hello --cell`, overlaid for bench pages
+  only (`bench.mjs overlay put hello --build`), measured (whole, explore views, inside the membrane, about 9,000 proteins,
+  detail 1) and the overlay cleared; nothing committed. `wf_047916d1-2e8` builds row S2 (proteins as a standard, framework
+  only) on `std-prot` from 7fae5fc0 (a reader, an Opus builder, review, fix round); a shell release follows. No push while
+  the overlay holds: a push restarts the relay and drops it.
