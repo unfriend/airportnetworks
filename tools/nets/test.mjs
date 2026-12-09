@@ -635,10 +635,12 @@ if (SET) {
   // (V3) a small network's discs drawn as spheres: the button says Spheres and a note says so, no note on a point's largest
   // size (a sphere has none); the same where only c.balls says it (nothing drawn yet)
   const Cb = NV.controls(Object.assign(ctx({ look: 'discs', nodeK: 2 }), { st: Object.assign({}, st, { mode: 'balls', nodes: 400 }) })), Cc = NV.controls(Object.assign(ctx({ look: 'discs' }), { st: null, balls: true }));
+  // (c.balls while the pictures are drawn: the discs' button says Spheres, no spheres' note, the point-size note kept)
+  const Cp = NV.controls(Object.assign(ctx({ look: 'pictures', nodeK: 2 }), { st: Object.assign({}, st, { mode: 'pictures', nodes: 400 }), balls: true }));
   const lookOf = C => byId(C, 'look').opts.map(o => o.label).join('/'), notes = C => C.filter(c => c.kind === 'note').map(c => c.text || c.label).join(' | ');
   ok(lookOf(Cb) === 'Pictures/Spheres/Glow' && /A small network: its 400 nodes drawn as spheres\./.test(notes(Cb)) && !/stops growing/.test(notes(Cb)) && lookOf(Cc) === 'Pictures/Spheres/Glow' && lookOf(C0) === 'Pictures/Discs/Glow'
-    && /stops growing/.test(notes(NV.controls(ctx({ look: 'discs', nodeK: 2 })))),
-  'NETVS.controls (V3): spheres named Spheres with a note, no point-size note; Discs otherwise', J([lookOf(Cb), notes(Cb), lookOf(Cc)]));
+    && /stops growing/.test(notes(NV.controls(ctx({ look: 'discs', nodeK: 2 })))) && lookOf(Cp) === 'Pictures/Spheres/Glow' && !/as spheres/.test(notes(Cp)) && /stops growing/.test(notes(Cp)),
+  'NETVS.controls (V3): spheres named Spheres with a note, no point-size note; the button Spheres where they would be drawn (no note while pictures are); Discs otherwise', J([lookOf(Cb), notes(Cb), lookOf(Cc), lookOf(Cp), notes(Cp)]));
 }
 
 // ---- netGen (V3): a network made from a seed, its very text run in Node (tools/nets/SPEC.md, "netGen"): each kind's pack

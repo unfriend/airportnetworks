@@ -18,6 +18,12 @@ picking and pressing), in `tools/engine/SPEC.md`, "The network viewer"; the grou
 story yet. What this spec says of the studio's
 viewer below ("In the studio", "Step 17", the hints) is NETV's and NETVS's now, the same as it was; NETD is unchanged.
 
+Network stories (V3, 9 December 2026; `tools/engine/SPEC.md`, "Network stories (V3)"): NETD draws a small network's nodes
+as real spheres (below, "The balls"), holds two layouts blended at a fixed mix for a story's seekable set (below,
+"layoutAt, place and fade"), and a part of `e1_head`, `netGen`, makes a network from a seed (below, "netGen"). The owner,
+9 December 2026: small networks as "Real spheres"; the studio's Data network gets them through NETV too (up to 2,000 nodes
+in the discs look).
+
 ## The parts
 
 All four are parts of `tools/engine/` (`//#part`), so `engine.js` carries them (`node tools/engine/pack.mjs`) and a story
@@ -30,7 +36,8 @@ not change.
 | `NETG` | `tools/engine/e1_head.js`, after the kit | the graph maths: CSR, the search from a node, shortest paths, parts, what stays joined (7 December 2026: split from `NETK`) | about 7 KB of program, so a story that needs only these does not take `NETK`'s 53 |
 | `NETK` | `tools/engine/e1_head.js`, after `NETG` | wwiznet's tables read and written, the pack, `NETG`'s graph maths handed on, the storage limits, the pick grid | no three.js and no page: the Node tools (`tools/nets/netk.mjs`) run the very text of both parts |
 | `DRAW` | `tools/engine/e2_scene.js`, after `MOLS` | the drawing budget: points, pictures, links, a selection's links, draws an eye | with the drawing parts; plain numbers, for any story |
-| `NETD` | `tools/engine/e2_scene.js`, after `DRAW` | a pack drawn: pictures, discs or glow, links, a selection, hover, picking, layouts gliding | with the drawing parts (`MOLS` beside it); reads story globals only with `typeof` (`GL`, `DRAW`), so the studio can take it |
+| `NETD` | `tools/engine/e2_scene.js`, after `DRAW` | a pack drawn: pictures, discs, spheres (V3) or glow, links, a selection, hover, picking, layouts gliding or blended (V3) | with the drawing parts (`MOLS` beside it); reads story globals only with `typeof` (`GL`, `DRAW`), so the studio can take it |
+| `netGen` | `tools/engine/e1_head.js`, after `NETVS` (V3) | a network made from a seed: wwiznet's tables as texts, the same bytes on every device | no three.js and no page, as `NETK`, which it needs; `tools/nets/test.mjs` runs its very text in Node |
 
 A story that takes `NETK` takes `NETG` before it (`//#use NETG NETK`: `NETK` reads it as it is made; the build refuses
 `NETK` without `NETG` before it, `NEEDS_DECL` and `PART_BEFORE` in `tools/engine/story.mjs`). A story that takes `NETD`
@@ -80,6 +87,11 @@ their thumbnails and the meme set's near view already kept the Quest 3's GPU 96 
 refuses a count. `NETD.make(P, { budget: { ... } })` overrides any field for that call; `net.over()` names what is past it
 (points, pictures, links drawn, draws). A story may set its own.
 
+V3 (9 December 2026) adds two: `netBalls` (2,000), the most nodes NETV draws as spheres by itself (the discs look; 80
+triangles a sphere past 500 nodes, so 160,000 at the cap, where drawlab's `spheres80` held 10,000 such spheres on a Quest 3,
+`tools/packages/DRAWING.md`), and `netBallsMax` (10,000), the most a host or a pack's hint (`nodeBalls`) may ask for;
+`over()` names a count of spheres past it. Both guesses until the bench measures them (`bench/plans/netballs.json`).
+
 ### NETD
 
 `NETD.make(P, o)` -> `net`. `o`: `renderer` (default `GL.renderer`), `size` (the layout box's longest side after the fit,
@@ -120,7 +132,10 @@ headset the eye's own, `DN_XR_P11` until one is known; the bench's `near` step s
 resident, shown, asking, uploads, bytes, failed, atlas }`), `names` (`{ on, n, named, drawn }`), `axes` (`{ n, shown, drawn
 }`: `shown` those asked for on this layout, `drawn` those LABELD draws now) and `labels` (LABELD's). NA (8 December
 2026): `look(l)` (below, "The look") and `size(i)` (node i's diameter as drawn now, in the layout's units before the fit,
-0 out of range); `stats()` adds `look` (as `look()` returns it) and `thick` (the bands drawn).
+0 out of range); `stats()` adds `look` (as `look()` returns it) and `thick` (the bands drawn). V3 (9 December 2026): `o.balls`
+(below, "The balls"), `layoutAt(a, b, x)`, `blending()`, `place(i, out)` and `fade(a)` (below, "layoutAt, place and fade");
+`mode()` says `'balls'` where the discs are spheres; `stats()` adds `balls` (`{ n, tris, detail }` or null), `fade` and
+`blend` (`{ a, b, x }` or null); `gliding()` is true while a blend is held too.
 
 What step 17 draws (NETD, `tools/engine/e2_scene.js`):
 
@@ -275,6 +290,83 @@ no frame uploads two (5.6 MB each). Once a page is on the chip its levels are le
 not kept a second time in the page's memory; after a lost graphics context the pictures draw black until the network
 is made again. A transcoder that cannot start (or a worker that stops) fails every page left at once, with one warning,
 and every node is drawn as a disc.
+
+### The balls (V3, 9 December 2026)
+
+`NETD.make(P, { balls: true })`: the nodes that would be discs (the look `'discs'`, or `'pictures'` with no picture target)
+are real spheres: one instanced draw of an indexed icosphere, 320 triangles a sphere up to 500 nodes and 80 past them (a
+sphere of radius 1, its normals its corners: BALLD's), in the discs' place in the draw order. Each instance reads the
+points' own arrays (place, next place, colour, size: twins of the same typed arrays, each sent to the chip with its twin),
+so a glide, a filter's hidden node (size below 0: drawn outside the view) and a layout change move the spheres exactly as
+the discs. A sphere's diameter is its node's as a disc's (`o.node`'s `[least, most]` by its size, through the fit, times
+the look's node size), drawn as large as it is however near: never capped at the chip's largest point as a disc is, so
+the pick's capped ball (a ray beside a capped point does not pick it) is left out for spheres. Lit as BALLD's balls (the
+same light in the eye's frame, rim and highlight), opaque, written to depth, no discard; its colour the node's, times the
+brightness (`look({ nodeB })`). While `fade(a)` is under 1 a dithered twin of its material is drawn instead (both compiled
+by `prep`). The glow look and the picture look never draw spheres.
+
+Hit, hover and select are the points': the same pick grid and the same ball a node (`pick`, `hover`, `hoverAt`), the same
+marks, lit neighbours and ribbons. `tools/nets/test.mjs` proves it on one pack drawn twice, as discs and as spheres: every
+37th node's ray picks and hovers the same node on both, a miss misses both, a selection lights the same; the renderer's
+own count of draws is the same for both (one draw for the nodes).
+
+Who asks for them: `NETV` (`tools/engine/SPEC.md`, "Network stories (V3)") draws a pack of at most `DRAW.netBalls`
+(2,000) nodes as spheres, of at most `DRAW.netBallsMax` (10,000) where the host says `balls: true` or the pack's hint
+`nodeBalls` is true (`NETVS.hints(P).balls`), never where the host says `balls: false`. The studio's Data network, which
+makes its viewer with no `balls`, so gets spheres for every pack of 2,000 nodes or fewer in the discs look (the test
+scene's tables of 300 nodes too); its pane's look button then says *Spheres* and a note *A small network: its N nodes
+drawn as spheres.* (`NETVS.controls`' `c.balls` or `st.mode`). `view.html?balls=1` draws a set's discs as spheres.
+
+### layoutAt, place and fade (V3, 9 December 2026)
+
+- `layoutAt(a, b, x)`: layouts `a` and `b` held blended at `x` (0 to 1), with no glide: the nodes drawn at the mix on the
+  chip (`uMix`), the fit between the two layouts' boxes. What a story's seekable network set asks for at its time
+  (`netSet`): the same arguments give the same places whatever came before (a glide cut short, another blend), so seeking
+  works. Only a layout not already in the point arrays is sent again; a scrub that moves `x` alone changes a uniform. At
+  `x` 0 it stands as `layout(a)` leaves it once its glide ends (picked, hovered, named, its labels shown), at `x` 1 (or
+  `a === b`) as `layout(b)` does; between, it is moving as a glide is: nothing picked or hovered, no names near the eye or
+  caller's labels (`gliding()` and `blending()` true). `layout(l)` after a blend glides from where it stands.
+- `place(i, out)`: node i where it is drawn now (a glide's or a blend's mix), in the layout's units (`out` a
+  `THREE.Vector3`); NETV's `nodeAt` reads it while a blend is held (a label or a sound anchored on a node follows it).
+- `fade(a)`: the whole network faded by `a` (0 to 1: a story's set coming and going): the additive parts (links, thick
+  links, ribbons, lit neighbours, marks, the glow look) by their brightness, the spheres by a 4 x 4 dither, the parts that
+  cut (picture and disc points, the sharp pictures) and the caller's labels hidden below a half; nothing made.
+
+### netGen (V3, 9 December 2026)
+
+A network made from a seed (`tools/engine/e1_head.js`, part `netGen`, after `@netview-data`), for stories without data and
+for the network template: wwiznet's tables as texts (`nodes.tsv`, `edges.tsv` and `config.json`'s object), which
+`NETK.tables` reads and `NETK.pack` packs, so its pack's bytes and fingerprint are the same on every device and every run (a
+selection carries the fingerprint: `NETVS.sel`). It does only what every JavaScript engine does exactly alike: an integer
+generator (mulberry32 on `Math.imul`), `+ - * /`, `Math.sqrt` (correctly rounded by the standard), `floor`, `ceil` and
+`round`; never `Math.sin`, `cos`, `pow`, `exp` or `cbrt` (each engine's own to the last bit): its sine and cosine are a
+series of its own (within 1e-9 of Math's). Each place is written as `NETK.f32` writes a 32-bit float.
+
+- `netGen(o)` -> `{ nodes, edges, config, n, m }`; `netGen.pack(o)` -> the pack's bytes (no picture pages);
+  `netGen.job(o)` -> `{ step(ms) (true once made), out (the texts then), part() (0 to 1, never back) }`: the same made a
+  slice at a time (the force layout's rounds, every 1,024 nodes pushed apart a slice; the rows 256 at a time), for a load's
+  steps (`netPrep`); `netGen.opts(o)` (the options as used), `netGen.sc(t, out)` (its sine and cosine), `KINDS`, `LAYS`.
+- `o`: `kind` (`'smallworld'` (the default), `'scalefree'`, `'communities'`, `'ring'`, `'grid'`), `n` (nodes, 4 to 10,000:
+  300), `k` (links a node, about: 4, 1 to 32), `p` (smallworld: the share of its ring's links moved elsewhere: 0.1), `groups`
+  (communities: 1 to 12, 5), `out` (communities: the share of a node's links to anyone: 0.1), `seed` (a whole number: 1),
+  `layouts` (their names in order, among `force`, `ring`, `sphere`, `grid` and `groups`; by kind when unsaid: smallworld and
+  ring `ring, force`; scalefree `force, sphere`; communities `force, groups`; grid `grid, force`), `labels` (`{ <layout>: the
+  name a pane shows }`: else Springs, Ring, Sphere, Grid, Groups), `name` (`i ->` node i's name: *Node 1* ...), `group` (`g ->`
+  group g's name: *Group A* ...), `rounds` (the force layout's: 150, 60 past 2,000 nodes), `balls` (true: the hint
+  `nodeBalls`, spheres up to `DRAW.netBallsMax`). Each held within its range.
+- The kinds: a small world (a ring, each node linked to its k / 2 nearest on each side, each such link's far end moved at
+  the share p to a node at random it does not reach yet), scale-free (growth with preference: each new node linked to k /
+  2 of those before it, drawn from every link's two ends), communities (groups in order, each node linked to about k (1 -
+  out) / 2 of its own group and k out / 2 of anyone), a ring and a grid (rows of ceil(sqrt n), right and lower
+  neighbours). Each link once, no loops.
+- Each node: its id (`n1` ...), name, group (communities), colour (its group's from a palette of 12; else cyan to amber by
+  its links) and its place in each layout (`x_<name>`, `y_<name>`, `z_<name>`). The layouts: `force` (springs along the
+  links, every two nodes nearer than 1.5 pushed apart through a grid of cells, a pull to the middle, cooling over its
+  rounds), `ring` (in order round a circle facing you), `sphere` (a golden spiral), `grid` (rows), `groups` (each group's
+  force places two thirds as large about its own middle, the middles round a circle).
+- Its cost (this machine, Node): 300 nodes 30 to 100 ms whole; 10,000 nodes (scale-free) about 2.7 s in slices asked for
+  6 ms, the longest slice about 16 ms (`tools/nets/test.mjs` fails one past 30 ms). A story keeps it small: the template's
+  300 nodes are made in the load's steps in a few frames.
 
 ## wwiznet's tables
 
@@ -604,7 +696,18 @@ card drawn once and not again for a move or a turn, its cross, link and words me
 once from a page and asked first from a hand, then opened on the trigger's release, shift in and out, the tip's name set
 once, a hand's pick kept 100 ms, nothing met while not usable, a layout glide and a remake, `dispose`). Also
 `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check` (every `main.js`, `home.js` and the studio
-unchanged).
+unchanged). V3 (9 December 2026) adds, in Node: `NETVS.controls`' *Spheres* button and note (and none of the point-size
+note for spheres; the button without the note while pictures are drawn); `netGen` (each kind's pack the same bytes twice
+and the fingerprint written in the test for n 300, seed 7, the same on every device; another seed another; its layouts by
+kind; each link once and no loops; made a slice at a time (0.2 ms a call) the same texts as at once, `part()` never back;
+its options held within their ranges; the layouts asked for, in order and named; `balls` the hint `nodeBalls`, which
+`NETVS.hints` reads; its sine and cosine within 1e-9 of Math's; 10,000 nodes in slices, none past 30 ms). In Chromium:
+the spheres picked, hovered and selected the same as the discs on the same pack, a miss missed by both; one draw each by
+the renderer's own count, 80 triangles a sphere past 500 nodes; `layoutAt` half way (each node half way, nothing picked
+or hovered), seekable (the same places for the same arguments whatever came before), x 1 the second layout itself (picked
+as `layout()` leaves it), a layout with itself and back to one not blending; `fade`'s value said, the draws the same;
+NETV's choice by the node count (spheres at 2,000 nodes, discs at 2,001, the hint up to 10,000, `balls: false` never,
+320 triangles a sphere at 400 nodes); `view.html?balls=1` drawn as spheres, the renderer's count NETD's.
 
 `node tools/nets/test-convert.mjs` (about a minute; `--time` about two more): the bundles laid as `NETK.bundles` lays
 them, the ZIP reader (stored, deflated, a folder inside, ZIP64's fields) and writer (read back, its CRC, ZIP64's end
@@ -1429,6 +1532,12 @@ the session's proxy with the password as its network secret, `NODE_USE_ENV_PROXY
 the proxy may meet a size or time limit, so `push.mjs --dry` first), the studio's Upload pane converting this set on a
 laptop (the same conversion, run here in Node only), the time and memory on a laptop, and how the five maps read in 3D
 (seen here only in seven pictures). The dropped tags wait for the owner (the type list is decided: part 3).
+
+V3 (9 December 2026), only a headset shows: the frame time of 2,000 spheres at 80 triangles (160,000 triangles in one
+draw) fixed, near and at x4 (their fill: a sphere is never capped as a point is), a glide of 2,000 spheres, how the lit
+spheres and the dithered fade read in 3D, the pick on spheres in a headset's hands (`bench/plans/netballs.json`: written,
+not run from here). A 10,000-node `netGen` network made in a headset's load steps (16 ms slices here; the template makes
+300).
 
 Step 17, only a headset shows: the frame time with the sharp pictures (32 resident at 256 px, one upload a frame), the
 names and the ribbons on top of 34,967 picture points (the budget's 23 draws an eye, a guess); whether 32 sharp pictures

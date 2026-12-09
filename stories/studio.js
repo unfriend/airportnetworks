@@ -1028,13 +1028,13 @@ const NETVS = (() => {
       out.push({ id: 'near', kind: 'toggle', dev: true, label: 'Near you, on this device', opts: (sharp ? [{ id: 'near:pics', key: 'pics', label: 'Sharp pictures', on: !!dev.pics }] : []).concat([{ id: 'near:names', key: 'names', label: 'Names', on: !!dev.names }]) });
       if (st.sharp.on && st.sharp.n) out.push(note(`Sharp pictures: at most ${st.sharp.n} near you at once` + (st.sharp.failed ? '; some could not be read, asked again later' : '') + '.', true));
     }
-    const balls = !!(c.balls || (st && st.mode === 'balls'));
+    const asBalls = !!(st && st.mode === 'balls'), balls = !!c.balls || asBalls;
     out.push({ id: 'look', kind: 'seg', label: 'Look', opts: [['pictures', 'Pictures'], ['discs', balls ? 'Spheres' : 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'look:' + k, key: 'look', v: k, label: n, on: r.look === k })) });
-    if (balls && st) out.push(note(`A small network: its ${st.nodes.toLocaleString('en-GB')} nodes drawn as spheres.`));
+    if (asBalls) out.push(note(`A small network: its ${st.nodes.toLocaleString('en-GB')} nodes drawn as spheres.`));
     const pics = !!(P && P.head.pics && !c.big && r.look === 'pictures');
     out.push(step(r, 'nodeK', 'Node size', 'Smaller', 'Larger', '×1', times), step(r, 'nodeB', 'Node brightness', 'Dimmer', 'Brighter', '×1', times));
     if (pics) out.push(step(r, 'picK', 'Picture size', 'Smaller', 'Larger', '×1', times));
-    if (st && !balls && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
+    if (st && !asBalls && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
     if (P && P.layouts.length > 1) {
       const at = lay(P, r);
       out.push({ id: 'lay', kind: 'seg', label: 'Layout', opts: P.layouts.map((n, k) => ({ id: 'lay:' + k, key: 'lay', v: n, label: (H && H.layLabels[n]) || n, on: at === k })) });
@@ -23231,7 +23231,7 @@ function dnetBlocks(it, B, dis, mv) {
   else if (W && W.n.length) B.push({ p: 'Selected: ' + W.n.filter(i => i < P.n).map(i => dnName(it, i)).join(', '), c: 'muted' }, { row: [{ id: 'dn:clear', label: 'Clear the selection', act: 'dnClear', v: it.id }] });
   B.push({ p: 'With editing off, anyone pointing at a node sees its name; a press shows its card (its picture, its values, its link), for everyone here or each person on their own. Shift-click adds nodes (12 at most).', c: 'faint' });
   if (r.card) B.push({ label: 'Its card: where it was left', row: [{ id: 'dn:back', label: 'Back beside the network', act: 'dnBack', v: it.id, dis: editLocked() }] });
-  const C = NETVS.controls({ r, P, H: D && D.H, S: D && D.show, kc: D && D.kc, big: !!(D && D.big), marks: D ? D.marksN : 0, st, dev: DN.dev });
+  const C = NETVS.controls({ r, P, H: D && D.H, S: D && D.show, kc: D && D.kc, big: !!(D && D.big), marks: D ? D.marksN : 0, st, dev: DN.dev, balls: !!(D && D.balls) });
   for (const c of C) if (c.dev) B.push(dnBlock(c, dis));
   if (dis) {
     if (dnViewAny(it)) { B.push({ label: 'Its view, for everyone here', p: 'Anyone may change how it is drawn; Only editing in its card while editing keeps that to editors.', c: 'faint' }); for (const c of C) if (!c.dev) B.push(dnBlock(c, false)); }
@@ -31700,7 +31700,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '81597b85035d1541';
+const STUDIO_BUILD = '14b2168b7bc6c54e';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

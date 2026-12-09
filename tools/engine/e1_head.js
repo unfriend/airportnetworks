@@ -1240,14 +1240,15 @@ const NETVS = (() => {
     // the view's: its look, sizes and brightness, a step a press along each ladder (changed in place), the layout, the
     // links' kinds (each in its colour), the hubs of each kind, the layers, the map's own labels, the links drawn, what the
     // sizes, colours and names follow
-    // (V3: a small network's discs drawn as spheres, NETV's balls, c.balls or NETD's mode: its button says so, and a note)
-    const balls = !!(c.balls || (st && st.mode === 'balls'));
+    // (V3: a small network's discs drawn as spheres, NETV's balls (c.balls: the discs' button draws spheres, whatever the
+    // look now) or NETD's mode: its button says so, and a note while they are drawn)
+    const asBalls = !!(st && st.mode === 'balls'), balls = !!c.balls || asBalls;
     out.push({ id: 'look', kind: 'seg', label: 'Look', opts: [['pictures', 'Pictures'], ['discs', balls ? 'Spheres' : 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'look:' + k, key: 'look', v: k, label: n, on: r.look === k })) });
-    if (balls && st) out.push(note(`A small network: its ${st.nodes.toLocaleString('en-GB')} nodes drawn as spheres.`));
+    if (asBalls) out.push(note(`A small network: its ${st.nodes.toLocaleString('en-GB')} nodes drawn as spheres.`));
     const pics = !!(P && P.head.pics && !c.big && r.look === 'pictures');
     out.push(step(r, 'nodeK', 'Node size', 'Smaller', 'Larger', '×1', times), step(r, 'nodeB', 'Node brightness', 'Dimmer', 'Brighter', '×1', times));
     if (pics) out.push(step(r, 'picK', 'Picture size', 'Smaller', 'Larger', '×1', times));
-    if (st && !balls && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
+    if (st && !asBalls && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
     if (P && P.layouts.length > 1) {
       const at = lay(P, r);
       out.push({ id: 'lay', kind: 'seg', label: 'Layout', opts: P.layouts.map((n, k) => ({ id: 'lay:' + k, key: 'lay', v: n, label: (H && H.layLabels[n]) || n, on: at === k })) });

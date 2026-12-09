@@ -3722,7 +3722,10 @@ const NETV = (() => {
 // 'glow'), links (at most so many drawn: DRAW.links), size, color, label (the columns its sizes, colours and names follow:
 // NETVS's view), balls (NETV's: true, spheres up to DRAW.netBallsMax nodes; false, never), card (true: the node card beside
 // the network while a node is selected, in the story and in explore mode, where the Network tab's switch may turn it off;
-// unsaid: no card at all), anchors ({ <name>: a node's number }: label and sound anchors on nodes) }. The set (k its key):
+// an object: the same, with V2's shared place, NETV's o.card { shared, move(pose), can() }, the story keeping the place and
+// giving it back with N.v.card.shared(pose); unsaid: no card at all), own (true: the card of your own, the headset menu's
+// Card page and the page's panel; unsaid: none), gate (NETV's o.gate: { grab(), view() }; unsaid: neither), title (the
+// card of your own's network name), anchors ({ <name>: a node's number }: label and sound anchors on nodes) }. The set (k its key):
 // params <k>_la and <k>_lb (two layouts by number: step params), <k>_mix (0: la alone ... 1: lb alone, a blend between,
 // NETD's layoutAt: ramp it and seeking finds the same picture), <k>_node, <k>_bright, <k>_links, <k>_linkw, <k>_names (the
 // look: node size and brightness, link brightness, link width in pixels, name size; 1 each, as the view's nodeK, nodeB,
@@ -3863,7 +3866,10 @@ function netPrep(N) {
         fx: { act: (n, p) => { if (typeof sfxAct === 'function') sfxAct(n, N.key || 'net', null); } },
         note: (i, what) => { N.log.push([i, what]); if (N.log.length > 20) N.log.shift(); },
         changed: () => { if (typeof APP !== 'undefined' && APP.mode === 'explore' && typeof renderAll === 'function') renderAll(); },
-        card: N.card ? { hide: () => !(N.cardOn && N.cardOn()) } : { hide: true }, own: false });
+        // (the card only where the story asks for it, NET.card, and V2's shared place, the card of your own and the gates
+        // passed on as the story gives them: none unsaid)
+        card: N.card ? Object.assign({}, typeof N.card === 'object' ? N.card : {}, { hide: () => !(N.cardOn && N.cardOn()) }) : { hide: true },
+        own: N.own === true, gate: N.gate && typeof N.gate === 'object' ? N.gate : undefined, title: typeof N.title === 'function' ? N.title : undefined });
       // (until netSet: its own view, nothing selected; the story's params then)
       const V0 = netView0(N);
       N.view = () => V0; N.selGet = () => null; N.selSet = noop;

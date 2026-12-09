@@ -1,6 +1,6 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, the standard story and explore mode, and each control described once
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, the standard story and explore mode, each control described once, and network stories
 
-Fifteen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Sixteen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
 duplicate-name check, with the tables of who takes what that `tools/engine/takenby.mjs` writes (slice P1-3; "Groups,
 defaults and the duplicate-name check"), the blocks and helpers the stories
@@ -20,7 +20,9 @@ viewer"), and the plumbing out of the author's files: the standard story and exp
 hooks, and one list of sets, from which the build writes `SET_ORDER` (F3, 8 December 2026; "The standard story and
 explore mode", "One list of sets"), and each control described once: a field of `XDEF` that gives its slider (`num`), its
 switch (`toggle`) and its param, from which `NUM`, `TOGGLE`, the setters by hand, the field and toggle rows of `PANES` and
-the targets come (F4, 8 December 2026; "Each control described once").
+the targets come (F4, 8 December 2026; "Each control described once"), and network stories on the shared viewer: a small
+network's nodes as real spheres, a seekable network set, a network made from a seed, the Network tab as a group of parts and
+the network template (V3, 9 December 2026; "Network stories (V3)").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -244,9 +246,11 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@globe-orbit` | `e4_explore` | 8 | a globe story's explore camera and its view in a shared room | airports |
 | `@netview-data` | `e1_head` | 3 | the network viewer's data half: the graph maths, a network as data (a pack) and the viewer's view, hints, card fields and controls (`NETVS`; "The network viewer") | none (inside another group only) |
 | `@netview` | `e2_scene` | 4 | the network viewer itself: what may be drawn, labels in batches, a pack drawn (`NETD`) and the live viewer (`NETV`); needs `@netview-data` (V1: the studio takes the group, no story yet) | none (inside another group only) |
+| `@netset` | `e2_scene` | 5 | (to write) | none (inside another group only) |
 | `@story-std` | `e3_story` | 64 | the standard story (F3, "The standard story and explore mode"): the chapters from the timeline's data (`CH`), the narration's timing without a recording (`NARRATION_SYNC`) and the chapters' times on its clock (`chNarrT`), the params at rest and keyed, the views, the camera, the labels, the timeline as data and the page's timeline; first in a story's `e3_story.js` | the template, the globe template |
 | `@story-end` | `e3_story` | 4 | the end of `buildStory` (F3), a block: `@chapters`, `cam` and `storyRun` (everything timed built: `tlRun` with the story's `storyVals()` and `storyTimed()`) | the template, the globe template |
 | `@explore-std` | `e4_explore` | 74 | the standard explore mode (F3): the state `X` from `XDEF`, the scenes and their controls, `XDEF`'s controls described once (F4: `NUM`, `TOGGLE`, `setNum`, `xToggle`, `xParams` ..., "Each control described once"), the targets the sets ease to (`exploreTargets~2`, with the fields' params and the story's `exploreMore`), the shared state (`xOk~2`: a slider's ends), the page's panel (`buildExplore`, `pickTab` with the story's `tabPicked`, `renderAll`, the Scene tab's `sceneRows`), the panes (`paneRows~2`: field and toggle rows) and the canvas with nothing to pick (the four stubs); last in a story's `e4_explore.js`, after its `SCENES`, `TABS`, `XDEF`, `COLLAB_V` and `PANES` | the template, the globe template |
+| `@netview-pane` | `e4_explore` | 16 | (to write) | none (inside another group only) |
 
 <!-- /takenby -->
 
@@ -2511,3 +2515,140 @@ rows; their sets read the params (`sets/orb.js`, `sets/earth.js`, which now make
   `docs/agents/testing.md`, "Known red results").
 - Untested on a headset: airports' closures slider and its ±10 and ±1, the route lines' − and +, and a template's slider
   and switch in a worn headset.
+
+## Network stories (V3, 9 December 2026)
+
+Row V3 of `docs/plan-2026-12-08.md`: a starter for network stories on the shared viewer (`NETVS`, `NETV`, above). The
+owner's decisions (8 and 9 December 2026): a small network is drawn as "Real spheres"; a story shows the node card "not
+always shown, only if the story needs it"; visitors get the viewer too (V2); framework only: no story moves onto it (every
+story's `main.js` and `src/program.json` byte for byte, `all.mjs --check`). What it brings, each below: spheres for small
+networks in NETD (the studio's Data network gets them through NETV), a seekable network set, a network made from a seed,
+the Network tab as a group of parts, and `tools/packages/template-net/` with `node tools/packages/new.mjs <key> --net`.
+`engine.js` grew from 754,930 to 809,627 bytes (249,153 to 267,248 gzipped at level 9); `stories/studio.js` 7.8 KB (NETD's
+spheres and NETVS's button).
+
+### The spheres, the blend and the generator (NETD, NETV, `netGen`)
+
+- **NETD** (`tools/nets/SPEC.md`, "The balls" and "layoutAt, place and fade"): `o.balls` draws the nodes that would be
+  discs as real spheres, one instanced draw (320 triangles a sphere up to 500 nodes, 80 past), with the points' own pick
+  grid, hover, selection, marks and ribbons; `layoutAt(a, b, x)` holds two layouts blended at a fixed mix (seekable: the
+  same arguments, the same places); `place(i, out)`, `blending()`, `fade(a)`; `mode()` `'balls'`; `DRAW.netBalls` 2,000
+  and `DRAW.netBallsMax` 10,000.
+- **NETV**: `o.balls` (true: spheres up to `DRAW.netBallsMax` nodes; false: never; absent: up to `DRAW.netBalls`, or up to
+  `netBallsMax` where the pack's hint `nodeBalls` says so); `v.balls` (chosen at each make); `v.blend(a, b, x)` (NETD's
+  `layoutAt`, held through a remake, the view's own layout left alone meanwhile; `v.blend(null)` lets go, and the view's
+  layout glides in at the next `load()`); `v.nodeAt` reads a blend's places; `o.card.hide` (true: no node card at all and
+  none warmed; a function: none while it says true, read each frame). The studio makes its viewers with no `balls`, so a
+  pack of 2,000 nodes or fewer in the discs look is drawn as spheres there; `NETVS.controls` takes `c.balls` (the discs'
+  button says *Spheres*) and says *A small network: its N nodes drawn as spheres.* while they are drawn (and leaves out the
+  note on a point's largest size, which a sphere does not have). `NETK`'s hints read `nodeBalls`, `NETVS.hints(P).balls`.
+- **`netGen`** (`e1_head`, after `@netview-data`; `tools/nets/SPEC.md`, "netGen"): a network made from a seed (a small world,
+  scale-free, communities, a ring, a grid; up to 10,000 nodes), its layouts and names, as wwiznet's tables, the same pack
+  and fingerprint on every device; `netGen.job(o)` makes it a slice at a time for a load's steps.
+
+### The network set (the group `@netset`, `e2_scene`)
+
+`//#use @netset` after `//#use @netview` (the template's `engine/e2_scene.js`): `netView0 netEyeP11 netSet netPrepRead
+netPrep`. A story states its network's options, `const NET = { ... }`, and a set file of two lines (both as functions,
+since a set's file is pasted before `engine/e2_scene.js` states `NET`):
+
+```js
+SETS.net = K => netSet(K, NET, 'net');
+SETS.net.prep = () => netPrep(NET);   // the network made and loaded a step at a time in the load's steps
+```
+
+- **`NET`**: `gen` (netGen's options: the template's `YOURKEY_DATA.gen`), `scale` (its longest side in the set's units:
+  2), `look` (`'discs'`: spheres up to 2,000 nodes; `'glow'`), `links` (at most so many drawn: `DRAW.links`), `size`,
+  `color`, `label` (the columns its sizes, colours and names follow: NETVS's view), `balls` (NETV's), `card` (true: the node
+  card beside the network while a node is selected, in the story and in explore mode; an object: the same with V2's shared
+  place, NETV's `o.card` `{ shared, move(pose), can() }`, the story keeping the place and giving it back with
+  `NET.v.card.shared(pose)`; unsaid: no card at all, none warmed), `own` (true: the card of your own, the headset menu's
+  *Card* page and the page's panel; unsaid: none, so a network story adds no fifth menu tab unless it asks), `gate`
+  (NETV's `{ grab(), view() }`; unsaid: neither), `title`, `anchors` (`{ <name>: a node's number }`), `rowsOff` (control
+  ids the Network tab leaves out: `['links', 'label']` unsaid, so the tab fits a headset's panel).
+- **`netPrep(NET)`** (the set's `prep`, a step of the load at a time, `buildSet`): netGen's job (its force layout 6 ms a
+  step), the tables read, packed (`NETK.pack`), its viewer made (NETV, into a frame of its own: `NET.root`, `NET.holder`
+  scaled to `scale`), and loaded one NETV stage a step (`verify`, `read`, `hints`, `make`, `marks`, `prep`) until ready;
+  `netPrepRead` then counts each node's links (`NET.deg`) and finds the hub (`NET.hub`, the most links), which the timeline
+  may name (`storyVals()`: `{ hub: NET.hub }`, so `"to": "$hub"`). A failure is said in the console and the set shows
+  nothing; the story goes on.
+- **`netSet(K, NET, name)`**, the set (its key `k`): params `<k>_la` and `<k>_lb` (two layouts by number: step params),
+  `<k>_mix` (0 the first alone, 1 the second: NETV's `blend`, NETD's `layoutAt`; ramp it and seeking finds the same
+  picture), `<k>_node`, `<k>_bright`, `<k>_links`, `<k>_linkw`, `<k>_names` (the look: node size and brightness, link
+  brightness, link width in pixels, name size; 1 each, the view's `nodeK`, `nodeB`, `linkB`, `linkW`, `nameK`, rounded to
+  hundredths so a ramp makes a new view at most a hundredth a step), `<k>_sel` (a node the story selects, -1 none: a step
+  param), `<k>_view` (1: explore mode's view: the Network tab's `XDEF` fields and its selection; `explore()` gives it).
+  `update(S, t)` depends only on these and the time (AGENTS.md: seeking works). Anchors: `centre`, `hub` and `NET.anchors`'
+  names, each where its node is drawn now (labels and sound cues follow it through a blend). Views: `default` and `close`.
+  It fades with the set (`setAlpha`: NETD's `fade`). `keepClear` true (a headset keeps it clear of your head). `netv`: the
+  Network tab's hold on it (`{ N, v(), hit(rc), hover(i), press(h), stats() }`). The eye NETD measures near nodes by: the
+  page's camera, or in a headset the head with an eye's projection (`netEyeP11`: the first eye camera the shell locked,
+  its matrix read, else a Quest 3's 0.835, as the studio's `dnEyeP11`). It is usable (picked, pressed) only in explore
+  mode; the story's own selection is `<k>_sel`.
+
+### The Network tab (the group `@netview-pane`, `e4_explore`)
+
+`//#use @netview-pane` in the story's `engine/e4_explore.js`, before its `XDEF` (which takes `NETNUM` and `netOk`): `NETP
+NETPD NETNUM netOk netOf netViewX netSelX netSelSetX netCardX netPress netRows netSig` and the four pick parts
+`pickWith~2 pickPos~2 pickText~2 choosePick~2`, in place of `@explore-std`'s stubs, which the story drops with its `STEP`:
+`//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick`.
+
+- **The rows**: `PANES.network = netRows` (a tab given as a function: its rows made as the story runs). `netRows` walks
+  `NETVS.controls` (the studio's one list of controls, V1) in its order: a control whose `XDEF` field is a slider or a
+  switch is a field row (F4: `{ field }`), a note is words, the others chips (each option a chip, its press `netPress`,
+  which applies `NETVS.press`'s patch as `xSet` by hand; an option whose press would change nothing shown off; no
+  *Pictures* for a pack without them; a choice of one left out); the link kinds, hubs and layers are left out (a made
+  network has none), and `NET.rowsOff`'s ids; then *Selected: <name>, N links* and the card's switch. The build reads the
+  rows such a function makes as if `PANES` held them (`ROWS_MADE` in `tools/engine/story.mjs`: `netRows` makes head and
+  chips, num, toggle and words rows), so it adds their headset drawing parts and checks them as for written rows.
+- **The fields** (each optional: the tab shows a control only where its field is in `XDEF`): `netLook` (str, in
+  `NETVS.LOOKS`), `netLay` (int: a layout by number), `netLinks` (int: -1 the budget's), `netSize`, `netColor`, `netLabel`
+  (str: a column, `''` its own), `netNodeK`, `netNodeB`, `netLinkW`, `netLinkB`, `netNameK` (num, `NETNUM`'s sliders along
+  NETVS's ladders' ends, each with `param: '<set>_node'` ... so the slider drives the set's param in explore mode),
+  `netSel` (`'int[]'`: the nodes selected, at most 12; a press in explore mode sets it by hand), `netMarks` (bool),
+  `netCard` (bool: the node card's switch, `toggle`, where `NET.card` asks for the card). All are outcomes, so a shared room
+  sees one view and one selection; this device's switches near the eye (names, sharp pictures: `NETPD`) are never in the
+  state (`netPress` flips them here alone). `netViewX` makes explore mode's view from them, one object while they stay the
+  same (NETV compares the view by reference).
+- **Picking**: `pickWith(rc)` meets the network on show in explore mode (NETV's `hit`: a node, its link or its card's
+  parts) and makes the node pointed at the viewer's hover; `pickText` names it with its links and first values;
+  `choosePick` is NETV's press (a node selected alone, or none when it was alone; the card's cross clears, its link opens
+  through `HOST.link`). `sigMainXS = () => netSig()` adds the network's loading state, its mode and this device's switches
+  to the headset panel's signature.
+
+### The template and `new.mjs --net`
+
+`tools/packages/template-net/` (its `README.md`; `tools/packages/AUTHORING.md`, section 14): the template with its set
+replaced by a network: `sets/data.js` (`YOURKEY_DATA.gen`, a small world of 300 nodes, `k` 4, `p` 0.1, seed 7, layouts
+ring and springs; `facts`), `sets/net.js` (the two lines above), `engine/e1_head.js` and `engine/e2_scene.js` (`//#extend`:
+`@netview-data` and `netGen`; `NET = { gen, scale: 2, look: 'discs', card: true }`, `@netview @netset`), `engine/e3_story.js`
+(two chapters' words, `storyVals()`), `engine/e4_explore.js` (`@netview-pane`, every field above but `netMarks`, `PANES`,
+`STEP`, `sigMainXS`), `timeline.json` (the ring shown, its hub labelled and selected by `net_sel` jumping to `"$hub"`,
+then `net_mix` ramped 0 to 1 over 8 s, the ring pulling into its springs, and `net_node` 1 to 1.5; its narration on its
+own clock, F6). The template asks for the card because its story selects the hub, whose card names it; a story that needs
+none drops `card` from `NET` and `netCard` from `XDEF`. `node tools/packages/new.mjs <key> --net [--set <name>]` writes it
+(the set `net` unsaid), its `needs` the floor below.
+
+### The floors
+
+`PART_FLOOR` 347 (346 went to the studio's floor, v346) for `NET_PARTS` (`tools/engine/story.mjs`: `netGen`, the five of
+`@netset`, the sixteen of `@netview-pane`) and for `NETVS`, `NETV` and `NETD` (their V3 options changed them in place), until
+V3's release is known: at the merge, change it there to that release. `NEEDS_DECL` says what each reads (`netSet` NETV,
+`netPrep` netGen, `netRows` NETVS, NUM, TOGGLE ...) and `DECL_HOW` which group or part to take. No published story takes
+them. The groups are pinned in `tools/engine/test-groups.mjs` (`netset`, `netview-pane`).
+
+### The proof (9 December 2026)
+
+- `node tools/nets/test.mjs` (165 checks, and 166 with the button's check): NETD's spheres against its discs on one pack
+  (pick, hover, select, draws), `layoutAt` (half way, seekable, the ends, back to one), `fade`, NETV's choice by the node
+  count and the hint, `view.html?balls=1`; `netGen` in Node (fingerprints, slices, options, layouts, hint, its sine).
+- `node tools/packages/test-new.mjs` (`--net --set web`: written, built, `--check`, the index, its data's test, the network
+  parts in `main.js`, the params renamed, `needs` the floor; its `check.mjs --load` waits for V3's release, said);
+  `test-check.mjs`; `tools/engine/test-panes.mjs`, `test-groups.mjs`, `test-timeline.mjs`; `node tools/engine/all.mjs
+  --check`; `pack.mjs --check`; `tools/studio/build.mjs --check`; smoke `studio datanet` (the test scene's 2,000-node pack
+  and the 300-node tables in the discs look now `balls`).
+- A `--net` story loaded headless on a copy stamped a release higher (`check.mjs --load`: played, explored, the headset's
+  panel painted on both tabs) and pictured at four story times and in explore mode.
+- Untested on a headset: everything a frame costs (2,000 spheres at 80 triangles fixed, near and at x4, a glide, the
+  budget: `bench/plans/netballs.json`, written for the main conversation), the Network tab in a worn headset, the pick on
+  spheres with a hand.

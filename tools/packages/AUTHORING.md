@@ -5,7 +5,7 @@
 From the repository's root:
 
 ```
-node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth)
+node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network)
 node packages/<key>/src/build.mjs && node tools/packages/scan.mjs  # main.js, then the index: after every change in src/
 node packages/<key>/src/test-data.mjs                              # your data's own test
 node tools/packages/check.mjs packages/<key> --load                # the rules, then the story in a page and the headset's panel
@@ -103,6 +103,7 @@ Three other files go with this one:
 11. Publishing
 12. What is coming
 13. A globe story
+14. A network story
 
 ## 1. What a story is
 
@@ -1419,7 +1420,7 @@ guide describes.
 | F3 | done (8 December 2026, `needs` 338; airports the only story changed): the plumbing out of your files, the groups `@story-std`, `@story-end` and `@explore-std` (`exploreTargets`, `buildExplore`, `pickTab`, `renderAll`, `sceneRows`, `X`, `CH`, `chNarrT`, `storyRun` and the pick stubs as parts), the hooks `exploreMore`, `tabPicked`, `storyVals` and `storyTimed`, one list of sets (the build writes `SET_ORDER` from `build.mjs`'s list; Quick start, sections 2, 4 and 5; `tools/engine/SPEC.md`, "The standard story and explore mode") |
 | F4 | done (8 December 2026, `needs` 341; airports the only story changed, its two sliders): each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, placed by a `field` row, a `toggle` row kind; both templates show one of each (Quick start, sections 5 and 6; `tools/engine/SPEC.md`, "Each control described once") |
 | F6 | coming: the narration as data in both templates, proven with a synthetic voice |
-| F7 | coming: a starter for network stories, `tools/packages/template-net/`: a small-network drawing part, a seeded generator, a Network tab, `NETG` usable from a set |
+| F7 | done as V3 (9 December 2026, `needs` 347 until its release; no story changed): a starter for network stories, `tools/packages/template-net/` and `new.mjs <key> --net`: a small network's nodes as spheres, a seekable network set (`@netset`), a seeded generator (`netGen`), the Network tab (`@netview-pane`) (section 14; `tools/engine/SPEC.md`, "Network stories (V3)") |
 | F8 | coming: the trial again, a small story from `new.mjs`, its friction logged |
 
 ## 13. A globe story
@@ -1532,3 +1533,68 @@ SEARCH_KEY = '/'` focuses the search. `packages/airports/src/engine/e4_explore.j
 `README.md` says what stays its own (the picking on the globe, a tab's side effects in `tabPicked(k)`, which the shared
 `pickTab` calls since F3).
 
+## 14. A network story
+
+A network as the scene, on the shared network viewer the studio's Data network uses (9 December 2026, V3; `needs` 347
+until its release, the build prints the lowest; every part and option in `tools/engine/SPEC.md`, "Network stories (V3)",
+and `tools/nets/SPEC.md`, "netGen" and "The balls"). A network of up to 2,000 nodes is drawn as real spheres in one draw;
+a larger one as discs (pictures, if it has them, later).
+
+**The network template** (`tools/packages/template-net/`: a network made from a seed as a set, its Network tab in explore
+mode). `node tools/packages/new.mjs <key> --net --build` starts one (Quick start; `--set <name>` names the network's set,
+`net` unsaid). By hand: copy it instead of the template in section 2, step 2, and go on as there, `"needs"` the build's
+floor. Built, it is a working story: the ring shown, its hub labelled and selected, the ring pulling into its springs'
+shape, then explore mode with the Network tab. Its files beside the template's:
+
+- `sets/data.js`: the network's recipe, `gen` (netGen's options), and the numbers the words quote (`facts`):
+
+  ```js
+  const gen = { kind: 'smallworld', n: 300, k: 4, p: 0.1, seed: 7, layouts: ['ring', 'force'], labels: { ring: 'Ring', force: 'Springs' } };
+  ```
+
+  Another kind: `'scalefree'`, `'communities'` (with `groups` and `out`: its nodes coloured by group and a `group` column),
+  `'ring'`, `'grid'`; up to 10,000 nodes (keep it under 2,000 for spheres; netGen makes 300 in a few frames of the load, 10,000
+  in a few seconds of slices). The layouts by name, in order: `force` (springs), `ring`, `sphere`, `grid`, `groups`; the
+  timeline names them by number in that order. The same seed makes the same network on every device and every run, so a
+  selection made in one room holds in another.
+- `sets/net.js`: the set, two lines (`netSet` and its `prep`, `netPrep`: the network made and loaded in the load's steps).
+  Its params: `net_la` and `net_lb` (two layouts by number), `net_mix` (0 the first, 1 the second: a blend between that
+  seeking finds again), `net_node`, `net_bright`, `net_links`, `net_linkw`, `net_names` (the look), `net_sel` (a node the
+  story selects, -1 none), `net_view` (explore mode's view, set by explore mode itself). Its anchors: `centre` and `hub`
+  (the node with the most links), and any you name in `NET.anchors` (`{ seed: 12 }`).
+- `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by the network's parts and its options:
+
+  ```js
+  const NET = { gen: YOURKEY_DATA.gen, scale: 2, look: 'discs', card: true };
+  //#use @netview @netset
+  ```
+
+  `card: true` shows the node card beside the network while a node is selected (the template's story selects its hub);
+  leave it out and there is no card at all (the owner: "not always shown, only if the story needs it"). The card of your
+  own (`own: true`: the headset menu's *Card* page) and a card anyone moves (`card: { shared: true, move, can }`) are there
+  for a story that wants them (`tools/engine/SPEC.md`, "The network set").
+- `timeline.json`: chapters as section 4, with the network's own events: a label on its hub (`"set": "net", "at": "hub"`),
+  the story's selection jumping to it (`{ "on": "net_sel", "what": "jump", "from": -1, "to": "$hub" }`: `$hub` is
+  `storyVals()`'s in `engine/e3_story.js`), the layouts blended (`{ "on": "net_mix", "what": "ramp", "dur": 8, "from": 0,
+  "to": 1 }`, with `net_la` 0 and `net_lb` 1 in `start`), the nodes grown (`net_node`). A step param (`net_la`, `net_lb`,
+  `net_sel`) jumps; `net_mix` ramps.
+- `engine/e4_explore.js`: the Network tab, `//#use @netview-pane` before `XDEF`, `PANES.network = netRows`, and the fields
+  it shows, each written out in `XDEF` (a field you leave out is a control the tab leaves out):
+
+  ```js
+  netLook: { first: 'discs', kind: 'str', in: NETVS.LOOKS },
+  netLay: { first: 1, kind: 'int', ok: netOk.lay },
+  netNodeK: { first: 1, kind: 'num', num: NETNUM.nodeK, param: 'net_node' },
+  netSel: { first: [], kind: 'int[]', ok: netOk.sel },
+  netCard: { first: true, kind: 'bool', toggle: 'Node card' },
+  ```
+
+  The layout and look are chips, the sizes and brightness sliders (F4), the node pressed in explore mode is `netSel` (so a
+  shared room sees the same), the card's switch `netCard`. The last line drops `@explore-std`'s picking stubs, which the
+  group replaces: `//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick` (and the story writes its `STEP`:
+  `net_la`, `net_lb`, `net_sel`, `net_view`).
+
+Make it yours: the recipe, its layouts and their names, the words, more chapters; another kind of network, other sets beside it
+(the Network tab drives the first network set of `build.mjs`'s list). A network of your own data (a pack made by `node tools/nets/convert.mjs`, pictures and all) loaded from the
+story's own files is the next step, not built yet: `netPrep` makes its network from `gen` alone. What only a headset shows
+(spheres' frame time, the tab in a worn headset) stays untested until someone wears one (section 7).
