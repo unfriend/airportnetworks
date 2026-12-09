@@ -26,8 +26,8 @@
 - 1673: Draw lab (`packages/drawlab/`, a hidden test bench) (4.4 KB)
 - 1713: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1766: A free head (v280 to v282) (3.8 KB)
-- 1803: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.0 KB)
-- 2048: From CLAUDE.md (6.4 KB)
+- 1803: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (28.8 KB)
+- 2064: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1942,6 +1942,22 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   a 48 ms frame). Reuse arrays, vectors, canvases and typed arrays in `update`, panel and pick code; build once at load.
   Load garbage lands a few seconds after a story opens (a 37 ms frame at 4 to 8 s): keep load steps small and drop big
   temporaries before the last step.
+- Per-frame garbage in code V8 has not optimised (plan row M5, 9 December 2026). A heap-sampling profile in a pretend
+  headset (CDP `HeapProfiler.startSampling` counting collected objects too, after 3,000 warm-up frames) still found the
+  engine's per-frame parts allocating: `for...of` over an array (an iterator and a result a step), array destructuring
+  (`const [a, b] = pair`), `Math.hypot`, a key built a frame (`k + '_a'`), a `for...in` over DEF (more than a dozen names:
+  V8 makes its list of names again at every loop) and a new object a frame (`storyState`, `exploreTargets`). So in
+  per-frame code: indexed loops, pairs read by index, `Math.sqrt` or squared distances, keys kept (`updateSets.ak`, a
+  label's `L.sa`, `DEFK` from `buildDefaults`), and an object every caller reads at once filled in place (the frame's
+  `storyOwn()`, `exploreTargets.out`). Keep such objects plain: a fast object made for them (`JSON.parse` of the names)
+  made more garbage in explore (the exposome 12.6 to 16.0 KB a frame), since a keyed read of a number from a fast object
+  boxes a new one. Headless the stories' and the engine's own garbage (three.js and the pretend headset left out) fell
+  from 7.8 to 3.8 KB a frame in Network theory's story, 12.2 to 5.5 in the exposome's, 22.0 to 7.5 in crowds' explore
+  and 5.0 to 3.0 in proteins'. On q3x a story makes 10 to 16 KB a frame at v353 (story and explore; crowds 25; job
+  20261209-130926-bak9), a scavenge every 1.5 to 4 s; crowds' own fixes halved its explore (25 to 12.5, overlay job
+  20261209-131617-1bf4); hello, the example, makes 30. A census from a checkout ahead of the site needs `--any-fp` (or an
+  overlay): an `open` that expects a fingerprint the site does not serve fails, and the next step measures the page before
+  (twice the studio, 43.6 KB a frame, first read as crowds).
 - The engine's own frame work (measured on hello in explore, 1 December 2026, v251: script 2.0 ms a frame, of which
   `xrBegin` 0.19, `xrPoint` for two controllers 0.085, `xrUpdate` 0.11). `xrPoint` gathers the panels on show into a kept
   array (`XR.pvis`) and their hits into another (`XR.phits`) instead of a `filter` and a new hits array a controller a
