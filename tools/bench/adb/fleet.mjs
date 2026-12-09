@@ -2,7 +2,7 @@
 // Several headsets at once, each by a name the owner gives, over Wi-Fi (L3, docs/plan-2026-12-08.md; tools/bench/SPEC.md,
 // section 36). The owner, 8 December 2026: "adb things can be done right away ... also prepare for multiple headsets via
 // wireless adb right away, i got two quest 3 for you and two quest 2 so we can also test multiplayer things".
-//   node tools/bench/adb/adb.mjs fleet <add|pair|forget|list|preflight|shot|lu|realign|reopen|watch> ... (or this file directly)
+//   node tools/bench/adb/adb.mjs fleet <add|pair|forget|mark|list|preflight|shot|lu|realign|reopen|watch> ... (or this file directly)
 // L5 (fleet care, SPEC 39): list shows each headset's heat, Wi-Fi, storage and the app in front; preflight checks (and with
 // --fix sets) a bench day's settings. Ideas from github.com/phfr/qfleetctrlr (GPL), written fresh: nothing copied.
 // The names live beside the one Wi-Fi address adb.mjs keeps (configFile(), under `fleet`; outside the repository, never the
@@ -28,7 +28,7 @@ export { parseMdns, mdnsHas };
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ADB_MJS = path.join(HERE, 'adb.mjs');
 const BROWSER = 'com.oculus.browser';
-const SUBS = ['add', 'pair', 'forget', 'list', 'preflight', 'shot', 'lu', 'realign', 'reopen', 'watch'];
+const SUBS = ['add', 'pair', 'forget', 'mark', 'list', 'preflight', 'shot', 'lu', 'realign', 'reopen', 'watch'];
 const USAGE = `Usage: node tools/bench/adb/adb.mjs fleet <command> [options]
 Several headsets at once, each by a name (a letter, then up to 15 letters, digits or -, such as q3a, q2b), over Wi-Fi.
   add <name>                   with the headset on the cable: its adb switched to Wi-Fi (adb tcpip 5555, adb connect) and
@@ -38,6 +38,9 @@ Several headsets at once, each by a name (a letter, then up to 15 letters, digit
                                pairing code): paired with the code it shows, connected (mDNS, or --connect <host:port>
                                from its Wireless debugging screen), remembered
   forget <name>                the name forgotten (adb disconnect); the headset is left as it is
+  mark <name> owner|none       the owner's own headset marked (or not) in this list: its helper sends the mark with its
+                               care, and the headset overview (headsets.html) says so on its card and asks with care
+                               before switching bench mode (restart watch to take it)
   list [--json]                each headset: name, serial, model, how reached, battery, awake, heat, Wi-Fi, free storage,
                                the app in front, the page's bench id and release, its session, its room and line-up when a
                                room page is open
@@ -412,6 +415,17 @@ async function cmdForget() {
   return 0;
 }
 
+// (HO, SPEC 41.2) the owner's mark on a named headset: adb.json's fleet record gains owner: true, or loses it
+async function cmdMark() {
+  const fl = fleetCfg(), n = (F.args[0] || '').toLowerCase(), w = (F.args[1] || '').toLowerCase();
+  if (!fl[n] || F.args.length !== 2 || !['owner', 'none'].includes(w)) throw new Fail('Usage: fleet mark <name> owner|none (named: ' + (Object.keys(fl).sort().join(', ') || 'none') + ').');
+  const r = Object.assign({}, fl[n]);
+  if (w === 'owner') r.owner = true; else delete r.owner;
+  saveFleet({ [n]: r });
+  say(label(n, r) + (w === 'owner' ? ' is marked as the owner\'s headset' : ' is no longer marked as the owner\'s') + ' (its helper sends this with its care: restart fleet watch to take it).');
+  return 0;
+}
+
 // ---------- list, shot, lu ----------
 
 async function cmdList() {
@@ -665,6 +679,8 @@ const PF_READ = {
     return { v: prox, ok: prox == null ? null : prox === 'CLOSE', say: prox == null ? 'not reported' : prox === 'CLOSE' ? 'held' : prox + ' (not held)' };
   },
 };
+// (HO, SPEC 39.4: the media volume alone, as preflight reads it, for the helper's care every five minutes)
+export const volRead = (run) => PF_READ.vol((args, ms = 10000) => run(['shell'].concat(args), { timeout: ms }));
 // one headset's settings, each as PF_READ gives it
 export async function pfRead(run) {
   const sh = (args, ms = 10000) => run(['shell'].concat(args), { timeout: ms });
@@ -884,7 +900,7 @@ export async function main(argv) {
   const quit = async () => { await unforward(); process.exit(130); };
   if (F.sub !== 'watch') process.on('SIGINT', quit);
   try {
-    return await ({ add: cmdAdd, pair: cmdPair, forget: cmdForget, list: cmdList, preflight: cmdPreflight, shot: cmdShot, lu: cmdLu, realign: cmdRealign, reopen: cmdReopen, watch: cmdWatch })[F.sub]();
+    return await ({ add: cmdAdd, pair: cmdPair, forget: cmdForget, mark: cmdMark, list: cmdList, preflight: cmdPreflight, shot: cmdShot, lu: cmdLu, realign: cmdRealign, reopen: cmdReopen, watch: cmdWatch })[F.sub]();
   } catch (e) {
     await unforward();
     if (e && e.missing) { warn('adb was not found.'); return 3; }

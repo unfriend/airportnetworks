@@ -48,7 +48,16 @@ const PAGE_CMDS = {
   // (L4, SPEC 37: several headsets in one bench room, only in a group's job: the group's room, a sync point, Everyone into
   // one story, a pick at the All stories circle)
   group: ['do', 'name', 'sec', 'look', 'want', 'tol', 'story', 'off', 'scene'],
+  // (HO, SPEC 41: bench mode's end moved twelve hours on without a reload; bench mode switched off, a job's last step)
+  renew: [], benchoff: [],
 };
+// (HO, SPEC 41.3: the headset overview's own jobs, from: 'overview': one step a job, of these alone, each for one headset (hs),
+// waiting at most OVERVIEW_TTL s; never a script, an overlay, A/B, preflight's fixes or any other step, so the password typed
+// on a tablet cannot run code on a headset through the page. The relay also holds one at a time a headset and at most one
+// every OVERVIEW_GAP ms (server.mjs))
+export const OVERVIEW_STEPS = { adb: ['devshot', 'open', 'preflight'], page: ['renew', 'benchoff', 'reload'] };
+export const OVERVIEW_TTL = 60, OVERVIEW_LIMIT = 120, OVERVIEW_GAP = 10000;
+const OVERVIEW_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'ttl', 'limit', 'from', 'why', 'steps']);
 // (L4, SPEC 37: a group of two to four page jobs, one a headset, posted together (POST /api/bench/groups) and tied by the
 // relay: one bench room made for the group, sync points held by the relay; one member acts, the others see)
 export const GROUP_MIN = 2, GROUP_MAX = 4, GID = /^g\d{8}-\d{6}-[a-z0-9]{4}$/, SYNC_NAME = /^[\w.-]{1,32}$/, ROLES = ['act', 'see'];
@@ -88,11 +97,16 @@ export const HELPER_NAME = /^[a-z][a-z0-9-]{0,15}$/;
 // (L5, SPEC 39.4: the fleet care numbers a helper sends with each ask for a job, numbers and fixed words only, each checked; a
 // value out of its range is left out, never an error, so an older or newer helper is never refused. The Wi-Fi network's name
 // and the apps' names never come)
-const FRONTS = ['page', 'browser', 'shell', 'other'], PROXES = ['close', 'open', 'none'];
+// (HO, SPEC 39.4 and 41.2: the battery (bat, %; chg 1 charging, 0 not), the media volume (vol, % of its range; mute 1 or 0), how
+// long ago the helper last looked (look, s), the owner's mark from the fleet's own list on the owner's computer (own 1) and the
+// device by a fixed word (dev))
+const FRONTS = ['page', 'browser', 'shell', 'other'], PROXES = ['close', 'open', 'none'], DEVS = ['quest-2', 'quest-3', 'quest-3s', 'quest-pro', 'other'];
 export function parseCare(q) {
   const g = k => { const v = q.get(k); return v == null || v === '' ? null : v; };
   const n = (k, a, b, int) => { const v = g(k); if (v == null || !/^-?\d{1,4}(\.\d{1,2})?$/.test(v)) return undefined; const x = +v; return x >= a && x <= b && (!int || Number.isInteger(x)) ? x : undefined; };
-  const c = { heat: n('heat', -40, 150, true), soc: n('soc', -40, 200, true), therm: n('therm', 0, 6, true), rssi: n('rssi', -127, 0, true), free: n('free', 0, 4096), front: FRONTS.includes(g('front')) ? g('front') : undefined, prox: PROXES.includes(g('prox')) ? g('prox') : undefined };
+  const yes = k => (g(k) === '1' ? true : g(k) === '0' ? false : undefined);
+  const c = { heat: n('heat', -40, 150, true), soc: n('soc', -40, 200, true), therm: n('therm', 0, 6, true), rssi: n('rssi', -127, 0, true), free: n('free', 0, 4096), front: FRONTS.includes(g('front')) ? g('front') : undefined, prox: PROXES.includes(g('prox')) ? g('prox') : undefined,
+    bat: n('bat', 0, 100, true), chg: yes('chg'), vol: n('vol', 0, 100, true), mute: yes('mute'), look: n('look', 0, 9999, true), own: g('own') === '1' ? true : undefined, dev: DEVS.includes(g('dev')) ? g('dev') : undefined };
   for (const k of Object.keys(c)) if (c[k] === undefined) delete c[k];
   return Object.keys(c).length ? c : null;
 }
@@ -312,6 +326,21 @@ function stepError(s, i, to) {
   return '';
 }
 
+// (HO, SPEC 41.3) an overview job's own limits, checked before its steps: '' or an error naming the field
+function overviewError(b, to) {
+  for (const k of Object.keys(b)) if (!OVERVIEW_FIELDS.has(k)) return `${k}: not a field of an overview job (only ${[...OVERVIEW_FIELDS].join(', ')})`;
+  if (typeof b.hs !== 'string' || !HS.test(b.hs)) return 'hs: an overview job names its headset (eight letters and digits)';
+  if (b.ttl !== undefined && b.ttl !== OVERVIEW_TTL) return `ttl: ${OVERVIEW_TTL} s for an overview job`;
+  if (b.limit !== undefined && !num(b.limit, 1, OVERVIEW_LIMIT)) return `limit: 1 to ${OVERVIEW_LIMIT} seconds for an overview job`;
+  if (b.need !== undefined && b.need !== 'any') return 'need: any for an overview job (none of its steps needs a session)';
+  if (!Array.isArray(b.steps) || b.steps.length !== 1) return 'steps: one step for an overview job';
+  const s = b.steps[0], ok = OVERVIEW_STEPS[to] || [];
+  if (!isObj(s) || !ok.includes(s.cmd)) return `steps[0].cmd: ${ok.join(', ')} for an overview job ${to === 'adb' ? 'to the adb helper' : 'to the page'}`;
+  for (const k of Object.keys(s)) if (k !== 'cmd' && k !== 'label' && !(s.cmd === 'devshot' && k === 'n') && !(s.cmd === 'preflight' && (k === 'fix' || k === 'name'))) return `steps[0].${k}: not a field of an overview job's ${s.cmd}`;
+  if (s.cmd === 'devshot' && s.n !== undefined && s.n !== 1) return 'steps[0].n: one screenshot (1) for an overview job';
+  if (s.cmd === 'preflight' && s.fix !== undefined && s.fix !== false) return 'steps[0].fix: never for an overview job (it only reads the settings)';
+  return '';
+}
 // the body of POST /api/bench/jobs: { error } naming the first bad field, or { job } (the posted fields, defaults filled)
 export function parseJob(b, o) {
   if (!isObj(b)) return { error: 'the body is a JSON object (tools/bench/SPEC.md, 5.1)' };
@@ -331,7 +360,8 @@ export function parseJob(b, o) {
   if (b.limit !== undefined && !num(b.limit, 1, 3600)) return { error: 'limit: 1 to 3600 seconds' };
   if (b.ttl !== undefined && !num(b.ttl, 1, 86400)) return { error: 'ttl: 1 to 86400 seconds' };
   if (b.adb !== undefined && typeof b.adb !== 'boolean') return { error: 'adb: true or false' };
-  if (b.from !== undefined && b.from !== 'cloud' && b.from !== 'auto') return { error: 'from: cloud or auto' };
+  if (b.from !== undefined && b.from !== 'cloud' && b.from !== 'auto' && b.from !== 'overview') return { error: 'from: cloud, auto or overview' };
+  if (b.from === 'overview') { const e = overviewError(b, to); if (e) return { error: e }; }
   if (b.expect !== undefined) {
     if (!isObj(b.expect) || Object.keys(b.expect).length > 40) return { error: 'expect: an object of at most 40 packages' };
     for (const [k, v] of Object.entries(b.expect)) if (!KEYRE.test(k) || typeof v !== 'string' || !FPRE.test(v)) return { error: `expect.${k.slice(0, 32)}: a story's key and its package fingerprint (4 to 16 hex digits)` };
@@ -348,6 +378,9 @@ export function parseJob(b, o) {
   // (SPEC 5.2: reload ends a page job; SPEC 32.6: room and peer steps only in a job sent by hand, in AR, seen as is, and
   // room keep only just before a last reload)
   if (to === 'page' && b.steps.some((s, i) => s.cmd === 'reload' && i !== b.steps.length - 1)) return { error: 'steps: reload is a job\'s last step only (a plan with one in the middle is cut there: tools/bench/bench.mjs run)' };
+  // (HO, SPEC 41.4: bench mode switched off ends a page job, and no automatic plan switches it off or moves its end)
+  if (to === 'page' && b.steps.some((s, i) => s.cmd === 'benchoff' && i !== b.steps.length - 1)) return { error: 'steps: benchoff is a job\'s last step only (bench mode is off after it)' };
+  if (b.from === 'auto' && b.steps.some(s => s.cmd === 'benchoff' || s.cmd === 'renew')) return { error: 'steps: an automatic plan never switches bench mode off or moves its end' };
   if (to === 'page' && b.steps.some(s => s.cmd === 'room' || s.cmd === 'peer' || s.cmd === 'group')) {
     if (b.from === 'auto') return { error: 'steps: an automatic plan never holds a room or peer step' };
     if (b.need !== 'ar') return { error: 'need: ar for a job with room, peer or group steps (a bench room is tried in AR)' };
@@ -355,10 +388,11 @@ export function parseJob(b, o) {
     const k = b.steps.findIndex(s => s.cmd === 'room' && s.do === 'keep');
     if (k >= 0 && (k !== b.steps.length - 2 || b.steps[b.steps.length - 1].cmd !== 'reload')) return { error: `steps[${k}]: room keep only just before a last reload` };
   }
-  const light = b.steps.every(s => s.cmd === 'report' || s.cmd === 'wait');
+  const light = b.steps.every(s => s.cmd === 'report' || s.cmd === 'wait' || s.cmd === 'renew' || s.cmd === 'benchoff');
+  const ov = b.from === 'overview';
   const job = {
-    v: 1, label: b.label || b.steps.map(s => s.cmd).slice(0, 4).join(', '), to, need: b.need || (to === 'adb' || light ? 'any' : 'xr'), hs: b.hs || '',
-    with: b.with || {}, sound: !!b.sound, limit: b.limit || 300, ttl: b.ttl || 900, adb: b.adb !== false, from: b.from || 'cloud', why: b.why || '', view: b.view || 'fixed', steps: b.steps,
+    v: 1, label: b.label || b.steps.map(s => s.cmd).slice(0, 4).join(', '), to, need: b.need || (to === 'adb' || light || ov ? 'any' : 'xr'), hs: b.hs || '',
+    with: b.with || {}, sound: !!b.sound, limit: b.limit || (ov ? OVERVIEW_LIMIT : 300), ttl: b.ttl || (ov ? OVERVIEW_TTL : 900), adb: ov ? false : b.adb !== false, from: b.from || 'cloud', why: b.why || '', view: b.view || 'fixed', steps: b.steps,
     ...(b.expect && Object.keys(b.expect).length ? { expect: b.expect } : {}), ...(to === 'adb' ? { kind: b.kind || 'quest' } : {}),
   };
   return { job };
@@ -598,7 +632,9 @@ export function fits(r, ask) {
 
 // the queue's order (v240): a job from the cloud is handed out before any queued job from 'auto' (a headset's own plan after
 // an update), whatever was asked first; otherwise first in, first out (by the ms it was asked: an id names only its second)
-export const order = (a, b) => ((a.from === 'auto') - (b.from === 'auto')) || ((+a.at || 0) - (+b.at || 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+// (HO, SPEC 41.3: the overview's one-step jobs before both: a screenshot asked on a tablet waits for no plan)
+const RANK = { overview: 0, cloud: 1, auto: 2 }, rank = r => RANK[r.from] ?? 1;
+export const order = (a, b) => (rank(a) - rank(b)) || ((+a.at || 0) - (+b.at || 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 // (SPEC 34.3) a page job running for a headset whose page asks for work again: lost, failed at once with LOST_WHY. A page
 // asks only while it runs no job (bench.js's loop waits for its job's end, the result's post included: its guard on B.job

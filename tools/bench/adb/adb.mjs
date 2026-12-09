@@ -59,7 +59,7 @@ Options:
                      every process); a systrace's raw text goes to the relay as well, with or without it (SPEC 40.1)
   --name <name>      watch: the name this headset goes by (fleet watch starts one helper per named headset with it); the
                      relay lists the helper by it, so the cloud's --hs takes it
-Several headsets at once, each by a name, over Wi-Fi: node tools/bench/adb/adb.mjs fleet (add, pair, list, preflight,
+Several headsets at once, each by a name, over Wi-Fi: node tools/bench/adb/adb.mjs fleet (add, pair, mark, list, preflight,
   shot, lu, realign, reopen, watch; node tools/bench/adb/adb.mjs fleet --help)
 Environment: NOTES_TOKEN (the relay's password; never printed), NOTES_RELAY.
 Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset or phone (none, several, or not allowed), 4 not
@@ -2176,6 +2176,8 @@ let HS = '';
 let cmdName = '';
 const ADB_CMDS = {
   async devshot(st, job) {
+    const b = await busyWhy(job, 'no screenshot now');
+    if (b) throw new Error(b);
     const n = Number.isInteger(st.n) && st.n >= 1 && st.n <= 5 ? st.n : 1;
     const shot = await devshot();
     const r = await api('/api/bench/jobs/' + job.id + '/devshot?n=' + n, { method: 'POST', body: shot.buf, type: shot.type, ms: 60000 });
@@ -2189,7 +2191,15 @@ const ADB_CMDS = {
     if (!r.ok) throw new Error(r.msg);
     return { msg: r.msg };
   },
-  async open() { return await openAddress(); },   // ({ url, how: reloaded (the page open) or started (am start) })
+  // ({ url, how: reloaded (the page open) or started (am start) }; HO, SPEC 41.5: refused while a job runs on the headset, since
+  // the reload would end it; it ends a reopen held since bench mode was switched off from the overview)
+  async open(st, job) {
+    const b = await busyWhy(job, 'bench mode is not opened again now');
+    if (b) throw new Error(b);
+    if (reopenHeld) say('The reopen held since bench mode was switched off from the overview ends: the overview (or the cloud) asked to open it.');
+    reopenHeld = false;
+    return await openAddress();
+  },
   // (SPEC 27.2: a trace of the browser for sec seconds, from a page job's step when job and step are given)
   async trace(st, job) { return await traceStep(st, job); },
   // (SPEC 38: the system trace, atrace and kgsl reduced here; from a page job's step when job and step are given)
@@ -2235,6 +2245,20 @@ async function pfBusy(job) {
   if (!L) return 'the relay could not say whether a measuring job runs on this headset (' + (b ? 'it answered ' + b.status : 'no answer') + '): preflight waits (send it again)';
   const o = L.find((x) => x && x.id !== job.id && mine && x.hs === mine);
   return o ? busy + ' (job ' + o.id + ')' : '';
+}
+// (HO, SPEC 41.5) whether another job runs on this headset, for devshot and open: '' when none, else why the step is refused.
+// This helper's own word (another job of its own beside this one, the page's job read every 2 s) and the relay's list of
+// running jobs, as pfBusy asks it; a relay that cannot say does not stop it (the job came from that relay a moment ago)
+async function busyWhy(job, what) {
+  const busy = (id) => 'a job runs on this headset' + (id ? ' (job ' + id + ')' : '') + ': ' + what + ', try again when it has ended';
+  if (jobsOn > 1 || Date.now() - pageJobAt < 15000) return busy('');
+  const mine = job.hs || HS;
+  if (!mine || mine === 'adb') return '';
+  let b = null;
+  try { b = await api('/api/bench/jobs?state=running&limit=1000', { ms: 8000 }); } catch {}
+  const L = b && b.status === 200 && b.data && Array.isArray(b.data.jobs) ? b.data.jobs : [];
+  const o = L.find((x) => x && x.id !== job.id && x.hs === mine);
+  return o ? busy(o.id) : '';
 }
 async function preflightStep(st, job) {
   if (O.phone) throw new Error('not on a phone (the Quest\'s helper only)');
@@ -2321,7 +2345,7 @@ async function adbJobRound(wait) {
   // for a headset with no page of the site among them)
   // (SPEC 26.3: kind, so an adb job for no headset in particular reaches a helper of its device)
   // (L3: a named helper says its name, which the relay lists beside its headset; an older relay ignores it)
-  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + (O.name ? '&name=' + encodeURIComponent(O.name) : '') + careQuery(CARE, P ? true : pageOk) + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
+  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + (O.name ? '&name=' + encodeURIComponent(O.name) : '') + careQuery(CARE, P ? true : pageOk, { bat: BAT, vol: VOL, at: careAt, own: ownMark(), dev: DEVW }) + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
   catch (e) { relayCut(e); return 'cut'; }
   if (!relayOk(r)) return r.status === 401 || r.status === 404 ? 'no' : 'bad';
   if (r.status === 200 && r.data && r.data.job) await runAdbJob(r.data.job);
@@ -2426,6 +2450,10 @@ function phaseLine(s) {
 
 // one look at the page: print a change, press Enter when it waits for one. Returns the state or null.
 let pageOk = null;   // (whether the last look found a bench page: null until a look has said; fleet care's "in front")
+// (HO, SPEC 41.5: the reopen held, and after how long without a page the helper opens the bench address again; BENCH_ADB_REOPEN_MS
+// shortens it for the helper's own test)
+const OFF_OVERVIEW = 'switched off from the overview', REOPEN_MS = Math.max(1000, +process.env.BENCH_ADB_REOPEN_MS || 120000);
+let reopenHeld = false;
 async function pageRound(press) {
   let p;
   try { p = await connectPage(); } catch (e) { sayOnce('page', 'Could not reach the browser\'s DevTools: ' + e.message, true); P = null; return null; }
@@ -2439,6 +2467,11 @@ async function pageRound(press) {
   const s = q.s;
   if (s.job) pageJobAt = Date.now();   // (the page runs a job: fleet care waits, L5 review)
   if (s.hs && /^[a-z0-9]{8}$/.test(s.hs)) HS = s.hs;
+  // (HO, SPEC 41.5: bench mode switched off from the overview: the reopen after two minutes without a page is held until the
+  // next open (an adb job's, from the overview or the cloud), so a person who took the headset is not put back into bench
+  // mode; bench mode on again by hand ends the hold too)
+  if (!s.on && s.phase === 'off' && s.why === OFF_OVERVIEW) { if (!reopenHeld) say('Bench mode was switched off from the overview: this helper opens the bench page again only when asked (open).'); reopenHeld = true; }
+  else if (s.on && reopenHeld) reopenHeld = false;
   sayOnce('phase', phaseLine(s));
   if (s.phase === 'held' && HELD[s.why]) sayOnce('held', HELD[s.why]); else forget('held');
   if (press && s.phase === 'enter' && Date.now() - lastPress >= O.gap * 1000) {
@@ -2656,7 +2689,21 @@ async function batteryTick(force) {
 
 // Fleet care in the watch log (L5, SPEC 39.3): heat, Wi-Fi, storage and the app in front, once a minute; said on start and
 // when a warning comes or goes. The same numbers go to the relay with each ask for a job (SPEC 39.4; never a name).
-let CARE = null, careSaid = null, frontAt = 0;
+let CARE = null, careSaid = null, frontAt = 0, careAt = 0;
+// (HO, SPEC 39.4: the media volume read every VOL_EVERY (as the activities, a dumpsys: never while a job runs), the owner's mark
+// from the fleet's own list in adb.json, and the device's word from adb's model name)
+export const VOL_EVERY = 5 * 60 * 1000;
+let VOL = null, volAt = 0, DEVW = '';
+export function devWord(model) {
+  const m = String(model || '');
+  if (!m) return '';
+  return /quest[\s_-]*3s/i.test(m) ? 'quest-3s' : /quest[\s_-]*3/i.test(m) ? 'quest-3' : /quest[\s_-]*2/i.test(m) ? 'quest-2' : /quest[\s_-]*pro/i.test(m) ? 'quest-pro' : 'other';
+}
+// (the owner's mark: adb.json's fleet record for this helper's --name, set by fleet mark <name> owner)
+function ownMark() {
+  if (!O.name) return false;
+  try { const f = cfgRaw().fleet, r = f && typeof f === 'object' ? f[O.name] : null; return !!(r && typeof r === 'object' && r.owner === true); } catch { return false; }
+}
 // (L5 review: while a job of this helper's runs, or the page runs one, the minute's looks leave the headset alone: a dumpsys of
 // the activities hitches a frame and would show in a system trace; the next minute after the job looks again)
 let jobsOn = 0, pageJobAt = 0;
@@ -2679,7 +2726,14 @@ async function careTick(force) {
   const c = await careOf(adb, { browser: O.browser, prox: false, front });
   if (front) frontAt = Date.now(); else c.front = CARE.front;
   c.prox = proxLast;
-  CARE = c;
+  // (HO: the media volume, every five minutes, through the same rule: nothing while a job runs)
+  if ((force || !volAt || Date.now() - volAt >= VOL_EVERY) && !jobBusy()) {
+    const fl = await import('./fleet.mjs');
+    const v = await fl.volRead((args, o) => adb(args, o)).catch(() => null);
+    volAt = Date.now();
+    VOL = v && v.v ? { pct: v.v.pct, muted: v.v.muted } : null;
+  }
+  CARE = c; careAt = Date.now();
   const pageOpen = P ? true : pageOk, flags = careFlags(c, { pageOpen });
   const key = flags.map((x) => x.split(':')[0]).join('|'), first = careSaid == null;
   if (first || force) say('Care: ' + careLines(c, { pageOpen, browserName: BROWSER() }).map((l) => l.replace(/\.$/, '')).join('; ') + '.');
@@ -2689,9 +2743,18 @@ async function careTick(force) {
   }
   careSaid = key;
 }
-// the numbers sent with each ask for a job (SPEC 39.4): fixed words and numbers, never the network's or an app's name
-export function careQuery(c, pageOpen) {
-  if (!c) return '';
+// the numbers sent with each ask for a job (SPEC 39.4): fixed words and numbers, never the network's or an app's name. x (HO):
+// { bat (parseBattery's), vol ({ pct, muted }), at (when care was read, ms), own, dev, now }
+export function careQuery(c, pageOpen, x) {
+  const e = [];
+  if (x) {
+    if (x.bat && Number.isFinite(x.bat.level)) e.push('bat=' + Math.max(0, Math.min(100, Math.round(x.bat.level))), 'chg=' + (x.bat.charging || x.bat.full ? 1 : 0));
+    if (x.vol && Number.isFinite(x.vol.pct)) { e.push('vol=' + Math.max(0, Math.min(100, Math.round(x.vol.pct)))); if (typeof x.vol.muted === 'boolean') e.push('mute=' + (x.vol.muted ? 1 : 0)); }
+    if (c && x.at > 0) e.push('look=' + Math.max(0, Math.min(9999, Math.round(((x.now || Date.now()) - x.at) / 1000))));
+    if (x.own) e.push('own=1');
+    if (x.dev) e.push('dev=' + x.dev);
+  }
+  if (!c) return e.length ? '&' + e.join('&') : '';
   // (heat: the skin or the battery; soc: the CPU or the GPU: shown, never judged; HOT is the thermal status, therm, 2 or more)
   const q = [], body = heatBody(c.heat), soc = heatSoc(c.heat);
   if (body != null) q.push('heat=' + Math.round(body));
@@ -2702,12 +2765,14 @@ export function careQuery(c, pageOpen) {
   const fw = frontWord(c.front, c.browser, pageOpen);
   if (fw) q.push('front=' + fw);
   if (c.prox !== undefined) q.push('prox=' + (c.prox === 'CLOSE' ? 'close' : c.prox ? 'open' : 'none'));
+  q.push(...e);
   return q.length ? '&' + q.join('&') : '';
 }
 
 async function cmdWatch() {
   const d = await findDevice();
   if (!O.phone) HW = d.hw || (await hwSerial(d.serial)) || '';
+  if (!O.phone) DEVW = devWord(modelName(d));
   say('Watching ' + d.serial + ' (' + (d.model || (O.phone ? 'phone' : 'Quest')) + (O.phone ? ', ' + BROWSER() : '') + '); the relay is ' + O.relay + (TOKEN ? ' (password set).' : ' (no NOTES_TOKEN: jobs and statistics need it).'));
   await awakeStart();
   await batteryTick(true);
@@ -2721,7 +2786,7 @@ async function cmdWatch() {
     if (pageBusy || quitting || LINK.lost) return; pageBusy = true;
     try {
       const s = await pageRound(true);
-      if (!s && !P) { noPageSince = noPageSince || Date.now(); if (Date.now() - noPageSince > 120000 && Date.now() - opened > 300000) await openAddress().catch((e) => warn(e.message)); }
+      if (!s && !P) { noPageSince = noPageSince || Date.now(); if (!reopenHeld && Date.now() - noPageSince > REOPEN_MS && Date.now() - opened > 300000) await openAddress().catch((e) => warn(e.message)); }
       else noPageSince = 0;
     } catch (e) { sayOnce('page', e.message, true); }
     pageBusy = false;
