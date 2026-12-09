@@ -1612,7 +1612,9 @@ shared `panelTick`'s button patches, `tools/engine/e6_panels.js`, v291; default 
 stories and the Stories screen, 1 for the studio; 1: a change of what is pointed at repaints the pane whole and sends only
 the lit rectangles, not the whole card; the studio's own small-canvas patches are its own way behind `HOVER_OWN`; read at
 every `panelTick`, never only at load; a taker opts a pane out with a stated `panelHoverOK(P)`, which none does), described
-in `docs/agents/shell.md`.
+in `docs/agents/shell.md`. `sharp.read` (Sharp text's write of a panel into its layer, `index.html`, plan row M2b,
+single-frame hitches, December 2026; default 0: `UNPACK_ROW_LENGTH` put back to 0, not read; 1: read back first, as
+before, a wait for the GPU process each write; read at each write), described in `docs/agents/shell.md`, "Sharp text".
 
 **23.3 The tool** (R): `node tools/bench/bench.mjs ab <story> <name> <a> <b> [--sec 10] [--rounds 2] [--order abba|abab]
 [--settle 2] [--t s [--play]] [--explore [--tab n]] [--rays sweep] [--view ...] [--hs id] [--no-wait] [--dry]` posts one
