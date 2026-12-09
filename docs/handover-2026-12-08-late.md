@@ -464,3 +464,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   detail, hidden balls in crowds, how CellWalk does it, qfleetctrlr). Four cheap readers (the three links, our code) and
   the md files gave the proposed round, now in the plan ("The owner's word at 10:50 on 9 December"); a nine-agent sweep of
   every md file was started first and stopped by the owner's word ("it should be all in md files and easy to digest").
+- **11:15** The owner's go: the whole round as ordered (plan, "The owner's go"), V5 only when selected, HB's cut shown to
+  the owner as pictures first, and a reading of cellVIEW and the work citing it. Round 1 started at about 11:20: M5's
+  first traces on q3x, S3's build, L5 with the system trace (the owner pulls `dev` and restarts the adb helper once it is
+  pushed), the cellVIEW reading.
