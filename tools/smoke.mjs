@@ -14423,8 +14423,9 @@ if (runs('studio datanet')) {
     await dp.waitForTimeout(1700);
     const g2 = await S(dp), F2 = await fronts(dp, 2);
     if (g2.layout !== 1 || !F2.length) out.push('the ring: ' + J({ layout: g2.layout, picks: F2.length }));
-    // looks: discs, glow coloured and sized by columns, names from a column
-    for (const [patch, want] of [[{ look: 'discs' }, 'discs'], [{ look: 'glow', color: 'score_n', size: 'score_n' }, 'glow'], [{ look: 'discs', color: 'group_c', size: 'degree', label: 'group_c' }, 'discs']]) {
+    // looks: discs (V3: a network of 2,000 nodes or fewer has its discs drawn as spheres, NETD's balls), glow coloured and
+    // sized by columns, names from a column
+    for (const [patch, want] of [[{ look: 'discs' }, 'balls'], [{ look: 'glow', color: 'score_n', size: 'score_n' }, 'glow'], [{ look: 'discs', color: 'group_c', size: 'degree', label: 'group_c' }, 'balls']]) {
       await P(dp, `(change(() => setRec(${J(ID)}, ${J(patch)})), 0)`);
       await dp.waitForFunction(w => HOST.cur.peek(`(() => { const s = STUDIO.dnet("dnet01"); return s.state === 'ready' && s.stats && s.stats.mode === ${JSON.stringify(w)}; })()`), want, { timeout: 15000 }).catch(() => 0);
       const s = await S(dp);
@@ -14438,13 +14439,13 @@ if (runs('studio datanet')) {
     bad(out);
   });
 
-  await step('studio datanet: tables (wwiznet\'s nodes.tsv and edges.tsv under originals/) packed in the page as discs (300 nodes), a card\'s picture its image column\'s own file (nodes 0 to 2), none for the rest; tables without coordinates, of more than 20,000 nodes, or over 32 MB: to convert on a laptop; an empty folder: none', async () => {
+  await step('studio datanet: tables (wwiznet\'s nodes.tsv and edges.tsv under originals/) packed in the page as discs (300 nodes: spheres since V3), a card\'s picture its image column\'s own file (nodes 0 to 2), none for the rest; tables without coordinates, of more than 20,000 nodes, or over 32 MB: to convert on a laptop; an empty folder: none', async () => {
     const out = [];
     await P(dp, '(setEdit(true), 0)');
     await P(dp, `(change(() => putItem('dnet02', 'w', norm('w', { name: 'Small', p: [2.2, 1.4, -2.2], q: [0, 0, 0, 1], w: 1.2, src: 'originals/small' }))), setEdit(false), 0)`);
     await dp.waitForFunction(() => HOST.cur.peek('(() => { const s = STUDIO.dnet("dnet02"); return s && ["ready", "failed", "convert"].includes(s.state); })()'), null, { timeout: 30000 }).catch(() => 0);
     const t = await S(dp, 'dnet02');
-    if (t.state !== 'ready' || t.n !== 300 || !t.stats || t.stats.mode !== 'discs' || t.stats.pages !== 0 || !/^[0-9a-f]{16}$/.test(t.fp)) out.push('tables: ' + J({ state: t.state, why: t.why, n: t.n, stats: t.stats, fp: t.fp }));
+    if (t.state !== 'ready' || t.n !== 300 || !t.stats || t.stats.mode !== 'balls' || t.stats.pages !== 0 || !t.stats.balls || t.stats.balls.detail !== 2 || !/^[0-9a-f]{16}$/.test(t.fp)) out.push('tables: ' + J({ state: t.state, why: t.why, n: t.n, stats: t.stats, fp: t.fp }));
     await P(dp, '(orbit.cur = [0, 8, 3.2, 2.45, 1.4, -2.2], orbit.to = null, 0)'); await dp.waitForTimeout(400);
     const pics = [];
     for (const i of [0, 1, 2, 150]) {

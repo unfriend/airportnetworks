@@ -486,7 +486,7 @@ const NETK = (() => {
   // that follows it, the header's length, the header (JSON: counts, layouts and their boxes, fields and columns, each
   // array's place), then the arrays, each 8-byte aligned. Every index is 32-bit, so past 100,000 nodes needs no new format.
   const MAGIC = 0x5054454e, VERSION = 2;   // (the newest this reads: 2, links with kinds, step 17; 1 without)
-  const SHOW_MAX = 65536, SHOW = ['edgeKindsOff', 'layoutEdgeKinds', 'edgeKindColors', 'nodeKindAttribute', 'hubKinds', 'layoutWithoutHubs', 'nodeLayerAttribute', 'layersOff', 'layerLabels', 'layoutLabels', 'timeAxes', 'colorLegend'];
+  const SHOW_MAX = 65536, SHOW = ['edgeKindsOff', 'layoutEdgeKinds', 'edgeKindColors', 'nodeKindAttribute', 'hubKinds', 'layoutWithoutHubs', 'nodeLayerAttribute', 'layersOff', 'layerLabels', 'layoutLabels', 'timeAxes', 'colorLegend', 'nodeBalls'];
   const TYPES = { f32: Float32Array, u32: Uint32Array, u8: Uint8Array };
   const hex = x => (x >>> 0).toString(16).padStart(8, '0');
   // the fingerprint: two 32-bit hashes of the bytes taken four at a time (a pack's are a multiple of 8; any 1 to 3 left
@@ -633,8 +633,8 @@ const NETK = (() => {
     // is used (e6zp_dnet.js, dnHints): which link kinds start off (edgeKindsOff) and which a layout draws by itself
     // (layoutEdgeKinds), their colours, the node column whose values are hubs (nodeKindAttribute, hubKinds) and the layout
     // made without them (layoutWithoutHubs), the layer column and the layers that start off (nodeLayerAttribute,
-    // layersOff, layerLabels), the layouts' names shown (layoutLabels), the time layout's axes (timeAxes) and the column the
-    // colours follow (colorLegend)
+    // layersOff, layerLabels), the layouts' names shown (layoutLabels), the time layout's axes (timeAxes), the column the
+    // colours follow (colorLegend) and (V3) its nodes drawn as spheres up to DRAW.netBallsMax nodes (nodeBalls: true)
     let show = null;
     if (pre && typeof pre === 'object') for (const key of SHOW) if (pre[key] !== undefined && pre[key] !== null) { try { const v = JSON.parse(JSON.stringify(pre[key])); if (v !== undefined) (show = show || {})[key] = v; } catch (er) { /* not JSON: left out */ } }
     if (show && JSON.stringify(show).length > SHOW_MAX) { warn.push(`the studio's hints are over ${SHOW_MAX} characters: left out`); show = null; }
@@ -1028,7 +1028,8 @@ const NETK = (() => {
 // NETVS.controls(c) -> the viewer's controls as data, in the pane's order; NETVS.press(key, v, c) -> the change a press
 //   makes, a patch of the view (a field undefined: it goes) or null (none). c: { r (the view), P, H (hints'), S (show's, as
 //   drawn now), kc (each link kind's colour), big (pages larger than the chip takes: discs), marks (the map's labels made),
-//   st (NETD's stats(), null while nothing is drawn), dev ({ pics, names }: this device's switches) }. A control: { id,
+//   st (NETD's stats(), null while nothing is drawn), dev ({ pics, names }: this device's switches), balls (V3: its discs
+//   drawn as spheres, where st does not say so yet) }. A control: { id,
 //   kind, label, dev (this device's, not the view's: anyone may press it), opts: [{ id, key, v, label, on, sw, dis }] },
 //   where kind is 'seg' (one of the opts), 'toggle' (each on or off, and buttons for all at once), 'step' (a ladder of
 //   LK's steps: less, more and back to 1; value, text the value as said, ladder) or 'num' (the links drawn along LINKS:
@@ -1115,12 +1116,12 @@ const NETVS = (() => {
   // values that are hubs, a switch each), without (layout name -> { layout (the one made without them), without (hub
   // kinds) }), layerCol and layers (its values, at most 16), layersOff, layerLabels, layLabels (layout name -> its name
   // shown), time ({ l, x (a number column: the years), z (a text column: the lanes) }), legend (the number column the
-  // colours follow) }
+  // colours follow), balls (V3: nodeBalls true, its nodes drawn as spheres up to DRAW.netBallsMax nodes: NETV) }
   function hints(P) {
     const S = P.head.show && typeof P.head.show === 'object' && !Array.isArray(P.head.show) ? P.head.show : {}, K = P.kinds || [], L = P.layouts;
     const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), of = (v, among) => (list(v) || []).filter(x => among.includes(x));
     const text = c => (col(c) && P.head.fields.includes(c) ? c : null), num = c => (col(c) && P.head.cols.some(y => y.name === c && y.a) ? c : null);
-    const H = { kindsOff: of(S.edgeKindsOff, K), layKinds: {}, kindCols: K.map(() => null), hubCol: text(S.nodeKindAttribute), hubs: [], without: {}, layerCol: null, layers: [], layersOff: [], layerLabels: {}, layLabels: {}, time: null, legend: num(S.colorLegend) };
+    const H = { kindsOff: of(S.edgeKindsOff, K), layKinds: {}, kindCols: K.map(() => null), hubCol: text(S.nodeKindAttribute), hubs: [], without: {}, layerCol: null, layers: [], layersOff: [], layerLabels: {}, layLabels: {}, time: null, legend: num(S.colorLegend), balls: S.nodeBalls === true };
     if (obj(S.layoutEdgeKinds)) for (const l of L) if (S.layoutEdgeKinds[l] !== undefined) H.layKinds[l] = of(S.layoutEdgeKinds[l], K);
     if (obj(S.edgeKindColors)) K.forEach((k, q) => { const c = S.edgeKindColors[k]; if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) H.kindCols[q] = c; });
     if (H.hubCol) H.hubs = of(S.hubKinds, P.codes(H.hubCol).names);
@@ -1239,11 +1240,14 @@ const NETVS = (() => {
     // the view's: its look, sizes and brightness, a step a press along each ladder (changed in place), the layout, the
     // links' kinds (each in its colour), the hubs of each kind, the layers, the map's own labels, the links drawn, what the
     // sizes, colours and names follow
-    out.push({ id: 'look', kind: 'seg', label: 'Look', opts: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'look:' + k, key: 'look', v: k, label: n, on: r.look === k })) });
+    // (V3: a small network's discs drawn as spheres, NETV's balls, c.balls or NETD's mode: its button says so, and a note)
+    const balls = !!(c.balls || (st && st.mode === 'balls'));
+    out.push({ id: 'look', kind: 'seg', label: 'Look', opts: [['pictures', 'Pictures'], ['discs', balls ? 'Spheres' : 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'look:' + k, key: 'look', v: k, label: n, on: r.look === k })) });
+    if (balls && st) out.push(note(`A small network: its ${st.nodes.toLocaleString('en-GB')} nodes drawn as spheres.`));
     const pics = !!(P && P.head.pics && !c.big && r.look === 'pictures');
     out.push(step(r, 'nodeK', 'Node size', 'Smaller', 'Larger', '×1', times), step(r, 'nodeB', 'Node brightness', 'Dimmer', 'Brighter', '×1', times));
     if (pics) out.push(step(r, 'picK', 'Picture size', 'Smaller', 'Larger', '×1', times));
-    if (st && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
+    if (st && !balls && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
     if (P && P.layouts.length > 1) {
       const at = lay(P, r);
       out.push({ id: 'lay', kind: 'seg', label: 'Layout', opts: P.layouts.map((n, k) => ({ id: 'lay:' + k, key: 'lay', v: n, label: (H && H.layLabels[n]) || n, on: at === k })) });
@@ -1320,6 +1324,243 @@ const NETVS = (() => {
   }
   return { LOOKS, LINKS, PAL, SEL, LIST, LK, LKK, lkOf, col, list, norm, sel, lv, lkTo, lookOf, sameLook, mk, mkNot, lay, hints, hintCols, show, sameShow, view,
     num, name, values, kindName, controls, press, pose, samePose };
+})();
+//#part netGen
+// ============================================================== A NETWORK MADE ==
+// (V3, 9 December 2026; tools/nets/SPEC.md, "netGen") a network made from a seed, the same on every device and every run:
+// wwiznet's tables as texts, which NETK.tables reads and NETK.pack packs, so its pack's bytes and fingerprint are the same
+// everywhere (a selection carries the fingerprint: NETVS.sel). Bit for bit because it does only what every JavaScript
+// engine does exactly alike: an integer generator (mulberry32, Math.imul), + - * /, Math.sqrt (correctly rounded by the
+// standard), floor, ceil and round; never Math.sin, cos, pow, exp or cbrt (each engine's own, to the last bit): its sine and
+// cosine are a series of its own. Each place written as NETK.f32 writes a 32-bit float. Plain JavaScript with no three.js
+// (tools/nets/test.mjs runs this very text in Node); needs NETK.
+// netGen(o) -> { nodes, edges, config, n, m } (nodes.tsv's and edges.tsv's texts and config.json's object, as NETK.tables
+// takes them); netGen.pack(o) -> the pack's bytes (no picture pages: its nodes are discs or spheres); netGen.job(o) -> { step(ms)
+// (true once made), out (the texts then, else null), part() (how far, 0 to 1) }: the same made a slice at a time, the force
+// layout's rounds until ms passed, for a load's steps (netPrep). o: { kind ('smallworld' | 'scalefree' | 'communities' |
+//   'ring' | 'grid'; 'smallworld'), n (nodes, 4 to 10,000: 300), k (links a node, about: 4), p (smallworld: the share of
+//   its ring's links moved elsewhere: 0.1), groups (communities: 1 to 12, 5), out (communities: the share of a node's links
+//   to anywhere: 0.1), seed (a whole number: 1), layouts (their names in order among force, ring, sphere, grid and groups;
+//   by kind: smallworld and ring: ring, force; scalefree: force, sphere; communities: force, groups; grid: grid, force),
+//   labels ({ <layout>: the name a pane shows }), name (i -> node i's name: 'Node <i + 1>'), group (g -> group g's name:
+//   'Group A' ...), rounds (the force layout's: 150, 60 past 2,000 nodes), balls (true: the hint nodeBalls, spheres up to DRAW.netBallsMax) }
+// Each node: its id (n1 ...), name, group (communities), colour (its group's; else cyan to amber by its links) and its place
+// in each layout (x_<name>, y_<name>, z_<name>); each link once, no loops. The layouts: force (springs along the links,
+// every two nodes nearer than 1.5 pushed apart through a grid of cells, a pull to the middle, cooling over its rounds),
+// ring (in order round a circle facing you), sphere (a golden spiral), grid (rows), groups (each group's force places drawn
+// smaller about its own middle, the middles round a circle)
+const netGen = (() => {
+  const KINDS = ['smallworld', 'scalefree', 'communities', 'ring', 'grid'], LAYS = ['force', 'ring', 'sphere', 'grid', 'groups'];
+  const BY = { smallworld: ['ring', 'force'], ring: ['ring', 'force'], scalefree: ['force', 'sphere'], communities: ['force', 'groups'], grid: ['grid', 'force'] };
+  const NAMES = { force: 'Springs', ring: 'Ring', sphere: 'Sphere', grid: 'Grid', groups: 'Groups' };
+  const PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
+  const PI2 = 6.283185307179586, GA = 2.399963229728653;   // (a turn; the golden angle)
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  // (mulberry32: 0 <= x < 1, from whole numbers alone)
+  const rng = s => { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  // (the sine and cosine of t as a series to the 21st power, after bringing t within half a turn: about 1e-11 from the true
+  // ones, the same last bit everywhere) -> out [sin, cos]
+  function sc(t, out) {
+    const x = t - PI2 * Math.floor(t / PI2 + 0.5), x2 = x * x;
+    let s = 1, c = 1;
+    for (let k = 10; k >= 1; k--) { s = 1 - x2 / (2 * k * (2 * k + 1)) * s; c = 1 - x2 / ((2 * k - 1) * 2 * k) * c; }
+    out[0] = x * s; out[1] = c;
+    return out;
+  }
+  const int = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : d);
+  const num = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+  function opts(o) {
+    o = o || {};
+    const kind = KINDS.includes(o.kind) ? o.kind : 'smallworld', want = Array.isArray(o.layouts) ? o.layouts.filter((l, i, a) => LAYS.includes(l) && a.indexOf(l) === i) : [];
+    const n = int(o.n, 4, 10000, 300);
+    return { kind, n, k: int(o.k, 1, 32, 4), p: num(o.p, 0, 1, 0.1), groups: int(o.groups, 1, 12, 5), out: num(o.out, 0, 1, 0.1),
+      seed: Number.isInteger(o.seed) ? o.seed >>> 0 : 1, layouts: want.length ? want : BY[kind], labels: o.labels && typeof o.labels === 'object' ? o.labels : {},
+      name: typeof o.name === 'function' ? o.name : i => 'Node ' + (i + 1), group: typeof o.group === 'function' ? o.group : g => 'Group ' + String.fromCharCode(65 + g),
+      rounds: int(o.rounds, 0, 1000, n > 2000 ? 60 : 150), balls: o.balls === true };
+  }
+  // the links, each once (a * n + b with a < b, in the order made: A, B), and each node's group
+  function graph(o, R) {
+    const n = o.n, k = o.k, E = new Set(), grp = new Int32Array(n);
+    const key = (a, b) => (a < b ? a * n + b : b * n + a), add = (a, b) => { if (a !== b) E.add(key(a, b)); };
+    if (o.kind === 'ring' || o.kind === 'smallworld') {
+      // (a ring, each node linked to its k / 2 nearest on each side; a small world moves each such link's far end, at the
+      // share p, to a node drawn at random that it does not reach yet)
+      const h = Math.max(1, Math.floor(k / 2));
+      for (let i = 0; i < n; i++) for (let j = 1; j <= h; j++) {
+        let b = (i + j) % n;
+        if (o.kind === 'smallworld' && R() < o.p) for (let t = 0; t < 32; t++) { const c = Math.floor(R() * n); if (c !== i && !E.has(key(i, c))) { b = c; break; } }
+        add(i, b);
+      }
+    } else if (o.kind === 'scalefree') {
+      // (growth with preference: a few nodes all linked, then each new node linked to k / 2 of those before it, drawn from
+      // the list of every link's two ends, so a node with more links is drawn more often)
+      const m = Math.max(1, Math.round(k / 2)), rep = [];
+      for (let a = 0; a <= m && a < n; a++) for (let b = 0; b < a; b++) { add(a, b); rep.push(a, b); }
+      for (let v = m + 1; v < n; v++) {
+        const got = [];
+        for (let t = 0; got.length < m && t < 64 * m; t++) { const c = rep[Math.floor(R() * rep.length)]; if (!got.includes(c)) got.push(c); }
+        for (const c of got) { add(v, c); rep.push(v, c); }
+      }
+    } else if (o.kind === 'communities') {
+      // (groups of nodes in order, each node linked to about k (1 - out) / 2 of its own group and k out / 2 of anyone)
+      const g = Math.min(n, o.groups), kin = Math.max(1, Math.round(k * (1 - o.out) / 2)), kout = Math.round(k * o.out / 2), mem = [];
+      for (let q = 0; q < g; q++) mem.push([]);
+      for (let i = 0; i < n; i++) { grp[i] = Math.floor(i * g / n); mem[grp[i]].push(i); }
+      for (let i = 0; i < n; i++) {
+        const M = mem[grp[i]];
+        for (let t = 0; t < kin; t++) add(i, M[Math.floor(R() * M.length)]);
+        for (let t = 0; t < kout; t++) add(i, Math.floor(R() * n));
+      }
+    } else {
+      // (a grid: rows of ceil(sqrt n), each node linked to its right and lower neighbour)
+      const w = Math.max(1, Math.ceil(Math.sqrt(n)));
+      for (let i = 0; i < n; i++) { if ((i + 1) % w && i + 1 < n) add(i, i + 1); if (i + w < n) add(i, i + w); }
+    }
+    const A = new Int32Array(E.size), B = new Int32Array(E.size);
+    let e = 0;
+    for (const x of E) { A[e] = Math.floor(x / n); B[e] = x - A[e] * n; e++; }
+    return { A, B, m: E.size, grp, g: o.kind === 'communities' ? Math.min(n, o.groups) : 1 };
+  }
+  // the force layout into P (3 a node), a piece at a time (a generator: job's slices; true at a round's end, false within
+  // one, every 1,024 nodes pushed apart, so that a slice at 10,000 nodes stays short); the same rounds whatever the slices
+  function* force(n, G, R, rounds, P) {
+    let c3 = 1;
+    while ((c3 + 1) * (c3 + 1) * (c3 + 1) <= n) c3++;
+    const side = 1.5 * c3, D = new Float64Array(3 * n), cellOf = new Int32Array(n), next = new Int32Array(n), RC = 1.5, RC2 = RC * RC, t0 = side / 8;
+    for (let i = 0; i < 3 * n; i++) P[i] = (R() - 0.5) * side;
+    const lo = [0, 0, 0], W = [0, 0, 0], gd = [0, 0, 0];
+    for (let r = 0; r < rounds; r++) {
+      D.fill(0);
+      // (every node in a cell at least RC wide, at most 65 a side, so a cell and its 26 neighbours hold every node nearer than RC)
+      for (let a = 0; a < 3; a++) {
+        let l = Infinity, h = -Infinity;
+        for (let i = 0; i < n; i++) { const v = P[3 * i + a]; if (v < l) l = v; if (v > h) h = v; }
+        lo[a] = l; W[a] = Math.max(RC, (h - l) / 64); gd[a] = Math.floor((h - l) / W[a]) + 1;
+      }
+      const head = new Int32Array(gd[0] * gd[1] * gd[2]).fill(-1);
+      for (let i = 0; i < n; i++) {
+        const cx = Math.min(gd[0] - 1, Math.floor((P[3 * i] - lo[0]) / W[0])), cy = Math.min(gd[1] - 1, Math.floor((P[3 * i + 1] - lo[1]) / W[1])), cz = Math.min(gd[2] - 1, Math.floor((P[3 * i + 2] - lo[2]) / W[2]));
+        const c = (cx * gd[1] + cy) * gd[2] + cz;
+        cellOf[i] = c; next[i] = head[c]; head[c] = i;
+      }
+      // (pushed apart: 1 / d along the line between, each pair once)
+      for (let i = 0; i < n; i++) {
+        const c = cellOf[i], cz = c % gd[2], cy = Math.floor(c / gd[2]) % gd[1], cx = Math.floor(c / (gd[1] * gd[2]));
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+          const x = cx + dx, y = cy + dy, z = cz + dz;
+          if (x < 0 || y < 0 || z < 0 || x >= gd[0] || y >= gd[1] || z >= gd[2]) continue;
+          for (let j = head[(x * gd[1] + y) * gd[2] + z]; j >= 0; j = next[j]) {
+            if (j <= i) continue;
+            let ux = P[3 * i] - P[3 * j], uy = P[3 * i + 1] - P[3 * j + 1], uz = P[3 * i + 2] - P[3 * j + 2], d2 = ux * ux + uy * uy + uz * uz;
+            if (d2 >= RC2) continue;
+            if (d2 < 1e-12) { ux = 1e-3; uy = 0; uz = 0; d2 = 1e-6; }
+            const f = 1 / d2;
+            D[3 * i] += ux * f; D[3 * i + 1] += uy * f; D[3 * i + 2] += uz * f;
+            D[3 * j] -= ux * f; D[3 * j + 1] -= uy * f; D[3 * j + 2] -= uz * f;
+          }
+        }
+        if ((i & 1023) === 1023) yield false;
+      }
+      // (drawn together along each link: d squared along the line, so d times the vector)
+      for (let e = 0; e < G.m; e++) {
+        const a = G.A[e], b = G.B[e], ux = P[3 * b] - P[3 * a], uy = P[3 * b + 1] - P[3 * a + 1], uz = P[3 * b + 2] - P[3 * a + 2], d = Math.sqrt(ux * ux + uy * uy + uz * uz);
+        D[3 * a] += ux * d; D[3 * a + 1] += uy * d; D[3 * a + 2] += uz * d;
+        D[3 * b] -= ux * d; D[3 * b + 1] -= uy * d; D[3 * b + 2] -= uz * d;
+      }
+      // (a pull to the middle, then each node moved, no further than the temperature, which cools to nearly nothing)
+      const tp = t0 * (1 - r / rounds) + 0.01;
+      for (let i = 0; i < n; i++) {
+        let x = D[3 * i] - 0.05 * P[3 * i], y = D[3 * i + 1] - 0.05 * P[3 * i + 1], z = D[3 * i + 2] - 0.05 * P[3 * i + 2];
+        const l = Math.sqrt(x * x + y * y + z * z);
+        if (l > tp) { const k = tp / l; x *= k; y *= k; z *= k; }
+        P[3 * i] += x; P[3 * i + 1] += y; P[3 * i + 2] += z;
+      }
+      yield true;
+    }
+    // (its middle at the origin)
+    for (let a = 0; a < 3; a++) { let s = 0; for (let i = 0; i < n; i++) s += P[3 * i + a]; s /= n; for (let i = 0; i < n; i++) P[3 * i + a] -= s; }
+  }
+  // the other layouts, written into Q (3 a node); F the force layout's places (groups is made from them)
+  function place(name, o, G, F, Q) {
+    const n = o.n, cs = [0, 0];
+    if (name === 'ring') { const R = n / PI2; for (let i = 0; i < n; i++) { sc(PI2 * i / n, cs); Q[3 * i] = R * cs[1]; Q[3 * i + 1] = R * cs[0]; Q[3 * i + 2] = 0; } }
+    else if (name === 'sphere') {
+      const R = Math.sqrt(n) / 2;
+      for (let i = 0; i < n; i++) { const y = 1 - (2 * i + 1) / n, r = Math.sqrt(Math.max(0, 1 - y * y)); sc(GA * i, cs); Q[3 * i] = R * r * cs[1]; Q[3 * i + 1] = R * y; Q[3 * i + 2] = R * r * cs[0]; }
+    } else if (name === 'grid') {
+      const w = Math.max(1, Math.ceil(Math.sqrt(n))), h = Math.ceil(n / w);
+      for (let i = 0; i < n; i++) { Q[3 * i] = (i % w) - (w - 1) / 2; Q[3 * i + 1] = (h - 1) / 2 - Math.floor(i / w); Q[3 * i + 2] = 0; }
+    } else if (name === 'groups') {
+      // (each group's force places about its own middle, two thirds as large; the middles round a circle whose length is
+      // about 1.3 times the groups' widths together)
+      const g = G.g, mid = new Float64Array(3 * g), cnt = new Float64Array(g), spr = new Float64Array(g);
+      for (let i = 0; i < n; i++) { const q = G.grp[i]; cnt[q]++; for (let a = 0; a < 3; a++) mid[3 * q + a] += F[3 * i + a]; }
+      for (let q = 0; q < g; q++) for (let a = 0; a < 3; a++) mid[3 * q + a] /= Math.max(1, cnt[q]);
+      for (let i = 0; i < n; i++) { const q = G.grp[i]; let d = 0; for (let a = 0; a < 3; a++) { const u = F[3 * i + a] - mid[3 * q + a]; d += u * u; } if (d > spr[q]) spr[q] = d; }
+      let sum = 0;
+      for (let q = 0; q < g; q++) { spr[q] = Math.sqrt(spr[q]) * 2 / 3; sum += spr[q]; }
+      const Rg = g > 1 ? 1.3 * sum / (PI2 / 2) : 0;
+      for (let i = 0; i < n; i++) {
+        const q = G.grp[i];
+        sc(PI2 * q / g, cs);
+        Q[3 * i] = Rg * cs[1] + (F[3 * i] - mid[3 * q]) * 2 / 3; Q[3 * i + 1] = Rg * cs[0] + (F[3 * i + 1] - mid[3 * q + 1]) * 2 / 3; Q[3 * i + 2] = (F[3 * i + 2] - mid[3 * q + 2]) * 2 / 3;
+      }
+    } else Q.set(F);
+  }
+  const hex = v => (v < 16 ? '0' : '') + v.toString(16);
+  function job(o0) {
+    const o = opts(o0), n = o.n, R = rng(o.seed), G = graph(o, R), needF = o.layouts.includes('force') || o.layouts.includes('groups');
+    const F = new Float64Array(3 * n), it = needF ? force(n, G, R, o.rounds, F) : null;
+    let out = null, rd = 0, ran = !it, fg = null;
+    // (the texts, a generator too: the other layouts, then the nodes' rows 256 at a time, then the links: job's slices)
+    function* finish() {
+      const deg = new Int32Array(n);
+      for (let e = 0; e < G.m; e++) { deg[G.A[e]]++; deg[G.B[e]]++; }
+      let dl = Infinity, dh = -Infinity;
+      for (let i = 0; i < n; i++) { if (deg[i] < dl) dl = deg[i]; if (deg[i] > dh) dh = deg[i]; }
+      const L = o.layouts.map(name => { if (name === 'force') return F; const Q = new Float64Array(3 * n); place(name, o, G, F, Q); return Q; });
+      yield;
+      const head = ['id', 'name'].concat(o.kind === 'communities' ? ['group'] : [], ['color'], ...o.layouts.map(l => ['x_' + l, 'y_' + l, 'z_' + l]));
+      const rows = [head.join('\t')], clean = s => String(s).replace(/[\t\r\n]+/g, ' ').trim();
+      for (let i = 0; i < n; i++) {
+        let col;
+        if (o.kind === 'communities') col = PAL[G.grp[i] % PAL.length];
+        else { const t = dh > dl ? (deg[i] - dl) / (dh - dl) : 0; col = '#' + hex(Math.round(0x46 + (0xff - 0x46) * t)) + hex(Math.round(0xd9 + (0xb4 - 0xd9) * t)) + hex(Math.round(0xff + (0x3b - 0xff) * t)); }
+        const cells = ['n' + (i + 1), clean(o.name(i)) || 'Node ' + (i + 1)];
+        if (o.kind === 'communities') cells.push(clean(o.group(G.grp[i])) || 'Group ' + (G.grp[i] + 1));
+        cells.push(col);
+        for (const Q of L) cells.push(NETK.f32(Q[3 * i]), NETK.f32(Q[3 * i + 1]), NETK.f32(Q[3 * i + 2]));
+        rows.push(cells.join('\t'));
+        if ((i & 255) === 255) yield;
+      }
+      const er = ['source\ttarget'];
+      for (let e = 0; e < G.m; e++) er.push('n' + (G.A[e] + 1) + '\tn' + (G.B[e] + 1));
+      const labels = {};
+      for (const l of o.layouts) labels[l] = typeof o.labels[l] === 'string' && o.labels[l].trim() ? o.labels[l].trim().slice(0, 64) : NAMES[l];
+      const pre = { layoutLabels: labels };
+      if (o.balls) pre.nodeBalls = true;
+      out = { nodes: rows.join('\n') + '\n', edges: er.join('\n') + '\n', config: { version: 1, lastUsedPreset: 'net', presets: { net: pre } }, n, m: G.m };
+    }
+    return {
+      step(ms) {
+        if (out) return true;
+        const t0 = now();
+        // (the rounds, then the texts, a piece at a time until ms passed)
+        if (!ran) for (;;) { const s = it.next(); if (s.done) { ran = true; break; } if (s.value) rd++; if (now() - t0 >= ms) return false; }
+        if (!fg) fg = finish();
+        for (;;) { if (fg.next().done) return true; if (now() - t0 >= ms) return false; }
+      },
+      get out() { return out; },
+      part: () => (out ? 1 : o.rounds ? rd / o.rounds : 0),
+    };
+  }
+  const gen = o => { const j = job(o); j.step(Infinity); return j.out; };
+  gen.job = job;
+  gen.pack = o => NETK.pack(NETK.tables(gen(o)), { pics: false });
+  gen.opts = opts;
+  gen.sc = sc;
+  gen.KINDS = KINDS; gen.LAYS = LAYS;
+  return gen;
 })();
 //#part smin
 // (slice P1-5) a smooth minimum of a and b over a width k: the soft union of two distances, which the sets' bodies and

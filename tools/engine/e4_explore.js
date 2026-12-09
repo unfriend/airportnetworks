@@ -907,3 +907,147 @@ function exploreTargets(now = performance.now()) {
   for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
   return out;
 }
+//#part NETP
+// ===================================================== THE NETWORK TAB (V3) ==
+// (V3, 9 December 2026; tools/engine/SPEC.md, "Network stories (V3)") a network story's Network tab, the group
+// @netview-pane: the viewer's controls as data (NETVS.controls, the studio's list) made the panes' rows, page and headset
+// alike, each control a field of XDEF where it is a slider or a switch (NETNUM: the look's steps as sliders, which drive
+// the set's params <k>_node ... <k>_names in explore mode), the others chips that set their fields through NETVS.press; the
+// network set's selection and the node card's switch kept in XDEF too (a shared room's state: outcomes only), and the
+// network picked, pointed at and pressed (the four pick parts in place of @explore-std's stubs). One network a story's tab:
+// the first set of SET_ORDER that is a network set (netSet). The story writes its XDEF's fields out (the build reads the
+// shared state's shape off the text: no spread), with NETNUM's sliders and netOk's tests, so the group goes before its XDEF;
+// it drops @explore-std's STEP and four pick stubs (-STEP -pickWith -pickPos -pickText -choosePick), writing its STEP. The
+// fields (each optional: the tab shows a control only where its field is there): netLook (str, in NETVS.LOOKS), netLay
+// (int: a layout by number), netLinks (int: -1 the budget's), netSize, netColor, netLabel (str: a column, '' its own),
+// netNodeK, netNodeB, netLinkW, netLinkB, netNameK (num: NETNUM's sliders, each driving its param of the set), netSel
+// (int[]: the nodes selected), netMarks (bool: the map's own labels, a switch), netCard (bool: the node card, a switch,
+// where NET.card asks for the card)
+// NETP: the view's fields and the XDEF fields that keep them in explore mode
+const NETP = { look: 'netLook', lay: 'netLay', links: 'netLinks', size: 'netSize', color: 'netColor', label: 'netLabel', marks: 'netMarks',
+  nodeK: 'netNodeK', nodeB: 'netNodeB', linkW: 'netLinkW', linkB: 'netLinkB', nameK: 'netNameK' };
+//#part NETPD
+// (V3) this device's switches near the eye (names, sharp pictures): per device, never in the state (NETV's dev)
+const NETPD = { pics: true, names: true };
+//#part NETNUM
+// (V3) the sliders of the Network tab's look, for XDEF's num (netNodeK: { first: 1, kind: 'num', num: NETNUM.nodeK, param:
+// '<set>_node' } ...): each along NETVS.LK's range (the studio's steps' ends), the field's param the network set's
+// (<set>_node, _bright, _linkw, _links, _names)
+const NETNUM = (() => {
+  const L = NETVS.LK, x = v => '×' + v, n = (f, label, step, text) => ({ label, min: L[f].lo, max: L[f].hi, step, text });
+  return { nodeK: n('nodeK', 'Node size', 0.25, x), nodeB: n('nodeB', 'Node brightness', 0.25, x), linkW: n('linkW', 'Link thickness', 1, v => v + ' px'),
+    linkB: n('linkB', 'Link brightness', 0.25, x), nameK: n('nameK', 'Name size', 0.25, x) };
+})();
+//#part netOk
+// (V3) the tests of the Network tab's other fields, for XDEF's ok: a layout by number, the links drawn (-1: the budget's),
+// a column's name ('' its own), a selection (at most NETVS.SEL nodes)
+const netOk = { lay: i => i >= 0 && i < 32, links: i => i >= -1 && i <= 60000, col: s => s.length <= 64, sel: a => a.length <= NETVS.SEL && a.every(i => i >= 0 && i < 1e7) };
+//#part netOf
+// (V3) the network set the Network tab drives: the first of SET_ORDER that is a network set -> its netv (netSet), or null
+const netOf = () => { for (const k of SET_ORDER) { const s = GL.sets && GL.sets[k]; if (s && s.netv) return s.netv; } return null; };
+//#part netViewX
+// (V3) explore mode's view from the Network tab's fields (a network set reads it: netSet), one object while they stay the
+// same: its look, layout (by name: the first unsaid), links, the columns its sizes, colours and names follow, the map's labels
+const NETVX = { k: [], r: null };
+function netViewX() {
+  const n = netOf(), v = n && n.v(), P = v && v.P, c = NETVX.k;
+  if (NETVX.r && c[0] === P && c[1] === X.netLook && c[2] === X.netLay && c[3] === X.netLinks && c[4] === X.netSize && c[5] === X.netColor && c[6] === X.netLabel && c[7] === X.netMarks) return NETVX.r;
+  c[0] = P; c[1] = X.netLook; c[2] = X.netLay; c[3] = X.netLinks; c[4] = X.netSize; c[5] = X.netColor; c[6] = X.netLabel; c[7] = X.netMarks;
+  const r = { look: X.netLook || 'discs' };
+  if (P && X.netLay > 0 && X.netLay < P.layouts.length) r.lay = P.layouts[X.netLay];
+  if (X.netLinks >= 0) r.links = X.netLinks;
+  if (X.netSize) r.size = X.netSize;
+  if (X.netColor) r.color = X.netColor;
+  if (X.netLabel) r.label = X.netLabel;
+  if (X.netMarks === false) r.marks = false;
+  return (NETVX.r = r);
+}
+//#part netSelX
+// (V3) explore mode's selection: X's (a new list each change, so the viewer compares it by reference)
+const netSelX = () => X.netSel;
+//#part netSelSetX
+// (V3) a node pressed in explore mode (NETV's press: alone, or none when it was alone): X's selection, by hand
+function netSelSetX(k, n) { xSet('netSel', n.slice(0, NETVS.SEL), true); renderAll(); }
+//#part netCardX
+// (V3) the node card in explore mode: the Network tab's switch where the story has one (netCard in XDEF), else on
+const netCardX = () => (XDEF.netCard ? !!X.netCard : true);
+//#part netPress
+// (V3) a chip of the Network tab pressed: this device's switches (names, sharp pictures) turned over here alone, any other
+// the view's change NETVS.press gives, each field it names set by hand (xSet: a layout's name as its number, a field that goes
+// as its first's kind: the budget's links -1, a column '', a step 1, the map's labels on)
+function netPress(o) {
+  const n = netOf(), v = n && n.v();
+  if (!v || !v.P) return;
+  if (o.key === 'pics' || o.key === 'names') { NETPD[o.key] = !NETPD[o.key]; v.dev(o.key, NETPD[o.key]); renderAll(); return; }
+  const d = NETVS.press(o.key, o.v, { r: n.N.view(), P: v.P, H: v.H, S: v.show });
+  if (!d) return;
+  for (const f in d) {
+    const x = NETP[f];
+    if (!x || !xOf(x)) continue;
+    let val = d[f];
+    if (f === 'lay') val = val === undefined ? 0 : Math.max(0, v.P.layouts.indexOf(val));
+    else if (f === 'links') val = val === undefined ? -1 : val;
+    else if (f === 'marks') val = val !== false;
+    else if (val === undefined) val = NETVS.LK[f] ? 1 : '';
+    xSet(x, val, true);
+  }
+  if (typeof sfxAct === 'function') sfxAct('step', n.N.key, null);
+  renderAll();
+}
+//#part netRows
+// (V3) the Network tab's rows, for PANES: { net: netRows }: NETVS.controls in their order, a slider or a switch where the
+// control has its field in XDEF (a field row), a note as words, the others chips (each option, its press netPress, one that
+// would change nothing shown off; no Pictures without pictures, no choice of one); the link kinds, hubs and layers left out (a made network has none: V3), and the rows
+// the story's NET.rowsOff names (control ids; unsaid: links and label, the links drawn and what the names follow, so that
+// the tab fits a headset's panel, 1,200 pixels); then the node selected and the card's switch
+function netRows() {
+  const n = netOf(), v = n && n.v(), off = n && Array.isArray(n.N.rowsOff) ? n.N.rowsOff : ['links', 'label'];
+  if (!v || !v.P) return [{ sub: v && v.state === 'failed' ? 'The network could not be made: ' + v.why : 'The network is being made...', px: 24, lh: 34, lines: 2 }];
+  const st = n.stats(), out = [];
+  for (const ct of NETVS.controls({ r: n.N.view(), P: v.P, H: v.H, S: v.show, kc: v.kc, big: v.big, marks: v.marksN > 0, st, dev: NETPD, balls: v.balls })) {
+    if (ct.kind === 'note') { out.push({ sub: ct.text, px: 22, lh: 30, lines: 3, gap: 12 }); continue; }
+    const f = NETP[ct.id];
+    if (ct.id === 'kinds' || ct.id === 'hubs' || ct.id === 'layers' || off.includes(ct.id)) continue;
+    if (f && xOf(f) && (NUM[f] || TOGGLE[f] !== undefined)) { out.push({ field: f }); continue; }
+    if (f && !xOf(f)) continue;
+    // (no Pictures for a network without them; a choice of one, nothing to choose, left out)
+    const os = ct.opts.filter(o => !(ct.id === 'look' && o.v === 'pictures' && !v.P.head.pics));
+    if (ct.kind === 'seg' && os.length < 2) continue;
+    out.push({ head: ct.text ? `${ct.label}: ${ct.text}` : ct.label, chips: os.map(o => ({ id: 'net:' + o.id, label: o.label, on: !!o.on, col: o.sw, act: o.dis ? null : () => netPress(o) })), px: 22, h: 46, gap: 12 });
+  }
+  const s = X.netSel || [], i = s.length ? s[s.length - 1] : -1;
+  if (i >= 0 && i < v.P.n) out.push({ sub: `Selected: ${v.name(i)}, ${n.N.deg ? n.N.deg[i] : 0} links${s.length > 1 ? ` (and ${s.length - 1} more)` : ''}.`, px: 22, lh: 30, lines: 2, gap: 12 });
+  if (XDEF.netCard) out.push({ field: 'netCard' });
+  return out;
+}
+//#part netSig
+// (V3) what the headset's panel signature adds for the Network tab (sigMainXS: const sigMainXS = () => netSig();): the
+// network's loading state, how its nodes are drawn and this device's switches (X's fields are sigMainX's already)
+const netSig = () => { const n = netOf(), v = n && n.v(); return [v ? v.state : '', v && v.net ? v.net.mode() : '', NETPD.pics ? 1 : 0, NETPD.names ? 1 : 0]; };
+//#part pickWith~2
+// (V3) what a ray (a THREE.Raycaster in world coordinates) points at in the network on show: its node, or its card's words
+// (NETV's hit: { net, h }), or null; the node pointed at is the viewer's hover (its mark)
+function pickWith(rc) {
+  const n = netOf();
+  if (!n || APP.mode !== 'explore' || X.scene !== n.N.key) { if (n) n.hover(-1); return null; }
+  const h = n.hit(rc);
+  n.hover(h && h.part === 'node' ? h.i : -1);
+  return h ? { net: n.N.key, h } : null;
+}
+//#part pickPos~2
+// (V3) where a pick is, in its set's own frame (the headset's ray and tip)
+const _npV = new THREE.Vector3();
+function pickPos(p) { if (!p || !p.net) return null; _npV.copy(p.h.point); GL.sets[p.net].group.updateWorldMatrix(true, false); GL.sets[p.net].group.worldToLocal(_npV); return [_npV.x, _npV.y, _npV.z]; }
+//#part pickText~2
+// (V3) a pick's tip: a node's name, its links and its first values; a card's part
+const pickText = p => {
+  if (!p || !p.net) return ['', ''];
+  const n = GL.sets[p.net].netv, v = n.v(), h = p.h;
+  if (h.part !== 'node') return [h.part === 'link' ? 'Its link' : h.part === 'close' ? 'Close the card' : 'The node card', ''];
+  const d = n.N.deg ? n.N.deg[h.i] : 0;
+  return [v.name(h.i), [`${d} link${d === 1 ? '' : 's'}`].concat(v.values(h.i).map(([a, b]) => `${a} ${b}`)).join(' · ')];
+};
+//#part choosePick~2
+// (V3) a pick clicked or pressed: NETV's press (a node selects it alone, or none when it was alone; the card's cross clears,
+// its link opens)
+function choosePick(p) { if (p && p.net) GL.sets[p.net].netv.press(p.h); }

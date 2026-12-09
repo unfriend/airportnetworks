@@ -446,7 +446,7 @@ const NETK = (() => {
     return out;
   }
   const MAGIC = 0x5054454e, VERSION = 2;
-  const SHOW_MAX = 65536, SHOW = ['edgeKindsOff', 'layoutEdgeKinds', 'edgeKindColors', 'nodeKindAttribute', 'hubKinds', 'layoutWithoutHubs', 'nodeLayerAttribute', 'layersOff', 'layerLabels', 'layoutLabels', 'timeAxes', 'colorLegend'];
+  const SHOW_MAX = 65536, SHOW = ['edgeKindsOff', 'layoutEdgeKinds', 'edgeKindColors', 'nodeKindAttribute', 'hubKinds', 'layoutWithoutHubs', 'nodeLayerAttribute', 'layersOff', 'layerLabels', 'layoutLabels', 'timeAxes', 'colorLegend', 'nodeBalls'];
   const TYPES = { f32: Float32Array, u32: Uint32Array, u8: Uint8Array };
   const hex = x => (x >>> 0).toString(16).padStart(8, '0');
   function hashing(u) {
@@ -930,7 +930,7 @@ const NETVS = (() => {
     const S = P.head.show && typeof P.head.show === 'object' && !Array.isArray(P.head.show) ? P.head.show : {}, K = P.kinds || [], L = P.layouts;
     const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), of = (v, among) => (list(v) || []).filter(x => among.includes(x));
     const text = c => (col(c) && P.head.fields.includes(c) ? c : null), num = c => (col(c) && P.head.cols.some(y => y.name === c && y.a) ? c : null);
-    const H = { kindsOff: of(S.edgeKindsOff, K), layKinds: {}, kindCols: K.map(() => null), hubCol: text(S.nodeKindAttribute), hubs: [], without: {}, layerCol: null, layers: [], layersOff: [], layerLabels: {}, layLabels: {}, time: null, legend: num(S.colorLegend) };
+    const H = { kindsOff: of(S.edgeKindsOff, K), layKinds: {}, kindCols: K.map(() => null), hubCol: text(S.nodeKindAttribute), hubs: [], without: {}, layerCol: null, layers: [], layersOff: [], layerLabels: {}, layLabels: {}, time: null, legend: num(S.colorLegend), balls: S.nodeBalls === true };
     if (obj(S.layoutEdgeKinds)) for (const l of L) if (S.layoutEdgeKinds[l] !== undefined) H.layKinds[l] = of(S.layoutEdgeKinds[l], K);
     if (obj(S.edgeKindColors)) K.forEach((k, q) => { const c = S.edgeKindColors[k]; if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) H.kindCols[q] = c; });
     if (H.hubCol) H.hubs = of(S.hubKinds, P.codes(H.hubCol).names);
@@ -1028,11 +1028,13 @@ const NETVS = (() => {
       out.push({ id: 'near', kind: 'toggle', dev: true, label: 'Near you, on this device', opts: (sharp ? [{ id: 'near:pics', key: 'pics', label: 'Sharp pictures', on: !!dev.pics }] : []).concat([{ id: 'near:names', key: 'names', label: 'Names', on: !!dev.names }]) });
       if (st.sharp.on && st.sharp.n) out.push(note(`Sharp pictures: at most ${st.sharp.n} near you at once` + (st.sharp.failed ? '; some could not be read, asked again later' : '') + '.', true));
     }
-    out.push({ id: 'look', kind: 'seg', label: 'Look', opts: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'look:' + k, key: 'look', v: k, label: n, on: r.look === k })) });
+    const balls = !!(c.balls || (st && st.mode === 'balls'));
+    out.push({ id: 'look', kind: 'seg', label: 'Look', opts: [['pictures', 'Pictures'], ['discs', balls ? 'Spheres' : 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'look:' + k, key: 'look', v: k, label: n, on: r.look === k })) });
+    if (balls && st) out.push(note(`A small network: its ${st.nodes.toLocaleString('en-GB')} nodes drawn as spheres.`));
     const pics = !!(P && P.head.pics && !c.big && r.look === 'pictures');
     out.push(step(r, 'nodeK', 'Node size', 'Smaller', 'Larger', '×1', times), step(r, 'nodeB', 'Node brightness', 'Dimmer', 'Brighter', '×1', times));
     if (pics) out.push(step(r, 'picK', 'Picture size', 'Smaller', 'Larger', '×1', times));
-    if (st && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
+    if (st && !balls && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
     if (P && P.layouts.length > 1) {
       const at = lay(P, r);
       out.push({ id: 'lay', kind: 'seg', label: 'Layout', opts: P.layouts.map((n, k) => ({ id: 'lay:' + k, key: 'lay', v: n, label: (H && H.layLabels[n]) || n, on: at === k })) });
@@ -5072,7 +5074,7 @@ function updateLight(xr) {
   if (xr) K.U.uPx.value = XR.viewH * 0.5 * XR.R;
   else K.U.uPx.value = GL.renderer.getDrawingBufferSize(_v2).y * 0.5;
 }
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24 };
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24, netBalls: 2000, netBallsMax: 10000 };
 const LABELD = (() => {
   const DEF = { labelSprites: 20, labelsBatch: 200 };
   const budget = o => {
@@ -5459,12 +5461,49 @@ void main() {
   p.xyz += s * (position.y * 0.5 * uPx * max(-p.z, 1e-4) / (uHalfH * projectionMatrix[1][1]));
   vC = c.a > 0.5 ? c.rgb : uCol; gl_Position = projectionMatrix * p;
 }`;
+  const BALL_V = `
+attribute vec3 iPos, iTo; attribute vec4 iCol; attribute float iSize;
+uniform float uMix, uFit; uniform vec2 uNode; uniform vec3 uCol;
+varying vec3 vC, vN, vP;
+void main() {
+  if (iSize < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vC = iCol.a > 0.5 ? iCol.rgb : uCol;
+  vec4 mv = modelViewMatrix * vec4(mix(iPos, iTo, uMix) + position * (0.5 * mix(uNode.x, uNode.y, iSize) / uFit), 1.0);
+  vN = normalMatrix * position; vP = mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`;
+  const BALL_F = `uniform float uB, uFade; varying vec3 vC, vN, vP;
+float netB2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+vec3 balShade(vec3 c, vec3 n, float nv) {
+  vec3 L = normalize(vec3(-0.45, 0.6, 0.66));
+  float diff = max(dot(n, L), 0.0), spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 28.0), rim = pow(1.0 - nv, 2.0);
+  return c * (0.42 + 0.62 * diff) * (0.78 + 0.22 * nv) + 0.22 * spec + 0.18 * rim * c;
+}
+void main() {
+#ifdef FADE
+  vec2 a = gl_FragCoord.xy; if (netB2(0.5 * a) * 0.25 + netB2(a) + 1.0 / 32.0 >= uFade) discard;
+#endif
+  vec3 n = normalize(vN); float nv = max(dot(n, normalize(-vP)), 0.0);
+  gl_FragColor = vec4(balShade(vC, n, nv) * uB, 1.0);
+}`;
+  const ICO = {};
+  function ico(detail) {
+    if (ICO[detail]) return ICO[detail];
+    const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; });
+    let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    for (let d = 0; d < detail; d++) {
+      const mid = new Map(), m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (!mid.has(k)) { const v = [0, 1, 2].map(i => V[a][i] + V[b][i]), l = Math.hypot(v[0], v[1], v[2]); V.push(v.map(x => x / l)); mid.set(k, V.length - 1); } return mid.get(k); };
+      F = F.flatMap(([a, b, c]) => { const ab = m(a, b), bc = m(b, c), ca = m(c, a); return [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]; });
+    }
+    return (ICO[detail] = { pos: new Float32Array([].concat(...V)), idx: new Uint16Array([].concat(...F)), tris: F.length, detail });
+  }
   function make(P, o) {
     o = o || {};
     const T = THREE, n = P.n, r = o.renderer || (typeof GL !== 'undefined' && GL.renderer) || null;
     const B = Object.assign({}, typeof DRAW === 'object' ? DRAW : {}, o.budget || {});
     const cap = r ? caps(r) : { maxPt: 64 }, pics = P.pic && P.head.pics && P.head.pics.pages ? P.head.pics : null;
     const tgt = (o.look || 'pictures') === 'pictures' && pics && o.pages ? target(cap) : null;
+    const ballsOn = !!o.balls && !tgt && o.look !== 'glow';
     const lodMax = pics ? Math.max(0, Math.log2(pics.px / 4)) : 0;
     const ord = new Uint32Array(n), at = new Uint32Array(n), pages = [];
     let k = 0;
@@ -5485,6 +5524,8 @@ void main() {
     const put = (dst, l) => { const s = lay(l); for (let j = 0; j < n; j++) { const i = ord[j]; dst[3 * j] = s[3 * i]; dst[3 * j + 1] = s[3 * i + 1]; dst[3 * j + 2] = s[3 * i + 2]; } };
     let cur = Math.max(0, Math.min(P.layouts.length - 1, o.layout | 0));
     put(posA, cur); toA.set(posA);
+    let posL = cur, toL = cur;
+    let bA = -1, bB = -1, bX = 0, FA = 1;
     for (let j = 0; j < n; j++) { const i = ord[j]; colA.set(P.col.subarray(4 * i, 4 * i + 4), 4 * j); sizeA[j] = P.size[i]; picA[j] = pics && P.pic[i] !== NONE ? P.pic[i] % pics.per : -1; }
     const size0 = sizeA.slice(), hid = new Uint8Array(n);
     let hidAny = false, hidN = 0;
@@ -5513,7 +5554,19 @@ void main() {
     const base = o.order | 0;
     for (const pg of pages) { pg.obj = obj(geo(pg.start, pg.count), disc, base + pg.p); pg.mat = null; }
     const glowAll = o.look === 'glow' ? mat(DOT_V, GLOW_F, { uK: { value: 1.6 }, uA: { value: o.glowA === undefined ? 0.8 : o.glowA } }, add) : null;
-    const restObj = rest.count ? obj(geo(rest.start, rest.count), glowAll || disc, base + pages.length) : null;
+    const TW = new Map(), FADE = { value: 1 };
+    const dirty = a => { a.needsUpdate = true; const t = TW.get(a); if (t) t.needsUpdate = true; };
+    let ballM = null, ballFM = null, ballI = null;
+    function ballObj() {
+      const I = ballI = ico(n <= 500 ? 2 : 1), g = new T.InstancedBufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(I.pos, 3)); g.setIndex(new T.BufferAttribute(I.idx, 1));
+      for (const [k, a] of [['iPos', aPos], ['iTo', aTo], ['iCol', aCol], ['iSize', aSize]]) { const x = new T.InstancedBufferAttribute(a.array, a.itemSize, a.normalized); g.setAttribute(k, x); TW.set(a, x); }
+      g.instanceCount = n;
+      ballM = mat(BALL_V, BALL_F, { uFade: FADE }); ballFM = mat(BALL_V, BALL_F, { uFade: FADE }, { defines: { FADE: '' } });
+      const x = new T.Mesh(g, ballM); x.frustumCulled = false; x.renderOrder = base + pages.length; inner.add(x);
+      return x;
+    }
+    const restObj = rest.count ? (ballsOn ? ballObj() : obj(geo(rest.start, rest.count), glowAll || disc, base + pages.length)) : null;
     const K = P.k && P.kinds ? P.kinds.length : 1, kOf = K > 1 || P.k ? P.k : null;
     const kAt = new Uint32Array(K + 1), byK = kOf ? new Uint32Array(P.m) : null;
     if (kOf) {
@@ -5638,6 +5691,7 @@ void main() {
       inner.scale.setScalar(s); inner.position.set(-(f.c[0] + (g.c[0] - f.c[0]) * x) * s, -(f.c[1] + (g.c[1] - f.c[1]) * x) * s, -(f.c[2] + (g.c[2] - f.c[2]) * x) * s); U.uFit.value = s;
       mvN++;
     };
+    const fits = [], fitOf = l => fits[l] || (fits[l] = fit(l));
     let F = fit(cur);
     place(F, F, 0);
     const mark1 = (i, j, x) => { const s = at[i]; for (let a = 0; a < 3; a++) mp[3 * j + a] = posA[3 * s + a] + (toA[3 * s + a] - posA[3 * s + a]) * x; for (let a = 0; a < 4; a++) mc[4 * j + a] = colA[4 * s + a]; ms[j] = size0[s]; };
@@ -5673,7 +5727,7 @@ void main() {
       let cnt = 0, ch = false;
       for (let i = 0; i < n; i++) { const v = h && h[i] ? 1 : 0; if (v !== hid[i]) { hid[i] = v; ch = true; } cnt += v; }
       hidAny = cnt > 0; hidN = cnt;
-      if (ch) { hidVer++; for (let j = 0; j < n; j++) sizeA[j] = hid[ord[j]] ? -1 : size0[j]; aSize.needsUpdate = true; if (hov >= 0 && hid[hov]) { hov = -1; } nearT = -1; }
+      if (ch) { hidVer++; for (let j = 0; j < n; j++) sizeA[j] = hid[ord[j]] ? -1 : size0[j]; dirty(aSize); if (hov >= 0 && hid[hov]) { hov = -1; } nearT = -1; }
       relink();
       select(sel);
       return drawn;
@@ -5682,7 +5736,7 @@ void main() {
     const M4 = new T.Matrix4(), V1 = new T.Vector3(), V2 = new T.Vector3();
     let eyeK = 0;
     function pick(origin, dir, rr) {
-      if (glide || dead) return -1;
+      if (glide || bX > 0 || dead) return -1;
       inner.updateWorldMatrix(true, false);
       M4.copy(inner.matrixWorld).invert();
       V1.copy(origin).applyMatrix4(M4); V2.copy(origin).add(dir).applyMatrix4(M4).sub(V1);
@@ -5690,7 +5744,7 @@ void main() {
       const G = gridOf(cur), sk = hidAny ? hid : null;
       if (rr !== undefined) return G.ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rr * k2, sk).i;
       let rad = nodeD[1] * 0.75 * pickK() / U.uFit.value, h = G.ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rad, sk);
-      for (let t = 0; h.i >= 0 && camL && eyeK > 0; t++) {
+      for (let t = 0; h.i >= 0 && camL && eyeK > 0 && !ballsOn; t++) {
         const s = at[h.i], x = posA[3 * s], y = posA[3 * s + 1], z = posA[3 * s + 2];
         const rc = 0.75 * cap.maxPt * Math.hypot(x - camL.x, y - camL.y, z - camL.z) / eyeK;
         if (rc >= rad) break;
@@ -5702,24 +5756,25 @@ void main() {
       return h.i;
     }
     function hover(origin, dir, now, rr) {
-      if (glide) { if (hov >= 0) { hov = -1; marks(); } return -1; }
+      if (glide || bX > 0) { if (hov >= 0) { hov = -1; marks(); } return -1; }
       if (hovT >= 0 && now - hovT < 0.1) return hov;
       hovT = now;
       const h = origin ? pick(origin, dir, rr) : -1;
       if (h !== hov) { hov = h; marks(); }
       return hov;
     }
-    function hoverAt(i) { const h = !glide && !dead && Number.isInteger(i) && i >= 0 && i < n && !hid[i] ? i : -1; if (h !== hov) { hov = h; marks(); } return hov; }
+    function hoverAt(i) { const h = !glide && !(bX > 0) && !dead && Number.isInteger(i) && i >= 0 && i < n && !hid[i] ? i : -1; if (h !== hov) { hov = h; marks(); } return hov; }
     function layout(l, now, secs) {
       l = Math.max(0, Math.min(P.layouts.length - 1, l | 0));
       let from = F;
-      if (glide) {
-        const x = U.uMix.value, g = glide;
+      if (glide || bX > 0) {
+        const x = U.uMix.value, f0 = glide ? glide.from : fitOf(bA), f1 = glide ? glide.to : fitOf(bB);
         for (let j = 0; j < 3 * n; j++) posA[j] += (toA[j] - posA[j]) * x;
-        aPos.needsUpdate = true;
-        from = { s: g.from.s + (g.to.s - g.from.s) * x, c: [0, 1, 2].map(a => g.from.c[a] + (g.to.c[a] - g.from.c[a]) * x) };
+        dirty(aPos); posL = -1;
+        from = { s: f0.s + (f1.s - f0.s) * x, c: [0, 1, 2].map(a => f0.c[a] + (f1.c[a] - f0.c[a]) * x) };
       }
-      put(toA, l); aTo.needsUpdate = true; U.uMix.value = 0;
+      bA = bB = -1; bX = 0;
+      put(toA, l); dirty(aTo); toL = l; U.uMix.value = 0;
       const G = fit(l);
       gridOf(l);
       glide = { from, to: G, l, t0: now || 0, secs: secs === undefined ? 1.5 : secs };
@@ -5733,8 +5788,50 @@ void main() {
     function step(now) {
       const g = glide, x = Math.min(1, Math.max(0, (now - g.t0) / g.secs)), e = x * x * (3 - 2 * x);
       U.uMix.value = e; place(g.from, g.to, e);
-      if (x >= 1) { posA.set(toA); aPos.needsUpdate = true; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); if (selN) ribFill(); thickFill(true); nearT = -1; axesAt = -2; }
+      if (x >= 1) { posA.set(toA); dirty(aPos); posL = toL; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); if (selN) ribFill(); thickFill(true); nearT = -1; axesAt = -2; }
       if (sel.length || hov >= 0 || mkO.visible) marks();
+    }
+    function layoutAt(a, b, x) {
+      if (dead) return;
+      const L = P.layouts.length - 1, cl = l => Math.max(0, Math.min(L, l | 0));
+      a = cl(a); b = cl(b); x = typeof x === 'number' && x > 0 ? Math.min(1, x) : 0;
+      if (x >= 1) { a = b; x = 0; }
+      if (a === b) x = 0;
+      if (!glide && (x > 0 ? bX === x && bA === a && bB === b : !(bX > 0) && cur === a && posL === a)) return;
+      const was = !!glide || bX > 0;
+      let ch = false;
+      glide = null;
+      if (posL !== a) { put(posA, a); dirty(aPos); posL = a; ch = true; }
+      if (x > 0 && toL !== b) { put(toA, b); dirty(aTo); toL = b; ch = true; }
+      gridOf(a);
+      U.uMix.value = x; cur = a; F = fitOf(a);
+      place(F, x > 0 ? fitOf(b) : F, x);
+      if (x > 0) { bA = a; bB = b; bX = x; hov = -1; if (!was) labelsOff(); }
+      else { bA = bB = -1; bX = 0; if (was) { nearT = -1; axesAt = -2; } }
+      if (ch || !was !== !(x > 0)) { if (selN) ribFill(); thickFill(false); }
+      if (sel.length || hov >= 0 || mkO.visible) marks();
+    }
+    function nodePos(i, out) {
+      out = out || new T.Vector3();
+      if (!(i >= 0 && i < n)) return out.set(0, 0, 0);
+      const s = at[i], x = U.uMix.value;
+      return out.set(posA[3 * s] + (toA[3 * s] - posA[3 * s]) * x, posA[3 * s + 1] + (toA[3 * s + 1] - posA[3 * s + 1]) * x, posA[3 * s + 2] + (toA[3 * s + 2] - posA[3 * s + 2]) * x);
+    }
+    function fade(a) {
+      a = typeof a === 'number' && Number.isFinite(a) ? Math.min(1, Math.max(0, a)) : 1;
+      if (a === FA || dead) return FA;
+      FA = a;
+      lineA.value = linkA0 * LK.linkA * FA;
+      ribM.uniforms.uA.value = 0.9 * FA; glowM.uniforms.uA.value = 0.75 * FA; markM.uniforms.uA.value = FA;
+      if (glowAll) glowAll.uniforms.uA.value = (o.glowA === undefined ? 0.8 : o.glowA) * FA;
+      FADE.value = FA;
+      const on = FA >= 0.5;
+      if (ballsOn && restObj) restObj.material = FA < 1 ? ballFM : ballM;
+      else if (restObj && !glowAll) restObj.visible = on;
+      for (const pg of pages) pg.obj.visible = on;
+      if (shO) shO.visible = on && nearOn && shO.geometry.drawRange.count > 0;
+      if (LB) LB.group.visible = on;
+      return FA;
     }
     const NEAR_S = 0.2, SH = o.sharp && typeof o.sharp.get === 'function' && (o.look || 'pictures') === 'pictures' ? o.sharp : null;
     const NN = o.names && typeof LABELD === 'object' ? Math.max(0, (B.names === undefined ? 24 : B.names) | 0) : 0;
@@ -5773,7 +5870,7 @@ void main() {
       shO = obj(g, shM, base + pages.length + 1); shO.visible = false;
     }
     const shSend = (i, c) => { const s = at[i]; shA[s] = c; const u = aSh.updateRange; if (u.count < 0) { u.offset = s; u.count = 1; } else { const e = Math.max(u.offset + u.count, s + 1); u.offset = Math.min(u.offset, s); u.count = e - u.offset; } aSh.needsUpdate = true; };
-    const shList = () => { let k = 0; for (let c = 0; c < SN; c++) { const i = shCell[c]; if (i >= 0 && (shSt.get(i) || {}).st === 'on') shIdx[k++] = at[i]; } shO.geometry.index.needsUpdate = true; shO.geometry.setDrawRange(0, k); shO.visible = k > 0 && nearOn; shShown = k; return k; };
+    const shList = () => { let k = 0; for (let c = 0; c < SN; c++) { const i = shCell[c]; if (i >= 0 && (shSt.get(i) || {}).st === 'on') shIdx[k++] = at[i]; } shO.geometry.index.needsUpdate = true; shO.geometry.setDrawRange(0, k); shO.visible = k > 0 && nearOn && FA >= 0.5; shShown = k; return k; };
     const shClose = a => { if (a) { for (const m of a) if (m && m.close) m.close(); a.length = 0; } };
     function shGet(i) {
       const x = { st: 'ask', cell: -1, bmp: null, t: shTick, at: 0 }, lv = [];
@@ -5900,7 +5997,7 @@ void main() {
       rd.close();
       return { read, failed, why };
     });
-    const centres = () => { for (const pg of pages) { pg.c.fill(0); for (let j = pg.start; j < pg.start + pg.count; j++) for (let a = 0; a < 3; a++) pg.c[a] += toA[3 * j + a]; for (let a = 0; a < 3; a++) pg.c[a] /= Math.max(1, pg.count); } };
+    const centres = () => { for (const pg of pages) { pg.c.fill(0); for (let j = pg.start; j < pg.start + pg.count; j++) for (let a = 0; a < 3; a++) pg.c[a] += posA[3 * j + a]; for (let a = 0; a < 3; a++) pg.c[a] /= Math.max(1, pg.count); } };
     centres();
     const rank = new Int32Array(pages.length), dist = new Float64Array(pages.length), V0 = new T.Vector2();
     let lastL = cur;
@@ -5933,7 +6030,7 @@ void main() {
           for (let p = 0; p < pages.length; p++) pages[rank[p]].obj.renderOrder = base + p;
         }
         if ((nearOn && SN && mode() === 'pictures') || (namesOn && NN)) {
-          if (!glide && (nearT < 0 || now - nearT >= NEAR_S)) {
+          if (!glide && !(bX > 0) && (nearT < 0 || now - nearT >= NEAR_S)) {
             nearT = now;
             const p11 = camera.projectionMatrix ? Math.abs(camera.projectionMatrix.elements[5]) || 1 : 1;
             const m = nearQuery(camL, p11, Math.min(nearOn && SN ? SMIN : Infinity, namesOn && NN ? 16 : Infinity));
@@ -5945,7 +6042,7 @@ void main() {
         }
         if (SN && nearOn && r && shW) sharpStep(r);
         if (LB) {
-          if (!glide && axesAt !== cur && axList.length) axesShow();
+          if (!glide && !(bX > 0) && axesAt !== cur && axList.length) axesShow();
           const s = U.uFit.value;
           LB.height(LH / s); if (LB.near) LB.near(LNEAR / s);
           if (LB.pending()) { LB.prep(1.2); if (LB.group.children.length !== lbN) { lbN = LB.group.children.length; mvN++; } }
@@ -5954,7 +6051,7 @@ void main() {
       }
       if (kick) { const k = kick; kick = null; k(); }
     }
-    function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; if (nearOn && prepQ && !prepQ.length && mode() === 'pictures') shMake(r); nearT = -1; return nearOn; }
+    function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && FA >= 0.5 && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; if (nearOn && prepQ && !prepQ.length && mode() === 'pictures') shMake(r); nearT = -1; return nearOn; }
     function namesOnOff(on) { namesOn = !!on && NN > 0; if (!namesOn && LB) { for (let k = 0; k < nmUsed; k++) { nmOf[k] = -1; LB.alpha(nmK[k], 0); } nmAt.clear(); } nearT = -1; return namesOn; }
     function axesOnOff(on) { axesOn = !!on; axesAt = -2; return axesOn; }
     function labelSize(h, nr) { if (h > 0) { LH0 = h; LH = LH0 * LK.names; } if (nr > 0) LNEAR = nr; }
@@ -5964,7 +6061,7 @@ void main() {
         if (l.node !== undefined) { LK.node = lkNum(l.node, 0.05, 16); nodeD[0] = nodeD0[0] * LK.node; nodeD[1] = nodeD0[1] * LK.node; U.uNode.value.set(nodeD[0], nodeD[1]); }
         if (l.nodeB !== undefined) U.uB.value = LK.nodeB = lkNum(l.nodeB, 0, 8);
         if (l.pics !== undefined) PK.value = LK.pics = lkNum(l.pics, 0.05, 16);
-        if (l.linkA !== undefined) { LK.linkA = lkNum(l.linkA, 0, 16); lineA.value = linkA0 * LK.linkA; }
+        if (l.linkA !== undefined) { LK.linkA = lkNum(l.linkA, 0, 16); lineA.value = linkA0 * LK.linkA * FA; }
         if (l.linkW !== undefined) {
           LK.linkW = lkNum(l.linkW, 1, 16);
           if (LK.linkW > 1) { if (!thick) { thick = thickMake(Math.max(1, want, drawn)); thickFill(false); } thickM.uniforms.uPx.value = LK.linkW; }
@@ -6002,12 +6099,13 @@ void main() {
         prepQ.push(() => (nearOn && mode() === 'pictures' && shMake(r) ? 1 : 0));
         for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => (compileOne(x, warm) ? 1 : 0));
         prepQ.push(() => { const m = mvN, x = thick || thickMake(1), ok = compileOne(x.o, warm); if (x !== thick) { thickFree(x); mvN = m; } return ok ? 1 : 0; });
+        if (ballsOn && restObj) prepQ.push(() => { const m0 = restObj.material; restObj.material = ballFM; const ok = compileOne(restObj, warm); restObj.material = m0; return ok ? 1 : 0; });
       }
       while (prepQ.length) { const k = prepQ[0](); if (k !== 2) prepQ.shift(); if (k) break; }
       return prepQ.length > 0;
     }
-    const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (thick && thick.o.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
-    const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : 'discs');
+    const draws = () => pages.filter(pg => pg.obj.visible).length + (restObj && restObj.visible ? 1 : 0) + (linkO.visible ? 1 : 0) + (thick && thick.o.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
+    const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : ballsOn && restObj ? 'balls' : 'discs');
     const stats = () => {
       const hidden = hidN;
       let resident = 0, shown = 0; for (let k = 0; k < SN; k++) { const y = shCell[k] >= 0 ? shSt.get(shCell[k]) : null; if (y) { resident++; if (y.st === 'on') shown++; } }
@@ -6017,11 +6115,12 @@ void main() {
       const kinds = []; for (let q = 0; q < K; q++) kinds.push({ on: kOn[q], sel: selOn[q], drawn: kGive[q] });
       return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
         hidden, kinds, near: nearCount, nearPx: Math.round(nearPx * 10) / 10, p11: nearP11, sharp: { on: nearOn, n: SN, px: SPX, want: shW, resident, shown, asking: shAsk, uploads: shUp, bytes: shBytes, failed: shFail, atlas: shMade ? SC * SPX * SR * SPX * 4 * 4 / 3 : 0 },
-        names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null, look: look(), thick: thick ? thick.g.instanceCount : 0 };
+        names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null, look: look(), thick: thick ? thick.g.instanceCount : 0,
+        balls: ballsOn && restObj ? { n, tris: n * ballI.tris, detail: ballI.detail } : null, fade: FA, blend: bX > 0 ? { a: bA, b: bB, x: bX } : null };
     };
     const BR = { loaded: 0, failed: 0, pages: pages.length, mode: '', hidden: 0, links: 0, sharpFailed: 0 };
     const brief = () => { BR.loaded = loaded; BR.failed = failed; BR.mode = mode(); BR.hidden = hidN; BR.links = drawn; BR.sharpFailed = shFail; return BR; };
-    const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (LB) out.push(...LB.over()); return out; };
+    const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (s.balls && s.balls.n > (B.netBallsMax || 10000)) out.push(`balls ${s.balls.n} > ${B.netBallsMax || 10000}`); if (LB) out.push(...LB.over()); return out; };
     function dispose() {
       dead = true;
       if (ctl) ctl.abort();
@@ -6029,7 +6128,7 @@ void main() {
       if (kick) { const k = kick; kick = null; k(); }
       held = 0;
       inner.traverse(x => { if (x.geometry) x.geometry.dispose(); });
-      for (const m of [disc, lineM, ribM, glowM, markM, glowAll, shM, thickM]) if (m) m.dispose();
+      for (const m of [disc, lineM, ribM, glowM, markM, glowAll, shM, thickM, ballM, ballFM]) if (m) m.dispose();
       if (shTex) shTex.dispose();
       for (const [, x] of shSt) shClose(x.bmp);
       shSt.clear();
@@ -6038,7 +6137,8 @@ void main() {
       queue = [];
       if (group.parent) group.parent.remove(group);
     }
-    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide, moved: () => mvN,
+    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide || bX > 0, moved: () => mvN,
+      layoutAt, blending: () => bX > 0, place: nodePos, fade,
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };
@@ -6170,7 +6270,7 @@ const NETV = (() => {
     const R = o.renderer, F = o.frame, src = o.src, fx = o.fx || {}, dev = o.dev || { pics: true, names: true };
     const touch = F.touch || noop, chk = F.chk || noop, changed = o.changed || noop, note = o.note || noop, now = o.now || (() => performance.now());
     const act = fx.act || noop, buzz = fx.buzz || noop, link = fx.link || linkGo, why = fx.why || linkWhy;
-    const CS = o.card || {}, shared = !!CS.shared, gate = o.gate || {};
+    const CS = o.card || {}, shared = !!CS.shared, gate = o.gate || {}, hideCard = () => (typeof CS.hide === 'function' ? !!CS.hide() : !!CS.hide);
     const warm = x => {
       if (o.warm) { o.warm(x); return; }
       const sc = new T.Scene(), G = typeof GL !== 'undefined' ? GL : null;
@@ -6211,7 +6311,8 @@ const NETV = (() => {
     if (tip) tip.visible = false;
     const v = { id: o.id, key: '', gen: 0, state: 'wait', why: '', card, text, textB, cpic, cpicB, tip, pcv, tcv, box: [1, 1, 1], cardW: 0.5, said: null, armed: 0,
       cp: null, cpG: 0, cpP: new T.Vector3(), cpQ: new T.Quaternion(), cpH: { p: [0, 0, 0], q: [0, 0, 0, 1] }, held: 0, wrote: 0, pd: null, ownOn: o.own !== false,
-      title: typeof o.title === 'function' ? o.title : null };
+      title: typeof o.title === 'function' ? o.title : null,
+      balls: false, bl: null };
     const fresh = () => Object.assign(v, { P: null, H: null, Q: null, net: null, desc: '', ms: {}, buf: null, vf: null, cq: null, big: false, kc: null, mk: null, lay: 0, links: 0,
       selW: undefined, same: false, sel: [], hov: -1, tipI: -1, tipR: null, rec: null, cardK: '', fk: '', marksOn: true, lw: 0, lk: null, marksN: 0, ar: null,
       mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null, mvN: -1 });
@@ -6250,7 +6351,7 @@ const NETV = (() => {
       const S = v.show = NETVS.show(v, r);
       const fk = S.on.map(Number).join('') + '/' + S.sel.map(Number).join('') + '/' + S.hk;
       if (fk !== v.fk) { v.fk = fk; net.filter({ on: S.on.length ? S.on : null, sel: S.sel.length ? S.sel : null, hide: S.hide }); }
-      if (S.lay !== v.lay) { v.lay = S.lay; net.layout(S.lay, performance.now() / 1000, glide ? 1.5 : 0); fitBox(); }
+      if (S.lay !== v.lay && !v.bl) { v.lay = S.lay; net.layout(S.lay, performance.now() / 1000, glide ? 1.5 : 0); fitBox(); }
       const mk = r.marks !== false;
       if (mk !== v.marksOn) { v.marksOn = mk; net.axesOn(mk); }
     }
@@ -6260,14 +6361,17 @@ const NETV = (() => {
       v.big = !!(pics && Math.max(pics.w, pics.h) > maxT);
       const Q = v.Q = NETVS.view(P, r), H = v.H || (v.H = NETVS.hints(P)), S = NETVS.show(v, r);
       v.kc = (P.kinds || []).map((k, q) => H.kindCols[q] || NETVS.PAL[q % NETVS.PAL.length]);
+      const bc = o.balls === false ? -1 : o.balls === true || H.balls ? DRAW.netBallsMax || 10000 : DRAW.netBalls || 2000;
+      v.balls = P.n <= bc;
       try {
-        v.net = NETD.make(Q, { renderer: R, look: r.look, size: 1, layout: S.lay, links: r.links === undefined ? DRAW.links : r.links, name: o.name, basis: o.basis || 'basis/',
+        v.net = NETD.make(Q, { renderer: R, look: r.look, size: 1, layout: S.lay, balls: v.balls, links: r.links === undefined ? DRAW.links : r.links, name: o.name, basis: o.basis || 'basis/',
           pages: pics && !v.big ? i => src.page(i) : null, kindColors: v.kc,
           sharp: P.big && !v.big ? { get: i => v.bigBlob(i) } : null, names: i => v.name(i), labels: { h: DN_LABEL_H / sc, near: DN_LABEL_NEAR / sc } });
       } catch (e) { v.state = 'failed'; v.why = String((e && e.message) || e); return; }
       v.mk = NETVS.mk(r); v.lay = v.net.layoutNow(); v.links = r.links === undefined ? DRAW.links : r.links; v.selW = undefined; v.hov = -1; v.tipI = -1; v.rec = r; v.cardK = '';
       v.fk = ''; v.marksOn = true; v.lw = sc; v.lk = null; v.marksN = 0; v.ar = null; v.mkG = undefined; v.pw = 0; v.mvN = -1; v.ms.marks = 0; v.ms.marksMost = 0; v.ms.prep = 0; v.ms.prepMost = 0;
       apply(false);
+      if (v.bl) { v.net.layoutAt(v.bl[0], v.bl[1], v.bl[2]); v.lay = v.net.layoutNow(); }
       v.net.sharp(dev.pics); v.net.names(dev.names);
       F.mid.add(v.net.group);
       v.state = 'marks';
@@ -6326,7 +6430,7 @@ const NETV = (() => {
       if (v.state === 'prep') {
         const t0 = performance.now();
         if (!v.pw) { let more = false; try { more = v.net.prep(warm); } catch (e) { more = false; } if (!more) v.pw = 1; }
-        else { cardWarm(); v.pw = 0; v.state = 'ready'; changed(); }
+        else { if (CS.hide !== true) cardWarm(); v.pw = 0; v.state = 'ready'; changed(); }
         const t = performance.now() - t0;
         M.prep = Math.round(((M.prep || 0) + t) * 10) / 10; M.prepMost = Math.max(M.prepMost || 0, Math.round(t * 10) / 10);
         return;
@@ -6344,6 +6448,12 @@ const NETV = (() => {
     v.restyle = () => { const r = o.view(); if (v.net && !NETVS.sameLook(v.lk, r)) { v.lk = r; v.net.look(NETVS.lookOf(r)); } };
     v.relabel = () => { v.cardK = ''; if (v.net) { v.net.names(false); v.net.names(dev.names); } };
     v.dev = (k, on) => { if (v.net) { if (k === 'pics') v.net.sharp(on); else v.net.names(on); } };
+    v.blend = (a, b, x) => {
+      if (a === null || a === undefined) { if (v.bl) { v.bl = null; v.lay = -1; v.ar = null; v.rec = null; } return; }
+      const B = v.bl || (v.bl = [0, 0, 0]);
+      B[0] = a | 0; B[1] = b | 0; B[2] = +x || 0;
+      if (v.net) { v.net.layoutAt(B[0], B[1], B[2]); const l = v.net.layoutNow(); if (l !== v.lay) { v.lay = l; fitBox(); } }
+    };
     v.picFor = i => {
       const key = v.key + '|' + i, g = v.gen;
       if (v.pic && v.pic.key === key) return v.pic;
@@ -6518,6 +6628,7 @@ const NETV = (() => {
       cardHeld();
     };
     v.nodeAt = (i, out) => {
+      if (v.net.blending()) { v.net.place(i, out); v.net.inner.updateWorldMatrix(true, false); return out.applyMatrix4(v.net.inner.matrixWorld); }
       const k = 3 * (v.net.layoutNow() * v.P.n + i), pos = v.P.pos;
       v.net.inner.updateWorldMatrix(true, false);
       return out.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(v.net.inner.matrixWorld);
@@ -6537,7 +6648,7 @@ const NETV = (() => {
         if (v.pic && v.pic.state === 'failed') dropPic();
       }
       const same = !!net && v.same, sel = net ? v.sel : null;
-      const showCard = !!net && !!W && (same ? sel.length > 0 : W.n.length > 0) && drawn;
+      const showCard = !!net && !!W && (same ? sel.length > 0 : W.n.length > 0) && drawn && !hideCard();
       if (showCard !== card.visible) { card.visible = showCard; touch(card); }
       if (showCard) {
         if (!card.parent) F.parent.add(card);
@@ -31589,7 +31700,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '371e2fe32827002d';
+const STUDIO_BUILD = '81597b85035d1541';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

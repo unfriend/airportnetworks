@@ -79,7 +79,11 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // xCtl and xOf, which are function declarations: no order between them)
   xOf: 'XDEF', xCtl: 'XDEF', NUM: ['XDEF', 'xCtl', 'xOf'], TOGGLE: ['XDEF', 'xCtl'], xParams: ['XDEF', 'xCtl'], xSet: ['XDEF', 'xOf'],
   setNum: ['NUM', 'xSet', 'syncNums'], syncNums: ['NUM', 'numOf', 'sOf'], xToggle: ['xSet', 'renderAll'], ctlRow: ['NUM', 'TOGGLE', 'xToggle', 'paneWords'],
-  'paneRows~2': ['PANES', 'ctlRow'], 'exploreTargets~2': 'xParams' };
+  'paneRows~2': ['PANES', 'ctlRow'], 'exploreTargets~2': 'xParams',
+  // (V3, 9 December 2026: network stories; a network made from a seed, a network set on the viewer and the Network tab,
+  // each reading the parts below when called)
+  netGen: 'NETK', netSet: ['NETV', 'netView0', 'netEyeP11'], netPrep: ['NETV', 'netGen', 'netView0', 'netPrepRead'],
+  netRows: ['NETVS', 'NUM', 'TOGGLE', 'xOf', 'netPress'], netPress: ['NETVS', 'xSet', 'xOf', 'renderAll'], netSelSetX: ['xSet', 'renderAll'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst' };
@@ -128,6 +132,12 @@ const DECL_HOW = {
   NETG: 'take the part: //#use NETG NETK in engine/e1_head.js, NETG first (NETK is built on it); tools/nets/SPEC.md, "NETG"',
   NETVS: 'take the group: //#use @netview-data in engine/e1_head.js; tools/engine/SPEC.md, "The network viewer"',
   NETD: 'take the group: //#use @netview in engine/e2_scene.js; tools/engine/SPEC.md, "The network viewer"',
+  // (V3: network stories, tools/engine/SPEC.md, "Network stories (V3)")
+  NETK: 'take the group: //#use @netview-data in engine/e1_head.js; tools/nets/SPEC.md',
+  NETV: 'take the group: //#use @netview in engine/e2_scene.js; tools/engine/SPEC.md, "The network viewer"',
+  netGen: 'take the part: //#use netGen in engine/e1_head.js, after @netview-data; tools/nets/SPEC.md, "netGen"',
+  ...Object.fromEntries(['netView0', 'netEyeP11', 'netPrepRead'].map(n => [n, 'take the group: //#use @netset in engine/e2_scene.js, after @netview; tools/engine/SPEC.md, "Network stories (V3)"'])),
+  netPress: 'take the group: //#use @netview-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "Network stories (V3)"',
   // (F3: the standard explore mode, @explore-std, after the story's own)
   TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
@@ -169,6 +179,10 @@ export const STD_PARTS = ['CH', 'NARRATION_SYNC', 'chNarrT', 'storyRun', 'X', 'S
 // a field's slider and switch (NUM, TOGGLE), their setters by hand and readouts, the params (xParams, exploreTargets~2), a
 // room's value within a slider's ends (xOk~2) and the field and toggle rows (ctlRow, paneRows~2)
 export const CTL_PARTS = ['xOf', 'xCtl', 'NUM', 'TOGGLE', 'sOf', 'vOf', 'xSet', 'setNum', 'syncNums', 'xToggle', 'xParams', 'xOk~2', 'ctlRow', 'paneRows~2', 'exploreTargets~2'];
+// (V3, 9 December 2026: tools/engine/SPEC.md, "Network stories (V3)") a network made from a seed (netGen), a network as a set
+// (the group @netset) and the Network tab (the group @netview-pane)
+export const NET_PARTS = ['netGen', 'netView0', 'netEyeP11', 'netSet', 'netPrepRead', 'netPrep', 'NETP', 'NETPD', 'NETNUM', 'netOk', 'netOf', 'netViewX', 'netSelX',
+  'netSelSetX', 'netCardX', 'netPress', 'netRows', 'netSig', 'pickWith~2', 'pickPos~2', 'pickText~2', 'choosePick~2'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -209,7 +223,12 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   Object.fromEntries(STD_PARTS.map(n => [n, 338])),
   // (F4, 8 December 2026: each control described once, CTL_PARTS, above; 341, F4's release (AQ took 340): for another, change it
   // here, then airports' and the templates' needs, which the build refuses below it)
-  Object.fromEntries(CTL_PARTS.map(n => [n, 341])));
+  Object.fromEntries(CTL_PARTS.map(n => [n, 341])),
+  // (V3, 9 December 2026: network stories, NET_PARTS, above; the viewer's balls, layoutAt, fade, blend and card.hide changed
+  // NETVS, NETD and NETV in place, so a story taking them needs V3's release too. 347 until V3's release is known (346 went
+  // to the studio's floor): at the merge, change it here to that release; the network template has no story.json (new.mjs
+  // writes the floor into a new story's), and no published story takes these)
+  Object.fromEntries(NET_PARTS.map(n => [n, 347])), { NETVS: 347, NETV: 347, NETD: 347 });
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -835,6 +854,12 @@ export const ROW_NEEDS = {
   xr: { head: ['head~2'], chips: ['flow', 'paneItems'], ctl: ['flow', 'paneItems', 'paneCtl', 'ctlOf', 'ctlValue', 'sceneCtl'], stats: ['stats'],
     num: ['numRow', 'vSlider', 'NUM', 'numOf', 'sOf', 'vOf', 'setNum'], toggle: ['flow', 'paneItems', 'TOGGLE', 'xToggle'] },
 };
+// (V3, 9 December 2026) the parts whose rows are made as the story runs, so no PANES text holds them (a tab given as a
+// function name, PANES = { net: netRows }): the rows each makes, read as if PANES held them (rowsMade), so the build adds
+// their drawing parts (rowAdds) and checks them (rowParts) as for written rows. netRows (@netview-pane): its head and chips
+// rows, its field rows (a slider, a switch) and its words
+export const ROWS_MADE = { netRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']] };
+const rowsMade = take => Object.keys(ROWS_MADE).filter(n => take.has(n)).flatMap(n => ROWS_MADE[n].map(ks => ({ keys: new Map(ks.map(k => [k, true])) })));
 // (F4) the row keys that only the variant paneRows~2 turns into rows the panes draw: a story with such a row takes that part
 // itself (paneRows, which every story before F4 takes, declares the same name and leaves them undrawn)
 export const ROW_VARIANT = { toggle: 'paneRows~2', field: 'paneRows~2' };
@@ -920,7 +945,7 @@ export function rowAdds(own, files) {
   const text = own.replace(/^\/\/#use .*$/gm, ''), want = [], ctl = xdefCtls(text);
   for (const [side, pane] of [['page', 'renderPane'], ['xr', 'drawPane']]) {
     if (!take.has(pane)) continue;
-    for (const r of paneRowsOf(text)) for (const kind of rowKinds(r, ctl)[side]) want.push(...(ROW_NEEDS[side][kind] || []));
+    for (const r of paneRowsOf(text).concat(rowsMade(take))) for (const kind of rowKinds(r, ctl)[side]) want.push(...(ROW_NEEDS[side][kind] || []));
     for (const kind in ROW_DECL) if (paneHas(text, [kind])) want.push(...[].concat(ROW_DECL[kind][pane] || []));
     if (paneSearch(text)) for (const n of SEARCH_ROW_DECL[pane]) want.push(n, ...[].concat(NEEDS_DECL[n] || []));
   }
@@ -943,7 +968,7 @@ export function rowParts(key, own, files) {
   for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) take.add(n);
   const sides = ['page', 'xr'].filter(s => take.has(s === 'page' ? 'renderPane' : 'drawPane'));
   if (!sides.length) return [];
-  const rows = paneRowsOf(own.replace(/^\/\/#use .*$/gm, ''));
+  const rows = paneRowsOf(own.replace(/^\/\/#use .*$/gm, '')).concat(rowsMade(take));
   if (!rows.length) return [];
   const have = declaredNames(files, own), miss = new Map(), ctl = xdefCtls(own.replace(/^\/\/#use .*$/gm, ''));   // (miss: area or '' -> Map(name -> Set of '<kind> row (side)'))
   for (const r of rows) {
