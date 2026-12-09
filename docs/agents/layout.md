@@ -159,7 +159,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   Wi-Fi, `adb.mjs fleet ...`, SPEC 36). ("The headset bench" in shell.md.)
   v250 (the shorter loop, SPEC 21 to 31): `relay/overlay.mjs` (the overlay: a package's uncommitted files in the relay's
   memory, `--bench-overlay`); `tools/bench/cmd/` (the tool's commands split off: `lib`, `ab`, `budget`, `replay`,
-  `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/hover-read.mjs` (v291: reads the `hover-ab` job and gives its verdict by the slice's rule, SPEC 23.3); `tools/bench/budgets/` (the
+  `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/hover-read.mjs` (v291: reads the `hover-ab` job and gives its verdict by the slice's rule, SPEC 23.3); `tools/bench/camera/` (9 December 2026: the bench scripts of the headset camera check, headset runs part 58, with a `README.md`); `tools/bench/budgets/` (the
   counts baselines a device, `<device>.json`, and its `README.md`; since 7 December 2026 `quest-3.json`, measured on networks-v313 (step 19)). The multiview experiment of 1 December
   2026 (`bench/exp/multiview/`, a test page with a vendored three.js r187, and `tools/bench/multiview-test.mjs`) was
   deleted on 7 December 2026; its Quest numbers and the decision are in `docs/history/multiview-2026-12.md`.

@@ -767,8 +767,8 @@ as `{ i, bytes, sha }` (sha256, the first 12 hex digits), never the text; `bench
 No log line holds the code (4.4).
 
 **The trade-off.** With `--bench-scripts`, anyone holding the relay's password can run anything on a page in bench mode,
-in the owner's home, with the page's own reach (its origin's storage and the relay's password kept there; not the
-passthrough camera, which no page can read). That is why it is a second switch, always behind the password, and never on the main
+in the owner's home, with the page's own reach (its origin's storage and the relay's password kept there; and the headset's cameras, on a headset whose browser has the
+camera allowed for this site: q3u since 9 December 2026, until it is reset in the browser's site settings, `docs/headset-runs-2026-12-08.md` part 58). That is why it is a second switch, always behind the password, and never on the main
 site's relay; turn it on for the test place only while trying probes, and commit a probe once it works.
 
 ## 15. The fixed view (v233)

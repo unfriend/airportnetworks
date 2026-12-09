@@ -374,7 +374,7 @@ Before handing over (or making anything more public), someone has to decide thes
      floor, ceiling, furniture boxes, a rough mesh; the app already asks for it in AR and the robots use it; it does not
      move and needs Space Setup run), live depth from the front cameras on Quest 3 and 3S only (about 320 x 320 a eye,
      0.2 to 5 m, AR only; three.js r128 predates it, so whether it comes to our kind of session is what the test page
-     finds out) and no camera image (so no recognising people). Next, once the test page's report is back:
+     finds out) and no camera image through WebXR (so no recognising people; since 9 December 2026 known that the webcam route gives one after the wearer allows it, without a pose: `docs/headset-runs-2026-12-08.md` part 58). Next, once the test page's report is back:
      (2) occlusion by the room's geometry, **for the whole app** (the owner: "we should do this once for the whole app so
      that also circles etc get ocluded the way they should be"): stories, circles, cards and icons hidden behind real
      walls and furniture, a Settings switch per device, never hiding the menu, the Stories screen or name tags (about 2

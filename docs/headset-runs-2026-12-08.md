@@ -36,6 +36,7 @@ Part 54 is the first system trace on q3x: the aging ovary's chapter 2 and explor
 Part 55 is networks-v355 measured on q3x (the garbage census against v353, the first `net.sel2` A/B), then both Quest 3s side by side (q3x and q3u: the neighbours' links at a real hub, the ovary's cold-open stall traced, q3u's census; plan rows M5 and V5, 15:30 to 16:30 UTC) and the decision behind networks-v356 (`DRAW.sel2` 2,000, released 16:44 UTC).
 Part 56 is the hidden balls of the crowds counted headless (plan row HB, branch `hb-count`; software graphics, no headset; the owner asked for an interactive scene to decide in, not yet built).
 Part 57 reads four unattended runs from the evening of 9 December: the hidden-balls cuts on q3u beside q3x (plan row HB) and the zoom warm-up repeated on q3x (plan row S4; networks-v358, 19:47 to 20:00 UTC).
+Part 58 is the headset camera's picture: refused through WebXR, two cameras through the webcam route (networks-v359, q3u, 22:16 to 22:29 UTC).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -2464,3 +2465,47 @@ the hidden-balls scene in the Quest (the pictures, with a+b1 since networks-v359
 (4) The a+b1 cut is not measured on a headset yet (`bench/plans/hidden.json`, about 9 minutes). Corrections made on
 re-reading: q3u's cell b1 at the edge is 68 to 75 % GPU (61 % is the inside); the p50 lies within 0.1 ms of the mean on the
 100k except b2 at the edge (0.17), and up to 0.69 ms on the 1M.
+
+## 58. The headset camera's picture: refused through WebXR, two cameras through the webcam route (networks-v359, q3u)
+
+The owner asked whether a web page can get the picture of the headset's passthrough camera. Answered by bench script jobs
+(`bench.mjs script`, `tools/bench/SPEC.md` 14) on q3u (`qt3r5nuh`, Quest 3, Quest Browser `OculusBrowser/158.0.0.21.14`,
+Chrome 158.0.8127.42, networks-v359, an AR session on the studio page), 9 December 2026, about 22:16 to 22:29 UTC. Nothing in
+the app changed and no release was made; the scripts are in `tools/bench/camera/`. Nobody wore the headset for parts A and
+B; the owner wore it from part C on.
+
+| Part | Job | What it did | Result |
+|---|---|---|---|
+| A | `20261209-221659-ydzm` | read-only: the functions, the permission | `XRWebGLBinding.prototype.getCameraImage`, `XRCamera`, `XRView.prototype.camera` all present; the permissions policy allows `camera`; the permission read `prompt`; `enumerateDevices` listed one camera without a name (as before any permission) |
+| B, optional | `20261209-221826-70h1`, `20261209-221929-i57a` | the page's `requestSession` wrapped for one ask (in memory only), `camera-access` as an optional feature, the session ended, the adb helper pressed Enter AR | the session started 4.1 s later without it (granted: viewer, plane-detection, layers, webxr, anchors, local, local-floor, hand-tracking, mesh-detection, depth-sensing); `view.camera` null for both eyes in three frames; the permission still `prompt`; no question raised |
+| B, required | `20261209-222024-0k3u`, `20261209-222131-agt6` | the same, as a required feature | refused in 12 ms, `NotSupportedError`, *The specified session configuration is not supported.* The shell's own unchanged ask, sent in the same press, started the usual session in 3.6 s; a Quest's AR ladder was not stepped |
+| C | `20261209-222547-fgtq` | `getUserMedia({ video: true })` | the browser asked the wearer; the owner pressed Allow after 18 s; the permission then read `granted`; two cameras listed, *camera 1, facing back* and *camera 0, facing back* (`facingMode` environment); each 640 x 480 at 30 frames a second by default and up to 1,728 x 1,728 at up to 30; both pictures live (8 x 8 mean of each picture read twice; no picture left the headset) |
+| D | `20261209-222741-oipa` | the camera running while the AR view is on, the headset worn | AR session `visible` throughout; one camera at 1,728 x 1,728: 30.0 video frames a second, the session 107.2 a second before, 106.0 during, 106.6 after (worst frame 11.6, 12.3, 11.8 ms); both cameras at 1,280 x 1,280: 29.8 and 30.1 frames a second, the session 105.3 (worst 13.4 ms); the two pictures differ a little (two view points); VrApi over the job 103.6 fps (lowest 91), GPU 55 %, CPU 44 %, 48 C |
+| E | `20261209-222846-nr39` | at the owner's word, one still of *camera 1* at 1,280 x 1,280, shrunk to a 640 px JPEG (16.6 KB) | returned in the step's answer and shown in the owner's chat; kept in that job's record on the relay (behind the password); not in the repository, not in any md file or the logbook |
+
+When part C's step ended the page had no AR session any more: whether the browser's question took the page out of AR or the
+owner left AR to answer it is not known. The adb helper pressed Enter AR again and the session was back within seconds.
+
+**What it says.**
+
+- Quest Browser 158 has the WebXR camera functions but does not give `camera-access` to a page's AR session: as an optional
+  feature it is left out, as a required one the session is refused. This is the route three.js r187's `getCameraTexture`
+  uses, so moving on from r128 would not give the camera's picture.
+- The webcam route gives it: after the wearer allows it once, a page gets two back-facing cameras, live, at up to 1,728 x
+  1,728 and 30 frames a second, and the AR view kept its rate (about 106 a second, within a worn headset's noise) with
+  one or both running. A video as a texture works on r128, so this route needs no newer three.js (untested in the app).
+- **The permission is now granted** for `https://stories.lab.lbi-netmed.com` in q3u's browser. Until it is reset there (the
+  Quest Browser's site settings for that site: Camera), any page of the test site, and so any bench script sent by someone
+  holding the relay's password while `--bench-scripts` is on and the page is in bench mode, can read both cameras of that
+  headset without a further question. Whether the owner has reset it is not known at the time of writing.
+
+**What it does not show.**
+
+- Part D is a worn headset, not a bench measurement: the session's rate before was already below 120.
+- The video was only decoded, never uploaded to a texture or drawn: the cost of showing the picture in a scene is
+  unmeasured.
+- This route gives no pose and no lens data for the camera, so placing the picture exactly in the room would need a
+  calibration of our own.
+- Not checked: a browser flag that enables `camera-access`, a later browser version, q3x or a Quest 2, whether the question
+  raised by part C takes a wearer out of AR.
+- The picture of part E was looked at by the owner only.

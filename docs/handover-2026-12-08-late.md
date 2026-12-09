@@ -672,3 +672,10 @@ S5 restarted (stopped unbuilt); the logbook posts for v357, v358, v359 and these
 **22:05.** The logbook posts for 9 December are in (pushed to the test relay): v357 (the zoom starter), v358 (its warm-up and
 the hidden-balls scene), v359 (the cut a+b1), the hidden balls on both Quest 3s and the zoom repeat on q3x, with four
 frame-time charts and the headless picture sheet of before, a, b1 and a+b1. Nothing about the logbook is left open.
+
+**22:30.** Can a web page get the picture of the headset's passthrough camera? Checked on q3u by bench scripts (nothing in the
+app changed, no release). Through WebXR (`camera-access`) no: Quest Browser 158 has the functions, but `view.camera` stays
+null as an optional feature and a required one is refused in 12 ms. Through the webcam route (`getUserMedia`) yes: after the
+wearer pressed Allow, two cameras (640 x 480 by default, up to 1,728 x 1,728), 30 frames a second while the AR view ran at
+about 106, no pose. **The camera permission for the test site is now granted in q3u's browser** until the owner resets it
+(site settings, Camera). Written up as part 58 of `docs/headset-runs-2026-12-08.md`; the scripts are in `tools/bench/camera/`.

@@ -21,11 +21,11 @@
   - 643: Moved by anyone (1.1 KB)
   - 655: Cubes with a key (0.9 KB)
   - 666: Cubes that switch cubes (4.7 KB)
-- 709: Screens, paintings and the room scan (17.2 KB)
+- 709: Screens, paintings and the room scan (17.5 KB)
   - 711: Screens: video and audio players (6.4 KB)
   - 758: Link cards (4.3 KB)
   - 798: Paintings: drawing in the air (4.3 KB)
-  - 832: The room scan (2.2 KB)
+  - 832: The room scan (2.4 KB)
 - 859: Showing by kind of session, and cubes that change and start things (13.3 KB)
   - 861: AR or VR only (1.2 KB)
   - 875: Trigger cubes that change textures (4.0 KB)
@@ -834,7 +834,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 - **The room scan** (`engine/e6p_scan.js`, `tools/studio/README.md` "The
   room scan, and scanning rooms and objects"). A web page on a Quest gets only Space Setup's scan: WebXR's
   `mesh-detection` and `plane-detection`, which every AR session asks for. That is shape only, coarse, with no colour: the
-  browser gives no camera image with a known pose, and WebXR `camera-access` is refused (checked November 2026).
+  browser gives no camera image with a known pose, and WebXR `camera-access` is refused (checked November 2026, and again on 9 December 2026 on Quest Browser 158: refused at once as a required feature; the webcam route, `getUserMedia`, gives two cameras once the wearer allows it, without a pose: `docs/headset-runs-2026-12-08.md` part 58).
   - **Where:** the Add pane, page and headset, in AR with editing on; elsewhere a faint line says where.
   - **Scan the room:** `initiateRoomCapture`, once a session.
   - **Save the room as a model:**
