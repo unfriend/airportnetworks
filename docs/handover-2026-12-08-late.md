@@ -300,3 +300,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   does what it says; it does not by itself remove a missed frame at these loads. Also: `datanet` (`dfpn`), `memes-top`
   (`jhnz`) and `netballs` (`wn0f`) done on q3x; `studio-edit` (`v2rg`) failed on a picture step's 35 s time-out (the
   relay's picture path, as part 34's), sent again as `20261209-041439-fgrd`; `memes` (`xl59`) running.
+- 04:16: the aging ovary's explore stall started (what is left of row M2b, run `wf_d11e8d5c-83a`, script
+  `ovary-explore-stall-traced-and-fixed-wf_d11e8d5c-83a.js`): a Sonnet agent samples the heap and traces on q3u
+  (`<scratchpad>/m2c/`), an Opus builder on branch `m2c-ovary` (`.claude/worktrees/m2c-ovary`, from c306d7ea) inside
+  `packages/ovary`, review, fix round.
