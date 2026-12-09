@@ -601,3 +601,9 @@ warm-up (workflow `wf_733a5428-de5`, branch `zoom-warm`).
 for the Draw lab's new state. Pushed after q3x's hidden-balls run (workflow `wf_3d39211a-deb`) so the push does not drop it.
 Next: the zoom starter on both Quest 3s again (the overlay recipe of 18:15) to see the hitches gone; the owner's choice in the
 hidden-balls scene (notes); then HB's build into the shared parts, S5, AD.
+
+**19:45.** The hidden-balls scene's bench plan on q3x (jobs `20261209-190946-wbha`, `-ext5`, v357, checked by a second agent):
+b2 rejected, c costs more than it saves outside and helps only at the 100k's edge, b1 the largest GPU drop on the 100k and the
+cell, a the largest saving on the 1M (inside 18.6 to 10.0 ms) but its inside picture there is unverified. Numbers in the plan's
+HB row. The owner's look decides a against b1 (or both); a combined a+b1 cut is not in the scene yet. Raw files
+`scratchpad/hbbench/`. Running: the zoom warm-up checked on both Quest 3s (`wf_92b9ac55-7b9`; no push while its overlay is up).
