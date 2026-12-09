@@ -1,20 +1,20 @@
 {
-  "version": "networks-v351",
+  "version": "networks-v352",
   "date": "2026-12-09",
   "new": [
-    "For people who write stories: a cell as a standard. Shared parts draw a cell (its membrane, nucleus with pores, the endoplasmic reticulum, Golgi, mitochondria, lysosomes, endosomes, peroxisomes and the cytoskeleton) and place proteins by their documented location, one list a story writes.",
-    "Proteins can move between places over story time, through a nuclear pore and round the nucleus, and every moment can be jumped to.",
-    "A new cell story starts from its own starter: new.mjs <key> --cell writes four short chapters (the membrane, the rooms, 26 proteins in their places, NF-kB moving into the nucleus) and a Cell tab that shows one place, the membranes, the move and the chosen protein.",
-    "Pointing at a protein names it, pressing selects it, and a shared room sees the same selection.",
-    "No existing story changed; each keeps its own cell for now."
+    "For people who write stories: proteins as a standard. Shared parts show a protein at three distances, as a few balls far away, as its surface in the middle and as one ball a residue close up, with a soft fade between them.",
+    "A crowd of proteins packed into a cube, each kind in its share, drawn at the distance each molecule is from your eye; one protein can stand alone in the middle and each of its chains can be lit.",
+    "A new protein story starts from its own starter: new.mjs <key> --protein writes four short chapters (ubiquitin from far to near, a crowd of 600 molecules of four kinds, tubulin's two chains, then explore) and a Protein tab.",
+    "Pointing at a molecule names it, pressing selects it and rings it, and a shared room sees the same selection.",
+    "No existing story changed; each keeps its own proteins for now."
   ],
   "test": [
-    "Every existing story's build unchanged byte for byte (31 builds), the cell parts' own test (71 checks: the two cells' numbers to the last bit, seeking, placements, moves, the pick), the starters' test (171) and a cell story made, built and loaded with its panels painted.",
-    "The review's two medium findings fixed before the release: the mitochondria's stripes, and a pick label that redrew while pointing steadily."
+    "Every existing story's build unchanged byte for byte (31 builds), the protein parts' own test (66 checks: the cell story's crowd packed again to the last bit, seeking, the fades, the pick, the ring), the starters' test (216) and a protein story made, built and loaded with its panels painted.",
+    "The review's medium finding fixed before the release: pointing at the crowd now costs almost nothing and is not worked out again while nothing moves."
   ],
   "untested": [
-    "A cell story's frame time in a headset, close to and inside the membrane, and with thousands of proteins.",
-    "The Cell tab and the protein pick with a real controller, and the close view near the membrane.",
-    "The cell's sound cues (unheard)."
+    "A protein story's frame time in a headset, alone, in the crowd and inside it, and while pointing at it.",
+    "The Protein tab, pressing a molecule with a hand and how the selection ring looks inside the crowd.",
+    "The protein story's sound cues (unheard)."
   ]
 }
