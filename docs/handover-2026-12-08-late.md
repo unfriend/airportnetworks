@@ -364,3 +364,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   `bliss-xp` copy (about 2.8 ms over the example) and editing (about 2.5 ms); people and hand lines 0.4 to 0.6 ms; no room
   code worth cutting. Left for later: the scene's own draws (merge or cull static items), a fresh `bliss-xp` on the relay
   (the owner's call), and a profile inside a room (`bench.js` refuses script steps in a shared room).
+- **05:31** Started run `wf_d7af2ad1-ac4` on q3x (measuring only, no code): the meme set's near node x4 rows at two scene
+  heights (row V1c: is the 12.4 to 13 ms since v346 the scene's height, as the top look in part 33), then the aging
+  ovary's explore held about 150 s with every frame logged and adb traces over it (row M2b: catch the 50 ms frame and name
+  its work; the Stories cards' warming counters read before and after, the one lead); each reading checked against the job
+  reports by a second agent. Scratch folder `m2v/`.
