@@ -412,3 +412,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   builds); test-protein 66 of 66, test-groups 143 of 143, test-new 216 of 216 on a stamped copy; scan, release, toc and arch
   current. Logbook post 197. Next: a protein story from the starter measured on q3x the same way as the cell (an overlay of
   `hello` from a scratch worktree, `.claude/worktrees/protbench`); no push while it holds.
+- **09:22** Two runs started. `wf_8ef05a04-c15` measures a protein story from the starter on q3x (worktree `protbench`,
+  `hello` replaced by `new.mjs hello --protein`, overlaid for bench pages only: whole, the protein alone at three looks and the
+  fade, the crowd at three views and at 600, 1,500 and 3,000 molecules, pointing and a selection if a bench step can; overlay
+  cleared at the end). `wf_f45b6b2c-e95` is the owner's md-file check (no new builds): eight areas of reference docs each
+  checked against the code at v352 and fixed by one agent, then verified by another; the plan, this page and the headset
+  runs read for findings, which the main conversation applies. Nothing is pushed until the overlay is cleared.
