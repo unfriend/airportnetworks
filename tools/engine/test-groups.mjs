@@ -63,11 +63,13 @@ ok(on.join(' ') === [...xr.slice(0, zi + 1), 'xrOn', ...xr.slice(zi + 1)].join('
 ok(groupNames('panel').length === 21 && groupNames('audio').length === 26, '@panel 21 parts, @audio 26');
 ok(groupNames('chapters').join(' ') === 'chapterSections chapterItems' && groupNames('init').join(' ') === 'initStart initKeys initPlay', '@chapters 2 parts (e3_story), @init 3 (e7_app), in order');
 ok(groupNames('netview-data').join(' ') === 'NETG NETK NETVS' && groupNames('netview').join(' ') === 'DRAW LABELD NETD NETV', '@netview-data 3 parts (e1_head), @netview 4 (e2_scene), in order (V1)');
-// (F3: the standard story and explore mode; the order is the one the program needs as it starts: CH before
-// NARRATION_SYNC before T_END and chNarrT, xFirst before X)
+// (F3: the standard story and explore mode; the order is the one the program needs as it starts: CH before C, the
+// narration's timing before T_END and chNarrT, xFirst before X. F6: the narration's timing is the timeline file's,
+// tlNarration, in place of F3's NARRATION_SYNC, the story's own clock)
 const std = groupNames('story-std'), xstd = groupNames('explore-std'), at = (a, n) => a.indexOf(n);
 ok(std.length === 64 && groupNames('story-end').join(' ') === 'chapterSections chapterItems cam storyRun' && xstd.length === 74, '@story-std 64 parts, @story-end 4 (@chapters, cam, storyRun), @explore-std 74 (F3; 61 before F4\'s controls)', [std.length, xstd.length]);
-ok(at(std, 'tlChapters') < at(std, 'CH') && at(std, 'CH') < at(std, 'NARRATION_SYNC') && at(std, 'NARRATION_SYNC') < at(std, 'T_END') && at(std, 'T_END') < at(std, 'chNarrT') && at(std, 'CH') < at(std, 'C')
+ok(std.includes('tlNarration') && !std.includes('NARRATION_SYNC'), '@story-std takes the narration\'s timing from the timeline file (tlNarration), not the clock of its own (F6)', std.join(' '));
+ok(at(std, 'tlChapters') < at(std, 'CH') && at(std, 'CH') < at(std, 'tlNarration') && at(std, 'tlNarration') < at(std, 'T_END') && at(std, 'T_END') < at(std, 'chNarrT') && at(std, 'CH') < at(std, 'C')
   && at(xstd, 'XKEYS') < at(xstd, 'X') && at(xstd, 'xFirst') < at(xstd, 'X')
   && at(xstd, 'xCtl') < at(xstd, 'NUM') && at(xstd, 'xOf') < at(xstd, 'NUM') && at(xstd, 'xCtl') < at(xstd, 'TOGGLE') && at(xstd, 'xCtl') < at(xstd, 'xParams'), '@story-std and @explore-std in the order the program reads them as it starts (F4: xOf and xCtl before NUM, TOGGLE and xParams)');
 ok(Object.values(GROUPS).every(g => fs.existsSync(path.join(HERE, g.area + '.js'))), 'each group\'s area has a parts file');
@@ -77,7 +79,7 @@ const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', x
   chapters: '241cc2a841403a1c', init: 'bd66631faa55f55b',
   'globe-look': 'ce73297e7d7b43fa', globe: '82c3b5764444ccd3', globecam: 'a6b7ca18d2c5a57e', 'globe-orbit': 'f3c6f5fe7d3bd162',
   'netview-data': '4e4005c179e89f3b', netview: '0107ee456fc9b3a5',
-  'story-std': 'd72e8c3c9fa98878', 'story-end': '88e5c7665e7913d9', 'explore-std': 'e619177edc6f65c5' };
+  'story-std': 'cfb2f3344f4e000d', 'story-end': '88e5c7665e7913d9', 'explore-std': 'e619177edc6f65c5' };
 ok(Object.keys(PINNED).join(' ') === Object.keys(GROUPS).join(' '), 'every group pinned', Object.keys(GROUPS).join(' '));
 for (const g of Object.keys(GROUPS)) {
   const h = crypto.createHash('sha256').update(resolve('//#use @' + g, GROUPS[g].area).text).digest('hex').slice(0, 16);

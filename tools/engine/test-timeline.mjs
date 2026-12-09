@@ -21,7 +21,9 @@
 //   a pair, times that do not rise, an end of a chapter the file lacks); narrationWrite replaces the sync and ends of a
 //   copy of airports' file (its about and the rest kept), writes a two-language ends whole (the later of each chapter's, a
 //   silent chapter left out), refuses a bad table and a file with no narration; and the
-//   build's line read back is what the part tlNarration makes NARRATION_SYNC and NARRATION_ENDS of;
+//   build's line read back is what the part tlNarration makes NARRATION_SYNC and NARRATION_ENDS of; (F6) a last pair that
+//   is not the last chapter's end a fault, saying the pair to write; both templates' files hold the narration, the story's
+//   own clock, in the one form; narrationWrite's dry run writes nothing, and narrationLines gives its narration's lines;
 // - bake: the differences printed (moved, added, removed) and nothing written by --dry; --check says not yet, then, once
 //   baked (the copy's from now the story's old print), holds, and a bake again writes nothing; the file written in its one
 //   form with the copy's events and the file's own notes; a copy's layout.json, its arrangement or its timeline read; from
@@ -35,7 +37,7 @@ import path from 'path';
 import http from 'http';
 import { spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { FILE, KINDS, norm, check, checkNarration, storyFaults, fp, read, pasteText, extract, format, narrationWrite } from './timeline.mjs';
+import { FILE, KINDS, norm, check, checkNarration, storyFaults, fp, read, pasteText, extract, format, narrationWrite, narrationLines } from './timeline.mjs';
 import { parts } from './parts.mjs';
 import vm from 'vm';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
@@ -150,6 +152,19 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
     && nf.some(m => /^narration\.ends\.nochapter: no chapter/.test(m)) && nf.some(m => /^narration\.ends\.nodes: a time of 0 or more/.test(m)) && nf.length === 8, 'checkNarration: each fault named', J(nf));
   ok(J(checkNarration({ sync: [[0, 0]] })) === J(['narration.sync: [[recording s, story s], ...], at least two pairs']) && checkNarration([]).length === 1, 'checkNarration: one pair, or no object, refused');
   ok(check(Object.assign({}, AD, { narration: { sync: [[0, 0], [1, 1]], ends: { nope: 1 } } })).some(m => /narration\.ends\.nope: no chapter nope/.test(m)), 'check: a file\'s narration checked against its chapters');
+  // (F6: the last pair is the story's end: T_END is its recording time, so a sync that ends before or after the last
+  // chapter's end cuts the story short or runs it on; within 0.01 s, as narrate.mjs and pace.mjs round their pairs)
+  const lastB = AD.chapters[AD.chapters.length - 1].b, short = check(Object.assign({}, AD, { narration: { sync: [[0, 0], [100, 100]], ends: {} } }));
+  ok(short.length === 1 && short[0] === `narration.sync ends at story 100 s, the last chapter (outro) at ${lastB} s: the last pair is the story's end (with no recording yet, the story's own clock: [[0, 0], [${lastB}, ${lastB}]]; node tools/voice/narrate.mjs <key> writes a voice's pairs, node tools/pace.mjs <url> --write <key> a reading pace's)`,
+    'check: a narration whose last pair is not the last chapter\'s end is a fault, saying the pair to write', J(short));
+  ok(check(Object.assign({}, AD, { narration: { sync: [[0, 0], [300, lastB + 5]] } })).length === 1 && !check(Object.assign({}, AD, { narration: { sync: [[0, 0], [300, lastB + 0.004]] } })).length,
+    'check: a last pair past the end a fault too; one within 0.01 s none');
+  // (the templates hold the narration from the start, the story's own clock, in the one form: F6)
+  for (const t of ['template', 'template-globe']) {
+    const tr = read(path.join(ROOT, 'tools', 'packages', t)), tn = tr && tr.data.narration, tb = tr && tr.data.chapters[tr.data.chapters.length - 1].b;
+    ok(tr && !check(tr.data).length && format(tr.data) === tr.text && J(tn.sync) === J([[0, 0], [tb, tb]]) && J(tn.ends) === '{}' && /narrate\.mjs <key>/.test(tn.about),
+      `the ${t}'s timeline.json holds the narration, the story's own clock ([[0, 0], [${tb}, ${tb}]], no ends), in the one form`, tr && J(tn));
+  }
   // narrationWrite, into a copy of airports' file
   const wd = path.join(TMP, 'narr'); fs.mkdirSync(wd);
   fs.copyFileSync(path.join(ASRC0, FILE), path.join(wd, FILE));
@@ -159,6 +174,10 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
     && J(back.ev) === J(AD.ev) && J(back.chapters) === J(AD.chapters) && back.about === AD.about && fp(back) === fp(AD), 'narrationWrite: the sync and ends replaced, the about and the rest of the file kept (the same print)');
   narrationWrite(wd, N.sync);
   ok(J(read(wd).data.narration.ends) === J({ title: 18 }), 'narrationWrite: ends left as they were when not given');
+  // (dry: the text it would write, nothing written; narrationLines its narration's lines, as narrate.mjs --dry prints them)
+  const pre = fs.readFileSync(path.join(wd, FILE), 'utf8'), dry = narrationWrite(wd, ns, { title: 19 }, true), nl = narrationLines(dry);
+  ok(fs.readFileSync(path.join(wd, FILE), 'utf8') === pre && dry !== pre && nl[0] === '  "narration": {' && nl[nl.length - 1] === '  },' && nl.some(l => l === '    "ends": { "title": 19 }') && J(narrationLines(pre)) !== J(nl) && !narrationLines(H.text).length,
+    'narrationWrite dry: the text it would write, nothing written; narrationLines: its narration\'s lines (none in a file without one)', nl.join('\n'));
   // (ends as narrate.mjs hands them over for a story in two languages: each chapter's the later of its languages, in the
   // chapters' order, a chapter where neither speaks left out; the whole object replaces the old, as NARRATION_ENDS's line)
   const byLang = { en: {}, de: {} }, two = {};

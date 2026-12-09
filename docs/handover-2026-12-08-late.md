@@ -1,6 +1,6 @@
-# Handover, 8 December 2026, night: `dev` at networks-v339, wave 2d and the automatic-quality fix building
+# Handover, 8 and 9 December 2026, night: `dev` at networks-v344, every branch of the night merged, the headset runs next
 
-Rewritten at about 23:00 UTC on 8 December 2026, at the owner's word ("make sure to write the plan and each completed step
+Rewritten at about 23:45 UTC on 8 December 2026, at the owner's word ("make sure to write the plan and each completed step
 into the md files and the dev logbook just in case we run out of tokens here"). The first version, at 21:35, was written
 when the owner warned of the five-hour usage limit; its state (v337, wave 2c) is in git history. The running order is still
 `docs/plan-2026-12-08.md`; this page says where each row stands and how to pick up what is in flight. Each step that
@@ -10,7 +10,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## Where things stand
 
-- `dev` is **networks-v339** (`FORMAT` `networks-75`); `main` stays at **v331** for the event on 14 December until the
+- `dev` is **networks-v344** (`FORMAT` `networks-75`) since 00:15 on 9 December; `main` stays at **v331** for the event on 14 December until the
   owner says. Everything committed on `dev` is pushed.
 - This evening's releases:
   - v335: the data network's look, several headsets over adb, `//#extend`.
@@ -21,6 +21,12 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
     sets in `build.mjs`, `PART_FLOOR` 338; airports moved onto them, its panels and headset values unchanged).
   - v339: the viewer used with editing off (V2: anyone moves a data network and changes its view, a shared node card, a
     card of your own on `HOST.menuPage`, FORMAT 75, floor 339 for `NETVS` and `NETV`).
+  - v340: automatic quality steps down only for a heavy scene, not for one hitch (AQ).
+  - v341: each control described once in `XDEF` (F4, `PART_FLOOR` 341; the brief said 340).
+  - v342: several bench headsets in one bench room, `run together` (L4, SPEC 37).
+  - v343: the circle move takes screens, link cards and data networks (SM); the viewer tells the studio of every move,
+    the top look explained, not yet measured (V1b).
+  - v344: narration as data in both templates (F6).
 - Tools: `tools/logbook/chart.mjs` draws frame-time charts for the logbook from bench jobs, one command each, no tokens
   (`steps`, `gpu`, `whole`; README "Charts"; its test `tools/logbook/test-chart.mjs` is in `test-own`).
 - Headset runs written up in `docs/headset-runs-2026-12-08.md`:
@@ -48,7 +54,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 - The black rectangle on the Quest 2 Stories screen (19:31 on v335) is not there on v337 (logbook post of 21:12). Its
   cause was never found.
 
-## In flight at 23:00
+## In flight at 23:45 (the rows since then: the last section)
 
 Two workflows of this session run in the background. Their scripts, with every brief, are in the session's folder
 `/root/.claude/projects/-home-user-airportnetworks/<session>/workflows/scripts/`, as long as this machine lives. Each
@@ -60,18 +66,18 @@ build is one Opus builder, one Sonnet review and one Opus fix round given every 
    give `PART_FLOOR`s of F4 340, F6 341, L4 342 and SM 343; these are renumbered at the merge to the release each one
    actually gets. No row of the wave should bump `FORMAT`; if one must, it takes `networks-76` and says why.
    - **F4, each control described once in `XDEF`** (`num`, `toggle`, `param`, the `toggle` row kind; airports' route
-     slider onto it). Branch `fw-ctl`; built, commit `effed70a`; in review and fix at 23:00.
+     slider onto it). Branch `fw-ctl`; built, commit `effed70a`; in review and fix at 23:45.
    - **L4, rooms with several real headsets on the bench** (one job puts two or more bench headsets into one bench room;
      one acts, the others check; SPEC section 37). Branch `ev-multi`; two commits, the newest `9c68e208`; in review or
-     fix at 23:00. Once merged, its `together` plan runs on q3x and q3u first, then on all four headsets.
+     fix at 23:45. Once merged, its `together` plan runs on q3x and q3u first, then on all four headsets.
    - **F6, narration as data in both templates**, proven end to end with a synthetic voice on a scratch copy. Branch
-     `fw-nar`; the builder was writing at 23:00 (13 files changed, no commit yet).
+     `fw-nar`; the builder was writing at 23:45 (13 files changed, no commit yet).
    - **SM, *Move the scene to this circle* moves screens, link cards and data networks too.** Branch `st-move`; not begun
-     at 23:00 (the worktree exists; at most three builders run at once on this machine's four cores).
+     at 23:45 (the worktree exists; at most three builders run at once on this machine's four cores).
 2. **The automatic-quality fix, then the viewer's top look** (run `wf_4a0e666a-c40`, script
    `automatic-quality-hitches-and-viewer-top-look-wf_4a0e666a-c40.js`), based on `dev` at v339.
    - **AQ, automatic quality steps down only for a heavy scene, not for one hitch** (`index.html`, the block "Automatic
-     quality (v145"; a shell release). Branch `fix-aq`; built, commit `3f8e5533`; in review and fix at 23:00. Once
+     quality (v145"; a shell release). Branch `fix-aq`; built, commit `3f8e5533`; in review and fix at 23:45. Once
      released, part 29's plan runs again on q3x: `node tools/bench/bench.mjs run <file> --hs q3x`, where the file is
      `/tmp/claude-0/s/480176727735/scratchpad/q3xdef/dev-defaults.json` on this machine, or else a copy of
      `bench/plans/dev.json` with its `with` set to {occl off, auto true, hz 90, fps false, fov auto} (part 29's job ids
@@ -119,22 +125,27 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 ## Done since 21:35, as it happened
 
 - 21:56: wave 2d started (F4, L4, F6, SM).
-- 22:00: v338 released (F3).
+- 21:54: v338 released (F3).
 - 22:10 to 22:20: parts 28 to 30 written, and the logbook charts tool merged.
 - 22:24: the AQ and V1b workflow started.
-- 22:35: v339 released (V2).
-- 22:50: part 31 written (V2 on q3x), the logbook's v339 posts with two charts, and q3u back in bench mode.
-- 23:50, the branches: `fw-ctl` (F4) built, reviewed, fixed (`82c7c54e`); `ev-multi` (L4) the same (`b62591d6`; its SPEC
+- 22:23: v339 released (V2).
+- 22:47: part 31 written (V2 on q3x), the logbook's v339 posts with two charts, and q3u back in bench mode.
+- 23:45, the branches: `fw-ctl` (F4) built, reviewed, fixed (`82c7c54e`); `ev-multi` (L4) the same (`b62591d6`; its SPEC
   section 37 is on the branch until merged); `st-move` (SM) the same (`187f2dd5`); `fix-aq` (AQ) the same (`71532b19`);
   `fw-nar` (F6) built and reviewed (`90b91b82`), its fix round running; `nv-v1b` (V1b) built and reviewed (`17f857d2`),
   its fix round running. Trust `git log --oneline dev..<branch>` and `git status` over this list: a later line may be
   missing if the session stopped.
-- 23:55: **v340 released** (AQ, automatic quality: a hitch is not a slow scene; merge of `fix-aq`). Next: part 29's plan
+- 23:50: **v340 released** (AQ, automatic quality: a hitch is not a slow scene; merge of `fix-aq`). Next: part 29's plan
   again on q3x.
-- 00:15 (9 December): the AQ and V1b workflow finished (V1b fixed). **v341 released** (F4, each control described once;
+- 23:53: the AQ and V1b workflow finished (V1b fixed). **v341 released** (F4, each control described once;
   its floor renumbered 340 to 341 at the merge). Next: L4, then SM with V1b, then F6 when its fix round is in; the AQ
   measurement on q3x after those releases, so no push cuts it.
-- 00:30: **v342 released** (L4, several bench headsets in one room, `run together`, SPEC 37). Next: SM with V1b.
-- 00:50: wave 2d's workflow finished (F6 fixed too). **v343 released** (SM, the circle move takes every kind; V1b, the
+- 23:56: **v342 released** (L4, several bench headsets in one room, `run together`, SPEC 37). Next: SM with V1b.
+- 00:01 (9 December): wave 2d's workflow finished (F6 fixed too). **v343 released** (SM, the circle move takes every kind; V1b, the
   lost touch; the top look explained, its plan `bench/plans/memes-top.json`). Next: F6 as v344, then the headset runs:
   AQ (part 29's plan on q3x), F4 (airports), L4 (`run together --hs q3x,q3u`), V1b (`memes-top`).
+- 00:20: **v344 released** (F6, narration as data in both templates). Wave 2d and V1b are all in; every worktree
+  branch of the night is merged. One red result from the merge of F4 and F6: `tools/packages/test-check.mjs`'s browser
+  part, `check.mjs --load` on its slider package (a template story with F4's slider and switch) times out at 180 s in
+  the page (`page.waitForFunction`); each passed alone, every story's `main.js` is unchanged. A fix workflow takes it
+  (branch `fix-f4f6`). Next: the headset runs, then wave 2e (V3).

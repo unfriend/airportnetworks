@@ -29072,22 +29072,51 @@ const tlPlain = s => {
   return o.replace(/<[^>]*>/g, ' ').replace(/\\(['"`])/g, '$1').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'')
     .replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([,.;:!?%])/g, '$1').trim();
 };
-function tlSay(text) {
-  const out = new Map(), T = String(text);
+function tlSay(text, names) {
+  const out = new Map(), seen = new Set(), T = String(text);
   for (const m of T.matchAll(/<([a-zA-Z][\w-]*)\b([^<>]*?)\sdata-line="([\w.-]+)"([^<>]*)>/g)) {
     const name = m[3], attrs = m[2] + ' ' + m[4], say = /\sdata-say="([^"]*)"/.exec(' ' + attrs);
+    seen.add(name);
     if (out.has(name) || /\bclass="[^"]*\bcredits\b/.test(attrs)) continue;
     let w = say ? say[1] : '';
     if (!say) { const from = m.index + m[0].length, end = tlEnd(T, from, m[1]); w = end < 0 ? '' : T.slice(from, end).replace(/<(button|svg|script|style)\b[\s\S]*?<\/\1>/gi, ' '); }
     w = tlPlain(w);
     if (/[\p{L}]/u.test(w)) out.set(name, w);
   }
+  for (const name of names || []) if (!seen.has(name)) { const w = tlArgs(T, name, names); if (w) out.set(name, w); }
   return out;
+}
+function tlArgs(T, name, names) {
+  for (const q of ['\'', '"']) {
+    for (let i = T.indexOf(q + name + q); i >= 0; i = T.indexOf(q + name + q, i + 1)) {
+      let o = -1;
+      for (let j = i - 1, d = 0; j >= 0 && i - j < 4000; j--) {
+        const ch = T[j];
+        if (ch === ')' || ch === ']' || ch === '}') d++;
+        else if (ch === '(' || ch === '[' || ch === '{') { if (d) d--; else { if (ch !== '{') o = j; break; } }
+      }
+      if (o < 0) continue;
+      const words = [];
+      for (let j = o + 1, d = 0; j < T.length; j++) {
+        const ch = T[j];
+        if (ch === '\'' || ch === '"' || ch === '`') {
+          const s = j;
+          if (ch === '`') { for (j++; j < T.length && T[j] !== '`'; j++) { if (T[j] === '\\') j++; else if (T[j] === '$' && T[j + 1] === '{') j = tlSkip(T, j); } }
+          else for (j++; j < T.length && T[j] !== ch; j++) if (T[j] === '\\') j++;
+          const v = T.slice(s + 1, j), w = d || v === name || names.includes(v) || /^#[0-9a-f]{3,8}$/i.test(v) ? '' : tlPlain(v);
+          if (/[\p{L}]/u.test(w)) words.push(w);
+        } else if (ch === '(' || ch === '[' || ch === '{') d++;
+        else if ((ch === ')' || ch === ']' || ch === '}') && !d--) break;
+      }
+      if (words.length) return words.join(' ');
+    }
+  }
+  return '';
 }
 function tlVoice(T, text) {
   const N = T.narration;
-  if (!N || !Array.isArray(N.sync) || N.sync.length < 2) return [];
-  const W = N.sync, E = N.ends || {}, C = T.chapters, say = tlSay(text);
+  if (!N || !Array.isArray(N.sync) || N.sync.length < 2 || !N.ends || !Object.keys(N.ends).length) return [];
+  const W = N.sync, E = N.ends, C = T.chapters, say = tlSay(text, [...new Set(tlNorm(T.ev).ev.filter(e => e.what === 'line').map(e => e.line))]);
   const st = r => { for (let i = 1; i < W.length; i++) if (r <= W[i][0]) { const [n0, o0] = W[i - 1], [n1, o1] = W[i]; return o0 + (o1 - o0) * (r - n0) / (n1 - n0); } return W[W.length - 1][1] + (r - W[W.length - 1][0]); };
   const chOf = t => C.find((c, i) => t >= c.a && (t < c.b || i === C.length - 1)) || C[0];
   const L = tlNorm(T.ev).ev.filter(e => e.what === 'line' && say.has(e.line)).map(e => ({ t: e.t, line: e.line, words: say.get(e.line), ch: chOf(e.t) }));
@@ -31560,7 +31589,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '8e80ea96397af3fe';
+const STUDIO_BUILD = '371e2fe32827002d';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

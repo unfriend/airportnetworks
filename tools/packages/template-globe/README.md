@@ -17,7 +17,8 @@ The template for a story whose scene is the Earth: `tools/packages/template/` wi
   `//#use @globe-look` and `//#use globeSet globePrep`.
 - `timeline.json`: a two-chapter story on the globe as data: the camera on its views (`cam` events, `"view": "europe"`,
   `spin` in degrees of longitude), a label on a place by name (`"at": "vienna"`, one of `GLOBE.places`) and one by number
-  (`"at": "35.7_139.7"`), a sound from a place, and the panel's lines (`line` events), the legend's among them.
+  (`"at": "35.7_139.7"`), a sound from a place, and the panel's lines (`line` events), the legend's among them; and the
+  narration's timing (`narration`, F6: the story's own clock until `node tools/voice/narrate.mjs <key>` writes a voice's).
 - `engine/e3_story.js`: its words (the count of places from the data, `FACTS.places`), each line named for the data, the labels fading as their place turns behind the
   globe (`labelFade`), and a legend in the panel (`legendHTML`, each line's time the data's: `[colour, words,
   'places.vienna']`).

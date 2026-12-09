@@ -6,6 +6,14 @@
     { "key": "grow", "name": "Grow", "a": 20, "b": 40 }
   ],
   "start": { "orb_grow": 0, "orb_spread": 0 },
+  "narration": {
+    "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs <key> writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
+    "sync": [
+      [0, 0],
+      [40, 40]
+    ],
+    "ends": {}
+  },
   "ev": [
     { "t": 0, "on": "camera", "what": "cam", "set": "orb", "view": "default", "spin": -20 },
     { "t": 0.2, "on": "orb", "what": "show", "dur": 1.8 },

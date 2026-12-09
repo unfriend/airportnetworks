@@ -28,6 +28,11 @@ for (const s of list) {
     let file = '';
     try { file = HOST.cur.peek('AUD && AUD.url') || ''; } catch (e) { /* not kept */ }
     const lines = {};
+    // (F6: a panel line the timeline's data times, data-line, has an empty data-at and the story's own time, ST.items;
+    // one no event times never shows and is left out)
+    const timed = new Map();
+    try { for (const it of HOST.cur.peek('typeof ST === "object" && ST && Array.isArray(ST.items) ? ST.items : []')) for (const x of it.els || []) if (x && x.el) timed.set(x.el, x.at - it.ch.a); } catch (e) { /* none */ }
+    const atOf = el => (el.dataset.line && timed.has(el) ? timed.get(el) : +el.dataset.at || 0);
     for (const sec of document.querySelectorAll('section.ch')) {
       // each run of text under the same nearest data-at element is one line, timed from the chapter's start
       const L = [], walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
@@ -40,7 +45,7 @@ for (const s of list) {
         const at = p.closest('[data-at]'), cue = at && sec.contains(at) ? at : sec;
         // a line's own spoken words (data-say on its cue element; empty: not read), as the voice and the subtitles take it
         if (cue !== sec && cue.hasAttribute('data-say')) {
-          if (!(last && last.cue === cue)) { last = { cue, at: +cue.dataset.at || 0, text: cue.dataset.say || ' ' }; L.push(last); }
+          if (!(last && last.cue === cue)) { last = { cue, at: atOf(cue), text: cue.dataset.say || ' ' }; L.push(last); }
           last.p = p; continue;
         }
         // a bold name run straight into its text ('<b>Mucosa</b>the lining') gets a colon between (a bold that starts
@@ -51,12 +56,14 @@ for (const s of list) {
           const li = !b && last.p !== p && !!p.closest('li') && !!last.p.closest('li') && p.closest('li') !== last.p.closest('li') && !/[,.;:!?]\s*$/.test(last.text);
           const cap = !b && !li && last.p !== p && p.tagName === 'SMALL' && /^[\p{L}\p{N}(]/u.test(txt) && /[\p{L}\p{N})%]$/u.test(last.text);
           last.text += (b ? (/^\s*\d/.test(last.p.textContent) && !/·/.test(last.p.textContent) ? ' ' : ': ') : li ? ', ' : cap ? ' ' : '') + txt;
-        } else { last = { cue, at: cue === sec ? 0 : +cue.dataset.at || 0, text: txt }; L.push(last); }
+        } else { last = { cue, at: cue === sec ? 0 : atOf(cue), text: txt }; L.push(last); }
         last.p = p;
       }
-      lines[sec.dataset.ch] = L.map(l => ({ at: l.at, text: l.text.replace(/\s+/g, ' ').trim() })).filter(l => l.text);
+      lines[sec.dataset.ch] = L.map(l => ({ at: l.at, text: l.text.replace(/\s+/g, ' ').trim() })).filter(l => l.text && isFinite(l.at));
     }
-    return { CH, sync, file, lines };
+    // (a data-line no timed element holds, ST.items unread: read at its chapter's start, said below rather than silently)
+    const lost = [...document.querySelectorAll('section.ch [data-line]')].filter(el => !timed.has(el)).length;
+    return { CH, sync, file, lines, lost };
   });
   // a story in two languages (LANGS, setLang): its words in each, the first as the script, the others beside it
   const langs = await page.evaluate(() => HOST.cur.peek('typeof LANGS !== "undefined" ? LANGS : null'));
@@ -72,6 +79,8 @@ for (const s of list) {
     await page.evaluate(l => HOST.cur.peek(`setLang('${l}', false)`), was);
     d.langs = langs;
   }
+  const lost = Math.max(d.lost, ...Object.values(d.other || {}).map(x => x.lost));
+  if (lost) console.warn(`${s.key}: ${lost} panel line(s) the timeline times (data-line) not among the story's timed elements (ST.items not read): each at its chapter's start here`);
   docs.push(Object.assign(s, d));
   console.log('read', s.key, d.CH.length, 'chapters');
 }

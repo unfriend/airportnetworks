@@ -9,6 +9,9 @@
 //   writes SET_ORDER from SETS since F3, so main.js has it and the engine files do not), the data as <KEY>_DATA read as
 //   FACTS; main.js built, the build's --check passing, the index written and current
 //   (scan.mjs --root --check), its own test-data.mjs passing, check.mjs without --load ok with its FILL IN warnings;
+//   (F6) its timeline holding the narration's timing, the story's own clock, which main.js takes (tlNarration, through
+//   @story-std) and its TIMELINE holds; the build refusing chapters that end after the narration's last pair and a
+//   timeline without the narration, each saying what to write;
 // - from the globe template (--globe --set world): the same, no earth left, the globe's places the data's;
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
 //   built and listed (the set's name is never a name the code binds; the review of F5);
@@ -87,6 +90,32 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   ok(b.code === 0 && !/needs/.test(b.out), `${key}: a plain build says nothing on needs (new.mjs wrote the floor)`, b.out);
   b = node([path.join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', R, '--check']);
   ok(b.code === 0, `${key}: the index is current (scan.mjs --root --check)`, b.out);
+  // (F6: the narration's timing is the timeline's data from the start, the story's own clock until a voice is written
+  // there; the group @story-std reads it, tlNarration, and the build pastes it into TIMELINE)
+  {
+    const tl = JSON.parse(T('timeline.json')), n = tl.narration || {};
+    ok(JSON.stringify(n.sync) === '[[0,0],[40,40]]' && JSON.stringify(n.ends) === '{}' && n.about.includes(`node tools/voice/narrate.mjs ${key} writes`) && !/<key>/.test(T('timeline.json')),
+      `${key}: its timeline holds the narration's timing, the story's own clock ([[0, 0], [40, 40]], no ends), its words naming the story's key`, JSON.stringify(n));
+    const tlm = /^const TIMELINE = (\{.*\});$/m.exec(M), uses = [...M.matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/));
+    ok(tlm && JSON.stringify(JSON.parse(tlm[1]).narration) === '{"sync":[[0,0],[40,40]],"ends":{}}' && uses.includes('tlNarration') && !uses.includes('NARRATION_SYNC') && !/^const NARRATION_(SYNC|ENDS)/m.test(T('engine/e3_story.js')),
+      `${key}: main.js takes tlNarration (the group @story-std) and its TIMELINE holds the narration; e3_story.js no table`);
+    // the build refuses a narration whose last pair is not the story's end (the chapters lengthened, the pairs not), and a
+    // timeline without one, saying what to write; the file put back as it was
+    const file = path.join(src, 'timeline.json'), was = T('timeline.json');
+    const longer = JSON.parse(was); longer.chapters[longer.chapters.length - 1].b = 50;
+    fs.writeFileSync(file, JSON.stringify(longer));
+    let f = node([path.join(src, 'build.mjs'), '--root', ROOT]);
+    ok(f.code !== 0 && /narration\.sync ends at story 40 s, the last chapter \(\w+\) at 50 s: the last pair is the story's end \(with no recording yet, the story's own clock: \[\[0, 0\], \[50, 50\]\]/.test(f.out),
+      `${key}: the build refuses chapters that end after the narration's last pair, saying the pair to write`, f.out);
+    const none = JSON.parse(was); delete none.narration;
+    fs.writeFileSync(file, JSON.stringify(none));
+    f = node([path.join(src, 'build.mjs'), '--root', ROOT]);
+    ok(f.code !== 0 && /src\/timeline\.json holds none: write its "narration" between "start" and "ev", "narration": \{ "sync": \[\[0, 0\], \[40, 40\]\], "ends": \{\} \}/.test(f.out),
+      `${key}: the build refuses a timeline without the narration, saying what to write`, f.out);
+    fs.writeFileSync(file, was);
+    f = node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']);
+    ok(f.code === 0 && T('timeline.json') === was, `${key}: the file put back, the build current again`, f.out);
+  }
   b = node([path.join(src, 'test-data.mjs')]);
   ok(b.code === 0 && /^(\d+) of \1 checks passed$/m.test(b.out), `${key}: its own test-data.mjs passes`, b.out);
   b = node([path.join(here, 'check.mjs'), pkg]);

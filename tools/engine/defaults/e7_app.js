@@ -1,7 +1,8 @@
 //#use AUD
 // ------------------------------------------------------------- narration --
-// Captions only, unless the package has a recording, audio/narration.mp3 (NARRATION_SYNC in e3_story.js matches the
-// story to it): it plays once the index lists it, and without one no request for it is made.
+// Captions only, unless the package has a recording, audio/narration.mp3 (the narration's timing matches the story to it:
+// src/timeline.json's narration since F6, which tools/voice/narrate.mjs writes with the recording; NARRATION_SYNC in
+// e3_story.js before): it plays once the index lists it, and without one no request for it is made.
 //#use narrationFile hasNarration audioInit~2
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep

@@ -1,6 +1,7 @@
 // Narrates a story with a synthetic voice (Kokoro-82M through kokoro-onnx; for German, Piper; see README.md) and fits
 // the story to it. The story's words are read from the running story as tools/narration.mjs reads them (each data-at
-// cue's text in each chapter, with its story time), made ready for speech (say.json), spoken line by line (kokoro.py or
+// cue's text in each chapter, with its story time; a line the timeline's data times, data-line, at the time its event gives,
+// the story's own: F6), made ready for speech (say.json), spoken line by line (kokoro.py or
 // piper.py, cached by text, so a re-run only speaks what changed) and laid out on a timeline built from the audio:
 //   - a stretch of the story between two spoken lines (or a chapter's start or end) lasts in the recording the longer
 //     of 1.1 times its story time (as tools/pace.mjs paces a story, so the animation is never rushed) and its line's
@@ -15,8 +16,9 @@
 // It writes NARRATION_SYNC (recording time -> story time) and NARRATION_ENDS (where each chapter's words end in the
 // recording; in two languages the later of the two) into the story's source (packages/<key>/src/engine/e3_story.js, then
 // rebuilds; every story since December 2026, never a built main.js; a story whose src/timeline.json holds its narration,
-// the airports pilot since 7 December 2026, gets them as data there instead, its sync and ends: tools/engine/SPEC.md, "The
-// narration as data") and the recordings (mono, 44.1 kHz, 64 kbps, loudness -16 LUFS).
+// the airports pilot since 7 December 2026 and every story made from a template since F6, 8 December 2026, gets them as
+// data there instead, its sync and ends: tools/engine/SPEC.md, "The narration as data") and the recordings (mono, 44.1
+// kHz, 64 kbps, loudness -16 LUFS).
 // Usage: serve the folder, then node tools/voice/narrate.mjs <key> [base-url] [options]
 //   --lines        print what is read (and what is left out) and stop; --phonemes adds what espeak-ng makes of it
 //   --only de      with --lines or --phonemes: one language of a story in two
@@ -37,7 +39,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stories as storiesOf } from '../stories.mjs';
-import { read as readTimeline, narrationWrite } from '../engine/timeline.mjs';
+import { read as readTimeline, narrationWrite, narrationLines } from '../engine/timeline.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const args = process.argv.slice(2);
@@ -68,6 +70,10 @@ const srcOf = k => { const s = S(k); return s && s.src && fs.existsSync(path.joi
 const dataOf = k => { const s = S(k), d = s && s.src ? path.join(ROOT, s.src) : null, r = d && readTimeline(d); return r && r.data.narration ? d : null; };
 const r2 = x => Math.round(x * 100) / 100;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+// (a story whose narration is data: its file read once, before any voice is spoken, a fault in it said in the check's own
+// words rather than a stack: the chapters changed and the narration's last pair not, say, which its build refuses too)
+let DATA = null;
+try { DATA = dataOf(key); } catch (e) { console.error(`${key}: ${e.message}\n(write the narration as it says, build the story, and run this again: the chapters read here are the served page's)`); process.exit(1); }
 if (key === 'airports' && !flag('dry') && !flag('lines') && !flag('phonemes')) { console.error(`The airports story has a human recording (${S('airports').narration()}): use --dry --out FILE to try a voice on it.`); process.exit(1); }
 
 // ------------------------------------------------------------------ read the story's words, as tools/narration.mjs does
@@ -84,10 +90,15 @@ await page.waitForFunction(k => HOST.curKey === k && HOST.cur && !HOST.busy && d
 const readStory = () => page.evaluate(skip => {
   const CH = HOST.cur.peek('CH').map(c => ({ key: c.key, name: c.name, a: c.a, b: c.b }));
   const lines = [], cues = [];
+  // (F6: a panel line the timeline's data times, data-line="<name>", carries an empty data-at, its time the story's own:
+  // its chapter's timed elements, ST.items, as tlLines and tlBuild set them; Infinity when no event times it, never shown)
+  const timed = new Map();
+  try { for (const it of HOST.cur.peek('typeof ST === "object" && ST && Array.isArray(ST.items) ? ST.items : []')) for (const x of it.els || []) if (x && x.el) timed.set(x.el, x.at - it.ch.a); } catch (e) { /* none */ }
+  const atOf = el => (el.dataset.line && timed.has(el) ? timed.get(el) : +el.dataset.at || 0);
   for (const sec of document.querySelectorAll('section.ch')) {
     const c = CH.find(c => c.key === sec.dataset.ch);
     if (!c) continue;
-    for (const el of sec.querySelectorAll('[data-at]')) cues.push(c.a + (+el.dataset.at || 0)); // every cue, words or not
+    for (const el of sec.querySelectorAll('[data-at]')) cues.push(c.a + atOf(el)); // every cue, words or not
     const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
     let last = null;
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -100,7 +111,7 @@ const readStory = () => page.evaluate(skip => {
       // start, '0 steps'; empty, the line is not read)
       if (cue !== sec && cue.hasAttribute('data-say')) {
         if (!(last && last.cue === cue)) {
-          last = { cue, ch: c.key, at: +cue.dataset.at || 0, text: cue.dataset.say || ' ', title: !!cue.closest('h1, h2, h3'), small: !!(skip && cue.closest(skip)) };
+          last = { cue, ch: c.key, at: atOf(cue), text: cue.dataset.say || ' ', title: !!cue.closest('h1, h2, h3'), small: !!(skip && cue.closest(skip)) };
           lines.push(last);
         }
         last.p = p;
@@ -116,7 +127,7 @@ const readStory = () => page.evaluate(skip => {
         const cap = !b && !li && last.p !== p && p.tagName === 'SMALL' && /^[\p{L}\p{N}(]/u.test(txt) && /[\p{L}\p{N})%]$/u.test(last.text);
         last.text += b ? (/^\s*\d/.test(last.p.textContent) && !/·/.test(last.p.textContent) ? ' ' : ': ') + txt : li ? ', ' + txt : cap ? ' ' + txt : txt;
       } else {
-        last = { cue, ch: c.key, at: cue === sec ? 0 : +cue.dataset.at || 0, text: txt,
+        last = { cue, ch: c.key, at: cue === sec ? 0 : atOf(cue), text: txt,
           title: !!p.closest('h1, h2, h3'), small: !!(skip && p.closest(skip)) };
         lines.push(last);
       }
@@ -126,7 +137,9 @@ const readStory = () => page.evaluate(skip => {
   let sync = null, ends = null;
   try { sync = HOST.cur.peek('NARRATION_SYNC'); } catch (e) { /* none */ }
   try { ends = HOST.cur.peek('typeof NARRATION_ENDS === "object" ? NARRATION_ENDS : null'); } catch (e) { /* none */ }
-  return { CH, cues, sync, ends, lines: lines.map(l => ({ ch: l.ch, at: l.at, text: l.text.replace(/\s+/g, ' ').trim(), title: l.title, small: l.small })).filter(l => l.text) };
+  // (a data-line no timed element holds, ST.items unread: read at its chapter's start, said below rather than silently)
+  const lost = [...document.querySelectorAll('section.ch [data-line]')].filter(el => !timed.has(el)).length;
+  return { CH, cues, sync, ends, lost, lines: lines.map(l => ({ ch: l.ch, at: l.at, text: l.text.replace(/\s+/g, ' ').trim(), title: l.title, small: l.small })).filter(l => l.text) };
 }, SKIP);
 // a story in two languages (LANGS, setLang): its words in each, then put back as it was; the first is the main one
 const LANGS = await page.evaluate(() => HOST.cur.peek('typeof LANGS !== "undefined" ? LANGS : null'));
@@ -138,6 +151,8 @@ else {
   await page.evaluate(l => HOST.cur.peek(`setLang('${l}', false)`), was);
 }
 await browser.close();
+const lost = Math.max(...langs.map(l => stories[l].lost));
+if (lost) console.warn(`${key}: ${lost} panel line(s) the timeline times (data-line) not among the story's timed elements (ST.items not read): each at its chapter's start here`);
 const story = stories[langs[0]], { CH } = story, END = CH[CH.length - 1].b, multi = langs.length > 1;
 for (const l of langs) if (stories[l].CH.some((c, i) => c.key !== CH[i].key || c.a !== CH[i].a || c.b !== CH[i].b)) throw new Error(`${key}: the chapters differ in ${l}`);
 const names = Object.fromEntries(langs.map(l => [l, Object.fromEntries(stories[l].CH.map(c => [c.key, c.name]))]));
@@ -197,6 +212,7 @@ for (const lg of langs) {
     const out = [];
     for (const l of ls) {
       if (l.small) { left[lg].push(l); continue; }
+      if (!isFinite(l.s)) { console.warn(`${key}${multi ? ` (${lg})` : ''}: "${l.text.slice(0, 40)}" never shows (no event of src/timeline.json times its panel line); not read`); left[lg].push(l); continue; }
       if (l.s >= c.b - 0.05) { console.warn(`${key}${multi ? ` (${lg})` : ''}: "${l.text.slice(0, 40)}" at ${r2(l.s)} is after its chapter's end; not read`); left[lg].push(l); continue; }
       const p = out[out.length - 1];
       // a line that carries on the one before ('A glimpse into the future' / 'of network medicine') is read with it
@@ -214,7 +230,7 @@ for (const lg of langs) {
 }
 const words = ls => ls.reduce((n, l) => n + l.say.split(/\s+/).length, 0);
 for (const l of langs) console.log(`\n${key}${multi ? ` (${l})` : ''}: ${read[l].length} lines read, ${left[l].length} left out (${SKIP}), ${words(read[l])} words`);
-const pr = (l, w) => console.log(`  ${mmss(l.s)} ${String(r2(l.s)).padStart(6)}${l.title ? ' [title]' : '        '} ${w}`);
+const pr = (l, w) => console.log(`  ${isFinite(l.s) ? `${mmss(l.s)} ${String(r2(l.s)).padStart(6)}` : ' never      '}${l.title ? ' [title]' : '        '} ${w}`);
 if (flag('lines') || flag('phonemes')) {
   const shown = langs.filter(l => !opt('only') || l === opt('only')), ph = {};
   if (flag('phonemes')) for (const l of shown) ph[l] = JSON.parse(execFileSync(PY, [ENGINE[V[l].engine], 'phonemes', ...V[l].ph], { input: JSON.stringify(read[l].map(x => x.say)), maxBuffer: 1 << 26 }).toString());
@@ -313,7 +329,17 @@ for (const c of CH) {
 }
 const table = `const NARRATION_SYNC = [\n${rows.join('\n')}\n];`;
 const endsLine = `const NARRATION_ENDS = { ${Object.entries(ends).map(([k, v]) => `${/^[a-z_$][\w$]*$/i.test(k) ? k : JSON.stringify(k)}: ${v}`).join(', ')} };`;
-console.log(`\n${table}\n${endsLine}\n`);
+// (a story whose narration is data: what src/timeline.json's narration becomes, its about kept, checked as the build checks
+// it, so a --dry run shows the change to the file before the real one; a fault stops here, the file as it was, said in the
+// check's own words rather than a stack: a file whose chapters changed since the page served was built, say)
+if (DATA) {
+  let text = '';
+  try { text = narrationWrite(DATA, knots, ends, true); } catch (e) {
+    console.error(`\n${key}: ${e.message}\n(the chapters read here are the served page's: after a change to them, write the narration's last pair as the build asks, build, and run this again)`);
+    process.exit(1);
+  }
+  console.log(`\n${path.relative(ROOT, path.join(DATA, 'timeline.json'))}, its narration as it will be written:\n${narrationLines(text).join('\n')}\n`);
+} else console.log(`\n${table}\n${endsLine}\n`);
 console.log(`| Chapter | Starts | Words end${multi ? ` (${langs.join(', ')})` : ''} | Slideshow stop | Words |\n| --- | --- | --- | --- | --- |`);
 for (const x of report) {
   const e = x.end === undefined ? '-' : multi ? langs.map(lg => endsBy[lg][x.c.key] === undefined ? '-' : endsBy[lg][x.c.key]).join(', ') : x.end;
@@ -356,16 +382,16 @@ if (flag('dry')) { fs.rmSync(tmp, { recursive: true, force: true }); process.exi
 
 // ------------------------------------------------------------------ into the app
 for (const lg of langs) { fs.mkdirSync(path.dirname(path.join(ROOT, fileOf(key, lg))), { recursive: true }); fs.copyFileSync(made[lg], path.join(ROOT, fileOf(key, lg))); console.log('wrote', fileOf(key, lg)); }
-if (dataOf(key)) {
+if (DATA) {
   // (the narration as data: src/timeline.json's narration, its sync and ends replaced, its about and the rest of the file
   // kept, in the file's one form)
-  narrationWrite(dataOf(key), knots, ends);
-  console.log('wrote', path.relative(ROOT, path.join(dataOf(key), 'timeline.json')), '(its narration: sync and ends)');
+  narrationWrite(DATA, knots, ends);
+  console.log('wrote', path.relative(ROOT, path.join(DATA, 'timeline.json')), '(its narration: sync and ends)');
 } else {
   const f = path.join(ROOT, srcOf(key));
   let src = fs.readFileSync(f, 'utf8');
   const re = /const NARRATION_SYNC = \[(\n[\s\S]*?\n|[^\n]*)\];/;   // (the table, or a package template's one line)
-  if (!re.test(src)) throw new Error(`${srcOf(key)}: no NARRATION_SYNC table found`);
+  if (!re.test(src)) throw new Error(`${srcOf(key)}: no NARRATION_SYNC table found${/^\/\/#use @story-std\b/m.test(src) ? ' (a story on the group @story-std keeps its narration\'s timing in src/timeline.json since F6: write its "narration": { "sync": [[0, 0], [its end, its end]], "ends": {} } there, build it, and run this again; tools/engine/SPEC.md, "The narration as data")' : ''}`);
   src = src.replace(re, table);
   if (/const NARRATION_ENDS = \{[^\n]*\};/.test(src)) src = src.replace(/const NARRATION_ENDS = \{[^\n]*\};/, endsLine);
   else src = src.replace(table, `${table}\n// where each chapter's words end in the recording${multi ? 's' : ''} (seconds by chapter key${multi ? '; the later of its languages' : ''}): the slideshow lets the voice finish there\n${endsLine}`);
@@ -376,5 +402,6 @@ if (dataOf(key)) {
 if (S(key) && S(key).build) execFileSync(process.execPath, [path.join(ROOT, S(key).build)], { stdio: 'inherit', cwd: ROOT });
 if (PKG(key)) execFileSync(process.execPath, [path.join(ROOT, 'tools/packages/scan.mjs')], { stdio: 'inherit', cwd: ROOT });
 fs.rmSync(tmp, { recursive: true, force: true });
-console.log(`\nNow: len in packages/${key}/story.json (Story ${mmss(T_END)}), the chapter times in docs/narration-timings.txt, VERSION in sw.js,
-then node tools/smoke.mjs and node tools/audio.mjs, node tools/voice/check.mjs ${key}${multi ? langs.slice(1).map(l => ` (and --lang ${l})`).join('') : ''}, and node tools/narration.mjs (docs/narration.md).`);
+// (a package changes without a release: no VERSION; a story of the app's own list, docs/narration-timings.txt has its times)
+console.log(`\nNow: len in packages/${key}/story.json (Story ${mmss(T_END)})${PKG(key) ? '' : ', the chapter times in docs/narration-timings.txt, VERSION in sw.js'},
+then node tools/voice/check.mjs ${key}${multi ? langs.slice(1).map(l => ` (and --lang ${l})`).join('') : ''}, node tools/smoke.mjs and node tools/audio.mjs, and node tools/narration.mjs (docs/narration.md)${PKG(key) ? '; the chapter times in docs/narration-timings.txt for a story of the app\'s own' : ''}.`);

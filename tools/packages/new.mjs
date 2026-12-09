@@ -106,7 +106,8 @@ const rename = t => {
 const say = (t, from, to) => (t.includes(from) ? t.split(from).join(to) : t);
 const copyLine = `Copy tools/packages/${GLOBE ? 'template-globe' : 'template'} to packages/&lt;key&gt;/src and make it yours.`;
 out.set('src/build.mjs', rename(read('build.mjs')));
-out.set('src/timeline.json', rename(read('timeline.json')));
+// (the file's words name the story's tools with <key>: the story's own key there, F6)
+out.set('src/timeline.json', rename(read('timeline.json')).split('<key>').join(key));
 for (const f of fs.readdirSync(path.join(TPL, 'engine')).sort()) {
   let t = rename(read('engine/' + f));
   t = say(t, copyLine, `Its sources are packages/${key}/src: make them yours.`);
@@ -150,7 +151,7 @@ quick start. Rewrite this file as the story grows: what it shows, its sets and w
 | --- | --- |
 | \`sets/data.js\` | the story's data and every number it quotes, \`${DATA}\` (its \`facts\` are \`FACTS\` in the text): a file that is not a set, first in \`build.mjs\`'s \`SETS\` |
 | \`sets/${set}.js\` | the first set, \`SETS.${set}\`: what the story draws (its params start \`${set}_\`); more sets go beside it, each listed once, in \`build.mjs\`'s \`SETS\`, in the order the story shows them (the build writes \`SET_ORDER\` from it) |
-| \`timeline.json\` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues |
+| \`timeline.json\` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues; and the narration's timing (\`narration\`: the story's own clock until \`node tools/voice/narrate.mjs ${key}\` writes a synthetic voice's there, with \`audio/narration.mp3\`; its last pair is the last chapter's end, so it moves with that end: the build refuses the story until it does and prints the pair) |
 | \`engine/e3_story.js\` | \`NARROW\`, \`FACTS\`, each chapter's text (its lines named for the timeline); the rest is shared, \`//#use @story-std\` |
 | \`engine/e4_explore.js\` | explore mode: the scenes, tabs and panes (\`PANES\`), the shared state (\`XDEF\`, \`COLLAB_V\`); the rest is shared, \`//#use @explore-std\` (with \`exploreMore\`, \`tabPicked\` and picking of your own) |
 ${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
@@ -165,6 +166,7 @@ node packages/${key}/src/build.mjs && node tools/packages/scan.mjs   # after eve
 node packages/${key}/src/test-data.mjs                               # the data's own test
 node tools/packages/check.mjs packages/${key} --load                 # the rules, then the story in a page and the headset's panel
 node tools/engine/shot.mjs ${key} ${set} --t 3                          # one set in a picture
+node tools/voice/narrate.mjs ${key} --lines                          # what a synthetic voice would read (the folder served first: tools/voice/README.md)
 \`\`\`
 `);
 const facts = GLOBE

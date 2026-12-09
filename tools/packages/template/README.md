@@ -73,7 +73,8 @@ cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, 
   `TIMELINE`: each chapter's key, name, start and end (`chapters`), the params' values at 0 (`start`), and the events in
   story seconds: a set shown or hidden (`show`, `hide`), a param eased or keyed (`ramp`, `key`, `jump`), a camera
   waypoint on a set's named view (`cam`), a story label (`label`), a panel line coming in (`line`) and a sound effect
-  (`cue`). Retime it in the studio's lane view on a copy of the story and bake it back (`node tools/engine/bake.mjs
+  (`cue`), and the narration's timing (`narration`, F6: the story's own clock, `[[0, 0], [40, 40]]`, until
+  `node tools/voice/narrate.mjs <key>` writes a synthetic voice's; its last pair moves with the last chapter's end). Retime it in the studio's lane view on a copy of the story and bake it back (`node tools/engine/bake.mjs
   <key>`), or edit it here; `bake.mjs` writes it in its one form (a chapter and an event a line).
 - `engine/e3_story.js` (content only since 8 December 2026, F3): `//#use @story-std` first (the chapters from the data,
   the params, views, camera, labels and the timeline: `tools/engine/SPEC.md`, "The standard story and explore mode"),
@@ -131,8 +132,8 @@ X, nothing loaded from another origin: everything the package loads goes through
 (`HOST.pkgUrl`). A set's `update` depends only on its params and the time; numbers shown are computed, not typed in,
 wherever possible. It warns (and refuses nothing) on dice or a moving clock in an update, an allocation or a walk every
 frame, a timer `dispose()` does not clear and a clock in a panel's signature (`AUTHORING.md`, section 8). Narration: none by default; `audio/narration.mp3` in the package is played once the index lists it
-(the default `e7_app.js`), with its timing as the timeline's data (`tools/engine/SPEC.md`, "The narration as data": `//#use
-tlNarration` before `//#use @story-std -NARRATION_SYNC` in `e3_story.js`).
+(the default `e7_app.js`), with its timing as the timeline's data (`tools/engine/SPEC.md`, "The narration as data": the
+file's `narration`, which `@story-std` reads through `tlNarration` since F6, 8 December 2026).
 
 Frame time in a headset (8.33 ms at 120 Hz) has its own rules and a checklist: `tools/packages/SPEC.md`, "Frame time in a headset".
 

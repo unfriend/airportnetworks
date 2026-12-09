@@ -11,7 +11,7 @@ the shared state a story describes once, `PANES` and `XDEF`, with the build's ch
 "Taking another story's sets: uses"), and the search box with its suggestions and the headset's keyboard (slice P1-8,
 step 15; "Search"), and a story's chapters and timed changes as data, retimed in the studio's lane view on a copy and baked
 back by `tools/engine/bake.mjs` (slice P1-9, step 16; "The timeline as data"), the narration's timing beside it, airports
-only (7 December 2026; "The narration as data"), the globe parts: a globe, its camera, labels pinned to a set's point
+(7 December 2026) and both templates (F6, 8 December 2026; "The narration as data"), the globe parts: a globe, its camera, labels pinned to a set's point
 and a legend, which airports, pass and the exposome take (7 December 2026; "The globe parts"), and the record each story's
 build keeps of its program and the parts it takes, `src/program.json`, which shows in git which stories a change to a
 shared part reaches (7 December 2026; "The part-reach record"), and the network viewer moved out of the studio into
@@ -1613,8 +1613,10 @@ legend's lines read from its `TIMELINE`) pass.
 
 The owner (7 December 2026): "do as much of it now but only change it for the airports story for now". A story on the
 timeline as data can keep its narration's timing beside its chapters and events, in `src/timeline.json`, instead of the
-two tables `NARRATION_SYNC` and `NARRATION_ENDS` in its `engine/e3_story.js`. airports is the only story that does; every
-other story keeps its tables in code, and its build is the same as before (`all.mjs --check`).
+two tables `NARRATION_SYNC` and `NARRATION_ENDS` in its `engine/e3_story.js`. airports is the only story of the app's that
+does; every other story keeps its tables in code, and its build is the same as before (`all.mjs --check`). Since F6 (8
+December 2026) both templates do too, so every story made from one starts with its narration as data ("The templates'
+narration (F6)", below).
 
 ### The data: `narration` in `src/timeline.json`
 
@@ -1659,22 +1661,25 @@ other story keeps its tables in code, and its build is the same as before (`all.
   story the tables in code, as before.
 - `node tools/pace.mjs <url> --write <key>`: the same for the pace's pairs (`sync` only; `ends` stay as they are).
 - airports' own times are a person's recording: neither tool is run on it (no Kokoro, no new render for the pilot). So
-  the data path is tested only on a copy of airports' file (`test-timeline.mjs`: `narrationWrite`, a two-language `ends`
-  as `narrate.mjs` hands it over); neither tool has written a story's file this way end to end. The first story with a
-  synthetic voice that moves its narration into the data (hello or the template, when the pilot goes on) runs
-  `narrate.mjs` in a scratch copy of the app first (`--dry` stops before the writing) and reads the diff of its
-  `src/timeline.json` before the real run; a story in two languages likewise (its `ends` the later of the two).
+  at the pilot the data path was tested only on a copy of airports' file (`test-timeline.mjs`: `narrationWrite`, a
+  two-language `ends` as `narrate.mjs` hands it over). Since F6 it is proven end to end on a story made from the template
+  with a real Kokoro render (below, "The templates' narration (F6)"). A story that moves its narration into the data
+  still runs `narrate.mjs --dry` first, which prints the file's `narration` as it will be written (`narrationLines`) and
+  writes nothing; a story in two languages likewise (its `ends` the later of the two).
 
 ### The studio's lane: the spoken lines (read only)
 
 A copy's *Timing* (`tools/studio/engine/e7i_timing.js`, `e7h_seqview.js`) shows, for a story whose timeline holds the
-narration, a lane *Voice (read only)* pinned above the event lanes (the view one lane taller for it; the event lanes past
+narration with a voice laid out (its `ends` written: airports', or a synthetic voice's; F6: a story on its own clock or a
+reading pace has none and shows no lane, nothing being spoken), a lane *Voice (read only)* pinned above the event lanes (the view one lane taller for it; the event lanes past
 its height scroll beneath it: Shift and the wheel, or the wheel over their names): a block a spoken line, from its panel
 line's time in the story's own events to the next spoken line of its chapter, the chapter's last to where its words end
 (`ends`, taken to story time through `sync` as `storyT` takes it, at least 0.5 s; a chapter with no end: its end). Its
 words are the line's `data-say`, else the line's own text (markup, buttons and `${...}` left out, read past braces in its
-strings and templates nested in it; `data-say=""` and a line with no letter are silent; `.credits` left out), cut to the
-block's width as measured. They are the words `narrate.mjs` would read, not a transcript: a human recording such as
+strings and templates nested in it; `data-say=""` and a line with no letter are silent; `.credits` left out; F6: a line
+whose `data-line` a helper writes, `data-line="${line}"` as the templates' `step(...)` and `legendHTML`, by its name
+among a call's or an array's quoted arguments, the words its other quoted arguments, `tlArgs`), cut to the block's width
+as measured. They are the words `narrate.mjs` would read, not a transcript: a human recording such as
 airports' says them its own way, and the lane's name says *the panel's words*. It is the story's own voice, so a drag of
 a panel line in the copy moves the event and leaves the voice where the recording has it: the lane shows where a retimed
 line now falls against the words. No hit, no drag, no Undo; *Save* never writes it. `seqViewState().voice` and
@@ -1703,6 +1708,78 @@ stamp does not differ):
   `packages/airports/src/test-globe.mjs` (its pins read the file's narration; `main.js` names `tlNarration` and holds no
   table).
 - The build's refusals tried in scratch copies (the part missing, the part without the data, `needs` 320).
+
+### The templates' narration (F6, 8 December 2026)
+
+`docs/plan-2026-12-08.md`, row F6: narration as data in both templates, proven end to end with a synthetic voice on a
+scratch copy. Tools and templates only: no shared part's text changed, so `engine.js` is the same (`pack.mjs --check`), no
+`PART_FLOOR`, no shell release, no `FORMAT`; every story's `main.js` and `src/program.json` are byte for byte the same
+(`all.mjs --check`: no story of the app takes `@story-std`).
+
+- **The group.** `@story-std` (`tools/engine/groups.mjs`) takes `tlNarration` where F3 put `NARRATION_SYNC` (the story's
+  own clock), still 64 parts, in the order the program needs (`CH`, then `tlNarration`, before `T_END` and `chNarrT`;
+  pinned in `test-groups.mjs`). A story made from a template states nothing for it: `//#use @story-std` reads the
+  timeline file's narration. The part `NARRATION_SYNC` stays in `engine.js` for a story built from the template between
+  338 and F6, whose `main.js` names it (its next build asks for the narration, below). Its comment there still names the
+  F3 way, to change with the next change of `e3_story.js` that is released: `engine.js` runs only when it matches the
+  `MODS_FP` that `tools/release.mjs` stamps into `index.html`, so a comment's change alone there stops every story until a
+  release. `defaults/e7_app.js`'s comment (only in a story made from a template from now on, no built file) says where a
+  recording's timing lives since F6.
+- **The data.** Both templates' `timeline.json` hold `"narration": { "about": ..., "sync": [[0, 0], [40, 40]], "ends": {} }`
+  between `start` and `ev`, in the file's one form: no recording yet, the story's own clock (what F3's part made of the
+  chapters), and no ends (`slideVoice` 0, as before). The story plays the same: `NARRATION_SYNC` the same pairs,
+  `NARRATION_ENDS` `{}` where it was undeclared (`slideVoice` and `arrApply` read either alike). Its `about` says what the
+  two fields are, that `narrate.mjs <key>` writes them (`new.mjs` puts the story's key in for `<key>`) and that the last
+  pair moves with the chapters; it stays true after a voice is written (`narrationWrite` keeps it).
+- **The build's checks.** `check` (`tools/engine/timeline.mjs`) fails a narration whose last pair's story time is not the
+  last chapter's end (within 0.01 s): `T_END` is that pair's recording time, so a story whose chapters were lengthened and
+  its pairs not would end early (or run on past its chapters). The message gives the pair to write with no recording
+  (`[[0, 0], [<end>, <end>]]`) and the tools that write a voice's or a reading pace's. airports' file passes it (216 and
+  216). A story that takes `tlNarration` (the group) while its file holds no narration fails with the line to write,
+  the end worked out from its chapters (`tools/engine/story.mjs`).
+- **The readers.** A panel line the data times (`data-line`) carries an empty `data-at` (`tlLines`) and its time in the
+  story's own items (`ST.items`, `tlBuild`). `tools/voice/narrate.mjs`, `tools/voice/check.mjs`, `tools/narration.mjs`
+  and `tools/pace.mjs` read `+data-at`, so every such line was read at its chapter's start: the template's five title lines
+  all at 0, the voice laid out wrong and `check.mjs` red (three FAIL lines on the trial story with the old readers). Each
+  now takes a `data-line`'s time from `ST.items` (a line no event times, which never shows, is left out) and reads every
+  `data-at` line as before, so no other story's reading changes. `narrate.mjs --dry` prints the file's narration as it
+  will be written (`narrationWrite(..., true)`, `narrationLines`) in place of the code tables, for a story whose
+  narration is data; a fault in the file (read once before any voice is spoken) or a voice laid out on the served page's
+  older chapters is said in the check's own words, exit 1, nothing written (the fix round). Where the story's timed
+  elements cannot be read, the four readers say how many `data-line` lines then read at their chapter's start. `tools/voice/check.mjs` jumps to lines in a story of under 24 lines too (its pick, `i % 1 === 3`,
+  took none there).
+- **The studio and the bake.** `bake.mjs` reads and keeps a template story's narration as airports' (nothing changed in
+  it). The voice lane (`tlVoice`, `stories/studio.js`: a shell release) shows only once a voice is laid out (`ends`
+  written): on the template's own clock nothing is spoken, and the words a voice would read move with their panel lines
+  (`narrate.mjs <key> --lines` lists them). It reads a line's words from `main.js`'s text; a line whose `data-line` a
+  helper writes (the template's `step(...)`, the globe template's `legendHTML`) is found by its name among that call's or
+  array's quoted arguments (`tlArgs`; an occurrence inside braces, the line's event in the pasted `TIMELINE`, is passed
+  over), its words the other quoted arguments, a colour and a line's name left out. `narrate.mjs` and `check.mjs` read the
+  page itself. `test-bake.mjs` proves it on a story made from each template (below).
+
+The proof (8 December 2026, the worktree at 7be07ea8 plus this change, a scratch copy under the session's scratchpad):
+
+- End to end with a synthetic voice: `node tools/packages/new.mjs f6voice --title "A voice trial" --build` in the copy,
+  the copy served; `narrate.mjs f6voice --phonemes`: 8 lines read, 1 left out (`.credits`), each at its line event's time
+  (0.6, 1.6, 3, 6, 12; 20.6, 21.5, 28), where the old reader put all of them at 0 and 20; `--dry`: the narration as it
+  will be written, the file unchanged; the real run (Kokoro-82M v1.0, `af_heart`, set up as `tools/voice/README.md`'s
+  "Setup (once)" says, in `~/kokoro`): `audio/narration.mp3` (47.3 s, 0.36 MB), the file's `sync` (9 pairs, the story
+  0:40 to 0:48) and `ends` (`title` 21.5, `grow` 38.85; silencedetect 21.41 and 38.76) written, the about and the rest
+  kept, built (`TIMELINE` holds them) and listed (the index names the recording); `node tools/voice/check.mjs f6voice`:
+  all 14 passed (each line 0.3 s after its cue, each chapter's words ending where `NARRATION_ENDS` says, the clock
+  following the sound, six jumps, both slideshow stops). The recording is unheard.
+- `tools/voice/check.mjs airports` with the new readers: still the 26 FAIL lines of the known red result
+  (`docs/agents/testing.md`), now against each line's own time.
+- `node tools/engine/test-timeline.mjs` (88: the last pair's check, both templates' files, the dry run and
+  `narrationLines`), `node tools/engine/test-bake.mjs` (85: a story made from each template in a made-up app with a
+  relay of its own; each plays its file's narration, the template's own clock and a voice's pairs written by
+  `narrationWrite`; the voiced copy's Timing shows the spoken lines, its `step(...)` line among them, each at its line's
+  time, a chapter's last to where its words end through the voice's pairs, and the copy on its own clock no voice lane;
+  the globe template's `legendHTML` and `step(...)` lines' words found by their names (`tlArgs`); a panel line dragged and saved,
+  baked from the relay, the narration in the file byte for byte, built, `--check` holding),
+  `node tools/packages/test-new.mjs` (both templates: the narration in the file and in `TIMELINE`, `tlNarration` taken,
+  the build's two refusals), `node tools/engine/test-groups.mjs` (the pin and the order).
+- Untested on a headset: a story made from a template, with or without a voice (nothing of the headset changed).
 
 ## The globe parts (7 December 2026)
 
@@ -2180,7 +2257,7 @@ drops a part it writes itself (`-name` on the group's line). `e3_story.js` and `
 
 | Group | Area | Where it goes | What |
 | --- | --- | --- | --- |
-| `@story-std` | `e3_story` | first in `e3_story.js` | the template's whole `//#use` list (64 parts) in the order the program reads them as it starts: the timeline's parts, `CH` (the chapters from `TIMELINE`), `NARRATION_SYNC` (none: the story's own clock), `storyT`, `narrT`, `T_END`, `chNarrT` (each chapter's times on the recording's clock); the params (`DEF_MORE`, `DEF`, `buildDefaults`, the keys and ramps), `ST`, the views (`FIT`, `view`, `fitShift`, `narrowOf`), `API` (the sets' `api()`, until then the template's own line in `e4_explore.js`), the helpers, `MORPH` and the camera, the labels, the timeline's build and the page's timeline |
+| `@story-std` | `e3_story` | first in `e3_story.js` | the template's whole `//#use` list (64 parts) in the order the program reads them as it starts: the timeline's parts, `CH` (the chapters from `TIMELINE`), `NARRATION_SYNC` (none: the story's own clock; since F6 `tlNarration`, the timeline file's narration: "The templates' narration (F6)"), `storyT`, `narrT`, `T_END`, `chNarrT` (each chapter's times on the recording's clock); the params (`DEF_MORE`, `DEF`, `buildDefaults`, the keys and ramps), `ST`, the views (`FIT`, `view`, `fitShift`, `narrowOf`), `API` (the sets' `api()`, until then the template's own line in `e4_explore.js`), the helpers, `MORPH` and the camera, the labels, the timeline's build and the page's timeline |
 | `@story-end` | `e3_story` | inside `buildStory`, last, after the story's `html` | a block: `@chapters`, `cam` and `storyRun` (`const wp = []` and `tlRun(wp, cam, vals, code)`) |
 | `@explore-std` | `e4_explore` | last in `e4_explore.js`, after `SCENES`, `TABS`, `XDEF`, `COLLAB_V` and `PANES` | 61 parts (74 since F4: `XDEF`'s controls, `exploreTargets~2`, `xOk~2`, `paneRows~2` with `ctlRow`; "Each control described once"): `X` (from `TABS[0]`, `SET_ORDER[0]` and `xFirst()`), the scenes' controls, `STEP` (none), `exploreTargets`, `exploreStep`, the setters, `ctlSound`, the shared state's parts, `buildExplore`, `setTurn`, `showTab`, `pickTab`, `renderAll`, `sceneRows`, the panes' parts (with `paneInput` and `paneEnter`), `updateExtraLabels` (none), the four pick stubs, `pickAt`, `bindCanvas` |
 
@@ -2195,7 +2272,7 @@ once. `PANES = { scenes: sceneRows }` works before the group because `sceneRows`
 | Area | Part | What | Was |
 | --- | --- | --- | --- |
 | `e3_story` | `CH` | `const CH = tlChapters();` | the template's line |
-| `e3_story` | `NARRATION_SYNC` | `[[0, 0], [end, end]]`: no recording, the story keeps its own clock | the template's line (a story with a recording: `//#use tlNarration`, then `//#use @story-std -NARRATION_SYNC`) |
+| `e3_story` | `NARRATION_SYNC` | `[[0, 0], [end, end]]`: no recording, the story keeps its own clock | the template's line (a story with a recording: `//#use tlNarration`, then `//#use @story-std -NARRATION_SYNC`; since F6 the group takes `tlNarration` itself and this part is in no group) |
 | `e3_story` | `chNarrT` | `CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); });` | the template's and airports' line |
 | `e3_story` | `storyRun` | a block: `const wp = [];` then `tlRun(wp, cam, storyVals() or {}, storyTimed or null)` | the template's `tlRun` call |
 | `e4_explore` | `X` | explore mode's state: the first tab, the first set, every control at rest, Turn on, `XDEF`'s first values | the template's line |

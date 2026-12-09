@@ -6,8 +6,9 @@
 // folder (src/timeline.json in a package; tools/packages/AUTHORING.md, section 4): each chapter's key, the name on the
 // timeline, and where it begins and ends, on story time (seconds), and every event (a set shown, a param ramped, a camera
 // waypoint, a label, a panel line, a sound cue). Retime a copy in the studio's lane view and bake it back with
-// node tools/engine/bake.mjs <key>. Captions only: a recording's timing is the timeline's too (tools/engine/SPEC.md, "The
-// narration as data")
+// node tools/engine/bake.mjs <key>. The narration's timing is the timeline's too, its narration (tools/engine/SPEC.md, "The
+// narration as data"): the story's own clock until node tools/voice/narrate.mjs <key> writes a synthetic voice's there,
+// spoken from each line's data-say (else its words; data-say="" keeps a line silent: tools/voice/README.md, "The script")
 //#use @story-std
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { orb: { default: 1.15 } };
