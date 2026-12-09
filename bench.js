@@ -1449,14 +1449,26 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const R = new THREE.Vector3(1, 0, 0).transformDirection(H), U = new THREE.Vector3(0, 1, 0);
     const run = (o, key) => drive(Object.assign({ hand, H, world: true }, o), J, s.measure ? rec : null, key || 'edit ' + d);
     const st = () => SB('state()') || {};
-    // a panel button by its id, pressed with the ray as a person does (the Scene pane's tab first when it is not on show)
-    const button = async id => {
-      let p = SB('button(' + JSON.stringify(id) + ')');
-      if (!p && id !== 'tab:scene') { await button('tab:scene'); p = SB('button(' + JSON.stringify(id) + ')'); }
-      if (!p) throw new Error('the headset panel shows no ' + id + ' button');
+    // a panel button by its id, pressed with the ray as a person does: the Scene pane's tab first when it is not on show, then
+    // a pane taller than the panel scrolled with its own Up and More, from its top down, until the button shows whole (L4's fix,
+    // 9 December 2026: on the test relay 15 scenes and the examples put the Scene pane's Edit row below the panel's fold, and
+    // the studio makes a button pressable only where it shows, so STUDIO.bench.button gave none; scrolled: the presses taken)
+    let scrolled = 0;
+    const at = id => SB('button(' + JSON.stringify(id) + ')');
+    const press = async p => {
       const r = await drive({ hand, H, world: true, sec: 0.8, fn: holdAt(O, aimQ(O, new THREE.Vector3().fromArray(p))), press: [{ at: 0.3, down: true }, { at: 0.45, down: false }] }, J, null, '');
       await frames(3, J);
       return r;
+    };
+    const button = async id => {
+      let p = at(id);
+      if (!p && id !== 'tab:scene') { await button('tab:scene'); p = at(id); }
+      if (!p && !/^(tab|scroll):/.test(id)) {
+        for (let k = 0, q; !p && k < 12 && (q = at('scroll:up')); k++) { await press(q); scrolled++; p = at(id); }
+        for (let k = 0, q; !p && k < 12 && (q = at('scroll:down')); k++) { await press(q); scrolled++; p = at(id); }
+      }
+      if (!p) throw new Error('the headset panel shows no ' + id + ' button' + (scrolled ? ' (its pane scrolled through: ' + scrolled + ' presses)' : ''));
+      return press(p);
     };
     // the items the ray from the hand reaches now (what it would point at along the line to its middle, else to a point on
     // its top: a trigger cube is found only where nothing else lies along the ray), nearest the middle of the view first
@@ -1484,7 +1496,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (was !== (d === 'on')) await button('edit');
         const now = !!st().edit;
         if (now !== (d === 'on')) throw new Error('editing did not turn ' + d + ' (the Edit button was pressed)');
-        return { was, edit: now };
+        return Object.assign({ was, edit: now }, scrolled ? { scrolled } : {});
       }
       case 'undo': {
         // (only what this job changed: Undo is never pressed for a change of the owner's own)
@@ -1492,7 +1504,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (!B.ed || !B.ed.move) return { undo: [n0, n0], none: 'nothing this job changed' };
         await button('undo');
         const n1 = st().undo, M = B.ed && B.ed.move;
-        const o = { undo: [n0, n1] };
+        const o = Object.assign({ undo: [n0, n1] }, scrolled ? { scrolled } : {});
         if (n1 !== n0 - 1) throw new Error('Undo was pressed but the list did not shorten (' + n0 + ' to ' + n1 + ')');
         if (M) { o.id = M.id; o.back = SB('rec(' + JSON.stringify(M.id) + ')') === M.rec; B.ed.move = null; if (!o.back) throw new Error('after Undo ' + M.id + ' is not as it was'); }
         return o;
@@ -2105,10 +2117,20 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     idle: () => !HOST.busy && !G(() => HOST.bare.state().busy, false), joined: () => HOST.collab.joined, welcomed: () => HOST.collab.welcomed, taken: () => !!(HOST.collab.joined && HOST.collab.internals().took), aligned: () => !!(HOST.collab.joined && HOST.room.aligned),
     at: () => { const m = HOST.collab.mine(), L = HOST.collab.live(); return !!(m && L && L.id === m); }, story: () => !!(HOST.room.placing() && !HOST.busy), cards: () => !!HOST.room.cards(),
     away: () => !!HOST.room.away(), left: () => !HOST.collab.joined,
-    // (L4, SPEC 37.3: the studio open at this headset's circle, the room's scene in it, nothing loading)
-    studio: () => !!(HOST.curKey === 'studio' && !HOST.busy && HOST.room.placing() && (SB('state()') || {}).scene),
+    // (L4, SPEC 37.3: the studio open at this headset's circle, the room's scene in it, nothing loading; since L4's fix its
+    // listing read too, so the scene's items are there to be pointed at)
+    studio: () => !!(HOST.curKey === 'studio' && !HOST.busy && HOST.room.placing() && (SB('state()') || {}).scene && (studioScene() || {}).listing === 'ok'),
+  };
+  // what makes a room wait fail at once rather than wait out its seconds: '' none (L4's fix: the studio cannot read the room's
+  // scene, on the test relay the scene test that was not there: 9 December 2026, every studio step after it failed)
+  const ROOMNO = {
+    studio: () => { const L = studioScene(); return L && STUDIO_NO[L.listing] ? 'the studio cannot read the scene ' + JSON.stringify(L.scene) + ' (' + STUDIO_NO[L.listing] + ')' : ''; },
   };
   const menuShut = () => G(() => { if (HOST.collab.menu) HOST.collab.panelOpen(false); });
+  // (L4's fix) the studio's scene as it reads it, from its own test hook STUDIO.state(): its name and its listing ('ok' once
+  // read; 'missing': the relay has no such scene; 'auth', 'error'); null with no studio open
+  const studioScene = () => (HOST.curKey === 'studio' && HOST.cur ? G(() => { const x = HOST.cur.peek('STUDIO.state()'); return x ? { scene: s40(x.scene), listing: s40(x.listing) } : null; }, null) : null);
+  const STUDIO_NO = { missing: 'the relay has no scene of that name', auth: 'the relay asks for its password', error: 'its listing could not be read' };
   // ---- room calibrate (v295, SPEC 32.10): the owner's two-spot calibration done for a lone headset in its bench room. by
   // 'hand' (the default): HOST.room.calibrate(''), then the pretend hand touches two spots on the floor, pointing straight
   // down, and pulls the trigger on each, through the pointer code a hand uses (the Stories screen's or the story's); by
@@ -2285,12 +2307,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         return out({ via, status: s40(HOST.collab.status), state: roomState(J) });
       }
       case 'wait': {
-        const sec = num(s.sec, 20, 1, 120), t0 = now(), fn = ROOMIS[s.until];
+        const sec = num(s.sec, 20, 1, 120), t0 = now(), fn = ROOMIS[s.until], nf = ROOMNO[s.until];
         if (!fn) throw new Error('not a room condition: ' + s40(s.until));
-        try { await until(() => G(fn, false), sec * 1000, 'room wait ' + s.until + ': not so after ' + sec + ' s', J); } catch (e) {
+        let no = '';
+        try { await until(() => { no = nf ? G(nf, '') || '' : ''; return !!no || G(fn, false); }, sec * 1000, 'room wait ' + s.until + ': not so after ' + sec + ' s', J); } catch (e) {
           if (e instanceof Stop) throw e;
           throw fail(e.message, { until: s.until, ms: Math.round(now() - t0), state: roomState(J) });
         }
+        if (no) throw fail('room wait ' + s.until + ': ' + no, { until: s.until, ms: Math.round(now() - t0), state: roomState(J) });
         return out({ until: s.until, ms: Math.round(now() - t0), state: roomState(J) });
       }
       case 'state': return out({ state: roomState(J) });
@@ -2387,18 +2411,20 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // whole and each top key, ts and h left out), the studio item the actor moved as its record's fingerprint and place
   function gLook(J) {
     const C = G(() => HOST.collab, null) || {}, L = G(() => C.live(), null), w = where(), D = G(() => C.peopleDrawn(), null), me = G(() => C.id, '');
-    let state = null;
+    let state = null, none = '';
     try {
       const S = HOST.cur && HOST.cur.collab && typeof HOST.cur.collab.state === 'function' ? HOST.cur.collab.state() : null;
       if (S && typeof S === 'object') { const c = canon(S), parts = {}; Object.keys(S).sort().slice(0, 64).forEach(k => { parts[s40(k)] = fnv(canon(S[k])); }); state = { fp: fnv(c), bytes: c.length, parts }; }
-    } catch (e) { state = null; }
+      // (L4's fix: why there is none; the studio sends none while a scene opened for its circle has its saved layout unread)
+      else { const L = studioScene(); none = L ? 'the studio sends none yet: its scene ' + L.scene + ' ' + (STUDIO_NO[L.listing] ? 'cannot be read (' + STUDIO_NO[L.listing] + ')' : 'is ' + (L.listing || 'not open')) : HOST.cur ? 'the story gives none' : 'no story open'; }
+    } catch (e) { state = null; none = 'collab.state() threw: ' + s40(e && e.message); }
     if (B.ed && B.ed.move && gIdOk(B.ed.move.id)) J.gItem = B.ed.move.id;
     let item = null;
     // (key: the id as the studio has it, what the others look up and compare; id: its printed form)
     if (J.gItem && HOST.curKey === 'studio') { let r = null; try { r = JSON.parse(SB('rec(' + JSON.stringify(J.gItem) + ')') || 'null'); } catch (e) { r = null; } item = { id: s40(J.gItem), key: J.gItem, fp: r ? fnv(canon(r)) : '', p: r && Array.isArray(r.p) ? r.p.slice(0, 3).map(x => r3g(+x)) : null }; }
     return { id: s40(me), members: (G(() => C.members, []) || []).filter(m => m && m.id !== me).map(m => s40(m.id)).slice(0, 8), heard: (G(() => C.persons(), []) || []).map(p => s40(p.id)).slice(0, 8),
       shown: D ? D.shown : null, pres: D ? D.pres : null, age: D && D.age != null ? D.age : null, aligned: !!G(() => HOST.room.aligned, false), st: s40(L && L.id), story: HOST.curKey || '', mode: w.mode, t: w.t, playing: w.playing, chapter: w.chapter,
-      state, item, moved: B.ed && B.ed.move ? s40(B.ed.move.id) : '', movedId: B.ed && B.ed.move && gIdOk(B.ed.move.id) ? B.ed.move.id : '' };
+      state, none, item, menu: s40(G(() => C.menuLevel().level, '')), moved: B.ed && B.ed.move ? s40(B.ed.move.id) : '', movedId: B.ed && B.ed.move && gIdOk(B.ed.move.id) ? B.ed.move.id : '' };
   }
   // a member's row in a sync step's out: its arrival and what its look said, in short
   const gRow = m => Object.assign({ k: m.k, hs: s40(m.hs), name: s40(m.name), role: m.role === 'act' ? 'act' : 'see' }, m.missing ? { missing: true, state: s40(m.state) } : { ms: m.ms },
@@ -2425,7 +2451,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       } else if (w === 'state') {
         const a = A.state, b = me.state, ok = !!(a && b && a.fp === b.fp);
         const keys = a && b ? [...new Set([...Object.keys(a.parts || {}), ...Object.keys(b.parts || {})])].filter(k => (a.parts || {})[k] !== (b.parts || {})[k]).slice(0, 8) : [];
-        need(w, ok, !a || !b ? 'no collab.state() to compare' : 'differs in ' + (keys.join(', ') || 'its order'));
+        need(w, ok, !a || !b ? 'no collab.state() to compare' + (!a && A.none ? ', the actor: ' + A.none : '') + (!b && me.none && (a || me.none !== A.none) ? ', this headset: ' + me.none : '') : 'differs in ' + (keys.join(', ') || 'its order'));
       } else if (w === 'item') {
         const a = A.item, b = me.item, ok = !!(a && b && a.key === b.key && a.fp && a.fp === b.fp);
         const dp = a && b && a.p && b.p ? r3g(Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2])) : null;

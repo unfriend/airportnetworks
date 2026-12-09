@@ -28,6 +28,18 @@ export function groupRefusal(body) {
   for (const [k, m] of (body.members || []).entries()) { const n = Buffer.byteLength(JSON.stringify(m.job)); if (n > MAX_JOB) return `members[${k}]: a job is at most ${MAX_JOB >> 10} KB (this one is ${Math.ceil(n / 1024)} KB)`; }
   return parseGroup(JSON.parse(text)).error || '';
 }
+// (L4's fix, SPEC 37.8) the scenes a plan's group picks open for the studio's circle: a circle in a room reads only the relay's
+// own scenes (never an example), so run asks the relay's listing before posting
+export const pickScenes = plan => [...new Set((plan.steps || []).filter(s => s && s.cmd === 'group' && s.do === 'pick' && s.story === 'studio' && s.scene).map(s => String(s.scene)))];
+// what run says before posting when the relay's listing (call's soft answer to /api/scenes) lacks one of them: '' when it has
+// them all (the studio part is soft: the rest of the plan runs, so a note, not a refusal)
+export function sceneNote(want, a) {
+  if (!want.length) return '';
+  const have = a && a.status === 200 && a.j && Array.isArray(a.j.scenes) ? new Set(a.j.scenes.map(x => String((x && x.name) || x))) : null;
+  const gone = have ? want.filter(n => !have.has(n)) : want;
+  if (!gone.length) return '';
+  return `Note: ${have ? 'the relay has no scene ' + gone.map(n => JSON.stringify(n)).join(', ') : 'the relay lists no scenes (it answered ' + ((a && a.status) || 'nothing') + ' for its listing)'}: the plan's studio part (soft) will fail at its room wait, saying so; the rest of the plan runs.`;
+}
 // a group step's figures in show's step table
 export function groupLine(o) {
   if (!o) return '';
@@ -44,14 +56,30 @@ export function groupLine(o) {
 }
 const nm = r => (r.group && r.group.name) || r.hs || '?';
 const stepsOf = r => (r.result && r.result.steps) || [];
+// the refresh rate a job ran at (L4's fix, 9 December 2026): its report step's (every step runs after the plan's with has
+// borrowed its settings, bench.js's borrows before step 1; hz 120 in every plan), else its measured stretches' (the most
+// common), else the report the page made before the
+// job borrowed them (result.report: q3x's own settings, 90 Hz with the automatic quality on, had idled at 72 Hz, and the
+// report's device column said 72 Hz beside stretches measured at 8.34 ms)
+export function jobHz(r) {
+  const S = stepsOf(r), rep = S.find(x => x && x.cmd === 'report' && x.ok && x.out && +x.out.hz > 0);
+  if (rep) return +rep.out.hz;
+  const n = new Map();
+  for (const x of S) if (x && x.cmd === 'measure' && x.out && +x.out.hz > 0) n.set(+x.out.hz, (n.get(+x.out.hz) || 0) + 1);
+  if (n.size) return [...n].sort((a, b) => b[1] - a[1])[0][0];
+  const R = (r.result && r.result.report) || {};
+  return +R.hz > 0 ? +R.hz : null;
+}
 // the group's report: its members, a table a sync point (a row a headset: when it came, what it saw, its checks), the frame
 // time each headset measured while together (each measure step by its name), and how each member's job ended
 export function groupMd(view, recs) {
   const L = [`# Bench group ${view.id}: ${clean(view.label || '')}`, ''];
   const byK = [...recs].sort((a, b) => a.group.k - b.group.k);
   L.push(`- Members: ${byK.map(r => `${nm(r)} (${r.hs}, ${r.group.role === 'act' ? 'acts' : 'sees'}, job ${r.id}: ${r.lost ? 'lost' : r.state}${r.why && r.why !== r.state ? ' - ' + clean(r.why).slice(0, 120) : ''})`).join('; ')}`);
-  const dev = r => { const R = (r.result && r.result.report) || {}; return [R.model || R.device, R.hz ? R.hz + ' Hz' : ''].filter(Boolean).map(clean).join(', '); };
-  L.push(`- Devices: ${byK.map(r => `${nm(r)}: ${dev(r) || 'no report'}`).join('; ')}`);
+  // (a member's device and the rate it ran at in the job; hz: a measured stretch's own rate, for its row)
+  const dev = (r, hz) => { const R = (r.result && r.result.report) || {}, h = +hz > 0 ? +hz : jobHz(r); return [R.model || R.device, h ? h + ' Hz' : ''].filter(Boolean).map(clean).join(', '); };
+  const before = r => { const R = (r.result && r.result.report) || {}, h = jobHz(r); return +R.hz > 0 && h && +R.hz !== h ? ` (${clean(R.hz)} Hz before the job borrowed its settings)` : ''; };
+  L.push(`- Devices: ${byK.map(r => `${nm(r)}: ${dev(r) ? dev(r) + before(r) : 'no report'}`).join('; ')}`);
   if (view.broken) L.push(`- **The group broke: ${clean(view.broken)}**`);
   // the sync points in the actor's order (every member holds the same ones), each a table
   const act = byK.find(r => r.group.role === 'act') || byK[0];
@@ -70,7 +98,7 @@ export function groupMd(view, recs) {
   }
   // the frame time while together: each measure step of each member, by its name
   const ms = [];
-  for (const r of byK) for (const s of stepsOf(r)) if (s && s.cmd === 'measure' && s.out && s.out.n !== undefined) ms.push([((r.steps || [])[s.i] || {}).name || s.out.key || 'measure', nm(r), r.group.role, dev(r), s.out.n, s.out.mean, s.out.p95, s.out.max, s.out.miss, s.out.dur ? r2(s.out.miss / s.out.dur) : null, s.out.calls, s.out.tri != null ? Math.round(s.out.tri / 1000) : null, s.out.js]);
+  for (const r of byK) for (const s of stepsOf(r)) if (s && s.cmd === 'measure' && s.out && s.out.n !== undefined) ms.push([((r.steps || [])[s.i] || {}).name || s.out.key || 'measure', nm(r), r.group.role, dev(r, s.out.hz), s.out.n, s.out.mean, s.out.p95, s.out.max, s.out.miss, s.out.dur ? r2(s.out.miss / s.out.dur) : null, s.out.calls, s.out.tri != null ? Math.round(s.out.tri / 1000) : null, s.out.js]);
   ms.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   if (ms.length) L.push('', '## Frame time while together', '', table(['stretch', 'headset', 'role', 'device', 'frames', 'mean', 'p95', 'worst', 'missed', 'missed/s', 'calls', 'tris k', 'js'], ms));
   L.push('', '(came: ms after the first member reached the sync point, at the relay; waited: this member\'s own wait there. lists/hears/drew: the other members its room lists, those it heard a head from in the last 2 s, the people it drew. state: collab.state()\'s fingerprint, ts and h left out; item: the studio item the actor moved, its record\'s fingerprint. hands sent: v330\'s hand line since the last look (pn presences, rate a second, worn). A Quest 2\'s frame times are noted, not judged: the app is made for the Quest 3.)');

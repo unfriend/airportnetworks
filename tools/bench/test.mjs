@@ -198,15 +198,16 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
     ...(UNRELEASED ? ['--disable-features=LocalNetworkAccessChecks'] : [])] });
 const errors = [];
 async function page(url, o = {}) {
-  // (o.ctx: another page of the same device, its storage shared, the context's scripts as they are)
+  // (o.ctx: another page of the same device, its storage shared, the context's scripts as they are; o.limited: no collabMenus
+  // full, so in a room the page shows the room's limited menu as a real bench headset does: the together round, L4's fix)
   const ctx = o.ctx || await browser.newContext({ viewport: o.viewport || { width: 1280, height: 800 }, serviceWorkers: 'block' });
-  if (!o.ctx) await ctx.addInitScript(([origin, pass]) => {
+  if (!o.ctx) await ctx.addInitScript(([origin, pass, menus]) => {
     try {
       for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off');
-      localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999');
+      localStorage.setItem('collabAskDefault', 'walk'); if (!menus) localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999');
       localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass }));
     } catch (e) { /* storage blocked */ }
-  }, [new URL(url).origin, PASS]);
+  }, [new URL(url).origin, PASS, !!o.limited]);
   // (the rooms round, R1: no peer to peer at all, so nothing ever asks PeerJS's public server)
   if (o.peerOff && !o.ctx) await ctx.addInitScript(() => { try { localStorage.setItem('collabPeer', 'off'); } catch (e) { /* storage blocked */ } });
   if (o.mic) await ctx.grantPermissions(['microphone'], { origin: new URL(url).origin }).catch(() => {});
@@ -217,6 +218,8 @@ async function page(url, o = {}) {
     if (o.shake) await ctx.addInitScript(`(${XR_SHAKE})();`);
     if (o.turn) await ctx.addInitScript(`(${XR_TURN})();`);
     await ctx.addInitScript(`(${FAKE})();`);
+    // (o.limited: smoke's FPS_FAKE asks for the full menu, as every test page does; taken back after it, L4's fix)
+    if (o.limited) await ctx.addInitScript(() => { try { localStorage.removeItem('collabMenus'); } catch (e) { /* storage blocked */ } });
     if (o.anchors) await ctx.addInitScript(`(${XR_ANCHORS})();`);   // (v295: the device's saved anchors, the rooms round)
     await ctx.addInitScript(`(${XR_OFFSETS})();`);
     // (the pretend headset's frames: a timer steps its session, as the headset's own display would, on the page's clock as
@@ -1325,7 +1328,11 @@ async function crowdRound() {
 async function togetherRound() {
   const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-')), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-together-')), SC = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-scenes-'));
   notesDirs.push(ND, DIR, SC);
-  fs.cpSync(path.join(ROOT, 'tools', 'studio', 'test', 'scenes', 'test'), path.join(SC, 'test'), { recursive: true });
+  // (L4's fix: scenes as the test relay holds them, 15 on 9 December 2026: the plan's bliss-xp, here the repository's example (the
+  // test relay's own is an older copy of it, 77 objects against 81: SPEC 37.8), and 14 others with nothing in them, so the Scene pane runs taller than the headset panel and its Edit row lies below the
+  // fold, where the real headsets' edit step found no button; the scene test is not on the test relay, so not here either)
+  fs.cpSync(path.join(ROOT, 'examples', 'bliss-xp'), path.join(SC, 'bliss-xp'), { recursive: true });
+  for (let i = 1; i <= 14; i++) { const d = path.join(SC, 'another scene ' + String(i).padStart(2, '0')); fs.mkdirSync(d); fs.writeFileSync(path.join(d, 'layout.json'), '{"v":1,"items":[]}'); }
   const port = await freePort(), RB = `http://127.0.0.1:${port}`, o = { relay: RB };
   const RR = await relay(['--port', String(port), '--bench', '--token', PASS, '--notes', ND, '--bench-expire', '20', '--scenes', SC, '--scenes-readonly']);
   const gview = async gid => { const a = await fetch(RB + '/api/bench/groups/' + gid, { headers: { Authorization: 'Bearer ' + PASS } }); return a.status === 200 ? a.json() : null; };
@@ -1335,7 +1342,8 @@ async function togetherRound() {
   const left = (p, code) => p.evaluate(code => ({ code: HOST.collab.code || '', marker: localStorage.getItem('benchRoom'), held: HOST.collab.bench.held(code), copy: localStorage.getItem('collabRoom.' + code) !== null,
     kept: HOST.collab.kept().some(r => r.code === code), hash: /s=/.test(location.hash) }), code);
   const leftOk = x => !x.code && !x.marker && !x.held.length && !x.copy && !x.kept && !x.hash;
-  const url = `${RB}/index.html#dev=on&bench=on&benchplan=none`, po = { anchors: true, peerOff: true };
+  // (limited: the room's limited menu, as a real bench headset in a bench room has it; the other rounds' pages ask for the full one)
+  const url = `${RB}/index.html#dev=on&bench=on&benchplan=none`, po = { anchors: true, peerOff: true, limited: true };
   try {
     const why = e => new Error(String(e && e.message || e).split('\n')[0] + ' (the page\'s errors: ' + (errors.slice(-5).join(' | ') || 'none') + ')');
     const A = await sessionPage(url, 'together-a', po).catch(e => { throw why(e); }), Bp = await sessionPage(url, 'together-b', po).catch(e => { throw why(e); });
@@ -1378,7 +1386,14 @@ async function togetherRound() {
     const st = [jA, jB].map(J => syncOut(J, 'in-story'));
     ok(st.every(x => x && x.out && x.out.hands && x.out.look && x.out.look.st && x.out.look.story === 'hello'), 'each sync point with a look carries the headset\'s look and its hand lines (' + JSON.stringify(st.map(x => x && x.out && { st: x.out.look && x.out.look.st, hands: x.out.hands })).slice(0, 600) + ')');
     const mv = [jA, jB].map(J => syncOut(J, 'move-seen'));
-    console.log('  (the studio part, soft: ' + JSON.stringify(mv.map(x => x && { ok: x.ok, checks: x.out && x.out.checks, item: x.out && x.out.look && x.out.look.item, err: String(x.err || '').slice(0, 160) })).slice(0, 900) + ')');
+    // (L4's fix: soft in the plan, for a relay without its scene, but here, where the relay has it, the studio part must run: the
+    // edit button reached by scrolling the Scene pane, the move made, its record and the studio's state the same on both; and
+    // both pages had the room's limited menu, as the real headsets did)
+    const edS = d => ((jA && jA.result && jA.result.steps) || []).find(x => x.cmd === 'edit' && ((jA.steps || [])[x.i] || {}).do === d) || null, eOn = edS('on'), eMv = edS('move'), eUn = edS('undo');
+    const lim = [jA, jB].map(J => { const x = syncOut(J, 'in-studio'); return x && x.out && x.out.look ? x.out.look.menu : null; });
+    ok(!!(eOn && eOn.ok && eOn.out.edit && eOn.out.scrolled > 0 && eMv && eMv.ok && eMv.out.far > 0 && eUn && eUn.ok && eUn.out.back) && mv.every(x => x && x.ok && x.out.checks.item && x.out.checks.state) && lim.every(v => v === 'limited'),
+      'the studio part with the limited menu and the relay\'s 15 scenes: editing on (the Scene pane scrolled ' + (eOn && eOn.out ? eOn.out.scrolled : '-') + ' times to its Edit button), an object moved, its record and the studio\'s state the same on both, the move undone ('
+      + JSON.stringify({ on: eOn && [eOn.ok, eOn.err || eOn.out], move: eMv && [eMv.ok, eMv.err || (eMv.out && { name: eMv.out.name, far: eMv.out.far })], undo: eUn && [eUn.ok, eUn.err || eUn.out], seen: mv.map(x => x && { ok: x.ok, checks: x.out && x.out.checks, err: String(x.err || '').slice(0, 160) }), menus: lim }).slice(0, 1200) + ')');
     const sh = bench(['show', gid], o).out, tb = n => (sh.split('## Sync point ' + n)[1] || '').split('\n## ')[0].split('\n').filter(l => /^\| (?!headset|---)/.test(l));
     ok(/## The group's room/.test(sh) && tb('in-story').length === 2 && tb('explore-seen').length === 2 && /## Frame time while together/.test(sh) && (sh.split('## Frame time while together')[1] || '').split('\n').filter(l => /hello together/.test(l)).length === 2,
       'show <group>: the group\'s room, a table a sync point with a row a headset, the frame time of both while together (' + tb('in-story').length + ' rows at in-story)');
@@ -1389,13 +1404,24 @@ async function togetherRound() {
       'after the group: neither headset in a room or holding anything of it (' + JSON.stringify({ lA, lB, eA: jA.result.roomEnd, eB: jB.result.roomEnd }) + ')');
     ok(!!(await untilOk(async () => { const v = await gview(gid); return v && !v.roomAlive; }, 40000, 1000)), 'the group\'s room gone from the relay once both left');
 
-    // ---- 2. a member cancelled: the actor waiting at a sync point fails at once with the group's why, and both leave the room
-    const fB = path.join(DIR, 'broken.json');
-    fs.writeFileSync(fB, JSON.stringify({ v: 1, label: 'together test: a member cancelled', need: 'ar', view: 'asis', limit: 300, ttl: 600, group: { min: 2, max: 4 }, with: { occl: 'off', fps: false }, steps: [
-      { cmd: 'room', do: 'home' }, { cmd: 'room', do: 'wait', until: 'idle', sec: 30 }, { cmd: 'group', do: 'room', sec: 90 }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 },
-      { cmd: 'group', do: 'sync', name: 'a', sec: 60 }, { cmd: 'wait', sec: 120, who: 'see' }, { cmd: 'group', do: 'sync', name: 'b', sec: 200 }, { cmd: 'room', do: 'leave' }, { cmd: 'room', do: 'clean' }] }, null, 1));
-    const rN = bench(['run', fB, '--hs', A.hs + ',' + Bp.hs, '--no-wait'], { relay: RB, timeout: 60 }), g2 = gidOf(rN);
-    const atB = await untilOk(async () => { const v = await gview(g2); return v && v.syncs.some(y => y.name === 'a' && y.state === 'done') && v.members[1].step === 6 && v.members[0].step === 6 ? v : null; }, 180000, 500);
+    // ---- 2. a member cancelled: the actor waiting at a sync point fails at once with the group's why, and both leave the room.
+    // Before it (L4's fix) the studio picked with a scene the relay has not got, as the real headsets' plan picked test on the test
+    // relay: each headset's room wait for the studio fails at once saying so, and sync a's look says why it has no collab.state()
+    const fB = path.join(DIR, 'broken.json'), fM = path.join(DIR, 'missing.json');
+    const bSteps = [{ cmd: 'room', do: 'home' }, { cmd: 'room', do: 'wait', until: 'idle', sec: 30 }, { cmd: 'group', do: 'room', sec: 90 }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }];
+    const bTail = [{ cmd: 'wait', sec: 120, who: 'see' }, { cmd: 'group', do: 'sync', name: 'b', sec: 200 }, { cmd: 'room', do: 'leave' }, { cmd: 'room', do: 'clean' }];
+    const bPlan = (label, steps) => JSON.stringify({ v: 1, label, need: 'ar', view: 'asis', limit: 300, ttl: 600, group: { min: 2, max: 4 }, with: { occl: 'off', fps: false }, steps }, null, 1);
+    fs.writeFileSync(fB, bPlan('together test: a member cancelled', [...bSteps, { cmd: 'group', do: 'sync', name: 'a', sec: 60 }, ...bTail]));
+    // (both lined up and at the All stories circle first, as the plan takes them there: hello for everyone, released, then the
+    // studio picked)
+    fs.writeFileSync(fM, bPlan('together test: a scene the relay has not got, then a member cancelled', [...bSteps, { cmd: 'room', do: 'calibrate', sec: 20, soft: true }, { cmd: 'room', do: 'calibrate', by: 'spots', soft: true },
+      { cmd: 'room', do: 'wait', until: 'aligned', sec: 10, soft: true }, { cmd: 'group', do: 'same', story: 'hello', who: 'act' }, { cmd: 'room', do: 'wait', until: 'story', sec: 60 },
+      { cmd: 'group', do: 'same', off: true, who: 'act' }, { cmd: 'group', do: 'pick', story: 'studio', scene: 'no such scene', who: 'act', soft: true },
+      { cmd: 'room', do: 'wait', until: 'studio', sec: 90, soft: true }, { cmd: 'group', do: 'sync', name: 'a', sec: 90, look: true, want: ['state'], soft: true }, ...bTail]));
+    const rN = bench(['run', fM, '--hs', A.hs + ',' + Bp.hs, '--no-wait'], { relay: RB, timeout: 60 }), g2 = gidOf(rN);
+    // (5 to 7 lining up; then the actor's 8 same, 9 wait story, 10 same off, 11 pick, 12 the wait, 13 sync a, 14 sync b; the
+    // other's 8 wait story, 9 the wait, 10 sync a, 11 its long wait)
+    const atB = await untilOk(async () => { const v = await gview(g2); return v && v.syncs.some(y => y.name === 'a' && y.state === 'done') && v.members[1].step === 11 && v.members[0].step === 14 ? v : null; }, 240000, 500);
     const V2 = atB ? await gview(g2) : null, seer = V2 && V2.members[1].id, actor = V2 && V2.members[0].id;
     const tc = Date.now(), cn = seer ? bench(['cancel', seer], o) : { code: -1 };
     const endA = await untilOk(async () => { const v = await gview(g2); return v && ['failed', 'cancelled', 'done'].includes(v.members[0].state) ? v : null; }, 60000, 250), ms = Date.now() - tc;
@@ -1407,6 +1433,13 @@ async function togetherRound() {
     const [mA, mB] = [await left(A.p, code2), await left(Bp.p, code2)];
     ok(!!endB && endB.members[1].state === 'cancelled' && !!code2 && leftOk(mA) && leftOk(mB) && !!(ra && ra.result && ra.result.roomEnd) && !!(rb && rb.result && rb.result.roomEnd),
       'both left the room all the same: nothing of it on either headset, each record says so (' + JSON.stringify({ seer: endB && endB.members[1].state, mA, mB, eA: ra && ra.result && ra.result.roomEnd, eB: rb && rb.result && rb.result.roomEnd }) + ')');
+    const stI = (R, i) => ((R && R.result && R.result.steps) || []).find(x => x.i === i) || null, wA = stI(ra, 12), wB = stI(rb, 9), sA = stI(ra, 13), sB = stI(rb, 10);
+    const noScene = x => !!(x && !x.ok && /room wait studio: the studio cannot read the scene "no such scene" \(the relay has no scene of that name\)/.test(x.err || '') && x.out && x.out.ms < 60000);
+    const noState = x => !!(x && !x.ok && /state: no collab\.state\(\) to compare, the actor: the studio sends none yet: its scene no such scene cannot be read \(the relay has no scene of that name\)/.test(x.err || ''));
+    // (and run said so before posting, from the relay's listing, where for the plan as shipped it said nothing: bliss-xp is there)
+    const said = /Note: the relay has no scene "no such scene": the plan's studio part \(soft\) will fail at its room wait/.test(rN.err || '') && !/Note: the relay/.test(rG.err || '');
+    ok(noScene(wA) && noScene(wB) && noState(sA) && noState(sB) && said,
+      'a studio scene the relay has not got: run says so before posting, each room wait for the studio fails at once saying so, and the sync point\'s state check says why there is none (' + (said ? 'run\'s note' : 'run\'s note missing: ' + String(rN.err || '').trim().slice(0, 200)) + '; ' + JSON.stringify([wA, wB, sA, sB].map(x => x && [x.ok, String(x.err || '').slice(0, 200), x.out && x.out.ms])).slice(0, 1200) + ')');
 
     // ---- 3. a member whose page went away (its browser context closed, as a headset whose Wi-Fi dropped): its job stays running
     // at the relay with no word, so the actor's sync point fails once that member sent none for LOST_MS (30 s), saying so, and

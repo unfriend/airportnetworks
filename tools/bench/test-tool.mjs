@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
-import { groupBody, groupRefusal } from './cmd/group.mjs';
+import { groupBody, groupRefusal, pickScenes, sceneNote } from './cmd/group.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..', '..'), TOOL = path.join(HERE, 'bench.mjs');
 const PASS = 'toolpass' + crypto.randomBytes(4).toString('hex');
@@ -583,20 +583,30 @@ try {
     for (const h of ['grpt0001', 'grpt0002']) await api('/api/bench/hello', { hs: h, report: { phase: 'idle', xr: 'ar', model: h === 'grpt0001' ? 'Quest 3' : 'Quest 2' } });
     const r = tool(['run', 'together', '--hs', 'grpt0001,grpt0002', '--no-wait']), gid = r.out.trim();
     ok(r.code === 0 && /^g\d{8}-\d{6}-[a-z0-9]{4}$/.test(gid) && /Group \S+ queued: grpt0001 \S+, grpt0002 \S+/.test(r.err), 'posted as one group: its id (' + r.all.slice(0, 200) + ')');
+    // (L4's fix, SPEC 37.8: the studio pick's scene asked of the relay's listing before posting; this relay keeps no scenes)
+    const tj = JSON.parse(fs.readFileSync(path.join(REPO, 'bench', 'plans', 'together.json'), 'utf8')), pw = pickScenes(tj), lst = n => ({ status: 200, j: { scenes: n.map(name => ({ name, files: 1 })) } });
+    ok(pw.join() === 'bliss-xp' && /Note: the relay lists no scenes \(it answered 404 for its listing\): the plan's studio part \(soft\) will fail at its room wait/.test(r.err)
+      && sceneNote(pw, lst(['a', 'bliss-xp'])) === '' && /^Note: the relay has no scene "bliss-xp": /.test(sceneNote(pw, lst(['test']))) && sceneNote([], null) === '',
+      'run together asks the relay for the studio pick\'s scene before posting: bliss-xp in the plan, a note where the listing lacks it or the relay keeps none, none where it is there (' + ((/Note: .*/.exec(r.err) || ['no note'])[0]).slice(0, 200) + ')');
     const take = async hs => { const n = await fetch(BASE + `/api/bench/next?hs=${hs}&xr=ar&wait=1`, { headers: H }); return n.status === 200 ? (await n.json()).job : null; };
     const a = await take('grpt0001'), b = await take('grpt0002');
     ok(a && b && a.group.role === 'act' && b.group.role === 'see' && a.steps.some(x => x.cmd === 'group' && x.do === 'same') && !b.steps.some(x => x.cmd === 'group' && x.do === 'same'), 'each headset takes its own member\'s job: the actor\'s steps with group same, the other\'s without');
     // (the members' results, as their pages would post them: the room, a sync point with looks, a measure each)
-    const si = j => j.steps.findIndex(x => x.cmd === 'group' && x.do === 'sync' && x.name === 'seek-seen'), ri = j => j.steps.findIndex(x => x.cmd === 'group' && x.do === 'room'), mi = j => j.steps.findIndex(x => x.cmd === 'measure');
+    const si = j => j.steps.findIndex(x => x.cmd === 'group' && x.do === 'sync' && x.name === 'seek-seen'), ri = j => j.steps.findIndex(x => x.cmd === 'group' && x.do === 'room'), mi = j => j.steps.findIndex(x => x.cmd === 'measure'), pi = j => j.steps.findIndex(x => x.cmd === 'report');
     const look = (id, t) => ({ id, members: ['x'], heard: ['x'], shown: 1, st: 'all01', story: 'hello', mode: 'story', t, playing: false, state: { fp: 'abcd1234', bytes: 40, parts: {} }, item: null, moved: '' });
-    const res = (j, hs, t, ok2) => api(`/api/bench/jobs/${j.id}/result`, { hs, ok: true, t0: Date.now() - 9000, t1: Date.now(), report: { model: hs === 'grpt0001' ? 'Quest 3' : 'Quest 2', hz: 120 }, steps: [
+    // (L4's fix: the report before the job read 72 Hz, the job's own rate is its report step's, else its measured stretches':
+    // grpt0001 reports 120 Hz in its report step, grpt0002 posts no report step and measured at 90 Hz)
+    const res = (j, hs, t, ok2) => api(`/api/bench/jobs/${j.id}/result`, { hs, ok: true, t0: Date.now() - 9000, t1: Date.now(), report: { model: hs === 'grpt0001' ? 'Quest 3' : 'Quest 2', hz: 72, release: 'networks-v999', xr: 'ar' }, steps: [
+      ...(hs === 'grpt0001' ? [{ i: pi(j), cmd: 'report', ok: true, t0: 0, t1: 1, out: { hz: 120, xr: 'ar' } }] : []),
       { i: ri(j), cmd: 'group', ok: true, t0: 1, t1: 2, out: { do: 'room', n: 2, ms: 900, wait: 850, members: [] } },
       { i: si(j), cmd: 'group', ok: ok2, err: ok2 ? undefined : 'sync seek-seen: t: at 21 s, the actor\'s 20 s (tolerance 0.5 s)', t0: 3, t1: 4, out: { do: 'sync', name: 'seek-seen', n: 2, ms: 120, wait: 100, at: hs === 'grpt0001' ? 0 : 100, members: [], look: look(hs, t), checks: { t: ok2 }, diff: ok2 ? [] : ['t: at 21 s, the actor\'s 20 s (tolerance 0.5 s)'], hands: { sent: { pn: 300, rate: 30, worn: 0 }, drawn: null } } },
-      { i: mi(j), cmd: 'measure', ok: true, t0: 5, t1: 6, out: { n: 1200, dur: 10, mean: hs === 'grpt0001' ? 8.34 : 11.1, p95: 9, max: 20, miss: 3, calls: 50, tri: 90000, js: 1.2 } }] });
+      { i: mi(j), cmd: 'measure', ok: true, t0: 5, t1: 6, out: { n: 1200, dur: 10, mean: hs === 'grpt0001' ? 8.34 : 11.1, p95: 9, max: 20, miss: 3, calls: 50, tri: 90000, js: 1.2, hz: hs === 'grpt0001' ? 120 : 90 } }] });
     await res(a, 'grpt0001', 20, true); await res(b, 'grpt0002', 21, false);
     const sh = tool(['show', gid]);
     ok(sh.code === 0 && /# Bench group g\S+: together/.test(sh.out) && /## Sync point seek-seen/.test(sh.out) && /\| grpt0002 \| see \| NO \| 100 \| 120 \| hello \| story \| 21 \| no \| all01 \| 1\/1\/1 \| abcd1234 \| - \| t NO \| pn 300, 30\/s \| t: at 21 s/.test(sh.out) &&
-      /## Frame time while together/.test(sh.out) && /\| hello together \| grpt0002 \| see \| Quest 2, 120 Hz \| 1200 \| 11\.1 \|/.test(sh.out) && /## Sync point joined[\s\S]*not reached/.test(sh.out), 'show <group>: a table a sync point, a row a headset, its checks; the frame time each measured (' + sh.out.slice(0, 1600) + ')');
+      /## Frame time while together/.test(sh.out) && /\| hello together \| grpt0002 \| see \| Quest 2, 90 Hz \| 1200 \| 11\.1 \|/.test(sh.out) && /\| hello together \| grpt0001 \| act \| Quest 3, 120 Hz \| 1200 \| 8\.34 \|/.test(sh.out) && /## Sync point joined[\s\S]*not reached/.test(sh.out), 'show <group>: a table a sync point, a row a headset, its checks; the frame time each measured, at the rate it ran (' + sh.out.slice(0, 1600) + ')');
+    ok(/- Devices: grpt0001: Quest 3, 120 Hz \(72 Hz before the job borrowed its settings\); grpt0002: Quest 2, 90 Hz \(72 Hz before the job borrowed its settings\)/.test(sh.out) && /AR at 72 Hz before the job, 120 Hz in it/.test(tool(['show', a.id]).out),
+      'the rate each member ran at in the job, not the one read before the job borrowed its settings: the report step\'s, else the measured stretches\'; the job\'s own header says both (' + ((/- Devices: .*/.exec(sh.out) || [''])[0]) + ')');
     const one = tool(['show', b.id]);
     ok(/- Group: g\S+, member 2 of 2, sees: node tools\/bench\/bench\.mjs show g/.test(one.out) && /sync seek-seen: 2 met in 100 ms/.test(one.out), 'show <member>: its group named, its sync step\'s line');
     const js = tool(['jobs']);
