@@ -283,3 +283,12 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   chapter's start, each stretch seeks 40 s). At 120 Hz a 1.5 ms wait a few times a second fits inside the frame, so it
   does not show as missed frames. Whether the wait itself is gone: a trace each way on q3u, where it was found (run
   `wf_f02fd25f-efa`, a Sonnet agent, the same plans as v346's `izdm`/`pevo` and pet's `vsyn`; reports `<scratchpad>/m2b/v348-*`).
+- 04:06: the quality stepdowns (row AQ2) read: no rule shown at fault, nothing changed, branch `fix-aq2` stays at da3028e4.
+  The deciding window lines exist only in the headset's own run log, never on the relay, and part 34's job has only
+  segment numbers. A single long frame is one late frame to the ladder (the controls: micro 55 ms, proteins 44 ms,
+  mutation 41 ms did not step). The ovary's step was a real heavy stretch (about five late frames after the seek, soft, back at
+  90 Hz by itself). nmd: the 64 ms frame plus a lone late frame is two runs, judged on purpose. cdk5: its adjacent 31 + 27 ms
+  pair passes as a hitch in the code (proved in a harness on the shipped code), so it stepped on frames of 16.7 to 20.8 ms
+  the bench cannot see at 72 Hz, or the pair came from the rate switch. Review: no findings; the reader's proposed change
+  (dropping `w.runs <= 1`) not justified. The window lines job `20261209-040632-tmka` queued on q3x (each place three times,
+  `aqTest({ reset: true })` before each, the last 12 `auto quality` lines returned by a script step).
