@@ -10,7 +10,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## Where things stand
 
-- `dev` is **networks-v348** (`FORMAT` `networks-75`, shell 348) since 03:52 on 9 December (v347 at 03:49, v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
+- `dev` is **networks-v349** (`FORMAT` `networks-75`, shell 349) since 05:04 on 9 December (v348 at 03:52, v347 at 03:49, v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
   owner says. Everything committed on `dev` is pushed.
 - This evening's releases:
   - v335: the data network's look, several headsets over adb, `//#extend`.
@@ -333,3 +333,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   Merged into `dev` (a package change only, its fingerprint reaches devices; no release). Left: the shared `xrUpdate` and
   `xrBegin` (about 1.9 KB a frame), three.js; a lead: `home.js`'s `warmTick` uploads Stories cards during explore (16 in
   1,200 frames headless). Next: the heap plan again on q3u for the young collections' spacing (3.3 s expected to become ~4 s).
+- 05:04: **v349 released**: the network starter after its second trial (row F8, run `wf_0f7b2df3-c96`, branch `fw-f8` merged):
+  the author's story *The few with many* in about ten minutes, about 71 % content; seven of nine frictions fixed (the made
+  network's numbers, `tools/nets/netgen.mjs`, a draft shape record while a story is hidden, `ctlWarnings` for a set explore
+  keeps hidden, *Its own* undoing `NET.size`, `netViewX` floor 349, the guide), two left as engine changes (a blend slider in
+  explore, `{name}` in a timeline label). Checks: every story's build unchanged (31), panes 278, groups 134, nets 165, test-new
+  120 and test-check 99 with the browser on the stamped release. Next for the framework: row T1 (translations as data).
