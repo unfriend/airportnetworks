@@ -29750,6 +29750,7 @@ function dropSprite(L) {
     L[k] = null;
   }
   if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; if (typeof pC === 'function') pC('labels: dropped'); }
+  L.wt = 0;
 }
 function hideLabelXR(L) { if (L.sprite) L.sprite.visible = false; if (L.sign) L.sign.visible = false; }
 function xrLabelH(sp) { return 0.021 * Math.max(1, sp.position.distanceTo(XR.camLocal)); }
@@ -31773,14 +31774,20 @@ function warm(root) {
     root.traverse(o => {
       const id = o.material && [].concat(o.material).map(m => m.uuid).join() + (o.isInstancedMesh ? 'i' : '') + (o.isSkinnedMesh ? 's' : '');
       if (id && !LOAD.seen.has(id)) { LOAD.seen.add(id); list.push(o); }
+      const alt = o.material && o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [];
+      for (const m of alt) {
+        if (!m || !m.isMaterial) continue;
+        const ia = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.isSkinnedMesh ? 's' : '');
+        if (!LOAD.seen.has(ia)) { LOAD.seen.add(ia); list.push({ o, m }); }
+      }
     });
     LOAD.warm = { list, i: 0, sc: new THREE.Scene() };
   }
   const W = LOAD.warm, lights = GL.scene.children.filter(o => o.isLight);
   try {
     while (W.i < W.list.length && performance.now() - t0 < 50) {
-      const o = W.list[W.i++];
-      W.sc.children = lights.concat({ traverse: f => f(o), traverseVisible() {} });
+      const e = W.list[W.i++], o = e.isObject3D ? e : e.o;
+      W.sc.children = lights.concat({ traverse: e.isObject3D ? f => f(o) : f => { const m0 = o.material; o.material = e.m; try { f(o); } finally { o.material = m0; } }, traverseVisible() {} });
       GL.renderer.compile(W.sc, GL.camera);
     }
   } catch (e) { W.i = W.list.length;   }
@@ -31819,7 +31826,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'b81c3499119905d7';
+const STUDIO_BUILD = 'b95a140dd40d5f7e';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

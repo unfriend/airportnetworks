@@ -596,3 +596,8 @@ details in the plan's HB row). The owner tries it on q3u (`#drawlab`, Explore, s
 q3x runs `bench/plans/hidden.json`. `FORMAT` must go up at the next shell release (drawlab's state changed shape, `COLLAB_V` 2).
 The owner's word on the raw traces' marker text: "Yes, as is" (tools/bench/SPEC.md 38.4 and 40.4). Running: the zoom's
 warm-up (workflow `wf_733a5428-de5`, branch `zoom-warm`).
+
+**19:20.** **networks-v358**: the zoom's warm-up merged from `zoom-warm` (numbers in the plan's S4 row) and `FORMAT` networks-76
+for the Draw lab's new state. Pushed after q3x's hidden-balls run (workflow `wf_3d39211a-deb`) so the push does not drop it.
+Next: the zoom starter on both Quest 3s again (the overlay recipe of 18:15) to see the hitches gone; the owner's choice in the
+hidden-balls scene (notes); then HB's build into the shared parts, S5, AD.

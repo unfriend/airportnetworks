@@ -1,16 +1,16 @@
 {
-  "version": "networks-v357",
+  "version": "networks-v358",
   "date": "2026-12-09",
   "new": [
-    "For story authors: a new starter for a zoom across scales. One smooth zoom goes from the whole Earth down to a person, one of their cells, a crowd of proteins and a single protein at its true size, with a scale bar always on screen.",
-    "At most two levels are drawn at once, and the zoom can be scrubbed back and forth like any story. A new Zoom tab has a chip for each level, a slider for the view's size, and shows what you have picked.",
-    "No existing story changes: the dive and the one-thread zoom keep their own way for now."
+    "The zoom across scales gets ready for each level a little before it comes in: the pictures, labels and drawing programs a level needs are sent to the graphics card ahead, one at a time, so nothing is first prepared in the frame where it appears.",
+    "This takes away the two single hitches both bench Quest 3s showed in a story made from the zoom starter: as the crowd of proteins gives way to one protein, and as the body's organs come in.",
+    "The shared-room format goes up by one, because the Draw lab's hidden-balls scene added its own switches and verdicts to what a room shares."
   ],
   "test": [
-    "The zoom parts' own test (75 checks), the starters' test, the groups' test, and every story's build checked unchanged."
+    "The zoom parts' own test (78 checks), the starters', groups', body, cell and protein tests, and every story's build checked."
   ],
   "untested": [
-    "A story made from the zoom starter has not been played in a headset yet: frame time at the hand-overs, the scale bar's reading and the comfort of the zoom's pace.",
-    "The starter's page check in a browser, the Zoom tab with a controller, and the zoom in a shared room on real devices."
+    "Whether the two hitches are gone on the Quest 3s: the bench measures a story from the zoom starter next.",
+    "Labels made ahead in a headset: how they look when they show."
   ]
 }

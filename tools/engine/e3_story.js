@@ -392,7 +392,7 @@ function buildSetLabels() {
     // (a label's text may be a function: it follows what the set shows, and the pass story's language, see labelText)
     const fn = typeof L.text === 'function' ? L.text : null, [b, r] = fn ? fn() : L.text;
     LBL.sets.push({ kind: 'set', el: labelEl(`<b>${esc(b)}</b>${sfxSpan(r)}`, L.cls), set: k, at: L.at, alpha: L.alpha, minor: !!L.minor, o: -1,
-      fn, tx: fn ? b + '|' + r : '', none: !b && !r, cls: L.cls });
+      fn, tx: fn ? b + '|' + r : '', none: !b && !r, cls: L.cls, warm: L.warm });   // (warm(S): it will show soon, made ahead in a headset, xrUpdate)
   }
 }
 //#part setLabelAlpha~2

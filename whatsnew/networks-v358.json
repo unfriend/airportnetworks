@@ -1,0 +1,16 @@
+{
+  "version": "networks-v358",
+  "date": "2026-12-09",
+  "new": [
+    "The zoom across scales gets ready for each level a little before it comes in: the pictures, labels and drawing programs a level needs are sent to the graphics card ahead, one at a time, so nothing is first prepared in the frame where it appears.",
+    "This takes away the two single hitches both bench Quest 3s showed in a story made from the zoom starter: as the crowd of proteins gives way to one protein, and as the body's organs come in.",
+    "The shared-room format goes up by one, because the Draw lab's hidden-balls scene added its own switches and verdicts to what a room shares."
+  ],
+  "test": [
+    "The zoom parts' own test (78 checks), the starters', groups', body, cell and protein tests, and every story's build checked."
+  ],
+  "untested": [
+    "Whether the two hitches are gone on the Quest 3s: the bench measures a story from the zoom starter next.",
+    "Labels made ahead in a headset: how they look when they show."
+  ]
+}

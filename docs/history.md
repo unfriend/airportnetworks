@@ -169,7 +169,9 @@ numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
 
 Moved out of AGENTS.md (docs/agents/shared-rooms.md); the facts and the owner's words that explain why rules exist.
 
-### FORMAT bumps (networks-10 to networks-75)
+### FORMAT bumps (networks-10 to networks-76)
+
+networks-76 (9 December 2026, HB, the hidden-balls scene the owner decides in; `docs/plan-2026-12-08.md`, HB): the Draw lab's `collab.state()` changes shape: its scene *Hidden balls* adds to `ctl.hidden` the crowd, the cut, the size, Blink, the pyramid, the verdicts `v_a`, `v_b1`, `v_b2`, `v_c` and the pick (drawlab's `COLLAB_V` 2). Released with networks-v358.
 
 networks-75 (8 December 2026, V2, the network viewer outside editing; `docs/plan-2026-12-08.md`, V2, the owner: a data network is mostly used with editing off): the studio's data network record (`w.<id>`) gains `grab` and `view` (`'edit'` when only editing may move it or change its view; absent, the default: anyone, a visitor too) and `card` (its node card's shared place, `{ p, q, ts, h }` in the items' frame, moved by hand with `ts` and `h: 1` while held; absent: beside the network), kept in `layout.json`; `card` never in Undo. An older device would drop them: its visitors neither move the network nor change its view, and its card stays beside the network. The card of your own (the node a device pressed last) is never in the room.
 

@@ -206,14 +206,17 @@ function compileLate(o) {
 }
 //#part xrWarm
 // the headset's own materials compiled in the load, not in the frame that first shows one (v137): a label's sprite, a 3D
-// sign or panel, a panel on top, a controller's dot and ray, with the scene's lights (compileLate, v224). Kept (never
-// disposed: a compiled program goes when the last material that uses it does), a handful of objects
+// sign or panel, a panel on top, a controller's dot and ray, with the scene's lights (compileLate, v224); and (S4's warm, 9
+// December 2026) the shell's notes, a picture on both sides (shared.js's sheet: linked the first time a note showed, 4 ms
+// in the zoom starter's body). Kept (never disposed: a compiled program goes when the last material that uses it does), a
+// handful of objects
 function xrWarm() {
   try {
     const sc = new THREE.Group(), t = new THREE.Texture(), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
     sc.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })),
       new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })),
+      new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide })),
       new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.1 })),
       new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false, depthWrite: false })),
       new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x9fe8ff, transparent: true, depthTest: false, depthWrite: false })));
@@ -405,6 +408,7 @@ function dropSprite(L) {
     L[k] = null;
   }
   if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; if (typeof pC === 'function') pC('labels: dropped'); }   // (T4: the studio's profile count; no story states pC)
+  L.wt = 0;   // (made ahead again, where its set says it will show soon: xrUpdate)
 }
 //#part hideLabelXR
 function hideLabelXR(L) { if (L.sprite) L.sprite.visible = false; if (L.sign) L.sign.visible = false; }
@@ -914,12 +918,37 @@ function xrUpdate(S) {
   XR.signL.copy(GL.world.quaternion).invert();
   GL.rig.worldToLocal(XR.signH.copy(XR.head));
   const story = APP.mode === 'story', ts = story ? storyT(APP.t) : 0;
+  // (S4's warm, 9 December 2026) a label made before it shows, hidden, one a frame (lw): its picture drawn and sent to the
+  // card (compileLate) then, not on the frame it first shows (the zoom starter's organ names, seven pictures in one frame of
+  // a headset; its protein's name, beside the dithered surface's link). A timed label any time before its time where its
+  // set says labelsAhead (a zoom: a chip or a seek may put its view at any level, and it has a timed label or so a beat);
+  // a set label once its set says it will show soon (its warm(S): a zoom's next level), made once (wt). A label with no
+  // words takes no turn: a fixed one is never made ahead, one whose words come later (its text a function, read at most
+  // ten times a second, labelText) is made once they have come. One that cannot be made ahead (its words or picture
+  // throw) is left to be made as it shows, as before, and never tried ahead again (ah, wt): the failure stays where it
+  // was, on the frame it shows, not on every frame from the first. Other stories' labels are made as they show, as before
+  let lw = XR.lm === 'hidden';
   for (let i = 0; i < ST.labels.length; i++) {
     const L = ST.labels[i];
-    if (story) placeLabelXR(L, fadeVal(ts, L.tIn, L.tOut, 0.5) * (S[L.sa || (L.sa = L.set + '_a')] > 0.5 ? 1 : 0), S);
-    else hideLabelXR(L);
+    if (!story) { hideLabelXR(L); continue; }
+    const a = fadeVal(ts, L.tIn, L.tOut, 0.5) * (S[L.sa || (L.sa = L.set + '_a')] > 0.5 ? 1 : 0);
+    placeLabelXR(L, a, S);
+    if (L.ah === undefined) L.ah = !!(GL.sets[L.set] && GL.sets[L.set].labelsAhead);
+    if (lw || !L.ah || a > 0.001 || !(ts < L.tIn) || L.sprite || L.sign) continue;
+    lw = true;
+    try { (XR.lm === 'fixed' ? labelSign(L) : labelSprite(L)).visible = false; } catch (e) { L.ah = false; hideLabelXR(L); }
   }
-  for (let i = 0; i < LBL.sets.length; i++) placeLabelXR(LBL.sets[i], setLabelAlpha(LBL.sets[i], S), S);
+  for (let i = 0; i < LBL.sets.length; i++) {
+    const L = LBL.sets[i], a = setLabelAlpha(L, S);
+    placeLabelXR(L, a, S);
+    if (lw || a > 0.001 || !L.warm || L.wt || L.sprite || L.sign || !L.warm(S)) continue;
+    try {
+      if (L.fn && typeof labelText === 'function') labelText(L);
+      if (L.none) { if (!L.fn) L.wt = 1; continue; }
+      lw = true; L.wt = 1;
+      (XR.lm === 'fixed' ? labelSign(L) : labelSprite(L)).visible = false;
+    } catch (e) { lw = true; L.wt = 1; hideLabelXR(L); }
+  }
   for (let i = 0; i < LBL.extra.length; i++) {
     const L = LBL.extra[i];
     if (!story) placeLabelXR(L, xrExtraAlpha(L), S);

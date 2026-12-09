@@ -315,6 +315,91 @@ ok(idle1 === true && c1 === J([['ce', 4], ['pr', 0]]) && most1 === 1 && work.ce 
   'the build turns: the zoom\'s idle gives updateSets\' ms to one level, the others asked only; in its update one slice a frame (buildMs) by turns until none has work; no primeStep of its own',
   J({ idle1, c1, most1, work, frames, steps: BT.steps }));
 
+// ---- the warm (S4's warm, 9 December 2026): every level's materials, their alternates (userData.alt) and its textures on
+// the card before its weight rises, the view going in or out, on a page or in a headset (the real PRIME, primeCheck and
+// primeStep on a stand-in renderer, primeStep once a frame as updateSets~3 calls it); one level queued a frame, each once; a
+// material compiled as its object draws it, its own put back; primeCheck's draw with the scene's lights, the scene left as
+// it was; each level's labels made ahead (warm) before it shows; the story's timed labels on the zoom ahead (labelsAhead);
+// warm: 0 none of it (the check's own control: then a level's first frame on show compiles and sends)
+const warmRun = (dir, headset, opt = {}) => {
+  const props = new WeakMap(), PP = { get: o => { let v = props.get(o); if (!v) props.set(o, v = {}); return v; } };
+  const sl = new THREE.Scene(), light = new THREE.DirectionalLight(), own = [], bad = [];
+  sl.add(light);
+  const draws = [];
+  const R = { properties: PP, xr: { enabled: false, isPresenting: !!headset }, outputEncoding: THREE.LinearEncoding, autoClear: true,
+    compile(sc) { sc.traverse(o => { for (const m of [].concat(o.material || [])) PP.get(m).currentProgram = PP.get(m).currentProgram || {}; }); },
+    initTexture(t) { PP.get(t).__version = t.version; }, getRenderTarget: () => null, setRenderTarget() {},
+    render(sc) { draws.push(sc.children.filter(c => c.isLight).length); } };
+  const XW = new Function('THREE', 'K', 'GL', 'makeKit', 'buildMs', 'SET_ORDER', 'const D2R = Math.PI / 180;\n' + take('e1_head', N1) + '\n'
+    + take('e2_scene', ['PRIME', 'primeCheck', 'primeStep', ...ownE2]) + '\nreturn { PRIME, primeStep, zoomSet };')(THREE, K, { renderer: R, scene: sl, camera: new THREE.PerspectiveCamera() }, makeKit, () => 1.5, ['zw']);
+  // (each level: the made-up one, a mesh with a small picture (primeCheck sends only large ones) and an alternate; the cell
+  // an instanced mesh too, its program had at the load as LOAD's warm gives it: primeCheck's draw)
+  const lv = key => k => {
+    const s = fake(key)(k), t = new THREE.Texture({ width: 64, height: 64 }), me = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ map: t }));
+    t.needsUpdate = true; me.userData.alt = [new THREE.MeshBasicMaterial({ color: 0xff0000 })]; s.group.add(me); own.push([me, me.material]);
+    if (key === 'ce') { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 4); PP.get(im.material).currentProgram = {}; s.group.add(im); own.push([im, im.material]); }
+    return s;
+  };
+  const OW = Object.assign(ZL(), opt), keys = ['ea', 'bo', 'ce', 'pr'];
+  OW.levels.forEach((L, i) => { L.make = lv(keys[i]); });
+  const ZS = XW.zoomSet(K, OW, 'zw'), F = ZS.zoomv.F, n = F.n, SW = Object.assign({}, ZS.params), sets = ZS.zoomv.sets;
+  let frame = 0;
+  const calls = [], pw = XW.PRIME.warm;
+  XW.PRIME.warm = function (root) { calls.push([frame, sets.findIndex(s => s.group === root)]); return pw.call(this, root); };
+  const mats = i => { const out = []; sets[i].group.traverse(o => { if (o.material) out.push(...[].concat(o.material), ...((o.userData && o.userData.alt) || [])); }); return out; };
+  const ready = i => mats(i).every(m => PP.get(m).currentProgram && (!m.map || PP.get(m.map).__version === m.map.version));
+  const fw = new Array(n).fill(-1), fr = new Array(n).fill(-1), fl = new Array(n).fill(-1);
+  const z0 = dir < 0 ? F.zMax : F.zMin, z1 = dir < 0 ? F.zMin : F.zMax;
+  for (let z = z0; dir < 0 ? z >= z1 : z <= z1; z += dir * 0.01, frame++) {   // (a decade in 100 frames: about a scale's pace)
+    SW.zw_z = z;
+    ZS.update(SW, 0, 1 / 90);
+    XW.primeStep(1 / 90);
+    for (let i = 0; i < n; i++) {
+      if (fr[i] < 0 && ready(i)) fr[i] = frame;
+      if (fl[i] < 0 && ZS.labels.some(L => L.at.startsWith(keys[i] + '.') && L.warm())) fl[i] = frame;
+      if (fw[i] < 0 && F.w[i] > 0.003) fw[i] = frame;
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (fw[i] === 0) continue;   // (on show at the first frame: LOAD's warm, not the ramp's)
+    if (!(fr[i] >= 0 && fr[i] < fw[i])) bad.push(`${keys[i]}: on the card at frame ${fr[i]}, on show at ${fw[i]}`);
+    if (!(fl[i] >= 0 && fl[i] < fw[i])) bad.push(`${keys[i]}: labels made ahead from frame ${fl[i]}, on show at ${fw[i]}`);
+  }
+  const lvc = calls.filter(c => c[1] >= 0), perFrame = {};
+  for (const c of lvc) perFrame[c[0]] = (perFrame[c[0]] || 0) + 1;
+  if (Object.values(perFrame).some(v => v > 1)) bad.push('two levels queued in one frame');
+  if (new Set(lvc.map(c => c[1])).size !== lvc.length) bad.push('a level queued twice');
+  if (own.some(([o, m]) => o.material !== m)) bad.push('a material not put back');
+  if (draws.length !== 1 || draws[0] !== 1 || XW.PRIME.sc.children.length || light.parent !== sl) bad.push(`primeCheck's draw: ${J(draws)} lights, ${XW.PRIME.sc.children.length} left in its scene`);
+  if (ZS.labelsAhead !== true) bad.push('labelsAhead not set');
+  return { bad, fw, fr, fl, calls: lvc.length, left: XW.PRIME.q.length };
+};
+const WR = [warmRun(-1, false), warmRun(-1, true), warmRun(1, false)], W0 = warmRun(-1, false, { warm: 0 });
+ok(WR.every(r => !r.bad.length && r.calls === 4 && r.left === 0),
+  'the warm: every level\'s materials, alternates and pictures on the card, and its labels made ahead, before its weight rises (going in on a page and in a headset, going out); one level queued a frame, each once (the one on show at the first frame too); materials put back; primeCheck\'s draw with the scene\'s lights',
+  J(WR.map(r => [r.bad, r.fw, r.fr, r.fl, r.calls, r.left])));
+ok(W0.calls === 0 && W0.bad.filter(b => /on the card/.test(b)).length === 3 && W0.bad.includes('labelsAhead not set'),
+  'the warm: warm 0 does none of it (a hidden level\'s first frame on show then compiles and sends: what the check above would see)', J(W0.bad));
+// (a queued material's link waits for a frame not already 4 ms into its work, counted from the frame's own time, lastNow:
+// put back at the end of the queue, a picture behind it sent meanwhile, at most 30 times, then compiled anyway; with no
+// frame time (0, or none at all as above) at once)
+const linkWait = since => {
+  const props = new WeakMap(), PP = { get: o => { let v = props.get(o); if (!v) props.set(o, v = {}); return v; } }, log = [];
+  const R = { properties: PP, xr: { enabled: false, isPresenting: true }, outputEncoding: THREE.LinearEncoding, autoClear: true,
+    compile(sc) { sc.traverse(o => { for (const m of [].concat(o.material || [])) { PP.get(m).currentProgram = {}; log.push('link'); } }); },
+    initTexture(t) { PP.get(t).__version = t.version; log.push('picture'); }, getRenderTarget: () => null, setRenderTarget() {}, render() {} };
+  const lastNow = since === null ? 0 : performance.now() - since;
+  const XL = new Function('THREE', 'GL', 'lastNow', take('e2_scene', ['PRIME', 'primeStep']) + '\nreturn { PRIME, primeStep };')(THREE, { renderer: R, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera() }, lastNow);
+  const me = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()), alt = new THREE.MeshBasicMaterial(), t = new THREE.Texture({ width: 8, height: 8 });
+  t.needsUpdate = true; XL.PRIME.q.push({ o: me, m: alt }, t);
+  let f = 0;
+  for (; f < 40 && !PP.get(alt).currentProgram; f++) XL.primeStep(1 / 120);
+  return { f, log: log.slice(0, 2), left: XL.PRIME.q.length, back: me.material !== alt };
+};
+const LW = [linkWait(null), linkWait(10)];
+ok(LW[0].f === 1 && J(LW[0].log) === J(['link']) && LW[1].f === 32 && J(LW[1].log) === J(['picture', 'link']) && LW[1].left === 0 && LW.every(r => r.back),
+  'the warm: a material\'s link waits for a frame not already 4 ms into its work (put back at the end of the queue, the picture behind it sent first; at most 30 times, then compiled anyway); with no frame time at once', J(LW));
+
 // ---- the real levels: bodySet, cellSet and two protSets as the template makes them (its options, sets/zoom.js), in a zoom
 // with its levels' own parts: a ray on each names its thing, and the words the tab gives the thing selected (text with
 // c -1: zoomRows) are the pick's (the adapters of bodyv, cellv and protv; a crowd's molecule by its kind)
