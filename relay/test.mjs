@@ -2215,6 +2215,8 @@ async function benchSteps() {
     });
     // the shorter loop (SPEC 21 to 30.1): the new steps, kinds, the phone's lines, the notes' fields, the overlay
     await benchLoopSteps(rq, B, H, T, PASS);
+    // the helper's output straight to the relay (SPEC 40): a system trace's raw text, preflight's table
+    const sysKeep = await benchRelaySteps(rq, B, H, T, PASS);
     // the bench's rooms (SPEC 32): POST /api/bench/rooms, the room and peer steps' fields, on relays of their own
     await benchRoomSteps(rq, H, T, PASS);
     // the bench's crowd (SPEC 33): relay/crowd.mjs, the crowd message, its ends, the steps' fields and the plan
@@ -2237,8 +2239,17 @@ async function benchSteps() {
       fs.mkdirSync(path.join(T, '.bench', id), { recursive: true });
       fs.writeFileSync(path.join(T, '.bench', id, 'job.json'), JSON.stringify({ id, label: 'kept ' + x.to, state: 'running', at: t40 - 1000, taken: t40, hs: HR, limit: 300, ttl: 3600, steps: [{ cmd: 'report' }], pics: [], devshots: [], progress: null, result: null, ...x }));
     }
+    // (SPEC 40.1: an ended adb job whose raw trace is 8 days old, as a store would hold it: the file and its entry deleted by the
+    // first sweep, the job kept)
+    const SYS = '20261201-000000-sys1', D8 = Date.now() - 8 * 86400000;
+    fs.mkdirSync(path.join(T, '.bench', SYS), { recursive: true });
+    fs.writeFileSync(path.join(T, '.bench', SYS, 'job.json'), JSON.stringify({ id: SYS, to: 'adb', state: 'done', at: D8, ended: D8 + 1000, steps: [{ cmd: 'systrace' }], pics: [], devshots: [], sysraw: [{ i: 0, part: 'raw', bytes: 20, at: D8 + 500 }] }));
+    fs.writeFileSync(path.join(T, '.bench', SYS, 'systrace-0.txt.gz'), zlib.gzipSync(Buffer.from('old trace\n')));
     const RC = await start(['--static', REPO, '--bench', '--token', PASS, '--notes', T]);
     await step('bench: a restart keeps every job; a running job\'s result is still taken', async () => {
+      // (SPEC 40.1, the review: a raw trace past its 7 days is not read even before the sweep, once a minute, has deleted it)
+      const early = await rq(RC.port, 'GET', `/api/bench/jobs/${SYS}/systrace/0/raw`);
+      ok(early.status === 404 && fs.existsSync(path.join(T, '.bench', SYS, 'systrace-0.txt.gz')), 'a raw trace 8 days old, before the first sweep: no longer read, 404 (' + early.status + ')');
       ok(fs.existsSync(path.join(T, '.bench', jXr, 'job.json')) && fs.existsSync(path.join(T, '.bench', jXr, 'pic-1.jpg')), 'kept in <notes>/.bench/<id>/');
       const g = (await rq(RC.port, 'GET', '/api/bench/jobs/' + jXr)).json();
       ok(g.state === 'failed' && g.pics.length === 1 && g.adb, 'the failed job is back with its picture and lines');
@@ -2246,6 +2257,16 @@ async function benchSteps() {
       ok((await rq(RC.port, 'POST', `/api/bench/jobs/${run}/result`, { hs: HS1, ok: true, steps: [] })).status === 200 && (await rq(RC.port, 'GET', '/api/bench/jobs/' + run)).json().state === 'done', 'and its result is taken');
       await sleep(6000);
       ok((await rq(RC.port, 'GET', '/api/bench/jobs/' + OLD)).status === 404 && !fs.existsSync(path.join(T, '.bench', OLD)) && fs.existsSync(path.join(T, '.bench', jXr)), 'an ended job past its fortnight: deleted by the sweep, the others kept');
+    });
+    await step('bench (SPEC 40): a restart keeps preflight\'s table and the raw traces; one past 7 days deleted by the sweep, its job kept', async () => {
+      const pf = (await rq(RC.port, 'GET', '/api/bench/preflight')).json();
+      ok(pf.rows.some(x => x.name === 'q3a') && pf.rows.some(x => x.name === 'q2s'), 'preflight\'s rows back after the restart (' + pf.rows.map(x => x.name).join(', ') + ')');
+      const g = await rq(RC.port, 'GET', `/api/bench/jobs/${sysKeep}/systrace/1/raw`);
+      ok(g.status === 200 && /RenderThread-1999/.test(zlib.gunzipSync(g.buf).toString()), 'a raw trace read back after the restart (' + g.status + ')');
+      const o = (await rq(RC.port, 'GET', '/api/bench/jobs/' + SYS)).json();
+      ok(o.state === 'done' && Array.isArray(o.sysraw) && !o.sysraw.length && !fs.existsSync(path.join(T, '.bench', SYS, 'systrace-0.txt.gz')) && fs.existsSync(path.join(T, '.bench', SYS, 'job.json')), 'a raw trace 8 days old: its file and entry deleted, the job kept (' + JSON.stringify(o.sysraw) + ')');
+      ok((await rq(RC.port, 'GET', `/api/bench/jobs/${SYS}/systrace/0/raw`)).status === 404, 'and no longer read: 404');
+      ok(/bench job 20261201-000000-sys1 systrace 0 raw deleted \(old\)/.test(RC.out), 'the log says it, by id, step and part');
     });
     await step('bench: one page listed is shown with the anonymous helper of its own kind only', async () => {
       await rq(RC.port, 'POST', '/api/bench/hello', { hs: 'phon0002', report: { device: 'phone' } });
@@ -2266,6 +2287,7 @@ async function benchSteps() {
       const all = logText + RC.out;
       ok(/bench job \S+ queued 2 steps/.test(all) && /bench job \S+ taken by abcd1234/.test(all) && /bench job \S+ failed \d+/.test(all) && /bench abcd1234 listening/.test(all), 'the lines it may say are there');
       ok(!all.includes(SECRETSTEP) && !all.includes(SECRETCODE) && !all.includes(PASS) && !/networks-v232|"cmd"|cdk5/.test(all), 'no step field, script code, result, report or password');
+      ok(!/SecretApp|BenchNet|RenderThread/.test(all) && /bench job \S+ systrace 1 raw \d+/.test(all) && /bench preflight 2 rows/.test(all), 'a raw trace and preflight said by id, step, part, size and rows: never a name from them (SPEC 40)');
     });
     RC.kill();
   } finally { fs.rmSync(T, { recursive: true, force: true }); }
@@ -2865,6 +2887,144 @@ async function benchGroupSteps(rq, H, T, PASS) {
       ok((await rq(P(), 'GET', '/api/bench/groups/g20990101-000000-none')).status === 404, 'no such group: 404');
     });
   } finally { await new Promise(r => { if (A.exitCode !== null) return r(); A.once('exit', r); A.kill('SIGTERM'); }); }
+}
+// ---- the helper's output straight to the relay (tools/bench/SPEC.md 40, the owner, 9 December 2026): a system trace's raw text
+// and names, gzip-compressed, beside the running adb job's systrace step (every path part checked, application/gzip only, the
+// limits); preflight's table (numbers, true or false and fixed words; never a network's name); the preflight step's field; the
+// limits and the pruning as functions. Called by benchSteps after the shorter loop; returns the job whose raw trace the restart
+// must find again
+async function benchRelaySteps(rq, B, H, T, PASS) {
+  const HSQ = 'ques0040';
+  const { sysrawPrune, mergePreflight, MAX_SYSRAW, MAX_SYSNAMES, SYSRAW_ALL, KEEP_SYSRAW } = await import('./bench.mjs');
+  const GZ = { ...H, 'Content-Type': 'application/gzip' };
+  const text = 'tracer: nop\n' + Array.from({ length: 2000 }, (x, k) => `  RenderThread-${k}  [00${k % 4}] ...1 ${k}.000: sched_switch: prev_comm=SecretApp`).join('\n') + '\n';
+  const gz = zlib.gzipSync(Buffer.from(text));
+  let keep = '';
+  await step('bench (SPEC 40.1): the limits and the pruning: 48 MB a trace, 4 MB its names, 512 MB in all, 7 days; the oldest first', async () => {
+    ok(MAX_SYSRAW === 48 << 20 && MAX_SYSNAMES === 4 << 20 && SYSRAW_ALL === 512 << 20 && KEEP_SYSRAW === 7 * 86400000, 'the limits as SPEC 40.1 says');
+    const { SYSRAW_MAX, SYSNAMES_MAX } = await import('../tools/bench/adb/adb.mjs');
+    ok(SYSRAW_MAX === MAX_SYSRAW && SYSNAMES_MAX === MAX_SYSNAMES, 'the helper\'s own limits are the relay\'s');
+    const now = Date.now(), D = 86400000, id = e => e.id + e.i + e.part;
+    const L = [{ id: 'a', sysraw: [{ i: 1, part: 'raw', bytes: 10, at: now - 8 * D }, { i: 1, part: 'names', bytes: 1, at: now - 1000 }] }, { id: 'b', sysraw: [{ i: 0, part: 'raw', bytes: SYSRAW_ALL - 100, at: now - 2 * D }] }, { id: 'c' }];
+    ok(sysrawPrune(L, now).map(id).join() === 'a1raw', 'past 7 days: deleted, the rest kept (' + sysrawPrune(L, now).map(id).join() + ')');
+    ok(sysrawPrune(L, now, 200).map(id).join() === 'a1raw,b0raw', 'past the total with 200 bytes more: the oldest next, until it fits');
+    ok(sysrawPrune(L, now, 200, { id: 'b', i: 0, part: 'raw' }).map(id).join() === 'a1raw', 'the one about to be written over: never counted or chosen');
+    const m = mergePreflight({ old: { name: 'old', got: now - 15 * D }, q2s: { name: 'q2s', got: now - D } }, [{ name: 'q3a', got: now }], now);
+    ok(Object.keys(m).join() === 'q3a,q2s', 'preflight\'s rows: one a headset, newest first, past a fortnight gone (' + Object.keys(m).join() + ')');
+  });
+  await step('bench (SPEC 40.1): a system trace\'s raw text: posted beside its running adb job\'s systrace step, read back, refused otherwise', async () => {
+    const j = (await rq(B, 'POST', '/api/bench/jobs', { to: 'adb', hs: HSQ, steps: [{ cmd: 'devshot' }, { cmd: 'systrace', sec: 5 }] })).json().id;
+    const P = (i, part, body, h = GZ) => rq(B, 'POST', `/api/bench/jobs/${j}/systrace/${i}/${part}`, body, h);
+    ok((await P(1, 'raw', gz, { 'Content-Type': 'application/gzip' })).status === 401 && (await rq(B, 'GET', `/api/bench/jobs/${j}/systrace/1/raw`, undefined, {})).status === 401, 'without the password: 401, posting and reading');
+    const q = await P(1, 'raw', gz);
+    ok(q.status === 409 && /queued, not running/.test(q.json().error), 'the job still queued: 409 (' + q.status + ')');
+    const t = await rq(B, 'GET', `/api/bench/next?role=adb&hs=${HSQ}&kind=quest&wait=1`);
+    ok(t.status === 200 && t.json().job.id === j, 'the helper takes the job');
+    ok((await P(1, 'raw', gz, { ...H, 'Content-Type': 'application/octet-stream' })).status === 415, 'another content type: 415');
+    const ng = await P(1, 'raw', Buffer.from(text));
+    ok(ng.status === 400 && /not gzip/.test(ng.json().error), 'plain text called gzip: 400 (' + ng.status + ')');
+    ok((await P(0, 'raw', gz)).status === 404, 'step 0, a devshot: 404');
+    ok((await P(2, 'raw', gz)).status === 404, 'a step past the job\'s: 404');
+    ok((await P(1, 'other', gz)).status === 404, 'a part neither raw nor names: 404');
+    ok((await rq(B, 'POST', '/api/bench/jobs/..%2F..%2Fx/systrace/1/raw', gz, GZ)).status === 404 && (await rq(B, 'POST', `/api/bench/jobs/${j}/systrace/1/..%2Fraw`, gz, GZ)).status === 404, 'a path for the id or the part: 404');
+    ok((await rq(B, 'POST', '/api/bench/jobs/20261209-000000-none/systrace/1/raw', gz, GZ)).status === 404, 'a job the relay does not hold: 404');
+    ok((await rq(B, 'GET', `/api/bench/jobs/${j}/systrace/1/raw`)).status === 404, 'nothing sent yet: GET 404');
+    const big = await P(1, 'names', Buffer.concat([gz.subarray(0, 10), Buffer.alloc(MAX_SYSNAMES + 1)]));
+    ok(big.status === 413 || big.status === 'cut', 'a names file over 4 MB: ' + big.status);
+    const a = await P(1, 'raw', gz);
+    ok(a.status === 200 && a.json().bytes === gz.length && a.json().days === 7, 'the raw text: 200 with its bytes and 7 days (' + a.status + ' ' + a.text.slice(0, 80) + ')');
+    ok((await P(1, 'names', zlib.gzipSync(Buffer.from('1234 SecretApp\n')))).status === 200, 'the names file: 200');
+    const g = await rq(B, 'GET', `/api/bench/jobs/${j}/systrace/1/raw`);
+    ok(g.status === 200 && g.headers['content-type'] === 'application/gzip' && zlib.gunzipSync(g.buf).toString() === text, 'read back: the same text, as application/gzip');
+    const rec = (await rq(B, 'GET', '/api/bench/jobs/' + j)).json();
+    ok(Array.isArray(rec.sysraw) && rec.sysraw.length === 2 && rec.sysraw.some(e => e.i === 1 && e.part === 'raw' && e.bytes === gz.length && e.at > 0), 'the record lists both, by step and part (' + JSON.stringify(rec.sysraw) + ')');
+    ok(fs.existsSync(path.join(T, '.bench', j, 'systrace-1.txt.gz')) && fs.existsSync(path.join(T, '.bench', j, 'systrace-1-names.txt.gz')), 'kept beside the job: systrace-1.txt.gz and systrace-1-names.txt.gz');
+    ok((await P(1, 'raw', gz)).status === 200 && (await rq(B, 'GET', '/api/bench/jobs/' + j)).json().sysraw.filter(e => e.part === 'raw').length === 1, 'sent again: written over, listed once');
+    await rq(B, 'POST', `/api/bench/jobs/${j}/result`, { hs: HSQ, ok: true, steps: [] });
+    ok((await P(1, 'raw', gz)).status === 409, 'the job ended: 409, nothing written');
+    ok((await rq(B, 'GET', `/api/bench/jobs/${j}/systrace/1/raw`)).status === 200, 'still read after the job ended');
+    const pj = (await rq(B, 'POST', '/api/bench/jobs', { hs: HSQ, need: 'any', steps: [{ cmd: 'report' }] })).json().id;
+    ok((await rq(B, 'POST', `/api/bench/jobs/${pj}/systrace/0/raw`, gz, GZ)).status === 404, 'a page job\'s step: 404');
+    await rq(B, 'POST', `/api/bench/jobs/${pj}/delete`, {});
+    keep = j;
+  });
+  await step('bench (SPEC 40.2, 40.3): preflight\'s table posted, checked field by field, listed newest first, never a network\'s name; the preflight step\'s field', async () => {
+    const row = (name, o = {}) => ({ name, at: Date.now() - 1000, fix: false, how: 'fleet', dnd: { ok: true, say: 'off' }, vol: { ok: false, say: '0/15 (0 %, LOW)' }, timeout: { ok: true, say: '240 min' }, saver: { ok: true, say: 'off' },
+      camera: { ok: true, say: 'CAMERA, USE_SCENE' }, prox: { ok: true, say: 'held' }, browser: { ok: true, say: '41.2.0.12.55' }, guardian: { ok: null, say: 'on' }, wifi: { ok: true, on: true, connected: true, rssi: -55, same: true },
+      problems: ['vol'], fixed: [], refused: [], unknown: [], ...o });
+    const post = b => rq(B, 'POST', '/api/bench/preflight', b);
+    ok((await rq(B, 'GET', '/api/bench/preflight', undefined, {})).status === 401 && (await rq(B, 'POST', '/api/bench/preflight', { rows: [row('q3a')] }, {})).status === 401, 'without the password: 401');
+    const e0 = (await rq(B, 'GET', '/api/bench/preflight')).json();
+    ok(Array.isArray(e0.rows) && !e0.rows.length && e0.now > 0, 'nothing posted yet: no rows');
+    const bad = async (b, re, what) => { const r = await post(b); ok(r.status === 400 && re.test(r.json().error), what + ' (' + r.status + ' ' + r.text.slice(0, 120) + ')'); };
+    await bad({ rows: [] }, /1 to 32 rows/, 'no rows: 400');
+    await bad({ rows: [row('Q 3')] }, /rows\[0\]\.name/, 'a name that is not one: 400');
+    await bad({ rows: [row('q3a', { wifi: { ok: true, on: 'BenchNet' } })] }, /wifi\.on: .*never the network's name/, 'a string in the Wi-Fi\'s fields: 400, the network\'s name has no place');
+    await bad({ rows: [row('q3a', { wifi: { rssi: 20 } })] }, /wifi\.rssi/, 'a signal past 0 dBm: 400');
+    await bad({ rows: [row('q3a', { dnd: { ok: true, say: 'on "BenchNet"' } })] }, /rows\[0\]\.dnd/, 'a cell\'s text with quotes: 400');
+    await bad({ rows: [row('q3a', { problems: ['ssid'] })] }, /rows\[0\]\.problems/, 'a problem that is no key: 400');
+    await bad({ rows: [row('q3a', { how: 'phone' })] }, /rows\[0\]\.how/, 'how neither fleet nor job: 400');
+    await bad({ rows: [row('q3a', { job: '../x' })] }, /rows\[0\]\.job/, 'a job that is a path: 400');
+    const a = await post({ rows: [row('q3a', { ssid: 'BenchNet', wifi: { ok: true, on: true, connected: true, rssi: -55, same: true, ssid: 'BenchNet' } }), row('q2s', { fix: true, how: 'job', job: '20261209-101500-ab3x', fixed: ['dnd'], problems: [] })] });
+    ok(a.status === 200 && a.json().rows === 2 && a.json().kept === 2, 'two rows: 200 (' + a.status + ' ' + a.text.slice(0, 80) + ')');
+    const g = (await rq(B, 'GET', '/api/bench/preflight')).json(), q = g.rows.find(x => x.name === 'q3a'), s2 = g.rows.find(x => x.name === 'q2s');
+    ok(g.rows.length === 2 && q && s2 && q.got > 0 && q.vol.ok === false && q.wifi.rssi === -55 && s2.fixed.join() === 'dnd' && s2.job === '20261209-101500-ab3x', 'listed with when the relay got them (' + JSON.stringify(g.rows.map(x => x.name)) + ')');
+    ok(!/BenchNet|ssid/.test(JSON.stringify(g)), 'the network\'s name given anyway is left out, row and Wi-Fi');
+    ok((await post({ rows: [row('q3a', { dnd: { ok: false, say: 'ON' }, problems: ['dnd', 'vol'] })] })).status === 200, 'q3a again');
+    const g2 = (await rq(B, 'GET', '/api/bench/preflight')).json();
+    ok(g2.rows.length === 2 && g2.rows[0].name === 'q3a' && g2.rows[0].dnd.ok === false, 'one row a headset, the newest first');
+    ok(fs.existsSync(path.join(T, '.bench', 'preflight', 'last.json')) && !(await rq(B, 'GET', '/api/bench/jobs')).json().jobs.some(x => x.id === 'preflight'), 'kept in .bench/preflight/last.json, never listed as a job');
+    // (the review: a text of the allowed characters but not of its cell's own form is kept as ?, so no cell keeps free text)
+    const f = await post({ rows: [row('qform', { dnd: { ok: true, say: 'BenchNet' }, timeout: { ok: true, say: 'BenchNet 5G' }, camera: { ok: true, say: 'BENCHNET' }, prox: { ok: true, say: 'FAR (not held)' }, browser: { ok: true, say: '41.2.0.12.55' } })] });
+    const fr = (await rq(B, 'GET', '/api/bench/preflight')).json().rows.find(x => x.name === 'qform');
+    ok(f.status === 200 && fr && fr.dnd.say === '?' && fr.dnd.ok === true && fr.timeout.say === '?' && fr.camera.say === '?' && fr.prox.say === 'FAR (not held)' && fr.browser.say === '41.2.0.12.55' && fr.vol.say === '0/15 (0 %, LOW)' && !/BenchNet|BENCHNET/i.test(JSON.stringify(fr)),
+      'a cell of another form than its own (a name in Do Not Disturb, the timeout or the camera): kept as ?, its ok kept; the cells of their own forms kept (' + JSON.stringify(fr && [fr.dnd, fr.timeout, fr.camera, fr.prox]) + ')');
+    const jb = async (b, st, re, what) => { const r = await rq(B, 'POST', '/api/bench/jobs', b); ok(r.status === st && (!re || re.test(r.json().error)), what + ' (' + r.status + ' ' + r.text.slice(0, 100) + ')'); if (r.status === 201) await rq(B, 'POST', `/api/bench/jobs/${r.json().id}/delete`, {}); };
+    await jb({ to: 'adb', hs: HSQ, steps: [{ cmd: 'preflight' }] }, 201, null, 'a preflight step: 201');
+    await jb({ to: 'adb', hs: HSQ, steps: [{ cmd: 'preflight', fix: true }] }, 201, null, 'a preflight step with fix: 201');
+    await jb({ to: 'adb', steps: [{ cmd: 'preflight', fix: 'yes' }] }, 400, /steps\[0\]\.fix: true or false/, 'fix not a boolean: 400');
+    await jb({ to: 'adb', steps: [{ cmd: 'preflight', ssid: 'x' }] }, 400, /steps\[0\]\.ssid: not a field of preflight/, 'a field of its own: 400');
+    await jb({ to: 'adb', hs: HSQ, steps: [{ cmd: 'preflight', name: 'q3a' }] }, 201, null, 'a preflight step with the name its row goes by: 201');
+    await jb({ to: 'adb', steps: [{ cmd: 'preflight', name: 'Q 3"x' }] }, 400, /steps\[0\]\.name: the headset's name/, 'a name that is not one: 400');
+    await jb({ steps: [{ cmd: 'preflight' }] }, 400, /steps\[0\]\.cmd: one of/, 'a preflight step on a page: 400');
+  });
+  await step('bench (SPEC 40.1, the review): a raw trace unpacked once and counted before it is kept; the limits through the endpoint; in memory 64 MB in all', async () => {
+    const { gzipCheck, MAX_SYSTEXT, MAX_SYSNAMESTEXT, SYSRAW_MEM } = await import('./bench.mjs');
+    const { SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX } = await import('../tools/bench/cmd/lib.mjs');
+    ok(MAX_SYSTEXT === 1 << 30 && MAX_SYSNAMESTEXT === 64 << 20 && SYSRAW_MEM === 64 << 20 && SYSRAW_TEXT_MAX === MAX_SYSTEXT && SYSNAMES_TEXT_MAX === MAX_SYSNAMESTEXT,
+      'what each may unpack to: 1 GB of text, 64 MB of names, the cloud\'s tool stopping at the same; 64 MB in all in memory');
+    const g = zlib.gzipSync(Buffer.from('hello trace\n'.repeat(100)));
+    const c1 = await gzipCheck(g, 1 << 20), c2 = await gzipCheck(g.subarray(0, g.length - 8), 1 << 20), c3 = await gzipCheck(g, 100), c4 = await gzipCheck(Buffer.concat([g, Buffer.from('tail')]), 1 << 20);
+    ok(c1.bytes === 1200 && !c1.error && /not whole gzip/.test(c2.error) && c3.over === true && /unpacks to more than/.test(c3.error) && /not whole gzip/.test(c4.error),
+      'gzipCheck: whole and counted; cut short, past its limit, or with bytes after it: refused (' + JSON.stringify([c1, c2, c3, c4]) + ')');
+    // (through the bench relay: a gzip cut short, and a small names file that unpacks past 64 MB, refused before anything is kept)
+    const j = (await rq(B, 'POST', '/api/bench/jobs', { to: 'adb', hs: HSQ, steps: [{ cmd: 'systrace', sec: 5 }] })).json().id;
+    const t = await rq(B, 'GET', `/api/bench/next?role=adb&hs=${HSQ}&kind=quest&wait=1`);
+    const cut = await rq(B, 'POST', `/api/bench/jobs/${j}/systrace/0/raw`, gz.subarray(0, gz.length - 8), GZ);
+    const bomb = zlib.gzipSync(Buffer.alloc(MAX_SYSNAMESTEXT + 1)), bn = await rq(B, 'POST', `/api/bench/jobs/${j}/systrace/0/names`, bomb, GZ);
+    ok(t.status === 200 && t.json().job.id === j && cut.status === 400 && /not whole gzip/.test(cut.json().error) && bn.status === 413 && /unpacks to more than 64 MB of text/.test(bn.json().error) && bomb.length < MAX_SYSNAMES &&
+      !fs.existsSync(path.join(T, '.bench', j, 'systrace-0.txt.gz')) && !fs.existsSync(path.join(T, '.bench', j, 'systrace-0-names.txt.gz')) && !((await rq(B, 'GET', '/api/bench/jobs/' + j)).json().sysraw || []).length,
+      'a gzip cut short: 400; a names file of ' + Math.round(bomb.length / 1024) + ' KB that unpacks past 64 MB: 413; neither kept nor listed (' + cut.status + ' ' + bn.status + ')');
+    await rq(B, 'POST', `/api/bench/jobs/${j}/result`, { hs: HSQ, ok: true, steps: [] });
+    // (a relay that keeps no notes: the raw traces in memory, its total lowered by BENCH_SYSRAW_ALL as only the tests do: 48 MB a
+    // trace through the endpoint, then past the total, then the oldest let go first as a third job's trace comes)
+    const M = await start(['--static', REPO, '--bench', '--token', PASS], { BENCH_SYSRAW_ALL: '300000' });
+    try {
+      const MP = M.port, job = async () => { const id = (await rq(MP, 'POST', '/api/bench/jobs', { to: 'adb', hs: HSQ, steps: [{ cmd: 'systrace', sec: 5 }] })).json().id; const n = await rq(MP, 'GET', `/api/bench/next?role=adb&hs=${HSQ}&kind=quest&wait=1`); return n.status === 200 && n.json().job.id === id ? id : ''; };
+      const up = (id, buf) => rq(MP, 'POST', `/api/bench/jobs/${id}/systrace/0/raw`, buf, GZ), get = id => rq(MP, 'GET', `/api/bench/jobs/${id}/systrace/0/raw`);
+      const a = await job();
+      const over = await up(a, Buffer.concat([gz.subarray(0, 10), Buffer.alloc(MAX_SYSRAW + 1 - 10)]));
+      const wide = await up(a, zlib.gzipSync(crypto.randomBytes(310000)));
+      ok(a && (over.status === 413 || over.status === 'cut') && (over.status === 'cut' || /at most 48 MB compressed/.test(over.json().error)) && wide.status === 413 && /keeps at most 293 KB of raw traces in all \(in memory: it keeps no notes\)/.test(wide.json().error),
+        'over 48 MB through the endpoint: refused (' + over.status + '); one trace past the relay\'s whole total: 413, said (' + wide.status + ' ' + wide.text.slice(0, 120) + ')');
+      const pk = () => zlib.gzipSync(crypto.randomBytes(120000)), r1 = await up(a, pk()), b = await job(), r2 = await up(b, pk()), c = await job(), r3 = await up(c, pk());
+      const ra = (await rq(MP, 'GET', '/api/bench/jobs/' + a)).json();
+      ok([r1, r2, r3].every(r => r.status === 200) && (await get(a)).status === 404 && Array.isArray(ra.sysraw) && !ra.sysraw.length && (await get(b)).status === 200 && (await get(c)).status === 200 &&
+        new RegExp(`bench job ${a} systrace 0 raw deleted \\(old\\)`).test(M.out),
+        'three traces of 120 KB in a total of 293 KB: the oldest (the first job\'s) deleted as the third comes, its entry gone, the other two read; said by id (' + [r1, r2, r3].map(r => r.status).join() + ')');
+    } finally { M.kill(); await new Promise(r => { if (M.exitCode !== null) return r(); M.once('exit', r); }); }
+  });
+  return keep;
 }
 // ---- the shorter loop (tools/bench/SPEC.md 21 to 30.1): the new steps' fields and kinds, the phone's lines, the notes'
 // snapshot and test-line tag, and the overlay (--bench-overlay) on a relay of its own. Called by benchSteps after the

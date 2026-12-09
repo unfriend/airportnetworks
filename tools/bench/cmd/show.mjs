@@ -208,3 +208,42 @@ export function careLine(a, now) {
   const old = now && c.at ? Math.round((now - c.at) / 60000) : 0;
   return `${clean(a.name || a.hs)}: ${P.join(', ')}${old >= 3 ? ` (${old} min old)` : ''}`;
 }
+
+// ---- SPEC 40: the helper's output at the relay ----
+// (40.1) a system trace step's raw text at the relay, in a line: its size, the names beside it, until when it is kept and the
+// command that fetches it; or why it is not there ('' for a step from a helper before SPEC 40)
+const KEEP_RAW_MS = 7 * 24 * 3600 * 1000;
+const mbOf = n => (n / 1048576).toFixed(1) + ' MB';
+export function sysrawLine(r, s) {
+  const mine = (Array.isArray(r.sysraw) ? r.sysraw : []).filter(e => e && e.i === s.i), raw = mine.find(e => e.part === 'raw'), names = mine.find(e => e.part === 'names');
+  const said = s.out && s.out.raw;
+  if (raw) return `Raw trace at the relay: ${mbOf(raw.bytes)} compressed${names ? `, the names behind its labels beside it (${mbOf(names.bytes)})` : ''}, kept until ${new Date(+raw.at + KEEP_RAW_MS).toISOString().slice(0, 16).replace('T', ' ')} UTC: node tools/bench/bench.mjs systrace-raw ${r.id} --step ${s.i} --out <folder> (it names every process and thread, and holds any text a program wrote into the trace: keep it on your own computer).`;
+  if (said && said.sent === true) return 'Raw trace: sent, no longer at the relay (it keeps them 7 days, and lets the oldest go first past its total).';
+  if (said && said.sent === false) return `Raw trace not at the relay: ${clean(String(said.why || '?'))}${names ? `; the names behind its labels are (${mbOf(names.bytes)}): node tools/bench/bench.mjs systrace-raw ${r.id} --step ${s.i} --out <folder>` : ''}.`;
+  return '';
+}
+// (40.2) preflight's rows as the relay keeps them (one a headset, newest first), or a preflight step's own row: a table with when
+// and how each was read, the cells (a fix made or refused said beside its cell), the Wi-Fi as its signal alone (never a network's
+// name) and the problems; under it a line for Quest Browser's versions when they differ between the rows
+export const PF_COLS = ['dnd', 'vol', 'timeout', 'saver', 'camera', 'prox', 'wifi', 'browser', 'guardian'];
+export const PF_WORD = { dnd: 'Do Not Disturb', vol: 'volume', timeout: 'screen timeout', saver: 'battery saver', camera: 'camera', prox: 'proximity', wifi: 'Wi-Fi', browser: 'Quest Browser', guardian: 'guardian' };
+const pfWifi = w => (!w ? 'unknown' : w.on === false ? 'OFF' : w.connected === false ? 'NOT connected' : (w.rssi != null ? w.rssi + ' dBm' : 'connected') + (w.rssi != null && w.rssi < -70 ? ' weak' : '') + (w.same === false ? ', ANOTHER network' : ''));
+const pfAgo = (now, at) => { const m = Math.round((now - at) / 60000); return !(at > 0) ? '-' : m < 1 ? 'now' : m < 120 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
+const pfWords = l => l.map(k => PF_WORD[k] || clean(k)).join(', ');
+export function preflightMd(rows, now) {
+  const fixed = (x, k) => ((x.fixed || []).includes(k) ? ' (fixed)' : (x.refused || []).includes(k) ? ' (fix REFUSED)' : '');
+  const cellOf = (x, k) => (k === 'wifi' ? pfWifi(x.wifi) : x[k] ? clean(String(x[k].say || '')) || '?' : '-') + fixed(x, k);
+  const L = [table(['name', 'read', 'how', ...PF_COLS.map(k => PF_WORD[k]), 'problems'], rows.map(x => [clean(x.name), pfAgo(now, x.at), (x.how === 'job' ? 'from the cloud' : 'fleet preflight') + (x.fix ? ', with fixes' : ''),
+    ...PF_COLS.map(k => cellOf(x, k)), (x.problems || []).length ? pfWords(x.problems) : 'none']))];
+  const vers = rows.filter(x => x.browser && /^\d/.test(String(x.browser.say || ''))).map(x => [clean(x.name), clean(String(x.browser.say))]);
+  if (new Set(vers.map(v => v[1])).size > 1) L.push('', `Quest Browser differs between the headsets: ${vers.map(v => v[0] + ' ' + v[1]).join(', ')} (update the older ones: Library, Updates).`);
+  const unk = rows.filter(x => (x.unknown || []).length).map(x => `${clean(x.name)}: ${pfWords(x.unknown)}`);
+  if (unk.length) L.push('', `Not readable on the headset (not counted): ${unk.join('; ')}.`);
+  if (rows.some(x => (x.problems || []).includes('vol'))) L.push('', 'The volume is set by hand (the volume buttons, about a third): a Quest keeps its own against adb, so preflight only reads it.');
+  return L.join('\n');
+}
+// a preflight step in a line (the steps' table)
+export function preflightLine(o) {
+  if (!o || !o.name) return '';
+  return `${clean(o.name)}: ${(o.problems || []).length ? 'problems: ' + pfWords(o.problems) : 'ready'}${(o.fixed || []).length ? '; fixed ' + pfWords(o.fixed) : ''}${(o.refused || []).length ? '; fix REFUSED: ' + pfWords(o.refused) : ''}; ${o.sent ? 'sent to the relay' : 'NOT sent to the relay'}`;
+}

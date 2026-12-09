@@ -45,7 +45,10 @@ Several headsets at once, each by a name (a letter, then up to 15 letters, digit
                                Do Not Disturb (off), the media volume (about 30 %, not muted), the screen timeout,
                                battery saver, Quest Browser's camera permission, the proximity override, the Wi-Fi network
                                (against --ssid, else the same on all), Quest Browser's version (the same on all), the
-                               guardian (read only); --fix sets the first six, each read back
+                               guardian (read only); --fix sets Do Not Disturb, the timeout, battery saver, the camera and
+                               the override, each read back (the volume only by hand: a Quest keeps its own); the table
+                               goes to the relay too (--relay, else NOTES_RELAY, else the site's origin; with NOTES_TOKEN),
+                               never the Wi-Fi network's name: node tools/bench/bench.mjs preflight shows it
   shot [<name ...>|all] [--out <dir>]   a capture of each at once (Meta's capture service, else screencap), saved in a
                                folder with index.html, a contact sheet with each name, time and line-up
   lu [<name ...>|all] [--json] each page's line-up, read over DevTools (works when its room connection is lost)
@@ -58,14 +61,14 @@ Several headsets at once, each by a name (a letter, then up to 15 letters, digit
                                again when it ends; the relay lists each by its name, so the cloud's --hs takes the name
 Options: --site <url> (the pages looked at; default https://stories.lab.lbi-netmed.com/; the main site at an event:
   --site https://stories.lbi-netmed.com/), --adb <path>, --serial <s> (add), --port <n> (add, default 5555), --connect
-  <host:port> (add, pair), --out <dir> (shot), --json (list, lu, preflight), --fix and --ssid <name> (preflight); for
-  watch, passed on to each helper: --relay <url>,
+  <host:port> (add, pair), --out <dir> (shot), --json (list, lu, preflight), --fix and --ssid <name> (preflight), --relay
+  <url> (preflight's table; for watch, passed on to each helper too); for watch, passed on to each helper:
   --xr ar|vr, --no-awake, --press-gap <s>, --keep-traces <dir>.
-Environment: NOTES_TOKEN (the relay's password, for watch's helpers; never printed), NOTES_RELAY.
+Environment: NOTES_TOKEN (the relay's password, for watch's helpers and preflight's table; never printed), NOTES_RELAY.
 Exit: 0 fine, 1 an error or usage, 3 a headset not reached (the others still served), 4 not entered (reopen), 5 a
 preflight problem left (after --fix: one it cannot set).`;
 
-const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', adb: 'adb', serial: '', port: 5555, connect: '', out: '', json: false, fix: false, ssid: null, pass: [] };
+const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', adb: 'adb', serial: '', port: 5555, connect: '', out: '', json: false, fix: false, ssid: null, relay: '', pass: [] };
 
 function parse(argv) {
   const a = argv.slice();
@@ -82,7 +85,7 @@ function parse(argv) {
     else if (x === '--json') F.json = true;
     else if (x === '--fix') F.fix = true;
     else if (x === '--ssid') F.ssid = val(x);
-    else if (['--relay', '--xr', '--press-gap', '--keep-traces'].includes(x)) F.pass.push(x, val(x));
+    else if (['--relay', '--xr', '--press-gap', '--keep-traces'].includes(x)) { const v = val(x); F.pass.push(x, v); if (x === '--relay') F.relay = v; }
     else if (x === '--no-awake') F.pass.push(x);
     else if (x.startsWith('-')) throw new Fail('Not understood: ' + x + '\n\n' + USAGE);
     else if (!F.sub) { if (!SUBS.includes(x)) throw new Fail('Not a fleet command: ' + x + '\n\n' + USAGE); F.sub = x; }
@@ -628,7 +631,10 @@ export function parseVolume(get, dump) {
   const v = g && !(muted && +g[1] === 0 && dIx != null) ? +g[1] : dIx;
   return v == null || max == null || !(max > min) ? null : { v, min, max, muted };
 }
-export const VOL_FINE = [20, 45];   // per cent of the range: fine; --fix sets round(0.3 x max), at least 1
+// (per cent of the range: fine. Read only since 9 December 2026: all four headsets read 0 of 15 on the speaker and kept it
+// against cmd media_session volume --set, --adj raise and an injected volume key, so the volume is set by hand; the owner:
+// "do not further go into this". target: the third it should be, for the line that says so)
+export const VOL_FINE = [20, 45];
 const word = (r) => (r.ok ? String(r.out).trim() : null);
 // each setting's own read (the fix reads its one key back after each try): { v (what it reads), ok (true, false, or null when
 // unknown), say (the cell) }
@@ -681,11 +687,10 @@ export async function pfRead(run) {
   };
 }
 // the fixes (--fix): each a list of tries, in order, until the key reads right; the guardian, the Wi-Fi and the browser's version
-// are never written, and Do Not Disturb is only ever switched off (the owner's rule above)
+// are never written, the volume neither (a Quest keeps its own: VOL_FINE), and Do Not Disturb is only ever switched off (the
+// owner's rule above)
 const PF_FIX = {
   dnd: () => [['cmd', 'notification', 'set_dnd', 'off'], ['settings', 'put', 'global', 'zen_mode', '0']],
-  // (a volume of 1 or more also unmutes the stream: AudioService's own rule for setStreamVolume)
-  vol: (cur) => [['cmd', 'media_session', 'volume', '--stream', '3', '--set', String(cur.v.target)], ['media', 'volume', '--stream', '3', '--set', String(cur.v.target)]],
   timeout: () => [['settings', 'put', 'system', 'screen_off_timeout', String(FOUR_H)]],
   saver: () => [['cmd', 'power', 'set-mode', '0'], ['settings', 'put', 'global', 'low_power', '0']],
   prox: () => [['am', 'broadcast', '-a', 'com.oculus.vrpowermanager.prox_close']],
@@ -693,39 +698,79 @@ const PF_FIX = {
 // a try the headset refused by its words (a missing command or service, an exception, a usage text); anything else is read back
 export const PF_REFUSED = /^\s*(?:Exception\b|Error:|Security exception|java\.lang\.\w+|Unknown command|usage:)|: (?:not found|inaccessible or not found)\s*$|Can't find service/im;
 const PF_WHAT = { dnd: 'Do Not Disturb', vol: 'the media volume', timeout: 'the screen timeout', saver: 'battery saver', camera: "Quest Browser's camera permission", prox: 'the proximity override', wifi: 'the Wi-Fi network', browser: "Quest Browser's version", guardian: 'the guardian' };
+// One headset's preflight (also the helper's preflight step, SPEC 40.3: run is how adb is asked for it): its settings read, with
+// fix the fixes tried (each try read back: the next only when the headset refused it or the key still reads wrong), and read
+// again after a fix, so the table says what the headset holds now, not what was asked. guard(key), when given, is awaited before
+// each setting's fix (the helper's step: whether a measuring job has started since); what it throws ends the fixes there, the
+// error carrying the ones made before (e.fixed). { r, before, fixed }
+export async function pfOne(run, fix, guard = null) {
+  const r = await pfRead(run), fixed = [];
+  const ask = async (k) => { if (!guard) return; try { await guard(k); } catch (e) { e.fixed = fixed.slice(); throw e; } };
+  if (fix) {
+    const sh = (args, ms = 10000) => run(['shell'].concat(args), { timeout: ms });
+    for (const k of ['dnd', 'timeout', 'saver', 'prox']) {
+      if (r[k].ok !== false) continue;
+      await ask(k);
+      for (const args of PF_FIX[k](r[k])) {
+        const x = await sh(args);
+        if (!x.ok || PF_REFUSED.test(x.out + '\n' + x.err)) continue;
+        if ((await PF_READ[k](sh)).ok) break;
+      }
+      fixed.push(k);
+    }
+    if (r.camera.ok === false) { await ask('camera'); for (const c of r.camera.v) await run(['shell', 'pm', 'grant', BROWSER, c], { timeout: 10000 }); fixed.push('camera'); }
+  }
+  return { r: fixed.length ? await pfRead(run) : r, before: r, fixed };
+}
+// the settings told across the headsets (compare): the Wi-Fi network against ssid, else the one most are on; Quest Browser's
+// version the same on all. One headset alone (the helper's step: compare false): the Wi-Fi only on and connected, its network
+// not compared (same null), any version fine. { ssid, ver }
+export function pfFinish(rows, { ssid = null, compare = true } = {}) {
+  const net = !compare ? '' : ssid != null ? ssid : usual(rows.map((x) => x.r.wifi.v && x.r.wifi.v.connected ? x.r.wifi.v.ssid : ''));
+  const ver = compare ? usual(rows.map((x) => x.r.browser.v), vcmp) : '';
+  for (const x of rows) {
+    const w = x.r.wifi.v;
+    x.r.wifi.same = !w || !compare || !net || !w.connected ? null : w.ssid === net;
+    x.r.wifi.ok = !w ? null : w.on && w.connected && x.r.wifi.same !== false;
+    x.r.browser.ok = !x.r.browser.v ? false : !compare || rows.length < 2 ? true : x.r.browser.v === ver;
+  }
+  return { ssid: net, ver };
+}
+export const PF_KEYS = ['dnd', 'vol', 'timeout', 'saver', 'camera', 'prox', 'wifi', 'browser', 'guardian'];
+// the settings a headset could not report (a note each, not counted)
+const pfUnknown = (r) => PF_KEYS.filter((k) => r[k].ok == null && !['guardian', 'wifi', 'browser'].includes(k) && !(k === 'camera' && r.camera.say === 'not asked for'));
+// One headset's row for the relay (SPEC 40.2): numbers, true or false and fixed words. Each cell's own short text (only the
+// characters the relay takes), the Wi-Fi as its signal alone (on, connected, dBm, whether it is the others' network: never its
+// name), the problems, the fixes made and refused and what it could not read as keys
+export function pfRelayRow(name, x, { fix = false, how = 'fleet', job = '' } = {}) {
+  const r = x.r, w = r.wifi.v, say = (t) => String(t == null ? '' : t).replace(/[^\w .,:%()/+-]/g, '?').slice(0, 80);
+  const row = { name, at: Date.now(), fix: !!fix, how, ...(job ? { job } : {}) };
+  for (const k of PF_KEYS) if (k !== 'wifi') row[k] = { ok: r[k].ok, say: say(r[k].say) };
+  row.wifi = { ok: r.wifi.ok, on: w ? !!w.on : null, connected: w ? !!w.connected : null, rssi: w && Number.isFinite(w.rssi) ? Math.max(-127, Math.min(0, Math.round(w.rssi))) : null, same: r.wifi.same ?? null };
+  row.problems = PF_KEYS.filter((k) => r[k].ok === false);
+  row.fixed = x.fixed.filter((k) => r[k].ok === true);
+  row.refused = x.fixed.filter((k) => r[k].ok !== true);
+  row.unknown = pfUnknown(r);
+  return row;
+}
+// preflight's rows to the relay (SPEC 40.2): a line saying where they went, or why not; never the password. post(path, body) is
+// how the relay is asked ({ status, data }); say(m) how it is said
+export async function pfSend(rows, post, say) {
+  let r;
+  try { r = await post('/api/bench/preflight', { rows }); } catch (e) { say('Preflight\'s table was not sent: the relay could not be reached (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + '); it stays on this computer.'); return false; }
+  const err = (r.data && r.data.error) || '';
+  if (r.status === 200) { say('Preflight\'s table went to the relay (no Wi-Fi network\'s name): node tools/bench/bench.mjs preflight shows it.'); return true; }
+  say('Preflight\'s table was not sent: ' + (r.status === 401 ? 'the relay wants its password (set NOTES_TOKEN; it is never printed)' : r.status === 404 && err === 'no such endpoint' ? 'the relay takes no preflight tables yet (an older relay)'
+    : r.status === 404 && /no bench/.test(err) ? 'this relay has no bench' : 'the relay answered ' + r.status + (err ? ': ' + err : '')) + '; it stays on this computer.');
+  return false;
+}
 async function cmdPreflight() {
   const fl = fleetCfg(), names = namesOf(F.args, fl);
   if (!names.length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet add <name>.', 3);
   const { R, code } = await reached(names);
-  const rows = await Promise.all(R.items.filter((it) => it.d).map(async (it) => {
-    const run = runOf(it.d), r = await pfRead(run), fixed = [];
-    if (F.fix) {
-      const sh = (args, ms = 10000) => run(['shell'].concat(args), { timeout: ms });
-      for (const k of ['dnd', 'vol', 'timeout', 'saver', 'prox']) {
-        if (r[k].ok !== false) continue;
-        // (each try read back: the next only when the headset refused it or the key still reads wrong)
-        for (const args of PF_FIX[k](r[k])) {
-          const x = await sh(args);
-          if (!x.ok || PF_REFUSED.test(x.out + '\n' + x.err)) continue;
-          if ((await PF_READ[k](sh)).ok) break;
-        }
-        fixed.push(k);
-      }
-      if (r.camera.ok === false) { for (const c of r.camera.v) await run(['shell', 'pm', 'grant', BROWSER, c], { timeout: 10000 }); fixed.push('camera'); }
-    }
-    // (read again after a fix: the table says what the headset holds now, not what was asked)
-    const after = fixed.length ? await pfRead(run) : r;
-    return { name: it.name, d: it.d, r: after, before: r, fixed };
-  }));
-  // the Wi-Fi network against --ssid, else the same on all; Quest Browser's version the same on all
-  const ssid = F.ssid != null ? F.ssid : usual(rows.map((x) => x.r.wifi.v && x.r.wifi.v.connected ? x.r.wifi.v.ssid : ''));
-  const ver = usual(rows.map((x) => x.r.browser.v), vcmp);
-  for (const x of rows) {
-    const w = x.r.wifi.v;
-    x.r.wifi.ok = !w ? null : w.on && w.connected && (!ssid || w.ssid === ssid);
-    x.r.browser.ok = !x.r.browser.v ? false : rows.length < 2 ? true : x.r.browser.v === ver;
-  }
-  const keys = ['dnd', 'vol', 'timeout', 'saver', 'camera', 'prox', 'wifi', 'browser', 'guardian'];
+  const rows = await Promise.all(R.items.filter((it) => it.d).map(async (it) => Object.assign({ name: it.name, d: it.d }, await pfOne(runOf(it.d), F.fix))));
+  const { ssid, ver } = pfFinish(rows, { ssid: F.ssid });
+  const keys = PF_KEYS;
   const cell = (x, k) => x.r[k].say + (x.fixed.includes(k) ? (x.r[k].ok ? ' (fixed)' : ' (fix refused)') : '');
   if (F.json) {
     console.log(JSON.stringify(rows.map((x) => ({ name: x.name, address: x.d.serial, fixed: x.fixed, ...Object.fromEntries(keys.map((k) => [k, { ok: x.r[k].ok, say: x.r[k].say }])) })), null, 2));
@@ -739,7 +784,7 @@ async function cmdPreflight() {
     const n = x.name, r = x.r;
     const bad = (k, m) => { left++; line(n + ': ' + m); };
     if (r.dnd.ok === false) bad('dnd', "Do Not Disturb is on: it has silenced the headsets before (the owner's rule: off on every headset). " + (F.fix ? 'The headset kept it on: switch it off in its quick settings.' : '--fix switches it off.'));
-    if (r.vol.ok === false) bad('vol', 'the media volume is ' + r.vol.say + ': ' + (r.vol.v.muted ? 'muted, ' : r.vol.v.pct < VOL_FINE[0] ? 'too low, ' : 'too loud, ') + "the narration and sounds may not be heard as meant (the owner's rule: about 30 %). " + (F.fix ? 'The headset kept it: set it with the volume buttons to about a third.' : '--fix sets it to ' + r.vol.v.target + ' of ' + r.vol.v.max + (r.vol.v.muted ? ' and unmutes it' : '') + '.'));
+    if (r.vol.ok === false) bad('vol', 'the media volume is ' + r.vol.say + ': ' + (r.vol.v.muted ? 'muted, ' : r.vol.v.pct < VOL_FINE[0] ? 'too low, ' : 'too loud, ') + "the narration and sounds may not be heard as meant (the owner's rule: about 30 %). Set it with the volume buttons to about a third (" + r.vol.v.target + ' of ' + r.vol.v.max + (r.vol.v.muted ? ', unmuted' : '') + '): a Quest keeps its volume against adb\'s commands, so preflight only reads it.');
     if (r.timeout.ok === false) bad('timeout', 'the screen timeout is ' + r.timeout.say.replace(' (SHORT)', '') + ': an unworn headset may sleep mid-run. ' + (F.fix ? 'The headset kept it: set it to the longest in its settings (Display, or Power).' : '--fix sets it to 4 hours.'));
     if (r.saver.ok === false) bad('saver', 'battery saver is on: it slows the CPU and GPU, so frame times are not comparable. ' + (F.fix ? 'The headset kept it on: switch it off in its settings (Battery).' : '--fix switches it off.'));
     if (r.camera.ok === false) bad('camera', "Quest Browser lacks its camera permission (" + r.camera.say + '): passthrough may stay black. ' + (F.fix ? 'pm grant was refused: allow it in Settings, Apps, Quest Browser, Permissions.' : '--fix grants it (pm grant).'));
@@ -747,9 +792,18 @@ async function cmdPreflight() {
     if (r.wifi.ok === false) bad('wifi', !r.wifi.v.on ? 'Wi-Fi is off.' : !r.wifi.v.connected ? 'Wi-Fi is not connected to a network.' : 'Wi-Fi is on "' + r.wifi.v.ssid + '", ' + (F.ssid != null ? 'not "' + F.ssid + '" as asked' : 'not "' + ssid + '" like the others') + ': connect it in its Wi-Fi settings (preflight never changes the network).');
     if (r.browser.ok === false) bad('browser', !r.browser.v ? 'Quest Browser is not installed (or not readable).' : 'Quest Browser is ' + r.browser.v + ', the others ' + ver + ': update it (Library, Updates) so every headset runs the same browser.');
     if (r.guardian.say === 'paused') line(n + ': note: the guardian is paused (debug.oculus.guardian_pause): read only, left as it is.');
-    for (const k of keys) if (r[k].ok == null && !['guardian', 'wifi', 'browser'].includes(k) && !(k === 'camera' && r.camera.say === 'not asked for')) line(n + ': note: ' + PF_WHAT[k] + ' could not be read on this headset (' + r[k].say + '); not counted.');
+    for (const k of pfUnknown(r)) line(n + ': note: ' + PF_WHAT[k] + ' could not be read on this headset (' + r[k].say + '); not counted.');
   }
   if (!F.json) console.log(left ? left + ' problem' + (left === 1 ? '' : 's') + ' left' + (F.fix ? ' after --fix.' : ': run again with --fix for the ones it can set.') : 'Every headset reached is ready' + (F.fix && rows.some((x) => x.fixed.length) ? ' (after --fix).' : '.'));
+  // (SPEC 40.2: the table to the relay as well, so the cloud reads it: bench.mjs preflight)
+  if (rows.length) {
+    const relay = (F.relay || process.env.NOTES_RELAY || new URL(F.site).origin).replace(/\/+$/, '');
+    await pfSend(rows.map((x) => pfRelayRow(x.name, x, { fix: F.fix, how: 'fleet' })), async (p, body) => {
+      const res = await fetch(relay + p, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}), body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+      let data = null; try { data = await res.json(); } catch {}
+      return { status: res.status, data };
+    }, line);
+  }
   return code || (left ? 5 : 0);
 }
 

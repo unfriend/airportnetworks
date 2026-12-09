@@ -5,17 +5,17 @@
 - 43: Which suite after which change (19.6 KB)
 - 96: Listing the tests and the docs' tools (3.9 KB)
 - 141: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 187: The smoke test (`tools/smoke.mjs`) (76.6 KB)
+- 187: The smoke test (`tools/smoke.mjs`) (77.9 KB)
   - 234: Smoke blocks (45.2 KB)
   - 316: `--only <words>` and `--block <id>` (1.8 KB)
   - 336: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 346: The headset bench: testing on the real Quest from the cloud (v232) (24.3 KB)
-- 571: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
-- 665: Other tools (53.1 KB)
-- 737: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 749: Known red results on this machine (28.8 KB)
-- 806: Traps for a test writer (12.1 KB)
-- 919: Useful URL hashes and the console (4.8 KB)
+  - 346: The headset bench: testing on the real Quest from the cloud (v232) (25.6 KB)
+- 579: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
+- 673: Other tools (53.1 KB)
+- 745: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 757: Known red results on this machine (28.8 KB)
+- 814: Traps for a test writer (12.1 KB)
+- 927: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -413,18 +413,21 @@ stand-in DevTools): `fleet add` and `pair`, `list` with a dropped address, a res
 sheet and captures at once, `lu` with a lost room connection, `realign`, `reopen`, `forget`, `watch` of two, and the single
 headset's `wireless` keeping the names (its `parse` round matches mDNS instances to serials; `relay/test.mjs --bench` and
 `tools/bench/test-tool.mjs` check a helper's name kept once and `--hs <name>` taking the newest). Since 9 December 2026
-(`tools/bench/SPEC.md` 38 and 39) a round `systrace` (48 checks, about a minute) reduces a made-up atrace text
+(`tools/bench/SPEC.md` 38 and 39) a round `systrace` (53 checks since SPEC 40's review round, about a minute) reduces a made-up atrace text
 (`tools/bench/adb/shim/systrace.mjs`, which `test-tool.mjs` reads too), a block of lines in a real kernel's format and the
 first real run's failure as fixed data (`makeFilled`: each CPU's buffer full, the figures cut where the first busy CPU
 stopped, SPEC 38.6 and 38.7; a quiet busy CPU not taken for a full one; an old `ps` entry the trace contradicts), and runs a
 system trace job through the stand-in adb (ps before and after, a page job cancelled while it waits, an aborted atrace
 stopped, a refused buffer asked again at 5120 KB in fixed words, a bad job id left alone, the looks held while a job runs,
-SIGHUP); a
-round `care` (22 checks, about 1.5 minutes) covers fleet care (L5): the readers on Android 12's and 10's outputs, the HOT
+SIGHUP, and since SPEC 40 the raw text and names sent to the stand-in relay, the names first, equal to the kept files but
+for the Wi-Fi network's name sent as `<wifi>`, an older relay said once, the gzip batches over 300,000 lines); a
+round `care` (29 checks, about 1.5 minutes) covers fleet care (L5): the readers on Android 12's and 10's outputs, the HOT
 rule (the thermal status alone since 9 December 2026), `check`'s lines, a long `watch` over Wi-Fi with the override read back, a
-restart by its boot id and a new address found in mDNS; the `fleet` round adds the list's care columns, `preflight` with
-Do Not Disturb and the media volume (the owner's sound rule) and a cut-off `adb.json` left alone (36 checks, about 2
-minutes). An agent passes `--tmp
+restart by its boot id and a new address found in mDNS, and the preflight step sent from the cloud (SPEC 40.3: read only,
+`fix=true`, the row's name from the step and from the fleet entry, refused while a page job runs, while another job runs
+on the headset at the relay, and when the relay cannot say, and stopped before a fix when a job starts meanwhile); the `fleet` round adds the list's care columns, `preflight` with Do Not Disturb
+and the media volume (the owner's sound rule; the volume only read since 9 December 2026), its table at the stand-in relay
+(SPEC 40.2) and a cut-off `adb.json` left alone (39 checks, about 2 minutes). An agent passes `--tmp
 <its scratch folder>` (else a folder in `TMPDIR`). `--only <round,round>` runs some rounds (`parse`, `find`, `open`, `watch`,
 `relayid`, `zoom`, `wireless`, `phone`, `traces`, `record`, `systrace`, `care`, `fleet`, `password`), so a run fits a
 ten-minute command: for example `--only parse,find,open,watch,relayid,zoom` (about 1 minute), `--only
@@ -435,8 +438,11 @@ under load on 8 December 2026 (it passed alone).
 The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, one at a time, after touching their parts:
 
 - `node relay/test.mjs --bench` gains steps for the new page and adb steps' fields (`ab`, `budget`, `replay`, `trace`,
-  `record`, `kind`; since 9 December 2026 `systrace`), `kind` routing between two helpers (and each helper's fleet care
-  listed beside it, L5), the `/adb` body's `phone`, the notes' `snap` and `check`, and
+  `record`, `kind`; since 9 December 2026 `systrace` and `preflight`), `kind` routing between two helpers (and each helper's
+  fleet care listed beside it, L5), a system trace's raw text and preflight's table at the relay (SPEC 40: every refusal of
+  the paths, the limits and the pruning, kept over a restart, an eight-day-old trace swept, no name in the log; since the review round the text limits counted
+  after one unpacking, a cut gzip and a names bomb refused, a memory relay's total, an expired trace refused before the sweep,
+  the preflight cells' forms and the step's `name`; 575 checks in all on 9 December 2026), the `/adb` body's `phone`, the notes' `snap` and `check`, and
   the overlay through the relay (start refusals, 401 and 403, fingerprints matching `scan.mjs`, commit refusals, serving
   with and without the token, `?v=`, a range, a HEAD, a 304, a 416, a left-out file, a new token after a commit, clear,
   expiry, a restart, the log), plus `relay/overlay.mjs` on its own (the commit's 413, a repeated upload counted once, the
@@ -446,7 +452,9 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
 - `node tools/bench/test-tool.mjs` (no browser, about a minute; run with `TMPDIR` pointing at a scratch folder) is the
   cloud tool's: `overlay put|status|clear` from a scratch copy, the main-site refusals, `--dry`, the `--hs` refusal with
   two pages, the helpers by name (L3: `status`'s name column, `--hs <name>`, an unknown name or one with no page yet
-  refused), each helper's fleet care in `status` (L5), `send --systrace` and its refusals (SPEC 38), `ab --read`, `budget
+  refused), each helper's fleet care in `status` (L5), `send --systrace` and its refusals (SPEC 38), `preflight`, `send
+  preflight` (`--hs <name>` and `all`, `fix=true`, refused while a page job runs) and `systrace-raw` (SPEC 40; the usage naming them, a bad job id refused, the unpacking's limit; 187 checks
+  on 9 December 2026), `ab --read`, `budget
   --read --against --write`, `budget --stale`, `replay --read`, `checks` and `show` of `trace`, `systrace`, `phone` and
   `record` records. After touching `tools/bench/bench.mjs` or `tools/bench/cmd/`.
 - `node tools/bench/test.mjs --only overlay|ab|budget|replay|wake` are the page's five new rounds (the whole test runs
