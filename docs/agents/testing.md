@@ -5,17 +5,17 @@
 - 43: Which suite after which change (18.5 KB)
 - 95: Listing the tests and the docs' tools (3.9 KB)
 - 140: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 186: The smoke test (`tools/smoke.mjs`) (76.2 KB)
+- 186: The smoke test (`tools/smoke.mjs`) (76.4 KB)
   - 233: Smoke blocks (45.2 KB)
   - 315: `--only <words>` and `--block <id>` (1.8 KB)
   - 335: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 345: The headset bench: testing on the real Quest from the cloud (v232) (23.9 KB)
-- 566: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
-- 660: Other tools (51.3 KB)
-- 731: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 743: Known red results on this machine (28.8 KB)
-- 800: Traps for a test writer (12.1 KB)
-- 913: Useful URL hashes and the console (4.8 KB)
+  - 345: The headset bench: testing on the real Quest from the cloud (v232) (24.1 KB)
+- 568: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
+- 662: Other tools (51.3 KB)
+- 733: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 745: Known red results on this machine (28.8 KB)
+- 802: Traps for a test writer (12.1 KB)
+- 915: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -412,11 +412,13 @@ stand-in DevTools): `fleet add` and `pair`, `list` with a dropped address, a res
 sheet and captures at once, `lu` with a lost room connection, `realign`, `reopen`, `forget`, `watch` of two, and the single
 headset's `wireless` keeping the names (its `parse` round matches mDNS instances to serials; `relay/test.mjs --bench` and
 `tools/bench/test-tool.mjs` check a helper's name kept once and `--hs <name>` taking the newest). Since 9 December 2026
-(`tools/bench/SPEC.md` 38 and 39) a round `systrace` (34 checks, about a minute) reduces a made-up atrace text
-(`tools/bench/adb/shim/systrace.mjs`, which `test-tool.mjs` reads too) and a block of lines in a real kernel's format
-(SPEC 38.6), and runs a system trace job through the stand-in adb (an aborted atrace stopped, a bad job id left alone, the
-looks held while a job runs, SIGHUP); a round `care` (22 checks, about 1.5 minutes) covers fleet care (L5): the readers on
-Android 12's and 10's outputs, the HOT rule, `check`'s lines, a long `watch` over Wi-Fi with the override read back, a
+(`tools/bench/SPEC.md` 38 and 39) a round `systrace` (44 checks, about a minute) reduces a made-up atrace text
+(`tools/bench/adb/shim/systrace.mjs`, which `test-tool.mjs` reads too), a block of lines in a real kernel's format and the
+first real run's failure as fixed data (`makeFilled`: each CPU's buffer full, the figures cut where the first busy CPU
+stopped, SPEC 38.6 and 38.7), and runs a system trace job through the stand-in adb (ps before and after, a page job
+cancelled while it waits, an aborted atrace stopped, a bad job id left alone, the looks held while a job runs, SIGHUP); a
+round `care` (22 checks, about 1.5 minutes) covers fleet care (L5): the readers on Android 12's and 10's outputs, the HOT
+rule (the thermal status alone since 9 December 2026), `check`'s lines, a long `watch` over Wi-Fi with the override read back, a
 restart by its boot id and a new address found in mDNS; the `fleet` round adds the list's care columns, `preflight` with
 Do Not Disturb and the media volume (the owner's sound rule) and a cut-off `adb.json` left alone (36 checks, about 2
 minutes). An agent passes `--tmp

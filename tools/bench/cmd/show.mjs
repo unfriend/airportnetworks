@@ -155,12 +155,17 @@ export function systraceLine(o) {
   if (!o) return '';
   const top = ((o.procs && o.procs.rows) || []).slice(0, 3).map(r => `${cell(r[0])} ${cell(r[1])} ms`).join(', ');
   const W = o.win || {}, gi = (W.cols || []).indexOf('gpu %'), g = gi >= 0 ? colStat(W.rows || [], gi) : null;
-  return `${cell(o.cpus)} CPUs, ${cell(o.sec)} s, ${cell(o.events)} events${o.lost ? ' (' + o.lost + ' LOST)' : ''}; ${sysFrame(o)}; busiest ${top || '-'}` +
+  return `${cell(o.cpus)} CPUs, ${cell(o.sec)} s, ${cell(o.events)} events${o.lost ? ' (' + o.lost + ' LOST)' : ''}${sysCut(o)}; ${sysFrame(o)}; busiest ${top || '-'}` +
     (g && g[0] != null ? `; GPU ${g[0]} % busy on average, ${g[3]} % at most (${cell(W.gpuFrom)})` : '; no GPU busy figures');
 }
+// (SPEC 38.3: where every busy CPU recorded; a full buffer cuts the figures short)
+const sysCut = o => (o.cut ? `, the figures ${cell(o.cut.from)} to ${cell(o.cut.to)} ms of ${cell(o.cut.of)} (${o.cut.end != null ? `CPU ${cell(o.cut.end)}'s buffer filled` : ''}${o.cut.end != null && o.cut.start != null ? ', ' : ''}${o.cut.start != null ? `CPU ${cell(o.cut.start)} began late` : ''})` : '');
 export function systraceMd(o, i) {
-  const L = [`## System trace (step ${i + 1}): ${cell(o.sec)} s, ${cell(o.events)} events${o.lost ? ', ' + o.lost + ' LOST' : ''}, atrace ${cell((o.cats || []).join(' '))}`, '', systraceLine(o) + '.', ''];
+  const L = [`## System trace (step ${i + 1}): ${cell(o.sec)} s, ${cell(o.events)} events${o.lost ? ', ' + o.lost + ' LOST' : ''}, atrace ${cell((o.cats || []).join(' '))}${o.bufKB ? ', ' + cell(o.bufKB) + ' KB a CPU' : ''}`, '', systraceLine(o) + '.', ''];
   if (o.policies && o.policies.length) L.push('CPU clusters: ' + o.policies.map(p => `CPUs ${cell(p.cpus)}${p.maxMHz ? ' up to ' + p.maxMHz + ' MHz' : ''}`).join('; ') + '.', '');
+  if (o.kgsl) L.push(`The GPU's kgsl files read: ${o.kgsl.length ? o.kgsl.map(cell).join(', ') : 'none'}.`, '');
+  if (o.cpuSpan && o.cpuSpan.rows && o.cpuSpan.rows.length) L.push(`### Each CPU's events (ms from the trace's first line${o.cut ? `; the figures keep to ${cell(o.cut.from)} to ${cell(o.cut.to)} ms, where every busy CPU recorded, and the frames' and windows' ms count from ${cell(o.cut.from)}` : ''})`, '', table(o.cpuSpan.cols, o.cpuSpan.rows), '');
+  if (o.kinds && o.kinds.length) L.push('Events by kind (what fills the buffer): ' + o.kinds.map(k => `${cell(k[0])} ${cell(k[1])}`).join(', ') + (o.buffer ? `; the buffers held ${cell(o.buffer.held)} of ${cell(o.buffer.written)} written` : '') + '.', '');
   if (o.procs) L.push('### Processes', '', table(o.procs.cols, o.procs.rows || []), '');
   if (o.threads) L.push('### Threads (the busiest, at most 40)', '', table(o.threads.cols, o.threads.rows || []), '');
   const long = o.long || [], W = o.win || { cols: [], rows: [] }, pc = (W.cols || []).filter(c => / MHz$/.test(c) && c !== 'gpu MHz');
@@ -186,14 +191,15 @@ export function systraceMd(o, i) {
   if (o.heat) L.push(`Heat before: ${ht(o.heat.before)}; after: ${ht(o.heat.after)}${o.heatTrace && Object.keys(o.heatTrace).length ? '; the hottest the trace saw: ' + Object.entries(o.heatTrace).map(([k, v]) => `${cell(k)} ${cell(v)} C`).join(', ') : ''}.`, '');
   if (o.dBlocked && o.dBlocked.length) L.push('Blocked in the kernel (D sleep, by where): ' + o.dBlocked.map(d => `${cell(d[0])} ${cell(d[1])} times, ${cell(d[2])} ms`).join('; ') + '.', '');
   if (o.notes) L.push(cell(o.notes), '');
-  L.push("(Busy: the time a thread ran on any CPU; runnable: ready but waiting for a CPU; D sleep: waiting in the kernel, often for memory or a disk. Names only from fixed lists: Quest Browser's processes (browser, renderer, gpu), compositor, vrshell, systemux, surfaceflinger, system_server, Android's and the Quest's own system processes on the list, hal and its kind, adb shell (this helper's own commands), any other system process as system and any other process as app; threads on the list (Chromium's, Android's, the kernel's, digits as #), any other as other. Untested on a headset until a Quest has run it: tools/bench/SPEC.md 38.)");
+  L.push("(Busy: the time a thread ran on any CPU; runnable: ready but waiting for a CPU; D sleep: waiting in the kernel, often for memory or a disk. Names only from fixed lists: Quest Browser's processes (browser, renderer, gpu), compositor, vrshell, systemux, surfaceflinger, system_server, Android's and the Quest's own system processes on the list, hal and its kind, adb shell (this helper's own commands), any other system process as system and any other process as app; threads on the list (Chromium's, Android's, the kernel's, digits as #), any other as other. First run on a Quest 3 on 9 December 2026: tools/bench/SPEC.md 38.7.)");
   return L.join('\n');
 }
 // ---- fleet care (L5, SPEC 39.4): a helper's last numbers in one line, a flag where one needs a look ----
 export function careLine(a, now) {
   const c = a.care || {}, P = [];
-  // (heat: the skin or the battery, HOT from 48 C; soc: the CPU or the GPU, HOT from 85 C; or the thermal status 2 or more. SPEC 39.4)
-  if (c.heat != null || c.soc != null || c.therm != null) P.push(([c.heat != null ? c.heat + ' C' : '', c.soc != null ? `CPU/GPU ${c.soc} C` : ''].filter(Boolean).join(', ') || 'heat ?') + (c.therm != null ? ` (thermal ${c.therm})` : '') + ((c.therm >= 2 || c.heat >= 48 || c.soc >= 85) ? ' HOT' : ''));
+  // (heat: the skin or the battery; soc: the CPU or the GPU: shown, never judged. HOT: the thermal status 2 or more alone, SPEC 39.3:
+  // on 9 December 2026 idle headsets at status 0 read 53 to 64 C and CPU/GPU 58 to 87 C)
+  if (c.heat != null || c.soc != null || c.therm != null) P.push(([c.heat != null ? c.heat + ' C' : '', c.soc != null ? `CPU/GPU ${c.soc} C` : ''].filter(Boolean).join(', ') || 'heat ?') + (c.therm != null ? ` (thermal ${c.therm})` : '') + (c.therm >= 2 ? ' HOT' : ''));
   if (c.rssi != null) P.push(`Wi-Fi ${c.rssi} dBm${c.rssi < -70 ? ' weak' : ''}`);
   if (c.free != null) P.push(`${c.free} GB free${c.free < 2 ? ' LOW' : ''}`);
   if (c.front) P.push(c.front === 'page' ? 'the bench page in front' : c.front === 'browser' ? 'Quest Browser in front, NO bench page' : c.front === 'shell' ? 'NOT in front: only the system shell' : 'NOT in front: another app');

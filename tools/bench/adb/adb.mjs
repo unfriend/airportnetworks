@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { systraceReducer, parseCats, parsePolicies, parsePs, SYS_CATS, KGSL, KGSL_FILES } from './systrace.mjs';
+import { systraceReducer, parseCats, parsePolicies, parsePs, mergePs, SYS_CATS, KGSL, KGSL_FILES } from './systrace.mjs';
 
 const USAGE = `Usage: node tools/bench/adb/adb.mjs [command] [options]
 Commands:
@@ -470,13 +470,15 @@ export function parseHeat(text) {
 // the hottest of CPU, GPU and skin (the battery warms on its charger: said apart), for a table's cell
 const hottest = (a) => a.filter((x) => x != null).reduce((m, x) => (m == null || x > m ? x : m), null);
 export const heatTop = (h) => (h ? hottest([h.cpu, h.gpu, h.skin]) : null);
-// HOT (SPEC 39.3, the L5 review): the thermal status 2 or more, the skin or the battery at 48 C or more, or the CPU or the GPU at
-// 85 C or more: the chip's own zones read well above 48 C under an ordinary load, so 48 C there would flag every run.
-// Untested on a headset: both lines are guesses until a Quest has been read hot.
-export const HOT = { body: 48, soc: 85 };
+// HOT (SPEC 39.3): the thermal status 2 (moderate) or more, the system's own word that it holds the headset back, and nothing
+// else. The temperatures are shown, never judged: on 9 December 2026 all four bench headsets, mostly idle and at thermal status
+// 0, read skin or battery 53 to 64 C and CPU or GPU 58 to 87 C, so the review's 48 C and 85 C lines flagged every one of them;
+// and the first system trace showed why (a Quest 3's skin and battery types are board sensors: the battery type read 58 to
+// 63 C while the cell read 41 C).
+export const HOT_STATUS = 2;
 export const heatBody = (h) => (h ? hottest([h.skin, h.battery]) : null);   // (what is sent as heat: the skin or the battery)
 export const heatSoc = (h) => (h ? hottest([h.cpu, h.gpu]) : null);         // (sent as soc)
-export const heatHot = (h) => !!h && ((h.status != null && h.status >= 2) || (heatBody(h) != null && heatBody(h) >= HOT.body) || (heatSoc(h) != null && heatSoc(h) >= HOT.soc));
+export const heatHot = (h) => !!h && h.status != null && h.status >= HOT_STATUS;
 export function heatText(h) {
   if (!h) return 'heat unknown (no dumpsys thermalservice)';
   const p = [['CPU', h.cpu], ['GPU', h.gpu], ['skin', h.skin], ['battery', h.battery]].filter(([, v]) => v != null).map(([k, v]) => k + ' ' + v + ' C');
@@ -1711,18 +1713,26 @@ export function traceReducer() {
   };
 }
 
-// the page job's progress: polled every 500 ms, at most `max` ms, until it reaches `step` (from 0); '' or why not
-async function waitForStep(id, step, max) {
-  const end = Date.now() + max;
+// the page job's progress: polled every 500 ms, at most `max` ms, until it reaches `step` (from 0); '' or why not. `named` (the
+// system trace, SPEC 38.1): each step said as the job gives it too (step 6 (step=5): the first run's step=5 was told *step 6*),
+// and how long the page job waited in the queue and where it had got to (the first run: the helper took the system trace job
+// 44 s before the page took its job, so the system trace step now waits as long as its own job's limit allows, queue and all)
+async function waitForStep(id, step, max, named = false) {
+  const t0 = Date.now(), end = t0 + max, nm = (k) => 'step ' + (k + 1) + (named ? ' (step=' + k + ')' : '');
+  let qMs = 0, prev = t0, at = -1, state = '';
+  const more = () => (!named ? '' : (qMs >= 1000 ? '; it waited ' + Math.round(qMs / 1000) + ' s of them in the queue' : '') + (state === 'queued' ? ', and no headset had taken it' : at >= 0 ? '; it was at ' + nm(at) : ''));
   for (;;) {
     let r = null;
     try { const g = await api('/api/bench/jobs/' + encodeURIComponent(id)); if (g.status === 404) return 'no job ' + id + ' at the relay'; if (g.status === 200) r = g.data; } catch (e) { /* a cut: asked again */ }
+    const now = Date.now();
     if (r) {
-      const at = r.progress && Number.isInteger(r.progress.step) ? r.progress.step : -1;
+      if (r.state === 'queued') qMs += now - prev;
+      state = r.state; at = r.progress && Number.isInteger(r.progress.step) ? r.progress.step : at;
       if (r.state === 'running' && at >= step) return '';
-      if (/^(done|failed|cancelled)$/.test(r.state)) return at >= step ? 'the job ended before the trace could start (it was past step ' + (step + 1) + ')' : 'the job ended before step ' + (step + 1);
+      if (/^(done|failed|cancelled)$/.test(r.state)) return at >= step ? 'the job ended before the trace could start (it was past ' + nm(step) + ')' : 'the job ended before ' + nm(step) + (named ? ': ' + ({ done: 'it finished', failed: 'it failed', cancelled: 'it was cancelled' })[r.state] + (at >= 0 ? ' at ' + nm(at) : ' before the relay had any progress from it') : '');
     }
-    if (Date.now() >= end) return 'the job had not reached step ' + (step + 1) + ' in ' + Math.round(max / 1000) + ' s';
+    prev = now;
+    if (now >= end) return 'the job had not reached ' + nm(step) + ' in ' + Math.round(max / 1000) + ' s' + more();
     if (quitting) return 'the helper is stopping';
     await sleep(500);
   }
@@ -1802,23 +1812,31 @@ async function traceStep(st, job) {
 }
 
 // ---------- the system trace (plan row M5's tool, SPEC 38): atrace and the GPU's kgsl files, reduced on this computer ----------
-// Untested on a headset: no Quest build has run it yet. Nothing is installed on the headset: atrace and the shell's own
+// First run on a Quest 3 on 9 December 2026 (SPEC 38.7). Nothing is installed on the headset: atrace and the shell's own
 // commands only. The raw text stays on this computer, only with --keep-traces.
 
 // the cpufreq policies in one line each (policy0 0 1 2 3 / max kHz current kHz); no double quotes in a remote script
 const POLICY_SH = 'for p in /sys/devices/system/cpu/cpufreq/policy*; do read r < $p/related_cpus; read m < $p/cpuinfo_max_freq; read c < $p/scaling_cur_freq; echo ${p##*/} $r / $m $c; done';
-// the kgsl sampler: every 20 ms or so the boot clock (/proc/uptime, the same clock as atrace's: a first real run checks it,
-// SPEC 38.7) and the files the GPU has, until sec + 3 s have passed on the headset's own clock (it ends by itself if this
-// computer goes away). Its own load: one short `sleep` process each turn, about 50 a second, under the label adb shell.
+const PS_ARGS = ['shell', 'ps', '-A', '-T', '-o', 'USER,PID,PPID,TID,NAME,CMD'];
+// the kgsl sampler: its shell's pid first (p <pid>: so the reducer files it and the short processes it starts under adb shell),
+// then every 100 ms or so the boot clock (/proc/uptime, the same clock as atrace's: on the first run every 10 ms window had a
+// sample) and the files the GPU has, until sec + 3 s have passed on the headset's own clock (it ends by itself if this computer
+// goes away). Its own load: one short `sleep` process each turn, about 10 a second. (First run: every 20 ms, about 40 short
+// processes a second, 2.2 to 2.5 s of CPU in a 10 s trace; gpu_busy_percentage is kgsl's own average and moved 1 to 3 points in
+// a trace, so a tenth of a second loses nothing.)
+export const SAMPLE_S = 0.1;
 export function samplerScript(sec, files) {
   const has = (f) => files.includes(f);
-  return ['K=' + KGSL, 'read u x < /proc/uptime', 'e=$(( ${u%.*} + ' + (Math.ceil(sec) + 3) + ' ))',
+  return ['K=' + KGSL, 'echo p $$', 'read u x < /proc/uptime', 'e=$(( ${u%.*} + ' + (Math.ceil(sec) + 3) + ' ))',
     'while [ ${u%.*} -lt $e ]; do read u x < /proc/uptime',
     has('gpubusy') ? 'read b t < $K/gpubusy' : 'b=- t=-',
     has('gpu_busy_percentage') ? 'read p < $K/gpu_busy_percentage' : 'p=-',
     has('gpuclk') ? 'read c < $K/gpuclk' : 'c=-',
-    'p=${p%% *}', 'echo s $u ${b:--} ${t:--} ${p:--} ${c:--}', 'sleep 0.02', 'done'].join('; ');
+    'p=${p%% *}', 'echo s $u ${b:--} ${t:--} ${p:--} ${c:--}', 'sleep ' + SAMPLE_S, 'done'].join('; ');
 }
+// atrace's buffer per CPU in KB (first run: 5 MB a CPU filled on the busiest CPU about 5 s into a 10 s trace, about 1 MB a second
+// with gfx on): 1.2 MB a second, 4 to 16 MB a CPU and at most 96 MB in all. What still fills is cut by the reducer and said.
+export const sysBufKB = (sec, ncpu) => Math.max(4096, Math.min(16384, Math.floor(98304 / Math.max(1, ncpu || 8)), Math.round(sec * 1229)));
 // a remote command's lines as they come; resolves when it ends ({ ok, err }) or after ms (then it is ended)
 function adbLines(args, onLine, ms) {
   const [cmd, full] = adbCmd(serialArgs().concat(args));
@@ -1845,7 +1863,7 @@ async function systraceStep(st, job) {
   if ((st.job === undefined) !== (st.step === undefined)) throw new Error('systrace: job and step together, or neither');
   if (st.job !== undefined && (typeof st.job !== 'string' || !/^\d{8}-\d{6}-[a-z0-9]{4}$/.test(st.job) || !(Number.isInteger(st.step) && st.step >= 0))) throw new Error("systrace: job is a page job's id and step its index from 0");
   // (armed first, so the capture starts within the 500 ms poll of the step beginning: atrace's categories, the GPU's files,
-  // the CPU clusters, the heat before)
+  // the CPU clusters, the heat and the processes before)
   const lc = await adb(['shell', 'atrace', '--list_categories'], { timeout: 15000 });
   const known = parseCats(lc.out);
   // (what the shell said first: adb's own "Command failed" line says nothing of why)
@@ -1857,32 +1875,45 @@ async function systraceStep(st, job) {
   if (missing.length) notes.push('atrace here has no ' + missing.join(', '));
   const kl = await adb(['shell', 'ls', KGSL], { timeout: 8000 });
   const kfiles = kl.ok ? KGSL_FILES.filter((f) => new RegExp('(^|\\s)' + f + '(\\s|$)').test(kl.out)) : [];
-  if (!kfiles.length) notes.push('no kgsl files to sample (' + KGSL + '): the GPU columns come from trace events only, if any');
+  notes.push(kfiles.length ? 'the GPU\'s kgsl files here: ' + kfiles.join(', ') : 'no kgsl files to sample (' + KGSL + '): the GPU columns come from trace events only, if any');
   const pr = await adb(['shell', POLICY_SH], { timeout: 8000 });
   const policies = pr.ok ? parsePolicies(pr.out) : [];
   const h0 = await adb(['shell', 'dumpsys', 'thermalservice'], { timeout: 10000 });
   const heat0 = h0.ok ? parseHeat(h0.out) : null;
+  // (the processes before as well as after: a thread that ended before the one ps after the capture was unknown, 310 to 357 of
+  // them in every trace of the first run)
+  const ps0r = await adb(PS_ARGS, { timeout: 20000 });
+  const ps0 = ps0r.ok ? parsePs(ps0r.out) : null;
   if (st.job !== undefined) {
-    say('System trace: armed, waiting for job ' + st.job + ' to reach step ' + (st.step + 1) + ' (at most 60 s).');
-    const why = await waitForStep(st.job, st.step, 60000);
+    // (the wait for the step: as long as this job's limit leaves after the capture, the page job's time in the queue included.
+    // The relay expires a running job after its limit and a minute with no word, and this step's only word is its start: 120 s
+    // are kept for arming, atrace's dump of its buffers, ps and the heat after)
+    const lim = +job.limit > 0 ? +job.limit : 300, waitS = Math.max(60, Math.min(900, Math.round(lim - sec - 120)));
+    say('System trace: armed, waiting for job ' + st.job + ' to reach step ' + (st.step + 1) + ' (step=' + st.step + '; at most ' + waitS + ' s, its time in the queue included).');
+    const why = await waitForStep(st.job, st.step, waitS * 1000, true);
     if (why) throw new Error(why);
   }
-  const red = systraceReducer({ cpus: policies.reduce((m, p) => Math.max(m, ...p.cpus.map((c) => c + 1)), 0), policies });
-  // (--keep-traces: the raw text on this computer, a refusal there said in notes, never the step)
+  const ncpu = policies.reduce((m, p) => Math.max(m, ...p.cpus.map((c) => c + 1)), 0);
+  const red = systraceReducer({ cpus: ncpu, policies });
+  // (--keep-traces: the raw text and the names behind the labels on this computer, a refusal there said in notes, never the step)
   let raw = null, rawFile = '', keepErr = '';
   if (O.keep) {
     try { fs.mkdirSync(O.keep, { recursive: true }); rawFile = path.join(O.keep, idFile(job, '.systrace.txt')); raw = fs.openSync(rawFile, 'w'); }
     catch (e) { keepErr = String(e.message || e); raw = null; rawFile = ''; }
   }
   const keepLine = (l) => { if (raw == null) return; try { fs.writeSync(raw, l + '\n'); } catch (e) { keepErr = String(e.message || e); try { fs.closeSync(raw); } catch {} raw = null; rawFile = ''; } };
-  // (atrace's buffer per CPU in KB: half a megabyte a second, 4 to 8 MB, so at most 64 MB on eight CPUs for 30 s)
-  const kb = Math.max(4096, Math.min(8192, Math.round(sec * 512)));
+  let kb = sysBufKB(sec, ncpu);
   const t0h = hNow();
   const samp = kfiles.length ? adbLines(['shell', samplerScript(sec, kfiles)], (l) => { red.feedSample(l); keepLine(l); }, (sec + 15) * 1000) : Promise.resolve({ ok: true });
   let at = null;
   systracing = true;
-  try { at = await adbLines(['shell', 'atrace', '-t', String(Math.ceil(sec)), '-b', String(kb)].concat(cats), (l) => { red.feedLine(l); keepLine(l); }, (sec + 90) * 1000); }
-  finally {
+  try {
+    const capture = () => adbLines(['shell', 'atrace', '-t', String(Math.ceil(sec)), '-b', String(kb)].concat(cats), (l) => { red.feedLine(l); keepLine(l); }, (sec + 90) * 1000);
+    const tA = Date.now();
+    at = await capture();
+    // (a buffer the headset will not give, refused at once with nothing traced: asked again at the first run's size)
+    if (!at.ok && !red.events() && kb > 5120 && Date.now() - tA < 5000) { notes.push('atrace refused a ' + kb + ' KB buffer a CPU (' + (at.err || 'no answer') + '): asked again with 5120 KB'); kb = 5120; at = await capture(); }
+  } finally {
     systracing = false;
     // (a capture that did not end by itself, cut by the timeout or an error: tracing off and the buffer given back on the headset)
     if (!at || !at.ok) { const st = await atraceStop(); notes.push('atrace did not end by itself: stopped afterwards (atrace --async_stop' + (st ? ', ' + st : '') + ')'); }
@@ -1892,20 +1923,26 @@ async function systraceStep(st, job) {
   const sr = await samp;
   if (!at.ok && !red.events()) throw new Error('atrace would not trace: ' + (at.err || 'no answer'));
   if (!sr.ok) notes.push('the kgsl sampler stopped early');
-  else if (kfiles.length) notes.push('the kgsl sampler read every 20 ms or so, about 50 short processes a second of its own (adb shell)');
-  // (after: which thread is whose, and the heat)
-  const psr = await adb(['shell', 'ps', '-A', '-T', '-o', 'USER,PID,PPID,TID,NAME,CMD'], { timeout: 20000 });
-  const ps = psr.ok ? parsePs(psr.out) : null;
+  else if (kfiles.length) notes.push('the kgsl sampler read every ' + SAMPLE_S * 1000 + ' ms or so, about ' + Math.round(1 / SAMPLE_S) + ' short processes a second of its own (adb shell)');
+  // (after: which thread is whose, with the listing before, and the heat)
+  const psr = await adb(PS_ARGS, { timeout: 20000 });
+  const ps = mergePs(ps0, psr.ok ? parsePs(psr.out) : null);
   if (!ps || !ps.threads.size) notes.push("ps did not list the threads: processes say unknown, threads only Chromium's own names");
+  else if (!ps0 || !psr.ok) notes.push('ps listed the threads only ' + (ps0 ? 'before' : 'after') + ' the capture');
   const h1 = await adb(['shell', 'dumpsys', 'thermalservice'], { timeout: 10000 });
   const out = red.finish({ ps, policies, sec });
-  // (the headset's clock: atrace's own marker of the wall clock, else this helper's reading of it around the capture)
+  // (the headset's clock: atrace's own marker of the wall clock, else this helper's reading of it around the capture. t0 and t1
+  // are the stretch the figures cover, where every busy CPU recorded: out.first and out.last)
   const t0 = out.sync && out.first != null ? Math.round(out.first / 1000 + out.sync.offset) : t0h, t1 = out.sync && out.last ? Math.round(out.last / 1000 + out.sync.offset) : t1h;
   if (!out.sync) notes.push("no clock marker in the trace: t0 and t1 are this helper's reading of the headset's clock around the capture");
   delete out.first; delete out.last; delete out.sync;
+  if (rawFile) {
+    // (the names behind the labels, beside the raw text: so the fixed lists can grow by hand; never sent)
+    try { fs.writeFileSync(path.join(O.keep, idFile(job, '.systrace-names.txt')), red.names()); } catch (e) { keepErr = keepErr || String(e.message || e); }
+  }
   if (keepErr) { notes.push("the raw trace could not be kept on the owner's computer"); warn('The raw system trace could not be kept in ' + O.keep + ': ' + keepErr); }
-  if (rawFile) { notes.push("the raw trace is kept on the owner's computer"); say('The raw system trace is kept in ' + rawFile + ' (it names every process and thread: never commit or share it).'); }
-  return Object.assign({ tool: 'atrace', cats, t0, t1 }, out, { heat: { before: heat0, after: h1.ok ? parseHeat(h1.out) : null }, notes: notes.concat(out.notes || []).join('; ') });
+  if (rawFile) { notes.push("the raw trace and the names behind the labels are kept on the owner's computer"); say('The raw system trace is kept in ' + rawFile + ', the names behind its labels beside it (they name every process and thread: never commit or share them).'); }
+  return Object.assign({ tool: 'atrace', cats, bufKB: kb, kgsl: kfiles, t0, t1 }, out, { heat: { before: heat0, after: h1.ok ? parseHeat(h1.out) : null }, notes: notes.concat(out.notes || []).join('; ') });
 }
 
 // ---------- the screen recording, an experiment (SPEC 29: the Quest's helper only) ----------
@@ -2483,7 +2520,7 @@ const jobBusy = () => jobsOn > 0 || Date.now() - pageJobAt < 15000;
 export function careFlags(c, { pageOpen = null } = {}) {
   const f = [];
   if (!c) return f;
-  if (heatHot(c.heat)) f.push('HOT: ' + heatText(c.heat) + ' (frame times will suffer; let it cool)');
+  if (heatHot(c.heat)) f.push('HOT: ' + heatText(c.heat) + ' (the system holds the headset back: frame times will suffer; let it cool)');
   if (c.wifi && c.wifi.connected && c.wifi.rssi != null && c.wifi.rssi < -70) f.push('Wi-Fi weak: ' + c.wifi.rssi + ' dBm (pictures and jobs may be cut)');
   if (c.wifi && (!c.wifi.on || !c.wifi.connected)) f.push('Wi-Fi ' + (c.wifi.on ? 'not connected' : 'off'));
   if (c.disk && c.disk.freeGB < 2) f.push('storage LOW: ' + c.disk.freeGB + ' GB free (recordings and captures may fail)');
@@ -2510,7 +2547,7 @@ async function careTick(force) {
 // the numbers sent with each ask for a job (SPEC 39.4): fixed words and numbers, never the network's or an app's name
 export function careQuery(c, pageOpen) {
   if (!c) return '';
-  // (heat: the skin or the battery; soc: the CPU or the GPU; the relay's HOT reads them as careFlags does)
+  // (heat: the skin or the battery; soc: the CPU or the GPU: shown, never judged; HOT is the thermal status, therm, 2 or more)
   const q = [], body = heatBody(c.heat), soc = heatSoc(c.heat);
   if (body != null) q.push('heat=' + Math.round(body));
   if (soc != null) q.push('soc=' + Math.round(soc));

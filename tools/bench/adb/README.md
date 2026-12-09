@@ -154,9 +154,9 @@ served), 4 not entered (`reopen`), 5 a preflight problem left (after `--fix`: on
 
 Keeping headsets nobody wears ready for the bench (plan row L5, 9 December 2026). The ideas come from
 github.com/phfr/qfleetctrlr; it is GPL, so nothing of it is copied: every command and reader here is written fresh from
-Android's and Meta's own commands. **Tried on no headset yet**: written and tested against the stand-in adb only (its
-outputs are those of Android 12 to 14 and an Android 10 Quest 2 build, as documented); every command answers with a clear
-line, never a crash, where a build lacks a feature.
+Android's and Meta's own commands. Written and tested against the stand-in adb (its outputs are those of Android 12 to 14
+and an Android 10 Quest 2 build, as documented); every command answers with a clear line, never a crash, where a build
+lacks a feature. First used on the bench's four headsets on 9 December 2026, which changed the HOT rule (below).
 
 - **Awake, read back.** `watch` (and `wake`) send Meta's proximity override (`am broadcast -a
   com.oculus.vrpowermanager.prox_close`), then read it back every minute from `dumpsys vrpowermanager` (*Virtual proximity
@@ -182,10 +182,11 @@ line, never a crash, where a build lacks a feature.
   and *Quest Browser is in front, but no bench page of the site is open* when the page is gone.
 - **Heat** (`dumpsys thermalservice`: the thermal status 0 to 6 and the hottest CPU, GPU, skin and battery readings),
   **Wi-Fi** (`cmd wifi status`, else `dumpsys wifi` on an older build: the network's name, its signal in dBm, the link
-  speed and band) and **storage** (`df /sdcard`, else `/data`). Flagged: thermal status 2 or more, the skin or the battery
-  at 48 C or more, or the CPU or the GPU at 85 C or more (*HOT*: the chip's own zones read above 48 C under an ordinary
-  load; both lines untested on a headset); a signal below -70 dBm (*Wi-Fi weak*); Wi-Fi off or not connected; under 2 GB
-  free (*storage LOW*).
+  speed and band) and **storage** (`df /sdcard`, else `/data`). Flagged: the thermal status 2 or more (*HOT*: the system
+  itself holding the headset back); the temperatures are shown but never flagged by themselves (9 December 2026: all four
+  headsets, mostly idle at thermal status 0, read 53 to 64 C on the skin or battery and 58 to 87 C on the CPU or GPU; on a
+  Quest 3 those skin and battery readings are board sensors, not the skin or the cell, SPEC 39.3); a signal below -70 dBm
+  (*Wi-Fi weak*); Wi-Fi off or not connected; under 2 GB free (*storage LOW*).
 - **Quiet while a job runs.** While a job of the helper's runs, or the page runs one, the minute's looks (fleet care, the
   proximity read-back) leave the headset alone, so no `dumpsys` hitches a measured frame or shows in a system trace; the
   next minute after the job looks again.
@@ -280,23 +281,39 @@ pays tracing's own cost: compare it with other traced stretches only.
 
 ## System traces (SPEC 38)
 
-`send systrace --to adb --hs <name> [sec=10] [job=<id> step=<i>]` (or `--systrace` on the cloud's `send` and `run`, as
-`--trace`: a page job's measured step, the 25 s wait before it), the Quest's helper only (a phone's refuses it). For plan
-row M5, which asks what else runs on the headset while a frame is slow. **Tried on no Quest build yet**: written against
-the stand-in adb and a made-up trace only; Meta's builds may lack categories or the GPU's files, and the step then says so
-in its notes or fails with a clear line (*this headset has no atrace that lists its categories (...)*).
+`send systrace --to adb --hs <name> [sec=10] [job=<id> step=<i>]` (or `--systrace` on the cloud's `send` and `run`: a
+page job's measured step, as `--trace`, but with the 25 s wait put before the steps that lead into it, `open`, `seek`,
+`wait` and the like, so the story reaches the measured stretch at the time it would untraced), the Quest's helper only (a
+phone's refuses it). For plan row M5, which asks what else runs on the headset while a frame is slow. First run on a
+Quest 3 on 9 December 2026 (18 traces; what it answered and changed: SPEC 38.7). A build may lack categories or the GPU's
+files, and the step then says so in its notes or fails with a clear line (*this headset has no atrace that lists its
+categories (...)*).
+
+`step=` counts from 0, as the page job's steps do in the record; the helper says each step both ways (*waiting for job <id>
+to reach step 6 (step=5; at most 170 s, its time in the queue included)*), and `send systrace --to adb job=<id> step=<i>`
+names the step before anything is captured (*step=5 is job <id>'s step 6 of 6: measure 10 s*). The helper waits for the
+step as long as its own job's limit leaves after the capture (60 to 900 s; about 3 minutes for a 10 s capture in the default 300 s), the page job's
+time in the queue included.
 
 Nothing is installed on the headset: only what Android gives. Armed first (so the capture starts within the half second
 the helper polls the page job's progress): `atrace --list_categories` (the categories asked are `sched`, `freq`,
-`thermal`, `memreclaim`, `gfx`, those the headset lists; `sched` is needed), which of the GPU's kgsl files exist
-(`/sys/class/kgsl/kgsl-3d0`: `gpubusy`, `gpu_busy_percentage`, `gpuclk`), the CPU clusters (`cpufreq/policy*`) and the
-heat. Then `atrace -t <sec> -b <buffer>` (4 to 8 MB a CPU) with a small shell loop beside it that reads the kgsl files
-about every 20 ms against `/proc/uptime` (atrace's own clock, a first real run checks it) and ends by itself 3 s after the
-capture; its own load (about 50 short `sleep` processes a second) shows as *adb shell* and is said in the notes. An atrace
-that does not end by itself (cut by the timeout or an error, or the helper stopped meanwhile) is followed by `atrace
---async_stop` on the headset, its output thrown away there, so tracing and its buffer do not stay on. After it, `ps -A -T`
-(which thread is whose) and the heat again. Its text is reduced on this computer as it streams, and only the reduction goes to the
-relay:
+`thermal`, `memreclaim`, those the headset lists; `sched` is needed; no `gfx` since the first run), which of the GPU's
+kgsl files exist (`/sys/class/kgsl/kgsl-3d0`: `gpubusy`, `gpu_busy_percentage`, `gpuclk`), the CPU clusters
+(`cpufreq/policy*`), the heat and `ps -A -T` (which thread is whose). Then `atrace -t <sec> -b <buffer>` (1.2 MB a second,
+4 to 16 MB a CPU: 12 MB for 10 s on a Quest 3) with a small shell loop beside it that says its own pid, then reads the kgsl
+files about every 100 ms against `/proc/uptime` (atrace's own clock: on the first run every 10 ms window had a sample) and
+ends by itself 3 s after the capture; its own load (about 10 short `sleep` processes a second) shows as *adb shell* and is
+said in the notes. An atrace that does not end by itself (cut by the timeout or an error, or the helper stopped meanwhile)
+is followed by `atrace --async_stop` on the headset, its output thrown away there, so tracing and its buffer do not stay
+on. After it, `ps -A -T` again (a thread that ended during the capture is still named from the listing before, or by the
+task that made it) and the heat again. Its text is reduced on this computer as it streams, and only the reduction goes to
+the relay.
+
+atrace keeps no ring: a CPU whose buffer fills records nothing more (on the first run each CPU's 5 MB filled, the busiest
+about 5 s into 10, and every figure after it was a ghost: threads shown running or runnable for seconds, frames over
+20 ms by the dozen). The reduction keeps to the stretch in which every busy CPU recorded and says where it stopped (*CPU
+3's trace buffer filled 5 s into the 10 s trace ...: every figure stops there*), with each CPU's events and the kinds of
+event that fill the buffer. It gives:
 
 - per process and per thread: busy time, longest run, runs, time runnable but waiting for a CPU, the longest such wait,
   time blocked in D sleep;
@@ -316,9 +333,12 @@ list, the hardware services by kind (`hal graphics.composer`), adb's shell (`adb
 other process of a system user is `system`, any other at all `app` (an app's user, a number from 10000, a name that looks
 like the system's but is not on the list). Threads likewise: Chromium's, Android's and the kernel's names on a list
 (digits as `#`), any other `other`. Userspace marks (`tracing_mark_write`) are never read except atrace's own clock marker, which gives the
-headset's wall clock (`t0`, `t1`). The raw text stays only with `--keep-traces <dir>` (`<dir>/<job id>.systrace.txt`, with
-the sampler's lines; it names every process and thread: never commit or share it). `bench.mjs show` prints the tables
-(processes, threads, the frames over 20 ms, a summary of the windows and the windows around the three longest frames).
+headset's wall clock (`t0`, `t1`: the stretch the figures cover). The raw text stays only with `--keep-traces <dir>`
+(`<dir>/<job id>.systrace.txt`, with the sampler's lines) and beside it the names behind the labels
+(`<job id>.systrace-names.txt`: each label's processes as `ps` names them, the threads labelled `other` or `kernel`, the
+thermal zones by name), so the fixed lists can grow by hand; both name every process and thread: never commit or share
+them. `bench.mjs show` prints the tables (processes, threads, the frames over 20 ms, a summary of the windows and the
+windows around the three longest frames, each CPU's events, the kinds of event, the GPU's files read).
 atrace's own cost (a few per cent of a CPU) is in the numbers: compare traced stretches with traced ones.
 
 ## Screen recording, an experiment (SPEC 29)
@@ -414,13 +434,15 @@ binary, packages that look like the system's); fixed lines in real kernels' form
 `<...>` comm, `R+`, `D|W` and `I`, `sched_waking` with `target_cpu`, `print` and `tracing_mark_write`, `kgsl_gpubusy`,
 `gpu_frequency`, thermal without flags, lost events, a cut-off end, an empty trace), the blocked reason said after the wake
 and never carried to a later D sleep, a wake stamped before the switch-out, a gap the renderer slept through counted apart;
-the sampler's script; no `ps` and no clusters; then a job through the stand-in adb, armed first and started on a page job's
-step, atrace's arguments, the sampler and `ps`, the headset's clock from atrace's marker, the raw text only with
-`--keep-traces`; an atrace ending in an error (stopped afterwards with `--async_stop`); a job id of another shape left
+the first real run's failure as fixed data (every CPU's buffer full, `makeFilled` in the shim: the figures cut where the
+first busy CPU stopped, no ghost and no unknown thread, the names only in the names file); the sampler's script; no `ps`
+and no clusters; then a job through the stand-in adb, armed first and started on a page job's step, atrace's arguments,
+the sampler and `ps` before and after, the headset's clock from atrace's marker, the raw text and the names file only with
+`--keep-traces`; a page job cancelled while the system trace waits; an atrace ending in an error (stopped afterwards with `--async_stop`); a job id of another shape left
 alone; the minute's looks held while a job runs (`BENCH_ADB_LOOK_MS` shortens them for the test) and SIGHUP; a build
 without atrace and a phone refused.
 Fleet care (L5, `care`): the readers on Android 12's and 10's outputs (heat, Wi-Fi, storage, the app in front, the
-override, a package), the numbers sent with no name, `check`'s lines and flags (hot, weak Wi-Fi, little storage, another
+override, a package), the numbers sent with no name, `check`'s lines and flags (hot by the thermal status alone, weak Wi-Fi, little storage, another
 app in front, no override), a long `watch` over Wi-Fi (the override read back, the care numbers with each ask, a restart
 by its new boot id with the override put on again, a new address found by its serial number in mDNS and remembered, its
 jobs going on there, Ctrl+C read back), a Quest 2 without the override and a build that will not take it. In `fleet`: the

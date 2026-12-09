@@ -109,7 +109,8 @@ const line = (t, body, tag = 'VrApi') => (t / 1000).toFixed(3).padStart(15, ' ')
 // atraceExit (atrace -t's exit code), zen, timeout, saver (their first values), vol, volMax (the media volume and its range's top, 5 of 15 unless said), muted,
 // novol (a build that answers neither the volume command nor dumpsys audio). S: what a command changed (saved by save()): zen,
 // timeout, saver, vol, muted, cam, prox, proxBoot. An old build has no `cmd media_session`, only `media volume`, and dumpsys
-// audio's older "Mute count". The system trace's text, the kgsl sampler's lines and ps come from $SHIM_DIR/systrace.txt, kgsl.txt and ps.txt.
+// audio's older "Mute count". The system trace's text, the kgsl sampler's lines and ps come from $SHIM_DIR/systrace.txt, kgsl.txt and ps.txt
+// (ps before the capture from ps-before.txt when there is one: the first ps after an atrace -t is the listing after it).
 const BOOT0 = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed';
 const SECRET = 'com.secret.other';   // (an app the owner has: its name must never reach the relay)
 async function careReply(a, D, S, save) {
@@ -202,6 +203,7 @@ async function careReply(a, D, S, save) {
   const file = (n) => { try { return fs.readFileSync(path.join(dir, n), 'utf8'); } catch { return ''; } };
   if (a[1] === 'atrace' && a[2] === '-t') {
     fs.appendFileSync(path.join(dir, 'atrace.log'), JSON.stringify(a.slice(1)) + '\n');
+    fs.writeFileSync(path.join(dir, 'ps.phase'), 'after');
     await new Promise((r) => setTimeout(r, Math.min(2, +a[3] || 1) * 1000));
     return done(file('systrace.txt') || 'capturing trace... done\nTRACE:\n', D.atraceExit || 0);   // (atraceExit: an atrace that ends with an error)
   }
@@ -213,7 +215,12 @@ async function careReply(a, D, S, save) {
     await new Promise((r) => setTimeout(r, 200));
     return done(file('kgsl.txt'));
   }
-  if (c === 'shell ps -A -T -o USER,PID,PPID,TID,NAME,CMD') return done(file('ps.txt'));
+  if (c === 'shell ps -A -T -o USER,PID,PPID,TID,NAME,CMD') {
+    const after = file('ps.phase') === 'after';
+    fs.writeFileSync(path.join(dir, 'ps.phase'), 'before');
+    fs.appendFileSync(path.join(dir, 'ps.log'), (after ? 'after' : 'before') + '\n');
+    return done(after ? file('ps.txt') : file('ps-before.txt') || file('ps.txt'));
+  }
   return false;
 }
 
