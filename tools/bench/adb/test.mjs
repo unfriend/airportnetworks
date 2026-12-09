@@ -17,11 +17,11 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, cfgRead, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY,
-  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY } from './adb.mjs';
-import { systraceReducer, parsePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, KGSL_FILES } from './systrace.mjs';
+  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, sysWaitS, exitWord } from './adb.mjs';
+import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine } from '../cmd/show.mjs';
 import { parseMdns, mdnsHas, parseVolume, PF_REFUSED } from './fleet.mjs';
-import { makeSystrace } from './shim/systrace.mjs';
+import { makeSystrace, makeFilled } from './shim/systrace.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.join(HERE, 'adb.mjs');
@@ -1066,8 +1066,8 @@ try {
       threadLabel('irq/123-qcom,smmu', 'kernel') === 'irq' && threadLabel('kswapd0', 'kernel') === 'kswapd#' && threadLabel('crtc_commit:118', 'kernel') === 'crtc_commit' && threadLabel('HeapTaskDaemon', 'app') === 'HeapTaskDaemon',
       'thread names only from the lists (Chromium\'s, Android\'s, the kernel\'s first word), whoever\'s process: any other as other or kernel');
     const sc = samplerScript(10, KGSL_FILES), sc1 = samplerScript(4, ['gpuclk']);
-    ok(!/"/.test(sc) && /read p < \$K\/gpu_busy_percentage/.test(sc) && /sleep 0\.02/.test(sc) && /\+ 13 \)\)/.test(sc) && /b=- t=-/.test(sc1) && /p=-/.test(sc1) && /read c < \$K\/gpuclk/.test(sc1),
-      'the sampler: no double quotes, only the files the GPU has read, ending by itself 3 s after the capture', sc);
+    ok(!/"/.test(sc) && /read p < \$K\/gpu_busy_percentage/.test(sc) && /sleep 0\.1;/.test(sc) && /^K=\S+; echo p \$\$; /.test(sc) && /\+ 13 \)\)/.test(sc) && /b=- t=-/.test(sc1) && /p=-/.test(sc1) && /read c < \$K\/gpuclk/.test(sc1),
+      'the sampler: its shell\'s pid first, every 100 ms (first run: every 20 ms made 40 short processes a second), no double quotes, only the files the GPU has read, ending by itself 3 s after the capture', sc);
     {
       // (L5 review: lines as kernels print them, not only the made-up trace's format: no tgid column, 4, 5 and 6-letter flags, a
       // <...> comm, prev_state R+, D|W and I, sched_waking with target_cpu, print and tracing_mark lines, kgsl_gpubusy and
@@ -1118,11 +1118,74 @@ try {
       ok(!/secret|beta|10150|\/data\//i.test(rs) && empty.finish({}).events === 0 && hdr.finish({}).events === 0 && /atrace gave no events/.test(hdr.finish({}).notes.join()),
         "none of the app's, the root binary's or the mark's names in the record; an empty trace and a header alone: no events, said", rs.slice(0, 600));
     }
+    {
+      // (the first real run's failure as fixed data, shim/systrace.mjs makeFilled, SPEC 38.7: each CPU's buffer kept only its first
+      // events; CPU 3 filled at about half the trace on a kworker just switched in, CPU 2 later on statsd's binder; the renderer
+      // woken from CPU 0 and switched in on the full CPU. The reducer before the fix showed that kworker running 1,482 ms, statsd's
+      // binder 450 ms, the renderer runnable 1,159 ms and 40 frames over 20 ms, and 33 threads unknown)
+      const g = makeFilled(), feed = (ps) => { const r = systraceReducer({ cpus: 6 }); for (const l of g.text.split('\n')) r.feedLine(l); for (const l of g.kgsl.split('\n')) r.feedSample(l); return [r, r.finish({ ps, sec: 3 })]; };
+      const [fr, fo] = feed(mergePs(parsePs(g.psBefore), parsePs(g.psAfter))), fs_ = JSON.stringify(fo), fn = fo.notes.join('\n');
+      const FT = Object.fromEntries(fo.threads.rows.map((r) => [r[0] + '/' + r[1], r])), FP = Object.fromEntries(fo.procs.rows.map((r) => [r[0], r])), FK = Object.fromEntries(fo.kinds);
+      const c3 = fo.cpuSpan.rows.find((r) => r[0] === 3) || [];
+      ok(fo.events === g.held && fo.lost === 0 && fo.buffer && fo.buffer.held === g.held && fo.buffer.written === g.held && fo.buffer.cpus === 6 && fo.cut && fo.cut.end === 3 && fo.cut.start === null && fo.cut.from === 0 &&
+        Math.abs(fo.cut.to - g.fullAt) < 0.11 && fo.span === fo.cut.to && c3[1] <= g.cap && c3[3] === fo.cut.to && fo.cpuSpan.rows.length === 6 && /CPU 3's trace buffer filled 1\.6 s into the 3\.1 s trace \(atrace keeps no ring/.test(fn),
+        'a full buffer (no ring, nothing lost, as many written as held): the figures stop where the first busy CPU\'s buffer stopped (CPU 3), each CPU\'s events, first and last, said', JSON.stringify([fo.cut, fo.cpuSpan.rows, fo.buffer]) + '\n' + fn);
+      ok(FT['kernel/kworker'] && FT['kernel/kworker'][3] <= 0.5 && FT['statsd/binder:#_#'] && FT['statsd/binder:#_#'][3] <= 0.3 && FT['renderer/CrRendererMain'] && FT['renderer/CrRendererMain'][6] <= 1 &&
+        fo.frame && fo.frame.n >= 150 && fo.frame.median === 8.3 && fo.frame.over20 === 0 && fo.long.length === 0,
+        'no ghosts: the kworker and statsd\'s binder each ran their own short runs (not to the end), the renderer waited 1 ms at most, its frames 8.3 ms and none over 20 ms', JSON.stringify([fo.threads.rows, fo.frame]));
+      ok(FP['adb shell'] && !FP.unknown && FT['adb shell/other'] && FT['adb shell/other'][8] >= 15 && FT['renderer/ThreadPoolForeg'] && fo.frame.thread === 'CrRendererMain' && /this helper's sampler \(its shell and the short processes it starts\) is in adb shell/.test(fn) &&
+        forkLabel('adb shell') === 'adb shell' && forkLabel('kernel') === 'kernel' && forkLabel('browser child') === 'app' && forkLabel('statsd') === 'system' && forkLabel('unknown') === 'unknown',
+        'no unknown threads: the sampler (its pid on its first line) and its short processes (task_newtask) as adb shell, the renderer\'s new thread (gone before ps, a CLONE_THREAD) as the renderer\'s, logcat (only in the ps before) as adb shell', JSON.stringify(fo.procs.rows));
+      const [, fa] = feed(parsePs(g.psAfter));
+      ok(fa.procs.rows.some((r) => r[0] === 'unknown' && r[3] === 1) && /1 threads \([\d.]+ ms busy\) of processes neither ps listing names nor the trace saw made: unknown/.test(fa.notes.join()),
+        'with the ps after alone, logcat (gone by then) is unknown, said', JSON.stringify(fa.procs.rows));
+      ok(FK.sched_switch > 5000 && FK['clk_*'] === 21 && FK.other === 1 && FK.task_newtask === 31 && /1 lines came over 1 ms out of time order/.test(fn) &&
+        JSON.stringify(fo.dBlocked) === '[["cam_isp_ul_retrieve_results",3,90],["rwsem_down_write_slowpath",1,1.2]]' && FT['kernel/kworker'][7] === 90,
+        'the events by kind (a family\'s first word, any other kind as other), a line out of time order said; the D sleep\'s reason said after the wake charged to it (a camera driver\'s 30 ms, the renderer\'s write lock)', JSON.stringify([fo.kinds, fo.dBlocked]));
+      ok(JSON.stringify(fo.heatTrace) === '{"cpu":67.2,"gpu":64.4,"battery":41,"other":62.8}' && fo.win.gpuFrom === 'gpu_busy_percentage' && fo.win.rows.every((r) => r[4] === 44 && r[5] === 456 && r[2] === 1920 && r[3] === 2054) &&
+        fo.win.rows.length === Math.ceil(fo.span / 10) && fo.sync && fo.sync.offset === 1765287000000 - 199998,
+        'the hottest zones by kind (the cell 41 C, a board sensor as other), the pinned clocks and the GPU\'s flat 456 MHz in every window up to the cut, atrace\'s clock marker', JSON.stringify([fo.heatTrace, fo.win.rows.slice(0, 2), fo.win.rows.length]));
+      const nt = fr.names();
+      ok(!/secret|sdr0|SensorThread|vendor|logcat|cpu-1-0-usr/i.test(fs_) && fs_.length < 120000 && /secretsensord/.test(nt) && /SensorThread/.test(nt) && /\tsdr0\t62\.8/.test(nt) && /cpu-1-0-usr\t67\.2/.test(nt) &&
+        /\(this helper's sampler, or a process it started\)/.test(nt) && /\/vendor\/bin\/secretsensord/.test(nt) && /^# The names behind a system trace's labels: on this computer only/.test(nt),
+        "the names behind the labels (processes as ps names them, threads labelled other, the thermal zones) only in names(), for the owner's computer; none of them in the record", nt.slice(0, 900));
+      const md = systraceMd(Object.assign({ cats: ['sched'], bufKB: 4096, kgsl: ['gpu_busy_percentage', 'gpuclk'] }, fo), 0);
+      ok(/, 4096 KB a CPU/.test(md) && /the figures 0 to [\d.]+ ms of 3051\.7 \(CPU 3's buffer filled\)/.test(md) && /### Each CPU's events \(ms from the trace's first line; the figures keep to 0 to [\d.]+ ms/.test(md) &&
+        /\| 3 \| \d+ \| 1 \| [\d.]+ \|/.test(md) && /Events by kind \(what fills the buffer\): sched_switch \d+/.test(md) && /the buffers held \d+ of \d+ written/.test(md) && /The GPU's kgsl files read: gpu_busy_percentage, gpuclk\./.test(md),
+        'show: the cut, each CPU\'s events, the kinds and the buffer, the kgsl files read', md.slice(0, 1600));
+    }
+    {
+      // (the L5 and M5 review: the cut's rule. Two busy CPUs, a thread switched in and out every millisecond on each; CPU 1 quiet for
+      // the last 100 ms of a 2 s trace after a 200 ms quiet stretch in the middle (a tickless CPU, idle: nothing cut, said), or
+      // stopping 600 ms before the end with no quiet stretch before (a full buffer: cut there))
+      const TG = { 102: 1200 };   // (the trace's tgid column: only for thread 102)
+      const sw = (ms, c, p, n) => `${(p ? 'w' + p : '<idle>').padStart(16)}-${p} (${TG[p] || '-----'}) [00${c}] d..2 ${(ms / 1000).toFixed(6)}: sched_switch: prev_comm=${p ? 'w' + p : 'swapper/' + c} prev_pid=${p} prev_prio=120 prev_state=${p ? 'S' : 'R'} ==> next_comm=${n ? 'w' + n : 'swapper/' + c} next_pid=${n} next_prio=120`;
+      const two = (keep1) => { const ev = []; for (let t = 1000; t < 3000; t++) { ev.push([t, sw(t, 0, 0, 100)], [t + 0.5, sw(t + 0.5, 0, 100, 0)]); if (keep1(t)) ev.push([t + 0.2, sw(t + 0.2, 1, 0, 101)], [t + 0.7, sw(t + 0.7, 1, 101, 0)]); }
+        const r = systraceReducer({ cpus: 2 }); for (const [, l] of ev.sort((x, y) => x[0] - y[0])) r.feedLine(l); return r.finish({ sec: 2 }); };
+      const qo = two((t) => t < 2900 && (t < 1500 || t >= 1700)), qn = qo.notes.join('\n');
+      const fo2 = two((t) => t < 2400), fn2 = fo2.notes.join('\n');
+      ok(qo.cut === null && qo.span >= 1999 && /CPU 1 has no events in the last 0\.1 s, no more than 4 times its longest quiet stretch before \(200\.\d ms\): taken as idle, not a full buffer/.test(qn) && !/buffer filled/.test(qn) &&
+        fo2.cut && fo2.cut.end === 1 && Math.abs(fo2.cut.to - 1399.7) < 0.2 && /CPU 1's trace buffer filled 1\.4 s into the 2 s trace/.test(fn2),
+        'a busy CPU quiet at the end no longer than it was quiet before: idle, nothing cut, said; one that stops 600 ms early with no quiet stretch before: a full buffer, cut there', JSON.stringify([qo.cut, qo.span, fo2.cut]) + '\n' + qn + '\n' + fn2);
+      // (a tid in the ps from before the wait only, given to a new thread since (another name in the trace, no tgid column): that
+      // entry is not taken; the same tid and name: taken; the trace's tgid wins over a listing, even the one after)
+      const pb = parsePs(['USER PID PPID TID NAME CMD', 'u0_i9 6000 700 6000 com.oculus.browser:sandboxed_process9 CrRendererMain', 'u0_i9 6000 700 101 com.oculus.browser:sandboxed_process9 Chrome_ChildIOT',
+        'system 1200 700 100 system_server w100'].join('\n'));
+      const mp = mergePs(pb, parsePs('USER PID PPID TID NAME CMD\nsystem 1200 700 1200 system_server system_server\nu0_i9 6000 700 102 com.oculus.browser:sandboxed_process9 w102\n'));
+      const rr2 = systraceReducer({ cpus: 2 }), ev2 = [];
+      for (let t = 1000; t < 1300; t++) ev2.push([t, sw(t, 0, 0, 100)], [t + 0.4, sw(t + 0.4, 0, 100, 102)], [t + 0.6, sw(t + 0.6, 0, 102, 0)], [t + 0.2, sw(t + 0.2, 1, 0, 101)], [t + 0.7, sw(t + 0.7, 1, 101, 0)]);
+      for (const [, l] of ev2.sort((x, y) => x[0] - y[0])) rr2.feedLine(l);
+      const mo = rr2.finish({ ps: mp }), MP = Object.fromEntries(mo.procs.rows.map((r) => [r[0], r[3]]));
+      ok(mp.threads.get(101).old === true && !mp.threads.get(1200).old && !mp.threads.get(102).old && JSON.stringify(MP) === JSON.stringify({ system_server: 2, unknown: 1 }) &&
+        /2 threads whose ps entry the trace contradicts \(another tgid, or another name in the listing from before the wait\): that entry not taken/.test(mo.notes.join()),
+        'a tid only the ps before the wait names, its name in the trace another (w101, not Chrome_ChildIOT): not taken as the browser\'s (unknown), said; one whose name agrees (w100): taken; the trace\'s tgid (1200) over the ps after\'s pid (6000): system_server', JSON.stringify([mo.procs.rows, mo.notes]));
+    }
     ok(/^## System trace \(step 1\): 2 s/.test(systraceMd(o, 0)) && /\| app \| other \| 1745 \|/.test(systraceMd(o, 0)) && /Frames over 20 ms/.test(systraceMd(o, 0)) && /Windows around the 50 ms frame/.test(systraceMd(o, 0)),
       'show: the tables (processes, threads, the long frames, the windows around them)', systraceMd(o, 0).slice(0, 800));
 
     // through the stand-in adb: armed, timed to a page job's step, the raw text kept only with --keep-traces
     fs.writeFileSync(path.join(RUN, 'systrace.txt'), G.text); fs.writeFileSync(path.join(RUN, 'kgsl.txt'), G.kgsl); fs.writeFileSync(path.join(RUN, 'ps.txt'), G.ps);
+    fs.writeFileSync(path.join(RUN, 'ps-before.txt'), G.ps + 'shell 8500 8400 8500 logcat logcat\n');
     const KEEP = path.join(RUN, 'systraces');
     await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
     const pj = await api('/api/bench/jobs', { v: 1, label: 'systraced page job', to: 'page', need: 'any', steps: [{ cmd: 'wait', sec: 5 }, { cmd: 'measure', sec: 2 }] });
@@ -1134,27 +1197,45 @@ try {
     ok(await until(() => /System trace: armed, waiting for job/.test(w.out), 25000), 'armed first (categories, the GPU\'s files, the clusters, the heat), then waiting for the step', w.out);
     await sleep(1500);
     const L0 = adbCmds(nA);
-    ok(!L0.some((l) => /atrace -t/.test(l)) && L0.some((l) => /shell atrace --list_categories/.test(l)) && L0.some((l) => /shell ls \/sys\/class\/kgsl\/kgsl-3d0/.test(l)), 'nothing captured before the step', L0.join('\n'));
+    ok(!L0.some((l) => /atrace -t/.test(l)) && L0.some((l) => /shell atrace --list_categories/.test(l)) && L0.some((l) => /shell ls \/sys\/class\/kgsl\/kgsl-3d0/.test(l)) && L0.some((l) => /shell ps -A -T/.test(l)) &&
+      /waiting for job \S+ to reach step 2 \(step=1; at most 178 s, its time in the queue included\)/.test(w.out), 'nothing captured before the step (the processes listed before it); the wait says the step both ways and counts the page job\'s time in the queue', L0.join('\n') + '\n' + w.out);
     await api('/api/bench/jobs/' + pj.id + '/progress', { hs: HS, step: 1, of: 2, note: 'measure' });
     ok(await until(() => /^(done|failed)$/.test(jobs.get(sj.id).state), 40000), 'the system trace job ends', w.out);
     await w.done;
     const S = jobs.get(sj.id), so = (S.result && S.result.steps[0] && S.result.steps[0].out) || {}, L = adbCmds(nA);
     const at = fs.existsSync(path.join(RUN, 'atrace.log')) ? fs.readFileSync(path.join(RUN, 'atrace.log'), 'utf8').trim().split('\n').pop() : '';
-    ok(S.state === 'done' && so.tool === 'atrace' && so.cats.join() === 'sched,freq,thermal,memreclaim,gfx' && at === JSON.stringify(['atrace', '-t', '2', '-b', '4096', 'sched', 'freq', 'thermal', 'memreclaim', 'gfx']) &&
-      !L.some((l) => /async_stop/.test(l)) && /the kgsl sampler read every 20 ms or so, about 50 short processes a second of its own/.test(so.notes) &&
-      L.some((l) => /kgsl-3d0; read u x < \/proc\/uptime/.test(l)) && L.some((l) => l.endsWith('shell ps -A -T -o USER,PID,PPID,TID,NAME,CMD')),
-      'atrace with the categories the headset lists, its buffer, the kgsl sampler beside it, ps after', JSON.stringify(so).slice(0, 500) + '\n' + at);
+    const iAt = L.findIndex((l) => /shell atrace -t/.test(l)), iPs = L.map((l, k) => (l.endsWith('shell ps -A -T -o USER,PID,PPID,TID,NAME,CMD') ? k : -1)).filter((k) => k >= 0);
+    const psl = fs.existsSync(path.join(RUN, 'ps.log')) ? fs.readFileSync(path.join(RUN, 'ps.log'), 'utf8').trim().split('\n').slice(-2).join() : '';
+    ok(S.state === 'done' && so.tool === 'atrace' && so.cats.join() === 'sched,freq,thermal,memreclaim' && at === JSON.stringify(['atrace', '-t', '2', '-b', '4096', 'sched', 'freq', 'thermal', 'memreclaim']) && so.bufKB === 4096 &&
+      so.kgsl.join() === KGSL_FILES.join() && !L.some((l) => /async_stop/.test(l)) && /the kgsl sampler read every 100 ms or so, about 10 short processes a second of its own \(adb shell\)/.test(so.notes) &&
+      L.some((l) => /kgsl-3d0; echo p \$\$; read u x < \/proc\/uptime/.test(l)) && iPs.length === 2 && iPs[0] < iAt && iPs[1] > iAt && psl === 'before,after' && /the GPU's kgsl files here: gpubusy, gpu_busy_percentage, gpuclk/.test(so.notes),
+      'atrace with the categories the headset lists (no gfx), its buffer, the kgsl sampler beside it (every 100 ms), ps before and after', JSON.stringify(so).slice(0, 500) + '\n' + at + '\n' + psl);
     ok(so.t0 === 1765280000000 && so.t1 > so.t0 && so.frame && so.frame.over20 === 1 && so.long.length === 1 && so.win.gpuFrom === 'gpu_busy_percentage' && so.policies.length === 2 && so.heat && so.heat.before && so.heat.before.cpu === 36.4 && !('first' in so) && !('sync' in so),
       'the record: the headset\'s clock from atrace\'s marker, the frames, the windows, the clusters, the heat before and after', JSON.stringify(so).slice(0, 600));
     ok(!/secret/i.test(JSON.stringify(S)) && !/\/data\//.test(JSON.stringify(S)), 'nothing of the app or of a path in what the relay got');
-    const kept = fs.existsSync(KEEP) ? fs.readdirSync(KEEP) : [], kt = kept.length ? fs.readFileSync(path.join(KEEP, kept[0]), 'utf8') : '';
-    ok(kept.length === 1 && kept[0] === sj.id + '.systrace.txt' && kt.includes('SecretGameThr') && /^s 0\.\d+ - - 40 /m.test(kt) && /The raw system trace is kept in /.test(w.out) && /the raw trace is kept on the owner's computer/.test(so.notes),
-      '--keep-traces: the raw text and the sampler\'s lines on this computer only, said', kept.join() + '\n' + w.out);
+    const kept = fs.existsSync(KEEP) ? fs.readdirSync(KEEP).sort() : [], kt = fs.existsSync(path.join(KEEP, sj.id + '.systrace.txt')) ? fs.readFileSync(path.join(KEEP, sj.id + '.systrace.txt'), 'utf8') : '';
+    const kn = fs.existsSync(path.join(KEEP, sj.id + '.systrace-names.txt')) ? fs.readFileSync(path.join(KEEP, sj.id + '.systrace-names.txt'), 'utf8') : '';
+    ok(kept.join() === [sj.id + '.systrace-names.txt', sj.id + '.systrace.txt'].join() && kt.includes('SecretGameThr') && /^s 0\.\d+ - - 40 /m.test(kt) && /^app\tcom\.secret\.game\t/m.test(kn) && /^app\tSecretGameThr\t/m.test(kn) && /gpuss-0-usr/.test(kn) &&
+      /The raw system trace is kept in .*, the names behind its labels beside it/.test(w.out) && /the raw trace and the names behind the labels are kept on the owner's computer/.test(so.notes),
+      '--keep-traces: the raw text, the sampler\'s lines and the names behind the labels on this computer only, said', kept.join() + '\n' + kn.slice(0, 600) + '\n' + w.out);
+    // (the page job cancelled while the system trace waits for it: said both ways, with where it had got to)
+    {
+      const pc = await api('/api/bench/jobs', { v: 1, label: 'systraced page job, cancelled', to: 'page', need: 'any', steps: [{ cmd: 'wait', sec: 5 }, { cmd: 'measure', sec: 2 }] });
+      jobs.get(pc.id).state = 'running'; jobs.get(pc.id).progress = { step: 0, of: 2, note: 'wait' };
+      const sc2 = await api('/api/bench/jobs', { v: 1, label: 'systrace, its page job cancelled', to: 'adb', steps: [{ cmd: 'systrace', sec: 2, job: pc.id, step: 1 }] });
+      const wc = helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000);
+      ok(await until(() => /System trace: armed, waiting for job/.test(wc.out), 25000), 'armed, waiting for the cancelled job\'s step', wc.out);
+      jobs.get(pc.id).state = 'cancelled';
+      await wc.done;
+      ok(jobs.get(sc2.id).state === 'failed' && /the job ended before step 2 \(step=1\): it was cancelled at step 1 \(step=0\)/.test(jobs.get(sc2.id).why || ''),
+        'a page job cancelled while the system trace waits: the step fails, both numbers said and where it had got to', jobs.get(sc2.id).why);
+    }
     // (no atrace on the headset: a clear line, the step failed)
     setNet({ care: { noatrace: true } });
     const nj = await api('/api/bench/jobs', { v: 1, label: 'no atrace', to: 'adb', steps: [{ cmd: 'systrace', sec: 1 }] });
     await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
-    ok(jobs.get(nj.id).state === 'failed' && /this headset has no atrace that lists its categories \(\/system\/bin\/sh: atrace: inaccessible or not found\)/.test(jobs.get(nj.id).why), 'a build without atrace: the step fails with a clear line', jobs.get(nj.id).why);
+    ok(jobs.get(nj.id).state === 'failed' && /this headset has no atrace that lists its categories \(not found, exit 127\)$/.test(jobs.get(nj.id).why),
+      'a build without atrace: the step fails with a clear line, in fixed words (the shell\'s own words on this computer\'s console only)', jobs.get(nj.id).why);
     // (L5 review: an atrace that does not end by itself: tracing stopped on the headset afterwards, said)
     setNet({ care: { atraceExit: 1 } });
     const ej = await api('/api/bench/jobs', { v: 1, label: 'atrace ends in an error', to: 'adb', steps: [{ cmd: 'systrace', sec: 1 }] });
@@ -1162,12 +1243,28 @@ try {
     const eo = (jobs.get(ej.id).result && jobs.get(ej.id).result.steps[0].out) || {}, alog = fs.readFileSync(path.join(RUN, 'atrace.log'), 'utf8').trim().split('\n');
     ok(jobs.get(ej.id).state === 'done' && /atrace did not end by itself: stopped afterwards \(atrace --async_stop\)/.test(eo.notes || '') && alog[alog.length - 1] === JSON.stringify(['atrace', '--async_stop']),
       'an atrace that ends in an error: its events kept, tracing stopped on the headset (atrace --async_stop), said in the notes', (eo.notes || '') + '\n' + alog.slice(-2).join('\n'));
+    // (the L5 and M5 review: a buffer the headset refuses at once, nothing traced: asked again at 5120 KB, said in fixed words; atrace's
+    // own words, which here name an app's package, only on this computer's console)
+    setNet({ care: { atraceMaxKB: 5120 } });
+    const bj = await api('/api/bench/jobs', { v: 1, label: 'atrace refuses the buffer', to: 'adb', steps: [{ cmd: 'systrace', sec: 10 }] });
+    const bwr = await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+    const B = jobs.get(bj.id), bo = (B.result && B.result.steps[0] && B.result.steps[0].out) || {}, blog = fs.readFileSync(path.join(RUN, 'atrace.log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((x) => x[1] === '-t').slice(-2);
+    ok(B.state === 'done' && blog.length === 2 && blog[0][4] === '12288' && blog[1][4] === '5120' && bo.bufKB === 5120 && /atrace refused a 12288 KB buffer a CPU \(exit 1\): asked again with 5120 KB/.test(bo.notes || '') &&
+      !/secret|Cannot allocate/i.test(JSON.stringify(B)) && /atrace -b 12288 said \(on this computer only, never sent\): atrace: error setting buffer_size_kb for com\.secret\.other/.test(bwr.out),
+      'a 12 MB buffer refused at once (10 s on eight CPUs): asked again with 5120 KB, the record\'s note in fixed words (exit 1), atrace\'s own words (an app\'s name) on this computer\'s console only', JSON.stringify(blog) + '\n' + (bo.notes || '') + '\n' + (B.why || ''));
     setNet({});
+    // (the wait for the step, sysWaitS: the job's limit less the capture and 120 s, at least 60 s where the limit allows, never past
+    // the limit less the capture, at least 5 s; and atrace's failures in fixed words)
+    ok(sysWaitS(300, 30) === 150 && sysWaitS(300, 2) === 178 && sysWaitS(undefined, 10) === 170 && sysWaitS(60, 10) === 50 && sysWaitS(200, 10) === 70 && sysWaitS(1, 30) === 5 && sysWaitS(3600, 10) === 900 &&
+      exitWord({ ok: false, code: 127, err: '/system/bin/sh: atrace: inaccessible or not found' }) === 'not found, exit 127' && exitWord({ ok: false, code: 1, err: 'com.secret.other' }) === 'exit 1' &&
+      exitWord({ ok: false, late: true, err: 'no end within 100 s' }) === 'no end within 100 s' && exitWord({ ok: false, killed: true, code: null, err: 'x' }) === 'no end in time' && exitWord(null) === 'no answer',
+      'the wait for the step at limits 300 (sec 30: 150 s; sec 2: 178 s), 60 (50 s, not past the limit), 1 (5 s); a failure\'s fixed words (never its text)',
+      JSON.stringify([sysWaitS(300, 30), sysWaitS(300, 2), sysWaitS(60, 10), sysWaitS(200, 10), sysWaitS(1, 30)]));
     // (L5 review: a job id of another shape names no file and reaches no path: left alone)
     ok(JOB_ID.test('20261209-121500-ab12') && !JOB_ID.test('../../x') && !JOB_ID.test('20261209-121500-ab12/../x') && !JOB_ID.test(''), "a job id: the relay's shape only");
     jobs.set('../evil', { id: '../evil', state: 'queued', to: 'adb', at: Date.now(), steps: [{ cmd: 'systrace', sec: 1 }] });
     const bw = await helper(['watch', '--once', '--no-awake', '--site', site('ok'), '--keep-traces', KEEP], {}, 60000).done;
-    ok(/A job whose id is not a bench job id was left alone \(nothing run, nothing written\)\./.test(bw.out) && fs.readdirSync(KEEP).length === 1 && !fs.existsSync(path.join(RUN, 'evil.systrace.txt')), 'a job whose id is not the relay\'s shape: left alone, no file', bw.out);
+    ok(/A job whose id is not a bench job id was left alone \(nothing run, nothing written\)\./.test(bw.out) && fs.readdirSync(KEEP).length === 2 && !fs.existsSync(path.join(RUN, 'evil.systrace.txt')), 'a job whose id is not the relay\'s shape: left alone, no file', bw.out);
     jobs.get('../evil').state = 'cancelled';
     // (L5 review: while a job runs the minute's looks leave the headset alone, the activities at most every five minutes; a closed
     // terminal (SIGHUP) gives the override back as Ctrl+C does)
@@ -1177,7 +1274,7 @@ try {
     ok(await until(() => /^(done|failed)$/.test(jobs.get(mj.id).state), 40000), 'the job ends', wm.out);
     await sleep(2500);
     wm.ch.kill('SIGHUP');
-    const wmr = await wm.done, LM = adbCmds(nM), iA = LM.findIndex((l) => /shell atrace -t/.test(l)), iP = LM.findIndex((l) => /shell ps -A -T/.test(l));
+    const wmr = await wm.done, LM = adbCmds(nM), iA = LM.findIndex((l) => /shell atrace -t/.test(l)), iP = LM.findIndex((l, k) => k > iA && /shell ps -A -T/.test(l));   // (the ps after the capture: one runs before it too)
     ok(jobs.get(mj.id).state === 'done' && iA > 0 && iP > iA && !LM.slice(iA, iP).some((l) => /shell dumpsys (vrpowermanager|activity activities|wifi)|shell cmd wifi status|shell df \/|random\/boot_id/.test(l)) &&
       LM.slice(iP).some((l) => /shell dumpsys vrpowermanager/.test(l)) && LM.slice(iP).some((l) => /shell df \/sdcard/.test(l)) && LM.filter((l) => /shell dumpsys activity activities/.test(l)).length === 1 && FRONT_EVERY === 300000,
       'while the job ran: no fleet care read, no proximity look (each every 0.4 s here, back after it); the activities read once (at most every five minutes)', LM.join('\n').slice(-3000));
@@ -1219,12 +1316,16 @@ try {
     ok(careFlags({ heat: h, wifi: w2, disk: { freeGB: 1.2, totalGB: 100 }, front: fs_, browser: 'com.oculus.browser' }, {}).map((x) => x.split(':')[0]).join() === 'HOT,Wi-Fi weak,storage LOW,NOT in front' &&
       careLine({ name: 'q3x', care: { heat: 52, therm: 2, rssi: -75, free: 1.5, front: 'other', prox: 'open', at: Date.now() - 300000 } }, Date.now()) === 'q3x: 52 C (thermal 2) HOT, Wi-Fi -75 dBm weak, 1.5 GB free LOW, NOT in front: another app, proximity NOT held (5 min old)',
       'the flags in the helper\'s log and in status\'s line', careLine({ name: 'q3x', care: { heat: 52, therm: 2, rssi: -75, free: 1.5, front: 'other', prox: 'open', at: Date.now() - 300000 } }, Date.now()));
-    // (L5 review: HOT from the thermal status 2, the skin or the battery at 48 C, or the CPU or the GPU at 85 C: the chip's zones
-    // read above 48 C under an ordinary load)
-    ok(!heatHot({ cpu: 60, gpu: 55, skin: 36, battery: 33, status: 0 }) && heatHot({ cpu: 86, status: 0 }) && heatHot({ gpu: 85 }) && heatHot({ skin: 48 }) && heatHot({ battery: 49, status: 1 }) && heatHot({ status: 2 }) && !heatHot(null) && !heatHot({}) &&
-      careLine({ name: 'q3a', care: { heat: 36, soc: 70, therm: 1 } }) === 'q3a: 36 C, CPU/GPU 70 C (thermal 1)' && careLine({ name: 'q3a', care: { heat: 40, soc: 88, therm: 1 } }) === 'q3a: 40 C, CPU/GPU 88 C (thermal 1) HOT' &&
-      careLine({ name: 'q3a', care: { heat: 49 } }) === 'q3a: 49 C HOT',
-      'HOT: the thermal status 2, the skin or battery from 48 C, the CPU or GPU from 85 C; status says both numbers', careLine({ name: 'q3a', care: { heat: 40, soc: 88, therm: 1 } }));
+    // (SPEC 39.3: HOT from the thermal status 2 or more alone. 9 December 2026: the four bench headsets, mostly idle at thermal
+    // status 0, read skin or battery 53 to 64 C and CPU or GPU 58 to 87 C; the first system trace, skin 62 to 67 C, battery type 58
+    // to 63 C (the cell 41 C), CPU 64 to 71 C, GPU 62 to 68 C: none of them HOT, every one of them HOT by the old 48 C and 85 C)
+    const dec9 = [{ cpu: 87, gpu: 80, skin: 64, battery: 63, status: 0 }, { cpu: 58, gpu: 60, skin: 53, battery: 55, status: 0 }, { cpu: 71.4, gpu: 67.6, skin: 66.9, battery: 62.9, status: 0 }, { cpu: 86, gpu: 70, skin: 60, battery: 61, status: 1 }];
+    const dec9a = parseHeat('Thermal Status: 0\nCurrent temperatures from HAL:\n\tTemperature{mValue=67.2, mType=0, mName=cpu-1-0, mStatus=0}\n\tTemperature{mValue=64.4, mType=1, mName=gpu0, mStatus=0}\n\tTemperature{mValue=60.8, mType=2, mName=battery, mStatus=0}\n\tTemperature{mValue=64.2, mType=3, mName=skin, mStatus=0}\n');
+    ok(dec9.every((x) => !heatHot(x)) && !heatHot(dec9a) && dec9a.cpu === 67.2 && dec9a.skin === 64.2 && heatHot({ status: 2 }) && heatHot({ status: 3, cpu: 50, skin: 30 }) && !heatHot(null) && !heatHot({}) && !heatHot({ cpu: 99 }) &&
+      careLine({ name: 'q3a', care: { heat: 36, soc: 70, therm: 1 } }) === 'q3a: 36 C, CPU/GPU 70 C (thermal 1)' && careLine({ name: 'q3u', care: { heat: 64, soc: 87, therm: 0 } }) === 'q3u: 64 C, CPU/GPU 87 C (thermal 0)' &&
+      careLine({ name: 'q3a', care: { heat: 49 } }) === 'q3a: 49 C' && careLine({ name: 'q3a', care: { heat: 40, soc: 60, therm: 2 } }) === 'q3a: 40 C, CPU/GPU 60 C (thermal 2) HOT' &&
+      careFlags({ heat: dec9[0], wifi: null, disk: null, front: null, browser: 'com.oculus.browser' }, {}).length === 0,
+      'HOT: the thermal status 2 or more alone; 9 December\'s readings at thermal status 0 (up to 64 C skin, 87 C CPU) shown and never flagged', careLine({ name: 'q3u', care: { heat: 64, soc: 87, therm: 0 } }));
 
     // check on a headset over Wi-Fi: each a line
     shim('disconnect');

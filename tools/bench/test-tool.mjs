@@ -60,7 +60,7 @@ const sysOut = (() => {
   for (const l of G.kgsl.split('\n')) r.feedSample(l);
   const o = r.finish({ ps: parsePs(G.ps), policies: pol, sec: 2 });
   delete o.first; delete o.last; delete o.sync;
-  return Object.assign({ tool: 'atrace', cats: ['sched', 'freq', 'idle', 'thermal', 'memreclaim', 'gfx'], t0: 1765280000000, t1: 1765280001900 }, o,
+  return Object.assign({ tool: 'atrace', cats: ['sched', 'freq', 'thermal', 'memreclaim'], bufKB: 4096, kgsl: ['gpubusy', 'gpu_busy_percentage', 'gpuclk'], t0: 1765280000000, t1: 1765280001900 }, o,
     { heat: { before: { status: 1, cpu: 36.4, gpu: null, battery: 33.1, skin: null }, after: { status: 1, cpu: 41.2, gpu: null, battery: 33.4, skin: null } }, notes: (o.notes || []).join('; ') });
 })();
 const write = (name, obj) => { const f = path.join(T, name); fs.writeFileSync(f, JSON.stringify(obj)); return f; };
@@ -240,8 +240,8 @@ try {
     await fetch(BASE + '/api/bench/next?role=adb&hs=pagec003&kind=quest&name=q2a&heat=38&soc=88&therm=0&rssi=-52&free=41.3&front=page&prox=none&ssid=BenchNet&wait=0', { headers: H });
     const st = tool(['status']);
     ok(/Fleet care \(each helper's last look, L5\): /.test(st.out) && /q3a: 52 C \(thermal 2\) HOT, Wi-Fi -75 dBm weak, 1\.5 GB free LOW, NOT in front: another app, proximity NOT held/.test(st.out) &&
-      /q2a: 38 C, CPU\/GPU 88 C \(thermal 0\) HOT, Wi-Fi -52 dBm, 41\.3 GB free, the bench page in front, proximity not reported/.test(st.out) && !/BenchNet/.test(st.all),
-      'status: a line of each helper\'s heat (HOT from the CPU/GPU reading alone too), Wi-Fi, storage, the app in front and the proximity override, flagged; never a network\'s name (' + (st.out.match(/Fleet care[^\n]*/) || [''])[0] + ')');
+      /q2a: 38 C, CPU\/GPU 88 C \(thermal 0\), Wi-Fi -52 dBm, 41\.3 GB free, the bench page in front, proximity not reported/.test(st.out) && !/BenchNet/.test(st.all),
+      'status: a line of each helper\'s heat (HOT from the thermal status 2 or more alone: 88 C CPU/GPU at status 0 shown, not flagged, SPEC 39.3), Wi-Fi, storage, the app in front and the proximity override, flagged; never a network\'s name (' + (st.out.match(/Fleet care[^\n]*/) || [''])[0] + ')');
   });
   // ---- records the test writes, read back as the tool reads a job's record
   await step('send --trace: the trace job posted for the page job\'s measure step, to the helper beside the page that took it', async () => {
@@ -278,8 +278,8 @@ try {
     if (J) await api(`/api/bench/jobs/${J.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'wait', ok: true, out: { waited: 25 } }, { i: 1, cmd: 'measure', ok: true, out: { n: 600, mean: 8.3, p95: 9, miss: 0 } }] });
     if (Tj) await api(`/api/bench/jobs/${Tj.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'systrace', ok: true, out: sysOut }] });
     const code = await Promise.race([done, sleep(20000).then(() => 'timeout')]);
-    ok(code === 0 && out.includes('# Bench job ' + (Tj && Tj.id)) && /## System trace \(step 1\): 2 s, 2589 events, 12 LOST/.test(out) && /\| app \| other \| 1745 \|/.test(out) && /Frames over 20 ms/.test(out) &&
-      /System trace job \S+ queued \(step 2 of job/.test(err) && /System trace job \S+ taken \d+ s after it was posted, before the step began/.test(err), 'the tool shows both jobs, the system trace\'s tables, exit 0 (' + code + ' ' + err.slice(0, 300) + ')');
+    ok(code === 0 && out.includes('# Bench job ' + (Tj && Tj.id)) && /## System trace \(step 1\): 2 s, 2589 events, 12 LOST, atrace sched freq thermal memreclaim, 4096 KB a CPU/.test(out) && /\| app \| other \| 1745 \|/.test(out) && /Frames over 20 ms/.test(out) &&
+      /System trace job \S+ queued \(step 2 of job \S+, step=1, which the page begins in 25 s at most\)/.test(err) && /System trace job \S+ taken \d+ s after it was posted, before the step began/.test(err), 'the tool shows both jobs, the system trace\'s tables, exit 0 (' + code + ' ' + err.slice(0, 300) + ')');
     const r1 = tool(['send', 'measure', '--hs', 'pagea001', '--trace', '--systrace', '--dry']);
     const r2 = tool(['send', 'systrace', '--to', 'adb', '--hs', 'q3a', '--systrace', '--dry']);
     const r3 = tool(['send', 'measure', '--hs', 'pagea001', '--phone', '--systrace', '--dry']);
@@ -290,6 +290,32 @@ try {
     const rec = d.code === 0 ? (await api('/api/bench/jobs/' + d.out.trim())).j : null;
     ok(d.code === 0 && rec && rec.to === 'adb' && rec.hs === 'pagea001' && rec.steps[0].cmd === 'systrace' && rec.steps[0].sec === 8, 'send systrace --to adb --hs q3a sec=8: posted to that helper (' + d.all.trim().slice(0, 300) + ')');
     if (rec) await api('/api/bench/jobs/' + rec.id + '/delete', {});
+    // (SPEC 38.1, the first run: step= counts from 0, so the step it names is said before the capture, with its job's state)
+    const n1 = tool(['send', 'systrace', '--to', 'adb', '--hs', 'q3a', 'job=' + (J && J.id), 'step=1', '--no-wait']), n2 = tool(['send', 'systrace', '--to', 'adb', '--hs', 'q3a', 'job=' + (J && J.id), 'step=5', '--no-wait']);
+    ok(n1.code === 0 && new RegExp(`step=1 is job ${J && J.id}'s step 2 of 2: measure 5 s; the job is done\\.`).test(n1.err) && n2.code === 0 && new RegExp(`Job ${J && J.id} has no step=5 \\(its 2 steps count from 0\\): the trace would wait for nothing\\.`).test(n2.err),
+      'send systrace --to adb job= step=: the step named first, counted from 0 (step=1 is the second), or said to be none (' + n1.err.trim() + ' / ' + n2.err.trim() + ')');
+    for (const x of [n1, n2]) if (x.code === 0) await api('/api/bench/jobs/' + x.out.trim() + '/delete', {});
+    // (SPEC 38.1: run --systrace puts the wait before the steps leading into the measure, --trace right before it)
+    const pf = write('lead.json', { label: 'lead', steps: [{ cmd: 'report' }, { cmd: 'open', story: 'hello' }, { cmd: 'seek', t: 2 }, { cmd: 'wait', sec: 1 }, { cmd: 'measure', sec: 3 }] });
+    const ds = tool(['run', pf, '--systrace', '--dry', '--any-fp']), dt = tool(['run', pf, '--trace', '--dry', '--any-fp']);
+    ok(ds.code === 0 && /steps: report, wait \(the trace gate\), open, seek, wait, measure/.test(ds.out) && dt.code === 0 && /steps: report, open, seek, wait, wait \(the trace gate\), measure/.test(dt.out),
+      'run --systrace: the 25 s wait before open, seek and the plan\'s own wait (the story reaches the measured stretch as untraced); --trace: right before the measure (' + ds.out.trim() + ' / ' + dt.out.trim() + ')');
+    // (the L5 and M5 review: a plan cut before the open that leads into the measure keeps the wait in the measured job, before that open)
+    const pc = write('lead-cut.json', { label: 'lead cut', steps: [{ cmd: 'open', story: 'flock' }, ...Array.from({ length: 20 }, () => ({ cmd: 'pic' })), { cmd: 'open', story: 'hello' }, { cmd: 'seek', t: 2 }, { cmd: 'measure', sec: 3 }, { cmd: 'pic' }] });
+    const dc = tool(['run', pc, '--systrace', '--dry', '--any-fp']), dcj = dc.out.split(/\n(?=job )/);
+    ok(dc.code === 0 && dcj.length === 2 && /^job 1 of 2: 21 steps, 20 pictures/.test(dcj[0]) && !/trace gate/.test(dcj[0]) && /^job 2 of 2: 5 steps, 1 pictures/.test(dcj[1]) && /steps: wait \(the trace gate\), open, seek, measure, pic/.test(dcj[1]),
+      'run --systrace with a plan cut before the open leading into the measure: the 25 s wait in the measured job, before its open, none at the end of the job before (' + dc.out.trim().replace(/\n/g, ' / ') + ')');
+    // (the page job ended before the gate: said with both counts and the relay's last progress, the first run's t0ea)
+    const pe = spawn(process.execPath, [TOOL, 'send', 'measure', 'sec=5', '--hs', 'pagea001', '--need', 'page', '--systrace'], { env: { ...process.env, NOTES_RELAY: BASE, NOTES_TOKEN: PASS } });
+    let eerr = '';
+    pe.stderr.on('data', d => { eerr += d; }); pe.stdout.on('data', () => {});
+    const edone = new Promise(r => pe.on('exit', r));
+    let JE = null;
+    for (let i = 0; i < 20 && !JE; i++) { const n = await fetch(BASE + '/api/bench/next?hs=pagea001&xr=&wait=1', { headers: H }); if (n.status === 200) JE = (await n.json()).job; }
+    if (JE) await api(`/api/bench/jobs/${JE.id}/result`, { hs: 'pagea001', ok: false, why: 'the page gave up', steps: [] });
+    await Promise.race([edone, sleep(20000)]);
+    ok(JE && new RegExp(`--systrace: job ${JE.id} ended \\(failed\\) before the relay heard it reach step 1 \\(step=0, the wait put before step 2\\); the relay had no progress from it: no trace`).test(eerr),
+      'a page job that ended before the gate: said with the step the system trace waited for (both counts) and the relay\'s last progress (' + eerr.trim().slice(0, 300) + ')');
   });
   await step('ab --read: the table and the verdict in its order (missed, GPU, script)', async () => {
     const t0 = 1796100000000, order = 'ABBAABBA', segs = [], rows = [];
