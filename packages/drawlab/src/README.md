@@ -324,8 +324,10 @@ the same balls, sizes and colours, each in the lab's cube of side 1.2:
   into a float target of half the eye's size: *Pyramid* picks full or a quarter; each disc shrunk by half a texel's
   diagonal, so only texels it covers whole count, and never in front of what the picture shows), then a pyramid of the
   deepest of four made of it level by level by shader passes; the balls' vertex shader then takes each ball's square on
-  screen, the level where it spans at most 2 x 2 texels, and leaves out the ball whose nearest point lies behind the
-  deepest value there. Both eyes are right in WebXR (three.js r128 draws each object for each eye in turn: the eye's
+  screen, the level where it is at most two texels wide and every texel it touches there (at most 3 x 3: the same level
+  and texels as `tools/engine/hidden.html`'s `deepest`, so it culls as finely as the c that `tools/engine/hidden.mjs`
+  counted; its numbers can still differ a little, the first pass and the targets not being the same), and leaves out the
+  ball whose nearest point lies behind the deepest value there. Both eyes are right in WebXR (three.js r128 draws each object for each eye in turn: the eye's
   pyramid, scale and size go in with that eye's draw). It needs float targets (`EXT_color_buffer_float`); without them it
   draws as before and says so. Headless, c's pictures are those of before pixel for pixel (1x and 10x, the 100,000 bed and
   the cell), and inside (10x) it drew 3,857 of the 36,714 balls in view (the cell: 1,843 of 16,984).
@@ -344,8 +346,9 @@ graphics card's time for the frame where `EXT_disjoint_timer_query_webgl2` is of
 balls were drawn: each ball the eye draws (in view, not left out) adds one to a pixel of a 256 x 256 target on the card;
 the target is read into a pixel buffer (`readPixels` into a `PIXEL_PACK_BUFFER`), fenced, and read once the fence has
 passed (`clientWaitSync` with no wait, then `getBufferSubData`): at most once a second, only 0.6 s after the crowd, cut,
-pyramid or eye last changed (2 cm, 3 degrees), never while a cut is measured or a bench job runs. For b2 every sphere
-counts (the card draws each). While building it says how far it is.
+pyramid or eye last changed (2 cm, 3 degrees), never while a cut is measured or a bench job runs. With *Blink* on it counts
+the cut picked, in a frame that shows it (*... balls drawn by the cut*), never *before*'s half seconds. For b2 every
+sphere counts (the card draws each). While building it says how far it is.
 
 **Measure every cut here**: each cut in turn where you stand (blink off): 1.5 s to settle and until nothing builds, 4 s
 whose frames and card times are summed up (median, worst, missed), then a count; a row each in the table under the
@@ -353,23 +356,49 @@ buttons (cut, median and worst ms, GPU ms, balls drawn), each row also a log lin
 numbers, the frames, the balls, the eye's place) into the log a note carries (`HOST.collab.log`, and a run log's event
 when one records). The cut and blink go back after; pressing it again stops it.
 
-**The choice comes back this way** (the brief's fallback: `HOST.notes` has no way to write a note's text, only to start
-and stop one, and `notes.js` is not changed): the verdicts and the chosen cut are this scene's controls, so they are in its
-part of the shared state (`collab.state().ctl.hidden`: `v_a`, `v_b1`, `v_b2`, `v_c` and `pick`; `COLLAB_V` 2). *Send my
-choice* sets `pick` to the cut on show and writes a log line `drawlab hidden choice` (the pick, every verdict, the crowd
-and size, and the last table in at most 200 characters); the panel then says what was sent and *hold B or Y and say your
-choice*: the owner's spoken note carries the log's last lines, read in the cloud with `node tools/notes/notes.mjs list`
-and `pull <id>`.
+**The choice comes back this way** (the brief's fallback, `notes.js` not changed: a story cannot write a note's own text,
+but `HOST.notes.runEvent` writes an event into the run log while one records, which developer mode does by itself): the
+verdicts and the chosen cut are this scene's controls, so they are in its part of the shared state
+(`collab.state().ctl.hidden`: `v_a`, `v_b1`, `v_b2`, `v_c` and `pick`; `COLLAB_V` 2). *Send my choice* sets `pick` to the
+cut on show and writes the line `drawlab hidden choice` (the pick, every verdict, the crowd and size, and the last table in
+at most 200 characters), as each measured row writes `drawlab hidden`: into the log a note carries (`HOST.collab.log`) and,
+while a run log records, as its events `drawlabhiddenchoice` and `drawlabhidden` (`HOST.notes.runEvent`). So the choice
+and the table reach the cloud by themselves: `node tools/notes/notes.mjs list` names the run log (*log*, *auto*), `pull
+<id>` brings its `log.json` with those events. The panel then says what was sent and *hold B or Y and say your choice*: a
+spoken note is a prompt, for what the numbers cannot say, and carries the log's last lines too.
+
+**In a shared room** (a choice, kept): every control of the scene is in its part of the shared state, the verdicts and the
+pick among them, as every drawlab scene's controls are. So in a room one person's verdict overwrites another's, and one
+person picking the million makes every device in the room build it. The state stays plain JSON of outcomes (no frame
+times, nothing per device). `COLLAB_V` went from 1 to 2 and a copy ignores a state of another `v`, so an older drawlab never
+takes the new keys wrongly; `FORMAT` in `shared.js` was not bumped (a shell file, which this package change may not touch):
+whether to bump it at the release that carries the scene is the main conversation's call (AGENTS.md asks for it whenever a
+story's state changes shape). The other way, verdicts per device and in the log only, would need them out of
+`collabState`, which takes every control of every scene.
 
 **Built a slice at a time**: on show only (nothing while hidden), 6 ms a frame in a headset and 10 on a page (above the
 engine's 1 ms: nothing is measured until it is done, and the panel says so): the crowds' own build, the cells' order (again
 in slices whenever the eye's place changes it, into a spare index, swapped whole), the sending to the card (a piece of
 131,072 balls a frame), the outside set (a direction a frame). One slice of Protein crowds' own build stays longer at a
-million (about 20 ms headless). Nothing is made a frame (kept arrays and matrices, indexed loops).
+million (about 20 ms headless: its generator's step, which the lab calls once a frame at least; nothing is measured
+meanwhile, so it costs only a few dropped frames while building). Nothing is made a frame (kept arrays and matrices,
+indexed loops).
+
+**Walking round costs a little.** The cells' order is looked at four times a second; when the head's place changes it (a
+cell nearer than another, or a cell crossing the 4-pixel line between true depth and flat), every piece's whole index is
+written again in slices and then sent to the card in one frame: 4 bytes a ball, 400 KB for the 100,000 bed and 4 MB for
+the million. So in a worn headset walking round the million raises the live line's worst frame now and then. The measure
+and the bench wait until no order is being written (`!C.rb`), so their numbers are never hit.
+
+**Every crowd shown stays built** until the lab closes (`dispose` frees them): switching back from the million to the
+100,000 bed keeps the million in memory, about 30 MB in the page (its balls, colours, two indices, b2's copies) and about
+as much on the card. A developer scene, so no freeing on the way; the page's reload frees it.
 
 **The bench** (`bench/plans/hidden.json`, written by `src/plan.mjs`, for the second Quest 3; by hand only): each crowd
 (the 100,000 bed, the cell, the million last) opened in its own part, the crowd at 1x before, a wait for its build (20,
-20 and 45 s: the ready check fails at once while it builds, and marks the measure after it), then each size (1x, 3x, 10x)
+20 and 45 s: the ready check fails at once while it builds, and marks the measure after it; the 45 s is a guess not yet
+tried on a Quest: on the first run read the million's first rows, and if they say *not ready* raise its wait in
+`src/plan.mjs`), then each size (1x, 3x, 10x)
 and each cut: 1.5 s, the ready check, 4 s measured, named `hidden <crowd> <cut> <size>`; the million's b2 (up to 65,536
 spheres of 80 triangles) last of all. 45 measures, 21 pictures (before and c at 1x, every cut at 10x), 254 steps; the
 relay's cut makes two jobs (the bed and the cell, 167 steps and 14 pictures; the million, 87 and 7); about 8 minutes. The
@@ -377,8 +406,13 @@ bench's draw counts (`renderer.info`) leave c's passes out (they run in their ow
 reset); its frame times and GPU rows hold them.
 
 **Untested**: everything on a headset (both eyes' culling, the sizes and comfort, the GPU timer's presence, the frame
-times, the count's read-back there). Headless Chrome warned once that its shadow copy for the count's read was discarded
-(a performance note of its software path: the read then copies 256 KB already finished); not seen on a device yet.
+times, the count's read-back there). Headless Chrome (Playwright's build 1243) warns at each count after the first that
+it discarded its shadow copy of the count's buffer (traced: buffer made, read into it, fenced, the fence passed, read,
+fence deleted; then at the next count's fence the warning): its fast path missed the first read, which then went the slow
+way, a round trip to the graphics process for 256 KB already finished, and the next fence found the old copy still held.
+Reading before deleting the fence changed nothing. Whether the Quest's browser does the same is not known: if a count
+there costs a frame, it shows as a worst frame once a second on the live line, never in a measure (no count while
+measuring).
 
 ## Decisions beyond the brief
 

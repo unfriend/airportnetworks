@@ -255,6 +255,7 @@ S = [];
 for (const k of Object.keys(was)) delete was[k];
 S.push({ cmd: 'report' });
 const HB = LAB.HB, HBV = HB.VIEWS.map(v => v[0]), HBC = HB.CUTS.map(c => c[0]);
+// (the build waits: the million's 45 s is a guess not yet tried on a Quest; if its first rows come back not ready, raise it)
 for (const [crowd, build] of [['c100k', 20], ['cell', 20], ['c1m', 45]]) {
   part();
   ctl('scene', 'hidden', 'hidden balls'); ctl('blink', 'off'); ctl('pyr', 'half'); ctl('view', HBV[0]); ctl('cut', 'before');

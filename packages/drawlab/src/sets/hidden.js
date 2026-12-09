@@ -112,7 +112,8 @@ const HB_LAB = (() => {
   // ---- the shaders. A ball as the crowds draw it: one point as big as the ball, its round face shaded (hidden.html's
   // shade) and, with its true depth, its depth written where the sphere's surface is; flat (HB_FLAT): the point at the
   // ball's front, no depth of its own. hbOut: a ball left out by the cut on show (uCut 1: not in the outside set; 2: behind
-  // the deepest value of the pyramid under its square, the level where that square spans at most 2 x 2 texels)
+  // the deepest value of the pyramid under its square: hidden.html's deepest, the level where that square is at most two
+// texels wide and every texel it touches there, at most 3 x 3)
   const SHADE = `
 vec3 shade(vec3 c, vec3 n) {
   vec3 L = normalize(vec3(-0.45, 0.6, 0.66));
@@ -124,6 +125,12 @@ attribute float aR; attribute vec4 aC;
 uniform float uHalf, uMaxPt, uShrink, uAo, uCut, uBase, uSub;
 uniform highp sampler2D uSeen, uPA, uPB;
 uniform vec4 uLv[${LMAX}]; uniform vec3 uPy;
+// the deepest of the texels [a, b] of a level (at most 3 x 3: a square at most two texels wide; the ones past b repeat b)
+float hbMax(highp sampler2D t, ivec2 og, ivec2 a, ivec2 b) {
+  float m = 0.0;
+  for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) m = max(m, texelFetch(t, og + min(a + ivec2(x, y), b), 0).r);
+  return m;
+}
 bool hbOut(int id, float zn, vec4 clip, float size, mat4 Pm) {
   if (uCut > 0.5 && uCut < 1.5) return texelFetch(uSeen, ivec2(id & 2047, id >> 11), 0).r < 0.5;
   if (uCut < 1.5) return false;
@@ -132,15 +139,12 @@ bool hbOut(int id, float zn, vec4 clip, float size, mat4 Pm) {
   vec2 p = (clip.xy / clip.w * 0.5 + 0.5) * uPy.xy;
   float h = (0.5 * size + 1.0) / uSub;
   vec2 lo = clamp(p - h, vec2(0.0), uPy.xy - 0.001), hi = clamp(p + h, vec2(0.0), uPy.xy - 0.001);
-  int L = int(ceil(log2(max(max(hi.x - lo.x, hi.y - lo.y), 1.0))));
+  int L = max(0, int(ceil(log2(max(max(hi.x - lo.x, hi.y - lo.y), 1.0) * 0.5))));
   if (L >= int(uPy.z + 0.5)) return false;
   float s = exp2(float(L));
   vec4 o = uLv[L];
   ivec2 og = ivec2(o.xy), mx = ivec2(o.zw) - 1, a = min(ivec2(lo / s), mx), b = min(ivec2(hi / s), mx);
-  float m = (L & 1) == 0
-    ? max(max(texelFetch(uPA, og + a, 0).r, texelFetch(uPA, og + ivec2(b.x, a.y), 0).r), max(texelFetch(uPA, og + ivec2(a.x, b.y), 0).r, texelFetch(uPA, og + b, 0).r))
-    : max(max(texelFetch(uPB, og + a, 0).r, texelFetch(uPB, og + ivec2(b.x, a.y), 0).r), max(texelFetch(uPB, og + ivec2(a.x, b.y), 0).r, texelFetch(uPB, og + b, 0).r));
-  return zn > m * 1.0001;
+  return zn > ((L & 1) == 0 ? hbMax(uPA, og, a, b) : hbMax(uPB, og, a, b)) * 1.0001;
 }`;
   const BALL_V = VHEAD + `
 varying vec3 vC, vP; varying float vR;
@@ -302,7 +306,7 @@ SETS.hidden = function (K) {
   const ex = o => { o.frustumCulled = false; o.matrixAutoUpdate = false; return o; };
   const sceneOf = () => { const s = new THREE.Scene(); s.autoUpdate = false; return s; };
   // ---- state
-  const ST = { on: false, fid: 0, key: '', ci: 0, cut: 0, shown: 0, pyr: 0, gl2: false, fbf: false, maxPt: 64, xr: false, ordAt: -1e9, live: '', liveAt: -1e9, sig: '', note: '', err: '' };
+  const ST = { on: false, fid: 0, key: '', ci: 0, cut: 0, shown: 0, blink: false, pyr: 0, gl2: false, fbf: false, maxPt: 64, xr: false, ordAt: -1e9, live: '', liveAt: -1e9, sig: '', note: '', err: '' };
   const CR = {}, CRL = [];   // the crowds built (or building), by key, and as a list (indexed loops: no garbage a frame)
   const HK = { cams: null, ne: 1, E: [null, null], vw: [1, 1], vh: [1, 1], half: [400, 400], p11: 2, pos: [0, 0, 0], fwd: [0, 0, 1], prevB: null, prevA: null, hooked: false };
   const _e = new THREE.Vector3(), _v2 = new THREE.Vector2(), _d3 = [0, 0, 0];
@@ -517,8 +521,9 @@ SETS.hidden = function (K) {
   // never while measuring or while the bench holds the page), read back through a pixel buffer once the card says done
   const CNT = { rt: null, pbo: null, sync: null, arr: new Uint8Array(256 * 256 * 4), at: -1e9, val: -1, due: false, force: false, chg: 0, chgN: 0, syncKey: -1, syncMN: 0, fid: -1, got: -1e9, cut: -1 };
   let CNC = null;
-  // (what the count follows besides the eye, as one number: the crowd, the cut on show, the pyramid)
-  const countKey = () => ST.ci * 100 + ST.shown * 10 + ST.pyr;
+  // (what the count follows besides the eye, as one number: the crowd, the cut picked, the pyramid; never what Blink shows
+  // this half second, so that a count can settle while it blinks: it is then taken on the cut's own turns, countWatch)
+  const countKey = () => ST.ci * 100 + ST.cut * 10 + ST.pyr;
   // ---- the graphics card's time for the scene's frame, where it has a timer (EXT_disjoint_timer_query_webgl2)
   const TQ = { ext: null, gl: null, pool: [], q: [], cur: null, made: 0, tried: false };
   function timerBegin(r) {
@@ -670,7 +675,7 @@ SETS.hidden = function (K) {
     if (CNT.syncKey === CNT.chgN) { CNT.val = s + CNT.syncMN; CNT.got = performance.now(); }
   }
   // a change the count must follow (the crowd, the cut, the pyramid, the eye 2 cm or 3 degrees away): counted again 0.6 s
-  // after the last one, at most once a second
+  // after the last one, at most once a second; with Blink on, only in a frame that shows the cut (so it counts the cut)
   const CE = { pos: [0, 0, 0], fwd: [0, 0, 1], key: -1 };
   function countWatch(now) {
     const k = countKey(), dp = Math.hypot(HK.pos[0] - CE.pos[0], HK.pos[1] - CE.pos[1], HK.pos[2] - CE.pos[2]);
@@ -680,7 +685,7 @@ SETS.hidden = function (K) {
       CNT.chg = now; CNT.chgN++; CNT.val = -1;   // (a count still on its way from before is then not taken)
     }
     const hold = !!(HOST.bench && HOST.bench.hold && HOST.bench.hold());
-    if (CNT.force || (!MW.on && !hold && CNT.val < 0 && now - CNT.chg > 600 && now - CNT.at > 1000 && !CNT.sync)) CNT.due = true;
+    if (ST.shown === ST.cut && (CNT.force || (!MW.on && !hold && CNT.val < 0 && now - CNT.chg > 600 && now - CNT.at > 1000 && !CNT.sync))) CNT.due = true;
   }
 
   // ---- the measure: each cut for 4 s where you stand (1.5 s to settle first, and until nothing builds), its frames and
@@ -744,7 +749,9 @@ SETS.hidden = function (K) {
     if (set.onChange) set.onChange();
   }
   // ---- the choice: the cut on show with the verdicts, into this scene's controls (so the shared state carries them) and
-  // a log line with the table; a note to say it is the owner's (B or Y held): HOST.notes takes no text
+  // a line with the table (logRow: the log a note carries, and an event of the run log while one records, as developer
+  // mode does by itself: HOST.notes.runEvent); a note's own text cannot be written, so the panel asks for a spoken one (B
+  // or Y held)
   const SENT = { at: 0, line: '' };
   function send() {
     const ui = set.ui;
@@ -755,7 +762,7 @@ SETS.hidden = function (K) {
     const tab = MW.rows.map(r => `${r.cut} ${r.med === null ? '-' : r.med}/${r.worst === null ? '-' : r.worst} ms gpu ${r.gpu === null ? '-' : r.gpu} drawn ${r.drawn === null ? '-' : r.drawn}`).join('; ');
     logRow('drawlab hidden choice', Object.assign({ pick: cut, crowd: ui.get('crowd'), view: ui.get('view'), table: tab.slice(0, 200), tableCrowd: MW.crowd, tableView: MW.view }, v));
     SENT.at = performance.now();
-    SENT.line = `Sent: ${B.CUTS.find(c => c[0] === cut)[1]}${CUTK.slice(1).map(k => `, ${k} ${v[k] === 'none' ? 'not judged' : (B.VERDICTS.find(x => x[0] === v[k]) || ['', v[k]])[1].toLowerCase()}`).join('')}. It is in this scene's shared state and the log: hold B or Y and say your choice.`;
+    SENT.line = `Sent: ${B.CUTS.find(c => c[0] === cut)[1]}${CUTK.slice(1).map(k => `, ${k} ${v[k] === 'none' ? 'not judged' : (B.VERDICTS.find(x => x[0] === v[k]) || ['', v[k]])[1].toLowerCase()}`).join('')}. It is in this scene's shared state and the run log: hold B or Y and say your choice.`;
     sigNow();
     if (set.onChange) set.onChange();
   }
@@ -837,7 +844,7 @@ SETS.hidden = function (K) {
       if (!ST.gl2) { ST.note = 'This scene needs WebGL 2, which this browser does not offer.'; return; }
       const key = B.CROWDS[Math.round(S.hidden_crowd)] ? B.CROWDS[Math.round(S.hidden_crowd)][0] : 'c100k';
       const cut = Math.round(S.hidden_cut), blink = Math.round(S.hidden_blink) === 1;
-      ST.key = key; ST.ci = Math.round(S.hidden_crowd); ST.cut = cut; ST.pyr = Math.round(S.hidden_pyr);
+      ST.key = key; ST.ci = Math.round(S.hidden_crowd); ST.cut = cut; ST.pyr = Math.round(S.hidden_pyr); ST.blink = blink;
       ST.shown = blink && Math.floor(t * 2) % 2 === 1 ? 0 : cut;   // (blink: before and the cut by turns, each half a second)
       let C = CR[key];
       if (!C) { C = CR[key] = { key, st: 'build', J: H.job(key, K), D: null, pieces: null }; CRL.push(C); }
@@ -913,7 +920,7 @@ SETS.hidden = function (K) {
     else {
       const f = `Last second: median ${FS.med.toFixed(1)} ms, worst ${FS.worst.toFixed(1)} ms, ${FS.missed} missed at ${Math.round(FS.hz)} Hz`;
       const g = TQ.ext ? (FS.gpu >= 0 ? `; graphics card ${FS.gpu.toFixed(1)} ms` : '; graphics card: no time yet') : '; no GPU timer';
-      const d = CNT.val >= 0 ? `; ${fmt(CNT.val)} of ${fmt(C.D.N)} balls drawn` : '; balls drawn: counting';
+      const d = CNT.val >= 0 ? `; ${fmt(CNT.val)} of ${fmt(C.D.N)} balls drawn${ST.blink && ST.cut ? ' by the cut' : ''}` : '; balls drawn: counting';
       s = f + g + d + '.' + (!C.trained ? ` Finding the outside set: ${C.dir} of ${H.DIRS} views.` : '');
     }
     if (MW.on) s = `Measuring ${(B.CUTS[CUTK.indexOf(MW.list[MW.i])] || ['', ''])[1]} (${MW.i + 1} of ${MW.list.length}). ` + s;
