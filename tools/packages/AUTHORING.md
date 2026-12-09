@@ -53,8 +53,8 @@ What tells you what is wrong. The build fails, saying what to write, on: a `need
 story can state; a higher one is a note), a pane row whose page part you do not take (the `//#use` line to add to
 `e4_explore.js`), a slider on a field that is no number or a switch on one that is no `'bool'`, a field row whose field
 gives no control, a name declared twice, a timeline line or set your text does not have, a scene in `SCENES` that is no
-set of `build.mjs`'s list, a changed shared state without a new `COLLAB_V` once the story is published (before, the build
-records it again and says so: section 6), a narration whose last pair is not the last
+set of `build.mjs`'s list, a changed shared state without a new `COLLAB_V` once the story is published or listed (before,
+while it is hidden, the build records it again and says so: section 6), a narration whose last pair is not the last
 chapter's end (you lengthened or shortened the last chapter: it prints the pair to write, `"sync": [[0, 0], [<end>,
 <end>]]` while there is no recording; section 4). It warns (and `check.mjs` with it) on a slider or switch that drives a set
 explore mode never shows (section 5, "A slider or a switch").
@@ -1091,9 +1091,11 @@ The rules:
   `src/shape.json` (commit it; it is not part of the package's fingerprint, so it reaches no device). A build or
   `--check` whose shape differs from the record while `COLLAB_V` is the same fails and says *raise COLLAB_V*; with
   `COLLAB_V` raised, the build records the new shape. A story `new.mjs` writes starts with the record as a draft
-  (`"draft": true`, F8): until its first publication the build records a changed shape again under the same `COLLAB_V`
-  (and says so), since no other device holds a copy yet; `publish.mjs` seals the record then (the draft line goes), and from
-  that change on the rule holds. A story with `XDEF` and no `COLLAB_V` (soil) is told to add one
+  (`"draft": true`, F8): while the story is hidden (`"list": "hidden"`, as `new.mjs` writes it) and until its first
+  publication the build records a changed shape again under the same `COLLAB_V` (and says so), since no other device holds
+  a copy yet. Its first publication seals the record (`publish.mjs` drops the draft line), and so does its first build
+  once you list it (`"stories"` or `"experiments"`): from then on the rule holds. A hidden story that reaches other devices
+  without `publish.mjs` (a commit to `dev`): drop the line `"draft": true` by hand first. A story with `XDEF` and no `COLLAB_V` (soil) is told to add one
   once its shape changes. A story without `XDEF` is not checked: its shape is yours to keep. What the check
   cannot see is yours to judge: a set's controls not written as a literal list (`controls: [ { key: '...' } ]`; one
   built by a function or a spread is not read), and values (a control's options, XDEF's `in` and `ok`: an option added,
@@ -1442,7 +1444,7 @@ guide describes.
 | F4 | done (8 December 2026, `needs` 341; airports the only story changed, its two sliders): each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, placed by a `field` row, a `toggle` row kind; both templates show one of each (Quick start, sections 5 and 6; `tools/engine/SPEC.md`, "Each control described once") |
 | F6 | coming: the narration as data in both templates, proven with a synthetic voice |
 | F7 | done as V3 (9 December 2026, `needs` 347 until its release; no story changed): a starter for network stories, `tools/packages/template-net/` and `new.mjs <key> --net`: a small network's nodes as spheres, a seekable network set (`@netset`), a seeded generator (`netGen`), the Network tab (`@netview-pane`) (section 14; `tools/engine/SPEC.md`, "Network stories (V3)") |
-| F8 | coming: the trial again, a small story from `new.mjs`, its friction logged |
+| F8 | done (9 December 2026, `needs` 349 for a network story, `netViewX`; no story changed): the trial again, a small network story from `new.mjs --net`, its friction logged and fixed: the made network's numbers (`madeFacts`, `tools/nets/netgen.mjs`), a warning for a switch that drives a set explore mode hides, a draft shape record while the story is hidden, *Its own* over `NET` (sections 4, 5, 6 and 14; `tools/engine/SPEC.md`, "The second trial (F8)") |
 
 ## 13. A globe story
 
@@ -1556,8 +1558,8 @@ SEARCH_KEY = '/'` focuses the search. `packages/airports/src/engine/e4_explore.j
 
 ## 14. A network story
 
-A network as the scene, on the shared network viewer the studio's Data network uses (9 December 2026, V3; `needs` 347
-until its release, the build prints the lowest; every part and option in `tools/engine/SPEC.md`, "Network stories (V3)",
+A network as the scene, on the shared network viewer the studio's Data network uses (9 December 2026, V3; `needs` 349
+since F8 changed `netViewX`, until that release is out, the build prints the lowest; every part and option in `tools/engine/SPEC.md`, "Network stories (V3)",
 and `tools/nets/SPEC.md`, "netGen" and "The balls"). A network of up to 2,000 nodes is drawn as real spheres in one draw;
 a larger one as discs (pictures, if it has them, later).
 
@@ -1609,7 +1611,7 @@ shape, then explore mode with the Network tab. Its files beside the template's:
   Others, each unsaid in the template: `size` (`'degree'`: each node sized by its links), `color` and `label` (the
   columns its colours and names follow), `anchors`. Explore mode's Network tab starts from `look`, `size`, `color` and
   `label` (the template's `XDEF` takes its firsts from `NET`), so each is said once; the tab's *Its own* then sets the
-  field to `''`, which decides over `NET` (from the shell after 348).
+  field to `''`, which decides over `NET` (from shell 349: `netViewX`'s floor, which `new.mjs` writes into `needs`).
   `card: true` shows the node card beside the network while a node is selected (the template's story selects its hub);
   leave it out and there is no card at all (the owner: "not always shown, only if the story needs it"). The card of your
   own (`own: true`: the headset menu's *Card* page) and a card anyone moves (`card: { shared: true, move, can }`) are there

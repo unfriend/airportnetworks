@@ -15,13 +15,13 @@
 //   timeline without the narration, each saying what to write;
 // - from the globe template (--globe --set world): the same, no earth left, the globe's places the data's;
 // - (V3) from the network template (--net --set web): the same, no net left, needs the network parts' floor (PART_FLOOR's
-//   netSet: above the shell's release, index.html's stamp, until V3's release stamps it), main.js taking the network's parts (netGen, @netset,
+//   highest of NET_PARTS, netViewX's since F8: above the shell's release, index.html's stamp, until F8's release stamps it), main.js taking the network's parts (netGen, @netset,
 //   @netview-pane) and the Network tab as PANES' function (netRows), the data's recipe netGen's options, its test passing
 //   with the made network's checks (F8: tools/nets/netgen.mjs, madeFacts merged into FACTS and quoted);
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
 //   built and listed (the set's name is never a name the code binds; the review of F5);
 // - (browser) check.mjs --load on each: loaded, played, explored, the headset's panel painted; skipped with --no-browser,
-//   and for a story whose needs are above this shell (the network story before V3's release: said, not failed).
+//   and for a story whose needs are above this shell (the network story before F8's release: said, not failed).
 // usage: node tools/packages/test-new.mjs [--no-browser]   (exits 1 on a failure, a throw too; its made-up app in the
 // temporary folder, removed when every check passed, else kept and named)
 import fs from 'fs';
@@ -47,8 +47,9 @@ fs.mkdirSync(path.join(R, 'packages'));
 // stamped, whose page holds no needs, so no ceiling then)
 const shell = shellRelease(ROOT), ceiling = shell === null ? Infinity : shell;
 const has = k => fs.existsSync(path.join(R, 'packages', k));
-// (V3) the network parts' floor: a --net story's needs, which may be above this shell until V3's release
-const { PART_FLOOR } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = PART_FLOOR.netSet;
+// (V3) the network parts' floor: a --net story's needs, which may be above this shell until V3's release (F8: the highest of
+// NET_PARTS', netViewX's since it changed in place, above netSet's)
+const { PART_FLOOR, NET_PARTS } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = Math.max(...NET_PARTS.map(n => PART_FLOOR[n]));
 const textOf = dir => { const out = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|mjs|json)$/.test(e.name) && !['program.json', 'shape.json'].includes(e.name)) out.push([path.relative(dir, p), fs.readFileSync(p, 'utf8')]); } })(dir); return out; };
 
 // ---- refused, nothing written
@@ -86,7 +87,7 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   // never stamped holds no needs, so no ceiling then)
   const top = key === 'netx' ? Math.max(ceiling, NETF) : ceiling;
   ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= top, `${key}: story.json's key, list, engine and needs (341 to ${top === Infinity ? 'any: index.html never stamped' : top})`, JSON.stringify(sj));
-  ok(key !== 'netx' || sj.needs === NETF, `${key}: needs the network parts' floor (PART_FLOOR.netSet, ${NETF})`, sj.needs);
+  ok(key !== 'netx' || sj.needs === NETF, `${key}: needs the network parts' floor (PART_FLOOR's highest of NET_PARTS, ${NETF})`, sj.needs);
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);

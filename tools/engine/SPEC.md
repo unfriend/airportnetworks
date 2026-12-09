@@ -1121,7 +1121,12 @@ of shape needs a new `COLLAB_V`, also while it is hidden. One exception (F8, 9 D
 `"draft": true`, which `tools/packages/new.mjs` writes for the story it makes, is recorded again under the same `v` when
 the shape changes (the build says *a draft: changed (...) and recorded again under the same v*), since no other device
 holds a copy before the story is first published; `tools/packages/publish.mjs` seals it then (the draft line goes, after
-its build), and from that change on the rule holds. No story before F8 has a draft record.
+its build), and from that change on the rule holds. The draft waits only while the story is hidden (`story.json`'s `list`
+`"hidden"`, as `new.mjs` writes it; the review of F8): a listed story's draft record is held to the rule like a sealed
+one (a changed shape under the same `v` fails, saying why), and its build seals it (`--check` calls it out of date until
+then), so a story that reaches the Stories screen without `publish.mjs` does not keep the rule off for good. A hidden story
+that reaches other devices another way (a commit to `dev`): drop the draft line by hand first. No story before F8 has a
+draft record.
 
 What the check cannot see, so the author raises `COLLAB_V` by hand where it matters:
 
@@ -2651,7 +2656,9 @@ for pictures instead, in the README it writes and its next steps.
 
 `PART_FLOOR` 347 (346 went to the studio's floor, v346) for `NET_PARTS` (`tools/engine/story.mjs`: `netGen`, the five of
 `@netset`, the sixteen of `@netview-pane`) and for `NETVS`, `NETV` and `NETD` (their V3 options changed them in place), until
-V3's release is known: at the merge, change it there to that release. `NEEDS_DECL` says what each reads (`netSet` NETV,
+V3's release is known: at the merge, change it there to that release. `netViewX` alone 349 (F8 changed it in place: a
+column field in `XDEF` decides over `NET`; 349 until F8's release is known, changed at the merge like V3's), so a new
+network story's `needs` is 349. `NEEDS_DECL` says what each reads (`netSet` NETV,
 `netPrep` netGen, `netRows` NETVS, NUM, TOGGLE ...) and `DECL_HOW` which group or part to take. No published story takes
 them. The groups are pinned in `tools/engine/test-groups.mjs` (`netset`, `netview-pane`).
 
@@ -2701,7 +2708,8 @@ half); every check passed. What it found, by cost, and what changed:
   `NET`. With `NET.size` set, the Network tab's *Its own* chip did nothing (`netViewX` left a `''` column out, so
   `netSet`'s view kept `NET`'s; the trial's story had it too): `netViewX` now gives each column field that is in `XDEF`,
   `''` too, so the field decides over `NET`, and a field left out of `XDEF` leaves `NET`'s. A change inside a part that
-  keeps its name (`PART_FLOOR` stays 347: a story on shell 347 or 348 keeps the old chip), in `engine.js` only: no
+  keeps its name, so `PART_FLOOR` raises `netViewX` alone to 349 (the review of F8: on shell 347 or 348 the chip did
+  nothing, and nothing kept such a story off them; `new.mjs` writes 349 into a new network story's needs), in `engine.js` only: no
   story takes `netViewX` yet, so every story's `main.js` and `src/program.json` stay byte for byte; `engine.js` changed,
   which needs a shell release.
 - **A set beside the network** (`anchorOf('net', 'hub')` in its `update`), **the close view inside a ring** (close frames

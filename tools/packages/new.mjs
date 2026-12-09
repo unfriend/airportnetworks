@@ -132,9 +132,10 @@ for (const f of fs.readdirSync(path.join(TPL, 'sets'))) if (!['data.js', TPL_SET
 // (the template's set's name must be gone from every file the story builds from: a slip here is new.mjs's own fault)
 if (set !== TPL_SET) for (const [f, t] of out) if (new RegExp(`(['"])${TPL_SET}\\1|SETS\\.${TPL_SET}\\b|\\b${TPL_SET}_`).test(t)) fail(`new.mjs's own fault: ${f} still names the template's set ${TPL_SET}`);
 
-// (F8) the shared state's shape, a draft: the build fills it in, and while it says draft the v rule waits (a changed shape is
-// recorded again under the same COLLAB_V) until the story's first publication seals it (tools/packages/publish.mjs)
-out.set('src/shape.json', '{\n  "about": "The shape of this story\'s shared state, recorded by its build (tools/engine/story.mjs, the v rule): a draft until the story is first published.",\n  "draft": true\n}\n');
+// (F8) the shared state's shape, a draft: the build fills it in, and while it says draft and the story is hidden (as written
+// here) the v rule waits (a changed shape is recorded again under the same COLLAB_V) until the story's first publication
+// (tools/packages/publish.mjs) or its first build once listed seals it (tools/engine/story.mjs, shapeCheck)
+out.set('src/shape.json', '{\n  "about": "The shape of this story\'s shared state, recorded by its build (tools/engine/story.mjs, the v rule): a draft while the story is hidden and until it is first published.",\n  "draft": true\n}\n');
 const sj = { key, api: 1, version: '0.1.0', title: title || 'FILL IN: the story\'s title', kick: 'FILL IN: a short line above the title', col: '#8fd3ff',
   desc: 'FILL IN: one sentence for its card', authors: 'FILL IN: who made it', list: 'hidden', needs, engine: 1 };
 out.set('story.json', '{\n' + Object.entries(sj).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');

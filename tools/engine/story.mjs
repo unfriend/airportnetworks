@@ -228,7 +228,11 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // NETVS, NETD and NETV in place, so a story taking them needs V3's release too. 347 until V3's release is known (346 went
   // to the studio's floor): at the merge, change it here to that release; the network template has no story.json (new.mjs
   // writes the floor into a new story's), and no published story takes these)
-  Object.fromEntries(NET_PARTS.map(n => [n, 347])), { NETVS: 347, NETV: 347, NETD: 347 });
+  Object.fromEntries(NET_PARTS.map(n => [n, 347])), { NETVS: 347, NETV: 347, NETD: 347 },
+  // (F8, 9 December 2026: netViewX changed in place, a column field in XDEF deciding over NET, '' too, so the Network tab's
+  // Its own undoes NET.size 'degree'; on an older shell the chip does nothing. 349 if F8's release is 349: at the merge,
+  // change it here to that release; new.mjs then writes it into a new network story's needs. No published story takes it)
+  { netViewX: 349 });
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -759,20 +763,26 @@ function shapeDiff(a, b) {
 // the v rule waits: a changed shape is recorded again under the same v, until the story's first publication seals it,
 // tools/packages/publish.mjs, which drops the line. A story nobody shares yet needs no raised COLLAB_V for each field it adds)
 export const shapeText = (sh, draft) => `{\n  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",\n${draft ? '  "draft": true,\n' : ''}  "v": ${JSON.stringify(sh.v)},\n  "fields": [${sh.fields.map(f => JSON.stringify(f)).join(', ')}],\n  "ctl": ${JSON.stringify(sh.ctl)}\n}\n`;
-// the v rule for a story's build: null with no XDEF, else { shape, rec, bad, stale, file }: bad, the messages that fail the
-// build (XDEF unreadable; the shape changed while v is the recorded one); stale, the record to be written (none yet, or the
-// shape or v changed)
-export function shapeCheck(src, files, sets) {
+// the v rule for a story's build: null with no XDEF, else { shape, rec, bad, stale, file, draft, seal }: bad, the messages
+// that fail the build (XDEF unreadable; the shape changed while v is the recorded one); stale, the record to be written
+// (none yet, the shape or v changed, or a draft to seal). sj, story.json: a draft record waits only while the story is
+// hidden (its list "hidden", as new.mjs writes it); a listed story's draft record is held to the rule and sealed by the
+// build (seal: the review of F8, 9 December 2026: a story that reached the Stories screen without publish.mjs kept its
+// draft for good, the rule off)
+const listOf = sj => (sj && sj.list ? `"${sj.list}"` : 'unset (the Stories screen)');
+export function shapeCheck(src, files, sets, sj) {
   const S = stateShape(files, sets);
   if (!S) return null;
   const file = path.join(src, SHAPE_FILE), bad = S.bad.slice(), sh = S.shape;
   let rec = null;
   try { rec = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { rec = null; }
-  const body = s => JSON.stringify([s.fields, s.ctl]), changed = !!rec && body(rec) !== body(sh), draft = !!rec && rec.draft === true;
+  const body = s => JSON.stringify([s.fields, s.ctl]), changed = !!rec && body(rec) !== body(sh), marked = !!rec && rec.draft === true;
+  const seal = marked && !!sj && sj.list !== 'hidden', draft = marked && !seal;
+  const sealWhy = seal ? ` (src/${SHAPE_FILE} says draft, but story.json's list is ${listOf(sj)}, not "hidden": a listed story's draft waits no more)` : '';
   if (!bad.length && changed && rec.v === sh.v && !draft) bad.push(sh.v === null
-    ? `the shared state's shape changed (${shapeDiff(rec, sh)}) and the story states no COLLAB_V: add one (const COLLAB_V = 1; in engine/e4_explore.js, which collabState then sends as v), then build again; src/${SHAPE_FILE} records the shape (the v rule: tools/engine/SPEC.md, "Panes and state described once")`
-    : `the shared state's shape changed (${shapeDiff(rec, sh)}) but COLLAB_V is still ${sh.v}: raise COLLAB_V (engine/e4_explore.js), then build again, so an older copy on another device ignores the new state; src/${SHAPE_FILE} records the shape with its v (the v rule: tools/engine/SPEC.md, "Panes and state described once")`);
-  return { shape: sh, rec, bad, stale: !rec || changed || rec.v !== sh.v, file, draft, changed: changed && !!rec.fields };
+    ? `the shared state's shape changed (${shapeDiff(rec, sh)}) and the story states no COLLAB_V: add one (const COLLAB_V = 1; in engine/e4_explore.js, which collabState then sends as v), then build again; src/${SHAPE_FILE} records the shape (the v rule: tools/engine/SPEC.md, "Panes and state described once")${sealWhy}`
+    : `the shared state's shape changed (${shapeDiff(rec, sh)}) but COLLAB_V is still ${sh.v}: raise COLLAB_V (engine/e4_explore.js), then build again, so an older copy on another device ignores the new state; src/${SHAPE_FILE} records the shape with its v (the v rule: tools/engine/SPEC.md, "Panes and state described once")${sealWhy}`);
+  return { shape: sh, rec, bad, stale: !rec || changed || rec.v !== sh.v || seal, file, draft, seal, changed: changed && !!rec.fields };
 }
 // ---- the part-reach record (7 December 2026): src/program.json, beside src/shape.json and like it out of the package's
 // fingerprint (the scan leaves src/ out), so it reaches no device. Every build writes it when it is out of date and
@@ -1231,7 +1241,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   const hc = helperCopies(key, own);
   if (hc.length) fail(`packages/${key}: ${hc.join('\n')}`);
   // (the v rule, slice P1-7: on a write and on --check, not for --full or --sets, which write no record)
-  const sc = args.includes('--full') || args.includes('--sets') ? null : shapeCheck(src, files, sets);
+  const sc = args.includes('--full') || args.includes('--sets') ? null : shapeCheck(src, files, sets, sj);
   if (sc && sc.bad.length) fail(`packages/${key}: ${sc.bad.join('\n')}`);
   const out = late ? own : full, target = path.join(pkg, 'main.js'), name = `packages/${key}/main.js`, fi = args.indexOf('--full');
   // (--sets [file]: the set program, for the set harness; to packages/<key>/src/shots/set-program.js, which git ignores.
@@ -1270,8 +1280,8 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     // (a file of the story's own that reads as the default does: it may go, the build then takes the default)
     for (const e of files) if (!e.isDefault && DEFAULTABLE.includes(e.area) && fs.existsSync(path.join(DEFAULTS, e.area + '.js'))
       && resolve(fs.readFileSync(path.join(DEFAULTS, e.area + '.js'), 'utf8'), e.area).text === e.text) console.log(`note: ${e.file} reads as tools/engine/defaults/${e.area}.js does: it may go (a story with no ${e.area}.js takes the default)`);
-    if (sc && sc.stale) console.log(`packages/${key}/src/${SHAPE_FILE} is ${sc.rec ? 'out of date' : 'missing'}: run node packages/${key}/src/build.mjs (it records the shared state's shape with v ${sc.shape.v})`);
-    else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v}${sc.draft ? ', a draft until the story is first published' : ''} (${sc.shape.fields.map(f => f[0]).join(' ') || 'no fields'}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
+    if (sc && sc.stale) console.log(`packages/${key}/src/${SHAPE_FILE} is ${sc.rec ? `out of date${sc.seal ? ` (a draft, but story.json's list is ${listOf(sj)}, not "hidden": the build seals it)` : ''}` : 'missing'}: run node packages/${key}/src/build.mjs (it records the shared state's shape with v ${sc.shape.v})`);
+    else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v}${sc.draft ? ', a draft while the story is hidden and until it is first published' : ''} (${sc.shape.fields.map(f => f[0]).join(' ') || 'no fields'}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
     console.log(pc.stale ? pcLine : `packages/${key}: the program is the one src/${PROGRAM_FILE} records (${pc.now})`);
     process.exit(same && !bad.length && !(sc && sc.stale) && !pc.stale ? 0 : 1);
   }
@@ -1284,7 +1294,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   }
   if (sc && sc.stale) {
     fs.writeFileSync(sc.file, shapeText(sc.shape, sc.draft));
-    console.log(`wrote packages/${key}/src/${SHAPE_FILE} (the shared state's shape, v ${sc.shape.v}${sc.draft ? `, a draft: ${sc.changed && sc.rec.v === sc.shape.v ? `changed (${shapeDiff(sc.rec, sc.shape)}) and ` : ''}recorded again under the same v until the story is first published, which seals it (tools/packages/publish.mjs); from then on a changed shape needs a raised COLLAB_V` : ''})`);
+    console.log(`wrote packages/${key}/src/${SHAPE_FILE} (the shared state's shape, v ${sc.shape.v}${sc.draft ? `, a draft: ${sc.changed && sc.rec.v === sc.shape.v ? `changed (${shapeDiff(sc.rec, sc.shape)}) and ` : ''}recorded again under the same v while the story is hidden and until it is first published, which seals it (tools/packages/publish.mjs; a story that reaches other devices another way: drop the line "draft": true first); from then on a changed shape needs a raised COLLAB_V` : sc.seal ? `, sealed: story.json's list is ${listOf(sj)}, not "hidden", so the draft waits no more; from now on a changed shape needs a raised COLLAB_V` : ''})`);
   }
   if (pc.stale) { fs.writeFileSync(pc.file, pc.text); console.log(`wrote packages/${key}/src/${PROGRAM_FILE} (${pc.rec ? (pc.rec === pc.now ? 'the program the same, its parts or takes recorded anew' : `the program changed: ${pc.rec} -> ${pc.now}`) : `the program ${pc.now}, the first record`})`); }
   fs.writeFileSync(target, out);

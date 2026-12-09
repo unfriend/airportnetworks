@@ -40,7 +40,8 @@
 //   sigMainX; the build: xdefCtls, rowKinds with a field
 //   row, ROW_NEEDS and ROW_VARIANT, the parts' floor 341, every fault ctlFaults refuses and none for a story before F4,
 //   ctlWarnings (a switch named as a device's setting; F8: a field driving a set that is no scene of explore mode, without
-//   its fade), the draft record of the v rule (F8: a changed shape recorded again under the same v while it says draft).
+//   its fade), the draft record of the v rule (F8: a changed shape recorded again under the same v while it says draft and
+//   the story is hidden; a listed story's draft held to the rule and sealed by the build, the review of F8).
 // The real stories' proofs (panelsame, the panes' HTML and the state's JSON at many states against the release before)
 // are the builders' runs, not this test (tools/engine/SPEC.md, "Panes and state described once").
 // usage: node tools/engine/test-panes.mjs [--keep]   (exits 1 on a failure; --keep keeps the made-up packages)
@@ -571,16 +572,33 @@ const PANES = { find: [
   r = run();
   ok(r.code === 0 && /shape, v 2\)/.test(r.out) && JSON.parse(fs.readFileSync(rec, 'utf8')).fields.map(f => f[0]).join(' ') === 'zz a b', 'COLLAB_V raised: the write passes and records v 2 with zz', r.out);
   ok(run('--check').code === 0, '--check then passes');
-  // (F8) a draft record, as new.mjs starts one: a changed shape under the same COLLAB_V recorded again, the draft kept and
-  // said; the record then sealed again by hand for the steps below, as publish.mjs seals it
+  // (F8) a draft record, as new.mjs starts one, for a hidden story (new.mjs writes list "hidden"): a changed shape under the
+  // same COLLAB_V recorded again, the draft kept and said
+  const sjAs = list => fs.writeFileSync(path.join(pkg, 'story.json'), JSON.stringify({ ...sj, list }, null, 2) + '\n');
+  sjAs('hidden');
   fs.writeFileSync(rec, fs.readFileSync(rec, 'utf8').replace('\n  "v": ', '\n  "draft": true,\n  "v": '));
   edit(t => addZ(t).replace('const COLLAB_V = 1;', 'const COLLAB_V = 2;').replace('  zz: {', "  zy: { first: 0, kind: 'int' },\n  zz: {"));
   r = run();
   ok(r.code === 0 && /a draft: changed \(field zy \(int\) new\) and recorded again under the same v/.test(r.out) && JSON.parse(fs.readFileSync(rec, 'utf8')).draft === true && JSON.parse(fs.readFileSync(rec, 'utf8')).fields.map(f => f[0]).join(' ') === 'zy zz a b',
     'a draft record (F8): a changed shape under the same COLLAB_V recorded again, the draft kept, said', r.out);
   r = run('--check');
-  ok(r.code === 0 && /records with v 2, a draft until the story is first published/.test(r.out), 'a draft record: --check passes and says it is a draft', r.out);
-  fs.writeFileSync(rec, fs.readFileSync(rec, 'utf8').replace('\n  "draft": true,', ''));
+  ok(r.code === 0 && /records with v 2, a draft while the story is hidden and until it is first published/.test(r.out), 'a draft record: --check passes and says it is a draft', r.out);
+  // (the review of F8) a listed story's draft waits no more: story.json's list not "hidden", a changed shape under the same
+  // COLLAB_V fails (the record kept, the draft line too, and said), and the build seals the record (--check wants it)
+  sjAs(sj.list);
+  const zx = t => addZ(t).replace('const COLLAB_V = 1;', 'const COLLAB_V = 2;').replace('  zz: {', "  zx: { first: 0, kind: 'int' },\n  zy: { first: 0, kind: 'int' },\n  zz: {");
+  const drafted = fs.readFileSync(rec, 'utf8');
+  edit(zx);
+  r = run();
+  ok(r.code === 1 && /field zx \(int\) new/.test(r.out) && /COLLAB_V is still 2/.test(r.out) && /says draft, but story\.json's list is "experiments", not "hidden"/.test(r.out) && fs.readFileSync(rec, 'utf8') === drafted,
+    'a draft record of a listed story (review of F8): a field added under the same COLLAB_V fails, the record kept, the reason said', r.out);
+  edit(t => addZ(t).replace('const COLLAB_V = 1;', 'const COLLAB_V = 2;').replace('  zz: {', "  zy: { first: 0, kind: 'int' },\n  zz: {"));
+  r = run('--check');
+  ok(r.code === 1 && /shape\.json is out of date \(a draft, but story\.json's list is "experiments", not "hidden": the build seals it\)/.test(r.out), 'a draft record of a listed story, the shape the same: --check wants it sealed', r.out);
+  r = run();
+  ok(r.code === 0 && /shape, v 2, sealed: story\.json's list is "experiments"/.test(r.out) && !('draft' in JSON.parse(fs.readFileSync(rec, 'utf8'))) && JSON.parse(fs.readFileSync(rec, 'utf8')).fields.map(f => f[0]).join(' ') === 'zy zz a b',
+    'a draft record of a listed story: the build seals it (the draft line gone, the shape kept)', r.out);
+  ok(run('--check').code === 0, 'sealed: --check then passes');
   edit(t => addZ(t).replace('const COLLAB_V = 1;', 'const COLLAB_V = 2;').replace("first: [A0, B0], kind: 'int|null'", "first: [A0, B0], kind: 'int'"));
   r = run();
   ok(r.code === 1 && /field a int\|null -> int/.test(r.out) && /COLLAB_V is still 2/.test(r.out), 'a kind changed under the same COLLAB_V: fails', r.out);
