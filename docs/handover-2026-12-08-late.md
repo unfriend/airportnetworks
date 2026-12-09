@@ -480,3 +480,6 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   40/40, no existing story changed; its pictures shown to the owner. Its Sonnet review started; then one Opus fix round,
   merge and release as v353. Row M5's fix round started in a worktree (Network theory's t 25, garbage a frame, the live
   heap), allowed the bench on q3x. Row L5 (fleet care and the system trace) still building in its worktree.
+- **12:30** Row L5 built on branch `fleet-care-L5` (fd4788d9; the system trace, SPEC 38, and fleet care, SPEC 39), its
+  review running. The owner: Do Not Disturb caused silent headsets before; preflight is to make sure every Quest plays
+  sound at about 30 % volume: Do Not Disturb off, never on; goes into L5's fix round.
