@@ -3,8 +3,8 @@
 // usage (from anywhere): node tools/packages/new.mjs <key> [--globe] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
 // It writes packages/<key>/ in the app's folder (the folder this tool is in, or --root's: a copy elsewhere, a test's):
 //   story.json   the key, the title (--title, else FILL IN), "list": "hidden", "engine": 1, needs the lowest the
-//                template's parts allow (the build's floor, tools/engine/story.mjs needsFloor; sw.js's shell number if it
-//                cannot be read), the fields only you know saying FILL IN (check.mjs warns while one does)
+//                template's parts allow (the build's floor, tools/engine/story.mjs needsFloor; the shell's release,
+//                index.html's stamp, if it cannot be read), the fields only you know saying FILL IN (check.mjs warns while one does)
 //   README.md    who made it, what it shows, its data and the permission to show it: FILL IN
 //   src/         the template's (tools/packages/template, or template-globe with --globe) build.mjs, timeline.json and
 //                engine files, its set as sets/<set>.js and its data as sets/data.js, with the story's key and the set's
@@ -23,6 +23,7 @@ import path from 'path';
 import vm from 'vm';
 import { spawnSync } from 'child_process';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { shellRelease } from '../lib/shell.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(here, '..', '..');
 const A = process.argv.slice(2), val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
@@ -78,7 +79,10 @@ const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA', Title = set[0].toUp
 // the key and the set's name changes no part it takes)
 const { setsText, texts, needsFloor, withOrder, storyFiles } = await import(pathToFileURL(path.join(APP, 'tools', 'engine', 'story.mjs')).href);
 const TL = await import(pathToFileURL(path.join(APP, 'tools', 'engine', 'timeline.mjs')).href);
-const shellOf = () => { const m = /const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(APP, 'sw.js'), 'utf8')); return m ? +m[1] : null; };
+// (the fallback: the shell's release, HOST.shell.n, index.html's stamp; never sw.js's VERSION, which can be ahead of it, as
+// tools/release.mjs moves the stamp only when a shell file changes: a needs of VERSION's number can be refused by the page;
+// tools/lib/shell.mjs, null in a copy never stamped)
+const shellOf = () => shellRelease(APP);
 const tplSets = (/const SETS = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(TPL, 'build.mjs'), 'utf8')) || [])[1];
 let needs = null, needsWhy = '';
 try {
@@ -87,8 +91,8 @@ try {
   const sets = withOrder(setsText(TPL, list) + TL.pasteText(TL.read(TPL).data), storyFiles(TPL, key).map(e => e.text).join('\n'));
   needs = needsFloor(texts(TPL, key, sets).own).floor;
   needsWhy = 'the lowest the template\'s parts allow';
-} catch (e) { needs = shellOf(); needsWhy = `sw.js's shell number (the floor could not be read: ${e.message.split('\n')[0]})`; }
-if (!Number.isInteger(needs)) fail('no needs: neither the build\'s floor nor sw.js\'s VERSION could be read');
+} catch (e) { needs = shellOf(); needsWhy = `the shell's release, index.html's stamp (the floor could not be read: ${e.message.split('\n')[0]})`; }
+if (!Number.isInteger(needs)) fail('no needs: neither the build\'s floor nor the shell\'s release (index.html\'s stamp) could be read');
 
 // ---- the files, made in memory first (nothing is written until every one is made)
 const out = new Map();   // (path in the package -> text)

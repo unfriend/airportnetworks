@@ -23,9 +23,13 @@
 //   //#use numRow (F2: no copy of the default); refused without the part NUM (dropped from @explore-std), naming the line
 //   to add; (F4) refused: a toggle on a number field, a field row whose field gives neither control, a toggle row whose
 //   field gives no toggle (main.js as it was), and built with a warning: a switch named as a device's setting (Subtitles);
-//   the needs it states are the controls' floor (341) even while the checkout's shell is older; story.json's needs too low refused by the plain build with the lowest it can state, the
+//   the needs it states are the controls' floor (341) even while the checkout's shell is older (the shell: index.html's
+//   stamp, HOST.shell.n, never sw.js's VERSION, which can be ahead of it: 9 December 2026, v344 ran shell 343); story.json's
+//   needs too low refused by the plain build with the lowest it can state, the
 //   lowest itself built without a word, a higher one built with a note; check.mjs naming the fix when PLAYWRIGHT_MODULE
-//   cannot be loaded, and its FILL IN warning (new.mjs's placeholders); then its own whole copy of the default without
+//   cannot be loaded, and its FILL IN warning (new.mjs's placeholders); (9 December 2026) a needs above the shell's release:
+//   check.mjs warns, and --load fails at once naming the shell, before Chromium starts (both said left out in a copy never
+//   stamped), and tools/lib/shell.mjs reading the stamp as the shell version.json names; then its own whole copy of the default without
 //   numRow refused (F1's message: the part, the //#use line, and //#extend named), and main.js left as it was; the copy
 //   with numRow built, nothing added; an //#extend panel built, numRow added;
 // - (the review of F1) what the build counts as a pane row (paneRowsOf): nothing inside a row (a list's items, a chips
@@ -43,6 +47,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { lint } from './lint.mjs';
+import { shellStamp, shellRelease } from '../lib/shell.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 let bad = 0, checks = 0;
 const ok = (c, m, more) => { checks++; if (!c) { bad++; console.log('FAIL ' + m + (more !== undefined ? ': ' + more : '')); } };
@@ -223,8 +228,16 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   for (const f of fs.readdirSync(TPL)) if (!['README.md', 'minis.js'].includes(f)) fs.cpSync(path.join(TPL, f), path.join(src, f), { recursive: true });
   const { ADD_NOTE, PART_FLOOR } = await import('../engine/story.mjs');
   // (F4: the template's controls are parts of PART_FLOOR.NUM's release, 341; the builds here state that floor even while the
-  // checkout's shell is older, and the browser part asks a shell of that release or later)
-  const shell = +/const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1], NEED = Math.max(shell, PART_FLOOR.NUM);
+  // checkout's shell is older, and the browser part asks a shell of that release or later). The shell is the release a page
+  // of this checkout runs, HOST.shell.n, index.html's stamp (version.json's shell.n), never sw.js's VERSION: release.mjs
+  // moves the stamp only when a shell file changes, so VERSION can be ahead of it (v344 changed tools and templates alone and
+  // kept shell 343; a needs of 344 was refused by the page, and --load waited its 180 s for a story that never started)
+  // (tools/lib/shell.mjs, the one reader of the stamp check.mjs uses too; null in a copy never stamped, which holds no needs)
+  const shell = shellRelease(ROOT), NEED = Math.max(shell || 0, PART_FLOOR.NUM);
+  // (the review of 9 December 2026) the helper reads the stamp as release.mjs writes it: the release and id version.json's
+  // shell names (release.mjs writes both), so a change to the stamp's form fails here rather than leaving every needs unheld
+  { const st = shellStamp(ROOT), v = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).shell;
+    ok(st !== null && (!st.id || (st.n === v.n && st.id === v.id)), 'tools/lib/shell.mjs reads index.html\'s stamp, the shell version.json names', JSON.stringify({ stamp: st, versionJson: v })); }
   const sj = (needs, more = {}) => fs.writeFileSync(path.join(pkg, 'story.json'), JSON.stringify({ key: 'numx', api: 1, version: '0.1.0', title: 'Slider test', kick: 'Test', col: '#8fd3ff',
     desc: 'A made-up package with a slider.', authors: 'test', list: 'experiments', needs, engine: 1, ...more }) + '\n');
   fs.writeFileSync(path.join(pkg, 'README.md'), 'A made-up package for tools/packages/test-check.mjs.\n');
@@ -298,6 +311,18 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   sj(NEED, { kick: 'FILL IN: a short line above the title' });
   r = spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg], { cwd: ROOT, encoding: 'utf8' });
   ok(r.status === 0 && /^warn \S*numx\/story\.json: kick still says "FILL IN: a short line/m.test(r.stdout), 'F5: check.mjs warns on a field new.mjs left to fill', r.stdout);
+  // (9 December 2026) a needs above the shell's release (index.html's stamp, HOST.shell.n, not sw.js's VERSION): a warning,
+  // and --load fails at once naming the shell, before Chromium starts (Playwright made unloadable here to prove it), where it
+  // waited out 180 s for a story the page refused
+  if (shell === null) console.log('(index.html\'s shell stamp is empty, a copy never stamped: the two checks of a needs above the shell\'s release left out, as its page holds no needs)');
+  else {
+    sj(NEED + 1);
+    r = spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg], { cwd: ROOT, encoding: 'utf8' });
+    ok(r.status === 0 && new RegExp(`^warn \\S*numx/story\\.json: needs ${NEED + 1}: this app's shell is release ${shell} \\(index\\.html's stamp, HOST\\.shell\\.n`, 'm').test(r.stdout), 'check.mjs warns on a needs above the shell\'s release (index.html\'s stamp)', r.stdout);
+    r = spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg, '--load'], { cwd: ROOT, encoding: 'utf8', timeout: 60000, env: { ...process.env, PLAYWRIGHT_MODULE: path.join(TMP, 'none', 'index.mjs') } });
+    ok(r.status === 1 && new RegExp(`^FAIL \\S*numx \\(loaded\\): story\\.json's needs is ${NEED + 1}, but the app it is served with runs shell ${shell} `, 'm').test(r.stdout) && !/Chromium/.test(r.stdout),
+      'check.mjs --load fails at once on a needs above the shell\'s release, naming it, before Chromium starts', r.stdout);
+  }
   sj(NEED);
   if (!process.argv.includes('--no-browser')) {
     const load = () => spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg, '--load'], { cwd: ROOT, encoding: 'utf8', timeout: 280000 });

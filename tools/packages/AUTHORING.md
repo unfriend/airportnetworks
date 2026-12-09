@@ -143,7 +143,10 @@ shared part reaches your story with no build of yours. `node packages/<key>/src/
 program put together is byte for byte the whole program; `--full <file>` writes it out (`--full -` to the screen).
 Every built story is in this form. Use it.
 
-`needs`. The oldest shell release your story works with. An older app shows its card as needing a newer app. The build
+`needs`. The oldest shell release your story works with. An older app shows its card as needing a newer app. The shell
+release is `HOST.shell.n`, the number `tools/release.mjs` stamps into `index.html` (`version.json`'s `shell.n`): the release
+in which a shell file last changed, so it can be below `sw.js`'s `VERSION` (networks-v344 ran shell 343, and a `needs` of
+344 was refused). `check.mjs` warns on a `needs` above it, and `check.mjs --load` fails at once, naming it. The build
 prints the lowest `needs` your story can state: it reads the parts your `main.js` names (a group is already its plain
 `//#use` lines there), the pane rows and the few names your own text calls, and knows from which release each is there.
 A `needs` below that fails the build (the plain build and `--check` alike), which writes nothing and prints the number
@@ -1216,8 +1219,9 @@ change. The order airports took:
    `panelsame.mjs <base> . --keys <key>` (the headset's panels, every button pressed), `xrsame.mjs <base> . --keys
    <key>` (the headset code's state, value by value), and for a search `pagesearch.mjs <base> . --keys <key>` and
    keyboard moments in `panelsame.mjs`'s `EXTRA` (both list each story's own queries: add yours). Then section 10's
-   checks. The smoke block and `check.mjs --load` need a shell at least as new as `needs`: where the tree's release
-   (`VERSION` in `sw.js`) is older, or the change ships in a release of its own (airports, needs 312, ran at 313), run
+   checks. The smoke block and `check.mjs --load` need a shell at least as new as `needs`: where the tree's shell
+   (`index.html`'s stamp, `HOST.shell.n`, not `VERSION` in `sw.js`, which can be ahead of it) is older, or the change ships
+   in a release of its own (airports, needs 312, ran at 313), run
    them in a scratch copy at that release (the tree's `VERSION` is changed only by the release itself). From the
    repository's root (`<scratch>` outside it, N the release):
 
