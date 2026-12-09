@@ -699,3 +699,11 @@ readings (HO2: battery and volume from the helper, depth and the end of bench mo
 (HO3: screenshot by Meta's capture through the helper, bench mode on, renew and off, the day's settings, reload); about 9M in
 all. The owner's questions asked (password, the bench-mode buttons, scope, when to build). S5's build still running
 (`wf_ff0b94d3-667`).
+
+**23:55.** The container restarted at about 23:45 and stopped S5's workflow in its builder: the builder had committed five
+commits on `std-data` (d842e138 to de1f7b11: `DATAK`, the Sources tab's parts, the data template and `new.mjs --data`, the
+test against TDATA, SDATA and CDATA, the docs) and written the release files for networks-v360 without committing them. The
+workflow is resumed with the two readings from its cache and a builder told to finish from there. The owner answered the
+headset overview's questions (plan section *The headset overview (HO)*): all three slices in one step, the recommended
+answers to the rest. Started: its build (one Opus builder in `.claude/worktrees/headset-overview`, branch `headset-overview`,
+release networks-v361 after S5's v360; three reviewers, a fix round, a check).
