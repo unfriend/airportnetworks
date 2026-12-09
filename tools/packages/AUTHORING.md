@@ -1606,7 +1606,8 @@ shape, then explore mode with the Network tab. Its files beside the template's:
 
   Others, each unsaid in the template: `size` (`'degree'`: each node sized by its links), `color` and `label` (the
   columns its colours and names follow), `anchors`. Explore mode's Network tab starts from `look`, `size`, `color` and
-  `label` (the template's `XDEF` takes its firsts from `NET`), so each is said once.
+  `label` (the template's `XDEF` takes its firsts from `NET`), so each is said once; the tab's *Its own* then sets the
+  field to `''`, which decides over `NET` (from the shell after 348).
   `card: true` shows the node card beside the network while a node is selected (the template's story selects its hub);
   leave it out and there is no card at all (the owner: "not always shown, only if the story needs it"). The card of your
   own (`own: true`: the headset menu's *Card* page) and a card anyone moves (`card: { shared: true, move, can }`) are there

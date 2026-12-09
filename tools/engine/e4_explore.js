@@ -947,7 +947,9 @@ const netOk = { lay: i => i >= 0 && i < 32, links: i => i >= -1 && i <= 60000, c
 const netOf = () => { for (const k of SET_ORDER) { const s = GL.sets && GL.sets[k]; if (s && s.netv) return s.netv; } return null; };
 //#part netViewX
 // (V3) explore mode's view from the Network tab's fields (a network set reads it: netSet), one object while they stay the
-// same: its look, layout (by name: the first unsaid), links, the columns its sizes, colours and names follow, the map's labels
+// same: its look, layout (by name: the first unsaid), links, the columns its sizes, colours and names follow, the map's labels.
+// A column's field that is in XDEF decides, '' (its own) too, over the story's NET (F8: with NET.size 'degree' the tab's Its
+// own chip set '' and the view kept NET's, so the chip did nothing); a field not in XDEF leaves NET's
 const NETVX = { k: [], r: null };
 function netViewX() {
   const n = netOf(), v = n && n.v(), P = v && v.P, c = NETVX.k;
@@ -956,9 +958,9 @@ function netViewX() {
   const r = { look: X.netLook || 'discs' };
   if (P && X.netLay > 0 && X.netLay < P.layouts.length) r.lay = P.layouts[X.netLay];
   if (X.netLinks >= 0) r.links = X.netLinks;
-  if (X.netSize) r.size = X.netSize;
-  if (X.netColor) r.color = X.netColor;
-  if (X.netLabel) r.label = X.netLabel;
+  if (typeof X.netSize === 'string') r.size = X.netSize;
+  if (typeof X.netColor === 'string') r.color = X.netColor;
+  if (typeof X.netLabel === 'string') r.label = X.netLabel;
   if (X.netMarks === false) r.marks = false;
   return (NETVX.r = r);
 }

@@ -2618,7 +2618,7 @@ NETPD NETNUM netOk netOf netViewX netSelX netSelSetX netCardX netPress netRows n
   chips, num, toggle and words rows), so it adds their headset drawing parts and checks them as for written rows.
 - **The fields** (each optional: the tab shows a control only where its field is in `XDEF`): `netLook` (str, in
   `NETVS.LOOKS`), `netLay` (int: a layout by number), `netLinks` (int: -1 the budget's), `netSize`, `netColor`, `netLabel`
-  (str: a column, `''` its own), `netNodeK`, `netNodeB`, `netLinkW`, `netLinkB`, `netNameK` (num, `NETNUM`'s sliders along
+  (str: a column, `''` its own, deciding over `NET`'s since F8), `netNodeK`, `netNodeB`, `netLinkW`, `netLinkB`, `netNameK` (num, `NETNUM`'s sliders along
   NETVS's ladders' ends, each with `param: '<set>_node'` ... so the slider drives the set's param in explore mode),
   `netSel` (`'int[]'`: the nodes selected, at most 12; a press in explore mode sets it by hand), `netMarks` (bool),
   `netCard` (bool: the node card's switch, `toggle`, where `NET.card` asks for the card). All are outcomes, so a shared room
@@ -2698,8 +2698,12 @@ half); every check passed. What it found, by cost, and what changed:
   `AUTHORING.md` 4 and 14, with the line. Filling `{name}` in `tlApply` would change a part airports and hello take.
 - **Sizing nodes by their links** (`NET.size: 'degree'`), said twice: the template's `NET` comment names `size`,
   `color`, `label` and `anchors`, and its `XDEF` takes `netLook`, `netSize`, `netColor` and `netLabel`'s firsts from
-  `NET`. Left: with `NET.size` set, the Network tab's *Its own* chip cannot undo it (`netViewX` leaves a `''` column out
-  and `netSet`'s view keeps `NET`'s): a change of `netViewX`, a shell release.
+  `NET`. With `NET.size` set, the Network tab's *Its own* chip did nothing (`netViewX` left a `''` column out, so
+  `netSet`'s view kept `NET`'s; the trial's story had it too): `netViewX` now gives each column field that is in `XDEF`,
+  `''` too, so the field decides over `NET`, and a field left out of `XDEF` leaves `NET`'s. A change inside a part that
+  keeps its name (`PART_FLOOR` stays 347: a story on shell 347 or 348 keeps the old chip), in `engine.js` only: no
+  story takes `netViewX` yet, so every story's `main.js` and `src/program.json` stay byte for byte; `engine.js` changed,
+  which needs a shell release.
 - **A set beside the network** (`anchorOf('net', 'hub')` in its `update`), **the close view inside a ring** (close frames
   the middle: for the springs), **`cam` on a set that is never a scene** (it may go: only a scene or a `cam` event's set
   needs `default`): each a sentence in `AUTHORING.md` 3 and 14, the template's `README.md` and `timeline.json`'s `about`.
