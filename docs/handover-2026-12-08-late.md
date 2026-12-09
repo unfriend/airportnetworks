@@ -304,3 +304,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   `ovary-explore-stall-traced-and-fixed-wf_d11e8d5c-83a.js`): a Sonnet agent samples the heap and traces on q3u
   (`<scratchpad>/m2c/`), an Opus builder on branch `m2c-ovary` (`.claude/worktrees/m2c-ovary`, from c306d7ea) inside
   `packages/ovary`, review, fix round.
+- 04:29: the quality window lines job done (`20261209-040632-tmka`, 76 of 76 steps; reports `<scratchpad>/aq2/tmka.md`
+  and `.json`): nine places, the ladder reset before each. nmd's explore with rays and cdk5 into chapter 2 held 90 Hz in all
+  three rounds; the ovary's chapter 2 held twice and stepped to 72 Hz once (round 3, mean 12.88 ms), its line `act down,
+  lateN 5, runs 5, n 90, rest 10.6, soft false: 5 of 90 frames late`: five separate late frames in one second, which the rule
+  steps on by design. Row AQ2 is **done with no change**; the ovary's scattered late frames in chapter 2 go to row M2b (the
+  ovary's explore work running now may share their cause).
