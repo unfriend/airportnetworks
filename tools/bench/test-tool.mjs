@@ -4,9 +4,10 @@
 // tools/bench/bench.mjs against it: overlay put from a scratch copy (only the changed file sent), status, clear, refused
 // through a main-site address, when the copy's shell differs and when a shell file changed there (the overlay's list of
 // them the relay's APP_FILES less the licences, README.txt and the logbook's page), --dry; a job without --hs refused while two bench pages
-// are listed (and an adb job while two helpers listen); helpers by name (status, --hs q3a, L3); send --trace (the trace job for the page job's measure step); ab --read (the verdict's order), budget --read --against --write
+// are listed (and an adb job while two helpers listen); helpers by name (status, --hs q3a, L3); each helper's fleet care in status (L5, SPEC 39.4);
+// send --trace and --systrace (the trace or system trace job for the page job's measure step) and their refusals; ab --read (the verdict's order), budget --read --against --write
 // (a chapter list NOT COMPARABLE for the run's row), budget --stale, replay --read, checks (control characters stripped)
-// and show of a trace, a phone's rows and a recording, on records this test writes; every shipped plan cut into jobs the
+// and show of a trace, a system trace, a phone's rows and a recording, on records this test writes; every shipped plan cut into jobs the
 // relay's parseJob takes, and a plan it would refuse stopped by run (--dry too) and send before anything is posted. Exits 1 on a failure.
 // The scratch folder is made under the system's temporary folder (TMPDIR) and removed at the end.
 import { spawn, spawnSync } from 'node:child_process';
@@ -18,6 +19,8 @@ import { fileURLToPath } from 'node:url';
 import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
 import { groupBody, groupRefusal, pickScenes, sceneNote } from './cmd/group.mjs';
+import { systraceReducer, parsePs, parsePolicies } from './adb/systrace.mjs';
+import { makeSystrace } from './adb/shim/systrace.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..', '..'), TOOL = path.join(HERE, 'bench.mjs');
 const PASS = 'toolpass' + crypto.randomBytes(4).toString('hex');
@@ -50,6 +53,16 @@ const tool = (args, env = {}) => {
   const r = spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, NOTES_RELAY: BASE, NOTES_TOKEN: PASS, ...env } });
   return { code: r.status, out: r.stdout || '', err: r.stderr || '', all: (r.stdout || '') + (r.stderr || '') };
 };
+// (SPEC 38: the adb test's made-up system trace, reduced as the helper reduces it, with the fields its step adds)
+const sysOut = (() => {
+  const G = makeSystrace(), pol = parsePolicies('policy0 0 1 2 3 / 2016000 1785600\npolicy4 4 5 6 7 / 2841600 2016000\n'), r = systraceReducer({ cpus: 8, policies: pol });
+  for (const l of G.text.split('\n')) r.feedLine(l);
+  for (const l of G.kgsl.split('\n')) r.feedSample(l);
+  const o = r.finish({ ps: parsePs(G.ps), policies: pol, sec: 2 });
+  delete o.first; delete o.last; delete o.sync;
+  return Object.assign({ tool: 'atrace', cats: ['sched', 'freq', 'idle', 'thermal', 'memreclaim', 'gfx'], t0: 1765280000000, t1: 1765280001900 }, o,
+    { heat: { before: { status: 1, cpu: 36.4, gpu: null, battery: 33.1, skin: null }, after: { status: 1, cpu: 41.2, gpu: null, battery: 33.4, skin: null } }, notes: (o.notes || []).join('; ') });
+})();
 const write = (name, obj) => { const f = path.join(T, name); fs.writeFileSync(f, JSON.stringify(obj)); return f; };
 
 try {
@@ -222,6 +235,14 @@ try {
     const p = tool(['send', 'report', '--no-wait']);
     ok(p.code === 1 && /pagea001 \(q3a, Quest 3\)/.test(p.err) && /its helper's name/.test(p.err), 'without --hs among several pages: refused, each page with its helper\'s name (' + p.err.trim() + ')');
   });
+  await step('status: each helper\'s fleet care, its numbers and fixed words, flagged where they need a look (L5, SPEC 39.4)', async () => {
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&name=q3a&heat=52&therm=2&rssi=-75&free=1.5&front=other&prox=open&wait=0', { headers: H });
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagec003&kind=quest&name=q2a&heat=38&therm=0&rssi=-52&free=41.3&front=page&prox=none&ssid=BenchNet&wait=0', { headers: H });
+    const st = tool(['status']);
+    ok(/Fleet care \(each helper's last look, L5\): /.test(st.out) && /q3a: 52 C \(thermal 2\) HOT, Wi-Fi -75 dBm weak, 1\.5 GB free LOW, NOT in front: another app, proximity NOT held/.test(st.out) &&
+      /q2a: 38 C \(thermal 0\), Wi-Fi -52 dBm, 41\.3 GB free, the bench page in front, proximity not reported/.test(st.out) && !/BenchNet/.test(st.all),
+      'status: a line of each helper\'s heat, Wi-Fi, storage, the app in front and the proximity override, flagged; never a network\'s name (' + (st.out.match(/Fleet care[^\n]*/) || [''])[0] + ')');
+  });
   // ---- records the test writes, read back as the tool reads a job's record
   await step('send --trace: the trace job posted for the page job\'s measure step, to the helper beside the page that took it', async () => {
     await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&wait=0', { headers: H });
@@ -240,6 +261,35 @@ try {
     if (Tj) await api(`/api/bench/jobs/${Tj.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'trace', ok: true, out: { sec: 5, events: 1000, lost: 0, threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 2000, pct: 40, top: [] }], frame: { raf: 300, rafMs: 5, rafP95: 7, gcMs: 20, gpuPct: 18 } } }] });
     const code = await Promise.race([done, sleep(20000).then(() => 'timeout')]);
     ok(code === 0 && out.includes('# Bench job ' + (J && J.id)) && out.includes('# Bench job ' + (Tj && Tj.id)) && /main thread 40 % busy \(an older helper's table: no script share\)/.test(out) && /Trace job \S+ queued \(step 2 of job/.test(err) && /Trace job \S+ taken \d+ s after it was posted, before the step began/.test(err), 'the tool shows both jobs and says the trace was taken before the step, exit 0 (' + code + ' ' + err.slice(0, 300) + ')');
+  });
+  await step('send --systrace: the system trace job posted for the page job\'s measure step, its tables shown; the refusals (SPEC 38.3)', async () => {
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&name=q3a&wait=0', { headers: H });
+    const p = spawn(process.execPath, [TOOL, 'send', 'measure', 'sec=5', '--hs', 'pagea001', '--need', 'page', '--systrace'], { env: { ...process.env, NOTES_RELAY: BASE, NOTES_TOKEN: PASS } });
+    let out = '', err = '';
+    p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; });
+    const done = new Promise(r => p.on('exit', r));
+    let J = null, Tj = null;
+    for (let i = 0; i < 20 && !J; i++) { const n = await fetch(BASE + '/api/bench/next?hs=pagea001&xr=&wait=1', { headers: H }); if (n.status === 200) J = (await n.json()).job; }
+    ok(J && J.steps[0].cmd === 'wait' && J.steps[0].sec === 25 && J.steps[1].cmd === 'measure', 'the page takes the measure job, the 25 s wait before it (' + JSON.stringify(J && J.steps) + ')');
+    if (J) await api(`/api/bench/jobs/${J.id}/progress`, { hs: 'pagea001', step: 0, of: 2, note: 'wait' });
+    for (let i = 0; i < 20 && J && !Tj; i++) { const n = await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&wait=1', { headers: H }); if (n.status === 200) Tj = (await n.json()).job; }
+    ok(Tj && Tj.to === 'adb' && Tj.hs === 'pagea001' && Tj.steps[0].cmd === 'systrace' && Tj.steps[0].job === J.id && Tj.steps[0].step === 1 && Tj.steps[0].sec === 5, 'the helper beside the page is handed a systrace of step 1 (the measure), 5 s (' + JSON.stringify(Tj && Tj.steps) + ')');
+    await sleep(2500);
+    if (J) await api(`/api/bench/jobs/${J.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'wait', ok: true, out: { waited: 25 } }, { i: 1, cmd: 'measure', ok: true, out: { n: 600, mean: 8.3, p95: 9, miss: 0 } }] });
+    if (Tj) await api(`/api/bench/jobs/${Tj.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'systrace', ok: true, out: sysOut }] });
+    const code = await Promise.race([done, sleep(20000).then(() => 'timeout')]);
+    ok(code === 0 && out.includes('# Bench job ' + (Tj && Tj.id)) && /## System trace \(step 1\): 2 s, 2589 events, 12 LOST/.test(out) && /\| app \| other \| 1745 \|/.test(out) && /Frames over 20 ms/.test(out) &&
+      /System trace job \S+ queued \(step 2 of job/.test(err) && /System trace job \S+ taken \d+ s after it was posted, before the step began/.test(err), 'the tool shows both jobs, the system trace\'s tables, exit 0 (' + code + ' ' + err.slice(0, 300) + ')');
+    const r1 = tool(['send', 'measure', '--hs', 'pagea001', '--trace', '--systrace', '--dry']);
+    const r2 = tool(['send', 'systrace', '--to', 'adb', '--hs', 'q3a', '--systrace', '--dry']);
+    const r3 = tool(['send', 'measure', '--hs', 'pagea001', '--phone', '--systrace', '--dry']);
+    const r4 = tool(['send', 'measure', '--hs', 'pagea001', '--systrace', '--no-wait']);
+    ok(r1.code === 1 && /one at a time/.test(r1.err) && r2.code === 1 && /send systrace --to adb/.test(r2.err) && r3.code === 1 && /the Quest's helper's only|--phone is for an adb job/.test(r3.err) && r4.code === 1 && /--systrace waits for the page job/.test(r4.err),
+      '--systrace refused beside --trace, on an adb job, for a phone and with --no-wait (' + [r1, r2, r3, r4].map(x => x.code + ' ' + x.err.trim()).join(' / ') + ')');
+    const d = tool(['send', 'systrace', '--to', 'adb', '--hs', 'q3a', 'sec=8', '--no-wait']);
+    const rec = d.code === 0 ? (await api('/api/bench/jobs/' + d.out.trim())).j : null;
+    ok(d.code === 0 && rec && rec.to === 'adb' && rec.hs === 'pagea001' && rec.steps[0].cmd === 'systrace' && rec.steps[0].sec === 8, 'send systrace --to adb --hs q3a sec=8: posted to that helper (' + d.all.trim().slice(0, 300) + ')');
+    if (rec) await api('/api/bench/jobs/' + rec.id + '/delete', {});
   });
   await step('ab --read: the table and the verdict in its order (missed, GPU, script)', async () => {
     const t0 = 1796100000000, order = 'ABBAABBA', segs = [], rows = [];
@@ -367,6 +417,11 @@ try {
     ok(/The long run \(posted by itself only when the headset is quiet, SPEC 34\): /.test(st.out) && /pagel002: dev after shell 297, 2 of 7 parts posted, waits 11 more min of quiet/.test(st.out) && /pagel003: dev after shell 297, all 7 parts posted/.test(st.out), 'status: each headset\'s long run (' + (st.out.split('\n').find(l => /The long run/.test(l)) || st.all.slice(-300)) + ')');
   });
   await step('show of a trace, a phone\'s rows and a recording', async () => {
+    const sr = { id: '20261209-120000-sy01', label: 'systrace of x', state: 'done', to: 'adb', steps: [{ cmd: 'systrace' }], result: { ok: true, steps: [{ i: 0, cmd: 'systrace', ok: true, out: sysOut }] } };
+    const sy = tool(['show', write('sy.json', sr)]);
+    ok(sy.code === 0 && /8 CPUs, 2 s, 2589 events \(12 LOST\); renderer frames: 166, median 11\.1 ms/.test(sy.out) && /### Processes/.test(sy.out) && /\| renderer \| 682\.9 \| 15 \|/.test(sy.out) && /### Threads/.test(sy.out) &&
+      /\| 1113\.1 \| 50 \| 15 \| 30 \|/.test(sy.out) && /Windows around the 50 ms frame/.test(sy.out) && !/secret/i.test(sy.out),
+      'show of a system trace: its line, the processes, threads, the frame over 20 ms and the windows around it (' + sy.out.slice(0, 300) + ')');
     const tr = { id: '20261201-130000-tr01', label: 'trace of x', state: 'done', to: 'adb', steps: [{ cmd: 'trace' }], result: { ok: true, steps: [{ i: 0, cmd: 'trace', ok: true, out: { sec: 10, t0: 1, t1: 2, events: 182345, lost: 0, cats: ['devtools.timeline', 'v8'],
       threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 4123.4, pct: 41.2, top: [['FireAnimationFrame', 3900.1, 720], ['MajorGC', 110.3, 2], ['other', 12, 40]] }],
       frame: { raf: 720, rafMs: 5.41, rafP95: 8.1, gcMs: 150.2, gpuMainMs: 2100.4, gpuPct: 21, vizMs: 300.2 }, notes: 'Quest Browser: no GPU process thread named' } }] } };

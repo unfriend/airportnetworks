@@ -1,6 +1,6 @@
 // show's parts for the shorter loop's outs (tools/bench/SPEC.md 26.4, 27.3, 29.2): a trace's table, a phone's statistics, a
 // screen recording's tries; each a figures line for the steps' table and a section of its own.
-import { table, cell, r1 } from './lib.mjs';
+import { table, cell, r1, clean } from './lib.mjs';
 
 const main = o => (o.threads || []).find(t => t && t.name === 'CrRendererMain');
 // (a table from a helper that sums each name's self time and counts script by itself, SPEC 27.2; an older one's names are
@@ -145,4 +145,56 @@ export function crowdMd(r) {
   const L = ['## The crowd (SPEC 33)', '', table(['step', 'stretch', 'people', 'layout', 'bodies', 'drawn', 'as bodies', 'signs', 'mean', 'p95', 'missed/s', 'calls', 'tris k', 'gpu %', 'cpu %', 'rx ms/s', 'relay cpu %', 'relay KB/s a member', 'passed by'], rows)];
   L.push('', 'drawn, as bodies, signs: the last room people before the measure (since its crowd step; - where none ran). rx: the messages this page handled outside the frame, from that room people. The relay\'s figures: the whole stretch to the next peer crowd step (its answer), the room people and waits in it too.');
   return L.join('\n');
+}
+
+// ---- the system trace (SPEC 38): atrace and kgsl, reduced by the helper; each name from its fixed list ----
+const sysFrame = o => (o.frame ? `renderer frames: ${cell(o.frame.n)}, median ${cell(o.frame.median)} ms, p95 ${cell(o.frame.p95)}, ${cell(o.frame.over20)} over 20 ms (longest ${cell(o.frame.longest)} ms)` : 'no renderer frames');
+const colStat = (rows, c) => { const v = rows.map(r => r[c]).filter(x => x != null).sort((a, b) => a - b); return v.length ? [Math.round(v.reduce((a, b) => a + b, 0) / v.length), v[0], v[Math.min(v.length - 1, Math.floor(v.length * 0.95))], v[v.length - 1]] : [null, null, null, null]; };
+export function systraceLine(o) {
+  if (!o) return '';
+  const top = ((o.procs && o.procs.rows) || []).slice(0, 3).map(r => `${cell(r[0])} ${cell(r[1])} ms`).join(', ');
+  const W = o.win || {}, gi = (W.cols || []).indexOf('gpu %'), g = gi >= 0 ? colStat(W.rows || [], gi) : null;
+  return `${cell(o.cpus)} CPUs, ${cell(o.sec)} s, ${cell(o.events)} events${o.lost ? ' (' + o.lost + ' LOST)' : ''}; ${sysFrame(o)}; busiest ${top || '-'}` +
+    (g && g[0] != null ? `; GPU ${g[0]} % busy on average, ${g[3]} % at most (${cell(W.gpuFrom)})` : '; no GPU busy figures');
+}
+export function systraceMd(o, i) {
+  const L = [`## System trace (step ${i + 1}): ${cell(o.sec)} s, ${cell(o.events)} events${o.lost ? ', ' + o.lost + ' LOST' : ''}, atrace ${cell((o.cats || []).join(' '))}`, '', systraceLine(o) + '.', ''];
+  if (o.policies && o.policies.length) L.push('CPU clusters: ' + o.policies.map(p => `CPUs ${cell(p.cpus)}${p.maxMHz ? ' up to ' + p.maxMHz + ' MHz' : ''}`).join('; ') + '.', '');
+  if (o.procs) L.push('### Processes', '', table(o.procs.cols, o.procs.rows || []), '');
+  if (o.threads) L.push('### Threads (the busiest, at most 40)', '', table(o.threads.cols, o.threads.rows || []), '');
+  const long = o.long || [], W = o.win || { cols: [], rows: [] }, pc = (W.cols || []).filter(c => / MHz$/.test(c) && c !== 'gpu MHz');
+  if (long.length) {
+    L.push('### Frames over 20 ms (the page renderer\'s main thread, CrRendererMain)', '');
+    L.push(table(['at ms', 'ms', 'ran ms', 'runnable ms', 'longest wait ms', 'asleep ms', 'D sleep ms', 'D in', 'CrGpuMain ms', 'CPU %', ...pc, 'GPU %', 'GPU MHz', 'reclaim ms', 'what ran (ms on any CPU)'],
+      long.map(f => [f.at, f.ms, f.run, f.wait, f.waitMax, f.s, f.d, f.dIn, f.gpuMain, f.cpuPct, ...(f.mhz || []), f.gpuPct, f.gpuMHz, f.reclaim, (f.top || []).map(t => `${t[0]}/${t[1]} ${t[2]}`).join(', ')])), '');
+  } else L.push(o.frame ? 'No frame over 20 ms.' : 'No frames counted.', '');
+  if (W.rows && W.rows.length) {
+    L.push(`### The ${cell(W.ms)} ms windows (${W.rows.length}; GPU busy from ${cell(W.gpuFrom)})`, '');
+    L.push(table(['column', 'mean', 'least', 'p95', 'most'], W.cols.slice(1).map((c, k) => [c, ...colStat(W.rows, k + 1)])), '');
+    // (the windows of the three longest frames, two windows either side; every window: show --json)
+    const ms = W.ms || 10, picks = long.slice().sort((a, b) => b.ms - a.ms).slice(0, 3).sort((a, b) => a.at - b.at);
+    for (const f of picks) {
+      const a = Math.max(0, Math.floor(f.at / ms) - 2), b = Math.min(W.rows.length - 1, Math.floor((f.at + f.ms) / ms) + 2);
+      L.push(`Windows around the ${f.ms} ms frame at ${f.at} ms:`, '', table(W.cols, W.rows.slice(a, b + 1)), '');
+    }
+    L.push('(Every window: node tools/bench/bench.mjs show <id> --json, the step\'s win.rows.)', '');
+  }
+  const ht = h => (h ? ['cpu', 'gpu', 'skin', 'battery'].filter(k => h[k] != null).map(k => `${k} ${h[k]} C`).join(', ') + (h.status != null ? `, thermal status ${h.status}` : '') : 'unknown');
+  if (o.heat) L.push(`Heat before: ${ht(o.heat.before)}; after: ${ht(o.heat.after)}${o.heatTrace && Object.keys(o.heatTrace).length ? '; the hottest the trace saw: ' + Object.entries(o.heatTrace).map(([k, v]) => `${cell(k)} ${cell(v)} C`).join(', ') : ''}.`, '');
+  if (o.dBlocked && o.dBlocked.length) L.push('Blocked in the kernel (D sleep, by where): ' + o.dBlocked.map(d => `${cell(d[0])} ${cell(d[1])} times, ${cell(d[2])} ms`).join('; ') + '.', '');
+  if (o.notes) L.push(cell(o.notes), '');
+  L.push("(Busy: the time a thread ran on any CPU; runnable: ready but waiting for a CPU; D sleep: waiting in the kernel, often for memory or a disk. Names: Quest Browser's processes (browser, renderer, gpu), compositor, vrshell, systemux, surfaceflinger, system_server, other system processes by their name with digits as #, every other app as app and its threads as other. Untested on a headset until a Quest has run it: tools/bench/SPEC.md 38.)");
+  return L.join('\n');
+}
+// ---- fleet care (L5, SPEC 39.4): a helper's last numbers in one line, a flag where one needs a look ----
+export function careLine(a, now) {
+  const c = a.care || {}, P = [];
+  if (c.heat != null || c.therm != null) P.push((c.heat != null ? c.heat + ' C' : 'heat ?') + (c.therm != null ? ` (thermal ${c.therm})` : '') + ((c.therm >= 2 || c.heat >= 48) ? ' HOT' : ''));
+  if (c.rssi != null) P.push(`Wi-Fi ${c.rssi} dBm${c.rssi < -70 ? ' weak' : ''}`);
+  if (c.free != null) P.push(`${c.free} GB free${c.free < 2 ? ' LOW' : ''}`);
+  if (c.front) P.push(c.front === 'page' ? 'the bench page in front' : c.front === 'browser' ? 'Quest Browser in front, NO bench page' : c.front === 'shell' ? 'NOT in front: only the system shell' : 'NOT in front: another app');
+  if (c.prox) P.push(c.prox === 'close' ? 'proximity held' : c.prox === 'open' ? 'proximity NOT held' : 'proximity not reported');
+  if (!P.length) return '';
+  const old = now && c.at ? Math.round((now - c.at) / 60000) : 0;
+  return `${clean(a.name || a.hs)}: ${P.join(', ')}${old >= 3 ? ` (${old} min old)` : ''}`;
 }

@@ -17,19 +17,21 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { systraceReducer, parseCats, parsePolicies, parsePs, SYS_CATS, KGSL, KGSL_FILES } from './systrace.mjs';
 
 const USAGE = `Usage: node tools/bench/adb/adb.mjs [command] [options]
 Commands:
   check   find the headset (or with --phone the phone), the browser's DevTools and the bench page, and say what each is
-          doing (the default)
-  wake    keep the headset awake until Ctrl+C, then put that back
+          doing (the default); a headset's fleet care too: heat, Wi-Fi, storage, the app in front, the proximity override
+  wake    keep the headset awake until Ctrl+C (the proximity override, read back every minute), then put that back
   open    open the bench address in Quest Browser
   enter   press the page's Enter AR (or VR) once and say what happened
   stats   read the headset's VrApi frame statistics for --sec seconds (default 30) and print them (a phone: its battery
           and thermal status every 5 s)
   shot    take a device screenshot (--out <file>; default the system's temporary folder; a phone: the bench page only)
-  watch   all of it until Ctrl+C: awake, open, Enter after every page load, the relay's adb jobs, frame statistics
-          onto each bench job (also: --watch); reconnects by itself when the headset drops
+  watch   all of it until Ctrl+C: awake, open, Enter after every page load, the relay's adb jobs (systrace among them:
+          SPEC 38), frame statistics onto each bench job (also: --watch); reconnects by itself when the headset drops,
+          at a new address too (found by its serial number); fleet care once a minute, sent with each ask for a job
   wireless      with the headset on the cable: switch its adb to Wi-Fi and remember the address, so the cable can go
                 and the headset can charge; every command then finds it over Wi-Fi
   wireless off  forget the address and switch the headset's adb back to the cable
@@ -49,11 +51,12 @@ Options:
                      second helper with it beside the Quest's
   --browser <pkg>    the browser's package (default com.android.chrome with --phone, else com.oculus.browser); for the
                      phone a separate one is advised: --browser com.chrome.beta
-  --keep-traces <dir>  keep each trace step's raw trace there (on this computer only; it covers every tab)
+  --keep-traces <dir>  keep each trace and systrace step's raw trace there (on this computer only; it covers every tab,
+                     or every process)
   --name <name>      watch: the name this headset goes by (fleet watch starts one helper per named headset with it); the
                      relay lists the helper by it, so the cloud's --hs takes it
-Several headsets at once, each by a name, over Wi-Fi: node tools/bench/adb/adb.mjs fleet (add, pair, list, shot, lu,
-  realign, reopen, watch; node tools/bench/adb/adb.mjs fleet --help)
+Several headsets at once, each by a name, over Wi-Fi: node tools/bench/adb/adb.mjs fleet (add, pair, list, preflight,
+  shot, lu, realign, reopen, watch; node tools/bench/adb/adb.mjs fleet --help)
 Environment: NOTES_TOKEN (the relay's password; never printed), NOTES_RELAY.
 Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset or phone (none, several, or not allowed), 4 not
 entered.`;
@@ -253,6 +256,34 @@ export async function hwSerial(s) {
   const v = r.ok ? String(r.out).trim() : '';
   return /^[\w.-]{4,64}$/.test(v) ? v : '';
 }
+
+// ---------- adb's mDNS (a headset found again after its port or address changed; L3, moved here for L5) ----------
+
+const hostPort = (s) => /^(\d{1,3}\.){3}\d{1,3}:\d{1,5}$/.test(String(s || '')) && String(s).split(':')[0].split('.').every((x) => +x <= 255) && +String(s).split(':')[1] > 0 && +String(s).split(':')[1] <= 65535;
+// `adb mdns services`: [{ inst: 'adb-<serial>-<6 letters>', type: '_adb-tls-connect._tcp', addr: 'ip:port', serial }]
+export function parseMdns(text) {
+  const out = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const m = line.trim().match(/^(\S+)\s+(_adb[\w-]*\._tcp)\.?\s+(\S+)$/);
+    if (!m || !hostPort(m[3])) continue;
+    const s = m[1].match(/^adb-(.+?)(?:-[A-Za-z0-9]{6})?$/);
+    out.push({ inst: m[1], type: m[2], addr: m[3], serial: s ? s[1] : '' });
+  }
+  return out;
+}
+// (L3 fix round) an mDNS entry for the remembered serial, its instance name matched against the serial itself (`adb-<serial>`,
+// or, as adb names a paired one, `adb-<serial>-` and six letters or digits), not parseMdns's cut, which takes a serial that
+// itself ends in `-` and six letters or digits for a shorter one
+export function mdnsHas(m, serial) {
+  if (!m || !serial) return false;
+  const i = String(m.inst || ''), p = 'adb-' + serial;
+  return i === p || (i.startsWith(p + '-') && /^[A-Za-z0-9]{6}$/.test(i.slice(p.length + 1)));
+}
+export async function mdnsList() {
+  const r = await adbRaw(['mdns', 'services'], { timeout: 8000 });
+  return r.ok ? parseMdns(r.out) : [];
+}
+export const connectType = (t) => t === '_adb-tls-connect._tcp' || t === '_adb._tcp';
 // several Quest entries: one headset seen twice (the cable and Wi-Fi) is one headset, matched by its serial number (or,
 // unread, by its model and the remembered address); the Wi-Fi one is taken when it is the remembered one
 async function oneHeadset(quests, cfg) {
@@ -396,6 +427,140 @@ export function phoneFor(rows, from, to) {
   notes: 'phone: ' + R.length + ' rows (battery and thermal status every 5 s)' };
 }
 
+// ---------- fleet care (L5, SPEC 39): heat, Wi-Fi, storage, the app in front, the proximity override ----------
+// Ideas from github.com/phfr/qfleetctrlr (GPL), written fresh: nothing copied. Each reader answers null (or a field null)
+// where a build or a Quest 2 lacks the command, never a crash; check, watch and fleet list and preflight share them.
+
+const TEMP_KIND = { 0: 'cpu', 1: 'gpu', 2: 'battery', 3: 'skin' };
+export const THERMAL_WORDS = ['none', 'light', 'moderate', 'severe', 'critical', 'emergency', 'shutdown'];
+// `dumpsys thermalservice`: its Thermal Status (0 none to 6 shutdown) and the hottest reading of each kind it lists
+// (Temperature{mValue=36.4, mType=0, mName=cpu-0, ...}: type 0 CPU, 1 GPU, 2 battery, 3 skin), degrees C; null when neither
+export function parseHeat(text) {
+  const t = String(text == null ? '' : text), out = { status: parseThermal(t), cpu: null, gpu: null, battery: null, skin: null };
+  let any = out.status != null;
+  for (const m of t.matchAll(/Temperature\{mValue=(-?\d+(?:\.\d+)?), mType=(\d+)/g)) {
+    const k = TEMP_KIND[m[2]], v = Math.round(+m[1] * 10) / 10;
+    if (!k || !(v > -40 && v < 200)) continue;
+    if (out[k] == null || v > out[k]) out[k] = v;
+    any = true;
+  }
+  return any ? out : null;
+}
+// the hottest of CPU, GPU and skin (the battery warms on its charger: said apart)
+export const heatTop = (h) => (h ? [h.cpu, h.gpu, h.skin].filter((x) => x != null).reduce((a, b) => (a == null || b > a ? b : a), null) : null);
+export function heatText(h) {
+  if (!h) return 'heat unknown (no dumpsys thermalservice)';
+  const p = [['CPU', h.cpu], ['GPU', h.gpu], ['skin', h.skin], ['battery', h.battery]].filter(([, v]) => v != null).map(([k, v]) => k + ' ' + v + ' C');
+  return (p.length ? p.join(', ') : 'no temperatures listed') + (h.status != null ? ', thermal status ' + h.status + ' (' + (THERMAL_WORDS[h.status] || '?') + ')' : '');
+}
+// `cmd wifi status` (Android 11 and later), else `dumpsys wifi`'s mWifiInfo line: { on, connected, ssid, rssi (dBm), mbps, mhz }
+// or null. The network's name stays on this computer: it is never sent to the relay.
+export function parseWifi(text) {
+  const t = String(text == null ? '' : text);
+  if (/Wi-?Fi is disabled/i.test(t)) return { on: false, connected: false, ssid: '', rssi: null, mbps: null, mhz: null };
+  const g = (re) => { const m = t.match(re); return m ? m[1] : null; };
+  let ssid = g(/Wifi is connected to "([^"\n]*)"/i) ?? g(/\bSSID: "([^"\n]*)"/) ?? g(/\bSSID: ([^,"\n]+?),/);
+  if (ssid != null && /^<unknown ssid>$|^0x$/i.test(ssid.trim())) ssid = '';
+  const n = (re) => { const v = g(re); return v == null ? null : +v; };
+  let rssi = n(/\bRSSI: (-?\d+)/);
+  if (rssi != null && !(rssi > -127 && rssi < 0)) rssi = null;   // (-127: no signal measured, not connected)
+  const mbps = n(/\bLink speed: (\d+)\s*Mbps/i), mhz = n(/\bFrequency: (\d+)\s*MHz/i);
+  if (ssid == null && rssi == null) return /Wi-?Fi is enabled|Wifi is not connected/i.test(t) ? { on: true, connected: false, ssid: '', rssi: null, mbps: null, mhz: null } : null;
+  const connected = !/Wifi is not connected|Supplicant state: (DISCONNECTED|SCANNING|INACTIVE)/i.test(t) && (rssi != null || !!ssid);
+  return { on: true, connected, ssid: String(ssid || '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 32), rssi, mbps, mhz };
+}
+const bars = (r) => (r == null ? '' : r >= -55 ? 'good' : r >= -67 ? 'fair' : r >= -75 ? 'weak' : 'poor');
+export function wifiText(w) {
+  if (!w) return 'Wi-Fi unknown (no cmd wifi status or dumpsys wifi)';
+  if (!w.on) return 'Wi-Fi off';
+  if (!w.connected) return 'Wi-Fi on, not connected';
+  return (w.ssid ? '"' + w.ssid + '"' : 'a network whose name is hidden') + (w.rssi != null ? ', ' + w.rssi + ' dBm (' + bars(w.rssi) + ')' : '') +
+    (w.mbps ? ', ' + w.mbps + ' Mbit/s' : '') + (w.mhz ? ', ' + (w.mhz >= 5900 ? '6' : w.mhz >= 4900 ? '5' : '2.4') + ' GHz' : '');
+}
+// `df /sdcard` (toybox: 1K-blocks, Used, Available; older toolbox: sizes such as 25.5G): { totalGB, freeGB } or null
+export function parseDf(text) {
+  const L = String(text == null ? '' : text).split(/\r?\n/).filter((l) => l.trim());
+  const unit = { K: 1 / 1048576, M: 1 / 1024, G: 1, T: 1024 }, gb = (v) => { const m = String(v).match(/^(\d+(?:\.\d+)?)([KMGT])$/); return m ? +m[1] * unit[m[2]] : null; };
+  // (plain numbers are 1K blocks, with or without toybox's "1K-blocks" heading)
+  for (const l of L.slice(1)) {
+    const p = l.trim().split(/\s+/);
+    if (p.length >= 4 && /^\d+$/.test(p[1]) && /^\d+$/.test(p[3])) return { totalGB: Math.round(+p[1] / 1048576 * 10) / 10, freeGB: Math.round(+p[3] / 1048576 * 10) / 10 };
+    if (p.length >= 4 && gb(p[1]) != null && gb(p[3]) != null) return { totalGB: Math.round(gb(p[1]) * 10) / 10, freeGB: Math.round(gb(p[3]) * 10) / 10 };
+  }
+  return null;
+}
+// The system's own windows, never an app in front: the shell and home, the system bars and panels it draws, the lock screen, the
+// guardian (L5: "the visible tasks without the shell's own (vrshell, systemux, the control bars)")
+export const SHELL_APPS = /^com\.oculus\.(?:vrshell|systemux|shellenv|os\.vrlockscreen|guardian|systemdriver|vrguardianservice|os\.clearactivity|vrshell\.home)$|^com\.android\.systemui$/;
+// `dumpsys activity activities`: { resumed: [packages], visible: [packages without the shell's], front: the first app in front that
+// is not the shell's (resumed first, then visible), or '' when only the shell shows }, or null when it lists no activity at all
+export function parseFront(text) {
+  const t = String(text == null ? '' : text), resumed = [], visible = [];
+  const add = (a, p) => { if (p && !a.includes(p)) a.push(p); };
+  for (const m of t.matchAll(/(?:mResumedActivity|ResumedActivity|topResumedActivity|mFocusedActivity)[:=]\s*ActivityRecord\{[0-9a-f]+ u\d+ ([A-Za-z][\w.]*)\//g)) add(resumed, m[1]);
+  // (Android 12 and later say visible on the task's line, Android 10 on the activity's own lines)
+  let taskVis = null, cur = null, any = resumed.length > 0;
+  for (const line of t.split(/\r?\n/)) {
+    const task = line.match(/^\s*\*\s*Task\{.*?\svisible=(true|false)\b/);
+    if (task) { taskVis = task[1] === 'true'; cur = null; continue; }
+    if (/^\s*(?:Task id #|\* TaskRecord|Stack #|Display #|\* Task\{)/.test(line)) { taskVis = null; cur = null; }
+    const h = line.match(/^\s*\*\s*Hist\s*#\d+:\s*ActivityRecord\{[0-9a-f]+ u\d+ ([A-Za-z][\w.]*)\//);
+    if (h) { cur = h[1]; any = true; if (taskVis) add(visible, cur); continue; }
+    if (cur && /(?:^|\s)(?:visible|nowVisible|mVisible)=true\b/.test(line)) add(visible, cur);
+  }
+  if (!any) return null;
+  const mine = (p) => !SHELL_APPS.test(p);
+  return { resumed, visible: visible.filter(mine), front: resumed.find(mine) || visible.find(mine) || '' };
+}
+// `dumpsys vrpowermanager`'s "Virtual proximity state: CLOSE": the word in capitals, or null when the build reports none
+export function parseProx(text) {
+  const m = String(text == null ? '' : text).match(/Virtual proximity state:\s*([A-Za-z_]+)/i);
+  return m ? m[1].toUpperCase() : null;
+}
+// `dumpsys package <pkg>`: its versionName and its runtime permissions asked for ({ name: granted }); null when not installed
+export function parsePackage(text) {
+  const t = String(text == null ? '' : text), v = t.match(/\bversionName=([\w.+-]{1,64})/);
+  if (!v && !/Package \[/.test(t)) return null;
+  const perms = {};
+  for (const m of t.matchAll(/^\s*([a-z][\w.]*\.permission\.[A-Z_]+): granted=(true|false)/gm)) perms[m[1]] = perms[m[1]] === true || m[2] === 'true';
+  return { version: v ? v[1] : '', perms };
+}
+// (to the relay, SPEC 39.4: numbers and fixed words only, never a network's or an app's name)
+export function frontWord(f, browser, pageOpen) {
+  if (!f) return '';
+  if (!f.front) return 'shell';
+  if (f.front === browser) return pageOpen ? 'page' : 'browser';
+  return 'other';
+}
+// One look at a headset's care (run: how adb is asked, this helper's device by default; fleet.mjs gives each headset's own).
+// Each part null where its command is refused or says nothing readable.
+export async function careOf(run, { browser = 'com.oculus.browser', front = true, prox = true } = {}) {
+  const sh = (args, ms = 10000) => run(['shell'].concat(args), { timeout: ms });
+  const [th, wf, df, act, vp] = await Promise.all([
+    sh(['dumpsys', 'thermalservice']),
+    sh(['cmd', 'wifi', 'status']),
+    sh(['df', '/sdcard']),
+    front ? sh(['dumpsys', 'activity', 'activities'], 15000) : null,
+    prox ? sh(['dumpsys', 'vrpowermanager']) : null,
+  ]);
+  let wifi = wf.ok ? parseWifi(wf.out) : null;
+  // (Android 10, a Quest 2 on an older build: no cmd wifi; dumpsys wifi's first lines of mWifiInfo, grepped on the headset)
+  if (!wifi) { const d = await sh(["dumpsys wifi | grep -m 4 -E 'Wi-Fi is|Wifi is|mWifiInfo'"]); wifi = d.ok ? parseWifi(d.out) : null; }
+  let disk = df.ok ? parseDf(df.out) : null;
+  if (!disk) { const d = await sh(['df', '/data']); disk = d.ok ? parseDf(d.out) : null; }
+  return { heat: th.ok ? parseHeat(th.out) : null, wifi, disk, front: act && act.ok ? parseFront(act.out) : null, prox: vp && vp.ok ? parseProx(vp.out) : vp ? undefined : null, browser };
+}
+export function careLines(c, { pageOpen = null, browserName = 'Quest Browser' } = {}) {
+  const L = ['Heat: ' + heatText(c.heat) + '.', 'Wi-Fi: ' + wifiText(c.wifi) + '.', 'Storage: ' + (c.disk ? c.disk.freeGB + ' GB free of ' + c.disk.totalGB + ' GB' + (c.disk.freeGB < 2 ? ' (LOW: recordings and captures may fail)' : '') : 'unknown (df refused)') + '.'];
+  if (c.front !== undefined) {
+    const f = c.front;
+    L.push('In front: ' + (!f ? 'unknown (dumpsys activity refused)' : !f.front ? 'only the system shell (home, library or its panels): ' + browserName + ' is not open in front'
+      : f.front === c.browser ? browserName + (pageOpen === false ? ', but no bench page of the site is open' : '') : f.front + ' (NOT ' + browserName + ': the headset has left the page)') +
+      (f && f.visible.length > 1 ? '; also visible: ' + f.visible.filter((p) => p !== f.front).join(', ') : '') + '.');
+  }
+  return L;
+}
+
 // Keeping the headset awake. The commands differ between headset software versions; each entry says where it comes
 // from. None of them changes a stored setting. A command that is refused is said once, and the rest carry on.
 const AWAKE = {
@@ -405,7 +570,8 @@ const AWAKE = {
     // v30; the owner's headset also has its sensor covered and its sleep set to four hours, so this is belt and braces).
     { what: 'proximity sensor held as covered', args: ['shell', 'am', 'broadcast', '-a', 'com.oculus.vrpowermanager.prox_close'] },
   ],
-  every: 5 * 60 * 1000, // the power manager forgets it after a while and on a reboot: sent again every five minutes
+  every: 5 * 60 * 1000, // where the build cannot be read back (no "Virtual proximity state"): sent again every five minutes
+  look: 60 * 1000,      // read back every minute (L5): sent again at once when it no longer reads CLOSE, and after a restart
   off: [
     // The same power manager: hand the proximity sensor back to the hardware (ends the "automation" state prox_close
     // began). Older system software used com.oculus.vrpowermanager.prox_open for this; automation_disable is the one
@@ -451,8 +617,54 @@ async function awakeStart() {
   }
   awakeOn = true;
   await awakeRun(AWAKE.on);
+  proxSent = Date.now();
   say('Keeping the headset awake (put back on exit).');
-  awakeTimer = setInterval(() => { awakeRun(AWAKE.on).catch(() => {}); }, AWAKE.every);
+  await proxTick('at the start').catch(() => {});
+  // (read back every minute and sent again when it is no longer CLOSE; where the build reports nothing, sent every five minutes)
+  awakeTimer = setInterval(() => { proxTick('a minute later').catch(() => {}); }, AWAKE.look);
+}
+// The proximity override read back (L5, SPEC 39.1): `dumpsys vrpowermanager` says "Virtual proximity state: CLOSE" while it holds.
+// A restart loses it (the power manager starts afresh): the kernel's boot id tells a restart from a lost Wi-Fi link.
+export async function proxRead(run = adb) {
+  const r = await run(['shell', 'dumpsys', 'vrpowermanager'], { timeout: 10000 });
+  return r.ok ? parseProx(r.out) : undefined;   // (undefined: not asked through, as while the link is lost; null: no such line)
+}
+export async function bootIdOf(run = adb) {
+  const r = await run(['shell', 'cat', '/proc/sys/kernel/random/boot_id'], { timeout: 8000 });
+  const m = r.ok && String(r.out).trim().match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+  return m ? m[0].toLowerCase() : '';
+}
+let bootId = '', proxSent = 0, proxBusy = false, proxLast;
+async function proxTick(why, force) {
+  if (!awakeOn || O.phone || proxBusy || LINK.lost) return;
+  proxBusy = true;
+  try {
+    const b = await bootIdOf();
+    if (b && bootId && b !== bootId) {
+      say('The headset restarted (its boot id changed): a restart drops the proximity override, so it is put on again.');
+      forget('prox:close'); forget('prox:stuck');
+      await awakeRun(AWAKE.on);
+      proxSent = Date.now();
+      why = 'after the restart';
+    }
+    if (b) bootId = b;
+    const p = await proxRead();
+    if (p === undefined) return;   // (the headset did not answer: the next look tries again)
+    proxLast = p;
+    if (p === 'CLOSE') { forget('prox:stuck'); sayOnce('prox:close', 'Read back: the headset reports "Virtual proximity state: CLOSE" (held as worn).'); return; }
+    forget('prox:close');
+    if (p == null) {
+      sayOnce('prox:none', 'This headset does not report its proximity state (no "Virtual proximity state" in dumpsys vrpowermanager: a Quest 2 or an older build); the override is sent every five minutes without a read-back.', true);
+      if (force || Date.now() - proxSent >= AWAKE.every) { await awakeRun(AWAKE.on); proxSent = Date.now(); }
+      return;
+    }
+    await awakeRun(AWAKE.on);
+    proxSent = Date.now();
+    const q = await proxRead();
+    if (q !== undefined) proxLast = q;
+    if (q === 'CLOSE') { forget('prox:stuck'); say('The proximity override read ' + p + ' (' + why + '): sent again, and it reads CLOSE now.'); sayOnce('prox:close', 'Read back: the headset reports "Virtual proximity state: CLOSE" (held as worn).'); return; }
+    sayOnce('prox:stuck', 'The proximity override reads ' + (q || p) + ' even after sending it again: this build does not take it (the headset then sleeps as it is set to; its sleep setting or a covered sensor keeps it awake). Carrying on.', true);
+  } finally { proxBusy = false; }
 }
 async function awakeStop() {
   if (awakeTimer) clearInterval(awakeTimer);
@@ -460,7 +672,8 @@ async function awakeStop() {
   if (!awakeOn) return;
   awakeOn = false;
   await awakeRun(AWAKE.off);
-  say('The headset may sleep again as it is set to.');
+  const p = await proxRead().catch(() => null);
+  say('The headset may sleep again as it is set to' + (p ? ' (its proximity state reads ' + p + ')' : '') + '.');
 }
 
 // ---------- DevTools over adb's forward ----------
@@ -1557,6 +1770,98 @@ async function traceStep(st, job) {
   return out;
 }
 
+// ---------- the system trace (plan row M5's tool, SPEC 38): atrace and the GPU's kgsl files, reduced on this computer ----------
+// Untested on a headset: no Quest build has run it yet. Nothing is installed on the headset: atrace and the shell's own
+// commands only. The raw text stays on this computer, only with --keep-traces.
+
+// the cpufreq policies in one line each (policy0 0 1 2 3 / max kHz current kHz); no double quotes in a remote script
+const POLICY_SH = 'for p in /sys/devices/system/cpu/cpufreq/policy*; do read r < $p/related_cpus; read m < $p/cpuinfo_max_freq; read c < $p/scaling_cur_freq; echo ${p##*/} $r / $m $c; done';
+// the kgsl sampler: every 10 ms or so the boot clock (/proc/uptime, the same clock as atrace's) and the files the GPU has,
+// until sec + 3 s have passed on the headset's own clock (it ends by itself if this computer goes away)
+export function samplerScript(sec, files) {
+  const has = (f) => files.includes(f);
+  return ['K=' + KGSL, 'read u x < /proc/uptime', 'e=$(( ${u%.*} + ' + (Math.ceil(sec) + 3) + ' ))',
+    'while [ ${u%.*} -lt $e ]; do read u x < /proc/uptime',
+    has('gpubusy') ? 'read b t < $K/gpubusy' : 'b=- t=-',
+    has('gpu_busy_percentage') ? 'read p < $K/gpu_busy_percentage' : 'p=-',
+    has('gpuclk') ? 'read c < $K/gpuclk' : 'c=-',
+    'p=${p%% *}', 'echo s $u ${b:--} ${t:--} ${p:--} ${c:--}', 'sleep 0.01', 'done'].join('; ');
+}
+// a remote command's lines as they come; resolves when it ends ({ ok, err }) or after ms (then it is ended)
+function adbLines(args, onLine, ms) {
+  const [cmd, full] = adbCmd(serialArgs().concat(args));
+  return new Promise((res) => {
+    let ch, err = '', done = false;
+    const end = (r) => { if (done) return; done = true; clearTimeout(tm); res(r); };
+    try { ch = spawn(cmd, full, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { res({ ok: false, err: e.message }); return; }
+    const tm = setTimeout(() => { try { ch.kill(); } catch {} end({ ok: false, err: 'no end within ' + Math.round(ms / 1000) + ' s' }); }, ms);
+    createInterface({ input: ch.stdout }).on('line', (l) => { try { onLine(l); } catch {} });
+    ch.stderr.on('data', (d) => { if (err.length < 2000) err += d; });
+    ch.on('error', (e) => end({ ok: false, err: e.message }));
+    ch.on('close', (code) => end({ ok: code === 0, err: err.trim().split(/\r?\n/)[0] || (code ? 'exit ' + code : '') }));
+  });
+}
+async function systraceStep(st, job) {
+  if (O.phone) throw new Error('not on a phone (the Quest\'s helper only)');
+  const sec = num(st.sec) >= 1 ? Math.min(30, num(st.sec)) : 10;
+  if ((st.job === undefined) !== (st.step === undefined)) throw new Error('systrace: job and step together, or neither');
+  if (st.job !== undefined && (typeof st.job !== 'string' || !/^\d{8}-\d{6}-[a-z0-9]{4}$/.test(st.job) || !(Number.isInteger(st.step) && st.step >= 0))) throw new Error("systrace: job is a page job's id and step its index from 0");
+  // (armed first, so the capture starts within the 500 ms poll of the step beginning: atrace's categories, the GPU's files,
+  // the CPU clusters, the heat before)
+  const lc = await adb(['shell', 'atrace', '--list_categories'], { timeout: 15000 });
+  const known = parseCats(lc.out);
+  // (what the shell said first: adb's own "Command failed" line says nothing of why)
+  if (!known.size) throw new Error('this headset has no atrace that lists its categories (' + ((String(lc.out || '').trim() || String(lc.err || '').trim()).split(/\r?\n/)[0] || 'no answer') + ')');
+  const cats = SYS_CATS.filter((c) => known.has(c));
+  if (!cats.includes('sched')) throw new Error('atrace on this headset has no sched category (it lists ' + [...known].slice(0, 12).join(', ') + ')');
+  const notes = [];
+  const missing = SYS_CATS.filter((c) => !known.has(c));
+  if (missing.length) notes.push('atrace here has no ' + missing.join(', '));
+  const kl = await adb(['shell', 'ls', KGSL], { timeout: 8000 });
+  const kfiles = kl.ok ? KGSL_FILES.filter((f) => new RegExp('(^|\\s)' + f + '(\\s|$)').test(kl.out)) : [];
+  if (!kfiles.length) notes.push('no kgsl files to sample (' + KGSL + '): the GPU columns come from trace events only, if any');
+  const pr = await adb(['shell', POLICY_SH], { timeout: 8000 });
+  const policies = pr.ok ? parsePolicies(pr.out) : [];
+  const h0 = await adb(['shell', 'dumpsys', 'thermalservice'], { timeout: 10000 });
+  const heat0 = h0.ok ? parseHeat(h0.out) : null;
+  if (st.job !== undefined) {
+    say('System trace: armed, waiting for job ' + st.job + ' to reach step ' + (st.step + 1) + ' (at most 60 s).');
+    const why = await waitForStep(st.job, st.step, 60000);
+    if (why) throw new Error(why);
+  }
+  const red = systraceReducer({ cpus: policies.reduce((m, p) => Math.max(m, ...p.cpus.map((c) => c + 1)), 0), policies });
+  // (--keep-traces: the raw text on this computer, a refusal there said in notes, never the step)
+  let raw = null, rawFile = '', keepErr = '';
+  if (O.keep) {
+    try { fs.mkdirSync(O.keep, { recursive: true }); rawFile = path.join(O.keep, job.id + '.systrace.txt'); raw = fs.openSync(rawFile, 'w'); }
+    catch (e) { keepErr = String(e.message || e); raw = null; rawFile = ''; }
+  }
+  const keepLine = (l) => { if (raw == null) return; try { fs.writeSync(raw, l + '\n'); } catch (e) { keepErr = String(e.message || e); try { fs.closeSync(raw); } catch {} raw = null; rawFile = ''; } };
+  // (atrace's buffer per CPU in KB: half a megabyte a second, 4 to 16 MB)
+  const kb = Math.max(4096, Math.min(16384, Math.round(sec * 512)));
+  const t0h = hNow();
+  const samp = kfiles.length ? adbLines(['shell', samplerScript(sec, kfiles)], (l) => { red.feedSample(l); keepLine(l); }, (sec + 15) * 1000) : Promise.resolve({ ok: true });
+  const at = await adbLines(['shell', 'atrace', '-t', String(Math.ceil(sec)), '-b', String(kb)].concat(cats), (l) => { red.feedLine(l); keepLine(l); }, (sec + 90) * 1000);
+  const t1h = hNow();
+  const sr = await samp;
+  if (raw != null) { try { fs.closeSync(raw); } catch {} }
+  if (!at.ok && !red.events()) throw new Error('atrace would not trace: ' + (at.err || 'no answer'));
+  if (!sr.ok) notes.push('the kgsl sampler stopped early');
+  // (after: which thread is whose, and the heat)
+  const psr = await adb(['shell', 'ps', '-A', '-T', '-o', 'USER,PID,PPID,TID,NAME,CMD'], { timeout: 20000 });
+  const ps = psr.ok ? parsePs(psr.out) : null;
+  if (!ps || !ps.threads.size) notes.push("ps did not list the threads: processes say unknown, threads only Chromium's own names");
+  const h1 = await adb(['shell', 'dumpsys', 'thermalservice'], { timeout: 10000 });
+  const out = red.finish({ ps, policies, sec });
+  // (the headset's clock: atrace's own marker of the wall clock, else this helper's reading of it around the capture)
+  const t0 = out.sync && out.first != null ? Math.round(out.first / 1000 + out.sync.offset) : t0h, t1 = out.sync && out.last ? Math.round(out.last / 1000 + out.sync.offset) : t1h;
+  if (!out.sync) notes.push("no clock marker in the trace: t0 and t1 are this helper's reading of the headset's clock around the capture");
+  delete out.first; delete out.last; delete out.sync;
+  if (keepErr) { notes.push("the raw trace could not be kept on the owner's computer"); warn('The raw system trace could not be kept in ' + O.keep + ': ' + keepErr); }
+  if (rawFile) { notes.push("the raw trace is kept on the owner's computer"); say('The raw system trace is kept in ' + rawFile + ' (it names every process and thread: never commit or share it).'); }
+  return Object.assign({ tool: 'atrace', cats, t0, t1 }, out, { heat: { before: heat0, after: h1.ok ? parseHeat(h1.out) : null }, notes: notes.concat(out.notes || []).join('; ') });
+}
+
 // ---------- the screen recording, an experiment (SPEC 29: the Quest's helper only) ----------
 
 const REC_DEV = '/sdcard/Download/airportnetworks-bench.mp4';
@@ -1706,6 +2011,8 @@ const ADB_CMDS = {
   async open() { return await openAddress(); },   // ({ url, how: reloaded (the page open) or started (am start) })
   // (SPEC 27.2: a trace of the browser for sec seconds, from a page job's step when job and step are given)
   async trace(st, job) { return await traceStep(st, job); },
+  // (SPEC 38: the system trace, atrace and kgsl reduced here; from a page job's step when job and step are given)
+  async systrace(st, job) { return await systraceStep(st, job); },
   // (SPEC 29.2: the screen recording, an experiment; the Quest's helper only)
   async record(st, job) { return await recordStep(st, job); },
   // (onto the job named by `job`, else this adb job's own record; the summary is the step's out either way)
@@ -1778,7 +2085,7 @@ async function adbJobRound(wait) {
   // for a headset with no page of the site among them)
   // (SPEC 26.3: kind, so an adb job for no headset in particular reaches a helper of its device)
   // (L3: a named helper says its name, which the relay lists beside its headset; an older relay ignores it)
-  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + (O.name ? '&name=' + encodeURIComponent(O.name) : '') + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
+  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + (O.name ? '&name=' + encodeURIComponent(O.name) : '') + careQuery(CARE, P ? true : pageOk) + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
   catch (e) { relayCut(e); return 'cut'; }
   if (!relayOk(r)) return r.status === 401 || r.status === 404 ? 'no' : 'bad';
   if (r.status === 200 && r.data && r.data.job) await runAdbJob(r.data.job);
@@ -1882,15 +2189,17 @@ function phaseLine(s) {
 }
 
 // one look at the page: print a change, press Enter when it waits for one. Returns the state or null.
+let pageOk = null;   // (whether the last look found a bench page: null until a look has said; fleet care's "in front")
 async function pageRound(press) {
   let p;
   try { p = await connectPage(); } catch (e) { sayOnce('page', 'Could not reach the browser\'s DevTools: ' + e.message, true); P = null; return null; }
-  if (!p.cdp) { sayOnce('page', 'No bench page yet: ' + p.why + '.'); return null; }
+  if (!p.cdp) { pageOk = false; sayOnce('page', 'No bench page yet: ' + p.why + '.'); return null; }
   forget('page');
   let q;
   try { q = await readState(p.cdp); } catch (e) { sayOnce('state', 'The page did not answer: ' + e.message, true); if (p.cdp.closed) P = null; return null; }
   if (q.err) { sayOnce('state', 'The page: ' + q.err + '.'); return null; }
   forget('state');
+  pageOk = true;
   const s = q.s;
   if (s.hs && /^[a-z0-9]{8}$/.test(s.hs)) HS = s.hs;
   sayOnce('phase', phaseLine(s));
@@ -1917,6 +2226,13 @@ async function cmdCheck() {
     if (p) say('The phone is ' + (p.asleep ? 'asleep (watch wakes it; a lock with a PIN stays up)' : 'awake') + '.');
   }
   const s = await pageRound(false);
+  if (!O.phone) {
+    // (L5, SPEC 39.3: heat, Wi-Fi, storage, the app in front and the proximity override, each a line, a missing one said so)
+    const c = await careOf(adb, { browser: O.browser });
+    for (const l of careLines(c, { pageOpen: !!(s || P), browserName: BROWSER() })) say(l);
+    say('Proximity: ' + (c.prox === 'CLOSE' ? 'held as worn (Virtual proximity state: CLOSE)' : c.prox ? c.prox + ' (not held: watch, or fleet preflight --fix, holds it)' : c.prox === undefined ? 'unknown (dumpsys vrpowermanager did not answer)' : 'not reported by this build (no "Virtual proximity state" in dumpsys vrpowermanager)') + '.');
+    for (const x of careFlags(c, { pageOpen: !!(s || P) })) warn('Fleet care: ' + x + '.');
+  }
   if (!s && !P) say("Open it with: node tools/bench/adb/adb.mjs open" + (O.phone ? ' --phone' + (O.browser !== 'com.android.chrome' ? ' --browser ' + O.browser : '') : '') + (O.site !== 'https://stories.lab.lbi-netmed.com/' ? ' --site ' + O.site : ''));
   try {
     const r = await api('/api/bench', { ms: 8000 });
@@ -2002,6 +2318,9 @@ async function dropPage() {
   for (const p of forwards) await adb(['forward', '--remove', 'tcp:' + p], { timeout: 3000 }).catch(() => {});
   forwards.clear(); fwdPorts.clear();
 }
+// (L5, SPEC 39.2) this headset's serial number (getprop ro.serialno), read when watch starts: a headset whose Wi-Fi gave it a new
+// address is found again by it, among adb's devices or in adb's mDNS, and the new address remembered
+let HW = '';
 async function reconnect() {
   const cfg = loadCfg();
   const addr = isNet(O.serial) ? O.serial : (cfg && cfg.addr) || '';
@@ -2010,12 +2329,54 @@ async function reconnect() {
   const keep = O.serial;
   try {
     if (!O.userSerial) O.serial = '';
-    return await findDevice({ connect: false });
+    const d = await findDevice({ connect: false });
+    // (an address that answers with another headset's serial number: that one's lease took the address)
+    if (HW && !O.phone && d.net) {
+      const hw = await hwSerial(d.serial);
+      if (hw && hw !== HW) { sayOnce('other', d.serial + ' answers with another headset (' + hw + '), not ' + HW + ': looking for ' + HW + ' elsewhere.', true); throw new Fail('another headset'); }
+    }
+    return d;
   } catch (e) {
     O.serial = keep;
+    const m = HW && !O.phone ? await movedTo(addr || keep).catch(() => null) : null;
+    if (m) return m;
     if (c && c.refused) sayOnce('restart', RESTART + '.', true);
     return null;
   }
+}
+// the same serial number at another address adb already has (or on the cable), else in adb's mDNS (`adb-<serial>` at its new
+// address and port), connected and its number read back before it counts
+async function movedTo(old) {
+  const all = await listDevices().catch(() => []);
+  for (const d of all.filter((x) => x.state === 'device' && x.serial !== old && isMine(x))) if ((await hwSerial(d.serial)) === HW) return adopt(d, old);
+  const md = await mdnsList().catch(() => []);
+  for (const m of md.filter((x) => mdnsHas(x, HW) && connectType(x.type) && x.addr !== old)) {
+    const c = await connectQuiet(m.addr, 6000);
+    if (!c.ok) continue;
+    const d = (await settle(m.addr).catch(() => [])).find((x) => x.serial === m.addr && x.state === 'device');
+    if (d && (await hwSerial(d.serial)) === HW) return adopt(d, old);
+  }
+  return null;
+}
+function adopt(d, old) {
+  O.serial = d.serial;
+  const kept = d.net ? rememberAddr(d.serial) : false;
+  say('The headset ' + HW + ' answers at ' + d.serial + ' now (was ' + (old || 'unknown') + (kept ? '; remembered in ' + configFile() : '') + ').');
+  return d;
+}
+// a new address into adb.json: a named headset's under `fleet` (its serial number checked), else the one address adb.mjs keeps
+function rememberAddr(addr) {
+  if (O.name) {
+    const raw = cfgRaw(), f = raw.fleet && raw.fleet[O.name];
+    if (!f || typeof f !== 'object' || f.serial !== HW) return false;
+    f.addr = addr; f.at = new Date().toISOString();
+    writeCfg(raw);
+    return true;
+  }
+  const c = loadCfg();
+  if (c && c.serial && c.serial !== HW) return false;
+  saveCfg({ addr, serial: HW, model: (c && c.model) || '' });
+  return true;
 }
 async function linkTick() {
   if (LINK.busy || quitting) return;
@@ -2037,9 +2398,10 @@ async function linkTick() {
     lastPress = 0;
     await dropPage();                     // (the next look at the page forwards DevTools again)
     logcatStop(); logcatStart();          // (on the serial found now)
-    if (awakeOn) await awakeRun(AWAKE.on);
+    if (awakeOn) await proxTick('when it came back', true).catch(() => {});
     if (O.phone && O.awake) await phoneAwakeTick().catch(() => {});
     await batteryTick(true);
+    await careTick(true).catch(() => {});
   } catch (e) { sayOnce('link', 'Could not check the headset: ' + e.message, true); }
   finally { LINK.busy = false; }
 }
@@ -2054,13 +2416,58 @@ async function batteryTick(force) {
   if (batteryLow(b)) sayOnce('lowbat', O.phone ? 'The battery is below 20 % and not charging: keep the phone charging.' : LOW, true); else forget('lowbat');
 }
 
+// Fleet care in the watch log (L5, SPEC 39.3): heat, Wi-Fi, storage and the app in front, once a minute; said on start and
+// when a warning comes or goes. The same numbers go to the relay with each ask for a job (SPEC 39.4; never a name).
+let CARE = null, careSaid = null;
+export function careFlags(c, { pageOpen = null } = {}) {
+  const f = [];
+  if (!c) return f;
+  const top = heatTop(c.heat);
+  if ((c.heat && c.heat.status >= 2) || (top != null && top >= 48)) f.push('HOT: ' + heatText(c.heat) + ' (frame times will suffer; let it cool)');
+  if (c.wifi && c.wifi.connected && c.wifi.rssi != null && c.wifi.rssi < -70) f.push('Wi-Fi weak: ' + c.wifi.rssi + ' dBm (pictures and jobs may be cut)');
+  if (c.wifi && (!c.wifi.on || !c.wifi.connected)) f.push('Wi-Fi ' + (c.wifi.on ? 'not connected' : 'off'));
+  if (c.disk && c.disk.freeGB < 2) f.push('storage LOW: ' + c.disk.freeGB + ' GB free (recordings and captures may fail)');
+  if (c.front && c.front.front !== c.browser) f.push('NOT in front: ' + (c.front.front ? c.front.front + ' is in front, not Quest Browser' : 'only the system shell shows, Quest Browser is not in front') + ' (the bench page cannot run jobs)');
+  else if (c.front && pageOpen === false) f.push('Quest Browser is in front, but no bench page of the site is open');
+  return f;
+}
+async function careTick(force) {
+  if (O.phone || LINK.lost) return;
+  const c = await careOf(adb, { browser: O.browser, prox: false });
+  c.prox = proxLast;
+  CARE = c;
+  const pageOpen = P ? true : pageOk, flags = careFlags(c, { pageOpen });
+  const key = flags.map((x) => x.split(':')[0]).join('|'), first = careSaid == null;
+  if (first || force) say('Care: ' + careLines(c, { pageOpen, browserName: BROWSER() }).map((l) => l.replace(/\.$/, '')).join('; ') + '.');
+  if (first || force || key !== careSaid) {
+    for (const x of flags) warn('Fleet care: ' + x + '.');
+    if (!first && !force && !flags.length) say('Fleet care: nothing to flag any more.');
+  }
+  careSaid = key;
+}
+// the numbers sent with each ask for a job (SPEC 39.4): fixed words and numbers, never the network's or an app's name
+export function careQuery(c, pageOpen) {
+  if (!c) return '';
+  const q = [], top = heatTop(c.heat);
+  if (top != null) q.push('heat=' + Math.round(top));
+  if (c.heat && c.heat.status != null) q.push('therm=' + c.heat.status);
+  if (c.wifi && c.wifi.connected && c.wifi.rssi != null) q.push('rssi=' + c.wifi.rssi);
+  if (c.disk) q.push('free=' + c.disk.freeGB);
+  const fw = frontWord(c.front, c.browser, pageOpen);
+  if (fw) q.push('front=' + fw);
+  if (c.prox !== undefined) q.push('prox=' + (c.prox === 'CLOSE' ? 'close' : c.prox ? 'open' : 'none'));
+  return q.length ? '&' + q.join('&') : '';
+}
+
 async function cmdWatch() {
   const d = await findDevice();
+  if (!O.phone) HW = d.hw || (await hwSerial(d.serial)) || '';
   say('Watching ' + d.serial + ' (' + (d.model || (O.phone ? 'phone' : 'Quest')) + (O.phone ? ', ' + BROWSER() : '') + '); the relay is ' + O.relay + (TOKEN ? ' (password set).' : ' (no NOTES_TOKEN: jobs and statistics need it).'));
   await awakeStart();
   await batteryTick(true);
   if (O.phone) await phoneTick().catch(() => {});
   logcatStart();
+  if (!O.phone) await careTick(false).catch((e) => sayOnce('care', 'Could not read the fleet care numbers: ' + e.message, true));
   const first = await findPage().catch(() => ({}));
   if (!first.target) await openAddress();
   let pageBusy = false, attachBusy = false, noPageSince = 0;
@@ -2085,6 +2492,7 @@ async function cmdWatch() {
   setInterval(attachTick, 5000);
   setInterval(linkTick, 5000);
   setInterval(() => { batteryTick(false).catch(() => {}); }, 60000);
+  if (!O.phone) setInterval(() => { careTick(false).catch(() => {}); }, 60000);
   if (O.phone) setInterval(() => { phoneTick().catch(() => {}); }, 5000);   // (SPEC 26.4: every 5 s)
   for (;;) {
     if (quitting) break;

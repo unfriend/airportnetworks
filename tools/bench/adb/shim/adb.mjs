@@ -47,7 +47,9 @@ const onPhone = () => target === PHONE || (!target && MODE === 'phone');
 const devFile = (p) => path.join(dir, 'device', String(p).replace(/^\/+/, '').replace(/[\/]/g, '__'));
 const isAddr = (x) => /^[\d.]+:\d+$/.test(x || '');
 // an address adb connect reached: device, or offline when the headset left the network or restarted, or unauthorized
-const netState = (addr) => { if (!st.connected.includes(addr)) return null; const n = net(); return n.down || n.restart ? 'offline' : process.env.SHIM_WIFI_AUTH === 'unauth' ? 'unauthorized' : 'device'; };
+// (L5: net.json's ip, a new address Wi-Fi gave the headset: the old one goes offline, adb's mDNS lists the new one when mdns)
+const IP = () => net().ip || WIFI;
+const netState = (addr) => { if (!st.connected.includes(addr)) return null; const n = net(); return n.down || n.restart || addr.split(':')[0] !== IP() ? 'offline' : process.env.SHIM_WIFI_AUTH === 'unauth' ? 'unauthorized' : 'device'; };
 const stateOf = (x) => (isAddr(x) ? netState(x) : USB.includes(x) ? 'device' : MODE === 'unauth' && x === SERIAL ? 'unauthorized' : null);
 const DEVTOOLS = +process.env.SHIM_DEVTOOLS || 0;
 
@@ -98,6 +100,106 @@ const video = () => { const b = Buffer.from(MP4, 'base64'), f = Buffer.alloc(122
 const pad = (n) => String(n).padStart(5, ' ');
 const line = (t, body, tag = 'VrApi') => (t / 1000).toFixed(3).padStart(15, ' ') + pad(1234) + pad(1290) + ' I ' + tag.padEnd(8, ' ') + ': ' + body + '\n';
 
+// ---------- fleet care, preflight and the system trace (L5, SPEC 38 and 39): one device's answers ----------
+// D: the device as it is (its profile, the test's knobs over it): boot (its boot id), noprox (a build without the proximity
+// override: no "Virtual proximity state" line, the broadcasts answered and nothing held), proxStuck (prox_close taken but
+// nothing held), old (Android 10, a Quest 2's older build: no cmd wifi status, no set_dnd, no set-mode), wifi ({ ssid, rssi,
+// mbps, mhz } or 'off'), freeKB, front ('browser', 'shell' or an app's package), browser (Quest Browser's versionName or ''
+// when not installed), cam ('granted', 'denied' or 'none': not asked for), guardian (debug.oculus.guardian_pause), noatrace,
+// zen, timeout, saver (their first values). S: what a command changed (saved by save()): zen, timeout, saver, cam, prox,
+// proxBoot. The system trace's text, the kgsl sampler's lines and ps come from $SHIM_DIR/systrace.txt, kgsl.txt and ps.txt.
+const BOOT0 = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed';
+const SECRET = 'com.secret.other';   // (an app the owner has: its name must never reach the relay)
+async function careReply(a, D, S, save) {
+  const c = a.join(' '), boot = D.boot || BOOT0, sh = a[0] === 'shell';
+  if (!sh) return false;
+  const v = (k) => (S[k] !== undefined ? S[k] : D[k]);
+  const done = (t, code = 0) => { say(t, code); return true; };
+  if (c === 'shell cat /proc/sys/kernel/random/boot_id') return done(boot + '\n');
+  if (c === 'shell dumpsys vrpowermanager') {
+    if (D.noprox) return done('VR POWER MANAGER (dumpsys vrpowermanager)\n  mHeadsetMounted=false\n  mSleepTimeoutMs=900000\n');
+    const pr = S.proxBoot === boot ? S.prox || 'FAR' : 'FAR';
+    return done('VR POWER MANAGER (dumpsys vrpowermanager)\n  mHeadsetMounted=false\n  Virtual proximity state: ' + pr + '\n  mSleepTimeoutMs=900000\n');
+  }
+  if (a[1] === 'am' && a[2] === 'broadcast') {
+    const act = a[4] || '';
+    if (!D.noprox && !D.proxStuck && act === 'com.oculus.vrpowermanager.prox_close') { S.prox = 'CLOSE'; S.proxBoot = boot; await save(); }
+    if (!D.noprox && act === 'com.oculus.vrpowermanager.automation_disable') { S.prox = 'DISABLED'; S.proxBoot = boot; await save(); }
+    return done('Broadcasting: Intent { act=' + act + ' flg=0x400000 }\nBroadcast completed: result=0\n');
+  }
+  const W = D.wifi || { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 };
+  if (c === 'shell cmd wifi status') {
+    if (D.old) return done('Unknown command: status\n', 255);
+    if (W === 'off') return done('Wifi is disabled\nWifi scanning is only available when wifi is enabled\n');
+    return done('Wifi is enabled\nWifi scanning is always available\n==== Primary ClientModeManager instance ====\nWifi is connected to "' + W.ssid + '"\nWifiInfo: SSID: "' + W.ssid +
+      '", BSSID: 02:00:00:00:00:00, MAC: 02:00:00:00:00:00, IP: /192.168.1.9, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 6, RSSI: ' + W.rssi +
+      ', Link speed: ' + W.mbps + 'Mbps, Tx Link speed: ' + W.mbps + 'Mbps, Frequency: ' + W.mhz + 'MHz, Net ID: 0, Metered hint: false\n');
+  }
+  if (c.startsWith('shell dumpsys wifi |')) {
+    if (W === 'off') return done('Wi-Fi is disabled\n');
+    return done('Wi-Fi is enabled\nmWifiInfo SSID: "' + W.ssid + '", BSSID: 02:00:00:00:00:00, MAC: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: ' + W.rssi + ', Link speed: ' + W.mbps + 'Mbps, Frequency: ' + W.mhz + 'MHz, Net ID: 0\n');
+  }
+  if (c === 'shell df /sdcard' || c === 'shell df /data') {
+    const tot = D.totalKB || 110000000, free = D.freeKB == null ? 43300000 : D.freeKB;
+    return done('Filesystem       1K-blocks     Used Available Use% Mounted on\n/dev/fuse        ' + tot + ' ' + (tot - free) + ' ' + free + ' ' + Math.round((tot - free) / tot * 100) + '% /storage/emulated\n');
+  }
+  if (c === 'shell dumpsys activity activities') {
+    const f = D.front || 'browser', pkg = f === 'browser' ? 'com.oculus.browser' : f === 'shell' ? 'com.oculus.vrshell' : f;
+    const rec = (id, p, act, t) => 'ActivityRecord{' + id + ' u0 ' + p + '/' + act + ' t' + t + '}';
+    if (D.old) {
+      return done('ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)\nDisplay #0 (activities from top to bottom):\n\n  Stack #12: type=standard mode=fullscreen\n    * TaskRecord{4a1 #42 A=' + pkg + ' U=0 StackId=12 sz=1}\n      * Hist #0: ' + rec('5b2', pkg, '.Main', 42) +
+        '\n          packageName=' + pkg + '\n          visible=true sleeping=false\n  Stack #3: type=standard mode=fullscreen\n    * TaskRecord{6c3 #7 A=' + SECRET + ' U=0 StackId=3 sz=1}\n      * Hist #0: ' + rec('7d4', SECRET, '.Main', 7) +
+        '\n          visible=false sleeping=true\n\n  mResumedActivity: ' + rec('5b2', pkg, '.Main', 42) + '\n  mFocusedActivity: ' + rec('5b2', pkg, '.Main', 42) + '\n');
+    }
+    return done('ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)\nDisplay #0 (activities from top to bottom):\n' +
+      '  * Task{a1b2c3 #42 type=standard A=10060:' + pkg + ' U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n    * Hist  #0: ' + rec('d4e5f6', pkg, '.PanelActivity', 42) + '\n' +
+      (pkg !== 'com.oculus.vrshell' ? '  * Task{0f0f0f #2 type=home A=1000:com.oculus.vrshell U=0 visible=true visibleRequested=true mode=fullscreen translucent=true sz=1}\n    * Hist  #0: ' + rec('abcdef', 'com.oculus.vrshell', '.MainActivity', 2) + '\n' : '') +
+      '  * Task{111111 #7 type=standard A=10150:' + SECRET + ' U=0 visible=false visibleRequested=false mode=fullscreen translucent=false sz=1}\n    * Hist  #0: ' + rec('222222', SECRET, '.Main', 7) + '\n' +
+      '  ResumedActivity: ' + rec('d4e5f6', pkg, '.PanelActivity', 42) + '\n');
+  }
+  const KEYS = { 'global zen_mode': 'zen', 'system screen_off_timeout': 'timeout', 'global low_power': 'saver' };
+  if (a[1] === 'settings' && (a[2] === 'get' || a[2] === 'put') && KEYS[a[3] + ' ' + a[4]]) {
+    const k = KEYS[a[3] + ' ' + a[4]];
+    if (a[2] === 'get') { const x = v(k); return done((x == null ? 'null' : String(x)) + '\n'); }
+    S[k] = /^\d+$/.test(a[5] || '') ? +a[5] : a[5]; await save(); return done('');
+  }
+  if (c === 'shell cmd notification set_dnd on') { if (D.old) return done('Unknown command: set_dnd\n', 255); S.zen = 1; await save(); return done(''); }
+  if (c === 'shell cmd power set-mode 0') { if (D.old) return done('Unknown command: set-mode\n', 255); S.saver = 0; await save(); return done(''); }
+  if (c === 'shell dumpsys package com.oculus.browser') {
+    if (D.browser === '') return done('Unable to find package: com.oculus.browser\n');
+    const cam = v('cam') || 'granted';
+    return done('Packages:\n  Package [com.oculus.browser] (3f1a2b):\n    userId=10060\n    versionCode=392001065 minSdk=29 targetSdk=32\n    versionName=' + (D.browser || '39.2.0.10.65') +
+      '\n    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]\n    requested permissions:\n      android.permission.INTERNET\n' + (cam === 'none' ? '' : '      android.permission.CAMERA\n      horizonos.permission.HEADSET_CAMERA\n') +
+      '    User 0: ceDataInode=1234 installed=true hidden=false\n      runtime permissions:\n        android.permission.RECORD_AUDIO: granted=true, flags=[ USER_SET ]\n' +
+      (cam === 'none' ? '' : '        android.permission.CAMERA: granted=' + (cam === 'granted') + ', flags=[ USER_SET ]\n        horizonos.permission.HEADSET_CAMERA: granted=' + (cam === 'granted') + ', flags=[ ]\n'));
+  }
+  if (a[1] === 'pm' && a[2] === 'grant' && a[3] === 'com.oculus.browser') {
+    if (/CAMERA$/.test(a[4] || '')) { S.cam = 'granted'; await save(); }
+    return done('');
+  }
+  if (c === 'shell getprop debug.oculus.guardian_pause') return done((D.guardian || '') + '\n');
+  // the system trace
+  if (c === 'shell atrace --list_categories') {
+    if (D.noatrace) return done('/system/bin/sh: atrace: inaccessible or not found\n', 127);
+    return done('         gfx - Graphics\n       input - Input\n        view - View System\n          wm - Window Manager\n          am - Activity Manager\n       sched - CPU Scheduling\n         irq - IRQ Events\n        freq - CPU Frequency\n        idle - CPU Idle\n        disk - Disk I/O\n     thermal - Thermal event\n  memreclaim - Kernel Memory Reclaim\n  binder_driver - Binder Kernel driver\n');
+  }
+  const file = (n) => { try { return fs.readFileSync(path.join(dir, n), 'utf8'); } catch { return ''; } };
+  if (a[1] === 'atrace' && a[2] === '-t') {
+    fs.appendFileSync(path.join(dir, 'atrace.log'), JSON.stringify(a.slice(1)) + '\n');
+    await new Promise((r) => setTimeout(r, Math.min(2, +a[3] || 1) * 1000));
+    return done(file('systrace.txt') || 'capturing trace... done\nTRACE:\n');
+  }
+  if (c === 'shell ls /sys/class/kgsl/kgsl-3d0') return done('available_frequencies\ndevfreq\ngpu_busy_percentage\ngpubusy\ngpuclk\nmax_gpuclk\nthermal_pwrlevel\n');
+  if (c.startsWith('shell for p in /sys/devices/system/cpu/cpufreq/policy*')) return done('policy0 0 1 2 3 / 2016000 1785600\npolicy4 4 5 6 7 / 2841600 2016000\n');
+  if (sh && /kgsl-3d0/.test(c) && /while/.test(c)) {
+    fs.appendFileSync(path.join(dir, 'sampler.log'), c + '\n');
+    await new Promise((r) => setTimeout(r, 200));
+    return done(file('kgsl.txt'));
+  }
+  if (c === 'shell ps -A -T -o USER,PID,PPID,TID,NAME,CMD') return done(file('ps.txt'));
+  return false;
+}
+
 // ---------- SHIM_DEVICES=fleet: four headsets at once (L3, tools/bench/adb/fleet.mjs) ----------
 // Two Quest 3 and two Quest 2, each with its own Wi-Fi address, battery and DevTools (SHIM_DEVTOOLS_MAP: {"<serial>": port},
 // each a stand-in for that headset's Quest Browser). On the cable only those $SHIM_DIR/fleet-net.json's `cable` names; q2b
@@ -106,15 +208,22 @@ const line = (t, body, tag = 'VrApi') => (t / 1000).toFixed(3).padStart(15, ' ')
 // shim's own state in fleet-state.json: tcpip ports, the paired ones, the connected addresses, the woken. Each capture
 // (metacam's TAKE_SCREENSHOT or screencap) takes 1.5 s and is written to fleet-shots.jsonl with its start and end.
 const FLEET = [
-  { hw: '2G0YC1ZF8B0123', model: 'Quest_3', product: 'eureka', ip: '192.168.1.31', bat: { level: 87, status: 2, ac: true, usb: false, temp: 312 }, metacam: true },
-  { hw: '2G0YC1ZF8B0456', model: 'Quest_3', product: 'eureka', ip: '192.168.1.32', bat: { level: 64, status: 3, ac: false, usb: false, temp: 330 }, metacam: true },
-  { hw: '1WMHH81A2B0001', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.33', bat: { level: 41, status: 3, ac: false, usb: false, temp: 305 }, metacam: false },
-  { hw: '1WMHH81A2B0002', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.34', bat: { level: 15, status: 3, ac: false, usb: false, temp: 340 }, metacam: true, wd: true },
+  { hw: '2G0YC1ZF8B0123', model: 'Quest_3', product: 'eureka', ip: '192.168.1.31', bat: { level: 87, status: 2, ac: true, usb: false, temp: 312 }, metacam: true,
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000031', heat: [41.5, 39.0, 33.1, 30.2], wifi: { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 }, freeKB: 43300000, front: 'browser', zen: 0, timeout: 14400000, saver: 0, browser: '39.2.0.10.65', cam: 'granted', guardian: '0' } },
+  { hw: '2G0YC1ZF8B0456', model: 'Quest_3', product: 'eureka', ip: '192.168.1.32', bat: { level: 64, status: 3, ac: false, usb: false, temp: 330 }, metacam: true,
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000032', heat: [52.5, 50.0, 34.0, 33.0], status: 2, wifi: { ssid: 'BenchNet', rssi: -61, mbps: 866, mhz: 5500 }, freeKB: 12600000, front: 'browser', zen: 1, timeout: 15000, saver: 1, browser: '39.2.0.10.65', cam: 'denied', guardian: '1' } },
+  { hw: '1WMHH81A2B0001', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.33', bat: { level: 41, status: 3, ac: false, usb: false, temp: 305 }, metacam: false,
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000033', heat: [38.0, null, 30.5, null], noprox: true, old: true, wifi: { ssid: 'Guest', rssi: -74, mbps: 433, mhz: 5745 }, freeKB: 1572864, front: 'shell', zen: 1, timeout: 3600000, saver: 0, browser: '39.2.0.10.65', cam: 'none', guardian: '' } },
+  { hw: '1WMHH81A2B0002', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.34', bat: { level: 15, status: 3, ac: false, usb: false, temp: 340 }, metacam: true, wd: true,
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000034', heat: [40.0, 37.5, 34.0, 31.0], wifi: { ssid: 'BenchNet', rssi: -58, mbps: 866, mhz: 5180 }, freeKB: 20971520, front: SECRET, zen: 1, timeout: 14400000, saver: 0, browser: '38.1.0.7.52', cam: 'granted', guardian: '' } },
 ];
+// a device's dumpsys thermalservice: its status and temperatures (cpu, gpu, battery, skin; null: not listed)
+const thermalText = (status, h) => 'IsStatusOverride: false\nThermal Status: ' + (status || 0) + '\nCached temperatures:\n' +
+  [[0, 'cpu-0-0-usr'], [1, 'gpuss-0-usr'], [2, 'battery'], [3, 'skin-therm']].map(([t, n], i) => (h && h[i] != null ? '\tTemperature{mValue=' + h[i] + ', mType=' + t + ', mName=' + n + ', mStatus=0}\n' : '')).join('') + 'HAL Ready: true\n';
 const PNG1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 async function fleetMain() {
   const SF = path.join(dir, 'fleet-state.json'), NF = path.join(dir, 'fleet-net.json');
-  const fresh = () => Object.assign({ tcpip: {}, paired: [], connected: [], woken: [] }, rd(SF, {}));
+  const fresh = () => Object.assign({ tcpip: {}, paired: [], connected: [], woken: [], care: {} }, rd(SF, {}));
   const fs0 = fresh();
   // (several shims run at once, as fleet.mjs asks each headset in parallel: a change of state is made under a lock, on the
   // state read again, and written whole by a rename, so no reader sees half a file and no change is lost; adb's own server
@@ -219,6 +328,14 @@ async function fleetMain() {
     await nav(url);
     return say('Starting: Intent { act=android.intent.action.VIEW dat=' + url.split('#')[0] + '... pkg=' + a[a.length - 1] + ' }\n');
   }
+  {
+    // (L5: each headset's fleet care, preflight and system trace; its settings in fleet-state.json's care, its knobs in
+    // fleet-net.json's care[<serial>])
+    const D = Object.assign({}, d.care, (N.care || {})[d.hw] || {}), S = (fs0.care || {})[d.hw] || {};
+    const saveS = () => locked(() => { fs0.care = fs0.care || {}; fs0.care[d.hw] = S; fsave(); });
+    if (await careReply(a, D, S, saveS)) return;
+    if (c === 'shell dumpsys thermalservice') return say(thermalText(D.status, D.heat));
+  }
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'broadcast') return say('Broadcasting: Intent { act=' + a[4] + ' flg=0x400000 }\nBroadcast completed: result=0\n');
   if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'battery') {
     const b = d.bat;
@@ -287,7 +404,7 @@ async function main() {
   if (a[0] === 'get-state') return say('device\n');
   if (a[0] === 'connect') {
     const addr = String(a[1] || ''), [ip, port] = addr.split(':'), n = net();
-    if (WIFI === 'none' || ip !== WIFI || n.down) return say("failed to connect to '" + addr + "': No route to host\n", 1);
+    if (WIFI === 'none' || ip !== IP() || n.down) return say("failed to connect to '" + addr + "': No route to host\n", 1);
     if (n.restart || st.tcpip !== +port) return say("failed to connect to '" + addr + "': Connection refused\n", 1);
     if (st.connected.includes(addr)) return say('already connected to ' + addr + '\n');
     st.connected.push(addr); save();
@@ -311,9 +428,18 @@ async function main() {
   if (c === 'shell getprop ro.serialno') return say((target && !isAddr(target) ? target : process.env.SHIM_WIFI_SERIAL || SERIAL) + '\n');
   if (c === 'shell ip -f inet addr show wlan0') {
     return say('35: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP group default qlen 3000\n' +
-      (WIFI === 'none' ? '' : '    inet ' + WIFI + '/24 brd 192.168.1.255 scope global wlan0\n       valid_lft forever preferred_lft forever\n'));
+      (WIFI === 'none' ? '' : '    inet ' + IP() + '/24 brd 192.168.1.255 scope global wlan0\n       valid_lft forever preferred_lft forever\n'));
   }
-  if (c === 'shell ip route') return say(WIFI === 'none' ? '' : '192.168.1.0/24 dev wlan0 proto kernel scope link src ' + WIFI + '\n');
+  if (c === 'shell ip route') return say(WIFI === 'none' ? '' : '192.168.1.0/24 dev wlan0 proto kernel scope link src ' + IP() + '\n');
+  if (c === 'mdns services') {
+    const n = net();
+    return say('List of discovered mdns services\n' + (n.mdns && st.tcpip && !n.down && !n.restart ? 'adb-' + SERIAL + '\t_adb._tcp\t' + IP() + ':' + st.tcpip + '\n' : ''));
+  }
+  {
+    // (L5: fleet care, preflight and the system trace; the knobs in net.json's care, what a command changed in shim-state.json)
+    const D = Object.assign({}, net().care || {}), S = st.care || (st.care = {});
+    if (!onPhone() && await careReply(a, D, S, () => save())) return;
+  }
   if (c === 'shell getprop dhcp.wlan0.ipaddress') return say('\n');
   if (a[0] === 'devices') {
     const m = MODE;

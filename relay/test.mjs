@@ -2911,6 +2911,13 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
     await good({ to: 'adb', kind: 'phone', steps: [{ cmd: 'trace' }] }, 'a trace step alone, for the phone: 201');
     await bad({ to: 'adb', steps: [{ cmd: 'trace', job: '20261130-101500-ab3x' }] }, /job and step together/, 'a trace with a job and no step: 400');
     await bad({ to: 'adb', steps: [{ cmd: 'trace', sec: 31 }] }, /steps\[0\]\.sec: 1 to 30/, 'a trace of 31 s: 400');
+    // (SPEC 38: the system trace, the Quest's helper; the same fields as trace)
+    await good({ to: 'adb', hs: HSQ, steps: [{ cmd: 'systrace', sec: 10, job: '20261130-101500-ab3x', step: 2 }] }, 'a system trace step on a page job\'s step: 201');
+    await good({ to: 'adb', steps: [{ cmd: 'systrace' }] }, 'a system trace step alone: 201');
+    await bad({ to: 'adb', steps: [{ cmd: 'systrace', step: 1 }] }, /job and step together/, 'a system trace with a step and no job: 400');
+    await bad({ to: 'adb', steps: [{ cmd: 'systrace', sec: 0.5 }] }, /steps\[0\]\.sec: 1 to 30/, 'a system trace of half a second: 400');
+    await bad({ to: 'adb', steps: [{ cmd: 'systrace', job: '../x', step: 0 }] }, /steps\[0\]\.job: a page job's id/, 'a system trace on a path: 400');
+    await bad({ steps: [{ cmd: 'systrace' }] }, /steps\[0\]\.cmd: one of/, 'a system trace step on a page: 400');
     await good({ to: 'adb', hs: HSQ, steps: [{ cmd: 'record', sec: 8, how: 'auto' }] }, 'a record step: 201');
     await bad({ to: 'adb', steps: [{ cmd: 'record', how: 'camera' }] }, /steps\[0\]\.how: auto, screenrecord or metacam/, 'a recording by another way: 400');
     await bad({ steps: [{ cmd: 'trace' }] }, /steps\[0\]\.cmd: one of/, 'a trace step on a page: 400');
@@ -2957,6 +2964,16 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
     const s1 = (await rq(B, 'GET', '/api/bench')).json(), of = n => s1.adb.filter(a => a.name === n).map(a => a.hs);
     ok(JSON.stringify(of('q2a')) === '["pgq2a001"]' && JSON.stringify(of('q3a')) === '["pgq3a002"]' && s1.adb.some(a => a.hs === 'adb' && a.name === 'q2b') && s1.adb.some(a => a.hs === HSQ && !a.name),
       'a named helper listed once, beside the page it asks for now (not still as adb, not beside its old page); other names and the unnamed ones kept (' + JSON.stringify(s1.adb.map(a => a.hs + ' ' + (a.name || '-'))) + ')');
+    // (L5, SPEC 39.4: each ask carries the helper's care numbers and fixed words, listed beside it; anything else left out)
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=47&therm=2&rssi=-61&free=41.3&front=other&prox=close&wait=0');
+    const c1 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
+    ok(c1.heat === 47 && c1.therm === 2 && c1.rssi === -61 && c1.free === 41.3 && c1.front === 'other' && c1.prox === 'close' && c1.at > 0, 'a helper\'s care listed beside it, with when (' + JSON.stringify(c1) + ')');
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=40&therm=9&rssi=5&free=-1&front=com.secret.app&prox=maybe&ssid=BenchNet&wait=0');
+    const c2 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
+    ok(c2.heat === 40 && Object.keys(c2).sort().join() === 'at,heat' && !/secret|BenchNet|ssid/.test(JSON.stringify(c2)), 'values out of range, an app\'s name and a network\'s are left out, never an error (' + JSON.stringify(c2) + ')');
+    const s2 = await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=abc&wait=0');
+    const c3 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
+    ok(s2.status === 204 && c3.heat === 40, 'an ask with nothing readable keeps the last care (' + s2.status + ')');
     const phone = { from: 1, to: 2, n: 2, cols: ['t', 'level', 'tempC', 'thermal'], rows: [[1, 80, 31.5, 0], [2, 79, 33.1, 1]], all: { tempC0: 31.5, tempC1: 33.1, thermalMax: 1, level0: 80, level1: 79 } };
     ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { vrapi: null, phone, notes: 'phone: 2 rows' })).status === 200, 'the phone\'s rows posted as phone');
     ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { phone: 'hot' })).status === 400, 'phone that is not an object: 400');
