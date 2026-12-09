@@ -1855,7 +1855,10 @@ files beside the template's:
   correct structures, well documented: a Protein Data Bank entry (public domain, CC0; `tools/mol/build.py` fetches it from
   the PDB by its code), credited as its authors, and for complexes, textbook ones only. Say "in this crowd" for anything counted from your list. The crowd is
   `side` angstroms across (550: 55 nm) and holds `want` molecules by the shares, packed from `seed` so that none
-  overlaps: the same crowd on every device and at every seek. Every number the words quote is in `facts`;
+  overlaps: the same crowd on every device and at every seek. A 55 nm cube holds at most about 1,350 of the starter's four
+  kinds (a want of 1,500 packs 1,229): a bigger `want` needs a bigger `side`, and `test-data.mjs` says when molecules do
+  not fit. On a Quest 3 the starter's 600 hold 120 Hz in every view and 1,229 still do, but seen from inside the GPU is then
+  91 % busy; 3,000 seen from inside do not hold it (`tools/packages/DRAWING.md`, "Proteins alone and in crowds"). Every number the words quote is in `facts`;
   `src/test-data.mjs` reads the proteins, finds each file and its credit, and packs the crowd in Node as the story does
   (`tools/engine/protk.mjs`), checking that every molecule fits.
 - `models.json` (in `src/`): the structures' recipe for `tools/mol/build.py` (`tools/mol/README.md`: where each comes from,

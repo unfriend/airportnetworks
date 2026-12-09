@@ -3162,3 +3162,10 @@ pinned in `tools/engine/test-groups.mjs` (`prot-data`, `prot`, `prot-pane`). No 
 - Untested on a headset: everything a frame costs (the crowd from inside, 15 calls and about 395,000 triangles; tubulin's
   pair near; the cross-fades' dithered draws; `MOLC` moving molecules between levels while the head moves), the Protein tab
   in a worn headset, the pick on molecules with a hand, the close-view fit (`keepClear`) with a head near the protein.
+  *Measured since (9 December 2026, v352):* a story made from the starter on q3x, nobody wearing it
+  (`docs/headset-runs-2026-12-08.md` part 49; `tools/packages/DRAWING.md`, "Proteins alone and in crowds"): played whole,
+  job `20261209-092430-6a0t`, 8.38 to 8.43 ms, GPU 57 %; the lone protein at every look and the fade, the crowd of 600 at
+  the cube, inside (14.3 calls, 387 k triangles, GPU 82 %) and far views, job `20261209-092433-nr6f`: every row 8.33 to
+  8.35 ms; 1,229 molecules (`4vy4`) held, inside at GPU 91 %; 3,000 molecules in an 80 nm cube (`tppx`) over inside (9.85
+  ms, GPU 98 %); a held ray and a selection (`hbfy`) cost no measurable time. Still untested: a worn headset (the levels
+  changing as the head moves, real hands and the pick tip, comfort near the lone protein), sound, a shared room.

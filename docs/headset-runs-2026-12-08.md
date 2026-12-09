@@ -27,6 +27,7 @@ part 45 traces the aging ovary's long explore frame (05:27 to 05:46 UTC).
 On networks-v350 (released 07:05 UTC): part 46 is Network theory with its words from the words file, played whole and its controls pressed (07:10 to 07:15 UTC).
 On networks-v351 (released 08:24 UTC): part 47 is a cell story from the starter, served by an overlay (08:29 to 08:54 UTC).
 Part 48 is all four headsets in one bench room (09:02 to 09:07 UTC).
+On networks-v352 (released 09:16 UTC): part 49 is a protein story from the starter, served by an overlay (09:22 to 09:42 UTC).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1779,3 +1780,76 @@ Frame time while together (as is, each headset where it lies):
 (mean / p95 / missed in about 10 s; calls an eye; script ms.) In a story four headsets cost nothing a frame on the Quest 3s;
 the studio is the scene's draws as part 43 found (q3u looked away from most of it: 46 calls, 8.82 ms). The Quest 2 rows
 are noted, not findings. Untested: four worn headsets, sound and talk.
+
+## 49. A protein story from the starter on q3x (networks-v352, plan row S2, proteins as a standard)
+
+No story takes the protein parts yet (S2 is framework only), so run `wf_8ef05a04-c15` made one the way part 47 made a cell:
+in a scratch worktree (`.claude/worktrees/protbench`, nothing committed) the example package `hello` was replaced by
+`new.mjs hello --protein --title "Proteins"` (kept an Experiments card) and served to bench pages only by the overlay
+(`bench.mjs overlay put hello --build`: seven files, 238 KB, the four `.mol` files and `models/index.json` among them, so the
+overlay carries a package's binary and new files), then cleared at 09:43. Every job on q3x (page `zxtw6v8v`) at 120 Hz in
+the job, the fair settings (occlusion off, automatic quality off, foveation the story's), the bench's fixed view; the set's
+own views (far, default, near, cube, inside) through the story's `flyTo`, the Protein tab's fields through `xSet`, the
+crowd's levels read from `protOf().stats()` after each stretch; nobody wearing it. A check agent compared every number with
+the job reports: no mismatch.
+
+**Opening** (`20261209-092237-g283`): the molecules draw (pictures); explore at its default camera 8.33 / 9.24 / 0, 10.7
+calls, 414 k triangles, script 1.16 ms, GPU 83 %, the crowd 600 molecules (501 middle, 99 near).
+
+**(a) Played whole**, `20261209-092430-6a0t` (the starter's four chapters, 61 s): chapters 8.38 to 8.43 ms (p95 9.31 to
+9.59), 56 missed (0.9 a second, against the cell starter's 0.58 in part 47), the worst 5 s slices at the start (t 3.5 s: 11
+missed, 38.4 ms), t 34 s (8) and the hand-over to explore (t 58.8 s: 8, 26.1 ms); script 1.18 to 1.82 ms; GPU 57 % over the
+play, 119.6 fps. Hitches at the hand-overs, not a steady cost.
+
+**(b) Alone and in the crowd of 600**, `20261209-092433-nr6f` (10 s each; mean / p95 / missed; calls an eye; triangles;
+script; GPU):
+
+| stretch | reading |
+|---|---|
+| ubiquitin alone, far look (6 balls) | 8.35 / 8.92 / 5 (worst 19.1 ms); 4; 0.5 k; 0.84; 42 % |
+| ubiquitin, middle look (its surface) | 8.33 / 9.04 / 1; 4; 1.2 k; 0.90; 42 % |
+| ubiquitin, near look (82 residue balls) | 8.33 / 8.93 / 0; 4; 7 k; 0.86; 43 % |
+| tubulin's pair, far look (25 balls) | 8.33 / 9.07 / 0; 4; 2 k; 0.84; 42 % |
+| tubulin's pair, middle look | 8.33 / 9.11 / 0; 4; 3 k; 0.86; 42 % |
+| tubulin's pair, near look (863 residue balls) | 8.33 / 8.96 / 0; 4; 69 k; 0.80; 50 % |
+| tubulin's pair half-way between middle and near (the fade, both looks drawn) | 8.33 / 9.03 / 0; 5; 72 k; 0.91; 51 % |
+| the crowd, cube view (573 middle, 27 near) | 8.34 / 9.07 / 0; 8.7; 252 k; 1.06; 63 % |
+| the crowd, inside (509 middle, 91 near) | 8.34 / 9.32 / 1; 14.3; 387 k; 1.38; 82 % |
+| the crowd, far view (600 middle) | 8.33 / 9.33 / 0; 7; 186 k; 0.98; 57 % |
+
+The panel and an empty scene are about 42 % of the GPU, so the near tubulin pair costs about 8 points and the fade about 9.
+The crowd's far balls were never used at 600 (the cube is small enough that every molecule draws as a surface).
+
+**(c) Bigger crowds**, one job each. The starter's 55 nm cube packs at most about 1,350 molecules (packed in Node with
+`protMade`: a want of 1,500 packs 1,229, a want of 3,000 packs 1,348), so the second run widened the cube to 80 nm, which
+packs exactly 3,000 (smaller on screen):
+
+| crowd | cube view | inside | far view |
+|---|---|---|---|
+| 1,229 in 55 nm (`20261209-093255-4vy4`) | 8.40 / 9.14 / 8 (worst 53.1 ms, the first stretch after the open); 8.3 calls; 515 k; 79 %; 1,168 middle, 61 near | 8.34 / 9.29 / 1; 14.1; 552 k; 91 %; 1,131 middle, 98 near | 8.33 / 8.87 / 0; 7; 360 k; 69 % |
+| 3,000 in 80 nm (`20261209-093540-tppx`) | 8.38 / 9.31 / 7 (worst 52.7 ms, the first stretch); 8.5; 831 k; 82 %; 346 far, 2,654 middle | **9.85 / 11.81 / 9**; 15.6; 852 k; **98 %**; 1,035 far, 1,882 middle, 83 near; about 100 fps (VrApi 99.5 to 102.9), 241 stale frames | 8.33 / 8.98 / 0; 8.1; 929 k; 85 % |
+
+**(d) Pointing and a selection** (`20261209-093933-hbfy`, the crowd of 600; a pretend hand's ray held on the crowd, which
+hovered every frame, 1,201 of 1,201; a press selected molecule 106 at the cube view and 201 inside):
+
+| view | no ray | ray held | a molecule selected, ray held |
+|---|---|---|---|
+| cube | 8.35 / 9.05 / 2; 8.6 calls; 64 % | 8.33 / 8.88 / 0; 12 calls; 281 k; 65 % | 8.33 / 8.92 / 0; 13 calls; 281 k; 65 % |
+| inside | 8.34 / 9.42 / 0; 15.8 calls; 83 % | 8.33 / 9.48 / 0; 18.2 calls; 82 % | 8.34 / 9.45 / 1; 19.9 calls; 82 % |
+
+The selection's ring is one draw and 480 triangles (12 to 13 calls; 280,710 to 281,190 triangles); the ray's own lines are
+the other extra calls. A held ray and a selection cost no measurable time: the pick memoised by `protSig` (the review's
+medium finding, fixed before the release) does its job. (`20261209-093811-o5g0` was a probe for the ray's path, not a result.)
+
+**What it says.** The starter's defaults are comfortable on a Quest 3: 120 Hz in the whole story and every view, the GPU 42
+to 83 % (83 % only inside the crowd), about 1 to 1.4 ms of script. The lone protein costs almost nothing at any look, the
+near tubulin pair and the fade under 10 GPU points. Only 3,000 molecules seen from inside are over 8.33 ms (9.85 ms, p95
+11.81, the GPU full at 98 %), though MOLC had already moved 1,035 of them to far balls: the count of molecules on screen, not
+a budget, binds there. `DRAW.molFar` (20,000) and `molMid` (3,000) never bound; `molNear` (100) is what binds inside (99 of
+100 near at 600). So the defaults stay (want 600, every `DRAW` number). A story with a bigger crowd keeps to about 1,200
+molecules (91 % GPU inside, 8.34 ms: little left for a worn headset) or lowers `molMid` and `molNear` for its crowd and is
+measured (lower values for 3,000 molecules are an estimate, not measured); and a want above about 1,350 needs a larger cube
+(`side`). The first stretch after opening a bigger crowd had one frame of about 53 ms (the 600 crowd's worst was 19 ms).
+Untested: a worn headset (the head moving through the crowd, so MOLC's level changes and fades: no molecule moved level here
+with the head still; real hands, the pick tip and its words; comfort and the close view near the lone protein), passthrough
+and occlusion, automatic quality, sound, a shared room, a Quest 3S.

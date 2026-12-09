@@ -477,3 +477,19 @@ it; whole job on the page `zxtw6v8v`), both of the shared parts' spheres at the 
 | 8,910 and 9,990 real spheres (80 triangles, up to `DRAW.spheres80`): 8.33 to 8.38 ms in every view, GPU 83 to 95 % | the same cell with 330 and 370 proteins a place: it holds 120 Hz, but a worn headset (passthrough, hands, the panel, occlusion) has little left | measured (q3x) | `yx51`, `u9yo` (part 47) |
 | detail 1 (115,584 skin triangles against 28,024): GPU 4 to 14 points more with few balls, 97 % with 8,910 balls near | the cell's membranes at full detail: not with a full count | measured (q3x) | `fj05`, `2ftf` (part 47) |
 | not measured | 6,000 or 7,000 spheres, the impostor way past `spheres`, a worn headset, sound; the pictures of the network spheres were not looked at | - | part 41, part 47 |
+
+## Proteins alone and in crowds (9 December 2026)
+
+The protein starter (`template-protein`, v352: `BALLD`, `MOLC` and `molCoarse` through `protSet`) made into a story and
+served by an overlay, measured on `q3x` the same way (the set's own views through its `flyTo`, the head at the fixed view,
+nobody wearing it; `docs/headset-runs-2026-12-08.md` part 49). The panel and an empty scene are about 42 % of the GPU there.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| a lone protein at each look: ubiquitin far (6 balls), middle (1,200 triangles), near (82 residue balls, 6,560 triangles), and tubulin's pair far, middle and near (863 residue balls, 69 k triangles): 8.33 to 8.35 ms, GPU 42 to 50 % | `protSet`'s hero: coarse balls, its surface, a ball a residue | measured (q3x) | `20261209-092433-nr6f` (part 49) |
+| tubulin's pair half-way between middle and near (both looks drawn, dithered): 8.33 ms, 5 calls, 72 k triangles, GPU 51 % | the hero's cross-fade | measured (q3x) | `nr6f` (part 49) |
+| a crowd of 600 (the starter's 55 nm cube): cube view 8.34 ms, 8.7 calls, 252 k triangles, GPU 63 %; inside 8.34 ms, 14.3 calls, 387 k, GPU 82 %; far view 8.33 ms, GPU 57 %; played whole 8.38 to 8.43 ms, 0.9 missed a second, GPU 57 % | `MOLC` at its own levels: every molecule a surface (500 to 600 middle, up to 99 near of `molNear` 100), no far balls | measured (q3x) | `nr6f`, `20261209-092430-6a0t` (part 49) |
+| 1,229 molecules (all a 55 nm cube packs from a want of 1,500): 8.34 to 8.40 ms in every view, inside GPU 91 % (1,131 middle, 98 near, 552 k triangles) | a bigger crowd near the GPU's limit inside | measured (q3x) | `20261209-093255-4vy4` (part 49) |
+| 3,000 molecules (an 80 nm cube): cube 8.38 ms, GPU 82 %; far view 8.33 ms, GPU 85 %; **inside 9.85 ms, p95 11.81, GPU 98 %** (1,035 far, 1,882 middle, 83 near, 852 k triangles, about 100 fps) | the count on screen binds inside, not `molFar` (20,000) or `molMid` (3,000): a crowd this big lowers `molMid` and `molNear` (not measured) or keeps the head out | measured (q3x) | `20261209-093540-tppx` (part 49) |
+| a ray held on the crowd and a molecule selected (its ring): no measurable time, one draw and 480 triangles for the ring | the pick memoised by `protSig` | measured (q3x) | `20261209-093933-hbfy` (part 49) |
+| not measured | molecules changing level as a worn head moves (none moved here), lower `molMid` and `molNear` for 3,000 molecules, a worn headset, sound | - | part 49 |

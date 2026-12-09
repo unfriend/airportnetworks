@@ -141,7 +141,7 @@ build is one Opus builder, one Sonnet review and one Opus fix round given every 
     not in the repository: pull first to see the newest.
   - L4 has no shared part, so its brief's floor 342 needs no `PART_FLOOR` at the merge.
 
-## Next, in order (rewritten at 05:10 on 9 December)
+## Next, in order (rewritten at 05:10 on 9 December, brought up to date at 09:47)
 
 Done in the night (each in the log below and the plan): AQ (automatic quality steps down only for a heavy scene; v340, then
 row AQ2 closed with no change), F4 (each control described once), L4 (several real headsets in one bench room; 16 of 16
@@ -159,10 +159,12 @@ change; its long explore frame is not a collection, cause open).
    coincidence with the hand input left open).
 3. (Done at 09:07: row L4 on all four headsets, 15 of 16 sync points, part 48.)
 4. (Done at 05:47: the meme set's near node x4 rows are the scene's height, part 44.)
-5. Rows S1 to S5: S1 done (v351), S2 done (v352), its headset run next; then **no new builds** (the owner, 9 December, morning): after S2 and its headset run, every md file checked and brought up to date; S3 to S5 wait for the owner.
+5. Rows S1 to S5: S1 done (v351), S2 done (v352) and measured on q3x (part 49, 09:22 to 09:42); **no new builds** since (the owner, 9 December, morning): every md file checked and brought up to date at v352 (two runs, 09:22 to 09:40); S3 to S5 wait for the owner.
+6. Waiting on the owner: rows S3 to S5 (the body and its organs, zoom across scales, data and sources as standards), `main` (stays at v331 for the event on 14 December; "decide later"), the relay's `bliss-xp` (the owner's), the small open items of M2b and ST1 (the plan's rows).
 
 Clean-up notes (nothing is deleted without the owner's word): the scratch worktree `.claude/worktrees/cellbench` (the cell
-starter's run, part 47) is left, with its overlay cleared.
+starter's run, part 47) is left, with its overlay cleared; so is `.claude/worktrees/protbench` (the protein starter's run,
+part 49; `hello` replaced there, uncommitted; the original in the scratchpad's `s2m/hello-orig`), its overlay cleared at 09:43.
 
 Before each release run the cheap checks: `node --check`, the builds' `--check`, `scan.mjs --check` and `release.mjs
 --check`. The full suites run only before `main` moves.
@@ -437,3 +439,18 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   cleared at the end). `wf_f45b6b2c-e95` is the owner's md-file check (no new builds): eight areas of reference docs each
   checked against the code at v352 and fixed by one agent, then verified by another; the plan, this page and the headset
   runs read for findings, which the main conversation applies. Nothing is pushed until the overlay is cleared.
+- **09:40** The md check done (the owner: write everything into md files). First part (`wf_f45b6b2c-e95`, 17 agents, 2.40M
+  tokens): eight areas of reference docs (AGENTS.md, CLAUDE.md, README.txt, HANDOVER.md, the setup page, history; layout,
+  packages and the data page; shell; shared rooms; studio and the nets SPEC; stories, AUTHORING and DRAWING; testing and the
+  bench SPEC; the engine SPEC) each checked against the code at v352 and fixed, then verified (two of the fixer's statements
+  corrected by the verifiers); the session pages read for 25 findings. Second part (`wf_ef132d47-4e8`, 4 agents, 0.57M): those
+  findings applied to the plan, this page and the headset runs, and the leftovers fixed (HANDOVER.md's open points, the home's
+  `api` in shell.md, untested notes since measured, `story.mjs`'s floor comments, the collab round count 38). Commits
+  8cc71571 and dd00ef08.
+- **09:43** The protein overlay cleared and the waiting commits pushed (dd00ef08: the md check's two parts).
+- **09:47** The protein starter measured on q3x (run `wf_8ef05a04-c15`, 0.35M tokens, part 49; checked against the job reports,
+  no mismatch): the defaults hold 120 Hz everywhere (the lone protein at every look and the fade GPU 42 to 51 %, the crowd of
+  600 GPU 57 to 83 %, played whole 8.38 to 8.43 ms); 1,229 molecules hold (inside GPU 91 %); 3,000 in an 80 nm cube are over
+  only inside (9.85 ms, GPU 98 %); a held ray and a selection cost nothing measurable. The starter's 55 nm cube packs at most
+  about 1,350. Written into DRAWING.md ("Proteins alone and in crowds"), the engine SPEC's S2 note, AUTHORING 17, the plan
+  row and the logbook. No new builds now: S3 to S5 wait for the owner.
