@@ -544,3 +544,12 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   `fleet-relay`, three reviews, a fix round, a check); tools only, the owner restarts `fleet watch` once after. Running
   beside it: `wf_0aa094fa-124` (v355 measured on q3x; hidden balls counted, trial cuts, pictures for the owner) and
   `wf_766e770d-57e` (row S4, the zoom across scales).
+- **15:55** v355 measured on q3x (`wf_0aa094fa-124`'s measure, its numbers checked: 135 compared, a few wording slips):
+  garbage a frame fell in every story (crowds 25.7 to 12.1 KB, the exposome's explore 17.8 to 11.8, the story modes of
+  Network theory, proteins and the exposome 14 to 16 to 9 to 10; collections fewer in 9 of 10 rows; frame times no
+  worse); hello still 27 KB. The fixed system trace works (no overflow, nothing cut) and caught the ovary's cold-open
+  stall once in three (five frames up to 56 ms, the renderer's main thread running with Chromium's thread pool busy: the
+  page's own work, not outside it). V5's A/B showed no cost but the test scene's biggest hub has only 15 links: not
+  proven. The owner: use q3u freely and run on both Quest 3s in parallel (CLAUDE.md, "Which headsets"). Workflow
+  `wf_2c732802-cd2`: a big-hub network on the relay, then the same plan on q3x and q3u at once (V5 at a real hub, the
+  ovary's cold open with system and browser traces, q3u's census), compared side by side.

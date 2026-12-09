@@ -163,7 +163,7 @@ keep q3u free for me but you can also use it if needed"). Four headsets serve th
 (`tools/bench/adb/README.md`, "Several headsets over Wi-Fi"; `bench.mjs status` has a *name* column): **q3x** (Quest 3)
 and **q2s**, **q2c** (Quest 2) are the bench's; **q3u** (Quest 3, page `qt3r5nuh`, the bench headset until then) is the
 owner's, used only when a job truly needs it (say so); since the owner's word of 9 December morning ("use it for now, i will
-let you know if i need it", `docs/plan-2026-12-08.md`, "The owner's answers") the bench may use it until the owner asks for it back. Every job names its headset (`--hs q3x`); a job without `--hs` is
+let you know if i need it", `docs/plan-2026-12-08.md`, "The owner's answers") the bench may use it until the owner asks for it back, and since the afternoon of 9 December it is a second bench Quest 3 ("feel free to use it and also run things in parallel on both since that gives us more details and insights"): a measurement runs the same plan on q3x and q3u at once, one agent a headset, and says which numbers come from which device (each compared only with its own baseline). Every job names its headset (`--hs q3x`); a job without `--hs` is
 refused once several listen. Quest 3 numbers measured on q3u before 8 December evening (NA's, the datanet baseline, every
 earlier headset-runs page) are another device's: a comparison on q3x takes its own baseline first. A Quest 2 has no depth
 sensing and its captures show no passthrough (black where the room is); its frame times are not a Quest 3's.
