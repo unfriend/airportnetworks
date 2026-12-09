@@ -475,3 +475,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   where the frame rate tanked); Network theory's stall is at story time 25.3, just before chapter 2 (its globe camera event
   at t 25), with a collection on q3u; garbage 1 to 5 KB a frame in the exposome and crowds on 123 to 190 MB of heap. The
   fix round (plan row M5) waits for a free builder slot (S3 and L5 building).
+- **12:00** Row S3 (the body and its organs as a standard) built on branch `s3-body` (67ddfd6b; worktree
+  `.claude/worktrees/agent-a07ff4c9fe70fcb90`): `@body-data`, `@body`, `@body-pane`, floor 353, `new.mjs --body`, its test
+  40/40, no existing story changed; its pictures shown to the owner. Its Sonnet review started; then one Opus fix round,
+  merge and release as v353. Row M5's fix round started in a worktree (Network theory's t 25, garbage a frame, the live
+  heap), allowed the bench on q3x. Row L5 (fleet care and the system trace) still building in its worktree.
