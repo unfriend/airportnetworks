@@ -33,6 +33,8 @@ Part 51 hunts the stalls' causes on q3x with the browser's traces and a frame lo
 Part 52 is a body story from the starter on q3u (networks-v353, plan row S3, the body as a standard; 12:27 to 12:46 UTC).
 Part 53 is the stall fix round's per-frame garbage, headless and on q3x (plan row M5, about 12:00 to 13:20 UTC).
 Part 54 is the first system trace on q3x: the aging ovary's chapter 2 and explore, Network theory at story time 13 to 22 (plan rows M5 and L5, 13:25 to 13:55 UTC).
+Part 55 is networks-v355 measured on q3x (the garbage census against v353, the first `net.sel2` A/B), then both Quest 3s side by side (q3x and q3u: the neighbours' links at a real hub, the ovary's cold-open stall traced, q3u's census; plan rows M5 and V5, 15:30 to 16:30 UTC) and the decision behind networks-v356 (`DRAW.sel2` 2,000, released 16:44 UTC).
+Part 56 is the hidden balls of the crowds counted headless (plan row HB, branch `hb-count`; software graphics, no headset; the owner asked for an interactive scene to decide in, not yet built).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -2128,3 +2130,242 @@ to catch a stall inside its recorded stretch.
 **A tool note.** `--systrace` waits 25 s before the measured step (the helper's start), so the story plays on and a stretch
 two seconds into a chapter is measured 27 s later; for a moment in a story use the manual form with a 12 s wait first. A
 plan's trace gate now follows the plan's cut (fixed with the reducer).
+
+## 55. networks-v355 measured, then both Quest 3s side by side (q3x and q3u, plan rows M5 and V5; networks-v356)
+
+Measuring agents (workflows `wf_0aa094fa-124` and `wf_2c732802-cd2`), 9 December 2026, about 15:30 to 16:30 UTC, then the release of networks-v356 at 16:44. Every
+headset number says its headset: **q3x** is the Quest 3 `zxtw6v8v`, **q3u** the Quest 3 `qt3r5nuh`; each only against its
+own baseline. Both were in AR, not worn, networks-v355 served, the job putting its own fair settings on. The owner's word
+of the afternoon (use q3u freely, run on both at once) is why the second half runs on both. Records in the scratchpad
+(`/tmp/claude-0/s/769908269664/scratchpad/v355/` for q3x alone, `.../both/` for the two together); the checked
+comparison of the two measurers is the workflow's `cmp` part (18 checks, a list of slips, below).
+
+**The garbage census, q3x, v355 against v353** (M5). The same plan on both releases, 12 s a row, 120 Hz in the job
+(`G-all2.json`, `--any-fp`): v355 is job `20261209-153110-z6ok`, v353 is `20261209-130926-bak9`. The page's script reports
+frame gaps and collections, not the bench's missed frames or GPU; the headset's own fps read 118.7 to 121 in every step of
+the v355 job.
+
+| story, mode | v353 KB a frame | v355 KB a frame | v353 collections | v355 collections | v353 p99 ms | v355 p99 ms | v353 longest ms | v355 longest ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Network theory, story | 15.3 | 10.2 | 6 | 4 | 10.0 | 9.8 | 16.0 | 15.1 |
+| Network theory, explore | 11.3 | 10.7 | 3 | 3 | 9.6 | 9.6 | 15.9 | 10.6 |
+| proteins, story | 15.6 | 10.1 | 4 | 2 | 10.0 | 9.4 | 20.5 | 16.9 |
+| proteins, explore | 10.1 | 9.8 | 2 | 2 | 9.4 | 9.3 | 11.4 | 11.9 |
+| exposome, story | 14.3 | 9.4 | 7 | 3 | 10.0 | 9.6 | 16.5 | 16.5 |
+| exposome, explore | 17.8 | 11.8 | 4 | 3 | 9.5 | 9.2 | 10.8 | 9.9 |
+| crowds, "story" (ran in explore) | 25.7 | 12.1 | 6 | 2 | 10.5 | 9.6 | 19.1 | 10.6 |
+| crowds, explore | 25.0 | 11.7 | 5 | 3 | 9.7 | 9.8 | 16.7 | 17.3 |
+| hello, story | 30.8 | 27.1 | 7 | 6 | 10.4 | 10.0 | 16.9 | 17.3 |
+| hello, explore | 30.0 | 26.4 | 7 | 8 | 9.4 | 9.6 | 9.8 | 14.8 |
+
+p50 was 8.3 to 8.4 ms in every row of both jobs. Every story and explore row except hello fell to 9.4 to 12.1 KB a frame
+(from 10.1 to 25.7); the big gains are crowds (25.7 and 25.0 to 12.1 and 11.7), the exposome's explore (17.8 to 11.8) and
+the story rows of Network theory, proteins and the exposome (14 to 16 down to 9 to 10). Collections fell in 7 rows, stayed level in 2 and rose in one (hello's explore, 7 to 8; counted from the table: the
+measurer wrote "8 of 10", the handover "9 of 10"). Frames over 17 ms: v353 had two rows with 2 each (proteins' story,
+crowds' "story" row), v355 two single frames (crowds' explore, hello's story). Hello, the example package, is
+only 12 % lower and is still the heaviest at 26 to 27 KB: what it still makes is not in the M5 fix.
+
+**The first `net.sel2` A/B, on the studio's `datanet` scene, q3x** (V5). Three jobs on networks-v355: near view, 0 against
+4,000 (`20261209-153812-z17v`), the fixed middle view, 0 against 4,000 (`20261209-154145-ewzo`), near view, 2,000 against
+4,000 (`20261209-154501-wwqm`); ABBAABBA, 10 s a stretch, the biggest hub selected by a script step. The results were flat
+(near, z17v: A 8.33 ms, B 8.34; missed 0.05 and 0.13 a second, inside the spread; GPU 63.1 and 63.9 %; script 1.51 and
+1.49 ms), **but they proved nothing**: `datanet` has 2,000 nodes and 6,000 links and its biggest hub (node 1551) has only 15
+links, whose neighbours' links number 79. At 2,000 or 4,000 the same 79 ribbons are drawn, so the 4,000-ribbon worst case
+the plan row worried about was never tried. The agent said so, and recommended no change on that evidence.
+
+**A hub of thousands, on both Quest 3s at once** (V5). The hub came from a new relay scene, `bighub-test` (30,000 nodes,
+109,500 links, three added hubs; the one used has 9,007 links, put at the cloud's middle so the bench's near view lies
+close to it; the pack is 7.6 MB, no pictures; sources in the scratchpad `both/bighub-test/`). The selection drew a full
+4,000 neighbours' links (`stats.sel2` 4,000, lit 4,000, draws 5 at the middle view and 6 near). The same 15-step plan on
+each headset at the same time: q3x `20261209-160744-e6af`, q3u `20261209-160753-fra1` (509 and 510 s, both done). Four
+`ab` steps, 4 stretches an arm, ABBAABBA, 10 s; mean ms a frame, missed frames a second, script ms a frame. The tool prints
+only the first `ab` of a job; the other figures are the measurers' sums of the segments, then checked.
+
+| view, A against B | q3x A | q3x B | q3u A | q3u B |
+| --- | --- | --- | --- | --- |
+| middle, 0 against 4,000 | 0.28 missed, 8.35 ms, GPU 80.1 %, script 1.42 | 0.18, 8.34, GPU 84.6 %, 1.43 | 0.20, 8.35, GPU 81.3 %, 1.50 | 0.00, 8.34, GPU 84.0 %, 1.57 |
+| middle, 2,000 against 4,000 | 0.10, 8.34, script 1.40 | 0.05, 8.34, 1.40 | 0.13, 8.34, 1.37 | 0.18, 8.35, 1.41 |
+| near, 0 against 4,000 | 9.75, 11.19 ms, p95 12.92, script 1.35 | 31.85, 12.33, p95 14.12, 1.36 | 8.03, 11.16, p95 12.84, 1.36 | 30.22, 12.28, p95 14.10, 1.38 |
+| near, 2,000 against 4,000 | 21.02, 11.80, p95 13.65, 1.35 | 33.08, 12.36, p95 14.16, 1.37 | 18.54, 11.73, p95 13.41, 1.37 | 29.90, 12.26, p95 13.98, 1.38 |
+
+- **Away from the head** (the fixed middle view) 4,000 ribbons cost nothing in missed frames, mean frame time or script; the
+  headset's GPU busy share rose 4.5 points on q3x (more than its spread, 1.3 and 0.9) and 2.8 on q3u (inside its spread).
+  VrApi fps 118.8 to 120.8 on q3x and 115 to 120.8 on q3u, the headset at 120 Hz with room to spare.
+- **Near the eye** (the head 0.74 m from the cloud's centre, the hub in view) neither headset held 120 Hz: fps 80 to 94.8 on
+  q3x, 81 to 88 on q3u, GPU busy 94 to 99 %. The scene is already GPU bound with no ribbons (A misses 8 to 10 frames a second
+  at about 85 fps), and the ribbons add to it: 0 to 4,000 costs +1.14 ms a frame and +22.1 missed a second on q3x, +1.12 ms
+  and +22.2 on q3u; 2,000 to 4,000 +0.56 ms and +12.1 (q3x), +0.53 and +11.4 (q3u); 0 to 2,000 +0.61 ms and +11.3 (q3x),
+  +0.57 and +10.5 (q3u). Every B stretch is worse than every A stretch (no overlap). Script is flat at 1.35 to 1.38 ms, so
+  the cost is the GPU's; it grows about linearly, 0.14 to 0.15 ms a thousand ribbons.
+- **The two headsets agree** to within 0.07 ms a frame and about 2 missed a second an arm (q3u 1.5 to 1.8 fewer in the near
+  arms). They started in different states (q3x hz 90, automatic quality on; q3u hz 120, off) but the job's own fair settings
+  put both at 120 and it does not show in the arms.
+- **The decision, in networks-v356** (commit `6647ec64`): `DRAW.sel2` 4,000 to **2,000**. 4,000 broke the "over 1 ms or
+  more missed frames" test near the eye on both; 2,000 costs about half, under 1 ms though not free. A near-eye rule (fewer
+  ribbons when the head is close) is the better cure and is the next step only if 2,000 proves too much. One scene, one hub,
+  not worn: how 2,000 looks next to 4,000 in a headset is untried (`whatsnew.json`). The release is a shell one (`engine.js`
+  and the studio rebuilt; the network parts' test 169 of 169).
+
+**The ovary's cold-open stall, system and browser traces, on both** (M5). The plan: open crowds, open the ovary, seek
+chapter 1 playing, wait 12 s, measure 10 s of chapter 2 with a system trace (the fixed reducer: nothing cut, no overflow,
+buffer held 866,279 of 866,279 events in the bare trace `20261209-154836-vlx8`), 10 s. Page numbers are the page's own frame
+gaps.
+
+- **q3x at 15:49 to 15:55 on v355** (the first look, `20261209-154934-tptm` with its trace `20261209-154936-lwev`): the
+  first cold open stalled, page worst 55.9 ms and 12 missed; its trace has five renderer frames over 20 ms, at 4.16 s
+  (29.5 ms), 4.22 s (52.8, the main thread ran 47.9 ms of it), 4.27 s (48.7), 4.87 s (42.7) and 4.91 s (22). The next two
+  (`...-155144-c0oy`, `...-155243-gwg1`) did not: page worst 16.8 and 16.6 ms, 2 missed each, no frame over 20 ms. Network
+  theory from story time 12.8 twice (`...-155342-gm13`, `...-155439-bbk9`): page worst 17.2 ms, 3 missed, none over 20 ms in
+  the trace. In all five ovary frames the renderer's main thread was running, not waiting, with Chromium's thread pool busy
+  beside it; GPU steady at 43 % and 456 MHz, nothing in D sleep to speak of, no reclaim.
+- **Both Quest 3s, four systrace cold opens each, three browser-traced each.** q3x: `20261209-161655-acer`, `-161753-jj8h`,
+  `-161900-6lc6`, `-161959-w6tx`; q3u: `-162147-8heh`, `-162245-ng0d`, `-162345-qw8i`, `-162443-9y7o`. Traced with
+  `--trace`: q3x `-162136-hbyx`, `-162300-aru6`, `-162426-7m94`; q3u `-162543-i7id`, `-162703-amdj`, `-162824-5z12`.
+
+| | q3x | q3u |
+| --- | --- | --- |
+| systrace page jobs, mean / worst ms / missed | acer 8.34/16.7/1, jj8h 8.36/16.9/5, 6lc6 8.33/12.6/1, w6tx 8.34/16.5/1 | 8heh 8.36/30.1/5, ng0d 8.35/16.5/2, qw8i 8.35/16.7/2, 9y7o 8.35/16.7/2 |
+| renderer frames over 20 ms in the trace | 0; 1 (24.2 ms at 5.35 s); 1 (23.1 at 9.27 s); 1 (24.4 at 4.85 s) | 2 (21.7 at 3.25 s, 33.4 at 9.08 s); 1 (24.0 at 6.21 s); 0; 1 (89 ms at 0.04 s, the trace's own start) |
+| stall: main thread ran / runnable / asleep ms | 14.3 / 1.2 / 8.7; 12.9 / 2.1 / 8.0; 13.2 / 0.9 / 10.2 | 13.4 / 0.6 / 7.8; 24.4 / 0.9 / 8.1; 14.3 / 1.1 / 8.6 |
+| D sleep, reclaim, GPU | 0, 0, 456 MHz at 43 to 44 % in all | 0, 0, 456 MHz at 42 % in all |
+| `--trace` page jobs, mean / worst / missed | hbyx 8.45/16.95/14, aru6 8.43/22.25/14, 7m94 8.44/17.13/14 | i7id 8.42/17.78/12, amdj 8.43/17.19/12, 5z12 8.43/17.97/13 |
+| browser trace: main thread busy, script, main-thread GC | 61.4, 61.2, 61.6 %; script 25.9, 25.4, 25.5 % (2.1 to 2.2 ms a frame); GC 20.6, 17.5, 18.3 ms | 61.0, 60.9, 60.6 %; script 26.0, 25.5, 25.3 %; GC 13.2, 19.2, 16.3 ms |
+| V8 mark-compact marking on workers | in all 3 traces (about 25 to 34 ms a worker) | in 1 of 3 (amdj); the others scavenges only |
+
+  What it is not: not starvation (runnable 0.6 to 2.1 ms, longest wait 0.1 to 0.5 ms), not memory reclaim, not the GPU's
+  clock, not heat, not a steady main-thread garbage collection (10 s of main-thread GC is 13 to 21 ms), compile, image
+  decode or upload (RasterCHROMIUM 1.3 to 1.6 ms over 30 calls: the panel's texture). The main thread was running 13 to 14
+  ms (24.4 once) of each 21 to 34 ms stall; the largest wait in the traces is the renderer waiting on the GPU fence
+  (`GetGpuFenceHandle`, 1.8 to 2.3 s over 10 s, mean wait 0.77 ms on q3x). The big cores ran below their 2,362 MHz maximum
+  (1,548 to 2,131 MHz) in every stall on both, with the CPU 45 to 56 % busy: a clock ramp is possible, not shown (no
+  controlled comparison). Stalls came about once in a 10 s trace (5 of 8 systrace runs had one 21 to 24 ms frame, one had
+  two, two had none, the 89 ms frame being the capture's arming), not the five long frames of the first look. Most of
+  them the page's frame gaps did not see (page worst 12.6 to 16.9 ms in four of the five jobs whose trace had one). The
+  traced jobs cost about 11 to 13 extra missed frames each (the tracing's own load), so they are not clean cold-open
+  measurements. **What the work is stays open**: confidence is high that it is main-thread work, low on which. The next
+  tool step is a per-frame stall list in the trace table (or a long-task and GC marker stamped alongside the system trace).
+
+**q3u's census beside q3x's** (M5; q3u `20261209-162959-j96x`, 120 Hz in the job, v355 with the exposome package
+fingerprint `31c57252`; q3x `20261209-153110-z6ok`):
+
+| row | q3x KB a frame / collections / frames over 17 ms | q3u |
+| --- | --- | --- |
+| Network theory, story | 10.2 / 4 / 0 | 10.7 / 2 / 0 |
+| Network theory, explore | 10.7 / 3 / 0 | 10.4 / 4 / 0 |
+| proteins, story | 10.1 / 2 / 0 | 9.6 / 2 / 1 (longest 19.2 ms) |
+| proteins, explore | 9.8 / 2 / 0 | 10.2 / 2 / 1 (longest 34.5) |
+| exposome, story | 9.4 / 3 / 0 | **14.3** / 3 / 1 (longest 22.4) |
+| exposome, explore | 11.8 / 3 / 0 | **18.7** / 6 / 1 (longest 20.7) |
+| crowds, "story" (explore) | 12.1 / 2 / 0 | 11.8 / 4 / 1 (longest 17.0) |
+| crowds, explore | 11.7 / 3 / 1 | 11.5 / 2 / 0 |
+| hello, story | 27.1 / 6 / 1 | 29.3 / 7 / 0 |
+| hello, explore | 26.4 / 8 / 0 | 28.5 / 7 / 0 |
+
+Eight of ten rows match q3x within 1 KB a frame, p50 8.3 to 8.4 ms and p99 9.4 to 9.9 on both. **The two exposome rows are
+unexplained**: 14.3 and 18.7 KB a frame on q3u against 9.4 and 11.8 on q3x, and they equal q3x's v353 figures before the
+fix (14.3 and 17.8, job `20261209-130926-bak9`). Whether the fix fails to hold on q3u, or the heap's state or the order the
+stories were opened in (the exposome row follows a cold open on q3u) decides it, one run cannot say. q3u also had five
+single frames over 17 ms (the longest 34.5 ms, proteins' explore), none repeated; q3x had two.
+
+**A slip of the shared scratch folder.** Both measuring agents used one folder (`.../scratchpad/both/`), and at 16:16 the
+q3x agent's `manual.sh` and `ov.json` (with `--hs q3x`) overwrote the q3u agent's. Its first four cold opens
+(`20261209-161658-ztd2`, `-161826-2bap`, `-161929-wxog`, `-162032-azck`) therefore went to q3x, between 16:17 and 16:21,
+interleaved with the q3x agent's own jobs (they ran after its page jobs, never inside a measured stretch). They are not
+q3u numbers and are counted nowhere above; q3u redid all four with its own script and plan (`both/q3u-own/`). The checked
+comparison also corrected a few of the measurers' sums (the fps range of the middle view, q3x 118.8 to 120.8 and q3u 115 to
+120.8; a mark-compact slice that one measurer called "under 1 ms" and the trace shows as 29 to 34 ms; "4 stalls in 4 cold
+opens" which are in 3 of 4 traces). The next brief gives each agent a scratch folder of its own.
+
+## 56. Hidden balls counted, headless (plan row HB)
+
+Workflow `wf_0aa094fa-124`, 9 December 2026, branch `hb-count`, commit `359ac7de` (`tools/engine/hidden.html`,
+`tools/engine/hidden.mjs`, a paragraph "Hidden balls" in `tools/engine/SPEC.md`, "The drawing parts"; the tool is not
+packed into `engine.js`). **Every number here is headless**: Chromium with SwiftShader (software WebGL 2, its largest point
+1,023 px) and a shading model, no Quest. Nothing was measured on a headset and no bench command was run. Records in the
+scratchpad (`/tmp/claude-0/s/769908269664/scratchpad/hb/`: `count.json`, `read.json`, the tables `run100k.md`, `run1m.md`,
+`runcp.md`, the pictures in `pics/`).
+
+**What was counted, and how.** Each crowd's balls drawn the way the real draw does it (the same point size, `clamp(2r x P11
+x halfH / -z, 1, maxPt)`, 1,023 for the crowds bed and 256 for ppicell's; the same depth, true per pixel through
+`gl_FragDepth` where the real draw writes it, a flat front for the crowds' middle level; the same culling, thinning and the
+bed's 750,000-ball page budget). Page 1280 x 800, 32 degrees of view, like the stories. An **id picture**: each ball's index
+goes into a 24-bit colour of an 8-bit target, no blending, no smoothing, the same depth; reading it back gives the set of
+balls that show, compared with the balls drawn (lossless to 16.7 million balls; a second run of ppicell gave the same
+tables). Float counters add every fragment and those passing the depth test in draw order, from which a model gives the
+shaded cost. Views: outside (the stories' own), close, edge (the eye at the crowd's face, looking in), inside (the eye moved
+to the most open spot within four mean radii of the centre, `gapEye`) and far.
+
+**The hidden share.** Balls drawn that no pixel shows, by crowd and view:
+
+| crowd (balls) | outside | close | edge | inside |
+| --- | ---: | ---: | ---: | ---: |
+| crowds bed, 100k (99,836; 99.8k drawn outside) | 82.4 % | 93.1 % | 99.2 % | 99.9 % |
+| crowds bed, 1M (1,000,762; 749.6k drawn outside, the page's budget) | 91.2 % | 96.3 % | 99.9 % | 99.7 % |
+| ppicell's crowd (42,264, all near) | 78.5 % | 79.5 % | 98.5 % | 93.0 % |
+| protein starter (6,510 balls in 600 molecules) | 24.6 % of balls (30.5 % of molecules) | - | 76.4 % | 86.1 % |
+
+By level at 100k, outside: near 65.2k drawn, 75.2 % hidden; middle 34.6k drawn, 96.0 % hidden; the far (thinned) view 82.6 %.
+At 1M outside: middle 97.3k drawn, 76 % hidden; far 652.3k drawn, 93.5 % hidden. The shading model counts 4.66M shaded
+fragments for 373k covered pixels from outside at 100k (about 12 shaded a pixel) and 24.6M for 1.02M close up (about 24x
+overdraw). So from outside 78 to 91 % of a crowd's balls never show, at the edge and inside 93 to 99.9 %; the protein
+starter hides least because its molecules are already surfaces with early depth rejection.
+
+**The trial cuts** (switches of the tool only; nothing in a shared part). Pixels differing is the share of the 1280 x 800
+picture that differs by more than 24 levels on any channel against the picture before; the first number outside, then edge,
+then inside.
+
+- **a: skip the balls no outside view reaches** (96 outside directions at 1024 px). Reachable: 96.3 % of the crowds bed's
+  100k balls, 98.6 % of ppicell's, 100 % of the protein starter's, 62.0 % at 1M (not converged: 620,629 against 606,591 at
+  88 directions). Balls drawn at 100k: 96.3, 89.5 and 89.7 %; pixels differing 0.014, 0.287 and **40.818 %**; ppicell 98.6,
+  95.4, 97.5 % and 0.001, 0.054, **20.817 %**; 1M 61.8, 40.7, 48.7 % and 0.078, 2.013, **89.552 %**. Six held-out outside
+  views differ by at most 0.07 % (100k) and 0.49 % (1M). Almost nothing saved from outside, and holes once the eye is
+  inside (it sees balls no outside view reaches).
+- **b: near balls with no depth of their own, so the GPU's early rejection works.** b1 the flat front (`mv.z += r`, no
+  `gl_FragDepth`), b2 an 80-triangle mesh. Shaded fragments as a share of before, crowds bed 100k: b1 19.7 % outside, 10.2
+  close, 7.7 edge, 7.2 inside; b2 18.9, 10.8, 7.8, 8.4. Pixels differing, crowds bed 100k: b1 12.104, 56.930, 33.938 %; b2
+  6.039, 27.765, 22.337 %. ppicell: shaded about 30, 22 and 33 %; pixels differing b1 7.369, 72.850, 74.328 %, b2 4.485,
+  56.417, 68.040 %. 1M: b1 shaded 5 to 5.5 % at the edge and inside, pixels differing 48.075 and 50.153 % (b2 27.909 inside).
+  The protein starter has no near balls: nothing. **The biggest saving and the only visible one**: with b1 touching balls
+  overlap as flat stickers in centre order and the joins pop close up; b2 keeps the true intersections but a big ball near
+  the eye is faceted.
+- **c: occlusion culling with a depth pyramid** (WebGL 2, cellVIEW's way: draw occluders, build a max pyramid, drop each
+  ball whose nearest depth lies behind the pyramid under its screen rectangle). Conservative, so **0.000 % of pixels differ**
+  at a still eye (0.001 to 0.002 % in some moved-eye and far views: depth ties after a change of draw order). With last
+  frame's visible balls as the occluders, crowds bed 100k: balls drawn 34 % outside, 12.5 close, 1.9 edge, 0.1 inside; shaded
+  52, 27, 16, 12 %, plus the occluder pass 28.5, 16, 10, 10 %; with the eye moving 1 degree a frame shaded 67, 41, 35, 15 %.
+  The pre-pass form (every ball flat at its centre depth, no last frame, so it does not worsen when the eye moves, `cp`):
+  shaded 53.6 + 19.6 % outside, 27.7 + 10.2 close, 16.5 + 7.7 edge, 14 + 8.6 inside; ppicell 45.6 + 29.9, 44.7 + 29.7, 23.8 +
+  22.2, 39.7 + 32.0. 1M outside: points fall to 19 % but fragments 71.7 % plus 71.7 % for the pass, no gain from outside. The
+  protein starter: little (balls drawn 78.9, 25.3, 14.5 %). At 1/2 and 1/8 pyramid resolution nothing is culled from
+  outside (shrunk occluders leave gaps like a sieve), 1/8 still works at the edge and inside; the crowds bed's own 4-a-side
+  cells cull none from outside, a 16-a-side grid 22.6k balls.
+
+**The reading** (`read.json`): Mesoscale Explorer and Mol* cull per cell on the CPU (a two-level grid of bounding spheres,
+frustum, distance level and a depth pyramid read back from the GPU with a fence, lagging up to ten frames), never per sphere,
+and **Mol* turns the depth-pyramid culling off in a headset** (`setXRProps`), keeping frustum and level culling; its
+default impostors write their own depth too, and only the "flat disc" preset keeps early rejection. Neither paper reports
+headset frame rates, so there is no headset-proven occlusion culling to copy. (Read as full-text XML and the compiled source;
+the printed pages are not confirmed.)
+
+**The review's two medium caveats** (the other four findings were low: cut a's shares are lower bounds and not converged at
+100k and ppicell, the hidden shares hold for this one resolution, the protein starter's headline is in molecules in the
+report and balls on its sheet, the model's before and after are not strictly comparable):
+
+1. The shading model counts fragments, not time. For c it leaves out the vertex work of drawing every ball twice, the pyramid
+   build and drawing the pre-pass into a depth texture of its own mid-frame, which on a tiling GPU (a Quest) forces a tile
+   store and a new pass per eye. So c's 73, 38, 24 and 23 % (pre-pass included) are fragment counts, not milliseconds, and the
+   planned headset A/B covers only cut b (`__crowdsDev.depth: 'off'`), not c's pre-pass: c should not be built on the model
+   alone.
+2. The edge and inside views are the tool's own constructions at 32 degrees across one 1280 x 800 eye. A Quest eye is about
+   100 degrees and about 2 million pixels, twice; `gapEye` picks the most open spot, which favours a low drawn count. So
+   "93 to 99.9 % hidden at the edge and inside" and c's 1.9 % and 0.1 % drawn there belong to a narrow, open view; a wide
+   view would show more balls and more overdraw.
+
+**What the owner was shown, and asked for next.** Four contact sheets (crowds 100k, crowds 1M, ppicell, the protein
+starter: each crowd's before and the cuts, from outside, the edge and inside, with balls drawn and pixels differing on
+every picture), and the cuts' effect told in words: a is not worth it, c is exact, b1 is visibly flat, b2 faceted. The
+owner's word (9 December): "minimal visual difference is ok, show me the images and i decide", and then, having seen the
+sheets, asked for "an interactive scene with sliders/buttons where i can watch it inside the quest and decide and then you
+get my decisions directly and we also see the performance directly". That scene, a Draw lab scene *Hidden balls* with every
+cut switchable, a blink, a size control, live frame and GPU times, a measure-every-cut button and the choice sent back, is
+being built (workflow `wf_1d032d7b-ac9`, branch `hb-scene`); **no result yet**, and nothing of it has run on a headset.
