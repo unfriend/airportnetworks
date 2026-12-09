@@ -1,16 +1,15 @@
 {
-  "version": "networks-v344",
+  "version": "networks-v345",
   "date": "2026-12-09",
   "new": [
-    "For people who write stories: both story templates now keep their narration's timing in the timeline file from the start, on the story's own clock until a voice is recorded, and the build refuses a narration whose end no longer meets the last chapter's end, printing the line to write.",
-    "The voice tools read a panel line timed by the timeline at its own moment, not at its chapter's start, so a new story's synthetic voice is laid out right.",
-    "The studio's Voice lane shows only once a voice is laid out, and it finds the words of lines a helper writes."
+    "For the headset bench: a plan with several headsets in one room now runs its studio part on real headsets too. When the studio's Edit button is below the fold of its panel, the bench scrolls the panel to it as a person would.",
+    "The plan opens the relay's own studio scene, and the bench says at once, before it posts, when the relay has no scene of that name.",
+    "A group report shows the refresh rate each headset ran at during the job, not the rate it idled at before."
   ],
   "test": [
-    "The framework's tests: the timeline (88 checks), the studio's timing and the bake end to end (85), a new story from the template (75), the groups (132), the package check.",
-    "A scratch story from the template voiced end to end with the synthetic voice: 9 sync pairs written, the voice check's 14 checks passed. The recording is unheard."
+    "The bench's software test of several headsets together, now with the room's limited menu and fifteen scenes on the relay as on the test relay: 20 checks. The relay's group checks (61) and the bench tool's checks (157)."
   ],
   "untested": [
-    "The Voice lane on a page with a voiced story made from a template."
+    "The studio part of the multi-headset plan on real headsets: it runs next on two Quest 3."
   ]
 }

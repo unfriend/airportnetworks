@@ -1,0 +1,15 @@
+{
+  "version": "networks-v345",
+  "date": "2026-12-09",
+  "new": [
+    "For the headset bench: a plan with several headsets in one room now runs its studio part on real headsets too. When the studio's Edit button is below the fold of its panel, the bench scrolls the panel to it as a person would.",
+    "The plan opens the relay's own studio scene, and the bench says at once, before it posts, when the relay has no scene of that name.",
+    "A group report shows the refresh rate each headset ran at during the job, not the rate it idled at before."
+  ],
+  "test": [
+    "The bench's software test of several headsets together, now with the room's limited menu and fifteen scenes on the relay as on the test relay: 20 checks. The relay's group checks (61) and the bench tool's checks (157)."
+  ],
+  "untested": [
+    "The studio part of the multi-headset plan on real headsets: it runs next on two Quest 3."
+  ]
+}

@@ -10,7 +10,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## Where things stand
 
-- `dev` is **networks-v344** (`FORMAT` `networks-75`) since 00:14 on 9 December; `main` stays at **v331** for the event on 14 December until the
+- `dev` is **networks-v345** (`FORMAT` `networks-75`, shell 345) since 01:21 on 9 December; `main` stays at **v331** for the event on 14 December until the
   owner says. Everything committed on `dev` is pushed.
 - This evening's releases:
   - v335: the data network's look, several headsets over adb, `//#extend`.
@@ -51,7 +51,7 @@ builder starts its prompt again over the worktree as it was left: its uncommitte
 
 | work | run, script | worktree, branch | state at 01:19 | after it |
 |---|---|---|---|---|
-| the two faults of the first two-headset run (row L4) | `wf_cf3cb7c8-5be`, `fix-the-multi-headset-plan-after-its-first-real-run-...js` | `.claude/worktrees/fix-l4`, `fix-l4` | build and review-round commits in (last `f01adaa2`): nearly done | merge, release (`bench.js` is a shell module), `bench.mjs run together --hs q3x,q3u`, then on all four |
+| the two faults of the first two-headset run (row L4) | `wf_cf3cb7c8-5be`, `fix-the-multi-headset-plan-after-its-first-real-run-...js` | `.claude/worktrees/fix-l4`, `fix-l4` | **done, merged, v345** | merge, release (`bench.js` is a shell module), `bench.mjs run together --hs q3x,q3u`, then on all four |
 | the network story starter with real spheres (row V3) | `wf_44c4f2e7-031`, `network-story-starter-with-real-spheres-...js` | `.claude/worktrees/nv-v3`, `nv-v3` | builder at work, 13 files uncommitted | review and fix round, merge (floor 346 renumbered to the release), release, its bench plan on q3x |
 | the bench's fixed view fixes the studio's floor (row V1c) | `wf_25b93af3-e69`, `bench-fixed-view-fixes-studio-floor-...js` | `.claude/worktrees/bench-floor`, `bench-floor` | builder's commit `8a2a23d2` in; review next | merge, release, the studio baselines again on q3x (`memes`, `datanet`, `memes-top`) |
 | the single-frame hitches traced and fixed (row M2b) | `wf_ce562083-ed6`, `hitches-traced-and-fixed-...js` | `.claude/worktrees/m2b-hitches`, `m2b-hitches` | tracing on q3u (notes and reports in the scratchpad's `m2b/`) | builder, review, fix; one A/B round each on q3x |
@@ -225,3 +225,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - 01:06: logbook posts for parts 32, 34, 35 and 36 in, with three charts (part 33 had its post at 00:22). The aimed check of
   Network theory's controls started (run `wf_9c54cebc-336`: an Opus agent finds the closures slider and steps on the
   headset panel, aims rays at them on q3x, reads `closeK` before and after; a Sonnet agent verifies; changes no file).
+- 01:21: **v345 released**: the two-headset run's faults fixed (run `wf_cf3cb7c8-5be`, three agents, 0.47M tokens). The
+  studio's Edit row was below the fold of its Scene pane with the test relay's 15 scenes (a button is pressable only where
+  it shows whole), not the room's limited menu; `edit on` now scrolls the pane to it. The plan's scene `test` is not on the
+  relay: it opens the relay's `bliss-xp`, and `bench.mjs run` says before posting when a scene is missing. The device
+  column shows the rate a headset ran at in the job. Software test with the limited menu and 15 scenes: 20 of 20. Next:
+  `run together --hs q3x,q3u` once both run shell 345, then on all four.
