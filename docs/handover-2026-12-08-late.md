@@ -607,3 +607,9 @@ b2 rejected, c costs more than it saves outside and helps only at the 100k's edg
 cell, a the largest saving on the 1M (inside 18.6 to 10.0 ms) but its inside picture there is unverified. Numbers in the plan's
 HB row. The owner's look decides a against b1 (or both); a combined a+b1 cut is not in the scene yet. Raw files
 `scratchpad/hbbench/`. Running: the zoom warm-up checked on both Quest 3s (`wf_92b9ac55-7b9`; no push while its overlay is up).
+
+**20:05.** The owner: "all good, i might only be able to look at it myself tomorrow". So HB's choice comes tomorrow (10
+December). Started meanwhile, in order: S5, data and sources as a standard (workflow `wf_00636efe-3bc`, branch `std-data`,
+floor 359: read, one Opus builder, three reviewers, fix, verify; about 1.5M estimated), and a combined a+b1 cut in the
+hidden-balls scene for the owner's look (workflow `wf_66ee347f-375`, branch `hb-combo`, a package change). Still running: the
+zoom warm-up on both Quest 3s (`wf_92b9ac55-7b9`). AD last, after HB's build. `main` stays at v331; ask around 12 December.
