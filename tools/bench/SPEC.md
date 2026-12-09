@@ -3882,8 +3882,14 @@ and beside it the names behind the labels (`<job id>.systrace-names.txt`, the re
 counts; *the raw trace and the names behind the labels are kept on the owner's computer*), so the lists can grow by hand
 from a real run. Since 40.1 (the owner, 9 December 2026, multiple choice: "All, --fix too"; q3u: "q3u too") the same raw
 text and names file also go to the relay after every system trace, on every headset, q3u included, compressed and behind
-the password, kept 7 days: **the raw upload carries every process and thread name, by the owner's choice**; the reduced
-record (the step's `out`, `show`, the listing) still names only what the fixed lists above name. A job whose id is not a bench
+the password, kept 7 days: **the raw upload carries every process and thread name, by the owner's choice**, and with them
+whatever else the kernel's trace buffer held during the capture: thermal zones and CPU clocks by name, and any text a program
+on the headset wrote into the trace's marker file (atrace's `tracing_mark_write` and `print` lines; with the four kernel
+categories traced, `SYS_CATS`, apps' own markers are not switched on, so these are rare: the helper's clock marker and
+programs that write the file themselves). The Wi-Fi network's name the helper last read is replaced by `<wifi>` in the copy
+sent (40.4). The owner's word covers the names; that the raw text also holds such marker text is said here, in 40.4 and in
+the helper's line, for the owner to confirm. The reduced record (the step's `out`, `show`, the listing) still names only what
+the fixed lists above name. A job whose id is not a bench
 job's (`JOB_ID`: `^\d{8}-\d{6}-[a-z0-9]{4}$`) is left alone before anything runs, so no id goes into a file name unchecked
 (*A job whose id is not a bench job id was left alone (nothing run, nothing written).*).
 
@@ -3895,7 +3901,7 @@ windows around the three longest frames, the heat, the D sleeps and the notes (`
 *the figures 0 to 4987.2 ms of 9964.1 (CPU 3's buffer filled)*), the GPU's files read, each CPU's events with their first and last ms, the
 events by kind and the buffer's entries held and written.
 
-**38.6 Tests.** `node tools/bench/adb/test.mjs --only systrace` (51 checks since 40.5): the made-up trace (two clusters of four CPUs, the renderer
+**38.6 Tests.** `node tools/bench/adb/test.mjs --only systrace` (53 checks since 40.5's review round): the made-up trace (two clusters of four CPUs, the renderer
 waking every 11.1 ms, one 50 ms frame while an app's thread holds its CPU with a direct reclaim and the GPU busier, a D
 sleep, 12 events lost, an app's mark with a secret and a path) reduced: its labels, frames, the long frame's figures, the
 windows, the clock, under 120 KB, nothing of the app, the mark or the path; the same without `ps` or policies; `gpubusy`'s
@@ -4076,7 +4082,7 @@ same check on one headset or all (`bench.mjs send preflight [fix=true] --to adb 
 headsets on 9 December 2026** for the volume (above); the other commands are AOSP's; a Quest build that answers neither
 volume command, or prints neither format, gives *unknown*, not counted.
 
-**39.6 Tests.** `node tools/bench/adb/test.mjs --only care` (26 checks since 40.5): the readers on Android 12's and 10's outputs, the
+**39.6 Tests.** `node tools/bench/adb/test.mjs --only care` (29 checks since 40.5's review round): the readers on Android 12's and 10's outputs, the
 numbers to the relay with no name (`heat` and `soc` apart, the HOT rule: 9 December's readings at status 0 and 1, up to
 64 C and 87 C, shown and never flagged, status 2 flagged whatever the readings), `check`'s lines, its flags and a build without the override, an Android 10 build's
 `dumpsys wifi`; a long `watch` over Wi-Fi: the override read back, each ask carrying `front=page` and `prox=close`, never a
@@ -4114,37 +4120,57 @@ text and the names behind its labels (38.4's names file), each gzip-compressed, 
   the step `<i>` that adb job's own `systrace` step, the part `raw` or `names`; else 404 (*no such job*, *not a system trace
   step of this job*). The file's name is the relay's own (`systrace-<i>.txt.gz`, `systrace-<i>-names.txt.gz`,
   `sysrawName` in `relay/bench.mjs`), never the request's. 415 unless `application/gzip`, 409 unless the job is running,
-  413 over the limit (`binBody`), 400 when the body is not gzip (`isGzip`: the magic and the method). The answer: `{ ok,
-  bytes, days: 7 }`. Log line: the job's id, the step, the part and its bytes; never a name or a line of the text.
+  413 over the limit (`binBody`), 400 when the body is not gzip (`isGzip`: the magic and the method), 413 when it alone is
+  over the relay's whole total (said with the total). Then the body is **unpacked once and counted before it is kept**
+  (`gzipCheck`, the text let go as it comes): 400 *it is not whole gzip* (cut short, a bad CRC or length in its trailer,
+  bytes after it), 413 *it unpacks to more than 1 GB of text* (the names: *64 MB*), so a small body that would unpack to
+  tens of GB is never kept for anyone to fetch. The answer: `{ ok, bytes, days: 7 }`. Log line: the job's id, the step, the
+  part and its bytes; never a name or a line of the text.
 - Limits (`MAX_SYSRAW`, `MAX_SYSNAMES`, `SYSRAW_ALL`, `KEEP_SYSRAW`; the helper's `SYSRAW_MAX` and `SYSNAMES_MAX` are the same
   numbers and its test compares them): **48 MB compressed for the text**, since a 10 s trace is tens of MB of text and a
   30 s one at atrace's largest buffer (96 MB) about 2 million lines, about 30 MB compressed, so 48 MB leaves room; 4 MB for
   the names; **512 MB in all**, kept apart from the jobs' own bytes (`MAX_BYTES`), the oldest going first when a new one
   would pass it (`sysrawPrune`, before the write, never counting the one being written over); **7 days**, then the sweep
-  (every minute) deletes it. The job record lists them (`sysraw: [{ i, part, bytes, at }]`); a job deleted (14 days, or by
-  the jobs' own limits) takes its files with it.
+  (every minute) deletes it, and a read past them is refused even before the sweep has run. What each may unpack to
+  (`MAX_SYSTEXT`, `MAX_SYSNAMESTEXT`): **1 GB of text**, since that 30 s trace is about 250 MB of text and 1 GB leaves four
+  times the room, and **64 MB of names** (a few thousand threads' names are well under 1 MB). A relay that keeps no notes (a
+  test's) holds them in memory: **64 MB in all** there (`SYSRAW_MEM`); `BENCH_SYSRAW_ALL` (bytes) lowers the total, and
+  only the tests set it. The job record lists them (`sysraw: [{ i, part, bytes, at }]`): the entry is written before the
+  file and taken back when the file's write fails, and deleted after the file, so no file is ever kept that no entry counts
+  (the total and the 7 days hold for every file); a job deleted (14 days, or by the jobs' own limits) takes its files with
+  it.
 - `GET` the same paths gives the file as it was sent (`application/gzip`), or 404 *no raw trace of that step here (the
   helper sends it as the step ends; kept 7 days)*.
 - The helper (`gzPack` in `adb.mjs`): the reducer's lines compressed as they come, in the order `--keep-traces` writes them
-  (the sampler's lines too), so nothing whole is held in memory; past 48 MB compressed what came is let go at once and the
-  step says *The raw system trace was over 48.0 MB compressed (the relay's limit): not sent to the relay.* Before the
-  upload a progress word (*systrace: sending the raw trace*) keeps the relay from expiring the job during a long send; the
-  upload waits up to 5 minutes. Sent: *The raw system trace went to the relay (N MB compressed, its names beside it; kept
-  7 days): node tools/bench/bench.mjs systrace-raw <id> --step <i> --out <folder>.*; the step's `out.raw` is `{ sent:
-  true, bytes, names }` or `{ sent: false, why }` in fixed words (over the limit, the password, the job had ended, an older
-  relay, not reached), and its notes say so. **An older relay** (404 *no such endpoint*, or 405) is said once a helper's
+  (the sampler's lines too), handed to zlib about 64 KB at a time (one write a line left zlib's queue 88 s to drain for two
+  million lines, and 555 MB held; in batches it drains at once), so nothing whole is held in memory; past 48 MB compressed
+  what came is let go at once and the step says *The raw system trace was over 48.0 MB compressed (the relay's limit): not
+  sent to the relay.* The relay expires a running job after its limit and a minute with no word, so a progress word goes
+  before the last of the compression (*systrace: packing the raw trace*) and again before each upload (*systrace: sending
+  the names behind the labels*, *systrace: sending the raw trace*); the names (at most 4 MB) go first, so they are kept even
+  when the raw text is over the limit or cut; each upload waits up to 5 minutes. Sent: *The raw system trace went to the
+  relay (N MB compressed, its names beside it; kept 7 days; it names every process and thread and holds any text a program
+  wrote into the trace): node tools/bench/bench.mjs systrace-raw <id> --step <i> --out <folder>.*; the step's `out.raw` is
+  `{ sent: true, bytes, names }` or `{ sent: false, why, names }` in fixed words (over the limit, the password, the job had
+  ended, an older relay, not reached; `names` the names file's bytes when it went), and its notes say so. **An older
+  relay** (404 *no such endpoint*, or 405) is said once a helper's
   run (*The relay <origin> takes no raw system traces yet (an older relay): none reaches it until it is updated (said
   once).*), with where the trace is kept: `--keep-traces <dir>` keeps it as before (38.4, unchanged), else the line names
   that switch. A refused upload never fails the step.
 - `node tools/bench/bench.mjs systrace-raw <job id> [--step <i>] --out <folder>` fetches each systrace step's parts (or the
   one step named) and unpacks them into `<folder>/<id>-<i>.systrace.txt` and `<id>-<i>.systrace-names.txt` (streamed:
   a 30 MB trace never whole in memory); a step without one says why (*not sent: ...*, *sent, no longer kept*, *the job is
-  still running*, *a helper before SPEC 40*), exit 1 when nothing was written. It ends with *They name every process and
-  thread on the headset: keep them on this computer, never commit or share them.* `--out` is required.
+  still running*, *a helper before SPEC 40*), exit 1 when nothing was written. The id is checked against the relay's shape
+  before anything is asked, the files are named from it alone, and an answer for another job is refused; each part is
+  unpacked with its text counted (`gunzipTo` in `tools/bench/cmd/lib.mjs`, the relay's own limits: 1 GB, 64 MB): past
+  them, or cut short, it stops and the file is deleted, whatever a relay sends. It ends with *They name every process and
+  thread on the headset and hold any text a program wrote into the trace: keep them on this computer, never commit or
+  share them.* `--out` is required.
 - `bench.mjs show` of the job adds, under the system trace's tables, *Raw trace at the relay: 9.8 MB compressed, the names
   behind its labels beside it (0.1 MB), kept until 2026-12-16 15:30 UTC: node tools/bench/bench.mjs systrace-raw <id> --step
-  <i> --out <folder> (it names every process and thread: keep it on your own computer).*, or why it is not there
-  (`sysrawLine` in `tools/bench/cmd/show.mjs`).
+  <i> --out <folder> (it names every process and thread, and holds any text a program wrote into the trace: keep it on your
+  own computer).*, or why it is not there (with the names file where only it went; `sysrawLine` in
+  `tools/bench/cmd/show.mjs`).
 
 **40.2 Preflight's table at the relay.** `fleet preflight` (39.5), with or without `--fix`, posts its table after printing
 it (`pfRelayRow`, `pfSend` in `fleet.mjs`): to `--relay`, else `NOTES_RELAY`, else the site's origin, with `NOTES_TOKEN`
@@ -4156,10 +4182,16 @@ bench, not reached), and the command's exit code is preflight's own either way (
   name, at, fix, how, job?, dnd, vol, timeout, saver, camera, prox, browser, guardian, wifi, problems, fixed, refused,
   unknown }`. `name` a helper's name (a letter, then up to 15 letters, digits or `-`) or a page's id; `how` `fleet` (the
   owner's computer) or `job` (40.3, with that job's id); each cell `{ ok: true, false or null, say }`, `say` at most 80
-  characters of letters, digits, spaces and `. , : % ( ) / + ? - _` (the helper turns any other character into `?`); the
-  Wi-Fi only `{ ok, on, connected, rssi, same }`, numbers and true or false, **never the network's name or a password**
-  (there is no string field for it); `problems`, `fixed`, `refused` and `unknown` lists of the cells' keys. Unknown fields
-  are left out, a bad value is a 400 naming it. Log line: the count of rows.
+  characters of letters, digits, spaces and `. , : % ( ) / + ? - _` (the helper turns any other character into `?`; else
+  400), and of **its cell's own form** (`PF_FORM`, as `pfRead` writes it: Do Not Disturb and battery saver *ON*, *off* or
+  *unknown*; the volume *[MUTED, ]n/m (p %[, LOW|, LOUD])*; the timeout *n min* or *n s (SHORT)*; the camera the permission
+  names *CAMERA*, *HEADSET_CAMERA*, *USE_SCENE*, each with * NOT granted* where so, or *not asked for*; the override *held*,
+  *not reported* or a state in capitals with *(not held)*; the browser a version of digits and dots, *?* or *NOT installed*;
+  the guardian *on*, *paused* or *not reported*); a text of another form is kept as *?*, its `ok` kept. So the relay keeps
+  no free text in any cell, whoever posts it: what it checks is the shape and these forms; which words go in is the
+  helper's. The Wi-Fi only `{ ok, on, connected, rssi, same }`, numbers and true or false, **never the network's name or a
+  password** (there is no string field for it); `problems`, `fixed`, `refused` and `unknown` lists of the cells' keys.
+  Unknown fields are left out, a bad value is a 400 naming it. Log line: the count of rows.
 - The relay keeps the newest row of each headset (`mergePreflight`), each 14 days, at most 32, in one file beside the jobs
   (`preflight/last.json`, through the bench's store, so R2 where the bench is on R2); `GET /api/bench/preflight` gives `{
   now, rows }`, newest first.
@@ -4170,8 +4202,12 @@ bench, not reached), and the command's exit code is preflight's own either way (
   Exit 0 every headset ready, 5 a problem left, 3 none kept, 2 an older relay.
 
 **40.3 Preflight from the cloud.** `node tools/bench/bench.mjs send preflight [fix=true] --to adb --hs <name|id|all>`: an
-adb job of one step `{ cmd: 'preflight', fix? }` (`ADB_CMDS.preflight: ['fix']`, `fix` true or false) for each headset
-named, `--hs all` every Quest's helper listening beside a bench page (`--hs all` is taken by this command only). The
+adb job of one step `{ cmd: 'preflight', fix?, name? }` (`ADB_CMDS.preflight: ['fix', 'name']`, `fix` true or false, `name`
+a helper's name: the one the relay lists for that headset's helper, which `bench.mjs` adds) for each headset named, `--hs
+all` every Quest's helper listening beside a bench page (`--hs all` is taken by this command only). The row goes by the
+helper's `--name`, else the step's `name`, else the name `fleet add` gave the headset (`adb.json`'s fleet, by its serial
+number), else its page's id (`pfName`), so a helper started by hand without `--name` keeps a fleet headset's row under its
+fleet name, not beside it under the page's id. The
 helper (`preflightStep` in `adb.mjs`) reads the same settings as `fleet preflight` for its own headset and, with
 `fix=true`, makes the same fixes as `--fix` (Do Not Disturb off, the screen timeout, battery saver, the proximity override,
 the camera permission; **the volume read only**, 39.5); one headset alone compares no Wi-Fi network (`same` is null) and
@@ -4179,8 +4215,13 @@ no browser version. Its row goes to the relay (`how: 'job'`, the job's id) and i
 relay took it). **Refused while a measuring job runs on that headset**, since a fix mid-measurement would change what it
 measures: `bench.mjs` leaves out a headset whose page runs a job (*Not sent to q3x: its page runs job <id> (a measuring
 job: preflight waits until it has ended; send it again then).*; none left: *Nothing sent: every headset named runs a
-job.*, exit 1), and the helper refuses again on its own side (a page job seen within 15 s, or the relay's word on its
-page) with the same words, so a job queued just before a page job starts still does nothing. Refused on a phone's
+job.*, exit 1), and the helper refuses again on its own side (`pfBusy`: its page's job seen within 15 s, another job of its
+own, or any job but this one the relay lists as running for its headset, `GET /api/bench/jobs?state=running`) with the same
+words, so a job queued just before a page job starts still does nothing. A relay that cannot say (no answer, or not 200)
+counts as busy: *the relay could not say whether a measuring job runs on this headset (...): preflight waits (send it
+again)*, nothing read or written. With `fix=true` it asks again before each setting's fix (`pfOne`'s guard), so a job
+taken while the settings were read stops the fixes there (*...; stopped before dnd's fix*, the ones made before it said).
+Refused on a phone's
 helper, and for a helper that knows neither its name nor its page's id. Without `--no-wait` it waits for every job and
 prints the rows as `bench.mjs preflight` does, then a line for any job that failed: exit 0 every headset ready, 5 a
 problem left, 1 a job failed or a headset was left out. The job's limit is 180 s.
@@ -4188,10 +4229,19 @@ problem left, 1 a job failed or a headset was left out. The job's limit is 180 s
 **40.4 Privacy.** The rule of 38.4 changes by the owner's choice (9 December 2026, multiple choice: "All, --fix too";
 q3u: "q3u too"): **the reduced record keeps names only from the fixed lists; the raw upload carries every name** (every
 process, thread, app and thermal zone the trace saw, on every headset, q3u included), behind the password, kept 7 days,
-fetched only by `systrace-raw` into a folder of one's own and never committed. Preflight's table carries no network's
-name and no password (40.2: no field can hold one). The relay's log names jobs, steps, parts, bytes and counts only.
+fetched only by `systrace-raw` into a folder of one's own and never committed. **The raw text holds more than names**:
+every line the kernel's trace buffer held during the capture, which includes any text a program on the headset wrote into
+the trace's marker file (`tracing_mark_write`, `print`). The categories traced are the kernel's four (`SYS_CATS`: `sched`,
+`freq`, `thermal`, `memreclaim`): no app category and no Wi-Fi category is switched on, so apps' own trace sections are not
+written and such lines are rare (the helper's clock marker, programs that write the file themselves). The Wi-Fi network's
+name the helper last read (fleet care, once a minute) is replaced by `<wifi>` wherever it stands as a whole word in the copy
+sent (`ssidHide`; a name of fewer than 3 characters is left, as it would match ordinary text); the copy `--keep-traces`
+keeps on the owner's computer is left whole. The owner's word covers the names; the marker text is said here, in 38.4, in
+the helper's line and in `systrace-raw`'s, for the owner to confirm (open). Preflight's table carries no network's name
+and no password (40.2: no field can hold one, and no cell keeps a text of another form than its own). The relay's log
+names jobs, steps, parts, bytes and counts only.
 
-**40.5 Tests.** `node relay/test.mjs --bench` (566 checks at the time): the limits as above and the helper's equal; the
+**40.5 Tests.** `node relay/test.mjs --bench` (575 checks after the review round): the limits as above and the helper's equal; the
 prune (the oldest past 7 days, then the oldest past the total, the one being written over never chosen); the merge (newest
 a headset, 14 days, at most 32); each refusal of the raw path (no password 401, a bad or unknown id, a step that is not the
 job's systrace step or a page job's, a path in the id or the part, a wrong type 415, a job queued or ended 409, a names
@@ -4199,13 +4249,24 @@ file over 4 MB 413, not gzip 400), a write and its read byte for byte, the recor
 first, still read after the job ended, an eight-day-old one swept after a restart (its job kept); preflight's refusals (no
 password, no rows, a bad name, a string in the Wi-Fi, a signal past 0 dBm, a cell's text with quotes, a problem that is no
 key, `how` neither word, a job that is a path), a network's name given anyway left out, one row a headset newest first,
-kept over a restart and never listed as a job; the preflight step's field (`fix` true or false, no other, adb only); the
-log never naming a process, a network or a cell. `node tools/bench/adb/test.mjs --only systrace` (51): the upload equal to the files
-`--keep-traces` keeps (text and names), `gzPack` over its limit, an older relay said once and the step still done; `--only
-care` (26): the preflight step read only (no write command run, the row at the relay), with `fix=true` (the fixes made, no
-volume `--set`), refused while a page job runs, `preflightMd`; `--only fleet` (39): `fleet preflight`'s table at the relay
+kept over a restart and never listed as a job; the preflight step's field (`fix` true or false, `name` a helper's name, no
+other, adb only); the log never naming a process, a network or a cell. The review round added: a cell of another form than
+its own kept as *?*; `gzipCheck` (whole, cut short, past its limit, bytes after it); through the endpoint a gzip cut short
+(400) and a names file of about 65 KB that unpacks past 64 MB (413), neither kept nor listed; on a relay that keeps no
+notes, its total lowered by `BENCH_SYSRAW_ALL`, a body over 48 MB (413 or cut), one past the whole total (413, said), and
+three traces where the third lets the first job's go (its entry gone, the log saying it); an eight-day-old trace refused
+before the first sweep after a restart. `node tools/bench/adb/test.mjs --only systrace` (53): the names, then the raw
+text at the relay, each after its progress word, equal to the files `--keep-traces` keeps (the Wi-Fi network's name as
+`<wifi>` in the copy sent, whole in the copy kept), `gzPack` over its limit and 300,000 lines in batches in order,
+`ssidHide` (a whole word only), an older relay said once and the step still done; `--only care` (29): the preflight step
+read only (no write command run, the row at the relay), with `fix=true` (the fixes made, no volume `--set`), the row by
+the cloud's name and by the fleet name, refused while the relay lists a page job running on the headset, refused when the
+relay cannot say (nothing read), the fixes stopped when a job is taken while the settings are read, `preflightMd`;
+`--only fleet` (39): `fleet preflight`'s table at the relay
 (no network's name, the fixes by key), the volume only read (*five problems left after --fix*), an older relay said and
-nothing else changed. `node tools/bench/test-tool.mjs` (185): `preflight`, `send preflight` (one headset, `fix=true`, the
-refusals, `--hs all` with one headset busy and `--hs` that headset alone, the wait and its table, `show` of the job),
-`systrace-raw` (`--out` required, a step that is no systrace refused, both files unpacked byte for byte), `show`'s raw
-line (never a name from the files) and an older relay's line.
+nothing else changed. `node tools/bench/test-tool.mjs` (187): the usage text naming `preflight`, `send preflight` and
+`systrace-raw`; `preflight`, `send preflight` (one headset with its listed name in the step, `fix=true`, the refusals,
+`--hs all` with one headset busy and `--hs` that headset alone, the wait and its table, `show` of the job), `systrace-raw`
+(`--out` required, an id of another shape refused before anything is asked, a step that is no systrace refused, both
+files unpacked byte for byte, `gunzipTo` past its limit or cut short deleting the file), `show`'s raw line (never a name
+from the files) and an older relay's line.

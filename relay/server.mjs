@@ -46,7 +46,8 @@ import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HEL
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
   benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, HELPER_NAME as BENCH_NAME, parseCare as benchCare, MAIN_HOSTS, parseBenchRoom, lost as benchLost, LOST_WHY as BENCH_LOST_WHY,
   LOST_MS as BENCH_LOST_MS, GID as BENCH_GID, GROUP_MAX, MAX_LOOK, parseGroup, parseArrive,
-  MAX_SYSRAW, MAX_SYSNAMES, KEEP_SYSRAW, sysrawName, isGzip, sysrawPrune, parsePreflight, mergePreflight, MAX_PREFLIGHT, PREFLIGHT_ID, PREFLIGHT_FILE } from './bench.mjs';
+  MAX_SYSRAW, MAX_SYSNAMES, KEEP_SYSRAW, sysrawName, isGzip, sysrawPrune, parsePreflight, mergePreflight, MAX_PREFLIGHT, PREFLIGHT_ID, PREFLIGHT_FILE,
+  SYSRAW_ALL, SYSRAW_MEM, MAX_SYSTEXT, MAX_SYSNAMESTEXT, gzipCheck } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
@@ -3498,7 +3499,7 @@ async function benchSweep() {
   // (ended jobs past their fortnight, or past the jobs' bytes, are deleted with their pictures)
   await benchDrop(benchPrune(await BENCH.list(), now).ids);
   // (SPEC 40.1: the raw system traces past their 7 days, or past their own bytes, deleted; looked at once a minute)
-  if (now - (BH.sysAt || 0) > 60000) { BH.sysAt = now; await benchOne(async () => sysrawDrop(sysrawPrune(await BENCH.list(), Date.now()))); }
+  if (now - (BH.sysAt || 0) > 60000) { BH.sysAt = now; await benchOne(async () => sysrawDrop(sysrawPrune(await BENCH.list(), Date.now(), 0, null, SYSRAW_CAP))); }
   for (const r of await BENCH.list()) {
     let why = '';
     if (r.state === 'queued' && now - r.at > r.ttl * 1000) why = `not taken within ${r.ttl} s`;
@@ -3776,7 +3777,12 @@ async function benchGroups(req, res, url, no) {
 // by the helper while that job runs, read by the cloud (bench.mjs systrace-raw). Kept apart from the jobs' bytes: at most
 // SYSRAW_ALL in all, the oldest going first, and KEEP_SYSRAW (the sweep's sysrawDrop). The path's id, step and part are each
 // checked before anything is read: the id a job's (NOTE_ID) that the relay holds, the step that job's own systrace step, the
-// part raw or names; the file's name is the relay's own (sysrawName), never the request's
+// part raw or names; the file's name is the relay's own (sysrawName), never the request's. The body is unpacked once and counted
+// before it is kept (gzipCheck: whole, and at most MAX_SYSTEXT or MAX_SYSNAMESTEXT of text). A relay that keeps no notes holds
+// them in memory, SYSRAW_MEM in all (BENCH_SYSRAW_ALL, in bytes, lowers the total: only the tests set it). The record names a
+// file before it is written and after it is deleted (a put that fails takes its entry back), so no file is ever kept that no
+// record counts
+const SYSRAW_CAP = Math.min(NOTES ? SYSRAW_ALL : SYSRAW_MEM, +process.env.BENCH_SYSRAW_ALL > 0 ? +process.env.BENCH_SYSRAW_ALL : Infinity);
 async function sysrawDrop(list) {
   for (const e of list) {
     await BENCH.dropFile(e.id, sysrawName(e.i, e.part));
@@ -3793,7 +3799,8 @@ async function benchSysraw(req, res, m, no) {
     if (rec.to !== 'adb' || !Array.isArray(rec.steps) || !(i < rec.steps.length) || !rec.steps[i] || rec.steps[i].cmd !== 'systrace') return no(404, 'not a system trace step of this job');
     const name = sysrawName(i, part);
     if (req.method === 'GET') {
-      const e = (Array.isArray(rec.sysraw) ? rec.sysraw : []).find(x => x.i === i && x.part === part), buf = e ? await BENCH.getFile(id, name) : null;
+      // (past its 7 days it is no longer read, though the sweep, once a minute, may not have deleted it yet)
+      const e = (Array.isArray(rec.sysraw) ? rec.sysraw : []).find(x => x.i === i && x.part === part && Date.now() - (+x.at || 0) <= KEEP_SYSRAW), buf = e ? await BENCH.getFile(id, name) : null;
       if (!buf) return no(404, `no raw trace ${part === 'names' ? 'names file ' : ''}of that step here (the helper sends it as the step ends; kept ${KEEP_SYSRAW / 86400000} days)`);
       return sendBytes(req, res, Buffer.from(buf), 'application/gzip');
     }
@@ -3805,11 +3812,21 @@ async function benchSysraw(req, res, m, no) {
     const buf = await binBody(req, res, max, `a raw trace's ${part === 'raw' ? 'text' : 'names file'} is at most ${max >> 20} MB compressed`);
     if (buf === null) return;
     if (!isGzip(buf)) return json(res, 400, { error: 'the body is not gzip' });
+    if (buf.length > SYSRAW_CAP) return json(res, 413, { error: `this relay keeps at most ${SYSRAW_CAP >= 1 << 20 ? Math.floor(SYSRAW_CAP / 1048576) + ' MB' : Math.ceil(SYSRAW_CAP / 1024) + ' KB'} of raw traces in all${NOTES ? '' : ' (in memory: it keeps no notes)'}` });
+    const chk = await gzipCheck(buf, part === 'raw' ? MAX_SYSTEXT : MAX_SYSNAMESTEXT);
+    if (chk.error) return json(res, chk.over ? 413 : 400, { error: `the raw trace's ${part === 'raw' ? 'text' : 'names file'}: ${chk.error}` });
     const kept = await benchOne(async () => {
       if (!(await BENCH.get(id))) return false;   // (deleted while the body came: nothing written)
-      await sysrawDrop(sysrawPrune(await BENCH.list(), Date.now(), buf.length, { id, i, part }));
-      await BENCH.putFile(id, name, buf);
-      await BENCH.update(id, x => { const L = Array.isArray(x.sysraw) ? x.sysraw : (x.sysraw = []), e = { i, part, bytes: buf.length, at: Date.now() }, k = L.findIndex(y => y.i === i && y.part === part); if (k >= 0) L[k] = e; else L.push(e); });
+      await sysrawDrop(sysrawPrune(await BENCH.list(), Date.now(), buf.length, { id, i, part }, SYSRAW_CAP));
+      // (the entry first, then the file: a put that fails deletes what it may have left and takes the entry back; one that cannot is
+      // left to the sweep, which deletes the file by its entry)
+      const put = (x, e) => { const L = Array.isArray(x.sysraw) ? x.sysraw : (x.sysraw = []), k = L.findIndex(y => y.i === i && y.part === part); if (!e) { if (k < 0) return false; L.splice(k, 1); } else if (k >= 0) L[k] = e; else L.push(e); };
+      if (!(await BENCH.update(id, x => put(x, { i, part, bytes: buf.length, at: Date.now() })))) return false;
+      try { await BENCH.putFile(id, name, buf); }
+      catch (err) {
+        try { await BENCH.dropFile(id, name); await BENCH.update(id, x => put(x, null)); } catch { /* the sweep deletes it by its entry */ }
+        throw err;
+      }
       return true;
     });
     if (!kept) return no(404, 'no such job');

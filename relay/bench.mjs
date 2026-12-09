@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { NOTE_ID } from './notes.mjs';
 import { CROWD_MAX } from './crowd.mjs';
 
@@ -21,6 +22,11 @@ export const KEEP_ENDED = 14 * 24 * 3600 * 1000, MAX_BYTES = 1 << 30, MAX_HEADS 
 // tens of MB of text; a 30 s one at atrace's largest buffer (96 MB) about 2 million lines, about 30 MB compressed: 48 MB a
 // trace leaves room. Kept apart from the jobs' bytes, at most SYSRAW_ALL in all (the oldest go first) and KEEP_SYSRAW long)
 export const MAX_SYSRAW = 48 << 20, MAX_SYSNAMES = 4 << 20, SYSRAW_ALL = 512 << 20, KEEP_SYSRAW = 7 * 24 * 3600 * 1000;
+// (what each unpacks to, checked once as it comes (gzipCheck) and again by the cloud's tool as it unpacks: that 30 s trace is about
+// 250 MB of text, so 1 GB leaves four times the room; the names of a few thousand threads are well under 1 MB. A gzip that unpacks
+// past them, or is not whole, is refused: a small body that unpacks to tens of GB never reaches a disk. A relay that keeps no notes
+// holds them in memory: SYSRAW_MEM in all there)
+export const MAX_SYSTEXT = 1 << 30, MAX_SYSNAMESTEXT = 64 << 20, SYSRAW_MEM = 64 << 20;
 export const SYSRAW_PARTS = ['raw', 'names'];
 export const STATES = ['queued', 'running', 'done', 'failed', 'cancelled', 'expired'];
 export const ENDED = new Set(['done', 'failed', 'cancelled', 'expired']);
@@ -72,8 +78,9 @@ export function parseBenchRoom(b) {
 }
 // (SPEC 27, 29: a trace timed to a page job's step; the screen recording, an experiment, the Quest's helper only; SPEC 38: the
 // system trace, atrace and kgsl reduced on the helper's computer, timed like a trace)
-// (SPEC 40.3: preflight, the bench day's settings read on the helper's headset, with fix the same fixes as fleet preflight --fix)
-const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'], trace: ['sec', 'job', 'step'], systrace: ['sec', 'job', 'step'], record: ['sec', 'how'], preflight: ['fix'] };
+// (SPEC 40.3: preflight, the bench day's settings read on the helper's headset, with fix the same fixes as fleet preflight --fix;
+// name: the name the relay lists for that headset's helper, so its row is kept under it)
+const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'], trace: ['sec', 'job', 'step'], systrace: ['sec', 'job', 'step'], record: ['sec', 'how'], preflight: ['fix', 'name'] };
 export const KINDS = ['quest', 'phone'];   // (SPEC 26.3: the device an adb helper drives; an older helper asks with none: quest)
 // (L3, SPEC 36.4: the name the owner gave the headset an adb helper serves, as tools/bench/adb/adb.mjs takes it: a letter, then
 // up to 15 letters, digits or -; listed beside the helper, so the cloud's --hs takes it. An older helper sends none)
@@ -228,6 +235,7 @@ function stepError(s, i, to) {
       break;
     case 'preflight':
       if (has('fix') && typeof s.fix !== 'boolean') return `${at}.fix: true or false`;
+      if (has('name') && (typeof s.name !== 'string' || !HELPER_NAME.test(s.name))) return `${at}.name: the headset's name (a letter, then up to 15 letters, digits or -)`;
       break;
     case 'peer': {
       if (!Object.hasOwn(PEER_DO, s.do)) return `${at}.do: ${Object.keys(PEER_DO).join(', ')}`;
@@ -462,11 +470,24 @@ export function parseAdb(b) {
 // ---- SPEC 40: the helper's output straight to the relay (the owner, 9 December 2026)
 // (40.1) a system trace's raw text and its names file, by the adb job's step: their file names, the gzip magic, and which of
 // them to delete (r.sysraw: [{ i, part, bytes, at }] on each job): those older than KEEP_SYSRAW, then the oldest while all
-// of them and `extra` more pass SYSRAW_ALL; `keep` ({ id, i, part }) is the one about to be written over: never counted or
-// chosen. [{ id, i, part, bytes }]
+// of them and `extra` more pass cap (SYSRAW_ALL; SYSRAW_MEM in memory); `keep` ({ id, i, part }) is the one about to be written
+// over: never counted or chosen. [{ id, i, part, bytes }]
 export const sysrawName = (i, part) => `systrace-${i}${part === 'names' ? '-names' : ''}.txt.gz`;
 export const isGzip = buf => !!buf && buf.length >= 18 && buf[0] === 0x1f && buf[1] === 0x8b && buf[2] === 8;
-export function sysrawPrune(list, now, extra = 0, keep = null) {
+// a gzip body unpacked once, its text counted and let go, never kept: { bytes } when it is whole (zlib checks its trailer's CRC and
+// length) and at most max bytes of text; { error, over } past max (stopped there); { error } when it is not whole gzip
+export function gzipCheck(buf, max) {
+  return new Promise(done => {
+    const z = zlib.createGunzip();
+    let n = 0, end = false;
+    const fin = r => { if (end) return; end = true; done(r); };
+    z.on('data', c => { n += c.length; if (n > max) { fin({ error: `it unpacks to more than ${max >= 1 << 30 ? (max / (1 << 30)) + ' GB' : (max >> 20) + ' MB'} of text`, over: true }); z.destroy(); } });
+    z.on('end', () => fin({ bytes: n }));
+    z.on('error', e => fin({ error: 'it is not whole gzip (' + (e.code || 'unreadable') + ')' }));
+    z.end(buf);
+  });
+}
+export function sysrawPrune(list, now, extra = 0, keep = null, cap = SYSRAW_ALL) {
   const same = (r, e) => keep && r.id === keep.id && e.i === keep.i && e.part === keep.part;
   const all = [];
   for (const r of list) for (const e of Array.isArray(r.sysraw) ? r.sysraw : []) if (!same(r, e)) all.push({ id: r.id, i: e.i, part: e.part, bytes: +e.bytes || 0, at: +e.at || 0 });
@@ -474,19 +495,31 @@ export function sysrawPrune(list, now, extra = 0, keep = null) {
   let total = all.reduce((a, e) => a + e.bytes, 0);
   const out = [];
   for (const e of all) {
-    if (!(now - e.at > KEEP_SYSRAW || total + extra > SYSRAW_ALL)) break;
+    if (!(now - e.at > KEEP_SYSRAW || total + extra > cap)) break;
     out.push({ id: e.id, i: e.i, part: e.part, bytes: e.bytes }); total -= e.bytes;
   }
   return out;
 }
 // (40.2) preflight's table, a row a headset, as fleet preflight on the owner's computer or a helper's preflight step posts it
 // (POST /api/bench/preflight { rows }): numbers, true or false and fixed words only. A cell { ok, say } is a short text of
-// fixed words, numbers and a version; the Wi-Fi only { ok, on, connected, rssi, same }, never a string, so the network's
-// name has no place to go; the problems, the fixes made and refused and the settings it could not read as the keys alone.
-// Unknown fields are left out; a bad value is an error naming it. The relay keeps the newest row of each headset
+// fixed words, numbers and a version, each cell's of its own form (PF_FORM, as tools/bench/adb/fleet.mjs pfRead writes it; a
+// text of another form, but of the allowed characters, is kept as '?', so no cell keeps free text such as a network's name,
+// whoever posts it); the Wi-Fi only { ok, on, connected, rssi, same }, never a string, so the network's name has no place to
+// go; the problems, the fixes made and refused and the settings it could not read as the keys alone. Unknown fields are left
+// out; a bad value is an error naming it. The relay keeps the newest row of each headset
 export const PF_CELLS = ['dnd', 'vol', 'timeout', 'saver', 'camera', 'prox', 'browser', 'guardian'], PF_KEYS = [...PF_CELLS, 'wifi'];
 export const MAX_PREFLIGHT = 64 << 10, PREFLIGHT_ID = 'preflight', PREFLIGHT_FILE = 'last.json';
 const PF_SAY = /^[\w .,:%()/+?-]{0,80}$/, triOk = v => v === true || v === false || v === null;
+export const PF_FORM = {
+  dnd: /^(?:unknown|ON|off)$/,
+  saver: /^(?:unknown|ON|off)$/,
+  vol: /^(?:unknown|(?:MUTED, )?\d{1,4}\/\d{1,4} \(\d{1,3} %(?:, LOW|, LOUD)?\))$/,
+  timeout: /^(?:unknown|\d{1,9} min|\d{1,9} s \(SHORT\))$/,
+  camera: /^(?:unknown \(no com\.oculus\.browser\)|not asked for|(?:CAMERA|HEADSET_CAMERA|USE_SCENE)(?: NOT granted)?(?:, (?:CAMERA|HEADSET_CAMERA|USE_SCENE)(?: NOT granted)?){0,2})$/,
+  prox: /^(?:not reported|held|[A-Z_]{1,12} \(not held\))$/,
+  browser: /^(?:\?|NOT installed|\d{1,6}(?:\.\d{1,9}){0,6})$/,
+  guardian: /^(?:not reported|paused|on)$/,
+};
 export function parsePreflight(b, now = Date.now()) {
   if (!isObj(b) || !Array.isArray(b.rows) || !b.rows.length || b.rows.length > MAX_HEADS) return { error: `the body is { rows: [...] }, 1 to ${MAX_HEADS} rows (tools/bench/SPEC.md 40.2)` };
   const rows = [];
@@ -503,7 +536,7 @@ export function parsePreflight(b, now = Date.now()) {
       const v = x[c];
       if (v === undefined || v === null) { row[c] = null; continue; }
       if (!isObj(v) || !triOk(v.ok) || typeof v.say !== 'string' || !PF_SAY.test(v.say)) return { error: `${at}.${c}: { ok: true, false or null, say: at most 80 letters, digits, spaces and . , : % ( ) / + ? - _ }` };
-      row[c] = { ok: v.ok, say: v.say };
+      row[c] = { ok: v.ok, say: PF_FORM[c].test(v.say) ? v.say : '?' };
     }
     const w = x.wifi;
     if (w === undefined || w === null) row.wifi = null;
@@ -636,7 +669,8 @@ export function benchMemoryStore() {
   return {
     where: 'memory',
     ids: async () => [...M.keys()],
-    async put(id, name, buf) { if (!M.has(id)) M.set(id, new Map()); M.get(id).set(name, Buffer.from(buf)); },
+    // (a Buffer kept as it is: every caller hands over one of its own, and a raw trace of tens of MB is not held twice)
+    async put(id, name, buf) { if (!M.has(id)) M.set(id, new Map()); M.get(id).set(name, Buffer.isBuffer(buf) ? buf : Buffer.from(buf)); },
     async get(id, name) { const m = M.get(id); return (m && m.get(name)) || null; },
     async drop(id, name) { const m = M.get(id); if (m) m.delete(name); },
     async del(id) { return M.delete(id); },

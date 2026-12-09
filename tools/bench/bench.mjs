@@ -8,14 +8,11 @@
 // Exits: 0 done, 1 a job failed or a usage error, 2 the relay refused (401; 404: this relay has no bench; a script job on a
 // relay without --bench-scripts), 3 no headset
 // is listening (checked before sending, and again when a wait ends with the job still queued).
-import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, createWriteStream } from 'node:fs';
-import { createGunzip } from 'node:zlib';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, onMain, QUEUED } from './cmd/lib.mjs';
+import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, onMain, QUEUED, gunzipTo, SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX } from './cmd/lib.mjs';
 import { abJob, abMd, recordOf } from './cmd/ab.mjs';
 import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE, sizeOf } from './cmd/budget.mjs';
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
@@ -644,7 +641,10 @@ async function preflightSend() {
   await queueFits(want.length);
   const ids = [];
   for (const hs of want) {
-    const job = { v: 1, to: 'adb', hs, label: `preflight ${nm(hs)}${step.fix ? ' with fixes' : ''}`.slice(0, 80), steps: [step], limit: 180 };
+    // (the name the relay lists for that headset's helper goes with the step, so the row is kept under it, beside fleet preflight's,
+    // also from a helper started without --name)
+    const named = nameOf(s, hs), st = Object.assign({}, step, named && NAME_RE.test(named) ? { name: named } : {});
+    const job = { v: 1, to: 'adb', hs, label: `preflight ${nm(hs)}${step.fix ? ' with fixes' : ''}`.slice(0, 80), steps: [st], limit: 180 };
     const id = await postJob(job, Object.assign({}, O, { hs }));
     ids.push(id);
     console.error(`Job ${id} queued: ${job.label}`);
@@ -680,11 +680,16 @@ async function preflightCmd() {
   return rows.some(x => (x.problems || []).length) ? 5 : 0;
 }
 // (40.1) a system trace's raw text and the names behind its labels, fetched and unpacked into --out (never into the repository:
-// every process and thread is named in them)
+// every process and thread is named in them). The job's id is the relay's shape, checked before anything is asked, and the
+// files are named from it alone, never from the relay's answer; each unpacks to at most the relay's own limits (gunzipTo),
+// counted as it comes: past them it stops and the part written is deleted
+const JOB_ID = /^\d{8}-\d{6}-[a-z0-9]{4}$/;
 async function sysrawCmd(id) {
   if (!O.out) die('Usage: node tools/bench/bench.mjs systrace-raw <job id> [--step <i>] --out <folder> (the raw text names every process and thread: a folder of your own, never the repository)');
+  if (!JOB_ID.test(id)) die('Usage: systrace-raw <job id>: a bench job\'s id, as jobs and show list it (20261209-101500-ab3x)');
   if (O.step !== undefined && !/^\d{1,3}$/.test(O.step)) die('Usage: --step <the systrace step\'s index, counting from 0>');
-  const r = await call('/api/bench/jobs/' + encodeURIComponent(id)), have = Array.isArray(r.sysraw) ? r.sysraw : [];
+  const r = await call('/api/bench/jobs/' + id), have = Array.isArray(r.sysraw) ? r.sysraw : [];
+  if (r.id !== id) die(`The relay answered for job ${clean(String(r.id)).slice(0, 40)}, not ${id}: nothing fetched.`);
   const sys = (r.steps || []).map((x, i) => (x && x.cmd === 'systrace' ? i : -1)).filter(i => i >= 0);
   const steps = O.step !== undefined ? [+O.step] : sys;
   if (!sys.length) die(`Job ${r.id} has no systrace step.`);
@@ -696,15 +701,16 @@ async function sysrawCmd(id) {
     const parts = ['raw', 'names'].filter(p => have.some(e => e.i === i && e.part === p));
     if (!parts.length) { console.error(`Step ${i}: no raw trace at the relay (${why(i)}).`); continue; }
     for (const part of parts) {
-      const buf = await call(`/api/bench/jobs/${r.id}/systrace/${i}/${part}`, undefined, { raw: true });
-      const f = join(O.out, `${r.id}-${i}.systrace${part === 'names' ? '-names' : ''}.txt`);
-      try { await pipeline(Readable.from([buf]), createGunzip(), createWriteStream(f)); } catch (e) { die(`Step ${i}'s ${part === 'names' ? 'names' : 'raw text'} would not unpack: ${e.message}`); }
+      const buf = await call(`/api/bench/jobs/${id}/systrace/${i}/${part}`, undefined, { raw: true });
+      const f = join(O.out, `${id}-${i}.systrace${part === 'names' ? '-names' : ''}.txt`);
+      const bad = await gunzipTo(buf, f, part === 'names' ? SYSNAMES_TEXT_MAX : SYSRAW_TEXT_MAX);
+      if (bad) die(`Step ${i}'s ${part === 'names' ? 'names' : 'raw text'} would not unpack: ${bad}`);
       console.log(f);
       n++;
     }
   }
   if (!n) return 1;
-  console.error('They name every process and thread on the headset: keep them on this computer, never commit or share them.');
+  console.error('They name every process and thread on the headset and hold any text a program wrote into the trace: keep them on this computer, never commit or share them.');
   return 0;
 }
 

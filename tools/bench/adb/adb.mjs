@@ -1878,51 +1878,69 @@ async function atraceStop() {
 // for the names
 export const SYSRAW_MAX = 48 << 20, SYSNAMES_MAX = 4 << 20;
 // the raw text gzip-compressed as it comes (the reducer's lines, in the order --keep-traces keeps them): add(line), end() ->
-// { buf, bytes } or { over: true } past max compressed (what came before let go at once), or { err }
-export function gzPack(max = SYSRAW_MAX) {
+// { buf, bytes } or { over: true } past max compressed (what came before let go at once), or { err }. The lines are handed to zlib
+// about 64 KB at a time: one write a line (two million of them in a 30 s trace) left zlib's queue 88 s to drain and 555 MB held
+export function gzPack(max = SYSRAW_MAX, batch = 64 << 10) {
   const gz = zlib.createGzip(), bufs = [];
-  let bytes = 0, over = false, err = '';
+  let bytes = 0, over = false, err = '', pend = [], plen = 0;
   gz.on('data', (b) => { if (over) return; bytes += b.length; if (bytes > max) { over = true; bufs.length = 0; } else bufs.push(b); });
   const done = new Promise((res) => { gz.on('end', res); gz.on('error', (e) => { err = String(e.message || e); res(); }); });
+  const flush = () => { if (!pend.length) return; const t = pend.join(''); pend = []; plen = 0; gz.write(t); };
   return {
-    add(l) { if (!over && !err) gz.write(l + '\n'); },
-    async end() { gz.end(); await done; return over ? { over: true } : err ? { err } : { buf: Buffer.concat(bufs), bytes }; },
+    add(l) { if (over || err) return; pend.push(l + '\n'); plen += l.length + 1; if (plen >= batch) flush(); },
+    async end() { if (!over && !err) flush(); pend = []; gz.end(); await done; return over ? { over: true } : err ? { err } : { buf: Buffer.concat(bufs), bytes }; },
   };
 }
+// (SPEC 40.4) the Wi-Fi network's name the helper last read (fleet care, read once a minute) kept out of the raw text sent to the
+// relay wherever it stands as a whole word (as <wifi>): the categories traced are the kernel's four, so it would come only in a
+// marker some program wrote; a name of fewer than 3 characters is left (it would match ordinary text). The copy --keep-traces
+// keeps on this computer is left whole. (line) -> line
+export function ssidHide(ssid) {
+  const s = String(ssid || '');
+  if (s.length < 3) return (l) => l;
+  const re = new RegExp('(?<![\\w-])' + s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w-])', 'g');
+  return (l) => (l.includes(s) ? l.replace(re, '<wifi>') : l);
+}
 const mbOf = (n) => (n / 1048576).toFixed(1) + ' MB';
-// (SPEC 40.1) the raw text and the names behind the labels to the relay, beside the reduced record of this job's step i: every
-// headset; a relay that takes none yet (an older one) said once and the step goes on (--keep-traces still keeps them here).
-// { sent: true, bytes, names } or { sent: false, why }
+// (SPEC 40.1) the names behind the labels and the raw text to the relay, beside the reduced record of this job's step i: every
+// headset; a relay that takes none yet (an older one) said once and the step goes on (--keep-traces still keeps them here). The
+// relay expires a running job after its limit and a minute with no word, so a word goes before the last of the compression and
+// again before each upload; the names (at most 4 MB) go first, so they are in even when the raw text is refused or cut.
+// { sent: true, bytes, names } or { sent: false, why, names }
 async function sysrawSend(job, i, pack, names, notes) {
+  const steps = Array.isArray(job.steps) ? job.steps : [];
+  const word = async (note) => { try { await api('/api/bench/jobs/' + job.id + '/progress', { method: 'POST', json: { hs: job.hs || HS || 'adb', step: i, of: steps.length, note } }); } catch {} };
+  await word('systrace: packing the raw trace');
   const got = await pack.end();
-  const not = (why, m) => { notes.push('the raw trace was not sent to the relay: ' + why); if (m) warn(m); return { sent: false, why }; };
+  let nbytes = 0;
+  const not = (why, m) => { notes.push('the raw trace was not sent to the relay: ' + why); if (m) warn(m); return { sent: false, why, names: nbytes }; };
   const kept = O.keep ? ' It is kept in ' + O.keep + '.' : ' node tools/bench/adb/adb.mjs watch --keep-traces <folder> keeps it on this computer.';
-  if (got.over) return not('over ' + mbOf(SYSRAW_MAX) + ' compressed', 'The raw system trace was over ' + mbOf(SYSRAW_MAX) + ' compressed (the relay\'s limit): not sent to the relay.' + kept);
-  if (got.err) return not('it could not be compressed', 'The raw system trace could not be compressed (' + got.err + '): not sent to the relay.' + kept);
+  const post = (part, buf) => api('/api/bench/jobs/' + job.id + '/systrace/' + i + '/' + part, { method: 'POST', body: buf, type: 'application/gzip', ms: 300000 });
+  const why = (r) => r.status === 401 ? 'the relay wants its password' : r.status === 413 ? 'over the relay\'s limit' + (r.data && r.data.error ? ' (' + r.data.error + ')' : '') : r.status === 409 ? 'the job had ended on the relay'
+    : (r.status === 404 && r.data && r.data.error === 'no such endpoint') || r.status === 405 ? 'the relay takes none yet (an older relay)' : 'the relay answered ' + r.status + (r.data && r.data.error ? ': ' + r.data.error : '');
+  const older = (w) => { sayOnce('sysraw', 'The relay ' + O.relay + ' takes no raw system traces yet (an older relay): none reaches it until it is updated (said once).' + kept, true); notes.push('the raw trace was not sent to the relay: ' + w); return { sent: false, why: w, names: 0 }; };
   let nb = null;
   try { nb = zlib.gzipSync(Buffer.from(String(names || ''))); } catch {}
   if (nb && nb.length > SYSNAMES_MAX) nb = null;
-  // (a word to the relay first: an upload of 30 MB takes a while, and the relay expires a running job after its limit and a
-  // minute with no word)
-  const steps = Array.isArray(job.steps) ? job.steps : [];
-  try { await api('/api/bench/jobs/' + job.id + '/progress', { method: 'POST', json: { hs: job.hs || HS || 'adb', step: i, of: steps.length, note: 'systrace: sending the raw trace' } }); } catch {}
-  const post = (part, buf) => api('/api/bench/jobs/' + job.id + '/systrace/' + i + '/' + part, { method: 'POST', body: buf, type: 'application/gzip', ms: 300000 });
-  const why = (r) => r.status === 401 ? 'the relay wants its password' : r.status === 413 ? 'over the relay\'s limit' : r.status === 409 ? 'the job had ended on the relay'
-    : (r.status === 404 && r.data && r.data.error === 'no such endpoint') || r.status === 405 ? 'the relay takes none yet (an older relay)' : 'the relay answered ' + r.status + (r.data && r.data.error ? ': ' + r.data.error : '');
+  if (nb) {
+    await word('systrace: sending the names behind the labels');
+    let n = null;
+    try { n = await post('names', nb); } catch (e) { notes.push('the names behind the labels did not reach the relay'); }
+    if (n && n.status === 200) nbytes = nb.length;
+    else if (n) { const w = why(n); if (/older relay/.test(w)) return older(w); notes.push('the names behind the labels were not sent (' + w + ')'); }
+  } else notes.push('the names behind the labels were not sent (' + (names ? 'over ' + mbOf(SYSNAMES_MAX) + ' compressed' : 'none') + ')');
+  if (got.over) return not('over ' + mbOf(SYSRAW_MAX) + ' compressed', 'The raw system trace was over ' + mbOf(SYSRAW_MAX) + ' compressed (the relay\'s limit): not sent to the relay.' + kept);
+  if (got.err) return not('it could not be compressed', 'The raw system trace could not be compressed (' + got.err + '): not sent to the relay.' + kept);
+  await word('systrace: sending the raw trace');
   let r;
   try { r = await post('raw', got.buf); } catch (e) { return not('the relay could not be reached (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + ')', 'The raw system trace did not reach the relay (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + ').' + kept); }
   if (r.status !== 200) {
     const w = why(r);
-    if (/older relay/.test(w)) { sayOnce('sysraw', 'The relay ' + O.relay + ' takes no raw system traces yet (an older relay): none reaches it until it is updated (said once).' + kept, true); notes.push('the raw trace was not sent to the relay: ' + w); return { sent: false, why: w }; }
+    if (/older relay/.test(w)) return older(w);
     return not(w, 'The relay refused the raw system trace: ' + w + '.' + kept);
   }
-  let nbytes = 0;
-  if (nb) {
-    try { const n = await post('names', nb); if (n.status === 200) nbytes = nb.length; else notes.push('the names behind the labels were not sent (' + why(n) + ')'); }
-    catch (e) { notes.push('the names behind the labels did not reach the relay'); }
-  } else notes.push('the names behind the labels were not sent (' + (names ? 'over ' + mbOf(SYSNAMES_MAX) + ' compressed' : 'none') + ')');
-  notes.push('the raw trace' + (nbytes ? ' and the names behind the labels' : '') + ' went to the relay (every name in them, kept 7 days: bench.mjs systrace-raw)');
-  say('The raw system trace went to the relay (' + mbOf(got.bytes) + ' compressed' + (nbytes ? ', its names beside it' : '') + '; kept 7 days): node tools/bench/bench.mjs systrace-raw ' + job.id + ' --step ' + i + ' --out <folder>.');
+  notes.push('the raw trace' + (nbytes ? ' and the names behind the labels' : '') + ' went to the relay (every name in them, and any text a program wrote into the trace; kept 7 days: bench.mjs systrace-raw)');
+  say('The raw system trace went to the relay (' + mbOf(got.bytes) + ' compressed' + (nbytes ? ', its names beside it' : '') + '; kept 7 days; it names every process and thread and holds any text a program wrote into the trace): node tools/bench/bench.mjs systrace-raw ' + job.id + ' --step ' + i + ' --out <folder>.');
   return { sent: true, bytes: got.bytes, names: nbytes };
 }
 export const sysWaitS = (limit, sec) => { const lim = +limit > 0 ? +limit : 300; return Math.max(5, Math.min(900, Math.round(Math.max(Math.min(60, lim - sec), lim - sec - 120)))); };
@@ -1969,10 +1987,10 @@ async function systraceStep(st, job, i = 0) {
     try { fs.mkdirSync(O.keep, { recursive: true }); rawFile = path.join(O.keep, idFile(job, '.systrace.txt')); raw = fs.openSync(rawFile, 'w'); }
     catch (e) { keepErr = String(e.message || e); raw = null; rawFile = ''; }
   }
-  // (SPEC 40.1: the same lines, gzip-compressed as they come, for the relay)
-  const pack = gzPack();
+  // (SPEC 40.1: the same lines, gzip-compressed as they come, for the relay; the Wi-Fi network's name kept out, SPEC 40.4)
+  const pack = gzPack(), hide = ssidHide(CARE && CARE.wifi && CARE.wifi.ssid);
   const keepLine = (l) => {
-    pack.add(l);
+    pack.add(hide(l));
     if (raw == null) return;
     try { fs.writeSync(raw, l + '\n'); } catch (e) { keepErr = String(e.message || e); try { fs.closeSync(raw); } catch {} raw = null; rawFile = ''; }
   };
@@ -2194,19 +2212,43 @@ const ADB_CMDS = {
   // fix mid-measurement would change what it measures)
   async preflight(st, job) { return await preflightStep(st, job); },
 };
+// (SPEC 40.3) the name its row goes by: this helper's --name, else the one the cloud read from the relay's list of helpers, else
+// the name fleet add gave this headset (adb.json's fleet, by its serial number), else its page's id: a helper run by hand without
+// --name keeps the same headset's row under its fleet name, not beside it under the page's id
+function pfName(st, job) {
+  if (O.name) return O.name;
+  if (typeof st.name === 'string' && !nameWhy(st.name)) return st.name;
+  const f = HW ? cfgRaw().fleet : null;
+  if (f && typeof f === 'object' && !Array.isArray(f)) for (const [n, x] of Object.entries(f)) if (x && typeof x === 'object' && x.serial === HW && !nameWhy(n)) return n;
+  return job.hs || HS;
+}
+// (SPEC 40.3) whether a measuring job runs on this headset: '' when none, else why preflight waits. This helper's own word (its
+// page's job, read every 2 s; another job of its own, beside this one) and the relay's list of running jobs for the headset,
+// asked each time; a relay that cannot say counts as busy, so a fix never goes on blind
+async function pfBusy(job) {
+  const busy = 'a measuring job runs on this headset: preflight waits until it has ended (send it again then)';
+  if (jobsOn > 1 || Date.now() - pageJobAt < 15000) return busy;
+  const mine = job.hs || HS;
+  let b = null;
+  try { b = await api('/api/bench/jobs?state=running&limit=1000', { ms: 8000 }); } catch {}
+  const L = b && b.status === 200 && b.data && Array.isArray(b.data.jobs) ? b.data.jobs : null;
+  if (!L) return 'the relay could not say whether a measuring job runs on this headset (' + (b ? 'it answered ' + b.status : 'no answer') + '): preflight waits (send it again)';
+  const o = L.find((x) => x && x.id !== job.id && mine && x.hs === mine);
+  return o ? busy + ' (job ' + o.id + ')' : '';
+}
 async function preflightStep(st, job) {
   if (O.phone) throw new Error('not on a phone (the Quest\'s helper only)');
   if (st.fix !== undefined && typeof st.fix !== 'boolean') throw new Error('preflight: fix is true or false');
-  const busy = 'a measuring job runs on this headset: preflight waits until it has ended (send it again then)';
-  if (Date.now() - pageJobAt < 15000) throw new Error(busy);
-  // (the relay's word too: a page job taken since this helper last read the page)
-  let h = null;
-  try { const b = await api('/api/bench'); h = b.status === 200 && b.data && Array.isArray(b.data.headsets) ? b.data.headsets.find((x) => x.hs === (job.hs || HS)) : null; } catch {}
-  if (h && h.job) throw new Error(busy + ' (job ' + h.job + ')');
-  const name = O.name || job.hs || HS;
+  const b0 = await pfBusy(job);
+  if (b0) throw new Error(b0);
+  const name = pfName(st, job);
   if (!name || name === 'adb') throw new Error('this helper knows neither its name (--name) nor its page\'s id: no row to send');
   const fl = await import('./fleet.mjs');
-  const x = await fl.pfOne((args, o) => adb(args, o), !!st.fix);
+  // (before each fix the question again: a job taken while the settings were read stops the fixes there)
+  const guard = async (k) => { const w = await pfBusy(job); if (w) throw new Error(w + '; stopped before ' + k + "'s fix"); };
+  let x;
+  try { x = await fl.pfOne((args, o) => adb(args, o), !!st.fix, guard); }
+  catch (e) { throw new Error(String(e.message || e) + (e.fixed && e.fixed.length ? ' (fixed before it: ' + e.fixed.join(', ') + ')' : '')); }
   // (one headset alone: the Wi-Fi as on and connected, its network not compared; any browser version)
   fl.pfFinish([x], { compare: false });
   const row = fl.pfRelayRow(name, x, { fix: !!st.fix, how: 'job', job: job.id });

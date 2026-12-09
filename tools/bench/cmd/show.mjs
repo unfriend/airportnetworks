@@ -217,9 +217,9 @@ const mbOf = n => (n / 1048576).toFixed(1) + ' MB';
 export function sysrawLine(r, s) {
   const mine = (Array.isArray(r.sysraw) ? r.sysraw : []).filter(e => e && e.i === s.i), raw = mine.find(e => e.part === 'raw'), names = mine.find(e => e.part === 'names');
   const said = s.out && s.out.raw;
-  if (raw) return `Raw trace at the relay: ${mbOf(raw.bytes)} compressed${names ? `, the names behind its labels beside it (${mbOf(names.bytes)})` : ''}, kept until ${new Date(+raw.at + KEEP_RAW_MS).toISOString().slice(0, 16).replace('T', ' ')} UTC: node tools/bench/bench.mjs systrace-raw ${r.id} --step ${s.i} --out <folder> (it names every process and thread: keep it on your own computer).`;
+  if (raw) return `Raw trace at the relay: ${mbOf(raw.bytes)} compressed${names ? `, the names behind its labels beside it (${mbOf(names.bytes)})` : ''}, kept until ${new Date(+raw.at + KEEP_RAW_MS).toISOString().slice(0, 16).replace('T', ' ')} UTC: node tools/bench/bench.mjs systrace-raw ${r.id} --step ${s.i} --out <folder> (it names every process and thread, and holds any text a program wrote into the trace: keep it on your own computer).`;
   if (said && said.sent === true) return 'Raw trace: sent, no longer at the relay (it keeps them 7 days, and lets the oldest go first past its total).';
-  if (said && said.sent === false) return `Raw trace not at the relay: ${clean(String(said.why || '?'))}.`;
+  if (said && said.sent === false) return `Raw trace not at the relay: ${clean(String(said.why || '?'))}${names ? `; the names behind its labels are (${mbOf(names.bytes)}): node tools/bench/bench.mjs systrace-raw ${r.id} --step ${s.i} --out <folder>` : ''}.`;
   return '';
 }
 // (40.2) preflight's rows as the relay keeps them (one a headset, newest first), or a preflight step's own row: a table with when

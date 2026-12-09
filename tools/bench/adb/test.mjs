@@ -18,7 +18,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, cfgRead, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY,
-  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, sysWaitS, exitWord, gzPack } from './adb.mjs';
+  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, sysWaitS, exitWord, gzPack, ssidHide } from './adb.mjs';
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
@@ -30,7 +30,7 @@ const HELPER = path.join(HERE, 'adb.mjs');
 const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
-// relayid, zoom, wireless, phone, traces, record, fleet, password)
+// relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, password)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -119,9 +119,12 @@ const jobs = new Map();
 const reqs = [];
 // (SPEC 40: preflight's tables as posted, and each raw trace by '<id>/<step>/<part>'; OLD.on: an older relay, which has neither)
 const pfPosts = [], sysraw = new Map(), OLD = { on: false };
+// (SPEC 40.3: RUNS.fail: GET /api/bench/jobs answers 500; RUNS.extra(): running jobs added to its answer, asked at each call)
+const RUNS = { fail: false, extra: null };
+let sysSeq = 0;
 let seq = 0, heads = null;   // (heads: the pages GET /api/bench lists, when a check sets them; else HS's alone)
 const newId = () => '20261128-' + String(142210 + (seq++)) + '-t' + crypto.randomBytes(2).toString('hex').slice(0, 3);   // (the relay's own shape: the helper takes no other)
-const summary = (j) => ({ id: j.id, label: j.label, state: j.state, why: j.why || '', at: j.at, ended: j.ended || 0, hs: j.hs || '', steps: j.steps.length, ok: j.result ? j.result.ok : null });
+const summary = (j) => ({ id: j.id, label: j.label, state: j.state, why: j.why || '', at: j.at, ended: j.ended || 0, hs: j.hs || '', steps: j.steps.length, ok: j.result ? j.result.ok : null, to: j.to });
 const body = (req) => new Promise((res) => { const b = []; req.on('data', (c) => b.push(c)); req.on('end', () => res(Buffer.concat(b))); });
 const relay = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -154,7 +157,9 @@ const relay = http.createServer(async (req, res) => {
   if (p === '/api/bench/jobs' && req.method === 'POST') { const j = json(); j.id = newId(); j.state = 'queued'; j.at = Date.now(); j.to = j.to || 'page'; j.steps = j.steps || []; jobs.set(j.id, j); return send(201, { id: j.id }); }
   if (p === '/api/bench/jobs' && req.method === 'GET') {
     const st = u.searchParams.get('state');
-    return send(200, { jobs: [...jobs.values()].filter((j) => !st || j.state === st).reverse().map(summary) });
+    if (RUNS.fail) return send(500, { error: 'cannot read or write the bench\'s jobs' });
+    const more = st === 'running' && RUNS.extra ? RUNS.extra() : [];
+    return send(200, { jobs: [...jobs.values()].filter((j) => !st || j.state === st).reverse().map(summary).concat(more) });
   }
   if (p === '/api/bench/preflight') {
     if (OLD.on) return send(404, { error: 'no such endpoint' });
@@ -166,7 +171,7 @@ const relay = http.createServer(async (req, res) => {
     if (OLD.on) return send(404, { error: 'no such endpoint' });
     const jj = jobs.get(sr[1]);
     if (!jj) return send(404, { error: 'no such job' });
-    if (req.method === 'POST') { sysraw.set(sr[1] + '/' + sr[2] + '/' + sr[3], { buf: raw, type: req.headers['content-type'], state: jj.state, note: jj.progress && jj.progress.note }); return send(200, { ok: true, bytes: raw.length, days: 7 }); }
+    if (req.method === 'POST') { sysraw.set(sr[1] + '/' + sr[2] + '/' + sr[3], { buf: raw, type: req.headers['content-type'], state: jj.state, note: jj.progress && jj.progress.note, seq: ++sysSeq }); return send(200, { ok: true, bytes: raw.length, days: 7 }); }
     const e = sysraw.get(sr[1] + '/' + sr[2] + '/' + sr[3]);
     if (!e) return send(404, { error: 'none' });
     res.writeHead(200, { 'Content-Type': 'application/gzip' }); res.end(e.buf); return;
@@ -1202,8 +1207,9 @@ try {
     ok(/^## System trace \(step 1\): 2 s/.test(systraceMd(o, 0)) && /\| app \| other \| 1745 \|/.test(systraceMd(o, 0)) && /Frames over 20 ms/.test(systraceMd(o, 0)) && /Windows around the 50 ms frame/.test(systraceMd(o, 0)),
       'show: the tables (processes, threads, the long frames, the windows around them)', systraceMd(o, 0).slice(0, 800));
 
-    // through the stand-in adb: armed, timed to a page job's step, the raw text kept only with --keep-traces
-    fs.writeFileSync(path.join(RUN, 'systrace.txt'), G.text); fs.writeFileSync(path.join(RUN, 'kgsl.txt'), G.kgsl); fs.writeFileSync(path.join(RUN, 'ps.txt'), G.ps);
+    // through the stand-in adb: armed, timed to a page job's step, the raw text kept only with --keep-traces (the shim's Wi-Fi
+    // network's name, BenchNet, in a line of the trace: kept here whole, sent to the relay as <wifi>, SPEC 40.4)
+    fs.writeFileSync(path.join(RUN, 'systrace.txt'), G.text.replace('# tracer: nop', '# tracer: nop (BenchNet)')); fs.writeFileSync(path.join(RUN, 'kgsl.txt'), G.kgsl); fs.writeFileSync(path.join(RUN, 'ps.txt'), G.ps);
     fs.writeFileSync(path.join(RUN, 'ps-before.txt'), G.ps + 'shell 8500 8400 8500 logcat logcat\n');
     const KEEP = path.join(RUN, 'systraces');
     await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
@@ -1241,11 +1247,12 @@ try {
     {
       const R = sysraw.get(sj.id + '/0/raw'), N = sysraw.get(sj.id + '/0/names');
       const rt = R ? zlib.gunzipSync(R.buf).toString() : '', nt = N ? zlib.gunzipSync(N.buf).toString() : '';
-      ok(R && N && R.type === 'application/gzip' && N.type === 'application/gzip' && rt === kt && nt === kn && R.state === 'running' && R.note === 'systrace: sending the raw trace' &&
+      ok(R && N && R.type === 'application/gzip' && N.type === 'application/gzip' && kt.includes('# tracer: nop (BenchNet)') && rt === kt.replace('(BenchNet)', '(<wifi>)') && !rt.includes('BenchNet') && nt === kn &&
+        R.state === 'running' && R.note === 'systrace: sending the raw trace' && N.state === 'running' && N.note === 'systrace: sending the names behind the labels' && N.seq < R.seq &&
         so.raw && so.raw.sent === true && so.raw.bytes === R.buf.length && so.raw.names === N.buf.length &&
-        /The raw system trace went to the relay \(\d+\.\d MB compressed, its names beside it; kept 7 days\): node tools\/bench\/bench\.mjs systrace-raw \S+ --step 0 --out <folder>\./.test(w.out) &&
-        /the raw trace and the names behind the labels went to the relay \(every name in them, kept 7 days: bench\.mjs systrace-raw\)/.test(so.notes),
-        'the raw text and the names to the relay: gzip, the same bytes as the kept files once unpacked, sent while the job runs after a word to the relay; the record says sent and the sizes', JSON.stringify(so.raw) + '\n' + (R ? R.type + ' ' + R.state + ' ' + R.note : 'none') + '\n' + w.out.slice(-800));
+        /The raw system trace went to the relay \(\d+\.\d MB compressed, its names beside it; kept 7 days; it names every process and thread and holds any text a program wrote into the trace\): node tools\/bench\/bench\.mjs systrace-raw \S+ --step 0 --out <folder>\./.test(w.out) &&
+        /the raw trace and the names behind the labels went to the relay \(every name in them, and any text a program wrote into the trace; kept 7 days: bench\.mjs systrace-raw\)/.test(so.notes),
+        'the names, then the raw text to the relay: gzip, the same bytes as the kept files once unpacked (the Wi-Fi network\'s name as <wifi>), each sent while the job runs after a word to the relay; the record says sent and the sizes', JSON.stringify(so.raw) + '\n' + (R ? R.type + ' ' + R.state + ' ' + R.note + ' ' + R.seq : 'none') + ' / ' + (N ? N.note + ' ' + N.seq : 'none') + ' / Wi-Fi name sent ' + rt.includes('BenchNet') + ', <wifi> sent ' + rt.includes('(<wifi>)') + ', kept ' + kt.includes('(BenchNet)') + ', same otherwise ' + (rt === kt.replace('(BenchNet)', '(<wifi>)')) + ', names same ' + (nt === kn) + '\n' + w.out.slice(-800));
       // (gzPack: the lines compressed as they come; past its limit nothing kept, said as over)
       const g1 = gzPack(1 << 20); for (let k = 0; k < 500; k++) g1.add('line ' + k);
       const e1 = await g1.end();
@@ -1253,6 +1260,15 @@ try {
       const e2 = await g2.end();
       ok(e1.buf && zlib.gunzipSync(e1.buf).toString() === Array.from({ length: 500 }, (x, k) => 'line ' + k + '\n').join('') && e1.bytes === e1.buf.length && e2.over === true && !e2.buf,
         'gzPack: the lines gzip-compressed in order; past its limit: over, nothing kept', JSON.stringify([e1.bytes, e2]));
+      // (the review: a line a write left zlib's queue 88 s to drain for two million lines; about 64 KB a write drains at once)
+      const big = 'x'.repeat(80), t0 = Date.now(), g3 = gzPack(); for (let k = 0; k < 300000; k++) g3.add(big + k);
+      const e3 = await g3.end(), dt = Date.now() - t0, t3 = e3.buf ? zlib.gunzipSync(e3.buf).toString() : '';
+      ok(e3.buf && t3.length === 300000 * 81 + Array.from({ length: 300000 }, (x, k) => String(k).length).reduce((a, b) => a + b, 0) && t3.startsWith(big + '0\n') && t3.endsWith(big + '299999\n') && dt < 15000,
+        'gzPack: 300,000 lines handed on in batches, every line in order, packed in ' + dt + ' ms', String(dt));
+      const hd = ssidHide('BenchNet');
+      ok(hd('  wpa-900 [001] 1.5: tracing_mark_write: B|900|connect BenchNet ok') === '  wpa-900 [001] 1.5: tracing_mark_write: B|900|connect <wifi> ok' && hd('"BenchNet"') === '"<wifi>"' &&
+        hd('BenchNetX BenchNet-5 aBenchNet') === 'BenchNetX BenchNet-5 aBenchNet' && ssidHide('a.b(c')('x a.b(c y') === 'x <wifi> y' && ssidHide('ab')('ab cd') === 'ab cd' && ssidHide('')('x') === 'x' && ssidHide(null)('x') === 'x',
+        'the Wi-Fi network\'s name kept out of the raw text sent: a whole word only (not inside another name), its characters taken as they are, fewer than 3 characters left', hd('"BenchNet" BenchNet-5'));
     }
     // (the page job cancelled while the system trace waits for it: said both ways, with where it had got to)
     {
@@ -1396,14 +1412,49 @@ try {
         L2.some((l) => l.endsWith(' shell cmd notification set_dnd off')) && L2.some((l) => l.endsWith(' shell settings put system screen_off_timeout 14400000')) &&
         !L2.some((l) => /media_session volume --stream 3 --set|media volume --stream 3 --set|set_dnd on|cmd power/.test(l)) && pfPosts.length === nF + 2 && pfPosts[nF + 1].body.rows[0].fix === true,
         'fix=true: the same fixes as fleet preflight --fix (Do Not Disturb off, the timeout, the override), the volume only read; without --name the page\'s id names the row', JSON.stringify(o2).slice(0, 700) + '\n' + L2.join('\n'));
-      heads = [{ hs: HS, seen: Date.now(), ago: 1, job: '20261128-142299-tbsy' }];
+      // (the review: the step's row by the name the cloud read from the relay's list, else by the name fleet add gave the headset
+      // (adb.json's fleet, by its serial number), not by the page's id)
+      const j2n = await api('/api/bench/jobs', { v: 1, label: 'preflight, named by the cloud', to: 'adb', hs: HS, steps: [{ cmd: 'preflight', name: 'q3n' }] });
+      await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+      const cfg0 = fs.existsSync(CFG) ? fs.readFileSync(CFG, 'utf8') : null, c0 = cfg0 ? JSON.parse(cfg0) : {};
+      fs.mkdirSync(path.dirname(CFG), { recursive: true });
+      fs.writeFileSync(CFG, JSON.stringify(Object.assign({}, c0, { fleet: Object.assign({}, c0.fleet || {}, { q3f: { serial: '2G0YC1ZF8B0123', addr: '192.168.1.31:5555', model: 'Quest 3' } }) })));
+      const j2f = await api('/api/bench/jobs', { v: 1, label: 'preflight, named by fleet add', to: 'adb', hs: HS, steps: [{ cmd: 'preflight' }] });
+      await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+      if (cfg0 == null) fs.rmSync(CFG, { force: true }); else fs.writeFileSync(CFG, cfg0);
+      const on = (j) => (jobs.get(j.id).result && jobs.get(j.id).result.steps[0].out) || {};
+      ok(jobs.get(j2n.id).state === 'done' && on(j2n).name === 'q3n' && jobs.get(j2f.id).state === 'done' && on(j2f).name === 'q3f' && pfPosts.slice(-2).map((x) => x.body.rows[0].name).join() === 'q3n,q3f',
+        'a helper without --name: its row by the name the cloud sent with the step, else by its fleet name (adb.json, by its serial number)', [on(j2n).name, on(j2f).name, jobs.get(j2n.id).why, jobs.get(j2f.id).why].join(' / '));
+      const nF2 = pfPosts.length;
+      const tb = newId();
+      jobs.set(tb, { id: tb, label: 'a page job', state: 'running', to: 'page', hs: HS, at: Date.now(), steps: [{ cmd: 'wait' }] });
       const j3 = await api('/api/bench/jobs', { v: 1, label: 'preflight, busy', to: 'adb', hs: HS, steps: [{ cmd: 'preflight', fix: true }] });
       const nB = adbLog().length;
       await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
-      heads = null;
-      ok(jobs.get(j3.id).state === 'failed' && /a measuring job runs on this headset: preflight waits until it has ended \(send it again then\) \(job 20261128-142299-tbsy\)/.test(jobs.get(j3.id).why) &&
-        !adbCmds(nB).some((l) => /settings put|set_dnd|pm grant|prox_close/.test(l)) && pfPosts.length === nF + 2,
-        'a page job running on the headset: refused, nothing read or written, nothing posted', jobs.get(j3.id).why);
+      jobs.get(tb).state = 'done';
+      ok(jobs.get(j3.id).state === 'failed' && new RegExp('a measuring job runs on this headset: preflight waits until it has ended \\(send it again then\\) \\(job ' + tb + '\\)').test(jobs.get(j3.id).why) &&
+        !adbCmds(nB).some((l) => /settings put|set_dnd|pm grant|prox_close/.test(l)) && pfPosts.length === nF2,
+        'a page job running on the headset (the relay\'s running jobs): refused, nothing read or written, nothing posted', jobs.get(j3.id).why);
+      // (the review: a relay that cannot say whether a job runs counts as busy; a job taken while the settings are read stops the fixes)
+      RUNS.fail = true;
+      const j4 = await api('/api/bench/jobs', { v: 1, label: 'preflight, the relay cannot say', to: 'adb', hs: HS, steps: [{ cmd: 'preflight', fix: true }] });
+      const nC = adbLog().length;
+      await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+      RUNS.fail = false;
+      const LC = adbCmds(nC);
+      // (the settings as they were before the fixes above: the shim keeps what a command changed in shim-state.json's care)
+      { const SST = path.join(RUN, 'shim-state.json'), x = JSON.parse(fs.readFileSync(SST, 'utf8')); delete x.care; fs.writeFileSync(SST, JSON.stringify(x)); }
+      let calls = 0;
+      RUNS.extra = () => (++calls > 1 ? [{ id: '20261128-142298-tlat', state: 'running', hs: HS, to: 'page', steps: 1 }] : []);
+      const j5 = await api('/api/bench/jobs', { v: 1, label: 'preflight, a job taken meanwhile', to: 'adb', hs: HS, steps: [{ cmd: 'preflight', fix: true }] });
+      const nD = adbLog().length;
+      await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+      RUNS.extra = null;
+      const LD = adbCmds(nD);
+      ok(jobs.get(j4.id).state === 'failed' && /the relay could not say whether a measuring job runs on this headset \(it answered 500\): preflight waits/.test(jobs.get(j4.id).why) && !LC.some((l) => /settings (get|put)|set_dnd|pm grant|prox_close|media_session/.test(l)),
+        'the relay cannot say: refused before anything is read or written', jobs.get(j4.id).why + '\n' + LC.filter((l) => /settings|set_dnd|pm grant|prox_close|media_session/.test(l)).join('\n'));
+      ok(jobs.get(j5.id).state === 'failed' && /\(job 20261128-142298-tlat\); stopped before dnd's fix/.test(jobs.get(j5.id).why) && LD.some((l) => /settings get global zen_mode/.test(l)) && !LD.some((l) => /settings put|set_dnd|pm grant|prox_close|cmd power/.test(l)) && pfPosts.length === nF2,
+        'a page job taken while the settings were read: the fixes stop before the first, nothing written, nothing posted', jobs.get(j5.id).why + ' / posts ' + (pfPosts.length - nF2) + '\n' + LD.filter((l) => /settings|set_dnd|pm grant|prox_close|cmd power/.test(l)).join('\n'));
       const md = preflightMd([o1, o2], Date.now());
       ok(/\| q3t \| now \| from the cloud \| ON \| 2\/15 \(13 %, LOW\) \|/.test(md) && /\| k3v9q2ma \| now \| from the cloud, with fixes \| off \(fixed\) \|/.test(md) && /-60 dBm/.test(md) && /set by hand/.test(md) && !/BenchNet/.test(md),
         'show and preflight\'s table: when and how, the cells, a fix beside its cell, the Wi-Fi as its signal', md);

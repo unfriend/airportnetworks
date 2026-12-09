@@ -225,7 +225,9 @@ tools/bench/adb/adb.mjs fleet preflight`, then with `--fix` if it lists problems
 to the relay (`--relay`, else `NOTES_RELAY`, else the site's origin; the password from `NOTES_TOKEN`): *Preflight's table
 went to the relay (no Wi-Fi network's name): node tools/bench/bench.mjs preflight shows it.* Each row has the cells above
 as short fixed words, the Wi-Fi as its signal only (on, connected, dBm, the same network as the others or not: never the
-network's name), the problems, the fixes made and refused, and what could not be read; never a password. The relay keeps the
+network's name), the problems, the fixes made and refused, and what could not be read; never a password. The relay keeps
+only a cell's word in the form it knows for that cell (*off*, *4/15 (26 %)*, *240 min*, *CAMERA, HEADSET_CAMERA*, a version
+number and the like) and stores any other as *?*, so no free text reaches it through a cell. The relay keeps the
 newest row of each headset 14 days. An older relay, a wrong password or no relay: *Preflight's table was not sent: ...; it
 stays on this computer.*, and the exit code is preflight's own. From the cloud, `node tools/bench/bench.mjs preflight`
 shows the last row of each headset with when and how it was read (exit 5 while a problem is left, 3 none kept).
@@ -234,9 +236,14 @@ shows the last row of each headset with when and how it was read (exit 5 while a
 asks each named headset's helper (under `watch` or `fleet watch`; `all`: every Quest's helper listening beside a bench
 page) to run the same check on its own headset, read only, or with `fix=true` the same fixes as `--fix` (the volume only
 read). A headset alone compares no Wi-Fi network and no browser version. Its row goes to the relay and back to the cloud,
-which prints the table as `bench.mjs preflight` does. It is refused for a headset whose page runs a job (*a measuring job
-runs on this headset: preflight waits until it has ended (send it again then)*), by the cloud's tool and again by the
-helper, since a fix in the middle of a measurement would change what it measures.
+which prints the table as `bench.mjs preflight` does. Its row is named, in this order, by the helper's `--name`, the name
+the cloud's tool put in the step (each headset's own, as `status` lists it), the fleet entry whose serial is this headset's,
+and last the page's id. It is refused for a headset whose page runs a job (*a measuring job runs on this headset: preflight
+waits until it has ended (send it again then)*), by the cloud's tool and again by the helper, since a fix in the middle of a
+measurement would change what it measures: the helper asks the relay which jobs run, takes a headset whose page asked or
+worked in the last 15 s as busy, and treats a relay that cannot say as busy too (*the relay could not say whether a
+measuring job runs on this headset ...: preflight waits*). With `fix=true` it asks again before each setting it changes and
+stops there if a job has started meanwhile (*... stopped before dnd's fix*), saying what it had fixed before.
 
 ## A phone (SPEC 26)
 
@@ -363,14 +370,23 @@ them.
 **The raw trace at the relay** (SPEC 40.1; the owner, 9 December 2026: "All, --fix too", and "q3u too"): after every system
 trace, on every headset, the helper also sends the same raw text and names file to the relay, gzip-compressed, beside the
 job's step, behind the password: *The raw system trace went to the relay (N MB compressed, its names beside it; kept 7
-days): node tools/bench/bench.mjs systrace-raw <id> --step <i> --out <folder>.* The relay takes at most 48 MB compressed a
-trace (a 30 s trace at atrace's largest buffer is about 30 MB) and 4 MB of names, keeps 512 MB of them in all (the oldest
-go first) and deletes each after 7 days. These carry every process and thread name, by the owner's choice; the step's
-tables and `show` still name only what the fixed lists name. `node tools/bench/bench.mjs systrace-raw <job id> [--step
-<i>] --out <folder>` fetches and unpacks them (`<id>-<i>.systrace.txt`, `<id>-<i>.systrace-names.txt`) into a folder of
-your own, never the repository. A trace over the limit, a wrong password or an older relay is said (an older relay once a
-run: *takes no raw system traces yet ...*), the step still done; `--keep-traces <dir>` keeps the files on this computer as
-before, whether or not the relay took them. `bench.mjs show` prints the tables (processes, threads, the frames over 20 ms, a summary of the windows and the
+days; it names every process and thread and holds any text a program wrote into the trace): node tools/bench/bench.mjs
+systrace-raw <id> --step <i> --out <folder>.* The helper packs the text as it streams, in batches of 64 KB, then says
+*systrace: packing the raw trace*, *systrace: sending the names behind the labels* and *systrace: sending the raw trace*
+as it goes (the names first, so a large trace that fails still leaves them at the relay). The relay takes at most 48 MB
+compressed a trace (a 30 s trace at atrace's largest buffer is about 30 MB) and 4 MB of names, unpacks each once on
+arrival and refuses one that is not whole gzip or unpacks to more than 1 GB of text (64 MB for names), keeps 512 MB of
+them in all (64 MB on a relay without a notes folder, which holds them in memory; the oldest go first) and deletes each
+after 7 days (a read after that is refused at once). These carry every process and thread name, by the owner's choice,
+and any text a program wrote into the trace as a marker (`tracing_mark_write`: a URL, a file name, a page's own words; the
+helper's reduction never reads them, the raw text keeps them); the Wi-Fi network's name, where a line holds it whole, is
+sent as `<wifi>` (the kept file on this computer stays as it was). Whether the marker text may go to the relay is the
+owner's to confirm (SPEC 40.4). The step's tables and `show` still name only what the fixed lists name. `node
+tools/bench/bench.mjs systrace-raw <job id> [--step <i>] --out <folder>` fetches and unpacks them (`<id>-<i>.systrace.txt`,
+`<id>-<i>.systrace-names.txt`) into a folder of your own, never the repository; it takes only a job id in the bench's own
+form and stops, keeping nothing, at the relay's own text limits. A trace over the limit, a wrong password or an older
+relay is said (an older relay once a run: *takes no raw system traces yet ...*), the step still done; `--keep-traces
+<dir>` keeps the files on this computer as before, whether or not the relay took them. `bench.mjs show` prints the tables (processes, threads, the frames over 20 ms, a summary of the windows and the
 windows around the three longest frames, each CPU's events, the kinds of event, the GPU's files read) and a line saying
 whether the raw trace is at the relay, until when, or why not.
 atrace's own cost (a few per cent of a CPU) is in the numbers: compare traced stretches with traced ones.

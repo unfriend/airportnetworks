@@ -242,10 +242,12 @@ right) only on a relay with `--bench` (another drops it without a word), and a f
 **The helper's output** (9 December 2026, `tools/bench/SPEC.md` 40): on a relay with `--bench`, behind the password like every
 bench path, `POST`/`GET /api/bench/jobs/<id>/systrace/<i>/raw` and `.../names` keep a system trace's raw text and its names
 file, gzip-compressed, beside a running adb job's `systrace` step (the id, the step and the part checked before anything is
-read, the file's name the relay's own; at most 48 MB a trace and 4 MB of names, 512 MB in all with the oldest going first,
-each 7 days; the job's `sysraw` lists them), and `POST`/`GET /api/bench/preflight` keeps preflight's newest row of each
-headset (numbers, true or false and fixed words, the Wi-Fi as its signal only, never a network's name; 14 days, in the
-bench's store as `preflight/last.json`). The log says a job's id, a step, a part and its bytes, or a count of rows; never a
+read, the file's name the relay's own; at most 48 MB a trace and 4 MB of names, each unpacked once on arrival and refused
+if it is not whole gzip or unpacks to more than 1 GB of text, 64 MB for names; 512 MB in all with the oldest going first, 64
+MB on a relay with no notes folder, which holds them in memory; `BENCH_SYSRAW_ALL=<bytes>` lowers the total, for the tests
+only; each 7 days, a read past that refused at once; the job's `sysraw` lists them), and `POST`/`GET /api/bench/preflight`
+keeps preflight's newest row of each headset (numbers, true or false and fixed words, each cell's word in its known form or
+`?`, the Wi-Fi as its signal only, never a network's name; 14 days, in the bench's store as `preflight/last.json`). The log says a job's id, a step, a part and its bytes, or a count of rows; never a
 name from them.
 
 **Bench rooms** (R1, December 2026, `tools/bench/SPEC.md` 32): on a relay with `--bench`, `POST /api/bench/rooms

@@ -700,13 +700,17 @@ export const PF_REFUSED = /^\s*(?:Exception\b|Error:|Security exception|java\.la
 const PF_WHAT = { dnd: 'Do Not Disturb', vol: 'the media volume', timeout: 'the screen timeout', saver: 'battery saver', camera: "Quest Browser's camera permission", prox: 'the proximity override', wifi: 'the Wi-Fi network', browser: "Quest Browser's version", guardian: 'the guardian' };
 // One headset's preflight (also the helper's preflight step, SPEC 40.3: run is how adb is asked for it): its settings read, with
 // fix the fixes tried (each try read back: the next only when the headset refused it or the key still reads wrong), and read
-// again after a fix, so the table says what the headset holds now, not what was asked. { r, before, fixed }
-export async function pfOne(run, fix) {
+// again after a fix, so the table says what the headset holds now, not what was asked. guard(key), when given, is awaited before
+// each setting's fix (the helper's step: whether a measuring job has started since); what it throws ends the fixes there, the
+// error carrying the ones made before (e.fixed). { r, before, fixed }
+export async function pfOne(run, fix, guard = null) {
   const r = await pfRead(run), fixed = [];
+  const ask = async (k) => { if (!guard) return; try { await guard(k); } catch (e) { e.fixed = fixed.slice(); throw e; } };
   if (fix) {
     const sh = (args, ms = 10000) => run(['shell'].concat(args), { timeout: ms });
     for (const k of ['dnd', 'timeout', 'saver', 'prox']) {
       if (r[k].ok !== false) continue;
+      await ask(k);
       for (const args of PF_FIX[k](r[k])) {
         const x = await sh(args);
         if (!x.ok || PF_REFUSED.test(x.out + '\n' + x.err)) continue;
@@ -714,7 +718,7 @@ export async function pfOne(run, fix) {
       }
       fixed.push(k);
     }
-    if (r.camera.ok === false) { for (const c of r.camera.v) await run(['shell', 'pm', 'grant', BROWSER, c], { timeout: 10000 }); fixed.push('camera'); }
+    if (r.camera.ok === false) { await ask('camera'); for (const c of r.camera.v) await run(['shell', 'pm', 'grant', BROWSER, c], { timeout: 10000 }); fixed.push('camera'); }
   }
   return { r: fixed.length ? await pfRead(run) : r, before: r, fixed };
 }

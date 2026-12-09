@@ -18,7 +18,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS } from './cmd/lib.mjs';
+import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS, gunzipTo, SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
 import { groupBody, groupRefusal, pickScenes, sceneNote } from './cmd/group.mjs';
 import { systraceReducer, parsePs, parsePolicies } from './adb/systrace.mjs';
@@ -321,6 +321,10 @@ try {
   });
   // (SPEC 40: the helper's output at the relay: preflight's table, the preflight step sent from here, a system trace's raw text)
   await step('preflight: the relay\'s table (SPEC 40.2); send preflight --to adb --hs <name>|all, refused while a page job runs (40.3); systrace-raw and show\'s line (40.1)', async () => {
+    // (the review: the usage text names the three commands, so the help alone finds them)
+    const hu = tool([]);
+    ok(hu.code === 1 && /^\s+preflight \[--json\]\s/m.test(hu.err) && /preflight \[fix=true\]: fleet preflight for that headset/.test(hu.err) && /^\s+systrace-raw <id> \[--step <i>\] --out <dir>/m.test(hu.err),
+      'the usage text names preflight, send preflight [fix=true] and systrace-raw (' + hu.code + ')');
     const ask = async () => { for (const [hs, n] of [['pagea001', 'q3a'], ['pagec003', 'q2a'], ['pagee005', 'q2b']]) await fetch(BASE + `/api/bench/next?role=adb&hs=${hs}&kind=quest&name=${n}&wait=0`, { headers: H }); };
     const e = tool(['preflight']);
     ok(e.code === 3 && /No preflight table at the relay yet/.test(e.out), 'none kept yet: said, exit 3 (' + e.all.trim().slice(0, 200) + ')');
@@ -339,7 +343,8 @@ try {
     // send preflight: one job for that helper, its field; the refusals
     await ask();
     const s1 = tool(['send', 'preflight', '--to', 'adb', '--hs', 'q3a', '--no-wait']), r1 = s1.code === 0 ? (await api('/api/bench/jobs/' + s1.out.trim())).j : null;
-    ok(r1 && r1.to === 'adb' && r1.hs === 'pagea001' && r1.steps.length === 1 && r1.steps[0].cmd === 'preflight' && r1.steps[0].fix === undefined && r1.label === 'preflight q3a', 'send preflight --to adb --hs q3a: one adb job to that helper, read only (' + s1.all.trim().slice(0, 300) + ')');
+    ok(r1 && r1.to === 'adb' && r1.hs === 'pagea001' && r1.steps.length === 1 && r1.steps[0].cmd === 'preflight' && r1.steps[0].fix === undefined && r1.steps[0].name === 'q3a' && r1.label === 'preflight q3a',
+      'send preflight --to adb --hs q3a: one adb job to that helper, read only, with the name the relay lists for it (its row kept under it) (' + s1.all.trim().slice(0, 300) + ')');
     const s2 = tool(['send', 'preflight', 'fix=true', '--to', 'adb', '--hs', 'q3a', '--no-wait']), r2 = s2.code === 0 ? (await api('/api/bench/jobs/' + s2.out.trim())).j : null;
     ok(r2 && r2.steps[0].fix === true && r2.label === 'preflight q3a with fixes', 'fix=true: the step with fix, said in its label');
     for (const r of [r1, r2]) if (r) await api('/api/bench/jobs/' + r.id + '/delete', {});
@@ -385,6 +390,14 @@ try {
     ok(took && u.join() === '200,200', 'the helper\'s raw trace and names at the relay (' + took + ' ' + u.join() + ')');
     const OUTD = path.join(T, 'raw'), n0 = tool(['systrace-raw', sj]), n1 = tool(['systrace-raw', sj, '--step', '1', '--out', OUTD]), n2 = tool(['systrace-raw', sj, '--out', OUTD]);
     const f1 = path.join(OUTD, sj + '-0.systrace.txt'), f2 = path.join(OUTD, sj + '-0.systrace-names.txt');
+    // (the review: an id of another shape is refused before anything is asked; the unpacking counted, past its limit nothing kept)
+    const n3 = tool(['systrace-raw', '../../x', '--out', OUTD]), n4 = tool(['systrace-raw', sj + '/../y', '--out', OUTD]);
+    const gb = path.join(T, 'bomb.txt'), gw = path.join(T, 'whole.txt'), gz2 = zlib.gzipSync(Buffer.alloc(5000, 97));
+    const gx = await gunzipTo(gz2, gb, 4096), gy = await gunzipTo(gz2, gw, 5000), gc = await gunzipTo(gz2.subarray(0, gz2.length - 8), path.join(T, 'cut.txt'), 1 << 20);
+    ok(n3.code === 1 && /a bench job's id/.test(n3.err) && n4.code === 1 && /a bench job's id/.test(n4.err) && !fs.existsSync(path.join(T, 'x-0.systrace.txt')) &&
+      /unpacks to more than 4096 bytes \(the relay's own limit\): stopped, nothing kept/.test(gx) && !fs.existsSync(gb) && gy === '' && fs.readFileSync(gw, 'utf8') === 'a'.repeat(5000) && gc && !fs.existsSync(path.join(T, 'cut.txt')) &&
+      SYSRAW_TEXT_MAX === 1 << 30 && SYSNAMES_TEXT_MAX === 64 << 20,
+      'systrace-raw: an id of another shape refused before anything is asked; unpacking counted: past its limit (the relay\'s, 1 GB and 64 MB) or cut short, the file deleted (' + [n3.err.trim().slice(0, 80), gx, gc].join(' / ') + ')');
     ok(n0.code === 1 && /--out <folder>/.test(n0.err) && n1.code === 1 && /step 1 is no systrace step/.test(n1.err) &&
       n2.code === 0 && n2.out.trim().split('\n').length === 2 && fs.existsSync(f1) && fs.readFileSync(f1, 'utf8') === rawText && fs.readFileSync(f2, 'utf8') === namesText && /never commit or share them/.test(n2.err),
       'systrace-raw: --out required, a step that is no systrace refused; the raw text and the names unpacked into <id>-<i>.systrace.txt and -names.txt, said not to be shared (' + [n0, n1, n2].map(x => x.code + ' ' + x.all.trim().slice(0, 160)).join(' / ') + ')');

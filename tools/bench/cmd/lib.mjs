@@ -1,15 +1,28 @@
 // What tools/bench/bench.mjs and its commands in this folder share (tools/bench/SPEC.md 8, 21): the relay's address and
 // password, a call to it, small formatting. Node 22, no packages. NOTES_TOKEN is never printed, written or put in an address.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, createWriteStream, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAIN_HOSTS, MAX_STEPS, MAX_PICS, MAX_JOB, MAX_QUEUED, parseJob } from '../../../relay/bench.mjs';
+import { createGunzip } from 'node:zlib';
+import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { MAIN_HOSTS, MAX_STEPS, MAX_PICS, MAX_JOB, MAX_QUEUED, parseJob, MAX_SYSTEXT, MAX_SYSNAMESTEXT } from '../../../relay/bench.mjs';
 
 export const RELAY = (process.env.NOTES_RELAY || 'https://stories.lab.lbi-netmed.com').replace(/\/+$/, '');
 export const TOKEN = process.env.NOTES_TOKEN || '';
 export const HERE = resolve(dirname(fileURLToPath(import.meta.url)), '..'), ROOT = resolve(HERE, '..', '..');
 export const die = (m, code = 1) => { console.error(m); process.exit(code); };
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
+// (SPEC 40.1) a gzip body unpacked into a file, its text counted as it comes: past cap (the relay's own limits, MAX_SYSTEXT for a raw
+// trace, MAX_SYSNAMESTEXT for its names, which the relay checks before it keeps one) it stops and the part written is deleted,
+// whatever a relay sends. '' when whole, else why not
+export const SYSRAW_TEXT_MAX = MAX_SYSTEXT, SYSNAMES_TEXT_MAX = MAX_SYSNAMESTEXT;
+export async function gunzipTo(buf, file, cap) {
+  let n = 0;
+  const count = new Transform({ transform(c, enc, cb) { n += c.length; if (n > cap) cb(new Error(`it unpacks to more than ${cap >= 1 << 30 ? cap / (1 << 30) + ' GB' : cap >= 1 << 20 ? (cap >> 20) + ' MB' : cap + ' bytes'} (the relay's own limit): stopped, nothing kept`)); else cb(null, c); } });
+  try { await pipeline(Readable.from([buf]), createGunzip(), count, createWriteStream(file)); return ''; }
+  catch (e) { try { rmSync(file, { force: true }); } catch (x) { /* left as it is */ } return e.message || String(e); }
+}
 // (SPEC 21.5, 32.1: never through the main site or its relay, by the address's host, so a path, a port, upper case or
 // http:// does not get past it; the one list is relay/bench.mjs's MAIN_HOSTS, which the relay's bench rooms refuse by too)
 export const MAIN = MAIN_HOSTS;
