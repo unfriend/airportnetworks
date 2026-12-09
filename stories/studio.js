@@ -29234,7 +29234,7 @@ const XR = {
 };
 Object.assign(XR, {
   lost: false, pf: -1, pt: -1, pick: 'from',
-  walk: { x: 0, z: 0, yaw: 0 }, floorSpace: null, floorY: null, atSt: false, turnArm: true,
+  walk: { x: 0, z: 0, yaw: 0 }, floorSpace: null, floorY: null, floorReal: null, atSt: false, turnArm: true,
   hold: '',
   rec: '',
 });
@@ -30351,12 +30351,13 @@ function xrAdopt() {
   if (typeof xrFloor === 'function') xrFloor(XR.session);
 }
 function xrFloor(session) {
-  XR.floorSpace = null; XR.floorY = null;
+  XR.floorSpace = null; XR.floorY = null; XR.floorReal = null;
   if (!session || !session.requestReferenceSpace) return;
   session.requestReferenceSpace('local-floor').then(s => { if (XR.session === session) XR.floorSpace = s; }, () => {   });
 }
 function xrFloorRead(frame, ref) {
-  if (XR.floorSpace) { try { const fp = frame.getPose(XR.floorSpace, ref); if (fp) XR.floorY = fp.transform.position.y; } catch (e) { XR.floorSpace = null; } }
+  if (XR.floorSpace) { try { const fp = frame.getPose(XR.floorSpace, ref); if (fp) XR.floorReal = fp.transform.position.y; } catch (e) { XR.floorSpace = null; } }
+  XR.floorY = HOST.xr && HOST.xr.benchViewOn && HOST.xr.benchViewOn() ? 0 : XR.floorReal === undefined ? null : XR.floorReal;
 }
 function xrEnded() {
   if (!XR.on) return;
@@ -30371,7 +30372,7 @@ function xrEnded() {
   for (const P of XR.panels) P.mesh.visible = false;
   for (const c of XR.ctrls) { c.g.visible = false; c.dot.visible = false; c.press = null; xrLetGo(c); c.hover = null; c.src = null; }
   xrLost();
-  STU.hover = ''; STU.hotCorner = null; XR.floorSpace = null; XR.floorY = null; XR.atSt = false; XR.hold = XR.rec = '';
+  STU.hover = ''; STU.hotCorner = null; XR.floorSpace = null; XR.floorY = null; XR.floorReal = null; XR.atSt = false; XR.hold = XR.rec = '';
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) { hideLabelXR(L); L.o = -1; }
   if (XR.tip) dropSprite(XR.tip);
   XR.tip = null; XR.tipI = -1;
@@ -31589,7 +31590,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '371e2fe32827002d';
+const STUDIO_BUILD = '4aee1bf188cf1f96';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

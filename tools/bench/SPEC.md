@@ -777,9 +777,10 @@ travel uses: `poseSpace`, the frame dressed by `dress`). On the next session fra
 three.js's own space and makes the space whose origin is 1.6 m under the head along the head's own down, turned with the
 head: in it the head reads (0, 1.6, 0), level, facing -z, whatever the headset's height, yaw, pitch and roll. Then the
 story's own Recenter (`HOST.cur.recenter()`, as the menu's) puts its frame in front of that head. Every story, the
-life-size ones and the studio included, then sees exactly what a person standing 1.6 m tall sees after a fresh Recenter:
-the eye cameras, the controllers, the rays, the menu, occlusion's views, the HUD line all follow three.js's space, so no
-story code changed and no eye camera is touched (AGENTS.md: they are the shell's). A constant offset costs nothing a
+life-size ones and the studio included (the studio's floor too since V1c: below), then sees exactly what a person
+standing 1.6 m tall sees after a fresh Recenter: the eye cameras, the controllers, the rays, the menu, occlusion's
+views, the HUD line all follow three.js's space, so no story code changed and no eye camera is touched (AGENTS.md: they
+are the shell's). A constant offset costs nothing a
 frame. Why not Recenter alone: it uses the head's yaw and height, so a headset face up on a desk would look at the
 ceiling and one on its side would see the story on its side.
 
@@ -812,9 +813,34 @@ ceiling and one on its side would see the story on its side.
   from wherever the headset lies: the eye pictures differ there, and the compositor's cost of passthrough is the
   headset's own); occlusion's depth (the real surfaces in front of the lenses: a desk under a headset lying face down
   hides the story; borrow `occl: 'off'` for comparable figures); anything a story takes from the real room (the floor's
-  real height, planes, hit tests, the room's mesh: none of the stories needs them to draw); the real controllers, if
-  any, lying where they are; and the headset's own state (temperature, tracking quality, a proximity sensor that may
-  sleep the display). Frame times are comparable when the borrowed settings match.
+  real height, planes, hit tests, the room's mesh: none of the stories needs them to draw; the studio's floor is the
+  fixed view's own since V1c, below); the real controllers, if any, lying where they are; and the headset's own state
+  (temperature, tracking quality, a proximity sensor that may sleep the display). Frame times are comparable when the
+  borrowed settings match.
+- **The studio's floor (plan row V1c, 9 December 2026).** Since v290 (slice T4) the studio stands its scene on the
+  session's real floor (`xrFloor`, `xrFloorRead` in `tools/engine/e5_xr.js`: the `local-floor` space's height read
+  with `frame.getPose(XR.floorSpace, ref)` each session frame; `tools/studio/engine/e8_xr.js` `xrPlaceLife` puts the
+  scene's root at that height, `XR.floorY`, every frame). The fixed view answers from its offset space only the head,
+  the rays, the grips and the joints (`index.html`, `dress`: `getPose` takes it only for `moves(space)`), so that
+  height was the real floor's in three.js's own space (`local`, whose origin is where the session began) used as a
+  height in the fixed view's: the scene's root stood 3.59 m under the head on q3x (v337, v339), 4.04 m (v336) and
+  4.24 m on q3u (job `20261209-002027-rkml`), by headset and by day, and the meme set's top look cost 13.24, 10.51 and
+  8.85 ms at those heights in that one job (the cost follows the height). Since V1c, while the fixed view holds
+  (`HOST.xr.benchViewOn()`), `xrFloorRead` gives `XR.floorY` = 0: the fixed view's own floor, 1.6 m under the head it
+  places, the height *no floor known* gives too (`XR_EYE` 1.6), as a standing person's; the real floor is still read
+  beside it (`XR.floorReal`). The studio places its scene each frame, so the first frame of a placement moves a scene
+  placed before it onto that floor; let go (the job's end, `view: 'asis'`), the real floor again on the next frame.
+  Outside bench mode nothing changes (a worn headset's floor is always the real one); a story that takes `xrFloorRead`
+  later gets the same rule without a change of its own. The job's View line then reads *the scene 1.6 m away,
+  bearing 0, elevation -90 degrees* for a studio scene (its frame at the head). The near and inside views and a script's
+  `HOST.xr.benchShift` move the head in that space, never the floor: `bench/plans/memes-top.json`'s script steps read
+  the root's height as it stands (`under` = 1.6 + the shift's y - the root's y, now 1.6 to begin with) and still put
+  it 3.59 m and 4.04 m under the head. **Every studio baseline on the bench moves once**: the memes, datanet and
+  memes-top plans, the studio's scene in the dev, after and ghost plans (`bliss-xp`) and studio-edit; the scene now
+  stands nearer (1.6 m in place of 3.6 to 4.2 m), so a look that fills more of the view may cost more than its old
+  baseline. The performance run (`perfrun.js`) places no fixed view (the bench holds while it runs), so its studio
+  examples stand on the real floor as before. The test: `node tools/bench/test.mjs --only floor`
+  (`docs/agents/testing.md`).
 - **The test** (`tools/bench/test.mjs`, after the first headset's page has closed): a standing pretend headset (1.6 m, turned 37 degrees) and a second one lying near the floor (0.45 m,
   pitch -70, roll 35, yaw -128, off the origin) run the same plan (cdk5 opened, explore, a paused chapter, a segment, a
   picture): the same `rig`, `world` and `head` numbers, eye pictures alike; `asis` on the lying one differs and is

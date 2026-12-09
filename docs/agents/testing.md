@@ -5,17 +5,17 @@
 - 43: Which suite after which change (14.3 KB)
 - 90: Listing the tests and the docs' tools (3.9 KB)
 - 135: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 180: The smoke test (`tools/smoke.mjs`) (71.7 KB)
+- 180: The smoke test (`tools/smoke.mjs`) (73.1 KB)
   - 227: Smoke blocks (45.1 KB)
   - 309: `--only <words>` and `--block <id>` (1.8 KB)
   - 329: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 339: The headset bench: testing on the real Quest from the cloud (v232) (19.5 KB)
-- 524: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (23.8 KB)
-- 616: Other tools (46.7 KB)
-- 682: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 694: Known red results on this machine (27.8 KB)
-- 749: Traps for a test writer (12.1 KB)
-- 862: Useful URL hashes and the console (4.8 KB)
+  - 339: The headset bench: testing on the real Quest from the cloud (v232) (20.9 KB)
+- 537: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (23.8 KB)
+- 629: Other tools (46.7 KB)
+- 695: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 707: Known red results on this machine (27.8 KB)
+- 762: Traps for a test writer (12.1 KB)
+- 875: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -387,7 +387,8 @@ run `whole <key>` and `run dev` for a baseline before the push and keep the job 
 relay with `--bench-scripts`, on a page without a session; the fixed view, v233, on a second pretend headset lying
 pitched and rolled near the floor, `XR_LYING`, with offset spaces the smoke fake lacks, `XR_OFFSETS`); `node relay/test.mjs
 --bench` is the relay's part (seconds). Run both after touching `bench.js`, `relay/bench.mjs`, the bench's routes or
-`tools/bench/bench.mjs` (`--only whole`, about 30 s: the whole-story run's command, step and table; `--only studio`).
+`tools/bench/bench.mjs` (`--only whole`, about 30 s: the whole-story run's command, step and table; `--only studio`;
+`--only floor`, about 30 s: the studio's floor in the fixed view, V1c, below).
 Its main section, after the probes, checks the ghost hands (7 December 2026, `tools/bench/SPEC.md` 35): a job hides both
 real controller groups each frame (no dot, no hover) and three.js shows them again after it, two selects and a squeeze
 dispatched on the session meanwhile come back as the result's `presses`, and the report names *0 hands, 2 controllers*
@@ -492,6 +493,18 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   it and selected by its trigger (its links lit, its card), the selection let go by pressing the node again, the same
   from the near view, nothing selected at the end; each measured stretch has an eye's draws; the budget step runs (the
   studio's one chapter, its intro, then the scene). After touching `e6zp_dnet.js`'s pointing or the probe.
+- `node tools/bench/test.mjs --only floor` (plan row V1c, 9 December 2026, about 30 s, the main test's relay; the whole test
+  runs it after the datanet round): the studio's floor in the fixed view (`tools/bench/SPEC.md` 15). A pretend headset lying
+  pitched and rolled near the floor (0.45 m), whose session's `local-floor` is 1.6 m under `local`'s origin (smoke's fake),
+  opens the studio's smallest example (`dub-techno`): its scene's root stands 1.6 m straight under the head (`view.world`
+  1.6 m, elevation -90, and `bench.mjs show`'s View line says so), not on the real floor read there (3.2 m under it before
+  V1c); after the job on the session's real floor again (-1.6 m); a later job's fixed view (a `measure`) moves the scene
+  placed meanwhile onto the fixed floor (`XR.floorY` 0, `XR.floorReal` still the real one). After touching `xrFloor`,
+  `xrFloorRead` (`tools/engine/e5_xr.js`), the studio's scene pose (`tools/studio/engine/e8_xr.js` `xrPlaceLife`) or the
+  fixed view (`index.html` `benchView`). With `--unreleased` every page's `version.json` names the tree's studio file
+  (its fingerprint and `STUDIO_BUILD`, as `tools/release.mjs` will), so a builder's rebuilt studio opens before its release
+  (until V1c a job that opened a scene on a rebuilt, unreleased studio failed with *the studio running is build ..., the
+  site serves ...: reload the page*).
 - `node tools/bench/test.mjs --only auto` (about a minute, the main test's relay): the whole test's automatic-plan
   sections alone, v238's cut (tried on `after.json`) and v240's packages-only plans; a cloud job this page can take holds
   the plan (kept queued by the test answering the page's asks itself), one queued for a session the page is not in holds

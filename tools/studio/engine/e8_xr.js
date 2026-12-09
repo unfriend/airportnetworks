@@ -18,7 +18,7 @@
 // the tip's 100 ms, it never reads: its tip is xrTip~2, none)
 Object.assign(XR, {
   lost: false, pf: -1, pt: -1, pick: 'from',
-  walk: { x: 0, z: 0, yaw: 0 }, floorSpace: null, floorY: null, atSt: false, turnArm: true,
+  walk: { x: 0, z: 0, yaw: 0 }, floorSpace: null, floorY: null, floorReal: null, atSt: false, turnArm: true,
   hold: '',   // (Hold it: the selected item the next grip carries, wherever it points)
   rec: '',   // (Record its movement: the selected item the next grip carries and records, as Hold it; e6f_path.js)
 });
@@ -28,8 +28,9 @@ Object.assign(XR, {
 //#use _xX
 // The scene is life size round you: outside a room its origin at the rig's floor point (where you stood as the session
 // or the studio began, facing your way, or the anchored place), the floor the session's local-floor where it has one
-// (its height in the renderer's local space), else a standing eye height under the rig. At a station in a shared room
-// (v125; the owner, 8 November 2026: "align all things to the room marks and have the circle only be the entry") the
+// (its height in the renderer's local space), else a standing eye height under the rig; in the headset bench's fixed view
+// (V1c) the view's own floor, 1.6 m under the head it places, however the headset lies (xrFloorRead). At a station in a
+// shared room (v125; the owner, 8 November 2026: "align all things to the room marks and have the circle only be the entry") the
 // scene's frame is the room's (xrRoomBase: the floor at y = 0, the origin and axes the room's; on a room calibrated on
 // its floor spots spot A, x towards spot B), so every item stands at one place in the real room whichever circle shows
 // it and wherever that circle stands: the rig (and the panels on it) is the station's spot, and the scene hangs from it
@@ -1089,7 +1090,8 @@ function xrUpdate(S) {
 function xrFreshHome() { xrLost(); }
 //#use xrAdopt
 // the session's own local-floor (asked for as an optional feature): where the real floor is, for objects to stand on (the
-// shared xrStart, once the session is set, and xrAdopt ask it); (T4, v290) the shared parts xrFloor and xrFloorRead
+// shared xrStart, once the session is set, and xrAdopt ask it); (T4, v290) the shared parts xrFloor and xrFloorRead (V1c:
+// XR.floorY the bench's fixed floor, y = 0, while its fixed view holds; XR.floorReal the real one meanwhile)
 //#use xrFloor xrFloorRead
 function xrEnded() {
   if (!XR.on) return;
@@ -1104,7 +1106,7 @@ function xrEnded() {
   for (const P of XR.panels) P.mesh.visible = false;
   for (const c of XR.ctrls) { c.g.visible = false; c.dot.visible = false; c.press = null; xrLetGo(c); c.hover = null; c.src = null; }
   xrLost();
-  STU.hover = ''; STU.hotCorner = null; XR.floorSpace = null; XR.floorY = null; XR.atSt = false; XR.hold = XR.rec = '';
+  STU.hover = ''; STU.hotCorner = null; XR.floorSpace = null; XR.floorY = null; XR.floorReal = null; XR.atSt = false; XR.hold = XR.rec = '';
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) { hideLabelXR(L); L.o = -1; }
   if (XR.tip) dropSprite(XR.tip);
   XR.tip = null; XR.tipI = -1;
