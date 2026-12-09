@@ -277,3 +277,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   --play`, borrowing auto off, 120 Hz), `datanet` `20261209-035730-dfpn`, `memes-top` `20261209-035732-jhnz`, `studio-edit`
   `20261209-035734-v2rg`, `netballs` `20261209-035743-wn0f` (its plan had three step labels over the relay's 80 characters,
   refused at the first send: shortened, commit on `dev`; nothing checked them before a send), `memes` `20261209-035750-xl59`.
+- 04:02: the Sharp text A/B on q3x done (`20261209-035722-graj`: airports from 40 s, 120 Hz, ABBAABBA, 10 s a stretch): no
+  difference shown. The new way (sharp.read 0) and the old (1) are 0.57 and 0.57 missed a second, 8.36 and 8.37 ms, GPU 58.5
+  and 58.9 %, script 1.19 and 1.21 ms, all within the spread; the longest frame 33 ms in one stretch of each arm (the
+  chapter's start, each stretch seeks 40 s). At 120 Hz a 1.5 ms wait a few times a second fits inside the frame, so it
+  does not show as missed frames. Whether the wait itself is gone: a trace each way on q3u, where it was found (run
+  `wf_f02fd25f-efa`, a Sonnet agent, the same plans as v346's `izdm`/`pevo` and pet's `vsyn`; reports `<scratchpad>/m2b/v348-*`).
