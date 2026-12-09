@@ -3,8 +3,11 @@
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes). The
 // read-out's live figures (readLine, cullLine: frame rate, ms) change every frame: they are left out (v235: a tick once a
 // second; v236: not even that), and readPatch paints and sends only their block, once a second
+// (M5) whatLine read at most every quarter second here: it reads the set's stats(), copies of its records, garbage a frame
+const WSIG = { at: -1e9, v: '' };
+const whatSig = () => { const n = performance.now(); if (n - WSIG.at > 250) { WSIG.at = n; WSIG.v = whatLine(); } return WSIG.v; };
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), whatLine(), !!(api('crowds').held && api('crowds').held())].join('|');
+  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), whatSig(), !!(api('crowds').held && api('crowds').held())].join('|');
 }
 // (v236) the read-out's block on the headset's main panel: its lines painted again over the card's own background and
 // sent alone (panelPatch, a strip of some 1024 x 130), not the whole card painted and uploaded (1.2 MP: a missed frame

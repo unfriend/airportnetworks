@@ -1568,10 +1568,13 @@ function exploreTargets(now = performance.now()) {
   const k = X.scene, s = GL.sets[k], tg = Object.assign({}, s.params);
   tg[k + '_a'] = 1;
   const c = { t: (now - X.t0) / 1000 };
-  for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
+  const cs = s.controls;
+  if (cs) for (let i = 0; i < cs.length; i++) c[cs[i].key] = ctlValue(k, cs[i]);
   if (s.explore) Object.assign(tg, s.explore(c));
-  const out = {};
-  for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
+  // (one object kept for the answer, every caller reads it at once, and DEF's names kept once it is filled: no garbage a
+  // frame, M5; the story's own list, not the engine's DEFK, so this text runs on an older shell too)
+  const out = exploreTargets.out || (exploreTargets.out = {}), K = exploreTargets.k && exploreTargets.k.length ? exploreTargets.k : (exploreTargets.k = Object.keys(DEF));
+  for (let i = 0; i < K.length; i++) { const n = K[i]; out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n]; }
   return out;
 }
 //#use exploreStep pushState openScene setCtl
@@ -1739,8 +1742,11 @@ function choosePick(p) {}
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes). The
 // read-out's live figures (readLine, cullLine: frame rate, ms) change every frame: they are left out (v235: a tick once a
 // second; v236: not even that), and readPatch paints and sends only their block, once a second
+// (M5) whatLine read at most every quarter second here: it reads the set's stats(), copies of its records, garbage a frame
+const WSIG = { at: -1e9, v: '' };
+const whatSig = () => { const n = performance.now(); if (n - WSIG.at > 250) { WSIG.at = n; WSIG.v = whatLine(); } return WSIG.v; };
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), whatLine(), !!(api('crowds').held && api('crowds').held())].join('|');
+  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), whatSig(), !!(api('crowds').held && api('crowds').held())].join('|');
 }
 // (v236) the read-out's block on the headset's main panel: its lines painted again over the card's own background and
 // sent alone (panelPatch, a strip of some 1024 x 130), not the whole card painted and uploaded (1.2 MP: a missed frame
