@@ -344,3 +344,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   not show on the headset; the longest frame 50.5 ms with **no collection beside it** (heap 245.4 to 245.5 MB), four more of
   16.8 to 19.8 ms (two at a full collection). So the ovary's long explore frame is not a garbage collection, as I had
   assumed: cause open (row M2b); a trace long enough to catch it next, with `home.js`'s card warming as a lead.
+- 05:07: translations as data started (row T1, run `wf_f3a26e60-13e`, script
+  `translations-as-data-framework-and-airports-wf_f3a26e60-13e.js`): an Opus builder on branch `fw-lang`
+  (`.claude/worktrees/fw-lang`, from 10bd0015): a story's words in one data file by key and language, pass's `STR`/`T()` made
+  shared parts, the switch per device on page and headset, chapter names and captions from the file, a recording per
+  language, the build refusing a missing translation, the templates and `new.mjs` on it, airports moved (English only, the
+  same pixels and state); review; fix round. A shell release follows.
