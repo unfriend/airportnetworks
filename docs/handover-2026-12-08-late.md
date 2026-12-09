@@ -399,3 +399,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   after S2's release and its headset run, **no new builds**: every md file checked and brought up to date; `bliss-xp` on
   the relay left for the owner ("maybe its just too many items"); `main` decided later. Next: the four-headset room run
   (row L4) once the cell measurement frees q3x.
+- **09:02** The cell starter measured on q3x (run `wf_b6ef1b59-3f3`, part 47; overlay cleared, worktree `cellbench` left):
+  120 Hz everywhere at the defaults, GPU 44 to 60 %; 9,990 spheres GPU 83 to 95 %. My docs push at 08:27 dropped its first
+  overlay (two jobs failed, put again). The four-headset room run sent at 09:02 (group `g20261209-090159-2yhc`, q3x acting,
+  q3u, q2s, q2c); q2s and q2c needed `send open --to adb` first.

@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Part 43 splits the studio's editing cost in a room (plan row ST1, 04:47 to 05:17 UTC; the last room run on networks-v349). On networks-v349: part 44 is the meme set's near node rows at two scene heights (05:22 to 05:25 UTC); part 45 traces the aging ovary's long explore frame (05:27 to 05:46 UTC). On networks-v350 (released 07:05 UTC): part 46 is Network theory with its words from the words file, played whole and its controls pressed (07:10 to 07:15 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Part 43 splits the studio's editing cost in a room (plan row ST1, 04:47 to 05:17 UTC; the last room run on networks-v349). On networks-v349: part 44 is the meme set's near node rows at two scene heights (05:22 to 05:25 UTC); part 45 traces the aging ovary's long explore frame (05:27 to 05:46 UTC). On networks-v350 (released 07:05 UTC): part 46 is Network theory with its words from the words file, played whole and its controls pressed (07:10 to 07:15 UTC). On networks-v351 (released 08:24 UTC): part 47 is a cell story from the starter, served by an overlay (08:29 to 08:54 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1693,3 +1693,42 @@ the largest group 99.2 %, 0 of 18,858 routes lost, the footer's Color and Pillar
 **What it says.** Words through `T()` cost nothing a frame in the headset: every chapter's mean within 0.07 ms of v344's,
 the controls the same to the hundredth, fewer missed frames this run (one run each, inside what such runs vary). No second
 language exists yet, so the switch itself was not pressed (untested in a worn headset).
+
+## 47. A cell story from the starter on q3x (networks-v351, plan row S1)
+
+No story takes the cell parts yet (S1 is framework only), so run `wf_b6ef1b59-3f3` made one: in a scratch worktree
+(`.claude/worktrees/cellbench`, nothing committed) the example package `hello` was replaced by `new.mjs hello --cell --title
+"A cell"` and served to bench pages only by the overlay (`bench.mjs overlay put hello --build`), then cleared. The first
+overlay was dropped by the relay restart of a docs push at 08:27 (two jobs failed at their open, `20261209-082947-c971` and
+`20261209-083001-6qte`, not used); it was put again. Every job on q3x (page `zxtw6v8v`) at 120 Hz in the job, the fair
+settings (occlusion off, automatic quality off), the fixed view unless *near* or *inside*; nobody wearing it.
+
+**(a) Played whole**, `20261209-083542-17cj` (the starter: 8 proteins a place, 216 balls, detail 0.5): 68 s played, 55 s
+measured, chapters 8.37 to 8.39 ms (p95 9.21 to 9.43), 32 missed (0.58 a second; three 5 s slices with 5 or 6), the longest
+23.2 ms at the start; GPU 52 % over the play, 119.7 fps.
+
+**(b) Explore, 10 s each** (`20261209-083544-wm2p`; mean / p95 / missed; calls an eye; triangles; script; GPU):
+
+| stretch | 216 balls, detail 0.5 | 8,910 balls (`yx51`) | 9,990 balls (`u9yo`) | detail 1, 216 balls (`fj05`) | detail 1, 8,910 balls (`2ftf`) |
+|---|---|---|---|---|---|
+| default view | 8.36 / 9.19 / 4; 16; 45 k; 1.11; 58 % | 8.38 / 9.33 / 5; 16; 741 k; 84 % | 8.33 / 9.35 / 0; 827 k; 89 % | 8.33 / 8.98 / 0; 133 k; 62 % | 8.33 / 8.98 / 0; 828 k; 90 % |
+| close view | 8.34 / 9.12 / 0; 53 % | 8.36 / 9.43 / 4; 88 % | - | - | - |
+| nucleus view | 8.33 / 9.09 / 0; 58 % | 8.33 / 9.01 / 0; 91 % | 8.33 / 9.14 / 0; 94 % | 8.33 / 8.89 / 0; 69 % | 8.39 / 9.43 / 8; 95 % |
+| the ER alone (Cell tab) | 8.34 / 8.99 / 1; 50 % | 8.33 / 9.03 / 0; 88 % | - | - | - |
+| membranes off | 8.33 / 9.03 / 0; 4 calls; 17 k; 0.76; 44 % | 8.33 / 9.14 / 0; 713 k; 85 % | - | - | - |
+| near (the head a third of the way in) | 8.35 / 9.04 / 2; 15; 60 % | 8.33 / 9.33 / 0; 90 % | 8.38 / 9.22 / 7; 95 % | 8.33 / 8.99 / 0; 74 % | 8.36 / 9.08 / 2; 97 % |
+| inside (the head at the cell's middle) | 8.33 / 9.04 / 0; 11; 43 k; 48 % | 8.33 / 9.28 / 0; 83 % | 8.35 / 9.35 / 3; 83 % | 8.35 / 9.10 / 3; 56 % | 8.38 / 9.30 / 7; 82 % |
+
+The many-protein variants raised the starter's count a place (27 protein places: 330 a place for 8,910 balls, 370 for
+9,990, all real 80-triangle spheres under `DRAW.spheres80`'s 10,000); detail 1 is 115,584 skin triangles against 28,024.
+Views were set by the bench's `ctl view`, the ER alone and the membranes off by script steps through the story's own
+`cellPress` and `xSet`; the pictures show the cell, its proteins and the Cell tab as meant.
+
+**What it says.** The starter's defaults are comfortable: 120 Hz in the whole story and every view, the GPU 44 to 60 %
+busy, 16 calls and 45 k triangles, about 1.1 ms of script. Every row held 120 Hz by its mean, up to 9,990 real spheres,
+but the GPU is then 83 to 95 % busy (97 % with detail 1 and 8,910 balls near), so a worn headset (passthrough, hands, the
+panel, occlusion) has almost nothing left; the missed frames (0 to 8 in 10 s) do not rise cleanly with the load, so they
+read as the bench's usual stray frames. Detail 0.5 is right; detail 1 costs 4 to 14 GPU points with few balls and should
+not go with a full count. Not measured: 6,000 or 7,000 balls, and the impostor way past `spheres`. A story drawing many
+thousands of proteins sets `spheres` lower (the set's option) and is measured. Untested: a worn headset (comfort, the
+camera inside the cell with a moving head, the pick tip with a hand), sound.
