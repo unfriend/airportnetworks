@@ -324,3 +324,12 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   `studio-editing-cost-in-a-shared-room-wf_af6c4ee8-41c.js`): a Sonnet agent profiles `STUDIO.bench.prof` solo and in a
   `together` room on q3x (acting) with q2s (`<scratchpad>/st1/`), an Opus builder on branch `st1-room`
   (`.claude/worktrees/st1-room`, from 48c3b52a), review, fix round. q3u stays with the ovary's traces.
+- 05:00: the aging ovary's explore stall done (run `wf_d11e8d5c-83a`): traced on q3u (jobs `x492`, `2lsj`, `3amd`/`0s49`,
+  `vdrt`; a heap script `<scratchpad>/m2c/heap.js`): the heap is a sawtooth (256 to 272 MB), not a leak; about 14 KB a frame
+  of garbage, a young collection every 3.0 to 3.5 s with no long frame at it, a full collection about every 45 s with one
+  frame of 17 to 21 ms; the 33 to 43 ms frame did not come back. The story's own share (`exploreTargets` making three
+  objects a frame, `exploreStep`'s keys and closures, `ctlsOf`, `camFor`, the sets' spreads, the hub labels' sizes) cut from
+  about 4.6 to 0.4 KB a frame headless, the same pixels (9 set pictures byte-identical) and the same states (6,480 checked).
+  Merged into `dev` (a package change only, its fingerprint reaches devices; no release). Left: the shared `xrUpdate` and
+  `xrBegin` (about 1.9 KB a frame), three.js; a lead: `home.js`'s `warmTick` uploads Stories cards during explore (16 in
+  1,200 frames headless). Next: the heap plan again on q3u for the young collections' spacing (3.3 s expected to become ~4 s).
