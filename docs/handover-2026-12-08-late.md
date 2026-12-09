@@ -191,3 +191,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   that the controls work, not a baseline. Charts drawn (scratchpad `charts/`: `aq-q3x-v337-v344-p1/p2`,
   `aq-q2s-v336-v344-p1`, `aq-q2s-v337-v344-p2`, `airports-whole-v338-v344`). The write-up of parts 32 to 36 runs as a
   workflow (run `wf_1c9a959d-734`, a Sonnet writer and a checker; it edits only `docs/headset-runs-2026-12-08.md`).
+- 00:57: row M2b started: **the single-frame hitches traced and fixed** (pet's 62 ms before chapter 2, Network theory's
+  33 ms at chapter 2, the aging ovary's single frames and its explore; run `wf_ce562083-ed6`, branch `m2b-hitches`, worktree
+  `.claude/worktrees/m2b-hitches`, from `ca59ed5c`). A Sonnet agent traces each on q3u (the owner's Quest 3, lent for the
+  night, so q3x stays free for the studio baselines and the two-headset run), then an Opus builder fixes the small ones,
+  a review and a fix round; one A/B round each on q3x after. Its jobs may be lost to a push; it sends them again.
