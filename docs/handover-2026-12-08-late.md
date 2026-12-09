@@ -156,3 +156,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
     (`/tmp/claude-0/s/480176727735/scratchpad/f4/airports-f4.json`); on q3u `bench/plans/memes-top.json` (V1b); then
     `run together` on all four.
   - The fix workflow for the package check (run `wf_80f3107f-80f`, worktree `.claude/worktrees/fix-f4f6`) runs beside them.
+- 00:25: L4's first real run (group `g20261209-001753-2x5q`, q3x and q3u): every sync point passed (joined, one story,
+  seek, play, pause, explore; times within 0.2 s; frame time 8.33 to 8.36 ms together), but the studio move did not run
+  (on a real headset in a bench room the studio panel shows no edit button; test pages get the full menu) and the device
+  column showed q3x's idle 72 Hz. A fix workflow (run `wf_cf3cb7c8-5be`, branch `fix-l4`) takes both. Queued then:
+  q3x `20261209-002023-w5e0`, `-002024-a3kt`, `-002025-rnut` (AQ, part 29's plan), `-002032-d2sq` (airports whole),
+  `-002039-hrqr` (F4's slider plan); q3u `20261209-002027-rkml` (`memes-top`, V1b).
