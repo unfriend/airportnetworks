@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Part 31 is the network viewer used outside editing on networks-v339 (from about 22:26 UTC). Then, on networks-v344 (shell 343, released 00:14 UTC on 9 December): part 32 is several real headsets in one bench room for the first time, q3x and q3u (00:17 to 00:19 UTC); part 33 is the meme set's top look at three scene heights on q3u (00:20 to 00:22 UTC); part 34 is q3x at the users' defaults again, after the automatic-quality fix (00:20 to 00:47 UTC); part 35 is the same plan on the Quest 2 q2s, a note only (00:17 to 00:46 UTC); part 36 is Network theory on v344, played whole and its slider and switches pressed (00:47 to 00:53 UTC); part 37 is the same controls pressed by rays aimed at them (01:17 to 01:19 UTC); part 38 is the two-headset run again on networks-v345, after its fix (02:52 to 02:56 UTC). Then, on networks-v348 (released 03:53 UTC on 9 December; Sharp text's layer write no longer reads `UNPACK_ROW_LENGTH`, v346 moved the bench's fixed view to the studio's floor height, v347 added real spheres for networks up to 2,000 nodes): part 39 is the Sharp text fix, an A/B on q3x and four traces on q3u (03:57 to 04:13 UTC); part 40 is the studio and the data networks at the fixed floor on q3x, with the studio's editing plan and the verdict on plan row ST1 (03:57 to 04:33 UTC); part 41 is the 2,000-node network drawn as real spheres (03:57 to 04:10 UTC); part 42 is the quality ladder's own lines for nmd, the ovary and cdk5 (04:06 to 04:28 UTC). Part 43 splits the studio's editing cost in a room (plan row ST1, 04:47 to 05:17 UTC; the last room run on networks-v349). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1564,3 +1564,44 @@ Also measured on the way: nmd's chapter 2 and its start 11.11 to 11.17 ms (the l
 **The verdict: the ladder behaves as meant, and row AQ2 is done with no change.** A single long frame counts once, and two late frames in one window are a hitch that passes as clean (nmd's 25.9 ms frame). What stepped the ovary down was not one stall but five late frames spread through one second at a scene that sits at the edge of 90 Hz (11.16 to 11.18 ms mean, 3 to 7 missed in 10 s even when it holds), so a step to 72 Hz there is the rule working, not a false alarm. That also reads part 34's three stepdowns: each was one pass, not a rate: nmd's one 64 ms frame, cdk5's adjacent pair, and the ovary's borderline window. Here the same places held 90 Hz in 8 of 9 passes, and the ninth step was the ovary's.
 
 **What the reader, the builder and the review found from the code** (the agent's notes: `aq2/notes.txt`): a single long frame counts once in a window; cdk5's adjacent pair of late frames passes as a hitch (the builder's simulation, `aq2/sim.mjs`, ran cdk5's pair alone and it never steps); the builder ran the smoke block for automatic quality, 9 of 9 ok. The review's one low note, that two late frames in every window could be missed, was checked with `aq2/sim-low.mjs`: seven windows of two late frames give no step and the eighth steps; it is written down in `docs/agents/shell.md` (lines 1157 and 1158) and in the smoke's comments (`tools/smoke.mjs`, lines 19414 to 19430). No tree change came out of AQ2. Untested: how a stepped-down level looks and whether a worn headset hitches in the same places (the owner's own sessions may show more).
+
+## 43. The studio's editing in a room, split (networks-v348 and v349, plan row ST1)
+
+Part 38 measured the studio's editing at 17.8 ms a frame on the acting headset of a two-headset bench room (`bliss-xp`, 205
+calls an eye, script 11.7 ms), where the same edit steps alone ran at 9.3 to 9.9 ms (part 40). Plan row ST1 asked what the
+room adds. Run `wf_af6c4ee8-41c` profiled solo, ran the room twice (q2s present; q2s gone before editing), and read every
+path a room adds to the studio's frame; it changed no code. The last room run, `roomC.json` (group
+`g20261209-051433-i9ue`, q3x `20261209-051433-583p` acting, q2s `20261209-051433-2pv5`, networks-v349, every step passed),
+added the actor viewing with editing off at the same view, before and after editing. All on q3x, as is (no fixed view):
+
+| case | mean ms | calls an eye | tris k | js ms |
+|---|---|---|---|---|
+| alone, the example scene, viewing (`20261209-045740-4gxh`) | 8.62 | 46 | 24 | 3.94 |
+| alone, the example scene, editing idle | 9.82 | 58.6 | 39 | 5.03 |
+| alone, the relay's copy, viewing (`20261209-050004-r25w`) | 11.41 | 104 | 73 | 7.32 |
+| alone, the relay's copy, editing idle | 13.14 | 116 | 85 | 8.71 |
+| room, the relay's copy, viewing, editing off (`583p` step 39; again after editing, step 51) | 14.62 / 15.04 | 184 / 183 | 133 / 131 | 8.97 / 9.49 |
+| room, editing idle (step 42) | 16.93 | 206 | 159 | 10.81 |
+| room, editing move (step 43) | 18.10 | 210 | 159 | 11.81 |
+| room, with the other headset, `hello` explore (step 32) | 8.37 | 18.4 | 29 | 1.68 |
+
+The second headset (q2s, a Quest 2: noted, not a finding) drew the same scene at 173 to 174 calls, 17.8 to 18.0 ms. With q2s
+gone before editing (`20261209-045553-70m6`) the actor still ran 17.85 ms at 205 calls.
+
+**What the room adds, split.** Against the same scene copy alone: the scene's place in the room adds about 80 calls and 60 k
+triangles an eye and 3.2 to 3.6 ms (viewing 11.41 ms alone, 14.62 to 15.04 ms in the room). At a station the scene's frame
+is the room's (life size, around the head; solo the scene stood about 2 m away and below the head), so much more of it is in
+view; a headless render of the example scene from the two placements gave the same +45 % draws (64 to 90 calls against 44
+to 62, over six turns of the scene). Editing then adds 22 to 26 calls and 2.3 to 3.1 ms in the room, against 12 calls and
+1.7 ms alone: about 10 calls and under 1 ms that only a room's editing draws, the one small lead left (its lines, 615 a
+frame, are drawn only while editing). The other headset's presence, body and hand lines cost 0.4 to 0.6 ms at most. The
+relay's copy of `bliss-xp` is itself heavier than `examples/bliss-xp` (104 calls viewing against 46, about 2.8 ms).
+
+**The verdict: no room code to cut; row ST1 is done.** Part 38's 17.8 ms is the scene drawn life size around the head (about
+3.4 ms), the relay's heavier copy (about 2.8 ms) and editing (about 2.5 ms), on top of the example scene's 8.6 ms. Every path
+a room adds to the studio's frame was read (`editLocked`, `settingsStep`, `behHeads`, the room checks in `xrBegin`,
+`drawPeople`): map lookups and calls that change nothing, microseconds. What would help is the scene's own draws (merging or
+culling a scene's static items, a larger change that must keep the look) and a fresh copy of `bliss-xp` on the relay (scene
+data: the owner's call). A profile inside a room cannot be taken yet: `bench.js` refuses script steps in a shared room
+(`heldWhy(true)` in `scriptFn`), and the studio's profile record lives inside one studio instance. Untested: how a worn
+headset's room feels.

@@ -135,11 +135,9 @@ on two real headsets, v345), F6, SM, V1b and V1c (v346, the baselines taken agai
 part 41), M2b's shared cost (v348, Sharp text's wait gone: part 39), F8 (v349), the ovary's own garbage cut (a package
 change; its long explore frame is not a collection, cause open).
 
-1. Running: row ST1 (the studio's editing cost in a room: profile solo and in a room on q3x with q2s, then cuts; run
-   `wf_af6c4ee8-41c`, branch `st1-room`) and row T1 (translations as data: run `wf_f3a26e60-13e`, branch `fw-lang`).
-   Merge and release each as its fix round reports (T1 changes `engine.js`: a shell release; ST1 the studio's build, a
-   shell file too); then airports played whole on q3x after T1 (the same frames as part 36), and the room plan again for
-   ST1.
+1. Running: row T1 (translations as data: run `wf_f3a26e60-13e`, branch `fw-lang`). Merge and release it as its fix round
+   reports (it changes `engine.js`: a shell release); then airports played whole on q3x (the same frames as part 36). Row
+   ST1 finished at 05:18 with no code change (part 43): what is left of it is in the plan row, none of it small.
 2. Row M2b, what is left: the ovary's 50 ms explore frame with no collection beside it (a trace long enough to catch
    one; `home.js`'s Stories cards warmed during explore as a lead), the panel's whole repaint in a text frame, and
    `updateStoryDOM`'s page layout while a headset presents.
@@ -358,3 +356,11 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   shared parts, the switch per device on page and headset, chapter names and captions from the file, a recording per
   language, the build refusing a missing translation, the templates and `new.mjs` on it, airports moved (English only, the
   same pixels and state); review; fix round. A shell release follows.
+- **05:10** Handover's "Where things stand" and "Next, in order" rewritten for the morning; pushed (2b5a843c). The push cut
+  three parts of the automatic after-release run on the headsets (lost, by the owner's rule); the rest ran.
+- **05:18** Row ST1 done with no code change (run `wf_af6c4ee8-41c`: profile, builder, review, fix round, 0.61M tokens; then
+  the room plan `g20261209-051433-i9ue` on v349, q3x acting, q2s, every step passed; headset-runs part 43). The room's 17.8 ms
+  is the scene drawn life size around the head (+80 calls, about 3.4 ms over the same scene alone), the relay's heavier
+  `bliss-xp` copy (about 2.8 ms over the example) and editing (about 2.5 ms); people and hand lines 0.4 to 0.6 ms; no room
+  code worth cutting. Left for later: the scene's own draws (merge or cull static items), a fresh `bliss-xp` on the relay
+  (the owner's call), and a profile inside a room (`bench.js` refuses script steps in a shared room).
