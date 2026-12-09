@@ -13,11 +13,13 @@ const CH = [{ key: 'studio', name: 'Your own scenes', a: 0, b: 5 }];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); });
 //#use C
 
-// every param of every set, at rest
+// every param of every set, at rest; DEFK its names, which the engine's storyState reads (M5: kept here as the engine's
+// buildDefaults keeps them, or the intro's state is empty and the stage hidden)
 //#use DEF
 function buildDefaults() {
   for (const k of SET_ORDER) Object.assign(DEF, GL.sets[k].params);
   for (const k of SET_ORDER) DEF[k + '_a'] = 0;
+  DEFK.length = 0; DEFK.push(...Object.keys(DEF));
 }
 //#use TR key ramp
 function evalTrack(n, t) {

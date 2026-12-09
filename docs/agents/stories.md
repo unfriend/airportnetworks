@@ -26,8 +26,8 @@
 - 1673: Draw lab (`packages/drawlab/`, a hidden test bench) (4.4 KB)
 - 1713: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1766: A free head (v280 to v282) (3.8 KB)
-- 1803: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.0 KB)
-- 2048: From CLAUDE.md (6.4 KB)
+- 1803: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
+- 2054: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1942,6 +1942,12 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   a 48 ms frame). Reuse arrays, vectors, canvases and typed arrays in `update`, panel and pick code; build once at load.
   Load garbage lands a few seconds after a story opens (a 37 ms frame at 4 to 8 s): keep load steps small and drop big
   temporaries before the last step.
+- Per-frame garbage in code V8 has not optimised (plan row M5, 9 December 2026). In per-frame code: indexed loops, not
+  `for...of`; pairs read by index, not destructured; `Math.sqrt` or squared distances, not `Math.hypot`; keys built once
+  and kept (`updateSets.ak`, a label's `L.sa`) and DEF's names from `DEFK`, not `k + '_a'` or a `for...in` over DEF; an
+  object every caller reads at once filled in place (`storyOwn()`, `exploreTargets.out`), not a new one a frame. Keep such
+  objects plain, not a fast object made for them (`JSON.parse` of the names): one made more garbage in explore (observed,
+  not profiled). How it was found and the numbers: `docs/headset-runs-2026-12-08.md`, part 53.
 - The engine's own frame work (measured on hello in explore, 1 December 2026, v251: script 2.0 ms a frame, of which
   `xrBegin` 0.19, `xrPoint` for two controllers 0.085, `xrUpdate` 0.11). `xrPoint` gathers the panels on show into a kept
   array (`XR.pvis`) and their hits into another (`XR.phits`) instead of a `filter` and a new hits array a controller a

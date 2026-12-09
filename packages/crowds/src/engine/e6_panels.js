@@ -3,8 +3,14 @@
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes). The
 // read-out's live figures (readLine, cullLine: frame rate, ms) change every frame: they are left out (v235: a tick once a
 // second; v236: not even that), and readPatch paints and sends only their block, once a second
+// (M5) whatLine read at most every quarter second here: it reads the set's stats(), copies of its records, garbage a frame.
+// The headset's card paints the same kept line (drawScenesPane), so card and signature agree (no second upload), and a
+// crowd built reads it again at once (onBuild, e7_app.js): the line's inputs (the crowd's size, kind and molecules) change
+// only then
+const WSIG = { at: -1e9, v: '' };
+const whatSig = () => { const n = performance.now(); if (n - WSIG.at > 250) { WSIG.at = n; WSIG.v = whatLine(); } return WSIG.v; };
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), whatLine(), !!(api('crowds').held && api('crowds').held())].join('|');
+  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), whatSig(), !!(api('crowds').held && api('crowds').held())].join('|');
 }
 // (v236) the read-out's block on the headset's main panel: its lines painted again over the card's own background and
 // sent alone (panelPatch, a strip of some 1024 x 130), not the whole card painted and uploaded (1.2 MP: a missed frame
@@ -64,7 +70,7 @@ function drawCtlRows(ctx, P, tab, x, y, W, bottom) {
 // the balls: the read-out, what is in the scene and the controls (renderScenes' twin)
 function drawScenesPane(ctx, P, x, y, W, bottom) {
   y += readBlock(P, readLine, x, y, W, 23, 31, VC.ink, 4) + 8;
-  y += textBlock(ctx, whatLine(), x, y, W, 21, 29, VC.muted, 400, 3) + 14;
+  y += textBlock(ctx, whatSig(), x, y, W, 21, 29, VC.muted, 400, 3) + 14;   // (the signature's kept line, M5)
   drawCtlRows(ctx, P, 'scenes', x, y, W, bottom);
 }
 // the culling: what the tab is, the read-out, what each switch leaves out, the switches and Hold (renderCull's twin)

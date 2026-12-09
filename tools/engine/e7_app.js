@@ -370,7 +370,7 @@ function frame(now, xrFrame) {
   if (!xr) labelRead();   // (the panel's and the timeline's places, before the frame writes anything: placeLabels)
   const ts = storyT(APP.t); // original story time for this point in the narration
   if (APP.mode === 'story') {
-    S = storyState(ts); tSet = ts;
+    S = storyState(ts, storyOwn()); tSet = ts;   // (the frame's own object, filled again: M5)
     if (xr) xrPlace(storyCam(ts), dt); else { applyCamera(storyCam(ts)); keepCamera(S, ts); }
     updateStoryDOM(ts);
     updateTimeline(APP.t, APP.playing);
@@ -429,7 +429,7 @@ function frame(now, xrFrame) {
   if (!xr) labelRead();   // (the panel's and the timeline's places, before the frame writes anything: placeLabels)
   const ts = storyT(APP.t); // original story time for this point in the narration
   if (APP.mode === 'story') {
-    S = storyState(ts); tSet = ts;
+    S = storyState(ts, storyOwn()); tSet = ts;   // (the frame's own object, filled again: M5)
     const v = storyCam(ts);
     GL.nf = v[6];
     if (xr) xrPlace(v, dt); else { applyCamera(v); keepCamera(S, ts); }

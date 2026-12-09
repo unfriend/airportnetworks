@@ -59,7 +59,7 @@ const APP = {
 //#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
-  GL.sets.crowds.onBuild = () => renderAll();   // (the panes' lines, once the set has built a crowd)
+  GL.sets.crowds.onBuild = () => { WSIG.at = -1e9; renderAll(); };   // (the panes' lines, once the set has built a crowd; the headset card's what-line read again, e6_panels.js)
   GL.sets.crowds.onStats = () => { readTick(); readPatch(); };   // (the read-out, each half second; the headset's panel once a second)
 //#use @init
   if (hp.has('explore')) {

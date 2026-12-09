@@ -1042,11 +1042,12 @@ void main() {
     // a headset's eyes are a frame old, and the frame is shown a little later still: the margin is 3 degrees and 2 cm,
     // plus twice how far the head turned and moved in the last frame (decaying, so a turn's end is covered too)
     if (nE && E[0].xr && E === EYE) {
-      const el = E[0].w.elements, fx = -el[8], fy = -el[9], fz = -el[10], fl = Math.hypot(fx, fy, fz) || 1;
+      const el = E[0].w.elements, fx = -el[8], fy = -el[9], fz = -el[10], fl = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1;
       if (MOT.has) {
         const c = (fx * MOT.f[0] + fy * MOT.f[1] + fz * MOT.f[2]) / fl;
         MOT.a = Math.max(Math.acos(clamp(c, -1, 1)), MOT.a * 0.7);
-        MOT.l = Math.max(Math.hypot(E[0].pos[0] - MOT.p[0], E[0].pos[1] - MOT.p[1], E[0].pos[2] - MOT.p[2]), MOT.l * 0.7);
+        const mx = E[0].pos[0] - MOT.p[0], my = E[0].pos[1] - MOT.p[1], mz = E[0].pos[2] - MOT.p[2];
+        MOT.l = Math.max(Math.sqrt(mx * mx + my * my + mz * mz), MOT.l * 0.7);
       }
       MOT.f[0] = fx / fl; MOT.f[1] = fy / fl; MOT.f[2] = fz / fl; MOT.p[0] = E[0].pos[0]; MOT.p[1] = E[0].pos[1]; MOT.p[2] = E[0].pos[2]; MOT.has = true;
     } else MOT.has = false;
@@ -1079,12 +1080,14 @@ void main() {
       const cx = R.cen[3 * c], cy = R.cen[3 * c + 1], cz = R.cen[3 * c + 2], rad = R.rad[c] + pad, radD = R.rad[c] + R.maxR * sz;
       let d = Infinity, seen = !nE;
       for (let i = 0; i < nE; i++) {
-        const e = E[i], dd = Math.hypot(cx - e.pos[0], cy - e.pos[1], cz - e.pos[2]);
+        // (M5: Math.hypot and for...of over the planes made garbage in this loop, cells times eyes a frame: 26 KB a frame in
+        // explore, headless; a square root and an indexed loop make none)
+        const e = E[i], ex = cx - e.pos[0], ey = cy - e.pos[1], ez = cz - e.pos[2], dd = Math.sqrt(ex * ex + ey * ey + ez * ez);
         d = Math.min(d, dd);
         if (!o.grid) { seen = true; continue; }
-        const m = rad + (e.xr ? angM * dd + linM : 0);
+        const m = rad + (e.xr ? angM * dd + linM : 0), pls = e.fr.planes;
         let inside = true;
-        for (const pl of e.fr.planes) if (pl.normal.x * cx + pl.normal.y * cy + pl.normal.z * cz + pl.constant < -m) { inside = false; break; }
+        for (let k = 0; k < 6; k++) { const pl = pls[k], pn = pl.normal; if (pn.x * cx + pn.y * cy + pn.z * cz + pl.constant < -m) { inside = false; break; } }
         if (inside) seen = true;
       }
       if (!nE) d = 1;
@@ -1323,8 +1326,10 @@ void main() {
     const cap = NEAR.cap, P = R.P, Cb = R.C, Eb = R.E, iP = NEAR.g && NEAR.g.attributes.iP.array, iC = NEAR.g && NEAR.g.attributes.iC.array, iE = NEAR.g && NEAR.g.attributes.iE.array;
     for (let c = 0; c < R.NC; c++) {
       if (!CU.cell[c]) continue;
-      const cx = R.cen[3 * c], cy = R.cen[3 * c + 1], cz = R.cen[3 * c + 2], rr = R.rad[c] + kc * R.rMax[c] * sz;
-      if (Math.hypot(cx - ea[0], cy - ea[1], cz - ea[2]) > rr && Math.hypot(cx - eb[0], cy - eb[1], cz - eb[2]) > rr) continue;
+      // (squared distances: Math.hypot made garbage a cell a frame, M5)
+      const cx = R.cen[3 * c], cy = R.cen[3 * c + 1], cz = R.cen[3 * c + 2], rr = R.rad[c] + kc * R.rMax[c] * sz, r2 = rr * rr;
+      const ax = cx - ea[0], ay = cy - ea[1], az = cz - ea[2], bx = cx - eb[0], by = cy - eb[1], bz = cz - eb[2];
+      if (ax * ax + ay * ay + az * az > r2 && bx * bx + by * by + bz * bz > r2) continue;
       for (let j = R.start[c], j1 = R.start[c + 1]; j < j1; j++) {
         const x = P[4 * j], y = P[4 * j + 1], z = P[4 * j + 2];
         const da = (x - ea[0]) ** 2 + (y - ea[1]) ** 2 + (z - ea[2]) ** 2, db = (x - eb[0]) ** 2 + (y - eb[1]) ** 2 + (z - eb[2]) ** 2;
@@ -1563,10 +1568,15 @@ function exploreTargets(now = performance.now()) {
   const k = X.scene, s = GL.sets[k], tg = Object.assign({}, s.params);
   tg[k + '_a'] = 1;
   const c = { t: (now - X.t0) / 1000 };
-  for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
+  const cs = s.controls;
+  if (cs) for (let i = 0; i < cs.length; i++) c[cs[i].key] = ctlValue(k, cs[i]);
   if (s.explore) Object.assign(tg, s.explore(c));
-  const out = {};
-  for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
+  // (one object kept for the answer, every caller reads it at once, and DEF's names kept: no garbage a frame, M5; the
+  // engine's DEFK where the shell has it, the one list its exploreStep reads too, else a list of the story's own, so this
+  // text runs on an older shell too)
+  const out = exploreTargets.out || (exploreTargets.out = {});
+  const K = typeof DEFK !== 'undefined' && DEFK.length ? DEFK : exploreTargets.k && exploreTargets.k.length ? exploreTargets.k : (exploreTargets.k = Object.keys(DEF));
+  for (let i = 0; i < K.length; i++) { const n = K[i]; out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n]; }
   return out;
 }
 //#use exploreStep pushState openScene setCtl
@@ -1734,8 +1744,14 @@ function choosePick(p) {}
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes). The
 // read-out's live figures (readLine, cullLine: frame rate, ms) change every frame: they are left out (v235: a tick once a
 // second; v236: not even that), and readPatch paints and sends only their block, once a second
+// (M5) whatLine read at most every quarter second here: it reads the set's stats(), copies of its records, garbage a frame.
+// The headset's card paints the same kept line (drawScenesPane), so card and signature agree (no second upload), and a
+// crowd built reads it again at once (onBuild, e7_app.js): the line's inputs (the crowd's size, kind and molecules) change
+// only then
+const WSIG = { at: -1e9, v: '' };
+const whatSig = () => { const n = performance.now(); if (n - WSIG.at > 250) { WSIG.at = n; WSIG.v = whatLine(); } return WSIG.v; };
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), whatLine(), !!(api('crowds').held && api('crowds').held())].join('|');
+  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), whatSig(), !!(api('crowds').held && api('crowds').held())].join('|');
 }
 // (v236) the read-out's block on the headset's main panel: its lines painted again over the card's own background and
 // sent alone (panelPatch, a strip of some 1024 x 130), not the whole card painted and uploaded (1.2 MP: a missed frame
@@ -1795,7 +1811,7 @@ function drawCtlRows(ctx, P, tab, x, y, W, bottom) {
 // the balls: the read-out, what is in the scene and the controls (renderScenes' twin)
 function drawScenesPane(ctx, P, x, y, W, bottom) {
   y += readBlock(P, readLine, x, y, W, 23, 31, VC.ink, 4) + 8;
-  y += textBlock(ctx, whatLine(), x, y, W, 21, 29, VC.muted, 400, 3) + 14;
+  y += textBlock(ctx, whatSig(), x, y, W, 21, 29, VC.muted, 400, 3) + 14;   // (the signature's kept line, M5)
   drawCtlRows(ctx, P, 'scenes', x, y, W, bottom);
 }
 // the culling: what the tab is, the read-out, what each switch leaves out, the switches and Hold (renderCull's twin)
@@ -1876,7 +1892,7 @@ const APP = {
 //#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
-  GL.sets.crowds.onBuild = () => renderAll();   // (the panes' lines, once the set has built a crowd)
+  GL.sets.crowds.onBuild = () => { WSIG.at = -1e9; renderAll(); };   // (the panes' lines, once the set has built a crowd; the headset card's what-line read again, e6_panels.js)
   GL.sets.crowds.onStats = () => { readTick(); readPatch(); };   // (the read-out, each half second; the headset's panel once a second)
 //#use initStart initKeys initPlay
   if (hp.has('explore')) {

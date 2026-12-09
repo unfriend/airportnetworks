@@ -32,8 +32,9 @@ const afterUpdate = f => { NEXT.push(f); };
 //#part exploreStep
 function exploreStep(dt, now) {
   const tg = exploreTargets(now), k = 1 - Math.exp(-dt * 3.5);
+  if (!DEFK.length) for (const n in DEF) DEFK.push(n);   // (DEF's names: the DEF part)
   // (LOG's params ease on their log scale, as in the story: logMix)
-  for (const n in DEF) XS[n] = STEP.has(n) ? tg[n] : LOG.has(n) ? logMix(XS[n], tg[n], k) : Math.abs(tg[n] - XS[n]) < 1e-6 ? tg[n] : XS[n] + (tg[n] - XS[n]) * k;   // (snapped at the end: a value still shrinking would change the picks' key every frame, pickMemo)
+  for (let i = 0; i < DEFK.length; i++) { const n = DEFK[i]; XS[n] = STEP.has(n) ? tg[n] : LOG.has(n) ? logMix(XS[n], tg[n], k) : Math.abs(tg[n] - XS[n]) < 1e-6 ? tg[n] : XS[n] + (tg[n] - XS[n]) * k; }   // (snapped at the end: a value still shrinking would change the picks' key every frame, pickMemo)
   // a gently swaying scene, unless you are steering it or a set asks for stillness
   if (X.turn === 'on' && !orbit.to && !orbit.held && !GL.still && !HOST.room.placing()) { X.sway = (X.sway || 0) + dt; orbit.cur[0] += dt * 6 * Math.cos(X.sway * 0.25); }
   return XS;
@@ -687,11 +688,14 @@ function exploreTargets(now = performance.now()) {
   const k = X.scene, s = GL.sets[k], tg = Object.assign({}, s.params);
   tg[k + '_a'] = 1;
   const c = { t: (now - X.t0) / 1000 };
-  for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
+  const cs = s.controls;
+  if (cs) for (let i = 0; i < cs.length; i++) c[cs[i].key] = ctlValue(k, cs[i]);
   if (s.explore) Object.assign(tg, s.explore(c));
   if (typeof exploreMore === 'function') exploreMore(tg, c);
-  const out = {};
-  for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
+  // (one object kept for the answer, every caller reads it at once; DEF's names from DEFK: no garbage a frame, M5)
+  const out = exploreTargets.out || (exploreTargets.out = {});
+  if (!DEFK.length) for (const n in DEF) DEFK.push(n);   // (DEF's names: the DEF part)
+  for (let i = 0; i < DEFK.length; i++) { const n = DEFK[i]; out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n]; }
   return out;
 }
 //#part ctlSound
@@ -901,12 +905,15 @@ function exploreTargets(now = performance.now()) {
   const k = X.scene, s = GL.sets[k], tg = Object.assign({}, s.params);
   tg[k + '_a'] = 1;
   const c = { t: (now - X.t0) / 1000 };
-  for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
+  const cs = s.controls;
+  if (cs) for (let i = 0; i < cs.length; i++) c[cs[i].key] = ctlValue(k, cs[i]);
   if (s.explore) Object.assign(tg, s.explore(c));
   xParams(tg);
   if (typeof exploreMore === 'function') exploreMore(tg, c);
-  const out = {};
-  for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
+  // (one object kept for the answer, every caller reads it at once; DEF's names from DEFK: no garbage a frame, M5)
+  const out = exploreTargets.out || (exploreTargets.out = {});
+  if (!DEFK.length) for (const n in DEF) DEFK.push(n);   // (DEF's names: the DEF part)
+  for (let i = 0; i < DEFK.length; i++) { const n = DEFK[i]; out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n]; }
   return out;
 }
 //#part NETP

@@ -8,7 +8,8 @@ function storyT(t) {
   const W = NARRATION_SYNC;
   if (t <= 0) return 0;
   for (let i = 1; i < W.length; i++) {
-    if (t <= W[i][0]) { const [n0, o0] = W[i - 1], [n1, o1] = W[i]; return o0 + (o1 - o0) * (t - n0) / (n1 - n0); }
+    // (read by index: a destructuring made garbage a frame, M5)
+    if (t <= W[i][0]) { const a = W[i - 1], b = W[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); }
   }
   return W[W.length - 1][1] + (t - W[W.length - 1][0]);
 }
@@ -17,7 +18,7 @@ function storyT(t) {
 function narrT(o) {
   const W = NARRATION_SYNC;
   for (let i = 1; i < W.length; i++) {
-    if (o <= W[i][1]) { const [n0, o0] = W[i - 1], [n1, o1] = W[i]; return n0 + (n1 - n0) * (o - o0) / (o1 - o0); }
+    if (o <= W[i][1]) { const a = W[i - 1], b = W[i]; return a[0] + (b[0] - a[0]) * (o - a[1]) / (b[1] - a[1]); }
   }
   return W[W.length - 1][0] + (o - W[W.length - 1][1]);
 }
@@ -30,8 +31,11 @@ const C = Object.fromEntries(CH.map(c => [c.key, c]));
 // the engine's own params beside the sets' (DEF): none here; none keyed at an even pace or on a log scale (evalTrack)
 const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
 //#part DEF
-// every param of every set, at rest; the sets themselves start hidden
-const DEF = {};
+// every param of every set, at rest; the sets themselves start hidden. DEFK: its names, which the frame's loops read (a
+// for...in over DEF, too big for V8's fast objects, made its list of names again at every call: M5). buildDefaults is
+// DEF's only writer and fills DEFK at its end (a buildDefaults of a story's or the studio's own must too); a name put into
+// DEF after it is in neither the story's state nor explore's. An empty DEFK is filled from DEF where it is read
+const DEF = {}, DEFK = [];
 //#part TR
 const TR = {};
 //#part key
@@ -46,7 +50,7 @@ function evalTrack(n, t) {
   if (t <= ks[0][0]) return ks[0][1];
   for (let i = 1; i < ks.length; i++) {
     if (t <= ks[i][0]) {
-      const [t0, v0] = ks[i - 1], [t1, v1] = ks[i], x = (t - t0) / (t1 - t0);
+      const t0 = ks[i - 1][0], v0 = ks[i - 1][1], t1 = ks[i][0], v1 = ks[i][1], x = (t - t0) / (t1 - t0);   // (by index: M5)
       if (t1 <= t0) return v1;
       return LOG.has(n) ? logMix(v0, v1, smooth(x)) : v0 + (v1 - v0) * (LIN.has(n) ? x : smooth(x));
     }
@@ -54,11 +58,18 @@ function evalTrack(n, t) {
   return ks[ks.length - 1][1];
 }
 //#part storyState
-function storyState(t) {
-  const s = {};
-  for (const n in DEF) s[n] = evalTrack(n, t);
+// (M5) out: an object to fill in place of a new one. The shared frame (e7_app.js) fills its own (storyOwn), as explore
+// mode fills XS: a new object a frame was 1.6 to 3.2 KB of garbage (DEF's names in a dictionary, each number boxed). The
+// kept one saves only that much: a param at rest keeps its number, but a param that moves still boxes a new one each
+// frame, and a story with a frame of its own that calls storyState(ts) still makes a new object a frame. Sets keep only
+// the latest, as in explore
+function storyState(t, out) {
+  const s = out || {};
+  if (!DEFK.length) for (const n in DEF) DEFK.push(n);
+  for (let i = 0; i < DEFK.length; i++) { const n = DEFK[i]; s[n] = evalTrack(n, t); }
   return s;
 }
+function storyOwn() { return storyState.own || (storyState.own = {}); }
 //#part fadeVal
 const fadeVal = (t, a, b, d) => (t <= a || t >= b ? 0 : Math.min(smooth((t - a) / d), smooth((b - t) / d)));
 
@@ -162,7 +173,7 @@ const sfxSpan = r => (!r ? '' : String(r).length > 8 ? `<span class="sx">${esc(r
 // a set label shows as far as its set is in and its own rule allows
 // (labels a set marks as minor give way on narrow screens)
 const setLabelAlpha = (L, S) => {
-  const a = S[L.set + '_a'] || 0;
+  const a = S[L.sa || (L.sa = L.set + '_a')] || 0;   // (the key kept: a string made a label a frame, M5)
   if (a < 0.5 || (L.minor && !GL.wide && !XR.on)) return 0;
   return (2 * a - 1) * clamp(L.alpha ? L.alpha(S) : 1, 0, 1);
 };
@@ -336,6 +347,7 @@ function buildDefaults() {
   for (const k of SET_ORDER) DEF[k + '_a'] = 0;
   Object.assign(DEF, DEF_MORE);
   for (const k of SET_ORDER) for (const n of GL.sets[k].log || []) LOG.add(n);
+  DEFK.length = 0; DEFK.push(...Object.keys(DEF));
 }
 //#part MORPH
 // no set turns into another at a hand-over (buildCamera's MORPH)
@@ -387,7 +399,7 @@ function buildSetLabels() {
 // a set label shows as far as its set is in and its own rule allows
 // (labels a set marks as minor give way on narrow screens)
 const setLabelAlpha = (L, S) => {
-  const a = S[L.set + '_a'] || 0;
+  const a = S[L.sa || (L.sa = L.set + '_a')] || 0;   // (the key kept: a string made a label a frame, M5)
   if (a < 0.5 || (L.minor && !GL.wide && !XR.on)) return 0;
   const v = (2 * a - 1) * clamp(L.alpha ? L.alpha(S) : 1, 0, 1);
   if (v > 0) labelText(L);

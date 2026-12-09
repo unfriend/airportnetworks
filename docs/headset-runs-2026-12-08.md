@@ -2058,3 +2058,25 @@ defaults stay. Untested: q3x's own numbers (this was q3u), a worn headset (the h
 the close view near a brought-out organ), real hands and the pick tip's words, the system chips pressed by hand,
 passthrough and occlusion, automatic quality, sound, a shared room, a Quest 3S. Pictures:
 `/tmp/claude-0/s/769908269664/scratchpad/s3bench/pics/` (open, b1, b2, c, d, whole; the scratchpad only).
+
+## 53. Per-frame garbage, the stall fix round (networks-v353 and branch `m5-stalls-fix`, q3x and headless, plan row M5)
+
+The fix round's builder, 9 December 2026; the rule it left is in `docs/agents/stories.md`, "Garbage and load".
+
+- **How it was found.** A heap-sampling profile in a pretend headset, headless (CDP `HeapProfiler.startSampling` counting
+  collected objects too, after 3,000 warm-up frames), named the engine's per-frame parts that still allocated: `for...of`
+  over an array (an iterator and a result a step), array destructuring (`const [a, b] = pair`), `Math.hypot`, a key built a
+  frame (`k + '_a'`), a `for...in` over DEF (more than a dozen names: V8 makes its list of names again at every loop) and a
+  new object a frame (`storyState`, `exploreTargets`).
+- **Headless, the stories' and the engine's own garbage** (three.js and the pretend headset left out): Network theory's story
+  7.8 to 3.8 KB a frame, the exposome's 12.2 to 5.5, crowds' explore 22.0 to 7.5, proteins' 5.0 to 3.0.
+- **A fast object tried and dropped.** The kept answer made as a fast object (`JSON.parse` of DEF's names) made more garbage
+  in the exposome's explore, 12.6 to 16.0 KB a frame. The reason given, that a keyed read of a number from a fast object
+  boxes a new one, is an observation, not a profile.
+- **On q3x.** The census at v353 (job `20261209-130926-bak9`): a story makes 10 to 16 KB a frame in story and explore
+  (crowds 25; hello, the example, 30), a scavenge every 1.5 to 4 s. Crowds' and the exposome's own fixes, overlaid on the
+  site's v353 shell in one A/B job (`20261209-131617-1bf4`): crowds' explore 25 to 12.5 KB a frame, the exposome's 17.9
+  to 14.7. The engine's part needs a release before the same census can read it on q3x.
+- **A census from a checkout ahead of the site** needs `--any-fp` (or an overlay): an `open` that expects a fingerprint the
+  site does not serve fails, and the next step then measures the page as it was (twice the studio, 43.6 KB a frame, first
+  read as crowds; `tools/bench/SPEC.md`, "expect").

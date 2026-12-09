@@ -2635,7 +2635,7 @@ if (runs('studio')) {
   const ss = s => stp.evaluate(s => HOST.cur.peek(s), s);
   const frames = async n => { const f0 = await stp.evaluate(() => window.__frames || 0); await stp.waitForFunction(f => window.__frames >= f, f0 + (n || 1), { timeout: 30000 }).catch(() => errors.push('studio: the page drew no frames')); };
   const until = (src, ms) => stp.waitForFunction(src => HOST.cur.peek(src), src, { timeout: ms || 20000 }).then(() => true, () => false);
-  await step('studio: not on the Stories screen; the test scene loads with its sizes, the guesses in the card\'s words, the clips and what its files lack', async () => {
+  await step('studio: not on the Stories screen; the test scene loads with its sizes, the guesses in the card\'s words, the clips and what its files lack; the intro\'s state holds every param', async () => {
     await stp.goto(base + 'index.html#studio&scenes=tools/studio/test/scenes&scene=test&edit');
     await stp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
     if (await stp.$('#picker [data-story="studio"]')) errors.push('studio: it has a card on the Stories screen');
@@ -2643,6 +2643,10 @@ if (runs('studio')) {
     if (!await until('STUDIO.ready()', 120000)) { errors.push('studio: the test scene did not load: ' + JSON.stringify(await ss('STUDIO.state()')).slice(0, 600)); return; }
     const s = await ss('STUDIO.state()'), M = s.models, B = M['box.glb'], F = M['figure.fbx'];
     const bad = [];
+    // (M5's fix round) the intro's state: every param of DEF through DEFK, which the studio's own buildDefaults fills (empty, the
+    // stage stayed hidden through the intro), the stage faded in by story time 0.8
+    const st = await ss(`(() => { const s0 = storyState(0), s1 = storyState(2); return [Object.keys(s0).length, Object.keys(DEF).length, s0.stage_a, s1.stage_a, Object.keys(s1).filter(n => s1[n] === undefined).length]; })()`);
+    if (!(st[0] > 0 && st[0] === st[1] && st[2] === 0 && st[3] === 1 && st[4] === 0)) bad.push('the intro\'s state (storyState: [names, DEF\'s names, stage_a at 0 and at 2, undefined]): ' + JSON.stringify(st));
     if (s.src !== 'folder' || s.scene !== 'test' || s.items !== 4 || s.bad || s.unsaved || s.files !== 9) bad.push(`the scene (its layout read from the folder): ${JSON.stringify([s.src, s.scene, s.items, s.files, s.bad, s.unsaved])}`);
     if (!B || B.state !== 'ready' || B.guess.s !== 1 || B.guess.q.join() !== '0,0,0,1' || Math.abs(B.info.own[0] - 0.5) > 1e-3 || B.info.clips.map(c => c[0]).join() !== 'Spin,Bob' || B.info.textures.length !== 1 || B.info.solid) bad.push('box.glb: ' + JSON.stringify(B && { s: B.state, g: B.guess, own: B.info && B.info.own, clips: B.info && B.info.clips }));
     if (!F || F.state !== 'ready' || F.guess.s !== 0.01 || F.guess.how !== 'unit' || F.guess.q.join() !== '-0.7071,0,0,0.7071' || !F.guess.read || F.guess.up !== 2 || F.info.clips.map(c => c[0]).join() !== 'Take 001' || F.missing.join() !== 'figure_spec.png' || F.info.textures.length !== 1 || F.info.textures[0].w !== 64 || F.info.solid !== 1 || !F.info.normals || F.info.scan)

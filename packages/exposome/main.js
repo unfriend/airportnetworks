@@ -3220,10 +3220,15 @@ function exploreTargets(now = performance.now()) {
   const k = X.scene, s = GL.sets[k], tg = Object.assign({}, s.params);
   tg[k + '_a'] = 1;
   const c = { t: (now - X.t0) / 1000 };
-  for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
+  const cs = s.controls;
+  if (cs) for (let i = 0; i < cs.length; i++) c[cs[i].key] = ctlValue(k, cs[i]);
   if (s.explore) Object.assign(tg, s.explore(c));
-  const out = {};
-  for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
+  // (one object kept for the answer, every caller reads it at once, and DEF's names kept: no garbage a frame, M5; the
+  // engine's DEFK where the shell has it, the one list its exploreStep reads too, else a list of the story's own, so this
+  // text runs on an older shell too)
+  const out = exploreTargets.out || (exploreTargets.out = {});
+  const K = typeof DEFK !== 'undefined' && DEFK.length ? DEFK : exploreTargets.k && exploreTargets.k.length ? exploreTargets.k : (exploreTargets.k = Object.keys(DEF));
+  for (let i = 0; i < K.length; i++) { const n = K[i]; out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n]; }
   return out;
 }
 //#use exploreStep pushState openScene setCtl
