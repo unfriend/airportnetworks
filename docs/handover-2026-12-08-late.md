@@ -613,3 +613,31 @@ December). Started meanwhile, in order: S5, data and sources as a standard (work
 floor 359: read, one Opus builder, three reviewers, fix, verify; about 1.5M estimated), and a combined a+b1 cut in the
 hidden-balls scene for the owner's look (workflow `wf_66ee347f-375`, branch `hb-combo`, a package change). Still running: the
 zoom warm-up on both Quest 3s (`wf_92b9ac55-7b9`). AD last, after HB's build. `main` stays at v331; ask around 12 December.
+
+**20:15. Where the session stopped** (the owner: "lets stop for now, we are running out of tokens, stop data and sources S5
+that you just started and try to finish the rest and write everything into md files for now just in case").
+- `dev` is at **networks-v358** (FORMAT networks-76), `main` at v331 (ask the owner about `main` around 12 December, with a list
+  of what changed since v331).
+- Done on 9 December: S3 (v353), V5 (v354, `DRAW.sel2` 2,000 in v356 after both Quest 3s), M5 (v355), S4 (v357) and its
+  warm-up (v358), L5's helper output to the relay (tools; the owner's word on marker text: "Yes, as is"), HB counted and its
+  scene built and measured on q3x (plan row HB). LB dropped. Headset-runs parts 55 and 56 written; logbook posts up to v356.
+- **Stopped unbuilt:** S5 (plan row S5 says how to start it again).
+- **Left running at the stop, to read when the next session starts** (each records its result in its journal under
+  `~/.claude/projects/.../subagents/workflows/<id>/journal.jsonl` if the machine is still the same; otherwise start again):
+  1. The a+b1 cut for the hidden-balls scene: workflow `wf_66ee347f-375`, worktree `.claude/worktrees/hb-combo`, branch
+     `hb-combo`. If it committed: read `git -C .claude/worktrees/hb-combo log dev..hb-combo`, check the build
+     (`node packages/drawlab/src/build.mjs --check`, `test-lab.mjs`, `plan.mjs --check`), merge into `dev` and push (a package
+     change; if drawlab's `COLLAB_V` went up, `FORMAT` goes up at the next shell release).
+  2. The zoom warm-up on both Quest 3s: workflow `wf_92b9ac55-7b9` (scratch worktree `.claude/worktrees/zoombench2`, hello
+     moved aside there, nothing to commit; raw files `scratchpad/s4w/`). q3u's measurer finished; q3x's and the comparison
+     were still running. If its overlay is still up: `cd .claude/worktrees/zoombench2 && node tools/bench/bench.mjs overlay
+     clear hello` (it lapses by itself about two hours after it was put). Its verdict (the two hitches gone or not) goes into
+     the plan's S4 row and a headset-runs part 57.
+- **Waiting on the owner:** the hidden-balls look on q3u (`#drawlab&explore&scene=hidden`; a against b1, or a+b1 once merged),
+  verdicts and *Send my choice*, then a spoken note: read with `node tools/notes/notes.mjs list`. Then HB's build into the
+  shared parts (`BALLD`, `MOLC`) with the chosen cut, then AD. The owner restarts `fleet watch` once (leaving q3u out while
+  wearing it) so the helper's relay output starts.
+- Open findings: the ovary's cold-open stall (the renderer's main thread running, not yet named); q3u's exposome throwaway
+  memory higher than q3x's (one run); the logbook still lacks posts for v357, v358 and the HB measurement (`tools/logbook/README.md`).
+- Scratch worktrees left for the owner to remove when convenient (none holds work to keep): `zoombench`, `zoombench2`,
+  `std-data`, and the merged `hb-scene`, `hb-count`'s, `std-zoom`'s, `zoom-warm`'s and `fleet-relay`'s worktrees.
