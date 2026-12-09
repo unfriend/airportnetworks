@@ -496,3 +496,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   view, the GPU 43 to 68 %, the fewest missed frames of the three starters; the defaults stay. Row V5 (a selected node's
   neighbours' links) started as a workflow (`wf_597b4523-88b`: one Opus builder on branch `nv-v5`, three Sonnet
   reviewers, one Opus fix round, a Sonnet check).
+- **13:05** Row L5 (fleet care and the system trace) merged into `dev` after its fix round (da98a69f: every review
+  finding fixed; the owner's sound rule in: preflight checks Do Not Disturb off, `--fix` turns it off and never on, and
+  the media volume at about 30 % and not muted, read back). Tools only, no release; tried only against the stand-in adb.
+  For the owner: pull `dev`, restart `fleet watch`, then `node tools/bench/adb/adb.mjs fleet preflight`, then `--fix`.
+  Then the first system trace on q3x (the ovary's frame outside the page; SPEC 38.7's first-run checks).

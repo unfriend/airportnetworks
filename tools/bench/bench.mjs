@@ -18,7 +18,7 @@ import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE, sizeOf }
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
 import { checksCmd } from './cmd/checks.mjs';
 import { overlayCmd, overlayLine } from './cmd/overlay.mjs';
-import { traceLine, traceMd, recordLine, recordMd, phoneMd, crowdLine, crowdMd } from './cmd/show.mjs';
+import { traceLine, traceMd, systraceLine, systraceMd, recordLine, recordMd, phoneMd, crowdLine, crowdMd, careLine } from './cmd/show.mjs';
 import { groupBody, groupRefusal, groupLine, groupMd, groupOf, jobHz, pickScenes, sceneNote } from './cmd/group.mjs';
 
 const NOSCRIPTS = 'This relay runs no scripts: a script step needs a relay started with --bench-scripts (relay/README.md; never the main site\'s relay).';
@@ -53,6 +53,9 @@ function statusMd(s) {
     (g.done ? (g.why ? 'stopped (' + clean(String(g.why)) + ')' : `all ${cell(g.of)} parts posted`) : (+g.k ? `${cell(g.k)} of ${cell(g.of)} parts posted, ` : 'not begun, ') + (+g.left > 0 ? `waits ${Math.ceil(+g.left / 60)} more min of quiet` : g.session ? `waits for a ${clean(String(g.session))} session` : 'next part when idle')));
   if (lr.length) L.push('', 'The long run (posted by itself only when the headset is quiet, SPEC 34): ' + lr.join('; ') + '.');
   if (s.adb && s.adb.length) L.push('', 'The adb helper' + (s.adb.length > 1 ? 's' : '') + ': ' + s.adb.map(a => (a.name ? clean(a.name) + ' ' : '') + (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ` (${a.kind || 'quest'}), ` + ago(a.ago) + ' ago').join('; ') + '.');
+  // (L5, SPEC 39.4: each helper's last fleet care numbers, flagged where one needs a look)
+  const care = (s.adb || []).filter(a => a.care && typeof a.care === 'object').map(a => careLine(a, s.now)).filter(Boolean);
+  if (care.length) L.push('', 'Fleet care (each helper\'s last look, L5): ' + care.join('; ') + '.');
   L.push('', `Jobs: ${s.queued} queued, ${s.running} running. Script jobs: ${s.scripts ? 'on (--bench-scripts)' : 'off'}.`);
   return L.join('\n');
 }
@@ -134,6 +137,7 @@ function figures(s) {
     case 'budget': return o.chapters ? `${o.story}: ${o.chapters.length} chapters${o.explore ? ' and explore' : ''}, ${cell(o.views)} views, eye ${cell(o.eyeW)} x ${cell(o.eyeH)}${o.run ? `; run: up ${cell(o.run.upKB)} KB, ${cell(o.run.progs)} programs` : ''}${o.run && Array.isArray(o.run.by) && o.run.by[0] ? `; top: ${o.run.by[0].fn} ${o.run.by[0].src} ${sizeOf(o.run.by[0])} ${cell(o.run.by[0].n)} calls ${cell(o.run.by[0].KB)} KB` : ''}${o.warm ? (o.warm.held ? '; the cards\' warming held' : o.warm.was === 'off' ? '; the cards\' warming already off' : '') : ''}` : '';
     case 'replay': return o.story ? `${o.story} ${o.fpSame === false ? '(fingerprint NOT as recorded)' : '(as recorded)'}; ${o.same ? 'same state' : 'state DIFFERS'}${o.err ? `; ${cell(o.err.mm)} mm, ${cell(o.err.deg)} degrees` : ''}` : '';
     case 'trace': return traceLine(o);
+    case 'systrace': return systraceLine(o);   // (SPEC 38)
     case 'record': return recordLine(o);
     // (v296, SPEC 33.5: a crowd's and room people's own figures)
     case 'room': case 'peer': return o.do === 'crowd' || o.do === 'people' ? crowdLine(o) : roomLine(s.cmd, o);
@@ -218,6 +222,7 @@ function showMd(r) {
       if (s.cmd === 'budget' && first('budget')) L.push('', budgetMd([r], null).md.replace(/^# /, '## ').trim());
       if (s.cmd === 'replay' && first('replay')) L.push('', replayMd(r).md.replace(/^# /, '## ').trim());
       if (s.cmd === 'trace') L.push('', traceMd(s.out, s.i));
+      if (s.cmd === 'systrace') L.push('', systraceMd(s.out, s.i));
       if (s.cmd === 'record') L.push('', recordMd(s.out, s.i, r.id));
     }
   }
@@ -498,27 +503,28 @@ function traceGate(steps) {
   const i = (steps || []).findIndex(TRACED);
   return i < 0 ? steps : [...steps.slice(0, i), { cmd: 'wait', sec: GATE, label: GATED }, ...steps.slice(i)];
 }
-async function postTrace(id, steps) {
-  const i = steps.findIndex(TRACED), st = steps[i];
-  if (i < 0) die('--trace: the job has no measure, measured rays or ab step to trace');
+// (SPEC 38.3: --systrace the same way, a systrace step for the adb helper instead of a trace)
+async function postTrace(id, steps, cmd = 'trace') {
+  const i = steps.findIndex(TRACED), st = steps[i], flag = '--' + cmd, Job = cmd === 'systrace' ? 'System trace job' : 'Trace job';
+  if (i < 0) die(flag + ': the job has no measure, measured rays or ab step to trace');
   const g = i > 0 && steps[i - 1] && steps[i - 1].label === GATED ? i - 1 : -1;
   for (;;) {
     const r = await call('/api/bench/jobs/' + id);
-    if (ENDED.includes(r.state)) { console.error(`--trace: job ${id} ended (${r.state}) before its step ${i + 1}: no trace`); return ''; }
+    if (ENDED.includes(r.state)) { console.error(`${flag}: job ${id} ended (${r.state}) before its step ${i + 1}: no trace`); return ''; }
     // (gated: as the page begins the wait; else, as before, once it reached the step before)
     if (r.state === 'running' && (i === 0 || (r.progress && r.progress.step >= (g >= 0 ? g : i - 1)))) {
-      const s = await heads(), t = { v: 1, to: 'adb', label: ('trace of ' + id).slice(0, 80), steps: [{ cmd: 'trace', sec: Math.min(30, Math.max(1, Math.round(+st.sec || 10))), job: id, step: i }] };
-      if (helping(s, r.hs).length) t.hs = r.hs; else if (O.phone) t.kind = 'phone'; else if (O.hs) t.hs = O.hs;
+      const s = await heads(), t = { v: 1, to: 'adb', label: (cmd + ' of ' + id).slice(0, 80), steps: [{ cmd, sec: Math.min(30, Math.max(1, Math.round(+st.sec || 10))), job: id, step: i }] };
+      if (helping(s, r.hs).length) t.hs = r.hs; else if (O.phone && cmd === 'trace') t.kind = 'phone'; else if (O.hs) t.hs = O.hs;
       const tid = await postJob(t, Object.assign({}, O, { hs: t.hs }));
-      console.error(`Trace job ${tid} queued (step ${i + 1} of job ${id}${g >= 0 ? `, which the page begins in ${GATE} s at most` : ''}).`);
+      console.error(`${Job} ${tid} queued (step ${i + 1} of job ${id}${g >= 0 ? `, which the page begins in ${GATE} s at most` : ''}).`);
       // (said when the helper takes it, or that it did not before the stretch began)
       const t0 = Date.now();
       for (;;) {
         await sleep(1000);
         const x = await call('/api/bench/jobs/' + tid), p = await call('/api/bench/jobs/' + id);
-        if (ENDED.includes(x.state) && x.state !== 'done') { console.error(`Trace job ${tid} ${x.state}${x.why && x.why !== x.state ? ' (' + clean(x.why) + ')' : ''} ${Math.round((Date.now() - t0) / 1000)} s after it was posted: no trace.`); break; }
-        if (x.state === 'running' || x.state === 'done') { console.error(`Trace job ${tid} taken ${Math.round((Date.now() - t0) / 1000)} s after it was posted${p.progress && p.progress.step >= i ? ' (the step had begun: the trace may start late)' : ', before the step began'}.`); break; }
-        if (ENDED.includes(p.state) || (p.progress && p.progress.step >= i)) { console.error(`Trace job ${tid} was not taken before step ${i + 1} began (is the adb helper busy?): the trace will start late or fail.`); break; }
+        if (ENDED.includes(x.state) && x.state !== 'done') { console.error(`${Job} ${tid} ${x.state}${x.why && x.why !== x.state ? ' (' + clean(x.why) + ')' : ''} ${Math.round((Date.now() - t0) / 1000)} s after it was posted: no trace.`); break; }
+        if (x.state === 'running' || x.state === 'done') { console.error(`${Job} ${tid} taken ${Math.round((Date.now() - t0) / 1000)} s after it was posted${p.progress && p.progress.step >= i ? ' (the step had begun: the trace may start late)' : ', before the step began'}.`); break; }
+        if (ENDED.includes(p.state) || (p.progress && p.progress.step >= i)) { console.error(`${Job} ${tid} was not taken before step ${i + 1} began (is the adb helper busy?): the trace will start late or fail.`); break; }
       }
       return tid;
     }
@@ -548,7 +554,7 @@ async function groupRead(gid) {
 async function runGroup(plan, f) {
   if (!plan.group) die(`--hs takes a list only for a plan with a group (run together); ${f} has none`);
   if (!O.group) die(`Usage: node tools/bench/bench.mjs run ${pos[0]} --hs a,b[,c,d]: two to four headsets (ids or their helpers' names), the first the one that acts`);
-  if (O.trace || O.view) die('Usage: run together takes no --trace or --view (each member is seen as is)');
+  if (O.trace || O.systrace || O.view) die('Usage: run together takes no --trace, --systrace or --view (each member is seen as is)');
   delete plan.page;
   scriptSteps(plan.steps, dirname(resolve(f)));
   const g = groupBody(plan, O.group);
@@ -591,7 +597,7 @@ async function runGroup(plan, f) {
 
 // ---- the command line
 const argv = process.argv.slice(2), cmd = argv[0];
-const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--stale', '--no-measure', '--build', '--why']);
+const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--systrace', '--stale', '--no-measure', '--build', '--why']);
 const withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against',
   '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters', '--hold']);
 const O = {}, pos = [];
@@ -622,9 +628,10 @@ if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs)) { const id = hsByName(awa
 if (O.view !== undefined && !['fixed', 'near', 'inside', 'asis'].includes(O.view)) die('Usage: --view fixed (the default: the story at one place in front of the eyes, however the headset lies), near (the head moved to a third of its distance from the scene\'s centre), inside (the head at the scene\'s centre) or asis');
 const USAGE = `Usage: node tools/bench/bench.mjs <command>
   status                                    the headsets listening and the adb helpers, each a quest's or a phone's, and the
-                                            name each helper goes by (exit 3: none)
+                                            name each helper goes by; each helper's fleet care: heat, Wi-Fi, free storage,
+                                            the app in front, the proximity override (L5, SPEC 39) (exit 3: none)
 --hs takes a page's id, or the name its adb helper goes by (node tools/bench/adb/adb.mjs fleet watch names each).
-  send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|near|inside|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json] [--trace]
+  send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|near|inside|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json] [--trace|--systrace]
                                             one step as a job (report, open story=cdk5, seek chapter=1 play=true, explore tab=0,
                                             set name=occl value=off, measure sec=10, rays preset=sweep sec=10 measure=true,
                                             rays preset=still sec=6 grip='[{"at":0.5,"down":true},{"at":5.5,"down":false}]'
@@ -636,10 +643,15 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
   send <cmd> [key=value ...] --to adb       one step for the adb helper (devshot n=1, enter, open,
                                             vrapi [sec=30 | from=<ms> to=<ms>] [job=<id>]: the headset's statistics of the last
                                             sec seconds (default 30) or of from..to (ms on the headset's clock), onto that job;
-                                            trace [sec=10] [job=<id> step=<i>]: where the browser's time goes; record [sec=8]
+                                            trace [sec=10] [job=<id> step=<i>]: where the browser's time goes;
+                                            systrace [sec=10] [job=<id> step=<i>]: the whole headset's (atrace and the GPU's
+                                            kgsl files: each process's and thread's CPU time, clocks and GPU busy a 10 ms
+                                            window, frames over 20 ms and what ran in them; SPEC 38, untested on a headset;
+                                            the Quest's helper only); record [sec=8]
                                             [how=auto|screenrecord|metacam]: the Quest's screen recording, an experiment);
                                             --phone: for the phone's helper (adb.mjs --watch --phone)
                                             --trace (a page job): the helper traces its first measure, measured rays or ab step
+                                            --systrace (a page job): the same step, with a system trace instead
                                             With more than one bench page listed a job needs --hs; with two helpers an adb job
                                             needs --hs or --phone (exit 1)
   script <file.js> [--args '<json>'] [--open story] [--need xr|page|any] [--limit s] [--with ...|asis] [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--json]
@@ -652,7 +664,7 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             waits, then prints a table a sync point and the frame time each measured (a plan
                                             with "group" takes --hs as a list; only when asked, as run rooms)
   show <group id>                           a group's report again; cancel <group id>: every member's job
-  run <plan name|file.json> [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry] [--trace] [--hold s]   a plan (bench/plans/<name>.json; a script
+  run <plan name|file.json> [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry] [--trace|--systrace] [--hold s]   a plan (bench/plans/<name>.json; a script
                                             step may name a "file" beside the plan instead of its code; more than 20 pictures
                                             or 200 steps go as several jobs, cut before an open step, each checked as the relay
                                             checks it before any is posted (--dry too); a reload in the middle cuts it too, and
@@ -692,7 +704,7 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
   replay --read <id|file.json>              that again
   checks [--version networks-vN] [--json]   the release's test lines and the notes sent for a failed one
   jobs [--state queued,running,...]        the jobs, newest first
-  show <id|file.json> [--md out.md] [--json]  a job's steps and figures (a trace's table, a recording's tries, a phone's rows)
+  show <id|file.json> [--md out.md] [--json]  a job's steps and figures (a trace's table, a system trace's tables, a recording's tries, a phone's rows)
   pic <id> [n] [--out dir|file.jpg]         its pictures, saved (default: the system's temporary folder; a path with an
                                             extension is a file, numbered -2, -3 ... after the first, its extension the image's own)
   devshot <id> [n] [--out dir|file.png]     the adb helper's device screenshots, likewise
@@ -721,15 +733,18 @@ if (cmd === 'status') {
   // (SPEC 26.3: --phone sends an adb job to the phone's helper; a page job on a phone goes by --hs)
   if (O.phone) { if (O.to !== 'adb') die('Usage: --phone is for an adb job (--to adb); a page job on the phone goes by --hs <its id> (status lists it)'); job.kind = 'phone'; }
   if (O.trace && O.to === 'adb') die('Usage: --trace is for a page job; for the adb helper: send trace --to adb [sec=10] [job=<id> step=<i>]');
-  if (O.trace && O['no-wait']) die('Usage: --trace waits for the page job (no --no-wait)');
-  if (O.trace) job.steps = traceGate(job.steps);
+  if (O.systrace && O.to === 'adb') die('Usage: --systrace is for a page job; for the adb helper: send systrace --to adb [sec=10] [job=<id> step=<i>]');
+  if (O.trace && O.systrace) die('Usage: --trace or --systrace, one at a time (each needs the helper for the whole stretch)');
+  if (O.systrace && O.phone) die('Usage: --systrace is the Quest\'s helper\'s only (SPEC 38)');
+  if ((O.trace || O.systrace) && O['no-wait']) die(`Usage: ${O.trace ? '--trace' : '--systrace'} waits for the page job (no --no-wait)`);
+  if (O.trace || O.systrace) job.steps = traceGate(job.steps);
   if (!O.to || O.to === 'page') { const w = withOf(O.need, job.steps); if (w) job.with = w; const ex = expectOf(job.steps); if (ex) { job.expect = ex; roomFor(job, ex); } await sayOverlay(); }
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
-  const tid = O.trace ? await postTrace(id, job.steps) : '';
+  const tid = O.trace ? await postTrace(id, job.steps) : O.systrace ? await postTrace(id, job.steps, 'systrace') : '';
   const code = finish(await waitFor(id, WAIT, O.hs, true), O);
-  process.exit(tid ? Math.max(code, finish(await waitFor(tid, WAIT, O.hs), Object.assign({}, O, { md: O.md ? O.md.replace(/(\.md)?$/, '-trace.md') : '' }))) : code);
+  process.exit(tid ? Math.max(code, finish(await waitFor(tid, WAIT, O.hs), Object.assign({}, O, { md: O.md ? O.md.replace(/(\.md)?$/, O.systrace ? '-systrace.md' : '-trace.md') : '' }))) : code);
 } else if (cmd === 'script' && pos[0]) {
   if (!existsSync(pos[0])) die('No such script file: ' + pos[0]);
   const step = { cmd: 'script', code: readFileSync(pos[0], 'utf8') };
@@ -772,7 +787,8 @@ if (cmd === 'status') {
   if (ex) { plan.expect = ex; roomFor(plan, ex); }
   // (a job holds at most 20 pictures: a plan asking for more goes as several jobs, cut before an open step, in order)
   // (--trace: the wait put before the traced step, in the first job of the plan that has one: its page part first)
-  if (O.trace) { if (Array.isArray(page) && page.some(TRACED)) page.splice(0, page.length, ...traceGate(page)); else if ((plan.steps || []).some(TRACED)) plan.steps = traceGate(plan.steps); }
+  if (O.trace && O.systrace) die('Usage: --trace or --systrace, one at a time');
+  if (O.trace || O.systrace) { if (Array.isArray(page) && page.some(TRACED)) page.splice(0, page.length, ...traceGate(page)); else if ((plan.steps || []).some(TRACED)) plan.steps = traceGate(plan.steps); }
   // (SPEC 32.5: cut after a reload in the middle too, the part after it held; a plan with room steps only there; SPEC 8:
   // at most 200 steps a job too, 7 December 2026)
   const pj = planJobs(plan, page);
@@ -785,7 +801,7 @@ if (cmd === 'status') {
   // (every job of the plan, its page part too, carries the plan's "with")
   const wl = () => (plan.with && Object.keys(plan.with).length ? Object.entries(plan.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing');
   if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map(({ body: { steps: p }, after }, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}` + (held ? `\n  steps: ${p.map(s => s.cmd + (s.do ? ' ' + s.do : '')).join(', ')}` : '') + (after ? `\n  held: sent once job ${k} is done and its headset, reloaded, asks again (its ttl from then)` : '')).join('\n')); console.error('Every job passes the relay\'s own check (relay/bench.mjs parseJob).'); process.exit(0); }
-  if (O.trace && O['no-wait']) die('Usage: --trace waits for the jobs (no --no-wait)');
+  if ((O.trace || O.systrace) && O['no-wait']) die(`Usage: ${O.trace ? '--trace' : '--systrace'} waits for the jobs (no --no-wait)`);
   if (held && O['no-wait']) die('Usage: this plan is cut at a reload and waits for each job before it sends the next (no --no-wait)');
   // (the jobs sent at once: those before the first held part)
   const first = pj.jobs.findIndex(j => j.after);
@@ -809,7 +825,7 @@ if (cmd === 'status') {
   console.error('Queued: ' + ids.join(', '));
   if (O['no-wait']) { console.log(ids.join('\n')); process.exit(0); }
   // (--trace: the first job of the plan that has a measured step)
-  if (O.trace) { const tj = ids.find(id => stepsOf[id].some(TRACED)); if (!tj) die('--trace: no job of the plan has a measure, measured rays or ab step'); const tid = await postTrace(tj, stepsOf[tj]); if (tid) ids.push(tid); }
+  if (O.trace || O.systrace) { const f = O.trace ? 'trace' : 'systrace', tj = ids.find(id => stepsOf[id].some(TRACED)); if (!tj) die(`--${f}: no job of the plan has a measure, measured rays or ab step`); const tid = await postTrace(tj, stepsOf[tj], f); if (tid) ids.push(tid); }
   let code = unsent ? 1 : 0;
   for (const id of ids) { const r = await waitFor(id, WAIT, O.hs, true); code = Math.max(code, finish(r, ids.length > 1 && O.md ? Object.assign({}, O, { md: O.md.replace(/(\.md)?$/, '-' + id + '.md') }) : O)); }
   if (unsent) console.error(unsent);
