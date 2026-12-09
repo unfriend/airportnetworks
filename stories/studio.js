@@ -29187,7 +29187,7 @@ const tlPlain = s => {
     .replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([,.;:!?%])/g, '$1').trim();
 };
 function tlSay(text, names) {
-  const out = new Map(), seen = new Set(), T = String(text);
+  const out = new Map(), seen = new Set(), T = tlText(String(text));
   for (const m of T.matchAll(/<([a-zA-Z][\w-]*)\b([^<>]*?)\sdata-line="([\w.-]+)"([^<>]*)>/g)) {
     const name = m[3], attrs = m[2] + ' ' + m[4], say = /\sdata-say="([^"]*)"/.exec(' ' + attrs);
     seen.add(name);
@@ -29199,6 +29199,34 @@ function tlSay(text, names) {
   }
   for (const name of names || []) if (!seen.has(name)) { const w = tlArgs(T, name, names); if (w) out.set(name, w); }
   return out;
+}
+function tlText(text) {
+  const m = /^const TEXT = (\{.*\});$/m.exec(text);
+  let W = null;
+  try { W = m ? JSON.parse(m[1]) : null; } catch (e) { W = null; }
+  if (!W || !W.strings || !Array.isArray(W.langs)) return text;
+  const words = k => { const s = Object.prototype.hasOwnProperty.call(W.strings, k) ? W.strings[k] : null; return s && typeof s[W.langs[0]] === 'string' ? s[W.langs[0]] : null; };
+  const re = /\bT\(\s*(?:[^'"`()]*\?\s*)?(['"])([\w.-]+)\1/g, skip = [m.index, m.index + m[0].length];
+  let o = '', i = 0, r;
+  while ((r = re.exec(text))) {
+    if (r.index >= skip[0] && r.index < skip[1]) continue;
+    const w = words(r[2]);
+    if (w === null) continue;
+    let j = text.indexOf('(', r.index), d = 0;
+    for (; j < text.length; j++) {
+      const ch = text[j];
+      if (ch === '\'' || ch === '"') { for (j++; j < text.length && text[j] !== ch; j++) if (text[j] === '\\') j++; }
+      else if (ch === '`') { for (j++; j < text.length && text[j] !== '`'; j++) { if (text[j] === '\\') j++; else if (text[j] === '$' && text[j + 1] === '{') j = tlSkip(text, j); } }
+      else if (ch === '(') d++;
+      else if (ch === ')' && !--d) break;
+    }
+    if (j >= text.length) continue;
+    const pre = /\$\{\s*$/.exec(text.slice(Math.max(i, r.index - 8), r.index)), post = /^\s*\}/.exec(text.slice(j + 1, j + 8));
+    if (pre && post) { o += text.slice(i, r.index - pre[0].length) + w.replace(/\{\d+\}/g, '${0}'); i = j + 1 + post[0].length; }
+    else { o += text.slice(i, r.index) + '\'' + w.replace(/\{\d+\}/g, '…').replace(/\\/g, '\\\\').replace(/'/g, '\\\'') + '\''; i = j + 1; }
+    re.lastIndex = i;
+  }
+  return o + text.slice(i);
 }
 function tlArgs(T, name, names) {
   for (const q of ['\'', '"']) {
@@ -31704,7 +31732,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '1fca0677f8d243c1';
+const STUDIO_BUILD = 'bc4bbbc83c7f88fb';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

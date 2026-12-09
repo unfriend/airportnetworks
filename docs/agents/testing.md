@@ -2,20 +2,20 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 26: When the suites run (1.7 KB)
-- 43: Which suite after which change (15.4 KB)
-- 91: Listing the tests and the docs' tools (3.9 KB)
-- 136: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 181: The smoke test (`tools/smoke.mjs`) (74.3 KB)
-  - 228: Smoke blocks (45.2 KB)
-  - 310: `--only <words>` and `--block <id>` (1.8 KB)
-  - 330: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 340: The headset bench: testing on the real Quest from the cloud (v232) (22.0 KB)
-- 548: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
-- 642: Other tools (47.3 KB)
-- 708: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 720: Known red results on this machine (28.3 KB)
-- 776: Traps for a test writer (12.1 KB)
-- 889: Useful URL hashes and the console (4.8 KB)
+- 43: Which suite after which change (16.3 KB)
+- 92: Listing the tests and the docs' tools (3.9 KB)
+- 137: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
+- 182: The smoke test (`tools/smoke.mjs`) (74.3 KB)
+  - 229: Smoke blocks (45.2 KB)
+  - 311: `--only <words>` and `--block <id>` (1.8 KB)
+  - 331: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 341: The headset bench: testing on the real Quest from the cloud (v232) (22.0 KB)
+- 549: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
+- 643: Other tools (47.3 KB)
+- 709: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 721: Known red results on this machine (28.3 KB)
+- 777: Traps for a test writer (12.1 KB)
+- 890: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -82,6 +82,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the shared engine, meant to change nothing | `tools/engine/same.mjs`, `xrsame.mjs`, `panelsame.mjs` (below; not in the release run) |
 | the network viewer (`NETVS` in `tools/engine/e1_head.js`, `NETV` in `e2_scene.js`, the groups `@netview-data` and `@netview`; V1 and V2, 8 December 2026) | `node tools/nets/test.mjs` (NETVS in Node: clamps, hints, show, the controls and every press; NETV in Chromium through stub hooks: stages, pick, press, the card drawn once and never for a move, cross, link, release, tip; another pack lets go of the asked link and words; a trigger held on a viewer let go opens nothing; V2: a second viewer with a shared card taken by a hand and by a page's drag, written held and let go, its echo, Back, no redraw, the gates, the card of your own and its menu page through a stub `HOST.menuPage`; V1b: NETD's `moved()` through thick links and a glide and unchanged through the viewer's stages (prep's stand-in band not counted), the holder touched in every frame of a glide, whatever its length, and its last, where `gliding()` is already false, and once in each frame a labels' page is made, in no other; on v339's code these fail), `node tools/engine/test-groups.mjs`, `node tools/engine/pack.mjs --check`, `node tools/studio/build.mjs --check`, `node tools/engine/all.mjs --check`; the studio's blocks `studio datanet` and `studio dnetconv` and collab's `--datanet` round (the studio takes them, by the groups) |
 | network stories (V3, 9 December 2026: NETD's spheres (`o.balls`, `DRAW.netBalls`, `netBallsMax`), `layoutAt`, `place`, `fade`; NETV's `balls`, `blend`, `card.hide`; `netGen` in `e1_head.js`; the groups `@netset` (`e2_scene.js`) and `@netview-pane` (`e4_explore.js`); `ROWS_MADE` and `NET_PARTS` in `tools/engine/story.mjs`; `tools/packages/template-net/`, `new.mjs --net`) | `node tools/nets/test.mjs` (the spheres against the discs on one pack: pick, hover, select, draws; `layoutAt` half way, seekable, its ends; `fade`; NETV's choice by count and hint; `netGen`'s fingerprints, slices, options and sine in Node), `node tools/packages/test-new.mjs` (a `--net` story made, built, checked; its `check.mjs --load` waits for the release its `needs` names: run it on a copy whose `sw.js` says that release meanwhile), `tools/packages/test-check.mjs`, `tools/engine/test-panes.mjs`, `test-groups.mjs` (the two groups' pins), `test-timeline.mjs`, then `node tools/engine/all.mjs --check`, `pack.mjs` and `tools/studio/build.mjs` (the studio takes NETD and NETVS); the smoke block `studio datanet` (the discs look as spheres) and, on the headset, `bench/plans/netballs.json` |
+| translations as data (T1, 9 December 2026: `src/text.json`, the group `@lang` in `tools/engine/e3_story.js` (`T`, `num`, `LANG`, `setLang`, `storyPanel`, `narrationName`), `drawMainFoot` in `e6_panels.js`, `tools/engine/text.mjs`, `LANG_PARTS` and the `setLang` entry of `NEEDS_DECL` in `story.mjs`; the studio's `tlText` in `e7i_timing.js`) | `node tools/engine/test-text.mjs` (the keys `T` is given, ternaries and assigned values, `foo.T` left out), `node tools/packages/test-new.mjs` (a two-language copy built, a missing word refused, the switch painted on the page and the headset's panel), `node tools/packages/test-check.mjs`, `node tools/engine/test-bake.mjs` (the Voice lane reads `T('key')` lines), then `node tools/engine/all.mjs --check`; Network theory's sameness: `same.mjs`, `panelsame.mjs`, `xrsame.mjs` against the release before |
 | a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` and, for a change meant to change nothing, the two studio proofs against the state before ("Other tools", below); `tools/engine/all.mjs --check` proves the text the same |
 
 After any change to an app file, bump `VERSION` in `sw.js` (AGENTS.md, "Releases and files"). Real-headset behaviour

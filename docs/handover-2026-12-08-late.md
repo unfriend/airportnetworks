@@ -10,7 +10,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## Where things stand
 
-- `dev` is **networks-v349** (`FORMAT` `networks-75`, shell 349) since 05:04 on 9 December (v348 at 03:52, v347 at 03:49, v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
+- `dev` is **networks-v350** (`FORMAT` `networks-75`, shell 350) since 07:05 on 9 December (v349 at 05:04, v348 at 03:52, v347 at 03:49, v346 at 02:54, v345 at 01:21); `main` stays at **v331** for the event on 14 December until the
   owner says. Everything committed on `dev` is pushed.
 - This evening's releases:
   - v335: the data network's look, several headsets over adb, `//#extend`.
@@ -135,9 +135,8 @@ on two real headsets, v345), F6, SM, V1b and V1c (v346, the baselines taken agai
 part 41), M2b's shared cost (v348, Sharp text's wait gone: part 39), F8 (v349), the ovary's own garbage cut (a package
 change; its long explore frame is not a collection, cause open).
 
-1. Running: row T1 (translations as data: run `wf_f3a26e60-13e`, branch `fw-lang`). Merge and release it as its fix round
-   reports (it changes `engine.js`: a shell release); then airports played whole on q3x (the same frames as part 36). Row
-   ST1 finished at 05:18 with no code change (part 43): what is left of it is in the plan row, none of it small.
+1. Row T1 released as v350 at 07:05 (translations as data): airports played whole on q3x next (the same frames as part 36).
+   Row ST1 finished at 05:18 with no code change (part 43): what is left of it is in the plan row, none of it small.
 2. Row M2b, what is left: the panel's whole repaint in a text frame and `updateStoryDOM`'s page layout while a headset
    presents (the ovary's rare long explore frame was traced at 05:47, part 45: not caught, outside the story's script; one
    coincidence with the hand input left open).
@@ -375,3 +374,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   frame in 625 s on q3x, in an untraced gap; no collection, no long task, the page's callbacks 5.6 ms; the Stories cards'
   warming flat: that lead refuted; an open coincidence with the unworn headset's hand input reading busy: part 45). Not
   chased further: rare and outside the story's script.
+- **07:05** Row T1 merged (`fw-lang`, aed2caa1 and the fix round 3b54567d; review: one medium, four low, all fixed) with
+  the studio's Voice-lane patch (`tlText` in `e7i_timing.js`, test-bake 85 of 85) and released as **networks-v350** (shell
+  350, floor 350): a story's words as data, Network theory and the three starters on it, Network theory the same as v349.
+  Checks: 31 builds, scan, release, studio, toc and arch current; test-text 19 of 19. Next: airports whole on q3x.

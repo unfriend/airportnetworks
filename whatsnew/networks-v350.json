@@ -1,0 +1,20 @@
+{
+  "version": "networks-v350",
+  "date": "2026-12-09",
+  "new": [
+    "For people who write stories: a story's words can be data, one file of words by key and language (src/text.json). Chapter names, the panel, captions, pane rows and slider labels come from it, numbers are written the way each language writes them, and a recording per language is played where one exists.",
+    "The language is each device's own: chosen from the address, the device's last choice for that story, or the device's languages. A switch shows at the foot of the story's panel on a page and in a headset only when a story has two or more languages.",
+    "The build refuses a word missing in a language the story lists, a key the story names that the file lacks, and a chapter name that differs from the timeline; the package check warns of words the story never uses.",
+    "Network theory takes its words from the file, in English only, and looks and plays exactly as before. All three starters (new.mjs, --globe, --net) begin with a words file.",
+    "The studio's Voice lane reads a story's lines whose words are in the file."
+  ],
+  "test": [
+    "Network theory compared with the release before: the same pictures on desk and phone, the same panels over 57 moments and 419 clicks, the same 14,430 headset panel values, the same room state.",
+    "Every other story's build unchanged (31 builds), the starters' tests (129), the package check's (99), the groups' (137), the panes' (279), the words checks (19), the timeline's (88), every story's own test, and the smoke block for Network theory.",
+    "A second language tried in a copy: German refused while one key lacked it, then switched back and forth, numbers rewritten each way."
+  ],
+  "untested": [
+    "The language switch pressed in a worn headset, at the story panel's foot and in explore panes.",
+    "A second language's recording swapped during a headset session (no story has a second recording yet)."
+  ]
+}
