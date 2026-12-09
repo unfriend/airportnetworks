@@ -43,7 +43,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## If the usage limit cut the night (01:20 on 9 December: the owner warned of the five-hour limit, reset about 02:55)
 
-Six workflows were running. A cut kills the agent in flight; finished agents replay from cache. Resume each with
+Five workflows were running. A cut kills the agent in flight; finished agents replay from cache. Resume each with
 `Workflow({scriptPath: '<dir>/<script>', resumeFromRunId: '<run>'})`, `<dir>` being
 `/root/.claude/projects/-home-user-airportnetworks/f2bc4067-ce46-51a3-928c-0346ab60f17c/workflows/scripts`. A resumed
 builder starts its prompt again over the worktree as it was left: its uncommitted files are its own unfinished work (read
