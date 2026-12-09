@@ -6,54 +6,54 @@
   - 153: The headset's eyes are the shell's (v228) (4.7 KB)
 - 199: The shell's modules on demand (`HOST.mods`, v226) (5.7 KB)
 - 255: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 270: Stories put together when they open (the engine in the shell, v276) (35.7 KB)
-  - 413: What a story states and what it hears (v277) (20.5 KB)
-- 616: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 661: Loading, and taking over a headset session (3.1 KB)
-- 693: The start screen and the address (25.8 KB)
-- 923: Repeat and the slideshow (3.6 KB)
-- 961: Placement in the headset (8.1 KB)
-- 1036: Labels, cards, free moving and subtitles (3.9 KB)
-- 1073: The frame rate and the refresh rate (4.6 KB)
-- 1115: Automatic quality (10.9 KB)
-- 1216: Sharp text: the modes (4.0 KB)
-- 1256: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1315: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1341: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1396: Moving with the sticks (5.3 KB)
-- 1446: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1493: The sticks while carrying (v270) (6.7 KB)
-- 1555: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1642: Focus mode (3.4 KB)
-- 1674: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1733: Panels per story (1.4 KB)
-- 1754: Developer mode (`HOST.dev`) (9.3 KB)
-- 1838: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1950: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1995: The two sound switches and the narration switch (4.4 KB)
-- 2048: What plays when, and the background (2.3 KB)
-- 2081: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2114: Sounds inside the stories (phase 2) (4.5 KB)
-- 2156: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2215: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2278: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2312: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
-  - 2367: Run logs (*Record a run*) (15.8 KB)
-  - 2513: Reading notes in a headset (v148) (2.4 KB)
-- 2539: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2669: The headset bench (`HOST.bench`, `bench.js`, v232) (37.5 KB)
-  - 2944: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (7.5 KB)
-- 3014: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3058: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3123: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3167: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3254: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3320: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3435: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3480: A page of the headset's menu (`HOST.menuPage`, V2) (0.8 KB)
-- 3490: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3598: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3689: From CLAUDE.md (6.1 KB)
+- 270: Stories put together when they open (the engine in the shell, v276) (36.3 KB)
+  - 418: What a story states and what it hears (v277) (20.5 KB)
+- 621: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 666: Loading, and taking over a headset session (3.1 KB)
+- 698: The start screen and the address (25.9 KB)
+- 929: Repeat and the slideshow (3.6 KB)
+- 967: Placement in the headset (8.1 KB)
+- 1042: Labels, cards, free moving and subtitles (3.9 KB)
+- 1079: The frame rate and the refresh rate (4.6 KB)
+- 1121: Automatic quality (10.9 KB)
+- 1222: Sharp text: the modes (4.0 KB)
+- 1262: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1321: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1347: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1402: Moving with the sticks (5.3 KB)
+- 1452: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1499: The sticks while carrying (v270) (6.7 KB)
+- 1561: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1648: Focus mode (3.4 KB)
+- 1680: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1739: Panels per story (1.4 KB)
+- 1760: Developer mode (`HOST.dev`) (9.3 KB)
+- 1844: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 1959: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 2004: The two sound switches and the narration switch (4.4 KB)
+- 2057: What plays when, and the background (2.3 KB)
+- 2090: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2123: Sounds inside the stories (phase 2) (4.5 KB)
+- 2165: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2224: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2287: Real-world occlusion: bias, what it hides, tests (3.5 KB)
+- 2321: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
+  - 2376: Run logs (*Record a run*) (15.8 KB)
+  - 2522: Reading notes in a headset (v148) (2.4 KB)
+- 2548: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.4 KB)
+- 2678: The headset bench (`HOST.bench`, `bench.js`, v232) (38.2 KB)
+  - 2958: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (7.7 KB)
+- 3028: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3072: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3137: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3181: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3268: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3334: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3449: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3494: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3504: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3612: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3705: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -294,13 +294,18 @@ names a path ending `kit.js`, the studio's too (and the design room's, until its
   (the parts pasted are not read again), then the first line `//@@KIT@@` (part `K` brings it) by the kit as the builds
   paste it. Node uses it from the module (the build's `--check`, `tools/packages/check.mjs`, `tools/engine/all.mjs`); the
   shell uses the same text, which `tools/engine/pack.mjs` copies into `engine.js` with `Function.prototype.toString`.
-- `engine.js` (a shell file at the root, about 255 KB, packed by `node tools/engine/pack.mjs`, `--check`; never edited by
+- `engine.js` (a shell file at the root, 913 KB, 302 KB gzipped at v352 (about 255 KB when it began, before the stories' parts and
+  the globe's land were counted in and out), packed by `node tools/engine/pack.mjs`, `--check`; never edited by
   hand): `HOST.engine = { api: 1, parts: { <area>: { <name>: <text> } }, kit, assemble }`, every part of every
   `tools/engine/e*.js` (all variants) and the kit. Nothing runs at load but setting `HOST.engine`: no listener, no
   timer. Loaded on demand through `HOST.mods` (`engine`, its fingerprint in `MODS_FP`); in `sw.js` `SHELL`, the relay's
   `APP_FILES` and `SHELL_FILES`, the shell's id, `tools/live.mjs`'s and the smoke's release-step copies, the overlay's
   `APP_TOP`; `tools/engine/all.mjs` packs it. So a change to a part or the kit is a shell release (bump `VERSION`),
   and reaches airports at its next opening with no change to any file of the story.
+  Floors (since v308): a part is new at the release that brought it, `PART_FLOOR` in `tools/engine/story.mjs`, and a story that
+  takes it needs that release in its `story.json` `needs` (the build refuses a lower one, `tools/release.mjs --check` one above
+  the shell); the newest floors at v352 are 351 (the cell as a standard) and the protein parts of plan row S2, 352, which no story
+  takes yet. An older shell holds such a story back (`HOST.live.behind()`, above), so a part's release is also the story's.
 - `globe-land.js` (7 December 2026, beside `engine.js`, packed with it by `tools/engine/pack.mjs`, `--check`; never edited
   by hand): the parts `engine.js` keeps apart (`pack.mjs`'s `AWAY`), so far one, the globe's land (`GLOBE_LAND`, 134 KB,
   63 KB gzip, that only airports, pass and the exposome draw): `HOST.globeLand = { parts: { e2_scene: { GLOBE_LAND } } }`
@@ -720,9 +725,10 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
   - **The shell's own Stories screen (v268, `home.js`, `HOST.home`)**, slice 1 of (c) step 2 (`docs/stories-screen/plan-step2.md`,
     `tools/home/README.md`). `home.js` is built from `tools/home/` (the card drawing and panel kit pasted from
     `tools/engine/e5_xr.js` and `e6_panels.js`, so the cards have the landing's pixels), loaded by `index.html` as a plain
-    script after `shared.js` and stamped `home.js?v=<fp>` by `tools/release.mjs`; it carries `api` 1 and the shell uses it
+    script after `shared.js` and stamped `home.js?v=<fp>` by `tools/release.mjs`; it carried `api` 1 then and carries `api: 2` now (`home.js`; the first story's own Stories screen
+    needs api 2, `xrHomeOK`, while `useHome` in `index.html` still asks for `api >= 1`) and the shell uses it
     only when `HOST.bare.useHome()` says so: the file ran, `ok`, `api >= 1` and its members are functions (until v293 also
-    `HOST.collab` not joined: in a room the first story, as in v267). Since v294 (R2; the owner, 6 December 2026: "Should
+    `HOST.collab` not joined: in a room the first story, as in v267). Since v294 (R2, a shared room's Stories screen; the owner, 6 December 2026: "Should
     a shared room use the Stories screen why not?") a joined room opens the same bare home with no story: its cards hide
     away from every station (the loop's `xrRoomOnly`) and show at an All stories circle (`xrCards`), a circle's story loads
     through `goTo` and `HOST.go` and takes the session over as a card's does, and a session that ends on the home in a room
@@ -1770,7 +1776,7 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   that names the release (`--check` fails while they are not current), never cached (the service worker passes them
   through, the relay serves the folder as an app folder, `no-store`). The card and the headset's page have *Older* and
   *Newer* (`HOST.dev.show(v)`, `older()`, `newer()`, `position()`, `versions()`: every release the index names, up to
-  5,000; until M1, 8 December 2026, only the newest 200, so from v327, with 209, the oldest were out of reach and the
+  5,000; until M1 (the small faults of 8 December 2026), only the newest 200, so from v327, with 209, the oldest were out of reach and the
   developer-mode smoke block's step for v127 timed out), a line *v142 · 2 of 18*, *Got it* only on the newest, and always
   open at the newest; their lists scroll (the card's body; the headset's page an 860 px view with
   Up and More, and the stick pushed up or down while the ray is on the menu, `newsStick`; `HOST.collab.whatsNew()` adds
@@ -1845,7 +1851,10 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   `HOST.session` when they start or adopt a headset session; the shell listens
   to its controller events (`select`, `squeeze`: Chromium counts them as taps,
   `selectstart` it does not) and its visibility. Never create or close an
-  `AudioContext` in a story. One exception, and only this one: the studio's Upload pane decodes a short sound it
+  `AudioContext` in a story. A package's narration played while an older service worker still looks after the page (an
+  update from the main site's release) is kept for offline use by the page itself (`narrKeep` in `index.html`, v336, M1, the small faults of 8 December: the
+  old worker kept it only in a cache this release's worker empties at activate); under this release's worker nothing is
+  written. One exception, and only this one: the studio's Upload pane decodes a short sound it
   is given in an `OfflineAudioContext` (`monoWav` in `tools/studio/engine/e7b_upload.js`), to mix it to a mono WAV;
   such a context opens no output and plays nothing (a voice recorded with a movement goes through the same
   `monoWav`, the same one place; its level meter is an analyser on the shell's context, connected to nothing else). The studio's sounds placed in a scene play through the shell's
@@ -2323,7 +2332,7 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   (`heldCheck`).
 - On a page: the round button at the bottom right (`#noteBtn`), press to record and again to send, Esc to cancel; every
   pointer press meanwhile a pin with the element under it. The press asks for the microphone first when it is not open
-  (M1, 8 December 2026: never on load; the button amber and the strip *Asking for the microphone: answer the browser's
+  (M1, the small faults of 8 December 2026: never on load; the button amber and the strip *Asking for the microphone: answer the browser's
   question, then speak.*, at most 30 s, a second press or Esc cancels), so the browser's question comes before the person
   speaks and a refusal is known before; the note starts once it is answered.
 - Two pictures, as it begins and ends, read back right after the story's frame (`HOST.notes.frame`, the outermost wrapper
@@ -2572,7 +2581,7 @@ owner: `docs/setup-and-release.md`, "Measuring a headset".
   run has already measured is not measured again when an item goes on after a session ended;
   each wait has a watchdog (a story 90 s to load; a segment three times its length and 30 s). A story or scene that fails
   to load, throws or stops having frames is a segment with `why`, and the run goes on. All stories: about 75 minutes
-  (21 stories of about 8 chapters and five scenes; the start card gives its estimate); `prch=10` about 45.
+  (21 stories of about 8 chapters and five scenes when measured; 24 at v352, 15 main and 9 Experiments cards without `hello` and the hidden drawlab, so longer now; the start card gives its estimate); `prch=10` about 45.
 - **Part 2, the hands-on test** (`part: 'hands'`, about five minutes; its cards say the estimate, `aboutHands()`: four). In one heavy story (`story`, by default `ppicell`,
   *Back into the cell*: the largest story file, 2.1 MB, 13,460 proteins and real structures at its close-ups; where this
   device has not got it, the story on show or the first), its load first, then one card at a time, each a segment ended
@@ -2701,6 +2710,11 @@ how the shell does it.
   twelve hours (`benchOn`), so a reload keeps it. Off: the same row and card, the bar's *Switch off* (`#benchOff`),
   `#bench=off`, developer mode going off, the twelve hours. Off ends a running job, puts borrowed settings back and stops
   asking. The headset's id `benchId` (eight letters and digits) tells headsets apart.
+  Several headsets by name (v335, plan row L3, `tools/bench/SPEC.md` 36): the page is unchanged (its `benchId` is still the only
+  name it knows); the cloud's tools map a name (*q3x*, *q2s*, *q2c*, *q3u*) to that id, every job names its headset
+  (`--hs <name>`; refused without one once several listen) and `node tools/bench/adb/adb.mjs fleet` runs one adb helper a
+  headset over Wi-Fi. Which headsets are the bench's and which the owner's: CLAUDE.md, "Which headsets". Several in one room:
+  "Rooms on the bench" below.
 - **What the person sees.** A page: the bar `#benchBar` at the top (one line and *Switch off*), and while there is no
   session the card `#benchCard` with `#benchEnter` (*Enter AR* or *Enter VR*: it clicks the shell's `btnAR`/`btnVR`
   inside the press; each press is counted in `state().press = { n, trusted, at, err }`, `err` the session request's
@@ -2941,7 +2955,7 @@ The shorter loop (v250, `tools/bench/SPEC.md` 21 to 31): eight additions, a para
   `world` through to `drive` (`world: !!s.world`), so a script can aim at a card in three.js's space (`tools/bench/SPEC.md`,
   rows 217 and 613, and the hovers paragraph).
 
-### Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32)
+### Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32)
 
 The owner, 6 December 2026: "add testing for shared rooms on the bench headset". Until v293 bench mode kept the headset
 out of every room, so no room was ever seen on the bench.
@@ -3007,8 +3021,8 @@ out of every room, so no room was ever seen on the bench.
   tools/bench/bench.mjs run together --hs q3x,q3u[,q2s,q2c]` (`bench/plans/together.json`, the first named acts), only when
   asked; `show <gid>` prints one table a sync point and the frame time of each while together (a Quest 2 noted, not
   judged). `FORMAT` is unchanged. The first run on two Quest 3s (9 December 2026, `tools/bench/SPEC.md` 37.8) passed every
-  story sync point and failed the studio part (the Edit row below the fold, the missing scene `test`); the fix is untested
-  on real headsets until the plan runs again. A physical shared space is still proved only by real headsets: the pretend
+  story sync point and failed the studio part (the Edit row below the fold, the missing scene `test`); the fix (v345, the scroll to the Edit row and the relay's own scene; shell 345) is
+  untested on real headsets until the plan runs again (next on q3x and q3u, then all four). A physical shared space is still proved only by real headsets: the pretend
   pair in `tools/bench/test.mjs --only together` shares none.
 
 ## Spaceships (`HOST.ships`, `ships.js`)
@@ -3477,10 +3491,10 @@ story or the studio never calls `window.open` itself (`tools/packages/check.mjs`
   the bench and in the performance run with the same words, and `HOST.link.held()` says whether the gate holds now; the
   browser's context menu alone can still open it there.
 
-## A page of the headset's menu (`HOST.menuPage`, V2)
+## A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing)
 
 A story or a shared part may add a page to the headset's menu (`shared.js`, 8 December 2026, row V2 of
-`docs/plan-2026-12-08.md`): `HOST.menuPage({ id, label, draw, sig, press })` returns the function that takes it away. On
+`docs/plan-2026-12-08.md`, the studio's network viewer used with editing off): `HOST.menuPage({ id, label, draw, sig, press })` returns the function that takes it away. On
 the full menu it is a tab after the four; in a room's limited menu a row opens it (Back at its foot), so a visitor has it
 too. It draws with the menu's own kit and buttons, is drawn again only when its `sig()` changes, and is this device's only
 (never in the room, a `state()`, Undo or a log line's values). The first page is the network viewer's card of your own,
@@ -3596,6 +3610,8 @@ the same path through their index, read again at every check: `docs/agents/packa
   question is hit, so the home's card under it loses the hover at once. Smoke block *home* checks it.
 
 ## Inside a story (all sixteen follow the same pattern)
+
+("All sixteen" and "in all sixteen" below were true when written, 2 to 5 December 2026; today 26 packages are built stories on the shared engine, `story.json` `"engine": 1`, and every one has these hooks; `tools/engine/` writes them once.)
 
 - Data at the top (airports and proteins: precomputed constants, each `src/sets/model.js`; spatial: the
   editable `PLACES`, `PROTEINS`, `LINKS`, `TOGETHER`, `MOVES` lists, laid out

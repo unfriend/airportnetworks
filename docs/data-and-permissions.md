@@ -120,6 +120,31 @@ public annotation (Ensembl) and numbers with their sources (`packages/zoom/src/s
 hold no data of anyone's: made-up numbers only (`crowds` also reads ppicell's coarse protein shapes, `PPI_STRUCTS`, made
 from Protein Data Bank structures, whose data are CC0); they are on the Experiments set with no `order` in their `story.json`,
 so they need no row above.
+`dive` (All the way in) has its row in the data table above and needs none in the record below: its map data is Natural Earth (public domain),
+reduced to derived numbers by `packages/dive/src/data/gen_geo.mjs` into `sets/geodata.js` (rebuild: `node
+packages/dive/src/data/gen_geo.mjs`, inputs the Natural Earth files, not in the repository); the albumin gene's first
+letters and exons are from Ensembl (release 116, public); the rest is drawn by us and said so in its row.
+`drawlab` (the draw lab, hidden: `#drawlab`, developer mode, the bench) is a test of drawing: made-up counts, with ppicell's
+coarse protein shapes as `crowds` has them.
+
+The starters, the files a new story is made from (`tools/packages/new.mjs`, `docs/agents/packages.md`), hold example data
+only, written for the purpose, and each says so in its file; a story made from one replaces it with its own and its own
+row above:
+
+- the network starter (`tools/packages/template-net/sets/data.js`, V3, the made-network starter: networks-v347):
+  a network made from a seed by `netGen` (a recipe: kind, number of nodes, seed). No dataset, no source, nothing real;
+  the numbers the words quote are computed from the recipe (`madeFacts`).
+- the cell starter (`tools/packages/template-cell/sets/data.js`, S1, the cell as a standard: networks-v351): 26
+  illustrative proteins (insulin, its receptor, GAPDH, BiP, TOM20, catalase, NF-κB's p65 ...), each in the place UniProt's
+  subcellular location and the Human Protein Atlas give as its main one (a protein found in many places shows its usual
+  ones only), no links, and one textbook move (NF-κB's p65 from the cytosol into the nucleus through a pore). The same
+  cell as the cell map's and Back into the cell's; the permissions are those of those two stories' model cell (the
+  project's own drawing). Say "in this map" for anything counted from the list.
+- the protein starter (`tools/packages/template-protein/sets/data.js` and `models.json`, S2, proteins as a standard:
+  networks-v352): four structures from the Protein Data Bank, public domain (CC0): ubiquitin (1UBQ), calmodulin (1CLL),
+  actin (1ATN) and tubulin's alpha-beta pair (1JFF), each credited to its paper by its line in the data file (for
+  example `PDB 1UBQ (Vijay-Kumar et al., 1987)`); the surfaces, cartoons and residue tables are made from the entries by
+  `tools/mol/build.py` and copied from `packages/ppicell/models/`; the crowd's mix (the shares) is made up.
 
 ## Inputs not in the repository
 

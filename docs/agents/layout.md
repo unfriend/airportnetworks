@@ -1,5 +1,8 @@
 # Repository layout (in full)
 
+<!-- toc (tools/docs/toc.mjs) -->
+<!-- /toc -->
+
 Every file and folder of the repository with what it holds. AGENTS.md keeps a one-line summary of each; this is the full text. The behaviour behind each part is in the other files of `docs/agents/`.
 
 
@@ -82,7 +85,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `relayTokens` or asks once and keeps there. Served by the relay (`APP_FILES`), not in `sw.js` (not part of the app, no
   offline copy); writes nothing. Its content stays out of the repository. `tools/logbook/` - its `README.md` (the
   folder's shape, how to add a day), `pull.mjs` (brings the folder down through the relay with its password,
-  for a session without the bucket's keys) and `check.mjs` (checks a logbook folder before `tools/studio/push.mjs` sends it).
+  for a session without the bucket's keys), `check.mjs` (checks a logbook folder before `tools/studio/push.mjs` sends it) and `chart.mjs` (8 December 2026: frame-time charts from headset bench jobs, `steps`, `gpu` or `whole`, drawn as SVG and taken as a PNG 1,200 px wide by Playwright's Chromium, one command and no tokens; it only reads the relay; README "Charts") with `test-chart.mjs` (its test on made-up job records, no relay or browser).
   The studio leaves the name `logbook` out of its scene lists and refuses it as a new scene's name (`listedScene`,
   `tools/studio/engine/e4_files.js`). The relay sends the page with a narrower policy of its own (`LOGBOOK_HEAD`).
 - `architecture.html` - the architecture page (8 December 2026; it began as the owner's artifact from another Claude session, rebuilt so every number is counted from the builds): the shell, a story and the studio in its slot and the relay
@@ -148,7 +151,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `bench.js` - the headset bench (`HOST.bench`, v232): bench mode (developer mode, `#dev=on&bench=on`) takes jobs from the
   relay's `--bench` and runs them (open, seek, explore, measure with perfrun's recorder, pretend rays, the eye's picture,
   borrowed settings, probes); loaded on demand (`HOST.mods`). Its line in a headset is drawn by `shared.js`
-  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads; datanet, slice N2: the studio's data network loaded, a node picked and selected by the pretend hand; takes, v304: a synthetic take's cost and place, `bench/takes/walk.json`; inputs, v305: the input sources the headset reports and what is drawn mid-eye) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, drawlab, the draw lab's ladders, datanet, slice N2: the studio's test scene `datanet` from the relay at the fixed and near views, memes, slice N3: the same for the owner's meme set converted into the relay's scene `memes`, written, not run, takes, v304, the takes probe in hello and lbi, ghost, v305, the inputs probe in hello and the studio, drawlab-ab, step 10: the draw lab's A/B of the shared drawing parts, and memes-top, V1b: the meme set's top look with the scene's root 3.59 and 4.04 m under the head, a script step) are
+  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads; datanet, slice N2: the studio's data network loaded, a node picked and selected by the pretend hand; takes, v304: a synthetic take's cost and place, `bench/takes/walk.json`; inputs, v305: the input sources the headset reports and what is drawn mid-eye) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, drawlab, the draw lab's ladders, datanet, slice N2: the studio's test scene `datanet` from the relay at the fixed and near views, memes, slice N3: the same for the owner's meme set converted into the relay's scene `memes`, written, not run, takes, v304, the takes probe in hello and lbi, ghost, v305, the inputs probe in hello and the studio, drawlab-ab, step 10: the draw lab's A/B of the shared drawing parts, and memes-top, V1b: the meme set's top look with the scene's root 3.59 and 4.04 m under the head, a script step; `hover-ab`, v291: the A/B of `engine.hover`, pointing at the panels in explore in airports and lbi, with its script step `hover-ab.js`, read by `tools/bench/hover-read.mjs`; `molc-ab`, step 10: the draw lab's middle level of `MOLC` with controls; `netballs`, V3 (the network story starter): a small data network drawn as real spheres, fixed and near, a pick, a glide and the budget; `studio-edit`, v241: bliss-xp viewed, edited with a pretend hand, viewed again, SPEC 19) are
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
@@ -156,8 +159,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   Wi-Fi, `adb.mjs fleet ...`, SPEC 36). ("The headset bench" in shell.md.)
   v250 (the shorter loop, SPEC 21 to 31): `relay/overlay.mjs` (the overlay: a package's uncommitted files in the relay's
   memory, `--bench-overlay`); `tools/bench/cmd/` (the tool's commands split off: `lib`, `ab`, `budget`, `replay`,
-  `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/budgets/` (the
-  counts baselines a device, `<device>.json`, and its `README.md`; no baseline yet). The multiview experiment of 1 December
+  `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/hover-read.mjs` (v291: reads the `hover-ab` job and gives its verdict by the slice's rule, SPEC 23.3); `tools/bench/budgets/` (the
+  counts baselines a device, `<device>.json`, and its `README.md`; since 7 December 2026 `quest-3.json`, measured on networks-v313 (step 19)). The multiview experiment of 1 December
   2026 (`bench/exp/multiview/`, a test page with a vendored three.js r187, and `tools/bench/multiview-test.mjs`) was
   deleted on 7 December 2026; its Quest numbers and the decision are in `docs/history/multiview-2026-12.md`.
   v296 (SPEC 33): `relay/crowd.mjs` (the crowd's people: up to 64 pretend members the relay plays in a bench room, their
@@ -287,12 +290,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   says whether the tables are current), `kept.mjs` (the loss check for a restructured doc: `--history`, `--exact`) and
   `arch.mjs` (writes `architecture.html` and `docs/architecture/*.svg` from the repository; run it after each release,
   `--check` exits 1 while they are stale).
-- The dated pages in `docs/` (December 2026): `handover-2026-12-03.md`, `-06.md` and `-07.md` (where a session stopped:
+- The dated pages in `docs/` (December 2026): `handover-2026-12-03.md`, `-06.md`, `-07.md`, `-08.md` and `-08-late.md` (where a session stopped:
   what was done, what the owner still tries by hand, open findings; CLAUDE.md names the latest),
   `handover-bench-and-frame-time.md` (1 December 2026: the shorter loop, the headset's frame, the studio's editing, v250 to
   v258), `plan-2026-12-06.md` (the plan of steps 1 to 19) and `plan-2026-12-07.md` (the
   night of 7 to 8 December: the framework's parts 1 to 4, prefabs P0 to P2, everyone into one story, the airports pilot;
-  its running-order table says each step's state and release), `headset-runs-2026-12-03.md` to `headset-runs-2026-12-08.md`
+  its running-order table says each step's state and release), `plan-2026-12-08.md` (the running order from the evening of 8 December, rows by code: the line-up check from the laptop, the studio's network viewer, the framework for future stories, translations, the cell and protein starters; the file's table says each row's state and release), `bench-calibration-brief.md` (6 December: the build brief of v295, the bench room that calibrates itself), `independence-plan.md` (4 December: one folder a story in git and a relay's own stories), `narration-timings.txt` (each story's chapter timings and where a narration file goes; brought up to date at a release), `headset-runs-2026-12-03.md` to `headset-runs-2026-12-08.md`
   (each headset run written up: the jobs, the numbers, what they found; 8 December: v321's short run, airports whole and
   its budget on v323), `details-to-agree-2026-12-06.md` (the owner's decisions asked for and given) and
   `seven-questions-2026-12-06.md` (the owner's seven points of 6 December: what we have, what is missing, what to build).
@@ -342,7 +345,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `convert.mjs` (a dataset, a wwiznet folder or a ZIP of one, made a set in Node: the same conversion as the studio's
   Upload pane; `--cache` keeps pictures and pages, keyed by their content, so a long run can stop and go on; an `--out` or
   `--cache` inside the repository refused for a dataset outside it), `test-convert.mjs` (the conversion in Node and headless Chromium, byte for byte), `gen.mjs --dataset`
-  (a dataset with picture files, `makeDataset`).
+  (a dataset with picture files, `makeDataset`); `netgen.mjs` (F8, 9 December 2026: the very text of the part `netGen` run in Node with `NETK`, and `made(recipe)`, the network a network story makes from its recipe with its links counted as the story counts them, for the story's own test; `tools/nets/SPEC.md`, "netGen").
   `tools/nets/memes/` (step 17, parts 1 to 3; `SPEC.md`, "The meme set"): a scrape of Know Your Meme (the scraper's list
   and its raw pages, from folders or ZIPs read without unpacking, and pages fetched later) made wwiznet's tables with every
   link kind, five layouts and a set for `convert.mjs`, written outside the repository, never committed: `README.md` (the
@@ -397,7 +400,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   copy with the release hello needs>`),
   `pagesearch.mjs` (step 15's fix round: the page's search box of endo, nmd and lbi typed, picked and cleared in two
   copies of the app, compared step by step; Playwright; `docs/agents/testing.md`),
-  `takenby.mjs` (7 December 2026: the who-takes-what tables of `SPEC.md` written between their markers from the builds'
+  `text.mjs` (T1, 9 December 2026: a story's words as data, `src/text.json` read and checked, the line the build pastes as `const TEXT = ...`, the build's check of every key in every language; `test-text.mjs` its test, `SPEC.md`, "Translations as data (T1)"), `textsame.mjs` and `fontsame.mjs` (slice T1, 5 December 2026: before and after checks of the shared text helpers, `wrapLines`, `fitText` and the text memo's fonts and widths, in headless Chromium; 0 differences required), `cellk.mjs` and `protk.mjs` (S1 and S2, 9 December 2026: the very text of the parts `CELLK` and `PROTK` run in Node for a cell or protein story's own test; `protMade` also packs a story's crowd as the story does; `test-cell.mjs` and `test-protein.mjs` their tests, `SPEC.md`, "The cell (S1)" and "Proteins (S2)"), `test-extend.mjs` (F2, 8 December 2026: `//#extend` and the parts the build adds for each pane row, on stories made up from the template, `SPEC.md`, "Extending a default"), `test-globe.mjs` (the globe parts' test, `SPEC.md`, "The globe parts"), `takenby.mjs` (7 December 2026: the who-takes-what tables of `SPEC.md` written between their markers from the builds'
   own sources; `--check`, run by `all.mjs --check`, and written by a plain `all.mjs`; `SPEC.md`, "Who takes what, written
   from the builds"),
   `defaults/` (the default
@@ -484,6 +487,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   v186, and `micro/`, `topo/`, `nmd/`, `lbi/`, `pass/` in v187 (each `story.json`, `main.js`, `audio/narration.mp3` (pass:
   `narration-de.mp3` too), `README.md`, `src/`); the entries above and below give their sources' contents. A build reads
   another story's shared set from that story's `src/` (`'../../packages/lbi/src/sets/body'`).
+- `packages/zoom/` - *One thread* (Experiments): one continuous zoom from the Earth's friendships to a city, a person, the liver, one cell, a mitochondrion, its machine and the gene that makes it. `story.json`, `main.js` (built), `README.md`, `src/` (`build.mjs`, `sets/` with `zoom.js` the zoom's ladder and route, `thread.js` the lit thread, `facts.js` every number and one set a stop, engine files `e2` to `e7`, `harness.html`, `shot.mjs`, `SPEC.md` the set contract); it pastes other stories' sets unchanged (`REUSE`: lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js`, ppicell's cell and data).
+- `packages/dive/` - *All the way in* (Experiments): one unbroken zoom from the Earth to the double helix with a scale always on screen. `story.json`, `main.js` (built), `README.md` (its own notes), `src/` (`build.mjs`, `sets/` with `dive.js` the zoom and the shared look chunks, `scale.js` the scale, `facts.js`, `geodata.js`, one set a stop, engine files `e2` to `e7`, `harness.html`, `shot.mjs`, `test-dive.mjs`, `SPEC.md` the set interface and the look chunks); it pastes lbi's `web.js`, micro's `organs.js` and zoom's `nucleus.js`.
 - `packages/proteins/` - Network medicine, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/` (its `README.md` says what is where).
 - `packages/airports/` - Network theory, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
@@ -506,7 +511,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/design/` - the design room's sources (parked since v217, its built file `stories/design.js` dropped on 3 December
   2026) were deleted on 7 December 2026, the owner's word; git history keeps them. Its props catalogue is now
   `tools/lowpoly/props.json` (the shell's own part, read by `tools/lowpoly/minis.mjs`).
-- `tools/studio/` - the sources of `stories/studio.js` (the studio, v111: your own scenes; "The studio" below): its
+- `tools/studio/` - the sources of `stories/studio.js` (the studio, v111: your own scenes; "The studio" below): `taken.txt` (the parts it takes from `tools/engine/` by `//#use` lines, in the order `build.mjs` meets them; edited by hand when a line is added, removed or moved, `node tools/studio/build.mjs --taken` prints it); its
   engine parts adapted from the design room's (`engine/e*.js`; `engine/convert.js`, the converter, and
   `engine/images.js`, the picture reader (TIFF, PSD, DDS) and the texture names' ladder, and `engine/ktx2.js` (v151), the
   compressed textures (KTX2 written in the page's workers in strips and read back; "Compressed textures (KTX2)" in
@@ -589,7 +594,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   labels on places and a legend; `AUTHORING.md`, section 13) and `template-net/` (the network template, V3, 9 December 2026:
   a network made from a seed on the shared viewer as its set, `sets/net.js` (`netSet`, `netPrep`), its data the recipe
   (`netGen`'s options), `engine/e1_head.js` and `e2_scene.js` extending the defaults with the network's parts and `NET`, its
-  `engine/e4_explore.js` the Network tab (`@netview-pane`); `new.mjs <key> --net`; `AUTHORING.md`, section 14). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
+  `engine/e4_explore.js` the Network tab (`@netview-pane`); `new.mjs <key> --net`; `AUTHORING.md`, section 14), `template-cell/` (the cell template, S1, 9 December 2026: a human cell on the shared cell parts as its set, `sets/cell.js` (`cellSet`) and `sets/data.js` (the story's proteins, one a line, each in its documented place), `engine/e1_head.js` and `e2_scene.js` extending the defaults with `@cell-data` and `@cell`, `text.json`, `timeline.json`; `new.mjs <key> --cell`; `AUTHORING.md`, section 16; `README.md`) and `template-protein/` (the protein template, S2, 9 December 2026: proteins as structures, one alone at three distances and a crowd drawn by `MOLC`, `sets/prot.js` (`protSet`), `sets/data.js` (four PDB entries, 1UBQ, 1CLL, 1ATN and 1JFF, public domain, CC0), `models.json` (the structures' recipe, copied with the built files from `packages/ppicell/models/` by `new.mjs <key> --protein`), `engine/` extending the defaults with `@prot-data`, `@prot` and `@prot-pane`, `text.json`, `timeline.json`; `README.md`), `new.mjs` (F5, 8 December 2026: writes `packages/<key>/` from a template, `--globe`, `--net`, `--cell` or `--protein`, `--set`, `--title`, `--build`, `--root`; `AUTHORING.md`, "Quick start") with `test-new.mjs` (its test on a made-up app folder, `--root`). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
   `src/`, `story.json`, `main.js`, `icon.png`, `README.md`; since step 16 its chapters and timed changes are data,
   `src/timeline.json`, which its build pastes into `main.js` and `tools/engine/bake.mjs` writes). A package whose `e4_explore.js` declares `XDEF` (step 13:
   hello, soil, airports since v320, one made from the template) has `src/shape.json` too: the shape of its shared state, written by its build

@@ -47,9 +47,9 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
 - `list`: `"stories"` (default: on the Stories screen's main set of cards, after the app's own, and in Arrange all),
   `"experiments"` (v188: on the Experiments set of cards, which the main set's last card opens, page and headset; not
   in Arrange all; Add and an All stories circle take it) or `"hidden"` (opened only by its address `#<key>` or
-  `HOST.go`, and listed on the Stories screen in developer mode). No package is hidden since v292: the shell's own
+  `HOST.go`, and listed on the Stories screen in developer mode). Only `drawlab` (the draw lab, `#drawlab`, developer mode and the bench) is hidden since v292: the shell's own
   hidden `landing` (v267, the headset's Stories screen with no story) was unused from v270, `home.js` drawing that
-  screen, and was removed (`#landing` is an unknown key: the start page).
+  screen, and was removed (`#landing` is an unknown key: the start page); a story made by `new.mjs` starts hidden too, until its author lists it.
 - `needs` (optional): the oldest shell release it works with (`HOST.shell.n`); refused on an older shell, as a story.
   The shell release is the number `tools/release.mjs` stamps into `index.html` (`version.json`'s `shell.n`): the release
   in which a shell file last changed, so it can be below `sw.js`'s `VERSION` (networks-v344 ran shell 343). `check.mjs`
@@ -63,12 +63,12 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
   its colour (one of the app's own stories, one with an `order`, a story's card).
 - `intro` (optional, `true` only, v185): an introduction, not one of the stories (the tutorial), as in `stories/list.js`.
 - `order` (optional, a whole number, 4 December 2026): its place on the Stories screen ("The order" below).
-- `engine` (optional, a whole number of 1 or more, v276; airports, hello, cellstress, crowds, proteins, spatial, and the
-  template's way for a new story): `main.js` is the story's own code,
+- `engine` (optional, a whole number of 1 or more, v276; every package (`packages/*/story.json`
+  all say 1), and the templates' way for a new story): `main.js` is the story's own code,
   which the shell puts together with its own shared parts when the story opens (`engine.js`, `HOST.engine`; "Put
   together when it opens" below). The number is the oldest engine `api` it works with; an older or missing engine is
   refused as a story too new for the app. Give it `needs` too: the shell release whose `engine.js` its text was built
-  against (the number in `sw.js`'s `VERSION` at its build, 299 today; never below 276), so an older shell, which cannot
+  against (the number in `sw.js`'s `VERSION` at its build; `new.mjs` writes the build's floor, `needsFloor` in `tools/engine/story.mjs`, which has grown with every shared part since: 351 for the cell parts, 352 for the protein parts; never below 276), so an older shell, which cannot
   put it together or would put it together with older parts, shows its card as needing a newer app. The scan copies it into the index; `check.mjs` refuses another value.
 
 ## Miniatures (v190)
@@ -252,10 +252,10 @@ explore mode) and its own sets and story, as the built stories are made (`docs/a
 story's own code, put together by the shell when it opens, so the app's later changes to the shared parts reach it with
 no build ("Put together when it opens" below); without, the whole program, which the app's later changes reach only when
 its author builds it again. `packages/hello/` is the example (on the Experiments set, or `#hello`), in the new form.
-`node tools/packages/new.mjs <key> [--globe | --net] [--set <name>] [--title "..."] [--build] [--root <dir>]` (8 December 2026; `--net` 9 December, V3)
+`node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein] [--set <name>] [--title "..."] [--build] [--root <dir>]` (8 December 2026; `--net` 9 December, V3, the network story starter; `--cell` and `--protein` 9 December, S1 and S2, the cell and protein starters, networks-v351 and v352)
 does the copying and renaming: it refuses a key that is not one or that `stories/list.js`, the address or a folder
 already has (with `--root` too: the app's own keys stay taken), and a set's name that is no plain name or one the
-timeline, the data or JavaScript keeps (`constructor` among them), copies the template (or `template-globe`, or `template-net`: a network on the shared viewer, made from a seed) to `packages/<key>/src/` with its set and data renamed for the key
+timeline, the data or JavaScript keeps (`constructor` among them), copies the template (or `template-globe`, `template-net`: a network on the shared viewer, made from a seed, `template-cell`: the shared cell with proteins placed where each is documented, or `template-protein`: proteins from their structure files, copied with their built files from `packages/ppicell/models/`) to `packages/<key>/src/` with its set and data renamed for the key
 (`<KEY>_DATA` in `sets/data.js`, a test of it in `src/test-data.mjs`), writes `story.json` (hidden, `engine` 1, the
 lowest `needs` the template's parts allow, the fields it cannot know as `FILL IN`, which `check.mjs` warns about) and a
 `README.md`, and with `--build` builds and scans (`AUTHORING.md`, "Quick start"; its test `test-new.mjs`).

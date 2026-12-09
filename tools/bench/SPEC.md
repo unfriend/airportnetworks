@@ -1502,7 +1502,7 @@ anyone who guesses a cookie) gets exactly the checkout's answers. (4) **An addre
 fingerprint); any other `v`, the deploy's included, gets the checkout's file, so the service worker's kept copies
 (answered at once since v219) never hold one fingerprint's address with another's bytes. (5) **In memory.** The relay
 keeps an overlay in memory (blobs and overlays together at most 64 MB): a restart, i.e. every deploy, clears it, and
-nothing is written into the app's folders (still "no endpoint writes to them"). (6) **Not `--watch`.** The test place
+nothing is written into the app's folders (still "no endpoint writes to them"). Any push to `dev` restarts the relay and so drops an overlay, a push of docs or tools alone too (it shows no sign of it: no release, no `packages/index.json` change); `overlay put` again once `status` shows the headset asking again (CLAUDE.md, "The shorter loop"). (6) **Not `--watch`.** The test place
 runs no `--watch`, and its stream goes to every page; the page re-reads the index when `next`'s answer says the overlay
 changed (22.3), and a job's `open` reads it anyway (18).
 
@@ -2525,7 +2525,7 @@ sweep at the very top of the room client's boot (`HOST.collab.boot`) that needs 
 developer mode; (2) a bench room exists only on a relay started with `--bench`, never on the main site's relay, its code
 comes only from 32.1's endpoint, no job, step or plan field carries a room code, a job never joins an ordinary room, and
 a bench room is never turned into an ordinary room by a relay restart or a revive; (3) the relay's password and the bench
-token never reach a job record, a log line, a picture, a page, an address or a file; (4) `FORMAT` stays `networks-64`;
+token never reach a job record, a log line, a picture, a page, an address or a file; (4) `FORMAT` stays `networks-64` (it has moved since for other reasons: networks-75 from v339);
 (5) the tests prove it without a headset as far as they can.
 
 **32.1 The endpoint.** `POST /api/bench/rooms` (`relay/server.mjs` `benchRoomMake`), only on a relay with `--bench`
@@ -3097,7 +3097,7 @@ on one Wi-Fi access point (here one headset's one connection), the presences' re
 from a Quest: `bv`, `lu`), talk and sound, the others' menus shared, a shared space, the owner's own body among them, an
 event's length (the plan is 8 minutes; heat over an hour is not seen), and a crowd across a reload (none survives one).
 Untested until the first run on the Quest: everything of 33.5's figures, and whether the signs at two thirds of their
-pixels read well there.
+pixels read well there. (Since 6 December 2026 the crowd has run on the Quest 3: 33.9, `docs/headset-runs-2026-12-06.md` part 4.)
 
 **33.8 The relay under load** (`relay/load.mjs`, the cloud only: `node relay/load.mjs [--n 10,20,40,60,80] [--sec 10]
 [--warm 3] [--workers k] [--json file]`). The relay's presence path was built for about 30 headsets (v219: `broadcast`,
@@ -3231,7 +3231,7 @@ that gives, a story: the open (load plus 3 s), explore (0.5 s and its placement,
 stretch (with its overhead about 6.5 s): about 17 s, 24 openings about 6.7 minutes, plus four pictures (about 15 s), the
 six jobs' own start and end (the report, borrowing and putting back the settings, the result: about 20 s), and the zoom
 and the dive's loads (not in the table; 3 s each assumed): **about 7.5 minutes**, about 8 with the slower first openings
-after a deploy. Untested on the Quest until its first run.
+after a deploy. (Run on the Quest 3 by itself after every release from v321 on: `docs/headset-runs-2026-12-08.md` parts 1 to 24.)
 
 **34.2 The long run.** `<benchPlan>.json` whole (`dev` by default; a headset whose `benchPlan` names `quick` or another
 plan keeps that as its long run; none for `none`, nor for `after`, the short run then being the whole plan). A new shell
@@ -3332,8 +3332,8 @@ tools/bench/test.mjs --only auto` runs the automatic plan's sections of the whol
 `after.json`, and v240's packages-only plans; about a minute; the two failures of section 31.2 in its v240 block are
 still there). `node tools/bench/test-tool.mjs`: `show` of a lost record, and `status`'s long-run line.
 
-**34.5 Untested on the Quest 3**: the short run's real time, a real relay restart in the middle of a job, and the long run
-starting by itself after a real quiet quarter of an hour.
+**34.5 Untested on the Quest 3** (when written): the short run's real time, a real relay restart in the middle of a job, and the long run
+starting by itself after a real quiet quarter of an hour. Since networks-v321 the short run and, after its quiet quarter of an hour, the long run (*idle: the long run after shell N*) have run by themselves after each release on the Quest 3 (`docs/headset-runs-2026-12-08.md`, parts 1 to 24; the long run's seven parts about 25 minutes); a restart in the middle of a job is the relay's tests' alone.
 
 ## 35. The ghost hands (7 December 2026)
 
@@ -3379,17 +3379,17 @@ no dot or hover, shown again after it; two selects and a squeeze dispatched on t
 the job's report and its report step name *0 hands, 2 controllers* and `show` prints the Inputs line. The same checks
 run alone with `--only ghost` (a page of its own in a session, airports open). The presses counted are any real
 source's, a worn hand's too. **Untested on the
-Quest 3** until a job runs there: the disc gone from the pictures, and the line with real hands.
+Quest 3** until a job runs there (it ran on 7 December 2026, networks-v306, job `20261207-045536-57v9`: *Inputs: 2 hands (emulated), 0 controllers; real presses 0*, no disc in the pictures, `docs/headset-runs-2026-12-07.md` part 5; the line with real hands, worn, is untested).
 
 ## 36. Several headsets over Wi-Fi, each by a name (L3, 8 December 2026)
 
 The owner, 8 December 2026: "adb things can be done right away, we might not use it at the event yet but soon" and "also
 prepare for multiple headsets via wireless adb right away, i got two quest 3 for you and two quest 2 so we can also test
 multiplayer things". Tools only: no shell file, no `shared.js`, no `bench.js`; one small, backward-compatible relay change
-(36.4). User's guide: `tools/bench/adb/README.md`, "Several headsets over Wi-Fi". **Untested on any real headset**: every
+(36.4). User's guide: `tools/bench/adb/README.md`, "Several headsets over Wi-Fi". **Untested on any real headset when written**: every
 device-side behaviour below (adb over Wi-Fi to a Quest 2 or 3, pairing, adb's mDNS, a Quest's serial number over Wi-Fi,
 Meta's capture service on a Quest 2, the force-stop and reopen into AR, `realignNow` on a worn headset) is tested against
-the stand-in adb only.
+the stand-in adb only. Since the evening of 8 December 2026 the owner's four headsets are served by name (**q3x** Quest 3, **q2s** and **q2c** Quest 2 the bench's, **q3u** Quest 3 the owner's, used by the bench since the morning of 9 December on the owner's word *use it for now*, until asked back): `status`' name column, `--hs <name>` and `send open --to adb --hs <name>` work on them (`docs/headset-runs-2026-12-08.md`, parts 38 and 48); which of `fleet`'s one-off commands (`pair`, `reopen`, `realign`, `shot`) were tried on them by hand is not written down.
 
 **36.1 One process or one per headset.** `node tools/bench/adb/adb.mjs fleet <command>` (`tools/bench/adb/fleet.mjs`;
 `adb.mjs` hands `fleet` on before reading its own options). `fleet watch` is a launcher: it starts one `adb.mjs watch
@@ -3492,9 +3492,9 @@ listed) is refused. A job sent without `--hs` while several pages or helpers lis
 refused as before, its message naming each page's helper.
 
 **36.5 For the event PC and L4.** At the event: `fleet list`, `fleet shot` (every headset's crosses on one sheet) and
-`fleet lu` (`docs/event-runbook.md`, "adb at the event"). L4, rooms with several real headsets on the bench, builds on
+`fleet lu` (`docs/event-runbook.md`, "adb at the event"). L4, rooms with several real headsets on the bench (done: section 37, v342), builds on
 this: `fleet watch` with each headset's bench page open, its name in `status`, `--hs <name>` for each job, and the room
-plans' steps per headset; it still needs a job runner that sends one plan's parts to several pages at once and waits for
+plans' steps per headset; (written before 37:) it still needed a job runner that sends one plan's parts to several pages at once and waits for
 all of them (`bench.mjs run` sends to one headset), the relay password entered once on each headset, bench mode on each,
 and `fleet reopen` and `fleet lu` to bring every headset into one room and check the line-up between steps.
 
@@ -3518,10 +3518,10 @@ meets them at sync points the relay holds: `node tools/bench/bench.mjs run toget
 q3x,q3u,q2s,q2c`; the first named acts). By hand only, like `run rooms` (32): no automatic plan holds a group step.
 Everything in 32 stays: a bench room only on a `--bench` relay, never on the main site, never a worn headset in one (bench
 mode's `benchBars`), no room code in a job, step, plan or record, the password and bench token in no record. `FORMAT` is
-unchanged (networks-74): a group changes no room key and no `collab.state()`; the comparisons read what `shared.js` already
+unchanged (networks-75): a group changes no room key and no `collab.state()`; the comparisons read what `shared.js` already
 has (`HOST.collab.members`, `persons()`, `peopleDrawn()`, `live()`, `handLog()`, `same()`). First run on two real Quest 3s
 on 9 December 2026 (q3x and q3u, networks-v344): every sync point of the story part passed, the studio part did not (37.8,
-fixed there; not yet run again on a headset).
+fixed there in v345 and run again the same night: part 38 of `docs/headset-runs-2026-12-08.md`, q3x and q3u, 16 of 16 sync points; then all four, q3x, q3u, q2s and q2c, at v351, part 48: 15 of 16, the studio move's aim missed on the owner's much changed scene, not a fault of the room).
 
 **37.1 The group at the relay.** `POST /api/bench/groups` (the password, as every bench endpoint) takes `{ v: 1, label,
 members: [{ role: 'act'|'see', name, job }] }` (`relay/bench.mjs` `parseGroup`): two to four members (`GROUP_MIN`,
@@ -3668,8 +3668,8 @@ not got: `run` says so before posting (and nothing for the plan as shipped), bot
 sync point's state check names why there is none (20 checks, about 2.5 minutes). What it cannot prove: the move on the test
 relay's own, older `bliss-xp`, two real devices (both pages run on one machine's clock, at one seat, each lined up by
 its own pretend hand in memory, so the shared space is not a physical one), a worn headset, Wi-Fi between headsets, sound,
-frame times worth reading. On the Quest: the first run should be `run together --hs q3x,q3u`, its *joined* table (present,
-heard, drawn) read before the time checks, then all four.
+frame times worth reading. On the Quest: the first run was `run together --hs q3x,q3u`, its *joined* table (present,
+heard, drawn) read before the time checks, then all four (37.8 and the headset-runs parts above).
 
 **37.8 The first run on two Quest 3s, and its fix (9 December 2026).** Group `g20261209-001753-2x5q` (q3x acting, job
 `20261209-001753-awou`; q3u seeing, `20261209-001753-gcq1`; networks-v344): every sync point of the story part passed
@@ -3704,4 +3704,4 @@ heard, drawn) read before the time checks, then all four.
   `jobHz` (37.5). A `report` step can never come before the borrow: `bench.js` borrows a job's `with` before its first step.
 
 `bench.js` changed: a shell module (`MODS_FP`), so it needs a release; until then the browser test runs with `--unreleased`.
-Run again: `node tools/bench/bench.mjs run together --hs q3x,q3u`.
+Run again: `node tools/bench/bench.mjs run together --hs q3x,q3u`. (Done: part 38 of `docs/headset-runs-2026-12-08.md`, v345; the studio part passed.)

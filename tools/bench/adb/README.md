@@ -85,8 +85,8 @@ the statistics' notes show the battery and whether it charges (a warning below 2
 For the owner's two Quest 3 and two Quest 2 (8 December 2026: "prepare for multiple headsets via wireless adb right away"):
 every headset goes by a short name you give it once (`q3a`, `q3b`, `q2a`, `q2b`: a letter, then up to 15 letters, digits or
 `-`), and `fleet` serves them all at once over Wi-Fi. The single headset's way above is unchanged; the names sit beside its
-one address in the same file (`adb.json`, under `fleet`; never the relay's password, never a pairing code). Not yet tried on
-a real headset: everything below is tested against a stand-in adb only.
+one address in the same file (`adb.json`, under `fleet`; never the relay's password, never a pairing code). Written
+against a stand-in adb only; since the evening of 8 December 2026 the owner's four headsets run by name on it (`q3x` Quest 3, `q2s` and `q2c` Quest 2, `q3u` Quest 3, the owner's) and `status`, `--hs <name>` and `send open --to adb --hs <name>` work on them; which of `fleet`'s one-off commands were tried by hand on them is not written down.
 
 ```
 node tools/bench/adb/adb.mjs fleet <add|pair|forget|list|shot|lu|realign|reopen|watch> [options]

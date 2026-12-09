@@ -61,7 +61,7 @@ that finishes, not only a release, goes into the plan, the day's handover page a
 after each headset run written up in `docs/headset-runs-*.md`, the main conversation adds that day's posts to the
 developer logbook (`tools/logbook/README.md`, "Adding a day": `node tools/logbook/pull.mjs` brings the folder down from the
 relay into the scratchpad, the posts go at the top with the release in `tags`, the pictures as one sheet about 1,200 px
-wide, `check.mjs`, then `push.mjs <folder> https://stories.lab.lbi-netmed.com --as logbook --replace`; the password only as
+wide, `check.mjs`, then `tools/studio/push.mjs <folder> https://stories.lab.lbi-netmed.com --as logbook --replace`; the password only as
 `COLLAB_TOKEN="$NOTES_TOKEN"` with `NODE_USE_ENV_PROXY=1`). A measurement post that compares frame times gets a chart from
 `node tools/logbook/chart.mjs steps|gpu|whole <job ids> --out <scratch>/charts/<name>.png` (one command, no tokens: the
 owner, 8 December 2026; README "Charts"), its PNG copied into the folder's `img/`. In the same step the md files are brought up to date:
@@ -97,10 +97,10 @@ posts are not in yet is said in the reply to the owner.
 - A brief says: never end your turn while a command of yours still runs in the background; checks run in the
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
-  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-08-late.md` (23:45 on 8 December 2026, kept current since: `dev` at v344 at 00:14 on 9 December, wave 2d and
-  the automatic-quality fix merged, what is in flight and how to pick it up; kept current step by step); the running order from the
+  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-08-late.md` (23:45 on 8 December 2026, kept current since: `dev` at v352 at 09:16 on 9 December, every plan row up to S2,
+  proteins as a standard, merged; what is in flight and how to pick it up; kept current step by step); the running order from the
   evening of 8 December 2026 is `docs/plan-2026-12-08.md` (the line-up check from the laptop, the studio's network
-  viewer, the framework for future stories; written when `dev` was at v332; `dev` is at v340 now, `main` at v331 for the event on 14 December);
+  viewer, the framework for future stories; written when `dev` was at v332; `dev` is at v352 at 09:20 on 9 December, `main` at v331 for the event on 14 December);
   `docs/handover-2026-12-08.md` (the night before's state: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the
   newest release, `dev` at networks-v326, what the owner still tries by hand, open findings), `docs/handover-2026-12-07.md`
   (plan steps 1 to 19 done except step 14, v320), `docs/handover-2026-12-06.md` (the Stories screen in rooms, rooms on the bench) and
@@ -162,7 +162,8 @@ blaming script.
 keep q3u free for me but you can also use it if needed"). Four headsets serve the bench over Wi-Fi adb by name
 (`tools/bench/adb/README.md`, "Several headsets over Wi-Fi"; `bench.mjs status` has a *name* column): **q3x** (Quest 3)
 and **q2s**, **q2c** (Quest 2) are the bench's; **q3u** (Quest 3, page `qt3r5nuh`, the bench headset until then) is the
-owner's, used only when a job truly needs it (say so). Every job names its headset (`--hs q3x`); a job without `--hs` is
+owner's, used only when a job truly needs it (say so); since the owner's word of 9 December morning ("use it for now, i will
+let you know if i need it", `docs/plan-2026-12-08.md`, "The owner's answers") the bench may use it until the owner asks for it back. Every job names its headset (`--hs q3x`); a job without `--hs` is
 refused once several listen. Quest 3 numbers measured on q3u before 8 December evening (NA's, the datanet baseline, every
 earlier headset-runs page) are another device's: a comparison on q3x takes its own baseline first. A Quest 2 has no depth
 sensing and its captures show no passthrough (black where the room is); its frame times are not a Quest 3's.
@@ -193,7 +194,7 @@ checks it against the pushed release: while a builder has that file open, run th
 headset's bench room (about 8 minutes, by hand only); `relay/load.mjs` measures the relay alone with 10 to 80 sockets.
 `node tools/bench/bench.mjs run together --hs q3x,q3u[,q2s,q2c]` (L4, `tools/bench/SPEC.md` 37): two to four named bench
 headsets in one bench room the relay makes for them, the first acting, compared at sync points (`show <gid>`, `cancel
-<gid>`); like `run rooms`, only when asked or in a plan, and q3u only when the owner allows it.
+<gid>`); like `run rooms`, only when asked or in a plan, and q3u while the owner allows it (9 December: allowed until the owner asks for it back).
 
 **The shorter loop** (v250, `tools/bench/SPEC.md` 21 to 31). Try a package change on the headset before a push with
 `bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways

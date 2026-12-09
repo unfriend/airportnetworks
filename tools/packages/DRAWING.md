@@ -13,8 +13,11 @@ behind the rules are `docs/agents/stories.md`, "Frame time in a headset".
 
 ## How to read the numbers
 
-- **measured**: read on the owner's Quest 3 (Adreno 740, Quest Browser 157, AR at 120 Hz, lying still in bench mode,
-  nobody wearing it, the bench's fixed view) unless the row says headless or a laptop.
+- **measured**: read on a Quest 3 (Adreno 740, Quest Browser 157, AR at 120 Hz, lying still in bench mode,
+  nobody wearing it, the bench's fixed view) unless the row says headless or a laptop. Until the evening of 8 December 2026
+  that was the owner's Quest 3, `q3u`; since then the bench's own Quest 3, `q3x` (rows from `docs/headset-runs-2026-12-08.md`
+  part 26 on: the network spheres and the cell below). A number measured on `q3u` is another device's: a new comparison takes
+  its own baseline on `q3x`. The two Quest 2 are not a budget (not officially supported).
 - **derived**: worked out from measured numbers, or plain arithmetic.
 - **guess**: a chosen default, a rule of thumb from a brief, or an estimate nobody has measured yet. The section
   "What drawlab measured" settled several of them on 7 December 2026 (bench jobs `8lol`, `bdht`, `hj4g`).
@@ -190,7 +193,7 @@ once, unseen, ahead of time.
 | 17,728 to 360,774 KB | what a whole run of every chapter sends to the chip, the shell's warming of the Stories cards held (the cell stress test, job `20261207-141057-jgbu`, to the tissue topology, `20261207-141049-e0ay`; v313; on v312, the warming counted, 26,870, the protein crowds, to 365,962, the topology; on v250 7,024, the cell stress test, to 310,753, the topology: 20 of the 23 old stories sent 14 to 99 MB more by v312, of which the warming (v271) was about 4 MB a story, about 34 MB where it began from 1 of 17 cards, the rest is the sharp text layer: on a Quest it sends each panel twice a chapter, one whole panel 4.8 MB and the bar 0.7 MB through three.js and the same again into the compositor's layer, 11,008 KB a chapter, found on v317; `pass` fell by 52 MB) | measured | `tools/bench/budgets/quest-3.json` (`run.upKB`), `docs/headset-runs-2026-12-07.md` parts 13, 15 and 17 |
 | 16 MB a file, 64 MB a package | what `check.mjs` allows (a `main.js` over 4 MB is warned: it loads slowly in a headset) | a rule | `tools/packages/check.mjs:150`, `:152`, `:249` |
 
-## Picture points (coming: steps 3, 4 and 7)
+## Picture points (steps 3, 4 and 7, built in v300 to v302)
 
 Many small pictures as points, for the studio's data networks and any story: opaque squares written to depth, no
 `discard`, as large as the chip's point limit allows, their thumbnails packed into compressed picture pages. Nothing
@@ -313,7 +316,7 @@ set its own first, and each part's `over()` names what is past them. Nothing ref
 
 | Part (file) | What it draws | Its numbers in `DRAW` (default) | Source of the default |
 | --- | --- | --- | --- |
-| `DRAW` (`e2_scene.js`) | the budget object | `points` 100,000, `pictures` 100,000, `links` 20,000, `linksMax` 60,000, `sel` 4,000, `draws` 23, `sharp` 32, `sharpPx` 256, `names` 24 | step 3's (the owner's links, 6 December 2026; the rest guesses; draws: drawlab's 100 meshes, 108 draws an eye); step 17's `sharp`, `sharpPx`, `names` and 3 more draws guesses (`sharp` halved by bench job 20261207-125528-muzo, the row above) |
+| `DRAW` (`e2_scene.js`) | the budget object | `points` 100,000, `pictures` 100,000, `links` 20,000, `linksMax` 60,000, `sel` 4,000, `draws` 23, `sharp` 32, `sharpPx` 256, `names` 24, `netBalls` 2,000, `netBallsMax` 10,000 | step 3's (the owner's links, 6 December 2026; the rest guesses; draws: drawlab's 100 meshes, 108 draws an eye); step 17's `sharp`, `sharpPx`, `names` and 3 more draws guesses (`sharp` halved by bench job 20261207-125528-muzo, the row above) |
 | `BALLD` (`e2_scene.js`) | many balls in one draw: impostors (a point shaded as a lit sphere with true depth) or indexed icospheres of 20 or 80 triangles; a dither fade, a pick through a grid built only after a move | `balls` 200,000, `ballsNear` 100,000, `spheres20` 30,000, `spheres80` 10,000 | drawlab's top rungs held 120 Hz (`8lol`, steps 15 to 52; `hj4g`, 118 and 120) |
 | `MOLC` (`e2_scene.js`) | molecule crowds at three distances: far as coarse balls through `BALLD`, middle as level-2 surfaces copied by the card, near as full surfaces; a level by size on screen with a margin, budgets that raise the thresholds, a 0.3 s dither cross-fade (only fading surfaces through the dither, in a copy of their own: molecules shown whole drawn with no `discard`, since job `7fas`) | `molFar` 20,000, `molMid` 3,000, `molNear` 100 (molecules), `molTris` 1,000,000 (middle and near together) | drawlab's far, middle and near top rungs (`8lol`, steps 72, 86, 98) |
 | `molCoarse` (`e2_scene.js`) | a model's coarse balls (6 to 25 a molecule), the file's own list (`tools/mol/build.py` writes `coarse`) or fitted once at load | none | the fit of ppicell's `gen_structs.py` |
@@ -370,7 +373,10 @@ budgets and fade, turning; `packages/drawlab/src/SPEC.md`). Its first run on a Q
 v308) found the parts alike in eleven of twelve pairs; the twelfth is the next section. Not yet measured on a headset:
 `LABELD`'s mip levels made on the card, `MOLC`'s cross-fade (whether a level change pops, the far balls and the surfaces
 now tinted alike), which camera `MOLC` reads in a headset (`GL.camera`, a frame behind), and whether batched labels stay
-legible. No other story draws through them yet: a story takes them when it is next rebuilt for its own reasons.
+legible. No built story draws through them yet: a story takes them when it is next rebuilt for its own reasons. The network
+viewer's spheres (`NETD`, v347: 80 or 320 triangles a node, `DRAW.netBalls`) and the cell starter's proteins (`CELLD`, v351: `BALLD`'s
+spheres under `DRAW.spheres80`) are drawn through `BALLD`'s ways; the protein starter (v352) takes `BALLD`, `MOLC` and `molCoarse`
+whole. Each is a starter or the studio's Data network, not a story in the app: see "Spheres in a network and in a cell" below.
 
 **The first story to take them: airports** (the framework's pilot, part 2, 7 December 2026; the owner: "do as much of it
 now but only change it for the airports story for now", and for the shared drawing and network parts "Yes, with a headset
@@ -456,3 +462,17 @@ the discard alone or the extra attribute and varying cost the most stays unmeasu
 the headset with the release that carries it, not with an overlay of drawlab. Not changed and not measured: the far balls
 (`BALLD`'s impostors write their own depth, so they shade before their depth test on every side) draw in the order
 three.js gives them among the surfaces; whether drawing them last helps on the Quest is open.
+
+## Spheres in a network and in a cell (9 December 2026)
+
+Two measurements on the bench's Quest 3 `q3x` (AR at 120 Hz, the fixed view unless a row says near or inside, nobody wearing
+it; whole job on the page `zxtw6v8v`), both of the shared parts' spheres at the number their budget names. Each row is in
+`docs/headset-runs-2026-12-08.md`; one run each, so a rung within about 0.15 ms of the rule is not told from noise.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 2,000 spheres of 80 triangles (160 k triangles an eye, 5 calls an eye): 8.33 to 8.37 ms in every stretch, the pick, selection, layout glide and the nodes at x4 near the head included; GPU 70 % over the job against 59 % for the same nodes as points or pictures | the studio's 2,000-node, 6,000-link test network as real spheres (`DRAW.netBalls`, networks-v348's shell); `netBallsMax` 10,000 is drawlab's `spheres80` rung, not measured on a network | measured (q3x) | `20261209-035743-wn0f` (part 41), against `dfpn` (part 40) |
+| 216 balls (the starter's default, detail 0.5): chapters 8.37 to 8.39 ms, 0.58 missed a second; GPU 52 % over the play; explore 8.33 to 8.36 ms, GPU 43 to 60 %, 16 calls and 45 k triangles | a cell story made from `template-cell` (8 proteins a place) served by an overlay, played whole and in explore | measured (q3x) | `20261209-083542-17cj`, `20261209-083544-wm2p` (part 47) |
+| 8,910 and 9,990 real spheres (80 triangles, up to `DRAW.spheres80`): 8.33 to 8.38 ms in every view, GPU 83 to 95 % | the same cell with 330 and 370 proteins a place: it holds 120 Hz, but a worn headset (passthrough, hands, the panel, occlusion) has little left | measured (q3x) | `yx51`, `u9yo` (part 47) |
+| detail 1 (115,584 skin triangles against 28,024): GPU 4 to 14 points more with few balls, 97 % with 8,910 balls near | the cell's membranes at full detail: not with a full count | measured (q3x) | `fj05`, `2ftf` (part 47) |
+| not measured | 6,000 or 7,000 spheres, the impostor way past `spheres`, a worn headset, sound; the pictures of the network spheres were not looked at | - | part 41, part 47 |

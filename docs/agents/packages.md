@@ -1,29 +1,28 @@
 # Story packages
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 32: The folder (1.4 KB)
-- 55: The index: `tools/packages/scan.mjs` (1.6 KB)
-- 72: The shell (`index.html`, `HOST.packages`) (7.5 KB)
-- 137: The service worker (`sw.js`) (8.0 KB)
-- 213: The relay (`relay/server.mjs`) (0.8 KB)
-- 224: Shared rooms (1.2 KB)
-- 238: Miniatures (v190) (1.3 KB)
-- 252: The rules a package keeps (0.5 KB)
-- 260: The app's own stories as packages (v185) (3.9 KB)
-- 298: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 380: Writing one (18.8 KB)
-  - 391: The template (`tools/packages/template/`) (5.6 KB)
+- 31: The folder (1.9 KB)
+- 53: The index: `tools/packages/scan.mjs` (1.6 KB)
+- 70: The shell (`index.html`, `HOST.packages`) (7.7 KB)
+- 135: The service worker (`sw.js`) (8.0 KB)
+- 211: The relay (`relay/server.mjs`) (0.8 KB)
+- 222: Shared rooms (1.2 KB)
+- 236: Miniatures (v190) (1.3 KB)
+- 250: The rules a package keeps (0.5 KB)
+- 258: The app's own stories as packages (v185) (3.9 KB)
+- 296: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
+- 378: Writing one (19.9 KB)
+  - 389: The template (`tools/packages/template/`) (6.7 KB)
   - 447: The example (`packages/hello/`) (3.1 KB)
   - 480: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 503: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 532: Checking one (`tools/packages/check.mjs`) (3.7 KB)
+  - 503: Back into the cell (`packages/ppicell/`) (2.9 KB)
+  - 533: Checking one (`tools/packages/check.mjs`) (3.7 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
 (a pull request, or a fork they host themselves): the owner, 18 November 2026, "all contained within a folder and
 independent from the rest of the app". The contract is `tools/packages/SPEC.md`; this file says how the app keeps it.
-Since v187 the app's own stories (sixteen then; twenty with an `order` in their `story.json` now, with the Experiments set's `cellstress`
-and `hello` beside them, `packages/index.json` lists 22 packages) are packages too (`docs/packages-migration.md`);
+Since v187 the app's own stories (sixteen then; twenty with an `order` in their `story.json` on 9 December 2026, with the Experiments set's `cellstress`, `crowds`, `hello`, `zoom` and `dive` and the hidden `drawlab` beside them, `packages/index.json` lists 26 packages) are packages too (`docs/packages-migration.md`);
 only the studio stays in `stories/` as a page of the app (`stories/design.js`, the design room's, parked since v217, was dropped on 3 December 2026).
 
 A package is code from a trusted person running with the app's full rights: it is not a sandbox. Only the folder in git
@@ -49,8 +48,7 @@ shared rooms' two circles).
 
 `story.json` holds `key`, `api` (the Story API it was written for: 1), `title`, `kick`, `col`, `desc` (all needed), and
 optionally `version`, `len`, `page`, `brand`, `sub`, `aria`, `thing`, `loading`, `authors`, `life`, `list` (`"stories"`,
-the default; `"experiments"`, v188: on the Experiments set of cards, `HOST.menu`; or `"hidden"`) and `needs` (the oldest shell release). Any other field is wrong, `icon` among them (its
-picture is `icon.png`).
+the default; `"experiments"`, v188: on the Experiments set of cards, `HOST.menu`; or `"hidden"`) and `needs` (the oldest shell release), `minis` (v190: the file of its miniatures), `icon` (v185: its stations' miniature, a miniature's name `<key>.<set>`; its card's picture is the file `icon.png`, not this field), `intro` (`true` only: an introduction, the tutorial), `order` (a whole number: its place on the Stories screen, "The app's own stories as packages" below) and `engine` (a whole number of 1 or more, v276: the shell puts `main.js` together when it opens, "The shell"). Any other field is wrong (`tools/packages/scan.mjs` and `check.mjs`, `FIELDS`).
 
 ## The index: `tools/packages/scan.mjs`
 
@@ -107,7 +105,7 @@ keeps").
   No engine, or one whose `api` is below `n`, is the refusal below; an `engine` that is no whole number of 1 or more is
   refused as a story too new. Give such a package `needs`: the shell release whose `engine.js` its text was built
   against, never below 276 (8 December 2026: 321 for 24 stories, the release of the framework's clean-ups; airports 323,
-  for `NETG`; the tutorial 308). `check.mjs` reads the program put together and
+  for `NETG`, and 350 since the translations as data, T1; the tutorial 308; the same on 9 December 2026: 24 packages at 321, airports at 350, the tutorial at 308). `check.mjs` reads the program put together and
   refuses another `engine`; the scan copies the field. A story whose own text calls a shared name that only newer shells have needs at least that release: `NEEDS_FLOOR` in `tools/engine/story.mjs` (`textW`: 289) makes its build's `--check` refuse a lower `needs` (6 December 2026: ten stories call `textW` and carry 289). Likewise a `//#use` line naming a part only newer shells have: `PART_FLOOR` (step 11's parts, `chapterSections` ... `storyReturn`, `smin`, `smax`, `perp`: 308; step 13's panes and state 309; step 15's search 311; step 16's timeline 312; the globe parts and the new pane rows 320; the clean-ups' `CLEAN_PARTS` and `tlNarration` 321; `NETG` and `NETK` 323, since shells 321 and 322 went out without them; the list and its floors: `tools/packages/AUTHORING.md`, section 1). The whole story: `docs/agents/shell.md`, "Stories put together
   when they open (the engine in the shell, v276)"; the form: `tools/packages/SPEC.md`, "Put together when it opens".
 - A package whose `api` is above `HOST.storyApi`, or whose `needs` is above the shell's release (`HOST.shell.n`, on a
@@ -393,6 +391,8 @@ molInstanced` on the package's `e2_scene.js` `//#use` line). Credit each entry a
 A globe story starts from `tools/packages/template-globe/` instead (its `README.md`); it uses the shared globe parts and needs shell 320 (`tools/engine/SPEC.md`, "The globe parts"; `tools/packages/AUTHORING.md` 13).
 A network story starts from `tools/packages/template-net/` (V3, 9 December 2026: `new.mjs <key> --net`; a network made from a seed on the shared network viewer, the Network tab; needs V3's release, 347 until it is known: `tools/engine/SPEC.md`, "Network stories (V3)"; `tools/packages/AUTHORING.md` 14).
 
+A cell story starts from `tools/packages/template-cell/` (S1, the cell as a standard, networks-v351, 9 December 2026: `new.mjs <key> --cell`; the shared cell, ppicell's and spatial's, with the story's proteins placed where each is documented, `README.md`; floor 351, `CELL_PARTS` in `tools/engine/story.mjs`; `tools/engine/SPEC.md`, "The cell (S1)"; `tools/packages/AUTHORING.md` 16). A protein story starts from `tools/packages/template-protein/` (S2, proteins as a standard, networks-v352: `new.mjs <key> --protein`; one protein alone at three distances and a crowd of a few kinds, from structure files copied from ppicell's `models/`, four Protein Data Bank entries, public domain; floor 352, `PROT_PARTS`; `tools/engine/SPEC.md`, "Proteins (S2)"; `tools/packages/AUTHORING.md` 17). `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein]` (F5, v333) copies the matching template for you, with the key and the set's name put in, and `story.json` with `needs` at the build's floor (`tools/packages/AUTHORING.md`, "Quick start").
+
 Copy it to `packages/<key>/src/`, write `packages/<key>/story.json` and `README.md`, then `node
 packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:
 
@@ -500,7 +500,7 @@ a place shows its possible links inside, at most 2,000 (`uIso`). The pick is `X.
 address words `proteins` or `links`: `proteins` is a story's key, and the shell takes the first story key in the
 address. Address: `#cellstress&explore&show=2&art=0.3&miss=0.3`.
 
-### Back into the cell (`packages/ppicell/`, in development)
+### Back into the cell (`packages/ppicell/`)
 
 *Back into the cell* (`list: "stories"` and in the order since v188, before the tutorial, its stations'
 miniature the cell map's `spatial.cell`; it was `"hidden"`; the receptor's G protein built finer and drawn at its finest
@@ -521,8 +521,9 @@ facing their inner side (strict) or both (generous); organelle proteins inside (
 Controls `show` (0 to 3: + not judged, grey), `faces` (strict, generous), `kind` (-1 all, 0 to 6), `shells`, `view`;
 the *Pick* tab adds a symbol box on the page. Shared `{ v: 2, tab, scene, ctl, p, place, copies }` (`&copies=off` in the address); address
 `#ppicell&explore&show=2&faces=0&kind=1&p=TP53&place=4` (`p` by symbol, any case, wins over `place`; either opens the Pick
-tab). A link of a protein with itself counts once (GRB2 871 links, TP53 449). The story (`e3_story.js`) is a one-chapter
-placeholder until builder B's.
+tab). A link of a protein with itself counts once (GRB2 871 links, TP53 449). (The story's `e3_story.js` was a one-chapter
+placeholder while the package was in development; since it joined the main cards in v188 it has its chapters, `story.json`
+`len` "Story 15:08", and a narration, `audio/narration.mp3`.)
 
 Its lenses' and sites' protein models are fetched after the load (v225; `docs/agents/stories.md`, "Back into the
 cell"): they are files of the package like any other, so the index lists them with their fingerprints, Take all and

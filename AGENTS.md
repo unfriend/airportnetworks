@@ -141,6 +141,13 @@ file gets at most a line per feature, and only when an agent needs it before it 
   developer mode off, once (`reset`) or on joining (`fresh`, the link's `&fresh`; FORMAT networks-70; collab `--reset`).
   v329: join and leave sounds off (`hush`), a pick held until the presser has loaded (`hold`), FORMAT networks-71 (`--hush`, `--hold`).
   v330: Record every device (`rec`: every device in the room records a run log, 30 minutes at most), hand lines in every run log (`hands sent`, `people drawn`; `notes.mjs hands <id>`), FORMAT networks-72 (`--recall`). v331: a still ray tested by unit directions (`stillIn`, `hlDeg`: presences arrive rounded). v333: ask a headset from the laptop (developer mode, *Setting up a room*: *Ask to check*, *Re-align*, *Ask the unchecked*; one-off `q.ask`, answers on presence `lu`; collab `--staff`). v335: the studio's data network's look (`net.look()`, FORMAT networks-73). v337: the studio's linked prefab copies (a group's `pf`, FORMAT networks-74). v339: the studio's data network used with editing off (its record's `grab`, `view` and `card`, FORMAT networks-75; a headset menu page from `HOST.menuPage`).
+- Shell changes of 8 and 9 December 2026 that no feature line above names: AR's ladder takes two strikes, leaving AR through the
+  headset's own menu counts nothing, and a Quest's AR is never stepped down (v327, `shell.md`, "AR has its own ladder");
+  gender-neutral names for people, three digits after a name once all forty are taken (v332, v334; `shared-rooms.md`, Grep
+  `freeName`, in `shared.js`); automatic quality steps down only for a heavy scene, not for one hitch (v340,
+  plan row AQ, `shell.md`, "Automatic quality"); *Move the scene to this circle* takes every kind of item (v343, row SM,
+  `studio.md`); the bench's fixed view fixes the studio's floor too (v346, row V1c, `tools/bench/SPEC.md`); Sharp text no
+  longer waits for the GPU process (v348, row M2b, bench switch `sharp.read`, `shell.md`).
 - A change to one package's files alone needs no new `VERSION`: its fingerprint in `packages/index.json`
   reaches devices. A story's author publishes with `node tools/packages/publish.mjs <key> "<what changed>"`
   (`docs/working-on-a-story.md`).
@@ -174,7 +181,8 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - Drawing parts (v307, step 10): `BALLD` (many balls in one draw), `MOLC` (molecule crowds at three distances), `LABELD`
   (label batches), `molCoarse` (`tools/engine/e2_scene.js`), `MATHS` and `SLICE` (build slices, `e1_head.js`), opt-in by
   `//#use`, their defaults the Quest's numbers in `DRAW` (`tools/packages/DRAWING.md`, "Shared drawing parts";
-  `tools/engine/SPEC.md`, "The drawing parts"; `node tools/engine/test-draw.mjs`); only drawlab uses them yet.
+  `tools/engine/SPEC.md`, "The drawing parts"; `node tools/engine/test-draw.mjs`); drawlab used them first; since then `LABELD` is in the network viewer's group `@netview`
+  (v337), `MATHS` in airports (v323), `BALLD` in the cell parts (`@cell`, v351) and `BALLD` with `MOLC` in the protein parts (`@prot`, v352).
 - Shared blocks (v308, step 11): the chapter list (`chapterSections`, `chapterItems`, `cam` in `tools/engine/e3_story.js`) and the
   start and end of a story (`initStart`, `initKeys`, `initPlay`, `initGo`, `storyReturn` in `e7_app.js`), groups `@chapters` and
   `@init`; 23 stories take them (all but proteins, spatial and drawlab; airports since step 18); a story that
@@ -484,6 +492,16 @@ once (`--only`).
 | `tools/engine/groups.mjs`, a group, `tools/engine/defaults/` | `node tools/engine/test-groups.mjs`, then `node tools/engine/all.mjs --check` |
 | a build's list of sets or `use()`, `tools/engine/uses.mjs` | `node tools/engine/test-uses.mjs`, then `node tools/engine/all.mjs --check` |
 | the panes, state or search parts (`PANES`, `XDEF`, `searchBox` ... `drawKeyboard`) | `node tools/engine/test-panes.mjs`, then `node tools/engine/all.mjs --check` and `node tools/engine/pack.mjs` |
+| the globe parts (`@globe-look`, `@globe`, `@globecam`, `@globe-orbit`, `legendHTML`) | `node tools/engine/test-globe.mjs` |
+| the timeline as data (`timeline.mjs`, `bake.mjs`, `TL_KINDS`) | `node tools/engine/test-timeline.mjs`; a copy's timing baked back from the studio: `node tools/engine/test-bake.mjs` |
+| `//#extend`, the row parts the build adds (`groups.mjs` `extended()`, `story.mjs` `rowAdds`) | `node tools/engine/test-extend.mjs` |
+| a story's words as data (`text.json`, `T()`, `tools/engine/text.mjs`) | `node tools/engine/test-text.mjs` |
+| the cell parts (`CELLK`, `CELLD`, `cellSet`, `BALLD`; plan row S1) | `node tools/engine/test-cell.mjs` |
+| the protein parts (`PROTK`, `protPrep`, `protSet`; plan row S2) | `node tools/engine/test-protein.mjs` |
+| the drawing parts (`BALLD`, `MOLC`, `LABELD`, `molCoarse`) | `node tools/engine/test-draw.mjs` |
+| `tools/packages/new.mjs`, the starters (`template*/`) | `node tools/packages/test-new.mjs` |
+| the story rules' warnings (`tools/packages/check.mjs`, `lint.mjs`) | `node tools/packages/test-check.mjs` |
+| any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
 | an example's generator | that folder's `make.mjs --check` |

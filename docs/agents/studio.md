@@ -49,14 +49,14 @@
   - 1582: Streams, trails and loops on the beat (2.7 KB)
 - 1606: Networks (17.1 KB)
   - 1608: Networks (Small World): the contract (17.1 KB)
-- 1765: Data networks (42.4 KB)
+- 1765: Data networks (42.6 KB)
   - 1767: Data networks (slice N2): the item (12.8 KB)
   - 1883: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
   - 1929: Data networks (NA): the look, sizes and brightness (4.7 KB)
-  - 1973: Data networks (V1): the viewer moved into shared parts (4.5 KB)
+  - 1973: Data networks (V1): the viewer moved into shared parts (4.6 KB)
   - 2016: Data networks (V2): outside editing (7.0 KB)
-  - 2081: Data networks (V1b): every move the viewer makes told to the walk (6.4 KB)
-  - 2140: Data networks (V3): small networks as spheres (2.3 KB)
+  - 2081: Data networks (V1b): every move the viewer makes told to the walk (6.5 KB)
+  - 2140: Data networks (V3): small networks as spheres (2.4 KB)
 - 2164: Shapes, locks, goggles and behaviours (17.4 KB)
   - 2166: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
   - 2224: VR goggles (2.3 KB)
@@ -1976,7 +1976,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   `tools/engine/SPEC.md`, "The network viewer"): the viewer above NETD left `engine/e6zp_dnet.js` (1,148 lines, now 495)
   for two shared parts the studio takes by their groups (`//#use @netview-data` in `engine/e1_head.js`: `NETG NETK NETVS`;
   `//#use @netview` in `engine/e2_scene.js`: `DRAW LABELD NETD NETV`; `tools/studio/taken.txt` lists the parts), the same
-  groups a network story will take (no story yet). The record `w.<id>`, the room's `wr.<id>` and FORMAT stay as they were.
+  groups a network story takes (since v347, V3: the starter `new.mjs --net`, `tools/packages/template-net/`; no existing story takes them). The record `w.<id>`, the room's `wr.<id>` and FORMAT stay as they were.
 - **Where each went.** To `NETVS` (`tools/engine/e1_head.js`): the view's fields of `normDnet` (`NETVS.norm`, the record's
   field order kept: `sync` stands after `lay` through its `mid`), `normWr` (`NETVS.sel`), `DN_LK` and its helpers
   (`NETVS.LK`, `lkTo`, `lookOf`, `sameLook`), `dnHints`, `dnShow`, `dnView`, `dnName`, `dnValues`, `dnNum`, `dnKindName`,
@@ -2121,7 +2121,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   says how far it was before). If the 4.04 m row reads about 10.7 ms and the 3.59 m row about 13.5 ms, the height is the
   cause and what is left is the fixed view's floor, not NETV; if both read about 13.5 ms, V1 adds GPU work and the search
   goes on. Not changed here: a fixed view that also fixes the studio's floor moves every studio baseline (the owner's or the
-  main conversation's call); until the plan has run, step 136 (144 since v339) is not called fixed.
+  main conversation's call); until the plan had run, step 136 (144 since v339) was not called fixed (it has run and the floor is fixed: the next bullet, v346).
 - **The bench's fixed floor** (plan row V1c, 9 December 2026): the plan ran on q3u (job `20261209-002027-rkml`, v344): the
   top look as placed, the scene's root 4.24 m under the head there, 8.85 ms; moved to 3.59 m, 13.24 ms; to 4.04 m,
   10.51 ms (adb's rows: GPU busy 97 to 98 % in all three, 113, 80 and 92 frames a second). The height is the cause,
@@ -2159,7 +2159,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   nodes as spheres, 320 triangles each); `tools/nets/test.mjs` (the spheres against the discs, NETV's choice by count and
   hint). On the headset: `bench/plans/netballs.json` (the test scene's pack in the discs look as a scene of its own,
   `netballs`: pushed first with `tools/studio/push.mjs`; fixed, near, a pick and a selection, a glide, spheres x4, budget;
-  written, not run from here; compare with `bench/plans/datanet.json`'s pictures of the same 2,000 nodes).
+  run since: job `20261209-035743-wn0f` on q3x, v348, 8.33 to 8.37 ms in every row, as pictures and points, with fewer calls: `docs/headset-runs-2026-12-08.md` part 41; compare with `bench/plans/datanet.json`'s pictures of the same 2,000 nodes).
 
 ## Shapes, locks, goggles and behaviours
 

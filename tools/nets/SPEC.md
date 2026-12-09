@@ -14,8 +14,8 @@ The network viewer (V1, 8 December 2026): the layer above these parts, written f
 is two more shared parts, `NETVS` (`e1_head`: the view state, the hints, the card's fields and the controls as data) and
 `NETV` (`e2_scene`: the live viewer on a pack, its loading stages, the map's labels, the card, its picture, the tip,
 picking and pressing), in `tools/engine/SPEC.md`, "The network viewer"; the groups `@netview-data` (`NETG NETK NETVS`) and
-`@netview` (`DRAW LABELD NETD NETV`). The studio takes them by the groups (`//#use @netview-data`, `//#use @netview`); no
-story yet. What this spec says of the studio's
+`@netview` (`DRAW LABELD NETD NETV`). The studio takes them by the groups (`//#use @netview-data`, `//#use @netview`); a
+network story takes them too since V3 (v347, below; the starter `tools/packages/template-net/`), no existing story does. What this spec says of the studio's
 viewer below ("In the studio", "Step 17", the hints) is NETV's and NETVS's now, the same as it was; NETD is unchanged.
 
 Network stories (V3, 9 December 2026; `tools/engine/SPEC.md`, "Network stories (V3)"): NETD draws a small network's nodes
@@ -320,6 +320,8 @@ Who asks for them: `NETV` (`tools/engine/SPEC.md`, "Network stories (V3)") draws
 makes its viewer with no `balls`, so gets spheres for every pack of 2,000 nodes or fewer in the discs look (the test
 scene's tables of 300 nodes too); its pane's look button then says *Spheres* and a note *A small network: its N nodes
 drawn as spheres.* (`NETVS.controls`' `c.balls` or `st.mode`). `view.html?balls=1` draws a set's discs as spheres.
+On the headset (q3x, job `20261209-035743-wn0f`, v348, `bench/plans/netballs.json`): the 2,000-node set as spheres cost nothing in frame
+time, 8.33 to 8.37 ms in every row (`docs/headset-runs-2026-12-08.md`, part 41).
 
 ### layoutAt, place and fade (V3, 9 December 2026)
 
@@ -612,6 +614,10 @@ in the pack's header), `net.over()` what is past `DRAW`.
   so a run stopped by `--seconds` (exit 3, said) or cut short goes on where it stopped when run again with the same cache;
   the set so made is the one a single run makes, byte for byte (tried on 400 of the meme set's pictures, and the whole
   meme set made in steps of 540 s).
+- `netgen.mjs` - netGen for Node and a network story's own test (F8, v349, the network starter's second trial): the very text of the
+  part `netGen` run with NETK; `made(gen)` makes the network a story's recipe (`NET.gen`) makes and gives `{ n, m, deg, hub, P }`:
+  the links each node has (`NET.deg`) and the node with the most (`NET.hub`, the first such), so a story's test counts the
+  numbers its words quote (`madeFacts(deg, hub)`, `tools/packages/AUTHORING.md` 14) without a browser.
 - `netc.mjs` - the conversion's module for Node: the text of `tools/studio/engine/netconv.js` run as a function with NETK
   and `zlib` (`NETC`).
 - `test.mjs [--set <dir>] [--no-browser]` - the tests (below); `test-convert.mjs [--keep <dir>] [--time] [--no-browser]`,
@@ -772,7 +778,7 @@ the time layout is in 3D (the owner, 7 December 2026, 08:55 UTC: "timeline i wou
   layers on, by name; an empty list: none), `marks: false` (the map's labels hidden). Each is a list of at most 32 short
   names (`DN_LIST`, since V1 `NETVS.LIST`), names the pack lacks ignored when drawn. Each change is one Undo step, refused for a locked item's
   move only as before (a locked item still switches a kind, as it still changes its look), and with editing off or with
-  `&visit` never offered and refused. These change the room's record shape, so `FORMAT` is `networks-67`.
+  `&visit` never offered and refused. These change the room's record shape, so `FORMAT` was `networks-67` (networks-73 with the look, NA, and networks-75 with V2's gates and card since).
 - **Per device, never in a record or the room:** *Sharp pictures* (NETD's `sharp`) and *Names* (NETD's `names`), each on
   unless switched off on this device (`localStorage` `studioDnetPics`, `studioDnetNames` = `'0'`), on the card's row
   *Near you, on this device*, shown with editing off too (a visitor's own choice). A headset's sharp pictures follow its
@@ -1507,6 +1513,12 @@ with `notTypes: []`, the `--not-types` values); `test-convert.mjs --no-browser` 
 
 ## Untested
 
+Since the lists below were written (7 and 8 December 2026) headsets have measured much of them: the studio's Data network and the meme set
+on the bench Quest 3 (`docs/headset-runs-2026-12-07.md` parts 2, 14, 16, 18), the look's rows (NA: 8.33 to 8.34 ms for every rung
+but link brightness x8, `docs/headset-runs-2026-12-08.md` part 25), the shared viewer (V1, V2: parts 26, 28, 31, 40, 44) and the
+spheres (V3: part 41). What stays unsettled is what each list below still names that those parts did not show; read a list as
+of when it was written, and the headset-runs pages for what was measured since.
+
 Everything only a headset shows: frame time with 100,000 picture points and 20,000 additive links (the bench's job, N2's
 plan), the Quest's largest point and its formats (ETC2 expected), 73 MB of pages in its memory, the page uploads (one a
 frame, 5.6 MB each), how 32 px thumbnails look from 2 m and nearer, the shimmer of nodes under 8 px, points vanishing at the
@@ -1540,8 +1552,9 @@ laptop (the same conversion, run here in Node only), the time and memory on a la
 
 V3 (9 December 2026), only a headset shows: the frame time of 2,000 spheres at 80 triangles (160,000 triangles in one
 draw) fixed, near and at x4 (their fill: a sphere is never capped as a point is), a glide of 2,000 spheres, how the lit
-spheres and the dithered fade read in 3D, the pick on spheres in a headset's hands (`bench/plans/netballs.json`: written,
-not run from here). A 10,000-node `netGen` network made in a headset's load steps (16 ms slices here; the template makes
+spheres and the dithered fade read in 3D, the pick on spheres in a headset's hands (`bench/plans/netballs.json`: run since on q3x
+for 2,000 spheres, 8.33 to 8.37 ms, part 41 of the headset runs; the glide's and the lit spheres' look in 3D, and the
+larger `nodeBalls` packs, stay unseen). A 10,000-node `netGen` network made in a headset's load steps (16 ms slices here; the template makes
 300).
 
 Step 17, only a headset shows: the frame time with the sharp pictures (32 resident at 256 px, one upload a frame), the

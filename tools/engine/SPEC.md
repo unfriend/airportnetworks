@@ -1,6 +1,6 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, the standard story and explore mode, each control described once, network stories, and translations as data
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, the standard story and explore mode, each control described once, network stories, translations as data, the cell and proteins as standards
 
-Seventeen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Nineteen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
 duplicate-name check, with the tables of who takes what that `tools/engine/takenby.mjs` writes (slice P1-3; "Groups,
 defaults and the duplicate-name check"), the blocks and helpers the stories
@@ -2143,7 +2143,7 @@ the network viewer in the studio scenes i guess so we do not write that twice?" 
 viewer for stories and the studio"). V1 moved the layer above the data and drawing parts (`NETG`, `NETK`, `NETD`,
 `LABELD`, `DRAW`) out of the studio's Data network (`tools/studio/engine/e6zp_dnet.js`, 1,148 lines before, 495 after)
 into two shared parts. The studio is their first user and takes them by name (`tools/studio/taken.txt`); no story takes
-them yet (V3 makes a starter for network stories). Every story's `main.js` and `src/program.json` stayed byte for byte
+them yet (V3, v347, made a starter for network stories, `new.mjs --net`; no published story is on it). Every story's `main.js` and `src/program.json` stayed byte for byte
 (`all.mjs --check`); `engine.js` grew from 638,239 to 710,245 bytes (210,658 to 234,798 gzipped at level 9), the two
 parts with their comments.
 
@@ -2253,7 +2253,7 @@ V2 (8 December 2026; `docs/plan-2026-12-08.md`, V2): the API a host takes once, 
 `@netview-data` (`e1_head`: `NETG NETK NETVS`) and `@netview` (`e2_scene`: `DRAW LABELD NETD NETV`), pinned in
 `tools/engine/test-groups.mjs`; the studio takes them by the groups on its own `//#use` lines (`engine/e1_head.js`,
 `engine/e2_scene.js`; its build resolves a group as a story's does, `tools/studio/build.mjs`). `PART_FLOOR` 339 for `NETVS` and
-`NETV` (V1 made them 337; V2's API, `pose`, the shared card, the gates and the card of your own, 339 (after F3's 338): for another
+`NETV` since V2 (V1 made them 337; V3, v347, raised both, with `NETD`, to 347: "Network stories (V3)", floors; V2's API, `pose`, the shared card, the gates and the card of your own, 339 (after F3's 338): for another
 release, change it in `tools/engine/story.mjs`); `NEEDS_DECL`: `NETV` reads
 `NETVS` and `NETD` (`DECL_HOW` names the groups). NETD itself is unchanged but for `moved()` (V1b: a count, nothing drawn
 differs).
@@ -2671,10 +2671,10 @@ for pictures instead, in the README it writes and its next steps.
 
 ### The floors
 
-`PART_FLOOR` 347 (346 went to the studio's floor, v346) for `NET_PARTS` (`tools/engine/story.mjs`: `netGen`, the five of
-`@netset`, the sixteen of `@netview-pane`) and for `NETVS`, `NETV` and `NETD` (their V3 options changed them in place), until
-V3's release is known: at the merge, change it there to that release. `netViewX` alone 349 (F8 changed it in place: a
-column field in `XDEF` decides over `NET`; 349 until F8's release is known, changed at the merge like V3's), so a new
+`PART_FLOOR` 347 (V3's release, v347; 346 went to the studio's floor) for `NET_PARTS` (`tools/engine/story.mjs`: `netGen`, the five of
+`@netset`, the sixteen of `@netview-pane`) and for `NETVS`, `NETV` and `NETD` (their V3 options changed them in place; so since v347 these three are 347 in the code, no
+longer V1/V2's 339). `netViewX` alone 349 (F8, v349, changed it in place: a
+column field in `XDEF` decides over `NET`), so a new
 network story's `needs` is 349. `NEEDS_DECL` says what each reads (`netSet` NETV,
 `netPrep` netGen, `netRows` NETVS, NUM, TOGGLE ...) and `DECL_HOW` which group or part to take. No published story takes
 them. The groups are pinned in `tools/engine/test-groups.mjs` (`netset`, `netview-pane`).
@@ -2818,8 +2818,7 @@ recording keeps the narration's timing, as the pass story's two do.
   a plain name, `T(k)`, is not read: the words it names show as the key when missing.
 - The words and the parts come together: `T` or `LANGS` taken without `src/text.json`, or the file without `@lang`, is
   refused, naming the line to write.
-- `PART_FLOOR`: `LANG_PARTS` (the 18 parts above) at 350, so a story taking them states `needs` 350. 350 if T1's release
-  is 350: at the merge, change it in `story.mjs` to that release, then airports' `story.json`.
+- `PART_FLOOR`: `LANG_PARTS` (the 18 parts above) at 350, so a story taking them states `needs` 350. 350, T1's release (v350).
 - `tools/packages/check.mjs` warns on a key the story names nowhere (`unused`: a key counts as named when it is quoted
   whole, written `{key}`, begins with a prefix `T` is given with a value after it, `T('color.' + v)`, or is a
   `ch.`/`tab.`/`scene.` key of a chapter, tab or scene the story names). With `--load` and more than one language it
@@ -2980,7 +2979,7 @@ the other params; the template's `cell_a` rests at 0).
 ### The floors
 
 `PART_FLOOR` 351 for `CELL_PARTS` (`tools/engine/story.mjs`: `CELLK`, `CELLD`, `cellSet`, the eight of `@cell-pane`),
-until S1's release is known: at the merge, change it there to that release. `BALLD` needs none of its own (in `engine.js`
+(S1's release, v351). `BALLD` needs none of its own (in `engine.js`
 since step 10, v307). `NEEDS_DECL`
 says what each reads, `DECL_HOW` which group to take, `ROWS_MADE` the rows `cellRows` makes (chips, toggle, sub), so the
 build adds their drawing parts. The groups are pinned in `tools/engine/test-groups.mjs` (`cell-data`, `cell`,
@@ -3124,7 +3123,7 @@ prot_open:1 --cam cube` for the crowd; `prot_a` rests at 0).
 ### The floors
 
 `PART_FLOOR` 352 for `PROT_PARTS` (`tools/engine/story.mjs`: `PROTK`, `protPrep`, `protSet`, the ten of `@prot-pane`),
-until S2's release is known: at the merge, change it there to that release. The model parts, `BALLD` and `MOLC` need none
+(S2's release, v352). The model parts, `BALLD` and `MOLC` need none
 of their own (in `engine.js` since step 10, v307). `NEEDS_DECL` says what each reads, `DECL_HOW` which group to take,
 `ROWS_MADE` the rows `protRows` makes (chips, num, toggle, sub), so the build adds their drawing parts. The groups are
 pinned in `tools/engine/test-groups.mjs` (`prot-data`, `prot`, `prot-pane`). No published story takes them.

@@ -80,8 +80,9 @@ folder, the template, sets, chapters, explore mode, shared rooms, the headset, t
 publishing. Every example comes from the example story, `packages/hello/` (*Six handshakes*: sixty people in a ring,
 and how a few shortcuts bring everyone close). Open it beside this guide.
 
-It describes the app as it is at networks-v332 (8 December 2026). What is planned but not built is in section 12, "What
-is coming" (`docs/plan-2026-12-08.md`, steps F2 to F8). Until a step is done, do it the way written here.
+It describes the app as it is at networks-v352 (9 December 2026). Section 12, "What is coming", lists the steps of the
+plan (`docs/plan-2026-12-08.md`: the framework F1 to F8, the network starter V3, translations T1, the cell S1, proteins S2),
+all done at v352; a step the plan adds later is there first, and until it is done you do it the way written here.
 
 Three other files go with this one:
 
@@ -157,8 +158,9 @@ in which a shell file last changed, so it can be below `sw.js`'s `VERSION` (netw
 prints the lowest `needs` your story can state: it reads the parts your `main.js` names (a group is already its plain
 `//#use` lines there), the pane rows and the few names your own text calls, and knows from which release each is there.
 A `needs` below that fails the build (the plain build and `--check` alike), which writes nothing and prints the number
-and what sets it; a higher one builds, with a note. `new.mjs` writes the lowest the template allows (321: both templates
-and the default engine files take the clean-ups' parts of 7 December 2026); take a part that came later (`NETG`, 323)
+and what sets it; a higher one builds, with a note. `new.mjs` writes the lowest the template allows (321 when it was
+written, for the clean-ups' parts of 7 December 2026; at v352 it is 350 for the plain, globe and network templates, 351 for the
+cell's and 352 for the protein's, since they take the groups and words files of F3 to S2); take a part that came later (`NETG`, 323)
 and the build tells you to raise it. Keep a higher `needs` only where your story leans on a change made inside a part that
 kept its name, which no floor sees: an older app would open it and draw it wrong. The floors are in
 `tools/engine/story.mjs` (`FIRST_SHELL`, `NEEDS_FLOOR`, `PART_FLOOR`, `ROW_FLOOR` and the rest; `needsFloor`). A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
@@ -471,7 +473,7 @@ it changes (`all.mjs --check` says when your `main.js` is out of date, naming wh
 ## 4. Chapters: the story part
 
 `engine/e3_story.js` holds the story part's words and `src/timeline.json` its timing. A new story starts on the timeline
-as data: since 7 December 2026 both templates do (`tools/packages/template/timeline.json`, the globe template's too), as
+as data: since 7 December 2026 the templates do (`tools/packages/template/timeline.json`, the globe, network, cell and protein templates' too), as
 hello has since step 16 and airports since step 18. The chapters, the params' start values and every placed change are
 `src/timeline.json`, which the build checks and pastes into `main.js` (so nothing new is fetched), and which you can
 retime in the studio and bake back ("Retiming it", below). What your story works out from its data rather than places
@@ -1432,7 +1434,7 @@ and `docs/agents/*` are brought up to date by the maintainers at a release. Your
 ## 12. What is coming
 
 From `docs/plan-2026-12-06.md` (the numbered steps, all done) and `docs/plan-2026-12-08.md` (the framework for future
-stories, F1 to F8: the preparations, with only airports moved onto them for now). Until a step is done, use the way this
+stories, F1 to F8: the preparations, with only airports moved onto them for now; then V3, T1, S1 and S2, the starters for network, translated, cell and protein stories, no story moved onto them). Until a step is done, use the way this
 guide describes.
 
 | Step | What it brings an author |
@@ -1451,15 +1453,16 @@ guide describes.
 | - | done (needs 320, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
 | - | done (needs 320, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
 | F1 | done (8 December 2026, tools only): the build checks each pane row's drawing parts and `needs` (the plain build too, printing the lowest `needs`); `check.mjs --load` paints the headset's panel on every tab; `shot.mjs` prints the params as drawn (sections 1, 5 and 10) |
-| F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide |
+| F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide; since V3, S1 and S2 the switches `--net`, `--cell` and `--protein` too (one template at a time) |
 | F2 | done (8 December 2026, tools and airports' sources; airports' program the same lines, moved): defaults you add to instead of replacing (`//#extend`, `-name` to drop a part), and the build adding the headset's drawing parts each pane row needs, so a slider needs no copy of `e6_panels.js`; airports' head and panel and the globe template's scene extend the defaults (section 2) |
 | F3 | done (8 December 2026, `needs` 338; airports the only story changed): the plumbing out of your files, the groups `@story-std`, `@story-end` and `@explore-std` (`exploreTargets`, `buildExplore`, `pickTab`, `renderAll`, `sceneRows`, `X`, `CH`, `chNarrT`, `storyRun` and the pick stubs as parts), the hooks `exploreMore`, `tabPicked`, `storyVals` and `storyTimed`, one list of sets (the build writes `SET_ORDER` from `build.mjs`'s list; Quick start, sections 2, 4 and 5; `tools/engine/SPEC.md`, "The standard story and explore mode") |
 | F4 | done (8 December 2026, `needs` 341; airports the only story changed, its two sliders): each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, placed by a `field` row, a `toggle` row kind; both templates show one of each (Quick start, sections 5 and 6; `tools/engine/SPEC.md`, "Each control described once") |
 | F6 | done (8 December 2026, release 344): the narration as data in both templates, `@story-std` taking `tlNarration`, a new story's `timeline.json` holding its narration on its own clock until `node tools/voice/narrate.mjs <key>` writes the voice's (section 4) |
-| F7 | done as V3 (9 December 2026, `needs` 347 until its release; no story changed): a starter for network stories, `tools/packages/template-net/` and `new.mjs <key> --net`: a small network's nodes as spheres, a seekable network set (`@netset`), a seeded generator (`netGen`), the Network tab (`@netview-pane`) (section 14; `tools/engine/SPEC.md`, "Network stories (V3)") |
+| F7 | done as V3, the network starter (9 December 2026, networks-v347, `needs` 347; no story changed): a starter for network stories, `tools/packages/template-net/` and `new.mjs <key> --net`: a small network's nodes as spheres, a seekable network set (`@netset`), a seeded generator (`netGen`), the Network tab (`@netview-pane`) (section 14; `tools/engine/SPEC.md`, "Network stories (V3)") |
 | F8 | done (9 December 2026, `needs` 349 for a network story, `netViewX`; no story changed): the trial again, a small network story from `new.mjs --net`, its friction logged and fixed: the made network's numbers (`madeFacts`, `tools/nets/netgen.mjs`), a warning for a switch that drives a set explore mode hides, a draft shape record while the story is hidden, *Its own* over `NET` (sections 4, 5, 6 and 14; `tools/engine/SPEC.md`, "The second trial (F8)") |
-| T1 | done (9 December 2026, `needs` 350 until its release; airports the only story changed, English only): a story's words as data, `src/text.json` by key and language, `T('<key>', ...values)`, one language switch a device on the page and the headset's panel, a recording a language (section 15) |
-| S2 | done (9 December 2026, `needs` 352 until its release; no story changed): proteins as a standard, one protein at three distances and a crowd of them packed from a seed (`PROTK`, `protSet`), the Protein tab (`@prot-pane`), `tools/packages/template-protein/` and `new.mjs <key> --protein` (section 17; `tools/engine/SPEC.md`, "Proteins (S2)") |
+| T1 | done (9 December 2026, networks-v350, `needs` 350; airports the only story changed, English only): a story's words as data, `src/text.json` by key and language, `T('<key>', ...values)`, one language switch a device on the page and the headset's panel, a recording a language (section 15) |
+| S1 | done (9 December 2026, networks-v351, `needs` 351; no story changed): the cell as a standard, shared parts (`CELLK`, `CELLD`, `cellSet`) that draw the cell and place a story's proteins where each is documented, with seekable moves, the Cell tab (`@cell-pane`), `tools/packages/template-cell/` and `new.mjs <key> --cell` (section 16; `tools/engine/SPEC.md`, "The cell (S1)") |
+| S2 | done (9 December 2026, networks-v352, `needs` 352; no story changed): proteins as a standard, one protein at three distances and a crowd of them packed from a seed (`PROTK`, `protSet`), the Protein tab (`@prot-pane`), `tools/packages/template-protein/` and `new.mjs <key> --protein` (section 17; `tools/engine/SPEC.md`, "Proteins (S2)") |
 
 ## 13. A globe story
 
@@ -1574,7 +1577,7 @@ SEARCH_KEY = '/'` focuses the search. `packages/airports/src/engine/e4_explore.j
 ## 14. A network story
 
 A network as the scene, on the shared network viewer the studio's Data network uses (9 December 2026, V3; `needs` 349
-since F8 changed `netViewX`, until that release is out, the build prints the lowest; every part and option in `tools/engine/SPEC.md`, "Network stories (V3)",
+since F8 changed `netViewX` (V3 itself was released in networks-v347, F8 in v349); the build prints the lowest; every part and option in `tools/engine/SPEC.md`, "Network stories (V3)",
 and `tools/nets/SPEC.md`, "netGen" and "The balls"). A network of up to 2,000 nodes is drawn as real spheres in one draw;
 a larger one as discs (pictures, if it has them, later).
 
@@ -1670,7 +1673,7 @@ parts and the story's own `NET`, which the harness does not paste. Pictures of a
 
 ## 15. Words in more than one language
 
-A story's words are data (9 December 2026, T1; `needs` 350 until that release is out, the build prints the lowest; every
+A story's words are data (9 December 2026, T1; `needs` 350 (networks-v350); the build prints the lowest; every
 part in `tools/engine/SPEC.md`, "Translations as data (T1)"): `src/text.json`, each word by its key in each of the story's
 languages. A second language is a column more in that file, and nothing else. The templates and `new.mjs` start on it,
 English only. The language is each device's own, never shared in a room.
@@ -1733,8 +1736,8 @@ switch on the headset's panels and a second recording swapped in a headset sessi
 
 ## 16. A cell story
 
-A human cell as the scene, with proteins placed where each is documented (9 December 2026, S1; `needs` 351 until that
-release is out, the build prints the lowest; every part and option in `tools/engine/SPEC.md`, "The cell (S1)"). It is the
+A human cell as the scene, with proteins placed where each is documented (9 December 2026, S1; `needs` 351 (networks-v351); the
+build prints the lowest; every part and option in `tools/engine/SPEC.md`, "The cell (S1)"). It is the
 cell the spatial interactome and Back into the cell draw (the same membrane, nucleus, envelope and pores, nucleolus, ER,
 Golgi, mitochondria, lysosomes, endosomes, peroxisomes and cytoskeleton, the same numbers), now shared parts any story
 takes; those two stories keep their own copies.
@@ -1816,7 +1819,7 @@ and inside the cell, the tab and the pick in a worn headset) stays untested unti
 
 ## 17. A protein story
 
-Proteins as the scene, each as its structure (9 December 2026, S2; `needs` 352 until that release is out, the build
+Proteins as the scene, each as its structure (9 December 2026, S2; `needs` 352 (networks-v352); the build
 prints the lowest; every part and option in `tools/engine/SPEC.md`, "Proteins (S2)"). One protein alone at three
 distances (far: a few balls, its rough shape; middle: its surface; near: each amino acid a ball, coloured by its chain)
 and a crowd of a few kinds packed in a cube, drawn at three distances by how near each molecule is: Back into the cell's

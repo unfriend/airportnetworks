@@ -179,7 +179,11 @@ its circle) moves every item there again, for everyone (one Undo step).
 - Data network (Add > Data network, editing on): a network of up to 100,000 nodes, with pictures, from a folder of the
   scene's own files. Point at a node to see it and select it to see its links as ribbons. Its card has switches for the
   kinds of link, the kinds of hub and the layers, a choice of named layouts, and, on each device (editing off too),
-  Sharp pictures and Names near you. A story's copy has a Timing button (page only) that opens its events in the lane view.
+  Sharp pictures and Names near you. Look rows while editing (v335): node size and brightness, picture size, link
+  thickness and brightness, name size; the look button reads Pictures, Spheres or Glow, and a network of up to 2,000 nodes
+  drawn as Spheres is picked like the points (v347). With editing off anyone in the room can move it and change its view
+  from a small view panel (v339; Only while editing on its card keeps it to editing), the node card has one shared place
+  anyone can move, and a Card page in the headset menu shows the node this device picked last, for you alone. A story's copy has a Timing button (page only) that opens its events in the lane view.
 - Upload (<address>/upload, or the studio's Upload tab on a laptop or desktop):
   pick a scene or New scene, drop files or whole folders, read the plan, then
   Convert and upload. Models (FBX, OBJ with its MTL, glTF, GLB, PLY, STL) become
@@ -339,7 +343,10 @@ its circle) moves every item there again, for everyone (one Undo step).
   cubes, keys and sounds (another scene's files are brought in first; a
   clashing name goes under from-<scene>/). Manage prefabs... removes one (press
   twice): the relay moves it into the scene's hidden trash folder, never
-  deletes it. Needs a relay with saved scenes (--scenes).
+  deletes it. Needs a relay with saved scenes (--scenes). Since v336 saving takes a picture of the group, shown on
+  the shelf's card, and Download (a laptop page) saves a prefab and every file it uses as one ZIP that Upload a prefab
+  adds to a scene on any relay. Since v337 a placed copy stays linked: saving the prefab again updates every copy in one
+  Undo step; the copy's card says which prefab it follows and has Unlink, and changing a copy by hand unlinks it.
 - Faces on a model's card: As in the file, Both sides (walls and leaves seen
   from behind too), or Inside out (a model whose faces point the wrong way, or a
   room to see from inside). Each placed copy has its own; the file is unchanged.
@@ -514,6 +521,19 @@ Architecture link (v326, developer mode): a small link at the foot of the Storie
 screen and in More opens architecture.html (how the app is built, every number
 counted from the builds) in a new tab. It opens nothing on the headset bench or in
 the performance run, and the headset's own menu has no such link.
+People's names (v332, v334): until someone picks a name they get one of forty gender-neutral handles (Glitch, Nova,
+Cipher ...), never the same as another in the room; once all forty are taken a newcomer's gets three digits after it
+(Glitch427). A name someone picked is never changed. Another name in the headset's menu picks one nobody has.
+Developer mode also has a Logbook link beside Architecture (v336), opening the test place's logbook.
+Ask a headset from the laptop (v333, developer mode, the Shared dialog's Setting up a room): each headset has Ask to check
+and Re-align. The wearer is asked in AR whether both orange crosses sit on the tape, and is asked first before a Re-align
+moves anything (Re-align or Later); Ask the unchecked asks every lined-up headset not yet checked, one a second. Where the
+shared space measures it, the list says how far a headset's calibration is from another's (amber over 10 cm). A headset
+in VR, not lined up or without spots opens its room setup guide instead.
+Others' controllers in a shared room (v329, v331): a ray that has not moved for 5 seconds fades away and comes back
+when it moves (30 seconds when it points at something); someone who leaves disappears at once.
+AR on a Quest (v327): always asks for real-world occlusion and the shared space; leaving AR through the headset's own
+menu never turns them off. Other headsets ask for less only after two early closes in a row.
 Room names: a room's three-letter code is its address, and anyone in the room can
 also give it a name (the Shared dialog's Name this room field, or Name in the
 headset menu's Circles tab, which opens a keypad with a Shift key). The name
@@ -778,10 +798,16 @@ says the headset's refresh rate too ("88 fps of 90 Hz") and is green within
 default, this headset's own; #hz=72, 90 or 120 in a link): what each session
 asks the browser for (Quest Browser runs a page at 72 Hz unless asked), each
 press the next rate the headset offers; greyed in a browser that cannot set it.
-Two experiments on the Debug tab, this headset's own: Foveation (as the story
-sets it, the default, or 0, 0.5 or 1: less detail at the edges of the view,
-less work for the headset; #fov=) and Resolution (100 %, the default, 90 % or
-80 %, from the next session; #scale=). Moving
+Automatic quality (the Debug tab, on by default, this headset's own; #aq=on|off):
+a headset that cannot keep up steps down a ladder, first to 72 Hz, then less
+detail at the edges of the view and a smaller view. Since v340 it steps down only
+for a scene that is slow all through, not for one stutter (the moments after a
+story opens, a jump in time, a mode change or a chapter's start are not judged),
+and a frame rate taken down soon after such a moment comes back after three
+smooth seconds. Two experiments on the Debug tab, this headset's own: Foveation
+(auto, the default, as the story sets it, or 0, 0.5 or 1: less detail at the
+edges of the view, less work for the headset; #fov=) and Resolution (auto, the
+default, 100 %, 90 % or 80 %, from the next session; #scale=). Moving
 with the sticks (off by default, this headset's own, never the room's; #walk=on
 in a link): click the left stick twice quickly, or use its row on the Settings tab,
 and in VR the left stick moves you along the floor where you look and the right

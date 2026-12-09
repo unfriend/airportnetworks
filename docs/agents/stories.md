@@ -1,33 +1,33 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (19.8 KB)
-- 215: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (29.9 KB)
-- 482: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 522: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 594: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 616: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 664: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 687: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 734: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 764: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 812: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 876: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 955: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1059: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1145: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1228: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1297: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1347: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1401: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1475: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1529: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1556: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1629: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1669: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1722: A free head (v280 to v282) (3.8 KB)
-- 1759: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.0 KB)
-- 2004: From CLAUDE.md (6.4 KB)
+- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
+- 221: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (33.6 KB)
+- 519: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 559: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 631: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 653: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 701: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 724: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 771: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 801: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 849: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 913: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 992: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1096: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1182: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1265: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1334: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1384: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1438: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1512: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1566: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1593: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1666: Draw lab (`packages/drawlab/`, a hidden test bench) (4.4 KB)
+- 1706: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1759: A free head (v280 to v282) (3.8 KB)
+- 1796: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.0 KB)
+- 2041: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -153,6 +153,12 @@ xCtl NUM sOf vOf numOf xSet setNum syncNums`, and `xOk~2`, which checks a room's
 `FORMAT` `networks-74`). Its program differs from v338's in 61 normalised lines (the parts pasted where its own were);
 `panelsame` (57 moments, 419 clicks) and `xrsame` (14,430 values) against v338: 0 differ, and the page's two sliders
 driven in both copies the same (`tools/engine/SPEC.md`, "Each control described once").
+Since T1 (9 December 2026, `needs` 350, networks-v350) its words are data: `src/text.json` (English only, `"langs": ["en"]`, 157
+keys: the chapters' names, every panel line, the tabs and scenes, the panes' words and errors, the headset keyboard's words),
+read by `T('<key>')` through the group `@lang` in `e3_story.js`, with `tlChapters~2` and `label~2` on lines of their own and
+numbers written by `num()`; its picture, panel and values are as before (`textsame`, `same.mjs`; headset run: `docs/headset-runs-2026-12-08.md`,
+part 46), and a German column would be a column of `text.json` and a recording (`packages/airports/src/README.md`; `tools/engine/SPEC.md`,
+"Translations as data (T1)").
 
 The protein story (`proteins`, Network medicine, on the Experiments set) is built since December 2026 too (R2, as the cell
 map): `packages/proteins/src/` (`README.md` says what is where, `SPEC.md` the brief), `node packages/proteins/src/build.mjs`
@@ -329,7 +335,7 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   panel lines named, `data-line`; its pulses and snaps kept as code; its sound cues now listed the data's first, then the code's,
   so an older hello copy's `cues` edits, kept by place, are dropped by their `was`), and airports in step 18 (97 placed
   events; what it works out stays code, its own `cam` and `buildCamera`). Every other story keeps its timeline as code, unchanged.
-  Both templates (`tools/packages/template/`, `template-globe/`; the network template `template-net/` too, V3) start on the data since 7 December 2026 (a `timeline.json`
+  All the templates (`tools/packages/template/`, `template-globe/`; `template-net/` since V3, `template-cell/` since S1, `template-protein/` since S2) start on the data since 7 December 2026 (a `timeline.json`
   each, an empty code argument; their timed state, pictures and panel the same as before: `tools/engine/SPEC.md`, "The
   templates"), so a story made from either does.
   Proof: hello's timed parts exactly as before, `same` 0.00% at every paused moment, `panelsame` 0; tests `node
@@ -355,18 +361,49 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   links) and the pick grid (a tree of boxes: a ray or a point to the nearest node in about 10 us on 100,000, a crowded
   core too). `DRAW` (`e2_scene.js`) is the drawing budget any story reads and any call overrides (100,000 points
   and pictures, 20,000 links drawn, 60,000 at most, 4,000 of a selection, 23 draws an eye, 32 sharp pictures of 256 px and
-  24 names near the eye since step 17): advice, nothing refuses.
+  24 names near the eye since step 17; since v347 (V3) `netBalls` 2,000 and `netBallsMax` 10,000, the most nodes drawn as real
+  spheres): advice, nothing refuses.
   `NETD` (`e2_scene.js`) draws a pack: thumbnails on 4,096 x 2,048 KTX2 ETC1S pages (`NETK.pageFor`: 2,048 of 64 px up to
   30,000 nodes, else 8,192 of 32 px; opaque points, nearest page
   first; discs on a chip without ETC, ASTC or BC1), discs or glow, the links additive in one draw, a selection's in a
   second, hover every 100 ms, layouts gliding on the chip; nothing thinned out or faded up close (only the chip's
-  largest point caps a node, and a point whose middle leaves the view goes). No story or studio item uses
-  them yet (N2); the format, the numbers and what is untested: `tools/nets/SPEC.md`.
+  largest point caps a node, and a point whose middle leaves the view goes). The studio's Data network
+  has used them since v300 to v302 (N2); the format, the numbers and what is untested: `tools/nets/SPEC.md`.
 - The network viewer (V1, 8 December 2026): the layer above `NETK` and `NETD` that the studio's Data network wrote for
   itself (the view, the hints, the loading stages, the map's labels, the node card and its picture, the tip, picking and
   pressing) is shared parts, `NETVS` (`e1_head.js`, no three.js) and `NETV` (`e2_scene.js`), in the groups `@netview-data`
-  and `@netview` (`PART_FLOOR` 337). The studio takes them; no story uses them yet (V3 makes a starter for network
-  stories): `tools/engine/SPEC.md`, "The network viewer".
+  and `@netview` (`PART_FLOOR` 337). The studio takes them; since V3 (v347, below) a story made from the network starter does too (no existing story
+  uses them): `tools/engine/SPEC.md`, "The network viewer".
+- Network stories (V3, v347; F8, v349): `node tools/packages/new.mjs <key> --net` writes a story from `tools/packages/template-net/`:
+  a seeded network (`netGen`, `tools/nets/netgen.mjs`), a network set whose layouts blend and seek (`netSet`, group
+  `@netset`, `NETD`'s `layoutAt`), the Network tab (`@netview-pane`), networks up to `DRAW.netBalls` (2,000) nodes as real
+  spheres in one draw (80 triangles a sphere past 500 nodes, 320 up to it); floor 347 (349 with `netViewX`, F8). Measured on
+  q3x (`docs/headset-runs-2026-12-08.md`, part 41, job `20261209-035743-wn0f`): 2,000 spheres hold 8.33 to 8.37 ms in every
+  stretch, as the points did, with the GPU at 70 % over the plan against 59 % for the points. No existing story moved
+  (`tools/engine/SPEC.md`, "Network stories (V3)"; `tools/packages/AUTHORING.md`, section 14).
+- The viewer used outside editing (V2, v339): anyone moves the studio's data network and changes its view, a shared node card,
+  a card of your own per device (`HOST.menuPage`), NETV's card and gate API for stories, floor 339 (`studio.md`, "Networks").
+- Translations as data (T1, v350): a story's words in `src/text.json` by key and language (`T()`, `num()`, group `@lang`
+  in `@story-std`; the language per device, never in `state()`; a recording a language; the build refuses a missing word),
+  floor 350; airports (English only, 157 keys) and the starters are on it (`tools/engine/SPEC.md`, "Translations as
+  data (T1)"; `AUTHORING.md`, section 15). No other story has a `text.json`.
+- The cell as a standard (S1, v351): `new.mjs <key> --cell` (`tools/packages/template-cell/`); the shared cell (`CELLK`,
+  `CELLD`, `cellSet`, groups `@cell-data`, `@cell`, `@cell-pane`) draws ppicell's and spatial's cell and places a story's
+  proteins by documented location, with seekable moves; floor 351. Proteins are real 80-triangle spheres under
+  `DRAW.spheres80` (10,000), impostors past it (`O.spheres`). Measured on q3x (headset-runs part 47: an overlay of the
+  starter, not a story in the app): 120 Hz in the whole story and every view up to 9,990 spheres, with the GPU 83 to 95 % busy
+  there (97 % with detail 1 and 8,910 balls near). No existing story moved (`SPEC.md`, "The cell (S1)"; `AUTHORING.md`, 16).
+- Proteins as a standard (S2, v352): `new.mjs <key> --protein` (`tools/packages/template-protein/`); `PROTK`, `protSet`
+  (groups `@prot-data`, `@prot`, `@prot-pane`): one protein at three distances and a crowd of a few kinds, generalised from
+  Back into the cell's `structs.js`, `balls.js`, `crowd.js` on `BALLD`, `MOLC` and `molCoarse`; floor 352. No existing story
+  moved (ppicell, crowds, drawlab and zoom keep their own). Its headset run (q3x) is the main conversation's, to be written
+  into headset-runs, DRAWING.md and the plan (`SPEC.md`, "Proteins (S2)"; `AUTHORING.md`, 17).
+- The standard story and its controls (F3, v338; F4, v341; F6, v344): the groups `@story-std`, `@story-end` and
+  `@explore-std` (a story's `e3_story.js` and `e4_explore.js` keep only its content; one list of sets in `build.mjs`, from
+  which the build writes `SET_ORDER`), `XDEF`'s `num` and `toggle` fields with the set `param` each drives (`CTL_PARTS`,
+  floor 341), and `@story-std` taking `tlNarration` (a template's narration on its own clock until `node
+  tools/voice/narrate.mjs <key>` writes the voice's). Of the existing stories only airports takes them; the five starters do
+  (`tools/engine/SPEC.md`, "The standard story and explore mode", "Each control described once", "The templates' narration (F6)").
 
 **Step 1b (v168): one version of each engine family.** The versions that still differed (engine generations, and real
 story differences) were brought onto one shared version each, with the story differences as small per-story
@@ -1659,7 +1696,7 @@ bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`
   engine's shared drawing parts (`BALLD`, `MOLC`, `LABELD`; the seeded maths and load slices through `MATHS` and
   `SLICE`: `tools/engine/SPEC.md`, "The drawing parts"), the lab's own drawing kept beside them behind the bench switch
   `drawlab.parts` (1, the parts, by default) and measured against them by `bench/plans/drawlab-ab.json` (one job, about
-  12 minutes, by hand only, also the far scene's mixed crowd and the labels on small pages, measured by themselves; `src/README.md`, "Drawn through the shared parts (step 10)"). No other story takes the parts yet.
+  12 minutes, by hand only, also the far scene's mixed crowd and the labels on small pages, measured by themselves; `src/README.md`, "Drawn through the shared parts (step 10)"). No other story takes the parts yet; since v351 and v352 the cell and protein starters do (`BALLD`, and `MOLC` for the protein one), no story made from them is in the app.
 - `node tools/packages/check.mjs packages/drawlab --load` fails at the shell's `HOST.openPicker` (`focus` of null): the
   check's index holds only the hidden package, so its Stories screen has no card; a hidden copy of hello fails the same
   way and a copy of drawlab on the Experiments set passes (6 December 2026). A copy of `check.mjs` whose hidden branch
