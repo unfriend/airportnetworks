@@ -1945,3 +1945,26 @@ was `OnFrame > CommandBuffer::GetGpuFenceHandle`, 5.69 to 8.15 ms.
 - **Left unexplained**: single 37 to 41 ms frames with the main thread blocked outside the page's script (airports,
   tutorial, proteins, soil, the studio, the ovary). They wait for the system trace (row L5's builder).
 - q3u was not used: no bench page listened on it (only its adb helper).
+
+**Follow-ups** (12 jobs, about 11:25 to 11:40 UTC; q3x, and q3u for Network theory, its bench mode put on again with
+`send open --to adb --hs q3u`, job `20261209-113403-a1vj`):
+
+- **The threads chapter (row LB).** The exposome opened at story time 124 and logged 14 s while the threads chapter's links
+  go to 0.8 and the draw range grows to the full set: `20261209-112539-75zm` (trace `20261209-112540-cj9a`) 1,654 frames,
+  at most 17.6 ms, no texture or geometry change; `20261209-112818-i3r8` one 27.3 ms frame at story time 129.2, before the
+  chapter boundary and not at the links' key time. With the first fade-in (part 51) neither the ramp nor the jump to the
+  full set is a long frame on q3x: the threads' arrival is not the cost.
+- **The rays steps' 1.1 s frame** did not come in four runs (two with the rays step, two with a plain wait at the
+  exposome's story time 588: `-112853-6jga` 51.8 ms late in its step, `-113035-jc23` 18.8, waits `-112945-vfrn` 15.4 and
+  `-113124-3b3q` 18.8): unanswered.
+- **Garbage and heap** (from the logs): live heap after a collection about 144 to 190 MB in the exposome, 123 MB in crowds,
+  144 to 150 MB in proteins, 125 to 140 MB in Network theory; growth between collections about 2.5 KB a frame in the
+  exposome (1.2 to 5.5), 1.3 to 4.4 in crowds, 0.7 in Network theory; a major collection about every 1.5 to 2 minutes in
+  the exposome and crowds, each 32 to 69 ms of main thread.
+- **Network theory's stall is just before chapter 2.** On q3u its chapter stretch three times (`-113620-fsou`,
+  `-113720-vvta`, `-113844-exsg`): long frames twice, both at story time 25.26 to 25.33 and both with a heap drop (15.8 MB;
+  50.1 MB with a 26.1 ms frame and about 35 ms of main thread). On q3x (`g1nr`) a 36.8 ms frame at story time 25.43 with
+  no collection. Its timeline has a globe camera event at t 25 (`packages/airports/src/timeline.json`), 0.7 s before
+  chapter 2 begins at 26: what that moment prepares (the camera move, chapter 2's pane and labels) allocates enough to set
+  off a collection where the heap is near its limit, and costs up to 37 ms of other work where it is not. Next: a trace on
+  that second.

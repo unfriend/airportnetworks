@@ -471,3 +471,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - **11:45** Row M5's first hunt on q3x done (headset runs part 51): collections in the big-heap stories, a likely bench
   artefact at the start of the rays steps, no shared chapter-start cost, the threads' first fade-in no stall; the rest needs
   the system trace. Also written: `docs/cellview-research.md` (cellVIEW and the 82 works citing it).
+- **11:50** M5's follow-ups (part 51): the exposome's threads are no stall on q3x (row LB a quality step; the owner asked
+  where the frame rate tanked); Network theory's stall is at story time 25.3, just before chapter 2 (its globe camera event
+  at t 25), with a collection on q3u; garbage 1 to 5 KB a frame in the exposome and crowds on 123 to 190 MB of heap. The
+  fix round (plan row M5) waits for a free builder slot (S3 and L5 building).
