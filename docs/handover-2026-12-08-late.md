@@ -262,3 +262,9 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   (1: the old read) for the A/B. Review: five low findings, one fixed (the comment). The gain is expected, not measured.
   Left for row M2b: the ovary's explore GC, the panel's whole repaint in a text frame (3 to 5 ms), `updateStoryDOM`'s page
   layout while a headset presents (1.7 to 1.9 ms). Next on q3x: the A/B, `netballs`, the studio baselines, `studio-edit` solo.
+- 03:54: v348's logbook post in. The network story trial started (row F8, run `wf_0f7b2df3-c96`, script
+  `network-story-trial-and-framework-fixes-wf_0f7b2df3-c96.js`): an Opus author writes a small story with `new.mjs --net` in the
+  throwaway copy `<scratchpad>/f8trial` and logs the friction in `<scratchpad>/f8/friction.txt`; a builder fixes the framework on
+  branch `fw-f8` (`.claude/worktrees/fw-f8`, from v348), existing stories byte for byte the same; review; fix round. Waiting
+  for q3x to run v348 (it had not reloaded onto v347), then on q3x the A/B of Sharp text (`ab airports sharp.read 0 1`),
+  `netballs`, `datanet`, `memes-top`, `studio-edit`, `memes`.
