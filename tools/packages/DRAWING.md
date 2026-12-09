@@ -493,3 +493,17 @@ nobody wearing it; `docs/headset-runs-2026-12-08.md` part 49). The panel and an 
 | 3,000 molecules (an 80 nm cube): cube 8.38 ms, GPU 82 %; far view 8.33 ms, GPU 85 %; **inside 9.85 ms, p95 11.81, GPU 98 %** (1,035 far, 1,882 middle, 83 near, 852 k triangles, about 100 fps) | the count on screen binds inside, not `molFar` (20,000) or `molMid` (3,000): a crowd this big lowers `molMid` and `molNear` (not measured) or keeps the head out | measured (q3x) | `20261209-093540-tppx` (part 49) |
 | a ray held on the crowd and a molecule selected (its ring): no measurable time, one draw and 480 triangles for the ring | the pick memoised by `protSig` | measured (q3x) | `20261209-093933-hbfy` (part 49) |
 | not measured | molecules changing level as a worn head moves (none moved here), lower `molMid` and `molNear` for 3,000 molecules, a worn headset, sound | - | part 49 |
+
+## The body and its organs (9 December 2026)
+
+The body starter (`template-body`, S3: `bodySet` on `BODYK` and `ORGANK`) counted headless only, in software graphics
+(`tools/engine/shot.mjs` at 640x400 and `tools/engine/test-body.mjs`): calls and triangles are what the set asks for, the
+same on a Quest; what they cost there is not measured yet (no headset was used for S3).
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 1 call, 52,394 points | the scan alone (the LBI tour's figure, its points and material to the last bit: drawn after the organs, brightest along the ray) | measured (headless) | `test-body.mjs`, "the counts" |
+| 2 calls with the scan, 26,620 triangles (the starter's twelve organs); 59,300 for all thirty | the organs, every copy a slot of one merged geometry, drawn solid | measured (headless) | `shot.mjs` pictures, `test-body.mjs` |
+| 3 calls with the scan, 53,240 triangles | one system alone: the solid and the ghost draw each send the whole merged index (a slot not shown there collapses to nothing in the vertex shader) | measured (headless) | `shot.mjs` (`body_sys:4`) |
+| 3 to 4 calls, 28,456 to 55,076 triangles | an organ brought out (its own model, the heart 1,836 triangles): out whole 3 calls (scan, ghosts, it); half-way with a system alone 4 | measured (headless) | `test-body.mjs` (`body_focus` 0.5), `shot.mjs` (`body_focus:1`) |
+| not measured | frame time and GPU busy on `q3x` (the scan's 52,394 points with their blending, the ghosts' see-through layer over the figure, the organ brought out near the head), a worn headset, sound | - | - |
