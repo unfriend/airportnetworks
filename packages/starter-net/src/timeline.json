@@ -1,0 +1,40 @@
+{
+  "v": 1,
+  "about": "The network template's chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. The network's layouts blend by net_mix between net_la and net_lb (by number: 0 the ring, 1 the springs, the data's gen.layouts), seekable; net_sel jumps to $hub, the node with the most links (storyVals in engine/e3_story.js). The network set's views: default frames the whole network; close stands nearer its middle, for a layout that gathers the nodes there (the springs), never a ring, whose middle holds only its chords. Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs starter-net).",
+  "chapters": [
+    { "key": "title", "name": "A network", "a": 0, "b": 20 },
+    { "key": "shape", "name": "Its shape", "a": 20, "b": 40 }
+  ],
+  "start": { "net_la": 0, "net_lb": 1, "net_mix": 0, "net_sel": -1, "net_node": 1 },
+  "narration": {
+    "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs starter-net writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
+    "sync": [
+      [0, 0],
+      [40, 40]
+    ],
+    "ends": {}
+  },
+  "ev": [
+    { "t": 0, "on": "camera", "what": "cam", "set": "net", "view": "default", "spin": -20 },
+    { "t": 0.2, "on": "net", "what": "show", "dur": 1.8 },
+    { "t": 0.6, "on": "panel", "what": "line", "line": "title.title" },
+    { "t": 1.6, "on": "panel", "what": "line", "line": "title.lede" },
+    { "t": 3, "on": "panel", "what": "line", "line": "title.nodes", "dur": 8.5 },
+    { "t": 6, "on": "panel", "what": "line", "line": "title.hub", "dur": 5.5 },
+    { "t": 6, "on": "labels", "what": "label", "set": "net", "at": "hub", "html": "{lbl.hub}", "dur": 13, "cls": "amb" },
+    { "t": 7, "on": "net_sel", "what": "jump", "from": -1, "to": "$hub" },
+    { "t": 7, "on": "sound", "what": "cue", "name": "pick", "set": "net", "at": "hub", "note": "the hub selected" },
+    { "t": 12, "on": "panel", "what": "line", "line": "title.copy" },
+    { "t": 15, "on": "panel", "what": "line", "line": "title.credits" },
+    { "t": 19, "on": "camera", "what": "cam", "set": "net", "view": "default", "spin": 10, "ease": "spin" },
+    { "t": 20.6, "on": "panel", "what": "line", "line": "shape.title" },
+    { "t": 21, "on": "net_mix", "what": "ramp", "dur": 8, "from": 0, "to": 1 },
+    { "t": 21, "on": "sound", "what": "cue", "name": "whoosh", "set": "net", "at": "centre", "note": "the ring pulls into its springs' shape" },
+    { "t": 21.5, "on": "panel", "what": "line", "line": "shape.springs" },
+    { "t": 22, "on": "camera", "what": "cam", "set": "net", "view": "close", "spin": -6 },
+    { "t": 26, "on": "net_node", "what": "ramp", "dur": 3, "from": 1, "to": 1.5 },
+    { "t": 28, "on": "panel", "what": "line", "line": "shape.explore" },
+    { "t": 32, "on": "panel", "what": "line", "line": "shape.go" },
+    { "t": 40, "on": "camera", "what": "cam", "set": "net", "view": "close", "spin": 12, "ease": "spin" }
+  ]
+}

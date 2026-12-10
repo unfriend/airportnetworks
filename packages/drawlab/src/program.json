@@ -1,8 +1,8 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): program and own are fingerprints of the whole program and of the story's own text, comments and spaces left out. When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package's fingerprint.",
-  "program": "5dd93ce472d53642",
-  "lines": 6585,
-  "own": "a7ea05fc58daeb6d",
+  "program": "7c127232acd4dc97",
+  "lines": 6586,
+  "own": "40f22f1493a35c3d",
   "defaults": [],
   "takes": ["ppicell/structs","ppicell/balls","ppicell/crowd (cut)","crowds/cull","crowds/crowds (cut)","ppicell/models/index.json"],
   "parts": {

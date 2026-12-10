@@ -40,7 +40,7 @@
 - 2321: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
   - 2376: Run logs (*Record a run*) (15.8 KB)
   - 2522: Reading notes in a headset (v148) (2.4 KB)
-- 2548: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.4 KB)
+- 2548: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
 - 2678: The headset bench (`HOST.bench`, `bench.js`, v232) (39.0 KB)
   - 2965: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (7.7 KB)
 - 3035: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
@@ -2581,7 +2581,7 @@ owner: `docs/setup-and-release.md`, "Measuring a headset".
   run has already measured is not measured again when an item goes on after a session ended;
   each wait has a watchdog (a story 90 s to load; a segment three times its length and 30 s). A story or scene that fails
   to load, throws or stops having frames is a segment with `why`, and the run goes on. All stories: about 75 minutes
-  (21 stories of about 8 chapters and five scenes when measured; 24 at v352, 15 main and 9 Experiments cards without `hello` and the hidden drawlab, so longer now; the start card gives its estimate); `prch=10` about 45.
+  (21 stories of about 8 chapters and five scenes when measured; 24 at v352, 15 main and 9 Experiments cards without `hello` and the hidden drawlab; 31 since 10 December 2026, drawlab and the starters' six examples on the Experiments set, so longer now; the start card gives its estimate); `prch=10` about 45.
 - **Part 2, the hands-on test** (`part: 'hands'`, about five minutes; its cards say the estimate, `aboutHands()`: four). In one heavy story (`story`, by default `ppicell`,
   *Back into the cell*: the largest story file, 2.1 MB, 13,460 proteins and real structures at its close-ups; where this
   device has not got it, the story on show or the first), its load first, then one card at a time, each a segment ended

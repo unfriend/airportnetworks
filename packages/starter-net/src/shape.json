@@ -1,0 +1,6 @@
+{
+  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
+  "v": 1,
+  "fields": [["netLook","str"], ["netLay","int"], ["netLinks","int"], ["netSize","str"], ["netColor","str"], ["netLabel","str"], ["netNodeK","num"], ["netNodeB","num"], ["netLinkW","num"], ["netLinkB","num"], ["netNameK","num"], ["netSel","int[]"], ["netCard","bool"]],
+  "ctl": {"net":[]}
+}

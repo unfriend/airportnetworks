@@ -22,7 +22,7 @@
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
 (a pull request, or a fork they host themselves): the owner, 18 November 2026, "all contained within a folder and
 independent from the rest of the app". The contract is `tools/packages/SPEC.md`; this file says how the app keeps it.
-Since v187 the app's own stories (sixteen then; twenty with an `order` in their `story.json` on 9 December 2026, with the Experiments set's `cellstress`, `crowds`, `hello`, `zoom` and `dive` and the hidden `drawlab` beside them, `packages/index.json` lists 26 packages) are packages too (`docs/packages-migration.md`);
+Since v187 the app's own stories (sixteen then; twenty with an `order` in their `story.json` on 9 December 2026, with the Experiments set's `cellstress`, `crowds`, `hello`, `zoom` and `dive` and the hidden `drawlab` beside them, `packages/index.json` lists 26 packages; on 10 December 2026 32 packages, `drawlab` on the Experiments set (no `order`) and the starters' six examples beside it, `starter-net` ... `starter-data`, `docs/agents/stories.md`) are packages too (`docs/packages-migration.md`);
 only the studio stays in `stories/` as a page of the app (`stories/design.js`, the design room's, parked since v217, was dropped on 3 December 2026).
 
 A package is code from a trusted person running with the app's full rights: it is not a sandbox. Only the folder in git

@@ -1,0 +1,17 @@
+{
+  "key": "starter-protein",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Starter: proteins",
+  "kick": "Story starter: proteins",
+  "col": "#ffb878",
+  "desc": "What a story made from the protein starter looks like: four structures from the Protein Data Bank, one seen far, middle and near, a made-up crowd of them and tubulin's pair.",
+  "len": "Story 1:04 · no voice",
+  "aria": "Interactive 3D story: an example from the protein starter, protein structures at three distances and a crowd of them",
+  "thing": "proteins",
+  "authors": "The app's authors, from the protein starter (tools/packages/template-protein)",
+  "life": false,
+  "list": "experiments",
+  "needs": 352,
+  "engine": 1
+}

@@ -1,0 +1,17 @@
+{
+  "key": "starter-cell",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Starter: a cell",
+  "kick": "Story starter: the cell",
+  "col": "#7fe0b0",
+  "desc": "What a story made from the cell starter looks like: the shared model cell, room by room, 26 well-documented proteins placed where each works, and one moving into the nucleus.",
+  "len": "Story 1:06 · no voice",
+  "aria": "Interactive 3D story: an example from the cell starter, a human cell with proteins placed where each is documented",
+  "thing": "cell",
+  "authors": "The app's authors, from the cell starter (tools/packages/template-cell)",
+  "life": false,
+  "list": "experiments",
+  "needs": 351,
+  "engine": 1
+}

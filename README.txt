@@ -101,6 +101,15 @@ main set; #experiments opens it too. In it:
   - Robot gang: robot vacuums in your room that bump and turn, follow you
      about or form a conga line; in a headset they find your floor and walls
      (packages/robots/main.js)
+  - Draw lab: hidden balls: a test bench with a scene for each kind of
+     drawing; press Explore and pick the scene Hidden balls to judge the cuts
+     that leave out the balls nobody sees, and give each a verdict
+     (packages/drawlab/main.js; was hidden until 10 December 2026, #drawlab)
+  - Six story starters, each an example made from one of the templates a new
+     story starts from (tools/packages/new.mjs), with made-up or the app's own
+     example data and no voice: a network, a cell, proteins, the body, a zoom
+     across scales, data and sources  (packages/starter-net, starter-cell,
+     starter-protein, starter-body, starter-zoom, starter-data)
   - Cell stress test: the cell map's model cell filled with made-up proteins,
      to read a headset's frame rate  (packages/cellstress/main.js)
   - Protein crowds: up to a million balls standing for proteins, drawn two

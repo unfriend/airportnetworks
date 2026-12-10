@@ -1,0 +1,6 @@
+{
+  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
+  "v": 1,
+  "fields": [["dataField","str"], ["dataIx","int"], ["dataCol","int"], ["dataSrc","str"], ["month","int"], ["year","bool"]],
+  "ctl": {"island":["view"]}
+}

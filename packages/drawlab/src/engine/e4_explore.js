@@ -30,7 +30,9 @@ const readyCtl = k => READY[k] || (READY[k] = { key: 'ready', label: 'Ready', de
 } });
 const ctlsOf = k => [SCENE_CTL].concat(GL.sets[k].controls || [], readyCtl(k));
 //#use ctlShown~2
-const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'off' };
+// (explore mode opens on the hidden balls, the scene the owner judges in, so its card leads straight there: 10 December
+// 2026, the owner could not find it; every bench plan picks its scene by a ctl step after each open, so none relies on this)
+const X = { tab: 'scenes', scene: 'hidden', ctl: {}, t0: 0, turn: 'off' };
 //#use XS
 // every param but the fades jumps to its new value: a count or a way is never eased through the ones between
 const STEP = { has: n => !n.endsWith('_a') };

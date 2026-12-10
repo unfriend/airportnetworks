@@ -1,0 +1,15 @@
+[
+  { "name": "ubq", "title": "ubiquitin", "pdb": "1UBQ", "looks": ["surface"], "lods": [1200, 500, 220], "soft": [0, 1, 2.5],
+    "colour": { "by": "uniform", "default": "#ffffff" },
+    "credit": "PDB 1UBQ (Vijay-Kumar et al., 1987)" },
+  { "name": "cam", "title": "calmodulin", "pdb": "1CLL", "chains": ["A"], "looks": ["surface"], "lods": [1600, 600, 280], "soft": [0, 1, 2.5],
+    "colour": { "by": "uniform", "default": "#ffffff" },
+    "credit": "PDB 1CLL (Chattopadhyaya et al., 1992)" },
+  { "name": "actin", "title": "actin", "pdb": "1ATN", "chains": ["A"], "looks": ["surface"], "lods": [2400, 900, 380], "soft": [0, 1, 2.5],
+    "colour": { "by": "uniform", "default": "#ffffff" },
+    "credit": "PDB 1ATN (Kabsch et al., 1990)" },
+  { "name": "tub", "title": "tubulin (an alpha-beta pair)", "pdb": "1JFF", "chains": ["A", "B"], "looks": ["surface"],
+    "lods": [3200, 1200, 500], "soft": [0, 1, 2.5],
+    "colour": { "by": "uniform", "default": "#ffffff" },
+    "credit": "PDB 1JFF (Lowe et al., 2001)" }
+]

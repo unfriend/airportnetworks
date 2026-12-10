@@ -47,7 +47,7 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
 - `list`: `"stories"` (default: on the Stories screen's main set of cards, after the app's own, and in Arrange all),
   `"experiments"` (v188: on the Experiments set of cards, which the main set's last card opens, page and headset; not
   in Arrange all; Add and an All stories circle take it) or `"hidden"` (opened only by its address `#<key>` or
-  `HOST.go`, and listed on the Stories screen in developer mode). Only `drawlab` (the draw lab, `#drawlab`, developer mode and the bench) is hidden since v292: the shell's own
+  `HOST.go`, and listed on the Stories screen in developer mode). No package of the app is hidden since 10 December 2026, when `drawlab` (the draw lab, `#drawlab`, the only one from v292) went to the Experiments set; the shell's own
   hidden `landing` (v267, the headset's Stories screen with no story) was unused from v270, `home.js` drawing that
   screen, and was removed (`#landing` is an unknown key: the start page); a story made by `new.mjs` starts hidden too, until its author lists it.
 - `needs` (optional): the oldest shell release it works with (`HOST.shell.n`); refused on an older shell, as a story.

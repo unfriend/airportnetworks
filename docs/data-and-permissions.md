@@ -124,8 +124,9 @@ so they need no row above.
 reduced to derived numbers by `packages/dive/src/data/gen_geo.mjs` into `sets/geodata.js` (rebuild: `node
 packages/dive/src/data/gen_geo.mjs`, inputs the Natural Earth files, not in the repository); the albumin gene's first
 letters and exons are from Ensembl (release 116, public); the rest is drawn by us and said so in its row.
-`drawlab` (the draw lab, hidden: `#drawlab`, developer mode, the bench) is a test of drawing: made-up counts, with ppicell's
-coarse protein shapes as `crowds` has them.
+`drawlab` (the draw lab, on the Experiments set since 10 December 2026, hidden before: `#drawlab`, developer mode, the bench)
+is a test of drawing: made-up counts, with ppicell's coarse protein shapes as `crowds` has them. It is on the Experiments set
+with no `order` and holds no data of anyone's, so it needs no row either.
 
 The starters, the files a new story is made from (`tools/packages/new.mjs`, `docs/agents/packages.md`), hold example data
 only, written for the purpose, and each says so in its file; a story made from one replaces it with its own and its own
@@ -145,6 +146,15 @@ row above:
   actin (1ATN) and tubulin's alpha-beta pair (1JFF), each credited to its paper by its line in the data file (for
   example `PDB 1UBQ (Vijay-Kumar et al., 1987)`); the surfaces, cartoons and residue tables are made from the entries by
   `tools/mol/build.py` and copied from `packages/ppicell/models/`; the crowd's mix (the shares) is made up.
+
+The starters' six examples (`packages/starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data`; on the Experiments
+set since 10 December 2026, `docs/agents/stories.md`, "The starters' examples") are each made by `new.mjs` from its starter
+and keep its example data unchanged, so they need no row above: the network's and the data's are made up (the data
+starter's every source record says so, and its Sources tab says *made up*); the cell's are the cell starter's 26 documented
+locations on the project's own model cell; the proteins' are the protein starter's four PDB structures (CC0) with Back into
+the cell's built files; the body's is the LBI tour's figure and the microanatomy story's organ models, both shapes the app's
+own code makes (no scan of a real person); the zoom's is all of these with the airports globe's land (Natural Earth, public
+domain). Each one's `README.md` says so.
 
 ## Inputs not in the repository
 

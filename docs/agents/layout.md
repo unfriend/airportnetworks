@@ -465,7 +465,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   (built), `README.md`, `src/` (`build.mjs`, which reads ppicell's `structs.js`, `balls.js` and `crowd.js`; `engine/`;
   `sets/cull.js`, `sets/crowds.js`; `minis.js`; `test-cull.mjs`; `sweep.mjs`; `README.md`, `SPEC.md`);
   `docs/agents/stories.md`, "Protein crowds".
-- `packages/drawlab/` - *Draw lab* (*Measuring*, hidden: `#drawlab`, developer mode, the bench; step 4 of
+- `packages/drawlab/` - *Draw lab: hidden balls* (*For you to judge*, on the Experiments set since 10 December 2026, no `order`; hidden before: `#drawlab`, developer mode, the bench, which still open it; step 4 of
   `docs/plan-2026-12-06.md`): `story.json`, `main.js` (built), `README.md`, `data/page.ktx2` (the picture page, generated),
   `src/` (`build.mjs`, which reads ppicell's `structs.js`, `balls.js`, `crowd.js` and `models/index.json`; `engine/`;
   `sets/` (`lab.js`, the shared tables and shaders, and a file a kind: `balls`, `mols`, `labels`, `meshes`, `lines`,
@@ -473,6 +473,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `test-lab.mjs`; `README.md`, `SPEC.md`); its plans `bench/plans/drawlab.json` and, since step 10, `drawlab-ab.json`
   (the shared drawing parts against its own drawing on the switch `drawlab.parts`; both by hand only);
   `docs/agents/stories.md`, "Draw lab".
+- `packages/starter-net/`, `starter-cell/`, `starter-protein/`, `starter-body/`, `starter-zoom/`, `starter-data/` - the starters' six
+  examples (on the Experiments set, 10 December 2026, no `order`), each written by `node tools/packages/new.mjs <key>
+  --<kind> --build` from `tools/packages/template-<kind>/`: `story.json` and `README.md` by hand, `main.js` (built), `src/`
+  the starter's (`build.mjs`, `engine/`, `sets/`, `timeline.json`, `text.json`, `shape.json`, `program.json`, `test-data.mjs`,
+  `README.md`; the data one also `data/gen_data.mjs`; the protein and zoom ones `models.json`), the protein and zoom ones
+  `models/` (four `.mol` files and `index.json`, copied from ppicell's); `docs/agents/stories.md`, "The starters' examples".
 - `packages/exposome/` - *Invisible threads*, the chemical exposome (v212, on the Experiments set): `story.json`, `main.js`
   (built), `minis.js`, `icon.png`, `audio/`, `data/` (derived numbers, `targets.bin`, `ppi.bin`, `diseases.bin`,
   `names.json`), `README.md`, and `src/` its sources (`build.mjs`, `c-cut.mjs`, `engine/`, `sets/`, the data generator
