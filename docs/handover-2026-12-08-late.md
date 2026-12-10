@@ -870,3 +870,6 @@ and six example stories, one from each new starter (network, cell, proteins, bod
 has an order (a per-story smoke block fails without a recording). Open for the owner: whether Draw lab and the six stay in
 *Take all stories* and the performance run. Untested in a headset. Still running: the event's laptop tools
 (`wf_c4eece89-776`, plan row EV).
+
+**10:20 (10 December).** The owner: the q3u retest of the saved-hold fix waits for the event tools, so one `fleet watch`
+restart covers both (the q3u closed-tab test and the event tools' first try together).
