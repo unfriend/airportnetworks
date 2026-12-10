@@ -724,3 +724,11 @@ finishes from there, then the three reviews, the fix round and the check. The da
 committed) had put bench mode on for both (their twelve hours had run out); both headsets run the automatic short run after
 v360 first (about 8 minutes from 00:26), then the overlay and the jobs. No push to `dev` until the measurement is done (a push
 restarts the relay and drops the overlay).
+
+**00:50 (10 December).** The data starter on both Quest 3s (row S5, `wf_d6275c0c-738`, 0.48M tokens; headset runs part 59):
+a story from `new.mjs --data` in place of hello (overlay 8f3738f4, cleared at the end), every job at 120 Hz. q3x: played whole
+8.39 ms, 0.84 missed a second, GPU 45 %; explore and the Sources tab 8.33 ms, 0 missed. q3u: whole 8.37 ms, 0.58 missed a
+second, GPU 43 %; the Sources tab 8.34 ms, 0 missed. Single frames only (q3x 40.4 ms in chapter 1, 24.8 ms in chapter 3;
+q3u 29.9 ms at explore's first stretch), the first-stretch family of row M5; the defaults stay. A job opens the Sources tab
+with `{cmd: explore, tab: sources}`; picking a number by hand is untested. The scratch worktree `.claude/worktrees/databench`
+holds nothing to keep.
