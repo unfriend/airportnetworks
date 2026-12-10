@@ -511,11 +511,14 @@ each says so. Name it beside the others to include it (`fleet open <address> all
    **Enter AR**, **Screenshot**, and under **More** **Mirror**, **Reload**, **Reopen** and **Bench page**. **Every action
    asks first.** A refusal or an action that failed on a headset shows a red line under the bars, which stays at the top
    until your next action or **Dismiss**; hover over a cell cut short with ... for the whole of it; under
-   *What was done* each action ends *done* or *FAILED on <names>*. On another site, *AR* is what the page itself says
+   *What was done* each action ends *done* or *FAILED on <names>*, and the line beside the heading follows your last action
+   to its end (*Open on q3a: done.*, or in red *Open FAILED on q3b: <why>*). *Held* says *this laptop* for a headset opened
+   from here. On another site, *AR* is what the page itself says
    (*as the page says*): a **Screenshot** shows it for sure.
 4. A red banner at the top naming *a bench helper that knows no hold set from this computer*: a `fleet watch` started
-   before the tools were updated runs. Stop it (Ctrl+C in its terminal) and start it again, or it may open its bench page
-   over yours.
+   before the tools were updated runs (the banner says why: *no --holds 2*, or *started before these tools were updated*).
+   Stop it (Ctrl+C in its terminal) and start it again, or it may open its bench page over yours. A helper of these tools,
+   by `fleet watch` or by hand, is never named.
 5. Leave it running. Ctrl+C in its terminal stops it; one console per laptop.
 
 **2. The morning (about 5 minutes).**
@@ -533,7 +536,8 @@ each says so. Name it beside the others to include it (`fleet open <address> all
    on the event site: Shared, Start a room) and note its three letters, say `KTV`: **a room must exist first** (the relay
    answers *no such room* to a code it does not have, and the headset leaves it). In the console: *This app: event site*,
    **Room** `KTV`, tick *settings back to the defaults as they join* for a clean start (each headset's settings go back to
-   the defaults once, as it joins), **in AR**, tick **All**, then the bar's **Open**: the question says *into room KTV*.
+   the defaults once, as it joins; a later **Reload** or a new release does not do it again: the word is taken out of the
+   address once the headset is in the room), **in AR**, tick **All**, then the bar's **Open**: the question says *into room KTV*.
    From a terminal instead: `fleet open https://stories.lbi-netmed.com/ all --room KTV --defaults --ar`. Each headset
    reaches the room the way the device that started it did (the same relay, its password entered once on every device:
    *The password, on every device*, above). The room on the laptop relay: the console started with `--site <the laptop
@@ -558,6 +562,7 @@ each says so. Name it beside the others to include it (`fleet open <address> all
    it took, it asks for that headset at once (a typing slip): type it again, or Enter alone to join it by hand. Where the
    typing would show (Git Bash's own window, an editor's terminal), the question says so: then give the password as the
    first line of a file, `--password-file <file>`, or in the environment, `FLEET_WIFI_PASSWORD` (never asked, never shown).
+   Without `--ssid` (or with `--security open`) no password is used: setup says so if you gave one.
 5. It sets the day's settings, switches adb to Wi-Fi, opens the site, and says what is left by hand once per headset (the
    WebXR flag, the first AR question, Space Setup, Take all stories). Write the name on tape on the strap.
 6. Unplug, plug in the next. Enter alone ends it with a table (any row *NOT over Wi-Fi*: the laptop is on another network).
@@ -570,8 +575,9 @@ each says so. Name it beside the others to include it (`fleet open <address> all
   **a button saying AR**: *Enter AR*, *Start AR*, *View in AR*, *Enter MR*, a button reading just *AR*, else **the one**
   button of at most five words with *AR* in capitals in it (*AR View*, *Show in AR*). **Never pressed:** a link, or a button
   inside a link (it would leave the page); a button saying stop, exit, close or off; *Learn about AR*, *AR tutorial*, *AR
-  glasses shop* and the like; a bare *AR* that switches the page to Arabic (one with *EN*, *DE* beside it, or in a language
-  menu); anything inside an embedded frame (the line then names the frame's address: open that address itself). If two
+  glasses shop* and the like; a button that takes something away (*Remove AR*, *Cancel AR*, *Reset AR*, *Delete AR
+  model*, *Hide*, *Share*, *Download* ...); a bare *AR* that switches the page to Arabic (one with *EN*, *DE* beside it, or in
+  a language menu); anything inside an embedded frame (the line then names the frame's address: open that address itself). If two
   buttons both say AR, or wwiznet's says something else, type its words in **Press (button text)** on the first headset and
   check it there before the others. A button that leaves the page when pressed is said (*the press left the page*).
 - **Enter AR** presses the AR button on the page a headset already shows (someone opened it by hand, or AR was left).
@@ -590,7 +596,8 @@ each says so. Name it beside the others to include it (`fleet open <address> all
   apart.
 - **This app from the laptop comes up with bench mode off**, also on a bench headset whose bench mode was kept (the address
   gets `#bench=off`, the kept switch is forgotten, so a reload keeps it off), and *Enter AR* is pressed. **Bench page**
-  puts bench mode back on.
+  puts bench mode back on, and so does an **Open** of an address that says `bench=on` (or `bench=1`, or a bare `bench`):
+  it is the bench page, opened without a hold (leave **Press** empty for it).
 - **Reopen** in AR presses the same button again when the last Open named one with **Press**, and goes back into the room the
   last Open asked for (the question says *into room KTV*).
 - **Into a room** (this app only): the Open bar's **Room** box and its tick, or `--room KTV [--defaults]` from a terminal

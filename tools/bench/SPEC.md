@@ -4575,14 +4575,18 @@ not take every page's load at once. Per headset (`openOn`, the console's own too
    named as such. *(EV look, the owner's five-minute check of 10 December: on a bench headset the test site came back as the
    bench page, whose bar covered Enter AR, FAILED three times; hold-lock hold-2, owners-day ow-2)* An open of this app that is
    not the bench page says `bench=off` in its `#` (`benchOff`; not on the event site, where bench mode never runs, and not
-   when the address names a `bench=` word itself): bench mode off at this load, no bar, the room joined; once the page is up
+   when the address says `bench=off` itself): bench mode off at this load, no bar, the room joined; once the page is up
    the bench mode kept in its storage for this site is forgotten (`EXPR_BENCHFORGET`, what the page's own switch-off does),
    said (*bench mode was kept on this headset for this site (from the bench): off at this load and forgotten, so a reload
    keeps it off (Bench page puts it back)*); a page that did not take the word (an older release) is said, its bar named.
    The app's `HOST` is a `const` at the top of `index.html`, no property of `window`: `EXPR_LU`, Re-align and the rest read
    it as `typeof HOST` first (`HOST_JS`; before, they saw nothing on a headset). The bench page is `--bench-site`'s (the test
    site by default), never `--site`'s *(owners-day ow-1)*; `--site` and `--bench-site` are checked as any address
-   *(console-lockdown sec-4)*.
+   *(console-lockdown sec-4)*. *(review of the second fix round)* The bench words as the page reads them (`benchWord`; bench.js
+   and `index.html`: any `bench` word but `bench=off` turns bench mode on): `bench=on`, `bench=1` and a bare `bench` are the
+   bench page (`isBenchAddr`; the console's Open, Room box and Reopen, and the tab the line-up reads, `roomFirst`, alike); an
+   address of this app opened as the app with one of them (a room's address, `fleet open <url>` as passed on) has it replaced
+   by `bench=off` (`benchOff`).
 6. With `--ar`: already in a session (this app by `EXPR_LU`, another page by the hook) is said and left; else the button
    (`FIND_AR`, up to 20 s for a page that draws it late), pressed by `pressPoint` and three `Input.dispatchMouseEvent`s (a real
    input event) unless something else is on top at its centre *(review)*, and the session seen within 15 s: this app by
@@ -4594,7 +4598,11 @@ not take every page's load at once. Per headset (`openOn`, the console's own too
    *(EV look, ar-press pw-9)* A refusal for want of a person's gesture (`SecurityError` or `NotAllowedError`) is tried once
    more before it is said: the element picked clicked by a script that DevTools runs as a person's gesture
    (`Runtime.evaluate` with `userGesture`, `EXPR_PICKCLICK`), said (*refused (...): pressed once more, as a person's
-   gesture*), the earlier refusal then left aside; a second refusal says *(..., a second press too)*. Whether a Quest counts
+   gesture*), the earlier refusal then left aside; a second refusal says *(..., a second press too)*; *(review of the second
+   fix round)* a second press that asks for nothing new within 12 s says so (*the page asked for immersive-ar and was refused
+   (SecurityError ...); pressed once more as a person's gesture, it asked for nothing new in 12 s: the press did not count as a
+   person's. Press it on the headset, or try again.*), before the endings for a question on the headset or a button that asks
+   for no session (stand-in `xr=denyonly`). Whether a Quest counts
    either press, a device shows. Another site's session is said as the page's own record (*in AR (as the page's own record
    says; fleet shot <name> shows it for sure)*: console-lockdown sec-11). *(owners-day ow-4)* The proximity override held
    by the open is said once at the end (*The proximity override is held on q3a, q3b: they stay awake when put down
@@ -4603,7 +4611,12 @@ not take every page's load at once. Per headset (`openOn`, the console's own too
    under `Symbol.for('fleet.pick')`): gone, moved or covered since, nothing is pressed *(look, pw-6)*. A press whose button
    leaves the page (a form, an address set by its script, a link around it) is seen (`Page.frameNavigated` of the main frame)
    and said, the row naming where the headset is now: *the press left the page: it shows <host/path> now, not an AR start*
-   (exit 4) *(look, pw-3)*.
+   (exit 4) *(look, pw-3)*; only a navigation seen is a leave. *(review of the second fix round, device-only)* DevTools'
+   connection closing after the press with no navigation seen (a browser may drop it as a session starts) is no leave: the
+   page is looked for again by its address (twice at most), attached again and read on (*DevTools lost the page after the
+   press; found it again (<host/path>) and read on.*); not found, *DevTools lost the page after the press and did not find
+   it again[: the headset shows <host/path> now]: whether it is in AR is not known ... Look (fleet shot <name>).* (exit 4).
+   Whether a Quest drops it at all, only a device shows (the test drops the stand-in's DevTools connection by hand, `&slowxr`).
 
 The button (`FIND_AR`, objection 3; the owner's rule "any button saying AR", never a link, rewritten by the look of 10
 December, 42.9). **What is pressed:**
@@ -4622,13 +4635,15 @@ December, 42.9). **What is pressed:**
      language switch (below);
   3. *(look, ow-5)* when neither is there, **the one** button of at most five words with **AR** or **MR** in capitals as a
      word, or *mixed reality*, *augmented reality* or *passthrough*, in it (*AR View*, *Show in AR*, *See it in AR*, *Enter
-     immersive AR*); two or more such buttons: none pressed, both listed;
+     immersive AR*); two or more such buttons: none pressed, both listed; never one that takes something away or turns it
+     off (below);
 
   then A-Frame's button; ties by document order.
 - With `--press '<text>'`, tried instead and alone: the whole text equal (any case), else the words that begin it followed
   by a sign or the end of a word, the rest saying no stop or help word (so `--press AR` never presses *AR tutorial* or *AR
-  off*) *(look, pw-4)*; buttons before a language switch before links, among the equal ones and then among the leading ones
-  *(look, pw-4)*.
+  off*, nor a take-away word: *AR reset*) *(look, pw-4)*; buttons before a language switch before links, over both groups:
+  the rank first, then the words equal before leading, then document order (*(review of the second fix round)*: a link *AR*
+  never wins over a button *AR experience*) *(look, pw-4)*.
 
 **What is never pressed:**
 
@@ -4641,7 +4656,11 @@ December, 42.9). **What is pressed:**
   available, not allowed); in rule 3 also one with a help, learning, shopping or settings word (*learn*, *about*, *tutorial*,
   *guide*, *help*, *info*, *how*, *what*, *why*, *faq*, *filters*, *glasses*, *shop*, *buy*, *store*, *price*, *more*, *read*,
   *watch*, *video*, *settings*, *language*, *disable*): so *Learn about AR*, *Try AR filters*, *Start AR tutorial*, *Go to AR
-  glasses shop*, *AR off* are only listed under *Also saw*.
+  glasses shop*, *AR off* are only listed under *Also saw*. *(review of the second fix round)* In every rule, and after a
+  `--press` match, a word that takes something away or turns it off (`NOPE`: *cancel*, *hide*, *remove*, *reset*, *delete*,
+  *dismiss*, *clear*, *undo*, *disable(d)*, *deactivate*, *unload*, *uninstall*, *turn off*, *switch off*, *share*,
+  *download*, *report*): a lone *Remove AR*, *Cancel AR* or *Delete AR model* is never pressed. Kept apart from the stop words,
+  which also tell a page now in AR by its stop button.
 - A **language switch** saying a bare *AR* (Arabic) *(look, pw-2)*: `lang` or `hreflang` on it or on a box within three
   levels around it; an `id`, `class` or `aria-label` around it saying *lang*, *locale*, *i18n* or *translat*; or another button
   or link beside it (within two levels) whose words are a language code (*EN*, *DE*, *fr-CH* ...) or a language's own name
@@ -4673,13 +4692,20 @@ that, or could be done by giving an url?")*: both. `--room XYZ` takes three lett
 a room's code (`roomCode`, `/^[A-Z]{3}$/`, else *A room code is three letters, A to Z (such as ABC): "XY1" is not one.*), and
 `roomAddr` puts `s=XYZ` first in the address's `#`, keeps its other words in their order (`relay=...`, `dev=on` ...) and drops
 an older `s=` or `fresh`; `--defaults` adds `fresh` (shared.js, v328: each headset's settings back to the defaults once, as it
-joins that room; not `--fresh`, which force-stops Quest Browser). Only for this app's addresses (`ourApp`: the event site,
+joins that room; not `--fresh`, which force-stops Quest Browser). *(review of the second fix round)* shared.js reads `fresh`
+at every load of the page, so once the join is seen fleet open takes it out of the tab's address (`EXPR_FRESHDROP`,
+`history.replaceState`), said (*its settings went back to the defaults as it joined; &fresh taken out of its address now, so
+a reload does not do it again.*): a later reload (Reload, a new release, a service-worker reload) never resets again. The app
+itself also writes the room's own address at the join (`HOST.setUrl` with the room's `#s=XYZ...`, which carries no `fresh`);
+the stand-in page does not, so the test sees fleet open's own. Only for this app's addresses (`ourApp`: the event site,
 the test site, `--site`, `--bench-site`): another site is refused (*A room is for this app's addresses (...): <host/path> is
 another site, whose rooms these tools do not know. Nothing was opened.*), as are the bench page (bench mode holds the
 address's room back) and `--defaults` without a room. An address of this app that names `s=XYZ` itself is checked the same
 way without `--room`. Every headset ends on the same address, `#s=XYZ` (with `&relay=...` when the address names the room's
 relay), so a reload stays in the room. These tools make no room: it must exist first (started on one device, Shared, Start a
-room; a headset that kept a copy of it brings it back by itself, shared.js `revive`). After the page is up and before AR,
+room; a headset that kept a copy of it brings it back by itself, shared.js `revive`). A page that is not this app's (a
+redirect, another site's error page) is said at once, before the AR step (*not this app's page (<host/path> "<title>"): no
+room joined, nothing pressed.*, exit 4) *(review of the second fix round)*. After the page is up and before AR,
 up to 15 s, `EXPR_LU` (now with `end`, the room's `endWhy`, and `last`, `joins().code`): in room XYZ, said when it joined
 only then (*in room XYZ (connected)*); else, each exit 4 and nothing pressed: the relay's password asked for (*waits for the
 relay's password before it joins room XYZ: enter it once on the headset (its box may cover Enter AR)*); bench mode on (*bench
@@ -4687,7 +4713,7 @@ mode holds room XYZ back*); another room (*in room ABC, not XYZ*); the relay's *
 shared.js leaves it, `endWhy` *no room*: *there is no room XYZ on its relay (the relay said no such room; the page left it): a
 room must exist first. Start it on one device (Shared, Start a room) and use its code, then open again.*); none after 15 s,
 with its connection. The question on a terminal adds *, into room XYZ* (and *each one's settings back to the defaults as it
-joins*); the table a column *room XYZ* (*yes*, *NO*, *NO (ABC)*), then *In room XYZ: <names>. Each ends on the address
+joins*; the console's says *once, as it joins; a reload later does not do it again*); the table a column *room XYZ* (*yes*, *NO*, *NO (ABC)*), then *In room XYZ: <names>. Each ends on the address
 #s=XYZ (and its relay, if one is named): a reload stays in the room.*; `--json` a row's `room`. Leaving the room: the bench
 page (`--bench`, the console's **Bench page**), or an open of an address without one. Round `rooms`: the stand-in page's
 room `NOR` is the relay's no such room, `#needpw` its password.
@@ -4738,10 +4764,17 @@ its start and every minute: its terminal once, the page's banner and each Open's
 process list (`ps -A -o pid=,etime=,args=`, PowerShell's `Win32_Process` on Windows) for `adb.mjs watch` processes without
 the marker `fleet watch` now starts each helper with, `--holds 2` (a helper started by `fleet watch` with `--name` and no
 marker, or one by hand started before `fleet.mjs` or `adb.mjs` was last changed) *(EV look, hold-lock hold-1, hold-9,
-owners-day ow-10)*; a process list that cannot be read is said too. Each is said: *A bench helper started before these tools were
-updated runs (pid N, since HH:MM): it knows no hold set from this computer, so it may open its bench page over this one, or
-press its Enter. Stop fleet watch (Ctrl+C) and start it again.* With no helper running: *no helper runs for it: the bench page waits
-for Enter (fleet watch, or add --ar)* after `--bench`.
+owners-day ow-10)*; a process list that cannot be read is said too. *(review of the second fix round)* A helper of these tools
+also leaves its own word as it starts, `helpers/<pid>.json` beside `adb.json` (`{ pid, at, holds: 2 }`, 0600 in a 0700
+folder, removed as it stops; `adb.mjs watch`'s `helperMark`), trusted only for a process that started at most 5 s before it
+was written and less than 10 minutes before (a pid used again by a later process is not); a helper with either the marker or
+its word is never said, whether `fleet watch` started it or a person by hand, and whatever file a `git pull` touched since;
+words left by a helper that ended without removing them, 10 minutes old and their pid no helper now, are removed. Each one
+said names why: *A bench helper that knows no hold set from this computer runs (pid N, since HH:MM, started by fleet watch
+from before these tools were updated: no --holds 2): it may open its bench page over a page opened from here, or press its
+Enter. Stop fleet watch (Ctrl+C) and start it again.*, or for one started by hand before the tools changed *(..., started
+before these tools were updated): ... Stop it (Ctrl+C in its terminal) and start it again.* With no helper running: *no
+helper runs for it: the bench page waits for Enter (fleet watch, or add --ar)* after `--bench`.
 
 **42.3 `fleet setup`.** `fleet setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix]
 [--port <n>] [--password-file <file>]`: one headset after another on the cable, each about 20 s, until Enter alone.
@@ -4751,7 +4784,11 @@ while nothing is asked (a stray Enter during a headset's 20 s no longer ends the
 Ctrl+C at the hidden question. Where the input is not a terminal (Git Bash's mintty, an editor's terminal) the typing would
 show: the question says so and names `--password-file <file>` (its first line, the file read once and left as it is) and
 `FLEET_WIFI_PASSWORD` (taken out of the environment at once), either never asked, never shown and scrubbed as a typed one;
-an empty or wrong-length one is refused before adb is asked anything. The password is 8 to 63 bytes (counted in bytes, not
+an empty or wrong-length one is refused before adb is asked anything. *(review of the second fix round)* Given where no
+password is used, without `--ssid` or with `--security open`, it is said (*The password given (FLEET_WIFI_PASSWORD) is not
+used: without --ssid <venue> this setup joins no Wi-Fi (it only reads the network each headset is on).*, or *"<ssid>" is
+open (--security open)*), never read or sent, and the variable leaves this process's environment all the same, so adb and
+every other process it starts never inherit it. The password is 8 to 63 bytes (counted in bytes, not
 characters); a 64-digit hex key is said not taken (Android's command reads it as a passphrase); it is scrubbed in each form
 it is sent in (as typed and sh-quoted); a headset it did not join in 30 s asks again at once for that headset (the last
 one too). The network's name is counted in bytes (at most 32) and compared after Unicode's normal form, or from the hex
@@ -4878,7 +4915,12 @@ url, ar, press, fresh, room, defaults }`: 202 `{ id }`, 409 `{ busy: [{ name, wh
 started), 400 for a bad name, address, text or mirror of several. The actions are fleet's own: open `openOn`; enter `openOn`
 with `stay` (no address: the tab shown kept and its button pressed); reopen `openOn` `--fresh --force` at the tab's address
 (else the last opened, else `--site`), with `--ar` only when the headset shows AR now, and the bench page as `--bench` (no
-hold, its own Enter) *(review: always in AR before)*, said first (*reopened in 2D (it was not seen in AR)*); bench `openOn` `--bench`; shot `devshot`, kept in memory only and lost when
+hold, its own Enter) *(review: always in AR before)*; *(review of the second fix round, hold-lock hold-12)* an Open of the
+bench page's address (`isBenchAddr`: `bench=on`, `bench=1`, a bare `bench`) is the bench page as `fleet open` tells it,
+opened at the bench address (`benchAddr(--bench-site)`), no hold, its own Enter in AR, the terminal's line marked *(the bench
+page)*, and Press with it refused (400, *Press is not for the bench page: in AR its own Enter is pressed. Empty the Press
+box, or use Bench page.*); the page's question says *Open the bench page (<address>, bench mode on) on ... and end the hold
+from this computer (the bench helper takes it back)?* and sends no Press; said first (*reopened in 2D (it was not seen in AR)*); bench `openOn` `--bench`; shot `devshot`, kept in memory only and lost when
 the console stops (`GET api/shot/<name>`; *Clear*, `POST api/clearshot`); mirror `mirrorOn` (42.6); reload `Page.reload` on
 the tab shown. Several headsets one after another 2 s apart (open, enter, reopen, bench). Each headset's action ends ok or
 not (`openOn`'s code, the screenshot's or mirror's error, the reload, not reached): a failed one goes into the entry's
@@ -4899,8 +4941,8 @@ the Open bar (presets, *Type an address*, *in AR*, *Press (button text, optional
 their own path) the Open bar shows **Room** (three letters) and the tick *settings back to the defaults as they join*; for
 another site or the bench page neither. The page checks the code as shared.js does (`/^[A-Z]{3}$/` after upper-casing:
 *A room is three letters, A to Z (such as ABC): nothing was opened.*) and the tick only with a room; the question says *Open
-on q3a, q3b (2 headsets), into room QRS?* and *, into room QRS (each one's settings back to the defaults as it joins)? ... The
-room must be started already (on one device: Shared, Start a room).*; the server checks again (`room` only with *open*, only
+on q3a, q3b (2 headsets), into room QRS?* and *, into room QRS (each one's settings back to the defaults once, as it joins; a
+reload later does not do it again)? ... The room must be started already (on one device: Shared, Start a room).*; the server checks again (`room` only with *open*, only
 for this app's addresses and never the bench page, `defaults` true or false and only with a room: else 400), opens
 `roomAddr`'s address and checks the room before AR as `fleet open --room` does. Each headset keeps the room asked for
 (`roomAsked`, the last Open from here; **Bench page** clears it; **Reopen** opens the page again into it, said in its
@@ -4930,6 +4972,18 @@ not pale blue, and *None ticked: tick a headset, or use a row's own buttons* bes
 ticks; the refusal words *type a whole address (https://... or http://...)*; a row not reached greys its readings, not its
 reason.
 
+*(review of the second fix round, and the look after it)*: the last action's word follows the action to its end: *Open on
+q3a: running (its lines are under What was done).*, then *Open on q3a: done.*, or in red *Open FAILED on q3b (done on the
+others): <its reason's first words, at most 120 characters>* (the entry's `id` from the 202; another window's actions leave
+it alone). Held says *this laptop* (was *from here*) or *bench off*, with its time. A reason no longer cut to a stub: the
+awake, AR, room and page cells' second line wraps at spaces to two lines (a row not reached, its reason in the page cell, to
+four), and the cut widens with the window (about 21 characters in the page cell at 1280 px, a quarter of every pixel past
+1280 more; the others 14 and an eighth), so at 1920 *LOST: reconnecting, lined up* and a page's host and path show whole.
+At 1280 px the table stays inside its frame with *this laptop* in Held (cells 3 px apart, the Do buttons a little smaller);
+a screenshot brought into view is a figure at most 260 px or 36 % of the window high and is scrolled to again once its
+picture has loaded, so at 1280x800 it shows whole under the table (seen in the look's pictures, not measured on the
+owner's laptop).
+
 **42.6 `fleet mirror`.** `fleet mirror <name> [--eye left|right|both] [--angle <deg>] [--scrcpy <path>]`: one headset's eye
 in a window of its own. scrcpy found by `--scrcpy`, else the PATH (a `.mjs` stand-in run with Node), `--version` first:
 missing, exit 1 with the install lines (macOS `brew install scrcpy`; Windows `winget install --exact Genymobile.scrcpy` or the
@@ -4937,7 +4991,11 @@ release zip on PATH; Linux the release or `snap install scrcpy`, distribution pa
 a warning (4.0 fixed mirroring a Quest: a black screen or flicker since about Horizon OS v74). Started detached (its exit not
 awaited; one that ends within 2 s: its words, exit 4), its output in `mirror/<name>.log` beside `adb.json` (*(EV look)* a folder
 of this user's alone, 0700, the file 0600, never written through a link; its pid in `mirror/<name>.pid`: a second Mirror of a
-headset whose window still runs is said, *already mirrored ... close that window first*, exit 4, nothing started):
+headset whose window still runs is said, *already mirrored ... close that window first*, exit 4, nothing started; *(review
+of the second fix round)* the window counts as running only while that pid is a scrcpy started when the file was written
+(`procOf`: `ps -o etime=,args= -p`, PowerShell's `Win32_Process` on Windows; a start more than 60 s off is a pid used again),
+a process list that cannot be read keeping the old answer; the file is removed when the pid is gone or another program's,
+and when scrcpy ends within its first 2 s):
 `scrcpy -s <addr> --window-title <name> [--crop W/2:H:X:0] [--angle <deg>] --no-audio --no-control --max-fps 24
 --video-bit-rate 8M --max-size 1024 --video-buffer 200` with `ADB` set to fleet's own adb (scrcpy's bundled adb of another
 version would restart the server and drop every wireless connection and forward). The crop: `wm size`'s width halved (the
@@ -5042,3 +5100,29 @@ The console's look (its eleven points): 42.5, *(EV look, the eleven points)*. Wh
 whether a Quest counts the press (or the second one) as a person's gesture; the first-AR question and the boundary;
 whether a Quest 2 offers AR on another site; a room's line-up after an open from the laptop; the relay's ghost after a
 force-stop; the cost of the console's reading and of a mirror on a worn headset.
+
+**42.10 The review of the second fix round (10 December 2026).** A review of the look's fix round (42.9) found 16 more: 2
+medium, 14 low; each taken, the low ones too, but one left (the code marks each place with *(EV review of the second fix
+round)*; the tests are the rounds named):
+
+| Finding | Ended |
+| --- | --- |
+| medium: rule 3 (the one button saying AR) pressed a lone *Remove AR*, *Cancel AR*, *Hide AR*, *Reset AR*, *Dismiss AR*, *Delete AR model* | fixed: the take-away words (`NOPE`), in every rule and after a `--press` match, kept apart from the stop words (42.1; `arfind`) |
+| medium: `--defaults` left `&fresh` in the address, so a reload reset the settings again | fixed: taken out of the tab's address once the join is seen, said (42.1, *Rooms*; `rooms`); the claim holds only for the stand-in and a page that never writes its room's address: the app writes `#s=XYZ...` without `fresh` at the join (`HOST.setUrl`), so this is a second guard; the console's question says *once* |
+| low: the console's Open of a bench address went as the app (a laptop hold, the app's Enter AR) | fixed: the bench page, as `fleet open` (42.5; `rooms`) |
+| low: refused, pressed once more, and that press asked for nothing: the refusal lost | fixed: said before the other endings (42.1 step 6; `fleetopen`, stand-in `xr=denyonly`) |
+| low: a mirror's pid used again by another program blocked Mirror for 24 h | fixed: the pid must be a scrcpy started when the file was written; the file removed otherwise and when scrcpy ends at once (42.6; `mirror`) |
+| low: the console's lock needs a hard link (FAT, exFAT, some synced folders) | fixed: any link error but EEXIST falls back to creating the lock whole in place with `wx` (`cfglock`) |
+| low: tables and plain lines printed page and relay words uncleaned | fixed: every table cell and every plain line through `clean` (`printLine`, `table`); the JSON stays as it is |
+| low: DevTools' connection closing after the press called a leave | fixed: only a seen navigation is a leave; the page found again and read on (42.1 step 6; `fleetopen`, the stand-in's connection dropped); whether a Quest drops it, only a device shows |
+| low: `--password-file` and `FLEET_WIFI_PASSWORD` silently unused without `--ssid` or for an open network | fixed: said, never read or sent, the variable out of the environment all the same (42.3; `setup`) |
+| low: `--press` let a link with the words equal win over a button leading with them | fixed: the rank first over both groups (42.1; `arfind`) |
+| low: `isBenchAddr` and `benchOff` knew only `bench=on` | fixed: any bench word but `bench=off` (`benchWord`), the console's Room box and Reopen too (42.1 step 5; `arfind`) |
+| low: the last action's word stayed on *started* | fixed: done, or FAILED with its reason, in red (42.5; `console2`) |
+| low: the Do column over the frame at 1280, cells cut at 18 to 20 characters at 1920, the screenshot below the fold | fixed: 42.5's last paragraph; seen in the look's pictures at 1280x800 and 1920x1080 |
+| low: a helper by hand with `--name` called old; a `git pull` makes every one old for good | fixed: a helper's own word as it starts (`helpers/<pid>.json`), the line naming why (42.2; `console`); no silence switch needed |
+| low: hold-8, the bench's `status` and the cloud's rule still point at `send open` for a headset held from the laptop | left: the relay (its ask's `held` takes only `1`), `bench.mjs`'s status text and CLAUDE.md are not these tools': the main conversation adds the CLAUDE.md line (never `bench.mjs send open --to adb` for a headset whose status says held while a page opened from the laptop may be on show) and the status text, or the relay carries `held=laptop`; 42.2 and the runbook say it meanwhile |
+| low: a room asked for on a page that is not this app's said nothing until *no button saying AR* | fixed: said at once, nothing pressed (42.1, *Rooms*; `rooms`) |
+
+What only a headset settles, beside 42.9's: whether Quest Browser drops DevTools as a session starts, and whether the page
+is then found again.

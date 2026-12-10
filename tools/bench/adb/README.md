@@ -169,7 +169,9 @@ five-minute check before the day is `docs/event-fleet-check.md`. Written and tes
 stand-in pages, a stand-in scrcpy): nothing here was tried on a real headset when written.
 
 **After updating these tools, restart `fleet watch`** (Ctrl+C, then start it again): a helper started before knows no hold
-set from this computer, and would open its bench page over a page you opened. `fleet open` says so when it sees one.
+set from this computer, and would open its bench page over a page you opened. `fleet open` says so when it sees one (and
+why); a helper of these tools leaves its own word as it starts (`helpers/<pid>.json` beside `adb.json`, removed as it
+stops), so one started by hand is not taken for an old one.
 
 | `fleet` command | Does |
 | --- | --- |
@@ -609,29 +611,34 @@ adb, or as the id the relay's list gives (by the helper's name, or the one heads
 page whose AR button, WebXR answer and timing a query sets) and a stand-in scrcpy (`shim/scrcpy.mjs`): `fleetopen` (an
 address on all, in place and in AR by a trusted press; the button rules: links, *Learn about AR*, stop and VR words, *Try AR
 filters* and *Start AR tutorial* never pressed, *Enter AR mode* pressed, a cookie banner's link over the button not pressed,
-a late button, `--press`; the session seen, refused, never answered, in VR; `--fresh`, a `#` change reloaded, an asleep
+a late button, `--press`; the session seen, refused, never answered, in VR, refused and the second press asking nothing
+(`xr=denyonly`), DevTools' connection dropped after the press and the page found again (`&slowxr`); `--fresh`, a `#` change reloaded, an asleep
 headset woken first, a busy bench page skipped, `--bench`, `--json`, `--stagger`, a helper from before the update said; the
 hold put back after an open that opened nothing, kept and said after one that failed later); `hold` (a
 laptop hold taken by a running helper, no reopen and no Enter, released when removed, an `open` job ending it, a helper
 started with one); `setup` (scripted answers: two on the cable named, the venue's network joined with the password asked
 once and found in no output, command line, `adb.json` or state; an Android 10 headset and one that refuses: by hand; a bad
 name asked again; an unauthorised one waited for; a known one renamed, and a rename whose add fails keeping the old name; a
-wrong password asked again at the next headset; the input ending at a question); `ready` (each cell's colour in words,
+wrong password asked again at the next headset; the input ending at a question; a password given where none is used,
+said); `ready` (each cell's colour in words,
 `--fix --json` all green, an older page red, a headset down); `mirror` (each eye's crop and angle, a Quest 2's, both eyes, a
-screen that reads as one eye shown whole, a first frame of another shape said, scrcpy missing, old or ending at once);
+screen that reads as one eye shown whole, a first frame of another shape said, scrcpy missing, old or ending at once, a
+kept pid that is now another program's);
 `tty` (setup's questions on a real pseudo-terminal: no history, nothing echoed when typed ahead, Ctrl+C at the hidden
 question; the Wi-Fi password from a file or the environment is in `setup`), `password` (the relay's password in no output,
 adb command or address), `arfind` (the AR button's rules page by page: links,
-language switches, faded boxes, shadow roots, frames, `--press`), `console` (the token traded for a cookie, 404, 421, 403, 415, 400, the headers, the state, a headset that drops off keeping
+language switches, faded boxes, shadow roots, frames, `--press`, take-away words such as *Remove AR*, the bench words
+`bench=1` and a bare `bench`), `console` (the token traded for a cookie, 404, 421, 403, 415, 400, the headers, the state, a headset that drops off keeping
 none of its readings and an action on it FAILED, presets in `console.json`, a second console refused, Ctrl+C removing the
-lock, the token in one line only), `console2` (the page in a browser: Open from a row asked first and done in AR on that
+lock, the token in one line only, a helper that left its own word as it started not said), `console2` (the page in a browser: Open from a row asked first and done in AR on that
 headset alone, two actions at once refused with 409, a screenshot shown, the bar's buttons off with nothing ticked, Enter AR
 from the bar on a page opened by hand, Mirror's arguments, a page loaded before the console *watched since*, Reopen asked per
-headset and done in 2D, NOT REACHED and a FAILED action in red), `rooms` (`--room` refused for another site, a code not of
-letters, `--defaults` alone and the bench page; four headsets into one room with `--defaults`, the other `#` words kept; the
-relay's no such room, its password and a page held in bench mode each said before AR with nothing pressed; the console's API
-refusing a room where it does not belong; the page's Room box for this app's addresses alone, a bad code said before
+headset and done in 2D, NOT REACHED and a FAILED action in red, the last action's line following it to FAILED), `rooms` (`--room` refused for another site, a code not of
+letters, `--defaults` alone and the bench page; four headsets into one room with `--defaults`, the other `#` words kept,
+`fresh` taken out of each address once joined; a page that is not this app's said at once; the relay's no such room, its password and a page held in bench mode each said before AR with nothing pressed; the console's API
+refusing a room where it does not belong; its Open of a bench address the bench page, with Press refused; the page's Room box for this app's addresses alone, a bad code said before
 asking, the question naming the room, both rows *lined up* in green, **NOT in NOR** with *no such room*, Reopen's question
 naming the room) and `cfglock` (nine processes writing `adb.json` at once
-losing nothing, a dead writer's lock taken over by two at once, a lock kept fresh: nothing written, said).
+losing nothing, a dead writer's lock taken over by two at once, a lock kept fresh: nothing written, said; the console's lock
+where no hard link can be made).
 Everything only the Quest or a phone can show stays untested.

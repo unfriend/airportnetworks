@@ -41,8 +41,8 @@ on. The bar's buttons stay grey until a row is ticked. A headset that is off sho
 1. In the console: the list beside *Open* on *This app: test site*, **in AR** ticked.
 2. On q3x's row: **Open**. The question names q3x and the address: **Open**.
 
-*Expect:* within about 30 seconds q3x's row shows the test site's address and **AR**, and within 10 seconds more *from this
-computer* under *Held*; under *What was done*, a line *bench mode was kept on this headset for this site (from the bench):
+*Expect:* within about 30 seconds q3x's row shows the test site's address and **AR**, and within 10 seconds more *this
+laptop* under *Held*; the line beside the heading ends *Open on q3x: done.*; under *What was done*, a line *bench mode was kept on this headset for this site (from the bench):
 off at this load and forgotten* (q3x is a bench headset: the page comes up with bench mode off; this was the check that
 failed on 10 December, *covered by div#benchBar*), *pressed Enter AR*, a line ending *in AR*, *The proximity override is
 held on q3x ...*, and the action ending *done*. The first AR on a site asks a question on the headset: the action then ends
@@ -107,13 +107,14 @@ Keep the console open for step 7.
    defaults as they join* appear beside it (they do not for another site). Type `KTV` (any case), tick *settings back to
    the defaults*, **in AR** ticked.
 3. Tick q3x and q2s, then the bar's **Open**. The question says *Open on q3x, q2s (2 headsets), into room KTV?* and *each
-   one's settings back to the defaults as it joins*: **Open**.
+   one's settings back to the defaults once, as it joins; a reload later does not do it again*: **Open**.
 
 *Expect:* within about 30 seconds both rows' *Shared room* shows **KTV**, with *lined up* in green, or *lining up* (amber:
 put the headset on and look at the floor), or *not in AR yet* under it; under *What was done* each says *pressed Enter AR*
 and *in AR, room KTV (...)*. In each headset: the app in AR, in room KTV (the menu's **Circles** tab names it), the
 settings back to the defaults (labels, cards and the rest as on a new headset); on the laptop's page both appear in the
-room. Each row's page is `stories.lbi-netmed.com/`; its whole address (the cell's tooltip) ends `#s=KTV`. Tell the
+room. Each row's page is `stories.lbi-netmed.com/`; its whole address (the cell's tooltip) ends `#s=KTV` (no `fresh` in
+it: a **Reload** of the row afterwards keeps the headset's settings as they are now). Tell the
 developer if a row shows **NOT in KTV** in red: the words under it say why (*no such room*: the room was not started, or a
 typo: the red line says *a room must exist first*; *in ABC*: another room). A relay with a password that a headset has
 not had yet: its password box may cover Enter AR, and the line says *waits for the relay's password*: enter it on that
