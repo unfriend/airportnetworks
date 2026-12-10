@@ -46,6 +46,11 @@ const stamp = () => new Date().toTimeString().slice(0, 8);
 const say = (m) => console.log(scrub('[' + stamp() + '] ' + m)), warn = (m) => console.error(scrub('[' + stamp() + '] ' + m));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const first = (r) => (String(r.err || '').trim() || String(r.out || '').trim()).split(/\r?\n/)[0] || 'no answer';
+// (EV review) a sentence's end: a full stop unless it ends in one, a question or an exclamation mark already
+export const ended = (t) => (/[.?!]$/.test(String(t).trim()) ? String(t).trim() : String(t).trim() + '.');
+// (EV review) why a headset is not reached, for the page: adb's own words (in brackets with a colon or a quote) and the address
+// and port left out (the terminal keeps them)
+export const pageWhy = (t) => ended(String(t || 'not reached').replace(/\s*\([^()]*[:'][^()]*\)/g, '').replace(/^\d{1,3}(\.\d{1,3}){3}:\d+ /, 'it ').replace(/ at \d{1,3}(\.\d{1,3}){3}:\d+/g, ''));
 
 // ---------- the lock and the presets, beside adb.json ----------
 const LOCK = () => path.join(path.dirname(configFile()), 'console.lock');
@@ -104,11 +109,14 @@ const log = [];
 const appUrl = (u) => { try { const o = new URL(u).origin; return BUILT_IN.concat([{ url: F.site }]).some((p) => new URL(p.url).origin === o); } catch { return false; } };
 function hOf(name) {
   let h = H.get(name);
-  if (!h) { h = { name, d: null, why: 'not looked for yet', looked: 0, fw: fwdScope(), cdp: null, cdpId: '', tabIds: '', tabId: '', page: null, pageWhy: '', xr: '', lu: null, bat: null, awake: '', care: null, careAt: 0, frontAt: 0, shot: null, busy: null, seen: 0 }; H.set(name, h); }
+  if (!h) { h = { name, d: null, why: 'not looked for yet', looked: 0, fw: fwdScope(), cdp: null, cdpId: '', tabIds: '', tabId: '', page: null, pageWhy: '', xr: '', xrHidden: false, late: null, lu: null, bat: null, awake: '', care: null, careAt: 0, frontAt: 0, shot: null, busy: null, seen: 0 }; H.set(name, h); }
   return h;
 }
 function closeCdp(h) { if (h.cdp) { try { h.cdp.close(); } catch {} } h.cdp = null; h.cdpId = ''; }
-function lost(h, why) { h.d = null; h.why = why; h.looked = Date.now(); closeCdp(h); h.tabIds = ''; h.fw.done().catch(() => {}); }
+// (EV review: a headset not reached keeps none of its last readings, so its row never shows an AR, a page or a battery that
+// may be gone; seen keeps the time it was last read)
+function blank(h) { h.bat = null; h.awake = ''; h.page = null; h.pageWhy = ''; h.xr = ''; h.xrHidden = false; h.late = null; h.lu = null; h.care = null; h.careAt = 0; h.frontAt = 0; }
+function lost(h, why) { h.d = null; h.why = why; h.looked = Date.now(); closeCdp(h); h.tabIds = ''; blank(h); h.fw.done().catch(() => {}); }
 // the tab the wearer sees, of several: the focused one, else a visible one, else the first
 async function pickShown(pages) {
   const look = await Promise.all(pages.map(async (p) => {
@@ -127,17 +135,17 @@ async function readOne(h) {
     h.looked = now;
     const R = await reach([h.name]).catch((e) => ({ items: [{ why: e.message }] }));
     const it = R.items[0];
-    if (!it || !it.d) { h.why = (it && it.why) || 'not reached'; return; }
+    if (!it || !it.d) { h.why = (it && it.why) || 'not reached'; blank(h); return; }
     h.d = it.d; h.why = '';
   }
   if (h.busy) return;
   const run = runOf(h.d);
   const b = await run(['shell', 'dumpsys', 'battery'], { timeout: 8000 });
-  if (!b.ok) { lost(h, 'no answer (' + first(b) + ')'); return; }
+  if (!b.ok) { lost(h, 'it stopped answering (adb: ' + first(b) + '): is it switched on, awake and on the same Wi-Fi as this computer?'); return; }
   h.bat = Object.assign(parseBattery(b.out) || {}, { at: now });
   // the page: the tabs from /json/list; the tab shown kept while the same tabs stay open
   const P = await pagesOf(run, h.fw);
-  if (!P.pages.length) { h.page = null; h.pageWhy = P.why; h.xr = ''; h.lu = null; closeCdp(h); h.tabIds = ''; }
+  if (!P.pages.length) { h.page = null; h.pageWhy = P.why; h.xr = ''; h.xrHidden = false; h.late = null; h.lu = null; closeCdp(h); h.tabIds = ''; }
   else {
     const ids = P.pages.map((p) => p.id).sort().join();
     if (ids !== h.tabIds || !P.pages.some((p) => p.id === h.tabId)) { h.tabIds = ids; h.tabId = P.pages.length === 1 ? P.pages[0].id : await pickShown(P.pages); }
@@ -147,16 +155,22 @@ async function readOne(h) {
       closeCdp(h);
       try {
         h.cdp = await Cdp.open(wsOf(p), 4000); h.cdpId = p.id;
+        // (the Page domain on first: without it Chromium keeps the script but runs it in no new document, EV review's test)
+        await h.cdp.send('Page.enable', {}, 4000).catch(() => {});
         await h.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: EXPR_XRHOOK }, 4000).catch(() => {});
       } catch { h.cdp = null; }
     }
     if (h.cdp && !h.busy) {
       let seen = (await evalOn(h.cdp, EXPR_XRSEEN, 3000).catch(() => ({}))).v;
-      // (no record: a document from before this connection, hooked now; a session it started before is not seen: ?)
-      if (seen === null) { await evalOn(h.cdp, EXPR_XRHOOK, 3000).catch(() => {}); seen = { early: false, calls: 0, state: '' }; }
+      // (no record: a document from before this connection, hooked now. A document hooked after its own scripts ran, by this
+      // console or another tool, with no call seen since: '?', a session it started before is not seen; the page says 'none'
+      // and since when it is watched, h.late, this computer's time, from the hook's own age: EV review)
+      if (seen === null) { await evalOn(h.cdp, EXPR_XRHOOK, 3000).catch(() => {}); seen = { early: false, calls: 0, state: '', hookedAgo: 0 }; }
+      h.late = !seen.early && !seen.calls ? Date.now() - (Number.isFinite(seen.hookedAgo) ? seen.hookedAgo : 0) : null;
       const x = appUrl(p.url) ? (await evalOn(h.cdp, EXPR_LU, 4000).catch(() => ({}))).v || null : null;
       h.lu = x;
-      h.xr = x ? x.xr || '' : !seen ? h.xr : seen.state === 'on' ? (/vr/.test(seen.mode) ? 'vr' : 'ar') : seen.early || seen.calls ? '' : '?';
+      h.xr = x ? x.xr || '' : !seen ? h.xr : seen.state === 'on' ? (/vr/.test(seen.mode) ? 'vr' : 'ar') : h.late ? '?' : '';
+      h.xrHidden = !x && !!seen && seen.state === 'on' && seen.vis === 'hidden';
     }
   }
   // every 60 s: awake, heat, Wi-Fi, storage; the app in front every 5 minutes
@@ -172,12 +186,13 @@ async function readOne(h) {
   h.seen = Date.now();
 }
 function rowOf(h, fl, holds) {
-  const r = fl[h.name] || {}, c = h.care || {}, top = c.heat ? heatTop(c.heat) : null, x = h.lu, w = luWords(x);
+  const r = fl[h.name] || {}, on = !!h.d, c = on && h.care ? h.care : {}, top = c.heat ? heatTop(c.heat) : null, x = on ? h.lu : null, w = luWords(x);
   const f = c.front;
-  return { name: h.name, model: (h.d && modelName(h.d)) || r.model || '', owner: !!r.owner, reached: h.d ? (h.d.net ? 'wifi' : 'cable') : '', why: h.d ? '' : h.why,
-    battery: h.bat && h.bat.level != null ? { level: h.bat.level, charging: !!h.bat.charging, at: h.bat.at } : null, awake: h.awake,
+  return { name: h.name, model: (h.d && modelName(h.d)) || r.model || '', owner: !!r.owner, reached: h.d ? (h.d.net ? 'wifi' : 'cable') : '', why: h.d ? '' : pageWhy(h.why),
+    battery: on && h.bat && h.bat.level != null ? { level: h.bat.level, charging: !!h.bat.charging, at: h.bat.at } : null, awake: on ? h.awake : '',
     front: !f ? '' : !f.front ? 'the shell' : f.front === 'com.oculus.browser' ? 'Quest Browser' : f.front,
-    page: h.page, pageWhy: h.pageWhy, xr: h.page ? h.xr : '', room: x && x.code ? w.room : '', lined: x && x.code ? w.lined : '',
+    page: on ? h.page : null, pageWhy: on ? h.pageWhy : '', xr: on && h.page ? h.xr : '', xrHidden: on && h.page && h.xr === 'ar' ? h.xrHidden : false, xrSince: on && h.page && h.xr === '?' && h.late ? h.late : 0,
+    room: x && x.code ? w.room : '', lined: x && x.code ? w.lined : '',
     heat: top != null ? Math.round(top) + ' C' + (c.heat.status != null ? ', thermal ' + c.heat.status : '') : '', hot: heatHot(c.heat),
     held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WHAT[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
 }
@@ -186,45 +201,62 @@ function state() {
   try { fl = fleetCfg(); holds = holdsNow(fl); } catch {}
   for (const n of Object.keys(fl)) hOf(n);
   return { now: Date.now(), site: F.site, presets: presetsAll(), last: cRead().last, every: F.every, paused,
-    rows: [...H.values()].filter((h) => fl[h.name]).map((h) => rowOf(h, fl, holds)), log: log.map((e) => ({ id: e.id, at: e.at, by: e.by, names: e.names, what: WHAT[e.what], lines: e.lines, done: e.done || 0 })) };
+    rows: [...H.values()].filter((h) => fl[h.name]).map((h) => rowOf(h, fl, holds)),
+    log: log.map((e) => ({ id: e.id, at: e.at, by: e.by, names: e.names, what: WHAT[e.what], lines: e.lines, done: e.done || 0, failed: e.failed || [] })) };
 }
 
 // ---------- actions ----------
-// one headset's action, its lines into the log entry. o: the post's fields
+// the bench page's address (the site's, its # naming bench=on): a reopen of it is the bench page again, held by no one
+const isBench = (u) => { try { const x = new URL(u), s = new URL(F.site); return x.origin === s.origin && x.pathname === s.pathname && /(^|[#&])bench=on\b/.test(x.hash); } catch { return false; } };
+// what Reopen does on a headset now: { url, ar, bench, why } (EV review: in AR only when it was seen in AR, the bench page as
+// the bench page; the page's confirmation says the same per headset, from the row it shows)
+export function reopenOf(h) {
+  const u = h.page && /^https?:/.test(h.page.url) ? h.page.url : cRead().last || F.site;
+  return { url: u, ar: h.xr === 'ar', bench: isBench(u) };
+}
+// one headset's action, its lines into the log entry; true when it did what was asked (EV review: the log says failed, not
+// done, when one did not). o: the post's fields
 async function doOne(h, b, e) {
   const line = (m) => { e.lines.push(m); say(m); };
   const n = h.name;
   if (!h.d) {
     const R = await reach([n]).catch((x) => ({ items: [{ why: x.message }] }));
     const it = R.items[0];
-    if (!it || !it.d) { h.why = (it && it.why) || 'not reached'; line(n + ': cannot be reached: ' + h.why + '.'); return; }
+    if (!it || !it.d) { h.why = (it && it.why) || 'not reached'; blank(h); e.lines.push(n + ': cannot be reached: ' + pageWhy(h.why)); say(n + ': cannot be reached: ' + ended(h.why)); return false; }
     h.d = it.d; h.why = '';
   }
   const it = { name: n, rec: fleetCfg()[n], d: h.d }, fw = fwdScope();
   const o = { fw, site: F.site, say: (m) => line(n + ': ' + m), warn: (m) => line(n + ': ' + m), awake: true };
   try {
-    if (b.what === 'open') { await openOn(it, Object.assign(o, { url: b.url, ar: !!b.ar, press: b.press || null, fresh: !!b.fresh })); }
-    else if (b.what === 'enter') { await openOn(it, Object.assign(o, { stay: true, ar: true, press: b.press || null })); }
-    else if (b.what === 'bench') { await openOn(it, Object.assign(o, { url: benchAddr(F.site), bench: true })); }
-    else if (b.what === 'reopen') {
-      const u = h.page && /^https?:/.test(h.page.url) ? h.page.url : cRead().last || F.site;
-      try { checkUrl(u); } catch (x) { line(n + ': not reopened: ' + x.message); return; }
-      await openOn(it, Object.assign(o, { url: u, ar: true, fresh: true, force: true }));
-    } else if (b.what === 'shot') {
+    if (b.what === 'open') return !(await openOn(it, Object.assign(o, { url: b.url, ar: !!b.ar, press: b.press || null, fresh: !!b.fresh }))).code;
+    if (b.what === 'enter') return !(await openOn(it, Object.assign(o, { stay: true, ar: true, press: b.press || null }))).code;
+    if (b.what === 'bench') return !(await openOn(it, Object.assign(o, { url: benchAddr(F.site), bench: true }))).code;
+    if (b.what === 'reopen') {
+      const ro = reopenOf(h);
+      try { checkUrl(ro.url); } catch (x) { line(n + ': not reopened: ' + x.message); return false; }
+      line(n + ': reopened ' + (ro.bench ? 'as the bench page' : ro.ar ? 'in AR (it was in AR)' : 'in 2D (it was not seen in AR)') + '.');
+      return !(await openOn(it, Object.assign(o, { url: ro.url, ar: ro.ar, bench: ro.bench, fresh: true, force: true }))).code;
+    }
+    if (b.what === 'shot') {
       const s = await devshot(runOf(h.d)).catch((x) => ({ err: x.message }));
-      if (s.err) { line(n + ': no screenshot: ' + s.err); return; }
+      if (s.err) { line(n + ': no screenshot: ' + ended(s.err)); return false; }
       h.shot = { buf: s.buf, type: s.type, at: Date.now() };
       line(n + ': screenshot taken (' + (s.how === 'metacam' ? 'the capture service' : s.how) + '), shown under the table: it may show the room (kept in memory only; Clear removes it).');
-    } else if (b.what === 'mirror') {
+      return true;
+    }
+    if (b.what === 'mirror') {
       const m = await mirrorOn(it, { eye: F.eye, angle: F.angle, scrcpy: F.scrcpy || 'scrcpy' });
       line(n + ': ' + (m.ok ? m.line + (m.old ? m.old : '') : m.why));
-    } else if (b.what === 'reload') {
-      const P = await pagesOf(runOf(h.d), fw), p = P.pages.find((q) => q.id === h.tabId) || P.pages[0];
-      if (!p) { line(n + ': nothing to reload: ' + P.why + '.'); return; }
-      let c = null;
-      try { c = await Cdp.open(wsOf(p), 4000); await c.send('Page.reload', {}, 10000); line(n + ': reloaded ' + shortUrl(p.url) + '.'); }
-      catch (x) { line(n + ': not reloaded (DevTools: ' + x.message + ').'); } finally { if (c) c.close(); }
+      return !!m.ok;
     }
+    if (b.what === 'reload') {
+      const P = await pagesOf(runOf(h.d), fw), p = P.pages.find((q) => q.id === h.tabId) || P.pages[0];
+      if (!p) { line(n + ': nothing to reload: ' + ended(P.why)); return false; }
+      let c = null;
+      try { c = await Cdp.open(wsOf(p), 4000); await c.send('Page.reload', {}, 10000); line(n + ': reloaded ' + shortUrl(p.url) + '.'); return true; }
+      catch (x) { line(n + ': not reloaded (DevTools: ' + x.message + ').'); return false; } finally { if (c) c.close(); }
+    }
+    return false;
   } finally { await fw.end(); }
 }
 // a post to act: refused whole (400) or, when a headset named runs an action, nothing started (409, naming who); else 202 { id }
@@ -241,7 +273,7 @@ export function actStart(b, by) {
   } catch (e) { return [400, { error: e.message }]; }
   const busy = names.map((n) => hOf(n)).filter((h) => h.busy);
   if (busy.length) return [409, { busy: busy.map((h) => ({ name: h.name, what: WHAT[h.busy.what], by: h.busy.by })) }];
-  const e = { id: ++seq, at: Date.now(), by, names, what: b.what, lines: [] };
+  const e = { id: ++seq, at: Date.now(), by, names, what: b.what, lines: [], failed: [] };
   log.unshift(e); log.splice(50);
   if (b.what === 'open') { const c = cRead(); c.last = b.url; cWrite(c); }
   for (const n of names) hOf(n).busy = { what: b.what, at: e.at, by, id: e.id };
@@ -250,11 +282,13 @@ export function actStart(b, by) {
   (async () => {
     await Promise.all(names.map(async (n, i) => {
       const h = hOf(n);
-      try { if (i && gap) await sleep(i * gap); await doOne(h, b, e); }
+      let ok = false;
+      try { if (i && gap) await sleep(i * gap); ok = await doOne(h, b, e); }
       catch (x) { e.lines.push(n + ': ' + x.message); warn(n + ': ' + x.message); }
-      finally { h.busy = null; h.tabIds = ''; h.careAt = 0; }
+      finally { h.busy = null; h.tabIds = ''; h.careAt = 0; if (!ok) e.failed.push(n); }
     }));
     e.done = Date.now();
+    if (e.failed.length) warn(WHAT[b.what] + ' FAILED on ' + e.failed.join(', ') + ' (the lines above say why).');
   })();
   return [202, { id: e.id }];
 }

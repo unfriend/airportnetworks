@@ -29,7 +29,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Fail, adbRaw, useAdb, listDevices, connectQuiet, settle, hwSerial, isNet, isQuest, modelName, parseSockets, parseBattery, parsePower,
   parseWifiIp, pressPoint, Cdp, cfgRead, writeCfg, configFile, devshot, nameWhy, parseMdns, mdnsHas, mdnsList, connectType,
-  careOf, careFlags, heatTop, heatHot, heatText, parseProx, parsePackage, parseWifi, proxRead, cfgUpdate, holdOf, holdWrite, holdUrl, holdKey, adbIn } from './adb.mjs';
+  careOf, careFlags, heatTop, heatHot, heatText, parseProx, parsePackage, parseWifi, proxRead, cfgUpdate, cfgSay, holdOf, holdWrite, holdUrl, holdKey, adbIn } from './adb.mjs';
 // (L5: adb's mDNS moved into adb.mjs, so a single helper finds its headset again by itself; the test still imports them here)
 export { parseMdns, mdnsHas };
 
@@ -185,7 +185,7 @@ export function fleetOf(raw) {
   return out;
 }
 // (L5 fix round: a file there that does not read stops a fleet command before it guesses the names or writes anything)
-const cfgBad = (bad) => new Fail(configFile() + ' could not be read (' + bad + '): left as it is, nothing written; fix or remove it by hand.');
+const cfgBad = (bad) => new Fail(configFile() + ' ' + cfgSay(bad) + ': left as it is, nothing written; ' + (bad === 'locked' ? 'try again.' : 'fix or remove it by hand.'));
 export const fleetCfg = () => { const r = cfgRead(); if (r.bad) throw cfgBad(r.bad); return fleetOf(r.c); };
 // the names changed ({ name: its record, or null to forget it }) merged into the file as it is now: read again just before, so a
 // helper's new address written meanwhile stays; a file there that does not read is never written over (L5 fix round)
@@ -200,16 +200,21 @@ function saveFleet(patch) {
 }
 // (EV, SPEC 42.2) a laptop's hold on a named headset, or none (rec null): under both its keys, name:<name> and hw:<serial>, so a
 // helper started by hand without --name holds too; both always go together. rec { at, hs, by: 'laptop', url }; hs, when
-// none was read, the hold's own from before
+// none was read, the hold's own from before. Returns the holds as they were ({ key: hold or null }), for holdBack
+const heldKeys = (it) => [holdKey(it.name, ''), it.rec && it.rec.serial ? 'hw:' + it.rec.serial : ''].filter(Boolean);
 export function saveHeld(it, rec) {
-  const keys = [holdKey(it.name, ''), it.rec && it.rec.serial ? 'hw:' + it.rec.serial : ''].filter(Boolean);
+  const keys = heldKeys(it), before = {};
   const r = cfgUpdate((raw) => {
-    if (!rec && !keys.some((k) => holdOf(raw, k))) return false;
-    for (const k of keys) {
-      const was = holdOf(raw, k);
-      holdWrite(raw, k, rec ? Object.assign({}, rec, { hs: rec.hs || (was && was.hs) || '' }) : null);
-    }
+    for (const k of keys) before[k] = holdOf(raw, k);
+    if (!rec && !keys.some((k) => before[k])) return false;
+    for (const k of keys) holdWrite(raw, k, rec ? Object.assign({}, rec, { hs: rec.hs || (before[k] && before[k].hs) || '' }) : null);
   });
+  if (r.bad) throw cfgBad(r.bad);
+  return before;
+}
+// (EV review) the holds put back as saveHeld found them (an open that failed before anything was opened: the helpers' as before)
+export function holdBack(it, before) {
+  const r = cfgUpdate((raw) => { for (const k of heldKeys(it)) holdWrite(raw, k, before && before[k] ? before[k] : null); });
   if (r.bad) throw cfgBad(r.bad);
 }
 // each named headset's hold now (by its name's key, else its serial number's): { name: { at, hs, by, url } }
@@ -219,6 +224,11 @@ export function holdsNow(fl) {
   return out;
 }
 const label = (n, r) => n + ' (' + [r.model, r.serial].filter(Boolean).join(', ') + ')';
+// a hold's start: its time today, else its day and time; over 12 hours old said
+export const holdSince = (t, now = Date.now()) => {
+  const d = new Date(t), hm = d.toTimeString().slice(0, 5);
+  return (d.toDateString() === new Date(now).toDateString() ? hm : d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + hm) + (now - t > 12 * 3600e3 ? ' (over 12 hours ago)' : '');
+};
 // the names asked for: none or `all` every one remembered; an unknown one is an error naming the known
 function namesOf(args, fl, { none = 'all' } = {}) {
   const known = Object.keys(fl).sort();
@@ -414,7 +424,7 @@ export const EXPR_REALIGN = "(() => { const H = window.HOST; if (!H || !H.room |
 function xrHook() {
   const K = Symbol.for('fleet.xr');
   let r = window[K];
-  if (!r) { r = { hooked: false, early: document.readyState === 'loading', calls: 0, mode: '', state: '', at: 0, vis: '', err: '', req: [], opt: [] }; try { Object.defineProperty(window, K, { value: r, configurable: true }); } catch (e) { window[K] = r; } }
+  if (!r) { r = { hooked: false, early: document.readyState === 'loading', since: Date.now(), calls: 0, mode: '', state: '', at: 0, vis: '', err: '', req: [], opt: [] }; try { Object.defineProperty(window, K, { value: r, configurable: true }); } catch (e) { window[K] = r; } }
   if (r.hooked) return 'kept';
   const X = window.XRSystem;
   if (!X || !X.prototype) return 'none';
@@ -446,9 +456,9 @@ function xrHook() {
 }
 export const EXPR_XRHOOK = '(' + xrHook.toString() + ')()';
 // the hook's record, read: { hooked, calls, mode, state (asked, on, refused, ended), ago (ms since asked), vis (the session's
-// visibilityState), err, req, opt, early (set before the page's own scripts ran: a session it started is seen) } or null (no
-// hook in this document)
-export const EXPR_XRSEEN = "(() => { const r = window[Symbol.for('fleet.xr')]; return r ? { hooked: !!r.hooked, early: !!r.early, calls: r.calls, mode: r.mode, state: r.state, ago: r.at ? Date.now() - r.at : null, vis: r.vis, err: r.err, req: r.req, opt: r.opt } : null; })()";
+// visibilityState), err, req, opt, early (set before the page's own scripts ran: a session it started is seen), hookedAgo (ms
+// since the hook was set, by the headset's own clock) } or null (no hook in this document)
+export const EXPR_XRSEEN = "(() => { const r = window[Symbol.for('fleet.xr')]; return r ? { hooked: !!r.hooked, early: !!r.early, calls: r.calls, mode: r.mode, state: r.state, ago: r.at ? Date.now() - r.at : null, hookedAgo: r.since ? Date.now() - r.since : null, vis: r.vis, err: r.err, req: r.req, opt: r.opt } : null; })()";
 // the document: its address, title, readyState, and whether it is this app (HOST.shell)
 export const EXPR_DOC = "({ url: location.href, title: document.title, r: document.readyState, app: !!(window.HOST && window.HOST.shell) })";
 // The button to press for AR, or why none. o: { press: the words --press names, or null; bench: the bench page's #benchEnter
@@ -457,11 +467,15 @@ export const EXPR_DOC = "({ url: location.href, title: document.title, r: docume
 // it stays in this page (a # or javascript: address, no other window): a link to another page is never pressed (its address is
 // said instead). An element's words: its text, else aria-label, title or value, leading signs dropped. With --press: its words
 // equal, then its words leading (a whole word), nothing else. Without: this app's #xrgo when it says AR, then its #btnAR; then
-// #ARButton; then words starting Enter, Start, Launch, View in, Open in, Try (in), Go to or Switch to, then AR, mixed reality,
-// augmented reality or passthrough (score 3), or those words alone (score 2), never words saying stop, exit, leave, end, close
-// or not supported; then .a-enter-ar-button; ties by document order. Out of view: scrolled into view once. JSON of { how
-// ('app', 'bench', 'three', 'words', 'aframe', 'press', '' none), text, id, tag, others (up to 3 other elements saying AR, VR
-// or XR), link (when a link was named and leaves), the rectangle with the window and the pinch zoom as pressPoint reads them }
+// #ARButton; then words that are Enter, Start, Launch, View in, Open in, Try (in), Go to or Switch to, then AR, mixed reality,
+// augmented reality or passthrough, at most with mode, session, experience, view or now after them and signs (score 3; EV
+// review: anchored at the end, so Try AR filters, Start AR tutorial or Go to AR glasses shop is never pressed, only said), or
+// those four alone (score 2), never words saying stop, exit, leave, end, close or not supported; then .a-enter-ar-button; ties
+// by document order. Out of view: scrolled into view once. Then the hit test (EV review): the element on top at the button's
+// centre (elementFromPoint) must be the button or inside it, else covered names what is on top (a cookie banner, a dialog, a
+// sticky header: a press there would go to it) and nothing is pressed. JSON of { how ('app', 'bench', 'three', 'words',
+// 'aframe', 'press', '' none), text, id, tag, covered, others (up to 3 other elements saying AR, VR or XR), link (when a link
+// was named and leaves), the rectangle with the window and the pinch zoom as pressPoint reads them }
 function findAr(o) {
   o = o || {};
   const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
@@ -476,8 +490,8 @@ function findAr(o) {
   };
   const BTN = 'button, [role=button], input[type=button], input[type=submit], #ARButton, .a-enter-ar-button';
   const STOP = /\b(stop|exit|leave|end|quit|close)\b|not supported|unsupported|not available|not allowed/i;
-  const LEAD = /^(enter|start|launch|view in|open in|try in|try|go to|switch to)\s+(ar|mixed reality|augmented reality|passthrough)\b/i;
-  const ONLY = /^(ar|mixed reality|augmented reality|passthrough)$/i;
+  const LEAD = /^(enter|start|launch|view in|open in|try in|try|go to|switch to)\s+(ar|mixed reality|augmented reality|passthrough)(\s+(mode|session|experience|view|now))?[^\p{L}\p{N}]*$/iu;
+  const ONLY = /^(ar|mixed reality|augmented reality|passthrough)[^\p{L}\p{N}]*$/iu;
   const SAYS = /\b(ar|vr|xr)\b|mixed reality|augmented reality|virtual reality|passthrough/i;
   const isLink = (e) => e.matches('a[href]') && !e.matches('#ARButton, .a-enter-ar-button');
   const leaves = (e) => {
@@ -516,8 +530,14 @@ function findAr(o) {
   let r = b.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   if (!(cx >= 0 && cx < innerWidth && cy >= 0 && cy < innerHeight)) { try { b.scrollIntoView({ block: 'center', inline: 'center' }); } catch (x) {} r = b.getBoundingClientRect(); }
+  const hx = r.left + r.width / 2, hy = r.top + r.height / 2;
+  let covered = '';
+  if (hx >= 0 && hx < innerWidth && hy >= 0 && hy < innerHeight) {
+    const top = document.elementFromPoint(hx, hy);
+    if (top && top !== b && !b.contains(top)) { const t = words(top); covered = (top.tagName.toLowerCase() + (top.id ? '#' + top.id : '') + (t ? ' "' + t.slice(0, 30) + (t.length > 30 ? '...' : '') + '"' : '')).slice(0, 70); }
+  }
   const v = window.visualViewport;
-  return JSON.stringify({ how, text: pick.w.slice(0, 40), id: b.id || '', tag: b.tagName.toLowerCase(), others, left: r.left, top: r.top, width: r.width, height: r.height, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio,
+  return JSON.stringify({ how, text: pick.w.slice(0, 40), id: b.id || '', tag: b.tagName.toLowerCase(), covered, others, left: r.left, top: r.top, width: r.width, height: r.height, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio,
     scale: v ? v.scale : 1, ox: v ? v.offsetLeft : 0, oy: v ? v.offsetTop : 0, w: v ? v.width : innerWidth, h: v ? v.height : innerHeight });
 }
 export const FIND_AR = findAr.toString();
@@ -553,10 +573,11 @@ function checkName(n) {
   if (w) throw new Fail(w[0].toUpperCase() + w.slice(1) + '.');
   return n.toLowerCase();
 }
-// the name may take this headset: refused when the name is another headset's, or this headset already has another name
-function nameFree(fl, n, hw) {
+// the name may take this headset: refused when the name is another headset's, or this headset already has another name (but
+// `from`, the name a rename leaves: fleet setup's, EV review)
+function nameFree(fl, n, hw, from = '') {
   if (fl[n] && fl[n].serial !== hw) throw new Fail(n + ' is already another headset (' + label(n, fl[n]) + '). Forget it first (fleet forget ' + n + ') or choose another name.');
-  const other = Object.keys(fl).find((k) => k !== n && fl[k].serial === hw);
+  const other = Object.keys(fl).find((k) => k !== n && k !== from && fl[k].serial === hw);
   if (other) throw new Fail('This headset (' + hw + ') is already ' + other + '. Forget that name first (fleet forget ' + other + '), or keep it.');
 }
 // connect to addr, wait for it to settle, and say what stands in the way: the entry
@@ -570,22 +591,24 @@ async function connectTo(addr, what) {
   return e;
 }
 // (EV: the owner's mark kept when the same headset is remembered again, as setup does each morning; keep: more to keep, such
-// as the mark of a headset renamed)
-async function remember(n, e, addr, how, keep = null) {
+// as the mark of a headset renamed; from: the old name of a rename, taken away in the same write as the new one is saved, EV
+// review: never a moment with neither)
+async function remember(n, e, addr, how, keep = null, from = '') {
   const hw = (await hwSerial(addr)) || e.serial;
   const fl = fleetCfg();
-  nameFree(fl, n, hw);
+  nameFree(fl, n, hw, from);
   const was = fl[n] && fl[n].serial === hw ? fl[n] : null;
   fl[n] = Object.assign({ addr, serial: hw, model: modelName(e), how, at: new Date().toISOString() }, was && was.owner ? { owner: true } : {}, keep || {});
-  saveFleet({ [n]: fl[n] });
+  saveFleet(Object.assign({ [n]: fl[n] }, from && from !== n && fl[from] && fl[from].serial === hw ? { [from]: null } : {}));
   say(n + ': ' + [fl[n].model, hw].filter(Boolean).join(', ') + ', answers at ' + addr + ' (remembered in ' + configFile() + ').');
   return 0;
 }
 // (EV, refactor 0c) a headset on the cable (d, its state device) switched to adb over Wi-Fi and remembered by the name: fleet
 // add's words, and setup's last step. A Fail (code 3) when it has no Wi-Fi address or does not answer over Wi-Fi. { addr }
-export async function addOnCable(d, n, { port = F.port, quiet = false, keep = null } = {}) {
+// from: the headset's old name when setup renames it (taken away only once the new one is saved)
+export async function addOnCable(d, n, { port = F.port, quiet = false, keep = null, from = '' } = {}) {
   const run = runOf(d), hw = (await hwSerial(d.serial)) || d.serial;
-  nameFree(fleetCfg(), n, hw);
+  nameFree(fleetCfg(), n, hw, from);
   if (!quiet) say(n + ': ' + modelName(d) + ' on the cable, ' + hw + '.');
   const ip = await wifiIp(run);
   if (!ip) throw new Fail('The headset is on no Wi-Fi (it has no Wi-Fi address). Put it on, join the same Wi-Fi as this computer (Settings, Wi-Fi), then run this again.', 3);
@@ -595,7 +618,7 @@ export async function addOnCable(d, n, { port = F.port, quiet = false, keep = nu
   say(n + ': its adb switched to Wi-Fi (port ' + port + '); connecting to ' + addr + ' ...');
   await sleep(2000);   // (adb on the headset restarts)
   const e = await connectTo(addr, 'The headset');
-  await remember(n, Object.assign({}, d, { serial: e.serial }), addr, 'tcpip', keep);
+  await remember(n, Object.assign({}, d, { serial: e.serial }), addr, 'tcpip', keep, from);
   return { addr };
 }
 async function cmdAdd() {
@@ -704,7 +727,8 @@ async function cmdList() {
   for (const o of out) if (o.page && o.reached !== 'NOT REACHED') console.log((o.name || o.serial) + ': no page read: ' + o.page + '.');
   for (const o of out) for (const f of o.flags || []) console.log((o.name || o.serial) + ': ' + f + '.');
   // (EV, SPEC 42.2: a headset held from this computer or switched off from the overview: its helper leaves it alone)
-  for (const o of out) if (o.held) console.log(o.name + ': held since ' + new Date(o.held.at).toTimeString().slice(0, 5) + (o.held.by === 'laptop' ? ' (a page opened from this computer' + (o.held.url ? ': ' + o.held.url : '') + ')' : ' (bench mode switched off from the overview)') +
+  // (EV review: a hold from another day says its day, one over 12 hours old says so: the helpers have no age limit for it)
+  for (const o of out) if (o.held) console.log(o.name + ': held since ' + holdSince(o.held.at) + (o.held.by === 'laptop' ? ' (a page opened from this computer' + (o.held.url ? ': ' + o.held.url : '') + ')' : ' (bench mode switched off from the overview)') +
     ': its helper leaves it alone; fleet open --bench ' + o.name + ' gives it back to the bench.');
   if (R.others.length) console.log('A Quest without a name: node tools/bench/adb/adb.mjs fleet add <name> --connect <its address> (or on the cable: fleet add <name> --serial <its serial>).');
   return code;
@@ -865,12 +889,18 @@ export async function awakeOn(run, n, step, bad) {
 // Browser force-stopped and am start; else the tab the wearer sees navigated in place, a reload after a change of the # alone;
 // else am start, a new tab), the page waited for (45 s), then with ar the button found and pressed (20 s) and the session seen
 // (15 s). Each step said as '<name>: ...'. The row: { name, opened ('fresh', 'in place', 'new tab', 'skipped' or ''), url,
-// title, xr ('ar', 'vr' or ''), pressed ({ how, text } or null), confirmed, hidden, why, code (0, 4, or 1 for adb.json) }
+// title, xr ('ar', 'vr' or ''), pressed ({ how, text } or null), confirmed, hidden, held (a hold from this computer stands
+// after it), why, code (0, 4, or 1 for adb.json) }. A failure before anything was opened (Quest Browser not stopped, the address
+// not taken, DevTools refused) puts the holds back as they were (EV review): the helpers look after it as before
 export async function openOn(it, o) {
   const run = runOf(it.d), n = it.name, fw = o.fw || FW;
   const step = o.say || ((m) => (F.json ? warn : say)(n + ': ' + m)), bad = o.warn || ((m) => warn(n + ': ' + m));   // (--json: stdout holds the JSON alone)
-  const row = { name: n, opened: '', url: o.url || '', title: '', xr: '', pressed: null, confirmed: false, hidden: false, why: '', code: 0 };
-  const fail = (why, code = 4) => { row.why = why; row.code = code; bad(why); return row; };
+  const row = { name: n, opened: '', url: o.url || '', title: '', xr: '', pressed: null, confirmed: false, hidden: false, held: false, why: '', code: 0 };
+  let before = null;
+  const fail = (why, code = 4) => {
+    if (row.held && !row.opened && code === 4) { try { holdBack(it, before); row.held = false; } catch (e) { bad(e.message); } }
+    row.why = why; row.code = code; bad(why); return row;
+  };
   // (stay, the console's Enter AR: no address, the tab shown now kept as it is and its button pressed)
   let shown = null;
   if (o.stay) {
@@ -888,7 +918,7 @@ export async function openOn(it, o) {
   // 2. the hold, before anything opens
   try {
     if (o.bench) saveHeld(it, null);
-    else saveHeld(it, { at: Date.now(), hs: x0 && /^[a-z0-9]{8}$/.test(x0.hs || '') ? x0.hs : '', by: 'laptop', url: holdUrl(o.url) });
+    else { before = saveHeld(it, { at: Date.now(), hs: x0 && /^[a-z0-9]{8}$/.test(x0.hs || '') ? x0.hs : '', by: 'laptop', url: holdUrl(o.url) }); row.held = true; }
   } catch (e) { return fail(e.message, 1); }
   // 3. awake
   if (o.ar && o.awake !== false) await awakeOn(run, n, step, bad).catch((e) => bad('could not keep it awake: ' + e.message));
@@ -906,7 +936,10 @@ export async function openOn(it, o) {
   };
   const amStart = async () => {
     const r = await run(['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'" + o.url + "'", BROWSER], { timeout: 15000 });
-    return r.ok && !/Error|Exception/.test(r.out + r.err) ? '' : firstLine(r);
+    if (r.ok && !/Error|Exception/.test(r.out + r.err)) return '';
+    // (Node's 'Command failed: <the whole command>' names the address with its query: am's own first line instead, EV review)
+    const t = firstLine(r);
+    return /^Command failed:/.test(t) ? String(r.out || '').trim().split(/\r?\n/)[0] || 'adb ended with an error' : t;
   };
   try {
     // 4. open
@@ -921,7 +954,7 @@ export async function openOn(it, o) {
       const e = await amStart();
       if (e) return fail('Quest Browser did not open the address: ' + e + '.');
       row.opened = 'fresh';
-      step('opened ' + o.url + ' in Quest Browser.');
+      step('opened ' + shortUrl(o.url) + ' in Quest Browser.');
     } else if (shown.page) {
       try { await attach(shown.page); } catch { cdp = null; }
       if (cdp) {
@@ -931,14 +964,14 @@ export async function openOn(it, o) {
         // (no loader: a move within the page, the address differing only after the #, which this app never reads: reloaded, v239)
         if (!nv.loaderId) await cdp.send('Page.reload', {}, 15000).catch(() => {});
         row.opened = 'in place';
-        step('opened ' + o.url + ' in the tab it showed (' + shortUrl(shown.page.url) + ')' + (shown.tabs > 1 ? '; ' + (shown.tabs - 1) + ' other tab' + (shown.tabs > 2 ? 's' : '') + ' left open' : '') + '.');
+        step('opened ' + shortUrl(o.url) + ' in the tab it showed (' + shortUrl(shown.page.url) + ')' + (shown.tabs > 1 ? '; ' + (shown.tabs - 1) + ' other tab' + (shown.tabs > 2 ? 's' : '') + ' left open' : '') + '.');
       }
     }
     if (!row.opened) {
       const e = await amStart();
       if (e) return fail('Quest Browser did not open the address: ' + e + (shown.why ? ' (' + shown.why + ')' : '') + '.');
       row.opened = 'new tab';
-      step('opened ' + o.url + ' in Quest Browser (' + (shown.why ? shown.why.replace(/^Quest Browser /, 'it ') : 'a new tab') + ').');
+      step('opened ' + shortUrl(o.url) + ' in Quest Browser (' + (shown.why ? shown.why.replace(/^Quest Browser /, 'it ') : 'a new tab') + ').');
     }
     // 5. the page, up to 45 s: its address the one asked for (after 10 s its origin alone: a redirect), loaded
     const t0 = Date.now(), end = t0 + 45000, matches = (s, t) => s === o.url || s.startsWith(prefix) || (t > 10000 && s.startsWith(u.origin));
@@ -980,7 +1013,8 @@ export async function openOn(it, o) {
       const a = await evalOn(cdp, findArExpr({ press: o.press || null, bench: !!o.bench }), 5000).catch(() => ({}));
       try { f = a.v ? JSON.parse(a.v) : null; } catch { f = null; }
       if (f && f.link) return fail(quoted(f.text) + ' is a link to ' + f.link + ': not pressed (it would leave the page). Open its address instead: fleet open ' + f.link + ' ' + n + ' --ar');
-      if (f && f.how) { pt = pressPoint(f); if (!pt.why) break; }
+      // (covered: looked at again for the 20 s, a banner that slides away; then said, nothing pressed)
+      if (f && f.how) { pt = f.covered ? { why: 'The button ' + quoted(f.text) + ' is covered by ' + f.covered + ' at its centre (a banner or a box over it would take the press): nothing pressed. Close it on the headset, or look: fleet shot ' + n + '.' } : pressPoint(f); if (!pt.why) break; }
       await sleep(1000);
     }
     const alsoSaw = f && f.others && f.others.length ? ' Also saw ' + f.others.map(quoted).join(', ') + ' (not pressed).' : '';
@@ -1115,7 +1149,9 @@ async function cmdOpen() {
   else {
     console.log(table(['name', 'opened', 'page', 'AR', 'note'], rows.map((r) => [r.name, r.opened || 'NO', r.code === 3 ? '' : shortUrl(r.url) + (r.title ? ' ' + quoted(r.title) : ''),
       !F.ar ? '' : r.xr === 'ar' ? (r.hidden ? 'hidden' : r.confirmed ? 'yes' : 'yes (not seen)') : r.xr === 'vr' ? 'VR' : 'NO', r.why])));
-    if (!bench && rows.some((r) => r.opened && r.code !== 1)) console.log('Held from this computer: no bench helper opens its page over these or presses anything, until fleet open --bench <name>.');
+    // (EV review: whenever a hold stands after it, a failed open too; one that failed before anything opened put it back)
+    const held = rows.filter((r) => r.held).map((r) => r.name);
+    if (!bench && held.length) console.log('Held from this computer: ' + held.join(', ') + ' (no bench helper opens its page over ' + (held.length > 1 ? 'these' : 'it') + ' or presses anything, until fleet open --bench <name>).');
   }
   return rows.some((r) => r.code === 4) ? 4 : rows.some((r) => r.code === 1) ? 1 : code;
 }
@@ -1459,15 +1495,27 @@ export async function scrcpyVersion(p) {
 }
 export const SCRCPY_MISSING = 'scrcpy is not installed. macOS: brew install scrcpy. Windows: winget install --exact Genymobile.scrcpy, or the zip from github.com/Genymobile/scrcpy/releases put on PATH. ' +
   'Linux: the release from github.com/Genymobile/scrcpy/releases, or snap install scrcpy (distribution packages are often older than 4.0). Or name it: --scrcpy <path>.';
-// The screen holds both eyes side by side: one eye is half its width (wm size; else the model's own). { crop, angle, size }
+// The screen holds both eyes side by side: one eye is half its width (wm size; else the model's own). A size read that is not
+// two eyes side by side (narrower than 1.4 to 1: a single eye's or another surface's) is shown whole, no crop, no angle (EV
+// review: half of one eye would be wrong). { crop, angle, size, read, whole }
 export function mirrorCrop(model, sizeText, eye = 'left', angle = null) {
   const m = /(\d{3,5})\s*x\s*(\d{3,5})/.exec(String(sizeText || '').split('\n').filter((l) => /size/i.test(l)).pop() || '');
   const q3 = /quest[ _]?3/i.test(model || '');
   const [W, H] = m ? [+m[1], +m[2]] : q3 ? [4128, 2208] : [3664, 1920];
-  const half = Math.floor(W / 2);
-  const crop = eye === 'both' ? '' : eye === 'right' ? half + ':' + H + ':' + half + ':0' : half + ':' + H + ':0:0';
-  const a = angle != null ? angle : eye !== 'both' && q3 ? 22 : 0;
-  return { crop, angle: a, size: W + 'x' + H, read: !!m };
+  const whole = W / H < 1.4, half = Math.floor(W / 2);
+  const crop = eye === 'both' || whole ? '' : eye === 'right' ? half + ':' + H + ':' + half + ':0' : half + ':' + H + ':0:0';
+  const a = angle != null ? angle : eye !== 'both' && !whole && q3 ? 22 : 0;
+  return { crop, angle: a, size: W + 'x' + H, read: !!m, whole };
+}
+// (EV review) the window's picture as scrcpy's log names it (INFO: Texture: WxH, at its first frame), against the crop's shape:
+// a line when they differ by more than 15 % (the crop wrong for this headset), '' when they agree or no size was logged yet
+export function mirrorShape(logText, c) {
+  const m = /Texture:\s*(\d+)\s*x\s*(\d+)/i.exec(String(logText || ''));
+  if (!m) return '';
+  const [cw, ch] = c.crop ? c.crop.split(':').slice(0, 2).map(Number) : c.size.split('x').map(Number);
+  let a = cw / ch, t = +m[1] / +m[2];
+  if (c.angle && Math.abs(c.angle) % 180 === 90) a = 1 / a;
+  return Math.abs(t / a - 1) > 0.15 ? ' The window\'s picture is ' + m[1] + 'x' + m[2] + ', not the shape of the part asked for (' + (c.crop ? 'crop ' + c.crop : c.size) + '): the crop may not fit this headset.' : '';
 }
 // One headset mirrored in a window of its own, started detached (its own exit not awaited): never controlling it, no sound, 24
 // frames a second at most 1024 px (the headset encodes it: a cost to its frame time). ADB set to fleet's adb, so scrcpy's own
@@ -1499,8 +1547,12 @@ export async function mirrorOn(it, { eye = 'left', angle = null, scrcpy = 'scrcp
     return { why: 'scrcpy ended at once' + (said ? ': ' + scrub(said) : '') + '.', code: 4 };
   }
   const old = ver.v && ver.v[0] < 4 ? ' scrcpy ' + ver.text + ' is older than 4.0, which fixed mirroring a Quest (a black screen or flicker since about Horizon OS v74): update it.' : '';
-  return { ok: true, old, line: 'mirrored in a window of its own (scrcpy' + (ver.text ? ' ' + ver.text : '') + ', ' + (eye === 'both' ? 'both eyes' : 'the ' + eye + ' eye, crop ' + c.crop) + (c.angle ? ', turned ' + c.angle + ' degrees' : '') +
-    (c.read ? '' : ', the screen size not read: the ' + (/3/.test(model) ? 'Quest 3' : 'Quest 2') + "'s own " + c.size) + '; no sound, no control). Close the window to stop. It costs the headset some frame time, and it shows what the wearer sees: keep it to the team.' };
+  let shape = '';
+  try { shape = mirrorShape(fs.readFileSync(log, 'utf8'), c); } catch {}
+  const what = eye === 'both' ? 'both eyes' : c.whole ? 'the whole screen (it reads ' + c.size + ', not two eyes side by side: no crop)' : 'the ' + eye + ' eye, crop ' + c.crop;
+  return { ok: true, old, line: 'mirrored in a window of its own (scrcpy' + (ver.text ? ' ' + ver.text : '') + ', ' + what + (c.angle ? ', turned ' + c.angle + ' degrees' : '') +
+    (c.read ? '' : ', the screen size not read: the ' + (/3/.test(model) ? 'Quest 3' : 'Quest 2') + "'s own " + c.size) + '; no sound, no control). Close the window to stop. It costs the headset some frame time, and it shows what the wearer sees: keep it to the team.' +
+    shape + (eye === 'both' ? '' : ' A black window, half a picture or a wrong tilt: close it and run fleet mirror ' + it.name + ' --eye both (scrcpy\'s own words: ' + log + ').') };
 }
 async function cmdMirror() {
   const fl = fleetCfg();
@@ -1584,7 +1636,7 @@ async function cmdSetup() {
   if (F.name) checkName(F.name);
   if (F.ssid != null && (!F.ssid || F.ssid.length > 32 || /[\x00-\x1f\x7f]/.test(F.ssid))) throw new Fail("--ssid is the network's name, 1 to 32 characters.");
   const rows = [], taken = new Set();
-  let pw = null, noWifi = false, code = 0;
+  let pw = null, noWifi = false, code = 0, pwDoubt = false;
   const done = (why) => {
     IN.close();
     if (why) warn(why);
@@ -1617,6 +1669,9 @@ async function cmdSetup() {
       d = u.v;
     }
     const run = runOf(d), hw = (await hwSerial(d.serial)) || d.serial, model = modelName(d) || d.model || 'a headset';
+    // (EV review: the same headset under another cable serial, adb started again or plugged in again: set up once a run)
+    const dup = rows.find((r) => r.serial === hw);
+    if (dup) { say('On the cable: ' + hw + ' again, set up in this run as ' + dup.name + ': left alone. Unplug it and plug in the next, or press Enter to finish.'); continue; }
     const fl = fleetCfg(), known = Object.keys(fl).find((k) => fl[k].serial === hw) || '';
     say('On the cable: ' + model + ', ' + hw + ', ' + (known ? 'known as ' + known + ' (added ' + dayWords(fl[known].at) + ')' : 'not named yet') + '.');
     // its name: Enter takes the suggestion (a known headset's own)
@@ -1643,6 +1698,14 @@ async function cmdSetup() {
       let wf = await wifiRead(run);
       if (wf && wf.connected && wf.ssid === F.ssid) { step('already on "' + F.ssid + '".'); row.network = F.ssid; }
       else {
+        // (EV review: the password that did not join the last headset in 30 s asked again once, Enter keeping it)
+        if (F.security !== 'open' && pw != null && pwDoubt) {
+          pwDoubt = false;
+          const p = await IN.next('The password of "' + F.ssid + '" did not join the last headset in 30 s: type it again (not shown), or Enter keeps it: ', { hidden: true });
+          if (p === null) return ended();
+          if (p && (p.length < 8 || p.length > 63)) warn('A WPA password is 8 to 63 characters: the one before is kept.');
+          else if (p) { pw = p; SECRETS.push(p); say('The new password is used from this headset on.'); }
+        }
         if (F.security !== 'open' && pw == null) {
           const p = await IN.next('The password of "' + F.ssid + '" (not shown, kept only until this setup ends; Enter alone: skip the Wi-Fi step): ', { hidden: true });
           if (p === null) return ended();
@@ -1664,6 +1727,7 @@ async function cmdSetup() {
           }
           if (joined) row.network = F.ssid;
           else {
+            if (!refused && F.security !== 'open') pwDoubt = true;   // (taken but not joined: the password may be wrong)
             bad((refused ? 'this headset does not take the network from adb (' + (said || 'no answer') + ')' : 'not on "' + F.ssid + '" after 30 s (' + wifiSay(wf) + ')') +
               ': join it by hand on the headset (quick settings, Wi-Fi, ' + F.ssid + '; a network with a sign-in page or a company login only works this way). Its Wi-Fi settings are opened there.');
             await run(['shell', 'am', 'start', '-a', 'android.settings.WIFI_SETTINGS'], { timeout: 8000 });
@@ -1686,13 +1750,12 @@ async function cmdSetup() {
     if (x.fixed.length) step('set: ' + x.fixed.filter((k) => x.r[k].ok === true).map((k) => PF_WHAT[k]).join(', ') + '.');
     for (const b of L) { if (b.k === 'wifi' && F.ssid != null) continue; bad(b.m); row.left.push(PF_WHAT[b.k]); }
     for (const m of notes) step(m);
-    // wireless adb (fleet add's words); a renamed headset's old name goes, its owner's mark kept
+    // wireless adb (fleet add's words); a renamed headset's old name goes in the same write as the new one is saved (EV review:
+    // never a moment with neither, nor the old one gone when the add fails), its owner's mark kept
     const keep = known && known !== name && fl[known].owner ? { owner: true } : null;
-    if (known && known !== name) saveFleet({ [known]: null });
-    try { row.addr = (await addOnCable(d, name, { quiet: true, keep })).addr; }
+    try { row.addr = (await addOnCable(d, name, { quiet: true, keep, from: known && known !== name ? known : '' })).addr; }
     catch (e) {
       if (!(e instanceof Fail)) throw e;
-      if (known && known !== name) saveFleet({ [known]: fl[known] });
       bad(e.message + (F.ssid != null ? ' This computer must be on "' + F.ssid + '" too.' : ''));
       row.notes.push('Not over Wi-Fi: ' + e.message.split(/[.:]/)[0] + '.');
     }

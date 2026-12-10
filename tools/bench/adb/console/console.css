@@ -9,14 +9,19 @@ th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom
 th { color: var(--muted); font-weight: 400; font-size: 13px; white-space: nowrap; }
 td.name b { font-size: 18px; }
 td .sub { display: block; color: var(--faint); font-size: 12px; overflow-wrap: anywhere; }
-td.page { max-width: 34ch; overflow-wrap: anywhere; }
+td.page { max-width: 28ch; overflow-wrap: anywhere; }
 td .warn, td.warn { color: var(--warn); font-weight: 700; }
 td .bad, td.bad { color: var(--bad); font-weight: 700; }
 td .good { color: var(--good); font-weight: 700; }
 tr.stale td { opacity: 0.55; }
 tr.busy td { background: var(--warn-bg); }
-td.do .acts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 260px; max-width: 460px; }   /* (a div: a flex td leaves the table's layout) */
-td.do .btn { min-height: 44px; padding: 6px 12px; }
+td.do .acts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; min-width: 370px; max-width: 520px; }   /* (a div: a flex td leaves the table's layout) */
+td.do details.more summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
+td.do details.more summary::-webkit-details-marker { display: none; }
+td.do details.more[open] summary { border-color: var(--accent); }
+td.do details.more .acts { min-width: 0; margin-top: 6px; }
+td.do .note { display: block; margin-top: 4px; }
+td.do .btn { min-height: 44px; padding: 6px 10px; }
 td.bat, td.seen { white-space: nowrap; }
 td.page { min-width: 18ch; }
 td.pick input, .bar .tick input { width: 24px; height: 24px; }
@@ -29,3 +34,6 @@ h2 { font-size: 20px; margin: 18px 0 8px; }
 .log { margin: 0; padding-left: 22px; font-size: 14px; }
 .log li { margin-bottom: 8px; }
 .log .lines { display: block; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg { margin: 0 0 10px; padding: 10px 14px; border: 2px solid var(--bad); border-radius: 12px; color: var(--bad); font-weight: 700; background: var(--panel); }
+.log .res { font-weight: 700; }
+.log .res.bad { color: var(--bad); }

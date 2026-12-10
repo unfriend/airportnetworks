@@ -265,38 +265,63 @@ function forgetCfg() {
     return rest;
   }, cfgWarn);
 }
-const cfgWarn = (bad) => warn(configFile() + ' could not be read (' + bad + '): left as it is, nothing written (fix or remove it by hand).');
+// (EV review) why a write did not happen, in words: the file there but not read, or its lock held by another of these tools
+export const cfgSay = (bad) => (bad === 'locked' ? 'stayed locked by another of these tools for ' + LOCK_WAIT / 1000 + ' s (' + path.basename(configFile()) + '.lock)' : 'could not be read (' + bad + ')');
+const cfgWarn = (bad) => warn(configFile() + ' ' + cfgSay(bad) + ': left as it is, nothing written' + (bad === 'locked' ? '; the next change tries again.' : ' (fix or remove it by hand).'));
 // (EV, SPEC 42.2) Every change to adb.json from any process of these tools (each helper under fleet watch, fleet open, setup,
-// mark, the console) is made under one lock, adb.json.lock beside it, created exclusively: the file read again inside the
-// lock, the change merged, the whole written by a rename, the lock let go. So no two writers lose each other's change (EV's
+// mark, the console) is made under one lock, adb.json.lock beside it, created exclusively and carrying its owner's pid and a
+// random word: the file read again inside the lock, the change merged, the lock checked to be still this process's, the whole
+// written by a rename, the lock let go only when it is still this process's. So no two writers lose each other's change (EV's
 // critique: fleet open's four holds written while a helper saves its address). A lock older than LOCK_STALE ms is a writer
-// that died between its two steps, taken over; one not got in LOCK_WAIT ms is gone around (the rename still keeps the file
-// whole). The wait is synchronous (Atomics.wait), as every writer here is. f(raw) returns false (nothing to write), an object
-// (written instead of raw) or anything else (raw written as changed); an empty result takes the file away, as forgetCfg did.
-// bad(why) is called, and nothing written, when the file is there but does not read. { wrote, bad }
-const LOCK_STALE = 5000, LOCK_WAIT = 3000, NAP = new Int32Array(new SharedArrayBuffer(4));
+// that died between its two steps: taken over by renaming it aside (a rename only one process wins), and only when the lock
+// put aside is the one judged stale (its words and its file the same; a fresh one taken by mistake is linked back). A lock
+// not got in LOCK_WAIT ms (longer than LOCK_STALE, so a dead writer's is always taken over first) is never gone around:
+// nothing is written and bad('locked') is called (EV review). The wait is synchronous (Atomics.wait), as every writer here is.
+// f(raw) returns false (nothing to write), an object (written instead of raw) or anything else (raw written as changed); an
+// empty result takes the file away, as forgetCfg did. bad(why) is called, and nothing written, when the file is there but does
+// not read, or stays locked. { wrote, bad }
+const LOCK_STALE = 4000, LOCK_WAIT = 6000, NAP = new Int32Array(new SharedArrayBuffer(4));
+const lockWords = (L) => { try { return fs.readFileSync(L, 'utf8'); } catch { return null; } };
 export function cfgUpdate(f, bad) {
-  const file = configFile(), L = file + '.lock';
+  const file = configFile(), L = file + '.lock', me = process.pid + ' ' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   try { fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 }); } catch {}
-  let fd = null;
+  let got = false, noLock = false;
   const end = Date.now() + LOCK_WAIT;
-  while (fd === null && Date.now() < end) {
+  while (!got && Date.now() < end) {
+    let fd = null;
     try { fd = fs.openSync(L, 'wx', 0o600); }
     catch (e) {
-      if (e.code !== 'EEXIST') break;
-      try { if (Date.now() - fs.statSync(L).mtimeMs > LOCK_STALE) { fs.rmSync(L, { force: true }); continue; } } catch {}
+      if (e.code !== 'EEXIST') { noLock = true; break; }   // (a folder where no lock can be made: written as before, without one)
+      let st = null, was = null;
+      try { st = fs.statSync(L); was = fs.readFileSync(L, 'utf8'); } catch { continue; }   // (let go meanwhile: tried again at once)
+      if (Date.now() - st.mtimeMs > LOCK_STALE) {
+        const aside = L + '.' + me.replace(' ', '-');
+        try { fs.renameSync(L, aside); } catch { continue; }   // (another took it over first)
+        let now = null;
+        try { now = fs.statSync(aside); } catch {}
+        const same = now && lockWords(aside) === was && (!st.ino || now.ino === st.ino);
+        if (!same) { try { fs.linkSync(aside, L); } catch {} }   // (a fresh lock taken by mistake: put back, unless a newer one stands)
+        try { fs.rmSync(aside, { force: true }); } catch {}
+        continue;
+      }
       Atomics.wait(NAP, 0, 0, 15);
+      continue;
     }
+    try { fs.writeSync(fd, me); got = true; } catch { noLock = true; } finally { try { fs.closeSync(fd); } catch {} }
+    if (!got) { try { if (lockWords(L) === '') fs.rmSync(L, { force: true }); } catch {} }
   }
+  if (!got && !noLock) { if (bad) bad('locked'); return { wrote: false, bad: 'locked' }; }
   try {
     const r = cfgRead(file);
     if (r.bad) { if (bad) bad(r.bad); return { wrote: false, bad: r.bad }; }
     const w = f(r.c);
     if (w === false) return { wrote: false, bad: '' };
     const all = w && typeof w === 'object' ? w : r.c;
+    // (the lock still this process's: one taken over meanwhile, a process stopped for longer than LOCK_STALE, writes nothing)
+    if (got && lockWords(L) !== me) { if (bad) bad('locked'); return { wrote: false, bad: 'locked' }; }
     if (Object.keys(all).length) writeCfg(all); else if (fs.existsSync(file)) fs.rmSync(file, { force: true });
     return { wrote: true, bad: '' };
-  } finally { if (fd !== null) { try { fs.closeSync(fd); } catch {} try { fs.rmSync(L, { force: true }); } catch {} } }
+  } finally { if (got && lockWords(L) === me) { try { fs.rmSync(L, { force: true }); } catch {} } }
 }
 export function writeCfg(all) {
   const f = configFile();
@@ -2610,7 +2635,7 @@ function holdKeep(on) {
       if (was && (was.hs === hs || !hs)) return false;
       holdWrite(raw, k, { at: was ? was.at : Date.now(), hs, by: was ? was.by : heldBy || 'overview', url: was ? was.url : '' });
       return true;
-    }, (bad) => warn(configFile() + ' could not be read (' + bad + '): the reopen\'s hold is not kept there (a helper started again forgets it).'));
+    }, (bad) => warn(configFile() + ' ' + cfgSay(bad) + ': the reopen\'s hold is not kept there (a helper started again forgets it).'));
     if (on && !r.bad) holdSaved = true;
   } catch (e) { warn('Could not keep the reopen\'s hold in ' + configFile() + ': ' + e.message); }
 }
