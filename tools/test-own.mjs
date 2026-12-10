@@ -88,7 +88,7 @@ const LEFT = [
   ['tools/room-test.mjs', 'a relay and a page of its own (the room and depth page)'],
   ['tools/output/test-page.mjs', 'the output page in a browser'],
   ['tools/notes/test.mjs', 'two relays of its own and a page'],
-  ['tools/bench/test.mjs, tools/bench/test-tool.mjs, tools/bench/adb/test.mjs', 'the bench\'s tools: relays (and a stand-in headset) of their own'],
+  ['tools/bench/test.mjs, tools/bench/test-tool.mjs, tools/bench/adb/test.mjs, tools/bench/test-overview.mjs', 'the bench\'s tools and the headset overview\'s page: relays (and stand-in headsets) of their own'],
   ['tools/voice/check.mjs', 'needs a story key and a browser (after a narration is rendered)'],
   ['tools/logbook/check.mjs', 'needs the logbook\'s folder, pulled from the relay'],
   ['tools/packages/check.mjs', 'needs a package and opens it in a browser (--load)'],

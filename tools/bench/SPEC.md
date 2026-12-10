@@ -4327,7 +4327,9 @@ first in line (order: overview, the cloud's, the automatic ones). The log says *
 it in `benchOn` as a switch-on does, no reload, refused when bench mode is off. `benchoff` must be a job's last step (the
 relay refuses it elsewhere, and in an automatic plan); the page posts the job's result first, then switches bench mode off
 with why *switched off from the overview* (kept in `B.why` while off, unlike other switch-offs) and says hello at once,
-so the next `GET /api/bench` reads phase *off*, the why and `until: 0`.
+so the next `GET /api/bench` reads phase *off*, the why and `until: 0`. Such a page asks for nothing more: `bench.mjs` does not count a page
+whose row reads phase *off* as listening, so a job without `--hs` is not refused for it while its row stays listed (up to
+ten minutes).
 
 **41.5 The helper.** `devshot` and `open` are refused while a job runs on the headset: the helper's own word (another of its
 jobs, or the page ran one within 15 s) or the relay's running list for the job's `hs` (a relay that cannot answer does not
