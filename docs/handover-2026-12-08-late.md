@@ -903,3 +903,11 @@ stdin (Git Bash), a button inside a link pressed, no old-helper warning in the c
 hash, a page's link unquoted in a ready-made command, the Bench page action following `--site`. Started the second fix
 round (`wf_850d89a9-816`, worktree `event2`, branch `event-fleet-2`): every finding, a look again, two reviewers, a fix
 round, a check; merged into `dev` once checked. The owner's five-minute check runs meanwhile on the pushed tools.
+
+**14:55 (10 December).** The owner's five-minute check of the event tools on q3x, q2s and q2c (headset runs part 65; plan
+row EV): everything worked, the event site, three.js's AR example and the owner's wwiznet stand-in
+(`https://iker.lab.lbi-netmed.com/`) went into AR, the mirror worked, Bench page brought both back; one fault: our test
+site on a bench headset comes back in bench mode with its bench bar over Enter AR. The second fix round was stopped after its
+first two commits (06825c7f the Wi-Fi password, 7da8b443 the AR press) and restarted with the owner's results
+(`wf_aa030ac3-ab7`, worktree `event2`, branch `event-fleet-2`); when it is merged the helpers need one more `fleet watch`
+restart.

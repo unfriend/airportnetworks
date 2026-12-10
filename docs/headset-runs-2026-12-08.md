@@ -2802,3 +2802,50 @@ helper while held, before or after the restart.
 
 **Untested:** the overview on a real tablet; a worn headset; whether this restart started from a hold saved by the old
 helper (no id) or the new one (the relay's view is the same either way).
+
+## 65. The event's laptop tools on the real headsets: the owner's five-minute check (plan row EV)
+
+10 December 2026, 15:31 to about 15:50 CET (14:31 to 14:50 UTC; the times below are the laptop's, CET), on q3x, q2s and q2c,
+run by the owner on their laptop (`docs/event-fleet-check.md`) with the tools as pushed at 467dae85, after `git pull` and a
+restart of `fleet watch` (no names: every named headset). The cloud saw only the relay; the console's lines below are the
+owner's, verbatim where quoted. The owner's word at the end: "got it all done, everything worked".
+
+**1. The morning check** (`fleet ready q3x q2s q2c`, 15:31:31): a table, each reached over Wi-Fi, *Quest 3* or *Quest 2*,
+Quest Browser 158.0.0.21.14, the same Wi-Fi at -52 to -54 dBm, heat 58.8 to 62.4 C (thermal 0), awake; battery 79, 79 and
+41 %. Every cell plain but *the media volume*, amber on all three (0/15, the bench headsets sit at 0 %), with the line saying
+to set about a third with the volume buttons; *Ready: none. Not ready: q3x (the media volume); q2s (...); q2c (...)*. As
+meant: on the day the volume goes to about a third.
+
+**2. The live table** (`fleet console`): the four headsets, as said.
+
+**3. This app in AR on q3x.** With the preset *This app: test site* (`https://stories.lab.lbi-netmed.com/`, the bench
+relay's own origin), three tries, each *FAILED*:
+- 15:35:05: *opened stories.lab.lbi-netmed.com/ in the tab it showed ...; 1 other tab left open*; *the page is up ("Network
+  stories")*; *The button "Enter AR" is covered by div#benchBar "Bench mode is on (zxtw6v8v): w..." at its centre ...:
+  nothing pressed*.
+- 15:35:45: the same open, then *no button saying AR on stories.lab.lbi-netmed.com/ (looked for Enter AR, Start AR, ...)*.
+- 15:36:29: *opened stories.lab.lbi-netmed.com/ in Quest Browser (it has no page open)*, the page up, covered by
+  `div#benchBar` again.
+Why: the page keeps bench mode in its own storage for 12 hours, so on a bench headset our test site comes back in bench mode,
+and its bench bar sits over Enter AR. The covered-button check did its job (nothing pressed). This is the second look's
+`hold-lock/hold-2` and `owners-day/ow-2`, seen on a device; its fix (a laptop open of our own site comes up with bench mode
+off) is in the second fix round. With the preset *This app: event site* (`https://stories.lbi-netmed.com/`, main, no bench
+mode there) q3x went into AR.
+
+**4. Another site's AR button on q2s:** three.js's `webxr_ar_cones` example; *START AR* pressed, in AR (a Quest 2 shows black
+for the room).
+
+**4b. The owner's wwiznet stand-in on q3x:** `https://iker.lab.lbi-netmed.com/` (three.js's own *START AR* button): in AR.
+
+**5. Mirror on q3x:** worked (the owner's word; crop and angle not described).
+
+**6. Back to the bench:** *Bench page* on q3x and q2s; both idle in bench mode in AR on the relay afterwards (q3x 14:58 UTC,
+q2s likewise), the helpers' Enter pressed.
+
+**What it says.** The event tools work on real Quest 3 and Quest 2 headsets: the morning check, the live table, opening
+an address in AR on one headset, pressing another site's AR button (three.js's example and the owner's wwiznet stand-in),
+the mirror, and putting headsets back on the bench. One fault: our own test site opened on a bench headset comes back in
+bench mode with its bar over Enter AR; the event site does not.
+
+**Untested:** opening on several headsets at once (`all`, ticked rows), `fleet setup` with a headset on the cable and the
+venue Wi-Fi, a worn headset (comfort, the first-AR question while worn), the mirror's cost while worn, wwiznet itself.
