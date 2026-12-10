@@ -221,8 +221,10 @@ page again after two minutes without one: *Bench mode was switched off from the 
 again only when asked (open).* The next `open` job (the overview's *Bench mode on* or the cloud's `send open --to adb`), or
 bench mode put on again by hand, ends the hold. While it holds, each ask for a job says `held=1`, so the overview still
 reads *off (switched off from the overview)* once the silent page has left the relay's list after ten minutes. The hold is
-kept in memory only: a helper started afresh (also by `fleet watch`) holds again if the page is still open and reads *off*,
-but opens the bench address at once at its start if the page is gone.
+kept in `adb.json` too (`held`, by the helper's `--name`, else the headset's serial number), so a helper started afresh
+(also by `fleet watch`) keeps it: *... is kept from before this helper started*, nothing opened at its start or after two
+minutes, `held=1` from its first ask, until an `open` job or bench mode on by hand ends it (and takes it out of the file).
+A `--once` helper holds and keeps the hold too, but never sends `held=1`.
 
 **Preflight**, before a bench day: `node tools/bench/adb/adb.mjs fleet preflight [<name ...>|all] [--fix] [--ssid <name>]`.
 One table, a column each: Do Not Disturb, which must be **off** (`settings get global zen_mode`, 0; the owner, 9 December
@@ -528,7 +530,8 @@ read-back, Do Not Disturb only ever off, the volume only read, never the Wi-Fi, 
 Android 10 build's fallbacks (`zen_mode 0`, `low_power 0`) with `--ssid`, a build whose volume cannot be read (a note),
 `--json`, the table at the stand-in relay (no network's name, the fixes by key) and an older relay said, and a cut-off
 `adb.json` left as it is. The headset overview (HO, SPEC 41): `open` refuses a screenshot and an open while the relay lists
-a job running on the headset (nothing taken, the page not reloaded), the reopen after a closed bench page as before and
-held after *switched off from the overview* until an `open` job; `care` the new readings in `careQuery` and with each ask
+a job running on the headset (nothing taken, the page not reloaded; the page's job just ended: refused without its id), the reopen after a closed bench page as before and
+held after *switched off from the overview* until an `open` job, the hold kept in `adb.json` and a helper started again with
+it (nothing opened, `held=1` from its first ask), a `--once` helper sending no `held=1`; `care` the new readings in `careQuery` and with each ask
 (`bat`, `chg`, `vol`, `mute`, `look`, `dev`, `own=1` for a marked headset), `devWord`, no volume read while a job runs
 (`systrace`); `fleet` `mark`. Everything only the Quest or a phone can show stays untested.

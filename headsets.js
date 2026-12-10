@@ -174,9 +174,10 @@
     const run = S.jobs.filter(x => x.state === 'running' && hs && x.hs === hs), queued = S.jobs.filter(x => x.state === 'queued' && hs && x.hs === hs);
     const jobOn = !!(p && p.job) || run.length > 0;
     // bench mode: the page's word; with no page listed, the helper's held (it keeps the page closed since bench mode was switched
-    // off from the overview: the page, silent, leaves the relay's list after ten minutes), else not in bench mode
+    // off from the overview: the page, silent, leaves the relay's list after ten minutes), only while the helper was heard within
+    // 30 s (HO review: a helper gone quiet holds nothing any more), else not in bench mode
     let bench, bsrc = fromPage || src('relay', lag);
-    if (!p && c.held) { bench = 'off (switched off from the overview): its helper keeps the bench page closed until Bench mode on is pressed'; bsrc = src('helper', own(0)); }
+    if (!p && c.held && aAge != null && aAge <= SEEN_OK) { bench = 'off (switched off from the overview): its helper keeps the bench page closed until Bench mode on is pressed'; bsrc = src('helper', own(0)); }
     else if (!p) bench = 'not in bench mode';
     else if (p.phase === 'off') bench = 'off' + (p.why ? ' (' + p.why + ')' : '');
     else if (p.phase === 'held') bench = 'held: ' + (p.why || 'waiting');

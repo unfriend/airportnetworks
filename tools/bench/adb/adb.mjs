@@ -230,6 +230,7 @@ function saveCfg(c) {
   const mine = { addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() };
   const all = O.phone ? Object.assign(pickCfg(raw), { phone: mine }) : Object.assign(mine, raw.phone ? { phone: raw.phone } : {});
   if (raw.fleet && typeof raw.fleet === 'object') all.fleet = raw.fleet;   // (L3: the named headsets stay, fleet.mjs's)
+  if (raw.held && typeof raw.held === 'object') all.held = raw.held;   // (HO review: the reopen's holds stay, 41.5)
   writeCfg(all);
   return f;
 }
@@ -240,6 +241,7 @@ function forgetCfg() {
   if (!raw) return;
   const rest = O.phone ? pickCfg(raw) : raw.phone ? { phone: raw.phone } : {};
   if (raw.fleet && typeof raw.fleet === 'object') rest.fleet = raw.fleet;   // (L3: the named headsets stay)
+  if (raw.held && typeof raw.held === 'object') rest.held = raw.held;   // (HO review: the reopen's holds stay, 41.5)
   if (Object.keys(rest).length) writeCfg(rest); else if (fs.existsSync(f)) fs.rmSync(f, { force: true });
 }
 export function writeCfg(all) {
@@ -2201,7 +2203,7 @@ const ADB_CMDS = {
     const b = await busyWhy(job, 'bench mode is not opened again now', true);
     if (b) throw new Error(b);
     if (reopenHeld) say('The reopen held since bench mode was switched off from the overview ends: the overview (or the cloud) asked to open it.');
-    reopenHeld = false;
+    reopenHeld = false; holdKeep(false);
     return await openAddress();
   },
   // (SPEC 27.2: a trace of the browser for sec seconds, from a page job's step when job and step are given)
@@ -2237,11 +2239,12 @@ function pfName(st, job) {
   return job.hs || HS;
 }
 // (HO fix, SPEC 41.5) the job this helper knows runs on its headset beside job self, by its own word: another of its own adb
-// jobs (own, their ids), else the page's job seen within the last 15 s (page: { id, at }, the id the page gave, '' when it gave
-// none). { id } ('' when it cannot be named), or null when it knows of none
+// jobs (own, their ids), else the page's job seen within the last 15 s (page: { id, at }, the id the page gave while its job
+// ran, '' when it gave none or runs none now). { id } ('' when it cannot be named), or null when it knows of none. (HO review:
+// the page's job is left out when it is job self, as its own ids are: a job never refuses itself)
 export function localJob(self, own, page, now) {
   for (const id of own || []) if (id !== self) return { id: String(id) };
-  if (page && now - page.at < 15000) return { id: page.id || '' };
+  if (page && now - page.at < 15000 && !(page.id && page.id === self)) return { id: page.id || '' };
   return null;
 }
 // (HO fix) the relay's running jobs for headset mine other than job self, asked within 8 s: { o } (the first, or null), or
@@ -2477,6 +2480,23 @@ let pageOk = null;   // (whether the last look found a bench page: null until a 
 // shortens it for the helper's own test)
 const OFF_OVERVIEW = 'switched off from the overview', REOPEN_MS = Math.max(1000, +process.env.BENCH_ADB_REOPEN_MS || 120000);
 let reopenHeld = false;
+// (HO review, SPEC 41.5: the hold kept in adb.json's held, { key: when it began, ms }, by this helper's --name, else its headset's
+// serial number, so a helper started again (fleet watch restarted) keeps it: no open at its start, none after two minutes, until
+// an open job or bench mode on ends it. The file read again just before each change, never written over when it does not read)
+export const holdKey = (name, hw) => (name ? 'name:' + name : hw ? 'hw:' + hw : '');
+export function holdKept(raw, key) { const h = raw && raw.held; return !!(key && h && typeof h === 'object' && !Array.isArray(h) && Number.isFinite(h[key])); }
+function holdKeep(on) {
+  const k = holdKey(O.name, HW);
+  if (!k) return;
+  const r = cfgRead();
+  if (r.bad) { warn(configFile() + ' could not be read (' + r.bad + '): the reopen\'s hold is not kept there (a helper started again forgets it).'); return; }
+  const raw = r.c, h = raw.held && typeof raw.held === 'object' && !Array.isArray(raw.held) ? raw.held : {};
+  if (on ? holdKept(raw, k) : !Object.prototype.hasOwnProperty.call(h, k)) return;
+  if (on) h[k] = Date.now(); else delete h[k];
+  if (Object.keys(h).length) raw.held = h; else delete raw.held;
+  // (the file goes when nothing is left, as forgetCfg leaves it)
+  try { if (Object.keys(raw).length) writeCfg(raw); else fs.rmSync(configFile(), { force: true }); } catch (e) { warn('Could not keep the reopen\'s hold in ' + configFile() + ': ' + e.message); }
+}
 async function pageRound(press) {
   let p;
   try { p = await connectPage(); } catch (e) { sayOnce('page', 'Could not reach the browser\'s DevTools: ' + e.message, true); P = null; return null; }
@@ -2488,14 +2508,16 @@ async function pageRound(press) {
   forget('state');
   pageOk = true;
   const s = q.s;
-  // (the page runs a job: fleet care waits, L5 review; HO fix: its id kept, so a refusal names it)
+  // (the page runs a job: fleet care waits, L5 review; HO fix: its id kept, so a refusal names it; HO review: no job on the page
+  // now, its id goes, so a refusal in the 15 s after never names a job that has ended: it names the relay's running job, or none)
   if (s.job) { pageJobAt = Date.now(); pageJobId = typeof s.job.id === 'string' && JOB_ID.test(s.job.id) ? s.job.id : ''; }
+  else pageJobId = '';
   if (s.hs && /^[a-z0-9]{8}$/.test(s.hs)) HS = s.hs;
   // (HO, SPEC 41.5: bench mode switched off from the overview: the reopen after two minutes without a page is held until the
   // next open (an adb job's, from the overview or the cloud), so a person who took the headset is not put back into bench
   // mode; bench mode on again by hand ends the hold too)
-  if (!s.on && s.phase === 'off' && s.why === OFF_OVERVIEW) { if (!reopenHeld) say('Bench mode was switched off from the overview: this helper opens the bench page again only when asked (open).'); reopenHeld = true; }
-  else if (s.on && reopenHeld) reopenHeld = false;
+  if (!s.on && s.phase === 'off' && s.why === OFF_OVERVIEW) { if (!reopenHeld) { say('Bench mode was switched off from the overview: this helper opens the bench page again only when asked (open).'); holdKeep(true); } reopenHeld = true; }
+  else if (s.on && reopenHeld) { reopenHeld = false; holdKeep(false); }
   sayOnce('phase', phaseLine(s));
   if (s.phase === 'held' && HELD[s.why]) sayOnce('held', HELD[s.why]); else forget('held');
   if (press && s.phase === 'enter' && Date.now() - lastPress >= O.gap * 1000) {
@@ -2812,8 +2834,11 @@ async function cmdWatch() {
   if (O.phone) await phoneTick().catch(() => {});
   logcatStart();
   if (!O.phone) await careTick(false).catch((e) => sayOnce('care', 'Could not read the fleet care numbers: ' + e.message, true));
+  // (HO review, SPEC 41.5: a hold kept from before this helper started: held from the first ask, nothing opened at the start,
+  // even when the page cannot be looked for, nor after two minutes without a page; with the page open its first look says)
+  if (holdKept(cfgRaw(), holdKey(O.name, HW))) { reopenHeld = true; say('The reopen held since bench mode was switched off from the overview is kept from before this helper started: it opens the bench page again only when asked (open).'); }
   const first = await findPage().catch(() => ({}));
-  if (!first.target) await openAddress();
+  if (!first.target && !reopenHeld) await openAddress();
   let pageBusy = false, attachBusy = false, noPageSince = 0;
   const pageTick = async () => {
     if (pageBusy || quitting || LINK.lost) return; pageBusy = true;

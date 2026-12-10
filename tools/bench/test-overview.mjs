@@ -122,12 +122,13 @@ try {
   // (q3u stops being listed once the page has drawn it: its row taken out of the relay's answer, as after ten quiet minutes;
   // hidePage: a page's row taken out likewise, its helper still heard)
   let hideQ3u = false;
-  const hidePage = new Set();
+  const hidePage = new Set(), quietHelper = new Set();   // (quietHelper: a helper's row kept, as last heard 45 s ago)
   await p.route(u => new URL(u).pathname === '/api/bench', async route => {
     const r = await route.fetch();
-    if (!hideQ3u && !hidePage.size) return route.fulfill({ response: r });
+    if (!hideQ3u && !hidePage.size && !quietHelper.size) return route.fulfill({ response: r });
     const j = await r.json();
     if (hideQ3u) j.adb = (j.adb || []).filter(a => a.name !== 'q3u');
+    j.adb = (j.adb || []).map(a => (quietHelper.has(a.name) ? Object.assign({}, a, { ago: 45 }) : a));
     j.headsets = (j.headsets || []).filter(h => !hidePage.has(h.hs));
     return route.fulfill({ response: r, json: j });
   });
@@ -206,6 +207,11 @@ try {
   const heldActs = await card(p, 'q3x').locator('button.btn').evaluateAll(b => b.map(x => x.dataset.act)).catch(() => []);
   ok(!!heldRow && /^helper, \d+ s ago$/.test(heldSrc) && heldActs.includes('on') && !heldActs.includes('off') && !heldActs.includes('renew') && await card(p, 'q3x').locator('dd.warn').count() === 0,
     'q3x\'s page no longer listed, its helper holding the page closed (held): off, switched off from the overview, said by the helper, Bench mode on offered (' + [heldRow, heldSrc, heldActs.join()].join(' / ') + ')');
+  // (HO review: the helper's last word held, but the helper not heard for over 30 s: it holds nothing any more, not in bench mode)
+  quietHelper.add('q3x');
+  ok(!!(await until(async () => /^not in bench mode$/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()))), 'its helper\'s last word held, but not heard for 45 s: not in bench mode, no promise that it still holds');
+  quietHelper.delete('q3x');
+  ok(!!(await until(async () => /^off \(switched off from the overview\)/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()))), 'heard again with held: off, switched off from the overview again');
   H.q3x.care = careWas;
   ok(!!(await until(async () => /^not in bench mode$/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()))), 'its helper no longer holding (no held): not in bench mode, as for any helper without a page');
   hidePage.delete('q3xpage1');
