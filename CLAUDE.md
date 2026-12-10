@@ -51,8 +51,10 @@ session and every agent and workflow it starts avoid them, and every agent promp
 **The guard hook** (plan row RP, 10 December 2026): `.claude/hooks/guard.mjs` (a `PreToolUse` hook on Bash) judges each
 shell command against these lists and logs its verdict and the command's first words to the git-ignored
 `.claude/guard-log.jsonl`; it blocks nothing (`guard-mode`: `log`) until the trial shows it sees sub-agents' commands,
-then `enforce` on the owner's word. Claude Code reloads a changed `settings.json` in a running session (an older one at
-the next session's start); the hook runs on the owner's laptop too. Test: `node .claude/hooks/test-guard.mjs`.
+then `enforce` on the owner's word, which refuses every `bench.mjs cancel`, the short run's parts too (the owner cancels
+those, or the rule is narrowed). A net, not a wall: a script file, `curl ... | sh` or `python -c` runs unread (its header
+lists the gaps). Claude Code reloads a changed `settings.json` in a running session (an older one at the next session's
+start); the hook runs on the owner's laptop too. Test: `node .claude/hooks/test-guard.mjs`.
 
 **Questions to the owner are multiple choice** (the owner, 8 December 2026: "in case you have questions offer multiple
 choice where possible and make that multiple choice a general default in the md files"). Ask with the AskUserQuestion

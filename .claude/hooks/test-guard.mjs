@@ -2,9 +2,10 @@
 // and allowed form (quoting, env prefixes, wrappers, bash -c, subshells, pipes, heredocs), in both modes, and checks
 // the exit code, the output and the log line (never the whole command, never a secret). The mode comes from
 // GUARD_MODE here, the log goes to a temporary file (GUARD_LOG): the committed guard-mode is only read, never changed.
-// The checkout and push cases run in temporary git repositories under GUARD_TMP (or the system's temporary folder),
-// removed at the end when every check passed (--keep keeps them).
-//   node .claude/hooks/test-guard.mjs [--keep]
+// The checkout and push cases run in temporary git repositories in a new folder under GUARD_TMP (or the system's
+// temporary folder; GUARD_TMP must lie inside it), which the test leaves in place: it deletes nothing (CLAUDE.md, "No
+// approval prompts"), and the system or the container's end clears it.
+//   node .claude/hooks/test-guard.mjs
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,8 +15,13 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..');
 const GUARD = path.join(HERE, 'guard.mjs');
-const KEEP = process.argv.includes('--keep');
-const TMP = fs.mkdtempSync(path.join(process.env.GUARD_TMP || os.tmpdir(), 'guard-test-'));
+const TMP_ROOT = path.resolve(process.env.GUARD_TMP || os.tmpdir());
+const SAFE = [...new Set([os.tmpdir(), '/tmp'].map((x) => path.resolve(x)))];
+if (!SAFE.some((r) => TMP_ROOT === r || TMP_ROOT.startsWith(r + path.sep))) {
+  console.log(`GUARD_TMP must lie inside ${SAFE.join(' or ')}: ${TMP_ROOT}`);
+  process.exit(2);
+}
+const TMP = fs.mkdtempSync(path.join(TMP_ROOT, 'guard-test-'));
 const LOG = path.join(TMP, 'guard-log.jsonl');
 
 let passed = 0, failed = 0;
@@ -70,7 +76,7 @@ const REFUSE = [
   ["find . -name '*.tmp' -exec rm {} \\;", 'rm'], ['eval "rm x"', 'rm'], ['true && rm x', 'rm'], ['false || rm x', 'rm'],
   ['echo a; rm x', 'rm'], ['ls & rm x', 'rm'], ['echo a\nrm x', 'rm'], ['if true; then rm x; fi', 'rm'],
   ['for f in a b; do rm $f; done', 'rm'], ['cat <<EOF\nbody\nEOF\nrm x', 'rm'], ['echo ok 2>&1 | rm -f x', 'rm'],
-  ['git clean -fdx', 'git-clean'], ['git -C /tmp clean -n', 'git-clean'],
+  ['git clean -fdx', 'git-clean'], ['git clean -f', 'git-clean'], ['git clean -nf', 'git-clean'], ['git clean -n --force', 'git-clean'],
   ['git reset --hard', 'reset-hard'], ['git reset --hard origin/dev', 'reset-hard'], ['git -C x reset --hard HEAD', 'reset-hard'],
   ['git push --force origin dev', 'push-force'], ['git push -f origin dev', 'push-force'], ['git push --force-with-lease origin dev', 'push-force'],
   ['git push --force-with-lease=dev:abc origin dev', 'push-force'], ['git push origin +dev', 'push-force'], ['git push -uf origin dev', 'push-force'],
@@ -93,6 +99,20 @@ const REFUSE = [
   ['node tools/bench/bench.mjs cancel abc', 'bench-cancel'], ['NODE_USE_ENV_PROXY=1 node tools/bench/bench.mjs cancel x', 'bench-cancel'],
   ['cd tools/bench && node bench.mjs cancel x', 'bench-cancel'], ['timeout 60 node ./tools/bench/bench.mjs cancel x', 'bench-cancel'],
   ['git commit -m "x" && rm y', 'rm'], ['echo "a" | sh -c "kill 1"', 'kill'],
+  // a flag before bench.mjs's command (review finding: --hs is on every job now)
+  ['node tools/bench/bench.mjs --hs q3x cancel 3', 'bench-cancel'], ['node tools/bench/bench.mjs --json --hs q3x cancel 3', 'bench-cancel'],
+  // a case's patterns are not commands, its bodies are
+  ['case $x in a) rm y;; esac', 'rm'], ['case $x in a) echo ok ;; b) kill 1 ;; esac', 'kill'], ['echo $(case $x in a) echo b;; esac) && rm z', 'rm'],
+  // function bodies, a shell fed a script, trap, more wrappers, a variable as the command, shred, mv onto /dev/null
+  ['f() { rm x; }; f', 'rm'], ['function f { kill 1; }; f', 'kill'], ['function f() { rm x; }', 'rm'], ['f () { rm x; }', 'rm'],
+  ['echo "rm x" | sh', 'rm'], ["printf 'rm %s\\n' x | bash", 'rm'], ['bash <<< "rm x"', 'rm'], ['sh <<EOF\nrm x\nEOF', 'rm'],
+  ['cat <<EOF | sh\nkill 1\nEOF', 'kill'], ["echo 'rm x' | bash -s", 'rm'], ["find . -exec sh -c 'rm {}' \\;", 'rm'], ["trap 'rm x' EXIT", 'rm'],
+  ['ionice -c 3 rm x', 'rm'], ['setsid rm x', 'rm'], ['flock /tmp/l rm x', 'rm'], ['flock -w 5 /tmp/l -c "rm x"', 'rm'],
+  ['busybox rm x', 'rm'], ['watch -n 5 rm x', 'rm'], ['a=rm; $a x', 'rm'], ['g=rm; ${g} -rf x', 'rm'], ['shred -u x', 'rm'], ['mv x /dev/null', 'rm'],
+  // an unquoted heredoc's $( ) and backticks run
+  ['git commit -F - <<EOF\n$(rm x)\nEOF', 'rm'], ['cat <<EOF\n`kill 1`\nEOF', 'kill'],
+  // a refspec pattern, and the current branch by substitution when it is not dev
+  ["git push origin 'refs/heads/*:refs/heads/*'", 'push-branch'], ['git push origin $(git branch --show-current)', 'push-branch', { cwd: B }],
 ].map(([c, rule, o]) => [c, 'refuse', rule, o]);
 
 const WARN = [
@@ -107,6 +127,11 @@ const WARN = [
   ['git fetch origin dev 2>&1 | tail -2 && git merge origin/dev', 'pipe-chain'],
   ['git rev-parse --short HEAD origin/dev', 'revparse-two'], ['git rev-parse --short=8 A B', 'revparse-two'],
   ['find . -name x -delete', 'find-delete'], ['rmdir x', 'rmdir'],
+  ['git rev-parse --short HEAD HEAD~1 --', 'revparse-two'], // fails like the form without -- ("Needed a single revision")
+  ["sed 's/^/rm /' list.txt | sh", 'shell-stdin'], ['git push --tags', 'push-tags'], ['git push origin dev --tags', 'push-tags'],
+  ['git push origin $branch', 'push-var'], ['git push origin "$@"', 'push-var'], ['git push origin HEAD:`cat b.txt`', 'push-var'],
+  ['git branch -f dev abc', 'ref-drop'], ['git update-ref -d refs/heads/x', 'ref-drop'], ['git reflog expire --expire=now --all', 'ref-drop'],
+  ['git gc --prune=now', 'ref-drop'], ['git prune', 'ref-drop'],
 ].map(([c, rule, o]) => [c, 'warn', rule, o]);
 
 const COMMIT = "git commit -m \"$(cat <<'EOF'\nRules files split, step 1 (RP): don't rm -rf, kill or git stash (a) `rm` b)\n\nCo-Authored-By: x\nEOF\n)\"";
@@ -138,6 +163,15 @@ const PASS = [
   ['echo x 2>&1 | tee /dev/null'], ['git merge --ff-only abc && git push origin dev'],
   ['git commit -m "x" -- .claude/hooks/guard.mjs CLAUDE.md'], ['a=(rm x); echo ${a[0]}'], ['f() { echo hi; }; f'],
   ['echo $((1<<2))'], ['# rm -rf x\necho hi'], ['echo hi # kill 1'],
+  ['git -C /tmp clean -n'], ['git clean -n'], ['git clean --dry-run'], ['git clean -nd'],
+  ['node tools/bench/bench.mjs status --hs q3x'], ['node tools/bench/bench.mjs show --label cancel x'],
+  ['case $x in rm) echo hi;; kill) echo no;; esac'], ['case $x in\n  rm|kill) echo hi ;;\n  *) echo no ;;\nesac'],
+  ['x=$(case $1 in (rm) echo y;; esac); echo $x'], ['case "$1" in\n  -h) echo help\nesac\necho done'],
+  ['rg --files'], ['rg -l foo'], ['rg --files-with-matches foo'], ['ls | wc -l && git push origin dev'], ['cat x | head -1 && git merge y'],
+  ['sleep'], ['echo "echo hi" | sh'], ['bash <<< "echo rm"'], ["sh <<'EOF'\necho hi\nEOF"], ['cat script.sh | bash'], ['bash script.sh'],
+  ["cat <<'EOF'\n$(rm x)\n`kill 1`\nEOF"], ['trap - EXIT'], ["trap '' INT"], ['a=1; echo $a'], ['mv x y'],
+  ['git gc'], ['git reflog'], ['git branch newbranch'], ['git push origin $(git branch --show-current)', { cwd: A }],
+  ['git push origin "$(git branch --show-current)"', { cwd: A }], ['git push --tags --dry-run'],
 ].map(([c, o]) => [c, 'pass', null, o]);
 
 const CASES = [...REFUSE, ...WARN, ...PASS];
@@ -194,6 +228,14 @@ for (const [cmd, want, rule, o = {}] of CASES) {
   ok(q.line && q.line.verdict === 'pass', 'the secret-bearing command passes');
   ok(q.raw && !/SECRET123|SECRET456|Bearer|abc\.def\.ghi|example\.invalid|tok3nVALUE|API_TOKEN/.test(q.raw), 'no secret-looking value in the log: ' + q.raw.slice(0, 200));
   ok(q.line && q.line.heads.join(' ') === 'curl git push', 'only the first words: ' + (q.line && q.line.heads));
+  // a name from the lists, or '?': a secret where a command name goes never reaches the log (review findings)
+  for (const [cmd, heads] of [['./tok-sk_live_ABCDEF1234 --x', '?'], ['git SECRETC', 'git'], ['node SECRETD.mjs', 'node'],
+    ['timeout 5 SECRETQ', '?'], ['git status', 'git status'], ['node tools/collab.mjs', 'node collab.mjs'],
+    ['timeout -k 20 590 node tools/collab.mjs --only same', 'node collab.mjs'], ['NODE_USE_ENV_PROXY=1 node -e "1"', 'node'],
+    ['tok_SECRETX=1 ls -la', 'ls'], ['git -c user.name=SECRETU commit -m x', 'git commit']]) {
+    const h = call(bash(cmd), { GUARD_MODE: 'log' });
+    ok(h.line && h.line.heads.join(' ') === heads && !/SECRET|sk_live/.test(h.raw), `heads ${heads}: ${show(cmd)} (got ${h.line && h.line.heads})`);
+  }
 }
 
 // ---- faults never block ---------------------------------------------------------------------------------------------
@@ -255,6 +297,5 @@ for (const m of ['log', 'enforce']) {
 }
 
 console.log(`${passed} passed, ${failed} failed`);
-if (!failed && !KEEP) fs.rmSync(TMP, { recursive: true, force: true });
-else console.log('kept ' + TMP);
+console.log('temporary repositories and logs left in ' + TMP);
 process.exitCode = failed ? 1 : 0;
