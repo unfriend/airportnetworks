@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the headset overview (HO, tools/bench/SPEC.md 41): the test relay's bench headsets on a laptop or a tablet, read from
+     /api/bench behind the relay's password. Only this page's own script, style (headsets.css) and font; pictures as blob:
+     (fetched with the password); connections to this relay alone. The relay sends the same policy as a header, with
+     frame-ancestors 'none' (relay/server.mjs HEADSETS_HEAD) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Headsets</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="headsets.css">
+<script src="headsets.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="titlerow">
+      <h1>Headsets</h1>
+      <button type="button" class="btn quiet" id="forget" hidden>Forget the password</button>
+    </div>
+    <p class="about">The bench headsets the test relay hears from: battery, volume, depth, heat and bench mode, with a screenshot
+      and bench mode on or off for each. Read every 5 seconds while this page is open.</p>
+    <p id="state" role="status" aria-live="polite"></p>
+    <form id="pw" hidden autocomplete="off">
+      <label for="pwIn">Relay password</label>
+      <input id="pwIn" type="password" autocomplete="current-password" spellcheck="false">
+      <label class="tick"><input type="checkbox" id="pwKeep"> Remember on this device</label>
+      <button class="btn main" type="submit">Open</button>
+      <button class="btn" type="button" id="pwKept" hidden>Use the remembered password</button>
+      <p class="hint" id="pwHint">Kept for this tab only unless you tick Remember. Signed out after 30 idle minutes.</p>
+    </form>
+  </header>
+  <main id="cards" aria-label="Headsets"></main>
+</div>
+<div class="ov" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="box">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <p id="askMark" class="mark" hidden></p>
+    <div class="row">
+      <button type="button" class="btn main" id="askYes"></button>
+      <button type="button" class="btn" id="askNo">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="big" hidden role="dialog" aria-modal="true" aria-label="Screenshot">
+  <figure><img id="bigImg" alt=""><figcaption id="bigCap"></figcaption></figure>
+  <div class="row"><button type="button" class="btn" id="bigClose">Close</button></div>
+</div>
+</body>
+</html>
