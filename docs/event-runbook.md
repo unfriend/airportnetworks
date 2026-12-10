@@ -486,9 +486,14 @@ takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address).
 2. It prints one line, *Console: http://127.0.0.1:...*. Open that address in a browser **on this laptop** (it works on this
    computer only; whoever has the address can act on every headset: do not share it). The page keeps a cookie and drops the
    long part of the address.
-3. A row a headset: battery (amber under 40 %, red under 20 %), awake, the page it shows and its title, **AR** or not
-   (`?`: a session started before the console looked; it is right from the next page on), room, heat, *held*, when it was
-   last read (grey after 30 s). Tick rows to act on several, or use a row's own buttons. **Every action asks first.**
+3. A row a headset: battery (amber under 40 %, red under 20 %), awake, the page it shows and its title, **AR** or *none*
+   (under *none*, *watched since hh:mm*: a session started before the console looked at that page would not show; it is
+   right from the next page on), room, heat, *held* (since when; amber over 12 hours), when it was last read. A headset it
+   cannot reach shows **NOT REACHED** in red where its page was, and why, its other cells empty (nothing old is shown as
+   now). Tick rows to act on several (the bar's buttons stay grey until one is ticked), or use a row's own buttons: **Open**,
+   **Enter AR**, **Screenshot**, **Mirror**, and under **More** **Reload**, **Reopen** and **Bench page**. **Every action
+   asks first.** A refusal or an action that failed on a headset shows a red line under the bar for a few seconds; under
+   *What was done* each action ends *done* or *FAILED on <names>*.
 4. Leave it running. Ctrl+C in its terminal stops it; one console per laptop.
 
 **2. The morning (about 5 minutes).**
@@ -510,7 +515,8 @@ takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address).
 3. It suggests a name (`q3c`, `q2d` ...): Enter takes it, or type another. A headset it knows keeps its name.
 4. The first time it asks for the venue Wi-Fi's password (not shown, kept only until setup ends). It joins the network from
    adb where the headset allows it; where not (an older Quest, or a network with a sign-in page or a company login), it
-   opens the headset's Wi-Fi settings: join there by hand and press Enter.
+   opens the headset's Wi-Fi settings: join there by hand and press Enter. If a headset did not join in 30 s with a password
+   it took, it asks for the password once more (a typing slip): type it again, or Enter keeps it.
 5. It sets the day's settings, switches adb to Wi-Fi, opens the site, and says what is left by hand once per headset (the
    WebXR flag, the first AR question, Space Setup, Take all stories). Write the name on tape on the strap.
 6. Unplug, plug in the next. Enter alone ends it with a table (any row *NOT over Wi-Fi*: the laptop is on another network).
@@ -523,14 +529,22 @@ takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address).
   button saying *Enter AR*, *Start AR*, *View in AR*, *AR*, *mixed reality* or *passthrough* (never a link, never *Learn about
   AR*). If wwiznet's button says something else, type its words in **Press (button text)**.
 - **Enter AR** presses the AR button on the page a headset already shows (someone opened it by hand, or AR was left).
-- **Reload** reloads the page; **Reopen** closes Quest Browser and opens the page again in AR (10 to 30 s; for a stuck
-  browser); **Screenshot** shows what it sees under the table (it may show the room and people; **Clear** removes it, and it
-  is gone when the console stops); **Mirror** opens a window with that headset's view (it costs the headset some frame time
-  and shows what the wearer sees: keep the window to the team, close it when done).
+- A press needs the button's centre free: a cookie banner or a box over it means nothing is pressed, and the line names
+  what covers it (close it on the headset, or **Screenshot** first).
+- Under a row's **More**: **Reload** reloads the page; **Reopen** closes Quest Browser and opens the page again as it was
+  (in AR if it is in AR now, in 2D if not, the bench page if it showed the bench page; the question says which; 10 to 30 s;
+  for a stuck browser).
+- **Screenshot** shows what it sees under the table (it may show the room and people; **Clear** removes it, and it is gone
+  when the console stops); **Mirror** opens a window with that headset's view (it costs the headset some frame time
+  and shows what the wearer sees: keep the window to the team, close it when done; a headset whose screen reads as one
+  picture is shown whole, and a black window, half a picture or a wrong tilt is fixed by closing it and running
+  `fleet mirror <name> --eye both`).
 - **From a terminal instead:** `fleet open <address> all --ar` (it asks first; `--yes` in a script), `fleet open <address>
   q3a --ar` for one, `--press 'Mixed reality view'` to name the button. Several go one after another, 2 s apart.
-- Opened from the laptop, a headset is **held**: the bench helpers leave it alone. **Bench** (or `fleet open --bench
-  <name>`) gives it back to the bench after the event. While held, the headset overview says *switched off from the
+- Opened from the laptop, a headset is **held**: the bench helpers leave it alone, until **Bench page** (under a row's
+  **More**, or the bar's) or `fleet open --bench <name>` gives it back to the bench after the event. An open that failed
+  before anything was opened puts the hold back as it was; a hold never runs out by itself (`fleet list` says since
+  when). While held, the headset overview says *switched off from the
   overview*: do not press its **Bench mode on** while wwiznet or the app is on show.
 - The first AR on a site asks the wearer once (*Allow ... to use AR?*): walk round each headset the day before on both sites
   so nobody meets that question on the day.
@@ -539,8 +553,8 @@ takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address).
 
 | Symptom | Try |
 | --- | --- |
-| Row grey, *NOT REACHED* | Asleep or off the Wi-Fi: put it on. Restarted: cable, `fleet setup`, Enter. |
-| *AR* stays *none* after Open | The page's AR button was not found or the wearer has a question open: **Screenshot**, then **Enter AR** (or **Press** with the button's words). A site that offers only VR says *in VR, not AR*. |
+| *NOT REACHED* in red | Asleep, off or off the Wi-Fi (the line under it says which adb saw): put it on. Restarted: cable, `fleet setup`, Enter. |
+| *AR* stays *none* after Open | The page's AR button was not found, something covers it (the line says what), or the wearer has a question open: **Screenshot**, then **Enter AR** (or **Press** with the button's words). A site that offers only VR says *in VR, not AR*. |
 | *in AR, but hidden* | The headset thinks nobody wears it: `fleet prox on <name>` (it then never sleeps unworn; `fleet prox off` at the end of the day). |
 | The page did not load | *a certificate this headset has not accepted yet*: put it on once, Advanced, Proceed. Else the address or the Wi-Fi. |
 | Something odd on one headset | **Mirror** it, or **Screenshot**; **Reopen** as a last step. |
