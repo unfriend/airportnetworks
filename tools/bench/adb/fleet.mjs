@@ -201,8 +201,11 @@ const sayOnce = (k, m, err) => { if (said.get(k) === m) return; said.set(k, m); 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const firstLine = (r) => (String(r.err || '').trim() || String(r.out || '').trim()).split(/\r?\n/)[0] || 'no answer';
 const hostPort = (s) => /^(\d{1,3}\.){3}\d{1,3}:\d{1,5}$/.test(String(s || '')) && String(s).split(':')[0].split('.').every((x) => +x <= 255) && +String(s).split(':')[1] > 0 && +String(s).split(':')[1] <= 65535;
+// (EV review of the second fix round, console-lockdown sec-2: a table's cells and the plain lines printed carry page and relay
+// words, the room name of a headset's person among them: cleaned as say's are)
 const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |',
-  ...rows.map((r) => '| ' + r.map((c) => (c == null || c === '' ? '-' : String(c).replace(/\|/g, '/').replace(/\s+/g, ' '))).join(' | ') + ' |')].join('\n');
+  ...rows.map((r) => '| ' + r.map((c) => (c == null || c === '' ? '-' : scrub(String(c)).replace(/\|/g, '/').replace(/\s+/g, ' '))).join(' | ') + ' |')].join('\n');
+const printLine = (m) => console.log(scrub(m));
 
 // ---------- the named headsets (adb.json's `fleet`, beside the one address adb.mjs keeps) ----------
 
@@ -810,7 +813,7 @@ async function cmdAdd() {
   if (d.state === 'unauthorized') throw new Fail('The headset on the cable has not allowed this computer yet. Put it on, allow USB debugging (tick Always allow), then run this again.', 3);
   if (d.state !== 'device') throw new Fail('The headset on the cable is ' + d.state + ': unplug it and plug it in again.', 3);
   await addOnCable(d, n);
-  console.log(['', 'The cable can go. Every fleet command finds ' + n + ' over Wi-Fi by itself; after a headset restart wireless adb is off:',
+  printLine(['', 'The cable can go. Every fleet command finds ' + n + ' over Wi-Fi by itself; after a headset restart wireless adb is off:',
     'plug it in once and run this again. All the headsets at once: node tools/bench/adb/adb.mjs fleet list', ''].join('\n'));
   return 0;
 }
@@ -888,15 +891,15 @@ async function cmdList() {
       page: lu && lu.why ? lu.why : '', why: it.d ? '' : it.why, held: it.name && held[it.name] ? held[it.name] : null };
   });
   if (F.json) { console.log(JSON.stringify(out, null, 2)); return code; }
-  console.log(table(['name', 'serial', 'model', 'reached', 'battery', 'awake', 'heat', 'Wi-Fi', 'free', 'in front', 'bench id', 'release', 'session', 'room', 'lined up'],
+  printLine(table(['name', 'serial', 'model', 'reached', 'battery', 'awake', 'heat', 'Wi-Fi', 'free', 'in front', 'bench id', 'release', 'session', 'room', 'lined up'],
     out.map((o) => [o.name || '(no name)', o.serial, o.model, o.reached, o.battery, o.awake, o.heat, o.wifi, o.free, o.front, o.bench, o.release, o.reached === 'NOT REACHED' ? '' : o.session, o.room, o.lined])));
-  for (const o of out) if (o.page && o.reached !== 'NOT REACHED') console.log((o.name || o.serial) + ': no page read: ' + o.page + '.');
-  for (const o of out) for (const f of o.flags || []) console.log((o.name || o.serial) + ': ' + f + '.');
+  for (const o of out) if (o.page && o.reached !== 'NOT REACHED') printLine((o.name || o.serial) + ': no page read: ' + o.page + '.');
+  for (const o of out) for (const f of o.flags || []) printLine((o.name || o.serial) + ': ' + f + '.');
   // (EV, SPEC 42.2: a headset held from this computer or switched off from the overview: its helper leaves it alone)
   // (EV review: a hold from another day says its day, one over 12 hours old says so: the helpers have no age limit for it)
-  for (const o of out) if (o.held) console.log(o.name + ': held since ' + holdSince(o.held.at) + (o.held.by === 'laptop' ? ' (a page opened from this computer' + (o.held.url ? ': ' + o.held.url : '') + ')' : ' (bench mode switched off from the overview)') +
+  for (const o of out) if (o.held) printLine(o.name + ': held since ' + holdSince(o.held.at) + (o.held.by === 'laptop' ? ' (a page opened from this computer' + (o.held.url ? ': ' + o.held.url : '') + ')' : ' (bench mode switched off from the overview)') +
     ': its helper leaves it alone; fleet open --bench ' + o.name + ' gives it back to the bench.');
-  if (R.others.length) console.log('A Quest without a name: node tools/bench/adb/adb.mjs fleet add <name> --connect <its address> (or on the cable: fleet add <name> --serial <its serial>).');
+  if (R.others.length) printLine('A Quest without a name: node tools/bench/adb/adb.mjs fleet add <name> --connect <its address> (or on the cable: fleet add <name> --serial <its serial>).');
   return code;
 }
 
@@ -954,7 +957,7 @@ async function cmdLu() {
   const rows = await Promise.all(R.items.map(async (it) => ({ it, lu: it.d ? await luRead(runOf(it.d)) : null })));
   await unforward();
   if (F.json) { console.log(JSON.stringify(rows.map(({ it, lu }) => ({ name: it.name, reached: !!it.d, why: it.d ? (lu && lu.why) || '' : it.why, page: lu && lu.x ? lu.x : null, words: lu && lu.x ? luWords(lu.x) : null })), null, 2)); return code; }
-  console.log(table(['name', 'room', 'connection', 'session', 'lined up', 'how', 'checked', 'from the others', 'the headset says', 'who'],
+  printLine(table(['name', 'room', 'connection', 'session', 'lined up', 'how', 'checked', 'from the others', 'the headset says', 'who'],
     rows.map(({ it, lu }) => {
       if (!it.d) return [it.name, '', 'NOT REACHED'];
       if (!lu || !lu.x) return [it.name, '', '', '', 'no page: ' + ((lu && lu.why) || 'not the app')];
@@ -962,7 +965,7 @@ async function cmdLu() {
       return [it.name, w.room || 'none', w.conn, x.xr || 'none', w.lined, w.how, w.checked, w.others, w.text, x.who];
     })));
   const lost = rows.filter(({ lu }) => lu && lu.x && lu.x.code && lu.x.status === 'connecting').map(({ it }) => it.name);
-  if (lost.length) console.log('Room connection lost on ' + lost.join(', ') + ': each reconnects by itself; the line-up shown is the headset\'s own reading.');
+  if (lost.length) printLine('Room connection lost on ' + lost.join(', ') + ': each reconnects by itself; the line-up shown is the headset\'s own reading.');
   return code;
 }
 
@@ -1416,21 +1419,40 @@ export async function helperProcs() {
   return out.filter((p) => p.pid !== process.pid && /adb\.mjs['"]?\s+(?:.*\s)?watch\b/.test(p.args) && !/adb\.mjs['"]?\s+fleet\b/.test(p.args));
 }
 // the helpers that may know no hold set from this computer (EV look, hold-lock hold-9): fleet watch starts each with --holds 2,
-// a word a helper of these tools takes (adb.mjs) and an older one never had; one without it is old when it was started by fleet
-// watch (its --name: any older fleet watch, whatever the files' times say) or before these tools last changed (one started by
-// hand; BENCH_FLEET_BUILT, ms, stands in for the files' time in the test). { list (null: the process list could not be read),
-// old }
+// a word a helper of these tools takes (adb.mjs) and an older one never had; and (EV review of the second fix round) every
+// helper of these tools, started by fleet watch or by hand, leaves its own word as it starts, helpers/<pid>.json beside adb.json
+// ({ pid, at, holds: 2 }, removed as it stops), trusted only for a process that started before it was written (a pid used again
+// by a later process is not). One with neither is old when it was started by fleet watch (its --name: an older fleet watch,
+// whatever the files' times say) or before these tools last changed (one started by hand; BENCH_FLEET_BUILT, ms, stands in for
+// the files' time in the test). { list (null: the process list could not be read), old (each with why: the reason in words) }
 export const HOLDS_WORD = ['--holds', '2'];
+const helperMark = (pid) => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(configFile()), 'helpers', pid + '.json'), 'utf8')); } catch { return null; } };
 export async function oldHelpers() {
   const L = await helperProcs();
   if (!L) return { list: null, old: [] };
   let built = +process.env.BENCH_FLEET_BUILT || 0;
   if (!built) { try { built = Math.max(fs.statSync(ADB_MJS).mtimeMs, fs.statSync(fileURLToPath(import.meta.url)).mtimeMs); } catch { built = 0; } }
-  const knows = (p) => /(^|\s)--holds\s+([2-9]|\d\d+)(\s|$)/.test(p.args);
-  return { list: L, old: L.filter((p) => !knows(p) && (/(^|\s)--name\s/.test(p.args) || (built && p.start < built - 2000))) };
+  const knows = (p) => {
+    if (/(^|\s)--holds\s+([2-9]|\d\d+)(\s|$)/.test(p.args)) return true;
+    const m = helperMark(p.pid);
+    return !!m && m.pid === p.pid && m.holds >= 2 && Number.isFinite(m.at) && (!Number.isFinite(p.start) || (m.at >= p.start - 5000 && m.at - p.start < 600000));
+  };
+  // (a mark left by a helper that ended without removing it, 10 minutes old and its pid no helper now: removed)
+  try {
+    const dir = path.join(path.dirname(configFile()), 'helpers'), now = Date.now();
+    for (const f of fs.readdirSync(dir)) { const m = /^(\d+)\.json$/.exec(f), fp = path.join(dir, f); if (m && !L.some((p) => p.pid === +m[1]) && now - fs.statSync(fp).mtimeMs > 600000) fs.rmSync(fp, { force: true }); }
+  } catch {}
+  const old = [];
+  for (const p of L) {
+    if (knows(p)) continue;
+    if (/(^|\s)--name\s/.test(p.args)) old.push(Object.assign({}, p, { why: 'started by fleet watch from before these tools were updated: no --holds 2', fleet: true }));
+    else if (built && p.start < built - 2000) old.push(Object.assign({}, p, { why: 'started before these tools were updated' }));
+  }
+  return { list: L, old };
 }
 export const OLD_LINE = (p) => 'A bench helper that knows no hold set from this computer runs (pid ' + p.pid + ', since ' + new Date(p.start).toTimeString().slice(0, 5) +
-  ', started before these tools were updated): it may open its bench page over a page opened from here, or press its Enter. Stop fleet watch (Ctrl+C) and start it again.';
+  ', ' + (p.why || 'started before these tools were updated') + '): it may open its bench page over a page opened from here, or press its Enter. ' +
+  (p.fleet ? 'Stop fleet watch (Ctrl+C) and start it again.' : 'Stop it (Ctrl+C in its terminal) and start it again.');
 export const PROCS_LINE = 'The process list could not be read, so a bench helper started before these tools were updated cannot be ruled out: to be sure, stop fleet watch (Ctrl+C) and start it again.';
 // a helper for this headset: started by fleet watch with --name <n> (the whole name: q3 is not q3-2), or by hand with --serial <its address>
 const helperFor = (L, it) => L.some((p) => new RegExp('--name\\s+' + it.name + '(?=\\s|$)').test(p.args) || (it.d && new RegExp('--serial\\s+' + it.d.serial.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$)').test(p.args)));
@@ -1478,14 +1500,14 @@ async function cmdOpen() {
   rows.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
   if (F.json) console.log(JSON.stringify(rows, null, 2));
   else {
-    console.log(table(['name', 'opened', 'page', 'AR'].concat(room ? ['room ' + room] : [], ['note']), rows.map((r) => [r.name, r.opened || 'NO', r.code === 3 ? '' : shortUrl(r.url) + (r.title ? ' ' + quoted(r.title) : ''),
+    printLine(table(['name', 'opened', 'page', 'AR'].concat(room ? ['room ' + room] : [], ['note']), rows.map((r) => [r.name, r.opened || 'NO', r.code === 3 ? '' : shortUrl(r.url) + (r.title ? ' ' + quoted(r.title) : ''),
       !F.ar ? '' : r.xr === 'ar' ? (r.hidden ? 'hidden' : r.confirmed ? 'yes' : 'yes (not seen)') : r.xr === 'vr' ? 'VR' : 'NO'].concat(room ? [r.room === room ? 'yes' : r.room ? 'NO (' + r.room + ')' : 'NO'] : [], [r.why]))));
-    if (room && rows.some((r) => r.room === room)) console.log('In room ' + room + ': ' + rows.filter((r) => r.room === room).map((r) => r.name).join(', ') + '. Each ends on the address #s=' + room + ' (and its relay, if one is named): a reload stays in the room.');
+    if (room && rows.some((r) => r.room === room)) printLine('In room ' + room + ': ' + rows.filter((r) => r.room === room).map((r) => r.name).join(', ') + '. Each ends on the address #s=' + room + ' (and its relay, if one is named): a reload stays in the room.');
     // (EV review: whenever a hold stands after it, a failed open too; one that failed before anything opened put it back)
     const held = rows.filter((r) => r.held).map((r) => r.name);
-    if (!bench && held.length) console.log('Held from this computer: ' + held.join(', ') + ' (no bench helper opens its page over ' + (held.length > 1 ? 'these' : 'it') + ' or presses anything, until fleet open --bench <name>).');
+    if (!bench && held.length) printLine('Held from this computer: ' + held.join(', ') + ' (no bench helper opens its page over ' + (held.length > 1 ? 'these' : 'it') + ' or presses anything, until fleet open --bench <name>).');
     const px = rows.filter((r) => r.prox).map((r) => r.name);
-    if (px.length && !bench) console.log(proxLine(px));
+    if (px.length && !bench) printLine(proxLine(px));
   }
   return rows.some((r) => r.code === 4) ? 4 : rows.some((r) => r.code === 1) ? 1 : code;
 }
@@ -1701,7 +1723,7 @@ async function cmdPreflight() {
   if (F.json) {
     console.log(JSON.stringify(rows.map((x) => ({ name: x.name, address: x.d.serial, fixed: x.fixed, ...Object.fromEntries(keys.map((k) => [k, { ok: x.r[k].ok, say: x.r[k].say }])) })), null, 2));
   } else {
-    console.log(table(['name', 'Do Not Disturb', 'volume', 'screen timeout', 'battery saver', 'camera', 'proximity', 'Wi-Fi', 'Quest Browser', 'guardian'], rows.map((x) => [x.name, ...keys.map((k) => cell(x, k))])));
+    printLine(table(['name', 'Do Not Disturb', 'volume', 'screen timeout', 'battery saver', 'camera', 'proximity', 'Wi-Fi', 'Quest Browser', 'guardian'], rows.map((x) => [x.name, ...keys.map((k) => cell(x, k))])));
   }
   // a clear line per problem, with what fixes it
   let left = 0;
@@ -1711,7 +1733,7 @@ async function cmdPreflight() {
     for (const b of L) { left++; line(x.name + ': ' + b.m); }
     for (const m of notes) line(x.name + ': ' + m);
   }
-  if (!F.json) console.log(left ? left + ' problem' + (left === 1 ? '' : 's') + ' left' + (F.fix ? ' after --fix.' : ': run again with --fix for the ones it can set.') : 'Every headset reached is ready' + (F.fix && rows.some((x) => x.fixed.length) ? ' (after --fix).' : '.'));
+  if (!F.json) printLine(left ? left + ' problem' + (left === 1 ? '' : 's') + ' left' + (F.fix ? ' after --fix.' : ': run again with --fix for the ones it can set.') : 'Every headset reached is ready' + (F.fix && rows.some((x) => x.fixed.length) ? ' (after --fix).' : '.'));
   // (SPEC 40.2: the table to the relay as well, so the cloud reads it: bench.mjs preflight)
   if (rows.length) {
     const relay = (F.relay || process.env.NOTES_RELAY || new URL(F.site).origin).replace(/\/+$/, '');
@@ -1805,9 +1827,9 @@ async function cmdReady() {
     const tty = !!process.stdout.isTTY && !process.env.NO_COLOR;
     const paint = (c, t) => (!tty || c === 'green' ? t : (c === 'red' ? '\x1b[31m' : '\x1b[33m') + t + '\x1b[0m');
     const cell = (c) => (!c ? '' : paint(c.c, c.c === 'green' ? c.say : (c.c === 'red' ? 'RED ' : 'amber ') + c.say));
-    console.log(table(['name', 'model', 'reached', 'battery', 'settings', 'Quest Browser', 'Wi-Fi', 'free', 'heat', 'awake', 'release'],
+    printLine(table(['name', 'model', 'reached', 'battery', 'settings', 'Quest Browser', 'Wi-Fi', 'free', 'heat', 'awake', 'release'],
       out.map((o) => [o.name, o.model, ...KEYS.map((k) => cell(o.cells[k]))])));
-    for (const o of out) for (const l of o.lines) console.log(l);
+    for (const o of out) for (const l of o.lines) printLine(l);
   }
   const ready = out.filter((o) => o.overall === 'green'), not = out.filter((o) => o.overall !== 'green');
   const why = (o) => KEYS.filter((k) => o.cells[k] && o.cells[k].c !== 'green').map((k) => (k === 'reached' ? 'not reached' : { battery: 'battery', settings: '', browser: 'Quest Browser', wifi: 'Wi-Fi', free: 'free', heat: 'heat', awake: '', release: 'release' }[k] + ' ' + o.cells[k].say).trim()).join(', ');
@@ -1852,6 +1874,23 @@ export function mirrorShape(logText, c) {
   if (c.angle && Math.abs(c.angle) % 180 === 90) a = 1 / a;
   return Math.abs(t / a - 1) > 0.15 ? ' The window\'s picture is ' + m[1] + 'x' + m[2] + ', not the shape of the part asked for (' + (c.crop ? 'crop ' + c.crop : c.size) + '): the crop may not fit this headset.' : '';
 }
+// (EV review of the second fix round) one process by its pid: { args (its command line), start (ms) }, false when there is none,
+// null when the process list cannot be read (ps -o etime=,args= -p, PowerShell's Win32_Process on Windows)
+export async function procOf(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  const run = (cmd, args) => new Promise((res) => execFile(cmd, args, { timeout: 8000, windowsHide: true, maxBuffer: 1 << 20 }, (e, out) => res({ e, out: String(out || '') })));
+  if (process.platform === 'win32') {
+    const r = await run('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"ProcessId=" + pid + "\" | ForEach-Object { [pscustomobject]@{ s = $_.CreationDate.ToUniversalTime().ToString('o'); a = [string]$_.CommandLine + ' ' + [string]$_.ExecutablePath } } | ConvertTo-Json -Compress"]);
+    if (r.e) return null;
+    if (!r.out.trim()) return false;
+    try { const x = JSON.parse(r.out); return { args: String(x.a || ''), start: Date.parse(x.s) }; } catch { return null; }
+  }
+  const r = await run('ps', ['-o', 'etime=,args=', '-p', String(pid)]);
+  const t = r.out.trim();
+  if (!t) return r.e && r.e.code === 1 ? false : r.e ? null : false;   // (ps -p: exit 1 and nothing when there is no such process)
+  const m = t.match(/^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)\s+(.*)$/);
+  return m ? { args: m[5], start: Date.now() - ((+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + +m[3] * 60 + +m[4]) * 1000 } : null;
+}
 // One headset mirrored in a window of its own, started detached (its own exit not awaited): never controlling it, no sound, 24
 // frames a second at most 1024 px (the headset encodes it: a cost to its frame time). ADB set to fleet's adb, so scrcpy's own
 // adb never restarts the server (that would drop every wireless connection and forward). { ok, line } or { why, code }
@@ -1872,8 +1911,14 @@ export async function mirrorOn(it, { eye = 'left', angle = null, scrcpy = 'scrcp
   let was = null;
   try { was = JSON.parse(fs.readFileSync(pidf, 'utf8')); } catch {}
   if (was && Number.isInteger(was.pid) && was.pid > 0 && Date.now() - (+was.at || 0) < 24 * 3600e3 && (() => { try { process.kill(was.pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } })()) {
-    return { why: 'already mirrored in a window of its own since ' + new Date(was.at).toTimeString().slice(0, 5) + ' (scrcpy, pid ' + was.pid + '): close that window first (a second would only take more of the headset\'s frame time).', code: 4 };
+    // (EV review of the second fix round: a pid is used again, fast on Windows: the window counts as open only while that pid is a
+    // scrcpy started when the file was written; a process list that cannot be read keeps the old answer, open)
+    const pr = await procOf(was.pid);
+    if (pr === null || (pr && /scrcpy/i.test(pr.args) && !(Number.isFinite(pr.start) && Math.abs(pr.start - (+was.at || 0)) > 60000))) {
+      return { why: 'already mirrored in a window of its own since ' + new Date(was.at).toTimeString().slice(0, 5) + ' (scrcpy, pid ' + was.pid + '): close that window first (a second would only take more of the headset\'s frame time).', code: 4 };
+    }
   }
+  if (was) { try { fs.rmSync(pidf, { force: true }); } catch {} }   // (a window closed, or the pid another program's now)
   let fd;
   try { fd = fs.openSync(log, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW || 0), 0o600); }
   catch (e) { return { why: 'its log ' + log + ' could not be written (' + (e.code || e.message) + ').', code: 1 }; }
@@ -1887,6 +1932,7 @@ export async function mirrorOn(it, { eye = 'left', angle = null, scrcpy = 'scrcp
   // (a scrcpy that ends within 2 s did not mirror: its own words said)
   const early = await new Promise((res) => { const t = setTimeout(() => res(null), 2000); ch.once('exit', (code) => { clearTimeout(t); res({ code }); }); ch.once('error', (e) => { clearTimeout(t); res({ code: -1, err: e.message }); }); });
   ch.unref();
+  if (early) { try { fs.rmSync(pidf, { force: true }); } catch {} }   // (scrcpy ended already: no window stands)
   if (early && early.code !== 0) {
     let said = early.err || '';
     try { said = said || fs.readFileSync(log, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean).slice(-2).join(' '); } catch {}
@@ -2046,8 +2092,14 @@ async function cmdSetup() {
   if (F.ssid != null && (!F.ssid || Buffer.byteLength(F.ssid) > 32 || /[\x00-\x1f\x7f]/.test(F.ssid))) throw new Fail("--ssid is the network's name, 1 to 32 bytes (a letter such as é takes two).");
   const rows = [], taken = new Set();
   let pw = null, noWifi = false, code = 0;
-  // (EV look, wifi-password pw-2: a password given before setup asks, for an input that would show the typing)
-  const given = F.ssid != null && F.security !== 'open' ? pwGiven() : null;
+  // (EV look, wifi-password pw-2: a password given before setup asks, for an input that would show the typing. EV review of the
+  // second fix round: one given where no password is used, without --ssid or with --security open, is said, and the variable
+  // leaves this process's environment whatever happens, so adb and every other process it starts never inherit it)
+  const use = F.ssid != null && F.security !== 'open';
+  const unused = use ? '' : [F.pwFile ? '--password-file' : '', process.env.FLEET_WIFI_PASSWORD != null ? 'FLEET_WIFI_PASSWORD' : ''].filter(Boolean).join(' and ');
+  const given = use ? pwGiven() : null;
+  delete process.env.FLEET_WIFI_PASSWORD;
+  if (unused) warn('The password given (' + unused + ') is not used: ' + (F.ssid == null ? 'without --ssid <venue> this setup joins no Wi-Fi (it only reads the network each headset is on)' : '"' + F.ssid + '" is open (--security open)') + '.');
   if (given) {
     const why = !given.pw ? 'The password given is empty' : pwWhy(given.pw);
     if (why) throw new Fail(why + ' (from ' + given.from + '): nothing done.');
@@ -2059,9 +2111,9 @@ async function cmdSetup() {
     IN.close();
     if (why) warn(why);
     if (rows.length) {
-      console.log(table(['name', 'model', 'serial', 'Wi-Fi address', 'network', 'settings left', 'notes'], rows.map((r) => [r.name, r.model, r.serial, r.addr || 'NOT over Wi-Fi', r.network, r.left.join(', ') || 'none', r.notes.join(' ')])));
-      if (rows.some((r) => r.addr)) console.log('All of them at once: node tools/bench/adb/adb.mjs fleet ready (the morning check), fleet open <url> all --ar.');
-    } else console.log('No headset was set up.');
+      printLine(table(['name', 'model', 'serial', 'Wi-Fi address', 'network', 'settings left', 'notes'], rows.map((r) => [r.name, r.model, r.serial, r.addr || 'NOT over Wi-Fi', r.network, r.left.join(', ') || 'none', r.notes.join(' ')])));
+      if (rows.some((r) => r.addr)) printLine('All of them at once: node tools/bench/adb/adb.mjs fleet ready (the morning check), fleet open <url> all --ar.');
+    } else printLine('No headset was set up.');
     return code || (rows.some((r) => !r.addr) ? 3 : rows.some((r) => r.left.length || r.wifiBad) ? 5 : 0);
   };
   const ended = () => { code = 1; return done('The input ended: stopped here (nothing more done).'); };

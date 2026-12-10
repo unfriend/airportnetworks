@@ -3027,7 +3027,20 @@ export function careQuery(c, pageOpen, x) {
   return q.length ? '&' + q.join('&') : '';
 }
 
+// (EV review of the second fix round, hold-lock hold-9) this helper's own word that it knows a hold set from the laptop, for
+// fleet open and the console (fleet.mjs's oldHelpers): helpers/<pid>.json beside adb.json, written as it starts, removed as it
+// stops; so a helper of these tools started by hand without --holds, or running across an update of these files, is never
+// called old. Nothing else reads or acts on it
+function helperMark() {
+  try {
+    const f = path.join(path.dirname(configFile()), 'helpers', process.pid + '.json');
+    fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(f, JSON.stringify({ pid: process.pid, at: Date.now(), holds: 2 }), { mode: 0o600 });
+    process.on('exit', () => { try { fs.rmSync(f, { force: true }); } catch {} });
+  } catch {}
+}
 async function cmdWatch() {
+  helperMark();
   const d = await findDevice();
   if (!O.phone) HW = d.hw || (await hwSerial(d.serial)) || '';
   if (!O.phone) DEVW = devWord(modelName(d));
