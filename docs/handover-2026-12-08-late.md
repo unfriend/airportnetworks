@@ -929,3 +929,12 @@ room column). Left: pw-10 (the relay's ghost presence after a force-stop, a devi
 *switched off from the overview* in `bench.mjs status`; a CLAUDE.md line says it until the relay carries `held=laptop`).
 Next: the owner restarts `fleet watch` once and re-checks (the test site in AR with no bench bar, step 7's room, several
 headsets at once, `fleet setup` if wanted); every result above is against stand-ins until then.
+
+**17:25 (10 December).** The owner asked how the headsets get the relay's password: "is there a way to give the headsets
+the password for the relay via adb or a link or something or should i just host the relay locally without a password?"
+Not by a link (the house rule); a laptop relay without a password costs a certificate accepted by hand on every headset.
+The owner chose *Build fleet password*: `fleet password [names|all]` puts the main relay's password into each headset's
+event-site page through its own Shared dialog over adb (v331's path), asked hidden or from `FLEET_RELAY_PASSWORD`, checked
+once from the laptop first; `fleet setup --relay-password` on the cable. Started as `wf_9bd301c9-8d0` (worktree `relaypw`,
+branch `fleet-password` from 44196436; plan row EV). When it is checked: merge, push, one more `fleet watch` restart, and a
+one-headset try by the owner (q3x).
