@@ -106,7 +106,7 @@ posts are not in yet is said in the reply to the owner.
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
   (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-08-late.md` (23:45 on 8 December 2026, kept current since: `dev` at v361 at 03:40 on 10 December, every plan row up to S5 merged and the
-  headset overview (HO) released, AD set aside by the owner, HB waiting for the owner's look; the session's last entry, *15:05*, says what to pick up; what is in flight and how to pick it up; kept current step by step); the running order from the
+  headset overview (HO) released, AD set aside by the owner, HB waiting for the owner's look; the session's last entry, *17:05*, says what to pick up; what is in flight and how to pick it up; kept current step by step); the running order from the
   evening of 8 December 2026 is `docs/plan-2026-12-08.md` (the line-up check from the laptop, the studio's network
   viewer, the framework for future stories; written when `dev` was at v332; `dev` is at v352 at 09:20 on 9 December, `main` at v331 for the event on 14 December);
   `docs/handover-2026-12-08.md` (the night before's state: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the
@@ -236,7 +236,7 @@ match came while another fetch still showed v277, a rollover moment). If the hea
 shell: runs networks-v280, the site serves networks-v282*, stories in the new form *did not start within 90 s*):
 `node tools/bench/bench.mjs send reload --hs <id> --need any --wait 90`; the short run then queues (about 8 minutes; cancel
 its parts only if a measuring job cannot wait). If `status` says *No headset seen in the last ten minutes* while the adb helper is alive,
-`send open --to adb --hs <id>` once; the headset came back within about a minute (v286). `status` has no JSON mode: with
+`send open --to adb --hs <id>` once; the headset came back within about a minute (v286). Never `bench.mjs send open --to adb` for a headset whose status says *held* while a page opened from the laptop may be on show: the event tools' laptop hold (`fleet open`, the console) reads there as *switched off from the overview* until the relay tells the two apart (plan row EV, finding hold-8, `tools/bench/SPEC.md` 42.2). `status` has no JSON mode: with
 nothing listening it exits 3, so test the exit code before parsing anything (4 and 5 December 2026).
 **The headset never holds back a push** (the owner, 6 December 2026: "dont let the headset limit you with pushing,
 running a 45 minute test after each dev release is too much anyway, shorten that test run and only run long versions of it

@@ -917,3 +917,15 @@ by giving an url?" It already works by address (`fleet open "https://stories.lbi
 the defaults on joining); made one step in the second fix round (`fleet open ... --room XYZ [--defaults]`, a Room box in the
 console, the five-minute check's step 7). The round was restarted once more for it (`wf_cedee5a4-096`; the first two commits
 kept).
+
+**17:05 (10 December).** The event tools' second fix round is merged into `dev` (`wf_cedee5a4-096`, 1.32M tokens, with the
+two stopped starts 1.81M; merge f9a2fc2f, fourteen commits 06825c7f to 5013ceb2; plan row EV). The check passed: all 25
+rounds of `tools/bench/adb/test.mjs` green, release, toc, scan, arch and guard checks fine after the merge. Done: the Wi-Fi
+password (no history, no echo, `--password-file`, `FLEET_WIFI_PASSWORD`), the AR press (never a link, a language switch, a
+faded box or a take-away word such as *Remove AR*), the hold and its locks, the owner's fault (`bench=off` and the kept
+bench mode forgotten when this app is opened from the laptop; Bench page puts it back), the console's lock-down and look,
+the owner's day (the owner's headset left out of `all`), the rooms (`--room XYZ [--defaults]`, the Room box and the Shared
+room column). Left: pw-10 (the relay's ghost presence after a force-stop, a device check) and hold-8 (a laptop hold reads as
+*switched off from the overview* in `bench.mjs status`; a CLAUDE.md line says it until the relay carries `held=laptop`).
+Next: the owner restarts `fleet watch` once and re-checks (the test site in AR with no bench bar, step 7's room, several
+headsets at once, `fleet setup` if wanted); every result above is against stand-ins until then.
