@@ -821,3 +821,15 @@ beside their pages, idle, every long run done. Started `wf_8b8219e2-c80`: q2c sw
 past the ten minutes (the helper's `held`, the card's wording once the page is dropped), then on again; on q3x, during a
 short page job, a screenshot, a preflight and an open sent from the cloud (each should be refused naming the job; the open
 refusal is new on a real headset). q3u untouched; headset runs part 62. No push to `dev` while it runs.
+
+**08:45 (10 December).** The two small fixes tried on the real headsets (`wf_8b8219e2-c80`, 0.36M tokens; headset runs part
+62): q2c switched off, after the ten minutes the card read the new wording from the helper, Bench mode on brought it back;
+on q3x during a page job the helper refused a screenshot and an open, each naming the job, and the job went on. Then the
+owner's restart test on q3u ("we do it on q3u since quest 3 is our main target"): with the tab open, a restart kept the page
+closed and `held` came from the new helper's first ask; with the tab closed by the owner and a second restart, the helper
+opened nothing (as meant), but it asked as `adb` without the page's id, so neither the overview nor the cloud could switch
+q3u on (job 0klg expired); the owner opened it from the laptop. The owner: "yes build the fix". Started `wf_6a823ebc-be3`:
+the saved hold keeps the page's id and a restarted helper asks as it; review, fix, verify; part 63 written beside it. Also
+started `wf_214441bd-ea3`, read only: a reviewer's two suggestions the owner passed on (AGENTS.md to invariants, incidents to
+`docs/history.md`, checkable rules into scripts; one running handover and one plan instead of dated pages); a proposal with
+multiple-choice questions for the owner, nothing changed until the owner chooses.
