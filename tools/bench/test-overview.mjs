@@ -6,7 +6,7 @@
 // bench mode), q2c (a helper whose page is not in bench mode), q3u (a helper that stops being listed). Headless Chromium then
 // signs in, sees the four cards, presses Screenshot, Bench mode on, Renew and Bench mode off through their confirmations and
 // sees each job reach the relay as an overview job; q3x's helper holding the page closed after Bench mode off (held), asking as
-// adb or as its page's id (HO fix 2); a tablet's width, Remember, the 30 idle minutes and Forget; a relay with
+// adb or as its page's id (HO fix 2); q2c's helper holding with no page of its id at the relay at all (HO fix round); a tablet's width, Remember, the 30 idle minutes and Forget; a relay with
 // no bench. Pictures at 1280x800 and 820x1180 go to --shots. Needs Playwright (PLAYWRIGHT_MODULE, CHROMIUM_PATH as
 // tools/smoke.mjs). Exits 1 on a failure. Nothing here reaches a real relay or headset.
 import { spawn } from 'node:child_process';
@@ -124,13 +124,15 @@ try {
   // hidePage: a page's row taken out likewise, its helper still heard)
   let hideQ3u = false;
   const hidePage = new Set(), quietHelper = new Set();   // (quietHelper: a helper's row kept, as last heard 45 s ago)
+  let patchJ = null;   // (a change to the relay's answer, made by one check)
   await p.route(u => new URL(u).pathname === '/api/bench', async route => {
     const r = await route.fetch();
-    if (!hideQ3u && !hidePage.size && !quietHelper.size) return route.fulfill({ response: r });
+    if (!hideQ3u && !hidePage.size && !quietHelper.size && !patchJ) return route.fulfill({ response: r });
     const j = await r.json();
     if (hideQ3u) j.adb = (j.adb || []).filter(a => a.name !== 'q3u');
     j.adb = (j.adb || []).map(a => (quietHelper.has(a.name) ? Object.assign({}, a, { ago: 45 }) : a));
     j.headsets = (j.headsets || []).filter(h => !hidePage.has(h.hs));
+    if (patchJ) patchJ(j);
     return route.fulfill({ response: r, json: j });
   });
   const resp = await p.goto(BASE + '/headsets.html');
@@ -173,7 +175,16 @@ try {
   const pfB = card(p, 'q3x').locator('button[data-act=pf]');
   ok(await pfB.isDisabled() && /one overview job every 10 s/.test(await pfB.getAttribute('title') || ''), 'within 10 s of the last job asked, the card\'s buttons wait, saying why (' + await pfB.getAttribute('title') + ')');
 
-  // ---- Bench mode on for q2c: asked first, naming the headset
+  // ---- Bench mode on for q2c: asked first, naming the headset. (HO fix round, SPEC 41.6: q2c's page has never said hello, so
+  // the relay lists no page of its id at all, only its helper asking as that id; with held, as a helper started again with the
+  // hold saved with its page's id: the card, by the helper's name, reads off and offers Bench mode on, and the open job below is
+  // taken by the helper by that id)
+  const q2cWas = H.q2c.care;
+  H.q2c.care = q2cWas + '&held=1';
+  const noPage = await until(async () => { const j = (await api('/api/bench')).j || {}; return !(j.headsets || []).some(h => h.hs === 'q2cpage1') && (j.adb || []).some(a => a.name === 'q2c' && a.hs === 'q2cpage1' && a.care && a.care.held === true); });
+  const q2cRow = await until(async () => { const v = await ddOf(p, 'q2c', 'Bench mode').textContent(); return /until Bench mode on is pressed$/.test(v) ? v : null; });
+  ok(!!noPage && !!q2cRow && !(await card(p, 'q2c').locator('button[data-act=on]').isDisabled()) && await card(p, 'q2c').locator('p.note', { hasText: 'adb.mjs open --serial' }).count() === 0,
+    'q2c: no page of its id at the relay at all, its helper asking as that id with held: the card by its name reads off, Bench mode on offered (' + q2cRow + ')');
   await card(p, 'q2c').locator('button[data-act=on]').click();
   ok(await p.locator('#ask').isVisible() && /q2c/.test(await p.textContent('#askTitle')) && /loses their story and any shared room/.test(await p.textContent('#askText')), 'Bench mode on: a question naming q2c and what follows');
   await p.screenshot({ path: path.join(SHOTS, 'overview-confirm-1280x800.png') });
@@ -182,7 +193,8 @@ try {
   ok(!seen.jobs.some(x => x.n === 'q2c'), 'Cancel: no job sent');
   await card(p, 'q2c').locator('button[data-act=on]').click();
   await p.click('#askYes');
-  ok(!!(await until(() => seen.jobs.find(x => x.n === 'q2c' && x.cmd === 'open' && x.from === 'overview' && x.hs === 'q2cpage1'))), 'Switch on: the helper\'s open job reached q2c\'s helper');
+  ok(!!(await until(() => seen.jobs.find(x => x.n === 'q2c' && x.cmd === 'open' && x.from === 'overview' && x.hs === 'q2cpage1'))), 'Switch on: the helper\'s open job reached q2c\'s helper (by its page\'s id, no page of it listed at the relay)');
+  H.q2c.care = q2cWas;   // (an open ends a real helper's hold)
   ok(!!(await until(async () => /^on, waiting for the headset view/.test(await ddOf(p, 'q2c', 'Bench mode').textContent()))), 'q2c then reads bench mode on (its page waits for Enter)');
 
   // ---- Renew on q2s, then Bench mode off on q3x (ten seconds after its screenshot: the relay's gap a headset)
@@ -226,6 +238,15 @@ try {
   ok(!!noIdRow && noIdNote.some(t => /keeps the bench page closed since Bench mode off from the overview/.test(t) && /node tools\/bench\/adb\/adb\.mjs open --serial <its address>/.test(t)) && !noIdNote.some(t => /until it has\.$/.test(t)) &&
     await onB.count() === 1 && await onB.isDisabled() && /has not read the page's id/.test(await onB.getAttribute('title') || ''),
     'held, its helper asking as adb (no page\'s id): the page kept closed said, how to open it on the helper\'s computer, Bench mode on greyed saying why (' + [noIdRow, noIdNote.join(' | ')].join(' / ') + ')');
+  // (HO fix round: the same helper beside its page, listed and matched to it as the relay does when it lists one page alone (the
+  // helper asking as adb shown beside it): the page's own word, the older note, no open by hand (the helper reads the page's id
+  // within seconds, and the hold follows that id))
+  patchJ = j => { const h = (j.headsets || []).find(x => x.hs === 'q3xpage1'), a = (j.adb || []).find(x => x.name === 'q3x'); if (h && a) h.adb = Object.assign({ seen: a.seen, ago: a.ago, kind: a.kind, name: 'q3x', as: 'adb' }, a.care ? { care: a.care } : {}); };
+  hidePage.delete('q3xpage1');
+  const besideNote = await until(async () => { const t = await card(p, 'q3x').locator('p.note').allTextContents(); return /^off \(switched off from the overview\)$/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()) && t.some(x => /has not read the page's id yet: no screenshot or bench mode from here until it has\./.test(x)) && !t.some(x => /adb\.mjs open --serial/.test(x)) ? t : null; });
+  ok(!!besideNote && await card(p, 'q3xpage1').count() === 0, 'held, asking as adb, its page listed beside it: the page\'s off, the older note, no open by hand (' + (besideNote || []).join(' | ') + ')');
+  patchJ = null;
+  hidePage.add('q3xpage1');
   H.q3x.asAdb = false;
   ok(!!(await until(async () => /until Bench mode on is pressed$/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()) && !(await onB.isDisabled()), 25000)), 'held, its helper asking as the page\'s id again, no page listed: Bench mode on offered');
   await onB.click();

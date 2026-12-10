@@ -78,11 +78,12 @@ const press = { n: 0, trusted: false, at: 0, err: '' };
 let xr = '';
 // ('ov': bench mode switched off from the headset overview while the address has &ovoff, on again without it, HO: the helper
 // holds its reopen; 'jb': the page runs a job, its id the address's &job=, HO fix: the helper's refusals name it; &nojob: none
-// now, HO review; &hs=<id>: a page of another id, as after its storage was wiped, HO fix 2)
+// now, HO review; &hs=<id>: a page of another id, as after its storage was wiped, HO fix 2; &offhand: off with no reason, as
+// switched off by hand or reloaded after the overview's off, which forgets its word, HO fix round)
 const ovOff = () => mode === 'ov' && /[#&]ovoff(&|$)/.test(location.hash), pj = () => decodeURIComponent((location.hash.match(/[#&]job=([^&]*)/) || [])[1] || '');
-const noJob = () => /[#&]nojob(&|$)/.test(location.hash);
-const inAr = () => mode === 'jb' || (mode === 'ov' && !ovOff());   // (in AR already: no Enter pressed)
-window.HOST = { bench: { state: () => ({ on: !ovOff(), phase: ovOff() ? 'off' : mode === 'jb' ? 'busy' : mode === 'pw' ? 'held' : xr || inAr() || mode === 'ph' ? 'idle' : 'enter', why: ovOff() ? 'switched off from the overview' : mode === 'pw' ? 'the relay wants its password' : '',
+const noJob = () => /[#&]nojob(&|$)/.test(location.hash), offHand = () => mode === 'ov' && /[#&]offhand(&|$)/.test(location.hash);
+const inAr = () => mode === 'jb' || (mode === 'ov' && !ovOff() && !offHand());   // (in AR already: no Enter pressed)
+window.HOST = { bench: { state: () => ({ on: !ovOff() && !offHand(), phase: ovOff() || offHand() ? 'off' : mode === 'jb' ? 'busy' : mode === 'pw' ? 'held' : xr || inAr() || mode === 'ph' ? 'idle' : 'enter', why: ovOff() ? 'switched off from the overview' : mode === 'pw' ? 'the relay wants its password' : '',
   hs: (location.hash.match(/[#&]hs=([a-z0-9]{8})/) || [])[1] || '${HS}', xr: inAr() ? 'ar' : xr, want: 'ar', job: mode === 'jb' && !noJob() ? { id: pj(), step: 0, of: 2 } : null, press: Object.assign({}, press), rel: 'networks-v232', url: location.href, now: Date.now() + skew }) } };
 document.querySelector('#benchEnter').addEventListener('click', (e) => {
   press.n++; press.trusted = e.isTrusted; press.at = Date.now(); press.err = '';
@@ -131,6 +132,7 @@ const RUNS = { fail: false, extra: null };
 const STRICT = { on: false };
 let sysSeq = 0;
 let seq = 0, heads = null;   // (heads: the pages GET /api/bench lists, when a check sets them; else HS's alone)
+let helpers = null;   // (HO fix round: the helpers GET /api/bench lists as adb, when a check sets them; else none)
 const newId = () => '20261128-' + String(142210 + (seq++)) + '-t' + crypto.randomBytes(2).toString('hex').slice(0, 3);   // (the relay's own shape: the helper takes no other)
 const summary = (j) => ({ id: j.id, label: j.label, state: j.state, why: j.why || '', at: j.at, ended: j.ended || 0, hs: j.hs || '', steps: j.steps.length, ok: j.result ? j.result.ok : null, to: j.to });
 const body = (req) => new Promise((res) => { const b = []; req.on('data', (c) => b.push(c)); req.on('end', () => res(Buffer.concat(b))); });
@@ -147,7 +149,7 @@ const relay = http.createServer(async (req, res) => {
   const raw = await body(req);
   const json = () => { try { return JSON.parse(raw.toString() || '{}'); } catch { return {}; } };
   const p = u.pathname;
-  if (p === '/api/bench' && req.method === 'GET') return send(200, { now: Date.now(), headsets: heads || [{ hs: HS, seen: Date.now(), ago: 1 }], queued: [...jobs.values()].filter((j) => j.state === 'queued').length, running: 0 });
+  if (p === '/api/bench' && req.method === 'GET') return send(200, { now: Date.now(), headsets: heads || [{ hs: HS, seen: Date.now(), ago: 1 }], adb: helpers || [], queued: [...jobs.values()].filter((j) => j.state === 'queued').length, running: 0 });
   if (p === '/api/bench/next') {
     const adb = u.searchParams.get('role') === 'adb', hs = u.searchParams.get('hs') || '';
     // (as the real relay: an eight-character id, or 'adb' for a helper that has not read the page's yet)
@@ -806,7 +808,7 @@ try {
         const NK = 'name:q3h', keptN = () => keptAt(NK), T0 = Date.now() - 60000, OTHER = 'p4g3x2id';
         const named = () => helper(['watch', '--name', 'q3h', '--site', site('ov'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 120000);
         const hsOf = (x) => (x.match(/[?&]hs=([^&]*)/) || [])[1] || '', byName = (x) => /&name=q3h(&|$)/.test(x);
-        const putHeld = (v) => { let c = {}; try { c = JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch {} c.held = Object.assign(c.held || {}, { [NK]: v }); fs.mkdirSync(path.dirname(CFG), { recursive: true }); fs.writeFileSync(CFG, JSON.stringify(c, null, 2) + '\n'); };
+        const putHeld = (v, k = NK) => { let c = {}; try { c = JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch {} c.held = Object.assign(c.held || {}, { [k]: v }); fs.mkdirSync(path.dirname(CFG), { recursive: true }); fs.writeFileSync(CFG, JSON.stringify(c, null, 2) + '\n'); };
         await page.goto('about:blank');
         let t1 = await ctx.newPage(); await t1.goto(site('ov') + '#dev=on&bench=on&benchxr=ar&ovoff');
         const h1 = named();
@@ -839,9 +841,24 @@ try {
         const h3 = named();
         ok(await until(() => keptN() && keptN().hs === OTHER, 25000) && keptN().at === T0 && await until(() => asksFrom(nR8).some((x) => hsOf(x) === OTHER && heldAsk(x)), 15000),
           'a page found with another id: its id wins (asked as, held=1), the saved hold follows it, its start kept', JSON.stringify(keptOf()) + '\n' + asksFrom(nR8).slice(-2).join('\n') + '\n' + h3.out.slice(-400));
+        // (HO fix round: started again after the hold followed the other id, the page closed: every ask as the new id; the page
+        // then found off with no reason (switched off by hand, or reloaded, which forgets the overview's word): the hold goes on,
+        // said; bench mode on there by hand ends it)
+        h3.ch.kill('SIGINT'); await h3.done;
+        await t1.close();
+        const nRa = reqs.length;
+        const h3b = named();
+        ok(await until(() => h3b.out.includes('No bench page found: asking for jobs as its page\'s id ' + OTHER + ', saved with the hold'), 20000) && await until(() => asksFrom(nRa).length >= 2, 10000) &&
+          asksFrom(nRa).every((x) => hsOf(x) === OTHER && heldAsk(x) && byName(x)),
+          'started again after the hold followed the other id, the page closed: every ask as the new id, with its name and held=1', asksFrom(nRa).slice(0, 3).join('\n') + '\n' + h3b.out.slice(-500));
+        t1 = await ctx.newPage(); await t1.goto(site('ov') + '#dev=on&bench=on&benchxr=ar&offhand&hs=' + OTHER);
+        ok(await until(() => /The bench page is off, but not by the overview \(switched off by hand, or reloaded/.test(h3b.out), 15000) && !!keptN() && keptN().hs === OTHER && keptN().at === T0,
+          'the page found off with no reason (by hand, or reloaded): the hold goes on, said, still kept in adb.json', JSON.stringify(keptOf()) + '\n' + h3b.out.slice(-500));
+        const nRb = reqs.length;
+        ok(await until(() => asksFrom(nRb).length >= 2, 15000) && asksFrom(nRb).every((x) => hsOf(x) === OTHER && heldAsk(x)), 'meanwhile every ask still with held=1', asksFrom(nRb).slice(0, 2).join('\n'));
         await t1.evaluate((o) => { location.hash = '#dev=on&bench=on&benchxr=ar&hs=' + o; }, OTHER);
         ok(await until(() => !(NK in keptOf()), 15000), 'bench mode on there by hand: the hold ends, gone from adb.json', JSON.stringify(keptOf()));
-        h3.ch.kill('SIGINT'); await h3.done;
+        h3b.ch.kill('SIGINT'); await h3b.done;
         await t1.close();
         // (the older number-only form: still read, as a hold without a page's id: it asks as adb with held=1 and says how to open
         // the page by hand; an open job for no headset in particular still reaches it and ends the hold)
@@ -856,6 +873,43 @@ try {
         ok(await until(() => jobs.get(oj4.id).state === 'done', 30000) && await until(() => page.url().startsWith(site('ov')), 10000) && !(NK in keptOf()),
           'an open job for no headset in particular ends it: the address opened, gone from adb.json', (jobs.get(oj4.id).why || jobs.get(oj4.id).state) + '\n' + JSON.stringify(keptOf()));
         h4.ch.kill('SIGINT'); await h4.done;
+        // (HO fix round, SPEC 41.5: the number-only form, the relay's list still naming the id this helper asked as before it
+        // started again (it keeps a name's entry ten minutes): that id taken, once, before the first ask, and saved with the hold;
+        // another name's entry and its own entry as adb never taken. An overview open job for that id then reaches it)
+        await page.goto('about:blank');
+        putHeld(T0);
+        const ID5 = 'q5n7m3rx';
+        helpers = [{ hs: 'zzzz9999', kind: 'quest', name: 'q3z', ago: 1 }, { hs: 'adb', kind: 'quest', name: 'q3h', ago: 2 }, { hs: ID5, kind: 'quest', name: 'q3h', ago: 40 }];
+        const nRc = reqs.length;
+        const h5 = named();
+        ok(await until(() => h5.out.includes('the relay last heard this helper (q3h) as the page ' + ID5), 20000) && await until(() => keptN() && keptN().hs === ID5 && keptN().at === T0, 5000) &&
+          await until(() => asksFrom(nRc).length >= 2, 10000) && asksFrom(nRc).every((x) => hsOf(x) === ID5 && heldAsk(x) && byName(x)),
+          'the number-only form, the relay listing this name beside an id: that id taken (not another name\'s), saved with the hold, every ask as it with held=1', JSON.stringify(keptOf()) + '\n' + asksFrom(nRc).slice(0, 2).join('\n') + '\n' + h5.out.slice(-500));
+        helpers = null;
+        STRICT.on = true;
+        const oj5 = await api('/api/bench/jobs', { v: 1, label: 'Bench mode on (overview), the id from the relay\'s list', to: 'adb', hs: ID5, from: 'overview', steps: [{ cmd: 'open' }] });
+        ok(await until(() => jobs.get(oj5.id).state === 'done', 30000) && await until(() => page.url().startsWith(site('ov')), 10000) && !(NK in keptOf()),
+          'an overview open job for that id reaches it: the address opened, the hold ended, gone from adb.json', (jobs.get(oj5.id).why || jobs.get(oj5.id).state) + '\n' + JSON.stringify(keptOf()));
+        STRICT.on = false;
+        h5.ch.kill('SIGINT'); await h5.done;
+        // (HO fix round: a helper without a name, the number-only form, the page closed and no headset heard by the relay at its
+        // start: it asks as adb, saying so; once the relay hears from one headset alone (asked every 30 s, hsFromRelay) its id is
+        // taken and saved with the hold, so a helper started again with the page closed asks as it)
+        await page.goto('about:blank');
+        putHeld(T0, KEY);
+        heads = [];
+        const h6 = helper(['watch', '--site', site('ov'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 150000);
+        ok(await until(() => /kept without its page's id: it asks as adb until the relay hears from one headset alone/.test(h6.out), 20000) && !keptAt(KEY) && keptOf()[KEY] === T0,
+          'a helper without a name, the number-only form, no headset heard: it asks as adb until the relay hears from one, said; the hold kept as it was', JSON.stringify(keptOf()) + '\n' + h6.out.slice(-500));
+        heads = null;
+        ok(await until(() => /The headset k3v9q2ma is the one the relay hears from/.test(h6.out), 40000) && await until(() => keptAt(KEY) && keptAt(KEY).hs === HS && keptAt(KEY).at === T0, 5000),
+          'then the relay hears from one headset: its id taken and saved with the hold, its start kept', JSON.stringify(keptOf()) + '\n' + h6.out.slice(-500));
+        const nRd = reqs.length;
+        ok(await until(() => asksFrom(nRd).length >= 2, 10000) && asksFrom(nRd).every((x) => hsOf(x) === HS && heldAsk(x)), 'every ask as it since, with held=1', asksFrom(nRd).slice(0, 2).join('\n'));
+        const oj6 = await api('/api/bench/jobs', { v: 1, label: 'open, the id from the relay', to: 'adb', hs: HS, steps: [{ cmd: 'open' }] });
+        ok(await until(() => jobs.get(oj6.id).state === 'done', 30000) && await until(() => page.url().startsWith(site('ov')), 10000) && !(KEY in keptOf()),
+          'an open job for it ends the hold: the address opened, gone from adb.json', (jobs.get(oj6.id).why || jobs.get(oj6.id).state) + '\n' + JSON.stringify(keptOf()));
+        h6.ch.kill('SIGINT'); await h6.done;
       }
       // (whatever happened above, no hold left for the later rounds' helpers, which open the bench address at their start)
       // (the helper takes the file away when nothing is left in it, as forgetCfg does; the wireless round expects none)

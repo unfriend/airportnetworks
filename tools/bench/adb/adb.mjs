@@ -2362,8 +2362,21 @@ async function hsFromRelay() {
     if (L.length === 1) { HS = L[0].hs; say('The headset ' + HS + ' is the one the relay hears from: asking for its jobs as its helper.'); }
   } catch { /* asked again later */ }
 }
+// (HO fix round, SPEC 41.5: a named helper started again with a hold kept without its page's id (the older form) and no page
+// found: the id it asked as before it started again, from the relay's list of helpers (the relay keeps one entry a name for
+// ten minutes, until this helper's own first ask drops it: so asked before that ask). '' none listed or the relay unreachable)
+async function hsOfName() {
+  try {
+    const r = await api('/api/bench', { ms: 8000 });
+    const L = r.status === 200 && r.data && Array.isArray(r.data.adb) ? r.data.adb.filter((a) => a && a.name === O.name && /^[a-z0-9]{8}$/.test(a.hs)).sort((x, y) => (+x.ago || 0) - (+y.ago || 0)) : [];
+    return L.length ? L[0].hs : '';
+  } catch { return ''; }
+}
 async function adbJobRound(wait) {
   await hsFromRelay();
+  // (HO fix round, SPEC 41.5: an id learned while the hold lasts (here from the relay's list, hsFromRelay) is saved with the hold,
+  // as pageRound saves one read from the page, so a helper started again with the page closed asks as it)
+  if (reopenHeld && holdHs !== (/^[a-z0-9]{8}$/.test(HS) ? HS : '')) holdKeep(true);
   let r;
   // (until the page's id is known the helper asks as 'adb': it then takes the jobs for no headset in particular, an open
   // for a headset with no page of the site among them)
@@ -2534,6 +2547,12 @@ async function pageRound(press) {
   if (!s.on && s.phase === 'off' && s.why === OFF_OVERVIEW) { if (!reopenHeld) { say('Bench mode was switched off from the overview: this helper opens the bench page again only when asked (open).'); holdKeep(true); } reopenHeld = true; }
   else if (s.on && reopenHeld) { reopenHeld = false; holdKeep(false); }
   if (reopenHeld && holdHs !== (/^[a-z0-9]{8}$/.test(HS) ? HS : '')) holdKeep(true);
+  // (HO fix round, SPEC 41.5: a page found off for another reason (no why: switched off by hand, or reloaded, which forgets the
+  // overview's word, bench.js boot) while the hold lasts: the hold goes on, said once, since a page reloaded after Bench mode off
+  // from the overview reads just so, and a switch-off by hand is no wish to have bench mode back; an open job or bench mode on
+  // ends it)
+  if (reopenHeld && !s.on && s.why !== OFF_OVERVIEW) sayOnce('heldoff', 'The bench page is off, but not by the overview (switched off by hand, or reloaded, which forgets the overview\'s word): the hold goes on until an open job or bench mode on.');
+  else forget('heldoff');
   sayOnce('phase', phaseLine(s));
   if (s.phase === 'held' && HELD[s.why]) sayOnce('held', HELD[s.why]); else forget('held');
   if (press && s.phase === 'enter' && Date.now() - lastPress >= O.gap * 1000) {
@@ -2859,10 +2878,17 @@ async function cmdWatch() {
   // (HO fix 2, SPEC 41.5: the hold kept with its page's id and no bench page found: this helper asks the relay as that page's
   // id, as it would beside its page, so the overview's Bench mode on and the cloud's send open --to adb --hs <name or id> reach
   // it (an open job opens the address and ends the hold); a page found later gives its own id. Kept without one (the older
-  // form): it asks as adb, which no job for the headset by its id or name reaches, and says how to open the page by hand)
+  // form): the id from the relay's list, once, before the first ask (a named helper: the id it asked as before it started
+  // again, hsOfName; one without a name: the one headset the relay hears from, hsFromRelay), saved with the hold; none
+  // listed: it asks as adb, which no job for the headset by its id or name reaches, and says how to open the page by hand)
   if (kept && !first.target && !HS) {
     if (kept.hs) { HS = kept.hs; say('No bench page found: asking for jobs as its page\'s id ' + HS + ', saved with the hold, so the overview\'s Bench mode on (or the cloud\'s send open --to adb) reaches this helper.'); }
-    else say('No bench page found, and the hold was kept without its page\'s id: it asks as adb, so neither the overview\'s Bench mode on nor a job for this headset by its name or id reaches it until the page is open. To open it: node tools/bench/adb/adb.mjs open --serial ' + d.serial + ' (or Quest Browser by hand).');
+    else {
+      if (O.name) { const id = await hsOfName(); if (id) { HS = id; say('No bench page found, and the hold was kept without its page\'s id: the relay last heard this helper (' + O.name + ') as the page ' + HS + ', so it asks for jobs as that id, and the overview\'s Bench mode on (or the cloud\'s send open --to adb) reaches it.'); } }
+      else await hsFromRelay();
+      if (HS) holdKeep(true);
+      else say('No bench page found, and the hold was kept without its page\'s id: it asks as adb' + (O.name ? '' : ' until the relay hears from one headset alone') + ', so neither the overview\'s Bench mode on nor a job for this headset by its name or id reaches it until the page is open. To open it: node tools/bench/adb/adb.mjs open --serial ' + d.serial + ' (or Quest Browser by hand).');
+    }
   }
   let pageBusy = false, attachBusy = false, noPageSince = 0;
   const pageTick = async () => {

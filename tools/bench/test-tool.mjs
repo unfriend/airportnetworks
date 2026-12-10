@@ -786,7 +786,7 @@ try {
   });
   // (HO fix 2, SPEC 41.5: a helper holding its reopen since bench mode was switched off from the overview, held=1. Last, so its
   // extra helpers change no step before it)
-  await step('a held helper: the hint without a page\'s id says the page stays closed and how to open it; status says held; a job by its name reaches the saved id', async () => {
+  await step('a held helper: the hint without a page\'s id says the page stays closed and how to open it; status says held; a job by its name reaches the saved id; not heard for 30 s, held no more', async () => {
     await fetch(BASE + '/api/bench/next?role=adb&kind=quest&name=q2h&held=1&wait=0', { headers: H });
     const wh = tool(['send', 'open', '--to', 'adb', '--hs', 'q2h', '--no-wait']);
     ok(wh.code === 3 && /keeps the bench page closed since bench mode was switched off from the overview \(held\)/.test(wh.err) && !/opens the bench page by itself/.test(wh.err) && /adb\.mjs open --serial/.test(wh.err),
@@ -802,6 +802,14 @@ try {
     const rh = oh.code === 0 ? (await api('/api/bench/jobs/' + oh.out.trim())).j : null;
     ok(rh && rh.hs === 'pageh006' && rh.to === 'adb' && rh.steps[0].cmd === 'open', 'send open --to adb --hs q3h: to the page\'s id its held helper asks as, no page of that id listed (' + oh.all.trim().slice(0, 300) + ')');
     if (rh) await api('/api/bench/jobs/' + rh.id + '/delete', {});
+    // (HO fix round, SPEC 41.5: held counts only while the helper was heard within 30 s, the overview's limit: q2h, not heard
+    // since its one ask over 30 s ago, may have stopped: said, never that it holds; status no longer says held)
+    await sleep(31000);
+    const ws = tool(['send', 'open', '--to', 'adb', '--hs', 'q2h', '--no-wait']);
+    ok(ws.code === 3 && /was last heard \d+ s ago: it may have stopped or lost the relay/.test(ws.err) && !/keeps the bench page closed/.test(ws.err) && !/opens the bench page by itself/.test(ws.err) && /fleet list/.test(ws.err),
+      'a held helper not heard for over 30 s, with no page\'s id: exit 3, it may have stopped, no word that it holds or opens the page by itself (' + ws.err.trim() + ')');
+    const ss = tool(['status']), hl = (/The adb helpers?: [^\n]*/.exec(ss.out) || [''])[0];
+    ok(/q2h asking as adb/.test(hl) && !/held/.test(hl) && !/\(held\)/.test(ss.out), 'status: none of the three quiet helpers said held any more (' + hl.slice(0, 400) + ')');
   });
   await step('the log never says the password or the overlay\'s token', async () => {
     ok(!relay.out.includes(PASS) && /overlay hello on [0-9a-f]{8} \(1 files/.test(relay.out) && /overlay hello cleared/.test(relay.out), 'the relay\'s log: the overlay\'s lines, no password');

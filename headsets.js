@@ -389,8 +389,9 @@
     if (p && stale) btn('reload', pageOn, 'the page does not ask for jobs now');
     if (acts.children.length) c.append(acts);
     // (HO fix 2, SPEC 41.5: a helper that keeps the bench page closed since Bench mode off from the overview opens nothing by
-    // itself; asking as adb, nothing from here reaches it: the page is opened on the computer the helper runs on)
-    if (a && a.hs === 'adb') c.append(el('p', 'note', f.held ? 'Its helper keeps the bench page closed since Bench mode off from the overview, and it has not read the page\'s id, so nothing from here reaches it. ' +
+    // itself; asking as adb, nothing from here reaches it: the page is opened on the computer the helper runs on. HO fix round:
+    // only with no page listed; beside a listed page it reads the page's id within a few seconds, and the hold follows that id)
+    if (a && a.hs === 'adb') c.append(el('p', 'note', f.held && !p ? 'Its helper keeps the bench page closed since Bench mode off from the overview, and it has not read the page\'s id, so nothing from here reaches it. ' +
       'To open the page, on the computer its helper runs on: node tools/bench/adb/adb.mjs open --serial <its address> (fleet list shows the address); the helper then reads the page\'s id and the hold ends.'
       : 'Its helper has not read the page\'s id yet: no screenshot or bench mode from here until it has.'));
     if (p && p.phase === 'held') c.append(el('p', 'note', 'Held: the page asks for nothing' + (/password/.test(p.why || '') ? ' until the relay\'s password is entered in the headset' : '') + '.'));
