@@ -193,6 +193,10 @@ const DECL_HOW = {
   ZOOMK: 'take the group: //#use @zoom-data in engine/e1_head.js; tools/engine/SPEC.md, "The zoom across scales (S4)"',
   ...Object.fromEntries(['zoomKit', 'zoomDraw', 'zoomMake'].map(n => [n, 'take the group: //#use @zoom in engine/e2_scene.js, after @zoom-data in engine/e1_head.js; tools/engine/SPEC.md, "The zoom across scales (S4)"'])),
   ...Object.fromEntries(['zoomOf', 'zoomPress', 'zoomTick'].map(n => [n, 'take the group: //#use @zoom-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "The zoom across scales (S4)"'])),
+  // (S5: data and sources, tools/engine/SPEC.md, "Data and sources (S5)")
+  DATAK: 'take the group: //#use @data-data in engine/e1_head.js; tools/engine/SPEC.md, "Data and sources (S5)"',
+  dataSpots: 'take the group: //#use @data in engine/e2_scene.js, after @data-data in engine/e1_head.js; tools/engine/SPEC.md, "Data and sources (S5)"',
+  ...Object.fromEntries(['dataLook', 'dataOf', 'dataPress', 'dataSrcPress'].map(n => [n, 'take the group: //#use @data-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "Data and sources (S5)"'])),
   // (F3: the standard explore mode, @explore-std, after the story's own)
   TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
@@ -258,6 +262,9 @@ export const BODY_PARTS = ['BODYK', 'ORGANK', 'bodyCloud', 'bodyPrep', 'bodySet'
 // (@zoom-pane)
 export const ZOOM_PARTS = ['ZOOMK', 'zoomKit', 'zoomDraw', 'zoomPrep', 'zoomMake', 'zoomSet', 'zoomOk', 'zoomOf', 'zoomSelP', 'zoomPress', 'zoomRows', 'zoomTick', 'zoomPanelSig', 'zoomSig',
   'pickWith~6', 'pickPos~6', 'pickText~6', 'choosePick~6'];
+// (S5, 9 December 2026: tools/engine/SPEC.md, "Data and sources (S5)") the data pack's lookup and its sources (the group
+// @data-data), the numbers a set draws made pickable (@data) and the Sources tab (@data-pane)
+export const DATA_PARTS = ['DATAK', 'dataSpots', 'dataLook', 'dataOk', 'dataOf', 'dataPress', 'dataRows', 'dataSig', 'pickWith~7', 'pickPos~7', 'pickText~7', 'choosePick~7'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -323,7 +330,11 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (S4, 9 December 2026: the zoom, ZOOM_PARTS, above. 357, the next release (353 to 356 went out without them; a different
   // release would be changed here); the zoom template has no story.json (new.mjs writes the floor into a new story's), and
   // no published story takes these)
-  Object.fromEntries(ZOOM_PARTS.map(n => [n, 357])));
+  Object.fromEntries(ZOOM_PARTS.map(n => [n, 357])),
+  // (S5, 9 December 2026: data and sources, DATA_PARTS, above. 360, the next release (a different release would be changed
+  // here); the data template has no story.json (new.mjs writes the floor into a new story's), and no published story takes
+  // these: topo, soil and cdk5 keep their own lookups)
+  Object.fromEntries(DATA_PARTS.map(n => [n, 360])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -965,7 +976,10 @@ export const ROW_NEEDS = {
 // their drawing parts (rowAdds) and checks them (rowParts) as for written rows. netRows (@netview-pane): its head and chips
 // rows, its field rows (a slider, a switch) and its words
 export const ROWS_MADE = { netRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], cellRows: [['head', 'chips'], ['toggle'], ['sub']],
-  protRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], bodyRows: [['head', 'chips'], ['toggle'], ['sub']], zoomRows: [['head', 'chips'], ['num'], ['sub']] };
+  protRows: [['head', 'chips'], ['num'], ['toggle'], ['sub']], bodyRows: [['head', 'chips'], ['toggle'], ['sub']], zoomRows: [['head', 'chips'], ['num'], ['sub']],
+  // (S5) dataRows (@data-pane): the number picked (big, sub), the field picked (title), the fields (head, chips), the sources
+  // (head, list: a kind of ROW_DECL's, whose parts rowAdds adds for a made row too) and the about line (note)
+  dataRows: [['big'], ['sub'], ['title'], ['head', 'chips'], ['head', 'list'], ['note']] };
 const rowsMade = take => Object.keys(ROWS_MADE).filter(n => take.has(n)).flatMap(n => ROWS_MADE[n].map(ks => ({ keys: new Map(ks.map(k => [k, true])) })));
 // (F4) the row keys that only the variant paneRows~2 turns into rows the panes draw: a story with such a row takes that part
 // itself (paneRows, which every story before F4 takes, declares the same name and leaves them undrawn)
@@ -1053,7 +1067,7 @@ export function rowAdds(own, files) {
   for (const [side, pane] of [['page', 'renderPane'], ['xr', 'drawPane']]) {
     if (!take.has(pane)) continue;
     for (const r of paneRowsOf(text).concat(rowsMade(take))) for (const kind of rowKinds(r, ctl)[side]) want.push(...(ROW_NEEDS[side][kind] || []));
-    for (const kind in ROW_DECL) if (paneHas(text, [kind])) want.push(...[].concat(ROW_DECL[kind][pane] || []));
+    for (const kind in ROW_DECL) if (paneHas(text, [kind]) || rowsMade(take).some(r => r.keys.has(kind))) want.push(...[].concat(ROW_DECL[kind][pane] || []));
     if (paneSearch(text)) for (const n of SEARCH_ROW_DECL[pane]) want.push(n, ...[].concat(NEEDS_DECL[n] || []));
   }
   const out = new Map();

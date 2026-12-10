@@ -2919,3 +2919,230 @@ const ZOOMK = (() => {
   };
   return { TIER, RATE, V, UNITS, LABELS, BARF, words, round, slot, bar, chain, home, weights, frames, toRoot, up, down, tilt, pace, glide, range, onGlobe, euler, mul };
 })();
+//#part DATAK
+// ============================================== DATA AND SOURCES (S5) ==
+// (S5, 9 December 2026; tools/engine/SPEC.md, "Data and sources (S5)") a story's data pack looked up, and where each
+// number comes from: one lookup in place of three copies of one idea (topo's TDATA, soil's SDATA, cdk5's CDATA, which keep
+// theirs: no story moved). No science here: it decodes what a generator wrote, looks numbers up by field, item and column,
+// and says each one's source; every number is the authors' (or the generator's, worked out offline from the authors'
+// files, or read off a figure), never worked out in the app. No three.js, so Node tests run it (tools/engine/datak.mjs).
+// A pack is { about, sources: [record], fields: { <key>: field }, facts }, written by the story's generator in Node
+// (src/data/gen_data.mjs, packing with tools/engine/datak.mjs). A source record: { id, label, by, what, where, kind (one of
+// KINDS), how (one of HOW: authors, computed, read, ours, example), readers (how many read a figure off, with how 'read'),
+// permission (what it is shown under: a licence, or the authors' word and its date), note, example (true: made up) }; never
+// a donor's id nor a path of the authors' files. A field: its numbers as one of v (a plain list: names, a few numbers), b
+// (base64 of a typed array of type t: u8 i8 u16 i16 u32 i32 f32 f64, or varint, or bits) or z (the same deflated, raw: read
+// once, after ready), with d (values an item, 1 unsaid), n (items), x (the codes made numbers: [[op, k], ...], op + - * /,
+// in order, into a typed array of out: f32 unsaid), sum (true: a running sum, before x), src (a source's id, or a list of
+// them with si, base64 of one u8 an item or a value: which of the list each comes from), and for the Sources tab name, unit,
+// dp (decimals shown), items (the key of a field of names, one an item) and cols (a name a column).
+//   open(D)               the lookup: { D, done, ready (a Promise, settled once every deflated field is read: done true;
+//                         failed holds why one could not be), has(k), keys(), shown() (the fields with a name), field(k),
+//                         col(k) (the decoded values, null until ready), n(k), get(k, i, j), text(k, i, j) (the number with
+//                         its unit), label(k, i, j), itemName(k, i), colName(k, j), sourceOf(k, i, j), sourcesOf(k),
+//                         source(id), sources() (each record with the fields it gives), about }; open(null): no fields,
+//                         done, every lookup null (a story without its data still opens)
+//   check(D)              what is wrong with a pack, a list of lines ([] none): the generator's test and the starter's run it
+//   bytes(s), typed(b, T), b64(s, T)   base64 to bytes, bytes as a typed array, base64 as one (TDATA's b64, to the bit)
+//   varints(b), bits(b, n), apply(a, x, sum, Out)   unsigned varints (cdk5's), a bit set (cdk5's), codes made numbers
+//   decode(f, raw)        a field's values (raw: its inflated bytes, for z)
+//   inflate(b)            a Promise of the bytes deflated in b (DecompressionStream 'deflate-raw', or setZlib's in Node)
+//   advice(D)             what a pack had better do, a list of lines that are no faults ([] none): a plain field so large
+//                         that decoding it when the story file runs is a long step (deflate it, z, or open the pack in a
+//                         load step), a source's words longer than the headset's lines show; the generator prints them
+//   HOW, KINDS, how(s), howWords(s), colour(s), key(s), short(s), cap(t), fmt(v, dp)   how a number was got (in words,
+//                         with "(made up)" for an example source whatever its how; a colour; the shell's colour of the
+//                         same, a key such as 'cyan', for a pane row; a short word), words begun with a capital, and a
+//                         number shown (dp unsaid: a whole number as it is, any other to at most three decimals)
+const DATAK = (() => {
+  // how a number was got: [key, words, colour, a short word for a list, the shell's colour (a pane row's key: the page's
+  // class, the headset's VC; the colour before it is the same in the headset, '' the ink)]
+  const HOW = [
+    ['authors', 'the authors\' own numbers', '#46d9ff', 'the authors\'', 'cyan'],
+    ['computed', 'worked out offline, never in the app', '#3ee08f', 'worked out', 'green'],
+    ['read', 'read off a figure', '#ffb43b', 'read off', 'amber'],
+    ['ours', 'our own reading', '#b3a4ff', 'ours', 'violet'],
+    ['example', 'made up, an example', '#c8c8d0', 'made up', ''],
+  ];
+  const KINDS = ['paper', 'poster', 'dataset', 'figure', 'slide', 'talk', 'database', 'repository', 'notes', 'map', 'example'];
+  const TYPES = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array, i16: Int16Array, u32: Uint32Array, i32: Int32Array, f32: Float32Array, f64: Float64Array };
+  let zlib = null;   // (Node: tools/engine/datak.mjs gives zlib's inflateRawSync, so a pack opens at once)
+  const bytes = s => {
+    const bin = typeof atob === 'function' ? atob(s) : Buffer.from(s, 'base64').toString('binary'), b = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return b;
+  };
+  // (bytes at an offset a multi-byte type cannot start at are copied first)
+  const typed = (b, T) => { if (b.byteOffset % T.BYTES_PER_ELEMENT) b = b.slice(); return new T(b.buffer, b.byteOffset, Math.floor(b.length / T.BYTES_PER_ELEMENT)); };
+  const b64 = (s, T) => typed(bytes(s), T);
+  const varints = b => {
+    const out = new Float64Array(b.length);
+    let v = 0, sh = 0, k = 0;
+    for (let i = 0; i < b.length; i++) { v += (b[i] & 127) * Math.pow(2, sh); if (b[i] & 128) sh += 7; else { out[k++] = v; v = 0; sh = 0; } }
+    return out.slice(0, k);
+  };
+  const bits = (b, n) => { n = n === undefined ? b.length * 8 : n; const out = new Uint8Array(n); for (let i = 0; i < n; i++) out[i] = (b[i >> 3] >> (i & 7)) & 1; return out; };
+  // codes made numbers: a running sum first where asked, then each op in order, into Out (f32 unsaid), as the stories did
+  // them (TDATA's i16 / 10, SDATA's lo + (hi - lo) * q / 255, CDATA's (u / 65535 - 0.5) * SCALE)
+  function apply(a, x, sum, Out) {
+    if (!x && !sum) return a;
+    const out = new (Out || Float32Array)(a.length);
+    let r = 0;
+    for (let i = 0; i < a.length; i++) {
+      let v = a[i];
+      if (sum) { r += v; v = r; }
+      if (x) for (const [op, k] of x) v = op === '+' ? v + k : op === '-' ? v - k : op === '*' ? v * k : v / k;
+      out[i] = v;
+    }
+    return out;
+  }
+  // a field's values: v as it is; b (or z's raw bytes) as its type, then sum and x
+  function decode(f, raw) {
+    if (f.v !== undefined) return f.v;
+    const b = raw || (f.b !== undefined ? bytes(f.b) : null);
+    if (!b) return null;
+    const a = f.t === 'varint' ? varints(b) : f.t === 'bits' ? bits(b, f.n !== undefined ? f.n * (f.d || 1) : undefined) : typed(b, TYPES[f.t] || Uint8Array);
+    return apply(a, f.x, f.sum, f.x || f.sum ? TYPES[f.out || (f.x ? 'f32' : 'f64')] : null);
+  }
+  function inflate(b) {
+    if (zlib) return Promise.resolve(zlib(b));
+    if (typeof DecompressionStream === 'function')
+      return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(a => new Uint8Array(a));
+    return Promise.reject(new Error('no DecompressionStream here'));
+  }
+  const how = s => HOW.find(h => h[0] === (s && typeof s === 'object' ? s.how : s)) || null;
+  const NUMW = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+  // (an example source says made up whatever its how: a made-up log never reads as the authors' own numbers alone)
+  const howWords = s => {
+    const h = how(s);
+    if (!h) return 'not said';
+    const w = h[0] === 'read' && s && s.readers ? `${h[1]} by ${NUMW[s.readers] || s.readers} reader${s.readers > 1 ? 's' : ''}` : h[1];
+    return s && typeof s === 'object' && s.example && h[0] !== 'example' ? w + ' (made up)' : w;
+  };
+  const colour = s => { const h = how(s); return h ? h[2] : '#c8c8d0'; }, key = s => { const h = how(s); return h ? h[4] : ''; }, short = s => { const h = how(s); return h ? h[3] : ''; };
+  // (the first letter a capital, past quotation marks and the like; words begun by a number left as they are)
+  const cap = t => String(t).replace(/^([^A-Za-z0-9]*)([a-z])/, (m, p, c) => p + c.toUpperCase());
+  // one formatter a number of decimals, kept (a Quest makes one slowly); dp unsaid: a whole number as it is, any other to
+  // at most three decimals; a number that rounds to nothing shows 0, never -0
+  const FMT = new Map();
+  const fmtOf = (lo, hi) => { const k = lo + ':' + hi; let f = FMT.get(k); if (!f) FMT.set(k, f = new Intl.NumberFormat('en-GB', { minimumFractionDigits: lo, maximumFractionDigits: hi })); return f; };
+  const fmt = (v, dp) => {
+    if (typeof v !== 'number') return String(v);
+    if (!Number.isFinite(v)) return 'none';
+    const said = dp !== undefined && dp !== null, hi = said ? dp : Number.isInteger(v) ? 0 : 3;
+    if (Math.abs(v) * Math.pow(10, hi) < 0.5) v = 0;
+    return fmtOf(said ? dp : 0, hi).format(v);
+  };
+  const srcList = f => (f.src === undefined ? [] : Array.isArray(f.src) ? f.src : [f.src]);
+  function open(D) {
+    const F = (D && D.fields) || {}, S = (D && D.sources) || [], byId = new Map(S.map(s => [s.id, s])), cols = new Map(), si = new Map(), wait = [];
+    const L = { D: D || null, done: true, failed: null, ready: Promise.resolve(), about: (D && D.about) || '' };
+    for (const k in F) {
+      const f = F[k];
+      if (Array.isArray(f.src) && f.si) si.set(k, b64(f.si, Uint8Array));
+      if (f.z === undefined) { cols.set(k, decode(f)); continue; }
+      const z = bytes(f.z);
+      if (zlib) cols.set(k, decode(f, zlib(z)));
+      else wait.push(inflate(z).then(b => { cols.set(k, decode(f, b)); }));
+    }
+    if (wait.length) {
+      L.done = false;
+      L.ready = Promise.all(wait).then(() => { L.done = true; }, e => { L.failed = String((e && e.message) || e); L.done = true; console.warn('data: a deflated field could not be read', e); });
+    }
+    const has = k => Object.prototype.hasOwnProperty.call(F, k);
+    const col = k => (has(k) ? cols.get(k) || null : null);
+    const n = k => { if (!has(k)) return 0; const f = F[k], c = col(k); return f.n !== undefined ? f.n : c ? Math.floor(c.length / (f.d || 1)) : 0; };
+    const get = (k, i, j) => { const c = col(k), d = has(k) ? F[k].d || 1 : 1, p = i * d + (j || 0); return c && i >= 0 && i < n(k) && (j || 0) < d && p < c.length ? c[p] : null; };
+    const field = k => (has(k) ? Object.assign({ key: k, d: F[k].d || 1, n: n(k), src: srcList(F[k]) }, ...['name', 'unit', 'dp', 'items', 'cols'].filter(p => F[k][p] !== undefined).map(p => ({ [p]: F[k][p] }))) : null);
+    const itemName = (k, i) => { const it = has(k) && F[k].items; const v = it && it !== k ? get(it, i) : null; return v !== null && v !== undefined ? String(v) : i >= 0 ? '#' + (i + 1) : ''; };
+    const colName = (k, j) => { const c = has(k) && F[k].cols; return c && j >= 0 && j < c.length ? c[j] : ''; };
+    const text = (k, i, j) => { const v = get(k, i, j), f = F[k]; return v === null ? '' : fmt(v, f.dp) + (f.unit ? ' ' + f.unit : ''); };
+    const label = (k, i, j) => (has(k) ? [F[k].name || k, i >= 0 ? itemName(k, i) : '', j >= 0 ? colName(k, j) : ''].filter(Boolean).join(', ') : '');
+    // the source of item i (of its value j, where si gives one a value), or of the field when it has one source
+    function sourceOf(k, i, j) {
+      if (!has(k)) return null;
+      const L2 = srcList(F[k]), w = si.get(k), d = F[k].d || 1;
+      if (L2.length <= 1 || !w) return byId.get(L2[0]) || null;
+      if (!(i >= 0)) return null;
+      const p = d > 1 && w.length === (F[k].n !== undefined ? F[k].n : n(k)) * d ? i * d + (j > 0 ? j : 0) : i;
+      return p < w.length ? byId.get(L2[w[p]]) || null : null;
+    }
+    const sourcesOf = k => (has(k) ? srcList(F[k]).map(id => byId.get(id)).filter(Boolean) : []);
+    const keys = () => Object.keys(F), shown = () => keys().filter(k => F[k].name);
+    const sources = () => S.map(s => Object.assign({}, s, { fields: keys().filter(k => srcList(F[k]).includes(s.id)) }));
+    return Object.assign(L, { has, keys, shown, field, col, n, get, text, label, itemName, colName, sourceOf, sourcesOf, source: id => byId.get(id) || null, sources });
+  }
+  // what is wrong with a pack: every source a record the tab can show, every field read the way it says, from sources listed
+  function check(D) {
+    const out = [], word = /^[A-Za-z][\w.-]{0,40}$/;
+    if (!D || typeof D !== 'object') return ['no pack'];
+    if (!Array.isArray(D.sources) || !D.sources.length) out.push('sources: a list of the sources, one at least');
+    if (!D.fields || typeof D.fields !== 'object') out.push('fields: an object of the fields, by key');
+    const ids = new Set(), path = /(^|[\s("'])(\/[\w.-]+){2,}|[A-Za-z]:\\|\.(csv|tsv|xlsx?|h5ad|h5|rds|parquet|gaf|obo|mtx)\b/i;
+    for (const s of D.sources || []) {
+      const at = `source ${s && s.id}`;
+      if (!s || !word.test(s.id)) { out.push(`${at}: an id, a word`); continue; }
+      if (ids.has(s.id)) out.push(`${at}: listed twice`);
+      ids.add(s.id);
+      for (const p of ['label', 'by', 'what', 'permission']) if (typeof s[p] !== 'string' || !s[p].trim()) out.push(`${at}: ${p}, a line of words`);
+      if (!how(s.how)) out.push(`${at}: how, one of ${HOW.map(h => h[0]).join(', ')}`);
+      if (s.kind !== undefined && !KINDS.includes(s.kind)) out.push(`${at}: kind, one of ${KINDS.join(', ')}`);
+      if (s.readers !== undefined && !(Number.isInteger(s.readers) && s.readers >= 1)) out.push(`${at}: readers, a whole number from 1`);
+      for (const p in s) if (typeof s[p] === 'string' && path.test(s[p])) out.push(`${at}: ${p} names a file or a path ("${s[p]}"): a source says where, never a file of the authors'`);
+    }
+    for (const k in D.fields || {}) {
+      const f = D.fields[k], at = `field ${k}`, has = ['v', 'b', 'z'].filter(p => f && f[p] !== undefined);
+      if (!word.test(k)) out.push(`${at}: its key, a word`);
+      if (has.length !== 1) { out.push(`${at}: one of v, b or z${has.length ? ` (it has ${has.join(' and ')})` : ''}`); continue; }
+      if (f.v !== undefined && !Array.isArray(f.v)) out.push(`${at}: v, a list`);
+      if (f.v === undefined && !(TYPES[f.t] || f.t === 'varint' || f.t === 'bits')) out.push(`${at}: t, one of ${Object.keys(TYPES).join(' ')} varint bits`);
+      if (f.d !== undefined && !(Number.isInteger(f.d) && f.d >= 1)) out.push(`${at}: d, a whole number from 1`);
+      if (f.x !== undefined && !(Array.isArray(f.x) && f.x.every(o => Array.isArray(o) && ['+', '-', '*', '/'].includes(o[0]) && Number.isFinite(o[1])))) out.push(`${at}: x, a list of [op, number], op + - * /`);
+      if (f.out !== undefined && !TYPES[f.out]) out.push(`${at}: out, one of ${Object.keys(TYPES).join(' ')}`);
+      const L2 = srcList(f);
+      if (!L2.length) out.push(`${at}: src, the source its numbers come from`);
+      for (const id of L2) if (!ids.has(id)) out.push(`${at}: src ${id} is no source listed`);
+      if (L2.length > 1 && f.si === undefined) out.push(`${at}: si, which of its ${L2.length} sources each item comes from`);
+      let c = null, raw = null;
+      try {
+        raw = f.z !== undefined ? (zlib ? zlib(bytes(f.z)) : null) : f.b !== undefined ? bytes(f.b) : null;
+        c = f.v !== undefined ? decode(f) : raw ? decode(f, raw) : null;
+      } catch (e) { out.push(`${at}: cannot be read (${e.message})`); }
+      // (bytes that are no whole number of values, or a varint left unfinished: a pack cut short)
+      if (raw && TYPES[f.t] && raw.length % TYPES[f.t].BYTES_PER_ELEMENT) out.push(`${at}: its ${raw.length} bytes are not whole ${f.t} values`);
+      if (raw && f.t === 'varint' && raw.length && raw[raw.length - 1] & 128) out.push(`${at}: its last varint is unfinished (its last byte has the 128 bit)`);
+      const d = f.d || 1;
+      if (c) {
+        if (c.length % d) out.push(`${at}: ${c.length} values, not a whole number of items of ${d}`);
+        if (f.n !== undefined && f.n * d !== c.length) out.push(`${at}: n ${f.n}, but ${c.length / d} items`);
+      }
+      const N = c ? c.length / d : f.n;
+      if (f.si !== undefined) {
+        const w = b64(f.si, Uint8Array);
+        if (N !== undefined && w.length !== N && w.length !== N * d) out.push(`${at}: si has ${w.length}, one an item (${N}) or one a value (${N * d})`);
+        if (w.some(x => x >= L2.length)) out.push(`${at}: si names a source past its src list`);
+      }
+      if (f.items !== undefined) { const it = (D.fields || {})[f.items]; if (!it || !Array.isArray(it.v)) out.push(`${at}: items ${f.items}, a field of names (v)`); else if (N !== undefined && it.v.length !== N) out.push(`${at}: items ${f.items} has ${it.v.length} names for ${N} items`); }
+      if (f.cols !== undefined && !(Array.isArray(f.cols) && f.cols.length === d)) out.push(`${at}: cols, a name for each of its ${d} columns`);
+      for (const p of ['name', 'unit']) if (f[p] !== undefined && typeof f[p] !== 'string') out.push(`${at}: ${p}, words`);
+    }
+    return out;
+  }
+  // what a pack had better do (no faults: the generator prints them and goes on): a plain field (b) of more than 200 KB of
+  // base64 is decoded in one go when the story file runs, before the loading card (deflate it, z, read after ready; or open
+  // the pack in a load step); a source's words that the headset's lines cut (the Sources tab gives what and where four
+  // lines, what it is shown under and the note four: about 230 characters each)
+  function advice(D) {
+    const out = [];
+    if (!D || typeof D !== 'object') return out;
+    for (const k in D.fields || {}) { const f = D.fields[k]; if (f && typeof f.b === 'string' && f.b.length > 200 * 1024) out.push(`field ${k}: ${Math.round(f.b.length / 1024)} KB of base64 decoded when the story file runs: deflate it (z) or open the pack in a load step`); }
+    const len = (...p) => p.reduce((a, t) => a + (typeof t === 'string' ? t.length : 0), 0);
+    for (const s of D.sources || []) {
+      if (!s) continue;
+      if (len(s.what, s.where) > 230) out.push(`source ${s.id}: its what and where (${len(s.what, s.where)} characters) are cut in the headset after about 230`);
+      if (len(s.permission, s.note) > 230) out.push(`source ${s.id}: what it is shown under and its note (${len(s.permission, s.note)} characters) are cut in the headset after about 230`);
+    }
+    return out;
+  }
+  return { HOW, KINDS, TYPES, bytes, typed, b64, varints, bits, apply, decode, inflate, how, howWords, colour, key, short, cap, fmt, open, check, advice, setZlib: f => { zlib = f; } };
+})();

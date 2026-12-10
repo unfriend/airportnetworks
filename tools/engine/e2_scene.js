@@ -5980,3 +5980,50 @@ function zoomSet(K, O, name) {
     },
   });
 }
+//#part dataSpots
+// ============================================== DATA AND SOURCES (S5) ==
+// (S5, 9 December 2026; tools/engine/SPEC.md, "Data and sources (S5)") the numbers a data set shows, made pickable: a set
+// that draws its data's numbers (a column a station, a bar a sample) gives each a spot, a sphere in its own frame that says
+// which number it is (field, item, column), and keeps it where the number is drawn; the Sources tab's pick parts
+// (@data-pane: pickWith~7 ...) ask it what a ray meets. set.datav = dataSpots(set, '<set>', n): { key, n, put(k, f, i, j,
+// x, y, z, r) (spot k: field f, item i, column j (-1 none), its middle and radius; r 0, or any of the four not a number,
+// takes it out), hit(rc) (the nearest spot a THREE.Raycaster in world coordinates meets: { f, i, j, k, t } or null; none
+// while the set is hidden), pos(f, i, j)
+// ([x, y, z] of that number's spot, j -1 any of the item's, or null), sig(out) (what a pick reads beyond the ray: the
+// spots' version, bumped by a put that moves one, and the set's visibility) }. Nothing a frame beyond the puts, and those
+// only where a spot moved
+function dataSpots(set, key, n) {
+  const P = new Float32Array(4 * n), F = new Array(n).fill(''), I = new Int32Array(n).fill(-1), J = new Int32Array(n).fill(-1);
+  const inv = new THREE.Matrix4(), ray = new THREE.Ray();
+  let ver = 0;
+  return {
+    key, n,
+    put(k, f, i, j, x, y, z, r) {
+      if (k < 0 || k >= n) return;
+      // (a spot not a number, NaN from a number missing in the data, is taken out, and stays out unmoved: NaN equals nothing)
+      if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) && Number.isFinite(r))) x = y = z = r = 0;
+      const q = 4 * k, fr = Math.fround;   // (compared as the floats they are kept as: an unmoved spot is no move)
+      if (F[k] === f && I[k] === i && J[k] === j && P[q] === fr(x) && P[q + 1] === fr(y) && P[q + 2] === fr(z) && P[q + 3] === fr(r)) return;
+      F[k] = f; I[k] = i; J[k] = j; P[q] = x; P[q + 1] = y; P[q + 2] = z; P[q + 3] = r;
+      ver++;
+    },
+    hit(rc) {
+      if (!set.group.visible) return null;
+      set.group.updateWorldMatrix(true, false);
+      inv.copy(set.group.matrixWorld).invert();
+      ray.copy(rc.ray).applyMatrix4(inv);
+      const o = ray.origin, d = ray.direction;
+      let best = null;
+      for (let k = 0; k < n; k++) {
+        const q = 4 * k, r = P[q + 3];
+        if (!(r > 0) || !F[k]) continue;
+        const cx = P[q] - o.x, cy = P[q + 1] - o.y, cz = P[q + 2] - o.z, t = cx * d.x + cy * d.y + cz * d.z;
+        if (t < 0 || cx * cx + cy * cy + cz * cz - t * t > r * r || (best && t >= best.t)) continue;
+        best = { f: F[k], i: I[k], j: J[k], k, t };
+      }
+      return best;
+    },
+    pos(f, i, j) { for (let k = 0; k < n; k++) if (F[k] === f && I[k] === i && (j === undefined || j < 0 || J[k] === j) && P[4 * k + 3] > 0) return [P[4 * k], P[4 * k + 1], P[4 * k + 2]]; return null; },
+    sig(out) { out.push(ver, set.group.visible); },
+  };
+}

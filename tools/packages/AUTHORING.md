@@ -5,7 +5,7 @@
 From the repository's root:
 
 ```
-node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network; --cell: a cell; --protein: proteins; --body: a body; --zoom: a zoom across scales)
+node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth; --net: a network; --cell: a cell; --protein: proteins; --body: a body; --zoom: a zoom across scales; --data: numbers with their sources)
 node packages/<key>/src/build.mjs && node tools/packages/scan.mjs  # main.js, then the index: after every change in src/
 node packages/<key>/src/test-data.mjs                              # your data's own test
 node tools/packages/check.mjs packages/<key> --load                # the rules, then the story in a page and the headset's panel
@@ -115,6 +115,7 @@ Three other files go with this one:
 17. A protein story
 18. A body story
 19. A zoom story
+20. A data story
 
 ## 1. What a story is
 
@@ -1438,7 +1439,7 @@ and `docs/agents/*` are brought up to date by the maintainers at a release. Your
 ## 12. What is coming
 
 From `docs/plan-2026-12-06.md` (the numbered steps, all done) and `docs/plan-2026-12-08.md` (the framework for future
-stories, F1 to F8: the preparations, with only airports moved onto them for now; then V3, T1, S1, S2, S3 and S4, the starters for network, translated, cell, protein, body and zoom stories, no story moved onto them). Until a step is done, use the way this
+stories, F1 to F8: the preparations, with only airports moved onto them for now; then V3, T1, S1, S2, S3, S4 and S5, the starters for network, translated, cell, protein, body, zoom and data stories, no story moved onto them). Until a step is done, use the way this
 guide describes.
 
 | Step | What it brings an author |
@@ -1457,7 +1458,7 @@ guide describes.
 | - | done (needs 320, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
 | - | done (needs 320, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
 | F1 | done (8 December 2026, tools only): the build checks each pane row's drawing parts and `needs` (the plain build too, printing the lowest `needs`); `check.mjs --load` paints the headset's panel on every tab; `shot.mjs` prints the params as drawn (sections 1, 5 and 10) |
-| F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide; since V3, S1, S2, S3 and S4 the switches `--net`, `--cell`, `--protein`, `--body` and `--zoom` too (one template at a time) |
+| F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide; since V3, S1, S2, S3, S4 and S5 the switches `--net`, `--cell`, `--protein`, `--body`, `--zoom` and `--data` too (one template at a time) |
 | F2 | done (8 December 2026, tools and airports' sources; airports' program the same lines, moved): defaults you add to instead of replacing (`//#extend`, `-name` to drop a part), and the build adding the headset's drawing parts each pane row needs, so a slider needs no copy of `e6_panels.js`; airports' head and panel and the globe template's scene extend the defaults (section 2) |
 | F3 | done (8 December 2026, `needs` 338; airports the only story changed): the plumbing out of your files, the groups `@story-std`, `@story-end` and `@explore-std` (`exploreTargets`, `buildExplore`, `pickTab`, `renderAll`, `sceneRows`, `X`, `CH`, `chNarrT`, `storyRun` and the pick stubs as parts), the hooks `exploreMore`, `tabPicked`, `storyVals` and `storyTimed`, one list of sets (the build writes `SET_ORDER` from `build.mjs`'s list; Quick start, sections 2, 4 and 5; `tools/engine/SPEC.md`, "The standard story and explore mode") |
 | F4 | done (8 December 2026, `needs` 341; airports the only story changed, its two sliders): each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, placed by a `field` row, a `toggle` row kind; both templates show one of each (Quick start, sections 5 and 6; `tools/engine/SPEC.md`, "Each control described once") |
@@ -1469,6 +1470,7 @@ guide describes.
 | S2 | done (9 December 2026, networks-v352, `needs` 352; no story changed): proteins as a standard, one protein at three distances and a crowd of them packed from a seed (`PROTK`, `protSet`), the Protein tab (`@prot-pane`), `tools/packages/template-protein/` and `new.mjs <key> --protein` (section 17; `tools/engine/SPEC.md`, "Proteins (S2)") |
 | S3 | done (9 December 2026, `needs` 353, the body parts' release; no story changed): the body and its organs as a standard, the LBI tour's figure as a PET scan with micro's thirty organ models placed by anatomy inside it (`BODYK`, `ORGANK`, `bodySet`), one system alone, one organ brought out to a spot and back, the Body tab (`@body-pane`), `tools/packages/template-body/` and `new.mjs <key> --body` (section 18; `tools/engine/SPEC.md`, "The body (S3)") |
 | S4 | done (9 December 2026, `needs` 357, the zoom parts' release; no story changed): the zoom across scales as a standard, one seekable zoom from the Earth to a person, a cell, a crowd of proteins and one protein at its true size, a scale bar always on screen, at most two levels drawn at once with the colour of the last one's stuff between (`ZOOMK`, `zoomSet`), the Zoom tab (`@zoom-pane`), `tools/packages/template-zoom/` and `new.mjs <key> --zoom` (section 19; `tools/engine/SPEC.md`, "The zoom across scales (S4)") |
+| S5 | done (9 December 2026, `needs` 360, the data parts' release; no story changed: topo, soil and cdk5 keep `TDATA`, `SDATA`, `CDATA`): data and sources as a standard, one lookup of the authors' numbers with each number's source (`DATAK`, proven to the bit against the three stories' packs), the numbers a set draws made pickable (`dataSpots`), the Sources tab (`@data-pane`), `tools/packages/template-data/` with its generator in `src/data/` and `new.mjs <key> --data` (section 20; `tools/engine/SPEC.md`, "Data and sources (S5)") |
 
 ## 13. A globe story
 
@@ -2167,3 +2169,91 @@ crowd goes sooner, so that moment is not drawn together there. Not measured on a
 `outXR` further or lower its near count if it is over. What a frame costs on a Quest 3 at each hand-over, the levels going
 sooner in a worn headset, the canvas's pattern and the scale bar read there, the tab and the pick with a hand stay
 untested until someone measures and wears one (section 7; `tools/packages/DRAWING.md`, "The zoom across scales").
+
+## 20. A data story
+
+The authors' numbers as the scene, each with its source (9 December 2026, S5; `needs` 360, the data parts' release; the
+build prints the lowest; every part and option in `tools/engine/SPEC.md`, "Data and sources (S5)"). The tissue topology,
+soil and CDK5 stories showed the way: a generator, run once on a laptop, reads the authors' files and writes the numbers
+the story shows into `sets/data.js`; the app only looks them up, never works one out. Now that is one shared lookup,
+`DATAK`, and every number it gives knows where it came from: the authors' own, worked out offline, read off a
+figure (and by how many people), our own reading, or made up. A Sources tab lists the sources and says, for any number
+picked, which one it comes from. Shared parts any story takes now; topo, soil and cdk5 keep their own packs.
+
+**The data template** (`tools/packages/template-data/`: made-up rain on a made-up island, eight gauges, twelve months,
+every source labelled made up, `example: true`, the sums worked out from made-up numbers too; the tab then says made up
+beside each, whatever its `how`). `node tools/packages/new.mjs <key> --data --build` starts one (Quick start; `--set
+<name>` names the set, `island` unsaid). By hand: copy it instead of the template in section 2, step 2, and go on as there,
+`"needs"` the build's floor. Built, it is a working story of five chapters (64 s): the island and its gauges; the months,
+the two gauges read off a chart lit in their colour; the year, each column the sum of its months; the sources; then
+explore mode with the Sources tab. Its files beside the template's:
+
+- `data/gen_data.mjs`, the generator: run `node packages/<key>/src/data/gen_data.mjs` after changing it or the authors'
+  files (`--check` says whether `sets/data.js` is what it writes; your test runs that). It reads the numbers (the
+  template makes them from a seed; yours reads the authors' files, which never go into the repository: only what it writes
+  does), names the sources and packs each field:
+
+  ```js
+  const sources = [
+    { id: 'log', label: 'Example gauge log', by: 'An example weather group', what: 'Monthly rain at six gauges, in millimetres, and where each gauge stands',
+      where: 'A table made up for the template', kind: 'example', how: 'authors', permission: 'Made up for the template: no permission needed', example: true },
+    ...
+  ];
+  const fields = {
+    rain: packField(rain, { t: 'u16', x: [['/', 10]], d: 12, deflate: true, src: ['log', 'chart'], si: from, name: 'Monthly rain', unit: 'mm', dp: 1, items: 'gauge', cols: MONTHS }),
+    ...
+  };
+  ```
+
+  A source says who (`by`), what, where (a paper, a figure's number: never a path of the authors' files, nor a donor's
+  id), its `kind`, `how` its numbers were got (`authors`, `computed`, `read` with `readers`, `ours`, `example`) and
+  `permission`: what it is shown under, the licence or the authors' word and its date (`docs/data-and-permissions.md`).
+  `packField` stores the numbers as codes of a small type (`u16` tenths of a millimetre here), checks that every one comes
+  back within a millionth (`round: true` where you round on purpose: then within half a step) and refuses a code out of the
+  type's range; `deflate` for a large field; `src` the source, or a list with `si` saying which one each item (or each
+  value) comes from. `name`, `unit`, `dp`, `items` (the field of the items' names) and `cols` (a name a column) are
+  what the Sources tab shows. A field without a `name` is looked up but not listed (the gauges' places). `facts` are the
+  numbers the words quote, worked out here; `DATAK.check` refuses a pack with a fault before it is written, and
+  `DATAK.advice` prints what it had better do. A source's words are cut in the headset: its `what` and `where` get
+  four lines there, its `permission` and `note` four more (about 230 characters each; the page shows them whole), so
+  keep each pair short. A field without `dp` shows a whole number as it is and any other to at most three decimals: give
+  `dp` where the data has a fixed number of decimals. Drop `example: true` from every source of yours: it is for made-up
+  numbers only, and the tab says made up wherever it is.
+- A large pack: the lookup opens it when the story file runs, before the loading card, and decodes its plain fields there
+  in one go. Deflate a large field (`deflate: true`; it is read after `LOOK.ready`), or open the pack in a load step of
+  your own; `DATAK.advice` names a plain field of more than 200 KB of base64. The set that draws a deflated field waits
+  for it in its `prep` (`LOOK.done`), as the island does.
+- `sets/data.js`: what the generator writes, `<KEY>_DATA`; never edited by hand.
+- `sets/island.js`: the set draws the numbers (a column a gauge, in the colour of how its rain was got) and gives each a
+  spot, `dataSpots(set, 'island', n)`, `put(k, 'rain', i, month, x, y, z, r)` where the number is drawn, so a ray names
+  the number it meets. Its params: `island_grow`, `island_month`, `island_year` (the yearly sums instead), `island_src`
+  (the colours of the sources) and `island_sel` (the gauge selected); its anchors `wet`, `read`, `sel` and `g0` ...;
+  while the month eases a column is a blend of two months, and its spots name the nearer one;
+  its prep waits for the lookup (`LOOK.done`: a deflated field is read before the first frame).
+- `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by `@data-data` and `@data`.
+- `engine/e3_story.js`: `const LOOK = DATAK.open(<KEY>_DATA);`, and the words quote `FACTS` and the lookup:
+  `LOOK.text('rain', i, j)` is the number with its unit, `LOOK.sourceOf('rain', i, j).label` where it comes from.
+- `engine/e4_explore.js`: the Sources tab, `//#use @data-pane` before `XDEF`, `PANES.sources = dataRows`, and the
+  fields it reads:
+
+  ```js
+  dataField: { first: '', kind: 'str', ok: dataOk.field },
+  dataIx: { first: -1, kind: 'int', ok: dataOk.item, param: 'island_sel' },
+  dataCol: { first: -1, kind: 'int', ok: dataOk.col },
+  dataSrc: { first: '', kind: 'str', ok: dataOk.source },
+  ```
+
+  The tab shows the number picked (its value in the colour of how it was got, on the page and in the headset alike, what
+  it is, its source), else the field picked, the fields as chips, the sources as a list (every one on a page, four in a
+  headset, the one picked brought to the top there) and the source picked (what, where, how, what it is shown under). It
+  says so while a deflated field is still read, and draws itself again once it is; a field that could not be read is said
+  above the rest. Pointed at, a number is named at the tip with its source; pressed, it is
+  picked (`pickWith~7` ...: `//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick`, the story's `STEP` its
+  selection param). `() => [...dataRows(), ...]` adds rows of your own.
+
+Make it yours: the generator reading your authors' files, your sources with their permission, your fields, the set
+drawing them, the words. `src/test-data.mjs` runs `DATAK.check` and the generator's `--check`, reads every field with
+its sources, checks every number shown has one and looks each quoted number up again: add a check for each number your
+words quote. Pictures of the story come from `node tools/packages/check.mjs packages/<key> --load --shots <dir>`. The
+Sources tab with a hand, the pick of a number with a ray and the list's colours in a headset stay untested until someone
+wears one (section 7).

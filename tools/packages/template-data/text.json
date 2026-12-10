@@ -1,0 +1,95 @@
+{
+  "about": "The story's words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/engine/SPEC.md, \"Translations as data (T1)\"; tools/packages/AUTHORING.md, section 15). The first language is the one the story is written in. A language more: add its code to langs and its words to every key (the build refuses a key without it); a second language shows a switch on the panel, page and headset alike. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, lbl.* a label's words ({lbl.wet} in a timeline label), x.* a control's; {0}, {1} ... are the numbers and names the story fills in (a number looked up comes with its unit). The Sources tab's own rows (the number picked, the fields, the sources) are the engine's words, the sources' and the fields' the data's.",
+  "langs": [
+    "en"
+  ],
+  "strings": {
+    "ch.title": {
+      "en": "Rain on an island"
+    },
+    "ch.months": {
+      "en": "A year of rain"
+    },
+    "ch.year": {
+      "en": "The year"
+    },
+    "ch.sources": {
+      "en": "Where it comes from"
+    },
+    "ch.explore": {
+      "en": "Explore"
+    },
+    "title.lede": {
+      "en": "A small made-up story about rain"
+    },
+    "title.gauges": {
+      "en": "{0} rain gauges on a made-up island. Every number here is looked up in the story's data, and each one keeps where it came from."
+    },
+    "title.credits": {
+      "en": "The numbers are made up, and the Sources tab says where each one comes from."
+    },
+    "months.title": {
+      "en": "A year of rain"
+    },
+    "months.each": {
+      "en": "Each column is one gauge's rain in a month, in millimetres. The months go by."
+    },
+    "months.read": {
+      "en": "{0} gauges came with a log, in cyan. {1} came only as a chart, in amber: two readers read their bars off it."
+    },
+    "months.one": {
+      "en": "The wettest month at {0}: {1}, {2}, from {3}."
+    },
+    "year.title": {
+      "en": "The year"
+    },
+    "year.sum": {
+      "en": "Each gauge's rain in the whole year: the sum of its twelve months, worked out when the data was made, not here."
+    },
+    "year.wet": {
+      "en": "The wettest: {0}, {1} in a year, from {2}."
+    },
+    "sources.title": {
+      "en": "Where it comes from"
+    },
+    "sources.each": {
+      "en": "The data names {0} sources. Every number points to one: who made it, what it is, where it was, and how it was got."
+    },
+    "sources.how": {
+      "en": "In explore mode, point at a column for its number. Press it, and the Sources tab says where it comes from."
+    },
+    "explore.title": {
+      "en": "Explore"
+    },
+    "explore.how": {
+      "en": "Pick a month, or the whole year. Point at a column, press it, and open the Sources tab."
+    },
+    "explore.go": {
+      "en": "Explore the island"
+    },
+    "lbl.wet": {
+      "en": "The wettest"
+    },
+    "lbl.read": {
+      "en": "Read off a chart"
+    },
+    "tab.scenes": {
+      "en": "Scene"
+    },
+    "tab.sources": {
+      "en": "Sources"
+    },
+    "scene.island": {
+      "en": "Island"
+    },
+    "scene.island.about": {
+      "en": "Rain at eight gauges on a made-up island, a column each, coloured by where its number comes from."
+    },
+    "x.month": {
+      "en": "Month"
+    },
+    "x.year": {
+      "en": "The whole year"
+    }
+  }
+}

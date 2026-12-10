@@ -43,6 +43,12 @@
 //   story's, the narration its five chapters' clock ([[0, 0], [82, 82]]), its test passing with its five levels chained as
 //   the story chains them (tools/engine/zoomk.mjs), the one protein's unit read off its file; --zoom refused beside --body
 //   and with a level's name for its set (mol);
+// - (S5) from the data template (--data --set map): the same, no island left where the code names the set, needs the data
+//   parts' floor (PART_FLOOR's highest of DATA_PARTS), main.js taking the data's parts (@data-data, @data, @data-pane) and the
+//   Sources tab (PANES' sources: dataRows), the params renamed (map_month, map_sel ...; NARROW), its generator copied to
+//   src/data/gen_data.mjs and current (--check), the narration its five chapters' clock ([[0, 0], [64, 64]]), its test
+//   passing with every field read with its sources and the quoted numbers looked up again (tools/engine/datak.mjs); --data
+//   refused beside --zoom;
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
 //   built and listed (the set's name is never a name the code binds; the review of F5);
 // - (T1) the story's words as data (src/text.json, English only, from the template): a second language added builds, a key
@@ -78,7 +84,7 @@ const shell = shellRelease(ROOT), ceiling = shell === null ? Infinity : shell;
 const has = k => fs.existsSync(path.join(R, 'packages', k));
 // (V3) the network parts' floor: a --net story's needs, which may be above this shell until V3's release (F8: the highest of
 // NET_PARTS', netViewX's since it changed in place, above netSet's)
-const { PART_FLOOR, NET_PARTS, LANG_PARTS, CELL_PARTS, PROT_PARTS, BODY_PARTS, ZOOM_PARTS } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = Math.max(...NET_PARTS.map(n => PART_FLOOR[n]));
+const { PART_FLOOR, NET_PARTS, LANG_PARTS, CELL_PARTS, PROT_PARTS, BODY_PARTS, ZOOM_PARTS, DATA_PARTS } = await import(pathToFileURL(path.join(ROOT, 'tools', 'engine', 'story.mjs')).href), NETF = Math.max(...NET_PARTS.map(n => PART_FLOOR[n]));
 // (S1) the cell parts' floor: a --cell story's needs, above this shell until S1's release stamps it
 const CELLF = Math.max(...CELL_PARTS.map(n => PART_FLOOR[n]));
 // (S2) the protein parts' floor: a --protein story's needs, above this shell until S2's release stamps it
@@ -87,6 +93,8 @@ const PROTF = Math.max(...PROT_PARTS.map(n => PART_FLOOR[n]));
 const BODYF = Math.max(...BODY_PARTS.map(n => PART_FLOOR[n]));
 // (S4) the zoom parts' floor: a --zoom story's needs, above this shell until S4's release stamps it
 const ZOOMF = Math.max(...ZOOM_PARTS.map(n => PART_FLOOR[n]));
+// (S5) the data parts' floor: a --data story's needs, above this shell until S5's release stamps it
+const DATAF = Math.max(...DATA_PARTS.map(n => PART_FLOOR[n]));
 // (T1) the words parts' floor: every template's needs since the story's words are data (LANG_PARTS), above this shell until
 // T1's release stamps it
 const LANGF = Math.max(...LANG_PARTS.map(n => PART_FLOOR[n]));
@@ -110,6 +118,7 @@ for (const [args, re, what] of [
   [['newx', '--protein', '--cell'], /--cell and --protein: one template at a time/, '--protein beside --cell'],
   [['newx', '--body', '--protein'], /--protein and --body: one template at a time/, '--body beside --protein'],
   [['newx', '--zoom', '--body'], /--body and --zoom: one template at a time/, '--zoom beside --body'],
+  [['newx', '--data', '--zoom'], /--zoom and --data: one template at a time/, '--data beside --zoom'],
   [['newx', '--zoom', '--set', 'mol'], /--set mol: the name of one of the zoom template's levels/, '--zoom with a level\'s name for its set (mol)'],
 ]) {
   const r = node([NEW, ...args, '--root', R]);
@@ -121,7 +130,8 @@ ok(fs.readdirSync(path.join(R, 'packages')).length === 0, 'the refused runs wrot
 const made = [];
 for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial network'], 'trialn', 'TRIALN_DATA', 'orb'], ['globex', ['--globe', '--set', 'world'], 'world', 'GLOBEX_DATA', 'earth'],
   ['netx', ['--net', '--set', 'web'], 'web', 'NETX_DATA', 'net'], ['cellx', ['--cell', '--set', 'body'], 'body', 'CELLX_DATA', 'cell'],
-  ['protx', ['--protein', '--set', 'mol'], 'mol', 'PROTX_DATA', 'prot'], ['bodyx', ['--body', '--set', 'fig'], 'fig', 'BODYX_DATA', 'body'], ['zoomx', ['--zoom', '--set', 'trip'], 'trip', 'ZOOMX_DATA', 'zoom']]) {
+  ['protx', ['--protein', '--set', 'mol'], 'mol', 'PROTX_DATA', 'prot'], ['bodyx', ['--body', '--set', 'fig'], 'fig', 'BODYX_DATA', 'body'], ['zoomx', ['--zoom', '--set', 'trip'], 'trip', 'ZOOMX_DATA', 'zoom'],
+  ['datax', ['--data', '--set', 'map'], 'map', 'DATAX_DATA', 'island']]) {
   const r = node([NEW, key, ...extra, '--root', R, '--build']), pkg = path.join(R, 'packages', key), src = path.join(pkg, 'src');
   ok(r.code === 0 && /^wrote \S*packages\/\w+\/: story\.json \(needs \d+: the lowest the template's parts allow\)/m.test(r.out) && new RegExp(`wrote \\S*packages/${key}/main\\.js`).test(r.out) && /packages\/index\.json written/.test(r.out), `${key}: written, built and listed (--build)`, r.out);
   if (!has(key)) continue;
@@ -131,13 +141,14 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   // 341: its controls described once in XDEF since F4, CTL_PARTS)
   // (V3: a network story needs the network parts' floor, NETF, which is above this shell until V3's release stamps it; a copy
   // never stamped holds no needs, so no ceiling then)
-  const top = Math.max(ceiling, LANGF, key === 'netx' ? NETF : key === 'cellx' ? CELLF : key === 'protx' ? PROTF : key === 'bodyx' ? BODYF : key === 'zoomx' ? ZOOMF : 0), END = key === 'cellx' || key === 'bodyx' ? 66 : key === 'protx' ? 64 : key === 'zoomx' ? 82 : 40;
+  const top = Math.max(ceiling, LANGF, key === 'netx' ? NETF : key === 'cellx' ? CELLF : key === 'protx' ? PROTF : key === 'bodyx' ? BODYF : key === 'zoomx' ? ZOOMF : key === 'datax' ? DATAF : 0), END = key === 'cellx' || key === 'bodyx' ? 66 : key === 'protx' || key === 'datax' ? 64 : key === 'zoomx' ? 82 : 40;
   ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= top, `${key}: story.json's key, list, engine and needs (341 to ${top === Infinity ? 'any: index.html never stamped' : top})`, JSON.stringify(sj));
   ok(key !== 'netx' || sj.needs === Math.max(NETF, LANGF), `${key}: needs the network parts' floor (PART_FLOOR's highest of NET_PARTS, ${NETF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'cellx' || sj.needs === Math.max(CELLF, LANGF), `${key}: needs the cell parts' floor (PART_FLOOR's highest of CELL_PARTS, ${CELLF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'protx' || sj.needs === Math.max(PROTF, LANGF), `${key}: needs the protein parts' floor (PART_FLOOR's highest of PROT_PARTS, ${PROTF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'bodyx' || sj.needs === Math.max(BODYF, LANGF), `${key}: needs the body parts' floor (PART_FLOOR's highest of BODY_PARTS, ${BODYF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'zoomx' || sj.needs === Math.max(ZOOMF, LANGF), `${key}: needs the zoom parts' floor (PART_FLOOR's highest of ZOOM_PARTS, ${ZOOMF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
+  ok(key !== 'datax' || sj.needs === Math.max(DATAF, LANGF), `${key}: needs the data parts' floor (PART_FLOOR's highest of DATA_PARTS, ${DATAF}; T1's words parts, ${LANGF}, where higher)`, sj.needs);
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);
@@ -146,7 +157,8 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   const goneRe = key === 'cellx' ? /'cell'|"cell"|\bcell_|SETS\.cell\b|sets\/cell\.js|\{ cell: \{|scene\.cell\b|YOURKEY/
     : key === 'protx' ? /'prot'|"prot"|\bprot_|SETS\.prot\b|sets\/prot\.js|\{ prot: \{|scene\.prot\b|YOURKEY/
     : key === 'bodyx' ? /'body'|"body"|\bbody_|SETS\.body\b|sets\/body\.js|\{ body: \{|scene\.body\b|YOURKEY/
-    : key === 'zoomx' ? /'zoom'|"zoom"|\bzoom_|SETS\.zoom\b|sets\/zoom\.js|\{ zoom: \{|scene\.zoom\b|YOURKEY/ : new RegExp(`\\b${gone}\\b|\\b${gone}_|YOURKEY`);
+    : key === 'zoomx' ? /'zoom'|"zoom"|\bzoom_|SETS\.zoom\b|sets\/zoom\.js|\{ zoom: \{|scene\.zoom\b|YOURKEY/
+    : key === 'datax' ? /'island'|"island"|\bisland_|SETS\.island\b|sets\/island\.js|\{ island: \{|scene\.island\b|YOURKEY/ : new RegExp(`\\b${gone}\\b|\\b${gone}_|YOURKEY`);
   const left = textOf(src).filter(([, t]) => goneRe.test(t)).map(([f]) => f);
   ok(!left.length, `${key}: the template's set's name (${gone}) and YOURKEY gone from every source`, left.join(' '));
   const T = f => fs.readFileSync(path.join(src, f), 'utf8');
@@ -225,6 +237,20 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
     ok(mine.length === 4 && mine.every(m => fs.existsSync(path.join(pkg, 'models', m.file))) && T('models.json') === fs.readFileSync(path.join(here, 'template-zoom', 'models.json'), 'utf8'),
       `${key}: its four structure files copied from packages/ppicell/models/, src/models.json the template's recipe`, JSON.stringify(mine));
   }
+  // (S5) the data story: its pack looked up by DATAK.open, its set drawing each number where it belongs (dataSpots), main.js
+  // taking the data's parts and the Sources tab (PANES' sources: dataRows), the set's params renamed in XDEF's fields, STEP
+  // and the timeline; its generator copied to src/data/ and current
+  if (key === 'datax') {
+    const uses = [...M.matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/)), e4 = T('engine/e4_explore.js');
+    ok(/^const LOOK = DATAK\.open\(DATAX_DATA\);$/m.test(T('engine/e3_story.js')) && /^SETS\.map = function \(K\) \{$/m.test(T('sets/map.js')) && /dataSpots\(set, 'map', /.test(T('sets/map.js'))
+      && /^SETS\.map\.prep = \(\) => LOOK\.done;$/m.test(T('sets/map.js')), `${key}: LOOK the data's lookup (DATAK.open), SETS.map drawing its numbers with dataSpots, ready once the lookup is`, T('sets/map.js').slice(0, 400));
+    const miss = DATA_PARTS.filter(n => !uses.includes(n));
+    ok(!miss.length && /\['sources', T\('tab\.sources'\)\]/.test(e4) && /sources: dataRows \}/.test(e4) && /param: 'map_sel'/.test(e4) && /map_month: v - 1/.test(e4) && /param: 'map_year'/.test(e4)
+      && /new Set\(\['map_sel'\]\)/.test(e4) && /"map_month"/.test(T('timeline.json')) && /"map_src"/.test(T('timeline.json')) && /^const NARROW = \{ map: \{/m.test(T('engine/e3_story.js')),
+      `${key}: main.js takes the data's parts (@data-data, @data, @data-pane), the Sources tab (sources: dataRows), the params renamed (map_sel, map_month, map_year, map_src; NARROW)`, miss.join(' '));
+    const g = node([path.join(src, 'data', 'gen_data.mjs'), '--check', '--root', ROOT]);
+    ok(g.code === 0 && /DATAX_DATA/.test(T('data/gen_data.mjs')), `${key}: its generator copied to src/data/gen_data.mjs (the data DATAX_DATA), sets/data.js what it writes (--check)`, g.out);
+  }
   let b = node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']);
   ok(b.code === 0 && /is up to date/.test(b.out) && /byte for byte/.test(b.out), `${key}: the build's --check passes`, b.out);
   b = node([path.join(src, 'build.mjs'), '--root', ROOT]);
@@ -284,6 +310,11 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   if (key === 'zoomx') ok(/^ok {3}the levels chain \(ZOOMK\.chain\): earth 12,700 km, body 1\.8 m, cell 20 µm, prot 55 nm, mol 4\.6 nm$/m.test(b.out) && /^ok {3}mol: its unit, a function of its made set, worked out here/m.test(b.out)
     && /^ok {3}at most two levels drawn at any view, on a page and in a headset \(ZOOMK\.weights\)$/m.test(b.out) && /^ok {3}the crowd: every molecule it wants fits \(600 of 600\)$/m.test(b.out),
     `${key}: its test chains the five levels as the story does (two drawn at most), works out the one protein's unit and packs the crowd`, b.out);
+  // (S5) a data story's test reads every field with its sources as the story does (tools/engine/datak.mjs) and looks the
+  // numbers it quotes up again
+  if (key === 'datax') ok(/^ok {3}the pack has no fault \(DATAK\.check\)$/m.test(b.out) && /^ok {3}rain: 8 items of 12, from log and chart$/m.test(b.out)
+    && /^ok {3}every number shown has its source \(rain, year\)$/m.test(b.out) && /^ok {3}facts\.wettest and wettestName: the gauge with the most rain in the year \(Ridge Top, 1,671\.3 mm\)$/m.test(b.out),
+    `${key}: its test reads every field with its sources as the story does and looks the quoted numbers up again`, b.out);
   // (F8) the shared state's shape starts as a draft: a field added under the same COLLAB_V is recorded again, not refused,
   // until the story's first publication seals the record (publish.mjs); the file put back, the build current again
   {
