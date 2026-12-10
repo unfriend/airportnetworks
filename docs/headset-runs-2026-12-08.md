@@ -2670,9 +2670,10 @@ hold is seen working. Side effect: q2c's automatic long run, due about 05:59, wa
 
 **Which helper ran at 05:36 (part 60).** Checked, and only indirect: part 60's own card copies at 05:35:57 read the volume as
 "helper, 5 min ago" while heat, Wi-Fi and free space read 52 s. The 5 minutes is the volume's age, so a helper that sends
-`vol` and `vlook` was already running then; the correction is made in part 60. The checker notes that `adb.mjs` has a file
-time later than its last commit, so a local change cannot be ruled out from the records; and which build handled part 60's
-three and a half minutes is not known.
+`vol` and `vlook` was already running then; the correction is made in part 60. (The checker noted that the cloud checkout's
+`adb.mjs` has a file time, 03:35:36, later than its last commit; that is the merge of the overview into `dev` writing the
+file, committed at 03:36:12, and says nothing about the copy on the laptop that runs the helpers.) Which build handled part
+60's three and a half minutes is not known: the 300 s gate had not passed then either.
 
 **What it says.** On the real headsets the relay's overview limits (404, 409 twice, 429 with Retry-After, 400) and the helper's
 refusal while a job runs behave as specified, and the held reopen keeps a switched-off q2c off. **Untested:** the helper's

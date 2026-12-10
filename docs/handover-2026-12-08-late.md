@@ -775,3 +775,17 @@ helper (0 % on all four). Started: `wf_77fe11d3-350`, the new helper and the rel
 (the 10 s gap, the refusals for a busy or unknown headset, the helper's own refusal during q2s's long run, the held
 reopen on q2c watched past the helper's reopen trigger, the readings' ages); a check; headset runs part 61, and part 60
 corrected if the new helper already ran at 05:36. q3u untouched. No push to `dev` while it runs.
+
+**06:15 (10 December).** The new helper and the relay's overview limits on the real headsets (`wf_77fe11d3-350`, 0.39M
+tokens; headset runs part 61, every result checked against the relay's records and the code). On q3x: an unknown headset
+404, a screenshot 201 (job pm8k, 2.3 s), a second press while it ran 409 (one at a time), a third inside the 10 s 429 with
+Retry-After 2, two steps or a script step 400. On q2s during its automatic long run: a press from the overview 409, and a
+screenshot sent from the cloud refused by the helper itself (job x3xv) while the long-run part (tv41) went on undisturbed.
+On q2c: *Bench mode off* at 05:56 kept the page off for 10.5 minutes, well past the helper's reopen trigger (120 s plus its
+300 s gate, already open), so the hold works; *Bench mode on* at 06:07 brought it back in 2 s. Side effect: q2c's long run
+waited while it was off. Readings: battery and volume on all four (volume 0 %, mute off; the volume's age grows only while a
+job runs, the battery's stays fresh). Part 60 corrected: the new helper already read the volume at 05:36. Noticed, not
+fixed: after ten minutes off the card says *not in bench mode* instead of *switched off from the overview* (the relay drops
+a silent page); the helper's own refusal names no job. Untested: the helper's open refusal during a job, the page on a real
+tablet, a worn headset. q3u untouched. Left: HB waits for the owner's choice; `main` stays at v331 (ask about 12
+December); perhaps `fleet mark q3u owner`.
