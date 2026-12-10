@@ -26,7 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
   holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean, proxLine,
-  MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr } from './fleet.mjs';
+  MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr, relayFor, relayPing, pwOn, pwCable, PW_WORDS, PW_OK, PW_PLAIN_LINE, relayPwWhy, pwLiveEnd, secretAdd, secretDrop, scrub as fscrub } from './fleet.mjs';
 import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
@@ -43,7 +43,7 @@ const FILES = {
 export const HEAD = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
 const BUILT_IN = [{ name: 'This app: event site', url: 'https://stories.lbi-netmed.com/' }, { name: 'This app: test site', url: 'https://stories.lab.lbi-netmed.com/' }];
-const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page' };
+const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page', password: 'Relay password' };
 const TOKEN_ENV = process.env.NOTES_TOKEN || '';
 // (EV look, console-lockdown sec-2: a page's title, a button's words or a dialog's text reach the terminal with no control
 // character in them, fleet's clean: no escape sequence of a page's can write the clipboard or rewrite earlier lines)
@@ -235,6 +235,7 @@ function rowOf(h, fl, holds) {
     heat: top != null ? { c: Math.round(top), status: Number.isInteger(c.heat.status) ? c.heat.status : null } : null, hot: heatHot(c.heat),
     held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WHAT[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
 }
+const pwRelayHost = () => { try { return F.relay ? relayFor(F.site, F.relay).host : ''; } catch { return ''; } };
 function state() {
   const fl = fleetCfgSafe();
   let holds = {};
@@ -243,6 +244,8 @@ function state() {
   return { now: Date.now(), site: F.site, presets: presetsAll(), last: cRead().last, every: F.every, paused, helpers: HELPERS.lines,
     // (EV rooms: this app's addresses, where the Open bar offers a room)
     apps: [...new Set([MAIN_SITE, LAB_SITE, F.site, F.benchSite])],
+    // (EV, SPEC 42.11: the relay --relay names for Relay password, by its host, else '': the site's own)
+    pwRelay: pwRelayHost(),
     rows: [...H.values()].filter((h) => fl[h.name]).map((h) => rowOf(h, fl, holds)),
     log: log.map((e) => ({ id: e.id, at: e.at, by: e.by, names: e.names, what: WHAT[e.what], lines: e.lines, done: e.done || 0, failed: e.failed || [] })) };
 }
@@ -324,8 +327,61 @@ async function doOne(h, b, e) {
     return false;
   } finally { await fw.end(); }
 }
+// (EV, SPEC 42.11) Relay password: the relay's password, typed in the page's dialog, to each headset named in turn, as fleet
+// password gives it: checked once from this computer (a wrong one, or the network held back, touches no headset), then each
+// page opened at the site in 2D and given it in its Shared dialog; a refusal on one stops the rest. The password is held in
+// job.pw for this action alone (never in the log entry, the state, a file or a line: its forms scrubbed from every line while it
+// runs) and let go at its end. What was done gets one line a headset, '<name>: relay password: <outcome>'
+async function pwRun(e, names, RL, site, job) {
+  const line = (m) => { const t = fscrub(m); e.lines.push(t); say(t); };
+  const end = (n, ok) => { const h = hOf(n); h.busy = null; h.tabIds = ''; h.careAt = 0; if (!ok) e.failed.push(n); };
+  secretAdd(job.pw);
+  const left = new Set(names);
+  try {
+    if (RL.plain) line('Relay password: ' + PW_PLAIN_LINE(RL));
+    const c = await relayPing(RL, job.pw);
+    if (c.st === 'wrong' || c.st === 'limit' || c.st === 'odd' || c.st === 'badchars') {
+      line('Relay password: ' + (c.st === 'wrong' ? 'the relay at ' + RL.host + ' says this is not its password (checked from this computer; it is case-sensitive)' : c.st === 'limit' ? 'the relay at ' + RL.host + ' ' + c.why + '; wait a minute' : c.st === 'badchars' ? 'the password ' + c.why : RL.base + ' ' + c.why) + ': no headset was touched.');
+      for (const n of names) { left.delete(n); e.lines.push(n + ': relay password: not given.'); end(n, false); }
+      return;
+    }
+    if (c.st === 'open') { line('Relay password: the relay at ' + RL.host + ' wants none (' + c.why + '): nothing to give.'); for (const n of names) { left.delete(n); end(n, true); } return; }
+    line(c.st === 'right' ? 'Relay password: the relay at ' + RL.host + ' takes it (checked once from this computer).'
+      : 'Relay password: ' + RL.host + ' was not reached from this computer (' + c.why + '), so it is not checked here; each headset checks it itself, and the first refusal stops the rest.');
+    let stop = '';
+    for (const n of names) {
+      left.delete(n);
+      if (stop) { e.lines.push(n + ': relay password: not given (stopped after ' + stop + '\'s refusal).'); end(n, false); continue; }
+      const h = hOf(n), fw = fwdScope();
+      let ok = false;
+      try {
+        if (!h.d) {
+          const R = await reach([n]).catch((x) => ({ items: [{ why: x.message }] })), it = R.items[0];
+          if (!it || !it.d) { h.why = (it && it.why) || 'not reached'; blank(h); e.lines.push(n + ': relay password: not given: cannot be reached: ' + pageWhy(h.why)); continue; }
+          h.d = it.d; h.why = '';
+        }
+        const it = { name: n, rec: fleetCfg()[n], d: h.d };
+        await pwCable([it], say);
+        if (it.d.net) say(n + ': over Wi-Fi: adb is not encrypted, the password crosses this network in the clear.');
+        const x = await pwOn(it, 'give', { RL, site, pw: job.pw, fw, say: (m) => say(fscrub(n + ': ' + m)), warn: (m) => warn(fscrub(n + ': ' + m)) });
+        ok = PW_OK.includes(x.st);
+        e.lines.push(fscrub(n + ': relay password: ' + (PW_WORDS[x.st] || x.st) + (x.st === 'kept' ? ', the page uses ' + RL.host + ' now' : '') + (ok ? '.' : ': ' + ended(x.why || 'not given'))));
+        if (x.stop) stop = n;
+      } catch (x) { e.lines.push(n + ': relay password: not given: ' + ended(fscrub(x.message))); }
+      finally { await fw.end(); end(n, ok); }
+    }
+    const kept = names.filter((n) => !e.failed.includes(n));
+    if (kept.length) line('Relay password: kept on ' + kept.join(', ') + ' for ' + RL.host + ' (until Forget the password, or the site\'s data is cleared); this console keeps nothing.');
+  } catch (x) {
+    e.lines.push('Relay password: ' + ended(fscrub(x.message)));
+    for (const n of left) end(n, false);
+  } finally { secretDrop(job.pw); job.pw = null; }
+}
 // a post to act: refused whole (400) or, when a headset named runs an action, nothing started (409, naming who); else 202 { id }
 export function actStart(b, by) {
+  // (EV, SPEC 42.11: the relay's password out of the post at once, kept only for Relay password, in job.pw)
+  const job = { pw: b && b.what === 'password' && typeof b.pw === 'string' ? b.pw.trim() : null };
+  if (b && typeof b === 'object') delete b.pw;
   let fl;
   try { fl = fleetCfg(); } catch (e) { return [400, { error: e.message }]; }
   // (EV look, console-lockdown sec-5: a name and an action are looked up as the object's own, so constructor or __proto__ are
@@ -336,7 +392,22 @@ export function actStart(b, by) {
   if (!names.length || names.some((n) => !Object.hasOwn(fl, n))) return [400, { error: 'Name one headset or more, each a named one (' + all.join(', ') + ').' }];
   if (typeof b.what !== 'string' || !Object.hasOwn(WHAT, b.what)) return [400, { error: 'Not an action: ' + clean(String(b.what)).slice(0, 20) + '.' }];
   if (b.what === 'mirror' && names.length > 1) return [400, { error: 'Mirror takes one headset at a time.' }];
+  let RL = null, site = '';
   try {
+    // (the relay of the address in the Open bar: the console's --relay, else the event site's home relay, else the site's own; the
+    // site opened at its own path)
+    if (b.what === 'password') {
+      if (!job.pw) throw new Fail("Type the relay's password: nothing was given.");
+      // (EV review of fleet password, findings 2 and 4: under 4 characters, or a character above U+00FF, refused as fleet password
+      // refuses it; the words never name it)
+      const why = relayPwWhy(job.pw);
+      if (why) throw new Fail(why + ': nothing was given.');
+      if (typeof b.url !== 'string') throw new Fail('Choose the site in Open first.');
+      checkUrl(b.url);
+      const u = new URL(b.url);
+      site = u.origin + u.pathname; RL = relayFor(site, F.relay);
+      if (b.room || b.defaults || b.press || b.ar) throw new Fail('Relay password takes the site alone: no room, AR or Press.');
+    }
     if (b.what === 'open') { if (typeof b.url !== 'string') throw new Fail('Give an address.'); checkUrl(b.url); }
     // (EV rooms: a room, three letters as shared.js takes them, and the defaults as each joins, only with Open and only for this
     // app's addresses; an address naming s=XYZ itself is checked as that room)
@@ -359,6 +430,11 @@ export function actStart(b, by) {
   log.unshift(e); log.splice(50);
   if (b.what === 'open') { const c = cRead(); c.last = b.url; cWrite(c); }
   for (const n of names) hOf(n).busy = { what: b.what, at: e.at, by, id: e.id };
+  if (b.what === 'password') {
+    say('Relay password for ' + shortUrl(site) + ' (its relay ' + RL.host + ') on ' + names.join(', ') + ', one after another (from the console).');
+    pwRun(e, names, RL, site, job).finally(() => { e.done = Date.now(); if (e.failed.length) warn('Relay password FAILED on ' + e.failed.join(', ') + ' (the lines above say why).'); });
+    return [202, { id: e.id }];
+  }
   say(WHAT[b.what] + (b.url ? ' ' + shortUrl(b.url) + (b.bench ? ' (the bench page)' : '') : '') + (b.ar ? ' in AR' : '') + (b.room ? ', into room ' + b.room + (b.defaults ? ' (settings back to the defaults as each joins)' : '') : '') + ' on ' + names.join(', ') + ' (from the console).');
   const gap = ['open', 'reopen', 'bench', 'enter'].includes(b.what) ? 2000 : 0;   // (one after another, as fleet open's --stagger)
   (async () => {
@@ -379,13 +455,14 @@ export function actStart(b, by) {
 
 // ---------- the server ----------
 export async function runConsole() {
-  if (F.args.length) throw new Fail('Usage: fleet console [--port <n>] [--preset <name>=<url> ...] [--every <s>] [--light] [--scrcpy <path>].');
+  if (F.args.length) throw new Fail('Usage: fleet console [--port <n>] [--preset <name>=<url> ...] [--every <s>] [--light] [--scrcpy <path>] [--relay <url>].');
   for (const p of F.presets) {
     const w = presetWhy(p.name);
     if (w) throw new Fail('--preset: ' + w + '.');
     if (builtInName(p.name)) throw new Fail('--preset: ' + JSON.stringify(p.name) + ' is a built-in preset\'s name.');
     checkUrl(p.url, '--preset ' + p.name + "'s address");
   }
+  if (F.relay) relayFor(F.site, F.relay);   // (EV, SPEC 42.11: --relay, Relay password's relay, checked before the console starts)
   const fl = fleetCfg();
   if (!Object.keys(fl).length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet setup (on the cable), or fleet add <name>.', 3);
   // (EV look, console-lockdown sec-6: the printed token trades for the cookie for 30 s after its first use, then it is spent;
@@ -467,6 +544,7 @@ export async function runConsole() {
     stopped = true;
     say('Stopping: the reading ends, each DevTools connection and forward closed, the lock removed (mirror windows stay open).');
     holdsInFlightBack(say);   // (EV look, hold-lock hold-12: an open stopped before its page opened leaves no hold)
+    await pwLiveEnd(say);   // (EV review of fleet password, finding 1: a page holding the password in its Shared dialog emptied first)
     for (const h of H.values()) { closeCdp(h); await h.fw.end().catch(() => {}); }
     srv.close();
     process.exit(130);

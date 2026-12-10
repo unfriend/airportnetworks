@@ -5,7 +5,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const TYPED = '\u0000typed';
-  const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page' };
+  const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page', password: 'Relay password' };
   // (this window's own id, so a busy row says whether this window or another started it)
   const BY = (() => {
     let b = sessionStorage.getItem('fleetBy');
@@ -47,17 +47,35 @@
 
   // ---------- the dialog ----------
   let answer = null;
-  function ask(title, text, mark, yes, { name = null } = {}) {
+  // (pw: the relay's password field shown, its answer { pw } or false. EV review of fleet password: the field made here as the
+  // dialog opens and taken out of the page as it closes, whatever the answer, with no name field beside it and autocomplete
+  // new-password (plus the password managers' own ignore marks), so a browser neither fills it nor offers to save it; whether
+  // every browser keeps to that is the browser's: untested on the owner's laptop)
+  const pwGone = () => { const f = $('askPw'); if (f) { f.value = ''; f.remove(); } };
+  function ask(title, text, mark, yes, { name = null, pw = false } = {}) {
     $('askTitle').textContent = title; $('askText').textContent = text;
     $('askMark').textContent = mark || ''; $('askMark').hidden = !mark;
-    $('askNameL').hidden = name == null; $('askName').value = name || '';
+    $('askNameL').hidden = name == null || pw; $('askName').value = pw ? '' : name || '';
+    pwGone();
+    if (pw) {
+      const f = document.createElement('input');
+      f.id = 'askPw'; f.type = 'password'; f.maxLength = 512; f.spellcheck = false; f.autocomplete = 'new-password';
+      f.setAttribute('autocapitalize', 'off'); f.setAttribute('data-lpignore', 'true'); f.setAttribute('data-1p-ignore', ''); f.setAttribute('data-bwignore', '');
+      f.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('askYes').click(); } });
+      $('askPwL').append(f);
+    }
+    $('askPwL').hidden = !pw;
     $('askYes').textContent = yes;
     $('ask').hidden = false;
-    (name != null ? $('askName') : $('askNo')).focus();
+    (pw ? $('askPw') : name != null ? $('askName') : $('askNo')).focus();
     return new Promise((res) => { answer = res; });
   }
-  const close = (v) => { $('ask').hidden = true; const a = answer; answer = null; if (a) a(v); };
-  $('askYes').addEventListener('click', () => close($('askNameL').hidden ? true : $('askName').value.trim()));
+  const close = (v) => { pwGone(); $('askPwL').hidden = true; $('ask').hidden = true; const a = answer; answer = null; if (a) a(v); };
+  $('askYes').addEventListener('click', () => {
+    const f = $('askPw');
+    if (f && !$('askPwL').hidden) { const v = f.value; if (!v.trim()) { f.focus(); return; } close({ pw: v }); return; }
+    close($('askNameL').hidden ? true : $('askName').value.trim());
+  });
   $('askNo').addEventListener('click', () => close(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ask').hidden) close(false); });
 
@@ -84,6 +102,12 @@
     closeMenus();
     if (!names.length) { msg('Tick a headset first, or use a row\'s own buttons.'); return; }
     const b = { what, names }, many = names.length > 1, them = many ? 'them' : 'it';
+    // (EV, SPEC 42.11: Relay password, for this app's site chosen in Open, at its own path: its relay takes the password)
+    if (what === 'password') {
+      const v = chosenUrl(); if (!v) return;
+      if (!ourApp(v) || benchAt(v)) { msg('Relay password: choose this app\'s site in Open first (the event site or the test site; not the bench page): its relay is the one the password is for. Nothing was given.'); return; }
+      const u = new URL(v); b.url = u.origin + u.pathname;
+    }
     if (what === 'open') {
       b.url = chosenUrl(); if (!b.url) return; b.ar = $('inar').checked;
       // (EV rooms: three letters as the app takes them (A to Z, any case), and the defaults only with a room)
@@ -111,14 +135,20 @@
       reload: ['Reload on ' + list + '?', 'Reload the page ' + list + (many ? ' show' : ' shows') + '? Whoever wears ' + them + ' loses what they see for a moment (a story starts again).'],
       reopen: ['Reopen on ' + list + '?', 'Close Quest Browser on ' + list + ' and open ' + (many ? 'each one\'s' : 'its') + ' page again: ' + names.map(reopenWords).join('; ') + '? Whoever wears ' + them + ' loses what they see for 10 to 30 seconds.'],
       bench: ['Back to the bench: ' + list + '?', 'Open the bench page on ' + list + ' and end the hold from this computer (the bench helper takes ' + them + ' back)? Whoever wears ' + them + ' loses what they see.'],
+      password: ['Give the relay\'s password to ' + list + '?', 'Type the password of ' + (S && S.pwRelay ? 'the relay ' + S.pwRelay + ' (the console\'s --relay)' : 'the relay that ' + b.url + ' uses (the event site\'s own relay, or the site itself)') +
+        '. It is checked once from this computer first (a wrong one touches no headset), then given to ' + (many ? 'each page in turn' : 'its page') + ' in its Shared dialog: ' + (many ? 'each goes' : 'it goes') + ' to ' + b.url +
+        ' in 2D (a headset in AR or in a room is taken out of it), held from this computer. A password ' + (many ? 'a page keeps' : 'it keeps') + ' already is checked on the relay by the page first, and replaced only when the relay refuses it. ' + (many ? 'A refusal on one stops the rest. ' : '') +
+        'Over Wi-Fi adb is not encrypted: the password crosses this network in the clear (on the cable is safer: fleet setup --relay-password). This page, the console and its log keep nothing of it.'],
     }[what];
     const own = names.filter((n) => (rowOf(n) || {}).owner);
     // (EV look, hold-lock hold-1: a bench helper from before these tools, which knows no hold set from here, said in the question)
     const old = ['open', 'enter', 'reopen'].includes(what) && S && S.helpers && S.helpers.length ? ' ' + S.helpers.join(' ') : '';
     const mark = (own.length ? own.join(', ') + (own.length > 1 ? " are the owner's headsets." : " is the owner's headset.") : '') + old;
-    if (!(await ask(T[0], T[1], mark, WHAT[what]))) { note('Cancelled: nothing was done.'); return; }
+    let a = await ask(T[0], T[1], mark, what === 'password' ? 'Give it' : WHAT[what], { pw: what === 'password' });
+    if (!a) { note('Cancelled: nothing was done.'); return; }
     let r;
-    try { r = await post('api/act', b); } catch { msg('Not started: the console does not answer.'); return; }
+    // (the password only in the post's body, never in b; let go once sent)
+    try { r = await post('api/act', what === 'password' ? Object.assign({}, b, { pw: a.pw }) : b); } catch { msg('Not started: the console does not answer.'); return; } finally { a = null; }
     if (r.status === 409 && r.j) msg('Not started: ' + r.j.busy.map((x) => x.name + ' runs ' + x.what + ' (' + (x.by === BY ? 'from this window' : 'from another window') + ')').join('; ') + '. Nothing was done.');
     else if (r.status !== 202) msg('Not started: ' + ((r.j && r.j.error) || 'the console answered ' + r.status).replace(/\.$/, '') + '.');
     else {
@@ -164,9 +194,10 @@
   // (EV review: one name for each action, a title saying what it does; the less used three behind More, so a row stays one line)
   const TITLE = { open: 'Open the address chosen above on this headset (in AR when ticked)', enter: 'Press the AR button on the page it shows now',
     shot: 'A picture of what it shows (it may show the room)', mirror: 'Its eye in a window on this computer (scrcpy)', reload: 'Reload the page it shows (a story starts again)',
-    reopen: 'Close Quest Browser and open its page again (in AR only if it is in AR now)', bench: 'Open the bench page and end the hold from this computer' };
+    reopen: 'Close Quest Browser and open its page again (in AR only if it is in AR now)', bench: 'Open the bench page and end the hold from this computer',
+    password: "Give the relay's password to its page, for this app's site chosen in Open (typed here, kept by no one but the headset)" };
   // (EV look, point 3: Mirror, used least, beside Reload, Reopen and Bench page under More, so a row's buttons fit one line at 1280)
-  const BTNS = [['open', 'Open'], ['enter', 'Enter AR'], ['shot', 'Screenshot']], MORE = [['mirror', 'Mirror'], ['reload', 'Reload'], ['reopen', 'Reopen'], ['bench', 'Bench page']];
+  const BTNS = [['open', 'Open'], ['enter', 'Enter AR'], ['shot', 'Screenshot']], MORE = [['mirror', 'Mirror'], ['reload', 'Reload'], ['reopen', 'Reopen'], ['bench', 'Bench page'], ['password', 'Relay password']];
   for (const bt of document.querySelectorAll('[data-sel]')) bt.title = TITLE[bt.dataset.act] || '';
   function rowEls(name) {
     let x = R.get(name);
@@ -184,7 +215,7 @@
     more.addEventListener('toggle', () => { if (more.open) for (const d of document.querySelectorAll('td.do details.more[open]')) if (d !== more) d.open = false; });
     more.append(sum, inner);
     c.do.append(acts);
-    const mk = (box) => ([w, t]) => { const bt = el('button', 'btn' + (w === 'bench' ? ' quiet' : ''), t); bt.type = 'button'; bt.dataset.act = w; bt.title = TITLE[w]; bt.addEventListener('click', () => act(w, [name])); box.append(bt); return bt; };
+    const mk = (box) => ([w, t]) => { const bt = el('button', 'btn' + (w === 'bench' || w === 'password' ? ' quiet' : ''), t); bt.type = 'button'; bt.dataset.act = w; bt.title = TITLE[w]; bt.addEventListener('click', () => act(w, [name])); box.append(bt); return bt; };
     c.btns = BTNS.map(mk(acts));
     acts.append(more);
     c.btns = c.btns.concat(MORE.map(mk(inner)));
@@ -199,6 +230,7 @@
   // (EV look, points 5 and 6: heat in words beside the colour, Android's thermal status said as what it means)
   const HEAT = ['', 'warm', 'may slow down', 'slowing down', 'too hot', 'too hot', 'shutting down'];
   // (EV rooms: the line-up in words, fleet.mjs's luWords lined)
+  const PWWAIT = "waits for the relay's password";   // (fleet.mjs's CONN.auth, the room's connection while its relay asks)
   const LINED = { yes: 'lined up', 'lining up': 'lining up', NO: 'NOT lined up', no: 'not lined up', 'no session': 'not in AR yet', elsewhere: 'in another place', 'on its own': 'on its own', '?': 'line-up unknown' };
   const LINEDTIP = { yes: 'Lined up with the room.', 'lining up': 'Lining up now (put it on and look around).', NO: 'NOT lined up: Re-align it, or check it in the headset.', no: 'Not lined up.',
     'no session': 'It lines up once it is in AR.', elsewhere: 'In the room, in another place.', 'on its own': 'In the room on its own: nobody to line up with yet.', '?': 'Its line-up could not be read.' };
@@ -259,6 +291,8 @@
         put(c.room, 'NOT in ' + ra, why, 'bad', 'Room ' + ra + ' was asked for, from here: it is not in it (' + (r.roomEnd === 'no room' && !r.room ? 'its relay has no such room' : why) + ').' + (r.roomEnd === 'no room' ? ' A room must be started first, on one device.' : ''));
       } else put(c.room, r.room || '', r.room ? (r.roomConn && r.roomConn !== 'connected' ? r.roomConn + ', ' : '') + (LINED[r.lined] || r.lined || '') : '', r.room && r.lined === 'yes' ? 'good' : '',
         r.room ? 'In room ' + r.room + ' (' + (r.roomConn || '?') + '). ' + (LINEDTIP[r.lined] || '') : '');
+      // (EV, SPEC 42.11: a page that waits for the relay's password: where to give it from here, said; nothing done by itself)
+      if (!gone && r.roomConn === PWWAIT) { c.room.append(el('span', 'sub', 'More, Relay password gives it from here')); c.room.title += ' Its relay waits for the password: More, Relay password gives it from here (for the site chosen in Open), or type it on the headset (Shared).'; }
       const ht = r.heat, hw = ht && ht.status != null ? HEAT[ht.status] || '' : '';
       put(c.heat, ht ? ht.c + ' \u00b0C' + (r.hot && !hw ? ' hot' : '') : '', hw, r.hot ? 'warn' : '', ht ? ht.c + ' \u00b0C' + (ht.status != null ? ', Android thermal status ' + ht.status + (hw ? ' (' + hw + ')' : '') : '') : '');
       // (EV look, point 10: a narrow cell: held, from here or by bench mode off, since when; the rest in its tooltip)
