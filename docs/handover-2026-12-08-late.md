@@ -833,3 +833,10 @@ the saved hold keeps the page's id and a restarted helper asks as it; review, fi
 started `wf_214441bd-ea3`, read only: a reviewer's two suggestions the owner passed on (AGENTS.md to invariants, incidents to
 `docs/history.md`, checkable rules into scripts; one running handover and one plan instead of dated pages); a proposal with
 multiple-choice questions for the owner, nothing changed until the owner chooses.
+
+**09:00 (10 December).** The look into the reviewer's two suggestions is done (`wf_214441bd-ea3`, 0.74M tokens; the
+proposal sent to the owner as a file, kept in the scratchpad as `rules-and-paperwork-proposal.md`). The owner chose every
+recommended answer: the full split, the guard hook after a trial, `docs/now.md` and `docs/plan.md` rewritten in place, the
+old dated pages frozen where they are. Written as plan row RP. It starts once the saved-hold fix (`wf_6a823ebc-be3`) is in
+and pushed, one step at a time, each its own commit, checked and pushed. Until the paperwork step lands, this page and the
+plan page go on as before.
