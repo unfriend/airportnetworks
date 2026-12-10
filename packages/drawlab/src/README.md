@@ -1,7 +1,7 @@
 # Draw lab: the sources
 
-A hidden test bench (`#drawlab`, the Stories screen in developer mode, or the headset bench's plan
-`bench/plans/drawlab.json`): one scene for each kind of drawing the stories do, each with a ladder of counts and the ways
+A test bench on the Experiments set (since 10 December 2026; hidden before), also opened by `#drawlab` or the headset
+bench's plan `bench/plans/drawlab.json`: one scene for each kind of drawing the stories do, each with a ladder of counts and the ways
 it can be drawn, and what each rung draws, computed from its own geometry. The brief is `SPEC.md`; the package's own notes
 `../README.md`; the app's notes `docs/agents/stories.md`, "Draw lab".
 
@@ -291,7 +291,8 @@ stress the brief names, not a fault.
 The cuts `tools/engine/hidden.mjs` counted headless (an id picture of each crowd's balls), drawn live for the owner to judge
 in a headset, with what each costs on the device beside it, and a way to send the choice back.
 
-**Opening it.** `#drawlab` (or the Stories screen in developer mode), *Explore*, then the scene *Hidden balls*; on a page
+**Opening it.** Its card on the Experiments set (*Draw lab: hidden balls*, since 10 December 2026) or `#drawlab`, *Explore*,
+then the scene *Hidden balls*; on a page
 straight to a look: `#drawlab&explore&scene=hidden&crowd=c100k&cut=c&view=10x&now` (any control by its key or its name).
 In a headset the same panel holds every control. The scene needs WebGL 2 (it says so where there is none).
 
