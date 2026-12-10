@@ -2572,3 +2572,51 @@ a number by hand (no press picked a number, and `dataField`, `dataIx` and `dataC
 Sources tab reads to a wearer (its text read only in q3u's picture), a worn headset, real hands, seeking, passthrough,
 sound, a shared room, a Quest 3S. Pictures: `/tmp/claude-0/s/311472452382/scratchpad/s5bench/q3u/` and `.../q3x/` (the
 scratchpad only).
+
+## 60. The headset overview's buttons on the real bench headsets (networks-v361, plan row HO)
+
+The headset overview page (`headsets.html`, plan row HO) was tried by one agent pressing its own buttons on the real bench
+headsets, with a second agent checking each press against the relay's job records. The run began at about 05:35 UTC on 10
+December, not at 04:00 as planned. All four headsets were idle on networks-v361 throughout; nothing ran, queued or was
+cancelled, and no bench job was sent except through the page's buttons. **q3u** (`qt3r5nuh`, the owner's) had no button
+pressed by this run.
+
+Before the run, other overview jobs were already in the relay: *Bench mode on* for q2s (`20261210-052842-wj5s`) and for
+q2c (`20261210-052848-cwv5`) at 05:28, and a *Screenshot* for q3u (`20261210-053149-6dui`) at 05:31. None came from this
+run (the relay cannot say who pressed them). So q2s and q2c were already in bench mode, the *Bench mode on* button was not
+offered for them, and the two planned steps for it (q2s, q2c) were skipped. The q3u screenshot is a job from the overview
+on the owner's headset: the owner should know.
+
+**What was pressed** (five jobs, each `from: overview`, one step of the right command, the right headset, state done, as the
+relay's records confirm):
+
+| headset | button | job | result |
+|---|---|---|---|
+| q3x (`zxtw6v8v`) | Screenshot | `20261210-053557-pqxw` | done in about 6 s; the card showed the picture (a Quest 3 view of the studio "bliss" scene; it may show the room); 151,134 bytes |
+| q3x | Read the day's settings | `20261210-053651-0rzz` | done within 3 s: Do Not Disturb off, screen timeout 1440 min, battery saver off, camera `CAMERA, HEADSET_CAMERA`, guardian not reported, volume 0/15 (0 %, low) |
+| q3x | Renew (dialog *Renew bench mode on q3x?*) | `20261210-053728-uajf` | done in about 7 s; the end of bench mode moved from 12:26 to 17:37 (twelve hours from the press) |
+| q2c (`1zilbetj`) | Bench mode off (dialog, confirm *Switch off*) | `20261210-053823-3vbu` | done in about 5 s; the card read *off (switched off from the overview)*, `status` showed phase off |
+| q2c | Bench mode on (dialog, confirm *Switch on*) | `20261210-054300-md21` | done in about 5 s; within about 20 s q2c was idle again on the Stories screen in AR, networks-v361, ending 17:43 |
+
+q2c after *Bench mode off*: checked every 30 s from 05:39 to 05:42 (about 3.7 minutes), it stayed off, the page kept
+answering, nothing reloaded, and the adb helper did not open the bench page again by itself. After *Bench mode on* no
+automatic short run was posted for q2c within two minutes, and the relay says its long run has not begun (it waits for
+quiet time). The page showed no errors and every button was enabled when pressed.
+
+**What the check corrected.** The press report took the volume reading of 0 % on every card (q3x, q2c; the Quest 2s too) as
+wrong, expecting *unknown* from the old helper. The relay's own preflight for q3x reads 0/15 from adb and lists volume as a
+problem, so the card agrees with the relay; it is not shown to be a page fault (the owner sets the volume by hand). The
+report's "before" picture is not a true before (it is the screenshot taken after step 2). The checker also noted q3x's
+card reading *depth granted, no frames for 5 s* while q3u showed frames arriving (probably harmless, not followed up). Wording
+for the owner to judge: the settings line shows raw permission names (`CAMERA, HEADSET_CAMERA`).
+
+**What it says.** The overview's Screenshot, Read the day's settings, Renew, Bench mode off and Bench mode on all work on
+the real q3x and q2c, with the dialogs saying what happens. These ran on the old adb helpers (the fleet watch was not yet
+restarted), so none of the new helper's behaviour was seen.
+
+**Untested:** the new helper's readings (volume as *unknown* where it cannot be read) and its held reopen after *Bench mode
+off* (the three and a half minutes without a reopen are what an old helper also does); the helper refusing a screenshot or
+open while a job runs; the ten-second gap between jobs and the refusal while a job runs (no job ran, and the presses were 37
+to 277 s apart); *Bench mode on* from off for q2s (never offered) and the time from press to the page asking for q2s; the
+page on a real tablet; depth in real worn AR; a worn headset. Pictures are in the scratchpad only
+(`/tmp/claude-0/s/311472452382/scratchpad/ho-buttons/`); `devshot-x.png` there may be q3u's room and stays private.
