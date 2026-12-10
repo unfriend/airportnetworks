@@ -873,3 +873,11 @@ has an order (a per-story smoke block fails without a recording). Open for the o
 
 **10:20 (10 December).** The owner: the q3u retest of the saved-hold fix waits for the event tools, so one `fleet watch`
 restart covers both (the q3u closed-tab test and the event tools' first try together).
+
+**10:55 (10 December).** The event's laptop tools are built and pushed (`wf_c4eece89-776`, 1.19M tokens; merged at
+467dae85; plan row EV): `fleet open`, `fleet setup`, `fleet console`, `fleet ready`, `fleet mirror`, the runbook's laptop
+section and `docs/event-fleet-check.md`, the owner's five-minute check. Review 2 medium and 21 low findings, every one
+fixed; every check green; nothing tried on a real headset. Next: the owner pulls `dev`, restarts `fleet watch` once and
+runs the five-minute check, then the q3u closed-tab retest of the saved hold; wwiznet's address asked. Started beside it: a
+second look (ultracode on), fresh console pictures after the fix round and an adversarial check of the Wi-Fi password, the
+AR press, the hold and the console's lock-down.
