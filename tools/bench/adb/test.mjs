@@ -32,7 +32,7 @@ const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
 // relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2,
-// cfglock, arfind, tty, password)
+// rooms, cfglock, arfind, tty, password)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -106,7 +106,9 @@ document.querySelector('#benchEnter').addEventListener('click', (e) => {
 // has not said it offers AR); &oldrel: bench=off not read (an older release). Bench mode as the app keeps it (bench.js, index.html): #bench=on stores benchOn for 12 hours,
 // #bench=off turns it off at this load and leaves a kept one as it is (set(false) of a page that was not on), no bench word
 // takes the kept one; on, #benchBar is drawn over the top of the page, #btnAR under it. The four pages share one storage, as
-// tabs of one browser: a check puts one page at a time in bench mode. window.__addr: the address this load was opened with
+// tabs of one browser: a check puts one page at a time in bench mode. window.__addr: the address this load was opened with.
+// (EV rooms) room NOR is no room on its relay: the page leaves it as shared.js does after a 4004 (code '', endWhy 'no room',
+// joins() naming it); &needpw: the relay waits for its password (status auth)
 const FPAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fleet stand-in</title>
 <body style="margin:0;background:#231">
 <button id="btnAR" style="position:fixed;left:100px;top:120px;width:200px;height:80px">Enter AR</button>
@@ -122,13 +124,15 @@ let kept = null; try { kept = JSON.parse(localStorage.getItem('benchOn') || 'nul
 let bon = hp.has('bench') && !/[#&]oldrel\\b/.test(h) ? hp.get('bench') !== 'off' : !!(kept && +kept.until > Date.now());
 if (hp.has('bench') && bon) localStorage.setItem('benchOn', JSON.stringify({ until: Date.now() + 12 * 3600e3 }));
 if (busy) bon = true;
-const code = bon ? '' : (h.match(/[#&]s=([A-Za-z]{3})/) || [])[1] || '', inar = /[#&]inar\\b/.test(h);
+const code0 = bon ? '' : (h.match(/[#&]s=([A-Za-z]{3})/) || [])[1] || '', noroom = code0.toUpperCase() === 'NOR', code = noroom ? '' : code0, inar = /[#&]inar\\b/.test(h);
+if (/[#&]needpw\\b/.test(h)) D.st = 'auth';
 const HOST = { shell: { n: 334 }, curKey: 'tutorial', session: inar ? {} : null, mode: inar ? 'immersive-ar' : '' };
 const H = HOST;
 window.__realigned = 0; window.__press = null;
 H.bench = { state: () => ({ on: bon, phase: busy ? 'busy' : bon ? 'idle' : 'off', why: '', hs: D.hs, xr: H.session ? 'ar' : '', want: 'ar', job: null, press: { n: 0, trusted: false, at: 0, err: '' }, rel: 'networks-v334', url: location.href, now: Date.now() }) };
-if (code) H.collab = { code, status: D.st, name: D.who, via: 'relay', guide: () => ({ status: { k: D.k, h: D.h, w: '', c: D.c == null ? null : D.c, text: D.text }, lined: [] }),
+if (code) H.collab = { code, status: D.st, name: D.who, via: 'relay', endWhy: '', joins: () => ({ n: 1, code, how: 'link' }), guide: () => ({ status: { k: D.k, h: D.h, w: '', c: D.c == null ? null : D.c, text: D.text }, lined: [] }),
   staff: () => ({ lu: Object.assign({ k: D.k, h: D.h, ck: D.ck }, D.c == null ? {} : { c: D.c }, D.cm == null ? {} : { cm: D.cm }) }) };
+else if (noroom) H.collab = { code: '', status: 'off', name: D.who, via: '', endWhy: 'no room', joins: () => ({ n: 1, code: 'NOR', how: 'link' }), guide: () => null, staff: () => null };
 H.room = { state: code ? 'joined' : 'off', aligned: D.k === 'ok', src: D.h || '', realignNow() { window.__realigned++; D.k = 'wait'; D.text = 'Re-aligning: look at the floor'; } };
 if (/[#&]nobtn\\b/.test(h)) document.querySelector('#btnAR').hidden = true;
 if (bon) { const bar = document.createElement('div'); bar.id = 'benchBar'; bar.style.cssText = 'position:fixed;left:0;right:0;top:0;height:240px;z-index:60;background:#4a2a00;color:#ffe2b0'; bar.innerHTML = '<span>Bench mode is on (' + D.hs + '): the cloud may run tests here.</span>'; document.body.append(bar); }
@@ -2982,6 +2986,109 @@ try {
       ok(errs2.length === 0 && c.out.split(c.token).length === 2, 'no console error in the page (but the 409 asked for); the token in the console\'s start line alone', errs2.join('\n'));
       c.ch.kill('SIGINT'); await c.done; c = null;
       await sleep(1600);   // (the stand-in window ends by itself)
+    } finally { if (cx) await cx.close().catch(() => {}); if (c) { c.ch.kill('SIGINT'); await c.done; } await X.close(); }
+  }
+
+  if (want('rooms')) {
+    console.log('Every headset into one shared room: fleet open --room, --defaults, the console\'s Room box and Room column (EV rooms, SPEC 42.1 and 42.5)');
+    const X = await fleetFix(), { fpages, fleet, readCfg, FSITE } = X;
+    let c = null, cx = null;
+    try {
+      X.named();
+      const addrOf = (n) => fpages[n].evaluate(() => window.__addr).catch(() => '');
+      const codeOf = (n) => fpages[n].evaluate(() => (HOST.collab ? HOST.collab.code : null)).catch(() => null);
+      // refused before anything is done: another site, a code that is not three letters, --defaults alone, the bench page
+      let n0 = adbLog().length;
+      const bad = await Promise.all([fleet(['open', WZ, 'q3a', '--room', 'xyz']).done, fleet(['open', FSITE, 'q3a', '--room', 'XY1']).done,
+        fleet(['open', FSITE, 'q3a', '--defaults']).done, fleet(['open', '--bench', 'q3a', '--room', 'XYZ']).done]);
+      ok(bad.every((r) => r.code === 1) && /A room is for this app's addresses \([^)]*127\.0\.0\.1:\d+\/fl\/[^)]*\): 127\.0\.0\.1:\d+\/wz\/ is another site, whose rooms these tools do not know\. Nothing was opened\./.test(bad[0].out) &&
+        /A room code is three letters, A to Z \(such as ABC\): "XY1" is not one\./.test(bad[1].out) && /--defaults goes with a room: --room XYZ/.test(bad[2].out) &&
+        /--room and --defaults are not for the bench page: bench mode holds the address's room back\. Nothing was opened\./.test(bad[3].out) && adbCmds(n0).length === 0 && !readCfg().held,
+        'open --room: another site, a code of three that is not letters, --defaults without a room, the bench page: refused before adb is asked anything, no hold', bad.map((r) => r.out).join('\n'));
+      // every headset into room XYZ in AR, each one's settings back to the defaults: s=XYZ first in the #, the other words kept,
+      // an older s= dropped, fresh and bench=off added; each in room XYZ, said in the table and the closing line
+      let r = await fleet(['open', FSITE + '#dev=on&s=abc', 'all', '--room', 'xyz', '--defaults', '--ar', '--yes', '--stagger', '0']).done;
+      const A = {}, K = {};
+      for (const n of Object.keys(FL)) { A[n] = await addrOf(n); K[n] = await codeOf(n); }
+      ok(r.code === 0 && Object.keys(FL).every((n) => A[n] === FSITE + '#s=XYZ&dev=on&fresh&bench=off' && K[n] === 'XYZ' && new RegExp('\\| ' + n + ' \\| in place \\| [^|]+\\| yes( \\(not seen\\))? \\| yes \\|').test(r.out)) &&
+        /\| name \| opened \| page \| AR \| room XYZ \| note \|/.test(r.out) && /^In room XYZ: q2a, q2b, q3a, q3b\. Each ends on the address #s=XYZ \(and its relay, if one is named\): a reload stays in the room\.$/m.test(r.out),
+        'open --room xyz --defaults all --ar: every address #s=XYZ first, dev=on kept, the old s=abc dropped, fresh and bench=off added; each in room XYZ and in AR, a room column, the closing line', r.out.slice(-2500) + '\n' + JSON.stringify(A));
+      // the relay has no such room (4004: the page leaves it): said, a room must exist first, nothing pressed, exit 4
+      r = await fleet(['open', FSITE, 'q3a', '--room', 'nor', '--ar']).done;
+      const pn = await fpages.q3a.evaluate(() => window.__press).catch(() => 'x');
+      ok(r.code === 4 && /q3a: there is no room NOR on its relay \(the relay said no such room; the page left it\): a room must exist first\. Start it on one device \(Shared, Start a room\) and use its code, then open again\. Nothing pressed\./.test(r.out) &&
+        pn === null && /\| q3a \| in place \| [^|]+\| NO \| NO \|/.test(r.out) && !/^In room/m.test(r.out),
+        'a room the relay does not have: the page left it, said (a room must exist first), Enter AR not pressed, exit 4', r.out.slice(-900));
+      // the relay's password asked for: its box may cover Enter AR; a page held in bench mode (an older release): its room held back
+      r = await fleet(['open', FSITE + '#needpw', 'q3b', '--room', 'XYZ', '--ar']).done;
+      const pw = await fpages.q3b.evaluate(() => window.__press).catch(() => 'x');
+      await fpages.q2a.goto('about:blank'); await fpages.q2a.goto(FSITE + '#dev=on&bench=on'); await fpages.q2a.goto('about:blank');
+      const rb = await fleet(['open', FSITE + '#oldrel', 'q2a', '--room', 'XYZ', '--ar']).done;
+      await fpages.q2a.goto(FSITE + '#bench=off'); await fpages.q2a.evaluate(() => localStorage.removeItem('benchOn'));
+      ok(r.code === 4 && /q3b: waits for the relay's password before it joins room XYZ: enter it once on the headset \(its box may cover Enter AR\): nothing pressed\./.test(r.out) && pw === null &&
+        rb.code === 4 && /q2a: bench mode holds room XYZ back \(bench mode idle\): nothing pressed\. Open the app again from this computer\./.test(rb.out),
+        "a page waiting for the relay's password, a page held in bench mode: each said before AR, nothing pressed, exit 4", r.out.slice(-600) + '\n' + rb.out.slice(-600));
+      // the console: a room only with Open and this app's addresses, three letters; the defaults only with a room
+      c = await consoleStart(fleet);
+      const port = c.port, H0 = { Host: '127.0.0.1:' + port };
+      const t0 = await raw(port, 'GET', '/c/' + c.token + '/', H0);
+      const HC = Object.assign({ Cookie: String((t0.h['set-cookie'] || [])[0] || '').split(';')[0] }, H0), J = { 'Content-Type': 'application/json' }, own = 'http://127.0.0.1:' + port;
+      const P = (b) => raw(port, 'POST', '/c/api/act', Object.assign({ Origin: own }, HC, J), JSON.stringify(Object.assign({ sure: true }, b)));
+      const pr = await Promise.all([P({ names: ['q3a'], what: 'open', url: WZ, room: 'xyz' }), P({ names: ['q3a'], what: 'open', url: FSITE, room: 'x1z' }), P({ names: ['q3a'], what: 'shot', room: 'XYZ' }),
+        P({ names: ['q3a'], what: 'open', url: FSITE, defaults: true }), P({ names: ['q3a'], what: 'open', url: FSITE, room: 'XYZ', defaults: 'yes' }), P({ names: ['q3a'], what: 'open', url: FSITE + '#dev=on&bench=on', room: 'XYZ' })]);
+      const S0 = JSON.parse((await raw(port, 'GET', '/c/api/state', HC)).body);
+      ok(pr.every((x) => x.status === 400) && /A room is for this app's addresses/.test(pr[0].body) && /three letters, A to Z/.test(pr[1].body) && /A room goes with Open/.test(pr[2].body) &&
+        /goes with a room: type its three letters/.test(pr[3].body) && /defaults is true or false/.test(pr[4].body) && /not for the bench page/.test(pr[5].body) && Array.isArray(S0.apps) && S0.apps.includes(FSITE),
+        "the console's API: a room for another site, a code not of letters, a room with Screenshot, the defaults alone or not true or false, a room on the bench page: 400 each; the state names this app's addresses", pr.map((x) => x.status + ' ' + x.body).join('\n'));
+      // the page: the Room box only for this app's addresses; a bad code said before asking; the question names the room; both rows
+      // in room QRS and lined up, said in the Room column
+      cx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const pg = await cx.newPage();
+      const errs = [];
+      pg.on('pageerror', (e) => errs.push(e.message));
+      pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+      await pg.goto(c.addr);
+      await pg.waitForFunction(() => document.querySelectorAll('#rows tr').length === 4 && [...document.querySelectorAll('#rows td.bat')].every((td) => td.textContent.trim()), null, { timeout: 30000 });
+      await pg.selectOption('#preset', '\u0000typed'); await pg.fill('#typed', WZ);
+      const hidWz = await pg.$eval('#roomBox', (e) => e.hidden);
+      await pg.selectOption('#preset', FSITE);
+      const shownFl = await pg.$eval('#roomBox', (e) => !e.hidden);
+      await pg.check('#rows tr[data-name="q3a"] td.pick input'); await pg.check('#rows tr[data-name="q3b"] td.pick input');
+      await pg.fill('#room', 'ab1');
+      await pg.click('button[data-sel][data-act="open"]');
+      const m1 = await pg.$eval('#msg', (m) => (m.hidden ? '' : m.textContent)), asked1 = await pg.$eval('#ask', (e) => !e.hidden);
+      await pg.fill('#room', 'qrs'); await pg.check('#defaults');
+      await pg.click('button[data-sel][data-act="open"]');
+      await pg.waitForSelector('#ask:not([hidden])');
+      const askT = await pg.textContent('#askTitle'), askX = await pg.textContent('#askText');
+      await pg.click('#askYes');
+      const cell = (n) => pg.evaluate((n) => { const td = document.querySelector('#rows tr[data-name="' + n + '"] td.room'); return td ? [td.textContent, td.querySelector('span').className, td.title] : ['', '', '']; }, n);
+      let rq = null;
+      for (let i = 0; i < 80; i++) { await sleep(500); rq = [await cell('q3a'), await cell('q3b')]; if (rq.every((x) => x[0] === 'QRSlined up') && !/runs:/.test(await pg.textContent('#rows'))) break; }
+      const aq = await addrOf('q3a');
+      ok(hidWz && shownFl && /^A room is three letters, A to Z \(such as ABC\): nothing was opened\.$/.test(m1) && !asked1 && askT === 'Open on q3a, q3b (2 headsets), into room QRS?' &&
+        /, into room QRS \(each one's settings back to the defaults as it joins\)\? Whoever wears them loses what they see now\. The room must be started already \(on one device: Shared, Start a room\)\./.test(askX) &&
+        rq.every((x) => x[0] === 'QRSlined up' && x[1] === 'good' && /^In room QRS, as asked \(connected\)\. Lined up with the room\.$/.test(x[2])) && aq === FSITE + '#s=QRS&fresh&bench=off',
+        "the page: the Room box for this app's address alone; ab1 refused before asking; the question names room QRS and the defaults; both rows QRS, lined up (green), the address #s=QRS&fresh",
+        [hidWz, shownFl, m1, asked1, askT, askX, aq].join('\n') + '\n' + JSON.stringify(rq));
+      // a room the relay does not have, from the page: NOT in NOR in red, why under it; the failure in red; Reopen goes back into it
+      await pg.uncheck('#rows tr[data-name="q3b"] td.pick input');
+      await pg.fill('#room', 'nor'); await pg.uncheck('#defaults');
+      await pg.click('button[data-sel][data-act="open"]');
+      await pg.click('#askYes');
+      let nr = null;
+      for (let i = 0; i < 80; i++) { await sleep(500); nr = await cell('q3a'); if (nr[0] === 'NOT in NORno such room' && !/runs:/.test(await pg.textContent('#rows tr[data-name="q3a"]'))) break; }
+      await pg.waitForFunction(() => !document.querySelector('#msg').hidden && /FAILED on q3a/.test(document.querySelector('#msg').textContent), null, { timeout: 30000 }).catch(() => {});
+      const m2 = await pg.$eval('#msg', (m) => (m.hidden ? '' : m.textContent));
+      await pg.click('#rows tr[data-name="q3b"] details.more summary');
+      await pg.click('#rows tr[data-name="q3b"] button[data-act="reopen"]');
+      const askR = await pg.textContent('#askText');
+      await pg.click('#askNo');
+      ok(nr && nr[0] === 'NOT in NORno such room' && nr[1] === 'bad' && /its relay has no such room\)\. A room must be started first/.test(nr[2]) && /^Open FAILED on q3a: there is no room NOR on its relay/.test(m2) && /q3b 127\.0\.0\.1:\d+\/fl\/, in AR \(it is in AR now\), into room QRS/.test(askR),
+        'a room the relay does not have, from the page: NOT in NOR (red), no such room under it, the failure in red; Reopen\'s question names the room asked for', JSON.stringify(nr) + '\n' + m2 + '\n' + askR);
+      await pg.screenshot({ path: path.join(RUN, 'console-rooms.png') }).catch(() => {});
+      ok(errs.length === 0, 'no console error in the page', errs.join('\n'));
+      c.ch.kill('SIGINT'); await c.done; c = null;
     } finally { if (cx) await cx.close().catch(() => {}); if (c) { c.ch.kill('SIGINT'); await c.done; } await X.close(); }
   }
 

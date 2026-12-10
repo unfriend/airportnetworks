@@ -529,6 +529,23 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 4. If the bench helpers run on this laptop (`fleet watch`): after any update of this repository, stop them (Ctrl+C) and
    start them again, or they may open their bench page over yours. `fleet open` warns when it sees an old one. At the event
    itself you do not need `fleet watch` at all.
+5. **The day's room, every headset in one press.** First start the room on one device (a headset or this laptop's browser
+   on the event site: Shared, Start a room) and note its three letters, say `KTV`: **a room must exist first** (the relay
+   answers *no such room* to a code it does not have, and the headset leaves it). In the console: *This app: event site*,
+   **Room** `KTV`, tick *settings back to the defaults as they join* for a clean start (each headset's settings go back to
+   the defaults once, as it joins), **in AR**, tick **All**, then the bar's **Open**: the question says *into room KTV*.
+   From a terminal instead: `fleet open https://stories.lbi-netmed.com/ all --room KTV --defaults --ar`. Each headset
+   reaches the room the way the device that started it did (the same relay, its password entered once on every device:
+   *The password, on every device*, above). The room on the laptop relay: the console started with `--site <the laptop
+   relay's address>` (its *This app* preset then opens the relay's own copy), or the live copy with the relay in its
+   address, typed (`https://stories.lbi-netmed.com/#relay=wss://<laptop>:<port>`); the Room box adds the room, the other
+   words stay. Every headset ends on the same address, `#s=KTV` (with `&relay=...` when the address named one), so a reload
+   stays in the room.
+   *Shared room* then says for each row **KTV** with *lined up* (green), *lining up* (put it on and look at the floor) or
+   *not in AR yet*; or **NOT in KTV** in red with why: *no such room* (not started yet, or a typo), *in ABC* (another
+   room), *bench mode holds it back*. A laptop relay with a password: a headset that has not had it yet shows the password
+   box, which may cover Enter AR; the line says *waits for the relay's password*: enter it once on that headset, then
+   **Open** again. **Bench page** takes a headset out of the room.
 
 **3. A new headset (or one that restarted), about 20 s each.**
 
@@ -572,7 +589,10 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 - **This app from the laptop comes up with bench mode off**, also on a bench headset whose bench mode was kept (the address
   gets `#bench=off`, the kept switch is forgotten, so a reload keeps it off), and *Enter AR* is pressed. **Bench page**
   puts bench mode back on.
-- **Reopen** in AR presses the same button again when the last Open named one with **Press**.
+- **Reopen** in AR presses the same button again when the last Open named one with **Press**, and goes back into the room the
+  last Open asked for (the question says *into room KTV*).
+- **Into a room** (this app only): the Open bar's **Room** box and its tick, or `--room KTV [--defaults]` from a terminal
+  (part 2, step 5). `--defaults` is not `--fresh` (which closes Quest Browser first).
 - An open in AR keeps the headset awake when it is put down (the proximity override), said once at the end of each open
   (*The proximity override is held on ...*): `fleet prox off all` at the end of the day gives it back (section 6).
 - Opened from the laptop, a headset is **held**: the bench helpers leave it alone, until **Bench page** (under a row's
@@ -589,6 +609,7 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 | --- | --- |
 | *NOT REACHED* in red | Asleep, off or off the Wi-Fi (the line under it says which adb saw): put it on. Restarted: cable, `fleet setup`, Enter. |
 | *AR* stays *none* after Open | The page's AR button was not found, something covers it (the line says what), or the wearer has a question open (the red line: *nothing answered in 8 s ... asking a question on the headset*: answer it there once, then **Enter AR**): **Screenshot**, then **Enter AR** (or **Press** with the button's words). A site that offers only VR says *in VR, not AR*. *Enter AR is under the bench bar*: the page is in bench mode: **Open** this app again (it comes up with bench mode off). |
+| *NOT in KTV* under *Shared room* | *no such room*: start the room on one device first (or check the three letters), then **Open** again with the Room box; *waits for the relay's password*: enter it on the headset once (its box may cover Enter AR); *in ABC*: it was in another room: **Open** again. |
 | *runs a bench job: not opened* | The bench is measuring on it (a job from the cloud or its own plan): wait a few minutes, or use another headset; the console never stops a running job. |
 | *AR* gone after **Reload** | A reload ends AR: **Enter AR** again. |
 | *in AR, but hidden* | The headset thinks nobody wears it: `fleet prox on <name>` (it then never sleeps unworn; `fleet prox off` at the end of the day). |

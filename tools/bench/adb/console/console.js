@@ -69,19 +69,37 @@
     if (!/^https?:\/\/\S+$/.test(v)) { msg('Choose a preset, or type a whole address (https://... or http://...).'); ($('preset').value === TYPED ? $('typed') : $('preset')).focus(); return ''; }
     return v;
   }
+  // (EV rooms: this app's address, the console's list of its sites, at the site's own path; a room offered only there)
+  const ourApp = (u) => { try { const x = new URL(u), p = x.origin + x.pathname; return !!S && (S.apps || []).some((a) => p === a || p === a + 'index.html'); } catch { return false; } };
+  const roomShow = () => {
+    const v = $('preset').value === TYPED ? $('typed').value.trim() : $('preset').value;
+    $('roomBox').hidden = !ourApp(v) || /#(.*&)?bench=on(&|$)/.test(v);
+  };
   async function act(what, names) {
     if (!up) return;
     msg('');
     closeMenus();
     if (!names.length) { msg('Tick a headset first, or use a row\'s own buttons.'); return; }
     const b = { what, names }, many = names.length > 1, them = many ? 'them' : 'it';
-    if (what === 'open') { b.url = chosenUrl(); if (!b.url) return; b.ar = $('inar').checked; }
+    if (what === 'open') {
+      b.url = chosenUrl(); if (!b.url) return; b.ar = $('inar').checked;
+      // (EV rooms: three letters as the app takes them (A to Z, any case), and the defaults only with a room)
+      roomShow();
+      if (!$('roomBox').hidden) {
+        const rm = $('room').value.trim().toUpperCase();
+        if (rm && !/^[A-Z]{3}$/.test(rm)) { msg('A room is three letters, A to Z (such as ABC): nothing was opened.'); $('room').focus(); return; }
+        if (!rm && $('defaults').checked) { msg('Settings back to the defaults goes with a room: type its three letters, or untick it.'); $('room').focus(); return; }
+        if (rm) { b.room = rm; b.defaults = $('defaults').checked; }
+      }
+    }
     const pr = $('press').value.trim();
     if (pr && (what === 'enter' || (what === 'open' && b.ar))) b.press = pr;
     const list = names.join(', ') + (many ? ' (' + names.length + ' headsets)' : '');
     const pressing = b.press ? ', pressing the button "' + b.press + '"' : '';
     const T = {
-      open: ['Open on ' + list + '?', 'Open ' + b.url + ' on ' + list + (b.ar ? ', in AR' + pressing : '') + '? Whoever wears ' + them + ' loses what they see now.'],
+      open: ['Open on ' + list + (b.room ? ', into room ' + b.room : '') + '?', 'Open ' + b.url + ' on ' + list + (b.ar ? ', in AR' + pressing : '') +
+        (b.room ? ', into room ' + b.room + (b.defaults ? ' (each one\'s settings back to the defaults as it joins)' : '') : '') + '? Whoever wears ' + them + ' loses what they see now.' +
+        (b.room ? ' The room must be started already (on one device: Shared, Start a room).' : '')],
       enter: ['Start AR on ' + list + '?', 'Press the AR button on the page ' + list + (many ? ' show' : ' shows') + ' now' + pressing + '? Whoever wears ' + them + ' goes into AR.'],
       shot: ['Screenshot of ' + list + '?', 'Take a picture of what ' + (many ? 'their wearers see' : 'its wearer sees') + '? It may show the room; it is kept in this console only (Clear removes it).'],
       mirror: ['Mirror ' + list + '?', 'Show what ' + names[0] + "'s wearer sees in a window on this computer (scrcpy)? It costs the headset some frame time; keep the window to the team."],
@@ -105,7 +123,8 @@
     const r = rowOf(n) || {}, u = r.page && /^https?:/.test(r.page.url) ? r.page.url : '';
     // (EV look, hold-lock hold-3: the bench page told by its own word, the bench phase the row reads, else by its address)
     const bench = !!r.bench || /#(.*&)?bench=on(&|$)/.test(u);
-    return n + ' ' + (!u ? 'the last address opened (no page now)' : bench ? 'the bench page again' : r.xr === 'ar' ? r.page.short + ', in AR (it is in AR now)' : r.page.short + ', not in AR (it is not seen in AR now)');
+    return n + ' ' + (!u ? 'the last address opened (no page now)' : bench ? 'the bench page again' : (r.xr === 'ar' ? r.page.short + ', in AR (it is in AR now)' : r.page.short + ', not in AR (it is not seen in AR now)') +
+      (r.roomAsked && ourApp(u) ? ', into room ' + r.roomAsked : ''));
   }
   const ticked = () => (S ? S.rows.map((r) => r.name).filter((n) => sel.has(n)) : []);
   document.querySelectorAll('[data-sel]').forEach((bt) => bt.addEventListener('click', () => act(bt.dataset.act, ticked())));
@@ -117,7 +136,8 @@
     if ($('all').checked && own.length) note(own.join(', ') + (own.length > 1 ? " are the owner's: left out" : " is the owner's: left out") + ' (tick it by hand to include it).');
     render();
   });
-  $('preset').addEventListener('change', () => { $('typed').hidden = $('preset').value !== TYPED; if (!$('typed').hidden) $('typed').focus(); });
+  $('preset').addEventListener('change', () => { $('typed').hidden = $('preset').value !== TYPED; if (!$('typed').hidden) $('typed').focus(); roomShow(); });
+  $('typed').addEventListener('input', roomShow);
   $('pause').addEventListener('click', async () => { if (!S) return; try { await post('api/pause', { paused: !S.paused }); } catch {} poll(); });
   $('save').addEventListener('click', async () => {
     const url = chosenUrl();
@@ -168,6 +188,10 @@
   document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('td.do details.more')) closeMenus(); });
   // (EV look, points 5 and 6: heat in words beside the colour, Android's thermal status said as what it means)
   const HEAT = ['', 'warm', 'may slow down', 'slowing down', 'too hot', 'too hot', 'shutting down'];
+  // (EV rooms: the line-up in words, fleet.mjs's luWords lined)
+  const LINED = { yes: 'lined up', 'lining up': 'lining up', NO: 'NOT lined up', no: 'not lined up', 'no session': 'not in AR yet', elsewhere: 'in another place', 'on its own': 'on its own', '?': 'line-up unknown' };
+  const LINEDTIP = { yes: 'Lined up with the room.', 'lining up': 'Lining up now (put it on and look around).', NO: 'NOT lined up: Re-align it, or check it in the headset.', no: 'Not lined up.',
+    'no session': 'It lines up once it is in AR.', elsewhere: 'In the room, in another place.', 'on its own': 'In the room on its own: nobody to line up with yet.', '?': 'Its line-up could not be read.' };
   function render() {
     const hl = up && S && S.helpers ? S.helpers : [];
     $('banner').hidden = up && !hl.length;
@@ -186,6 +210,7 @@
       $('preset').value = keep || S.last || S.site;
       if (!$('preset').value) $('preset').selectedIndex = 0;
       $('typed').hidden = $('preset').value !== TYPED;
+      roomShow();
     }
     // the rows
     const names = new Set(S.rows.map((r) => r.name));
@@ -212,7 +237,17 @@
       const arTip = r.xr === '?' ? 'No AR seen. Watched since ' + since(r.xrSince || S.now) + ': a session started before then would not show.' : r.xr === 'ar' && r.xrHidden ? 'In AR, but hidden: the headset thinks nobody wears it (fleet prox on).' :
         r.xr === 'ar' && r.awake === 'asleep' ? 'In AR, but the headset sleeps: it shows nothing until someone puts it on.' : r.xrClaim ? 'AR on another site is what the page itself says: a Screenshot shows it for sure.' : '';
       put(c.xr, r.xr === 'ar' ? 'AR' : r.xr === 'vr' ? 'VR' : r.page ? 'none' : '', arSub, r.xr === 'ar' ? (arSub && !r.xrClaim ? 'warn' : 'good') : r.xr === 'vr' ? 'warn' : '', arTip);
-      put(c.room, r.room || (r.page && !gone ? '' : ''), r.room && r.lined ? 'lined up: ' + r.lined : '', r.room && r.lined === 'yes' ? 'good' : '');
+      // (EV rooms: plainly whether it is in the room asked for (the last Open from here) and lined up there; NOT in red when not)
+      const ra = gone ? '' : r.roomAsked;
+      if (ra && r.room === ra) {
+        const lw = LINED[r.lined] || r.lined || '', ok = r.lined === 'yes' && r.roomConn === 'connected';
+        const sub = (r.roomConn && r.roomConn !== 'connected' ? r.roomConn + ', ' : '') + lw;
+        put(c.room, ra, sub, ok ? 'good' : /^(NO|LOST)/.test(sub) ? 'bad' : 'warn', 'In room ' + ra + ', as asked (' + (r.roomConn || '?') + '). ' + (LINEDTIP[r.lined] || ''));
+      } else if (ra) {
+        const why = r.bench ? 'bench mode holds it back' : !r.app ? (r.page ? 'not this app\'s page' : 'no page') : r.room ? 'in ' + r.room : r.roomEnd === 'no room' ? 'no such room' : 'in no room';
+        put(c.room, 'NOT in ' + ra, why, 'bad', 'Room ' + ra + ' was asked for, from here: it is not in it (' + (r.roomEnd === 'no room' && !r.room ? 'its relay has no such room' : why) + ').' + (r.roomEnd === 'no room' ? ' A room must be started first, on one device.' : ''));
+      } else put(c.room, r.room || '', r.room ? (r.roomConn && r.roomConn !== 'connected' ? r.roomConn + ', ' : '') + (LINED[r.lined] || r.lined || '') : '', r.room && r.lined === 'yes' ? 'good' : '',
+        r.room ? 'In room ' + r.room + ' (' + (r.roomConn || '?') + '). ' + (LINEDTIP[r.lined] || '') : '');
       const ht = r.heat, hw = ht && ht.status != null ? HEAT[ht.status] || '' : '';
       put(c.heat, ht ? ht.c + ' \u00b0C' + (r.hot && !hw ? ' hot' : '') : '', hw, r.hot ? 'warn' : '', ht ? ht.c + ' \u00b0C' + (ht.status != null ? ', Android thermal status ' + ht.status + (hw ? ' (' + hw + ')' : '') : '') : '');
       // (EV look, point 10: a narrow cell: held, from here or by bench mode off, since when; the rest in its tooltip)

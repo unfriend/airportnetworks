@@ -4541,10 +4541,10 @@ another (wwiznet's address is not known yet: the console takes a typed one). Too
 `docs/event-runbook.md`, "The headsets from the laptop"; the owner's five-minute check: `docs/event-fleet-check.md`.
 **Untested on any real headset when written**: every step below is tested against the stand-in adb, the stand-in scrcpy
 and stand-in pages only (`tools/bench/adb/test.mjs`, rounds `fleetopen`, `hold`, `setup`, `ready`, `mirror`, `console`,
-`console2`, `cfglock`). The review's fix round (42.8) changed what is marked *(review)* below.
+`console2`, `rooms`, `cfglock`, `arfind`, `tty`, `password`). The review's fix round (42.8) changed what is marked *(review)* below.
 
-**42.1 `fleet open`.** `fleet open <url> <name ...>|all [--ar] [--press '<text>'] [--fresh] [--force] [--no-awake] [--yes]
-[--stagger <s>] [--json]`, and `fleet open --bench <name ...>|all`. The address: http or https, no double quote, space,
+**42.1 `fleet open`.** `fleet open <url> <name ...>|all [--ar] [--press '<text>'] [--room <XYZ> [--defaults]] [--fresh]
+[--force] [--no-awake] [--yes] [--stagger <s>] [--json]`, and `fleet open --bench <name ...>|all`. The address: http or https, no double quote, space,
 backslash, backtick, control character or bidi control, at most 2,000 characters; a `'` or a `$`, which a real address may
 hold, is taken and reaches the page as it is (`am start` gets the address sh-quoted whole, `shq`) *(look, sec-12)*; `--press`:
 1 to 60 printable characters. Two or more headsets (or `all`) ask first on a terminal, after a line each saying what it shows now (*Open <url>
@@ -4563,7 +4563,8 @@ not take every page's load at once. Per headset (`openOn`, the console's own too
    proximity override held (`prox_close`), as the helper does at its start.
 4. Opened: `--fresh`: `am force-stop com.oculus.browser`, 1 s, `am start -a android.intent.action.VIEW -d '<url>'
    com.oculus.browser`; else in the tab shown, in place (`Page.navigate`; no `loaderId`, an address differing only after the
-   `#`: `Page.reload`), a `beforeunload` question answered yes only while this open's own navigate or reload waits on it,
+   `#`: `Page.reload`, once the page's own `location.href` reads the new address, up to 3 s: four sent at once otherwise
+   reloaded the address before, *(EV rooms)*), a `beforeunload` question answered yes only while this open's own navigate or reload waits on it,
    and said (*the page asked before being left (unsaved changes on the headset?): answered yes*) *(look, pw-8)*; one the press
    or the page itself causes, and any other box, said and never answered; a throw from adb's start (a character it cannot pass)
    is a failed open, its holds put back *(look, sec-3)*; else
@@ -4655,9 +4656,33 @@ new document through DevTools (`Page.enable` first: without it Chromium keeps th
 the review's test found in the console), and by `Runtime.evaluate` after load (a session started before that is not seen:
 the console says *none, watched since hh:mm*). It changes nothing the page does.
 
-The table after: `| name | opened | page | AR | note |`, then *Held from this computer: <names> (...)* naming every headset a
+**Rooms** *(EV rooms, the owner, 10 December 2026: "actually we should also put all headsets into a room, so lets also add
+that, or could be done by giving an url?")*: both. `--room XYZ` takes three letters, any case, upper-cased as shared.js takes
+a room's code (`roomCode`, `/^[A-Z]{3}$/`, else *A room code is three letters, A to Z (such as ABC): "XY1" is not one.*), and
+`roomAddr` puts `s=XYZ` first in the address's `#`, keeps its other words in their order (`relay=...`, `dev=on` ...) and drops
+an older `s=` or `fresh`; `--defaults` adds `fresh` (shared.js, v328: each headset's settings back to the defaults once, as it
+joins that room; not `--fresh`, which force-stops Quest Browser). Only for this app's addresses (`ourApp`: the event site,
+the test site, `--site`, `--bench-site`): another site is refused (*A room is for this app's addresses (...): <host/path> is
+another site, whose rooms these tools do not know. Nothing was opened.*), as are the bench page (bench mode holds the
+address's room back) and `--defaults` without a room. An address of this app that names `s=XYZ` itself is checked the same
+way without `--room`. Every headset ends on the same address, `#s=XYZ` (with `&relay=...` when the address names the room's
+relay), so a reload stays in the room. These tools make no room: it must exist first (started on one device, Shared, Start a
+room; a headset that kept a copy of it brings it back by itself, shared.js `revive`). After the page is up and before AR,
+up to 15 s, `EXPR_LU` (now with `end`, the room's `endWhy`, and `last`, `joins().code`): in room XYZ, said when it joined
+only then (*in room XYZ (connected)*); else, each exit 4 and nothing pressed: the relay's password asked for (*waits for the
+relay's password before it joins room XYZ: enter it once on the headset (its box may cover Enter AR)*); bench mode on (*bench
+mode holds room XYZ back*); another room (*in room ABC, not XYZ*); the relay's *no such room* (4004 on a first join:
+shared.js leaves it, `endWhy` *no room*: *there is no room XYZ on its relay (the relay said no such room; the page left it): a
+room must exist first. Start it on one device (Shared, Start a room) and use its code, then open again.*); none after 15 s,
+with its connection. The question on a terminal adds *, into room XYZ* (and *each one's settings back to the defaults as it
+joins*); the table a column *room XYZ* (*yes*, *NO*, *NO (ABC)*), then *In room XYZ: <names>. Each ends on the address
+#s=XYZ (and its relay, if one is named): a reload stays in the room.*; `--json` a row's `room`. Leaving the room: the bench
+page (`--bench`, the console's **Bench page**), or an open of an address without one. Round `rooms`: the stand-in page's
+room `NOR` is the relay's no such room, `#needpw` its password.
+
+The table after: `| name | opened | page | AR | note |` (with `--room`, `| room XYZ |` before the note), then *Held from this computer: <names> (...)* naming every headset a
 hold stands on after it, failed ones too *(review)*; `--json` the rows alone on stdout (`{ name, opened, url, title, xr,
-pressed, confirmed, hidden, held, why, code }`), every step line on stderr. The lines name an address by its host and path
+pressed, confirmed, hidden, held, prox, room, why, code }`), every step line on stderr. The lines name an address by its host and path
 only (`shortUrl`: a query or `#` may carry a room or a token) *(review)*; am's own first line stands for Node's *Command
 failed: <the whole command>*. Exit 0, 4 one not opened, loaded or entered, 3 one not
 reached, 1 the address or `adb.json`. `fleet reopen <name> <room link>` is now `openOn` with `--fresh`, `--ar`, `--force` and
@@ -4816,13 +4841,14 @@ again, since each connection's scripts end with it. A headset not reached keeps 
 awake, page, AR, room, heat and care are cleared when it stops answering (*it stopped answering (adb: ...): is it switched
 on, awake and on the same Wi-Fi as this computer?*) and when it is not found again.
 
-The API under `/c/`: `GET api/state` (`{ now, site, presets, last, every, paused, rows, log }`; a row: `{ name, model, owner,
+The API under `/c/`: `GET api/state` (`{ now, site, presets, last, every, paused, helpers, apps: this app's addresses, rows,
+log }`; a row: `{ name, model, owner,
 reached: 'wifi'|'cable'|'', why, battery: { level, charging, at }, awake, front, page: { url, short, title, tabs }, pageWhy, xr:
-'ar'|'vr'|''|'?', xrHidden, xrSince (when `?`: since when, this computer's time), room, lined, heat, hot, held, shot: { at }, busy: {
+'ar'|'vr'|''|'?', xrHidden, xrSince (when `?`: since when, this computer's time), room, lined, roomAsked, roomConn, roomEnd, app, heat, hot, held, shot: { at }, busy: {
 what, at, by }, seen }`, every reading empty while `reached` is `''`, `why` in plain words (`pageWhy`: adb's own words in
 brackets and the address and port left out, no full stop after a question) *(review)*; the log: the last 50 actions with
 their lines, `done` and `failed`, the names that did not do it *(review)*); `POST api/act` `{ sure, by: the window's 8 letters, names, what: open|enter|shot|mirror|reload|reopen|bench,
-url, ar, press, fresh }`: 202 `{ id }`, 409 `{ busy: [{ name, what, by }] }` when a named headset runs an action (nothing
+url, ar, press, fresh, room, defaults }`: 202 `{ id }`, 409 `{ busy: [{ name, what, by }] }` when a named headset runs an action (nothing
 started), 400 for a bad name, address, text or mirror of several. The actions are fleet's own: open `openOn`; enter `openOn`
 with `stay` (no address: the tab shown kept and its button pressed); reopen `openOn` `--fresh --force` at the tab's address
 (else the last opened, else `--site`), with `--ar` only when the headset shows AR now, and the bench page as `--bench` (no
@@ -4841,7 +4867,21 @@ another day's, amber over 12 hours; seen, greyed after 30 s; a headset not reach
 with why, every other reading empty, the row greyed at once, *last hh:mm:ss* *(review)*) and its buttons (Open, Enter AR,
 Screenshot, Mirror, and under *More* Reload, Reopen, Bench page, so a row stays one line at 1280 px; each with a title saying
 what it does) *(review)*; a bar for the ticked rows, its buttons off while none is ticked (*Tick a headset first*) *(review)*;
-the Open bar (presets, *Type an address*, *in AR*, *Press (button text, optional)*, *Save as preset*). A refusal (a bad
+the Open bar (presets, *Type an address*, *in AR*, *Press (button text, optional)*, *Save as preset*).
+
+*(EV rooms)* For this app's addresses (`apps` in the state: the event site, the test site, `--site`, `--bench-site`, at
+their own path) the Open bar shows **Room** (three letters) and the tick *settings back to the defaults as they join*; for
+another site or the bench page neither. The page checks the code as shared.js does (`/^[A-Z]{3}$/` after upper-casing:
+*A room is three letters, A to Z (such as ABC): nothing was opened.*) and the tick only with a room; the question says *Open
+on q3a, q3b (2 headsets), into room QRS?* and *, into room QRS (each one's settings back to the defaults as it joins)? ... The
+room must be started already (on one device: Shared, Start a room).*; the server checks again (`room` only with *open*, only
+for this app's addresses and never the bench page, `defaults` true or false and only with a room: else 400), opens
+`roomAddr`'s address and checks the room before AR as `fleet open --room` does. Each headset keeps the room asked for
+(`roomAsked`, the last Open from here; **Bench page** clears it; **Reopen** opens the page again into it, said in its
+question). The *Shared room* column says plainly: asked and in it, the code with *lined up* (green; connected and lined
+up), *lining up*, *NOT lined up*, *not in AR yet* or its connection (*LOST: reconnecting*) under it; asked and not in it,
+**NOT in XYZ** in red with why (*in ABC*, *in no room*, *no such room*, *bench mode holds it back*, *not this app's page*);
+not asked, the room it is in, as before; the tooltip in whole sentences. A refusal (a bad
 address, 409, 400) and this window's action that ended FAILED show in a red line under the bars (for 8 s before the EV look;
 now until the next action or *Dismiss*); *What was done*
 says *done* or **FAILED on <names>** (*; done on the others*) per action *(review)*. Every action asks first in the dialog

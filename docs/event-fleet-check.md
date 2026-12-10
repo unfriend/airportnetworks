@@ -83,14 +83,40 @@ Tick q3x and q2s, then the bar's **Bench page**, then **Bench page** (on one row
 *Expect:* both rows show the bench page again (the bench's own, `stories.lab.lbi-netmed.com`, even with `--site` set to the
 event site) and *Held* empties; with `fleet watch` running, its helper presses the bench page's Enter within a minute. Without
 `fleet watch` for them, `fleet prox off q3x q2s` (they sleep when put down again; a running helper holds it on purpose).
-Then Ctrl+C in the console's terminal (*Stopping: ...*).
+Keep the console open for step 7.
+
+**7. Two headsets into one room on the event site (2 minutes)**
+
+1. Start a room on the event site first: on this laptop open `https://stories.lbi-netmed.com/` in a browser, **Shared**,
+   **Start a room**, and note its three letters (say `KTV`). A room must exist before headsets are sent into it. The laptop
+   reaches rooms as the headsets do: the main site's relay password entered on both, or on neither (then peer to peer).
+2. In the console: the list beside *Open* on *This app: event site*. A **Room** box and a tick *settings back to the
+   defaults as they join* appear beside it (they do not for another site). Type `KTV` (any case), tick *settings back to
+   the defaults*, **in AR** ticked.
+3. Tick q3x and q2s, then the bar's **Open**. The question says *Open on q3x, q2s (2 headsets), into room KTV?* and *each
+   one's settings back to the defaults as it joins*: **Open**.
+
+*Expect:* within about 30 seconds both rows' *Shared room* shows **KTV**, with *lined up* in green, or *lining up* (amber:
+put the headset on and look at the floor), or *not in AR yet* under it; under *What was done* each says *pressed Enter AR*
+and *in AR, room KTV (...)*. In each headset: the app in AR, in room KTV (the menu's **Circles** tab names it), the
+settings back to the defaults (labels, cards and the rest as on a new headset); on the laptop's page both appear in the
+room. Each row's page is `stories.lbi-netmed.com/`; its whole address (the cell's tooltip) ends `#s=KTV`. Tell the
+developer if a row shows **NOT in KTV** in red: the words under it say why (*no such room*: the room was not started, or a
+typo: the red line says *a room must exist first*; *in ABC*: another room). A relay with a password that a headset has
+not had yet: its password box may cover Enter AR, and the line says *waits for the relay's password*: enter it on that
+headset once, then **Open** again.
+
+**Leave the room:** tick q3x and q2s, the bar's **Bench page**, then **Bench page**. *Expect:* both rows show the bench
+page again with *Shared room* empty (bench mode holds the address's room back), and on the laptop's page both leave the
+room. Leave the room on the laptop too (Shared, Leave). Then Ctrl+C in the console's terminal (*Stopping: ...*).
 
 **Optional: a headset on the cable (1 minute)**
 
 `fleet setup` with q2c plugged in (no `--ssid`: it stays on its Wi-Fi). *Expect:* *On the cable: Quest 2, ..., known as
 q2c*, Enter keeps the name, the day's settings said, then a table with q2c's Wi-Fi address. Unplug, Enter to finish.
 
-**What this does not check:** joining a venue's Wi-Fi from adb (`fleet setup --ssid`), wwiznet's own AR button (its address is
+**What this does not check:** a room on the laptop relay (its address is the laptop's own: start the console with
+`--site <that address>`), joining a venue's Wi-Fi from adb (`fleet setup --ssid`), wwiznet's own AR button (its address is
 not known yet), what the console's reading every 10 s and a mirror window cost a worn headset at 120 Hz (a frame-time job on
 q3x with the console running, and one while mirrored, then with the window closed, would say), and a whole day with
 visitors.

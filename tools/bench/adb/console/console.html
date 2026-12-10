@@ -36,6 +36,12 @@
       <input id="typed" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://..." aria-label="Address" hidden>
       <label class="tick"><input type="checkbox" id="inar" checked> in AR</label>
       <input id="press" type="text" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Press: button words" title="Optional: the words of the AR button to press, when the page's own is not found" aria-label="Press (button words, optional)">
+      <!-- (EV rooms: a shared room for this app's addresses only, shown when one is chosen) -->
+      <span id="roomBox" class="roombox" hidden>
+        <label for="room" class="lab">Room</label>
+        <input id="room" type="text" maxlength="3" spellcheck="false" autocomplete="off" placeholder="Room" title="Optional: a shared room's three letters. Every headset opened joins it; the room must be started already (on one device: Shared, Start a room)" aria-label="Shared room (three letters, optional)">
+        <label class="tick" title="Each headset's settings go back to the defaults once, as it joins the room"><input type="checkbox" id="defaults"> settings back to the defaults as they join</label>
+      </span>
       <button type="button" class="btn quiet" id="save">Save as preset</button>
     </section>
     <section class="bar" aria-label="The ticked headsets">

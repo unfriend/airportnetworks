@@ -17,6 +17,10 @@ body > .wrap { padding-bottom: 48px; }
 .bar select { max-width: 44ch; }
 .bar input[type=url] { min-width: 24ch; flex: 1 1 24ch; }
 .bar input[type=text] { min-width: 21ch; width: 21ch; }
+/* (EV rooms: the room's three letters, and its tick beside it) */
+.roombox { display: inline-flex; align-items: center; gap: 8px; }
+.roombox[hidden] { display: none; }
+.bar input#room { min-width: 0; width: 7ch; text-transform: uppercase; }
 .bar .btn { min-height: 44px; padding: 6px 14px; }
 .bar .tick { min-height: 44px; }
 .bar .tick input, td.pick input { width: 28px; height: 28px; }

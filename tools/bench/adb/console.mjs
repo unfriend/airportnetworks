@@ -25,7 +25,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
-  holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean, proxLine } from './fleet.mjs';
+  holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean, proxLine,
+  MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr } from './fleet.mjs';
 import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
@@ -135,7 +136,7 @@ const log = [];
 const appUrl = (u) => ourApp(u);
 function hOf(name) {
   let h = H.get(name);
-  if (!h) { h = { name, d: null, why: 'not looked for yet', looked: 0, fw: fwdScope(), cdp: null, cdpId: '', tabIds: '', tabId: '', page: null, pageWhy: '', xr: '', xrHidden: false, late: null, lu: null, bat: null, awake: '', care: null, careAt: 0, frontAt: 0, shot: null, busy: null, seen: 0, press: null }; H.set(name, h); }
+  if (!h) { h = { name, d: null, why: 'not looked for yet', looked: 0, fw: fwdScope(), cdp: null, cdpId: '', tabIds: '', tabId: '', page: null, pageWhy: '', xr: '', xrHidden: false, late: null, lu: null, bat: null, awake: '', care: null, careAt: 0, frontAt: 0, shot: null, busy: null, seen: 0, press: null, roomAsked: '' }; H.set(name, h); }
   return h;
 }
 function closeCdp(h) { if (h.cdp) { try { h.cdp.close(); } catch {} } h.cdp = null; h.cdpId = ''; }
@@ -221,6 +222,9 @@ function rowOf(h, fl, holds) {
     // (EV look, console-lockdown sec-11: AR on another site is read from a record the page itself can write: shown as its claim)
     xrClaim: on && !!h.page && !x && (h.xr === 'ar' || h.xr === 'vr'),
     room: x && x.code ? w.room : '', lined: x && x.code ? w.lined : '', bench: x && x.bench ? x.bench : '',
+    // (EV rooms: the room the last Open or Reopen from here asked for, beside the one the page is in, its connection, and the
+    // relay's word when it had no such room; app: this app's page, read)
+    roomAsked: h.roomAsked || '', roomConn: x && x.code ? w.conn : '', roomEnd: x && !x.code ? String(x.end || '') : '', app: !!x,
     heat: top != null ? { c: Math.round(top), status: Number.isInteger(c.heat.status) ? c.heat.status : null } : null, hot: heatHot(c.heat),
     held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WHAT[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
 }
@@ -230,6 +234,8 @@ function state() {
   try { holds = holdsNow(fl); } catch {}
   for (const n of Object.keys(fl)) hOf(n);
   return { now: Date.now(), site: F.site, presets: presetsAll(), last: cRead().last, every: F.every, paused, helpers: HELPERS.lines,
+    // (EV rooms: this app's addresses, where the Open bar offers a room)
+    apps: [...new Set([MAIN_SITE, LAB_SITE, F.site, F.benchSite])],
     rows: [...H.values()].filter((h) => fl[h.name]).map((h) => rowOf(h, fl, holds)),
     log: log.map((e) => ({ id: e.id, at: e.at, by: e.by, names: e.names, what: WHAT[e.what], lines: e.lines, done: e.done || 0, failed: e.failed || [] })) };
 }
@@ -241,10 +247,12 @@ const pathOf = (u) => { try { const x = new URL(u); return x.origin + x.pathname
 // the bench page; the page's confirmation says the same per headset, from the row it shows). The bench page is told by its own
 // word, the line-up's bench phase (EV look, hold-lock hold-3: the app rewrites its # as it runs, so a live bench page's address
 // almost never says bench=on), else by its address; it is reopened at the bench address, held by no one
+// (EV rooms: into the room its last Open from here asked for, on this app's page, whatever room the page shows now)
 export function reopenOf(h) {
   const u = h.page && /^https?:/.test(h.page.url) ? h.page.url : cRead().last || F.site;
   const bench = !!(h.lu && h.lu.bench && ourApp(u)) || isBenchAddr(u);
-  return { url: bench ? benchAddr(F.benchSite) : u, ar: !bench && h.xr === 'ar', bench, press: !bench && h.press && h.press.at === pathOf(u) ? h.press.text : null };
+  const room = !bench && h.roomAsked && ourApp(u) ? h.roomAsked : '';
+  return { url: bench ? benchAddr(F.benchSite) : room ? roomAddr(u, room) : u, ar: !bench && h.xr === 'ar', bench, room, press: !bench && h.press && h.press.at === pathOf(u) ? h.press.text : null };
 }
 // (EV look, hold-lock hold-1 and owners-day ow-10: a bench helper started before these tools were updated knows no hold set
 // from here, and may open its bench page over a page opened from the console: looked for at the start and every minute, each
@@ -273,14 +281,14 @@ async function doOne(h, b, e) {
   try {
     // (EV look, owners-day ow-3: the button named in Press, kept for this page's address, so a Reopen in AR presses it again)
     const kept = (row) => { if (!row.code && b.press && row.pressed) h.press = { at: pathOf(row.url), text: b.press }; if (row.prox) e.prox.push(n); return !row.code; };
-    if (b.what === 'open') return kept(await openOn(it, Object.assign(o, { url: b.url, ar: !!b.ar, press: b.press || null, fresh: !!b.fresh })));
+    if (b.what === 'open') { h.roomAsked = b.room || ''; return kept(await openOn(it, Object.assign(o, { url: b.go || b.url, ar: !!b.ar, press: b.press || null, fresh: !!b.fresh, room: b.room || '' }))); }
     if (b.what === 'enter') return kept(await openOn(it, Object.assign(o, { stay: true, ar: true, press: b.press || null })));
-    if (b.what === 'bench') return !(await openOn(it, Object.assign(o, { url: benchAddr(F.benchSite), bench: true }))).code;
+    if (b.what === 'bench') { h.roomAsked = ''; return !(await openOn(it, Object.assign(o, { url: benchAddr(F.benchSite), bench: true }))).code; }
     if (b.what === 'reopen') {
-      const ro = reopenOf(h);
-      try { checkUrl(ro.url); } catch (x) { line(n + ': not reopened: ' + x.message); return false; }
-      line(n + ': reopened ' + (ro.bench ? 'as the bench page' : ro.ar ? 'in AR (it was in AR)' + (ro.press ? ', pressing "' + ro.press + '" as its last open did' : '') : 'in 2D (it was not seen in AR)') + '.');
-      const row = await openOn(it, Object.assign(o, { url: ro.url, ar: ro.ar, bench: ro.bench, press: ro.press, fresh: true, force: true }));
+      let ro;
+      try { ro = reopenOf(h); checkUrl(ro.url); } catch (x) { line(n + ': not reopened: ' + x.message); return false; }
+      line(n + ': reopened ' + (ro.bench ? 'as the bench page' : ro.ar ? 'in AR (it was in AR)' + (ro.press ? ', pressing "' + ro.press + '" as its last open did' : '') : 'in 2D (it was not seen in AR)') + (ro.room ? ', into room ' + ro.room : '') + '.');
+      const row = await openOn(it, Object.assign(o, { url: ro.url, ar: ro.ar, bench: ro.bench, press: ro.press, fresh: true, force: true, room: ro.room }));
       if (row.prox && !ro.bench) e.prox.push(n);
       return !row.code;
     }
@@ -320,6 +328,18 @@ export function actStart(b, by) {
   if (b.what === 'mirror' && names.length > 1) return [400, { error: 'Mirror takes one headset at a time.' }];
   try {
     if (b.what === 'open') { if (typeof b.url !== 'string') throw new Fail('Give an address.'); checkUrl(b.url); }
+    // (EV rooms: a room, three letters as shared.js takes them, and the defaults as each joins, only with Open and only for this
+    // app's addresses; an address naming s=XYZ itself is checked as that room)
+    const rm = b.room == null || b.room === '' ? '' : b.room, df = b.defaults == null ? false : b.defaults;
+    if (typeof df !== 'boolean') throw new Fail('defaults is true or false.');
+    if ((rm || df) && b.what !== 'open') throw new Fail('A room goes with Open.');
+    b.room = ''; b.defaults = false; b.go = b.url;
+    if (b.what === 'open' && (rm || df)) {
+      if (isBenchAddr(b.url)) throw new Fail('A room is not for the bench page: bench mode holds the address\'s room back. Nothing was opened.');
+      b.room = rm ? roomCode(typeof rm === 'string' ? rm : '') : roomOfAddr(b.url);
+      if (!b.room) throw new Fail('Settings back to the defaults goes with a room: type its three letters.');
+      b.defaults = df; b.go = roomAddr(b.url, b.room, df);
+    } else if (b.what === 'open' && !isBenchAddr(b.url)) b.room = roomOfAddr(b.url);
     if (b.press != null && b.press !== '') { if (typeof b.press !== 'string') throw new Fail('--press is text.'); const w = pressWhy(b.press); if (w) throw new Fail(w); } else b.press = null;
   } catch (e) { return [400, { error: e.message }]; }
   const busy = names.map((n) => hOf(n)).filter((h) => h.busy);
@@ -328,7 +348,7 @@ export function actStart(b, by) {
   log.unshift(e); log.splice(50);
   if (b.what === 'open') { const c = cRead(); c.last = b.url; cWrite(c); }
   for (const n of names) hOf(n).busy = { what: b.what, at: e.at, by, id: e.id };
-  say(WHAT[b.what] + (b.url ? ' ' + shortUrl(b.url) : '') + (b.ar ? ' in AR' : '') + ' on ' + names.join(', ') + ' (from the console).');
+  say(WHAT[b.what] + (b.url ? ' ' + shortUrl(b.url) : '') + (b.ar ? ' in AR' : '') + (b.room ? ', into room ' + b.room + (b.defaults ? ' (settings back to the defaults as each joins)' : '') : '') + ' on ' + names.join(', ') + ' (from the console).');
   const gap = ['open', 'reopen', 'bench', 'enter'].includes(b.what) ? 2000 : 0;   // (one after another, as fleet open's --stagger)
   (async () => {
     await Promise.all(names.map(async (n, i) => {

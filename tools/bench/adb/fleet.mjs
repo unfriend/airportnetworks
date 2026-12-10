@@ -74,14 +74,18 @@ Several headsets at once, each by a name (a letter, then up to 15 letters, digit
                                After an update of these tools, stop it (Ctrl+C) and start it again: a helper started before
                                knows no hold set from this computer (fleet open says when it sees one)
 At an event (EV, SPEC 42):
-  open <url> <name ...>|all [--ar] [--press '<text>'] [--fresh] [--force] [--no-awake] [--yes] [--stagger <s>] [--json]
+  open <url> <name ...>|all [--ar] [--press '<text>'] [--room <XYZ> [--defaults]] [--fresh] [--force] [--no-awake] [--yes]
+       [--stagger <s>] [--json]
                                the address on each named headset, in the tab it shows (else a new one; --fresh: Quest
                                Browser force-stopped first), the page waited for; --ar: then its AR started by a real press
                                (this app's Enter AR; else a button saying Enter AR, Start AR, View in AR, AR, mixed reality
                                or passthrough, never a link; --press '<text>' names the button instead) and the session
                                seen. Held against the bench helpers (they open no bench page over it and press nothing)
                                until open --bench. Two or more headsets ask first (--yes in a script), one after another
-                               (--stagger, default 2 s); a bench page running a job is left alone unless --force
+                               (--stagger, default 2 s); a bench page running a job is left alone unless --force.
+                               --room XYZ (this app's addresses only): #s=XYZ added (the address's other # words kept),
+                               each headset into room XYZ, checked before AR (the room must exist first); --defaults:
+                               &fresh too, each headset's settings back to the defaults as it joins
   open --bench <name ...>|all  the bench address again (of --bench-site, the test site by default; never --site), the hold
                                ended (the helper presses its Enter)
   prox on|off [<name ...>|all] the proximity override held (never sleeps unworn) or given back (the end of the day)
@@ -110,7 +114,7 @@ entered (open, reopen), 5 a preflight problem left (after --fix: one it cannot s
 export const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', siteGiven: false, benchSite: 'https://stories.lab.lbi-netmed.com/', adb: 'adb', serial: '', port: 5555, portGiven: false, connect: '', out: '', json: false, fix: false, ssid: null, relay: '', pass: [],
   // (EV, SPEC 42) open, setup, ready, console, mirror
   ar: false, press: null, fresh: false, force: false, noAwake: false, bench: false, yes: false, stagger: 2, security: 'wpa2', name: '', noFix: false, pwFile: '',
-  every: 10, light: false, presets: [], scrcpy: '', eye: 'left', angle: null };
+  every: 10, light: false, presets: [], scrcpy: '', eye: 'left', angle: null, room: '', defaults: false };
 
 function parse(argv) {
   const a = argv.slice();
@@ -133,6 +137,8 @@ function parse(argv) {
     else if (x === '--ar') F.ar = true;
     else if (x === '--press') F.press = val(x);
     else if (x === '--fresh') F.fresh = true;
+    else if (x === '--room') F.room = roomCode(val(x));
+    else if (x === '--defaults') F.defaults = true;
     else if (x === '--force') F.force = true;
     else if (x === '--bench') F.bench = true;
     else if (x === '--yes' || x === '-y') F.yes = true;
@@ -463,6 +469,7 @@ export const EXPR_LU = "(() => { const H = " + HOST_JS + "; if (!H) return null;
   "return { rel: g(() => 'networks-v' + H.shell.n, ''), hs: B && typeof B.hs === 'string' ? B.hs : '', bench: B && B.on ? String(B.phase || '') : '', " +
   "xr: H.session ? (/ar/i.test(H.mode || '') && !/vr/i.test(H.mode || '') ? 'ar' : 'vr') : '', story: String(H.curKey || ''), " +
   "code: C ? String(g(() => C.code, '') || '') : '', status: C ? String(g(() => C.status, '') || '') : '', via: C ? String(g(() => C.via, '') || '') : '', who: C ? String(g(() => C.name, '') || '') : '', " +
+  "end: C ? String(g(() => C.endWhy, '') || '') : '', last: C ? String(g(() => C.joins().code, '') || '') : '', " +
   "room: R ? { state: String(g(() => R.state, '') || ''), aligned: !!g(() => R.aligned, false), src: String(g(() => R.src, '') || '') } : null, " +
   "lu: L ? { k: L.k, h: L.h, w: L.w, c: L.c, text: L.text } : null, out: S && S.lu ? S.lu : null, lined: G && Array.isArray(G.lined) ? G.lined : null }; })()";
 // Re-align now (the menu's Re-align, HOST.room.realignNow): acts at once, without asking the wearer
@@ -1007,6 +1014,25 @@ export function checkUrl(s, what = 'The address', notA = 'Not an address: ') {
 // --press's words: 1 to 60 printable characters
 export const pressWhy = (t) => (typeof t !== 'string' || !t.trim() || t.length > 60 || /[\x00-\x1f\x7f]/.test(t) ? "--press takes the button's words, 1 to 60 printable characters, such as --press 'View in AR'." : '');
 export const benchAddr = (site) => site + '#dev=on&bench=on';
+// (EV rooms, the owner: "actually we should also put all headsets into a room") a room code as shared.js takes one: three
+// letters, any case, upper-cased
+export function roomCode(v) {
+  const c = String(v == null ? '' : v).trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(c)) throw new Fail('A room code is three letters, A to Z (such as ABC): ' + JSON.stringify(clean(String(v == null ? '' : v)).slice(0, 20)) + ' is not one.');
+  return c;
+}
+// the room an address of this app names in its # (s=XYZ), or ''
+export const roomOfAddr = (s) => { try { const m = /(?:^|[#&])s=([A-Za-z]{3})(?:&|$)/.exec(new URL(s).hash); return m && ourApp(s) ? m[1].toUpperCase() : ''; } catch { return ''; } };
+// This app's address into room code: s=XYZ first in its #, the other words kept in their order (relay=..., dev=on ...), an
+// older s= or fresh dropped; defaults: fresh last (shared.js: each headset's settings back to the defaults as it joins that
+// room, once). Refused for another site (its rooms are not this app's) and for the bench page (bench mode holds the room back)
+export function roomAddr(url, code, defaults = false) {
+  const sites = [...new Set([MAIN_SITE, LAB_SITE, F.site, F.benchSite])].map(shortUrl).join(', ');
+  if (!ourApp(url)) throw new Fail('A room is for this app\'s addresses (' + sites + '): ' + shortUrl(url) + ' is another site, whose rooms these tools do not know. Nothing was opened.');
+  if (isBenchAddr(url)) throw new Fail('A room is not for the bench page: bench mode holds the address\'s room back. Nothing was opened.');
+  const u = new URL(url), words = u.hash.replace(/^#/, '').split('&').filter((w) => w && !/^(s|fresh)(=|$)/.test(w));
+  return u.origin + u.pathname + u.search + '#' + ['s=' + roomCode(code)].concat(words, defaults ? ['fresh'] : []).join('&');
+}
 // this app's two sites (the event's, where bench mode never runs, and the test site, the bench's)
 export const MAIN_SITE = 'https://stories.lbi-netmed.com/', LAB_SITE = 'https://stories.lab.lbi-netmed.com/';
 const sitePath = (s) => { try { const u = new URL(s); return u.origin + u.pathname; } catch { return ''; } };
@@ -1076,7 +1102,7 @@ const coveredWhy = (text, by, when, n) => (/^div#benchBar\b/.test(String(by))
 export async function openOn(it, o) {
   const run = runOf(it.d), n = it.name, fw = o.fw || FW;
   const step = o.say || ((m) => (F.json ? warn : say)(n + ': ' + m)), bad = o.warn || ((m) => warn(n + ': ' + m));   // (--json: stdout holds the JSON alone)
-  const row = { name: n, opened: '', url: o.url || '', title: '', xr: '', pressed: null, confirmed: false, hidden: false, held: false, prox: false, why: '', code: 0 };
+  const row = { name: n, opened: '', url: o.url || '', title: '', xr: '', pressed: null, confirmed: false, hidden: false, held: false, prox: false, room: '', why: '', code: 0 };
   let before = null, holdAt = null;
   const fail = (why, code = 4) => {
     if (row.held && !row.opened && code !== 0) { try { holdBack(it, before, holdAt); row.held = false; } catch (e) { bad(e.message); } }
@@ -1157,8 +1183,12 @@ export async function openOn(it, o) {
         leaving = true;
         const nv = await cdp.send('Page.navigate', { url: o.url }, 15000).catch((e) => ({ errorText: e.message }));
         if (nv.errorText) { leaving = false; row.opened = 'in place'; return fail('the address did not load (' + nv.errorText + '): ' + LOAD_WHY(nv.errorText) + '.'); }
-        // (no loader: a move within the page, the address differing only after the #, which this app never reads: reloaded, v239)
-        if (!nv.loaderId) await cdp.send('Page.reload', {}, 15000).catch(() => {});
+        // (no loader: a move within the page, the address differing only after the #, which this app never reads: reloaded, v239;
+        // once the page's own address is the new one, so the reload loads it and not the one before: EV rooms, four at once)
+        if (!nv.loaderId) {
+          for (let i = 0; i < 20; i++) { if ((await evalOn(cdp, 'location.href', 2000).catch(() => ({}))).v === o.url) break; await sleep(150); }
+          await cdp.send('Page.reload', {}, 15000).catch(() => {});
+        }
         leaving = false;
         row.opened = 'in place';
         step('opened ' + shortUrl(o.url) + ' in the tab it showed (' + shortUrl(shown.page.url) + ')' + (shown.tabs > 1 ? '; ' + (shown.tabs - 1) + ' other tab' + (shown.tabs > 2 ? 's' : '') + ' left open' : '') + '.');
@@ -1201,6 +1231,22 @@ export async function openOn(it, o) {
     if (x) step('the page is up (' + [x.code ? 'room ' + x.code : 'no room yet', x.rel].filter(Boolean).join(', ') + ').');
     else step('the page is up (' + quoted(doc.title || shortUrl(doc.url)) + ').');
     if (x && x.status === 'auth') bad("waits for the relay's password: enter it once on the headset.");
+    // (EV rooms) the room asked for, checked before AR (up to 15 s: the page joins it as it boots): in it, said; the relay's
+    // word that there is no such room (4004: the page leaves it, shared.js), its password, bench mode, another room or none:
+    // said, nothing pressed
+    if (o.room && doc.app) {
+      const want = o.room, rend = Date.now() + 15000;
+      let y = x;
+      const settled = (v) => v && (v.code === want || v.status === 'auth' || v.bench || (v.code && v.code !== want) || (!v.code && v.end === 'no room'));
+      while (Date.now() < rend && !settled(y)) { await sleep(700); y = (await evalOn(cdp, EXPR_LU).catch(() => ({}))).v || null; }
+      row.room = y && y.code ? y.code : '';
+      if (y && y.code === want && y.status !== 'auth') { if (!x || x.code !== want) step('in room ' + want + ' (' + luWords(y).conn + ').'); }
+      else if (y && y.status === 'auth') return fail("waits for the relay's password before it joins room " + want + ': enter it once on the headset (its box may cover Enter AR): nothing pressed.');
+      else if (y && y.bench) return fail('bench mode holds room ' + want + ' back (bench mode ' + y.bench + '): nothing pressed. Open the app again from this computer.');
+      else if (y && y.code) return fail('in room ' + y.code + ', not ' + want + ': nothing pressed. Look (fleet shot ' + n + ').');
+      else if (y && y.end === 'no room') return fail('there is no room ' + want + ' on its relay (the relay said no such room; the page left it): a room must exist first. Start it on one device (Shared, Start a room) and use its code, then open again. Nothing pressed.');
+      else return fail('not in room ' + want + ' after 15 s (' + (y ? (y.status ? CONN[y.status] || y.status : 'no room joined') : 'the page did not say') + '): nothing pressed. Look (fleet shot ' + n + ').');
+    }
     if (!o.ar) return row;
     // 6. AR: (a) already in a session?
     const hk = (await evalOn(cdp, EXPR_XRHOOK).catch(() => ({}))).v || '';
@@ -1348,10 +1394,18 @@ const ask = (q) => new Promise((res) => { const rl = createInterface({ input: pr
 async function cmdOpen() {
   const fl = fleetCfg();
   let url = F.bench ? '' : F.args[0] || '', rest = F.bench ? F.args : F.args.slice(1);
-  if (!F.bench && !url) throw new Fail("Usage: fleet open <url> <name ...>|all [--ar] [--press '<text>'] [--fresh] [--force] [--yes], or fleet open --bench <name ...>|all.");
+  if (!F.bench && !url) throw new Fail("Usage: fleet open <url> <name ...>|all [--ar] [--press '<text>'] [--room <XYZ> [--defaults]] [--fresh] [--force] [--yes], or fleet open --bench <name ...>|all.");
   if (!F.bench && !/^[a-z]+:/i.test(url) && fl[url.toLowerCase()]) throw new Fail('Give the address first: fleet open <url> ' + F.args.join(' ') + ' (or fleet open --bench ' + F.args.join(' ') + ').');
   if (url) checkUrl(url);
   const bench = F.bench || isBenchAddr(url);
+  // (EV rooms: --room XYZ into this app's address, --defaults its &fresh; an address of this app naming s=XYZ is checked too)
+  let room = '';
+  if (F.room || F.defaults) {
+    if (bench) throw new Fail('--room and --defaults are not for the bench page: bench mode holds the address\'s room back. Nothing was opened.');
+    room = F.room || roomOfAddr(url);
+    if (!room) throw new Fail('--defaults goes with a room: --room XYZ (each headset\'s settings back to the defaults as it joins). Nothing was opened.');
+    url = roomAddr(url, room, F.defaults);
+  } else if (!bench) room = roomOfAddr(url);
   if (bench) url = benchAddr(F.benchSite);
   if (F.press != null) { const w = pressWhy(F.press); if (w) throw new Fail(w); if (bench) throw new Fail('--press is not for the bench page: --bench --ar presses its Enter.'); F.ar = true; }
   const names = namesOf(rest, fl, { none: 'refuse', owner: 'skip' }), many = names.length > 1 || rest.includes('all');
@@ -1365,13 +1419,13 @@ async function cmdOpen() {
   if (many && !F.yes && ok.length) {
     const now = await Promise.all(ok.map(async (it) => { const s = await shownTab(runOf(it.d), F.site); return it.name + ': shows ' + (s.page ? shortUrl(s.page.url) + (s.page.title ? ' ' + quoted(s.page.title) : '') : s.why); }));
     (F.json ? console.error : console.log)(now.join('\n'));
-    const a = await ask('Open ' + url + (F.ar ? ' in AR' : '') + ' on ' + ok.map((it) => it.name).join(', ') + '? Whatever they show now is replaced [y/N] ');
+    const a = await ask('Open ' + url + (F.ar ? ' in AR' : '') + (room ? ', into room ' + room + (F.defaults ? ' (each one\'s settings back to the defaults as it joins)' : '') : '') + ' on ' + ok.map((it) => it.name).join(', ') + '? Whatever they show now is replaced [y/N] ');
     if (!/^y(es)?$/i.test(String(a).trim())) { await unforward(); say('Nothing was opened.'); return 1; }
   }
   // (one after another, --stagger apart, so a heavy page does not load on every headset in the same second)
   const rows = await Promise.all(ok.map(async (it, i) => {
     if (i && F.stagger) await sleep(i * F.stagger * 1000);
-    return openOn(it, { url, ar: F.ar, press: F.press, bench, fresh: F.fresh, force: F.force, awake: !F.noAwake, site: F.site });
+    return openOn(it, { url, ar: F.ar, press: F.press, bench, fresh: F.fresh, force: F.force, awake: !F.noAwake, site: F.site, room });
   }));
   await unforward();
   if (bench && H.list) for (const it of ok) if (!helperFor(H.list, it) && !F.ar) (F.json ? warn : say)(it.name + ': no helper runs for it: the bench page waits for Enter (fleet watch, or add --ar).');
@@ -1379,8 +1433,9 @@ async function cmdOpen() {
   rows.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
   if (F.json) console.log(JSON.stringify(rows, null, 2));
   else {
-    console.log(table(['name', 'opened', 'page', 'AR', 'note'], rows.map((r) => [r.name, r.opened || 'NO', r.code === 3 ? '' : shortUrl(r.url) + (r.title ? ' ' + quoted(r.title) : ''),
-      !F.ar ? '' : r.xr === 'ar' ? (r.hidden ? 'hidden' : r.confirmed ? 'yes' : 'yes (not seen)') : r.xr === 'vr' ? 'VR' : 'NO', r.why])));
+    console.log(table(['name', 'opened', 'page', 'AR'].concat(room ? ['room ' + room] : [], ['note']), rows.map((r) => [r.name, r.opened || 'NO', r.code === 3 ? '' : shortUrl(r.url) + (r.title ? ' ' + quoted(r.title) : ''),
+      !F.ar ? '' : r.xr === 'ar' ? (r.hidden ? 'hidden' : r.confirmed ? 'yes' : 'yes (not seen)') : r.xr === 'vr' ? 'VR' : 'NO'].concat(room ? [r.room === room ? 'yes' : r.room ? 'NO (' + r.room + ')' : 'NO'] : [], [r.why]))));
+    if (room && rows.some((r) => r.room === room)) console.log('In room ' + room + ': ' + rows.filter((r) => r.room === room).map((r) => r.name).join(', ') + '. Each ends on the address #s=' + room + ' (and its relay, if one is named): a reload stays in the room.');
     // (EV review: whenever a hold stands after it, a failed open too; one that failed before anything opened put it back)
     const held = rows.filter((r) => r.held).map((r) => r.name);
     if (!bench && held.length) console.log('Held from this computer: ' + held.join(', ') + ' (no bench helper opens its page over ' + (held.length > 1 ? 'these' : 'it') + ' or presses anything, until fleet open --bench <name>).');
