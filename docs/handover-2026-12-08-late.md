@@ -840,3 +840,11 @@ recommended answer: the full split, the guard hook after a trial, `docs/now.md` 
 old dated pages frozen where they are. Written as plan row RP. It starts once the saved-hold fix (`wf_6a823ebc-be3`) is in
 and pushed, one step at a time, each its own commit, checked and pushed. Until the paperwork step lands, this page and the
 plan page go on as before.
+
+**09:45 (10 December).** The owner: after the guard hook (plan row RP, step 1), the rest of RP waits until after the event
+on 14 December; then one discussion about the docs as a whole, three.js (row TJ) and improvements of this kind; until then
+we work with the current state for the event. Running now: the saved-hold fix (`wf_6a823ebc-be3`), the guard hook in
+log-only mode (`wf_6efc72ee-22e`), and, on the owner's ask ("could not find the new things and the one that i should check
+out, can you add these to the experiments?"), Draw lab (the Hidden balls scene) and six example stories from the new
+starters (network, cell, proteins, body, zoom, data) put in the Experiments list (`wf_b6399544-b8b`, worktree
+`starters`, branch `starters-shown`; a package change, merged into `dev` once checked).
