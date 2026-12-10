@@ -277,6 +277,30 @@ async function overviewRound() {
   const j0 = await ended(r0), rep0 = ((j0.result || {}).steps || [])[0] || {};
   const u0 = rep0.out && rep0.out.until;
   ok(j0.state === 'done' && u0 > Date.now() + 11 * 3600e3 && rep0.out && 'depth' in rep0.out, 'the report says until (twelve hours on) and depth (' + JSON.stringify(rep0.out && { until: u0, depth: rep0.out.depth }) + ')');
+  // (depth's four states from a stand-in HOST.occlusion whose only member is state(): what is read is recorded, so a call of
+  // anything else (a start, a pause) shows; the real module put back afterwards)
+  const dz = await O.p.evaluate(() => {
+    const real = HOST.occlusion, used = [], out = {};
+    const shapes = {
+      noar: { session: false, ar: false, depth: null },
+      vr: { session: true, ar: false, depth: { enabled: true, frames: 9, valid: 9 } },
+      granted: { session: true, ar: true, depth: { enabled: true, frames: 50, valid: 7 }, lastDepthAt: performance.now() - 400 },
+      less: { session: true, ar: true, depth: { enabled: false, why: 'not asked for: AR asks for less' } },
+      none: { session: true, ar: true, depth: { enabled: false, why: 'not given by the browser' } },
+    };
+    try {
+      for (const [k, st] of Object.entries(shapes)) {
+        HOST.occlusion = new Proxy({ state: () => JSON.parse(JSON.stringify(st)) }, { get(t, p) { used.push(String(p)); return t[p]; } });
+        out[k] = HOST.bench.depth();
+      }
+      HOST.occlusion = null; out.gone = HOST.bench.depth();
+    } finally { HOST.occlusion = real; }
+    return { out, used: [...new Set(used)] };
+  });
+  const D = dz.out;
+  ok(D.noar.s === 'noar' && D.vr.s === 'noar' && D.granted.s === 'granted' && D.granted.n === 7 && D.granted.ago >= 300 && D.granted.ago < 5000 && D.less.s === 'less' && D.none.s === 'none' && D.gone === null,
+    'depth\'s four states: noar (no session, or VR), granted (n the valid depth frames, ago in ms), less, none; null with no occlusion (' + JSON.stringify(D) + ')');
+  ok(dz.used.every(k => k === 'state'), 'depth only reads HOST.occlusion.state(): nothing started or paused (' + dz.used.join(', ') + ')');
   await sleep(1200);
   const pr = await ov('Renew', 'renew');
   const jr = pr.status === 201 ? await ended(pr.json.id) : {}, rr = ((jr.result || {}).steps || [])[0] || {};

@@ -1914,8 +1914,9 @@ const APP_FILES = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', '
 const LOGBOOK_HEAD = { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'" +
   (R2C ? ' ' + R2C.protocol + '//' + R2C.host : '') + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'X-Frame-Options': 'DENY' };
 // the headset overview's page (HO, tools/bench/SPEC.md 41.1): its own script, style and font only, pictures as blob:, connections
-// to this relay alone (the page has no meta policy of its own: it is only ever served by a relay with a bench), never framed,
-// no referrer, never indexed
+// to this relay alone, never framed, no referrer, never indexed. Served by every relay as the logbook's page is (a relay with
+// no bench answers its reads 404 and the page says so; a copy on another host has only its meta policy, which cannot say
+// frame-ancestors)
 const HEADSETS_HEAD = { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' };
 // the architecture page as this relay sends it: no script at all (the page has none), its one inline style element, its
@@ -4011,6 +4012,11 @@ async function benchApi(req, res, url) {
         // for it; queued jobs of the cloud's or the headset's own plan do not block it, it goes first)
         if (r.job.from === 'overview') {
           const all0 = await BENCH.list(), hs = r.job.hs;
+          // (a headset nobody has heard from in ten minutes is refused at once, not left to wait out its minute: a page job needs
+          // its page listed, a helper's step a helper that asks with that page's id)
+          const fresh = x => x && now - x.seen <= 600000;
+          if (r.job.to === 'adb' ? ![...BH.adb.values()].some(a => a.hs === hs && fresh(a)) : !fresh(BH.heads.get(hs)))
+            return [404, { error: `no ${r.job.to === 'adb' ? 'adb helper' : 'bench page'} with the id ${hs} has asked in the last ten minutes` }];
           const run = all0.find(x => x.state === 'running' && x.hs === hs && x.from !== 'overview');
           if (run) return [409, { error: `a job runs on this headset (${run.id}, ${String(run.label || '').slice(0, 60)}): try again when it has ended`, job: run.id }];
           const mine = all0.find(x => (x.state === 'queued' || x.state === 'running') && x.hs === hs && x.from === 'overview');
@@ -4032,7 +4038,8 @@ async function benchApi(req, res, url) {
         rec.asked = asked; rec.why = '';   // (the job's own why, an automatic plan's reason, kept apart from the state's; v240: read before the
         // record took the state's empty why, which until then left asked empty)
         await BENCH.add(rec);
-        if (rec.from === 'overview') { BH.ovAt.set(rec.hs, now); if (BH.ovAt.size > MAX_HEADS * 4) BH.ovAt.delete(BH.ovAt.keys().next().value); }
+        // (deleted first, so the Map's order is the order of the last ask and the one dropped is the longest ago)
+        if (rec.from === 'overview') { BH.ovAt.delete(rec.hs); BH.ovAt.set(rec.hs, now); if (BH.ovAt.size > MAX_HEADS * 4) BH.ovAt.delete(BH.ovAt.keys().next().value); }
         log(`bench job ${nid} queued ${rec.steps.length} steps${rec.from === 'overview' ? ' (overview)' : ''}`);
         return [201, { id: nid }];
       });

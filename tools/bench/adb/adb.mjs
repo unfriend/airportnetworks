@@ -414,6 +414,10 @@ export function batteryText(b) {
 const batteryLow = (b) => b && b.level < 20 && !b.charging && !b.full;
 const LOW = 'The battery is below 20 % and not charging: put the headset on its charger (the cable can go: node tools/bench/adb/adb.mjs wireless).';
 let BAT = null;   // the last reading, with its time
+// (HO review: a battery reading older than this is not sent to the relay as the battery: the reads failed since. The battery is
+// read once a minute even while a job runs, unlike the care's other looks: a dumpsys battery is cheap, and a measuring job's
+// statistics carry it, withBattery; tools/bench/SPEC.md 41.5)
+const BAT_STALE = 5 * 60 * 1000;
 async function readBattery() {
   const r = await adb(['shell', 'dumpsys', 'battery'], { timeout: 8000 });
   const b = r.ok ? parseBattery(r.out) : null;
@@ -2194,7 +2198,7 @@ const ADB_CMDS = {
   // ({ url, how: reloaded (the page open) or started (am start) }; HO, SPEC 41.5: refused while a job runs on the headset, since
   // the reload would end it; it ends a reopen held since bench mode was switched off from the overview)
   async open(st, job) {
-    const b = await busyWhy(job, 'bench mode is not opened again now');
+    const b = await busyWhy(job, 'bench mode is not opened again now', true);
     if (b) throw new Error(b);
     if (reopenHeld) say('The reopen held since bench mode was switched off from the overview ends: the overview (or the cloud) asked to open it.');
     reopenHeld = false;
@@ -2248,16 +2252,18 @@ async function pfBusy(job) {
 }
 // (HO, SPEC 41.5) whether another job runs on this headset, for devshot and open: '' when none, else why the step is refused.
 // This helper's own word (another job of its own beside this one, the page's job read every 2 s) and the relay's list of
-// running jobs, as pfBusy asks it; a relay that cannot say does not stop it (the job came from that relay a moment ago)
-async function busyWhy(job, what) {
+// running jobs, as pfBusy asks it. A relay that cannot say does not stop a screenshot (it only reads), but stops an open (closed:
+// the reload would end a job it could not see), as pfBusy does
+async function busyWhy(job, what, closed) {
   const busy = (id) => 'a job runs on this headset' + (id ? ' (job ' + id + ')' : '') + ': ' + what + ', try again when it has ended';
   if (jobsOn > 1 || Date.now() - pageJobAt < 15000) return busy('');
   const mine = job.hs || HS;
   if (!mine || mine === 'adb') return '';
   let b = null;
   try { b = await api('/api/bench/jobs?state=running&limit=1000', { ms: 8000 }); } catch {}
-  const L = b && b.status === 200 && b.data && Array.isArray(b.data.jobs) ? b.data.jobs : [];
-  const o = L.find((x) => x && x.id !== job.id && x.hs === mine);
+  const L0 = b && b.status === 200 && b.data && Array.isArray(b.data.jobs) ? b.data.jobs : null;
+  if (!L0 && closed) return 'the relay could not say whether a job runs on this headset (' + (b ? 'it answered ' + b.status : 'no answer') + '): ' + what + ', try again';
+  const o = (L0 || []).find((x) => x && x.id !== job.id && x.hs === mine);
   return o ? busy(o.id) : '';
 }
 async function preflightStep(st, job) {
@@ -2345,7 +2351,7 @@ async function adbJobRound(wait) {
   // for a headset with no page of the site among them)
   // (SPEC 26.3: kind, so an adb job for no headset in particular reaches a helper of its device)
   // (L3: a named helper says its name, which the relay lists beside its headset; an older relay ignores it)
-  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + (O.name ? '&name=' + encodeURIComponent(O.name) : '') + careQuery(CARE, P ? true : pageOk, { bat: BAT, vol: VOL, at: careAt, own: ownMark(), dev: DEVW }) + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
+  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + (O.name ? '&name=' + encodeURIComponent(O.name) : '') + careQuery(CARE, P ? true : pageOk, { bat: BAT && Date.now() - BAT.at <= BAT_STALE ? BAT : null, vol: VOL, volAt, at: careAt, own: ownMark(), dev: DEVW }) + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
   catch (e) { relayCut(e); return 'cut'; }
   if (!relayOk(r)) return r.status === 401 || r.status === 404 ? 'no' : 'bad';
   if (r.status === 200 && r.data && r.data.job) await runAdbJob(r.data.job);
@@ -2752,6 +2758,10 @@ export function careQuery(c, pageOpen, x) {
     if (x.bat && Number.isFinite(x.bat.level)) e.push('bat=' + Math.max(0, Math.min(100, Math.round(x.bat.level))), 'chg=' + (x.bat.charging || x.bat.full ? 1 : 0));
     if (x.vol && Number.isFinite(x.vol.pct)) { e.push('vol=' + Math.max(0, Math.min(100, Math.round(x.vol.pct)))); if (typeof x.vol.muted === 'boolean') e.push('mute=' + (x.vol.muted ? 1 : 0)); }
     if (c && x.at > 0) e.push('look=' + Math.max(0, Math.min(9999, Math.round(((x.now || Date.now()) - x.at) / 1000))));
+    // (HO review: the battery's and the volume's own ages, s, since each is read on its own clock: the battery once a minute,
+    // the volume every five)
+    if (x.bat && Number.isFinite(x.bat.level) && x.bat.at > 0) e.push('blook=' + Math.max(0, Math.min(9999, Math.round(((x.now || Date.now()) - x.bat.at) / 1000))));
+    if (x.vol && Number.isFinite(x.vol.pct) && x.volAt > 0) e.push('vlook=' + Math.max(0, Math.min(9999, Math.round(((x.now || Date.now()) - x.volAt) / 1000))));
     if (x.own) e.push('own=1');
     if (x.dev) e.push('dev=' + x.dev);
   }

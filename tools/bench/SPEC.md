@@ -273,9 +273,12 @@ fp } (the index's), loaded: { <key>: fp } (HOST.fp), device, model, browser, ua 
 visibility, hz, hzList, eyeW, eyeH, fbScale, fov, battery ('87', '87+' charging), settings (perfrun's info().settings
 plus labels, cards, free, subs, walk, sharp, occlSmooth), story (HOST.curKey), mode ('story', 'explore', 'stories'),
 chapter, t, playing, phase, press, mods (HOST.mods.loaded()), errs (count since the last report), boot (R1, section 32.3:
-the ms on the headset's clock when the page was loaded), until (HO, 41.4: when bench mode switches itself off, ms; 0 while
-off), depth (HO, 41.2: `null` without `occlusion.js`, `{ s: 'noar' }` outside AR, `{ s: 'granted', n, ago }` while depth
-frames come (n frames, ago ms since the last), else `{ s: 'less' }` or `{ s: 'none' }`) }`. Built from
+the ms on the headset's clock when the page was loaded), until (HO, 41.4: when bench mode switches itself off, ms on the
+headset's clock; 0 while off), left (HO review: the ms until then as the hello was made, 0 while off), depth (HO, 41.2:
+`null` without `occlusion.js`, `{ s: 'noar' }` outside AR, `{ s: 'granted', n, ago }` while depth is on (n the depth frames
+with a valid view so far, occlusion's `valid`; ago the ms since the last depth frame, in ms, where occlusion's own log line
+says seconds), else `{ s: 'less' }` or `{ s: 'none' }`; read from `HOST.occlusion.state()` alone, which starts and pauses
+nothing) }`. Built from
 `perfrun.js`'s `info()` (exposed, section 6) and the bench's own reads.
 
 ## 6. Measuring, and borrowed settings
@@ -4058,7 +4061,8 @@ minutes).
 (HO, 10 December 2026, 41.2) Also, after those: `bat` (the battery, 0 to 100, read each minute), `chg` (1 charging or full,
 0 not), `vol` (the media volume in per cent, 0 to 100) and `mute` (1 or 0), read every five minutes (`VOL_EVERY`, never
 while a job runs, never by a `--once` helper), `look` (the last look's age in seconds, 0 to 9999, only beside the care
-numbers), `own` (`1` only: adb.json's fleet record for `--name` says `owner: true`, set by `fleet mark <name> owner`) and
+numbers), `blook` and `vlook` (the battery's and the volume's own ages in seconds, beside them; a battery reading over five
+minutes old is not sent), `own` (`1` only: adb.json's fleet record for `--name` says `owner: true`, set by `fleet mark <name> owner`) and
 `dev` (`quest-2`, `quest-3`, `quest-3s`, `quest-pro`, `other`: adb's model name, `devWord`). The relay lists `chg` and
 `mute` as true or false, `own` as true, the rest as numbers or the word; anything else is left out as before.
 
@@ -4288,39 +4292,58 @@ shows every bench headset at a glance, and a few buttons that a person can press
 the read-only page, HO2 the new readings, HO3 the actions) in one step, networks-v361.
 
 **41.1 The page.** `headsets.html`, `headsets.js`, `headsets.css` at the relay's root (the relay's `APP_FILES`, not
-`sw.js`'s `SHELL`: it is no part of the app and never cached by it). Its head line (`HEADSETS_HEAD` in `relay/server.mjs`):
+`sw.js`'s `SHELL`: it is no part of the app and never cached by it). Every relay serves it, as it serves the logbook's page;
+only one with a bench has anything to show (a relay without one answers its reads 404 and the page says so), and a copy on
+another host (GitHub Pages copies the folder) has only its meta policy. Its head line (`HEADSETS_HEAD` in `relay/server.mjs`):
 `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self';
 base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
 `X-Robots-Tag: noindex, nofollow`. The password (the owner's answers): asked on the page, kept in `sessionStorage`
 (`headsetsToken`, this tab only) unless *Remember on this device* is ticked, which writes the relay's own `relayTokens`
 entry for this origin as the app does; *Use the remembered password* takes that entry; *Forget* removes both; after 30
-minutes without a key, a pointer or a touch the tab's copy is dropped and the form shown again (*Signed out after 30 quiet
-minutes*). The password goes only in the `Authorization` header, never in an address, a log line or the page. A 401 asks
+minutes without a key, a pointer or a touch the tab's copy is dropped and the form shown again (*Signed out after 30 idle
+minutes*). The last touch is kept in the tab's `sessionStorage` (`headsetsInput`, at most every 10 s) and read back on a
+reload and when the tab is shown again, so neither starts the half hour afresh nor reads anything first. The idle sign-out is
+the tab's: a remembered password opens the overview again in a new tab on this device, until *Forget* (the form says so).
+A read still on its way when the tab signs out draws nothing and keeps no picture (a counter bumped by each sign-out). The
+password goes only in the `Authorization` header, never in an address, a log line or the page. A 401 asks
 again; a relay with no bench (404) says *This relay has no bench*. Every 5 s while the tab is visible: `GET /api/bench` and
 `GET /api/bench/jobs?state=queued,running`; every 60 s `GET /api/bench/preflight` and the last done overview Screenshot
-job of each headset (its PNG as a `blob:`). A relay restart (`cpu.up` lower) is said once.
+job of each headset (its PNG as a `blob:`); a job the page follows is asked about every 2 s, only while the tab is shown. A
+relay restart (`cpu.up` lower) is said while no headset is heard again. When the relay stops answering, every age on the
+cards counts on from the last good read, and after 30 s the cards are marked and their buttons off until it answers again.
 
-One card a headset, by the helper's name (a page joined by its `hs`, or by a helper asking as adb beside it): bench mode
-and when it ends (a warning within the hour), the session, the release (*stale shell* when the site serves a newer one),
-the battery (the page's report, else the helper's `bat`), the volume (`vol`, `mute`, else preflight's dated cell), depth
-sensing (the page's `depth`; never *yes* from the model alone; a Quest 2 reads *none (Quest 2)*), heat, Wi-Fi, free
-storage, the app in front, the proximity override, the reading's age (`care.at` plus `look`, else *age unknown*), the
-helper, the jobs queued and running. A Quest 2 card carries *not officially supported* and no warning flags (the owner, 8
-December 2026). A card not heard for ten minutes is greyed with *not heard since*, its buttons gone.
+One card a headset, by the helper's name (a page joined by its `hs`, or by a helper asking as adb beside it): bench mode in
+words (*ready for jobs*, *waiting for the headset view*, *running a job*), when it ends (the clock time on the viewer's
+clock and the time left, from the page's `left` less its hello's age, so neither device's clock matters; a warning within
+the hour), the session, the release (*an older shell* when the site serves a newer one), the battery (the page's report,
+else the helper's `bat`), the volume (`vol`, `mute`, else the day's settings with when they were checked), depth sensing
+(the page's `depth`, its `ago` in ms plus the hello's age; *unknown* when the page was last heard over 15 s ago; never
+*yes* from the model alone; a Quest 2 reads *none (Quest 2)* whatever its page says), heat, Wi-Fi, free storage, the app in
+front, whether it counts as worn, the helper, the jobs queued and running. Each row says its source and its age: *page*
+(the hello's age), *helper* (`care.at` plus `look`; the battery's own `blook` and the volume's `vlook` where sent), the
+day's settings (their time) or *relay*. A Quest 2 card carries *not officially supported* as a plain chip, and neither
+warning colours nor fault words (*weak*, *low*, *HOT*): its readings are notes (the owner, 8 December 2026). A card not
+heard for ten minutes is greyed with *not heard since*, its buttons gone. After a job is asked the card's buttons wait
+10 s (the relay's gap, 41.3), saying so.
 
 **41.2 The owner's mark and care.** `node tools/bench/adb/adb.mjs fleet mark <name> owner|none` sets or removes `owner:
 true` on that headset's fleet record in adb.json; its `watch --name <name>` then sends `own=1` (39.4) and the card says
 *The owner's headset*, and every action asks first with the owner's warning. The new readings are 39.4's `bat`, `chg`,
-`vol`, `mute`, `look`, `own`, `dev` and 5.5's `until` and `depth`.
+`vol`, `mute`, `look`, `blook`, `vlook`, `own`, `dev` and 5.5's `until`, `left` and `depth`. The relay checks the report's
+`until`, `left` (numbers) and `depth` (`s` one of `granted`, `none`, `less`, `noar`; a whole `n`, the depth frames with a
+valid view; `ago` in ms) and leaves out anything else in them (`parseHello`); the rest of a report is the page's word, shown
+by the overview as text only.
 
 **41.3 Overview jobs.** A job posted with `from: 'overview'` (`relay/bench.mjs` `overviewError`, `OVERVIEW_STEPS`): fields
 `v, label, to, need, hs, ttl, limit, from, why, steps` only; `hs` required (eight letters and digits); `ttl` 60 (the
 default), `limit` at most 120 (the default), `need` `any`; exactly one step: to the helper `devshot` (one screenshot),
-`open` or `preflight` (read only: `fix` never true), to the page `renew`, `benchoff` or `reload`. Never a script, an
+`open` or `preflight` (read only: `fix` never true, no `name`: the helper writes its own row), to the page `renew`, `benchoff` or `reload`. Never a script, an
 overlay, A/B, preflight's fixes or any other step, so a password typed on a tablet runs nothing but these. The relay
-(`relay/server.mjs`): 409 while a job runs on that headset that is not the overview's (the error names it, `job`), 409
+(`relay/server.mjs`): 404 for a headset nobody has heard from in ten minutes (a page job: no page with that `hs` listed; a
+helper's step: no helper asking with that `hs`), at once rather than after its minute; 409 while a job runs on that headset that is not the overview's (the error names it, `job`), 409
 while another overview job of that headset waits or runs (one at a time), 429 with `Retry-After` within 10 s of the last
-overview job asked for that headset (`OVERVIEW_GAP`, in memory). Queued jobs never block it, and an overview job goes
+overview job asked for that headset (`OVERVIEW_GAP`, in memory, the headset asked longest ago forgotten first once it holds
+more than four times the headsets kept). Queued jobs never block it, and an overview job goes
 first in line (order: overview, the cloud's, the automatic ones). The log says *(overview)*, never a step or the password.
 
 **41.4 Renew and off.** The page's `renew` step (`bench.js`) sets bench mode's end twelve hours from now (`HOURS`) and keeps
@@ -4329,25 +4352,39 @@ relay refuses it elsewhere, and in an automatic plan); the page posts the job's 
 with why *switched off from the overview* (kept in `B.why` while off, unlike other switch-offs) and says hello at once,
 so the next `GET /api/bench` reads phase *off*, the why and `until: 0`. Such a page asks for nothing more: `bench.mjs` does not count a page
 whose row reads phase *off* as listening, so a job without `--hs` is not refused for it while its row stays listed (up to
-ten minutes).
+ten minutes); a job with `--hs` naming such a page says *bench mode is off on <id>* and how to put it on again. The page's
+loop sends no second hello after a benchoff job's own last one.
 
 **41.5 The helper.** `devshot` and `open` are refused while a job runs on the headset: the helper's own word (another of its
-jobs, or the page ran one within 15 s) or the relay's running list for the job's `hs` (a relay that cannot answer does not
-block them): *a job runs on this headset (job <id>): no screenshot now* / *bench mode is not opened again now, try again
+jobs, or the page ran one within 15 s) or the relay's running list for the job's `hs`. A relay that cannot answer does not
+block a screenshot (it only reads) but does block an `open` (*the relay could not say whether a job runs on this headset*),
+as preflight's own check does: *a job runs on this headset (job <id>): no screenshot now* / *bench mode is not opened again now, try again
 when it has ended*. When the page reads phase *off* with why *switched off from the overview*, `watch` holds its reopen
 (the bench address opened again after two minutes without a page, `REOPEN_MS`, `BENCH_ADB_REOPEN_MS` for tests) until an
 `open` job (from the overview or the cloud) or bench mode on again by hand; the hold lives in memory only, so a helper
 started afresh opens the address at its start as before. A person who took the headset off the bench is not put back.
+Known gap, accepted: the hold is armed only when the helper's look at the page (every 2 s) reads the *off* with its why; a
+page closed or reloaded before that look, or a helper restarted while the page is gone, opens the bench page again after
+two minutes (or at once on a restart), as before HO. Press *Bench mode off* and leave the page open for a few seconds.
 
-**41.6 Tests.** `node tools/bench/test-overview.mjs [--shots <dir>]` (35 checks): a local relay with `--bench` and pretend
+The volume is read every five minutes and never while a job runs; the battery is read once a minute even during a job (a
+`dumpsys battery` is cheap, and a measuring job's statistics carry it, `withBattery`), and a reading over five minutes old
+(the reads failed since) is not sent. On an Android 10 Quest 2 the volume comes from the older `media volume` form; where
+neither form answers no volume is sent.
+
+**41.6 Tests.** `node tools/bench/test-overview.mjs [--shots <dir>]` (41 checks): a local relay with `--bench` and pretend
 pages and helpers (a Quest 3 page with its helper, a Quest 2 page with its helper, a Quest 2 helper alone, the owner's
 Quest 3 helper that goes quiet), the page in headless Chromium at 1280x800 and 820x1180: the head line, a wrong password,
 the cards and their facts, the Quest 2 unflagged, the owner's mark, a card greyed, each button's job (one step, `ttl` 60,
-`hs`), the confirmations, the relay's refusals (403, 409, 429), Remember, the 30 quiet minutes, Forget, a relay without a
-bench, the console clean, the log without the password. `node relay/test.mjs --bench`: the page's head line, care's new
-fields, every overview refusal, the order. `node tools/bench/test.mjs --only overview` (8): renew and benchoff on a real
-page. `node tools/bench/adb/test.mjs --only open,care,fleet,systrace`: refusals while a job runs, the held reopen (and the
-reopen as before), `careQuery`'s readings, `devWord`, `own=1`, `fleet mark`, no volume read during a job.
+`hs`), the confirmations, the relay's refusals (403, 409, 429), each row's source and age, the end with the time left, the
+buttons waiting 10 s after a job, a Quest 2's depth and plain numbers, a relay that stops answering (ages counting on, the
+buttons off, back when it answers), a reload after 31 idle minutes, Remember, the 30 idle minutes, Forget, a relay without
+a bench, the console clean, the log without the password. `node relay/test.mjs --bench`: the page's head line, care's new
+fields (`blook`, `vlook`), every overview refusal (a headset nobody heard from, a preflight `name`), the order. `node
+tools/bench/test.mjs --only overview` (10): renew and benchoff on a real page, depth's four states from a stand-in
+`HOST.occlusion` that is only read. `node tools/bench/adb/test.mjs --only open,care,fleet,systrace`: refusals while a job runs, the held reopen (and the
+reopen as before), `careQuery`'s readings and ages, `devWord`, `own=1`, `fleet mark`, no volume read during a job, the Android 10 volume
+form and none at all.
 
 Untested until tried: the page on a real tablet and laptop, every button against a real headset, the readings from a real
-Quest's adb.
+Quest's adb, depth in real AR on q3x and q3u, Meta's screen capture on a Quest 2, the held reopen on a real helper.

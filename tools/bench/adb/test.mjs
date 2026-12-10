@@ -22,7 +22,7 @@ import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
-import { parseMdns, mdnsHas, parseVolume, PF_REFUSED } from './fleet.mjs';
+import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead } from './fleet.mjs';
 import { makeSystrace, makeFilled } from './shim/systrace.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -1428,6 +1428,8 @@ try {
     ok(cx === cq + '&bat=87&chg=1&vol=33&mute=1&look=12&own=1&dev=quest-3' && careQuery(null, null, { bat: { level: 40, charging: false }, at: T9, dev: 'quest-2' }) === '&bat=40&chg=0&dev=quest-2' &&
       careQuery(null, null, { bat: null, vol: { pct: NaN } }) === '' && careQuery(null, null, { vol: { pct: 120 } }) === '&vol=100',
       'the overview\'s readings: battery (full counts as charging), volume and mute, the age only beside care, the mark and the device\'s word', cx);
+    const cy = careQuery(null, null, { bat: { level: 50, charging: false, at: T9 - 61000 }, vol: { pct: 20, muted: false }, volAt: T9 - 240400, now: T9 });
+    ok(cy === '&bat=50&chg=0&vol=20&mute=0&blook=61&vlook=240', 'the battery\'s and the volume\'s own ages beside them (blook, vlook)', cy);
     ok(devWord('Quest_3') === 'quest-3' && devWord('Quest 3S') === 'quest-3s' && devWord('Quest_2') === 'quest-2' && devWord('Quest Pro') === 'quest-pro' && devWord('Pixel_8') === 'other' && devWord('') === '',
       'the device\'s word from adb\'s model name', [devWord('Quest_3'), devWord('Quest 3S'), devWord('Quest_2'), devWord('Pixel_8')].join());
     ok(careFlags({ heat: h, wifi: w2, disk: { freeGB: 1.2, totalGB: 100 }, front: fs_, browser: 'com.oculus.browser' }, {}).map((x) => x.split(':')[0]).join() === 'HOT,Wi-Fi weak,storage LOW,NOT in front' &&
@@ -1542,7 +1544,7 @@ try {
     ok(await until(() => asks().some((x) => /&heat=33&soc=36&therm=1&rssi=-52&free=41\.3&front=page&prox=close&/.test(x)), 30000) && !asks().some((x) => /BenchNet|com\.|oculus/i.test(x.split(' ')[1])),
       'each ask for a job carries the care numbers and fixed words (front=page once the page is seen), never a name', asks().slice(-2).join('\n'));
     // (HO, SPEC 39.4: the battery and whether it charges, the media volume and mute (5 of 15 here), the reading's age in s and the device's word)
-    ok(asks().some((x) => /&prox=close&bat=87&chg=1&vol=33&mute=0&look=\d{1,4}&dev=quest-3&wait=/.test(x)) && !asks().some((x) => /own=/.test(x)),
+    ok(asks().some((x) => /&prox=close&bat=87&chg=1&vol=33&mute=0&look=\d{1,4}&blook=\d{1,4}&vlook=\d{1,4}&dev=quest-3&wait=/.test(x)) && !asks().some((x) => /own=/.test(x)),
       'and the overview\'s readings: battery 87 % charging, volume 33 % not muted, the reading\'s age, the device\'s word; no owner\'s mark without one', asks().slice(-1).join('\n'));
     // (a restart: the link lost, the headset back with a new boot id: the override put on again)
     setNet({ down: true });
@@ -1570,7 +1572,7 @@ try {
       const ro = await helper(['watch', '--once', '--no-awake', '--name', 'q3o', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }, 60000).done;
       fs.writeFileSync(CFG, c0);
       const a = reqs.slice(n).filter((x) => /\/next\?role=adb/.test(x));
-      ok(a.some((x) => /name=q3o/.test(x) && /&bat=87&chg=1&look=\d{1,4}&own=1&dev=quest-3&wait=/.test(x)) && !a.some((x) => /vol=/.test(x)),
+      ok(a.some((x) => /name=q3o/.test(x) && /&bat=87&chg=1&look=\d{1,4}&blook=\d{1,4}&own=1&dev=quest-3&wait=/.test(x)) && !a.some((x) => /vol=|vlook=/.test(x)),
         'a helper named as the owner\'s headset: own=1 with its asks (a --once helper reads no volume)', a.slice(-1).join('\n') + '\n' + ro.out.slice(-400));
     }
     // (a Quest 2's build without the override: said once, sent every five minutes unread, nothing breaks)
@@ -1719,6 +1721,19 @@ try {
         PF_REFUSED.test("cmd: Can't find service: media_session") && PF_REFUSED.test('Unknown command: set_dnd') && PF_REFUSED.test('/system/bin/sh: media: inaccessible or not found') &&
         !PF_REFUSED.test('Broadcasting: Intent { act=com.oculus.vrpowermanager.prox_close flg=0x400000 }\nBroadcast completed: result=0') && !PF_REFUSED.test('[V] will set volume to index=5\n[V] Connecting to AudioService') && !PF_REFUSED.test(''),
         "preflight's volume read: cmd media_session's line, dumpsys audio's block (Android 12's Muted, Android 10's Mute count; the index kept under a mute), nothing readable null; a refused try told from benign output", JSON.stringify([pv1, pv2, pv3]));
+      // (HO review: the helper's own volume read on an Android 10 Quest 2, where cmd media_session has no service and only the
+      // older media volume answers, and on one where neither form answers: read from the older form, or null, never a throw)
+      const vrun = (forms) => async (args) => {
+        const a = args.slice(1).join(' ');
+        if (/^cmd media_session volume/.test(a)) return forms.ms ? { ok: true, out: '[V] volume is 4 in range [0..15]\n' } : { ok: true, out: "cmd: Can't find service: media_session\n" };
+        if (/^media volume --stream 3 --get/.test(a)) return forms.mv ? { ok: true, out: '[V] will get volume\n[V] volume is 6 in range [0..15]\n' } : { ok: false, out: '/system/bin/sh: media: inaccessible or not found\n' };
+        if (/dumpsys audio/.test(a)) return forms.dump ? { ok: true, out: forms.dump } : { ok: false, out: '' };
+        return { ok: false, out: '' };
+      };
+      const vq2 = await volRead(vrun({ mv: true, dump: vA10.replace('Mute count: 1', 'Mute count: 0') })).catch((e) => ({ err: String(e) }));
+      const vno = await volRead(vrun({})).catch((e) => ({ err: String(e) }));
+      ok(vq2.v && vq2.v.v === 6 && vq2.v.pct === 40 && vq2.v.muted === false && vno.v === null && !vno.err,
+        "the helper's volume read on an Android 10 Quest 2: the older media volume form (6 of 15, 40 %); neither form: null, no throw", JSON.stringify([vq2, vno]));
       r = await fleet(['preflight']).done;
       ok(r.code === 5 && /\| q3a \| off \| 5\/15 \(33 %\) \| 240 min \| off \| CAMERA, HEADSET_CAMERA \| FAR \(not held\) \| "BenchNet" -52 dBm \| 39\.2\.0\.10\.65 \| on \|/.test(r.out) &&
         /\| q3b \| ON \| 1\/15 \(7 %, LOW\) \| 15 s \(SHORT\) \| ON \| CAMERA NOT granted, HEADSET_CAMERA NOT granted \| FAR \(not held\) \| "BenchNet" -61 dBm \| 39\.2\.0\.10\.65 \| paused \|/.test(r.out) &&

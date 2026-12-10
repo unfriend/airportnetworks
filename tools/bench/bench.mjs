@@ -80,6 +80,8 @@ function hsByName(s, v) {
 // a headset that asked within the last minute (the one named, or any); a page switched off (its last hello, phase off: the
 // overview's Bench mode off, HO, SPEC 41.4) asks for nothing more and is not counted
 const listening = (s, hs) => s.headsets.filter(h => h.ago <= 60 && h.phase !== 'off' && (!hs || h.hs === hs));
+// (why a named headset is not listening, when it is listed with bench mode off: said so, with how to put it on again)
+const offNote = (s, hs) => { const h = hs && s.headsets.find(x => x.hs === hs && x.ago <= 60 && x.phase === 'off'); return h ? ` (bench mode is off on ${hs}${h.why ? ': ' + clean(String(h.why)).slice(0, 60) : ''}; to put it on again: node tools/bench/bench.mjs send open --to adb --hs ${hs}, or the overview's Bench mode on)` : ''; };
 // the adb helper asked within the last minute (it asks every 20 s while it watches)
 const helping = (s, hs, kind) => (s.adb || []).filter(a => a.ago <= 60 && (!hs || a.hs === hs) && (!kind || (a.kind || 'quest') === kind));
 const NOHELPER = 'The adb helper is not listening: on the owner\'s computer, node tools/bench/adb/adb.mjs --watch (tools/bench/adb/README.md).';
@@ -303,7 +305,7 @@ async function postJob(job, o) {
   if ((job.steps || []).some(ROOMY) && onMain(RELAY)) die(NOMAIN);
   const s = await heads();
   if (job.to === 'adb') { if (!helping(s, '', job.kind === 'phone' ? 'phone' : '').length) die(NOHELPER + (job.kind === 'phone' ? ' (a phone\'s: adb.mjs --watch --phone)' : ''), 3); }
-  else if (!listening(s, o.hs).length) die(NOBODY + (o.hs ? ` (none with the id ${o.hs})` : ''), 3);
+  else if (!listening(s, o.hs).length) die(NOBODY + (offNote(s, o.hs) || (o.hs ? ` (none with the id ${o.hs})` : '')), 3);
   const am = ambiguous(s, job);
   if (am) die(am, 1);
   if (hasScript(job) && !s.scripts) die(NOSCRIPTS, 2);
@@ -588,7 +590,7 @@ async function runGroup(plan, f) {
     return 0;
   }
   const s = await heads(), deaf = O.group.filter(h => !listening(s, h.id).length);
-  if (deaf.length) die(NOBODY + ` (not listening: ${deaf.map(h => h.name || h.id).join(', ')})`, 3);
+  if (deaf.length) die(NOBODY + ` (not listening: ${deaf.map(h => h.name || h.id).join(', ')})` + deaf.map(h => offNote(s, h.id)).join(''), 3);
   if (g.body.members.some(m => hasScript(m.job)) && !s.scripts) die(NOSCRIPTS, 2);
   // (L4's fix, SPEC 37.8: a studio pick names one of the relay's own scenes; one its listing lacks is said before posting)
   const pw = pickScenes(plan), pn = pw.length ? sceneNote(pw, await call('/api/scenes', undefined, { soft: true })) : '';

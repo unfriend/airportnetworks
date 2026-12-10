@@ -68,12 +68,12 @@ const SHOT = png(320, 180);
 const now = () => Date.now();
 const H = {
   q3x: { hs: 'q3xpage1', page: { phase: 'idle', why: '', xr: 'ar', model: 'Quest 3', battery: '77+', until: now() + 5 * 3600000, depth: { s: 'granted', n: 900, ago: 12 } }, care: 'heat=41&soc=55&therm=0&rssi=-52&free=43.1&front=page&prox=close&bat=77&chg=1&vol=33&mute=0&look=8&dev=quest-3' },
-  q2s: { hs: 'q2spage1', page: { phase: 'idle', why: '', xr: 'vr', model: 'Quest 2', battery: '41', until: now() + 40 * 60000, depth: null }, care: 'heat=38&therm=0&rssi=-74&free=1.5&front=page&prox=none&bat=41&chg=0&vol=100&mute=0&look=20&dev=quest-2' },
+  q2s: { hs: 'q2spage1', page: { phase: 'idle', why: '', xr: 'vr', model: 'Quest 2', battery: '41', until: now() + 40 * 60000, depth: { s: 'noar' } }, care: 'heat=38&therm=0&rssi=-74&free=1.5&front=page&prox=none&bat=41&chg=0&vol=100&mute=0&look=20&dev=quest-2' },
   q2c: { hs: 'q2cpage1', page: null, care: 'heat=40&therm=0&rssi=-58&free=20&front=shell&prox=none&bat=15&chg=0&vol=40&mute=1&look=3&dev=quest-2' },
   q3u: { hs: 'q3upage1', page: null, care: 'heat=52&therm=2&rssi=-61&free=12.6&front=browser&prox=close&bat=64&chg=0&vol=7&mute=0&look=30&dev=quest-3&own=1' },
 };
 const seen = { jobs: [], pageJobs: [] };
-const report = n => { const P = H[n].page; return { phase: P.phase, why: P.why, xr: P.xr, model: P.model, battery: P.battery, until: P.until, depth: P.depth, device: 'headset', release: 'networks-v361', served: 'networks-v361', servedShell: 'shell361', shell: { n: 361, id: 'shell361' }, story: 'tutorial', mode: 'story', hs: H[n].hs }; };
+const report = n => { const P = H[n].page; return { phase: P.phase, why: P.why, xr: P.xr, model: P.model, battery: P.battery, until: P.until, left: P.until ? P.until - now() : 0, depth: P.depth, device: 'headset', release: 'networks-v361', served: 'networks-v361', servedShell: 'shell361', shell: { n: 361, id: 'shell361' }, story: 'tutorial', mode: 'story', hs: H[n].hs }; };
 async function pageTurn(n) {
   const x = H[n];
   if (!x.page) return;
@@ -109,7 +109,8 @@ const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_
 const errors = [];
 const watch = (p, tag) => { p.on('pageerror', e => errors.push(tag + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/401|404|Failed to load resource/.test(m.text())) errors.push(tag + ': ' + m.text().slice(0, 200)); }); };
 const card = (p, name) => p.locator(`section.card[data-key="${name}"]`);
-const ddOf = (p, name, k) => card(p, name).locator('dt', { hasText: new RegExp('^' + k + '$') }).locator('xpath=following-sibling::dd[1]');
+const ddOf = (p, name, k) => card(p, name).locator('dt', { hasText: new RegExp('^' + k + '$') }).locator('xpath=following-sibling::dd[1]').locator('span.v');
+const srcOf = (p, name, k) => card(p, name).locator('dt', { hasText: new RegExp('^' + k + '$') }).locator('xpath=following-sibling::dd[1]').locator('small.src');
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { let v = null; try { v = await fn(); } catch (e) { v = null; } if (v) return v; if (Date.now() > end) return null; await sleep(250); } };
 
 try {
@@ -141,12 +142,17 @@ try {
   ok(!(await p.locator('#pw').isVisible()) && await p.locator('#forget').isVisible(), 'signed in: the form hidden, Forget offered');
   const store = await p.evaluate(o => ({ ss: sessionStorage.getItem('headsetsToken') === o.pass, kept: !!JSON.parse(localStorage.getItem('relayTokens') || '{}')[o.origin] }), { pass: PASS, origin: BASE });
   ok(store.ss && !store.kept, 'kept for this tab only (sessionStorage), not remembered on the device (' + JSON.stringify(store) + ')');
-  ok(await card(p, 'q2s').locator('.chip', { hasText: 'Quest 2: not officially supported' }).count() === 1 && await card(p, 'q2s').locator('dd.warn').count() === 0,
-    'q2s: a Quest 2, marked not officially supported, none of its values flagged');
+  const q2chip = card(p, 'q2s').locator('.chip', { hasText: 'Quest 2: not officially supported' });
+  ok(await q2chip.count() === 1 && !/warn/.test(await q2chip.getAttribute('class')) && await card(p, 'q2s').locator('dd.warn').count() === 0,
+    'q2s: a Quest 2, marked not officially supported (a plain chip), none of its values flagged');
+  const q2w = { wifi: await ddOf(p, 'q2s', 'Wi-Fi').textContent(), free: await ddOf(p, 'q2s', 'Free space').textContent(), depth: await ddOf(p, 'q2s', 'Depth').textContent() };
+  ok(q2w.wifi === '-74 dBm' && q2w.free === '1.5 GB' && q2w.depth === 'none (Quest 2)', 'q2s: weak Wi-Fi and little space shown as plain numbers, no fault words; depth none (Quest 2) though its page says not in AR (' + JSON.stringify(q2w) + ')');
   ok(/^not in bench mode/.test(await ddOf(p, 'q2c', 'Bench mode').textContent()) && /none \(Quest 2\)/.test(await ddOf(p, 'q2c', 'Depth').textContent()), 'q2c: its helper without a page reads not in bench mode, depth none (Quest 2)');
-  const q3 = { bat: await ddOf(p, 'q3x', 'Battery').textContent(), vol: await ddOf(p, 'q3x', 'Volume').textContent(), depth: await ddOf(p, 'q3x', 'Depth').textContent(), ends: await ddOf(p, 'q3x', 'Ends at').textContent(), read: await ddOf(p, 'q3x', 'Read').textContent() };
-  ok(q3.bat === '77 %, charging' && q3.vol === '33 %' && q3.depth === 'granted, frames arriving' && /^\d\d:\d\d$/.test(q3.ends) && /s ago$/.test(q3.read), 'q3x: battery, volume, depth, the end of bench mode and the reading\'s age (' + JSON.stringify(q3) + ')');
-  ok(/within the hour/.test(await ddOf(p, 'q2s', 'Ends at').textContent()), 'q2s: bench mode ends within the hour, said');
+  const q3 = { bat: await ddOf(p, 'q3x', 'Battery').textContent(), vol: await ddOf(p, 'q3x', 'Volume').textContent(), depth: await ddOf(p, 'q3x', 'Depth').textContent(), ends: await ddOf(p, 'q3x', 'Ends at').textContent(), phase: await ddOf(p, 'q3x', 'Bench mode').textContent() };
+  ok(q3.bat === '77 %, charging' && q3.vol === '33 %' && q3.depth === 'granted, frames arriving' && /^\d\d:\d\d \(in [45] h \d+ min\)$/.test(q3.ends) && q3.phase === 'on, ready for jobs', 'q3x: battery, volume, depth, the end of bench mode with the time left, its phase in words (' + JSON.stringify(q3) + ')');
+  const q3s = { bat: await srcOf(p, 'q3x', 'Battery').textContent(), vol: await srcOf(p, 'q3x', 'Volume').textContent(), heat: await srcOf(p, 'q3x', 'Heat').textContent() };
+  ok(/^page, \d+ s ago$/.test(q3s.bat) && /^helper, \d+ s ago$/.test(q3s.vol) && /^helper, \d+ s ago$/.test(q3s.heat), 'q3x: each row says its source and its age (' + JSON.stringify(q3s) + ')');
+  ok(/\(in \d+ min\)/.test(await ddOf(p, 'q2s', 'Ends at').textContent()), 'q2s: bench mode ends within the hour, said with the minutes left');
   ok(await card(p, 'q3u').locator('.chip', { hasText: 'The owner\'s headset' }).count() === 1 && /HOT/.test(await ddOf(p, 'q3u', 'Heat').textContent()), 'q3u: the owner\'s mark, its heat flagged');
   hideQ3u = true;
   ok(!!(await until(async () => (await card(p, 'q3u').getAttribute('class') || '').includes('gone'))), 'q3u no longer listed: its card kept, greyed, with when it was last heard');
@@ -159,6 +165,8 @@ try {
   const js = seen.jobs.find(x => x.n === 'q3x' && x.cmd === 'devshot') || {};
   ok(js.from === 'overview' && js.ttl === 60 && js.hs === 'q3xpage1' && js.steps === 1 && js.to === 'adb', 'from overview, a ttl of 60 s, for that page\'s id, one step (' + JSON.stringify(js) + ')');
   ok(!!(await until(async () => /^blob:/.test(await card(p, 'q3x').locator('img').getAttribute('src').catch(() => '') || ''))), 'the screenshot shown on the card as a blob:');
+  const pfB = card(p, 'q3x').locator('button[data-act=pf]');
+  ok(await pfB.isDisabled() && /one overview job every 10 s/.test(await pfB.getAttribute('title') || ''), 'within 10 s of the last job asked, the card\'s buttons wait, saying why (' + await pfB.getAttribute('title') + ')');
 
   // ---- Bench mode on for q2c: asked first, naming the headset
   await card(p, 'q2c').locator('button[data-act=on]').click();
@@ -170,13 +178,13 @@ try {
   await card(p, 'q2c').locator('button[data-act=on]').click();
   await p.click('#askYes');
   ok(!!(await until(() => seen.jobs.find(x => x.n === 'q2c' && x.cmd === 'open' && x.from === 'overview' && x.hs === 'q2cpage1'))), 'Switch on: the helper\'s open job reached q2c\'s helper');
-  ok(!!(await until(async () => /^on, enter/.test(await ddOf(p, 'q2c', 'Bench mode').textContent()))), 'q2c then reads bench mode on (its page waits for Enter)');
+  ok(!!(await until(async () => /^on, waiting for the headset view/.test(await ddOf(p, 'q2c', 'Bench mode').textContent()))), 'q2c then reads bench mode on (its page waits for Enter)');
 
   // ---- Renew on q2s, then Bench mode off on q3x (ten seconds after its screenshot: the relay's gap a headset)
   await card(p, 'q2s').locator('button[data-act=renew]').click();
   await p.click('#askYes');
   ok(!!(await until(() => seen.pageJobs.find(x => x.n === 'q2s' && x.cmd === 'renew' && x.from === 'overview'))), 'Renew: the page job reached q2s');
-  ok(!!(await until(async () => !/within the hour/.test(await ddOf(p, 'q2s', 'Ends at').textContent()))), 'q2s: its end moved twelve hours on');
+  ok(!!(await until(async () => /\(in 1[12] h \d+ min\)/.test(await ddOf(p, 'q2s', 'Ends at').textContent()))), 'q2s: its end moved twelve hours on');
   await sleep(10500);
   await card(p, 'q3x').locator('button[data-act=off]').click();
   ok(/switched off|stops asking for jobs/.test(await p.textContent('#askText')), 'Bench mode off: a question saying what follows');
@@ -191,6 +199,10 @@ try {
   const gap = await api('/api/bench/jobs', { v: 1, to: 'page', hs: 'q2spage1', from: 'overview', ttl: 60, steps: [{ cmd: 'renew' }] });
   ok(bad.status >= 400 && first.status === 201 && twice.status === 409 && gap.status === 429, 'the relay refuses a script from the overview, a second job while one waits, and one within 10 s of the last (' + [bad.status, first.status, twice.status, gap.status].join(', ') + ')');
   await p.screenshot({ path: path.join(SHOTS, 'overview-after-1280x800.png') });
+  // (a reload does not start the idle half hour afresh: the tab's last touch, set 31 minutes back, signs it out at once)
+  await p.evaluate(() => sessionStorage.setItem('headsetsInput', String(Date.now() - 31 * 60000)));
+  await p.reload();
+  ok(!!(await until(async () => /30 idle minutes/.test(await p.textContent('#state')) && await p.locator('#pw').isVisible() && (await p.locator('section.card').count()) === 0)), 'a reload after 31 idle minutes: signed out, nothing read');
   await ctx.close();
 
   // ---- a tablet's width: Remember, then 30 idle minutes, then Forget
@@ -205,6 +217,15 @@ try {
   ok(!!(await until(async () => (await t.locator('section.card').count()) >= 3)), 'the tablet: signed in, the cards drawn');
   ok(await t.evaluate(o => JSON.parse(localStorage.getItem('relayTokens') || '{}')[o.origin] === o.pass, { pass: PASS, origin: BASE }), 'Remember ticked: kept on this device (relayTokens)');
   await t.screenshot({ path: path.join(SHOTS, 'overview-820x1180.png') });
+  // (the relay stops answering: the cards' ages count on from the last good read, and past 30 s their buttons are off)
+  const benchOnly = u => new URL(u).pathname === '/api/bench';
+  await t.route(benchOnly, route => route.abort());
+  await t.clock.fastForward('00:40');
+  ok(!!(await until(async () => /Could not read the relay/.test(await t.textContent('#state')) && (await t.locator('section.card.stale').count()) >= 3 && (await t.locator('section.card:not(.gone) button.btn:not([disabled])').count()) === 0)),
+    'the relay silent for 40 s: said, the cards marked, every button off');
+  await t.unroute(benchOnly);
+  await t.clock.fastForward('00:06');
+  ok(!!(await until(async () => (await t.locator('section.card.stale').count()) === 0 && (await t.locator('section.card button.btn:not([disabled])').count()) > 0)), 'the relay answers again: the buttons back');
   await t.clock.fastForward('31:00');
   ok(!!(await until(async () => /30 idle minutes/.test(await t.textContent('#state')) && await t.locator('#pw').isVisible() && (await t.locator('section.card').count()) === 0)), 'after 30 idle minutes: signed out, the cards cleared');
   ok(await t.locator('#pwKept').isVisible() && await t.evaluate(() => !sessionStorage.getItem('headsetsToken')), 'the tab\'s copy dropped; the remembered one waits for its button');

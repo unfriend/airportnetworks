@@ -5,17 +5,17 @@
 - 43: Which suite after which change (19.9 KB)
 - 97: Listing the tests and the docs' tools (3.9 KB)
 - 142: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 188: The smoke test (`tools/smoke.mjs`) (78.3 KB)
+- 188: The smoke test (`tools/smoke.mjs`) (78.4 KB)
   - 235: Smoke blocks (45.2 KB)
   - 317: `--only <words>` and `--block <id>` (1.8 KB)
   - 337: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 347: The headset bench: testing on the real Quest from the cloud (v232) (26.0 KB)
-- 584: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
-- 678: Other tools (53.1 KB)
-- 750: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 762: Known red results on this machine (28.8 KB)
-- 819: Traps for a test writer (12.1 KB)
-- 932: Useful URL hashes and the console (4.8 KB)
+  - 347: The headset bench: testing on the real Quest from the cloud (v232) (26.1 KB)
+- 585: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
+- 679: Other tools (53.1 KB)
+- 751: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 763: Known red results on this machine (28.8 KB)
+- 820: Traps for a test writer (12.1 KB)
+- 933: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -458,9 +458,10 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   on 9 December 2026), `ab --read`, `budget
   --read --against --write`, `budget --stale`, `replay --read`, `checks` and `show` of `trace`, `systrace`, `phone` and
   `record` records. After touching `tools/bench/bench.mjs` or `tools/bench/cmd/`.
-- `node tools/bench/test-overview.mjs [--shots <dir>]` (about a minute, 35 checks) is the headset overview's (networks-v361,
-  `tools/bench/SPEC.md` 41.6): a relay of its own with pretend pages and helpers, the page in headless Chromium at 1280x800 and
-  820x1180, each button's job and the relay's refusals, Remember, the 30 idle minutes, Forget. After touching `headsets.*`
+- `node tools/bench/test-overview.mjs [--shots <dir>]` (about a minute and a half, 41 checks) is the headset overview's
+  (networks-v361, `tools/bench/SPEC.md` 41.6): a relay of its own with pretend pages and helpers, the page in headless Chromium
+  at 1280x800 and 820x1180, each button's job and the relay's refusals, each row's source and age, a Quest 2's plain notes, a
+  relay that stops answering, a reload after 31 idle minutes, Remember, the 30 idle minutes, Forget. After touching `headsets.*`
   or the relay's overview jobs.
 - `node tools/bench/test.mjs --only overlay|ab|budget|replay|wake` are the page's five new rounds (the whole test runs
   them after the studio section, about 29 minutes in all); Chromium runs with a fake microphone

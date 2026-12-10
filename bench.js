@@ -406,7 +406,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           beat('job ended');
           // (SPEC 34: any job but a part of the long run starts the long run's quiet afresh)
           B.idleSince = now(); if (a.j.job.id !== (getJ('benchLong') || {}).id) B.quiet = now();
-          await hello(true); continue;
+          // (HO: a benchoff job's end said its own last hello; the page asks for nothing more)
+          if (B.on) await hello(true);
+          continue;
         }
         // (no job: a 204, or with the overlay on a 200 { job: null, waiting, ov })
         if (a.status === 204 || (a.status === 200 && a.j && !a.j.job)) { B.waiting = +a.r.headers.get('X-Bench-Waiting') || (a.j && +a.j.waiting) || 0; if (now() - t0 > (wait - 2) * 1000) B.cuts = 0; }
@@ -699,20 +701,21 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
     }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, long: B.long ? Object.assign({}, B.long) : null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
       overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr,
-      // (HO, SPEC 5.5: when bench mode ends by itself, ms on this device's clock; the depth sensing as real-world occlusion has it)
-      until: B.on ? B.until : 0, depth: depthNow(),
+      // (HO, SPEC 5.5: when bench mode ends by itself, ms on this device's clock, and left, the ms until then as this hello is
+      // made, so a reader with another clock needs only the hello's age; the depth sensing as real-world occlusion has it)
+      until: B.on ? B.until : 0, left: B.on ? Math.max(0, B.until - Date.now()) : 0, depth: depthNow(),
       // (R1, SPEC 32.3: when this page was loaded, on the headset's clock: the cloud's hold reads it to know the page reloaded)
       boot: Math.round(performance.timeOrigin), ...(inputs ? { inputs } : {}) });
   }
-  // (HO, SPEC 5.5: the depth sensing in four short fields of HOST.occlusion.state(): s granted (with frames n and the last
-  // one's age in ms), none (not given by the browser), less (AR asked for less, v327) or noar (no AR session now); null while
-  // occlusion.js has not loaded. Never a yes from the model alone)
+  // (HO, SPEC 5.5: the depth sensing in four short fields of HOST.occlusion.state(), which only reads: s granted (with n, the
+  // depth frames with a valid view so far, and ago, the last depth frame's age in ms), none (not given by the browser), less
+  // (AR asked for less, v327) or noar (no AR session now); null while occlusion.js has not loaded. Never a yes from the model alone)
   function depthNow() {
     const st = G(() => (HOST.occlusion && HOST.occlusion.state ? HOST.occlusion.state() : null), null);
     if (!st) return null;
     if (!st.session || !st.ar) return { s: 'noar' };
     const d = st.depth || {};
-    if (d.enabled) return { s: 'granted', n: +d.frames || 0, ago: st.lastDepthAt ? Math.round(performance.now() - st.lastDepthAt) : -1 };
+    if (d.enabled) return { s: 'granted', n: +d.valid || 0, ago: st.lastDepthAt ? Math.round(performance.now() - st.lastDepthAt) : -1 };
     return { s: /less/.test(String(d.why || '')) ? 'less' : 'none' };
   }
   // (every error while bench mode is on is counted for the next report; a job's measure steps list them: perfrun.js)
@@ -2906,6 +2909,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // fixed for the adb helper (SPEC 9.1)
     state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, long: B.long ? Object.assign({}, B.long) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now(), deaf: B.deaf }),
     sig: () => B.sig + ':' + B.phase,
+    // (HO, SPEC 5.5: the report's depth as it would be sent now, for tests)
+    depth: () => depthNow(),
     settings: () => Object.keys(SET),
     // (tests: shorter waits)
     test(o) { if (o && typeof o === 'object') { for (const k of Object.keys(T)) if (o[k] > 0) T[k] = +o[k]; if ('host' in o) TH = MAIN.includes(String(o.host)) ? String(o.host) : ''; } return Object.assign({ host: TH }, T); },

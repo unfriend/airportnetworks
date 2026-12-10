@@ -203,13 +203,15 @@ job (`heat`: the skin or the battery, `soc`: the CPU or the GPU, `therm`, `rssi`
 other, `prox`: close, open or none); never the network's name or an app's.
 Since networks-v361 (the headset overview, HO, SPEC 39.4 and 41) also `bat` (the battery, read each minute) and `chg`
 (charging or full), `vol` and `mute` (the media volume as preflight reads it, every five minutes, never while a job runs and
-never by a `--once` helper), `look` (how old the last look is, in seconds), `own=1` (only for a headset `fleet mark`ed as
+never by a `--once` helper), `look` (how old the last look is, in seconds), `blook` and `vlook` (the battery's and the
+volume's own ages; a battery reading over five minutes old is not sent; the battery is read even while a job runs, a cheap
+`dumpsys battery` a measuring job's statistics carry), `own=1` (only for a headset `fleet mark`ed as
 the owner's) and `dev` (*quest-2*, *quest-3*, *quest-3s*, *quest-pro* or *other*, from adb's model name).
 
 **The headset overview** (SPEC 41): `https://stories.lab.lbi-netmed.com/headsets.html` on a laptop or tablet shows these
 readings per headset, and asks the helper for a screenshot (`devshot`), an `open` or a read-only `preflight`. While a job
 runs on the headset (another job of the helper's, the page ran one in the last 15 s, or the relay lists one running for
-it), the helper refuses a screenshot or an open: *a job runs on this headset (job <id>): no screenshot now, try again when
+it), the helper refuses a screenshot or an open (an open also when the relay cannot say, a screenshot not): *a job runs on this headset (job <id>): no screenshot now, try again when
 it has ended* (*bench mode is not opened again now* for an open), so neither cuts into a measurement. When bench mode was
 switched off from the overview (the page says phase *off*, *switched off from the overview*), `watch` stops opening the bench
 page again after two minutes without one: *Bench mode was switched off from the overview: this helper opens the bench page

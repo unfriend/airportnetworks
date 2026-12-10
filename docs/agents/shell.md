@@ -41,19 +41,19 @@
   - 2376: Run logs (*Record a run*) (15.8 KB)
   - 2522: Reading notes in a headset (v148) (2.4 KB)
 - 2548: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.4 KB)
-- 2678: The headset bench (`HOST.bench`, `bench.js`, v232) (38.8 KB)
-  - 2964: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (7.7 KB)
-- 3034: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3078: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3143: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3187: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3274: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3340: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3455: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3500: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3510: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3618: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3711: From CLAUDE.md (6.1 KB)
+- 2678: The headset bench (`HOST.bench`, `bench.js`, v232) (39.0 KB)
+  - 2965: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (7.7 KB)
+- 3035: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3079: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3144: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3188: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3275: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3341: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3456: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3501: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3511: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3619: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3712: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2691,8 +2691,9 @@ how the shell does it.
 - **The headset overview's steps** (`tools/bench/SPEC.md` 41, networks-v361): `renew` sets bench mode's end twelve hours
   from now and keeps it in `benchOn` (no reload; refused while off); `benchoff`, a job's last step only, switches bench
   mode off once the job's result is posted, with why *switched off from the overview* (kept while off, so the adb helper
-  holds its reopen) and a hello at once. The report adds `until` (bench mode's end, 0 while off) and `depth` (`null`
-  without `occlusion.js`, `noar`, `granted` with frames and their age, `less` or `none`). The overview itself is a page for
+  holds its reopen) and a hello at once. The report adds `until` (bench mode's end, 0 while off), `left` (the ms until then as
+  the hello is made) and `depth` (`null` without `occlusion.js`, `noar`, `granted` with the valid depth frames and the last
+  one's age in ms, `less` or `none`; read from `HOST.occlusion.state()` only; `HOST.bench.depth()` gives it for tests). The overview itself is a page for
   a laptop or tablet (`headsets.html`), not part of the app.
 - **Script jobs** (`tools/bench/SPEC.md` 14, the owner: "can also be uncommitted code if that makes things faster"): a
   `script` step carries `code`, the body of an async function `(api, args)`, run through the probe's own path

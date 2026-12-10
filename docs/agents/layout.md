@@ -92,7 +92,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   for a laptop or tablet on the test relay showing each bench headset as a card (bench mode and its end, battery, volume,
   depth, heat, release, the helper's readings) with a few buttons (Screenshot, Bench mode on, Renew, Bench mode off, Read
   the day's settings, Reload) that post fixed one-step jobs `from: 'overview'`. The password per tab (`sessionStorage`)
-  unless remembered (`relayTokens`), signed out after 30 quiet minutes. Served by the relay (`APP_FILES`, `HEADSETS_HEAD`),
+  unless remembered (`relayTokens`), this tab signed out after 30 idle minutes (a reload does not restart them). Served by the relay (`APP_FILES`, `HEADSETS_HEAD`),
   not in `sw.js`. Its headless check: `tools/bench/test-overview.mjs` (a local relay with pretend headsets).
 - `architecture.html` - the architecture page (8 December 2026; it began as the owner's artifact from another Claude session, rebuilt so every number is counted from the builds): the shell, a story and the studio in its slot and the relay
   drawn, the shell's files and when each loads, how a story is put together when it opens, what each story's program is

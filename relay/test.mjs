@@ -2218,6 +2218,14 @@ async function benchSteps() {
       const OA = 'ovrv0001', OB = 'ovrv0002', OC = 'ovrv0003';
       const ov = (o, step) => ({ v: 1, label: 'Screenshot (overview)', to: 'adb', hs: OA, from: 'overview', ttl: 60, steps: [step || { cmd: 'devshot' }], ...o });
       const bad = async (b, code, re, what) => { const r = await rq(B, 'POST', '/api/bench/jobs', b); ok(r.status === code && re.test(r.json().error || ''), what + ' (' + r.status + ' ' + r.text.slice(0, 140) + ')'); };
+      // (a headset nobody has heard from: refused at once, a helper's step and a page's; then OA's helper asks once and OB's and
+      // OC's pages say hello, so they are known)
+      await bad(ov({}), 404, /no adb helper with the id ovrv0001 has asked/, 'a helper\'s step for a headset no helper asks for: 404');
+      await bad(ov({ hs: OB, to: 'page', label: 'Renew (overview)' }, { cmd: 'renew' }), 404, /no bench page with the id ovrv0002/, 'a page\'s step for a page not listed: 404');
+      const na0 = await rq(B, 'GET', `/api/bench/next?role=adb&hs=${OA}&wait=0`);
+      ok(na0.status === 204, 'OA\'s helper asks once, nothing for it (' + na0.status + ')');
+      for (const h of [OB, OC]) await rq(B, 'POST', '/api/bench/hello', { hs: h, report: { phase: 'enter' } });
+      await bad(ov({}, { cmd: 'preflight', name: 'q3u' }), 400, /steps\[0\]\.name: not a field/, 'a name in the overview\'s preflight: 400 (the helper\'s own name only)');
       const sc = await rq(B, 'POST', '/api/bench/jobs', ov({}, { cmd: 'script', code: 'return 1;' }));
       ok((sc.status === 403 && /runs no scripts/.test(sc.json().error)) || (sc.status === 400 && /steps\[0\]\.cmd: devshot, open, preflight/.test(sc.json().error)), 'a script step from the overview: refused (' + sc.status + ')');
       await bad(ov({}, { cmd: 'pic' }), 400, /steps\[0\]\.cmd: devshot, open, preflight/, 'another helper step from the overview: 400 naming the three');
@@ -3177,9 +3185,9 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
     const c3 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
     ok(s2.status === 204 && c3.heat === 40, 'an ask with nothing readable keeps the last care (' + s2.status + ')');
     // (HO2, SPEC 39.4 and 41.2: battery, charging, volume, mute, the reading's age, the owner's mark and the device's word)
-    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&bat=77&chg=1&vol=40&mute=0&look=12&own=1&dev=quest-3&wait=0');
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&bat=77&chg=1&vol=40&mute=0&look=12&blook=30&vlook=200&own=1&dev=quest-3&wait=0');
     const c4 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
-    ok(c4.bat === 77 && c4.chg === true && c4.vol === 40 && c4.mute === false && c4.look === 12 && c4.own === true && c4.dev === 'quest-3', 'the overview\'s readings listed in care (' + JSON.stringify(c4) + ')');
+    ok(c4.bat === 77 && c4.chg === true && c4.vol === 40 && c4.mute === false && c4.look === 12 && c4.blook === 30 && c4.vlook === 200 && c4.own === true && c4.dev === 'quest-3', 'the overview\'s readings listed in care (' + JSON.stringify(c4) + ')');
     await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&bat=101&chg=2&vol=-1&mute=x&look=99999&own=0&dev=pixel&wait=0');
     const c5 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
     ok(Object.keys(c5).sort().join() === 'at,heat', 'out of range or unknown: left out, own only when 1, no other device word (' + JSON.stringify(c5) + ')');

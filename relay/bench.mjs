@@ -98,7 +98,7 @@ export const HELPER_NAME = /^[a-z][a-z0-9-]{0,15}$/;
 // value out of its range is left out, never an error, so an older or newer helper is never refused. The Wi-Fi network's name
 // and the apps' names never come)
 // (HO, SPEC 39.4 and 41.2: the battery (bat, %; chg 1 charging, 0 not), the media volume (vol, % of its range; mute 1 or 0), how
-// long ago the helper last looked (look, s), the owner's mark from the fleet's own list on the owner's computer (own 1) and the
+// long ago the helper last looked (look, s; blook and vlook the battery's and the volume's own ages), the owner's mark from the fleet's own list on the owner's computer (own 1) and the
 // device by a fixed word (dev))
 const FRONTS = ['page', 'browser', 'shell', 'other'], PROXES = ['close', 'open', 'none'], DEVS = ['quest-2', 'quest-3', 'quest-3s', 'quest-pro', 'other'];
 export function parseCare(q) {
@@ -106,7 +106,7 @@ export function parseCare(q) {
   const n = (k, a, b, int) => { const v = g(k); if (v == null || !/^-?\d{1,4}(\.\d{1,2})?$/.test(v)) return undefined; const x = +v; return x >= a && x <= b && (!int || Number.isInteger(x)) ? x : undefined; };
   const yes = k => (g(k) === '1' ? true : g(k) === '0' ? false : undefined);
   const c = { heat: n('heat', -40, 150, true), soc: n('soc', -40, 200, true), therm: n('therm', 0, 6, true), rssi: n('rssi', -127, 0, true), free: n('free', 0, 4096), front: FRONTS.includes(g('front')) ? g('front') : undefined, prox: PROXES.includes(g('prox')) ? g('prox') : undefined,
-    bat: n('bat', 0, 100, true), chg: yes('chg'), vol: n('vol', 0, 100, true), mute: yes('mute'), look: n('look', 0, 9999, true), own: g('own') === '1' ? true : undefined, dev: DEVS.includes(g('dev')) ? g('dev') : undefined };
+    bat: n('bat', 0, 100, true), chg: yes('chg'), vol: n('vol', 0, 100, true), mute: yes('mute'), look: n('look', 0, 9999, true), blook: n('blook', 0, 9999, true), vlook: n('vlook', 0, 9999, true), own: g('own') === '1' ? true : undefined, dev: DEVS.includes(g('dev')) ? g('dev') : undefined };
   for (const k of Object.keys(c)) if (c[k] === undefined) delete c[k];
   return Object.keys(c).length ? c : null;
 }
@@ -336,7 +336,7 @@ function overviewError(b, to) {
   if (!Array.isArray(b.steps) || b.steps.length !== 1) return 'steps: one step for an overview job';
   const s = b.steps[0], ok = OVERVIEW_STEPS[to] || [];
   if (!isObj(s) || !ok.includes(s.cmd)) return `steps[0].cmd: ${ok.join(', ')} for an overview job ${to === 'adb' ? 'to the adb helper' : 'to the page'}`;
-  for (const k of Object.keys(s)) if (k !== 'cmd' && k !== 'label' && !(s.cmd === 'devshot' && k === 'n') && !(s.cmd === 'preflight' && (k === 'fix' || k === 'name'))) return `steps[0].${k}: not a field of an overview job's ${s.cmd}`;
+  for (const k of Object.keys(s)) if (k !== 'cmd' && k !== 'label' && !(s.cmd === 'devshot' && k === 'n') && !(s.cmd === 'preflight' && k === 'fix')) return `steps[0].${k}: not a field of an overview job's ${s.cmd}`;
   if (s.cmd === 'devshot' && s.n !== undefined && s.n !== 1) return 'steps[0].n: one screenshot (1) for an overview job';
   if (s.cmd === 'preflight' && s.fix !== undefined && s.fix !== false) return 'steps[0].fix: never for an overview job (it only reads the settings)';
   return '';
@@ -467,11 +467,20 @@ export function parseArrive(b, room) {
   return { ...base, name: b.name, look: b.look || null };
 }
 
-// a headset's hello: { hs, report } (the report any JSON object, its size checked by the caller)
+// a headset's hello: { hs, report } (the report any JSON object, its size checked by the caller; the rest of it is the page's
+// word, shown by the overview as text only). HO, SPEC 41.2: the fields the overview reads as numbers are checked here: until
+// and left (ms) numbers or left out, depth { s, n, ago } with s one of four words, a whole n and ago in ms, else left out
+const DEPTH_S = ['granted', 'none', 'less', 'noar'];
 export function parseHello(b) {
   if (!isObj(b) || typeof b.hs !== 'string' || !HS.test(b.hs)) return { error: 'hs: the headset\'s id (eight letters and digits)' };
   if (b.report !== undefined && !isObj(b.report)) return { error: 'report: an object' };
-  return { hs: b.hs, report: b.report || {} };
+  const R = b.report || {};
+  for (const k of ['until', 'left']) if (R[k] !== undefined && !num(R[k], 0, 1e15)) delete R[k];
+  if (R.depth !== undefined && R.depth !== null) {
+    const d = R.depth;
+    R.depth = isObj(d) && DEPTH_S.includes(d.s) ? Object.assign({ s: d.s }, num(d.n, 0, 1e9) && Number.isInteger(d.n) ? { n: d.n } : {}, num(d.ago, -1, 1e10) ? { ago: d.ago } : {}) : null;
+  }
+  return { hs: b.hs, report: R };
 }
 export function parseProgress(b) {
   if (!isObj(b) || typeof b.hs !== 'string' || !(HS.test(b.hs) || b.hs === 'adb')) return { error: 'hs: the headset\'s id' };
