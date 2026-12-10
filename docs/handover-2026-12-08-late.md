@@ -732,3 +732,16 @@ second, GPU 43 %; the Sources tab 8.34 ms, 0 missed. Single frames only (q3x 40.
 q3u 29.9 ms at explore's first stretch), the first-stretch family of row M5; the defaults stay. A job opens the Sources tab
 with `{cmd: explore, tab: sources}`; picking a number by hand is untested. The scratch worktree `.claude/worktrees/databench`
 holds nothing to keep.
+
+**03:40 (10 December).** The headset overview (row HO) merged from `headset-overview` and released as **networks-v361**
+(FORMAT networks-77 unchanged; dev had taken v360, so the release stamps were written again on the merged tree, merge
+a1b8e6d1). `headsets.html` (`.js`, `.css`) on the test relay: a card per bench headset with each value's source and age,
+Screenshot, Bench mode on, Renew, Bench mode off (on and off asked first), the day's settings (read only), Reload; the relay
+takes from the overview only those fixed one-step jobs, for a headset that asked in the last ten minutes, one at a time, at
+most one every 10 s, refused while a job runs (`tools/bench/SPEC.md` 41). Review: 28 findings (3 medium), all fixed; two test
+gaps left (an open while the relay's job list fails; the in-flight guard at sign-out). Checks on the branch: relay/test
+1937, adb/test 305, test-overview 41, test-tool 188, the bench test's rounds one by one (the whole file runs past 590 s).
+The owner restarts `fleet watch` once on the laptop (the adb helper changed). Next: the page tried read-only against the
+real test relay once the headsets run v361; then the logbook posts for v360, the S5 measurement and v361, and
+`docs/history.md`. The worktrees `std-data` (merged), `headset-overview` (merged) and `databench` (scratch) are left for
+the owner.
