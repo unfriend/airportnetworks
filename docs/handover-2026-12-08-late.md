@@ -759,3 +759,12 @@ ok on each; the push did not lose it). The owner chose next: try the overview's 
 (workflow `wf_915f7688-ab4`, three Sonnet agents: press, check against the relay's records, write up as headset runs part
 60). Screenshot, the day's settings and Renew on q3x; Bench mode on for q2s and q2c, then off and on again on q2c; q3u
 untouched. No push to `dev` while it runs (a push restarts the relay).
+
+**05:50 (10 December).** The overview's buttons on the real bench headsets (`wf_915f7688-ab4`, 0.37M tokens; headset runs
+part 60): every press done within seconds and confirmed against the relay's records. q3x: Screenshot (job pqxw), the day's
+settings (0rzz), Renew (uajf, the end moved from 12:26 to 17:37); q2c: Bench mode off (3vbu; the status read *switched off
+from the overview* and the page stayed off for the 3.7 minutes watched), then on again (md21, the page back in AR on v361
+within about 20 s). Nothing pressed on q3u by the run. Before it began, the overview had already put q2s and q2c on (05:28)
+and taken a screenshot of q3u (05:31), not by this run. The volume reads 0 % on every card, as the helper's own
+preflight reads it (0 of 15). Untested: the 10 s gap and the busy refusal on real headsets, the new helper (the old one
+ran), the page on a real tablet.
