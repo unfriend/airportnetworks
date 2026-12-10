@@ -789,3 +789,12 @@ fixed: after ten minutes off the card says *not in bench mode* instead of *switc
 a silent page); the helper's own refusal names no job. Untested: the helper's open refusal during a job, the page on a real
 tablet, a worn headset. q3u untouched. Left: HB waits for the owner's choice; `main` stays at v331 (ask about 12
 December); perhaps `fleet mark q3u owner`.
+
+**07:20 (10 December).** From the analysis session (the one of headset runs part 58, not the session of the entries above):
+the owner asked what an upgrade of three.js from r128 to the newest would take and where its dangers are ("i guess its
+time for an upgrade"). Estimated from the sources and r187's own file; nothing built, nothing run in a browser or on a
+headset. Written as plan row TJ and the section "three.js from r128 to r187 (TJ)" in `docs/plan-2026-12-08.md`: what was
+checked, the counts, five steps (a half-day trial with both copies behind a bench switch first), the dangers, the sizes (the
+trial about 1M tokens, the whole 10 to 15M by count, 20 to 30M as past runs ran). The owner's choice (multiple choice):
+*After 14 December*, nothing until the owner says so. Docs only: no release, no logbook post. What to pick up is still the
+*06:15* entry above.
