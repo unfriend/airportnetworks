@@ -60,7 +60,7 @@ Options:
   --name <name>      watch: the name this headset goes by (fleet watch starts one helper per named headset with it); the
                      relay lists the helper by it, so the cloud's --hs takes it
 Several headsets at once, each by a name, over Wi-Fi: node tools/bench/adb/adb.mjs fleet (add, pair, mark, list, preflight,
-  shot, lu, realign, reopen, watch; node tools/bench/adb/adb.mjs fleet --help)
+  shot, lu, realign, reopen, watch; at an event: open, prox, setup, ready, console, mirror; node tools/bench/adb/adb.mjs fleet --help)
 Environment: NOTES_TOKEN (the relay's password; never printed), NOTES_RELAY.
 Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset or phone (none, several, or not allowed), 4 not
 entered.`;
@@ -155,6 +155,25 @@ export function adbRaw(args, { binary = false, timeout = 20000 } = {}) {
     });
   });
 }
+// (EV, SPEC 42.3) adb with its standard input written and closed: fleet setup's Wi-Fi join sends its one command line this way
+// (adb -s <serial> shell -T, the line on stdin), so the network's password never shows in this computer's process list. The
+// same answer as adbRaw's; nothing of the input is kept or said here
+export function adbIn(args, input, { timeout = 20000 } = {}) {
+  const [cmd, full] = adbCmd(args);
+  return new Promise((res) => {
+    let out = '', err = '', done = false;
+    const end = (r) => { if (!done) { done = true; clearTimeout(t); res(r); } };
+    let ch;
+    try { ch = spawn(cmd, full, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }); } catch (e) { return res({ ok: false, out: '', err: String(e.message || e), code: null }); }
+    const t = setTimeout(() => { try { ch.kill(); } catch {} end({ ok: false, out, err: err || 'no end in time', code: null, killed: true }); }, timeout);
+    ch.on('error', (e) => end(e.code === 'ENOENT' ? { ok: false, missing: true, out: '', err: 'adb was not found' } : { ok: false, out, err: String(e.message || e), code: null }));
+    ch.stdout.on('data', (d) => { out += d; });
+    ch.stderr.on('data', (d) => { err += d; });
+    ch.on('close', (code) => end({ ok: code === 0, out, err, code }));
+    ch.stdin.on('error', () => {});
+    ch.stdin.end(input);
+  });
+}
 const adb = (args, o) => adbRaw(serialArgs().concat(args), o);
 function noAdb() {
   return new Fail('adb was not found. Install Android platform tools (https://developer.android.com/tools/releases/platform-tools), ' +
@@ -225,24 +244,84 @@ function loadCfg() {
   return c && typeof c.addr === 'string' && isNet(c.addr) ? c : null;
 }
 function saveCfg(c) {
-  const f = configFile(), raw = cfgFresh();
-  if (!raw) return f;
-  const mine = { addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() };
-  const all = O.phone ? Object.assign(pickCfg(raw), { phone: mine }) : Object.assign(mine, raw.phone ? { phone: raw.phone } : {});
-  if (raw.fleet && typeof raw.fleet === 'object') all.fleet = raw.fleet;   // (L3: the named headsets stay, fleet.mjs's)
-  if (raw.held && typeof raw.held === 'object') all.held = raw.held;   // (HO review: the reopen's holds stay, 41.5)
-  writeCfg(all);
+  const f = configFile();
+  // (EV, SPEC 42.2: read again and written under the file's lock, so a hold or a name another process writes meanwhile stays)
+  cfgUpdate((raw) => {
+    const mine = { addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() };
+    const all = O.phone ? Object.assign(pickCfg(raw), { phone: mine }) : Object.assign(mine, raw.phone ? { phone: raw.phone } : {});
+    if (raw.fleet && typeof raw.fleet === 'object') all.fleet = raw.fleet;   // (L3: the named headsets stay, fleet.mjs's)
+    if (raw.held && typeof raw.held === 'object') all.held = raw.held;   // (HO review: the reopen's holds stay, 41.5)
+    return all;
+  }, cfgWarn);
   return f;
 }
 const pickCfg = (r) => (typeof r.addr === 'string' ? { addr: r.addr, serial: r.serial || '', model: r.model || '', at: r.at || '' } : {});
 // forget this device's address (the other's stays); the file goes when nothing is left
 function forgetCfg() {
-  const f = configFile(), raw = cfgFresh();
-  if (!raw) return;
-  const rest = O.phone ? pickCfg(raw) : raw.phone ? { phone: raw.phone } : {};
-  if (raw.fleet && typeof raw.fleet === 'object') rest.fleet = raw.fleet;   // (L3: the named headsets stay)
-  if (raw.held && typeof raw.held === 'object') rest.held = raw.held;   // (HO review: the reopen's holds stay, 41.5)
-  if (Object.keys(rest).length) writeCfg(rest); else if (fs.existsSync(f)) fs.rmSync(f, { force: true });
+  cfgUpdate((raw) => {
+    const rest = O.phone ? pickCfg(raw) : raw.phone ? { phone: raw.phone } : {};
+    if (raw.fleet && typeof raw.fleet === 'object') rest.fleet = raw.fleet;   // (L3: the named headsets stay)
+    if (raw.held && typeof raw.held === 'object') rest.held = raw.held;   // (HO review: the reopen's holds stay, 41.5)
+    return rest;
+  }, cfgWarn);
+}
+// (EV review) why a write did not happen, in words: the file there but not read, or its lock held by another of these tools
+export const cfgSay = (bad) => (bad === 'locked' ? 'stayed locked by another of these tools for ' + LOCK_WAIT / 1000 + ' s (' + path.basename(configFile()) + '.lock)' : 'could not be read (' + bad + ')');
+const cfgWarn = (bad) => warn(configFile() + ' ' + cfgSay(bad) + ': left as it is, nothing written' + (bad === 'locked' ? '; the next change tries again.' : ' (fix or remove it by hand).'));
+// (EV, SPEC 42.2) Every change to adb.json from any process of these tools (each helper under fleet watch, fleet open, setup,
+// mark, the console) is made under one lock, adb.json.lock beside it, created exclusively and carrying its owner's pid and a
+// random word: the file read again inside the lock, the change merged, the lock checked to be still this process's, the whole
+// written by a rename, the lock let go only when it is still this process's. So no two writers lose each other's change (EV's
+// critique: fleet open's four holds written while a helper saves its address). A lock older than LOCK_STALE ms is a writer
+// that died between its two steps: taken over by renaming it aside (a rename only one process wins), and only when the lock
+// put aside is the one judged stale (its words and its file the same; a fresh one taken by mistake is linked back). A lock
+// not got in LOCK_WAIT ms (longer than LOCK_STALE, so a dead writer's is always taken over first) is never gone around:
+// nothing is written and bad('locked') is called (EV review). The wait is synchronous (Atomics.wait), as every writer here is.
+// f(raw) returns false (nothing to write), an object (written instead of raw) or anything else (raw written as changed); an
+// empty result takes the file away, as forgetCfg did. bad(why) is called, and nothing written, when the file is there but does
+// not read, or stays locked. { wrote, bad }
+const LOCK_STALE = 4000, LOCK_WAIT = 6000, NAP = new Int32Array(new SharedArrayBuffer(4));
+const lockWords = (L) => { try { return fs.readFileSync(L, 'utf8'); } catch { return null; } };
+export function cfgUpdate(f, bad) {
+  const file = configFile(), L = file + '.lock', me = process.pid + ' ' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  try { fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 }); } catch {}
+  let got = false, noLock = false;
+  const end = Date.now() + LOCK_WAIT;
+  while (!got && Date.now() < end) {
+    let fd = null;
+    try { fd = fs.openSync(L, 'wx', 0o600); }
+    catch (e) {
+      if (e.code !== 'EEXIST') { noLock = true; break; }   // (a folder where no lock can be made: written as before, without one)
+      let st = null, was = null;
+      try { st = fs.statSync(L); was = fs.readFileSync(L, 'utf8'); } catch { continue; }   // (let go meanwhile: tried again at once)
+      if (Date.now() - st.mtimeMs > LOCK_STALE) {
+        const aside = L + '.' + me.replace(' ', '-');
+        try { fs.renameSync(L, aside); } catch { continue; }   // (another took it over first)
+        let now = null;
+        try { now = fs.statSync(aside); } catch {}
+        const same = now && lockWords(aside) === was && (!st.ino || now.ino === st.ino);
+        if (!same) { try { fs.linkSync(aside, L); } catch {} }   // (a fresh lock taken by mistake: put back, unless a newer one stands)
+        try { fs.rmSync(aside, { force: true }); } catch {}
+        continue;
+      }
+      Atomics.wait(NAP, 0, 0, 15);
+      continue;
+    }
+    try { fs.writeSync(fd, me); got = true; } catch { noLock = true; } finally { try { fs.closeSync(fd); } catch {} }
+    if (!got) { try { if (lockWords(L) === '') fs.rmSync(L, { force: true }); } catch {} }
+  }
+  if (!got && !noLock) { if (bad) bad('locked'); return { wrote: false, bad: 'locked' }; }
+  try {
+    const r = cfgRead(file);
+    if (r.bad) { if (bad) bad(r.bad); return { wrote: false, bad: r.bad }; }
+    const w = f(r.c);
+    if (w === false) return { wrote: false, bad: '' };
+    const all = w && typeof w === 'object' ? w : r.c;
+    // (the lock still this process's: one taken over meanwhile, a process stopped for longer than LOCK_STALE, writes nothing)
+    if (got && lockWords(L) !== me) { if (bad) bad('locked'); return { wrote: false, bad: 'locked' }; }
+    if (Object.keys(all).length) writeCfg(all); else if (fs.existsSync(file)) fs.rmSync(file, { force: true });
+    return { wrote: true, bad: '' };
+  } finally { if (got && lockWords(L) === me) { try { fs.rmSync(L, { force: true }); } catch {} } }
 }
 export function writeCfg(all) {
   const f = configFile();
@@ -2202,7 +2281,7 @@ const ADB_CMDS = {
   async open(st, job) {
     const b = await busyWhy(job, 'bench mode is not opened again now', true);
     if (b) throw new Error(b);
-    if (reopenHeld) say('The reopen held since bench mode was switched off from the overview ends: the overview (or the cloud) asked to open it.');
+    if (reopenHeld) say(heldBy === 'laptop' ? 'The hold of a page opened from this computer ends: the overview (or the cloud) asked to open the bench page.' : 'The reopen held since bench mode was switched off from the overview ends: the overview (or the cloud) asked to open it.');
     reopenHeld = false; holdKeep(false);
     return await openAddress();
   },
@@ -2500,28 +2579,97 @@ export const holdKey = (name, hw) => (name ? 'name:' + name : hw ? 'hw:' + hw : 
 // (HO fix 2, 10 December 2026, SPEC 41.5: the page's id saved with the hold, { at, hs }, so a helper started again with the
 // page closed asks the relay as that page's id and the overview's Bench mode on reaches it; the older number-only form is
 // still read, as a hold without a page's id. { at, hs } or null; hs '' when none was saved)
+// (EV, SPEC 42.2: a hold also says who set it, by: 'laptop' for a page opened from this computer (fleet open, the console,
+// setup's --site), else 'overview', which every hold written before had; and, a laptop's, the address it opened: its origin
+// and path, at most 200 characters, no query or hash. { at, hs, by, url })
 export function holdOf(raw, key) {
   const h = raw && raw.held, v = key && h && typeof h === 'object' && !Array.isArray(h) ? h[key] : undefined;
-  if (Number.isFinite(v)) return { at: v, hs: '' };
-  if (v && typeof v === 'object' && !Array.isArray(v) && Number.isFinite(v.at)) return { at: v.at, hs: typeof v.hs === 'string' && /^[a-z0-9]{8}$/.test(v.hs) ? v.hs : '' };
+  if (Number.isFinite(v)) return { at: v, hs: '', by: 'overview', url: '' };
+  if (v && typeof v === 'object' && !Array.isArray(v) && Number.isFinite(v.at)) {
+    return { at: v.at, hs: typeof v.hs === 'string' && /^[a-z0-9]{8}$/.test(v.hs) ? v.hs : '', by: v.by === 'laptop' ? 'laptop' : 'overview', url: typeof v.url === 'string' ? v.url.slice(0, 200) : '' };
+  }
   return null;
 }
+// (EV) one hold written into adb.json's held as read (rec { at, hs, by, url }, or null to take it away): the shape lives here
+// alone, the helper's holdKeep and fleet.mjs's saveHeld both write through it. Returns raw
+export function holdWrite(raw, key, rec) {
+  if (!key) return raw;
+  const h = raw.held && typeof raw.held === 'object' && !Array.isArray(raw.held) ? raw.held : {};
+  if (rec) {
+    const v = { at: Number.isFinite(rec.at) ? rec.at : Date.now() };
+    if (typeof rec.hs === 'string' && /^[a-z0-9]{8}$/.test(rec.hs)) v.hs = rec.hs;
+    if (rec.by === 'laptop') { v.by = 'laptop'; if (rec.url) v.url = String(rec.url).slice(0, 200); }
+    h[key] = v;
+  } else delete h[key];
+  if (Object.keys(h).length) raw.held = h; else delete raw.held;
+  return raw;
+}
+// (EV) an address as a laptop hold keeps it: its origin and path only (a query or a hash may carry a room or a token)
+export const holdUrl = (u) => { try { const x = new URL(u); return (x.origin + x.pathname).slice(0, 200); } catch { return ''; } };
 export const holdKept = (raw, key) => !!holdOf(raw, key);
 let holdHs = null;   // (the page's id last saved with the hold, '' none; null: nothing saved by this helper or read at its start)
+// (EV, SPEC 42.2: who set the hold this helper keeps, 'overview' or 'laptop', '' none; holdSaved: it is in adb.json, written or
+// read there by this helper, so a hold found gone from the file was ended by someone, never a failed write of its own;
+// holdGone: the reads in a row that found it gone; holdUrlSeen: the laptop's address last said)
+let heldBy = '', holdSaved = false, holdGone = 0, holdUrlSeen = '';
 function holdKeep(on) {
   const k = holdKey(O.name, HW), hs = /^[a-z0-9]{8}$/.test(HS) ? HS : '';
   holdHs = on ? hs : null;
+  if (!on) { heldBy = ''; holdSaved = false; holdGone = 0; holdUrlSeen = ''; }
+  if (!k) return;
+  const hw = HW ? 'hw:' + HW : '';
+  try {
+    // (the file goes when nothing is left, as forgetCfg leaves it: cfgUpdate)
+    const r = cfgUpdate((raw) => {
+      const h = raw.held && typeof raw.held === 'object' && !Array.isArray(raw.held) ? raw.held : {}, was = holdOf(raw, k);
+      if (!on) {
+        // (EV: a laptop's hold is written under both keys, the name's and the serial number's: both go together)
+        const other = hw && hw !== k ? holdOf(raw, hw) : null;
+        if (!Object.prototype.hasOwnProperty.call(h, k) && !(other && other.by === 'laptop')) return false;
+        holdWrite(raw, k, null);
+        if (other && other.by === 'laptop') holdWrite(raw, hw, null);
+        return true;
+      }
+      // (kept already with this page's id, or with one while this helper knows none: nothing to write; a page's id that differs
+      // takes the saved one's place, the hold's start and its kind kept)
+      if (was && (was.hs === hs || !hs)) return false;
+      holdWrite(raw, k, { at: was ? was.at : Date.now(), hs, by: was ? was.by : heldBy || 'overview', url: was ? was.url : '' });
+      return true;
+    }, (bad) => warn(configFile() + ' ' + cfgSay(bad) + ': the reopen\'s hold is not kept there (a helper started again forgets it).'));
+    if (on && !r.bad) holdSaved = true;
+  } catch (e) { warn('Could not keep the reopen\'s hold in ' + configFile() + ': ' + e.message); }
+}
+const hhmm = (t) => new Date(t).toTimeString().slice(0, 5);
+const laptopLine = (h) => 'A page was opened from this computer at ' + hhmm(h.at) + (h.url ? ' (' + h.url + ')' : '') + ': this helper leaves the headset alone (no bench page opened, no Enter pressed) until fleet open --bench ' +
+  (O.name || '<name>') + ', the overview\'s Bench mode on, or the cloud\'s send open --to adb.';
+// (EV, SPEC 42.2) adb.json's hold for this helper's key, read at every look at the page (one small file, every 2 s): a hold
+// set from this computer (fleet open, the console, setup's --site) taken up and said once; another kind, or a new address,
+// followed; one this helper keeps but found gone twice in a row (so a read across someone's write never counts) was ended
+// there: the helper looks after the bench page again and opens nothing itself (fleet open --bench has). A file that does not
+// read changes nothing
+function syncHold() {
+  const k = holdKey(O.name, HW);
   if (!k) return;
   const r = cfgRead();
-  if (r.bad) { warn(configFile() + ' could not be read (' + r.bad + '): the reopen\'s hold is not kept there (a helper started again forgets it).'); return; }
-  const raw = r.c, h = raw.held && typeof raw.held === 'object' && !Array.isArray(raw.held) ? raw.held : {}, was = holdOf(raw, k);
-  // (kept already with this page's id, or with one while this helper knows none: nothing to write; a page's id that differs
-  // takes the saved one's place, the hold's start kept)
-  if (on ? was && (was.hs === hs || !hs) : !Object.prototype.hasOwnProperty.call(h, k)) return;
-  if (on) h[k] = Object.assign({ at: was ? was.at : Date.now() }, hs ? { hs } : {}); else delete h[k];
-  if (Object.keys(h).length) raw.held = h; else delete raw.held;
-  // (the file goes when nothing is left, as forgetCfg leaves it)
-  try { if (Object.keys(raw).length) writeCfg(raw); else fs.rmSync(configFile(), { force: true }); } catch (e) { warn('Could not keep the reopen\'s hold in ' + configFile() + ': ' + e.message); }
+  if (r.bad) return;
+  const h = holdOf(r.c, k);
+  if (h) {
+    holdGone = 0;
+    if (!reopenHeld || h.by !== heldBy || (h.by === 'laptop' && h.url !== holdUrlSeen)) {
+      const was = reopenHeld;
+      reopenHeld = true; heldBy = h.by; holdSaved = true; holdUrlSeen = h.url;
+      if (holdHs == null) holdHs = h.hs;
+      if (!HS && h.hs && !P) HS = h.hs;
+      if (h.by === 'laptop') say(laptopLine(h));
+      else if (!was) say('Bench mode was switched off from the overview (read from ' + configFile() + '): this helper opens the bench page again only when asked (open).');
+    }
+    return;
+  }
+  if (!reopenHeld || !holdSaved) return;
+  if (++holdGone < 2) return;
+  reopenHeld = false; heldBy = ''; holdSaved = false; holdGone = 0; holdHs = null; holdUrlSeen = '';
+  forget('heldoff');
+  say('The hold was ended on this computer: this helper looks after the bench page again.');
 }
 async function pageRound(press) {
   let p;
@@ -2544,18 +2692,20 @@ async function pageRound(press) {
   // mode; bench mode on again by hand ends the hold too)
   // (HO fix 2: the hold saved with the page's id; a page found later with an id of its own (its storage wiped, say): that id
   // wins, as above, and a hold that goes on follows it into adb.json, while bench mode on there ends it)
-  if (!s.on && s.phase === 'off' && s.why === OFF_OVERVIEW) { if (!reopenHeld) { say('Bench mode was switched off from the overview: this helper opens the bench page again only when asked (open).'); holdKeep(true); } reopenHeld = true; }
-  else if (s.on && reopenHeld) { reopenHeld = false; holdKeep(false); }
+  if (!s.on && s.phase === 'off' && s.why === OFF_OVERVIEW) { if (!reopenHeld) { say('Bench mode was switched off from the overview: this helper opens the bench page again only when asked (open).'); heldBy = 'overview'; holdKeep(true); } reopenHeld = true; }
+  // (EV, SPEC 42.2: a bench page found on ends only the overview's hold; a laptop's, a page opened from this computer, goes on
+  // while a bench tab left behind it reads on)
+  else if (s.on && reopenHeld && heldBy !== 'laptop') { reopenHeld = false; holdKeep(false); }
   if (reopenHeld && holdHs !== (/^[a-z0-9]{8}$/.test(HS) ? HS : '')) holdKeep(true);
   // (HO fix round, SPEC 41.5: a page found off for another reason (no why: switched off by hand, or reloaded, which forgets the
   // overview's word, bench.js boot) while the hold lasts: the hold goes on, said once, since a page reloaded after Bench mode off
   // from the overview reads just so, and a switch-off by hand is no wish to have bench mode back; an open job or bench mode on
   // ends it)
-  if (reopenHeld && !s.on && s.why !== OFF_OVERVIEW) sayOnce('heldoff', 'The bench page is off, but not by the overview (switched off by hand, or reloaded, which forgets the overview\'s word): the hold goes on until an open job or bench mode on.');
+  if (reopenHeld && heldBy !== 'laptop' && !s.on && s.why !== OFF_OVERVIEW) sayOnce('heldoff', 'The bench page is off, but not by the overview (switched off by hand, or reloaded, which forgets the overview\'s word): the hold goes on until an open job or bench mode on.');
   else forget('heldoff');
   sayOnce('phase', phaseLine(s));
   if (s.phase === 'held' && HELD[s.why]) sayOnce('held', HELD[s.why]); else forget('held');
-  if (press && s.phase === 'enter' && Date.now() - lastPress >= O.gap * 1000) {
+  if (press && s.phase === 'enter' && !(reopenHeld && heldBy === 'laptop') && Date.now() - lastPress >= O.gap * 1000) {
     const r = await pressEnter(p.cdp);
     sayOnce('press', r.msg, !r.ok);
     if (r.ok) forget('press');
@@ -2718,11 +2868,13 @@ function adopt(d, old) {
 // a new address into adb.json: a named headset's under `fleet` (its serial number checked), else the one address adb.mjs keeps
 function rememberAddr(addr) {
   if (O.name) {
-    const raw = cfgFresh(), f = raw && raw.fleet && raw.fleet[O.name];
-    if (!f || typeof f !== 'object' || f.serial !== HW) return false;
-    f.addr = addr; f.at = new Date().toISOString();
-    writeCfg(raw);
-    return true;
+    let kept = false;
+    cfgUpdate((raw) => {
+      const f = raw.fleet && raw.fleet[O.name];
+      if (!f || typeof f !== 'object' || f.serial !== HW) return false;
+      f.addr = addr; f.at = new Date().toISOString(); kept = true;
+    }, cfgWarn);
+    return kept;
   }
   if (cfgRead().bad) { cfgFresh(); return false; }
   const c = loadCfg();
@@ -2872,7 +3024,10 @@ async function cmdWatch() {
   // (HO review, SPEC 41.5: a hold kept from before this helper started: held from the first ask, nothing opened at the start,
   // even when the page cannot be looked for, nor after two minutes without a page; with the page open its first look says)
   const kept = holdOf(cfgRaw(), holdKey(O.name, HW));
-  if (kept) { reopenHeld = true; holdHs = kept.hs; say('The reopen held since bench mode was switched off from the overview is kept from before this helper started: it opens the bench page again only when asked (open).'); }
+  if (kept) {
+    reopenHeld = true; holdHs = kept.hs; heldBy = kept.by; holdSaved = true; holdUrlSeen = kept.url;
+    say(kept.by === 'laptop' ? laptopLine(kept) : 'The reopen held since bench mode was switched off from the overview is kept from before this helper started: it opens the bench page again only when asked (open).');
+  }
   const first = await findPage().catch(() => ({}));
   if (!first.target && !reopenHeld) await openAddress();
   // (HO fix 2, SPEC 41.5: the hold kept with its page's id and no bench page found: this helper asks the relay as that page's
@@ -2894,6 +3049,7 @@ async function cmdWatch() {
   const pageTick = async () => {
     if (pageBusy || quitting || LINK.lost) return; pageBusy = true;
     try {
+      if (!O.once) syncHold();   // (EV, SPEC 42.2: a hold set or ended from this computer, read first)
       const s = await pageRound(true);
       if (!s && !P) { noPageSince = noPageSince || Date.now(); if (!reopenHeld && Date.now() - noPageSince > REOPEN_MS && Date.now() - opened > 300000) await openAddress().catch((e) => warn(e.message)); }
       else noPageSince = 0;

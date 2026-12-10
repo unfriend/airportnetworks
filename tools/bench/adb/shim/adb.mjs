@@ -21,6 +21,7 @@
 //   SHIM_DEVTOOLS  the local Chromium's remote-debugging port (stands in for Quest Browser's DevTools socket)
 //   SHIM_LOG_SEC   how many seconds `logcat` streams before it ends (default 120)
 //   SHIM_SKEW_MS   the headset's clock less the computer's, in ms (default 0): logcat's times are the headset's
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -130,7 +131,7 @@ async function careReply(a, D, S, save) {
     if (!D.noprox && act === 'com.oculus.vrpowermanager.automation_disable') { S.prox = 'DISABLED'; S.proxBoot = boot; await save(); }
     return done('Broadcasting: Intent { act=' + act + ' flg=0x400000 }\nBroadcast completed: result=0\n');
   }
-  const W = D.wifi || { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 };
+  const W = v('wifi') || { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 };   // (EV: S.wifi, a network joined by fleet setup)
   if (c === 'shell cmd wifi status') {
     if (D.old) return done('Unknown command: status\n', 255);
     if (W === 'off') return done('Wifi is disabled\nWifi scanning is only available when wifi is enabled\n');
@@ -261,7 +262,7 @@ async function fleetMain() {
     for (let i = 0; i < 300 && fd === null; i++) { try { fd = fs.openSync(L, 'wx'); } catch (e) { if (e.code !== 'EEXIST') throw e; await new Promise((r) => setTimeout(r, 10)); } }
     try { Object.assign(fs0, fresh()); return f(); } finally { if (fd !== null) { fs.closeSync(fd); fs.unlinkSync(L); } }
   };
-  const knobs = () => Object.assign({ cable: [], down: [], restart: [], asleep: [], wdPort: 37123, pairPort: 41234, code: '482913' }, rd(NF, {}));
+  const knobs = () => Object.assign({ cable: [], down: [], restart: [], asleep: [], unauth: [], nowifi: [], wdPort: 37123, pairPort: 41234, code: '482913' }, rd(NF, {}));
   let N = knobs();
   const MAP = (() => { try { return JSON.parse(process.env.SHIM_DEVTOOLS_MAP || '{}'); } catch { return {}; } })();
   const byIp = (addr) => FLEET.find((d) => d.ip === String(addr || '').split(':')[0]);
@@ -273,12 +274,12 @@ async function fleetMain() {
     return port === fs0.tcpip[d.hw] || (d.wd && port === N.wdPort && fs0.paired.includes(d.hw)) ? 'device' : 'offline';
   };
   const devOf = (x) => (isAddr(x) ? byIp(x) : FLEET.find((d) => d.hw === x && N.cable.includes(d.hw)));
-  const stOf = (x) => (isAddr(x) ? addrState(x) : N.cable.includes(x) && FLEET.some((d) => d.hw === x) ? 'device' : null);
+  const stOf = (x) => (isAddr(x) ? addrState(x) : N.cable.includes(x) && FLEET.some((d) => d.hw === x) ? ((N.unauth || []).includes(x) ? 'unauthorized' : 'device') : null);
   const entry = (sr, d, how) => sr + '\tdevice ' + (how === 'usb' ? 'usb:1-' + (FLEET.indexOf(d) + 1) + ' ' : '') + 'product:' + d.product + ' model:' + d.model + ' device:' + d.product + ' transport_id:' + (FLEET.indexOf(d) + (how === 'usb' ? 3 : 11)) + '\n';
   const c = a.join(' ');
   if (a[0] === 'devices') {
     let s = 'List of devices attached\n';
-    for (const d of FLEET) if (N.cable.includes(d.hw)) s += entry(d.hw, d, 'usb');
+    for (const d of FLEET) if (N.cable.includes(d.hw)) s += (N.unauth || []).includes(d.hw) ? d.hw + '\tunauthorized usb:1-' + (FLEET.indexOf(d) + 1) + ' transport_id:' + (FLEET.indexOf(d) + 3) + '\n' : entry(d.hw, d, 'usb');
     for (const addr of fs0.connected) { const x = addrState(addr), d = byIp(addr); s += x === 'device' ? entry(addr, d, 'net') : addr + '\t' + x + ' transport_id:20\n'; }
     return say(s + '\n');
   }
@@ -349,7 +350,36 @@ async function fleetMain() {
     });
   };
   if (c === 'shell am force-stop com.oculus.browser') { await nav('about:blank'); return say(''); }
+  // (EV: fleet setup's by-hand Wi-Fi step opens the headset's Wi-Fi settings; fleet mirror reads the screen's size)
+  if (c === 'shell am start -a android.settings.WIFI_SETTINGS') return say('Starting: Intent { act=android.settings.WIFI_SETTINGS }\n');
+  // (EV review: fleet-net.json's wmsize[<serial>] answers another size, as a headset that reports one eye's)
+  if (c === 'shell wm size') return say('Physical size: ' + ((N.wmsize || {})[d.hw] || (d.model === 'Quest_2' ? '3664x1920' : '4128x2208')) + '\n');
+  // (EV, SPEC 42.3: adb -s X shell -T, its command line on stdin: cmd wifi connect-network '<ssid>' <security> ['<password>'],
+  // sh-unquoted. The network joined goes into the headset's care state as its Wi-Fi (the name only: the password is never kept,
+  // logged or said). An Android 10 build (old) has no such command; nowifi: refused, as a SecurityException)
+  if (a[0] === 'shell' && a[1] === '-T' && a.length === 2) {
+    let input = '';
+    try { input = fs.readFileSync(0, 'utf8'); } catch {}
+    const unq = (t) => { const o = []; const re = /'((?:[^']|'\\'')*)'|(\S+)/g; let m; while ((m = re.exec(t))) o.push(m[1] != null ? m[1].split("'\\''").join("'") : m[2]); return o; };
+    for (const ln of input.split('\n')) {
+      const w = unq(ln.trim());
+      if (!w.length || w[0] === 'exit') continue;
+      if (w[0] !== 'cmd' || w[1] !== 'wifi' || w[2] !== 'connect-network') return say('/system/bin/sh: ' + w[0] + ': not understood here\n', 127);
+      const D = Object.assign({}, d.care, (N.care || {})[d.hw] || {});
+      if (D.old) return say('Unknown command: connect-network\n', 255);
+      if (N.nowifi.includes(d.hw)) return say("Exception occurred while executing 'connect-network':\njava.lang.SecurityException: WifiService: Neither user 2000 nor current process has android.permission.NETWORK_SETTINGS.\n", 255);
+      if (!['open', 'owe', 'wpa2', 'wpa3'].includes(w[4]) || (w[4] !== 'open' && w[4] !== 'owe' && !(w[5] && w[5].length >= 8))) return say('Invalid argument\n', 255);
+      // (EV review: fleet-net.json's wifipw, the sha256 of the venue's password (never the password itself in a file): another
+      // is taken as a real headset takes it, and never joins)
+      if (N.wifipw && w[4] !== 'open' && crypto.createHash('sha256').update(String(w[5])).digest('hex') !== N.wifipw) return say('Connection initiated \n');
+      await locked(() => { fs0.care = fs0.care || {}; fs0.care[d.hw] = Object.assign(fs0.care[d.hw] || {}, { wifi: { ssid: w[3], rssi: -48, mbps: 866, mhz: 5180 } }); fsave(); });
+      return say('Connection initiated \n');
+    }
+    return say('');
+  }
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'start') {
+    // (EV review: fleet-net.json's nostart[<serial>]: Quest Browser does not take the address)
+    if ((N.nostart || []).includes(d.hw)) return say('Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW }\n');   // (am's own way: exit 0)
     const url = String(a[a.indexOf('-d') + 1] || '').replace(/^'|'$/g, '');
     await nav(url);
     return say('Starting: Intent { act=android.intent.action.VIEW dat=' + url.split('#')[0] + '... pkg=' + a[a.length - 1] + ' }\n');

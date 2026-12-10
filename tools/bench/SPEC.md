@@ -3432,6 +3432,9 @@ minute. Ctrl+C (or `SIGTERM`) goes to each helper (not on Windows, where the con
 which puts its awake setting back; the launcher waits up to 30 s and ends 130 (143). The one-off commands (`list`,
 `shot`, `lu`, `realign`, `reopen`) do their work themselves, every headset at once (`Promise.all`), each with `adb -s
 <its address>` and its own DevTools forward (`adb forward tcp:0 localabstract:<socket>`, removed before the command ends).
+The event's commands (`open`, `prox`, `setup`, `ready`, `console`, `mirror`, EV) are 42. A helper keeps the code it started
+with: after these tools change, stop `fleet watch` (Ctrl+C) and start it again (42.2: a helper from before EV knows no hold
+set from this computer; `fleet open` says when it sees one).
 
 **36.2 The names and reaching them.** A name: a letter, then up to 15 letters, digits or `-`, lower case
 (`NAME_RE`, `nameWhy` in `adb.mjs`); never eight letters and digits alone (a bench page's id, which `--hs` also takes)
@@ -3483,10 +3486,14 @@ nor `all`. Kept in the helper's own config (`configFile()`, outside the reposito
   the headset: `realignNow` shows its *Re-aligning* notice, the orange crosses while it looks for its own spots, and, in AR
   in a room, asks the wearer to check the line-up by eye once it has re-aligned (`eyeWant('realign')`); every run says
   that too.
-- `EXPR_AR` (finds): *Enter AR to continue* (`#xrgo`, when it says AR) else the bar's `#btnAR`, its rectangle with the window
-  and the pinch zoom as `EXPR_RECT` (9.1), pressed by `pressPoint` and `Input.dispatchMouseEvent` (a real input event).
+- `EXPR_AR` (finds; EV, 42.1: replaced by `FIND_AR`, which finds this app's button the same way first and any page's AR
+  button after it, buttons only): *Enter AR to continue* (`#xrgo`, when it says AR) else the bar's `#btnAR`, its rectangle with
+  the window and the pinch zoom as `EXPR_RECT` (9.1), pressed by `pressPoint` and `Input.dispatchMouseEvent` (a real input
+  event). EV adds `EXPR_DOC` (the document's address, title, `readyState`, whether it is this app), `EXPR_VIS` (the tab the
+  wearer sees), `EXPR_XRHOOK` and `EXPR_XRSEEN` (the AR hook and its record, on any page, 42.1); the DevTools commands `Page.navigate`, `Page.reload`, `Page.addScriptToEvaluateOnNewDocument` and
+  `Page.handleJavaScriptDialog` (a `beforeunload` question only).
 
-`fleet reopen <name> <room link>`: the link must be http(s) with no quote, space, backslash, backtick or `$` (it goes to
+`fleet reopen <name> <room link>` (EV: now `openOn`, 42.1, with the same lines, and held from this computer, 42.2): the link must be http(s) with no quote, space, backslash, backtick or `$` (it goes to
 the remote shell in single quotes); `adb shell am force-stop com.oculus.browser`, 1 s, `am start -a
 android.intent.action.VIEW -d '<link>' com.oculus.browser`, the page of the link's origin and path (45 s), its Enter AR
 button, the press, a session within 15 s (else exit 4: a browser question on the headset needs a person once). Each step
@@ -3523,7 +3530,7 @@ listed) is refused. A job sent without `--hs` while several pages or helpers lis
 refused as before, its message naming each page's helper.
 
 **36.5 For the event PC and L4.** At the event: `fleet list`, `fleet shot` (every headset's crosses on one sheet) and
-`fleet lu` (`docs/event-runbook.md`, "adb at the event"). L4, rooms with several real headsets on the bench (done: section 37, v342), builds on
+`fleet lu` (`docs/event-runbook.md`, "The headsets from the laptop", since EV). L4, rooms with several real headsets on the bench (done: section 37, v342), builds on
 this: `fleet watch` with each headset's bench page open, its name in `status`, `--hs <name>` for each job, and the room
 plans' steps per headset; (written before 37:) it still needed a job runner that sends one plan's parts to several pages at once and waits for
 all of them (`bench.mjs run` sends to one headset), the relay password entered once on each headset, bench mode on each,
@@ -4404,7 +4411,10 @@ just before each change and never written over when it does not read, as every w
 with a hold kept says so (*... is kept from before this helper started: it opens the bench page again only when asked
 (open).*), opens nothing at its start (even when it cannot look for the page) nor after two minutes without a page, and
 sends `held=1` from its first ask. An `open` job or bench mode on by hand ends it and takes it out of the file. A `--once`
-helper holds and keeps the hold as `watch` does, but never sends `held=1`. Known gap, accepted: the hold is armed only when
+helper holds and keeps the hold as `watch` does, but never sends `held=1`. EV (42.2) adds a second kind, the hold from this
+computer (`by: 'laptop'`, with the address opened), which `fleet open`, the console and `fleet setup` write and the helper
+takes while it runs; a bench page found on ends only an overview hold, and no Enter is pressed while a laptop hold stands.
+Known gap, accepted: the hold is armed only when
 the helper's look at the page (every 2 s) reads the *off* with its why, so a page closed or reloaded before that look is
 opened again after two minutes, as before HO. Press *Bench mode off* and leave the page open for a few seconds.
 
@@ -4517,3 +4527,291 @@ Untested until tried: the page on a real tablet and laptop, every button against
 Quest's adb, depth in real AR on q3x and q3u, Meta's screen capture on a Quest 2, the held reopen on a real helper (tried on
 q3u on 10 December 2026: the gap HO fix 2 closes; the fix and its review round untested on a real headset until tried
 there).
+
+## 42. The event's laptop tools for the headset fleet (EV, 10 December 2026)
+
+The owner, 10 December 2026, for the event on 14 December: "for the event i think what would be helpful is if i can open a
+url in ar from adb on all of the devices, since we will show this app but might show wwiznet too. it would also be great if
+we had some one stop thing that we can run on the laptop in the room where we can once plug in new devices, it asks for an
+identifier and then it adds them to the wireless adb fleet"; then "do the live table and give me the option to switch
+webpages into ar from there too if possible so that i can switch single headsets". Their choices: the venue's Wi-Fi joined
+in setup, a morning check, mirroring one headset (scrcpy), and for wwiznet any button saying AR, `--press '<text>'` naming
+another (wwiznet's address is not known yet: the console takes a typed one). Tools only (`tools/bench/adb/fleet.mjs`,
+`console.mjs`, `console/`, `adb.mjs`'s hold and lock, the stand-ins); no shell, relay or package change. The runbook:
+`docs/event-runbook.md`, "The headsets from the laptop"; the owner's five-minute check: `docs/event-fleet-check.md`.
+**Untested on any real headset when written**: every step below is tested against the stand-in adb, the stand-in scrcpy
+and stand-in pages only (`tools/bench/adb/test.mjs`, rounds `fleetopen`, `hold`, `setup`, `ready`, `mirror`, `console`,
+`console2`, `cfglock`). The review's fix round (42.8) changed what is marked *(review)* below.
+
+**42.1 `fleet open`.** `fleet open <url> <name ...>|all [--ar] [--press '<text>'] [--fresh] [--force] [--no-awake] [--yes]
+[--stagger <s>] [--json]`, and `fleet open --bench <name ...>|all`. The address: http or https, no quote, space, backslash,
+backtick or `$` (it may go to the remote shell in single quotes), at most 2,000 characters; `--press`: 1 to 60 printable
+characters. Two or more headsets (or `all`) ask first on a terminal, after a line each saying what it shows now (*Open <url>
+in AR on q3a, q3b? Whatever they show now is replaced [y/N]*), and are refused in a script without `--yes` (*Nothing was
+opened*); with `all`, a headset marked as the owner's (41, `fleet mark`) is named (*opened too (name the others to leave
+it)*). One headset after another, `--stagger` seconds apart (default 2, 0 to 30), so a venue's Wi-Fi does
+not take every page's load at once. Per headset (`openOn`, the console's own too):
+
+1. The guard: the tab the wearer sees (`shownTab`: one tab as it is; of several the focused one, `EXPR_VIS`, else a visible
+   one, else one of `--site`); a bench page running a job (`EXPR_LU`'s phase *busy*) is skipped unless `--force` (the job
+   is lost).
+2. The hold (42.2), written before anything opens.
+3. With `--ar` (unless `--no-awake`): the headset woken (`KEYCODE_WAKEUP` when `dumpsys power` reads it asleep) and the
+   proximity override held (`prox_close`), as the helper does at its start.
+4. Opened: `--fresh`: `am force-stop com.oculus.browser`, 1 s, `am start -a android.intent.action.VIEW -d '<url>'
+   com.oculus.browser`; else in the tab shown, in place (`Page.navigate`; no `loaderId`, an address differing only after the
+   `#`: `Page.reload`), a `beforeunload` question this open caused answered yes, any other box said and never answered; else
+   (Quest Browser closed or no page) `am start`, a new tab. Before an in-place open with `--ar` the AR hook is set for the new
+   document (`Page.addScriptToEvaluateOnNewDocument`, the critique's objection 4).
+5. The page waited for, up to 45 s (its address the one asked for, after 10 s its origin alone: a redirect; `readyState`
+   complete and its load event); Quest Browser's error page or a navigate error: *the address did not load*, a certificate
+   named as such.
+6. With `--ar`: already in a session (this app by `EXPR_LU`, another page by the hook) is said and left; else the button
+   (`FIND_AR`, up to 20 s for a page that draws it late), pressed by `pressPoint` and three `Input.dispatchMouseEvent`s (a real
+   input event) unless something else is on top at its centre *(review)*, and the session seen within 15 s: this app by
+   `EXPR_LU` (its room line), another page by the hook's record
+   (`EXPR_XRSEEN`: asked, on, refused with its error, ended; the session's `visibilityState`: *in AR, but hidden: the
+   proximity override is not held*). An immersive-vr session is *in VR, not AR* (exit 4) unless `--press` named its button.
+
+The button (`FIND_AR`, objection 3): **buttons only** (`button`, `[role=button]`, `input` button or submit, three.js's
+`#ARButton`, A-Frame's `.a-enter-ar-button`), visible, enabled, in the page (not in frames, shadow roots or a canvas). In
+order: this app's `#xrgo` (when it says AR) or `#btnAR`; then `#ARButton`; then by its words, normalised: a button whose words
+are *enter*, *start*, *launch*, *view in*, *open in*, *try (in)*, *go to* or *switch to* followed by *AR*, *mixed reality*,
+*augmented reality* or *passthrough*, at most with *mode*, *session*, *experience*, *view* or *now* and signs after them
+(scored first; anchored at the end *(review)*, so *Try AR filters*, *Start AR tutorial* or *Go to AR glasses shop* is only
+listed under *Also saw*), or whose whole text is one of those four; then A-Frame's button. So *Learn about AR*, *AR guide*
+or *Shop AR glasses* are never pressed, nor a button that says *stop*, *exit*, *leave*, *end*, *quit*, *close* or *not
+supported*. The hit test *(review)*: after scrolling it into view, `document.elementFromPoint` at the button's centre must be
+the button or inside it; anything else on top (a cookie banner, a consent box, a sticky header, a link) would take the
+press, so nothing is pressed, looked at again for the 20 s, then *The button "START AR" is covered by a "Accept cookies" at
+its centre (a banner or a box over it would take the press): nothing pressed* (exit 4). `--press '<text>'` is tried instead and alone (the whole text, else words
+that begin it); a link (`a[href]`) only when `--press` names it, and pressed only when it stays in the page (the same address
+but for its `#`, or `javascript:`); a link elsewhere is refused with its address (*open its address instead*). Up to three
+others that mention AR, VR or XR are listed after the press (*Also saw ...*, *(a link)*). No button: exit 4, nothing pressed,
+with the words looked for and `fleet shot <name>`.
+
+The hook (`EXPR_XRHOOK`, `xrHook`): an accessor on `XRSystem.prototype.requestSession` (and on `navigator.xr` when it has
+its own), so a page's own replacement of it is wrapped too; it records under `window[Symbol.for('fleet.xr')]` the calls, the
+mode, the state, the time, the session's `visibilityState`, an error's name, and whether it was set before the page's own
+scripts (`early`) and when it was set (`since`; `EXPR_XRSEEN` gives `hookedAgo` by the headset's own clock *(review)*). Set on a
+new document through DevTools (`Page.enable` first: without it Chromium keeps the script but runs it in no new document, which
+the review's test found in the console), and by `Runtime.evaluate` after load (a session started before that is not seen:
+the console says *none, watched since hh:mm*). It changes nothing the page does.
+
+The table after: `| name | opened | page | AR | note |`, then *Held from this computer: <names> (...)* naming every headset a
+hold stands on after it, failed ones too *(review)*; `--json` the rows alone on stdout (`{ name, opened, url, title, xr,
+pressed, confirmed, hidden, held, why, code }`), every step line on stderr. The lines name an address by its host and path
+only (`shortUrl`: a query or `#` may carry a room or a token) *(review)*; am's own first line stands for Node's *Command
+failed: <the whole command>*. Exit 0, 4 one not opened, loaded or entered, 3 one not
+reached, 1 the address or `adb.json`. `fleet reopen <name> <room link>` is now `openOn` with `--fresh`, `--ar`, `--force` and
+no wake, its lines unchanged; it writes the hold too. `fleet prox on|off [<name ...>|all]`: the proximity override held
+(`prox_close`) or given back (`automation_disable`), each read back.
+
+**42.2 The hold from this computer.** A page opened from the laptop must not be taken back by the bench helpers (`fleet
+watch`), which reopen the bench page after two minutes without one (36.1) and press its Enter. `openOn` writes a hold to
+`adb.json`'s `held` before it opens (`saveHeld`): `{ at, hs: the bench page's id when one was open, by: 'laptop', url: the
+address's origin and path, at most 200 characters, never its query or `#` }`, under both `name:<name>` and `hw:<serial>`
+(a helper with or without `--name` finds it). `holdOf` reads `{ at, hs, by, url }` (the older forms as overview holds, 41.5).
+`saveHeld` returns the holds it found; an open that fails before anything was opened (Quest Browser not stopped, the address
+not taken by `am start`, DevTools refused on the tab kept) puts them back as they were (`holdBack`) *(review)*: the helpers look
+after the headset as before. A hold has no age limit (an expiry could hand a headset on show back to its helper mid-event):
+`fleet list` says its day when it is another day's and *over 12 hours ago*, and the console's *Held* cell turns amber.
+The helper (`syncHold`, at the start of each look at the page, every 2 s) takes a laptop hold written while it runs, says
+once *A page was opened from this computer at HH:MM (<url>): this helper leaves the headset alone (no bench page opened, no
+Enter pressed) until fleet open --bench <name>, the overview's Bench mode on, or the cloud's send open --to adb.*, sends
+`held=1` with each ask (so `status` and the overview read it as held: *switched off from the overview*, an accepted
+mislabel until after the event, objection 14), opens nothing after two minutes and presses no Enter (a bench page found on
+ends only an overview hold, never a laptop hold). A hold gone from the file on two reads in a row is released (*The hold was
+ended on this computer: this helper looks after the bench page again.*). `fleet open --bench`, an `open` job (the overview's
+or the cloud's) and `fleet setup`'s next open end it.
+
+Every writer of `adb.json` goes through `cfgUpdate` (objection 1): an exclusive lock file `adb.json.lock` (`O_EXCL`), carrying
+its owner's pid and a random word; the file read again under it, changed, the lock checked to be still this process's, the
+whole written to a file of the process's own and renamed over it, the lock removed only while it is still this process's; a
+file that does not read is never written over. A lock older than 4 s is a writer that died: taken over by renaming it aside
+(a rename only one process wins), and removed only when the lock put aside is the one judged stale (the same words and the
+same file; a fresh one taken by mistake is linked back unless a newer one stands) *(review: two takers could each remove the
+other's new lock)*. A lock not got in 6 s (longer than the 4 s, so a dead writer's is always taken over first) is never gone
+around *(review)*: nothing is written, `cfgUpdate` returns `{ wrote: false, bad: 'locked' }` and the line says *adb.json
+stayed locked by another of these tools for 6 s (adb.json.lock): left as it is, nothing written; the next change tries
+again* (a fleet command: *... try again.*, exit 1). `saveCfg`, `forgetCfg`, the name a helper remembers, `holdKeep` (the
+helper's hold) and fleet's `saveFleet`, `saveHeld` and `holdBack` all take it, so a hold written by `fleet open` while four
+helpers rewrite their addresses is never lost (the test's `cfglock` round: nine processes at once, 240 changes, none lost).
+
+Helpers started before this build know no laptop hold (objection 2): `fleet watch` must be stopped (Ctrl+C) and started
+again after these tools are updated (the README, the runbook and `fleet watch`'s usage say so). `fleet open` looks at the
+process list (`ps -A -o pid=,etime=,args=`, PowerShell's `Win32_Process` on Windows) for `adb.mjs watch` processes started
+before `fleet.mjs` or `adb.mjs` was last changed and says so on stderr: *A bench helper started before these tools were
+updated runs (pid N, since HH:MM): it knows no hold set from this computer, so it may open its bench page over this one, or
+press its Enter. Stop fleet watch (Ctrl+C) and start it again.* With no helper running: *no helper runs for it: the bench page waits
+for Enter (fleet watch, or add --ar)* after `--bench`.
+
+**42.3 `fleet setup`.** `fleet setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix]
+[--port <n>]`: one headset after another on the cable, each about 20 s, until Enter alone.
+
+1. A Quest on the cable not yet seen in this run (an `unauthorized` one waited for until it is allowed: *put it on and allow
+   USB debugging (tick Always allow)*; Enter skips it).
+2. Its name: the suggestion first (a known serial: its own name, *known as q3a (added 10 December)*; else `nameFor`: the
+   first free of `q3a`, `q3b` ... for a Quest 3, `q3sa` ... a Quest 3S, `q2a` ... a Quest 2, `qpa` ... a Quest Pro, `qa` ...);
+   Enter takes it; a name refused (`nameWhy`, or another headset's) is asked again; renaming a known headset asks first and
+   keeps its owner's mark. The same headset seen again in the run under another cable serial (adb started again, plugged in
+   again: its serial number read with `getprop ro.serialno`) is left alone, said *(review)*.
+3. With `--ssid`: the venue's Wi-Fi joined before adb leaves the cable (joining changes the address). The password is asked
+   once per run, not shown (a terminal's echo off), kept only in memory and scrubbed from every line; Enter alone skips the
+   step. A join the headset took but that did not come in 30 s (the password may be wrong) asks again once at the next
+   headset: *did not join the last headset in 30 s: type it again (not shown), or Enter keeps it* *(review)*; a new one is
+   scrubbed too (the one before stays scrubbed). `adb -s <serial> shell -T` with the command on its standard input, never on a command line: `cmd wifi
+   connect-network '<ssid>' wpa2|wpa3|open ['<password>']` (sh single quotes), then up to 30 s for the network and an
+   address. Refused (Android 10 has no such command; a Quest may refuse it: a SecurityException) or not joined: the headset's
+   Wi-Fi settings are opened (`am start -a android.settings.WIFI_SETTINGS`) and the line says to join by hand (a network with
+   a sign-in page or a company login only works that way); Enter reads again, a second Enter skips it. The objection 5 is
+   taken: the by-hand way is the normal text, the adb way a shortcut.
+4. The day's settings: preflight's read and `--fix` (unless `--no-fix`), its lines (`pfLines`) said while the headset is in
+   the hand; the volume only by hand (a Quest keeps its own).
+5. Adb over Wi-Fi (`addOnCable`, `fleet add`'s steps: its Wi-Fi address, `tcpip <port>`, 2 s, `adb connect`, remembered). A
+   rename saves the new name and takes the old one away in one write, only once the add has worked (`remember`'s `from`)
+   *(review: the old name was taken away first, and a reader saw the headset under neither name, or lost it on a failure
+   other than a Fail)*.
+6. With `--site`: the site opened in 2D (`openOn`, held from this computer).
+7. What is left by hand once per headset (Quest Browser's WebXR flag, the question on its first AR, Space Setup in this room,
+   Take all stories, the relay's password), and *Write <name> on tape on its strap*.
+
+The end: `| name | model | serial | Wi-Fi address | network | settings left | notes |` and *All of them at once: ... fleet
+ready, fleet open <url> all --ar*. Exit 0, 3 one not over Wi-Fi, 5 a setting or the network left, 1 the input ended at a
+question (a script; the table so far) or Ctrl+C (130). `--name <name>`: one headset, no loop. A headset that restarted
+(adb off Wi-Fi after a restart: *tcpip* does not survive one) is mended the same way: plug it in, Enter keeps its name.
+`adb tcpip` headsets are not announced on mDNS (only Wireless debugging's are), so a new DHCP address is found again only on
+the cable (objection 6): the runbook asks for DHCP reservations.
+
+**42.4 `fleet ready`.** `fleet ready [<name ...>|all] [--site <url>] [--ssid <name>] [--fix] [--json]`: the morning check.
+Per headset, all at once: `reached`, `dumpsys battery` and `power`, `careOf`, preflight (`pfOne`, `--fix` as preflight's),
+`luRead` on `--site`; across rows `pfFinish` (the Wi-Fi network: `--ssid`, else the one most are on; Quest Browser's
+version: the one most have); the site's release from the laptop (`<site>version.json`, 8 s). It never posts to the relay.
+
+| Cell | Green | Amber | Red |
+| --- | --- | --- | --- |
+| reached | over Wi-Fi | the cable only | not reached (*plug it in and run fleet setup; Enter keeps its name*) |
+| battery | 40 % or more | 20 to 39 % | under 20 %; *charging* said, not counted |
+| settings | no preflight problem | any other (the volume, the timeout, battery saver, the proximity override) | Do Not Disturb, muted, the camera not granted |
+| Quest Browser | the version most have | | another |
+| Wi-Fi | the network, -70 dBm or better | weaker | another network, off, not connected |
+| free | 2 GB or more | under 2 GB | under 0.5 GB |
+| heat | the reading | HOT (thermal status 2 or more, `heatHot`) | |
+| awake | awake | asleep | |
+| release | the site's | | another (*reload it*); no page of the site: `-`, not counted |
+
+Words in every cell (*amber ...*, *RED ...*), colour only on a terminal and without `NO_COLOR`; a line per amber or red cell
+with what to do (preflight's lines), then *Ready: ... Not ready: q2b (battery 15 %, ...)*. A Quest 2 follows the same rules
+(readiness, not frame time). Exit 0 only when every row is green, 3 one not reached, else 5. `--json`: `[{ name, model,
+overall, cells: { reached: { c, say }, battery, settings, browser, wifi, free, heat, awake, release }, lines }]`.
+
+**42.5 `fleet console`.** `fleet console [--port <n>] [--site <url>] [--preset <name>=<url> ...] [--every <s>] [--light]
+[--scrcpy <path>]` (`tools/bench/adb/console.mjs`, the page `console/console.html`, `.js`, `.css`, with `headsets.css`'s look,
+the app's font and icon; a table, not cards).
+
+Who may use it (objection 7): Node's `http` on **127.0.0.1 only**, `--port` 0 by default (the system's choice). The address is
+printed once, with a random 24-byte token in its path: *Console: http://127.0.0.1:<port>/c/<token>/ (this computer only; the
+address lets whoever has it act on every headset: keep it to yourself)*. The first request to it sets a cookie (`fleetc`, a
+second random value, HttpOnly, SameSite=Strict, Path=/c/) and redirects to `/c/`, so the token leaves the address bar; no
+`--open` (a browser started on the command line would show the token in the process list). Every request: `Host` is
+`127.0.0.1:<port>` or `localhost:<port>` (else 421, against DNS rebinding); the cookie, compared in constant time (else 404,
+no body). A post: `Content-Type: application/json` (415), `Origin` its own and `Sec-Fetch-Site` same-origin when sent (403),
+at most 8 KB and `sure: true` (400). `sure` is only the page's own confirmation, not a lock: the token, the cookie, Host and
+Origin are. Every answer: `Cache-Control: no-store`, `Content-Security-Policy: default-src 'none'; script-src 'self';
+style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors
+'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`. Files: a fixed list.
+
+One console per computer: `console.lock` beside `adb.json` (`{ pid, port, at }`, written with `wx`, never the token); another
+console's lock stands while its pid lives and its port answers (a pid used again by another program does not keep it): *A
+console already runs on port N (pid N, since HH:MM): use its window, or stop it with Ctrl+C there.* (exit 1). Presets in
+`console.json` beside `adb.json` (`{ presets: [{ name, url }], last }`), not in `adb.json`; built in, not saved: *This app:
+event site* (`https://stories.lbi-netmed.com/`), *This app: test site* (`https://stories.lab.lbi-netmed.com/`) and `--site`
+when another; `--preset name=url` saves one, as does the page's *Save as preset*.
+
+What it reads (objection 8), one loop a headset spread over the period, every `--every` seconds (default 10, 2 to 600): `dumpsys
+battery`; over DevTools (forwards kept in a scope of the headset's own) the tabs' addresses and titles from `/json/list`, the
+tab shown (looked for again, `EXPR_VIS`, only when the tabs change), one DevTools connection kept open to it that sets the AR
+hook on each new document (`Page.addScriptToEvaluateOnNewDocument`), `EXPR_XRSEEN` on it, and `EXPR_LU` only on this app's
+pages (the built-in sites' and `--site`'s origins). Every 60 s `dumpsys power` and `careOf` (heat, Wi-Fi, storage; the app in
+front every 5 minutes); `--light`: DevTools and the battery alone. Never while an action runs on that headset; a headset not
+reached is looked for every 30 s; new names in `adb.json` are picked up every 30 s. *Pause reading* stops the loop. The cost
+of one `EXPR_LU` on a worn Quest at 120 Hz is not measured (objection 8 asks for a frame-time job on q3x: left for the
+owner's check, `docs/event-fleet-check.md`). The kept connection sends `Page.enable` before
+`Page.addScriptToEvaluateOnNewDocument` *(review)*; a new connection (another tab, the console started again) sets the script
+again, since each connection's scripts end with it. A headset not reached keeps none of its readings *(review)*: battery,
+awake, page, AR, room, heat and care are cleared when it stops answering (*it stopped answering (adb: ...): is it switched
+on, awake and on the same Wi-Fi as this computer?*) and when it is not found again.
+
+The API under `/c/`: `GET api/state` (`{ now, site, presets, last, every, paused, rows, log }`; a row: `{ name, model, owner,
+reached: 'wifi'|'cable'|'', why, battery: { level, charging, at }, awake, front, page: { url, short, title, tabs }, pageWhy, xr:
+'ar'|'vr'|''|'?', xrHidden, xrSince (when `?`: since when, this computer's time), room, lined, heat, hot, held, shot: { at }, busy: {
+what, at, by }, seen }`, every reading empty while `reached` is `''`, `why` in plain words (`pageWhy`: adb's own words in
+brackets and the address and port left out, no full stop after a question) *(review)*; the log: the last 50 actions with
+their lines, `done` and `failed`, the names that did not do it *(review)*); `POST api/act` `{ sure, by: the window's 8 letters, names, what: open|enter|shot|mirror|reload|reopen|bench,
+url, ar, press, fresh }`: 202 `{ id }`, 409 `{ busy: [{ name, what, by }] }` when a named headset runs an action (nothing
+started), 400 for a bad name, address, text or mirror of several. The actions are fleet's own: open `openOn`; enter `openOn`
+with `stay` (no address: the tab shown kept and its button pressed); reopen `openOn` `--fresh --force` at the tab's address
+(else the last opened, else `--site`), with `--ar` only when the headset shows AR now, and the bench page as `--bench` (no
+hold, its own Enter) *(review: always in AR before)*, said first (*reopened in 2D (it was not seen in AR)*); bench `openOn` `--bench`; shot `devshot`, kept in memory only and lost when
+the console stops (`GET api/shot/<name>`; *Clear*, `POST api/clearshot`); mirror `mirrorOn` (42.6); reload `Page.reload` on
+the tab shown. Several headsets one after another 2 s apart (open, enter, reopen, bench). Each headset's action ends ok or
+not (`openOn`'s code, the screenshot's or mirror's error, the reload, not reached): a failed one goes into the entry's
+`failed` and the terminal says *<action> FAILED on <names>* *(review)*. `POST api/presets` `{ name, url }`
+(`url: null` removes one); `POST api/pause` `{ paused }`.
+
+The page: the state fetched every 2 s while it is shown; a row a headset (a tick; name, model, the owner's mark, how reached
+or why not; battery, amber under 40 %, red under 20 %; awake and the app in front; the page's host and path, its title, *N
+tabs*; AR green, amber with *hidden* or *but asleep*, VR, none, or *none* with *watched since hh:mm: a session started before
+then would not show* for `?` *(review)*; room and line-up on this app's pages; heat, amber when HOT; held, with its day when
+another day's, amber over 12 hours; seen, greyed after 30 s; a headset not reached: **NOT REACHED** in red in the page's cell
+with why, every other reading empty, the row greyed at once, *last hh:mm:ss* *(review)*) and its buttons (Open, Enter AR,
+Screenshot, Mirror, and under *More* Reload, Reopen, Bench page, so a row stays one line at 1280 px; each with a title saying
+what it does) *(review)*; a bar for the ticked rows, its buttons off while none is ticked (*Tick a headset first*) *(review)*;
+the Open bar (presets, *Type an address*, *in AR*, *Press (button text, optional)*, *Save as preset*). A refusal (a bad
+address, 409, 400) and this window's action that ended FAILED show in a red line under the bars for 8 s; *What was done*
+says *done* or **FAILED on <names>** (*; done on the others*) per action *(review)*. Every action asks first in the dialog
+(*Open https://... on q3a, q3b (2 headsets), in AR? Whoever wears them loses what they see now.*), the owner's headset named;
+Escape cancels. A busy row says what runs and whether from this window or another. Everything from the server goes in as
+text. The console stopped: a banner, the buttons off. Ctrl+C: the reading ends, each DevTools connection and forward closed,
+the lock removed; mirror windows stay open. A fleet command in a terminal beside it is not locked out.
+
+**42.6 `fleet mirror`.** `fleet mirror <name> [--eye left|right|both] [--angle <deg>] [--scrcpy <path>]`: one headset's eye
+in a window of its own. scrcpy found by `--scrcpy`, else the PATH (a `.mjs` stand-in run with Node), `--version` first:
+missing, exit 1 with the install lines (macOS `brew install scrcpy`; Windows `winget install --exact Genymobile.scrcpy` or the
+release zip on PATH; Linux the release or `snap install scrcpy`, distribution packages often older than 4.0); older than 4.0,
+a warning (4.0 fixed mirroring a Quest: a black screen or flicker since about Horizon OS v74). Started detached (its exit not
+awaited; one that ends within 2 s: its words, exit 4), its output in `<tmp>/airportnetworks-fleet/mirror-<name>.log`:
+`scrcpy -s <addr> --window-title <name> [--crop W/2:H:X:0] [--angle <deg>] --no-audio --no-control --max-fps 24
+--video-bit-rate 8M --max-size 1024 --video-buffer 200` with `ADB` set to fleet's own adb (scrcpy's bundled adb of another
+version would restart the server and drop every wireless connection and forward). The crop: `wm size`'s width halved (the
+left eye `W/2:H:0:0`, the right `W/2:H:W/2:0`, both none), else the model's (Quest 3 4128x2208, Quest 2 3664x1920); `--angle`
+22 on a Quest 3 for one eye, else 0 (users' reports). It costs the headset an encoder (objection 10: 24 frames at 1024 px)
+and shows what the wearer sees: the line says both. *(review)* A size read narrower than 1.4 to 1 is not two eyes side by side:
+shown whole (no crop, no angle), said; after the 2 s, scrcpy's log is read for its first frame's size (*INFO: Texture: WxH*,
+`mirrorShape`): another shape than the part asked for (by more than 15 %) is said (*the crop may not fit this headset*); the
+line ends with the way out, *close it and run fleet mirror <name> --eye both*, and the log's path. A black window cannot be
+told from here. How sure: the side-by-side layout, fairly; what a Quest's `wm size`
+answers, the angle and whether a crop flickers on scrcpy 4: not known until tried on q3x and q2s (the community's 16:9 crops
+for tuning: Quest 2 `1730:974:1934:450`, Quest 3 left `1776:993:150:608` with `--angle`).
+
+**42.7 What was left, and why.** Objection 11 (the estimate): noted; the build ran in the order open, setup, mirror,
+console, ready (mirror before the console, whose Mirror button uses it). Objection 12 (forwards left after a SIGKILL): no
+clean-up at start, since the helpers' forwards look the same as fleet's and removing them would cut a running helper; a
+refused DevTools socket is forwarded again. Objection 15 (more commands): the console's Reload is built; Home, volume, sleep
+and logs are not. Objection 16 (tests): the console is two rounds; the stagger and the 409 race are tested; the stand-in
+pages fake WebXR, so `xr=hang`, `no` and `vr` test fleet's handling only, not Quest Browser's.
+
+**42.8 The review's fix round (10 December 2026).** Every finding was taken, the low ones too, but these parts of them: a hold
+gets no age limit (said in 42.2: an expiry could hand a headset on show back mid-event; it is said instead); the wrong Wi-Fi
+password stays in the scrub list after a new one is typed (scrubbing more never shows more); a headset seen twice under two
+cable serials is not tested (the stand-in adb lists a headset on the cable by its serial number alone); a black mirror window
+cannot be detected (only a first frame of another shape); the full address stays in `fleet open`'s own question on the
+terminal (typed there by the person who reads it). New tests: `fleetopen` (*Try AR filters* and *Start AR tutorial* never
+pressed, *Enter AR mode* pressed, a cookie banner's link over the button, the hold put back or kept), `setup` (a rename whose
+add fails, a wrong password asked again: the stand-in's `wifipw`, the password's sha256, never the password, in its knob
+file), `mirror` (a one-eye size, a first frame of another shape), `console` (a headset dropping off, a failed action),
+`console2` (the bar's buttons, *watched since*, Reopen per headset, NOT REACHED and FAILED in the page) and `cfglock`. Two
+flakes of the test file itself, older than this round, went with it: the `open` round's next page load cut by the helper's reload 50 ms
+after its address change (*interrupted by another navigation*; the round now waits for that reload), and the stand-in relay
+handing a job to a helper stopped while its one-second ask still waited (the job left running made the `care` round's
+preflights refuse as a measuring job after `hold`, about one run in three; an asker that has gone now takes no job).
