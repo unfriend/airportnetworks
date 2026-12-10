@@ -745,3 +745,11 @@ The owner restarts `fleet watch` once on the laptop (the adb helper changed). Ne
 real test relay once the headsets run v361; then the logbook posts for v360, the S5 measurement and v361, and
 `docs/history.md`. The worktrees `std-data` (merged), `headset-overview` (merged) and `databench` (scratch) are left for
 the owner.
+
+**03:45 (10 December).** The overview tried read only against the real test relay (headless, every request a read, no
+button pressed, no console error): four cards; q3x and q3u on v361 running the automatic short run (buttons greyed while a
+job runs, as meant), q3x's depth *granted, frames arriving*, q3u's *granted, no frames for 6 s*; q2s and q2c *not in bench
+mode*; the volume everywhere and the Quest 2s' battery *unknown* until the owner restarts `fleet watch` (the helper there is
+the old one). The logbook has the posts for the owner's two decisions of the night, v360, the S5 measurement and v361.
+`docs/history.md` has v360 and v361. Left: the owner's look at the overview on a real tablet, `fleet watch` restarted,
+perhaps `fleet mark q3u owner`; HB still waits for the owner's choice; `main` stays at v331 (ask about 12 December).
