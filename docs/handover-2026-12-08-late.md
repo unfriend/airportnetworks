@@ -863,3 +863,10 @@ the page by hand (`node tools/bench/adb/adb.mjs open --serial <address>`). Eight
 check green. Untested on a real headset: the owner restarts `fleet watch` once, then the closed-tab test on q3u again.
 Still running: the Experiments cards (`wf_b6399544-b8b`, worktree `starters`) and the event's laptop tools
 (`wf_c4eece89-776`, plan row EV, worktree `event`, branch `event-fleet` from 2bc5b646).
+
+**10:15 (10 December).** The Experiments set has its new cards (`wf_b6399544-b8b`, 0.93M tokens; branch `starters-shown`
+merged, pushed f13c012b; plan row HB): *Draw lab: hidden balls* now opens on the Hidden balls scene after its 8 s title,
+and six example stories, one from each new starter (network, cell, proteins, body, zoom, data), play without a voice. None
+has an order (a per-story smoke block fails without a recording). Open for the owner: whether Draw lab and the six stay in
+*Take all stories* and the performance run. Untested in a headset. Still running: the event's laptop tools
+(`wf_c4eece89-776`, plan row EV).
