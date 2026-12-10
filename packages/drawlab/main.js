@@ -2694,7 +2694,7 @@ const NARROW = Object.fromEntries(SET_ORDER.map(k => [k, { default: 1.15 }]));
 //#use narrowOf anchorOf
 //#use f2 word listOf
 //#use inkCol swCol
-const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
+const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9', GREEN = '#9dff6a';
 
 function buildStory() {
   // fade a set in over [t0, t1] and out over [t2, t3]
@@ -2709,7 +2709,8 @@ function buildStory() {
       <p data-at="2">A scene for each kind the stories draw, and a ladder of counts in each, for the bench to climb.</p>
       <ul class="steps">${step(3, 0, CYAN, 'Scenes', 'balls, molecules far, middle and near, labels, meshes, lines, points and picture points')}
         ${step(4, 0, AMBER, 'Ladders', 'from a few to as many as a headset might draw')}
-        ${step(5, 0, MAGENTA, 'Ways', 'each kind drawn the ways the stories could draw it')}</ul>
+        ${step(5, 0, MAGENTA, 'Ways', 'each kind drawn the ways the stories could draw it')}
+        ${step(6, 0, GREEN, 'Hidden balls', 'press Explore, pick the scene Hidden balls, switch the cuts and give each your verdict')}</ul>
       <p data-at="2.5"><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>`,
   };
 
