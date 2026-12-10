@@ -13,7 +13,7 @@ body > .wrap { padding-bottom: 48px; }
 .banner { margin: 0 0 8px; padding: 8px 12px; border: 2px solid var(--bad); border-radius: 10px; color: var(--bad); font-weight: 700; background: var(--panel); font-size: 15px; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; margin: 0 0 6px; }
 .bar .lab { font-weight: 700; }
-.bar select, .bar input[type=url], .bar input[type=text], .ov input[type=text] { font: inherit; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.bar select, .bar input[type=url], .bar input[type=text], .ov input[type=text], .ov input[type=password] { font: inherit; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .bar select { max-width: 36ch; }
 .bar input[type=url] { min-width: 24ch; flex: 1 1 24ch; }
 .bar input[type=text] { min-width: 21ch; width: 21ch; }

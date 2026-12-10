@@ -53,6 +53,7 @@
       <button type="button" class="btn" data-act="reload" data-sel="1">Reload</button>
       <button type="button" class="btn" data-act="reopen" data-sel="1">Reopen</button>
       <button type="button" class="btn quiet" data-act="bench" data-sel="1">Bench page</button>
+      <button type="button" class="btn quiet" data-act="password" data-sel="1">Relay password</button>
     </section>
     <p id="state" class="note" aria-live="polite"></p>
     <div id="msgBox" class="msg" role="alert" hidden><span id="msg"></span><button type="button" class="btn quiet x" id="msgX" aria-label="Dismiss">Dismiss</button></div>
@@ -78,6 +79,8 @@
     <p id="askText"></p>
     <p id="askMark" class="mark" hidden></p>
     <label id="askNameL" hidden>Name <input id="askName" type="text" maxlength="40" spellcheck="false" autocomplete="off"></label>
+    <!-- (EV, SPEC 42.11: Relay password's field; emptied as the dialog closes, whatever the answer; never kept by this page) -->
+    <label id="askPwL" hidden>The relay's password <input id="askPw" type="password" maxlength="512" spellcheck="false" autocomplete="off"></label>
     <div class="row">
       <button type="button" class="btn main" id="askYes"></button>
       <button type="button" class="btn" id="askNo">Cancel</button>
