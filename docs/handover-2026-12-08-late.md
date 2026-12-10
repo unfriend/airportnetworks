@@ -789,3 +789,9 @@ fixed: after ten minutes off the card says *not in bench mode* instead of *switc
 a silent page); the helper's own refusal names no job. Untested: the helper's open refusal during a job, the page on a real
 tablet, a worn headset. q3u untouched. Left: HB waits for the owner's choice; `main` stays at v331 (ask about 12
 December); perhaps `fleet mark q3u owner`.
+
+**06:25 (10 December).** The owner: "fix the two small things you noticed". Started `wf_94bbdde4-121` (plan row HO): the
+helper reports its hold (`held=1` while it keeps a page closed after *Bench mode off* from the overview), so the card keeps
+*off (switched off from the overview)* once the relay has dropped the silent page; and every refusal of the helper's while
+a job runs names that job. One Opus builder on `dev` in the main checkout, two Sonnet reviewers, one fix round, a check.
+The helper change reaches the headsets only after the owner restarts `fleet watch` again. Not pushed until it reports.
