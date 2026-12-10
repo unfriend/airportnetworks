@@ -895,3 +895,11 @@ watch` alone serves every named headset). The q3u closed-tab retest passed (head
 off, tab closed, restart, the helper still asking under q3u's id with `held`, Bench mode on brought the page back in about
 20 s. Next: the owner's five-minute check of the event tools (`docs/event-fleet-check.md`, with step 4b on
 `https://iker.lab.lbi-netmed.com/`); the second look (`wf_fdf00e7c-fb6`) still running.
+
+**14:35 (10 December).** The second look at the event tools is in (`wf_fdf00e7c-fb6`, 1.65M tokens; plan row EV): 56
+findings, 8 medium, 48 low, none refuted by the skeptics, and the console's look at 1280x800 (sheet in the scratchpad,
+`event-look2/console-sheet.jpg`). The medium ones: the Wi-Fi password recallable with the Up arrow, shown on a non-TTY
+stdin (Git Bash), a button inside a link pressed, no old-helper warning in the console, Reopen's bench page told by the
+hash, a page's link unquoted in a ready-made command, the Bench page action following `--site`. Started the second fix
+round (`wf_850d89a9-816`, worktree `event2`, branch `event-fleet-2`): every finding, a look again, two reviewers, a fix
+round, a check; merged into `dev` once checked. The owner's five-minute check runs meanwhile on the pushed tools.
