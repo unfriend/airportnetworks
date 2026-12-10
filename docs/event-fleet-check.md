@@ -72,5 +72,6 @@ page's Enter within a minute. Then Ctrl+C in the console's terminal (*Stopping: 
 q2c*, Enter keeps the name, the day's settings said, then a table with q2c's Wi-Fi address. Unplug, Enter to finish.
 
 **What this does not check:** joining a venue's Wi-Fi from adb (`fleet setup --ssid`), wwiznet's own AR button (its address is
-not known yet), the console read every 10 s on a worn headset at 120 Hz (a frame-time job on q3x with the console running
-would say whether it costs anything), and a whole day with visitors.
+not known yet), what the console's reading every 10 s and a mirror window cost a worn headset at 120 Hz (a frame-time job on
+q3x with the console running, and one while mirrored, then with the window closed, would say), and a whole day with
+visitors.
