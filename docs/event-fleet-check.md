@@ -124,12 +124,33 @@ headset once, then **Open** again.
 page again with *Shared room* empty (bench mode holds the address's room back), and on the laptop's page both leave the
 room. Leave the room on the laptop too (Shared, Leave). Then Ctrl+C in the console's terminal (*Stopping: ...*).
 
+**8. Optional: the relay's password from the laptop, on q3x (2 minutes)**
+
+Only if the main site's relay password is not on q3x yet, or to try it (tools/bench/SPEC.md 42.11). Best on the cable or on
+your own Wi-Fi (adb over Wi-Fi is not encrypted: the command says so and asks first).
+
+1. `fleet password q3x`. It asks for the password (not shown). *Expect:* *The relay at main.lab.lbi-netmed.com takes this
+   password (checked once from this computer)*; over Wi-Fi the line *adb over Wi-Fi is not encrypted ...* and a question
+   (`y`); then *q3x: opened stories.lbi-netmed.com/ ...*, *the password typed into the page's Shared dialog (the relay it
+   offers, main.lab.lbi-netmed.com)*, *kept and accepted: the page checked it on main.lab.lbi-netmed.com and uses that relay
+   now*, and a table with **kept and accepted** (or **kept already (left)** if it had it). In q3x: the event site in 2D.
+   Tell the developer if it says **WRONG on this headset**, *NOT kept: the relay not reached* (the headset's network does not
+   reach the relay), or *the page's password field ... was not there to type into* (Quest Browser did not take the typing
+   from DevTools).
+2. `fleet password q3x --check`. *Expect:* *password kept* **yes**, *uses main.lab.lbi-netmed.com* **yes**.
+3. A room on the event site goes through the relay: in the console the list beside *Open* on *This app: event site*, **Room**
+   `KTV` (a room started on the laptop's page, as in step 7, with the same password entered there), **in AR**, q3x's row
+   **Open**. *Expect:* *Shared room* **KTV**, its tooltip *connected*, never *waits for the relay's password*; the menu's
+   **Circles** tab in q3x names the room. Then the row's **More**, **Bench page** (back to the bench).
+
+To take it off again: `fleet password q3x --forget` (the page's own *Forget the password*).
+
 **Optional: a headset on the cable (1 minute)**
 
 `fleet setup` with q2c plugged in (no `--ssid`: it stays on its Wi-Fi). *Expect:* *On the cable: Quest 2, ..., known as
 q2c*, Enter keeps the name, the day's settings said, then a table with q2c's Wi-Fi address. Unplug, Enter to finish.
 
-**What this does not check:** a room on the laptop relay (its address is the laptop's own: start the console with
+**What this does not check:** the console's **Relay password** (the same steps as `fleet password`, from its page), a room on the laptop relay (its address is the laptop's own: start the console with
 `--site <that address>`), joining a venue's Wi-Fi from adb (`fleet setup --ssid`), wwiznet's own AR button (its address is
 not known yet), what the console's reading every 10 s and a mirror window cost a worn headset at 120 Hz (a frame-time job on
 q3x with the console running, and one while mirrored, then with the window closed, would say), and a whole day with

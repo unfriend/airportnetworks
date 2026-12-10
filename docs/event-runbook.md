@@ -116,7 +116,27 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
 
 **The password, on every device** (only when the relay has one)
 
-- [ ] Before the event, once per device: open the relay's address (or the live copy with `&relay=`), **Shared**, type the
+- [ ] **From the laptop, one command** (`tools/bench/SPEC.md` 42.11; untested on a real headset when written): with
+  the headsets named in the fleet (section 5, *The headsets from the laptop*), run
+  `node tools/bench/adb/adb.mjs fleet password all` in a terminal. It asks once for the password (not shown, kept only
+  until it ends), checks it once against the relay from the laptop (a wrong one touches no headset), then gives it to one
+  headset after another: the event site opened in 2D, the password typed into its Shared dialog, the page's own check
+  waited for; the first refusal stops the rest. The event site's relay (`main.lab.lbi-netmed.com`) is the default;
+  `--site <address>` for another copy, `--relay <address>` for a copy opened with `&relay=` (the laptop relay:
+  `--relay https://<laptop>:8787`). Do it **on the cable** (`fleet setup --relay-password` gives it to each headset while it
+  is plugged in) **or on your own Wi-Fi before the day**: adb over Wi-Fi is not encrypted, so on the venue's Wi-Fi the
+  password crosses that network in the clear (the command says so and asks first). Then `fleet password all --check`
+  (*yes* per headset, never the word). Each page stays on the site in 2D: `fleet open --bench <name>` puts a bench headset
+  back. In the console: choose *This app: event site* in Open, tick the headsets, **Relay password** (the password typed in
+  its question, kept by nobody but the headsets).
+  **Never on the command line** (it would sit in the shell's history and the process list). Where the terminal cannot hide
+  the typing (Git Bash's own window, an editor's terminal, a script), set it hidden in `FLEET_RELAY_PASSWORD` first, then
+  clear it:
+  - PowerShell 7: `$env:FLEET_RELAY_PASSWORD = Read-Host -MaskInput`, run the command, then `Remove-Item Env:FLEET_RELAY_PASSWORD`.
+  - Windows PowerShell 5: `$s = Read-Host -AsSecureString`, then `$env:FLEET_RELAY_PASSWORD = [Net.NetworkCredential]::new('', $s).Password`; afterwards `Remove-Item Env:FLEET_RELAY_PASSWORD`.
+  - cmd: it cannot read a password hidden; use PowerShell (above) instead.
+  - bash, macOS, Git Bash: `read -rs FLEET_RELAY_PASSWORD && export FLEET_RELAY_PASSWORD`, run the command, then `unset FLEET_RELAY_PASSWORD`.
+- [ ] By hand instead, once per device: open the relay's address (or the live copy with `&relay=`), **Shared**, type the
   password under *This relay needs its password*, **Use**. The device keeps it for that relay. On a Quest the easiest
   is its 2D page in Quest Browser before entering VR or AR; in a headset session it is the menu's **Circles** tab,
   **Relay password** (a keypad). A device that has it never asks again; links and room codes never carry it.
@@ -547,9 +567,10 @@ each says so. Name it beside the others to include it (`fleet open <address> all
    stays in the room.
    *Shared room* then says for each row **KTV** with *lined up* (green), *lining up* (put it on and look at the floor) or
    *not in AR yet*; or **NOT in KTV** in red with why: *no such room* (not started yet, or a typo), *in ABC* (another
-   room), *bench mode holds it back*. A laptop relay with a password: a headset that has not had it yet shows the password
-   box, which may cover Enter AR; the line says *waits for the relay's password*: enter it once on that headset, then
-   **Open** again. **Bench page** takes a headset out of the room.
+   room), *bench mode holds it back*. A relay with a password: a headset that has not had it yet shows the password
+   box, which may cover Enter AR; the line says *waits for the relay's password* (the console's row says *More, Relay
+   password gives it from here*): give it from the laptop (`fleet password <name>`, or the row's **More**, **Relay
+   password**) or enter it once on that headset, then **Open** again. **Bench page** takes a headset out of the room.
 
 **3. A new headset (or one that restarted), about 20 s each.**
 
@@ -564,7 +585,9 @@ each says so. Name it beside the others to include it (`fleet open <address> all
    first line of a file, `--password-file <file>`, or in the environment, `FLEET_WIFI_PASSWORD` (never asked, never shown).
    Without `--ssid` (or with `--security open`) no password is used: setup says so if you gave one.
 5. It sets the day's settings, switches adb to Wi-Fi, opens the site, and says what is left by hand once per headset (the
-   WebXR flag, the first AR question, Space Setup, Take all stories). Write the name on tape on the strap.
+   WebXR flag, the first AR question, Space Setup, Take all stories). Write the name on tape on the strap. With
+   `--relay-password` it also gives each headset the relay's password while it is on the cable (asked once for the whole
+   setup, hidden, checked once from the laptop first): `fleet setup --ssid <venue network> --site https://stories.lbi-netmed.com/ --relay-password`.
 6. Unplug, plug in the next. Enter alone ends it with a table (any row *NOT over Wi-Fi*: the laptop is on another network).
 
 **4. Switching what the headsets show.**
@@ -618,7 +641,7 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 | --- | --- |
 | *NOT REACHED* in red | Asleep, off or off the Wi-Fi (the line under it says which adb saw): put it on. Restarted: cable, `fleet setup`, Enter. |
 | *AR* stays *none* after Open | The page's AR button was not found, something covers it (the line says what), or the wearer has a question open (the red line: *nothing answered in 8 s ... asking a question on the headset*: answer it there once, then **Enter AR**): **Screenshot**, then **Enter AR** (or **Press** with the button's words). A site that offers only VR says *in VR, not AR*. *Enter AR is under the bench bar*: the page is in bench mode: **Open** this app again (it comes up with bench mode off). |
-| *NOT in KTV* under *Shared room* | *no such room*: start the room on one device first (or check the three letters), then **Open** again with the Room box; *waits for the relay's password*: enter it on the headset once (its box may cover Enter AR); *in ABC*: it was in another room: **Open** again. |
+| *NOT in KTV* under *Shared room* | *no such room*: start the room on one device first (or check the three letters), then **Open** again with the Room box; *waits for the relay's password*: give it from the laptop (`fleet password <name>`, or the row's **More**, **Relay password**) or enter it on the headset once (its box may cover Enter AR); *in ABC*: it was in another room: **Open** again. |
 | *runs a bench job: not opened* | The bench is measuring on it (a job from the cloud or its own plan): wait a few minutes, or use another headset; the console never stops a running job. |
 | *AR* gone after **Reload** | A reload ends AR: **Enter AR** again. |
 | *in AR, but hidden* | The headset thinks nobody wears it: `fleet prox on <name>` (it then never sleeps unworn; `fleet prox off` at the end of the day). |

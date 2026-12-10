@@ -4541,7 +4541,8 @@ another (wwiznet's address is not known yet: the console takes a typed one). Too
 `docs/event-runbook.md`, "The headsets from the laptop"; the owner's five-minute check: `docs/event-fleet-check.md`.
 **Untested on any real headset when written**: every step below is tested against the stand-in adb, the stand-in scrcpy
 and stand-in pages only (`tools/bench/adb/test.mjs`, rounds `fleetopen`, `hold`, `setup`, `ready`, `mirror`, `console`,
-`console2`, `rooms`, `cfglock`, `arfind`, `tty`, `password`). The review's fix round (42.8) changed what is marked *(review)* below.
+`console2`, `rooms`, `cfglock`, `arfind`, `tty`, `password`, `relaypw`). The review's fix round (42.8) changed what is marked *(review)* below.
+The relay's password from this computer (`fleet password`, `setup --relay-password`, the console's Relay password) is 42.11.
 
 **42.1 `fleet open`.** `fleet open <url> <name ...>|all [--ar] [--press '<text>'] [--room <XYZ> [--defaults]] [--fresh]
 [--force] [--no-awake] [--yes] [--stagger <s>] [--json]`, and `fleet open --bench <name ...>|all`. The address: http or https, no double quote, space,
@@ -4777,7 +4778,8 @@ before these tools were updated): ... Stop it (Ctrl+C in its terminal) and start
 helper runs for it: the bench page waits for Enter (fleet watch, or add --ar)* after `--bench`.
 
 **42.3 `fleet setup`.** `fleet setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix]
-[--port <n>] [--password-file <file>]`: one headset after another on the cable, each about 20 s, until Enter alone.
+[--port <n>] [--password-file <file>] [--relay-password [--relay <url>]]`: one headset after another on the cable, each about 20
+s, until Enter alone. (`--relay-password`: the relay's password given to each page on the cable, 42.11.)
 *(EV look, wifi-password pw-1 to pw-8)* Its questions (`lineIn`) keep no history (the Up arrow never brings a password
 back), echo nothing at a terminal unless a plain question waits (a password typed ahead is not shown), drop a line typed
 while nothing is asked (a stray Enter during a headset's 20 s no longer ends the run: owners-day ow-12), and end the line on
@@ -4851,8 +4853,8 @@ with what to do (preflight's lines), then *Ready: ... Not ready: q2b (battery 15
 overall, cells: { reached: { c, say }, battery, settings, browser, wifi, free, heat, awake, release }, lines }]`.
 
 **42.5 `fleet console`.** `fleet console [--port <n>] [--site <url>] [--preset <name>=<url> ...] [--every <s>] [--light]
-[--scrcpy <path>]` (`tools/bench/adb/console.mjs`, the page `console/console.html`, `.js`, `.css`, with `headsets.css`'s look,
-the app's font and icon; a table, not cards).
+[--scrcpy <path>] [--relay <url>]` (`tools/bench/adb/console.mjs`, the page `console/console.html`, `.js`, `.css`, with
+`headsets.css`'s look, the app's font and icon; a table, not cards). Its Relay password, and `--relay`'s meaning there: 42.11.
 
 Who may use it (objection 7): Node's `http` on **127.0.0.1 only**, `--port` 0 by default (the system's choice). The address is
 printed once, with a random 24-byte token in its path: *Console: http://127.0.0.1:<port>/c/<token>/ (this computer only;
@@ -5126,3 +5128,129 @@ round)*; the tests are the rounds named):
 
 What only a headset settles, beside 42.9's: whether Quest Browser drops DevTools as a session starts, and whether the page
 is then found again.
+
+**42.11 `fleet password`: the relay's password from this computer (10 December 2026).** The owner, 10 December 2026: "is
+there a way to give the headsets the password for the relay via adb or a link or something or should i just host the relay
+locally without a password?" Their choice among the ways offered: a command on the laptop that gives the password to each
+headset over adb, typed hidden once, each headset keeping it for good, and `fleet setup` offering it while a headset is on the
+cable. A link was ruled out by the room rule (*the relay's password never goes into a log line, link, address, room key or
+file*: AGENTS.md, Shared rooms). Tools only (`fleet.mjs`, `console.mjs`, `console/`, the stand-in adb's probe); no shell, relay
+or package change: it works with the app as the event site serves it (networks-v331). **Untested on any real headset when
+written** (round `relaypw` of `tools/bench/adb/test.mjs`, stand-ins only).
+
+`fleet password [<name ...>|all] [--site <url>] [--relay <url>] [--check] [--forget] [--replace] [--yes]`. The site is the
+event site, `https://stories.lbi-netmed.com/`, by default (whose relay is `main.lab.lbi-netmed.com`), `--site` another copy
+(its relay: the copy's own server, a relay serving the app); `--relay` names another relay (its address alone, https, or http
+on a local network, or wss and ws as the app takes one; a name, a password, `?` or `#` in it refused), for a copy opened with
+`&relay=`. `all` leaves the owner's headset out (name it to include it).
+
+1. **The password**, once: from `FLEET_RELAY_PASSWORD` when set (read as `fleet.mjs` loads and taken out of the environment at
+   once, so adb and every other process it starts never inherit it; every other `fleet` command lets it go unused, setup
+   without `--relay-password` says so), else asked at a terminal, hidden (`lineIn`'s hidden question: no history, nothing typed
+   ahead shown, Ctrl+C clean). Where the input is not a terminal it is never read (the typing could show, or a script would
+   have to hold it): the line says how to set the variable hidden (PowerShell 7: `$env:FLEET_RELAY_PASSWORD = Read-Host
+   -MaskInput`; Windows PowerShell 5: `Read-Host -AsSecureString` through `NetworkCredential`; cmd: from PowerShell instead;
+   bash, macOS and Git Bash: `read -rs FLEET_RELAY_PASSWORD && export FLEET_RELAY_PASSWORD`), or to run it in a terminal (Git
+   Bash's own window: `winpty node ...`). Trimmed as the page trims it; empty or holding a control character refused. Never an
+   argument, never a file (there is no `--password-file` for it, unlike the Wi-Fi password), never an address. Taken from the
+   environment, the line reminds to clear it from the shell after (`Remove-Item Env:FLEET_RELAY_PASSWORD`, `unset ...`).
+2. **One check from this computer**, before any headset: `GET <relay>/api/ping`, first with no password (a relay that wants
+   none says so and nothing is given; none at all never counts as a wrong try), then with it as `Authorization: Bearer`, no
+   redirect followed. Wrong (401): *says this is not its password (checked from this computer): no headset was touched*,
+   exit 1. Held back (429, *too many failed attempts*): the same, wait a minute. Not this app's relay: said, nothing done.
+   Not reached from here (the laptop's own network, a certificate it does not trust): said, *Go on with the headsets? [y/N]*
+   (`--yes` goes on): each headset then checks it itself, and the first refusal stops the rest.
+3. **The cable first.** A headset reached over Wi-Fi that is on the cable too is given it over the cable (*on the cable too:
+   the password goes over the cable*). Over Wi-Fi, **adb is not encrypted** (`adb tcpip`): the DevTools traffic, the password in
+   it, crosses the network in the clear; said once (*adb over Wi-Fi is not encrypted (adb tcpip): the password crosses this
+   network in the clear on its way to q3a, q3b. Safer: on the cable (fleet setup --relay-password, or fleet password with the
+   headset plugged in), or on your own Wi-Fi before the day.*) and asked first, as are several headsets (`--yes` in a script).
+   On the cable, one headset: no question.
+4. **One headset after another**, never at once: the site opened in place in the tab it shows (`openOn`, held from this
+   computer as `fleet open` holds, in 2D: what it showed, AR or a room, is left), its Shared dialog opened
+   (`HOST.collab.dialog(true)`, which binds the dialog's listeners at its first opening), the relay's part waited for (8 s),
+   the password typed into the page's own field and Enter pressed in it, as a person does: `#shHome` when the page offers the
+   relay (shared.js's `HOME_RELAY`: the event site offers its home relay; `homeTry`), `#shPass` when the relay asks (a page the
+   relay serves, *detect*'s 401, or one named by `#relay=`, *listRooms*' 401: `authTry`). `homeTry` is not on `HOST.collab`, so
+   the field and its Enter are the way in for both. With `--relay` naming a relay the page neither offers nor uses, the page is
+   opened once more with `#relay=<that relay>` (as a room link names one; never the password). The page's own check is waited
+   for (10 s); both fields are emptied and the dialog closed again whatever happened.
+5. **Read back**: only booleans and words, by a fixed function in the page: whether `relayTokens` (localStorage, per relay
+   origin) has a key for the relay's origin, which relay the page uses (this one, another, none; `served` from
+   `HOST.collab.internals()`, so a page its relay serves that has not asked yet reads *not known yet*), the page's states.
+   Never the field's value, never the token.
+6. **Outcomes**, one table (name, password, uses <relay>, note), the held line (*each page stays on <site>, in 2D ... A bench
+   headset goes back with fleet open --bench <name>, or the console's Bench page*) and *The password is kept on each headset
+   for <relay> (until Forget the password, or its site data is cleared); this computer keeps nothing.*
+
+| Word | Means | Then |
+| --- | --- | --- |
+| kept and accepted | the page checked it on the relay and keeps it; it uses that relay now | next headset |
+| kept already (left) | it keeps one for that relay and uses it: nothing typed (`--replace`: the page's own Forget the password first, then given again) | next |
+| WRONG on this headset | the relay refused it from the headset though the laptop's check passed (another relay by that name? changed since?) | **the rest stopped** (each wrong try counts against the venue's network: the relay allows 20 a minute an address) |
+| too many wrong tries (this network) | the relay holds the headset's network back for a minute | **the rest stopped** |
+| NOT kept: the relay not reached | the headset could not reach the relay (the venue's firewall, no internet) | next (its own network) |
+| NOT given: another relay | the page uses another relay | said how: `--relay`, or Forget the other's password |
+| NOT given / not asked for | no Shared dialog (an older copy), or no question after 8 s | said, `fleet shot` |
+
+Exit 0, 1 (usage, the password or the laptop's check), 3 (a headset not reached), 4 (a headset not given it). `--check`: a
+page of the site read where it is, nothing opened or changed: *password kept: yes/no* and whether it uses that relay; a
+headset showing no page of the site says so. `--forget`: the site opened, the page's own *Forget the password* pressed (the
+dialog opened first, since a page its relay serves names that relay only once Shared has asked); a password kept for a relay
+the page does not use now cannot be forgotten there: said how by hand (Quest Browser's settings, the site's data).
+
+**`fleet setup --relay-password [--relay <url>]`**: asked once for the whole setup (hidden, or `FLEET_RELAY_PASSWORD`), held
+in memory only, checked once from this computer before any headset (a wrong one: *No headset was set up.*), then given to each
+headset's page while it is on the cable, after its settings and before adb goes over Wi-Fi; the end table gains a *relay
+password* column, and *By hand* no longer names the relay's password where it was kept. A refusal stops it for the rest of
+that setup (*Relay password not given (stopped after q3a's refusal)*), the rest of the setup goes on; exit 5 when one was not
+kept. Without the switch, setup is as before.
+
+**The console's Relay password** (42.5): a button in the ticked bar and under each row's *More*, for this app's site chosen in
+*Open* (at its own path: a room typed there is left out; the bench page refused) and its relay (the console's own `--relay
+<url>` when started with one, else the site's, as above). Its question names the relay, the site in 2D, the stop rule and the
+Wi-Fi caveat, and holds a password field (`type=password`, `autocomplete=off`, emptied as the dialog closes whatever the answer,
+Enter sends). The password goes in the post's body alone, to the console's own server under the same rules as every action
+(the cookie, `Origin`, JSON, 8 KB); the server takes it out of the post at once, holds it for that action only (its forms
+scrubbed from every line meanwhile, counted, so two actions drop only their own) and lets it go at the end. One check from this
+computer, then each ticked headset in the table's order, the cable first; *What was done* gets one line a headset,
+*q3x: relay password: kept and accepted, the page uses <relay> now.*, *WRONG on this headset: ...*, *not given (stopped after
+q3x's refusal)*; never the password, in the state, the log, a file (nothing goes into `console.json`) or the terminal. A row
+whose Shared room column says *waits for the relay's password* shows where to give it from (*More, Relay password gives it from
+here*); nothing is done by itself. The console never takes `FLEET_RELAY_PASSWORD`.
+
+**Where the password goes, and where it never goes.** It travels only inside the DevTools connection to the page, as a
+`Runtime.callFunctionOn` argument to a fixed function of `fleet.mjs` (`pwType`; never pasted into an expression an error path
+could print; an exception in the page is said as *the page threw an error* alone), and in the laptop's one check to the relay
+named. Never in a command-line argument (shell history, the process list), an adb argument (the stand-in logs them; a
+headset's process list shows them), an address (no `#token=`, no query), a file (`adb.json`, its holds, the console's state and
+`console.json`, the mirror's logs, presets), a printed line (every line scrubbed of its forms) or an error. The headset keeps it
+in `relayTokens` as a person's typing would; this computer keeps nothing.
+
+**How the test proves it** (round `relaypw`; the stand-in page is v331's Shared dialog: `HOME_RELAY`'s offer, `homeTry`,
+`authTry`, `authSaw`, `authForget`, *detect* and *listRooms*, the listeners bound at the dialog's first opening, `HOST` a
+top-level `const`; the stand-in relay answers right, wrong (401), none and limit (429), with CORS, and can refuse the pages
+alone, hold their network back, or drop the pages' or the laptop's connections): a wrong word stops at the laptop with no adb
+command at all and one wrong try in the relay's log; the password never read from a pipe, an empty one and `--relay` with a `?`
+refused; over Wi-Fi the line said once and asked (no: nothing opened); kept and accepted through the offered relay (the page
+in 2D, held, both fields empty after, the dialog closed); `--check`; kept already left (the page checked nothing) and
+`--replace`; right at the laptop but refused on q3b: q3b WRONG, q2a and q2b stopped with their pages untouched; limit; away on
+each headset, the next still tried; the laptop not reaching the relay (no: adb never asked; `--yes` goes on); a relay that asks
+(its own page, `#shPass`); a copy offering none with `--relay` (opened again with `#relay=`); `--forget` then `--check`; the
+cable taken over Wi-Fi (DevTools forwarded over the cable's serial, never the Wi-Fi address; no question); at a terminal
+(`script(1)`'s pty) the question hidden; setup with the switch (given on the cable before `tcpip`, the column), refused on the
+first (the second not given, the setup going on), a wrong word (no headset set up), the variable without the switch (said,
+unused); the console (the hint, the field's type and autocomplete, emptied by Escape and as it is sent, Enter, kept on one row,
+the wrong word and the stop rule on two ticked, a post without the cookie refused, an empty password or one with a room refused
+without echoing it). **The secrecy proof**, with a password of the test's own: it and the wrong word are in no stdout or
+stderr of any run, no adb command line the stand-in logged, no address any page was given or either relay saw (every
+navigation recorded), no file under the run's folders (`adb.json` and its holds, the logs, the stand-in's state, the console's
+files), not in the console's state or *What was done*; and the stand-in adb, given the password's SHA-256 (`SHIM_SECRET_SHA`),
+hashes each of its arguments and environment values at every call and notes a match by name only: a probe shows it sees
+`FLEET_RELAY_PASSWORD` when it is there, and across every run (the variable set for the tools each time) it saw nothing.
+
+What only a headset shows: whether Quest Browser's 2D page takes the field and Enter from DevTools as Chromium does (the
+stand-in is desktop Chromium's), and whether its focus or keyboard gets in the way; whether a headset on the venue's Wi-Fi
+reaches `main.lab.lbi-netmed.com` (a firewall or a captive portal: *NOT kept: the relay not reached*). Left: nothing of the
+brief; the relay's own limit (20 wrong tries a minute an address, the venue's headsets all behind one address) is why the
+first refusal stops the rest.
