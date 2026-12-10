@@ -2611,8 +2611,11 @@ card reading *depth granted, no frames for 5 s* while q3u showed frames arriving
 for the owner to judge: the settings line shows raw permission names (`CAMERA, HEADSET_CAMERA`).
 
 **What it says.** The overview's Screenshot, Read the day's settings, Renew, Bench mode off and Bench mode on all work on
-the real q3x and q2c, with the dialogs saying what happens. These ran on the old adb helpers (the fleet watch was not yet
-restarted), so none of the new helper's behaviour was seen.
+the real q3x and q2c, with the dialogs saying what happens. These were thought to have run on the old adb helpers (the fleet watch was not yet
+restarted), so none of the new helper's behaviour was thought seen. Corrected on 10 December, after part 61's check: the
+volume was already the new helper's own reading (the card's "helper, 5 min ago" is the volume's own age), so the 0 % was
+the helper's, as the relay's preflight said. Which helper build handled the 3.7-minute watch after *Bench mode off* is
+not settled by the records (an old and a new helper both leave the page off that long); part 61 shows the hold itself.
 
 **Untested:** the new helper's readings (volume as *unknown* where it cannot be read) and its held reopen after *Bench mode
 off* (the three and a half minutes without a reopen are what an old helper also does); the helper refusing a screenshot or
@@ -2620,3 +2623,58 @@ open while a job runs; the ten-second gap between jobs and the refusal while a j
 to 277 s apart); *Bench mode on* from off for q2s (never offered) and the time from press to the page asking for q2s; the
 page on a real tablet; depth in real worn AR; a worn headset. Pictures are in the scratchpad only
 (`/tmp/claude-0/s/311472452382/scratchpad/ho-buttons/`); `devshot-x.png` there may be q3u's room and stays private.
+
+## 61. The new adb helper and the relay's overview limits on the real bench headsets (networks-v361, plan row HO)
+
+One agent drove the overview's limits and the new adb helper on the real bench headsets from about 05:54 to 06:08 UTC on 10
+December 2026, and a second agent checked every press against the relay's job records, the saved copies and the helper's
+code. Where the two disagreed, the checked version is given. **q3u** (`qt3r5nuh`, the owner's) had no job and no post; it
+appears only in read-only copies of `/api/bench`. Nothing was cancelled. All four headsets were idle on networks-v361 at
+the end (q2s running its automatic long run, part 4 of 7, job `20261210-060509-jcqm`).
+
+**Readings (four copies of `/api/bench`, 05:54 to 06:07, no password in any).** Every helper sends battery (`bat`, `chg`),
+volume (`vol`, `vlook`), mute, `look`, `blook`, `dev` and the older fields. `own` is sent by none (no owner mark set). Volume
+was 0 and mute false everywhere; battery q3x 77, q2s 79, q2c 50 to 51, q3u 78. The volume's age (`vlook`) resets by itself on
+an idle headset (52 to 261 s seen) but grows while a job runs: on **q2s** 364 s at 05:55 and 544 s at 05:59 (the other care
+fields were not read during a job either, `look` 424 s), then 405 s at 06:07 after a gap and a new job. The battery's age
+(`blook`) stayed fresh on every headset, 4 to 53 s. So the card dates what it cannot re-read, as designed.
+
+**The relay's limits (q3x, `zxtw6v8v`, unless said).**
+
+| time | press | answer |
+|---|---|---|
+| 05:55:13 | screenshot to an unknown helper | 404, no helper with that id has asked in ten minutes |
+| 05:55:14 | screenshot | 201, job `20261210-055514-pm8k`, done in 2.3 s (160,708 bytes) |
+| 05:55:15 | second screenshot, 1 s later | 409, one overview job at a time (the first still ran) |
+| 05:55:22 | third, after the first ended | 429 with Retry-After 2, at most one overview job every 10 s |
+| 05:55:27 | two renew steps; a script step | 400 each (one step only; only renew, benchoff, reload to the page); nothing queued |
+| 05:55:38 | screenshot to **q2s** while auto job `20261210-055143-tv41` ran | 409, a job runs on this headset |
+
+The 409 and the 429 are two separate rules; the checker confirmed the order from the relay's code. The helper's own refusal
+is another: `bench.mjs send devshot --to adb --hs q2s` from the cloud at 05:55:47 (tv41 still running) made job
+`20261210-055547-x3xv`, which failed after 0.5 s with "a job runs on this headset: no screenshot now, try again when it has
+ended". Its words carry no job id, unlike the relay's 409. tv41 ended done after 254.9 s, undisturbed. Opening while a job
+runs was not tried.
+
+**The held reopen (q2c, `1zilbetj`).** The helper reopens the bench page only after 120 s without a page and more than 300 s
+since it last opened it, unless the new hold is set: the hold is set when the page's state is off *switched off from the
+overview* and released when bench mode comes on or an open job arrives. q2c had no job. *Bench mode off* at 05:56:21 (job
+`20261210-055620-jj4f`, done in 2 s). The page stayed off from 05:57 to 06:06:50 (about 10.5 minutes, polled every 30 s,
+far past 120 s plus the 300 s gate, which was already open since the helper had restarted at about 05:49); the helper stayed
+heard and never reopened it. After about 598 s of silence the page dropped out of the relay's list and the card changed from
+*off (switched off from the overview)* to *not in bench mode*, as the ten-minute rule says. *Bench mode on* at 06:07:08 (open
+job `20261210-060707-yd9d`, to the adb helper) was done at 06:07:10; the card at 06:07:31 showed on, ready, AR, networks-v361,
+page 1 s ago, ending 18:07. This watch could tell the new helper from the old (an old one reopens after about 120 s), so the
+hold is seen working. Side effect: q2c's automatic long run, due about 05:59, was held off by the press and had not begun at
+06:07.
+
+**Which helper ran at 05:36 (part 60).** Checked, and only indirect: part 60's own card copies at 05:35:57 read the volume as
+"helper, 5 min ago" while heat, Wi-Fi and free space read 52 s. The 5 minutes is the volume's age, so a helper that sends
+`vol` and `vlook` was already running then; the correction is made in part 60. The checker notes that `adb.mjs` has a file
+time later than its last commit, so a local change cannot be ruled out from the records; and which build handled part 60's
+three and a half minutes is not known.
+
+**What it says.** On the real headsets the relay's overview limits (404, 409 twice, 429 with Retry-After, 400) and the helper's
+refusal while a job runs behave as specified, and the held reopen keeps a switched-off q2c off. **Untested:** the helper's
+*open* refusal while a job runs; the held reopen on q2s or q3x; a worn headset; the page on a tablet. Copies, pictures, `after.txt` and
+`d-watch.txt` are in the scratchpad only (`/tmp/claude-0/s/311472452382/scratchpad/ho-helper/`).
