@@ -30,7 +30,7 @@ const HELPER = path.join(HERE, 'adb.mjs');
 const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
-// relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, setup, mirror, console, console2, password)
+// relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2, password)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -135,6 +135,7 @@ let sysSeq = 0;
 let seq = 0, heads = null;   // (heads: the pages GET /api/bench lists, when a check sets them; else HS's alone)
 let helpers = null;   // (HO fix round: the helpers GET /api/bench lists as adb, when a check sets them; else none)
 const newId = () => '20261128-' + String(142210 + (seq++)) + '-t' + crypto.randomBytes(2).toString('hex').slice(0, 3);   // (the relay's own shape: the helper takes no other)
+let FLVER = 'networks-v334';   // (the stand-in site's release, as its pages say)
 const summary = (j) => ({ id: j.id, label: j.label, state: j.state, why: j.why || '', at: j.at, ended: j.ended || 0, hs: j.hs || '', steps: j.steps.length, ok: j.result ? j.result.ok : null, to: j.to });
 const body = (req) => new Promise((res) => { const b = []; req.on('data', (c) => b.push(c)); req.on('end', () => res(Buffer.concat(b))); });
 const relay = http.createServer(async (req, res) => {
@@ -143,6 +144,7 @@ const relay = http.createServer(async (req, res) => {
   if (!u.pathname.startsWith('/api/')) {
     if (/^\/(ok|sk|ask|err|dialog|pw|tr|ph|ov|jb)\/$/.test(u.pathname)) { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
     if (u.pathname === '/fl/') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(FPAGE); return; }
+    if (u.pathname === '/fl/version.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ version: FLVER })); return; }   // (fleet ready's release)
     res.writeHead(404); res.end(); return;
   }
   reqs.push(req.method + ' ' + req.url + ' ' + JSON.stringify(Object.keys(req.headers)));
@@ -2383,6 +2385,37 @@ try {
       const pon = await fleet(['prox', 'on', 'q3a']).done, pof = await fleet(['prox', 'off', 'q3a']).done, px = await fleet(['prox', 'maybe']).done;
       ok(pon.code === 0 && /q3a: held as worn \(the proximity override\): it never sleeps unworn, until a restart or fleet prox off q3a\./.test(pon.out) && pof.code === 0 && /q3a: given back \(it reads DISABLED\): it sleeps when put down/.test(pof.out) && px.code === 1 && /Usage: fleet prox on\|off/.test(px.out),
         'prox on and off: the override held and given back, each read back', pon.out + pof.out + px.out);
+    } finally { await X.close(); }
+  }
+
+  if (want('ready')) {
+    console.log('The morning check (fleet ready, EV, SPEC 42.4)');
+    const X = await fleetFix(), { fleet, setFleet } = X;
+    try {
+      X.named();
+      let r = await fleet(['ready', 'all', '--ssid', 'BenchNet']).done;
+      const row = (n) => (r.out.match(new RegExp('^\\| ' + n + ' \\|.*$', 'm')) || [''])[0];
+      ok(r.code === 5 && /\| RED 15 % \|/.test(row('q2b')) && /\| RED 38\.1\.0\.7\.52 \|/.test(row('q2b')) && /muted/.test(row('q2b')) && /\| RED on "Guest" \| amber 1\.5 GB \|/.test(row('q2a')) && /\| Quest 2 \|/.test(row('q2a')) &&
+        /\| RED Do Not Disturb, /.test(row('q3b')) && /\| amber 52\.5 C, thermal 2 \|/.test(row('q3b')) && /\| 87 %, charging \| amber the proximity override \|/.test(row('q3a')) && /\| networks-v334 \|$/.test(row('q3a')) &&
+        /q2b: battery 15 %: charge it before visitors put it on/.test(r.out) && /q2a: Wi-Fi is on "Guest", not "BenchNet" as asked/.test(r.out) && /q3b: HOT \(thermal status 2\)/.test(r.out) &&
+        /Ready: none\. Not ready: q2a \(/.test(r.out) && !/\x1b\[/.test(r.out),
+        'ready all --ssid BenchNet: each cell\'s colour in words (q2b\'s 15 % and other browser red, q2a on Guest red and 1.5 GB amber, Do Not Disturb red, HOT amber), a line each with what to do, no colour codes off a terminal, exit 5', r.out);
+      r = await fleet(['ready', 'q3a', '--fix', '--json']).done;
+      let J = null;
+      try { J = JSON.parse(r.so); } catch {}
+      ok(r.code === 0 && J && J.length === 1 && J[0].overall === 'green' && Object.keys(J[0].cells).join() === 'reached,battery,settings,browser,wifi,free,heat,awake,release' && Object.values(J[0].cells).every((c) => c.c === 'green') &&
+        /Ready: q3a\./.test(r.out) && !/Ready/.test(r.so), 'ready q3a --fix --json: the proximity override held, every cell green, exit 0; the JSON alone on stdout', r.out);
+      FLVER = 'networks-v361';
+      r = await fleet(['ready', 'q3a', '--json']).done;
+      try { J = JSON.parse(r.so); } catch { J = null; }
+      FLVER = 'networks-v334';
+      ok(r.code === 5 && J && J[0].cells.release.c === 'red' && J[0].cells.release.say === 'networks-v334' && /its page runs networks-v334, the site serves networks-v361: reload it/.test(J[0].lines.join('\n')),
+        'the site serves a newer release than the page runs: release red, reload it, exit 5', r.out);
+      setFleet({ down: [FL.q2b] });
+      r = await fleet(['ready', 'q2b', 'q3a']).done;
+      setFleet({});
+      ok(r.code === 3 && /\| q2b \| Quest 2 \| RED NOT reached \|/.test(r.out) && /q2b: not reached \(.*\): after a restart its adb is off Wi-Fi; plug it in and run fleet setup \(Enter keeps its name\)\./.test(r.out) && /Ready: q3a\. Not ready: q2b \(not reached\)\./.test(r.out),
+        'a headset down: reached red, plug it in and run fleet setup, exit 3', r.out);
     } finally { await X.close(); }
   }
 

@@ -1354,6 +1354,96 @@ async function cmdPreflight() {
   return code || (left ? 5 : 0);
 }
 
+// ---------- ready: the morning check (EV, SPEC 42.4) ----------
+
+// the site's release, from the laptop (<site>version.json, 8 s): its version, or '' with why
+async function siteRelease(site) {
+  try {
+    const r = await fetch(new URL('version.json', site), { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+    if (!r.ok) return { why: 'the site answered ' + r.status };
+    const j = await r.json();
+    return typeof j.version === 'string' ? { v: j.version } : { why: 'the site\'s version.json names no version' };
+  } catch (e) { return { why: 'the site could not be reached from this computer (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + ')' }; }
+}
+const RANK = { green: 0, amber: 1, red: 2 };
+// one headset's cells, green, amber or red, each with its words, and the lines saying what to do
+export function readyCells(it, x, { bat, awake, care, lu, rel, fix = false, asked = null, ssid = '', ver = '' }) {
+  const C = {}, lines = [], n = it.name;
+  const put = (k, c, say, line) => { C[k] = { c, say }; if (line && c !== 'green') lines.push(n + ': ' + line); };
+  const d = it.d;
+  put('reached', !d ? 'red' : d.net ? 'green' : 'amber', !d ? 'NOT reached' : d.net ? 'Wi-Fi' : 'cable only',
+    !d ? 'not reached (' + it.why + '): after a restart its adb is off Wi-Fi; plug it in and run fleet setup (Enter keeps its name).' : 'answers on the cable only: its Wi-Fi address does not answer; run fleet setup with it on the cable.');
+  if (!d) return { C, lines };
+  if (!bat) put('battery', 'amber', 'unknown', 'its battery could not be read.');
+  else put('battery', bat.level < 20 ? 'red' : bat.level < 40 ? 'amber' : 'green', bat.level + ' %' + (bat.charging ? ', charging' : bat.full ? ', full' : ''),
+    'battery ' + bat.level + ' %' + (bat.charging ? ' (charging)' : '') + ': charge it before visitors put it on' + (bat.level < 20 ? ' (it may switch off within the hour)' : '') + '.');
+  // the settings: preflight's problems (the Wi-Fi and the browser have cells of their own)
+  const { L, notes } = pfLines(x, { fix, asked, ssid, ver, addr: d.serial });
+  const set = L.filter((b) => !['wifi', 'browser'].includes(b.k));
+  const redK = set.filter((b) => b.k === 'dnd' || b.k === 'camera' || (b.k === 'vol' && x.r.vol.v && x.r.vol.v.muted));
+  put('settings', redK.length ? 'red' : set.length ? 'amber' : 'green', set.length ? set.map((b) => (b.k === 'vol' && x.r.vol.v && x.r.vol.v.muted ? 'muted' : PF_WHAT[b.k])).join(', ') : 'fine');
+  for (const b of set) lines.push(n + ': ' + b.m);
+  const br = x.r.browser;
+  put('browser', br.ok ? 'green' : 'red', br.v || 'unknown', null);
+  for (const b of L.filter((y) => y.k === 'browser')) lines.push(n + ': ' + b.m);
+  const w = x.r.wifi.v;
+  if (!w || !w.on || !w.connected || x.r.wifi.same === false) {
+    put('wifi', 'red', !w ? 'unknown' : !w.on ? 'off' : !w.connected ? 'not connected' : 'on "' + w.ssid + '"', null);
+    for (const b of L.filter((y) => y.k === 'wifi')) lines.push(n + ': ' + b.m);
+    if (!w) lines.push(n + ': its Wi-Fi could not be read.');
+  } else put('wifi', w.rssi != null && w.rssi < -70 ? 'amber' : 'green', '"' + (w.ssid || '(hidden)') + '"' + (w.rssi != null ? ' ' + w.rssi + ' dBm' : ''),
+    'a weak Wi-Fi signal (' + w.rssi + ' dBm): pages and rooms may stall; nearer the access point, or another one.');
+  const disk = care && care.disk;
+  if (!disk) put('free', 'green', '-', null);
+  else put('free', disk.freeGB < 0.5 ? 'red' : disk.freeGB < 2 ? 'amber' : 'green', disk.freeGB + ' GB',
+    'only ' + disk.freeGB + ' GB free: a full store stops Quest Browser keeping the stories; clear space (old apps, recordings).');
+  const h = care && care.heat, top = h ? heatTop(h) : null;
+  put('heat', heatHot(h) ? 'amber' : 'green', top != null ? top + ' C' + (h.status != null ? ', thermal ' + h.status : '') : h && h.status != null ? 'thermal ' + h.status : '-',
+    'HOT (thermal status ' + (h && h.status) + '): the system holds it back; let it cool, off the charger, before it is worn.');
+  put('awake', awake === 'asleep' ? 'amber' : 'green', awake || '-', 'asleep: put it on, or fleet prox on ' + n + ' (it then never sleeps unworn).');
+  const x2 = lu && lu.x;
+  if (!x2 || !x2.rel || !rel) put('release', 'green', !x2 ? '-' : x2.rel || '-', null);
+  else put('release', x2.rel === rel ? 'green' : 'red', x2.rel, 'its page runs ' + x2.rel + ', the site serves ' + rel + ': reload it (fleet open ' + F.site + ' ' + n + ', or the console\'s Reload).');
+  for (const m of notes) lines.push(n + ': ' + m);
+  return { C, lines };
+}
+async function cmdReady() {
+  const fl = fleetCfg(), names = namesOf(F.args, fl);
+  if (!names.length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet setup (on the cable), or fleet add <name>.', 3);
+  const [{ R, code }, rs] = await Promise.all([reached(names), siteRelease(F.site)]);
+  if (rs.why) (F.json ? warn : say)('The site\'s release not read: ' + rs.why + '; the release column is not counted.');
+  const rows = await Promise.all(R.items.map(async (it) => {
+    if (!it.d) return { it };
+    const run = runOf(it.d);
+    const [b, p, care, x, lu] = await Promise.all([run(['shell', 'dumpsys', 'battery'], { timeout: 8000 }), run(['shell', 'dumpsys', 'power'], { timeout: 8000 }),
+      careOf(run, { browser: BROWSER, prox: false }).catch(() => null), pfOne(run, F.fix), luRead(run)]);
+    const pw = p.ok ? parsePower(p.out) : null;
+    return { it, x, bat: b.ok ? parseBattery(b.out) : null, awake: pw ? (pw.asleep ? 'asleep' : 'awake') : '', care, lu };
+  }));
+  await unforward();
+  const { ssid, ver } = pfFinish(rows.filter((r) => r.x).map((r) => r.x), { ssid: F.ssid });
+  const out = rows.map((r) => {
+    const { C, lines } = readyCells(r.it, r.x, { bat: r.bat, awake: r.awake, care: r.care, lu: r.lu, rel: rs.v || '', fix: F.fix, asked: F.ssid, ssid, ver });
+    const overall = Object.values(C).reduce((a, c) => (RANK[c.c] > RANK[a] ? c.c : a), 'green');
+    const model = (r.it.d && modelName(r.it.d)) || (r.it.rec && r.it.rec.model) || '';
+    return { name: r.it.name, model, overall, cells: C, lines };
+  });
+  const KEYS = ['reached', 'battery', 'settings', 'browser', 'wifi', 'free', 'heat', 'awake', 'release'];
+  if (F.json) console.log(JSON.stringify(out, null, 2));
+  else {
+    const tty = !!process.stdout.isTTY && !process.env.NO_COLOR;
+    const paint = (c, t) => (!tty || c === 'green' ? t : (c === 'red' ? '\x1b[31m' : '\x1b[33m') + t + '\x1b[0m');
+    const cell = (c) => (!c ? '' : paint(c.c, c.c === 'green' ? c.say : (c.c === 'red' ? 'RED ' : 'amber ') + c.say));
+    console.log(table(['name', 'model', 'reached', 'battery', 'settings', 'Quest Browser', 'Wi-Fi', 'free', 'heat', 'awake', 'release'],
+      out.map((o) => [o.name, o.model, ...KEYS.map((k) => cell(o.cells[k]))])));
+    for (const o of out) for (const l of o.lines) console.log(l);
+  }
+  const ready = out.filter((o) => o.overall === 'green'), not = out.filter((o) => o.overall !== 'green');
+  const why = (o) => KEYS.filter((k) => o.cells[k] && o.cells[k].c !== 'green').map((k) => (k === 'reached' ? 'not reached' : { battery: 'battery', settings: '', browser: 'Quest Browser', wifi: 'Wi-Fi', free: 'free', heat: 'heat', awake: '', release: 'release' }[k] + ' ' + o.cells[k].say).trim()).join(', ');
+  (F.json ? warn : say)('Ready: ' + (ready.map((o) => o.name).join(', ') || 'none') + '.' + (not.length ? ' Not ready: ' + not.map((o) => o.name + ' (' + why(o) + ')').join('; ') + '.' : ''));
+  return code || (not.length ? 5 : 0);
+}
+
 // ---------- mirror: one headset's eye in a window (scrcpy; EV, SPEC 42.6) ----------
 
 // scrcpy's command (--scrcpy, else the PATH; a .mjs stand-in run with Node, as --adb is)
@@ -1698,7 +1788,7 @@ export async function main(argv) {
   if (F.sub !== 'watch') process.on('SIGINT', quit);
   try {
     const f = ({ add: cmdAdd, pair: cmdPair, forget: cmdForget, mark: cmdMark, list: cmdList, preflight: cmdPreflight, shot: cmdShot, lu: cmdLu, realign: cmdRealign, reopen: cmdReopen, watch: cmdWatch,
-      open: cmdOpen, prox: cmdProx, setup: cmdSetup, mirror: cmdMirror,
+      open: cmdOpen, prox: cmdProx, setup: cmdSetup, mirror: cmdMirror, ready: cmdReady,
       console: async () => (await import('./console.mjs')).runConsole() })[F.sub];
     if (!f) throw new Fail('fleet ' + F.sub + ' is not in this build yet.');
     return await f();
