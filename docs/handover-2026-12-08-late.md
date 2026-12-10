@@ -796,7 +796,16 @@ helper reports its hold (`held=1` while it keeps a page closed after *Bench mode
 a job runs names that job. One Opus builder on `dev` in the main checkout, two Sonnet reviewers, one fix round, a check.
 The helper change reaches the headsets only after the owner restarts `fleet watch` again. Not pushed until it reports.
 
-**08:00 (10 December).** The overview's two small fixes are done (`wf_94bbdde4-121`, 0.88M tokens; commits b4ec3647 and
+**07:20 (10 December).** From the analysis session (the one of headset runs part 58, not the session of the entries above):
+the owner asked what an upgrade of three.js from r128 to the newest would take and where its dangers are ("i guess its
+time for an upgrade"). Estimated from the sources and r187's own file; nothing built, nothing run in a browser or on a
+headset. Written as plan row TJ and the section "three.js from r128 to r187 (TJ)" in `docs/plan-2026-12-08.md`: what was
+checked, the counts, five steps (a half-day trial with both copies behind a bench switch first), the dangers, the sizes (the
+trial about 1M tokens, the whole 10 to 15M by count, 20 to 30M as past runs ran). The owner's choice (multiple choice):
+*After 14 December*, nothing until the owner says so. Docs only: no release, no logbook post. What to pick up is still the
+*06:15* entry above.
+
+**07:50 (10 December).** The overview's two small fixes are done (`wf_94bbdde4-121`, 0.88M tokens; commits b4ec3647 and
 c14a1693; no release needed, the files are the relay's page and the adb tool): the helper sends `held=1` while it keeps a
 page closed after *Bench mode off* from the overview, and the card then says *off (switched off from the overview): its
 helper keeps the bench page closed until Bench mode on is pressed* once the relay has dropped the page (only while the
