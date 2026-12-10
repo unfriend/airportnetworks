@@ -127,17 +127,20 @@ room. Leave the room on the laptop too (Shared, Leave). Then Ctrl+C in the conso
 **8. Optional: the relay's password from the laptop, on q3x (2 minutes)**
 
 Only if the main site's relay password is not on q3x yet, or to try it (tools/bench/SPEC.md 42.11). Best on the cable or on
-your own Wi-Fi (adb over Wi-Fi is not encrypted: the command says so and asks first).
+your own Wi-Fi (adb over Wi-Fi is not encrypted: the command says so and asks first; on the cable it asks nothing).
 
 1. `fleet password q3x`. It asks for the password (not shown). *Expect:* *The relay at main.lab.lbi-netmed.com takes this
-   password (checked once from this computer)*; over Wi-Fi the line *adb over Wi-Fi is not encrypted ...* and a question
-   (`y`); then *q3x: opened stories.lbi-netmed.com/ ...*, *the password typed into the page's Shared dialog (the relay it
+   password (checked once from this computer)*; over Wi-Fi the line *adb over Wi-Fi is not encrypted ...*, the line *Each page
+   goes to stories.lbi-netmed.com/ in 2D ... a headset in AR or in a room is taken out of it ...* and a question (`y`); then *q3x: opened stories.lbi-netmed.com/ ...*, *the password typed into the page's Shared dialog (the relay it
    offers, main.lab.lbi-netmed.com)*, *kept and accepted: the page checked it on main.lab.lbi-netmed.com and uses that relay
-   now*, and a table with **kept and accepted** (or **kept already (left)** if it had it). In q3x: the event site in 2D.
+   now*, and a table with **kept and accepted** (or **kept already, the relay takes it (left)** if it had it: the page
+   checked it on the relay first). In q3x: the event site in 2D.
    Tell the developer if it says **WRONG on this headset**, *NOT kept: the relay not reached* (the headset's network does not
    reach the relay), or *the page's password field ... was not there to type into* (Quest Browser did not take the typing
    from DevTools).
-2. `fleet password q3x --check`. *Expect:* *password kept* **yes**, *uses main.lab.lbi-netmed.com* **yes**.
+2. `fleet password q3x --check`. *Expect:* *password kept* **yes, the relay takes it**, *uses main.lab.lbi-netmed.com*
+   **yes**. Tell the developer if it says **yes, REFUSED by the relay** (the password changed since) or **yes, not checked**
+   (the headset did not reach the relay).
 3. A room on the event site goes through the relay: in the console the list beside *Open* on *This app: event site*, **Room**
    `KTV` (a room started on the laptop's page, as in step 7, with the same password entered there), **in AR**, q3x's row
    **Open**. *Expect:* *Shared room* **KTV**, its tooltip *connected*, never *waits for the relay's password*; the menu's

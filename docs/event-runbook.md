@@ -118,24 +118,31 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
 
 - [ ] **From the laptop, one command** (`tools/bench/SPEC.md` 42.11; untested on a real headset when written): with
   the headsets named in the fleet (section 5, *The headsets from the laptop*), run
-  `node tools/bench/adb/adb.mjs fleet password all` in a terminal. It asks once for the password (not shown, kept only
-  until it ends), checks it once against the relay from the laptop (a wrong one touches no headset), then gives it to one
-  headset after another: the event site opened in 2D, the password typed into its Shared dialog, the page's own check
-  waited for; the first refusal stops the rest. The event site's relay (`main.lab.lbi-netmed.com`) is the default;
+  `node tools/bench/adb/adb.mjs fleet password all` in a terminal. It reaches the headsets first, then asks once for the
+  password (not shown, kept only until it ends; at least 4 characters, no euro sign or other character beyond Latin-1),
+  checks it once against the relay from the laptop (a wrong one touches no headset), then gives it to one headset after
+  another: the event site opened in 2D (a headset in AR or in a room is taken out of it: the command says so), the
+  password typed into its Shared dialog, the page's own check waited for; the first refusal stops the rest. A headset that
+  keeps a password already has its page check it on the relay: taken, it is left (*kept already, the relay takes it*);
+  refused (the password changed since), the page lets the old one go and is given the new one. Ctrl+C empties the page's
+  field before it ends. The event site's relay (`main.lab.lbi-netmed.com`) is the default;
   `--site <address>` for another copy, `--relay <address>` for a copy opened with `&relay=` (the laptop relay:
   `--relay https://<laptop>:8787`). Do it **on the cable** (`fleet setup --relay-password` gives it to each headset while it
   is plugged in) **or on your own Wi-Fi before the day**: adb over Wi-Fi is not encrypted, so on the venue's Wi-Fi the
-  password crosses that network in the clear (the command says so and asks first). Then `fleet password all --check`
-  (*yes* per headset, never the word). Each page stays on the site in 2D: `fleet open --bench <name>` puts a bench headset
+  password crosses that network in the clear (the command says so and asks first; on the cable it asks nothing). A relay
+  on plain `http://` is refused unless it is on the laptop or the local network. Then `fleet password all --check`
+  (*yes, the relay takes it* per headset, never the word; *yes, REFUSED by the relay* means the password changed since:
+  `fleet password <name>` gives the new one). Each page stays on the site in 2D: `fleet open --bench <name>` puts a bench headset
   back. In the console: choose *This app: event site* in Open, tick the headsets, **Relay password** (the password typed in
   its question, kept by nobody but the headsets).
   **Never on the command line** (it would sit in the shell's history and the process list). Where the terminal cannot hide
   the typing (Git Bash's own window, an editor's terminal, a script), set it hidden in `FLEET_RELAY_PASSWORD` first, then
-  clear it:
+  clear it. The command takes it out of its environment as it starts, so no program it starts inherits it; the shell that
+  set it, and the command's own start environment while it runs, still hold it for your user:
   - PowerShell 7: `$env:FLEET_RELAY_PASSWORD = Read-Host -MaskInput`, run the command, then `Remove-Item Env:FLEET_RELAY_PASSWORD`.
   - Windows PowerShell 5: `$s = Read-Host -AsSecureString`, then `$env:FLEET_RELAY_PASSWORD = [Net.NetworkCredential]::new('', $s).Password`; afterwards `Remove-Item Env:FLEET_RELAY_PASSWORD`.
   - cmd: it cannot read a password hidden; use PowerShell (above) instead.
-  - bash, macOS, Git Bash: `read -rs FLEET_RELAY_PASSWORD && export FLEET_RELAY_PASSWORD`, run the command, then `unset FLEET_RELAY_PASSWORD`.
+  - bash, macOS, Git Bash: `read -rs FLEET_RELAY_PASSWORD`, then `FLEET_RELAY_PASSWORD="$FLEET_RELAY_PASSWORD" node tools/bench/adb/adb.mjs fleet password all` on one line (only that command gets it; no `export`), then `unset FLEET_RELAY_PASSWORD`.
 - [ ] By hand instead, once per device: open the relay's address (or the live copy with `&relay=`), **Shared**, type the
   password under *This relay needs its password*, **Use**. The device keeps it for that relay. On a Quest the easiest
   is its 2D page in Quest Browser before entering VR or AR; in a headset session it is the menu's **Circles** tab,
