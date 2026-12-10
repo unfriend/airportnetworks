@@ -853,3 +853,13 @@ starters (network, cell, proteins, body, zoom, data) put in the Experiments list
 the event's laptop tools (plan row EV): `fleet open <url> all --ar`, `fleet setup` with the venue Wi-Fi, a live console
 page with per-headset actions, `fleet ready`, mirroring with scrcpy. Design running read only (`wf_1fe539cc-355`); the
 build starts once the saved-hold fix (`wf_6a823ebc-be3`, in its fix round) is pushed, since both change `adb.mjs`.
+
+**10:00 (10 December).** The saved-hold fix is in and pushed (`wf_6a823ebc-be3`, 1.06M tokens; commits 4d8b9180, 2bc5b646;
+plan row HO; headset runs part 63 written beside it): the hold the adb helper keeps after *Bench mode off* from the
+overview now saves the page's id, and a helper restarted with the bench tab closed asks the relay as that id, so *Bench
+mode on* from the overview (or `bench.mjs send open --to adb --hs <id>`) reaches it again. A hold saved by the old helper
+takes its id from the relay's helper list if the relay still lists it (ten minutes); otherwise the helper says how to open
+the page by hand (`node tools/bench/adb/adb.mjs open --serial <address>`). Eight low review findings, all dealt with; every
+check green. Untested on a real headset: the owner restarts `fleet watch` once, then the closed-tab test on q3u again.
+Still running: the Experiments cards (`wf_b6399544-b8b`, worktree `starters`) and the event's laptop tools
+(`wf_c4eece89-776`, plan row EV, worktree `event`, branch `event-fleet` from 2bc5b646).
