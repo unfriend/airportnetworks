@@ -2510,3 +2510,65 @@ owner left AR to answer it is not known. The adb helper pressed Enter AR again a
   raised by part C takes a wearer out of AR.
 - The picture of part E was looked at only in the owner's chat, by the session that showed it and by the owner (a dim
   wall of the room; "that is the cam indeed", the owner). Nothing was measured from it.
+
+## 59. A data story from the starter on q3x and q3u (networks-v360, plan row S5, data and sources as a standard)
+
+No story takes the data parts yet (S5 is framework only), so a data story was made as parts 47, 49 and 52 made a cell, a
+protein and a body story, by one Sonnet agent: in a scratch worktree (`.claude/worktrees/databench`, dev at 35d9f3b3,
+nothing committed) the example package `hello` was written as the data starter ("Rain gauges", `list: "hidden"`, five
+chapters, 64 s: title 0 to 14, months 14 to 32, the year 32 to 44, sources 44 to 56, explore 56 to 64; explore's tabs
+Scenes and Sources, the Sources tab drawn by `dataRows`), served to bench pages only by the overlay (fingerprint 946c5abd,
+overlay 8f3738f4), cleared at the end (it had not lapsed: it was due at 02:34). No bench-only line was added. **Two
+headsets**, one agent each, at the same time (the owner's word of 9 December afternoon): **q3x** (`zxtw6v8v`) and **q3u**
+(`qt3r5nuh`, the owner's, lent); each number below is from the one named and is not compared with the other's, nor with
+part 52's body numbers (q3u). Every job at 120 Hz, the fair settings (occlusion off, automatic quality off, the bench's
+fixed view), nobody wearing it; q3x at 41 to 42 C, q3u at 40 C, nothing throttled. Jobs were sent from the scratch
+worktree; no fingerprint failure, nothing cancelled, nothing re-put.
+
+**Opening**, 10 s of story mode after the open (mean / p95 / missed / worst):
+
+| headset | job | reading |
+|---|---|---|
+| q3x | `20261210-003453-c8vp` | 8.37 / 9.27 / 6 / 16.8 ms; load 299 ms, build 80 ms; script 1.4 ms; GPU 45 %; VrApi 116.9 fps (91 at the open step) |
+| q3u | `20261210-003452-a315` | 8.36 / 9.04 / 3 / 16.6 ms; load 269 ms, build 79 ms; script 1.5 ms; GPU 43 %; VrApi 117.6 fps (103 at the open step) |
+
+**Played whole** (q3x `20261210-003524-76cr`, q3u `20261210-003624-r0jl`; 61 s played, 50 s measured in 5 s slices,
+ended in explore; mean / missed in the chapter):
+
+| chapter | q3x | q3u |
+|---|---|---|
+| 0 Rain on an island | 8.38 / 7 | 8.36 / 3 |
+| 1 A year of rain | 8.40 / 16 (worst 40.4 ms at t 28.2 s) | 8.39 / 11 (worst 18.9) |
+| 2 The year | 8.35 / 3 | 8.37 / 6 |
+| 3 Where it comes from | 8.42 / 13 (worst 24.8 ms at t 52.7 s) | 8.37 / 6 |
+| 4 Explore (opening slice) | 8.38 / 3 | 8.38 / 3 |
+| over the job | 8.39 ms, 0.84 missed a second, GPU 45 %, script 1.4 to 1.5 ms, 118.9 fps | 8.37 ms, 0.58 missed a second, GPU 43 %, script 1.5 ms, 119.7 fps (at least 111) |
+
+**Explore and the Sources tab** (q3x `20261210-003645-c0gu`, q3u `20261210-003522-fieu`; 10 s each; mean / p95 / missed;
+`{cmd: explore, tab: sources}` opens the tab from a job, no bench-only line needed):
+
+| stretch | q3x | q3u |
+|---|---|---|
+| explore, default view | 8.33 / 9.09 / 0; 13 calls; GPU 44 % | 8.36 / 9.00 / 5 (one frame of 29.9 ms, the first stretch after a story change); GPU 43 % |
+| Sources tab open | 8.33 / 8.89 / 0; GPU 44 % | 8.34 / 8.94 / 0; GPU 43 % |
+| pretend ray sweep, tab open | 8.35 / 9.14 / 2 (worst 16.6); 15.5 calls; hovered 522 of 1199 frames, 0 presses; GPU 45 % | not run |
+
+**What the pictures show** (the left eye of the fixed view; q3u's looked at, q3x's not): the headset panel "Rain gauges"
+with the Scenes tab (View Whole/Close, a Month slider, "The whole year: off"); the island a green disc with eight columns,
+cyan and amber, and a small label; and with the Sources tab open, three sources, "Example gauge log" and "Example chart 2"
+(each an example weather group, marked "made up") and "The yearly sums" (this story's generator, marked "made up"), the
+Monthly rain and Yearly rain number chips and the line "Every number is an example". The triangles column read 0 in
+every q3u job (and the lines and points columns): the counter does not see this story's draw, since the picture shows the
+columns.
+
+**What it says.** The data starter is comfortable on both Quest 3s: 120 Hz in the whole story and in explore, mean 8.33 to
+8.42 ms, p95 8.9 to 9.3, GPU 43 to 45 % (the panel alone is about 42 %, so the data set adds 1 to 3 points), script 1.3 to
+1.6 ms. Explore and the Sources tab are clean (0 missed on q3x, 0 on q3u with the tab open). What is slow: only single
+frames, 17 to 19 ms each, with a few worse in the first stretch after a change (q3x 40.4 ms at t 28.2 s in the months
+chapter and 24.8 ms at t 52.7 s in the sources chapter; q3u 29.9 ms at explore's first stretch): the *first stretch*
+family of row M5, not the data parts'. q3x missed 0.84 a second against q3u's 0.58 (each its own device; part 52's body
+story, 0.42 a second, was on q3u, and the cell starter's 0.58, part 47). So the defaults stay. Untested: anyone pointing at
+a number by hand (no press picked a number, and `dataField`, `dataIx` and `dataCol` were not set from a job), how the
+Sources tab reads to a wearer (its text read only in q3u's picture), a worn headset, real hands, seeking, passthrough,
+sound, a shared room, a Quest 3S. Pictures: `/tmp/claude-0/s/311472452382/scratchpad/s5bench/q3u/` and `.../q3x/` (the
+scratchpad only).
