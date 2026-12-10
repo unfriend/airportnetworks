@@ -229,14 +229,18 @@ const BASE = 'http://127.0.0.1:' + RPORT;
 // button that asks for nothing), &noask=1&stop=1 (the button asks for nothing, then says STOP AR), &lead=1 (first: buttons
 // saying Try AR filters and Start AR tutorial, EV review), &cover=1 (a cookie banner over the top of the page, its link to
 // another page on the first button's centre, EV review), &leave=1 (the button leaves for another page, EV look pw-3),
-// &unsaved=1 (a question before the page is left, once someone pressed in it: EV look pw-8). The page's own stub of
+// &unsaved=1 (a question before the page is left, once someone pressed in it: EV look pw-8), &xr=deny1 (the first ask refused
+// for want of a gesture, SecurityError; a later one only with the page's user activation on: EV look pw-9). The page's own stub of
 // XRSystem.prototype.requestSession, set by its script as wwiznet's polyfill would be. Each press in window.__presses
 const WZPAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>wwiznet stand-in</title>
 <body style="margin:0;background:#202;color:#fff">
 <script>
 const q = new URLSearchParams(location.search), xr = q.get('xr') || 'ok';
 window.__presses = []; window.__session = ''; window.__err = '';
+let asks = 0;
 if (window.XRSystem && xr !== 'native') XRSystem.prototype.requestSession = function (mode, opts) {
+  asks++;
+  if (xr === 'deny1' && (asks === 1 || !(navigator.userActivation && navigator.userActivation.isActive))) return Promise.reject(new DOMException('The requested session requires user activation.', 'SecurityError'));
   if (xr === 'hang') return new Promise(() => {});
   if (xr === 'no') return Promise.reject(new DOMException('The specified session configuration is not supported.', 'NotSupportedError'));
   const s = new EventTarget(); s.visibilityState = xr === 'hidden' ? 'hidden' : 'visible'; s.mode = mode; s.end = () => Promise.resolve();
@@ -2462,6 +2466,19 @@ try {
         rv.code === 4 && /q2a: in VR, not AR: this button starts VR\./.test(rv.out) && /\| q2a \| in place \| [^|]+ \| VR \|/.test(rv.out) &&
         rl.code === 0 && /q2b: pressed "START AR" \(#ARButton, a real input event\)\./.test(rl.out) && /q2b: in AR, but hidden: the headset thinks nobody wears it/.test(rl.out) && /\| q2b \| in place \| [^|]+ \| hidden \|/.test(rl.out),
         'the session as the hook saw it: asked and never answered (a question in the headset), refused (its error and features), VR not AR, hidden; a button drawn 3 s late found (three.js\'s #ARButton)', [rh.out, rr.out, rv.out, rl.out].join('\n'));
+      // (EV look, ar-press pw-9: refused for want of a person's gesture: pressed once more as one, then in AR; owners-day ow-4: the
+      // proximity override held, said once at the end; ow-7: all leaves the owner's headset out unless named)
+      const rD = await fleet(['open', WZ + '?xr=deny1', 'q3a', '--ar']).done;
+      const pD = await fpages.q3a.evaluate(() => [window.__presses, window.__session]).catch(() => null);
+      ok(rD.code === 0 && /q3a: the page asked for immersive-ar and was refused \(SecurityError[^)]*\): pressed once more, as a person's gesture\./.test(rD.out) && /q3a: in AR \(as the page's own record says/.test(rD.out) &&
+        pD && pD[0].length === 2 && pD[0][1].trusted === false && pD[1] === 'immersive-ar' && /^The proximity override is held on q3a: it stays awake when put down \(battery, heat\) until a restart or fleet prox off q3a \(the end of the day\)\.$/m.test(rD.out),
+        'a session refused for want of a gesture: the button pressed once more as a person\'s gesture (a script click with DevTools\' userGesture), then in AR; the proximity override said once at the end (pw-9, ow-4)', rD.out.slice(-900) + '\n' + JSON.stringify(pD));
+      await fleet(['mark', 'q2b', 'owner']).done;
+      const [po, po2] = [await fleet(['prox', 'on', 'all']).done, await fleet(['prox', 'on', 'all', 'q2b']).done];
+      await fleet(['mark', 'q2b', 'none']).done;
+      ok(po.code === 0 && /q2b is marked as the owner's headset: left out \(name it with all to include it: fleet prox \.\.\. all q2b\)\./.test(po.out) && !/q2b: held as worn/.test(po.out) && /q3a: held as worn/.test(po.out) &&
+        po2.code === 0 && /q2b: held as worn/.test(po2.out) && !/left out/.test(po2.out),
+        "all leaves the owner's headset out, said; named beside all, it is in (owners-day ow-7)", po.out + '\n' + po2.out);
       // a bench page running a job: skipped, then opened with --force
       await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#s=ABC&busy');
       r = await fleet(['open', WZ + '?t=busy', 'q3b']).done;

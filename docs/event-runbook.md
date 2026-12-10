@@ -472,29 +472,50 @@ one, new headsets added on the cable, the morning check, one headset's view in a
 tools/bench/adb/README.md, "At an event"; the design: tools/bench/SPEC.md, part 42.
 
 **What the laptop needs:** Android's `adb` (platform-tools) and Node 22; scrcpy 4.0 or newer only for mirroring (`brew
-install scrcpy`, `winget install --exact Genymobile.scrcpy`); this repository. Each headset's developer mode on. The laptop and
+install scrcpy`, `winget install --exact Genymobile.scrcpy`: open a **new** terminal after winget, or scrcpy is not found
+yet; whether a 4.0 release exists for your system was not checked here: a 3.x mirrors too, each Mirror line then ends with
+*older than 4.0 ... update it*); **this repository on `dev`** (these tools are not on `main`, which stays at the event's
+release: `git checkout dev && git pull` on the laptop, a checkout of its own if the laptop also serves `main`). Each
+headset's developer mode on. The laptop and
 the headsets on the same Wi-Fi, one that lets devices reach each other (a guest network often keeps them apart). Ask the
 venue (or your own router) for a **fixed address (a DHCP reservation) for each headset**: a headset added over the cable
 answers only at its address, and nothing announces a new one (only the cable finds it again). A powered USB hub and two
 data cables help on the day. Below, `fleet` is short for `node tools/bench/adb/adb.mjs fleet`; at the event every command
-takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address).
+takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address). The bench page stays the bench's own
+(`--bench-site`, the test site unless you give another): `--site` never moves it to the event site, where bench mode is
+refused.
+
+**Quotes.** An address with `?` or `&` in it, and the words given to `--press`, go in quotes, or the terminal cuts them:
+**double quotes** in Windows' cmd and PowerShell (`fleet open "https://example.org/view?a=1&b=2" all --ar --press "Mixed
+reality view"`), **single quotes** in macOS's Terminal or Linux (bash, zsh: `fleet open 'https://example.org/view?a=1&b=2'
+all --ar --press 'Mixed reality view'`). The console's page needs none.
+
+**The owner's headset.** One marked as yours (`fleet mark q3u owner`; `fleet list` shows the mark) is left out of `all`,
+of no names and of the console's **All** for anything that changes a headset (`open`, `prox`, `realign`, `ready --fix`):
+each says so. Name it beside the others to include it (`fleet open <address> all q3u --ar`), or tick it by hand.
 
 **1. The live table first (keep it open all day).**
 
 1. In a terminal: `fleet console --site https://stories.lbi-netmed.com/` (add `--preset wwiznet=<its address>` once you
    know it; it is kept for next time).
-2. It prints one line, *Console: http://127.0.0.1:...*. Open that address in a browser **on this laptop** (it works on this
-   computer only; whoever has the address can act on every headset: do not share it). The page keeps a cookie and drops the
-   long part of the address.
+2. It prints one line, *Console: http://127.0.0.1:...*. Open that address in a browser **on this laptop** within a moment
+   (it works on this computer only, and only for 30 s after it is first opened: a copy on a projected screen or in a chat
+   opens nothing later). The page keeps a cookie for 12 hours and drops the long part of the address, so a browser that
+   restarts keeps the page. For a new address (another browser, the cookie gone): press **Enter** in the console's
+   terminal. Opening `127.0.0.1:<port>` without it says the same.
 3. A row a headset: battery (amber under 40 %, red under 20 %), awake, the page it shows and its title, **AR** or *none*
    (under *none*, *watched since hh:mm*: a session started before the console looked at that page would not show; it is
    right from the next page on), room, heat, *held* (since when; amber over 12 hours), when it was last read. A headset it
    cannot reach shows **NOT REACHED** in red where its page was, and why, its other cells empty (nothing old is shown as
    now). Tick rows to act on several (the bar's buttons stay grey until one is ticked), or use a row's own buttons: **Open**,
    **Enter AR**, **Screenshot**, **Mirror**, and under **More** **Reload**, **Reopen** and **Bench page**. **Every action
-   asks first.** A refusal or an action that failed on a headset shows a red line under the bar for a few seconds; under
-   *What was done* each action ends *done* or *FAILED on <names>*.
-4. Leave it running. Ctrl+C in its terminal stops it; one console per laptop.
+   asks first.** A refusal or an action that failed on a headset shows a red line under the bar; under
+   *What was done* each action ends *done* or *FAILED on <names>*. On another site, *AR* is what the page itself says
+   (*as the page says*): a **Screenshot** shows it for sure.
+4. A red banner at the top naming *a bench helper that knows no hold set from this computer*: a `fleet watch` started
+   before the tools were updated runs. Stop it (Ctrl+C in its terminal) and start it again, or it may open its bench page
+   over yours.
+5. Leave it running. Ctrl+C in its terminal stops it; one console per laptop.
 
 **2. The morning (about 5 minutes).**
 
@@ -545,7 +566,14 @@ takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address).
   picture is shown whole, and a black window, half a picture or a wrong tilt is fixed by closing it and running
   `fleet mirror <name> --eye both`).
 - **From a terminal instead:** `fleet open <address> all --ar` (it asks first; `--yes` in a script), `fleet open <address>
-  q3a --ar` for one, `--press 'Mixed reality view'` to name the button. Several go one after another, 2 s apart.
+  q3a --ar` for one, `--press 'Mixed reality view'` to name the button (quotes: above). Several go one after another, 2 s
+  apart.
+- **This app from the laptop comes up with bench mode off**, also on a bench headset whose bench mode was kept (the address
+  gets `#bench=off`, the kept switch is forgotten, so a reload keeps it off), and *Enter AR* is pressed. **Bench page**
+  puts bench mode back on.
+- **Reopen** in AR presses the same button again when the last Open named one with **Press**.
+- An open in AR keeps the headset awake when it is put down (the proximity override), said once at the end of each open
+  (*The proximity override is held on ...*): `fleet prox off all` at the end of the day gives it back (section 6).
 - Opened from the laptop, a headset is **held**: the bench helpers leave it alone, until **Bench page** (under a row's
   **More**, or the bar's) or `fleet open --bench <name>` gives it back to the bench after the event. An open that failed
   before anything was opened puts the hold back as it was; a hold never runs out by itself (`fleet list` says since
@@ -559,7 +587,9 @@ takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address).
 | Symptom | Try |
 | --- | --- |
 | *NOT REACHED* in red | Asleep, off or off the Wi-Fi (the line under it says which adb saw): put it on. Restarted: cable, `fleet setup`, Enter. |
-| *AR* stays *none* after Open | The page's AR button was not found, something covers it (the line says what), or the wearer has a question open: **Screenshot**, then **Enter AR** (or **Press** with the button's words). A site that offers only VR says *in VR, not AR*. |
+| *AR* stays *none* after Open | The page's AR button was not found, something covers it (the line says what), or the wearer has a question open (the red line: *nothing answered in 8 s ... asking a question on the headset*: answer it there once, then **Enter AR**): **Screenshot**, then **Enter AR** (or **Press** with the button's words). A site that offers only VR says *in VR, not AR*. *Enter AR is under the bench bar*: the page is in bench mode: **Open** this app again (it comes up with bench mode off). |
+| *runs a bench job: not opened* | The bench is measuring on it (a job from the cloud or its own plan): wait a few minutes, or use another headset; the console never stops a running job. |
+| *AR* gone after **Reload** | A reload ends AR: **Enter AR** again. |
 | *in AR, but hidden* | The headset thinks nobody wears it: `fleet prox on <name>` (it then never sleeps unworn; `fleet prox off` at the end of the day). |
 | The page did not load | *a certificate this headset has not accepted yet*: put it on once, Advanced, Proceed. Else the address or the Wi-Fi. |
 | Something odd on one headset | **Mirror** it, or **Screenshot**; **Reopen** as a last step. |
@@ -571,6 +601,9 @@ headset's view (`index.html`; the pictures may show the room: delete the folder 
 ## 6. After the event
 
 - [ ] Headsets: **Exit**. Laptop: `Ctrl+C` in the relay window (it tells every device first).
+- [ ] Headsets opened in AR from the laptop: `fleet prox off all` (they sleep when put down again; the owner's headset by
+  name if it was opened too), then **Bench page** on the bench headsets (the console's bar, or `fleet open --bench q3x q2s
+  q2c`).
 - [ ] Scenes kept in R2: push what was saved at the event back into the bucket (`node tools/studio/r2sync.mjs push
   ~/scenes --all`; section 4).
 - [ ] Collect `relay/logs/` from the repository on the laptop: one file per headset, room and day

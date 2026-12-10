@@ -102,7 +102,14 @@
   }
   const ticked = () => (S ? S.rows.map((r) => r.name).filter((n) => sel.has(n)) : []);
   document.querySelectorAll('[data-sel]').forEach((bt) => bt.addEventListener('click', () => act(bt.dataset.act, ticked())));
-  $('all').addEventListener('change', () => { if (!S) return; for (const r of S.rows) { if ($('all').checked) sel.add(r.name); else sel.delete(r.name); } render(); });
+  // (EV look, owners-day ow-7: All ticks every headset but the owner's, said; the owner's is ticked by hand)
+  $('all').addEventListener('change', () => {
+    if (!S) return;
+    for (const r of S.rows) { if ($('all').checked && !r.owner) sel.add(r.name); else sel.delete(r.name); }
+    const own = S.rows.filter((r) => r.owner).map((r) => r.name);
+    if ($('all').checked && own.length) note(own.join(', ') + (own.length > 1 ? " are the owner's: left out" : " is the owner's: left out") + ' (tick it by hand to include it).');
+    render();
+  });
   $('preset').addEventListener('change', () => { $('typed').hidden = $('preset').value !== TYPED; if (!$('typed').hidden) $('typed').focus(); });
   $('pause').addEventListener('click', async () => { if (!S) return; try { await post('api/pause', { paused: !S.paused }); } catch {} poll(); });
   $('save').addEventListener('click', async () => {
@@ -197,7 +204,7 @@
     }
     const n = ticked().length;
     $('selN').textContent = n ? n + ' ticked: ' + ticked().join(', ') : 'None ticked';
-    $('all').checked = n > 0 && n === S.rows.length;
+    $('all').checked = n > 0 && S.rows.every((r) => r.owner || sel.has(r.name));
     // (EV review: the bar's buttons off while nothing is ticked)
     for (const bt of document.querySelectorAll('[data-sel]')) { bt.disabled = !up || !n; bt.title = n ? TITLE[bt.dataset.act] || '' : 'Tick a headset first'; }
     // the screenshots

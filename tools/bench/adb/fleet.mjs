@@ -272,11 +272,19 @@ export const holdSince = (t, now = Date.now()) => {
   return (d.toDateString() === new Date(now).toDateString() ? hm : d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + hm) + (now - t > 12 * 3600e3 ? ' (over 12 hours ago)' : '');
 };
 // the names asked for: none or `all` every one remembered; an unknown one is an error naming the known
-function namesOf(args, fl, { none = 'all' } = {}) {
+// (EV look, owners-day ow-7: owner 'skip', for a command that changes a headset (open, prox, realign, ready --fix): all, or no
+// names, leaves the owner's headset out unless it is named too, and says so)
+function namesOf(args, fl, { none = 'all', owner = '' } = {}) {
   const known = Object.keys(fl).sort();
   if (!args.length || args.includes('all')) {
     if (!args.length && none === 'refuse') throw new Fail('Say which: a name, several, or all (' + (known.join(', ') || 'none named yet') + ').');
-    return known;
+    if (owner !== 'skip') return known;
+    const named = new Set(args.map((x) => String(x).toLowerCase()));
+    const bad = [...named].filter((n) => n !== 'all' && !Object.hasOwn(fl, n));
+    if (bad.length) throw new Fail('Not a named headset: ' + bad.join(', ') + '. Named: ' + known.join(', ') + '.');
+    const out = known.filter((n) => !fl[n].owner || named.has(n)), left = known.filter((n) => !out.includes(n));
+    if (left.length) warn(left.join(', ') + (left.length > 1 ? ' are' : ' is') + " marked as the owner's headset: left out (name " + (left.length > 1 ? 'them' : 'it') + ' with all to include ' + (left.length > 1 ? 'them' : 'it') + ': fleet ' + F.sub + ' ... all ' + left.join(' ') + ').');
+    return out;
   }
   const want = [...new Set(args.map((x) => x.toLowerCase()))], bad = want.filter((n) => !Object.hasOwn(fl, n));
   if (bad.length) throw new Fail('Not a named headset: ' + bad.join(', ') + '. Named: ' + (known.join(', ') || 'none yet (fleet add <name>)') + '.');
@@ -507,6 +515,8 @@ export const EXPR_XRHOOK = '(' + xrHook.toString() + ')()';
 // visibilityState), err, req, opt, early (set before the page's own scripts ran: a session it started is seen), hookedAgo (ms
 // since the hook was set, by the headset's own clock) } or null (no hook in this document)
 export const EXPR_XRSEEN = "(() => { const r = window[Symbol.for('fleet.xr')]; return r ? { hooked: !!r.hooked, early: !!r.early, calls: r.calls, mode: r.mode, state: r.state, ago: r.at ? Date.now() - r.at : null, hookedAgo: r.since ? Date.now() - r.since : null, vis: r.vis, err: r.err, req: r.req, opt: r.opt } : null; })()";
+// (EV look, ar-press pw-9) the button picked (findAr keeps it) clicked by a script, run by DevTools as a person's gesture
+export const EXPR_PICKCLICK = "(() => { const b = window[Symbol.for('fleet.pick')]; if (!b || !b.isConnected) return 'gone'; b.click(); return 'ok'; })()";
 // the document: its address, title, readyState, and whether it is this app (HOST.shell)
 export const EXPR_DOC = "(() => { const H = " + HOST_JS + "; return { url: location.href, title: document.title, r: document.readyState, app: !!(H && H.shell) }; })()";
 // (EV, the owner's check of 10 December: benchOff above) bench mode kept in this page's storage forgotten when the page runs
@@ -940,7 +950,7 @@ async function cmdLu() {
 // ---------- realign, reopen ----------
 
 async function cmdRealign() {
-  const fl = fleetCfg(), names = namesOf(F.args, fl, { none: 'refuse' });
+  const fl = fleetCfg(), names = namesOf(F.args, fl, { none: 'refuse', owner: 'skip' });
   // (fix round: realignNow is not silent in the headset: it shows its Re-aligning notice, the orange crosses while it looks for
   // its own spots, and in AR asks the wearer to check the line-up by eye once it has re-aligned, shared.js's eyeWant('realign'))
   warn('Re-align acts AT ONCE, WITHOUT ASKING THE WEARER (the laptop\'s Re-align in Setting up a room asks them first): for headsets nobody wears, or by your choice. ' +
@@ -1036,15 +1046,19 @@ export async function awakeOn(run, n, step, bad) {
     await run(['shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'], { timeout: 8000 });
     step('was asleep (' + (pw.wake || 'screen ' + pw.display) + '): woken.');
   }
+  // (EV look, owners-day ow-4: true when the override stands after it, so fleet open and the console say it once at the end)
   const was = await proxRead(run);
-  if (was === 'CLOSE') return;
+  if (was === 'CLOSE') return true;
   const b = await run(['shell', 'am', 'broadcast', '-a', 'com.oculus.vrpowermanager.prox_close'], { timeout: 10000 });
-  if (!b.ok || /Exception|Error|Security|not allowed/i.test(b.out + b.err)) { bad('the proximity override was refused (' + firstLine(b) + '): unworn, its AR may run hidden.'); return; }
+  if (!b.ok || /Exception|Error|Security|not allowed/i.test(b.out + b.err)) { bad('the proximity override was refused (' + firstLine(b) + '): unworn, its AR may run hidden.'); return false; }
   const now = await proxRead(run);
   if (now === 'CLOSE') step('held as worn (the proximity override): it stays until a restart or fleet prox off ' + n + '.');
   else if (now == null) step('the proximity override sent (this build does not report it: not read back).');
   else bad('the proximity override was not taken (it reads ' + now + '): unworn, its AR may run hidden.');
+  return now === 'CLOSE' || now == null;
 }
+// (owners-day ow-4) the line said once after an open in AR: the override stays until given back
+export const proxLine = (names) => 'The proximity override is held on ' + names.join(', ') + ': ' + (names.length > 1 ? 'they stay' : 'it stays') + ' awake when put down (battery, heat) until a restart or fleet prox off ' + (names.length > 1 ? 'all' : names[0]) + ' (the end of the day).';
 
 // a covered button said: the bench bar (bench mode on: the owner's check of 10 December) in its own words, else what covers it
 const coveredWhy = (text, by, when, n) => (/^div#benchBar\b/.test(String(by))
@@ -1062,7 +1076,7 @@ const coveredWhy = (text, by, when, n) => (/^div#benchBar\b/.test(String(by))
 export async function openOn(it, o) {
   const run = runOf(it.d), n = it.name, fw = o.fw || FW;
   const step = o.say || ((m) => (F.json ? warn : say)(n + ': ' + m)), bad = o.warn || ((m) => warn(n + ': ' + m));   // (--json: stdout holds the JSON alone)
-  const row = { name: n, opened: '', url: o.url || '', title: '', xr: '', pressed: null, confirmed: false, hidden: false, held: false, why: '', code: 0 };
+  const row = { name: n, opened: '', url: o.url || '', title: '', xr: '', pressed: null, confirmed: false, hidden: false, held: false, prox: false, why: '', code: 0 };
   let before = null, holdAt = null;
   const fail = (why, code = 4) => {
     if (row.held && !row.opened && code !== 0) { try { holdBack(it, before, holdAt); row.held = false; } catch (e) { bad(e.message); } }
@@ -1095,7 +1109,7 @@ export async function openOn(it, o) {
     else { holdAt = Date.now(); before = saveHeld(it, { at: holdAt, hs: x0 && /^[a-z0-9]{8}$/.test(x0.hs || '') ? x0.hs : '', by: 'laptop', url: holdUrl(o.url) }); row.held = true; INFLIGHT.set(row, { it, before, at: holdAt }); }
   } catch (e) { return fail(e.message, 1); }
   // 3. awake
-  if (o.ar && o.awake !== false) await awakeOn(run, n, step, bad).catch((e) => bad('could not keep it awake: ' + e.message));
+  if (o.ar && o.awake !== false) row.prox = await awakeOn(run, n, step, bad).catch((e) => { bad('could not keep it awake: ' + e.message); return false; });
   let cdp = null, dlg = null, loaded = true, leaving = false, left = '';
   const attach = async (p) => {
     cdp = await Cdp.open(wsOf(p));
@@ -1236,7 +1250,7 @@ export async function openOn(it, o) {
     if (f.how === 'app' || f.how === 'bench') step('pressed ' + (f.how === 'bench' ? 'Enter' : 'Enter AR') + ' (' + (f.id || f.tag) + ', a real input event).');
     else step('pressed ' + quoted(f.text) + ' (' + (f.id ? '#' + f.id : f.tag) + ', a real input event).' + alsoSaw + (pt.zoom ? pt.zoom.replace(/^ \(/, ' (') : ''));
     // (c) the session seen, up to 15 s: this app by its own word (EXPR_LU), any other page by the hook
-    const cend = Date.now() + 15000;
+    let cend = Date.now() + 15000, again = 0;
     let s = null;
     while (Date.now() < cend) {
       await sleep(500);
@@ -1259,9 +1273,16 @@ export async function openOn(it, o) {
         step('in AR (as the page\'s own record says; fleet shot ' + n + ' shows it for sure).');
         return row;
       }
+      if (s.state === 'refused' && again && s.calls <= again) continue;   // (the refusal before the second try)
       if (s.state === 'refused') {
         const feats = [...(s.req || []), ...(s.opt || [])];
-        if (/^(SecurityError|NotAllowedError)/.test(s.err)) return fail('the page asked for ' + (s.mode || 'a session') + ' and was refused (' + s.err + '): the press did not count as a person\'s. Press it on the headset, or try again.');
+        // (EV look, ar-press pw-9: a refusal for want of a person's gesture: pressed once more, the button clicked by a script
+        // run as a person's gesture (DevTools' userGesture), before it is said; whether a Quest needs it, a device shows)
+        if (/^(SecurityError|NotAllowedError)/.test(s.err) && !again) {
+          const g = await cdp.send('Runtime.evaluate', { expression: EXPR_PICKCLICK, userGesture: true, returnByValue: true }, 4000).catch(() => null);
+          if (g && g.result && g.result.value === 'ok') { again = Math.max(1, s.calls || 1); cend = Date.now() + 12000; step('the page asked for ' + (s.mode || 'a session') + ' and was refused (' + s.err + '): pressed once more, as a person\'s gesture.'); continue; }
+        }
+        if (/^(SecurityError|NotAllowedError)/.test(s.err)) return fail('the page asked for ' + (s.mode || 'a session') + ' and was refused (' + s.err + (again ? ', a second press too' : '') + '): the press did not count as a person\'s. Press it on the headset, or try again.');
         return fail('the page asked for ' + (s.mode || 'a session') + ' and was refused: ' + s.err + (feats.length ? ' (features asked: ' + feats.join(', ') + ')' : '') + '.');
       }
       if (s.state === 'ended') return fail('the session started and ended at once (' + (s.mode || 'AR') + '): look at the page (fleet shot ' + n + ').');
@@ -1333,10 +1354,9 @@ async function cmdOpen() {
   const bench = F.bench || isBenchAddr(url);
   if (bench) url = benchAddr(F.benchSite);
   if (F.press != null) { const w = pressWhy(F.press); if (w) throw new Fail(w); if (bench) throw new Fail('--press is not for the bench page: --bench --ar presses its Enter.'); F.ar = true; }
-  const names = namesOf(rest, fl, { none: 'refuse' }), many = names.length > 1 || rest.includes('all');
+  const names = namesOf(rest, fl, { none: 'refuse', owner: 'skip' }), many = names.length > 1 || rest.includes('all');
+  if (!names.length) throw new Fail('Nothing to open: every headset named is the owner\'s (name it to include it).', 1);
   if (many && !F.yes && !process.stdin.isTTY) throw new Fail('Opening on ' + names.length + ' headsets asks first: run it in a terminal, or add --yes (in a script). Nothing was opened.');
-  const own = names.filter((nm) => fl[nm].owner);
-  if (own.length && rest.includes('all')) warn(own.join(', ') + (own.length > 1 ? ' are' : ' is') + " marked as the owner's headset: opened too (name the others to leave it).");
   const H = await oldHelpers();
   for (const p of H.old) warn(OLD_LINE(p));
   if (!H.list && !bench) warn(PROCS_LINE);
@@ -1364,6 +1384,8 @@ async function cmdOpen() {
     // (EV review: whenever a hold stands after it, a failed open too; one that failed before anything opened put it back)
     const held = rows.filter((r) => r.held).map((r) => r.name);
     if (!bench && held.length) console.log('Held from this computer: ' + held.join(', ') + ' (no bench helper opens its page over ' + (held.length > 1 ? 'these' : 'it') + ' or presses anything, until fleet open --bench <name>).');
+    const px = rows.filter((r) => r.prox).map((r) => r.name);
+    if (px.length && !bench) console.log(proxLine(px));
   }
   return rows.some((r) => r.code === 4) ? 4 : rows.some((r) => r.code === 1) ? 1 : code;
 }
@@ -1372,8 +1394,8 @@ async function cmdOpen() {
 async function cmdProx() {
   const w = (F.args[0] || '').toLowerCase();
   if (!['on', 'off'].includes(w)) throw new Fail('Usage: fleet prox on|off [<name ...>|all]: on holds the proximity override (it never sleeps unworn), off gives it back (the end of the day).');
-  const fl = fleetCfg(), names = namesOf(F.args.slice(1), fl);
-  if (!names.length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet add <name>.', 3);
+  const fl = fleetCfg(), names = namesOf(F.args.slice(1), fl, { owner: 'skip' });
+  if (!names.length) throw new Fail(Object.keys(fl).length ? 'Nothing to do: every headset is the owner\'s (name it to include it).' : 'No headset named yet: node tools/bench/adb/adb.mjs fleet add <name>.', Object.keys(fl).length ? 1 : 3);
   const { R, code } = await reached(names);
   let bad = 0;
   await Promise.all(R.items.filter((it) => it.d).map(async (it) => {
@@ -1656,7 +1678,8 @@ export function readyCells(it, x, { bat, awake, care, lu, rel, fix = false, aske
   return { C, lines };
 }
 async function cmdReady() {
-  const fl = fleetCfg(), names = namesOf(F.args, fl);
+  const fl = fleetCfg(), names = namesOf(F.args, fl, { owner: F.fix ? 'skip' : '' });
+  if (!names.length && Object.keys(fl).length) throw new Fail('Nothing to set: every headset is the owner\'s (name it to include it).', 1);
   if (!names.length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet setup (on the cable), or fleet add <name>.', 3);
   const [{ R, code }, rs] = await Promise.all([reached(names), siteRelease(F.site)]);
   if (rs.why) (F.json ? warn : say)('The site\'s release not read: ' + rs.why + '; the release column is not counted.');

@@ -25,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
-  holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean } from './fleet.mjs';
+  holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean, proxLine } from './fleet.mjs';
 import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
@@ -272,7 +272,7 @@ async function doOne(h, b, e) {
   const o = { fw, site: F.site, say: (m) => line(n + ': ' + m), warn: (m) => line(n + ': ' + m), awake: true };
   try {
     // (EV look, owners-day ow-3: the button named in Press, kept for this page's address, so a Reopen in AR presses it again)
-    const kept = (row) => { if (!row.code && b.press && row.pressed) h.press = { at: pathOf(row.url), text: b.press }; return !row.code; };
+    const kept = (row) => { if (!row.code && b.press && row.pressed) h.press = { at: pathOf(row.url), text: b.press }; if (row.prox) e.prox.push(n); return !row.code; };
     if (b.what === 'open') return kept(await openOn(it, Object.assign(o, { url: b.url, ar: !!b.ar, press: b.press || null, fresh: !!b.fresh })));
     if (b.what === 'enter') return kept(await openOn(it, Object.assign(o, { stay: true, ar: true, press: b.press || null })));
     if (b.what === 'bench') return !(await openOn(it, Object.assign(o, { url: benchAddr(F.benchSite), bench: true }))).code;
@@ -280,7 +280,9 @@ async function doOne(h, b, e) {
       const ro = reopenOf(h);
       try { checkUrl(ro.url); } catch (x) { line(n + ': not reopened: ' + x.message); return false; }
       line(n + ': reopened ' + (ro.bench ? 'as the bench page' : ro.ar ? 'in AR (it was in AR)' + (ro.press ? ', pressing "' + ro.press + '" as its last open did' : '') : 'in 2D (it was not seen in AR)') + '.');
-      return !(await openOn(it, Object.assign(o, { url: ro.url, ar: ro.ar, bench: ro.bench, press: ro.press, fresh: true, force: true }))).code;
+      const row = await openOn(it, Object.assign(o, { url: ro.url, ar: ro.ar, bench: ro.bench, press: ro.press, fresh: true, force: true }));
+      if (row.prox && !ro.bench) e.prox.push(n);
+      return !row.code;
     }
     if (b.what === 'shot') {
       const s = await devshot(runOf(h.d)).catch((x) => ({ err: x.message }));
@@ -322,7 +324,7 @@ export function actStart(b, by) {
   } catch (e) { return [400, { error: e.message }]; }
   const busy = names.map((n) => hOf(n)).filter((h) => h.busy);
   if (busy.length) return [409, { busy: busy.map((h) => ({ name: h.name, what: WHAT[h.busy.what], by: h.busy.by })) }];
-  const e = { id: ++seq, at: Date.now(), by, names, what: b.what, lines: [], failed: [] };
+  const e = { id: ++seq, at: Date.now(), by, names, what: b.what, lines: [], failed: [], prox: [] };
   log.unshift(e); log.splice(50);
   if (b.what === 'open') { const c = cRead(); c.last = b.url; cWrite(c); }
   for (const n of names) hOf(n).busy = { what: b.what, at: e.at, by, id: e.id };
@@ -336,6 +338,8 @@ export function actStart(b, by) {
       catch (x) { e.lines.push(n + ': ' + x.message); warn(n + ': ' + x.message); }
       finally { h.busy = null; h.tabIds = ''; h.careAt = 0; if (!ok) e.failed.push(n); }
     }));
+    // (EV look, owners-day ow-4: the proximity override held by this action, said once at its end)
+    if (e.prox.length) { const l = proxLine(names.filter((n) => e.prox.includes(n))); e.lines.push(l); say(l); }
     e.done = Date.now();
     if (e.failed.length) warn(WHAT[b.what] + ' FAILED on ' + e.failed.join(', ') + ' (the lines above say why).');
   })();

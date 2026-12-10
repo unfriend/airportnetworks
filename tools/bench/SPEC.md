@@ -4549,8 +4549,10 @@ backslash, backtick, control character or bidi control, at most 2,000 characters
 hold, is taken and reaches the page as it is (`am start` gets the address sh-quoted whole, `shq`) *(look, sec-12)*; `--press`:
 1 to 60 printable characters. Two or more headsets (or `all`) ask first on a terminal, after a line each saying what it shows now (*Open <url>
 in AR on q3a, q3b? Whatever they show now is replaced [y/N]*), and are refused in a script without `--yes` (*Nothing was
-opened*); with `all`, a headset marked as the owner's (41, `fleet mark`) is named (*opened too (name the others to leave
-it)*). One headset after another, `--stagger` seconds apart (default 2, 0 to 30), so a venue's Wi-Fi does
+opened*); *(EV look, owners-day ow-7)* `all` (or no names) leaves a headset marked as the owner's (41, `fleet mark`) out
+unless it is named beside it, said (*q3u is marked as the owner's headset: left out (name it with all to include it: fleet
+open ... all q3u)*); the same for `prox`, `realign` and `ready --fix`, and the console's **All** ticks every row but the
+owner's (said in the status line). One headset after another, `--stagger` seconds apart (default 2, 0 to 30), so a venue's Wi-Fi does
 not take every page's load at once. Per headset (`openOn`, the console's own too):
 
 1. The guard: the tab the wearer sees (`shownTab`: one tab as it is; of several the focused one, `EXPR_VIS`, else a visible
@@ -4576,6 +4578,14 @@ not take every page's load at once. Per headset (`openOn`, the console's own too
    `EXPR_LU` (its room line), another page by the hook's record
    (`EXPR_XRSEEN`: asked, on, refused with its error, ended; the session's `visibilityState`: *in AR, but hidden: the
    proximity override is not held*). An immersive-vr session is *in VR, not AR* (exit 4) unless `--press` named its button.
+   *(EV look, ar-press pw-9)* A refusal for want of a person's gesture (`SecurityError` or `NotAllowedError`) is tried once
+   more before it is said: the element picked clicked by a script that DevTools runs as a person's gesture
+   (`Runtime.evaluate` with `userGesture`, `EXPR_PICKCLICK`), said (*refused (...): pressed once more, as a person's
+   gesture*), the earlier refusal then left aside; a second refusal says *(..., a second press too)*. Whether a Quest counts
+   either press, a device shows. Another site's session is said as the page's own record (*in AR (as the page's own record
+   says; fleet shot <name> shows it for sure)*: console-lockdown sec-11). *(owners-day ow-4)* The proximity override held
+   by the open is said once at the end (*The proximity override is held on q3a, q3b: they stay awake when put down
+   (battery, heat) until a restart or fleet prox off all (the end of the day).*), by `fleet open` and the console alike.
    Just before the press the same hit test runs once more on the element picked (`FIND_AR` with `check`, the element kept
    under `Symbol.for('fleet.pick')`): gone, moved or covered since, nothing is pressed *(look, pw-6)*. A press whose button
    leaves the page (a form, an address set by its script, a link around it) is seen (`Page.frameNavigated` of the main frame)
