@@ -848,3 +848,8 @@ log-only mode (`wf_6efc72ee-22e`), and, on the owner's ask ("could not find the 
 out, can you add these to the experiments?"), Draw lab (the Hidden balls scene) and six example stories from the new
 starters (network, cell, proteins, body, zoom, data) put in the Experiments list (`wf_b6399544-b8b`, worktree
 `starters`, branch `starters-shown`; a package change, merged into `dev` once checked).
+
+**09:50 (10 December).** The guard hook stays in log mode until after the event (the owner's choice). The owner asked for
+the event's laptop tools (plan row EV): `fleet open <url> all --ar`, `fleet setup` with the venue Wi-Fi, a live console
+page with per-headset actions, `fleet ready`, mirroring with scrcpy. Design running read only (`wf_1fe539cc-355`); the
+build starts once the saved-hold fix (`wf_6a823ebc-be3`, in its fix round) is pushed, since both change `adb.mjs`.
