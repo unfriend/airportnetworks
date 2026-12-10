@@ -22,7 +22,7 @@ import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
-import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead, mirrorCrop, mirrorShape, holdSince } from './fleet.mjs';
+import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead, mirrorCrop, mirrorShape, holdSince, ssidSame, pwWhy } from './fleet.mjs';
 import { pageWhy } from './console.mjs';
 import { makeSystrace, makeFilled } from './shim/systrace.mjs';
 
@@ -32,7 +32,7 @@ const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
 // relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2,
-// cfglock, password)
+// cfglock, tty, password)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -352,6 +352,11 @@ async function fleetFix() {
 try {
   if (want('parse')) {
     console.log('Parsing (no device)');
+    // (EV look, wifi-password pw-4, pw-8) the venue network's name compared as the headset reports it; the password's length in bytes
+    ok(ssidSame('Venue Hall', 'Venue Hall') && ssidSame('Caf\u0065\u0301', 'Caf\u00e9') && ssidSame('0x' + Buffer.from('Café', 'utf8').toString('hex'), 'Café') && ssidSame('"Venue"', 'Venue') &&
+      !ssidSame('Venue Hall 2', 'Venue Hall') && !ssidSame('', '') && !ssidSame('0x4142', 'Venue') && pwWhy('12345678') === '' && /8 to 63 bytes \(this one is 7\)/.test(pwWhy('1234567')) &&
+      /8 to 63 bytes \(this one is 64\)/.test(pwWhy('é'.repeat(32))) && pwWhy('x'.repeat(63)) === '' && /64-digit hex key/.test(pwWhy('0f'.repeat(32))),
+      'the venue network compared after Unicode\'s normal form and from hex; a WPA password counted in bytes (8 to 63), a 64-digit hex key said not taken (pw-4, pw-8)');
     // (L3 fix round: an mDNS entry matched to a remembered serial by its whole instance name, so a serial that itself ends in
     // - and six letters or digits is found, though parseMdns's cut takes it for a shorter one)
     const md = parseMdns('List of discovered mdns services\nadb-2G0YC1ZF8B0123-AbCdEf\t_adb-tls-connect._tcp\t192.168.1.31:37000\nadb-QX-123456\t_adb._tcp\t192.168.1.40:5555\nadb-QX-123456-xY9z0Q\t_adb-tls-connect._tcp\t192.168.1.41:40001\n');
@@ -2511,20 +2516,33 @@ try {
       r = await fleet(['setup', '--name', 'q3w', '--no-fix'], {}, 90000, '').done; c = readCfg();
       ok(r.code === 3 && c.fleet.q3z && c.fleet.q3z.serial === FL.q3b && !c.fleet.q3w && /\| q3w \| Quest 3 \| 2G0YC1ZF8B0456 \| NOT over Wi-Fi \|/.test(r.out),
         'a rename whose add fails: the old name (q3z) kept whole, the new one (q3w) never saved, exit 3', r.out.slice(-900) + '\n' + JSON.stringify(Object.keys(c.fleet || {})));
-      // (EV review) a password that did not join: asked again once at the next headset, Enter keeping it, a new one used from there
+      // (EV review; EV look, wifi-password pw-5) a password that did not join: asked again at once for the same headset (q3a, the
+      // first; the last or only one too), the new one joins it and is used for the next
       const WRONG = 'dummy-wrong-pass-4K';
       fs.writeFileSync(CFG, JSON.stringify({}));
       fs.writeFileSync(SF, JSON.stringify({ tcpip: {}, paired: [], connected: [], woken: [], care: {} }));
       setFleet({ cable: [FL.q3a, FL.q3b], wifipw: crypto.createHash('sha256').update(PW).digest('hex') });
-      r = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix'], {}, 150000, '\n' + WRONG + '\n\n\n\n' + PW + '\n\n').done; c = readCfg();
-      ok(r.code === 5 && (r.out.match(/The password of "Venue Hall" \(not shown/g) || []).length === 1 && (r.out.match(/did not join the last headset in 30 s: type it again \(not shown\), or Enter keeps it/g) || []).length === 1 &&
-        /q3a: not on "Venue Hall" after 30 s/.test(r.out) && /The new password is used from this headset on\./.test(r.out) && /q3b: joined "Venue Hall"/.test(r.out) &&
-        /\| q3a \| Quest 3 \| 2G0YC1ZF8B0123 \| 192\.168\.1\.31:5555 \| NOT Venue Hall \|/.test(r.out) && /\| q3b \| Quest 3 \| 2G0YC1ZF8B0456 \| 192\.168\.1\.32:5555 \| Venue Hall \|/.test(r.out),
-        'a wrong password: q3a not joined in 30 s, the password asked again at q3b (once), the new one joins it', r.out.slice(-1500));
+      r = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix'], {}, 150000, '\n' + WRONG + '\n' + PW + '\n\n\n').done; c = readCfg();
+      ok((r.out.match(/The password of "Venue Hall" \(this input is not a terminal: what you type may SHOW here/g) || []).length === 1 &&
+        (r.out.match(/q3a did not join "Venue Hall" in 30 s: the password may be wrong\. Type it again \(this input is not a terminal/g) || []).length === 1 &&
+        /q3a: joining "Venue Hall" again with the password typed now/.test(r.out) && /q3a: joined "Venue Hall"/.test(r.out) && /q3b: joined "Venue Hall"/.test(r.out) && !/did not join "Venue Hall" in 30 s[^\n]*\n[^]*q3b did not join/.test(r.out) &&
+        /\| q3a \| Quest 3 \| 2G0YC1ZF8B0123 \| 192\.168\.1\.31:5555 \| Venue Hall \|/.test(r.out) && /\| q3b \| Quest 3 \| 2G0YC1ZF8B0456 \| 192\.168\.1\.32:5555 \| Venue Hall \|/.test(r.out),
+        'a wrong password: q3a not joined in 30 s, asked again at once for q3a (not at the next headset), the new one joins q3a and then q3b; where the input is not a terminal the question says the typing may show (wifi-password pw-2, pw-5)', r.out.slice(-1800));
+      // (pw-4) a 64-digit hex key: not sent, said, the Wi-Fi step skipped; (pw-8) the network's name counted in bytes
+      const HEX = 'ab'.repeat(32);
+      fs.writeFileSync(CFG, JSON.stringify({}));
+      fs.writeFileSync(SF, JSON.stringify({ tcpip: {}, paired: [], connected: [], woken: [], care: {} }));
+      setFleet({ cable: [FL.q3a] });
+      n0 = adbLog().length;
+      r = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix', '--name', 'q3a'], {}, 90000, HEX + '\n').done; L = adbCmds(n0);
+      const rb = await fleet(['setup', '--ssid', 'é'.repeat(17)], {}, 20000, '').done;
+      ok(/A 64-digit hex key is not taken from adb \(Android reads it as a passphrase\): the Wi-Fi step is skipped in this run/.test(r.out) && !L.some((l) => /shell -T/.test(l)) && !r.out.includes(HEX) &&
+        rb.code === 1 && /--ssid is the network's name, 1 to 32 bytes/.test(rb.out),
+        'a 64-digit hex key: never sent, the reason said, the step skipped; a network name of 17 é (34 bytes) refused (wifi-password pw-4, pw-8)', r.out.slice(-900) + '\n' + rb.out + '\n' + L.join('\n'));
       setFleet({});
       // the password: in no output, no adb command, not in adb.json nor the shim's state
       const all = outputs.join('\n') + adbLog() + fs.readFileSync(CFG, 'utf8') + fs.readFileSync(SF, 'utf8');
-      ok(!all.includes(PW) && !all.includes('venue-pass') && !all.includes(WRONG) && !all.includes('wrong-pass'), 'the Wi-Fi passwords (the wrong one too): in no output, no adb command line, not in adb.json nor the headsets\' state');
+      ok(!all.includes(PW) && !all.includes('venue-pass') && !all.includes(WRONG) && !all.includes('wrong-pass') && !all.includes(HEX), 'the Wi-Fi passwords (the wrong one and the hex key too): in no output, no adb command line, not in adb.json nor the headsets\' state');
       setFleet({});
     } finally { await X.close(); }
   }
@@ -2827,6 +2845,36 @@ try {
         R3.j.say === 'stayed locked by another of these tools for 6 s (adb.json.lock)',
         'a lock kept fresh by another writer: after 6 s nothing written (the file as it was, the other\'s lock untouched), the reason in words', JSON.stringify(R3.j) + ' ' + R3.ms + ' ms');
     } finally { if (keep) fs.writeFileSync(CFG, keep); else fs.rmSync(CFG, { force: true }); }
+  }
+
+  if (want('tty')) {
+    console.log("fleet setup's questions at a real terminal: no history, nothing typed ahead shown, a stray Enter dropped, Ctrl+C (EV look, SPEC 42.9)");
+    // (a pty from script(1), Linux only: the questions of lineIn as fleet setup asks them, the keys typed as a person would)
+    if (process.platform !== 'linux' || !fs.existsSync('/usr/bin/script')) console.log('  (skipped: needs Linux and script(1) for a pty)');
+    else {
+      const KID = path.join(RUN, 'tty-kid.mjs');
+      fs.writeFileSync(KID, "const { lineIn } = await import(process.env.FLEET_URL);\nconst w = (ms) => new Promise((r) => setTimeout(r, ms));\n" +
+        "const IN = lineIn(() => { process.stdout.write('[INT]\\n'); process.exit(130); });\n" +
+        "const a = await IN.next('Name? '); process.stdout.write('[A=' + JSON.stringify(a) + ']\\n'); process.stdout.write('[GAP]\\n'); await w(1500);\n" +
+        "const p = await IN.next('Password (not shown): ', { hidden: true }); process.stdout.write('[P=' + (p == null ? 'null' : p.length) + ']\\n');\n" +
+        "const b = await IN.next('Again? '); process.stdout.write('[B=' + JSON.stringify(b) + ']\\n'); process.stdout.write('[GAP2]\\n'); await w(1500);\n" +
+        "const c = await IN.next('Last? '); process.stdout.write('[C=' + JSON.stringify(c) + ']\\n'); IN.close(); process.exit(0);\n");
+      const pty = (steps) => new Promise((res) => {
+        const ch = spawn('script', ['-qfec', process.execPath + ' ' + KID, '/dev/null'], { env: Object.assign({}, process.env, { FLEET_URL: pathToFileURL(path.join(HERE, 'fleet.mjs')).href, TERM: 'dumb' }), stdio: ['pipe', 'pipe', 'pipe'] });
+        let out = '', i = 0;
+        const go = () => { while (i < steps.length && out.includes(steps[i][0])) { const k = steps[i][1]; i++; setTimeout(() => { try { ch.stdin.write(k); } catch {} }, 150); } };
+        ch.stdout.on('data', (d) => { out += d; go(); });
+        const t = setTimeout(() => { try { ch.stdin.end(); } catch {} }, 20000);
+        ch.on('exit', (code) => { clearTimeout(t); res({ code, out }); });
+      });
+      const SEC = 'dummy-hidden-9Z';
+      let r = await pty([['Name? ', 'q3a\r'], ['[GAP]', SEC.slice(0, 6)], ['Password (not shown): ', SEC.slice(6) + '\r'], ['Again? ', '\x1b[A\x1b[A\r'], ['[GAP2]', 'stray-line\r'], ['Last? ', 'z\r']]);
+      ok(r.code === 0 && /\[A="q3a"\]/.test(r.out) && r.out.includes('[P=' + SEC.length + ']') && /\[B=""\]/.test(r.out) && /\[C="z"\]/.test(r.out) && !r.out.includes('dummy') && !r.out.includes('hidden-9Z') && !r.out.includes('stray'),
+        'at a terminal: the password typed partly ahead of its question never shown, the Up arrow brings nothing back (no history), a line typed while nothing is asked dropped and never echoed (wifi-password pw-1, pw-6, owners-day ow-12)', JSON.stringify(r.out));
+      r = await pty([['Name? ', 'q3a\r'], ['Password (not shown): ', 'abc\x03']]);
+      ok(r.code === 130 && /Password \(not shown\): \r?\n\[INT\]/.test(r.out) && !r.out.includes('abc'),
+        'Ctrl+C at the hidden question: its line ended before the next words, nothing typed shown (pw-7)', JSON.stringify(r.out));
+    }
   }
 
   if (want('password')) {

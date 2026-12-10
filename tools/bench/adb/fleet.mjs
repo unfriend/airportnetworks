@@ -165,6 +165,9 @@ function parse(argv) {
 const TOKEN = process.env.NOTES_TOKEN || '';
 // (EV: the venue Wi-Fi's password, typed in fleet setup, scrubbed from every line too; it is kept nowhere else)
 const SECRETS = [];
+// (EV look, wifi-password pw-3) a password kept out of every line in each form it may come back in: as typed, sh-quoted as it
+// is sent, its escaped inside, as JSON, as an address part, backslash-escaped
+const secret = (p) => { for (const f of [p, "'" + String(p).replace(/'/g, "'\\''") + "'", String(p).replace(/'/g, "'\\''"), JSON.stringify(String(p)).slice(1, -1), encodeURIComponent(p), String(p).replace(/([\\'"$`\s])/g, '\\$1')]) if (f && !SECRETS.includes(f)) SECRETS.push(f); SECRETS.sort((x, y) => y.length - x.length); };
 const scrub = (s) => { s = String(s); for (const t of [TOKEN, ...SECRETS]) if (t && t.length >= 4) s = s.split(t).join('***'); return s; };
 const stamp = () => new Date().toTimeString().slice(0, 8);
 const say = (m) => console.log(scrub('[' + stamp() + '] ' + m));
@@ -1112,7 +1115,7 @@ const OLD_LINE = (p) => 'A bench helper started before these tools were updated 
 // a helper for this headset: started by fleet watch with --name <n>, or by hand with --serial <its address>
 const helperFor = (L, it) => L.some((p) => new RegExp('--name\\s+' + it.name + '\\b').test(p.args) || (it.d && p.args.includes('--serial ' + it.d.serial)));
 
-const ask = (q) => new Promise((res) => { const rl = createInterface({ input: process.stdin, output: F.json ? process.stderr : process.stdout }); rl.question(q, (a) => { rl.close(); res(a); }); });
+const ask = (q) => new Promise((res) => { const rl = createInterface({ input: process.stdin, output: F.json ? process.stderr : process.stdout, historySize: 0 }); rl.question(q, (a) => { rl.close(); res(a); }); });
 async function cmdOpen() {
   const fl = fleetCfg();
   let url = F.bench ? '' : F.args[0] || '', rest = F.bench ? F.args : F.args.slice(1);
@@ -1304,7 +1307,7 @@ export function pfFinish(rows, { ssid = null, compare = true } = {}) {
   const ver = compare ? usual(rows.map((x) => x.r.browser.v), vcmp) : '';
   for (const x of rows) {
     const w = x.r.wifi.v;
-    x.r.wifi.same = !w || !compare || !net || !w.connected ? null : w.ssid === net;
+    x.r.wifi.same = !w || !compare || !net || !w.connected ? null : ssidSame(w.ssid, net);
     x.r.wifi.ok = !w ? null : w.on && w.connected && x.r.wifi.same !== false;
     x.r.browser.ok = !x.r.browser.v ? false : !compare || rows.length < 2 ? true : x.r.browser.v === ver;
   }
@@ -1584,42 +1587,54 @@ export const shq = (t) => "'" + String(t).replace(/'/g, "'\\''") + "'";
 
 // The answers, one line each: typed at a terminal (a password not shown: nothing echoed, Backspace works, Ctrl+C gives the
 // terminal back), else each next line of the input (scripts and the test). next(prompt) is the next line, null once the input
-// has ended; waitFor(poll) polls every second until it answers ({ v }) or a line comes first ({ line }, null: ended)
-function lineIn(onInt) {
-  const tty = !!process.stdin.isTTY;
-  let muted = false;
-  const out = new Writable({ write(c, e, cb) { if (!muted) process.stdout.write(c); cb(); } });
-  if (tty) { out.isTTY = true; out.columns = process.stdout.columns || 80; }
-  const rl = createInterface({ input: process.stdin, output: out, terminal: tty });
+// has ended; waitFor(poll) polls every second until it answers ({ v }) or a line comes first ({ line }, null: ended).
+// (EV look, wifi-password pw-1, pw-6, pw-7, owners-day ow-12) No history (the Up arrow never brings a password back); at a
+// terminal nothing typed is echoed unless a plain question waits (a password typed ahead of its question never shows), and a
+// line typed while nothing is asked (an Enter pressed twice while a headset is being set up) is dropped, not taken as the
+// next answer; Ctrl+C at a hidden question ends its line first. Lines from a script or the test are all kept, in order.
+export function lineIn(onInt, { input = process.stdin, output = process.stdout } = {}) {
+  const tty = !!input.isTTY;
+  let echo = !tty, hiddenNow = false, listening = 0;
+  const out = new Writable({ write(c, e, cb) { if (echo) output.write(c); cb(); } });
+  if (tty) { out.isTTY = true; out.columns = output.columns || 80; }
+  const rl = createInterface({ input, output: out, terminal: tty, historySize: 0 });
   const q = [], waits = [];
   let ended = false;
-  rl.on('line', (l) => { const w = waits.shift(); if (w) w(l); else q.push(l); });
+  rl.on('line', (l) => { const w = waits.shift(); if (w) w(l); else if (!tty || listening) q.push(l); });
   rl.on('close', () => { ended = true; for (const w of waits.splice(0)) w(null); });
-  if (tty) rl.on('SIGINT', () => onInt());
+  if (tty) rl.on('SIGINT', () => { if (hiddenNow) output.write('\n'); hiddenNow = false; echo = false; onInt(); });
+  const hold = (p) => { listening++; return p.finally(() => { listening--; }); };
   return {
     tty,
     next(prompt = '', { hidden = false } = {}) {
-      rl.setPrompt(prompt); rl.prompt();
-      if (q.length) { if (!tty && prompt) process.stdout.write('\n'); return Promise.resolve(q.shift()); }
-      if (ended) { if (prompt) process.stdout.write('\n'); return Promise.resolve(null); }
-      muted = hidden && tty;
-      return new Promise((res) => waits.push((l) => { if (muted) { muted = false; process.stdout.write('\n'); } else if (!tty && prompt) process.stdout.write('\n'); res(l); }));
+      if (q.length) { output.write(prompt + (tty ? '\n' : prompt ? '\n' : '')); return Promise.resolve(q.shift()); }
+      if (ended) { if (prompt) output.write(prompt + '\n'); return Promise.resolve(null); }
+      // (a hidden question written straight out, its line never drawn: what was typed ahead stays unseen)
+      if (hidden && tty) { rl.setPrompt(''); output.write(prompt); hiddenNow = true; echo = false; }
+      else { echo = true; rl.setPrompt(prompt); rl.prompt(); }
+      return hold(new Promise((res) => waits.push((l) => {
+        if (hiddenNow) { hiddenNow = false; output.write('\n'); } else if (!tty && prompt) output.write('\n');
+        echo = !tty; res(l);
+      })));
     },
     async waitFor(poll, every = 1000) {
-      for (;;) {
-        const v = await poll();
-        if (v) return { v };
-        if (q.length) return { line: q.shift() };
-        if (ended) return { line: null };
-        const got = await new Promise((res) => {
-          const w = (l) => res({ l });
-          waits.push(w);
-          setTimeout(() => { const i = waits.indexOf(w); if (i >= 0) { waits.splice(i, 1); res(null); } }, every);
-        });
-        if (got) return { line: got.l };
-      }
+      listening++; if (!hiddenNow) echo = true;   // (an Enter that finishes is seen; the password question never waits here)
+      try {
+        for (;;) {
+          const v = await poll();
+          if (v) return { v };
+          if (q.length) return { line: q.shift() };
+          if (ended) return { line: null };
+          const got = await new Promise((res) => {
+            const w = (l) => res({ l });
+            waits.push(w);
+            setTimeout(() => { const i = waits.indexOf(w); if (i >= 0) { waits.splice(i, 1); res(null); } }, every);
+          });
+          if (got) return { line: got.l };
+        }
+      } finally { listening--; echo = !tty; }
     },
-    close() { muted = false; try { rl.close(); } catch {} },
+    close() { hiddenNow = false; echo = !tty; try { rl.close(); } catch {} },
   };
 }
 
@@ -1631,12 +1646,48 @@ async function wifiRead(run) {
 }
 const wifiSay = (w) => (!w ? 'its Wi-Fi unknown' : !w.on ? 'Wi-Fi off' : !w.connected ? 'on no network' : 'on "' + (w.ssid || '(hidden)') + '"');
 
+// (EV look, wifi-password pw-2) what the password question says: at a terminal it is not shown; where the input is not a
+// terminal (Git Bash's mintty, some editors' terminals) the terminal itself may show it, and the question says so
+const pwHow = (IN) => (IN.tty ? '(not shown' : '(this input is not a terminal: what you type may SHOW here; in Git Bash start it with winpty, or use cmd or PowerShell');
+// (pw-4) a WPA passphrase is 8 to 63 bytes; the 64-digit hex key is a raw key Android's command takes only as a passphrase
+export function pwWhy(p) {
+  if (/^[0-9a-f]{64}$/i.test(p)) return 'A 64-digit hex key is not taken from adb (Android reads it as a passphrase)';
+  const n = Buffer.byteLength(p);
+  return n < 8 || n > 63 ? 'A WPA password is 8 to 63 bytes (this one is ' + n + ')' : '';
+}
+// (pw-8) the network the headset reports against the one asked for: the same after Unicode's normal form, or the headset's
+// name given as hex (0x... or plain digits, as some Android builds report a name that is not plain text)
+export function ssidSame(got, want) {
+  const nf = (x) => String(x == null ? '' : x).replace(/^"(.*)"$/, '$1').normalize('NFC');
+  const g = nf(got), w = nf(want);
+  if (!g || !w) return false;
+  if (g === w) return true;
+  const h = g.replace(/^0x/i, '');
+  if (/^([0-9a-f]{2})+$/i.test(h)) { try { return Buffer.from(h, 'hex').toString('utf8').normalize('NFC') === w; } catch {} }
+  return false;
+}
+// one join from adb: the command sent through adb's stdin (never on a command line), then up to 30 s for the network and an
+// address; { joined, refused, said, wf }
+async function wifiJoin(d, run, pw, name) {
+  const r = await adbIn(['-s', d.serial, 'shell', '-T'], 'cmd wifi connect-network ' + shq(F.ssid) + ' ' + F.security + (F.security === 'open' ? '' : ' ' + shq(pw)) + '\nexit\n', { timeout: 20000 });
+  if (r.missing) throw Object.assign(new Error('adb was not found'), { missing: true });
+  const said = scrub((String(r.out) + '\n' + String(r.err)).trim()).split(/\r?\n/).find((l) => l.trim()) || '';
+  const refused = !r.ok || PF_REFUSED.test(said) || /Unknown command|Invalid argument|failed|denied/i.test(said);
+  let joined = false, wf = null;
+  for (let i = 0; i < 30 && !refused && !joined; i++) {
+    await sleep(1000);
+    wf = await wifiRead(run);
+    if (wf && wf.connected && ssidSame(wf.ssid, F.ssid)) { const ip = await wifiIp(run); if (ip) { joined = true; say(name + ': joined "' + F.ssid + '" (' + ip + (wf.rssi != null ? ', ' + wf.rssi + ' dBm' : '') + ').'); } }
+  }
+  return { joined, refused, said: said.slice(0, 160), wf };
+}
+
 async function cmdSetup() {
   if (F.args.length) throw new Fail('Usage: fleet setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix] [--port <n>] (it asks for the rest).');
   if (F.name) checkName(F.name);
-  if (F.ssid != null && (!F.ssid || F.ssid.length > 32 || /[\x00-\x1f\x7f]/.test(F.ssid))) throw new Fail("--ssid is the network's name, 1 to 32 characters.");
+  if (F.ssid != null && (!F.ssid || Buffer.byteLength(F.ssid) > 32 || /[\x00-\x1f\x7f]/.test(F.ssid))) throw new Fail("--ssid is the network's name, 1 to 32 bytes (a letter such as é takes two).");
   const rows = [], taken = new Set();
-  let pw = null, noWifi = false, code = 0, pwDoubt = false;
+  let pw = null, noWifi = false, code = 0;
   const done = (why) => {
     IN.close();
     if (why) warn(why);
@@ -1696,46 +1747,39 @@ async function cmdSetup() {
     // the venue Wi-Fi, before adb leaves the cable (joining a network changes the address)
     if (F.ssid != null && !noWifi) {
       let wf = await wifiRead(run);
-      if (wf && wf.connected && wf.ssid === F.ssid) { step('already on "' + F.ssid + '".'); row.network = F.ssid; }
+      if (wf && wf.connected && ssidSame(wf.ssid, F.ssid)) { step('already on "' + F.ssid + '".'); row.network = F.ssid; }
       else {
-        // (EV review: the password that did not join the last headset in 30 s asked again once, Enter keeping it)
-        if (F.security !== 'open' && pw != null && pwDoubt) {
-          pwDoubt = false;
-          const p = await IN.next('The password of "' + F.ssid + '" did not join the last headset in 30 s: type it again (not shown), or Enter keeps it: ', { hidden: true });
-          if (p === null) return ended();
-          if (p && (p.length < 8 || p.length > 63)) warn('A WPA password is 8 to 63 characters: the one before is kept.');
-          else if (p) { pw = p; SECRETS.push(p); say('The new password is used from this headset on.'); }
-        }
         if (F.security !== 'open' && pw == null) {
-          const p = await IN.next('The password of "' + F.ssid + '" (not shown, kept only until this setup ends; Enter alone: skip the Wi-Fi step): ', { hidden: true });
+          const p = await IN.next('The password of "' + F.ssid + '" ' + pwHow(IN) + ', kept only until this setup ends; Enter alone: skip the Wi-Fi step): ', { hidden: true });
           if (p === null) return ended();
+          const why = p ? pwWhy(p) : '';
           if (!p) { noWifi = true; say('No password: the Wi-Fi step is skipped in this run.'); }
-          else if (p.length < 8 || p.length > 63) { noWifi = true; warn('A WPA password is 8 to 63 characters: the Wi-Fi step is skipped in this run (start setup again to give it).'); }
-          else { pw = p; SECRETS.push(p); }
+          else if (why) { noWifi = true; warn(why + ': the Wi-Fi step is skipped in this run (join by hand, or start setup again to give it).'); }
+          else { pw = p; secret(p); }
         }
         if (!noWifi) {
           step('joining "' + F.ssid + '" from adb (a Quest may not allow it; then by hand) ...');
-          const r = await adbIn(['-s', d.serial, 'shell', '-T'], 'cmd wifi connect-network ' + shq(F.ssid) + ' ' + F.security + (F.security === 'open' ? '' : ' ' + shq(pw)) + '\nexit\n', { timeout: 20000 });
-          if (r.missing) throw Object.assign(new Error('adb was not found'), { missing: true });
-          const said = scrub((String(r.out) + '\n' + String(r.err)).trim()).split(/\r?\n/).find((l) => l.trim()) || '';
-          const refused = !r.ok || PF_REFUSED.test(said) || /Unknown command|Invalid argument|failed|denied/i.test(said);
-          let joined = false;
-          for (let i = 0; i < 30 && !refused && !joined; i++) {
-            await sleep(1000);
-            wf = await wifiRead(run);
-            if (wf && wf.connected && wf.ssid === F.ssid) { const ip = await wifiIp(run); if (ip) { joined = true; step('joined "' + F.ssid + '" (' + ip + (wf.rssi != null ? ', ' + wf.rssi + ' dBm' : '') + ').'); } }
+          let j = await wifiJoin(d, run, pw, name);
+          // (EV look, wifi-password pw-5) taken but not joined in 30 s: the password may be wrong, asked again at once for this
+          // headset (Enter: by hand), a new one used from here on
+          if (!j.joined && !j.refused && F.security !== 'open') {
+            const p = await IN.next(name + ' did not join "' + F.ssid + '" in 30 s: the password may be wrong. Type it again ' + pwHow(IN) + '), or Enter alone: join it by hand: ', { hidden: true });
+            if (p === null) return ended();
+            const why = p ? pwWhy(p) : '';
+            if (why) warn(why + ': join it by hand.');
+            else if (p) { pw = p; secret(p); step('joining "' + F.ssid + '" again with the password typed now (used from this headset on) ...'); j = await wifiJoin(d, run, pw, name); }
           }
-          if (joined) row.network = F.ssid;
+          wf = j.wf;
+          if (j.joined) row.network = F.ssid;
           else {
-            if (!refused && F.security !== 'open') pwDoubt = true;   // (taken but not joined: the password may be wrong)
-            bad((refused ? 'this headset does not take the network from adb (' + (said || 'no answer') + ')' : 'not on "' + F.ssid + '" after 30 s (' + wifiSay(wf) + ')') +
+            bad((j.refused ? 'this headset does not take the network from adb (' + (j.said || 'no answer') + ')' : 'not on "' + F.ssid + '" after 30 s (' + wifiSay(wf) + ')') +
               ': join it by hand on the headset (quick settings, Wi-Fi, ' + F.ssid + '; a network with a sign-in page or a company login only works this way). Its Wi-Fi settings are opened there.');
             await run(['shell', 'am', 'start', '-a', 'android.settings.WIFI_SETTINGS'], { timeout: 8000 });
             for (let k = 0; k < 2 && !row.network; k++) {
               const l = await IN.next(k ? 'Still not on it. Enter again skips it: ' : 'Joined by hand? Press Enter: ');
               if (l === null) return ended();
               wf = await wifiRead(run);
-              if (wf && wf.connected && wf.ssid === F.ssid) { step('on "' + F.ssid + '" now.'); row.network = F.ssid; }
+              if (wf && wf.connected && ssidSame(wf.ssid, F.ssid)) { step('on "' + F.ssid + '" now.'); row.network = F.ssid; }
             }
             if (!row.network) { row.network = 'NOT ' + F.ssid; row.wifiBad = true; row.notes.push('Not on "' + F.ssid + '" (' + wifiSay(wf) + '): join it by hand.'); }
           }
