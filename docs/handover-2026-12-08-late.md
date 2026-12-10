@@ -864,20 +864,28 @@ check green. Untested on a real headset: the owner restarts `fleet watch` once, 
 Still running: the Experiments cards (`wf_b6399544-b8b`, worktree `starters`) and the event's laptop tools
 (`wf_c4eece89-776`, plan row EV, worktree `event`, branch `event-fleet` from 2bc5b646).
 
-**10:15 (10 December).** The Experiments set has its new cards (`wf_b6399544-b8b`, 0.93M tokens; branch `starters-shown`
+**10:05 (10 December).** The Experiments set has its new cards (`wf_b6399544-b8b`, 0.93M tokens; branch `starters-shown`
 merged, pushed f13c012b; plan row HB): *Draw lab: hidden balls* now opens on the Hidden balls scene after its 8 s title,
 and six example stories, one from each new starter (network, cell, proteins, body, zoom, data), play without a voice. None
 has an order (a per-story smoke block fails without a recording). Open for the owner: whether Draw lab and the six stay in
 *Take all stories* and the performance run. Untested in a headset. Still running: the event's laptop tools
 (`wf_c4eece89-776`, plan row EV).
 
-**10:20 (10 December).** The owner: the q3u retest of the saved-hold fix waits for the event tools, so one `fleet watch`
+**10:10 (10 December).** The owner: the q3u retest of the saved-hold fix waits for the event tools, so one `fleet watch`
 restart covers both (the q3u closed-tab test and the event tools' first try together).
 
-**10:55 (10 December).** The event's laptop tools are built and pushed (`wf_c4eece89-776`, 1.19M tokens; merged at
+**14:00 (10 December).** The event's laptop tools are built and pushed (`wf_c4eece89-776`, 1.19M tokens; merged at
 467dae85; plan row EV): `fleet open`, `fleet setup`, `fleet console`, `fleet ready`, `fleet mirror`, the runbook's laptop
 section and `docs/event-fleet-check.md`, the owner's five-minute check. Review 2 medium and 21 low findings, every one
 fixed; every check green; nothing tried on a real headset. Next: the owner pulls `dev`, restarts `fleet watch` once and
 runs the five-minute check, then the q3u closed-tab retest of the saved hold; wwiznet's address asked. Started beside it: a
 second look (ultracode on), fresh console pictures after the fix round and an adversarial check of the Wi-Fi password, the
 AR press, the hold and the console's lock-down.
+
+**14:15 (10 December).** The owner pressed *Bench mode on* for q3u in the overview at 14:10:47 (job coj4, done): q3u had
+been off since *Bench mode off* at 08:47:48 (job 5g09), its page no longer listed, its helper asking under the page's id
+with `held`; the helper took the open and q3u was idle in bench mode within seconds, then took its automatic *after an
+update* plan (the Experiments cards). The full closed-tab retest (off, tab closed, `fleet watch` restarted, on) follows once
+that plan ends, with the owner's restart for the event tools. The owner also gave wwiznet's stand-in for the check:
+`https://iker.lab.lbi-netmed.com/` (three.js's own *START AR* button, shown only on a headset; its *Ideas to explore* panel
+may cover it). The entry times above, 10:05, 10:10 and 14:00, were corrected from the commits' times.
