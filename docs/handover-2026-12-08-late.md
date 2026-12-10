@@ -911,3 +911,9 @@ site on a bench headset comes back in bench mode with its bench bar over Enter A
 first two commits (06825c7f the Wi-Fi password, 7da8b443 the AR press) and restarted with the owner's results
 (`wf_aa030ac3-ab7`, worktree `event2`, branch `event-fleet-2`); when it is merged the helpers need one more `fleet watch`
 restart.
+
+**15:05 (10 December).** The owner: "we should also put all headsets into a room, so lets also add that, or could be done
+by giving an url?" It already works by address (`fleet open "https://stories.lbi-netmed.com/#s=XYZ" all --ar`, `&fresh` for
+the defaults on joining); made one step in the second fix round (`fleet open ... --room XYZ [--defaults]`, a Room box in the
+console, the five-minute check's step 7). The round was restarted once more for it (`wf_cedee5a4-096`; the first two commits
+kept).
