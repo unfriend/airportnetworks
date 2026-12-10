@@ -30,7 +30,7 @@ const HELPER = path.join(HERE, 'adb.mjs');
 const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
-// relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, password)
+// relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, setup, password)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -312,14 +312,15 @@ async function fleetFix() {
     await p.goto(FSITE + '#s=ABC&inar');
   }
   const fenv = { SHIM_DEVICES: 'fleet', SHIM_DEVTOOLS_MAP: JSON.stringify(MAP) };
-  // (input: text written to its stdin, then closed; else stdin ignored)
+  // (input: text written to its stdin, then closed; or [[ms, text], ...] each written at its time, [ms, null] closing it; else stdin ignored)
   const fleet = (args, env = {}, ms = 90000, input = null) => {
     const ch = spawn(process.execPath, [HELPER, 'fleet'].concat(args, ['--adb', ADB, '--site', FSITE]), {
       env: Object.assign({}, process.env, CENV, { NOTES_TOKEN: TOKEN, NOTES_RELAY: '', SHIM_DIR: RUN, SHIM_LOG_SEC: '120' }, fenv, env), stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
     const run = { ch, out: '', so: '', code: null };
     ch.stdout.on('data', (d) => { run.out += d; run.so += d; });
     ch.stderr.on('data', (d) => { run.out += d; });
-    if (input != null) { ch.stdin.on('error', () => {}); ch.stdin.end(input); }
+    if (Array.isArray(input)) { ch.stdin.on('error', () => {}); for (const [t, x] of input) setTimeout(() => { try { if (x == null) ch.stdin.end(); else ch.stdin.write(x); } catch {} }, t); }
+    else if (input != null) { ch.stdin.on('error', () => {}); ch.stdin.end(input); }
     const timer = setTimeout(() => { try { ch.kill('SIGINT'); } catch {} }, ms);
     run.done = new Promise((r) => ch.on('exit', (code) => { clearTimeout(timer); run.code = code; outputs.push(run.out); r(run); }));
     return run;
@@ -2382,6 +2383,64 @@ try {
       const pon = await fleet(['prox', 'on', 'q3a']).done, pof = await fleet(['prox', 'off', 'q3a']).done, px = await fleet(['prox', 'maybe']).done;
       ok(pon.code === 0 && /q3a: held as worn \(the proximity override\): it never sleeps unworn, until a restart or fleet prox off q3a\./.test(pon.out) && pof.code === 0 && /q3a: given back \(it reads DISABLED\): it sleeps when put down/.test(pof.out) && px.code === 1 && /Usage: fleet prox on\|off/.test(px.out),
         'prox on and off: the override held and given back, each read back', pon.out + pof.out + px.out);
+    } finally { await X.close(); }
+  }
+
+  if (want('setup')) {
+    console.log('One headset after another on the cable (fleet setup, EV, SPEC 42.3)');
+    const X = await fleetFix(), { fleet, readCfg, setFleet } = X;
+    const PW = 'dummy-venue-pass-7Q', SF = path.join(RUN, 'fleet-state.json');
+    const st = () => { try { return JSON.parse(fs.readFileSync(SF, 'utf8')); } catch { return {}; } };
+    const idx = (L, s) => L.indexOf(s), any = (L, re) => L.findIndex((l) => re.test(l));
+    try {
+      // nothing named yet, the shim's state fresh: two Quest 3 on the cable, the venue's network joined from adb with one password
+      fs.mkdirSync(path.dirname(CFG), { recursive: true });
+      fs.writeFileSync(CFG, JSON.stringify({}));
+      fs.writeFileSync(SF, JSON.stringify({ tcpip: {}, paired: [], connected: [], woken: [], care: {} }));
+      setFleet({ cable: [FL.q3a, FL.q3b] });
+      let n0 = adbLog().length;
+      let r = await fleet(['setup', '--ssid', 'Venue Hall'], {}, 150000, '\n' + PW + '\n\n\n').done, c = readCfg(), L = adbCmds(n0), S = st();
+      const a3 = idx(L, '-s 2G0YC1ZF8B0123 shell -T'), at = idx(L, '-s 2G0YC1ZF8B0123 tcpip 5555'), b3 = idx(L, '-s 2G0YC1ZF8B0456 shell -T'), bt = idx(L, '-s 2G0YC1ZF8B0456 tcpip 5555');
+      const bfix = any(L, /^-s 2G0YC1ZF8B0456 shell settings put system screen_off_timeout/);
+      ok(r.code === 5 && /On the cable: Quest 3, 2G0YC1ZF8B0123, not named yet\./.test(r.out) && /Its name \[q3a\]: /.test(r.out) && /Its name \[q3b\]: /.test(r.out) &&
+        (r.out.match(/The password of "Venue Hall"/g) || []).length === 1 && /q3a: joined "Venue Hall" \(192\.168\.1\.31, -48 dBm\)\./.test(r.out) && /q3b: joined "Venue Hall"/.test(r.out) &&
+        c.fleet && c.fleet.q3a && c.fleet.q3a.addr === '192.168.1.31:5555' && c.fleet.q3b && c.fleet.q3b.addr === '192.168.1.32:5555' && S.care && S.care[FL.q3a].wifi.ssid === 'Venue Hall' && S.care[FL.q3b].wifi.ssid === 'Venue Hall' &&
+        a3 >= 0 && at > a3 && b3 >= 0 && bfix > b3 && bt > bfix && /\| q3a \| Quest 3 \| 2G0YC1ZF8B0123 \| 192\.168\.1\.31:5555 \| Venue Hall \| none \|/.test(r.out) &&
+        /\| q3b \| Quest 3 \| 2G0YC1ZF8B0456 \| 192\.168\.1\.32:5555 \| Venue Hall \| the media volume \|/.test(r.out) && /q3b: the media volume is /.test(r.out) && /Write q3a on tape on its strap\./.test(r.out),
+        'setup --ssid with a space: two on the cable named q3a and q3b, the venue\'s network joined from adb (asked once for the password), the day\'s settings fixed before adb leaves the cable, the end table (the volume left: exit 5)', r.out + '\n' + L.join('\n'));
+      // --site: the site opened in 2D on each, held from this computer
+      const h = readCfg().held || {};
+      ok(['q3a', 'q3b'].every((n) => h['name:' + n] && h['name:' + n].by === 'laptop' && h['name:' + n].url === X.FSITE && X.fpages[n].url().startsWith(X.FSITE)), 'setup --site: the site opened on each headset, held from this computer', JSON.stringify(h) + '\n' + r.out);
+      // a Quest 2 too old for the command, and one that refuses it: by hand, the Wi-Fi settings opened; a bad name asked again
+      setFleet({ cable: [FL.q2a, FL.q2b], nowifi: [FL.q2b] });
+      n0 = adbLog().length;
+      r = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix'], {}, 150000, '\n' + PW + '\n\n\nBad Name!\nq2b\n\n\n\n').done; c = readCfg(); L = adbCmds(n0);
+      ok(r.code === 5 && /q2a: this headset does not take the network from adb \(Unknown command: connect-network\): join it by hand on the headset/.test(r.out) &&
+        /q2b: this headset does not take the network from adb \(Exception occurred while executing 'connect-network':\): join it by hand/.test(r.out) && /A name is a letter, then up to 15 letters/.test(r.out) &&
+        L.includes('-s 1WMHH81A2B0001 shell am start -a android.settings.WIFI_SETTINGS') && L.includes('-s 1WMHH81A2B0002 shell am start -a android.settings.WIFI_SETTINGS') &&
+        /\| q2a \| Quest 2 \| 1WMHH81A2B0001 \| 192\.168\.1\.33:5555 \| NOT Venue Hall \|/.test(r.out) && /\| q2b \| Quest 2 \| 1WMHH81A2B0002 \| 192\.168\.1\.34:5555 \| NOT Venue Hall \|/.test(r.out) &&
+        /Not on "Venue Hall" \(on "Guest"\): join it by hand\./.test(r.out) && !L.some((l) => /set_dnd|settings put/.test(l)) && c.fleet.q2a && c.fleet.q2b,
+        'an Android 10 Quest 2 and one that refuses connect-network: joined by hand (its Wi-Fi settings opened, Enter twice skips), a bad name asked again, --no-fix changes nothing, the table says NOT Venue Hall', r.out + '\n' + L.join('\n'));
+      // a known headset not yet allowed on the cable: waited for; its owner's mark kept; no --ssid: the network only read
+      await fleet(['mark', 'q3a', 'owner']).done;
+      setFleet({ cable: [FL.q3a], unauth: [FL.q3a] });
+      const tm = setTimeout(() => setFleet({ cable: [FL.q3a] }), 2500);
+      r = await fleet(['setup'], {}, 120000, [[5000, '\n'], [9000, '\n'], [60000, null]]).done; clearTimeout(tm); c = readCfg();
+      ok(r.code === 0 && /has not allowed this computer yet\. Put it on and allow USB debugging/.test(r.out) && /On the cable: Quest 3, 2G0YC1ZF8B0123, known as q3a \(added 10 December\)\./.test(r.out.replace(/added \d+ \w+/, 'added 10 December')) &&
+        /Its name \[q3a\]: /.test(r.out) && !/The password of/.test(r.out) && c.fleet.q3a.owner === true && c.fleet.q3a.addr === '192.168.1.31:5555' && /\| q3a \| Quest 3 \| 2G0YC1ZF8B0123 \| 192\.168\.1\.31:5555 \| Venue Hall \| none \|/.test(r.out),
+        'a headset not yet allowed: waited for until it is; known by its serial, its name suggested and its owner\'s mark kept; without --ssid the network read, not changed', r.out);
+      // --name renames a known headset (the old name gone); the input ending at a question stops there (exit 1)
+      setFleet({ cable: [FL.q3b] });
+      r = await fleet(['setup', '--name', 'q3z'], {}, 90000, '').done; c = readCfg();
+      setFleet({ cable: [FL.q2a] });
+      const re = await fleet(['setup', '--ssid', 'Venue Hall'], {}, 60000, '').done;
+      ok(r.code === 5 && c.fleet.q3z && c.fleet.q3z.serial === FL.q3b && !c.fleet.q3b && /known as q3b/.test(r.out) && !/Unplug q3z/.test(r.out) &&
+        re.code === 1 && /The input ended: stopped here/.test(re.out) && /No headset was set up\./.test(re.out),
+        'setup --name q3z: one headset renamed (q3b gone; its volume left: exit 5), no next asked; the input ending at the name question: stopped, exit 1', r.out + '\n' + re.out);
+      // the password: in no output, no adb command, not in adb.json nor the shim's state
+      const all = outputs.join('\n') + adbLog() + fs.readFileSync(CFG, 'utf8') + fs.readFileSync(SF, 'utf8');
+      ok(!all.includes(PW) && !all.includes('venue-pass'), 'the Wi-Fi password: in no output, no adb command line, not in adb.json nor the headsets\' state');
+      setFleet({});
     } finally { await X.close(); }
   }
 

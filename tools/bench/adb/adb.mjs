@@ -155,6 +155,25 @@ export function adbRaw(args, { binary = false, timeout = 20000 } = {}) {
     });
   });
 }
+// (EV, SPEC 42.3) adb with its standard input written and closed: fleet setup's Wi-Fi join sends its one command line this way
+// (adb -s <serial> shell -T, the line on stdin), so the network's password never shows in this computer's process list. The
+// same answer as adbRaw's; nothing of the input is kept or said here
+export function adbIn(args, input, { timeout = 20000 } = {}) {
+  const [cmd, full] = adbCmd(args);
+  return new Promise((res) => {
+    let out = '', err = '', done = false;
+    const end = (r) => { if (!done) { done = true; clearTimeout(t); res(r); } };
+    let ch;
+    try { ch = spawn(cmd, full, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }); } catch (e) { return res({ ok: false, out: '', err: String(e.message || e), code: null }); }
+    const t = setTimeout(() => { try { ch.kill(); } catch {} end({ ok: false, out, err: err || 'no end in time', code: null, killed: true }); }, timeout);
+    ch.on('error', (e) => end(e.code === 'ENOENT' ? { ok: false, missing: true, out: '', err: 'adb was not found' } : { ok: false, out, err: String(e.message || e), code: null }));
+    ch.stdout.on('data', (d) => { out += d; });
+    ch.stderr.on('data', (d) => { err += d; });
+    ch.on('close', (code) => end({ ok: code === 0, out, err, code }));
+    ch.stdin.on('error', () => {});
+    ch.stdin.end(input);
+  });
+}
 const adb = (args, o) => adbRaw(serialArgs().concat(args), o);
 function noAdb() {
   return new Fail('adb was not found. Install Android platform tools (https://developer.android.com/tools/releases/platform-tools), ' +

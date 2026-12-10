@@ -22,13 +22,14 @@
 // and Input.dispatchMouseEvent (the press).
 import { spawn, execFile } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Fail, adbRaw, useAdb, listDevices, connectQuiet, settle, hwSerial, isNet, isQuest, modelName, parseSockets, parseBattery, parsePower,
   parseWifiIp, pressPoint, Cdp, cfgRead, writeCfg, configFile, devshot, nameWhy, parseMdns, mdnsHas, mdnsList, connectType,
-  careOf, careFlags, heatTop, heatHot, heatText, parseProx, parsePackage, parseWifi, proxRead, cfgUpdate, holdOf, holdWrite, holdUrl, holdKey } from './adb.mjs';
+  careOf, careFlags, heatTop, heatHot, heatText, parseProx, parsePackage, parseWifi, proxRead, cfgUpdate, holdOf, holdWrite, holdUrl, holdKey, adbIn } from './adb.mjs';
 // (L5: adb's mDNS moved into adb.mjs, so a single helper finds its headset again by itself; the test still imports them here)
 export { parseMdns, mdnsHas };
 
@@ -102,7 +103,7 @@ Environment: NOTES_TOKEN (the relay's password, for watch's helpers and prefligh
 Exit: 0 fine, 1 an error or usage, 3 a headset not reached (the others still served), 4 not opened, not loaded or not
 entered (open, reopen), 5 a preflight problem left (after --fix: one it cannot set), or a headset not ready (ready, setup).`;
 
-export const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', adb: 'adb', serial: '', port: 5555, portGiven: false, connect: '', out: '', json: false, fix: false, ssid: null, relay: '', pass: [],
+export const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', siteGiven: false, adb: 'adb', serial: '', port: 5555, portGiven: false, connect: '', out: '', json: false, fix: false, ssid: null, relay: '', pass: [],
   // (EV, SPEC 42) open, setup, ready, console, mirror
   ar: false, press: null, fresh: false, force: false, noAwake: false, bench: false, yes: false, stagger: 2, security: 'wpa2', name: '', noFix: false,
   every: 10, light: false, presets: [], scrcpy: '', eye: 'left', angle: null };
@@ -113,7 +114,7 @@ function parse(argv) {
   while (a.length) {
     const x = a.shift();
     if (x === '--help' || x === '-h') { console.log(USAGE); process.exit(0); }
-    else if (x === '--site') F.site = val(x);
+    else if (x === '--site') { F.site = val(x); F.siteGiven = true; }
     else if (x === '--adb') F.adb = val(x);
     else if (x === '--serial') F.serial = val(x);
     else if (x === '--port') { F.port = +val(x); F.portGiven = true; if (!(Number.isInteger(F.port) && F.port >= 0 && F.port <= 65535)) throw new Fail('--port is a port number.'); }
@@ -162,7 +163,9 @@ function parse(argv) {
 // ---------- saying things (the relay's password never) ----------
 
 const TOKEN = process.env.NOTES_TOKEN || '';
-const scrub = (s) => { s = String(s); return TOKEN && TOKEN.length >= 4 ? s.split(TOKEN).join('***') : s; };
+// (EV: the venue Wi-Fi's password, typed in fleet setup, scrubbed from every line too; it is kept nowhere else)
+const SECRETS = [];
+const scrub = (s) => { s = String(s); for (const t of [TOKEN, ...SECRETS]) if (t && t.length >= 4) s = s.split(t).join('***'); return s; };
 const stamp = () => new Date().toTimeString().slice(0, 8);
 const say = (m) => console.log(scrub('[' + stamp() + '] ' + m));
 const warn = (m) => console.error(scrub('[' + stamp() + '] ' + m));
@@ -565,14 +568,34 @@ async function connectTo(addr, what) {
   if (!e || e.state !== 'device') throw new Fail('adb connected to ' + addr + ' but lists it as ' + (e ? e.state : 'missing') + '. Run this again.', 3);
   return e;
 }
-async function remember(n, e, addr, how) {
+// (EV: the owner's mark kept when the same headset is remembered again, as setup does each morning; keep: more to keep, such
+// as the mark of a headset renamed)
+async function remember(n, e, addr, how, keep = null) {
   const hw = (await hwSerial(addr)) || e.serial;
   const fl = fleetCfg();
   nameFree(fl, n, hw);
-  fl[n] = { addr, serial: hw, model: modelName(e), how, at: new Date().toISOString() };
+  const was = fl[n] && fl[n].serial === hw ? fl[n] : null;
+  fl[n] = Object.assign({ addr, serial: hw, model: modelName(e), how, at: new Date().toISOString() }, was && was.owner ? { owner: true } : {}, keep || {});
   saveFleet({ [n]: fl[n] });
   say(n + ': ' + [fl[n].model, hw].filter(Boolean).join(', ') + ', answers at ' + addr + ' (remembered in ' + configFile() + ').');
   return 0;
+}
+// (EV, refactor 0c) a headset on the cable (d, its state device) switched to adb over Wi-Fi and remembered by the name: fleet
+// add's words, and setup's last step. A Fail (code 3) when it has no Wi-Fi address or does not answer over Wi-Fi. { addr }
+export async function addOnCable(d, n, { port = F.port, quiet = false, keep = null } = {}) {
+  const run = runOf(d), hw = (await hwSerial(d.serial)) || d.serial;
+  nameFree(fleetCfg(), n, hw);
+  if (!quiet) say(n + ': ' + modelName(d) + ' on the cable, ' + hw + '.');
+  const ip = await wifiIp(run);
+  if (!ip) throw new Fail('The headset is on no Wi-Fi (it has no Wi-Fi address). Put it on, join the same Wi-Fi as this computer (Settings, Wi-Fi), then run this again.', 3);
+  const addr = ip + ':' + port;
+  const t = await run(['tcpip', String(port)], { timeout: 15000 });
+  if (!t.ok || /error/i.test(t.out + t.err)) throw new Fail('The headset did not switch its adb to Wi-Fi: ' + firstLine(t) + '.');
+  say(n + ': its adb switched to Wi-Fi (port ' + port + '); connecting to ' + addr + ' ...');
+  await sleep(2000);   // (adb on the headset restarts)
+  const e = await connectTo(addr, 'The headset');
+  await remember(n, Object.assign({}, d, { serial: e.serial }), addr, 'tcpip', keep);
+  return { addr };
 }
 async function cmdAdd() {
   const n = checkName(F.args[0]);
@@ -596,18 +619,7 @@ async function cmdAdd() {
   }
   if (d.state === 'unauthorized') throw new Fail('The headset on the cable has not allowed this computer yet. Put it on, allow USB debugging (tick Always allow), then run this again.', 3);
   if (d.state !== 'device') throw new Fail('The headset on the cable is ' + d.state + ': unplug it and plug it in again.', 3);
-  const run = runOf(d), hw = (await hwSerial(d.serial)) || d.serial;
-  nameFree(fleetCfg(), n, hw);
-  say(n + ': ' + modelName(d) + ' on the cable, ' + hw + '.');
-  const ip = await wifiIp(run);
-  if (!ip) throw new Fail('The headset is on no Wi-Fi (it has no Wi-Fi address). Put it on, join the same Wi-Fi as this computer (Settings, Wi-Fi), then run this again.', 3);
-  const addr = ip + ':' + F.port;
-  const t = await run(['tcpip', String(F.port)], { timeout: 15000 });
-  if (!t.ok || /error/i.test(t.out + t.err)) throw new Fail('The headset did not switch its adb to Wi-Fi: ' + firstLine(t) + '.');
-  say(n + ': its adb switched to Wi-Fi (port ' + F.port + '); connecting to ' + addr + ' ...');
-  await sleep(2000);   // (adb on the headset restarts)
-  const e = await connectTo(addr, 'The headset');
-  await remember(n, Object.assign({}, d, { serial: e.serial }), addr, 'tcpip');
+  await addOnCable(d, n);
   console.log(['', 'The cable can go. Every fleet command finds ' + n + ' over Wi-Fi by itself; after a headset restart wireless adb is off:',
     'plug it in once and run this again. All the headsets at once: node tools/bench/adb/adb.mjs fleet list', ''].join('\n'));
   return 0;
@@ -1277,6 +1289,24 @@ export async function pfSend(rows, post, say) {
     : r.status === 404 && /no bench/.test(err) ? 'this relay has no bench' : 'the relay answered ' + r.status + (err ? ': ' + err : '')) + '; it stays on this computer.');
   return false;
 }
+// (EV: preflight's words for one headset's problems, which setup and ready say too.) x: pfOne's answer (pfFinish run over it);
+// fix: whether --fix was tried; asked: --ssid, else null; ssid and ver: pfFinish's; addr: its adb address. [{ k, m }] the
+// problems, notes the lines that are not counted
+export function pfLines(x, { fix = false, asked = null, ssid = '', ver = '', addr = '<address>' } = {}) {
+  const r = x.r, L = [], notes = [];
+  const bad = (k, m) => L.push({ k, m });
+  if (r.dnd.ok === false) bad('dnd', "Do Not Disturb is on: it has silenced the headsets before (the owner's rule: off on every headset). " + (fix ? 'The headset kept it on: switch it off in its quick settings.' : '--fix switches it off.'));
+  if (r.vol.ok === false) bad('vol', 'the media volume is ' + r.vol.say + ': ' + (r.vol.v.muted ? 'muted, ' : r.vol.v.pct < VOL_FINE[0] ? 'too low, ' : 'too loud, ') + "the narration and sounds may not be heard as meant (the owner's rule: about 30 %). Set it with the volume buttons to about a third (" + r.vol.v.target + ' of ' + r.vol.v.max + (r.vol.v.muted ? ', unmuted' : '') + '): a Quest keeps its volume against adb\'s commands, so preflight only reads it.');
+  if (r.timeout.ok === false) bad('timeout', 'the screen timeout is ' + r.timeout.say.replace(' (SHORT)', '') + ': an unworn headset may sleep mid-run. ' + (fix ? 'The headset kept it: set it to the longest in its settings (Display, or Power).' : '--fix sets it to 4 hours.'));
+  if (r.saver.ok === false) bad('saver', 'battery saver is on: it slows the CPU and GPU, so frame times are not comparable. ' + (fix ? 'The headset kept it on: switch it off in its settings (Battery).' : '--fix switches it off.'));
+  if (r.camera.ok === false) bad('camera', "Quest Browser lacks its camera permission (" + r.camera.say + '): passthrough may stay black. ' + (fix ? 'pm grant was refused: allow it in Settings, Apps, Quest Browser, Permissions.' : '--fix grants it (pm grant).'));
+  if (r.prox.ok === false) bad('prox', 'the proximity override is not held (' + r.prox.v + '): unworn, the headset sleeps as it is set to. ' + (fix ? 'The headset did not take it (this build may not have it).' : '--fix holds it (undo: ' + PROX_UNDO.replace('<address>', addr) + '); watch holds it too while it runs.'));
+  if (r.wifi.ok === false) bad('wifi', !r.wifi.v.on ? 'Wi-Fi is off.' : !r.wifi.v.connected ? 'Wi-Fi is not connected to a network.' : 'Wi-Fi is on "' + r.wifi.v.ssid + '", ' + (asked != null ? 'not "' + asked + '" as asked' : 'not "' + ssid + '" like the others') + ': connect it in its Wi-Fi settings (preflight never changes the network).');
+  if (r.browser.ok === false) bad('browser', !r.browser.v ? 'Quest Browser is not installed (or not readable).' : 'Quest Browser is ' + r.browser.v + ', the others ' + ver + ': update it (Library, Updates) so every headset runs the same browser.');
+  if (r.guardian.say === 'paused') notes.push('note: the guardian is paused (debug.oculus.guardian_pause): read only, left as it is.');
+  for (const k of pfUnknown(r)) notes.push('note: ' + PF_WHAT[k] + ' could not be read on this headset (' + r[k].say + '); not counted.');
+  return { L, notes };
+}
 async function cmdPreflight() {
   const fl = fleetCfg(), names = namesOf(F.args, fl);
   if (!names.length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet add <name>.', 3);
@@ -1294,18 +1324,9 @@ async function cmdPreflight() {
   let left = 0;
   const line = (m) => (F.json ? warn : console.log)(m);
   for (const x of rows) {
-    const n = x.name, r = x.r;
-    const bad = (k, m) => { left++; line(n + ': ' + m); };
-    if (r.dnd.ok === false) bad('dnd', "Do Not Disturb is on: it has silenced the headsets before (the owner's rule: off on every headset). " + (F.fix ? 'The headset kept it on: switch it off in its quick settings.' : '--fix switches it off.'));
-    if (r.vol.ok === false) bad('vol', 'the media volume is ' + r.vol.say + ': ' + (r.vol.v.muted ? 'muted, ' : r.vol.v.pct < VOL_FINE[0] ? 'too low, ' : 'too loud, ') + "the narration and sounds may not be heard as meant (the owner's rule: about 30 %). Set it with the volume buttons to about a third (" + r.vol.v.target + ' of ' + r.vol.v.max + (r.vol.v.muted ? ', unmuted' : '') + '): a Quest keeps its volume against adb\'s commands, so preflight only reads it.');
-    if (r.timeout.ok === false) bad('timeout', 'the screen timeout is ' + r.timeout.say.replace(' (SHORT)', '') + ': an unworn headset may sleep mid-run. ' + (F.fix ? 'The headset kept it: set it to the longest in its settings (Display, or Power).' : '--fix sets it to 4 hours.'));
-    if (r.saver.ok === false) bad('saver', 'battery saver is on: it slows the CPU and GPU, so frame times are not comparable. ' + (F.fix ? 'The headset kept it on: switch it off in its settings (Battery).' : '--fix switches it off.'));
-    if (r.camera.ok === false) bad('camera', "Quest Browser lacks its camera permission (" + r.camera.say + '): passthrough may stay black. ' + (F.fix ? 'pm grant was refused: allow it in Settings, Apps, Quest Browser, Permissions.' : '--fix grants it (pm grant).'));
-    if (r.prox.ok === false) bad('prox', 'the proximity override is not held (' + r.prox.v + '): unworn, the headset sleeps as it is set to. ' + (F.fix ? 'The headset did not take it (this build may not have it).' : '--fix holds it (undo: ' + PROX_UNDO.replace('<address>', x.d.serial) + '); watch holds it too while it runs.'));
-    if (r.wifi.ok === false) bad('wifi', !r.wifi.v.on ? 'Wi-Fi is off.' : !r.wifi.v.connected ? 'Wi-Fi is not connected to a network.' : 'Wi-Fi is on "' + r.wifi.v.ssid + '", ' + (F.ssid != null ? 'not "' + F.ssid + '" as asked' : 'not "' + ssid + '" like the others') + ': connect it in its Wi-Fi settings (preflight never changes the network).');
-    if (r.browser.ok === false) bad('browser', !r.browser.v ? 'Quest Browser is not installed (or not readable).' : 'Quest Browser is ' + r.browser.v + ', the others ' + ver + ': update it (Library, Updates) so every headset runs the same browser.');
-    if (r.guardian.say === 'paused') line(n + ': note: the guardian is paused (debug.oculus.guardian_pause): read only, left as it is.');
-    for (const k of pfUnknown(r)) line(n + ': note: ' + PF_WHAT[k] + ' could not be read on this headset (' + r[k].say + '); not counted.');
+    const { L, notes } = pfLines(x, { fix: F.fix, asked: F.ssid, ssid, ver, addr: x.d.serial });
+    for (const b of L) { left++; line(x.name + ': ' + b.m); }
+    for (const m of notes) line(x.name + ': ' + m);
   }
   if (!F.json) console.log(left ? left + ' problem' + (left === 1 ? '' : 's') + ' left' + (F.fix ? ' after --fix.' : ': run again with --fix for the ones it can set.') : 'Every headset reached is ready' + (F.fix && rows.some((x) => x.fixed.length) ? ' (after --fix).' : '.'));
   // (SPEC 40.2: the table to the relay as well, so the cloud reads it: bench.mjs preflight)
@@ -1318,6 +1339,200 @@ async function cmdPreflight() {
     }, line);
   }
   return code || (left ? 5 : 0);
+}
+
+// ---------- setup: one headset after another on the cable (EV, SPEC 42.3) ----------
+
+// The first free name for a model: a Quest 3 q3a, q3b ...; a Quest 3S q3sa ...; a Quest 2 q2a ...; a Quest Pro qpa ...; others qa ...
+export function nameFor(model, taken) {
+  const m = String(model || '').toLowerCase().replace(/[_\s]+/g, ' ');
+  const pre = /quest 3s/.test(m) ? 'q3s' : /quest 3/.test(m) ? 'q3' : /quest 2/.test(m) ? 'q2' : /quest pro/.test(m) ? 'qp' : 'q';
+  for (const c of 'abcdefghijklmnopqrstuvwxyz') if (!taken.has(pre + c)) return pre + c;
+  for (let i = 2; ; i++) if (!taken.has(pre + 'a' + i)) return pre + 'a' + i;
+}
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const dayWords = (iso) => { const t = new Date(iso); return Number.isFinite(t.getTime()) ? t.getDate() + ' ' + MONTHS[t.getMonth()] : 'before'; };
+// sh's single quotes around a word (a ' inside closed, escaped, opened again)
+export const shq = (t) => "'" + String(t).replace(/'/g, "'\\''") + "'";
+
+// The answers, one line each: typed at a terminal (a password not shown: nothing echoed, Backspace works, Ctrl+C gives the
+// terminal back), else each next line of the input (scripts and the test). next(prompt) is the next line, null once the input
+// has ended; waitFor(poll) polls every second until it answers ({ v }) or a line comes first ({ line }, null: ended)
+function lineIn(onInt) {
+  const tty = !!process.stdin.isTTY;
+  let muted = false;
+  const out = new Writable({ write(c, e, cb) { if (!muted) process.stdout.write(c); cb(); } });
+  if (tty) { out.isTTY = true; out.columns = process.stdout.columns || 80; }
+  const rl = createInterface({ input: process.stdin, output: out, terminal: tty });
+  const q = [], waits = [];
+  let ended = false;
+  rl.on('line', (l) => { const w = waits.shift(); if (w) w(l); else q.push(l); });
+  rl.on('close', () => { ended = true; for (const w of waits.splice(0)) w(null); });
+  if (tty) rl.on('SIGINT', () => onInt());
+  return {
+    tty,
+    next(prompt = '', { hidden = false } = {}) {
+      rl.setPrompt(prompt); rl.prompt();
+      if (q.length) { if (!tty && prompt) process.stdout.write('\n'); return Promise.resolve(q.shift()); }
+      if (ended) { if (prompt) process.stdout.write('\n'); return Promise.resolve(null); }
+      muted = hidden && tty;
+      return new Promise((res) => waits.push((l) => { if (muted) { muted = false; process.stdout.write('\n'); } else if (!tty && prompt) process.stdout.write('\n'); res(l); }));
+    },
+    async waitFor(poll, every = 1000) {
+      for (;;) {
+        const v = await poll();
+        if (v) return { v };
+        if (q.length) return { line: q.shift() };
+        if (ended) return { line: null };
+        const got = await new Promise((res) => {
+          const w = (l) => res({ l });
+          waits.push(w);
+          setTimeout(() => { const i = waits.indexOf(w); if (i >= 0) { waits.splice(i, 1); res(null); } }, every);
+        });
+        if (got) return { line: got.l };
+      }
+    },
+    close() { muted = false; try { rl.close(); } catch {} },
+  };
+}
+
+async function wifiRead(run) {
+  const r = await run(['shell', 'cmd', 'wifi', 'status'], { timeout: 8000 });
+  let w = r.ok ? parseWifi(r.out) : null;
+  if (!w) { const d = await run(['shell', "dumpsys wifi | grep -m 4 -E 'Wi-Fi is|Wifi is|mWifiInfo'"], { timeout: 8000 }); w = d.ok ? parseWifi(d.out) : null; }
+  return w;
+}
+const wifiSay = (w) => (!w ? 'its Wi-Fi unknown' : !w.on ? 'Wi-Fi off' : !w.connected ? 'on no network' : 'on "' + (w.ssid || '(hidden)') + '"');
+
+async function cmdSetup() {
+  if (F.args.length) throw new Fail('Usage: fleet setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix] [--port <n>] (it asks for the rest).');
+  if (F.name) checkName(F.name);
+  if (F.ssid != null && (!F.ssid || F.ssid.length > 32 || /[\x00-\x1f\x7f]/.test(F.ssid))) throw new Fail("--ssid is the network's name, 1 to 32 characters.");
+  const rows = [], taken = new Set();
+  let pw = null, noWifi = false, code = 0;
+  const done = (why) => {
+    IN.close();
+    if (why) warn(why);
+    if (rows.length) {
+      console.log(table(['name', 'model', 'serial', 'Wi-Fi address', 'network', 'settings left', 'notes'], rows.map((r) => [r.name, r.model, r.serial, r.addr || 'NOT over Wi-Fi', r.network, r.left.join(', ') || 'none', r.notes.join(' ')])));
+      if (rows.some((r) => r.addr)) console.log('All of them at once: node tools/bench/adb/adb.mjs fleet ready (the morning check), fleet open <url> all --ar.');
+    } else console.log('No headset was set up.');
+    return code || (rows.some((r) => !r.addr) ? 3 : rows.some((r) => r.left.length || r.wifiBad) ? 5 : 0);
+  };
+  const ended = () => { code = 1; return done('The input ended: stopped here (nothing more done).'); };
+  const IN = lineIn(() => { done('Stopped (Ctrl+C).'); process.exit(130); });
+  process.once('exit', () => IN.close());
+  process.once('SIGTERM', () => { IN.close(); process.exit(143); });
+  say('Plug a headset in with a data cable (developer mode on; once per headset, about 20 s). ' + (F.name ? 'One headset: ' + F.name + '.' : 'Enter alone finishes.'));
+  for (;;) {
+    const w = await IN.waitFor(async () => (await listDevices().catch(() => [])).find((d) => !d.net && !taken.has(d.serial)) || null);
+    if (!w.v) {
+      if (w.line === null || w.line.trim() === '') break;
+      say('Plug a headset in, or press Enter alone to finish.');
+      continue;
+    }
+    let d = w.v;
+    taken.add(d.serial);
+    // (not ready yet: allowed on the headset, or plugged in again; Enter skips it)
+    if (d.state !== 'device') {
+      say(d.state === 'unauthorized' ? 'On the cable: a headset that has not allowed this computer yet. Put it on and allow USB debugging (tick Always allow); waiting (Enter skips it).'
+        : 'On the cable: a headset adb lists as ' + d.state + ': unplug it and plug it in again; waiting (Enter skips it).');
+      const u = await IN.waitFor(async () => { const e = (await listDevices().catch(() => [])).find((x) => x.serial === d.serial); return e && e.state === 'device' ? e : null; });
+      if (!u.v) { if (u.line === null) return ended(); say('Skipped.'); continue; }
+      d = u.v;
+    }
+    const run = runOf(d), hw = (await hwSerial(d.serial)) || d.serial, model = modelName(d) || d.model || 'a headset';
+    const fl = fleetCfg(), known = Object.keys(fl).find((k) => fl[k].serial === hw) || '';
+    say('On the cable: ' + model + ', ' + hw + ', ' + (known ? 'known as ' + known + ' (added ' + dayWords(fl[known].at) + ')' : 'not named yet') + '.');
+    // its name: Enter takes the suggestion (a known headset's own)
+    const sug = known || nameFor(model, new Set(Object.keys(fl).concat(rows.map((r) => r.name))));
+    let name = '';
+    for (;;) {
+      let a = F.name;
+      if (!a) { a = await IN.next('Its name [' + sug + ']: '); if (a === null) return ended(); a = a.trim().toLowerCase() || sug; }
+      const why = nameWhy(a);
+      const other = !why && fl[a] && fl[a].serial !== hw ? a + ' is already another headset (' + label(a, fl[a]) + '): choose another name, or fleet forget ' + a + ' first' : '';
+      if (why || other) { warn(why ? why[0].toUpperCase() + why.slice(1) + '.' : other + '.'); if (F.name) { code = 1; return done(); } continue; }
+      if (known && known !== a && !F.name) {
+        const y = await IN.next('Rename ' + known + ' to ' + a + '? [y/N] ');
+        if (y === null) return ended();
+        if (!/^y(es)?$/i.test(y.trim())) continue;
+      }
+      name = a; break;
+    }
+    const row = { name, model, serial: hw, addr: '', network: F.ssid == null ? '' : '', left: [], notes: [], wifiBad: false };
+    rows.push(row);
+    const step = (m) => say(name + ': ' + m), bad = (m) => warn(name + ': ' + m);
+    // the venue Wi-Fi, before adb leaves the cable (joining a network changes the address)
+    if (F.ssid != null && !noWifi) {
+      let wf = await wifiRead(run);
+      if (wf && wf.connected && wf.ssid === F.ssid) { step('already on "' + F.ssid + '".'); row.network = F.ssid; }
+      else {
+        if (F.security !== 'open' && pw == null) {
+          const p = await IN.next('The password of "' + F.ssid + '" (not shown, kept only until this setup ends; Enter alone: skip the Wi-Fi step): ', { hidden: true });
+          if (p === null) return ended();
+          if (!p) { noWifi = true; say('No password: the Wi-Fi step is skipped in this run.'); }
+          else if (p.length < 8 || p.length > 63) { noWifi = true; warn('A WPA password is 8 to 63 characters: the Wi-Fi step is skipped in this run (start setup again to give it).'); }
+          else { pw = p; SECRETS.push(p); }
+        }
+        if (!noWifi) {
+          step('joining "' + F.ssid + '" from adb (a Quest may not allow it; then by hand) ...');
+          const r = await adbIn(['-s', d.serial, 'shell', '-T'], 'cmd wifi connect-network ' + shq(F.ssid) + ' ' + F.security + (F.security === 'open' ? '' : ' ' + shq(pw)) + '\nexit\n', { timeout: 20000 });
+          if (r.missing) throw Object.assign(new Error('adb was not found'), { missing: true });
+          const said = scrub((String(r.out) + '\n' + String(r.err)).trim()).split(/\r?\n/).find((l) => l.trim()) || '';
+          const refused = !r.ok || PF_REFUSED.test(said) || /Unknown command|Invalid argument|failed|denied/i.test(said);
+          let joined = false;
+          for (let i = 0; i < 30 && !refused && !joined; i++) {
+            await sleep(1000);
+            wf = await wifiRead(run);
+            if (wf && wf.connected && wf.ssid === F.ssid) { const ip = await wifiIp(run); if (ip) { joined = true; step('joined "' + F.ssid + '" (' + ip + (wf.rssi != null ? ', ' + wf.rssi + ' dBm' : '') + ').'); } }
+          }
+          if (joined) row.network = F.ssid;
+          else {
+            bad((refused ? 'this headset does not take the network from adb (' + (said || 'no answer') + ')' : 'not on "' + F.ssid + '" after 30 s (' + wifiSay(wf) + ')') +
+              ': join it by hand on the headset (quick settings, Wi-Fi, ' + F.ssid + '; a network with a sign-in page or a company login only works this way). Its Wi-Fi settings are opened there.');
+            await run(['shell', 'am', 'start', '-a', 'android.settings.WIFI_SETTINGS'], { timeout: 8000 });
+            for (let k = 0; k < 2 && !row.network; k++) {
+              const l = await IN.next(k ? 'Still not on it. Enter again skips it: ' : 'Joined by hand? Press Enter: ');
+              if (l === null) return ended();
+              wf = await wifiRead(run);
+              if (wf && wf.connected && wf.ssid === F.ssid) { step('on "' + F.ssid + '" now.'); row.network = F.ssid; }
+            }
+            if (!row.network) { row.network = 'NOT ' + F.ssid; row.wifiBad = true; row.notes.push('Not on "' + F.ssid + '" (' + wifiSay(wf) + '): join it by hand.'); }
+          }
+        }
+      }
+    }
+    if (!row.network) { const wf = await wifiRead(run); row.network = wf && wf.connected ? wf.ssid || '(hidden)' : wifiSay(wf); }
+    // the day's settings (preflight --fix, unless --no-fix), said now while the headset is in the hand
+    const x = await pfOne(run, !F.noFix);
+    pfFinish([x], { compare: false });
+    const { L, notes } = pfLines(x, { fix: !F.noFix, addr: d.serial });
+    if (x.fixed.length) step('set: ' + x.fixed.filter((k) => x.r[k].ok === true).map((k) => PF_WHAT[k]).join(', ') + '.');
+    for (const b of L) { if (b.k === 'wifi' && F.ssid != null) continue; bad(b.m); row.left.push(PF_WHAT[b.k]); }
+    for (const m of notes) step(m);
+    // wireless adb (fleet add's words); a renamed headset's old name goes, its owner's mark kept
+    const keep = known && known !== name && fl[known].owner ? { owner: true } : null;
+    if (known && known !== name) saveFleet({ [known]: null });
+    try { row.addr = (await addOnCable(d, name, { quiet: true, keep })).addr; }
+    catch (e) {
+      if (!(e instanceof Fail)) throw e;
+      if (known && known !== name) saveFleet({ [known]: fl[known] });
+      bad(e.message + (F.ssid != null ? ' This computer must be on "' + F.ssid + '" too.' : ''));
+      row.notes.push('Not over Wi-Fi: ' + e.message.split(/[.:]/)[0] + '.');
+    }
+    // the site, in 2D (held from this computer like any fleet open)
+    if (F.siteGiven && row.addr) {
+      const it = { name, rec: fleetCfg()[name], d: { serial: row.addr } };
+      const o = await openOn(it, { url: F.site, site: F.site, ar: false });
+      if (o.code) row.notes.push('The site did not open: ' + o.why);
+      await unforward();
+    }
+    say('By hand on ' + name + ', once: Quest Browser\'s WebXR flag, the question on its first AR, Space Setup in this room, Take all stories, the relay\'s password if any (docs/event-runbook.md, section 1). Write ' + name + ' on tape on its strap.');
+    if (F.name) break;
+    say('Unplug ' + name + ' and plug in the next, or press Enter to finish.');
+  }
+  return done();
 }
 
 // ---------- watch: one helper per headset ----------
@@ -1398,7 +1613,7 @@ export async function main(argv) {
   if (F.sub !== 'watch') process.on('SIGINT', quit);
   try {
     const f = ({ add: cmdAdd, pair: cmdPair, forget: cmdForget, mark: cmdMark, list: cmdList, preflight: cmdPreflight, shot: cmdShot, lu: cmdLu, realign: cmdRealign, reopen: cmdReopen, watch: cmdWatch,
-      open: cmdOpen, prox: cmdProx })[F.sub];
+      open: cmdOpen, prox: cmdProx, setup: cmdSetup })[F.sub];
     if (!f) throw new Fail('fleet ' + F.sub + ' is not in this build yet.');
     return await f();
   } catch (e) {
