@@ -1341,6 +1341,78 @@ async function cmdPreflight() {
   return code || (left ? 5 : 0);
 }
 
+// ---------- mirror: one headset's eye in a window (scrcpy; EV, SPEC 42.6) ----------
+
+// scrcpy's command (--scrcpy, else the PATH; a .mjs stand-in run with Node, as --adb is)
+const scrcpyCmd = (p) => (/\.mjs$/i.test(p) ? [process.execPath, [path.resolve(p)]] : [p, []]);
+// the version scrcpy names (scrcpy 3.3.1 <https://...>): [major, minor], null when it says none; { missing } when not found
+export async function scrcpyVersion(p) {
+  const [cmd, pre] = scrcpyCmd(p);
+  return new Promise((res) => execFile(cmd, pre.concat(['--version']), { timeout: 10000, windowsHide: true }, (e, out, err) => {
+    if (e && (e.code === 'ENOENT' || e.code === 'EACCES')) return res({ missing: true });
+    const m = /scrcpy\s+v?(\d+)\.(\d+)/i.exec(String(out) + '\n' + String(err));
+    res(m ? { v: [+m[1], +m[2]], text: m[1] + '.' + m[2] } : e ? { missing: true, why: String(err || e.message).split('\n')[0] } : { v: null, text: '' });
+  }));
+}
+export const SCRCPY_MISSING = 'scrcpy is not installed. macOS: brew install scrcpy. Windows: winget install --exact Genymobile.scrcpy, or the zip from github.com/Genymobile/scrcpy/releases put on PATH. ' +
+  'Linux: the release from github.com/Genymobile/scrcpy/releases, or snap install scrcpy (distribution packages are often older than 4.0). Or name it: --scrcpy <path>.';
+// The screen holds both eyes side by side: one eye is half its width (wm size; else the model's own). { crop, angle, size }
+export function mirrorCrop(model, sizeText, eye = 'left', angle = null) {
+  const m = /(\d{3,5})\s*x\s*(\d{3,5})/.exec(String(sizeText || '').split('\n').filter((l) => /size/i.test(l)).pop() || '');
+  const q3 = /quest[ _]?3/i.test(model || '');
+  const [W, H] = m ? [+m[1], +m[2]] : q3 ? [4128, 2208] : [3664, 1920];
+  const half = Math.floor(W / 2);
+  const crop = eye === 'both' ? '' : eye === 'right' ? half + ':' + H + ':' + half + ':0' : half + ':' + H + ':0:0';
+  const a = angle != null ? angle : eye !== 'both' && q3 ? 22 : 0;
+  return { crop, angle: a, size: W + 'x' + H, read: !!m };
+}
+// One headset mirrored in a window of its own, started detached (its own exit not awaited): never controlling it, no sound, 24
+// frames a second at most 1024 px (the headset encodes it: a cost to its frame time). ADB set to fleet's adb, so scrcpy's own
+// adb never restarts the server (that would drop every wireless connection and forward). { ok, line } or { why, code }
+export async function mirrorOn(it, { eye = 'left', angle = null, scrcpy = 'scrcpy' } = {}) {
+  const ver = await scrcpyVersion(scrcpy);
+  if (ver.missing) return { why: SCRCPY_MISSING, code: 1 };
+  const run = runOf(it.d), model = modelName(it.d) || (it.rec && it.rec.model) || '';
+  const ws = await run(['shell', 'wm', 'size'], { timeout: 8000 });
+  const c = mirrorCrop(model, ws.ok ? ws.out : '', eye, angle);
+  const args = ['-s', it.d.serial, '--window-title', it.name].concat(c.crop ? ['--crop', c.crop] : [], c.angle ? ['--angle', String(c.angle)] : [],
+    ['--no-audio', '--no-control', '--max-fps', '24', '--video-bit-rate', '8M', '--max-size', '1024', '--video-buffer', '200']);
+  const dir = path.join(os.tmpdir(), 'airportnetworks-fleet');
+  fs.mkdirSync(dir, { recursive: true });
+  const log = path.join(dir, 'mirror-' + it.name + '.log');
+  const fd = fs.openSync(log, 'w');
+  const adb = /[\\/]/.test(F.adb) ? path.resolve(F.adb) : F.adb;
+  const [cmd, pre] = scrcpyCmd(scrcpy);
+  let ch;
+  try { ch = spawn(cmd, pre.concat(args), { detached: true, stdio: ['ignore', fd, fd], env: Object.assign({}, process.env, { ADB: adb }), windowsHide: false }); }
+  catch (e) { fs.closeSync(fd); return { why: 'scrcpy did not start: ' + e.message, code: 1 }; }
+  fs.closeSync(fd);
+  // (a scrcpy that ends within 2 s did not mirror: its own words said)
+  const early = await new Promise((res) => { const t = setTimeout(() => res(null), 2000); ch.once('exit', (code) => { clearTimeout(t); res({ code }); }); ch.once('error', (e) => { clearTimeout(t); res({ code: -1, err: e.message }); }); });
+  ch.unref();
+  if (early && early.code !== 0) {
+    let said = early.err || '';
+    try { said = said || fs.readFileSync(log, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean).slice(-2).join(' '); } catch {}
+    return { why: 'scrcpy ended at once' + (said ? ': ' + scrub(said) : '') + '.', code: 4 };
+  }
+  const old = ver.v && ver.v[0] < 4 ? ' scrcpy ' + ver.text + ' is older than 4.0, which fixed mirroring a Quest (a black screen or flicker since about Horizon OS v74): update it.' : '';
+  return { ok: true, old, line: 'mirrored in a window of its own (scrcpy' + (ver.text ? ' ' + ver.text : '') + ', ' + (eye === 'both' ? 'both eyes' : 'the ' + eye + ' eye, crop ' + c.crop) + (c.angle ? ', turned ' + c.angle + ' degrees' : '') +
+    (c.read ? '' : ', the screen size not read: the ' + (/3/.test(model) ? 'Quest 3' : 'Quest 2') + "'s own " + c.size) + '; no sound, no control). Close the window to stop. It costs the headset some frame time, and it shows what the wearer sees: keep it to the team.' };
+}
+async function cmdMirror() {
+  const fl = fleetCfg();
+  if (F.args.length !== 1) throw new Fail('Usage: fleet mirror <name> [--eye left|right|both] [--angle <deg>] [--scrcpy <path>] (one headset).');
+  const names = namesOf(F.args, fl);
+  const { R, code } = await reached(names);
+  const it = R.items[0];
+  if (!it.d) return code;
+  const m = await mirrorOn(it, { eye: F.eye, angle: F.angle, scrcpy: F.scrcpy || 'scrcpy' });
+  if (!m.ok) { warn(it.name + ': ' + m.why); return m.code; }
+  say(it.name + ': ' + m.line);
+  if (m.old) warn(it.name + ':' + m.old);
+  return 0;
+}
+
 // ---------- setup: one headset after another on the cable (EV, SPEC 42.3) ----------
 
 // The first free name for a model: a Quest 3 q3a, q3b ...; a Quest 3S q3sa ...; a Quest 2 q2a ...; a Quest Pro qpa ...; others qa ...
@@ -1613,7 +1685,7 @@ export async function main(argv) {
   if (F.sub !== 'watch') process.on('SIGINT', quit);
   try {
     const f = ({ add: cmdAdd, pair: cmdPair, forget: cmdForget, mark: cmdMark, list: cmdList, preflight: cmdPreflight, shot: cmdShot, lu: cmdLu, realign: cmdRealign, reopen: cmdReopen, watch: cmdWatch,
-      open: cmdOpen, prox: cmdProx, setup: cmdSetup })[F.sub];
+      open: cmdOpen, prox: cmdProx, setup: cmdSetup, mirror: cmdMirror })[F.sub];
     if (!f) throw new Fail('fleet ' + F.sub + ' is not in this build yet.');
     return await f();
   } catch (e) {

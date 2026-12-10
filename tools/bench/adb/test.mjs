@@ -30,7 +30,7 @@ const HELPER = path.join(HERE, 'adb.mjs');
 const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
-// relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, setup, password)
+// relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, setup, mirror, password)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -2441,6 +2441,38 @@ try {
       const all = outputs.join('\n') + adbLog() + fs.readFileSync(CFG, 'utf8') + fs.readFileSync(SF, 'utf8');
       ok(!all.includes(PW) && !all.includes('venue-pass'), 'the Wi-Fi password: in no output, no adb command line, not in adb.json nor the headsets\' state');
       setFleet({});
+    } finally { await X.close(); }
+  }
+
+  if (want('mirror')) {
+    console.log("One headset's eye in a window (fleet mirror, EV, SPEC 42.6)");
+    const X = await fleetFix(), { fleet } = X;
+    const SCR = path.join(path.dirname(SHIM), 'scrcpy.mjs'), SLOG = path.join(RUN, 'scrcpy.log');
+    const last = () => { try { return JSON.parse(fs.readFileSync(SLOG, 'utf8').trim().split('\n').pop()); } catch { return null; } };
+    const has = (A, ...w) => A && w.every((x, i) => i % 2 || A.indexOf(x) >= 0 && (w[i + 1] === undefined || A[A.indexOf(x) + 1] === w[i + 1]));
+    try {
+      X.named();
+      const env = { SHIM_SCRCPY_MS: '2500' };
+      let r = await fleet(['mirror', 'q3a', '--scrcpy', SCR], env).done, l = last();
+      ok(r.code === 0 && l && has(l.args, '-s', '192.168.1.31:5555', '--window-title', 'q3a', '--crop', '2064:2208:0:0', '--angle', '22', '--max-fps', '24', '--max-size', '1024') && l.args.includes('--no-control') && l.args.includes('--no-audio') &&
+        l.ADB === path.resolve(ADB) && /q3a: mirrored in a window of its own \(scrcpy 4\.0, the left eye, crop 2064:2208:0:0, turned 22 degrees; no sound, no control\)\. Close the window to stop\. It costs the headset some frame time/.test(r.out),
+        'mirror a Quest 3: the left eye (half of wm size), turned 22 degrees, no control, no sound, 24 frames at 1024 px, ADB set to fleet\'s adb', r.out + '\n' + JSON.stringify(l));
+      const rr = await fleet(['mirror', 'q3a', '--scrcpy', SCR, '--eye', 'right'], env).done, lr = last();
+      const r2 = await fleet(['mirror', 'q2a', '--scrcpy', SCR], env).done, l2 = last();
+      const rb = await fleet(['mirror', 'q2a', '--scrcpy', SCR, '--eye', 'both'], env).done, lb = last();
+      ok(rr.code === 0 && has(lr.args, '--crop', '2064:2208:2064:0') && r2.code === 0 && has(l2.args, '-s', '192.168.1.33:5555', '--crop', '1832:1920:0:0') && !l2.args.includes('--angle') &&
+        rb.code === 0 && !lb.args.includes('--crop') && !lb.args.includes('--angle') && /both eyes/.test(rb.out),
+        'the right eye 2064:2208:2064:0; a Quest 2 1832:1920:0:0 with no angle; both eyes: no crop', [rr.out, r2.out, rb.out].join('\n'));
+      const n0 = fs.existsSync(SLOG) ? fs.readFileSync(SLOG, 'utf8').length : 0;
+      const rm = await fleet(['mirror', 'q3a', '--scrcpy', path.join(RUN, 'no-such-scrcpy')]).done;
+      const ro = await fleet(['mirror', 'q3a', '--scrcpy', SCR], { SHIM_SCRCPY_VERSION: '3.3', SHIM_SCRCPY_MS: '2500' }).done;
+      const rf = await fleet(['mirror', 'q3a', '--scrcpy', SCR], { SHIM_SCRCPY_FAIL: 'Could not find any ADB device' }).done;
+      const ru = await fleet(['mirror', 'q9z', '--scrcpy', SCR]).done, rt = await fleet(['mirror', 'q3a', 'q3b', '--scrcpy', SCR]).done;
+      ok(rm.code === 1 && /scrcpy is not installed\. macOS: brew install scrcpy\. Windows: winget install --exact Genymobile\.scrcpy/.test(rm.out) && ro.code === 0 && /older than 4\.0, which fixed mirroring a Quest/.test(ro.out) &&
+        rf.code === 4 && /scrcpy ended at once: ERROR: Could not find any ADB device/.test(rf.out) && ru.code === 1 && /Not a named headset: q9z/.test(ru.out) && rt.code === 1 && /\(one headset\)/.test(rt.out) &&
+        fs.readFileSync(SLOG, 'utf8').slice(n0).trim().split('\n').length === 2,
+        'scrcpy missing: the install lines (exit 1); version 3.3: the warning; one that ends at once: its words (exit 4); an unknown name or two names: refused', [rm.out, ro.out, rf.out, ru.out, rt.out].join('\n'));
+      await new Promise((res) => setTimeout(res, 2600));   // (the stand-in windows end by themselves)
     } finally { await X.close(); }
   }
 
