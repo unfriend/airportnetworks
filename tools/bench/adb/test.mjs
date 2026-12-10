@@ -32,7 +32,7 @@ const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
 // relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2,
-// rooms, cfglock, arfind, tty, password)
+// rooms, cfglock, arfind, tty, password, relaypw)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -165,6 +165,8 @@ const relay = http.createServer(async (req, res) => {
   if (!u.pathname.startsWith('/api/')) {
     if (/^\/(ok|sk|ask|err|dialog|pw|tr|ph|ov|jb)\/$/.test(u.pathname)) { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
     if (u.pathname === '/fl/') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(FPAGE); return; }
+    // (EV, SPEC 42.11: the app's copy offering the stand-in relay that wants a password, /pwh/, and one offering none, /pwn/)
+    if (u.pathname === '/pwh/' || u.pathname === '/pwn/') { PWR.log.push({ m: req.method, url: req.url, page: true, how: 'site' }); res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PWPAGE.replace('__HOME__', u.pathname === '/pwh/' ? JSON.stringify(PWB) : "''")); return; }
     if (u.pathname === '/fl/version.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ version: FLVER })); return; }   // (fleet ready's release)
     res.writeHead(404); res.end(); return;
   }
@@ -280,6 +282,168 @@ const wzSrv = http.createServer((req, res) => {
 });
 await new Promise((r) => wzSrv.listen(0, '127.0.0.1', r));
 const WZ = 'http://127.0.0.1:' + wzSrv.address().port + '/wz/';
+// ---------- EV, SPEC 42.11: the relay's password (fleet password) ----------
+// A stand-in of the app's Shared dialog as networks-v331's shared.js has it, its password parts written again from it: the
+// relay offered (HOME_RELAY: here injected by the server, __HOME__), its field #shHome and Enter (homeTry: /api/ping with the
+// password, kept once the answer is ok with proto, the relay used from then on); a relay that asks (a page it serves, detect's 401,
+// or one named by #relay=, listRooms' 401: AUTH need) and #shPass with Enter (authTry, authSaw); Forget the password
+// (authForget); the dialog's listeners bound at its first opening (dialog(true)); the fields emptied only once accepted. HOST a
+// const at the top of the script, as index.html declares it. window.__pw: how many checks the page sent with a password.
+const PWPAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>pw stand-in</title>
+<body style="margin:0;background:#122;color:#fff">
+<button id="btnShared" type="button" data-open-shared>Shared</button>
+<div id="shared" hidden>
+  <p class="sh-status"></p>
+  <div class="sh-pass" hidden><input id="shPass" type="password" autocomplete="off"><button type="button" data-sh="pass">Use</button><p class="sh-passnote"></p></div>
+  <div class="sh-out"><div class="sh-home" hidden><input id="shHome" type="password" autocomplete="off"><button type="button" data-sh="home">Use</button><p class="sh-homenote"></p></div>
+  <div class="sh-relay"><button type="button" data-sh="forget" hidden>Forget the password</button></div></div>
+</div>
+<script>
+const HOME_OFFER = __HOME__;
+const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const put = (k, v) => { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+const norm = (s) => { s = String(s || '').trim(); if (!s) return ''; if (!/^[a-z]+:\\/\\//i.test(s)) s = location.protocol + '//' + s; return s.replace(/^ws(s?):\\/\\//i, 'http$1://').replace(/[?#].*$/, '').replace(/\\/+$/, '').replace(/\\/api(\\/ws)?$/, ''); };
+const originOf = (u) => { try { return new URL(u).origin; } catch (e) { return ''; } };
+const C = { relay: get('collabRelay') || '', served: null, linked: false, code: '', status: 'off', detecting: null };
+const AUTH = { at: '', base: '', state: '', tryT: '', tryAt: '' }, HOME = { state: '' }, DLG = { el: null, bound: false, open: false };
+window.__pw = { checks: 0 };
+const tokens = () => { try { const o = JSON.parse(get('relayTokens') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+function tokenKeep(o, t) { const all = tokens(); if (t) all[o] = t; else delete all[o]; put('relayTokens', Object.keys(all).length ? JSON.stringify(all) : ''); }
+const tokenFor = (base) => { const o = originOf(base); if (!o) return ''; if (AUTH.tryT && AUTH.tryAt === o) return AUTH.tryT; const t = tokens()[o]; return typeof t === 'string' ? t : ''; };
+const authAsk = () => !!AUTH.state && !!AUTH.at;
+function setRelay(s, why) {
+  s = norm(s); if (why === 'link') C.linked = !!s; if (s === C.relay) return;
+  C.relay = s; if (AUTH.at && AUTH.at !== originOf(s)) Object.assign(AUTH, { at: '', base: '', state: '', tryT: '', tryAt: '' });
+  if (why !== 'served') put('collabRelay', s); render();
+}
+const homeOffer = () => (!C.relay && !C.served && HOME_OFFER ? norm(HOME_OFFER) : '');
+function authSaw(base, status, sent, j) {
+  const o = originOf(base); if (!o) return;
+  if (status === 401) {
+    const now = tokenFor(base); if (now && sent !== now) return;
+    const was = AUTH.at === o ? AUTH.state : ''; let st = 'need';
+    if (sent && AUTH.tryT === sent && AUTH.tryAt === o) { st = 'wrong'; AUTH.tryT = ''; }
+    else if (sent && tokens()[o] === sent) { tokenKeep(o, ''); st = 'stale'; }
+    else if (was === 'wrong' || was === 'stale' || was === 'limit') st = was;
+    Object.assign(AUTH, { at: o, base: was ? AUTH.base || base : base, state: st }); render(); return;
+  }
+  if (AUTH.at !== o) return;
+  if (status === 429 && j && /failed attempts/.test(j.error || '')) { if (AUTH.tryT === sent) AUTH.tryT = ''; AUTH.state = 'limit'; render(); return; }
+  if (status < 200 || status >= 300) return;
+  const t = sent && AUTH.tryT === sent && AUTH.tryAt === o ? sent : '';
+  if (t) tokenKeep(o, t);
+  const ho = t ? homeOffer() : '';
+  Object.assign(AUTH, { at: '', base: '', state: '', tryT: '', tryAt: '' });
+  if (ho && originOf(ho) === o) setRelay(ho, 'offered');
+  const f = document.getElementById('shPass'); if (f) f.value = '';
+  render();
+}
+function authTry(t) {
+  t = String(t || '').trim();
+  if (!t || !AUTH.at || AUTH.state === 'checking') return false;
+  const base = AUTH.base || AUTH.at, ab = new AbortController(), to = setTimeout(() => ab.abort(), 8000);
+  Object.assign(AUTH, { tryT: t, tryAt: AUTH.at, state: 'checking' }); render(); window.__pw.checks++;
+  fetch(base.replace(/\\/+$/, '') + '/api/ping', { cache: 'no-store', headers: { Authorization: 'Bearer ' + t }, signal: ab.signal }).finally(() => clearTimeout(to))
+    .then(async (r) => { let j = null; try { j = await r.json(); } catch (e) {} authSaw(base, r.status, t, j); if (AUTH.state === 'checking') { AUTH.state = 'away'; AUTH.tryT = ''; render(); } },
+      () => { if (AUTH.tryT === t) { Object.assign(AUTH, { tryT: '', state: 'away' }); render(); } });
+  return true;
+}
+function homeTry(t) {
+  t = String(t || '').trim();
+  const base = homeOffer();
+  if (!t || !base || HOME.state === 'checking') return false;
+  const ab = new AbortController(), to = setTimeout(() => ab.abort(), 8000);
+  HOME.state = 'checking'; render(); window.__pw.checks++;
+  fetch(base + '/api/ping', { cache: 'no-store', headers: { Authorization: 'Bearer ' + t }, signal: ab.signal }).finally(() => clearTimeout(to))
+    .then(async (r) => {
+      let j = null; try { j = await r.json(); } catch (e) {}
+      if (r.ok && j && j.proto) { tokenKeep(originOf(base), t); HOME.state = ''; const f = document.getElementById('shHome'); if (f) f.value = ''; setRelay(base, 'offered'); }
+      else HOME.state = r.status === 401 ? 'wrong' : r.status === 429 ? 'limit' : 'away';
+      render();
+    }, () => { HOME.state = 'away'; render(); });
+  return true;
+}
+function authForget() {
+  const o = originOf(C.relay) || AUTH.at; if (!o) return false;
+  tokenKeep(o, ''); Object.assign(AUTH, { at: '', base: '', state: '', tryT: '', tryAt: '' });
+  if (!C.code && C.relay && HOME_OFFER && C.relay === norm(HOME_OFFER) && !C.served) { C.linked = false; setRelay('', 'forget'); }
+  render(); return true;
+}
+function detect() {
+  if (C.detecting) return C.detecting;
+  const base = location.origin + location.pathname.replace(/[^/]*$/, ''), t = tokenFor(base);
+  C.detecting = fetch(base + 'api/ping', { cache: 'no-store', headers: t ? { Authorization: 'Bearer ' + t } : {} })
+    .then(async (r) => { const j = await r.json().catch(() => null); return r.ok ? j : r.status === 401 && j && j.error === 'missing or wrong token' ? { proto: 3, auth: true } : null; })
+    .catch(() => null).then((j) => { C.served = !!(j && j.proto); if (C.served && !C.linked) setRelay(base, 'served'); if (j) authSaw(base, j.auth ? 401 : 200, t); render(); return C.served; });
+  return C.detecting;
+}
+function listRooms() {
+  if (!C.relay) return;
+  const t = tokenFor(C.relay);
+  fetch(C.relay + '/api/rooms', { cache: 'no-store', headers: t ? { Authorization: 'Bearer ' + t } : {} }).then(async (r) => { const j = await r.json().catch(() => null); authSaw(C.relay, r.status, t, j); }, () => {});
+}
+const $ = (q) => DLG.el.querySelector(q);
+function dialog(open) {
+  DLG.el = DLG.el || document.getElementById('shared'); DLG.open = open; DLG.el.hidden = !open;
+  if (!open) return;
+  if (!DLG.bound) bindDialog();
+  detect().then(() => { if (!C.code) listRooms(); render(); });
+  render();
+  setTimeout(() => { const f = $(C.relay ? '[data-sh="close"]' : homeOffer() ? '#shHome' : '#shPass'); if (f) f.focus(); }, 50);
+}
+function bindDialog() {
+  DLG.bound = true;
+  DLG.el.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-sh]'); if (!b) return;
+    const act = b.dataset.sh;
+    if (act === 'pass') { const f = $('#shPass'); if (f && f.value.trim()) authTry(f.value); }
+    else if (act === 'forget') authForget();
+    else if (act === 'home') { const f = $('#shHome'); if (f && f.value.trim()) homeTry(f.value); }
+    render();
+  });
+  $('#shPass').addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.value.trim()) authTry(ev.target.value); });
+  $('#shHome').addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.value.trim()) homeTry(ev.target.value); });
+}
+function render() {
+  if (!DLG.open || !DLG.el) return;
+  const kept = !!(C.relay && tokens()[originOf(C.relay)]);
+  $('.sh-pass').hidden = !authAsk(); $('.sh-passnote').textContent = AUTH.state;
+  const ho = homeOffer(); $('.sh-home').hidden = !ho || !!C.code || authAsk(); $('.sh-homenote').textContent = HOME.state;
+  $('[data-sh="forget"]').hidden = !kept;
+}
+const hp = new URLSearchParams(location.hash.slice(1));
+if (hp.get('relay')) setRelay(hp.get('relay'), 'link');
+document.getElementById('btnShared').addEventListener('click', () => dialog(true));
+const HOST = { shell: { n: 331 }, curKey: '', session: null, mode: '', collab: {
+  get relay() { return C.relay; }, get code() { return C.code; }, get status() { return C.status; }, get name() { return 'Pixel'; }, get via() { return ''; }, get endWhy() { return ''; },
+  joins: () => ({ n: 0, code: '', how: '' }), guide: () => null, staff: () => null, dialog,
+  auth: () => ({ state: AUTH.state, at: AUTH.at, kept: !!(C.relay && tokens()[originOf(C.relay)]), waiting: C.status === 'auth', create: false, home: HOME.state, offer: homeOffer() }),
+  authTry: (t) => authTry(t), authForget: () => authForget(), internals: () => C } };
+</script>`;
+// The stand-in relay that wants a password (relay/server.mjs's /api/ping and /api/rooms as far as the page and the laptop use
+// them, with CORS for the pages of the other origin): right (200 { now, proto }), wrong (401 'missing or wrong token'), none
+// (401, never counted), limit (429 'too many failed attempts, wait a minute' after PWR.max wrong ones, or PWR.limit). Its own
+// page at / (a relay serving the app: it asks). PWR.pageWrong: the pages' tries (Chromium's) refused as wrong though right;
+// PWR.pageLimit, PWR.pageAway (their connection dropped), PWR.laptopAway (this computer's, Node's, dropped). Each request kept
+// by method, path and the outcome only (never a header's value)
+const PWR = { pw: 'relay-pw-' + crypto.randomBytes(9).toString('hex'), max: 20, fails: 0, limit: false, pageWrong: false, pageLimit: false, pageAway: false, laptopAway: false, log: [] };
+const pwSrv = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x'), page = /Chrome/.test(String(req.headers['user-agent'] || ''));
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Allow-Methods': 'GET', 'Cache-Control': 'no-store' };
+  const json = (code, o) => { res.writeHead(code, Object.assign({ 'Content-Type': 'application/json' }, cors)); res.end(JSON.stringify(o)); };
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
+  if (u.pathname === '/') { PWR.log.push({ m: req.method, url: req.url, page, how: 'page' }); res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PWPAGE.replace('__HOME__', "''")); return; }
+  if (!/^\/api\/(ping|rooms)$/.test(u.pathname)) { res.writeHead(404); res.end(); return; }
+  if ((page && PWR.pageAway) || (!page && PWR.laptopAway)) { PWR.log.push({ m: req.method, url: req.url, page, how: 'dropped' }); req.socket.destroy(); return; }
+  const given = (/^Bearer\s+(.+)$/i.exec(String(req.headers.authorization || '')) || [])[1] || '';
+  const L = (how) => PWR.log.push({ m: req.method, url: req.url, page, how });
+  if (PWR.limit || PWR.fails >= PWR.max || (page && PWR.pageLimit && given)) { L('limit'); return json(429, { error: 'too many failed attempts, wait a minute' }); }
+  if (given !== PWR.pw || (page && PWR.pageWrong)) { if (given) PWR.fails++; L(given ? 'wrong' : 'none'); return json(401, { error: 'missing or wrong token' }); }
+  L('right');
+  return u.pathname === '/api/ping' ? json(200, { now: Date.now(), proto: 3, net: 'n1' }) : json(200, []);
+});
+await new Promise((r) => pwSrv.listen(0, '127.0.0.1', r));
+const PWB = 'http://127.0.0.1:' + pwSrv.address().port;
 
 const api = async (p, json) => {
   const r = await fetch(BASE + p, { method: json ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: json ? JSON.stringify(json) : undefined });
@@ -318,11 +482,12 @@ const site = (m) => BASE + '/' + m + '/';
 // Each headset's page its own Playwright page with a DevTools stand-in of its own (a proxy listing that page alone), its
 // serial number's port in SHIM_DEVTOOLS_MAP; fleet(args) runs fleet.mjs against the stand-in adb with the test's home
 const FL = { q3a: '2G0YC1ZF8B0123', q3b: '2G0YC1ZF8B0456', q2a: '1WMHH81A2B0001', q2b: '1WMHH81A2B0002' };
-async function fleetFix() {
+// (EV, SPEC 42.11: own, each headset's page in a browser context of its own, so each keeps its own storage as a headset does)
+async function fleetFix({ own = false } = {}) {
   const FNET = path.join(RUN, 'fleet-net.json'), FSHOTS = path.join(RUN, 'fleet-shots.jsonl'), FSITE = BASE + '/fl/';
   const setFleet = (o) => fs.writeFileSync(FNET, JSON.stringify(o));
   const readCfg = () => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch { return {}; } };
-  const fctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+  const fctx = await browser.newContext({ viewport: { width: 800, height: 600 } }), ctxs = [];
   const fpages = {}, proxies = [], MAP = {};
   // (EV review of the second fix round: each page's DevTools connections through its proxy, so a check can drop them as a
   // browser may when a session starts)
@@ -330,9 +495,11 @@ async function fleetFix() {
   const drop = (n) => { const k = SOCKS[n].size; for (const [a, b] of SOCKS[n]) { a.destroy(); b.destroy(); } SOCKS[n].clear(); return k; };
   for (const n of Object.keys(FL)) {
     SOCKS[n] = new Set();
-    const p = await fctx.newPage();
+    const c = own ? await browser.newContext({ viewport: { width: 800, height: 600 } }) : fctx;
+    if (own) ctxs.push(c);
+    const p = await c.newPage();
     await p.addInitScript((dev) => { window.__dev = dev; }, n);
-    const cs = await fctx.newCDPSession(p);
+    const cs = await c.newCDPSession(p);
     const id = (await cs.send('Target.getTargetInfo')).targetInfo.targetId;
     await cs.detach();
     const srv = http.createServer(async (req, res) => {
@@ -360,7 +527,8 @@ async function fleetFix() {
   const fenv = { SHIM_DEVICES: 'fleet', SHIM_DEVTOOLS_MAP: JSON.stringify(MAP) };
   // (input: text written to its stdin, then closed; or [[ms, text], ...] each written at its time, [ms, null] closing it; else stdin ignored)
   const fleet = (args, env = {}, ms = 90000, input = null) => {
-    const ch = spawn(process.execPath, [HELPER, 'fleet'].concat(args, ['--adb', ADB, '--site', FSITE, '--bench-site', FSITE]), {
+    // (EV, SPEC 42.11: a check that names --site keeps its own)
+    const ch = spawn(process.execPath, [HELPER, 'fleet'].concat(args, ['--adb', ADB], args.includes('--site') ? [] : ['--site', FSITE], ['--bench-site', FSITE]), {
       env: Object.assign({}, process.env, CENV, { NOTES_TOKEN: TOKEN, NOTES_RELAY: '', SHIM_DIR: RUN, SHIM_LOG_SEC: '120' }, fenv, env), stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
     const run = { ch, out: '', so: '', code: null };
     ch.stdout.on('data', (d) => { run.out += d; run.so += d; });
@@ -380,7 +548,7 @@ async function fleetFix() {
       q2a: { addr: '192.168.1.33:5555', serial: FL.q2a, model: 'Quest 2', how: 'tcpip', at }, q2b: { addr: '192.168.1.34:37123', serial: FL.q2b, model: 'Quest 2', how: 'pair', at } } }, null, 2));
     setFleet({});
   };
-  const close = async () => { await fctx.close().catch(() => {}); for (const s of proxies) { s.closeAllConnections(); s.close(); } };
+  const close = async () => { await fctx.close().catch(() => {}); for (const c of ctxs) await c.close().catch(() => {}); for (const s of proxies) { s.closeAllConnections(); s.close(); } };
   return { FL, FNET, FSHOTS, FSITE, setFleet, readCfg, fctx, fpages, proxies, MAP, fleet, named, close, drop };
 }
 
@@ -3342,6 +3510,267 @@ try {
     }
   }
 
+  if (want('relaypw')) {
+    console.log("The relay's password given from this computer (fleet password, EV, SPEC 42.11)");
+    const X = await fleetFix({ own: true }), { fleet, setFleet, fpages } = X;
+    const PW = PWR.pw, WRONG = 'relay-wrong-' + crypto.randomBytes(9).toString('hex');
+    const SHA = crypto.createHash('sha256').update(PW).digest('hex'), SEEN = path.join(RUN, 'secret-seen.log');
+    const HSITE = BASE + '/pwh/', NSITE = BASE + '/pwn/', PSITE = PWB + '/';
+    const env = (pw) => Object.assign({ SHIM_SECRET_SHA: SHA }, pw == null ? {} : { FLEET_RELAY_PASSWORD: pw });
+    // (every address each headset's page was given, kept for the secrecy proof)
+    const urls = [];
+    for (const n of Object.keys(fpages)) fpages[n].on('framenavigated', (f) => { if (f === fpages[n].mainFrame()) urls.push(f.url()); });
+    const kept = (n, o = PWB) => fpages[n].evaluate((x) => { try { return (JSON.parse(localStorage.getItem('relayTokens') || '{}'))[x] || ''; } catch { return ''; } }, o).catch(() => '');
+    const relayIn = (n) => fpages[n].evaluate(() => localStorage.getItem('collabRelay') || '').catch(() => '');
+    const at = (n) => fpages[n].url();
+    const logFrom = (i) => PWR.log.slice(i);
+    try {
+      X.named();
+      // (the probe itself: the stand-in adb notes the password when it is in its environment, so its silence below means something)
+      const PROBE = path.join(RUN, 'probe');
+      fs.mkdirSync(PROBE, { recursive: true });
+      try { execFileSync(process.execPath, [SHIM, 'version'], { env: Object.assign({}, process.env, { SHIM_DIR: PROBE, SHIM_SECRET_SHA: SHA, FLEET_RELAY_PASSWORD: PW }) }); } catch {}
+      const probe = fs.existsSync(path.join(PROBE, 'secret-seen.log')) ? fs.readFileSync(path.join(PROBE, 'secret-seen.log'), 'utf8') : '';
+      ok(/env:FLEET_RELAY_PASSWORD/.test(probe) && !probe.includes(PW), 'the stand-in adb sees the password in its environment when it is there (the probe of the secrecy proof), and notes only its name', probe);
+      // a wrong word: stopped at this computer's own check, before any headset (no adb command at all, no page asked)
+      let n0 = adbLog().length, l0 = PWR.log.length;
+      let r = await fleet(['password', 'q3a', 'q3b', '--site', HSITE, '--relay', PWB, '--yes'], env(WRONG)).done;
+      const lw = logFrom(l0);
+      ok(r.code === 1 && /says this is not its password \(checked from this computer\): no headset was touched/.test(r.out) && adbCmds(n0).length === 0 &&
+        lw.length === 2 && lw.every((x) => !x.page) && lw[0].how === 'none' && lw[1].how === 'wrong' && !r.out.includes(WRONG),
+        'a wrong word: one check from this computer (first with none, which never counts, then the word: one wrong try), stopped there; adb never asked, no headset touched', r.out + '\n' + JSON.stringify(lw));
+      // no password where the typing could show: never read from a pipe; an empty one; --relay with a password or a query refused
+      n0 = adbLog().length;
+      const rT = await fleet(['password', 'q3a', '--site', HSITE, '--relay', PWB], env(null), 30000, PW + '\n').done;
+      const rE = await fleet(['password', 'q3a', '--site', HSITE, '--relay', PWB], env('   ')).done;
+      const rQ = await fleet(['password', 'q3a', '--site', HSITE, '--relay', PWB + '/?token=abcd'], env(PW)).done;
+      ok(rT.code === 1 && /never read from an input that is not a terminal/.test(rT.out) && /FLEET_RELAY_PASSWORD/.test(rT.out) && /Read-Host -MaskInput/.test(rT.out) && /read -rs/.test(rT.out) &&
+        rE.code === 1 && /No password: nothing was done/.test(rE.out) && rQ.code === 1 && /--relay takes the relay's address alone/.test(rQ.out) && adbCmds(n0).length === 0,
+        'the password never read from a pipe (the way through FLEET_RELAY_PASSWORD said for PowerShell and bash), an empty one refused, --relay with a ? refused; adb never asked', rT.out + '\n' + rE.out + '\n' + rQ.out);
+      // over Wi-Fi: said once and asked; no stops it before any page changes
+      const was3a = at('q3a');
+      r = await fleet(['password', 'q3a', '--site', HSITE, '--relay', PWB], env(PW), 60000, 'n\n').done;
+      ok(r.code === 1 && /adb over Wi-Fi is not encrypted \(adb tcpip\): the password crosses this network in the clear on its way to q3a\. Safer: on the cable/.test(r.out) &&
+        (r.out.match(/not encrypted/g) || []).length === 1 && /Give the relay's password to q3a \(over Wi-Fi: q3a\)\?/.test(r.out) && /Nothing was given\./.test(r.out) && at('q3a') === was3a && !(await kept('q3a')),
+        'over Wi-Fi: the line said once, asked first; answered no: nothing opened or given', r.out);
+      // yes: the event site's way, the relay it offers (#shHome, homeTry): kept and accepted, the relay in use, held, the page in 2D
+      l0 = PWR.log.length;
+      r = await fleet(['password', 'q3a', '--site', HSITE, '--relay', PWB], env(PW), 60000, 'y\n').done;
+      const ok3a = await kept('q3a'), h3a = (X.readCfg().held || {})['name:q3a'];
+      ok(r.code === 0 && ok3a === PW && (await relayIn('q3a')) === PWB && /q3a: the password typed into the page's Shared dialog \(the relay it offers, 127\.0\.0\.1:\d+\)/.test(r.out) &&
+        /q3a: kept and accepted: the page checked it on 127\.0\.0\.1:\d+ and uses that relay now\./.test(r.out) && /\| q3a \| kept and accepted \| yes \|/.test(r.out) &&
+        at('q3a').startsWith(HSITE) && !(await fpages.q3a.evaluate(() => HOST.session)) && h3a && h3a.by === 'laptop' && /Held from this computer: q3a/.test(r.out) &&
+        (await fpages.q3a.evaluate(() => [document.getElementById('shHome').value, document.getElementById('shPass').value, document.getElementById('shared').hidden])).join() === ',,true' &&
+        logFrom(l0).filter((x) => x.page && x.how === 'right').length === 1,
+        'yes: the site opened in place in 2D (held from this computer), the offered relay\'s field and Enter: kept and accepted on q3a, the page uses that relay; both fields empty, the dialog closed again', r.out);
+      // --check: kept or not, never the word; a headset with no page of the site says so (nothing opened)
+      r = await fleet(['password', 'q3a', 'q3b', '--site', HSITE, '--relay', PWB, '--check'], env(null)).done;
+      ok(r.code === 4 && /\| q3a \| yes \| yes \|/.test(r.out) && /\| q3b \| no page of the site \|/.test(r.out) && /q3a: keeps a password for 127\.0\.0\.1:\d+; uses that relay: yes \(read on/.test(r.out) && at('q3b').startsWith(X.FSITE),
+        '--check: q3a keeps one and uses the relay (read where it is); q3b shows no page of the site: said, nothing opened', r.out);
+      // kept already: left (the page asked for nothing); --replace: the page's own Forget first, then given again
+      let c0 = 0;
+      r = await fleet(['password', 'q3a', '--site', HSITE, '--relay', PWB, '--yes'], env(PW)).done;
+      c0 = await fpages.q3a.evaluate(() => window.__pw.checks);
+      const rR = await fleet(['password', 'q3a', '--site', HSITE, '--relay', PWB, '--yes', '--replace'], env(PW)).done;
+      ok(r.code === 0 && /keeps a password for 127\.0\.0\.1:\d+ already and uses that relay: left as it is \(--replace gives it again\)/.test(r.out) && /\| q3a \| kept already \(left\) \| yes \|/.test(r.out) && c0 === 0 &&
+        rR.code === 0 && /forgotten first \(--replace\)/.test(rR.out) && /kept and accepted/.test(rR.out) && (await kept('q3a')) === PW,
+        'kept already: left as it is (the page checked nothing); --replace: forgotten by the page\'s own Forget the password, then given again', r.out + '\n' + rR.out);
+      // a word right at this computer but refused on a headset: that headset WRONG, the rest stopped (not touched), exit 4
+      PWR.pageWrong = true;
+      const before = { q2a: at('q2a'), q2b: at('q2b') };
+      l0 = PWR.log.length;
+      r = await fleet(['password', 'q3b', 'q2a', 'q2b', '--site', HSITE, '--relay', PWB, '--yes'], env(PW), 90000).done;
+      PWR.pageWrong = false;
+      ok(r.code === 4 && /takes this password \(checked once from this computer\)/.test(r.out) && /q3b: the relay refused it from this headset/.test(r.out) && /Stopped: the rest are not given it/.test(r.out) &&
+        /\| q3b \| WRONG on this headset \|/.test(r.out) && /\| q2a \| not given \(stopped\) \|/.test(r.out) && /\| q2b \| not given \(stopped\) \|/.test(r.out) &&
+        at('q2a') === before.q2a && at('q2b') === before.q2b && logFrom(l0).filter((x) => x.page && x.how === 'wrong').length === 1 && !(await kept('q3b')),
+        'right at this computer, refused on q3b: q3b WRONG, q2a and q2b stopped (their pages untouched), one wrong try from a headset in all; exit 4', r.out);
+      // too many wrong tries from the headsets' network: limit, the rest stopped; the relay not reached from a headset: away, the rest go on
+      PWR.pageLimit = true;
+      r = await fleet(['password', 'q3b', 'q2a', '--site', HSITE, '--relay', PWB, '--yes'], env(PW), 90000).done;
+      PWR.pageLimit = false; PWR.pageAway = true;
+      const rA = await fleet(['password', 'q3b', 'q2a', '--site', HSITE, '--relay', PWB, '--yes'], env(PW), 90000).done;
+      PWR.pageAway = false;
+      ok(r.code === 4 && /\| q3b \| too many wrong tries \(this network\) \|/.test(r.out) && /\| q2a \| not given \(stopped\) \|/.test(r.out) &&
+        rA.code === 4 && /\| q3b \| NOT kept: the relay not reached \|/.test(rA.out) && /\| q2a \| NOT kept: the relay not reached \|/.test(rA.out) && /q2a: the headset could not reach 127\.0\.0\.1:\d+/.test(rA.out) && !(await kept('q2a')),
+        'the network held back on q3b: limit, q2a stopped; the relay not reached from the headsets: away on each, the next still tried (its own network)', r.out + '\n' + rA.out);
+      // the relay not reached from this computer: said, asked (no: nothing done); --yes goes on, and the headset reaches it
+      PWR.laptopAway = true;
+      n0 = adbLog().length;
+      r = await fleet(['password', 'q3b', '--site', HSITE, '--relay', PWB], env(PW), 60000, 'n\n').done;
+      const nA = adbCmds(n0).length;
+      const rY = await fleet(['password', 'q3b', '--site', HSITE, '--relay', PWB, '--yes'], env(PW), 60000).done;
+      PWR.laptopAway = false;
+      ok(r.code === 1 && /was not reached from this computer \(/.test(r.out) && /Go on with the headsets\? \[y\/N\]/.test(r.out) && nA === 0 &&
+        rY.code === 0 && /--yes: going on\./.test(rY.out) && (await kept('q3b')) === PW,
+        'the relay not reached from this computer: said and asked (no: adb never asked); --yes goes on, and q3b, which reaches it, keeps it', r.out + '\n' + rY.out);
+      // a relay that asks (its own page, #shPass and authTry): no --relay, the site's own relay
+      r = await fleet(['password', 'q2a', '--site', PSITE, '--yes'], env(PW), 60000).done;
+      ok(r.code === 0 && /q2a: the password typed into the page's Shared dialog \(127\.0\.0\.1:\d+ asks for it\)/.test(r.out) && /\| q2a \| kept and accepted \| yes \|/.test(r.out) && (await kept('q2a')) === PW && at('q2a').startsWith(PSITE),
+        'a relay that asks for it (its own page: detect\'s 401, #shPass and Enter): kept and accepted on q2a', r.out);
+      // a copy that offers no relay, --relay naming one: opened again with #relay=<it> (never the password), then #shPass
+      r = await fleet(['password', 'q2b', '--site', NSITE, '--relay', PWB, '--yes'], env(PW), 60000).done;
+      ok(r.code === 0 && /q2b: the page neither offers nor uses 127\.0\.0\.1:\d+: opened again with that relay named in its address/.test(r.out) && /\| q2b \| kept and accepted \| yes \|/.test(r.out) &&
+        (await kept('q2b')) === PW && (await relayIn('q2b')) === PWB && new URL(at('q2b')).hash.includes('relay=' + encodeURIComponent(PWB)),
+        'a copy that offers no relay, --relay naming one: the page opened with #relay=<that relay> (as a room link names one), then its question: kept and accepted on q2b', r.out);
+      // --forget: the page's own Forget the password; --check then says no
+      r = await fleet(['password', 'q2a', '--site', PSITE, '--forget'], env(null), 60000).done;
+      const rC = await fleet(['password', 'q2a', '--site', PSITE, '--check'], env(null), 60000).done;
+      ok(r.code === 0 && /q2a: the password for 127\.0\.0\.1:\d+ forgotten \(the page's own Forget the password\)/.test(r.out) && /\| q2a \| forgotten \|/.test(r.out) && !(await kept('q2a')) &&
+        rC.code === 0 && /\| q2a \| no \|/.test(rC.out),
+        '--forget: the page\'s own Forget the password pressed, nothing kept after; --check then says no', r.out + '\n' + rC.out);
+      // on the cable: the cable taken over Wi-Fi, no question (no --yes, nothing on the input)
+      await fleet(['password', 'q3a', '--site', HSITE, '--relay', PWB, '--forget'], env(null), 60000).done;
+      setFleet({ cable: [FL.q3a] });
+      n0 = adbLog().length;
+      r = await fleet(['password', 'q3a', '--site', HSITE, '--relay', PWB], env(PW), 60000).done;
+      const Lc = adbCmds(n0);
+      setFleet({});
+      ok(r.code === 0 && /q3a: on the cable too: the password goes over the cable\./.test(r.out) && !/not encrypted|\[y\/N\]/.test(r.out) && /\| q3a \| kept and accepted \|/.test(r.out) && (await kept('q3a')) === PW &&
+        Lc.some((l) => l.startsWith('-s ' + FL.q3a + ' forward ')) && !Lc.some((l) => /^-s 192\.168\.1\.31:5555 forward /.test(l)),
+        'on the cable: the cable taken (DevTools forwarded over it, never over Wi-Fi), no question asked; kept and accepted', r.out + '\n' + Lc.join('\n'));
+      // at a terminal (script(1)'s pty, Linux): asked once, hidden; nothing typed shown
+      if (process.platform === 'linux' && fs.existsSync('/usr/bin/script')) {
+        const cmd = [process.execPath, HELPER, 'fleet', 'password', 'q3b', '--site', HSITE, '--relay', PWB, '--replace', '--adb', ADB, '--bench-site', X.FSITE].join(' ');
+        const pty = await new Promise((res) => {
+          const ch = spawn('script', ['-qfec', cmd, '/dev/null'], { env: Object.assign({}, process.env, CENV, { NOTES_TOKEN: TOKEN, NOTES_RELAY: '', SHIM_DIR: RUN, SHIM_LOG_SEC: '120', TERM: 'dumb', SHIM_DEVICES: 'fleet', SHIM_DEVTOOLS_MAP: JSON.stringify(X.MAP), SHIM_SECRET_SHA: SHA }), stdio: ['pipe', 'pipe', 'pipe'] });
+          let out = '', step = 0;
+          ch.stdout.on('data', (d) => {
+            out += d;
+            if (step === 0 && out.includes('(not shown, held only until this command ends')) { step = 1; setTimeout(() => ch.stdin.write(PW + '\r'), 200); }
+            if (step === 1 && /\[y\/N\] $/.test(out)) { step = 2; setTimeout(() => ch.stdin.write('y\r'), 200); }
+          });
+          const t = setTimeout(() => { try { ch.stdin.end(); } catch {} }, 80000);
+          ch.on('exit', (code) => { clearTimeout(t); outputs.push(out); res({ code, out }); });
+        });
+        ok(pty.code === 0 && /The password of the relay 127\.0\.0\.1:\d+ \(not shown/.test(pty.out) && /\| q3b \| kept and accepted \|/.test(pty.out) && !pty.out.includes(PW) && !pty.out.includes(PW.slice(0, 12)),
+          'at a terminal: the password asked once, hidden (nothing of it shown), then the Wi-Fi question; kept and accepted', pty.out.slice(-1500));
+      } else console.log('  (skipped: the terminal check needs Linux and script(1))');
+      // fleet setup --relay-password (SPEC 42.11): asked once for the whole setup (here FLEET_RELAY_PASSWORD), checked once from this
+      // computer, given to each page while its headset is on the cable (before adb goes over Wi-Fi), the table's column; a refusal
+      // stops it for the rest of that setup; a wrong word stops before any headset; without the switch the variable is said, not used
+      await fleet(['password', 'q3a', 'q3b', '--site', HSITE, '--relay', PWB, '--forget', '--yes'], env(null), 90000).done;
+      X.named();
+      setFleet({ cable: [FL.q3a, FL.q3b] });
+      n0 = adbLog().length;
+      r = await fleet(['setup', '--no-fix', '--site', HSITE, '--relay', PWB, '--relay-password'], env(PW), 300000, '\n\n\n').done;
+      let Ls = adbCmds(n0);
+      const fA = Ls.findIndex((l) => l.startsWith('-s ' + FL.q3a + ' forward ')), tA = Ls.indexOf('-s ' + FL.q3a + ' tcpip 5555');
+      const fB = Ls.findIndex((l) => l.startsWith('-s ' + FL.q3b + ' forward ')), tB = Ls.indexOf('-s ' + FL.q3b + ' tcpip 5555');
+      ok((r.out.match(/takes this password \(checked once from this computer\)/g) || []).length === 1 && /\| relay password \|/.test(r.out) &&
+        /\| q3a \|[^\n]*\| kept and accepted \|/.test(r.out) && /\| q3b \|[^\n]*\| kept and accepted \|/.test(r.out) && (await kept('q3a')) === PW && (await kept('q3b')) === PW &&
+        !/not encrypted|\[y\/N\]/.test(r.out) && !/the relay's password if any/.test(r.out) && fA >= 0 && tA > fA && fB >= 0 && tB > fB,
+        'setup --relay-password: asked once, checked once from this computer, given to q3a and q3b on the cable (DevTools over the cable, before adb goes over Wi-Fi; no Wi-Fi question), the table\'s relay password column', r.out.slice(-2500) + '\n' + Ls.join('\n'));
+      await fleet(['password', 'q3a', 'q3b', '--site', HSITE, '--relay', PWB, '--forget', '--yes'], env(null), 90000).done;
+      X.named();
+      PWR.pageWrong = true;
+      setFleet({ cable: [FL.q3a, FL.q3b] });
+      r = await fleet(['setup', '--no-fix', '--site', HSITE, '--relay', PWB, '--relay-password'], env(PW), 300000, '\n\n\n').done;
+      PWR.pageWrong = false;
+      ok(r.code === 5 && /\| q3a \|[^\n]*\| WRONG on this headset \|/.test(r.out) && /\| q3b \|[^\n]*\| not given \(stopped\) \|/.test(r.out) && /Relay password not given \(stopped after q3a's refusal\)/.test(r.out) &&
+        /the relay's password if any \(or fleet password q3b\)/.test(r.out) && !(await kept('q3a')) && !(await kept('q3b')) && /\| q3b \| Quest 3 \| 2G0YC1ZF8B0456 \| 192\.168\.1\.32:5555 \|/.test(r.out),
+        'setup --relay-password refused on q3a: q3a WRONG, q3b not given (the rest of the setup goes on: named, over Wi-Fi), exit 5', r.out.slice(-2500));
+      setFleet({ cable: [FL.q3a] });
+      n0 = adbLog().length;
+      r = await fleet(['setup', '--no-fix', '--site', HSITE, '--relay', PWB, '--relay-password'], env(WRONG), 60000, '\n\n').done;
+      const nW = adbCmds(n0).length;
+      setFleet({});
+      const rU = await fleet(['setup', '--no-fix'], env(PW), 60000, '').done;
+      ok(r.code === 1 && /says this is not its password \(checked from this computer\): no headset was touched/.test(r.out) && /No headset was set up\./.test(r.out) && nW === 0 &&
+        /FLEET_RELAY_PASSWORD is set but not used: --relay-password gives it to each headset on the cable\./.test(rU.out) && /No headset was set up\./.test(rU.out) && !/takes this password/.test(rU.out),
+        'setup --relay-password with a wrong word: stopped before any headset (adb never asked); setup without the switch: FLEET_RELAY_PASSWORD said and left unused', r.out + '\n' + rU.out);
+      // the console's Relay password (fleet console, SPEC 42.11): typed in its own dialog (a password field, emptied as it closes),
+      // posted to the console's own server under its cookie and Origin rules, checked once from this computer, given one headset
+      // after another; What was done and the state say outcomes only; FLEET_RELAY_PASSWORD never taken by the console
+      await fleet(['password', 'q3a', 'q3b', 'q2a', '--site', HSITE, '--relay', PWB, '--forget', '--yes'], env(null), 90000).done;
+      X.named();
+      await fpages.q2b.goto(X.FSITE + '#s=PWQ&needpw');
+      const cc = fleet(['console', '--every', '2', '--site', HSITE, '--relay', PWB], env(PW), 400000, null);
+      for (let i = 0; i < 100 && !/Console: http:\/\/127\.0\.0\.1:\d+\/c\/[0-9a-f]{48}\//.test(cc.so) && cc.code == null; i++) await sleep(200);
+      const cm = /Console: (http:\/\/127\.0\.0\.1:(\d+))\/c\/([0-9a-f]{48})\//.exec(cc.so);
+      const cxp = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+      try {
+        const pg = await cxp.newPage(), errs = [], posts = [];
+        pg.on('pageerror', (e) => errs.push(e.message));
+        pg.on('request', (q) => { if (q.method() === 'POST') posts.push(q.url() + ' ' + (q.postData() || '').length); });
+        await pg.goto(cm[1] + '/c/' + cm[3] + '/');
+        await pg.waitForFunction(() => document.querySelectorAll('#rows tr').length === 4 && [...document.querySelectorAll('#rows td.bat')].every((td) => td.textContent.trim()), null, { timeout: 30000 });
+        const stateOf = () => pg.evaluate(() => fetch('api/state', { cache: 'no-store' }).then((r) => r.text()));
+        const entry = async (k, ms = 60000) => { for (let t = Date.now(); Date.now() - t < ms;) { const S = JSON.parse(await stateOf()); const e = S.log.find((x) => x.what === 'Relay password' && x.id > k && x.done); if (e) return e; await sleep(500); } return null; };
+        const lastId = async () => { const S = JSON.parse(await stateOf()); return S.log.length ? S.log[0].id : 0; };
+        // the hint where the Shared room column says the relay waits for its password
+        await pg.waitForFunction(() => /More, Relay password gives it from here/.test((document.querySelector('#rows tr[data-name="q2b"] td.room') || {}).textContent || ''), null, { timeout: 30000 }).catch(() => {});
+        const hint = await pg.$eval('#rows tr[data-name="q2b"] td.room', (td) => [td.textContent, td.title]);
+        ok(/waits for the relay's password/.test(hint[0]) && /More, Relay password gives it from here/.test(hint[0]) && /Its relay waits for the password: More, Relay password gives it from here/.test(hint[1]),
+          'the console: where the Shared room column says the relay waits for its password, the hint where to give it from (read only)', JSON.stringify(hint));
+        // the site chosen in Open; a row's More, Relay password: the dialog's field a password field, no autocomplete; Escape empties it
+        await pg.selectOption('#preset', '\u0000typed');
+        await pg.fill('#typed', HSITE + '#s=XYZ');
+        const openMore = async (n) => { await pg.click('#rows tr[data-name="' + n + '"] details.more summary'); await pg.click('#rows tr[data-name="' + n + '"] details.more button[data-act="password"]'); await pg.waitForSelector('#ask:not([hidden])'); };
+        await openMore('q3a');
+        const fld = await pg.$eval('#askPw', (f) => [f.type, f.getAttribute('autocomplete'), !document.getElementById('askPwL').hidden, document.activeElement === f, document.getElementById('askText').textContent]);
+        await pg.fill('#askPw', PW);
+        await pg.keyboard.press('Escape');
+        const afterEsc = await pg.$eval('#askPw', (f) => f.value);
+        let k = await lastId();
+        await openMore('q3a');
+        await pg.fill('#askPw', PW);
+        const p0 = posts.length;
+        await pg.keyboard.press('Enter');
+        const afterYes = await pg.$eval('#askPw', (f) => f.value);
+        let E = await entry(k);
+        ok(fld[0] === 'password' && fld[1] === 'off' && fld[2] && fld[3] && /Type the password of the relay 127\.0\.0\.1:\d+ \(the console's --relay\)\. It is checked once from this computer first/.test(fld[4]) && /it goes to http:\/\/127\.0\.0\.1:\d+\/pwh\/ in 2D \(what it shows now/.test(fld[4]) && /Over Wi-Fi adb is not encrypted/.test(fld[4]) &&
+          afterEsc === '' && afterYes === '' && posts.length === p0 + 1 && E && !E.failed.length && E.lines.includes('q3a: relay password: kept and accepted, the page uses ' + new URL(PWB).host + ' now.') &&
+          (await kept('q3a')) === PW && at('q3a').startsWith(HSITE) && !at('q3a').includes('XYZ') && !(await kept('q3b')),
+          'the console: More, Relay password on q3a: a password field (no autocomplete), emptied by Escape and as it is sent; Enter sends it; kept and accepted on q3a alone, its page at the site\'s own path (the room in Open left out)',
+          JSON.stringify(fld) + '\n' + JSON.stringify(E));
+        // a wrong one: refused at this computer, no headset touched; refused on a headset: the rest stopped
+        await pg.check('#rows tr[data-name="q3b"] td.pick input'); await pg.check('#rows tr[data-name="q2a"] td.pick input');
+        const was = [at('q3b'), at('q2a')];
+        k = await lastId();
+        await pg.click('button[data-sel][data-act="password"]'); await pg.waitForSelector('#ask:not([hidden])');
+        const tt = await pg.textContent('#askText');
+        await pg.fill('#askPw', WRONG); await pg.click('#askYes');
+        const Ew = await entry(k);
+        PWR.pageWrong = true;
+        k = await lastId();
+        await pg.click('button[data-sel][data-act="password"]'); await pg.waitForSelector('#ask:not([hidden])');
+        await pg.fill('#askPw', PW); await pg.click('#askYes');
+        const Es = await entry(k, 90000);
+        PWR.pageWrong = false;
+        await pg.waitForFunction(() => /Relay password FAILED on q2a, q3b: relay password: WRONG/.test(document.getElementById('msg').textContent), null, { timeout: 15000 }).catch(() => {});
+        const red = await pg.textContent('#msg');
+        ok(/each page in turn/.test(tt) && /what they show now/.test(tt) && /A refusal on one stops the rest\./.test(tt) && Ew && Ew.failed.join() === 'q2a,q3b' && Ew.lines.some((l) => /says this is not its password \(checked from this computer; it is case-sensitive\): no headset was touched/.test(l)) &&
+          Es && Es.failed.join() === 'q2a,q3b' && Es.lines.some((l) => /^q2a: relay password: WRONG on this headset: the relay refused it from this headset/.test(l)) && Es.lines.includes("q3b: relay password: not given (stopped after q2a's refusal).") &&
+          at('q3b') === was[0] && !(await kept('q3b')) && !(await kept('q2a')) && /FAILED on q2a, q3b: relay password: WRONG on this headset/.test(red),
+          'the console, two ticked: a wrong word refused at this computer (no headset touched); right here but refused on q2a (the first in the table): q2a WRONG, q3b stopped (its page untouched); the red line says so',
+          tt + '\n' + JSON.stringify(Ew) + '\n' + JSON.stringify(Es) + '\n' + red);
+        // the post's rules (its cookie, Origin, JSON) as every action's; the password out of every answer, the state and the terminal
+        const S = await stateOf();
+        const bad = await Promise.all([raw(+cm[2], 'POST', '/c/api/act', { Host: '127.0.0.1:' + cm[2], 'Content-Type': 'application/json', Origin: cm[1] }, JSON.stringify({ sure: true, names: ['q3a'], what: 'password', url: HSITE, pw: PW })),
+          pg.evaluate((b) => fetch('api/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async (r) => [r.status, await r.text()]), { sure: true, names: ['q3a'], what: 'password', url: HSITE, pw: '  ' }),
+          pg.evaluate((b) => fetch('api/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async (r) => [r.status, await r.text()]), { sure: true, names: ['q3a'], what: 'password', url: HSITE, pw: PW, room: 'ABC' })]);
+        ok(bad[0].status === 404 && bad[1][0] === 400 && /Type the relay's password: nothing was given/.test(bad[1][1]) && bad[2][0] === 400 && /takes the site alone/.test(bad[2][1]) && !bad[2][1].includes(PW) &&
+          !S.includes(PW) && !S.includes(WRONG) && !cc.out.includes(PW) && !cc.out.includes(WRONG) && errs.length === 0,
+          'the console: a post without its cookie refused (404), an empty password or one with a room refused (400, never echoing it); the state, What was done and the terminal hold neither password; no page error',
+          JSON.stringify(bad) + '\n' + errs.join('\n'));
+      } finally { await cxp.close(); try { cc.ch.kill('SIGINT'); } catch {} await cc.done; }
+      // THE SECRECY PROOF: the password (and the wrong word) in no output, no adb command, no address any page was given or the
+      // relays saw, no environment of an adb the tools started, no file under this run's folders (adb.json, its holds, logs,
+      // the shim's state)
+      const outs = outputs.join('\n'), files = [];
+      const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.isFile()) files.push(f); } };
+      walk(RUN);
+      const inFiles = files.filter((f) => { const b = fs.readFileSync(f); return b.includes(PW) || b.includes(WRONG) || b.includes(encodeURIComponent(PW)); }).map((f) => path.relative(RUN, f));
+      const seen = fs.existsSync(SEEN) ? fs.readFileSync(SEEN, 'utf8') : '';
+      const addrs = urls.concat(PWR.log.map((x) => x.url), reqs);
+      ok(!outs.includes(PW) && !outs.includes(WRONG) && !adbLog().includes(PW) && !adbLog().includes(WRONG) && seen === '' && !addrs.some((u) => u.includes(PW) || u.includes(WRONG) || u.includes(encodeURIComponent(PW))) && !inFiles.length &&
+        files.some((f) => f.endsWith('adb.json')) && urls.length > 5,
+        'THE SECRECY PROOF: the relay\'s password (and the wrong one) in no stdout or stderr, no adb command line, no adb\'s environment or argument (FLEET_RELAY_PASSWORD never inherited), no address a page was given or a relay saw, no file under the run\'s folders (' + files.length + ' files)',
+        JSON.stringify({ out: outs.includes(PW), adb: adbLog().includes(PW), seen, addrs: addrs.filter((u) => u.includes(PW)).slice(0, 3), inFiles }));
+    } finally { await X.close(); }
+  }
+
   if (want('password')) {
     console.log('The password');
     const all = outputs.join('\n') + adbLog() + reqs.join('\n');
@@ -3355,6 +3784,7 @@ try {
 } finally {
   await browser.close().catch(() => {});
   wzSrv.closeAllConnections(); wzSrv.close();
+  pwSrv.closeAllConnections(); pwSrv.close();
   relay.closeAllConnections();
   await new Promise((r) => relay.close(r));
 }

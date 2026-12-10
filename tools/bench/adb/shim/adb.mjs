@@ -21,6 +21,9 @@
 //   SHIM_DEVTOOLS  the local Chromium's remote-debugging port (stands in for Quest Browser's DevTools socket)
 //   SHIM_LOG_SEC   how many seconds `logcat` streams before it ends (default 120)
 //   SHIM_SKEW_MS   the headset's clock less the computer's, in ms (default 0): logcat's times are the headset's
+//   SHIM_SECRET_SHA the sha256 (hex) of a password the test gives fleet password (EV, SPEC 42.11): each call notes in
+//                  $SHIM_DIR/secret-seen.log any environment variable or argument of its own that is it (the name or the
+//                  argument's place only, never the value), and whether FLEET_RELAY_PASSWORD is in its environment at all
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +31,13 @@ import path from 'node:path';
 const argv = process.argv.slice(2);
 const dir = process.env.SHIM_DIR || '';
 if (dir) { try { fs.appendFileSync(path.join(dir, 'adb.log'), JSON.stringify(argv) + '\n'); } catch {} }
+if (dir && process.env.SHIM_SECRET_SHA) {
+  const h = (v) => crypto.createHash('sha256').update(String(v)).digest('hex'), want = process.env.SHIM_SECRET_SHA, hits = [];
+  for (const [k, v] of Object.entries(process.env)) if (k !== 'SHIM_SECRET_SHA' && (h(v) === want || h(String(v).trim()) === want)) hits.push('env:' + k);
+  argv.forEach((v, i) => { if (h(v) === want) hits.push('arg:' + i); });
+  if (process.env.FLEET_RELAY_PASSWORD != null) hits.push('env:FLEET_RELAY_PASSWORD (set)');
+  if (hits.length) { try { fs.appendFileSync(path.join(dir, 'secret-seen.log'), JSON.stringify(hits) + '\n'); } catch {} }
+}
 let a = argv.slice();
 const target = a[0] === '-s' ? a[1] : '';
 if (a[0] === '-s') a = a.slice(2);
