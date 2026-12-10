@@ -2679,3 +2679,47 @@ file, committed at 03:36:12, and says nothing about the copy on the laptop that 
 refusal while a job runs behave as specified, and the held reopen keeps a switched-off q2c off. **Untested:** the helper's
 *open* refusal while a job runs; the held reopen on q2s or q3x; a worn headset; the page on a tablet. Copies, pictures, `after.txt` and
 `d-watch.txt` are in the scratchpad only (`/tmp/claude-0/s/311472452382/scratchpad/ho-helper/`).
+
+## 62. The helper's held page and its named refusals on the real bench headsets (plan row HO, the overview's two small fixes)
+
+One agent drove the two small fixes on the real bench headsets from about 07:52 to 08:07 UTC on 10 December 2026 (release
+networks-v361, with the relay and helper of commits `b4ec3647` and `c14a1693`), and a second agent checked every press against
+the relay's job records, the saved copies, the helper's code and the screenshots. It re-ran nothing. Where the two disagreed,
+the checked version is given (they did not, apart from a formatting slip). **q3u** (`qt3r5nuh`, the owner's) had no job and no
+post; it appears only in the full-page screenshots of the overview, which are not meant for the owner uncropped. Nothing was
+cancelled. All four pages were idle in bench mode on networks-v361 at the end.
+
+**A. The helper's fields (07:52, copy of `/api/bench`, no password in it).** All four helpers (q3x, q2s, q2c, q3u) send the care
+fields (heat, soc, therm, rssi, free, front, prox, bat, chg, vol, mute, look, blook, vlook, dev). The new field `held` was
+absent on all four, as it should be before any press.
+
+**B. The held page (q2c, `1zilbetj`).** *Bench mode off* from the overview at 07:52:36 (job `20261210-075236-k0tf`, done at
+07:52:42). At 07:53:00 the page was still listed, phase off, why *switched off from the overview*. On the first poll, 07:53:24,
+`care.held` was true (helper heard 3 s ago) and stayed true for the whole watch. The page dropped out of the relay's list between
+08:02:27 (still listed, 590 s) and 08:02:58, so about 590 to 620 s after the press, and the helper did not reopen it. At 08:04:15
+the card showed the new wording with the source *helper, 10 s ago*: *off (switched off from the overview): its helper keeps the
+bench page closed until Bench mode on is pressed*. *Bench mode on* at 08:04:45 (job `20261210-080445-vuez`, to the adb helper,
+done at 08:04:50). At 08:05:21 the page was listed again, phase idle, and `held` was gone; at 08:06:39 the card read *on, ready
+for jobs*, session AR. The exact moment `held` cleared is unknown: only the 08:05:21 poll shows it, 36 s after the press.
+
+**C. Named refusals while a job runs (q3x, `zxtw6v8v`).** A page job, whole story *hello*, job `20261210-075320-2rrx`, started
+at 07:53:20 and ran 104.4 s, done, 4 steps, no reload, none lost. During it:
+
+- Screenshot (`bench.mjs send devshot --to adb`, job `20261210-075432-4txu`): the helper failed it at once with *a job runs on
+  this headset (job 20261210-075320-2rrx): no screenshot now, try again when it has ended*. The job id is now in the words.
+- Open (job `20261210-075436-hq0f`): failed at once with *a job runs on this headset (job 20261210-075320-2rrx): bench mode is
+  not opened again now, try again when it has ended*. This closes the gap part 61 left (open while a job runs).
+- Preflight: not posted. The `bench.mjs` client refused first (*its page runs job 20261210-075320-2rrx (a measuring job:
+  preflight waits until it has ended)*), so the helper's own preflight wording was not seen.
+
+**What it says.** On the real bench headsets the hold works: q2c stayed off, with `held` true, long past the ten minutes after
+which its page left the relay's list, the card then said why, and *Bench mode on* released it within 36 s. The helper refuses a
+screenshot and an open while a job runs, naming the job, and the job is undisturbed.
+
+**Odd things seen, not faults of the fixes.** q3x showed phase *idle* in `/api/bench` while job `2rrx` ran (its job field was
+set): worth a look if the overview ever reads the phase. The first card picture (`off-card.png`) was taken 24 s after the press,
+not 1 to 2 minutes. After *Bench mode on* q2c's screen showed the stories list because the helper restarted AR.
+
+**Untested:** the hold kept across a real fleet watch restart; the helper's own preflight refusal while a job runs; the hold on
+q2s or q3x; the page on a real tablet; a worn headset. Copies, notes and pictures are in the scratchpad only
+(`/tmp/claude-0/s/311472452382/scratchpad/ho-held/`).
