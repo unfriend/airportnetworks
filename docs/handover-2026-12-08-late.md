@@ -707,3 +707,10 @@ workflow is resumed with the two readings from its cache and a builder told to f
 headset overview's questions (plan section *The headset overview (HO)*): all three slices in one step, the recommended
 answers to the rest. Started: its build (one Opus builder in `.claude/worktrees/headset-overview`, branch `headset-overview`,
 release networks-v361 after S5's v360; three reviewers, a fix round, a check).
+
+**00:40 (10 December).** Data and sources as a standard (row S5) merged from `std-data` and released as **networks-v360**
+(FORMAT networks-77 unchanged): the shared lookup `DATAK` with each number's source, `dataSpots`, the Sources tab
+(`dataRows`), groups `@data-data`, `@data`, `@data-pane`, floor 360, the starter `template-data` and `new.mjs --data`;
+`test-datak.mjs` proves the decoder against TDATA, SDATA and CDATA to the last bit; review 21 findings (two medium), all
+fixed; the architecture page written again after the fix round. Untested in a headset: next, the starter on both Quest 3s.
+The headset overview (row HO) is still building in `.claude/worktrees/headset-overview` (`wf_0d97168d-c42`).
