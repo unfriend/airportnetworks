@@ -382,6 +382,8 @@ async function fleetMain() {
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'start') {
     // (EV review: fleet-net.json's nostart[<serial>]: Quest Browser does not take the address)
     if ((N.nostart || []).includes(d.hw)) return say('Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW }\n');   // (am's own way: exit 0)
+    // (EV look, hold-lock hold-12: fleet-net.json's slowstart[<serial>]: am start answers after 6 s, so a test can stop fleet open in between)
+    if ((N.slowstart || []).includes(d.hw)) await new Promise((r) => setTimeout(r, 6000));
     // (EV look, sec-12: the address sh-unquoted as the headset's shell reads it, so ' and $ in it arrive as they are)
     const url = shUnq(String(a[a.indexOf('-d') + 1] || ''));
     await nav(url);

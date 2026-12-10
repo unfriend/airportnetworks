@@ -83,7 +83,9 @@
       bench: ['Back to the bench: ' + list + '?', 'Open the bench page on ' + list + ' and end the hold from this computer (the bench helper takes ' + them + ' back)? Whoever wears ' + them + ' loses what they see.'],
     }[what];
     const own = names.filter((n) => (rowOf(n) || {}).owner);
-    const mark = own.length ? own.join(', ') + (own.length > 1 ? " are the owner's headsets." : " is the owner's headset.") : '';
+    // (EV look, hold-lock hold-1: a bench helper from before these tools, which knows no hold set from here, said in the question)
+    const old = ['open', 'enter', 'reopen'].includes(what) && S && S.helpers && S.helpers.length ? ' ' + S.helpers.join(' ') : '';
+    const mark = (own.length ? own.join(', ') + (own.length > 1 ? " are the owner's headsets." : " is the owner's headset.") : '') + old;
     if (!(await ask(T[0], T[1], mark, WHAT[what]))) { note('Cancelled: nothing was done.'); return; }
     let r;
     try { r = await post('api/act', b); } catch { msg('Not started: the console does not answer.'); return; }
@@ -94,7 +96,8 @@
   // (Reopen per headset, as the console will do it: the bench page as such, in AR only when the row shows AR)
   function reopenWords(n) {
     const r = rowOf(n) || {}, u = r.page && /^https?:/.test(r.page.url) ? r.page.url : '';
-    const bench = /#(.*&)?bench=on\b/.test(u);
+    // (EV look, hold-lock hold-3: the bench page told by its own word, the bench phase the row reads, else by its address)
+    const bench = !!r.bench || /#(.*&)?bench=on(&|$)/.test(u);
     return n + ' ' + (!u ? 'the last address opened (no page now)' : bench ? 'the bench page again' : r.xr === 'ar' ? r.page.short + ', in AR (it is in AR now)' : r.page.short + ', not in AR (it is not seen in AR now)');
   }
   const ticked = () => (S ? S.rows.map((r) => r.name).filter((n) => sel.has(n)) : []);
@@ -143,8 +146,9 @@
   }
   const put = (td, main, sub, cls) => { td.replaceChildren(); const m = el('span', cls || '', main); td.append(m); if (sub) td.append(el('span', 'sub', sub)); };
   function render() {
-    $('banner').hidden = up;
-    $('banner').textContent = up ? '' : 'The console does not answer (stopped, or this computer asleep): the buttons are off until it answers again.';
+    const hl = up && S && S.helpers ? S.helpers : [];
+    $('banner').hidden = up && !hl.length;
+    $('banner').textContent = !up ? 'The console does not answer (stopped, or this computer asleep): the buttons are off until it answers again.' : hl.join(' ');
     for (const b of document.querySelectorAll('.btn')) if (!b.closest('#ask')) b.disabled = !up;
     if (!S) return;
     if (Date.now() - noteAt > 8000) $('state').textContent = (S.paused ? 'Reading is paused.' : 'Read every ' + S.every + ' s.') + ' Last answer ' + hms(S.now) + '.';

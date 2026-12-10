@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
-  holdsNow, checkUrl, pressWhy, benchAddr, shortUrl } from './fleet.mjs';
+  holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack } from './fleet.mjs';
 import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
@@ -60,19 +60,35 @@ const answers = (port) => new Promise((res) => {
   const s = net.connect(port, '127.0.0.1'), t = setTimeout(() => { s.destroy(); res(false); }, 1500);
   s.on('connect', () => { clearTimeout(t); s.end(); res(true); }); s.on('error', () => { clearTimeout(t); res(false); });
 });
-// (taken with wx; another console's lock stands while its pid lives and its port answers, so a pid used again by another program
-// does not keep it; the token is never written there)
+// (another console's lock stands while its pid lives and its port answers, so a pid used again by another program does not keep
+// it; the token is never written there. EV look, hold-lock hold-11 and console-lockdown sec-9: the lock is written whole to a
+// file of this process's own and linked into place, so it is never seen empty; one that does not read is a console writing it,
+// waited for up to 2 s, then stale; a stale one is renamed aside, a rename only one console wins, and put back when the one put aside is not the one
+// judged stale)
 async function lockTake(port) {
-  const f = LOCK();
+  const f = LOCK(), mine = JSON.stringify({ pid: process.pid, port, at: new Date().toISOString() });
   fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
-  for (let i = 0; i < 3; i++) {
-    try { fs.writeFileSync(f, JSON.stringify({ pid: process.pid, port, at: new Date().toISOString() }), { flag: 'wx', mode: 0o600 }); return; } catch (e) { if (e.code !== 'EEXIST') throw e; }
-    let o = null;
-    try { o = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+  for (let i = 0; i < 12; i++) {
+    const tmp = f + '.new-' + process.pid;
+    let took = false;
+    try { fs.writeFileSync(tmp, mine, { mode: 0o600 }); fs.linkSync(tmp, f); took = true; }
+    catch (e) { if (e.code !== 'EEXIST') { try { fs.rmSync(tmp, { force: true }); } catch {} throw e; } }
+    try { fs.rmSync(tmp, { force: true }); } catch {}
+    if (took) return;
+    let was = null, o = null, st = null;
+    try { st = fs.statSync(f); was = fs.readFileSync(f, 'utf8'); o = JSON.parse(was); } catch {}
+    if (!st) continue;   // (let go meanwhile: tried again at once)
+    if (!o && Date.now() - st.mtimeMs < 2000) { await sleep(150); continue; }   // (being written: an older console's own way)
     if (o && o.pid !== process.pid && alive(o.pid) && o.port && await answers(o.port)) {
       throw new Fail('A console already runs on port ' + o.port + ' (pid ' + o.pid + (o.at ? ', since ' + new Date(o.at).toTimeString().slice(0, 5) : '') + '): use its window, or stop it with Ctrl+C there.');
     }
-    try { fs.unlinkSync(f); } catch {}   // (a console that ended without removing it)
+    // (a console that ended without removing it)
+    const aside = f + '.old-' + process.pid;
+    try { fs.renameSync(f, aside); } catch { continue; }
+    let now = null;
+    try { now = fs.readFileSync(aside, 'utf8'); } catch {}
+    if (now !== was) { try { fs.linkSync(aside, f); } catch {} }
+    try { fs.rmSync(aside, { force: true }); } catch {}
   }
   throw new Fail('The console lock ' + f + ' could not be taken.');
 }
@@ -106,10 +122,11 @@ function presetSave(name, url) {
 const H = new Map();
 let paused = false, stopped = false, seq = 0;
 const log = [];
-const appUrl = (u) => { try { const o = new URL(u).origin; return BUILT_IN.concat([{ url: F.site }]).some((p) => new URL(p.url).origin === o); } catch { return false; } };
+// (this app's page: the event site, the test site, --site or --bench-site, fleet.mjs's ourApp; its line-up read there alone)
+const appUrl = (u) => ourApp(u);
 function hOf(name) {
   let h = H.get(name);
-  if (!h) { h = { name, d: null, why: 'not looked for yet', looked: 0, fw: fwdScope(), cdp: null, cdpId: '', tabIds: '', tabId: '', page: null, pageWhy: '', xr: '', xrHidden: false, late: null, lu: null, bat: null, awake: '', care: null, careAt: 0, frontAt: 0, shot: null, busy: null, seen: 0 }; H.set(name, h); }
+  if (!h) { h = { name, d: null, why: 'not looked for yet', looked: 0, fw: fwdScope(), cdp: null, cdpId: '', tabIds: '', tabId: '', page: null, pageWhy: '', xr: '', xrHidden: false, late: null, lu: null, bat: null, awake: '', care: null, careAt: 0, frontAt: 0, shot: null, busy: null, seen: 0, press: null }; H.set(name, h); }
   return h;
 }
 function closeCdp(h) { if (h.cdp) { try { h.cdp.close(); } catch {} } h.cdp = null; h.cdpId = ''; }
@@ -192,27 +209,42 @@ function rowOf(h, fl, holds) {
     battery: on && h.bat && h.bat.level != null ? { level: h.bat.level, charging: !!h.bat.charging, at: h.bat.at } : null, awake: on ? h.awake : '',
     front: !f ? '' : !f.front ? 'the shell' : f.front === 'com.oculus.browser' ? 'Quest Browser' : f.front,
     page: on ? h.page : null, pageWhy: on ? h.pageWhy : '', xr: on && h.page ? h.xr : '', xrHidden: on && h.page && h.xr === 'ar' ? h.xrHidden : false, xrSince: on && h.page && h.xr === '?' && h.late ? h.late : 0,
-    room: x && x.code ? w.room : '', lined: x && x.code ? w.lined : '',
+    room: x && x.code ? w.room : '', lined: x && x.code ? w.lined : '', bench: x && x.bench ? x.bench : '',
     heat: top != null ? Math.round(top) + ' C' + (c.heat.status != null ? ', thermal ' + c.heat.status : '') : '', hot: heatHot(c.heat),
     held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WHAT[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
 }
 function state() {
-  let fl = {}, holds = {};
-  try { fl = fleetCfg(); holds = holdsNow(fl); } catch {}
+  const fl = fleetCfgSafe();
+  let holds = {};
+  try { holds = holdsNow(fl); } catch {}
   for (const n of Object.keys(fl)) hOf(n);
-  return { now: Date.now(), site: F.site, presets: presetsAll(), last: cRead().last, every: F.every, paused,
+  return { now: Date.now(), site: F.site, presets: presetsAll(), last: cRead().last, every: F.every, paused, helpers: HELPERS.lines,
     rows: [...H.values()].filter((h) => fl[h.name]).map((h) => rowOf(h, fl, holds)),
     log: log.map((e) => ({ id: e.id, at: e.at, by: e.by, names: e.names, what: WHAT[e.what], lines: e.lines, done: e.done || 0, failed: e.failed || [] })) };
 }
 
 // ---------- actions ----------
-// the bench page's address (the site's, its # naming bench=on): a reopen of it is the bench page again, held by no one
-const isBench = (u) => { try { const x = new URL(u), s = new URL(F.site); return x.origin === s.origin && x.pathname === s.pathname && /(^|[#&])bench=on\b/.test(x.hash); } catch { return false; } };
-// what Reopen does on a headset now: { url, ar, bench, why } (EV review: in AR only when it was seen in AR, the bench page as
-// the bench page; the page's confirmation says the same per headset, from the row it shows)
+// an address's origin and path (a page's # changes as it runs)
+const pathOf = (u) => { try { const x = new URL(u); return x.origin + x.pathname; } catch { return ''; } };
+// what Reopen does on a headset now: { url, ar, bench, press } (EV review: in AR only when it was seen in AR, the bench page as
+// the bench page; the page's confirmation says the same per headset, from the row it shows). The bench page is told by its own
+// word, the line-up's bench phase (EV look, hold-lock hold-3: the app rewrites its # as it runs, so a live bench page's address
+// almost never says bench=on), else by its address; it is reopened at the bench address, held by no one
 export function reopenOf(h) {
   const u = h.page && /^https?:/.test(h.page.url) ? h.page.url : cRead().last || F.site;
-  return { url: u, ar: h.xr === 'ar', bench: isBench(u) };
+  const bench = !!(h.lu && h.lu.bench && ourApp(u)) || isBenchAddr(u);
+  return { url: bench ? benchAddr(F.benchSite) : u, ar: !bench && h.xr === 'ar', bench, press: !bench && h.press && h.press.at === pathOf(u) ? h.press.text : null };
+}
+// (EV look, hold-lock hold-1 and owners-day ow-10: a bench helper started before these tools were updated knows no hold set
+// from here, and may open its bench page over a page opened from the console: looked for at the start and every minute, each
+// said once in the terminal, and shown in the page's banner and in each Open's question; a process list that cannot be read
+// said so)
+const HELPERS = { lines: [], said: new Set(), at: 0 };
+async function helpersLook() {
+  const o = await oldHelpers().catch(() => ({ list: null, old: [] }));
+  HELPERS.lines = !o.list ? [PROCS_LINE] : o.old.map(OLD_LINE);
+  HELPERS.at = Date.now();
+  for (const l of HELPERS.lines) if (!HELPERS.said.has(l)) { HELPERS.said.add(l); warn(l); }
 }
 // one headset's action, its lines into the log entry; true when it did what was asked (EV review: the log says failed, not
 // done, when one did not). o: the post's fields
@@ -228,14 +260,16 @@ async function doOne(h, b, e) {
   const it = { name: n, rec: fleetCfg()[n], d: h.d }, fw = fwdScope();
   const o = { fw, site: F.site, say: (m) => line(n + ': ' + m), warn: (m) => line(n + ': ' + m), awake: true };
   try {
-    if (b.what === 'open') return !(await openOn(it, Object.assign(o, { url: b.url, ar: !!b.ar, press: b.press || null, fresh: !!b.fresh }))).code;
-    if (b.what === 'enter') return !(await openOn(it, Object.assign(o, { stay: true, ar: true, press: b.press || null }))).code;
-    if (b.what === 'bench') return !(await openOn(it, Object.assign(o, { url: benchAddr(F.site), bench: true }))).code;
+    // (EV look, owners-day ow-3: the button named in Press, kept for this page's address, so a Reopen in AR presses it again)
+    const kept = (row) => { if (!row.code && b.press && row.pressed) h.press = { at: pathOf(row.url), text: b.press }; return !row.code; };
+    if (b.what === 'open') return kept(await openOn(it, Object.assign(o, { url: b.url, ar: !!b.ar, press: b.press || null, fresh: !!b.fresh })));
+    if (b.what === 'enter') return kept(await openOn(it, Object.assign(o, { stay: true, ar: true, press: b.press || null })));
+    if (b.what === 'bench') return !(await openOn(it, Object.assign(o, { url: benchAddr(F.benchSite), bench: true }))).code;
     if (b.what === 'reopen') {
       const ro = reopenOf(h);
       try { checkUrl(ro.url); } catch (x) { line(n + ': not reopened: ' + x.message); return false; }
-      line(n + ': reopened ' + (ro.bench ? 'as the bench page' : ro.ar ? 'in AR (it was in AR)' : 'in 2D (it was not seen in AR)') + '.');
-      return !(await openOn(it, Object.assign(o, { url: ro.url, ar: ro.ar, bench: ro.bench, fresh: true, force: true }))).code;
+      line(n + ': reopened ' + (ro.bench ? 'as the bench page' : ro.ar ? 'in AR (it was in AR)' + (ro.press ? ', pressing "' + ro.press + '" as its last open did' : '') : 'in 2D (it was not seen in AR)') + '.');
+      return !(await openOn(it, Object.assign(o, { url: ro.url, ar: ro.ar, bench: ro.bench, press: ro.press, fresh: true, force: true }))).code;
     }
     if (b.what === 'shot') {
       const s = await devshot(runOf(h.d)).catch((x) => ({ err: x.message }));
@@ -364,6 +398,7 @@ export async function runConsole() {
   process.on('SIGINT', async () => {
     stopped = true;
     say('Stopping: the reading ends, each DevTools connection and forward closed, the lock removed (mirror windows stay open).');
+    holdsInFlightBack(say);   // (EV look, hold-lock hold-12: an open stopped before its page opened leaves no hold)
     for (const h of H.values()) { closeCdp(h); await h.fw.end().catch(() => {}); }
     srv.close();
     process.exit(130);
@@ -388,6 +423,11 @@ export async function runConsole() {
   };
   start();
   const t = setInterval(start, 30000); t.unref();
+  helpersLook();
+  const th = setInterval(() => { helpersLook(); }, 60000); th.unref();
   return new Promise(() => {});   // (until Ctrl+C)
 }
-const fleetCfgSafe = () => { try { return fleetCfg(); } catch { return {}; } };
+// (EV look, hold-lock hold-10: adb.json caught half written, or locked, keeps the last good names, so no headset's row, reading
+// or action is dropped for a read that failed)
+let FL_GOOD = null;
+const fleetCfgSafe = () => { try { FL_GOOD = fleetCfg(); } catch {} return FL_GOOD || {}; };

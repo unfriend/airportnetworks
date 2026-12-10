@@ -100,24 +100,38 @@ document.querySelector('#benchEnter').addEventListener('click', (e) => {
 // ---------- the stand-in room page of four headsets (fleet, L3) ----------
 // Each headset's page knows which it is by window.__dev (an init script of its own Playwright page); its HOST as shared.js
 // gives it: collab's code, status, name, guide() and staff(), room's realignNow(), bench's state(), the release, the session.
-// #s=ABC in the address: in that room; &inar: in AR from the start; else #btnAR starts the session on a trusted press; &busy:
-// its bench page runs a job (EV: fleet open leaves it alone unless --force).
+// HOST is a const at the top of its script, as index.html declares it (no property of window: EV look, the owner's check of 10
+// December). #s=ABC in the address: in that room; &inar: in AR from the start; else #btnAR starts the session on a trusted
+// press; &busy: its bench page runs a job (EV: fleet open leaves it alone unless --force); &nobtn: #btnAR hidden (the browser
+// has not said it offers AR); &oldrel: bench=off not read (an older release). Bench mode as the app keeps it (bench.js, index.html): #bench=on stores benchOn for 12 hours,
+// #bench=off turns it off at this load and leaves a kept one as it is (set(false) of a page that was not on), no bench word
+// takes the kept one; on, #benchBar is drawn over the top of the page, #btnAR under it. The four pages share one storage, as
+// tabs of one browser: a check puts one page at a time in bench mode. window.__addr: the address this load was opened with
 const FPAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fleet stand-in</title>
 <body style="margin:0;background:#231">
 <button id="btnAR" style="position:fixed;left:100px;top:120px;width:200px;height:80px">Enter AR</button>
 <script>
-const dev = window.__dev || '', h = location.hash;
+const dev = window.__dev || '', h = location.hash, hp = new URLSearchParams(h.slice(1));
+window.__addr = location.href;
 const D = ({ q3a: { hs: 'fq3a0001', who: 'Glitch', st: 'open', k: 'ok', h: 'shared', ck: 'a', c: 2, cm: 3, text: 'Lined up with the shared space' },
   q3b: { hs: 'fq3b0002', who: 'Nova', st: 'open', k: 'ok', h: 'marks', ck: 'e', cm: 1, text: 'Lined up on your own spots' },
   q2a: { hs: 'fq2a0003', who: 'Cipher', st: 'open', k: 'wait', h: 'shared', ck: '', text: 'Lining up: look at the floor' },
   q2b: { hs: 'fq2b0004', who: 'Pixel', st: 'connecting', k: 'ok', h: 'shared', ck: 'b', c: 4, cm: 5, text: 'Lined up with the shared space' } })[dev] || { hs: 'nonedev0' };
-const code = (h.match(/[#&]s=([A-Za-z]{3})/) || [])[1] || '', inar = /[#&]inar\\b/.test(h);
-const H = window.HOST = { shell: { n: 334 }, curKey: 'tutorial', session: inar ? {} : null, mode: inar ? 'immersive-ar' : '' };
+const busy = /[#&]busy\\b/.test(h);
+let kept = null; try { kept = JSON.parse(localStorage.getItem('benchOn') || 'null'); } catch (e) {}
+let bon = hp.has('bench') && !/[#&]oldrel\\b/.test(h) ? hp.get('bench') !== 'off' : !!(kept && +kept.until > Date.now());
+if (hp.has('bench') && bon) localStorage.setItem('benchOn', JSON.stringify({ until: Date.now() + 12 * 3600e3 }));
+if (busy) bon = true;
+const code = bon ? '' : (h.match(/[#&]s=([A-Za-z]{3})/) || [])[1] || '', inar = /[#&]inar\\b/.test(h);
+const HOST = { shell: { n: 334 }, curKey: 'tutorial', session: inar ? {} : null, mode: inar ? 'immersive-ar' : '' };
+const H = HOST;
 window.__realigned = 0; window.__press = null;
-H.bench = { state: () => ({ on: true, phase: /[#&]busy\\b/.test(h) ? 'busy' : 'idle', why: '', hs: D.hs, xr: H.session ? 'ar' : '', want: 'ar', job: null, press: { n: 0, trusted: false, at: 0, err: '' }, rel: 'networks-v334', url: location.href, now: Date.now() }) };
+H.bench = { state: () => ({ on: bon, phase: busy ? 'busy' : bon ? 'idle' : 'off', why: '', hs: D.hs, xr: H.session ? 'ar' : '', want: 'ar', job: null, press: { n: 0, trusted: false, at: 0, err: '' }, rel: 'networks-v334', url: location.href, now: Date.now() }) };
 if (code) H.collab = { code, status: D.st, name: D.who, via: 'relay', guide: () => ({ status: { k: D.k, h: D.h, w: '', c: D.c == null ? null : D.c, text: D.text }, lined: [] }),
   staff: () => ({ lu: Object.assign({ k: D.k, h: D.h, ck: D.ck }, D.c == null ? {} : { c: D.c }, D.cm == null ? {} : { cm: D.cm }) }) };
 H.room = { state: code ? 'joined' : 'off', aligned: D.k === 'ok', src: D.h || '', realignNow() { window.__realigned++; D.k = 'wait'; D.text = 'Re-aligning: look at the floor'; } };
+if (/[#&]nobtn\\b/.test(h)) document.querySelector('#btnAR').hidden = true;
+if (bon) { const bar = document.createElement('div'); bar.id = 'benchBar'; bar.style.cssText = 'position:fixed;left:0;right:0;top:0;height:240px;z-index:60;background:#4a2a00;color:#ffe2b0'; bar.innerHTML = '<span>Bench mode is on (' + D.hs + '): the cloud may run tests here.</span>'; document.body.append(bar); }
 document.querySelector('#btnAR').addEventListener('click', (e) => { window.__press = { trusted: e.isTrusted }; if (e.isTrusted) { H.session = {}; H.mode = 'immersive-ar'; } });
 </script>`;
 
@@ -328,7 +342,7 @@ async function fleetFix() {
   const fenv = { SHIM_DEVICES: 'fleet', SHIM_DEVTOOLS_MAP: JSON.stringify(MAP) };
   // (input: text written to its stdin, then closed; or [[ms, text], ...] each written at its time, [ms, null] closing it; else stdin ignored)
   const fleet = (args, env = {}, ms = 90000, input = null) => {
-    const ch = spawn(process.execPath, [HELPER, 'fleet'].concat(args, ['--adb', ADB, '--site', FSITE]), {
+    const ch = spawn(process.execPath, [HELPER, 'fleet'].concat(args, ['--adb', ADB, '--site', FSITE, '--bench-site', FSITE]), {
       env: Object.assign({}, process.env, CENV, { NOTES_TOKEN: TOKEN, NOTES_RELAY: '', SHIM_DIR: RUN, SHIM_LOG_SEC: '120' }, fenv, env), stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
     const run = { ch, out: '', so: '', code: null };
     ch.stdout.on('data', (d) => { run.out += d; run.so += d; });
@@ -1138,6 +1152,33 @@ try {
       page.url() + '\n' + adbCmds(nA3).filter((l) => /am /.test(l)).join('\n') + '\n' + w.out.slice(-400));
     w.ch.kill('SIGINT'); await w.done;
     dropHold();
+    // (EV look, hold-lock hold-4) a helper without --name, its headset named q3o in the fleet: an open job ends the laptop's hold
+    // under both keys, the name's too
+    { const c = cfgNow(); c.fleet = { q3o: { addr: '192.168.1.31:5555', serial: HK.slice(3), model: 'Quest 3', how: 'tcpip', at: '2026-12-08T10:00:00.000Z' } }; writeCfgT(c); }
+    putLaptop();
+    t0 = await ctx.newPage(); await t0.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
+    w = helper(['watch', '--site', site('ok'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 150000);
+    await until(() => /A page was opened from this computer/.test(w.out), 20000);
+    const oj2 = await api('/api/bench/jobs', { v: 1, label: 'open, unnamed', to: 'adb', hs: HS, steps: [{ cmd: 'open' }] });
+    ok(await until(() => jobs.get(oj2.id).state === 'done', 30000) && !heldNow()[NK] && !heldNow()[HK],
+      'a helper without --name: an open job ends the laptop\'s hold under the serial number\'s key and the fleet name\'s (hold-lock hold-4)', JSON.stringify(heldNow()) + '\n' + w.out.slice(-400));
+    w.ch.kill('SIGINT'); await w.done;
+    await t0.close();
+    for (const p of ctx.pages()) if (p !== page) await p.close();
+    // (hold-lock hold-10) adb.json that does not read at the helper's start: the hold unknown, no bench page opened at the start
+    await page.goto('about:blank');
+    const goodC = fs.readFileSync(CFG, 'utf8');
+    fs.writeFileSync(CFG, '{');
+    const nA4 = adbLog().length;
+    w = helper(['watch', '--site', site('ok'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 150000);
+    await until(() => /whether a hold stands is not known, so no bench page is opened at the start/.test(w.out), 20000);
+    await sleep(4000);
+    const noOpen = !adbCmds(nA4).some((l) => /am start/.test(l));
+    w.ch.kill('SIGINT'); await w.done;
+    fs.writeFileSync(CFG, goodC);
+    ok(noOpen && /could not be read \(not JSON\): whether a hold stands is not known, so no bench page is opened at the start/.test(w.out),
+      'adb.json that does not read at the helper\'s start (read again after 200 ms): the hold unknown, said, no bench page opened at the start (hold-lock hold-10)', w.out.slice(-500));
+    { const c = cfgNow(); delete c.fleet; writeCfgT(c); }
     { const c = cfgNow(); if (!cfgWas && !Object.keys(c).length) fs.rmSync(CFG, { force: true }); }
     await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
   }
@@ -2243,9 +2284,9 @@ try {
       n0 = adbLog().length;
       r = await fleet(['reopen', 'q3b', FSITE + '#s=XYZ']).done;
       L = adbCmds(n0);
-      const iK = L.indexOf('-s 192.168.1.32:5555 shell am force-stop com.oculus.browser'), iS = L.indexOf("-s 192.168.1.32:5555 shell am start -a android.intent.action.VIEW -d '" + FSITE + "#s=XYZ' com.oculus.browser");
+      const iK = L.indexOf('-s 192.168.1.32:5555 shell am force-stop com.oculus.browser'), iS = L.indexOf("-s 192.168.1.32:5555 shell am start -a android.intent.action.VIEW -d '" + FSITE + "#s=XYZ&bench=off' com.oculus.browser");
       const pr = await fpages.q3b.evaluate(() => window.__press);
-      ok(r.code === 0 && iK >= 0 && iS > iK && pr && pr.trusted === true && fpages.q3b.url() === FSITE + '#s=XYZ' && /the wearer loses AR and the shared space for 10 to 30 s/.test(r.out) &&
+      ok(r.code === 0 && iK >= 0 && iS > iK && pr && pr.trusted === true && fpages.q3b.url() === FSITE + '#s=XYZ&bench=off' && /the wearer loses AR and the shared space for 10 to 30 s/.test(r.out) &&
         /q3b: Quest Browser force-stopped\./.test(r.out) && /q3b: opened 127\.0\.0\.1:\d+\/fl\/ in Quest Browser\./.test(r.out) && /q3b: the page is up \(room XYZ, networks-v334\)\./.test(r.out) &&
         /q3b: pressed Enter AR \(btnAR, a real input event\)\./.test(r.out) && /q3b: in AR, room XYZ \(connected\)\./.test(r.out) && !L.some((l) => /^-s 192\.168\.1\.(31|33|34)/.test(l) && /am (force-stop|start)/.test(l)),
         'reopen: Quest Browser force-stopped, the link opened (in single quotes), Enter AR pressed with a real input event, each step said; no other headset touched', r.out + '\n' + L.join('\n'));
@@ -2345,16 +2386,35 @@ try {
       setFleet({});
       r = await fleet(['open', FSITE + '#s=XYZ', 'q3a', '--ar']).done;
       ok(r.code === 0 && /q3a: the page is up \(room XYZ, networks-v334\)\./.test(r.out) && /q3a: pressed Enter AR \(btnAR, a real input event\)\./.test(r.out) && /q3a: in AR, room XYZ \(connected\)\. It lines up by itself/.test(r.out) &&
-        fpages.q3a.url() === FSITE + '#s=XYZ' && ['q3b', 'q2a', 'q2b'].every((n) => fpages[n].url() === WZ + '?xr=ok&t=1'), 'this app\'s room link on one headset: its Enter AR pressed, in AR in room XYZ; the others untouched', r.out);
+        fpages.q3a.url() === FSITE + '#s=XYZ&bench=off' && ['q3b', 'q2a', 'q2b'].every((n) => fpages[n].url() === WZ + '?xr=ok&t=1'), 'this app\'s room link on one headset: its Enter AR pressed, in AR in room XYZ, bench=off said in its address; the others untouched', r.out);
       // an address that differs only after the #: a reload follows (the app reads its # only when it loads)
       r = await fleet(['open', FSITE + '#s=QRS', 'q3a']).done;
-      const nav = await fpages.q3a.evaluate(() => ({ type: performance.getEntriesByType('navigation')[0].type, code: window.HOST && window.HOST.collab && window.HOST.collab.code }));
-      ok(r.code === 0 && nav.type === 'reload' && nav.code === 'QRS' && /q3a: the page is up \(room QRS, networks-v334\)\./.test(r.out), 'an address that differs only after the #: reloaded, so the app reads it (room QRS)', r.out + JSON.stringify(nav));
+      const nav = await fpages.q3a.evaluate(() => ({ type: performance.getEntriesByType('navigation')[0].type, code: HOST.collab && HOST.collab.code, win: typeof window.HOST }));
+      ok(r.code === 0 && nav.type === 'reload' && nav.code === 'QRS' && nav.win === 'undefined' && /q3a: the page is up \(room QRS, networks-v334\)\./.test(r.out), 'an address that differs only after the #: reloaded, so the app reads it (room QRS); its HOST read as the app declares it, no property of window', r.out + JSON.stringify(nav));
       // --fresh: Quest Browser force-stopped, then am start with the address in single quotes
       n0 = adbLog().length;
       r = await fleet(['open', FSITE + '#s=XYZ', 'q3b', '--fresh']).done; L = adbCmds(n0);
-      const iK = L.indexOf('-s 192.168.1.32:5555 shell am force-stop com.oculus.browser'), iS = L.indexOf("-s 192.168.1.32:5555 shell am start -a android.intent.action.VIEW -d '" + FSITE + "#s=XYZ' com.oculus.browser");
+      const iK = L.indexOf('-s 192.168.1.32:5555 shell am force-stop com.oculus.browser'), iS = L.indexOf("-s 192.168.1.32:5555 shell am start -a android.intent.action.VIEW -d '" + FSITE + "#s=XYZ&bench=off' com.oculus.browser");
       ok(r.code === 0 && iK >= 0 && iS > iK && /q3b: Quest Browser force-stopped\./.test(r.out) && /\| q3b \| fresh \|/.test(r.out), '--fresh: force-stopped, then am start in single quotes', r.out + '\n' + L.join('\n'));
+      // (EV, the owner's check of 10 December: the test site on a headset in bench mode, kept from the bench) bench mode off at
+      // this load (bench=off in the address), the kept one forgotten, Enter AR pressed with no bench bar over it; a reload keeps it
+      // off; a page that does not take bench=off (an older release): the bench bar named, nothing pressed; the bench page puts it back
+      await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#dev=on&bench=on'); await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#s=ABC');
+      const bb0 = await fpages.q3b.evaluate(() => ({ on: HOST.bench.state().on, bar: !!document.getElementById('benchBar') }));
+      r = await fleet(['open', FSITE, 'q3b', '--ar']).done;
+      const bb1 = await fpages.q3b.evaluate(() => ({ on: HOST.bench.state().on, bar: !!document.getElementById('benchBar'), kept: localStorage.getItem('benchOn'), press: window.__press, xr: !!HOST.session, addr: window.__addr }));
+      await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#s=ABC');
+      const bb2 = await fpages.q3b.evaluate(() => ({ on: HOST.bench.state().on, bar: !!document.getElementById('benchBar'), code: HOST.collab && HOST.collab.code }));
+      ok(bb0.on && bb0.bar && r.code === 0 && bb1.addr === FSITE + '#bench=off' && /q3b: bench mode was kept on this headset for this site \(from the bench\): off at this load and forgotten, so a reload keeps it off \(Bench page puts it back\)\./.test(r.out) &&
+        /q3b: pressed Enter AR \(btnAR, a real input event\)\./.test(r.out) && !bb1.on && !bb1.bar && bb1.kept === null && bb1.press && bb1.press.trusted && bb1.xr && !bb2.on && !bb2.bar && bb2.code === 'ABC',
+        'the test site on a headset in bench mode (the owner\'s check of 10 December): bench=off in its address, the kept bench mode forgotten, Enter AR pressed with no bench bar; a reload stays off and joins its room', r.out.slice(-900) + '\n' + JSON.stringify([bb0, bb1, bb2]));
+      await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#dev=on&bench=on'); await fpages.q3b.goto('about:blank');
+      r = await fleet(['open', FSITE + '#oldrel', 'q3b', '--ar']).done;
+      const rh2 = await fleet(['open', FSITE + '#nobtn', 'q2b', '--ar']).done;
+      ok(r.code === 4 && /q3b: the page is in bench mode still \(it did not take bench=off: an older release\?\)/.test(r.out) && /q3b: Enter AR is under the bench bar: the page is in bench mode \(kept on this headset from the bench\): nothing pressed\. Open the app again from this computer/.test(r.out) &&
+        !(await fpages.q3b.evaluate(() => window.__press)) && rh2.code === 4 && /q2b: no Enter AR to press: its Enter AR is still hidden: the shell shows it only once the headset's browser says it offers AR here/.test(rh2.out),
+        'a page that does not take bench=off: still in bench mode said, the bench bar over Enter AR named, nothing pressed; a hidden Enter AR said as such (the second try\'s "no button")', r.out.slice(-700) + '\n' + rh2.out.slice(-500));
+      await fpages.q3b.goto(FSITE + '#bench=off'); await fpages.q3b.evaluate(() => localStorage.removeItem('benchOn'));
       // the buttons: none (exit 4, nothing pressed); a decoy link and Learn about AR never pressed; --press names another; one absent
       const [rn, rd, rp, ra] = await Promise.all([fleet(['open', WZ + '?none=1', 'q3a', '--ar']).done, fleet(['open', WZ + '?decoy=1', 'q3b', '--ar']).done,
         fleet(['open', WZ + '?btn2=Mixed%20reality%20view', 'q2a', '--press', 'Mixed reality view']).done, fleet(['open', WZ + '?btn2=Mixed%20reality%20view&a=2', 'q2b', '--press', 'Nothing here']).done]);
@@ -2421,12 +2481,13 @@ try {
       try { J = JSON.parse(r.so); } catch {}
       const [ta, tb] = await Promise.all(['q3a', 'q3b'].map((n) => fpages[n].evaluate(() => performance.timeOrigin)));
       ok(r.code === 0 && Array.isArray(J) && J.map((x) => x.name + ' ' + x.opened + ' ' + x.code).join() === 'q3a in place 0,q3b in place 0' && J[0].title === 'wwiznet stand-in' && tb - ta >= 1500 &&
-        new RegExp('A bench helper started before these tools were updated runs \\(pid ' + dummy.pid + ', since \\d\\d:\\d\\d\\): it knows no hold set from this computer').test(r.out) && !/A bench helper/.test(r.so),
+        new RegExp('A bench helper that knows no hold set from this computer runs \\(pid ' + dummy.pid + ', since \\d\\d:\\d\\d, started before these tools were updated\\)').test(r.out) && !/A bench helper/.test(r.so),
         '--json: the rows alone on stdout; --stagger 2: the second 2 s after the first; a helper started before the tools changed: said (on stderr)', r.out + '\n' + (tb - ta));
       // --bench: the bench address in place, the holds gone, nothing pressed
       n0 = adbLog().length;
       r = await fleet(['open', '--bench', 'all', '--yes', '--stagger', '0']).done; L = adbCmds(n0);
-      ok(r.code === 0 && Object.keys(FL).every((n) => fpages[n].url() === FSITE + '#dev=on&bench=on' && !held(n)[0] && !held(n)[1]) && !readCfg().held && !L.some((l) => /am start/.test(l)) &&
+      const bon = await Promise.all(Object.keys(FL).map((n) => fpages[n].evaluate(() => HOST.bench.state().on)));
+      ok(r.code === 0 && bon.every(Boolean) && Object.keys(FL).every((n) => fpages[n].url() === FSITE + '#dev=on&bench=on' && !held(n)[0] && !held(n)[1]) && !readCfg().held && !L.some((l) => /am start/.test(l)) &&
         /q3a: no helper runs for it: the bench page waits for Enter \(fleet watch, or add --ar\)\./.test(r.out) && !/Held from this computer/.test(r.out),
         'open --bench all: the bench address in place on each, every hold gone from adb.json, nothing pressed, said that no helper runs', r.out + '\n' + JSON.stringify(readCfg().held));
       // (EV review) an open that fails before anything opened puts the holds back as they were: none, then an earlier one
@@ -2444,6 +2505,18 @@ try {
         rN2.code === 4 && h1 && h2[0] && h2[1] && JSON.stringify(h2[0]) === JSON.stringify(h1) && h2[0].url === wzOrigin + '/wz/' && !/Held from this computer/.test(rN2.out),
         'an open that fails before anything opened (Quest Browser does not take the address): no hold left; an earlier hold put back as it was', rN.out + '\n' + rN2.out + '\n' + JSON.stringify([h0, h1, h2]));
       await fleet(['open', '--bench', 'q3a']).done;
+      // (EV look, hold-lock hold-12) stopped with Ctrl+C between its hold and its page: the hold put back; the bench address in
+      // another order of its # words is the bench page too (no hold written)
+      setFleet({ slowstart: [FL.q3a] });
+      const hI0 = held('q3a');
+      const rI = await fleet(['open', WZ + '?t=int', 'q3a', '--fresh'], {}, 3500).done;
+      setFleet({});
+      const hI1 = held('q3a');
+      await sleep(6000);   // (the stand-in's slow am start ends meanwhile)
+      const rB = await fleet(['open', FSITE + '#bench=on&dev=on', 'q3a']).done;
+      ok(rI.code === 130 && /q3a: stopped before anything was opened: its hold put back as it was\./.test(rI.out) && !hI0[0] && !hI1[0] && !hI1[1] &&
+        rB.code === 0 && !held('q3a')[0] && !/Held from this computer/.test(rB.out) && fpages.q3a.url() === FSITE + '#dev=on&bench=on',
+        'Ctrl+C between the hold and the page: the hold put back as it was; the bench address with its # words in another order is the bench page (nothing held)', rI.out.slice(-500) + '\n' + rB.out.slice(-400) + '\n' + JSON.stringify([hI0, hI1]));
       // prox on and off
       const pon = await fleet(['prox', 'on', 'q3a']).done, pof = await fleet(['prox', 'off', 'q3a']).done, px = await fleet(['prox', 'maybe']).done;
       ok(pon.code === 0 && /q3a: held as worn \(the proximity override\): it never sleeps unworn, until a restart or fleet prox off q3a\./.test(pon.out) && pof.code === 0 && /q3a: given back \(it reads DISABLED\): it sleeps when put down/.test(pof.out) && px.code === 1 && /Usage: fleet prox on\|off/.test(px.out),
@@ -2643,9 +2716,14 @@ try {
   if (want('console')) {
     console.log('The console: who may use it, what it reads, presets, one per computer (fleet console, EV, SPEC 42.5)');
     const X = await fleetFix(), { fleet, readCfg } = X;
-    let c = null;
+    let c = null, dummy = null;
     try {
       X.named();
+      // (EV look, hold-lock hold-11: a lock left empty by a console that died while writing it, 30 s ago: taken; hold-1: a bench
+      // helper from before these tools, started by fleet watch without --holds: said in the terminal and the page's banner)
+      fs.writeFileSync(CONSOLE_LOCK, ''); fs.utimesSync(CONSOLE_LOCK, new Date(Date.now() - 30000), new Date(Date.now() - 30000));
+      dummy = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)', 'adb.mjs', 'watch', '--name', 'q3z'], { stdio: 'ignore' });
+      await sleep(300);
       c = await consoleStart(fleet);
       const port = c.port, H0 = { Host: '127.0.0.1:' + port };
       ok(c.port > 0 && /this computer only; the address lets whoever has it act on every headset: keep it to yourself/.test(c.out) && JSON.parse(fs.readFileSync(CONSOLE_LOCK, 'utf8')).port === port &&
@@ -2676,6 +2754,17 @@ try {
       ok(S.rows.map((r) => r.name).sort().join() === 'q2a,q2b,q3a,q3b' && q('q3a').battery.level === 87 && q('q2b').battery.level === 15 && q('q3a').page.short === new URL(X.FSITE).host + '/fl/' && q('q3a').xr === 'ar' &&
         q('q3a').room === 'ABC' && q('q3a').reached === 'wifi' && S.every === 2 && S.presets.some((p) => p.name === 'This app: event site') && S.presets.some((p) => p.url === X.FSITE),
         'the state: the four named, each with its battery, its page and this app\'s AR and room; the built-in presets and --site', JSON.stringify(S.rows.map((r) => [r.name, r.battery, r.page && r.page.short, r.xr, r.room])));
+      const oldL = new RegExp('A bench helper that knows no hold set from this computer runs \\(pid ' + dummy.pid + ',');
+      ok(JSON.parse(fs.readFileSync(CONSOLE_LOCK, 'utf8')).port === port && Array.isArray(S.helpers) && S.helpers.some((l) => oldL.test(l)) && oldL.test(c.out),
+        'a console lock left empty 30 s ago: taken; a bench helper started by fleet watch without --holds: in the terminal and in the state for the page\'s banner (hold-lock hold-1, hold-11)', JSON.stringify(S.helpers) + '\n' + c.out.slice(-600));
+      dummy.kill(); dummy = null;
+      // (hold-lock hold-10: adb.json caught half written for a few seconds: the rows stay, read on with the names last read)
+      const good = fs.readFileSync(CFG, 'utf8');
+      fs.writeFileSync(CFG, '{');
+      await sleep(4500);
+      const Sb = JSON.parse((await raw(port, 'GET', '/c/api/state', HC)).body);
+      fs.writeFileSync(CFG, good);
+      ok(Sb.rows.length === 4 && Sb.rows.every((r) => r.reached), 'adb.json that does not read for a few seconds: every row kept, still read (the names last read)', JSON.stringify(Sb.rows.map((r) => [r.name, r.reached])));
       // (EV review) a headset that drops off: none of its last readings kept, why in words without adb's own or the port; an action on it FAILED
       const pw0 = pageWhy("it does not answer at 192.168.1.34:37123 (failed to connect to '192.168.1.34:37123': No route to host): is it switched on, awake and on the same Wi-Fi as this computer?");
       const pw1 = pageWhy("192.168.1.34:37123 refused (failed to connect to '192.168.1.34:37123': Connection refused): wireless adb is off after a restart. Plug it in once and run: node tools/bench/adb/adb.mjs fleet add q2b");
@@ -2709,7 +2798,7 @@ try {
       ok(c.code === 130 && !fs.existsSync(CONSOLE_LOCK) && /Stopping: the reading ends/.test(c.out) && c.out.split(c.token).length === 2,
         'Ctrl+C: the console stops, its lock removed; the token in its start line alone', c.out.slice(-600));
       c = null;
-    } finally { if (c) { c.ch.kill('SIGINT'); await c.done; } await X.close(); }
+    } finally { if (dummy) dummy.kill(); if (c) { c.ch.kill('SIGINT'); await c.done; } await X.close(); }
   }
 
   if (want('console2')) {
@@ -2808,6 +2897,20 @@ try {
       ok(/q3a 127\.0\.0\.1:\d+\/wz\/, in AR \(it is in AR now\)/.test(askR) && /q2a 127\.0\.0\.1:\d+\/wz\/, not in AR \(it is not seen in AR now\)/.test(askR2) &&
         /q2a: reopened in 2D \(it was not seen in AR\)\./.test(reo) && /q2a: opened 127\.0\.0\.1:\d+\/wz\/ in Quest Browser\./.test(reo) && pr2 && pr2.length === 0 && fpages.q2a.url() === WZ + '?t=late',
         'Reopen: the question says per headset whether in AR (q3a in AR, q2a not); q2a reopened in 2D (Quest Browser closed and opened), nothing pressed', askR + '\n' + askR2 + '\n' + reo.slice(0, 900));
+      // (EV look, hold-lock hold-3) a bench page whose address no longer says bench=on (the app rewrites its #): told by its own
+      // bench phase, so Reopen reopens the bench page, held by no one
+      await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(X.FSITE + '#dev=on&bench=on'); await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(X.FSITE + '#tutorial');
+      await pg.waitForFunction(() => /\/fl\//.test(document.querySelector('#rows tr[data-name="q3b"] td.page').textContent) && !/runs:/.test(document.querySelector('#rows tr[data-name="q3b"]').textContent), null, { timeout: 30000 }).catch(() => {});
+      await sleep(4500);   // (the row's line-up read once more, with its bench phase)
+      await pg.click('#rows tr[data-name="q3b"] details.more summary');
+      await pg.click('#rows tr[data-name="q3b"] button[data-act="reopen"]');
+      const askR3 = await pg.textContent('#askText');
+      await pg.click('#askYes');
+      let reo3 = '';
+      for (let i = 0; i < 80; i++) { await sleep(500); reo3 = await pg.textContent('#log'); if (/q3b: reopened as the bench page/.test(reo3) && !/runs:/.test(await rowText('q3b'))) break; }
+      const h3b = (readCfg().held || {})['name:q3b'];
+      ok(/q3b the bench page again/.test(askR3) && /q3b: reopened as the bench page\./.test(reo3) && fpages.q3b.url() === X.FSITE + '#dev=on&bench=on' && !h3b,
+        'Reopen of a bench page whose address lost bench=on: told by its bench phase, the question says so, the bench address opened, no hold (hold-lock hold-3)', askR3 + '\n' + reo3.slice(0, 600) + '\n' + fpages.q3b.url() + ' ' + JSON.stringify(h3b));
       // (EV review) a headset that drops off: NOT REACHED where its page was, nothing it read before; a Screenshot on it FAILED, said in red
       X.setFleet({ down: [FL.q2b] });
       await pg.waitForFunction(() => /NOT REACHED/.test(document.querySelector('#rows tr[data-name="q2b"] td.page').textContent), null, { timeout: 30000 }).catch(() => {});

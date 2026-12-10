@@ -82,7 +82,8 @@ At an event (EV, SPEC 42):
                                seen. Held against the bench helpers (they open no bench page over it and press nothing)
                                until open --bench. Two or more headsets ask first (--yes in a script), one after another
                                (--stagger, default 2 s); a bench page running a job is left alone unless --force
-  open --bench <name ...>|all  the bench address again, the hold ended (the helper presses its Enter)
+  open --bench <name ...>|all  the bench address again (of --bench-site, the test site by default; never --site), the hold
+                               ended (the helper presses its Enter)
   prox on|off [<name ...>|all] the proximity override held (never sleeps unworn) or given back (the end of the day)
   setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix] [--port <n>]
         [--password-file <file>]   one headset after another on the cable: named (a free name suggested), the venue Wi-Fi
@@ -97,7 +98,8 @@ At an event (EV, SPEC 42):
   mirror <name> [--eye left|right|both] [--angle <deg>] [--scrcpy <path>]   one headset's eye in a window (scrcpy 4.0 or
                                newer, never controlling it; the headset spends some of its frame time on it)
 Options: --site <url> (the pages looked at; default https://stories.lab.lbi-netmed.com/; the main site at an event:
-  --site https://stories.lbi-netmed.com/), --adb <path>, --serial <s> (add), --port <n> (add and setup, default 5555;
+  --site https://stories.lbi-netmed.com/), --bench-site <url> (the bench page's site, for open --bench, the console's Bench
+  page and watch's helpers; default the test site), --adb <path>, --serial <s> (add), --port <n> (add and setup, default 5555;
   console, default any free), --connect <host:port> (add, pair), --out <dir> (shot), --json (list, lu, preflight, open,
   ready), --fix and --ssid <name> (preflight, ready), --relay <url> (preflight's table; for watch, passed on to each helper
   too); for watch, passed on to each helper: --xr ar|vr, --no-awake, --press-gap <s>, --keep-traces <dir>.
@@ -105,7 +107,7 @@ Environment: NOTES_TOKEN (the relay's password, for watch's helpers and prefligh
 Exit: 0 fine, 1 an error or usage, 3 a headset not reached (the others still served), 4 not opened, not loaded or not
 entered (open, reopen), 5 a preflight problem left (after --fix: one it cannot set), or a headset not ready (ready, setup).`;
 
-export const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', siteGiven: false, adb: 'adb', serial: '', port: 5555, portGiven: false, connect: '', out: '', json: false, fix: false, ssid: null, relay: '', pass: [],
+export const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', siteGiven: false, benchSite: 'https://stories.lab.lbi-netmed.com/', adb: 'adb', serial: '', port: 5555, portGiven: false, connect: '', out: '', json: false, fix: false, ssid: null, relay: '', pass: [],
   // (EV, SPEC 42) open, setup, ready, console, mirror
   ar: false, press: null, fresh: false, force: false, noAwake: false, bench: false, yes: false, stagger: 2, security: 'wpa2', name: '', noFix: false, pwFile: '',
   every: 10, light: false, presets: [], scrcpy: '', eye: 'left', angle: null };
@@ -117,6 +119,7 @@ function parse(argv) {
     const x = a.shift();
     if (x === '--help' || x === '-h') { console.log(USAGE); process.exit(0); }
     else if (x === '--site') { F.site = val(x); F.siteGiven = true; }
+    else if (x === '--bench-site') F.benchSite = val(x);
     else if (x === '--adb') F.adb = val(x);
     else if (x === '--serial') F.serial = val(x);
     else if (x === '--port') { F.port = +val(x); F.portGiven = true; if (!(Number.isInteger(F.port) && F.port >= 0 && F.port <= 65535)) throw new Fail('--port is a port number.'); }
@@ -149,17 +152,26 @@ function parse(argv) {
     else F.args.push(x);
   }
   F.sub = F.sub || 'list';
-  let site;
-  try { site = new URL(F.site); } catch { throw new Fail('--site is not an address: ' + F.site); }
-  if (!/^https?:$/.test(site.protocol)) throw new Fail('--site must be http or https.');
-  site.hash = ''; site.search = '';
-  F.site = site.href;
+  // (--site and --bench-site: http or https, the hash and query dropped, then checked as any address fleet open takes, so one
+  // that reaches am start inside the bench address is as safe as a typed one: EV look, console-lockdown sec-4)
+  const siteOf = (v, f) => {
+    let site;
+    try { site = new URL(v); } catch { throw new Fail(f + ' is not an address: ' + clean(v).slice(0, 200)); }
+    if (!/^https?:$/.test(site.protocol)) throw new Fail(f + ' must be http or https.');
+    site.hash = ''; site.search = '';
+    checkUrl(site.href, f);
+    return site.href;
+  };
+  F.site = siteOf(F.site, '--site');
+  F.benchSite = siteOf(F.benchSite, '--bench-site');
   if (/\.(cmd|bat)$/i.test(F.adb)) throw new Fail('--adb: give adb itself (adb.exe) or a .mjs stand-in, not a .cmd or .bat file.');
   if (F.adb !== 'adb') F.pass.push('--adb', F.adb);
   // (EV: --port is add's and setup's tcpip port, 1024 to 65535, or the console's own, any free one by default)
   if (F.sub === 'console') { if (!F.portGiven) F.port = 0; }
   else if (!(F.port >= 1024)) throw new Fail('--port is 1024 to 65535.');
-  if (F.site !== 'https://stories.lab.lbi-netmed.com/') F.pass.push('--site', F.site);
+  // (EV look, owners-day ow-1: the helpers serve the bench site, never --site, which at an event names the event site where
+  // bench mode never runs)
+  if (F.benchSite !== LAB_SITE) F.pass.push('--site', F.benchSite);
   useAdb(F.adb);
 }
 
@@ -189,7 +201,8 @@ const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '| ' + head.map((
 // ---------- the named headsets (adb.json's `fleet`, beside the one address adb.mjs keeps) ----------
 
 export function fleetOf(raw) {
-  const f = raw && raw.fleet && typeof raw.fleet === 'object' && !Array.isArray(raw.fleet) ? raw.fleet : {}, out = {};
+  // (a map without a prototype, so a name such as constructor or __proto__ is only ever a named headset: EV look, sec-5)
+  const f = raw && raw.fleet && typeof raw.fleet === 'object' && !Array.isArray(raw.fleet) ? raw.fleet : {}, out = Object.create(null);
   for (const [n, v] of Object.entries(f)) if (!nameWhy(n) && v && typeof v.addr === 'string' && typeof v.serial === 'string') out[n] = v;
   return out;
 }
@@ -221,10 +234,30 @@ export function saveHeld(it, rec) {
   if (r.bad) throw cfgBad(r.bad);
   return before;
 }
-// (EV review) the holds put back as saveHeld found them (an open that failed before anything was opened: the helpers' as before)
-export function holdBack(it, before) {
-  const r = cfgUpdate((raw) => { for (const k of heldKeys(it)) holdWrite(raw, k, before && before[k] ? before[k] : null); });
+// (EV review) the holds put back as saveHeld found them (an open that failed before anything was opened: the helpers' as before).
+// at: the time of the hold this open wrote; a key whose hold is no longer that one (a helper, the overview or another open
+// changed it meanwhile) is left as it is now (EV look, hold-lock hold-7)
+export function holdBack(it, before, at = null) {
+  const r = cfgUpdate((raw) => {
+    let n = 0;
+    for (const k of heldKeys(it)) {
+      const now = holdOf(raw, k);
+      if (at != null && !(now && now.by === 'laptop' && now.at === at)) continue;
+      holdWrite(raw, k, before && before[k] ? before[k] : null); n++;
+    }
+    if (!n) return false;
+  });
   if (r.bad) throw cfgBad(r.bad);
+}
+// (EV look, hold-lock hold-12) the opens between their hold and their page: a Ctrl+C (or the console stopped) puts back the
+// holds of those that opened nothing yet, so no hold stands over a headset nothing was opened on
+const INFLIGHT = new Map();
+export function holdsInFlightBack(say = (m) => warn(m)) {
+  for (const [row, f] of INFLIGHT) {
+    INFLIGHT.delete(row);
+    if (row.opened || !row.held) continue;
+    try { holdBack(f.it, f.before, f.at); say(row.name + ': stopped before anything was opened: its hold put back as it was.'); } catch (e) { say(row.name + ': ' + e.message); }
+  }
 }
 // each named headset's hold now (by its name's key, else its serial number's): { name: { at, hs, by, url } }
 export function holdsNow(fl) {
@@ -245,7 +278,7 @@ function namesOf(args, fl, { none = 'all' } = {}) {
     if (!args.length && none === 'refuse') throw new Fail('Say which: a name, several, or all (' + (known.join(', ') || 'none named yet') + ').');
     return known;
   }
-  const want = [...new Set(args.map((x) => x.toLowerCase()))], bad = want.filter((n) => !fl[n]);
+  const want = [...new Set(args.map((x) => x.toLowerCase()))], bad = want.filter((n) => !Object.hasOwn(fl, n));
   if (bad.length) throw new Fail('Not a named headset: ' + bad.join(', ') + '. Named: ' + (known.join(', ') || 'none yet (fleet add <name>)') + '.');
   return want;
 }
@@ -408,10 +441,15 @@ export async function shownTab(run, site, fw = FW) {
   return { page: P.pages[Math.max(0, i)], tabs: P.pages.length };
 }
 
+// The app's HOST, as an evaluate in the page sees it: index.html declares it with const at the top of a classic script, a
+// global binding that is no property of window (window.HOST is undefined in the real app: the line-up, Re-align and fleet
+// open's "this app" saw nothing on a headset until the EV look's second round, the owner's five-minute check of 10 December);
+// window.HOST kept for a page that sets it so
+const HOST_JS = "((typeof HOST !== 'undefined' && HOST) || window.HOST || null)";
 // The page's line-up, read only (HOST.collab's guide() and staff(), HOST.room's state; shared.js): the room, its connection,
 // the session, how this headset lines up, whether it was checked, how far it is from another's calibration; and the bench
 // page's id and the release. Returned by value. Works with the room's socket lost: it is the headset's own reading.
-export const EXPR_LU = "(() => { const H = window.HOST; if (!H) return null; " +
+export const EXPR_LU = "(() => { const H = " + HOST_JS + "; if (!H) return null; " +
   "const g = (f, d) => { try { const v = f(); return v === undefined || v === null ? d : v; } catch (e) { return d; } }; " +
   "const C = H.collab || null, R = H.room || null, B = g(() => H.bench.state(), null), G = C ? g(() => C.guide(), null) : null, S = C ? g(() => C.staff(), null) : null, L = G && G.status ? G.status : null; " +
   "return { rel: g(() => 'networks-v' + H.shell.n, ''), hs: B && typeof B.hs === 'string' ? B.hs : '', bench: B && B.on ? String(B.phase || '') : '', " +
@@ -420,7 +458,7 @@ export const EXPR_LU = "(() => { const H = window.HOST; if (!H) return null; " +
   "room: R ? { state: String(g(() => R.state, '') || ''), aligned: !!g(() => R.aligned, false), src: String(g(() => R.src, '') || '') } : null, " +
   "lu: L ? { k: L.k, h: L.h, w: L.w, c: L.c, text: L.text } : null, out: S && S.lu ? S.lu : null, lined: G && Array.isArray(G.lined) ? G.lined : null }; })()";
 // Re-align now (the menu's Re-align, HOST.room.realignNow): acts at once, without asking the wearer
-export const EXPR_REALIGN = "(() => { const H = window.HOST; if (!H || !H.room || typeof H.room.realignNow !== 'function') return { done: false, why: 'the page has no Re-align (not the app, or an older one)' }; " +
+export const EXPR_REALIGN = "(() => { const H = " + HOST_JS + "; if (!H || !H.room || typeof H.room.realignNow !== 'function') return { done: false, why: 'the page has no Re-align (not the app, or an older one)' }; " +
   "if (!H.collab || !H.collab.code) return { done: false, why: 'not in a shared room' }; if (!H.session) return { done: false, why: 'not in AR or VR: nothing to line up' }; " +
   "H.room.realignNow(); return { done: true }; })()";
 // (EV, SPEC 42.1) What fleet open evaluates in a page besides EXPR_LU and EXPR_VIS: four fixed function texts (written as
@@ -470,7 +508,31 @@ export const EXPR_XRHOOK = '(' + xrHook.toString() + ')()';
 // since the hook was set, by the headset's own clock) } or null (no hook in this document)
 export const EXPR_XRSEEN = "(() => { const r = window[Symbol.for('fleet.xr')]; return r ? { hooked: !!r.hooked, early: !!r.early, calls: r.calls, mode: r.mode, state: r.state, ago: r.at ? Date.now() - r.at : null, hookedAgo: r.since ? Date.now() - r.since : null, vis: r.vis, err: r.err, req: r.req, opt: r.opt } : null; })()";
 // the document: its address, title, readyState, and whether it is this app (HOST.shell)
-export const EXPR_DOC = "({ url: location.href, title: document.title, r: document.readyState, app: !!(window.HOST && window.HOST.shell) })";
+export const EXPR_DOC = "(() => { const H = " + HOST_JS + "; return { url: location.href, title: document.title, r: document.readyState, app: !!(H && H.shell) }; })()";
+// (EV, the owner's check of 10 December: benchOff above) bench mode kept in this page's storage forgotten when the page runs
+// without it, as the page's own switch-off does: { on (bench mode on now: nothing forgotten), kept (it was kept), err }
+export const EXPR_BENCHFORGET = "(() => { const H = " + HOST_JS + "; let on = false, kept = false; try { const b = H && H.bench && H.bench.state ? H.bench.state() : null; on = !!(b && b.on); } catch (e) {} " +
+  "try { kept = localStorage.getItem('benchOn') != null; if (kept && !on) localStorage.removeItem('benchOn'); } catch (e) { return { on, kept, err: String((e && e.name) || e) }; } return { on, kept }; })()";
+// (EV, the owner's check of 10 December: a second try found no button at all, and the line could not say why) why this app
+// shows no Enter AR to press: its #btnAR missing, hidden (the shell shows it only once the browser says it offers AR), in the
+// top bar's More (a narrow bar) or not drawn; the bench bar and the bench card shown; bench mode's phase; WebXR; a session
+export const EXPR_ARWHY = "(() => { const H = " + HOST_JS + ", g = (f, d) => { try { const v = f(); return v === undefined || v === null ? d : v; } catch (e) { return d; } }; " +
+  "const seen = (e) => !!e && !e.hidden && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0; " +
+  "const b = document.getElementById('btnAR'), t = document.getElementById('top'), st = g(() => H.bench.state(), null); " +
+  "return { btn: !b ? 'none' : b.hidden ? 'hidden' : b.classList.contains('ovf') ? 'more' : seen(b) ? 'shown' : 'unseen', top: seen(t), bar: seen(document.getElementById('benchBar')), card: seen(document.getElementById('benchCard')), " +
+  "bench: st && st.on ? String(st.phase || 'on') : '', webxr: !!navigator.xr, session: !!g(() => H.session, null) }; })()";
+// the words for EXPR_ARWHY's answer: what the page shows instead of a button to press, and what to do
+export function arWhyWords(a, n) {
+  if (!a) return 'the page shows no Enter AR button, and did not say why (look: fleet shot ' + n + ').';
+  if (a.bench) return 'it is the bench page (bench mode on, ' + a.bench + (a.bar ? ', its bar over the top bar' : '') + (a.card ? '' : '; its own Enter AR shows only while it waits for the headset view') +
+    '): nothing pressed. Open the app again from this computer (it now comes up with bench mode off), or Bench page to leave it to the bench.';
+  if (!a.webxr) return 'this browser offers no WebXR on this page: no Enter AR to press.';
+  if (a.btn === 'none') return 'the page has no Enter AR button (#btnAR): not this app\'s page itself, or an older one. Look: fleet shot ' + n + '.';
+  if (a.btn === 'hidden') return 'its Enter AR is still hidden: the shell shows it only once the headset\'s browser says it offers AR here, and it has not (yet). Look (fleet shot ' + n + '), then Enter AR again.';
+  if (a.btn === 'more') return 'its Enter AR is in the top bar\'s More (the bar is too narrow to show it): press More, then Enter AR, on the headset.';
+  if (!a.top) return 'its top bar is not shown (a box or a story in focus over it?), so Enter AR is not either. Look: fleet shot ' + n + '.';
+  return 'its Enter AR is not drawn (no size on the page). Look: fleet shot ' + n + '.';
+}
 // The button to press for AR, or why none (EV, SPEC 42.1; the rule in words there). o: { press: the words --press names, or
 // null; bench: the bench page's #benchEnter alone; look: 'stop', only whether a shown button now says to stop or exit AR;
 // check: { left, top } of the button picked, AR_CHECK below }.
@@ -610,6 +672,7 @@ function findAr(o) {
     if (!top) return '';
     for (let x = top; x && x.nodeType === 1; x = up(x)) if (x === b) return '';
     for (let x = b; x && x.nodeType === 1; x = up(x)) if (x === top) return top === document.body || top === document.documentElement ? 'the page itself (the button lets no press through)' : '';
+    try { const bb = top.closest && top.closest('#benchBar'); if (bb) top = bb; } catch (x) {}   // (any part of this app's bench bar named as the bar: fleet open says it in its own words)
     const t = words(top);
     return (top.tagName.toLowerCase() + (top.id ? '#' + top.id : '') + (t ? ' "' + t.slice(0, 30) + (t.length > 30 ? '...' : '') + '"' : '')).slice(0, 70);
   }
@@ -934,6 +997,28 @@ export function checkUrl(s, what = 'The address', notA = 'Not an address: ') {
 // --press's words: 1 to 60 printable characters
 export const pressWhy = (t) => (typeof t !== 'string' || !t.trim() || t.length > 60 || /[\x00-\x1f\x7f]/.test(t) ? "--press takes the button's words, 1 to 60 printable characters, such as --press 'View in AR'." : '');
 export const benchAddr = (site) => site + '#dev=on&bench=on';
+// this app's two sites (the event's, where bench mode never runs, and the test site, the bench's)
+export const MAIN_SITE = 'https://stories.lbi-netmed.com/', LAB_SITE = 'https://stories.lab.lbi-netmed.com/';
+const sitePath = (s) => { try { const u = new URL(s); return u.origin + u.pathname; } catch { return ''; } };
+const atSite = (p, x) => p === x || p === x + 'index.html';
+// an address of this app: the event site, the test site, --site or --bench-site, at its own path
+export const ourApp = (s) => { const p = sitePath(s); return !!p && [MAIN_SITE, LAB_SITE, F.site, F.benchSite].some((x) => atSite(p, x)); };
+// the bench page's address: this app's (--bench-site or --site) with bench=on in its # (EV look, hold-lock hold-12: fleet open
+// and the console tell it the same way, the order of the # words and #dev=on aside)
+export const isBenchAddr = (s) => { const p = sitePath(s); try { return !!p && [F.benchSite, F.site].some((x) => atSite(p, x)) && /(^|[#&])bench=on(&|$)/.test(new URL(s).hash); } catch { return false; } };
+// (EV, the owner's five-minute check of 10 December 2026: on a bench headset the test site came back as the bench page, whose
+// bar covered Enter AR: FAILED three times) bench mode is kept in the page's own storage for 12 hours (benchOn) and comes back
+// at every load of its site whose address names no bench word (index.html, bench.js's boot). An open of this app that is not
+// the bench page says bench=off in the address, which the page itself reads (bench mode off at this load, no bar, the room
+// joined), and once the page is up forgets the kept one (EXPR_BENCHFORGET, what the page's own switch-off does), so a reload
+// keeps it off; the bench page (Bench page, open --bench) puts it on again. Not on the event site, where bench mode never runs:
+// the word would only load the bench code there. An address naming bench=... already is left as it is
+export function benchOff(s) {
+  let u;
+  try { u = new URL(s); } catch { return s; }
+  if (u.hostname === new URL(MAIN_SITE).hostname || !ourApp(s) || /(^|[#&])bench=/.test(u.hash)) return s;
+  return s + (u.hash ? '&' : s.endsWith('#') ? '' : '#') + 'bench=off';
+}
 // an address for a line: its host and path, no query or hash (they may carry a room or a token), cut to 60
 export const shortUrl = (s) => { try { const u = new URL(s); const t = clean(u.host + (u.pathname === '/' ? '/' : u.pathname)); return t.length > 60 ? t.slice(0, 57) + '...' : t; } catch { return clean(String(s || '').slice(0, 60)); } };
 const quoted = (s) => '"' + clean(String(s || '').slice(0, 60)) + '"';
@@ -961,6 +1046,10 @@ export async function awakeOn(run, n, step, bad) {
   else bad('the proximity override was not taken (it reads ' + now + '): unworn, its AR may run hidden.');
 }
 
+// a covered button said: the bench bar (bench mode on: the owner's check of 10 December) in its own words, else what covers it
+const coveredWhy = (text, by, when, n) => (/^div#benchBar\b/.test(String(by))
+  ? 'Enter AR is under the bench bar' + when + ': the page is in bench mode (kept on this headset from the bench): nothing pressed. Open the app again from this computer (it now comes up with bench mode off), or Bench page to leave it to the bench.'
+  : 'The button ' + quoted(text) + ' is covered by ' + by + ' at its centre' + (when || ' (a banner or a box over it would take the press)') + ': nothing pressed. Close it on the headset, or look: fleet shot ' + n + '.');
 // One headset: the address opened, the page waited for, AR started and seen when asked. o: { url, ar, press, bench, fresh, force,
 // awake, site, fw, say, warn }. Steps: the guard (a bench page running a job is skipped unless force), the hold (adb.json, before
 // anything opens: the helpers leave the headset alone; the bench address takes it away), awake (with ar), open (fresh: Quest
@@ -974,9 +1063,9 @@ export async function openOn(it, o) {
   const run = runOf(it.d), n = it.name, fw = o.fw || FW;
   const step = o.say || ((m) => (F.json ? warn : say)(n + ': ' + m)), bad = o.warn || ((m) => warn(n + ': ' + m));   // (--json: stdout holds the JSON alone)
   const row = { name: n, opened: '', url: o.url || '', title: '', xr: '', pressed: null, confirmed: false, hidden: false, held: false, why: '', code: 0 };
-  let before = null;
+  let before = null, holdAt = null;
   const fail = (why, code = 4) => {
-    if (row.held && !row.opened && code === 4) { try { holdBack(it, before); row.held = false; } catch (e) { bad(e.message); } }
+    if (row.held && !row.opened && code !== 0) { try { holdBack(it, before, holdAt); row.held = false; } catch (e) { bad(e.message); } }
     row.why = why; row.code = code; bad(why); return row;
   };
   // (stay, the console's Enter AR: no address, the tab shown now kept as it is and its button pressed)
@@ -987,16 +1076,23 @@ export async function openOn(it, o) {
     o = Object.assign({}, o, { url: shown.page.url, ar: true });
     row.url = o.url;
     if (!/^https?:/.test(o.url)) return fail('it shows ' + shortUrl(o.url) + ', not a web page: open an address first.');
+  } else if (!o.bench) {
+    // (this app, not the bench page: bench mode off at this load, said in the address; benchOff)
+    o = Object.assign({}, o, { url: benchOff(o.url) });
+    row.url = o.url;
   }
   const u = new URL(o.url), prefix = u.origin + u.pathname, site = o.site || prefix;
   // 1. the guard: the tab the wearer sees, and its bench page's phase and id
   if (!shown) shown = await shownTab(run, site, fw);
   const seen = shown.page ? await evalPage(shown.page, EXPR_LU) : null, x0 = seen && seen.v ? seen.v : null;
   if (x0 && x0.bench === 'busy' && !o.force) { row.opened = 'skipped'; return fail('runs a bench job: not opened (--force opens it anyway; the job is lost).'); }
+  // (Enter AR on the tab as it is, which is the bench page: its bar covers the app's Enter AR, and the bench would go on taking
+  // jobs in the session: said, nothing pressed; Open this app instead brings it up with bench mode off)
+  if (o.stay && !o.bench && x0 && x0.bench) return fail('it shows the bench page (bench mode on, ' + x0.bench + '): nothing pressed (its bar covers Enter AR, and the bench would go on taking jobs in AR). Open the app from this computer (it comes up with bench mode off), or Bench page to leave it to the bench.');
   // 2. the hold, before anything opens
   try {
     if (o.bench) saveHeld(it, null);
-    else { before = saveHeld(it, { at: Date.now(), hs: x0 && /^[a-z0-9]{8}$/.test(x0.hs || '') ? x0.hs : '', by: 'laptop', url: holdUrl(o.url) }); row.held = true; }
+    else { holdAt = Date.now(); before = saveHeld(it, { at: holdAt, hs: x0 && /^[a-z0-9]{8}$/.test(x0.hs || '') ? x0.hs : '', by: 'laptop', url: holdUrl(o.url) }); row.held = true; INFLIGHT.set(row, { it, before, at: holdAt }); }
   } catch (e) { return fail(e.message, 1); }
   // 3. awake
   if (o.ar && o.awake !== false) await awakeOn(run, n, step, bad).catch((e) => bad('could not keep it awake: ' + e.message));
@@ -1080,6 +1176,13 @@ export async function openOn(it, o) {
     }
     if (!doc) return fail('the page did not come up in 45 s: ' + why + '.');
     row.title = doc.title || '';
+    // (this app, not the bench page: bench mode kept on this headset for this site forgotten, so a reload keeps it off: benchOff)
+    if (!o.bench && doc.app && ourApp(doc.url)) {
+      const k = (await evalOn(cdp, EXPR_BENCHFORGET, 3000).catch(() => ({}))).v || null;
+      if (k && k.on) bad('the page is in bench mode still (it did not take bench=off: an older release?): its bar may cover Enter AR. Switch it off on the headset (menu, Debug, Bench mode) or with the overview\'s Bench mode off.');
+      else if (k && k.kept) step('bench mode was kept on this headset for this site (from the bench): off at this load and forgotten, so a reload keeps it off (Bench page puts it back).');
+      else if (k && k.err) bad('bench mode kept on this headset could not be read (' + clean(k.err) + '): a reload may bring it back.');
+    }
     let x = doc.app ? ((await evalOn(cdp, EXPR_LU).catch(() => ({}))).v || null) : null;
     if (x) step('the page is up (' + [x.code ? 'room ' + x.code : 'no room yet', x.rel].filter(Boolean).join(', ') + ').');
     else step('the page is up (' + quoted(doc.title || shortUrl(doc.url)) + ').');
@@ -1102,14 +1205,14 @@ export async function openOn(it, o) {
       // (the link's address is the page's own words: said as data in quotes, never inside a command to copy: EV look sec-1)
       if (f && f.link) return fail(quoted(f.text) + ' is a link to another page (' + JSON.stringify(clean(f.link).slice(0, 200)) + '): not pressed (it would leave the page). If that page is the one to show, open its address as you would any other, after checking it.');
       // (covered: looked at again for the 20 s, a banner that slides away; then said, nothing pressed)
-      if (f && f.how) { pt = f.covered ? { why: 'The button ' + quoted(f.text) + ' is covered by ' + f.covered + ' at its centre (a banner or a box over it would take the press): nothing pressed. Close it on the headset, or look: fleet shot ' + n + '.' } : pressPoint(f); if (!pt.why) break; }
+      if (f && f.how) { pt = f.covered ? { why: coveredWhy(f.text, f.covered, '', n) } : pressPoint(f); if (!pt.why || /^div#benchBar\b/.test(f.covered || '')) break; }
       await sleep(1000);
     }
     const alsoSaw = (f && f.others && f.others.length ? ' Also saw ' + f.others.map(quoted).join(', ') + ' (not pressed).' : '') +
       (f && !f.how && f.frames && f.frames.length ? ' It shows another page inside it (a frame: ' + f.frames.map((x) => JSON.stringify(clean(x).slice(0, 120))).join(', ') + '), whose buttons are not looked at: open that address itself if the AR button is there.' : '');
     if (!f || !f.how) {
       if (o.press) return fail('no button saying ' + quoted(o.press) + ' on ' + shortUrl(doc.url) + ' (buttons, and links within the page, in the page and its open shadow roots, not in frames or a canvas): nothing pressed.' + alsoSaw + ' Look: fleet shot ' + n);
-      if (doc.app) return fail('the page shows no Enter AR button (is AR offered on this headset?).');
+      if (doc.app) return fail('no Enter AR to press: ' + arWhyWords((await evalOn(cdp, EXPR_ARWHY, 3000).catch(() => ({}))).v || null, n));
       return fail('no button saying AR on ' + shortUrl(doc.url) + " (looked for Enter AR, Start AR, View in AR, AR, mixed reality, passthrough, or the one button with AR in its words: buttons in the page and its open shadow roots, not in frames or a canvas; links only when --press names them): name it with --press '<text>', or look: fleet shot " + n + '.' + alsoSaw);
     }
     if (pt.why) return fail(pt.why.replace(/^The Enter button/, 'The button ' + quoted(f.text)));
@@ -1119,7 +1222,7 @@ export async function openOn(it, o) {
       let k = null;
       try { k = c.v ? JSON.parse(c.v) : null; } catch {}
       if (k && k.gone) return fail('the button ' + quoted(f.text) + ' went away just before the press: nothing pressed. Look: fleet shot ' + n + '.');
-      if (k && k.covered) return fail('The button ' + quoted(f.text) + ' is covered by ' + k.covered + ' at its centre (it came over it just before the press): nothing pressed. Close it on the headset, or look: fleet shot ' + n + '.');
+      if (k && k.covered) return fail(coveredWhy(f.text, k.covered, ' (it came over it just before the press)', n));
       if (k && k.moved) return fail('the button ' + quoted(f.text) + ' moved just before the press (the page is still moving): nothing pressed. Open again, or look: fleet shot ' + n + '.');
     }
     const press = async (q) => {
@@ -1172,7 +1275,7 @@ export async function openOn(it, o) {
     try { stop = JSON.parse(st).stop || ''; } catch {}
     if (stop) { row.xr = 'ar'; step('in AR (the button now says ' + quoted(stop) + '; the session itself not seen).'); return row; }
     return fail('pressed ' + quoted(f.text) + ', but the page asked for no session: the button may open a menu first, or not be its AR button. Look (fleet shot ' + n + ") and name it with --press '<text>'.");
-  } finally { if (cdp) cdp.close(); }
+  } finally { if (cdp) cdp.close(); INFLIGHT.delete(row); }
 }
 
 // ---------- the bench helpers running on this computer (EV: one started before an update knows no laptop hold) ----------
@@ -1199,18 +1302,25 @@ export async function helperProcs() {
   }
   return out.filter((p) => p.pid !== process.pid && /adb\.mjs['"]?\s+(?:.*\s)?watch\b/.test(p.args) && !/adb\.mjs['"]?\s+fleet\b/.test(p.args));
 }
-// the helpers started before these tools last changed (BENCH_FLEET_BUILT, ms, stands in for the files' time in the test)
+// the helpers that may know no hold set from this computer (EV look, hold-lock hold-9): fleet watch starts each with --holds 2,
+// a word a helper of these tools takes (adb.mjs) and an older one never had; one without it is old when it was started by fleet
+// watch (its --name: any older fleet watch, whatever the files' times say) or before these tools last changed (one started by
+// hand; BENCH_FLEET_BUILT, ms, stands in for the files' time in the test). { list (null: the process list could not be read),
+// old }
+export const HOLDS_WORD = ['--holds', '2'];
 export async function oldHelpers() {
   const L = await helperProcs();
   if (!L) return { list: null, old: [] };
   let built = +process.env.BENCH_FLEET_BUILT || 0;
   if (!built) { try { built = Math.max(fs.statSync(ADB_MJS).mtimeMs, fs.statSync(fileURLToPath(import.meta.url)).mtimeMs); } catch { built = 0; } }
-  return { list: L, old: L.filter((p) => built && p.start < built - 2000) };
+  const knows = (p) => /(^|\s)--holds\s+([2-9]|\d\d+)(\s|$)/.test(p.args);
+  return { list: L, old: L.filter((p) => !knows(p) && (/(^|\s)--name\s/.test(p.args) || (built && p.start < built - 2000))) };
 }
-const OLD_LINE = (p) => 'A bench helper started before these tools were updated runs (pid ' + p.pid + ', since ' + new Date(p.start).toTimeString().slice(0, 5) +
-  '): it knows no hold set from this computer, so it may open its bench page over this one, or press its Enter. Stop fleet watch (Ctrl+C) and start it again.';
-// a helper for this headset: started by fleet watch with --name <n>, or by hand with --serial <its address>
-const helperFor = (L, it) => L.some((p) => new RegExp('--name\\s+' + it.name + '\\b').test(p.args) || (it.d && p.args.includes('--serial ' + it.d.serial)));
+export const OLD_LINE = (p) => 'A bench helper that knows no hold set from this computer runs (pid ' + p.pid + ', since ' + new Date(p.start).toTimeString().slice(0, 5) +
+  ', started before these tools were updated): it may open its bench page over a page opened from here, or press its Enter. Stop fleet watch (Ctrl+C) and start it again.';
+export const PROCS_LINE = 'The process list could not be read, so a bench helper started before these tools were updated cannot be ruled out: to be sure, stop fleet watch (Ctrl+C) and start it again.';
+// a helper for this headset: started by fleet watch with --name <n> (the whole name: q3 is not q3-2), or by hand with --serial <its address>
+const helperFor = (L, it) => L.some((p) => new RegExp('--name\\s+' + it.name + '(?=\\s|$)').test(p.args) || (it.d && new RegExp('--serial\\s+' + it.d.serial.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$)').test(p.args)));
 
 const ask = (q) => new Promise((res) => { const rl = createInterface({ input: process.stdin, output: F.json ? process.stderr : process.stdout, historySize: 0 }); rl.question(q, (a) => { rl.close(); res(a); }); });
 async function cmdOpen() {
@@ -1219,8 +1329,8 @@ async function cmdOpen() {
   if (!F.bench && !url) throw new Fail("Usage: fleet open <url> <name ...>|all [--ar] [--press '<text>'] [--fresh] [--force] [--yes], or fleet open --bench <name ...>|all.");
   if (!F.bench && !/^[a-z]+:/i.test(url) && fl[url.toLowerCase()]) throw new Fail('Give the address first: fleet open <url> ' + F.args.join(' ') + ' (or fleet open --bench ' + F.args.join(' ') + ').');
   if (url) checkUrl(url);
-  const bench = F.bench || url === benchAddr(F.site);
-  if (bench) url = benchAddr(F.site);
+  const bench = F.bench || isBenchAddr(url);
+  if (bench) url = benchAddr(F.benchSite);
   if (F.press != null) { const w = pressWhy(F.press); if (w) throw new Fail(w); if (bench) throw new Fail('--press is not for the bench page: --bench --ar presses its Enter.'); F.ar = true; }
   const names = namesOf(rest, fl, { none: 'refuse' }), many = names.length > 1 || rest.includes('all');
   if (many && !F.yes && !process.stdin.isTTY) throw new Fail('Opening on ' + names.length + ' headsets asks first: run it in a terminal, or add --yes (in a script). Nothing was opened.');
@@ -1228,6 +1338,7 @@ async function cmdOpen() {
   if (own.length && rest.includes('all')) warn(own.join(', ') + (own.length > 1 ? ' are' : ' is') + " marked as the owner's headset: opened too (name the others to leave it).");
   const H = await oldHelpers();
   for (const p of H.old) warn(OLD_LINE(p));
+  if (!H.list && !bench) warn(PROCS_LINE);
   const { R, code } = await reached(names);
   const ok = R.items.filter((it) => it.d);
   if (many && !F.yes && ok.length) {
@@ -1807,6 +1918,8 @@ async function cmdSetup() {
     if (why) throw new Fail(why + ' (from ' + given.from + '): nothing done.');
     pw = given.pw;
   }
+  // (EV look, owners-day ow-10: --site opens a page held from this computer, which a helper from before these tools knows nothing of)
+  if (F.siteGiven) { const H = await oldHelpers(); for (const p of H.old) warn(OLD_LINE(p)); if (!H.list) warn(PROCS_LINE); }
   const done = (why) => {
     IN.close();
     if (why) warn(why);
@@ -1960,7 +2073,7 @@ async function cmdWatch() {
     if (!it.d) { sayOnce('w:' + n, cantLine(it) + ' Trying again every minute.', true); k.next = Date.now() + 60000; return; }
     said.delete('w:' + n);
     if (it.note) say(n + ': ' + it.note + '.');
-    const ch = spawn(process.execPath, [ADB_MJS, 'watch', '--serial', it.d.serial, '--name', n, ...F.pass], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env, windowsHide: true });
+    const ch = spawn(process.execPath, [ADB_MJS, 'watch', '--serial', it.d.serial, '--name', n, ...HOLDS_WORD, ...F.pass], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env, windowsHide: true });
     Object.assign(k, { ch, serial: it.d.serial, started: Date.now(), lostAt: 0, again: false });
     pipe(n, ch.stdout, false); pipe(n, ch.stderr, true);
     ch.on('exit', (c, sig) => {
@@ -2011,7 +2124,7 @@ async function cmdWatch() {
 
 export async function main(argv) {
   try { parse(argv); } catch (e) { console.error(scrub(e.message)); return e.code || 1; }
-  const quit = async () => { await endScopes(); process.exit(130); };
+  const quit = async () => { holdsInFlightBack(); await endScopes(); process.exit(130); };
   if (F.sub !== 'watch') process.on('SIGINT', quit);
   try {
     const f = ({ add: cmdAdd, pair: cmdPair, forget: cmdForget, mark: cmdMark, list: cmdList, preflight: cmdPreflight, shot: cmdShot, lu: cmdLu, realign: cmdRealign, reopen: cmdReopen, watch: cmdWatch,
