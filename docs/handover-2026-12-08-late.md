@@ -753,3 +753,9 @@ mode*; the volume everywhere and the Quest 2s' battery *unknown* until the owner
 the old one). The logbook has the posts for the owner's two decisions of the night, v360, the S5 measurement and v361.
 `docs/history.md` has v360 and v361. Left: the owner's look at the overview on a real tablet, `fleet watch` restarted,
 perhaps `fleet mark q3u owner`; HB still waits for the owner's choice; `main` stays at v331 (ask about 12 December).
+
+**04:00 (10 December).** The automatic short run after v361 finished on both Quest 3s before the docs push (all six parts
+ok on each; the push did not lose it). The owner chose next: try the overview's buttons on the real bench headsets
+(workflow `wf_915f7688-ab4`, three Sonnet agents: press, check against the relay's records, write up as headset runs part
+60). Screenshot, the day's settings and Renew on q3x; Bench mode on for q2s and q2c, then off and on again on q2c; q3u
+untouched. No push to `dev` while it runs (a push restarts the relay).
