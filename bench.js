@@ -701,9 +701,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
     }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, long: B.long ? Object.assign({}, B.long) : null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
       overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr,
-      // (HO, SPEC 5.5: when bench mode ends by itself, ms on this device's clock, and left, the ms until then as this hello is
-      // made, so a reader with another clock needs only the hello's age; the depth sensing as real-world occlusion has it)
-      until: B.on ? B.until : 0, left: B.on ? Math.max(0, B.until - Date.now()) : 0, depth: depthNow(),
+      // (HO, SPEC 5.5: when bench mode ends by itself, ms on this device's clock, and endsIn, the ms until then as this hello is
+      // made, so a reader with another clock needs only the hello's age (not left: that is the room left, R1); the depth
+      // sensing as real-world occlusion has it)
+      until: B.on ? B.until : 0, endsIn: B.on ? Math.max(0, B.until - Date.now()) : 0, depth: depthNow(),
       // (R1, SPEC 32.3: when this page was loaded, on the headset's clock: the cloud's hold reads it to know the page reloaded)
       boot: Math.round(performance.timeOrigin), ...(inputs ? { inputs } : {}) });
   }

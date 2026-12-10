@@ -182,8 +182,8 @@
     mark('Bench mode', bench, p && p.phase === 'held', false, fromPage || src('relay', lag));
     // (when it ends: the ms left as the hello was made, less the hello's age, so neither clock matters; an older page's until
     // against the relay's clock)
-    if (p && p.phase !== 'off' && (R.left > 0 || R.until > 0)) {
-      const left = R.left > 0 ? R.left - pAge * 1000 : R.until - now - lag * 1000, end = Date.now() + left;
+    if (p && p.phase !== 'off' && (R.endsIn > 0 || R.until > 0)) {
+      const left = R.endsIn > 0 ? R.endsIn - pAge * 1000 : R.until - now - lag * 1000, end = Date.now() + left;
       const mins = Math.max(1, Math.round(left / 60000)), inW = left <= 0 ? 'now' : 'in ' + (mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min');
       mark('Ends at', hhmm(end) + ' (' + inW + ')' + (left < 3600000 && !q2 ? ': Renew keeps it on' : ''), left < 3600000, false, fromPage);
     }
@@ -256,7 +256,7 @@
   async function act(k, m, f) {
     const A = ACT[k], name = (m.helper && m.helper.name) || f.hs, g = S.gen;
     if (S.pend.has(m.key)) return;
-    const R = m.page && m.page.report, end = R && R.left > 0 ? Date.now() + R.left - (f.pAge || 0) * 1000 : R ? R.until : 0;
+    const R = m.page && m.page.report, end = R && R.endsIn > 0 ? Date.now() + R.endsIn - (f.pAge || 0) * 1000 : R ? R.until : 0;
     if (A.ask && !(await confirmAsk(k, name, { until: end }, f.own))) return;
     if (!live(g)) return;
     // (one step, its fields fixed: preflight takes no name from here, the helper's own row is its own)

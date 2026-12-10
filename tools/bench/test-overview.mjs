@@ -73,7 +73,7 @@ const H = {
   q3u: { hs: 'q3upage1', page: null, care: 'heat=52&therm=2&rssi=-61&free=12.6&front=browser&prox=close&bat=64&chg=0&vol=7&mute=0&look=30&dev=quest-3&own=1' },
 };
 const seen = { jobs: [], pageJobs: [] };
-const report = n => { const P = H[n].page; return { phase: P.phase, why: P.why, xr: P.xr, model: P.model, battery: P.battery, until: P.until, left: P.until ? P.until - now() : 0, depth: P.depth, device: 'headset', release: 'networks-v361', served: 'networks-v361', servedShell: 'shell361', shell: { n: 361, id: 'shell361' }, story: 'tutorial', mode: 'story', hs: H[n].hs }; };
+const report = n => { const P = H[n].page; return { phase: P.phase, why: P.why, xr: P.xr, model: P.model, battery: P.battery, until: P.until, endsIn: P.until ? P.until - now() : 0, depth: P.depth, device: 'headset', release: 'networks-v361', served: 'networks-v361', servedShell: 'shell361', shell: { n: 361, id: 'shell361' }, story: 'tutorial', mode: 'story', hs: H[n].hs }; };
 async function pageTurn(n) {
   const x = H[n];
   if (!x.page) return;

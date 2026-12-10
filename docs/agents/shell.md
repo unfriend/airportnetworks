@@ -2691,7 +2691,7 @@ how the shell does it.
 - **The headset overview's steps** (`tools/bench/SPEC.md` 41, networks-v361): `renew` sets bench mode's end twelve hours
   from now and keeps it in `benchOn` (no reload; refused while off); `benchoff`, a job's last step only, switches bench
   mode off once the job's result is posted, with why *switched off from the overview* (kept while off, so the adb helper
-  holds its reopen) and a hello at once. The report adds `until` (bench mode's end, 0 while off), `left` (the ms until then as
+  holds its reopen) and a hello at once. The report adds `until` (bench mode's end, 0 while off), `endsIn` (the ms until then as
   the hello is made) and `depth` (`null` without `occlusion.js`, `noar`, `granted` with the valid depth frames and the last
   one's age in ms, `less` or `none`; read from `HOST.occlusion.state()` only; `HOST.bench.depth()` gives it for tests). The overview itself is a page for
   a laptop or tablet (`headsets.html`), not part of the app.

@@ -469,13 +469,13 @@ export function parseArrive(b, room) {
 
 // a headset's hello: { hs, report } (the report any JSON object, its size checked by the caller; the rest of it is the page's
 // word, shown by the overview as text only). HO, SPEC 41.2: the fields the overview reads as numbers are checked here: until
-// and left (ms) numbers or left out, depth { s, n, ago } with s one of four words, a whole n and ago in ms, else left out
+// and endsIn (ms) numbers or left out, depth { s, n, ago } with s one of four words, a whole n and ago in ms, else left out
 const DEPTH_S = ['granted', 'none', 'less', 'noar'];
 export function parseHello(b) {
   if (!isObj(b) || typeof b.hs !== 'string' || !HS.test(b.hs)) return { error: 'hs: the headset\'s id (eight letters and digits)' };
   if (b.report !== undefined && !isObj(b.report)) return { error: 'report: an object' };
   const R = b.report || {};
-  for (const k of ['until', 'left']) if (R[k] !== undefined && !num(R[k], 0, 1e15)) delete R[k];
+  for (const k of ['until', 'endsIn']) if (R[k] !== undefined && !num(R[k], 0, 1e15)) delete R[k];
   if (R.depth !== undefined && R.depth !== null) {
     const d = R.depth;
     R.depth = isObj(d) && DEPTH_S.includes(d.s) ? Object.assign({ s: d.s }, num(d.n, 0, 1e9) && Number.isInteger(d.n) ? { n: d.n } : {}, num(d.ago, -1, 1e10) ? { ago: d.ago } : {}) : null;

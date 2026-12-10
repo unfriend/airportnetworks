@@ -274,7 +274,8 @@ visibility, hz, hzList, eyeW, eyeH, fbScale, fov, battery ('87', '87+' charging)
 plus labels, cards, free, subs, walk, sharp, occlSmooth), story (HOST.curKey), mode ('story', 'explore', 'stories'),
 chapter, t, playing, phase, press, mods (HOST.mods.loaded()), errs (count since the last report), boot (R1, section 32.3:
 the ms on the headset's clock when the page was loaded), until (HO, 41.4: when bench mode switches itself off, ms on the
-headset's clock; 0 while off), left (HO review: the ms until then as the hello was made, 0 while off), depth (HO, 41.2:
+headset's clock; 0 while off), endsIn (HO review: the ms until then as the hello was made, 0 while off; not `left`, the
+room left), depth (HO, 41.2:
 `null` without `occlusion.js`, `{ s: 'noar' }` outside AR, `{ s: 'granted', n, ago }` while depth is on (n the depth frames
 with a valid view so far, occlusion's `valid`; ago the ms since the last depth frame, in ms, where occlusion's own log line
 says seconds), else `{ s: 'less' }` or `{ s: 'none' }`; read from `HOST.occlusion.state()` alone, which starts and pauses
@@ -4314,7 +4315,7 @@ cards counts on from the last good read, and after 30 s the cards are marked and
 
 One card a headset, by the helper's name (a page joined by its `hs`, or by a helper asking as adb beside it): bench mode in
 words (*ready for jobs*, *waiting for the headset view*, *running a job*), when it ends (the clock time on the viewer's
-clock and the time left, from the page's `left` less its hello's age, so neither device's clock matters; a warning within
+clock and the time left, from the page's `endsIn` less its hello's age, so neither device's clock matters; a warning within
 the hour), the session, the release (*an older shell* when the site serves a newer one), the battery (the page's report,
 else the helper's `bat`), the volume (`vol`, `mute`, else the day's settings with when they were checked), depth sensing
 (the page's `depth`, its `ago` in ms plus the hello's age; *unknown* when the page was last heard over 15 s ago; never
@@ -4329,8 +4330,8 @@ heard for ten minutes is greyed with *not heard since*, its buttons gone. After 
 **41.2 The owner's mark and care.** `node tools/bench/adb/adb.mjs fleet mark <name> owner|none` sets or removes `owner:
 true` on that headset's fleet record in adb.json; its `watch --name <name>` then sends `own=1` (39.4) and the card says
 *The owner's headset*, and every action asks first with the owner's warning. The new readings are 39.4's `bat`, `chg`,
-`vol`, `mute`, `look`, `blook`, `vlook`, `own`, `dev` and 5.5's `until`, `left` and `depth`. The relay checks the report's
-`until`, `left` (numbers) and `depth` (`s` one of `granted`, `none`, `less`, `noar`; a whole `n`, the depth frames with a
+`vol`, `mute`, `look`, `blook`, `vlook`, `own`, `dev` and 5.5's `until`, `endsIn` and `depth`. The relay checks the report's
+`until`, `endsIn` (numbers) and `depth` (`s` one of `granted`, `none`, `less`, `noar`; a whole `n`, the depth frames with a
 valid view; `ago` in ms) and leaves out anything else in them (`parseHello`); the rest of a report is the page's word, shown
 by the overview as text only.
 
