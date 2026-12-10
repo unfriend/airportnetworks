@@ -70,7 +70,7 @@ words.
 
 **5. Mirror (30 seconds, only with scrcpy installed)**
 
-On q3x's row: **Mirror**, then **Mirror**.
+On q3x's row: **More**, **Mirror**, then **Mirror**.
 
 *Expect:* a window titled *q3x* with one eye's view, or the whole screen when the line says *the whole screen* (it may be
 tilted or cropped wrong: say how, and the size if the line says *The window's picture is ...*). Close the window. Without

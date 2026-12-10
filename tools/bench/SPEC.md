@@ -4842,12 +4842,27 @@ with why, every other reading empty, the row greyed at once, *last hh:mm:ss* *(r
 Screenshot, Mirror, and under *More* Reload, Reopen, Bench page, so a row stays one line at 1280 px; each with a title saying
 what it does) *(review)*; a bar for the ticked rows, its buttons off while none is ticked (*Tick a headset first*) *(review)*;
 the Open bar (presets, *Type an address*, *in AR*, *Press (button text, optional)*, *Save as preset*). A refusal (a bad
-address, 409, 400) and this window's action that ended FAILED show in a red line under the bars for 8 s; *What was done*
+address, 409, 400) and this window's action that ended FAILED show in a red line under the bars (for 8 s before the EV look;
+now until the next action or *Dismiss*); *What was done*
 says *done* or **FAILED on <names>** (*; done on the others*) per action *(review)*. Every action asks first in the dialog
 (*Open https://... on q3a, q3b (2 headsets), in AR? Whoever wears them loses what they see now.*), the owner's headset named;
 Escape cancels. A busy row says what runs and whether from this window or another. Everything from the server goes in as
 text. The console stopped: a banner, the buttons off. Ctrl+C: the reading ends, each DevTools connection and forward closed,
 the lock removed; mirror windows stay open. A fleet command in a terminal beside it is not locked out.
+
+*(EV look, the eleven points)*: the heading short (the about text folded under *About this page*), the reading's state beside
+it; the heading, both bars, the last action's word (with its time) and the red line stay at the top while the table scrolls;
+the red line stays until the next action or *Dismiss* (not 8 s); the width up to 1880 px; one line a row at 1280 px (a long
+page, reason or line cut with ... and whole in the cell's tooltip, never broken mid-word); Mirror under *More* with Reload,
+Reopen and Bench page, *More* a menu over the rows below that pushes none and closes on a press elsewhere; words beside each
+colour (battery *low: charge it* under 20 %, *getting low* under 40 %; heat in °C with Android's thermal status in words:
+*warm*, *may slow down*, *slowing down*, *too hot*); the app in front as *the home screen in front* or *another app in front*
+(its package only in the tooltip, off a shared screen); AR *headset asleep*, *hidden: not worn?*, *watched since hh:mm*, *as
+the page says* (another site's own word), the why in the tooltip; the room column *Shared room*; held *from here* or *bench
+off* with its time; a screenshot taken from this window brought into view and said; an Open that cannot be pressed grey,
+not pale blue, and *None ticked: tick a headset, or use a row's own buttons* beside the bar; checkboxes 28 px, the whole cell
+ticks; the refusal words *type a whole address (https://... or http://...)*; a row not reached greys its readings, not its
+reason.
 
 **42.6 `fleet mirror`.** `fleet mirror <name> [--eye left|right|both] [--angle <deg>] [--scrcpy <path>]`: one headset's eye
 in a window of its own. scrcpy found by `--scrcpy`, else the PATH (a `.mjs` stand-in run with Node), `--version` first:

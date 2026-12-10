@@ -508,8 +508,9 @@ each says so. Name it beside the others to include it (`fleet open <address> all
    right from the next page on), room, heat, *held* (since when; amber over 12 hours), when it was last read. A headset it
    cannot reach shows **NOT REACHED** in red where its page was, and why, its other cells empty (nothing old is shown as
    now). Tick rows to act on several (the bar's buttons stay grey until one is ticked), or use a row's own buttons: **Open**,
-   **Enter AR**, **Screenshot**, **Mirror**, and under **More** **Reload**, **Reopen** and **Bench page**. **Every action
-   asks first.** A refusal or an action that failed on a headset shows a red line under the bar; under
+   **Enter AR**, **Screenshot**, and under **More** **Mirror**, **Reload**, **Reopen** and **Bench page**. **Every action
+   asks first.** A refusal or an action that failed on a headset shows a red line under the bars, which stays at the top
+   until your next action or **Dismiss**; hover over a cell cut short with ... for the whole of it; under
    *What was done* each action ends *done* or *FAILED on <names>*. On another site, *AR* is what the page itself says
    (*as the page says*): a **Screenshot** shows it for sure.
 4. A red banner at the top naming *a bench helper that knows no hold set from this computer*: a `fleet watch` started

@@ -12,15 +12,19 @@
     if (!/^[a-z]{8}$/.test(b || '')) { b = Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => String.fromCharCode(97 + (x % 26))).join(''); sessionStorage.setItem('fleetBy', b); }
     return b;
   })();
-  let S = null, up = true, timer = 0, noteAt = 0, msgT = 0, presetsSig = '', shotsSig = '', logSig = '', told = null;
+  let S = null, up = true, timer = 0, presetsSig = '', shotsSig = '', logSig = '', told = null, shotWant = null;
   const sel = new Set(), R = new Map();
   const hms = (t) => new Date(t).toTimeString().slice(0, 8);
   // (a time today as hh:mm, another day's with its day)
   const since = (t) => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? hms(t).slice(0, 5) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + ' ' + hms(t).slice(0, 5); };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const note = (m) => { $('state').textContent = m; noteAt = Date.now(); };
-  // (EV review: a refusal or a failure in red beside the bars, kept 8 s, not in the small grey line at the top)
-  const msg = (m) => { clearTimeout(msgT); $('msg').textContent = m; $('msg').hidden = !m; if (m) msgT = setTimeout(() => { $('msg').hidden = true; }, 8000); };
+  // (EV look, point 5: the last action's word with its time, so it is never taken for the answer to a later click; the
+  // reading's own state has a place of its own beside the heading)
+  const note = (m) => { $('state').textContent = m ? hms(Date.now()).slice(0, 5) + ' ' + m : ''; };
+  // (EV review, EV look point 7: a refusal or a failure in red under the bars, which stay at the top; kept until the next action
+  // or Dismiss, so one who looked away still sees it)
+  const msg = (m) => { $('msg').textContent = m; $('msg').hidden = !m; $('msgBox').hidden = !m; };
+  $('msgX').addEventListener('click', () => msg(''));
   async function post(p, body) {
     const r = await fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ sure: true, by: BY }, body)) });
     let j = null;
@@ -61,11 +65,14 @@
   const rowOf = (n) => (S ? S.rows.find((r) => r.name === n) : null);
   function chosenUrl() {
     const v = $('preset').value === TYPED ? $('typed').value.trim() : $('preset').value;
-    if (!/^https?:\/\/\S+$/.test(v)) { msg('Choose a preset, or type an address beginning https://'); ($('preset').value === TYPED ? $('typed') : $('preset')).focus(); return ''; }
+    // (EV look, point 11: the words say what is taken, http too)
+    if (!/^https?:\/\/\S+$/.test(v)) { msg('Choose a preset, or type a whole address (https://... or http://...).'); ($('preset').value === TYPED ? $('typed') : $('preset')).focus(); return ''; }
     return v;
   }
   async function act(what, names) {
     if (!up) return;
+    msg('');
+    closeMenus();
     if (!names.length) { msg('Tick a headset first, or use a row\'s own buttons.'); return; }
     const b = { what, names }, many = names.length > 1, them = many ? 'them' : 'it';
     if (what === 'open') { b.url = chosenUrl(); if (!b.url) return; b.ar = $('inar').checked; }
@@ -91,7 +98,7 @@
     try { r = await post('api/act', b); } catch { msg('Not started: the console does not answer.'); return; }
     if (r.status === 409 && r.j) msg('Not started: ' + r.j.busy.map((x) => x.name + ' runs ' + x.what + ' (' + (x.by === BY ? 'from this window' : 'from another window') + ')').join('; ') + '. Nothing was done.');
     else if (r.status !== 202) msg('Not started: ' + ((r.j && r.j.error) || 'the console answered ' + r.status).replace(/\.$/, '') + '.');
-    else { msg(''); note(WHAT[what] + ' started on ' + list + ': its lines are under What was done.'); poll(); }
+    else { msg(''); if (what === 'shot') shotWant = { names: names.slice(), at: Date.now() }; note(WHAT[what] + ' started on ' + list + ': its lines are under What was done.'); poll(); }
   }
   // (Reopen per headset, as the console will do it: the bench page as such, in AR only when the row shows AR)
   function reopenWords(n) {
@@ -128,7 +135,8 @@
   const TITLE = { open: 'Open the address chosen above on this headset (in AR when ticked)', enter: 'Press the AR button on the page it shows now',
     shot: 'A picture of what it shows (it may show the room)', mirror: 'Its eye in a window on this computer (scrcpy)', reload: 'Reload the page it shows (a story starts again)',
     reopen: 'Close Quest Browser and open its page again (in AR only if it is in AR now)', bench: 'Open the bench page and end the hold from this computer' };
-  const BTNS = [['open', 'Open'], ['enter', 'Enter AR'], ['shot', 'Screenshot'], ['mirror', 'Mirror']], MORE = [['reload', 'Reload'], ['reopen', 'Reopen'], ['bench', 'Bench page']];
+  // (EV look, point 3: Mirror, used least, beside Reload, Reopen and Bench page under More, so a row's buttons fit one line at 1280)
+  const BTNS = [['open', 'Open'], ['enter', 'Enter AR'], ['shot', 'Screenshot']], MORE = [['mirror', 'Mirror'], ['reload', 'Reload'], ['reopen', 'Reopen'], ['bench', 'Bench page']];
   for (const bt of document.querySelectorAll('[data-sel]')) bt.title = TITLE[bt.dataset.act] || '';
   function rowEls(name) {
     let x = R.get(name);
@@ -137,10 +145,13 @@
     tr.dataset.name = name;
     // (not 'tick': headsets.css's .tick is a flex label, which would take the cell out of the table's layout)
     for (const k of ['pick', 'name', 'bat', 'awake', 'page', 'xr', 'room', 'heat', 'held', 'seen', 'do']) { c[k] = el('td', k); tr.append(c[k]); }
-    const cb = el('input'); cb.type = 'checkbox'; cb.setAttribute('aria-label', 'Tick ' + name);
+    // (EV look, point 10: the whole cell ticks it, the box bigger)
+    const cb = el('input'), lb = el('label'); cb.type = 'checkbox'; cb.setAttribute('aria-label', 'Tick ' + name);
     cb.addEventListener('change', () => { if (cb.checked) sel.add(name); else sel.delete(name); render(); });
-    c.pick.append(cb); c.cb = cb;
-    const acts = el('div', 'acts'), more = el('details', 'more'), sum = el('summary', 'btn quiet', 'More'), inner = el('div', 'acts');
+    lb.append(cb); c.pick.append(lb); c.cb = cb;
+    // (EV look, points 2 and 3: More a menu over the rows below, one open at a time, closed by a press elsewhere)
+    const acts = el('div', 'acts'), more = el('details', 'more'), sum = el('summary', 'btn quiet', 'More'), inner = el('div', 'menu');
+    more.addEventListener('toggle', () => { if (more.open) for (const d of document.querySelectorAll('td.do details.more[open]')) if (d !== more) d.open = false; });
     more.append(sum, inner);
     c.do.append(acts);
     const mk = (box) => ([w, t]) => { const bt = el('button', 'btn' + (w === 'bench' ? ' quiet' : ''), t); bt.type = 'button'; bt.dataset.act = w; bt.title = TITLE[w]; bt.addEventListener('click', () => act(w, [name])); box.append(bt); return bt; };
@@ -151,14 +162,19 @@
     x = { tr, c }; R.set(name, x);
     return x;
   }
-  const put = (td, main, sub, cls) => { td.replaceChildren(); const m = el('span', cls || '', main); td.append(m); if (sub) td.append(el('span', 'sub', sub)); };
+  // (a cell: its word, a line under it, and the whole of both as its tooltip, since a long one is cut with ...)
+  const put = (td, main, sub, cls, title) => { td.replaceChildren(); const m = el('span', cls || '', main); td.append(m); if (sub) td.append(el('span', 'sub', sub)); td.title = title || [main, sub].filter(Boolean).join(': '); };
+  const closeMenus = () => { for (const d of document.querySelectorAll('td.do details.more[open]')) d.open = false; };
+  document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('td.do details.more')) closeMenus(); });
+  // (EV look, points 5 and 6: heat in words beside the colour, Android's thermal status said as what it means)
+  const HEAT = ['', 'warm', 'may slow down', 'slowing down', 'too hot', 'too hot', 'shutting down'];
   function render() {
     const hl = up && S && S.helpers ? S.helpers : [];
     $('banner').hidden = up && !hl.length;
     $('banner').textContent = !up ? 'The console does not answer (stopped, or this computer asleep): the buttons are off until it answers again.' : hl.join(' ');
     for (const b of document.querySelectorAll('.btn')) if (!b.closest('#ask')) b.disabled = !up;
     if (!S) return;
-    if (Date.now() - noteAt > 8000) $('state').textContent = (S.paused ? 'Reading is paused.' : 'Read every ' + S.every + ' s.') + ' Last answer ' + hms(S.now) + '.';
+    $('reading').textContent = (S.paused ? 'Reading is paused.' : 'Read every ' + S.every + ' s.') + ' Last answer ' + hms(S.now) + '.';
     $('pause').textContent = S.paused ? 'Read again' : 'Pause reading';
     // the presets (built once per change: the choice made stays)
     const ps = JSON.stringify(S.presets);
@@ -181,29 +197,38 @@
       c.cb.checked = sel.has(r.name);
       const gone = !r.reached;
       put(c.name, r.name, [r.model, r.owner ? "the owner's" : '', r.reached === 'wifi' ? 'Wi-Fi' : r.reached === 'cable' ? 'on the cable' : ''].filter(Boolean).join(', '));
-      c.name.firstChild.style.fontWeight = '700';
+      // (EV look, point 5: a word beside each colour)
       const b = r.battery;
-      put(c.bat, b ? b.level + ' %' : '', b ? (b.charging ? 'charging' : '') : '', b ? (b.level < 20 ? 'bad' : b.level < 40 ? 'warn' : '') : '');
-      put(c.awake, r.awake, r.front ? 'in front: ' + r.front : '', r.awake === 'asleep' ? 'warn' : '');
+      put(c.bat, b ? b.level + ' %' : '', b ? (b.charging ? 'charging' : b.level < 20 ? 'low: charge it' : b.level < 40 ? 'getting low' : '') : '', b ? (b.level < 20 ? 'bad' : b.level < 40 ? 'warn' : '') : '');
+      // (EV look, points 4 and 6: the app in front in plain words; another app's own name only in the tooltip, off a shared screen)
+      const fr = !r.front || r.front === 'Quest Browser' ? '' : r.front === 'the shell' ? 'the home screen in front' : 'another app in front';
+      put(c.awake, r.awake, fr, r.awake === 'asleep' ? 'warn' : '', [r.awake, r.front ? 'in front: ' + r.front : ''].filter(Boolean).join('; '));
       // (EV review: a headset not reached shows nothing it read before, NOT REACHED in red where its page was, and why)
       if (gone) put(c.page, 'NOT REACHED', r.why || '', 'bad');
-      else put(c.page, r.page ? r.page.short : r.pageWhy || '', r.page ? [r.page.title, r.page.tabs > 1 ? r.page.tabs + ' tabs' : ''].filter(Boolean).join(' · ') : '');
-      // (AR: green only when seen and shown; hidden or asleep in amber; '?' is none seen, watched since the console hooked it)
-      const arSub = r.xr === '?' ? 'watched since ' + since(r.xrSince || S.now) + ': a session started before then would not show' : r.xr === 'ar' && r.xrHidden ? 'hidden: it thinks nobody wears it' : r.xr === 'ar' && r.awake === 'asleep' ? 'but asleep' : r.xrClaim ? 'as the page says: Screenshot to be sure' : '';
-      put(c.xr, r.xr === 'ar' ? 'AR' : r.xr === 'vr' ? 'VR' : r.page ? 'none' : '', arSub, r.xr === 'ar' ? (arSub && !r.xrClaim ? 'warn' : 'good') : r.xr === 'vr' ? 'warn' : '');
-      put(c.room, r.room, r.lined ? 'lined up: ' + r.lined : '');
-      put(c.heat, r.heat, '', r.hot ? 'warn' : '');
+      else put(c.page, r.page ? r.page.short : r.pageWhy || '', r.page ? [r.page.title, r.page.tabs > 1 ? r.page.tabs + ' tabs' : ''].filter(Boolean).join(' · ') : '', '', r.page ? [r.page.url, r.page.title].filter(Boolean).join('\n') : r.pageWhy || '');
+      // (AR: green only when seen and shown; hidden or asleep in amber; '?' is none seen, watched since the console hooked it;
+      // another site's AR is its own word, EV look sec-11)
+      const arSub = r.xr === '?' ? 'watched since ' + since(r.xrSince || S.now) : r.xr === 'ar' && r.xrHidden ? 'hidden: not worn?' : r.xr === 'ar' && r.awake === 'asleep' ? 'headset asleep' : r.xrClaim ? 'as the page says' : '';
+      const arTip = r.xr === '?' ? 'No AR seen. Watched since ' + since(r.xrSince || S.now) + ': a session started before then would not show.' : r.xr === 'ar' && r.xrHidden ? 'In AR, but hidden: the headset thinks nobody wears it (fleet prox on).' :
+        r.xr === 'ar' && r.awake === 'asleep' ? 'In AR, but the headset sleeps: it shows nothing until someone puts it on.' : r.xrClaim ? 'AR on another site is what the page itself says: a Screenshot shows it for sure.' : '';
+      put(c.xr, r.xr === 'ar' ? 'AR' : r.xr === 'vr' ? 'VR' : r.page ? 'none' : '', arSub, r.xr === 'ar' ? (arSub && !r.xrClaim ? 'warn' : 'good') : r.xr === 'vr' ? 'warn' : '', arTip);
+      put(c.room, r.room || (r.page && !gone ? '' : ''), r.room && r.lined ? 'lined up: ' + r.lined : '', r.room && r.lined === 'yes' ? 'good' : '');
+      const ht = r.heat, hw = ht && ht.status != null ? HEAT[ht.status] || '' : '';
+      put(c.heat, ht ? ht.c + ' \u00b0C' + (r.hot && !hw ? ' hot' : '') : '', hw, r.hot ? 'warn' : '', ht ? ht.c + ' \u00b0C' + (ht.status != null ? ', Android thermal status ' + ht.status + (hw ? ' (' + hw + ')' : '') : '') : '');
+      // (EV look, point 10: a narrow cell: held, from here or by bench mode off, since when; the rest in its tooltip)
       const old = r.held && S.now - r.held.at > 12 * 3600e3;
-      put(c.held, r.held ? (r.held.by === 'laptop' ? 'from this computer' : 'bench mode off') : '', r.held ? 'since ' + since(r.held.at) + (old ? ' (over 12 hours)' : '') : '', old ? 'warn' : '');
+      put(c.held, r.held ? (r.held.by === 'laptop' ? 'from here' : 'bench off') : '', r.held ? since(r.held.at) + (old ? ', over 12 h' : '') : '', old ? 'warn' : '',
+        r.held ? (r.held.by === 'laptop' ? 'Opened from this computer' : 'Bench mode switched off from the overview') + ' at ' + since(r.held.at) + ': no bench helper opens its page over it or presses anything' + (old ? ' (over 12 hours)' : '') + '.' : '');
       const stale = gone || !r.seen || S.now - r.seen > 30000;
-      put(c.seen, gone ? (r.seen ? 'last ' + hms(r.seen) : 'never') : r.seen ? hms(r.seen) : 'not yet', '', gone ? 'bad' : '');
+      put(c.seen, gone ? (r.seen ? 'last ' + hms(r.seen).slice(0, 5) : 'never') : r.seen ? hms(r.seen) : 'not yet', '', gone ? 'bad' : '', gone && r.seen ? 'Last read at ' + hms(r.seen) : '');
       tr.classList.toggle('stale', stale);
       tr.classList.toggle('busy', !!r.busy);
       c.busy.textContent = r.busy ? 'runs: ' + r.busy.what + ' (' + (r.busy.by === BY ? 'this window' : 'another window') + ')' : '';
       for (const bt of c.btns) bt.disabled = !up || !!r.busy;
     }
+    // (EV look, point 9: what to do when nothing is ticked, said beside the bar, not only in a tooltip; a long list cut short)
     const n = ticked().length;
-    $('selN').textContent = n ? n + ' ticked: ' + ticked().join(', ') : 'None ticked';
+    $('selN').textContent = !n ? 'None ticked: tick a headset, or use a row\'s own buttons' : n + ' ticked' + (n <= 4 ? ': ' + ticked().join(', ') : '');
     $('all').checked = n > 0 && S.rows.every((r) => r.owner || sel.has(r.name));
     // (EV review: the bar's buttons off while nothing is ticked)
     for (const bt of document.querySelectorAll('[data-sel]')) { bt.disabled = !up || !n; bt.title = n ? TITLE[bt.dataset.act] || '' : 'Tick a headset first'; }
@@ -211,6 +236,7 @@
     const ss = JSON.stringify(S.rows.filter((r) => r.shot).map((r) => [r.name, r.shot.at]));
     if (ss !== shotsSig) {
       shotsSig = ss;
+      const fresh = shotWant ? S.rows.filter((r) => r.shot && shotWant.names.includes(r.name) && r.shot.at >= shotWant.at - 2000).map((r) => r.name) : [];
       $('shots').replaceChildren(...S.rows.filter((r) => r.shot).map((r) => {
         const f = el('figure'), img = el('img');
         img.src = 'api/shot/' + encodeURIComponent(r.name) + '?at=' + r.shot.at; img.alt = 'What ' + r.name + ' showed at ' + hms(r.shot.at);
@@ -219,8 +245,17 @@
         bt.addEventListener('click', async () => { try { await post('api/clearshot', { name: r.name }); } catch {} poll(); });
         cap.append(el('span', '', r.name + ' at ' + hms(r.shot.at) + ' (may show the room)'), bt);
         f.append(img, cap);
+        f.dataset.name = r.name;
+        if (fresh.includes(r.name)) f.className = 'new';
         return f;
       }));
+      // (EV look, point 6: a screenshot taken from this window is brought into view under the bars, and said)
+      if (fresh.length) {
+        const f = $('shots').querySelector('figure.new');
+        if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        note('The screenshot' + (fresh.length > 1 ? 's' : '') + ' of ' + fresh.join(', ') + (fresh.length > 1 ? ' are' : ' is') + ' under the table (scrolled to it).');
+        if (fresh.length >= shotWant.names.length) shotWant = null;
+      }
     }
     // the log: done, or FAILED on the headsets that did not do it (EV review: never 'done' for a failure)
     const ls = JSON.stringify(S.log.map((e) => [e.id, e.lines.length, e.done, e.failed]));

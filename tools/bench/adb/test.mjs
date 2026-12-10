@@ -2884,7 +2884,7 @@ try {
       await pg.click('#rows tr[data-name="q3a"] button[data-act="open"]');
       await pg.click('#askYes');
       let seenAr = false;
-      for (let i = 0; i < 80 && !seenAr; i++) { await sleep(500); seenAr = fpages.q3a.url().startsWith(WZ) && /\| AR(as the page says: Screenshot to be sure)? \|/.test(await rowText('q3a')) && !/runs:/.test(await rowText('q3a')); }
+      for (let i = 0; i < 80 && !seenAr; i++) { await sleep(500); seenAr = fpages.q3a.url().startsWith(WZ) && /\| AR(as the page says)? \|/.test(await rowText('q3a')) && !/runs:/.test(await rowText('q3a')); }
       const pr = await fpages.q3a.evaluate(() => window.__presses || null).catch(() => null), h = (readCfg().held || {})['name:q3a'];
       ok(cancelled && /Open http:\/\/127\.0\.0\.1:\d+\/wz\/\?xr=ok on q3a, in AR\? Whoever wears it loses what they see now\./.test(askT) && seenAr && pr && pr.length >= 1 && pr[0].trusted &&
         ['q3b', 'q2a', 'q2b'].every((n) => fpages[n].url() === url0[n]) && h && h.by === 'laptop',
@@ -2913,10 +2913,11 @@ try {
       const askE = await pg.textContent('#askText');
       await pg.click('#askYes');
       let inAr = false;
-      for (let i = 0; i < 80 && !inAr; i++) { await sleep(500); inAr = /\| ARas the page says: Screenshot to be sure \|/.test(await rowText('q3b')) && !/runs:/.test(await rowText('q3b')); }
+      for (let i = 0; i < 80 && !inAr; i++) { await sleep(500); inAr = /\| ARas the page says \|/.test(await rowText('q3b')) && !/runs:/.test(await rowText('q3b')); }
       const pb = await fpages.q3b.evaluate(() => window.__presses || null).catch(() => null);
       ok(/Press the AR button on the page q3b shows now\?/.test(askE) && inAr && pb && pb.length === 1 && fpages.q3b.url().includes('btn=View'), 'Enter AR from the bar: the page left as it is, its button pressed, the row says AR, as another site\'s own claim (console-lockdown sec-11)', askE + '\n' + (await rowText('q3b')));
       // Mirror: the stand-in scrcpy's arguments and the ADB it was given
+      await pg.click('#rows tr[data-name="q3a"] details.more summary');   // (EV look: Mirror under More)
       await pg.click('#rows tr[data-name="q3a"] button[data-act="mirror"]');
       await pg.click('#askYes');
       let ml = null;
@@ -2932,7 +2933,8 @@ try {
       await fpages.q2a.reload();
       await pg.waitForFunction(() => document.querySelector('#rows tr[data-name="q2a"] td.xr').textContent === 'none', null, { timeout: 30000 }).catch(() => {});
       const fresh = await xrCell('q2a');
-      ok(/^nonewatched since \d\d:\d\d: a session started before then would not show$/.test(late) && fresh === 'none', "a page loaded before the console looked: 'none, watched since hh:mm'; after it loads again with the console's hook: 'none'", late + ' / ' + fresh);
+      const lateTip = await pg.evaluate(() => document.querySelector('#rows tr[data-name="q2a"] td.xr').title);
+      ok(/^nonewatched since \d\d:\d\d$/.test(late) && fresh === 'none', "a page loaded before the console looked: 'none, watched since hh:mm' (why in its tooltip); after it loads again with the console's hook: 'none'", late + ' / ' + fresh + ' / ' + lateTip);
       // (EV review) Reopen asks per headset as it will do it: in AR only the one in AR; a 2D page reopened in 2D, nothing pressed
       await pg.click('#rows tr[data-name="q3a"] details.more summary');
       await pg.click('#rows tr[data-name="q3a"] button[data-act="reopen"]');

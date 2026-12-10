@@ -221,7 +221,7 @@ function rowOf(h, fl, holds) {
     // (EV look, console-lockdown sec-11: AR on another site is read from a record the page itself can write: shown as its claim)
     xrClaim: on && !!h.page && !x && (h.xr === 'ar' || h.xr === 'vr'),
     room: x && x.code ? w.room : '', lined: x && x.code ? w.lined : '', bench: x && x.bench ? x.bench : '',
-    heat: top != null ? Math.round(top) + ' C' + (c.heat.status != null ? ', thermal ' + c.heat.status : '') : '', hot: heatHot(c.heat),
+    heat: top != null ? { c: Math.round(top), status: Number.isInteger(c.heat.status) ? c.heat.status : null } : null, hot: heatHot(c.heat),
     held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WHAT[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
 }
 function state() {

@@ -16,41 +16,47 @@
 <script src="console.js" defer></script>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="titlerow">
+<!-- (EV look, points 1, 2 and 7: a short heading with the about text folded; the heading, both bars and the red line stay at the
+     top while the table scrolls, so an action's answer is never off screen) -->
+<div class="stick" id="stick">
+  <div class="wrap">
+    <header class="titlerow">
       <h1>Headsets</h1>
+      <span id="reading" class="note" role="status"></span>
+      <details class="about"><summary>About this page</summary>
+        <p>Every named headset, read from this computer every few seconds: its page, whether it is in AR, its battery. Tick
+          headsets to act on several at once, or use a row's own buttons. Every action asks first: whoever wears the headset
+          loses what they see. The headset marked as the owner's is left out of All.</p></details>
       <button type="button" class="btn quiet" id="pause">Pause reading</button>
-    </div>
-    <p class="about">Every named headset, read from this computer every few seconds: its page, whether it is in AR, its battery.
-      Tick headsets to act on several at once, or use a row's own buttons. Every action asks first: whoever wears the headset
-      loses what they see.</p>
-    <p id="banner" class="note bad" role="alert" hidden></p>
-    <p id="state" class="note" role="status" aria-live="polite"></p>
-  </header>
-  <section class="bar" aria-label="Open an address">
-    <label for="preset">Open</label>
-    <select id="preset"></select>
-    <input id="typed" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://..." aria-label="Address" hidden>
-    <label class="tick"><input type="checkbox" id="inar" checked> in AR</label>
-    <input id="press" type="text" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Press (button text, optional)" aria-label="Press (button text, optional)">
-    <button type="button" class="btn quiet" id="save">Save as preset</button>
-  </section>
-  <section class="bar" aria-label="The ticked headsets">
-    <label class="tick"><input type="checkbox" id="all"> All</label>
-    <span id="selN" class="note">None ticked</span>
-    <button type="button" class="btn main" data-act="open" data-sel="1">Open</button>
-    <button type="button" class="btn" data-act="enter" data-sel="1">Enter AR</button>
-    <button type="button" class="btn" data-act="shot" data-sel="1">Screenshot</button>
-    <button type="button" class="btn" data-act="reload" data-sel="1">Reload</button>
-    <button type="button" class="btn" data-act="reopen" data-sel="1">Reopen</button>
-    <button type="button" class="btn quiet" data-act="bench" data-sel="1">Bench page</button>
-  </section>
-  <p id="msg" class="msg" role="alert" hidden></p>
+    </header>
+    <p id="banner" class="banner" role="alert" hidden></p>
+    <section class="bar" aria-label="Open an address">
+      <label for="preset" class="lab">Open</label>
+      <select id="preset"></select>
+      <input id="typed" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://..." aria-label="Address" hidden>
+      <label class="tick"><input type="checkbox" id="inar" checked> in AR</label>
+      <input id="press" type="text" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Press: button words" title="Optional: the words of the AR button to press, when the page's own is not found" aria-label="Press (button words, optional)">
+      <button type="button" class="btn quiet" id="save">Save as preset</button>
+    </section>
+    <section class="bar" aria-label="The ticked headsets">
+      <label class="tick"><input type="checkbox" id="all"> All</label>
+      <span id="selN" class="note">None ticked: tick a headset, or use a row's own buttons</span>
+      <button type="button" class="btn main" data-act="open" data-sel="1">Open</button>
+      <button type="button" class="btn" data-act="enter" data-sel="1">Enter AR</button>
+      <button type="button" class="btn" data-act="shot" data-sel="1">Screenshot</button>
+      <button type="button" class="btn" data-act="reload" data-sel="1">Reload</button>
+      <button type="button" class="btn" data-act="reopen" data-sel="1">Reopen</button>
+      <button type="button" class="btn quiet" data-act="bench" data-sel="1">Bench page</button>
+    </section>
+    <p id="state" class="note" aria-live="polite"></p>
+    <div id="msgBox" class="msg" role="alert" hidden><span id="msg"></span><button type="button" class="btn quiet x" id="msgX" aria-label="Dismiss">Dismiss</button></div>
+  </div>
+</div>
+<div class="wrap">
   <div class="tablewrap">
     <table id="t">
       <thead><tr><th scope="col"><span class="sr">Tick</span></th><th scope="col">Headset</th><th scope="col">Battery</th><th scope="col">Awake</th>
-        <th scope="col">Page</th><th scope="col">AR</th><th scope="col">Room</th><th scope="col">Heat</th><th scope="col">Held</th><th scope="col">Seen</th><th scope="col">Do</th></tr></thead>
+        <th scope="col">Page</th><th scope="col">AR</th><th scope="col">Shared room</th><th scope="col">Heat</th><th scope="col">Held</th><th scope="col">Seen</th><th scope="col">Do</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
