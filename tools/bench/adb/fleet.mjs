@@ -424,7 +424,7 @@ async function pageOf(run, site, rank = () => 0, fw = FW) {
   if (mine[0]) return { port: mine[0].port, target: mine[0] };
   return { why: 'no page of ' + site + ' is open (Quest Browser shows ' + P.pages.length + ' other page' + (P.pages.length > 1 ? 's' : '') + ')' };
 }
-const roomFirst = (u) => (/[#&]s=[A-Za-z]{3}\b/.test(u) ? 2 : /bench=on/.test(u) ? 1 : 0);
+const roomFirst = (u) => (/[#&]s=[A-Za-z]{3}\b/.test(u) ? 2 : benchWord(String(u).replace(/^[^#]*/, '')) === 'on' ? 1 : 0);
 export const wsOf = (p) => 'ws://127.0.0.1:' + p.port + '/devtools/page/' + p.id;
 export async function evalOn(cdp, expr, ms = 6000) {
   const r = await cdp.send('Runtime.evaluate', { expression: expr, returnByValue: true }, ms);
@@ -530,6 +530,10 @@ export const EXPR_DOC = "(() => { const H = " + HOST_JS + "; return { url: locat
 // without it, as the page's own switch-off does: { on (bench mode on now: nothing forgotten), kept (it was kept), err }
 export const EXPR_BENCHFORGET = "(() => { const H = " + HOST_JS + "; let on = false, kept = false; try { const b = H && H.bench && H.bench.state ? H.bench.state() : null; on = !!(b && b.on); } catch (e) {} " +
   "try { kept = localStorage.getItem('benchOn') != null; if (kept && !on) localStorage.removeItem('benchOn'); } catch (e) { return { on, kept, err: String((e && e.name) || e) }; } return { on, kept }; })()";
+// (EV review of the second fix round) the address's &fresh taken out once the page has joined its room (shared.js reads it at
+// every load: a reload would reset the settings again), as the app's own room address leaves it out: 'dropped' or 'none'
+export const EXPR_FRESHDROP = "(() => { const h = location.hash, w = h.replace(/^#/, '').split('&'); if (!w.includes('fresh')) return 'none'; " +
+  "history.replaceState(history.state, '', location.pathname + location.search + '#' + w.filter((x) => x && x !== 'fresh').join('&')); return 'dropped'; })()";
 // (EV, the owner's check of 10 December: a second try found no button at all, and the line could not say why) why this app
 // shows no Enter AR to press: its #btnAR missing, hidden (the shell shows it only once the browser says it offers AR), in the
 // top bar's More (a narrow bar) or not drawn; the bench bar and the bench card shown; bench mode's phase; WebXR; a session
@@ -560,7 +564,8 @@ export function arWhyWords(a, n) {
 // never inside a command: console-lockdown sec-1). Shown: displayed, visible, not disabled or aria-disabled, no inert or
 // aria-hidden around it, the opacities around it above 5 % together (pw-5). An element's words: its text, else aria-label,
 // title or value, leading signs dropped. With --press: its words equal, then its words leading (a whole word, the rest no
-// stop or help word: pw-4), buttons before links (pw-4). Without: this app's #xrgo when it says AR, then its #btnAR; then
+// stop, help or take-away word: pw-4), buttons before links over both (pw-4; the second fix round: a link whose words equal it
+// never before a button leading with them). Without: this app's #xrgo when it says AR, then its #btnAR; then
 // #ARButton; then words that are Enter, Start, Launch, View in, Open in, Try (in), Go to or Switch to, then AR, MR, mixed
 // reality, augmented reality or passthrough, at most with mode, session, experience, view or now after them and signs (score
 // 3; EV review: anchored at the end, so Try AR filters or Start AR tutorial is never pressed, only said), or AR (in capitals)
@@ -568,7 +573,9 @@ export function arWhyWords(a, n) {
 // language, locale or i18n name around it, or language codes or names beside it: pw-2), or (score 1, the owner's "any button
 // saying AR", owners-day ow-5) the one button of at most five words with AR or MR in capitals, mixed reality, augmented
 // reality or passthrough in it and no word of help, learning, shopping, settings or stopping (Learn about AR, AR glasses
-// shop, AR off: never); never words saying stop, exit, leave, end, close, off or not supported; then .a-enter-ar-button; ties
+// shop, AR off: never); never words saying stop, exit, leave, end, close, off or not supported, nor (the second fix round)
+// words that take something away or turn it off: cancel, hide, remove, reset, delete, dismiss, clear, undo, disable,
+// deactivate, unload, uninstall, turn off, switch off, share, download, report (Remove AR, Cancel AR: never); then .a-enter-ar-button; ties
 // by document order. Out of view: scrolled into view once. Then the hit test (EV review): the element on top at the button's
 // centre, looked for through open shadow roots, must be the button or inside it, or a wrapper around it that is not the page
 // itself (a button that lets the press through to its own wrapper, pw-6), else covered names what is on top (a cookie banner,
@@ -600,6 +607,9 @@ function findAr(o) {
   const BTN = 'button, [role=button], input[type=button], input[type=submit], #ARButton, .a-enter-ar-button';
   const STOP = /\b(stop|exit|leave|end|quit|close|off)\b|not supported|unsupported|not available|not allowed/i;
   const DOC = /\b(learn|about|tutorial|guide|help|info|information|how|what|why|faq|filters?|glasses|shop|buy|store|price|more|read|watch|video|settings?|language|disable)\b/i;
+  // (EV review of the second fix round: a button that takes something away or turns it off, never an AR start; kept apart from
+  // STOP, which also tells a page now in AR by its stop button, so a Remove AR model is never read as one)
+  const NOPE = /\b(cancel|hide|remove|reset|delete|dismiss|clear|undo|disabled?|deactivate|unload|uninstall|turn off|switch off|share|download|report)\b/i;
   const LEAD = /^(enter|start|launch|view in|open in|try in|try|go to|switch to)\s+(ar|mr|mixed reality|augmented reality|passthrough)(\s+(mode|session|experience|view|now))?[^\p{L}\p{N}]*$/iu;
   const ONLY = (w) => /^AR[^\p{L}\p{N}]*$/u.test(w) || /^(mixed reality|augmented reality|passthrough)[^\p{L}\p{N}]*$/iu.test(w);
   const HAS = /\b(AR|MR)\b|mixed reality|augmented reality|passthrough/;
@@ -643,8 +653,10 @@ function findAr(o) {
     // (buttons first, a language switch after them, links last; within each the words equal, then leading)
     const rank = (c) => (c.link ? 2 : c.lang ? 1 : 0);
     const eq = all.filter((c) => c.w.toLowerCase() === t);
-    const ld = all.filter((c) => { const l = c.w.toLowerCase(), rest = l.slice(t.length); return l.startsWith(t) && l !== t && !/[\p{L}\p{N}]/u.test(l.charAt(t.length)) && !STOP.test(rest) && !DOC.test(rest); });
-    pick = [...eq.slice().sort((a, b) => rank(a) - rank(b)), ...ld.slice().sort((a, b) => rank(a) - rank(b))][0] || null;
+    const ld = all.filter((c) => { const l = c.w.toLowerCase(), rest = l.slice(t.length); return l.startsWith(t) && l !== t && !/[\p{L}\p{N}]/u.test(l.charAt(t.length)) && !STOP.test(rest) && !DOC.test(rest) && !NOPE.test(rest); });
+    // (EV review of the second fix round: the rank first over both groups, so a link whose words equal --press never wins over
+    // a button that leads with them; within a rank the words equal before leading, then document order)
+    pick = [...eq.map((c) => [c, 0]), ...ld.map((c) => [c, 1])].map(([c, k], i) => [c, rank(c) * 4 + k, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0])[0] || null;
     if (pick && pick.link && leaves(pick.link)) {
       let to = '';
       try { const u = new URL(pick.link.getAttribute('href'), location.href); to = u.origin + u.pathname; } catch (x) {}
@@ -659,9 +671,9 @@ function findAr(o) {
     else if (th && !STOP.test(words(th))) { pick = { e: th, w: words(th) }; how = 'three'; }
     else {
       let best = 0;
-      for (const c of btns) { if (STOP.test(c.w)) continue; const s = LEAD.test(c.w) ? 3 : ONLY(c.w) && !c.lang ? 2 : 0; if (s > best) { best = s; pick = c; } }
+      for (const c of btns) { if (STOP.test(c.w) || NOPE.test(c.w)) continue; const s = LEAD.test(c.w) ? 3 : ONLY(c.w) && !c.lang ? 2 : 0; if (s > best) { best = s; pick = c; } }
       if (!pick) {
-        const one = btns.filter((c) => !c.lang && !STOP.test(c.w) && !DOC.test(c.w) && c.w.split(' ').length <= 5 && (HAS.test(c.w) || HASI.test(c.w)));
+        const one = btns.filter((c) => !c.lang && !STOP.test(c.w) && !DOC.test(c.w) && !NOPE.test(c.w) && c.w.split(' ').length <= 5 && (HAS.test(c.w) || HASI.test(c.w)));
         if (one.length === 1) pick = one[0];
       }
       if (pick) how = 'words';
@@ -1041,18 +1053,26 @@ const atSite = (p, x) => p === x || p === x + 'index.html';
 export const ourApp = (s) => { const p = sitePath(s); return !!p && [MAIN_SITE, LAB_SITE, F.site, F.benchSite].some((x) => atSite(p, x)); };
 // the bench page's address: this app's (--bench-site or --site) with bench=on in its # (EV look, hold-lock hold-12: fleet open
 // and the console tell it the same way, the order of the # words and #dev=on aside)
-export const isBenchAddr = (s) => { const p = sitePath(s); try { return !!p && [F.benchSite, F.site].some((x) => atSite(p, x)) && /(^|[#&])bench=on(&|$)/.test(new URL(s).hash); } catch { return false; } };
+// (EV review of the second fix round: as the page reads it, bench.js and index.html: any bench word but bench=off turns bench mode
+// on, #bench=1 and a bare #bench too)
+export const benchWord = (hash) => { try { const q = new URLSearchParams(String(hash || '').replace(/^#/, '')); return q.has('bench') ? (q.get('bench') === 'off' ? 'off' : 'on') : ''; } catch { return ''; } };
+export const isBenchAddr = (s) => { const p = sitePath(s); try { return !!p && [F.benchSite, F.site].some((x) => atSite(p, x)) && benchWord(new URL(s).hash) === 'on'; } catch { return false; } };
 // (EV, the owner's five-minute check of 10 December 2026: on a bench headset the test site came back as the bench page, whose
 // bar covered Enter AR: FAILED three times) bench mode is kept in the page's own storage for 12 hours (benchOn) and comes back
 // at every load of its site whose address names no bench word (index.html, bench.js's boot). An open of this app that is not
 // the bench page says bench=off in the address, which the page itself reads (bench mode off at this load, no bar, the room
 // joined), and once the page is up forgets the kept one (EXPR_BENCHFORGET, what the page's own switch-off does), so a reload
 // keeps it off; the bench page (Bench page, open --bench) puts it on again. Not on the event site, where bench mode never runs:
-// the word would only load the bench code there. An address naming bench=... already is left as it is
+// the word would only load the bench code there. An address saying bench=off already is left as it is; one with another bench
+// word (bench=on, bench=1, a bare bench: each turns bench mode on, EV review of the second fix round), which openOn's callers
+// send as the bench page, is never opened as the app with it: the word becomes bench=off
 export function benchOff(s) {
   let u;
   try { u = new URL(s); } catch { return s; }
-  if (u.hostname === new URL(MAIN_SITE).hostname || !ourApp(s) || /(^|[#&])bench=/.test(u.hash)) return s;
+  if (u.hostname === new URL(MAIN_SITE).hostname || !ourApp(s)) return s;
+  const w = benchWord(u.hash);
+  if (w === 'off') return s;
+  if (w === 'on') { const words = u.hash.replace(/^#/, '').split('&').filter((x) => x && !/^bench(=|$)/.test(x)); return u.origin + u.pathname + u.search + '#' + words.concat(['bench=off']).join('&'); }
   return s + (u.hash ? '&' : s.endsWith('#') ? '' : '#') + 'bench=off';
 }
 // an address for a line: its host and path, no query or hash (they may carry a room or a token), cut to 60
@@ -1234,13 +1254,22 @@ export async function openOn(it, o) {
     // (EV rooms) the room asked for, checked before AR (up to 15 s: the page joins it as it boots): in it, said; the relay's
     // word that there is no such room (4004: the page leaves it, shared.js), its password, bench mode, another room or none:
     // said, nothing pressed
-    if (o.room && doc.app) {
+    // (EV review of the second fix round: a room asked for on a page that is not this app's, a redirect or another site's error
+    // page: said at once, before the AR step, not hidden behind a later 'no button saying AR')
+    if (o.room && !doc.app) return fail('not this app\'s page (' + shortUrl(doc.url) + (doc.title ? ' ' + quoted(doc.title) : '') + '): no room joined, nothing pressed. Look (fleet shot ' + n + ').');
+    if (o.room) {
       const want = o.room, rend = Date.now() + 15000;
       let y = x;
       const settled = (v) => v && (v.code === want || v.status === 'auth' || v.bench || (v.code && v.code !== want) || (!v.code && v.end === 'no room'));
       while (Date.now() < rend && !settled(y)) { await sleep(700); y = (await evalOn(cdp, EXPR_LU).catch(() => ({}))).v || null; }
       row.room = y && y.code ? y.code : '';
-      if (y && y.code === want && y.status !== 'auth') { if (!x || x.code !== want) step('in room ' + want + ' (' + luWords(y).conn + ').'); }
+      if (y && y.code === want && y.status !== 'auth') {
+        if (!x || x.code !== want) step('in room ' + want + ' (' + luWords(y).conn + ').');
+        // (EV review of the second fix round: &fresh is read at every load of the page (shared.js's boot), so once the join is seen
+        // it leaves the address, as the app itself does when it writes the room's own address: a reload never resets again)
+        const fr = (await evalOn(cdp, EXPR_FRESHDROP, 3000).catch(() => ({}))).v;
+        if (fr === 'dropped') step('its settings went back to the defaults as it joined; &fresh taken out of its address now, so a reload does not do it again.');
+      }
       else if (y && y.status === 'auth') return fail("waits for the relay's password before it joins room " + want + ': enter it once on the headset (its box may cover Enter AR): nothing pressed.');
       else if (y && y.bench) return fail('bench mode holds room ' + want + ' back (bench mode ' + y.bench + '): nothing pressed. Open the app again from this computer.');
       else if (y && y.code) return fail('in room ' + y.code + ', not ' + want + ': nothing pressed. Look (fleet shot ' + n + ').');
@@ -1296,18 +1325,30 @@ export async function openOn(it, o) {
     if (f.how === 'app' || f.how === 'bench') step('pressed ' + (f.how === 'bench' ? 'Enter' : 'Enter AR') + ' (' + (f.id || f.tag) + ', a real input event).');
     else step('pressed ' + quoted(f.text) + ' (' + (f.id ? '#' + f.id : f.tag) + ', a real input event).' + alsoSaw + (pt.zoom ? pt.zoom.replace(/^ \(/, ' (') : ''));
     // (c) the session seen, up to 15 s: this app by its own word (EXPR_LU), any other page by the hook
-    let cend = Date.now() + 15000, again = 0;
-    let s = null;
+    let cend = Date.now() + 15000, again = 0, lost = 0;
+    let s = null, seenS = null;
     while (Date.now() < cend) {
       await sleep(500);
-      // (pw-3: the press left the page: said, the row names where the headset is now)
-      if (left || cdp.closed) { if (left) row.url = left; return fail('the press left the page: it shows ' + (left ? shortUrl(left) : 'another page (DevTools lost the old one)') + ' now, not an AR start. Look (fleet shot ' + n + "), and name the AR button with --press '<text>' if there is one."); }
+      // (pw-3: the press left the page, a main-frame navigation seen: said, the row names where the headset is now)
+      if (left) { row.url = left; return fail('the press left the page: it shows ' + shortUrl(left) + ' now, not an AR start. Look (fleet shot ' + n + "), and name the AR button with --press '<text>' if there is one."); }
+      // (EV review of the second fix round: DevTools' connection closed with no navigation seen, as a browser may do when a
+      // session starts: the page looked for again by its address and read on; gone, or lost twice, said as such, never as a leave)
+      if (cdp.closed) {
+        const P = lost++ < 2 ? await pagesOf(run, fw) : { pages: [] };
+        const p = P.pages.find((q) => q.url === doc.url) || P.pages.find((q) => matches(q.url, Infinity));
+        let back = false;
+        if (p) { try { await attach(p); back = true; } catch { back = false; } }
+        if (back) { step('DevTools lost the page after the press; found it again (' + shortUrl(p.url) + ') and read on.'); continue; }
+        const now = P.pages.length === 1 ? ': the headset shows ' + shortUrl(P.pages[0].url) + ' now' : '';
+        return fail('DevTools lost the page after the press and did not find it again' + now + ': whether it is in AR is not known (a browser may drop DevTools as a session starts). Look (fleet shot ' + n + ').');
+      }
       if (doc.app) {
         const b = (await evalOn(cdp, EXPR_LU).catch(() => ({}))).v || null;
         if (b && b.xr) { row.xr = b.xr; row.confirmed = true; step(roomLine(b)); return row; }
       }
       s = await xs();
       if (!s) continue;
+      seenS = s;
       if (s.state === 'on' && !doc.app) {
         row.xr = /vr/.test(s.mode) ? 'vr' : 'ar'; row.confirmed = true;
         if (row.xr === 'vr') {
@@ -1336,6 +1377,10 @@ export async function openOn(it, o) {
       // (a zoomed page: the press's other placement, once, when nothing has asked yet)
       if (pt.alt && tries === 1 && !s.calls && Date.now() > cend - 11000) { await press(pt.alt); step('pressed again where the zoomed page shows it.'); }
     }
+    s = s || seenS;
+    // (EV review of the second fix round: refused, pressed once more as a person's gesture, and that press asked for nothing new:
+    // the refusal said, not a question on the headset or a button that asks for no session)
+    if (s && s.state === 'refused' && again) return fail('the page asked for ' + (s.mode || 'a session') + ' and was refused (' + s.err + '); pressed once more as a person\'s gesture, it asked for nothing new in 12 s: the press did not count as a person\'s. Press it on the headset, or try again.');
     if (s && s.state === 'asked') return fail('the page asked for ' + (s.mode || 'AR') + " and nothing answered in 8 s: Quest Browser is most likely asking a question on the headset (allow this site AR, spatial data or the camera): someone answers it there once (Allow, it is remembered), then open again.");
     if (doc.app) return fail('pressed Enter AR, but no session started in 15 s. The browser may be asking a question on the headset (to allow AR for this site): someone has to answer it there once.');
     const st = (await evalOn(cdp, findArExpr({ look: 'stop' })).catch(() => ({}))).v;
