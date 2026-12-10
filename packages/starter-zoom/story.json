@@ -12,7 +12,6 @@
   "authors": "The app's authors, from the zoom starter (tools/packages/template-zoom)",
   "life": false,
   "list": "experiments",
-  "order": 260,
   "needs": 357,
   "engine": 1
 }

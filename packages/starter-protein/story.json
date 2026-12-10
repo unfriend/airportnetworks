@@ -12,7 +12,6 @@
   "authors": "The app's authors, from the protein starter (tools/packages/template-protein)",
   "life": false,
   "list": "experiments",
-  "order": 240,
   "needs": 352,
   "engine": 1
 }

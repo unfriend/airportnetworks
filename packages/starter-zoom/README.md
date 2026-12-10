@@ -7,7 +7,8 @@ once; explore mode glides along it.
 
 - **Made by**: the app's authors, with `node tools/packages/new.mjs starter-zoom --zoom --title "..." --build` on 10 December 2026,
   from the zoom starter (`tools/packages/template-zoom/`, plan row S4 (the zoom across scales as a standard), networks-v357). Only its card (`story.json`: kick,
-  colour, sentence, length, list and order) and this file were written by hand; `src/` is the starter's, untouched. It is on
+  colour, sentence, length and list, with no `order`, as the Experiments set's other examples and tests) and this file were
+  written by hand; `src/` is the starter's, untouched. It is on
   the Experiments set (`"list": "experiments"`) so that what the starter gives can be seen in a headset before anyone
   makes a story of their own from it.
 - **Narration**: none recorded. The starter's own words play on the story's own clock (`src/timeline.json`'s

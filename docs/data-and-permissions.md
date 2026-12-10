@@ -125,8 +125,8 @@ reduced to derived numbers by `packages/dive/src/data/gen_geo.mjs` into `sets/ge
 packages/dive/src/data/gen_geo.mjs`, inputs the Natural Earth files, not in the repository); the albumin gene's first
 letters and exons are from Ensembl (release 116, public); the rest is drawn by us and said so in its row.
 `drawlab` (the draw lab, on the Experiments set since 10 December 2026, hidden before: `#drawlab`, developer mode, the bench)
-is a test of drawing: made-up counts, with ppicell's coarse protein shapes as `crowds` has them. It has an `order` (its
-place on the Experiments set) but holds no data of anyone's, so it needs no row either.
+is a test of drawing: made-up counts, with ppicell's coarse protein shapes as `crowds` has them. It is on the Experiments set
+with no `order` and holds no data of anyone's, so it needs no row either.
 
 The starters, the files a new story is made from (`tools/packages/new.mjs`, `docs/agents/packages.md`), hold example data
 only, written for the purpose, and each says so in its file; a story made from one replaces it with its own and its own

@@ -12,7 +12,6 @@
   "authors": "The app's authors, from the network starter (tools/packages/template-net)",
   "life": false,
   "list": "experiments",
-  "order": 220,
   "needs": 350,
   "engine": 1
 }

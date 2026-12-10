@@ -23,12 +23,12 @@
 - 1544: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1598: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1625: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1698: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.1 KB)
-- 1744: The starters' examples (`packages/starter-*`, on the Experiments set) (3.1 KB)
-- 1774: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1827: A free head (v280 to v282) (3.8 KB)
-- 1864: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
-- 2115: From CLAUDE.md (6.4 KB)
+- 1698: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.3 KB)
+- 1746: The starters' examples (`packages/starter-*`, on the Experiments set) (3.5 KB)
+- 1779: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1832: A free head (v280 to v282) (3.8 KB)
+- 1869: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
+- 2120: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1697,7 +1697,7 @@ builds and the tests are its `README.md`.
 
 ## Draw lab (`packages/drawlab/`, a test bench on the Experiments set)
 
-*Draw lab: hidden balls* (since 10 December 2026 on the Experiments set, `order` 210, kick *For you to judge*: the owner
+*Draw lab: hidden balls* (since 10 December 2026 on the Experiments set, no `order`, kick *For you to judge*: the owner
 could not find it in the headset; its card and its title panel say what to do there: press Explore, pick the scene *Hidden
 balls*, switch the cuts and give each a verdict, plan row HB. Before, `list: "hidden"`, opened only by `#drawlab`,
 `HOST.go('drawlab')`, the Stories screen in developer mode or the bench, which all still open it by its key; `needs` 321;
@@ -1738,8 +1738,10 @@ bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`
   null guard in `index.html`, is still for a release to choose before another package is hidden.
 - What its listing brings: the service worker takes its `main.js` at install and *Take all stories* its 2.0 MB picture page
   too (hidden packages it left out); the performance run's run-through (`HOST.stories()`) and `bench.mjs whole all` now
-  play it; with its `order` it is one of the app's own (`app: true`), so the smoke test has a block `drawlab` (its load,
-  scrub, slideshow and anchored placement) and every check over all stories covers it.
+  play it. It has no `order`, as hello, cellstress and crowds, so its card stands after the ordered Experiments, by key.
+  With one it would be one of the app's own (`app: true`), whose smoke block (by its key) asks what a narrated story has:
+  tried on 10 December 2026 with `order` 210, the block `drawlab` failed *slideshow* (`AUD.pos()` of a null `AUD`: no
+  recording) and *sound effects* (no cues), its six other steps passing.
 
 ## The starters' examples (`packages/starter-*`, on the Experiments set)
 
@@ -1747,24 +1749,27 @@ Six packages made on 10 December 2026, one from each starter built since v347, s
 from a card in a headset (the owner: "i just checked in the headset and could not find the new things ... can you add
 these to the experiments?"). Each was made with `node tools/packages/new.mjs <key> --<kind> --title "<title>" --build`;
 its `src/` is the starter's own, untouched. Written by hand: `story.json` (kick *Story starter: ...*, a colour of its own,
-its sentence, `len`, `"list": "experiments"`, an `order`) and `README.md` (who made it, what it shows, its data and
+its sentence, `len`, `"list": "experiments"`, no `order`) and `README.md` (who made it, what it shows, its data and
 permission, no narration). Listed, so its build sealed `src/shape.json` (v 1): a change to its shared state now needs a new
 `COLLAB_V` (`tools/engine/story.mjs`, the v rule). No recording: each plays the starter's words on its own clock (a 404
 for `audio/narration.mp3` is expected; `node tools/voice/narrate.mjs <key>` would give it a voice). No miniature and no
 `icon.png`: a plain tile and no station model.
 
-| Key | Title | Order | Starter (plan row) | `needs` | What it shows |
-| --- | --- | --- | --- | --- | --- |
-| `starter-net` | Starter: a network | 220 | `template-net` (V3) | 350 | a made-up small world of 300 nodes on the shared viewer (`netSet`), ring to springs, its hub |
-| `starter-cell` | Starter: a cell | 230 | `template-cell` (S1) | 351 | the shared model cell room by room, 26 proteins where each is documented, p65 into the nucleus |
-| `starter-protein` | Starter: proteins | 240 | `template-protein` (S2) | 352 | ubiquitin far, middle and near, a made-up crowd of four PDB structures (`MOLC`), tubulin's pair; `models/` copied from ppicell |
-| `starter-body` | Starter: the body | 250 | `template-body` (S3) | 353 | lbi's figure as a PET scan with twelve of micro's organ models, one system alone, one organ brought out |
-| `starter-zoom` | Starter: across scales | 260 | `template-zoom` (S4) | 357 | one zoom from the Earth to a person in Vienna, a liver cell, a crowd and one protein, a scale bar on screen; `models/` copied from ppicell |
-| `starter-data` | Starter: data and sources | 270 | `template-data` (S5) | 360 | made-up rain at eight gauges, each number looked up with its source (`DATAK`), the Sources tab |
+| Key | Title | Starter (plan row) | `needs` | What it shows |
+| --- | --- | --- | --- | --- |
+| `starter-net` | Starter: a network | `template-net` (V3) | 350 | a made-up small world of 300 nodes on the shared viewer (`netSet`), ring to springs, its hub |
+| `starter-cell` | Starter: a cell | `template-cell` (S1) | 351 | the shared model cell room by room, 26 proteins where each is documented, p65 into the nucleus |
+| `starter-protein` | Starter: proteins | `template-protein` (S2) | 352 | ubiquitin far, middle and near, a made-up crowd of four PDB structures (`MOLC`), tubulin's pair; `models/` copied from ppicell |
+| `starter-body` | Starter: the body | `template-body` (S3) | 353 | lbi's figure as a PET scan with twelve of micro's organ models, one system alone, one organ brought out |
+| `starter-zoom` | Starter: across scales | `template-zoom` (S4) | 357 | one zoom from the Earth to a person in Vienna, a liver cell, a crowd and one protein, a scale bar on screen; `models/` copied from ppicell |
+| `starter-data` | Starter: data and sources | `template-data` (S5) | 360 | made-up rain at eight gauges, each number looked up with its source (`DATAK`), the Sources tab |
 
 - Checks: `node tools/packages/check.mjs packages/<key> --load` (no warning on 10 December 2026) and
-  `node packages/<key>/src/test-data.mjs` (`tools/test-own.mjs` runs them); with an `order` each is one of the app's own, so
-  the smoke test has a block by its key. `tools/engine/all.mjs` rebuilds them after a shared part's change, as any story.
+  `node packages/<key>/src/test-data.mjs` (`tools/test-own.mjs` runs them); the smoke block *packages order* checks their cards on the
+  Experiments set. No `order`, as hello, cellstress and crowds (their cards after the ordered Experiments, by key): with one
+  each would be one of the app's own, and its smoke block by its key failed on 10 December 2026 only at *slideshow*
+  (`AUD.pos()` of a null `AUD`: no recording; its seven other steps passed). Give one an `order` once it has a voice, or
+  guard that line of `tools/smoke.mjs` first. `tools/engine/all.mjs` rebuilds them after a shared part's change, as any story.
 - A starter's later change does not reach its example (`new.mjs` copies the template once; nothing pastes it). To show a
   newer starter, make the example again from it (the old folder moved away first: `new.mjs` writes only a new folder) and
   write its card and README again; never edit its `src/` towards the template by hand.

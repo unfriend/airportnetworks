@@ -12,7 +12,6 @@
   "authors": "The app's authors, from the body starter (tools/packages/template-body)",
   "life": false,
   "list": "experiments",
-  "order": 250,
   "needs": 353,
   "engine": 1
 }

@@ -12,7 +12,6 @@
   "authors": "The app's authors, from the cell starter (tools/packages/template-cell)",
   "life": false,
   "list": "experiments",
-  "order": 230,
   "needs": 351,
   "engine": 1
 }

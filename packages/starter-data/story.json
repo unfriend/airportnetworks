@@ -12,7 +12,6 @@
   "authors": "The app's authors, from the data starter (tools/packages/template-data)",
   "life": false,
   "list": "experiments",
-  "order": 270,
   "needs": 360,
   "engine": 1
 }
