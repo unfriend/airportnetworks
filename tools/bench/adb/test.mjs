@@ -22,7 +22,7 @@ import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
-import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead, mirrorCrop, mirrorShape, holdSince } from './fleet.mjs';
+import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead, mirrorCrop, mirrorShape, holdSince, ssidSame, pwWhy, findArExpr, clean, checkUrl, benchWord, isBenchAddr, benchOff } from './fleet.mjs';
 import { pageWhy } from './console.mjs';
 import { makeSystrace, makeFilled } from './shim/systrace.mjs';
 
@@ -32,7 +32,7 @@ const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
 // relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2,
-// cfglock, password)
+// rooms, cfglock, arfind, tty, password)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -100,25 +100,44 @@ document.querySelector('#benchEnter').addEventListener('click', (e) => {
 // ---------- the stand-in room page of four headsets (fleet, L3) ----------
 // Each headset's page knows which it is by window.__dev (an init script of its own Playwright page); its HOST as shared.js
 // gives it: collab's code, status, name, guide() and staff(), room's realignNow(), bench's state(), the release, the session.
-// #s=ABC in the address: in that room; &inar: in AR from the start; else #btnAR starts the session on a trusted press; &busy:
-// its bench page runs a job (EV: fleet open leaves it alone unless --force).
+// HOST is a const at the top of its script, as index.html declares it (no property of window: EV look, the owner's check of 10
+// December). #s=ABC in the address: in that room; &inar: in AR from the start; else #btnAR starts the session on a trusted
+// press; &busy: its bench page runs a job (EV: fleet open leaves it alone unless --force); &nobtn: #btnAR hidden (the browser
+// has not said it offers AR); &oldrel: bench=off not read (an older release). Bench mode as the app keeps it (bench.js, index.html): #bench=on stores benchOn for 12 hours,
+// #bench=off turns it off at this load and leaves a kept one as it is (set(false) of a page that was not on), no bench word
+// takes the kept one; on, #benchBar is drawn over the top of the page, #btnAR under it. The four pages share one storage, as
+// tabs of one browser: a check puts one page at a time in bench mode. window.__addr: the address this load was opened with.
+// (EV rooms) room NOR is no room on its relay: the page leaves it as shared.js does after a 4004 (code '', endWhy 'no room',
+// joins() naming it); &needpw: the relay waits for its password (status auth). (EV review of the second fix round) &slowxr: the
+// session starts 2.5 s after a person's press, not at once; &noshell: no HOST.shell (not this app's page, as a redirect would be)
 const FPAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fleet stand-in</title>
 <body style="margin:0;background:#231">
 <button id="btnAR" style="position:fixed;left:100px;top:120px;width:200px;height:80px">Enter AR</button>
 <script>
-const dev = window.__dev || '', h = location.hash;
+const dev = window.__dev || '', h = location.hash, hp = new URLSearchParams(h.slice(1));
+window.__addr = location.href;
 const D = ({ q3a: { hs: 'fq3a0001', who: 'Glitch', st: 'open', k: 'ok', h: 'shared', ck: 'a', c: 2, cm: 3, text: 'Lined up with the shared space' },
   q3b: { hs: 'fq3b0002', who: 'Nova', st: 'open', k: 'ok', h: 'marks', ck: 'e', cm: 1, text: 'Lined up on your own spots' },
   q2a: { hs: 'fq2a0003', who: 'Cipher', st: 'open', k: 'wait', h: 'shared', ck: '', text: 'Lining up: look at the floor' },
   q2b: { hs: 'fq2b0004', who: 'Pixel', st: 'connecting', k: 'ok', h: 'shared', ck: 'b', c: 4, cm: 5, text: 'Lined up with the shared space' } })[dev] || { hs: 'nonedev0' };
-const code = (h.match(/[#&]s=([A-Za-z]{3})/) || [])[1] || '', inar = /[#&]inar\\b/.test(h);
-const H = window.HOST = { shell: { n: 334 }, curKey: 'tutorial', session: inar ? {} : null, mode: inar ? 'immersive-ar' : '' };
+const busy = /[#&]busy\\b/.test(h);
+let kept = null; try { kept = JSON.parse(localStorage.getItem('benchOn') || 'null'); } catch (e) {}
+let bon = hp.has('bench') && !/[#&]oldrel\\b/.test(h) ? hp.get('bench') !== 'off' : !!(kept && +kept.until > Date.now());
+if (hp.has('bench') && bon) localStorage.setItem('benchOn', JSON.stringify({ until: Date.now() + 12 * 3600e3 }));
+if (busy) bon = true;
+const code0 = bon ? '' : (h.match(/[#&]s=([A-Za-z]{3})/) || [])[1] || '', noroom = code0.toUpperCase() === 'NOR', code = noroom ? '' : code0, inar = /[#&]inar\\b/.test(h);
+if (/[#&]needpw\\b/.test(h)) D.st = 'auth';
+const HOST = { shell: /[#&]noshell\\b/.test(h) ? null : { n: 334 }, curKey: 'tutorial', session: inar ? {} : null, mode: inar ? 'immersive-ar' : '' };
+const H = HOST;
 window.__realigned = 0; window.__press = null;
-H.bench = { state: () => ({ on: true, phase: /[#&]busy\\b/.test(h) ? 'busy' : 'idle', why: '', hs: D.hs, xr: H.session ? 'ar' : '', want: 'ar', job: null, press: { n: 0, trusted: false, at: 0, err: '' }, rel: 'networks-v334', url: location.href, now: Date.now() }) };
-if (code) H.collab = { code, status: D.st, name: D.who, via: 'relay', guide: () => ({ status: { k: D.k, h: D.h, w: '', c: D.c == null ? null : D.c, text: D.text }, lined: [] }),
+H.bench = { state: () => ({ on: bon, phase: busy ? 'busy' : bon ? 'idle' : 'off', why: '', hs: D.hs, xr: H.session ? 'ar' : '', want: 'ar', job: null, press: { n: 0, trusted: false, at: 0, err: '' }, rel: 'networks-v334', url: location.href, now: Date.now() }) };
+if (code) H.collab = { code, status: D.st, name: D.who, via: 'relay', endWhy: '', joins: () => ({ n: 1, code, how: 'link' }), guide: () => ({ status: { k: D.k, h: D.h, w: '', c: D.c == null ? null : D.c, text: D.text }, lined: [] }),
   staff: () => ({ lu: Object.assign({ k: D.k, h: D.h, ck: D.ck }, D.c == null ? {} : { c: D.c }, D.cm == null ? {} : { cm: D.cm }) }) };
+else if (noroom) H.collab = { code: '', status: 'off', name: D.who, via: '', endWhy: 'no room', joins: () => ({ n: 1, code: 'NOR', how: 'link' }), guide: () => null, staff: () => null };
 H.room = { state: code ? 'joined' : 'off', aligned: D.k === 'ok', src: D.h || '', realignNow() { window.__realigned++; D.k = 'wait'; D.text = 'Re-aligning: look at the floor'; } };
-document.querySelector('#btnAR').addEventListener('click', (e) => { window.__press = { trusted: e.isTrusted }; if (e.isTrusted) { H.session = {}; H.mode = 'immersive-ar'; } });
+if (/[#&]nobtn\\b/.test(h)) document.querySelector('#btnAR').hidden = true;
+if (bon) { const bar = document.createElement('div'); bar.id = 'benchBar'; bar.style.cssText = 'position:fixed;left:0;right:0;top:0;height:240px;z-index:60;background:#4a2a00;color:#ffe2b0'; bar.innerHTML = '<span>Bench mode is on (' + D.hs + '): the cloud may run tests here.</span>'; document.body.append(bar); }
+document.querySelector('#btnAR').addEventListener('click', (e) => { window.__press = { trusted: e.isTrusted }; if (e.isTrusted) { const on = () => { H.session = {}; H.mode = 'immersive-ar'; }; if (/[#&]slowxr\\b/.test(h)) setTimeout(on, 2500); else on(); } });
 </script>`;
 
 // (the shim's other app in front: its name stays on this computer; SPEC 38's made-up trace is shim/systrace.mjs)
@@ -214,14 +233,21 @@ const BASE = 'http://127.0.0.1:' + RPORT;
 // drawn s seconds late), &decoy=1 (before them: a link saying Enter AR to another page, a Learn about AR button, an Enter VR
 // button that asks for nothing), &noask=1&stop=1 (the button asks for nothing, then says STOP AR), &lead=1 (first: buttons
 // saying Try AR filters and Start AR tutorial, EV review), &cover=1 (a cookie banner over the top of the page, its link to
-// another page on the first button's centre, EV review). The page's own stub of
+// another page on the first button's centre, EV review), &leave=1 (the button leaves for another page, EV look pw-3),
+// &unsaved=1 (a question before the page is left, once someone pressed in it: EV look pw-8), &xr=deny1 (the first ask refused
+// for want of a gesture, SecurityError; a later one only with the page's user activation on: EV look pw-9), &xr=denyonly (the
+// first ask refused so, and a later press asks for nothing: EV review of the second fix round). The page's own stub of
 // XRSystem.prototype.requestSession, set by its script as wwiznet's polyfill would be. Each press in window.__presses
 const WZPAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>wwiznet stand-in</title>
 <body style="margin:0;background:#202;color:#fff">
 <script>
 const q = new URLSearchParams(location.search), xr = q.get('xr') || 'ok';
 window.__presses = []; window.__session = ''; window.__err = '';
+let asks = 0;
 if (window.XRSystem && xr !== 'native') XRSystem.prototype.requestSession = function (mode, opts) {
+  asks++;
+  if (xr === 'deny1' && (asks === 1 || !(navigator.userActivation && navigator.userActivation.isActive))) return Promise.reject(new DOMException('The requested session requires user activation.', 'SecurityError'));
+  if (xr === 'denyonly') return Promise.reject(new DOMException('The requested session requires user activation.', 'SecurityError'));
   if (xr === 'hang') return new Promise(() => {});
   if (xr === 'no') return Promise.reject(new DOMException('The specified session configuration is not supported.', 'NotSupportedError'));
   const s = new EventTarget(); s.visibilityState = xr === 'hidden' ? 'hidden' : 'visible'; s.mode = mode; s.end = () => Promise.resolve();
@@ -235,7 +261,9 @@ const draw = () => {
   if (q.get('none')) return;
   const go = (what) => (e) => {
     window.__presses.push({ what, trusted: e.isTrusted });
+    if (q.get('leave')) { location.href = '/elsewhere/'; return; }
     if (q.get('noask')) { if (q.get('stop')) e.target.textContent = 'STOP AR'; return; }
+    if (xr === 'denyonly' && asks) return;
     navigator.xr.requestSession(xr === 'vr' ? 'immersive-vr' : 'immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: ['hit-test'] }).then((s) => { window.__session = s.mode; }, (er) => { window.__err = er.name; });
   };
   const b = add('<button>' + (q.get('btn') || 'START AR') + '</button>'); if (q.get('three')) b.id = 'ARButton'; b.onclick = go('b1');
@@ -243,6 +271,7 @@ const draw = () => {
   if (q.get('cover')) { const c = document.createElement('div'); c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:110px;z-index:9;background:#eee'; c.innerHTML = '<a href="/elsewhere/" style="display:block;height:100%;color:#000">Accept cookies</a>'; document.body.appendChild(c); }
 };
 setTimeout(draw, (+q.get('late') || 0) * 1000);
+if (q.get('unsaved')) addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; });
 </script>`;
 const wzSrv = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -295,7 +324,12 @@ async function fleetFix() {
   const readCfg = () => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch { return {}; } };
   const fctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
   const fpages = {}, proxies = [], MAP = {};
+  // (EV review of the second fix round: each page's DevTools connections through its proxy, so a check can drop them as a
+  // browser may when a session starts)
+  const SOCKS = {};
+  const drop = (n) => { const k = SOCKS[n].size; for (const [a, b] of SOCKS[n]) { a.destroy(); b.destroy(); } SOCKS[n].clear(); return k; };
   for (const n of Object.keys(FL)) {
+    SOCKS[n] = new Set();
     const p = await fctx.newPage();
     await p.addInitScript((dev) => { window.__dev = dev; }, n);
     const cs = await fctx.newCDPSession(p);
@@ -317,6 +351,7 @@ async function fleetFix() {
         up.pipe(sock); sock.pipe(up);
       });
       up.on('error', () => sock.destroy()); sock.on('error', () => up.destroy());
+      const pair = [sock, up]; SOCKS[n].add(pair); sock.on('close', () => SOCKS[n].delete(pair));
     });
     await new Promise((r) => srv.listen(0, '127.0.0.1', r));
     proxies.push(srv); MAP[FL[n]] = srv.address().port; fpages[n] = p;
@@ -325,7 +360,7 @@ async function fleetFix() {
   const fenv = { SHIM_DEVICES: 'fleet', SHIM_DEVTOOLS_MAP: JSON.stringify(MAP) };
   // (input: text written to its stdin, then closed; or [[ms, text], ...] each written at its time, [ms, null] closing it; else stdin ignored)
   const fleet = (args, env = {}, ms = 90000, input = null) => {
-    const ch = spawn(process.execPath, [HELPER, 'fleet'].concat(args, ['--adb', ADB, '--site', FSITE]), {
+    const ch = spawn(process.execPath, [HELPER, 'fleet'].concat(args, ['--adb', ADB, '--site', FSITE, '--bench-site', FSITE]), {
       env: Object.assign({}, process.env, CENV, { NOTES_TOKEN: TOKEN, NOTES_RELAY: '', SHIM_DIR: RUN, SHIM_LOG_SEC: '120' }, fenv, env), stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
     const run = { ch, out: '', so: '', code: null };
     ch.stdout.on('data', (d) => { run.out += d; run.so += d; });
@@ -346,12 +381,17 @@ async function fleetFix() {
     setFleet({});
   };
   const close = async () => { await fctx.close().catch(() => {}); for (const s of proxies) { s.closeAllConnections(); s.close(); } };
-  return { FL, FNET, FSHOTS, FSITE, setFleet, readCfg, fctx, fpages, proxies, MAP, fleet, named, close };
+  return { FL, FNET, FSHOTS, FSITE, setFleet, readCfg, fctx, fpages, proxies, MAP, fleet, named, close, drop };
 }
 
 try {
   if (want('parse')) {
     console.log('Parsing (no device)');
+    // (EV look, wifi-password pw-4, pw-8) the venue network's name compared as the headset reports it; the password's length in bytes
+    ok(ssidSame('Venue Hall', 'Venue Hall') && ssidSame('Caf\u0065\u0301', 'Caf\u00e9') && ssidSame('0x' + Buffer.from('Café', 'utf8').toString('hex'), 'Café') && ssidSame('"Venue"', 'Venue') &&
+      !ssidSame('Venue Hall 2', 'Venue Hall') && !ssidSame('', '') && !ssidSame('0x4142', 'Venue') && pwWhy('12345678') === '' && /8 to 63 bytes \(this one is 7\)/.test(pwWhy('1234567')) &&
+      /8 to 63 bytes \(this one is 64\)/.test(pwWhy('é'.repeat(32))) && pwWhy('x'.repeat(63)) === '' && /64-digit hex key/.test(pwWhy('0f'.repeat(32))),
+      'the venue network compared after Unicode\'s normal form and from hex; a WPA password counted in bytes (8 to 63), a 64-digit hex key said not taken (pw-4, pw-8)');
     // (L3 fix round: an mDNS entry matched to a remembered serial by its whole instance name, so a serial that itself ends in
     // - and six letters or digits is found, though parseMdns's cut takes it for a shorter one)
     const md = parseMdns('List of discovered mdns services\nadb-2G0YC1ZF8B0123-AbCdEf\t_adb-tls-connect._tcp\t192.168.1.31:37000\nadb-QX-123456\t_adb._tcp\t192.168.1.40:5555\nadb-QX-123456-xY9z0Q\t_adb-tls-connect._tcp\t192.168.1.41:40001\n');
@@ -1130,6 +1170,33 @@ try {
       page.url() + '\n' + adbCmds(nA3).filter((l) => /am /.test(l)).join('\n') + '\n' + w.out.slice(-400));
     w.ch.kill('SIGINT'); await w.done;
     dropHold();
+    // (EV look, hold-lock hold-4) a helper without --name, its headset named q3o in the fleet: an open job ends the laptop's hold
+    // under both keys, the name's too
+    { const c = cfgNow(); c.fleet = { q3o: { addr: '192.168.1.31:5555', serial: HK.slice(3), model: 'Quest 3', how: 'tcpip', at: '2026-12-08T10:00:00.000Z' } }; writeCfgT(c); }
+    putLaptop();
+    t0 = await ctx.newPage(); await t0.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
+    w = helper(['watch', '--site', site('ok'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 150000);
+    await until(() => /A page was opened from this computer/.test(w.out), 20000);
+    const oj2 = await api('/api/bench/jobs', { v: 1, label: 'open, unnamed', to: 'adb', hs: HS, steps: [{ cmd: 'open' }] });
+    ok(await until(() => jobs.get(oj2.id).state === 'done', 30000) && !heldNow()[NK] && !heldNow()[HK],
+      'a helper without --name: an open job ends the laptop\'s hold under the serial number\'s key and the fleet name\'s (hold-lock hold-4)', JSON.stringify(heldNow()) + '\n' + w.out.slice(-400));
+    w.ch.kill('SIGINT'); await w.done;
+    await t0.close();
+    for (const p of ctx.pages()) if (p !== page) await p.close();
+    // (hold-lock hold-10) adb.json that does not read at the helper's start: the hold unknown, no bench page opened at the start
+    await page.goto('about:blank');
+    const goodC = fs.readFileSync(CFG, 'utf8');
+    fs.writeFileSync(CFG, '{');
+    const nA4 = adbLog().length;
+    w = helper(['watch', '--site', site('ok'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 150000);
+    await until(() => /whether a hold stands is not known, so no bench page is opened at the start/.test(w.out), 20000);
+    await sleep(4000);
+    const noOpen = !adbCmds(nA4).some((l) => /am start/.test(l));
+    w.ch.kill('SIGINT'); await w.done;
+    fs.writeFileSync(CFG, goodC);
+    ok(noOpen && /could not be read \(not JSON\): whether a hold stands is not known, so no bench page is opened at the start/.test(w.out),
+      'adb.json that does not read at the helper\'s start (read again after 200 ms): the hold unknown, said, no bench page opened at the start (hold-lock hold-10)', w.out.slice(-500));
+    { const c = cfgNow(); delete c.fleet; writeCfgT(c); }
     { const c = cfgNow(); if (!cfgWas && !Object.keys(c).length) fs.rmSync(CFG, { force: true }); }
     await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
   }
@@ -2229,15 +2296,15 @@ try {
       ok(r.code === 0 && (r.out.match(/: re-aligned \(room ABC\)/g) || []).length === 4 && ra.q3a === 2 && ra.q3b === 1 && ra.q2a === 1 && ra.q2b === 1, 'realign all: every page at once', r.out + JSON.stringify(ra));
 
       // reopen
-      r = await fleet(['reopen', 'q3b', FSITE + "#s=XYZ'x"]).done;
+      r = await fleet(['reopen', 'q3b', FSITE + '#s=XYZ"x']).done;
       const rj = await fleet(['reopen', 'q3b', 'javascript:alert(1)']).done, rn = await fleet(['reopen', 'q9z', FSITE + '#s=XYZ']).done;
-      ok(r.code === 1 && /may not contain quotes/.test(r.out) && rj.code === 1 && /must be http or https/.test(rj.out) && rn.code === 1 && /Usage: fleet reopen <name> <room link> \(named: q2a, q2b, q3a, q3b\)/.test(rn.out), 'reopen: a link with a quote, not http(s), an unknown name: refused before anything is done', r.out + rj.out + rn.out);
+      ok(r.code === 1 && /may not contain double quotes/.test(r.out) && rj.code === 1 && /must be http or https/.test(rj.out) && rn.code === 1 && /Usage: fleet reopen <name> <room link> \(named: q2a, q2b, q3a, q3b\)/.test(rn.out), 'reopen: a link with a quote, not http(s), an unknown name: refused before anything is done', r.out + rj.out + rn.out);
       n0 = adbLog().length;
       r = await fleet(['reopen', 'q3b', FSITE + '#s=XYZ']).done;
       L = adbCmds(n0);
-      const iK = L.indexOf('-s 192.168.1.32:5555 shell am force-stop com.oculus.browser'), iS = L.indexOf("-s 192.168.1.32:5555 shell am start -a android.intent.action.VIEW -d '" + FSITE + "#s=XYZ' com.oculus.browser");
+      const iK = L.indexOf('-s 192.168.1.32:5555 shell am force-stop com.oculus.browser'), iS = L.indexOf("-s 192.168.1.32:5555 shell am start -a android.intent.action.VIEW -d '" + FSITE + "#s=XYZ&bench=off' com.oculus.browser");
       const pr = await fpages.q3b.evaluate(() => window.__press);
-      ok(r.code === 0 && iK >= 0 && iS > iK && pr && pr.trusted === true && fpages.q3b.url() === FSITE + '#s=XYZ' && /the wearer loses AR and the shared space for 10 to 30 s/.test(r.out) &&
+      ok(r.code === 0 && iK >= 0 && iS > iK && pr && pr.trusted === true && fpages.q3b.url() === FSITE + '#s=XYZ&bench=off' && /the wearer loses AR and the shared space for 10 to 30 s/.test(r.out) &&
         /q3b: Quest Browser force-stopped\./.test(r.out) && /q3b: opened 127\.0\.0\.1:\d+\/fl\/ in Quest Browser\./.test(r.out) && /q3b: the page is up \(room XYZ, networks-v334\)\./.test(r.out) &&
         /q3b: pressed Enter AR \(btnAR, a real input event\)\./.test(r.out) && /q3b: in AR, room XYZ \(connected\)\./.test(r.out) && !L.some((l) => /^-s 192\.168\.1\.(31|33|34)/.test(l) && /am (force-stop|start)/.test(l)),
         'reopen: Quest Browser force-stopped, the link opened (in single quotes), Enter AR pressed with a real input event, each step said; no other headset touched', r.out + '\n' + L.join('\n'));
@@ -2307,12 +2374,12 @@ try {
       const wzOrigin = new URL(WZ).origin;
       // refused before anything is done: a bad address, an unknown name, no name, several without --yes in a script
       let n0 = adbLog().length;
-      const bad = await Promise.all([fleet(['open', WZ + "?x='1", 'q3a']).done, fleet(['open', 'javascript:alert(1)', 'q3a']).done, fleet(['open', WZ, 'q9z']).done, fleet(['open', WZ]).done,
+      const bad = await Promise.all([fleet(['open', WZ + '?x="1', 'q3a']).done, fleet(['open', 'javascript:alert(1)', 'q3a']).done, fleet(['open', WZ, 'q9z']).done, fleet(['open', WZ]).done,
         fleet(['open', WZ, 'q3a', 'q3b']).done, fleet(['open', WZ, 'q3a', '--press', 'x'.repeat(61)]).done]);
-      ok(bad.every((r) => r.code === 1) && /may not contain quotes/.test(bad[0].out) && /must be http or https/.test(bad[1].out) && /Not a named headset: q9z\. Named: q2a, q2b, q3a, q3b\./.test(bad[2].out) &&
+      ok(bad.every((r) => r.code === 1) && /may not contain double quotes/.test(bad[0].out) && /must be http or https/.test(bad[1].out) && /Not a named headset: q9z\. Named: q2a, q2b, q3a, q3b\./.test(bad[2].out) &&
         /Say which: a name, several, or all \(q2a, q2b, q3a, q3b\)/.test(bad[3].out) && /Opening on 2 headsets asks first: run it in a terminal, or add --yes \(in a script\)\. Nothing was opened\./.test(bad[4].out) &&
         /--press takes the button's words, 1 to 60 printable characters/.test(bad[5].out) && adbCmds(n0).length === 0 && !readCfg().held,
-        'open: a quote in the address, not http(s), an unknown name, no name, two in a script without --yes, a --press of 61 characters: refused before adb is asked anything, no hold written', bad.map((r) => r.out).join('\n') + '\n' + adbCmds(n0).join('\n'));
+        'open: a double quote in the address, not http(s), an unknown name, no name, two in a script without --yes, a --press of 61 characters: refused before adb is asked anything, no hold written', bad.map((r) => r.out).join('\n') + '\n' + adbCmds(n0).join('\n'));
       // every headset at once, in AR: each page navigated in place, START AR pressed as a person would, the session seen, held
       setFleet({ asleep: [FL.q2a] });
       n0 = adbLog().length;
@@ -2320,7 +2387,7 @@ try {
       const P = Object.fromEntries(await Promise.all(Object.keys(FL).map(async (n) => [n, await presses(n)])));
       const iW = L.indexOf('-s 192.168.1.33:5555 shell input keyevent KEYCODE_WAKEUP'), iC = L.indexOf('-s 192.168.1.33:5555 shell am broadcast -a com.oculus.vrpowermanager.prox_close');
       ok(r.code === 0 && Object.keys(FL).every((n) => fpages[n].url() === WZ + '?xr=ok&t=1' && P[n] && P[n].length === 1 && P[n][0].what === 'b1' && P[n][0].trusted === true) &&
-        Object.keys(FL).every((n) => new RegExp('^\\[[\\d:]+\\] ' + n + ': in AR\\.$', 'm').test(r.out) && new RegExp('^\\[[\\d:]+\\] ' + n + ': pressed "START AR" \\(button, a real input event\\)\\.$', 'm').test(r.out) &&
+        Object.keys(FL).every((n) => new RegExp('^\\[[\\d:]+\\] ' + n + ': in AR \\(as the page\'s own record says; fleet shot ' + n + ' shows it for sure\\)\\.$', 'm').test(r.out) && new RegExp('^\\[[\\d:]+\\] ' + n + ': pressed "START AR" \\(button, a real input event\\)\\.$', 'm').test(r.out) &&
           new RegExp('\\| ' + n + ' \\| in place \\| 127\\.0\\.0\\.1:\\d+/wz/ "wwiznet stand-in" \\| yes \\| - \\|').test(r.out)) &&
         !L.some((l) => /am (start|force-stop)/.test(l)) && /q3a: opened \S+ in the tab it showed \(127\.0\.0\.1:\d+\/fl\/\)\./.test(r.out),
         'open <address> all --ar: every page navigated in place (no am start), START AR pressed with a real input event, the session seen by the hook, a row each, exit 0', r.out + '\n' + JSON.stringify(P) + '\n' + L.filter((l) => /am |input/.test(l)).join('\n'));
@@ -2337,16 +2404,35 @@ try {
       setFleet({});
       r = await fleet(['open', FSITE + '#s=XYZ', 'q3a', '--ar']).done;
       ok(r.code === 0 && /q3a: the page is up \(room XYZ, networks-v334\)\./.test(r.out) && /q3a: pressed Enter AR \(btnAR, a real input event\)\./.test(r.out) && /q3a: in AR, room XYZ \(connected\)\. It lines up by itself/.test(r.out) &&
-        fpages.q3a.url() === FSITE + '#s=XYZ' && ['q3b', 'q2a', 'q2b'].every((n) => fpages[n].url() === WZ + '?xr=ok&t=1'), 'this app\'s room link on one headset: its Enter AR pressed, in AR in room XYZ; the others untouched', r.out);
+        fpages.q3a.url() === FSITE + '#s=XYZ&bench=off' && ['q3b', 'q2a', 'q2b'].every((n) => fpages[n].url() === WZ + '?xr=ok&t=1'), 'this app\'s room link on one headset: its Enter AR pressed, in AR in room XYZ, bench=off said in its address; the others untouched', r.out);
       // an address that differs only after the #: a reload follows (the app reads its # only when it loads)
       r = await fleet(['open', FSITE + '#s=QRS', 'q3a']).done;
-      const nav = await fpages.q3a.evaluate(() => ({ type: performance.getEntriesByType('navigation')[0].type, code: window.HOST && window.HOST.collab && window.HOST.collab.code }));
-      ok(r.code === 0 && nav.type === 'reload' && nav.code === 'QRS' && /q3a: the page is up \(room QRS, networks-v334\)\./.test(r.out), 'an address that differs only after the #: reloaded, so the app reads it (room QRS)', r.out + JSON.stringify(nav));
+      const nav = await fpages.q3a.evaluate(() => ({ type: performance.getEntriesByType('navigation')[0].type, code: HOST.collab && HOST.collab.code, win: typeof window.HOST }));
+      ok(r.code === 0 && nav.type === 'reload' && nav.code === 'QRS' && nav.win === 'undefined' && /q3a: the page is up \(room QRS, networks-v334\)\./.test(r.out), 'an address that differs only after the #: reloaded, so the app reads it (room QRS); its HOST read as the app declares it, no property of window', r.out + JSON.stringify(nav));
       // --fresh: Quest Browser force-stopped, then am start with the address in single quotes
       n0 = adbLog().length;
       r = await fleet(['open', FSITE + '#s=XYZ', 'q3b', '--fresh']).done; L = adbCmds(n0);
-      const iK = L.indexOf('-s 192.168.1.32:5555 shell am force-stop com.oculus.browser'), iS = L.indexOf("-s 192.168.1.32:5555 shell am start -a android.intent.action.VIEW -d '" + FSITE + "#s=XYZ' com.oculus.browser");
+      const iK = L.indexOf('-s 192.168.1.32:5555 shell am force-stop com.oculus.browser'), iS = L.indexOf("-s 192.168.1.32:5555 shell am start -a android.intent.action.VIEW -d '" + FSITE + "#s=XYZ&bench=off' com.oculus.browser");
       ok(r.code === 0 && iK >= 0 && iS > iK && /q3b: Quest Browser force-stopped\./.test(r.out) && /\| q3b \| fresh \|/.test(r.out), '--fresh: force-stopped, then am start in single quotes', r.out + '\n' + L.join('\n'));
+      // (EV, the owner's check of 10 December: the test site on a headset in bench mode, kept from the bench) bench mode off at
+      // this load (bench=off in the address), the kept one forgotten, Enter AR pressed with no bench bar over it; a reload keeps it
+      // off; a page that does not take bench=off (an older release): the bench bar named, nothing pressed; the bench page puts it back
+      await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#dev=on&bench=on'); await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#s=ABC');
+      const bb0 = await fpages.q3b.evaluate(() => ({ on: HOST.bench.state().on, bar: !!document.getElementById('benchBar') }));
+      r = await fleet(['open', FSITE, 'q3b', '--ar']).done;
+      const bb1 = await fpages.q3b.evaluate(() => ({ on: HOST.bench.state().on, bar: !!document.getElementById('benchBar'), kept: localStorage.getItem('benchOn'), press: window.__press, xr: !!HOST.session, addr: window.__addr }));
+      await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#s=ABC');
+      const bb2 = await fpages.q3b.evaluate(() => ({ on: HOST.bench.state().on, bar: !!document.getElementById('benchBar'), code: HOST.collab && HOST.collab.code }));
+      ok(bb0.on && bb0.bar && r.code === 0 && bb1.addr === FSITE + '#bench=off' && /q3b: bench mode was kept on this headset for this site \(from the bench\): off at this load and forgotten, so a reload keeps it off \(Bench page puts it back\)\./.test(r.out) &&
+        /q3b: pressed Enter AR \(btnAR, a real input event\)\./.test(r.out) && !bb1.on && !bb1.bar && bb1.kept === null && bb1.press && bb1.press.trusted && bb1.xr && !bb2.on && !bb2.bar && bb2.code === 'ABC',
+        'the test site on a headset in bench mode (the owner\'s check of 10 December): bench=off in its address, the kept bench mode forgotten, Enter AR pressed with no bench bar; a reload stays off and joins its room', r.out.slice(-900) + '\n' + JSON.stringify([bb0, bb1, bb2]));
+      await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#dev=on&bench=on'); await fpages.q3b.goto('about:blank');
+      r = await fleet(['open', FSITE + '#oldrel', 'q3b', '--ar']).done;
+      const rh2 = await fleet(['open', FSITE + '#nobtn', 'q2b', '--ar']).done;
+      ok(r.code === 4 && /q3b: the page is in bench mode still \(it did not take bench=off: an older release\?\)/.test(r.out) && /q3b: Enter AR is under the bench bar: the page is in bench mode \(kept on this headset from the bench\): nothing pressed\. Open the app again from this computer/.test(r.out) &&
+        !(await fpages.q3b.evaluate(() => window.__press)) && rh2.code === 4 && /q2b: no Enter AR to press: its Enter AR is still hidden: the shell shows it only once the headset's browser says it offers AR here/.test(rh2.out),
+        'a page that does not take bench=off: still in bench mode said, the bench bar over Enter AR named, nothing pressed; a hidden Enter AR said as such (the second try\'s "no button")', r.out.slice(-700) + '\n' + rh2.out.slice(-500));
+      await fpages.q3b.goto(FSITE + '#bench=off'); await fpages.q3b.evaluate(() => localStorage.removeItem('benchOn'));
       // the buttons: none (exit 4, nothing pressed); a decoy link and Learn about AR never pressed; --press names another; one absent
       const [rn, rd, rp, ra] = await Promise.all([fleet(['open', WZ + '?none=1', 'q3a', '--ar']).done, fleet(['open', WZ + '?decoy=1', 'q3b', '--ar']).done,
         fleet(['open', WZ + '?btn2=Mixed%20reality%20view', 'q2a', '--press', 'Mixed reality view']).done, fleet(['open', WZ + '?btn2=Mixed%20reality%20view&a=2', 'q2b', '--press', 'Nothing here']).done]);
@@ -2355,7 +2441,7 @@ try {
         'no button saying AR: exit 4, nothing pressed, what to do', rn.out);
       ok(rd.code === 0 && pp.q3b.length === 1 && pp.q3b[0].what === 'b1' && /q3b: pressed "START AR" \(button, a real input event\)\. Also saw "Enter AR \(a link\)", "Learn about AR", "Enter VR" \(not pressed\)\./.test(rd.out) && fpages.q3b.url().startsWith(WZ),
         'a link saying Enter AR, a Learn about AR and an Enter VR button: none pressed, START AR pressed, the others said', rd.out + JSON.stringify(pp.q3b));
-      ok(rp.code === 0 && pp.q2a.length === 1 && pp.q2a[0].what === 'b2' && /q2a: pressed "Mixed reality view"/.test(rp.out) && /q2a: in AR\./.test(rp.out) &&
+      ok(rp.code === 0 && pp.q2a.length === 1 && pp.q2a[0].what === 'b2' && /q2a: pressed "Mixed reality view"/.test(rp.out) && /q2a: in AR \(as the page's own record says/.test(rp.out) &&
         ra.code === 4 && pp.q2b.length === 0 && /q2b: no button saying "Nothing here" on 127\.0\.0\.1:\d+\/wz\/ .*nothing pressed\. Also saw "START AR", "Mixed reality view" \(not pressed\)\./.test(ra.out),
         "--press names the button (Mixed reality view pressed, START AR not); --press words no button has: exit 4, nothing pressed", rp.out + ra.out + JSON.stringify(pp));
       ok(/Held from this computer: q3a \(no bench helper opens its page over it/.test(rn.out), 'a failed open after the page opened: the hold stands, and the note says so (EV review)', rn.out.slice(-400));
@@ -2367,6 +2453,25 @@ try {
         'buttons saying Try AR filters and Start AR tutorial: never pressed, only said (exit 4); Enter AR mode beside them: pressed', rL.out + '\n' + rM.out + '\n' + JSON.stringify(pq));
       ok(rC.code === 4 && pq.q2a.length === 0 && fpages.q2a.url() === WZ + '?cover=1' && /q2a: The button "START AR" is covered by a "Accept cookies" at its centre \(a banner or a box over it would take the press\): nothing pressed\. Close it on the headset, or look: fleet shot q2a\./.test(rC.out),
         'a cookie banner over the button, a link on its centre: nothing pressed (the link not followed), exit 4, what covers it said', rC.out + '\n' + fpages.q2a.url());
+      // (EV look) a press that leaves the page (pw-3); a link named by --press said as data, no command built from it (sec-1); an
+      // address with ' and $ reaching the page as it is, through am start and in place (sec-12)
+      const ADDR = WZ + "?x='1&y=$2#a'b$", ADDR2 = WZ + "?k='3$";
+      n0 = adbLog().length;
+      const [rG, rK, rQ, rQ2] = await Promise.all([fleet(['open', WZ + '?leave=1', 'q3a', '--ar']).done, fleet(['open', WZ + '?decoy=1&k=1', 'q3b', '--press', 'Enter AR']).done,
+        fleet(['open', ADDR, 'q2a', '--fresh']).done, fleet(['open', ADDR2, 'q2b']).done]);
+      L = adbCmds(n0);
+      ok(rG.code === 4 && /q3a: the press left the page: it shows 127\.0\.0\.1:\d+\/elsewhere\/ now, not an AR start\./.test(rG.out) && fpages.q3a.url().endsWith('/elsewhere/') && /\| q3a \| in place \| 127\.0\.0\.1:\d+\/elsewhere\/ /.test(rG.out),
+        'a press whose button leaves for another page: said, exit 4, the row names where the headset is now (ar-press pw-3)', rG.out.slice(-900));
+      ok(rK.code === 4 && /q3b: "Enter AR" is a link to another page \("http:\/\/127\.0\.0\.1:\d+\/elsewhere\/"\): not pressed/.test(rK.out) && !/fleet open http/.test(rK.out) && (await presses('q3b')).length === 0,
+        "--press naming a link to another page: its address said in quotes as data, no command to copy built from the page's words (console-lockdown sec-1)", rK.out.slice(-700));
+      ok(rQ.code === 0 && rQ2.code === 0 && L.includes('-s 192.168.1.33:5555 shell am start -a android.intent.action.VIEW -d ' + "'" + ADDR.replace(/'/g, "'\\''") + "'" + ' com.oculus.browser') &&
+        fpages.q2a.url() === new URL(ADDR).href && fpages.q2b.url() === new URL(ADDR2).href,
+        "an address with ' and $: am start gets it sh-quoted whole, and the page shows it as asked (fresh and in place: console-lockdown sec-12)", rQ.out.slice(-500) + '\n' + rQ2.out.slice(-300) + '\n' + L.filter((l) => /am start/.test(l)).join('\n') + '\n' + fpages.q2a.url() + ' ' + fpages.q2b.url());
+      // (pw-8) a question before leaving: answered yes for this open's own navigate, and said
+      await fleet(['open', WZ + '?unsaved=1&noask=1', 'q3b', '--ar']).done;
+      const rU = await fleet(['open', WZ + '?t=after', 'q3b']).done;
+      ok(rU.code === 0 && /q3b: the page asked before being left \(unsaved changes on the headset\?\): answered yes, as this open replaces it\./.test(rU.out) && fpages.q3b.url() === WZ + '?t=after',
+        'a page that asks before being left: answered yes only for the open\'s own navigate, and said (ar-press pw-8)', rU.out.slice(-600) + ' ' + fpages.q3b.url());
       // what the session did: a question never answered, refused, VR, hidden, a late button
       const [rh, rr, rv, rl] = await Promise.all([fleet(['open', WZ + '?xr=hang', 'q3a', '--ar']).done, fleet(['open', WZ + '?xr=no', 'q3b', '--ar']).done,
         fleet(['open', WZ + '?xr=vr&btn=Enter%20AR', 'q2a', '--ar']).done, fleet(['open', WZ + '?xr=hidden&late=3&three=1', 'q2b', '--ar']).done]);
@@ -2375,6 +2480,37 @@ try {
         rv.code === 4 && /q2a: in VR, not AR: this button starts VR\./.test(rv.out) && /\| q2a \| in place \| [^|]+ \| VR \|/.test(rv.out) &&
         rl.code === 0 && /q2b: pressed "START AR" \(#ARButton, a real input event\)\./.test(rl.out) && /q2b: in AR, but hidden: the headset thinks nobody wears it/.test(rl.out) && /\| q2b \| in place \| [^|]+ \| hidden \|/.test(rl.out),
         'the session as the hook saw it: asked and never answered (a question in the headset), refused (its error and features), VR not AR, hidden; a button drawn 3 s late found (three.js\'s #ARButton)', [rh.out, rr.out, rv.out, rl.out].join('\n'));
+      // (EV look, ar-press pw-9: refused for want of a person's gesture: pressed once more as one, then in AR; owners-day ow-4: the
+      // proximity override held, said once at the end; ow-7: all leaves the owner's headset out unless named)
+      const rD = await fleet(['open', WZ + '?xr=deny1', 'q3a', '--ar']).done;
+      const pD = await fpages.q3a.evaluate(() => [window.__presses, window.__session]).catch(() => null);
+      ok(rD.code === 0 && /q3a: the page asked for immersive-ar and was refused \(SecurityError[^)]*\): pressed once more, as a person's gesture\./.test(rD.out) && /q3a: in AR \(as the page's own record says/.test(rD.out) &&
+        pD && pD[0].length === 2 && pD[0][1].trusted === false && pD[1] === 'immersive-ar' && /^The proximity override is held on q3a: it stays awake when put down \(battery, heat\) until a restart or fleet prox off q3a \(the end of the day\)\.$/m.test(rD.out),
+        'a session refused for want of a gesture: the button pressed once more as a person\'s gesture (a script click with DevTools\' userGesture), then in AR; the proximity override said once at the end (pw-9, ow-4)', rD.out.slice(-900) + '\n' + JSON.stringify(pD));
+      // (EV review of the second fix round: refused, and the press once more as a person's gesture asked for nothing new: the
+      // refusal said, not a question on the headset or a button that asks for no session)
+      const rDo = await fleet(['open', WZ + '?xr=denyonly', 'q3a', '--ar']).done;
+      const pDo = await presses('q3a');
+      ok(rDo.code === 4 && /q3a: the page asked for immersive-ar and was refused \(SecurityError[^)]*\): pressed once more, as a person's gesture\./.test(rDo.out) &&
+        /q3a: the page asked for immersive-ar and was refused \(SecurityError[^)]*\); pressed once more as a person's gesture, it asked for nothing new in 12 s: the press did not count as a person's\. Press it on the headset, or try again\./.test(rDo.out) &&
+        !/nothing answered in 8 s|asked for no session/.test(rDo.out) && pDo && pDo.length === 2,
+        "refused, pressed once more as a person's gesture, and nothing new asked: the refusal said, not a question on the headset (review of the second fix round)", rDo.out.slice(-900) + '\n' + JSON.stringify(pDo));
+      // (EV review of the second fix round: DevTools' connection dropped after the press with no navigation, as a browser may do
+      // as a session starts: the page found again by its address and read on, never said as a leave)
+      const rS = fleet(['open', FSITE + '#s=ABC&slowxr', 'q3a', '--ar']);
+      const tS = Date.now();
+      while (Date.now() - tS < 60000 && rS.code === null && !(await fpages.q3a.evaluate(() => window.__press).catch(() => null))) await sleep(150);
+      await sleep(300);
+      const nDrop = X.drop('q3a');
+      const rSd = await rS.done;
+      ok(rSd.code === 0 && nDrop >= 1 && /q3a: DevTools lost the page after the press; found it again \(127\.0\.0\.1:\d+\/fl\/\) and read on\./.test(rSd.out) && /q3a: in AR, room ABC/.test(rSd.out) && !/left the page|did not find it again/.test(rSd.out),
+        "DevTools' connection dropped after the press, no navigation: the page found again and read on, in AR (review of the second fix round)", 'dropped ' + nDrop + '\n' + rSd.out.slice(-900));
+      await fleet(['mark', 'q2b', 'owner']).done;
+      const [po, po2] = [await fleet(['prox', 'on', 'all']).done, await fleet(['prox', 'on', 'all', 'q2b']).done];
+      await fleet(['mark', 'q2b', 'none']).done;
+      ok(po.code === 0 && /q2b is marked as the owner's headset: left out \(name it with all to include it: fleet prox \.\.\. all q2b\)\./.test(po.out) && !/q2b: held as worn/.test(po.out) && /q3a: held as worn/.test(po.out) &&
+        po2.code === 0 && /q2b: held as worn/.test(po2.out) && !/left out/.test(po2.out),
+        "all leaves the owner's headset out, said; named beside all, it is in (owners-day ow-7)", po.out + '\n' + po2.out);
       // a bench page running a job: skipped, then opened with --force
       await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#s=ABC&busy');
       r = await fleet(['open', WZ + '?t=busy', 'q3b']).done;
@@ -2394,12 +2530,13 @@ try {
       try { J = JSON.parse(r.so); } catch {}
       const [ta, tb] = await Promise.all(['q3a', 'q3b'].map((n) => fpages[n].evaluate(() => performance.timeOrigin)));
       ok(r.code === 0 && Array.isArray(J) && J.map((x) => x.name + ' ' + x.opened + ' ' + x.code).join() === 'q3a in place 0,q3b in place 0' && J[0].title === 'wwiznet stand-in' && tb - ta >= 1500 &&
-        new RegExp('A bench helper started before these tools were updated runs \\(pid ' + dummy.pid + ', since \\d\\d:\\d\\d\\): it knows no hold set from this computer').test(r.out) && !/A bench helper/.test(r.so),
+        new RegExp('A bench helper that knows no hold set from this computer runs \\(pid ' + dummy.pid + ', since \\d\\d:\\d\\d, started before these tools were updated\\)').test(r.out) && !/A bench helper/.test(r.so),
         '--json: the rows alone on stdout; --stagger 2: the second 2 s after the first; a helper started before the tools changed: said (on stderr)', r.out + '\n' + (tb - ta));
       // --bench: the bench address in place, the holds gone, nothing pressed
       n0 = adbLog().length;
       r = await fleet(['open', '--bench', 'all', '--yes', '--stagger', '0']).done; L = adbCmds(n0);
-      ok(r.code === 0 && Object.keys(FL).every((n) => fpages[n].url() === FSITE + '#dev=on&bench=on' && !held(n)[0] && !held(n)[1]) && !readCfg().held && !L.some((l) => /am start/.test(l)) &&
+      const bon = await Promise.all(Object.keys(FL).map((n) => fpages[n].evaluate(() => HOST.bench.state().on)));
+      ok(r.code === 0 && bon.every(Boolean) && Object.keys(FL).every((n) => fpages[n].url() === FSITE + '#dev=on&bench=on' && !held(n)[0] && !held(n)[1]) && !readCfg().held && !L.some((l) => /am start/.test(l)) &&
         /q3a: no helper runs for it: the bench page waits for Enter \(fleet watch, or add --ar\)\./.test(r.out) && !/Held from this computer/.test(r.out),
         'open --bench all: the bench address in place on each, every hold gone from adb.json, nothing pressed, said that no helper runs', r.out + '\n' + JSON.stringify(readCfg().held));
       // (EV review) an open that fails before anything opened puts the holds back as they were: none, then an earlier one
@@ -2417,6 +2554,18 @@ try {
         rN2.code === 4 && h1 && h2[0] && h2[1] && JSON.stringify(h2[0]) === JSON.stringify(h1) && h2[0].url === wzOrigin + '/wz/' && !/Held from this computer/.test(rN2.out),
         'an open that fails before anything opened (Quest Browser does not take the address): no hold left; an earlier hold put back as it was', rN.out + '\n' + rN2.out + '\n' + JSON.stringify([h0, h1, h2]));
       await fleet(['open', '--bench', 'q3a']).done;
+      // (EV look, hold-lock hold-12) stopped with Ctrl+C between its hold and its page: the hold put back; the bench address in
+      // another order of its # words is the bench page too (no hold written)
+      setFleet({ slowstart: [FL.q3a] });
+      const hI0 = held('q3a');
+      const rI = await fleet(['open', WZ + '?t=int', 'q3a', '--fresh'], {}, 3500).done;
+      setFleet({});
+      const hI1 = held('q3a');
+      await sleep(6000);   // (the stand-in's slow am start ends meanwhile)
+      const rB = await fleet(['open', FSITE + '#bench=on&dev=on', 'q3a']).done;
+      ok(rI.code === 130 && /q3a: stopped before anything was opened: its hold put back as it was\./.test(rI.out) && !hI0[0] && !hI1[0] && !hI1[1] &&
+        rB.code === 0 && !held('q3a')[0] && !/Held from this computer/.test(rB.out) && fpages.q3a.url() === FSITE + '#dev=on&bench=on',
+        'Ctrl+C between the hold and the page: the hold put back as it was; the bench address with its # words in another order is the bench page (nothing held)', rI.out.slice(-500) + '\n' + rB.out.slice(-400) + '\n' + JSON.stringify([hI0, hI1]));
       // prox on and off
       const pon = await fleet(['prox', 'on', 'q3a']).done, pof = await fleet(['prox', 'off', 'q3a']).done, px = await fleet(['prox', 'maybe']).done;
       ok(pon.code === 0 && /q3a: held as worn \(the proximity override\): it never sleeps unworn, until a restart or fleet prox off q3a\./.test(pon.out) && pof.code === 0 && /q3a: given back \(it reads DISABLED\): it sleeps when put down/.test(pof.out) && px.code === 1 && /Usage: fleet prox on\|off/.test(px.out),
@@ -2511,20 +2660,56 @@ try {
       r = await fleet(['setup', '--name', 'q3w', '--no-fix'], {}, 90000, '').done; c = readCfg();
       ok(r.code === 3 && c.fleet.q3z && c.fleet.q3z.serial === FL.q3b && !c.fleet.q3w && /\| q3w \| Quest 3 \| 2G0YC1ZF8B0456 \| NOT over Wi-Fi \|/.test(r.out),
         'a rename whose add fails: the old name (q3z) kept whole, the new one (q3w) never saved, exit 3', r.out.slice(-900) + '\n' + JSON.stringify(Object.keys(c.fleet || {})));
-      // (EV review) a password that did not join: asked again once at the next headset, Enter keeping it, a new one used from there
+      // (EV review; EV look, wifi-password pw-5) a password that did not join: asked again at once for the same headset (q3a, the
+      // first; the last or only one too), the new one joins it and is used for the next
       const WRONG = 'dummy-wrong-pass-4K';
       fs.writeFileSync(CFG, JSON.stringify({}));
       fs.writeFileSync(SF, JSON.stringify({ tcpip: {}, paired: [], connected: [], woken: [], care: {} }));
       setFleet({ cable: [FL.q3a, FL.q3b], wifipw: crypto.createHash('sha256').update(PW).digest('hex') });
-      r = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix'], {}, 150000, '\n' + WRONG + '\n\n\n\n' + PW + '\n\n').done; c = readCfg();
-      ok(r.code === 5 && (r.out.match(/The password of "Venue Hall" \(not shown/g) || []).length === 1 && (r.out.match(/did not join the last headset in 30 s: type it again \(not shown\), or Enter keeps it/g) || []).length === 1 &&
-        /q3a: not on "Venue Hall" after 30 s/.test(r.out) && /The new password is used from this headset on\./.test(r.out) && /q3b: joined "Venue Hall"/.test(r.out) &&
-        /\| q3a \| Quest 3 \| 2G0YC1ZF8B0123 \| 192\.168\.1\.31:5555 \| NOT Venue Hall \|/.test(r.out) && /\| q3b \| Quest 3 \| 2G0YC1ZF8B0456 \| 192\.168\.1\.32:5555 \| Venue Hall \|/.test(r.out),
-        'a wrong password: q3a not joined in 30 s, the password asked again at q3b (once), the new one joins it', r.out.slice(-1500));
+      r = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix'], {}, 150000, '\n' + WRONG + '\n' + PW + '\n\n\n').done; c = readCfg();
+      ok((r.out.match(/The password of "Venue Hall" \(this input is not a terminal: what you type may SHOW here/g) || []).length === 1 &&
+        (r.out.match(/q3a did not join "Venue Hall" in 30 s: the password may be wrong\. Type it again \(this input is not a terminal/g) || []).length === 1 &&
+        /q3a: joining "Venue Hall" again with the password typed now/.test(r.out) && /q3a: joined "Venue Hall"/.test(r.out) && /q3b: joined "Venue Hall"/.test(r.out) && !/did not join "Venue Hall" in 30 s[^\n]*\n[^]*q3b did not join/.test(r.out) &&
+        /\| q3a \| Quest 3 \| 2G0YC1ZF8B0123 \| 192\.168\.1\.31:5555 \| Venue Hall \|/.test(r.out) && /\| q3b \| Quest 3 \| 2G0YC1ZF8B0456 \| 192\.168\.1\.32:5555 \| Venue Hall \|/.test(r.out),
+        'a wrong password: q3a not joined in 30 s, asked again at once for q3a (not at the next headset), the new one joins q3a and then q3b; where the input is not a terminal the question says the typing may show (wifi-password pw-2, pw-5)', r.out.slice(-1800));
+      // (pw-4) a 64-digit hex key: not sent, said, the Wi-Fi step skipped; (pw-8) the network's name counted in bytes
+      const HEX = 'ab'.repeat(32);
+      fs.writeFileSync(CFG, JSON.stringify({}));
+      fs.writeFileSync(SF, JSON.stringify({ tcpip: {}, paired: [], connected: [], woken: [], care: {} }));
+      setFleet({ cable: [FL.q3a] });
+      n0 = adbLog().length;
+      r = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix', '--name', 'q3a'], {}, 90000, HEX + '\n').done; L = adbCmds(n0);
+      const rb = await fleet(['setup', '--ssid', 'é'.repeat(17)], {}, 20000, '').done;
+      ok(/A 64-digit hex key is not taken from adb \(Android reads it as a passphrase\): the Wi-Fi step is skipped in this run/.test(r.out) && !L.some((l) => /shell -T/.test(l)) && !r.out.includes(HEX) &&
+        rb.code === 1 && /--ssid is the network's name, 1 to 32 bytes/.test(rb.out),
+        'a 64-digit hex key: never sent, the reason said, the step skipped; a network name of 17 é (34 bytes) refused (wifi-password pw-4, pw-8)', r.out.slice(-900) + '\n' + rb.out + '\n' + L.join('\n'));
+      // (EV look, wifi-password pw-2) where the typing would show: the password from FLEET_WIFI_PASSWORD or --password-file's
+      // first line, never asked, never shown; an empty one refused before anything is done
+      const PWF = path.join(RUN, 'venue-pw.txt'), fresh = () => { fs.writeFileSync(CFG, JSON.stringify({})); fs.writeFileSync(SF, JSON.stringify({ tcpip: {}, paired: [], connected: [], woken: [], care: {} })); };
+      fs.writeFileSync(PWF, PW + '\r\nsecond line\n');
+      fresh(); setFleet({ cable: [FL.q3a], wifipw: crypto.createHash('sha256').update(PW).digest('hex') });
+      const rE = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix', '--name', 'q3a'], { FLEET_WIFI_PASSWORD: PW }, 90000, '').done;
+      fresh(); setFleet({ cable: [FL.q3b], wifipw: crypto.createHash('sha256').update(PW).digest('hex') });
+      const rF = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix', '--name', 'q3b', '--password-file', PWF], {}, 90000, '').done;
+      n0 = adbLog().length;
+      const r0 = await fleet(['setup', '--ssid', 'Venue Hall', '--name', 'q3b'], { FLEET_WIFI_PASSWORD: '' }, 20000, '').done;
+      ok(!/The password of "Venue Hall" \(/.test(rE.out + rF.out) && /The password of "Venue Hall" is taken from the environment \(FLEET_WIFI_PASSWORD\): never shown/.test(rE.out) &&
+        /is taken from the file named \(--password-file; left as it is\)/.test(rF.out) && /q3a: joined "Venue Hall"/.test(rE.out) && /q3b: joined "Venue Hall"/.test(rF.out) &&
+        r0.code === 1 && /The password given is empty \(from the environment/.test(r0.out) && adbCmds(n0).length === 0 && fs.readFileSync(PWF, 'utf8').startsWith(PW),
+        'the password from FLEET_WIFI_PASSWORD or --password-file (its first line): never asked, joined; an empty one refused before adb is asked anything; the file left as it is (wifi-password pw-2)', rE.out.slice(-700) + '\n' + rF.out.slice(-700) + '\n' + r0.out);
+      // (EV review of the second fix round: a password given where none is used, without --ssid or for an open network: said, never sent)
+      fresh(); setFleet({ cable: [FL.q3a] });
+      n0 = adbLog().length;
+      const rU = await fleet(['setup', '--no-fix', '--name', 'q3a'], { FLEET_WIFI_PASSWORD: PW }, 90000, '').done;
+      fresh(); setFleet({ cable: [FL.q3b] });
+      const rO = await fleet(['setup', '--ssid', 'Open Hall', '--security', 'open', '--no-fix', '--name', 'q3b', '--password-file', PWF], {}, 90000, '').done;
+      ok(/The password given \(FLEET_WIFI_PASSWORD\) is not used: without --ssid <venue> this setup joins no Wi-Fi \(it only reads the network each headset is on\)\./.test(rU.out) &&
+        /The password given \(--password-file\) is not used: "Open Hall" is open \(--security open\)\./.test(rO.out) && !adbLog().slice(n0).includes(PW) && !/The password of /.test(rU.out + rO.out),
+        'a password given where none is used (no --ssid; --security open): said, not asked for, never sent (review of the second fix round)', rU.out.slice(-700) + '\n' + rO.out.slice(-700));
       setFleet({});
       // the password: in no output, no adb command, not in adb.json nor the shim's state
       const all = outputs.join('\n') + adbLog() + fs.readFileSync(CFG, 'utf8') + fs.readFileSync(SF, 'utf8');
-      ok(!all.includes(PW) && !all.includes('venue-pass') && !all.includes(WRONG) && !all.includes('wrong-pass'), 'the Wi-Fi passwords (the wrong one too): in no output, no adb command line, not in adb.json nor the headsets\' state');
+      ok(!all.includes(PW) && !all.includes('venue-pass') && !all.includes(WRONG) && !all.includes('wrong-pass') && !all.includes(HEX), 'the Wi-Fi passwords (the wrong one and the hex key too): in no output, no adb command line, not in adb.json nor the headsets\' state');
       setFleet({});
     } finally { await X.close(); }
   }
@@ -2537,7 +2722,7 @@ try {
     const has = (A, ...w) => A && w.every((x, i) => i % 2 || A.indexOf(x) >= 0 && (w[i + 1] === undefined || A[A.indexOf(x) + 1] === w[i + 1]));
     try {
       X.named();
-      const env = { SHIM_SCRCPY_MS: '2500' };
+      const env = { SHIM_SCRCPY_MS: '1500' };   // (each stand-in window gone before the next Mirror of the same headset: one a headset)
       let r = await fleet(['mirror', 'q3a', '--scrcpy', SCR], env).done, l = last();
       ok(r.code === 0 && l && has(l.args, '-s', '192.168.1.31:5555', '--window-title', 'q3a', '--crop', '2064:2208:0:0', '--angle', '22', '--max-fps', '24', '--max-size', '1024') && l.args.includes('--no-control') && l.args.includes('--no-audio') &&
         l.ADB === path.resolve(ADB) && /q3a: mirrored in a window of its own \(scrcpy 4\.0, the left eye, crop 2064:2208:0:0, turned 22 degrees; no sound, no control\)\. Close the window to stop\. It costs the headset some frame time/.test(r.out),
@@ -2560,20 +2745,39 @@ try {
         'the right eye 2064:2208:2064:0; a Quest 2 1832:1920:0:0 with no angle; both eyes: no crop', [rr.out, r2.out, rb.out].join('\n'));
       const n0 = fs.existsSync(SLOG) ? fs.readFileSync(SLOG, 'utf8').length : 0;
       const rm = await fleet(['mirror', 'q3a', '--scrcpy', path.join(RUN, 'no-such-scrcpy')]).done;
-      const ro = await fleet(['mirror', 'q3a', '--scrcpy', SCR], { SHIM_SCRCPY_VERSION: '3.3', SHIM_SCRCPY_MS: '2500' }).done;
+      const ro = await fleet(['mirror', 'q3a', '--scrcpy', SCR], { SHIM_SCRCPY_VERSION: '3.3', SHIM_SCRCPY_MS: '1500' }).done;
       const rf = await fleet(['mirror', 'q3a', '--scrcpy', SCR], { SHIM_SCRCPY_FAIL: 'Could not find any ADB device' }).done;
       const ru = await fleet(['mirror', 'q9z', '--scrcpy', SCR]).done, rt = await fleet(['mirror', 'q3a', 'q3b', '--scrcpy', SCR]).done;
       ok(rm.code === 1 && /scrcpy is not installed\. macOS: brew install scrcpy\. Windows: winget install --exact Genymobile\.scrcpy/.test(rm.out) && ro.code === 0 && /older than 4\.0, which fixed mirroring a Quest/.test(ro.out) &&
         rf.code === 4 && /scrcpy ended at once: ERROR: Could not find any ADB device/.test(rf.out) && ru.code === 1 && /Not a named headset: q9z/.test(ru.out) && rt.code === 1 && /\(one headset\)/.test(rt.out) &&
         fs.readFileSync(SLOG, 'utf8').slice(n0).trim().split('\n').length === 2,
         'scrcpy missing: the install lines (exit 1); version 3.3: the warning; one that ends at once: its words (exit 4); an unknown name or two names: refused', [rm.out, ro.out, rf.out, ru.out, rt.out].join('\n'));
-      await new Promise((res) => setTimeout(res, 2600));   // (the stand-in windows end by themselves)
+      // (EV look, owners-day ow-12 and console-lockdown sec-10) a second Mirror of a headset whose window is open: said, not
+      // started; the log beside adb.json, this user's alone
+      const m1 = await fleet(['mirror', 'q3b', '--scrcpy', SCR], { SHIM_SCRCPY_MS: '6000' }).done;
+      const m2 = await fleet(['mirror', 'q3b', '--scrcpy', SCR], { SHIM_SCRCPY_MS: '6000' }).done;
+      const mdir = path.join(path.dirname(CFG), 'mirror'), mst = fs.statSync(path.join(mdir, 'q3b.log'));
+      ok(m1.code === 0 && m2.code === 4 && /q3b: already mirrored in a window of its own since \d\d:\d\d \(scrcpy, pid \d+\): close that window first/.test(m2.out) && new RegExp(mdir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(m1.out) &&
+        (process.platform === 'win32' || ((mst.mode & 0o777) === 0o600 && (fs.statSync(mdir).mode & 0o777) === 0o700)),
+        'a second Mirror while its window is open: said, nothing started (exit 4); the log beside adb.json, 0600 in a 0700 folder', m1.out.slice(-300) + '\n' + m2.out);
+      await new Promise((res) => setTimeout(res, 6200));   // (the stand-in windows end by themselves)
+      // (EV review of the second fix round: the pid kept is now another program's, as a pid used again: the window counts as
+      // closed, the new one started; the stand-in program ends by itself)
+      const other = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 9000)'], { stdio: 'ignore' });
+      const pf = path.join(mdir, 'q2a.pid');
+      fs.writeFileSync(pf, JSON.stringify({ pid: other.pid, at: Date.now() }), { mode: 0o600 });
+      const m3 = await fleet(['mirror', 'q2a', '--scrcpy', SCR], env).done;
+      let kept3 = null;
+      try { kept3 = JSON.parse(fs.readFileSync(pf, 'utf8')); } catch {}
+      ok(m3.code === 0 && /q2a: mirrored in a window of its own/.test(m3.out) && !/already mirrored/.test(m3.out) && (!kept3 || kept3.pid !== other.pid),
+        'a pid kept for a window that is now another program\'s (not scrcpy): the window counts as closed, a new one started (review of the second fix round)', m3.out + '\n' + JSON.stringify(kept3) + ' other ' + other.pid);
+      await new Promise((res) => other.exitCode !== null ? res() : other.once('exit', res));
     } finally { await X.close(); }
   }
 
   // (the console: started, its address read from its first line; raw requests with any Host, Origin or type)
-  const consoleStart = async (fleet, args = []) => {
-    const c = fleet(['console', '--every', '2', '--scrcpy', path.join(path.dirname(SHIM), 'scrcpy.mjs')].concat(args), { SHIM_SCRCPY_MS: '1500' }, 400000);
+  const consoleStart = async (fleet, args = [], input = null) => {
+    const c = fleet(['console', '--every', '2', '--scrcpy', path.join(path.dirname(SHIM), 'scrcpy.mjs')].concat(args), { SHIM_SCRCPY_MS: '1500' }, 400000, input);
     for (let i = 0; i < 100 && !/Console: (http:\/\/127\.0\.0\.1:(\d+))\/c\/([0-9a-f]{48})\//.test(c.so) && c.code == null; i++) await sleep(200);
     const m = /Console: (http:\/\/127\.0\.0\.1:(\d+))\/c\/([0-9a-f]{48})\//.exec(c.so);
     return Object.assign(c, m ? { base: m[1], port: +m[2], token: m[3], addr: m[1] + '/c/' + m[3] + '/' } : {});
@@ -2589,22 +2793,47 @@ try {
   if (want('console')) {
     console.log('The console: who may use it, what it reads, presets, one per computer (fleet console, EV, SPEC 42.5)');
     const X = await fleetFix(), { fleet, readCfg } = X;
-    let c = null;
+    let c = null, dummy = null, dummy2 = null;
     try {
       X.named();
-      c = await consoleStart(fleet);
+      // (EV look, hold-lock hold-11: a lock left empty by a console that died while writing it, 30 s ago: taken; hold-1: a bench
+      // helper from before these tools, started by fleet watch without --holds: said in the terminal and the page's banner)
+      fs.writeFileSync(CONSOLE_LOCK, ''); fs.utimesSync(CONSOLE_LOCK, new Date(Date.now() - 30000), new Date(Date.now() - 30000));
+      dummy = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)', 'adb.mjs', 'watch', '--name', 'q3z'], { stdio: 'ignore' });
+      // (EV review of the second fix round: a helper of these tools started by fleet watch leaves its own word as it starts,
+      // helpers/<pid>.json beside adb.json: never said as old, whatever its command line)
+      dummy2 = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)', 'adb.mjs', 'watch', '--name', 'q3y'], { stdio: 'ignore' });
+      const HDIR = path.join(path.dirname(CFG), 'helpers');
+      fs.mkdirSync(HDIR, { recursive: true });
+      await sleep(300);
+      fs.writeFileSync(path.join(HDIR, dummy2.pid + '.json'), JSON.stringify({ pid: dummy2.pid, at: Date.now(), holds: 2 }));
+      c = await consoleStart(fleet, [], []);
       const port = c.port, H0 = { Host: '127.0.0.1:' + port };
-      ok(c.port > 0 && /this computer only; the address lets whoever has it act on every headset: keep it to yourself/.test(c.out) && JSON.parse(fs.readFileSync(CONSOLE_LOCK, 'utf8')).port === port &&
+      ok(c.port > 0 && /this computer only; whoever opens it acts on every headset: it opens the console for 30 s after its first use, and Enter here prints a new one/.test(c.out) && JSON.parse(fs.readFileSync(CONSOLE_LOCK, 'utf8')).port === port &&
         !fs.readFileSync(CONSOLE_LOCK, 'utf8').includes(c.token), 'console --port 0: a free port on 127.0.0.1, the address printed once, the lock beside adb.json (its port, never the token)', c.out);
       // the token traded for a cookie; without either, or another Host, nothing
       const t0 = await raw(port, 'GET', '/c/' + c.token + '/', H0);
       const ck = String((t0.h['set-cookie'] || [])[0] || '').split(';')[0], HC = Object.assign({ Cookie: ck }, H0);
-      const [n1, n2, n3, n4, h1, g1] = await Promise.all([raw(port, 'GET', '/c/', H0), raw(port, 'GET', '/c/' + 'a'.repeat(48) + '/', H0), raw(port, 'GET', '/', H0), raw(port, 'GET', '/c/api/state', H0),
-        raw(port, 'GET', '/c/', { Host: 'evil.example', Cookie: ck }), raw(port, 'GET', '/c/', HC)]);
-      ok(t0.status === 303 && t0.h.location === '/c/' && /HttpOnly/.test(t0.h['set-cookie'][0]) && /SameSite=Strict/.test(t0.h['set-cookie'][0]) && [n1, n2, n3, n4].every((r) => r.status === 404 && r.body === '') &&
+      // (EV look, console-lockdown sec-7, owners-day ow-9: the cookie named for this port, kept 12 hours; another of its name
+      // beside it, or one for another port, does not lock the page out)
+      const [n1, n2, n3, n4, h1, g1, g2, g3] = await Promise.all([raw(port, 'GET', '/c/', H0), raw(port, 'GET', '/c/' + 'a'.repeat(48) + '/', H0), raw(port, 'GET', '/', H0), raw(port, 'GET', '/c/api/state', H0),
+        raw(port, 'GET', '/c/', { Host: 'evil.example', Cookie: ck }), raw(port, 'GET', '/c/', HC), raw(port, 'GET', '/c/api/state', Object.assign({}, H0, { Cookie: 'fleetc-' + port + '=' + 'b'.repeat(64) + '; ' + ck })),
+        raw(port, 'GET', '/c/api/state', Object.assign({}, H0, { Cookie: ck.replace('fleetc-' + port, 'fleetc-' + (port + 1)) }))]);
+      const HINT_RE = /This is the headsets' console on this computer \(fleet console\)\. Open the address its terminal printed; an address works once, for 30 s\. For a new one press Enter in the terminal/;
+      ok(t0.status === 303 && t0.h.location === '/c/' && ck.startsWith('fleetc-' + port + '=') && /HttpOnly/.test(t0.h['set-cookie'][0]) && /SameSite=Strict/.test(t0.h['set-cookie'][0]) && /Max-Age=43200/.test(t0.h['set-cookie'][0]) &&
+        [n1, n2, n3].every((r) => r.status === 404 && HINT_RE.test(r.body) && !r.body.includes(c.token)) && n4.status === 404 && n4.body === '' &&
         h1.status === 421 && g1.status === 200 && /<title>Headsets at the event<\/title>/.test(g1.body) && g1.h['cache-control'] === 'no-store' && /frame-ancestors 'none'/.test(g1.h['content-security-policy']) &&
-        g1.h['x-frame-options'] === 'DENY' && g1.h['x-content-type-options'] === 'nosniff' && g1.h['referrer-policy'] === 'no-referrer',
-        'the token traded for an HttpOnly SameSite=Strict cookie and a redirect to /c/; 404 without it or with a wrong one; 421 for Host evil.example; the page with no-store, the CSP, DENY', [t0, n1, h1, g1].map((r) => r.status + ' ' + JSON.stringify(r.h)).join('\n'));
+        g1.h['x-frame-options'] === 'DENY' && g1.h['x-content-type-options'] === 'nosniff' && g1.h['referrer-policy'] === 'no-referrer' && g1.h['cross-origin-resource-policy'] === 'same-origin' && g2.status === 200 && g3.status === 404,
+        'the token traded for a cookie named for this port (HttpOnly, SameSite=Strict, 12 hours) and a redirect to /c/; 404 without it or with a wrong one, a page asking for the address (never the token), the API bare; 421 for Host evil.example; the page with no-store, the CSP, DENY, CORP; a stray cookie of the name beside it no harm, one for another port nothing',
+        [t0, n1, n4, h1, g1, g2, g3].map((r) => r.status + ' ' + JSON.stringify(r.h) + ' ' + r.body.slice(0, 120)).join('\n'));
+      // (sec-6: the token trades again within 30 s (a second tab); Enter in the terminal: a new address, the old one spent at once)
+      const t1 = await raw(port, 'GET', '/c/' + c.token + '/', H0);
+      c.ch.stdin.write('\n');
+      let nt = null;
+      for (let i = 0; i < 50 && !nt; i++) { const mm = /Console, a new address: http:\/\/127\.0\.0\.1:\d+\/c\/([0-9a-f]{48})\/ \(the one before no longer opens it\)\./.exec(c.so); if (mm) nt = mm[1]; else await sleep(100); }
+      const [t2, t3, t4] = await Promise.all([raw(port, 'GET', '/c/' + c.token + '/', H0), raw(port, 'GET', '/c/' + nt + '/', H0), raw(port, 'GET', '/c/api/state', HC)]);
+      ok(t1.status === 303 && nt && nt !== c.token && t2.status === 404 && HINT_RE.test(t2.body) && t3.status === 303 && t4.status === 200,
+        'the printed address trades again within its 30 s; Enter in the terminal prints a new one, the old one opens nothing at once, a page already open keeps working (console-lockdown sec-6)', [t1, t2, t3, t4].map((r) => r.status).join() + '\n' + c.so.slice(-300));
       // posts only from its own page, as JSON, confirmed
       const J = { 'Content-Type': 'application/json' }, own = 'http://127.0.0.1:' + port, body = JSON.stringify({ sure: true, names: ['q3a'], what: 'shot' });
       const [p1, p2, p3, p4, p5, p6] = await Promise.all([raw(port, 'POST', '/c/api/act', Object.assign({}, HC, J), body), raw(port, 'POST', '/c/api/act', Object.assign({ Origin: 'http://evil.example' }, HC, J), body),
@@ -2615,6 +2844,13 @@ try {
       ok(p1.status === 403 && p2.status === 403 && p3.status === 415 && p4.status === 400 && p5.status === 403 && p6.status === 404 && [b1, b2, b3, b4].every((r) => r.status === 400) &&
         /each a named one \(q2a, q2b, q3a, q3b\)/.test(b1.body) && /must be http or https/.test(b2.body) && /Not an action/.test(b3.body) && /one headset at a time/.test(b4.body),
         'a post without Origin or from another, as text/plain, cross-site, without its cookie, or without sure: refused (403, 415, 400, 404); an unknown name, a javascript: address, an unknown action, mirror of two: 400', [p1, p2, p3, p4, p5, p6, b1, b2, b3, b4].map((r) => r.status + ' ' + r.body).join('\n'));
+      // (EV look, console-lockdown sec-5: names and actions an object has by inheritance are neither; owners-day ow-8: no cap but
+      // the fleet's size)
+      const [i1, i2, i3, i4] = await Promise.all([P({ names: ['constructor'], what: 'shot' }), P({ names: ['__proto__'], what: 'shot' }), P({ names: ['q3a'], what: 'constructor' }), P({ names: ['q3a'], what: 'toString' })]);
+      const [i5] = await Promise.all([P({ names: ['q2a', 'q2b', 'q3a', 'q3b', 'q9a'], what: 'shot' })]);
+      const Si = JSON.parse((await raw(port, 'GET', '/c/api/state', HC)).body);
+      ok([i1, i2, i3, i4, i5].every((r) => r.status === 400) && /each a named one/.test(i1.body) && /Not an action/.test(i3.body) && /More names \(5\) than named headsets \(4\)/.test(i5.body) && !Si.rows.some((r) => /constructor|proto/.test(r.name)),
+        'names constructor and __proto__, actions constructor and toString: refused, no row made for them; five names with four named: said as such (sec-5, ow-8)', [i1, i2, i3, i4, i5].map((r) => r.status + ' ' + r.body).join('\n'));
       // what it reads: four rows, battery, page and AR (this app's page in AR by its own word)
       let S = null;
       for (let i = 0; i < 60; i++) { S = JSON.parse((await raw(port, 'GET', '/c/api/state', HC)).body); if (S.rows.length === 4 && S.rows.every((r) => r.battery && r.page) && S.rows.find((r) => r.name === 'q3a').xr) break; await sleep(500); }
@@ -2622,6 +2858,20 @@ try {
       ok(S.rows.map((r) => r.name).sort().join() === 'q2a,q2b,q3a,q3b' && q('q3a').battery.level === 87 && q('q2b').battery.level === 15 && q('q3a').page.short === new URL(X.FSITE).host + '/fl/' && q('q3a').xr === 'ar' &&
         q('q3a').room === 'ABC' && q('q3a').reached === 'wifi' && S.every === 2 && S.presets.some((p) => p.name === 'This app: event site') && S.presets.some((p) => p.url === X.FSITE),
         'the state: the four named, each with its battery, its page and this app\'s AR and room; the built-in presets and --site', JSON.stringify(S.rows.map((r) => [r.name, r.battery, r.page && r.page.short, r.xr, r.room])));
+      const oldL = new RegExp('A bench helper that knows no hold set from this computer runs \\(pid ' + dummy.pid + ',');
+      const markL = new RegExp('\\(pid ' + dummy2.pid + ',');
+      ok(JSON.parse(fs.readFileSync(CONSOLE_LOCK, 'utf8')).port === port && Array.isArray(S.helpers) && S.helpers.some((l) => oldL.test(l)) && oldL.test(c.out) &&
+        S.helpers.some((l) => /started by fleet watch from before these tools were updated: no --holds 2\): it may open its bench page over a page opened from here, or press its Enter\. Stop fleet watch \(Ctrl\+C\) and start it again\./.test(l)) &&
+        !S.helpers.some((l) => markL.test(l)) && !markL.test(c.out),
+        'a console lock left empty 30 s ago: taken; a bench helper started by fleet watch without --holds: in the terminal and in the state for the page\'s banner, with why (hold-lock hold-1, hold-11); one that left its own word as it started (helpers/<pid>.json): not said (review of the second fix round)', JSON.stringify(S.helpers) + '\n' + c.out.slice(-600));
+      dummy.kill(); dummy = null; dummy2.kill(); dummy2 = null;
+      // (hold-lock hold-10: adb.json caught half written for a few seconds: the rows stay, read on with the names last read)
+      const good = fs.readFileSync(CFG, 'utf8');
+      fs.writeFileSync(CFG, '{');
+      await sleep(4500);
+      const Sb = JSON.parse((await raw(port, 'GET', '/c/api/state', HC)).body);
+      fs.writeFileSync(CFG, good);
+      ok(Sb.rows.length === 4 && Sb.rows.every((r) => r.reached), 'adb.json that does not read for a few seconds: every row kept, still read (the names last read)', JSON.stringify(Sb.rows.map((r) => [r.name, r.reached])));
       // (EV review) a headset that drops off: none of its last readings kept, why in words without adb's own or the port; an action on it FAILED
       const pw0 = pageWhy("it does not answer at 192.168.1.34:37123 (failed to connect to '192.168.1.34:37123': No route to host): is it switched on, awake and on the same Wi-Fi as this computer?");
       const pw1 = pageWhy("192.168.1.34:37123 refused (failed to connect to '192.168.1.34:37123': Connection refused): wireless adb is off after a restart. Plug it in once and run: node tools/bench/adb/adb.mjs fleet add q2b");
@@ -2642,9 +2892,14 @@ try {
       const before = fs.readFileSync(CFG, 'utf8');
       const ps = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: 'wwiznet', url: WZ + '?xr=ok' }));
       const pb = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: 'This app: test site', url: WZ }));
+      // (EV look, console-lockdown sec-8: a built-in's name with a space before it, and a name with a right-to-left override: refused)
+      const pb2 = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: ' This app: event site ', url: WZ }));
+      const pb3 = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: 'ab\u202ecd', url: WZ }));
+      const pb4 = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: '  spaced  ', url: WZ }));
       const cj = JSON.parse(fs.readFileSync(CONSOLE_JSON, 'utf8'));
-      ok(ps.status === 200 && JSON.parse(ps.body).presets.some((p) => p.name === 'wwiznet') && cj.presets.length === 1 && cj.presets[0].url === WZ + '?xr=ok' && fs.readFileSync(CFG, 'utf8') === before && pb.status === 400,
-        'a preset saved in console.json (adb.json untouched); a built-in name refused', ps.body + '\n' + pb.body);
+      ok(ps.status === 200 && JSON.parse(ps.body).presets.some((p) => p.name === 'wwiznet') && cj.presets.length === 2 && cj.presets[0].url === WZ + '?xr=ok' && cj.presets[1].name === 'spaced' && fs.readFileSync(CFG, 'utf8') === before && pb.status === 400 &&
+        pb2.status === 400 && /built-in preset/.test(pb2.body) && pb3.status === 400 && /no control or direction marks/.test(pb3.body) && pb4.status === 200,
+        'a preset saved in console.json (adb.json untouched), its name trimmed; a built-in name refused, with spaces round it too; a right-to-left override refused (sec-8)', [ps, pb, pb2, pb3, pb4].map((r) => r.status + ' ' + r.body.slice(0, 160)).join('\n'));
       // one console per computer
       const c2 = await fleet(['console', '--every', '2']).done;
       ok(c2.code === 1 && new RegExp('A console already runs on port ' + port + ' \\(pid \\d+, since \\d\\d:\\d\\d\\): use its window, or stop it with Ctrl\\+C there\\.').test(c2.out) && JSON.parse(fs.readFileSync(CONSOLE_LOCK, 'utf8')).port === port,
@@ -2655,7 +2910,7 @@ try {
       ok(c.code === 130 && !fs.existsSync(CONSOLE_LOCK) && /Stopping: the reading ends/.test(c.out) && c.out.split(c.token).length === 2,
         'Ctrl+C: the console stops, its lock removed; the token in its start line alone', c.out.slice(-600));
       c = null;
-    } finally { if (c) { c.ch.kill('SIGINT'); await c.done; } await X.close(); }
+    } finally { if (dummy) dummy.kill(); if (dummy2) dummy2.kill(); if (c) { c.ch.kill('SIGINT'); await c.done; } await X.close(); }
   }
 
   if (want('console2')) {
@@ -2690,7 +2945,7 @@ try {
       await pg.click('#rows tr[data-name="q3a"] button[data-act="open"]');
       await pg.click('#askYes');
       let seenAr = false;
-      for (let i = 0; i < 80 && !seenAr; i++) { await sleep(500); seenAr = fpages.q3a.url().startsWith(WZ) && /\| AR \|/.test(await rowText('q3a')) && !/runs:/.test(await rowText('q3a')); }
+      for (let i = 0; i < 80 && !seenAr; i++) { await sleep(500); seenAr = fpages.q3a.url().startsWith(WZ) && /\| AR(as the page says)? \|/.test(await rowText('q3a')) && !/runs:/.test(await rowText('q3a')); }
       const pr = await fpages.q3a.evaluate(() => window.__presses || null).catch(() => null), h = (readCfg().held || {})['name:q3a'];
       ok(cancelled && /Open http:\/\/127\.0\.0\.1:\d+\/wz\/\?xr=ok on q3a, in AR\? Whoever wears it loses what they see now\./.test(askT) && seenAr && pr && pr.length >= 1 && pr[0].trusted &&
         ['q3b', 'q2a', 'q2b'].every((n) => fpages[n].url() === url0[n]) && h && h.by === 'laptop',
@@ -2719,10 +2974,11 @@ try {
       const askE = await pg.textContent('#askText');
       await pg.click('#askYes');
       let inAr = false;
-      for (let i = 0; i < 80 && !inAr; i++) { await sleep(500); inAr = /\| AR \|/.test(await rowText('q3b')) && !/runs:/.test(await rowText('q3b')); }
+      for (let i = 0; i < 80 && !inAr; i++) { await sleep(500); inAr = /\| ARas the page says \|/.test(await rowText('q3b')) && !/runs:/.test(await rowText('q3b')); }
       const pb = await fpages.q3b.evaluate(() => window.__presses || null).catch(() => null);
-      ok(/Press the AR button on the page q3b shows now\?/.test(askE) && inAr && pb && pb.length === 1 && fpages.q3b.url().includes('btn=View'), 'Enter AR from the bar: the page left as it is, its button pressed, the row says AR', askE + '\n' + (await rowText('q3b')));
+      ok(/Press the AR button on the page q3b shows now\?/.test(askE) && inAr && pb && pb.length === 1 && fpages.q3b.url().includes('btn=View'), 'Enter AR from the bar: the page left as it is, its button pressed, the row says AR, as another site\'s own claim (console-lockdown sec-11)', askE + '\n' + (await rowText('q3b')));
       // Mirror: the stand-in scrcpy's arguments and the ADB it was given
+      await pg.click('#rows tr[data-name="q3a"] details.more summary');   // (EV look: Mirror under More)
       await pg.click('#rows tr[data-name="q3a"] button[data-act="mirror"]');
       await pg.click('#askYes');
       let ml = null;
@@ -2738,7 +2994,8 @@ try {
       await fpages.q2a.reload();
       await pg.waitForFunction(() => document.querySelector('#rows tr[data-name="q2a"] td.xr').textContent === 'none', null, { timeout: 30000 }).catch(() => {});
       const fresh = await xrCell('q2a');
-      ok(/^nonewatched since \d\d:\d\d: a session started before then would not show$/.test(late) && fresh === 'none', "a page loaded before the console looked: 'none, watched since hh:mm'; after it loads again with the console's hook: 'none'", late + ' / ' + fresh);
+      const lateTip = await pg.evaluate(() => document.querySelector('#rows tr[data-name="q2a"] td.xr').title);
+      ok(/^nonewatched since \d\d:\d\d$/.test(late) && fresh === 'none', "a page loaded before the console looked: 'none, watched since hh:mm' (why in its tooltip); after it loads again with the console's hook: 'none'", late + ' / ' + fresh + ' / ' + lateTip);
       // (EV review) Reopen asks per headset as it will do it: in AR only the one in AR; a 2D page reopened in 2D, nothing pressed
       await pg.click('#rows tr[data-name="q3a"] details.more summary');
       await pg.click('#rows tr[data-name="q3a"] button[data-act="reopen"]');
@@ -2754,6 +3011,20 @@ try {
       ok(/q3a 127\.0\.0\.1:\d+\/wz\/, in AR \(it is in AR now\)/.test(askR) && /q2a 127\.0\.0\.1:\d+\/wz\/, not in AR \(it is not seen in AR now\)/.test(askR2) &&
         /q2a: reopened in 2D \(it was not seen in AR\)\./.test(reo) && /q2a: opened 127\.0\.0\.1:\d+\/wz\/ in Quest Browser\./.test(reo) && pr2 && pr2.length === 0 && fpages.q2a.url() === WZ + '?t=late',
         'Reopen: the question says per headset whether in AR (q3a in AR, q2a not); q2a reopened in 2D (Quest Browser closed and opened), nothing pressed', askR + '\n' + askR2 + '\n' + reo.slice(0, 900));
+      // (EV look, hold-lock hold-3) a bench page whose address no longer says bench=on (the app rewrites its #): told by its own
+      // bench phase, so Reopen reopens the bench page, held by no one
+      await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(X.FSITE + '#dev=on&bench=on'); await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(X.FSITE + '#tutorial');
+      await pg.waitForFunction(() => /\/fl\//.test(document.querySelector('#rows tr[data-name="q3b"] td.page').textContent) && !/runs:/.test(document.querySelector('#rows tr[data-name="q3b"]').textContent), null, { timeout: 30000 }).catch(() => {});
+      await sleep(4500);   // (the row's line-up read once more, with its bench phase)
+      await pg.click('#rows tr[data-name="q3b"] details.more summary');
+      await pg.click('#rows tr[data-name="q3b"] button[data-act="reopen"]');
+      const askR3 = await pg.textContent('#askText');
+      await pg.click('#askYes');
+      let reo3 = '';
+      for (let i = 0; i < 80; i++) { await sleep(500); reo3 = await pg.textContent('#log'); if (/q3b: reopened as the bench page/.test(reo3) && !/runs:/.test(await rowText('q3b'))) break; }
+      const h3b = (readCfg().held || {})['name:q3b'];
+      ok(/q3b the bench page again/.test(askR3) && /q3b: reopened as the bench page\./.test(reo3) && fpages.q3b.url() === X.FSITE + '#dev=on&bench=on' && !h3b,
+        'Reopen of a bench page whose address lost bench=on: told by its bench phase, the question says so, the bench address opened, no hold (hold-lock hold-3)', askR3 + '\n' + reo3.slice(0, 600) + '\n' + fpages.q3b.url() + ' ' + JSON.stringify(h3b));
       // (EV review) a headset that drops off: NOT REACHED where its page was, nothing it read before; a Screenshot on it FAILED, said in red
       X.setFleet({ down: [FL.q2b] });
       await pg.waitForFunction(() => /NOT REACHED/.test(document.querySelector('#rows tr[data-name="q2b"] td.page').textContent), null, { timeout: 30000 }).catch(() => {});
@@ -2763,15 +3034,143 @@ try {
       await pg.click('#askYes');
       await pg.waitForFunction(() => !document.querySelector('#msg').hidden && /FAILED on q2b/.test(document.querySelector('#msg').textContent), null, { timeout: 30000 }).catch(() => {});
       const msgT = await pg.$eval('#msg', (m) => (m.hidden ? '' : m.textContent)), logF = await pg.textContent('#log');
+      const stT = await pg.$eval('#state', (m) => [m.textContent, m.classList.contains('bad')]);
       X.setFleet({});
       ok(/NOT REACHED/.test(q2bRow) && q2bCells === '' && q2bStale && /^Screenshot FAILED on q2b: cannot be reached: it does not answer: is it switched on, awake and on the same Wi-Fi as this computer\? \(more under What was done\)\.$/.test(msgT) &&
-        /Screenshot on q2b \(this window\) FAILED on q2b/.test(logF),
-        'a headset not reached: NOT REACHED, greyed, no battery, AR or room from before; a Screenshot on it: FAILED in red and in the log, never done', q2bRow + '\n' + msgT + '\n' + logF.slice(0, 400));
+        /Screenshot on q2b \(this window\) FAILED on q2b/.test(logF) &&
+        /^\d\d:\d\d Screenshot FAILED on q2b: cannot be reached: it does not answer: is it switched on, awake and on the same Wi-Fi as this computer\?$/.test(stT[0]) && stT[1],
+        'a headset not reached: NOT REACHED, greyed, no battery, AR or room from before; a Screenshot on it: FAILED in red and in the log, never done; the line beside the heading follows it to its end (FAILED, in red: review of the second fix round)', q2bRow + '\n' + msgT + '\n' + JSON.stringify(stT) + '\n' + logF.slice(0, 400));
       await pg.screenshot({ path: path.join(RUN, 'console.png') }).catch(() => {});   // (a picture of the page, for a look by eye)
       const errs2 = errs.filter((m) => !/status of 409/.test(m));   // (the 409 asked for above, which the browser logs)
       ok(errs2.length === 0 && c.out.split(c.token).length === 2, 'no console error in the page (but the 409 asked for); the token in the console\'s start line alone', errs2.join('\n'));
       c.ch.kill('SIGINT'); await c.done; c = null;
       await sleep(1600);   // (the stand-in window ends by itself)
+    } finally { if (cx) await cx.close().catch(() => {}); if (c) { c.ch.kill('SIGINT'); await c.done; } await X.close(); }
+  }
+
+  if (want('rooms')) {
+    console.log('Every headset into one shared room: fleet open --room, --defaults, the console\'s Room box and Room column (EV rooms, SPEC 42.1 and 42.5)');
+    const X = await fleetFix(), { fpages, fleet, readCfg, FSITE } = X;
+    let c = null, cx = null;
+    try {
+      X.named();
+      const addrOf = (n) => fpages[n].evaluate(() => window.__addr).catch(() => '');
+      const codeOf = (n) => fpages[n].evaluate(() => (HOST.collab ? HOST.collab.code : null)).catch(() => null);
+      // refused before anything is done: another site, a code that is not three letters, --defaults alone, the bench page
+      let n0 = adbLog().length;
+      const bad = await Promise.all([fleet(['open', WZ, 'q3a', '--room', 'xyz']).done, fleet(['open', FSITE, 'q3a', '--room', 'XY1']).done,
+        fleet(['open', FSITE, 'q3a', '--defaults']).done, fleet(['open', '--bench', 'q3a', '--room', 'XYZ']).done]);
+      ok(bad.every((r) => r.code === 1) && /A room is for this app's addresses \([^)]*127\.0\.0\.1:\d+\/fl\/[^)]*\): 127\.0\.0\.1:\d+\/wz\/ is another site, whose rooms these tools do not know\. Nothing was opened\./.test(bad[0].out) &&
+        /A room code is three letters, A to Z \(such as ABC\): "XY1" is not one\./.test(bad[1].out) && /--defaults goes with a room: --room XYZ/.test(bad[2].out) &&
+        /--room and --defaults are not for the bench page: bench mode holds the address's room back\. Nothing was opened\./.test(bad[3].out) && adbCmds(n0).length === 0 && !readCfg().held,
+        'open --room: another site, a code of three that is not letters, --defaults without a room, the bench page: refused before adb is asked anything, no hold', bad.map((r) => r.out).join('\n'));
+      // every headset into room XYZ in AR, each one's settings back to the defaults: s=XYZ first in the #, the other words kept,
+      // an older s= dropped, fresh and bench=off added; each in room XYZ, said in the table and the closing line
+      let r = await fleet(['open', FSITE + '#dev=on&s=abc', 'all', '--room', 'xyz', '--defaults', '--ar', '--yes', '--stagger', '0']).done;
+      const A = {}, K = {};
+      for (const n of Object.keys(FL)) { A[n] = await addrOf(n); K[n] = await codeOf(n); }
+      ok(r.code === 0 && Object.keys(FL).every((n) => A[n] === FSITE + '#s=XYZ&dev=on&fresh&bench=off' && K[n] === 'XYZ' && new RegExp('\\| ' + n + ' \\| in place \\| [^|]+\\| yes( \\(not seen\\))? \\| yes \\|').test(r.out)) &&
+        /\| name \| opened \| page \| AR \| room XYZ \| note \|/.test(r.out) && /^In room XYZ: q2a, q2b, q3a, q3b\. Each ends on the address #s=XYZ \(and its relay, if one is named\): a reload stays in the room\.$/m.test(r.out),
+        'open --room xyz --defaults all --ar: every address #s=XYZ first, dev=on kept, the old s=abc dropped, fresh and bench=off added; each in room XYZ and in AR, a room column, the closing line', r.out.slice(-2500) + '\n' + JSON.stringify(A));
+      // (EV review of the second fix round: &fresh is read at every load, so once the join is seen it leaves the address: a reload
+      // never resets again; the stand-in does not rewrite its address at the join as the app does, so this is fleet open's own)
+      const HS = {};
+      for (const n of Object.keys(FL)) HS[n] = await fpages[n].evaluate(() => location.hash).catch(() => '');
+      ok(Object.keys(FL).every((n) => HS[n] === '#s=XYZ&dev=on&bench=off' && r.out.includes(n + ': its settings went back to the defaults as it joined; &fresh taken out of its address now, so a reload does not do it again.')),
+        '--defaults: once each is seen in the room, &fresh is taken out of its address (a reload does not reset it again), said a line each (review of the second fix round)', JSON.stringify(HS) + '\n' + r.out.slice(0, 2500));
+      // the relay has no such room (4004: the page leaves it): said, a room must exist first, nothing pressed, exit 4
+      r = await fleet(['open', FSITE, 'q3a', '--room', 'nor', '--ar']).done;
+      const pn = await fpages.q3a.evaluate(() => window.__press).catch(() => 'x');
+      ok(r.code === 4 && /q3a: there is no room NOR on its relay \(the relay said no such room; the page left it\): a room must exist first\. Start it on one device \(Shared, Start a room\) and use its code, then open again\. Nothing pressed\./.test(r.out) &&
+        pn === null && /\| q3a \| in place \| [^|]+\| NO \| NO \|/.test(r.out) && !/^In room/m.test(r.out),
+        'a room the relay does not have: the page left it, said (a room must exist first), Enter AR not pressed, exit 4', r.out.slice(-900));
+      // (EV review of the second fix round: a room asked for on a page that is not this app's (a redirect, another site's error
+      // page): said at once, nothing pressed, not hidden behind a later 'no button saying AR')
+      r = await fleet(['open', FSITE + '#noshell', 'q3a', '--room', 'XYZ', '--ar']).done;
+      const pns = await fpages.q3a.evaluate(() => window.__press).catch(() => 'x');
+      ok(r.code === 4 && /q3a: not this app's page \(127\.0\.0\.1:\d+\/fl\/ "fleet stand-in"\): no room joined, nothing pressed\. Look \(fleet shot q3a\)\./.test(r.out) && pns === null && !/no button saying AR/.test(r.out),
+        "a room asked for on a page that is not this app's: said at once, nothing pressed, exit 4 (review of the second fix round)", r.out.slice(-900));
+      // the relay's password asked for: its box may cover Enter AR; a page held in bench mode (an older release): its room held back
+      r = await fleet(['open', FSITE + '#needpw', 'q3b', '--room', 'XYZ', '--ar']).done;
+      const pw = await fpages.q3b.evaluate(() => window.__press).catch(() => 'x');
+      await fpages.q2a.goto('about:blank'); await fpages.q2a.goto(FSITE + '#dev=on&bench=on'); await fpages.q2a.goto('about:blank');
+      const rb = await fleet(['open', FSITE + '#oldrel', 'q2a', '--room', 'XYZ', '--ar']).done;
+      await fpages.q2a.goto(FSITE + '#bench=off'); await fpages.q2a.evaluate(() => localStorage.removeItem('benchOn'));
+      ok(r.code === 4 && /q3b: waits for the relay's password before it joins room XYZ: enter it once on the headset \(its box may cover Enter AR\): nothing pressed\./.test(r.out) && pw === null &&
+        rb.code === 4 && /q2a: bench mode holds room XYZ back \(bench mode idle\): nothing pressed\. Open the app again from this computer\./.test(rb.out),
+        "a page waiting for the relay's password, a page held in bench mode: each said before AR, nothing pressed, exit 4", r.out.slice(-600) + '\n' + rb.out.slice(-600));
+      // the console: a room only with Open and this app's addresses, three letters; the defaults only with a room
+      c = await consoleStart(fleet);
+      const port = c.port, H0 = { Host: '127.0.0.1:' + port };
+      const t0 = await raw(port, 'GET', '/c/' + c.token + '/', H0);
+      const HC = Object.assign({ Cookie: String((t0.h['set-cookie'] || [])[0] || '').split(';')[0] }, H0), J = { 'Content-Type': 'application/json' }, own = 'http://127.0.0.1:' + port;
+      const P = (b) => raw(port, 'POST', '/c/api/act', Object.assign({ Origin: own }, HC, J), JSON.stringify(Object.assign({ sure: true }, b)));
+      const pr = await Promise.all([P({ names: ['q3a'], what: 'open', url: WZ, room: 'xyz' }), P({ names: ['q3a'], what: 'open', url: FSITE, room: 'x1z' }), P({ names: ['q3a'], what: 'shot', room: 'XYZ' }),
+        P({ names: ['q3a'], what: 'open', url: FSITE, defaults: true }), P({ names: ['q3a'], what: 'open', url: FSITE, room: 'XYZ', defaults: 'yes' }), P({ names: ['q3a'], what: 'open', url: FSITE + '#dev=on&bench=on', room: 'XYZ' })]);
+      const S0 = JSON.parse((await raw(port, 'GET', '/c/api/state', HC)).body);
+      ok(pr.every((x) => x.status === 400) && /A room is for this app's addresses/.test(pr[0].body) && /three letters, A to Z/.test(pr[1].body) && /A room goes with Open/.test(pr[2].body) &&
+        /goes with a room: type its three letters/.test(pr[3].body) && /defaults is true or false/.test(pr[4].body) && /not for the bench page/.test(pr[5].body) && Array.isArray(S0.apps) && S0.apps.includes(FSITE),
+        "the console's API: a room for another site, a code not of letters, a room with Screenshot, the defaults alone or not true or false, a room on the bench page: 400 each; the state names this app's addresses", pr.map((x) => x.status + ' ' + x.body).join('\n'));
+      // (EV review of the second fix round, hold-lock hold-12: an Open of a bench address, bench=1 or a bare bench too, is the bench
+      // page as fleet open tells it: opened at the bench address, no hold, marked so in the terminal; Press with it refused)
+      const pb1 = await P({ names: ['q2b'], what: 'open', url: FSITE + '#dev=on&bench=1', ar: true, press: 'Enter AR' });
+      const pb2 = await P({ names: ['q2b'], what: 'open', url: FSITE + '#bench' });
+      let EB = null;
+      for (let i = 0; i < 80 && pb2.status === 202; i++) { const Sx = JSON.parse((await raw(port, 'GET', '/c/api/state', HC)).body); EB = Sx.log.find((e) => e.id === JSON.parse(pb2.body).id); if (EB && EB.done) break; await sleep(500); }
+      const urlB = fpages.q2b.url(), hB = (readCfg().held || {})['name:q2b'];
+      await fpages.q2b.goto(FSITE + '#bench=off'); await fpages.q2b.evaluate(() => localStorage.removeItem('benchOn'));
+      ok(pb1.status === 400 && /Press is not for the bench page: in AR its own Enter is pressed/.test(pb1.body) && pb2.status === 202 && EB && EB.done && !EB.failed.length &&
+        urlB === FSITE + '#dev=on&bench=on' && !hB && /Open 127\.0\.0\.1:\d+\/fl\/ \(the bench page\) on q2b \(from the console\)\./.test(c.out),
+        "the console's Open of a bench address (a bare bench): the bench page opened at its own address, no hold, said as the bench page; with Press: 400 (review of the second fix round)", pb1.status + ' ' + pb1.body + '\n' + JSON.stringify(EB) + '\n' + urlB + ' ' + JSON.stringify(hB) + '\n' + c.out.slice(-600));
+      // the page: the Room box only for this app's addresses; a bad code said before asking; the question names the room; both rows
+      // in room QRS and lined up, said in the Room column
+      cx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const pg = await cx.newPage();
+      const errs = [];
+      pg.on('pageerror', (e) => errs.push(e.message));
+      pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+      await pg.goto(c.addr);
+      await pg.waitForFunction(() => document.querySelectorAll('#rows tr').length === 4 && [...document.querySelectorAll('#rows td.bat')].every((td) => td.textContent.trim()), null, { timeout: 30000 });
+      await pg.selectOption('#preset', '\u0000typed'); await pg.fill('#typed', WZ);
+      const hidWz = await pg.$eval('#roomBox', (e) => e.hidden);
+      await pg.selectOption('#preset', FSITE);
+      const shownFl = await pg.$eval('#roomBox', (e) => !e.hidden);
+      await pg.check('#rows tr[data-name="q3a"] td.pick input'); await pg.check('#rows tr[data-name="q3b"] td.pick input');
+      await pg.fill('#room', 'ab1');
+      await pg.click('button[data-sel][data-act="open"]');
+      const m1 = await pg.$eval('#msg', (m) => (m.hidden ? '' : m.textContent)), asked1 = await pg.$eval('#ask', (e) => !e.hidden);
+      await pg.fill('#room', 'qrs'); await pg.check('#defaults');
+      await pg.click('button[data-sel][data-act="open"]');
+      await pg.waitForSelector('#ask:not([hidden])');
+      const askT = await pg.textContent('#askTitle'), askX = await pg.textContent('#askText');
+      await pg.click('#askYes');
+      const cell = (n) => pg.evaluate((n) => { const td = document.querySelector('#rows tr[data-name="' + n + '"] td.room'); return td ? [td.textContent, td.querySelector('span').className, td.title] : ['', '', '']; }, n);
+      let rq = null;
+      for (let i = 0; i < 80; i++) { await sleep(500); rq = [await cell('q3a'), await cell('q3b')]; if (rq.every((x) => x[0] === 'QRSlined up') && !/runs:/.test(await pg.textContent('#rows'))) break; }
+      const aq = await addrOf('q3a');
+      ok(hidWz && shownFl && /^A room is three letters, A to Z \(such as ABC\): nothing was opened\.$/.test(m1) && !asked1 && askT === 'Open on q3a, q3b (2 headsets), into room QRS?' &&
+        /, into room QRS \(each one's settings back to the defaults once, as it joins; a reload later does not do it again\)\? Whoever wears them loses what they see now\. The room must be started already \(on one device: Shared, Start a room\)\./.test(askX) &&
+        rq.every((x) => x[0] === 'QRSlined up' && x[1] === 'good' && /^In room QRS, as asked \(connected\)\. Lined up with the room\.$/.test(x[2])) && aq === FSITE + '#s=QRS&fresh&bench=off',
+        "the page: the Room box for this app's address alone; ab1 refused before asking; the question names room QRS and the defaults; both rows QRS, lined up (green), the address #s=QRS&fresh",
+        [hidWz, shownFl, m1, asked1, askT, askX, aq].join('\n') + '\n' + JSON.stringify(rq));
+      // a room the relay does not have, from the page: NOT in NOR in red, why under it; the failure in red; Reopen goes back into it
+      await pg.uncheck('#rows tr[data-name="q3b"] td.pick input');
+      await pg.fill('#room', 'nor'); await pg.uncheck('#defaults');
+      await pg.click('button[data-sel][data-act="open"]');
+      await pg.click('#askYes');
+      let nr = null;
+      for (let i = 0; i < 80; i++) { await sleep(500); nr = await cell('q3a'); if (nr[0] === 'NOT in NORno such room' && !/runs:/.test(await pg.textContent('#rows tr[data-name="q3a"]'))) break; }
+      await pg.waitForFunction(() => !document.querySelector('#msg').hidden && /FAILED on q3a/.test(document.querySelector('#msg').textContent), null, { timeout: 30000 }).catch(() => {});
+      const m2 = await pg.$eval('#msg', (m) => (m.hidden ? '' : m.textContent));
+      await pg.click('#rows tr[data-name="q3b"] details.more summary');
+      await pg.click('#rows tr[data-name="q3b"] button[data-act="reopen"]');
+      const askR = await pg.textContent('#askText');
+      await pg.click('#askNo');
+      ok(nr && nr[0] === 'NOT in NORno such room' && nr[1] === 'bad' && /its relay has no such room\)\. A room must be started first/.test(nr[2]) && /^Open FAILED on q3a: there is no room NOR on its relay/.test(m2) && /q3b 127\.0\.0\.1:\d+\/fl\/, in AR \(it is in AR now\), into room QRS/.test(askR),
+        'a room the relay does not have, from the page: NOT in NOR (red), no such room under it, the failure in red; Reopen\'s question names the room asked for', JSON.stringify(nr) + '\n' + m2 + '\n' + askR);
+      await pg.screenshot({ path: path.join(RUN, 'console-rooms.png') }).catch(() => {});
+      ok(errs.length === 0, 'no console error in the page', errs.join('\n'));
+      c.ch.kill('SIGINT'); await c.done; c = null;
     } finally { if (cx) await cx.close().catch(() => {}); if (c) { c.ch.kill('SIGINT'); await c.done; } await X.close(); }
   }
 
@@ -2826,7 +3225,121 @@ try {
       ok(R3.code === 0 && R3.j && R3.j.wrote === 0 && R3.j.bad.join() === 'locked' && R3.ms >= 5500 && after === before && stood &&
         R3.j.say === 'stayed locked by another of these tools for 6 s (adb.json.lock)',
         'a lock kept fresh by another writer: after 6 s nothing written (the file as it was, the other\'s lock untouched), the reason in words', JSON.stringify(R3.j) + ' ' + R3.ms + ' ms');
+      // (EV review of the second fix round: the console's lock in a folder that takes no hard link (FAT or exFAT, some synced
+      // folders): created whole in place instead; a stale one there (a console that died) put aside and taken too)
+      const LCHILD = "const fs = (await import('node:fs')).default; fs.linkSync = () => { const e = new Error('EPERM: operation not permitted, link'); e.code = 'EPERM'; throw e; };" +
+        "const { lockTake, lockDrop } = await import(process.env.CON_URL); const f = process.env.LOCKP; let r = '', at = null;" +
+        "try { await lockTake(+process.env.PORTN); r = 'took'; at = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { r = e.message; }" +
+        "const left = fs.readdirSync(process.env.DIRP).filter((x) => x.startsWith('console.lock.'));" +
+        "lockDrop(); console.log(JSON.stringify({ r, at, left, gone: !fs.existsSync(f), pid: process.pid }));";
+      const lchild = (port) => new Promise((res) => {
+        const ch = spawn(process.execPath, ['--input-type=module', '-e', LCHILD], { env: Object.assign({}, process.env, CENV, { CON_URL: pathToFileURL(path.join(HERE, 'console.mjs')).href, LOCKP: CONSOLE_LOCK, DIRP: dir, PORTN: String(port) }), stdio: ['ignore', 'pipe', 'pipe'] });
+        let out = '', err = '';
+        ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { err += d; });
+        ch.on('exit', (code) => { let j = null; try { j = JSON.parse(out.trim().split('\n').pop()); } catch {} res({ code, j, err }); });
+      });
+      const L1 = await lchild(41001);
+      const dead = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });
+      await new Promise((r) => dead.once('exit', r));
+      fs.writeFileSync(CONSOLE_LOCK, JSON.stringify({ pid: dead.pid, port: 1, at: new Date(Date.now() - 60000).toISOString() }));
+      const L2 = await lchild(41002);
+      ok(L1.code === 0 && L1.j && L1.j.r === 'took' && L1.j.at && L1.j.at.port === 41001 && L1.j.at.pid === L1.j.pid && L1.j.left.length === 0 && L1.j.gone &&
+        L2.code === 0 && L2.j && L2.j.r === 'took' && L2.j.at && L2.j.at.port === 41002 && L2.j.left.length === 0 && L2.j.gone && !fs.existsSync(CONSOLE_LOCK),
+        "the console's lock where no hard link can be made: taken whole in place (its port and pid), a dead console's lock there put aside and taken, nothing left behind (review of the second fix round)", JSON.stringify([L1, L2]));
     } finally { if (keep) fs.writeFileSync(CFG, keep); else fs.rmSync(CFG, { force: true }); }
+  }
+
+  if (want('arfind')) {
+    console.log('Which button fleet open presses for AR, and which never (EV look, ar-press, SPEC 42.1)');
+    const pg = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    try {
+      await pg.goto(WZ + '?none=1');
+      const wzo = new URL(WZ).origin;
+      // (a body of buttons, then FIND_AR as fleet open evaluates it; o as fleet open sends it)
+      const find = async (html, o = {}, after) => {
+        await pg.evaluate((h) => { document.body.innerHTML = h; for (const e of document.querySelectorAll('[data-shadow]')) { const r = e.attachShadow({ mode: 'open' }); r.innerHTML = e.getAttribute('data-shadow'); } }, html);
+        if (after) await pg.evaluate(after);
+        return JSON.parse(await pg.evaluate(findArExpr(o)));
+      };
+      const B = (w, a = '') => '<button ' + a + ' style="display:block;margin:12px;width:220px;height:48px">' + w + '</button>';
+      let f = await find('<a href="/ar-viewer">' + B('Enter AR') + '</a><a href="/x"><div role="button" style="display:block;width:200px;height:40px">Start AR</div></a>');
+      const fp = await find('<a href="/ar-viewer">' + B('Enter AR') + '</a>', { press: 'Enter AR' });
+      ok(f.how === '' && f.others.join() === 'Enter AR (a link),Start AR (a link)' && fp.how === '' && fp.link === wzo + '/ar-viewer',
+        'a button or a role=button inside a link is a link: never pressed without --press, and with it said as a link to another page (ar-press pw-1)', JSON.stringify([f, fp]));
+      const fl = await find('<nav>' + B('EN') + B('DE') + B('AR') + '</nav>'), fc = await find('<div class="lang-switch">' + B('AR') + '</div>'), fa = await find(B('AR', 'lang="ar"'));
+      const fb = await find(B('AR')), fw = await find(B('ar'));
+      ok(fl.how === '' && fl.others.join() === 'AR (a language switch)' && fc.how === '' && fa.how === '' && fb.how === 'words' && fb.text === 'AR' && fw.how === '',
+        'a bare AR beside EN and DE, in a language switcher or with lang: a language switch, not pressed; a bare AR alone: pressed; a bare lower-case ar: not (ar-press pw-2)', JSON.stringify([fl, fc, fa, fb.how, fw.how]));
+      const s1 = await find(B('AR View')), s2 = await find(B('Learn about AR') + B('Show in AR')), s3 = await find(B('See it in AR') + B('AR View')), s4 = await find(B('Enter MR'));
+      const s5 = await find(B('AR off')), s6 = await find(B('AR glasses shop')), s7 = await find(B('Enter immersive AR'));
+      ok(s1.how === 'words' && s1.text === 'AR View' && s2.how === 'words' && s2.text === 'Show in AR' && s3.how === '' && s4.how === 'words' && s5.how === '' && s6.how === '' && s7.how === 'words',
+        "the owner's 'any button saying AR': AR View, Show in AR (beside Learn about AR), Enter MR, Enter immersive AR pressed; two such buttons, AR off, AR glasses shop: none (owners-day ow-5)", JSON.stringify([s1, s2, s3, s4, s5, s6, s7].map((x) => x.how + ':' + x.text)));
+      const p1 = await find('<a href="/ar" style="display:block">AR</a>' + B('AR'), { press: 'AR' }), p2 = await find(B('AR tutorial'), { press: 'AR' }), p3 = await find(B('AR experience'), { press: 'AR' });
+      ok(p1.how === 'press' && p1.tag === 'button' && !p1.link && p2.how === '' && p3.how === 'press',
+        '--press AR: the button before a link with the same words; AR tutorial (a help word after the words) never, AR experience yes (ar-press pw-4)', JSON.stringify([p1, p2, p3]));
+      // (EV review of the second fix round: a button that takes something away or turns it off is never an AR start, even as the
+      // only button saying AR; a link whose words equal --press never wins over a button that leads with them)
+      const nope = [];
+      for (const w of ['Remove AR', 'Cancel AR', 'Hide AR', 'Reset AR', 'Dismiss AR', 'Delete AR model', 'Share AR', 'Download AR']) nope.push(w + ':' + (await find(B(w))).how);
+      const p4 = await find('<a href="/x" style="display:block">AR</a>' + B('AR experience'), { press: 'AR' }), p5 = await find(B('AR reset'), { press: 'AR' });
+      const k1 = await find(B('AR View'));
+      ok(nope.every((x) => /:$/.test(x)) && p4.how === 'press' && p4.tag === 'button' && p4.text === 'AR experience' && !p4.link && p5.how === '' && k1.how === 'words',
+        "lone Remove, Cancel, Hide, Reset, Dismiss, Delete, Share, Download AR: never pressed (AR View still is); --press AR: a button AR experience before a link AR, AR reset never (review of the second fix round)", JSON.stringify([nope, p4, p5.how, k1.how]));
+      const h = [await find('<div style="opacity:0.03">' + B('Enter AR') + '</div>'), await find(B('Enter AR', 'aria-disabled="true"')), await find('<div inert>' + B('Enter AR') + '</div>'), await find('<div aria-hidden="true">' + B('Enter AR') + '</div>'),
+        await find('<fieldset disabled>' + B('Enter AR') + '</fieldset>')];
+      ok(h.every((x) => x.how === ''), 'a button in a faded-out box, aria-disabled, inert, aria-hidden or in a disabled fieldset: not shown, never pressed (ar-press pw-5)', JSON.stringify(h));
+      const w1 = await find('<div id="wrap" style="display:block;width:240px;height:60px;cursor:pointer">' + B('Enter AR', 'style="pointer-events:none;width:200px;height:40px"') + '</div>');
+      const w2 = await find(B('Enter AR', 'style="pointer-events:none;display:block;width:200px;height:40px"'));
+      await find(B('Enter AR'));
+      const before = JSON.parse(await pg.evaluate(findArExpr({ check: { left: 12, top: 12 } })));
+      await pg.evaluate(() => { const c = document.createElement('div'); c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:120px;background:#eee;z-index:9'; c.textContent = 'Cookies'; document.body.appendChild(c); });
+      const r1 = JSON.parse(await pg.evaluate(findArExpr({ check: { left: 12, top: 12 } })));
+      ok(w1.how === 'words' && w1.covered === '' && /the page itself/.test(w2.covered) && before.covered === '' && !before.moved && /div "Cookies"/.test(r1.covered),
+        'a button that lets the press through to its own wrapper: pressed; to the page itself: said; the check just before the press sees a banner that came over it (ar-press pw-6)', JSON.stringify([w1.covered, w2.covered, before, r1]));
+      const d1 = await find('<div data-shadow="' + B('Enter AR').replace(/"/g, '&quot;') + '"></div>'), d2 = await find('<iframe src="/elsewhere/?x=1" style="width:300px;height:200px"></iframe>');
+      ok(d1.how === 'words' && d1.text === 'Enter AR' && d1.covered === '' && d2.how === '' && d2.frames.join() === wzo + '/elsewhere/',
+        'a button in an open shadow root: found, its hit test through the shadow root; a frame: its address said (origin and path), its buttons not looked at (ar-press pw-7)', JSON.stringify([d1, d2]));
+      const LAB = 'https://stories.lab.lbi-netmed.com/', MAIN = 'https://stories.lbi-netmed.com/';
+      const bw = [benchWord('#bench=1'), benchWord('#bench'), benchWord('#dev=on&bench=on'), benchWord('#dev=on&bench=off'), benchWord('#dev=on'), benchWord('')];
+      const ba = [isBenchAddr(LAB + '#bench=1'), isBenchAddr(LAB + '#dev=on&bench'), isBenchAddr(LAB + '#bench=on'), isBenchAddr(LAB + '#bench=off'), isBenchAddr(LAB + '#dev=on'), isBenchAddr('https://x.example/#bench=on')];
+      const bo = [benchOff(LAB + '#dev=on&bench=1'), benchOff(LAB + '#bench'), benchOff(LAB + '#dev=on'), benchOff(LAB + '#bench=off'), benchOff(MAIN + '#bench=on'), benchOff('https://x.example/#a')];
+      ok(bw.join() === 'on,on,on,off,,' && ba.join() === 'true,true,true,false,false,false' &&
+        bo.join(' ') === [LAB + '#dev=on&bench=off', LAB + '#bench=off', LAB + '#dev=on&bench=off', LAB + '#bench=off', MAIN + '#bench=on', 'https://x.example/#a'].join(' '),
+        'the bench words as the page reads them: bench=1 and a bare bench turn bench mode on as bench=on does (the bench page); opened as the app, each becomes bench=off; the event site and other sites untouched (review of the second fix round)', JSON.stringify([bw, ba, bo]));
+      ok(clean('a\u001b]52;c;aGk=\u0007b‮') === 'a?]52;c;aGk=?b?' && /control character/.test((() => { try { checkUrl('https://x.example/a\u0000b'); return ''; } catch (e) { return e.message; } })()) &&
+        checkUrl("https://x.example/john's-net#node$12").host === 'x.example',
+        "a page's words cleaned of escape and bidi controls before a line; an address with a NUL refused, one with ' and $ taken (console-lockdown sec-2, sec-3, sec-12)");
+    } finally { await pg.close().catch(() => {}); }
+  }
+
+  if (want('tty')) {
+    console.log("fleet setup's questions at a real terminal: no history, nothing typed ahead shown, a stray Enter dropped, Ctrl+C (EV look, SPEC 42.9)");
+    // (a pty from script(1), Linux only: the questions of lineIn as fleet setup asks them, the keys typed as a person would)
+    if (process.platform !== 'linux' || !fs.existsSync('/usr/bin/script')) console.log('  (skipped: needs Linux and script(1) for a pty)');
+    else {
+      const KID = path.join(RUN, 'tty-kid.mjs');
+      fs.writeFileSync(KID, "const { lineIn } = await import(process.env.FLEET_URL);\nconst w = (ms) => new Promise((r) => setTimeout(r, ms));\n" +
+        "const IN = lineIn(() => { process.stdout.write('[INT]\\n'); process.exit(130); });\n" +
+        "const a = await IN.next('Name? '); process.stdout.write('[A=' + JSON.stringify(a) + ']\\n'); process.stdout.write('[GAP]\\n'); await w(1500);\n" +
+        "const p = await IN.next('Password (not shown): ', { hidden: true }); process.stdout.write('[P=' + (p == null ? 'null' : p.length) + ']\\n');\n" +
+        "const b = await IN.next('Again? '); process.stdout.write('[B=' + JSON.stringify(b) + ']\\n'); process.stdout.write('[GAP2]\\n'); await w(1500);\n" +
+        "const c = await IN.next('Last? '); process.stdout.write('[C=' + JSON.stringify(c) + ']\\n'); IN.close(); process.exit(0);\n");
+      const pty = (steps) => new Promise((res) => {
+        const ch = spawn('script', ['-qfec', process.execPath + ' ' + KID, '/dev/null'], { env: Object.assign({}, process.env, { FLEET_URL: pathToFileURL(path.join(HERE, 'fleet.mjs')).href, TERM: 'dumb' }), stdio: ['pipe', 'pipe', 'pipe'] });
+        let out = '', i = 0;
+        const go = () => { while (i < steps.length && out.includes(steps[i][0])) { const k = steps[i][1]; i++; setTimeout(() => { try { ch.stdin.write(k); } catch {} }, 150); } };
+        ch.stdout.on('data', (d) => { out += d; go(); });
+        const t = setTimeout(() => { try { ch.stdin.end(); } catch {} }, 20000);
+        ch.on('exit', (code) => { clearTimeout(t); res({ code, out }); });
+      });
+      const SEC = 'dummy-hidden-9Z';
+      let r = await pty([['Name? ', 'q3a\r'], ['[GAP]', SEC.slice(0, 6)], ['Password (not shown): ', SEC.slice(6) + '\r'], ['Again? ', '\x1b[A\x1b[A\r'], ['[GAP2]', 'stray-line\r'], ['Last? ', 'z\r']]);
+      ok(r.code === 0 && /\[A="q3a"\]/.test(r.out) && r.out.includes('[P=' + SEC.length + ']') && /\[B=""\]/.test(r.out) && /\[C="z"\]/.test(r.out) && !r.out.includes('dummy') && !r.out.includes('hidden-9Z') && !r.out.includes('stray'),
+        'at a terminal: the password typed partly ahead of its question never shown, the Up arrow brings nothing back (no history), a line typed while nothing is asked dropped and never echoed (wifi-password pw-1, pw-6, owners-day ow-12)', JSON.stringify(r.out));
+      r = await pty([['Name? ', 'q3a\r'], ['Password (not shown): ', 'abc\x03']]);
+      ok(r.code === 130 && /Password \(not shown\): \r?\n\[INT\]/.test(r.out) && !r.out.includes('abc'),
+        'Ctrl+C at the hidden question: its line ended before the next words, nothing typed shown (pw-7)', JSON.stringify(r.out));
+    }
   }
 
   if (want('password')) {
