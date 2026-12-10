@@ -291,6 +291,18 @@ made at every commit and clear and handed only in `GET /api/bench/next`'s answer
 `expired` and `overlay dropped <n> blobs`: never a file's bytes, a path or the token. Its tests: `node relay/test.mjs
 --bench`, `node tools/bench/test-tool.mjs`.
 
+**The headset overview** (`tools/bench/SPEC.md` 41, networks-v361): the relay serves `headsets.html`, `headsets.js` and
+`headsets.css` (in `APP_FILES`, not in `sw.js`), a page for a laptop or tablet that shows each bench headset as a card from
+`GET /api/bench` behind the password, sent with its own narrow head line (`HEADSETS_HEAD`: its own script, style and
+font, pictures as `blob:`, connections to this relay only, never framed, no referrer, not indexed). Its buttons post jobs
+with `from: 'overview'`, which the relay holds to fixed limits (`relay/bench.mjs` `overviewError`): one step for one
+headset (`hs`), to the adb helper `devshot` (one screenshot), `open` or a read-only `preflight`, to the page `renew`,
+`benchoff` or `reload`; `ttl` 60 s, `limit` at most 120 s, `need` any; never a script, an overlay, A/B or preflight's
+fixes. It refuses one while another job runs on that headset (409, naming it), while another overview job of that
+headset waits or runs (409), and within 10 s of the last one asked for that headset (429 with `Retry-After`); queued jobs
+never block it, and it goes first in line. The log says *(overview)* after the job's line, never a step or the password.
+Its tests: `node relay/test.mjs --bench`, `node tools/bench/test-overview.mjs`.
+
 ## The developer logbook
 
 The relay serves the developer logbook's page: `logbook.html`, `logbook.js` and `logbook.css`, named in `APP_FILES` in

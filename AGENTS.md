@@ -162,6 +162,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   The shorter loop (v250, SPEC 21 to 31): an overlay of a package's uncommitted files (`--bench-overlay`), A/B, budgets,
   replay of a note's snapshot, a phone and traces on the adb helper, the test list (`HOST.notes.checks`), screen recording.
 - Links out of the app (v297): only `HOST.link(address)`, never `window.open` (`shell.md`, "Links out of the app").
+- The headset overview (networks-v361, plan row HO): `headsets.html` (`.js`, `.css`), a page the test relay serves for a laptop or tablet: each bench headset as a card (bench mode and its end, battery, volume, depth, heat, release) and buttons that post fixed one-step jobs `from: 'overview'` (screenshot, open, a read-only preflight; renew, bench mode off, reload), held by the relay to one headset, one at a time, one every 10 s, never while a job runs; `fleet mark <name> owner` marks the owner's headset (`tools/bench/SPEC.md` 41).
 - The developer logbook (7 December 2026): `logbook.html`, `logbook.js` and `logbook.css`, a page the relay serves that reads the relay's
   folder `logbook` (R2 on the test relay; its content never in the repository) behind the password; how to add a day and
   check the folder: `tools/logbook/README.md`, `tools/logbook/check.mjs`.
@@ -505,6 +506,7 @@ once (`--only`).
 | the zoom parts (`ZOOMK`, `zoomSet`, `zoomDraw`; plan row S4) | `node tools/engine/test-zoom.mjs` |
 | the drawing parts (`BALLD`, `MOLC`, `LABELD`, `molCoarse`) | `node tools/engine/test-draw.mjs` |
 | `tools/packages/new.mjs`, the starters (`template*/`) | `node tools/packages/test-new.mjs` |
+| the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench` |
 | the story rules' warnings (`tools/packages/check.mjs`, `lint.mjs`) | `node tools/packages/test-check.mjs` |
 | any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |

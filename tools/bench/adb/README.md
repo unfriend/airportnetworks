@@ -142,6 +142,7 @@ starts, and again after two minutes without one); to open it at once, on this co
 | `lu [<name ...>\|all] [--json]` | each page's line-up, read over DevTools: room, connection (*LOST: reconnecting* when its room socket is gone: the reading is the headset's own, so it works then too), session, lined up or not and how, its check (*2 cm at spot A*, *by eye*), how far from another's calibration, what the headset says, who |
 | `realign <name ...\|all>` | `HOST.room.realignNow()` on each page, **at once and without asking the wearer** (the laptop's *Re-align* asks first): for headsets nobody wears, or by your choice; its line-up 3 s later. The wearer still sees it: a *Re-aligning* notice, the orange crosses while it looks for its own spots, and in AR, once it has re-aligned, a question to check the line-up by eye |
 | `reopen <name> <room link>` | Quest Browser force-stopped, the link opened, *Enter AR* pressed over DevTools with a real input event, each step said; the wearer loses AR and the shared space for 10 to 30 s. A browser question (allow AR for this site) still needs a person once |
+| `mark <name> owner\|none` | marks that headset as the owner's (`owner: true` on its record in adb.json) or takes the mark off; its helper sends it with its care, so the headset overview (`headsets.html`, SPEC 41) says *The owner's headset* and warns before every action; restart `fleet watch` to take it |
 | `add`, `pair`, `forget`, `watch` | above |
 
 Options: `--site <url>` (the pages looked at; default the test place; at an event `--site https://stories.lbi-netmed.com/`),
@@ -200,6 +201,21 @@ columns *heat* (the hottest reading and its kind), *Wi-Fi*, *free* and *in front
 41.3 GB free, the bench page in front, proximity held*. To the relay go only numbers and fixed words with each ask for a
 job (`heat`: the skin or the battery, `soc`: the CPU or the GPU, `therm`, `rssi`, `free`, `front`: page, browser, shell or
 other, `prox`: close, open or none); never the network's name or an app's.
+Since networks-v361 (the headset overview, HO, SPEC 39.4 and 41) also `bat` (the battery, read each minute) and `chg`
+(charging or full), `vol` and `mute` (the media volume as preflight reads it, every five minutes, never while a job runs and
+never by a `--once` helper), `look` (how old the last look is, in seconds), `own=1` (only for a headset `fleet mark`ed as
+the owner's) and `dev` (*quest-2*, *quest-3*, *quest-3s*, *quest-pro* or *other*, from adb's model name).
+
+**The headset overview** (SPEC 41): `https://stories.lab.lbi-netmed.com/headsets.html` on a laptop or tablet shows these
+readings per headset, and asks the helper for a screenshot (`devshot`), an `open` or a read-only `preflight`. While a job
+runs on the headset (another job of the helper's, the page ran one in the last 15 s, or the relay lists one running for
+it), the helper refuses a screenshot or an open: *a job runs on this headset (job <id>): no screenshot now, try again when
+it has ended* (*bench mode is not opened again now* for an open), so neither cuts into a measurement. When bench mode was
+switched off from the overview (the page says phase *off*, *switched off from the overview*), `watch` stops opening the bench
+page again after two minutes without one: *Bench mode was switched off from the overview: this helper opens the bench page
+again only when asked (open).* The next `open` job (the overview's *Bench mode on* or the cloud's `send open --to adb`), or
+bench mode put on again by hand, ends the hold. It is kept in memory only: a helper started afresh opens the bench address at
+its start as before.
 
 **Preflight**, before a bench day: `node tools/bench/adb/adb.mjs fleet preflight [<name ...>|all] [--fix] [--ssid <name>]`.
 One table, a column each: Do Not Disturb, which must be **off** (`settings get global zen_mode`, 0; the owner, 9 December
@@ -504,4 +520,8 @@ fourteen problems and their lines, the volume readers on Android 12's and 10's o
 read-back, Do Not Disturb only ever off, the volume only read, never the Wi-Fi, the browser or the guardian, five left), an
 Android 10 build's fallbacks (`zen_mode 0`, `low_power 0`) with `--ssid`, a build whose volume cannot be read (a note),
 `--json`, the table at the stand-in relay (no network's name, the fixes by key) and an older relay said, and a cut-off
-`adb.json` left as it is. Everything only the Quest or a phone can show stays untested.
+`adb.json` left as it is. The headset overview (HO, SPEC 41): `open` refuses a screenshot and an open while the relay lists
+a job running on the headset (nothing taken, the page not reloaded), the reopen after a closed bench page as before and
+held after *switched off from the overview* until an `open` job; `care` the new readings in `careQuery` and with each ask
+(`bat`, `chg`, `vol`, `mute`, `look`, `dev`, `own=1` for a marked headset), `devWord`, no volume read while a job runs
+(`systrace`); `fleet` `mark`. Everything only the Quest or a phone can show stays untested.
