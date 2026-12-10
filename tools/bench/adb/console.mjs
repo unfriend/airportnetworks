@@ -1,0 +1,359 @@
+// The event's console (fleet console; EV, tools/bench/SPEC.md 42.5): a live table of every named headset, on this computer only,
+// and actions on one headset or several, each asked first in the page: open an address (a preset or a typed one, in AR or not,
+// a button named), Enter AR on the tab shown, a screenshot, mirror, reload, reopen, the bench page again. Started by fleet.mjs
+// (fleet console). The actions are fleet's own functions (openOn, mirrorOn, devshot): the console and the CLI do the same
+// thing the same way, and the hold from this computer (SPEC 42.2) is written as fleet open writes it.
+//
+// Who may use it: this computer alone (127.0.0.1), with the address printed at the start. The address carries a random token,
+// traded at the first request for a cookie (HttpOnly, SameSite=Strict) and a redirect to /c/, so the token leaves the address
+// bar; Host must be this server's (against DNS rebinding), a post must come from its own page (Origin, Sec-Fetch-Site) as JSON
+// (another site's form cannot send it). `sure: true` in each post is only the page's confirmation, not a lock.
+// What it reads, every --every seconds (10 by default, light: visitors wear the headsets, and a dumpsys can hitch a frame, SPEC
+// 39.3): over DevTools the tabs' addresses and titles (/json/list), the AR hook's record on the tab shown (EXPR_XRSEEN; the hook
+// set on each new document through one DevTools connection kept open, Page.addScriptToEvaluateOnNewDocument), this app's line-up
+// on its own pages only (EXPR_LU), and dumpsys battery; every 60 s dumpsys power and the care reading (heat, Wi-Fi, storage; the
+// app in front every 5 minutes). --light: DevTools and the battery alone. Nothing while an action runs on that headset; a
+// headset not reached is looked for again every 30 s. One console per computer (console.lock beside adb.json); presets in
+// console.json beside it (adb.json's writers keep only their own keys).
+import http from 'node:http';
+import net from 'node:net';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
+  holdsNow, checkUrl, pressWhy, benchAddr, shortUrl } from './fleet.mjs';
+import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
+// the files served, a fixed list (the overview's look: headsets.css, the app's font and icon)
+const FILES = {
+  '': [path.join(HERE, 'console', 'console.html'), 'text/html; charset=utf-8'],
+  'console.js': [path.join(HERE, 'console', 'console.js'), 'text/javascript; charset=utf-8'],
+  'console.css': [path.join(HERE, 'console', 'console.css'), 'text/css; charset=utf-8'],
+  'headsets.css': [path.join(ROOT, 'headsets.css'), 'text/css; charset=utf-8'],
+  'fonts/B612-Regular.woff2': [path.join(ROOT, 'fonts', 'B612-Regular.woff2'), 'font/woff2'],
+  'fonts/B612-Bold.woff2': [path.join(ROOT, 'fonts', 'B612-Bold.woff2'), 'font/woff2'],
+  'icons/favicon-32.png': [path.join(ROOT, 'icons', 'favicon-32.png'), 'image/png'],
+};
+export const HEAD = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
+const BUILT_IN = [{ name: 'This app: event site', url: 'https://stories.lbi-netmed.com/' }, { name: 'This app: test site', url: 'https://stories.lab.lbi-netmed.com/' }];
+const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page' };
+const TOKEN_ENV = process.env.NOTES_TOKEN || '';
+const scrub = (s) => { s = String(s); return TOKEN_ENV && TOKEN_ENV.length >= 4 ? s.split(TOKEN_ENV).join('***') : s; };
+const stamp = () => new Date().toTimeString().slice(0, 8);
+const say = (m) => console.log(scrub('[' + stamp() + '] ' + m)), warn = (m) => console.error(scrub('[' + stamp() + '] ' + m));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const first = (r) => (String(r.err || '').trim() || String(r.out || '').trim()).split(/\r?\n/)[0] || 'no answer';
+
+// ---------- the lock and the presets, beside adb.json ----------
+const LOCK = () => path.join(path.dirname(configFile()), 'console.lock');
+const CFILE = () => path.join(path.dirname(configFile()), 'console.json');
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+const answers = (port) => new Promise((res) => {
+  const s = net.connect(port, '127.0.0.1'), t = setTimeout(() => { s.destroy(); res(false); }, 1500);
+  s.on('connect', () => { clearTimeout(t); s.end(); res(true); }); s.on('error', () => { clearTimeout(t); res(false); });
+});
+// (taken with wx; another console's lock stands while its pid lives and its port answers, so a pid used again by another program
+// does not keep it; the token is never written there)
+async function lockTake(port) {
+  const f = LOCK();
+  fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
+  for (let i = 0; i < 3; i++) {
+    try { fs.writeFileSync(f, JSON.stringify({ pid: process.pid, port, at: new Date().toISOString() }), { flag: 'wx', mode: 0o600 }); return; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    let o = null;
+    try { o = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+    if (o && o.pid !== process.pid && alive(o.pid) && o.port && await answers(o.port)) {
+      throw new Fail('A console already runs on port ' + o.port + ' (pid ' + o.pid + (o.at ? ', since ' + new Date(o.at).toTimeString().slice(0, 5) : '') + '): use its window, or stop it with Ctrl+C there.');
+    }
+    try { fs.unlinkSync(f); } catch {}   // (a console that ended without removing it)
+  }
+  throw new Fail('The console lock ' + f + ' could not be taken.');
+}
+function lockDrop() { try { const o = JSON.parse(fs.readFileSync(LOCK(), 'utf8')); if (o.pid === process.pid) fs.unlinkSync(LOCK()); } catch {} }
+export function cRead() {
+  try {
+    const o = JSON.parse(fs.readFileSync(CFILE(), 'utf8'));
+    return { presets: Array.isArray(o.presets) ? o.presets.filter((p) => p && typeof p.name === 'string' && typeof p.url === 'string') : [], last: typeof o.last === 'string' ? o.last : '' };
+  } catch { return { presets: [], last: '' }; }
+}
+function cWrite(o) {
+  const f = CFILE();
+  fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
+  const t = f + '.tmp-' + process.pid;
+  fs.writeFileSync(t, JSON.stringify(o, null, 2) + '\n', { mode: 0o600 });
+  fs.renameSync(t, f);
+}
+const presetWhy = (n) => (typeof n !== 'string' || !n.trim() || n.length > 40 || /[\x00-\x1f\x7f<>]/.test(n) ? "a preset's name is 1 to 40 characters" : '');
+function presetsAll() {
+  const own = BUILT_IN.slice();
+  if (!own.some((p) => p.url === F.site)) own.push({ name: 'This app: ' + shortUrl(F.site), url: F.site });
+  return own.map((p) => Object.assign({ builtIn: true }, p)).concat(cRead().presets);
+}
+function presetSave(name, url) {
+  const c = cRead(), i = c.presets.findIndex((p) => p.name === name);
+  if (url == null) { if (i >= 0) c.presets.splice(i, 1); } else if (i >= 0) c.presets[i].url = url; else c.presets.push({ name, url });
+  cWrite(c);
+}
+
+// ---------- the headsets, read ----------
+const H = new Map();
+let paused = false, stopped = false, seq = 0;
+const log = [];
+const appUrl = (u) => { try { const o = new URL(u).origin; return BUILT_IN.concat([{ url: F.site }]).some((p) => new URL(p.url).origin === o); } catch { return false; } };
+function hOf(name) {
+  let h = H.get(name);
+  if (!h) { h = { name, d: null, why: 'not looked for yet', looked: 0, fw: fwdScope(), cdp: null, cdpId: '', tabIds: '', tabId: '', page: null, pageWhy: '', xr: '', lu: null, bat: null, awake: '', care: null, careAt: 0, frontAt: 0, shot: null, busy: null, seen: 0 }; H.set(name, h); }
+  return h;
+}
+function closeCdp(h) { if (h.cdp) { try { h.cdp.close(); } catch {} } h.cdp = null; h.cdpId = ''; }
+function lost(h, why) { h.d = null; h.why = why; h.looked = Date.now(); closeCdp(h); h.tabIds = ''; h.fw.done().catch(() => {}); }
+// the tab the wearer sees, of several: the focused one, else a visible one, else the first
+async function pickShown(pages) {
+  const look = await Promise.all(pages.map(async (p) => {
+    let c = null;
+    try { c = await Cdp.open(wsOf(p), 4000); return (await evalOn(c, EXPR_VIS, 3000)).v || null; } catch { return null; } finally { if (c) c.close(); }
+  }));
+  let i = look.findIndex((x) => x && x.f);
+  if (i < 0) i = look.findIndex((x) => x && x.v === 'visible');
+  return pages[Math.max(0, i)].id;
+}
+async function readOne(h) {
+  if (h.busy || paused || stopped) return;
+  const now = Date.now();
+  if (!h.d) {
+    if (now - h.looked < 30000) return;
+    h.looked = now;
+    const R = await reach([h.name]).catch((e) => ({ items: [{ why: e.message }] }));
+    const it = R.items[0];
+    if (!it || !it.d) { h.why = (it && it.why) || 'not reached'; return; }
+    h.d = it.d; h.why = '';
+  }
+  if (h.busy) return;
+  const run = runOf(h.d);
+  const b = await run(['shell', 'dumpsys', 'battery'], { timeout: 8000 });
+  if (!b.ok) { lost(h, 'no answer (' + first(b) + ')'); return; }
+  h.bat = Object.assign(parseBattery(b.out) || {}, { at: now });
+  // the page: the tabs from /json/list; the tab shown kept while the same tabs stay open
+  const P = await pagesOf(run, h.fw);
+  if (!P.pages.length) { h.page = null; h.pageWhy = P.why; h.xr = ''; h.lu = null; closeCdp(h); h.tabIds = ''; }
+  else {
+    const ids = P.pages.map((p) => p.id).sort().join();
+    if (ids !== h.tabIds || !P.pages.some((p) => p.id === h.tabId)) { h.tabIds = ids; h.tabId = P.pages.length === 1 ? P.pages[0].id : await pickShown(P.pages); }
+    const p = P.pages.find((q) => q.id === h.tabId) || P.pages[0];
+    h.page = { url: p.url, short: shortUrl(p.url), title: p.title, tabs: P.pages.length }; h.pageWhy = '';
+    if (!h.cdp || h.cdp.closed || h.cdpId !== p.id) {
+      closeCdp(h);
+      try {
+        h.cdp = await Cdp.open(wsOf(p), 4000); h.cdpId = p.id;
+        await h.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: EXPR_XRHOOK }, 4000).catch(() => {});
+      } catch { h.cdp = null; }
+    }
+    if (h.cdp && !h.busy) {
+      let seen = (await evalOn(h.cdp, EXPR_XRSEEN, 3000).catch(() => ({}))).v;
+      // (no record: a document from before this connection, hooked now; a session it started before is not seen: ?)
+      if (seen === null) { await evalOn(h.cdp, EXPR_XRHOOK, 3000).catch(() => {}); seen = { early: false, calls: 0, state: '' }; }
+      const x = appUrl(p.url) ? (await evalOn(h.cdp, EXPR_LU, 4000).catch(() => ({}))).v || null : null;
+      h.lu = x;
+      h.xr = x ? x.xr || '' : !seen ? h.xr : seen.state === 'on' ? (/vr/.test(seen.mode) ? 'vr' : 'ar') : seen.early || seen.calls ? '' : '?';
+    }
+  }
+  // every 60 s: awake, heat, Wi-Fi, storage; the app in front every 5 minutes
+  if (!F.light && now - h.careAt >= 60000 && !h.busy) {
+    h.careAt = now;
+    const pw = await run(['shell', 'dumpsys', 'power'], { timeout: 8000 });
+    const s = pw.ok ? parsePower(pw.out) : null;
+    if (s) h.awake = s.asleep ? 'asleep' : 'awake';
+    const front = now - h.frontAt >= 300000;
+    const c = await careOf(run, { browser: 'com.oculus.browser', front, prox: false }).catch(() => null);
+    if (c) { if (front) h.frontAt = now; else c.front = h.care ? h.care.front : null; h.care = c; }
+  }
+  h.seen = Date.now();
+}
+function rowOf(h, fl, holds) {
+  const r = fl[h.name] || {}, c = h.care || {}, top = c.heat ? heatTop(c.heat) : null, x = h.lu, w = luWords(x);
+  const f = c.front;
+  return { name: h.name, model: (h.d && modelName(h.d)) || r.model || '', owner: !!r.owner, reached: h.d ? (h.d.net ? 'wifi' : 'cable') : '', why: h.d ? '' : h.why,
+    battery: h.bat && h.bat.level != null ? { level: h.bat.level, charging: !!h.bat.charging, at: h.bat.at } : null, awake: h.awake,
+    front: !f ? '' : !f.front ? 'the shell' : f.front === 'com.oculus.browser' ? 'Quest Browser' : f.front,
+    page: h.page, pageWhy: h.pageWhy, xr: h.page ? h.xr : '', room: x && x.code ? w.room : '', lined: x && x.code ? w.lined : '',
+    heat: top != null ? Math.round(top) + ' C' + (c.heat.status != null ? ', thermal ' + c.heat.status : '') : '', hot: heatHot(c.heat),
+    held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WHAT[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
+}
+function state() {
+  let fl = {}, holds = {};
+  try { fl = fleetCfg(); holds = holdsNow(fl); } catch {}
+  for (const n of Object.keys(fl)) hOf(n);
+  return { now: Date.now(), site: F.site, presets: presetsAll(), last: cRead().last, every: F.every, paused,
+    rows: [...H.values()].filter((h) => fl[h.name]).map((h) => rowOf(h, fl, holds)), log: log.map((e) => ({ id: e.id, at: e.at, by: e.by, names: e.names, what: WHAT[e.what], lines: e.lines, done: e.done || 0 })) };
+}
+
+// ---------- actions ----------
+// one headset's action, its lines into the log entry. o: the post's fields
+async function doOne(h, b, e) {
+  const line = (m) => { e.lines.push(m); say(m); };
+  const n = h.name;
+  if (!h.d) {
+    const R = await reach([n]).catch((x) => ({ items: [{ why: x.message }] }));
+    const it = R.items[0];
+    if (!it || !it.d) { h.why = (it && it.why) || 'not reached'; line(n + ': cannot be reached: ' + h.why + '.'); return; }
+    h.d = it.d; h.why = '';
+  }
+  const it = { name: n, rec: fleetCfg()[n], d: h.d }, fw = fwdScope();
+  const o = { fw, site: F.site, say: (m) => line(n + ': ' + m), warn: (m) => line(n + ': ' + m), awake: true };
+  try {
+    if (b.what === 'open') { await openOn(it, Object.assign(o, { url: b.url, ar: !!b.ar, press: b.press || null, fresh: !!b.fresh })); }
+    else if (b.what === 'enter') { await openOn(it, Object.assign(o, { stay: true, ar: true, press: b.press || null })); }
+    else if (b.what === 'bench') { await openOn(it, Object.assign(o, { url: benchAddr(F.site), bench: true })); }
+    else if (b.what === 'reopen') {
+      const u = h.page && /^https?:/.test(h.page.url) ? h.page.url : cRead().last || F.site;
+      try { checkUrl(u); } catch (x) { line(n + ': not reopened: ' + x.message); return; }
+      await openOn(it, Object.assign(o, { url: u, ar: true, fresh: true, force: true }));
+    } else if (b.what === 'shot') {
+      const s = await devshot(runOf(h.d)).catch((x) => ({ err: x.message }));
+      if (s.err) { line(n + ': no screenshot: ' + s.err); return; }
+      h.shot = { buf: s.buf, type: s.type, at: Date.now() };
+      line(n + ': screenshot taken (' + (s.how === 'metacam' ? 'the capture service' : s.how) + '), shown under the table: it may show the room (kept in memory only; Clear removes it).');
+    } else if (b.what === 'mirror') {
+      const m = await mirrorOn(it, { eye: F.eye, angle: F.angle, scrcpy: F.scrcpy || 'scrcpy' });
+      line(n + ': ' + (m.ok ? m.line + (m.old ? m.old : '') : m.why));
+    } else if (b.what === 'reload') {
+      const P = await pagesOf(runOf(h.d), fw), p = P.pages.find((q) => q.id === h.tabId) || P.pages[0];
+      if (!p) { line(n + ': nothing to reload: ' + P.why + '.'); return; }
+      let c = null;
+      try { c = await Cdp.open(wsOf(p), 4000); await c.send('Page.reload', {}, 10000); line(n + ': reloaded ' + shortUrl(p.url) + '.'); }
+      catch (x) { line(n + ': not reloaded (DevTools: ' + x.message + ').'); } finally { if (c) c.close(); }
+    }
+  } finally { await fw.end(); }
+}
+// a post to act: refused whole (400) or, when a headset named runs an action, nothing started (409, naming who); else 202 { id }
+export function actStart(b, by) {
+  let fl;
+  try { fl = fleetCfg(); } catch (e) { return [400, { error: e.message }]; }
+  const names = Array.isArray(b.names) ? [...new Set(b.names.map((x) => String(x).toLowerCase()))] : [];
+  if (!names.length || names.length > 20 || names.some((n) => !fl[n])) return [400, { error: 'Name one headset or more, each a named one (' + Object.keys(fl).sort().join(', ') + ').' }];
+  if (!WHAT[b.what]) return [400, { error: 'Not an action: ' + String(b.what).slice(0, 20) + '.' }];
+  if (b.what === 'mirror' && names.length > 1) return [400, { error: 'Mirror takes one headset at a time.' }];
+  try {
+    if (b.what === 'open') { if (typeof b.url !== 'string') throw new Fail('Give an address.'); checkUrl(b.url); }
+    if (b.press != null && b.press !== '') { if (typeof b.press !== 'string') throw new Fail('--press is text.'); const w = pressWhy(b.press); if (w) throw new Fail(w); } else b.press = null;
+  } catch (e) { return [400, { error: e.message }]; }
+  const busy = names.map((n) => hOf(n)).filter((h) => h.busy);
+  if (busy.length) return [409, { busy: busy.map((h) => ({ name: h.name, what: WHAT[h.busy.what], by: h.busy.by })) }];
+  const e = { id: ++seq, at: Date.now(), by, names, what: b.what, lines: [] };
+  log.unshift(e); log.splice(50);
+  if (b.what === 'open') { const c = cRead(); c.last = b.url; cWrite(c); }
+  for (const n of names) hOf(n).busy = { what: b.what, at: e.at, by, id: e.id };
+  say(WHAT[b.what] + (b.url ? ' ' + shortUrl(b.url) : '') + (b.ar ? ' in AR' : '') + ' on ' + names.join(', ') + ' (from the console).');
+  const gap = ['open', 'reopen', 'bench', 'enter'].includes(b.what) ? 2000 : 0;   // (one after another, as fleet open's --stagger)
+  (async () => {
+    await Promise.all(names.map(async (n, i) => {
+      const h = hOf(n);
+      try { if (i && gap) await sleep(i * gap); await doOne(h, b, e); }
+      catch (x) { e.lines.push(n + ': ' + x.message); warn(n + ': ' + x.message); }
+      finally { h.busy = null; h.tabIds = ''; h.careAt = 0; }
+    }));
+    e.done = Date.now();
+  })();
+  return [202, { id: e.id }];
+}
+
+// ---------- the server ----------
+export async function runConsole() {
+  if (F.args.length) throw new Fail('Usage: fleet console [--port <n>] [--preset <name>=<url> ...] [--every <s>] [--light] [--scrcpy <path>].');
+  for (const p of F.presets) {
+    const w = presetWhy(p.name);
+    if (w) throw new Fail('--preset: ' + w + '.');
+    checkUrl(p.url, '--preset ' + p.name + "'s address");
+  }
+  const fl = fleetCfg();
+  if (!Object.keys(fl).length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet setup (on the cable), or fleet add <name>.', 3);
+  const TOKEN = crypto.randomBytes(24).toString('hex'), KEY = crypto.randomBytes(32).toString('hex');
+  const same = (a, b) => typeof a === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  const cookieOf = (req) => { const m = /(?:^|;\s*)fleetc=([0-9a-f]{64})(?:;|$)/.exec(String(req.headers.cookie || '')); return m ? m[1] : ''; };
+  const srv = http.createServer((req, res) => {
+    const port = srv.address().port, host = String(req.headers.host || '');
+    const send = (code, body = '', type = 'text/plain; charset=utf-8', extra = {}) => { res.writeHead(code, Object.assign({}, HEAD, { 'Content-Type': type }, extra)); res.end(body); };
+    const json = (code, o) => send(code, JSON.stringify(o), 'application/json; charset=utf-8');
+    if (host !== '127.0.0.1:' + port && host !== 'localhost:' + port) return send(421, 'Misdirected request');
+    const u = String(req.url || '').split('?')[0];
+    const t = /^\/c\/([0-9a-f]{48})\/$/.exec(u);
+    if (t && req.method === 'GET') {
+      if (!same(t[1], TOKEN)) return send(404);
+      return send(303, '', 'text/plain; charset=utf-8', { Location: '/c/', 'Set-Cookie': 'fleetc=' + KEY + '; HttpOnly; SameSite=Strict; Path=/c/' });
+    }
+    if (!u.startsWith('/c/') || !same(cookieOf(req), KEY)) return send(404);
+    const sub = u.slice(3);
+    if (req.method === 'GET') {
+      if (FILES[sub]) { let b; try { b = fs.readFileSync(FILES[sub][0]); } catch { return send(404); } return send(200, b, FILES[sub][1]); }
+      if (sub === 'api/state') return json(200, state());
+      const m = /^api\/shot\/([a-z][a-z0-9-]{0,15})$/.exec(sub), h = m && H.get(m[1]);
+      if (h && h.shot) return send(200, h.shot.buf, h.shot.type);
+      return send(404);
+    }
+    if (req.method !== 'POST') return send(405);
+    if (!/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) return send(415);
+    if (req.headers.origin !== 'http://' + host) return send(403);
+    const sfs = req.headers['sec-fetch-site'];
+    if (sfs && sfs !== 'same-origin') return send(403);
+    let n = 0;
+    const parts = [];
+    req.on('data', (c) => { n += c.length; if (n <= 8192) parts.push(c); });
+    req.on('end', () => {
+      if (n > 8192) return json(400, { error: 'too long' });
+      let b;
+      try { b = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { return json(400, { error: 'not JSON' }); }
+      if (!b || typeof b !== 'object' || b.sure !== true) return json(400, { error: 'not confirmed' });
+      const by = typeof b.by === 'string' && /^[a-z]{8}$/.test(b.by) ? b.by : '';
+      if (sub === 'api/act') { const [code, o] = actStart(b, by); return json(code, o); }
+      if (sub === 'api/presets') {
+        const w = presetWhy(b.name);
+        if (w) return json(400, { error: w[0].toUpperCase() + w.slice(1) + '.' });
+        if (BUILT_IN.some((p) => p.name === b.name)) return json(400, { error: 'That name is a built-in preset.' });
+        if (b.url !== null) { try { checkUrl(b.url); } catch (e) { return json(400, { error: e.message }); } }
+        presetSave(b.name.trim(), b.url);
+        say('Preset ' + (b.url === null ? 'removed: ' + b.name : 'saved: ' + b.name + ' (' + shortUrl(b.url) + ')') + '.');
+        return json(200, { presets: presetsAll() });
+      }
+      if (sub === 'api/pause') { paused = !!b.paused; say(paused ? 'Reading paused from the page.' : 'Reading again.'); return json(200, { paused }); }
+      if (sub === 'api/clearshot') { for (const h of H.values()) if (b.name === 'all' || b.name === h.name) h.shot = null; return json(200, { ok: true }); }
+      return json(404, { error: 'no such endpoint' });
+    });
+  });
+  await new Promise((res, rej) => { srv.once('error', rej); srv.listen(F.port, '127.0.0.1', res); });
+  const port = srv.address().port;
+  try { await lockTake(port); } catch (e) { srv.close(); throw e; }
+  process.on('exit', lockDrop);
+  process.on('SIGTERM', () => process.exit(143));
+  process.removeAllListeners('SIGINT');
+  process.on('SIGINT', async () => {
+    stopped = true;
+    say('Stopping: the reading ends, each DevTools connection and forward closed, the lock removed (mirror windows stay open).');
+    for (const h of H.values()) { closeCdp(h); await h.fw.end().catch(() => {}); }
+    srv.close();
+    process.exit(130);
+  });
+  for (const p of F.presets) presetSave(p.name, p.url);
+  console.log('Console: http://127.0.0.1:' + port + '/c/' + TOKEN + '/ (this computer only; the address lets whoever has it act on every headset: keep it to yourself). Ctrl+C stops it.');
+  say('Reading ' + Object.keys(fl).length + ' headset' + (Object.keys(fl).length > 1 ? 's' : '') + ' every ' + F.every + ' s' + (F.light ? ' (light: DevTools and the battery only)' : '') + '. A fleet command in a terminal beside it is not locked out: one at a time is up to you.');
+  // the reading loops, one per headset, spread over the period; new names (a fleet setup beside it) picked up
+  const loops = new Set();
+  const loopOne = async (h, delay) => {
+    await sleep(delay);
+    while (!stopped) {
+      if (!fleetCfgSafe()[h.name]) { H.delete(h.name); closeCdp(h); loops.delete(h.name); return; }
+      const t0 = Date.now();
+      try { await readOne(h); } catch (e) { h.why = e.message; }
+      await sleep(Math.max(500, F.every * 1000 - (Date.now() - t0)));
+    }
+  };
+  const start = () => {
+    const names = Object.keys(fleetCfgSafe()).sort();
+    names.forEach((n, i) => { if (!loops.has(n)) { loops.add(n); loopOne(hOf(n), Math.round(i * F.every * 1000 / Math.max(1, names.length))); } });
+  };
+  start();
+  const t = setInterval(start, 30000); t.unref();
+  return new Promise(() => {});   // (until Ctrl+C)
+}
+const fleetCfgSafe = () => { try { return fleetCfg(); } catch { return {}; } };

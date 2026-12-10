@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the event's console (fleet console, EV, tools/bench/SPEC.md 42.5): served by tools/bench/adb/fleet.mjs on this computer
+     only (127.0.0.1), with this page's own script and style, headsets.css (the overview's look) and the app's font. The server
+     sends the policy as a header too, with frame-ancestors 'none' -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Headsets at the event</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="headsets.css">
+<link rel="stylesheet" href="console.css">
+<script src="console.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="titlerow">
+      <h1>Headsets</h1>
+      <button type="button" class="btn quiet" id="pause">Pause reading</button>
+    </div>
+    <p class="about">Every named headset, read from this computer every few seconds: its page, whether it is in AR, its battery.
+      Tick headsets to act on several at once, or use a row's own buttons. Every action asks first: whoever wears the headset
+      loses what they see.</p>
+    <p id="banner" class="note bad" role="alert" hidden></p>
+    <p id="state" class="note" role="status" aria-live="polite"></p>
+  </header>
+  <section class="bar" aria-label="Open an address">
+    <label for="preset">Open</label>
+    <select id="preset"></select>
+    <input id="typed" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://..." aria-label="Address" hidden>
+    <label class="tick"><input type="checkbox" id="inar" checked> in AR</label>
+    <input id="press" type="text" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Press (button text, optional)" aria-label="Press (button text, optional)">
+    <button type="button" class="btn quiet" id="save">Save as preset</button>
+  </section>
+  <section class="bar" aria-label="The ticked headsets">
+    <label class="tick"><input type="checkbox" id="all"> All</label>
+    <span id="selN" class="note">None ticked</span>
+    <button type="button" class="btn main" data-act="open" data-sel="1">Open</button>
+    <button type="button" class="btn" data-act="enter" data-sel="1">Enter AR</button>
+    <button type="button" class="btn" data-act="shot" data-sel="1">Screenshot</button>
+    <button type="button" class="btn" data-act="reload" data-sel="1">Reload</button>
+    <button type="button" class="btn" data-act="reopen" data-sel="1">Reopen</button>
+    <button type="button" class="btn quiet" data-act="bench" data-sel="1">Bench page</button>
+  </section>
+  <div class="tablewrap">
+    <table id="t">
+      <thead><tr><th scope="col"><span class="sr">Tick</span></th><th scope="col">Headset</th><th scope="col">Battery</th><th scope="col">Awake</th>
+        <th scope="col">Page</th><th scope="col">AR</th><th scope="col">Room</th><th scope="col">Heat</th><th scope="col">Held</th><th scope="col">Seen</th><th scope="col">Do</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <section id="shots" aria-label="Screenshots"></section>
+  <section aria-label="What was done">
+    <h2>What was done</h2>
+    <ol id="log" class="log"></ol>
+  </section>
+</div>
+<div class="ov" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="box">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <p id="askMark" class="mark" hidden></p>
+    <label id="askNameL" hidden>Name <input id="askName" type="text" maxlength="40" spellcheck="false" autocomplete="off"></label>
+    <div class="row">
+      <button type="button" class="btn main" id="askYes"></button>
+      <button type="button" class="btn" id="askNo">Cancel</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

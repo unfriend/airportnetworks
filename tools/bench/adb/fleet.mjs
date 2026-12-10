@@ -414,7 +414,7 @@ export const EXPR_REALIGN = "(() => { const H = window.HOST; if (!H || !H.room |
 function xrHook() {
   const K = Symbol.for('fleet.xr');
   let r = window[K];
-  if (!r) { r = { hooked: false, calls: 0, mode: '', state: '', at: 0, vis: '', err: '', req: [], opt: [] }; try { Object.defineProperty(window, K, { value: r, configurable: true }); } catch (e) { window[K] = r; } }
+  if (!r) { r = { hooked: false, early: document.readyState === 'loading', calls: 0, mode: '', state: '', at: 0, vis: '', err: '', req: [], opt: [] }; try { Object.defineProperty(window, K, { value: r, configurable: true }); } catch (e) { window[K] = r; } }
   if (r.hooked) return 'kept';
   const X = window.XRSystem;
   if (!X || !X.prototype) return 'none';
@@ -446,8 +446,9 @@ function xrHook() {
 }
 export const EXPR_XRHOOK = '(' + xrHook.toString() + ')()';
 // the hook's record, read: { hooked, calls, mode, state (asked, on, refused, ended), ago (ms since asked), vis (the session's
-// visibilityState), err, req, opt } or null (no hook in this document)
-export const EXPR_XRSEEN = "(() => { const r = window[Symbol.for('fleet.xr')]; return r ? { hooked: !!r.hooked, calls: r.calls, mode: r.mode, state: r.state, ago: r.at ? Date.now() - r.at : null, vis: r.vis, err: r.err, req: r.req, opt: r.opt } : null; })()";
+// visibilityState), err, req, opt, early (set before the page's own scripts ran: a session it started is seen) } or null (no
+// hook in this document)
+export const EXPR_XRSEEN = "(() => { const r = window[Symbol.for('fleet.xr')]; return r ? { hooked: !!r.hooked, early: !!r.early, calls: r.calls, mode: r.mode, state: r.state, ago: r.at ? Date.now() - r.at : null, vis: r.vis, err: r.err, req: r.req, opt: r.opt } : null; })()";
 // the document: its address, title, readyState, and whether it is this app (HOST.shell)
 export const EXPR_DOC = "({ url: location.href, title: document.title, r: document.readyState, app: !!(window.HOST && window.HOST.shell) })";
 // The button to press for AR, or why none. o: { press: the words --press names, or null; bench: the bench page's #benchEnter
@@ -868,11 +869,20 @@ export async function awakeOn(run, n, step, bad) {
 export async function openOn(it, o) {
   const run = runOf(it.d), n = it.name, fw = o.fw || FW;
   const step = o.say || ((m) => (F.json ? warn : say)(n + ': ' + m)), bad = o.warn || ((m) => warn(n + ': ' + m));   // (--json: stdout holds the JSON alone)
-  const row = { name: n, opened: '', url: o.url, title: '', xr: '', pressed: null, confirmed: false, hidden: false, why: '', code: 0 };
+  const row = { name: n, opened: '', url: o.url || '', title: '', xr: '', pressed: null, confirmed: false, hidden: false, why: '', code: 0 };
   const fail = (why, code = 4) => { row.why = why; row.code = code; bad(why); return row; };
+  // (stay, the console's Enter AR: no address, the tab shown now kept as it is and its button pressed)
+  let shown = null;
+  if (o.stay) {
+    shown = await shownTab(run, o.site || '', fw);
+    if (!shown.page) return fail('no page to start AR on: ' + shown.why + '.');
+    o = Object.assign({}, o, { url: shown.page.url, ar: true });
+    row.url = o.url;
+    if (!/^https?:/.test(o.url)) return fail('it shows ' + shortUrl(o.url) + ', not a web page: open an address first.');
+  }
   const u = new URL(o.url), prefix = u.origin + u.pathname, site = o.site || prefix;
   // 1. the guard: the tab the wearer sees, and its bench page's phase and id
-  const shown = await shownTab(run, site, fw);
+  if (!shown) shown = await shownTab(run, site, fw);
   const seen = shown.page ? await evalPage(shown.page, EXPR_LU) : null, x0 = seen && seen.v ? seen.v : null;
   if (x0 && x0.bench === 'busy' && !o.force) { row.opened = 'skipped'; return fail('runs a bench job: not opened (--force opens it anyway; the job is lost).'); }
   // 2. the hold, before anything opens
@@ -900,7 +910,10 @@ export async function openOn(it, o) {
   };
   try {
     // 4. open
-    if (o.fresh) {
+    if (o.stay) {
+      try { await attach(shown.page); } catch (e) { return fail('DevTools: ' + e.message); }
+      row.opened = 'kept';
+    } else if (o.fresh) {
       const k = await run(['shell', 'am', 'force-stop', BROWSER], { timeout: 15000 });
       if (!k.ok || /Error|Exception/.test(k.out + k.err)) return fail('Quest Browser was not force-stopped: ' + firstLine(k) + '.');
       step('Quest Browser force-stopped.');
@@ -1685,7 +1698,8 @@ export async function main(argv) {
   if (F.sub !== 'watch') process.on('SIGINT', quit);
   try {
     const f = ({ add: cmdAdd, pair: cmdPair, forget: cmdForget, mark: cmdMark, list: cmdList, preflight: cmdPreflight, shot: cmdShot, lu: cmdLu, realign: cmdRealign, reopen: cmdReopen, watch: cmdWatch,
-      open: cmdOpen, prox: cmdProx, setup: cmdSetup, mirror: cmdMirror })[F.sub];
+      open: cmdOpen, prox: cmdProx, setup: cmdSetup, mirror: cmdMirror,
+      console: async () => (await import('./console.mjs')).runConsole() })[F.sub];
     if (!f) throw new Fail('fleet ' + F.sub + ' is not in this build yet.');
     return await f();
   } catch (e) {

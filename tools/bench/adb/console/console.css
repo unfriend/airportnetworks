@@ -1,0 +1,31 @@
+/* The event's console (fleet console, tools/bench/SPEC.md 42.5): headsets.css's look, and here only the table and the bars */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
+.bar select, .bar input[type=url], .bar input[type=text], .ov input[type=text] { font: inherit; min-height: 48px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.bar input[type=url] { min-width: 28ch; flex: 1 1 28ch; }
+.bar input[type=text] { min-width: 22ch; }
+.tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 400; font-size: 13px; white-space: nowrap; }
+td.name b { font-size: 18px; }
+td .sub { display: block; color: var(--faint); font-size: 12px; overflow-wrap: anywhere; }
+td.page { max-width: 34ch; overflow-wrap: anywhere; }
+td .warn, td.warn { color: var(--warn); font-weight: 700; }
+td .bad, td.bad { color: var(--bad); font-weight: 700; }
+td .good { color: var(--good); font-weight: 700; }
+tr.stale td { opacity: 0.55; }
+tr.busy td { background: var(--warn-bg); }
+td.do .acts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 260px; max-width: 460px; }   /* (a div: a flex td leaves the table's layout) */
+td.do .btn { min-height: 44px; padding: 6px 12px; }
+td.bat, td.seen { white-space: nowrap; }
+td.page { min-width: 18ch; }
+td.pick input, .bar .tick input { width: 24px; height: 24px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin: 14px 0; }
+#shots figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+#shots img { width: 100%; max-height: 260px; object-fit: contain; background: #000; border-radius: 8px; display: block; }
+#shots figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; }
+h2 { font-size: 20px; margin: 18px 0 8px; }
+.log { margin: 0; padding-left: 22px; font-size: 14px; }
+.log li { margin-bottom: 8px; }
+.log .lines { display: block; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
