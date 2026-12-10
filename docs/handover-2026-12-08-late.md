@@ -795,3 +795,14 @@ helper reports its hold (`held=1` while it keeps a page closed after *Bench mode
 *off (switched off from the overview)* once the relay has dropped the silent page; and every refusal of the helper's while
 a job runs names that job. One Opus builder on `dev` in the main checkout, two Sonnet reviewers, one fix round, a check.
 The helper change reaches the headsets only after the owner restarts `fleet watch` again. Not pushed until it reports.
+
+**08:00 (10 December).** The overview's two small fixes are done (`wf_94bbdde4-121`, 0.88M tokens; commits b4ec3647 and
+c14a1693; no release needed, the files are the relay's page and the adb tool): the helper sends `held=1` while it keeps a
+page closed after *Bench mode off* from the overview, and the card then says *off (switched off from the overview): its
+helper keeps the bench page closed until Bench mode on is pressed* once the relay has dropped the page (only while the
+helper was heard in the last 30 s; a page entry always wins); every busy refusal of the helper's names the running job
+where it knows it (its own, the page's, else the relay's list) and still refuses when it does not. The review (two Sonnet,
+7 low findings) found the restart gap worse than thought: a restarted helper with the page gone opened the bench address at
+once. The fix round fixed it: the hold is kept in the helper's `adb.json` (by `--name`, else the serial) and read at start.
+Checks: adb/test 325 passed, relay/test 1939, test-overview 45, release and toc `--check` current. Untested on the real
+headsets until the owner restarts `fleet watch` (the helper changed again).
