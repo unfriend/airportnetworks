@@ -5,7 +5,8 @@
 // numbers, the jobs' results and a device screenshot): q3x (a Quest 3 in bench mode, its helper beside it), q2s (a Quest 2 in
 // bench mode), q2c (a helper whose page is not in bench mode), q3u (a helper that stops being listed). Headless Chromium then
 // signs in, sees the four cards, presses Screenshot, Bench mode on, Renew and Bench mode off through their confirmations and
-// sees each job reach the relay as an overview job; a tablet's width, Remember, the 30 idle minutes and Forget; a relay with
+// sees each job reach the relay as an overview job; q3x's helper holding the page closed after Bench mode off (held), asking as
+// adb or as its page's id (HO fix 2); a tablet's width, Remember, the 30 idle minutes and Forget; a relay with
 // no bench. Pictures at 1280x800 and 820x1180 go to --shots. Needs Playwright (PLAYWRIGHT_MODULE, CHROMIUM_PATH as
 // tools/smoke.mjs). Exits 1 on a failure. Nothing here reaches a real relay or headset.
 import { spawn } from 'node:child_process';
@@ -90,7 +91,7 @@ async function pageTurn(n) {
 async function helperTurn(n) {
   const x = H[n];
   if (x.gone) return;
-  const a = await api(`/api/bench/next?role=adb&hs=${x.hs}&kind=quest&name=${n}&${x.care}&wait=0`);
+  const a = await api(`/api/bench/next?role=adb&hs=${x.asAdb ? 'adb' : x.hs}&kind=quest&name=${n}&${x.care}&wait=0`);   // (asAdb: a helper that has not read its page's id, HO fix 2)
   if (a.status !== 200 || !a.j || !a.j.job) return;
   const j = a.j.job, s = j.steps[0];
   seen.jobs.push({ n, from: j.from, ttl: j.ttl, hs: j.hs, cmd: s.cmd, steps: j.steps.length, to: j.to });
@@ -214,7 +215,25 @@ try {
   ok(!!(await until(async () => /^off \(switched off from the overview\)/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()))), 'heard again with held: off, switched off from the overview again');
   H.q3x.care = careWas;
   ok(!!(await until(async () => /^not in bench mode$/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()))), 'its helper no longer holding (no held): not in bench mode, as for any helper without a page');
+  // (HO fix 2, SPEC 41.5: held, its helper asking as adb (its hold kept without the page's id): the card says the page stays closed
+  // and how to open it on the helper's computer, Bench mode on greyed saying why; asking as the page's id again (saved with the
+  // hold), no page listed: Bench mode on offered, and pressed its open job reaches the helper by that id)
+  H.q3x.care = careWas + '&held=1';
+  H.q3x.asAdb = true;
+  const noIdRow = await until(async () => { const v = await ddOf(p, 'q3x', 'Bench mode').textContent(); return /^off \(switched off from the overview\): its helper keeps the bench page closed and has not read the page's id, so Bench mode on cannot reach it/.test(v) ? v : null; });
+  const noIdNote = await card(p, 'q3x').locator('p.note').allTextContents().catch(() => []);
+  const onB = card(p, 'q3x').locator('button[data-act=on]');
+  ok(!!noIdRow && noIdNote.some(t => /keeps the bench page closed since Bench mode off from the overview/.test(t) && /node tools\/bench\/adb\/adb\.mjs open --serial <its address>/.test(t)) && !noIdNote.some(t => /until it has\.$/.test(t)) &&
+    await onB.count() === 1 && await onB.isDisabled() && /has not read the page's id/.test(await onB.getAttribute('title') || ''),
+    'held, its helper asking as adb (no page\'s id): the page kept closed said, how to open it on the helper\'s computer, Bench mode on greyed saying why (' + [noIdRow, noIdNote.join(' | ')].join(' / ') + ')');
+  H.q3x.asAdb = false;
+  ok(!!(await until(async () => /until Bench mode on is pressed$/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()) && !(await onB.isDisabled()), 25000)), 'held, its helper asking as the page\'s id again, no page listed: Bench mode on offered');
+  await onB.click();
+  await p.click('#askYes');
+  ok(!!(await until(() => seen.jobs.find(x => x.n === 'q3x' && x.cmd === 'open' && x.from === 'overview' && x.hs === 'q3xpage1'))), 'Bench mode on pressed: its open job reached q3x\'s helper by the page\'s id');
+  H.q3x.care = careWas;
   hidePage.delete('q3xpage1');
+  ok(!!(await until(async () => /^on, waiting for the headset view/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()))), 'q3x then reads bench mode on again');
   // (the relay's own refusals: a step not allowed, and the gap a headset, as the page would meet them)
   const bad = await api('/api/bench/jobs', { v: 1, to: 'page', hs: 'q2spage1', from: 'overview', ttl: 60, steps: [{ cmd: 'script', code: 'return 1' }] });
   const first = await api('/api/bench/jobs', { v: 1, to: 'page', hs: 'q2spage1', from: 'overview', ttl: 60, steps: [{ cmd: 'renew' }] });

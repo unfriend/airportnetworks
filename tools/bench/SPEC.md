@@ -3516,7 +3516,8 @@ Since L5 the same ask carries the helper's fleet care numbers, kept beside its n
 its helpers line; `--hs` takes an id or a name (`NAME_RE`), a name read as the page its helper serves (`hsByName`, said on
 stderr: *--hs q2a: the page <id>.*), the name's newest entry; a name whose newest entry has not read its page's id yet
 (exit 3, saying that the helper opens the bench page by itself, when it starts and after two minutes without one, and that
-`adb.mjs open --serial <its address>` on the owner's computer opens it at once) or an unknown one (exit 3, the known
+`adb.mjs open --serial <its address>` on the owner's computer opens it at once; HO fix 2, 41.5: one that sends `held` is
+said to keep the page closed, with only the open on the owner's computer) or an unknown one (exit 3, the known
 listed) is refused. A job sent without `--hs` while several pages or helpers listen is
 refused as before, its message naming each page's helper.
 
@@ -4070,7 +4071,9 @@ minutes old is not sent), `own` (`1` only: adb.json's fleet record for `--name` 
 the overview. It is sent with every ask while the hold lasts, from the first ask of a helper started again with the hold
 kept in `adb.json`, never by a `--once` helper. The relay lists it as true. It is
 not a reading: a new ask without it ends it, even an ask that sends no care at all and so keeps the last numbers; the same
-ask's long poll keeps it.
+ask's long poll keeps it. (HO fix 2, 10 December 2026) A helper started again with the hold kept and its page closed asks as
+the page's id saved with the hold, not as `adb` (41.5), so the overview's Bench mode on and a job for that id or the
+helper's name reach it; only a hold kept without a page's id still asks as `adb`.
 
 **39.5 Preflight.** `node tools/bench/adb/adb.mjs fleet preflight [<name ...>|all] [--fix] [--ssid <name>] [--json]`
 (`pfRead`, each setting its own reader in `PF_READ`): `settings get global zen_mode` (Do Not Disturb: off is 0; the owner,
@@ -4322,7 +4325,11 @@ One card a headset, by the helper's name (a page joined by its `hs`, or by a hel
 words (*ready for jobs*, *waiting for the headset view*, *running a job*; with no page listed, *off (switched off from the
 overview): its helper keeps the bench page closed until Bench mode on is pressed* while the helper sends `held` and was heard
 within 30 s (HO review: a helper gone quiet holds nothing any more), its source the helper and its ask's age, else *not in
-bench mode*; a page listed always wins over the helper's word), when it ends (the clock time on the viewer's
+bench mode*; a page listed always wins over the helper's word. HO fix 2: a held helper that asks as `adb` (its hold kept
+without the page's id) reads *... keeps the bench page closed and has not read the page's id, so Bench mode on cannot reach
+it*, its Bench mode on greyed (*its helper has not read the page's id yet*), and the card's note says how to open the page
+on the computer the helper runs on: `node tools/bench/adb/adb.mjs open --serial <its address>`, `fleet list` showing the
+address), when it ends (the clock time on the viewer's
 clock and the time left, from the page's `endsIn` less its hello's age, so neither device's clock matters; a warning within
 the hour), the session, the release (*an older shell* when the site serves a newer one), the battery (the page's report,
 else the helper's `bat`), the volume (`vol`, `mute`, else the day's settings with when they were checked), depth sensing
@@ -4386,7 +4393,8 @@ opened again after two minutes without a page, `REOPEN_MS`, `BENCH_ADB_REOPEN_MS
 overview or the cloud) or bench mode on again by hand. A person who took the headset off the bench is not put back. While
 it holds, `watch` sends `held=1` with each ask (39.4). The page, silent, leaves the relay's list after ten minutes; the
 overview then still says *off (switched off from the overview)* from the helper's word (41.1), and offers Bench mode on.
-The hold is kept in `adb.json` too (HO review, 10 December 2026): `held`, `{ key: when it began, ms }`, the key `name:<name>`
+The hold is kept in `adb.json` too (HO review, 10 December 2026): `held`, `{ key: { at: when it began, ms, hs: the page's id
+} }` (HO fix 2; the older `{ key: ms }` is still read, as a hold without a page's id, `holdOf`), the key `name:<name>`
 for a helper with `--name`, else `hw:<serial number>` (a phone's helper without a name keeps none). The file is read again
 just before each change and never written over when it does not read, as every writer of it does; `saveCfg` and
 `forgetCfg` keep `held` as they keep `fleet`. A helper started afresh (by hand, or `fleet watch` starting one that ended)
@@ -4397,12 +4405,40 @@ helper holds and keeps the hold as `watch` does, but never sends `held=1`. Known
 the helper's look at the page (every 2 s) reads the *off* with its why, so a page closed or reloaded before that look is
 opened again after two minutes, as before HO. Press *Bench mode off* and leave the page open for a few seconds.
 
+HO fix 2 (10 December 2026, the real test on q3u at 08:08 to 08:38 UTC). After Bench mode off from the overview the owner
+restarted `fleet watch`, first with the bench tab open, then with it closed. The restarted helper opened nothing, as meant,
+but with no page to read it asked as `adb` (a named helper never takes a page's id from the relay's list), the page's entry
+left the relay's list 600 s after the off, and nothing could switch q3u on again remotely: the overview greyed Bench mode on
+(*has not read the page's id yet*), `bench.mjs send open --to adb --hs q3u` was refused by the tool with the old hint (*the
+helper opens the bench page by itself*), a job by the page's id was never taken (it expired after 900 s), and the relay
+rightly refuses `hs` `adb` for a job (an empty `hs` would reach any helper; left as it is). The owner opened the page by hand
+with `adb.mjs open --serial <address>`. Before the saved hold an old helper reopened the page at its start, so the gap could
+not arise. Now:
+
+- The hold is saved with the page's id (`{ at, hs }`): the helper reads it every 2 s from the page, so it knows it when the
+  hold is armed. It ends with the hold.
+- A helper started with a saved hold that names a page's id, and no bench page found at its start, asks the relay as that
+  id, with its name and `held=1` (*No bench page found: asking for jobs as its page's id <id>, saved with the hold ...*), as
+  it would beside its page. The overview's Bench mode on and `bench.mjs send open --to adb --hs <name or id>` reach it; an
+  `open` job opens the bench address and ends the hold, as before; a screenshot or a read-only preflight needs no page and
+  works too. The relay needed no change: an overview job to the helper needs a helper asking with that `hs` within ten
+  minutes, not a page (41.3), and its jobs go to the ask whose `hs` is theirs.
+- A page found later gives its own id, as before: one with another id (Quest Browser's storage wiped, say) is asked as from
+  then on; a hold that goes on (the page off) follows it into `adb.json`, its start kept, and bench mode on there ends it.
+- A hold saved without a page's id (the older form) still asks as `adb`, and the helper says how to open the page by hand
+  (`adb.mjs open --serial <its address>`). The cloud's tool says the same for a named helper that asks as `adb` while it
+  sends `held` (`--hs <name>`, exit 3: *its helper keeps the bench page closed since bench mode was switched off from the
+  overview (held) ...*), never that the helper opens the page by itself; `status` says *held* in the adb column and, in the
+  helpers' line, how each held helper's page is opened (*send open --to adb --hs <name>, or the overview's Bench mode on*,
+  or the open on the owner's computer for one asking as `adb`), and *(no page of that id listed)* beside an id the relay no
+  longer lists.
+
 The volume is read every five minutes and never while a job runs; the battery is read once a minute even during a job (a
 `dumpsys battery` is cheap, and a measuring job's statistics carry it, `withBattery`), and a reading over five minutes old
 (the reads failed since) is not sent. On an Android 10 Quest 2 the volume comes from the older `media volume` form; where
 neither form answers no volume is sent.
 
-**41.6 Tests.** `node tools/bench/test-overview.mjs [--shots <dir>]` (45 checks): a local relay with `--bench` and pretend
+**41.6 Tests.** `node tools/bench/test-overview.mjs [--shots <dir>]` (49 checks): a local relay with `--bench` and pretend
 pages and helpers (a Quest 3 page with its helper, a Quest 2 page with its helper, a Quest 2 helper alone, the owner's
 Quest 3 helper that goes quiet), the page in headless Chromium at 1280x800 and 820x1180: the head line, a wrong password,
 the cards and their facts, the Quest 2 unflagged, the owner's mark, a card greyed, each button's job (one step, `ttl` 60,
@@ -4410,10 +4446,17 @@ the cards and their facts, the Quest 2 unflagged, the owner's mark, a card greye
 buttons waiting 10 s after a job, a Quest 2's depth and plain numbers, a relay that stops answering (ages counting on, the
 buttons off, back when it answers), a page no longer listed whose helper sends `held` (off, switched off from the overview,
 from the helper, Bench mode on offered), the same with the helper last heard 45 s ago (not in bench mode) and without `held`
-(not in bench mode), a reload after 31 idle minutes, Remember, the 30 idle minutes, Forget, a relay without
+(not in bench mode), HO fix 2: the same helper with `held` asking as `adb` (the page kept closed said, the note with `adb.mjs
+open --serial <its address>`, Bench mode on greyed saying why) and then as the page's id again (Bench mode on offered,
+pressed, its `open` job taken by the helper by that id, the card on again), a reload after 31 idle minutes, Remember, the 30 idle minutes, Forget, a relay without
 a bench, the console clean, the log without the password. `node relay/test.mjs --bench`: the page's head line, care's new
 fields (`blook`, `vlook`; `held` listed as true, absent when not sent or not 1, kept through the same ask's long poll, ended by
-a new ask without it), every overview refusal (a headset nobody heard from, a preflight `name`), the order. `node
+a new ask without it), every overview refusal (a headset nobody heard from, a preflight `name`), the order; its overview
+step already has a helper's job taken by a helper that alone asks with that `hs`, no page of it listed (HO fix 2 left the
+relay as it was). `node tools/bench/test-tool.mjs` (HO fix 2, its last step): a named helper sending `held` while it asks as
+`adb` (`--hs <name>` exit 3, the page kept closed and the open on the owner's computer said, never *opens the bench page by
+itself*), `status`'s helpers' line for it and for one asking as an id no page of which is listed (*(no page of that id
+listed)*, *held*, how its page is opened), *(held)* in the adb column, `send open --to adb --hs <name>` posted to that id. `node
 tools/bench/test.mjs --only overview` (10): renew and benchoff on a real page, depth's four states from a stand-in
 `HOST.occlusion` that is only read. `node tools/bench/adb/test.mjs --only open,care,fleet,systrace`: refusals while a job runs, each naming the job (the
 relay's list; the page's job though the relay cannot say; the relay's list for a page job with no readable id; refused
@@ -4422,8 +4465,15 @@ job never refusing itself), the held reopen (and the
 reopen as before; `held=1` with each ask while held, none after bench mode on by hand or an open job), the hold kept in
 `adb.json` (`holdKey`, `holdKept`; kept while held, gone after an open job), a `--once` helper holding without `held=1`, a
 helper started again with the hold kept and the page gone (nothing opened at its start or after the wait, `held=1` from its
-first ask, an open job ending it), `careQuery`'s readings and ages, `devWord`, `own=1`, `fleet mark`, no volume read during a job, the Android 10 volume
+first ask, an open job ending it), HO fix 2: the hold saved with its page's id (`holdOf`: `{ at, hs }`, the number-only
+form read as a hold without one, an id not a page's dropped), and a named helper (`--name`, as `fleet watch` runs it, the
+stand-in relay as strict as the real one about `hs`): saved with the page's id; started again with the page closed, every
+ask as that id with its name and `held=1`, nothing opened, an `open` job for that id taken, the address opened, the hold
+gone from `adb.json`; a page found with another id asked as, the saved hold following it with its start kept, bench mode on
+there ending it; the number-only form asking as `adb` with `held=1`, the open by hand said, an `open` job for no headset in
+particular ending it; `careQuery`'s readings and ages, `devWord`, `own=1`, `fleet mark`, no volume read during a job, the Android 10 volume
 form and none at all.
 
 Untested until tried: the page on a real tablet and laptop, every button against a real headset, the readings from a real
-Quest's adb, depth in real AR on q3x and q3u, Meta's screen capture on a Quest 2, the held reopen on a real helper.
+Quest's adb, depth in real AR on q3x and q3u, Meta's screen capture on a Quest 2, the held reopen on a real helper (tried on
+q3u on 10 December 2026: the gap HO fix 2 closes; the fix itself untested on a real headset until tried there).

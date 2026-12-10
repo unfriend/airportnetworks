@@ -784,6 +784,25 @@ try {
     const js = tool(['jobs']);
     ok(new RegExp(`\\| ${gid} 2/2 see \\|`).test(js.out), 'jobs: the group column');
   });
+  // (HO fix 2, SPEC 41.5: a helper holding its reopen since bench mode was switched off from the overview, held=1. Last, so its
+  // extra helpers change no step before it)
+  await step('a held helper: the hint without a page\'s id says the page stays closed and how to open it; status says held; a job by its name reaches the saved id', async () => {
+    await fetch(BASE + '/api/bench/next?role=adb&kind=quest&name=q2h&held=1&wait=0', { headers: H });
+    const wh = tool(['send', 'open', '--to', 'adb', '--hs', 'q2h', '--no-wait']);
+    ok(wh.code === 3 && /keeps the bench page closed since bench mode was switched off from the overview \(held\)/.test(wh.err) && !/opens the bench page by itself/.test(wh.err) && /adb\.mjs open --serial/.test(wh.err),
+      'a held helper with no page\'s id: exit 3, the page kept closed said, how to open it on the owner\'s computer, no promise that it opens by itself (' + wh.err.trim() + ')');
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pageh006&kind=quest&name=q3h&held=1&wait=0', { headers: H });
+    await api('/api/bench/hello', { hs: 'pagei007', report: { model: 'Quest 3', phase: 'off', why: 'switched off from the overview' } });
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagei007&kind=quest&name=q3i&held=1&wait=0', { headers: H });
+    const sh = tool(['status']);
+    ok(/q2h asking as adb \(it has not read the page's id\) \(quest\), [^;]*, held: it keeps the bench page closed [^;]*adb\.mjs open --serial/.test(sh.out) &&
+      /q3h beside pageh006 \(no page of that id listed\) \(quest\), [^;]*, held: it keeps the bench page closed [^;]*send open --to adb --hs q3h, or the overview's Bench mode on/.test(sh.out) &&
+      /\| pagei007 \| q3i \|[^\n]*\| \d+ s \(held\) \|/.test(sh.out), 'status: each held helper said, with how its page is opened; held in the adb column (' + sh.out.slice(-900) + ')');
+    const oh = tool(['send', 'open', '--to', 'adb', '--hs', 'q3h', '--no-wait']);
+    const rh = oh.code === 0 ? (await api('/api/bench/jobs/' + oh.out.trim())).j : null;
+    ok(rh && rh.hs === 'pageh006' && rh.to === 'adb' && rh.steps[0].cmd === 'open', 'send open --to adb --hs q3h: to the page\'s id its held helper asks as, no page of that id listed (' + oh.all.trim().slice(0, 300) + ')');
+    if (rh) await api('/api/bench/jobs/' + rh.id + '/delete', {});
+  });
   await step('the log never says the password or the overlay\'s token', async () => {
     ok(!relay.out.includes(PASS) && /overlay hello on [0-9a-f]{8} \(1 files/.test(relay.out) && /overlay hello cleared/.test(relay.out), 'the relay\'s log: the overlay\'s lines, no password');
   });

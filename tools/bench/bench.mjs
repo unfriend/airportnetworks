@@ -46,19 +46,27 @@ function statusMd(s) {
     : R.release && R.served && R.served !== R.release ? `${R.release} (the site serves ${R.served}: not reloaded yet)` : R.release);
   // (SPEC 26.3: each helper's kind, quest or phone; SPEC 26.5: the page's wake lock when it says)
   // (L3, SPEC 36.4: the name its own helper goes by, which --hs also takes; '-' none)
-  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + (h.adb.kind === 'phone' ? ' (phone' + (h.adb.as === 'adb' ? ', as adb' : '') + ')' : h.adb.as === 'adb' ? ' (as adb)' : '') : '-']; });
+  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + adbWords(h.adb) : '-']; });
   L.push(rows.length ? table(['headset', 'name', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'battery', 'wake', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
   // (SPEC 34: each headset's long run after a release, as its last report said it)
   const lr = s.headsets.map(h => [h.hs, h.report && h.report.long]).filter(([, g]) => g && typeof g === 'object' && g.n !== undefined).map(([hs, g]) => `${hs}: ${clean(String(g.plan || ''))} after shell ${clean(String(g.n || '?'))}, ` +
     (g.done ? (g.why ? 'stopped (' + clean(String(g.why)) + ')' : `all ${cell(g.of)} parts posted`) : (+g.k ? `${cell(g.k)} of ${cell(g.of)} parts posted, ` : 'not begun, ') + (+g.left > 0 ? `waits ${Math.ceil(+g.left / 60)} more min of quiet` : g.session ? `waits for a ${clean(String(g.session))} session` : 'next part when idle')));
   if (lr.length) L.push('', 'The long run (posted by itself only when the headset is quiet, SPEC 34): ' + lr.join('; ') + '.');
-  if (s.adb && s.adb.length) L.push('', 'The adb helper' + (s.adb.length > 1 ? 's' : '') + ': ' + s.adb.map(a => (a.name ? clean(a.name) + ' ' : '') + (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ` (${a.kind || 'quest'}), ` + ago(a.ago) + ' ago').join('; ') + '.');
+  // (HO fix 2, SPEC 41.5: a helper holding its reopen since bench mode was switched off from the overview (held) keeps the bench
+  // page closed: said, with how to open it: by a job to it while it asks as its page's id (saved with the hold), else by hand;
+  // only while it was heard within the last minute, as the overview says it only within 30 s)
+  const heldNote = a => (!(a.care && a.care.held && a.ago <= 60) ? '' : a.hs === 'adb' ? ', held: it keeps the bench page closed since bench mode was switched off from the overview and has no page id to be reached by (open it on the owner\'s computer: node tools/bench/adb/adb.mjs open --serial <its address>)'
+    : `, held: it keeps the bench page closed since bench mode was switched off from the overview (node tools/bench/bench.mjs send open --to adb --hs ${a.name ? clean(a.name) : a.hs}, or the overview's Bench mode on, opens it)`);
+  if (s.adb && s.adb.length) L.push('', 'The adb helper' + (s.adb.length > 1 ? 's' : '') + ': ' + s.adb.map(a => (a.name ? clean(a.name) + ' ' : '') + (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs + (s.headsets.some(h => h.hs === a.hs) ? '' : ' (no page of that id listed)')) + ` (${a.kind || 'quest'}), ` + ago(a.ago) + ' ago' + heldNote(a)).join('; ') + '.');
   // (L5, SPEC 39.4: each helper's last fleet care numbers, flagged where one needs a look)
   const care = (s.adb || []).filter(a => a.care && typeof a.care === 'object').map(a => careLine(a, s.now)).filter(Boolean);
   if (care.length) L.push('', 'Fleet care (each helper\'s last look, L5): ' + care.join('; ') + '.');
   L.push('', `Jobs: ${s.queued} queued, ${s.running} running. Script jobs: ${s.scripts ? 'on (--bench-scripts)' : 'off'}.`);
   return L.join('\n');
 }
+// (the status table's adb column: the helper's kind when a phone, as adb when it has not read the page's id; HO fix 2, SPEC 41.5:
+// held while it keeps the bench page closed since bench mode was switched off from the overview)
+const adbWords = a => { const w = [a.kind === 'phone' ? 'phone' : '', a.as === 'adb' ? 'as adb' : '', a.care && a.care.held && a.ago <= 60 ? 'held' : ''].filter(Boolean); return w.length ? ' (' + w.join(', ') + ')' : ''; };
 // (L3, SPEC 36.4) the name a page's own helper goes by (the adb helper's --name, which fleet watch gives each), '' none; and
 // --hs's value as a page's id: an id as it is, else the page whose helper has that name
 const NAME_RE = /^[a-z][a-z0-9-]{0,15}$/;
@@ -70,7 +78,12 @@ function hsByName(s, v) {
   const a = (s.adb || []).filter(x => x.name === v).sort((x, y) => x.ago - y.ago)[0];
   if (a && /^[a-z0-9]{8}$/.test(a.hs)) return a.hs;
   // (its bench page not open or not read yet: the helper opens it by itself when it starts and after two minutes without one,
-  // adb.mjs's watch; at once from the owner's computer with the helper's open at the address fleet list shows)
+  // adb.mjs's watch; at once from the owner's computer with the helper's open at the address fleet list shows. HO fix 2, SPEC
+  // 41.5: not while it holds its reopen since bench mode was switched off from the overview (held): then it opens nothing by
+  // itself, and with no page id nothing addressed to it by name reaches it, so only the open on the owner's computer)
+  if (a && a.care && a.care.held) die(`--hs ${v}: its helper keeps the bench page closed since bench mode was switched off from the overview (held), and it has not read the page's id (it asks as adb: ` +
+    `its hold was kept without the page's id), so nothing sent by name reaches it and it opens nothing by itself. ` +
+    `To open the bench page, on the owner's computer: node tools/bench/adb/adb.mjs open --serial <its address, as fleet list shows it> (or Quest Browser by hand); the helper then reads the page's id and the hold ends.`, 3);
   if (a) die(`--hs ${v}: its helper has not read its page's id yet (it asks as adb): its bench page is not open, still loading, or the helper has just started. ` +
     `The helper opens the bench page by itself (when it starts, and again after two minutes without one): wait until status shows it beside a page, or use the page's id. ` +
     `To open it at once, on the owner's computer: node tools/bench/adb/adb.mjs open --serial <its address, as fleet list shows it> (or Quest Browser by hand).`, 3);

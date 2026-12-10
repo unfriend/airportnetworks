@@ -175,9 +175,11 @@
     const jobOn = !!(p && p.job) || run.length > 0;
     // bench mode: the page's word; with no page listed, the helper's held (it keeps the page closed since bench mode was switched
     // off from the overview: the page, silent, leaves the relay's list after ten minutes), only while the helper was heard within
-    // 30 s (HO review: a helper gone quiet holds nothing any more), else not in bench mode
+    // 30 s (HO review: a helper gone quiet holds nothing any more), else not in bench mode. HO fix 2: a helper that asks as adb
+    // (its hold kept without the page's id) cannot be reached from here: said, the way to open it in the card's note
+    const held = !!(a && c.held && aAge != null && aAge <= SEEN_OK);
     let bench, bsrc = fromPage || src('relay', lag);
-    if (!p && c.held && aAge != null && aAge <= SEEN_OK) { bench = 'off (switched off from the overview): its helper keeps the bench page closed until Bench mode on is pressed'; bsrc = src('helper', own(0)); }
+    if (!p && held) { bench = 'off (switched off from the overview): its helper keeps the bench page closed ' + (a.hs === 'adb' ? 'and has not read the page\'s id, so Bench mode on cannot reach it (below: how to open it)' : 'until Bench mode on is pressed'); bsrc = src('helper', own(0)); }
     else if (!p) bench = 'not in bench mode';
     else if (p.phase === 'off') bench = 'off' + (p.why ? ' (' + p.why + ')' : '');
     else if (p.phase === 'held') bench = 'held: ' + (p.why || 'waiting');
@@ -225,7 +227,7 @@
     const jobs = run.map(x => 'running: ' + (x.label || x.id)).concat(queued.length ? [queued.length + ' queued'] : []);
     if (p && p.job && !run.some(x => x.id === p.job)) jobs.unshift('running: ' + p.job);
     mark('Jobs', jobs.join('; ') || 'none', false, false, src('relay', lag));
-    return { F, q2, own: !!c.own, model, hs, jobOn, pf, pAge, aAge };
+    return { F, q2, own: !!c.own, model, hs, jobOn, pf, pAge, aAge, held };
   }
 
   // ---- the actions (SPEC 41.3): one step a job, for this headset alone
@@ -379,13 +381,18 @@
       b.onclick = () => { touch(); act(k, m, f); };
       acts.append(b);
     };
-    if (a) btn('shot', helperOk, 'the helper was not heard from in the last 30 s');
-    if (a && (!p || p.phase === 'off')) btn('on', helperOk, 'the helper was not heard from in the last 30 s');
+    const hOff = a && a.hs === 'adb' ? 'its helper has not read the page\'s id yet' : 'the helper was not heard from in the last 30 s';
+    if (a) btn('shot', helperOk, hOff);
+    if (a && (!p || p.phase === 'off')) btn('on', helperOk, hOff);
     if (p && p.phase !== 'off') { btn('renew', pageOn, 'the page does not ask for jobs now'); btn('off', pageOn, 'the page does not ask for jobs now'); }
-    if (a) btn('pf', helperOk, 'the helper was not heard from in the last 30 s');
+    if (a) btn('pf', helperOk, hOff);
     if (p && stale) btn('reload', pageOn, 'the page does not ask for jobs now');
     if (acts.children.length) c.append(acts);
-    if (a && a.hs === 'adb') c.append(el('p', 'note', 'Its helper has not read the page\'s id yet: no screenshot or bench mode from here until it has.'));
+    // (HO fix 2, SPEC 41.5: a helper that keeps the bench page closed since Bench mode off from the overview opens nothing by
+    // itself; asking as adb, nothing from here reaches it: the page is opened on the computer the helper runs on)
+    if (a && a.hs === 'adb') c.append(el('p', 'note', f.held ? 'Its helper keeps the bench page closed since Bench mode off from the overview, and it has not read the page\'s id, so nothing from here reaches it. ' +
+      'To open the page, on the computer its helper runs on: node tools/bench/adb/adb.mjs open --serial <its address> (fleet list shows the address); the helper then reads the page\'s id and the hold ends.'
+      : 'Its helper has not read the page\'s id yet: no screenshot or bench mode from here until it has.'));
     if (p && p.phase === 'held') c.append(el('p', 'note', 'Held: the page asks for nothing' + (/password/.test(p.why || '') ? ' until the relay\'s password is entered in the headset' : '') + '.'));
     const s = S.said.get(m.key);
     if (s && Date.now() - s.at < 10 * 60 * 1000) c.append(el('p', 'note' + (s.bad ? ' bad' : ''), s.text));

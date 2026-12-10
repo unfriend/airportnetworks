@@ -2480,19 +2480,32 @@ let pageOk = null;   // (whether the last look found a bench page: null until a 
 // shortens it for the helper's own test)
 const OFF_OVERVIEW = 'switched off from the overview', REOPEN_MS = Math.max(1000, +process.env.BENCH_ADB_REOPEN_MS || 120000);
 let reopenHeld = false;
-// (HO review, SPEC 41.5: the hold kept in adb.json's held, { key: when it began, ms }, by this helper's --name, else its headset's
+// (HO review, SPEC 41.5: the hold kept in adb.json's held, { key: { at: when it began, ms, hs: its page's id } }, by this helper's --name, else its headset's
 // serial number, so a helper started again (fleet watch restarted) keeps it: no open at its start, none after two minutes, until
 // an open job or bench mode on ends it. The file read again just before each change, never written over when it does not read)
 export const holdKey = (name, hw) => (name ? 'name:' + name : hw ? 'hw:' + hw : '');
-export function holdKept(raw, key) { const h = raw && raw.held; return !!(key && h && typeof h === 'object' && !Array.isArray(h) && Number.isFinite(h[key])); }
+// (HO fix 2, 10 December 2026, SPEC 41.5: the page's id saved with the hold, { at, hs }, so a helper started again with the
+// page closed asks the relay as that page's id and the overview's Bench mode on reaches it; the older number-only form is
+// still read, as a hold without a page's id. { at, hs } or null; hs '' when none was saved)
+export function holdOf(raw, key) {
+  const h = raw && raw.held, v = key && h && typeof h === 'object' && !Array.isArray(h) ? h[key] : undefined;
+  if (Number.isFinite(v)) return { at: v, hs: '' };
+  if (v && typeof v === 'object' && !Array.isArray(v) && Number.isFinite(v.at)) return { at: v.at, hs: typeof v.hs === 'string' && /^[a-z0-9]{8}$/.test(v.hs) ? v.hs : '' };
+  return null;
+}
+export const holdKept = (raw, key) => !!holdOf(raw, key);
+let holdHs = null;   // (the page's id last saved with the hold, '' none; null: nothing saved by this helper or read at its start)
 function holdKeep(on) {
-  const k = holdKey(O.name, HW);
+  const k = holdKey(O.name, HW), hs = /^[a-z0-9]{8}$/.test(HS) ? HS : '';
+  holdHs = on ? hs : null;
   if (!k) return;
   const r = cfgRead();
   if (r.bad) { warn(configFile() + ' could not be read (' + r.bad + '): the reopen\'s hold is not kept there (a helper started again forgets it).'); return; }
-  const raw = r.c, h = raw.held && typeof raw.held === 'object' && !Array.isArray(raw.held) ? raw.held : {};
-  if (on ? holdKept(raw, k) : !Object.prototype.hasOwnProperty.call(h, k)) return;
-  if (on) h[k] = Date.now(); else delete h[k];
+  const raw = r.c, h = raw.held && typeof raw.held === 'object' && !Array.isArray(raw.held) ? raw.held : {}, was = holdOf(raw, k);
+  // (kept already with this page's id, or with one while this helper knows none: nothing to write; a page's id that differs
+  // takes the saved one's place, the hold's start kept)
+  if (on ? was && (was.hs === hs || !hs) : !Object.prototype.hasOwnProperty.call(h, k)) return;
+  if (on) h[k] = Object.assign({ at: was ? was.at : Date.now() }, hs ? { hs } : {}); else delete h[k];
   if (Object.keys(h).length) raw.held = h; else delete raw.held;
   // (the file goes when nothing is left, as forgetCfg leaves it)
   try { if (Object.keys(raw).length) writeCfg(raw); else fs.rmSync(configFile(), { force: true }); } catch (e) { warn('Could not keep the reopen\'s hold in ' + configFile() + ': ' + e.message); }
@@ -2516,8 +2529,11 @@ async function pageRound(press) {
   // (HO, SPEC 41.5: bench mode switched off from the overview: the reopen after two minutes without a page is held until the
   // next open (an adb job's, from the overview or the cloud), so a person who took the headset is not put back into bench
   // mode; bench mode on again by hand ends the hold too)
+  // (HO fix 2: the hold saved with the page's id; a page found later with an id of its own (its storage wiped, say): that id
+  // wins, as above, and a hold that goes on follows it into adb.json, while bench mode on there ends it)
   if (!s.on && s.phase === 'off' && s.why === OFF_OVERVIEW) { if (!reopenHeld) { say('Bench mode was switched off from the overview: this helper opens the bench page again only when asked (open).'); holdKeep(true); } reopenHeld = true; }
   else if (s.on && reopenHeld) { reopenHeld = false; holdKeep(false); }
+  if (reopenHeld && holdHs !== (/^[a-z0-9]{8}$/.test(HS) ? HS : '')) holdKeep(true);
   sayOnce('phase', phaseLine(s));
   if (s.phase === 'held' && HELD[s.why]) sayOnce('held', HELD[s.why]); else forget('held');
   if (press && s.phase === 'enter' && Date.now() - lastPress >= O.gap * 1000) {
@@ -2836,9 +2852,18 @@ async function cmdWatch() {
   if (!O.phone) await careTick(false).catch((e) => sayOnce('care', 'Could not read the fleet care numbers: ' + e.message, true));
   // (HO review, SPEC 41.5: a hold kept from before this helper started: held from the first ask, nothing opened at the start,
   // even when the page cannot be looked for, nor after two minutes without a page; with the page open its first look says)
-  if (holdKept(cfgRaw(), holdKey(O.name, HW))) { reopenHeld = true; say('The reopen held since bench mode was switched off from the overview is kept from before this helper started: it opens the bench page again only when asked (open).'); }
+  const kept = holdOf(cfgRaw(), holdKey(O.name, HW));
+  if (kept) { reopenHeld = true; holdHs = kept.hs; say('The reopen held since bench mode was switched off from the overview is kept from before this helper started: it opens the bench page again only when asked (open).'); }
   const first = await findPage().catch(() => ({}));
   if (!first.target && !reopenHeld) await openAddress();
+  // (HO fix 2, SPEC 41.5: the hold kept with its page's id and no bench page found: this helper asks the relay as that page's
+  // id, as it would beside its page, so the overview's Bench mode on and the cloud's send open --to adb --hs <name or id> reach
+  // it (an open job opens the address and ends the hold); a page found later gives its own id. Kept without one (the older
+  // form): it asks as adb, which no job for the headset by its id or name reaches, and says how to open the page by hand)
+  if (kept && !first.target && !HS) {
+    if (kept.hs) { HS = kept.hs; say('No bench page found: asking for jobs as its page\'s id ' + HS + ', saved with the hold, so the overview\'s Bench mode on (or the cloud\'s send open --to adb) reaches this helper.'); }
+    else say('No bench page found, and the hold was kept without its page\'s id: it asks as adb, so neither the overview\'s Bench mode on nor a job for this headset by its name or id reaches it until the page is open. To open it: node tools/bench/adb/adb.mjs open --serial ' + d.serial + ' (or Quest Browser by hand).');
+  }
   let pageBusy = false, attachBusy = false, noPageSince = 0;
   const pageTick = async () => {
     if (pageBusy || quitting || LINK.lost) return; pageBusy = true;
