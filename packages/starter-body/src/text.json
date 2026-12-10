@@ -1,0 +1,95 @@
+{
+  "about": "The story's words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/engine/SPEC.md, \"Translations as data (T1)\"; tools/packages/AUTHORING.md, section 15). The first language is the one the story is written in. A language more: add its code to langs and its words to every key (the build refuses a key without it); a second language shows a switch on the panel, page and headset alike. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, lbl.* a label's words ({lbl.scan} in a timeline label), x.* a control's; {0}, {1} ... are the numbers and names the story fills in. The Body tab's own rows (the systems, the organ selected) are the engine's words, the organs' names and what they do the data's.",
+  "langs": [
+    "en"
+  ],
+  "strings": {
+    "ch.title": {
+      "en": "A body"
+    },
+    "ch.organs": {
+      "en": "Inside"
+    },
+    "ch.system": {
+      "en": "One system"
+    },
+    "ch.organ": {
+      "en": "One organ"
+    },
+    "ch.explore": {
+      "en": "Explore"
+    },
+    "title.lede": {
+      "en": "A body story, made from the body template"
+    },
+    "title.scan": {
+      "en": "A whole-body PET scan: a sugar that carries a tracer arrives through the blood and settles where cells use the most."
+    },
+    "title.where": {
+      "en": "The brightest places: the brain, which runs on sugar, the heart's muscle, and the kidneys and bladder, clearing what is left."
+    },
+    "title.credits": {
+      "en": "Made with the app's kit, engine and body parts. The figure is the LBI tour's scan, the organs the microanatomy story's models."
+    },
+    "organs.title": {
+      "en": "Inside"
+    },
+    "organs.count": {
+      "en": "{0} organs, each where it lies in the body, from {1} of its systems."
+    },
+    "organs.ghost": {
+      "en": "The scan cools to a ghost, so the organs show through it."
+    },
+    "system.title": {
+      "en": "One system"
+    },
+    "system.which": {
+      "en": "{0} alone: {1} of the {2} organs pass our food along or break it down."
+    },
+    "system.rest": {
+      "en": "The others fade to ghosts, still in their places."
+    },
+    "organ.title": {
+      "en": "One organ"
+    },
+    "organ.out": {
+      "en": "The {0}, brought out of the body. It {1}."
+    },
+    "organ.model": {
+      "en": "A model, not a scan: its shape after the textbooks, lit and turned so you can see it from every side."
+    },
+    "explore.title": {
+      "en": "Explore"
+    },
+    "explore.how": {
+      "en": "Show one system, turn the scan off or on; point at an organ for its name, press it to select it and bring it out."
+    },
+    "explore.go": {
+      "en": "Explore"
+    },
+    "lbl.scan": {
+      "en": "<b>The tracer</b> · arriving"
+    },
+    "lbl.sel": {
+      "en": "<b>The heart</b> · brought out"
+    },
+    "tab.scenes": {
+      "en": "Scene"
+    },
+    "tab.organs": {
+      "en": "Body"
+    },
+    "scene.body": {
+      "en": "Body"
+    },
+    "scene.body.about": {
+      "en": "A whole-body PET scan with the organs inside it. Point at an organ for its name; press it to select it."
+    },
+    "x.bodyScan": {
+      "en": "Scan"
+    },
+    "x.bodyFocus": {
+      "en": "Bring the organ out"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "key": "starter-data",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Starter: data and sources",
+  "kick": "Story starter: data",
+  "col": "#f4d35e",
+  "desc": "What a story made from the data starter looks like: rain at eight gauges on a made-up island, every number looked up with where it came from, and a Sources tab that says so.",
+  "len": "Story 1:04 · no voice",
+  "aria": "Interactive 3D story: an example from the data starter, made-up rain at eight gauges, each number with its source",
+  "thing": "island",
+  "authors": "The app's authors, from the data starter (tools/packages/template-data)",
+  "life": false,
+  "list": "experiments",
+  "order": 270,
+  "needs": 360,
+  "engine": 1
+}

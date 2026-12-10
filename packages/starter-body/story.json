@@ -1,0 +1,18 @@
+{
+  "key": "starter-body",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Starter: the body",
+  "kick": "Story starter: the body",
+  "col": "#ff9ec4",
+  "desc": "What a story made from the body starter looks like: the LBI tour's whole-body PET figure with the microanatomy story's organs inside, one body system alone, one organ brought out.",
+  "len": "Story 1:06 · no voice",
+  "aria": "Interactive 3D story: an example from the body starter, a whole-body PET figure with organ models placed inside it",
+  "thing": "body",
+  "authors": "The app's authors, from the body starter (tools/packages/template-body)",
+  "life": false,
+  "list": "experiments",
+  "order": 250,
+  "needs": 353,
+  "engine": 1
+}

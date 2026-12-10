@@ -1,0 +1,18 @@
+{
+  "key": "starter-net",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Starter: a network",
+  "kick": "Story starter: networks",
+  "col": "#8fd3ff",
+  "desc": "What a story made from the network starter looks like: a made-up network of 300 nodes on the shared network viewer, its ring eased into springs and its hub picked out.",
+  "len": "Story 0:40 · no voice",
+  "aria": "Interactive 3D story: an example from the network starter, a made-up small-world network of 300 nodes",
+  "thing": "network",
+  "authors": "The app's authors, from the network starter (tools/packages/template-net)",
+  "life": false,
+  "list": "experiments",
+  "order": 220,
+  "needs": 350,
+  "engine": 1
+}

@@ -1,0 +1,110 @@
+{
+  "v": 1,
+  "models": [
+    {
+      "name": "ubq",
+      "title": "ubiquitin",
+      "credit": "PDB 1UBQ (Vijay-Kumar et al., 1987)",
+      "file": "ubq.mol",
+      "fp": "c4c0191f44f3d1c8",
+      "bytes": 27672,
+      "radius": 24.373,
+      "size": [
+        46.089,
+        32.4118,
+        29.1338
+      ],
+      "residues": 76,
+      "chains": [
+        "A"
+      ],
+      "looks": {
+        "surface": [
+          1200,
+          498,
+          220
+        ]
+      },
+      "src": "f78c0b5d71246546"
+    },
+    {
+      "name": "cam",
+      "title": "calmodulin",
+      "credit": "PDB 1CLL (Chattopadhyaya et al., 1992)",
+      "file": "cam.mol",
+      "fp": "1373b0197d02165d",
+      "bytes": 36620,
+      "radius": 36.354,
+      "size": [
+        70.4633,
+        45.6349,
+        32.3697
+      ],
+      "residues": 144,
+      "chains": [
+        "A"
+      ],
+      "looks": {
+        "surface": [
+          1598,
+          598,
+          278
+        ]
+      },
+      "src": "1aabb48fc602b045"
+    },
+    {
+      "name": "actin",
+      "title": "actin",
+      "credit": "PDB 1ATN (Kabsch et al., 1990)",
+      "file": "actin.mol",
+      "fp": "7f4fb89c1d23aa2f",
+      "bytes": 57876,
+      "radius": 39.693,
+      "size": [
+        75.7059,
+        72.4012,
+        43.27
+      ],
+      "residues": 373,
+      "chains": [
+        "A"
+      ],
+      "looks": {
+        "surface": [
+          2400,
+          898,
+          378
+        ]
+      },
+      "src": "6005ddf885a3651b"
+    },
+    {
+      "name": "tub",
+      "title": "tubulin (an alpha-beta pair)",
+      "credit": "PDB 1JFF (Lowe et al., 2001)",
+      "file": "tub.mol",
+      "fp": "dff6fb70bcf9e712",
+      "bytes": 85464,
+      "radius": 55.251,
+      "size": [
+        105.0704,
+        63.69,
+        64.2328
+      ],
+      "residues": 838,
+      "chains": [
+        "A",
+        "B"
+      ],
+      "looks": {
+        "surface": [
+          3200,
+          1200,
+          498
+        ]
+      },
+      "src": "120af390087dadd2"
+    }
+  ]
+}
