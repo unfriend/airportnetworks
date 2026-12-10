@@ -2561,6 +2561,20 @@ try {
       ok(/A 64-digit hex key is not taken from adb \(Android reads it as a passphrase\): the Wi-Fi step is skipped in this run/.test(r.out) && !L.some((l) => /shell -T/.test(l)) && !r.out.includes(HEX) &&
         rb.code === 1 && /--ssid is the network's name, 1 to 32 bytes/.test(rb.out),
         'a 64-digit hex key: never sent, the reason said, the step skipped; a network name of 17 é (34 bytes) refused (wifi-password pw-4, pw-8)', r.out.slice(-900) + '\n' + rb.out + '\n' + L.join('\n'));
+      // (EV look, wifi-password pw-2) where the typing would show: the password from FLEET_WIFI_PASSWORD or --password-file's
+      // first line, never asked, never shown; an empty one refused before anything is done
+      const PWF = path.join(RUN, 'venue-pw.txt'), fresh = () => { fs.writeFileSync(CFG, JSON.stringify({})); fs.writeFileSync(SF, JSON.stringify({ tcpip: {}, paired: [], connected: [], woken: [], care: {} })); };
+      fs.writeFileSync(PWF, PW + '\r\nsecond line\n');
+      fresh(); setFleet({ cable: [FL.q3a], wifipw: crypto.createHash('sha256').update(PW).digest('hex') });
+      const rE = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix', '--name', 'q3a'], { FLEET_WIFI_PASSWORD: PW }, 90000, '').done;
+      fresh(); setFleet({ cable: [FL.q3b], wifipw: crypto.createHash('sha256').update(PW).digest('hex') });
+      const rF = await fleet(['setup', '--ssid', 'Venue Hall', '--no-fix', '--name', 'q3b', '--password-file', PWF], {}, 90000, '').done;
+      n0 = adbLog().length;
+      const r0 = await fleet(['setup', '--ssid', 'Venue Hall', '--name', 'q3b'], { FLEET_WIFI_PASSWORD: '' }, 20000, '').done;
+      ok(!/The password of "Venue Hall" \(/.test(rE.out + rF.out) && /The password of "Venue Hall" is taken from the environment \(FLEET_WIFI_PASSWORD\): never shown/.test(rE.out) &&
+        /is taken from the file named \(--password-file; left as it is\)/.test(rF.out) && /q3a: joined "Venue Hall"/.test(rE.out) && /q3b: joined "Venue Hall"/.test(rF.out) &&
+        r0.code === 1 && /The password given is empty \(from the environment/.test(r0.out) && adbCmds(n0).length === 0 && fs.readFileSync(PWF, 'utf8').startsWith(PW),
+        'the password from FLEET_WIFI_PASSWORD or --password-file (its first line): never asked, joined; an empty one refused before adb is asked anything; the file left as it is (wifi-password pw-2)', rE.out.slice(-700) + '\n' + rF.out.slice(-700) + '\n' + r0.out);
       setFleet({});
       // the password: in no output, no adb command, not in adb.json nor the shim's state
       const all = outputs.join('\n') + adbLog() + fs.readFileSync(CFG, 'utf8') + fs.readFileSync(SF, 'utf8');

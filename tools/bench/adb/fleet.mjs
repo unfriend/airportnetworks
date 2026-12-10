@@ -85,8 +85,9 @@ At an event (EV, SPEC 42):
   open --bench <name ...>|all  the bench address again, the hold ended (the helper presses its Enter)
   prox on|off [<name ...>|all] the proximity override held (never sleeps unworn) or given back (the end of the day)
   setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix] [--port <n>]
-                               one headset after another on the cable: named (a free name suggested), the venue Wi-Fi joined
-                               (its password asked once, never shown or kept), the day's settings set (preflight --fix),
+        [--password-file <file>]   one headset after another on the cable: named (a free name suggested), the venue Wi-Fi
+                               joined (its password asked once, never shown or kept; or read from --password-file's first
+                               line, or FLEET_WIFI_PASSWORD, where the typing would show), the day's settings set (preflight --fix),
                                adb over Wi-Fi, --site opened; Enter alone ends it with a table. Also mends a restarted one
   ready [<name ...>|all] [--ssid <venue>] [--fix] [--json]   the morning check: one row a headset, green, amber or red
                                (reached, battery, settings, Quest Browser, Wi-Fi, storage, heat, awake, the site's release)
@@ -106,7 +107,7 @@ entered (open, reopen), 5 a preflight problem left (after --fix: one it cannot s
 
 export const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', siteGiven: false, adb: 'adb', serial: '', port: 5555, portGiven: false, connect: '', out: '', json: false, fix: false, ssid: null, relay: '', pass: [],
   // (EV, SPEC 42) open, setup, ready, console, mirror
-  ar: false, press: null, fresh: false, force: false, noAwake: false, bench: false, yes: false, stagger: 2, security: 'wpa2', name: '', noFix: false,
+  ar: false, press: null, fresh: false, force: false, noAwake: false, bench: false, yes: false, stagger: 2, security: 'wpa2', name: '', noFix: false, pwFile: '',
   every: 10, light: false, presets: [], scrcpy: '', eye: 'left', angle: null };
 
 function parse(argv) {
@@ -136,6 +137,7 @@ function parse(argv) {
     else if (x === '--security') { F.security = val(x).toLowerCase(); if (!['wpa2', 'wpa3', 'open'].includes(F.security)) throw new Fail('--security is wpa2, wpa3 or open.'); }
     else if (x === '--name') F.name = val(x).toLowerCase();
     else if (x === '--no-fix') F.noFix = true;
+    else if (x === '--password-file') F.pwFile = val(x);
     else if (x === '--every') { F.every = +val(x); if (!(F.every >= 2 && F.every <= 600)) throw new Fail('--every is 2 to 600 seconds.'); }
     else if (x === '--light') F.light = true;
     else if (x === '--preset') { const v = val(x), i = v.indexOf('='); if (i < 1) throw new Fail('--preset is <name>=<url>, such as --preset wwiznet=https://example.org/view'); F.presets.push({ name: v.slice(0, i).trim(), url: v.slice(i + 1).trim() }); }
@@ -1743,7 +1745,22 @@ const wifiSay = (w) => (!w ? 'its Wi-Fi unknown' : !w.on ? 'Wi-Fi off' : !w.conn
 
 // (EV look, wifi-password pw-2) what the password question says: at a terminal it is not shown; where the input is not a
 // terminal (Git Bash's mintty, some editors' terminals) the terminal itself may show it, and the question says so
-const pwHow = (IN) => (IN.tty ? '(not shown' : '(this input is not a terminal: what you type may SHOW here; in Git Bash start it with winpty, or use cmd or PowerShell');
+const pwHow = (IN) => (IN.tty ? '(not shown' : '(this input is not a terminal: what you type may SHOW here; in Git Bash start it with winpty, or use cmd or PowerShell, or give it with --password-file <file> or FLEET_WIFI_PASSWORD');
+// (pw-2) the password given before setup asks: FLEET_WIFI_PASSWORD (taken out of this process's environment at once, so nothing
+// it starts inherits it) or --password-file's first line (the file is read once and left as it is: it is the owner's). Never
+// shown, never written anywhere; scrubbed from every line like a typed one. { pw, from } or null
+function pwGiven() {
+  let pw = null, from = '';
+  if (process.env.FLEET_WIFI_PASSWORD != null) { pw = String(process.env.FLEET_WIFI_PASSWORD); from = 'the environment (FLEET_WIFI_PASSWORD)'; delete process.env.FLEET_WIFI_PASSWORD; }
+  if (F.pwFile) {
+    let t;
+    try { t = fs.readFileSync(F.pwFile, 'utf8'); } catch (e) { throw new Fail('--password-file: ' + F.pwFile + ' does not read (' + (e.code || e.message) + ').'); }
+    pw = t.replace(/^\uFEFF/, '').split(/\r?\n/)[0]; from = 'the file named (--password-file; left as it is)';
+  }
+  if (pw == null) return null;
+  secret(pw);
+  return { pw, from };
+}
 // (pw-4) a WPA passphrase is 8 to 63 bytes; the 64-digit hex key is a raw key Android's command takes only as a passphrase
 export function pwWhy(p) {
   if (/^[0-9a-f]{64}$/i.test(p)) return 'A 64-digit hex key is not taken from adb (Android reads it as a passphrase)';
@@ -1778,11 +1795,18 @@ async function wifiJoin(d, run, pw, name) {
 }
 
 async function cmdSetup() {
-  if (F.args.length) throw new Fail('Usage: fleet setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix] [--port <n>] (it asks for the rest).');
+  if (F.args.length) throw new Fail('Usage: fleet setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix] [--port <n>] [--password-file <file>] (it asks for the rest).');
   if (F.name) checkName(F.name);
   if (F.ssid != null && (!F.ssid || Buffer.byteLength(F.ssid) > 32 || /[\x00-\x1f\x7f]/.test(F.ssid))) throw new Fail("--ssid is the network's name, 1 to 32 bytes (a letter such as é takes two).");
   const rows = [], taken = new Set();
   let pw = null, noWifi = false, code = 0;
+  // (EV look, wifi-password pw-2: a password given before setup asks, for an input that would show the typing)
+  const given = F.ssid != null && F.security !== 'open' ? pwGiven() : null;
+  if (given) {
+    const why = !given.pw ? 'The password given is empty' : pwWhy(given.pw);
+    if (why) throw new Fail(why + ' (from ' + given.from + '): nothing done.');
+    pw = given.pw;
+  }
   const done = (why) => {
     IN.close();
     if (why) warn(why);
@@ -1796,6 +1820,7 @@ async function cmdSetup() {
   const IN = lineIn(() => { done('Stopped (Ctrl+C).'); process.exit(130); });
   process.once('exit', () => IN.close());
   process.once('SIGTERM', () => { IN.close(); process.exit(143); });
+  if (given) say('The password of "' + F.ssid + '" is taken from ' + given.from + ': never shown, kept only until this setup ends.');
   say('Plug a headset in with a data cable (developer mode on; once per headset, about 20 s). ' + (F.name ? 'One headset: ' + F.name + '.' : 'Enter alone finishes.'));
   for (;;) {
     const w = await IN.waitFor(async () => (await listDevices().catch(() => [])).find((d) => !d.net && !taken.has(d.serial)) || null);
