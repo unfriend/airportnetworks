@@ -714,3 +714,13 @@ release networks-v361 after S5's v360; three reviewers, a fix round, a check).
 `test-datak.mjs` proves the decoder against TDATA, SDATA and CDATA to the last bit; review 21 findings (two medium), all
 fixed; the architecture page written again after the fix round. Untested in a headset: next, the starter on both Quest 3s.
 The headset overview (row HO) is still building in `.claude/worktrees/headset-overview` (`wf_0d97168d-c42`).
+
+**00:30 (10 December).** A second container restart at about 00:20 stopped both runs in flight; both resumed from where they
+were. The headset overview's builder (row HO, `wf_0d97168d-c42`) had four commits on `headset-overview` (42749aec to f70c2604:
+the relay's overview jobs and care readings, the page's `renew` and `benchoff`, the helper's new readings and busy refusals,
+`headsets.html`/`.js`/`.css` and its headless check, the tests, release networks-v361, SPEC 41 and the guides); a builder
+finishes from there, then the three reviews, the fix round and the check. The data starter's measurement on q3x and q3u
+(row S5, `wf_d6275c0c-738`, scratch worktree `.claude/worktrees/databench`, hello replaced by a data story there, nothing
+committed) had put bench mode on for both (their twelve hours had run out); both headsets run the automatic short run after
+v360 first (about 8 minutes from 00:26), then the overlay and the jobs. No push to `dev` until the measurement is done (a push
+restarts the relay and drops the overlay).
