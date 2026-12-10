@@ -768,3 +768,10 @@ within about 20 s). Nothing pressed on q3u by the run. Before it began, the over
 and taken a screenshot of q3u (05:31), not by this run. The volume reads 0 % on every card, as the helper's own
 preflight reads it (0 of 15). Untested: the 10 s gap and the busy refusal on real headsets, the new helper (the old one
 ran), the page on a real tablet.
+
+**05:55 (10 December).** The owner restarted the adb helpers with the new version ("new helper should run"); after about a
+minute of start-up (*it has not read the page's id*) all four sat beside their pages again, the volume read from the
+helper (0 % on all four). Started: `wf_77fe11d3-350`, the new helper and the relay's overview limits on the real headsets
+(the 10 s gap, the refusals for a busy or unknown headset, the helper's own refusal during q2s's long run, the held
+reopen on q2c watched past the helper's reopen trigger, the readings' ages); a check; headset runs part 61, and part 60
+corrected if the new helper already ran at 05:36. q3u untouched. No push to `dev` while it runs.
