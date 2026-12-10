@@ -14,7 +14,7 @@ body > .wrap { padding-bottom: 48px; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; margin: 0 0 6px; }
 .bar .lab { font-weight: 700; }
 .bar select, .bar input[type=url], .bar input[type=text], .ov input[type=text] { font: inherit; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-.bar select { max-width: 44ch; }
+.bar select { max-width: 36ch; }
 .bar input[type=url] { min-width: 24ch; flex: 1 1 24ch; }
 .bar input[type=text] { min-width: 21ch; width: 21ch; }
 /* (EV rooms: the room's three letters, and its tick beside it) */
@@ -35,7 +35,7 @@ body > .wrap { padding-bottom: 48px; }
 /* (no scrolling box of its own: More's menu is drawn over what follows, never cut; a window too narrow scrolls the page) */
 .tablewrap { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th, td { text-align: left; vertical-align: middle; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+th, td { text-align: left; vertical-align: middle; padding: 6px 3px; border-bottom: 1px solid var(--line); }
 th:first-child, td:first-child { padding-left: 8px; }
 th { color: var(--muted); font-weight: 400; font-size: 13px; line-height: 1.2; }
 /* (points 3 and 4: one line a cell; a long page or reason cut with ... and whole in its tooltip, never broken mid-word) */
@@ -43,8 +43,13 @@ td { white-space: nowrap; }
 td > span { display: block; }
 td .sub { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 td > span { overflow: hidden; text-overflow: ellipsis; }
-td.page > span { max-width: 21ch; }
-td.awake .sub, td.xr .sub, td.room .sub, td.name .sub, td.heat .sub { max-width: 14ch; }
+/* (EV review of the second fix round: a line under a cell wraps at a space to a second line before it is cut, so a reason such as
+   LOST: reconnecting or another app in front keeps its words; a NOT REACHED reason up to four lines. The cells grow with a wider
+   window, so at 1920 a page or a reason is seldom cut) */
+td.awake > span.sub, td.xr > span.sub, td.room > span.sub, td.page > span.sub { white-space: normal; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+td.page.gone > span.sub { -webkit-line-clamp: 4; line-clamp: 4; }
+td.page > span { max-width: max(21ch, calc(21ch + (100vw - 1280px) * 0.25)); }
+td.awake .sub, td.xr .sub, td.room .sub, td.name .sub, td.heat .sub { max-width: max(14ch, calc(14ch + (100vw - 1280px) * 0.12)); }
 td.name > span:first-child { font-size: 17px; font-weight: 700; }
 td .warn, td.warn { color: var(--warn); font-weight: 700; }
 td .bad, td.bad { color: var(--bad); font-weight: 700; }
@@ -57,9 +62,10 @@ tr.busy td { background: var(--warn-bg); }
 td.pick { width: 44px; padding: 0; text-align: center; }
 td.pick label { display: flex; align-items: center; justify-content: center; min-height: 52px; cursor: pointer; }
 td.held { max-width: 13ch; }
+#state.bad { color: var(--bad); font-weight: 700; }
 /* (points 2 and 11: a row's buttons on one line; More a menu over the rows below, pushing none) */
-td.do .acts { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
-td.do .btn { min-height: 40px; min-width: 44px; padding: 4px 8px; font-size: 14px; white-space: nowrap; }
+td.do .acts { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+td.do .btn { min-height: 40px; min-width: 44px; padding: 4px 7px; font-size: 14px; white-space: nowrap; }
 td.do details.more { position: relative; }
 td.do details.more summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
 td.do details.more summary::-webkit-details-marker { display: none; }
@@ -71,7 +77,9 @@ td.do .note { display: block; margin-top: 2px; font-size: 12px; }
 #shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin: 14px 0; scroll-margin-top: 260px; }
 #shots figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; scroll-margin-top: 260px; }
 #shots figure.new { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-#shots img { width: 100%; max-height: 260px; object-fit: contain; background: #000; border-radius: 8px; display: block; }
+/* (EV review of the second fix round: the picture's box has its height before the picture arrives, so the scroll to it shows it
+   whole, and it fits under the bars at 1280x800) */
+#shots img { width: 100%; height: min(260px, 36vh); object-fit: contain; background: #000; border-radius: 8px; display: block; }
 #shots figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; }
 h2 { font-size: 20px; margin: 18px 0 8px; }
 .log { margin: 0; padding-left: 22px; font-size: 14px; }

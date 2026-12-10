@@ -71,14 +71,21 @@ const answers = (port) => new Promise((res) => {
 // file of this process's own and linked into place, so it is never seen empty; one that does not read is a console writing it,
 // waited for up to 2 s, then stale; a stale one is renamed aside, a rename only one console wins, and put back when the one put aside is not the one
 // judged stale)
-async function lockTake(port) {
+export async function lockTake(port) {
   const f = LOCK(), mine = JSON.stringify({ pid: process.pid, port, at: new Date().toISOString() });
   fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
   for (let i = 0; i < 12; i++) {
     const tmp = f + '.new-' + process.pid;
     let took = false;
     try { fs.writeFileSync(tmp, mine, { mode: 0o600 }); fs.linkSync(tmp, f); took = true; }
-    catch (e) { if (e.code !== 'EEXIST') { try { fs.rmSync(tmp, { force: true }); } catch {} throw e; } }
+    catch (e) {
+      // (EV review of the second fix round: a folder that takes no hard link, a FAT or exFAT stick, some synced or network
+      // folders on Windows: the lock created whole in place with 'wx' instead, the way before the link; taken, or there already)
+      if (e.code !== 'EEXIST') {
+        try { fs.writeFileSync(f, mine, { flag: 'wx', mode: 0o600 }); took = true; }
+        catch (e2) { if (e2.code !== 'EEXIST') { try { fs.rmSync(tmp, { force: true }); } catch {} throw e2; } }
+      }
+    }
     try { fs.rmSync(tmp, { force: true }); } catch {}
     if (took) return;
     let was = null, o = null, st = null;
@@ -93,12 +100,12 @@ async function lockTake(port) {
     try { fs.renameSync(f, aside); } catch { continue; }
     let now = null;
     try { now = fs.readFileSync(aside, 'utf8'); } catch {}
-    if (now !== was) { try { fs.linkSync(aside, f); } catch {} }
+    if (now !== was) { try { fs.linkSync(aside, f); } catch (e) { if (e.code !== 'EEXIST') { try { fs.writeFileSync(f, now, { flag: 'wx', mode: 0o600 }); } catch {} } } }
     try { fs.rmSync(aside, { force: true }); } catch {}
   }
   throw new Fail('The console lock ' + f + ' could not be taken.');
 }
-function lockDrop() { try { const o = JSON.parse(fs.readFileSync(LOCK(), 'utf8')); if (o.pid === process.pid) fs.unlinkSync(LOCK()); } catch {} }
+export function lockDrop() { try { const o = JSON.parse(fs.readFileSync(LOCK(), 'utf8')); if (o.pid === process.pid) fs.unlinkSync(LOCK()); } catch {} }
 export function cRead() {
   try {
     const o = JSON.parse(fs.readFileSync(CFILE(), 'utf8'));
@@ -281,6 +288,9 @@ async function doOne(h, b, e) {
   try {
     // (EV look, owners-day ow-3: the button named in Press, kept for this page's address, so a Reopen in AR presses it again)
     const kept = (row) => { if (!row.code && b.press && row.pressed) h.press = { at: pathOf(row.url), text: b.press }; if (row.prox) e.prox.push(n); return !row.code; };
+    // (EV review of the second fix round, hold-lock hold-12: an Open of the bench page's address is the bench page, as fleet open
+    // tells it: opened at the bench address, marked bench, no hold, its own Enter pressed in AR)
+    if (b.what === 'open' && b.bench) { h.roomAsked = ''; return !(await openOn(it, Object.assign(o, { url: benchAddr(F.benchSite), bench: true, ar: !!b.ar }))).code; }
     if (b.what === 'open') { h.roomAsked = b.room || ''; return kept(await openOn(it, Object.assign(o, { url: b.go || b.url, ar: !!b.ar, press: b.press || null, fresh: !!b.fresh, room: b.room || '' }))); }
     if (b.what === 'enter') return kept(await openOn(it, Object.assign(o, { stay: true, ar: true, press: b.press || null })));
     if (b.what === 'bench') { h.roomAsked = ''; return !(await openOn(it, Object.assign(o, { url: benchAddr(F.benchSite), bench: true }))).code; }
@@ -333,7 +343,7 @@ export function actStart(b, by) {
     const rm = b.room == null || b.room === '' ? '' : b.room, df = b.defaults == null ? false : b.defaults;
     if (typeof df !== 'boolean') throw new Fail('defaults is true or false.');
     if ((rm || df) && b.what !== 'open') throw new Fail('A room goes with Open.');
-    b.room = ''; b.defaults = false; b.go = b.url;
+    b.room = ''; b.defaults = false; b.go = b.url; b.bench = b.what === 'open' && isBenchAddr(b.url);
     if (b.what === 'open' && (rm || df)) {
       if (isBenchAddr(b.url)) throw new Fail('A room is not for the bench page: bench mode holds the address\'s room back. Nothing was opened.');
       b.room = rm ? roomCode(typeof rm === 'string' ? rm : '') : roomOfAddr(b.url);
@@ -341,6 +351,7 @@ export function actStart(b, by) {
       b.defaults = df; b.go = roomAddr(b.url, b.room, df);
     } else if (b.what === 'open' && !isBenchAddr(b.url)) b.room = roomOfAddr(b.url);
     if (b.press != null && b.press !== '') { if (typeof b.press !== 'string') throw new Fail('--press is text.'); const w = pressWhy(b.press); if (w) throw new Fail(w); } else b.press = null;
+    if (b.bench && b.press) throw new Fail('Press is not for the bench page: in AR its own Enter is pressed. Empty the Press box, or use Bench page.');
   } catch (e) { return [400, { error: e.message }]; }
   const busy = names.map((n) => hOf(n)).filter((h) => h.busy);
   if (busy.length) return [409, { busy: busy.map((h) => ({ name: h.name, what: WHAT[h.busy.what], by: h.busy.by })) }];
@@ -348,7 +359,7 @@ export function actStart(b, by) {
   log.unshift(e); log.splice(50);
   if (b.what === 'open') { const c = cRead(); c.last = b.url; cWrite(c); }
   for (const n of names) hOf(n).busy = { what: b.what, at: e.at, by, id: e.id };
-  say(WHAT[b.what] + (b.url ? ' ' + shortUrl(b.url) : '') + (b.ar ? ' in AR' : '') + (b.room ? ', into room ' + b.room + (b.defaults ? ' (settings back to the defaults as each joins)' : '') : '') + ' on ' + names.join(', ') + ' (from the console).');
+  say(WHAT[b.what] + (b.url ? ' ' + shortUrl(b.url) + (b.bench ? ' (the bench page)' : '') : '') + (b.ar ? ' in AR' : '') + (b.room ? ', into room ' + b.room + (b.defaults ? ' (settings back to the defaults as each joins)' : '') : '') + ' on ' + names.join(', ') + ' (from the console).');
   const gap = ['open', 'reopen', 'bench', 'enter'].includes(b.what) ? 2000 : 0;   // (one after another, as fleet open's --stagger)
   (async () => {
     await Promise.all(names.map(async (n, i) => {

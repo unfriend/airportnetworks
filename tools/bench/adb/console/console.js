@@ -12,7 +12,7 @@
     if (!/^[a-z]{8}$/.test(b || '')) { b = Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => String.fromCharCode(97 + (x % 26))).join(''); sessionStorage.setItem('fleetBy', b); }
     return b;
   })();
-  let S = null, up = true, timer = 0, presetsSig = '', shotsSig = '', logSig = '', told = null, shotWant = null;
+  let S = null, up = true, timer = 0, presetsSig = '', shotsSig = '', logSig = '', told = null, shotWant = null, mine = null;
   const sel = new Set(), R = new Map();
   const hms = (t) => new Date(t).toTimeString().slice(0, 8);
   // (a time today as hh:mm, another day's with its day)
@@ -20,7 +20,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   // (EV look, point 5: the last action's word with its time, so it is never taken for the answer to a later click; the
   // reading's own state has a place of its own beside the heading)
-  const note = (m) => { $('state').textContent = m ? hms(Date.now()).slice(0, 5) + ' ' + m : ''; };
+  const note = (m) => { $('state').textContent = m ? hms(Date.now()).slice(0, 5) + ' ' + m : ''; $('state').classList.remove('bad'); };
   // (EV review, EV look point 7: a refusal or a failure in red under the bars, which stay at the top; kept until the next action
   // or Dismiss, so one who looked away still sees it)
   const msg = (m) => { $('msg').textContent = m; $('msg').hidden = !m; $('msgBox').hidden = !m; };
@@ -71,9 +71,12 @@
   }
   // (EV rooms: this app's address, the console's list of its sites, at the site's own path; a room offered only there)
   const ourApp = (u) => { try { const x = new URL(u), p = x.origin + x.pathname; return !!S && (S.apps || []).some((a) => p === a || p === a + 'index.html'); } catch { return false; } };
+  // (EV review of the second fix round: the bench page's address as the page reads it, any bench word but bench=off, as fleet's
+  // isBenchAddr: bench=on, bench=1, a bare bench)
+  const benchAt = (u) => { try { const q = new URLSearchParams(new URL(u).hash.slice(1)); return q.has('bench') && q.get('bench') !== 'off'; } catch { return false; } };
   const roomShow = () => {
     const v = $('preset').value === TYPED ? $('typed').value.trim() : $('preset').value;
-    $('roomBox').hidden = !ourApp(v) || /#(.*&)?bench=on(&|$)/.test(v);
+    $('roomBox').hidden = !ourApp(v) || benchAt(v);
   };
   async function act(what, names) {
     if (!up) return;
@@ -93,12 +96,14 @@
       }
     }
     const pr = $('press').value.trim();
-    if (pr && (what === 'enter' || (what === 'open' && b.ar))) b.press = pr;
+    if (pr && (what === 'enter' || (what === 'open' && b.ar && !(ourApp(b.url) && benchAt(b.url))))) b.press = pr;   // (the bench page presses its own Enter)
     const list = names.join(', ') + (many ? ' (' + names.length + ' headsets)' : '');
     const pressing = b.press ? ', pressing the button "' + b.press + '"' : '';
+    const toBench = what === 'open' && ourApp(b.url) && benchAt(b.url);
     const T = {
-      open: ['Open on ' + list + (b.room ? ', into room ' + b.room : '') + '?', 'Open ' + b.url + ' on ' + list + (b.ar ? ', in AR' + pressing : '') +
-        (b.room ? ', into room ' + b.room + (b.defaults ? ' (each one\'s settings back to the defaults as it joins)' : '') : '') + '? Whoever wears ' + them + ' loses what they see now.' +
+      open: ['Open on ' + list + (b.room ? ', into room ' + b.room : '') + '?', toBench ? 'Open the bench page (' + b.url + ', bench mode on) on ' + list + (b.ar ? ', in AR' : '') + ' and end the hold from this computer (the bench helper takes ' + them + ' back)? Whoever wears ' + them + ' loses what they see now.'
+        : 'Open ' + b.url + ' on ' + list + (b.ar ? ', in AR' + pressing : '') +
+        (b.room ? ', into room ' + b.room + (b.defaults ? ' (each one\'s settings back to the defaults once, as it joins; a reload later does not do it again)' : '') : '') + '? Whoever wears ' + them + ' loses what they see now.' +
         (b.room ? ' The room must be started already (on one device: Shared, Start a room).' : '')],
       enter: ['Start AR on ' + list + '?', 'Press the AR button on the page ' + list + (many ? ' show' : ' shows') + ' now' + pressing + '? Whoever wears ' + them + ' goes into AR.'],
       shot: ['Screenshot of ' + list + '?', 'Take a picture of what ' + (many ? 'their wearers see' : 'its wearer sees') + '? It may show the room; it is kept in this console only (Clear removes it).'],
@@ -116,13 +121,18 @@
     try { r = await post('api/act', b); } catch { msg('Not started: the console does not answer.'); return; }
     if (r.status === 409 && r.j) msg('Not started: ' + r.j.busy.map((x) => x.name + ' runs ' + x.what + ' (' + (x.by === BY ? 'from this window' : 'from another window') + ')').join('; ') + '. Nothing was done.');
     else if (r.status !== 202) msg('Not started: ' + ((r.j && r.j.error) || 'the console answered ' + r.status).replace(/\.$/, '') + '.');
-    else { msg(''); if (what === 'shot') shotWant = { names: names.slice(), at: Date.now() }; note(WHAT[what] + ' started on ' + list + ': its lines are under What was done.'); poll(); }
+    else {
+      msg(''); if (what === 'shot') shotWant = { names: names.slice(), at: Date.now() };
+      // (EV review of the second fix round: the line follows the action to its end, done or FAILED with its reason's first words)
+      mine = r.j && Number.isInteger(r.j.id) ? { id: r.j.id, what: WHAT[what], list } : null;
+      note(WHAT[what] + ' on ' + list + ': running (its lines are under What was done).'); poll();
+    }
   }
   // (Reopen per headset, as the console will do it: the bench page as such, in AR only when the row shows AR)
   function reopenWords(n) {
     const r = rowOf(n) || {}, u = r.page && /^https?:/.test(r.page.url) ? r.page.url : '';
     // (EV look, hold-lock hold-3: the bench page told by its own word, the bench phase the row reads, else by its address)
-    const bench = !!r.bench || /#(.*&)?bench=on(&|$)/.test(u);
+    const bench = !!r.bench || (ourApp(u) && benchAt(u));
     return n + ' ' + (!u ? 'the last address opened (no page now)' : bench ? 'the bench page again' : (r.xr === 'ar' ? r.page.short + ', in AR (it is in AR now)' : r.page.short + ', not in AR (it is not seen in AR now)') +
       (r.roomAsked && ourApp(u) ? ', into room ' + r.roomAsked : ''));
   }
@@ -229,6 +239,7 @@
       const fr = !r.front || r.front === 'Quest Browser' ? '' : r.front === 'the shell' ? 'the home screen in front' : 'another app in front';
       put(c.awake, r.awake, fr, r.awake === 'asleep' ? 'warn' : '', [r.awake, r.front ? 'in front: ' + r.front : ''].filter(Boolean).join('; '));
       // (EV review: a headset not reached shows nothing it read before, NOT REACHED in red where its page was, and why)
+      c.page.classList.toggle('gone', gone);
       if (gone) put(c.page, 'NOT REACHED', r.why || '', 'bad');
       else put(c.page, r.page ? r.page.short : r.pageWhy || '', r.page ? [r.page.title, r.page.tabs > 1 ? r.page.tabs + ' tabs' : ''].filter(Boolean).join(' · ') : '', '', r.page ? [r.page.url, r.page.title].filter(Boolean).join('\n') : r.pageWhy || '');
       // (AR: green only when seen and shown; hidden or asleep in amber; '?' is none seen, watched since the console hooked it;
@@ -252,7 +263,7 @@
       put(c.heat, ht ? ht.c + ' \u00b0C' + (r.hot && !hw ? ' hot' : '') : '', hw, r.hot ? 'warn' : '', ht ? ht.c + ' \u00b0C' + (ht.status != null ? ', Android thermal status ' + ht.status + (hw ? ' (' + hw + ')' : '') : '') : '');
       // (EV look, point 10: a narrow cell: held, from here or by bench mode off, since when; the rest in its tooltip)
       const old = r.held && S.now - r.held.at > 12 * 3600e3;
-      put(c.held, r.held ? (r.held.by === 'laptop' ? 'from here' : 'bench off') : '', r.held ? since(r.held.at) + (old ? ', over 12 h' : '') : '', old ? 'warn' : '',
+      put(c.held, r.held ? (r.held.by === 'laptop' ? 'this laptop' : 'bench off') : '', r.held ? since(r.held.at) + (old ? ', over 12 h' : '') : '', old ? 'warn' : '',
         r.held ? (r.held.by === 'laptop' ? 'Opened from this computer' : 'Bench mode switched off from the overview') + ' at ' + since(r.held.at) + ': no bench helper opens its page over it or presses anything' + (old ? ' (over 12 hours)' : '') + '.' : '');
       const stale = gone || !r.seen || S.now - r.seen > 30000;
       put(c.seen, gone ? (r.seen ? 'last ' + hms(r.seen).slice(0, 5) : 'never') : r.seen ? hms(r.seen) : 'not yet', '', gone ? 'bad' : '', gone && r.seen ? 'Last read at ' + hms(r.seen) : '');
@@ -287,7 +298,7 @@
       // (EV look, point 6: a screenshot taken from this window is brought into view under the bars, and said)
       if (fresh.length) {
         const f = $('shots').querySelector('figure.new');
-        if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (f) { f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const im = f.querySelector('img'); if (im && !im.complete) im.addEventListener('load', () => f.scrollIntoView({ block: 'nearest' }), { once: true }); }
         note('The screenshot' + (fresh.length > 1 ? 's' : '') + ' of ' + fresh.join(', ') + (fresh.length > 1 ? ' are' : ' is') + ' under the table (scrolled to it).');
         if (fresh.length >= shotWant.names.length) shotWant = null;
       }
@@ -304,6 +315,15 @@
         return li;
       }));
     }
+    // (this window's last action: its line says done, or FAILED and why, once it ends)
+    const me = mine && S.log.find((e) => e.id === mine.id);
+    if (me && me.done) {
+      const f = me.failed || [], why = f.length ? (me.lines.filter((l) => l.startsWith(f[0] + ': ')).pop() || '').slice(f[0].length + 2) : '';
+      const t = mine.what + (f.length ? ' FAILED on ' + f.join(', ') + (f.length < (me.names || []).length ? ' (done on the others)' : '') + (why ? ': ' + (why.length > 120 ? why.slice(0, 117) + '...' : why) : '') : ' on ' + mine.list + ': done');
+      note(t + (/[.?!]$/.test(t) ? '' : '.'));
+      $('state').classList.toggle('bad', !!f.length);
+      mine = null;
+    } else if (mine && !me) mine = null;
     // (this window's action that failed, said in red once it ends; those that ended before the page loaded left alone)
     if (!told) told = new Set(S.log.filter((e) => e.done).map((e) => e.id));
     for (const e of S.log) {
