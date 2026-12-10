@@ -2766,3 +2766,39 @@ saved hold keeping the page's id, so the restarted helper still asks under it) i
 
 **Untested:** the fixed helper on a real restart; the page on a real tablet; a worn headset. Copies and notes are in the
 scratchpad only.
+
+## 64. The saved hold's page id on q3u after a real fleet watch restart (plan row HO, the fix for part 63's gap)
+
+10 December 2026, 14:10 to 14:18 UTC, on q3u (the owner's Quest 3, page `qt3r5nuh`, with the owner's word), after the owner
+pulled `dev` (the saved-hold fix 4d8b9180 and 2bc5b646, and the event tools merged at 467dae85) and started
+`node tools/bench/adb/adb.mjs fleet watch` with no names (every named headset: q2c, q2s, q3u, q3x). The cloud only watched
+the relay (`/api/bench` every 5 s, changes only, the helper matched by its name so an ask as `adb` would show); the owner
+pressed every button and did every step on the laptop and the headset.
+
+**A. Back from a long hold (14:10).** q3u had been off since *Bench mode off* from the overview at 08:47:48 (job
+`20261210-084748-5g09`). At 14:0x the relay listed no page of q3u's id, and its helper asked under the page's id with `held`
+(*q3u beside qt3r5nuh (no page of that id listed) ... held: it keeps the bench page closed*). The owner pressed *Bench mode
+on* in the overview at 14:10:47 (job `20261210-141047-coj4`, done): the helper took it, and q3u was idle in bench mode within
+seconds; its automatic *after an update* plan (the Experiments cards, two parts) then ran and ended *done*.
+
+**B. The closed-tab retest (14:16 to 14:18), each line the relay's:**
+
+| Time | The page on the relay | q3u's helper |
+| --- | --- | --- |
+| 14:15:36 | idle, AR | asks as `qt3r5nuh`, not held, the page in front |
+| 14:16:46 | *Bench mode off* (overview, job `20261210-141646-ou30`, done) | |
+| 14:16:51 | off, *switched off from the overview* | held, the page in front |
+| 14:17:08 | still listed off | held, the browser in front (the owner closed the bench tab) |
+| (14:17:08 to 14:17:55) | | the owner restarted `fleet watch`: the helper went on asking as `qt3r5nuh` with `held`, never as `adb` (no line changed) |
+| 14:17:55 | *Bench mode on* (overview, job `20261210-141755-bk8b`, done) | |
+| 14:18:00 | enter | not held, the browser in front: the helper opened the bench address |
+| 14:18:18 | idle, AR | not held, the page in front |
+
+**What it says.** The gap of part 63 is closed: a helper restarted with the bench tab closed keeps asking under the page's
+id, and *Bench mode on* from the overview reaches it and brings the page back in about 20 s. In B the relay still listed the
+closed page (Bench mode on came about 50 s after the tab closed, before the page left the list); the case with no page
+listed at all is A, where the same helper (asking under the id, held) took *Bench mode on* too. Nothing was opened by the
+helper while held, before or after the restart.
+
+**Untested:** the overview on a real tablet; a worn headset; whether this restart started from a hold saved by the old
+helper (no id) or the new one (the relay's view is the same either way).

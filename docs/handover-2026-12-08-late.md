@@ -889,3 +889,9 @@ update* plan (the Experiments cards). The full closed-tab retest (off, tab close
 that plan ends, with the owner's restart for the event tools. The owner also gave wwiznet's stand-in for the check:
 `https://iker.lab.lbi-netmed.com/` (three.js's own *START AR* button, shown only on a headset; its *Ideas to explore* panel
 may cover it). The entry times above, 10:05, 10:10 and 14:00, were corrected from the commits' times.
+
+**14:25 (10 December).** The owner pulled `dev` and restarted `fleet watch` (all four headsets, no names typed: `fleet
+watch` alone serves every named headset). The q3u closed-tab retest passed (headset runs part 64; plan row HO): Bench mode
+off, tab closed, restart, the helper still asking under q3u's id with `held`, Bench mode on brought the page back in about
+20 s. Next: the owner's five-minute check of the event tools (`docs/event-fleet-check.md`, with step 4b on
+`https://iker.lab.lbi-netmed.com/`); the second look (`wf_fdf00e7c-fb6`) still running.
