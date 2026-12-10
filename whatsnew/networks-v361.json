@@ -1,0 +1,19 @@
+{
+  "version": "networks-v361",
+  "date": "2026-12-10",
+  "new": [
+    "A headset overview for a laptop or tablet: headsets.html on the test relay shows each bench headset as a card, with bench mode and when it ends, the battery, the volume, depth sensing, the heat and the release it runs.",
+    "Each card can ask for a screenshot, switch bench mode on, renew it for twelve hours or switch it off, read the day's settings and reload a page on an old release; each change is asked first and names the headset.",
+    "The password is kept for the tab only unless Remember on this device is ticked; Forget removes it, and the page signs out after 30 quiet minutes.",
+    "The relay takes only fixed steps from the overview, one headset at a time, at most one every 10 seconds, never while a job runs on that headset.",
+    "The adb helper reads the battery, charging, volume and mute, says how old its readings are, refuses a screenshot or an open while a job runs, and does not reopen bench mode switched off from the overview.",
+    "fleet mark <name> owner marks the owner's headset, so the overview warns before changing it."
+  ],
+  "test": [
+    "The relay's test, the bench's test with its new overview round, the adb helper's test and a headless check of the page against pretend headsets, in a laptop's and a tablet's size."
+  ],
+  "untested": [
+    "The page on a real tablet and laptop, and every button on a real headset: a screenshot, bench mode on, renew, off, the settings read and a reload.",
+    "The new readings (battery, volume, mute) from a real Quest's adb."
+  ]
+}

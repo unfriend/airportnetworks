@@ -2726,8 +2726,9 @@ async function careTick(force) {
   const c = await careOf(adb, { browser: O.browser, prox: false, front });
   if (front) frontAt = Date.now(); else c.front = CARE.front;
   c.prox = proxLast;
-  // (HO: the media volume, every five minutes, through the same rule: nothing while a job runs)
-  if ((force || !volAt || Date.now() - volAt >= VOL_EVERY) && !jobBusy()) {
+  // (HO: the media volume, every five minutes, through the same rule: nothing while a job runs; a --once helper, there for one
+  // job, never reads it, so the job's own reads are the only ones)
+  if (!O.once && (force || !volAt || Date.now() - volAt >= VOL_EVERY) && !jobBusy()) {
     const fl = await import('./fleet.mjs');
     const v = await fl.volRead((args, o) => adb(args, o)).catch(() => null);
     volAt = Date.now();
