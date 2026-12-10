@@ -2723,3 +2723,46 @@ not 1 to 2 minutes. After *Bench mode on* q2c's screen showed the stories list b
 **Untested:** the hold kept across a real fleet watch restart; the helper's own preflight refusal while a job runs; the hold on
 q2s or q3x; the page on a real tablet; a worn headset. Copies, notes and pictures are in the scratchpad only
 (`/tmp/claude-0/s/311472452382/scratchpad/ho-held/`).
+
+## 63. The helper's saved hold across a real fleet watch restart on q3u (plan row HO)
+
+The owner ran this test on **q3u** (his Quest 3, page `qt3r5nuh`, helper name q3u) from 08:08 to 08:38 UTC on 10 December 2026
+(release networks-v361, with the relay and helper of commits `b4ec3647` and `c14a1693`). He asked for it on q3u ("we do it on
+q3u since quest 3 is our main target") and did both restarts and closed the tab by hand. No agent pressed anything on the
+headset. It follows part 62, which left the hold across a real restart untested.
+
+**A. Bench mode off, and the simple restart.** *Bench mode off* from the overview at 08:08:02 (job `20261210-080802-anr2`,
+done). The helper reported `held` from 08:08:23. The owner restarted fleet watch at about 08:10 with the bench tab still open.
+The new helper was heard again at 08:10:32 and sent `held` from its first ask. The page stayed off and nothing reopened it
+(watched to 08:16:32). The saved hold works for this case.
+
+**B. The stronger restart.** The owner closed the bench tab at about 08:16:40 ('in front' went from the page to the browser at
+08:16:47). The running helper did not reopen it. He restarted fleet watch at about 08:17:10. The relay dropped the page entry at
+08:18:05, 600 s after the off. The restarted helper opened nothing, as meant, but it now asked the relay as `adb` (no page id:
+it never saw the page), name q3u, `held` true, Home's library panel in front.
+
+**C. The gap: nothing could switch q3u on again remotely.**
+
+- The overview card at 08:18:47 read *off (switched off from the overview): its helper keeps the bench page closed until Bench
+  mode on is pressed*, but also *Helper: has not read the page's id yet* and *Its helper has not read the page's id yet: no
+  screenshot or bench mode from here until it has*. So *Bench mode on* was greyed.
+- `bench.mjs send open --to adb --hs q3u` was refused by `bench.mjs` itself (*its helper has not read its page's id yet (it asks
+  as adb) ... The helper opens the bench page by itself (when it starts, and again after two minutes without one) ...*). That
+  hint is wrong while a hold is saved: the helper does not open it.
+- A job by the page id (`20261210-081900-0klg`, open, to adb, hs `qt3r5nuh`) was queued and never taken: it expired after 900 s.
+- A job with hs `adb` was refused by the relay (400, *hs: a headset's id (eight letters and digits) or empty*). An empty hs
+  would reach any helper, so it is not a way out.
+- The owner opened the page by hand from the laptop (`node tools/bench/adb/adb.mjs open --serial 192.168.1.157:5555`). By 08:38
+  q3u was idle in bench mode again.
+
+Before the saved hold, an old helper reopened the page at once at its start, so this gap could not arise.
+
+**D. The watch script's own fault.** Its "helper NOT HEARD" lines after 08:18:05 were wrong: it matched the helper by the page
+id only. The relay listed the helper as `adb` with name q3u throughout.
+
+**What it says.** The hold survives a restart of the helper, but once the page entry has left the relay the helper has no page id,
+and the overview, `bench.mjs` and the relay all need one: a held headset could not be switched on from the laptop. The fix (the
+saved hold keeping the page's id, so the restarted helper still asks under it) is being built.
+
+**Untested:** the fixed helper on a real restart; the page on a real tablet; a worn headset. Copies and notes are in the
+scratchpad only.
