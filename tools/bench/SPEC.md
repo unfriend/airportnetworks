@@ -4757,16 +4757,33 @@ overall, cells: { reached: { c, say }, battery, settings, browser, wifi, free, h
 the app's font and icon; a table, not cards).
 
 Who may use it (objection 7): Node's `http` on **127.0.0.1 only**, `--port` 0 by default (the system's choice). The address is
-printed once, with a random 24-byte token in its path: *Console: http://127.0.0.1:<port>/c/<token>/ (this computer only; the
-address lets whoever has it act on every headset: keep it to yourself)*. The first request to it sets a cookie (`fleetc`, a
-second random value, HttpOnly, SameSite=Strict, Path=/c/) and redirects to `/c/`, so the token leaves the address bar; no
-`--open` (a browser started on the command line would show the token in the process list). Every request: `Host` is
-`127.0.0.1:<port>` or `localhost:<port>` (else 421, against DNS rebinding); the cookie, compared in constant time (else 404,
-no body). A post: `Content-Type: application/json` (415), `Origin` its own and `Sec-Fetch-Site` same-origin when sent (403),
+printed once, with a random 24-byte token in its path: *Console: http://127.0.0.1:<port>/c/<token>/ (this computer only;
+whoever opens it acts on every headset: it opens the console for 30 s after its first use, and Enter here prints a new one)*.
+The first request to it sets a cookie (`fleetc-<port>`, a second random value, HttpOnly, SameSite=Strict, Path=/c/,
+Max-Age 12 hours) and redirects to `/c/`, so the token leaves the address bar; no `--open` (a browser started on the command
+line would show the token in the process list). *(EV look, console-lockdown sec-6, sec-7, owners-day ow-9)* The token trades
+again for 30 s after its first use (a second tab), then it is spent: a copy in the scrollback, a recording or the browser's
+history opens nothing later. Enter in the console's terminal prints a new address and spends the old one at once; a page
+already open keeps its cookie. The cookie is named for the port, so a server on another port of this computer neither
+receives nor replaces it, and any cookie of that name whose value matches counts (a stray one beside it does not lock the
+page out); kept 12 hours, so a browser that restarts keeps it. Every request: `Host` is `127.0.0.1:<port>` or
+`localhost:<port>` (else 421, against DNS rebinding); the cookie, compared in constant time (else 404: for `/`, `/c/` and a
+spent or wrong token a short page saying to open the address the terminal printed, or press Enter there for a new one, never
+the token; the API, no body). A port given with `--port` that another console holds says so as the lock does; one another
+program holds: *Port N is taken by another program on this computer: start the console with another --port, or without
+--port (a free one is taken).* A post: `Content-Type: application/json` (415), `Origin` its own and `Sec-Fetch-Site` same-origin when sent (403),
 at most 8 KB and `sure: true` (400). `sure` is only the page's own confirmation, not a lock: the token, the cookie, Host and
 Origin are. Every answer: `Cache-Control: no-store`, `Content-Security-Policy: default-src 'none'; script-src 'self';
 style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors
-'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`. Files: a fixed list.
+'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`,
+`Cross-Origin-Resource-Policy: same-origin` (no page of another port can embed a screenshot). Files: a fixed list.
+*(EV look, console-lockdown sec-2, sec-5, sec-8, sec-11; owners-day ow-8)* Every terminal line goes through fleet's `clean`
+(no control character of a page's title, a button's words or a dialog's reaches the terminal); a name and an action are
+looked up as the object's own (`constructor` or `__proto__` are neither); no cap on names but the fleet's size (*More names
+(N) than named headsets (M).*); a preset's name is judged trimmed, as it is saved, refuses control and format characters
+(a right-to-left override among them) and any built-in's name, trimmed or in another case. AR on another site is read from a
+record the page could write itself: the row says *as the page says* and `fleet open` says *in AR (as the page's own record
+says; fleet shot <name> shows it for sure)*.
 
 One console per computer: `console.lock` beside `adb.json` (`{ pid, port, at }`, written with `wx`, never the token); another
 console's lock stands while its pid lives and its port answers (a pid used again by another program does not keep it): *A
@@ -4827,7 +4844,9 @@ in a window of its own. scrcpy found by `--scrcpy`, else the PATH (a `.mjs` stan
 missing, exit 1 with the install lines (macOS `brew install scrcpy`; Windows `winget install --exact Genymobile.scrcpy` or the
 release zip on PATH; Linux the release or `snap install scrcpy`, distribution packages often older than 4.0); older than 4.0,
 a warning (4.0 fixed mirroring a Quest: a black screen or flicker since about Horizon OS v74). Started detached (its exit not
-awaited; one that ends within 2 s: its words, exit 4), its output in `<tmp>/airportnetworks-fleet/mirror-<name>.log`:
+awaited; one that ends within 2 s: its words, exit 4), its output in `mirror/<name>.log` beside `adb.json` (*(EV look)* a folder
+of this user's alone, 0700, the file 0600, never written through a link; its pid in `mirror/<name>.pid`: a second Mirror of a
+headset whose window still runs is said, *already mirrored ... close that window first*, exit 4, nothing started):
 `scrcpy -s <addr> --window-title <name> [--crop W/2:H:X:0] [--angle <deg>] --no-audio --no-control --max-fps 24
 --video-bit-rate 8M --max-size 1024 --video-buffer 200` with `ADB` set to fleet's own adb (scrcpy's bundled adb of another
 version would restart the server and drop every wireless connection and forward). The crop: `wm size`'s width halved (the

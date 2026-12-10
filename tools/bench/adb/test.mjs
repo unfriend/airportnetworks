@@ -2369,7 +2369,7 @@ try {
       const P = Object.fromEntries(await Promise.all(Object.keys(FL).map(async (n) => [n, await presses(n)])));
       const iW = L.indexOf('-s 192.168.1.33:5555 shell input keyevent KEYCODE_WAKEUP'), iC = L.indexOf('-s 192.168.1.33:5555 shell am broadcast -a com.oculus.vrpowermanager.prox_close');
       ok(r.code === 0 && Object.keys(FL).every((n) => fpages[n].url() === WZ + '?xr=ok&t=1' && P[n] && P[n].length === 1 && P[n][0].what === 'b1' && P[n][0].trusted === true) &&
-        Object.keys(FL).every((n) => new RegExp('^\\[[\\d:]+\\] ' + n + ': in AR\\.$', 'm').test(r.out) && new RegExp('^\\[[\\d:]+\\] ' + n + ': pressed "START AR" \\(button, a real input event\\)\\.$', 'm').test(r.out) &&
+        Object.keys(FL).every((n) => new RegExp('^\\[[\\d:]+\\] ' + n + ': in AR \\(as the page\'s own record says; fleet shot ' + n + ' shows it for sure\\)\\.$', 'm').test(r.out) && new RegExp('^\\[[\\d:]+\\] ' + n + ': pressed "START AR" \\(button, a real input event\\)\\.$', 'm').test(r.out) &&
           new RegExp('\\| ' + n + ' \\| in place \\| 127\\.0\\.0\\.1:\\d+/wz/ "wwiznet stand-in" \\| yes \\| - \\|').test(r.out)) &&
         !L.some((l) => /am (start|force-stop)/.test(l)) && /q3a: opened \S+ in the tab it showed \(127\.0\.0\.1:\d+\/fl\/\)\./.test(r.out),
         'open <address> all --ar: every page navigated in place (no am start), START AR pressed with a real input event, the session seen by the hook, a row each, exit 0', r.out + '\n' + JSON.stringify(P) + '\n' + L.filter((l) => /am |input/.test(l)).join('\n'));
@@ -2423,7 +2423,7 @@ try {
         'no button saying AR: exit 4, nothing pressed, what to do', rn.out);
       ok(rd.code === 0 && pp.q3b.length === 1 && pp.q3b[0].what === 'b1' && /q3b: pressed "START AR" \(button, a real input event\)\. Also saw "Enter AR \(a link\)", "Learn about AR", "Enter VR" \(not pressed\)\./.test(rd.out) && fpages.q3b.url().startsWith(WZ),
         'a link saying Enter AR, a Learn about AR and an Enter VR button: none pressed, START AR pressed, the others said', rd.out + JSON.stringify(pp.q3b));
-      ok(rp.code === 0 && pp.q2a.length === 1 && pp.q2a[0].what === 'b2' && /q2a: pressed "Mixed reality view"/.test(rp.out) && /q2a: in AR\./.test(rp.out) &&
+      ok(rp.code === 0 && pp.q2a.length === 1 && pp.q2a[0].what === 'b2' && /q2a: pressed "Mixed reality view"/.test(rp.out) && /q2a: in AR \(as the page's own record says/.test(rp.out) &&
         ra.code === 4 && pp.q2b.length === 0 && /q2b: no button saying "Nothing here" on 127\.0\.0\.1:\d+\/wz\/ .*nothing pressed\. Also saw "START AR", "Mixed reality view" \(not pressed\)\./.test(ra.out),
         "--press names the button (Mixed reality view pressed, START AR not); --press words no button has: exit 4, nothing pressed", rp.out + ra.out + JSON.stringify(pp));
       ok(/Held from this computer: q3a \(no bench helper opens its page over it/.test(rn.out), 'a failed open after the page opened: the hold stands, and the note says so (EV review)', rn.out.slice(-400));
@@ -2664,7 +2664,7 @@ try {
     const has = (A, ...w) => A && w.every((x, i) => i % 2 || A.indexOf(x) >= 0 && (w[i + 1] === undefined || A[A.indexOf(x) + 1] === w[i + 1]));
     try {
       X.named();
-      const env = { SHIM_SCRCPY_MS: '2500' };
+      const env = { SHIM_SCRCPY_MS: '1500' };   // (each stand-in window gone before the next Mirror of the same headset: one a headset)
       let r = await fleet(['mirror', 'q3a', '--scrcpy', SCR], env).done, l = last();
       ok(r.code === 0 && l && has(l.args, '-s', '192.168.1.31:5555', '--window-title', 'q3a', '--crop', '2064:2208:0:0', '--angle', '22', '--max-fps', '24', '--max-size', '1024') && l.args.includes('--no-control') && l.args.includes('--no-audio') &&
         l.ADB === path.resolve(ADB) && /q3a: mirrored in a window of its own \(scrcpy 4\.0, the left eye, crop 2064:2208:0:0, turned 22 degrees; no sound, no control\)\. Close the window to stop\. It costs the headset some frame time/.test(r.out),
@@ -2687,20 +2687,28 @@ try {
         'the right eye 2064:2208:2064:0; a Quest 2 1832:1920:0:0 with no angle; both eyes: no crop', [rr.out, r2.out, rb.out].join('\n'));
       const n0 = fs.existsSync(SLOG) ? fs.readFileSync(SLOG, 'utf8').length : 0;
       const rm = await fleet(['mirror', 'q3a', '--scrcpy', path.join(RUN, 'no-such-scrcpy')]).done;
-      const ro = await fleet(['mirror', 'q3a', '--scrcpy', SCR], { SHIM_SCRCPY_VERSION: '3.3', SHIM_SCRCPY_MS: '2500' }).done;
+      const ro = await fleet(['mirror', 'q3a', '--scrcpy', SCR], { SHIM_SCRCPY_VERSION: '3.3', SHIM_SCRCPY_MS: '1500' }).done;
       const rf = await fleet(['mirror', 'q3a', '--scrcpy', SCR], { SHIM_SCRCPY_FAIL: 'Could not find any ADB device' }).done;
       const ru = await fleet(['mirror', 'q9z', '--scrcpy', SCR]).done, rt = await fleet(['mirror', 'q3a', 'q3b', '--scrcpy', SCR]).done;
       ok(rm.code === 1 && /scrcpy is not installed\. macOS: brew install scrcpy\. Windows: winget install --exact Genymobile\.scrcpy/.test(rm.out) && ro.code === 0 && /older than 4\.0, which fixed mirroring a Quest/.test(ro.out) &&
         rf.code === 4 && /scrcpy ended at once: ERROR: Could not find any ADB device/.test(rf.out) && ru.code === 1 && /Not a named headset: q9z/.test(ru.out) && rt.code === 1 && /\(one headset\)/.test(rt.out) &&
         fs.readFileSync(SLOG, 'utf8').slice(n0).trim().split('\n').length === 2,
         'scrcpy missing: the install lines (exit 1); version 3.3: the warning; one that ends at once: its words (exit 4); an unknown name or two names: refused', [rm.out, ro.out, rf.out, ru.out, rt.out].join('\n'));
-      await new Promise((res) => setTimeout(res, 2600));   // (the stand-in windows end by themselves)
+      // (EV look, owners-day ow-12 and console-lockdown sec-10) a second Mirror of a headset whose window is open: said, not
+      // started; the log beside adb.json, this user's alone
+      const m1 = await fleet(['mirror', 'q3b', '--scrcpy', SCR], { SHIM_SCRCPY_MS: '6000' }).done;
+      const m2 = await fleet(['mirror', 'q3b', '--scrcpy', SCR], { SHIM_SCRCPY_MS: '6000' }).done;
+      const mdir = path.join(path.dirname(CFG), 'mirror'), mst = fs.statSync(path.join(mdir, 'q3b.log'));
+      ok(m1.code === 0 && m2.code === 4 && /q3b: already mirrored in a window of its own since \d\d:\d\d \(scrcpy, pid \d+\): close that window first/.test(m2.out) && new RegExp(mdir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(m1.out) &&
+        (process.platform === 'win32' || ((mst.mode & 0o777) === 0o600 && (fs.statSync(mdir).mode & 0o777) === 0o700)),
+        'a second Mirror while its window is open: said, nothing started (exit 4); the log beside adb.json, 0600 in a 0700 folder', m1.out.slice(-300) + '\n' + m2.out);
+      await new Promise((res) => setTimeout(res, 6200));   // (the stand-in windows end by themselves)
     } finally { await X.close(); }
   }
 
   // (the console: started, its address read from its first line; raw requests with any Host, Origin or type)
-  const consoleStart = async (fleet, args = []) => {
-    const c = fleet(['console', '--every', '2', '--scrcpy', path.join(path.dirname(SHIM), 'scrcpy.mjs')].concat(args), { SHIM_SCRCPY_MS: '1500' }, 400000);
+  const consoleStart = async (fleet, args = [], input = null) => {
+    const c = fleet(['console', '--every', '2', '--scrcpy', path.join(path.dirname(SHIM), 'scrcpy.mjs')].concat(args), { SHIM_SCRCPY_MS: '1500' }, 400000, input);
     for (let i = 0; i < 100 && !/Console: (http:\/\/127\.0\.0\.1:(\d+))\/c\/([0-9a-f]{48})\//.test(c.so) && c.code == null; i++) await sleep(200);
     const m = /Console: (http:\/\/127\.0\.0\.1:(\d+))\/c\/([0-9a-f]{48})\//.exec(c.so);
     return Object.assign(c, m ? { base: m[1], port: +m[2], token: m[3], addr: m[1] + '/c/' + m[3] + '/' } : {});
@@ -2724,19 +2732,33 @@ try {
       fs.writeFileSync(CONSOLE_LOCK, ''); fs.utimesSync(CONSOLE_LOCK, new Date(Date.now() - 30000), new Date(Date.now() - 30000));
       dummy = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)', 'adb.mjs', 'watch', '--name', 'q3z'], { stdio: 'ignore' });
       await sleep(300);
-      c = await consoleStart(fleet);
+      c = await consoleStart(fleet, [], []);
       const port = c.port, H0 = { Host: '127.0.0.1:' + port };
-      ok(c.port > 0 && /this computer only; the address lets whoever has it act on every headset: keep it to yourself/.test(c.out) && JSON.parse(fs.readFileSync(CONSOLE_LOCK, 'utf8')).port === port &&
+      ok(c.port > 0 && /this computer only; whoever opens it acts on every headset: it opens the console for 30 s after its first use, and Enter here prints a new one/.test(c.out) && JSON.parse(fs.readFileSync(CONSOLE_LOCK, 'utf8')).port === port &&
         !fs.readFileSync(CONSOLE_LOCK, 'utf8').includes(c.token), 'console --port 0: a free port on 127.0.0.1, the address printed once, the lock beside adb.json (its port, never the token)', c.out);
       // the token traded for a cookie; without either, or another Host, nothing
       const t0 = await raw(port, 'GET', '/c/' + c.token + '/', H0);
       const ck = String((t0.h['set-cookie'] || [])[0] || '').split(';')[0], HC = Object.assign({ Cookie: ck }, H0);
-      const [n1, n2, n3, n4, h1, g1] = await Promise.all([raw(port, 'GET', '/c/', H0), raw(port, 'GET', '/c/' + 'a'.repeat(48) + '/', H0), raw(port, 'GET', '/', H0), raw(port, 'GET', '/c/api/state', H0),
-        raw(port, 'GET', '/c/', { Host: 'evil.example', Cookie: ck }), raw(port, 'GET', '/c/', HC)]);
-      ok(t0.status === 303 && t0.h.location === '/c/' && /HttpOnly/.test(t0.h['set-cookie'][0]) && /SameSite=Strict/.test(t0.h['set-cookie'][0]) && [n1, n2, n3, n4].every((r) => r.status === 404 && r.body === '') &&
+      // (EV look, console-lockdown sec-7, owners-day ow-9: the cookie named for this port, kept 12 hours; another of its name
+      // beside it, or one for another port, does not lock the page out)
+      const [n1, n2, n3, n4, h1, g1, g2, g3] = await Promise.all([raw(port, 'GET', '/c/', H0), raw(port, 'GET', '/c/' + 'a'.repeat(48) + '/', H0), raw(port, 'GET', '/', H0), raw(port, 'GET', '/c/api/state', H0),
+        raw(port, 'GET', '/c/', { Host: 'evil.example', Cookie: ck }), raw(port, 'GET', '/c/', HC), raw(port, 'GET', '/c/api/state', Object.assign({}, H0, { Cookie: 'fleetc-' + port + '=' + 'b'.repeat(64) + '; ' + ck })),
+        raw(port, 'GET', '/c/api/state', Object.assign({}, H0, { Cookie: ck.replace('fleetc-' + port, 'fleetc-' + (port + 1)) }))]);
+      const HINT_RE = /This is the headsets' console on this computer \(fleet console\)\. Open the address its terminal printed; an address works once, for 30 s\. For a new one press Enter in the terminal/;
+      ok(t0.status === 303 && t0.h.location === '/c/' && ck.startsWith('fleetc-' + port + '=') && /HttpOnly/.test(t0.h['set-cookie'][0]) && /SameSite=Strict/.test(t0.h['set-cookie'][0]) && /Max-Age=43200/.test(t0.h['set-cookie'][0]) &&
+        [n1, n2, n3].every((r) => r.status === 404 && HINT_RE.test(r.body) && !r.body.includes(c.token)) && n4.status === 404 && n4.body === '' &&
         h1.status === 421 && g1.status === 200 && /<title>Headsets at the event<\/title>/.test(g1.body) && g1.h['cache-control'] === 'no-store' && /frame-ancestors 'none'/.test(g1.h['content-security-policy']) &&
-        g1.h['x-frame-options'] === 'DENY' && g1.h['x-content-type-options'] === 'nosniff' && g1.h['referrer-policy'] === 'no-referrer',
-        'the token traded for an HttpOnly SameSite=Strict cookie and a redirect to /c/; 404 without it or with a wrong one; 421 for Host evil.example; the page with no-store, the CSP, DENY', [t0, n1, h1, g1].map((r) => r.status + ' ' + JSON.stringify(r.h)).join('\n'));
+        g1.h['x-frame-options'] === 'DENY' && g1.h['x-content-type-options'] === 'nosniff' && g1.h['referrer-policy'] === 'no-referrer' && g1.h['cross-origin-resource-policy'] === 'same-origin' && g2.status === 200 && g3.status === 404,
+        'the token traded for a cookie named for this port (HttpOnly, SameSite=Strict, 12 hours) and a redirect to /c/; 404 without it or with a wrong one, a page asking for the address (never the token), the API bare; 421 for Host evil.example; the page with no-store, the CSP, DENY, CORP; a stray cookie of the name beside it no harm, one for another port nothing',
+        [t0, n1, n4, h1, g1, g2, g3].map((r) => r.status + ' ' + JSON.stringify(r.h) + ' ' + r.body.slice(0, 120)).join('\n'));
+      // (sec-6: the token trades again within 30 s (a second tab); Enter in the terminal: a new address, the old one spent at once)
+      const t1 = await raw(port, 'GET', '/c/' + c.token + '/', H0);
+      c.ch.stdin.write('\n');
+      let nt = null;
+      for (let i = 0; i < 50 && !nt; i++) { const mm = /Console, a new address: http:\/\/127\.0\.0\.1:\d+\/c\/([0-9a-f]{48})\/ \(the one before no longer opens it\)\./.exec(c.so); if (mm) nt = mm[1]; else await sleep(100); }
+      const [t2, t3, t4] = await Promise.all([raw(port, 'GET', '/c/' + c.token + '/', H0), raw(port, 'GET', '/c/' + nt + '/', H0), raw(port, 'GET', '/c/api/state', HC)]);
+      ok(t1.status === 303 && nt && nt !== c.token && t2.status === 404 && HINT_RE.test(t2.body) && t3.status === 303 && t4.status === 200,
+        'the printed address trades again within its 30 s; Enter in the terminal prints a new one, the old one opens nothing at once, a page already open keeps working (console-lockdown sec-6)', [t1, t2, t3, t4].map((r) => r.status).join() + '\n' + c.so.slice(-300));
       // posts only from its own page, as JSON, confirmed
       const J = { 'Content-Type': 'application/json' }, own = 'http://127.0.0.1:' + port, body = JSON.stringify({ sure: true, names: ['q3a'], what: 'shot' });
       const [p1, p2, p3, p4, p5, p6] = await Promise.all([raw(port, 'POST', '/c/api/act', Object.assign({}, HC, J), body), raw(port, 'POST', '/c/api/act', Object.assign({ Origin: 'http://evil.example' }, HC, J), body),
@@ -2747,6 +2769,13 @@ try {
       ok(p1.status === 403 && p2.status === 403 && p3.status === 415 && p4.status === 400 && p5.status === 403 && p6.status === 404 && [b1, b2, b3, b4].every((r) => r.status === 400) &&
         /each a named one \(q2a, q2b, q3a, q3b\)/.test(b1.body) && /must be http or https/.test(b2.body) && /Not an action/.test(b3.body) && /one headset at a time/.test(b4.body),
         'a post without Origin or from another, as text/plain, cross-site, without its cookie, or without sure: refused (403, 415, 400, 404); an unknown name, a javascript: address, an unknown action, mirror of two: 400', [p1, p2, p3, p4, p5, p6, b1, b2, b3, b4].map((r) => r.status + ' ' + r.body).join('\n'));
+      // (EV look, console-lockdown sec-5: names and actions an object has by inheritance are neither; owners-day ow-8: no cap but
+      // the fleet's size)
+      const [i1, i2, i3, i4] = await Promise.all([P({ names: ['constructor'], what: 'shot' }), P({ names: ['__proto__'], what: 'shot' }), P({ names: ['q3a'], what: 'constructor' }), P({ names: ['q3a'], what: 'toString' })]);
+      const [i5] = await Promise.all([P({ names: ['q2a', 'q2b', 'q3a', 'q3b', 'q9a'], what: 'shot' })]);
+      const Si = JSON.parse((await raw(port, 'GET', '/c/api/state', HC)).body);
+      ok([i1, i2, i3, i4, i5].every((r) => r.status === 400) && /each a named one/.test(i1.body) && /Not an action/.test(i3.body) && /More names \(5\) than named headsets \(4\)/.test(i5.body) && !Si.rows.some((r) => /constructor|proto/.test(r.name)),
+        'names constructor and __proto__, actions constructor and toString: refused, no row made for them; five names with four named: said as such (sec-5, ow-8)', [i1, i2, i3, i4, i5].map((r) => r.status + ' ' + r.body).join('\n'));
       // what it reads: four rows, battery, page and AR (this app's page in AR by its own word)
       let S = null;
       for (let i = 0; i < 60; i++) { S = JSON.parse((await raw(port, 'GET', '/c/api/state', HC)).body); if (S.rows.length === 4 && S.rows.every((r) => r.battery && r.page) && S.rows.find((r) => r.name === 'q3a').xr) break; await sleep(500); }
@@ -2785,9 +2814,14 @@ try {
       const before = fs.readFileSync(CFG, 'utf8');
       const ps = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: 'wwiznet', url: WZ + '?xr=ok' }));
       const pb = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: 'This app: test site', url: WZ }));
+      // (EV look, console-lockdown sec-8: a built-in's name with a space before it, and a name with a right-to-left override: refused)
+      const pb2 = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: ' This app: event site ', url: WZ }));
+      const pb3 = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: 'ab\u202ecd', url: WZ }));
+      const pb4 = await raw(port, 'POST', '/c/api/presets', Object.assign({ Origin: own }, HC, J), JSON.stringify({ sure: true, name: '  spaced  ', url: WZ }));
       const cj = JSON.parse(fs.readFileSync(CONSOLE_JSON, 'utf8'));
-      ok(ps.status === 200 && JSON.parse(ps.body).presets.some((p) => p.name === 'wwiznet') && cj.presets.length === 1 && cj.presets[0].url === WZ + '?xr=ok' && fs.readFileSync(CFG, 'utf8') === before && pb.status === 400,
-        'a preset saved in console.json (adb.json untouched); a built-in name refused', ps.body + '\n' + pb.body);
+      ok(ps.status === 200 && JSON.parse(ps.body).presets.some((p) => p.name === 'wwiznet') && cj.presets.length === 2 && cj.presets[0].url === WZ + '?xr=ok' && cj.presets[1].name === 'spaced' && fs.readFileSync(CFG, 'utf8') === before && pb.status === 400 &&
+        pb2.status === 400 && /built-in preset/.test(pb2.body) && pb3.status === 400 && /no control or direction marks/.test(pb3.body) && pb4.status === 200,
+        'a preset saved in console.json (adb.json untouched), its name trimmed; a built-in name refused, with spaces round it too; a right-to-left override refused (sec-8)', [ps, pb, pb2, pb3, pb4].map((r) => r.status + ' ' + r.body.slice(0, 160)).join('\n'));
       // one console per computer
       const c2 = await fleet(['console', '--every', '2']).done;
       ok(c2.code === 1 && new RegExp('A console already runs on port ' + port + ' \\(pid \\d+, since \\d\\d:\\d\\d\\): use its window, or stop it with Ctrl\\+C there\\.').test(c2.out) && JSON.parse(fs.readFileSync(CONSOLE_LOCK, 'utf8')).port === port,
@@ -2833,7 +2867,7 @@ try {
       await pg.click('#rows tr[data-name="q3a"] button[data-act="open"]');
       await pg.click('#askYes');
       let seenAr = false;
-      for (let i = 0; i < 80 && !seenAr; i++) { await sleep(500); seenAr = fpages.q3a.url().startsWith(WZ) && /\| AR \|/.test(await rowText('q3a')) && !/runs:/.test(await rowText('q3a')); }
+      for (let i = 0; i < 80 && !seenAr; i++) { await sleep(500); seenAr = fpages.q3a.url().startsWith(WZ) && /\| AR(as the page says: Screenshot to be sure)? \|/.test(await rowText('q3a')) && !/runs:/.test(await rowText('q3a')); }
       const pr = await fpages.q3a.evaluate(() => window.__presses || null).catch(() => null), h = (readCfg().held || {})['name:q3a'];
       ok(cancelled && /Open http:\/\/127\.0\.0\.1:\d+\/wz\/\?xr=ok on q3a, in AR\? Whoever wears it loses what they see now\./.test(askT) && seenAr && pr && pr.length >= 1 && pr[0].trusted &&
         ['q3b', 'q2a', 'q2b'].every((n) => fpages[n].url() === url0[n]) && h && h.by === 'laptop',
@@ -2862,9 +2896,9 @@ try {
       const askE = await pg.textContent('#askText');
       await pg.click('#askYes');
       let inAr = false;
-      for (let i = 0; i < 80 && !inAr; i++) { await sleep(500); inAr = /\| AR \|/.test(await rowText('q3b')) && !/runs:/.test(await rowText('q3b')); }
+      for (let i = 0; i < 80 && !inAr; i++) { await sleep(500); inAr = /\| ARas the page says: Screenshot to be sure \|/.test(await rowText('q3b')) && !/runs:/.test(await rowText('q3b')); }
       const pb = await fpages.q3b.evaluate(() => window.__presses || null).catch(() => null);
-      ok(/Press the AR button on the page q3b shows now\?/.test(askE) && inAr && pb && pb.length === 1 && fpages.q3b.url().includes('btn=View'), 'Enter AR from the bar: the page left as it is, its button pressed, the row says AR', askE + '\n' + (await rowText('q3b')));
+      ok(/Press the AR button on the page q3b shows now\?/.test(askE) && inAr && pb && pb.length === 1 && fpages.q3b.url().includes('btn=View'), 'Enter AR from the bar: the page left as it is, its button pressed, the row says AR, as another site\'s own claim (console-lockdown sec-11)', askE + '\n' + (await rowText('q3b')));
       // Mirror: the stand-in scrcpy's arguments and the ADB it was given
       await pg.click('#rows tr[data-name="q3a"] button[data-act="mirror"]');
       await pg.click('#askYes');

@@ -1255,7 +1255,8 @@ export async function openOn(it, o) {
           return fail('in VR, not AR: this button starts VR. Name the AR one with --press \'<text>\', or look: fleet shot ' + n + '.');
         }
         if (s.vis === 'hidden') { row.hidden = true; step('in AR, but hidden: the headset thinks nobody wears it (the proximity override is not held: fleet prox on ' + n + ').'); return row; }
-        step('in AR.');
+        // (EV look, console-lockdown sec-11: another site's session is read from a record the page itself could write: said so)
+        step('in AR (as the page\'s own record says; fleet shot ' + n + ' shows it for sure).');
         return row;
       }
       if (s.state === 'refused') {
@@ -1739,16 +1740,27 @@ export async function mirrorOn(it, { eye = 'left', angle = null, scrcpy = 'scrcp
   const c = mirrorCrop(model, ws.ok ? ws.out : '', eye, angle);
   const args = ['-s', it.d.serial, '--window-title', it.name].concat(c.crop ? ['--crop', c.crop] : [], c.angle ? ['--angle', String(c.angle)] : [],
     ['--no-audio', '--no-control', '--max-fps', '24', '--video-bit-rate', '8M', '--max-size', '1024', '--video-buffer', '200']);
-  const dir = path.join(os.tmpdir(), 'airportnetworks-fleet');
-  fs.mkdirSync(dir, { recursive: true });
-  const log = path.join(dir, 'mirror-' + it.name + '.log');
-  const fd = fs.openSync(log, 'w');
+  // (EV look, console-lockdown sec-10: scrcpy's words beside adb.json, in a folder of this user's alone (0700), the file 0600 and
+  // never through a link; owners-day ow-12: one window a headset, its pid kept beside it, a second Mirror said, not started)
+  const dir = path.join(path.dirname(configFile()), 'mirror');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  try { fs.chmodSync(dir, 0o700); } catch {}
+  const log = path.join(dir, it.name + '.log'), pidf = path.join(dir, it.name + '.pid');
+  let was = null;
+  try { was = JSON.parse(fs.readFileSync(pidf, 'utf8')); } catch {}
+  if (was && Number.isInteger(was.pid) && was.pid > 0 && Date.now() - (+was.at || 0) < 24 * 3600e3 && (() => { try { process.kill(was.pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } })()) {
+    return { why: 'already mirrored in a window of its own since ' + new Date(was.at).toTimeString().slice(0, 5) + ' (scrcpy, pid ' + was.pid + '): close that window first (a second would only take more of the headset\'s frame time).', code: 4 };
+  }
+  let fd;
+  try { fd = fs.openSync(log, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW || 0), 0o600); }
+  catch (e) { return { why: 'its log ' + log + ' could not be written (' + (e.code || e.message) + ').', code: 1 }; }
   const adb = /[\\/]/.test(F.adb) ? path.resolve(F.adb) : F.adb;
   const [cmd, pre] = scrcpyCmd(scrcpy);
   let ch;
   try { ch = spawn(cmd, pre.concat(args), { detached: true, stdio: ['ignore', fd, fd], env: Object.assign({}, process.env, { ADB: adb }), windowsHide: false }); }
   catch (e) { fs.closeSync(fd); return { why: 'scrcpy did not start: ' + e.message, code: 1 }; }
   fs.closeSync(fd);
+  if (ch.pid) { try { fs.writeFileSync(pidf, JSON.stringify({ pid: ch.pid, at: Date.now() }), { mode: 0o600 }); } catch {} }
   // (a scrcpy that ends within 2 s did not mirror: its own words said)
   const early = await new Promise((res) => { const t = setTimeout(() => res(null), 2000); ch.once('exit', (code) => { clearTimeout(t); res({ code }); }); ch.once('error', (e) => { clearTimeout(t); res({ code: -1, err: e.message }); }); });
   ch.unref();

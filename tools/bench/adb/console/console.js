@@ -182,8 +182,8 @@
       if (gone) put(c.page, 'NOT REACHED', r.why || '', 'bad');
       else put(c.page, r.page ? r.page.short : r.pageWhy || '', r.page ? [r.page.title, r.page.tabs > 1 ? r.page.tabs + ' tabs' : ''].filter(Boolean).join(' · ') : '');
       // (AR: green only when seen and shown; hidden or asleep in amber; '?' is none seen, watched since the console hooked it)
-      const arSub = r.xr === '?' ? 'watched since ' + since(r.xrSince || S.now) + ': a session started before then would not show' : r.xr === 'ar' && r.xrHidden ? 'hidden: it thinks nobody wears it' : r.xr === 'ar' && r.awake === 'asleep' ? 'but asleep' : '';
-      put(c.xr, r.xr === 'ar' ? 'AR' : r.xr === 'vr' ? 'VR' : r.page ? 'none' : '', arSub, r.xr === 'ar' ? (arSub ? 'warn' : 'good') : r.xr === 'vr' ? 'warn' : '');
+      const arSub = r.xr === '?' ? 'watched since ' + since(r.xrSince || S.now) + ': a session started before then would not show' : r.xr === 'ar' && r.xrHidden ? 'hidden: it thinks nobody wears it' : r.xr === 'ar' && r.awake === 'asleep' ? 'but asleep' : r.xrClaim ? 'as the page says: Screenshot to be sure' : '';
+      put(c.xr, r.xr === 'ar' ? 'AR' : r.xr === 'vr' ? 'VR' : r.page ? 'none' : '', arSub, r.xr === 'ar' ? (arSub && !r.xrClaim ? 'warn' : 'good') : r.xr === 'vr' ? 'warn' : '');
       put(c.room, r.room, r.lined ? 'lined up: ' + r.lined : '');
       put(c.heat, r.heat, '', r.hot ? 'warn' : '');
       const old = r.held && S.now - r.held.at > 12 * 3600e3;

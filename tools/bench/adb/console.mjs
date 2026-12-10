@@ -5,9 +5,12 @@
 // thing the same way, and the hold from this computer (SPEC 42.2) is written as fleet open writes it.
 //
 // Who may use it: this computer alone (127.0.0.1), with the address printed at the start. The address carries a random token,
-// traded at the first request for a cookie (HttpOnly, SameSite=Strict) and a redirect to /c/, so the token leaves the address
-// bar; Host must be this server's (against DNS rebinding), a post must come from its own page (Origin, Sec-Fetch-Site) as JSON
-// (another site's form cannot send it). `sure: true` in each post is only the page's confirmation, not a lock.
+// traded at the first request for a cookie (HttpOnly, SameSite=Strict, named for this port, kept 12 hours) and a redirect to
+// /c/, so the token leaves the address bar; the token trades for 30 s after its first use and is spent then (EV look,
+// console-lockdown sec-6: a copy in the scrollback, a recording or the browser's history opens nothing later), and Enter in the
+// console's terminal prints a new one. Host must be this server's (against DNS rebinding), a post must come from its own page
+// (Origin, Sec-Fetch-Site) as JSON (another site's form cannot send it). `sure: true` in each post is only the page's
+// confirmation, not a lock.
 // What it reads, every --every seconds (10 by default, light: visitors wear the headsets, and a dumpsys can hitch a frame, SPEC
 // 39.3): over DevTools the tabs' addresses and titles (/json/list), the AR hook's record on the tab shown (EXPR_XRSEEN; the hook
 // set on each new document through one DevTools connection kept open, Page.addScriptToEvaluateOnNewDocument), this app's line-up
@@ -22,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
-  holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack } from './fleet.mjs';
+  holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean } from './fleet.mjs';
 import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
@@ -36,12 +39,14 @@ const FILES = {
   'fonts/B612-Bold.woff2': [path.join(ROOT, 'fonts', 'B612-Bold.woff2'), 'font/woff2'],
   'icons/favicon-32.png': [path.join(ROOT, 'icons', 'favicon-32.png'), 'image/png'],
 };
-export const HEAD = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
+export const HEAD = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
 const BUILT_IN = [{ name: 'This app: event site', url: 'https://stories.lbi-netmed.com/' }, { name: 'This app: test site', url: 'https://stories.lab.lbi-netmed.com/' }];
 const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page' };
 const TOKEN_ENV = process.env.NOTES_TOKEN || '';
-const scrub = (s) => { s = String(s); return TOKEN_ENV && TOKEN_ENV.length >= 4 ? s.split(TOKEN_ENV).join('***') : s; };
+// (EV look, console-lockdown sec-2: a page's title, a button's words or a dialog's text reach the terminal with no control
+// character in them, fleet's clean: no escape sequence of a page's can write the clipboard or rewrite earlier lines)
+const scrub = (s) => { s = clean(s); return TOKEN_ENV && TOKEN_ENV.length >= 4 ? s.split(TOKEN_ENV).join('***') : s; };
 const stamp = () => new Date().toTimeString().slice(0, 8);
 const say = (m) => console.log(scrub('[' + stamp() + '] ' + m)), warn = (m) => console.error(scrub('[' + stamp() + '] ' + m));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -106,13 +111,17 @@ function cWrite(o) {
   fs.writeFileSync(t, JSON.stringify(o, null, 2) + '\n', { mode: 0o600 });
   fs.renameSync(t, f);
 }
-const presetWhy = (n) => (typeof n !== 'string' || !n.trim() || n.length > 40 || /[\x00-\x1f\x7f<>]/.test(n) ? "a preset's name is 1 to 40 characters" : '');
+// (EV look, console-lockdown sec-8: a name is judged trimmed, as it is saved; no control or format character, such as a
+// right-to-left override, so a preset never looks like another; a built-in's name, trimmed or not, is the built-in's)
+const presetWhy = (n) => (typeof n !== 'string' || !n.trim() || n.trim().length > 40 || /[<>\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(n.trim()) ? "a preset's name is 1 to 40 characters, no control or direction marks, no < or >" : '');
+const builtInName = (n) => BUILT_IN.some((p) => p.name.toLowerCase() === String(n).trim().toLowerCase()) || String(n).trim().toLowerCase() === ('This app: ' + shortUrl(F.site)).toLowerCase();
 function presetsAll() {
   const own = BUILT_IN.slice();
   if (!own.some((p) => p.url === F.site)) own.push({ name: 'This app: ' + shortUrl(F.site), url: F.site });
-  return own.map((p) => Object.assign({ builtIn: true }, p)).concat(cRead().presets);
+  return own.map((p) => Object.assign({ builtIn: true }, p)).concat(cRead().presets.filter((p) => !presetWhy(p.name) && !builtInName(p.name)));
 }
 function presetSave(name, url) {
+  name = name.trim();
   const c = cRead(), i = c.presets.findIndex((p) => p.name === name);
   if (url == null) { if (i >= 0) c.presets.splice(i, 1); } else if (i >= 0) c.presets[i].url = url; else c.presets.push({ name, url });
   cWrite(c);
@@ -209,6 +218,8 @@ function rowOf(h, fl, holds) {
     battery: on && h.bat && h.bat.level != null ? { level: h.bat.level, charging: !!h.bat.charging, at: h.bat.at } : null, awake: on ? h.awake : '',
     front: !f ? '' : !f.front ? 'the shell' : f.front === 'com.oculus.browser' ? 'Quest Browser' : f.front,
     page: on ? h.page : null, pageWhy: on ? h.pageWhy : '', xr: on && h.page ? h.xr : '', xrHidden: on && h.page && h.xr === 'ar' ? h.xrHidden : false, xrSince: on && h.page && h.xr === '?' && h.late ? h.late : 0,
+    // (EV look, console-lockdown sec-11: AR on another site is read from a record the page itself can write: shown as its claim)
+    xrClaim: on && !!h.page && !x && (h.xr === 'ar' || h.xr === 'vr'),
     room: x && x.code ? w.room : '', lined: x && x.code ? w.lined : '', bench: x && x.bench ? x.bench : '',
     heat: top != null ? Math.round(top) + ' C' + (c.heat.status != null ? ', thermal ' + c.heat.status : '') : '', hot: heatHot(c.heat),
     held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WHAT[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
@@ -297,9 +308,13 @@ async function doOne(h, b, e) {
 export function actStart(b, by) {
   let fl;
   try { fl = fleetCfg(); } catch (e) { return [400, { error: e.message }]; }
+  // (EV look, console-lockdown sec-5: a name and an action are looked up as the object's own, so constructor or __proto__ are
+  // neither; owners-day ow-8: as many names as there are named headsets, no other cap)
   const names = Array.isArray(b.names) ? [...new Set(b.names.map((x) => String(x).toLowerCase()))] : [];
-  if (!names.length || names.length > 20 || names.some((n) => !fl[n])) return [400, { error: 'Name one headset or more, each a named one (' + Object.keys(fl).sort().join(', ') + ').' }];
-  if (!WHAT[b.what]) return [400, { error: 'Not an action: ' + String(b.what).slice(0, 20) + '.' }];
+  const all = Object.keys(fl).sort();
+  if (names.length > all.length) return [400, { error: 'More names (' + names.length + ') than named headsets (' + all.length + ').' }];
+  if (!names.length || names.some((n) => !Object.hasOwn(fl, n))) return [400, { error: 'Name one headset or more, each a named one (' + all.join(', ') + ').' }];
+  if (typeof b.what !== 'string' || !Object.hasOwn(WHAT, b.what)) return [400, { error: 'Not an action: ' + clean(String(b.what)).slice(0, 20) + '.' }];
   if (b.what === 'mirror' && names.length > 1) return [400, { error: 'Mirror takes one headset at a time.' }];
   try {
     if (b.what === 'open') { if (typeof b.url !== 'string') throw new Fail('Give an address.'); checkUrl(b.url); }
@@ -333,13 +348,21 @@ export async function runConsole() {
   for (const p of F.presets) {
     const w = presetWhy(p.name);
     if (w) throw new Fail('--preset: ' + w + '.');
+    if (builtInName(p.name)) throw new Fail('--preset: ' + JSON.stringify(p.name) + ' is a built-in preset\'s name.');
     checkUrl(p.url, '--preset ' + p.name + "'s address");
   }
   const fl = fleetCfg();
   if (!Object.keys(fl).length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet setup (on the cable), or fleet add <name>.', 3);
-  const TOKEN = crypto.randomBytes(24).toString('hex'), KEY = crypto.randomBytes(32).toString('hex');
+  // (EV look, console-lockdown sec-6: the printed token trades for the cookie for 30 s after its first use, then it is spent;
+  // Enter in this terminal prints a new one. The cookie stays the same, so a page already open goes on working)
+  const tok = { t: crypto.randomBytes(24).toString('hex'), used: 0 }, KEY = crypto.randomBytes(32).toString('hex');
   const same = (a, b) => typeof a === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-  const cookieOf = (req) => { const m = /(?:^|;\s*)fleetc=([0-9a-f]{64})(?:;|$)/.exec(String(req.headers.cookie || '')); return m ? m[1] : ''; };
+  // (sec-7 and owners-day ow-9: named for this port, so a server on another port of this computer neither gets nor replaces it,
+  // kept 12 hours, so a browser that restarts keeps it; any cookie of that name that matches counts, so a stray one does not lock
+  // the page out)
+  const CNAME = () => 'fleetc-' + srv.address().port;
+  const cookieOf = (req) => { const re = new RegExp('(?:^|;\\s*)' + CNAME() + '=([0-9a-f]{64})(?=;|$)', 'g'), c = String(req.headers.cookie || ''); let m; while ((m = re.exec(c))) if (same(m[1], KEY)) return true; return false; };
+  const HINT = 'This is the headsets\' console on this computer (fleet console). Open the address its terminal printed; an address works once, for 30 s. For a new one press Enter in the terminal where the console runs.\n';
   const srv = http.createServer((req, res) => {
     const port = srv.address().port, host = String(req.headers.host || '');
     const send = (code, body = '', type = 'text/plain; charset=utf-8', extra = {}) => { res.writeHead(code, Object.assign({}, HEAD, { 'Content-Type': type }, extra)); res.end(body); };
@@ -348,10 +371,11 @@ export async function runConsole() {
     const u = String(req.url || '').split('?')[0];
     const t = /^\/c\/([0-9a-f]{48})\/$/.exec(u);
     if (t && req.method === 'GET') {
-      if (!same(t[1], TOKEN)) return send(404);
-      return send(303, '', 'text/plain; charset=utf-8', { Location: '/c/', 'Set-Cookie': 'fleetc=' + KEY + '; HttpOnly; SameSite=Strict; Path=/c/' });
+      if (!same(t[1], tok.t) || (tok.used && Date.now() - tok.used > 30000)) return send(404, HINT);
+      if (!tok.used) tok.used = Date.now();
+      return send(303, '', 'text/plain; charset=utf-8', { Location: '/c/', 'Set-Cookie': CNAME() + '=' + KEY + '; HttpOnly; SameSite=Strict; Path=/c/; Max-Age=43200' });
     }
-    if (!u.startsWith('/c/') || !same(cookieOf(req), KEY)) return send(404);
+    if (!u.startsWith('/c/') || !cookieOf(req)) return send(404, req.method === 'GET' && (u === '/' || u === '/c/' || u === '/c') ? HINT : '');
     const sub = u.slice(3);
     if (req.method === 'GET') {
       if (FILES[sub]) { let b; try { b = fs.readFileSync(FILES[sub][0]); } catch { return send(404); } return send(200, b, FILES[sub][1]); }
@@ -378,10 +402,11 @@ export async function runConsole() {
       if (sub === 'api/presets') {
         const w = presetWhy(b.name);
         if (w) return json(400, { error: w[0].toUpperCase() + w.slice(1) + '.' });
-        if (BUILT_IN.some((p) => p.name === b.name)) return json(400, { error: 'That name is a built-in preset.' });
+        if (builtInName(b.name)) return json(400, { error: 'That name is a built-in preset.' });
         if (b.url !== null) { try { checkUrl(b.url); } catch (e) { return json(400, { error: e.message }); } }
-        presetSave(b.name.trim(), b.url);
-        say('Preset ' + (b.url === null ? 'removed: ' + b.name : 'saved: ' + b.name + ' (' + shortUrl(b.url) + ')') + '.');
+        const nm = b.name.trim();
+        presetSave(nm, b.url);
+        say('Preset ' + (b.url === null ? 'removed: ' + nm : 'saved: ' + nm + ' (' + shortUrl(b.url) + ')') + '.');
         return json(200, { presets: presetsAll() });
       }
       if (sub === 'api/pause') { paused = !!b.paused; say(paused ? 'Reading paused from the page.' : 'Reading again.'); return json(200, { paused }); }
@@ -389,7 +414,15 @@ export async function runConsole() {
       return json(404, { error: 'no such endpoint' });
     });
   });
-  await new Promise((res, rej) => { srv.once('error', rej); srv.listen(F.port, '127.0.0.1', res); });
+  // (owners-day ow-9: a port taken by a console of ours says so, as the lock would; by another program, that)
+  try { await new Promise((res, rej) => { srv.once('error', rej); srv.listen(F.port, '127.0.0.1', res); }); }
+  catch (e) {
+    if (e.code !== 'EADDRINUSE') throw e;
+    let o = null;
+    try { o = JSON.parse(fs.readFileSync(LOCK(), 'utf8')); } catch {}
+    if (o && o.port === F.port && alive(o.pid)) throw new Fail('A console already runs on port ' + o.port + ' (pid ' + o.pid + (o.at ? ', since ' + new Date(o.at).toTimeString().slice(0, 5) : '') + '): use its window, or stop it with Ctrl+C there.');
+    throw new Fail('Port ' + F.port + ' is taken by another program on this computer: start the console with another --port, or without --port (a free one is taken).');
+  }
   const port = srv.address().port;
   try { await lockTake(port); } catch (e) { srv.close(); throw e; }
   process.on('exit', lockDrop);
@@ -404,7 +437,14 @@ export async function runConsole() {
     process.exit(130);
   });
   for (const p of F.presets) presetSave(p.name, p.url);
-  console.log('Console: http://127.0.0.1:' + port + '/c/' + TOKEN + '/ (this computer only; the address lets whoever has it act on every headset: keep it to yourself). Ctrl+C stops it.');
+  const addr = () => 'http://127.0.0.1:' + port + '/c/' + tok.t + '/';
+  console.log('Console: ' + addr() + ' (this computer only; whoever opens it acts on every headset: it opens the console for 30 s after its first use, and Enter here prints a new one). Ctrl+C stops it.');
+  // (sec-6: Enter, a line on stdin, makes a new address; the one before is spent at once. stdin closed: nothing)
+  if (process.stdin && !process.stdin.destroyed) {
+    process.stdin.setEncoding('utf8');
+    process.stdin.on('data', (d) => { if (!/\n/.test(d)) return; tok.t = crypto.randomBytes(24).toString('hex'); tok.used = 0; console.log('Console, a new address: ' + addr() + ' (the one before no longer opens it).'); });
+    process.stdin.on('error', () => {});
+  }
   say('Reading ' + Object.keys(fl).length + ' headset' + (Object.keys(fl).length > 1 ? 's' : '') + ' every ' + F.every + ' s' + (F.light ? ' (light: DevTools and the battery only)' : '') + '. A fleet command in a terminal beside it is not locked out: one at a time is up to you.');
   // the reading loops, one per headset, spread over the period; new names (a fleet setup beside it) picked up
   const loops = new Set();
