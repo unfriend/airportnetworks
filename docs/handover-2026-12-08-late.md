@@ -938,3 +938,18 @@ event-site page through its own Shared dialog over adb (v331's path), asked hidd
 once from the laptop first; `fleet setup --relay-password` on the cable. Started as `wf_9bd301c9-8d0` (worktree `relaypw`,
 branch `fleet-password` from 44196436; plan row EV). When it is checked: merge, push, one more `fleet watch` restart, and a
 one-headset try by the owner (q3x).
+
+**19:50 (10 December).** The relay's password from the laptop is merged into `dev` (fc8b5401, plan row EV): `fleet password
+[names|all] [--check] [--forget] [--replace] [--yes]` (the event site and `main.lab.lbi-netmed.com` by default; the word
+asked hidden or taken from `FLEET_RELAY_PASSWORD`, which no process it starts inherits; one check from the laptop first, so a
+wrong word touches no headset; each page given it through its own Shared dialog, v331's `#shHome`/`homeTry` or
+`#shPass`/`authTry`; the first refusal stops the rest, since the relay counts wrong tries per address; over Wi-Fi it warns
+that adb is not encrypted and asks; `--check` asks the relay whether each kept word still works), `fleet setup
+--relay-password` on the cable, the console's Relay password (More, or the ticked headsets' bar). The page is left on the
+site in 2D, held from the laptop: `fleet open --bench` or the console's Bench page puts a bench headset back. Reviews: 16
+findings, one medium (a stale kept word read as kept), all fixed; the adb helper's test 494 checks, 0 failed, the round
+`relaypw` proving three words in no output, adb command or environment, address, page message or file. 1.05M tokens
+against about 1M said. Untested on a real headset: whether Quest Browser's page takes the typed word and Enter from
+DevTools, whether the venue's network reaches the relay, whether the laptop's browser offers to save the console's field.
+Next: the owner pulls, restarts `fleet watch`, and tries `fleet password q3x` (cable or the owner's own Wi-Fi), then
+`fleet password q3x --check` (`docs/event-fleet-check.md`, step 8); the second fix round's re-check is still the owner's.
