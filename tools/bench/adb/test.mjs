@@ -22,7 +22,7 @@ import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
-import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead, mirrorCrop, mirrorShape, holdSince, ssidSame, pwWhy } from './fleet.mjs';
+import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead, mirrorCrop, mirrorShape, holdSince, ssidSame, pwWhy, findArExpr, clean, checkUrl } from './fleet.mjs';
 import { pageWhy } from './console.mjs';
 import { makeSystrace, makeFilled } from './shim/systrace.mjs';
 
@@ -32,7 +32,7 @@ const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
 // relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2,
-// cfglock, tty, password)
+// cfglock, arfind, tty, password)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -214,7 +214,8 @@ const BASE = 'http://127.0.0.1:' + RPORT;
 // drawn s seconds late), &decoy=1 (before them: a link saying Enter AR to another page, a Learn about AR button, an Enter VR
 // button that asks for nothing), &noask=1&stop=1 (the button asks for nothing, then says STOP AR), &lead=1 (first: buttons
 // saying Try AR filters and Start AR tutorial, EV review), &cover=1 (a cookie banner over the top of the page, its link to
-// another page on the first button's centre, EV review). The page's own stub of
+// another page on the first button's centre, EV review), &leave=1 (the button leaves for another page, EV look pw-3),
+// &unsaved=1 (a question before the page is left, once someone pressed in it: EV look pw-8). The page's own stub of
 // XRSystem.prototype.requestSession, set by its script as wwiznet's polyfill would be. Each press in window.__presses
 const WZPAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>wwiznet stand-in</title>
 <body style="margin:0;background:#202;color:#fff">
@@ -235,6 +236,7 @@ const draw = () => {
   if (q.get('none')) return;
   const go = (what) => (e) => {
     window.__presses.push({ what, trusted: e.isTrusted });
+    if (q.get('leave')) { location.href = '/elsewhere/'; return; }
     if (q.get('noask')) { if (q.get('stop')) e.target.textContent = 'STOP AR'; return; }
     navigator.xr.requestSession(xr === 'vr' ? 'immersive-vr' : 'immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: ['hit-test'] }).then((s) => { window.__session = s.mode; }, (er) => { window.__err = er.name; });
   };
@@ -243,6 +245,7 @@ const draw = () => {
   if (q.get('cover')) { const c = document.createElement('div'); c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:110px;z-index:9;background:#eee'; c.innerHTML = '<a href="/elsewhere/" style="display:block;height:100%;color:#000">Accept cookies</a>'; document.body.appendChild(c); }
 };
 setTimeout(draw, (+q.get('late') || 0) * 1000);
+if (q.get('unsaved')) addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; });
 </script>`;
 const wzSrv = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -2234,9 +2237,9 @@ try {
       ok(r.code === 0 && (r.out.match(/: re-aligned \(room ABC\)/g) || []).length === 4 && ra.q3a === 2 && ra.q3b === 1 && ra.q2a === 1 && ra.q2b === 1, 'realign all: every page at once', r.out + JSON.stringify(ra));
 
       // reopen
-      r = await fleet(['reopen', 'q3b', FSITE + "#s=XYZ'x"]).done;
+      r = await fleet(['reopen', 'q3b', FSITE + '#s=XYZ"x']).done;
       const rj = await fleet(['reopen', 'q3b', 'javascript:alert(1)']).done, rn = await fleet(['reopen', 'q9z', FSITE + '#s=XYZ']).done;
-      ok(r.code === 1 && /may not contain quotes/.test(r.out) && rj.code === 1 && /must be http or https/.test(rj.out) && rn.code === 1 && /Usage: fleet reopen <name> <room link> \(named: q2a, q2b, q3a, q3b\)/.test(rn.out), 'reopen: a link with a quote, not http(s), an unknown name: refused before anything is done', r.out + rj.out + rn.out);
+      ok(r.code === 1 && /may not contain double quotes/.test(r.out) && rj.code === 1 && /must be http or https/.test(rj.out) && rn.code === 1 && /Usage: fleet reopen <name> <room link> \(named: q2a, q2b, q3a, q3b\)/.test(rn.out), 'reopen: a link with a quote, not http(s), an unknown name: refused before anything is done', r.out + rj.out + rn.out);
       n0 = adbLog().length;
       r = await fleet(['reopen', 'q3b', FSITE + '#s=XYZ']).done;
       L = adbCmds(n0);
@@ -2312,12 +2315,12 @@ try {
       const wzOrigin = new URL(WZ).origin;
       // refused before anything is done: a bad address, an unknown name, no name, several without --yes in a script
       let n0 = adbLog().length;
-      const bad = await Promise.all([fleet(['open', WZ + "?x='1", 'q3a']).done, fleet(['open', 'javascript:alert(1)', 'q3a']).done, fleet(['open', WZ, 'q9z']).done, fleet(['open', WZ]).done,
+      const bad = await Promise.all([fleet(['open', WZ + '?x="1', 'q3a']).done, fleet(['open', 'javascript:alert(1)', 'q3a']).done, fleet(['open', WZ, 'q9z']).done, fleet(['open', WZ]).done,
         fleet(['open', WZ, 'q3a', 'q3b']).done, fleet(['open', WZ, 'q3a', '--press', 'x'.repeat(61)]).done]);
-      ok(bad.every((r) => r.code === 1) && /may not contain quotes/.test(bad[0].out) && /must be http or https/.test(bad[1].out) && /Not a named headset: q9z\. Named: q2a, q2b, q3a, q3b\./.test(bad[2].out) &&
+      ok(bad.every((r) => r.code === 1) && /may not contain double quotes/.test(bad[0].out) && /must be http or https/.test(bad[1].out) && /Not a named headset: q9z\. Named: q2a, q2b, q3a, q3b\./.test(bad[2].out) &&
         /Say which: a name, several, or all \(q2a, q2b, q3a, q3b\)/.test(bad[3].out) && /Opening on 2 headsets asks first: run it in a terminal, or add --yes \(in a script\)\. Nothing was opened\./.test(bad[4].out) &&
         /--press takes the button's words, 1 to 60 printable characters/.test(bad[5].out) && adbCmds(n0).length === 0 && !readCfg().held,
-        'open: a quote in the address, not http(s), an unknown name, no name, two in a script without --yes, a --press of 61 characters: refused before adb is asked anything, no hold written', bad.map((r) => r.out).join('\n') + '\n' + adbCmds(n0).join('\n'));
+        'open: a double quote in the address, not http(s), an unknown name, no name, two in a script without --yes, a --press of 61 characters: refused before adb is asked anything, no hold written', bad.map((r) => r.out).join('\n') + '\n' + adbCmds(n0).join('\n'));
       // every headset at once, in AR: each page navigated in place, START AR pressed as a person would, the session seen, held
       setFleet({ asleep: [FL.q2a] });
       n0 = adbLog().length;
@@ -2372,6 +2375,25 @@ try {
         'buttons saying Try AR filters and Start AR tutorial: never pressed, only said (exit 4); Enter AR mode beside them: pressed', rL.out + '\n' + rM.out + '\n' + JSON.stringify(pq));
       ok(rC.code === 4 && pq.q2a.length === 0 && fpages.q2a.url() === WZ + '?cover=1' && /q2a: The button "START AR" is covered by a "Accept cookies" at its centre \(a banner or a box over it would take the press\): nothing pressed\. Close it on the headset, or look: fleet shot q2a\./.test(rC.out),
         'a cookie banner over the button, a link on its centre: nothing pressed (the link not followed), exit 4, what covers it said', rC.out + '\n' + fpages.q2a.url());
+      // (EV look) a press that leaves the page (pw-3); a link named by --press said as data, no command built from it (sec-1); an
+      // address with ' and $ reaching the page as it is, through am start and in place (sec-12)
+      const ADDR = WZ + "?x='1&y=$2#a'b$", ADDR2 = WZ + "?k='3$";
+      n0 = adbLog().length;
+      const [rG, rK, rQ, rQ2] = await Promise.all([fleet(['open', WZ + '?leave=1', 'q3a', '--ar']).done, fleet(['open', WZ + '?decoy=1&k=1', 'q3b', '--press', 'Enter AR']).done,
+        fleet(['open', ADDR, 'q2a', '--fresh']).done, fleet(['open', ADDR2, 'q2b']).done]);
+      L = adbCmds(n0);
+      ok(rG.code === 4 && /q3a: the press left the page: it shows 127\.0\.0\.1:\d+\/elsewhere\/ now, not an AR start\./.test(rG.out) && fpages.q3a.url().endsWith('/elsewhere/') && /\| q3a \| in place \| 127\.0\.0\.1:\d+\/elsewhere\/ /.test(rG.out),
+        'a press whose button leaves for another page: said, exit 4, the row names where the headset is now (ar-press pw-3)', rG.out.slice(-900));
+      ok(rK.code === 4 && /q3b: "Enter AR" is a link to another page \("http:\/\/127\.0\.0\.1:\d+\/elsewhere\/"\): not pressed/.test(rK.out) && !/fleet open http/.test(rK.out) && (await presses('q3b')).length === 0,
+        "--press naming a link to another page: its address said in quotes as data, no command to copy built from the page's words (console-lockdown sec-1)", rK.out.slice(-700));
+      ok(rQ.code === 0 && rQ2.code === 0 && L.includes('-s 192.168.1.33:5555 shell am start -a android.intent.action.VIEW -d ' + "'" + ADDR.replace(/'/g, "'\\''") + "'" + ' com.oculus.browser') &&
+        fpages.q2a.url() === new URL(ADDR).href && fpages.q2b.url() === new URL(ADDR2).href,
+        "an address with ' and $: am start gets it sh-quoted whole, and the page shows it as asked (fresh and in place: console-lockdown sec-12)", rQ.out.slice(-500) + '\n' + rQ2.out.slice(-300) + '\n' + L.filter((l) => /am start/.test(l)).join('\n') + '\n' + fpages.q2a.url() + ' ' + fpages.q2b.url());
+      // (pw-8) a question before leaving: answered yes for this open's own navigate, and said
+      await fleet(['open', WZ + '?unsaved=1&noask=1', 'q3b', '--ar']).done;
+      const rU = await fleet(['open', WZ + '?t=after', 'q3b']).done;
+      ok(rU.code === 0 && /q3b: the page asked before being left \(unsaved changes on the headset\?\): answered yes, as this open replaces it\./.test(rU.out) && fpages.q3b.url() === WZ + '?t=after',
+        'a page that asks before being left: answered yes only for the open\'s own navigate, and said (ar-press pw-8)', rU.out.slice(-600) + ' ' + fpages.q3b.url());
       // what the session did: a question never answered, refused, VR, hidden, a late button
       const [rh, rr, rv, rl] = await Promise.all([fleet(['open', WZ + '?xr=hang', 'q3a', '--ar']).done, fleet(['open', WZ + '?xr=no', 'q3b', '--ar']).done,
         fleet(['open', WZ + '?xr=vr&btn=Enter%20AR', 'q2a', '--ar']).done, fleet(['open', WZ + '?xr=hidden&late=3&three=1', 'q2b', '--ar']).done]);
@@ -2845,6 +2867,54 @@ try {
         R3.j.say === 'stayed locked by another of these tools for 6 s (adb.json.lock)',
         'a lock kept fresh by another writer: after 6 s nothing written (the file as it was, the other\'s lock untouched), the reason in words', JSON.stringify(R3.j) + ' ' + R3.ms + ' ms');
     } finally { if (keep) fs.writeFileSync(CFG, keep); else fs.rmSync(CFG, { force: true }); }
+  }
+
+  if (want('arfind')) {
+    console.log('Which button fleet open presses for AR, and which never (EV look, ar-press, SPEC 42.1)');
+    const pg = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    try {
+      await pg.goto(WZ + '?none=1');
+      const wzo = new URL(WZ).origin;
+      // (a body of buttons, then FIND_AR as fleet open evaluates it; o as fleet open sends it)
+      const find = async (html, o = {}, after) => {
+        await pg.evaluate((h) => { document.body.innerHTML = h; for (const e of document.querySelectorAll('[data-shadow]')) { const r = e.attachShadow({ mode: 'open' }); r.innerHTML = e.getAttribute('data-shadow'); } }, html);
+        if (after) await pg.evaluate(after);
+        return JSON.parse(await pg.evaluate(findArExpr(o)));
+      };
+      const B = (w, a = '') => '<button ' + a + ' style="display:block;margin:12px;width:220px;height:48px">' + w + '</button>';
+      let f = await find('<a href="/ar-viewer">' + B('Enter AR') + '</a><a href="/x"><div role="button" style="display:block;width:200px;height:40px">Start AR</div></a>');
+      const fp = await find('<a href="/ar-viewer">' + B('Enter AR') + '</a>', { press: 'Enter AR' });
+      ok(f.how === '' && f.others.join() === 'Enter AR (a link),Start AR (a link)' && fp.how === '' && fp.link === wzo + '/ar-viewer',
+        'a button or a role=button inside a link is a link: never pressed without --press, and with it said as a link to another page (ar-press pw-1)', JSON.stringify([f, fp]));
+      const fl = await find('<nav>' + B('EN') + B('DE') + B('AR') + '</nav>'), fc = await find('<div class="lang-switch">' + B('AR') + '</div>'), fa = await find(B('AR', 'lang="ar"'));
+      const fb = await find(B('AR')), fw = await find(B('ar'));
+      ok(fl.how === '' && fl.others.join() === 'AR (a language switch)' && fc.how === '' && fa.how === '' && fb.how === 'words' && fb.text === 'AR' && fw.how === '',
+        'a bare AR beside EN and DE, in a language switcher or with lang: a language switch, not pressed; a bare AR alone: pressed; a bare lower-case ar: not (ar-press pw-2)', JSON.stringify([fl, fc, fa, fb.how, fw.how]));
+      const s1 = await find(B('AR View')), s2 = await find(B('Learn about AR') + B('Show in AR')), s3 = await find(B('See it in AR') + B('AR View')), s4 = await find(B('Enter MR'));
+      const s5 = await find(B('AR off')), s6 = await find(B('AR glasses shop')), s7 = await find(B('Enter immersive AR'));
+      ok(s1.how === 'words' && s1.text === 'AR View' && s2.how === 'words' && s2.text === 'Show in AR' && s3.how === '' && s4.how === 'words' && s5.how === '' && s6.how === '' && s7.how === 'words',
+        "the owner's 'any button saying AR': AR View, Show in AR (beside Learn about AR), Enter MR, Enter immersive AR pressed; two such buttons, AR off, AR glasses shop: none (owners-day ow-5)", JSON.stringify([s1, s2, s3, s4, s5, s6, s7].map((x) => x.how + ':' + x.text)));
+      const p1 = await find('<a href="/ar" style="display:block">AR</a>' + B('AR'), { press: 'AR' }), p2 = await find(B('AR tutorial'), { press: 'AR' }), p3 = await find(B('AR experience'), { press: 'AR' });
+      ok(p1.how === 'press' && p1.tag === 'button' && !p1.link && p2.how === '' && p3.how === 'press',
+        '--press AR: the button before a link with the same words; AR tutorial (a help word after the words) never, AR experience yes (ar-press pw-4)', JSON.stringify([p1, p2, p3]));
+      const h = [await find('<div style="opacity:0.03">' + B('Enter AR') + '</div>'), await find(B('Enter AR', 'aria-disabled="true"')), await find('<div inert>' + B('Enter AR') + '</div>'), await find('<div aria-hidden="true">' + B('Enter AR') + '</div>'),
+        await find('<fieldset disabled>' + B('Enter AR') + '</fieldset>')];
+      ok(h.every((x) => x.how === ''), 'a button in a faded-out box, aria-disabled, inert, aria-hidden or in a disabled fieldset: not shown, never pressed (ar-press pw-5)', JSON.stringify(h));
+      const w1 = await find('<div id="wrap" style="display:block;width:240px;height:60px;cursor:pointer">' + B('Enter AR', 'style="pointer-events:none;width:200px;height:40px"') + '</div>');
+      const w2 = await find(B('Enter AR', 'style="pointer-events:none;display:block;width:200px;height:40px"'));
+      await find(B('Enter AR'));
+      const before = JSON.parse(await pg.evaluate(findArExpr({ check: { left: 12, top: 12 } })));
+      await pg.evaluate(() => { const c = document.createElement('div'); c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:120px;background:#eee;z-index:9'; c.textContent = 'Cookies'; document.body.appendChild(c); });
+      const r1 = JSON.parse(await pg.evaluate(findArExpr({ check: { left: 12, top: 12 } })));
+      ok(w1.how === 'words' && w1.covered === '' && /the page itself/.test(w2.covered) && before.covered === '' && !before.moved && /div "Cookies"/.test(r1.covered),
+        'a button that lets the press through to its own wrapper: pressed; to the page itself: said; the check just before the press sees a banner that came over it (ar-press pw-6)', JSON.stringify([w1.covered, w2.covered, before, r1]));
+      const d1 = await find('<div data-shadow="' + B('Enter AR').replace(/"/g, '&quot;') + '"></div>'), d2 = await find('<iframe src="/elsewhere/?x=1" style="width:300px;height:200px"></iframe>');
+      ok(d1.how === 'words' && d1.text === 'Enter AR' && d1.covered === '' && d2.how === '' && d2.frames.join() === wzo + '/elsewhere/',
+        'a button in an open shadow root: found, its hit test through the shadow root; a frame: its address said (origin and path), its buttons not looked at (ar-press pw-7)', JSON.stringify([d1, d2]));
+      ok(clean('a\u001b]52;c;aGk=\u0007b‮') === 'a?]52;c;aGk=?b?' && /control character/.test((() => { try { checkUrl('https://x.example/a\u0000b'); return ''; } catch (e) { return e.message; } })()) &&
+        checkUrl("https://x.example/john's-net#node$12").host === 'x.example',
+        "a page's words cleaned of escape and bidi controls before a line; an address with a NUL refused, one with ' and $ taken (console-lockdown sec-2, sec-3, sec-12)");
+    } finally { await pg.close().catch(() => {}); }
   }
 
   if (want('tty')) {

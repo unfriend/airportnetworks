@@ -16,10 +16,11 @@
 // address> --name <name>): adb.mjs keeps one device's page, log, clock, awake setting and DevTools forwards in its own
 // state, so a process each reuses all of it unchanged, and one headset's hung adb call or crash never stalls the others.
 // What is evaluated in a page over DevTools: the fixed expressions below (EXPR_LU and EXPR_VIS read, EXPR_REALIGN acts; EV's
-// EXPR_DOC, EXPR_XRHOOK, EXPR_XRSEEN and FIND_AR, whose one argument is JSON of --press's words), nothing else; the bench
-// page's own two stay adb.mjs's (SPEC 9.1). fleet open's other DevTools commands: Page.navigate, Page.reload, Page.enable,
-// Page.addScriptToEvaluateOnNewDocument (the hook), Page.handleJavaScriptDialog (only a question before leaving the page)
-// and Input.dispatchMouseEvent (the press).
+// EXPR_DOC, EXPR_XRHOOK, EXPR_XRSEEN and FIND_AR, whose one argument is JSON of --press's words or of the picked button's
+// place for its check just before the press), nothing else; the bench page's own two stay adb.mjs's (SPEC 9.1). fleet open's
+// other DevTools commands: Page.navigate, Page.reload, Page.enable, Page.addScriptToEvaluateOnNewDocument (the hook),
+// Page.handleJavaScriptDialog (only a question before leaving the page, while this open's own navigate waits on it) and
+// Input.dispatchMouseEvent (the press).
 import { spawn, execFile } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
@@ -168,7 +169,10 @@ const SECRETS = [];
 // (EV look, wifi-password pw-3) a password kept out of every line in each form it may come back in: as typed, sh-quoted as it
 // is sent, its escaped inside, as JSON, as an address part, backslash-escaped
 const secret = (p) => { for (const f of [p, "'" + String(p).replace(/'/g, "'\\''") + "'", String(p).replace(/'/g, "'\\''"), JSON.stringify(String(p)).slice(1, -1), encodeURIComponent(p), String(p).replace(/([\\'"$`\s])/g, '\\$1')]) if (f && !SECRETS.includes(f)) SECRETS.push(f); SECRETS.sort((x, y) => y.length - x.length); };
-const scrub = (s) => { s = String(s); for (const t of [TOKEN, ...SECRETS]) if (t && t.length >= 4) s = s.split(t).join('***'); return s; };
+// (EV look, console-lockdown sec-2) a page's own words on a line in the terminal or a log: control characters (escape
+// sequences that move the cursor, set the window's title or the clipboard) and bidi controls each replaced by ?
+export const clean = (s) => String(s == null ? '' : s).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '?');
+const scrub = (s) => { s = clean(s); for (const t of [TOKEN, ...SECRETS]) if (t && t.length >= 4) s = s.split(t).join('***'); return s; };
 const stamp = () => new Date().toTimeString().slice(0, 8);
 const say = (m) => console.log(scrub('[' + stamp() + '] ' + m));
 const warn = (m) => console.error(scrub('[' + stamp() + '] ' + m));
@@ -418,7 +422,8 @@ export const EXPR_REALIGN = "(() => { const H = window.HOST; if (!H || !H.room |
   "if (!H.collab || !H.collab.code) return { done: false, why: 'not in a shared room' }; if (!H.session) return { done: false, why: 'not in AR or VR: nothing to line up' }; " +
   "H.room.realignNow(); return { done: true }; })()";
 // (EV, SPEC 42.1) What fleet open evaluates in a page besides EXPR_LU and EXPR_VIS: four fixed function texts (written as
-// functions here, sent as their source), nothing typed by a person but FIND_AR's one argument, JSON of --press's words.
+// functions here, sent as their source), nothing typed by a person but FIND_AR's one argument, JSON of --press's words (or,
+// for its check just before the press, of the picked button's place as FIND_AR itself gave it).
 // The XR hook: once per document, XRSystem's requestSession wrapped so the page's own AR start is seen (asked, on, refused,
 // ended) and nothing it does changes: the wrapper calls the page's function at once (the press's user gesture kept) and
 // returns its promise. An accessor on XRSystem.prototype, so a page that sets its own requestSession later (a polyfill, a
@@ -464,84 +469,148 @@ export const EXPR_XRHOOK = '(' + xrHook.toString() + ')()';
 export const EXPR_XRSEEN = "(() => { const r = window[Symbol.for('fleet.xr')]; return r ? { hooked: !!r.hooked, early: !!r.early, calls: r.calls, mode: r.mode, state: r.state, ago: r.at ? Date.now() - r.at : null, hookedAgo: r.since ? Date.now() - r.since : null, vis: r.vis, err: r.err, req: r.req, opt: r.opt } : null; })()";
 // the document: its address, title, readyState, and whether it is this app (HOST.shell)
 export const EXPR_DOC = "({ url: location.href, title: document.title, r: document.readyState, app: !!(window.HOST && window.HOST.shell) })";
-// The button to press for AR, or why none. o: { press: the words --press names, or null; bench: the bench page's #benchEnter
-// alone; look: 'stop', only whether a shown button now says to stop or exit AR }. Buttons only (button, [role=button], input
-// type button or submit, three.js's #ARButton, A-Frame's .a-enter-ar-button); a link (a[href]) only when --press names it and
-// it stays in this page (a # or javascript: address, no other window): a link to another page is never pressed (its address is
-// said instead). An element's words: its text, else aria-label, title or value, leading signs dropped. With --press: its words
-// equal, then its words leading (a whole word), nothing else. Without: this app's #xrgo when it says AR, then its #btnAR; then
-// #ARButton; then words that are Enter, Start, Launch, View in, Open in, Try (in), Go to or Switch to, then AR, mixed reality,
-// augmented reality or passthrough, at most with mode, session, experience, view or now after them and signs (score 3; EV
-// review: anchored at the end, so Try AR filters, Start AR tutorial or Go to AR glasses shop is never pressed, only said), or
-// those four alone (score 2), never words saying stop, exit, leave, end, close or not supported; then .a-enter-ar-button; ties
+// The button to press for AR, or why none (EV, SPEC 42.1; the rule in words there). o: { press: the words --press names, or
+// null; bench: the bench page's #benchEnter alone; look: 'stop', only whether a shown button now says to stop or exit AR;
+// check: { left, top } of the button picked, AR_CHECK below }.
+// Buttons only (button, [role=button], input type button or submit, three.js's #ARButton, A-Frame's .a-enter-ar-button), in
+// the page and its open shadow roots (EV look, ar-press pw-7: a frame's buttons are not looked at, its address said as data);
+// an element inside a link (a[href] around it) is a link (pw-1); a link only when --press names it and it stays in this page (a
+// # or javascript: address, no other window): a link to another page is never pressed (its address is said instead, as data,
+// never inside a command: console-lockdown sec-1). Shown: displayed, visible, not disabled or aria-disabled, no inert or
+// aria-hidden around it, the opacities around it above 5 % together (pw-5). An element's words: its text, else aria-label,
+// title or value, leading signs dropped. With --press: its words equal, then its words leading (a whole word, the rest no
+// stop or help word: pw-4), buttons before links (pw-4). Without: this app's #xrgo when it says AR, then its #btnAR; then
+// #ARButton; then words that are Enter, Start, Launch, View in, Open in, Try (in), Go to or Switch to, then AR, MR, mixed
+// reality, augmented reality or passthrough, at most with mode, session, experience, view or now after them and signs (score
+// 3; EV review: anchored at the end, so Try AR filters or Start AR tutorial is never pressed, only said), or AR (in capitals)
+// or those words alone (score 2; a bare AR that is a language switch is not: lang or hreflang on it or around it, a
+// language, locale or i18n name around it, or language codes or names beside it: pw-2), or (score 1, the owner's "any button
+// saying AR", owners-day ow-5) the one button of at most five words with AR or MR in capitals, mixed reality, augmented
+// reality or passthrough in it and no word of help, learning, shopping, settings or stopping (Learn about AR, AR glasses
+// shop, AR off: never); never words saying stop, exit, leave, end, close, off or not supported; then .a-enter-ar-button; ties
 // by document order. Out of view: scrolled into view once. Then the hit test (EV review): the element on top at the button's
-// centre (elementFromPoint) must be the button or inside it, else covered names what is on top (a cookie banner, a dialog, a
-// sticky header: a press there would go to it) and nothing is pressed. JSON of { how ('app', 'bench', 'three', 'words',
-// 'aframe', 'press', '' none), text, id, tag, covered, others (up to 3 other elements saying AR, VR or XR), link (when a link
-// was named and leaves), the rectangle with the window and the pinch zoom as pressPoint reads them }
+// centre, looked for through open shadow roots, must be the button or inside it, or a wrapper around it that is not the page
+// itself (a button that lets the press through to its own wrapper, pw-6), else covered names what is on top (a cookie banner,
+// a dialog, a sticky header: a press there would go to it) and nothing is pressed. The element picked is kept on the window
+// under Symbol.for('fleet.pick') for AR_CHECK, the same hit test again just before the press (pw-6). JSON of { how ('app',
+// 'bench', 'three', 'words', 'aframe', 'press', '' none), text, id, tag, covered, others (up to 3 other elements saying AR,
+// VR or XR; a language switch marked so), frames (up to 3 frames' addresses, origin and path), link (when a link was named
+// and leaves), the rectangle with the window and the pinch zoom as pressPoint reads them }
 function findAr(o) {
   o = o || {};
   const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
   const lead = (s) => s.replace(/^[^\p{L}\p{N}]+/u, '');
   const words = (e) => lead(norm(e.innerText || e.textContent) || norm(e.getAttribute('aria-label')) || norm(e.getAttribute('title')) || norm(e.value));
+  const up = (e) => e.parentElement || (e.parentNode && e.parentNode.host) || null;
   const shown = (e) => {
-    if (!e || e.disabled || e.hidden) return false;
+    if (!e || e.disabled || e.hidden || e.getAttribute('aria-disabled') === 'true') return false;
+    try { if (e.matches(':disabled')) return false; } catch (x) {}
     const cs = getComputedStyle(e);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity <= 0.05) return false;
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    let op = 1;
+    for (let x = e; x && x.nodeType === 1; x = up(x)) {
+      if (x.hasAttribute('inert') || x.getAttribute('aria-hidden') === 'true') return false;
+      op *= +(x === e ? cs : getComputedStyle(x)).opacity;
+      if (!(op > 0.05)) return false;
+    }
     const r = e.getBoundingClientRect();
     return r.width >= 1 && r.height >= 1;
   };
   const BTN = 'button, [role=button], input[type=button], input[type=submit], #ARButton, .a-enter-ar-button';
-  const STOP = /\b(stop|exit|leave|end|quit|close)\b|not supported|unsupported|not available|not allowed/i;
-  const LEAD = /^(enter|start|launch|view in|open in|try in|try|go to|switch to)\s+(ar|mixed reality|augmented reality|passthrough)(\s+(mode|session|experience|view|now))?[^\p{L}\p{N}]*$/iu;
-  const ONLY = /^(ar|mixed reality|augmented reality|passthrough)[^\p{L}\p{N}]*$/iu;
+  const STOP = /\b(stop|exit|leave|end|quit|close|off)\b|not supported|unsupported|not available|not allowed/i;
+  const DOC = /\b(learn|about|tutorial|guide|help|info|information|how|what|why|faq|filters?|glasses|shop|buy|store|price|more|read|watch|video|settings?|language|disable)\b/i;
+  const LEAD = /^(enter|start|launch|view in|open in|try in|try|go to|switch to)\s+(ar|mr|mixed reality|augmented reality|passthrough)(\s+(mode|session|experience|view|now))?[^\p{L}\p{N}]*$/iu;
+  const ONLY = (w) => /^AR[^\p{L}\p{N}]*$/u.test(w) || /^(mixed reality|augmented reality|passthrough)[^\p{L}\p{N}]*$/iu.test(w);
+  const HAS = /\b(AR|MR)\b|mixed reality|augmented reality|passthrough/;
+  const HASI = /mixed reality|augmented reality|passthrough/i;
   const SAYS = /\b(ar|vr|xr)\b|mixed reality|augmented reality|virtual reality|passthrough/i;
-  const isLink = (e) => e.matches('a[href]') && !e.matches('#ARButton, .a-enter-ar-button');
-  const leaves = (e) => {
-    if ((e.target || '_self') !== '_self') return true;
-    try { const u = new URL(e.getAttribute('href'), location.href); return !(u.protocol === 'javascript:' || (u.origin === location.origin && u.pathname === location.pathname && u.search === location.search)); } catch (x) { return true; }
+  const LANGS = /^(ar|en|de|fr|es|it|nl|pt|ru|zh|ja|ko|tr|pl|sv|da|fi|nb|nn|no|cs|el|he|hi|fa|ur|uk|ro|hu|id|ms|th|vi|bg|hr|sr|sk|sl|et|lv|lt|ca|eu|gl|ga|is)([-_][a-z]{2})?$|^(english|deutsch|français|francais|español|espanol|italiano|nederlands|português|portugues|polski|türkçe|turkce|русский|中文|日本語|한국어|العربية|عربي)$/i;
+  // (the whole tree: the page and every open shadow root in it, in document order within each)
+  const deep = (sel) => { const out = []; const walk = (root) => { for (const e of root.querySelectorAll(sel)) out.push(e); for (const h of root.querySelectorAll('*')) if (h.shadowRoot) walk(h.shadowRoot); }; walk(document); return out; };
+  const linkOf = (e) => { for (let x = e; x && x.nodeType === 1; x = up(x)) if (x.matches('a[href]')) return x === e && e.matches('#ARButton, .a-enter-ar-button') ? null : x; return null; };
+  const leaves = (a) => {
+    if ((a.target || '_self') !== '_self') return true;
+    try { const u = new URL(a.getAttribute('href'), location.href); return !(u.protocol === 'javascript:' || (u.origin === location.origin && u.pathname === location.pathname && u.search === location.search)); } catch (x) { return true; }
   };
-  const all = [...document.querySelectorAll(BTN + ', a[href]')].filter(shown).map((e) => ({ e, w: words(e), link: isLink(e) }));
+  // (a bare AR that is a language switch: lang or hreflang on it or within three levels around it, a name around it saying
+  // language, locale or i18n, or a language code or name on another button or link beside it)
+  const langish = (e) => {
+    let x = e;
+    for (let i = 0; x && x.nodeType === 1 && i < 4; x = up(x), i++) {
+      if (x.hasAttribute('hreflang') || (x.tagName !== 'HTML' && x.hasAttribute('lang'))) return true;
+      const t = ((x.id || '') + ' ' + (typeof x.className === 'string' ? x.className : '') + ' ' + (x.getAttribute('aria-label') || '')).toLowerCase();
+      if (/lang|locale|i18n|translat/.test(t)) return true;
+    }
+    for (let p = up(e), i = 0; p && i < 2; p = up(p), i++) for (const s of p.querySelectorAll(BTN + ', a[href]')) if (s !== e && !s.contains(e) && LANGS.test(words(s)) && !/^ar$/i.test(words(s))) return true;
+    return false;
+  };
+  // (AR_CHECK: the element picked, looked at again just before the press: still there, not moved, nothing on top)
+  if (o.check) {
+    const b = window[Symbol.for('fleet.pick')];
+    if (!b || !b.isConnected || !shown(b)) return JSON.stringify({ gone: true });
+    const r = b.getBoundingClientRect();
+    return JSON.stringify({ covered: arTop(b, r), moved: Math.abs(r.left - (+o.check.left || 0)) > 2 || Math.abs(r.top - (+o.check.top || 0)) > 2 });
+  }
+  const all = deep(BTN + ', a[href]').filter(shown).map((e) => { const l = linkOf(e); return { e, w: words(e), link: l, lang: false }; });
+  for (const c of all) if (/^ar$/i.test(c.w) && langish(c.e)) c.lang = true;
   if (o.look === 'stop') { const s = all.find((c) => !c.link && STOP.test(c.w) && SAYS.test(c.w)); return JSON.stringify({ stop: s ? s.w.slice(0, 40) : '' }); }
   let pick = null, how = '';
-  if (o.bench) { const b = document.querySelector('#benchEnter'); if (shown(b)) { pick = { e: b, w: words(b) }; how = 'bench'; } }
+  const own = (e) => (e && shown(e) && !linkOf(e) ? e : null);
+  if (o.bench) { const b = own(document.querySelector('#benchEnter')); if (b) { pick = { e: b, w: words(b) }; how = 'bench'; } }
   else if (typeof o.press === 'string' && o.press) {
     const t = norm(o.press).toLowerCase();
-    pick = all.find((c) => c.w.toLowerCase() === t) || all.find((c) => { const l = c.w.toLowerCase(); return l.startsWith(t) && !/[\p{L}\p{N}]/u.test(l.charAt(t.length)); }) || null;
-    if (pick && pick.link && leaves(pick.e)) {
+    // (buttons first, a language switch after them, links last; within each the words equal, then leading)
+    const rank = (c) => (c.link ? 2 : c.lang ? 1 : 0);
+    const eq = all.filter((c) => c.w.toLowerCase() === t);
+    const ld = all.filter((c) => { const l = c.w.toLowerCase(), rest = l.slice(t.length); return l.startsWith(t) && l !== t && !/[\p{L}\p{N}]/u.test(l.charAt(t.length)) && !STOP.test(rest) && !DOC.test(rest); });
+    pick = [...eq.slice().sort((a, b) => rank(a) - rank(b)), ...ld.slice().sort((a, b) => rank(a) - rank(b))][0] || null;
+    if (pick && pick.link && leaves(pick.link)) {
       let to = '';
-      try { const u = new URL(pick.e.getAttribute('href'), location.href); to = u.origin + u.pathname; } catch (x) {}
+      try { const u = new URL(pick.link.getAttribute('href'), location.href); to = u.origin + u.pathname; } catch (x) {}
       return JSON.stringify({ how: '', text: pick.w.slice(0, 40), link: to.slice(0, 200) || '(another window)', others: [] });
     }
     how = pick ? 'press' : '';
   } else {
     const btns = all.filter((c) => !c.link);
-    const g = document.querySelector('#xrgo'), a = document.querySelector('#btnAR'), th = document.querySelector('#ARButton');
-    if (g && /\bAR\b/.test(g.textContent || '') && shown(g)) { pick = { e: g, w: words(g) }; how = 'app'; }
-    else if (a && shown(a)) { pick = { e: a, w: words(a) }; how = 'app'; }
-    else if (th && shown(th) && !STOP.test(words(th))) { pick = { e: th, w: words(th) }; how = 'three'; }
+    const g = own(document.querySelector('#xrgo')), a = own(document.querySelector('#btnAR')), th = own(document.querySelector('#ARButton'));
+    if (g && /\bAR\b/.test(g.textContent || '')) { pick = { e: g, w: words(g) }; how = 'app'; }
+    else if (a) { pick = { e: a, w: words(a) }; how = 'app'; }
+    else if (th && !STOP.test(words(th))) { pick = { e: th, w: words(th) }; how = 'three'; }
     else {
       let best = 0;
-      for (const c of btns) { if (STOP.test(c.w)) continue; const s = LEAD.test(c.w) ? 3 : ONLY.test(c.w) ? 2 : 0; if (s > best) { best = s; pick = c; } }
+      for (const c of btns) { if (STOP.test(c.w)) continue; const s = LEAD.test(c.w) ? 3 : ONLY(c.w) && !c.lang ? 2 : 0; if (s > best) { best = s; pick = c; } }
+      if (!pick) {
+        const one = btns.filter((c) => !c.lang && !STOP.test(c.w) && !DOC.test(c.w) && c.w.split(' ').length <= 5 && (HAS.test(c.w) || HASI.test(c.w)));
+        if (one.length === 1) pick = one[0];
+      }
       if (pick) how = 'words';
-      else { const f = document.querySelector('.a-enter-ar-button'); if (f && shown(f)) { pick = { e: f, w: words(f) }; how = 'aframe'; } }
+      else { const f = own(document.querySelector('.a-enter-ar-button')); if (f) { pick = { e: f, w: words(f) }; how = 'aframe'; } }
     }
   }
-  const others = all.filter((c) => (!pick || c.e !== pick.e) && SAYS.test(c.w)).slice(0, 3).map((c) => c.w.slice(0, 40) + (c.link ? ' (a link)' : ''));
-  if (!pick) return JSON.stringify({ how: '', text: '', others });
+  const others = [...new Set(all.filter((c) => (!pick || (c.e !== pick.e && !c.e.contains(pick.e))) && SAYS.test(c.w)).map((c) => c.w.slice(0, 40) + (c.link ? ' (a link)' : c.lang ? ' (a language switch)' : '')))].slice(0, 3);
+  const frames = [...document.querySelectorAll('iframe, frame')].filter(shown).map((f) => { try { const u = new URL(f.src || f.getAttribute('src') || '', location.href); return /^https?:$/.test(u.protocol) ? u.origin + u.pathname : ''; } catch (x) { return ''; } }).filter(Boolean).slice(0, 3);
+  if (!pick) return JSON.stringify({ how: '', text: '', others, frames });
   const b = pick.e;
   let r = b.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   if (!(cx >= 0 && cx < innerWidth && cy >= 0 && cy < innerHeight)) { try { b.scrollIntoView({ block: 'center', inline: 'center' }); } catch (x) {} r = b.getBoundingClientRect(); }
-  const hx = r.left + r.width / 2, hy = r.top + r.height / 2;
-  let covered = '';
-  if (hx >= 0 && hx < innerWidth && hy >= 0 && hy < innerHeight) {
-    const top = document.elementFromPoint(hx, hy);
-    if (top && top !== b && !b.contains(top)) { const t = words(top); covered = (top.tagName.toLowerCase() + (top.id ? '#' + top.id : '') + (t ? ' "' + t.slice(0, 30) + (t.length > 30 ? '...' : '') + '"' : '')).slice(0, 70); }
-  }
+  try { Object.defineProperty(window, Symbol.for('fleet.pick'), { value: b, configurable: true, writable: true }); } catch (x) {}
+  const covered = arTop(b, r);
   const v = window.visualViewport;
-  return JSON.stringify({ how, text: pick.w.slice(0, 40), id: b.id || '', tag: b.tagName.toLowerCase(), covered, others, left: r.left, top: r.top, width: r.width, height: r.height, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio,
+  return JSON.stringify({ how, text: pick.w.slice(0, 40), id: b.id || '', tag: b.tagName.toLowerCase(), covered, others, frames, left: r.left, top: r.top, width: r.width, height: r.height, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio,
     scale: v ? v.scale : 1, ox: v ? v.offsetLeft : 0, oy: v ? v.offsetTop : 0, w: v ? v.width : innerWidth, h: v ? v.height : innerHeight });
+  // the hit test at the button's centre: '' (the press reaches it, or a wrapper of it) or what is on top instead, in words
+  function arTop(b, r) {
+    const hx = r.left + r.width / 2, hy = r.top + r.height / 2;
+    if (!(hx >= 0 && hx < innerWidth && hy >= 0 && hy < innerHeight)) return '';
+    let top = document.elementFromPoint(hx, hy);
+    for (let i = 0; top && top.shadowRoot && i < 8; i++) { const t2 = top.shadowRoot.elementFromPoint(hx, hy); if (!t2 || t2 === top) break; top = t2; }
+    if (!top) return '';
+    for (let x = top; x && x.nodeType === 1; x = up(x)) if (x === b) return '';
+    for (let x = b; x && x.nodeType === 1; x = up(x)) if (x === top) return top === document.body || top === document.documentElement ? 'the page itself (the button lets no press through)' : '';
+    const t = words(top);
+    return (top.tagName.toLowerCase() + (top.id ? '#' + top.id : '') + (t ? ' "' + t.slice(0, 30) + (t.length > 30 ? '...' : '') + '"' : '')).slice(0, 70);
+  }
 }
 export const FIND_AR = findAr.toString();
 export const findArExpr = (o) => '(' + FIND_AR + ')(' + JSON.stringify(o || {}) + ')';
@@ -846,13 +915,17 @@ async function cmdReopen() {
 
 // ---------- open: an address on each headset, in AR on request (EV, SPEC 42.1) ----------
 
-// An address fleet open takes: http or https, none of the characters the remote shell would read (am start puts it in single
-// quotes), at most 2,000 characters. The URL, or a Fail (before anything is done)
+// An address fleet open takes: http or https, at most 2,000 characters, no double quote, space, backslash, backtick, control
+// character (a NUL that adb cannot pass among them: EV look, console-lockdown sec-3) or bidi control. A ' or a $, which a real
+// address may hold, is taken (sec-12): am start gets the address sh-quoted whole (shq), so the headset's shell reads neither.
+// The URL, or a Fail (before anything is done)
 export function checkUrl(s, what = 'The address', notA = 'Not an address: ') {
   let u;
-  try { u = new URL(s); } catch { throw new Fail(notA + s); }
+  if (typeof s !== 'string') throw new Fail(notA + String(s));
+  if (/[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(s)) throw new Fail(what + ' holds a control character (a stray one from a copy?): type it again.');
+  try { u = new URL(s); } catch { throw new Fail(notA + clean(s).slice(0, 200)); }
   if (!/^https?:$/.test(u.protocol)) throw new Fail(what + ' must be http or https.');
-  if (/['"\s\\`$]/.test(s)) throw new Fail(what + ' may not contain quotes, spaces, backslashes, backticks or $.');
+  if (/["\s\\`]/.test(s)) throw new Fail(what + ' may not contain double quotes, spaces, backslashes or backticks.');
   if (s.length > 2000) throw new Fail(what + ' is longer than 2,000 characters.');
   return u;
 }
@@ -860,8 +933,8 @@ export function checkUrl(s, what = 'The address', notA = 'Not an address: ') {
 export const pressWhy = (t) => (typeof t !== 'string' || !t.trim() || t.length > 60 || /[\x00-\x1f\x7f]/.test(t) ? "--press takes the button's words, 1 to 60 printable characters, such as --press 'View in AR'." : '');
 export const benchAddr = (site) => site + '#dev=on&bench=on';
 // an address for a line: its host and path, no query or hash (they may carry a room or a token), cut to 60
-export const shortUrl = (s) => { try { const u = new URL(s); const t = u.host + (u.pathname === '/' ? '/' : u.pathname); return t.length > 60 ? t.slice(0, 57) + '...' : t; } catch { return String(s || '').slice(0, 60); } };
-const quoted = (s) => '"' + String(s || '').slice(0, 60) + '"';
+export const shortUrl = (s) => { try { const u = new URL(s); const t = clean(u.host + (u.pathname === '/' ? '/' : u.pathname)); return t.length > 60 ? t.slice(0, 57) + '...' : t; } catch { return clean(String(s || '').slice(0, 60)); } };
+const quoted = (s) => '"' + clean(String(s || '').slice(0, 60)) + '"';
 async function evalPage(p, expr, ms = 4000) {
   let c = null;
   try { c = await Cdp.open(wsOf(p), ms); return await evalOn(c, expr, ms); } catch (e) { return { err: e.message }; } finally { if (c) c.close(); }
@@ -925,20 +998,27 @@ export async function openOn(it, o) {
   } catch (e) { return fail(e.message, 1); }
   // 3. awake
   if (o.ar && o.awake !== false) await awakeOn(run, n, step, bad).catch((e) => bad('could not keep it awake: ' + e.message));
-  let cdp = null, dlg = null, loaded = true;
+  let cdp = null, dlg = null, loaded = true, leaving = false, left = '';
   const attach = async (p) => {
     cdp = await Cdp.open(wsOf(p));
     cdp.on('Page.loadEventFired', () => { loaded = true; });
-    // (a question before leaving the page, which this open caused, is answered yes; any other box is said and never answered)
+    // (a question before leaving the page is answered yes only while this open's own navigate or reload waits on it, and said;
+    // one the press or the page itself causes, and any other box, is said and never answered: EV look, ar-press pw-8)
     cdp.on('Page.javascriptDialogOpening', (q) => {
-      if (q.type === 'beforeunload') { cdp.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}); return; }
-      dlg = q; bad('the page opened a ' + (q.type || 'dialog') + ' box: ' + quoted(q.message) + ': not answered (put the headset on and answer it there).');
+      if (q.type === 'beforeunload' && leaving) { step('the page asked before being left (unsaved changes on the headset?): answered yes, as this open replaces it.'); cdp.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}); return; }
+      dlg = q; bad('the page opened a ' + (q.type === 'beforeunload' ? 'question before being left' : (q.type || 'dialog') + ' box') + (q.message ? ': ' + quoted(q.message) : '') + ': not answered (put the headset on and answer it there).');
     });
+    // (pw-3: a press whose button leaves the page, a form or an address set by its script, is seen and said)
+    cdp.on('Page.frameNavigated', (e) => { if (row.pressed && e && e.frame && !e.frame.parentId) left = String(e.frame.url || '') || '(another page)'; });
     await cdp.send('Page.enable').catch(() => {});
     if (o.ar) await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: EXPR_XRHOOK }).catch(() => {});
   };
   const amStart = async () => {
-    const r = await run(['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'" + o.url + "'", BROWSER], { timeout: 15000 });
+    // (sh-quoted whole: an address with ' or $ reaches the page as it is, EV look console-lockdown sec-12; a throw from adb's
+    // start, such as a character it cannot pass, is a failed open, its holds put back: sec-3)
+    let r;
+    try { r = await run(['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', shq(o.url), BROWSER], { timeout: 15000 }); }
+    catch (e) { return 'adb could not start it (' + String((e && e.message) || e).split('\n')[0].slice(0, 120) + ')'; }
     if (r.ok && !/Error|Exception/.test(r.out + r.err)) return '';
     // (Node's 'Command failed: <the whole command>' names the address with its query: am's own first line instead, EV review)
     const t = firstLine(r);
@@ -962,10 +1042,12 @@ export async function openOn(it, o) {
       try { await attach(shown.page); } catch { cdp = null; }
       if (cdp) {
         loaded = false;   // (the tab's old page reads complete until the new one commits: its load event is waited for)
+        leaving = true;
         const nv = await cdp.send('Page.navigate', { url: o.url }, 15000).catch((e) => ({ errorText: e.message }));
-        if (nv.errorText) { row.opened = 'in place'; return fail('the address did not load (' + nv.errorText + '): ' + LOAD_WHY(nv.errorText) + '.'); }
+        if (nv.errorText) { leaving = false; row.opened = 'in place'; return fail('the address did not load (' + nv.errorText + '): ' + LOAD_WHY(nv.errorText) + '.'); }
         // (no loader: a move within the page, the address differing only after the #, which this app never reads: reloaded, v239)
         if (!nv.loaderId) await cdp.send('Page.reload', {}, 15000).catch(() => {});
+        leaving = false;
         row.opened = 'in place';
         step('opened ' + shortUrl(o.url) + ' in the tab it showed (' + shortUrl(shown.page.url) + ')' + (shown.tabs > 1 ? '; ' + (shown.tabs - 1) + ' other tab' + (shown.tabs > 2 ? 's' : '') + ' left open' : '') + '.');
       }
@@ -1015,18 +1097,29 @@ export async function openOn(it, o) {
     while (Date.now() < fend) {
       const a = await evalOn(cdp, findArExpr({ press: o.press || null, bench: !!o.bench }), 5000).catch(() => ({}));
       try { f = a.v ? JSON.parse(a.v) : null; } catch { f = null; }
-      if (f && f.link) return fail(quoted(f.text) + ' is a link to ' + f.link + ': not pressed (it would leave the page). Open its address instead: fleet open ' + f.link + ' ' + n + ' --ar');
+      // (the link's address is the page's own words: said as data in quotes, never inside a command to copy: EV look sec-1)
+      if (f && f.link) return fail(quoted(f.text) + ' is a link to another page (' + JSON.stringify(clean(f.link).slice(0, 200)) + '): not pressed (it would leave the page). If that page is the one to show, open its address as you would any other, after checking it.');
       // (covered: looked at again for the 20 s, a banner that slides away; then said, nothing pressed)
       if (f && f.how) { pt = f.covered ? { why: 'The button ' + quoted(f.text) + ' is covered by ' + f.covered + ' at its centre (a banner or a box over it would take the press): nothing pressed. Close it on the headset, or look: fleet shot ' + n + '.' } : pressPoint(f); if (!pt.why) break; }
       await sleep(1000);
     }
-    const alsoSaw = f && f.others && f.others.length ? ' Also saw ' + f.others.map(quoted).join(', ') + ' (not pressed).' : '';
+    const alsoSaw = (f && f.others && f.others.length ? ' Also saw ' + f.others.map(quoted).join(', ') + ' (not pressed).' : '') +
+      (f && !f.how && f.frames && f.frames.length ? ' It shows another page inside it (a frame: ' + f.frames.map((x) => JSON.stringify(clean(x).slice(0, 120))).join(', ') + '), whose buttons are not looked at: open that address itself if the AR button is there.' : '');
     if (!f || !f.how) {
-      if (o.press) return fail('no button saying ' + quoted(o.press) + ' on ' + shortUrl(doc.url) + ' (buttons, and links within the page, not in frames, shadow roots or a canvas): nothing pressed.' + alsoSaw + ' Look: fleet shot ' + n);
+      if (o.press) return fail('no button saying ' + quoted(o.press) + ' on ' + shortUrl(doc.url) + ' (buttons, and links within the page, in the page and its open shadow roots, not in frames or a canvas): nothing pressed.' + alsoSaw + ' Look: fleet shot ' + n);
       if (doc.app) return fail('the page shows no Enter AR button (is AR offered on this headset?).');
-      return fail('no button saying AR on ' + shortUrl(doc.url) + " (looked for Enter AR, Start AR, View in AR, AR, mixed reality, passthrough: buttons in the page, not in frames, shadow roots or a canvas; links only when --press names them): name it with --press '<text>', or look: fleet shot " + n + '.' + alsoSaw);
+      return fail('no button saying AR on ' + shortUrl(doc.url) + " (looked for Enter AR, Start AR, View in AR, AR, mixed reality, passthrough, or the one button with AR in its words: buttons in the page and its open shadow roots, not in frames or a canvas; links only when --press names them): name it with --press '<text>', or look: fleet shot " + n + '.' + alsoSaw);
     }
     if (pt.why) return fail(pt.why.replace(/^The Enter button/, 'The button ' + quoted(f.text)));
+    // (EV look, ar-press pw-6: the same hit test once more just before the press, so a banner that slid in since is not pressed)
+    if (f.how !== 'bench') {
+      const c = await evalOn(cdp, findArExpr({ check: { left: f.left, top: f.top } }), 4000).catch(() => ({}));
+      let k = null;
+      try { k = c.v ? JSON.parse(c.v) : null; } catch {}
+      if (k && k.gone) return fail('the button ' + quoted(f.text) + ' went away just before the press: nothing pressed. Look: fleet shot ' + n + '.');
+      if (k && k.covered) return fail('The button ' + quoted(f.text) + ' is covered by ' + k.covered + ' at its centre (it came over it just before the press): nothing pressed. Close it on the headset, or look: fleet shot ' + n + '.');
+      if (k && k.moved) return fail('the button ' + quoted(f.text) + ' moved just before the press (the page is still moving): nothing pressed. Open again, or look: fleet shot ' + n + '.');
+    }
     const press = async (q) => {
       await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: q.x, y: q.y, button: 'none', buttons: 0 });
       await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: q.x, y: q.y, button: 'left', buttons: 1, clickCount: 1 });
@@ -1042,6 +1135,8 @@ export async function openOn(it, o) {
     let s = null;
     while (Date.now() < cend) {
       await sleep(500);
+      // (pw-3: the press left the page: said, the row names where the headset is now)
+      if (left || cdp.closed) { if (left) row.url = left; return fail('the press left the page: it shows ' + (left ? shortUrl(left) : 'another page (DevTools lost the old one)') + ' now, not an AR start. Look (fleet shot ' + n + "), and name the AR button with --press '<text>' if there is one."); }
       if (doc.app) {
         const b = (await evalOn(cdp, EXPR_LU).catch(() => ({}))).v || null;
         if (b && b.xr) { row.xr = b.xr; row.confirmed = true; step(roomLine(b)); return row; }

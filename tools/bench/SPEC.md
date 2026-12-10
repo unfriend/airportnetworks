@@ -4544,9 +4544,10 @@ and stand-in pages only (`tools/bench/adb/test.mjs`, rounds `fleetopen`, `hold`,
 `console2`, `cfglock`). The review's fix round (42.8) changed what is marked *(review)* below.
 
 **42.1 `fleet open`.** `fleet open <url> <name ...>|all [--ar] [--press '<text>'] [--fresh] [--force] [--no-awake] [--yes]
-[--stagger <s>] [--json]`, and `fleet open --bench <name ...>|all`. The address: http or https, no quote, space, backslash,
-backtick or `$` (it may go to the remote shell in single quotes), at most 2,000 characters; `--press`: 1 to 60 printable
-characters. Two or more headsets (or `all`) ask first on a terminal, after a line each saying what it shows now (*Open <url>
+[--stagger <s>] [--json]`, and `fleet open --bench <name ...>|all`. The address: http or https, no double quote, space,
+backslash, backtick, control character or bidi control, at most 2,000 characters; a `'` or a `$`, which a real address may
+hold, is taken and reaches the page as it is (`am start` gets the address sh-quoted whole, `shq`) *(look, sec-12)*; `--press`:
+1 to 60 printable characters. Two or more headsets (or `all`) ask first on a terminal, after a line each saying what it shows now (*Open <url>
 in AR on q3a, q3b? Whatever they show now is replaced [y/N]*), and are refused in a script without `--yes` (*Nothing was
 opened*); with `all`, a headset marked as the owner's (41, `fleet mark`) is named (*opened too (name the others to leave
 it)*). One headset after another, `--stagger` seconds apart (default 2, 0 to 30), so a venue's Wi-Fi does
@@ -4560,7 +4561,10 @@ not take every page's load at once. Per headset (`openOn`, the console's own too
    proximity override held (`prox_close`), as the helper does at its start.
 4. Opened: `--fresh`: `am force-stop com.oculus.browser`, 1 s, `am start -a android.intent.action.VIEW -d '<url>'
    com.oculus.browser`; else in the tab shown, in place (`Page.navigate`; no `loaderId`, an address differing only after the
-   `#`: `Page.reload`), a `beforeunload` question this open caused answered yes, any other box said and never answered; else
+   `#`: `Page.reload`), a `beforeunload` question answered yes only while this open's own navigate or reload waits on it,
+   and said (*the page asked before being left (unsaved changes on the headset?): answered yes*) *(look, pw-8)*; one the press
+   or the page itself causes, and any other box, said and never answered; a throw from adb's start (a character it cannot pass)
+   is a failed open, its holds put back *(look, sec-3)*; else
    (Quest Browser closed or no page) `am start`, a new tab. Before an in-place open with `--ar` the AR hook is set for the new
    document (`Page.addScriptToEvaluateOnNewDocument`, the critique's objection 4).
 5. The page waited for, up to 45 s (its address the one asked for, after 10 s its origin alone: a redirect; `readyState`
@@ -4572,23 +4576,66 @@ not take every page's load at once. Per headset (`openOn`, the console's own too
    `EXPR_LU` (its room line), another page by the hook's record
    (`EXPR_XRSEEN`: asked, on, refused with its error, ended; the session's `visibilityState`: *in AR, but hidden: the
    proximity override is not held*). An immersive-vr session is *in VR, not AR* (exit 4) unless `--press` named its button.
+   Just before the press the same hit test runs once more on the element picked (`FIND_AR` with `check`, the element kept
+   under `Symbol.for('fleet.pick')`): gone, moved or covered since, nothing is pressed *(look, pw-6)*. A press whose button
+   leaves the page (a form, an address set by its script, a link around it) is seen (`Page.frameNavigated` of the main frame)
+   and said, the row naming where the headset is now: *the press left the page: it shows <host/path> now, not an AR start*
+   (exit 4) *(look, pw-3)*.
 
-The button (`FIND_AR`, objection 3): **buttons only** (`button`, `[role=button]`, `input` button or submit, three.js's
-`#ARButton`, A-Frame's `.a-enter-ar-button`), visible, enabled, in the page (not in frames, shadow roots or a canvas). In
-order: this app's `#xrgo` (when it says AR) or `#btnAR`; then `#ARButton`; then by its words, normalised: a button whose words
-are *enter*, *start*, *launch*, *view in*, *open in*, *try (in)*, *go to* or *switch to* followed by *AR*, *mixed reality*,
-*augmented reality* or *passthrough*, at most with *mode*, *session*, *experience*, *view* or *now* and signs after them
-(scored first; anchored at the end *(review)*, so *Try AR filters*, *Start AR tutorial* or *Go to AR glasses shop* is only
-listed under *Also saw*), or whose whole text is one of those four; then A-Frame's button. So *Learn about AR*, *AR guide*
-or *Shop AR glasses* are never pressed, nor a button that says *stop*, *exit*, *leave*, *end*, *quit*, *close* or *not
-supported*. The hit test *(review)*: after scrolling it into view, `document.elementFromPoint` at the button's centre must be
-the button or inside it; anything else on top (a cookie banner, a consent box, a sticky header, a link) would take the
-press, so nothing is pressed, looked at again for the 20 s, then *The button "START AR" is covered by a "Accept cookies" at
-its centre (a banner or a box over it would take the press): nothing pressed* (exit 4). `--press '<text>'` is tried instead and alone (the whole text, else words
-that begin it); a link (`a[href]`) only when `--press` names it, and pressed only when it stays in the page (the same address
-but for its `#`, or `javascript:`); a link elsewhere is refused with its address (*open its address instead*). Up to three
-others that mention AR, VR or XR are listed after the press (*Also saw ...*, *(a link)*). No button: exit 4, nothing pressed,
-with the words looked for and `fleet shot <name>`.
+The button (`FIND_AR`, objection 3; the owner's rule "any button saying AR", never a link, rewritten by the look of 10
+December, 42.9). **What is pressed:**
+
+- **Buttons only**: `button`, `[role=button]`, `input` button or submit, three.js's `#ARButton`, A-Frame's
+  `.a-enter-ar-button`, in the page and in its open shadow roots (a web component's own button; its hit test looks through
+  the shadow root too). Shown: displayed, visible, at least 1 px, not disabled (a disabled fieldset too), not
+  `aria-disabled`, no `inert` or `aria-hidden` on it or around it, and the opacities of it and every box around it together
+  above 5 % (a faded-out menu kept in the page is not shown) *(look, pw-5)*.
+- In this order: this app's `#xrgo` (when it says AR) or `#btnAR`; then `#ARButton`; then by its words, normalised (its
+  text, else `aria-label`, `title` or `value`, leading signs dropped):
+  1. *enter*, *start*, *launch*, *view in*, *open in*, *try (in)*, *go to* or *switch to* followed by *AR*, *MR*, *mixed
+     reality*, *augmented reality* or *passthrough*, at most with *mode*, *session*, *experience*, *view* or *now* and signs
+     after them (anchored at the end *(review)*: *Enter AR*, *START AR*, *View in AR mode*, *Enter MR*);
+  2. the whole text **AR** in capitals (or *mixed reality*, *augmented reality* or *passthrough* alone), unless it is a
+     language switch (below);
+  3. *(look, ow-5)* when neither is there, **the one** button of at most five words with **AR** or **MR** in capitals as a
+     word, or *mixed reality*, *augmented reality* or *passthrough*, in it (*AR View*, *Show in AR*, *See it in AR*, *Enter
+     immersive AR*); two or more such buttons: none pressed, both listed;
+
+  then A-Frame's button; ties by document order.
+- With `--press '<text>'`, tried instead and alone: the whole text equal (any case), else the words that begin it followed
+  by a sign or the end of a word, the rest saying no stop or help word (so `--press AR` never presses *AR tutorial* or *AR
+  off*) *(look, pw-4)*; buttons before a language switch before links, among the equal ones and then among the leading ones
+  *(look, pw-4)*.
+
+**What is never pressed:**
+
+- A **link**: an `a[href]`, or anything inside one (a `<button>` or `role=button` wrapped in `<a href>`: its press would
+  follow the link) *(look, pw-1)*. Only when `--press` names it, and only when it stays in the page (the same address but for
+  its `#`, or `javascript:`); a link to another page is refused, its address said **as data in quotes, never inside a command
+  to copy** (*"Enter AR" is a link to another page ("https://..."): not pressed ... open its address as you would any other,
+  after checking it*) *(look, sec-1)*.
+- A button whose words say *stop*, *exit*, *leave*, *end*, *quit*, *close*, *off* or *not supported* (or unsupported, not
+  available, not allowed); in rule 3 also one with a help, learning, shopping or settings word (*learn*, *about*, *tutorial*,
+  *guide*, *help*, *info*, *how*, *what*, *why*, *faq*, *filters*, *glasses*, *shop*, *buy*, *store*, *price*, *more*, *read*,
+  *watch*, *video*, *settings*, *language*, *disable*): so *Learn about AR*, *Try AR filters*, *Start AR tutorial*, *Go to AR
+  glasses shop*, *AR off* are only listed under *Also saw*.
+- A **language switch** saying a bare *AR* (Arabic) *(look, pw-2)*: `lang` or `hreflang` on it or on a box within three
+  levels around it; an `id`, `class` or `aria-label` around it saying *lang*, *locale*, *i18n* or *translat*; or another button
+  or link beside it (within two levels) whose words are a language code (*EN*, *DE*, *fr-CH* ...) or a language's own name
+  (*English*, *Deutsch*, *Français* ...). Listed as *AR (a language switch)*; `--press AR` still presses it when it is the only
+  *AR*. A bare lower-case *ar* is never rule 2.
+- Anything in a **frame** (`iframe`): its buttons are not looked at; when nothing is found the frames' addresses (origin and
+  path) are said as data, so the owner can open that address itself *(look, pw-7)*. Nothing drawn in a canvas.
+
+The hit test *(review)*: after scrolling it into view, the element on top at the button's centre (`elementFromPoint`, then
+through open shadow roots) must be the button or inside it, or a box around the button that is not the page itself (a button
+that lets the press through to its own wrapper, `pointer-events: none` on it) *(look, pw-6)*; anything else on top (a cookie
+banner, a consent box, a sticky header, a link) would take the press, so nothing is pressed, looked at again for the 20 s,
+then *The button "START AR" is covered by a "Accept cookies" at its centre (a banner or a box over it would take the press):
+nothing pressed* (exit 4). Up to three others that mention AR, VR or XR are listed after the press (*Also saw ...*, *(a
+link)*, *(a language switch)*). No button: exit 4, nothing pressed, with the words looked for and `fleet shot <name>`. A page's
+own words in any line (its title, a button's words, a box's message, an error) have control characters and bidi controls
+replaced by `?` (`clean`) *(look, sec-2)*.
 
 The hook (`EXPR_XRHOOK`, `xrHook`): an accessor on `XRSystem.prototype.requestSession` (and on `navigator.xr` when it has
 its own), so a page's own replacement of it is wrapped too; it records under `window[Symbol.for('fleet.xr')]` the calls, the

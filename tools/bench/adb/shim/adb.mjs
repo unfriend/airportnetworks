@@ -33,6 +33,8 @@ const target = a[0] === '-s' ? a[1] : '';
 if (a[0] === '-s') a = a.slice(2);
 const out = (s) => process.stdout.write(s);
 const say = (s, code = 0) => { out(s); process.exitCode = code; };
+// one shell word unquoted as sh reads it: '...' kept whole, \x the character, the rest as it is (am start's address)
+const shUnq = (t) => { let o = '', m; const re = /'([^']*)'|\\(.)|([^'\\]+)/gs; while ((m = re.exec(t))) o += m[1] != null ? m[1] : m[2] != null ? m[2] : m[3]; return o; };
 const SERIAL = '2G0YC1ZF8B0123', PHONE = '3A281FDH2000PX';
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const STATE = dir ? path.join(dir, 'shim-state.json') : '', NETF = dir ? path.join(dir, 'net.json') : '';
@@ -380,7 +382,8 @@ async function fleetMain() {
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'start') {
     // (EV review: fleet-net.json's nostart[<serial>]: Quest Browser does not take the address)
     if ((N.nostart || []).includes(d.hw)) return say('Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW }\n');   // (am's own way: exit 0)
-    const url = String(a[a.indexOf('-d') + 1] || '').replace(/^'|'$/g, '');
+    // (EV look, sec-12: the address sh-unquoted as the headset's shell reads it, so ' and $ in it arrive as they are)
+    const url = shUnq(String(a[a.indexOf('-d') + 1] || ''));
     await nav(url);
     return say('Starting: Intent { act=android.intent.action.VIEW dat=' + url.split('#')[0] + '... pkg=' + a[a.length - 1] + ' }\n');
   }
@@ -526,7 +529,7 @@ async function main() {
   }
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'start') {
     const i = a.indexOf('-d');
-    const url = String(a[i + 1] || '').replace(/^'|'$/g, '');
+    const url = shUnq(String(a[i + 1] || ''));
     await navigate(url);
     return say('Starting: Intent { act=android.intent.action.VIEW dat=' + url.split('#')[0] + '... pkg=' + a[a.length - 1] + ' }\n');
   }

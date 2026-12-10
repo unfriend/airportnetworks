@@ -525,9 +525,14 @@ takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address).
 
 - **In the console:** choose a preset (*This app: event site*, *wwiznet* ...) or *Type an address*, tick **in AR**, then
   **Open** on a row (one headset) or tick rows and press the bar's **Open**. It asks, opens the address in the tab the
-  headset shows, waits for the page and presses its AR button with a real press: this app's *Enter AR*; on another site a
-  button saying *Enter AR*, *Start AR*, *View in AR*, *AR*, *mixed reality* or *passthrough* (never a link, never *Learn about
-  AR*). If wwiznet's button says something else, type its words in **Press (button text)**.
+  headset shows, waits for the page and presses its AR button with a real press: this app's *Enter AR*; on another site
+  **a button saying AR**: *Enter AR*, *Start AR*, *View in AR*, *Enter MR*, a button reading just *AR*, else **the one**
+  button of at most five words with *AR* in capitals in it (*AR View*, *Show in AR*). **Never pressed:** a link, or a button
+  inside a link (it would leave the page); a button saying stop, exit, close or off; *Learn about AR*, *AR tutorial*, *AR
+  glasses shop* and the like; a bare *AR* that switches the page to Arabic (one with *EN*, *DE* beside it, or in a language
+  menu); anything inside an embedded frame (the line then names the frame's address: open that address itself). If two
+  buttons both say AR, or wwiznet's says something else, type its words in **Press (button text)** on the first headset and
+  check it there before the others. A button that leaves the page when pressed is said (*the press left the page*).
 - **Enter AR** presses the AR button on the page a headset already shows (someone opened it by hand, or AR was left).
 - A press needs the button's centre free: a cookie banner or a box over it means nothing is pressed, and the line names
   what covers it (close it on the headset, or **Screenshot** first).
