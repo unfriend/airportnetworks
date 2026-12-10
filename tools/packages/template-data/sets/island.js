@@ -54,6 +54,8 @@ SETS.island = function (K) {
         m.color.copy(grey).lerp(yr ? cYear : cMonth[i], s);
         m.emissive.copy(m.color);
         m.emissiveIntensity = on ? 0.7 : 0.12;
+        // (while the month eases from one to the next the column is a blend of the two, and its spots name the nearer
+        // month: the number picked and read out is that month's, whole, never a blend the data does not hold)
         spots.put(i, yr ? 'year' : 'rain', i, j, place[2 * i], v, place[2 * i + 1], v > 0.01 ? 0.05 : 0);
         spots.put(n + i, yr ? 'year' : 'rain', i, j, place[2 * i], v / 2, place[2 * i + 1], v > 0.12 ? 0.05 : 0);
       }

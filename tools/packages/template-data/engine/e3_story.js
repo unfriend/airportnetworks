@@ -16,7 +16,7 @@
 //#use @story-std
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { island: { default: 1.15, close: 1.2 } };
-const CYAN = '#46d9ff', AMBER = '#ffb43b', GREEN = '#7ee08a';
+const CYAN = '#46d9ff', AMBER = '#ffb43b', GREEN = '#3ee08f';
 // the story's lookup: its data pack (sets/data.js, written by src/data/gen_data.mjs) decoded once and looked up by field,
 // item and column, each number with its source (DATAK.open: tools/engine/SPEC.md, "Data and sources (S5)"). The sets, the
 // words and the Sources tab (@data-pane) read every number here; nothing is worked out from them in the app

@@ -35,15 +35,18 @@ const rain = GAUGES.flatMap(g => SEASON.map(s => Math.round(g[3] * s * (0.88 + 0
 // each gauge's year: the sum of its twelve months, worked out here, once (to a tenth of a millimetre, as the months)
 const year = GAUGES.map((g, i) => Math.round(rain.slice(12 * i, 12 * i + 12).reduce((a, b) => a + b, 0) * 10) / 10);
 
-// ---- the sources: who, what, where, how its numbers were got, what they are shown under (DATAK.check says what is missing)
+// ---- the sources: who, what, where, how its numbers were got, what they are shown under (DATAK.check says what is missing).
+// example: true on every source here, the sums too (worked out from made-up numbers): the Sources tab then says made up
+// beside each, whatever its how (a log made up reads "the authors' own numbers (made up)"); a story of yours drops it
 const sources = [
-  { id: 'log', label: 'Example gauge log', by: 'An example weather group (made up)', what: 'Monthly rain at six gauges, in millimetres, and where each gauge stands',
+  { id: 'log', label: 'Example gauge log', by: 'An example weather group', what: 'Monthly rain at six gauges, in millimetres, and where each gauge stands',
     where: 'A table made up for the template', kind: 'example', how: 'authors', permission: 'Made up for the template: no permission needed', example: true },
-  { id: 'chart', label: 'Example chart 2', by: 'An example weather group (made up)', what: 'Monthly rain at two gauges with no log, in millimetres',
+  { id: 'chart', label: 'Example chart 2', by: 'An example weather group', what: 'Monthly rain at two gauges with no log, in millimetres',
     where: 'A bar chart made up for the template', kind: 'figure', how: 'read', readers: 2, permission: 'Made up for the template: no permission needed',
     note: 'Each bar read by two readers; where they differed, the mean of the two', example: true },
-  { id: 'sum', label: 'The yearly sums', by: 'This story\'s generator', what: 'Each gauge\'s yearly rain, the sum of its twelve months',
-    where: 'Worked out from the two sources above when the data was made, never in the app', how: 'computed', permission: 'As the numbers it is worked out from' },
+  { id: 'sum', label: 'The yearly sums', by: 'This story\'s generator, from made-up numbers', what: 'Each gauge\'s yearly rain, the sum of its twelve months',
+    where: 'Worked out from the two sources above when the data was made, never in the app', how: 'computed', permission: 'As the numbers it is worked out from',
+    example: true },
 ];
 const from = GAUGES.map(g => (g[4] ? 0 : 1));   // (each gauge's source in rain's list: 0 the log, 1 the chart)
 const fields = {
@@ -61,6 +64,9 @@ const pack = { about: 'Made-up rain on a made-up island, for the data template: 
 
 const faults = DATAK.check(pack);
 if (faults.length) { console.log('the pack has faults (DATAK.check):\n  ' + faults.join('\n  ')); process.exit(1); }
+// (what it had better do, no faults: a large plain field, a source's words longer than the headset shows; DATAK.advice)
+const advice = DATAK.advice(pack);
+if (advice.length) console.log('advice (DATAK.advice):\n  ' + advice.join('\n  '));
 const text = packText(NAME, pack, 'src/data/gen_data.mjs');
 if (args.includes('--check')) {
   const now = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';

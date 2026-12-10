@@ -2947,16 +2947,22 @@ const ZOOMK = (() => {
 //   varints(b), bits(b, n), apply(a, x, sum, Out)   unsigned varints (cdk5's), a bit set (cdk5's), codes made numbers
 //   decode(f, raw)        a field's values (raw: its inflated bytes, for z)
 //   inflate(b)            a Promise of the bytes deflated in b (DecompressionStream 'deflate-raw', or setZlib's in Node)
-//   HOW, KINDS, how(s), howWords(s), colour(s), short(s), fmt(v, dp)   how a number was got (in words, a colour, a short
-//                         word), and a number shown
+//   advice(D)             what a pack had better do, a list of lines that are no faults ([] none): a plain field so large
+//                         that decoding it when the story file runs is a long step (deflate it, z, or open the pack in a
+//                         load step), a source's words longer than the headset's lines show; the generator prints them
+//   HOW, KINDS, how(s), howWords(s), colour(s), key(s), short(s), cap(t), fmt(v, dp)   how a number was got (in words,
+//                         with "(made up)" for an example source whatever its how; a colour; the shell's colour of the
+//                         same, a key such as 'cyan', for a pane row; a short word), words begun with a capital, and a
+//                         number shown (dp unsaid: a whole number as it is, any other to at most three decimals)
 const DATAK = (() => {
-  // how a number was got: [key, words, colour, a short word for a list]
+  // how a number was got: [key, words, colour, a short word for a list, the shell's colour (a pane row's key: the page's
+  // class, the headset's VC; the colour before it is the same in the headset, '' the ink)]
   const HOW = [
-    ['authors', 'the authors\' own numbers', '#46d9ff', 'the authors\''],
-    ['computed', 'worked out offline from the authors\' numbers', '#7ee08a', 'worked out'],
-    ['read', 'read off a figure', '#ffb43b', 'read off'],
-    ['ours', 'our own reading', '#b694ff', 'ours'],
-    ['example', 'made up, an example', '#c8c8d0', 'made up'],
+    ['authors', 'the authors\' own numbers', '#46d9ff', 'the authors\'', 'cyan'],
+    ['computed', 'worked out offline, never in the app', '#3ee08f', 'worked out', 'green'],
+    ['read', 'read off a figure', '#ffb43b', 'read off', 'amber'],
+    ['ours', 'our own reading', '#b3a4ff', 'ours', 'violet'],
+    ['example', 'made up, an example', '#c8c8d0', 'made up', ''],
   ];
   const KINDS = ['paper', 'poster', 'dataset', 'figure', 'slide', 'talk', 'database', 'repository', 'notes', 'map', 'example'];
   const TYPES = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array, i16: Int16Array, u32: Uint32Array, i32: Int32Array, f32: Float32Array, f64: Float64Array };
@@ -3006,9 +3012,27 @@ const DATAK = (() => {
   }
   const how = s => HOW.find(h => h[0] === (s && typeof s === 'object' ? s.how : s)) || null;
   const NUMW = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
-  const howWords = s => { const h = how(s); if (!h) return 'not said'; return h[0] === 'read' && s && s.readers ? `${h[1]} by ${NUMW[s.readers] || s.readers} reader${s.readers > 1 ? 's' : ''}` : h[1]; };
-  const colour = s => { const h = how(s); return h ? h[2] : '#c8c8d0'; }, short = s => { const h = how(s); return h ? h[3] : ''; };
-  const fmt = (v, dp) => (typeof v !== 'number' ? String(v) : !Number.isFinite(v) ? 'none' : v.toLocaleString('en-GB', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }));
+  // (an example source says made up whatever its how: a made-up log never reads as the authors' own numbers alone)
+  const howWords = s => {
+    const h = how(s);
+    if (!h) return 'not said';
+    const w = h[0] === 'read' && s && s.readers ? `${h[1]} by ${NUMW[s.readers] || s.readers} reader${s.readers > 1 ? 's' : ''}` : h[1];
+    return s && typeof s === 'object' && s.example && h[0] !== 'example' ? w + ' (made up)' : w;
+  };
+  const colour = s => { const h = how(s); return h ? h[2] : '#c8c8d0'; }, key = s => { const h = how(s); return h ? h[4] : ''; }, short = s => { const h = how(s); return h ? h[3] : ''; };
+  // (the first letter a capital, past quotation marks and the like; words begun by a number left as they are)
+  const cap = t => String(t).replace(/^([^A-Za-z0-9]*)([a-z])/, (m, p, c) => p + c.toUpperCase());
+  // one formatter a number of decimals, kept (a Quest makes one slowly); dp unsaid: a whole number as it is, any other to
+  // at most three decimals; a number that rounds to nothing shows 0, never -0
+  const FMT = new Map();
+  const fmtOf = (lo, hi) => { const k = lo + ':' + hi; let f = FMT.get(k); if (!f) FMT.set(k, f = new Intl.NumberFormat('en-GB', { minimumFractionDigits: lo, maximumFractionDigits: hi })); return f; };
+  const fmt = (v, dp) => {
+    if (typeof v !== 'number') return String(v);
+    if (!Number.isFinite(v)) return 'none';
+    const said = dp !== undefined && dp !== null, hi = said ? dp : Number.isInteger(v) ? 0 : 3;
+    if (Math.abs(v) * Math.pow(10, hi) < 0.5) v = 0;
+    return fmtOf(said ? dp : 0, hi).format(v);
+  };
   const srcList = f => (f.src === undefined ? [] : Array.isArray(f.src) ? f.src : [f.src]);
   function open(D) {
     const F = (D && D.fields) || {}, S = (D && D.sources) || [], byId = new Map(S.map(s => [s.id, s])), cols = new Map(), si = new Map(), wait = [];
@@ -3079,8 +3103,14 @@ const DATAK = (() => {
       if (!L2.length) out.push(`${at}: src, the source its numbers come from`);
       for (const id of L2) if (!ids.has(id)) out.push(`${at}: src ${id} is no source listed`);
       if (L2.length > 1 && f.si === undefined) out.push(`${at}: si, which of its ${L2.length} sources each item comes from`);
-      let c = null;
-      try { c = f.z !== undefined ? (zlib ? decode(f, zlib(bytes(f.z))) : null) : decode(f); } catch (e) { out.push(`${at}: cannot be read (${e.message})`); }
+      let c = null, raw = null;
+      try {
+        raw = f.z !== undefined ? (zlib ? zlib(bytes(f.z)) : null) : f.b !== undefined ? bytes(f.b) : null;
+        c = f.v !== undefined ? decode(f) : raw ? decode(f, raw) : null;
+      } catch (e) { out.push(`${at}: cannot be read (${e.message})`); }
+      // (bytes that are no whole number of values, or a varint left unfinished: a pack cut short)
+      if (raw && TYPES[f.t] && raw.length % TYPES[f.t].BYTES_PER_ELEMENT) out.push(`${at}: its ${raw.length} bytes are not whole ${f.t} values`);
+      if (raw && f.t === 'varint' && raw.length && raw[raw.length - 1] & 128) out.push(`${at}: its last varint is unfinished (its last byte has the 128 bit)`);
       const d = f.d || 1;
       if (c) {
         if (c.length % d) out.push(`${at}: ${c.length} values, not a whole number of items of ${d}`);
@@ -3098,5 +3128,21 @@ const DATAK = (() => {
     }
     return out;
   }
-  return { HOW, KINDS, TYPES, bytes, typed, b64, varints, bits, apply, decode, inflate, how, howWords, colour, short, fmt, open, check, setZlib: f => { zlib = f; } };
+  // what a pack had better do (no faults: the generator prints them and goes on): a plain field (b) of more than 200 KB of
+  // base64 is decoded in one go when the story file runs, before the loading card (deflate it, z, read after ready; or open
+  // the pack in a load step); a source's words that the headset's lines cut (the Sources tab gives what and where four
+  // lines, what it is shown under and the note four: about 230 characters each)
+  function advice(D) {
+    const out = [];
+    if (!D || typeof D !== 'object') return out;
+    for (const k in D.fields || {}) { const f = D.fields[k]; if (f && typeof f.b === 'string' && f.b.length > 200 * 1024) out.push(`field ${k}: ${Math.round(f.b.length / 1024)} KB of base64 decoded when the story file runs: deflate it (z) or open the pack in a load step`); }
+    const len = (...p) => p.reduce((a, t) => a + (typeof t === 'string' ? t.length : 0), 0);
+    for (const s of D.sources || []) {
+      if (!s) continue;
+      if (len(s.what, s.where) > 230) out.push(`source ${s.id}: its what and where (${len(s.what, s.where)} characters) are cut in the headset after about 230`);
+      if (len(s.permission, s.note) > 230) out.push(`source ${s.id}: what it is shown under and its note (${len(s.permission, s.note)} characters) are cut in the headset after about 230`);
+    }
+    return out;
+  }
+  return { HOW, KINDS, TYPES, bytes, typed, b64, varints, bits, apply, decode, inflate, how, howWords, colour, key, short, cap, fmt, open, check, advice, setZlib: f => { zlib = f; } };
 })();

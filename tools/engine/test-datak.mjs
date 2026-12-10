@@ -7,18 +7,25 @@
 //   local log-odds, the complex's edges, the bundle's curves and each cell's own bars, deflated, read by zlib and by
 //   DecompressionStream alike; soil's SDATA: the cloud's ranks, a running sum, and abundances, the network's places,
 //   weights and degrees, the common kinds' indices; cdk5's CDATA: a layout, the GO colours' indices, the biological
-//   process bits, the diseases' gene lists, sorted varints, and each protein's degree from the interactome's varints);
+//   process bits, the diseases' gene lists, sorted varints, and each protein's degree from the interactome's varints).
+//   The sample is partial: one field or a few of each encoding the three stories use (not every cloud of soil's nor every
+//   layout of cdk5's), and each field's recipe (its t, sum, x) is written here, so it shows that DATAK can give what
+//   their lookups give, not that their packs describe themselves so. It proves the decoding only, never a source record:
+//   a story that moves onto DATAK carries its own recipes and runs this proof again for its fields, and takes each
+//   source's permission from docs/data-and-permissions.md;
 // - a pack made with tools/engine/datak.mjs (packField, packText): every type, x undone and done again within half a step,
 //   deflated fields read after ready (DecompressionStream) or at once (zlib), the lookups (get, text, label, sourceOf per
 //   item and per value, sourcesOf, sources, shown), open(null), packField's refusals;
 // - check(): the faults it names (a source without its words, an unknown how or kind, a path, an id twice, a field without
-//   a source, one naming a source not listed, si too short or past its list, items of the wrong length, cols, n) and none
-//   for a good pack;
+//   a source, one naming a source not listed, si too short or past its list, items of the wrong length, cols, n, bytes that
+//   are no whole values, a varint unfinished) and none for a good pack; advice() (a large plain field, long words);
+// - the words: how a number was got (made up said for an example source whatever its how), the shell's colour, fmt (dp
+//   unsaid, never -0);
 // - dataSpots: a ray through a spot meets it, the nearest first, none through empty space or while the set is hidden, a
-//   moved set's frame followed, pos, sig bumped only by a move;
+//   moved set's frame followed, pos, sig bumped only by a move (a spot not a number taken out, and no move after);
 // - the Sources tab's rows (dataRows) and its four picks with a pretend story round them;
 // - the template (tools/packages/template-data): its generator gives its sets/data.js back byte for byte (--check), the
-//   pack has no fault, its facts agree with the numbers looked up.
+//   pack has no fault, its facts agree with the numbers looked up, every source in it made up and said so.
 // usage: node tools/engine/test-datak.mjs   (exits 1 on a failure)
 import fs from 'fs';
 import path from 'path';
@@ -159,8 +166,19 @@ ok(J(DATAK.check(PK)) === '[]', 'a good pack: no fault (check)', DATAK.check(PK)
   ok(J(L.sourcesOf('deep').map(s => s.id)) === '["tab","fig"]' && J(L.shown()) === '["deep","per","sum"]' && J(L.sources().map(s => [s.id, s.fields.length])) === '[["tab",10],["fig",2],["gen",1]]',
     'sourcesOf, shown (the fields with a name) and sources (each with the fields it gives)', J(L.sources().map(s => [s.id, s.fields])));
   ok(!('fields' in PK.sources[0]) && L.source('fig').readers === 2 && L.source('none') === null && L.about === 'A made-up pack', 'the records given as they are, the pack never changed; source(id), about');
-  ok(DATAK.howWords(L.source('fig')) === 'read off a figure by two readers' && DATAK.howWords(L.source('tab')) === 'the authors\' own numbers' && DATAK.colour(L.source('gen')) === '#7ee08a' && DATAK.short(L.source('fig')) === 'read off',
+  ok(DATAK.howWords(L.source('fig')) === 'read off a figure by two readers' && DATAK.howWords(L.source('tab')) === 'the authors\' own numbers' && DATAK.colour(L.source('gen')) === '#3ee08f' && DATAK.short(L.source('fig')) === 'read off',
     'how in words (read off by its readers), in a colour and a short word');
+  const ex = Object.assign({}, L.source('tab'), { example: true }), exr = Object.assign({}, L.source('fig'), { example: true });
+  ok(DATAK.howWords(ex) === 'the authors\' own numbers (made up)' && DATAK.howWords(exr) === 'read off a figure by two readers (made up)' && DATAK.howWords({ how: 'example', example: true }) === 'made up, an example',
+    'an example source says made up whatever its how (never "the authors\' own numbers" alone)', J([DATAK.howWords(ex), DATAK.howWords(exr)]));
+  ok(J(['tab', 'gen', 'fig'].map(k => DATAK.key(L.source(k)))) === '["cyan","green","amber"]' && DATAK.key({ how: 'example' }) === '' && DATAK.key({ how: 'ours' }) === 'violet' && DATAK.colour({ how: 'ours' }) === '#b3a4ff',
+    'the shell\'s colour of how a number was got (a pane row\'s key: the page\'s class, the headset\'s VC), the same as its colour');
+  ok(DATAK.cap('the authors\' own') === 'The authors\' own' && DATAK.cap('"read" off') === '"Read" off' && DATAK.cap('2 readers') === '2 readers' && DATAK.cap('') === '',
+    'cap: the first letter a capital, past a quotation mark; words begun by a number as they are');
+  ok(J([3.7, 0.04, -0.4, 1234, -0.0001, 2.5e-4, 1 / 3].map(v => DATAK.fmt(v))) === '["3.7","0.04","-0.4","1,234","0","0","0.333"]'
+    && DATAK.fmt(-0.04, 1) === '0.0' && DATAK.fmt(-0.05, 1) === '-0.1' && DATAK.fmt(-0, 0) === '0' && DATAK.fmt(2, 2) === '2.00' && DATAK.fmt(NaN) === 'none' && DATAK.fmt('x') === 'x',
+    'fmt: dp unsaid, a whole number as it is and any other to at most three decimals; a number that rounds to nothing never -0',
+    J([3.7, 0.04, -0.4, 1234, -0.0001, 2.5e-4, 1 / 3].map(v => DATAK.fmt(v))));
   const N = DATAK.open(null);
   ok(N.done && N.D === null && N.col('x') === null && N.get('x', 0) === null && J(N.sources()) === '[]' && N.text('x', 0) === '' && N.sourceOf('x', 0) === null, 'open(null): a lookup with no fields, done, every lookup none');
 }
@@ -209,7 +227,19 @@ faulty(D => { D.fields.u8.v = [1]; }, /^field u8: one of v, b or z \(it has v an
 faulty(D => { D.fields.u8.t = 'u64'; }, /^field u8: t, one of /, 'a type that is none');
 faulty(D => { D.fields.u16.x = [['%', 3]]; }, /^field u16: x, a list of \[op, number\]/, 'an op that is none');
 faulty(D => { D.fields.deep.d = 4; }, /^field deep: 6 values, not a whole number of items of 4$/, 'values that are no whole number of items');
+faulty(D => { D.fields.u16.b = Buffer.from([1, 2, 3]).toString('base64'); }, /^field u16: its 3 bytes are not whole u16 values$/, 'bytes that are no whole number of values (a pack cut short)');
+faulty(D => { D.fields.deep.z = zlib.deflateRawSync(Buffer.from([1, 0, 2, 0, 3])).toString('base64'); }, /^field deep: its 5 bytes are not whole u16 values$/, 'a deflated field\'s bytes no whole number of values');
+faulty(D => { D.fields.vi = { t: 'varint', b: Buffer.from([5, 200]).toString('base64'), src: 'tab' }; }, /^field vi: its last varint is unfinished/, 'a varint left unfinished');
 ok(J(DATAK.check(null)) === '["no pack"]' && DATAK.check({}).length === 2, 'check: no pack, and a pack with neither sources nor fields');
+{
+  const D = JSON.parse(JSON.stringify(PK));
+  ok(J(DATAK.advice(D)) === '[]' && J(DATAK.advice(null)) === '[]', 'advice: none for a small pack');
+  D.fields.u8.b = Buffer.alloc(160 * 1024).toString('base64');
+  D.sources[0].what = 'w'.repeat(200); D.sources[0].where = 'x'.repeat(40); D.sources[1].note = 'n'.repeat(240);
+  const a = DATAK.advice(D);
+  ok(a.length === 3 && /^field u8: 213 KB of base64 decoded when the story file runs: deflate it \(z\)/.test(a[0]) && /^source tab: its what and where \(240 characters\) are cut/.test(a[1]) && /^source fig: what it is shown under and its note/.test(a[2]) && !DATAK.check(D).some(l => /KB|characters/.test(l)),
+    'advice: a large plain field, a source\'s words longer than the headset shows; no faults', a.join('; '));
+}
 
 // ---- dataSpots: the numbers a set draws, pickable
 const spotsOf = new Function('THREE', take('e2_scene', N2) + '\nreturn dataSpots;')(THREE);
@@ -232,6 +262,12 @@ set.group.visible = true;
 sp.put(2, 'sum', 1, -1, 2, 0, 0, 0);
 ok(sp.hit(ray([12, 0, 5], [0, 0, -1])) === null && J(sp.pos('deep', 1, 2)) === '[0,0,-1]' && J(sp.pos('deep', 1)) === '[0,0,-1]' && sp.pos('sum', 1) === null,
   'dataSpots: a spot of radius 0 taken out; pos of a number (any column with j unsaid), none for one taken out');
+{
+  sp.put(2, 'sum', 1, -1, NaN, 0, 0, 0.1);
+  const s1 = sig();
+  sp.put(2, 'sum', 1, -1, NaN, 0, 0, 0.1); sp.put(2, 'sum', 1, -1, 1, 0, 0, NaN);
+  ok(sig() === s1 && sp.pos('sum', 1) === null && sp.hit(ray([12, 0, 5], [0, 0, -1])) === null, 'dataSpots: a spot not a number (NaN) taken out, and putting it again is no move (sig as it was)');
+}
 
 // ---- the Sources tab and its picks, with a pretend story round them
 const P4 = take('e4_explore', ['xOf', 'xSet', ...N4]);
@@ -253,8 +289,8 @@ function story(D, xdef) {
   const chips = rows()[1].chips;
   ok(J(chips.map(c => c.id)) === '["dfield:deep","dfield:per","dfield:sum"]' && rows()[1].head === 'Numbers', 'the fields with a name as chips', J(chips.map(c => c.id)));
   const list = rows()[2].list();
-  ok(rows()[2].head === 'Sources' && rows()[2].look === 'legend' && J(rows()[2].max) === '{"page":12,"xr":4}' && J(list.map(x => [x.name, x.note, x.sw])) === '[["A table","the authors\'","#46d9ff"],["Figure 3","read off","#ffb43b"],["The sums","worked out","#7ee08a"]]',
-    'the sources as a legend (at most four in the headset): each its label, how in a word and its colour', J(list.map(x => [x.name, x.note, x.sw])));
+  ok(rows()[2].head === 'Sources' && rows()[2].look === 'legend' && J(rows()[2].max) === '{"xr":4}' && J(list.map(x => [x.name, x.note, x.sw])) === '[["A table","the authors\'","#46d9ff"],["Figure 3","read off","#ffb43b"],["The sums","worked out","#3ee08f"]]',
+    'the sources as a legend (every one on the page, four in the headset): each its label, how in a word and its colour', J(list.map(x => [x.name, x.note, x.sw])));
   chips[0].act();
   ok(T.X.dataField === 'deep' && T.X.dataIx === -1 && T.n.renders === 1 && J(kinds(rows()).slice(0, 2)) === '["title","sub"]' && /^6 numbers in kg, from A table and Figure 3\.$/.test(rows()[1].sub),
     'a field\'s chip pressed: the field picked, how many numbers and from which sources', rows()[1].sub);
@@ -271,8 +307,12 @@ function story(D, xdef) {
   ok(o[0] === 'isle' && o.length === 3, 'pickSig: the scene and the spots\' signature', J(o));
   T.choosePick(p);
   const r = rows();
-  ok(T.X.dataField === 'deep' && T.X.dataIx === 1 && T.X.dataCol === 0 && r[0].big === '40.0 kg' && r[0].col === '#ffb43b' && r[1].sub === 'Deep, Bo, a. From Figure 3: read off a figure by two readers.',
-    'choosePick: the number picked; the tab shows it big in the colour of how it was got, what it is and its source', J([r[0], r[1].sub]));
+  ok(T.X.dataField === 'deep' && T.X.dataIx === 1 && T.X.dataCol === 0 && r[0].big === '40.0 kg' && r[0].col === 'amber' && r[1].sub === 'Deep, Bo, a. From Figure 3: read off a figure by two readers.',
+    'choosePick: the number picked; the tab shows it big in the shell\'s colour of how it was got (a key: the page\'s class, the headset\'s VC), what it is and its source', J([r[0], r[1].sub]));
+  T.X.dataCol = -1;
+  ok(rows()[0].big === '40.0 kg' && rows()[1].sub === 'Deep, Bo, a. From Figure 3: read off a figure by two readers.' && J(T.pickText({ data: 'isle', f: 'deep', i: 1, j: -1 })) === '["40.0 kg","Deep, Bo, a · Figure 3"]',
+    'no column picked in a field of several: its first, named in the words as in the number (the tab and the tip alike)', J([rows()[0].big, rows()[1].sub, T.pickText({ data: 'isle', f: 'deep', i: 1, j: -1 })]));
+  T.X.dataCol = 0;
   T.choosePick(p);
   ok(T.X.dataField === '' && T.X.dataIx === -1 && T.X.dataCol === -1, 'choosePick again: none');
   list[1].act();
@@ -290,9 +330,37 @@ function story(D, xdef) {
     'a tab without dataField or dataSrc in XDEF: no chips, no pick kept, a source\'s row does nothing', J(r.map(x => Object.keys(x)[0])));
   const D = { sources: SRC, fields: { late: { t: 'u8', z: zlib.deflateRawSync(Buffer.from([1])).toString('base64'), src: 'tab' } } };
   const W = story(D), Lz = DK.open(D);
-  ok(/no data pack/.test(story(undefined).dataRows()[0].sub) && /being read/.test(new Function('DATAK', 'XDEF', 'X', 'GL', 'SET_ORDER', 'APP', 'renderAll', 'const LOOK = arguments[7];\n' + P4 + '\nreturn dataRows;')(DK, {}, { scene: 'isle' }, { sets: {} }, [], {}, () => {}, Lz)()[0].sub)
+  ok(/no sources to show/.test(story(undefined).dataRows()[0].sub) && /being read/.test(new Function('DATAK', 'XDEF', 'X', 'GL', 'SET_ORDER', 'APP', 'renderAll', 'const LOOK = arguments[7];\n' + P4 + '\nreturn dataRows;')(DK, {}, { scene: 'isle' }, { sets: {} }, [], {}, () => {}, Lz)()[0].sub)
     && W.dataRows().length > 0, 'no lookup: says so; a lookup not yet ready: says it is being read');
   await Lz.ready;
+  // a deflated field read late: the tab drawn again once it is (renderAll), not for a story that has gone (LOAD.gone)
+  const tab = (L, load) => { const n = { r: 0 }; const f = new Function('DATAK', 'XDEF', 'X', 'GL', 'SET_ORDER', 'APP', 'renderAll', 'LOAD', 'const LOOK = arguments[8];\n' + P4 + '\nreturn dataRows;')(DK, {}, { scene: 'isle' }, { sets: {} }, [], {}, () => { n.r++; }, load, L); return { f, n }; };
+  const La = DK.open(D), A = tab(La, { gone: false }), Lb = DK.open(D), B2 = tab(Lb, { gone: true });
+  A.f(); A.f(); B2.f();
+  await La.ready; await Lb.ready; await La.repaint; await Lb.repaint;
+  ok(A.n.r === 1 && B2.n.r === 0 && !/being read/.test(A.f()[0].sub || ''), 'a field read late: the tab drawn again once, when it is read (not for a story that has gone)', J([A.n.r, B2.n.r]));
+  const Lf = DK.open({ sources: SRC, fields: { bad: { t: 'u8', z: Buffer.from('not deflated at all').toString('base64'), src: 'tab', name: 'Bad' }, ok: { v: [1], src: 'tab', name: 'Fine' } } });
+  const warn = console.warn; console.warn = () => {};
+  await Lf.ready;
+  console.warn = warn;
+  const rf = tab(Lf, { gone: false }).f();
+  ok(!!Lf.failed && /could not be read/.test(rf[0].sub) && rf.some(x => x.list), 'a field that could not be read: the tab says so above the rest', J(rf.map(x => x.sub || x.head)));
+}
+{
+  // more than four sources: every one on the page, four in the headset with the source picked and the picked number's
+  // lifted to the top there when they would be past the fourth
+  const S6 = [0, 1, 2, 3, 4, 5].map(k => ({ id: 's' + k, label: 'Source ' + k, by: 'Someone', what: 'Counts', how: 'authors', permission: 'CC BY 4.0' }));
+  const D6 = { sources: S6, fields: { m: { v: [1, 2, 3, 4, 5, 6], src: S6.map(s => s.id), si: Buffer.from([0, 1, 2, 3, 4, 5]).toString('base64'), name: 'Many' } } };
+  const T = story(D6), at = side => T.dataRows().find(x => x.list).list(side).map(x => x.id.slice(5)).join('');
+  ok(at('page') === 's0s1s2s3s4s5' && at('xr') === 's0s1s2s3s4s5', 'more than four sources: in order on both sides while nothing is picked past the fourth');
+  T.X.dataSrc = 's5';
+  ok(at('page') === 's0s1s2s3s4s5' && at('xr') === 's5s0s1s2s3s4', 'the source picked past the fourth: first in the headset, the page in order', at('xr'));
+  T.X.dataSrc = ''; T.X.dataField = 'm'; T.X.dataIx = 4;
+  ok(at('xr') === 's4s0s1s2s3s5' && T.dataRows()[0].big === '5', 'the picked number\'s source past the fourth: first in the headset', at('xr'));
+  T.X.dataSrc = 's1';
+  ok(at('xr') === 's4s0s1s2s3s5', 'a source picked among the first four stays where it is', at('xr'));
+  const more = T.dataRows().find(x => x.list);
+  ok(more.max.page === undefined && more.more(2) === '2 more on the page.', 'no limit on the page; the headset\'s line names the page');
 }
 
 // ---- the template's pack: its generator gives it back, no fault, its facts the numbers looked up
@@ -308,8 +376,10 @@ ok(g.status === 0, 'the template: its generator writes its sets/data.js byte for
   ok(D.facts.gauges === L.n('gauge') && D.facts.wettest === yr.indexOf(Math.max(...yr)) && L.get('gauge', D.facts.wettest) === D.facts.wettestName
     && D.facts.read === [...Array(L.n('rain')).keys()].filter(i => L.sourceOf('rain', i).how === 'read').length && D.facts.sources === L.sources().length,
   'the template: its facts are the numbers looked up (gauges, the wettest, those read off, sources)', J(D.facts));
-  ok(L.shown().every(k => [...Array(L.n(k)).keys()].every(i => !!L.sourceOf(k, i))) && D.sources.every(s => s.example || s.how === 'computed'),
-    'the template: every number shown has its source, every source made up says so (example) or is the generator\'s');
+  ok(L.shown().every(k => [...Array(L.n(k)).keys()].every(i => !!L.sourceOf(k, i))) && D.sources.every(s => s.example === true),
+    'the template: every number shown has its source, every source made up and saying so (example), the sums worked out from made-up numbers too');
+  ok(D.sources.every(s => /made up/.test(DATAK.howWords(s)) && !/made.up.*made.up/i.test(s.by + (s.example && !/made.up/i.test(s.by) ? ' (made up)' : ''))),
+    'the template: no source of it reads as the authors\' own numbers without made up, and none says made up twice in its list line', J(D.sources.map(s => [DATAK.howWords(s), s.by])));
 }
 
 console.log(bad ? `${checks - bad} of ${checks} checks passed, ${bad} FAILED` : `${checks} of ${checks} checks passed`);

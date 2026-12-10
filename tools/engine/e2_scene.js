@@ -5986,8 +5986,9 @@ function zoomSet(K, O, name) {
 // that draws its data's numbers (a column a station, a bar a sample) gives each a spot, a sphere in its own frame that says
 // which number it is (field, item, column), and keeps it where the number is drawn; the Sources tab's pick parts
 // (@data-pane: pickWith~7 ...) ask it what a ray meets. set.datav = dataSpots(set, '<set>', n): { key, n, put(k, f, i, j,
-// x, y, z, r) (spot k: field f, item i, column j (-1 none), its middle and radius; r 0 takes it out), hit(rc) (the nearest
-// spot a THREE.Raycaster in world coordinates meets: { f, i, j, k, t } or null; none while the set is hidden), pos(f, i, j)
+// x, y, z, r) (spot k: field f, item i, column j (-1 none), its middle and radius; r 0, or any of the four not a number,
+// takes it out), hit(rc) (the nearest spot a THREE.Raycaster in world coordinates meets: { f, i, j, k, t } or null; none
+// while the set is hidden), pos(f, i, j)
 // ([x, y, z] of that number's spot, j -1 any of the item's, or null), sig(out) (what a pick reads beyond the ray: the
 // spots' version, bumped by a put that moves one, and the set's visibility) }. Nothing a frame beyond the puts, and those
 // only where a spot moved
@@ -5999,6 +6000,8 @@ function dataSpots(set, key, n) {
     key, n,
     put(k, f, i, j, x, y, z, r) {
       if (k < 0 || k >= n) return;
+      // (a spot not a number, NaN from a number missing in the data, is taken out, and stays out unmoved: NaN equals nothing)
+      if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) && Number.isFinite(r))) x = y = z = r = 0;
       const q = 4 * k, fr = Math.fround;   // (compared as the floats they are kept as: an unmoved spot is no move)
       if (F[k] === f && I[k] === i && J[k] === j && P[q] === fr(x) && P[q + 1] === fr(y) && P[q + 2] === fr(z) && P[q + 3] === fr(r)) return;
       F[k] = f; I[k] = i; J[k] = j; P[q] = x; P[q + 1] = y; P[q + 2] = z; P[q + 3] = r;

@@ -2,7 +2,8 @@
 // (tools/engine/e1_head.js, tools/engine/parts.mjs) run here, with zlib's inflate so a pack opens at once, and the packing a
 // generator writes a pack with (tools/engine/SPEC.md, "Data and sources (S5)"):
 //   import { DATAK, packField, packText, writePack } from '<the app>/tools/engine/datak.mjs';
-//   const L = DATAK.open(D); L.get('rain', 3, 0); L.sourceOf('rain', 3); DATAK.check(D) (what is wrong, [] none)
+//   const L = DATAK.open(D); L.get('rain', 3, 0); L.sourceOf('rain', 3); DATAK.check(D) (what is wrong, [] none);
+//     DATAK.advice(D) (what it had better do, no faults: a large plain field, a source's words the headset cuts)
 //   packField(values, { t, x, d, deflate, round, src, si, name, unit, dp, items, cols, n }) -> a field: the values made
 //     codes of type t by x undone (each op's inverse, last first, then rounded), refused where a code falls outside t or
 //     does not give the value back (to a millionth; with round, within half a step); base64 (b), or deflated (z, with

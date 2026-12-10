@@ -7,7 +7,7 @@ const YOURKEY_DATA = (() => {
       {
         "id": "log",
         "label": "Example gauge log",
-        "by": "An example weather group (made up)",
+        "by": "An example weather group",
         "what": "Monthly rain at six gauges, in millimetres, and where each gauge stands",
         "where": "A table made up for the template",
         "kind": "example",
@@ -18,7 +18,7 @@ const YOURKEY_DATA = (() => {
       {
         "id": "chart",
         "label": "Example chart 2",
-        "by": "An example weather group (made up)",
+        "by": "An example weather group",
         "what": "Monthly rain at two gauges with no log, in millimetres",
         "where": "A bar chart made up for the template",
         "kind": "figure",
@@ -31,11 +31,12 @@ const YOURKEY_DATA = (() => {
       {
         "id": "sum",
         "label": "The yearly sums",
-        "by": "This story's generator",
+        "by": "This story's generator, from made-up numbers",
         "what": "Each gauge's yearly rain, the sum of its twelve months",
         "where": "Worked out from the two sources above when the data was made, never in the app",
         "how": "computed",
-        "permission": "As the numbers it is worked out from"
+        "permission": "As the numbers it is worked out from",
+        "example": true
       }
     ],
     "fields": {

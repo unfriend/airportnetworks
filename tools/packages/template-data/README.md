@@ -10,8 +10,8 @@ timeline as data); this folder differs in these files:
 - `data/gen_data.mjs` (in a package `src/data/gen_data.mjs`): the generator, run in Node. It reads the numbers, packs each
   field (`tools/engine/datak.mjs`'s `packField`: codes of a type and how to make them numbers again, deflated where large),
   names each field's sources and writes `sets/data.js`; `--check` says whether that file is current. The template's numbers
-  are made up from a seed: rain at eight gauges on a made-up island, twelve months each, six gauges from a log (the
-  authors' own numbers), two read off a chart by two readers, and each gauge's yearly sum worked out by the generator. A
+  are made up from a seed: rain at eight gauges on a made-up island, twelve months each, six gauges from a log (standing
+  in for the authors' own numbers, and said to be made up), two read off a chart by two readers, and each gauge's yearly sum worked out by the generator. A
   story of yours reads the authors' files here instead (they never go into the repository: only what this writes does).
 - `sets/data.js`: the pack, `YOURKEY_DATA` (`new.mjs` names it after the key): `about`, `sources` (each record: id, label,
   by, what, where, kind, how it was got, readers, permission, note, example), `fields` (`gauge` the names, `place` where

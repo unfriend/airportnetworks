@@ -3706,15 +3706,17 @@ A story's data is one constant, `<KEY>_DATA` in `src/sets/data.js`, written by i
 
 - A source record: `id`, `label` (a short name, shown in the list), `by` (who), `what`, `where` (a paper's place, a
   figure's number; never a path of the authors' files), `kind` (paper, poster, dataset, figure, slide, talk, database,
-  repository, notes, map, example), `how` (`authors`: their own numbers; `computed`: worked out offline from them;
+  repository, notes, map, example), `how` (`authors`: their own numbers; `computed`: worked out offline, never in the app;
   `read`: read off a figure, `readers` how many people read it; `ours`: our own reading; `example`: made up),
-  `permission` (the licence, or the authors' word and its date), `note`, `example` (true: made up, said in the list).
+  `permission` (the licence, or the authors' word and its date), `note`, `example` (true: made up, said in the list and
+  after its how wherever that is said, whatever its how: a made-up log reads "the authors' own numbers (made up)").
 - A field: its numbers as `v` (a plain list: names, a few numbers), `b` (base64 of a typed array of type `t`: u8, i8,
   u16, i16, u32, i32, f32, f64, `varint` or `bits`) or `z` (the same deflated, raw); `d` values an item (1 unsaid),
   `n` items, `sum` (a running sum first), `x` (codes made numbers, `[[op, k], ...]`, op `+ - * /` in order, into a
   typed array of `out`, f32 unsaid), `src` (a source's id, or a list of them with `si`: base64 of one u8 an item or a
   value, which of the list each comes from), and for the tab `name`, `unit`, `dp` (decimals shown), `items` (the key of
-  a field of names, one an item) and `cols` (a name a column).
+  a field of names, one an item) and `cols` (a name a column). `dp` unsaid: a whole number shows as it is, any other to at
+  most three decimals, and nothing shows as -0.
 - `facts`: the numbers the words quote, worked out by the generator when it wrote the pack (never in the app); a story's
   test looks each one up again through the lookup.
 
@@ -3722,6 +3724,12 @@ A story's data is one constant, `<KEY>_DATA` in `src/sets/data.js`, written by i
 `packField(values, opts)` (the ops inverted, rounded where `round` says, the type's range checked, the values read back
 within 1e-6, or half a step with `round`), `packText` and `writePack` (the file, its header saying which generator wrote
 it, a Node export line the build drops).
+
+A pack is opened when the story file runs (`LOOK = DATAK.open(...)` in `e3_story.js`), before the first load step: its
+plain and base64 fields are decoded there in one go, its deflated ones after `ready`. A large pack (hundreds of thousands
+of numbers, as topo's, soil's or cdk5's) deflates its large fields (`z`, `packField`'s `deflate`), or opens the pack in
+a load step instead, so no step runs long before the loading card; `DATAK.advice` names a plain field of more than
+200 KB of base64. The set that draws it waits for `LOOK.done` (its `prep`, as the starter's `SETS.island.prep`).
 
 ### The lookup: `DATAK` (`e1_head`, the group `@data-data`)
 
@@ -3732,15 +3740,21 @@ why one could not be read), a field it lacks, an item or a column past its last 
 item, or per value where `si` has one a value. `open(null)` opens with no fields (a story without its data still runs).
 `DATAK.check(D)` lists what is wrong with a pack (a record without its id, label, who, what, permission or a known `how`
 and `kind`, a path-like string, a duplicate; a field with none or two of `v`, `b`, `z`, an unknown type or op, a `src`
-naming no record, `si` out of range, a length that is not `n × d`, `items` or `cols` that do not fit): the generator
+naming no record, `si` out of range, a length that is not `n × d`, `items` or `cols` that do not fit, bytes that are no
+whole number of the type's values, a varint left unfinished: a pack cut short): the generator
 refuses to write a pack with a fault and the starter's test runs it. The rest are the codecs the three stories had (`b64`
 to the bit as `TDATA`'s, `varints` and `bits` as `CDATA`'s, `apply` the ops as each did them) and the words of how a
-number was got (`HOW`: words, a colour, a short word).
+number was got (`HOW`: words, a colour, a short word and the shell's colour of the same, a key such as `cyan` for a
+pane row; `howWords`, `colour`, `key`, `short`, `cap`, and `fmt`, one kept `Intl.NumberFormat` a number of decimals).
+`DATAK.advice(D)` lists what a pack had better do and is no fault (the generator prints it and writes the pack): a plain
+field of more than 200 KB of base64, a source whose `what` and `where`, or `permission` and `note`, run past about 230
+characters (the headset's Sources tab gives each four lines and cuts the rest; the page shows them whole).
 
 ### The numbers drawn: `dataSpots` (`e2_scene`, the group `@data`)
 
 A set that draws its numbers gives each a spot: `set.datav = dataSpots(set, '<set>', n)`, `put(k, f, i, j, x, y, z, r)`
-(spot `k` is field `f`, item `i`, column `j`, a sphere in the set's own frame; `r` 0 takes it out), `hit(rc)` (the
+(spot `k` is field `f`, item `i`, column `j`, a sphere in the set's own frame; `r` 0 takes it out, and so does a
+coordinate or radius that is not a number, NaN from a number missing, which then stays out with no move), `hit(rc)` (the
 nearest spot a ray meets, `{ f, i, j, k, t }`, none while the set is hidden), `pos(f, i, j)` and `sig(out)` (a version
 bumped only by a put that moves a spot, compared as float32, and the set's visibility). Nothing a frame beyond the puts.
 
@@ -3748,11 +3762,15 @@ bumped only by a put that moves a spot, compared as float32, and the set's visib
 
 `PANES = { ..., sources: dataRows }` with `XDEF` fields `dataField` (`ok: dataOk.field`), `dataIx` (`dataOk.item`, its
 `param` the set's selection), `dataCol` (`dataOk.col`) and `dataSrc` (`dataOk.source`); a field missing from `XDEF` leaves
-its rows out. The rows: the number picked (a big row in the colour of how it was got, then its label and "From <source>:
-<how>"), else the field picked (its name and how many numbers, in what unit, from which sources), else how to pick one; the
-fields with a name as chips; the sources as a list (look `legend`: each its label, who, made up where it is, its colour and
-short word; at most twelve on a page, four in a headset); the source picked (what, where and how; what it is shown under and its note);
-the pack's `about`. In the scene a ray names the number it meets (`pickText~7`: the number with its unit, its label and
+its rows out. The rows: the number picked (a big row in the shell's colour of how it was got, `DATAK.key`, the page's
+class and the headset's `VC` alike, then its label and "From <source>: <how>"; no column picked in a field of several: its
+first, named in the words as in the number, the tip too), else the field picked (its name and how many numbers, in what
+unit, from which sources), else how to pick one; the fields with a name as chips; the sources as a list (look `legend`:
+each its label, who, made up where it is, its colour and short word; every one on a page, four in a headset, where the
+source picked and the picked number's go first when they would be past the fourth); the source picked (what, where and
+how; what it is shown under and its note; four lines each in the headset); the pack's `about`. While a deflated field is
+read the tab says so and draws itself again once it is (not for a story that has gone, `LOAD.gone`); a field that could
+not be read is said above the rest. In the scene a ray names the number it meets (`pickText~7`: the number with its unit, its label and
 its source's), a press picks it (`choosePick~7`, by hand) and the set's selection follows; `dataSig` is the story's
 `pickSig`. The picks are outcomes in `state()` like any `XDEF` field; the source of a number is the pack's, the same on
 every device.
@@ -3760,11 +3778,14 @@ every device.
 ### The template and `new.mjs --data`
 
 `tools/packages/template-data/` (its `README.md`; `tools/packages/AUTHORING.md`, section 20): the template with its set
-replaced by a made-up island's rain gauges, every source labelled made up: `data/gen_data.mjs` (eight gauges from a seed,
+replaced by a made-up island's rain gauges, every source labelled made up (`example: true`, the sums worked out from
+made-up numbers too): `data/gen_data.mjs` (eight gauges from a seed,
 monthly rain to a tenth of a millimetre deflated, two of them read off a chart by two readers, each year the sum of its
-months; three sources, `log` the authors', `chart` read off, `sum` worked out; `facts`; `--check`), `sets/data.js` (what
+months; three sources, `log` standing in for the authors' own, `chart` read off, `sum` worked out; `facts`; `--check`;
+`DATAK.advice` printed), `sets/data.js` (what
 it writes), `sets/island.js` (the island, a column a gauge in the colour of its source, two spots a gauge, the month and
-the year as params, anchors on the wettest gauge, the read ones and the one selected), `engine/e1_head.js` and
+the year as params, anchors on the wettest gauge, the read ones and the one selected; while the month eases a column is a
+blend of two months and its spots name the nearer), `engine/e1_head.js` and
 `engine/e2_scene.js` (`//#extend` with `@data-data` and `@data`), `engine/e3_story.js` (`LOOK = DATAK.open(...)`,
 five chapters' words quoting `FACTS` and the lookup), `engine/e4_explore.js` (`@data-pane`, the four fields, the month
 as a slider and the year as a switch, `PANES.sources`), `text.json` and `timeline.json` (five chapters, 64 s, the
@@ -3782,14 +3803,20 @@ takes them.
 
 ### The proof (9 December 2026)
 
-- `node tools/engine/test-datak.mjs` (87 checks, a few seconds): the groups and `datak.mjs`; bit for bit against the
+- `node tools/engine/test-datak.mjs` (106 checks, a few seconds): the groups and `datak.mjs`; bit for bit against the
   three stories' own packs: topo's tiles and slides (i16 / 10), types, the 50 and 100 µm lows, edges, curves (u16 / 65535)
   and its local bars deflated (by zlib and by `DecompressionStream`); soil's ranks (a running sum), abundances (its ops),
   places, rho, degrees and common taxa; CDK5's sphere layout (its ops), gene indices, the two bit sets, the disease terms'
   genes (varints, summed) and the degrees from its links; a made-up pack with every type, the lookups, sources per item and
   per value, `open(null)`, `ready` and a field that cannot be inflated; `packField`'s refusals and `round`; `packText`;
-  `check`'s faults; `dataSpots`; the Sources tab's rows and the four picks on a pretend story; the template's generator
-  current, its pack without a fault, its facts agreeing.
+  `check`'s faults and `advice`; how a number was got in words (made up for an example source), its colour key, `cap` and
+  `fmt`; `dataSpots` (NaN taken out); the Sources tab's rows and the four picks on a pretend story (a late field drawn
+  again, a failed one said, more than four sources in the headset, no column picked); the template's generator current,
+  its pack without a fault, its facts agreeing, every source made up and said so.
+- What the proof covers: the decoding only, for a sample (one field or a few of each encoding the three stories use),
+  each field's recipe written in the test. It checks no source record of topo, soil or cdk5: a story that moves onto
+  `DATAK` writes its recipes into its own pack, runs the proof again for its fields and takes each source's permission
+  from `docs/data-and-permissions.md`.
 - `node tools/packages/test-new.mjs` (`--data --set map`: written, built, `--check`, the index, its data's test, the data's
   parts in `main.js`, the Sources tab, the params renamed, the generator copied and current, `needs` the floor; `--data`
   refused beside `--zoom`); `test-groups.mjs`; `node tools/engine/all.mjs --check`; `pack.mjs --check`.

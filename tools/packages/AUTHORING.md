@@ -2176,12 +2176,13 @@ The authors' numbers as the scene, each with its source (9 December 2026, S5; `n
 build prints the lowest; every part and option in `tools/engine/SPEC.md`, "Data and sources (S5)"). The tissue topology,
 soil and CDK5 stories showed the way: a generator, run once on a laptop, reads the authors' files and writes the numbers
 the story shows into `sets/data.js`; the app only looks them up, never works one out. Now that is one shared lookup,
-`DATAK`, and every number it gives knows where it came from: the authors' own, worked out offline from theirs, read off a
+`DATAK`, and every number it gives knows where it came from: the authors' own, worked out offline, read off a
 figure (and by how many people), our own reading, or made up. A Sources tab lists the sources and says, for any number
 picked, which one it comes from. Shared parts any story takes now; topo, soil and cdk5 keep their own packs.
 
 **The data template** (`tools/packages/template-data/`: made-up rain on a made-up island, eight gauges, twelve months,
-every source labelled made up). `node tools/packages/new.mjs <key> --data --build` starts one (Quick start; `--set
+every source labelled made up, `example: true`, the sums worked out from made-up numbers too; the tab then says made up
+beside each, whatever its `how`). `node tools/packages/new.mjs <key> --data --build` starts one (Quick start; `--set
 <name>` names the set, `island` unsaid). By hand: copy it instead of the template in section 2, step 2, and go on as there,
 `"needs"` the build's floor. Built, it is a working story of five chapters (64 s): the island and its gauges; the months,
 the two gauges read off a chart lit in their colour; the year, each column the sum of its months; the sources; then
@@ -2194,7 +2195,7 @@ explore mode with the Sources tab. Its files beside the template's:
 
   ```js
   const sources = [
-    { id: 'log', label: 'Example gauge log', by: 'An example weather group (made up)', what: 'Monthly rain at six gauges, in millimetres, and where each gauge stands',
+    { id: 'log', label: 'Example gauge log', by: 'An example weather group', what: 'Monthly rain at six gauges, in millimetres, and where each gauge stands',
       where: 'A table made up for the template', kind: 'example', how: 'authors', permission: 'Made up for the template: no permission needed', example: true },
     ...
   ];
@@ -2212,12 +2213,22 @@ explore mode with the Sources tab. Its files beside the template's:
   type's range; `deflate` for a large field; `src` the source, or a list with `si` saying which one each item (or each
   value) comes from. `name`, `unit`, `dp`, `items` (the field of the items' names) and `cols` (a name a column) are
   what the Sources tab shows. A field without a `name` is looked up but not listed (the gauges' places). `facts` are the
-  numbers the words quote, worked out here; `DATAK.check` refuses a pack with a fault before it is written.
+  numbers the words quote, worked out here; `DATAK.check` refuses a pack with a fault before it is written, and
+  `DATAK.advice` prints what it had better do. A source's words are cut in the headset: its `what` and `where` get
+  four lines there, its `permission` and `note` four more (about 230 characters each; the page shows them whole), so
+  keep each pair short. A field without `dp` shows a whole number as it is and any other to at most three decimals: give
+  `dp` where the data has a fixed number of decimals. Drop `example: true` from every source of yours: it is for made-up
+  numbers only, and the tab says made up wherever it is.
+- A large pack: the lookup opens it when the story file runs, before the loading card, and decodes its plain fields there
+  in one go. Deflate a large field (`deflate: true`; it is read after `LOOK.ready`), or open the pack in a load step of
+  your own; `DATAK.advice` names a plain field of more than 200 KB of base64. The set that draws a deflated field waits
+  for it in its `prep` (`LOOK.done`), as the island does.
 - `sets/data.js`: what the generator writes, `<KEY>_DATA`; never edited by hand.
 - `sets/island.js`: the set draws the numbers (a column a gauge, in the colour of how its rain was got) and gives each a
   spot, `dataSpots(set, 'island', n)`, `put(k, 'rain', i, month, x, y, z, r)` where the number is drawn, so a ray names
   the number it meets. Its params: `island_grow`, `island_month`, `island_year` (the yearly sums instead), `island_src`
   (the colours of the sources) and `island_sel` (the gauge selected); its anchors `wet`, `read`, `sel` and `g0` ...;
+  while the month eases a column is a blend of two months, and its spots name the nearer one;
   its prep waits for the lookup (`LOOK.done`: a deflated field is read before the first frame).
 - `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by `@data-data` and `@data`.
 - `engine/e3_story.js`: `const LOOK = DATAK.open(<KEY>_DATA);`, and the words quote `FACTS` and the lookup:
@@ -2232,9 +2243,11 @@ explore mode with the Sources tab. Its files beside the template's:
   dataSrc: { first: '', kind: 'str', ok: dataOk.source },
   ```
 
-  The tab shows the number picked (its value in the colour of how it was got, what it is, its source), else the field
-  picked, the fields as chips, the sources as a list (at most four in a headset, twelve on a page) and the source picked
-  (what, where, how, what it is shown under). Pointed at, a number is named at the tip with its source; pressed, it is
+  The tab shows the number picked (its value in the colour of how it was got, on the page and in the headset alike, what
+  it is, its source), else the field picked, the fields as chips, the sources as a list (every one on a page, four in a
+  headset, the one picked brought to the top there) and the source picked (what, where, how, what it is shown under). It
+  says so while a deflated field is still read, and draws itself again once it is; a field that could not be read is said
+  above the rest. Pointed at, a number is named at the tip with its source; pressed, it is
   picked (`pickWith~7` ...: `//#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick`, the story's `STEP` its
   selection param). `() => [...dataRows(), ...]` adds rows of your own.
 

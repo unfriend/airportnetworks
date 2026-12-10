@@ -1480,34 +1480,44 @@ function dataSrcPress(id) {
 }
 //#part dataRows
 // (S5) the Sources tab's rows, for PANES: { sources: dataRows } (or () => [...dataRows(), ...rows of the story's own]): the
-// number picked (big, in the colour of how it was got) and what it is and where it comes from, else the field picked, else
-// how to pick one; the fields with a name as chips (where XDEF has dataField); the sources as a list, at most four in the
-// headset; the source picked; the pack's about line. Read as the lookup reads them: a field it lacks, an item or a column
-// past its last, a source it does not list, are none
+// number picked (big, in the shell's colour of how it was got, on the page and in the headset alike) and what it is and
+// where it comes from, else the field picked, else how to pick one; the fields with a name as chips (where XDEF has
+// dataField); the sources as a list, every one on the page, four in the headset (the source picked and the picked
+// number's lifted to the top there when they would be past the fourth); the source picked; the pack's about line. Read as
+// the lookup reads them: a field it lacks, an item or a column past its last, a source it does not list, are none. While a
+// deflated field is read it says so and draws again once it is (not for a story that has gone); a field that could not be
+// read is said above the rest
 function dataRows() {
   const L = dataLook();
-  if (!L || !L.D) return [{ sub: 'This story has no data pack.', px: 22, lh: 30, lines: 1 }];
-  if (!L.done) return [{ sub: 'The data is being read...', px: 24, lh: 34, lines: 2 }];
+  if (!L || !L.D) return [{ sub: 'This story has no sources to show.', px: 22, lh: 30, lines: 1 }];
+  if (!L.done) {
+    if (!L.repaint) L.repaint = L.ready.then(() => { if (typeof LOAD === 'undefined' || !LOAD.gone) renderAll(); });
+    return [{ sub: 'The data is being read...', px: 24, lh: 34, lines: 2 }];
+  }
   const out = [], f = xOf('dataField') && L.has(X.dataField) ? X.dataField : '', i = f && xOf('dataIx') ? X.dataIx : -1, j = f && xOf('dataCol') ? X.dataCol : -1;
-  const v = f && i >= 0 ? L.get(f, i, j >= 0 ? j : 0) : null;
+  if (L.failed) out.push({ sub: 'Some of the data could not be read here, so some numbers are missing.', px: 22, lh: 30, lines: 2, gap: 12 });
+  // (no column picked in a field of several: its first, named as such in the number, its words and its source alike)
+  const jj = j >= 0 ? j : 0, v = f && i >= 0 ? L.get(f, i, jj) : null;
   if (v !== null) {
-    const s = L.sourceOf(f, i, j);
-    out.push({ big: L.text(f, i, j >= 0 ? j : 0), col: DATAK.colour(s), px: 46, h: 58, gap: 4 });
-    out.push({ sub: `${L.label(f, i, j)}. ${s ? `From ${s.label}: ${DATAK.howWords(s)}.` : 'No source given.'}`, px: 22, lh: 30, lines: 3, gap: 14 });
+    const s = L.sourceOf(f, i, jj), d = L.field(f).d, c = DATAK.key(s);
+    out.push(Object.assign({ big: L.text(f, i, jj), px: 46, h: 58, gap: 4 }, c ? { col: c } : {}));
+    out.push({ sub: `${L.label(f, i, d > 1 ? jj : j)}. ${s ? `From ${s.label}: ${DATAK.howWords(s)}.` : 'No source given.'}`, px: 22, lh: 30, lines: 3, gap: 14 });
   } else if (f) {
     const m = L.field(f), ss = L.sourcesOf(f);
     out.push({ title: m.name || f, px: 26, gap: 4 });
     out.push({ sub: `${DATAK.fmt(m.n * m.d)} number${m.n * m.d === 1 ? '' : 's'}${m.unit ? ' in ' + m.unit : ''}, from ${ss.map(s => s.label).join(' and ') || 'no source given'}.`, px: 22, lh: 30, lines: 2, gap: 14 });
-  } else out.push({ sub: dataOf() ? 'Point at a number for its value; press it for where it comes from.' : 'Pick a field for where its numbers come from.', px: 22, lh: 30, lines: 2, gap: 14 });
+  } else out.push({ sub: dataOf() ? 'Point at a number for its value; press it for where it comes from.' : 'Pick a set of numbers to see where they come from.', px: 22, lh: 30, lines: 2, gap: 14 });
   if (xOf('dataField') && L.shown().length) out.push({ head: 'Numbers', chips: L.shown().map(k => ({ id: 'dfield:' + k, label: L.field(k).name, on: k === f, act: () => dataPress(k) })), px: 22, h: 46, gap: 12 });
-  const S = L.sources(), on = xOf('dataSrc') ? X.dataSrc : '';
-  out.push({ head: 'Sources', look: 'legend', max: { page: 12, xr: 4 }, more: m => `${m} more on the page.`,
-    list: () => S.map(s => ({ id: 'dsrc:' + s.id, name: s.label, note: DATAK.short(s), small: s.by + (s.example ? ' (made up)' : ''), sw: DATAK.colour(s), on: on === s.id,
+  const S = L.sources(), on = xOf('dataSrc') ? X.dataSrc : '', ps = v !== null ? L.sourceOf(f, i, jj) : null, XRN = 4;
+  // (in the headset only four: the source picked and the picked number's go first when they would be past the fourth)
+  const lift = side => { if (side !== 'xr') return S; const up = S.filter((s, k) => k >= XRN && (s.id === on || (ps && s.id === ps.id))); return up.length ? [...up, ...S.filter(s => !up.includes(s))] : S; };
+  out.push({ head: 'Sources', look: 'legend', max: { xr: XRN }, more: m => `${m} more on the page.`,
+    list: side => lift(side).map(s => ({ id: 'dsrc:' + s.id, name: s.label, note: DATAK.short(s), small: s.by + (s.example && !/made.up/i.test(s.by) ? ' (made up)' : ''), sw: DATAK.colour(s), on: on === s.id,
       act: xOf('dataSrc') ? () => dataSrcPress(s.id) : undefined })) });
   const s = on ? L.source(on) : null;
   if (s) {
-    out.push({ sub: `${s.what}${s.where ? '. ' + s.where : ''}. ${DATAK.howWords(s)[0].toUpperCase() + DATAK.howWords(s).slice(1)}.`, px: 22, lh: 30, lines: 3, gap: 4 });
-    out.push({ sub: `Shown under: ${s.permission}${s.note ? '. ' + s.note : ''}`, px: 22, lh: 30, lines: 3, gap: 12 });
+    out.push({ sub: `${s.what}${s.where ? '. ' + s.where : ''}. ${DATAK.cap(DATAK.howWords(s))}.`, px: 22, lh: 30, lines: 4, gap: 4 });
+    out.push({ sub: `Shown under: ${s.permission}${s.note ? '. ' + s.note : ''}`, px: 22, lh: 30, lines: 4, gap: 12 });
   }
   if (L.about) out.push({ note: L.about });
   return out;
@@ -1530,12 +1540,13 @@ function pickWith(rc) {
 // (S5) where a pick is, in its set's own frame (the headset's ray and tip): its number's spot
 function pickPos(p) { return p && p.data && GL.sets[p.data] && GL.sets[p.data].datav ? GL.sets[p.data].datav.pos(p.f, p.i, p.j) : null; }
 //#part pickText~7
-// (S5) a pick's tip: the number with its unit, then what it is and its source's label
+// (S5) a pick's tip: the number with its unit, then what it is and its source's label (no column in a field of several:
+// its first, named as such, as the tab does)
 const pickText = p => {
   const L = dataLook();
   if (!p || !p.data || !L || !L.has(p.f)) return ['', ''];
-  const s = L.sourceOf(p.f, p.i, p.j);
-  return [L.text(p.f, p.i, p.j >= 0 ? p.j : 0), `${L.label(p.f, p.i, p.j)}${s ? ' · ' + s.label : ''}`];
+  const j = p.j >= 0 ? p.j : 0, s = L.sourceOf(p.f, p.i, j);
+  return [L.text(p.f, p.i, j), `${L.label(p.f, p.i, L.field(p.f).d > 1 ? j : p.j)}${s ? ' · ' + s.label : ''}`];
 };
 //#part choosePick~7
 // (S5) a pick clicked or pressed: its number picked (dataField, dataIx, dataCol, by hand), or none when it was
