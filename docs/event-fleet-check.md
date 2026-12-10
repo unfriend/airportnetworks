@@ -68,6 +68,19 @@ person's gesture* means the first press did not count as a person's: say whether
 *no button saying AR*, *covered by ...*, *in VR, not AR* or *FAILED* (a red line under the bar), tell the developer the
 words.
 
+**4b. A third site on the Quest 3: its START AR (1 minute)**
+
+1. *Type an address*: `https://iker.lab.lbi-netmed.com/`, **in AR** ticked.
+2. On q3x's row: **Open**, then **Open**.
+
+*Expect:* q3x's row shows `iker.lab.lbi-netmed.com/` and **AR** with *as the page says* under it; the lines say *pressed
+"START AR"* and *in AR (as the page's own record says ...)*. This page may show an **Ideas to explore** panel over its
+**START AR** button. Then nothing is pressed: the line says *The button "START AR" is covered by ...* and names what lies
+over it (the action ends FAILED in red). Do this: **Screenshot** on q3x's row to see it, put the headset on and close
+the panel (or move it off the button), then **Enter AR** on q3x's row. If the panel comes back at every load, or the line
+names something else, tell the developer the words after *covered by*. If the line says *no button saying AR*, the
+button's words are not START AR: type them in **Press** and **Enter AR** again, and tell the developer.
+
 **5. Mirror (30 seconds, only with scrcpy installed)**
 
 On q3x's row: **More**, **Mirror**, then **Mirror**.

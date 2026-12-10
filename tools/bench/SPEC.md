@@ -4572,13 +4572,25 @@ not take every page's load at once. Per headset (`openOn`, the console's own too
    document (`Page.addScriptToEvaluateOnNewDocument`, the critique's objection 4).
 5. The page waited for, up to 45 s (its address the one asked for, after 10 s its origin alone: a redirect; `readyState`
    complete and its load event); Quest Browser's error page or a navigate error: *the address did not load*, a certificate
-   named as such.
+   named as such. *(EV look, the owner's five-minute check of 10 December: on a bench headset the test site came back as the
+   bench page, whose bar covered Enter AR, FAILED three times; hold-lock hold-2, owners-day ow-2)* An open of this app that is
+   not the bench page says `bench=off` in its `#` (`benchOff`; not on the event site, where bench mode never runs, and not
+   when the address names a `bench=` word itself): bench mode off at this load, no bar, the room joined; once the page is up
+   the bench mode kept in its storage for this site is forgotten (`EXPR_BENCHFORGET`, what the page's own switch-off does),
+   said (*bench mode was kept on this headset for this site (from the bench): off at this load and forgotten, so a reload
+   keeps it off (Bench page puts it back)*); a page that did not take the word (an older release) is said, its bar named.
+   The app's `HOST` is a `const` at the top of `index.html`, no property of `window`: `EXPR_LU`, Re-align and the rest read
+   it as `typeof HOST` first (`HOST_JS`; before, they saw nothing on a headset). The bench page is `--bench-site`'s (the test
+   site by default), never `--site`'s *(owners-day ow-1)*; `--site` and `--bench-site` are checked as any address
+   *(console-lockdown sec-4)*.
 6. With `--ar`: already in a session (this app by `EXPR_LU`, another page by the hook) is said and left; else the button
    (`FIND_AR`, up to 20 s for a page that draws it late), pressed by `pressPoint` and three `Input.dispatchMouseEvent`s (a real
    input event) unless something else is on top at its centre *(review)*, and the session seen within 15 s: this app by
    `EXPR_LU` (its room line), another page by the hook's record
    (`EXPR_XRSEEN`: asked, on, refused with its error, ended; the session's `visibilityState`: *in AR, but hidden: the
-   proximity override is not held*). An immersive-vr session is *in VR, not AR* (exit 4) unless `--press` named its button.
+   proximity override is not held*). No button to press says why: the bench page's bar over it (*Enter AR is under the bench
+   bar: the page is in bench mode ...*), this app's Enter AR still hidden (*the shell shows it only once the headset's
+   browser says it offers AR here*), under More, or no WebXR. An immersive-vr session is *in VR, not AR* (exit 4) unless `--press` named its button.
    *(EV look, ar-press pw-9)* A refusal for want of a person's gesture (`SecurityError` or `NotAllowedError`) is tried once
    more before it is said: the element picked clicked by a script that DevTools runs as a person's gesture
    (`Runtime.evaluate` with `userGesture`, `EXPR_PICKCLICK`), said (*refused (...): pressed once more, as a person's
@@ -4721,15 +4733,29 @@ helper's hold) and fleet's `saveFleet`, `saveHeld` and `holdBack` all take it, s
 helpers rewrite their addresses is never lost (the test's `cfglock` round: nine processes at once, 240 changes, none lost).
 
 Helpers started before this build know no laptop hold (objection 2): `fleet watch` must be stopped (Ctrl+C) and started
-again after these tools are updated (the README, the runbook and `fleet watch`'s usage say so). `fleet open` looks at the
-process list (`ps -A -o pid=,etime=,args=`, PowerShell's `Win32_Process` on Windows) for `adb.mjs watch` processes started
-before `fleet.mjs` or `adb.mjs` was last changed and says so on stderr: *A bench helper started before these tools were
+again after these tools are updated (the README, the runbook and `fleet watch`'s usage say so). `fleet open`, the console (at
+its start and every minute: its terminal once, the page's banner and each Open's question) and `fleet setup --site` look at the
+process list (`ps -A -o pid=,etime=,args=`, PowerShell's `Win32_Process` on Windows) for `adb.mjs watch` processes without
+the marker `fleet watch` now starts each helper with, `--holds 2` (a helper started by `fleet watch` with `--name` and no
+marker, or one by hand started before `fleet.mjs` or `adb.mjs` was last changed) *(EV look, hold-lock hold-1, hold-9,
+owners-day ow-10)*; a process list that cannot be read is said too. Each is said: *A bench helper started before these tools were
 updated runs (pid N, since HH:MM): it knows no hold set from this computer, so it may open its bench page over this one, or
 press its Enter. Stop fleet watch (Ctrl+C) and start it again.* With no helper running: *no helper runs for it: the bench page waits
 for Enter (fleet watch, or add --ar)* after `--bench`.
 
 **42.3 `fleet setup`.** `fleet setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix]
-[--port <n>]`: one headset after another on the cable, each about 20 s, until Enter alone.
+[--port <n>] [--password-file <file>]`: one headset after another on the cable, each about 20 s, until Enter alone.
+*(EV look, wifi-password pw-1 to pw-8)* Its questions (`lineIn`) keep no history (the Up arrow never brings a password
+back), echo nothing at a terminal unless a plain question waits (a password typed ahead is not shown), drop a line typed
+while nothing is asked (a stray Enter during a headset's 20 s no longer ends the run: owners-day ow-12), and end the line on
+Ctrl+C at the hidden question. Where the input is not a terminal (Git Bash's mintty, an editor's terminal) the typing would
+show: the question says so and names `--password-file <file>` (its first line, the file read once and left as it is) and
+`FLEET_WIFI_PASSWORD` (taken out of the environment at once), either never asked, never shown and scrubbed as a typed one;
+an empty or wrong-length one is refused before adb is asked anything. The password is 8 to 63 bytes (counted in bytes, not
+characters); a 64-digit hex key is said not taken (Android's command reads it as a passphrase); it is scrubbed in each form
+it is sent in (as typed and sh-quoted); a headset it did not join in 30 s asks again at once for that headset (the last
+one too). The network's name is counted in bytes (at most 32) and compared after Unicode's normal form, or from the hex
+form a headset may report.
 
 1. A Quest on the cable not yet seen in this run (an `unauthorized` one waited for until it is allowed: *put it on and allow
    USB debugging (tick Always allow)*; Enter skips it).
@@ -4740,9 +4766,9 @@ for Enter (fleet watch, or add --ar)* after `--bench`.
    again: its serial number read with `getprop ro.serialno`) is left alone, said *(review)*.
 3. With `--ssid`: the venue's Wi-Fi joined before adb leaves the cable (joining changes the address). The password is asked
    once per run, not shown (a terminal's echo off), kept only in memory and scrubbed from every line; Enter alone skips the
-   step. A join the headset took but that did not come in 30 s (the password may be wrong) asks again once at the next
-   headset: *did not join the last headset in 30 s: type it again (not shown), or Enter keeps it* *(review)*; a new one is
-   scrubbed too (the one before stays scrubbed). `adb -s <serial> shell -T` with the command on its standard input, never on a command line: `cmd wifi
+   step. A join the headset took but that did not come in 30 s (the password may be wrong) asks again at once for that headset
+   (*q3a did not join "<ssid>" in 30 s: the password may be wrong. Type it again (...), or Enter alone: join it by hand*;
+   at the next headset before the EV look, pw-5); a new one is scrubbed too (the one before stays scrubbed). `adb -s <serial> shell -T` with the command on its standard input, never on a command line: `cmd wifi
    connect-network '<ssid>' wpa2|wpa3|open ['<password>']` (sh single quotes), then up to 30 s for the network and an
    address. Refused (Android 10 has no such command; a Quest may refuse it: a SecurityException) or not joined: the headset's
    Wi-Fi settings are opened (`am start -a android.settings.WIFI_SETTINGS`) and the line says to join by hand (a network with
@@ -4946,3 +4972,73 @@ flakes of the test file itself, older than this round, went with it: the `open` 
 after its address change (*interrupted by another navigation*; the round now waits for that reload), and the stand-in relay
 handing a job to a helper stopped while its one-second ask still waited (the job left running made the `care` round's
 preflights refuse as a measuring job after `hold`, about one run in three; an asker that has gone now takes no job).
+
+**42.9 The look of 10 December 2026 (five lenses) and its fix round.** A second review read the tools by five lenses (the
+Wi-Fi password, the AR press, the hold and its locks, the console's lock-down, the owner's day) and the console's look; 56
+findings stood after checking, the low ones taken too, beside the owner's five-minute check (bench mode kept on a bench
+headset covered Enter AR, 42.1 step 5) and the owner's ask for rooms (42.1, *Rooms*; 42.5). Each finding, as it ended
+(the code marks each place with *(EV look, <lens> <id>)*; the tests are the rounds named):
+
+| Lens | Finding | Ended |
+| --- | --- | --- |
+| wifi-password | pw-1 the password in readline's history (the Up arrow) | fixed: no history at any question (42.3; `tty`) |
+| wifi-password | pw-2 not hidden where the input is no terminal (Git Bash's mintty) | fixed: the question says the typing may show; `--password-file` and `FLEET_WIFI_PASSWORD` (42.3; `setup`) |
+| wifi-password | pw-3 only the raw password scrubbed | fixed: each form sent (sh-quoted too) (`setup`) |
+| wifi-password | pw-4 length in UTF-16 units; a 64-digit hex key | fixed: bytes; the hex key said not taken (Android's command reads it as a passphrase) (`parse`) |
+| wifi-password | pw-5 a wrong password for the last headset never asked again | fixed: asked again at once for that headset (`setup`) |
+| wifi-password | pw-6 typed ahead, echoed | fixed: nothing echoed unless a plain question waits (`tty`) |
+| wifi-password | pw-7 Ctrl+C at the hidden question | fixed: the line ended, the output not swallowed (`tty`) |
+| wifi-password | pw-8 the network's name in characters, compared exactly | fixed: bytes, Unicode's normal form, the hex form (`parse`) |
+| ar-press | pw-1 a button inside a link pressed | fixed: it is a link, never pressed (`arfind`) |
+| ar-press | pw-2 a language switch's AR (Arabic) | fixed: told by `lang`, its box's words or its neighbours (`arfind`) |
+| ar-press | pw-3 a press that leaves the page unseen | fixed: `Page.frameNavigated` said (`fleetopen`) |
+| ar-press | pw-4 `--press` matching links first, and *AR tutorial* | fixed: buttons first, no help or stop word after a leading match (`arfind`) |
+| ar-press | pw-5 a faded, `inert` or `aria-hidden` box | fixed: every box around it looked at (`arfind`) |
+| ar-press | pw-6 a wrapper that takes the click called covered; a banner sliding in | fixed: the wrapper accepted, the hit test again just before the press (`arfind`) |
+| ar-press | pw-7 shadow roots and frames | fixed: open shadow roots walked; a frame's address said as data (`arfind`) |
+| ar-press | pw-8 every `beforeunload` question answered | fixed: only while this open's own navigate or reload waits (`fleetopen`) |
+| ar-press | pw-9 whether a DevTools press counts as a person's gesture on a Quest | fixed in part: a `SecurityError` or `NotAllowedError` refusal is pressed once more as a person's gesture (`Runtime.evaluate` with `userGesture`), said; whether a Quest counts either press, only a device shows (`fleetopen`, the stand-in's `xr=deny1`) |
+| ar-press | pw-10 a force-stopped page closes no relay socket (a ghost in the room until the relay notices) | left: how long the relay keeps a presence after a force-stop is a device and relay check; these tools already open in place unless `--fresh` or Reopen asks |
+| hold-lock | hold-1 the console never warned of an old helper | fixed: at its start and every minute, terminal, banner and question (42.2; `console`) |
+| hold-lock | hold-2 bench mode kept in the page survives a laptop open | fixed: `bench=off` and the kept switch forgotten (42.1 step 5; `fleetopen`) |
+| hold-lock | hold-3 Reopen told the bench page by its `#` | fixed: by its own bench phase (`console2`) |
+| hold-lock | hold-4 a helper without `--name` ended only the serial's key | fixed: the name's key too (`hold`) |
+| hold-lock | hold-5 any lock error on Windows wrote without the lock | fixed: EPERM, EACCES and EBUSY waited for (Windows only: not tested here) |
+| hold-lock | hold-6 the hold read once, the bench page opened seconds later | fixed: read again just before each bench page (not tested apart) |
+| hold-lock | hold-7 an ended hold written back | fixed: never (not tested apart) |
+| hold-lock | hold-8 `status` calls a laptop hold *switched off from the overview* and names `send open` | left: telling the two apart needs the relay (its ask's `held` takes only `1`), and the status line, its test (`test-tool.mjs`, which runs `bench.mjs`) and a CLAUDE.md line (never `send open` for a headset held from the laptop) are the main conversation's; said in 42.2 and the runbook (do not press *Bench mode on* while a page is on show) |
+| hold-lock | hold-9 old helpers told by file times | fixed: the `--holds 2` marker (42.2; `console`) |
+| hold-lock | hold-10 Windows' fallback writes `adb.json` in place | fixed: the rename retried; a half-written file read again, the hold unknown, the console keeps its names (`console`, `cfglock`) |
+| hold-lock | hold-11 two consoles in two narrow windows | fixed: the lock written whole and linked into place (`console`) |
+| hold-lock | hold-12 Ctrl+C between the hold and the open; the bench address told two ways | fixed: holds in flight put back; one test, `isBenchAddr` (`fleetopen`) |
+| console-lockdown | sec-1 a page's link inside a command to copy | fixed: said as data in quotes (`arfind`) |
+| console-lockdown | sec-2 a page's words with control characters in the lines | fixed: `clean`, the console's terminal too (`arfind`, `console`) |
+| console-lockdown | sec-3 control characters in an address | fixed: refused; a throw from adb's start a failed open (`fleetopen`) |
+| console-lockdown | sec-4 `--site` not checked | fixed: `--site` and `--bench-site` checked as an address (42.1 step 5) |
+| console-lockdown | sec-5 inherited names and actions | fixed: own properties, a map without a prototype (`console`) |
+| console-lockdown | sec-6 the token a reusable bearer | fixed: 30 s after its first use, Enter prints a new one (42.5; `console`) |
+| console-lockdown | sec-7 the cookie for every port | fixed: `fleetc-<port>`, CORP (42.5; `console`) |
+| console-lockdown | sec-8 preset names with direction marks, compared untrimmed | fixed (42.5; `console`) |
+| console-lockdown | sec-9 the console lock empty for a moment | fixed: written whole and linked (`console`) |
+| console-lockdown | sec-10 the mirror's log in the shared temp folder | fixed: `mirror/` beside `adb.json`, 0700 and 0600, no link followed (42.6; `mirror`) |
+| console-lockdown | sec-11 another site's page can forge its AR record | fixed: said as the page's own claim (42.5; `console2`) |
+| console-lockdown | sec-12 `'` and `$` refused | fixed: taken, `am start` sh-quoted whole (42.1; `fleetopen`) |
+| owners-day | ow-1 the bench page of `--site`, the event site | fixed: `--bench-site`, the test site by default (42.1 step 5) |
+| owners-day | ow-2 the test site on a bench headset stays the bench page | fixed: as hold-2; the five-minute check's step 3 says what to see |
+| owners-day | ow-3 Reopen forgets the Press words | fixed: pressed again on the same page (not tested apart) |
+| owners-day | ow-4 the proximity override held silently | fixed: said at each open's end; `fleet prox off all` after the event (42.1; `fleetopen`) |
+| owners-day | ow-5 narrower than "any button saying AR" | fixed: the one button of at most five words with AR in it (42.1; `arfind`) |
+| owners-day | ow-6 quotes in cmd and PowerShell | fixed: the runbook's *Quotes* |
+| owners-day | ow-7 `all` and no names include the owner's headset | fixed: left out unless named, said (42.1; `fleetopen`, `ready`) |
+| owners-day | ow-8 the console's cap of 20 | fixed: the fleet's size, said (`console`) |
+| owners-day | ow-9 a session cookie | fixed: 12 hours; a taken port said (`console`) |
+| owners-day | ow-10 the console and `setup --site` never warned of an old helper | fixed: as hold-1 (`console`) |
+| owners-day | ow-11 the check's expect lines miss the first-AR question and a bench job | fixed: `docs/event-fleet-check.md` steps 3 and 4 |
+| owners-day | ow-12 a stray Enter ends setup; two Mirror windows | fixed: lines typed while nothing is asked dropped (42.3; `tty`); one window a headset (42.6; `mirror`) |
+| owners-day | ow-13 the runbook's prerequisites | fixed: `dev`, a new terminal after winget, scrcpy 3.x |
+| owners-day | ow-14 whether a Quest 2 offers AR at three.js's example | fixed in the docs (try q3x, report which); whether it does, only a device shows |
+
+The console's look (its eleven points): 42.5, *(EV look, the eleven points)*. What none of this settles, only a headset:
+whether a Quest counts the press (or the second one) as a person's gesture; the first-AR question and the boundary;
+whether a Quest 2 offers AR on another site; a room's line-up after an open from the laptop; the relay's ghost after a
+force-stop; the cost of the console's reading and of a mirror on a worn headset.

@@ -555,7 +555,9 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 4. The first time it asks for the venue Wi-Fi's password (not shown, kept only until setup ends). It joins the network from
    adb where the headset allows it; where not (an older Quest, or a network with a sign-in page or a company login), it
    opens the headset's Wi-Fi settings: join there by hand and press Enter. If a headset did not join in 30 s with a password
-   it took, it asks for the password once more (a typing slip): type it again, or Enter keeps it.
+   it took, it asks for that headset at once (a typing slip): type it again, or Enter alone to join it by hand. Where the
+   typing would show (Git Bash's own window, an editor's terminal), the question says so: then give the password as the
+   first line of a file, `--password-file <file>`, or in the environment, `FLEET_WIFI_PASSWORD` (never asked, never shown).
 5. It sets the day's settings, switches adb to Wi-Fi, opens the site, and says what is left by hand once per headset (the
    WebXR flag, the first AR question, Space Setup, Take all stories). Write the name on tape on the strap.
 6. Unplug, plug in the next. Enter alone ends it with a table (any row *NOT over Wi-Fi*: the laptop is on another network).
