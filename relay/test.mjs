@@ -3191,6 +3191,24 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
     await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&bat=101&chg=2&vol=-1&mute=x&look=99999&own=0&dev=pixel&wait=0');
     const c5 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
     ok(Object.keys(c5).sort().join() === 'at,heat', 'out of range or unknown: left out, own only when 1, no other device word (' + JSON.stringify(c5) + ')');
+    // (HO fix, SPEC 41.5: held=1 while the helper holds its reopen since bench mode was switched off from the overview: listed as
+    // true, absent when not sent or not 1; the same ask's long poll keeps it, a new ask without it ends it, even one that keeps
+    // the last numbers)
+    const careOf = async () => ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&dev=quest-3&held=1&wait=0');
+    const c6 = await careOf();
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&dev=quest-3&held=0&wait=0');
+    const c7 = await careOf();
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&dev=quest-3&wait=0');
+    const c8 = await careOf();
+    ok(c6.held === true && c6.heat === 41 && c6.dev === 'quest-3' && !('held' in c7) && !('held' in c8) && c8.heat === 41, 'held listed in care as true while sent as 1, absent when 0 or not sent (' + JSON.stringify([c6, c7, c8]) + ')');
+    const poll = rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&held=1&wait=6');
+    await sleep(5600);
+    const c9 = await careOf();
+    await poll;
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=abc&wait=0');
+    const c10 = await careOf();
+    ok(c9.held === true && !('held' in c10) && c10.heat === 41, 'held kept through the same ask\'s long poll (seen again after 5 s), ended by a new ask with no care that keeps the last numbers (' + JSON.stringify([c9, c10]) + ')');
     const phone = { from: 1, to: 2, n: 2, cols: ['t', 'level', 'tempC', 'thermal'], rows: [[1, 80, 31.5, 0], [2, 79, 33.1, 1]], all: { tempC0: 31.5, tempC1: 33.1, thermalMax: 1, level0: 80, level1: 79 } };
     ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { vrapi: null, phone, notes: 'phone: 2 rows' })).status === 200, 'the phone\'s rows posted as phone');
     ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { phone: 'hot' })).status === 400, 'phone that is not an object: 400');

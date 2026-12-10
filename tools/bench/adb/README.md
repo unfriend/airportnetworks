@@ -206,18 +206,23 @@ Since networks-v361 (the headset overview, HO, SPEC 39.4 and 41) also `bat` (the
 never by a `--once` helper), `look` (how old the last look is, in seconds), `blook` and `vlook` (the battery's and the
 volume's own ages; a battery reading over five minutes old is not sent; the battery is read even while a job runs, a cheap
 `dumpsys battery` a measuring job's statistics carry), `own=1` (only for a headset `fleet mark`ed as
-the owner's) and `dev` (*quest-2*, *quest-3*, *quest-3s*, *quest-pro* or *other*, from adb's model name).
+the owner's), `dev` (*quest-2*, *quest-3*, *quest-3s*, *quest-pro* or *other*, from adb's model name) and `held=1` (only
+while `watch` holds its reopen since bench mode was switched off from the overview, below).
 
 **The headset overview** (SPEC 41): `https://stories.lab.lbi-netmed.com/headsets.html` on a laptop or tablet shows these
 readings per headset, and asks the helper for a screenshot (`devshot`), an `open` or a read-only `preflight`. While a job
 runs on the headset (another job of the helper's, the page ran one in the last 15 s, or the relay lists one running for
 it), the helper refuses a screenshot or an open (an open also when the relay cannot say, a screenshot not): *a job runs on this headset (job <id>): no screenshot now, try again when
-it has ended* (*bench mode is not opened again now* for an open), so neither cuts into a measurement. When bench mode was
+it has ended* (*bench mode is not opened again now* for an open), so neither cuts into a measurement. The job is named
+wherever the helper knows it: the page's job by the id the page gives, another of its own jobs by its id, else the relay's
+list. A job it knows runs but cannot name is refused all the same, without the id (a screenshot too). When bench mode was
 switched off from the overview (the page says phase *off*, *switched off from the overview*), `watch` stops opening the bench
 page again after two minutes without one: *Bench mode was switched off from the overview: this helper opens the bench page
 again only when asked (open).* The next `open` job (the overview's *Bench mode on* or the cloud's `send open --to adb`), or
-bench mode put on again by hand, ends the hold. It is kept in memory only: a helper started afresh opens the bench address at
-its start as before.
+bench mode put on again by hand, ends the hold. While it holds, each ask for a job says `held=1`, so the overview still
+reads *off (switched off from the overview)* once the silent page has left the relay's list after ten minutes. The hold is
+kept in memory only: a helper started afresh (also by `fleet watch`) holds again if the page is still open and reads *off*,
+but opens the bench address at once at its start if the page is gone.
 
 **Preflight**, before a bench day: `node tools/bench/adb/adb.mjs fleet preflight [<name ...>|all] [--fix] [--ssid <name>]`.
 One table, a column each: Do Not Disturb, which must be **off** (`settings get global zen_mode`, 0; the owner, 9 December
@@ -256,8 +261,8 @@ page) to run the same check on its own headset, read only, or with `fix=true` th
 read). A headset alone compares no Wi-Fi network and no browser version. Its row goes to the relay and back to the cloud,
 which prints the table as `bench.mjs preflight` does. Its row is named, in this order, by the helper's `--name`, the name
 the cloud's tool put in the step (each headset's own, as `status` lists it), the fleet entry whose serial is this headset's,
-and last the page's id. It is refused for a headset whose page runs a job (*a measuring job runs on this headset: preflight
-waits until it has ended (send it again then)*), by the cloud's tool and again by the helper, since a fix in the middle of a
+and last the page's id. It is refused for a headset whose page runs a job (*a measuring job runs on this headset (job <id>):
+preflight waits until it has ended (send it again then)*), by the cloud's tool and again by the helper, since a fix in the middle of a
 measurement would change what it measures: the helper asks the relay which jobs run, takes a headset whose page asked or
 worked in the last 15 s as busy, and treats a relay that cannot say as busy too (*the relay could not say whether a
 measuring job runs on this headset ...: preflight waits*). With `fix=true` it asks again before each setting it changes and

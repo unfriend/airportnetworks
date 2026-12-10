@@ -2236,35 +2236,50 @@ function pfName(st, job) {
   if (f && typeof f === 'object' && !Array.isArray(f)) for (const [n, x] of Object.entries(f)) if (x && typeof x === 'object' && x.serial === HW && !nameWhy(n)) return n;
   return job.hs || HS;
 }
-// (SPEC 40.3) whether a measuring job runs on this headset: '' when none, else why preflight waits. This helper's own word (its
-// page's job, read every 2 s; another job of its own, beside this one) and the relay's list of running jobs for the headset,
-// asked each time; a relay that cannot say counts as busy, so a fix never goes on blind
-async function pfBusy(job) {
-  const busy = 'a measuring job runs on this headset: preflight waits until it has ended (send it again then)';
-  if (jobsOn > 1 || Date.now() - pageJobAt < 15000) return busy;
-  const mine = job.hs || HS;
+// (HO fix, SPEC 41.5) the job this helper knows runs on its headset beside job self, by its own word: another of its own adb
+// jobs (own, their ids), else the page's job seen within the last 15 s (page: { id, at }, the id the page gave, '' when it gave
+// none). { id } ('' when it cannot be named), or null when it knows of none
+export function localJob(self, own, page, now) {
+  for (const id of own || []) if (id !== self) return { id: String(id) };
+  if (page && now - page.at < 15000) return { id: page.id || '' };
+  return null;
+}
+// (HO fix) the relay's running jobs for headset mine other than job self, asked within 8 s: { o } (the first, or null), or
+// { cannot } (why the relay could not say)
+async function relayRunning(self, mine) {
   let b = null;
   try { b = await api('/api/bench/jobs?state=running&limit=1000', { ms: 8000 }); } catch {}
   const L = b && b.status === 200 && b.data && Array.isArray(b.data.jobs) ? b.data.jobs : null;
-  if (!L) return 'the relay could not say whether a measuring job runs on this headset (' + (b ? 'it answered ' + b.status : 'no answer') + '): preflight waits (send it again)';
-  const o = L.find((x) => x && x.id !== job.id && mine && x.hs === mine);
-  return o ? busy + ' (job ' + o.id + ')' : '';
+  if (!L) return { cannot: b ? 'it answered ' + b.status : 'no answer' };
+  return { o: L.find((x) => x && x.id !== self && mine && x.hs === mine) || null };
+}
+const ownJob = (job) => localJob(job.id, jobsRun, { id: pageJobId, at: pageJobAt }, Date.now());
+// (SPEC 40.3) whether a measuring job runs on this headset: '' when none, else why preflight waits. This helper's own word (its
+// page's job, read every 2 s; another job of its own, beside this one) and the relay's list of running jobs for the headset,
+// asked each time; a relay that cannot say counts as busy, so a fix never goes on blind. HO fix: the job named wherever it is
+// known (its own word's id, else the relay's); a job known to run is refused even when no id is found
+async function pfBusy(job) {
+  const busy = (id) => 'a measuring job runs on this headset' + (id ? ' (job ' + id + ')' : '') + ': preflight waits until it has ended (send it again then)';
+  const loc = ownJob(job);
+  if (loc && loc.id) return busy(loc.id);
+  const r = await relayRunning(job.id, job.hs || HS);
+  if (loc) return busy(r.o ? r.o.id : '');
+  if (r.cannot) return 'the relay could not say whether a measuring job runs on this headset (' + r.cannot + '): preflight waits (send it again)';
+  return r.o ? busy(r.o.id) : '';
 }
 // (HO, SPEC 41.5) whether another job runs on this headset, for devshot and open: '' when none, else why the step is refused.
 // This helper's own word (another job of its own beside this one, the page's job read every 2 s) and the relay's list of
 // running jobs, as pfBusy asks it. A relay that cannot say does not stop a screenshot (it only reads), but stops an open (closed:
-// the reload would end a job it could not see), as pfBusy does
+// the reload would end a job it could not see), as pfBusy does. HO fix: the job named as pfBusy names it
 async function busyWhy(job, what, closed) {
   const busy = (id) => 'a job runs on this headset' + (id ? ' (job ' + id + ')' : '') + ': ' + what + ', try again when it has ended';
-  if (jobsOn > 1 || Date.now() - pageJobAt < 15000) return busy('');
-  const mine = job.hs || HS;
-  if (!mine || mine === 'adb') return '';
-  let b = null;
-  try { b = await api('/api/bench/jobs?state=running&limit=1000', { ms: 8000 }); } catch {}
-  const L0 = b && b.status === 200 && b.data && Array.isArray(b.data.jobs) ? b.data.jobs : null;
-  if (!L0 && closed) return 'the relay could not say whether a job runs on this headset (' + (b ? 'it answered ' + b.status : 'no answer') + '): ' + what + ', try again';
-  const o = (L0 || []).find((x) => x && x.id !== job.id && x.hs === mine);
-  return o ? busy(o.id) : '';
+  const loc = ownJob(job), mine = job.hs || HS;
+  if (loc && loc.id) return busy(loc.id);
+  if (!mine || mine === 'adb') return loc ? busy('') : '';
+  const r = await relayRunning(job.id, mine);
+  if (loc) return busy(r.o ? r.o.id : '');
+  if (r.cannot) return closed ? 'the relay could not say whether a job runs on this headset (' + r.cannot + '): ' + what + ', try again' : '';
+  return r.o ? busy(r.o.id) : '';
 }
 async function preflightStep(st, job) {
   if (O.phone) throw new Error('not on a phone (the Quest\'s helper only)');
@@ -2290,8 +2305,8 @@ export const JOB_ID = /^\d{8}-\d{6}-[a-z0-9]{4}$/;
 const idFile = (job, ext) => { if (!JOB_ID.test(String(job && job.id))) throw new Error('the job id is not a bench job id: nothing is kept under it'); return job.id + ext; };
 async function runAdbJob(job) {
   if (!job || typeof job.id !== 'string' || !JOB_ID.test(job.id)) { warn('A job whose id is not a bench job id was left alone (nothing run, nothing written).'); return; }
-  jobsOn++;
-  try { await runAdbJobSteps(job); } finally { jobsOn--; }
+  jobsRun.add(job.id);
+  try { await runAdbJobSteps(job); } finally { jobsRun.delete(job.id); }
 }
 async function runAdbJobSteps(job) {
   const steps = Array.isArray(job.steps) ? job.steps : [];
@@ -2351,7 +2366,9 @@ async function adbJobRound(wait) {
   // for a headset with no page of the site among them)
   // (SPEC 26.3: kind, so an adb job for no headset in particular reaches a helper of its device)
   // (L3: a named helper says its name, which the relay lists beside its headset; an older relay ignores it)
-  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + (O.name ? '&name=' + encodeURIComponent(O.name) : '') + careQuery(CARE, P ? true : pageOk, { bat: BAT && Date.now() - BAT.at <= BAT_STALE ? BAT : null, vol: VOL, volAt, at: careAt, own: ownMark(), dev: DEVW }) + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
+  // (HO fix, SPEC 41.5: held=1 while this helper holds its reopen, so the overview still says why once the silent page has left
+  // the relay's list after ten minutes; a --once helper reopens nothing and never sends it)
+  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + (O.name ? '&name=' + encodeURIComponent(O.name) : '') + careQuery(CARE, P ? true : pageOk, { bat: BAT && Date.now() - BAT.at <= BAT_STALE ? BAT : null, vol: VOL, volAt, at: careAt, own: ownMark(), dev: DEVW, held: reopenHeld && !O.once }) + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
   catch (e) { relayCut(e); return 'cut'; }
   if (!relayOk(r)) return r.status === 401 || r.status === 404 ? 'no' : 'bad';
   if (r.status === 200 && r.data && r.data.job) await runAdbJob(r.data.job);
@@ -2471,7 +2488,8 @@ async function pageRound(press) {
   forget('state');
   pageOk = true;
   const s = q.s;
-  if (s.job) pageJobAt = Date.now();   // (the page runs a job: fleet care waits, L5 review)
+  // (the page runs a job: fleet care waits, L5 review; HO fix: its id kept, so a refusal names it)
+  if (s.job) { pageJobAt = Date.now(); pageJobId = typeof s.job.id === 'string' && JOB_ID.test(s.job.id) ? s.job.id : ''; }
   if (s.hs && /^[a-z0-9]{8}$/.test(s.hs)) HS = s.hs;
   // (HO, SPEC 41.5: bench mode switched off from the overview: the reopen after two minutes without a page is held until the
   // next open (an adb job's, from the overview or the cloud), so a person who took the headset is not put back into bench
@@ -2712,9 +2730,11 @@ function ownMark() {
 }
 // (L5 review: while a job of this helper's runs, or the page runs one, the minute's looks leave the headset alone: a dumpsys of
 // the activities hitches a frame and would show in a system trace; the next minute after the job looks again)
-let jobsOn = 0, pageJobAt = 0;
+// (HO fix: the helper's own running adb jobs by id, and the page's last job's id, so a refusal can name the job)
+const jobsRun = new Set();
+let pageJobAt = 0, pageJobId = '';
 export const FRONT_EVERY = 5 * 60 * 1000;   // dumpsys activity activities at most this often (the heaviest of the looks)
-const jobBusy = () => jobsOn > 0 || Date.now() - pageJobAt < 15000;
+const jobBusy = () => jobsRun.size > 0 || Date.now() - pageJobAt < 15000;
 export function careFlags(c, { pageOpen = null } = {}) {
   const f = [];
   if (!c) return f;
@@ -2751,7 +2771,8 @@ async function careTick(force) {
   careSaid = key;
 }
 // the numbers sent with each ask for a job (SPEC 39.4): fixed words and numbers, never the network's or an app's name. x (HO):
-// { bat (parseBattery's), vol ({ pct, muted }), at (when care was read, ms), own, dev, now }
+// { bat (parseBattery's), vol ({ pct, muted }), at (when care was read, ms), own, dev, now, held (HO fix, SPEC 41.5: the reopen
+// held since bench mode was switched off from the overview) }
 export function careQuery(c, pageOpen, x) {
   const e = [];
   if (x) {
@@ -2764,6 +2785,7 @@ export function careQuery(c, pageOpen, x) {
     if (x.vol && Number.isFinite(x.vol.pct) && x.volAt > 0) e.push('vlook=' + Math.max(0, Math.min(9999, Math.round(((x.now || Date.now()) - x.volAt) / 1000))));
     if (x.own) e.push('own=1');
     if (x.dev) e.push('dev=' + x.dev);
+    if (x.held) e.push('held=1');
   }
   if (!c) return e.length ? '&' + e.join('&') : '';
   // (heat: the skin or the battery; soc: the CPU or the GPU: shown, never judged; HOT is the thermal status, therm, 2 or more)

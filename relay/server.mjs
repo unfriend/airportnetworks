@@ -3549,11 +3549,15 @@ function benchRoom(map, key, seen) {
 // are both kept; L3, SPEC 36.4: and by their name, so several named helpers still asking as adb are each listed; a name is
 // kept once, its newest ask dropping the same name's other entries: a helper that has read its page's id since, or whose
 // page's id changed, is listed beside that page alone, never still as adb or beside the old page)
-// (L5, SPEC 39.4: care, the helper's last fleet care numbers, kept from its newest ask that sent any)
+// (L5, SPEC 39.4: care, the helper's last fleet care numbers, kept from its newest ask that sent any; HO fix, SPEC 41.5: held is
+// said with every ask while the helper holds its reopen, so a new ask without it ends it, even one that keeps the last numbers
+// (care null: parseCare found none); the same ask's long poll seen again (care not given) keeps it)
 const benchHelper = (hs, kind, t, name, care) => {
   const k = hs + ' ' + kind + (name ? ' ' + name : ''), prev = BH.adb.get(k);
   if (name) for (const [k2, v] of BH.adb) if (k2 !== k && v.name === name) BH.adb.delete(k2);
-  const c = care ? Object.assign({ at: t }, care) : prev && prev.care ? prev.care : null;
+  const kept = !care && prev && prev.care ? Object.assign({}, prev.care) : null;
+  if (kept && care === null) delete kept.held;
+  const c = care ? Object.assign({ at: t }, care) : kept;
   benchRoom(BH.adb, k, v => v.seen); BH.adb.set(k, Object.assign({ hs, kind, seen: t }, name ? { name } : {}, c ? { care: c } : {}));
 };
 const benchJson = async (req, res, max, what) => {

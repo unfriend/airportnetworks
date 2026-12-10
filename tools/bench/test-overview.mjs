@@ -119,13 +119,16 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
   watch(p, 'laptop');
-  // (q3u stops being listed once the page has drawn it: its row taken out of the relay's answer, as after ten quiet minutes)
+  // (q3u stops being listed once the page has drawn it: its row taken out of the relay's answer, as after ten quiet minutes;
+  // hidePage: a page's row taken out likewise, its helper still heard)
   let hideQ3u = false;
+  const hidePage = new Set();
   await p.route(u => new URL(u).pathname === '/api/bench', async route => {
     const r = await route.fetch();
-    if (!hideQ3u) return route.fulfill({ response: r });
+    if (!hideQ3u && !hidePage.size) return route.fulfill({ response: r });
     const j = await r.json();
-    j.adb = (j.adb || []).filter(a => a.name !== 'q3u');
+    if (hideQ3u) j.adb = (j.adb || []).filter(a => a.name !== 'q3u');
+    j.headsets = (j.headsets || []).filter(h => !hidePage.has(h.hs));
     return route.fulfill({ response: r, json: j });
   });
   const resp = await p.goto(BASE + '/headsets.html');
@@ -191,6 +194,21 @@ try {
   await p.click('#askYes');
   ok(!!(await until(() => seen.pageJobs.find(x => x.n === 'q3x' && x.cmd === 'benchoff' && x.from === 'overview'))), 'Bench mode off: the benchoff job reached q3x\'s page');
   ok(!!(await until(async () => /^off \(switched off from the overview\)/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()))), 'q3x then reads off, switched off from the overview');
+  // (HO fix, SPEC 41.5: the silent page leaves the relay's list after ten minutes (here its row taken out); its helper, which holds
+  // the page closed, says so with held=1: the card still reads off, switched off from the overview, from the helper, Bench mode
+  // on offered; without held it reads not in bench mode)
+  const careWas = H.q3x.care;
+  H.q3x.care = careWas + '&held=1';
+  await sleep(1500);
+  hidePage.add('q3xpage1');
+  const heldRow = await until(async () => { const v = await ddOf(p, 'q3x', 'Bench mode').textContent(); return /^off \(switched off from the overview\): its helper keeps the bench page closed until Bench mode on is pressed$/.test(v) ? v : null; });
+  const heldSrc = await srcOf(p, 'q3x', 'Bench mode').textContent().catch(() => '');
+  const heldActs = await card(p, 'q3x').locator('button.btn').evaluateAll(b => b.map(x => x.dataset.act)).catch(() => []);
+  ok(!!heldRow && /^helper, \d+ s ago$/.test(heldSrc) && heldActs.includes('on') && !heldActs.includes('off') && !heldActs.includes('renew') && await card(p, 'q3x').locator('dd.warn').count() === 0,
+    'q3x\'s page no longer listed, its helper holding the page closed (held): off, switched off from the overview, said by the helper, Bench mode on offered (' + [heldRow, heldSrc, heldActs.join()].join(' / ') + ')');
+  H.q3x.care = careWas;
+  ok(!!(await until(async () => /^not in bench mode$/.test(await ddOf(p, 'q3x', 'Bench mode').textContent()))), 'its helper no longer holding (no held): not in bench mode, as for any helper without a page');
+  hidePage.delete('q3xpage1');
   // (the relay's own refusals: a step not allowed, and the gap a headset, as the page would meet them)
   const bad = await api('/api/bench/jobs', { v: 1, to: 'page', hs: 'q2spage1', from: 'overview', ttl: 60, steps: [{ cmd: 'script', code: 'return 1' }] });
   const first = await api('/api/bench/jobs', { v: 1, to: 'page', hs: 'q2spage1', from: 'overview', ttl: 60, steps: [{ cmd: 'renew' }] });

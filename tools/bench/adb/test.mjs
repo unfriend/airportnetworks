@@ -18,7 +18,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, cfgRead, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY,
-  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, VOL_EVERY, devWord, sysWaitS, exitWord, gzPack, ssidHide } from './adb.mjs';
+  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, VOL_EVERY, devWord, sysWaitS, exitWord, gzPack, ssidHide, localJob } from './adb.mjs';
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
@@ -76,9 +76,12 @@ const mode = location.pathname.split('/')[1], skew = mode === 'sk' ? ${HSKEW} : 
 if (mode === 'tr') { const f = () => { performance.mark('${MARK}'); requestAnimationFrame(f); }; requestAnimationFrame(f); }
 const press = { n: 0, trusted: false, at: 0, err: '' };
 let xr = '';
-// ('ov': bench mode switched off from the headset overview, HO: the helper holds its reopen)
-window.HOST = { bench: { state: () => ({ on: mode !== 'ov', phase: mode === 'ov' ? 'off' : mode === 'pw' ? 'held' : xr || mode === 'ph' ? 'idle' : 'enter', why: mode === 'ov' ? 'switched off from the overview' : mode === 'pw' ? 'the relay wants its password' : '',
-  hs: '${HS}', xr, want: 'ar', job: null, press: Object.assign({}, press), rel: 'networks-v232', url: location.href, now: Date.now() + skew }) } };
+// ('ov': bench mode switched off from the headset overview while the address has &ovoff, on again without it, HO: the helper
+// holds its reopen; 'jb': the page runs a job, its id the address's &job=, HO fix: the helper's refusals name it)
+const ovOff = () => mode === 'ov' && /[#&]ovoff(&|$)/.test(location.hash), pj = () => decodeURIComponent((location.hash.match(/[#&]job=([^&]*)/) || [])[1] || '');
+const inAr = () => mode === 'jb' || (mode === 'ov' && !ovOff());   // (in AR already: no Enter pressed)
+window.HOST = { bench: { state: () => ({ on: !ovOff(), phase: ovOff() ? 'off' : mode === 'jb' ? 'busy' : mode === 'pw' ? 'held' : xr || inAr() || mode === 'ph' ? 'idle' : 'enter', why: ovOff() ? 'switched off from the overview' : mode === 'pw' ? 'the relay wants its password' : '',
+  hs: '${HS}', xr: inAr() ? 'ar' : xr, want: 'ar', job: mode === 'jb' ? { id: pj(), step: 0, of: 2 } : null, press: Object.assign({}, press), rel: 'networks-v232', url: location.href, now: Date.now() + skew }) } };
 document.querySelector('#benchEnter').addEventListener('click', (e) => {
   press.n++; press.trusted = e.isTrusted; press.at = Date.now(); press.err = '';
   if (mode === 'ok' || mode === 'sk' || mode === 'tr') { if (e.isTrusted) xr = 'ar'; else press.err = 'not a user gesture'; }
@@ -131,7 +134,7 @@ const relay = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
   if (!u.pathname.startsWith('/api/')) {
-    if (/^\/(ok|sk|ask|err|dialog|pw|tr|ph|ov)\/$/.test(u.pathname)) { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
+    if (/^\/(ok|sk|ask|err|dialog|pw|tr|ph|ov|jb)\/$/.test(u.pathname)) { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
     if (u.pathname === '/fl/') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(FPAGE); return; }
     res.writeHead(404); res.end(); return;
   }
@@ -674,6 +677,43 @@ try {
         (await page.evaluate(() => window.__mark).catch(() => 0)) === 2 && !adbCmds(nA).some((l) => /am start/.test(l)),
         'a screenshot and an open while a job runs on the headset: refused naming the job, no picture taken, the page not reloaded', D.why + ' / ' + J.why);
     }
+    // (HO fix, SPEC 41.5: the helper's own word names the job too. The page's job (its state's job.id): a screenshot, an open and
+    // preflight refused naming it though the relay cannot say; a page job whose id the helper cannot read: the relay's running
+    // list names it; neither: refused all the same, even a screenshot)
+    {
+      const PJ = newId(), once = () => helper(['watch', '--once', '--site', site('jb'), '--no-awake'], {}, 40000).done;
+      const post = (label, step) => api('/api/bench/jobs', { v: 1, label, to: 'adb', hs: HS, steps: [step] });
+      await page.goto(site('jb') + '#dev=on&bench=on&benchxr=ar&job=' + PJ);
+      RUNS.fail = true;
+      const d1 = await post('devshot, the page busy', { cmd: 'devshot', n: 1 }); await once();
+      const o1 = await post('open, the page busy', { cmd: 'open' }); await once();
+      const p1 = await post('preflight, the page busy', { cmd: 'preflight' }); await once();
+      RUNS.fail = false;
+      const named = new RegExp('runs on this headset \\(job ' + PJ + '\\): ');
+      const D1 = jobs.get(d1.id), O1 = jobs.get(o1.id), P1 = jobs.get(p1.id);
+      ok(D1.state === 'failed' && named.test(D1.why) && /^a job runs on this headset \(job [^)]+\): no screenshot now, try again when it has ended$/.test(D1.why) && !(D1.devshots || []).length &&
+        O1.state === 'failed' && named.test(O1.why) && /bench mode is not opened again now/.test(O1.why) && P1.state === 'failed' && named.test(P1.why) &&
+        /^a measuring job runs on this headset \(job [^)]+\): preflight waits until it has ended \(send it again then\)$/.test(P1.why) && !/could not say/.test(D1.why + O1.why + P1.why) &&
+        (await page.evaluate(() => location.hash).catch(() => '')).includes('job=' + PJ),
+        'the page runs a job: a screenshot, an open and preflight refused naming the page\'s job, though the relay cannot say', [D1.why, O1.why, P1.why].join(' / '));
+      await page.goto(site('jb') + '#dev=on&bench=on&benchxr=ar&job=not-an-id');
+      const tb = newId();
+      jobs.set(tb, { id: tb, label: 'a page job', state: 'running', to: 'page', hs: HS, at: Date.now(), steps: [{ cmd: 'wait' }] });
+      const d2 = await post('devshot, the page busy, no id', { cmd: 'devshot', n: 1 }); await once();
+      const p2 = await post('preflight, the page busy, no id', { cmd: 'preflight' }); await once();
+      jobs.get(tb).state = 'done';
+      RUNS.fail = true;
+      const d3 = await post('devshot, the page busy, the relay cannot say', { cmd: 'devshot', n: 1 }); await once();
+      const p3 = await post('preflight, the page busy, the relay cannot say', { cmd: 'preflight' }); await once();
+      RUNS.fail = false;
+      const D2 = jobs.get(d2.id), P2 = jobs.get(p2.id), D3 = jobs.get(d3.id), P3 = jobs.get(p3.id), byRelay = new RegExp('runs on this headset \\(job ' + tb + '\\): ');
+      ok(D2.state === 'failed' && byRelay.test(D2.why) && P2.state === 'failed' && byRelay.test(P2.why) && !/not-an-id/.test(D2.why + P2.why),
+        'the page runs a job whose id the helper cannot read: the relay\'s running list names it', D2.why + ' / ' + P2.why);
+      ok(D3.state === 'failed' && D3.why === 'a job runs on this headset: no screenshot now, try again when it has ended' && !(D3.devshots || []).length &&
+        P3.state === 'failed' && P3.why === 'a measuring job runs on this headset: preflight waits until it has ended (send it again then)',
+        'neither the page nor the relay can name it: still refused (a screenshot too, though the relay cannot say)', D3.why + ' / ' + P3.why);
+      await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
+    }
     // (HO, SPEC 41.5: bench mode switched off from the overview: no reopen after the minutes without a page until an open asks;
     // first the reopen as it was, with bench mode on, so the check below would see one. The bench page is a second tab, closed
     // as a person closes it; the stand-in's am start opens the address in the first tab)
@@ -687,16 +727,31 @@ try {
       ok(await until(() => page.url().startsWith(site('ok')), 25000), 'with bench mode on: a bench page closed is opened again after the wait (here 1 s)', w0.out.slice(-600));
       w0.ch.kill('SIGINT'); await w0.done;
       await page.goto('about:blank');
-      t0 = await tab('ov');
-      const w = helper(['watch', '--site', site('ov'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 90000);
-      ok(await until(() => /Bench mode was switched off from the overview: this helper opens the bench page again only when asked \(open\)\./.test(w.out), 25000), 'switched off from the overview: the helper says it holds its reopen', w.out.slice(-600));
-      const nA = adbLog().length;
+      t0 = await ctx.newPage(); await t0.goto(site('ov') + '#dev=on&bench=on&benchxr=ar&ovoff');
+      // (HO fix: held=1 with each ask while the helper holds its reopen, so the overview still says why once the silent page has
+      // left the relay's list; none once bench mode is on again by hand or after an open job)
+      const asksFrom = (n) => reqs.slice(n).filter((x) => /\/next\?role=adb/.test(x)), heldAsk = (x) => /&held=1&/.test(x);
+      const HOLD = /Bench mode was switched off from the overview: this helper opens the bench page again only when asked \(open\)\./g;
+      const nR0 = reqs.length;
+      const w = helper(['watch', '--site', site('ov'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 120000);
+      ok(await until(() => (w.out.match(HOLD) || []).length === 1, 25000), 'switched off from the overview: the helper says it holds its reopen', w.out.slice(-600));
+      ok(await until(() => asksFrom(nR0).some(heldAsk), 15000), 'held: its asks for a job carry held=1', asksFrom(nR0).slice(-1).join('\n'));
+      await t0.evaluate(() => { location.hash = '#dev=on&bench=on&benchxr=ar'; });
+      ok(await until(() => /Bench k3v9q2ma is idle \(in AR\)/.test(w.out), 15000), 'bench mode on again by hand: the helper reads it', w.out.slice(-400));
+      const nR1 = reqs.length;
+      ok(await until(() => asksFrom(nR1).length >= 3, 15000) && !asksFrom(nR1).some(heldAsk), 'bench mode on again by hand: the hold ends, no held=1 with its asks', asksFrom(nR1).slice(-1).join('\n'));
+      await t0.evaluate(() => { location.hash = '#dev=on&bench=on&benchxr=ar&ovoff'; });
+      ok(await until(() => (w.out.match(HOLD) || []).length === 2, 15000), 'switched off from the overview again: held again', w.out.slice(-400));
+      const nA = adbLog().length, nR2 = reqs.length;
       await t0.close();
       await sleep(9000);
-      ok(page.url() === 'about:blank' && !adbCmds(nA).some((l) => /am start/.test(l)), 'held: the page closed for 9 s, nothing opened', page.url() + '\n' + adbCmds(nA).filter((l) => /am /.test(l)).join('\n'));
+      ok(page.url() === 'about:blank' && !adbCmds(nA).some((l) => /am start/.test(l)) && asksFrom(nR2).length >= 2 && asksFrom(nR2).every(heldAsk), 'held: the page closed for 9 s, nothing opened, held=1 with every ask meanwhile',
+        page.url() + '\n' + adbCmds(nA).filter((l) => /am /.test(l)).join('\n') + '\n' + asksFrom(nR2).filter((x) => !heldAsk(x)).slice(0, 2).join('\n'));
       const oj = await api('/api/bench/jobs', { v: 1, label: 'open from the overview', to: 'adb', hs: HS, steps: [{ cmd: 'open' }] });
       ok(await until(() => jobs.get(oj.id).state === 'done', 30000) && /The reopen held since bench mode was switched off from the overview ends/.test(w.out) && await until(() => page.url().startsWith(site('ov')), 10000),
         'an open job ends the hold and opens the bench address', (jobs.get(oj.id).why || jobs.get(oj.id).state) + '\n' + w.out.slice(-600));
+      const nR3 = reqs.length;
+      ok(await until(() => asksFrom(nR3).length >= 3, 15000) && !asksFrom(nR3).some(heldAsk), 'after the open job: no held=1 with its asks', asksFrom(nR3).slice(-1).join('\n'));
       w.ch.kill('SIGINT'); await w.done;
       await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
     }
@@ -1430,6 +1485,15 @@ try {
       'the overview\'s readings: battery (full counts as charging), volume and mute, the age only beside care, the mark and the device\'s word', cx);
     const cy = careQuery(null, null, { bat: { level: 50, charging: false, at: T9 - 61000 }, vol: { pct: 20, muted: false }, volAt: T9 - 240400, now: T9 });
     ok(cy === '&bat=50&chg=0&vol=20&mute=0&blook=61&vlook=240', 'the battery\'s and the volume\'s own ages beside them (blook, vlook)', cy);
+    // (HO fix, SPEC 41.5: held=1 only while the helper holds its reopen, after the other readings)
+    const ch1 = careQuery(null, null, { own: true, dev: 'quest-3', held: true }), ch0 = careQuery(null, null, { dev: 'quest-3', held: false });
+    ok(ch1 === '&own=1&dev=quest-3&held=1' && ch0 === '&dev=quest-3' && careQuery(null, null, { held: true }) === '&held=1', 'held=1 while the reopen is held, nothing when not', ch1 + ' / ' + ch0);
+    // (HO fix, SPEC 41.5: the job the helper's own word names: another of its own adb jobs first, else the page's job within 15 s
+    // by its id ('' when the page gave none), else none)
+    const JA = '20261210-101010-aaaa', JB = '20261210-101011-bbbb', JP = '20261210-101012-pppp', T0 = 1796900000000;
+    const lj = [localJob(JA, new Set([JA, JB]), { id: JP, at: T0 }, T0), localJob(JA, new Set([JA]), { id: JP, at: T0 - 14000 }, T0), localJob(JA, new Set([JA]), { id: '', at: T0 - 1000 }, T0),
+      localJob(JA, new Set([JA]), { id: JP, at: T0 - 15000 }, T0), localJob(JA, new Set([JA]), { id: '', at: 0 }, T0), localJob(JA, [], null, T0)];
+    ok(JSON.stringify(lj) === JSON.stringify([{ id: JB }, { id: JP }, { id: '' }, null, null, null]), 'its own word names the job: another adb job of its own first, the page\'s job seen within 15 s, an unnamed one as \'\', else none', JSON.stringify(lj));
     ok(devWord('Quest_3') === 'quest-3' && devWord('Quest 3S') === 'quest-3s' && devWord('Quest_2') === 'quest-2' && devWord('Quest Pro') === 'quest-pro' && devWord('Pixel_8') === 'other' && devWord('') === '',
       'the device\'s word from adb\'s model name', [devWord('Quest_3'), devWord('Quest 3S'), devWord('Quest_2'), devWord('Pixel_8')].join());
     ok(careFlags({ heat: h, wifi: w2, disk: { freeGB: 1.2, totalGB: 100 }, front: fs_, browser: 'com.oculus.browser' }, {}).map((x) => x.split(':')[0]).join() === 'HOT,Wi-Fi weak,storage LOW,NOT in front' &&
@@ -1488,7 +1552,7 @@ try {
       const nB = adbLog().length;
       await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
       jobs.get(tb).state = 'done';
-      ok(jobs.get(j3.id).state === 'failed' && new RegExp('a measuring job runs on this headset: preflight waits until it has ended \\(send it again then\\) \\(job ' + tb + '\\)').test(jobs.get(j3.id).why) &&
+      ok(jobs.get(j3.id).state === 'failed' && new RegExp('^a measuring job runs on this headset \\(job ' + tb + '\\): preflight waits until it has ended \\(send it again then\\)$').test(jobs.get(j3.id).why) &&
         !adbCmds(nB).some((l) => /settings put|set_dnd|pm grant|prox_close/.test(l)) && pfPosts.length === nF2,
         'a page job running on the headset (the relay\'s running jobs): refused, nothing read or written, nothing posted', jobs.get(j3.id).why);
       // (the review: a relay that cannot say whether a job runs counts as busy; a job taken while the settings are read stops the fixes)
@@ -1509,7 +1573,7 @@ try {
       const LD = adbCmds(nD);
       ok(jobs.get(j4.id).state === 'failed' && /the relay could not say whether a measuring job runs on this headset \(it answered 500\): preflight waits/.test(jobs.get(j4.id).why) && !LC.some((l) => /settings (get|put)|set_dnd|pm grant|prox_close|media_session/.test(l)),
         'the relay cannot say: refused before anything is read or written', jobs.get(j4.id).why + '\n' + LC.filter((l) => /settings|set_dnd|pm grant|prox_close|media_session/.test(l)).join('\n'));
-      ok(jobs.get(j5.id).state === 'failed' && /\(job 20261128-142298-tlat\); stopped before dnd's fix/.test(jobs.get(j5.id).why) && LD.some((l) => /settings get global zen_mode/.test(l)) && !LD.some((l) => /settings put|set_dnd|pm grant|prox_close|cmd power/.test(l)) && pfPosts.length === nF2,
+      ok(jobs.get(j5.id).state === 'failed' && /^a measuring job runs on this headset \(job 20261128-142298-tlat\): preflight waits until it has ended \(send it again then\); stopped before dnd's fix/.test(jobs.get(j5.id).why) && LD.some((l) => /settings get global zen_mode/.test(l)) && !LD.some((l) => /settings put|set_dnd|pm grant|prox_close|cmd power/.test(l)) && pfPosts.length === nF2,
         'a page job taken while the settings were read: the fixes stop before the first, nothing written, nothing posted', jobs.get(j5.id).why + ' / posts ' + (pfPosts.length - nF2) + '\n' + LD.filter((l) => /settings|set_dnd|pm grant|prox_close|cmd power/.test(l)).join('\n'));
       const md = preflightMd([o1, o2], Date.now());
       ok(/\| q3t \| now \| from the cloud \| ON \| 2\/15 \(13 %, LOW\) \|/.test(md) && /\| k3v9q2ma \| now \| from the cloud, with fixes \| off \(fixed\) \|/.test(md) && /-60 dBm/.test(md) && /set by hand/.test(md) && !/BenchNet/.test(md),

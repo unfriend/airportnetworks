@@ -99,14 +99,16 @@ export const HELPER_NAME = /^[a-z][a-z0-9-]{0,15}$/;
 // and the apps' names never come)
 // (HO, SPEC 39.4 and 41.2: the battery (bat, %; chg 1 charging, 0 not), the media volume (vol, % of its range; mute 1 or 0), how
 // long ago the helper last looked (look, s; blook and vlook the battery's and the volume's own ages), the owner's mark from the fleet's own list on the owner's computer (own 1) and the
-// device by a fixed word (dev))
+// device by a fixed word (dev)); HO fix, SPEC 41.5: held (1 only: the helper holds its reopen since bench mode was switched off
+// from the overview, so the overview can say why once the silent page has left this list)
 const FRONTS = ['page', 'browser', 'shell', 'other'], PROXES = ['close', 'open', 'none'], DEVS = ['quest-2', 'quest-3', 'quest-3s', 'quest-pro', 'other'];
 export function parseCare(q) {
   const g = k => { const v = q.get(k); return v == null || v === '' ? null : v; };
   const n = (k, a, b, int) => { const v = g(k); if (v == null || !/^-?\d{1,4}(\.\d{1,2})?$/.test(v)) return undefined; const x = +v; return x >= a && x <= b && (!int || Number.isInteger(x)) ? x : undefined; };
   const yes = k => (g(k) === '1' ? true : g(k) === '0' ? false : undefined);
   const c = { heat: n('heat', -40, 150, true), soc: n('soc', -40, 200, true), therm: n('therm', 0, 6, true), rssi: n('rssi', -127, 0, true), free: n('free', 0, 4096), front: FRONTS.includes(g('front')) ? g('front') : undefined, prox: PROXES.includes(g('prox')) ? g('prox') : undefined,
-    bat: n('bat', 0, 100, true), chg: yes('chg'), vol: n('vol', 0, 100, true), mute: yes('mute'), look: n('look', 0, 9999, true), blook: n('blook', 0, 9999, true), vlook: n('vlook', 0, 9999, true), own: g('own') === '1' ? true : undefined, dev: DEVS.includes(g('dev')) ? g('dev') : undefined };
+    bat: n('bat', 0, 100, true), chg: yes('chg'), vol: n('vol', 0, 100, true), mute: yes('mute'), look: n('look', 0, 9999, true), blook: n('blook', 0, 9999, true), vlook: n('vlook', 0, 9999, true), own: g('own') === '1' ? true : undefined, dev: DEVS.includes(g('dev')) ? g('dev') : undefined,
+    held: g('held') === '1' ? true : undefined };
   for (const k of Object.keys(c)) if (c[k] === undefined) delete c[k];
   return Object.keys(c).length ? c : null;
 }
