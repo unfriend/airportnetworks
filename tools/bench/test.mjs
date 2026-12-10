@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb|overview]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -263,6 +263,65 @@ const waitPhase = (p, ph, ms = 60000) => p.waitForFunction(ph => typeof HOST !==
 // back after Undo, no request that writes leaves the page for the relay's scenes, the choke point refuses one asked for
 // during the job, nothing is stored on the device, and the dry run is over after the job
 const ONLY = arg('--only'), ONLY_DONE = new Error('only');
+// (HO, SPEC 41.4 and 5.5: the headset overview's page steps on a real page: renew moves bench mode's end, the report says
+// until and depth, benchoff ends its job done and the next hello reads off, switched off from the overview)
+async function overviewRound() {
+  const H = { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' };
+  const api = (p, b) => fetch(BASE + p, { method: b ? 'POST' : 'GET', headers: H, body: b ? JSON.stringify(b) : undefined }).then(async x => ({ status: x.status, json: await x.json().catch(() => ({})) }));
+  const O = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'overview' });
+  await waitPhase(O.p, 'enter');
+  const hs = (await state(O.p)).hs;
+  const ended = async id => { for (let i = 0; i < 120; i++) { const j = (await api('/api/bench/jobs/' + id)).json; if (j.state && !['queued', 'running'].includes(j.state)) return j; await sleep(500); } return {}; };
+  const ov = (label, cmd) => api('/api/bench/jobs', { v: 1, label: label + ' (overview)', to: 'page', hs, from: 'overview', ttl: 60, steps: [{ cmd }] });
+  const r0 = (await api('/api/bench/jobs', { label: 'report', hs, need: 'any', steps: [{ cmd: 'report' }] })).json.id;
+  const j0 = await ended(r0), rep0 = ((j0.result || {}).steps || [])[0] || {};
+  const u0 = rep0.out && rep0.out.until;
+  ok(j0.state === 'done' && u0 > Date.now() + 11 * 3600e3 && rep0.out && 'depth' in rep0.out, 'the report says until (twelve hours on) and depth (' + JSON.stringify(rep0.out && { until: u0, depth: rep0.out.depth }) + ')');
+  // (depth's four states from a stand-in HOST.occlusion whose only member is state(): what is read is recorded, so a call of
+  // anything else (a start, a pause) shows; the real module put back afterwards)
+  const dz = await O.p.evaluate(() => {
+    const real = HOST.occlusion, used = [], out = {};
+    const shapes = {
+      noar: { session: false, ar: false, depth: null },
+      vr: { session: true, ar: false, depth: { enabled: true, frames: 9, valid: 9 } },
+      granted: { session: true, ar: true, depth: { enabled: true, frames: 50, valid: 7 }, lastDepthAt: performance.now() - 400 },
+      less: { session: true, ar: true, depth: { enabled: false, why: 'not asked for: AR asks for less' } },
+      none: { session: true, ar: true, depth: { enabled: false, why: 'not given by the browser' } },
+    };
+    try {
+      for (const [k, st] of Object.entries(shapes)) {
+        HOST.occlusion = new Proxy({ state: () => JSON.parse(JSON.stringify(st)) }, { get(t, p) { used.push(String(p)); return t[p]; } });
+        out[k] = HOST.bench.depth();
+      }
+      HOST.occlusion = null; out.gone = HOST.bench.depth();
+    } finally { HOST.occlusion = real; }
+    return { out, used: [...new Set(used)] };
+  });
+  const D = dz.out;
+  ok(D.noar.s === 'noar' && D.vr.s === 'noar' && D.granted.s === 'granted' && D.granted.n === 7 && D.granted.ago >= 300 && D.granted.ago < 5000 && D.less.s === 'less' && D.none.s === 'none' && D.gone === null,
+    'depth\'s four states: noar (no session, or VR), granted (n the valid depth frames, ago in ms), less, none; null with no occlusion (' + JSON.stringify(D) + ')');
+  ok(dz.used.every(k => k === 'state'), 'depth only reads HOST.occlusion.state(): nothing started or paused (' + dz.used.join(', ') + ')');
+  await sleep(1200);
+  const pr = await ov('Renew', 'renew');
+  const jr = pr.status === 201 ? await ended(pr.json.id) : {}, rr = ((jr.result || {}).steps || [])[0] || {};
+  ok(jr.state === 'done' && rr.out && rr.out.was === u0 && rr.out.until > u0, 'renew from the overview: done, bench mode\'s end moved on (' + pr.status + ' ' + jr.state + ' ' + JSON.stringify(rr.out) + ')');
+  const st1 = await state(O.p);
+  const kept = await O.p.evaluate(() => { try { return JSON.parse(localStorage.getItem('benchOn')).until; } catch (e) { return 0; } });
+  ok(st1.on && st1.phase === 'enter' && kept === rr.out.until, 'the page stays on, the new end kept as a switch-on keeps it (' + st1.phase + ', ' + kept + ')');
+  await sleep(10500);   // (one overview job every 10 s a headset)
+  const po = await ov('Bench mode off', 'benchoff');
+  const jo = po.status === 201 ? await ended(po.json.id) : {}, ro = ((jo.result || {}).steps || [])[0] || {};
+  ok(jo.state === 'done' && ro.out && ro.out.off === true, 'benchoff from the overview: its job ends done (' + po.status + ' ' + jo.state + ' ' + JSON.stringify(ro.out) + ')');
+  await O.p.waitForFunction(() => !HOST.bench.state().on, null, { timeout: 20000 }).catch(() => {});
+  const st2 = await state(O.p);
+  ok(!st2.on && st2.phase === 'off' && st2.why === 'switched off from the overview', 'the page: bench mode off, switched off from the overview (' + st2.phase + ', ' + st2.why + ')');
+  let row = null;
+  for (let i = 0; i < 40; i++) { row = ((await api('/api/bench')).json.headsets || []).find(x => x.hs === hs); if (row && row.phase === 'off') break; await sleep(500); }
+  ok(row && row.phase === 'off' && row.report && row.report.why === 'switched off from the overview' && row.report.until === 0, 'the next hello reads off, why and no end (' + JSON.stringify(row && { phase: row.phase, why: row.report && row.report.why, until: row.report && row.report.until }) + ')');
+  const pb = await api('/api/bench/jobs', { label: 'benchoff in the middle', hs, need: 'any', steps: [{ cmd: 'benchoff' }, { cmd: 'report' }] });
+  ok(pb.status === 400 && /benchoff/.test(pb.json.error || ''), 'benchoff only as a job\'s last step (' + pb.status + ' ' + (pb.json.error || '') + ')');
+  await O.ctx.close();
+}
 // (30 November 2026) a whole-story run on a page, as the headset runs it, shortened by its cap: a relay with --bench-scripts of its own
 async function wholeLive() {
   const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
@@ -1951,6 +2010,7 @@ try {
   if (ONLY === 'crowd') { console.log('-- crowd (' + el() + ')'); await crowdRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'together') { console.log('-- together (' + el() + ')'); await togetherRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'adb') { console.log('-- adb (' + el() + ')'); const A = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'adb' }); await waitPhase(A.p, 'enter'); await adbRows((await state(A.p)).hs); await A.ctx.close(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'overview') { console.log('-- overview (' + el() + ')'); await overviewRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'ghost') { console.log('-- ghost (' + el() + ')'); await ghostRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
@@ -1975,6 +2035,8 @@ try {
   ok(!st.out.includes(PASS) && !st.err.includes(PASS), 'the password is never printed');
   const HS = s0.hs;
   await adbRows(HS);
+  console.log('-- overview (' + el() + ')');
+  await overviewRound();
   // (v238) a vrapi step for the helper without from and to (the last 30 s) or with sec; from without to refused
   const adbPost = b => fetch(BASE + '/api/bench/jobs', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async x => ({ status: x.status, j: await x.json().catch(() => ({})) }));
   const va1 = await adbPost({ to: 'adb', steps: [{ cmd: 'vrapi' }] }), va2 = await adbPost({ to: 'adb', steps: [{ cmd: 'vrapi', sec: 10 }] }), va3 = await adbPost({ to: 'adb', steps: [{ cmd: 'vrapi', from: 5 }] });

@@ -177,12 +177,15 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (!B.job) giveBack();
       AB.clear();
       ovSeen(null); B.ovMap = {}; B.ovKeys.clear();
-      B.phase = 'off'; B.why = '';
+      // (HO, SPEC 41.4: switched off from the overview is said in the last hello and in state(), so the adb helper holds its
+      // reopen; any other switch-off says nothing, as before)
+      B.phase = 'off'; B.why = why === OFF_OVERVIEW ? why : '';
     }
     wake();
     bump();
     return B.on;
   }
+  const OFF_OVERVIEW = 'switched off from the overview';
   const notice = (t, x) => { try { const L = HOST.notesLink; if (L && L.notice) L.notice(t, x, 6000); } catch (e) { /* no notice */ } };
 
   // ------------------------------------------------------------------ the relay --
@@ -403,7 +406,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           beat('job ended');
           // (SPEC 34: any job but a part of the long run starts the long run's quiet afresh)
           B.idleSince = now(); if (a.j.job.id !== (getJ('benchLong') || {}).id) B.quiet = now();
-          await hello(true); continue;
+          // (HO: a benchoff job's end said its own last hello; the page asks for nothing more)
+          if (B.on) await hello(true);
+          continue;
         }
         // (no job: a 204, or with the overlay on a 200 { job: null, waiting, ov })
         if (a.status === 204 || (a.status === 200 && a.j && !a.j.job)) { B.waiting = +a.r.headers.get('X-Bench-Waiting') || (a.j && +a.j.waiting) || 0; if (now() - t0 > (wait - 2) * 1000) B.cuts = 0; }
@@ -696,8 +701,23 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
     }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, long: B.long ? Object.assign({}, B.long) : null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
       overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr,
+      // (HO, SPEC 5.5: when bench mode ends by itself, ms on this device's clock, and endsIn, the ms until then as this hello is
+      // made, so a reader with another clock needs only the hello's age (not left: that is the room left, R1); the depth
+      // sensing as real-world occlusion has it)
+      until: B.on ? B.until : 0, endsIn: B.on ? Math.max(0, B.until - Date.now()) : 0, depth: depthNow(),
       // (R1, SPEC 32.3: when this page was loaded, on the headset's clock: the cloud's hold reads it to know the page reloaded)
       boot: Math.round(performance.timeOrigin), ...(inputs ? { inputs } : {}) });
+  }
+  // (HO, SPEC 5.5: the depth sensing in four short fields of HOST.occlusion.state(), which only reads: s granted (with n, the
+  // depth frames with a valid view so far, and ago, the last depth frame's age in ms), none (not given by the browser), less
+  // (AR asked for less, v327) or noar (no AR session now); null while occlusion.js has not loaded. Never a yes from the model alone)
+  function depthNow() {
+    const st = G(() => (HOST.occlusion && HOST.occlusion.state ? HOST.occlusion.state() : null), null);
+    if (!st) return null;
+    if (!st.session || !st.ar) return { s: 'noar' };
+    const d = st.depth || {};
+    if (d.enabled) return { s: 'granted', n: +d.valid || 0, ago: st.lastDepthAt ? Math.round(performance.now() - st.lastDepthAt) : -1 };
+    return { s: /less/.test(String(d.why || '')) ? 'less' : 'none' };
   }
   // (every error while bench mode is on is counted for the next report; a job's measure steps list them: perfrun.js)
   try { HOST.quietly(() => { window.addEventListener('error', () => { B.errs++; }); window.addEventListener('unhandledrejection', () => { B.errs++; }); }); } catch (e) { /* none */ }
@@ -765,6 +785,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         try {
           if (J.cmd === 'reload' && i !== J.of - 1) throw new Error('reload is a job\'s last step only');
           if (J.cmd === 'reload') { r.t1 = Date.now(); out.steps.push(r); J.reload = true; break; }
+          // (HO, SPEC 41.4: bench mode switched off once the job's result is posted, done: the job's last step)
+          if (J.cmd === 'benchoff' && i !== J.of - 1) throw new Error('benchoff is a job\'s last step only');
+          if (J.cmd === 'benchoff') { r.t1 = Date.now(); r.out = { off: true }; out.steps.push(r); J.off = true; break; }
           J.tok = {};
           // (a probe's or script's view placed before its own time limit starts: the wait for a still headset is not its)
           if (J.cmd === 'probe' || J.cmd === 'script') await race(viewKeep(J), T.stillMax + 10000, J);
@@ -836,6 +859,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       } finally { if (B.ending === J.id) B.ending = ''; }
     }
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
+    // (HO, SPEC 41.4: after the result's post, so the job ends done; then one last hello says so, and the page asks for nothing)
+    if (J.off && out.ok && B.on) { set(false, OFF_OVERVIEW); await hello(true); }
   }
   // (the steps that place the view have the wait for a still headset on top, v234)
   const limitOf = (s, J) => (s.cmd === 'open' && J && ((s.story && J.expect[s.story]) || ((s.scene || s.story === 'studio') && J.expect.studio)) ? T.expect + 10000 : 0) + ((s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, edit: (+s.sec || 10) * 3000 + 60000 + T.stillMax, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000,
@@ -851,6 +876,15 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   async function step(s, J, rec) {
     switch (s.cmd) {
       case 'report': return report(true);
+      // (HO, SPEC 41.4: bench mode's end twelve hours from now, no reload; kept as a switch-on keeps it)
+      case 'renew': {
+        if (!B.on) throw new Error('bench mode is off');
+        const was = B.until;
+        B.until = Date.now() + HOURS * 3600 * 1000;
+        put('benchOn', JSON.stringify({ until: B.until }));
+        bump();
+        return { until: B.until, was };
+      }
       case 'open': {
         // (v240: what the site serves, read before the open: a newer shell said in the step, the package index brought up to
         // date so the open loads the new files, and the fingerprint a job expects waited for)
@@ -2876,6 +2910,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // fixed for the adb helper (SPEC 9.1)
     state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, long: B.long ? Object.assign({}, B.long) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now(), deaf: B.deaf }),
     sig: () => B.sig + ':' + B.phase,
+    // (HO, SPEC 5.5: the report's depth as it would be sent now, for tests)
+    depth: () => depthNow(),
     settings: () => Object.keys(SET),
     // (tests: shorter waits)
     test(o) { if (o && typeof o === 'object') { for (const k of Object.keys(T)) if (o[k] > 0) T[k] = +o[k]; if ('host' in o) TH = MAIN.includes(String(o.host)) ? String(o.host) : ''; } return Object.assign({ host: TH }, T); },

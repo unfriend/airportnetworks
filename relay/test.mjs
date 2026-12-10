@@ -2213,6 +2213,56 @@ async function benchSteps() {
       RS.kill();
       await new Promise(r => RS.once('exit', r));
     });
+    // the headset overview's own jobs (HO, SPEC 41.3): fixed steps only, one headset, a minute to wait, one at a time, one every 10 s
+    await step('bench: the headset overview\'s jobs (from overview): fixed steps for one headset, refused while a job runs, one at a time, one every 10 s, first in line', async () => {
+      const OA = 'ovrv0001', OB = 'ovrv0002', OC = 'ovrv0003';
+      const ov = (o, step) => ({ v: 1, label: 'Screenshot (overview)', to: 'adb', hs: OA, from: 'overview', ttl: 60, steps: [step || { cmd: 'devshot' }], ...o });
+      const bad = async (b, code, re, what) => { const r = await rq(B, 'POST', '/api/bench/jobs', b); ok(r.status === code && re.test(r.json().error || ''), what + ' (' + r.status + ' ' + r.text.slice(0, 140) + ')'); };
+      // (a headset nobody has heard from: refused at once, a helper's step and a page's; then OA's helper asks once and OB's and
+      // OC's pages say hello, so they are known)
+      await bad(ov({}), 404, /no adb helper with the id ovrv0001 has asked/, 'a helper\'s step for a headset no helper asks for: 404');
+      await bad(ov({ hs: OB, to: 'page', label: 'Renew (overview)' }, { cmd: 'renew' }), 404, /no bench page with the id ovrv0002/, 'a page\'s step for a page not listed: 404');
+      const na0 = await rq(B, 'GET', `/api/bench/next?role=adb&hs=${OA}&wait=0`);
+      ok(na0.status === 204, 'OA\'s helper asks once, nothing for it (' + na0.status + ')');
+      for (const h of [OB, OC]) await rq(B, 'POST', '/api/bench/hello', { hs: h, report: { phase: 'enter' } });
+      await bad(ov({}, { cmd: 'preflight', name: 'q3u' }), 400, /steps\[0\]\.name: not a field/, 'a name in the overview\'s preflight: 400 (the helper\'s own name only)');
+      const sc = await rq(B, 'POST', '/api/bench/jobs', ov({}, { cmd: 'script', code: 'return 1;' }));
+      ok((sc.status === 403 && /runs no scripts/.test(sc.json().error)) || (sc.status === 400 && /steps\[0\]\.cmd: devshot, open, preflight/.test(sc.json().error)), 'a script step from the overview: refused (' + sc.status + ')');
+      await bad(ov({}, { cmd: 'pic' }), 400, /steps\[0\]\.cmd: devshot, open, preflight/, 'another helper step from the overview: 400 naming the three');
+      await bad(ov({}, { cmd: 'preflight', fix: true }), 400, /steps\[0\]\.fix: never/, 'preflight\'s fixes from the overview: 400');
+      await bad(ov({ to: 'page' }, { cmd: 'open', story: 'cdk5' }), 400, /steps\[0\]\.cmd: renew, benchoff, reload/, 'a page step outside renew, benchoff, reload: 400');
+      await bad(ov({ to: 'page' }, { cmd: 'overlay' }), 400, /steps\[0\]\.cmd/, 'an overlay from the overview: 400');
+      await bad(ov({ hs: undefined }), 400, /^hs: an overview job names its headset/, 'no headset: 400');
+      await bad(ov({ ttl: 900 }), 400, /^ttl: 60 s/, 'a ttl other than 60: 400');
+      await bad(ov({ steps: [{ cmd: 'devshot' }, { cmd: 'devshot' }] }), 400, /^steps: one step/, 'two steps: 400');
+      await bad(ov({ ab: { name: 'x' } }), 400, /not a field/, 'an A/B field from the overview: 400');
+      await bad(ov({}, { cmd: 'devshot', n: 5 }), 400, /steps\[0\]\.n: one screenshot/, 'five screenshots: 400');
+      const p1 = await rq(B, 'POST', '/api/bench/jobs', ov({}));
+      const r1 = p1.status === 201 && (await rq(B, 'GET', '/api/bench/jobs/' + p1.json().id)).json();
+      ok(r1 && r1.from === 'overview' && r1.ttl === 60 && r1.limit <= 120 && r1.need === 'any' && r1.hs === OA && r1.adb === false, 'a Screenshot from the overview: 201, ttl 60, need any, its headset (' + JSON.stringify(r1 && { from: r1.from, ttl: r1.ttl, limit: r1.limit, need: r1.need, hs: r1.hs }) + ')');
+      await bad(ov({}), 409, /still queued.*one at a time/, 'a second one while the first waits: 409');
+      const na = await rq(B, 'GET', `/api/bench/next?role=adb&hs=${OA}&wait=1`);
+      ok(na.status === 200 && na.json().job.id === p1.json().id, 'the helper takes it');
+      await rq(B, 'POST', `/api/bench/jobs/${p1.json().id}/result`, { hs: OA, ok: true, steps: [{ i: 0, cmd: 'devshot', ok: true }] });
+      const g = await rq(B, 'POST', '/api/bench/jobs', ov({}));
+      ok(g.status === 429 && /at most one overview job every 10 s/.test(g.json().error) && +g.headers['retry-after'] >= 1 && +g.headers['retry-after'] <= 10, 'again at once: 429 with Retry-After (' + g.status + ' ' + g.headers['retry-after'] + ')');
+      // a job running on the headset (here a cloud page job taken by OB): the overview's refused, naming it
+      const cj = (await rq(B, 'POST', '/api/bench/jobs', { label: 'cloud', hs: OB, need: 'any', steps: [{ cmd: 'report' }] })).json().id;
+      await rq(B, 'GET', `/api/bench/next?hs=${OB}&xr=&wait=1`);
+      const rr = await rq(B, 'POST', '/api/bench/jobs', ov({ hs: OB, to: 'page', label: 'Renew (overview)' }, { cmd: 'renew' }));
+      ok(rr.status === 409 && rr.json().job === cj && /a job runs on this headset/.test(rr.json().error), 'while a job runs on that headset: 409 naming it (' + rr.status + ' ' + rr.text.slice(0, 140) + ')');
+      await rq(B, 'POST', `/api/bench/jobs/${cj}/result`, { hs: OB, ok: true, steps: [] });
+      // first in line: a queued cloud job and an automatic one, then the overview's: the overview's handed first
+      const qa = (await rq(B, 'POST', '/api/bench/jobs', { label: 'auto', from: 'auto', hs: OC, need: 'any', steps: [{ cmd: 'report' }] })).json().id;
+      const qc = (await rq(B, 'POST', '/api/bench/jobs', { label: 'cloud', hs: OC, need: 'any', steps: [{ cmd: 'report' }] })).json().id;
+      const qo = await rq(B, 'POST', '/api/bench/jobs', ov({ hs: OC, to: 'page', label: 'Reload (overview)' }, { cmd: 'reload' }));
+      ok(qo.status === 201, 'queued jobs do not hold back an overview job (' + qo.status + ')');
+      const n1 = await rq(B, 'GET', `/api/bench/next?hs=${OC}&xr=&wait=1`);
+      ok(n1.status === 200 && n1.json().job.id === qo.json().id, 'the overview\'s job handed first, before the cloud\'s and the automatic one');
+      await rq(B, 'POST', `/api/bench/jobs/${qo.json().id}/result`, { hs: OC, ok: true, steps: [] });
+      for (const id of [qa, qc]) await rq(B, 'POST', `/api/bench/jobs/${id}/delete`, {});
+      ok(/bench job \S+ queued 1 steps \(overview\)/.test(RB.out) && !RB.out.includes(PASS), 'the log says an overview job, never the password');
+    });
     // the shorter loop (SPEC 21 to 30.1): the new steps, kinds, the phone's lines, the notes' fields, the overlay
     await benchLoopSteps(rq, B, H, T, PASS);
     // the helper's output straight to the relay (SPEC 40): a system trace's raw text, preflight's table
@@ -3134,6 +3184,13 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
     const s2 = await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=abc&wait=0');
     const c3 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
     ok(s2.status === 204 && c3.heat === 40, 'an ask with nothing readable keeps the last care (' + s2.status + ')');
+    // (HO2, SPEC 39.4 and 41.2: battery, charging, volume, mute, the reading's age, the owner's mark and the device's word)
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&bat=77&chg=1&vol=40&mute=0&look=12&blook=30&vlook=200&own=1&dev=quest-3&wait=0');
+    const c4 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
+    ok(c4.bat === 77 && c4.chg === true && c4.vol === 40 && c4.mute === false && c4.look === 12 && c4.blook === 30 && c4.vlook === 200 && c4.own === true && c4.dev === 'quest-3', 'the overview\'s readings listed in care (' + JSON.stringify(c4) + ')');
+    await rq(B, 'GET', '/api/bench/next?role=adb&hs=pgq3a002&kind=quest&name=q3a&heat=41&bat=101&chg=2&vol=-1&mute=x&look=99999&own=0&dev=pixel&wait=0');
+    const c5 = ((await rq(B, 'GET', '/api/bench')).json().adb.find(a => a.name === 'q3a') || {}).care || {};
+    ok(Object.keys(c5).sort().join() === 'at,heat', 'out of range or unknown: left out, own only when 1, no other device word (' + JSON.stringify(c5) + ')');
     const phone = { from: 1, to: 2, n: 2, cols: ['t', 'level', 'tempC', 'thermal'], rows: [[1, 80, 31.5, 0], [2, 79, 33.1, 1]], all: { tempC0: 31.5, tempC1: 33.1, thermalMax: 1, level0: 80, level1: 79 } };
     ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { vrapi: null, phone, notes: 'phone: 2 rows' })).status === 200, 'the phone\'s rows posted as phone');
     ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { phone: 'hot' })).status === 400, 'phone that is not an object: 400');
@@ -3811,7 +3868,7 @@ try {
     ok(r3.status === 304 && r3.headers.etag === rb.headers.etag, 'another kind\'s ETag of the same file: 304 (the same content)');
     const types = { '/shared.js': 'text/javascript', '/sw.js': 'text/javascript', '/manifest.webmanifest': 'application/manifest+json', '/icons/icon-192.png': 'image/png', '/three.min.js': 'text/javascript',
       '/three.LICENSE.txt': 'text/plain', '/README.txt': 'text/plain', '/proteins.html': 'text/html', '/peerjs.min.js': 'text/javascript',
-      '/PEERJS-LICENSE.txt': 'text/plain', '/logbook.html': 'text/html', '/logbook.js': 'text/javascript', '/logbook.css': 'text/css', '/architecture.html': 'text/html', '/p2p/': 'text/html', '/p2p/index.html': 'text/html',
+      '/PEERJS-LICENSE.txt': 'text/plain', '/logbook.html': 'text/html', '/logbook.js': 'text/javascript', '/logbook.css': 'text/css', '/architecture.html': 'text/html', '/headsets.html': 'text/html', '/headsets.js': 'text/javascript', '/headsets.css': 'text/css', '/p2p/': 'text/html', '/p2p/index.html': 'text/html',
       '/room-test/': 'text/html', '/room-test/index.html': 'text/html' };
     for (const [p, t] of Object.entries(types)) { r = await req('HEAD', p); ok(r.status === 200 && r.headers['content-type'].startsWith(t), `${p} is ${t}`); }
     ok((await req('GET', '/sw.js')).headers['cache-control'] === 'no-cache', 'files are revalidated (no-cache)');
@@ -3824,6 +3881,12 @@ try {
     ok(r.status === 200 && /^text\/html/.test(r.headers['content-type']) && r.buf.equals(file('architecture.html')) && /default-src 'none'/.test(acsp)
       && !/script-src/.test(acsp) && /font-src 'self'/.test(acsp) && /base-uri 'none'/.test(acsp) && /form-action 'none'/.test(acsp)
       && !/<script/i.test(r.buf.toString('utf8')), 'the architecture page: served, and a policy that allows no script (the page has none)');
+    // (the headset overview, HO, SPEC 41.1: a page of its own, never framed, nothing but this relay, no referrer, not indexed)
+    r = await req('GET', '/headsets.html');
+    const hcsp = r.headers['content-security-policy'] || '';
+    ok(r.status === 200 && r.buf.equals(file('headsets.html')) && /default-src 'none'/.test(hcsp) && /script-src 'self'/.test(hcsp) && /connect-src 'self'/.test(hcsp)
+      && /frame-ancestors 'none'/.test(hcsp) && !/unsafe-inline|https:/.test(hcsp) && r.headers['x-frame-options'] === 'DENY' && r.headers['referrer-policy'] === 'no-referrer'
+      && /noindex/.test(r.headers['x-robots-tag'] || ''), 'the headset overview: served with its own head line (scripts and connections to this relay only, never framed, no referrer, not indexed: ' + hcsp + ')');
     ok(!(await req('HEAD', '/index.html')).headers['content-security-policy'], 'the app\'s own pages: no such header');
     r = await req('GET', '/version.json');
     ok(r.status === 200 && r.headers['content-type'] === 'application/json' && r.headers['cache-control'] === 'no-store', 'the release\'s version file: never kept (no-store)');

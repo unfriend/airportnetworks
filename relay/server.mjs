@@ -47,7 +47,7 @@ import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HEL
   benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, HELPER_NAME as BENCH_NAME, parseCare as benchCare, MAIN_HOSTS, parseBenchRoom, lost as benchLost, LOST_WHY as BENCH_LOST_WHY,
   LOST_MS as BENCH_LOST_MS, GID as BENCH_GID, GROUP_MAX, MAX_LOOK, parseGroup, parseArrive,
   MAX_SYSRAW, MAX_SYSNAMES, KEEP_SYSRAW, sysrawName, isGzip, sysrawPrune, parsePreflight, mergePreflight, MAX_PREFLIGHT, PREFLIGHT_ID, PREFLIGHT_FILE,
-  SYSRAW_ALL, SYSRAW_MEM, MAX_SYSTEXT, MAX_SYSNAMESTEXT, gzipCheck } from './bench.mjs';
+  SYSRAW_ALL, SYSRAW_MEM, MAX_SYSTEXT, MAX_SYSNAMESTEXT, gzipCheck, OVERVIEW_GAP } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
@@ -1907,11 +1907,18 @@ const APP_FILES = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', '
   'peerjs.min.js', 'PEERJS-LICENSE.txt', 'proteins.html', 'spatial.html', 'README.txt', 'version.json', 'whatsnew.json', 'lowpoly.js', 'output.js',
   'LICENSE', 'NOTICE.md',   // (the project's licence and notices go with every copy of the app it serves)
   'logbook.html', 'logbook.js', 'logbook.css',   // (the developer logbook's page, not the app's and not in sw.js: it reads the scene logbook, behind the password; tools/logbook/)
+  'headsets.html', 'headsets.js', 'headsets.css',   // (the headset overview (HO), a page for a laptop or tablet beside the logbook, not the app's and not in sw.js: it reads /api/bench behind the password; tools/bench/SPEC.md 41)
   'architecture.html']);   // (the architecture page, a public page beside the app, not in sw.js: written by tools/docs/arch.mjs, static)
 // the logbook's page as this relay sends it: a narrower policy than its own meta (which must also serve a copy on another
 // host): connections only to this relay and its R2 bucket's signed links, and never inside another page's frame
 const LOGBOOK_HEAD = { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'" +
   (R2C ? ' ' + R2C.protocol + '//' + R2C.host : '') + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'X-Frame-Options': 'DENY' };
+// the headset overview's page (HO, tools/bench/SPEC.md 41.1): its own script, style and font only, pictures as blob:, connections
+// to this relay alone, never framed, no referrer, never indexed. Served by every relay as the logbook's page is (a relay with
+// no bench answers its reads 404 and the page says so; a copy on another host has only its meta policy, which cannot say
+// frame-ancestors)
+const HEADSETS_HEAD = { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' };
 // the architecture page as this relay sends it: no script at all (the page has none), its one inline style element, its
 // font from fonts/, nothing fetched from elsewhere
 const ARCH_HEAD = { 'Content-Security-Policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'" };
@@ -1951,7 +1958,7 @@ async function serve(req, res, url) {
   // runs, and developer mode shows the second; whatsnew/ holds one file for each earlier release)
   // (nor the story packages' index, which changes without a release)
   return sendFile(req, res, file, st, { cache: /^(version\.json|whatsnew\.json|whatsnew\/[^/]+\.json|packages\/index\.json)$/.test(segs.join('/')) ? 'no-store' : 'no-cache',
-    extra: segs.length === 1 && segs[0] === 'logbook.html' ? LOGBOOK_HEAD : segs.length === 1 && segs[0] === 'architecture.html' ? ARCH_HEAD : {} });
+    extra: segs.length === 1 && segs[0] === 'logbook.html' ? LOGBOOK_HEAD : segs.length === 1 && segs[0] === 'architecture.html' ? ARCH_HEAD : segs.length === 1 && segs[0] === 'headsets.html' ? HEADSETS_HEAD : {} });
 }
 // a file as the app's and the scenes' are sent: an ETag from its size and content (contentTag, v295; 304 when it
 // matches), Cache-Control no-cache (asked again each time, so a changed file is never stale), one byte range (the audio
@@ -3474,7 +3481,7 @@ async function logsApi(req, res, url) {
 // only. Log lines say ids, states, counts of steps and ms; never a step's fields, a result, a report or the password
 const BENCH_SCRIPTS = !!(OPT.bench && OPT['bench-scripts']);
 const BENCH = !OPT.bench ? null : benchJobs(!NOTES ? benchMemoryStore() : NOTES_DIR ? benchFolderStore(path.join(NOTES_DIR, BENCH_DIR)) : R2C ? benchR2Store(RX, R2C.prefix + '.notes/' + BENCH_DIR + '/') : benchFolderStore(path.join(SCENES, '.notes', BENCH_DIR)));
-const BH = { heads: new Map(), adb: new Map(), waiters: new Set(), polls: 0, timer: null };
+const BH = { heads: new Map(), adb: new Map(), waiters: new Set(), polls: 0, timer: null, ovAt: new Map() };   // (ovAt: the last overview job asked for each headset, HO)
 // (--bench-overlay, tools/bench/SPEC.md 22: a package's uncommitted files for a page in bench mode, in memory only; the
 // checkout the relay serves is its base)
 const OVERLAY = OPT.bench && OPT['bench-overlay'] ? makeOverlay({ root: REAL || path.resolve('.'), log, fingerprint, typeOf: f => TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream' }) : null;
@@ -4000,6 +4007,23 @@ async function benchApi(req, res, url) {
       // (room made by deleting the oldest ended jobs; 507 only when every kept job is still queued or running. One post at a
       // time from the prune to the add: two at once freed the same one place, and the second found the store full, 7 December 2026)
       const out = await benchOne(async () => {
+        // (HO, SPEC 41.3: an overview job is refused while a job runs on its headset (the page's or the helper's: one taken
+        // for that hs), while another overview job of that headset waits or runs, and within OVERVIEW_GAP of the last one asked
+        // for it; queued jobs of the cloud's or the headset's own plan do not block it, it goes first)
+        if (r.job.from === 'overview') {
+          const all0 = await BENCH.list(), hs = r.job.hs;
+          // (a headset nobody has heard from in ten minutes is refused at once, not left to wait out its minute: a page job needs
+          // its page listed, a helper's step a helper that asks with that page's id)
+          const fresh = x => x && now - x.seen <= 600000;
+          if (r.job.to === 'adb' ? ![...BH.adb.values()].some(a => a.hs === hs && fresh(a)) : !fresh(BH.heads.get(hs)))
+            return [404, { error: `no ${r.job.to === 'adb' ? 'adb helper' : 'bench page'} with the id ${hs} has asked in the last ten minutes` }];
+          const run = all0.find(x => x.state === 'running' && x.hs === hs && x.from !== 'overview');
+          if (run) return [409, { error: `a job runs on this headset (${run.id}, ${String(run.label || '').slice(0, 60)}): try again when it has ended`, job: run.id }];
+          const mine = all0.find(x => (x.state === 'queued' || x.state === 'running') && x.hs === hs && x.from === 'overview');
+          if (mine) return [409, { error: `an overview job for this headset is still ${mine.state} (${mine.id}): one at a time`, job: mine.id }];
+          const last = BH.ovAt.get(hs) || 0;
+          if (now - last < OVERVIEW_GAP) return [429, { error: `at most one overview job every ${OVERVIEW_GAP / 1000} s for a headset: try again in ${Math.ceil((OVERVIEW_GAP - (now - last)) / 1000)} s` }, { 'Retry-After': String(Math.ceil((OVERVIEW_GAP - (now - last)) / 1000)) }];
+        }
         const pr = benchPrune(await BENCH.list(), now, 1);
         await benchDrop(pr.ids);
         const all = await BENCH.list();
@@ -4014,11 +4038,13 @@ async function benchApi(req, res, url) {
         rec.asked = asked; rec.why = '';   // (the job's own why, an automatic plan's reason, kept apart from the state's; v240: read before the
         // record took the state's empty why, which until then left asked empty)
         await BENCH.add(rec);
-        log(`bench job ${nid} queued ${rec.steps.length} steps`);
+        // (deleted first, so the Map's order is the order of the last ask and the one dropped is the longest ago)
+        if (rec.from === 'overview') { BH.ovAt.delete(rec.hs); BH.ovAt.set(rec.hs, now); if (BH.ovAt.size > MAX_HEADS * 4) BH.ovAt.delete(BH.ovAt.keys().next().value); }
+        log(`bench job ${nid} queued ${rec.steps.length} steps${rec.from === 'overview' ? ' (overview)' : ''}`);
         return [201, { id: nid }];
       });
       if (out[0] === 201) benchWake();
-      return json(res, out[0], out[1], out[0] === 201 ? noStore : undefined);
+      return json(res, out[0], out[1], out[0] === 201 ? noStore : { ...noStore, ...(out[2] || {}) });
     }
     if (!NOTE_ID.test(id)) return no(404, 'no such job');
     const rec = await BENCH.get(id);

@@ -88,6 +88,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   for a session without the bucket's keys), `check.mjs` (checks a logbook folder before `tools/studio/push.mjs` sends it) and `chart.mjs` (8 December 2026: frame-time charts from headset bench jobs, `steps`, `gpu` or `whole`, drawn as SVG and taken as a PNG 1,200 px wide by Playwright's Chromium, one command and no tokens; it only reads the relay; README "Charts") with `test-chart.mjs` (its test on made-up job records, no relay or browser).
   The studio leaves the name `logbook` out of its scene lists and refuses it as a new scene's name (`listedScene`,
   `tools/studio/engine/e4_files.js`). The relay sends the page with a narrower policy of its own (`LOGBOOK_HEAD`).
+- `headsets.html`, `headsets.js`, `headsets.css` - the headset overview (HO, networks-v361, `tools/bench/SPEC.md` 41): a page
+  for a laptop or tablet on the test relay showing each bench headset as a card (bench mode and its end, battery, volume,
+  depth, heat, release, the helper's readings) with a few buttons (Screenshot, Bench mode on, Renew, Bench mode off, Read
+  the day's settings, Reload) that post fixed one-step jobs `from: 'overview'`. The password per tab (`sessionStorage`)
+  unless remembered (`relayTokens`), this tab signed out after 30 idle minutes (a reload does not restart them). Served by the relay (`APP_FILES`, `HEADSETS_HEAD`),
+  not in `sw.js`. Its headless check: `tools/bench/test-overview.mjs` (a local relay with pretend headsets).
 - `architecture.html` - the architecture page (8 December 2026; it began as the owner's artifact from another Claude session, rebuilt so every number is counted from the builds): the shell, a story and the studio in its slot and the relay
   drawn, the shell's files and when each loads, how a story is put together when it opens, what each story's program is
   made of, where each story stands on the shared framework, who takes whose sets, the sizes and what is left. A regular
@@ -159,7 +165,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   Wi-Fi, `adb.mjs fleet ...`, SPEC 36). ("The headset bench" in shell.md.)
   v250 (the shorter loop, SPEC 21 to 31): `relay/overlay.mjs` (the overlay: a package's uncommitted files in the relay's
   memory, `--bench-overlay`); `tools/bench/cmd/` (the tool's commands split off: `lib`, `ab`, `budget`, `replay`,
-  `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/hover-read.mjs` (v291: reads the `hover-ab` job and gives its verdict by the slice's rule, SPEC 23.3); `tools/bench/camera/` (9 December 2026: the bench scripts of the headset camera check, headset runs part 58, with a `README.md`); `tools/bench/budgets/` (the
+  `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/test-overview.mjs` (networks-v361: the headset overview's page against a local relay with pretend pages and helpers, headless, SPEC 41.6); `tools/bench/hover-read.mjs` (v291: reads the `hover-ab` job and gives its verdict by the slice's rule, SPEC 23.3); `tools/bench/camera/` (9 December 2026: the bench scripts of the headset camera check, headset runs part 58, with a `README.md`); `tools/bench/budgets/` (the
   counts baselines a device, `<device>.json`, and its `README.md`; since 7 December 2026 `quest-3.json`, measured on networks-v313 (step 19)). The multiview experiment of 1 December
   2026 (`bench/exp/multiview/`, a test page with a vendored three.js r187, and `tools/bench/multiview-test.mjs`) was
   deleted on 7 December 2026; its Quest numbers and the decision are in `docs/history/multiview-2026-12.md`.

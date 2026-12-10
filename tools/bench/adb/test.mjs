@@ -18,11 +18,11 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, cfgRead, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY,
-  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, sysWaitS, exitWord, gzPack, ssidHide } from './adb.mjs';
+  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, VOL_EVERY, devWord, sysWaitS, exitWord, gzPack, ssidHide } from './adb.mjs';
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
-import { parseMdns, mdnsHas, parseVolume, PF_REFUSED } from './fleet.mjs';
+import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead } from './fleet.mjs';
 import { makeSystrace, makeFilled } from './shim/systrace.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -76,7 +76,8 @@ const mode = location.pathname.split('/')[1], skew = mode === 'sk' ? ${HSKEW} : 
 if (mode === 'tr') { const f = () => { performance.mark('${MARK}'); requestAnimationFrame(f); }; requestAnimationFrame(f); }
 const press = { n: 0, trusted: false, at: 0, err: '' };
 let xr = '';
-window.HOST = { bench: { state: () => ({ on: true, phase: mode === 'pw' ? 'held' : xr || mode === 'ph' ? 'idle' : 'enter', why: mode === 'pw' ? 'the relay wants its password' : '',
+// ('ov': bench mode switched off from the headset overview, HO: the helper holds its reopen)
+window.HOST = { bench: { state: () => ({ on: mode !== 'ov', phase: mode === 'ov' ? 'off' : mode === 'pw' ? 'held' : xr || mode === 'ph' ? 'idle' : 'enter', why: mode === 'ov' ? 'switched off from the overview' : mode === 'pw' ? 'the relay wants its password' : '',
   hs: '${HS}', xr, want: 'ar', job: null, press: Object.assign({}, press), rel: 'networks-v232', url: location.href, now: Date.now() + skew }) } };
 document.querySelector('#benchEnter').addEventListener('click', (e) => {
   press.n++; press.trusted = e.isTrusted; press.at = Date.now(); press.err = '';
@@ -130,7 +131,7 @@ const relay = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
   if (!u.pathname.startsWith('/api/')) {
-    if (/^\/(ok|sk|ask|err|dialog|pw|tr|ph)\/$/.test(u.pathname)) { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
+    if (/^\/(ok|sk|ask|err|dialog|pw|tr|ph|ov)\/$/.test(u.pathname)) { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
     if (u.pathname === '/fl/') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(FPAGE); return; }
     res.writeHead(404); res.end(); return;
   }
@@ -656,6 +657,49 @@ try {
       const st = jobs.get(oj.id).result && jobs.get(oj.id).result.steps[0];
       ok(st && st.ok && st.out && st.out.how === 'reloaded' && /#dev=on&bench=on&benchxr=ar$/.test(st.out.url) && !/s=/.test(page.url()), 'an open job --to adb: taken by the helper, the page reloaded with no room (' + JSON.stringify(st) + ')', w.out);
     }
+    // (HO, SPEC 41.5: a screenshot and an open refused while a job runs on the headset, here the relay's running page job)
+    {
+      await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
+      const tb = newId();
+      jobs.set(tb, { id: tb, label: 'a page job', state: 'running', to: 'page', hs: HS, at: Date.now(), steps: [{ cmd: 'wait' }] });
+      const dj = await api('/api/bench/jobs', { v: 1, label: 'devshot, busy', to: 'adb', hs: HS, steps: [{ cmd: 'devshot', n: 1 }] });
+      await helper(['watch', '--once', '--site', site('ok'), '--no-awake'], {}, 40000).done;
+      const oj = await api('/api/bench/jobs', { v: 1, label: 'open, busy', to: 'adb', hs: HS, steps: [{ cmd: 'open' }] });
+      await page.evaluate(() => { window.__mark = 2; });
+      const nA = adbLog().length;
+      await helper(['watch', '--once', '--site', site('ok'), '--no-awake'], {}, 40000).done;
+      jobs.get(tb).state = 'done';
+      const D = jobs.get(dj.id), J = jobs.get(oj.id), busy = new RegExp('a job runs on this headset \\(job ' + tb + '\\)');
+      ok(D.state === 'failed' && busy.test(D.why) && /no screenshot now/.test(D.why) && !(D.devshots || []).length && J.state === 'failed' && busy.test(J.why) && /not opened again now/.test(J.why) &&
+        (await page.evaluate(() => window.__mark).catch(() => 0)) === 2 && !adbCmds(nA).some((l) => /am start/.test(l)),
+        'a screenshot and an open while a job runs on the headset: refused naming the job, no picture taken, the page not reloaded', D.why + ' / ' + J.why);
+    }
+    // (HO, SPEC 41.5: bench mode switched off from the overview: no reopen after the minutes without a page until an open asks;
+    // first the reopen as it was, with bench mode on, so the check below would see one. The bench page is a second tab, closed
+    // as a person closes it; the stand-in's am start opens the address in the first tab)
+    {
+      await page.goto('about:blank');
+      const tab = async (m) => { const t = await ctx.newPage(); await t.goto(site(m) + '#dev=on&bench=on&benchxr=ar'); return t; };
+      let t0 = await tab('ok');
+      const w0 = helper(['watch', '--site', site('ok'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 60000);
+      await until(() => /Bench k3v9q2ma is/.test(w0.out), 20000);
+      await t0.close();
+      ok(await until(() => page.url().startsWith(site('ok')), 25000), 'with bench mode on: a bench page closed is opened again after the wait (here 1 s)', w0.out.slice(-600));
+      w0.ch.kill('SIGINT'); await w0.done;
+      await page.goto('about:blank');
+      t0 = await tab('ov');
+      const w = helper(['watch', '--site', site('ov'), '--no-awake'], { BENCH_ADB_REOPEN_MS: '1000' }, 90000);
+      ok(await until(() => /Bench mode was switched off from the overview: this helper opens the bench page again only when asked \(open\)\./.test(w.out), 25000), 'switched off from the overview: the helper says it holds its reopen', w.out.slice(-600));
+      const nA = adbLog().length;
+      await t0.close();
+      await sleep(9000);
+      ok(page.url() === 'about:blank' && !adbCmds(nA).some((l) => /am start/.test(l)), 'held: the page closed for 9 s, nothing opened', page.url() + '\n' + adbCmds(nA).filter((l) => /am /.test(l)).join('\n'));
+      const oj = await api('/api/bench/jobs', { v: 1, label: 'open from the overview', to: 'adb', hs: HS, steps: [{ cmd: 'open' }] });
+      ok(await until(() => jobs.get(oj.id).state === 'done', 30000) && /The reopen held since bench mode was switched off from the overview ends/.test(w.out) && await until(() => page.url().startsWith(site('ov')), 10000),
+        'an open job ends the hold and opens the bench address', (jobs.get(oj.id).why || jobs.get(oj.id).state) + '\n' + w.out.slice(-600));
+      w.ch.kill('SIGINT'); await w.done;
+      await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
+    }
     r = await helper(['check', '--site', site('ok')]).done;
     ok(r.code === 0 && new RegExp('Bench ' + HS + ' is enter \\(no session\\)').test(r.out), 'check: the page waits for Enter', r.out);
     r = await helper(['enter', '--site', site('ok')]).done;
@@ -977,6 +1021,8 @@ try {
     await helper(['watch', '--once', '--no-awake', '--site', site('tr')], { TMPDIR: TMPD }, 110000).done;
     ok(jobs.get(tj4.id).state === 'failed' && /the job had not reached step 2 in 60 s/.test(jobs.get(tj4.id).why) && Date.now() - s4 >= 59000, 'a job that never reaches the step: given up after 60 s, said', jobs.get(tj4.id).why);
     jobs.get(pj4.id).state = 'cancelled';
+    // (the traced page job ends here too: left running, it made the care section's preflight refuse as a measuring job, SPEC 40)
+    jobs.get(pj.id).state = 'cancelled';
   }
 
   if (want('record')) {
@@ -1338,9 +1384,10 @@ try {
     await sleep(2500);
     wm.ch.kill('SIGHUP');
     const wmr = await wm.done, LM = adbCmds(nM), iA = LM.findIndex((l) => /shell atrace -t/.test(l)), iP = LM.findIndex((l, k) => k > iA && /shell ps -A -T/.test(l));   // (the ps after the capture: one runs before it too)
-    ok(jobs.get(mj.id).state === 'done' && iA > 0 && iP > iA && !LM.slice(iA, iP).some((l) => /shell dumpsys (vrpowermanager|activity activities|wifi)|shell cmd wifi status|shell df \/|random\/boot_id/.test(l)) &&
+    ok(jobs.get(mj.id).state === 'done' && iA > 0 && iP > iA && !LM.slice(iA, iP).some((l) => /shell dumpsys (vrpowermanager|activity activities|wifi|audio)|shell cmd wifi status|shell df \/|random\/boot_id|media_session volume|shell media volume/.test(l)) &&
+      LM.filter((l) => /shell cmd media_session volume --stream 3 --get/.test(l)).length === 1 && VOL_EVERY === 300000 &&
       LM.slice(iP).some((l) => /shell dumpsys vrpowermanager/.test(l)) && LM.slice(iP).some((l) => /shell df \/sdcard/.test(l)) && LM.filter((l) => /shell dumpsys activity activities/.test(l)).length === 1 && FRONT_EVERY === 300000,
-      'while the job ran: no fleet care read, no proximity look (each every 0.4 s here, back after it); the activities read once (at most every five minutes)', LM.join('\n').slice(-3000));
+      'while the job ran: no fleet care read, no proximity look, no volume (each every 0.4 s here, back after it); the activities and the volume read once (at most every five minutes)', LM.join('\n').slice(-3000));
     ok(wmr.code === 129 && /The headset may sleep again as it is set to/.test(wmr.out), 'SIGHUP (a closed terminal): the override given back, exit 129', wmr.out.slice(-600));
     // (a phone's helper: not on a phone)
     await page.goto(site('ph') + '#dev=on&bench=on');
@@ -1376,6 +1423,15 @@ try {
     const cq = careQuery({ heat: h, wifi: w1, disk: d1, front: f10, prox: 'CLOSE', browser: 'com.oculus.browser' }, true);
     ok(cq === '&heat=36&soc=47&therm=2&rssi=-61&free=41.3&front=other&prox=close' && careQuery(null) === '' && careQuery({ heat: null, wifi: null, disk: null, front: null, prox: null, browser: 'x' }, null) === '&prox=none',
       'to the relay: numbers and fixed words only, never the network\'s or an app\'s name', cq);
+    // (HO, SPEC 39.4: the overview's readings after the care numbers; the reading's age only with care; the owner's mark and the device's word)
+    const T9 = 1796900000000, cx = careQuery({ heat: h, wifi: w1, disk: d1, front: f10, prox: 'CLOSE', browser: 'com.oculus.browser' }, true, { bat: { level: 86.6, charging: false, full: true }, vol: { pct: 33.3, muted: true }, at: T9 - 12400, now: T9, own: true, dev: 'quest-3' });
+    ok(cx === cq + '&bat=87&chg=1&vol=33&mute=1&look=12&own=1&dev=quest-3' && careQuery(null, null, { bat: { level: 40, charging: false }, at: T9, dev: 'quest-2' }) === '&bat=40&chg=0&dev=quest-2' &&
+      careQuery(null, null, { bat: null, vol: { pct: NaN } }) === '' && careQuery(null, null, { vol: { pct: 120 } }) === '&vol=100',
+      'the overview\'s readings: battery (full counts as charging), volume and mute, the age only beside care, the mark and the device\'s word', cx);
+    const cy = careQuery(null, null, { bat: { level: 50, charging: false, at: T9 - 61000 }, vol: { pct: 20, muted: false }, volAt: T9 - 240400, now: T9 });
+    ok(cy === '&bat=50&chg=0&vol=20&mute=0&blook=61&vlook=240', 'the battery\'s and the volume\'s own ages beside them (blook, vlook)', cy);
+    ok(devWord('Quest_3') === 'quest-3' && devWord('Quest 3S') === 'quest-3s' && devWord('Quest_2') === 'quest-2' && devWord('Quest Pro') === 'quest-pro' && devWord('Pixel_8') === 'other' && devWord('') === '',
+      'the device\'s word from adb\'s model name', [devWord('Quest_3'), devWord('Quest 3S'), devWord('Quest_2'), devWord('Pixel_8')].join());
     ok(careFlags({ heat: h, wifi: w2, disk: { freeGB: 1.2, totalGB: 100 }, front: fs_, browser: 'com.oculus.browser' }, {}).map((x) => x.split(':')[0]).join() === 'HOT,Wi-Fi weak,storage LOW,NOT in front' &&
       careLine({ name: 'q3x', care: { heat: 52, therm: 2, rssi: -75, free: 1.5, front: 'other', prox: 'open', at: Date.now() - 300000 } }, Date.now()) === 'q3x: 52 C (thermal 2) HOT, Wi-Fi -75 dBm weak, 1.5 GB free LOW, NOT in front: another app, proximity NOT held (5 min old)',
       'the flags in the helper\'s log and in status\'s line', careLine({ name: 'q3x', care: { heat: 52, therm: 2, rssi: -75, free: 1.5, front: 'other', prox: 'open', at: Date.now() - 300000 } }, Date.now()));
@@ -1485,8 +1541,11 @@ try {
     const w = helper(['watch', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }, 240000);
     const asks = () => reqs.slice(nR).filter((x) => /\/next\?role=adb/.test(x));
     ok(await until(() => /Read back: the headset reports "Virtual proximity state: CLOSE" \(held as worn\)\./.test(w.out) && /Care: Heat: CPU 36\.4 C/.test(w.out), 25000), 'watch: the override sent and read back (CLOSE), the care numbers in the log at the start', w.out);
-    ok(await until(() => asks().some((x) => /&heat=33&soc=36&therm=1&rssi=-52&free=41\.3&front=page&prox=close&wait=/.test(x)), 30000) && !asks().some((x) => /BenchNet|com\.|oculus/i.test(x.split(' ')[1])),
+    ok(await until(() => asks().some((x) => /&heat=33&soc=36&therm=1&rssi=-52&free=41\.3&front=page&prox=close&/.test(x)), 30000) && !asks().some((x) => /BenchNet|com\.|oculus/i.test(x.split(' ')[1])),
       'each ask for a job carries the care numbers and fixed words (front=page once the page is seen), never a name', asks().slice(-2).join('\n'));
+    // (HO, SPEC 39.4: the battery and whether it charges, the media volume and mute (5 of 15 here), the reading's age in s and the device's word)
+    ok(asks().some((x) => /&prox=close&bat=87&chg=1&vol=33&mute=0&look=\d{1,4}&blook=\d{1,4}&vlook=\d{1,4}&dev=quest-3&wait=/.test(x)) && !asks().some((x) => /own=/.test(x)),
+      'and the overview\'s readings: battery 87 % charging, volume 33 % not muted, the reading\'s age, the device\'s word; no owner\'s mark without one', asks().slice(-1).join('\n'));
     // (a restart: the link lost, the headset back with a new boot id: the override put on again)
     setNet({ down: true });
     ok(await until(() => /Lost the headset 192\.168\.1\.23:5555/.test(w.out), 15000), 'the headset drops', w.out);
@@ -1506,6 +1565,16 @@ try {
     w.ch.kill('SIGINT');
     const wr = await w.done;
     ok(wr.code === 130 && /The headset may sleep again as it is set to \(its proximity state reads DISABLED\)\./.test(wr.out) && !/\] Error:|TypeError|ReferenceError|uncaught/.test(wr.out), 'Ctrl+C: the override given back and read back; never a crash', wr.out.slice(-800));
+    // (HO, SPEC 41.2: the owner's mark, fleet mark's owner: true in adb.json's fleet record for --name, sent as own=1)
+    {
+      const c0 = fs.readFileSync(CFG, 'utf8'), n = reqs.length;
+      fs.writeFileSync(CFG, JSON.stringify(Object.assign({}, JSON.parse(c0), { fleet: { q3o: { serial: '2G0YC1ZF8B0123', addr: '192.168.1.40:5555', model: 'Quest 3', owner: true } } })));
+      const ro = await helper(['watch', '--once', '--no-awake', '--name', 'q3o', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }, 60000).done;
+      fs.writeFileSync(CFG, c0);
+      const a = reqs.slice(n).filter((x) => /\/next\?role=adb/.test(x));
+      ok(a.some((x) => /name=q3o/.test(x) && /&bat=87&chg=1&look=\d{1,4}&blook=\d{1,4}&own=1&dev=quest-3&wait=/.test(x)) && !a.some((x) => /vol=|vlook=/.test(x)),
+        'a helper named as the owner\'s headset: own=1 with its asks (a --once helper reads no volume)', a.slice(-1).join('\n') + '\n' + ro.out.slice(-400));
+    }
     // (a Quest 2's build without the override: said once, sent every five minutes unread, nothing breaks)
     setNet({ ip: '192.168.1.40', care: { noprox: true, boot: 'dddddddd-0000-4000-8000-000000000003' } });
     r = await helper(['watch', '--once', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }, 60000).done;
@@ -1580,6 +1649,13 @@ try {
       ok(r.code === 0 && /q3a: Quest 3 on the cable, 2G0YC1ZF8B0123\./.test(r.out) && /q3a: Quest 3, 2G0YC1ZF8B0123, answers at 192\.168\.1\.31:5555 \(remembered in /.test(r.out) &&
         L.includes('-s 2G0YC1ZF8B0123 tcpip 5555') && L.includes('connect 192.168.1.31:5555') && c.fleet && c.fleet.q3a && c.fleet.q3a.addr === '192.168.1.31:5555' && c.fleet.q3a.how === 'tcpip' &&
         c.fleet.q3a.model === 'Quest 3' && c.addr === '192.168.1.23:5555', 'add on the cable: adb tcpip 5555, adb connect, the name remembered beside the single headset\'s address', r.out + '\n' + JSON.stringify(c));
+      // (HO, SPEC 41.2: fleet mark: the owner's headset marked in its record and unmarked, nothing else changed; an unknown name refused)
+      r = await fleet(['mark', 'q3a', 'owner']).done; c = readCfg();
+      const m1 = r.code === 0 && c.fleet.q3a.owner === true && c.fleet.q3a.addr === '192.168.1.31:5555' && /marked as the owner's headset/.test(r.out);
+      r = await fleet(['mark', 'q3a', 'none']).done; c = readCfg();
+      const m2 = r.code === 0 && !('owner' in c.fleet.q3a) && c.fleet.q3a.addr === '192.168.1.31:5555' && c.addr === '192.168.1.23:5555';
+      const r3 = await fleet(['mark', 'nobody', 'owner']).done;
+      ok(m1 && m2 && r3.code !== 0 && /Usage: fleet mark <name> owner\|none \(named: q3a\)/.test(r3.out), 'fleet mark: owner set on the record and taken off again, the rest kept; an unknown name refused', r.out + '\n' + r3.out + '\n' + JSON.stringify(c.fleet.q3a));
       setFleet({ cable: [FL.q3b, FL.q2a] });
       r = await fleet(['add', 'q3b']).done;
       ok(r.code === 3 && /Several Quests on the cable: 2G0YC1ZF8B0456 \(Quest 3\); 1WMHH81A2B0001 \(Quest 2\)\. Say which with --serial <serial>\./.test(r.out), 'two Quests on the cable: say which, nothing switched', r.out);
@@ -1645,6 +1721,19 @@ try {
         PF_REFUSED.test("cmd: Can't find service: media_session") && PF_REFUSED.test('Unknown command: set_dnd') && PF_REFUSED.test('/system/bin/sh: media: inaccessible or not found') &&
         !PF_REFUSED.test('Broadcasting: Intent { act=com.oculus.vrpowermanager.prox_close flg=0x400000 }\nBroadcast completed: result=0') && !PF_REFUSED.test('[V] will set volume to index=5\n[V] Connecting to AudioService') && !PF_REFUSED.test(''),
         "preflight's volume read: cmd media_session's line, dumpsys audio's block (Android 12's Muted, Android 10's Mute count; the index kept under a mute), nothing readable null; a refused try told from benign output", JSON.stringify([pv1, pv2, pv3]));
+      // (HO review: the helper's own volume read on an Android 10 Quest 2, where cmd media_session has no service and only the
+      // older media volume answers, and on one where neither form answers: read from the older form, or null, never a throw)
+      const vrun = (forms) => async (args) => {
+        const a = args.slice(1).join(' ');
+        if (/^cmd media_session volume/.test(a)) return forms.ms ? { ok: true, out: '[V] volume is 4 in range [0..15]\n' } : { ok: true, out: "cmd: Can't find service: media_session\n" };
+        if (/^media volume --stream 3 --get/.test(a)) return forms.mv ? { ok: true, out: '[V] will get volume\n[V] volume is 6 in range [0..15]\n' } : { ok: false, out: '/system/bin/sh: media: inaccessible or not found\n' };
+        if (/dumpsys audio/.test(a)) return forms.dump ? { ok: true, out: forms.dump } : { ok: false, out: '' };
+        return { ok: false, out: '' };
+      };
+      const vq2 = await volRead(vrun({ mv: true, dump: vA10.replace('Mute count: 1', 'Mute count: 0') })).catch((e) => ({ err: String(e) }));
+      const vno = await volRead(vrun({})).catch((e) => ({ err: String(e) }));
+      ok(vq2.v && vq2.v.v === 6 && vq2.v.pct === 40 && vq2.v.muted === false && vno.v === null && !vno.err,
+        "the helper's volume read on an Android 10 Quest 2: the older media volume form (6 of 15, 40 %); neither form: null, no throw", JSON.stringify([vq2, vno]));
       r = await fleet(['preflight']).done;
       ok(r.code === 5 && /\| q3a \| off \| 5\/15 \(33 %\) \| 240 min \| off \| CAMERA, HEADSET_CAMERA \| FAR \(not held\) \| "BenchNet" -52 dBm \| 39\.2\.0\.10\.65 \| on \|/.test(r.out) &&
         /\| q3b \| ON \| 1\/15 \(7 %, LOW\) \| 15 s \(SHORT\) \| ON \| CAMERA NOT granted, HEADSET_CAMERA NOT granted \| FAR \(not held\) \| "BenchNet" -61 dBm \| 39\.2\.0\.10\.65 \| paused \|/.test(r.out) &&
