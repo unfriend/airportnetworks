@@ -23,8 +23,8 @@
 // Input.dispatchMouseEvent (the press).
 // (EV, SPEC 42.11) fleet password: the relay's password given to each headset's page from this computer, by the page's own
 // Shared dialog (its field and Enter); the in-page parts are fixed functions of this file (pwRead, pwDialog, pwType, pwEnd,
-// pwForgetPress) called with DevTools call arguments (Runtime.callFunctionOn), so the password goes into a page only as an
-// argument, never into an expression's text, an address, a file, a log line or a command line.
+// pwForgetPress, pwVerify) called with DevTools call arguments (Runtime.callFunctionOn), so the password goes into a page only as
+// an argument, never into an expression's text, an address, a file, a log line or a command line.
 import { spawn, execFile } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
@@ -105,9 +105,11 @@ At an event (EV, SPEC 42):
                                (the event site's relay main.lab.lbi-netmed.com by default; --site another copy, --relay another
                                relay): typed hidden here once (or FLEET_RELAY_PASSWORD; never an argument or a file), checked
                                from this computer first (a wrong one stops before any headset), then one headset after another,
-                               the site opened in 2D and held from this computer; a refusal on one stops the rest. Over Wi-Fi
-                               adb is not encrypted: asked first (--yes), the cable better. --check: kept or not, never the
-                               word; --forget: the page's own Forget the password; --replace: a kept one given again
+                               the site opened in 2D and held from this computer (a headset in AR or a room is taken out of
+                               it); a refusal on one stops the rest. Over Wi-Fi adb is not encrypted: asked first (--yes), the
+                               cable better. A kept one is checked on the relay by the page (refused: given again). --check:
+                               kept or not and whether the relay takes it, never the word; --forget: the page's own Forget
+                               the password; --replace: a kept one given again
   ready [<name ...>|all] [--ssid <venue>] [--fix] [--json]   the morning check: one row a headset, green, amber or red
                                (reached, battery, settings, Quest Browser, Wi-Fi, storage, heat, awake, the site's release)
   console [--port <n>] [--preset <name>=<url> ...] [--every <s>] [--light] [--scrcpy <path>] [--relay <url>]   a live
@@ -124,7 +126,8 @@ Options: --site <url> (the pages looked at; default https://stories.lab.lbi-netm
   too; for password, setup --relay-password and the console's Relay password, the app's relay whose password it is); for
   watch, passed on to each helper: --xr ar|vr, --no-awake, --press-gap <s>, --keep-traces <dir>.
 Environment: NOTES_TOKEN (the relay's password, for watch's helpers and preflight's table; never printed), NOTES_RELAY,
-  FLEET_RELAY_PASSWORD (fleet password's and setup --relay-password's, read once and taken out of the environment at once).
+  FLEET_RELAY_PASSWORD (fleet password's and setup --relay-password's, read once and taken out of this process's environment at
+  once, so no process it starts inherits it; at least 4 characters, none above U+00FF).
 Exit: 0 fine, 1 an error or usage, 3 a headset not reached (the others still served), 4 not opened, not loaded or not
 entered (open, reopen), 5 a preflight problem left (after --fix: one it cannot set), or a headset not ready (ready, setup).`;
 
@@ -225,8 +228,10 @@ export const secretDrop = (p) => {
   for (const f of forms(p)) { const i = SECRETS.indexOf(f); if (i >= 0) SECRETS.splice(i, 1); }
 };
 // (EV, SPEC 42.11) the relay's password from the environment (FLEET_RELAY_PASSWORD), taken out of this process's environment as
-// this file loads, before anything is started, so adb and every other process it starts never inherit it; held here only until
-// fleet password or setup --relay-password takes it, kept out of every line meanwhile
+// this file loads, before anything is started, so adb and every other process it starts never inherit it (EV review: the
+// process's own start environment, which the same user reads in ps e or /proc/<pid>/environ, keeps it until this command ends;
+// that is the shell's doing, said in the docs); held here only until fleet password or setup --relay-password takes it, kept out
+// of every line meanwhile
 const ENV_PW = { v: process.env.FLEET_RELAY_PASSWORD != null ? String(process.env.FLEET_RELAY_PASSWORD) : null };
 delete process.env.FLEET_RELAY_PASSWORD;
 if (ENV_PW.v && ENV_PW.v.trim().length >= 4) secret(ENV_PW.v.trim());
@@ -1613,7 +1618,33 @@ export function relayFor(site, given = '') {
   }
   checkUrl(base + '/', '--relay');
   const u = new URL(base);
-  return { base, origin: u.origin, host: u.host, given: base !== own, url: site, linkUrl: site + '#relay=' + encodeURIComponent(base) };
+  // (EV review, finding 3: plain http carries the password in the clear, from this computer's check and from every page's calls:
+  // only for a relay on this computer or the local network, said once there; anywhere else refused)
+  if (u.protocol === 'http:' && !localHost(u.hostname)) throw new Fail('The relay ' + u.host + ' is on plain http: its password would cross the internet in the clear, from this computer and from every headset. Plain http only for a relay on this computer or the local network (localhost, 10.x, 172.16 to 31.x, 192.168.x, 169.254.x, a .local name); give its https address (--relay https://..., or --site https://...). Nothing was done.');
+  return { base, origin: u.origin, host: u.host, given: base !== own, plain: u.protocol === 'http:', url: site, linkUrl: site + '#relay=' + encodeURIComponent(base) };
+}
+// (EV review, finding 3) a host on this computer or the local network: loopback, the private and link-local ranges (IPv4 and
+// IPv6), .local, .lan, .home.arpa, .localhost, or a name of one label (which resolves only on the local network)
+export function localHost(h) {
+  h = String(h || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (h === 'localhost' || /\.(localhost|local|lan|home\.arpa)$/.test(h)) return true;
+  const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (m) { const a = +m[1], b = +m[2]; return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254); }
+  if (h.includes(':')) return h === '::1' || /^f[cd][0-9a-f]{0,2}:/.test(h) || /^fe[89ab][0-9a-f]?:/.test(h);
+  return !!h && !h.includes('.');
+}
+export const PW_PLAIN_LINE = (RL) => 'The relay at ' + RL.host + ' is on plain http (the local network): the password crosses that network in the clear on its way to it, from this computer\'s check and from each headset\'s page. At a venue, use the relay\'s https address.';
+// (EV review, findings 2 and 4) why a relay's password is not taken ('' when it is): none; a control character; under 4
+// characters (scrub keeps out of the printed lines only words of 4 or more: a shorter one could not be kept out of them); over
+// 512; a character above U+00FF, which an HTTP header cannot carry (the page's own fetch refuses it as this computer's does).
+// Never names the password
+export function relayPwWhy(pw) {
+  if (!pw) return 'No password';
+  if (/[\x00-\x1f\x7f]/.test(pw)) return 'The password holds a control character (a stray one from a copy?)';
+  if (pw.length < 4) return 'The password is shorter than 4 characters: this tool takes none that short (a word that short could not be kept out of every printed line). Give the relay a longer one, or type it on the headset by hand (Shared)';
+  if (pw.length > 512) return 'The password is longer than 512 characters';
+  if (/[^\x00-\xff]/.test(pw)) return 'The password holds a character an HTTP header cannot carry (above U+00FF, such as the euro sign): no browser could send it to the relay either, so it cannot be the relay\'s password';
+  return '';
 }
 // why a fetch from this computer failed, in words (the error's code only: never its text)
 const netWhy = (e) => {
@@ -1629,6 +1660,8 @@ const netWhy = (e) => {
 // wants none), 'odd' (not this app's relay), 'away' (not reached from here), why }. No redirect is followed (the password stays
 // with the relay named)
 export async function relayPing(RL, pw, ms = 8000) {
+  // (EV review, finding 4: a character an HTTP header cannot carry makes fetch throw a TypeError, which would read as not reached)
+  if (/[^\x00-\xff]/.test(String(pw || ''))) return { st: 'badchars', why: 'holds a character an HTTP header cannot carry (above U+00FF, such as the euro sign): no browser could send it to the relay either' };
   const ping = async (t) => {
     try {
       const r = await fetch(RL.base + '/api/ping', { headers: t ? { Authorization: 'Bearer ' + t } : {}, cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(ms) });
@@ -1716,14 +1749,37 @@ function pwForgetPress() {
   b.click();
   return 'pressed';
 }
+// (EV review, finding 10) the password the page keeps for the relay, checked on that relay now by the page itself with its own
+// word (never read out of the page): GET <relay>/api/ping with it, as the page's own calls send it. tell: the answer handed to the
+// page's own relaySaw (networks-v331 has it on HOST.collab), so a refused word is let go by the page itself and its Shared dialog
+// asks again ('stale'), as after any of its own calls; without tell (--check) the page is told nothing. 'ok', 'stale' (401),
+// 'limit' (429), 'away' (no answer in 6 s), 'odd' (another answer), 'none' (no word kept for it)
+async function pwVerify(want, tell) {
+  let t = '';
+  try { const o = JSON.parse(localStorage.getItem('relayTokens') || '{}'); t = o && typeof o === 'object' && typeof o[want.origin] === 'string' ? o[want.origin] : ''; } catch (e) { t = ''; }
+  if (!t) return 'none';
+  let st = 0, j = null;
+  const ab = new AbortController(), to = setTimeout(() => ab.abort(), 6000);
+  try {
+    const r = await fetch(want.base + '/api/ping', { cache: 'no-store', headers: { Authorization: 'Bearer ' + t }, signal: ab.signal });
+    st = r.status;
+    try { j = await r.json(); } catch (e) { j = null; }
+  } catch (e) { t = ''; return 'away'; } finally { clearTimeout(to); }
+  if (tell) { try { const H = (typeof HOST !== 'undefined' && HOST) || window.HOST || null; if (H && H.collab && typeof H.collab.relaySaw === 'function') H.collab.relaySaw(want.base, st, t, j); } catch (e) { /* an older page: let go through its dialog */ } }
+  t = '';
+  return st >= 200 && st < 300 && j && typeof j === 'object' && (j.proto || j.now) ? 'ok' : st === 401 ? 'stale' : st === 429 ? 'limit' : 'odd';
+}
+// what pwVerify's word says after 'keeps a password for <relay>'
+export const PW_VER_SAY = { ok: ', and the relay takes it (the page checked it just now)', away: ' (not checked: the relay was not reached from the headset)', limit: ' (not checked: the relay holds this network back for a minute)',
+  odd: ' (not checked: the relay answered oddly)', skipped: ' (not checked: the relay held the network back at an earlier headset)' };
 // a fixed function of this file run in the page with its arguments passed as DevTools call arguments: an exception is said by
-// name only (its text could hold an argument), the global object it was called on let go
+// name only (its text could hold an argument), the global object it was called on let go; an async one waited for
 export async function callIn(cdp, fn, args = [], ms = 6000) {
   const g = await cdp.send('Runtime.evaluate', { expression: 'globalThis', returnByValue: false }, ms);
   const id = g && g.result && g.result.objectId;
   if (!id) return { err: 'the page gave no global object' };
   try {
-    const r = await cdp.send('Runtime.callFunctionOn', { functionDeclaration: fn.toString(), objectId: id, arguments: args.map((value) => ({ value })), returnByValue: true, silent: true }, ms);
+    const r = await cdp.send('Runtime.callFunctionOn', { functionDeclaration: fn.toString(), objectId: id, arguments: args.map((value) => ({ value })), returnByValue: true, awaitPromise: fn.constructor.name === 'AsyncFunction', silent: true }, ms);
     if (r.exceptionDetails) return { err: 'the page threw an error' };
     return { v: r.result ? r.result.value : undefined };
   } finally { cdp.send('Runtime.releaseObject', { objectId: id }).catch(() => {}); }
@@ -1732,83 +1788,131 @@ export async function callIn(cdp, fn, args = [], ms = 6000) {
 // 'other' (it uses or offers another relay), '' (not yet)
 const pwWay = (r) => (!r ? '' : r.relay === 'ours' && r.kept && !r.auth ? 'already' : r.at === 'ours' && /^(need|stale|wrong|limit|away)$/.test(r.auth) ? 'pass'
   : r.offer === 'ours' && r.home !== 'checking' ? 'home' : r.relay === 'other' || r.offer === 'other' || r.at === 'other' ? 'other' : '');
-export const PW_WORDS = { kept: 'kept and accepted', already: 'kept already (left)', wrong: 'WRONG on this headset', limit: 'too many wrong tries (this network)', away: 'NOT kept: the relay not reached',
+export const PW_WORDS = { kept: 'kept and accepted', already: 'kept already, the relay takes it (left)', unverified: 'kept already, NOT checked (left)', stale: 'kept, REFUSED by the relay', wrong: 'WRONG on this headset', limit: 'too many wrong tries (this network)', away: 'NOT kept: the relay not reached',
   other: 'NOT given: another relay', none: 'NOT given: not asked for', failed: 'NOT given', stopped: 'not given (stopped)', forgotten: 'forgotten', 'none kept': 'none kept', byhand: 'kept: forget by hand', nopage: 'no page of the site' };
+// the outcomes that leave a headset with a password the relay takes, or one kept that could not be checked (setup, the console)
+export const PW_OK = ['kept', 'already', 'unverified'];
 // One headset. mode 'give': the site opened in place in the tab it shows (openOn, held from this computer, not in AR), its Shared
 // dialog opened, the relay's part waited for (8 s), the password typed into its field and Enter pressed, the page's own check
-// waited for (10 s), the fields emptied and the dialog closed again. 'check': a page of the site read where it is (nothing opened
-// or changed). 'forget': the site opened, the dialog's Forget the password pressed. o: { RL (relayFor), site, pw, replace, fw,
-// say, warn }. { name, st (PW_WORDS' keys), kept, uses ('yes', 'no', 'another (<host>)'), why, code (0, 4 not done, 1 adb.json),
-// held, stop (a refusal: the rest are not given it) }
+// waited for (10 s), the fields emptied and the dialog closed again. (EV review, finding 10) A word the page keeps already for
+// that relay is checked on the relay by the page first (pwVerify): taken, left; refused (the relay's password changed since), let
+// go by the page itself and the new one given. 'check': a page of the site read where it is, nothing opened or changed in it (a
+// kept word checked on the relay by the page, the page told nothing). 'forget': the site opened, the dialog's Forget the
+// password pressed. o: { RL (relayFor), site, pw, replace, fw, say, warn, noVerify (check: the network held back at an earlier
+// headset, not checked again) }. { name, st (PW_WORDS' keys), kept, ver (pwVerify's word, when it ran), uses ('yes', 'no',
+// 'another (<host>)'), why, code (0, 4 not done, 1 adb.json), held, stop (a refusal: the rest are not given it) }
 export async function pwOn(it, mode, o) {
-  const n = it.name, RL = o.RL, want = { base: RL.base, origin: RL.origin }, fw = o.fw || FW;
+  const n = it.name, RL = o.RL, want = { base: RL.base, origin: RL.origin }, fw = o.fw || FW, run = runOf(it.d);
   const step = o.say || ((m) => say(n + ': ' + m)), bad = o.warn || ((m) => warn(n + ': ' + m));
-  const res = { name: n, st: '', kept: null, uses: '', why: '', code: 0, held: false, stop: false };
+  const res = { name: n, st: '', kept: null, ver: '', uses: '', why: '', code: 0, held: false, stop: false };
   const out = (st, why = '', ok = false) => { res.st = st; res.why = why; res.code = ok ? 0 : res.code || 4; if (why) (ok ? step : bad)(why); return res; };
   const usesOf = (r) => (r.relay === 'ours' ? 'yes' : r.relay === 'other' ? 'another (' + r.relayHost + ')' : r.served === null ? 'not known yet (it asks when Shared opens)' : 'no');
-  const rdOn = (cdp) => async () => { const a = await callIn(cdp, pwRead, [want], 4000).catch((e) => ({ err: e.message })); return a.v || null; };
   if (mode === 'check') {
-    const p = await pageOf(runOf(it.d), o.site, () => 0, fw);
+    const p = await pageOf(run, o.site, () => 0, fw);
     if (!p.target) return out('nopage', p.why + ': open the site first (fleet open ' + o.site + ' ' + n + '), or give the password (fleet password ' + n + ').');
     let cdp = null;
     try {
       cdp = await Cdp.open(wsOf(p.target));
-      const r = await rdOn(cdp)();
+      const r = (await callIn(cdp, pwRead, [want], 4000).catch((e) => ({ err: e.message }))).v || null;
       if (!r || !r.collab) return out('failed', 'not this app\'s page (' + shortUrl(p.target.url) + '): nothing read.');
       res.kept = r.kept; res.uses = usesOf(r);
-      return out(r.kept ? 'kept' : 'none kept', (r.kept ? 'keeps a password for ' + RL.host : 'keeps no password for ' + RL.host) + '; uses that relay: ' + res.uses + ' (read on ' + shortUrl(p.target.url) + ', nothing changed).', true);
+      const where = '; uses that relay: ' + res.uses + ' (read on ' + shortUrl(p.target.url) + ', nothing changed).';
+      if (!r.kept) return out('none kept', 'keeps no password for ' + RL.host + where, true);
+      res.ver = o.noVerify ? 'skipped' : (await callIn(cdp, pwVerify, [want, false], 9000).catch(() => ({}))).v || 'odd';
+      if (res.ver === 'stale') return out('stale', 'keeps a password for ' + RL.host + ', but the relay REFUSES it now (its password changed since?): fleet password ' + n + ' gives the new one (the page lets the old one go itself)' + where);
+      return out('kept', 'keeps a password for ' + RL.host + (PW_VER_SAY[res.ver] || '') + where, true);
     } catch (e) { return out('failed', 'DevTools: ' + e.message); } finally { if (cdp) cdp.close(); }
   }
-  // the dialog's Forget the password (forget, and --replace before giving): 'forgotten', 'none kept', 'byhand', or a failure
-  // (the dialog opened first: a page its relay serves names that relay only once Shared has asked, so the relay in use is read
-  // after that, up to 5 s)
-  const forget = async (cdp, rd, r) => {
+  // the dialog's Forget the password (forget, --replace before giving, and a refused word an older page did not let go):
+  // 'forgotten', 'none kept', 'byhand', or a failure (the dialog opened first: a page its relay serves names that relay only once
+  // Shared has asked, so the relay in use is read after that, up to 5 s)
+  const forget = async (call, rd, r) => {
     if (!r.kept) return 'none kept';
     let opened = 'none';
     try {
-      opened = (await callIn(cdp, pwDialog, [true])).v || 'none';
+      opened = (await call(pwDialog, [true])).v || 'none';
       if (opened === 'none') return 'failed';
       let end = Date.now() + 5000, k = r;
       while (Date.now() < end) { k = (await rd()) || k; if (k.forget || (k.served !== null && k.relay !== 'ours')) break; await sleep(300); }
       if (!k.forget) return k.relay !== 'ours' && (k.served !== null || k.relay) ? 'byhand' : 'failed';
-      if ((await callIn(cdp, pwForgetPress, [])).v !== 'pressed') return 'failed';
+      if ((await call(pwForgetPress, [])).v !== 'pressed') return 'failed';
       end = Date.now() + 3000;
       while (Date.now() < end) { k = await rd(); if (k && !k.kept) return 'forgotten'; await sleep(200); }
       return 'failed';
-    } finally { await callIn(cdp, pwEnd, [opened === 'now']).catch(() => {}); }
+    } finally { await call(pwEnd, [opened === 'now']).catch(() => {}); }
   };
   let pass = 0;
-  const then = async (cdp, doc, x, row) => {
-    const rd = rdOn(cdp);
+  const then = async (cdp0, doc) => {
+    // (EV review, finding 1: DevTools' connection found again when it drops, so the page's outcome is still read and its fields
+    // still emptied; the connections opened here are closed at the end, openOn closes its own)
+    const L = { c: cdp0, own: [] };
+    const live = async () => {
+      if (!L.c.closed) return L.c;
+      const P = await pagesOf(run, fw);
+      const p = P.pages.find((q) => q.url === doc.url) || P.pages.find((q) => q.url.startsWith(o.site));
+      if (!p) throw new Error('DevTools lost the page and did not find it again');
+      L.c = await Cdp.open(wsOf(p)); L.own.push(L.c);
+      return L.c;
+    };
+    const call = async (fn, args = [], ms = 6000) => callIn(await live(), fn, args, ms);
+    const rd = async () => { const a = await call(pwRead, [want], 4000).catch((e) => ({ err: e.message })); return a.v || null; };
+    try { return await giveOn(call, rd, doc); } finally { for (const c of L.own) c.close(); }
+  };
+  const giveOn = async (call, rd, doc) => {
     let r = await rd();
     // (--relay naming a relay the page neither offers nor uses: opened once more with it named in the address, #relay=, which
     // the page takes as a room link's relay and uses from then on; never the password)
     if (r && r.collab && !pass && RL.given && r.offer !== 'ours' && r.relay !== 'ours') { res.relink = true; return; }
     if (!r || !r.collab) return out('failed', (r && r.app ? 'this page has no shared rooms to take a password (an older copy of the app?)' : 'not this app\'s page (' + shortUrl(doc.url) + ')') + ': nothing ' + (mode === 'forget' ? 'forgotten' : 'given') + '. Look: fleet shot ' + n + '.');
     if (mode === 'forget') {
-      const f = await forget(cdp, rd, r);
+      const f = await forget(call, rd, r);
       r = (await rd()) || r; res.kept = r.kept; res.uses = usesOf(r);
       if (f === 'forgotten') return out('forgotten', 'the password for ' + RL.host + ' forgotten (the page\'s own Forget the password)' + (r.relay === 'ours' ? '; it still names that relay and asks for the password again.' : '; it no longer uses that relay (rooms peer to peer until it is given again).'), true);
       if (f === 'none kept') return out('none kept', 'keeps no password for ' + RL.host + ': nothing to forget.', true);
       if (f === 'byhand') return out('byhand', 'keeps a password for ' + RL.host + ' but does not use that relay now, so its Shared dialog offers no Forget for it: on the headset, Quest Browser\'s settings, clear the data of ' + shortUrl(doc.url).replace(/\/.*$/, '') + ' (its rooms and settings go too), or fleet password --forget --relay ' + RL.base + ' ' + n + '.');
       return out('failed', 'the page\'s Forget the password did not take (the Shared dialog did not show it, or the password stayed): forget it by hand on the headset (Shared, Forget the password).');
     }
-    if (r.kept && r.relay === 'ours' && !o.replace) { res.kept = true; res.uses = 'yes'; return out('already', 'keeps a password for ' + RL.host + ' already and uses that relay: left as it is (--replace gives it again).', true); }
+    // (EV review, finding 10) a word kept already for this relay, checked on it by the page now: taken, left; held back, the rest
+    // stopped; not checked (the relay not reached from the headset), left and said; refused, let go by the page itself (v331's
+    // relaySaw makes its dialog ask again, 'stale'; an older page is made to forget it by its dialog) and the new one given
+    const keptNow = async () => {
+      const v = (await call(pwVerify, [want, true], 9000).catch(() => ({}))).v || 'away';
+      res.ver = v;
+      if (v === 'none') return null;
+      if (v === 'ok') { res.kept = true; res.uses = 'yes'; return out('already', 'keeps a password for ' + RL.host + ' already, uses that relay, and the relay takes it (the page checked it just now): left as it is (--replace gives it again).', true); }
+      if (v === 'limit') { res.stop = true; return out('limit', RL.host + ' holds this headset\'s network back (too many wrong passwords from it in the last minute): nothing checked or given. Stopped: the rest are not given it; wait a minute, then run this again.'); }
+      if (v !== 'stale') { res.kept = true; res.uses = 'yes'; return out('unverified', 'keeps a password for ' + RL.host + ' already and uses that relay, but it could not be checked (' + (v === 'away' ? 'the relay was not reached from the headset' : 'the relay answered oddly') + '): left as it is (--replace gives it again, and the page checks it).', true); }
+      const k = (await rd()) || r;
+      if (k.kept && (await forget(call, rd, k)) !== 'forgotten') return out('failed', 'the relay refuses the password it keeps for ' + RL.host + ' (its password changed since?), and the page did not let it go: forget it by hand (Shared, Forget the password), then run this again.');
+      step('the password it kept for ' + RL.host + ' is refused by the relay now (its password changed since?): the page let it go; giving the new one.');
+      return null;
+    };
+    let checked = false;
+    if (r.kept && r.relay === 'ours' && !o.replace) { checked = true; const a = await keptNow(); if (a) return a; r = (await rd()) || r; }
     if (r.kept && o.replace) {
-      const f = await forget(cdp, rd, r);
+      const f = await forget(call, rd, r);
       if (f === 'forgotten') step('the password it kept for ' + RL.host + ' forgotten first (--replace).');
       else if (f !== 'none kept') return out('failed', 'the password it kept for ' + RL.host + ' could not be forgotten first (--replace): nothing given. ' + (f === 'byhand' ? 'It does not use that relay now: clear the site\'s data on the headset.' : 'Forget it by hand (Shared, Forget the password).'));
     }
-    let opened = 'none';
+    let opened = 'none', typed = null;
     try {
-      opened = (await callIn(cdp, pwDialog, [true])).v || 'none';
+      opened = (await call(pwDialog, [true])).v || 'none';
       if (opened === 'none') return out('failed', 'the page has no Shared dialog (an older or another copy of the app?): nothing given.');
       let way = '', end = Date.now() + 8000;
-      while (Date.now() < end) { r = (await rd()) || r; way = pwWay(r); if (way) break; await sleep(300); }
-      if (way === 'already') { res.kept = true; res.uses = 'yes'; return out('already', 'keeps a password for ' + RL.host + ' already and uses that relay: left as it is.', true); }
+      while (Date.now() < end) {
+        r = (await rd()) || r; way = pwWay(r);
+        // (a page its relay serves names it, and its word kept, only once Shared has asked: checked then)
+        if (way === 'already' && !checked && !o.replace) { checked = true; const a = await keptNow(); if (a) return a; way = ''; continue; }
+        if (way) break;
+        await sleep(300);
+      }
+      if (way === 'already') { res.kept = true; res.uses = 'yes'; return out('unverified', 'keeps a password for ' + RL.host + ' already and uses that relay: left as it is (--replace gives it again).', true); }
       if (way === 'other') return out('other', 'the page uses ' + (r.relayHost || r.offerHost || 'another relay') + ', not ' + RL.host + ', so it neither offers nor asks for this one: nothing given. To switch it: --relay ' + RL.base + ' (the page is opened with that relay), or Forget the other relay\'s password in its Shared dialog first.');
       if (!way) return out('none', 'the page neither offers ' + RL.host + ' nor asks for its password after 8 s (' + (r.relay === 'ours' ? 'it uses that relay and was not asked for one' : 'no relay offered') + '): nothing given. Look: fleet shot ' + n + '.');
-      const t = (await callIn(cdp, pwType, [o.pw, way])).v || null;
+      // (from here a Ctrl+C, or this process stopped, empties the fields first: PW_LIVE)
+      typed = { name: n, end: async () => { const a = await call(pwEnd, [true], 2500); if (a.err) throw new Error(a.err); } };
+      PW_LIVE.add(typed);
+      const t = (await call(pwType, [o.pw, way])).v || null;
       if (!t || !t.sent) return out('failed', 'the page\'s password field (' + (way === 'home' ? '#shHome' : '#shPass') + ') was not there to type into: nothing checked.');
       if (t.now !== 'checking') return out('failed', 'Enter in the page\'s password field started no check (it says ' + JSON.stringify(t.now || 'nothing') + '): nothing kept. Give it by hand (Shared, the relay\'s password).');
       step('the password typed into the page\'s Shared dialog (' + (way === 'home' ? 'the relay it offers, ' + RL.host : RL.host + ' asks for it') + '); the page checks it on the relay ...');
@@ -1823,7 +1927,10 @@ export async function pwOn(it, mode, o) {
       if (st === 'limit') return out('limit', RL.host + ' holds this headset\'s network back (too many wrong passwords from it in the last minute): nothing kept. Stopped: the rest are not given it; wait a minute, then run this again.');
       if (st === 'away' || st === 'checking') return out('away', 'the headset could not reach ' + RL.host + (st === 'checking' ? ' (no answer in 10 s)' : '') + ': nothing kept. Its network (the venue Wi-Fi\'s firewall, or no internet there)? Run this again once it can reach it.');
       return out('failed', 'the page says ' + JSON.stringify(st) + ' after its check: nothing kept.');
-    } finally { await callIn(cdp, pwEnd, [opened === 'now']).catch(() => {}); }
+    } finally {
+      const e = await call(pwEnd, [opened === 'now']).catch(() => ({ err: 'gone' }));
+      if (typed) { PW_LIVE.delete(typed); if (e.err) bad('its Shared dialog\'s password field could not be emptied (DevTools lost the page): close the Shared dialog on the headset.'); }
+    }
   };
   let row;
   try {
@@ -1839,36 +1946,60 @@ export async function pwOn(it, mode, o) {
   if (!res.st) { res.st = 'failed'; res.why = row.why || 'the site did not open'; res.code = row.code || 4; }
   return res;
 }
+// (EV review, finding 1) the pages a password was typed into and not emptied yet: Ctrl+C (main's quit, a question's Ctrl+C,
+// setup's, the console's stop) empties each one's fields and closes its dialog first, best effort, on its DevTools connection
+// (found again when it dropped), so the word is not left in a masked field on the headset
+const PW_LIVE = new Set();
+export async function pwLiveEnd(tell = (m) => warn(m)) {
+  for (const e of [...PW_LIVE]) {
+    PW_LIVE.delete(e);
+    const ok = await Promise.race([e.end().then(() => true, () => false), sleep(4000).then(() => false)]);
+    tell(e.name + ': stopped while its page held the password in its Shared dialog: ' + (ok ? 'the field emptied and the dialog closed.' : 'its field could not be emptied (DevTools lost the page): close the Shared dialog on the headset.'));
+  }
+}
 // the password: FLEET_RELAY_PASSWORD (taken as this file loaded), else asked once at a terminal, hidden (lineIn's question: no
 // history, nothing typed ahead shown, Ctrl+C clean); never an argument or a file. Where the input is not a terminal the typing
-// could show, so it must come from the environment. Trimmed as the page trims it; kept out of every line from here on
+// could show, so it must come from the environment. Trimmed as the page trims it; refused when relayPwWhy says so; kept out of
+// every line from here on. (EV review, finding 15) In two steps: relayPwFrom() before any headset is reached (the variable taken,
+// or a terminal there to ask at: either refused at once, before adb), relayPwGet() once one is (the question asked only then)
+// (EV review, finding 9: bash's read -rs makes a shell variable that is not exported, given to this one command alone)
 export const RELAY_PW_HOW = 'set it hidden in FLEET_RELAY_PASSWORD first (PowerShell 7: $env:FLEET_RELAY_PASSWORD = Read-Host -MaskInput; Windows PowerShell 5: $s = Read-Host -AsSecureString; ' +
-  '$env:FLEET_RELAY_PASSWORD = [Net.NetworkCredential]::new(\'\', $s).Password; cmd: run it from PowerShell instead; bash, macOS and Git Bash: read -rs FLEET_RELAY_PASSWORD && export FLEET_RELAY_PASSWORD), or run this in a terminal (in Git Bash: winpty node ...)';
-async function relayPwGet(IN, RL) {
-  let pw = null, from = '';
-  if (ENV_PW.v != null) { pw = ENV_PW.v; ENV_PW.v = null; from = 'the environment (FLEET_RELAY_PASSWORD)'; }
-  else {
-    if (!process.stdin.isTTY) throw new Fail('The relay\'s password is never read from an input that is not a terminal (the typing could show, or a script would have to hold it): ' + RELAY_PW_HOW + '. Nothing was done.');
-    pw = await IN().next('The password of the relay ' + RL.host + ' (not shown, held only until this command ends; Enter alone: stop): ', { hidden: true });
-    if (pw === null) throw new Fail('The input ended: nothing was done.');
-    from = 'typed';
+  '$env:FLEET_RELAY_PASSWORD = [Net.NetworkCredential]::new(\'\', $s).Password; cmd: run it from PowerShell instead; bash, macOS and Git Bash: read -rs FLEET_RELAY_PASSWORD, then FLEET_RELAY_PASSWORD="$FLEET_RELAY_PASSWORD" node ... on one line, so only that command gets it), or run this in a terminal (in Git Bash: winpty node ...)';
+function relayPwFrom() {
+  if (ENV_PW.v != null) {
+    const pw = String(ENV_PW.v).trim();
+    ENV_PW.v = null;
+    const why = relayPwWhy(pw);
+    if (why) throw new Fail(why + ': nothing was done.');
+    secret(pw);
+    say('The relay\'s password is taken from the environment (FLEET_RELAY_PASSWORD): never shown, held only until this command ends. Your shell still holds it: clear it when done (PowerShell: Remove-Item Env:FLEET_RELAY_PASSWORD; bash: unset FLEET_RELAY_PASSWORD).');
+    return pw;
   }
+  if (!process.stdin.isTTY) throw new Fail('The relay\'s password is never read from an input that is not a terminal (the typing could show, or a script would have to hold it): ' + RELAY_PW_HOW + '. Nothing was done.');
+  return null;
+}
+async function relayPwGet(IN, RL, pw = relayPwFrom()) {
+  if (pw != null) return pw;
+  pw = await IN().next('The password of the relay ' + RL.host + ' (not shown, held only until this command ends; Enter alone: stop): ', { hidden: true });
+  if (pw === null) throw new Fail('The input ended: nothing was done.');
   pw = String(pw).trim();
-  if (!pw) throw new Fail('No password: nothing was done.');
-  if (/[\x00-\x1f\x7f]/.test(pw)) throw new Fail('The password holds a control character (a stray one from a copy?): nothing was done.');
+  const why = relayPwWhy(pw);
+  if (why) throw new Fail(why + ': nothing was done.');
   secret(pw);
-  if (from !== 'typed') say('The relay\'s password is taken from ' + from + ': never shown, held only until this command ends. Your shell still holds it: clear it when done (PowerShell: Remove-Item Env:FLEET_RELAY_PASSWORD; bash: unset FLEET_RELAY_PASSWORD).');
   return pw;
 }
-// the laptop's check said; true to go on. A wrong word, a held-back network or not this app's relay stops before any headset
-async function relayGate(RL, pw, ask) {
+// the laptop's check said; true to go on. A wrong word, a held-back network or not this app's relay stops before any headset.
+// needRight (--replace, EV review finding 8): the kept words are forgotten before this one is tried, so not reached from here stops
+async function relayGate(RL, pw, ask, { needRight = false } = {}) {
   const c = await relayPing(RL, pw);
   if (c.st === 'right') { say('The relay at ' + RL.host + ' takes this password (checked once from this computer).'); return true; }
+  if (c.st === 'badchars') throw new Fail('The password ' + c.why + ': nothing was done.');
   if (c.st === 'wrong') throw new Fail('The relay at ' + RL.host + ' says this is not its password (checked from this computer): no headset was touched. Try again (it is case-sensitive).');
   if (c.st === 'limit') throw new Fail('The relay at ' + RL.host + ' ' + c.why + ': no headset was touched. Wait a minute, then try again.');
   if (c.st === 'open') { say('The relay at ' + RL.host + ' wants no password (' + c.why + '): nothing to give.'); return false; }
   if (c.st === 'odd') throw new Fail(RL.base + ' ' + c.why + ': check --site or --relay. No headset was touched.');
   warn('The relay at ' + RL.host + ' was not reached from this computer (' + c.why + '), so the password is not checked here. The headsets may still reach it; each checks it itself, and the first refusal stops the rest.');
+  if (needRight) throw new Fail('--replace forgets the password each headset keeps before it gives this one, so this computer\'s check must pass first: nothing was done. Without --replace each page checks the word it keeps on the relay itself and is given this one only when the relay refuses that.');
   if (F.yes) { say('--yes: going on.'); return true; }
   const a = await ask('Go on with the headsets? [y/N] ');
   if (a != null && /^y(es)?$/i.test(String(a).trim())) return true;
@@ -1881,6 +2012,10 @@ export async function pwCable(items, step) {
   const cable = (await listDevices().catch(() => [])).filter((d) => !d.net && d.state === 'device');
   for (const it of items) { const c = it.d && it.d.net && cable.find((d) => d.serial === it.rec.serial); if (c) { it.d = Object.assign({}, c, { hw: it.rec.serial }); step(it.name + ': on the cable too: the password goes over the cable.'); } }
 }
+// (EV review, findings 8 and 11) what giving or forgetting does to each page, said once as a line (no question on the cable)
+export const PW_TAKEN_LINE = (site) => 'Each page goes to ' + shortUrl(site) + ' in 2D, one headset after another: a headset in AR or in a room is taken out of it (and held from this computer until Bench page or fleet open --bench).';
+// --check's words for a kept password, by pwVerify's
+export const PW_CHECK_WORDS = { ok: 'yes, the relay takes it', stale: 'yes, REFUSED by the relay', away: 'yes, not checked (relay not reached)', limit: 'yes, not checked (network held back)', odd: 'yes, not checked', skipped: 'yes, not checked' };
 export const PW_WIFI_LINE = (names) => 'adb over Wi-Fi is not encrypted (adb tcpip): the password crosses this network in the clear on its way to ' + names.join(', ') +
   '. Safer: on the cable (fleet setup --relay-password, or fleet password with the headset plugged in), or on your own Wi-Fi before the day.';
 async function cmdPassword() {
@@ -1888,40 +2023,49 @@ async function cmdPassword() {
   if (F.check && F.forget) throw new Fail('--check or --forget, not both.');
   if (F.replace && (F.check || F.forget)) throw new Fail('--replace goes with giving the password, not with --check or --forget.');
   const site = F.siteGiven ? F.site : MAIN_SITE, RL = relayFor(site, F.relay), mode = F.check ? 'check' : F.forget ? 'forget' : 'give';
-  const names = namesOf(F.args, fl, { none: 'refuse', owner: 'skip' }), many = names.length > 1 || F.args.includes('all');
+  const names = namesOf(F.args, fl, { none: 'refuse', owner: 'skip' });
   if (!names.length) throw new Fail('Nothing to do: every headset named is the owner\'s (name it to include it).', 1);
   let IN = null, pw = null;
-  const In = () => IN || (IN = lineIn(() => { holdsInFlightBack(); process.exit(130); }));
+  // (EV review, finding 1: a Ctrl+C at a question empties a page holding the password first)
+  const In = () => IN || (IN = lineIn(async () => { holdsInFlightBack(); await pwLiveEnd(); await endScopes(); process.exit(130); }));
   const ask = async (q) => In().next(q);
   try {
-    if (mode === 'give') {
-      pw = await relayPwGet(In, RL);
-      if (!(await relayGate(RL, pw, ask))) return 0;
-    }
+    // (EV review, finding 15: the variable, or a terminal to ask at, before anything; the headsets reached next, and the password
+    // asked for, and checked from this computer, only when one of them can take it)
+    if (mode === 'give') pw = relayPwFrom();
     const { R, code } = await reached(names);
     const ok = R.items.filter((it) => it.d);
-    if (mode === 'give') await pwCable(ok, say);
-    // (over Wi-Fi the DevTools traffic, the password in it, is not encrypted: said once, asked first; on the cable no question)
+    if (mode === 'give') {
+      if (!ok.length) throw new Fail('No headset named was reached (the lines above say why): nothing ' + (pw == null ? 'asked for or ' : '') + 'given.', 3);
+      if (RL.plain) warn(PW_PLAIN_LINE(RL));
+      pw = await relayPwGet(In, RL, pw);
+      if (!(await relayGate(RL, pw, ask, { needRight: F.replace }))) return 0;
+      await pwCable(ok, say);
+    }
+    // (over Wi-Fi the DevTools traffic, the password in it, is not encrypted: said once, asked first; on the cable, one headset or
+    // several, no question: EV review, finding 8. What happens to the pages: said once, finding 11)
     const wifi = mode === 'give' ? ok.filter((it) => it.d.net).map((it) => it.name) : [];
     if (wifi.length) warn(PW_WIFI_LINE(wifi));
-    if (ok.length && (wifi.length || (many && mode !== 'check')) && !F.yes) {
-      const a = await ask((mode === 'give' ? 'Give the relay\'s password to ' : 'Forget the relay\'s password on ') + ok.map((it) => it.name).join(', ') + (wifi.length ? ' (over Wi-Fi: ' + wifi.join(', ') + ')' : '') +
-        '? Each page goes to ' + shortUrl(site) + ' in 2D (what it shows now, AR or a room, is left) [y/N] ');
-      if (a == null || !/^y(es)?$/i.test(String(a).trim())) { await unforward(); say('Nothing was ' + (mode === 'give' ? 'given' : 'forgotten') + '.'); return 1; }
+    if (ok.length && mode !== 'check') say(PW_TAKEN_LINE(site));
+    if (wifi.length && !F.yes) {
+      const a = await ask('Give the relay\'s password to ' + ok.map((it) => it.name).join(', ') + ' (over Wi-Fi: ' + wifi.join(', ') + ')? [y/N] ');
+      if (a == null || !/^y(es)?$/i.test(String(a).trim())) { await unforward(); say('Nothing was given.'); return 1; }
     }
-    // one headset after another; a refusal on one (wrong, or the network held back) stops the rest
+    // one headset after another; a refusal on one (wrong, or the network held back) stops the rest; --check: a network held back
+    // at one is not checked again
     const rows = [];
-    let stop = null;
+    let stop = null, noVerify = false;
     for (const it of ok) {
       if (stop) { rows.push({ name: it.name, st: 'stopped', kept: null, uses: '', why: 'stopped after ' + stop.name + '\'s refusal', code: 4 }); continue; }
-      const x = await pwOn(it, mode, { RL, site, pw, replace: F.replace });
+      const x = await pwOn(it, mode, { RL, site, pw, replace: F.replace, noVerify });
       rows.push(x);
       if (x.stop) stop = x;
+      if (x.ver === 'limit') noVerify = true;
     }
     await unforward();
     for (const it of R.items) if (!it.d) rows.push({ name: it.name, st: '', kept: null, uses: '', why: 'not reached: ' + it.why, code: 3 });
     rows.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
-    printLine(table(['name', mode === 'check' ? 'password kept' : 'password', 'uses ' + RL.host, 'note'], rows.map((r) => [r.name, r.code === 3 ? 'not reached' : mode === 'check' && r.kept != null ? (r.kept ? 'yes' : 'no') : PW_WORDS[r.st] || r.st, r.uses || '', r.code ? r.why : ''])));
+    printLine(table(['name', mode === 'check' ? 'password kept' : 'password', 'uses ' + RL.host, 'note'], rows.map((r) => [r.name, r.code === 3 ? 'not reached' : mode === 'check' && r.kept != null ? (r.kept ? PW_CHECK_WORDS[r.ver] || 'yes' : 'no') : PW_WORDS[r.st] || r.st, r.uses || '', r.code ? r.why : ''])));
     const held = rows.filter((r) => r.held).map((r) => r.name);
     if (held.length) printLine('Held from this computer: ' + held.join(', ') + ' (each page stays on ' + shortUrl(site) + ', in 2D; no bench helper opens its page over ' + (held.length > 1 ? 'these' : 'it') + '. A bench headset goes back with fleet open --bench <name>, or the console\'s Bench page).');
     if (mode === 'give' && rows.some((r) => r.st === 'kept')) printLine('The password is kept on each headset for ' + RL.host + ' (until Forget the password, or its site data is cleared); this computer keeps nothing.');
@@ -2503,19 +2647,24 @@ async function cmdSetup() {
     if (why) throw new Fail(why + ' (from ' + given.from + '): nothing done.');
     pw = given.pw;
   }
-  // (EV look, owners-day ow-10: --site opens a page held from this computer, which a helper from before these tools knows nothing of)
-  if (F.siteGiven) { const H = await oldHelpers(); for (const p of H.old) warn(OLD_LINE(p)); if (!H.list) warn(PROCS_LINE); }
+  // (EV look, owners-day ow-10: --site opens a page held from this computer, which a helper from before these tools knows nothing of;
+  // EV review of fleet password, finding 12: --relay-password holds each page on the site too)
+  if (F.siteGiven || F.relayPw) { const H = await oldHelpers(); for (const p of H.old) warn(OLD_LINE(p)); if (!H.list) warn(PROCS_LINE); }
   const done = (why) => {
     IN.close();
     if (why) warn(why);
     if (rows.length) {
       printLine(table(['name', 'model', 'serial', 'Wi-Fi address', 'network', 'settings left'].concat(rp ? ['relay password'] : [], ['notes']), rows.map((r) => [r.name, r.model, r.serial, r.addr || 'NOT over Wi-Fi', r.network, r.left.join(', ') || 'none'].concat(rp ? [PW_WORDS[r.rp] || r.rp || 'not given'] : [], [r.notes.join(' ')]))));
       if (rows.some((r) => r.addr)) printLine('All of them at once: node tools/bench/adb/adb.mjs fleet ready (the morning check), fleet open <url> all --ar.');
+      // (EV review of fleet password, finding 12: the pages given the password stay on the site in 2D, held from this computer)
+      const held = F.relayPw ? rows.filter((r) => r.held).map((r) => r.name) : [];
+      if (held.length) printLine('Held from this computer: ' + held.join(', ') + ' (each page stays on ' + shortUrl(rpSite) + ', in 2D; no bench helper opens its page over ' + (held.length > 1 ? 'these' : 'it') + '. A bench headset goes back with fleet open --bench <name>, or the console\'s Bench page).');
     } else printLine('No headset was set up.');
-    return code || (rows.some((r) => !r.addr) ? 3 : rows.some((r) => r.left.length || r.wifiBad || (rp && !['kept', 'already'].includes(r.rp))) ? 5 : 0);
+    return code || (rows.some((r) => !r.addr) ? 3 : rows.some((r) => r.left.length || r.wifiBad || (rp && !PW_OK.includes(r.rp))) ? 5 : 0);
   };
   const ended = () => { code = 1; return done('The input ended: stopped here (nothing more done).'); };
-  const IN = lineIn(() => { done('Stopped (Ctrl+C).'); process.exit(130); });
+  // (EV review of fleet password, finding 1: a page holding the password in its dialog emptied first)
+  const IN = lineIn(async () => { await pwLiveEnd(); done('Stopped (Ctrl+C).'); process.exit(130); });
   process.once('exit', () => IN.close());
   process.once('SIGTERM', () => { IN.close(); process.exit(143); });
   if (given) say('The password of "' + F.ssid + '" is taken from ' + given.from + ': never shown, kept only until this setup ends.');
@@ -2523,6 +2672,7 @@ async function cmdSetup() {
   // (EV, SPEC 42.11) --relay-password: the relay's password asked once for the whole setup (hidden; or FLEET_RELAY_PASSWORD) and
   // checked once from this computer before any headset, then given to each page while that headset is on the cable
   if (F.relayPw) {
+    if (RL.plain) warn(PW_PLAIN_LINE(RL));
     try { rp = await relayPwGet(() => IN, RL); if (!(await relayGate(RL, rp, (q) => IN.next(q)))) rp = null; }
     catch (e) { if (!(e instanceof Fail)) throw e; rp = null; code = 1; return done(e.message); }
   }
@@ -2624,7 +2774,7 @@ async function cmdSetup() {
     if (rp && !rpStop) {
       const x = await pwOn({ name, rec: { serial: hw }, d }, 'give', { RL, site: rpSite, pw: rp, say: step, warn: bad });
       await unforward();
-      row.rp = x.st;
+      row.rp = x.st; row.held = row.held || x.held;
       if (x.stop) rpStop = name;
       if (x.code) row.notes.push('Relay password: ' + (PW_WORDS[x.st] || x.st) + '.');
     } else if (rp) { row.rp = 'stopped'; row.notes.push('Relay password not given (stopped after ' + rpStop + '\'s refusal).'); }
@@ -2641,10 +2791,11 @@ async function cmdSetup() {
     if (F.siteGiven && row.addr) {
       const it = { name, rec: fleetCfg()[name], d: { serial: row.addr } };
       const o = await openOn(it, { url: F.site, site: F.site, ar: false });
+      row.held = row.held || !!o.held;
       if (o.code) row.notes.push('The site did not open: ' + o.why);
       await unforward();
     }
-    say('By hand on ' + name + ', once: Quest Browser\'s WebXR flag, the question on its first AR, Space Setup in this room, Take all stories' + (row.rp === 'kept' || row.rp === 'already' ? '' : ', the relay\'s password if any (or fleet password ' + name + ')') + ' (docs/event-runbook.md, section 1). Write ' + name + ' on tape on its strap.');
+    say('By hand on ' + name + ', once: Quest Browser\'s WebXR flag, the question on its first AR, Space Setup in this room, Take all stories' + (PW_OK.includes(row.rp) ? '' : ', the relay\'s password if any (or fleet password ' + name + ')') + ' (docs/event-runbook.md, section 1). Write ' + name + ' on tape on its strap.');
     if (F.name) break;
     say('Unplug ' + name + ' and plug in the next, or press Enter to finish.');
   }
@@ -2728,7 +2879,8 @@ export async function main(argv) {
   // (FLEET_RELAY_PASSWORD, taken out of the environment as this file loaded: let go at once by every command but the two that use
   // it; the console never takes it, its Relay password is typed in its own dialog)
   if (F.sub !== 'password' && F.sub !== 'setup') ENV_PW.v = null;
-  const quit = async () => { holdsInFlightBack(); await endScopes(); process.exit(130); };
+  // (EV review of fleet password, finding 1: a page holding the password in its Shared dialog emptied before the forwards end)
+  const quit = async () => { holdsInFlightBack(); await pwLiveEnd(); await endScopes(); process.exit(130); };
   if (F.sub !== 'watch') process.on('SIGINT', quit);
   try {
     const f = ({ add: cmdAdd, pair: cmdPair, forget: cmdForget, mark: cmdMark, list: cmdList, preflight: cmdPreflight, shot: cmdShot, lu: cmdLu, realign: cmdRealign, reopen: cmdReopen, watch: cmdWatch,

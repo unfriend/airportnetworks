@@ -79,8 +79,9 @@
     <p id="askText"></p>
     <p id="askMark" class="mark" hidden></p>
     <label id="askNameL" hidden>Name <input id="askName" type="text" maxlength="40" spellcheck="false" autocomplete="off"></label>
-    <!-- (EV, SPEC 42.11: Relay password's field; emptied as the dialog closes, whatever the answer; never kept by this page) -->
-    <label id="askPwL" hidden>The relay's password <input id="askPw" type="password" maxlength="512" spellcheck="false" autocomplete="off"></label>
+    <!-- (EV, SPEC 42.11: Relay password's field, made as the dialog opens and taken out of the page as it closes, whatever the answer:
+         never kept by this page; EV review: autocomplete new-password, which browsers neither fill nor offer to save as a login) -->
+    <label id="askPwL" hidden>The relay's password </label>
     <div class="row">
       <button type="button" class="btn main" id="askYes"></button>
       <button type="button" class="btn" id="askNo">Cancel</button>

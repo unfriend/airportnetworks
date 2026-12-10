@@ -26,7 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
   holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean, proxLine,
-  MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr, relayFor, relayPing, pwOn, pwCable, PW_WORDS, secretAdd, secretDrop, scrub as fscrub } from './fleet.mjs';
+  MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr, relayFor, relayPing, pwOn, pwCable, PW_WORDS, PW_OK, PW_PLAIN_LINE, relayPwWhy, pwLiveEnd, secretAdd, secretDrop, scrub as fscrub } from './fleet.mjs';
 import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
@@ -338,9 +338,10 @@ async function pwRun(e, names, RL, site, job) {
   secretAdd(job.pw);
   const left = new Set(names);
   try {
+    if (RL.plain) line('Relay password: ' + PW_PLAIN_LINE(RL));
     const c = await relayPing(RL, job.pw);
-    if (c.st === 'wrong' || c.st === 'limit' || c.st === 'odd') {
-      line('Relay password: ' + (c.st === 'wrong' ? 'the relay at ' + RL.host + ' says this is not its password (checked from this computer; it is case-sensitive)' : c.st === 'limit' ? 'the relay at ' + RL.host + ' ' + c.why + '; wait a minute' : RL.base + ' ' + c.why) + ': no headset was touched.');
+    if (c.st === 'wrong' || c.st === 'limit' || c.st === 'odd' || c.st === 'badchars') {
+      line('Relay password: ' + (c.st === 'wrong' ? 'the relay at ' + RL.host + ' says this is not its password (checked from this computer; it is case-sensitive)' : c.st === 'limit' ? 'the relay at ' + RL.host + ' ' + c.why + '; wait a minute' : c.st === 'badchars' ? 'the password ' + c.why : RL.base + ' ' + c.why) + ': no headset was touched.');
       for (const n of names) { left.delete(n); e.lines.push(n + ': relay password: not given.'); end(n, false); }
       return;
     }
@@ -363,7 +364,7 @@ async function pwRun(e, names, RL, site, job) {
         await pwCable([it], say);
         if (it.d.net) say(n + ': over Wi-Fi: adb is not encrypted, the password crosses this network in the clear.');
         const x = await pwOn(it, 'give', { RL, site, pw: job.pw, fw, say: (m) => say(fscrub(n + ': ' + m)), warn: (m) => warn(fscrub(n + ': ' + m)) });
-        ok = x.st === 'kept' || x.st === 'already';
+        ok = PW_OK.includes(x.st);
         e.lines.push(fscrub(n + ': relay password: ' + (PW_WORDS[x.st] || x.st) + (x.st === 'kept' ? ', the page uses ' + RL.host + ' now' : '') + (ok ? '.' : ': ' + ended(x.why || 'not given'))));
         if (x.stop) stop = n;
       } catch (x) { e.lines.push(n + ': relay password: not given: ' + ended(fscrub(x.message))); }
@@ -397,7 +398,10 @@ export function actStart(b, by) {
     // site opened at its own path)
     if (b.what === 'password') {
       if (!job.pw) throw new Fail("Type the relay's password: nothing was given.");
-      if (job.pw.length > 512 || /[\x00-\x1f\x7f]/.test(job.pw)) throw new Fail('The password holds a control character or is too long: nothing was given.');
+      // (EV review of fleet password, findings 2 and 4: under 4 characters, or a character above U+00FF, refused as fleet password
+      // refuses it; the words never name it)
+      const why = relayPwWhy(job.pw);
+      if (why) throw new Fail(why + ': nothing was given.');
       if (typeof b.url !== 'string') throw new Fail('Choose the site in Open first.');
       checkUrl(b.url);
       const u = new URL(b.url);
@@ -540,6 +544,7 @@ export async function runConsole() {
     stopped = true;
     say('Stopping: the reading ends, each DevTools connection and forward closed, the lock removed (mirror windows stay open).');
     holdsInFlightBack(say);   // (EV look, hold-lock hold-12: an open stopped before its page opened leaves no hold)
+    await pwLiveEnd(say);   // (EV review of fleet password, finding 1: a page holding the password in its Shared dialog emptied first)
     for (const h of H.values()) { closeCdp(h); await h.fw.end().catch(() => {}); }
     srv.close();
     process.exit(130);

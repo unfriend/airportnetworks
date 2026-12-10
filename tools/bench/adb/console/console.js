@@ -47,23 +47,35 @@
 
   // ---------- the dialog ----------
   let answer = null;
-  // (pw: the relay's password field shown, its answer { pw } or false; the field emptied as the dialog closes, whatever the answer)
+  // (pw: the relay's password field shown, its answer { pw } or false. EV review of fleet password: the field made here as the
+  // dialog opens and taken out of the page as it closes, whatever the answer, with no name field beside it and autocomplete
+  // new-password (plus the password managers' own ignore marks), so a browser neither fills it nor offers to save it; whether
+  // every browser keeps to that is the browser's: untested on the owner's laptop)
+  const pwGone = () => { const f = $('askPw'); if (f) { f.value = ''; f.remove(); } };
   function ask(title, text, mark, yes, { name = null, pw = false } = {}) {
     $('askTitle').textContent = title; $('askText').textContent = text;
     $('askMark').textContent = mark || ''; $('askMark').hidden = !mark;
-    $('askNameL').hidden = name == null; $('askName').value = name || '';
-    $('askPwL').hidden = !pw; $('askPw').value = '';
+    $('askNameL').hidden = name == null || pw; $('askName').value = pw ? '' : name || '';
+    pwGone();
+    if (pw) {
+      const f = document.createElement('input');
+      f.id = 'askPw'; f.type = 'password'; f.maxLength = 512; f.spellcheck = false; f.autocomplete = 'new-password';
+      f.setAttribute('autocapitalize', 'off'); f.setAttribute('data-lpignore', 'true'); f.setAttribute('data-1p-ignore', ''); f.setAttribute('data-bwignore', '');
+      f.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('askYes').click(); } });
+      $('askPwL').append(f);
+    }
+    $('askPwL').hidden = !pw;
     $('askYes').textContent = yes;
     $('ask').hidden = false;
     (pw ? $('askPw') : name != null ? $('askName') : $('askNo')).focus();
     return new Promise((res) => { answer = res; });
   }
-  const close = (v) => { $('askPw').value = ''; $('askPwL').hidden = true; $('ask').hidden = true; const a = answer; answer = null; if (a) a(v); };
+  const close = (v) => { pwGone(); $('askPwL').hidden = true; $('ask').hidden = true; const a = answer; answer = null; if (a) a(v); };
   $('askYes').addEventListener('click', () => {
-    if (!$('askPwL').hidden) { const v = $('askPw').value; if (!v.trim()) { $('askPw').focus(); return; } close({ pw: v }); return; }
+    const f = $('askPw');
+    if (f && !$('askPwL').hidden) { const v = f.value; if (!v.trim()) { f.focus(); return; } close({ pw: v }); return; }
     close($('askNameL').hidden ? true : $('askName').value.trim());
   });
-  $('askPw').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('askYes').click(); } });
   $('askNo').addEventListener('click', () => close(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ask').hidden) close(false); });
 
@@ -125,7 +137,7 @@
       bench: ['Back to the bench: ' + list + '?', 'Open the bench page on ' + list + ' and end the hold from this computer (the bench helper takes ' + them + ' back)? Whoever wears ' + them + ' loses what they see.'],
       password: ['Give the relay\'s password to ' + list + '?', 'Type the password of ' + (S && S.pwRelay ? 'the relay ' + S.pwRelay + ' (the console\'s --relay)' : 'the relay that ' + b.url + ' uses (the event site\'s own relay, or the site itself)') +
         '. It is checked once from this computer first (a wrong one touches no headset), then given to ' + (many ? 'each page in turn' : 'its page') + ' in its Shared dialog: ' + (many ? 'each goes' : 'it goes') + ' to ' + b.url +
-        ' in 2D (what ' + (many ? 'they show' : 'it shows') + ' now, AR or a room, is left), held from this computer. ' + (many ? 'A refusal on one stops the rest. ' : '') +
+        ' in 2D (a headset in AR or in a room is taken out of it), held from this computer. A password ' + (many ? 'a page keeps' : 'it keeps') + ' already is checked on the relay by the page first, and replaced only when the relay refuses it. ' + (many ? 'A refusal on one stops the rest. ' : '') +
         'Over Wi-Fi adb is not encrypted: the password crosses this network in the clear (on the cable is safer: fleet setup --relay-password). This page, the console and its log keep nothing of it.'],
     }[what];
     const own = names.filter((n) => (rowOf(n) || {}).owner);
