@@ -2710,7 +2710,7 @@ function buildStory() {
       <ul class="steps">${step(3, 0, CYAN, 'Scenes', 'balls, molecules far, middle and near, labels, meshes, lines, points and picture points')}
         ${step(4, 0, AMBER, 'Ladders', 'from a few to as many as a headset might draw')}
         ${step(5, 0, MAGENTA, 'Ways', 'each kind drawn the ways the stories could draw it')}
-        ${step(6, 0, GREEN, 'Hidden balls', 'press Explore, pick the scene Hidden balls, switch the cuts and give each your verdict')}</ul>
+        ${step(6, 0, GREEN, 'Hidden balls', 'press Explore: it opens on the scene Hidden balls; switch the cuts and give each your verdict')}</ul>
       <p data-at="2.5"><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>`,
   };
 
@@ -2775,7 +2775,9 @@ const readyCtl = k => READY[k] || (READY[k] = { key: 'ready', label: 'Ready', de
 } });
 const ctlsOf = k => [SCENE_CTL].concat(GL.sets[k].controls || [], readyCtl(k));
 //#use ctlShown~2
-const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'off' };
+// (explore mode opens on the hidden balls, the scene the owner judges in, so its card leads straight there: 10 December
+// 2026, the owner could not find it; every bench plan picks its scene by a ctl step after each open, so none relies on this)
+const X = { tab: 'scenes', scene: 'hidden', ctl: {}, t0: 0, turn: 'off' };
 //#use XS
 // every param but the fades jumps to its new value: a count or a way is never eased through the ones between
 const STEP = { has: n => !n.endsWith('_a') };
@@ -3036,7 +3038,7 @@ const APP = {
   mode: 'story', t: 0, playing: true,
   seek(t) { this.t = clamp(t, 0, T_END - 0.01); if (this.mode !== 'story') this.enterStory(this.t); },
   togglePlay() { if (this.mode !== 'story') return; if (this.t >= T_END - 0.05) this.t = 0; this.playing = !this.playing; },
-  // explore mode opens the scene last shown (the balls at first) at its default view, its controls as last picked
+  // explore mode opens the scene last shown (the hidden balls at first) at its default view, its controls as last picked
   enterExplore() {
     if (this.mode === 'explore') return;
     this.mode = 'explore';

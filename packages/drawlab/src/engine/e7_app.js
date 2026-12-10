@@ -8,7 +8,7 @@ const APP = {
   mode: 'story', t: 0, playing: true,
   seek(t) { this.t = clamp(t, 0, T_END - 0.01); if (this.mode !== 'story') this.enterStory(this.t); },
   togglePlay() { if (this.mode !== 'story') return; if (this.t >= T_END - 0.05) this.t = 0; this.playing = !this.playing; },
-  // explore mode opens the scene last shown (the balls at first) at its default view, its controls as last picked
+  // explore mode opens the scene last shown (the hidden balls at first) at its default view, its controls as last picked
   enterExplore() {
     if (this.mode === 'explore') return;
     this.mode = 'explore';

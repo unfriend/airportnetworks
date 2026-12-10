@@ -34,7 +34,7 @@ function buildStory() {
       <ul class="steps">${step(3, 0, CYAN, 'Scenes', 'balls, molecules far, middle and near, labels, meshes, lines, points and picture points')}
         ${step(4, 0, AMBER, 'Ladders', 'from a few to as many as a headset might draw')}
         ${step(5, 0, MAGENTA, 'Ways', 'each kind drawn the ways the stories could draw it')}
-        ${step(6, 0, GREEN, 'Hidden balls', 'press Explore, pick the scene Hidden balls, switch the cuts and give each your verdict')}</ul>
+        ${step(6, 0, GREEN, 'Hidden balls', 'press Explore: it opens on the scene Hidden balls; switch the cuts and give each your verdict')}</ul>
       <p data-at="2.5"><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>`,
   };
 

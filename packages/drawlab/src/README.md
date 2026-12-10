@@ -291,8 +291,10 @@ stress the brief names, not a fault.
 The cuts `tools/engine/hidden.mjs` counted headless (an id picture of each crowd's balls), drawn live for the owner to judge
 in a headset, with what each costs on the device beside it, and a way to send the choice back.
 
-**Opening it.** Its card on the Experiments set (*Draw lab: hidden balls*, since 10 December 2026) or `#drawlab`, *Explore*,
-then the scene *Hidden balls*; on a page
+**Opening it.** Its card on the Experiments set (*Draw lab: hidden balls*, since 10 December 2026) or `#drawlab`: after the
+8 s title (or at *Explore*) explore mode opens on the scene *Hidden balls*, the lab's first scene since 10 December 2026
+(`X.scene` in `engine/e4_explore.js`; every bench plan picks its scene by a `ctl` step after each open, so none relied on
+the balls coming first; `#drawlab&explore&scene=<scene>` opens any other); on a page
 straight to a look: `#drawlab&explore&scene=hidden&crowd=c100k&cut=c&view=10x&now` (any control by its key or its name).
 In a headset the same panel holds every control. The scene needs WebGL 2 (it says so where there is none).
 

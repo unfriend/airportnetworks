@@ -752,7 +752,7 @@
       "title": "Draw lab: hidden balls",
       "kick": "For you to judge",
       "col": "#8fc7ff",
-      "desc": "Press Explore, then pick the scene Hidden balls: switch between the cuts on a crowd of balls, judge whether any of them shows, and give each cut your verdict.",
+      "desc": "Opens on the scene Hidden balls after a short title (or press Explore): switch between the cuts on a crowd of balls, judge whether any of them shows, and give each cut your verdict.",
       "len": "Story 0:08 · then Hidden balls",
       "aria": "Interactive 3D test: hidden balls with the cuts that leave them out, to judge; and balls, molecules, labels, meshes, lines, points and picture points drawn at rising counts",
       "thing": "test bench",
@@ -761,12 +761,12 @@
       "list": "experiments",
       "needs": 321,
       "engine": 1,
-      "fp": "ffe561bd2e63bd5c",
-      "bytes": 2254785,
+      "fp": "2ba0104434ada7dc",
+      "bytes": 2255065,
       "files": {
         "data/page.ktx2": "d4d39cd7b1b76871",
-        "main.js": "fca6d04104f72b97",
-        "story.json": "2b29512d71837893"
+        "main.js": "19f6bbda741616f5",
+        "story.json": "e7d117ef4e1e9d43"
       }
     },
     {

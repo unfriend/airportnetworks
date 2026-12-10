@@ -23,12 +23,12 @@
 - 1544: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1598: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1625: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1698: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.3 KB)
-- 1746: The starters' examples (`packages/starter-*`, on the Experiments set) (3.5 KB)
-- 1779: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1832: A free head (v280 to v282) (3.8 KB)
-- 1869: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
-- 2120: From CLAUDE.md (6.4 KB)
+- 1698: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.8 KB)
+- 1750: The starters' examples (`packages/starter-*`, on the Experiments set) (3.8 KB)
+- 1785: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1838: A free head (v280 to v282) (3.8 KB)
+- 1875: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
+- 2126: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1698,8 +1698,9 @@ builds and the tests are its `README.md`.
 ## Draw lab (`packages/drawlab/`, a test bench on the Experiments set)
 
 *Draw lab: hidden balls* (since 10 December 2026 on the Experiments set, no `order`, kick *For you to judge*: the owner
-could not find it in the headset; its card and its title panel say what to do there: press Explore, pick the scene *Hidden
-balls*, switch the cuts and give each a verdict, plan row HB. Before, `list: "hidden"`, opened only by `#drawlab`,
+could not find it in the headset; its explore mode opens on the scene *Hidden balls* after the 8 s title, or at *Explore*
+(`X.scene`, the balls before; every bench plan picks its scene by a `ctl` step after each open), and its card and title
+panel say so: switch the cuts and give each a verdict, plan row HB. Before, `list: "hidden"`, opened only by `#drawlab`,
 `HOST.go('drawlab')`, the Stories screen in developer mode or the bench, which all still open it by its key; `needs` 321;
 step 4 of `docs/plan-2026-12-06.md`, slice P1-2, 6 December 2026):
 one scene for each kind of drawing, each with a ladder of counts, measured on the headset by the plan
@@ -1738,7 +1739,10 @@ bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`
   null guard in `index.html`, is still for a release to choose before another package is hidden.
 - What its listing brings: the service worker takes its `main.js` at install and *Take all stories* its 2.0 MB picture page
   too (hidden packages it left out); the performance run's run-through (`HOST.stories()`) and `bench.mjs whole all` now
-  play it. It has no `order`, as hello, cellstress and crowds, so its card stands after the ordered Experiments, by key.
+  play it, and the six starters' examples (seven stories more), its explore stretch the hidden balls' first crowd (100,000,
+  cut *Before*). Leaving drawlab out of the run as `hello` is (`perfrun.js`, `k !== 'hello'`) is a shell change (`MODS_FP`,
+  a new `VERSION`), left for the owner to choose; `bench/plans/after.json` and `dev.json` name their stories by key and
+  are unchanged. It has no `order`, as hello, cellstress and crowds, so its card stands after the ordered Experiments, by key.
   With one it would be one of the app's own (`app: true`), whose smoke block (by its key) asks what a narrated story has:
   tried on 10 December 2026 with `order` 210, the block `drawlab` failed *slideshow* (`AUD.pos()` of a null `AUD`: no
   recording) and *sound effects* (no cues), its six other steps passing.
@@ -1766,7 +1770,9 @@ for `audio/narration.mp3` is expected; `node tools/voice/narrate.mjs <key>` woul
 
 - Checks: `node tools/packages/check.mjs packages/<key> --load` (no warning on 10 December 2026) and
   `node packages/<key>/src/test-data.mjs` (`tools/test-own.mjs` runs them); the smoke block *packages order* checks their cards on the
-  Experiments set. No `order`, as hello, cellstress and crowds (their cards after the ordered Experiments, by key): with one
+  Experiments set; no smoke block opens, plays or explores them (only `check.mjs --load` does). A page's picture right at a
+  chapter's start shows its panel empty, or its heading faint, until the chapter's lines come (0.6 s and more in, by the
+  timeline): not a fault (10 December 2026, seen at the chapter starts of net, body, zoom and data). No `order`, as hello, cellstress and crowds (their cards after the ordered Experiments, by key): with one
   each would be one of the app's own, and its smoke block by its key failed on 10 December 2026 only at *slideshow*
   (`AUD.pos()` of a null `AUD`: no recording; its seven other steps passed). Give one an `order` once it has a voice, or
   guard that line of `tools/smoke.mjs` first. `tools/engine/all.mjs` rebuilds them after a shared part's change, as any story.

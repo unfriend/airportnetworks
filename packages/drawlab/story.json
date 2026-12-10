@@ -5,7 +5,7 @@
   "title": "Draw lab: hidden balls",
   "kick": "For you to judge",
   "col": "#8fc7ff",
-  "desc": "Press Explore, then pick the scene Hidden balls: switch between the cuts on a crowd of balls, judge whether any of them shows, and give each cut your verdict.",
+  "desc": "Opens on the scene Hidden balls after a short title (or press Explore): switch between the cuts on a crowd of balls, judge whether any of them shows, and give each cut your verdict.",
   "len": "Story 0:08 · then Hidden balls",
   "aria": "Interactive 3D test: hidden balls with the cuts that leave them out, to judge; and balls, molecules, labels, meshes, lines, points and picture points drawn at rising counts",
   "thing": "test bench",

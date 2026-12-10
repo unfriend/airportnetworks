@@ -1,7 +1,7 @@
 # Draw lab (a story package)
 
 A test bench, not a story (on the Experiments set since 10 December 2026 as *Draw lab: hidden balls*, kick *For you to
-judge*, its card saying: press Explore, pick the scene Hidden balls; hidden before, and still opened by its address
+judge*, its explore mode opening on the scene Hidden balls after the 8 s title; hidden before, and still opened by its address
 `#drawlab` and by the headset bench): one scene for each kind of drawing the stories do, each with a ladder of counts
 and the ways it can be drawn, and what each rung draws (draws, triangles, points, bytes) computed from its own geometry.
 It answers "what does each kind of drawing cost a headset, and from what count on?", for the shared drawing parts and

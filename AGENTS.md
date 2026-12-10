@@ -43,7 +43,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 | `crowds` | Protein crowds | built | Experiments; reads ppicell's `structs.js`, `balls.js`, `crowd.js` |
 | `zoom` | One thread | built | Experiments; one zoom from the Earth to a gene; pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js`, ppicell's cell and data |
 | `dive` | All the way in | built | Experiments; one unbroken zoom from the Earth to the double helix, a scale always on screen; pastes lbi's `web.js`, micro's `organs.js`, zoom's `nucleus.js` |
-| `drawlab` | Draw lab: hidden balls | built | Experiments since 10 December 2026 (was hidden; its card: Explore, the scene Hidden balls, plan row HB; `#drawlab` and the bench as before): one scene per kind of drawing with count ladders; reads ppicell's `structs.js`, `balls.js`, `crowd.js` and its models; plans `bench/plans/drawlab.json`, `hidden.json` (`src/plan.mjs`) |
+| `drawlab` | Draw lab: hidden balls | built | Experiments since 10 December 2026 (was hidden; its card opens on the scene Hidden balls after an 8 s title, plan row HB; `#drawlab` and the bench as before): one scene per kind of drawing with count ladders; reads ppicell's `structs.js`, `balls.js`, `crowd.js` and its models; plans `bench/plans/drawlab.json`, `hidden.json` (`src/plan.mjs`) |
 | `starter-net` | Starter: a network | built | Experiments; an example from the network starter (`tools/packages/template-net/`) |
 | `starter-cell` | Starter: a cell | built | Experiments; an example from the cell starter (`tools/packages/template-cell/`) |
 | `starter-protein` | Starter: proteins | built | Experiments; an example from the protein starter (`tools/packages/template-protein/`) |
