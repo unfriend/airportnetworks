@@ -48,6 +48,12 @@ session and every agent and workflow it starts avoid them, and every agent promp
   discussed, or whose fix is not pushed, stays new. Sub-agents still leave notes alone: the main conversation marks
   them.
 
+**The guard hook** (plan row RP, 10 December 2026): `.claude/hooks/guard.mjs` (a `PreToolUse` hook on Bash) judges each
+shell command against these lists and logs its verdict and the command's first words to the git-ignored
+`.claude/guard-log.jsonl`; it blocks nothing (`guard-mode`: `log`) until the trial shows it sees sub-agents' commands,
+then `enforce` on the owner's word. Claude Code reloads a changed `settings.json` in a running session (an older one at
+the next session's start); the hook runs on the owner's laptop too. Test: `node .claude/hooks/test-guard.mjs`.
+
 **Questions to the owner are multiple choice** (the owner, 8 December 2026: "in case you have questions offer multiple
 choice where possible and make that multiple choice a general default in the md files"). Ask with the AskUserQuestion
 tool: two to four options, the recommended one first and marked *(Recommended)*, each question standing on its own (the

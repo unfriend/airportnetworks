@@ -1,6 +1,8 @@
 node_modules
 .claude/worktrees/
 .claude/settings.local.json
+# the guard hook's log (.claude/hooks/guard.mjs, plan row RP): verdicts and first words, never committed
+.claude/guard-log*.jsonl
 packages/*/src/shots/
 packages/lbi/src/data/*.json
 packages/lbi/src/data/airports_*
