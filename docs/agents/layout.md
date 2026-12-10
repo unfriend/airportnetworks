@@ -162,7 +162,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
   SPEC 20), `test.mjs` (its test), `adb/` (the adb helper for the owner's computer; its `fleet.mjs`, L3, 8 December 2026: several headsets by name over
-  Wi-Fi, `adb.mjs fleet ...`, SPEC 36). ("The headset bench" in shell.md.)
+  Wi-Fi, `adb.mjs fleet ...`, SPEC 36; EV, 10 December 2026: the event's `fleet open`, `setup`, `ready`, `console`, `mirror`,
+  SPEC 42, the console's server `console.mjs` and its page `console/`, the stand-in scrcpy `shim/scrcpy.mjs`). ("The
+  headset bench" in shell.md.)
   v250 (the shorter loop, SPEC 21 to 31): `relay/overlay.mjs` (the overlay: a package's uncommitted files in the relay's
   memory, `--bench-overlay`); `tools/bench/cmd/` (the tool's commands split off: `lib`, `ab`, `budget`, `replay`,
   `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/test-overview.mjs` (networks-v361: the headset overview's page against a local relay with pretend pages and helpers, headless, SPEC 41.6); `tools/bench/hover-read.mjs` (v291: reads the `hover-ab` job and gives its verdict by the slice's rule, SPEC 23.3); `tools/bench/camera/` (9 December 2026: the bench scripts of the headset camera check, headset runs part 58, with a `README.md`); `tools/bench/budgets/` (the

@@ -445,7 +445,7 @@ stands. Details: [tools/studio/README.md](../tools/studio/README.md) (the format
 
 | Symptom | Try, in this order |
 | --- | --- |
-| Headsets not lined up | **Check at A** (**Room setup**, *Check*) says how far one headset is from the spots, **Touch the spot** (**Check here**) how far two are apart. **Calibrate** on the two spots and check again; or the guide's last page: **Re-align** on the headset that is off, then check again; look at the orange crosses (menu open; from the PC, every headset's at once: `fleet shot`, "adb at the event" below). *Not in the others' shared space* or *Shared space not usable*: calibrate on the spots, or press **Fresh shared space** twice (every page moves to `/s/1/` and the like, headsets leave AR; start one, wait for *Room ready*, then the others; rooms and calibrations stay). Last resort: relay/README.md, "Starting the shared space afresh". |
+| Headsets not lined up | **Check at A** (**Room setup**, *Check*) says how far one headset is from the spots, **Touch the spot** (**Check here**) how far two are apart. **Calibrate** on the two spots and check again; or the guide's last page: **Re-align** on the headset that is off, then check again; look at the orange crosses (menu open; from the PC, every headset's at once: `fleet shot`, "The headsets from the laptop" below). *Not in the others' shared space* or *Shared space not usable*: calibrate on the spots, or press **Fresh shared space** twice (every page moves to `/s/1/` and the like, headsets leave AR; start one, wait for *Room ready*, then the others; rooms and calibrations stay). Last resort: relay/README.md, "Starting the shared space afresh". |
 | *Quest Browser ... here, ... on ...* | Versions differ: update both; meanwhile calibrate on the spots. |
 | *No shared space (check the WebXR flag ...)*, *No room scan here*, *Shared space switched off here* | Section 1's settings and Space Setup; **Shared space: off** switches it on. Or calibrate on the spots. |
 | A headset's row amber, or not checked | Laptop in developer mode, *Setting up a room*: **Ask to check** on its row (or **Ask the unchecked**, which skips a headset not lined up yet or that said *Later* in the last 5 minutes). *asked: checked by eye*: done. *its crosses off the spots*: **Re-align** on its row (the wearer presses **Re-align**), then its check by eye; still off: walk over and **Calibrate** on the spots. *later*, *could not ask* or no answer in 60 s: walk over. |
@@ -463,24 +463,91 @@ stands. Details: [tools/studio/README.md](../tools/studio/README.md) (the format
 | The relay restarted | With `--keep <file>` the rooms stay (relay/README.md, "Rooms across updates"). Without it rooms come back by themselves from any device that was in them. After a deploy that changed the app, press **Update the room** in each room in use. Calibrations stay if the laptop's address did not change; a new address means a new certificate and calibrating again. |
 | No page, or no **Enter VR** / **Enter AR** | `/api/ping` from the headset; the `https://` address on the Wi-Fi; devices kept apart by the network; the firewall. |
 
-### adb at the event: every headset at a glance (optional)
+### The headsets from the laptop (adb)
 
-Not needed to run a room, and **not yet tried on a real headset**: a way to look at every headset from the event PC
-without walking over (tools/bench/adb/README.md, "Several headsets over Wi-Fi"). Needs Android's `adb` and Node 22 on the
-PC, each headset's developer mode, and each headset named once at home (`node tools/bench/adb/adb.mjs fleet add q3a` on
-the cable, or `fleet pair`). The PC and the headsets on the same Wi-Fi; at the event add `--site
-https://stories.lbi-netmed.com/` (or the laptop relay's address) to each command below.
+Not needed to run a room, and **not yet tried on a real headset** (written and tested against stand-ins on 10 December
+2026; the five-minute check, [event-fleet-check.md](event-fleet-check.md), tries it on the bench headsets first). From the
+laptop in the room: every headset in one live table, an address (this app, or wwiznet) opened in AR on all of them or on
+one, new headsets added on the cable, the morning check, one headset's view in a window. The full list:
+tools/bench/adb/README.md, "At an event"; the design: tools/bench/SPEC.md, part 42.
 
-| Command | What you get |
+**What the laptop needs:** Android's `adb` (platform-tools) and Node 22; scrcpy 4.0 or newer only for mirroring (`brew
+install scrcpy`, `winget install --exact Genymobile.scrcpy`); this repository. Each headset's developer mode on. The laptop and
+the headsets on the same Wi-Fi, one that lets devices reach each other (a guest network often keeps them apart). Ask the
+venue (or your own router) for a **fixed address (a DHCP reservation) for each headset**: a headset added over the cable
+answers only at its address, and nothing announces a new one (only the cable finds it again). A powered USB hub and two
+data cables help on the day. Below, `fleet` is short for `node tools/bench/adb/adb.mjs fleet`; at the event every command
+takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address).
+
+**1. The live table first (keep it open all day).**
+
+1. In a terminal: `fleet console --site https://stories.lbi-netmed.com/` (add `--preset wwiznet=<its address>` once you
+   know it; it is kept for next time).
+2. It prints one line, *Console: http://127.0.0.1:...*. Open that address in a browser **on this laptop** (it works on this
+   computer only; whoever has the address can act on every headset: do not share it). The page keeps a cookie and drops the
+   long part of the address.
+3. A row a headset: battery (amber under 40 %, red under 20 %), awake, the page it shows and its title, **AR** or not
+   (`?`: a session started before the console looked; it is right from the next page on), room, heat, *held*, when it was
+   last read (grey after 30 s). Tick rows to act on several, or use a row's own buttons. **Every action asks first.**
+4. Leave it running. Ctrl+C in its terminal stops it; one console per laptop.
+
+**2. The morning (about 5 minutes).**
+
+1. Headsets on, charged, on the venue's Wi-Fi.
+2. `fleet ready --ssid <venue network>`: one row a headset, each cell green, amber or red, a line for each with what to do,
+   then *Ready: ...*. Fix what is red; `--fix` sets the settings it may (Do Not Disturb off, the screen timeout, battery
+   saver, the camera permission, the proximity override); the volume only by hand (about a third).
+3. A headset *not reached*: it restarted (its wireless adb goes off with every restart): plug it in and run `fleet setup`
+   (Enter keeps its name; next part).
+4. If the bench helpers run on this laptop (`fleet watch`): after any update of this repository, stop them (Ctrl+C) and
+   start them again, or they may open their bench page over yours. `fleet open` warns when it sees an old one. At the event
+   itself you do not need `fleet watch` at all.
+
+**3. A new headset (or one that restarted), about 20 s each.**
+
+1. `fleet setup --ssid <venue network> --site https://stories.lbi-netmed.com/`
+2. Plug a headset in with a data cable. On a new headset, put it on and allow USB debugging (tick *Always allow*).
+3. It suggests a name (`q3c`, `q2d` ...): Enter takes it, or type another. A headset it knows keeps its name.
+4. The first time it asks for the venue Wi-Fi's password (not shown, kept only until setup ends). It joins the network from
+   adb where the headset allows it; where not (an older Quest, or a network with a sign-in page or a company login), it
+   opens the headset's Wi-Fi settings: join there by hand and press Enter.
+5. It sets the day's settings, switches adb to Wi-Fi, opens the site, and says what is left by hand once per headset (the
+   WebXR flag, the first AR question, Space Setup, Take all stories). Write the name on tape on the strap.
+6. Unplug, plug in the next. Enter alone ends it with a table (any row *NOT over Wi-Fi*: the laptop is on another network).
+
+**4. Switching what the headsets show.**
+
+- **In the console:** choose a preset (*This app: event site*, *wwiznet* ...) or *Type an address*, tick **in AR**, then
+  **Open** on a row (one headset) or tick rows and press the bar's **Open**. It asks, opens the address in the tab the
+  headset shows, waits for the page and presses its AR button with a real press: this app's *Enter AR*; on another site a
+  button saying *Enter AR*, *Start AR*, *View in AR*, *AR*, *mixed reality* or *passthrough* (never a link, never *Learn about
+  AR*). If wwiznet's button says something else, type its words in **Press (button text)**.
+- **Enter AR** presses the AR button on the page a headset already shows (someone opened it by hand, or AR was left).
+- **Reload** reloads the page; **Reopen** closes Quest Browser and opens the page again in AR (10 to 30 s; for a stuck
+  browser); **Screenshot** shows what it sees under the table (it may show the room and people; **Clear** removes it, and it
+  is gone when the console stops); **Mirror** opens a window with that headset's view (it costs the headset some frame time
+  and shows what the wearer sees: keep the window to the team, close it when done).
+- **From a terminal instead:** `fleet open <address> all --ar` (it asks first; `--yes` in a script), `fleet open <address>
+  q3a --ar` for one, `--press 'Mixed reality view'` to name the button. Several go one after another, 2 s apart.
+- Opened from the laptop, a headset is **held**: the bench helpers leave it alone. **Bench** (or `fleet open --bench
+  <name>`) gives it back to the bench after the event. While held, the headset overview says *switched off from the
+  overview*: do not press its **Bench mode on** while wwiznet or the app is on show.
+- The first AR on a site asks the wearer once (*Allow ... to use AR?*): walk round each headset the day before on both sites
+  so nobody meets that question on the day.
+
+**5. A stuck headset.**
+
+| Symptom | Try |
 | --- | --- |
-| `node tools/bench/adb/adb.mjs fleet list` | every headset: reached or not (and why), battery, awake, room, lined up |
-| `node tools/bench/adb/adb.mjs fleet shot` | a picture of every headset at the same moment and a contact sheet (`index.html`, its path printed): open it and look at each headset's orange crosses (menu open on the headset) against the spots. The pictures may show the room and people: delete the folder after the event |
-| `node tools/bench/adb/adb.mjs fleet lu` | each headset's line-up as it reads it, also while its room connection is lost: lined up or not, how, checked how far, how far from another's calibration |
-| `node tools/bench/adb/adb.mjs fleet realign q2a` | **Re-align** on that headset **at once, without asking the wearer**: only for a headset nobody wears, or after telling its wearer. The laptop's **Re-align** (*Setting up a room*) asks them first. The wearer still sees it: a *Re-aligning* notice, the orange crosses, and in AR afterwards a question to check the line-up by eye |
-| `node tools/bench/adb/adb.mjs fleet reopen q2a '<room link>'` | Quest Browser closed and opened at the room link, **Enter AR** pressed: for a headset stuck outside the room. Its wearer loses AR for 10 to 30 s |
+| Row grey, *NOT REACHED* | Asleep or off the Wi-Fi: put it on. Restarted: cable, `fleet setup`, Enter. |
+| *AR* stays *none* after Open | The page's AR button was not found or the wearer has a question open: **Screenshot**, then **Enter AR** (or **Press** with the button's words). A site that offers only VR says *in VR, not AR*. |
+| *in AR, but hidden* | The headset thinks nobody wears it: `fleet prox on <name>` (it then never sleeps unworn; `fleet prox off` at the end of the day). |
+| The page did not load | *a certificate this headset has not accepted yet*: put it on once, Advanced, Proceed. Else the address or the Wi-Fi. |
+| Something odd on one headset | **Mirror** it, or **Screenshot**; **Reopen** as a last step. |
 
-A headset that cannot be reached is one line saying why (off the Wi-Fi, asleep, or restarted: after a restart its wireless
-adb is off until it is plugged in once, or its Wireless debugging is turned on again).
+`fleet list`, `fleet shot`, `fleet lu` and `fleet realign <name>` still work as before: a table, a contact sheet of every
+headset's view (`index.html`; the pictures may show the room: delete the folder after the event), each line-up, and
+**Re-align at once, without asking the wearer** (only for a headset nobody wears, or after telling its wearer).
 
 ## 6. After the event
 
