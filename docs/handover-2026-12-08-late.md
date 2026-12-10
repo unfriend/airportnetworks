@@ -815,3 +815,9 @@ where it knows it (its own, the page's, else the relay's list) and still refuses
 once. The fix round fixed it: the hold is kept in the helper's `adb.json` (by `--name`, else the serial) and read at start.
 Checks: adb/test 325 passed, relay/test 1939, test-overview 45, release and toc `--check` current. Untested on the real
 headsets until the owner restarts `fleet watch` (the helper changed again).
+
+**07:55 (10 December).** The owner restarted the adb helpers with the two small fixes ("new helper should run"); all four
+beside their pages, idle, every long run done. Started `wf_8b8219e2-c80`: q2c switched off from the overview and watched
+past the ten minutes (the helper's `held`, the card's wording once the page is dropped), then on again; on q3x, during a
+short page job, a screenshot, a preflight and an open sent from the cloud (each should be refused naming the job; the open
+refusal is new on a real headset). q3u untouched; headset runs part 62. No push to `dev` while it runs.
