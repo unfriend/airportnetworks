@@ -1021,6 +1021,8 @@ try {
     await helper(['watch', '--once', '--no-awake', '--site', site('tr')], { TMPDIR: TMPD }, 110000).done;
     ok(jobs.get(tj4.id).state === 'failed' && /the job had not reached step 2 in 60 s/.test(jobs.get(tj4.id).why) && Date.now() - s4 >= 59000, 'a job that never reaches the step: given up after 60 s, said', jobs.get(tj4.id).why);
     jobs.get(pj4.id).state = 'cancelled';
+    // (the traced page job ends here too: left running, it made the care section's preflight refuse as a measuring job, SPEC 40)
+    jobs.get(pj.id).state = 'cancelled';
   }
 
   if (want('record')) {

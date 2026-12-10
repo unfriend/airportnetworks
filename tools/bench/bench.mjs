@@ -77,8 +77,9 @@ function hsByName(s, v) {
   const names = [...new Set((s.adb || []).filter(x => x.name).map(x => x.name + (x.hs === 'adb' ? ' (no page read yet)' : ' = ' + x.hs)))].sort();
   die(`--hs ${v}: no adb helper goes by that name. ` + (names.length ? 'Named: ' + names.join(', ') + '.' : 'None is named (on the owner\'s computer: node tools/bench/adb/adb.mjs fleet watch).'), 3);
 }
-// a headset that asked within the last minute (the one named, or any)
-const listening = (s, hs) => s.headsets.filter(h => h.ago <= 60 && (!hs || h.hs === hs));
+// a headset that asked within the last minute (the one named, or any); a page switched off (its last hello, phase off: the
+// overview's Bench mode off, HO, SPEC 41.4) asks for nothing more and is not counted
+const listening = (s, hs) => s.headsets.filter(h => h.ago <= 60 && h.phase !== 'off' && (!hs || h.hs === hs));
 // the adb helper asked within the last minute (it asks every 20 s while it watches)
 const helping = (s, hs, kind) => (s.adb || []).filter(a => a.ago <= 60 && (!hs || a.hs === hs) && (!kind || (a.kind || 'quest') === kind));
 const NOHELPER = 'The adb helper is not listening: on the owner\'s computer, node tools/bench/adb/adb.mjs --watch (tools/bench/adb/README.md).';

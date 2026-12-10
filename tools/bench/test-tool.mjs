@@ -146,7 +146,7 @@ try {
     // missing from it until 8 December 2026, so a changed takes.js was overlaid over without a word)
     const set = (file, name) => { const m = new RegExp('const ' + name + ' = new Set\\(\\[([\\s\\S]*?)\\]\\)').exec(fs.readFileSync(path.join(REPO, file), 'utf8')); return new Set(m ? [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/'([^']+)'/g)].map(x => x[1]) : []); };
     const top = set('tools/bench/cmd/overlay.mjs', 'APP_TOP'), files = set('relay/server.mjs', 'APP_FILES');
-    const NOT = new Set(['three.LICENSE.txt', 'PEERJS-LICENSE.txt', 'LICENSE', 'NOTICE.md', 'README.txt', 'logbook.html', 'logbook.js', 'logbook.css', 'architecture.html']);   // (architecture.html: a public page beside the app since v334, no story's page loads it)
+    const NOT = new Set(['three.LICENSE.txt', 'PEERJS-LICENSE.txt', 'LICENSE', 'NOTICE.md', 'README.txt', 'logbook.html', 'logbook.js', 'logbook.css', 'architecture.html', 'headsets.html', 'headsets.js', 'headsets.css']);   // (architecture.html: a public page beside the app since v334, no story's page loads it; headsets.*: the headset overview's page, networks-v361, neither)
     const missing = [...files].filter(f => !top.has(f) && !NOT.has(f)), extra = [...top].filter(f => !files.has(f));
     ok(top.size > 10 && files.size > 10 && !missing.length && !extra.length, 'APP_TOP is the relay\'s APP_FILES less the licences, README.txt and the logbook\'s page (missing: ' + (missing.join(', ') || 'none') + '; not the relay\'s: ' + (extra.join(', ') || 'none') + ')');
     const G = path.join(T, 'copy-shell');
