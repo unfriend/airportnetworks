@@ -193,6 +193,7 @@ const FLAGS = [
   ['(none)', 'the main run: rooms, per story in STORIES, the rounds marked main below, then peer to peer, rooms on this network and room names; about 15 min'],
   ['--shots <dir>', 'also save pictures into <dir>'],
   ['--quick', 'only the last story of STORIES in the per-story part'],
+  ['--stories', 'only the main run\'s own part (rooms, per story in STORIES, the pretend headset, following a person in the main room), then peer to peer, nearby and room names; none of the named rounds between (main)'],
   ['--port <n>', 'run the relay on port n (default: any free port)'],
   ['--p2p', 'only the peer-to-peer part (main)'],
   ['--near', 'only rooms on this network: nearby (main)'],
@@ -262,7 +263,7 @@ if (process.argv.includes('--list') || process.argv.includes('--help')) {
 const STORIES = {
   airports: {
     // (on the template: one setter a field, the state the shared XDEF form)
-    change: "(showTab('closures'), setCloseK(20), setView('color', 'btw'))",
+    change: "(showTab('closures'), setNum('closeK', 20), setView('color', 'btw'))",
     back: "(setClosed([A('LHR')]), showTab('communities'), X.iso = 3, X.hubsBy = 'btw', setRoutes(1.1), renderAll())",
   },
   proteins: {
@@ -518,6 +519,7 @@ const PLACES_ONLY = argv.includes('--places');   // (only places, a calibration 
 const AUTOJOIN_ONLY = argv.includes('--autojoin');   // (only a room joined by itself that never arrives: autoJoinRound, a relay of its own)
 const AREAS_ONLY = argv.includes('--areas');   // (only areas, more tape crosses in one room: areasRound, a room of its own)
 const TRACKERS_ONLY = argv.includes('--trackers');   // (only the PC's Vive trackers end to end: trackersRound, a relay of its own with --trackers and --scenes, and the fake bridge)
+const STORIES_ONLY = argv.includes('--stories');   // (the main run's own part, then peer to peer, nearby and names: none of the named rounds between)
 const OUTPUT_ONLY = argv.includes('--output');   // (only the output page, MIDI and OSC, end to end: outputRound, a relay of its own with --osc-out, --osc-in, --trackers and --scenes, the fake bridge)
 const TALK_ONLY = argv.includes('--talk');   // (only Talk end to end: talkRound, a room of its own; not in the main run)
 const NET_ONLY = argv.includes('--net');   // (only the cell story's shared networks: netRound, relays of its own with --scenes and --no-nets; not in the main run)
@@ -13416,6 +13418,7 @@ try {
   // of 27 November lost the browser itself a few rounds later)
   for (const p of [A, B, C, H]) await p.context().close().catch(() => {});
   });   // (the main run's own part: one round, caught)
+  if (STORIES_ONLY) break main;
 
   // ------------------------------------- the ten-headset round (a room of its own) --
   if (shots) fs.mkdirSync(shots, { recursive: true });
