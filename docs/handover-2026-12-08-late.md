@@ -953,3 +953,10 @@ against about 1M said. Untested on a real headset: whether Quest Browser's page 
 DevTools, whether the venue's network reaches the relay, whether the laptop's browser offers to save the console's field.
 Next: the owner pulls, restarts `fleet watch`, and tries `fleet password q3x` (cable or the owner's own Wi-Fi), then
 `fleet password q3x --check` (`docs/event-fleet-check.md`, step 8); the second fix round's re-check is still the owner's.
+
+**02:10 (11 December).** The owner tried `fleet password q3x` over Wi-Fi (headset runs part 66): the laptop's check, the
+Wi-Fi question, the open in place on the event site (v331, its kept room ZLP), the page's own check of its kept word and
+`--check` all worked on the real Quest 3, and `fleet open --bench q3x` gave it back (idle in bench mode, in AR, v361). q3x
+already kept the word, so the typing into the Shared dialog did not run: still untested on a headset. Next: `fleet password
+all --check` shows which headsets keep no word; `fleet password <that one>` tries the typing without forgetting anything (or
+`fleet password q3x --replace` if every one keeps it); if the typing fails, the word goes in by hand as before.

@@ -2849,3 +2849,34 @@ bench mode with its bar over Enter AR; the event site does not.
 
 **Untested:** opening on several headsets at once (`all`, ticked rows), `fleet setup` with a headset on the cable and the
 venue Wi-Fi, a worn headset (comfort, the first-AR question while worn), the mirror's cost while worn, wwiznet itself.
+
+## 66. The relay's password from the laptop on q3x: the owner's try (plan row EV, `fleet password`)
+
+11 December 2026, 03:07 to 03:08 CET (02:07 to 02:08 UTC; the times below are the laptop's, CET), on q3x over Wi-Fi, run
+by the owner on their laptop with the tools as pushed at 42b7b2ef (`docs/event-fleet-check.md`, step 8). The lines quoted
+are the owner's terminal, verbatim.
+
+**1. `fleet password q3x`.** The word asked hidden (*not shown, held only until this command ends*); 03:07:27 *The relay at
+main.lab.lbi-netmed.com takes this password (checked once from this computer)*; the Wi-Fi warning (*adb over Wi-Fi is not
+encrypted (adb tcpip): the password crosses this network in the clear on its way to q3x ...*) and the line on what happens
+to the pages, then the question, answered `y`. 03:07:39 *q3x: opened stories.lbi-netmed.com/ in the tab it showed
+(stories.lab.lbi-netmed.com/)*; 03:07:40 *the page is up (room ZLP, networks-v331)*: the event site came up in its kept room;
+03:07:40 *keeps a password for main.lab.lbi-netmed.com already, uses that relay, and the relay takes it (the page checked it
+just now): left as it is (--replace gives it again)*. Table: *kept already, the relay takes it (left)*, uses the relay *yes*;
+the *Held from this computer: q3x ...* line.
+
+**2. `fleet password q3x --check`** (03:07:51): *keeps a password for main.lab.lbi-netmed.com, and the relay takes it (the
+page checked it just now); uses that relay: yes (read on stories.lbi-netmed.com/, nothing changed)*.
+
+**3. `fleet open --bench q3x`** (03:08:02): *opened stories.lab.lbi-netmed.com/ in the tab it showed
+(stories.lbi-netmed.com/)*, *the page is up (no room yet, networks-v361)*. At 02:08 UTC `bench.mjs status` showed q3x idle in
+bench mode, in AR, on networks-v361, its helper seen 0 s before.
+
+**What it says.** On a real Quest 3 with the event site's own release (v331), the laptop's one check of the word, the Wi-Fi
+warning and question, the open in place under the laptop hold, the page's own check of its kept word on the relay (the
+fix round's `pwVerify`, run in Quest Browser) and `--check` all work, and *Bench page* (`open --bench`) gives the headset
+back to the bench. q3x already kept the word (entered by hand earlier), so the tool left it, as meant.
+
+**Not shown yet:** the typing itself (the word set into the Shared dialog's field and Enter sent over DevTools), the one
+part only Quest Browser can show: it runs only on a headset that keeps no word, or with `--replace`. Also untested: several
+headsets in one run, the cable path, the console's Relay password, the venue's network.

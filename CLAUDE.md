@@ -106,7 +106,7 @@ posts are not in yet is said in the reply to the owner.
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
   (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-08-late.md` (23:45 on 8 December 2026, kept current since: `dev` at v361 at 03:40 on 10 December, every plan row up to S5 merged and the
-  headset overview (HO) released, AD set aside by the owner, HB waiting for the owner's look; the session's last entry, *19:50*, says what to pick up; what is in flight and how to pick it up; kept current step by step); the running order from the
+  headset overview (HO) released, AD set aside by the owner, HB waiting for the owner's look; the session's last entry, *02:10 (11 December)*, says what to pick up; what is in flight and how to pick it up; kept current step by step); the running order from the
   evening of 8 December 2026 is `docs/plan-2026-12-08.md` (the line-up check from the laptop, the studio's network
   viewer, the framework for future stories; written when `dev` was at v332; `dev` is at v352 at 09:20 on 9 December, `main` at v331 for the event on 14 December);
   `docs/handover-2026-12-08.md` (the night before's state: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the
