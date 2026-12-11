@@ -6,7 +6,7 @@
 //   node tools/bench/adb/test.mjs [--tmp <folder>] [--only <round,round>]   (PLAYWRIGHT_MODULE where Playwright is not found by name)
 // Rounds: parse, find, open, watch, relayid, zoom, wireless, phone, traces, record, systrace (SPEC 38; its raw text to the relay,
 // SPEC 40.1), care (L5, SPEC 39; the preflight step, SPEC 40.3), fleet (L3 and L5's preflight; its table to the relay, SPEC 40.2),
-// password.
+// EV's (SPEC 42: fleetopen ... relaypw; pwfile, the passwords file, SPEC 42.13), password.
 // Every real-device behaviour stays untested here.
 import http from 'node:http';
 import net from 'node:net';
@@ -22,7 +22,7 @@ import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
-import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead, mirrorCrop, mirrorShape, holdSince, ssidSame, pwWhy, findArExpr, clean, checkUrl, benchWord, isBenchAddr, benchOff } from './fleet.mjs';
+import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead, mirrorCrop, mirrorShape, holdSince, ssidSame, pwWhy, findArExpr, clean, checkUrl, benchWord, isBenchAddr, benchOff, pwFileParse } from './fleet.mjs';
 import { pageWhy } from './console.mjs';
 import { makeSystrace, makeFilled } from './shim/systrace.mjs';
 
@@ -32,7 +32,7 @@ const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
 // relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2,
-// rooms, cfglock, arfind, tty, password, relaypw)
+// rooms, cfglock, arfind, tty, password, relaypw, pwfile)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
@@ -62,7 +62,9 @@ const adbLog = () => (fs.existsSync(ADBLOG) ? fs.readFileSync(ADBLOG, 'utf8') : 
 const adbCmds = (from) => adbLog().slice(from).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l).join(' '); } catch { return ''; } });
 // (the helper's own config place: a home of the test's, so the remembered Wi-Fi address is never the real user's)
 const HOME = path.join(RUN, 'home');
-const CENV = { HOME, USERPROFILE: HOME, XDG_CONFIG_HOME: '', APPDATA: path.join(HOME, 'AppData') };
+// (EV, SPEC 42.13: FLEET_PASSWORD_FILE emptied, so a passwords file named in the shell that runs the test is never read; the
+// home folder is the run's, so ~/fleet-passwords.txt is none of the owner's)
+const CENV = { HOME, USERPROFILE: HOME, XDG_CONFIG_HOME: '', APPDATA: path.join(HOME, 'AppData'), FLEET_PASSWORD_FILE: '' };
 const CFG = configFile(CENV, process.platform, HOME);
 const NETF = path.join(RUN, 'net.json');
 const setNet = (o) => fs.writeFileSync(NETF, JSON.stringify(o));
@@ -2871,7 +2873,7 @@ try {
       n0 = adbLog().length;
       const r0 = await fleet(['setup', '--ssid', 'Venue Hall', '--name', 'q3b'], { FLEET_WIFI_PASSWORD: '' }, 20000, '').done;
       ok(!/The password of "Venue Hall" \(/.test(rE.out + rF.out) && /The password of "Venue Hall" is taken from the environment \(FLEET_WIFI_PASSWORD\): never shown/.test(rE.out) &&
-        /is taken from the file named \(--password-file; left as it is\)/.test(rF.out) && /q3a: joined "Venue Hall"/.test(rE.out) && /q3b: joined "Venue Hall"/.test(rF.out) &&
+        rF.out.includes('From ' + PWF + ": the Wi-Fi's password (read as the old file without labels: its first line).") && /q3a: joined "Venue Hall"/.test(rE.out) && /q3b: joined "Venue Hall"/.test(rF.out) &&
         r0.code === 1 && /The password given is empty \(from the environment/.test(r0.out) && adbCmds(n0).length === 0 && fs.readFileSync(PWF, 'utf8').startsWith(PW),
         'the password from FLEET_WIFI_PASSWORD or --password-file (its first line): never asked, joined; an empty one refused before adb is asked anything; the file left as it is (wifi-password pw-2)', rE.out.slice(-700) + '\n' + rF.out.slice(-700) + '\n' + r0.out);
       // (EV review of the second fix round: a password given where none is used, without --ssid or for an open network: said, never sent)
@@ -3881,6 +3883,353 @@ try {
         'THE SECRECY PROOF: three words (one with quotes, a backslash, a dollar, a space, a per cent sign and an accented letter), each in up to ' + formsOf(PW2).length + ' forms, in no stdout or stderr of ' + SPAWNED.length + ' runs, no adb command line, no adb\'s environment or argument (FLEET_RELAY_PASSWORD never inherited by adb), no address a page was given or a relay saw, no message of ' + pageLog.length + ' from the pages, no file under the run\'s folders (' + files.length + ' files), no file new in the temporary folder (' + tmpNew.length + ')',
         JSON.stringify({ out: hit(outs), adb: hit(adbLog()), seen, addrs: addrs.filter(hit).length, page: pageLog.filter(hit).length, inFiles, inTmp }));
     } finally { await X.close(); }
+  }
+
+  if (want('pwfile')) {
+    console.log("The passwords file: the venue Wi-Fi and the relay's password written once on this computer (EV, SPEC 42.13)");
+    const X = await fleetFix({ own: true }), { setFleet, fpages, readCfg } = X;
+    const hex = () => crypto.randomBytes(4).toString('hex');
+    // (the round's own words: the Wi-Fi's password (a space and a # inside), the relay's (quotes, a backslash, a dollar, a space, a
+    // per cent sign and an accented letter), an old password kept on a comment line and on the faulty files' mistyped lines, and a
+    // wrong one given in FLEET_RELAY_PASSWORD)
+    // (EV review of the passwords file, finding 2: each word starts with six characters of its own, so a cut-off or partly masked
+    // copy is found by its start or its random end too)
+    const WPW = 'wQ9 venue#pw-' + hex(), RPW = 'pF\'r"elay \\pw$ 50%-café-' + hex(), OLD = 'oX7-old-secret-' + hex(), ENVW = 'eZ4-env-wrong-' + hex();
+    // (the stand-in adb given each word's sha256, length and rolling hash, so it notes one inside a longer variable, argument or
+    // adb shell -T's standard input too; the Wi-Fi's password alone allowed on that input, the way it is meant to arrive)
+    const sha = (p) => crypto.createHash('sha256').update(p).digest('hex');
+    const rkOf = (b) => { let x = 0; for (const c of b) x = (x * 256 + c) % 1000000007; return x; };
+    const shimWord = (p) => { const b = Buffer.from(p); return sha(b) + ':' + b.length + ':' + rkOf(b); };
+    const SHA = [WPW, RPW, OLD, ENVW].map(shimWord).join(','), STDIN_OK = sha(WPW);
+    const DIR = path.join(RUN, 'pwfile'), HSITE = BASE + '/pwh/', SF = path.join(RUN, 'fleet-state.json'), SEEN = path.join(RUN, 'secret-seen.log');
+    fs.mkdirSync(DIR, { recursive: true });
+    const seen0 = fs.existsSync(SEEN) ? fs.readFileSync(SEEN, 'utf8').length : 0, PW0 = PWR.pw, tmp0 = new Set(fs.readdirSync(os.tmpdir())), runs0 = SPAWNED.length;
+    // (each passwords file the round writes: its bytes and modification time read again after every run of the round; the
+    // secrecy proof leaves these files alone out of its search)
+    // (EV review of the passwords file, finding 2: its change time too, and each passwords file's folder listed before and after
+    // every run, so no backup, copy or sibling file is left beside it, secret or not; the access time is left out: reading moves it)
+    const PWFILES = [], stamp = new Map();
+    let changed = '', snap = new Map();
+    const write = (f, text, mode = 0o600) => {
+      fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text, { mode }); fs.chmodSync(f, mode);
+      PWFILES.push(f); const s0 = fs.statSync(f); stamp.set(f, { b: fs.readFileSync(f), m: s0.mtimeMs, c: s0.ctimeMs }); return f;
+    };
+    const listing = (d) => { try { return fs.readdirSync(d).sort().join('\n'); } catch { return '?'; } };
+    const resnap = () => { snap = new Map([...new Set(PWFILES.map((f) => path.dirname(f)))].map((d) => [d, listing(d)])); };
+    const same = () => {
+      for (const [f, s] of stamp) { try { const st = fs.statSync(f); if (st.mtimeMs !== s.m || st.ctimeMs !== s.c || !fs.readFileSync(f).equals(s.b)) changed = changed || f; } catch { changed = changed || f; } }
+      for (const [d, l] of snap) if (listing(d) !== l) changed = changed || 'the folder ' + d;
+    };
+    // (every run: the stand-in adb given the words, so it notes any of them in its arguments, environment or standard input; the
+    // files and their folders checked after it ends)
+    const run = (args, env = {}, ms = 90000, input = null) => { resnap(); const r = X.fleet(args, Object.assign({ SHIM_SECRET_SHA: SHA, SHIM_STDIN_OK: STDIN_OK }, env), ms, input); r.done = r.done.then((x) => { same(); return x; }); return r; };
+    const st = () => { try { return JSON.parse(fs.readFileSync(SF, 'utf8')); } catch { return {}; } };
+    const kept = (n) => fpages[n].evaluate((x) => { try { return (JSON.parse(localStorage.getItem('relayTokens') || '{}'))[x] || ''; } catch { return ''; } }, PWB).catch(() => '');
+    const touched = (L) => L.filter((l) => /\bforward\b|\bam start\b|\/proc\/net\/unix/.test(l));
+    const urls = [], pageLog = [], states = [], pageSeen = [];
+    for (const n of Object.keys(fpages)) {
+      fpages[n].on('framenavigated', (f) => { if (f === fpages[n].mainFrame()) urls.push(f.url()); });
+      fpages[n].on('console', (m) => pageLog.push(m.text())); fpages[n].on('pageerror', (e) => pageLog.push(String(e && e.message)));
+    }
+    // (every question setup and password may ask: a name, the Wi-Fi's password, the relay's, the Wi-Fi caveat's, a retry)
+    const QUESTIONS = /Its name \[|The password of ("[^"\n]*"|the relay \S+) \(|\(not shown|\[y\/N\]|Type it again|Joined by hand/;
+    const MAIN = write(path.join(DIR, 'fleet-passwords.txt'), '﻿# the event\'s passwords: keep this file outside the repository\r\n# the old one: ' + OLD + '\r\n\r\nWiFi: Venue Hall\r\n' +
+      'wifi-password:   ' + WPW + '  \r\nWifi-Security: WPA2\r\n\r\nrelay-password: ' + RPW + '\r\nRelay: ' + PWB + '\r\n');
+    const PWH = new URL(PWB).host, FROM_ALL = 'From ' + MAIN + ": the Wi-Fi's name, password and security, the relay's password and address (" + PWH + ').';
+    PWR.pw = RPW; PWR.fails = 0;
+    try {
+      X.named();
+      // parsing: labels, a BOM, CRLF, comments, blanks, values trimmed; the file of before (no label: its first line)
+      const P = pwFileParse(fs.readFileSync(MAIN, 'utf8')), L1 = pwFileParse('abcdefgh12\r\nsecond line\n'), LB = pwFileParse('\uFEFF' + WPW + '\n# a note after it\n');
+      ok(!P.legacy && !P.faults.length && P.v.wifi === 'Venue Hall' && P.v['wifi-password'] === WPW && P.v['wifi-security'] === 'wpa2' && P.v['relay-password'] === RPW && P.v.relay === PWB &&
+        Object.keys(P.v).length === 5 && P.at.wifi === 4 && P.at.relay === 9 && L1.legacy && L1.v['wifi-password'] === 'abcdefgh12' && LB.legacy && LB.v['wifi-password'] === WPW,
+        'parsing: labels in any case, a BOM, CRLF line ends, comments and blank lines skipped, each value trimmed (a space, a #, quotes, a backslash, a dollar, a per cent sign and an accented letter inside kept); a file with no label: its first line is the Wi-Fi password, as --password-file read it before (a BOM taken off, a comment or a line with no colon after it allowed)',
+        JSON.stringify({ at: P.at, f: P.faults }));
+      // (EV review of the passwords file, findings 1, 8 and 13) no label spelt right, an empty file, a comment first, several lines,
+      // a "word:" start, a control character, a file that is not UTF-8: refused line by line, never a Wi-Fi password
+      const PZ = (t) => pwFileParse(t), lf = (r) => r.faults.map((f) => f.line + ':' + f.label).join();
+      const LM = PZ('Wi-Fi: Venue Hall\nWi-Fi password: ' + OLD + '\nrelay password: ' + OLD + '\n'), LE = PZ(''), LC = PZ('# the event\'s passwords\nwifi-pasword: ' + OLD + '\nrelay-pasword: ' + OLD + '\n');
+      const LS = PZ(OLD + '\nthe venue: Hall\n'), LW = PZ('Summer:' + OLD), LT = PZ('abcdefgh\t' + OLD), LN = PZ('# comments\n\n# alone\n');
+      const LU = PZ(Buffer.from('\uFEFFwifi: Venue Hall\nwifi-password: ' + OLD + '\n', 'utf16le').toString('utf8')), LZ = PZ('wifi: Venue\u0000Hall\n');
+      const allNo = [LM, LE, LC, LS, LW, LT, LN, LU, LZ];
+      ok(allNo.every((r) => (r === LT || !r.legacy) && r.faults.length && !Object.keys(r.v).length) && lf(LM) === '1:,2:,3:' && LM.nolabel && lf(LE) === '1:' && lf(LC) === '2:,3:' && lf(LS) === '1:,2:' && lf(LW) === '1:' &&
+        lf(LT) === '1:wifi-password' && /control character/.test(LT.faults[0].why) && lf(LN) === '1:' && /no label: value line at all/.test(LE.faults[0].why) && LU.faults.length === 1 && /save it as UTF-8/.test(LU.faults[0].why) && /save it as UTF-8/.test(LZ.faults[0].why) &&
+        !JSON.stringify(allNo).includes(OLD),
+        'never the file of before by mistake: every label misspelt (Wi-Fi:, Wi-Fi password:, relay password:), an empty file, a comment first with misspelt labels, a password line with a "word:" line after it, a "word:" start, a control character, comments alone, UTF-16 and a NUL: each refused by line (and label where it names one), nothing taken, no line\'s text kept',
+        allNo.map(lf).join(' / '));
+      // (the probe of the stand-in adb's new looks: a word inside a longer variable, an argument and adb shell -T's input noted by
+      // place alone; the Wi-Fi's password on that input allowed)
+      const PROBE = path.join(RUN, 'pwprobe');
+      fs.mkdirSync(PROBE, { recursive: true });
+      const penv = (o) => Object.assign({}, process.env, { SHIM_DIR: PROBE, SHIM_SECRET_SHA: SHA, SHIM_STDIN_OK: STDIN_OK }, o);
+      try { execFileSync(process.execPath, [SHIM, 'shell', '-T'], { input: 'echo x' + RPW + 'y\nexit\n', env: penv({ EMBED: 'pre' + ENVW + 'post' }) }); } catch {}
+      try { execFileSync(process.execPath, [SHIM, 'shell', '-T'], { input: 'echo ' + WPW + '\nexit\n', env: penv({}) }); } catch {}
+      try { execFileSync(process.execPath, [SHIM, 'version', '--x=' + OLD + '.'], { env: penv({}) }); } catch {}
+      const pr = fs.existsSync(path.join(PROBE, 'secret-seen.log')) ? fs.readFileSync(path.join(PROBE, 'secret-seen.log'), 'utf8').trim().split('\n') : [];
+      ok(pr.length === 2 && /"env:EMBED"/.test(pr[0]) && /"stdin"/.test(pr[0]) && pr[1] === '["arg:1"]' && ![OLD, RPW, ENVW, WPW, 'oX7', 'pF\'r', 'eZ4'].some((w) => pr.join().includes(w)),
+        'the stand-in adb notes a word inside a longer variable, inside an argument, and on adb shell -T\'s standard input (the Wi-Fi\'s password there allowed), by place alone (the probe of the secrecy proof)', pr.join(' / '));
+      // each fault by its line number and label, never the line's text; the command stops before anything (no adb)
+      const BADF = write(path.join(DIR, 'faulty.txt'), 'wifi: Venue Hall\n' + OLD + '\nrelay-pasword: ' + OLD + '\nwifi: Other-' + OLD + '\nrelay-password:   \nwifi-password: sh0rt\nrelay: ' + OLD + '\nwifi-security: wep\n');
+      const FP = pwFileParse(fs.readFileSync(BADF, 'utf8'));
+      let n0 = adbLog().length;
+      const b1 = await run(['password', 'q3a', '--site', HSITE, '--password-file', BADF, '--yes']).done;
+      const b2 = await run(['setup', '--no-fix'], { FLEET_PASSWORD_FILE: BADF }, 30000, '').done;
+      // (EV review of the passwords file, findings 1 and 8: a file whose every label is misspelt, and one in UTF-16, refused too)
+      const MIS = write(path.join(DIR, 'misspelt.txt'), "# the event's passwords\nWi-Fi: Venue Hall\nWi-Fi password: " + OLD + '\nrelay pasword: ' + OLD + '\n');
+      const U16 = path.join(DIR, 'utf16.txt');
+      fs.writeFileSync(U16, Buffer.from('\uFEFFwifi: Venue Hall\nrelay-password: ' + OLD + '\n', 'utf16le'), { mode: 0o600 }); PWFILES.push(U16); stamp.set(U16, { b: fs.readFileSync(U16), m: fs.statSync(U16).mtimeMs, c: fs.statSync(U16).ctimeMs });
+      const b4 = await run(['setup', '--no-fix', '--ssid', 'Venue Hall', '--password-file', MIS], {}, 30000, '').done;
+      const b5 = await run(['password', 'q3a', '--site', HSITE, '--yes'], { FLEET_PASSWORD_FILE: U16 }).done;
+      const nB = adbCmds(n0).length;
+      // (findings 4 and 15: ready, preflight, --check and --forget say the fault and go on without the file)
+      const b3 = await run(['ready', 'q3a', '--password-file', BADF]).done, b6 = await run(['password', 'q3a', '--site', HSITE, '--check', '--password-file', MIS]).done;
+      const faultWords = ['line 2: no colon', 'line 3: not one of the labels (wifi, wifi-password, wifi-security, relay-password, relay)', 'line 4 (wifi): given twice (first on line 1)', 'line 5 (relay-password): empty',
+        'line 6 (wifi-password): A WPA password is 8 to 63 bytes (this one is 5)', "line 7 (relay): the relay's address written whole", 'line 8 (wifi-security): wpa2, wpa3 or open'];
+      const bo = b1.out + b2.out + b3.out + b4.out + b5.out + b6.out;
+      const misWords = ['line 2: not one of the labels', 'line 3: not one of the labels', 'line 4: not one of the labels', 'The file of before, with no label, has the Wi-Fi password on its first line'];
+      ok(FP.faults.map((f) => f.line + ':' + f.label).join() === '2:,3:,4:wifi,5:relay-password,6:wifi-password,7:relay,8:wifi-security' && [b1, b2].every((r) => r.code === 1 && /is not taken: /.test(r.out) && /never its text/.test(r.out) && faultWords.every((w) => r.out.includes(w)) && /Nothing was done\./.test(r.out)) &&
+        b4.code === 1 && misWords.every((w) => b4.out.includes(w)) && /Nothing was done\./.test(b4.out) && !/joining|joined/.test(b4.out) && b5.code === 1 && /line 1: not plain UTF-8 text .*save it as UTF-8/.test(b5.out) && nB === 0 &&
+        b3.code !== 1 && faultWords.every((w) => b3.out.includes(w)) && /Going on without it/.test(b3.out) && /\| q3a \|/.test(b3.out) && b6.code !== 1 && misWords.slice(0, 3).every((w) => b6.out.includes(w)) && /Going on without it/.test(b6.out) && /\| q3a \|/.test(b6.out) &&
+        !bo.includes(OLD) && !/pasword|sh0rt|Other-|\bwep\b|Wi-Fi password:/.test(bo) && !JSON.stringify(FP.faults).includes(OLD),
+        'a faulty file (no colon, an unknown label, a label twice, an empty value, a short Wi-Fi password, a relay that is not an address, a security that is none of the three), one whose every label is misspelt (no longer the old one-line file: a Wi-Fi password never taken from it) and one in UTF-16: password and setup refuse each whole, each fault by line number and label alone (the misspelt lines\' text, an old password, never said), before adb is asked anything; ready and password --check say it and go on without the file',
+        JSON.stringify({ c: [b1, b2, b3, b4, b5, b6].map((r) => r.code), nB, b3t: /\| q3a \|/.test(b3.out), b6t: /\| q3a \|/.test(b6.out), b6g: /Going on without it/.test(b6.out), old: bo.includes(OLD), w: (/pasword|sh0rt|Other-|\bwep\b|Wi-Fi password:/.exec(bo) || [''])[0] }) + '\n' + b5.out.slice(-500) + '\n' + b6.out.slice(-900));
+      // where it comes from: --password-file, else FLEET_PASSWORD_FILE, else ~/fleet-passwords.txt (here HOME and USERPROFILE a
+      // folder of the round's, the fleet's own file where it was); --no-password-file none; a ~ taken as the home folder
+      const FA = write(path.join(DIR, 'a.txt'), 'wifi: NetA\n'), FE = write(path.join(DIR, 'e.txt'), 'wifi: NetE\n');
+      const ALT = path.join(DIR, 'home'), FH = write(path.join(ALT, 'fleet-passwords.txt'), 'wifi: NetH\n'), FT = write(path.join(ALT, 'tilde.txt'), 'wifi: NetT\n');
+      const alt = (o = {}) => Object.assign({ HOME: ALT, USERPROFILE: ALT, XDG_CONFIG_HOME: path.join(HOME, '.config') }, o);
+      const fromW = (r, f) => r.out.includes('From ' + f + ": the Wi-Fi's name.");
+      const asked = (r, net) => r.out.includes('q3a: Wi-Fi is on "BenchNet", not "' + net + '" as asked');
+      const o1 = await run(['ready', 'q3a', '--password-file', FA], alt({ FLEET_PASSWORD_FILE: FE })).done;
+      const o2 = await run(['ready', 'q3a'], alt({ FLEET_PASSWORD_FILE: FE })).done;
+      const o3 = await run(['ready', 'q3a'], alt()).done;
+      const o4 = await run(['ready', 'q3a', '--no-password-file'], alt({ FLEET_PASSWORD_FILE: FE })).done;
+      const o5 = await run(['ready', 'q3a']).done;
+      const o6 = await run(['ready', 'q3a', '--ssid', 'BenchNet', '--password-file', FA]).done;
+      const o7 = await run(['ready', 'q3a'], alt({ FLEET_PASSWORD_FILE: '~/tilde.txt' })).done;
+      const o8 = await run(['ready', 'q3a'], { FLEET_PASSWORD_FILE: path.join(DIR, 'none.txt') }).done;
+      const o9 = await run(['ready', 'q3a', '--password-file', FA, '--no-password-file']).done;
+      ok(fromW(o1, FA) && asked(o1, 'NetA') && fromW(o2, FE) && asked(o2, 'NetE') && fromW(o3, FH) && asked(o3, 'NetH') && !/From /.test(o4.out + o5.out + o6.out) && !/as asked/.test(o4.out + o5.out + o6.out) &&
+        fromW(o7, FT) && asked(o7, 'NetT') && o8.code !== 1 && /The passwords file .*none\.txt \(FLEET_PASSWORD_FILE\) does not read \(ENOENT\)\. Going on without it/.test(o8.out) && /\| q3a \|/.test(o8.out) && o9.code === 1 && /--password-file or --no-password-file, not both/.test(o9.out) &&
+        o6.out.includes('Not taken from ' + FA + ': --ssid wins over its wifi.'),
+        'where the file comes from: --password-file over FLEET_PASSWORD_FILE over ~/fleet-passwords.txt, each said (From <file>: the Wi-Fi\'s name.) and its wifi the network asked for; --no-password-file and none: nothing read; --ssid wins (said by label); a ~ in the variable is the home folder; a file named that is not there: ready says so and goes on without it; --password-file with --no-password-file refused',
+        [o1, o2, o3, o4, o7, o8].map((r) => r.out.split('\n').filter((l) => /From |as asked|passwords file/.test(l)).join(' / ')).join('\n'));
+      // preflight takes the file's wifi too
+      const FB = write(path.join(DIR, 'bench.txt'), '# no passwords here\nwifi: BenchNet\n');
+      const pf = await run(['preflight', 'q3a', 'q2a', '--password-file', FB]).done;
+      ok(fromW(pf, FB) && pf.out.includes('q2a: Wi-Fi is on "Guest", not "BenchNet" as asked') && !/q3a: Wi-Fi is on/.test(pf.out), 'preflight: the file\'s wifi the network asked for (q2a on Guest said, q3a on it fine)', pf.out.slice(-1200));
+      // a file inside a git working tree (a .git folder, a worktree's .git file, a link into one) refused, before adb
+      const REPO = path.join(DIR, 'repo'), WT = path.join(DIR, 'wt');
+      fs.mkdirSync(path.join(REPO, '.git'), { recursive: true }); fs.mkdirSync(WT, { recursive: true }); fs.writeFileSync(path.join(WT, '.git'), 'gitdir: /nowhere/.git/worktrees/wt\n');
+      const FG = write(path.join(REPO, 'sub', 'fleet-passwords.txt'), 'wifi: NetG\nrelay-password: ' + RPW + '\n'), FW = write(path.join(WT, 'deep', 'er', 'pw.txt'), 'wifi: NetW\n');
+      let FLINK = path.join(DIR, 'link.txt');
+      try { fs.symlinkSync(FG, FLINK); } catch { FLINK = ''; }
+      n0 = adbLog().length;
+      // (EV review of the passwords file, findings 3 and 11: a home folder that is itself a git working tree, a dotfiles repository,
+      // refuses the default file, and the words name a place outside it, never the home folder; a broken link at the default place
+      // is said, not taken for no file)
+      const GH = path.join(DIR, 'gh'), BL = path.join(DIR, 'bl');
+      fs.mkdirSync(path.join(GH, '.git'), { recursive: true }); fs.mkdirSync(BL, { recursive: true });
+      const FGH = write(path.join(GH, 'fleet-passwords.txt'), 'wifi: NetGH\n');
+      let blink = true;
+      try { fs.symlinkSync(path.join(BL, 'gone.txt'), path.join(BL, 'fleet-passwords.txt')); } catch { blink = false; }
+      const homeAt = (d) => ({ HOME: d, USERPROFILE: d, XDG_CONFIG_HOME: path.join(HOME, '.config') });
+      const g1 = await run(['password', 'q3a', '--site', HSITE, '--yes', '--password-file', FG]).done, g2 = await run(['setup', '--no-fix', '--password-file', FW], {}, 30000, '').done;
+      const g3 = FLINK ? await run(['password', 'q3a', '--site', HSITE, '--yes'], { FLEET_PASSWORD_FILE: FLINK }).done : null;
+      const g5 = await run(['setup', '--no-fix'], homeAt(GH), 30000, '').done, g6 = blink ? await run(['setup', '--no-fix'], homeAt(BL), 30000, '').done : null;
+      const nG = adbCmds(n0).length;
+      const g4 = await run(['ready', 'q3a', '--password-file', FG]).done, g7 = blink ? await run(['ready', 'q3a'], homeAt(BL)).done : null;
+      const inTree = (r, d) => r.code === 1 && r.out.includes('lies inside a git working tree (' + fs.realpathSync(d) + '): keep it outside the repository') && /so it can never be committed[^\n]*\. Nothing was done\./.test(r.out);
+      ok(inTree(g1, REPO) && g1.out.includes('such as ~/fleet-passwords.txt in your home folder') && inTree(g2, WT) && (!g3 || (inTree(g3, REPO) && g3.out.includes('which is ' + fs.realpathSync(FG)))) &&
+        inTree(g5, GH) && g5.out.includes('your home folder is inside that tree too (a dotfiles repository?), so ~/fleet-passwords.txt is no way out. Keep it in a folder outside ' + fs.realpathSync(GH)) && /--password-file <file> or FLEET_PASSWORD_FILE/.test(g5.out) && !g5.out.includes('in your home folder (read by default)') &&
+        (!g6 || (g6.code === 1 && /The passwords file \S+fleet-passwords\.txt \(the one in your home folder; --no-password-file reads none\) does not read \(ENOENT\)\. Nothing was done\./.test(g6.out))) && nG === 0 &&
+        g4.code !== 1 && /lies inside a git working tree/.test(g4.out) && /Going on without it/.test(g4.out) && /\| q3a \|/.test(g4.out) && (!g7 || (/does not read \(ENOENT\)\. Going on without it/.test(g7.out) && /\| q3a \|/.test(g7.out))) &&
+        !/NetG|NetW|NetGH/.test(g1.out + g2.out + g4.out + g5.out),
+        'a file inside a git working tree refused before anything (a .git folder above it; a worktree\'s .git file; ' + (FLINK ? 'a link outside pointing into one, said with its real place' : 'links not made here') + '): keep it outside the repository, the home folder suggested; a home folder that is a git tree itself: a folder outside it suggested, never the home folder; ' + (blink ? 'a broken link at the default place said, not taken for none; ' : '') + 'ready says each and goes on without the file',
+        g1.out.slice(0, 500) + '\n' + g5.out.slice(0, 700) + '\n' + (g6 ? g6.out.slice(0, 400) : '') + '\n' + g4.out.slice(0, 500));
+      // (macOS, Linux) a file others may read: warned of, the exact chmod line; one of the owner's alone: not
+      if (process.platform !== 'win32') {
+        const FM = write(path.join(DIR, 'readable.txt'), 'wifi: NetM\n', 0o644);
+        const m1 = await run(['ready', 'q3a', '--password-file', FM]).done;
+        ok(/may be read by other users of this computer\. Make it yours alone:/.test(m1.out) && m1.out.split(/\r?\n/).includes('chmod 600 ' + FM) && fromW(m1, FM) && !/other users/.test(o1.out + o3.out),
+          'a file others may read: said with the line chmod 600 <file> (the command goes on); a file of the owner\'s alone: no word', m1.out.slice(0, 600));
+        // (EV review of the passwords file, finding 5: a file of another user's, and one in a folder others may change (no sticky
+        // bit), warned of; a folder others may write with the sticky bit, as /tmp or /Users/Shared: no word)
+        const WD = path.join(DIR, 'wdir'), SD = path.join(DIR, 'sdir');
+        const FWD = write(path.join(WD, 'pw.txt'), 'wifi: NetWD\n'), FSD = write(path.join(SD, 'pw.txt'), 'wifi: NetSD\n');
+        fs.chmodSync(WD, 0o777); fs.chmodSync(SD, 0o1777);
+        const me = typeof process.getuid === 'function' ? process.getuid() : -1;
+        let FOU = '';
+        if (me === 0) { FOU = write(path.join(DIR, 'others.txt'), 'wifi: NetOU\n'); fs.chownSync(FOU, 4242, 4242); stamp.get(FOU).c = fs.statSync(FOU).ctimeMs; }
+        const m2 = await run(['ready', 'q3a', '--password-file', FWD]).done, m3 = await run(['ready', 'q3a', '--password-file', FSD]).done;
+        const m4 = FOU ? await run(['ready', 'q3a', '--password-file', FOU]).done : null;
+        ok(m2.out.includes('is in a folder other users of this computer may change (' + WD + '): they could put another file in its place') && fromW(m2, FWD) && !/other users/.test(m3.out) && fromW(m3, FSD) &&
+          (!m4 || (m4.out.includes('belongs to another user of this computer (user id 4242), who could change it') && fromW(m4, FOU))),
+          'a file in a folder others may change (no sticky bit): warned of, the command goes on; the sticky bit (as /tmp): no word' + (m4 ? '; a file of another user\'s: warned of' : ' (a file of another user\'s: not made, this test is not root)'), m2.out.slice(0, 500) + '\n' + (m4 ? m4.out.slice(0, 500) : ''));
+      }
+      // setup with the file: nothing asked but each headset's name; the file's network joined with its password, the relay's
+      // password given on the cable (DevTools over the cable, before adb goes over Wi-Fi), the day's plan said first
+      const fresh = () => { fs.writeFileSync(CFG, JSON.stringify({})); fs.writeFileSync(SF, JSON.stringify({ tcpip: {}, paired: [], connected: [], woken: [], care: {} })); };
+      fresh(); setFleet({ cable: [FL.q3a, FL.q3b], wifipw: sha(WPW) });
+      n0 = adbLog().length;
+      let r = await run(['setup', '--no-fix', '--site', HSITE, '--password-file', MAIN], {}, 300000, '\n\n\n').done;
+      let Ls = adbCmds(n0), S = st();
+      const fA = Ls.findIndex((l) => l.startsWith('-s ' + FL.q3a + ' forward ')), tA = Ls.indexOf('-s ' + FL.q3a + ' tcpip 5555');
+      const fB = Ls.findIndex((l) => l.startsWith('-s ' + FL.q3b + ' forward ')), tB = Ls.indexOf('-s ' + FL.q3b + ' tcpip 5555');
+      // (EV review of the passwords file, findings 8 and 9: the plan says the relay's password is checked from here first, and that
+      // each page is held on the site in 2D for it, and how not to)
+      const plan = /For each headset on the cable: its name \(Enter takes the one suggested\); joins "Venue Hall" \(wpa2, the password given\); the relay's password given on the cable \(127\.0\.0\.1:\d+, checked once from this computer before the first headset\): its page opened on 127\.0\.0\.1:\d+\/pwh\/ in 2D for it and held from this computer \(a bench headset leaves bench mode; --no-relay-password: none of this\); the day's settings read, not set \(--no-fix\); adb over Wi-Fi; 127\.0\.0\.1:\d+\/pwh\/ opened\./;
+      const SITE_LINE = "The passwords file's relay (" + PWH + ') is used, not the relay of --site ' + new URL(HSITE).host + '/pwh/ (';
+      ok(r.out.includes(FROM_ALL) && plan.test(r.out) && r.out.indexOf(FROM_ALL) < r.out.indexOf('Plug a headset in') && (r.out.match(/Its name \[/g) || []).length === 2 && !/The password of|\(not shown|\[y\/N\]|Type it again|Joined by hand/.test(r.out) &&
+        S.care && S.care[FL.q3a] && S.care[FL.q3a].wifi.ssid === 'Venue Hall' && S.care[FL.q3b].wifi.ssid === 'Venue Hall' && (await kept('q3a')) === RPW && (await kept('q3b')) === RPW &&
+        /\| q3a \|[^\n]*\| Venue Hall \|[^\n]*\| kept and accepted \|/.test(r.out) && /\| q3b \|[^\n]*\| Venue Hall \|[^\n]*\| kept and accepted \|/.test(r.out) && fA >= 0 && tA > fA && fB >= 0 && tB > fB,
+        'setup with the file: From <file> (the Wi-Fi\'s name, password and security, the relay\'s password and address) and the plan for each headset said first; nothing asked but each name; both join "Venue Hall" (the file\'s password, which the stand-in checks), the relay\'s password given on the cable before adb goes over Wi-Fi, kept and accepted',
+        r.out.slice(-2500) + '\n' + Ls.join('\n'));
+      // fleet password --forget with the file: its relay taken (said), nothing asked
+      r = await run(['password', 'q3b', '--site', HSITE, '--password-file', MAIN, '--forget'], {}, 60000).done;
+      ok(r.code === 0 && r.out.includes('From ' + MAIN + ": the relay's address (" + PWH + ').') && r.out.includes(SITE_LINE) && /\| q3b \| forgotten \|/.test(r.out) && !(await kept('q3b')),
+        '--forget with the file: its relay taken (From <file>: the relay\'s address (its host).), said to win over the relay of --site, the password forgotten', r.out.slice(-800));
+      // --no-relay-password: not given; FLEET_WIFI_PASSWORD and --security win over the file (the From line names only the network)
+      fresh(); setFleet({ cable: [FL.q3b], wifipw: sha(WPW) });
+      r = await run(['setup', '--no-fix', '--name', 'q3b', '--security', 'wpa2', '--site', HSITE, '--password-file', MAIN, '--no-relay-password'], { FLEET_WIFI_PASSWORD: WPW }, 150000, '').done;
+      ok(r.out.includes('From ' + MAIN + ": the Wi-Fi's name.") && /The password of "Venue Hall" is taken from the environment \(FLEET_WIFI_PASSWORD\)/.test(r.out) && /the relay's password not given \(--no-relay-password\)/.test(r.out) &&
+        r.out.includes('Not taken from ' + MAIN + ': --security wins over its wifi-security; FLEET_WIFI_PASSWORD wins over its wifi-password.') &&
+        !/\| relay password \|/.test(r.out) && !(await kept('q3b')) && /q3b: joined "Venue Hall"/.test(r.out) && !QUESTIONS.test(r.out),
+        'setup --no-relay-password: the relay\'s password not given; FLEET_WIFI_PASSWORD and --security win over the file, said by label (From names the network alone); one headset by --name: nothing asked at all', r.out.slice(-1800));
+      // one headset, the file from FLEET_PASSWORD_FILE: nothing asked at all; a word kept already checked by the page and left
+      fresh(); setFleet({ cable: [FL.q3a], wifipw: sha(WPW) });
+      r = await run(['setup', '--no-fix', '--name', 'q3a', '--site', HSITE], { FLEET_PASSWORD_FILE: MAIN }, 150000, '').done;
+      ok(r.out.includes(FROM_ALL) && !QUESTIONS.test(r.out) && /q3a: joined "Venue Hall"/.test(r.out) && /\| q3a \|[^\n]*\| kept already, the relay takes it \(left\) \|/.test(r.out) && (await kept('q3a')) === RPW,
+        'setup --name q3a with the file named in FLEET_PASSWORD_FILE: no question at all; joined; the word the page kept checked on the relay and left', r.out.slice(-1500));
+      // (EV review of the passwords file, finding 16) an open network from the file (wifi-security: open): joined, nothing asked
+      const OPENF = write(path.join(DIR, 'open.txt'), 'wifi: Open Hall\nwifi-security: OPEN\n');
+      fresh(); setFleet({ cable: [FL.q3b] });
+      r = await run(['setup', '--no-fix', '--name', 'q3b', '--password-file', OPENF], {}, 150000, '').done;
+      ok(r.out.includes('From ' + OPENF + ": the Wi-Fi's name and security.") && r.out.includes('joins "Open Hall" (open)') && /q3b: joined "Open Hall"/.test(r.out) && !QUESTIONS.test(r.out) && (st().care || {})[FL.q3b] && st().care[FL.q3b].wifi.ssid === 'Open Hall',
+        'setup with wifi-security: open in the file: the open network joined, no password asked or sent, nothing asked at all', r.out.slice(-1200));
+      // (findings 9 and 16) a stale relay-password in the file: stopped by this computer's check before the first headset, with how
+      // to go on without it; FLEET_RELAY_PASSWORD wins over it (said by label) and is the one given
+      const STALE = write(path.join(DIR, 'stale.txt'), 'wifi: Venue Hall\nwifi-password: ' + WPW + '\nrelay-password: ' + OLD + '\nrelay: ' + PWB + '\n');
+      fresh(); setFleet({ cable: [FL.q3a], wifipw: sha(WPW) });
+      n0 = adbLog().length;
+      const rS = await run(['setup', '--no-fix', '--name', 'q3a', '--site', HSITE, '--password-file', STALE], {}, 60000, '').done;
+      const nS = touched(adbCmds(n0)).length;
+      PWR.fails = 0;
+      const rE = await run(['setup', '--no-fix', '--name', 'q3a', '--site', HSITE, '--password-file', STALE], { FLEET_RELAY_PASSWORD: RPW }, 150000, '').done;
+      ok(rS.code === 1 && /says this is not its password \(checked from this computer\): no headset was touched/.test(rS.out) && rS.out.includes('Run again with --no-relay-password to set up the headsets without it (or correct relay-password in ' + STALE + ').') &&
+        !/joining|joined/.test(rS.out) && nS === 0 && rE.out.includes('Not taken from ' + STALE + ': FLEET_RELAY_PASSWORD wins over its relay-password.') && /q3a: joined "Venue Hall"/.test(rE.out) &&
+        /\| q3a \|[^\n]*\| (kept and accepted|kept already, the relay takes it \(left\)) \|/.test(rE.out) && (await kept('q3a')) === RPW && !QUESTIONS.test(rS.out + rE.out),
+        'a stale relay-password in the file: setup stops at this computer\'s check before any headset, saying to run again with --no-relay-password (or to correct the file); FLEET_RELAY_PASSWORD wins over it, said by label, and is the one kept',
+        rS.out.slice(-700) + '\n' + rE.out.slice(-900));
+      PWR.fails = 0;
+      // (findings 1 and 16) the old one-line file (no label) still read by setup, said as such; fleet password takes nothing from it
+      const LEG = write(path.join(DIR, 'legacy.txt'), WPW + '\n');
+      fresh(); setFleet({ cable: [FL.q3b], wifipw: sha(WPW) });
+      r = await run(['setup', '--no-fix', '--name', 'q3b', '--ssid', 'Venue Hall', '--password-file', LEG], {}, 150000, '').done;
+      const rL = await run(['password', 'q3b', '--site', HSITE, '--yes', '--password-file', LEG], {}, 30000, '').done;
+      ok(r.out.includes('From ' + LEG + ": the Wi-Fi's password (read as the old file without labels: its first line).") && /q3b: joined "Venue Hall"/.test(r.out) && !QUESTIONS.test(r.out) &&
+        rL.code === 1 && /never read from an input that is not a terminal/.test(rL.out) && !/From /.test(rL.out),
+        'the old one-line file: setup joins with its line as the Wi-Fi password, said as the old one-line file, nothing asked; fleet password takes nothing from it (no From line; no terminal here, so refused as before)', r.out.slice(-900) + '\n' + rL.out.slice(-500));
+      // fleet password with the file: no question with --yes; over Wi-Fi without it only the caveat's; FLEET_RELAY_PASSWORD and
+      // --relay win (the variable's word is the one checked: wrong here, stopped at this computer)
+      X.named();
+      r = await run(['password', 'q3b', '--site', HSITE, '--password-file', MAIN, '--yes']).done;
+      const rW = await run(['password', 'q2a', '--site', HSITE], { FLEET_PASSWORD_FILE: MAIN }, 60000, 'y\n').done;
+      n0 = adbLog().length;
+      const rV = await run(['password', 'q2b', '--site', HSITE, '--relay', PWB, '--password-file', MAIN, '--yes'], { FLEET_RELAY_PASSWORD: ENVW }).done;
+      ok(r.code === 0 && r.out.includes('From ' + MAIN + ": the relay's password and address (" + PWH + ').') && r.out.includes(SITE_LINE) && !QUESTIONS.test(r.out) && /\| q3b \| kept and accepted \|/.test(r.out) && (await kept('q3b')) === RPW &&
+        rW.code === 0 && (rW.out.match(/\[y\/N\]/g) || []).length === 1 && /Give the relay's password to q2a \(over Wi-Fi: q2a\)\?/.test(rW.out) && !/\(not shown/.test(rW.out) && (await kept('q2a')) === RPW &&
+        rV.code === 1 && /says this is not its password \(checked from this computer\)/.test(rV.out) && !rV.out.includes('From ') && rV.out.includes('Not taken from ' + MAIN + ': --relay wins over its relay; FLEET_RELAY_PASSWORD wins over its relay-password.') &&
+        touched(adbCmds(n0)).length === 0 && !(await kept('q2b')),
+        'fleet password with the file: --yes asks nothing; over Wi-Fi without it the caveat\'s question alone; FLEET_RELAY_PASSWORD and --relay win over the file (nothing taken from it, the variable\'s wrong word stopped at this computer)', r.out.slice(-900) + '\n' + rW.out.slice(-900) + '\n' + rV.out.slice(-600));
+      // the console: the file read as it starts; Relay password's question offers it as a button that sends no password
+      await run(['password', 'q3a', 'q3b', '--site', HSITE, '--password-file', MAIN, '--forget', '--yes'], {}, 90000).done;
+      X.named();
+      const cstart = async (args) => {
+        const c = run(['console', '--every', '2', '--site', HSITE].concat(args), {}, 400000, null);
+        for (let i = 0; i < 100 && !/Console: http:\/\/127\.0\.0\.1:\d+\/c\/[0-9a-f]{48}\//.test(c.so) && c.code == null; i++) await sleep(200);
+        return Object.assign(c, { m: /Console: (http:\/\/127\.0\.0\.1:(\d+))\/c\/([0-9a-f]{48})\//.exec(c.so) });
+      };
+      for (const withFile of [true, false]) {
+        const cc = await cstart(withFile ? ['--password-file', MAIN] : ['--no-password-file', '--relay', PWB]);
+        const cxp = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+        try {
+          const pg = await cxp.newPage(), posts = [];
+          pg.on('console', (m) => pageLog.push(m.text())); pg.on('pageerror', (e) => pageLog.push(String(e && e.message)));
+          pg.on('request', (q) => { if (q.method() === 'POST') posts.push(q.postData() || ''); });
+          await pg.goto(cc.m[1] + '/c/' + cc.m[3] + '/');
+          await pg.waitForFunction(() => document.querySelectorAll('#rows tr').length === 4, null, { timeout: 30000 });
+          const stateOf = () => pg.evaluate(() => fetch('api/state', { cache: 'no-store' }).then((x) => x.text()));
+          const S0 = await stateOf(); states.push(S0);
+          const J0 = JSON.parse(S0);
+          await pg.selectOption('#preset', '\u0000typed');
+          await pg.fill('#typed', HSITE);
+          await pg.click('#rows tr[data-name="q3a"] details.more summary'); await pg.click('#rows tr[data-name="q3a"] details.more button[data-act="password"]'); await pg.waitForSelector('#ask:not([hidden])');
+          const dlg = await pg.evaluate(() => { const b = document.getElementById('askFile'); return { shown: !b.hidden, text: b.textContent, focus: document.activeElement === b, field: !!document.getElementById('askPw'), q: document.getElementById('askText').textContent }; });
+          // (EV review of the passwords file, finding 2: the console page's own text and every field's value, read for the secrecy
+          // proof with the dialog open and again at the end)
+          const pageText = () => pg.evaluate(() => document.body.innerText + '\n' + [...document.querySelectorAll('input, textarea, select')].map((e) => e.value).join('\n')).catch(() => '');
+          pageSeen.push(await pageText());
+          const post = (b) => pg.evaluate((x) => fetch('api/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }).then(async (q) => [q.status, await q.text()]), b);
+          if (withFile) {
+            const k = J0.log.length ? J0.log[0].id : 0, p0 = posts.length;
+            await pg.click('#askFile');
+            let E = null;
+            for (let t = Date.now(); !E && Date.now() - t < 60000; await sleep(500)) { const T = await stateOf(); states.push(T); E = JSON.parse(T).log.find((x) => x.what === 'Relay password' && x.id > k && x.done) || null; }
+            const sent = posts.slice(p0).filter((x) => /"what":"password"/.test(x));
+            const both = await post({ sure: true, names: ['q3b'], what: 'password', url: HSITE, fromFile: true, pw: 'abcd1234' });
+            ok(J0.pwFile === MAIN && J0.pwFileName === 'fleet-passwords.txt' && J0.pwRelay === new URL(PWB).host && dlg.shown && dlg.text === 'Use the password from fleet-passwords.txt' && dlg.focus && dlg.field && dlg.q.includes('or use the one in ' + MAIN) &&
+              cc.out.includes('From ' + MAIN + ": the relay's password and address (" + PWH + '). Relay password offers it as a button') && cc.out.includes(SITE_LINE) && sent.length === 1 && JSON.parse(sent[0]).fromFile === true && !('pw' in JSON.parse(sent[0])) &&
+              E && !E.failed.length && E.lines.includes('q3a: relay password: kept and accepted, the page uses ' + new URL(PWB).host + ' now.') && (await kept('q3a')) === RPW && !(await pg.$('#askPw')) &&
+              both[0] === 400 && /The password typed or the passwords file's, not both/.test(both[1]) && !(await kept('q3b')),
+              'the console with the file: read as it starts (its path in the state, never the password); Relay password\'s question offers "Use the password from fleet-passwords.txt" (focused, the typed field beside it); pressed: the post carries no password, the console gives its own copy: kept and accepted on q3a; a post with both refused',
+              JSON.stringify(dlg) + '\n' + JSON.stringify(E) + '\n' + sent.join('\n') + '\n' + JSON.stringify(both));
+          } else {
+            const no = await post({ sure: true, names: ['q3b'], what: 'password', url: HSITE, fromFile: true });
+            ok(J0.pwFile === '' && !dlg.shown && dlg.field && !dlg.q.includes('or use the one in') && no[0] === 400 && /read no relay-password from a passwords file as it started: type the password/.test(no[1]) && !/From /.test(cc.out),
+              'the console with --no-password-file: no file read, no button (the typed field alone); a post asking for the file\'s refused', JSON.stringify(dlg) + '\n' + JSON.stringify(no));
+            await pg.keyboard.press('Escape');
+          }
+          states.push(await stateOf());
+          pageSeen.push(await pageText(), ...posts);
+        } finally { await cxp.close(); try { cc.ch.kill('SIGINT'); } catch {} await cc.done; }
+      }
+      // (finding 16) the console with the old one-line file: nothing taken from it (no From line), no button; it starts as before
+      const cl = await cstart(['--password-file', LEG]);
+      const clOk = !!cl.m && !/From /.test(cl.out);
+      try { cl.ch.kill('SIGINT'); } catch {}
+      await cl.done;
+      ok(clOk, 'the console with the old one-line file: it starts, nothing taken from the file (it holds no relay-password)', cl.out.slice(-600));
+      // THE SECRECY PROOF, extended to the file: its four words (the Wi-Fi's password, the relay's with quotes, a backslash, a
+      // dollar, a space, a per cent sign and an accented letter, the old one on a comment and the faulty lines, the wrong one in
+      // FLEET_RELAY_PASSWORD), each in the relaypw round's forms, in no output of the round's runs, adb command line, adb's
+      // environment or argument, address a page was given or a relay saw, message of the pages or the console's, console state or
+      // What was done, file under the run's folders or new in the temporary folder, but the passwords files themselves; and each
+      // passwords file's bytes and modification time unchanged after every run
+      const formsOf = (p) => [...new Set([p, JSON.stringify(p).slice(1, -1), encodeURIComponent(p), "'" + p.replace(/'/g, "'\\''") + "'", p.replace(/'/g, "'\\''"),
+        p.replace(/([\\'"$`\s])/g, '\\$1'), Buffer.from(p).toString('base64'), Buffer.from(p, 'latin1').toString('base64')])];
+      // (EV review of the passwords file, finding 2: a cut-off, partly masked or case-changed copy too: each word's first six
+      // characters, its random end, and the whole word in lower and upper case)
+      const partsOf = (p) => [p.slice(0, 6), p.slice(-9), p.toLowerCase(), p.toUpperCase()];
+      const FORMS = [WPW, RPW, OLD, ENVW].flatMap((p) => formsOf(p).concat(partsOf(p))), hit = (t) => FORMS.some((f) => String(t).includes(f));
+      const bytes = FORMS.flatMap((f) => [Buffer.from(f), Buffer.from(f, 'latin1')]);
+      const fileHit = (f) => { try { if (fs.statSync(f).size > (32 << 20)) return false; const b = fs.readFileSync(f); return bytes.some((x) => b.includes(x)); } catch { return false; } };
+      const walk = (d, L, cap) => { let es = []; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of es) { if (L.length >= cap) return; const f = path.join(d, e.name); if (e.isDirectory()) walk(f, L, cap); else if (e.isFile()) L.push(f); } };
+      const outs = SPAWNED.slice(runs0).map((x) => x.out).join('\n'), files = [], tmpNew = [];
+      walk(RUN, files, 50000);
+      for (const e of fs.readdirSync(os.tmpdir())) {
+        if (tmp0.has(e) || /playwright|chromium/i.test(e)) continue;
+        const f = path.join(os.tmpdir(), e);
+        try { const s2 = fs.lstatSync(f); if (s2.isDirectory()) walk(f, tmpNew, 5000); else if (s2.isFile()) tmpNew.push(f); } catch {}
+      }
+      const inFiles = files.filter((f) => !PWFILES.includes(f) && !f.startsWith(PROBE + path.sep)).filter(fileHit).map((f) => path.relative(RUN, f)), inTmp = tmpNew.filter(fileHit);
+      const seen = fs.existsSync(SEEN) ? fs.readFileSync(SEEN, 'utf8').slice(seen0) : '';
+      const addrs = urls.concat(PWR.log.map((x) => x.url), reqs);
+      ok(!hit(outs) && !hit(adbLog()) && seen === '' && !addrs.some(hit) && !pageLog.some(hit) && !states.some(hit) && !pageSeen.some(hit) && !inFiles.length && !inTmp.length && !changed &&
+        PWFILES.length >= 10 && files.some((f) => f.endsWith('adb.json')) && urls.length > 5 && SPAWNED.length - runs0 > 25 && formsOf(RPW).length >= 8 && pageSeen.length >= 4,
+        'THE SECRECY PROOF with the passwords file: four words, each in up to ' + (formsOf(RPW).length + 4) + ' forms (its first six characters, its random end, lower and upper case among them), in no output of ' + (SPAWNED.length - runs0) + ' runs, no adb command line, adb\'s environment, argument or standard input (inside a longer value too), no address a page was given or a relay saw, no message of ' + pageLog.length + ' from the pages, no console state or What was done (' + states.length + ' read), no text, field or post of the console page (' + pageSeen.length + '), no file under the run\'s folders but the ' + PWFILES.length + ' passwords files (' + files.length + ' files), none new in the temporary folder (' + tmpNew.length + '); each passwords file\'s bytes, modification and change times unchanged and nothing new beside it after every run',
+        JSON.stringify({ out: hit(outs), adb: hit(adbLog()), seen, addrs: addrs.filter(hit).length, page: pageLog.filter(hit).length, states: states.filter(hit).length, pageSeen: pageSeen.filter(hit).length, inFiles, inTmp, changed }));
+    } finally { PWR.pw = PW0; PWR.fails = 0; setFleet({}); await X.close(); }
   }
 
   if (want('password')) {

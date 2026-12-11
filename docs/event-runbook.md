@@ -116,10 +116,58 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
 
 **The password, on every device** (only when the relay has one)
 
+- [ ] **The passwords file first, written once on the Mac** (`tools/bench/SPEC.md` 42.13 and 42.14; untested on a real
+  headset and on the Mac when written): the venue Wi-Fi and the relay's password in one plain text file in your home folder
+  (`/Users/<you>`, not Desktop or Documents, which iCloud may copy to its servers), **never in this repository** (the tools
+  refuse a file inside one), so `fleet setup` and `fleet password` ask for neither. Best in Terminal, made yours alone before
+  anything is in it:
+
+  ```
+  touch ~/fleet-passwords.txt
+  chmod 600 ~/fleet-passwords.txt
+  nano ~/fleet-passwords.txt
+  ```
+
+  (in nano: type the lines, Ctrl+O and Enter to save, Ctrl+X to leave). Or TextEdit: **Format, Make Plain Text**, and turn
+  off **Edit, Substitutions: Smart Quotes, Smart Dashes, Text Replacement** and **Edit, Spelling and Grammar: Correct
+  Spelling Automatically**, since each can change a password's characters unseen; save it in your home folder and check its
+  name is `fleet-passwords.txt`, not `fleet-passwords.txt.txt` (then the `chmod 600` line above). Write:
+
+  ```
+  # the event's passwords (keep this file outside the repository)
+  wifi: <the venue network's name>
+  wifi-password: <the venue Wi-Fi's password>
+  relay-password: <the relay's password>
+  ```
+
+  (`wifi-security: wpa3` or `open` only if it is not WPA2; `relay: https://<address>` only for another relay than the
+  event site's; the labels exactly so, a colon after each: a file whose labels are all misspelt is refused, never taken as a
+  password.) The tools print `chmod 600 <file>` when others could read it, and warn when the file is another user's or sits
+  in a folder others may change. The spaces around each value are left out: a password that starts or ends with a space is
+  typed instead. From then on, nothing is typed: `fleet setup --site https://stories.lbi-netmed.com/` gives each headset on
+  the cable the Wi-Fi and the relay's password (each page opened on the site in 2D for it and held from the laptop, a bench
+  headset leaving bench mode; `--no-relay-password` leaves all of that out), `fleet password all` gives the relay's password
+  over Wi-Fi (it asks only *Give the relay's password ...?*, since adb over Wi-Fi is not encrypted; `--yes` answers it), and
+  the console's **Relay password** has a button *Use the password from fleet-passwords.txt*. Each command says once which
+  file and which lines it took (*From /Users/<you>/fleet-passwords.txt: the Wi-Fi's name, password and security, the
+  relay's password and address (main.lab.lbi-netmed.com).*), never a password, and which lines the command line or the
+  environment won over (*Not taken from ...: --ssid wins over its wifi.*). A mistyped line is said by its number and label
+  alone (*line 3: not one of the labels ...*), and setup, password and the console do nothing until it is fixed (or run with
+  `--no-password-file`); `fleet ready` says it and goes on without the file. If the laptop's one check finds the relay's
+  password in the file stale, setup stops before the first headset and says *Run again with --no-relay-password ...*: fix
+  the file, or set the headsets up without it and give it later with `fleet password all`. Where the laptop cannot reach
+  the relay at all, setup asks once *Go on with the headsets? [y/N]*. Elsewhere than your home folder: `--password-file
+  <file>`, or `export FLEET_PASSWORD_FILE=<file>` in `~/.zshrc`. If your home folder is itself a git repository (a dotfiles
+  one, `~/.git`), the tools refuse the file there and say so: keep it outside that repository, for example
+  `/Users/Shared/fleet/fleet-passwords.txt` (`chmod 600` it), named with `--password-file` or `FLEET_PASSWORD_FILE`.
+  **Copies:** the tools only read the file, but the Mac may keep copies: TextEdit keeps older versions (another reason for
+  nano), nano can leave `fleet-passwords.txt~` or `fleet-passwords.txt.save` beside it (delete those), and Time Machine
+  backs the home folder up. After the event, delete the file (`rm ~/fleet-passwords.txt`) and change the passwords if a
+  backup holds them. The ways below still work as before.
 - [ ] **From the laptop, one command** (`tools/bench/SPEC.md` 42.11; untested on a real headset when written): with
   the headsets named in the fleet (section 5, *The headsets from the laptop*), run
-  `node tools/bench/adb/adb.mjs fleet password all` in a terminal. It reaches the headsets first, then asks once for the
-  password (not shown, kept only until it ends; at least 4 characters, no euro sign or other character beyond Latin-1),
+  `node tools/bench/adb/adb.mjs fleet password all` in a terminal. It reaches the headsets first, then takes the password
+  from the passwords file (above) or asks once for it (not shown, kept only until it ends; at least 4 characters, no euro sign or other character beyond Latin-1),
   checks it once against the relay from the laptop (a wrong one touches no headset), then gives it to one headset after
   another: the event site opened in 2D (a headset in AR or in a room is taken out of it: the command says so), the
   password typed into its Shared dialog, the page's own check waited for; the first refusal stops the rest. A headset that
@@ -134,7 +182,8 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
   (*yes, the relay takes it* per headset, never the word; *yes, REFUSED by the relay* means the password changed since:
   `fleet password <name>` gives the new one). Each page stays on the site in 2D: `fleet open --bench <name>` puts a bench headset
   back. In the console: choose *This app: event site* in Open, tick the headsets, **Relay password** (the password typed in
-  its question, kept by nobody but the headsets).
+  its question, kept by nobody but the headsets; or its button *Use the password from fleet-passwords.txt*, when the console
+  read the passwords file as it started: the page then never holds the password).
   **Never on the command line** (it would sit in the shell's history and the process list). Where the terminal cannot hide
   the typing (Git Bash's own window, an editor's terminal, a script), set it hidden in `FLEET_RELAY_PASSWORD` first, then
   clear it. The command takes it out of its environment as it starts, so no program it starts inherits it; the shell that
@@ -512,6 +561,12 @@ takes `--site https://stories.lbi-netmed.com/` (or the laptop relay's address). 
 (`--bench-site`, the test site unless you give another): `--site` never moves it to the event site, where bench mode is
 refused.
 
+**The passwords, written once.** On the Mac, write the venue Wi-Fi and the relay's password into `~/fleet-passwords.txt`
+first (*The password, on every device*, above; `chmod 600 ~/fleet-passwords.txt`): then `fleet setup` asks nothing but each
+headset's name, `fleet password` nothing but its Wi-Fi question, the console offers the file's password as a button, and
+`fleet ready` checks the headsets against the file's Wi-Fi without `--ssid`. A Terminal on the Mac opens in your home
+folder: `cd ~/Documents/GitHub/airportnetworks` first (the prompt then ends `airportnetworks (dev) %`).
+
 **Quotes.** An address with `?` or `&` in it, and the words given to `--press`, go in quotes, or the terminal cuts them:
 **double quotes** in Windows' cmd and PowerShell (`fleet open "https://example.org/view?a=1&b=2" all --ar --press "Mixed
 reality view"`), **single quotes** in macOS's Terminal or Linux (bash, zsh: `fleet open 'https://example.org/view?a=1&b=2'
@@ -524,7 +579,8 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 **1. The live table first (keep it open all day).**
 
 1. In a terminal: `fleet console --site https://stories.lbi-netmed.com/` (add `--preset wwiznet=<its address>` once you
-   know it; it is kept for next time).
+   know it; it is kept for next time). With the passwords file it says *From ...: the relay's password. Relay password
+   offers it as a button* as it starts.
 2. It prints one line, *Console: http://127.0.0.1:...*. Open that address in a browser **on this laptop** within a moment
    (it works on this computer only, and only for 30 s after it is first opened: a copy on a projected screen or in a chat
    opens nothing later). The page keeps a cookie for 12 hours and drops the long part of the address, so a browser that
@@ -551,7 +607,8 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 **2. The morning (about 5 minutes).**
 
 1. Headsets on, charged, on the venue's Wi-Fi.
-2. `fleet ready --ssid <venue network>`: one row a headset, each cell green, amber or red, a line for each with what to do,
+2. `fleet ready` (the passwords file's Wi-Fi; without the file `fleet ready --ssid <venue network>`): one row a headset,
+   each cell green, amber or red, a line for each with what to do,
    then *Ready: ...*. Fix what is red; `--fix` sets the settings it may (Do Not Disturb off, the screen timeout, battery
    saver, the camera permission, the proximity override); the volume only by hand (about a third).
 3. A headset *not reached*: it restarted (its wireless adb goes off with every restart): plug it in and run `fleet setup`
@@ -581,15 +638,22 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 
 **3. A new headset (or one that restarted), about 20 s each.**
 
-1. `fleet setup --ssid <venue network> --site https://stories.lbi-netmed.com/`
+1. With the passwords file (*The password, on every device*, above): `fleet setup --site https://stories.lbi-netmed.com/`.
+   It says first which file and lines it took and what it will do with each headset (*For each headset on the cable: its
+   name ...; joins "<venue>" (wpa2, the password given); the relay's password given on the cable (..., checked once from
+   this computer before the first headset): its page opened on ... in 2D for it and held from this computer ...*), then asks
+   nothing but each name (and only if the laptop cannot reach the relay, once, whether to go on). Without the file:
+   `fleet setup --ssid <venue network> --site https://stories.lbi-netmed.com/` (and `--relay-password`, step 5).
+   `--no-relay-password` leaves the relay's password out even when the file has it, and with it the page held on the site
+   (so a bench headset stays in bench mode); a stale password in the file stops setup before the first headset and says so.
 2. Plug a headset in with a data cable. On a new headset, put it on and allow USB debugging (tick *Always allow*).
 3. It suggests a name (`q3c`, `q2d` ...): Enter takes it, or type another. A headset it knows keeps its name.
-4. The first time it asks for the venue Wi-Fi's password (not shown, kept only until setup ends). It joins the network from
+4. Without the passwords file, the first time it asks for the venue Wi-Fi's password (not shown, kept only until setup ends). It joins the network from
    adb where the headset allows it; where not (an older Quest, or a network with a sign-in page or a company login), it
    opens the headset's Wi-Fi settings: join there by hand and press Enter. If a headset did not join in 30 s with a password
    it took, it asks for that headset at once (a typing slip): type it again, or Enter alone to join it by hand. Where the
-   typing would show (Git Bash's own window, an editor's terminal), the question says so: then give the password as the
-   first line of a file, `--password-file <file>`, or in the environment, `FLEET_WIFI_PASSWORD` (never asked, never shown).
+   typing would show (Git Bash's own window, an editor's terminal), the question says so: then give the password in the
+   passwords file, or in the environment, `FLEET_WIFI_PASSWORD` (never asked, never shown).
    Without `--ssid` (or with `--security open`) no password is used: setup says so if you gave one.
 5. It sets the day's settings, switches adb to Wi-Fi, opens the site, and says what is left by hand once per headset (the
    WebXR flag, the first AR question, Space Setup, Take all stories). Write the name on tape on the strap. With

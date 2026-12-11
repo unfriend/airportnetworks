@@ -26,7 +26,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
   holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean, proxLine,
-  MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr, relayFor, relayPing, pwOn, pwCable, PW_WORDS, PW_OK, PW_PLAIN_LINE, relayPwWhy, pwLiveEnd, secretAdd, secretDrop, scrub as fscrub } from './fleet.mjs';
+  MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr, relayFor, relayPing, pwOn, pwCable, PW_WORDS, PW_OK, PW_PLAIN_LINE, relayPwWhy, pwLiveEnd, secretAdd, secretDrop, scrub as fscrub,
+  pwFileLoad, pwFileLine, pwFileWins, pwFileSiteLine } from './fleet.mjs';
 import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
@@ -46,8 +47,12 @@ const BUILT_IN = [{ name: 'This app: event site', url: 'https://stories.lbi-netm
 const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page', password: 'Relay password' };
 const TOKEN_ENV = process.env.NOTES_TOKEN || '';
 // (EV look, console-lockdown sec-2: a page's title, a button's words or a dialog's text reach the terminal with no control
-// character in them, fleet's clean: no escape sequence of a page's can write the clipboard or rewrite earlier lines)
-const scrub = (s) => { s = clean(s); return TOKEN_ENV && TOKEN_ENV.length >= 4 ? s.split(TOKEN_ENV).join('***') : s; };
+// character in them, fleet's clean: no escape sequence of a page's can write the clipboard or rewrite earlier lines. EV, SPEC
+// 42.13: fleet's scrub too, so a password held from the passwords file is kept out of every line)
+const scrub = (s) => { s = fscrub(clean(s)); return TOKEN_ENV && TOKEN_ENV.length >= 4 ? s.split(TOKEN_ENV).join('***') : s; };
+// (EV, SPEC 42.13) the passwords file's relay-password, read once as the console starts and held in memory for its run (in fleet's
+// scrub list meanwhile); the page is told only the file's path, Relay password's question offers it as a button that sends none
+const FILE_PW = { v: null, file: '' };
 const stamp = () => new Date().toTimeString().slice(0, 8);
 const say = (m) => console.log(scrub('[' + stamp() + '] ' + m)), warn = (m) => console.error(scrub('[' + stamp() + '] ' + m));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -246,6 +251,8 @@ function state() {
     apps: [...new Set([MAIN_SITE, LAB_SITE, F.site, F.benchSite])],
     // (EV, SPEC 42.11: the relay --relay names for Relay password, by its host, else '': the site's own)
     pwRelay: pwRelayHost(),
+    // (EV, SPEC 42.13: the passwords file the console holds a relay's password from, its path alone; '' when none)
+    pwFile: FILE_PW.v ? FILE_PW.file : '', pwFileName: FILE_PW.v ? path.basename(FILE_PW.file) : '',
     rows: [...H.values()].filter((h) => fl[h.name]).map((h) => rowOf(h, fl, holds)),
     log: log.map((e) => ({ id: e.id, at: e.at, by: e.by, names: e.names, what: WHAT[e.what], lines: e.lines, done: e.done || 0, failed: e.failed || [] })) };
 }
@@ -379,9 +386,10 @@ async function pwRun(e, names, RL, site, job) {
 }
 // a post to act: refused whole (400) or, when a headset named runs an action, nothing started (409, naming who); else 202 { id }
 export function actStart(b, by) {
-  // (EV, SPEC 42.11: the relay's password out of the post at once, kept only for Relay password, in job.pw)
-  const job = { pw: b && b.what === 'password' && typeof b.pw === 'string' ? b.pw.trim() : null };
-  if (b && typeof b === 'object') delete b.pw;
+  // (EV, SPEC 42.11: the relay's password out of the post at once, kept only for Relay password, in job.pw. EV, SPEC 42.13:
+  // fromFile, the passwords file's, which the page never had: the console's own copy)
+  const job = { pw: b && b.what === 'password' && typeof b.pw === 'string' ? b.pw.trim() : null, file: !!(b && b.what === 'password' && b.fromFile === true) };
+  if (b && typeof b === 'object') { delete b.pw; delete b.fromFile; }
   let fl;
   try { fl = fleetCfg(); } catch (e) { return [400, { error: e.message }]; }
   // (EV look, console-lockdown sec-5: a name and an action are looked up as the object's own, so constructor or __proto__ are
@@ -397,6 +405,8 @@ export function actStart(b, by) {
     // (the relay of the address in the Open bar: the console's --relay, else the event site's home relay, else the site's own; the
     // site opened at its own path)
     if (b.what === 'password') {
+      if (job.file && job.pw) throw new Fail("The password typed or the passwords file's, not both: nothing was given.");
+      if (job.file) { if (!FILE_PW.v) throw new Fail('The console read no relay-password from a passwords file as it started: type the password. Nothing was given.'); job.pw = FILE_PW.v; }
       if (!job.pw) throw new Fail("Type the relay's password: nothing was given.");
       // (EV review of fleet password, findings 2 and 4: under 4 characters, or a character above U+00FF, refused as fleet password
       // refuses it; the words never name it)
@@ -431,7 +441,7 @@ export function actStart(b, by) {
   if (b.what === 'open') { const c = cRead(); c.last = b.url; cWrite(c); }
   for (const n of names) hOf(n).busy = { what: b.what, at: e.at, by, id: e.id };
   if (b.what === 'password') {
-    say('Relay password for ' + shortUrl(site) + ' (its relay ' + RL.host + ') on ' + names.join(', ') + ', one after another (from the console).');
+    say('Relay password for ' + shortUrl(site) + ' (its relay ' + RL.host + ') on ' + names.join(', ') + ', one after another (from the console' + (job.file ? '; the password from ' + FILE_PW.file : '') + ').');
     pwRun(e, names, RL, site, job).finally(() => { e.done = Date.now(); if (e.failed.length) warn('Relay password FAILED on ' + e.failed.join(', ') + ' (the lines above say why).'); });
     return [202, { id: e.id }];
   }
@@ -461,6 +471,18 @@ export async function runConsole() {
     if (w) throw new Fail('--preset: ' + w + '.');
     if (builtInName(p.name)) throw new Fail('--preset: ' + JSON.stringify(p.name) + ' is a built-in preset\'s name.');
     checkUrl(p.url, '--preset ' + p.name + "'s address");
+  }
+  // (EV, SPEC 42.13) the passwords file, read once now: its relay (unless --relay) for Relay password, its relay-password held for
+  // the run (counted in fleet's scrub list, so no action's end lets it into a line); a fault stops the console before it starts
+  const PF = pwFileLoad({ counted: true }), took = [];
+  if (PF) {
+    const relayCli = !!F.relay;
+    if (!F.relay && PF.v.relay != null) { F.relay = PF.v.relay; took.push('relay'); }
+    if (PF.v['relay-password'] != null) { FILE_PW.v = PF.v['relay-password']; FILE_PW.file = PF.file; took.push('relay-password'); }
+    if (took.length) say(pwFileLine(PF, took) + (FILE_PW.v ? ' Relay password offers it as a button (the page never holds it).' : ''));
+    // (EV review of the passwords file, findings 7 and 10: --relay over the file's relay, and the file's over --site's own, said)
+    const wins = pwFileWins(PF, relayCli ? [['relay', '--relay']] : []), siteLine = took.includes('relay') ? pwFileSiteLine(relayFor(F.site, F.relay), F.siteGiven ? F.site : '') : '';
+    for (const l of [wins, siteLine]) if (l) say(l);
   }
   if (F.relay) relayFor(F.site, F.relay);   // (EV, SPEC 42.11: --relay, Relay password's relay, checked before the console starts)
   const fl = fleetCfg();

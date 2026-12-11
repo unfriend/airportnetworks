@@ -23,7 +23,12 @@
 //   SHIM_SKEW_MS   the headset's clock less the computer's, in ms (default 0): logcat's times are the headset's
 //   SHIM_SECRET_SHA the sha256 (hex) of a password the test gives fleet password, or several joined by commas (EV, SPEC 42.11): each call notes in
 //                  $SHIM_DIR/secret-seen.log any environment variable or argument of its own that is it (the name or the
-//                  argument's place only, never the value), and whether FLEET_RELAY_PASSWORD is in its environment at all
+//                  argument's place only, never the value), and whether FLEET_RELAY_PASSWORD is in its environment at all. An
+//                  entry <sha>:<bytes>:<rk> (the password's UTF-8 length and its rolling hash, rkOf below) is also looked for
+//                  INSIDE a longer variable, argument or the standard input of adb shell -T (noted as stdin) (EV review of
+//                  the passwords file, finding 2)
+//   SHIM_STDIN_OK  the sha256 entries (commas) allowed on adb shell -T's standard input: the Wi-Fi's password, which is how it
+//                  is meant to arrive (fleet setup's join); any other noted
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,10 +36,35 @@ import path from 'node:path';
 const argv = process.argv.slice(2);
 const dir = process.env.SHIM_DIR || '';
 if (dir) { try { fs.appendFileSync(path.join(dir, 'adb.log'), JSON.stringify(argv) + '\n'); } catch {} }
+// (adb shell -T's command line comes on its standard input: read once here, so the secret check sees it too)
+const STDIN_T = (() => { const i = argv.indexOf('shell'); return i >= 0 && argv[i + 1] === '-T' && argv.length === i + 2; })();
+let STDIN = null;
+if (STDIN_T) { try { STDIN = fs.readFileSync(0, 'utf8'); } catch { STDIN = ''; } }
+// a rolling hash of n bytes (Rabin-Karp, mod 1e9+7, base 256): only a window whose rolling hash matches is hashed by sha256
+const rkOf = (b) => { let x = 0; for (const c of b) x = (x * 256 + c) % 1000000007; return x; };
 if (dir && process.env.SHIM_SECRET_SHA) {
-  const h = (v) => crypto.createHash('sha256').update(String(v)).digest('hex'), want = process.env.SHIM_SECRET_SHA.split(','), hits = [];
-  for (const [k, v] of Object.entries(process.env)) if (k !== 'SHIM_SECRET_SHA' && (want.includes(h(v)) || want.includes(h(String(v).trim())))) hits.push('env:' + k);
-  argv.forEach((v, i) => { if (want.includes(h(v))) hits.push('arg:' + i); });
+  const h = (v) => crypto.createHash('sha256').update(v).digest('hex');
+  const W = process.env.SHIM_SECRET_SHA.split(',').map((e) => { const [s, n, r] = e.split(':'); return { s, n: +n || 0, r: +r || 0 }; }), want = W.map((w) => w.s), hits = [];
+  const okIn = String(process.env.SHIM_STDIN_OK || '').split(',').filter(Boolean);
+  const P = 1000000007;
+  const inside = (v, skip = []) => {
+    const b = Buffer.from(String(v));
+    for (const w of W) {
+      if (!w.n || b.length < w.n || skip.includes(w.s)) continue;
+      let pow = 1;
+      for (let i = 1; i < w.n; i++) pow = (pow * 256) % P;
+      let x = rkOf(b.subarray(0, w.n));
+      for (let i = 0; ; i++) {
+        if (x === w.r && h(b.subarray(i, i + w.n)) === w.s) return true;
+        if (i + w.n >= b.length) break;
+        x = ((x - (b[i] * pow) % P + P) % P * 256 + b[i + w.n]) % P;
+      }
+    }
+    return false;
+  };
+  for (const [k, v] of Object.entries(process.env)) if (k !== 'SHIM_SECRET_SHA' && k !== 'SHIM_STDIN_OK' && (want.includes(h(String(v))) || want.includes(h(String(v).trim())) || inside(v))) hits.push('env:' + k);
+  argv.forEach((v, i) => { if (want.includes(h(String(v))) || inside(v)) hits.push('arg:' + i); });
+  if (STDIN != null && inside(STDIN, okIn)) hits.push('stdin');
   if (process.env.FLEET_RELAY_PASSWORD != null) hits.push('env:FLEET_RELAY_PASSWORD (set)');
   if (hits.length) { try { fs.appendFileSync(path.join(dir, 'secret-seen.log'), JSON.stringify(hits) + '\n'); } catch {} }
 }
@@ -370,8 +400,7 @@ async function fleetMain() {
   // sh-unquoted. The network joined goes into the headset's care state as its Wi-Fi (the name only: the password is never kept,
   // logged or said). An Android 10 build (old) has no such command; nowifi: refused, as a SecurityException)
   if (a[0] === 'shell' && a[1] === '-T' && a.length === 2) {
-    let input = '';
-    try { input = fs.readFileSync(0, 'utf8'); } catch {}
+    const input = STDIN || '';
     const unq = (t) => { const o = []; const re = /'((?:[^']|'\\'')*)'|(\S+)/g; let m; while ((m = re.exec(t))) o.push(m[1] != null ? m[1].split("'\\''").join("'") : m[2]); return o; };
     for (const ln of input.split('\n')) {
       const w = unq(ln.trim());
