@@ -547,6 +547,8 @@ laptop in the room: every headset in one live table, an address (this app, or ww
 one, new headsets added on the cable, the morning check, one headset's view in a window. The full list:
 tools/bench/adb/README.md, "At an event"; the design: tools/bench/SPEC.md, part 42.
 
+**A fresh Mac in one go** (the owner, 11 December 2026): `curl -fsSL -o ~/mac-setup.sh https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/mac-setup.sh`, then `bash ~/mac-setup.sh`: Homebrew, git, Node 22, adb and scrcpy, this repository on `dev`, the passwords file opened in nano for you to fill in (the script never writes a password), a `fleet` shortcut, then on your yes `fleet setup`, your own headset marked, `fleet ready` and the console. It asks before each step and may be run again. Untested on a real Mac when written (a syntax check and its line report only).
+
 **What the laptop needs:** Android's `adb` (platform-tools) and Node 22; scrcpy 4.0 or newer only for mirroring (`brew
 install scrcpy`, `winget install --exact Genymobile.scrcpy`: open a **new** terminal after winget, or scrcpy is not found
 yet; whether a 4.0 release exists for your system was not checked here: a 3.x mirrors too, each Mirror line then ends with

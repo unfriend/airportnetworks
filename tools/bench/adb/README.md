@@ -162,6 +162,11 @@ or a headset not ready (`ready`, `setup`).
 
 ## At an event: open, setup, password, ready, console, mirror (EV, SPEC 42)
 
+A fresh Mac: `tools/bench/adb/mac-setup.sh` installs what these tools need (Homebrew, git, Node 22, adb, scrcpy), clones
+this repository on `dev`, makes `~/fleet-passwords.txt` with its labels and opens it in nano (it never writes a password),
+adds a `fleet` shortcut and, on a yes each, runs `fleet setup`, `fleet mark`, `fleet ready` and `fleet console`
+(`docs/event-runbook.md`, *A fresh Mac in one go*; untested on a real Mac when written).
+
 For the event on 14 December 2026 (the owner: "open a url in ar from adb on all of the devices, since we will show this app
 but might show wwiznet too", one thing on the laptop that adds new headsets to the fleet, and "the live table ... so that i
 can switch single headsets"). The step-by-step for the day is `docs/event-runbook.md`, "The headsets from the laptop"; a
