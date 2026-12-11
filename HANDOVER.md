@@ -123,8 +123,8 @@ Where a line says "last recorded", the state may have changed since. Each entry'
 1. The whole release run (smoke, relay, collab, update, live, sound) before `main` moves: no release since v135 has had it
    beyond each builder's own blocks; the studio smoke block holds a stick check edited at v202 and not run. Full suites run
    only before `main` moves (`AGENTS.md`, "Testing"). *Since v326 (8 December 2026) done once:* every suite ran on the newest release
-   (smoke, relay, collab 29 of 30 rounds, update, live, sound: `docs/handover-2026-12-08.md`); `main` is at v331 and the suites
-   run again before it moves.
+   (smoke, relay, collab 29 of 30 rounds, update, live, sound: `docs/handover-2026-12-08.md`); `main` moved from v331 to v362 on
+   11 December 2026 (the owner: "put the current dev on main"), after every suite ran on v361 and v362 (plan row TD).
 2. Terms: the EBI Complex Portal and the Human Protein Atlas (complex memberships in
    `packages/ppicell/src/sets/sides.js`, places in `data.js` and `data/lookup.json`: "we will confirm the terms later",
    `docs/data-and-permissions.md`); DisGeNET's and the Global Burden of Disease's (IHME) non-commercial terms, whether they

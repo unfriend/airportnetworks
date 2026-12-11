@@ -552,8 +552,7 @@ tools/bench/adb/README.md, "At an event"; the design: tools/bench/SPEC.md, part 
 **What the laptop needs:** Android's `adb` (platform-tools) and Node 22; scrcpy 4.0 or newer only for mirroring (`brew
 install scrcpy`, `winget install --exact Genymobile.scrcpy`: open a **new** terminal after winget, or scrcpy is not found
 yet; whether a 4.0 release exists for your system was not checked here: a 3.x mirrors too, each Mirror line then ends with
-*older than 4.0 ... update it*); **this repository on `dev`** (these tools are not on `main`, which stays at the event's
-release: `git checkout dev && git pull` on the laptop, a checkout of its own if the laptop also serves `main`). Each
+*older than 4.0 ... update it*); **this repository on `dev`** (since 11 December 2026 `main` is at v362 and has these tools too, but keep the laptop on `dev`: `git checkout dev && git pull` on the laptop, a checkout of its own if the laptop also serves `main`). Each
 headset's developer mode on. The laptop and
 the headsets on the same Wi-Fi, one that lets devices reach each other (a guest network often keeps them apart). Ask the
 venue (or your own router) for a **fixed address (a DHCP reservation) for each headset**: a headset added over the cable

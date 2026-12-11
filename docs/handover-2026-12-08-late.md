@@ -1036,3 +1036,15 @@ worker (a race, one run in three, also on v331). Checked on the v362 tree alone:
 sequences green. Reviewed by two Sonnet reviewers (the grip: none; the API and tests: the whatsnew text rewritten, one low
 note kept: a smoke block leaves its context open when a step throws, as before). Open for the owner: whether `main` (v331)
 takes the grip fix before the event; untested on a headset. Agents' cost for the whole test: 1.10M tokens.
+
+**11:50 (11 December).** The owner, at the venue: "i meant put the current dev on main" (after first picking a hotfix of
+v331 in the dialog by mistake: nothing of the hotfix was built). Before moving, the rest of the full tests on v362
+(b2e384c1): smoke 96 of 98 blocks (`studio press` green alone; `goggles` *the game is not drawn in the scene* red in the
+suite and once alone, then green three times alone and green on v361: intermittent, 2 of 6, sent to `wf_23bc26b8-fc6`),
+update from `main`'s v331 all good, live all good, collab `--token` good, the studio's ik 79/0 and images 123/0, every
+build's `--check`. `main` fast-forwarded d20a23a5..36d72593 at 11:45 (388 commits); stories.lbi-netmed.com and
+main.lab.lbi-netmed.com served networks-v362 at 11:47, three times in a row. The event tools' hooks in the app (the Shared
+dialog's password fields, `HOME_RELAY`, `auth`, `dialog`, `realignNow`) are the same in v331 and v362, so `fleet password`
+and `fleet open --room` should work as tried on v331 (untested on v362 on a headset). Also: `tools/bench/adb/mac-setup.sh`
+(36d72593), a fresh Mac made ready for the fleet tools in one script, for the owner's laptop at the venue (untested on a
+real Mac). The owner's venue network is a router of their own; the passwords file takes a name with spaces as written.
