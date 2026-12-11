@@ -37,6 +37,7 @@ Part 55 is networks-v355 measured on q3x (the garbage census against v353, the f
 Part 56 is the hidden balls of the crowds counted headless (plan row HB, branch `hb-count`; software graphics, no headset; the owner asked for an interactive scene to decide in, not yet built).
 Part 57 reads four unattended runs from the evening of 9 December: the hidden-balls cuts on q3u beside q3x (plan row HB) and the zoom warm-up repeated on q3x (plan row S4; networks-v358, 19:47 to 20:00 UTC).
 Part 58 is the headset camera's picture: refused through WebXR, two cameras through the webcam route (networks-v359, q3u, 22:16 to 22:29 UTC).
+Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -2905,3 +2906,88 @@ the page sat in room ZLP.
 **Not shown yet:** the other field, *Use the relay* (`#shHome`, `homeTry`), which a headset that has never kept the word and
 sits in no room takes (the same typing, another field); several headsets in one run; the cable path; the console's Relay
 password; the venue's network. A Quest 2; the Quest 3 runs the same Quest Browser (158), not tried for the typing.
+
+## 68. dev's release networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s
+
+11 December 2026, 05:45 to 08:52 UTC, on networks-v361 (shell 361, FORMAT networks-77), the four bench headsets (q3x and
+q3u, Quest 3; q2s and q2c, Quest 2), all idle on v361 before the first post. The owner asked whether the current `dev` had
+run on every Quest, in a shared room and every story whole (*i only need it for the current dev*), and chose the lean way:
+scripts summarise each report, one agent a part reads only the summaries. q3u was the owner's, lent for this
+(`send open --to adb --hs q3u` on the owner's word). Nothing was cancelled and no job was lost.
+
+**The automatic runs of v361, read first.** The short run (*after a release*, 6 jobs), the long run (*dev: every story*,
+7 jobs) and *after an update* (2 jobs) had run by themselves on all four headsets (60 jobs, read by script): no step
+failed, no page error, 31 of the 33 packages opened (hello and cellstress are not in those plans), Quest 3 means 8.3 to 8.6 ms
+(on q3x only the studio's scenes over 8.6: 8.63 and 8.64 ms).
+
+**Four headsets in one bench room** (`run together --hs q3x,q3u,q2s,q2c`, group `g20261211-054537-4ayo`, q3x acting, jobs
+`20261211-054537-95dy`, `-s6l7`, `-ydo9`, `-jfc6`): all four done, 16 of 16 sync points ok on every headset (joined, in-story,
+seeked, seek-seen, played, play-seen, paused, pause-seen, explored, explore-seen, measured, in-studio, moved, move-seen,
+studio-done, left). The room was made 305 ms after the first arrived; each headset listed, heard and drew the other three; after
+the actor's seek to 20 s the others showed 20.13 to 20.14 s; the state fingerprints were equal on all four (hello 9461b0da, the
+studio's move 30532e25: item 834xm2 seen moved on the three others). Part 48 (v351) had 15 of 16, its move-seen missing
+because the step's aim missed the owner's changed scene; it passed here. Hands sent: 13 to 15 lines a second in the story
+and the studio.
+
+| stretch (mean / p95 ms, missed) | q3x (acts) | q3u | q2s (Quest 2) | q2c (Quest 2) |
+|---|---|---|---|---|
+| hello together | 8.37 / 9.26, 4 | 8.33 / 9.07, 0 | 8.35 / 9.69, 0 | 8.44 / 9.79, 7 |
+| studio together | 14.70 / 16.47, 688 | 8.70 / 11.42, 46 | 15.93 / 16.95, 634 | 17.21 / 18.65, 588 |
+
+Against part 48, each headset against its own numbers: hello the same within noise on all four; the studio lower on q3x (16.46
+to 14.70 ms mean, js 10.58 to 9.04 ms, still over 8.33 ms as in part 43: the scene's draws) and on both Quest 2, the same on
+q3u. The scene and where each headset looks may differ from part 48, so this is not read as the release's doing.
+
+**Every story whole on both Quest 3s** (`whole all`, 64 jobs, `20261211-054822-h3ut` to `20261211-064326-3lob`; q3u posted
+in two batches, 18 and 14, because the relay queues at most 50 jobs): all 64 done, every story reached explore mode, no step
+failed. Played seconds the same on both headsets within 1 s. Each headset compared only with itself:
+
+| story | played s | q3x mean ms | q3x missed/s | q3x worst 5 s | q3u mean ms | q3u missed/s | q3u worst 5 s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | 233 | 8.39 | 0.74 | 8.61/12 | 8.38 | 0.69 | 8.66/20 |
+| lbi | 645 | 8.39 | 0.90 | 8.51/20 | 8.39 | 0.89 | 8.58/25 |
+| nmd | 534 | 8.38 | 0.66 | 8.51/11 | 8.37 | 0.49 | 8.40/7 |
+| endo | 461 | 8.44 | 1.55 | 8.73/37 | 8.42 | 1.31 | 8.81/33 |
+| pet | 362 | 8.38 | 0.68 | 8.49/14 | 8.38 | 0.77 | 8.50/13 |
+| micro | 485 | 8.38 | 0.76 | 8.44/8 | 8.37 | 0.65 | 8.44/8 |
+| qubits | 534 | 8.37 | 0.65 | 8.44/8 | 8.37 | 0.50 | 8.42/7 |
+| ovary | 467 | 8.38 | 0.70 | 8.49/12 | 8.37 | 0.52 | 8.43/8 |
+| mutation | 503 | 8.38 | 0.74 | 8.50/11 | 8.37 | 0.61 | 8.44/11 |
+| topo | 528 | 8.39 | 0.79 | 8.47/11 | 8.37 | 0.63 | 8.43/8 |
+| pass | 405 | 8.42 | 1.08 | 8.77/17 | 8.39 | 0.79 | 8.66/12 |
+| soil | 663 | 8.39 | 0.78 | 8.45/10 | 8.37 | 0.64 | 8.49/12 |
+| cdk5 | 509 | 8.38 | 0.61 | 8.56/15 | 8.37 | 0.51 | 8.46/10 |
+| exposome | 589 | 8.37 | 0.58 | 8.48/10 | 8.36 | 0.46 | 8.46/14 |
+| proteins | 350 | 8.36 | 0.35 | 8.43/8 | 8.36 | 0.36 | 8.44/9 |
+| spatial | 338 | 8.38 | 0.74 | 8.48/9 | 8.37 | 0.59 | 8.41/12 |
+| ppicell | 910 | 8.42 | 1.39 | 8.83/37 | 8.40 | 1.00 | 8.66/32 |
+| flock | 98 | 8.36 | 0.34 | 8.40/5 | 8.36 | 0.40 | 8.39/5 |
+| robots | 111 | 8.39 | 0.83 | 8.43/8 | 8.36 | 0.42 | 8.40/6 |
+| tutorial | 215 | 8.40 | 0.99 | 8.43/7 | 8.39 | 0.81 | 8.46/9 |
+| cellstress | 18 | 8.36 | 0.40 | 8.42/6 | 8.35 | 0.27 | 8.39/4 |
+| crowds | 12 | 8.38 | 0.70 | 8.39/4 | 8.38 | 0.60 | 8.37/3 |
+| dive | 259 | 9.16 | 5.37 | 12.69/217 | 9.49 | 10.33 | 11.73/185 |
+| drawlab | 6 | 9.79 | 15.6 | 9.79/78 | 9.64 | 11.2 | 9.64/56 |
+| hello | 92 | 8.39 | 0.81 | 8.43/8 | 8.37 | 0.51 | 8.45/9 |
+| starter-body | 68 | 8.36 | 0.38 | 8.39/4 | 8.36 | 0.36 | 8.43/7 |
+| starter-cell | 67 | 8.37 | 0.45 | 8.42/4 | 8.37 | 0.49 | 8.46/8 |
+| starter-data | 61 | 8.39 | 0.86 | 8.45/9 | 8.37 | 0.56 | 8.38/4 |
+| starter-net | 37 | 8.37 | 0.53 | 8.39/4 | 8.38 | 0.87 | 8.43/9 |
+| starter-protein | 61 | 8.39 | 0.82 | 8.40/6 | 8.37 | 0.70 | 8.41/6 |
+| starter-zoom | 80 | 8.37 | 0.54 | 8.39/5 | 8.38 | 0.57 | 8.42/6 |
+| zoom | 467 | 8.39 | 0.86 | 8.50/14 | 8.39 | 0.78 | 8.44/9 |
+
+The only story over budget on the whole is the dive (9.16 ms on q3x, 9.49 ms on q3u, GPU 91 %), as known since part 25 (v335 on
+q3x: 9.45 ms; GPU-bound in its heavy chapters): no worse. q3u's dive had one 332 ms frame (chapter 6; q3x's longest 72 ms).
+The Draw lab plays 6 s, its first frame a 138 ms hitch, then opens explore. Network theory's worst 5 s is at t 120 s on both,
+the same slice as its v321 whole run (8.66 ms, 20 missed). Disease endotypes (endo, t 102 s), Networks for everyone (pass, t 200 s) and Back into the cell (ppicell, t 200 s)
+have their worst 5 s at the same story time on both headsets (8.66 to 8.83 ms): the story's, not a headset's; no earlier whole
+run of them is on the relay or in these pages to compare. Frames over 50 ms in one chapter (50 to 65 ms) in pet, mutation, topo,
+soil, exposome, micro, cdk5, endo and pass, and q3u's starter-cell: each a single frame, no slice over budget.
+
+**What it says.** On the bench, `dev` at v361 plays every story whole on both Quest 3s within budget except the dive (known),
+and four headsets share a room with every sync point in step. The headless suites of the same release are in
+`docs/handover-2026-12-08-late.md`, *the suites on v361* (three repeating reds, all being looked into).
+
+**Not shown:** worn headsets (nobody wears the bench's), sound and talk, a real second device beyond the bench room, `main`'s
+v331 (the event's release) on these runs. The Quest 2 numbers are noted only.

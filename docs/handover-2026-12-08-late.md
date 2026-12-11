@@ -1007,3 +1007,20 @@ owner chose the lean way (scripts summarise each report): `wf_45e33147-f0c` (one
 then every story whole on q3x and q3u at once; about 3 hours) beside the headless suites here (relay, smoke, audio, live,
 then collab and the update from `main`'s v331), about 1M tokens said. q3u's bench page opened again on the owner's word.
 **No push to `dev` until the headset run ends** (a push restarts the test relay and loses the jobs).
+
+**09:00 (11 December).** dev's networks-v361 tested before the event, the owner's lean way. **On the headsets**
+(`docs/headset-runs-2026-12-08.md` part 68): all four Quests in one bench room, 16 of 16 sync points on every headset;
+every story whole on q3x and q3u, 64 jobs, all reached explore, no failed step, every story within budget but the dive (9.16
+ms on q3x, 9.49 ms on q3u, as known since part 25). **The suites on v361** (headless, here): relay 1939 passed, 0 failed;
+smoke 95 of 98 blocks, two of the three reds green alone (studio, studio sequences), *studio texture swaps* red alone too
+(its two test pictures answered 404); audio one red in the suite run, green alone; live all good; update from `main`'s v331
+all good. collab: the full run was cut at 75 minutes in its 32nd round (515 ok, 19 failed) and its main run threw at its first
+story, so no story's own checks had run: the test still called airports' `setCloseK`, gone in v341 (F4); fixed to
+`setNum('closeK', 20)` and a flag `--stories` added for the main run's own part (540a82f4, test only). Alone, nine of the
+eleven red rounds went green (ships, smooth, hands, reset, hold, autojoin, studio, camera, preview; output too); `--all` failed
+again (the All stories circle's arc: the grip grabs nothing, 2 checks); `--stories` twice (424/4, 426/2): *fresh shared space*
+failed both times (2 checks: the two presses moved no page); the explore Recenter check and nearby's peer-to-peer rejoin
+failed once each and passed again (nearby: red alone once, green inside the second `--stories`: flaky). The three repeating
+reds (fresh shared space, the arc grip, studio texture swaps) went to `wf_df80c5c7-0fe` at 08:40: an investigator each
+(cause, the test's or the app's, the same check run on `main`'s v331), one adversarial check, test-side fixes applied, one
+review; an app fault is only reported, for the owner to decide. Cost so far: the headset workflow 0.26M tokens.
