@@ -4095,7 +4095,7 @@ nothing, and the index kept under a mute, the speaker's, since the command says 
 45 % of the range and not muted, `VOL_FINE`), `settings get system screen_off_timeout` (an hour or more), `settings get
 global low_power` (battery saver off), `dumpsys package com.oculus.browser` (its version; `android.permission.CAMERA` and
 `horizonos.permission.HEADSET_CAMERA` granted where asked for), `getprop debug.oculus.guardian_pause` (read only), the
-override, the Wi-Fi (against `--ssid`, else the name most headsets are on). One table (name, Do Not Disturb, volume, screen
+override, the Wi-Fi (against `--ssid`, else the passwords file's `wifi`, 42.13, else the name most headsets are on). One table (name, Do Not Disturb, volume, screen
 timeout, battery saver, camera, proximity, Wi-Fi, Quest Browser, guardian; the volume cell as *5/15 (33 %)*, *1/15 (7 %,
 LOW)*, *MUTED, 6/15 (40 %)*), a clear line for each problem with what fixes it, a note for what a build cannot report (*could
 not be read on this headset (unknown); not counted*), and *n problems left* or *Every headset reached is ready*. `--fix`
@@ -4541,8 +4541,10 @@ another (wwiznet's address is not known yet: the console takes a typed one). Too
 `docs/event-runbook.md`, "The headsets from the laptop"; the owner's five-minute check: `docs/event-fleet-check.md`.
 **Untested on any real headset when written**: every step below is tested against the stand-in adb, the stand-in scrcpy
 and stand-in pages only (`tools/bench/adb/test.mjs`, rounds `fleetopen`, `hold`, `setup`, `ready`, `mirror`, `console`,
-`console2`, `rooms`, `cfglock`, `arfind`, `tty`, `password`, `relaypw`). The review's fix round (42.8) changed what is marked *(review)* below.
-The relay's password from this computer (`fleet password`, `setup --relay-password`, the console's Relay password) is 42.11.
+`console2`, `rooms`, `cfglock`, `arfind`, `tty`, `password`, `relaypw`, `pwfile`). The review's fix round (42.8) changed what is marked *(review)* below.
+The relay's password from this computer (`fleet password`, `setup --relay-password`, the console's Relay password) is 42.11;
+the passwords file, the venue Wi-Fi and the relay's password written once on the laptop and read by setup, password, the
+console, ready and preflight, is 42.13.
 
 **42.1 `fleet open`.** `fleet open <url> <name ...>|all [--ar] [--press '<text>'] [--room <XYZ> [--defaults]] [--fresh]
 [--force] [--no-awake] [--yes] [--stagger <s>] [--json]`, and `fleet open --bench <name ...>|all`. The address: http or https, no double quote, space,
@@ -4778,14 +4780,20 @@ before these tools were updated): ... Stop it (Ctrl+C in its terminal) and start
 helper runs for it: the bench page waits for Enter (fleet watch, or add --ar)* after `--bench`.
 
 **42.3 `fleet setup`.** `fleet setup [--ssid <venue>] [--security wpa2|wpa3|open] [--site <url>] [--name <name>] [--no-fix]
-[--port <n>] [--password-file <file>] [--relay-password [--relay <url>]]`: one headset after another on the cable, each about 20
-s, until Enter alone. (`--relay-password`: the relay's password given to each page on the cable, 42.11.)
+[--port <n>] [--password-file <file>|--no-password-file] [--relay-password|--no-relay-password] [--relay <url>]`: one headset
+after another on the cable, each about 20 s, until Enter alone. (`--relay-password`: the relay's password given to each page
+on the cable, 42.11.) With the passwords file (42.13: `--password-file`, else `FLEET_PASSWORD_FILE`, else
+`~/fleet-passwords.txt`) it takes the Wi-Fi's name, password and security and the relay's password and address from it, gives
+the relay's password on the cable without the switch (`--no-relay-password`: not), says first what it will do with each
+headset (*For each headset on the cable: its name (Enter takes the one suggested); joins "Venue Hall" (wpa2, the password
+given); the relay's password given on the cable (main.lab.lbi-netmed.com); ...*), and asks nothing but each name.
 *(EV look, wifi-password pw-1 to pw-8)* Its questions (`lineIn`) keep no history (the Up arrow never brings a password
 back), echo nothing at a terminal unless a plain question waits (a password typed ahead is not shown), drop a line typed
 while nothing is asked (a stray Enter during a headset's 20 s no longer ends the run: owners-day ow-12), and end the line on
 Ctrl+C at the hidden question. Where the input is not a terminal (Git Bash's mintty, an editor's terminal) the typing would
-show: the question says so and names `--password-file <file>` (its first line, the file read once and left as it is) and
-`FLEET_WIFI_PASSWORD` (taken out of the environment at once), either never asked, never shown and scrubbed as a typed one;
+show: the question says so and names the passwords file (42.13; a file with no label is read as before, its first line the
+password, the file read once and left as it is) and `FLEET_WIFI_PASSWORD` (taken out of the environment at once), either never
+asked, never shown and scrubbed as a typed one;
 an empty or wrong-length one is refused before adb is asked anything. *(review of the second fix round)* Given where no
 password is used, without `--ssid` or with `--security open`, it is said (*The password given (FLEET_WIFI_PASSWORD) is not
 used: without --ssid <venue> this setup joins no Wi-Fi (it only reads the network each headset is on).*, or *"<ssid>" is
@@ -4831,6 +4839,8 @@ question (a script; the table so far) or Ctrl+C (130). `--name <name>`: one head
 the cable (objection 6): the runbook asks for DHCP reservations.
 
 **42.4 `fleet ready`.** `fleet ready [<name ...>|all] [--site <url>] [--ssid <name>] [--fix] [--json]`: the morning check.
+Without `--ssid`, the passwords file's `wifi` (42.13) is the network checked against (its name alone; the passwords in the
+file are let go as it is read), said once (*From <file>: the Wi-Fi's name.*); preflight takes it the same way.
 Per headset, all at once: `reached`, `dumpsys battery` and `power`, `careOf`, preflight (`pfOne`, `--fix` as preflight's),
 `luRead` on `--site`; across rows `pfFinish` (the Wi-Fi network: `--ssid`, else the one most are on; Quest Browser's
 version: the one most have); the site's release from the laptop (`<site>version.json`, 8 s). It never posts to the relay.
@@ -4854,7 +4864,8 @@ overall, cells: { reached: { c, say }, battery, settings, browser, wifi, free, h
 
 **42.5 `fleet console`.** `fleet console [--port <n>] [--site <url>] [--preset <name>=<url> ...] [--every <s>] [--light]
 [--scrcpy <path>] [--relay <url>]` (`tools/bench/adb/console.mjs`, the page `console/console.html`, `.js`, `.css`, with
-`headsets.css`'s look, the app's font and icon; a table, not cards). Its Relay password, and `--relay`'s meaning there: 42.11.
+`headsets.css`'s look, the app's font and icon; a table, not cards). Its Relay password, and `--relay`'s meaning there: 42.11;
+the passwords file's relay-password, read once as it starts and offered as a button that sends none: 42.13.
 
 Who may use it (objection 7): Node's `http` on **127.0.0.1 only**, `--port` 0 by default (the system's choice). The address is
 printed once, with a random 24-byte token in its path: *Console: http://127.0.0.1:<port>/c/<token>/ (this computer only;
@@ -5150,7 +5161,8 @@ the owner's headset out (name it to include it).
 
 1. **The password**, once: from `FLEET_RELAY_PASSWORD` when set (read as `fleet.mjs` loads and taken out of this process's
    environment at once, so adb and every other process it starts never inherit it; every other `fleet` command lets it go
-   unused, setup without `--relay-password` says so), else asked at a terminal, hidden (`lineIn`'s hidden question: no
+   unused, setup without `--relay-password` says so), else the passwords file's `relay-password` (42.13, from 11 December
+   2026), else asked at a terminal, hidden (`lineIn`'s hidden question: no
    history, nothing typed ahead shown, Ctrl+C clean). Not inherited is not unseen: the process's own start environment keeps
    it for the same user (`ps e`, `/proc/<pid>/environ`) until the command ends, as the shell that set it does; bash's
    `read -rs` makes a variable that is not exported, given to the one command alone. Where the input is not a terminal it is
@@ -5161,8 +5173,9 @@ the owner's headset out (name it to include it).
    `winpty node ...`). Trimmed as the page trims it; refused (`relayPwWhy`, never naming it): empty, a control character,
    under 4 characters (the printed lines are scrubbed of words of 4 or more; a shorter one could not be kept out of them),
    over 512, a character above U+00FF (an HTTP header cannot carry it: the page's own fetch refuses it as this computer's
-   does). Never an argument, never a file (there is no `--password-file` for it, unlike the Wi-Fi password), never an
-   address. Taken from the environment, the line reminds to clear it from the shell after (`Remove-Item
+   does). Never an argument, never an address; a file only as the passwords file the owner writes and keeps on the laptop,
+   which these tools read and never write (42.13: on the owner's word of 11 December 2026, for the laptop tools only; until
+   then there was no file for it). Taken from the environment, the line reminds to clear it from the shell after (`Remove-Item
    Env:FLEET_RELAY_PASSWORD`, `unset ...`). The variable (or a terminal to ask at) is looked at first; the headsets are
    reached next, and the question comes only when one of them was reached (none reached: exit 3, nothing asked or checked).
 2. **One check from this computer**, before any page: `GET <relay>/api/ping`, first with no password (a relay that wants
@@ -5238,7 +5251,8 @@ password* column, and *By hand* no longer names the relay's password where it wa
 that setup (*Relay password not given (stopped after q3a's refusal)*), the rest of the setup goes on; exit 5 when one was not
 kept. Its end says which headsets were left held from this computer (*Held from this computer: q3a, q3b (each page stays on
 <site> in 2D ...)*), and the warning about bench helpers started before this version runs with `--relay-password` as with
-`--site`. Without the switch, setup is as before.
+`--site`. Without the switch, and with no `relay-password` in the passwords file (42.13), setup is as before; with one there,
+setup gives it as the switch does (`--no-relay-password` leaves it out).
 
 **The console's Relay password** (42.5): a button in the ticked bar and under each row's *More*, for this app's site chosen in
 *Open* (at its own path: a room typed there is left out; the bench page refused) and its relay (the console's own `--relay
@@ -5329,3 +5343,100 @@ finding twice); each taken, the low ones too, none left (the code marks each pla
 | low: setup `--relay-password` left the headsets held without a word, and the old-helper warning ran only with `--site` | fixed: setup's end says the held line; the warning runs with `--relay-password` too |
 | low (twice): the docs said the variable was out of the environment, not that it stays in the process's own start environment | fixed: *not inherited by any process it starts*, and the start environment said (item 1); bash's way without `export` |
 | low: the password was asked before the headsets were reached | fixed: reached first; none reached, nothing asked or checked (exit 3) |
+
+**42.13 The passwords file: the venue Wi-Fi and the relay's password written once on the laptop (11 December 2026).** The
+owner, 11 December 2026, for the event on 14 December, after trying `fleet password` on q3x and q2s: each headset gets the
+venue Wi-Fi and both passwords when it is first added to the fleet (`fleet setup` on the cable), and "also give the option to
+read all from a text file so that i do not have to type it each time". This relaxes the room rule that the relay's password
+is never in a file (AGENTS.md, Shared rooms), for these laptop tools only and on the owner's word: the file is the owner's, on
+the laptop, outside every repository; the tools READ it and never write, copy, move or print it. Everything else of 42.11's
+secrecy stays. Tools only (`fleet.mjs`: `pwFileParse`, `pwFileWhere`, `pwFileLoad`, `pwFileLine`; `console.mjs`,
+`console/`); no shell, relay or package change. **Untested on any real headset and on the owner's Mac when written** (round
+`pwfile` of `tools/bench/adb/test.mjs`, stand-ins only, on Linux).
+
+The file, plain UTF-8 text written by hand (on a Mac: TextEdit in plain text, or `nano ~/fleet-passwords.txt`; the runbook,
+`docs/event-runbook.md`, *The password, on every device*, says how):
+
+```
+# fleet-passwords.txt: the event's passwords (keep it outside the repository)
+wifi: Venue Hall
+wifi-password: the venue's Wi-Fi password
+wifi-security: wpa2
+relay-password: the relay's password
+relay: https://main.lab.lbi-netmed.com
+```
+
+One `label: value` a line; the labels in any case. `wifi`: the network's name, as `--ssid` (1 to 32 bytes). `wifi-password`:
+as a typed one (8 to 63 bytes, no 64-digit hex key, no control character). `wifi-security`: `wpa2`, `wpa3` or `open`, as
+`--security` (left out: wpa2). `relay-password`: as `fleet password` takes one (`relayPwWhy`: 4 characters or more, none above
+U+00FF). `relay`: the relay's address written whole, with `https://` (or `http://` on this computer or the local network, or
+`wss://`, `ws://`), as `--relay` takes it; a value without one is refused, so a relay password written on that line by
+mistake is never taken for an address and printed (left out: the site's own relay, as 42.11). Any label may be left out. Lines
+starting with `#` and blank lines are skipped (a `#` inside a value is part of it); a UTF-8 BOM and CRLF line ends are taken
+(Windows' Notepad). The value is the text after the first colon, its surrounding spaces trimmed: a password that starts or
+ends with a space cannot be written here (type it, or give it in `FLEET_WIFI_PASSWORD` or `FLEET_RELAY_PASSWORD`). A file with
+no known label at all is the `--password-file` of before: its first line is the Wi-Fi password (*From <file>: the Wi-Fi's
+password (its first line).*).
+
+A fault is said by its line number and label alone, never the line's text (a mistyped line may be a password), and stops
+every command that reads the file before anything is done (exit 1): no colon, a label not ours, a label twice, an empty value,
+a value the command would refuse. *The passwords file /Users/x/fleet-passwords.txt is not taken: line 3: not one of the labels
+(wifi, wifi-password, wifi-security, relay-password, relay); line 5 (relay-password): empty. Each is said by its line and
+label alone, never its text (a mistyped line may be a password). Fix the file, or run with --no-password-file. Nothing was
+done.*
+
+**Where it is looked for**, once a command: `--password-file <file>`; else `FLEET_PASSWORD_FILE` (a path, so it can be set
+once in `~/.zshrc`: `export FLEET_PASSWORD_FILE=~/event/fleet-passwords.txt`); else `fleet-passwords.txt` in the home folder
+(`os.homedir()`: `/Users/<you>` on a Mac, `C:\Users\<you>` on Windows), only when it is there. `--no-password-file` reads none
+of the three (with `--password-file`: refused). A leading `~` is the home folder (a quoted `"~/..."` the shell left as it is).
+A file named by the first two that is not there is refused (*does not read (ENOENT): nothing was done.*). **Who wins**: the
+command line and the environment: `--ssid`, `--security`, `--relay`, `FLEET_WIFI_PASSWORD` and `FLEET_RELAY_PASSWORD` over the
+file. Each command says once which file and which labels it took, never a value: *From /Users/x/fleet-passwords.txt: the
+Wi-Fi's name, password and security, the relay's password and address.*
+
+| Command | Takes from the file | Asks |
+| --- | --- | --- |
+| `fleet setup` | `wifi` (no `--ssid`), `wifi-password` (no `FLEET_WIFI_PASSWORD`), `wifi-security` (no `--security`), `relay-password` (given on the cable as `--relay-password` does, without the switch; not with `--no-relay-password` or `FLEET_RELAY_PASSWORD`), `relay` (no `--relay`) | each headset's name only (Enter takes the suggestion; `--name`: nothing); first a line of what it does with each headset (*For each headset on the cable: its name (Enter takes the one suggested); joins "Venue Hall" (wpa2, the password given); the relay's password given on the cable (main.lab.lbi-netmed.com); the day's settings set; adb over Wi-Fi; stories.lbi-netmed.com/ opened.*) |
+| `fleet password` | `relay-password` (giving it; `--check` and `--forget` take none), `relay` (no `--relay`) | over Wi-Fi the caveat's question alone (`--yes` skips it); the check from this computer first and the stop rules of 42.11 as before |
+| `fleet console` | `relay-password`, held for the console's run, and `relay` (no `--relay`), read as it starts | Relay password's question gains a button, *Use the password from fleet-passwords.txt* (focused; the typed field stays beside it), which posts `fromFile: true` and no password: the console's server gives its own copy. Both at once, or the button where none was read: refused (*nothing was given*). The state tells the page the file's path and name only (`pwFile`, `pwFileName`) |
+| `fleet ready`, `fleet preflight` | `wifi` (no `--ssid`): the network checked against, its name alone | nothing more; the passwords let go as the file is read |
+| every other command | nothing: the file is not read | |
+
+**Safety.** (1) A file inside a git working tree is refused: from its real path (links followed) every folder up is looked at
+for a `.git` (a folder, or a worktree's or submodule's file): *The passwords file ... lies inside a git working tree (<dir>):
+keep it outside the repository, such as ~/fleet-passwords.txt in your home folder, so it can never be committed. Nothing was
+done.* (a link names its real place: *, which is <real>,*). Not a file, or over 64 KB: refused. (2) On macOS and Linux a file
+other users may read or write (`mode & 0o077`, as TextEdit's and nano's 644 is) is warned of, the command going on: *... may be
+read by other users of this computer. Make it yours alone:*, then the line alone: `chmod 600 /Users/x/fleet-passwords.txt`.
+Windows: no check (a home folder is the user's alone by default). (3) Read once a command and held in memory until it ends
+(the console: until it stops), each password in fleet's scrub list meanwhile (the console's counted, so one action's end keeps
+it scrubbed); ready and preflight let the passwords go at once. (4) Never written, copied, renamed or touched: its bytes and
+modification time stay as they were. (5) Its values reach no log line, link, address, argument, adb command line, child's
+environment, the console's page, state or What was done, or any other file. The Wi-Fi password reaches a headset as before
+(42.3: `cmd wifi connect-network` on adb's standard input, `shell -T`), the relay's as in 42.11 (typed into the page's Shared
+dialog over DevTools, on the cable in setup).
+
+**How the round proves it** (`pwfile`, stand-ins only): parsing (labels in any case, a BOM, CRLF, comments, blanks, the file of
+before); a faulty file refused by password, setup and ready, each of seven faults by line and label, its lines' text nowhere,
+adb never asked; the order `--password-file`, `FLEET_PASSWORD_FILE`, the home folder's (HOME and USERPROFILE a folder of the
+round's), `--no-password-file`, `--ssid` winning, a `~`, a missing file; a git working tree refused (a `.git` folder, a
+worktree's `.git` file, a link into one) before adb; the `chmod 600` line; preflight and ready taking `wifi`; setup asking
+nothing but the names, joining the file's network (the stand-in adb checks the password's SHA-256), giving the relay's password
+on the cable (DevTools forwarded over the cable before `tcpip`); `--no-relay-password`, `FLEET_WIFI_PASSWORD` and `--security`
+over the file; one headset by `--name` asking nothing; `fleet password` with the file (`--yes`: nothing asked; over Wi-Fi the
+caveat's question alone; `FLEET_RELAY_PASSWORD` and `--relay` winning, the variable's wrong word stopped at this computer),
+`--forget`; the console's button (its post carries no password: kept and accepted) and `--no-password-file` (no button,
+refused). **The secrecy proof** extended: four words in the files (the Wi-Fi password with a space and a `#`; the relay's
+with quotes, a backslash, a dollar, a space, a per cent sign and an accented letter; an old password on a comment line and on
+the faulty file's mistyped lines; a wrong one in `FLEET_RELAY_PASSWORD`), each in relaypw's eight forms, in no run's output,
+no adb command line, adb's environment or argument (the stand-in adb's SHA-256 probe), no address a page was given or a relay
+saw, no message of the pages or the console's page, no console state or What was done, no file under the run's folders but
+the passwords files, none new in the temporary folder; and every passwords file's bytes and modification time unchanged after
+every run. The test empties `FLEET_PASSWORD_FILE` and runs with a home folder of its own, so a file of the owner's is never
+read by it.
+
+What only the owner's Mac or a headset shows: TextEdit's plain text (Format, Make Plain Text; with Edit, Substitutions, Smart
+Quotes off, since a curly quote is another character in a password) and the mode it writes; zsh's `~` and `~/.zshrc`; the
+real path of a file under `/var` or `/tmp` (`/private/...` on a Mac: the git check follows it); whether a real Quest joins with
+the file's password and keeps the relay's (as 42.3 and 42.11). Left: nothing of the brief; AGENTS.md's room rule on the
+relay's password (Shared rooms) is worded by the main conversation.
