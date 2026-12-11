@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
   holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean, proxLine,
   MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr, relayFor, relayPing, pwOn, pwCable, PW_WORDS, PW_OK, PW_PLAIN_LINE, relayPwWhy, pwLiveEnd, secretAdd, secretDrop, scrub as fscrub,
-  pwFileLoad, pwFileLine } from './fleet.mjs';
+  pwFileLoad, pwFileLine, pwFileWins, pwFileSiteLine } from './fleet.mjs';
 import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
@@ -476,9 +476,13 @@ export async function runConsole() {
   // the run (counted in fleet's scrub list, so no action's end lets it into a line); a fault stops the console before it starts
   const PF = pwFileLoad({ counted: true }), took = [];
   if (PF) {
+    const relayCli = !!F.relay;
     if (!F.relay && PF.v.relay != null) { F.relay = PF.v.relay; took.push('relay'); }
     if (PF.v['relay-password'] != null) { FILE_PW.v = PF.v['relay-password']; FILE_PW.file = PF.file; took.push('relay-password'); }
     if (took.length) say(pwFileLine(PF, took) + (FILE_PW.v ? ' Relay password offers it as a button (the page never holds it).' : ''));
+    // (EV review of the passwords file, findings 7 and 10: --relay over the file's relay, and the file's over --site's own, said)
+    const wins = pwFileWins(PF, relayCli ? [['relay', '--relay']] : []), siteLine = took.includes('relay') ? pwFileSiteLine(relayFor(F.site, F.relay), F.siteGiven ? F.site : '') : '';
+    for (const l of [wins, siteLine]) if (l) say(l);
   }
   if (F.relay) relayFor(F.site, F.relay);   // (EV, SPEC 42.11: --relay, Relay password's relay, checked before the console starts)
   const fl = fleetCfg();

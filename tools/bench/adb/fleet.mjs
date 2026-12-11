@@ -140,9 +140,10 @@ The passwords file (SPEC 42.13): a text file you write once and keep outside any
   wifi-password, wifi-security, relay-password, relay; # starts a comment). Read by setup, password and console (the passwords)
   and ready and preflight (the Wi-Fi's name alone), once a command, from --password-file <file>, else FLEET_PASSWORD_FILE, else
   ~/fleet-passwords.txt when it exists; --no-password-file reads none. --ssid, --security, --relay, FLEET_WIFI_PASSWORD and
-  FLEET_RELAY_PASSWORD win over it. Only read: never written, copied or changed; refused inside a git working tree or with a
-  fault (said by line and label, never the line's text); chmod 600 asked for when others may read it. A file with no label is
-  the Wi-Fi password alone, on its first line.
+  FLEET_RELAY_PASSWORD win over it (said by label); its relay wins over --site's own. Only read: never written, copied or
+  changed; refused inside a git working tree or with a fault (said by line and label, never the line's text; ready, preflight,
+  password --check and --forget say it and go on without the file); chmod 600 asked for when others may read it. A file with no
+  label, no comment first and no line starting with a "word:" is the Wi-Fi password on its first line, as before.
 Exit: 0 fine, 1 an error or usage, 3 a headset not reached (the others still served), 4 not opened, not loaded or not
 entered (open, reopen), 5 a preflight problem left (after --fix: one it cannot set), or a headset not ready (ready, setup).`;
 
@@ -2051,13 +2052,17 @@ async function cmdPassword() {
   const fl = fleetCfg();
   if (F.check && F.forget) throw new Fail('--check or --forget, not both.');
   if (F.replace && (F.check || F.forget)) throw new Fail('--replace goes with giving the password, not with --check or --forget.');
-  // (EV, SPEC 42.13) the passwords file, read once before anything: its relay (unless --relay) and, to give it, its
-  // relay-password (unless FLEET_RELAY_PASSWORD)
-  const PF = pwFileLoad(), took = [];
+  // (EV, SPEC 42.13) the passwords file, read once before anything: its relay (unless --relay; over --site's own, since its
+  // relay-password belongs to it: said) and, to give it, its relay-password (unless FLEET_RELAY_PASSWORD). --check and --forget
+  // need its address at most: a fault in it is said and they go on without it (EV review of the passwords file, finding 4)
+  const mode = F.check ? 'check' : F.forget ? 'forget' : 'give';
+  const PF = pwFileLoad({ soft: mode !== 'give' }), took = [], relayCli = !!F.relay, envPw = ENV_PW.v != null;
   if (PF && !F.relay && PF.v.relay != null) { F.relay = PF.v.relay; took.push('relay'); }
-  const site = F.siteGiven ? F.site : MAIN_SITE, RL = relayFor(site, F.relay), mode = F.check ? 'check' : F.forget ? 'forget' : 'give';
+  const site = F.siteGiven ? F.site : MAIN_SITE, RL = relayFor(site, F.relay);
   const filePw = mode === 'give' && ENV_PW.v == null && PF && PF.v['relay-password'] != null ? PF.v['relay-password'] : null;
   if (filePw != null) took.push('relay-password');
+  const wins = pwFileWins(PF, [relayCli && ['relay', '--relay'], mode === 'give' && envPw && ['relay-password', 'FLEET_RELAY_PASSWORD']].filter(Boolean));
+  const siteLine = took.includes('relay') ? pwFileSiteLine(RL, F.siteGiven ? F.site : '') : '';
   const names = namesOf(F.args, fl, { none: 'refuse', owner: 'skip' });
   if (!names.length) throw new Fail('Nothing to do: every headset named is the owner\'s (name it to include it).', 1);
   let IN = null, pw = null;
@@ -2068,6 +2073,7 @@ async function cmdPassword() {
     // (EV review, finding 15: the variable, or a terminal to ask at, before anything; the headsets reached next, and the password
     // asked for, and checked from this computer, only when one of them can take it)
     if (took.length) say(pwFileLine(PF, took));
+    for (const l of [wins, siteLine]) if (l) say(l);
     if (mode === 'give') pw = relayPwFrom(filePw);
     const { R, code } = await reached(names);
     const ok = R.items.filter((it) => it.d);
@@ -2115,7 +2121,8 @@ async function cmdPassword() {
 // text file the owner writes by hand and keeps on the laptop, outside any repository: one "label: value" a line (PWF_LABELS, any
 // case; lines starting with # and blank lines skipped; a UTF-8 BOM and CRLF line ends taken; the value is the text after the
 // first colon, its surrounding spaces trimmed, so a password that starts or ends with a space is typed instead). A file with no
-// known label at all is the --password-file of before: its first line is the Wi-Fi password. Read once a command by setup,
+// known label, no comment first and no line starting with a "word:" is the --password-file of before: its first line is the
+// Wi-Fi password. Read once a command by setup,
 // password and the console (the passwords) and by ready and preflight (the Wi-Fi's name alone), from --password-file, else
 // FLEET_PASSWORD_FILE, else ~/fleet-passwords.txt when it exists (--no-password-file: none). These tools only READ it: never
 // written, copied, renamed or touched. A fault is said by its line number and label alone, never the line's text (a mistyped
@@ -2138,28 +2145,47 @@ const pwFileRelayWhy = (x) => {
   }
 };
 // The file's text read: { v: { <label>: value }, at: { <label>: its line }, legacy (no known label: v['wifi-password'] is its
-// first line, as --password-file read it before), faults: [{ line, label ('' where the line names none of ours), why }] }. The
-// values are checked as the commands check them: the network's name as --ssid (1 to 32 bytes), the security as --security, the
-// Wi-Fi password by pwWhy, the relay's password by relayPwWhy, the relay as --relay. A fault keeps nothing of its line's text
+// first line, as --password-file read it before), nolabel (no known label, and not taken as that file), faults: [{ line, label
+// ('' where the line names none of ours), why }] }. The values are checked as the commands check them: the network's name as
+// --ssid (1 to 32 bytes), the security as --security, the Wi-Fi password by pwWhy (no control character), the relay's password
+// by relayPwWhy, the relay as --relay. A fault keeps nothing of its line's text.
+// (EV review of the passwords file, findings 1, 8 and 13) A file with no known label is the file of before only when its first
+// line holds the password (not blank, not a comment) and no line starts with a "word:" (a label-like start): one whose every
+// label is mistyped ('Wi-Fi password: ...', 'relay-pasword: ...'), one that starts with a comment, or an empty one is refused
+// line by line, never sent as a Wi-Fi password. A file that is not UTF-8 text (a NUL, or a byte UTF-8 does not read: UTF-16,
+// older Notepad's "Unicode") is refused whole
+const PWF_LABELISH = /^[A-Za-z][\w -]{0,29}:/;
 export function pwFileParse(text) {
-  const lines = String(text == null ? '' : text).replace(/^﻿/, '').split(/\r\n|\n|\r/);
+  const lines = String(text == null ? '' : text).replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
+  const out = (o) => Object.assign({ v: Object.create(null), at: Object.create(null), legacy: false, nolabel: false, faults: [] }, o);
+  const enc = lines.findIndex((l) => /[\u0000\uFFFD]/.test(l));
+  if (enc >= 0) return out({ faults: [{ line: enc + 1, label: '', why: 'not plain UTF-8 text (a NUL, or a byte UTF-8 does not read): save it as UTF-8 (TextEdit: Format, Make Plain Text; Notepad: Save as, Encoding UTF-8)' }] });
   const labelOf = (l) => { const i = l.indexOf(':'); return i > 0 ? l.slice(0, i).trim().toLowerCase() : ''; };
-  if (!lines.some((l) => !/^\s*#/.test(l) && PWF_LABELS.includes(labelOf(l)))) return { v: { 'wifi-password': lines[0] }, at: { 'wifi-password': 1 }, legacy: true, faults: [] };
+  const body = lines.map((l, i) => ({ l: l.trim(), n: i + 1 })).filter((x) => x.l && x.l[0] !== '#');
+  if (!body.length) return out({ nolabel: true, faults: [{ line: 1, label: '', why: 'no label: value line at all (the file is empty, or comments alone)' }] });
   const v = Object.create(null), at = Object.create(null), faults = [];
   const bad = (line, label, why) => { faults.push({ line, label, why }); };
-  lines.forEach((raw, i) => {
-    const n = i + 1, l = raw.trim();
-    if (!l || l[0] === '#') return;
-    const c = l.indexOf(':');
-    if (c < 0) return bad(n, '', 'no colon (each line is label: value)');
-    const k = l.slice(0, c).trim().toLowerCase();
-    if (!PWF_LABELS.includes(k)) return bad(n, '', 'not one of the labels (' + PWF_LABELS.join(', ') + ')');
-    if (at[k]) return bad(n, k, 'given twice (first on line ' + at[k] + ')');
-    at[k] = n;
-    const x = l.slice(c + 1).trim();
-    if (!x) return bad(n, k, 'empty');
-    v[k] = x;
-  });
+  const known = body.some((x) => PWF_LABELS.includes(labelOf(x.l)));
+  let legacy = false;
+  if (!known) {
+    const first = lines[0].trim();
+    if (first && first[0] !== '#' && !body.some((x) => PWF_LABELISH.test(x.l))) { legacy = true; v['wifi-password'] = lines[0]; at['wifi-password'] = 1; }
+    else for (const x of body) bad(x.n, '', x.l.includes(':') ? 'not one of the labels (' + PWF_LABELS.join(', ') + ')' : 'no colon (each line is label: value)');
+  } else {
+    lines.forEach((raw, i) => {
+      const n = i + 1, l = raw.trim();
+      if (!l || l[0] === '#') return;
+      const c = l.indexOf(':');
+      if (c < 0) return bad(n, '', 'no colon (each line is label: value)');
+      const k = l.slice(0, c).trim().toLowerCase();
+      if (!PWF_LABELS.includes(k)) return bad(n, '', 'not one of the labels (' + PWF_LABELS.join(', ') + ')');
+      if (at[k]) return bad(n, k, 'given twice (first on line ' + at[k] + ')');
+      at[k] = n;
+      const x = l.slice(c + 1).trim();
+      if (!x) return bad(n, k, 'empty');
+      v[k] = x;
+    });
+  }
   const chk = (k, why) => { if (v[k] != null && why) { bad(at[k], k, why); delete v[k]; } };
   if (v.wifi != null) chk('wifi', Buffer.byteLength(v.wifi) > 32 || /[\x00-\x1f\x7f]/.test(v.wifi) ? "the network's name is 1 to 32 bytes (a letter such as é takes two), no control character" : '');
   if (v['wifi-security'] != null) { v['wifi-security'] = v['wifi-security'].toLowerCase(); chk('wifi-security', ['wpa2', 'wpa3', 'open'].includes(v['wifi-security']) ? '' : 'wpa2, wpa3 or open'); }
@@ -2167,7 +2193,7 @@ export function pwFileParse(text) {
   if (v['relay-password'] != null) chk('relay-password', relayPwWhy(v['relay-password']));
   if (v.relay != null) chk('relay', pwFileRelayWhy(v.relay));
   faults.sort((a, b) => a.line - b.line);
-  return { v, at, legacy: false, faults };
+  return { v, at, legacy, nolabel: !known && !legacy, faults };
 }
 // the git working tree a path lies in ('' when none): a .git, a folder or a file (a worktree's, a submodule's), beside it or in
 // any folder above
@@ -2180,8 +2206,9 @@ export function gitTreeOf(p) {
   }
 }
 // where the file is: { file, how } from --password-file, else FLEET_PASSWORD_FILE (a path, so it can be set once in ~/.zshrc),
-// else ~/fleet-passwords.txt when it exists; null with --no-password-file, or none. A leading ~ is this user's home folder
-// (a shell leaves a quoted "~/..." as it is)
+// else ~/fleet-passwords.txt when anything is there (lstat: a broken link at that place is said, not taken for no file; EV
+// review of the passwords file, finding 12); null with --no-password-file, or none. A leading ~ is this user's home folder (a
+// shell leaves a quoted "~/..." as it is)
 export function pwFileWhere(env = process.env) {
   if (F.noPwFile) return null;
   const home = os.homedir(), tilde = (p) => String(p).replace(/^~(?=$|[\\/])/, home);
@@ -2189,32 +2216,62 @@ export function pwFileWhere(env = process.env) {
   const e = env.FLEET_PASSWORD_FILE;
   if (e != null && String(e).trim()) return { file: path.resolve(tilde(String(e).trim())), how: 'FLEET_PASSWORD_FILE' };
   const d = path.join(home, PWF_NAME);
-  return fs.existsSync(d) ? { file: d, how: 'default' } : null;
+  try { fs.lstatSync(d); return { file: d, how: 'default' }; } catch { return null; }
 }
 const shArg = (t) => (/^[\w@%+=:,./-]+$/.test(t) ? t : shq(t));
+// (EV review of the passwords file, findings 3 and 11) where to keep it instead, when the tree found holds the home folder too
+// (a dotfiles repository: ~/.git), so the default place is no way out
+const pwFileElsewhere = (g) => {
+  const home = os.homedir(), inHome = g === home || home.startsWith(g.endsWith(path.sep) ? g : g + path.sep);
+  if (!inHome) return ', such as ~/' + PWF_NAME + ' in your home folder (read by default)';
+  return ': your home folder is inside that tree too (a dotfiles repository?), so ~/' + PWF_NAME + ' is no way out. Keep it in a folder outside ' + g +
+    (process.platform === 'darwin' ? ' (on a Mac, for example /Users/Shared/fleet/' + PWF_NAME + ', made yours alone with chmod 600)' : ' (another disk, or a USB stick)') +
+    ', named with --password-file <file> or FLEET_PASSWORD_FILE';
+};
 // Read once a command: { file, how, v, legacy } or null (none). Refused (a Fail before anything is done): it does not read, is
-// not a file, is over 64 KB, lies inside a git working tree (its real path, links followed), or has a fault. Warned of where
-// others may read it (macOS, Linux: the exact chmod line). names: ready and preflight, the Wi-Fi's name alone (the passwords let
-// go at once); counted: the console, which holds the relay's password for its whole run (secretAdd, so one action's
-// secretDrop keeps it out of the lines still); else each password kept out of every line until the command ends (secret)
+// not a file, is over 64 KB, lies inside a git working tree (its real path, links followed), or has a fault. Warned of (macOS,
+// Linux) where others may read it (the exact chmod line), where it belongs to another user, or where its folder lets others
+// put another file in its place (EV review of the passwords file, finding 5). names: ready and preflight, the Wi-Fi's name alone
+// (the passwords let go at once); counted: the console, which holds the relay's password for its whole run (secretAdd, so one
+// action's secretDrop keeps it out of the lines still); else each password kept out of every line until the command ends
+// (secret). soft (findings 4 and 15: ready, preflight, password --check and --forget, which need a name or an address at most):
+// a refusal is said as a warning and the command goes on without the file
 const PWF = { r: undefined };
-export function pwFileLoad({ names = false, counted = false } = {}) {
+export function pwFileLoad({ names = false, counted = false, soft = false } = {}) {
   if (PWF.r !== undefined) return PWF.r;
   const w = pwFileWhere();
   if (!w) return (PWF.r = null);
   const named = 'The passwords file ' + w.file + (w.how === 'default' ? ' (the one in your home folder; --no-password-file reads none)' : ' (' + w.how + ')');
+  const stop = (m) => {
+    if (!soft) throw new Fail(m + ' Nothing was done.');
+    warn(m + ' Going on without it (this command needs nothing from it but a name or an address).');
+    return (PWF.r = null);
+  };
   let real, st, t;
-  try { real = fs.realpathSync(w.file); st = fs.statSync(real); } catch (e) { throw new Fail(named + ' does not read (' + ((e && e.code) || 'an error') + '): nothing was done.'); }
-  if (!st.isFile()) throw new Fail(named + ' is not a file: nothing was done.');
-  if (st.size > PWF_MAX) throw new Fail(named + ' is over 64 KB, not a passwords file: nothing was done.');
+  try { real = fs.realpathSync(w.file); st = fs.statSync(real); } catch (e) { return stop(named + ' does not read (' + ((e && e.code) || 'an error') + ').'); }
+  if (!st.isFile()) return stop(named + ' is not a file.');
+  if (st.size > PWF_MAX) return stop(named + ' is over 64 KB, not a passwords file.');
   const g = gitTreeOf(real);
-  if (g) throw new Fail(named + (real !== w.file ? ', which is ' + real + ',' : '') + ' lies inside a git working tree (' + g + '): keep it outside the repository, such as ~/' + PWF_NAME + ' in your home folder, so it can never be committed. Nothing was done.');
-  try { t = fs.readFileSync(real, 'utf8'); } catch (e) { throw new Fail(named + ' does not read (' + ((e && e.code) || 'an error') + '): nothing was done.'); }
+  if (g) return stop(named + (real !== w.file ? ', which is ' + real + ',' : '') + ' lies inside a git working tree (' + g + '): keep it outside the repository, so it can never be committed' + pwFileElsewhere(g) + '.');
+  try { t = fs.readFileSync(real, 'utf8'); } catch (e) { return stop(named + ' does not read (' + ((e && e.code) || 'an error') + ').'); }
   const p = pwFileParse(t);
   t = null;
-  if (p.faults.length) throw new Fail(named + ' is not taken: ' + p.faults.map((f) => 'line ' + f.line + (f.label ? ' (' + f.label + ')' : '') + ': ' + f.why).join('; ') +
-    '. Each is said by its line and label alone, never its text (a mistyped line may be a password). Fix the file, or run with --no-password-file. Nothing was done.');
-  if (process.platform !== 'win32' && (st.mode & 0o077)) { warn(named + ' may be read by other users of this computer. Make it yours alone:'); console.error(scrub('chmod 600 ' + shArg(w.file))); }
+  if (p.faults.length) {
+    return stop(named + ' is not taken: ' + p.faults.map((f) => 'line ' + f.line + (f.label ? ' (' + f.label + ')' : '') + ': ' + f.why).join('; ') +
+      '. Each is said by its line and label alone, never its text (a mistyped line may be a password).' +
+      (p.nolabel ? ' The file of before, with no label, has the Wi-Fi password on its first line, no comment above it and no line starting with a "word:"; a password with a colon in it goes on a line wifi-password: ...' : '') +
+      ' Fix the file, or run with --no-password-file.');
+  }
+  if (process.platform !== 'win32') {
+    if (st.mode & 0o077) { warn(named + ' may be read by other users of this computer. Make it yours alone:'); console.error(scrub('chmod 600 ' + shArg(w.file))); }
+    const me = typeof process.getuid === 'function' ? process.getuid() : null;
+    if (me != null && st.uid !== me) warn(named + ' belongs to another user of this computer (user id ' + st.uid + '), who could change it: write it yourself, in a folder of your own.');
+    let dst = null;
+    try { dst = fs.statSync(path.dirname(real)); } catch {}
+    if (dst && (((dst.mode & 0o022) && !(dst.mode & 0o1000)) || (me != null && dst.uid !== me && dst.uid !== 0))) {
+      warn(named + ' is in a folder other users of this computer may change (' + path.dirname(real) + '): they could put another file in its place. Keep it in a folder of your own, such as your home folder.');
+    }
+  }
   for (const k of ['wifi-password', 'relay-password']) {
     if (p.v[k] == null) continue;
     if (names) delete p.v[k];
@@ -2223,16 +2280,33 @@ export function pwFileLoad({ names = false, counted = false } = {}) {
   }
   return (PWF.r = { file: w.file, how: w.how, v: p.v, legacy: p.legacy });
 }
-// what a command took from it, said once and never a value: 'From /Users/x/fleet-passwords.txt: the Wi-Fi's name and password,
-// the relay's password.'
+// what a command took from it, said once and never a password: 'From /Users/x/fleet-passwords.txt: the Wi-Fi's name and
+// password, the relay's password and address (relay.example.org).' (EV review of the passwords file, finding 5: the relay's
+// host said whenever its address is taken, before the password goes there; finding 1: the file of before named as such)
 export function pwFileLine(r, took) {
   const W = { wifi: 'name', 'wifi-password': 'password', 'wifi-security': 'security' }, R = { 'relay-password': 'password', relay: 'address' };
   const and = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]);
   const w = PWF_LABELS.filter((k) => W[k] && took.includes(k)).map((k) => W[k]), rl = PWF_LABELS.filter((k) => R[k] && took.includes(k)).map((k) => R[k]);
   const parts = [];
-  if (w.length) parts.push(r.legacy ? "the Wi-Fi's password (its first line)" : "the Wi-Fi's " + and(w));
-  if (rl.length) parts.push("the relay's " + and(rl));
+  if (w.length) parts.push(r.legacy ? "the Wi-Fi's password (read as the old file without labels: its first line)" : "the Wi-Fi's " + and(w));
+  let host = '';
+  if (took.includes('relay') && r.v.relay != null) { try { host = relayFor(MAIN_SITE, r.v.relay).host; } catch {} }
+  if (rl.length) parts.push("the relay's " + and(rl) + (host ? ' (' + host + ')' : ''));
   return 'From ' + r.file + ': ' + parts.join(', ') + '.';
+}
+// (EV review of the passwords file, findings 7 and 10) what the file holds but the command line or the environment won over,
+// said once by label (never a value): wins [[label, by]]; '' when none
+export function pwFileWins(r, wins) {
+  const L = wins.filter(([k]) => r && r.v[k] != null).map(([k, by]) => by + ' wins over its ' + k);
+  return L.length ? 'Not taken from ' + r.file + ': ' + L.join('; ') + '.' : '';
+}
+// (finding 10) the file's relay is taken over the relay of --site, since the file's relay-password belongs to it: said when the
+// two differ; '' when they do not, or no --site was given
+export function pwFileSiteLine(RL, site) {
+  if (!site) return '';
+  let own = '';
+  try { own = relayFor(site, '').host; } catch {}
+  return own && own !== RL.host ? "The passwords file's relay (" + RL.host + ') is used, not the relay of --site ' + shortUrl(site) + ' (' + own + "): the file's relay-password belongs to it. --relay <url> chooses another." : '';
 }
 
 // ---------- preflight: a bench day's settings on each headset (L5, SPEC 39.5) ----------
@@ -2415,10 +2489,12 @@ export function pfLines(x, { fix = false, asked = null, ssid = '', ver = '', add
   return { L, notes };
 }
 // (EV, SPEC 42.13) ready and preflight: the passwords file's wifi, when --ssid names none, is the network each headset is checked
-// against (its name alone: the passwords are let go as the file is read)
+// against (its name alone: the passwords are let go as the file is read). (EV review of the passwords file, findings 4 and 15:
+// a fault in the file, or one inside a git working tree, is said and the morning check goes on without it)
 function pwFileSsid() {
-  const PF = pwFileLoad({ names: true });
-  if (PF && F.ssid == null && PF.v.wifi != null) { F.ssid = PF.v.wifi; (F.json ? warn : say)(pwFileLine(PF, ['wifi'])); }
+  const PF = pwFileLoad({ names: true, soft: true }), tell = F.json ? warn : say;
+  if (!PF || PF.v.wifi == null) return;
+  if (F.ssid == null) { F.ssid = PF.v.wifi; tell(pwFileLine(PF, ['wifi'])); } else tell(pwFileWins(PF, [['wifi', '--ssid']]));
 }
 async function cmdPreflight() {
   pwFileSsid();
@@ -2800,6 +2876,8 @@ async function cmdSetup() {
   // its password (unless FLEET_WIFI_PASSWORD), the relay's password (unless FLEET_RELAY_PASSWORD), given on the cable as
   // --relay-password gives it, without the switch (--no-relay-password: not), and its relay (unless --relay)
   const PF = pwFileLoad(), took = [];
+  // (EV review of the passwords file, finding 7: what the command line and the environment won over, said once by label)
+  const ssidCli = F.ssid != null, relayCli = !!F.relay, envWifi = process.env.FLEET_WIFI_PASSWORD != null, envRelay = ENV_PW.v != null;
   if (PF) {
     if (F.ssid == null && PF.v.wifi != null) { F.ssid = PF.v.wifi; took.push('wifi'); }
     if (!F.securityGiven && PF.v['wifi-security'] != null) { F.security = PF.v['wifi-security']; took.push('wifi-security'); }
@@ -2821,6 +2899,9 @@ async function cmdSetup() {
   const unused = use ? '' : [fileWord, process.env.FLEET_WIFI_PASSWORD != null ? 'FLEET_WIFI_PASSWORD' : ''].filter(Boolean).join(' and ');
   const given = use ? pwGiven(PF) : null;
   if (given && given.file) took.push('wifi-password');
+  const wins = pwFileWins(PF, [ssidCli && ['wifi', '--ssid'], F.securityGiven && ['wifi-security', '--security'], use && envWifi && ['wifi-password', 'FLEET_WIFI_PASSWORD'],
+    F.relayPw && envRelay && ['relay-password', 'FLEET_RELAY_PASSWORD'], F.relayPw && relayCli && ['relay', '--relay']].filter(Boolean));
+  const siteLine = took.includes('relay') ? pwFileSiteLine(RL, F.siteGiven ? F.site : '') : '';
   delete process.env.FLEET_WIFI_PASSWORD;
   if (unused) warn('The password given (' + unused + ') is not used: ' + (F.ssid == null ? 'without --ssid <venue>' + (PF ? ' (or a wifi line in the passwords file)' : '') + ' this setup joins no Wi-Fi (it only reads the network each headset is on)' : '"' + F.ssid + '" is open (' + (took.includes('wifi-security') ? 'wifi-security: open' : '--security open') + ')') + '.');
   if (given) {
@@ -2848,12 +2929,15 @@ async function cmdSetup() {
   const IN = lineIn(async () => { await pwLiveEnd(); done('Stopped (Ctrl+C).'); process.exit(130); });
   process.once('exit', () => IN.close());
   process.once('SIGTERM', () => { IN.close(); process.exit(143); });
-  // (EV, SPEC 42.13) what was taken from the passwords file (never a value), then what each headset gets, said first
+  // (EV, SPEC 42.13) what was taken from the passwords file (never a value), then what each headset gets, said first. (EV
+  // review of the passwords file, findings 8 and 9: the relay's password held on the site, checked first from here, said)
+  if (took.length) say(pwFileLine(PF, took));
+  for (const l of [wins, siteLine]) if (l) say(l);
   if (took.length) {
-    say(pwFileLine(PF, took));
     say('For each headset on the cable: ' + [F.name ? 'named ' + F.name : 'its name (Enter takes the one suggested)',
       F.ssid == null ? 'its Wi-Fi left as it is (no network named)' : 'joins "' + F.ssid + '" (' + F.security + (F.security === 'open' ? '' : pw != null ? ', the password given' : ', its password asked once') + ')',
-      F.relayPw ? 'the relay\'s password given on the cable (' + RL.host + ')' : PF.v['relay-password'] != null ? 'the relay\'s password not given (--no-relay-password)' : '',
+      F.relayPw ? 'the relay\'s password given on the cable (' + RL.host + ', checked once from this computer before the first headset): its page opened on ' + shortUrl(rpSite) +
+        ' in 2D for it and held from this computer (a bench headset leaves bench mode; --no-relay-password: none of this)' : PF.v['relay-password'] != null ? 'the relay\'s password not given (--no-relay-password)' : '',
       F.noFix ? 'the day\'s settings read, not set (--no-fix)' : 'the day\'s settings set', 'adb over Wi-Fi', F.siteGiven ? shortUrl(F.site) + ' opened' : ''].filter(Boolean).join('; ') + '.');
   }
   if (given && !given.file) say('The password of "' + F.ssid + '" is taken from ' + given.from + ': never shown, kept only until this setup ends.');
@@ -2862,8 +2946,13 @@ async function cmdSetup() {
   // checked once from this computer before any headset, then given to each page while that headset is on the cable
   if (F.relayPw) {
     if (RL.plain) warn(PW_PLAIN_LINE(RL));
+    // (EV review of the passwords file, finding 9: a refusal here stops before the first headset; how to set them up without it said)
     try { rp = await relayPwGet(() => IN, RL, relayPwFrom(rpFile)); if (!(await relayGate(RL, rp, (q) => IN.next(q)))) rp = null; }
-    catch (e) { if (!(e instanceof Fail)) throw e; rp = null; code = 1; return done(e.message); }
+    catch (e) {
+      if (!(e instanceof Fail)) throw e;
+      rp = null; code = 1;
+      return done(e.message + ' Run again with --no-relay-password to set up the headsets without it' + (rpFile != null ? ' (or correct relay-password in ' + PF.file + ')' : '') + '.');
+    }
   }
   say('Plug a headset in with a data cable (developer mode on; once per headset, about 20 s). ' + (F.name ? 'One headset: ' + F.name + '.' : 'Enter alone finishes.'));
   for (;;) {
