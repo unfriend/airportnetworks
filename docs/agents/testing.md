@@ -10,12 +10,12 @@
   - 317: `--only <words>` and `--block <id>` (1.8 KB)
   - 337: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 347: The headset bench: testing on the real Quest from the cloud (v232) (26.1 KB)
-- 585: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.0 KB)
-- 679: Other tools (53.1 KB)
-- 751: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 763: Known red results on this machine (28.8 KB)
-- 820: Traps for a test writer (12.1 KB)
-- 933: Useful URL hashes and the console (4.8 KB)
+- 585: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (24.2 KB)
+- 680: Other tools (53.1 KB)
+- 752: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 764: Known red results on this machine (30.2 KB)
+- 826: Traps for a test writer (12.1 KB)
+- 939: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -616,7 +616,8 @@ It checks every file `sw.js` `SHELL` names. After a relay change that delays rep
 with `--static .` on a free port, so no server is needed). The main
 run is the per-story part (three pages in a room follow each story's station: play, pause, jumps, mode changes, Replay,
 the relay's clock, the explore state, the story's effect, its sound cues), then the rounds marked *main* below, then
-peer to peer, rooms on this network and room names. `--quick` runs only the last story of the per-story part; `--port
+peer to peer, rooms on this network and room names. `--stories` (v362) runs the main run's own part, then peer to peer,
+nearby and room names, without the named rounds between (about 14 min; the way to rerun the per-story part alone). `--quick` runs only the last story of the per-story part; `--port
 <n>` fixes the relay's port; `--shots <dir>` saves pictures. Every round uses its own room. Since 436195f the rounds wait
 until the pretend headsets are lined up (the 5 s gate), not a fixed 300 ms: keep that when adding a round, with `alignedAll(headsets)`
 (`tools/collab.mjs`; it steps the frames until `HOST.room.aligned`, 30 s at most). The reason: a headset takes a frame published for
@@ -787,6 +788,11 @@ written down in the repository: the first person to chase one writes it here and
 | collab `--token`: *the right one is accepted ... the field goes* | no longer (27 November 2026; red on v225 too) | the test's: the dialog redraws through `changed()` 60 ms after the password is accepted, about 45 ms after the room opens, and the field was read once at once (measured: open at 40 ms, field gone at 85 ms, read at 100-130 ms; a busy machine read it first). Now waited for, 5 s: it proves the field goes |
 | collab main run, pretend-headset part: *with tracked hands two quick pinches ... open and close the menu* | red once in the review round's `--quick` at a load average near 10 (`pinch2Closed` false, so every later pinch read the menu still open); green in the next run at 5 | timing under load: a pair must land within 0.4 s, on timers the loaded page runs late |
 | collab `--places`: the budget and one-anchor checks | red once (q10: `fit10` null, the *places fitted* log never came), green in four other runs | cause unknown |
+| collab main run threw at its first story: *setCloseK is not defined* | no longer (v362) | the test's: airports' slider setter went in v341 (each control described once); the test set it so until 11 December 2026, so the per-story part had not run from v341 to v361; now `setNum('closeK', 20)` |
+| collab main run: *fresh shared space: two presses move every page ... under s/1/* and the one after it | no longer (v362) | the app's: v328 added a second `fresh` key to `HOST.collab` (Defaults on joining), which replaced the scripted move; renamed `freshSpace` (the buttons were never touched) |
+| collab `--all`: *arc: the grip on its cards carries it ...* and *the circles lock refuses the grip on it* | no longer (v362) | the app's, also in v331: a grip on a card of the shell's Stories screen (hover kind `home`) never reached the arc (`grabStation`); red since the six starter cards put a card under the test's ray (7ea5ed06) |
+| smoke `studio texture swaps` (and `studio sequences`): *the pictures were not read ... HTTP 404* | no longer (v362) | the test's, also in v331 (3 runs in 10): the service worker took the page over before the pictures' fetches, which then missed `page.route`; their pages now block service workers |
+| collab `--near`: *rooms on this network (peer to peer)* and *rejoin (peer to peer)* | flaky (red in two runs of three on v361, green in the third and on v362) | under load; not traced |
 | collab, timing under heavy load | green alone or in the full run | smooth steadiness, preview keys and keyboard rate, the p2p clock *without a jump*, the studio voice *heard* timing, `--near` rejoin |
 | smoke `studio sequences`: *a second page at the same held room time draws the same moment* | no longer (row K) | the test's: a fade's alpha steps with each frame's dt, and both pages' own frame loops ran between the test's held frames (page one, older and busier, 0.75 against page two's 0.25 at 1.6 s). Both loops are held for the comparison: it proves two pages at the same held room time, stepped through the same frames, show the same moment |
 | smoke `spaceship: pickups (times shortened)`, *rapid fire for a second* | flaky (5 and 8 bolts seen once each, none in row K's runs) | rapid fire was off for all or part of the second, on the test's own clock; no cause found by reading `ships.js` (`take`, `land`, the shot interval all on the frame's time). The failure now prints the ship's rapid time, health and log, so the next red names it |

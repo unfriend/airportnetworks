@@ -9741,7 +9741,9 @@ if (runs('studio recorder')) {
 // flashing the box, ✕, Undo; nothing with editing off or for a visitor) and the headset's; the Items card's line;
 // deleting and duplicating the box (a cube, a group too), the figure switched to its GLB keeping its entry
 if (runs('studio texture swaps')) {
-  const tp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  // (no service worker: it takes the page over a few seconds in, and page.route then misses the pictures' requests about
+  // one time in three, which reach the server and get its 404; the studio's own fetches are the same either way)
+  const tp = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' })).newPage();
   tp.on('pageerror', e => errors.push('studio texture swaps: ' + (e.stack || e.message)));
   tp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio texture swaps: ' + m.text()); });
   const ss = s => tp.evaluate(s => HOST.cur.peek(s), s);
@@ -9961,7 +9963,7 @@ if (runs('studio texture swaps')) {
     await ss(`(undo(), setFiles(STU.files.filter(f => !/^models\\//.test(f.path))), GLBREC.delete('models/figure.glb'), 0)`);
     await tp.unroute(pat);
     bad(out);
-    await tp.close();
+    await tp.context().close();
   });
 }
 // Trigger cubes that start things (v136, e6n_plays.js), on a page of their own: a clip, a sound, a recorded path and a
@@ -10752,7 +10754,8 @@ if (runs('studio cube switches')) {
 // rule, cubes and sequences that start sequences, each person's own, starting when the scene opens, the preview, the card
 // (page and headset), the lane view, and a second page at one held time drawing the same moment
 if (runs('studio sequences')) {
-  const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  // (no service worker, as for the texture swaps: page.route must see the lime picture's requests)
+  const sp = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' })).newPage();
   sp.on('pageerror', e => errors.push('studio sequences: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio sequences: ' + m.text()); });
   const ss = s => sp.evaluate(s => HOST.cur.peek(s), s);
@@ -11100,7 +11103,7 @@ if (runs('studio sequences')) {
   });
 
   await step('studio sequences: a second page at the same held room time draws the same moment (the shared state and the records applied alone): the box and the figure shown or hidden, the alpha, the picture on the box, the marker on its path', async () => {
-    const sp2 = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const sp2 = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' })).newPage();
     sp2.on('pageerror', e => errors.push('studio sequences (second page): ' + (e.stack || e.message)));
     await sp2.route('**/scenes/test/tex/*.png*', route => route.fulfill({ body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGP4z8Dwn4GBgQEAAC4gBgFq0I0hAAAAAElFTkSuQmCC', 'base64'), contentType: 'image/png' }));
     await sp2.goto(base + 'index.html#studio&scenes=tools/studio/test/scenes&scene=test');
@@ -11129,7 +11132,7 @@ if (runs('studio sequences')) {
       if (JSON.stringify(a) !== JSON.stringify(b)) out.push(`at ${(m - T) / 1000} s: page one ${JSON.stringify(a)}, page two ${JSON.stringify(b)}`);
     }
     await ss('(GL.renderer.setAnimationLoop(frame), 0)');
-    await sp2.close();
+    await sp2.context().close();
     bad(out);
   });
 
@@ -11146,7 +11149,7 @@ if (runs('studio sequences')) {
     })()`);
     if (!/^4\.0 s · 1 event · playing$/.test(r[0] || '') || r[1] !== 'seq' || !r[2] || !r[3] || !/^plon:seq001:sequence$/.test(r[4] || '') || r[5] !== 'Intro · loops the sequence while you are inside') bad(['the Items card, the Add button and the cube\'s card: ' + JSON.stringify(r)]);
     await ss(`(setEdit(false), select(''), 0)`);
-    await sp.close();
+    await sp.context().close();
   });
 }
 // Pressed and pointed at (v146, an object's or a shape's `press`; tools/studio/SPEC.md, "Pressed and pointed at"), on pages of

@@ -13158,8 +13158,8 @@ try {
   const Fp2 = await open('#s=' + fcode);
   await until(Fp2, c => HOST.collab.code === c && HOST.collab.status === 'open' && HOST.collab.members.length === 2 && HOST.collab.internals().served === true, fcode, 8000);   // (Fresh needs to know the relay serves the page)
   const fVia = await Promise.all([Fp1, Fp2].map(P => P.evaluate(() => HOST.collab.via)));   // (for the report: Fresh needs the relay)
-  const fOnce = await Fp2.evaluate(() => { HOST.collab.fresh(); return HOST.collab.val('sg'); });   // armed only
-  await Fp2.evaluate(() => HOST.collab.fresh());
+  const fOnce = await Fp2.evaluate(() => { HOST.collab.freshSpace(); return HOST.collab.val('sg'); });   // armed only
+  await Fp2.evaluate(() => HOST.collab.freshSpace());
   const fMoved = await Promise.all([Fp1, Fp2].map(P => P.waitForURL(/\/s\/1\/(index\.html)?#/, { timeout: 15000 }).then(() => true, () => false)));
   const fBack = await Promise.all([Fp1, Fp2].map(P => P.waitForFunction(c => typeof HOST !== 'undefined' && HOST.collab && HOST.collab.code === c && HOST.collab.status === 'open' &&
     HOST.collab.internals().served === true, fcode, { timeout: 20000, polling: 100 }).then(() => true, () => false)));

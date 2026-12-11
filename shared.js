@@ -3495,7 +3495,9 @@
     if (!s || !C.code || !R.aligned || MV.src || !e || !e.inputSource) return;
     let i = -1;
     try { i = [...s.inputSources].indexOf(e.inputSource); } catch (err) { /* gone */ }
-    const h = i >= 0 ? hovOf(i) : null, arc = !h && i >= 0 ? arcHit(i) : null;   // (the room's arc: the grip on its cards, or round them)
+    // (the room's arc: the grip on its cards, or round them. Its cards are the shell's Stories screen, HOST.home, whose hover
+    // is kind 'home': a grip on one is the arc's, not passed over)
+    const h0 = i >= 0 ? hovOf(i) : null, h = h0 && h0.target.kind === 'home' ? null : h0, arc = !h && i >= 0 ? arcHit(i) : null;
     if (!arc && (!h || h.target.kind !== 'station' || !C.stById.has(h.target.id))) return;
     if (refused('grab')) { notice('The circles are locked', 'Unlock them in the menu (' + menuWhere() + '), under Circles, to move the circles.', 3000); pulse(e.inputSource, 0.15, 10); return; }
     Object.assign(MV, { id: arc ? arc.id : h.target.id, src: e.inputSource, a: null, pose: null, at: 0, sent: '', moved: false, t0: performance.now(), off: arc ? arc.off : null });
@@ -10049,7 +10051,9 @@
     const A = liveSt(), h = C.rays.get(i);
     if (!A || !A.arc || !cards() || !h || performance.now() - h.at > 250) return null;
     const S = shown(A), c = Math.cos(S.yaw), sn = Math.sin(S.yaw), o = h.o.clone().applyMatrix4(R.mi), d = h.d.clone().transformDirection(R.mi);
-    let p = h.near < 12 ? o.clone().addScaledVector(d, h.near) : null;
+    // (on a card: a story's own panel, near, or a card of the shell's Stories screen, its hover's point on this same ray)
+    const hv = hovOf(i), on = h.near < 12 ? h.near : hv && hv.target.kind === 'home' && hv.p && hv.at === h.at ? hv.p.distanceTo(h.o) : Infinity;
+    let p = on < 12 ? o.clone().addScaledVector(d, on) : null;
     for (let k = ARC.from; !p && k <= 6; k += 0.04) {
       const x = o.x + d.x * k - S.x, y = o.y + d.y * k - EYE, z = o.z + d.z * k - S.z, lx = x * c - z * sn, f = -(x * sn + z * c), r = Math.hypot(lx, f);
       if (r > ARC.r0 && r < ARC.r1 && Math.abs(Math.atan2(lx, f)) < ARC.side && y > ARC.lo && y < ARC.hi) p = new THREE.Vector3(S.x + x, EYE + y, S.z + z);
@@ -15931,7 +15935,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // everyone at its circle; any station's, read and set by its id (the page's dialog)
     panels: key => (CAM.on && !CAM.panels ? 'hidden' : panelsAt(key)), setPanels,   // (a camera may hide them for itself: camera mode)
     stationPanels: id => stPanels(C.stById.get(id)), setStationPanels: (id, v) => setStPanels(id, v),
-    fresh: () => freshAsk(), get gen() { return SG; },   // a fresh shared space (two calls: the first arms it); this page's generation
+    freshSpace: () => freshAsk(), get gen() { return SG; },   // a fresh shared space (two calls: the first arms it); this page's generation
+    // (not fresh(): that name is the room's Defaults on joining key below, v328, which took it over in the one object)
     ray, press, effect, detach, hash, dialog, people: () => C.pres, log,
     // the heads of the people in a headset at this device's live station, its own among them, in room coordinates with the
     // relay's time of each (the studio's behaviours react to one of them): { st, list } or null

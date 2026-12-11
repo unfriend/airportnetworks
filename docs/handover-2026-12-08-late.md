@@ -1024,3 +1024,15 @@ failed once each and passed again (nearby: red alone once, green inside the seco
 reds (fresh shared space, the arc grip, studio texture swaps) went to `wf_df80c5c7-0fe` at 08:40: an investigator each
 (cause, the test's or the app's, the same check run on `main`'s v331), one adversarial check, test-side fixes applied, one
 review; an app fault is only reported, for the owner to decide. Cost so far: the headset workflow 0.26M tokens.
+
+**10:30 (11 December).** networks-v362 released on `dev`: the three repeating reds of v361 found and fixed (plan row TD).
+The All stories circle's arc: a grip aimed at one of its Stories cards grabbed nothing and skipped the lock notice
+(`grabStation` passed over a hover of kind `home`; `arcHit` now takes that card's point), an app fault also in `main`'s
+v331, untested on a real headset. The scripted fresh shared space: `HOST.collab.fresh()` had been the v328 key getter since
+v328 (two `fresh` keys in one object; an ESLint duplicate-key pass over the shell and every story found no other); renamed
+`freshSpace`, the buttons never touched. The studio's texture swaps and sequences blocks: their pages block the service
+worker (a race, one run in three, also on v331). Checked on the v362 tree alone: relay 1939/0, collab `--all` 28/0,
+`--reset` 16/0, `--stories` 428/0 (every story's room checks, peer to peer, nearby, names), texture swaps three runs and
+sequences green. Reviewed by two Sonnet reviewers (the grip: none; the API and tests: the whatsnew text rewritten, one low
+note kept: a smoke block leaves its context open when a step throws, as before). Open for the owner: whether `main` (v331)
+takes the grip fix before the event; untested on a headset. Agents' cost for the whole test: 1.10M tokens.

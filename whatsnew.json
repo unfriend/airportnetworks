@@ -1,20 +1,17 @@
 {
-  "version": "networks-v361",
-  "date": "2026-12-10",
+  "version": "networks-v362",
+  "date": "2026-12-11",
   "new": [
-    "A headset overview for a laptop or tablet: headsets.html on the test relay shows each bench headset as a card, with bench mode and when it ends, the battery, the volume, depth sensing, the heat and the release it runs.",
-    "Each row says where its value came from and how old it is. Each card can ask for a screenshot, switch bench mode on, renew it for twelve hours or switch it off, read the day's settings and reload a page on an old release; each change is asked first and names the headset.",
-    "The password is kept for the tab only unless Remember on this device is ticked; Forget removes it, and the tab signs out after 30 idle minutes.",
-    "The relay takes only fixed steps from the overview, one headset at a time, at most one every 10 seconds, never while a job runs on that headset.",
-    "The adb helper reads the battery, charging, volume and mute, says how old its readings are, refuses a screenshot or an open while a job runs, and does not reopen bench mode switched off from the overview.",
-    "fleet mark <name> owner marks the owner's headset, so the overview warns before changing it."
+    "At a shared room's All stories circle, the grip on one of the Stories cards now carries the arc of cards. Before, a grip aimed straight at a card did nothing.",
+    "With the circles locked, that grip now says so, as the grip beside the cards already did.",
+    "For developers: a fresh shared space can be started from code again. The buttons in the headset menu and the Shared dialog always worked."
   ],
   "test": [
-    "The relay's test, the bench's test with its new overview round, the adb helper's test and a headless check of the page against pretend headsets, in a laptop's and a tablet's size."
+    "The multiplayer test's All stories round (28 checks), its defaults round (16) and its whole per-story part (428 checks, every story in a room, peer to peer, nearby and room names): all passed. Its main part had not run since v341, because the test still called an airports setter that went then.",
+    "The relay's test (1,939 checks) and the studio's texture swaps (three runs in a row) and sequences: all passed. Their test pages now run without the service worker, which made the swaps fail about one run in three."
   ],
   "untested": [
-    "The page on a real tablet and laptop, and every button on a real headset: a screenshot, bench mode on, renew, off, the settings read and a reload.",
-    "The new readings (battery, volume, mute) from a real Quest's adb.",
-    "Depth sensing as the card shows it in real AR on a Quest 3, Meta's screen capture on a Quest 2, and the helper holding back its reopen after Bench mode off."
+    "The grip on a card of the All stories circle on a real headset, alone and with the circles locked.",
+    "main's v331, the release for the event on 14 December, still has the grip fault. There, a grip beside the cards, or Move here in the menu, still moves the arc."
   ]
 }

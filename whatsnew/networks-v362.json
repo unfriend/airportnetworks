@@ -1,0 +1,17 @@
+{
+  "version": "networks-v362",
+  "date": "2026-12-11",
+  "new": [
+    "At a shared room's All stories circle, the grip on one of the Stories cards now carries the arc of cards. Before, a grip aimed straight at a card did nothing.",
+    "With the circles locked, that grip now says so, as the grip beside the cards already did.",
+    "For developers: a fresh shared space can be started from code again. The buttons in the headset menu and the Shared dialog always worked."
+  ],
+  "test": [
+    "The multiplayer test's All stories round (28 checks), its defaults round (16) and its whole per-story part (428 checks, every story in a room, peer to peer, nearby and room names): all passed. Its main part had not run since v341, because the test still called an airports setter that went then.",
+    "The relay's test (1,939 checks) and the studio's texture swaps (three runs in a row) and sequences: all passed. Their test pages now run without the service worker, which made the swaps fail about one run in three."
+  ],
+  "untested": [
+    "The grip on a card of the All stories circle on a real headset, alone and with the circles locked.",
+    "main's v331, the release for the event on 14 December, still has the grip fault. There, a grip beside the cards, or Move here in the menu, still moves the arc."
+  ]
+}

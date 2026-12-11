@@ -2978,7 +2978,10 @@ failed. Played seconds the same on both headsets within 1 s. Each headset compar
 | zoom | 467 | 8.39 | 0.86 | 8.50/14 | 8.39 | 0.78 | 8.44/9 |
 
 The only story over budget on the whole is the dive (9.16 ms on q3x, 9.49 ms on q3u, GPU 91 %), as known since part 25 (v335 on
-q3x: 9.45 ms; GPU-bound in its heavy chapters): no worse. q3u's dive had one 332 ms frame (chapter 6; q3x's longest 72 ms).
+q3x: 9.45 ms; GPU-bound in its heavy chapters): no worse. q3u's dive had one 332 ms frame (chapter 6; q3x's longest 72 ms), and its 5 s slices run slower than q3x's in chapters 5, 6,
+10 and 11 (up to 13.5 ms against 11.6 ms; the same in chapters 3 and 4); q3u's helper read its CPU/GPU at 87 °C at 07:53 UTC
+against 63 °C on q3x (thermal level 0 on both), so a warmer headset is the likely reason, not tried again. The chart:
+`node tools/logbook/chart.mjs whole 20261211-054836-hkb7 20261211-064320-blma --labels "q3x,q3u"`.
 The Draw lab plays 6 s, its first frame a 138 ms hitch, then opens explore. Network theory's worst 5 s is at t 120 s on both,
 the same slice as its v321 whole run (8.66 ms, 20 missed). Disease endotypes (endo, t 102 s), Networks for everyone (pass, t 200 s) and Back into the cell (ppicell, t 200 s)
 have their worst 5 s at the same story time on both headsets (8.66 to 8.83 ms): the story's, not a headset's; no earlier whole
@@ -2987,7 +2990,7 @@ soil, exposome, micro, cdk5, endo and pass, and q3u's starter-cell: each a singl
 
 **What it says.** On the bench, `dev` at v361 plays every story whole on both Quest 3s within budget except the dive (known),
 and four headsets share a room with every sync point in step. The headless suites of the same release are in
-`docs/handover-2026-12-08-late.md`, *the suites on v361* (three repeating reds, all being looked into).
+`docs/handover-2026-12-08-late.md`, *the suites on v361* (three repeating reds, found and fixed in networks-v362: plan row TD).
 
 **Not shown:** worn headsets (nobody wears the bench's), sound and talk, a real second device beyond the bench room, `main`'s
 v331 (the event's release) on these runs. The Quest 2 numbers are noted only.
