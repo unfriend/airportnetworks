@@ -21880,7 +21880,8 @@ if (runs('goggles')) {
     const out = [];
     await ss('(WALK.pos.set(0, 1.6, 4), WALK.yaw = 0, WALK.pitch = 0, GL.camera.fov = 85, GL.camera.updateProjectionMatrix(), 0)');
     await sp.evaluate(() => HOST.flight.debug.page(true));
-    if (!await sp.waitForFunction(() => HOST.flight.state().data === 'ready' && HOST.flight.state().drawn && HOST.flight.state().drawn.prot > 0, null, { timeout: 60000 }).then(() => true, () => false)) { out.push('the cell did not load: ' + JSON.stringify(await sp.evaluate(() => HOST.flight.state()))); bad(out); return; }
+    // (worn at the page's next frame, where the head is known; the proteins may be built already by the headset's step above)
+    if (!await sp.waitForFunction(() => HOST.flight.state().on && HOST.flight.state().data === 'ready' && HOST.flight.state().drawn && HOST.flight.state().drawn.prot > 0, null, { timeout: 60000 }).then(() => true, () => false)) { out.push('the cell did not load: ' + JSON.stringify(await sp.evaluate(() => HOST.flight.state()))); bad(out); return; }
     const st = () => sp.evaluate(() => HOST.flight.state());
     const s0 = await st(), pd = await sp.evaluate(() => fetch('packages/ppicell/src/sets/data.js').then(r => r.text()).then(t => { const J = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); const pl = Uint8Array.from(atob(J.pl), c => c.charCodeAt(0)); let n = 0; for (let i = 0; i < pl.length; i += 2) if (pl[i] | pl[i + 1]) n++; return n; }));
     if (s0.world.N !== pd) out.push(`${s0.world.N} proteins drawn, the data places ${pd}`);

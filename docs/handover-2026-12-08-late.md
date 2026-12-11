@@ -1048,3 +1048,11 @@ dialog's password fields, `HOME_RELAY`, `auth`, `dialog`, `realignNow`) are the 
 and `fleet open --room` should work as tried on v331 (untested on v362 on a headset). Also: `tools/bench/adb/mac-setup.sh`
 (36d72593), a fresh Mac made ready for the fleet tools in one script, for the owner's laptop at the venue (untested on a
 real Mac). The owner's venue network is a router of their own; the passwords file takes a name with spaces as written.
+
+**12:30 (11 December).** The goggles red traced (`wf_23bc26b8-fc6`, an investigator and a verifier): the test's, not the
+app's. `HOST.flight.debug.page(true)` only asks for the goggles (`S.want`); they go on at the page's next frame, where
+`run()` knows the head, and the game is drawn in that same frame. The test's wait passed at once because the headset step
+before it had already built the proteins, so it often read the state a frame early. The same in v331 (11 of 12 red under
+load there too): nothing a wearer sees, nothing for the event. The wait now also needs `state().on` (every check kept):
+13 of 13 and 6 of 6 green alone in the scratch copy, green once here. A test change only, on `dev`; `main` stays at v362
+(the smoke file is no app file; moving `main` for it is the owner's call).
