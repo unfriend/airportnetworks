@@ -967,3 +967,16 @@ the typing works in Quest Browser, and with part 66 every step of `fleet passwor
 the field for a relay that asks (`#shPass`), the page being in room ZLP; *Use the relay* (`#shHome`, a page in no room that
 never kept the word) is the same typing in another field, not yet run on a headset. q2s is held on the event site until the
 owner runs `fleet open --bench q2s`.
+
+**02:40 (11 December).** The owner asked whether, once there is a fleet, the network's and the relay's passwords can be
+typed once for all of them. Yes: `fleet password all` (the relay's, every headset on the Wi-Fi at once) and `fleet setup
+--ssid <venue> --relay-password` (both, typed once at the start, each headset in turn on the cable); the Wi-Fi only where
+that network is in range, and `fleet setup` not yet run on a real headset. The owner's choice: each headset gets the Wi-Fi
+and both passwords when it is first added to the fleet, and "also give the option to read all from a text file so that i
+do not have to type it each time". So the passwords file (plan row EV): `~/fleet-passwords.txt` by default (or
+`--password-file`, `FLEET_PASSWORD_FILE`), `wifi:`, `wifi-password:`, `relay-password:` lines, read by `fleet setup`,
+`fleet password`, the console and `ready`/`preflight`, never written, refused inside a git working tree; this relaxes the
+rule that the relay's password is never in a file, for the laptop tools only, on the owner's word (AGENTS.md's line to be
+reworded at the merge). Started as `wf_addcc233-c0b` (worktree `pwfile`, branch `fleet-pwfile` from e1494b5f). When it is
+checked: merge, push, AGENTS.md's rule line, a `fleet watch` restart, and the owner's try (write the file on the Mac,
+`chmod 600`, then `fleet password q3x` with nothing typed).
