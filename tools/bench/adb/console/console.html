@@ -84,6 +84,9 @@
     <label id="askPwL" hidden>The relay's password </label>
     <div class="row">
       <button type="button" class="btn main" id="askYes"></button>
+      <!-- (EV, SPEC 42.13: shown only when the console read a relay-password from the passwords file as it started; it sends no
+           password, the console uses its own copy) -->
+      <button type="button" class="btn" id="askFile" hidden></button>
       <button type="button" class="btn" id="askNo">Cancel</button>
     </div>
   </div>

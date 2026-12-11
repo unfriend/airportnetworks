@@ -65,12 +65,18 @@
       $('askPwL').append(f);
     }
     $('askPwL').hidden = !pw;
+    // (EV, SPEC 42.13: the passwords file's relay-password, held by the console since it started: a button that sends none)
+    const fb = $('askFile'), useFile = !!(pw && S && S.pwFile);
+    fb.hidden = !useFile;
+    fb.textContent = useFile ? 'Use the password from ' + S.pwFileName : '';
+    fb.title = useFile ? 'The relay-password in ' + S.pwFile + ', read by the console as it started: this page sends none and never holds it' : '';
     $('askYes').textContent = yes;
     $('ask').hidden = false;
-    (pw ? $('askPw') : name != null ? $('askName') : $('askNo')).focus();
+    (pw ? (useFile ? fb : $('askPw')) : name != null ? $('askName') : $('askNo')).focus();
     return new Promise((res) => { answer = res; });
   }
-  const close = (v) => { pwGone(); $('askPwL').hidden = true; $('ask').hidden = true; const a = answer; answer = null; if (a) a(v); };
+  const close = (v) => { pwGone(); $('askPwL').hidden = true; $('askFile').hidden = true; $('ask').hidden = true; const a = answer; answer = null; if (a) a(v); };
+  $('askFile').addEventListener('click', () => close({ file: true }));
   $('askYes').addEventListener('click', () => {
     const f = $('askPw');
     if (f && !$('askPwL').hidden) { const v = f.value; if (!v.trim()) { f.focus(); return; } close({ pw: v }); return; }
@@ -135,8 +141,8 @@
       reload: ['Reload on ' + list + '?', 'Reload the page ' + list + (many ? ' show' : ' shows') + '? Whoever wears ' + them + ' loses what they see for a moment (a story starts again).'],
       reopen: ['Reopen on ' + list + '?', 'Close Quest Browser on ' + list + ' and open ' + (many ? 'each one\'s' : 'its') + ' page again: ' + names.map(reopenWords).join('; ') + '? Whoever wears ' + them + ' loses what they see for 10 to 30 seconds.'],
       bench: ['Back to the bench: ' + list + '?', 'Open the bench page on ' + list + ' and end the hold from this computer (the bench helper takes ' + them + ' back)? Whoever wears ' + them + ' loses what they see.'],
-      password: ['Give the relay\'s password to ' + list + '?', 'Type the password of ' + (S && S.pwRelay ? 'the relay ' + S.pwRelay + ' (the console\'s --relay)' : 'the relay that ' + b.url + ' uses (the event site\'s own relay, or the site itself)') +
-        '. It is checked once from this computer first (a wrong one touches no headset), then given to ' + (many ? 'each page in turn' : 'its page') + ' in its Shared dialog: ' + (many ? 'each goes' : 'it goes') + ' to ' + b.url +
+      password: ['Give the relay\'s password to ' + list + '?', 'Type the password of ' + (S && S.pwRelay ? 'the relay ' + S.pwRelay + ' (the console\'s --relay' + (S.pwFile ? ', or the passwords file\'s relay' : '') + ')' : 'the relay that ' + b.url + ' uses (the event site\'s own relay, or the site itself)') +
+        (S && S.pwFile ? ', or use the one in ' + S.pwFile + ' (read by the console as it started; this page never holds it)' : '') + '. It is checked once from this computer first (a wrong one touches no headset), then given to ' + (many ? 'each page in turn' : 'its page') + ' in its Shared dialog: ' + (many ? 'each goes' : 'it goes') + ' to ' + b.url +
         ' in 2D (a headset in AR or in a room is taken out of it), held from this computer. A password ' + (many ? 'a page keeps' : 'it keeps') + ' already is checked on the relay by the page first, and replaced only when the relay refuses it. ' + (many ? 'A refusal on one stops the rest. ' : '') +
         'Over Wi-Fi adb is not encrypted: the password crosses this network in the clear (on the cable is safer: fleet setup --relay-password). This page, the console and its log keep nothing of it.'],
     }[what];
@@ -148,7 +154,7 @@
     if (!a) { note('Cancelled: nothing was done.'); return; }
     let r;
     // (the password only in the post's body, never in b; let go once sent)
-    try { r = await post('api/act', what === 'password' ? Object.assign({}, b, { pw: a.pw }) : b); } catch { msg('Not started: the console does not answer.'); return; } finally { a = null; }
+    try { r = await post('api/act', what === 'password' ? Object.assign({}, b, a.file ? { fromFile: true } : { pw: a.pw }) : b); } catch { msg('Not started: the console does not answer.'); return; } finally { a = null; }
     if (r.status === 409 && r.j) msg('Not started: ' + r.j.busy.map((x) => x.name + ' runs ' + x.what + ' (' + (x.by === BY ? 'from this window' : 'from another window') + ')').join('; ') + '. Nothing was done.');
     else if (r.status !== 202) msg('Not started: ' + ((r.j && r.j.error) || 'the console answered ' + r.status).replace(/\.$/, '') + '.');
     else {
