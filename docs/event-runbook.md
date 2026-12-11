@@ -116,12 +116,22 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
 
 **The password, on every device** (only when the relay has one)
 
-- [ ] **The passwords file first, written once on the Mac** (`tools/bench/SPEC.md` 42.13; untested on a real headset and on
-  the Mac when written): the venue Wi-Fi and the relay's password in one plain text file in your home folder, **never in
-  this repository** (the tools refuse a file inside one), so `fleet setup` and `fleet password` ask for neither. In
-  Terminal: `nano ~/fleet-passwords.txt` (Ctrl+O, Enter to save, Ctrl+X to leave), or TextEdit with **Format, Make Plain
-  Text** (and Edit, Substitutions, Smart Quotes off, since a curly quote is another character in a password), saved in your
-  home folder as `fleet-passwords.txt`. Write:
+- [ ] **The passwords file first, written once on the Mac** (`tools/bench/SPEC.md` 42.13 and 42.14; untested on a real
+  headset and on the Mac when written): the venue Wi-Fi and the relay's password in one plain text file in your home folder
+  (`/Users/<you>`, not Desktop or Documents, which iCloud may copy to its servers), **never in this repository** (the tools
+  refuse a file inside one), so `fleet setup` and `fleet password` ask for neither. Best in Terminal, made yours alone before
+  anything is in it:
+
+  ```
+  touch ~/fleet-passwords.txt
+  chmod 600 ~/fleet-passwords.txt
+  nano ~/fleet-passwords.txt
+  ```
+
+  (in nano: type the lines, Ctrl+O and Enter to save, Ctrl+X to leave). Or TextEdit: **Format, Make Plain Text**, and turn
+  off **Edit, Substitutions: Smart Quotes, Smart Dashes, Text Replacement** and **Edit, Spelling and Grammar: Correct
+  Spelling Automatically**, since each can change a password's characters unseen; save it in your home folder and check its
+  name is `fleet-passwords.txt`, not `fleet-passwords.txt.txt` (then the `chmod 600` line above). Write:
 
   ```
   # the event's passwords (keep this file outside the repository)
@@ -131,17 +141,29 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
   ```
 
   (`wifi-security: wpa3` or `open` only if it is not WPA2; `relay: https://<address>` only for another relay than the
-  event site's.) Then make it yours alone: `chmod 600 ~/fleet-passwords.txt` (the tools print that line when others could
-  read it). The spaces around each value are left out: a password that starts or ends with a space is typed instead. From
-  then on, nothing is typed: `fleet setup --site https://stories.lbi-netmed.com/` gives each headset on the cable the
-  Wi-Fi and the relay's password, `fleet password all` gives the relay's password over Wi-Fi (it asks only *Give the
-  relay's password ...?*, since adb over Wi-Fi is not encrypted; `--yes` answers it), and the console's **Relay password**
-  has a button *Use the password from fleet-passwords.txt*. Each command says once which file and which lines it took
-  (*From /Users/<you>/fleet-passwords.txt: the Wi-Fi's name, password and security, the relay's password.*), never a
-  value. A mistyped line is said by its number and label alone (*line 3: not one of the labels ...*), and nothing is done
-  until it is fixed (or run with `--no-password-file`). Elsewhere than your home folder: `--password-file <file>`, or
-  `export FLEET_PASSWORD_FILE=<file>` in `~/.zshrc`. The tools only read it; delete it after the event if you like. The
-  ways below still work as before.
+  event site's; the labels exactly so, a colon after each: a file whose labels are all misspelt is refused, never taken as a
+  password.) The tools print `chmod 600 <file>` when others could read it, and warn when the file is another user's or sits
+  in a folder others may change. The spaces around each value are left out: a password that starts or ends with a space is
+  typed instead. From then on, nothing is typed: `fleet setup --site https://stories.lbi-netmed.com/` gives each headset on
+  the cable the Wi-Fi and the relay's password (each page opened on the site in 2D for it and held from the laptop, a bench
+  headset leaving bench mode; `--no-relay-password` leaves all of that out), `fleet password all` gives the relay's password
+  over Wi-Fi (it asks only *Give the relay's password ...?*, since adb over Wi-Fi is not encrypted; `--yes` answers it), and
+  the console's **Relay password** has a button *Use the password from fleet-passwords.txt*. Each command says once which
+  file and which lines it took (*From /Users/<you>/fleet-passwords.txt: the Wi-Fi's name, password and security, the
+  relay's password and address (main.lab.lbi-netmed.com).*), never a password, and which lines the command line or the
+  environment won over (*Not taken from ...: --ssid wins over its wifi.*). A mistyped line is said by its number and label
+  alone (*line 3: not one of the labels ...*), and setup, password and the console do nothing until it is fixed (or run with
+  `--no-password-file`); `fleet ready` says it and goes on without the file. If the laptop's one check finds the relay's
+  password in the file stale, setup stops before the first headset and says *Run again with --no-relay-password ...*: fix
+  the file, or set the headsets up without it and give it later with `fleet password all`. Where the laptop cannot reach
+  the relay at all, setup asks once *Go on with the headsets? [y/N]*. Elsewhere than your home folder: `--password-file
+  <file>`, or `export FLEET_PASSWORD_FILE=<file>` in `~/.zshrc`. If your home folder is itself a git repository (a dotfiles
+  one, `~/.git`), the tools refuse the file there and say so: keep it outside that repository, for example
+  `/Users/Shared/fleet/fleet-passwords.txt` (`chmod 600` it), named with `--password-file` or `FLEET_PASSWORD_FILE`.
+  **Copies:** the tools only read the file, but the Mac may keep copies: TextEdit keeps older versions (another reason for
+  nano), nano can leave `fleet-passwords.txt~` or `fleet-passwords.txt.save` beside it (delete those), and Time Machine
+  backs the home folder up. After the event, delete the file (`rm ~/fleet-passwords.txt`) and change the passwords if a
+  backup holds them. The ways below still work as before.
 - [ ] **From the laptop, one command** (`tools/bench/SPEC.md` 42.11; untested on a real headset when written): with
   the headsets named in the fleet (section 5, *The headsets from the laptop*), run
   `node tools/bench/adb/adb.mjs fleet password all` in a terminal. It reaches the headsets first, then takes the password
@@ -618,9 +640,12 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 
 1. With the passwords file (*The password, on every device*, above): `fleet setup --site https://stories.lbi-netmed.com/`.
    It says first which file and lines it took and what it will do with each headset (*For each headset on the cable: its
-   name ...; joins "<venue>" (wpa2, the password given); the relay's password given on the cable ...*), then asks nothing
-   but each name. Without the file: `fleet setup --ssid <venue network> --site https://stories.lbi-netmed.com/` (and
-   `--relay-password`, step 5). `--no-relay-password` leaves the relay's password out even when the file has it.
+   name ...; joins "<venue>" (wpa2, the password given); the relay's password given on the cable (..., checked once from
+   this computer before the first headset): its page opened on ... in 2D for it and held from this computer ...*), then asks
+   nothing but each name (and only if the laptop cannot reach the relay, once, whether to go on). Without the file:
+   `fleet setup --ssid <venue network> --site https://stories.lbi-netmed.com/` (and `--relay-password`, step 5).
+   `--no-relay-password` leaves the relay's password out even when the file has it, and with it the page held on the site
+   (so a bench headset stays in bench mode); a stale password in the file stops setup before the first headset and says so.
 2. Plug a headset in with a data cable. On a new headset, put it on and allow USB debugging (tick *Always allow*).
 3. It suggests a name (`q3c`, `q2d` ...): Enter takes it, or type another. A headset it knows keeps its name.
 4. Without the passwords file, the first time it asks for the venue Wi-Fi's password (not shown, kept only until setup ends). It joins the network from

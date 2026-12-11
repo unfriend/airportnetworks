@@ -153,16 +153,18 @@ To take it off again: `fleet password q3x --forget` (the page's own *Forget the 
 The relay's password written once on the Mac, so nothing is typed (tools/bench/SPEC.md 42.13; event-runbook.md, *The
 password, on every device*).
 
-1. In Terminal: `nano ~/fleet-passwords.txt`, write the line `relay-password: <the main site's relay password>` (and
-   `wifi: <your Wi-Fi's name>`, the one the headsets are on), Ctrl+O, Enter, Ctrl+X. Then `chmod 600 ~/fleet-passwords.txt`.
+1. In Terminal: `touch ~/fleet-passwords.txt`, `chmod 600 ~/fleet-passwords.txt`, then `nano ~/fleet-passwords.txt`, write
+   the line `relay-password: <the main site's relay password>` (and `wifi: <your Wi-Fi's name>`, the one the headsets are
+   on), Ctrl+O, Enter, Ctrl+X.
 2. `fleet password q3x --forget`, then `fleet password q3x`. *Expect:* *From /Users/<you>/fleet-passwords.txt: the relay's
    password.*, no password question (over Wi-Fi only the *Give the relay's password to q3x ...? [y/N]* question: `y`), then
    **kept and accepted** as in step 8. No line shows the password.
 3. `fleet password q3x --check`. *Expect:* **yes, the relay takes it**.
 
 Tell the developer if it says *is not taken: line N ...* (the line number and label of a slip in the file; its text is never
-shown), *lies inside a git working tree* (the file is in a repository's folder: keep it in your home folder), or prints
-`chmod 600 ...` after you ran it. With the `wifi` line, `fleet ready q3x` checks against it without `--ssid` (*From ...:
+shown), *lies inside a git working tree* (the file is in a repository's folder: keep it in your home folder; if the words say
+your home folder is inside that tree too, a dotfiles repository, follow the folder they name), or prints `chmod 600 ...` after
+you ran it. With the `wifi` line, `fleet ready q3x` checks against it without `--ssid` (*From ...:
 the Wi-Fi's name.*).
 
 **Optional: a headset on the cable (1 minute)**
