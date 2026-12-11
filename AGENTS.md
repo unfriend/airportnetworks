@@ -325,7 +325,9 @@ The detail files hold the reasons and the exact lines; these are the rules that 
 - Every write of a move by hand carries `ts` (and `h: 1` while held); every comparison of such a value leaves
   `ts` and `h` out; `setView(v, now)` keeps the same lines in every story.
 - The relay's password never goes into a log line, link, address, room key or file; it is kept per relay
-  origin in `localStorage` `relayTokens`.
+  origin in `localStorage` `relayTokens`. The one file allowed: the event tools on the owner's laptop read it (never
+  write, copy or print it) from a passwords file the owner keeps outside any git tree (`~/fleet-passwords.txt`,
+  `tools/bench/SPEC.md` 42.13; the owner, 11 December 2026).
 - Tests never use PeerJS's public server: peer to peer is tested only through the relay's own `/peerjs`.
 
 ### Releases and files

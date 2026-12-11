@@ -980,3 +980,20 @@ rule that the relay's password is never in a file, for the laptop tools only, on
 reworded at the merge). Started as `wf_addcc233-c0b` (worktree `pwfile`, branch `fleet-pwfile` from e1494b5f). When it is
 checked: merge, push, AGENTS.md's rule line, a `fleet watch` restart, and the owner's try (write the file on the Mac,
 `chmod 600`, then `fleet password q3x` with nothing typed).
+
+**04:10 (11 December).** The passwords file (plan row EV) is built, reviewed, fixed, checked and merged into `dev`
+(2745ec80, `wf_addcc233-c0b`, 1.06M tokens against about 1M said). One text file the owner keeps outside any git tree,
+`~/fleet-passwords.txt` by default (`--password-file`, `FLEET_PASSWORD_FILE`, `--no-password-file`), with `wifi:`,
+`wifi-password:`, `wifi-security:`, `relay-password:` and `relay:` lines; `fleet setup` then asks only each headset's name
+and gives the Wi-Fi and the relay's password on the cable (`--no-relay-password` leaves the relay's out); `fleet password`
+asks only the Wi-Fi question; the console's Relay password dialog has a button that sends no password; `ready` and
+`preflight` take the network's name from it and only warn on a fault in it. Never written, copied or printed; faults by line
+number and label only; refused inside a git tree (a home folder that is itself a repository is named, with another place
+suggested); warnings for a mode others can read (`chmod 600`), another owner or a folder others can write to. Review: 16
+findings, four medium, all fixed; two kept on purpose and said in the output (a stale relay password stops setup, with
+*Run again with --no-relay-password*; the file's relay beats `--site`). The adb helper's test 515 checks, 0 failed (round
+`pwfile` 21, its secrecy proof with four words in up to 12 forms). AGENTS.md's rule line about the relay's password now
+names the one file allowed (the owner's word of 11 December). Untested: the owner's Mac (TextEdit's substitutions, the mode,
+zsh's `~`), a real headset joining with the file's Wi-Fi password, `fleet setup` on a headset at all. Next: the owner
+restarts `fleet watch` after `git pull`, writes the file (runbook, "The passwords file", nano first), `chmod 600`, then
+`fleet password q3x`; q2s is still held on the event site until `fleet open --bench q2s`.
