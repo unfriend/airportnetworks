@@ -167,8 +167,9 @@ the Wi-Fi's name.*).
 
 **Optional: a headset on the cable (1 minute)**
 
-`fleet setup` with q2c plugged in (no `--ssid`: it stays on its Wi-Fi). *Expect:* *On the cable: Quest 2, ..., known as
-q2c*, Enter keeps the name, the day's settings said, then a table with q2c's Wi-Fi address. Unplug, Enter to finish.
+`fleet setup` with q2c plugged in (no `--ssid`: it stays on its Wi-Fi; after step 9 add `--no-password-file`, or setup takes
+the file's Wi-Fi and gives q2c the relay's password too). *Expect:* *On the cable: Quest 2, ..., known as q2c*, Enter keeps
+the name, the day's settings said, then a table with q2c's Wi-Fi address. Unplug, Enter to finish.
 
 **What this does not check:** the console's **Relay password** (the same steps as `fleet password`, from its page), a room on the laptop relay (its address is the laptop's own: start the console with
 `--site <that address>`), joining a venue's Wi-Fi from adb (`fleet setup --ssid`, or the passwords file's `wifi` lines),
