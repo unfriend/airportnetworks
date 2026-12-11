@@ -1056,3 +1056,13 @@ before it had already built the proteins, so it often read the state a frame ear
 load there too): nothing a wearer sees, nothing for the event. The wait now also needs `state().on` (every check kept):
 13 of 13 and 6 of 6 green alone in the scratch copy, green once here. A test change only, on `dev`; `main` stays at v362
 (the smoke file is no app file; moving `main` for it is the owner's call).
+
+**22:30 (11 December).** The owner at the venue, setting the headsets up with `mac-setup.sh` and the fleet tools: a
+wrong Wi-Fi name fixed in the passwords file; `fleet` missing in a Terminal opened before the script (the long line);
+Physical space features cannot be set over adb (by hand only; our findings say keep it on); several Quest 3S registered
+to an organisation (work or school setup, an 8-character code, falling back after pairing) left out until their admin
+releases them; the first pairing fails while system versions differ (the owner); the setup loop, sideloading system
+updates and copying one Quest Browser to the others answered, untried here; what occlusion hides answered. All of it in
+`docs/event-runbook.md`, "At the venue: what came up on 11 December 2026". The owner added every headset that set up;
+the console, `fleet ready` and the room on v362 not yet reported back. `main` and `dev` serve the same app (v362); `dev`
+is ahead by docs and the goggles test only.

@@ -724,6 +724,53 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 headset's view (`index.html`; the pictures may show the room: delete the folder after the event), each line-up, and
 **Re-align at once, without asking the wearer** (only for a headset nobody wears, or after telling its wearer).
 
+### At the venue: what came up on 11 December 2026
+
+Found while the owner set the headsets up at the venue with `mac-setup.sh`; the answers given then, most of them untried
+here (said where).
+
+- **A wrong Wi-Fi name in the passwords file.** Fix the line in `~/fleet-passwords.txt` (`nano ~/fleet-passwords.txt`,
+  `wifi:` the network's name, `wifi-password:` its password); every tool reads the file when it runs. A headset set up
+  with the wrong name: on the cable, `fleet setup` again (Enter keeps its name); the wrong network stays saved there,
+  harmless.
+- **`fleet` not found** in a Terminal window opened before `mac-setup.sh` ran (the shortcut and the paths to Node and
+  adb load only in new windows): open a new window, or paste first
+  `eval "$(/opt/homebrew/bin/brew shellenv)"; export PATH="$(brew --prefix node@22)/bin:$PATH"; alias fleet='node ~/Documents/GitHub/airportnetworks/tools/bench/adb/adb.mjs fleet'; cd ~/Documents/GitHub/airportnetworks`
+  (an Intel Mac: `/usr/local/bin/brew`).
+- **Physical space features cannot be set over adb.** Meta gives neither adb nor device management that switch (ManageXR's
+  help: only by hand, in the headset: Settings, System, Developer, Custom Settings). Our own findings say keep it on for
+  shared rooms (`docs/quest-shared-space-findings.md`, finding 8: off, two Quest 3s under one id were 2.6 m apart, and
+  spatial anchors may go too). If it must go off for the boundary, try two headsets first: one room, calibrate on the tape,
+  take them off and on, check they still agree.
+- **A headset that asks for a work or school account** (an 8-character code, not the app's short pairing code), and
+  falls back into that setup after pairing with the app: it was registered to an organisation (Meta Horizon managed
+  services, often a business or education purchase). A factory reset does not free it; only that organisation's admin
+  can (Meta's Device Manager: Managed devices, the headset's More options, Release device; the serial number is on the
+  box), and it leaves at its next Wi-Fi connection. Until then leave it out of the fleet: a managed headset may also have
+  USB debugging switched off by its organisation. Several Quest 3S were left out for this on 11 December.
+- **Setup loops at *Continue setup in the app*.** In this order: the Meta Horizon app updated, signed in to the same
+  account, Bluetooth and location on, the half-paired headset removed under Devices, the app closed and opened; the
+  headset and the phone on a phone hotspot for the setup (a router that keeps devices apart or filters can stall it);
+  another phone; a factory reset (boot menu: Power and Volume down while off). An organisation's headset loops for good
+  (above).
+- **System versions differ.** The owner found that the first pairing fails while the system versions differ (11
+  December 2026). Over Wi-Fi each headset updates during its setup (the venue's line is the limit: a fast phone hotspot
+  may beat it). Sideloading, untried here: Meta publishes no update files; archives hold mostly incremental ones (each
+  from one exact version to the next) and sometimes a full one (one version in its name, several GB, any older version of
+  that model); Quest 3 and 3S files differ; no going back. Boot menu, *Sideload update*, then `adb sideload <file>.zip`;
+  the recovery refuses a file Meta did not sign (*signature verification failed*: stop). Battery over half, the cable in
+  until it reboots.
+- **The same Quest Browser on every headset**, copied from the one with the newest (untried here): the versions with
+  `adb -s <serial> shell dumpsys package com.oculus.browser | grep -m1 versionName` (or `fleet ready`'s Quest Browser
+  column); its files with `adb -s <src> shell pm path com.oculus.browser`, each line's path `adb -s <src> pull`ed into one
+  folder; then `adb -s <dst> install-multiple -r <folder>/*.apk` on each older one. *INSTALL_FAILED_OLDER_SDK*: that
+  headset's system is too old for it, update the system first.
+- **What occlusion hides** (the owner's question): in AR, the scenes, cards in 3D (a story's panel with Sharp text off,
+  station cards, name tags) and the circles' rings and icons. Never what is drawn over everything (the menu, notices,
+  subtitles, labels set on top, the loading card, the calibration crosses), a story panel with **Sharp text** on (a layer
+  of the headset's own: Sharp text off and the panel hides like the rest), or the Stories screen's cards (no occlusion
+  there). `docs/agents/shell.md`, "Real-world occlusion: bias, what it hides, tests".
+
 ## 6. After the event
 
 - [ ] Headsets: **Exit**. Laptop: `Ctrl+C` in the relay window (it tells every device first).
