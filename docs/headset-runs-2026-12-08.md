@@ -2880,3 +2880,28 @@ back to the bench. q3x already kept the word (entered by hand earlier), so the t
 **Not shown yet:** the typing itself (the word set into the Shared dialog's field and Enter sent over DevTools), the one
 part only Quest Browser can show: it runs only on a headset that keeps no word, or with `--replace`. Also untested: several
 headsets in one run, the cable path, the console's Relay password, the venue's network.
+
+## 67. The relay's password typed from the laptop on q2s (plan row EV, `fleet password --replace`)
+
+11 December 2026, 03:16 CET (02:16 UTC; the times below are the laptop's, CET), on q2s (Quest 2) over Wi-Fi, run by the
+owner on their laptop with the tools as pushed at 2c6d6fef. The lines quoted are the owner's terminal, verbatim.
+
+**`fleet password q2s --replace`.** The word asked hidden; 03:16:28 *The relay at main.lab.lbi-netmed.com takes this password
+(checked once from this computer)*, the Wi-Fi warning, the line on the pages, the question answered `y`. 03:16:46 *q2s:
+opened stories.lbi-netmed.com/ in the tab it showed (stories.lbi-netmed.com/)*; 03:16:47 *the page is up (room ZLP,
+networks-v331)*; *the password it kept for main.lab.lbi-netmed.com forgotten first (--replace)*; *the password typed into
+the page's Shared dialog (main.lab.lbi-netmed.com asks for it); the page checks it on the relay ...*; *kept and accepted: the
+page checked it on main.lab.lbi-netmed.com and uses that relay now*. Table: *kept and accepted*, uses the relay *yes*; the
+held line; *The password is kept on each headset for main.lab.lbi-netmed.com (until Forget the password, or its site data is
+cleared); this computer keeps nothing.* At 02:17 UTC `bench.mjs status` showed q2s *held* (its page on the event site, not
+the bench's), as meant until `fleet open --bench q2s`.
+
+**What it says.** The typing works in Quest Browser: the word set into the Shared dialog's password field from the laptop and
+Enter sent over DevTools started the page's own check, and the relay took it, all within a second of the page being up. With
+part 66 every step of `fleet password` has now run on a real headset, on the event site's own release (v331). The path this
+run took is the one for a page in a room of a relay that asks (`#shPass`, `authTry`), since the word was forgotten while
+the page sat in room ZLP.
+
+**Not shown yet:** the other field, *Use the relay* (`#shHome`, `homeTry`), which a headset that has never kept the word and
+sits in no room takes (the same typing, another field); several headsets in one run; the cable path; the console's Relay
+password; the venue's network. A Quest 2; the Quest 3 runs the same Quest Browser (158), not tried for the typing.

@@ -960,3 +960,10 @@ Wi-Fi question, the open in place on the event site (v331, its kept room ZLP), t
 already kept the word, so the typing into the Shared dialog did not run: still untested on a headset. Next: `fleet password
 all --check` shows which headsets keep no word; `fleet password <that one>` tries the typing without forgetting anything (or
 `fleet password q3x --replace` if every one keeps it); if the typing fails, the word goes in by hand as before.
+
+**02:20 (11 December).** `fleet password q2s --replace` (headset runs part 67): the kept word forgotten, the word typed into
+the Shared dialog from the laptop, Enter, *kept and accepted* within a second, the page using main.lab.lbi-netmed.com. So
+the typing works in Quest Browser, and with part 66 every step of `fleet password` has run on a real headset (v331). It took
+the field for a relay that asks (`#shPass`), the page being in room ZLP; *Use the relay* (`#shHome`, a page in no room that
+never kept the word) is the same typing in another field, not yet run on a headset. q2s is held on the event site until the
+owner runs `fleet open --bench q2s`.
