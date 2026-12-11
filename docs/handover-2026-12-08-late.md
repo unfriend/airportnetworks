@@ -997,3 +997,13 @@ names the one file allowed (the owner's word of 11 December). Untested: the owne
 zsh's `~`), a real headset joining with the file's Wi-Fi password, `fleet setup` on a headset at all. Next: the owner
 restarts `fleet watch` after `git pull`, writes the file (runbook, "The passwords file", nano first), `chmod 600`, then
 `fleet password q3x`; q2s is still held on the event site until `fleet open --bench q2s`.
+
+**04:50 (11 December).** The owner asked whether dev's release (networks-v361) ran on all Quests, in multiplayer and with
+every story ("i only need it for the current dev"). Found: on all four Quests the short run after the release, the long
+run and the packages' short run (the Draw lab and the six starters) finished, 60 jobs, no failed step, no page error, 31
+of 33 packages opened (hello and cellstress aside), the Quest 3s' means 8.3 to 8.6 ms; not done on v361: several headsets
+in one room (last on v351, part 48), every story played whole (only hello), the full headless suites (last on v326). The
+owner chose the lean way (scripts summarise each report): `wf_45e33147-f0c` (one agent runs all four in one bench room,
+then every story whole on q3x and q3u at once; about 3 hours) beside the headless suites here (relay, smoke, audio, live,
+then collab and the update from `main`'s v331), about 1M tokens said. q3u's bench page opened again on the owner's word.
+**No push to `dev` until the headset run ends** (a push restarts the test relay and loses the jobs).
