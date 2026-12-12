@@ -1091,4 +1091,5 @@ builder, review with 9 findings, all fixed or said; 0.68M) pushed with the CLAUD
 headsets the owner had started from the laptop: `run presenter --hs q3x,q3u,q2s,q2c`, group `g20261212-125908-txuw`, every
 step on every headset passed (`docs/headset-runs-2026-12-08.md` part 69; the pictures show the presenter's beam on both
 Quest 2 and the arc without the switched-off cards). Open: nothing for this; the owner's own try with real hands, and
-whether `main` takes v363 (it stays at v362 unless the owner says). Before Monday morning the owner stops `fleet watch`.
+whether `main` takes v363: asked at 13:20, the owner chose to keep `main` at v362 for the event (*Keep main at v362*);
+the new features wait until after the event. Before Monday morning the owner stops `fleet watch`.
