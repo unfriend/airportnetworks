@@ -1066,3 +1066,10 @@ updates and copying one Quest Browser to the others answered, untried here; what
 `docs/event-runbook.md`, "At the venue: what came up on 11 December 2026". The owner added every headset that set up;
 the console, `fleet ready` and the room on v362 not yet reported back. `main` and `dev` serve the same app (v362); `dev`
 is ahead by docs and the goggles test only.
+
+**00:15 (12 December).** The owner asked for two room features on `dev`: presenter mode (plan row PR) and stories
+switched off on the arc (plan row AC); the four answers (all the recommended ones) are in the plan's rows. Building in
+`wf_11bb2a49-c28` (two Opus builders one after the other in `.claude/worktrees/presenter`, branch `presenter` from
+91f6de20; two Sonnet reviewers; one Opus fix round with every finding; a Sonnet test run). No bench jobs: the headsets
+are at the venue. When it ends: read its result, merge `dev` into `presenter` (docs written meanwhile), release v363
+(VERSION, `release.mjs`, `whatsnew.json`, `arch.mjs`, AGENTS.md's line), fast-forward `dev`, push; `main` stays at v362.
