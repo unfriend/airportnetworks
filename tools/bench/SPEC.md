@@ -650,6 +650,9 @@ layer on and off, the time layout with its labels and without; at the near view 
 pictured, then with the sharp pictures off and on, the names off and on, a walk with both, without the sharp pictures and
 without the names; and the selection with its ribbons. Written, not run (the scene `memes` is not on the relay yet).
 
+(12 December 2026) **Presenter mode and stories switched off at the circles**: `bench/probes/presenter.js`, every check of
+`bench/plans/presenter.json`, a group plan run by hand in a group's bench room (section 43; a script step never runs in a room).
+
 ## 11. Tests (builder ONE)
 
 `relay/test.mjs --bench`: refused without a password off loopback or behind `--proxy`; with no password, another
@@ -5503,3 +5506,67 @@ the tests are round `pwfile`, and the setup round's file of before):
 | 13 (low): the file of before skipped the control-character check; a UTF-16 file or one with a NUL was read as text | fixed: the same check as a labelled `wifi-password`; a NUL or a byte UTF-8 does not read refuses the file whole (*save it as UTF-8*) |
 | 14 (low): the runbook named only Smart Quotes for TextEdit, nano's file made with 644 | fixed: nano first, after `touch` and `chmod 600`; for TextEdit Smart Quotes, Smart Dashes, Text Replacement and Correct Spelling Automatically off, and the name checked (not `.txt.txt`) |
 | 16 (low): the round left out misspelt labels, an empty file, an open network from the file, `FLEET_RELAY_PASSWORD` in setup, a stale relay-password, the file of before after the change, UTF-16 and the file's relay against `--site` | fixed: each added (the file of before: setup, password and the console) |
+
+## 43. Presenter mode and stories switched off, on the bench (PR, AC, 12 December 2026)
+
+networks-v363 (FORMAT networks-78) added two developer-mode features to shared rooms (`docs/agents/shared-rooms.md`,
+"Presenter mode (developer mode)" and "Stories switched off at the circles (developer mode)"): presenter mode (plan row PR,
+room key `pres`: one headset in the room points and presses, every other is held, its ray drawn 0 long, its grip and sticks
+locked) and stories switched off at the circles (plan row AC, room key `storiesoff`: cards taken off every All stories
+circle). `bench/plans/presenter.json` checks both on two to four real bench headsets in one bench room, as a group plan of 37
+(`group: { min: 2, max: 4 }`, limit 1,200 s, ttl 1,800 s, the same borrowed settings and the same opening as
+`together.json`: the room home, the group's room, join, calibrate twice and *joined*). By hand only, never in an automatic
+plan: `node tools/bench/bench.mjs run presenter --hs q3x,q2s` (or up to four, `--hs q3x,q3u,q2s,q2c`; the first named
+acts; `--dry` checks it as the relay would and posts nothing).
+
+**43.1 Why a probe.** A script step never runs in a shared room, the bench room too (`bench.js` `scriptFn`: `heldWhy(true)`
+says *in a shared room*), and no step kind reads `pres()` or `storiesOff()`, so every check is one probe,
+`bench/probes/presenter.js` (10), its `args.do` one of `on`, `roles`, `press`, `menu`, `beam`, `hidden`, `hand`, `presoff`,
+`soff`, `cards`, `pick`, `showall`, `clean`. It reads the shell's own hooks (`HOST.collab`, `HOST.room.gripLocked()`,
+`sticksLocked()`, `HOST.menu.cards()`, `HOST.home.cards()`, the room log `window.__collabLog`) and the story's pointer
+through fixed expressions; `args` are data, each checked. A check that passes returns `{ ok: true, said, ... }`, `said`
+first, so `show <member>` reads it on the step's line; one that fails throws a short why, the step's error. Neither the
+probe nor its out holds the room's code. A probe needs no release (`sw.js` passes `bench/` through), but a headset loads it
+from the site it runs on: it is there once pushed to `dev`.
+
+**43.2 What the plan checks** (20 sync points; the soft steps are rows marked NO, the hard ones end the group):
+
+- A. Presenter mode. `on` (the actor): Everyone into one story (hello) with presenter mode on in the same write
+  (`sameSet(key, { pres: true })`), then every headset in hello at the All stories circle (*in-story*), the actor seeks to
+  20 s, paused (*seek-seen*, soft). `roles actor` (every headset): the actor presents, free; every other held by it
+  (blocked, grip and sticks locked, the log's *presenter: here*). `press refused` (a seer): the pretend hand aimed at the
+  story panel's Explore now with the trigger pressed: the shell's hover at the controller, never the panel, the ray drawn 0
+  long, the mode the same here and in the room's clock, *presenter: refused* in the log or the notice. `menu held` (a seer):
+  the headset menu takes its ray, a 0.6 m ray off it, the Spaceship button greyed (no region); `menu free` (the actor): the
+  menu takes its ray, Spaceship pressable where a ship could fly. Nothing on the menu is pressed. While the actor sweeps its
+  pretend ray (16 s) a seer draws it (`beam`, `peopleDrawn().rays`) and takes a picture; while the seers sweep theirs the
+  actor draws none of them (`hidden`, `presHid`). `press acts` (the actor): the ray on the panel, Explore now pressed, explore
+  here and in the room's clock (*press-seen*, soft). `hand` (hard): `presWho` to the other headset whose room id sorts
+  first; `roles handed` on every headset (that one presents, every other held, the actor too) and the actor's own press now
+  refused. `presoff` (hard), `roles off` (nobody blocked, the sticks free) and a seer's picture; Release (`group same off`).
+- B. Stories off. `soff` (the actor, hard): Six handshakes (hello), Flock and Three qubits switched off; `cards off` on every
+  headset while hello still plays (`storiesOff()` and `cardsOff()` are the three, none in `HOST.menu.cards()`); back to the
+  cards (`group pick all`), `cards off` again with the drawn arc (`HOST.home.cards()`), a seer's picture of the arc (the
+  Experiments set after hello: no Six handshakes, no Flock), a seer's pick of hello at its circle refused (`allPickAt`
+  false, the circle still at its cards, *stories off: refused*). `showall` (`storiesOffAll()`, hard) and `cards all`:
+  `cardsOff()` empty, the keys of the set on show back in the cards and the arc (Three qubits, a main-set story, is checked
+  through `cardsOff()` and `storiesOff()` alone while the Experiments set is on show).
+- C. End clean: `clean` puts back whatever still holds (one story, presenter mode, stories off; never fails), every
+  headset leaves (*left*) and `room clean`.
+
+**43.3 How long.** About 90 s headless; on headsets about 6 to 8 minutes (the opening 1 to 1.5, part A about 3, B 1, C under
+1), up to 4 more while the group's room waits for a slow member.
+
+**43.4 What it cannot show.** Nobody wears the headsets: real hands, how being held feels, the notice read by a person,
+holding both sticks (the staff hold), the stick click to the spaceship and the sticks' spin with real sticks (only
+`sticksLocked()` is read), sound. The aim at the story panel needs the panel in view where the headset lies; the pictures
+are the left eye looking where it lies. A bench headset with no right controller connected has no Spaceship button to
+judge (the probe says so). The Experiments set's cards are read, not opened (`HOST.menu.open` would change the address).
+One presenter at a time is read from the shared key on each headset, not counted across them. The new presenter's own
+press after the hand-off is not tried (a group step cannot name one seer). A physical shared space needs worn headsets.
+
+**43.5 Tests.** `node tools/bench/bench.mjs run presenter --hs <id>,<id> --dry` (ids of eight letters need no relay):
+the group passes the relay's `parseGroup`. Before the commit the plan ran once headless (12 December 2026) on two pretend
+Quests, `tools/bench/test.mjs`'s `togetherRound` set-up (a relay of its own with `--bench`, each page with the room's
+limited menu) in a scratch copy: both members done in 84 s, every step ok, the soft ones too, no room code or password in
+the records, both out of the room. No round of `tools/bench/test.mjs` runs it yet.

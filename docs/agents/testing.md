@@ -5,17 +5,17 @@
 - 43: Which suite after which change (19.9 KB)
 - 97: Listing the tests and the docs' tools (3.9 KB)
 - 142: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 188: The smoke test (`tools/smoke.mjs`) (78.4 KB)
+- 188: The smoke test (`tools/smoke.mjs`) (79.0 KB)
   - 235: Smoke blocks (45.2 KB)
   - 317: `--only <words>` and `--block <id>` (1.8 KB)
   - 337: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 347: The headset bench: testing on the real Quest from the cloud (v232) (26.1 KB)
-- 585: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 682: Other tools (53.1 KB)
-- 754: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 766: Known red results on this machine (30.4 KB)
-- 828: Traps for a test writer (12.1 KB)
-- 941: Useful URL hashes and the console (4.8 KB)
+  - 347: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 590: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 687: Other tools (53.1 KB)
+- 759: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 771: Known red results on this machine (30.4 KB)
+- 833: Traps for a test writer (12.1 KB)
+- 946: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -520,6 +520,11 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   network checks are off (a routed page has no address space, and its socket to the relay was blocked). What it cannot
   prove: two real devices, a physical shared space (each page lines up by its own pretend hand in memory), Wi-Fi, a worn
   headset. After touching `bench.js`'s group steps, `relay/server.mjs`'s groups or `tools/bench/cmd/group.mjs`.
+- `bench/plans/presenter.json` (12 December 2026, `tools/bench/SPEC.md` 43: presenter mode (PR) and stories switched off at
+  the circles (AC) on two to four real bench headsets, by hand only: `node tools/bench/bench.mjs run presenter --hs q3x,q2s`)
+  has no round here yet: `run presenter --hs <id>,<id> --dry` checks it as the relay would; before its commit it ran once
+  headless on two pretend Quests in a scratch copy of `togetherRound`'s set-up (84 s, every step ok, the soft ones too).
+  Its checks are the probe `bench/probes/presenter.js` (a script step never runs in a room).
 - `node tools/bench/test.mjs --only short` (step 1c, about 4 minutes, a relay of its own; the whole test runs it too): the
   automatic plans after a release on a page with no session, the plans stand-ins and the waits shortened
   (`tools/bench/SPEC.md` 34.4): the real `after.json` cut into six jobs; a new shell posts the short run, not the long

@@ -1,0 +1,544 @@
+{
+ "v": 1,
+ "label": "presenter: presenter mode and stories off on 2 to 4 headsets, by hand only",
+ "need": "ar",
+ "view": "asis",
+ "limit": 1200,
+ "ttl": 1800,
+ "group": {
+  "min": 2,
+  "max": 4
+ },
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "report"
+  },
+  {
+   "cmd": "room",
+   "do": "home",
+   "label": "the shell's Stories screen, no story"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "idle",
+   "sec": 30
+  },
+  {
+   "cmd": "group",
+   "do": "room",
+   "sec": 240,
+   "label": "the group's own bench room, made by the relay once every member has come"
+  },
+  {
+   "cmd": "room",
+   "do": "join",
+   "all": false,
+   "label": "join from the Stories screen"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "welcomed",
+   "sec": 20
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "sec": 20,
+   "soft": true,
+   "label": "the owner's two spots, touched by the pretend hand (SPEC 32.10)"
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "by": "spots",
+   "soft": true,
+   "label": "the bench's spots, if the hand did not line it up"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "aligned",
+   "sec": 10,
+   "soft": true,
+   "label": "lined up from the spots"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "joined",
+   "sec": 120,
+   "look": true,
+   "want": [
+    "present",
+    "heard",
+    "drawn"
+   ],
+   "soft": true,
+   "label": "every headset in the room lists, hears and draws the others"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "on",
+    "story": "hello"
+   },
+   "who": "act",
+   "label": "A: everyone into hello with presenter mode on, the actor presenting"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "story",
+   "sec": 60,
+   "label": "hello at the room's All stories circle on every headset"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "in-story",
+   "sec": 90,
+   "look": true,
+   "want": [
+    "story",
+    "st",
+    "present",
+    "drawn"
+   ],
+   "label": "one story, one circle, the others drawn there"
+  },
+  {
+   "cmd": "seek",
+   "t": 20,
+   "play": false,
+   "who": "act",
+   "label": "the presenter seeks to 20 s, paused (no story change by itself)"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "seeked",
+   "sec": 60
+  },
+  {
+   "cmd": "wait",
+   "sec": 2
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "seek-seen",
+   "sec": 60,
+   "look": true,
+   "want": [
+    "story",
+    "mode",
+    "playing",
+    "t"
+   ],
+   "tol": 0.5,
+   "soft": true,
+   "label": "every headset at 20 s, paused"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "roles",
+    "want": "actor"
+   },
+   "soft": true,
+   "label": "the actor presents, free; every other held (blocked, grip and sticks locked)"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "roles",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "press",
+    "want": "refused"
+   },
+   "who": "see",
+   "soft": true,
+   "label": "seer presses Explore now: refused, no panel hit, its ray 0 long, mode the same"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "menu",
+    "want": "held"
+   },
+   "who": "see",
+   "soft": true,
+   "label": "seer's menu opens and takes its ray, a 0.6 m ray off it, Spaceship greyed"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "menu",
+    "want": "free"
+   },
+   "who": "act",
+   "soft": true,
+   "label": "presenter's menu takes its ray; Spaceship pressable where a ship could fly"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "tried",
+   "sec": 90
+  },
+  {
+   "cmd": "rays",
+   "preset": "sweep",
+   "sec": 16,
+   "who": "act",
+   "label": "the presenter sweeps its pretend ray 16 s (no press)"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "beam"
+   },
+   "who": "see",
+   "soft": true,
+   "label": "seer draws the presenter's ray; its own controllers' rays 0 long"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "who": "see",
+   "soft": true,
+   "label": "seer's left eye: the presenter's beam if in view, no ray from its own"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "beamed",
+   "sec": 90
+  },
+  {
+   "cmd": "rays",
+   "preset": "sweep",
+   "sec": 10,
+   "who": "see",
+   "label": "the held seers sweep their pretend rays 10 s"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "hidden"
+   },
+   "who": "act",
+   "soft": true,
+   "label": "presenter draws none of the seers' rays (left out: presHid 1 or more)"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "hid",
+   "sec": 90
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "press",
+    "want": "acts"
+   },
+   "who": "act",
+   "soft": true,
+   "label": "presenter presses Explore now: acts, explore here and in the room's clock"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "pressed",
+   "sec": 60
+  },
+  {
+   "cmd": "wait",
+   "sec": 2
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "press-seen",
+   "sec": 60,
+   "look": true,
+   "want": [
+    "mode"
+   ],
+   "soft": true,
+   "label": "every headset in explore mode after the presenter's press"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "hand"
+   },
+   "who": "act",
+   "label": "presenting handed (presWho) to the other headset whose room id sorts first"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "handed",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "roles",
+    "want": "handed"
+   },
+   "soft": true,
+   "label": "pres(): the headset handed to presents, free; every other held, the actor too"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "press",
+    "want": "refused"
+   },
+   "who": "act",
+   "soft": true,
+   "label": "the actor, held now: its press refused, the mode the same"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "swapped",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "presoff"
+   },
+   "who": "act",
+   "label": "the actor switches presenter mode off (one story still holds)"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "pres-off",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "roles",
+    "want": "off"
+   },
+   "soft": true,
+   "label": "presenter mode off on every headset: nobody blocked, the sticks free"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "who": "see",
+   "soft": true,
+   "label": "seer's left eye, presenter mode off: its own controller's ray back if on"
+  },
+  {
+   "cmd": "group",
+   "do": "same",
+   "off": true,
+   "who": "act",
+   "label": "Release: Everyone into one story released"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "released",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "soff",
+    "keys": [
+     "flock",
+     "hello",
+     "qubits"
+    ]
+   },
+   "who": "act",
+   "label": "B: the actor switches Six handshakes (hello), Flock and Three qubits off"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "soff",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "cards",
+    "want": "off",
+    "keys": [
+     "flock",
+     "hello",
+     "qubits"
+    ],
+    "playing": "hello"
+   },
+   "soft": true,
+   "label": "all three off on every headset, none in HOST.menu.cards(); hello plays on"
+  },
+  {
+   "cmd": "group",
+   "do": "pick",
+   "story": "all",
+   "who": "act",
+   "label": "back to the cards at the circle (Choosing a story)"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "cards",
+   "sec": 60,
+   "label": "the All stories cards up on every headset"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "at-cards",
+   "sec": 90,
+   "look": true,
+   "want": [
+    "st"
+   ],
+   "soft": true,
+   "label": "every headset at one circle, at its cards"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "cards",
+    "want": "off",
+    "keys": [
+     "flock",
+     "hello",
+     "qubits"
+    ]
+   },
+   "soft": true,
+   "label": "at the cards: none of the three in HOST.menu.cards() nor in the drawn arc"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "who": "see",
+   "soft": true,
+   "label": "seer's left eye at the Experiments arc: no Six handshakes card, no Flock card"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "pick",
+    "story": "hello"
+   },
+   "who": "see",
+   "soft": true,
+   "label": "seer picks hello at the circle: refused, the circle stays at its cards"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "picked",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "showall"
+   },
+   "who": "act",
+   "label": "Show all: storiesOffAll() from the actor"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "shown",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "cards",
+    "want": "all",
+    "keys": [
+     "flock",
+     "hello",
+     "qubits"
+    ]
+   },
+   "soft": true,
+   "label": "every card back: cardsOff() null, hello and Flock in the cards and the arc"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
+    "do": "clean"
+   },
+   "who": "act",
+   "soft": true,
+   "label": "C: whatever still holds put back (one story, presenter mode, stories off)"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "cleaned",
+   "sec": 60
+  },
+  {
+   "cmd": "room",
+   "do": "leave"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "left",
+   "sec": 60,
+   "label": "every headset has left"
+  },
+  {
+   "cmd": "room",
+   "do": "clean",
+   "label": "nothing of the bench room left on the headset"
+  }
+ ]
+}
