@@ -1085,3 +1085,10 @@ Sonnet review, Opus fix; no bench job sent). Next: when it ends, read it, push i
 `node tools/bench/bench.mjs run presenter --hs q3x,q2s` (or whichever two listen) and write the result up
 (`docs/headset-runs-2026-12-12.md`). Before Monday morning the owner stops `fleet watch` (Ctrl+C); those headsets then go
 onto `main` (v362) with the others.
+
+**13:15 (12 December).** The bench plan for v363 (`bench/plans/presenter.json`, its probe, SPEC 43; `wf_ee0a5f50-e5c`:
+builder, review with 9 findings, all fixed or said; 0.68M) pushed with the CLAUDE.md line, and run on the four bench
+headsets the owner had started from the laptop: `run presenter --hs q3x,q3u,q2s,q2c`, group `g20261212-125908-txuw`, every
+step on every headset passed (`docs/headset-runs-2026-12-08.md` part 69; the pictures show the presenter's beam on both
+Quest 2 and the arc without the switched-off cards). Open: nothing for this; the owner's own try with real hands, and
+whether `main` takes v363 (it stays at v362 unless the owner says). Before Monday morning the owner stops `fleet watch`.

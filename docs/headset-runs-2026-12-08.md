@@ -37,7 +37,7 @@ Part 55 is networks-v355 measured on q3x (the garbage census against v353, the f
 Part 56 is the hidden balls of the crowds counted headless (plan row HB, branch `hb-count`; software graphics, no headset; the owner asked for an interactive scene to decide in, not yet built).
 Part 57 reads four unattended runs from the evening of 9 December: the hidden-balls cuts on q3u beside q3x (plan row HB) and the zoom warm-up repeated on q3x (plan row S4; networks-v358, 19:47 to 20:00 UTC).
 Part 58 is the headset camera's picture: refused through WebXR, two cameras through the webcam route (networks-v359, q3u, 22:16 to 22:29 UTC).
-Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December).
+Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December). Part 69 is presenter mode (plan row PR) and stories switched off at the circles (plan row AC) on networks-v363, four headsets in one bench room (12 December 2026).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -2994,3 +2994,43 @@ and four headsets share a room with every sync point in step. The headless suite
 
 **Not shown:** worn headsets (nobody wears the bench's), sound and talk, a real second device beyond the bench room, `main`'s
 v331 (the event's release) on these runs. The Quest 2 numbers are noted only.
+
+## 69. Presenter mode and stories switched off at the circles on networks-v363: four headsets in one bench room
+
+12 December 2026, queued 12:59, run about 13:01 to 13:06 UTC, on networks-v363 (shell 363, FORMAT networks-78), the four bench headsets (q3x and q3u,
+Quest 3; q2s and q2c, Quest 2), all on v363, the owner's helpers started for this from the laptop (the headsets join the
+event fleet on Monday morning). The plan `bench/plans/presenter.json` with its probe `bench/probes/presenter.js`
+(`tools/bench/SPEC.md` 43; written, reviewed and fixed in `wf_ee0a5f50-e5c`), run as `run presenter --hs q3x,q3u,q2s,q2c`,
+group `g20261212-125908-txuw`, q3x acting, jobs `20261212-125908-tts5` (q3x), `-13nj` (q3u), `-51y7` (q2s), `-ardg` (q2c).
+It waited 121 s for the automatic long run's parts then running; the group's room was made once q2s came, 171 s after q3x.
+Nothing was cancelled and no job was lost.
+
+**Every step of every headset passed**: 59 steps on q3x, 54 on each seer, all 23 sync points met on all four, the soft rows
+too. In order:
+
+- Everyone into Six handshakes (hello) with presenter mode on, q3x presenting: on every headset one story, one circle, the
+  three others listed, heard and drawn; the presenter's seek to 20 s seen on all four.
+- Roles: q3x free; q3u, q2s and q2c held (blocked, the grip and the sticks locked).
+- A seer's press of Explore now refused on all three: the ray met only the shell, drawn 0 long, the mode stayed. Each seer's
+  menu opened and took its ray, with the 0.6 m ray off it. q3x's own menu free.
+- q3x swept its pretend ray: each seer drew it (1 ray); q3x drew none of the three seers' rays (3 hidden).
+- q3x's press of Explore now acted, on its own page and in the room's clock; all four in explore mode 2 s later.
+- Presenting handed (`presWho`) to q2c: every headset read q2c presenting, q3x now held and its press refused; q2c's press of
+  Replay story acted, the two other seers' presses were refused, all four back in story mode.
+- Presenter mode off: nobody held on any headset. Release.
+- Six handshakes, Flock and Three qubits switched off in one write: gone from every headset's cards while hello played on, and
+  from the drawn Experiments arc once the circle was back at its cards. A seer's pick of hello there refused (`allPickAt`
+  false), the circle stayed at its cards. Show all: every card back, in the cards and the drawn arc, on all four.
+- Nothing left to put back; every headset left the room; the room cleaned.
+
+**Not judged here** (said in the rows): the menu's Spaceship button (the bench headsets have hands, no right controller, so it
+is greyed for that reason anyway), the refusal notice (hand 1 is a tracked hand, which `presSay` keeps quiet for), and a
+seer's own rays in the pictures (no controller of its own shown). What no bench run can show: real hands, the feel of being
+held, a person reading the notices, holding both sticks for the full menu, the sticks with real thumbsticks, sound.
+
+**The pictures** (the left eye looking where each headset lies; the Quest 2 show black where the room is): on q2s and q2c the
+presenter's beam from q3x is drawn while presenter mode is on (picture 1), gone once it is off (picture 2); on q3u the beam was
+out of view. Picture 3 on each seer: the Experiments arc with no Six handshakes and no Flock card.
+
+**Frame time** (adb VrApi, the whole job): q3x 119.5 fps mean, 80 at worst; nothing here
+measures the stories (one plays at a time, paused or in explore mode); read as a note only.
