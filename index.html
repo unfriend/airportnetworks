@@ -4488,8 +4488,14 @@ HOST.menu = (function () {
       const f = offs(), ex = f ? exps().filter(m => !f.has(m.key)) : exps(), ln = LINKS.filter(l => HOST.meta(l.open) && !(f && f.has(l.open)));
       return M.at === 'experiments' ? ex.concat(ln, tools(), [BACK]) : (f ? HOST.list.filter(m => !f.has(m.key)) : HOST.list).concat(ex.length || (f && ln.length) ? [EXP] : []);
     },
-    // every story switched off in this shared room (AC): no card in either set
-    none: () => { const f = offs(); return !!f && !HOST.list.some(m => !f.has(m.key)) && !exps().some(m => !f.has(m.key)) && !LINKS.some(l => HOST.meta(l.open) && !f.has(l.open)); },
+    // every story switched off in this shared room (AC): no card in either set (kept until the list or the room's key
+    // changes: the headset's Stories screen asks it as it draws, and a new list a frame would be garbage)
+    none: () => {
+      const f = offs();
+      if (!f) return false;
+      if (M.noneF !== f || M.noneRev !== HOST.listRev) { M.noneF = f; M.noneRev = HOST.listRev; M.none = !HOST.list.some(m => !f.has(m.key)) && !exps().some(m => !f.has(m.key)) && !LINKS.some(l => HOST.meta(l.open) && !f.has(l.open)); }
+      return M.none;
+    },
     title: () => (M.at === 'experiments' ? 'Experiments' : api.none() ? 'No stories here' : 'Network stories'),
     // show the other set (a card's key or 'main' / 'experiments'): both Stories screens change at once
     open(key) {
