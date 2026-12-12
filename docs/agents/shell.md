@@ -41,19 +41,19 @@
   - 2376: Run logs (*Record a run*) (15.8 KB)
   - 2522: Reading notes in a headset (v148) (2.4 KB)
 - 2548: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2678: The headset bench (`HOST.bench`, `bench.js`, v232) (39.0 KB)
-  - 2965: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (7.7 KB)
-- 3035: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3079: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3144: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3188: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3275: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3341: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3456: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3501: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3511: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3619: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3712: From CLAUDE.md (6.1 KB)
+- 2678: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 2965: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3040: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3084: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3149: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3193: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3280: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3346: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3461: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3506: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3516: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3624: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3717: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3031,6 +3031,11 @@ out of every room, so no room was ever seen on the bench.
   story sync point and failed the studio part (the Edit row below the fold, the missing scene `test`); the fix (v345, the scroll to the Edit row and the relay's own scene; shell 345) is
   untested on real headsets until the plan runs again (next on q3x and q3u, then all four). A physical shared space is still proved only by real headsets: the pretend
   pair in `tools/bench/test.mjs --only together` shares none.
+- **Presenter mode and stories switched off, on the bench (12 December 2026, `tools/bench/SPEC.md` 43).** `node
+  tools/bench/bench.mjs run presenter --hs q3x,q2s` (`bench/plans/presenter.json`, two to four headsets, the first acts; by
+  hand only): presenter mode (plan row PR) and stories switched off at the circles (plan row AC) in a group's bench room,
+  every check through the probe `bench/probes/presenter.js` (a script step never runs in a room). Untested on real headsets
+  until it runs there.
 
 ## Spaceships (`HOST.ships`, `ships.js`)
 

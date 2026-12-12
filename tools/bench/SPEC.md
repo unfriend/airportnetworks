@@ -5529,24 +5529,39 @@ first, so `show <member>` reads it on the step's line; one that fails throws a s
 probe nor its out holds the room's code. A probe needs no release (`sw.js` passes `bench/` through), but a headset loads it
 from the site it runs on: it is there once pushed to `dev`.
 
-**43.2 What the plan checks** (20 sync points; the soft steps are rows marked NO, the hard ones end the group):
+**43.2 What the plan checks** (23 sync points, 68 steps: the actor's job 59, each seer's 54; the soft steps are rows
+marked NO, the hard ones end the group):
 
 - A. Presenter mode. `on` (the actor): Everyone into one story (hello) with presenter mode on in the same write
   (`sameSet(key, { pres: true })`), then every headset in hello at the All stories circle (*in-story*), the actor seeks to
   20 s, paused (*seek-seen*, soft). `roles actor` (every headset): the actor presents, free; every other held by it
   (blocked, grip and sticks locked, the log's *presenter: here*). `press refused` (a seer): the pretend hand aimed at the
   story panel's Explore now with the trigger pressed: the shell's hover at the controller, never the panel, the ray drawn 0
-  long, the mode the same here and in the room's clock, *presenter: refused* in the log or the notice. `menu held` (a seer):
-  the headset menu takes its ray, a 0.6 m ray off it, the Spaceship button greyed (no region); `menu free` (the actor): the
-  menu takes its ray, Spaceship pressable where a ship could fly. Nothing on the menu is pressed. While the actor sweeps its
-  pretend ray (16 s) a seer draws it (`beam`, `peopleDrawn().rays`) and takes a picture; while the seers sweep theirs the
-  actor draws none of them (`hidden`, `presHid`). `press acts` (the actor): the ray on the panel, Explore now pressed, explore
-  here and in the room's clock (*press-seen*, soft). `hand` (hard): `presWho` to the other headset whose room id sorts
-  first; `roles handed` on every headset (that one presents, every other held, the actor too) and the actor's own press now
-  refused. `presoff` (hard), `roles off` (nobody blocked, the sticks free) and a seer's picture; Release (`group same off`).
-- B. Stories off. `soff` (the actor, hard): Six handshakes (hello), Flock and Three qubits switched off; `cards off` on every
-  headset while hello still plays (`storiesOff()` and `cardsOff()` are the three, none in `HOST.menu.cards()`); back to the
-  cards (`group pick all`), `cards off` again with the drawn arc (`HOST.home.cards()`), a seer's picture of the arc (the
+  long, the mode the same here and in the room's clock, and a new *presenter: refused* line in the log since the press (the
+  notice's title alone proves nothing: `presStep` showed the same title as the headset was held). `presSay` says nothing for
+  a tracked hand's pinch or within 6 s of its last word, so where `session.inputSources[1]` is a hand or a refusal was told
+  less than 6 s before, the refusal is not judged (`judged: false`, said on the row) and the rest still is. `menu held` (a
+  seer): the headset menu takes its ray, a 0.6 m ray off it, the Spaceship button greyed (no region); `menu free` (the
+  actor): the menu takes its ray, Spaceship pressable. The Spaceship button is judged only where a ship could fly
+  (`HOST.ships.whyNot()` empty: a right controller connected); elsewhere it is greyed for that reason too and the row says
+  *Spaceship not judged* (`ship.judged` false). Nothing on the menu is pressed. While the actor sweeps its pretend ray (16 s)
+  a seer draws it (`beam`, `peopleDrawn().rays`; its own rays 0 long, `ownJudged` false where no controller of its own is
+  connected and shown) and takes a picture; while the seers sweep theirs the actor draws none of them (`hidden`,
+  `presHid`). `press acts` (the actor): the ray on the panel, Explore now pressed, explore here and in the room's clock
+  (*press-seen*, soft). `hand` (hard): `presWho` to the other headset whose room id sorts first; `roles handed` on every
+  headset (that one presents, every other held, the actor too) and the actor's own press now refused (*swapped*). `press
+  auto` (every seer): the new presenter's press on Replay story acts (story mode here and in the room's clock), any other
+  seer's (three or four headsets) is refused, its mode not judged since the presenter presses at the same moment
+  (*new-press-seen*, soft: every headset in story mode). `presoff` (hard), `roles off` (nobody blocked, the sticks free) and
+  a seer's picture; Release (`group same off`).
+- B. Stories off. `soff` (the actor, hard): Six handshakes (hello), Flock and Three qubits switched off in one write
+  (`storiesOffSet([keys])`, each key one the circles list); `cards off` on every headset while hello still plays
+  (`storiesOff()` and `cardsOff()` are the three, none in `HOST.menu.cards()`), every headset at *off-seen* before the
+  actor's pick (without it the pick took the circle from under a slower seer's check: three pretend headsets, 12 December
+  2026); back to the cards (`group pick all`), `cards off` again with the drawn arc (`HOST.home.cards()`, read only once
+  rebuilt for the list on show: a key on every card and as many as `HOST.menu.cards()`, since `home.js` names a card `''`
+  while `XR.landRev` is behind `HOST.listRev`, which the key's change bumps; else the step waits and fails *the drawn arc
+  not rebuilt*), a seer's picture of the arc (the
   Experiments set after hello: no Six handshakes, no Flock), a seer's pick of hello at its circle refused (`allPickAt`
   false, the circle still at its cards, *stories off: refused*). `showall` (`storiesOffAll()`, hard) and `cards all`:
   `cardsOff()` empty, the keys of the set on show back in the cards and the arc (Three qubits, a main-set story, is checked
@@ -5554,19 +5569,39 @@ from the site it runs on: it is there once pushed to `dev`.
 - C. End clean: `clean` puts back whatever still holds (one story, presenter mode, stories off; never fails), every
   headset leaves (*left*) and `room clean`.
 
-**43.3 How long.** About 90 s headless; on headsets about 6 to 8 minutes (the opening 1 to 1.5, part A about 3, B 1, C under
-1), up to 4 more while the group's room waits for a slow member.
+**43.3 How long.** About 90 s headless (two pretend Quests), 100 s with three; on headsets about 6.5 to 8.5 minutes (the
+opening 1 to 1.5, part A about 3.5, B 1, C under 1), up to 4 more while the group's room waits for a slow member.
 
 **43.4 What it cannot show.** Nobody wears the headsets: real hands, how being held feels, the notice read by a person,
 holding both sticks (the staff hold), the stick click to the spaceship and the sticks' spin with real sticks (only
 `sticksLocked()` is read), sound. The aim at the story panel needs the panel in view where the headset lies; the pictures
 are the left eye looking where it lies. A bench headset with no right controller connected has no Spaceship button to
-judge (the probe says so). The Experiments set's cards are read, not opened (`HOST.menu.open` would change the address).
-One presenter at a time is read from the shared key on each headset, not counted across them. The new presenter's own
-press after the hand-off is not tried (a group step cannot name one seer). A physical shared space needs worn headsets.
+judge, and one whose hand 1 is a tracked hand no refusal notice (the rows say *not judged*). The Experiments set's cards
+are read, not opened (`HOST.menu.open` would change the address). One presenter at a time is read from the shared key on
+each headset, not counted across them. `roles` reads the last *presenter: here* line of the room log, which keeps 1,000
+lines: a plan much longer than about 15 minutes could lose it on a headset whose role never changed (*log as none*). The
+probe steps have no limit of their own (`bench.js` `limitOf` gives one only to `script`): a hung probe holds the others at
+the next sync point until its `sec` runs out. A physical shared space needs worn headsets.
 
 **43.5 Tests.** `node tools/bench/bench.mjs run presenter --hs <id>,<id> --dry` (ids of eight letters need no relay):
 the group passes the relay's `parseGroup`. Before the commit the plan ran once headless (12 December 2026) on two pretend
 Quests, `tools/bench/test.mjs`'s `togetherRound` set-up (a relay of its own with `--bench`, each page with the room's
 limited menu) in a scratch copy: both members done in 84 s, every step ok, the soft ones too, no room code or password in
-the records, both out of the room. No round of `tools/bench/test.mjs` runs it yet.
+the records, both out of the room. After the review's fixes (43.6) it ran again the same way on two pretend Quests (88 s)
+and on three (about 100 s, the third seer's `press auto` refused): every step ok. No round of `tools/bench/test.mjs` runs
+it yet.
+
+**43.6 The review (12 December 2026)** of the first commit, every finding:
+
+| Finding | Done |
+| --- | --- |
+| 1 (medium): `press refused` passed on the notice's title, which `presStep` had shown as the headset was held | fixed: a new *presenter: refused* log line since the press is the proof; not judged (said) for a tracked hand 1 or a refusal told within 6 s |
+| 2 (medium): `cards off` read the drawn arc as empty while `home.js` named its cards `''` (not rebuilt yet) | fixed: the arc counts only with a key on every card, as many as `HOST.menu.cards()`; otherwise the step waits, then fails *not rebuilt* |
+| 3 (low): the Spaceship check passed whenever the ship could not fly anyway | fixed: *Spaceship not judged: <why>*, `ship.judged` false |
+| 4 (low): the new presenter's own press after the hand-off was not tried | fixed: `press auto` (every seer), with *new-pressed* and *new-press-seen* |
+| 5 (low): `beam`'s own-ray part checks nothing without a connected controller | kept, said plainly: `ownJudged` false and *not judged* on the row; `press refused` proves the 0 long ray |
+| 6 (low): three writes for three keys | fixed: one write, `storiesOffSet([keys])` |
+| 7 (low): probe steps have no limit of their own | left: only `bench.js` could give one (a shell file); said in 43.4 |
+| 8 (low): the room log keeps 1,000 lines | left: the plan is about 8 minutes; said in 43.4 |
+| 9 (low): no pointer in `docs/agents/shell.md` and `shared-rooms.md` | fixed: a line in each; `CLAUDE.md` left to the main conversation |
+| (found while checking the fixes) the actor's pick at the circle raced a slower seer's `cards off` while hello played | fixed: sync point *off-seen* before the pick |

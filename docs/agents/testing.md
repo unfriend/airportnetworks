@@ -10,12 +10,12 @@
   - 317: `--only <words>` and `--block <id>` (1.8 KB)
   - 337: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 347: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 590: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 687: Other tools (53.1 KB)
-- 759: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 771: Known red results on this machine (30.4 KB)
-- 833: Traps for a test writer (12.1 KB)
-- 946: Useful URL hashes and the console (4.8 KB)
+- 591: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 688: Other tools (53.1 KB)
+- 760: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 772: Known red results on this machine (30.4 KB)
+- 834: Traps for a test writer (12.1 KB)
+- 947: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -522,8 +522,9 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   headset. After touching `bench.js`'s group steps, `relay/server.mjs`'s groups or `tools/bench/cmd/group.mjs`.
 - `bench/plans/presenter.json` (12 December 2026, `tools/bench/SPEC.md` 43: presenter mode (PR) and stories switched off at
   the circles (AC) on two to four real bench headsets, by hand only: `node tools/bench/bench.mjs run presenter --hs q3x,q2s`)
-  has no round here yet: `run presenter --hs <id>,<id> --dry` checks it as the relay would; before its commit it ran once
-  headless on two pretend Quests in a scratch copy of `togetherRound`'s set-up (84 s, every step ok, the soft ones too).
+  has no round here yet: `run presenter --hs <id>,<id> --dry` checks it as the relay would; it ran headless on two and,
+  after the review's fixes, on three pretend Quests in a scratch copy of `togetherRound`'s set-up (about 90 and 100 s,
+  every step ok, the soft ones too).
   Its checks are the probe `bench/probes/presenter.js` (a script step never runs in a room).
 - `node tools/bench/test.mjs --only short` (step 1c, about 4 minutes, a relay of its own; the whole test runs it too): the
   automatic plans after a release on a page with no session, the plans stand-ins and the waits shortened

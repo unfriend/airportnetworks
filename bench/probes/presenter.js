@@ -11,28 +11,37 @@
 //   true, the presenter that device and here; the log's last 'presenter: here' says me or other), 'handed' (the headset
 //   'hand' chose presents: that one free, every other held by it, the actor too) or 'off' (presenter mode off while one
 //   story still holds: nobody blocked, the sticks free, the log's last 'presenter: here' off).
-// - 'press', args.want 'refused' or 'acts': the pretend hand (hand 1, three.js's space) aimed from beside the head at the
-//   story panel's mode button (Explore now, Replay story), held 2.5 s, its trigger at 1 s. Refused: the story's ray met the
-//   shell's at the controller only (presRay: never the panel, drawn 0 long), the mode the same here and in the room's clock,
-//   and the press refused (the log's 'presenter: refused', or the notice). Acts: the ray on the panel and drawn, the mode
-//   changed here and in the room's clock.
+// - 'press', args.want 'refused', 'acts' or 'auto': the pretend hand (hand 1, three.js's space) aimed from beside the head at
+//   the story panel's mode button (Explore now, Replay story), held 2.5 s, its trigger at 1 s. Refused: the story's ray met
+//   the shell's at the controller only (presRay: never the panel, drawn 0 long), the mode the same here and in the room's
+//   clock, and a new 'presenter: refused' line in the log since the press (presSay logs it with its notice; the notice's
+//   title alone proves nothing, presStep showed it as the headset was held). presSay says nothing for a tracked hand's
+//   pinch or within 6 s of its last word: where session.inputSources[1] is a hand or a refusal was told less than 6 s
+//   before, the refusal is not judged (judged: false) and the rest still is. Acts: the ray on the panel and drawn, the mode
+//   changed here and in the room's clock. Auto (every seer after the hand-off): acts where this headset presents
+//   (pres().me), refused elsewhere, the mode and the clock then not judged (the presenter presses at the same moment).
 // - 'menu', args.want 'held' or 'free': the headset menu opened (HOST.collab.panelOpen), the pretend hand on one of its
 //   buttons (the ray taken: the shell's hover a 'panel', the story's ray drawn to it), then down at the floor (held: the
 //   short 0.6 m ray to nothing). Then the full menu for a moment (the test override, put back) and its Spaceship button:
-//   no button to press on a held headset; on a free one a button wherever the ship could fly (HOST.ships.whyNot() empty).
-//   Nothing on the menu is pressed.
+//   no button to press on a held headset; on a free one a button. Judged only where the ship could fly here
+//   (HOST.ships.whyNot() empty: a right controller connected); otherwise the button is greyed for that reason too, and the
+//   step says 'Spaceship not judged' (ship.judged false). Nothing on the menu is pressed.
 // - 'beam' (a held headset while the presenter sweeps its pretend ray): the presenter's ray drawn here (peopleDrawn().rays,
-//   drawn within 2 s), this headset's own connected controllers' rays drawn 0 long.
+//   drawn within 2 s), this headset's own connected controllers' rays drawn 0 long (ownJudged false where none is
+//   connected and shown: then the 'press refused' step's ray is the proof).
 // - 'hidden' (the presenter while the others sweep theirs): from 2.5 s on, 20 frames: none of their rays drawn, at least
 //   one left out (peopleDrawn().presHid).
 // - 'hand' (the actor): presWho to the other headset whose room id sorts first (every headset works out the same one).
 // - 'presoff' (the actor): presSet(false), waited for.
-// - 'soff' (the actor): args.keys (story keys, default qubits and hello) switched off one at a time (storiesOffSet(key,
-//   true)), waited for.
+// - 'soff' (the actor): args.keys (story keys, default qubits and hello), each one the circles list (storiesOffList()),
+//   switched off in one write (storiesOffSet([keys]): the room's list becomes exactly those), waited for.
 // - 'cards' (every headset), args.want: 'off' (storiesOff() and cardsOff() are args.keys, HOST.menu.cards(), the set on
 //   show, holds none of them; with args.playing that story still plays here at its circle; at the cards, the drawn arc,
 //   HOST.home.cards(), holds none of them) or 'all' (nothing off: cardsOff() null, the keys of the set on show, HOST.menu.at:
 //   main, or experiments after an Experiment such as hello, back in HOST.menu.cards() and, at the cards, in the drawn arc).
+//   The arc is read only once it is rebuilt for the list on show: HOST.home.cards() names a card '' until then (home.js
+//   cards(): XR.landRev behind HOST.listRev, which soffStep bumps), so at the cards a key on every card, as many as
+//   HOST.menu.cards(), or the step waits and fails 'the drawn arc not rebuilt'.
 // - 'pick' (a seer at the cards): args.story (default hello) picked at its All stories circle (allPickAt: false), then as
 //   HOST.start asks first (allPick: taken, true where this headset is at that circle), nothing started: the circle still at
 //   its cards, the story on show the same, the log's 'stories off: refused'.
@@ -53,7 +62,8 @@ HOST.bench.probe('presenter', async (api, args) => {
   const waitFor = async (fn, ms) => { try { await api.until(fn, ms); return true; } catch (e) { if (String(e && e.message) === 'the probe\'s wait timed out') return false; throw e; } };
   const LOG = () => window.__collabLog || [], logN = () => LOG().n || 0;
   const since = (n0, ev) => LOG().filter(e => e && e.n > n0 && e.ev === ev).length;
-  const lastAs = ev => { const L = LOG(); for (let i = L.length - 1; i >= 0; i--) if (L[i] && L[i].ev === ev) return String(L[i].as || ''); return ''; };
+  const lastOf = ev => { const L = LOG(); for (let i = L.length - 1; i >= 0; i--) if (L[i] && L[i].ev === ev) return L[i]; return null; };
+  const lastAs = ev => String((lastOf(ev) || {}).as || '');
   const told = title => G(() => C.notes().some(n => n && n.title === title), false);
   const peek = (e, d) => G(() => api.peek(e), d);
   const me = () => C.id, sameV = () => G(() => C.same(), null);
@@ -100,7 +110,11 @@ HOST.bench.probe('presenter', async (api, args) => {
   const HAND = "(() => { const c = XR.ctrls[1]; return c ? { kind: c.hover ? c.hover.kind : null, ray: Math.round(c.ray.scale.z * 1000) / 1000, src: !!c.src } : null; })()";
   const clock = () => { const L = G(() => C.live(), null), v = L ? G(() => C.val('st.' + L.id + '.play'), null) : null; return v && typeof v === 'object' ? String(v.mode || '') : ''; };
   if (what === 'press') {
-    const want = A.want === 'acts' ? 'acts' : 'refused';
+    // (auto: as this headset's role says, after the hand-off; the mode is then the presenter's to change at the same moment)
+    const auto = A.want === 'auto', want = auto ? (G(() => C.pres().me, false) ? 'acts' : 'refused') : A.want === 'acts' ? 'acts' : 'refused';
+    // (presSay, the refusal's log line and notice together: never for a tracked hand's pinch, and at most every 6 s)
+    const handNow = () => !!G(() => HOST.session.inputSources[1].hand, false), lastRef = () => { const e = lastOf('presenter: refused'); return e ? performance.now() - e.t : Infinity; };
+    const quiet0 = handNow() ? 'hand 1 is a tracked hand here (the shell tells no pinch)' : lastRef() < 7500 ? 'a refusal was told less than 6 s before' : '';
     // (the story panel's mode button on show: its middle in three.js's space, as tools/collab.mjs presRound aims at it)
     const PANEL = "(() => { const V = THREE.Vector3; for (const Q of XR.panels) { if (!Q || !Q.mesh || !Q.mesh.visible || !Q.regions) continue; const r = Q.regions.find(x => x.id === 'mode' && x.fn); if (!r) continue;"
       + " const g = Q.mesh.geometry.parameters; Q.mesh.updateMatrixWorld(true); return Q.mesh.localToWorld(new V(((r.x + r.w / 2) / Q.w - 0.5) * g.width, (0.5 - (r.y + r.h / 2) / Q.h) * g.height, 0)).toArray(); } return null; })()";
@@ -115,17 +129,21 @@ HOST.bench.probe('presenter', async (api, args) => {
     const changed = () => api.app().mode !== mode0 && clock() === api.app().mode;
     if (want === 'acts') await waitFor(changed, 4000); else await api.wait(1500);
     const mode1 = api.app().mode, clock1 = clock(), refused = since(n0, 'presenter: refused'), onPanel = seen.filter(h => h && h.kind === 'panel').length, longest = Math.max(0, ...seen.map(h => (h ? h.ray : 0)));
-    const out = { want, mode0, mode1, clock0, clock1, onPanel, longest, kinds: [...new Set(seen.map(h => (h ? h.kind : 'none')))], pressed: r.pressed, frames: r.frames, refused, told: told('The presenter is pointing'), at };
+    // (the notices shown since the press, by their log lines: a count, never the last few notices, which hold presStep's own)
+    const noticed = LOG().filter(e => e && e.n > n0 && e.ev === 'notice' && (e.title === 'The presenter is pointing' || e.title === 'The host is presenting')).length;
+    const quiet = quiet0 || (handNow() ? 'hand 1 is a tracked hand here (the shell tells no pinch)' : '');
+    const out = { want, auto, mode0, mode1, clock0, clock1, onPanel, longest, kinds: [...new Set(seen.map(h => (h ? h.kind : 'none')))], pressed: r.pressed, frames: r.frames, refused, noticed, judged: want === 'refused' ? !quiet : true, quiet, at };
     if (!r.pressed) fail('the pretend trigger was never pressed (' + r.frames + ' frames)');
     if (want === 'refused') {
-      const b = [onPanel && 'the ray met the panel ' + onPanel + ' of 6 frames', longest > 0.01 && 'its ray drawn ' + longest + ' m', mode1 !== mode0 && 'the mode went ' + mode0 + ' to ' + mode1, clock1 !== clock0 && 'the room\'s clock went ' + clock0 + ' to ' + clock1,
-        !(refused || out.told) && 'no refusal (log or notice)'].filter(Boolean);
+      const b = [onPanel && 'the ray met the panel ' + onPanel + ' of 6 frames', longest > 0.01 && 'its ray drawn ' + longest + ' m', !auto && mode1 !== mode0 && 'the mode went ' + mode0 + ' to ' + mode1, !auto && clock1 !== clock0 && 'the room\'s clock went ' + clock0 + ' to ' + clock1,
+        !quiet && !refused && 'no new \'presenter: refused\' in the log (notices ' + noticed + ')'].filter(Boolean);
       if (b.length) fail('refused: ' + b.join('; ') + ' (rays met ' + out.kinds.join(', ') + ')');
-      return done('the press refused: the ray met the shell\'s at the controller only, drawn 0 long; the mode stayed ' + mode0, out);
+      return done('the press refused: the ray met the shell\'s at the controller only, drawn 0 long; ' + (auto ? 'the mode not judged (the presenter pressed too)' : 'the mode stayed ' + mode0) + '; '
+        + (quiet ? 'the refusal not judged: ' + quiet : '\'presenter: refused\' logged (' + refused + ')'), out);
     }
     const b = [!onPanel && 'the ray never met the panel (met ' + out.kinds.join(', ') + ')', longest <= 0.1 && 'its ray drawn ' + longest + ' m', mode1 === mode0 && 'the mode stayed ' + mode0, clock1 !== mode1 && 'the room\'s clock says ' + (clock1 || 'nothing')].filter(Boolean);
     if (b.length) fail('acts: ' + b.join('; '));
-    return done('the press acted: the ray on the panel, the mode ' + mode0 + ' to ' + mode1 + ' here and in the room\'s clock', out);
+    return done('the press acted' + (auto ? ' (this headset presents now)' : '') + ': the ray on the panel, the mode ' + mode0 + ' to ' + mode1 + ' here and in the room\'s clock', out);
   }
 
   if (what === 'menu') {
@@ -158,20 +176,22 @@ HOST.bench.probe('presenter', async (api, args) => {
       await api.frames(2);
       const sr = G(() => C.menuFind('ship'), null);
       out.ship = { has: !!sr, fn: !!(sr && sr.fn), whyNot: HOST.ships && HOST.ships.whyNot ? String(G(() => HOST.ships.whyNot(), '') || '').slice(0, 80) : 'no ships module' };
+      out.ship.judged = !out.ship.whyNot;   // (where the ship could not fly anyway the button is greyed for that too: nothing proven)
     } finally {
       G(() => C.panelOpen(false));
       G(() => C.menuLevel({ force: force0 }));
       if (tab0) G(() => C.menuTab(tab0));
     }
     const took = out.on.some(s => s.hov === 'panel' && s.ray > 0.1), short = out.off.some(r => Math.abs(r - 0.6) < 0.02);
+    const notJ = 'Spaceship not judged: ' + out.ship.whyNot;
     if (want === 'held') {
       const b = [!took && 'the menu did not take the ray (' + JSON.stringify(out.on) + ')', !short && 'off the menu no 0.6 m ray (' + out.off.join(', ') + ')', out.ship.has && 'the Spaceship button can be pressed'].filter(Boolean);
       if (b.length) fail('menu held: ' + b.join('; '));
-      return done('the menu opened and took the ray, a 0.6 m ray off it, the Spaceship button greyed' + (out.ship.whyNot ? ' (it could not fly here anyway: ' + out.ship.whyNot + ')' : ''), out);
+      return done('the menu opened and took the ray, a 0.6 m ray off it; ' + (out.ship.judged ? 'the Spaceship button greyed though the ship could fly here' : notJ), out);
     }
-    const b = [!took && 'the menu did not take the ray (' + JSON.stringify(out.on) + ')', !out.ship.whyNot && !out.ship.fn && 'the Spaceship button greyed though the ship could fly'].filter(Boolean);
+    const b = [!took && 'the menu did not take the ray (' + JSON.stringify(out.on) + ')', out.ship.judged && !out.ship.fn && 'the Spaceship button greyed though the ship could fly'].filter(Boolean);
     if (b.length) fail('menu free: ' + b.join('; '));
-    return done('the menu opened and took the ray; the Spaceship button ' + (out.ship.fn ? 'pressable' : 'greyed for its own reason: ' + out.ship.whyNot), out);
+    return done('the menu opened and took the ray; ' + (out.ship.judged ? 'the Spaceship button pressable' : notJ), out);
   }
 
   const drawn = () => { const n = G(() => C.peopleDrawn(), null); return n ? { rays: n.rays, presHid: n.presHid, shown: n.shown, age: n.age } : null; };
@@ -182,7 +202,7 @@ HOST.bench.probe('presenter', async (api, args) => {
     if (!seen) fail('the presenter\'s ray was never drawn here in 12 s (' + JSON.stringify(n) + ')');
     if (long.length) fail('this headset\'s own ray drawn ' + long.map(c => c.ray + ' m').join(', '));
     if (!R.blocked) fail('this headset is not held');
-    return done('the presenter\'s ray drawn here (' + n.rays + '), this headset\'s own ' + (mine.length ? 'drawn 0 long' : 'controllers not connected'), { drawn: n, own, presenter: R.p ? nameOf(R.p.id) : '' });
+    return done('the presenter\'s ray drawn here (' + n.rays + '); this headset\'s own rays ' + (mine.length ? 'drawn 0 long' : 'not judged (no controller of its own connected and shown)'), { drawn: n, own, ownJudged: mine.length > 0, presenter: R.p ? nameOf(R.p.id) : '' });
   }
   if (what === 'hidden') {
     await api.wait(2500);
@@ -220,16 +240,22 @@ HOST.bench.probe('presenter', async (api, args) => {
 
   // ---- stories switched off at the circles
   const keys = keysOf(A.keys);
+  // (the drawn arc's keys come from HOST.menu.cards() by place once the arc is rebuilt for it, '' before: so the arc counts
+  // as read only with a key on every card and as many cards as the list on show; arcN says what was there)
   const cardsNow = () => {
     const v = G(() => C.storiesOff(), null), f = G(() => C.cardsOff(), null), up = !!G(() => HOST.room.cards(), false), L = G(() => C.live(), null);
+    const menu = (G(() => HOST.menu.cards(), []) || []).map(c => c && c.key).filter(Boolean), raw = up ? (G(() => HOST.home.cards(), null) || []).slice(1).map(c => String((c && c.key) || '')) : null;
+    const arcOk = !!raw && raw.length > 0 && raw.length === menu.length && raw.every(Boolean);
     return { off: v ? v.off.slice().sort() : null, byActor: v ? v.by === ((G(() => C.val('same'), null) || {}).by || '') : null, set: f && f.size ? [...f].sort() : null, at: String(G(() => HOST.menu.at, '') || ''),
-      menu: (G(() => HOST.menu.cards(), []) || []).map(c => c && c.key).filter(Boolean), up, arc: up ? (G(() => HOST.home.cards(), null) || []).slice(1).map(c => c && c.key).filter(Boolean) : null,
+      menu, up, arc: arcOk ? raw : null, arcN: raw ? raw.filter(Boolean).length + ' keyed of ' + raw.length : null,
       story: HOST.curKey || '', live: L ? { story: L.story, kind: L.kind } : null };
   };
   if (what === 'soff') {
-    for (const k of keys) if (!C.storiesOffSet(k, true)) fail('storiesOffSet(' + k + ', true) was refused');
+    const list = G(() => C.storiesOffList(), []) || [], miss = keys.filter(k => !list.some(m => m && m.key === k));
+    if (miss.length) fail('not a story the circles list here: ' + miss.join(', '));
+    if (!C.storiesOffSet(keys)) fail('storiesOffSet([' + keys.join(', ') + ']) was refused');
     if (!await waitFor(() => { const v = C.storiesOff(); return !!v && v.off.slice().sort().join(' ') === keys.join(' '); }, 6000)) fail('the room did not take it: ' + JSON.stringify(G(() => C.storiesOff(), null)));
-    return done('switched off at the circles: ' + keys.join(', '), { keys });
+    return done('switched off at the circles in one write: ' + keys.join(', '), { keys });
   }
   if (what === 'showall') {
     if (!C.storiesOffAll()) fail('storiesOffAll() was refused');
@@ -241,10 +267,11 @@ HOST.bench.probe('presenter', async (api, args) => {
     // (the cards on show are one set, HOST.menu.at's: main, or experiments after an Experiment such as hello; a key of the other
     // set is checked through cardsOff() and storiesOff() alone)
     const setOf = k => (G(() => HOST.stories().find(m => m.key === k), null) || {}).list === 'experiments' ? 'experiments' : 'main';
+    const stale = c => c.up && !c.arc && 'the drawn arc not rebuilt (' + c.arcN + ' cards, ' + c.menu.length + ' in HOST.menu.cards())';
     const bad = c => {
       if (want === 'all') return [c.off && c.off.length && 'still off: ' + c.off.join(' '), c.set && 'cardsOff() ' + c.set.join(' '), keys.filter(k => setOf(k) === c.at && !c.menu.includes(k)).map(k => k + ' not in HOST.menu.cards()').join(', '),
-        c.arc && keys.filter(k => setOf(k) === c.at && !c.arc.includes(k)).map(k => k + ' not drawn at the arc').join(', '), keys.filter(k => !G(() => HOST.stories().some(m => m.key === k), false)).join(', ')].filter(Boolean);
-      return [(c.off || []).join(' ') !== keys.join(' ') && 'storiesOff() ' + JSON.stringify(c.off), (c.set || []).join(' ') !== keys.join(' ') && 'cardsOff() ' + JSON.stringify(c.set),
+        stale(c), c.arc && keys.filter(k => setOf(k) === c.at && !c.arc.includes(k)).map(k => k + ' not drawn at the arc').join(', '), keys.filter(k => !G(() => HOST.stories().some(m => m.key === k), false)).join(', ')].filter(Boolean);
+      return [(c.off || []).join(' ') !== keys.join(' ') && 'storiesOff() ' + JSON.stringify(c.off), (c.set || []).join(' ') !== keys.join(' ') && 'cardsOff() ' + JSON.stringify(c.set), stale(c),
         keys.filter(k => c.menu.includes(k)).map(k => k + ' in HOST.menu.cards()').join(', '), c.arc && keys.filter(k => c.arc.includes(k)).map(k => k + ' drawn at the arc').join(', '),
         playing && !(c.story === playing && c.live && c.live.story === playing) && playing + ' no longer plays here (' + (c.story || 'none') + ')'].filter(Boolean);
     };
@@ -253,7 +280,7 @@ HOST.bench.probe('presenter', async (api, args) => {
     if (b.length) fail(want + ': ' + b.join('; '));
     const back = keys.filter(k => setOf(k) === c.at), said = want === 'all' ? 'every card back (' + (back.length ? back.join(', ') + ' in the ' + c.at + ' set\'s cards' + (c.arc ? ' and the drawn arc' : '') : 'none of ' + keys.join(', ') + ' in the ' + c.at + ' set') + '; cardsOff() empty)'
       : keys.join(', ') + ' off here: not in the ' + c.at + ' set\'s cards' + (c.arc ? ' nor the drawn arc' : '') + (playing ? '; ' + playing + ' still plays here' : '');
-    return done(said, { want, keys, n: c.menu.length, at: c.at, up: c.up, arc: c.arc ? c.arc.length : null, byActor: c.byActor, playing: c.story });
+    return done(said, { want, keys, n: c.menu.length, at: c.at, up: c.up, arc: c.arc ? c.arc.length : null, arcN: c.arcN, byActor: c.byActor, playing: c.story });
   }
   if (what === 'pick') {
     const key = KEY.test(String(A.story || '')) ? A.story : 'hello', L = G(() => C.live(), null);

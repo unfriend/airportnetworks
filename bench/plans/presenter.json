@@ -174,7 +174,7 @@
    },
    "who": "see",
    "soft": true,
-   "label": "seer presses Explore now: refused, no panel hit, its ray 0 long, mode the same"
+   "label": "seer presses Explore now: refused and logged, no panel hit, ray 0, mode the same"
   },
   {
    "cmd": "probe",
@@ -185,7 +185,7 @@
    },
    "who": "see",
    "soft": true,
-   "label": "seer's menu opens and takes its ray, a 0.6 m ray off it, Spaceship greyed"
+   "label": "seer's menu takes its ray, 0.6 m off it; Spaceship greyed (with a controller)"
   },
   {
    "cmd": "probe",
@@ -196,7 +196,7 @@
    },
    "who": "act",
    "soft": true,
-   "label": "presenter's menu takes its ray; Spaceship pressable where a ship could fly"
+   "label": "presenter's menu takes its ray; Spaceship pressable (with a controller)"
   },
   {
    "cmd": "group",
@@ -336,6 +336,39 @@
    "cmd": "probe",
    "name": "presenter",
    "args": {
+    "do": "press",
+    "want": "auto"
+   },
+   "who": "see",
+   "soft": true,
+   "label": "seers press: the new presenter's acts (Replay story); any other's refused"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "new-pressed",
+   "sec": 60
+  },
+  {
+   "cmd": "wait",
+   "sec": 2
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "new-press-seen",
+   "sec": 60,
+   "look": true,
+   "want": [
+    "mode"
+   ],
+   "soft": true,
+   "label": "every headset in story mode after the new presenter's press"
+  },
+  {
+   "cmd": "probe",
+   "name": "presenter",
+   "args": {
     "do": "presoff"
    },
    "who": "act",
@@ -389,7 +422,7 @@
     ]
    },
    "who": "act",
-   "label": "B: the actor switches Six handshakes (hello), Flock and Three qubits off"
+   "label": "B: the actor switches Six handshakes (hello), Flock and Three qubits off at once"
   },
   {
    "cmd": "group",
@@ -412,6 +445,13 @@
    },
    "soft": true,
    "label": "all three off on every headset, none in HOST.menu.cards(); hello plays on"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "off-seen",
+   "sec": 60,
+   "label": "every headset has read the three off while hello plays, before the pick"
   },
   {
    "cmd": "group",
@@ -452,7 +492,7 @@
     ]
    },
    "soft": true,
-   "label": "at the cards: none of the three in HOST.menu.cards() nor in the drawn arc"
+   "label": "at the cards: none of the three in HOST.menu.cards() nor the rebuilt arc"
   },
   {
    "cmd": "pic",
