@@ -203,6 +203,8 @@ headset's bench room (about 8 minutes, by hand only); `relay/load.mjs` measures 
 `node tools/bench/bench.mjs run together --hs q3x,q3u[,q2s,q2c]` (L4, `tools/bench/SPEC.md` 37): two to four named bench
 headsets in one bench room the relay makes for them, the first acting, compared at sync points (`show <gid>`, `cancel
 <gid>`); like `run rooms`, only when asked or in a plan, and q3u while the owner allows it (9 December: allowed until the owner asks for it back).
+`node tools/bench/bench.mjs run presenter --hs q3x,q3u[,q2s,q2c]` (12 December 2026, `tools/bench/SPEC.md` 43): v363's presenter mode (PR) and stories
+switched off at the circles (AC) checked in one bench room, the first headset acting; by hand only, about 8 minutes.
 
 **The shorter loop** (v250, `tools/bench/SPEC.md` 21 to 31). Try a package change on the headset before a push with
 `bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways
