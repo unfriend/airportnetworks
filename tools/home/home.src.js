@@ -102,15 +102,18 @@ function make() {
 }
 
 // ---- the cards: the header (the home's own, with its say line) and one card per story of the set on show (pasted)
+// (plan row AC) every story switched off at this shared room's circles (HOST.menu.none: no card at all): a line saying so
+const noneHere = () => !!(HOST.menu && HOST.menu.none && HOST.menu.none());
 function drawHead(ctx, P) {
   drawLandHead(ctx, P);
-  if (!H.msg) return;
-  // (a line in place of the hint: why a card did not open, or what toBare was asked for; hosted, left of Back to the story,
-  // which stays seen where it can be pressed: v270 review)
+  const none = !H.msg && noneHere(), msg = H.msg || (none ? 'The host has switched every story off in this room for now.' : '');
+  if (!msg) return;
+  // (a line in place of the hint: why a card did not open, or what toBare was asked for, or that no story is here (AC);
+  // hosted, left of Back to the story, which stays seen where it can be pressed: v270 review)
   const w = P.w - 80 - (P.regions.some(r => r.id === 'back') ? 346 : 0);
   ctx.clearRect(40, 120, w, 92);
   ctx.fillStyle = XR.clear ? VC.bg : 'rgba(8,15,28,0.97)'; ctx.fillRect(40, 120, w, 92);
-  textBlock(ctx, H.msg, 48, 128, w - 16, 27, 38, VC.amber, 700, 2);
+  textBlock(ctx, msg, 48, 128, w - 16, 27, 38, none ? VC.ink : VC.amber, 700, 2);
 }
 // the cards off whatever holds them (a story's rig, the home's own) and hidden, kept for the next opening (v270)
 function hideCards() {
@@ -143,7 +146,7 @@ function buildCards() {
   quietly(() => {
     XR.landGroup = new THREE.Group();
     H.rig.add(XR.landGroup);
-    const head = makePanel(1400, 236, 1.02, drawHead, () => 'h' + XR.inStory + xrCards() + HOST.anchor.status() + HOST.list.length + xrLandTitle() + H.msg);
+    const head = makePanel(1400, 236, 1.02, drawHead, () => 'h' + XR.inStory + xrCards() + HOST.anchor.status() + HOST.list.length + xrLandTitle() + H.msg + (noneHere() ? 'n' : ''));
     head.mesh.position.set(0, XR_LAND.head, -1.22);
     XR.landGroup.add(head.mesh); XR.land.push(head); XR.panels.push(head);
     xrLandingCards();

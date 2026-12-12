@@ -315,6 +315,7 @@ body.picking #panel, body.picking #bar { visibility: hidden; }
 /* rows of four, two, one; a last row that is not full is centred */
 #picker .cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 #picker .cards .card { flex: 0 0 calc((100% - 42px) / 4); }
+#picker .cards .none { flex: 1 1 100%; margin: 18px 0; color: #a9b8cc; text-align: center; }   /* (AC: every story switched off in this shared room) */
 @media (min-width: 1021px) { #picker .wrap { max-width: 1180px; } }
 @media (max-width: 1020px) { #picker .cards .card { flex-basis: calc((100% - 14px) / 2); } }
 @media (max-width: 560px) { #picker .cards .card { flex-basis: 100%; } }
@@ -409,6 +410,10 @@ body.picking #panel, body.picking #bar { visibility: hidden; }
 #shared .sh-name .hint { margin: 0; flex: 1 1 100%; }
 #shMap { display: block; width: 100%; aspect-ratio: 16 / 10; max-height: 45vh; border-radius: 8px; margin-top: 10px; cursor: pointer; background: #071021; }
 #shared .sh-look span, #shared .sh-sound span { color: #a9b8cc; font-size: 13px; }
+#shared .sh-off .sh-offsay { flex: 1 1 300px; }
+#shared .sh-offs { display: flex; flex-wrap: wrap; gap: 4px 16px; flex: 1 1 100%; }   /* (AC: the stories at the room's circles, a tick box each) */
+#shared .sh-offs b { flex: 1 1 100%; margin-top: 6px; color: #a9b8cc; font-size: 13px; }
+#shared .sh-offs label { display: inline-flex; gap: 6px; align-items: center; min-width: 190px; font-size: 14px; cursor: pointer; }
 #shared .sh-colors { display: flex; gap: 8px; flex-wrap: wrap; }
 #shared .sh-colors button { width: 30px; height: 30px; border-radius: 7px; border: 2px solid transparent; padding: 0; }
 #shared .sh-colors button[aria-pressed="true"] { border-color: #f2f6fc; }
@@ -872,6 +877,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
       <div class="row mt sh-look sh-menus"><button class="btn" type="button" data-sh="menus" aria-pressed="false" title="Limited (the default in a shared room): one short page with play, sound, subtitles, leaving the circle and lining up again. Full: every tab, as before">Menus: limited</button><span class="sh-menus-say">Subtitles at the start: each headset can change its own. The headsets' menu: limited for visitors (staff unlock one by holding both sticks down for 2 seconds), or full for everyone.</span></div>
       <div class="row mt sh-look sh-same" hidden><select id="shSame" aria-label="The story everyone in this room goes into"></select><button class="btn" type="button" data-sh="same" title="Every headset in this room goes into this story at the room's All stories circle, from its start, and stays in it until released">Everyone into this story</button><button class="btn on" type="button" data-sh="samerelease" aria-pressed="true" hidden>Release</button><span class="sh-samesay"></span></div>
       <div class="row mt sh-look sh-pres" hidden><button class="btn" type="button" data-sh="pres" aria-pressed="false" title="Only the presenter's ray and presses act in the scene; every other headset keeps its own menu, its ray inside it only">Presenter mode: off</button><select id="shPres" aria-label="Who presents" hidden></select><span class="sh-pressay"></span></div>
+      <div class="row mt sh-look sh-off" hidden><button class="btn" type="button" data-sh="offall" title="Every story's card at this room's All stories circles again">Show all</button><span class="sh-offsay"></span><div class="sh-offs" role="group" aria-label="The stories shown at this room's All stories circles: ticked, shown"></div></div>
       <div class="row mt sh-look sh-defaults" hidden><button class="btn" type="button" data-sh="resetall" title="Every other headset in this room: every setting back to the app's defaults and developer mode off, once. Press twice. Laptops, phones and this device keep their own">Reset everyone's settings</button><button class="btn" type="button" data-sh="freshjoin" aria-pressed="false" title="Every headset that joins this room starts from the defaults, developer mode off; never the device that switched it on">Defaults on joining: off</button><span class="sh-defsay"></span></div>
       <div class="row mt sh-look sh-hush" hidden><button class="btn on" type="button" data-sh="hush" aria-pressed="true" title="The two soft notes every device plays when someone joins or leaves this room: on or off for everyone here">Join and leave sounds: on</button><span class="sh-hushsay"></span></div>
       <div class="row mt sh-look sh-rec" hidden><button class="btn" type="button" data-sh="recall" aria-pressed="false" title="Every device in this room (headsets and pages, developer mode or not) records a run log with its hands every 10 s, for 30 minutes at most; switched off, each ends it and sends it to the relay">Record every device: off</button><span class="sh-recsay"></span></div>
@@ -4452,6 +4458,10 @@ HOST.menu = (function () {
   };
   const exps = () => (HOST.packages ? HOST.packages.experiments() : []);
   const which = key => (key === EXP.key || key === 'experiments' ? 'experiments' : 'main');
+  // (plan row AC) the stories switched off in the shared room this device is in (shared.js, the room's storiesoff key: a Set,
+  // or null outside such a room): their cards are left out of both sets, here and in the headset (the studio's two cards with
+  // the studio); with every one off there is no card at all, and the Stories screen says so (none)
+  const offs = () => { const f = HOST.collab && HOST.collab.cardsOff ? HOST.collab.cardsOff() : null; return f && f.size ? f : null; };
   const api = {
     get at() { return M.at; },
     // a card of the menu itself (not a story)
@@ -4474,8 +4484,13 @@ HOST.menu = (function () {
     // the set a story's card is in
     of: key => (exps().some(m => m.key === key) || key === M.link ? 'experiments' : 'main'),
     // the cards of the set on show: stories, then the card to the other set (none to an empty Experiments set)
-    cards: () => (M.at === 'experiments' ? exps().concat(LINKS.filter(l => HOST.meta(l.open)), tools(), [BACK]) : HOST.list.concat(exps().length ? [EXP] : [])),
-    title: () => (M.at === 'experiments' ? 'Experiments' : 'Network stories'),
+    cards: () => {
+      const f = offs(), ex = f ? exps().filter(m => !f.has(m.key)) : exps(), ln = LINKS.filter(l => HOST.meta(l.open) && !(f && f.has(l.open)));
+      return M.at === 'experiments' ? ex.concat(ln, tools(), [BACK]) : (f ? HOST.list.filter(m => !f.has(m.key)) : HOST.list).concat(ex.length || (f && ln.length) ? [EXP] : []);
+    },
+    // every story switched off in this shared room (AC): no card in either set
+    none: () => { const f = offs(); return !!f && !HOST.list.some(m => !f.has(m.key)) && !exps().some(m => !f.has(m.key)) && !LINKS.some(l => HOST.meta(l.open) && !f.has(l.open)); },
+    title: () => (M.at === 'experiments' ? 'Experiments' : api.none() ? 'No stories here' : 'Network stories'),
     // show the other set (a card's key or 'main' / 'experiments'): both Stories screens change at once
     open(key) {
       const w = key === 'main' ? 'main' : which(key);
@@ -5842,7 +5857,11 @@ HOST.cards = function () {
     ${s.svg ? `<i class="pk svg">${s.svg}</i>` : ''}<span class="k" style="color:${s.col}">${s.kick}</span><b>${s.title}</b><span class="d">${s.desc}</span><em>${s.len}</em></button>`);
   // (the set on show, HOST.menu: its last card opens the other; developer mode's hidden packages on the main one)
   const exp = this.menu.at === 'experiments', cards = this.menu.cards(), dev = !exp && this.dev && this.dev.on() ? this.packages.hidden() : [];
-  box.innerHTML = (dev.length && cards.length && cards[cards.length - 1].menu ? cards.slice(0, -1).concat(dev, cards.slice(-1)) : cards.concat(dev)).map(card).join('');
+  // (AC: every story switched off in this shared room: a line in place of the cards, and the title says so)
+  const none = !exp && this.menu.none();
+  box.innerHTML = (none ? '<p class="none">The host has switched every story off in this room for now.</p>' : '') +
+    (dev.length && cards.length && cards[cards.length - 1].menu ? cards.slice(0, -1).concat(dev, cards.slice(-1)) : cards.concat(dev)).map(card).join('');
+  document.getElementById('pickTitle').textContent = this.menu.title();
   box.closest('#picker').classList.toggle('exp', exp);
   if (had) { const c = box.querySelector(`[data-story="${had.dataset.story}"]`); if (c) c.focus(); }
 };

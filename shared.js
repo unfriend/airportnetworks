@@ -30,7 +30,9 @@
   const FORMAT = 'networks-78';   // the shared state's format (keys, the stories' state()): bump when it changes shape
   // networks-78 (12 December 2026, PR): the room's key pres ({ on, id, nm, by, at }: presenter mode, written from a device in
   // developer mode while Everyone into one story holds; id the presenter's device, nm its name as written): every headset
-  // but the presenter's points at nothing but its own menu (an older device, which would ignore it, is refused by the room)
+  // but the presenter's points at nothing but its own menu (an older device, which would ignore it, is refused by the room);
+  // and the room's key storiesoff ({ off: [story keys], by, at }, AC: written from a device in developer mode): those
+  // stories' cards are shown at none of the room's All stories circles and the arc, and a pick of one there is refused
   // networks-77 (9 December 2026, HB): the Draw lab's hidden-balls scene gains the cut a+b1 (cut and pick may read ab1, verdict v_ab1; drawlab's COLLAB_V 3)
   // networks-76 (9 December 2026, HB): the Draw lab's state() changes shape (its scene Hidden balls: ctl.hidden gains the
   // crowd, cut, size, blink, pyramid, the verdicts v_a, v_b1, v_b2, v_c and the pick; drawlab's COLLAB_V 2)
@@ -2931,6 +2933,7 @@
     if (!C.code || !s || s.kind !== ALL || !cur || (key !== ALL && !pickable(key))) return false;
     const N = sameNow();
     if (N && N.s.id === id && key !== N.v.story) { sameSay('pick'); return false; }   // (Everyone into one story: its circle keeps its story)
+    if (key !== ALL && soffHas(key)) { soffSay('pick', key); return false; }   // (AC: switched off at this room's circles)
     const v = Object.assign({}, bare(cur), { story: key, kind: ALL, sync: s.sync === true }), next = Object.assign({}, s, { story: key });
     delete v.ts; delete v.h;
     const pairs = [['st.' + id, v]];
@@ -2959,6 +2962,8 @@
     // (the room only ever asks for the circle's own story, so L.story === key covers its switches: an older request that
     // never ran, C.going, must not turn a person's pick into this device's alone)
     if (!L || L.kind !== ALL || L.story === key || (C.mine !== L.id && C.follow !== L.id) || !pickable(key)) return false;
+    // (AC: a story switched off at this room's circles, its card stale: refused there, never this device's own story instead)
+    if (soffHas(key)) { soffSay('own story', key); return true; }
     return allPickAt(L.id, key);
   }
   // the switch (Own stories, or With the room's circles): never refused by either lock. Turned off with a story running in
@@ -3168,6 +3173,71 @@
     publish([['pres', presVal(true, C.id)]]);
     log('presenter: back', { was: P.id });
     changed();
+  }
+
+  // ========================================================= stories switched off at the circles ==
+  // (plan row AC, FORMAT networks-78; docs/agents/shared-rooms.md "Stories switched off at the circles (developer mode)"; the
+  // owner, 12 December 2026: "The ability to deactivate things from the all story arc in shared rooms, list with tickboxes";
+  // asked: developer mode, the whole list in the page's Shared dialog and a page of the headset's Debug tab, the room's and
+  // kept with it; every All stories circle and the arc in that room, headsets and pages alike; a story already playing keeps
+  // playing.) The room's key storiesoff ({ off: [story keys], by, at }): the stories (the studio too) whose cards no Stories
+  // screen in this room shows (index.html's HOST.menu.cards() asks cardsOff(): the headset's arc of cards and the page's
+  // Stories screen alike, built again as it changes, soffStep), and whose pick at an All stories circle is refused with a
+  // notice (allPick, allPickAt: a stale card, two writes crossing). Written whole, at once, only from a device in developer
+  // mode and never refused by either lock (soffSet); read with every field checked, a key this device does not know kept as
+  // written and ignored. Everyone into one story's list, Add and the dialog's Add a station keep every story (the host's
+  // tools; a story's own circle is not an All stories circle), and a page's own pick outside a circle is its own. Leaving
+  // the room shows every card again; single player never changes
+  const SOFF = { set: null, sig: '', pg: 'main' }, SOFF_K = /^[a-z0-9][a-z0-9-]{0,47}$/, SOFF_T = 'Switched off here', SOFF_X = 'The host has switched this story off in this room.';
+  function soffKey() {
+    const v = val('storiesoff');
+    if (!v || typeof v !== 'object' || Array.isArray(v) || !Array.isArray(v.off) || typeof v.by !== 'string' || !Number.isFinite(v.at)) return null;
+    return { off: [...new Set(v.off.filter(k => typeof k === 'string' && SOFF_K.test(k)))].slice(0, 200), by: v.by, at: v.at };
+  }
+  // a story switched off in this room now (the key as it stands: a pick refused)
+  const soffHas = key => { const v = C.code ? soffKey() : null; return !!v && v.off.includes(key); };
+  // every card an All stories circle shows, in the cards' order: the main set, the Experiments set, the studio while a circle
+  // opens it ({ key, title, set: 'main' or 'exp' })
+  function soffList() {
+    const L = HOST.list.map(m => ({ key: m.key, title: m.title, set: 'main' }));
+    for (const m of HOST.packages ? HOST.packages.experiments() : []) if (!L.some(x => x.key === m.key)) L.push({ key: m.key, title: m.title, set: 'exp' });
+    if (pickable(STUDIO)) L.push({ key: STUDIO, title: 'Studio, Tracker guide', set: 'exp' });   // (both its cards open it here)
+    return L;
+  }
+  // one story switched off (off true) or on again, or (key an array) the whole list of those off: developer mode, in a room.
+  // Written whole, sorted (a key written by a newer device that this one does not know stays)
+  function soffSet(key, off) {
+    if (!C.code || !devOn()) return false;
+    const v = soffKey(), cur = v ? v.off : [];
+    let next;
+    if (Array.isArray(key)) next = key.filter(k => typeof k === 'string' && SOFF_K.test(k));
+    else if (typeof key === 'string' && (soffList().some(m => m.key === key) || cur.includes(key))) next = off ? cur.concat(key) : cur.filter(k => k !== key);
+    else return false;
+    next = [...new Set(next)].sort();
+    if (J(next) === J(cur.slice().sort())) return true;   // (nothing changes)
+    publish([['storiesoff', { off: next, by: C.id, at: Math.round(now()) }]]);
+    log('stories off', { off: next.join(' '), n: next.length, was: cur.length });
+    changed();
+    return true;
+  }
+  // from the pump: the cards of this room's Stories screens built again as the key changes, as this device joins a room and as
+  // it leaves one (HOST.listRev: the page's Stories screen and the headset's arc of cards come from HOST.menu.cards())
+  function soffStep() {
+    const v = C.code ? soffKey() : null, off = v ? v.off.slice().sort() : [], sig = off.length ? C.code + '|' + off.join(' ') : '';
+    if (sig === SOFF.sig) return;
+    const was = SOFF.set;
+    SOFF.sig = sig; SOFF.set = off.length ? new Set(off) : null;
+    log('stories off: here', { off: off.join(' '), n: off.length, was: was ? was.size : 0, by: v ? v.by : '' });
+    const own = C.iconRev === HOST.listRev;   // (the stations' icons need nothing new: no other change of the list is taken for this one)
+    HOST.listRev++;
+    if (own) C.iconRev = HOST.listRev;
+    if (HOST.cards) HOST.cards();
+    changed();
+  }
+  // a pick refused (a stale card, two writes crossing): a notice in a headset, the toast on a page
+  function soffSay(what, key) {
+    log('stories off: refused', { what, story: key });
+    if (HOST.session && !CAM.on) notice(SOFF_T, SOFF_X, 3500); else toastSay(SOFF_X, 4000, SOFF_T);
   }
 
   // ===================================================== everyone's settings back to the defaults ==
@@ -4475,6 +4545,7 @@
     if (HL.on && t - HL.want > 3000) HL.on = false;   // (v330: the hand logs stop sampling once no run log asks for them)
     recStep();   // (v330: Record every device, the room's rec: started as it is seen, ended as it goes or this device leaves)
     if (HOST.collab) { liveStep(); talkStep(); }   // (the room's live sound and Talk: subscribed or not, v162, v178; not while this file is still being read)
+    soffStep();   // (AC: the cards of the stories switched off in this room left out, and back as this device leaves it)
     // (in no room, with the dialog or the menu open: the rooms on this network looked for again now and then)
     if (!C.code) { if ((C.listing.dialog || (C.listing.menu && HOST.session)) && C.nearAt && t - C.nearAt > 15000 && !C.nearBusy) nearFind('again'); return; }
     if (HOST.listRev !== C.iconRev) { C.iconRev = HOST.listRev; for (const [k, t] of ICON.ask) if (t === Infinity) ICON.ask.delete(k); stationsChanged(); changed(); iconIdleKick(); }   // (the packages' index came, or changed: the stations' order and icons again, v222)
@@ -5922,7 +5993,7 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), J(val('pres')), HERD.pres, PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), J(val('pres')), HERD.pres, PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('storiesoff')), PNL.page === 'off' ? [SOFF.pg, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       pagesSig(),   // (V2: the pages HOST.menuPage added)
       presBlocked(),   // (PR: presenter mode greys the limited page's Play and Start again, and Recenter)
@@ -6738,6 +6809,8 @@
       if (PNL.page === 'same') { if (devOn() && C.code) { finish(samePage(S, x, y, w)); return; } PNL.page = 'main'; }
       // presenter mode's people (PR: who presents), a page of the one-story page while presenter mode holds
       if (PNL.page === 'pres') { if (devOn() && C.code && presNow()) { finish(presPage(S, x, y, w)); return; } PNL.page = devOn() && C.code ? 'same' : 'main'; }
+      // the stories switched off at the room's circles (AC: developer mode, in a room): likewise
+      if (PNL.page === 'off') { if (devOn() && C.code) { finish(soffPage(S, x, y, w)); return; } PNL.page = 'main'; }
       // Places and areas (v328: a page of its own, so the tab stays within its 1,920 px): the places this headset keeps,
       // each with Forget (two presses; this room's is Forget calibration), how many anchors a calibration makes from now on,
       // the places dropped, and the room's areas with Forget area; Back. Join ABC, when offered, on both
@@ -7746,6 +7819,12 @@
     if (pk) button(S, 'same:presenter', x + bw + 16, y, bw, 60, 'Presenter: ' + presName(pk) + (member(pk.id) ? '' : ' (away)'), () => { PNL.page = 'pres'; }, { px: 20 });
     else { ctx.font = FONT(20); ctx.fillStyle = MUTED; wrapText(ctx, v ? 'Everyone points as ever' : 'On: only you point, then whoever you pick', x + bw + 16, y + 4, bw, 26, 2); }
     y += 76;
+    // (AC) the stories switched off at the room's circles: a page of its own (soffPage), entered here, since the Debug tab has
+    // no room for another row (about 1,890 px of 1,920 at its tallest)
+    const so = soffKey(), soS = !!so && soffList().some(m => so.off.includes(m.key));
+    button(S, 'same:off', x, y, bw, 60, 'Stories at the circles', () => soffOpen(), { px: 21, on: soS, tog: null });
+    ctx.font = FONT(20); ctx.fillStyle = MUTED; wrapText(ctx, soS ? 'Some are switched off at the All stories circles' : 'Which stories the All stories circles show', x + bw + 16, y + 4, bw, 26, 2);
+    y += 76;
     ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText('PICK A STORY', x, y); y += 36;
     list.forEach((m, i) => {
       button(S, 'same:pick:' + m.key, x + (i % 2) * (bw + 16), y, bw, 52, m.title, () => { HERD.pick = m.key; }, { px: 20, on: HERD.pick === m.key, tog: null });
@@ -7772,6 +7851,42 @@
     });
     y += 8;
     button(S, 'pres:back', x, y, w, 60, 'Back', () => { PNL.page = 'same'; }, { px: 22 });
+    return y + 76;
+  }
+
+  // ------------------------------------------------------ stories switched off at the circles --
+  // (AC, soffSet above) a page of the Debug tab in place of its content, entered from Everyone into one story's page (the tab
+  // itself has no room for another row) and Back to it, developer mode in a room only: what it does, Show all, the main set
+  // or the Experiments set (one at a time, so the page stays short), their stories two to a row, lit while shown (a press
+  // switches one off or on for the whole room at once), the other set, Back
+  function soffOpen() {
+    if (!devOn() || !C.code) return;
+    PNL.tab = 'debug'; PNL.page = 'off'; PNL.code = ''; PNL.pass = ''; PNL.home = false;
+    PNL.used = performance.now();
+    log('stories off page', { open: true });
+  }
+  function soffPage(S, x, y, w) {
+    const ctx = S.ctx, v = soffKey(), off = new Set(v ? v.off : []), all = soffList(), bw = (w - 16) / 2, some = all.some(m => off.has(m.key));
+    ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Stories at the circles', x, y); y += 48;
+    ctx.font = FONT(21); ctx.fillStyle = MUTED;
+    y += wrapText(ctx, 'Lit stories show at every All stories circle in this room, in the headsets and on the pages. Press one to switch it off or on for everyone. A story playing keeps playing.', x, y, w, 28, 3) + 14;
+    button(S, 'off:all', x, y, bw, 60, 'Show all', some ? () => soffSet([], false) : null, { px: 22, primary: some });
+    ctx.font = FONT(20); ctx.fillStyle = MUTED;
+    wrapText(ctx, !some ? 'Every story shows' : all.some(m => !off.has(m.key)) ? 'Some are switched off' : 'Every story is off: the circles say so', x + bw + 16, y + 4, bw, 26, 2);
+    y += 76;
+    const ex = all.some(m => m.set === 'exp');
+    if (SOFF.pg === 'exp' && !ex) SOFF.pg = 'main';
+    ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText(SOFF.pg === 'exp' ? 'THE EXPERIMENTS SET' : 'THE MAIN STORIES', x, y); y += 36;
+    const L = all.filter(m => m.set === SOFF.pg);
+    L.forEach((m, i) => {
+      const on = !off.has(m.key);
+      button(S, 'off:key:' + m.key, x + (i % 2) * (bw + 16), y, bw, 52, on ? m.title : m.title + ' (off)', () => soffSet(m.key, on), { px: 20, on, color: on ? undefined : FAINT });
+      if (i % 2 || i === L.length - 1) y += 60;
+    });
+    y += 8;
+    // (the other set, a page of its own; then Back to the one-story page)
+    if (ex) button(S, SOFF.pg === 'exp' ? 'off:set:main' : 'off:set:exp', x, y, bw, 60, SOFF.pg === 'exp' ? 'The main stories' : 'The Experiments set', () => { SOFF.pg = SOFF.pg === 'exp' ? 'main' : 'exp'; }, { px: 21, tog: null });
+    button(S, 'off:back', ex ? x + bw + 16 : x, y, ex ? bw : w, 60, 'Back', () => { PNL.page = 'same'; }, { px: 22 });
     return y + 76;
   }
 
@@ -14470,6 +14585,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       else if (act === 'same') { const k = $('#shSame') && $('#shSame').value; if (k) sameSet(k, sameKey() ? undefined : { pres: HERD.pres }); }   // (Everyone into one story: developer mode, never locked; presenter mode with it as its switch says)
       else if (act === 'pres') { if (sameKey()) presSet(!presKey()); else HERD.pres = !HERD.pres; }   // (presenter mode, PR: at once while one story holds, else with it)
       else if (act === 'samerelease') sameRelease();
+      else if (act === 'offall') soffSet([], false);   // (AC: Show all, every story at the room's circles again)
       else if (act === 'resetall') { resetAsk('dialog'); setTimeout(renderDialog, 3050); }   // (v328: developer mode; two presses)
       else if (act === 'freshjoin') freshSet(!freshOn(), 'dialog');
       else if (act === 'hush') hushSet(!hushKey(), 'dialog');   // (v329: developer mode; the room's join and leave sounds)
@@ -14499,6 +14615,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     DLG.el.addEventListener('change', ev => { const q = ev.target.closest('[data-trkname]'); if (q) setTrkName(q.dataset.trkname, q.value); else if (ev.target.id === 'shTrkPick') TRK.pick = ev.target.value; else if (ev.target.id === 'shTrkArea') { TRK.pk = ev.target.value; TRK.spot.a = null; trkRender(); } });
     $('#shLabels').addEventListener('change', ev => { HOST.xr.setLabels(ev.target.value); renderDialog(); });
     if ($('#shPres')) $('#shPres').addEventListener('change', ev => { if (ev.target.value) presWho(ev.target.value); renderDialog(); });   // (presenter mode: who presents, PR)
+    DLG.el.addEventListener('change', ev => { const q = ev.target.closest('[data-shoff]'); if (q) { soffSet(q.dataset.shoff, !q.checked); renderDialog(); } });   // (AC: a story off or on at the room's circles, at once)
     $('#shCards').addEventListener('change', ev => { HOST.xr.setCards(ev.target.value); renderDialog(); });
     $('#shRelay').addEventListener('keydown', ev => { if (ev.key === 'Enter') { typed(ev.target.value); renderDialog(); } });
     $('#shPass').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.value.trim()) authTry(ev.target.value); });
@@ -14668,12 +14785,13 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
         if (nb) nb.textContent = !nin.value.trim() && rn ? 'Clear name' : 'Set name';
         $('.sh-namehint').textContent = `For everyone here. The code stays ${C.code}.`;
       }
+      const sOff = soffKey();   // (AC: an All stories circle's picker offers no story switched off at the room's circles)
       $('.sh-stations').innerHTML = C.st.length ? C.st.map(s => {
         // (the lobby: no Follow, no panels, no lock; an All stories circle: its story picked here, back to its cards, and
         // its switch; its panels and lock are its session's)
         const m = Object.assign({}, meta(lookKey(s)), { title: stTitle(s) }), on = C.follow === s.id, who = whoAt(s.id).filter(w => w !== 'you'), ss = sessOf(s), pm = stPanels(ss), sl = stLocked(ss), lob = s.kind === LOBBY_ST;
         const all = s.kind !== ALL ? '' : `<select class="pk" data-sh-pick="${s.id}" aria-label="The story at this All stories circle"><option value="all"${runs(s) ? '' : ' selected'}>Choosing a story</option>${
-          HOST.stories().map(k => `<option value="${esc(k.key)}"${k.key === s.story ? ' selected' : ''}>${esc(k.title)}</option>`).join('')}</select>
+          HOST.stories().filter(k => k.key === s.story || !(sOff && sOff.off.includes(k.key))).map(k => `<option value="${esc(k.key)}"${k.key === s.story ? ' selected' : ''}>${esc(k.title)}</option>`).join('')}</select>
           <button class="btn al${s.sync ? ' on' : ''}" type="button" data-sh="allsync:${s.id}" aria-pressed="${!!s.sync}" title="Own stories: this circle runs its own. With the room's circles: a story picked here joins the room's circle of that story, at the same moment">${s.sync ? 'With the room\'s circles' : 'Own stories'}</button>`;
         // (the room's arc: everyone's Stories screen, until another circle is added or Arrange all)
         return `<li class="${on ? 'on' : ''}"><i style="background:${m.col}"></i><b>${esc(m.title)}</b><span>${s.arc ? 'For everyone in the room until another circle is added · ' : ''}${esc(stationLine(s))}${who.length ? ' · ' + esc(who.join(', ')) : ''}</span>
@@ -14736,6 +14854,25 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
           if (say) say.textContent = pk ? (here ? `Presenting: ${presName(pk)}. Only the presenter's ray and presses act in the scene; every other headset keeps its own menu. Pick another here.` :
             `The presenter (${presName(pk)}) has left: pick another here, or wait until they are back. Nobody else points meanwhile.`) :
             sv ? 'Off: everyone points as ever. On: only you point, then whoever you pick here.' : 'With Everyone into this story: only the presenter points (you, at first); every other headset keeps its own menu.';
+        }
+      }
+      // the stories switched off at the room's circles (AC, developer mode only): a tick box a card, ticked while shown (a change
+      // written at once), the main set and the Experiments set, Show all, and a line saying what it does and who changed it
+      const or = $('.sh-off');
+      if (or) {
+        or.hidden = !dv;
+        if (dv) {
+          const v = soffKey(), off = new Set(v ? v.off : []), L = soffList(), box = $('.sh-offs'), say = $('.sh-offsay'), ab = $('[data-sh="offall"]'), k = J(L.map(m => [m.key, m.title, m.set]));
+          if (box && box.dataset.k !== k) {
+            box.innerHTML = [['main', 'Stories'], ['exp', 'Experiments']].map(([g, t]) => { const M = L.filter(m => m.set === g);
+              return M.length ? `<b>${t}</b>` + M.map(m => `<label><input type="checkbox" data-shoff="${esc(m.key)}"> ${esc(m.title)}</label>`).join('') : ''; }).join('');
+            box.dataset.k = k;
+          }
+          if (box) for (const c of box.querySelectorAll('[data-shoff]')) { const on = !off.has(c.dataset.shoff); if (c.checked !== on) c.checked = on; }
+          const some = L.some(m => off.has(m.key)), all = !L.some(m => !off.has(m.key)), who = v ? (v.by === C.id ? 'you' : (member(v.by) || {}).name || 'someone') : '';
+          if (ab) ab.disabled = !some;
+          if (say) say.textContent = some ? `Unticked stories are shown at none of this room's All stories circles, in the headsets or on the pages${all ? ' (none at all now: the circles say so)' : ''}; a story playing keeps playing. Changed by ${who}.` :
+            'Developer mode: every story shows at this room\'s All stories circles. Untick one to take its card off them for everyone here; a story playing keeps playing.';
         }
       }
       // everyone's settings back to the defaults (v328, developer mode only): Reset (two presses) and Defaults on joining
@@ -16226,6 +16363,13 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // off); presSet(on, id) the switch (this device presenting, or id), presWho(id) hands it to someone in the room (both
     // false without developer mode or one story); presBlocked(); presOpen() the headset's page of who presents; sameSet(key,
     // { pres }) switches it with one story
+    // the stories switched off at a room's All stories circles (AC, developer mode, in a room): storiesOff() the room's key ({ off,
+    // by, at }, or null), storiesOffSet(key, off) one story off or on again, or storiesOffSet([keys]) the whole list (both false
+    // without developer mode or a room), storiesOffAll() Show all, storiesOffList() every card a circle can show ({ key, title,
+    // set }), storiesOffOpen() the headset's Debug page (in a menu already open: opening it shows a tab's first page); cardsOff() the Set this device leaves out now (index.html's HOST.menu
+    // reads it: null outside such a room)
+    storiesOff: () => soffKey(), storiesOffSet: (key, off) => soffSet(key, off), storiesOffAll: () => soffSet([], false), storiesOffList: () => soffList(),
+    storiesOffOpen: () => soffOpen(), cardsOff: () => SOFF.set,
     pres: () => { const P = presNow(); return P ? Object.assign({}, P.v, { me: P.id === C.id, here: !!member(P.id), blocked: presBlocked() }) : null; },
     presSet: (on, id) => presSet(on, id), presWho: id => presWho(id), presBlocked: () => presBlocked(), presOpen: () => { sameOpen(); if (PNL.page === 'same' && presNow()) PNL.page = 'pres'; },
     // everyone's settings back to the defaults (v328, developer mode, in a room): resetAsk() as the Debug tab's and the
