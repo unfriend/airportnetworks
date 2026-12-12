@@ -1,0 +1,18 @@
+{
+  "version": "networks-v363",
+  "date": "2026-12-12",
+  "new": [
+    "Presenter mode, for developers in a shared room: while everyone is in one story, only the presenter's ray and presses act in the scene. Everyone else keeps only their own menu, with a short ray inside it.",
+    "Whoever switches presenter mode on presents. The Shared dialog on a laptop and the headset's Debug tab list the people in the room, so the host can hand presenting to someone else.",
+    "In presenter mode, only the presenter's ray is drawn, for everyone. A spaceship can't be launched, and the explore view stays where the room has it.",
+    "Stories switched off at the circles, for developers: a tick list in the Shared dialog and on a headset page (through Everyone into one story) chooses which stories a room's All stories circles offer. Switched-off cards disappear for every headset in the room, and a story already playing keeps playing."
+  ],
+  "test": [
+    "The multiplayer test's new presenter round (12 checks: rays, presses, the menu, the spaceship button, the sticks, a late joiner, the presenter leaving, handing to a page and back) and its stories switched off round (12 checks): all passed.",
+    "Its All stories, Everyone into one story, defaults and pick hold rounds, the relay's test (1,939 checks) and the start page and headset smoke blocks: all passed."
+  ],
+  "untested": [
+    "Everything on a real headset: the missing beams, the menu's short ray, a pinch with tracked hands, holding both sticks to get the full menu back, the sticks held still, the notices, the new headset page and an arc with cards switched off.",
+    "Not in any test yet: a relay restart while either is on, several All stories circles at once, the studio's items while presenter mode is on, and phones in AR (held like headsets)."
+  ]
+}
