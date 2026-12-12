@@ -1073,3 +1073,15 @@ switched off on the arc (plan row AC); the four answers (all the recommended one
 91f6de20; two Sonnet reviewers; one Opus fix round with every finding; a Sonnet test run). No bench jobs: the headsets
 are at the venue. When it ends: read its result, merge `dev` into `presenter` (docs written meanwhile), release v363
 (VERSION, `release.mjs`, `whatsnew.json`, `arch.mjs`, AGENTS.md's line), fast-forward `dev`, push; `main` stays at v362.
+
+**12:15 (12 December).** Presenter mode (PR) and stories switched off at the circles (AC) released as **networks-v363**
+(FORMAT networks-78) on `dev`, 8b856cb7, pushed; `main` stays at v362 for the event. The workflow's tests all passed
+(collab `--presenter`, `--arcoff`, `--same`, `--reset`, `--hold`, `--all`; relay test 1,939; smoke headset, home, start
+page headset, start page, packages order; every build's `--check`); 0.94M tokens against 3 to 5M estimated. Nothing tried
+on a real headset yet. The owner still has bench headsets with them until Monday morning (when they join the event
+fleet): a group bench plan for them, `bench/plans/presenter.json`, is being written (`wf_ee0a5f50-e5c`: Opus builder,
+Sonnet review, Opus fix; no bench job sent). Next: when it ends, read it, push it (tools only, no release), and once
+`bench.mjs status` shows two bench headsets by name (the owner starts `fleet watch` on the laptop), run
+`node tools/bench/bench.mjs run presenter --hs q3x,q2s` (or whichever two listen) and write the result up
+(`docs/headset-runs-2026-12-12.md`). Before Monday morning the owner stops `fleet watch` (Ctrl+C); those headsets then go
+onto `main` (v362) with the others.
