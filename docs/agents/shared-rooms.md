@@ -1,104 +1,105 @@
 # Shared rooms and the PC's Vive trackers
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 108: Shared rooms (`shared.js`, `relay/`) (8.3 KB)
-- 170: The All stories circle and Back to the lobby (38.5 KB)
-  - 195: The room's arc (3.9 KB)
-  - 233: Walking into it, picking and the switch (4.5 KB)
-  - 277: Back to the lobby, pages and Add (1.7 KB)
-  - 295: Everyone into one story (developer mode) (7.1 KB)
-  - 362: Everyone's settings back to the defaults (developer mode) (9.1 KB)
-  - 445: The join and leave sounds (developer mode) (2.2 KB)
-  - 469: Record every device (developer mode) (4.1 KB)
-  - 507: A pick waits for the presser's copy (3.2 KB)
-- 538: Joining a room: the client, peer to peer, rooms on this network (22.9 KB)
-  - 552: Peer to peer (4.6 KB)
-  - 599: A room on this device (1.8 KB)
-  - 619: Room names (2.4 KB)
-  - 646: Rooms on this network (7.4 KB)
-  - 717: Bench rooms (v293, `tools/bench/SPEC.md` 32) (3.5 KB)
-  - 754: A fresh shared space (1.4 KB)
-  - 774: Re-align (0.6 KB)
-- 785: The room setup guide and Touch the spot (21.9 KB)
-  - 829: The startup flow (2.3 KB)
-  - 855: The check by eye (4.5 KB)
-  - 900: Asking a headset from the laptop (5.4 KB)
-  - 954: A check on its own (1.3 KB)
-  - 969: Touch the spot (1.8 KB)
-  - 988: Presence carries `lu` (2.2 KB)
-- 1012: Walking into circles, rings, cards and icons (14.8 KB)
-  - 1043: Circles asked first (5.7 KB)
-  - 1097: A station in a headset: ring and card (3.0 KB)
-  - 1129: In a circle, icons only (1.4 KB)
-  - 1146: Follow a person (pages only) (1.5 KB)
-- 1164: Cameras for people outside the headsets (25.6 KB)
-  - 1235: The desktop preview camera (18.1 KB)
-    - 1257: The pretend session and its place in the room (4.2 KB)
-    - 1299: Placing and fine-tuning on a computer (2.6 KB)
-    - 1325: Keys and the mouse (5.2 KB)
-    - 1375: From a headset, stopping, tests (4.0 KB)
-- 1413: The output page (MIDI and OSC) (9.1 KB)
-  - 1451: The page, its sends and its limits (5.4 KB)
-- 1502: Arranging stations and station icons (5.9 KB)
-  - 1514: Station icons and halos (0.7 KB)
-  - 1523: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1564: Pages that are not stories, in a room (6.9 KB)
-  - 1578: The studio in a room (5.5 KB)
-- 1633: Moving a station by hand, and the two locks (3.1 KB)
-  - 1652: Two locks (1.4 KB)
-- 1674: The headset's menu (34.3 KB)
-  - 1682: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
-  - 1760: The menu: Story tab (1.2 KB)
-  - 1774: The menu: Settings tab (4.2 KB)
-  - 1813: The menu: Circles tab and the keypad (2.7 KB)
-  - 1840: The menu: Debug tab (6.5 KB)
-  - 1898: The menu: pages a story adds (3.0 KB)
-  - 1927: Limited and full menus (8.1 KB)
-- 2006: Drawing people, and the room's running costs (18.1 KB)
-  - 2024: A room's running costs cut (v222) (7.9 KB)
-  - 2099: The headset tick and its profile (v252) (1.5 KB)
-  - 2116: The menu's hover (0.8 KB)
-  - 2126: People's names (1.3 KB)
-  - 2139: Other people in a headset (5.0 KB)
-- 2190: People's bodies (13.0 KB)
-  - 2284: A story's own figures (3.2 KB)
-- 2316: At a station: the scene, the panel and the first question (6.0 KB)
-  - 2361: No Stories screen in a shared room (1.2 KB)
-  - 2377: The question the menu asks in VR (0.3 KB)
-- 2383: The room's floor, the shared space and calibration (34.7 KB)
-  - 2410: Floor spots (4.1 KB)
-  - 2454: The shared space (3.3 KB)
-  - 2489: Standby with the shared space in use (2.0 KB)
-  - 2509: Off and on again (2.6 KB)
-  - 2537: The browser's store of saved anchors can be full (0.9 KB)
-  - 2552: Calibrating (1.5 KB)
-  - 2570: Areas: more tape crosses in one room (7.2 KB)
-  - 2638: Places: a calibration kept per room (10.6 KB)
-- 2742: The explore view and others' moves (4.1 KB)
-  - 2753: Others' moves, smooth (3.1 KB)
-- 2786: The relay (28.9 KB)
-  - 2824: Updating a room (12.5 KB)
-  - 2943: The relay's password (2.8 KB)
-  - 2973: The studio's scenes on the relay (4.7 KB)
-  - 3020: The studio's scenes in R2 (5.1 KB)
-- 3071: How a story hooks into the room (14.9 KB)
-  - 3093: The hooks every story keeps (6.3 KB)
-  - 3162: The pointer, grab, begin and update lines (2.3 KB)
-  - 3194: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3243: What stories share (17.1 KB)
-  - 3248: What each story shares (12.6 KB)
-  - 3278: The cell story's shared networks (1.7 KB)
-  - 3296: Rules that matter most (1.5 KB)
-  - 3322: Testing and what is not confirmed on headsets (1.3 KB)
-- 3337: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3374: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3390: The wire and who hears whom (3.3 KB)
-  - 3424: Sending, hearing and voices (4.0 KB)
-  - 3465: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3521: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3529: The bridge and the relay (v126) (3.6 KB)
-  - 3564: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3638: From CLAUDE.md (2.0 KB)
+- 109: Shared rooms (`shared.js`, `relay/`) (8.3 KB)
+- 171: The All stories circle and Back to the lobby (45.7 KB)
+  - 196: The room's arc (3.9 KB)
+  - 234: Walking into it, picking and the switch (4.5 KB)
+  - 278: Back to the lobby, pages and Add (1.7 KB)
+  - 296: Everyone into one story (developer mode) (7.1 KB)
+  - 363: Presenter mode (developer mode) (7.2 KB)
+  - 430: Everyone's settings back to the defaults (developer mode) (9.1 KB)
+  - 513: The join and leave sounds (developer mode) (2.2 KB)
+  - 537: Record every device (developer mode) (4.1 KB)
+  - 575: A pick waits for the presser's copy (3.2 KB)
+- 606: Joining a room: the client, peer to peer, rooms on this network (22.9 KB)
+  - 620: Peer to peer (4.6 KB)
+  - 667: A room on this device (1.8 KB)
+  - 687: Room names (2.4 KB)
+  - 714: Rooms on this network (7.4 KB)
+  - 785: Bench rooms (v293, `tools/bench/SPEC.md` 32) (3.5 KB)
+  - 822: A fresh shared space (1.4 KB)
+  - 842: Re-align (0.6 KB)
+- 853: The room setup guide and Touch the spot (21.9 KB)
+  - 897: The startup flow (2.3 KB)
+  - 923: The check by eye (4.5 KB)
+  - 968: Asking a headset from the laptop (5.4 KB)
+  - 1022: A check on its own (1.3 KB)
+  - 1037: Touch the spot (1.8 KB)
+  - 1056: Presence carries `lu` (2.2 KB)
+- 1080: Walking into circles, rings, cards and icons (14.8 KB)
+  - 1111: Circles asked first (5.7 KB)
+  - 1165: A station in a headset: ring and card (3.0 KB)
+  - 1197: In a circle, icons only (1.4 KB)
+  - 1214: Follow a person (pages only) (1.5 KB)
+- 1232: Cameras for people outside the headsets (25.6 KB)
+  - 1303: The desktop preview camera (18.1 KB)
+    - 1325: The pretend session and its place in the room (4.2 KB)
+    - 1367: Placing and fine-tuning on a computer (2.6 KB)
+    - 1393: Keys and the mouse (5.2 KB)
+    - 1443: From a headset, stopping, tests (4.0 KB)
+- 1481: The output page (MIDI and OSC) (9.1 KB)
+  - 1519: The page, its sends and its limits (5.4 KB)
+- 1570: Arranging stations and station icons (5.9 KB)
+  - 1582: Station icons and halos (0.7 KB)
+  - 1591: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
+- 1632: Pages that are not stories, in a room (6.9 KB)
+  - 1646: The studio in a room (5.5 KB)
+- 1701: Moving a station by hand, and the two locks (3.1 KB)
+  - 1720: Two locks (1.4 KB)
+- 1742: The headset's menu (34.3 KB)
+  - 1750: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
+  - 1828: The menu: Story tab (1.2 KB)
+  - 1842: The menu: Settings tab (4.2 KB)
+  - 1881: The menu: Circles tab and the keypad (2.7 KB)
+  - 1908: The menu: Debug tab (6.5 KB)
+  - 1966: The menu: pages a story adds (3.0 KB)
+  - 1995: Limited and full menus (8.1 KB)
+- 2074: Drawing people, and the room's running costs (18.1 KB)
+  - 2092: A room's running costs cut (v222) (7.9 KB)
+  - 2167: The headset tick and its profile (v252) (1.5 KB)
+  - 2184: The menu's hover (0.8 KB)
+  - 2194: People's names (1.3 KB)
+  - 2207: Other people in a headset (5.0 KB)
+- 2258: People's bodies (13.0 KB)
+  - 2352: A story's own figures (3.2 KB)
+- 2384: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2429: No Stories screen in a shared room (1.2 KB)
+  - 2445: The question the menu asks in VR (0.3 KB)
+- 2451: The room's floor, the shared space and calibration (34.7 KB)
+  - 2478: Floor spots (4.1 KB)
+  - 2522: The shared space (3.3 KB)
+  - 2557: Standby with the shared space in use (2.0 KB)
+  - 2577: Off and on again (2.6 KB)
+  - 2605: The browser's store of saved anchors can be full (0.9 KB)
+  - 2620: Calibrating (1.5 KB)
+  - 2638: Areas: more tape crosses in one room (7.2 KB)
+  - 2706: Places: a calibration kept per room (10.6 KB)
+- 2810: The explore view and others' moves (4.1 KB)
+  - 2821: Others' moves, smooth (3.1 KB)
+- 2854: The relay (28.9 KB)
+  - 2892: Updating a room (12.5 KB)
+  - 3011: The relay's password (2.8 KB)
+  - 3041: The studio's scenes on the relay (4.7 KB)
+  - 3088: The studio's scenes in R2 (5.1 KB)
+- 3139: How a story hooks into the room (14.9 KB)
+  - 3161: The hooks every story keeps (6.3 KB)
+  - 3230: The pointer, grab, begin and update lines (2.3 KB)
+  - 3262: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3311: What stories share (17.1 KB)
+  - 3316: What each story shares (12.6 KB)
+  - 3346: The cell story's shared networks (1.7 KB)
+  - 3364: Rules that matter most (1.5 KB)
+  - 3390: Testing and what is not confirmed on headsets (1.3 KB)
+- 3405: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3442: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3458: The wire and who hears whom (3.3 KB)
+  - 3492: Sending, hearing and voices (4.0 KB)
+  - 3533: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3589: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3597: The bridge and the relay (v126) (3.6 KB)
+  - 3632: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3706: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -358,6 +359,73 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
     Release from the headset's page gives everything back (everyone still at the circle,
     the other circles' icons back), and a headset that steps out of the circle it stood in and back walks into it. How it
     feels with twenty real headsets, the notices and the page in a headset are untested on a device.
+
+### Presenter mode (developer mode)
+
+- Presenter mode (plan row PR, for the event of 14 December 2026; the owner, 12 December 2026: "A switch for presenter mode
+  (where everyone can be put into one story by the host) where noone can use their hands or has beams but the presenter";
+  asked: whoever switches it on presents, the same page hands it to anyone in the room; everyone else keeps their own menu,
+  its ray inside it only; the staff hold stays the way out). The room's key `pres`, `{ on, id, nm, by, at }` (FORMAT
+  networks-78; never in a story's `collab.state()`): `id` the presenter's device id (`C.id`, as `same.by`), `nm` its name
+  as written (said while that device is away), `by` who wrote it, `at` when. Written only from a device in developer mode
+  (`devOn()`), never refused by either lock (`presSet(on, id)`, `presWho(id)`, `sameSet(key, { pres })` in one batch with
+  `same`), and by a presenter's own page back after a reload (`presBack`). It holds only while Everyone into one story
+  holds (`presNow()` needs `sameNow()`; it stays on across story changes while that holds), and Release (`sameRelease`)
+  writes it off in the same batch; Everyone into this story pressed afresh (one story not on yet) without the switch
+  writes a leftover one off. A device of networks-77 is refused by the room (FORMAT), so no headset ignores it.
+  - The controls: on the headset's one-story page (Debug tab, *Everyone into one story*, developer mode) under Release a
+    row *Presenter mode: on / off* (`same:pres`) and, while on, *Presenter: <name>* (`same:presenter`, *(away)* while
+    that device is not in the room), which opens *Who presents* (`presPage`, `PNL.page` `pres`, Back to the one-story
+    page): a line on what it does, everyone in the room but cameras and the output page two to a row (`pres:<id>`, the
+    presenter lit, *(you)* and *(page)* marked) and Back (`pres:back`). The page's Shared dialog has a row of its own under
+    the one-story row (`.sh-pres`, shown only in developer mode): *Presenter mode: on / off* (`data-sh="pres"`), a picker
+    of who presents (`#shPres`, shown while on, the presenter marked *: presenting*, an away presenter listed as *:
+    presenting, has left*) and a line saying who presents. Before one story is on, the switch only says whether
+    *Everyone into this story* switches it on with it (`HERD.pres`, this device's, not the room's), presenting from this
+    device; while one story holds, it switches at once. The dialog's people list marks the presenter.
+  - Who presents: by default the device that switched it on (a page too: then nobody in a headset points until it is
+    handed on). Handed to anyone in the room (headset, phone or page) from either list. The presenter leaving or
+    reloading keeps presenter mode on and gives nobody else their hands: both lists say it has left, and the host picks
+    another, or the presenter's own page takes its place back after its reload (`presBack`: `sessionStorage`
+    `collabPresMine` keeps the room and the id it presented as, since `C.id` is made per page load; once for each write
+    of the key, only while that old id is not in the room). Late joiners, reloads and a room refilled after a relay
+    restart read the key as any of the room's.
+  - On every headset in a session that is not the presenter (`presBlocked()`: not a camera, not a page): `ray()` takes
+    everything but its own menu and questions (`PRS_OWN`: the menu `panel`, `ask`, `eye`, `wel`, `perf`, calibration's
+    `mark`, `check`, `area`, `pcam`) as the shell's at the controller (`presRay`: no ray drawn, nothing pressed, as a
+    spaceship's controller; a short 0.6 m ray to nothing while its menu is open, so the menu can be found), so the
+    story's panels and scene, the Stories cards (`home.js` asks `HOST.collab.ray` first), the circles and the arc and the
+    studio's items get no ray and no press; the Story tab's copies of the story's panels take the ray as kind `mirror`
+    and press nothing; `press()` refuses with the notice *The presenter is pointing* (*Only the presenter can press
+    things now. Your menu still works.*, at most every 6 s, never for a tracked hand's pinch); the panel pinch and the
+    phone's tap on a story panel do nothing; the grip is locked (`HOST.room.gripLocked()`, so `HOST.anchor.locked` and
+    every story's and the studio's grip carry nothing, its own panel neither; `gripHint` says why); no circle is carried
+    (`grabStation`; one carried as it begins is put down where it is); the limited menu's Play and Start again are greyed,
+    Recenter refused; its sticks turn no view for the room (`viewSync` puts the room's view back); no spaceship launches
+    (one flying lands). Walking and turning with the sticks are the shell's and stay. The staff hold (both sticks 2 s) still
+    gives the full menu: its hands stay held, but its Debug tab (developer mode) can take presenting, hand it on, switch it
+    off or Release.
+  - Notices (`presStep`, from `sameStep`): once as it reaches a headset, *The presenter is pointing* (*Your menu still
+    works.*) or, to the presenter, *You are presenting* (*Only your ray and presses act in the scene now.*); as it ends,
+    *Presenter mode is off*. Log lines: `presenter` (each write), `presenter: here` (as it reaches or leaves a device),
+    `presenter: refused`, `presenter: back`.
+  - Rays: every device draws nobody's ray or dot but the presenter's (`drawPeople`, its count `HOST.collab.peopleDrawn()
+    .presHid`; a page's map `drawMap`); heads, hands and bodies as ever, and every headset still sends its hands, so the
+    presenter is free to hand it on at once. Pages and cameras keep every control.
+  - Hooks: `HOST.collab.pres()` (the key with `me`, `here`, `blocked`, or null), `presSet(on, id)`, `presWho(id)`,
+    `presBlocked()`, `presOpen()`, `sameSet(key, { pres })`. No story changes: everything goes through the shell's
+    `HOST.collab.ray`, `press` and `HOST.room.gripLocked`, which every story, the studio and `home.js` already ask.
+  - Tests: `tools/collab.mjs --presenter` (`presRound`, also in the main run, about 20 s): a page without developer mode
+    has no row and is refused; from the page's dialog (developer mode) the switch and Everyone into this story at once, the
+    key naming the page, two pretend headsets aligned, pulled in, held and told; the page reloads and takes its place back;
+    handed to the first headset from the dialog's list; both walk into the circle; the second headset's ray is not drawn,
+    its press on the story's panel changes nothing (with the notice), its grip carries nothing, its limited menu greys Play
+    and Start again, opens with its ray on it (a short one off it) and a press there works; the presenter's press works for
+    everyone, its grip carries, and it sees the other's presence without its ray; handed to the second headset from the
+    first one's Debug page, they swap; Release from the dialog ends it and gives everyone's hands back (`--shots`:
+    `pres-1-page.png`, `pres-2-people.png`, `pres-3-dialog.png`). Not in the round: a relay restart (the key is refilled as
+    every key is), the studio, `home.js`'s cards (the same `ray()`), phones in AR (treated as headsets). How it feels with
+    real headsets, the notices and pinch with tracked hands are untested on a device.
 
 ### Everyone's settings back to the defaults (developer mode)
 

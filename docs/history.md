@@ -169,7 +169,9 @@ numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
 
 Moved out of AGENTS.md (docs/agents/shared-rooms.md); the facts and the owner's words that explain why rules exist.
 
-### FORMAT bumps (networks-10 to networks-77)
+### FORMAT bumps (networks-10 to networks-78)
+
+networks-78 (12 December 2026, PR, presenter mode, for the event of 14 December): the room's key `pres` `{ on, id, nm, by, at }`, written from a device in developer mode while Everyone into one story holds (and by a presenter's own page back after a reload): every headset but the presenter's points at nothing but its own menu, and nobody's ray but the presenter's is drawn; the owner, 12 December 2026: "A switch for presenter mode (where everyone can be put into one story by the host) where noone can use their hands or has beams but the presenter" (`docs/agents/shared-rooms.md`, "Presenter mode (developer mode)").
 
 networks-77 (9 December 2026, v359, HB): the Draw lab's hidden-balls scene gains the cut a+b1 (a's outside set and b1's flat near balls at once): `cut` and `pick` may read `ab1`, a verdict `v_ab1`; drawlab's `COLLAB_V` 3.
 

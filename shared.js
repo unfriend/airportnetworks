@@ -27,7 +27,10 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-77';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-78';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-78 (12 December 2026, PR): the room's key pres ({ on, id, nm, by, at }: presenter mode, written from a device in
+  // developer mode while Everyone into one story holds; id the presenter's device, nm its name as written): every headset
+  // but the presenter's points at nothing but its own menu (an older device, which would ignore it, is refused by the room)
   // networks-77 (9 December 2026, HB): the Draw lab's hidden-balls scene gains the cut a+b1 (cut and pick may read ab1, verdict v_ab1; drawlab's COLLAB_V 3)
   // networks-76 (9 December 2026, HB): the Draw lab's state() changes shape (its scene Hidden balls: ctl.hidden gains the
   // crowd, cut, size, blink, pyramid, the verdicts v_a, v_b1, v_b2, v_c and the pick; drawlab's COLLAB_V 2)
@@ -2995,12 +2998,14 @@
   // circle, another story picked at that circle (allPickAt), a story started by hand in a headset (allPick) and removing the
   // circle are refused with a notice; nothing of the other circles is drawn in a headset (hidingOthers). The story's own
   // play, pause and explore are as ever. Release writes on: false: everything as before, people staying at that circle
-  const HERD = { took: '', pick: '', fix: '' }, HERD_T = 'Everyone is in one story', HERD_X = 'Everyone is in this story until the host releases it.';
+  const HERD = { took: '', pick: '', fix: '', pres: false }, HERD_T = 'Everyone is in one story', HERD_X = 'Everyone is in this story until the host releases it.';
   function sameKey() { const v = val('same'); return v && typeof v === 'object' && v.on === true && typeof v.st === 'string' && typeof v.story === 'string' ? v : null; }
   // on, and its circle in the room ({ v: the key, s: the circle }), or null
   function sameNow() { const v = C.code ? sameKey() : null, s = v && C.stById.get(v.st); return s && s.kind === ALL ? { v, s } : null; }
   const sameCircle = () => arcSt() || [C.stById.get(ARC.id)].find(s => s && s.kind === ALL) || C.st.find(s => s.kind === ALL) || null;
-  function sameSet(key) {
+  // (o.pres, plan row PR: presenter mode with it, true on with this device presenting, false off; without it presenter mode
+  // stays as it is while one story holds already, and one left on from before goes)
+  function sameSet(key, o) {
     if (!C.code || !devOn() || !HOST.stories().some(m => m.key === key)) return false;
     const s = sameCircle(), cur = s && s.kind === ALL ? val('st.' + s.id) : null, at = Math.round(now()), pairs = [];
     let id = s && s.kind === ALL ? s.id : '';
@@ -3011,8 +3016,10 @@
       pairs.push(['st.' + id, { story: key, kind: ALL, sync: false, arc, x: 0, z: 0, yaw: 0 }]);
       if (val('allp') === undefined) pairs.push(['allp', Object.assign({ by: C.id, at }, arc ? { pg: 1 } : {})]);
     }
+    const pk = presKey(), pw = o && typeof o.pres === 'boolean' ? o.pres : sameKey() ? null : false;
     pairs.push([kPlay(id), pickPlay(key, !OUT.on)], ['same', { on: true, st: id, story: key, by: C.id, at }]);   // (v329: held until this device's own copy has loaded)
-    log('one story', { on: true, st: id, story: key });
+    if (pw === true || (pw === false && pk)) pairs.push(['pres', presVal(pw, pw ? C.id : pk.id)]);
+    log('one story', { on: true, st: id, story: key, pres: pw === null ? (pk ? 'kept' : 'off') : pw ? 'on' : 'off' });
     publish(pairs, true);
     changed();
     return true;
@@ -3020,13 +3027,15 @@
   function sameRelease() {
     const v = sameKey();
     if (!C.code || !devOn() || !v) return false;
-    publish([['same', Object.assign({}, v, { on: false, by: C.id, at: Math.round(now()) })]]);
-    log('one story', { on: false, st: v.st });
+    const pk = presKey();   // (presenter mode ends with it, in the same batch)
+    publish([['same', Object.assign({}, v, { on: false, by: C.id, at: Math.round(now()) })]].concat(pk ? [['pres', presVal(false, pk.id)]] : []));
+    log('one story', { on: false, st: v.st, pres: pk ? 'off' : '' });
     changed();
     return true;
   }
   // from the pump and every headset frame: a headset at the circle whatever it did (a camera and a page: followed once a write)
   function sameStep() {
+    presStep();   // (presenter mode: its notices and a presenter's page back after a reload, whether one story holds or not)
     const N = sameNow();
     if (!N) return;
     const s = N.s;
@@ -3058,6 +3067,108 @@
   }
   // a headset leaving the story by itself (the lobby, Go in): refused while it is on
   function sameHolds(what) { if (!HOST.session || CAM.on || !sameNow()) return false; sameSay(what); return true; }
+
+  // ========================================================================= presenter mode ==
+  // (plan row PR, FORMAT networks-78; docs/agents/shared-rooms.md "Presenter mode (developer mode)"; the owner, 12 December
+  // 2026: "A switch for presenter mode (where everyone can be put into one story by the host) where noone can use their
+  // hands or has beams but the presenter"; asked: whoever switches it on presents, and the same page hands it to anyone in
+  // the room; everyone else keeps their own menu only, its ray inside it; the staff hold stays the way out.) The room's key
+  // pres ({ on, id, nm, by, at }): on, the presenter's device id (C.id, as same.by) and its name as written (nm: said while
+  // that device is away), who wrote it and when. Written only from a device in developer mode (sameSet's batch, presSet,
+  // presWho; never refused by either lock), and by a presenter's own page back after a reload (presBack: C.id is made per
+  // page). It holds only while Everyone into one story holds (presNow); sameRelease writes it off in the same batch. While
+  // it holds every headset in a session that is not the presenter (presBlocked) points at its own menu and questions only:
+  // ray() takes the rest as the shell's at the controller (no ray drawn, nothing pressed, as a spaceship's controller; a
+  // short ray to nothing while its menu is open; calibrating as ever), press() refuses it with a notice (presSay), the grip
+  // is locked (gripLocked), circles and the arc are not carried (grabStation), the limited menu's Play and Start again, the
+  // Story tab's copies of the story's panels and Recenter are refused, its sticks turn no view for the room (viewSync puts
+  // the room's back) and no spaceship flies. Every device draws no ray of anyone but the presenter (drawPeople, drawMap);
+  // heads, hands and bodies as ever. Pages and cameras are as ever: the host's laptop keeps every control
+  const PRS = { seen: '', said: 0, back: '', mine: null }, PRS_OWN = new Set(['panel', 'ask', 'eye', 'wel', 'perf', 'mark', 'check', 'area', 'pcam']);
+  try { PRS.mine = JSON.parse(sessionStorage.getItem('collabPresMine') || 'null'); } catch (e) { /* storage blocked */ }
+  function presKey() { const v = val('pres'); return v && typeof v === 'object' && v.on === true && typeof v.id === 'string' && !!v.id && typeof v.by === 'string' && Number.isFinite(v.at) ? v : null; }
+  // presenter mode holding now ({ v: the key, id: the presenter's id }; only while Everyone into one story holds), or null
+  function presNow() { const v = sameNow() ? presKey() : null; return v ? { v, id: v.id } : null; }
+  // this headset (in its session, not a camera) is not the presenter while it holds: its hands act on its own menu only
+  function presBlocked() { if (!HOST.session || CAM.on || !C.code) return false; const P = presNow(); return !!P && P.id !== C.id; }
+  const presVal = (on, id) => ({ on, id, nm: String(id === C.id ? C.name : (member(id) || {}).name || '').slice(0, 32), by: C.id, at: Math.round(now()) });
+  // the presenter's name for the menu and the dialog ('you' on its own device; while away, the name written with the key)
+  const presName = v => (v.id === C.id ? 'you' : (member(v.id) || {}).name || (typeof v.nm === 'string' && v.nm.slice(0, 32)) || 'someone');
+  // who may present: everyone in the room but cameras and the output page, in the members' order
+  const presPeople = () => C.members.filter(m => m && m.id && m.kind !== 'cam' && !m.out && !(C.pres.get(m.id) || {}).cam);
+  // switched on (this device presenting, unless id names another) or off: developer mode, while one story holds
+  function presSet(on, id) {
+    const was = presKey();
+    if (!C.code || !devOn() || !sameKey()) return false;
+    HERD.pres = !!on;
+    if (!on && !was) return true;
+    const who = on ? (typeof id === 'string' && id ? id : C.id) : was.id;
+    publish([['pres', presVal(!!on, who)]]);
+    log('presenter', { on: !!on, id: who, was: was ? was.id : '' });
+    changed();
+    return true;
+  }
+  // handed to another person in the room (developer mode, while it is on)
+  function presWho(id) {
+    const was = presKey();
+    if (!C.code || !devOn() || !sameKey() || !was || typeof id !== 'string' || !(id === C.id || member(id))) return false;
+    if (was.id === id) return true;
+    publish([['pres', presVal(true, id)]]);
+    log('presenter', { on: true, id, was: was.id });
+    changed();
+    return true;
+  }
+  // a press refused (not the presenter): a notice at most every 6 s, never for a tracked hand's pinch (two of the left
+  // hand's open the menu)
+  function presSay(i) {
+    let src = null;
+    try { src = i >= 0 && R.session ? R.session.inputSources[i] : null; } catch (e) { /* gone */ }
+    if (src && src.hand) return;
+    const t = performance.now();
+    if (t - PRS.said < 6000) return;
+    PRS.said = t;
+    log('presenter: refused', { i });
+    notice('The presenter is pointing', 'Only the presenter can press things now. Your menu still works.', 3000);
+  }
+  // presenter mode's ray for a headset that is not the presenter, on nothing of its own: the shell's at the controller (none
+  // drawn, the dot there, nothing to press, as a spaceship's controller), or, while its menu is open, a short one to nothing
+  // (so the menu can be found)
+  function presRay(i, h, o, d) {
+    C.hov.set(i, null); h.hk = '';
+    const len = OV.panelG && OV.panelG.visible && OV.root && OV.root.visible ? 0.6 : 0;
+    return { kind: 'shell', point: len ? o.clone().addScaledVector(d, len) : o.clone(), dist: len };
+  }
+  // from sameStep (the pump and every headset frame): a notice once as it reaches a headset or leaves it, what a hand held
+  // let go, the presenter's page remembered for a reload, and a presenter's page back after one
+  function presStep() {
+    const P = C.code ? presNow() : null, hs = !!HOST.session && !CAM.on, st = !P ? '' : P.id === C.id ? 'me' : 'other', sig = (hs ? 'h' : 'p') + st;
+    if (P && st === 'other') presBack(P);
+    if (sig === PRS.seen) return;
+    const was = PRS.seen;
+    PRS.seen = sig;
+    if (st || was.slice(1)) log('presenter: here', { as: st || 'off', was: was.slice(1) || 'off', id: P ? P.id : '', headset: hs });
+    if (st === 'me' && C.code && !(PRS.mine && PRS.mine.code === C.code && PRS.mine.id === C.id)) {
+      PRS.mine = { code: C.code, id: C.id };
+      try { sessionStorage.setItem('collabPresMine', JSON.stringify(PRS.mine)); } catch (e) { /* storage blocked: not after a reload */ }
+    }
+    if (!hs) return;   // (a page or a camera: nothing changes)
+    if (st === 'other') {
+      if (MV.src) dropStation(null);   // (a circle carried: put down where it is)
+      if (HOST.ships && HOST.ships.flying && HOST.ships.flying() && HOST.ships.toggle) HOST.ships.toggle('presenter');   // (a spaceship flying: it lands)
+      notice('The presenter is pointing', 'Your menu still works.', 5000);
+    } else if (st === 'me') notice('You are presenting', 'Only your ray and presses act in the scene now.', 5000);
+    else if (was === 'hother' || was === 'hme') notice('Presenter mode is off', was === 'hme' ? 'Everyone points as ever again.' : 'Your hands work again.', 3500);
+  }
+  // the presenter's own page back after a reload (a new id): it takes its place again, once for each write of the key, while
+  // the key names the id it presented as (sessionStorage collabPresMine: the room and that id) and that id has left the room
+  function presBack(P) {
+    const m = PRS.mine;
+    if (!m || m.id !== P.id || m.code !== C.code || member(P.id) || !member(C.id) || PRS.back === P.id + '|' + P.v.at) return;
+    PRS.back = P.id + '|' + P.v.at;
+    publish([['pres', presVal(true, C.id)]]);
+    log('presenter: back', { was: P.id });
+    changed();
+  }
 
   // ===================================================== everyone's settings back to the defaults ==
   // (v328, FORMAT networks-70; docs/agents/shared-rooms.md "Everyone's settings back to the defaults"; the owner, 8 December
@@ -3491,6 +3602,7 @@
   function pulse(src, v, ms) { try { const a = src && src.gamepad && src.gamepad.hapticActuators; if (a && a[0] && a[0].pulse) a[0].pulse(v, ms); } catch (e) { /* no haptics */ } }
   function grabStation(e) {
     if (grabMenu(e)) return;   // (the menu, when the grip is on it)
+    if (presBlocked()) return;   // (presenter mode: no circle, nor the arc, carried by a headset that is not the presenter)
     const s = R.session;
     if (!s || !C.code || !R.aligned || MV.src || !e || !e.inputSource) return;
     let i = -1;
@@ -3769,6 +3881,7 @@
     const L = sesSt();
     if (!L || !placing()) return false;
     if (stLocked(L)) { notice('This story is locked', 'Unlock it in the menu, under Circles (Story locked: unlock), to recenter it.', 3500); return false; }
+    if (presBlocked()) { presSay(-1); return false; }   // (presenter mode: only the presenter recenters it for everyone)
     BUF.delete(kPlace(L.id)); BUF.delete(kPanel(L.id));
     publish([[kPlace(L.id), null], [kPanel(L.id), null]]);
     const H = VW.home, A = C.hook && C.hook.APP;
@@ -4335,6 +4448,9 @@
     // from the room without ts (a view after a flight, the first at a station, a write by hand): it glides in
     const seen = k + jr;
     if (room && seen !== VW.seen && !C.pending.has(k)) { VW.seen = seen; VW.moving = false; if (jc !== jr) { log('view', { st: L.id }); set(room); } return; }
+    // (presenter mode, PR: a headset that is not the presenter turns no view for the room: a turn of its sticks goes back to
+    // the room's view at once, and nothing goes out)
+    if (presBlocked()) { if (room && cur && jc !== jr && jc !== VW.here) { set(room, true); try { VW.here = J(C.hook.view()); } catch (e) { /* not now */ } } return; }
     // turned here
     if (!cur || t - VW.at < SMOOTH.SEND) return;
     const moved = jc !== jr && jc !== VW.here;
@@ -5282,7 +5398,7 @@
   // people (the owner, 6 December 2026: "test with 40 maybe even 60", an event with 40 planned): every cap 64 (until then 48,
   // and 32 signs), the signs' atlas 8 x 8 slots in about the bytes it had; n: what the last frame drew (the bench's room
   // people, HOST.collab.peopleDrawn), written in place a frame
-  const PPL = { cap: 64, g: null, slots: null, n: { shown: 0, heads: 0, hands: 0, dots: 0, rays: 0, signs: 0, bodies: 0, unsigned: 0, still: 0 }, at: 0 };
+  const PPL = { cap: 64, g: null, slots: null, n: { shown: 0, heads: 0, hands: 0, dots: 0, rays: 0, signs: 0, bodies: 0, unsigned: 0, still: 0, presHid: 0 }, at: 0 };   // (presHid: hands whose ray presenter mode leaves out)
   // (v329, the note "I see all these pretend hands in the air", 8 December 2026; the owner: they "Hung still, nobody there")
   // A ray (with its dot, and its hand's ball) that has not moved for STILL.ms, its origin within STILL.d and its direction
   // within STILL.deg of where it was then, shrinks to nothing over STILL.fade and stays away until it moves again: a
@@ -5425,7 +5541,9 @@
     // (a camera, camera mode: never drawn; a camera itself draws everyone in a headset, or nobody: its People switch)
     for (const id of OV.people.keys()) if (!C.pres.has(id) || !C.pres.get(id).head || C.pres.get(id).cam || (CAM.on && !CAM.people)) dropPerson(id);
     const L = liveSt(), all = !L || peopleAll() || CAM.on;
-    let nH = 0, nHa = 0, nD = 0, nR = 0, nS = 0, nV = 0, nB = 0, nU = 0, nSt = 0;
+    // (presenter mode, PR: nobody's ray or dot but the presenter's; their hands and bodies as ever)
+    const PZ = presNow(), pz = PZ ? PZ.id : null;
+    let nH = 0, nHa = 0, nD = 0, nR = 0, nS = 0, nV = 0, nB = 0, nU = 0, nSt = 0, nP = 0;
     const tNow = performance.now();
     const cones = eyeCones();   // (v222: bodies out of view are not solved or drawn)
     const cap = PPL.cap, B = PPL.g ? { h: PPL.heads, ha: PPL.hands, d: PPL.dots, s: PPL.signs, r: PPL.rays } : null;
@@ -5478,11 +5596,12 @@
       }
       for (let i = 0; i < 2; i++) {
         // (v329: a ray that has hung still for STILL.ms shrinks away, STILL above; f its size now, 0 gone)
-        const H = hands[i], f = H ? stillK(P, i, tNow) : 0, on = f > 0;
+        const H = hands[i], f = H ? stillK(P, i, tNow) : 0, on = f > 0, ray = on && (pz === null || id === pz);
         if (H && !on) nSt++;
+        if (on && !ray) nP++;
         o.fade[i] = f;
         // (a hand drawn: a ball where its ray starts, or the body's own, both of them, held or hanging)
-        o.rays[i].visible = o.dots[i].visible = on; o.hands[i].visible = o.avatar.visible && (on || o.asBody);
+        o.rays[i].visible = o.dots[i].visible = ray; o.hands[i].visible = o.avatar.visible && (on || o.asBody);
         if (!on) { o.e.hands[i] = null; continue; }
         let E = o.e.hands[i];
         if (!E) E = o.e.hands[i] = { o: new THREE.Vector3(H[0], H[1], H[2]), d: new THREE.Vector3(H[3], H[4], H[5]), len: H[6] };
@@ -5492,7 +5611,7 @@
         o.rays[i].position.copy(E.o); o.rays[i].quaternion.setFromUnitVectors(_Z, E.d); o.rays[i].scale.set(1, 1, len);
         o.dots[i].position.copy(E.o).addScaledVector(E.d, len);
         _fs.setScalar(f);
-        if (nR < cap * 2) {
+        if (ray && nR < cap * 2) {
           const pa = B.r.geometry.attributes.position.array, ca = B.r.geometry.attributes.color.array, j = nR * 6;
           pa[j] = E.o.x; pa[j + 1] = E.o.y; pa[j + 2] = E.o.z; pa[j + 3] = o.dots[i].position.x; pa[j + 4] = o.dots[i].position.y; pa[j + 5] = o.dots[i].position.z;
           for (let v = 0; v < 2; v++) { ca[j + v * 3] = o.rgb[0]; ca[j + v * 3 + 1] = o.rgb[1]; ca[j + v * 3 + 2] = o.rgb[2]; }
@@ -5504,7 +5623,7 @@
       if (o.asBody && !bodyOf(o, id, S ? S.g : P.g, k, jump, dt, cones && !bodySeen(o.e.p))) o.asBody = false;   // (no room left: the head next frame)
       if (o.asBody) nB++;
     }
-    { const N = PPL.n; N.shown = nV; N.heads = nH; N.hands = nHa; N.dots = nD; N.rays = nR; N.signs = nS; N.bodies = nB; N.unsigned = nU; N.still = nSt; PPL.at = performance.now(); }
+    { const N = PPL.n; N.shown = nV; N.heads = nH; N.hands = nHa; N.dots = nD; N.rays = nR; N.signs = nS; N.bodies = nB; N.unsigned = nU; N.still = nSt; N.presHid = nP; PPL.at = performance.now(); }
     if (!B) return;
     const set = (m, n, cl) => {
       m.count = n; m.visible = n > 0;
@@ -5803,9 +5922,10 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), J(val('pres')), HERD.pres, PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       pagesSig(),   // (V2: the pages HOST.menuPage added)
+      presBlocked(),   // (PR: presenter mode greys the limited page's Play and Start again, and Recenter)
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
       PNL.tab === 'story' || PNL.tab === 'settings' ? '' : [PNL.gs, guideOn(), (L => L.text + L.c)(lineUp()), checkState().text, CK.arm, CK.self, linedUp(), R.calib && R.calib.step,
@@ -5839,7 +5959,7 @@
   function recenterRow() {
     // (v268: no story but the shell's own Stories screen: its recenter, as a story's)
     const cur = HOST.cur || (HOST.home && HOST.home.mode === 'bare' ? HOST.home : null), own = !!(cur && typeof cur.recenter === 'function');
-    if (placing()) return { label: 'Recenter', fn: stLocked(sesSt()) ? null : () => (own ? cur.recenter() : recenterStation()) };
+    if (placing()) return { label: 'Recenter', fn: stLocked(sesSt()) || presBlocked() ? null : () => (own ? cur.recenter() : recenterStation()) };
     if (!HOST.session || !own || away()) return { label: 'Recenter', fn: null };
     return { label: HOST.anchor && HOST.anchor.on ? 'Place again' : 'Recenter', fn: () => cur.recenter() };
   }
@@ -6301,8 +6421,10 @@
     const A = storyApp(), m = A && meta(HOST.curKey), st = !!(A && A.mode === 'story');
     ctx.font = FONT(22, 700); ctx.fillStyle = (m && m.col) || MUTED;
     ctx.fillText(fit(ctx, A ? ((m && m.title) || '').toUpperCase() : away() ? 'NO STORY HERE: WALK INTO A CIRCLE' : 'NO STORY ON SHOW', w), x, y); y += 38;
-    button(S, 'lim:play', x, y, bw, 64, st && A.playing ? 'Pause' : 'Play', st ? () => A.togglePlay() : null, { primary: st && !A.playing, px: 26 });
-    button(S, 'lim:again', x + bw + 16, y, bw, 64, 'Start again', A ? () => { if (A.mode !== 'story') A.enterStory(0); else A.seek(0); if (A.mode === 'story' && !A.playing) A.togglePlay(); } : null, { px: 26 });
+    // (presenter mode: the presenter plays the story for everyone, so both greyed on a headset that is not the presenter)
+    const pb = presBlocked();
+    button(S, 'lim:play', x, y, bw, 64, st && A.playing ? 'Pause' : 'Play', st && !pb ? () => A.togglePlay() : null, { primary: st && !A.playing && !pb, px: 26 });
+    button(S, 'lim:again', x + bw + 16, y, bw, 64, 'Start again', A && !pb ? () => { if (A.mode !== 'story') A.enterStory(0); else A.seek(0); if (A.mode === 'story' && !A.playing) A.togglePlay(); } : null, { px: 26 });
     y += 80;
     // the sound (this headset's own) and the effects' volume, each press the next step
     const mu = !!HOST.audio.muted;
@@ -6614,6 +6736,8 @@
       if (PNL.page === 'checks') { if (devOn() && HOST.notes && HOST.notes.checks) { finish(checksPage(S, x, y, w)); return; } PNL.page = 'main'; }
       // Everyone into one story (developer mode, in a room): likewise
       if (PNL.page === 'same') { if (devOn() && C.code) { finish(samePage(S, x, y, w)); return; } PNL.page = 'main'; }
+      // presenter mode's people (PR: who presents), a page of the one-story page while presenter mode holds
+      if (PNL.page === 'pres') { if (devOn() && C.code && presNow()) { finish(presPage(S, x, y, w)); return; } PNL.page = devOn() && C.code ? 'same' : 'main'; }
       // Places and areas (v328: a page of its own, so the tab stays within its 1,920 px): the places this headset keeps,
       // each with Forget (two presses; this room's is Forget calibration), how many anchors a calibration makes from now on,
       // the places dropped, and the room's areas with Forget area; Back. Join ABC, when offered, on both
@@ -7615,14 +7739,39 @@
       button(S, 'same:release', x, y, w, 60, 'Release', () => sameRelease(), { px: 24, primary: true });
       y += 76;
     }
+    // presenter mode (PR): its switch (while one story holds, at once; before, whether it comes with Everyone into this story)
+    // and who presents, a page of its own (presPage)
+    const pk = v ? presKey() : null, pOn = v ? !!pk : HERD.pres;
+    button(S, 'same:pres', x, y, bw, 60, 'Presenter mode: ' + (pOn ? 'on' : 'off'), () => { if (v) presSet(!pk); else HERD.pres = !HERD.pres; }, { px: 21, on: pOn });
+    if (pk) button(S, 'same:presenter', x + bw + 16, y, bw, 60, 'Presenter: ' + presName(pk) + (member(pk.id) ? '' : ' (away)'), () => { PNL.page = 'pres'; }, { px: 20 });
+    else { ctx.font = FONT(20); ctx.fillStyle = MUTED; wrapText(ctx, v ? 'Everyone points as ever' : 'On: only you point, then whoever you pick', x + bw + 16, y + 4, bw, 26, 2); }
+    y += 76;
     ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText('PICK A STORY', x, y); y += 36;
     list.forEach((m, i) => {
       button(S, 'same:pick:' + m.key, x + (i % 2) * (bw + 16), y, bw, 52, m.title, () => { HERD.pick = m.key; }, { px: 20, on: HERD.pick === m.key, tog: null });
       if (i % 2 || i === list.length - 1) y += 60;
     });
     y += 8;
-    button(S, 'same:go', x, y, bw, 60, 'Everyone into this story', HERD.pick ? () => sameSet(HERD.pick) : null, { px: 21, primary: !!HERD.pick && !(v && v.story === HERD.pick) });
+    button(S, 'same:go', x, y, bw, 60, 'Everyone into this story', HERD.pick ? () => sameSet(HERD.pick, v ? undefined : { pres: HERD.pres }) : null, { px: 21, primary: !!HERD.pick && !(v && v.story === HERD.pick) });
     button(S, 'same:back', x + bw + 16, y, bw, 60, 'Back', () => { PNL.page = 'main'; }, { px: 22 });
+    return y + 76;
+  }
+
+  // presenter mode's people (presWho, PR): who presents, two to a row (the presenter lit; anyone but cameras and the output
+  // page), a presenter who has left the room said so, then Back to the one-story page
+  function presPage(S, x, y, w) {
+    const ctx = S.ctx, P = presNow(), bw = (w - 16) / 2, list = presPeople();
+    ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Who presents', x, y); y += 48;
+    ctx.font = FONT(21); ctx.fillStyle = MUTED;
+    y += wrapText(ctx, 'Only the presenter\'s ray and presses act in the scene. Everyone else keeps their own menu. Pick who presents.', x, y, w, 28, 3) + 14;
+    if (P && !member(P.id)) { ctx.font = FONT(22, 700); ctx.fillStyle = '#ffb43b'; y += wrapText(ctx, 'The presenter (' + presName(P.v) + ') has left: pick another, or wait until they are back.', x, y, w, 30, 2) + 12; }
+    list.forEach((m, i) => {
+      const lb = (m.name || 'Someone') + (m.id === C.id ? ' (you)' : m.kind === 'desktop' ? ' (page)' : '');
+      button(S, 'pres:' + m.id, x + (i % 2) * (bw + 16), y, bw, 52, lb, P ? () => presWho(m.id) : null, { px: 20, on: !!P && P.id === m.id, tog: null });
+      if (i % 2 || i === list.length - 1) y += 60;
+    });
+    y += 8;
+    button(S, 'pres:back', x, y, w, 60, 'Back', () => { PNL.page = 'same'; }, { px: 22 });
     return y + 76;
   }
 
@@ -9513,8 +9662,11 @@
     if (CAM.on) { C.hov.set(i, null); h.hk = ''; return { kind: 'shell', point: o.clone(), dist: 0 }; }
     // (v268: the shell's own Stories screen, HOST.home, while it is up: its cards are the shell's too. The nearer of a card
     // and the menu wins, the question cards always first, a story panel in front of a card wins; never while calibrating)
-    const tip = tipMode(), hh = !tip ? homeRay(i, o, d) : null, hhOK = !!hh && !(near != null && hh.dist > near);
+    // (presenter mode, PR: a headset that is not the presenter points at its own menu and questions only, and at the room
+    // while calibrating; the rest takes its ray as the shell's, presRay: no ray drawn, nothing pressed; nor the Stories screen)
+    const tip = tipMode(), pb = !tip && presBlocked(), hh = !tip && !pb ? homeRay(i, o, d) : null, hhOK = !!hh && !(near != null && hh.dist > near);
     if (!OV.root || !OV.root.visible || !OV.root.parent) {
+      if (pb) return presRay(i, h, o, d);
       if (hhOK) return homeHit(i, h, hh);
       const ph = C.hov.get(i); if (ph && ph.target.kind === 'home') { C.hov.set(i, null); h.hk = ''; }   // (off the cards)
       return null;
@@ -9526,7 +9678,10 @@
     for (const x of hits) {
       const t = x.object.userData.shell;
       if (!t) continue;
-      if (!tip && near != null && x.distance > near && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') break;   // the story's own panel is in front
+      // (presenter mode: the Story tab's copies of the story's panels take the ray and press nothing, kind 'mirror'; the
+      // circles, cards and icons are passed through; a story panel in front stops nothing, its buttons not being pressed)
+      if (pb && !PRS_OWN.has(t.kind)) { if (t.kind !== 'storypanel') continue; C.hov.set(i, { target: { kind: 'mirror' }, at: h.at, p: x.point }); h.hk = ''; return { kind: 'shell', point: x.point, dist: x.distance }; }
+      if (!tip && !pb && near != null && x.distance > near && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') break;   // the story's own panel is in front
       if (hhOK && hh.dist < x.distance && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') return homeHit(i, h, hh);   // (a card in front)
       // the Story tab: the story's own panel there (the story takes it as its panel, at u, v of its canvas: its buttons,
       // sliders and hover tick as on the panel itself)
@@ -9543,6 +9698,7 @@
     h.hk = '';
     // calibrating (or Touch the spot): the trigger anywhere else takes a mark (or the spot) at the controller's tip
     if (tip) { C.hov.set(i, { target: { kind: R.calib ? 'mark' : CK.arm ? 'check' : AD.on && AD.on.step !== 'replace' ? 'area' : 'pcam' }, at: h.at }); return { kind: 'shell', point: _v2.copy(d).multiplyScalar(0.03).add(o).clone(), dist: 0.03 }; }
+    if (pb) return presRay(i, h, o, d);
     C.hov.set(i, null);
     return null;
   }
@@ -9552,8 +9708,8 @@
   // what controller i points at now (a hover older than a few frames is gone: the controller left)
   const hovOf = i => { const h = C.hov.get(i); return h && performance.now() - h.at < 250 ? h : null; };
   function press(i) {
-    const h = hovOf(i);
-    if (!h) return;
+    const h = hovOf(i), pb = presBlocked();
+    if (!h || (pb && !PRS_OWN.has(h.target.kind))) { if (pb) presSay(i); return; }   // (presenter mode: its own menu and questions only)
     if (h.target.kind === 'home') { if (HOST.home && typeof HOST.home.press === 'function') HOST.home.press(i); return; }   // (v268: a card of the shell's Stories screen)
     if (h.target.kind === 'mark') { R.mark(i); return; }   // calibrating (the panel's Stop calibrating still works)
     if (h.target.kind === 'check') { checkTake(i); return; }   // Touch the spot (its Stop checking still works)
@@ -9642,6 +9798,7 @@
   // sticks"): a spaceship launched or landed (ships.js), at its next frame
   let shipWait = false;
   function shipPress() {
+    if (presBlocked() && !(HOST.ships && HOST.ships.flying && HOST.ships.flying())) { presSay(-1); return; }   // (presenter mode: no spaceship launched; one flying may land)
     // (ships.js not here yet, v226: fetched, and the press answered as it comes, if the session still runs; presses while
     // it comes are one press, not a launch and a landing; one that cannot come says so)
     if (!HOST.ships && HOST.mods) {
@@ -9749,7 +9906,7 @@
     if (!src || !src.hand || src.handedness !== 'left' || !s || !HOST.session) return;
     let i = -1;
     try { i = [...s.inputSources].indexOf(src); } catch (e2) { /* gone */ }
-    const t = performance.now(), h = C.rays.get(i), panel = !!h && t - h.at < 250 && h.near < Infinity;
+    const t = performance.now(), h = C.rays.get(i), panel = !!h && t - h.at < 250 && h.near < Infinity && !presBlocked();   // (presenter mode: a story panel on the ray presses nothing)
     if (i < 0 || hovOf(i) || panel || tipMode()) { PINCH.at = 0; return; }   // (pointing at a panel: the story's, or the shell's)
     if (PINCH.at && t - PINCH.at < PINCH.gap) { PINCH.at = 0; toggleMenu('pinch'); return; }
     PINCH.at = t;
@@ -10273,7 +10430,7 @@
     let i = -1;
     try { i = [...s.inputSources].indexOf(e.inputSource); } catch (err) { /* gone */ }
     const h = i >= 0 ? hovOf(i) : null, r = i >= 0 ? C.rays.get(i) : null;
-    if (!h || !h.p || !r || !(h.target.kind === 'panel' || h.target.kind === 'storypanel')) return false;
+    if (!h || !h.p || !r || !(h.target.kind === 'panel' || h.target.kind === 'storypanel' || h.target.kind === 'mirror')) return false;   // (mirror: the Story tab's copies in presenter mode)
     MG.src = e.inputSource; MG.i = i; MG.at = performance.now();
     MG.dist = h.p.distanceTo(r.o);
     MG.off.copy(OV.panelG.position).sub(h.p);
@@ -12805,7 +12962,7 @@
     // in a shared room the grip moves a scene or a panel only at the headset's station, and not while its story is
     // locked (Lock this story; the circles lock never locks them): what it moves goes out to the room, so everybody sees
     // it alike (placeSync)
-    gripLocked: () => !placing() || stLocked(sesSt()),
+    gripLocked: () => !placing() || stLocked(sesSt()) || presBlocked(),   // (presenter mode: a headset that is not the presenter moves nothing)
     // Recenter at the headset's station (the story panel's button and the menu's): its scene and panel back where the
     // story puts them, for everyone at its circle; refused while its story is locked (says so). False when not at one
     recenter: () => recenterStation(),
@@ -12814,6 +12971,7 @@
       // docs/stories-screen/plan-slice2.md 3.1: the scene sized and tilted (spun with free moving off), pushed and spun; a
       // panel pushed and spun; the carrying hand's trigger swaps the two sticks)
       const m = meta(HOST.curKey) || {};
+      if (presBlocked()) return 'The presenter is pointing. Your menu still works.';   // (presenter mode)
       return 'Trigger (or pinch): use buttons. ' + (!placing() ? 'Grip on a station\'s ring or card: move the station.' : stLocked(sesSt()) ?
         'This story is locked: unlock it in the menu to move things.' : m.life ? 'Grip: carry this panel for everyone. Sticks: push and spin.' :
         'Grip: carry the scene for everyone. Sticks: size and ' + (freeNow() ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');
@@ -14123,7 +14281,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     if (!src || src.targetRayMode !== 'screen' || !s || !phAR() || camOverlaid()) return;
     let i = -1;
     try { i = [...s.inputSources].indexOf(src); } catch (e2) { /* gone */ }
-    const t = performance.now(), h = C.rays.get(i), panel = !!h && t - h.at < 250 && h.near < Infinity;
+    const t = performance.now(), h = C.rays.get(i), panel = !!h && t - h.at < 250 && h.near < Infinity && !presBlocked();   // (presenter mode: a story panel on the ray presses nothing)
     if (i < 0 || hovOf(i) || panel || tipMode()) { PH.tapAt = 0; return; }   // (pointing at a panel: the story's, or the shell's)
     if (PH.tapAt && t - PH.tapAt < PH.gap) { PH.tapAt = 0; toggleMenu('tap'); return; }
     PH.tapAt = t;
@@ -14309,7 +14467,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       else if (act === 'ask') setAsk(!askFirst());
       else if (act === 'subs') setSubsDefault(!subsDefault());   // (the room's default for subtitles, v215: every headset back to it)
       else if (act === 'menus') setMenusFull(!roomMenusFull());   // (the headsets' menus, limited or full: the room's, never locked)
-      else if (act === 'same') { const k = $('#shSame') && $('#shSame').value; if (k) sameSet(k); }   // (Everyone into one story: developer mode, never locked)
+      else if (act === 'same') { const k = $('#shSame') && $('#shSame').value; if (k) sameSet(k, sameKey() ? undefined : { pres: HERD.pres }); }   // (Everyone into one story: developer mode, never locked; presenter mode with it as its switch says)
+      else if (act === 'pres') { if (sameKey()) presSet(!presKey()); else HERD.pres = !HERD.pres; }   // (presenter mode, PR: at once while one story holds, else with it)
       else if (act === 'samerelease') sameRelease();
       else if (act === 'resetall') { resetAsk('dialog'); setTimeout(renderDialog, 3050); }   // (v328: developer mode; two presses)
       else if (act === 'freshjoin') freshSet(!freshOn(), 'dialog');
@@ -14339,6 +14498,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // the PC's trackers: a name typed for one (the room's trk.names), the tracker picked to take a spot from
     DLG.el.addEventListener('change', ev => { const q = ev.target.closest('[data-trkname]'); if (q) setTrkName(q.dataset.trkname, q.value); else if (ev.target.id === 'shTrkPick') TRK.pick = ev.target.value; else if (ev.target.id === 'shTrkArea') { TRK.pk = ev.target.value; TRK.spot.a = null; trkRender(); } });
     $('#shLabels').addEventListener('change', ev => { HOST.xr.setLabels(ev.target.value); renderDialog(); });
+    if ($('#shPres')) $('#shPres').addEventListener('change', ev => { if (ev.target.value) presWho(ev.target.value); renderDialog(); });   // (presenter mode: who presents, PR)
     $('#shCards').addEventListener('change', ev => { HOST.xr.setCards(ev.target.value); renderDialog(); });
     $('#shRelay').addEventListener('keydown', ev => { if (ev.key === 'Enter') { typed(ev.target.value); renderDialog(); } });
     $('#shPass').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.value.trim()) authTry(ev.target.value); });
@@ -14558,6 +14718,26 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
             'Developer mode: every headset in this room goes into the story picked, at the room\'s All stories circle, from its start, and stays in it until released; the other circles are hidden meanwhile.';
         }
       }
+      // presenter mode (PR, developer mode only): its switch (while one story holds, at once; before, with it) and who presents,
+      // everyone who may present listed with the presenter marked (one who has left too, said so)
+      const pr = $('.sh-pres');
+      if (pr) {
+        pr.hidden = !dv;
+        if (dv) {
+          const sv = sameKey(), pk = sv ? presKey() : null, on = sv ? !!pk : HERD.pres, pb = $('[data-sh="pres"]'), ps = $('#shPres'), say = $('.sh-pressay'), here = !!pk && !!member(pk.id);
+          if (pb) { pb.textContent = 'Presenter mode: ' + (on ? 'on' : 'off'); pb.setAttribute('aria-pressed', String(on)); pb.classList.toggle('on', on); }
+          if (ps) {
+            const opts = presPeople().map(m => [m.id, (m.name || 'Someone') + (m.id === C.id ? ' (you)' : m.kind === 'desktop' ? ' (page)' : '') + (pk && pk.id === m.id ? ': presenting' : '')])
+              .concat(pk && !here ? [[pk.id, presName(pk) + ': presenting, has left']] : []), k = J(opts);
+            if (ps.dataset.k !== k) { ps.innerHTML = opts.map(([id, t]) => `<option value="${esc(id)}">${esc(t)}</option>`).join(''); ps.dataset.k = k; }
+            ps.hidden = !pk;
+            if (pk && ps.value !== pk.id) ps.value = pk.id;
+          }
+          if (say) say.textContent = pk ? (here ? `Presenting: ${presName(pk)}. Only the presenter's ray and presses act in the scene; every other headset keeps its own menu. Pick another here.` :
+            `The presenter (${presName(pk)}) has left: pick another here, or wait until they are back. Nobody else points meanwhile.`) :
+            sv ? 'Off: everyone points as ever. On: only you point, then whoever you pick here.' : 'With Everyone into this story: only the presenter points (you, at first); every other headset keeps its own menu.';
+        }
+      }
       // everyone's settings back to the defaults (v328, developer mode only): Reset (two presses) and Defaults on joining
       const dr = $('.sh-defaults');
       if (dr) {
@@ -14598,7 +14778,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
         const on = C.who === m.id, nm = m.name || 'Someone', fb = m.id === C.id || HOST.session ? '' : on ? '<button class="btn" type="button" data-sh="unfollow">Stop following</button>' :
           m.kind === 'ar' || m.kind === 'vr' ? `<button class="btn primary" type="button" data-sh="who:${esc(m.id)}" title="This page follows whichever station ${esc(nm)} stands at, switching as they walk" aria-label="Follow ${esc(nm)}">Follow</button>` : '';
         return `<li class="${on ? 'on' : ''}"><i style="background:${esc(m.color || '#888')}"></i><b>${esc(nm)}${m.id === C.id ? ' (you)' : ''}</b><span>${
-          { ar: 'headset', vr: 'headset (VR)', desktop: P && P.cam ? (P.pc ? 'preview camera' : 'camera (filming)') : (m.id === C.id ? OUT.on : m.out || (P && P.out)) ? 'output page' : 'screen', cam: P && P.pc ? 'preview camera' : 'camera (filming)' }[m.kind] || ''}${bv ? ' (Quest Browser ' + esc(bv) + ')' : ''}${m.kind && m.kind !== 'desktop' && m.kind !== 'cam' ? (m.here ? ', in the room' : ', elsewhere') : ''}${m.host ? ', hosts the room' : ''}${s ? ' · at ' + esc(stTitle(s)) : ''}${showsMenu(m.id) ? ' · showing their menu' : ''}${HOST.ships && HOST.ships.person && HOST.ships.person(m.id) ? ' · ' + esc(HOST.ships.person(m.id)) : ''}${on ? ' · followed here' : ''}</span>${fb}</li>`;
+          { ar: 'headset', vr: 'headset (VR)', desktop: P && P.cam ? (P.pc ? 'preview camera' : 'camera (filming)') : (m.id === C.id ? OUT.on : m.out || (P && P.out)) ? 'output page' : 'screen', cam: P && P.pc ? 'preview camera' : 'camera (filming)' }[m.kind] || ''}${bv ? ' (Quest Browser ' + esc(bv) + ')' : ''}${m.kind && m.kind !== 'desktop' && m.kind !== 'cam' ? (m.here ? ', in the room' : ', elsewhere') : ''}${m.host ? ', hosts the room' : ''}${presNow() && presNow().id === m.id ? ', presenting' : ''}${s ? ' · at ' + esc(stTitle(s)) : ''}${showsMenu(m.id) ? ' · showing their menu' : ''}${HOST.ships && HOST.ships.person && HOST.ships.person(m.id) ? ' · ' + esc(HOST.ships.person(m.id)) : ''}${on ? ' · followed here' : ''}</span>${fb}</li>`;
       }).join('');
       drawMap();
       guideList();
@@ -14775,13 +14955,13 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       boxes.push(b);
       ctx.fillText(m.title, b[0], b[1] + 8);
     }
-    const tNow = performance.now();
+    const tNow = performance.now(), PZ = presNow();
     for (const [id, P] of C.pres) {
       if (!P.head || P.pc) continue;   // (the desktop preview camera: drawn as its place, pcamDraw)
       const m = member(id) || {}, col = m.color || '#f2f6fc', h = P.head;
       ctx.strokeStyle = col; ctx.lineWidth = 1.5;
-      // (v329: a ray that hung still is left out here too, as in the headsets: stillK)
-      P.hands.forEach((r, i) => { const f = stillK(P, i, tNow); if (!f) return; const len = (r[6] > 0.05 ? r[6] : 1.2) * f; ctx.beginPath(); ctx.moveTo(X(r[0]), Y(r[2])); ctx.lineTo(X(r[0] + r[3] * len), Y(r[2] + r[5] * len)); ctx.stroke(); });
+      // (v329: a ray that hung still is left out here too, as in the headsets: stillK; presenter mode: only the presenter's)
+      if (!PZ || id === PZ.id) P.hands.forEach((r, i) => { const f = stillK(P, i, tNow); if (!f) return; const len = (r[6] > 0.05 ? r[6] : 1.2) * f; ctx.beginPath(); ctx.moveTo(X(r[0]), Y(r[2])); ctx.lineTo(X(r[0] + r[3] * len), Y(r[2] + r[5] * len)); ctx.stroke(); });
       const fq = new THREE.Vector3(0, 0, -1).applyQuaternion(_q.set(h[3], h[4], h[5], h[6])), a = Math.atan2(fq.x, -fq.z);
       ctx.save(); ctx.translate(X(h[0]), Y(h[2])); ctx.rotate(a);
       ctx.fillStyle = col; ctx.beginPath();
@@ -16040,7 +16220,14 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     allPick: key => allPick(key), allPickAt, setAllSync, session: () => sesSt(), kinds: () => KINDS, autoAll: on => { if (on !== undefined) C.autoAll = !!on; return C.autoAll; },
     // Everyone into one story (developer mode): same() the room's key while it holds (null when off), sameSet(key) and
     // sameRelease() as the Debug tab's page and the dialog's row (false without developer mode or a room), sameOpen() that page
-    same: () => sameKey(), sameSet: key => sameSet(key), sameRelease: () => sameRelease(), sameOpen: () => sameOpen(),
+    same: () => sameKey(), sameSet: (key, o) => sameSet(key, o), sameRelease: () => sameRelease(), sameOpen: () => sameOpen(),
+    // presenter mode (PR, developer mode, while one story holds): pres() the room's key with me (this device presents), here
+    // (the presenter is in the room) and blocked (this headset's hands act on its own menu only) while it holds (null when
+    // off); presSet(on, id) the switch (this device presenting, or id), presWho(id) hands it to someone in the room (both
+    // false without developer mode or one story); presBlocked(); presOpen() the headset's page of who presents; sameSet(key,
+    // { pres }) switches it with one story
+    pres: () => { const P = presNow(); return P ? Object.assign({}, P.v, { me: P.id === C.id, here: !!member(P.id), blocked: presBlocked() }) : null; },
+    presSet: (on, id) => presSet(on, id), presWho: id => presWho(id), presBlocked: () => presBlocked(), presOpen: () => { sameOpen(); if (PNL.page === 'same' && presNow()) PNL.page = 'pres'; },
     // everyone's settings back to the defaults (v328, developer mode, in a room): resetAsk() as the Debug tab's and the
     // dialog's button (the first press arms it: 'armed'; false without developer mode or a room), resetAll() at once,
     // freshSet(on) Defaults on joining, fresh() the room's switch (or null), defaults() this device back to the defaults
