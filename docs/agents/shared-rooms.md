@@ -2,105 +2,105 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 110: Shared rooms (`shared.js`, `relay/`) (8.3 KB)
-- 172: The All stories circle and Back to the lobby (53.3 KB)
+- 172: The All stories circle and Back to the lobby (57.9 KB)
   - 197: The room's arc (4.0 KB)
   - 236: Walking into it, picking and the switch (4.5 KB)
   - 280: Back to the lobby, pages and Add (1.7 KB)
   - 298: Everyone into one story (developer mode) (7.1 KB)
-  - 365: Presenter mode (developer mode) (7.2 KB)
-  - 432: Stories switched off at the circles (developer mode) (7.4 KB)
-  - 499: Everyone's settings back to the defaults (developer mode) (9.1 KB)
-  - 582: The join and leave sounds (developer mode) (2.2 KB)
-  - 606: Record every device (developer mode) (4.1 KB)
-  - 644: A pick waits for the presser's copy (3.2 KB)
-- 675: Joining a room: the client, peer to peer, rooms on this network (22.9 KB)
-  - 689: Peer to peer (4.6 KB)
-  - 736: A room on this device (1.8 KB)
-  - 756: Room names (2.4 KB)
-  - 783: Rooms on this network (7.4 KB)
-  - 854: Bench rooms (v293, `tools/bench/SPEC.md` 32) (3.5 KB)
-  - 891: A fresh shared space (1.4 KB)
-  - 911: Re-align (0.6 KB)
-- 922: The room setup guide and Touch the spot (21.9 KB)
-  - 966: The startup flow (2.3 KB)
-  - 992: The check by eye (4.5 KB)
-  - 1037: Asking a headset from the laptop (5.4 KB)
-  - 1091: A check on its own (1.3 KB)
-  - 1106: Touch the spot (1.8 KB)
-  - 1125: Presence carries `lu` (2.2 KB)
-- 1149: Walking into circles, rings, cards and icons (14.8 KB)
-  - 1180: Circles asked first (5.7 KB)
-  - 1234: A station in a headset: ring and card (3.0 KB)
-  - 1266: In a circle, icons only (1.4 KB)
-  - 1283: Follow a person (pages only) (1.5 KB)
-- 1301: Cameras for people outside the headsets (25.6 KB)
-  - 1372: The desktop preview camera (18.1 KB)
-    - 1394: The pretend session and its place in the room (4.2 KB)
-    - 1436: Placing and fine-tuning on a computer (2.6 KB)
-    - 1462: Keys and the mouse (5.2 KB)
-    - 1512: From a headset, stopping, tests (4.0 KB)
-- 1550: The output page (MIDI and OSC) (9.1 KB)
-  - 1588: The page, its sends and its limits (5.4 KB)
-- 1639: Arranging stations and station icons (5.9 KB)
-  - 1651: Station icons and halos (0.7 KB)
-  - 1660: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1701: Pages that are not stories, in a room (6.9 KB)
-  - 1715: The studio in a room (5.5 KB)
-- 1770: Moving a station by hand, and the two locks (3.1 KB)
-  - 1789: Two locks (1.4 KB)
-- 1811: The headset's menu (34.4 KB)
-  - 1819: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
-  - 1897: The menu: Story tab (1.2 KB)
-  - 1911: The menu: Settings tab (4.2 KB)
-  - 1950: The menu: Circles tab and the keypad (2.7 KB)
-  - 1977: The menu: Debug tab (6.6 KB)
-  - 2036: The menu: pages a story adds (3.0 KB)
-  - 2065: Limited and full menus (8.1 KB)
-- 2144: Drawing people, and the room's running costs (18.1 KB)
-  - 2162: A room's running costs cut (v222) (7.9 KB)
-  - 2237: The headset tick and its profile (v252) (1.5 KB)
-  - 2254: The menu's hover (0.8 KB)
-  - 2264: People's names (1.3 KB)
-  - 2277: Other people in a headset (5.0 KB)
-- 2328: People's bodies (13.0 KB)
-  - 2422: A story's own figures (3.2 KB)
-- 2454: At a station: the scene, the panel and the first question (6.0 KB)
-  - 2499: No Stories screen in a shared room (1.2 KB)
-  - 2515: The question the menu asks in VR (0.3 KB)
-- 2521: The room's floor, the shared space and calibration (34.7 KB)
-  - 2548: Floor spots (4.1 KB)
-  - 2592: The shared space (3.3 KB)
-  - 2627: Standby with the shared space in use (2.0 KB)
-  - 2647: Off and on again (2.6 KB)
-  - 2675: The browser's store of saved anchors can be full (0.9 KB)
-  - 2690: Calibrating (1.5 KB)
-  - 2708: Areas: more tape crosses in one room (7.2 KB)
-  - 2776: Places: a calibration kept per room (10.6 KB)
-- 2880: The explore view and others' moves (4.1 KB)
-  - 2891: Others' moves, smooth (3.1 KB)
-- 2924: The relay (28.9 KB)
-  - 2962: Updating a room (12.5 KB)
-  - 3081: The relay's password (2.8 KB)
-  - 3111: The studio's scenes on the relay (4.7 KB)
-  - 3158: The studio's scenes in R2 (5.1 KB)
-- 3209: How a story hooks into the room (14.9 KB)
-  - 3231: The hooks every story keeps (6.3 KB)
-  - 3300: The pointer, grab, begin and update lines (2.3 KB)
-  - 3332: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3381: What stories share (17.1 KB)
-  - 3386: What each story shares (12.6 KB)
-  - 3416: The cell story's shared networks (1.7 KB)
-  - 3434: Rules that matter most (1.5 KB)
-  - 3460: Testing and what is not confirmed on headsets (1.3 KB)
-- 3475: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3512: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3528: The wire and who hears whom (3.3 KB)
-  - 3562: Sending, hearing and voices (4.0 KB)
-  - 3603: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3659: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3667: The bridge and the relay (v126) (3.6 KB)
-  - 3702: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3776: From CLAUDE.md (2.0 KB)
+  - 365: Presenter mode (developer mode) (10.7 KB)
+  - 462: Stories switched off at the circles (developer mode) (8.5 KB)
+  - 537: Everyone's settings back to the defaults (developer mode) (9.1 KB)
+  - 620: The join and leave sounds (developer mode) (2.2 KB)
+  - 644: Record every device (developer mode) (4.1 KB)
+  - 682: A pick waits for the presser's copy (3.2 KB)
+- 713: Joining a room: the client, peer to peer, rooms on this network (22.9 KB)
+  - 727: Peer to peer (4.6 KB)
+  - 774: A room on this device (1.8 KB)
+  - 794: Room names (2.4 KB)
+  - 821: Rooms on this network (7.4 KB)
+  - 892: Bench rooms (v293, `tools/bench/SPEC.md` 32) (3.5 KB)
+  - 929: A fresh shared space (1.4 KB)
+  - 949: Re-align (0.6 KB)
+- 960: The room setup guide and Touch the spot (21.9 KB)
+  - 1004: The startup flow (2.3 KB)
+  - 1030: The check by eye (4.5 KB)
+  - 1075: Asking a headset from the laptop (5.4 KB)
+  - 1129: A check on its own (1.3 KB)
+  - 1144: Touch the spot (1.8 KB)
+  - 1163: Presence carries `lu` (2.2 KB)
+- 1187: Walking into circles, rings, cards and icons (14.8 KB)
+  - 1218: Circles asked first (5.7 KB)
+  - 1272: A station in a headset: ring and card (3.0 KB)
+  - 1304: In a circle, icons only (1.4 KB)
+  - 1321: Follow a person (pages only) (1.5 KB)
+- 1339: Cameras for people outside the headsets (25.6 KB)
+  - 1410: The desktop preview camera (18.1 KB)
+    - 1432: The pretend session and its place in the room (4.2 KB)
+    - 1474: Placing and fine-tuning on a computer (2.6 KB)
+    - 1500: Keys and the mouse (5.2 KB)
+    - 1550: From a headset, stopping, tests (4.0 KB)
+- 1588: The output page (MIDI and OSC) (9.1 KB)
+  - 1626: The page, its sends and its limits (5.4 KB)
+- 1677: Arranging stations and station icons (5.9 KB)
+  - 1689: Station icons and halos (0.7 KB)
+  - 1698: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
+- 1739: Pages that are not stories, in a room (6.9 KB)
+  - 1753: The studio in a room (5.5 KB)
+- 1808: Moving a station by hand, and the two locks (3.1 KB)
+  - 1827: Two locks (1.4 KB)
+- 1849: The headset's menu (34.4 KB)
+  - 1857: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
+  - 1935: The menu: Story tab (1.2 KB)
+  - 1949: The menu: Settings tab (4.2 KB)
+  - 1988: The menu: Circles tab and the keypad (2.7 KB)
+  - 2015: The menu: Debug tab (6.6 KB)
+  - 2074: The menu: pages a story adds (3.0 KB)
+  - 2103: Limited and full menus (8.1 KB)
+- 2182: Drawing people, and the room's running costs (18.1 KB)
+  - 2200: A room's running costs cut (v222) (7.9 KB)
+  - 2275: The headset tick and its profile (v252) (1.5 KB)
+  - 2292: The menu's hover (0.8 KB)
+  - 2302: People's names (1.3 KB)
+  - 2315: Other people in a headset (5.0 KB)
+- 2366: People's bodies (13.0 KB)
+  - 2460: A story's own figures (3.2 KB)
+- 2492: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2537: No Stories screen in a shared room (1.2 KB)
+  - 2553: The question the menu asks in VR (0.3 KB)
+- 2559: The room's floor, the shared space and calibration (34.7 KB)
+  - 2586: Floor spots (4.1 KB)
+  - 2630: The shared space (3.3 KB)
+  - 2665: Standby with the shared space in use (2.0 KB)
+  - 2685: Off and on again (2.6 KB)
+  - 2713: The browser's store of saved anchors can be full (0.9 KB)
+  - 2728: Calibrating (1.5 KB)
+  - 2746: Areas: more tape crosses in one room (7.2 KB)
+  - 2814: Places: a calibration kept per room (10.6 KB)
+- 2918: The explore view and others' moves (4.1 KB)
+  - 2929: Others' moves, smooth (3.1 KB)
+- 2962: The relay (28.9 KB)
+  - 3000: Updating a room (12.5 KB)
+  - 3119: The relay's password (2.8 KB)
+  - 3149: The studio's scenes on the relay (4.7 KB)
+  - 3196: The studio's scenes in R2 (5.1 KB)
+- 3247: How a story hooks into the room (14.9 KB)
+  - 3269: The hooks every story keeps (6.3 KB)
+  - 3338: The pointer, grab, begin and update lines (2.3 KB)
+  - 3370: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3419: What stories share (17.1 KB)
+  - 3424: What each story shares (12.6 KB)
+  - 3454: The cell story's shared networks (1.7 KB)
+  - 3472: Rules that matter most (1.5 KB)
+  - 3498: Testing and what is not confirmed on headsets (1.3 KB)
+- 3513: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3550: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3566: The wire and who hears whom (3.3 KB)
+  - 3600: Sending, hearing and voices (4.0 KB)
+  - 3641: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3697: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3705: The bridge and the relay (v126) (3.6 KB)
+  - 3740: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3814: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -378,24 +378,38 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
   - The controls: on the headset's one-story page (Debug tab, *Everyone into one story*, developer mode) under Release a
     row *Presenter mode: on / off* (`same:pres`) and, while on, *Presenter: <name>* (`same:presenter`, *(away)* while
     that device is not in the room), which opens *Who presents* (`presPage`, `PNL.page` `pres`, Back to the one-story
-    page): a line on what it does, everyone in the room but cameras and the output page two to a row (`pres:<id>`, the
-    presenter lit, *(you)* and *(page)* marked) and Back (`pres:back`). The page's Shared dialog has a row of its own under
+    page): a line on what it does, an amber line while the presenter has left, is not heard from or is a page (no headset
+    points then), everyone in the room but cameras and the output page two to a row, headsets first (`pres:<id>`, the
+    presenter lit, *(you)*, *(page)* for a laptop or a phone outside AR, *(elsewhere)* for a headset not in the real room
+    marked: `presPeople`, `presLabel`) and Back (`pres:back`). The *Presenter:* button says *(away)*, *(not heard)* or
+    *(page)* likewise. The page's Shared dialog has a row of its own under
     the one-story row (`.sh-pres`, shown only in developer mode): *Presenter mode: on / off* (`data-sh="pres"`), a picker
-    of who presents (`#shPres`, shown while on, the presenter marked *: presenting*, an away presenter listed as *:
-    presenting, has left*) and a line saying who presents. Before one story is on, the switch only says whether
+    of who presents (`#shPres`, shown while on, headsets first, labelled as on the headset's page, the presenter marked *:
+    presenting* or *: presenting, not heard from*, an away presenter listed as *: presenting, has left*) and a line saying
+    who presents: a page presenting says that no headset points in the scene until it is handed to a headset; one not
+    heard from says so (a reload or a dropped connection). Before one story is on, the switch only says whether
     *Everyone into this story* switches it on with it (`HERD.pres`, this device's, not the room's), presenting from this
     device; while one story holds, it switches at once. The dialog's people list marks the presenter.
   - Who presents: by default the device that switched it on (a page too: then nobody in a headset points until it is
-    handed on). Handed to anyone in the room (headset, phone or page) from either list. The presenter leaving or
-    reloading keeps presenter mode on and gives nobody else their hands: both lists say it has left, and the host picks
-    another, or the presenter's own page takes its place back after its reload (`presBack`: `sessionStorage`
-    `collabPresMine` keeps the room and the id it presented as, since `C.id` is made per page load; once for each write
-    of the key, only while that old id is not in the room). Late joiners, reloads and a room refilled after a relay
-    restart read the key as any of the room's.
-  - On every headset in a session that is not the presenter (`presBlocked()`: not a camera, not a page): `ray()` takes
+    handed on; the headsets are told *The host is presenting*, `presOnPage`). Handed to anyone in the room (headset, phone
+    or page) from either list. The presenter leaving or reloading keeps presenter mode on and gives nobody else their
+    hands: both lists say it has left, and the host picks another, or the presenter's own page takes its place back after
+    its reload (`presBack`: `sessionStorage` `collabPresMine` keeps the room and the id it presented as, since `C.id` is
+    made per page load; once for each write of the key, while that old id is not in the room, or is still listed but not
+    heard from: `presQuiet`, its presence lapsed (3 s for a headset, 8 s for a page) and 4 s more, `PRS.q`. A reload
+    closes its socket and leaves at once; a dropped device the relay keeps listed until its socket times out, up to 40 s,
+    and a page whose sends stopped while its browser still answers the relay's pings for good: never while the old id is
+    heard, so two pages never both take it). While the presenter is listed but silent, the dialog and the headset's pages
+    say *not heard from* (log `presenter: quiet`). Late joiners, reloads and a room refilled after a relay restart read the
+    key as any of the room's.
+  - On every headset in a session that is not the presenter (`presBlocked()`: not a camera, not a page; from the two keys
+    alone, `same` and `pres`, so a headset that joins or reloads is held as soon as it reads them, before its stations are
+    shown; nothing allocated, as the ray, the rays drawn and the sticks ask it every frame; a phone in AR counts as a
+    headset, as for Everyone into one story, and a phone's page outside AR as a page): `ray()` takes
     everything but its own menu and questions (`PRS_OWN`: the menu `panel`, `ask`, `eye`, `wel`, `perf`, calibration's
     `mark`, `check`, `area`, `pcam`) as the shell's at the controller (`presRay`: no ray drawn, nothing pressed, as a
-    spaceship's controller; a short 0.6 m ray to nothing while its menu is open, so the menu can be found), so the
+    spaceship's controller; a short 0.6 m ray to nothing while its menu is open, so the menu can be found; one answer kept
+    per controller and filled again each frame, `presRay`, `presMirror`), so the
     story's panels and scene, the Stories cards (`home.js` asks `HOST.collab.ray` first), the circles and the arc and the
     studio's items get no ray and no press; the Story tab's copies of the story's panels take the ray as kind `mirror`
     and press nothing; `press()` refuses with the notice *The presenter is pointing* (*Only the presenter can press
@@ -403,20 +417,29 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
     phone's tap on a story panel do nothing; the grip is locked (`HOST.room.gripLocked()`, so `HOST.anchor.locked` and
     every story's and the studio's grip carry nothing, its own panel neither; `gripHint` says why); no circle is carried
     (`grabStation`; one carried as it begins is put down where it is); the limited menu's Play and Start again are greyed,
-    Recenter refused; its sticks turn no view for the room (`viewSync` puts the room's view back); no spaceship launches
-    (one flying lands). Walking and turning with the sticks are the shell's and stay. The staff hold (both sticks 2 s) still
+    Recenter refused; its sticks turn no story's view (`HOST.room.sticksLocked()`, asked by the engine's `xrPoint` before
+    an explore view's spin and zoom and by the dive's own stick, as while the sticks move you; `viewSync` puts the room's
+    view back all the same); its story's state goes out to nobody, and a copy changed by any other way is put back to the
+    room's at most once a second (`statePoll`, log `presenter: put back`; never again for nothing while it reads as just
+    after the last put back of the same value; `stateApply` keeps none of its own fields); no spaceship launches (the
+    stick's click refused with the notice, the menu's *Spaceship: launch* greyed, saying why; one flying lands). Walking
+    and turning with the sticks are the shell's and stay. The staff hold (both sticks 2 s) still
     gives the full menu: its hands stay held, but its Debug tab (developer mode) can take presenting, hand it on, switch it
     off or Release.
   - Notices (`presStep`, from `sameStep`): once as it reaches a headset, *The presenter is pointing* (*Your menu still
-    works.*) or, to the presenter, *You are presenting* (*Only your ray and presses act in the scene now.*); as it ends,
-    *Presenter mode is off*. Log lines: `presenter` (each write), `presenter: here` (as it reaches or leaves a device),
-    `presenter: refused`, `presenter: back`.
+    works.*), or *The host is presenting* (*Hands are off in the scene while the host presents from a page. Your menu still
+    works.*) while a page presents, again as it turns from one to the other; to the presenter, *You are presenting* (*Only
+    your ray and presses act in the scene now.*); as it ends, *Presenter mode is off*. A refused press says the same title
+    (`presTitle`). Log lines: `presenter` (each write), `presenter: here` (as it reaches or leaves a device, `as`: `me`,
+    `other`, `host` or `off`), `presenter: refused`, `presenter: back`, `presenter: quiet`, `presenter: put back`.
   - Rays: every device draws nobody's ray or dot but the presenter's (`drawPeople`, its count `HOST.collab.peopleDrawn()
-    .presHid`; a page's map `drawMap`); heads, hands and bodies as ever, and every headset still sends its hands, so the
+    .presHid`; a page's map `drawMap`; both from the keys alone, `presId`); heads, hands and bodies as ever, and every headset still sends its hands, so the
     presenter is free to hand it on at once. Pages and cameras keep every control.
   - Hooks: `HOST.collab.pres()` (the key with `me`, `here`, `blocked`, or null), `presSet(on, id)`, `presWho(id)`,
-    `presBlocked()`, `presOpen()`, `sameSet(key, { pres })`. No story changes: everything goes through the shell's
-    `HOST.collab.ray`, `press` and `HOST.room.gripLocked`, which every story, the studio and `home.js` already ask.
+    `presBlocked()`, `presOpen()`, `sameSet(key, { pres })`, `HOST.room.sticksLocked()`. Nearly everything goes through the
+    shell's `HOST.collab.ray`, `press` and `HOST.room.gripLocked`, which every story, the studio and `home.js` already ask;
+    the one engine change is `sticksLocked` in `xrPoint` (`tools/engine/e5_xr.js`, so `engine.js`) and the dive's
+    `diveSticks` (`packages/dive/src/engine/e2_scene.js`), both asking it only where the shell has it.
   - Tests: `tools/collab.mjs --presenter` (`presRound`, also in the main run, about 20 s): a page without developer mode
     has no row and is refused; from the page's dialog (developer mode) the switch and Everyone into this story at once, the
     key naming the page, two pretend headsets aligned, pulled in, held and told; the page reloads and takes its place back;
@@ -424,10 +447,17 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
     its press on the story's panel changes nothing (with the notice), its grip carries nothing, its limited menu greys Play
     and Start again, opens with its ray on it (a short one off it) and a press there works; the presenter's press works for
     everyone, its grip carries, and it sees the other's presence without its ray; handed to the second headset from the
-    first one's Debug page, they swap; Release from the dialog ends it and gives everyone's hands back (`--shots`:
-    `pres-1-page.png`, `pres-2-people.png`, `pres-3-dialog.png`). Not in the round: a relay restart (the key is refilled as
-    every key is), the studio, `home.js`'s cards (the same `ray()`), phones in AR (treated as headsets). How it feels with
-    real headsets, the notices and pinch with tracked hands are untested on a device.
+    first one's Debug page, they swap; a third headset joining while it holds is held as soon as it reads the keys, told
+    and pulled in, its menu's Spaceship button greyed and its explore stick spin locked (the presenter's neither); the
+    presenter's page closed: it stays on, the headsets held, the dialog and the one-story page say it has left; handed to
+    the page, the headsets told the host presents; the presenting page stalls (it sends nothing, the relay keeps it
+    listed) and a new page with its `sessionStorage` takes its place back while the old one is still listed; Release from
+    that page ends it and gives everyone's hands back (about 60 s; `--shots`: `pres-1-page.png`, `pres-2-people.png`,
+    `pres-3-dialog.png`). Not in the round: a relay restart (the key is refilled as every key is), the studio, phones in
+    AR (treated as headsets), the stick's spaceship click (the same `presBlocked`), a story's state put back (no story
+    changes its state by itself under the round's hands). `home.js`'s cards are not on show while one story holds (Back
+    to all stories is refused), and `ray()` never asks `home.js` for a held headset. How it feels with real headsets, the
+    notices and pinch with tracked hands are untested on a device.
 
 ### Stories switched off at the circles (developer mode)
 
@@ -442,17 +472,23 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
   it), only from a device in developer mode (`devOn()`), never refused by either lock (`soffSet(key, off)` for one story,
   `soffSet([keys])` for the whole list, Show all `soffSet([])`, in `shared.js`). Read with every field checked (`soffKey()`:
   an object with an array `off`, a string `by` and a number `at`, else no key; each entry a lower-case key of at most 48
-  characters, at most 200); a key this device does not know (a newer device's story) is kept as written in its next write
+  characters, at most 200, any other entry dropped); a key this device does not know (a newer device's story) is kept as written in its next write
   and leaves no card out. Late joiners, reloads and a room refilled after a relay restart read it as any of the room's keys.
-  - What it does (`soffStep`, from the pump, also outside a room): every Stories screen of a device in that room leaves the
-    switched-off stories' cards out, the headset's arc of cards at any All stories circle or the arc (the shell's,
-    `home.js`, and a story's own fallback, both from `HOST.menu.cards()`) and the page's Stories screen in the room
-    (`HOST.cards`, `pageCards`): `index.html`'s `HOST.menu.cards()` asks `HOST.collab.cardsOff()` (the Set this device
-    leaves out now, `null` outside such a room) and filters the main set, the Experiments set and the studio's two link
-    cards (Studio, Tracker guide: both open the studio in a room); the Experiments card shows while its set has a card left.
-    As the key changes, as the device joins a room with it and as it leaves (the room's code gone), `HOST.listRev` counts up
-    (the arcs of cards built again where they show: the stations' icons are not redone for it) and `HOST.cards()` runs; the
-    log line `stories off: here` (the list, how many, who wrote it). Leaving the room shows every card again.
+  - What it does (`soffStep`, from the pump, also outside a room): the Stories screens of the room's circles leave the
+    switched-off stories' cards out: a headset's in that room (in a session, not a camera) everywhere, its arc of cards at
+    any All stories circle or the arc (the shell's, `home.js`, and a story's own fallback, both from `HOST.menu.cards()`),
+    and a page's only while it is at or follows an All stories circle (`soffAt`: the live station its own or the one it
+    follows is of that kind; a page that unfollows, or is at a story's own circle, or outside any circle, shows every card,
+    its own pick being its own) (`HOST.cards`, `pageCards`): `index.html`'s `HOST.menu.cards()` asks
+    `HOST.collab.cardsOff()` (the Set this device leaves out now, `null` elsewhere) and filters the main set, the
+    Experiments set and the studio's two link cards (Studio, Tracker guide: both open the studio in a room, listed while
+    the Stories screen shows them, `HOST.meta`, as `index.html`'s own list); the page's developer mode's hidden cards
+    (`HOST.cards`, not on the tick list) are filtered by the same Set; the Experiments card shows while its set has a card
+    left. As the key changes, as the device joins a room with it and as it leaves (the room's code gone), and as a page
+    comes to an All stories circle or leaves it, `HOST.listRev` counts up (the arcs of cards built again where they show:
+    the stations' icons are not redone for it) and `HOST.cards()` runs; the log line `stories off: here` (the list, how
+    many, who wrote it). Leaving the room shows every card again. Before the room's welcome no pick is a circle's (the
+    stations and `storiesoff` come in the same welcome), so no card shows that should not.
   - Every story off: no card at all (`HOST.menu.none()`); the Stories screen's title says *No stories here*, the page's
     Stories screen shows the line *The host has switched every story off in this room for now.* in place of its cards, and
     the headset's shell Stories screen (`home.js`'s `drawHead`) the same line in place of the hint, until one is back.
@@ -476,24 +512,26 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
     under the presenter row *Stories at the circles* (`same:off`, lit while some are off, its note beside it) opens it
     (`soffOpen`, `soffPage`, `PNL.page` `off`): a line on what it does, *Show all* (`off:all`) with a note beside it, the
     main stories or the Experiments set (one at a time, so the page stays short, about 1,100 px: `SOFF.pg`), their cards
-    two to a row (`off:key:<key>`, lit while shown, *(off)* and faint while switched off; a press switches it for the whole
-    room), the other set (`off:set:exp`, `off:set:main`) and Back to the one-story page (`off:back`). Log lines: `stories
+    two to a row (`off:key:<key>`, lit while shown, *Off:* before the title and faint while switched off, so a long title
+    cut at the button's edge still says it; a press switches it for the whole room), the other set (`off:set:exp`, `off:set:main`) and Back to the one-story page (`off:back`). Log lines: `stories
     off` (each write: the list, how many, how many before), `stories off page`.
   - Hooks: `HOST.collab.storiesOff()` (the room's key, or null), `storiesOffSet(key, off)` or `storiesOffSet([keys])` (false
     without developer mode or a room), `storiesOffAll()`, `storiesOffList()`, `storiesOffOpen()` (the headset's page, in a
     menu already open: opening the menu shows a tab's first page), `cardsOff()`.
-  - Tests: `tools/collab.mjs --arcoff` (`arcoffRound`, also in the main run, about 20 s): a page in developer mode starts a
+  - Tests: `tools/collab.mjs --arcoff` (`arcoffRound`, also in the main run, about 30 s): a page in developer mode starts a
     room (its arc), a second page and a pretend headset aligned at the arc show its cards; a page without developer mode
-    has no row and is refused; the arc plays a story for everyone; two stories unticked in the first page's dialog (one of
+    has no row and is refused; keys of a bad shape (a string, a bare array, `off` not an array, `by` not a string, no `at`,
+    entries in capitals, numbers, paths, empty or null) switch nothing off; the arc plays a story for everyone; two stories unticked in the first page's dialog (one of
     each set, the one playing among them): the key written at once, every device leaving them out, the story still playing
     on the headset and both pages; back to the cards, the second page's Stories screen and the headset's arc (both sets)
     miss them; the headset's stale card and a page's pick are refused (the notice); the second page reloads and still misses
     them; the headset's Debug page (developer mode, from the one-story page, both pages within 1,920 px) lists every card,
-    the two unlit, and switches one back on; every story off, the page's line and the headset's title; a page that leaves
-    the room shows every card; Show all on the headset's page brings them back (`--shots`: `arcoff-1-dialog.png`,
+    the two unlit, and switches one back on; every story off, the page's line and the headset's title; a page that
+    unfollows the circle shows every card and follows it again to none; a page that leaves the room shows every card; Show all on the headset's page brings them back (`--shots`: `arcoff-1-dialog.png`,
     `arcoff-2-page.png`, `arcoff-3-headset-page.png`, `arcoff-4-none.png`). Not in the round: a relay restart (the key is
     refilled as every key is), several All stories circles at once (one filter for every Stories screen of the device), the
-    studio's cards switched off alone. How the headset's page and the empty arc look and read in a real headset is untested
+    studio's cards switched off alone, two hosts ticking at once (the last write stands), presenter mode with the Debug
+    page, a real ray's press on a card. How the headset's page and the empty arc look and read in a real headset is untested
     on a device.
 
 ### Everyone's settings back to the defaults (developer mode)

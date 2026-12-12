@@ -111,14 +111,16 @@ function updateSets(S, t, dt, story) {
 // explore in a headset: the right stick's up and down moves the target at up to 0.5 decades a second (up: in), held
 // while the stick is off its rest (the room's h: 1), never while the sticks move you (xrWalking), a spaceship flies
 // with that hand, or the controller holds or presses something, nor while either controller carries the scene or the
-// panel (v270: the sticks steer that, carry); never A or X (src/SPEC.md, section 8)
+// panel (v270: the sticks steer that, carry), nor on a headset held by a shared room's presenter mode (the shell's
+// HOST.room.sticksLocked, plan row PR); never A or X (src/SPEC.md, section 8)
 const DSTK = { on: false, xr: false };
 function diveSticks(dt) {
   let on = false;
   const held = XR.ctrls.some(stkCarry);
   for (const c of XR.ctrls) {
     const gp = c.src && c.src.gamepad;
-    if (held || !gp || c.src.handedness !== 'right' || gp.axes.length < 4 || c.press || c.grab || xrWalking() || (HOST.ships && HOST.ships.claims(c.src))) continue;
+    if (held || !gp || c.src.handedness !== 'right' || gp.axes.length < 4 || c.press || c.grab || xrWalking() || (HOST.ships && HOST.ships.claims(c.src)) ||
+      (HOST.room && HOST.room.sticksLocked && HOST.room.sticksLocked())) continue;
     const ay = gp.axes[3];
     if (Math.abs(ay) > 0.2) { on = true; diveTarget(X.ze + 0.5 * dt * Math.sign(ay) * Math.min(1, (Math.abs(ay) - 0.2) / 0.7), 2); }
   }

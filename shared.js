@@ -3086,21 +3086,53 @@
   // ray() takes the rest as the shell's at the controller (no ray drawn, nothing pressed, as a spaceship's controller; a
   // short ray to nothing while its menu is open; calibrating as ever), press() refuses it with a notice (presSay), the grip
   // is locked (gripLocked), circles and the arc are not carried (grabStation), the limited menu's Play and Start again, the
-  // Story tab's copies of the story's panels and Recenter are refused, its sticks turn no view for the room (viewSync puts
-  // the room's back) and no spaceship flies. Every device draws no ray of anyone but the presenter (drawPeople, drawMap);
-  // heads, hands and bodies as ever. Pages and cameras are as ever: the host's laptop keeps every control
-  const PRS = { seen: '', said: 0, back: '', mine: null }, PRS_OWN = new Set(['panel', 'ask', 'eye', 'wel', 'perf', 'mark', 'check', 'area', 'pcam']);
+  // Story tab's copies of the story's panels and Recenter are refused, its sticks turn no story's view (HOST.room.sticksLocked:
+  // the engine's explore spin and zoom, the dive's depth; viewSync puts the room's view back all the same), its story's state
+  // goes out to nobody and is put back to the room's (statePoll), and no spaceship flies (the stick's and the menu's). It
+  // holds from the two keys alone (presBlocked: a headset that joins or reloads is held as soon as it reads them). Every
+  // device draws no ray of anyone but the presenter (drawPeople, drawMap);
+  // heads, hands and bodies as ever. Pages and cameras are as ever: the host's laptop keeps every control. A phone in AR
+  // counts as a headset (its taps on the scene refused), as for Everyone into one story; a phone's page outside AR is a page
+  const PRS = { hs: false, st: '', said: 0, back: '', mine: null, q: { id: '', t: 0 }, pg: { id: '', on: false }, put: 0, putR: '', putL: '', qq: false, rays: [], mir: [] }, PRS_OWN = new Set(['panel', 'ask', 'eye', 'wel', 'perf', 'mark', 'check', 'area', 'pcam']);
+  const PRS_MIRROR = { kind: 'mirror' };
   try { PRS.mine = JSON.parse(sessionStorage.getItem('collabPresMine') || 'null'); } catch (e) { /* storage blocked */ }
   function presKey() { const v = val('pres'); return v && typeof v === 'object' && v.on === true && typeof v.id === 'string' && !!v.id && typeof v.by === 'string' && Number.isFinite(v.at) ? v : null; }
   // presenter mode holding now ({ v: the key, id: the presenter's id }; only while Everyone into one story holds), or null
   function presNow() { const v = sameNow() ? presKey() : null; return v ? { v, id: v.id } : null; }
-  // this headset (in its session, not a camera) is not the presenter while it holds: its hands act on its own menu only
-  function presBlocked() { if (!HOST.session || CAM.on || !C.code) return false; const P = presNow(); return !!P && P.id !== C.id; }
+  // this headset (in its session, not a camera) is not the presenter while it holds: its hands act on its own menu only.
+  // From the two keys alone (no circle needed: a headset that joins or reloads is held as soon as the room's keys are read,
+  // before its stations are shown), and nothing allocated: the ray and the sticks ask it every frame
+  function presBlocked() {
+    if (!HOST.session || CAM.on || !C.code) return false;
+    const v = presKey();
+    return !!v && v.id !== C.id && !!sameKey();
+  }
+  // the presenter's id while it holds, from the keys alone as presBlocked (the rays drawn: drawPeople every frame), or null
+  const presId = () => { const v = C.code && sameKey() ? presKey() : null; return v ? v.id : null; };
   const presVal = (on, id) => ({ on, id, nm: String(id === C.id ? C.name : (member(id) || {}).name || '').slice(0, 32), by: C.id, at: Math.round(now()) });
   // the presenter's name for the menu and the dialog ('you' on its own device; while away, the name written with the key)
   const presName = v => (v.id === C.id ? 'you' : (member(v.id) || {}).name || (typeof v.nm === 'string' && v.nm.slice(0, 32)) || 'someone');
-  // who may present: everyone in the room but cameras and the output page, in the members' order
-  const presPeople = () => C.members.filter(m => m && m.id && m.kind !== 'cam' && !m.out && !(C.pres.get(m.id) || {}).cam);
+  // the presenter is a page (a laptop, a phone outside AR): no headset points in the scene then. While it is away, as it
+  // was last seen (PRS.pg: { id, on })
+  function presOnPage(v) {
+    if (!v) return false;
+    if (v.id === C.id) return !HOST.session || CAM.on;
+    const m = member(v.id);
+    if (m && (PRS.pg.id !== v.id || PRS.pg.on !== (m.kind !== 'ar' && m.kind !== 'vr'))) PRS.pg = { id: v.id, on: m.kind !== 'ar' && m.kind !== 'vr' };
+    return PRS.pg.id === v.id && PRS.pg.on;
+  }
+  // the presenter still listed in the room but not heard from for 4 s more after its presence lapsed (C.pres: 3 s for a
+  // headset, 8 s for a page): a device dropped or reloading, which the relay keeps listed until its socket times out (up
+  // to 40 s). PRS.q ({ id, t }): since when, kept by presStep
+  const presQuiet = v => !!v && v.id !== C.id && PRS.q.id === v.id && !!member(v.id) && performance.now() - PRS.q.t > 4000;
+  // who may present: everyone in the room but cameras and the output page, headsets first (in the members' order)
+  const presPeople = () => {
+    const L = C.members.filter(m => m && m.id && m.kind !== 'cam' && !m.out && !(C.pres.get(m.id) || {}).cam), hs = m => (m.kind === 'ar' || m.kind === 'vr' ? 0 : 1);
+    return L.filter(m => !hs(m)).concat(L.filter(m => hs(m)));
+  };
+  // a person's label in the lists of who presents: (you), (page) for a laptop or a phone outside AR, (elsewhere) for a
+  // headset not in the real room with the others
+  const presLabel = m => (m.name || 'Someone') + (m.id === C.id ? ' (you)' : m.kind !== 'ar' && m.kind !== 'vr' ? ' (page)' : m.here === false ? ' (elsewhere)' : '');
   // switched on (this device presenting, unless id names another) or off: developer mode, while one story holds
   function presSet(on, id) {
     const was = presKey();
@@ -3123,6 +3155,9 @@
     changed();
     return true;
   }
+  // the notice's title on a headset that is not the presenter: a headset presenting points; a page presenting (a laptop, a
+  // phone outside AR: the default when the host's page switched it on) points at nothing in the scene, so hands are just off
+  const presTitle = () => (PRS.st === 'host' ? 'The host is presenting' : 'The presenter is pointing');
   // a press refused (not the presenter): a notice at most every 6 s, never for a tracked hand's pinch (two of the left
   // hand's open the menu)
   function presSay(i) {
@@ -3133,45 +3168,68 @@
     if (t - PRS.said < 6000) return;
     PRS.said = t;
     log('presenter: refused', { i });
-    notice('The presenter is pointing', 'Only the presenter can press things now. Your menu still works.', 3000);
+    notice(presTitle(), 'Only the presenter can press things now. Your menu still works.', 3000);
   }
   // presenter mode's ray for a headset that is not the presenter, on nothing of its own: the shell's at the controller (none
   // drawn, the dot there, nothing to press, as a spaceship's controller), or, while its menu is open, a short one to nothing
-  // (so the menu can be found)
+  // (so the menu can be found). One answer kept per controller, filled again each frame: it runs every frame of every
+  // headset held, and nothing allocated a frame (the callers read it at once, home.js by its point's identity: never its own)
   function presRay(i, h, o, d) {
     C.hov.set(i, null); h.hk = '';
-    const len = OV.panelG && OV.panelG.visible && OV.root && OV.root.visible ? 0.6 : 0;
-    return { kind: 'shell', point: len ? o.clone().addScaledVector(d, len) : o.clone(), dist: len };
+    const len = OV.panelG && OV.panelG.visible && OV.root && OV.root.visible ? 0.6 : 0, r = PRS.rays[i] || (PRS.rays[i] = { kind: 'shell', point: new THREE.Vector3(), dist: 0 });
+    r.point.copy(o);
+    if (len) r.point.addScaledVector(d, len);
+    r.dist = len;
+    return r;
   }
-  // from sameStep (the pump and every headset frame): a notice once as it reaches a headset or leaves it, what a hand held
-  // let go, the presenter's page remembered for a reload, and a presenter's page back after one
+  // the Story tab's copy of a story panel on a held headset's ray (kind mirror: it takes the ray, presses nothing): its hover
+  // and answer kept per controller, as presRay's
+  function presMirror(i, h, x) {
+    const q = PRS.mir[i] || (PRS.mir[i] = { hv: { target: PRS_MIRROR, at: 0, p: null }, r: { kind: 'shell', point: null, dist: 0 } });
+    q.hv.at = h.at; q.hv.p = x.point; q.r.point = x.point; q.r.dist = x.distance;
+    C.hov.set(i, q.hv); h.hk = '';
+    return q.r;
+  }
+  // from sameStep (the pump and every headset frame): a notice once as it reaches a headset or leaves it (or the presenter
+  // turns from a headset to a page, or back), what a hand held let go, the presenter's page remembered for a reload, a
+  // presenter's page back after one, and since when a presenter still listed has been silent (PRS.q, presQuiet). From the
+  // keys alone, as presBlocked; nothing allocated a frame but as something changes
   function presStep() {
-    const P = C.code ? presNow() : null, hs = !!HOST.session && !CAM.on, st = !P ? '' : P.id === C.id ? 'me' : 'other', sig = (hs ? 'h' : 'p') + st;
-    if (P && st === 'other') presBack(P);
-    if (sig === PRS.seen) return;
-    const was = PRS.seen;
-    PRS.seen = sig;
-    if (st || was.slice(1)) log('presenter: here', { as: st || 'off', was: was.slice(1) || 'off', id: P ? P.id : '', headset: hs });
+    const v = C.code && sameKey() ? presKey() : null, hs = !!HOST.session && !CAM.on;
+    if (v && v.id !== C.id && member(v.id) && !C.pres.has(v.id)) { if (PRS.q.id !== v.id) PRS.q = { id: v.id, t: performance.now() }; }
+    else if (PRS.q.id) PRS.q = { id: '', t: 0 };
+    const qq = presQuiet(v);
+    if (qq !== PRS.qq) { PRS.qq = qq; log('presenter: quiet', { id: v ? v.id : '', quiet: qq }); changed(); }   // (the dialog and the one-story pages say so)
+    const st = !v ? '' : v.id === C.id ? 'me' : presOnPage(v) ? 'host' : 'other';   // (host: a page presents)
+    if (v && st !== 'me') presBack(v);
+    if (hs === PRS.hs && st === PRS.st) return;
+    const was = PRS.st, wasH = !!PRS.hs, held = s => s === 'other' || s === 'host';
+    PRS.hs = hs; PRS.st = st;
+    if (st || was) log('presenter: here', { as: st || 'off', was: was || 'off', id: v ? v.id : '', headset: hs });
     if (st === 'me' && C.code && !(PRS.mine && PRS.mine.code === C.code && PRS.mine.id === C.id)) {
       PRS.mine = { code: C.code, id: C.id };
       try { sessionStorage.setItem('collabPresMine', JSON.stringify(PRS.mine)); } catch (e) { /* storage blocked: not after a reload */ }
     }
     if (!hs) return;   // (a page or a camera: nothing changes)
-    if (st === 'other') {
-      if (MV.src) dropStation(null);   // (a circle carried: put down where it is)
-      if (HOST.ships && HOST.ships.flying && HOST.ships.flying() && HOST.ships.toggle) HOST.ships.toggle('presenter');   // (a spaceship flying: it lands)
-      notice('The presenter is pointing', 'Your menu still works.', 5000);
+    if (held(st)) {
+      if (!wasH || !held(was)) {
+        if (MV.src) dropStation(null);   // (a circle carried: put down where it is)
+        if (HOST.ships && HOST.ships.flying && HOST.ships.flying() && HOST.ships.toggle) HOST.ships.toggle('presenter');   // (a spaceship flying: it lands)
+      }
+      notice(presTitle(), st === 'host' ? 'Hands are off in the scene while the host presents from a page. Your menu still works.' : 'Your menu still works.', 5000);
     } else if (st === 'me') notice('You are presenting', 'Only your ray and presses act in the scene now.', 5000);
-    else if (was === 'hother' || was === 'hme') notice('Presenter mode is off', was === 'hme' ? 'Everyone points as ever again.' : 'Your hands work again.', 3500);
+    else if (wasH && (held(was) || was === 'me')) notice('Presenter mode is off', was === 'me' ? 'Everyone points as ever again.' : 'Your hands work again.', 3500);
   }
   // the presenter's own page back after a reload (a new id): it takes its place again, once for each write of the key, while
-  // the key names the id it presented as (sessionStorage collabPresMine: the room and that id) and that id has left the room
-  function presBack(P) {
+  // the key names the id it presented as (sessionStorage collabPresMine: the room and that id) and that id has left the
+  // room, or is still listed but silent (presQuiet: a reload whose old socket the relay has not dropped yet, which it keeps
+  // up to 40 s; never while that id is heard, so two pages never both take it)
+  function presBack(v) {
     const m = PRS.mine;
-    if (!m || m.id !== P.id || m.code !== C.code || member(P.id) || !member(C.id) || PRS.back === P.id + '|' + P.v.at) return;
-    PRS.back = P.id + '|' + P.v.at;
+    if (!m || m.id !== v.id || m.code !== C.code || !member(C.id) || (member(v.id) && !presQuiet(v)) || PRS.back === v.id + '|' + v.at) return;
+    PRS.back = v.id + '|' + v.at;
     publish([['pres', presVal(true, C.id)]]);
-    log('presenter: back', { was: P.id });
+    log('presenter: back', { was: v.id, listed: !!member(v.id) });
     changed();
   }
 
@@ -3181,8 +3239,9 @@
   // asked: developer mode, the whole list in the page's Shared dialog and a page of the headset's Debug tab, the room's and
   // kept with it; every All stories circle and the arc in that room, headsets and pages alike; a story already playing keeps
   // playing.) The room's key storiesoff ({ off: [story keys], by, at }): the stories (the studio too) whose cards no Stories
-  // screen in this room shows (index.html's HOST.menu.cards() asks cardsOff(): the headset's arc of cards and the page's
-  // Stories screen alike, built again as it changes, soffStep), and whose pick at an All stories circle is refused with a
+  // screen at this room's All stories circles shows (index.html's HOST.menu.cards() asks cardsOff(): a headset's arc of cards
+  // and the Stories screen of a page at or following such a circle alike, soffAt; built again as it changes, soffStep), and
+  // whose pick at an All stories circle is refused with a
   // notice (allPick, allPickAt: a stale card, two writes crossing). Written whole, at once, only from a device in developer
   // mode and never refused by either lock (soffSet); read with every field checked, a key this device does not know kept as
   // written and ignored. Everyone into one story's list, Add and the dialog's Add a station keep every story (the host's
@@ -3201,7 +3260,8 @@
   function soffList() {
     const L = HOST.list.map(m => ({ key: m.key, title: m.title, set: 'main' }));
     for (const m of HOST.packages ? HOST.packages.experiments() : []) if (!L.some(x => x.key === m.key)) L.push({ key: m.key, title: m.title, set: 'exp' });
-    if (pickable(STUDIO)) L.push({ key: STUDIO, title: 'Studio, Tracker guide', set: 'exp' });   // (both its cards open it here)
+    // (both its cards open it here; listed whenever the Stories screen shows them, as index.html's HOST.menu does: HOST.meta)
+    if (HOST.meta && HOST.meta(STUDIO)) L.push({ key: STUDIO, title: 'Studio, Tracker guide', set: 'exp' });
     return L;
   }
   // one story switched off (off true) or on again, or (key an array) the whole list of those off: developer mode, in a room.
@@ -3220,10 +3280,21 @@
     changed();
     return true;
   }
+  // where the list holds on this device: a headset in the room (its Stories screen shows only at an All stories circle or
+  // the arc), a page at or following such a circle (its pick there is the circle's, allPick). A page's own Stories screen
+  // elsewhere in the room is its own, as its pick there is; and before the room's welcome there is no circle, so no pick is
+  // a circle's (the stations and this key come in the same welcome)
+  function soffAt() {
+    if (!C.code) return false;
+    if (HOST.session && !CAM.on) return true;
+    const L = liveSt();
+    return !!L && L.kind === ALL && (C.mine === L.id || C.follow === L.id);
+  }
   // from the pump: the cards of this room's Stories screens built again as the key changes, as this device joins a room and as
-  // it leaves one (HOST.listRev: the page's Stories screen and the headset's arc of cards come from HOST.menu.cards())
+  // it leaves one, and as a page comes to an All stories circle or leaves it (HOST.listRev: the page's Stories screen and the
+  // headset's arc of cards come from HOST.menu.cards())
   function soffStep() {
-    const v = C.code ? soffKey() : null, off = v ? v.off.slice().sort() : [], sig = off.length ? C.code + '|' + off.join(' ') : '';
+    const v = soffAt() ? soffKey() : null, off = v ? v.off.slice().sort() : [], sig = off.length ? C.code + '|' + off.join(' ') : '';
     if (sig === SOFF.sig) return;
     const was = SOFF.set;
     SOFF.sig = sig; SOFF.set = off.length ? new Set(off) : null;
@@ -4221,7 +4292,8 @@
     const k = kX(L.id), e = C.keys.get(k), v = remote ? (e ? e.v : undefined) : val(k);
     if (v === undefined || v === null) return;
     let M = v, mine = [];
-    if (remote && C.xb && C.xb.id === L.id && isObj(v) && isObj(C.xb.v) && C.hook.state) {
+    const pb = presBlocked();   // (presenter mode: a held headset keeps nothing of its own; the room's value as it is)
+    if (remote && !pb && C.xb && C.xb.id === L.id && isObj(v) && isObj(C.xb.v) && C.hook.state) {
       let cur;
       try { cur = C.hook.state(); } catch (err) { cur = null; }
       if (isObj(cur)) {
@@ -4233,7 +4305,7 @@
     guarded(() => { try { C.hook.apply(M); } catch (err) { log('apply failed', { e: err.message }); } });
     // our own write still on its way lands after this one, so it must carry the merged state too
     const p = remote && C.pending.get(k);
-    if (mine.length || (p && J(p.v) !== J(M))) { log('state merged', { st: L.id, kept: mine }); publish([[k, M]], true); }
+    if (!pb && (mine.length || (p && J(p.v) !== J(M)))) { log('state merged', { st: L.id, kept: mine }); publish([[k, M]], true); }
     else C.synced.set(k, J(v));   // a remote value becomes the last synced value
     log('state', { st: L.id });
   }
@@ -4248,6 +4320,20 @@
     if (s === undefined) return;
     const k = kX(L.id), t = clock();
     if (s !== SPOLL.v || !(s && typeof s === 'object') || t - SPOLL.at > 1000) { SPOLL.v = s; SPOLL.s = sig(k, s); SPOLL.at = t; }
+    // (presenter mode, PR: a headset that is not the presenter changes nothing of the story for the room, by whatever way
+    // its own copy changed (a key, a story's own control the shell does not see): nothing goes out, and its copy is put back
+    // to the room's, at most once a second; not again while it reads as it did just after the last put back of the same
+    // value (a state that does not come back the same: no apply a second for nothing)
+    if (presBlocked()) {
+      const v = val(k), rs = v !== undefined && v !== null ? sig(k, v) : '';
+      if (rs && SPOLL.s !== rs && !(PRS.putR === rs && PRS.putL === SPOLL.s) && t - PRS.put > 1000) {
+        PRS.put = t; PRS.putR = rs;
+        log('presenter: put back', { st: L.id });
+        stateApply();
+        try { PRS.putL = sig(k, C.hook.state()); } catch (e) { PRS.putL = ''; }
+      }
+      return;
+    }
     publish([[k, s, SPOLL.s]]);
   }
   // The station's panel (relative to its spot: x, y over the floor, z, yaw, and with free moving its rotation q) and its
@@ -5613,7 +5699,7 @@
     for (const id of OV.people.keys()) if (!C.pres.has(id) || !C.pres.get(id).head || C.pres.get(id).cam || (CAM.on && !CAM.people)) dropPerson(id);
     const L = liveSt(), all = !L || peopleAll() || CAM.on;
     // (presenter mode, PR: nobody's ray or dot but the presenter's; their hands and bodies as ever)
-    const PZ = presNow(), pz = PZ ? PZ.id : null;
+    const pz = presId();
     let nH = 0, nHa = 0, nD = 0, nR = 0, nS = 0, nV = 0, nB = 0, nU = 0, nSt = 0, nP = 0;
     const tNow = performance.now();
     const cones = eyeCones();   // (v222: bodies out of view are not solved or drawn)
@@ -5996,7 +6082,7 @@
       PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), J(val('pres')), HERD.pres, PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('storiesoff')), PNL.page === 'off' ? [SOFF.pg, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       pagesSig(),   // (V2: the pages HOST.menuPage added)
-      presBlocked(),   // (PR: presenter mode greys the limited page's Play and Start again, and Recenter)
+      presBlocked(), PRS.qq,   // (PR: presenter mode greys the limited page's Play and Start again, and Recenter; a presenter silent: the one-story pages say so)
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
       PNL.tab === 'story' || PNL.tab === 'settings' ? '' : [PNL.gs, guideOn(), (L => L.text + L.c)(lineUp()), checkState().text, CK.arm, CK.self, linedUp(), R.calib && R.calib.step,
@@ -6672,9 +6758,10 @@
         y += wrapText(ctx, wy ? walkWords(wy) : pg && pg.note ? String(pg.note) : walkAway() ? 'Left stick: move. Right stick: turn' + turnSay() + '. You are elsewhere, so it works in this room: the others see you move. Or click the left stick twice. This headset\'s own.' : 'Left stick: move. Right stick: turn' + turnSay() + '. Or click the left stick twice. This headset\'s own.', x + 4, y, w - 8, 28, 3) + 14;
       }
       // the spaceship (ships.js; v132): launched or landed, as the right stick clicked twice does; greyed where it cannot
-      // fly (no controller in the right hand, a phone, camera mode), saying why
+      // fly (no controller in the right hand, a phone, camera mode, presenter mode on a headset that is not the presenter: a
+      // ship is drawn for everyone and takes that hand; one flying may still land), saying why
       if (HOST.ships && HOST.ships.toggle) {
-        const fl = HOST.ships.flying(), wn = fl ? '' : HOST.ships.whyNot();
+        const fl = HOST.ships.flying(), wn = fl ? '' : presBlocked() ? 'No spaceship while presenter mode is on: only the presenter acts in the scene.' : HOST.ships.whyNot();
         button(S, 'ship', x, y, w, 60, fl ? 'Spaceship: land' : 'Spaceship: launch', wn ? null : () => { HOST.ships.toggle('menu'); menuOpen(false, 'ship'); }, { on: fl, px: 23 });
         y += 68;
         ctx.font = FONT(21); ctx.fillStyle = MUTED;
@@ -7816,7 +7903,7 @@
     // and who presents, a page of its own (presPage)
     const pk = v ? presKey() : null, pOn = v ? !!pk : HERD.pres;
     button(S, 'same:pres', x, y, bw, 60, 'Presenter mode: ' + (pOn ? 'on' : 'off'), () => { if (v) presSet(!pk); else HERD.pres = !HERD.pres; }, { px: 21, on: pOn });
-    if (pk) button(S, 'same:presenter', x + bw + 16, y, bw, 60, 'Presenter: ' + presName(pk) + (member(pk.id) ? '' : ' (away)'), () => { PNL.page = 'pres'; }, { px: 20 });
+    if (pk) button(S, 'same:presenter', x + bw + 16, y, bw, 60, 'Presenter: ' + presName(pk) + (!member(pk.id) ? ' (away)' : presQuiet(pk) ? ' (not heard)' : presOnPage(pk) ? ' (page)' : ''), () => { PNL.page = 'pres'; }, { px: 20 });
     else { ctx.font = FONT(20); ctx.fillStyle = MUTED; wrapText(ctx, v ? 'Everyone points as ever' : 'On: only you point, then whoever you pick', x + bw + 16, y + 4, bw, 26, 2); }
     y += 76;
     // (AC) the stories switched off at the room's circles: a page of its own (soffPage), entered here, since the Debug tab has
@@ -7843,10 +7930,13 @@
     ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Who presents', x, y); y += 48;
     ctx.font = FONT(21); ctx.fillStyle = MUTED;
     y += wrapText(ctx, 'Only the presenter\'s ray and presses act in the scene. Everyone else keeps their own menu. Pick who presents.', x, y, w, 28, 3) + 14;
-    if (P && !member(P.id)) { ctx.font = FONT(22, 700); ctx.fillStyle = '#ffb43b'; y += wrapText(ctx, 'The presenter (' + presName(P.v) + ') has left: pick another, or wait until they are back.', x, y, w, 30, 2) + 12; }
+    // (said in amber: the presenter gone, silent, or a page, so no headset points in the scene meanwhile)
+    const warn = !P ? '' : !member(P.id) ? 'The presenter (' + presName(P.v) + ') has left: pick another, or wait until they are back.' :
+      presQuiet(P.v) ? 'The presenter (' + presName(P.v) + ') has not been heard from for a few seconds: pick another, or wait.' :
+        presOnPage(P.v) ? 'A page presents (' + presName(P.v) + '): no headset points in the scene until you pick one.' : '';
+    if (warn) { ctx.font = FONT(22, 700); ctx.fillStyle = '#ffb43b'; y += wrapText(ctx, warn, x, y, w, 30, 2) + 12; }
     list.forEach((m, i) => {
-      const lb = (m.name || 'Someone') + (m.id === C.id ? ' (you)' : m.kind === 'desktop' ? ' (page)' : '');
-      button(S, 'pres:' + m.id, x + (i % 2) * (bw + 16), y, bw, 52, lb, P ? () => presWho(m.id) : null, { px: 20, on: !!P && P.id === m.id, tog: null });
+      button(S, 'pres:' + m.id, x + (i % 2) * (bw + 16), y, bw, 52, presLabel(m), P ? () => presWho(m.id) : null, { px: 20, on: !!P && P.id === m.id, tog: null });
       if (i % 2 || i === list.length - 1) y += 60;
     });
     y += 8;
@@ -7880,7 +7970,8 @@
     const L = all.filter(m => m.set === SOFF.pg);
     L.forEach((m, i) => {
       const on = !off.has(m.key);
-      button(S, 'off:key:' + m.key, x + (i % 2) * (bw + 16), y, bw, 52, on ? m.title : m.title + ' (off)', () => soffSet(m.key, on), { px: 20, on, color: on ? undefined : FAINT });
+      // (Off: first, so a long title cut to the button never loses it)
+      button(S, 'off:key:' + m.key, x + (i % 2) * (bw + 16), y, bw, 52, on ? m.title : 'Off: ' + m.title, () => soffSet(m.key, on), { px: 20, on, color: on ? undefined : FAINT });
       if (i % 2 || i === L.length - 1) y += 60;
     });
     y += 8;
@@ -9795,7 +9886,7 @@
       if (!t) continue;
       // (presenter mode: the Story tab's copies of the story's panels take the ray and press nothing, kind 'mirror'; the
       // circles, cards and icons are passed through; a story panel in front stops nothing, its buttons not being pressed)
-      if (pb && !PRS_OWN.has(t.kind)) { if (t.kind !== 'storypanel') continue; C.hov.set(i, { target: { kind: 'mirror' }, at: h.at, p: x.point }); h.hk = ''; return { kind: 'shell', point: x.point, dist: x.distance }; }
+      if (pb && !PRS_OWN.has(t.kind)) { if (t.kind !== 'storypanel') continue; return presMirror(i, h, x); }
       if (!tip && !pb && near != null && x.distance > near && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') break;   // the story's own panel is in front
       if (hhOK && hh.dist < x.distance && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') return homeHit(i, h, hh);   // (a card in front)
       // the Story tab: the story's own panel there (the story takes it as its panel, at u, v of its canvas: its buttons,
@@ -13078,6 +13169,9 @@
     // locked (Lock this story; the circles lock never locks them): what it moves goes out to the room, so everybody sees
     // it alike (placeSync)
     gripLocked: () => !placing() || stLocked(sesSt()) || presBlocked(),   // (presenter mode: a headset that is not the presenter moves nothing)
+    // (presenter mode, PR) a headset that is not the presenter: the story's own stick use (an explore view's spin and zoom,
+    // the engine's xrPoint; the dive's depth) waits, as while the sticks move you. Walking and turning stay the shell's
+    sticksLocked: () => presBlocked(),
     // Recenter at the headset's station (the story panel's button and the menu's): its scene and panel back where the
     // story puts them, for everyone at its circle; refused while its story is locked (says so). False when not at one
     recenter: () => recenterStation(),
@@ -13086,7 +13180,7 @@
       // docs/stories-screen/plan-slice2.md 3.1: the scene sized and tilted (spun with free moving off), pushed and spun; a
       // panel pushed and spun; the carrying hand's trigger swaps the two sticks)
       const m = meta(HOST.curKey) || {};
-      if (presBlocked()) return 'The presenter is pointing. Your menu still works.';   // (presenter mode)
+      if (presBlocked()) return presTitle() + '. Your menu still works.';   // (presenter mode)
       return 'Trigger (or pinch): use buttons. ' + (!placing() ? 'Grip on a station\'s ring or card: move the station.' : stLocked(sesSt()) ?
         'This story is locked: unlock it in the menu to move things.' : m.life ? 'Grip: carry this panel for everyone. Sticks: push and spin.' :
         'Grip: carry the scene for everyone. Sticks: size and ' + (freeNow() ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');
@@ -14845,14 +14939,18 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
           const sv = sameKey(), pk = sv ? presKey() : null, on = sv ? !!pk : HERD.pres, pb = $('[data-sh="pres"]'), ps = $('#shPres'), say = $('.sh-pressay'), here = !!pk && !!member(pk.id);
           if (pb) { pb.textContent = 'Presenter mode: ' + (on ? 'on' : 'off'); pb.setAttribute('aria-pressed', String(on)); pb.classList.toggle('on', on); }
           if (ps) {
-            const opts = presPeople().map(m => [m.id, (m.name || 'Someone') + (m.id === C.id ? ' (you)' : m.kind === 'desktop' ? ' (page)' : '') + (pk && pk.id === m.id ? ': presenting' : '')])
+            const opts = presPeople().map(m => [m.id, presLabel(m) + (pk && pk.id === m.id ? (presQuiet(pk) ? ': presenting, not heard from' : ': presenting') : '')])
               .concat(pk && !here ? [[pk.id, presName(pk) + ': presenting, has left']] : []), k = J(opts);
             if (ps.dataset.k !== k) { ps.innerHTML = opts.map(([id, t]) => `<option value="${esc(id)}">${esc(t)}</option>`).join(''); ps.dataset.k = k; }
             ps.hidden = !pk;
             if (pk && ps.value !== pk.id) ps.value = pk.id;
           }
-          if (say) say.textContent = pk ? (here ? `Presenting: ${presName(pk)}. Only the presenter's ray and presses act in the scene; every other headset keeps its own menu. Pick another here.` :
-            `The presenter (${presName(pk)}) has left: pick another here, or wait until they are back. Nobody else points meanwhile.`) :
+          // (a presenter that is a page points at nothing in the scene: no headset does until it is handed to one; one still
+          // listed but silent for a few seconds is said so, presQuiet: its own page takes it back after a reload)
+          if (say) say.textContent = pk ? (!here ? `The presenter (${presName(pk)}) has left: pick another here, or wait until they are back. Nobody else points meanwhile.` :
+            presQuiet(pk) ? `The presenter (${presName(pk)}) has not been heard from for a few seconds (reloading, or a dropped connection?). Nobody else points meanwhile: their page takes it back after a reload, or pick another here.` :
+            presOnPage(pk) ? `Presenting: ${presName(pk)} (a page). No headset points in the scene until you hand it to a headset here.` :
+            `Presenting: ${presName(pk)}. Only the presenter's ray and presses act in the scene; every other headset keeps its own menu. Pick another here.`) :
             sv ? 'Off: everyone points as ever. On: only you point, then whoever you pick here.' : 'With Everyone into this story: only the presenter points (you, at first); every other headset keeps its own menu.';
         }
       }
@@ -15092,13 +15190,13 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       boxes.push(b);
       ctx.fillText(m.title, b[0], b[1] + 8);
     }
-    const tNow = performance.now(), PZ = presNow();
+    const tNow = performance.now(), pz = presId();
     for (const [id, P] of C.pres) {
       if (!P.head || P.pc) continue;   // (the desktop preview camera: drawn as its place, pcamDraw)
       const m = member(id) || {}, col = m.color || '#f2f6fc', h = P.head;
       ctx.strokeStyle = col; ctx.lineWidth = 1.5;
       // (v329: a ray that hung still is left out here too, as in the headsets: stillK; presenter mode: only the presenter's)
-      if (!PZ || id === PZ.id) P.hands.forEach((r, i) => { const f = stillK(P, i, tNow); if (!f) return; const len = (r[6] > 0.05 ? r[6] : 1.2) * f; ctx.beginPath(); ctx.moveTo(X(r[0]), Y(r[2])); ctx.lineTo(X(r[0] + r[3] * len), Y(r[2] + r[5] * len)); ctx.stroke(); });
+      if (pz === null || id === pz) P.hands.forEach((r, i) => { const f = stillK(P, i, tNow); if (!f) return; const len = (r[6] > 0.05 ? r[6] : 1.2) * f; ctx.beginPath(); ctx.moveTo(X(r[0]), Y(r[2])); ctx.lineTo(X(r[0] + r[3] * len), Y(r[2] + r[5] * len)); ctx.stroke(); });
       const fq = new THREE.Vector3(0, 0, -1).applyQuaternion(_q.set(h[3], h[4], h[5], h[6])), a = Math.atan2(fq.x, -fq.z);
       ctx.save(); ctx.translate(X(h[0]), Y(h[2])); ctx.rotate(a);
       ctx.fillStyle = col; ctx.beginPath();
@@ -16367,7 +16465,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // by, at }, or null), storiesOffSet(key, off) one story off or on again, or storiesOffSet([keys]) the whole list (both false
     // without developer mode or a room), storiesOffAll() Show all, storiesOffList() every card a circle can show ({ key, title,
     // set }), storiesOffOpen() the headset's Debug page (in a menu already open: opening it shows a tab's first page); cardsOff() the Set this device leaves out now (index.html's HOST.menu
-    // reads it: null outside such a room)
+    // reads it: null outside such a room, and on a page at no All stories circle, soffAt)
     storiesOff: () => soffKey(), storiesOffSet: (key, off) => soffSet(key, off), storiesOffAll: () => soffSet([], false), storiesOffList: () => soffList(),
     storiesOffOpen: () => soffOpen(), cardsOff: () => SOFF.set,
     pres: () => { const P = presNow(); return P ? Object.assign({}, P.v, { me: P.id === C.id, here: !!member(P.id), blocked: presBlocked() }) : null; },

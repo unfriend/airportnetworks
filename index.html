@@ -3596,7 +3596,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"f3e93643a61128b9","ships":"19f2415c1d21bb67","notes":"e73a3d3666c7f2f4","perfRun":"e618e84b1db225cc","bench":"2f74787cf45f705d","engine":"40776a528b7fbd99","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"f3e93643a61128b9","ships":"19f2415c1d21bb67","notes":"e73a3d3666c7f2f4","perfRun":"e618e84b1db225cc","bench":"2f74787cf45f705d","engine":"2a16dca21191659a","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
@@ -4459,8 +4459,9 @@ HOST.menu = (function () {
   const exps = () => (HOST.packages ? HOST.packages.experiments() : []);
   const which = key => (key === EXP.key || key === 'experiments' ? 'experiments' : 'main');
   // (plan row AC) the stories switched off in the shared room this device is in (shared.js, the room's storiesoff key: a Set,
-  // or null outside such a room): their cards are left out of both sets, here and in the headset (the studio's two cards with
-  // the studio); with every one off there is no card at all, and the Stories screen says so (none)
+  // or null outside such a room, and on a page that is at no All stories circle: its own pick there is its own): their cards
+  // are left out of both sets, here and in the headset (the studio's two cards with the studio); with every one off there is
+  // no card at all, and the Stories screen says so (none)
   const offs = () => { const f = HOST.collab && HOST.collab.cardsOff ? HOST.collab.cardsOff() : null; return f && f.size ? f : null; };
   const api = {
     get at() { return M.at; },
@@ -5862,8 +5863,12 @@ HOST.cards = function () {
     : `<button class="card${s.key === this.curKey ? ' here' : ''}${s.menu ? ' menu' : ''}" type="button" data-story="${s.key}">
     ${s.svg ? `<i class="pk svg">${s.svg}</i>` : ''}<span class="k" style="color:${s.col}">${s.kick}</span><b>${s.title}</b><span class="d">${s.desc}</span><em>${s.len}</em></button>`);
   // (the set on show, HOST.menu: its last card opens the other; developer mode's hidden packages on the main one)
-  const exp = this.menu.at === 'experiments', cards = this.menu.cards(), dev = !exp && this.dev && this.dev.on() ? this.packages.hidden() : [];
-  // (AC: every story switched off in this shared room: a line in place of the cards, and the title says so)
+  // (AC: a hidden package switched off at this shared room's circles is left out too; the hidden ones are not on the tick list,
+  // a developer's own cards, so they stay otherwise)
+  const off = this.collab && this.collab.cardsOff ? this.collab.cardsOff() : null;
+  const exp = this.menu.at === 'experiments', cards = this.menu.cards(), dev = !exp && this.dev && this.dev.on() ? this.packages.hidden().filter(m => !(off && off.has(m.key))) : [];
+  // (AC: every story switched off in this shared room: a line in place of the cards, and the title says so; written here as
+  // well as by HOST.chrome, since a change of the room's list builds the cards again without it, shared.js's soffStep)
   const none = !exp && this.menu.none();
   box.innerHTML = (none ? '<p class="none">The host has switched every story off in this room for now.</p>' : '') +
     (dev.length && cards.length && cards[cards.length - 1].menu ? cards.slice(0, -1).concat(dev, cards.slice(-1)) : cards.concat(dev)).map(card).join('');

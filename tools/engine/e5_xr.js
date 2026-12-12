@@ -1312,11 +1312,13 @@ function xrPoint(c, dt) {
   // thumbstick: spin and zoom the globe, out to XR_FARTHEST from its middle where a story states one, else 40 (not while the
   // sticks move you: the shell's, xrWalking; nor the right stick while
   // a spaceship flies: that controller is the ship's, HOST.ships; nor while a controller carries the scene or the panel:
-  // the sticks steer that, carry)
+  // the sticks steer that, carry; nor on a headset that is not the presenter in a shared room's presenter mode: the
+  // shell's HOST.room.sticksLocked, plan row PR)
   const gp = c.src.gamepad;
   if (gp) {
     const ga = gp.axes, ax = ga.length >= 4 ? ga[2] : 0, ay = ga.length >= 4 ? ga[3] : 0;   // (the axes read once)
-    if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.ships && HOST.ships.claims(c.src)) && xrSticks() && !XR.ctrls.some(stkCarry)) {
+    if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.ships && HOST.ships.claims(c.src)) && xrSticks() && !XR.ctrls.some(stkCarry) &&
+      !(HOST.room && HOST.room.sticksLocked && HOST.room.sticksLocked())) {
       if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), typeof XR_FARTHEST === 'number' ? XR_FARTHEST : 40); }
       if (Math.abs(ax) > 0.2) { orbit.to = null; orbit.cur[0] -= ax * dt * 60; }
     }

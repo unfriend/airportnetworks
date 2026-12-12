@@ -5465,7 +5465,7 @@ async function sameRound(dir) {
 // press works for everyone and it sees the other's presence without its ray; handed to the second headset from the first's own Debug page, it swaps;
 // Release gives everyone their hands back. dir: pictures (pres-*.png)
 async function presRound(dir) {
-  const KS = 'qubits', T = 'The presenter is pointing';
+  const KS = 'qubits', T = 'The presenter is pointing', TH = 'The host is presenting';
   const A = await open('#stories');
   await A.evaluate(() => HOST.dev.set(true));
   await A.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
@@ -5512,9 +5512,9 @@ async function presRound(dir) {
   const told = H => H.evaluate(() => HOST.collab.notes().map(n => n.title + ': ' + n.text));
   const st = H => H.evaluate(() => { const p = HOST.collab.pres(); return { id: HOST.collab.id, me: !!p && p.me, blocked: HOST.collab.presBlocked(), grip: HOST.room.gripLocked(), p: p && p.id }; });
   const s1 = await st(H1), s2 = await st(H2), n1 = await told(H1);
-  check('presenter: a page without developer mode has no row and is refused; from the page\'s dialog (developer mode) Presenter mode with Everyone into this story: the room\'s key pres names the page, both headsets pulled in are held (their grip locked) and told once',
+  check('presenter: a page without developer mode has no row and is refused; from the page\'s dialog (developer mode) Presenter mode with Everyone into this story: the room\'s key pres names the page, both headsets pulled in are held (their grip locked) and told once that the host presents from a page',
     noDev.hidden && noDev.set === false && noDev.who === false && !noDev.dev && al.every(Boolean) && on.shown && on.b0 === 'Presenter mode: on' && !!on.same && !!on.key && on.key.on === true && on.key.id === aId && on.key.by === aId &&
-    pp.every(Boolean) && pa && s1.blocked && s2.blocked && s1.grip && s2.grip && s1.p === aId && n1.includes(T + ': Your menu still works.'), JSON.stringify({ noDev, al, on, pp, pa, s1, s2, n1 }));
+    pp.every(Boolean) && pa && s1.blocked && s2.blocked && s1.grip && s2.grip && s1.p === aId && n1.includes(TH + ': Hands are off in the scene while the host presents from a page. Your menu still works.'), JSON.stringify({ noDev, al, on, pp, pa, s1, s2, n1 }));
   // the presenting page reloads (C.id is made per page): it takes its place back, the headsets still held
   await A.reload();
   await A.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab, null, { timeout: 90000, polling: 100 });
@@ -5528,7 +5528,8 @@ async function presRound(dir) {
   const me1 = await framesUntil(hs, H1, () => !!HOST.collab.pres() && HOST.collab.pres().me, null, 8000) && await framesUntil(hs, H2, id => !!HOST.collab.pres() && HOST.collab.pres().id === id, h1id, 8000);
   const t1 = await st(H1), t2 = await st(H2), n1b = await told(H1);
   check('presenter: handed to the first headset from the dialog\'s list (the page marked as presenting before): it presents, told so, its grip free; the second stays held',
-    hd1.has && hd1.opts.some(o => /\(you\): presenting$/.test(o)) && hd1.id === h1id && me1 && t1.me && !t1.blocked && !t1.grip && t2.blocked && t2.grip && n1b.includes('You are presenting: Only your ray and presses act in the scene now.'), JSON.stringify({ hd1, me1, t1, t2, n1b }));
+    hd1.has && hd1.opts.some(o => /\(you\): presenting$/.test(o)) && hd1.id === h1id && me1 && t1.me && !t1.blocked && !t1.grip && t2.blocked && t2.grip && n1b.includes('You are presenting: Only your ray and presses act in the scene now.') &&
+    (await told(H2)).includes(T + ': Your menu still works.'), JSON.stringify({ hd1, me1, t1, t2, n1b }));
   // the story's main panel: its mode button (Explore now, Replay story) aimed at and pressed, what the ray showed, what the
   // press did (the mode, here and in the room's clock), and the grip on it (let go at once)
   const pressMode = H => H.evaluate(async () => {
@@ -5619,15 +5620,91 @@ async function presRound(dir) {
   check('presenter: handed to the second headset from the first one\'s Debug page (Presenter mode, Presenter: you, the people listed, the presenter lit): they swap, the second\'s press works and the first\'s changes nothing; the first now sees the second\'s ray',
     pg.pres && pg.who && pg.label === 'Presenter: you' && pg.list >= 3 && pg.lit && sw && !r2.none && r2.hover === 'panel' && r2.mode1 !== r2.mode0 && !r1.none && r1.hover === 'shell' && r1.ray === 0 && r1.mode1 === r1.mode0 && !r1.grab && e1.rays > 0,
     JSON.stringify({ pg, sw, r2, r1, e1 }));
-  // Release from the page's dialog: presenter mode ends with it, everyone's hands back
-  await A.evaluate(() => { HOST.collab.dialog(true); document.querySelector('[data-sh="samerelease"]').click(); HOST.collab.dialog(false); });
-  const off = await until(A, () => !HOST.collab.same() && !HOST.collab.pres() && !!HOST.collab.val('pres') && HOST.collab.val('pres').on === false, null, 5000) &&
-    await framesUntil(hs, H1, () => !HOST.collab.pres() && !HOST.collab.presBlocked(), null, 8000) && await framesUntil(hs, H2, () => !HOST.collab.pres(), null, 8000);
-  const u1 = await pressMode(H1), u2 = await st(H2), n1c = await told(H1), e2 = await othersDrawn(H2, H1);
+  // a headset joining while it holds (a third): held as soon as it reads the room's keys, before it is pulled in (the circle
+  // not needed), told, aligned and pulled in
+  const H3 = await open('#s=' + rc, { width: 320, height: 200 });
+  await until(H3, () => HOST.collab.status === 'open' && HOST.collab.stations().length === 1, null, 20000);
+  await H3.evaluate(() => HOST.room.sharedAlign(true));
+  await xrInstall(H3, { mode: 'immersive-ar', features: ['local-floor', 'anchors', 'shared'], local: LOCAL, floor: FLOOR, shared: SHARED, sharedId: '', head: [-6, 1.6, 6, 0] });
+  await H3.evaluate(() => window.__xr.begin());
+  const j0 = await framesUntil([H3], H3, () => HOST.collab.presBlocked() && HOST.room.gripLocked() && HOST.room.sticksLocked(), null, 5000);
+  await frames(H3, 400);
+  await H3.evaluate(() => { const X = window.__xr; X.spaces.shared.UUId = 'U1'; for (const fn of X.resets.shared || []) fn({ transform: null }); });
+  const al3 = (await alignedAll([H3]))[0], pp3 = await pulled(H3), n3 = await told(H3), hs3 = [H1, H2, H3];
+  // the menu's Spaceship button (a controller in the right hand given, so the ship could fly): greyed on a held headset (a
+  // greyed button has no region to press: menuFind finds none), not on the presenter
+  const ship = H => H.evaluate(async () => {
+    const X = window.__xr, L = X.session.inputSources, was = L[0];
+    if (!HOST.ships && HOST.mods) await HOST.mods.load('ships');
+    L[0] = { targetRayMode: 'tracked-pointer', handedness: 'right', gamepad: { axes: [0, 0, 0, 0], buttons: [] }, targetRaySpace: {} };
+    HOST.collab.menuLevel({ force: true }); HOST.collab.panelOpen(true); HOST.collab.menuTab('settings'); X.step(); X.step();   // (the full menu, as the others')
+    const r = HOST.collab.menuFind('ship'), out = { loaded: !!HOST.ships, why: HOST.ships ? HOST.ships.whyNot() : 'none', has: !!r, fn: !!(r && r.fn), label: r && r.label, open: HOST.collab.menu };
+    L[0] = was; HOST.collab.panelOpen(false); X.step(); return out; });
+  // explore mode's stick spin (the engine's xrPoint): what a right stick pushed for 20 frames does to the view, against 20
+  // frames with it at rest just before (a glide or the room's view may move it meanwhile), and the lock
+  const stick = H => H.evaluate(async () => {
+    const X = window.__xr, P = s => HOST.cur.peek(s), c = P('XR.ctrls')[0], was = c.src, ax = [0, 0, 0, 0];
+    c.src = { targetRayMode: 'tracked-pointer', handedness: 'right', gamepad: { axes: ax, buttons: [] }, targetRaySpace: {} }; c.g.visible = true;
+    const steps = async () => { for (let k = 0; k < 20; k++) { X.step(); await new Promise(r => setTimeout(r, 20)); } };
+    const mode = P('APP.mode'), y0 = P('orbit.cur[0]');
+    await steps();
+    const ym = P('orbit.cur[0]');
+    ax[2] = 0.9; await steps();
+    const y1 = P('orbit.cur[0]'), d0 = Math.abs(ym - y0), d1 = Math.abs(y1 - ym), out = { mode, d0: +d0.toFixed(2), d1: +d1.toFixed(2), spun: d1 > d0 + 1, locked: HOST.room.sticksLocked() };
+    ax[2] = 0; c.src = was; c.g.visible = false; X.step(); return out; });
+  const sh3 = await ship(H3), sh2 = await ship(H2);
+  let ex = await pressMode(H2);
+  if (ex.mode1 !== 'explore') ex = await pressMode(H2);   // (the story's mode button: Explore now, from story mode)
+  const fx3 = await framesUntil(hs3, H3, m => HOST.cur.peek('APP.mode') === m, ex.mode1, 10000);
+  await Promise.all(hs3.map(H => frames(H, 1500)));   // (the explore view's glide in, ended)
+  const k3 = await stick(H3), k2 = await stick(H2);
+  check('presenter: a headset joining while it holds is held as soon as it reads the room\'s keys (before it is pulled in), told, and pulled in; on it the menu\'s Spaceship button is greyed and the explore view\'s stick spin locked, on the presenter neither',
+    j0 && al3 && pp3 && n3.includes(T + ': Your menu still works.') && sh3.loaded && sh3.open && !sh3.has && sh3.why === '' && sh2.has && sh2.fn &&
+    ex.mode1 === 'explore' && fx3 && k3.mode === 'explore' && k3.locked && !k3.spun && k2.mode === 'explore' && !k2.locked && k2.spun, JSON.stringify({ j0, al3, pp3, n3, sh3, sh2, ex: { mode0: ex.mode0, mode1: ex.mode1 }, fx3, k3, k2 }));
+  // the presenter leaves (its page closed): presenter mode stays on and names it; the other headsets stay held; the dialog's
+  // list and line and a headset's one-story page say it has left
+  await H2.context().close().catch(() => {});
+  const gone = await until(A, id => { const p = HOST.collab.pres(); return !!p && p.id === id && !p.here; }, h2id, 15000);
+  const lv1 = await framesUntil([H1, H3], H1, id => { const p = HOST.collab.pres(); return !!p && p.id === id && !p.here && p.blocked; }, h2id, 8000), lv3 = await H3.evaluate(() => HOST.collab.presBlocked());
+  const dl = await A.evaluate(() => { HOST.collab.dialog(true); const ps = document.querySelector('#shPres'), out = { opts: ps ? [...ps.options].map(o => o.textContent) : [], say: (document.querySelector('.sh-pressay') || {}).textContent }; HOST.collab.dialog(false); return out; });
+  const aw = await H1.evaluate(() => { const X = window.__xr; HOST.collab.panelOpen(true); HOST.collab.menuTab('debug'); X.step(); const r = HOST.collab.menuFind('same'); if (r && r.fn) r.fn(); X.step(); X.step();
+    const w = HOST.collab.menuFind('same:presenter'), out = { label: w && w.label }; HOST.collab.panelOpen(false); X.step(); return out; });
+  check('presenter: the presenter leaves (its page closed): presenter mode stays on, naming it; the other headsets stay held; the dialog\'s list and line and a headset\'s one-story page say it has left',
+    gone && lv1 && lv3 && dl.opts.some(o => /: presenting, has left$/.test(o)) && /has left/.test(dl.say || '') && /\(away\)$/.test(aw.label || ''), JSON.stringify({ gone, lv1, lv3, dl, aw }));
+  // handed to the page (the dialog's list): no headset points; the headsets are told the host presents from a page, the
+  // dialog says no headset points until one is picked
+  const hdA = await hand(a1);
+  const TP = TH + ': Hands are off in the scene while the host presents from a page. Your menu still works.';
+  const pg1 = await framesUntil([H1, H3], H1, ([id, t]) => { const p = HOST.collab.pres(); return !!p && p.id === id && p.blocked && HOST.collab.notes().filter(n => n.title + ': ' + n.text === t).length >= 2; }, [a1, TP], 8000) &&
+    await framesUntil([H1, H3], H3, ([id, t]) => { const p = HOST.collab.pres(); return !!p && p.id === id && p.blocked && HOST.collab.notes().some(n => n.title + ': ' + n.text === t); }, [a1, TP], 8000);
+  const n1h = await told(H1), n3h = await told(H3);
+  check('presenter: handed to the page from the dialog\'s list: both headsets stay held and are told the host presents from a page; the dialog says no headset points until one is picked',
+    hdA.has && hdA.id === a1 && pg1 && /\(a page\)\. No headset points/.test(hdA.say || '') && [n1h, n3h].every(n => n.includes(TP)), JSON.stringify({ hdA, pg1, n1h, n3h }));
+  // the presenting page stalls (it sends nothing more; its socket stays open and the browser still answers the relay's pings,
+  // so the relay keeps it listed, as a dropped device until its socket times out) and comes back as a new page (its
+  // sessionStorage, as after a reload): it takes its place back once the old one has been silent a few seconds, while the
+  // old one is still listed
+  await A.evaluate(() => { WebSocket.prototype.send = function () {}; });
+  const A2 = await A.context().newPage();
+  A2.on('pageerror', e => errors.push(e.stack || e.message));
+  A2.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await A2.addInitScript(([c, id]) => { try { sessionStorage.setItem('collabPresMine', JSON.stringify({ code: c, id })); } catch (e) { /* storage blocked */ } }, [rc, a1]);
+  await A2.goto(base() + 'index.html#s=' + rc, { timeout: 90000 });
+  await A2.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab, null, { timeout: 90000, polling: 100 });
+  const tb = await until(A2, () => HOST.collab.status === 'open' && !!HOST.collab.pres() && HOST.collab.pres().me, null, 40000);
+  const a2 = await A2.evaluate(() => ({ id: HOST.collab.id, listed: HOST.collab.members.map(m => m.id), back: window.__collabLog.filter(e => e.ev === 'presenter: back').map(e => e.o || e) }));
+  const tb1 = await framesUntil([H1, H3], H1, id => { const p = HOST.collab.pres(); return !!p && p.id === id && p.blocked; }, a2.id, 8000);
+  check('presenter: the presenting page stalls (still listed by the relay, silent) and comes back as a new page: it takes its place back while the old one is still listed; the headsets stay held',
+    tb && a2.id !== a1 && a2.listed.includes(a1) && tb1, JSON.stringify({ tb, a1, a2, tb1 }));
+  // Release from the new page's dialog (developer mode, kept with the browser): presenter mode ends with it, everyone's hands back
+  await A2.evaluate(() => { if (!HOST.dev.on()) HOST.dev.set(true); HOST.collab.dialog(true); document.querySelector('[data-sh="samerelease"]').click(); HOST.collab.dialog(false); });
+  const off = await until(A2, () => !HOST.collab.same() && !HOST.collab.pres() && !!HOST.collab.val('pres') && HOST.collab.val('pres').on === false, null, 5000) &&
+    await framesUntil([H1, H3], H1, () => !HOST.collab.pres() && !HOST.collab.presBlocked(), null, 8000) && await framesUntil([H1, H3], H3, () => !HOST.collab.pres(), null, 8000);
+  const u1 = await pressMode(H1), u2 = await st(H3), n1c = await told(H1), e2 = await othersDrawn(H3, H1);
   check('presenter: Release (the page\'s dialog) ends presenter mode with one story (its key written off): the first headset\'s ray and press work again, told so, nobody held, everyone\'s rays drawn',
     off && !u1.none && u1.hover === 'panel' && u1.ray > 0.1 && u1.mode1 !== u1.mode0 && u1.grab && !u2.blocked && !u2.grip && n1c.includes('Presenter mode is off: Your hands work again.') && e2.rays > 0 && e2.presHid === 0,
     JSON.stringify({ off, u1, u2, n1c, e2 }));
-  for (const p of [A, H1, H2]) await p.context().close().catch(() => {});
+  for (const p of [A, H1, H2, H3]) await p.context().close().catch(() => {});
 }
 
 // Stories switched off at a room's All stories circles (plan row AC, FORMAT networks-78; developer mode): a page in developer
@@ -5678,6 +5755,23 @@ async function arcoffRound(dir) {
   const c0 = await arcCards('main');
   check('stories off: the room\'s arc made by a page in developer mode, a second page and a headset at it showing its cards; a page without developer mode has no row and is refused',
     arc && bOn && al[0] && atArc && c0.up && c0.keys.includes(KM) && c0.shown && noDev.hidden && noDev.set === false && noDev.all === false && noDev.key === undefined && !noDev.dev, JSON.stringify({ arc, bOn, al, atArc, c0, noDev }));
+  // the room's key written in shapes it never takes, straight to the room by a page without developer mode (the relay keeps
+  // any value): read as nothing switched off, every card still at the arc, on the page and the headset; then cleared
+  const bad = await B.evaluate(async () => {
+    const out = [];
+    for (const v of ['qubits', ['qubits'], { off: 'qubits', by: 'x', at: 1 }, { off: ['qubits'], by: 5, at: 1 }, { off: ['qubits'], by: 'x' }, { off: ['QUBITS', 3, '../qubits', '', null], by: 'x', at: 1 }]) {
+      HOST.collab.publish([['storiesoff', v]]);
+      await new Promise(r => setTimeout(r, 450));
+      const k = HOST.collab.storiesOff();
+      out.push({ v: JSON.stringify(v), key: k, n: k ? k.off.length : 0, off: !!HOST.collab.cardsOff(), has: HOST.menu.cards().some(c => c.key === 'qubits') });
+    }
+    return out;
+  });
+  const badH = await framesUntil([H], H, () => HOST.collab.storiesOff() !== null && !HOST.collab.cardsOff(), null, 5000), cb = await arcCards('main');
+  await B.evaluate(() => HOST.collab.publish([['storiesoff', null]]));
+  await until(A, () => HOST.collab.val('storiesoff') == null, null, 5000);
+  check('stories off: the room\'s key in shapes it never takes (a string, an array, off not a list, by or at missing or wrong, keys not story keys) is read as nothing switched off: every card still at the arc, on a page and the headset',
+    bad.length === 6 && bad.every(b => b.n === 0 && !b.off && b.has) && bad.slice(0, 5).every(b => b.key === null) && badH && cb.up && cb.keys.includes(KM), JSON.stringify({ bad, badH, cb: { up: cb.up, n: cb.keys.length } }));
   // the arc plays a story for everyone, from the page's pick there
   await A.evaluate(([id, k]) => HOST.collab.allPickAt(id, k), [AID, KM]);
   let sw = false;
@@ -5770,7 +5864,7 @@ async function arcoffRound(dir) {
   const h2x = await arcCards('experiments');
   await arcCards('main');
   check('stories off: the headset\'s Debug page (developer mode, from Everyone into one story\'s page) lists every card, the two switched off unlit; one pressed there is back for everyone (its card on the headset\'s arc again)',
-    pg.entry && pg.lit && pg.page && pg.main && pg.exp && pg.km === (await A.evaluate(k => HOST.meta(k).title, KM)) + ' (off)' && /\(off\)$/.test(pg.kx || '') && pg.need > 0 && pg.need <= 1920 && pg.sameNeed > 0 && pg.sameNeed <= 1920 &&
+    pg.entry && pg.lit && pg.page && pg.main && pg.exp && pg.km === 'Off: ' + (await A.evaluate(k => HOST.meta(k).title, KM)) && /^Off: /.test(pg.kx || '') && pg.need > 0 && pg.need <= 1920 && pg.sameNeed > 0 && pg.sameNeed <= 1920 &&
     !!pg.key && pg.key.off.join(' ') === KM && on1 && h2x.up && h2x.keys.includes(KX), JSON.stringify({ pg, on1, h2x }));
   // every story off (the hook, as the dialog's ticks would): the circles say so instead of an empty arc
   await A.evaluate(() => HOST.collab.storiesOffSet(HOST.collab.storiesOffList().map(m => m.key)));
@@ -5779,6 +5873,18 @@ async function arcoffRound(dir) {
   if (dir) { await B.evaluate(() => HOST.menu.open('main')); await sleep(300); await B.screenshot({ path: path.join(dir, 'arcoff-4-none.png') }); }
   check('stories off: every story off, the circles say so: the page\'s Stories screen has no card and its line, the headset\'s arc no card and its title',
     allOff && !b3.main.length && /switched every story off/.test(b3.none) && b3.title === 'No stories here' && h3.up && !h3.keys.length && h3.title === 'No stories here' && h3.none, JSON.stringify({ allOff, b3, h3 }));
+  // a page in the room that follows no circle: its own Stories screen (its pick there is its own) shows every card; back at
+  // the arc, none again
+  const uf = await B.evaluate(async id => {
+    HOST.collab.unfollow(); HOST.menu.open('main');
+    for (let k = 0; k < 40 && HOST.collab.cardsOff(); k++) await new Promise(r => setTimeout(r, 100));
+    const cards = HOST.menu.cards().map(c => c.key), out = { follow: HOST.collab.following(), off: !!HOST.collab.cardsOff(), none: HOST.menu.none(), all: HOST.list.every(m => cards.includes(m.key)) };
+    HOST.collab.follow(id);
+    for (let k = 0; k < 40 && !HOST.collab.cardsOff(); k++) await new Promise(r => setTimeout(r, 100));
+    out.back = HOST.collab.following() === id && !!HOST.collab.cardsOff() && HOST.menu.none();
+    return out; }, AID);
+  check('stories off: a page in the room at no All stories circle (it follows none: its pick is its own) shows every card; back at the arc, none again',
+    uf.follow === '' && !uf.off && !uf.none && uf.all && uf.back, JSON.stringify(uf));
   // a page that leaves the room shows every card again
   await B.evaluate(() => HOST.collab.leave());
   const gone = await until(B, () => !HOST.collab.code && !HOST.collab.cardsOff() && !HOST.menu.none(), null, 8000);
@@ -5787,7 +5893,8 @@ async function arcoffRound(dir) {
   // Show all from the headset's page: everything back
   // (the hook opens the page in a menu already open: opening the menu shows a tab's first page)
   const sa = await H.evaluate(() => { const X = window.__xr; HOST.collab.panelOpen(true); X.step(); HOST.collab.storiesOffOpen(); X.step(); X.step(); const r = HOST.collab.menuFind('off:all'), ok = !!(r && r.fn); if (ok) r.fn(); X.step(); HOST.collab.panelOpen(false); X.step(); return ok; });
-  const allBack = await until(A, () => { const v = HOST.collab.storiesOff(); return !!v && !v.off.length && !HOST.collab.cardsOff(); }, null, 8000);
+  const allBack = await until(A, () => { const v = HOST.collab.storiesOff(); return !!v && !v.off.length && !HOST.collab.cardsOff(); }, null, 8000) &&
+    await framesUntil([H], H, () => !HOST.collab.cardsOff() && !HOST.menu.none(), null, 8000);   // (the headset's own pump, five a second, has taken it)
   const h4 = await arcCards('main'), dl = await A.evaluate(() => { HOST.collab.dialog(true); const out = [...document.querySelectorAll('#shared [data-shoff]')].every(b => b.checked) && document.querySelector('[data-sh="offall"]').disabled; HOST.collab.dialog(false); return out; });
   check('stories off: Show all on the headset\'s page brings every card back (the headset\'s arc, the dialog\'s ticks)', sa && allBack && h4.up && h4.keys.includes(KM) && !h4.none && dl, JSON.stringify({ sa, allBack, h4, dl }));
   await H.evaluate(() => window.__xr.end()).catch(() => {});

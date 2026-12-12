@@ -1,7 +1,7 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): program and own are fingerprints of the whole program and of the story's own text, comments and spaces left out. When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package's fingerprint.",
-  "program": "3db56420534dc025",
-  "lines": 10485,
+  "program": "3699a6a7ede4e1f4",
+  "lines": 10486,
   "own": "8320df910d3a61ca",
   "defaults": ["e1_head"],
   "takes": ["lbi/web","lbi/body","lbi/atp","micro/organs (cut)","ppicell/data","ppicell/pdata","ppicell/sides","ppicell/psides","ppicell/pnet","ppicell/pathways","ppicell/cell"],
