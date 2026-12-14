@@ -54,8 +54,10 @@ Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev
 
 **Waiting for the owner**
 
-- The three.js move (plan row TJ): stage 1 runs; what follows the spec test and the probes (the first A/B r128 against
-  r187 as it is, then the flip) is the owner's word, as the plan's section says.
+- The three.js move (plan row TJ): the owner's worn check on q3u (`docs/spec/worn.md`) after the flip, and r128's
+  removal one release later (the owner's word). Tonight runs on its own (the owner, about 20:55 UTC: "run the whole thing
+  by yourself, verify in the test headsets"; *All the way to the flip*, no token cap, the room plans before gate 2,
+  blockers worked around and listed): `docs/plan.md`, TJ, "The owner's answers before a night's sleep".
 - The Draw lab's hidden balls (plan row HB): the owner's look and verdict in the scene (cuts a, b1, a+b1, b2, c);
   whether the seven new Experiments cards go into *Take all stories*, the performance run and `bench.mjs whole all`.
 - Row RP's checks 4 to 8 and `proofs.mjs` (later). The guard hook's enforce mode is asked again once an Agent-tool
@@ -73,6 +75,10 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-14 21:05 UTC** The owner's answers for the night (plan row TJ): r187 *All the way to the flip* on `dev`,
+  no token cap ("just go, the change is needed anyway"), the room plans with one r187 and one r128 headset before gate 2,
+  blockers worked around and listed; the stage-1 build plan is being written (`wf_88310f90-cdf`), the probes built
+  (`wf_e412c2d7-548`) (`docs/plan.md`, TJ, "The owner's answers before a night's sleep").
 - **2026-12-14 21:00 UTC** The aging ovary's A/B measured on q3x and q3u at once (plan row M5, headset runs part 76): three
   true cold opens a side, the worst frame 36 to 59 ms down to 22 to 25 ms, missed refreshes 43 to 55 down to 28 to 37, the
   6 s run (74 to 105 ms before) gone in 5 of 6 tries and 70 ms in the sixth; the early 45 to 76 ms frames at 1.8 to 3.6 s

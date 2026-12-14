@@ -1100,6 +1100,19 @@ worn-headset list) and `docs/spec/README.md`; review, fix, check. The probes on 
 WebGPU page's measurement. Stopped for the owner's token window at about 21:45 and resumed at 22:50 ("token limit reset,
 go on").
 
+**The owner's answers before a night's sleep** (14 December, about 20:55 UTC). Asked "where do we stand with our current
+plans, anything open for me to answer? r187 move still worth it?" (answered: yes, on the test page r187's `WebGLRenderer`
+needed 25 to 35 % less script than r128 at 200 draws with no frames lost; the cost and the headset-only risks stand; gate 2
+is the exit), then, to *What after the probes?*: "run the whole thing by yourself, verify in the test headsets and ask any
+questions you have for me now since i will be sleeping for a few hours soon". The answers (multiple choice):
+1. How far: **All the way to the flip**: r187 the default on `dev` once every story is whole on r187 on the bench; r128
+   removed one release later only on the owner's word; the owner's worn check (`docs/spec/worn.md`) when they are back.
+2. Budget: **"just go, the change is needed anyway"** (typed): no cap; work waits out a five-hour window and resumes.
+3. Rooms: **Yes, run them before gate 2**: `run together` and `run presenter` with one headset on r187 and one on r128,
+   and the reverse, written up as a headset-runs part.
+4. Blockers: **Work around it, list it for gate 2**: r187 kept off for that part (r128 stays the default until the flip),
+   the rest goes on, each leftover listed with pictures and numbers for the owner.
+
 ### What stays out
 
 - `WebGPURenderer`, TSL, node materials and multiview.
