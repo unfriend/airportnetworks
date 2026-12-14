@@ -37,7 +37,7 @@ Part 55 is networks-v355 measured on q3x (the garbage census against v353, the f
 Part 56 is the hidden balls of the crowds counted headless (plan row HB, branch `hb-count`; software graphics, no headset; the owner asked for an interactive scene to decide in, not yet built).
 Part 57 reads four unattended runs from the evening of 9 December: the hidden-balls cuts on q3u beside q3x (plan row HB) and the zoom warm-up repeated on q3x (plan row S4; networks-v358, 19:47 to 20:00 UTC).
 Part 58 is the headset camera's picture: refused through WebXR, two cameras through the webcam route (networks-v359, q3u, 22:16 to 22:29 UTC).
-Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December). Part 69 is presenter mode (plan row PR) and stories switched off at the circles (plan row AC) on networks-v363, four headsets in one bench room (12 December 2026). Part 70 reads the run logs of 14 December 2026: the two event headsets that sent one (the main site, networks-v362, room FJV) and the bench headsets overnight. Part 71 is the brain kinase story's near-eye fix measured before and after on q3x and q3u (14 December).
+Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December). Part 69 is presenter mode (plan row PR) and stories switched off at the circles (plan row AC) on networks-v363, four headsets in one bench room (12 December 2026). Part 70 reads the run logs of 14 December 2026: the two event headsets that sent one (the main site, networks-v362, room FJV) and the bench headsets overnight. Part 71 is the brain kinase story's near-eye fix measured before and after on q3x and q3u (14 December). Part 72 puts the head inside that story's small network at the owner's spot, on both (14 December).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -3147,3 +3147,32 @@ chapter 3 follows on the pushed release.
 
 **Not shown:** the owner's spot with a real head; comfort; how a ball looks with the eye inside it. Read by `wf_91846047-31f`
 (a plan writer, a before and an after agent per headset, an overlay agent, a comparer; 0.85M tokens).
+
+## 72. The brain kinase story with the head inside the small network (chapter 3, the owner's spot), q3x and q3u
+
+**What ran.** dev at networks-v363 with the near-eye fix pushed (cdk5 `02edc67f`, both headsets served it). One plan,
+`/tmp/claude-0/s/752934113924/scratchpad/cdk5head/head.json` (scratch), sent to q3x (job `20261214-152956-342o`) and q3u
+(job `20261214-152956-vngo`) at the same time: cdk5 opened, sought to chapter 3 *Growing and connecting* at 180.87 s (the
+owner's note) and paused; a script step read where NTRK2, BDNF and the core's drawn proteins stand, then moved the head
+with `HOST.xr.benchShift` (position and turn) to 0.45, 0.30 and 0.15 m from NTRK2 on the line from the fixed head, then
+midway between NTRK2 and BDNF, each time looking at the core's middle; a picture and 8 s measured at each place, then the
+head put back. 25 of 25 steps on both, about 108 s a job, no console error. Each headset is compared only with itself.
+
+**The scene.** 26 proteins drawn in the core, world scale 0.5; NTRK2 and BDNF 0.092 m apart; NTRK2's balls reach only
+0.013 m, so only the last place (0.046 m from each) is truly inside the network; the fixed head stands 1.19 m from NTRK2.
+
+| place | head to NTRK2 | q3x mean / p95 ms, missed | q3x GPU % | q3u mean / p95 ms, missed | q3u GPU % | picture (both headsets) |
+|---|---:|---|---:|---|---:|---|
+| fixed view | 1.19 m | 8.33 / 8.99, 0 | 50 | 8.33 / 9.19, 0 | 50 to 56 | the core small and whole inside the green field |
+| near | 0.45 m | 8.34 / 9.01, 1 (17.9 ms) | 49 to 50 | 8.33 / 8.96, 0 | 50 to 56 | whole, labels NTRK2 and BDNF; before the fix the core began to fade here |
+| nearer | 0.30 m | 8.33 / 8.96, 0 | 49 to 51 | 8.36 / 9.02, 2 (26.9 ms) | 50 to 56 | whole and solid; before the fix it was gone here (0.35 m) |
+| close | 0.15 m | 8.34 / 9.05, 0 | 50 to 52 | 8.33 / 9.34, 0 | 50 to 56 | the network fills the picture, balls and tubes solid |
+| between NTRK2 and BDNF | 0.046 m | 8.36 / 9.06, 2 (26.4 ms) | 55 to 56 | 8.34 / 9.03, 0 | 50 to 56 | large solid balls and tubes round the eye, nothing faded |
+
+**Verdict.** With the fix the small network stays drawn and whole wherever the head goes, into the network itself, and
+it costs nothing: every place is at the 120 Hz floor (8.33 to 8.36 ms, p95 under 9.4 ms), the few missed frames are
+single stalls right after a move. On q3u GPU busy is given as one range over the five places. Story-side counts: 2 k
+triangles, 12 to 14 draws, 208 lines, 43,203 points. The pictures are the left eye, 640 px wide; parts cut at the right
+edge are framing (the head looks at the core's middle), not a clip. The sheets: `/tmp/claude-0/s/752934113924/scratchpad/cdk5head/q3x/sheet.jpg`
+and `.../q3u/sheet.jpg` (scratch). **Not shown:** a real head moving in, comfort, how the veil reads when worn. Run by
+`wf_6dcc6efa-4dc` (a plan writer, one agent a headset; 0.43M tokens).

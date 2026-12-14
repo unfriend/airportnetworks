@@ -1133,3 +1133,21 @@ the fish and sharks untouched; the robots' backing off not asked). Building in `
 `hidesB`, branches `near-hides-a` and `near-hides-b` from d4a6363: two Opus builders, a review and a fix round each, one
 check). After it: AGENTS.md's free-head line and stories.md's section say the new rule for every story (not an exception
 for cdk5), the three branches merged, near and inside measured on q3x and q3u, the release notes.
+
+**16:00 (14 December).** **cdk5 pushed** (merged at 2ef7d62, dev at dab80cc; the note 20261211-113952-hzp4 marked done)
+and **checked with the head inside the small network** at the owner's spot on q3x and q3u (`wf_6dcc6efa-4dc`, 0.43M;
+headset runs part 72): drawn and whole at 0.45, 0.30, 0.15 m and between NTRK2 and BDNF, 8.33 to 8.36 ms, no cost.
+**The hides, first half** (dive, zoom, the LBI tour): branch `near-hides-a` (worktree `hidesA`, 42b60ba and the fix
+round's bf1e11b) reviewed by two Sonnet reviewers (`wf_440f3594-de0`, 0.50M: 2 medium, the park's shadows cut square when
+leaning in, now capped at 320 px, and frame time near the eye untested; 6 low), fixed and checked (all PASS: test-dive 23,
+shot.mjs checks K and M, smoke free head, lbi, micro). The dive's nucleus fade and two size fades are now measured from
+the seat, never from the live head (deleting them outright broke the 0.35 m rule from the seated eyes); the LBI tissue
+splats became a 250 px cap and a 40 % dim. **The second half** (topology, the tutorial's guide, nmd, pass, endo) still
+building (`wf_24fed35d-721`, worktree `hidesB`). **three.js**: the plan is on `dev` (f65df1c, the section "three.js from
+r128 to r187 (TJ)" of `docs/plan-2026-12-08.md`); the owner's answers: the trial plus an inventory of what r187 already
+has of ours ("i think sharp text layers should already be in there"; r187 is npm's newest), on `dev`, **r187's own look**
+(not the recommended one), today's layer (stage A). Running: `wf_7fc771ae-1af` (the headless trial in two scratch copies
+of dev under `/tmp/claude-0/s/752934113924/scratchpad/threejs/trial/`, a throw-away shim for the loud faults, same.mjs
+over every story, test-own, three smoke blocks; the inventory checked against r187's sources; a report with gate 1's
+questions). Next: when hidesB is in, merge both hides branches, the free-head rule rewritten for every story, near and
+inside on q3x and q3u, push; the trial's report into the plan and gate 1's dialog.
