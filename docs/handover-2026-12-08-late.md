@@ -1198,3 +1198,13 @@ loaders), fades staying opaque (`OPAQUE` in the program); the occlusion smoke bl
 depth sensing beside ours); with r187's own look the ShaderMaterial stories barely change, lit built-ins go darker and
 duller (starter-data 37 %, zoom up to 37 %, endo 10 %). Sharp text's layers are not in r187's WebGL renderer (only the
 WebGPU renderer's). The estimate now about 17M said, 34M likely. Gate 1 asked next (multiple choice).
+
+**18:20 (14 December).** **Gate 1 answered** (multiple choice): "go on to gate 2 but what does that mean for the plan, go
+into detail before starting"; draw counts *Keep one pass* (`forceSinglePass`); after the detail, slice 0 *Probes only*;
+on the A/B the owner typed: "in the long term i am planning to use the features that r187 provides instead of our r128
+hacks, so we should actually compare r187 with the relevant features, get it?"; start: "lets discuss this in full before
+we start". Nothing is built. Which of our workarounds r187 replaces (its projection layer with Sharp text on top, foveation,
+reference space, depth texture, update ranges, warm-up, KTX2 and the add-ons ...), what each takes and loses, the A/B and
+the revised slices are worked out read only by `wf_d5991bb7-7d9` for that discussion (plan, TJ, "The owner's decisions").
+The WebGPU test page (`wf_9a099b46-b8b`, branch `webgpu-test`) is still being built and checked; measured on q3x and q3u
+once merged.
