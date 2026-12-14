@@ -1208,3 +1208,14 @@ reference space, depth texture, update ranges, warm-up, KTX2 and the add-ons ...
 the revised slices are worked out read only by `wf_d5991bb7-7d9` for that discussion (plan, TJ, "The owner's decisions").
 The WebGPU test page (`wf_9a099b46-b8b`, branch `webgpu-test`) is still being built and checked; measured on q3x and q3u
 once merged.
+
+**18:50 (14 December).** **r187 with its own features, worked out** (`wf_d5991bb7-7d9`, 1.01M tokens, read only; the plan's
+new section "r187 with its own features"): adopt r187's projection layer (with a `'layers'` gate and one `HOST.xrLayer()`
+for its about 20 readers), `setFoveation`, its render target in `settle()`, update ranges (`K.range`), its upload-settings
+cache, `isReady` under PRIME, `forceSinglePass`, colour management, physical lights, the KTX2 transcoder, the studio's
+add-ons later; keep ours where r187 has nothing or less: Sharp text's panel layers (beside r187's layer), occlusion (r187's
+depth off), the frame rate, `dress()`, our bindings, hit test and anchors, controllers and hands, our instanced drawing.
+The session on r187's path now comes before the first A/B: to gate 2 about 8.7M said, 17M likely; the whole move about
+18M said, 36M likely. Four questions wait. Meanwhile the owner asked whether to spec what we want and write the whole
+shell again on r187 ("i wonder if it would make sense to just spec out what we want and then redo the whole shell with no
+legacy issues etc in r187, does that make sense?"): worked out read only by `wf_78326d83-7e9` (three ways judged).
