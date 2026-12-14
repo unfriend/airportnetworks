@@ -84,7 +84,10 @@ vec3 litC(vec3 c, vec3 n, vec3 v, vec3 up, float gloss) {
   // section's objects grew them by megabytes and set off young collections, the cold-open stall of headset runs part 74.
   // Now blocks of Float32Arrays, a new block when one is full and nothing copied while it fills (arrays doubled by set()
   // made a 17 MB slice of their own), each shape whole in one block; the same 32-bit numbers the copy at the end made, so
-  // the geometry is the same to the bit. A shape's placed points are kept as doubles in W64 for its colors, as before.)
+  // the geometry is the same to the bit. A shape's placed points are kept as doubles in W64 for its colors, as before.
+  // What is left of the stall after this is mostly the section's stain() and noise3 garbage, not the builder: the next
+  // place to look if the headset still shows it. W64 is shared by every builder: add() must never be re-entered (no
+  // color or edge function may call add); it grows by powers of two and is let go once a builder's geometry is made.)
   const BLOCK = 4096;
   let W64 = new Float64Array(0);
   function builder() {
@@ -113,7 +116,7 @@ vec3 litC(vec3 c, vec3 n, vec3 v, vec3 up, float gloss) {
       let q = null;
       if (m) { const sx = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], sy = m[4] * m[4] + m[5] * m[5] + m[6] * m[6], sz = m[8] * m[8] + m[9] * m[9] + m[10] * m[10]; q = [m[0] / sx, m[1] / sx, m[2] / sx, m[4] / sy, m[5] / sy, m[6] / sy, m[8] / sz, m[9] / sz, m[10] / sz]; }
       const B = room(cnt), s = B.n, P = B.P, N = B.N, E = B.E, Cl = B.Cl, Ce = B.Ce, O = B.O;
-      if (W64.length < 3 * cnt) W64 = new Float64Array(3 * cnt);
+      if (W64.length < 3 * cnt) { let w = 1024; while (w < 3 * cnt) w *= 2; W64 = new Float64Array(w); }
       const W = W64;
       let mx = 0, my = 0, mz = 0;
       for (let i = 0; i < cnt; i++) {
@@ -143,6 +146,8 @@ vec3 litC(vec3 c, vec3 n, vec3 v, vec3 up, float gloss) {
     // (the blocks' filled parts copied into one array by set(), yielding after each CH numbers or so)
     function* toF32(name, k) {
       const out = new Float32Array(nv * k);
+      // (a large zero-filled array is a slice of its own before the first copy)
+      if (out.length > CH) yield;
       let o = 0, last = 0;
       for (const b of blocks) {
         const len = b.n * k;
@@ -151,6 +156,7 @@ vec3 litC(vec3 c, vec3 n, vec3 v, vec3 up, float gloss) {
       return out;
     }
     function* geometryGen() {
+      W64 = new Float64Array(0);
       const g = new THREE.BufferGeometry();
       for (const [name, key, k] of [['position', 'P', 3], ['normal', 'N', 3], ['aCol', 'Cl', 3], ['aCen', 'Ce', 3], ['aObj', 'O', 4], ['aEdge', 'E', 1]]) {
         g.setAttribute(name, new THREE.BufferAttribute(yield* toF32(key, k), k));
