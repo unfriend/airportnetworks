@@ -1,5 +1,5 @@
 {
- "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The page side of the contract: ids (where each is made: html = index.html's markup), the storage keys and address switches the tools use that the shell names, the globals, FORMAT, the shell number every story needs at least, the three.js revision, and the story.json fields.",
+ "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The page side of the contract: ids (where each is made: html = index.html's markup), the storage keys the tools use that the shell names, the keys the shell and the stories keep settings under (with the files that name them), the address switches the tools use that the shell or a story reads, the globals, FORMAT, the shell number every story needs at least (the highest needs), the three.js revision, and the story.json fields.",
  "ids": {
   "arrBar": "html",
   "arrEd": "index.html",
@@ -87,6 +87,7 @@
   "slides": "html",
   "sndcheck": "html",
   "story": "html",
+  "studio": "perfrun.js",
   "subs": "html",
   "tip": "html",
   "top": "html",
@@ -182,6 +183,210 @@
   "xrTurn",
   "xrWalk"
  ],
+ "settings": {
+  "aqLevels": [
+   "index.html"
+  ],
+  "benchAuto": [
+   "bench.js"
+  ],
+  "benchBorrow": [
+   "bench.js",
+   "index.html"
+  ],
+  "benchJob": [
+   "bench.js",
+   "index.html"
+  ],
+  "benchLong": [
+   "bench.js"
+  ],
+  "benchOn": [
+   "bench.js",
+   "index.html"
+  ],
+  "benchRoom": [
+   "bench.js",
+   "index.html"
+  ],
+  "benchSig": [
+   "bench.js"
+  ],
+  "benchWant": [
+   "bench.js"
+  ],
+  "collabAutoAll": [
+   "index.html"
+  ],
+  "collabBodies": [
+   "perfrun.js"
+  ],
+  "collabFresh": [
+   "shared.js"
+  ],
+  "collabHere": [
+   "bench.js"
+  ],
+  "collabNet": [
+   "shared.js"
+  ],
+  "collabPresMine": [
+   "shared.js"
+  ],
+  "collabRoom.": [
+   "bench.js"
+  ],
+  "devChecks": [
+   "notes.js"
+  ],
+  "devReplay": [
+   "notes.js"
+  ],
+  "linkEnd": [
+   "index.html"
+  ],
+  "liveCountdown": [
+   "index.html"
+  ],
+  "livePlace": [
+   "index.html"
+  ],
+  "liveReloadAt": [
+   "bench.js",
+   "index.html"
+  ],
+  "liveSound": [
+   "shared.js"
+  ],
+  "narrationMuted": [
+   "index.html"
+  ],
+  "narrationMuted2": [
+   "index.html"
+  ],
+  "narrationOn": [
+   "index.html"
+  ],
+  "passLang": [
+   "packages/pass/src/engine/e2_text.js",
+   "packages/pass/src/engine/e7_app.js"
+  ],
+  "perfRun": [
+   "index.html"
+  ],
+  "pkgAll": [
+   "index.html"
+  ],
+  "pkgMains": [
+   "index.html"
+  ],
+  "relayTokens": [
+   "index.html",
+   "notes.js"
+  ],
+  "runAuto": [
+   "notes.js"
+  ],
+  "sfxOn": [
+   "index.html"
+  ],
+  "slideshow": [
+   "index.html"
+  ],
+  "slideshowStories": [
+   "index.html"
+  ],
+  "storyRepeat": [
+   "index.html"
+  ],
+  "takesOff": [
+   "takes.js"
+  ],
+  "takesVoice": [
+   "takes.js"
+  ],
+  "talkMic": [
+   "shared.js"
+  ],
+  "talkOn": [
+   "shared.js"
+  ],
+  "talkRoom": [
+   "shared.js"
+  ],
+  "tutorialHold": [
+   "packages/tutorial/src/engine/e3_story.js"
+  ],
+  "xrAnchor": [
+   "index.html"
+  ],
+  "xrAqScale": [
+   "index.html"
+  ],
+  "xrAuto": [
+   "index.html"
+  ],
+  "xrBody": [
+   "index.html"
+  ],
+  "xrCards": [
+   "index.html"
+  ],
+  "xrFov": [
+   "index.html"
+  ],
+  "xrFps": [
+   "index.html"
+  ],
+  "xrFree": [
+   "index.html"
+  ],
+  "xrHz": [
+   "index.html"
+  ],
+  "xrLabels2": [
+   "index.html"
+  ],
+  "xrNarrRoom": [
+   "index.html"
+  ],
+  "xrNarration": [
+   "index.html"
+  ],
+  "xrOccl": [
+   "occlusion.js"
+  ],
+  "xrOcclSmooth": [
+   "occlusion.js"
+  ],
+  "xrPlace": [
+   "index.html"
+  ],
+  "xrRateStep": [
+   "index.html"
+  ],
+  "xrScale": [
+   "index.html"
+  ],
+  "xrSharp2": [
+   "index.html"
+  ],
+  "xrSharpSize": [
+   "index.html"
+  ],
+  "xrShipSteer": [
+   "ships.js"
+  ],
+  "xrSubs": [
+   "index.html"
+  ],
+  "xrTurn": [
+   "index.html"
+  ],
+  "xrWalk": [
+   "index.html"
+  ]
+ },
  "switches": [
   "aq",
   "arr",
@@ -221,6 +426,32 @@
   "visit",
   "voice",
   "walk"
+ ],
+ "storySwitches": [
+  "a",
+  "branch",
+  "cell",
+  "k",
+  "kind",
+  "links",
+  "look",
+  "mode",
+  "n",
+  "path",
+  "q",
+  "scene",
+  "shuffle",
+  "split",
+  "src",
+  "start",
+  "tab",
+  "term",
+  "time",
+  "to",
+  "tower",
+  "upload",
+  "view",
+  "w"
  ],
  "globals": {
   "HOST": "object",

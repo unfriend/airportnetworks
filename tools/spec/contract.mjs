@@ -2,6 +2,7 @@
 // The contract test (three.js stage 1, plan row TJ; docs/spec/README.md): the names the stories, the shared engine, the
 // studio and the tools rely on, checked on the page as served. It passed on the r128 shell first (networks-v363), which
 // proves it describes the app as it is; a three.js step or a shell release that breaks a name says so in one line.
+// It checks names and their types, never behaviour or drawing: what a name does is the keep list's and the suites' part.
 //
 //   node tools/spec/contract.mjs                 every check, this checkout served on a free port
 //   node tools/spec/contract.mjs --list          the checks' names, runs nothing
@@ -10,7 +11,8 @@
 //                                                saying what changed (read the lines before committing them)
 //   node tools/spec/contract.mjs --url <app>     the page from a served app (the static checks still read this checkout)
 //   node tools/spec/contract.mjs --three <file>  that three.js file in place of three.min.js, through a route of this
-//                                                test's own browser only (stage 1's second copy); never with --write
+//                                                test's own browser only (stage 1's second copy); never with --write.
+//                                                It must be a classic script that sets the global THREE.
 //
 // What it reads from the sources is tools/spec/scan.mjs (pure functions, tested by tools/spec/test-contract.mjs).
 // Node built-ins and the Playwright the other tests use (PLAYWRIGHT_MODULE, CHROMIUM_PATH as in tools/smoke.mjs).
@@ -23,10 +25,14 @@ import * as S from './scan.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const HOST_JSON = path.join(HERE, 'host.json'), PAGE_JSON = path.join(HERE, 'page.json');
 const args = process.argv.slice(2);
-const opt = f => { const i = args.indexOf(f); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : '') : null; };
+const usage = msg => { console.error(msg); process.exit(2); };
+// an option's value: null when the option is not given; refused when it is given without one
+const opt = f => { const i = args.indexOf(f); if (i < 0) return null; const v = args[i + 1]; if (!v || v.startsWith('--')) usage(f + ' needs a value'); return v; };
 const WRITE = args.includes('--write'), LIST = args.includes('--list');
-const ONLY = opt('--only') ? opt('--only').split(',').map(s => s.trim()).filter(Boolean) : null;
+const ONLY_ARG = opt('--only'), ONLY = ONLY_ARG === null ? null : ONLY_ARG.split(',').map(s => s.trim()).filter(Boolean);
 const URL_ARG = opt('--url'), THREE_FILE = opt('--three');
+// how long the page may take to start, and a story to open (a story opens in 0.1 to 2 s here)
+const OPEN_S = 30, STORY_S = 30;
 
 // the stories the page checks open: a globe story, the cell story, the template's example and the studio
 const STORIES = ['airports', 'ppicell', 'hello', 'studio'];
@@ -34,24 +40,27 @@ const STORIES = ['airports', 'ppicell', 'hello', 'studio'];
 const GLOBALS = ['HOST', 'THREE', 'STORY_EXTRA', '__collabLog'];
 // the factory's return every story keeps (AGENTS.md, Layout)
 const FACTORY = ['inputs', 'caption', 'recenter', 'panels', 'xrPose', 'collab', 'peek', 'dispose'];
+// an address switch a story reads, at work: the example story opened at a moment, paused there
+const AT = { key: 'hello', t: 30 };
 
 const CHECKS = [
-  ['scan', false, 'the HOST names the stories, the engine, the studio and the tools use, the names the shell reads of a story and the roots peek reads, against host.json'],
-  ['host', true, 'each HOST member and HOST.a.b form those use exists on the page with the type it had (a module\'s member: still set by its file)'],
+  ['scan', false, 'the HOST names the stories, the engine, the studio and the tools use, the names the shell reads of a story, the roots peek reads (and where the ones no checked story has are declared), the three.js names the app uses, against host.json'],
+  ['host', true, 'each HOST member and HOST.a.b form the stories, the tools and the shell\'s modules use exists on the page with the type it had (a module\'s member: still set by its file)'],
   ['factory', true, 'the factory\'s return and its collab object for ' + STORIES.join(', ') + ', and what the shell reads of them'],
-  ['peek', true, 'the story globals peek reads (XR, APP, GL, LOAD, X, CH ...) are there in each of the four stories with their type'],
+  ['peek', true, 'the story globals peek reads (XR, APP, GL, LOAD, X, CH ...) and the members it reads of them (APP.seek, XR.session.visibilityState ...) are there in each of the four stories with their type'],
   ['globals', true, 'the page globals: ' + GLOBALS.join(', ')],
   ['ids', true, 'the shell\'s element ids the stories and tools look up: in the page at start (markup) or still made by their script'],
-  ['storage', false, 'the storage keys the tools set or read are still named by the shell'],
-  ['switches', true, 'the address switches the tools use are still read by the shell; #hello opens the example story'],
+  ['storage', false, 'the storage keys the tools set or read are still named by the shell; every key the shell and the stories keep a setting under is still named'],
+  ['switches', true, 'the address switches the tools use are still read by the shell or the stories; #hello opens the example story, &t= puts it at that moment'],
   ['format', true, 'FORMAT (shared.js), the stamp in index.html, version.json and sw.js VERSION agree; the page\'s HOST.shell says the same; no story needs a newer shell'],
   ['storyjson', true, 'the story.json fields the shell reads, every package\'s fields known, every package taken by the page (none refused)'],
-  ['three', true, 'the three.js the page runs (r128 today; with --three the file given)'],
+  ['three', true, 'the three.js the page runs (r128 today; with --three the file given): its revision, every THREE.<name> the app uses, and the renderer\'s members the app uses (renderer.xr.getController, R.state.bindTexture ...)'],
 ];
 if (LIST) { for (const [id, page, what] of CHECKS) console.log(id.padEnd(10) + (page ? 'page    ' : 'static  ') + what); process.exit(0); }
-if (ONLY) for (const o of ONLY) if (!CHECKS.some(c => c[0] === o)) { console.error('no such check: ' + o + ' (--list names them)'); process.exit(2); }
-if (WRITE && THREE_FILE) { console.error('--write takes its expectations from the default three.min.js: run it without --three'); process.exit(2); }
-if (THREE_FILE !== null && !(THREE_FILE && fs.existsSync(THREE_FILE))) { console.error('--three needs a three.js file: ' + (THREE_FILE || '(none given)')); process.exit(2); }
+if (ONLY) { if (!ONLY.length) usage('--only needs check names (--list names them)'); for (const o of ONLY) if (!CHECKS.some(c => c[0] === o)) usage('no such check: ' + o + ' (--list names them)'); }
+if (WRITE && THREE_FILE) usage('--write takes its expectations from the default three.min.js: run it without --three');
+if (WRITE && URL_ARG) usage('--write takes its expectations from this checkout served here: run it without --url');
+if (THREE_FILE && !fs.existsSync(THREE_FILE)) usage('--three needs a three.js file: ' + THREE_FILE + ' is not there');
 const on = id => !ONLY || ONLY.includes(id);
 const needPage = WRITE || CHECKS.some(c => c[1] && on(c[0]));
 
@@ -61,7 +70,13 @@ const fail = (check, line) => fails.push([check, line]);
 const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } };
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const H = WRITE ? {} : readJSON(HOST_JSON), P = WRITE ? {} : readJSON(PAGE_JSON);
-if (!WRITE && (!H || !P)) { console.error('tools/spec/host.json or page.json is missing or unreadable: run with --write once'); process.exit(2); }
+if (!WRITE && (!H || !P)) usage('tools/spec/host.json or page.json is missing or unreadable: run with --write once');
+
+// ---- words: a type as a person reads it
+const A = { absent: 'not there', noparent: 'unreadable (what it hangs on is null or not there)', null: 'null', undefined: 'undefined',
+  object: 'an object', function: 'a function', array: 'an array', number: 'a number', string: 'a string', boolean: 'true or false', lazy: 'set by a module when it loads', optional: 'never set' };
+const say = t => A[t] || t;
+const sayAll = t => { const p = String(t).split('|'); return p.length === 1 ? say(p[0]) : p.slice(0, -1).map(say).join(', ') + ' or ' + say(p[p.length - 1]) + ' (by state)'; };
 
 // ---- the sources (static)
 const scan = S.scanAll(ROOT), pageScan = S.scanPage(ROOT);
@@ -79,98 +94,151 @@ const sameList = (check, what, want, got, hint) => {
 };
 const HINT = 'if meant, run --write and commit host.json';
 
+// the peek roots that are names of the app: seen in one of the four stories (host.json's peek), or declared in a
+// story's or the shell's file; the rest are guarded reads of names nothing declares, or text the parser took for a name
+const seenRoots = new Set(Object.values((H && H.peek) || {}).flatMap(o => Object.keys(o)));
+const realRoots = (seen) => Object.keys(scan.peekRoots).filter(r => seen.has(r) || scan.peekDecl[r]);
+
 if (on('scan') && !WRITE) {
   sameList('scan', 'HOST member the stories use', H.members, Object.keys(scan.members), HINT);
   sameList('scan', 'HOST.a.b form the stories use', H.forms, Object.keys(scan.forms), HINT);
   sameList('scan', 'HOST member the tools use', H.toolMembers, Object.keys(scan.toolMembers), HINT);
+  sameList('scan', 'HOST.a.b form the tools or the shell\'s modules use', H.toolForms, Object.keys(scan.toolForms), HINT);
   sameList('scan', 'HOST.cur.<name> the shell reads', H.curReads, scan.curReads, HINT);
   sameList('scan', 'HOST.cur.collab.<name> the shell reads', H.collabReads, scan.collabReads, HINT);
-  sameList('scan', 'a root peek reads', H.peekRoots, Object.keys(scan.peekRoots), HINT);
+  const real = realRoots(seenRoots);
+  sameList('scan', 'a root peek reads', H.peekRoots, real, HINT);
+  // a root none of the four stories has: still declared by one of the files that declared it
+  for (const [r, files] of Object.entries(H.peekElsewhere || {})) {
+    if (!scan.peekRoots[r]) continue;   // (said above: no longer read)
+    if (!files.some(f => (scan.peekDecl[r] || []).includes(f))) fail('scan', `${r}, which the tools peek, is no longer declared in ${files.join(', ')}${scan.peekDecl[r] ? ' (now in ' + scan.peekDecl[r].join(', ') + ')' : ''}`);
+  }
+  sameList('scan', 'THREE.<name> the app uses', H.three, scan.three, HINT);
+  const unknown = Object.keys(scan.peekRoots).filter(r => !real.includes(r));
   results.push(['scan', `${Object.keys(scan.members).length} members and ${Object.keys(scan.forms).length} forms in ${scan.files} story-side sources, ` +
-    `${Object.keys(scan.toolMembers).length} members in ${scan.toolFiles} tools, ${scan.curReads.length} story names the shell reads, ${Object.keys(scan.peekRoots).length} peek roots`]);
+    `${Object.keys(scan.toolMembers).length} members and ${Object.keys(scan.toolForms).length} forms in ${scan.toolFiles} tools and ${scan.moduleFiles} shell modules, ` +
+    `${scan.curReads.length} story names the shell reads, ${Object.keys(scan.peekRoots).length} peek roots (${real.length} names of the app, ` +
+    `${Object.keys(H.peekElsewhere || {}).length} of them declared only in stories not opened; ${unknown.length} declared nowhere: ${unknown.join(', ') || 'none'}), ` +
+    `${scan.three.length} three.js names`]);
 }
 
 if (on('storage') && !WRITE) {
   const want = P.storage || [];
   for (const k of want) if (!Object.values(shellText).some(t => S.quoted(t, k))) fail('storage', `the shell no longer names the storage key ${k}, which the tools set or read`);
   sameList('storage', 'storage key the tools use that the shell names', want, Object.keys(pageScan.storage), 'if meant, run --write and commit page.json');
-  results.push(['storage', `${want.length} keys`]);
+  const settings = P.settings || {};
+  for (const [k, files] of Object.entries(settings)) if (!pageScan.settings[k]) fail('storage', `the storage key ${k} is no longer read or written by name (was in ${files.join(', ')}): a person's setting kept under it is lost at the release`);
+  for (const k of Object.keys(pageScan.settings)) if (!settings[k]) fail('storage', `storage key the shell or a story keeps: ${k} is new (if meant, run --write and commit page.json)`);
+  results.push(['storage', `${want.length} keys the tools use, ${Object.keys(settings).length} keys the shell and the stories keep`]);
 }
 
 // ---- the page
 const kindJS = `(o, n) => { if (o == null) return 'noparent'; if (!(n in Object(o))) return 'absent'; const v = o[n]; return v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v; }`;
-let page = null, browser = null, srv = null, obs = null, threeHits = 0;
+let browser = null, srv = null, obs = null, threeHits = 0, pageDead = '';
+const say1 = line => console.log('FAIL page      - ' + line);   // a page failure as it comes (the summary repeats it)
 if (needPage) {
-  const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-  let base = URL_ARG;
-  if (!base) { srv = await serve(ROOT, { port: portArg(args) || 0 }); base = srv.url; }
-  if (!base.endsWith('/')) base += '/';
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 }, serviceWorkers: 'block' });
-  // the defaults every test page sets (AGENTS.md, Testing)
-  await ctx.addInitScript(() => { try {
-    for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off');
-    localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full');
-  } catch (e) { /* storage blocked */ } });
-  if (THREE_FILE) { const body = fs.readFileSync(THREE_FILE); await ctx.route(/\/three\.min\.js(\?.*)?$/, r => { threeHits++; return r.fulfill({ status: 200, contentType: 'text/javascript', body }); }); }
   const errors = [];
-  const open = async hash => {
-    const p = await ctx.newPage();
-    p.on('pageerror', e => errors.push(e.message));
-    p.on('console', m => { if (m.type() === 'error' && !/status of 404/.test(m.text())) errors.push(m.text()); });
-    await p.goto(base + 'index.html' + (hash || ''));
-    await p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.packages && HOST.packages.get && !!HOST.packages.get('airports'), null, { timeout: 60000 });
-    return p;
-  };
-  page = await open('');
-  // what the page shows: the HOST members and forms in each state (the start page, then each story), the factories,
-  // peek's roots, the globals
-  const members = [...new Set([...Object.keys(scan.members), ...Object.keys(scan.toolMembers), ...(H.members || []), ...(H.toolMembers || [])])].sort();
-  const forms = [...new Set([...Object.keys(scan.forms), ...(H.forms || [])])].sort();
-  const roots = [...new Set([...Object.keys(scan.peekRoots), ...(H.peekRoots || [])])].sort().filter(r => /^[A-Za-z_$][\w$]*$/.test(r));
-  const snap = () => page.evaluate(([k, members, forms]) => {
-    const K = (0, eval)(k), m = {}, f = {};
-    for (const n of members) m[n] = K(HOST, n);
-    for (const ab of forms) { const [a, b] = ab.split('.'); const pa = K(HOST, a); f[ab] = pa === 'object' || pa === 'function' || pa === 'array' ? K(HOST[a], b) : 'noparent'; }
-    return { m, f };
-  }, [kindJS, members, forms]);
-  obs = { states: { start: await snap() }, factory: {}, peek: {}, load: {}, globals: {}, errors };
-  // (typeof by name: HOST is a script-scope const, no property of the window)
-  obs.globals = await page.evaluate(g => Object.fromEntries(g.map(n => { let t; try { t = (0, eval)(`(v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v)(typeof ${n} === 'undefined' ? undefined : ${n})`); } catch (e) { t = 'unreachable'; } return [n, t]; })), GLOBALS);
-  obs.three = await page.evaluate(() => (typeof THREE !== 'undefined' && THREE.REVISION) || '');
-  obs.shell = await page.evaluate(() => HOST.shell && { n: HOST.shell.n, id: HOST.shell.id, format: HOST.shell.format });
-  obs.ids = await page.evaluate(ids => Object.fromEntries(ids.map(id => [id, !!document.getElementById(id)])), Object.keys(pageScan.ids).concat(Object.keys((P && P.ids) || {})));
-  obs.entries = await page.evaluate(() => { const all = (HOST.stories ? HOST.stories() : HOST.list) || [];
-    return { list: all.filter(m => m && m.pkg).map(m => ({ key: m.key, refused: !!m.refused, fields: Object.keys(m).sort() })) }; });
-  for (const key of STORIES) {
-    const t = Date.now();
-    await page.evaluate(k => HOST.start(k), key);
-    let ok = true;
-    try { await page.waitForFunction(k => HOST.curKey === k && HOST.cur && (k === 'studio' || HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done')), key, { timeout: 120000 }); }
-    catch (e) { ok = false; }
-    obs.load[key] = { ok, ms: Date.now() - t };
-    if (!ok) continue;
-    obs.states[key] = await snap();
-    obs.factory[key] = await page.evaluate(([k]) => { const K = (0, eval)(k), c = HOST.cur, r = {}, cc = {};
-      for (const n of Object.keys(c).sort()) r[n] = K(c, n);
-      if (c.collab) for (const n of Object.keys(c.collab).sort()) cc[n] = K(c.collab, n);
-      return { return: r, collab: cc }; }, [kindJS]);
-    const expr = '(() => { const o = {}; ' + roots.map(r => `try { o[${JSON.stringify(r)}] = typeof ${r}; } catch (e) { o[${JSON.stringify(r)}] = 'unreachable'; }`).join(' ') + ' return o; })()';
-    obs.peek[key] = await page.evaluate(e => { try { return HOST.cur.peek(e); } catch (err) { return { '(peek threw)': String(err && err.message || err) }; } }, expr);
-  }
-  // an address switch at work: #hello opens the example story
-  if (on('switches') || WRITE) {
-    const p2 = await open('#hello');
-    try { await p2.waitForFunction(() => HOST.curKey === 'hello', null, { timeout: 60000 }); obs.addressOpens = 'hello'; } catch (e) { obs.addressOpens = String(await p2.evaluate(() => HOST.curKey)); }
-    await p2.close();
+  try {
+    const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+    let base = URL_ARG;
+    if (!base) { srv = await serve(ROOT, { port: portArg(args) || 0 }); base = srv.url; }
+    if (!base.endsWith('/')) base += '/';
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
+      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 }, serviceWorkers: 'block' });
+    // the defaults every test page sets (AGENTS.md, Testing)
+    await ctx.addInitScript(() => { try {
+      for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off');
+      localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full');
+    } catch (e) { /* storage blocked */ } });
+    if (THREE_FILE) { const body = fs.readFileSync(THREE_FILE); await ctx.route(/\/three\.min\.js(\?.*)?$/, r => { threeHits++; return r.fulfill({ status: 200, contentType: 'text/javascript', body }); }); }
+    const open = async hash => {
+      const p = await ctx.newPage();
+      p.on('pageerror', e => errors.push(e.message));
+      p.on('console', m => { if (m.type() === 'error' && !/status of 404/.test(m.text())) errors.push(m.text()); });
+      await p.goto(base + 'index.html' + (hash || ''));
+      try { await p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.packages && HOST.packages.get && !!HOST.packages.get('airports'), null, { timeout: OPEN_S * 1000 }); }
+      catch (e) { throw new Error(`the page ${hash ? 'index.html' + hash + ' ' : ''}did not start within ${OPEN_S} s (no HOST.packages with airports)`); }
+      return p;
+    };
+    const page = await open('');
+    // what the page shows: the HOST members and forms in each state (the start page, then each story), the renderer's
+    // members, the factories, peek's roots and chains, the globals
+    const members = [...new Set([...Object.keys(scan.members), ...Object.keys(scan.toolMembers), ...(H.members || []), ...(H.toolMembers || [])])].sort();
+    const forms = [...new Set([...Object.keys(scan.forms), ...Object.keys(scan.toolForms), ...(H.forms || []), ...(H.toolForms || [])])].sort();
+    const rend = WRITE ? scan.renderer : Object.keys(H.renderer || {});
+    const snap = () => page.evaluate(([k, members, forms, rend]) => {
+      const K = (0, eval)(k), m = {}, f = {}, r = {}, R = HOST.renderer;
+      for (const n of members) m[n] = K(HOST, n);
+      for (const ab of forms) { const [a, b] = ab.split('.'); const pa = K(HOST, a); f[ab] = pa === 'object' || pa === 'function' || pa === 'array' ? K(HOST[a], b) : 'noparent'; }
+      for (const c of rend) { const [a, b] = c.split('.'); try { r[c] = b ? (R && R[a] != null ? K(R[a], b) : 'noparent') : K(R, a); } catch (e) { r[c] = 'threw'; } }
+      return { m, f, r };
+    }, [kindJS, members, forms, rend]);
+    obs = { states: { start: await snap() }, factory: {}, peek: {}, paths: {}, load: {}, globals: {}, errors };
+    // (typeof by name: HOST is a script-scope const, no property of the window)
+    obs.globals = await page.evaluate(g => Object.fromEntries(g.map(n => { let t; try { t = (0, eval)(`(v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v)(typeof ${n} === 'undefined' ? undefined : ${n})`); } catch (e) { t = 'unreachable'; } return [n, t]; })), GLOBALS);
+    obs.three = await page.evaluate(() => (typeof THREE !== 'undefined' && THREE.REVISION) || '');
+    obs.threeNames = await page.evaluate(([k, names]) => { const K = (0, eval)(k); return Object.fromEntries(names.map(n => [n, typeof THREE === 'undefined' ? 'noparent' : K(THREE, n)])); },
+      [kindJS, [...new Set([...scan.three, ...Object.keys(H.threeTypes || {})])]]);
+    obs.shell = await page.evaluate(() => HOST.shell && { n: HOST.shell.n, id: HOST.shell.id, format: HOST.shell.format });
+    obs.ids = await page.evaluate(ids => Object.fromEntries(ids.map(id => [id, !!document.getElementById(id)])), Object.keys(pageScan.ids).concat(Object.keys((P && P.ids) || {})));
+    obs.entries = await page.evaluate(() => { const all = (HOST.stories ? HOST.stories() : HOST.list) || [];
+      return { list: all.filter(m => m && m.pkg).map(m => ({ key: m.key, refused: !!m.refused, fields: Object.keys(m).sort() })) }; });
+    const roots = [...new Set([...Object.keys(scan.peekRoots), ...(H.peekRoots || [])])].sort().filter(r => /^[A-Za-z_$][\w$]*$/.test(r));
+    const chains = [...new Set([...scan.peekChains, ...Object.values(H.peekPaths || {}).flatMap(o => Object.keys(o))])].sort();
+    for (const key of STORIES) {
+      const t = Date.now();
+      await page.evaluate(k => HOST.start(k), key);
+      let ok = true;
+      try { await page.waitForFunction(k => HOST.curKey === k && HOST.cur && (k === 'studio' || HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done')), key, { timeout: STORY_S * 1000 }); }
+      catch (e) { ok = false; }
+      obs.load[key] = { ok, ms: Date.now() - t };
+      if (!ok) {   // (no use waiting for the others: what broke one breaks them all, mostly)
+        const rest = STORIES.slice(STORIES.indexOf(key) + 1);
+        const line = `${key} did not open within ${STORY_S} s` + (rest.length ? `, so ${rest.join(', ')} ${rest.length === 1 ? 'was' : 'were'} not tried` : '') +
+          (errors.length ? `; the page said: ${errors.slice(0, 3).join(' | ').slice(0, 300)}` : '');
+        say1(line); pageDead = line; break;
+      }
+      obs.states[key] = await snap();
+      obs.factory[key] = await page.evaluate(([k]) => { const K = (0, eval)(k), c = HOST.cur, r = {}, cc = {};
+        for (const n of Object.keys(c).sort()) r[n] = K(c, n);
+        if (c.collab) for (const n of Object.keys(c.collab).sort()) cc[n] = K(c.collab, n);
+        return { return: r, collab: cc }; }, [kindJS]);
+      const expr = '(() => { const o = {}; ' + roots.map(r => `try { o[${JSON.stringify(r)}] = typeof ${r}; } catch (e) { o[${JSON.stringify(r)}] = 'unreachable'; }`).join(' ') + ' return o; })()';
+      obs.peek[key] = await page.evaluate(e => { try { return HOST.cur.peek(e); } catch (err) { return { '(peek threw)': String(err && err.message || err) }; } }, expr);
+      // the chains, for the roots this story has: R.a and R.a.b, each read once (a getter that throws says threw)
+      const mine = chains.filter(c => { const r = c.split('.')[0]; return obs.peek[key][r] && obs.peek[key][r] !== 'undefined' && obs.peek[key][r] !== 'unreachable'; });
+      const pexpr = '(() => { const K = ' + kindJS + ', o = {}; ' + mine.map(c => { const [r, a, b] = c.split('.');
+        return `try { o[${JSON.stringify(c)}] = ${b ? `(${r} == null || ${r}[${JSON.stringify(a)}] == null) ? 'noparent' : K(${r}[${JSON.stringify(a)}], ${JSON.stringify(b)})` : `K(${r}, ${JSON.stringify(a)})`}; } catch (e) { o[${JSON.stringify(c)}] = 'threw'; }`; }).join(' ') + ' return o; })()';
+      obs.paths[key] = await page.evaluate(e => { try { return HOST.cur.peek(e); } catch (err) { return { '(peek threw)': String(err && err.message || err) }; } }, pexpr);
+    }
+    // address switches at work: #hello opens the example story, &t= puts it at that moment, paused
+    if (!pageDead && (on('switches') || WRITE)) {
+      const p2 = await open(`#${AT.key}&t=${AT.t}`);
+      try {
+        await p2.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), AT.key, { timeout: STORY_S * 1000 });
+        obs.addressOpens = AT.key; obs.addressAt = await p2.evaluate(() => HOST.cur.peek('({ t: APP.t, playing: APP.playing })'));
+      } catch (e) { obs.addressOpens = String(await p2.evaluate(() => HOST.curKey)); }
+      await p2.close();
+    }
+  } catch (e) {
+    // the page did not start, or the browser went: one plain line and what the page said; the static checks still run
+    pageDead = String(e && e.message || e).split('\n')[0].slice(0, 300) + (errors.length ? `; the page said: ${errors.slice(0, 3).join(' | ').slice(0, 300)}` : '');
+    say1(pageDead);
+    obs = null;
   }
 }
+if (pageDead) fail('page', pageDead);
+if (WRITE && pageDead) { console.error('nothing written: the page must start and every story open'); process.exit(1); }
 
-// the types a name had over the states, as one string ('null|object': null on the start page, an object in a story)
+// how a name read over the states: 'absent at start, an object in airports, ppicell, hello and studio'
+const STATE_WORD = s => s === 'start' ? 'at start' : 'in ' + s;
 const typesOf = (pick) => { const seen = []; for (const s of Object.values(obs.states)) { const v = pick(s); if (!seen.includes(v)) seen.push(v); } return seen.sort().join('|'); };
+const byState = (pick) => { const g = new Map(); for (const [s, v] of Object.entries(obs.states)) { const t = pick(v); (g.get(t) || g.set(t, []).get(t)).push(s); }
+  return g.size === 1 ? say([...g.keys()][0]) + ' in every state' : [...g].map(([t, ss]) => say(t) + ' ' + (ss.length === 1 ? STATE_WORD(ss[0]) : 'in ' + ss.join(', '))).join('; '); };
+const pageOK = check => { if (!obs) { fail(check, 'not checked: the page did not start'); return false; } return true; };
 
-if (on('host') && obs && !WRITE) {
+if (on('host') && !WRITE && pageOK('host')) {
   const names = [...new Set([...(H.members || []), ...(H.toolMembers || [])])];
   let n = 0;
   for (const name of names) {
@@ -179,28 +247,31 @@ if (on('host') && obs && !WRITE) {
     n++;
     if (H.lazy[name]) {   // (a module's member: whether the module loaded yet is no matter)
       if (setBy(name) !== H.lazy[name]) fail('host', `HOST.${name} is no longer set by ${H.lazy[name]} (the module that gives it)${setBy(name) ? ', now by ' + setBy(name) : ''}`); continue; }
-    if (H.optional.includes(name)) { if (got !== 'absent') fail('host', `HOST.${name} was never set and now is (${got}): a guarded read came alive, check the stories that read it`); continue; }
-    if (got !== want) fail('host', `HOST.${name} is ${got} on the page, was ${want}`);
+    if (H.optional.includes(name)) { if (got !== 'absent') fail('host', `HOST.${name} was never set and now is (${byState(s => s.m[name])}): a guarded read came alive, check the stories that read it`); continue; }
+    if (got !== want) fail('host', `HOST.${name} is now ${byState(s => s.m[name])}; it was ${sayAll(want)}`);
   }
-  let nf = 0;
-  for (const ab of H.forms || []) {
-    const want = H.formTypes[ab]; if (want === undefined || want === 'lazy') continue;
+  let nf = 0, nl = 0;
+  for (const ab of [...new Set([...(H.forms || []), ...(H.toolForms || [])])]) {
+    const want = H.formTypes[ab]; if (want === undefined) continue;
+    if (want === 'lazy') { nl++; continue; }
     const got = typesOf(s => s.f[ab]).split('|').filter(t => t !== 'noparent').join('|') || 'noparent';
     nf++;
-    if (got !== want) fail('host', `HOST.${ab} is ${got} on the page, was ${want}`);
+    if (got === 'noparent') fail('host', `HOST.${ab} cannot be read in any state: HOST.${ab.split('.')[0]} is null or not there; it was ${sayAll(want)}`);
+    else if (got !== want) fail('host', `HOST.${ab} is now ${byState(s => s.f[ab])}; it was ${sayAll(want)} (where HOST.${ab.split('.')[0]} is there)`);
   }
-  results.push(['host', `${n} members (${Object.keys(H.lazy).length} set by a module, ${H.optional.length} never set: ${H.optional.join(', ') || 'none'}), ${nf} forms`]);
+  results.push(['host', `${n} members (${Object.keys(H.lazy).length} set by a module, ${H.optional.length} never set: ${H.optional.join(', ') || 'none'}), ` +
+    `${nf} forms (${nl} more on a module's member, not read here)`]);
 }
 
-if (on('factory') && obs && !WRITE) {
+if (on('factory') && !WRITE && pageOK('factory')) {
   for (const key of STORIES) {
-    if (!obs.load[key] || !obs.load[key].ok) { fail('factory', `${key} did not open within 120 s`); continue; }
+    if (!obs.load[key] || !obs.load[key].ok) { fail('factory', `${key} did not open, so its factory was not read`); continue; }
     const got = obs.factory[key], want = H.factory[key];
     for (const n of FACTORY) if (!got.return[n] || got.return[n] === 'absent') fail('factory', `${key}'s factory no longer returns ${n}`);
     if (!want) { fail('factory', `${key}: no expected shape in host.json (run --write)`); continue; }
     for (const [part, g, w] of [['return', got.return, want.return], ['collab', got.collab, want.collab]])
       for (const n of new Set([...Object.keys(g), ...Object.keys(w)]))
-        if (g[n] !== w[n]) fail('factory', `${key}'s ${part === 'return' ? 'factory return' : 'collab'}.${n} is ${g[n] || 'gone'}, was ${w[n] || 'not there'}`);
+        if (g[n] !== w[n]) fail('factory', `${key}'s ${part === 'return' ? 'factory return' : 'collab'}.${n} is ${g[n] ? say(g[n]) : 'gone'}, was ${w[n] ? say(w[n]) : 'not there'}`);
   }
   // what the shell reads of a story: returned by one of the four, or known to be optional
   const returned = new Set(Object.values(obs.factory).flatMap(f => Object.keys(f.return)));
@@ -210,23 +281,35 @@ if (on('factory') && obs && !WRITE) {
   results.push(['factory', STORIES.map(k => `${k} ${obs.load[k] ? obs.load[k].ms + ' ms' : '-'}`).join(', ') + `; the shell reads ${H.curReads.length} names of a story`]);
 }
 
-if (on('peek') && obs && !WRITE) {
-  let n = 0;
+if (on('peek') && !WRITE && pageOK('peek')) {
+  let n = 0, np = 0;
   for (const key of STORIES) {
     const got = obs.peek[key], want = H.peek[key] || {};
-    if (!got) continue;   // (factory says it did not open)
+    if (!got) { fail('peek', `${key} did not open, so nothing was read inside it`); continue; }
     if (got['(peek threw)']) { fail('peek', `${key}: peek threw: ${got['(peek threw)']}`); continue; }
-    for (const [r, t] of Object.entries(want)) { n++; if (got[r] !== t) fail('peek', `${key}: ${r} is ${got[r] === 'undefined' ? 'gone' : got[r]} inside the story, was ${t} (peek reads it)`); }
+    for (const [r, t] of Object.entries(want)) { n++; if (got[r] !== t) fail('peek', `${key}: ${r} is ${got[r] === 'undefined' ? 'gone' : say(got[r])} inside the story, was ${say(t)} (peek reads it)`); }
+    // the members: a function stays a function, anything else stays there (its value may be null one moment, an object
+    // the next); unreadable because what it hangs on is null right now is no failure
+    const gp = obs.paths[key] || {}, wp = (H.peekPaths || {})[key] || {};
+    if (gp['(peek threw)']) { fail('peek', `${key}: peek threw reading the members: ${gp['(peek threw)']}`); continue; }
+    for (const [c, t] of Object.entries(wp)) {
+      np++;
+      const g = gp[c];
+      if (g === undefined) continue;   // (its root is gone from this story: said above)
+      if (g === 'noparent') continue;
+      if (g === 'absent') fail('peek', `${key}: ${c} is not there inside the story, was ${say(t)} (peek reads it)`);
+      else if (t === 'function' && g !== 'function') fail('peek', `${key}: ${c} is ${say(g)} inside the story, was a function (peek calls it)`);
+    }
   }
-  results.push(['peek', `${n} story globals over ${STORIES.length} stories`]);
+  results.push(['peek', `${n} story globals and ${np} of their members over ${STORIES.length} stories`]);
 }
 
-if (on('globals') && obs && !WRITE) {
-  for (const [g, t] of Object.entries(P.globals)) if (obs.globals[g] !== t) fail('globals', `the page global ${g} is ${obs.globals[g]}, was ${t}`);
+if (on('globals') && !WRITE && pageOK('globals')) {
+  for (const [g, t] of Object.entries(P.globals)) if (obs.globals[g] !== t) fail('globals', `the page global ${g} is ${say(obs.globals[g])}, was ${say(t)}`);
   results.push(['globals', Object.keys(P.globals).join(', ')]);
 }
 
-if (on('ids') && obs && !WRITE) {
+if (on('ids') && !WRITE && pageOK('ids')) {
   let n = 0;
   for (const [id, made] of Object.entries(P.ids)) {
     n++;
@@ -237,12 +320,14 @@ if (on('ids') && obs && !WRITE) {
   results.push(['ids', `${n} ids (${Object.values(P.ids).filter(m => m === 'html').length} in the markup)`]);
 }
 
-if (on('switches') && obs && !WRITE) {
+if (on('switches') && !WRITE && pageOK('switches')) {
   const reads = new Set(); for (const t of Object.values(shellText)) S.switchReads(t).forEach(x => reads.add(x));
   for (const s of P.switches) if (!reads.has(s)) fail('switches', `the shell no longer reads the address switch ${s} (hp.get or hp.has), which the tools put in an address`);
   sameList('switches', 'address switch the tools use that the shell reads', P.switches, pageScan.switches, 'if meant, run --write and commit page.json');
-  if (obs.addressOpens !== 'hello') fail('switches', `index.html#hello did not open the example story (HOST.curKey ${obs.addressOpens})`);
-  results.push(['switches', `${P.switches.length} switches, #hello opens hello`]);
+  sameList('switches', 'address switch the tools use that a story reads', P.storySwitches, pageScan.storySwitches, 'if meant, run --write and commit page.json');
+  if (obs.addressOpens !== AT.key) fail('switches', `index.html#${AT.key}&t=${AT.t} did not open the example story (HOST.curKey ${obs.addressOpens})`);
+  else if (!obs.addressAt || Math.abs(obs.addressAt.t - AT.t) > 0.5 || obs.addressAt.playing) fail('switches', `&t=${AT.t} did not put ${AT.key} at ${AT.t} s, paused (APP.t ${obs.addressAt && obs.addressAt.t}, playing ${obs.addressAt && obs.addressAt.playing})`);
+  results.push(['switches', `${P.switches.length} the shell reads, ${(P.storySwitches || []).length} the stories read; #${AT.key}&t=${AT.t} opens ${AT.key} at ${AT.t} s`]);
 }
 
 if (on('format') && !WRITE) {
@@ -256,15 +341,14 @@ if (on('format') && !WRITE) {
     if (vj.version !== V) fail('format', `version.json says ${vj.version}, sw.js ${V}`);
     if (!vj.shell || vj.shell.n !== st.n || vj.shell.id !== st.id) fail('format', `version.json's shell ${JSON.stringify(vj.shell)} is not the stamp's { n: ${st.n}, id: '${st.id}' }`);
     if (st.n < P.shellFloor) fail('format', `the shell's number ${st.n} is below ${P.shellFloor}: stories that need a newer shell would be refused`);
-    let top = 0, who = '';
-    for (const k of fs.readdirSync(path.join(ROOT, 'packages'))) { const j = readJSON(path.join(ROOT, 'packages', k, 'story.json')); if (j && Number.isInteger(j.needs) && j.needs > top) { top = j.needs; who = k; } }
-    if (top > st.n) fail('format', `${who} needs shell ${top}, the stamp is ${st.n}: it would be refused`);
+    const top = S.topNeeds(ROOT);
+    if (top.n > st.n) fail('format', `${top.key} needs shell ${top.n}, the stamp is ${st.n}: it would be refused`);
     if (obs && obs.shell) { if (obs.shell.n !== st.n || obs.shell.id !== st.id || obs.shell.format !== st.format) fail('format', `the page's HOST.shell ${JSON.stringify(obs.shell)} is not the checkout's stamp (another version served?)`); }
-    results.push(['format', `${F}, ${V}, shell ${st.n} ${st.id}, the highest needs ${top} (${who})`]);
+    results.push(['format', `${F}, ${V}, shell ${st.n} ${st.id}, the highest needs ${top.n} (${top.key})`]);
   }
 }
 
-if (on('storyjson') && obs && !WRITE) {
+if (on('storyjson') && !WRITE && pageOK('storyjson')) {
   sameList('storyjson', 'story.json field the shell reads (entry() in index.html)', P.entryFields, pageScan.entryFields, 'if meant, run --write and commit page.json');
   const known = new Set([...(P.entryFields || []), ...Object.keys(P.storyFieldsElsewhere || {})]);
   for (const f of pageScan.storyFields) if (!known.has(f)) fail('storyjson', `a story.json has the field ${f}, which neither the shell's entry() nor the tools named in page.json read`);
@@ -274,16 +358,34 @@ if (on('storyjson') && obs && !WRITE) {
   results.push(['storyjson', `${(P.entryFields || []).length} fields read, ${keys.length} packages taken, none refused`]);
 }
 
-if (on('three') && obs && !WRITE) {
+if (on('three') && !WRITE && pageOK('three')) {
   if (THREE_FILE) {
     // (a minified build keeps its revision in a variable: the route's own count says whether the file was served)
     if (!threeHits) fail('three', `the page never asked for three.min.js, so ${THREE_FILE} was not used`);
     if (!obs.three) fail('three', 'the page has no THREE.REVISION with the file given');
-    results.push(['three', `r${obs.three} from ${THREE_FILE} (served ${threeHits} time${threeHits === 1 ? '' : 's'}; the default is r${P.three})`]);
-  } else {
-    if (obs.three !== P.three) fail('three', `the page runs three.js r${obs.three}, the contract says r${P.three}`);
-    results.push(['three', 'r' + obs.three]);
+  } else if (obs.three !== P.three) fail('three', `the page runs three.js r${obs.three}, the contract says r${P.three}`);
+  // every THREE.<name> the app uses that r128 has: still there, a function (a class) still a function
+  let nt = 0;
+  for (const [n, t] of Object.entries(H.threeTypes || {})) {
+    if (t === 'absent') continue;   // (named but not in r128: a guarded feature test, or the studio's loaders asking)
+    nt++;
+    const g = obs.threeNames[n];
+    if (g === 'absent' || g === 'noparent') fail('three', `THREE.${n} is not there${THREE_FILE ? ' in ' + path.basename(THREE_FILE) : ''}; the app uses it (${say(t)} in r${P.three})`);
+    else if (g !== t) fail('three', `THREE.${n} is ${say(g)}, was ${say(t)} in r${P.three}`);
   }
+  // the renderer's members the app uses: there while a story runs, a function still a function
+  let nr = 0;
+  for (const [c, t] of Object.entries(H.renderer || {})) {
+    nr++;
+    const got = [...new Set(STORIES.filter(k => obs.states[k]).map(k => obs.states[k].r[c]).filter(x => x !== 'noparent'))];
+    const where = 'HOST.renderer.' + c + (THREE_FILE ? ' with ' + path.basename(THREE_FILE) : '');
+    if (!got.length) fail('three', `${where} cannot be read while a story runs; it was ${say(t)}`);
+    else if (got.includes('absent')) fail('three', `${where} is not there while a story runs; it was ${say(t)}`);
+    else if (t === 'function' && got.some(x => x !== 'function')) fail('three', `${where} is ${got.map(say).join(' or ')}, was a function`);
+  }
+  const absent = Object.entries(H.threeTypes || {}).filter(([, t]) => t === 'absent').map(([n]) => n);
+  results.push(['three', `r${obs.three}${THREE_FILE ? ` from ${THREE_FILE} (served ${threeHits} time${threeHits === 1 ? '' : 's'}; the default is r${P.three})` : ''}; ` +
+    `${nt} THREE names (${absent.length} named but not in r${P.three}: ${absent.join(', ') || 'none'}), ${nr} renderer members`]);
 }
 
 // the page's own errors (a 404 for a narration MP3 is expected and left out)
@@ -298,32 +400,44 @@ if (WRITE) {
     if (t === 'absent') { const f = setBy(name); if (f) { lazy[name] = f; types[name] = 'lazy'; } else { optional.push(name); types[name] = 'optional'; } }
     else types[name] = t;
   }
-  for (const ab of Object.keys(scan.forms)) {
+  for (const ab of [...new Set([...Object.keys(scan.forms), ...Object.keys(scan.toolForms)])].sort()) {
     const t = typesOf(s => s.f[ab]).split('|').filter(x => x !== 'noparent').join('|');
     formTypes[ab] = t || 'lazy';
   }
-  const factory = {}, peek = {};
+  const factory = {}, peek = {}, peekPaths = {};
   for (const key of STORIES) {
-    if (!obs.factory[key]) { console.error(`${key} did not open: nothing written`); process.exitCode = 1; }
     factory[key] = obs.factory[key];
     peek[key] = Object.fromEntries(Object.entries(obs.peek[key] || {}).filter(([, t]) => t !== 'undefined' && t !== 'unreachable').sort());
+    peekPaths[key] = Object.fromEntries(Object.entries(obs.paths[key] || {}).filter(([, t]) => !['absent', 'noparent', 'threw'].includes(t)).sort());
   }
   const returned = new Set(Object.values(factory).flatMap(f => f ? Object.keys(f.return) : []));
+  const seen = new Set(Object.values(peek).flatMap(o => Object.keys(o)));
+  const real = realRoots(seen);
+  const peekElsewhere = Object.fromEntries(real.filter(r => !seen.has(r)).map(r => [r, scan.peekDecl[r]]));
+  // the renderer's members: the candidates the r128 renderer has while a story runs, with their type
+  const renderer = {};
+  for (const c of scan.renderer) {
+    const ts = [...new Set(STORIES.map(k => obs.states[k].r[c]).filter(x => !['noparent', 'absent', 'threw'].includes(x)))];
+    if (ts.length) renderer[c] = ts.includes('function') ? 'function' : ts.sort().join('|');
+  }
+  const threeTypes = Object.fromEntries(scan.three.map(n => [n, obs.threeNames[n]]));
   const H2 = {
-    about: 'Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio and the tools use, and what the page showed for them on the shell of ' + (S.versionOf(read('sw.js')) || '?') + '. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set.',
-    members: Object.keys(scan.members), forms: Object.keys(scan.forms), toolMembers: Object.keys(scan.toolMembers),
-    curReads: scan.curReads, curOptional: scan.curReads.filter(n => !returned.has(n)), collabReads: scan.collabReads, peekRoots: Object.keys(scan.peekRoots),
-    types, lazy, optional, formTypes, factory, peek,
+    about: 'Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio, the shell\'s modules and the tools use, and what the page showed for them on the shell of ' + (S.versionOf(read('sw.js')) || '?') + '. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set. peekPaths: the members peek reads of a story\'s globals; peekElsewhere: roots none of the four stories has, with the files that declare them; threeTypes: each THREE.<name> the app uses in r' + obs.three + ' (absent: named but not there); renderer: the r' + obs.three + ' renderer\'s members the app uses.',
+    members: Object.keys(scan.members), forms: Object.keys(scan.forms), toolMembers: Object.keys(scan.toolMembers), toolForms: Object.keys(scan.toolForms),
+    curReads: scan.curReads, curOptional: scan.curReads.filter(n => !returned.has(n)), collabReads: scan.collabReads, peekRoots: real, peekElsewhere,
+    types, lazy, optional, formTypes, factory, peek, peekPaths, three: scan.three, threeTypes, renderer,
   };
+  const top = S.topNeeds(ROOT);
   const P2 = {
-    about: 'Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The page side of the contract: ids (where each is made: html = index.html\'s markup), the storage keys and address switches the tools use that the shell names, the globals, FORMAT, the shell number every story needs at least, the three.js revision, and the story.json fields.',
+    about: 'Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The page side of the contract: ids (where each is made: html = index.html\'s markup), the storage keys the tools use that the shell names, the keys the shell and the stories keep settings under (with the files that name them), the address switches the tools use that the shell or a story reads, the globals, FORMAT, the shell number every story needs at least (the highest needs), the three.js revision, and the story.json fields.',
     // (an id="x" in index.html that is not in the page at start is made by its script: written in a template)
     ids: Object.fromEntries(Object.entries(pageScan.ids).map(([k, v]) => [k, v.made === 'html' && !obs.ids[k] ? 'index.html' : v.made])),
-    storage: Object.keys(pageScan.storage), switches: pageScan.switches,
-    globals: obs.globals, format: S.formatOf(read('shared.js')), shellFloor: 360, three: obs.three,
+    storage: Object.keys(pageScan.storage), settings: pageScan.settings, switches: pageScan.switches, storySwitches: pageScan.storySwitches,
+    globals: obs.globals, format: S.formatOf(read('shared.js')), shellFloor: top.n, three: obs.three,
     entryFields: pageScan.entryFields, storyFieldsElsewhere: { order: 'tools/packages/scan.mjs (the Stories screen\'s order, written into packages/index.json)' },
   };
   if (obs.errors.length) console.log('note: the page logged ' + obs.errors.length + ' error(s): ' + obs.errors.slice(0, 3).join(' | ').slice(0, 300));
+  if (obs.addressOpens !== AT.key || !obs.addressAt || Math.abs(obs.addressAt.t - AT.t) > 0.5) console.log(`note: #${AT.key}&t=${AT.t} did not open the story at that moment (${JSON.stringify(obs.addressAt || obs.addressOpens)})`);
   // what changed, one line a name
   const diff = (label, a, b) => {
     if (Array.isArray(a) || Array.isArray(b)) { const x = new Set(a || []), y = new Set(b || []); for (const n of y) if (!x.has(n)) console.log(`  + ${label}: ${n}`); for (const n of x) if (!y.has(n)) console.log(`  - ${label}: ${n}`); return; }
@@ -332,14 +446,12 @@ if (WRITE) {
   };
   console.log('host.json:'); for (const k of Object.keys(H2)) if (k !== 'about') diff(k, oldH[k], H2[k]);
   console.log('page.json:'); for (const k of Object.keys(P2)) if (k !== 'about') diff(k, oldP[k], P2[k]);
-  if (!process.exitCode) {
-    fs.writeFileSync(HOST_JSON, JSON.stringify(H2, null, 1) + '\n');
-    fs.writeFileSync(PAGE_JSON, JSON.stringify(P2, null, 1) + '\n');
-    console.log(`written tools/spec/host.json and page.json (${((Date.now() - T0) / 1000).toFixed(1)} s)`);
-  }
+  fs.writeFileSync(HOST_JSON, JSON.stringify(H2, null, 1) + '\n');
+  fs.writeFileSync(PAGE_JSON, JSON.stringify(P2, null, 1) + '\n');
+  console.log(`written tools/spec/host.json and page.json (${((Date.now() - T0) / 1000).toFixed(1)} s)`);
 }
 
-if (browser) await browser.close();
+try { if (browser) await browser.close(); } catch (e) { /* gone already */ }
 if (srv) await srv.close();
 
 if (!WRITE) {

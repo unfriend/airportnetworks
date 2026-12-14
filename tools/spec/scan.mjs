@@ -94,13 +94,12 @@ const NOT_ROOTS = new Set(('break case catch class const continue debugger defau
 // Strings inside it, property names after a dot, object keys, arrow and function parameters and its own declarations are
 // not roots, nor JavaScript's own words and the page's globals (NOT_ROOTS).
 export function peekRoots(expr) {
-  let t = stripComments(expr).replace(/(['"])(?:\\.|(?!\1)[^\\])*\1/g, ' 0 ');
-  const local = new Set();
-  for (const m of t.matchAll(/\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)) local.add(m[1]);
+  const t = peekText(expr), local = declared(t);
+  for (const m of t.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)/g)) local.add(m[1]);
+  for (const m of t.matchAll(/\bcatch\s*\(\s*([A-Za-z_$][\w$]*)/g)) local.add(m[1]);
   for (const m of t.matchAll(/(?:^|[^\w$.])([A-Za-z_$][\w$]*)\s*=>/g)) local.add(m[1]);
   for (const m of t.matchAll(/\(([^()]*)\)\s*=>/g)) for (const p of m[1].split(',')) { const w = /^[\s{[.]*([A-Za-z_$][\w$]*)/.exec(p); if (w) local.add(w[1]); }
   for (const m of t.matchAll(/\bfunction\s*[\w$]*\s*\(([^()]*)\)/g)) for (const p of m[1].split(',')) { const w = /^\s*([A-Za-z_$][\w$]*)/.exec(p); if (w) local.add(w[1]); }
-  for (const m of t.matchAll(/\b(?:const|let|var)\s*[{[]([^}\]]*)[}\]]/g)) for (const p of m[1].split(',')) { const w = /([A-Za-z_$][\w$]*)\s*$/.exec(p.split(':').pop()); if (w) local.add(w[1]); }
   const roots = new Set();
   for (const m of t.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)/g)) {
     const w = m[1], after = t.slice(m.index + w.length);
@@ -110,6 +109,81 @@ export function peekRoots(expr) {
     roots.add(w);
   }
   return roots;
+}
+
+// a peek expression's text as the parsers read it: comments out, each string a 0
+const peekText = expr => stripComments(expr).replace(/(['"])(?:\\.|(?!\1)[^\\])*\1/g, ' 0 ');
+
+// the names a text declares with const, let or var: every declarator of a list (const a = f(1, 2), b = 3), and the
+// names inside a destructuring pattern (let { b, c: d } = o declares b and d)
+export function declared(t) {
+  const out = new Set(), n = t.length;
+  const pattern = (i) => {   // a { ... } or [ ... ] pattern from i; returns the index after it
+    const open = t[i], close = open === '{' ? '}' : ']'; let depth = 0, j = i, part = '';
+    for (; j < n; j++) {
+      const c = t[j];
+      if (c === '{' || c === '[') { depth++; if (depth > 1) part += c; continue; }
+      if (c === '}' || c === ']') { depth--; if (depth === 0) { names(part); return j + 1; } part += c; continue; }
+      if (c === ',' && depth === 1) { names(part); part = ''; continue; }
+      part += c;
+    }
+    names(part); return j;
+    function names(p) { const w = /([A-Za-z_$][\w$]*)\s*(?:=.*)?$/s.exec(p.split(':').pop().replace(/^\s*\.\.\./, '')); if (w) out.add(w[1]); }
+  };
+  for (const m of t.matchAll(/\b(?:const|let|var)\s+/g)) {
+    let i = m.index + m[0].length;
+    for (;;) {
+      while (i < n && /\s/.test(t[i])) i++;
+      if (t[i] === '{' || t[i] === '[') i = pattern(i);
+      else { const w = /^[A-Za-z_$][\w$]*/.exec(t.slice(i, i + 80)); if (!w) break; out.add(w[0]); i += w[0].length; }
+      // the initialiser, to the next comma at this depth (another declarator) or the end of the statement
+      let depth = 0, more = false;
+      for (; i < n; i++) {
+        const c = t[i];
+        if (c === '(' || c === '[' || c === '{') depth++;
+        else if (c === ')' || c === ']' || c === '}') { if (depth === 0) break; depth--; }
+        else if (depth === 0 && c === ',') { more = true; i++; break; }
+        else if (depth === 0 && c === ';') break;
+        else if (depth === 0 && /\bof\s$|\bin\s$/.test(t.slice(i - 3, i + 1))) break;
+      }
+      if (!more) break;
+    }
+  }
+  return out;
+}
+
+// The chains a peek expression reads from its roots, one and two members deep: XR.session and XR.session.visibilityState
+// in 'XR.session && XR.session.visibilityState', APP.seek in 'APP.seek(3)'. Computed members (APP[k]) end a chain.
+export function peekChains(expr) {
+  const t = peekText(expr), roots = peekRoots(expr), out = new Set();
+  for (const m of t.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)((?:\s*\??\.\s*[A-Za-z_$][\w$]*){1,2})/g)) {
+    if (!roots.has(m[1])) continue;
+    const parts = m[2].split('.').map(x => x.replace(/[\s?]/g, '')).filter(Boolean);
+    out.add(m[1] + '.' + parts[0]); if (parts[1]) out.add(m[1] + '.' + parts[0] + '.' + parts[1]);
+  }
+  return out;
+}
+
+// the three.js names a text uses: THREE.Mesh, THREE.LuminanceFormat (comments out first)
+export function threeNames(src, { strip = true } = {}) {
+  const t = strip ? stripComments(src) : src;
+  return new Set([...t.matchAll(/(?<![\w$.])THREE\.([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
+}
+
+// The renderer members a text may use, as candidates: renderer.<a>, GL.renderer.<a>, R.<a> and r.<a> (the shell's own
+// names for HOST.renderer), and one member further into its parts (renderer.xr.getController, R.state.bindTexture,
+// R.properties.get, renderer.info.render). R and r name other things too: the page keeps only those the r128 renderer has;
+// in the tools (short: false) only renderer.<a> counts, as their r is mostly a result.
+export const RENDERER_PARTS = ['xr', 'state', 'properties', 'info', 'capabilities', 'extensions', 'shadowMap'];
+export function rendererNames(src, { strip = true, short = true } = {}) {
+  const t = strip ? stripComments(src) : src, out = new Set();
+  const re = short ? /(?:(?<![\w$])renderer|(?<![\w$.])(?:R|r))\.([A-Za-z_$][\w$]*)(?:\.([A-Za-z_$][\w$]*))?/g : /(?<![\w$])renderer\.([A-Za-z_$][\w$]*)(?:\.([A-Za-z_$][\w$]*))?/g;
+  for (const m of t.matchAll(re)) {
+    if (m[1] in Object.prototype || (m[2] && m[2] in Object.prototype)) continue;   // (toString and the like: any object's)
+    out.add(m[1]);
+    if (m[2] && RENDERER_PARTS.includes(m[1])) out.add(m[1] + '.' + m[2]);
+  }
+  return out;
 }
 
 // the address switches read by hp.get('x') and hp.has('x') (index.html's URLSearchParams of the hash, also handed to
@@ -144,7 +218,7 @@ export function idRefs(src) {
 // storage keys a text reads or writes by name: localStorage / sessionStorage getItem, setItem, removeItem('x')
 export function storageKeys(src) {
   const out = new Set();
-  for (const m of src.matchAll(/(?:localStorage|sessionStorage|\bls|\bLS)\.(?:getItem|setItem|removeItem)\(\s*['"`]([A-Za-z][\w.-]*)['"`]/g)) out.add(m[1]);
+  for (const m of src.matchAll(/(?:(?:localStorage|sessionStorage|\bls|\bLS)\.(?:getItem|setItem|removeItem)|\bses\.(?:get|put)|\b(?:getJ|setJ))\(\s*['"`]([A-Za-z][\w.-]*)['"`]/g)) out.add(m[1]);
   return out;
 }
 // the address switches a text names in an address: #x, &x, ?x followed by = & or the end of the string
@@ -187,16 +261,38 @@ export function storySources(root) {
 export function toolSources(root) {
   const files = [];
   for (const f of ['tools/smoke.mjs', 'tools/collab.mjs', 'tools/live.mjs', 'tools/update.mjs', 'tools/perf.mjs', 'tools/audio.mjs', 'tools/sfx-cues.mjs',
-    'tools/output/test-page.mjs', 'tools/bench', 'tools/notes']) walk(path.join(root, f), /\.(mjs|js)$/, files);
+    'tools/output/test-page.mjs', 'tools/bench', 'tools/notes', 'tools/voice/narrate.mjs', 'tools/voice/check.mjs', 'tools/pace.mjs',
+    'tools/narration.mjs', 'tools/packages/check.mjs', 'tools/engine/test-bake.mjs']) walk(path.join(root, f), /\.(mjs|js)$/, files);
   return files.map(f => rel(root, f)).sort();
 }
 // The shell's own files (the app outside the packages)
 export const SHELL_FILES = ['index.html', 'shared.js', 'home.js', 'engine.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js',
   'takes.js', 'bodies.js', 'ik.js', 'flight.js', 'output.js', 'stories/studio.js', 'stories/studio-edit.js', 'stories/studio-convert.js', 'stories/list.js', 'sw.js'];
 export const shellFiles = root => SHELL_FILES.filter(f => fs.existsSync(path.join(root, f)));
+// the shell's modules: its files but the page itself, the stories' built files and the service worker (their HOST.a.b
+// forms are pinned with the tools')
+export const moduleFiles = root => shellFiles(root).filter(f => !/^stories\//.test(f) && !['index.html', 'engine.js', 'sw.js'].includes(f));
+// the files whose top-level names a peek root may be: every package's built main.js, the studio's built files and the
+// shell's own files
+export const declFiles = root => fs.readdirSync(path.join(root, 'packages')).sort().map(k => 'packages/' + k + '/main.js')
+  .filter(f => fs.existsSync(path.join(root, f))).concat(shellFiles(root).filter(f => f !== 'sw.js'));
+// the names a file declares (function, const, let, var or class at any depth: a candidate list, as peek reaches a
+// story's closure)
+export const declNames = src => new Set([...src.matchAll(/\b(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
 // the files whose peek calls count: the shell's and the tools'
 export const peekFiles = root => ['index.html', 'shared.js', 'bench.js', 'perfrun.js', 'notes.js', 'takes.js'].filter(f => fs.existsSync(path.join(root, f)))
   .concat(toolSources(root));
+
+// the highest shell number a package's story.json needs, and which package
+export function topNeeds(root) {
+  let n = 0, key = '';
+  for (const k of fs.readdirSync(path.join(root, 'packages')).sort()) {
+    const f = path.join(root, 'packages', k, 'story.json');
+    let j = null; try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { /* no story.json */ }
+    if (j && Number.isInteger(j.needs) && j.needs > n) { n = j.needs; key = k; }
+  }
+  return { n, key };
+}
 
 const sorted = m => Object.fromEntries([...m].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 
@@ -205,18 +301,25 @@ const sorted = m => Object.fromEntries([...m].sort((a, b) => a[0] < b[0] ? -1 : 
 export function scanAll(root) {
   const read = f => fs.readFileSync(path.join(root, f), 'utf8');
   const add = (into, from) => { for (const [k, v] of from) into.set(k, (into.get(k) || 0) + v); };
-  const s1 = new Map(), s2 = new Map(), t1 = new Map();
-  const src = storySources(root);
-  for (const f of src) { const u = hostUses(read(f)); add(s1, u.one); add(s2, u.two); }
-  for (const f of toolSources(root)) add(t1, hostUses(read(f), { strip: true }).one);
+  const s1 = new Map(), s2 = new Map(), t1 = new Map(), t2 = new Map(), three = new Set(), rend = new Set();
+  const src = storySources(root), tools = toolSources(root), mods = moduleFiles(root);
+  for (const f of src) { const x = read(f), u = hostUses(x); add(s1, u.one); add(s2, u.two); threeNames(x).forEach(n => three.add(n)); rendererNames(x).forEach(n => rend.add(n)); }
+  for (const f of tools) { const x = read(f), u = hostUses(x); add(t1, u.one); add(t2, u.two); threeNames(x).forEach(n => three.add(n)); rendererNames(x, { short: false }).forEach(n => rend.add(n)); }
+  for (const f of mods) add(t2, hostUses(read(f)).two);
+  // three.js names and renderer members in the shell too (its built files: the studio pastes r128's own loaders)
+  for (const f of shellFiles(root).concat(fs.existsSync(path.join(root, 'lowpoly.js')) ? ['lowpoly.js'] : [])) { const x = read(f); threeNames(x).forEach(n => three.add(n)); rendererNames(x).forEach(n => rend.add(n)); }
   const cur = new Set(), collab = new Set();
   for (const f of shellFiles(root)) { if (/^stories\//.test(f)) continue; const r = curReads(read(f)); r.cur.forEach(x => cur.add(x)); r.collab.forEach(x => collab.add(x)); }
-  const roots = new Map();
-  for (const f of peekFiles(root)) for (const a of peekArgs(read(f))) for (const r of peekRoots(a)) roots.set(r, (roots.get(r) || 0) + 1);
+  const roots = new Map(), chains = new Set();
+  for (const f of peekFiles(root)) for (const a of peekArgs(read(f))) { for (const r of peekRoots(a)) roots.set(r, (roots.get(r) || 0) + 1); peekChains(a).forEach(c => chains.add(c)); }
+  // where each root is declared (a root declared nowhere is a guarded read, or text the parser took for a name)
+  const decl = {};
+  for (const f of declFiles(root)) { const d = declNames(read(f)); for (const r of roots.keys()) if (d.has(r)) (decl[r] ||= []).push(f); }
   const switches = new Set();
   for (const f of shellFiles(root)) switchReads(read(f)).forEach(x => switches.add(x));
-  return { files: src.length, toolFiles: toolSources(root).length, members: sorted(s1), forms: sorted(s2), toolMembers: sorted(t1),
-    curReads: [...cur].sort(), collabReads: [...collab].sort(), peekRoots: sorted(roots), switches: [...switches].sort() };
+  return { files: src.length, toolFiles: tools.length, moduleFiles: mods.length, members: sorted(s1), forms: sorted(s2), toolMembers: sorted(t1),
+    toolForms: sorted(t2), curReads: [...cur].sort(), collabReads: [...collab].sort(), peekRoots: sorted(roots), peekDecl: Object.fromEntries(Object.entries(decl).sort((a, b) => a[0] < b[0] ? -1 : 1)),
+    peekChains: [...chains].sort(), three: [...three].sort(), renderer: [...rend].sort(), switches: [...switches].sort() };
 }
 
 // The page side, in the shape tools/spec/page.json keeps: the shell's element ids that the stories (with the engine and
@@ -239,13 +342,20 @@ export function scanPage(root) {
   const storage = {};
   for (const f of toolSources(root)) for (const k of storageKeys(read(f))) if (quoted(shellText, k)) (storage[k] ||= new Set()).add(f);
   const tk = {}; for (const k of Object.keys(storage).sort()) tk[k] = [...storage[k]].sort();
+  // every storage key the shell and the stories read or write by name (a person's settings survive a release only under
+  // the same names), each with where it is named
+  const settings = {};
+  for (const f of shell.concat(storySources(root))) for (const k of storageKeys(read(f))) (settings[k] ||= new Set()).add(f);
+  const sk = {}; for (const k of Object.keys(settings).sort()) sk[k] = [...settings[k]].sort();
   const shellSw = new Set(); for (const f of shell) switchReads(read(f)).forEach(x => shellSw.add(x));
+  const storySw = new Set(); for (const f of storySources(root)) switchReads(stripComments(read(f))).forEach(x => storySw.add(x));
   const toolSw = new Set(); for (const f of toolSources(root)) addressNames(read(f)).forEach(x => toolSw.add(x));
   const fields = new Set();
   for (const k of fs.readdirSync(path.join(root, 'packages')).sort()) {
     const f = path.join(root, 'packages', k, 'story.json');
     if (fs.existsSync(f)) try { Object.keys(JSON.parse(fs.readFileSync(f, 'utf8'))).forEach(x => fields.add(x)); } catch (e) { fields.add('(unreadable ' + k + ')'); }
   }
-  return { ids, storage: tk, switches: [...shellSw].filter(x => toolSw.has(x)).sort(), shellSwitches: [...shellSw].sort(),
+  return { ids, storage: tk, settings: sk, switches: [...shellSw].filter(x => toolSw.has(x)).sort(), shellSwitches: [...shellSw].sort(),
+    storySwitches: [...storySw].filter(x => toolSw.has(x) && !shellSw.has(x)).sort(),
     entryFields: entryFields(html), storyFields: [...fields].sort() };
 }
