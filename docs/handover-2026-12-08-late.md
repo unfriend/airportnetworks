@@ -1174,3 +1174,9 @@ AGENTS.md, `docs/agents/stories.md` ("A free head", "Nothing vanishes near the e
 worktrees `cdk5near`, `hidesA`, `hidesB` and their branches removed (clean and merged). Measuring on q3x and q3u at once:
 `wf_6c36713e-e2e` (a close-up plan at the risky moments, the whole dive, zoom, lbi, topo and nmd against part 68, a
 headset-runs part 74). The WebGPU test page waits for the headsets after that.
+
+**16:50 (14 December).** The owner: "measurements are not that important now, we need to redo them anyway if we move
+three versions i guess, so lets make sure nothing blocks this". So the near-eye measurement `wf_6c36713e-e2e` was stopped
+after its plan writer (no job of ours had been sent; the headsets' own *after an update* runs left alone): the eight
+stories' near-eye change stays unmeasured on a headset until the three.js move's own runs (plan row TJ, slices 0 and 6).
+Nothing waits on a headset now; docs go out at once.
