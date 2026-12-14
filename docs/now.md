@@ -45,8 +45,9 @@ Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev
 
 **In flight**
 
-- three.js stage 1 (plan row TJ): the spec test is merged (`tools/spec/`, `docs/spec/`); the probes on q3x and q3u
-  come next, one of them showing r187's own depth sensing (the owner's occlusion answer).
+- three.js stage 1 (plan row TJ): the spec test is merged (`tools/spec/`, `docs/spec/`); the probes (slice 0) are in
+  their fix round, then measured on q3x and q3u; steps 1 and 2 (the second copy, the compat file, the tools and the
+  switch, release v364) are being built in the worktree `three` (`docs/plan.md`, TJ, "Stage 1, step by step").
 - The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
   runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
   Left, later: the early 45 to 76 ms frames at 1.8 to 3.6 s (cause not named) and the section's `stain()` and `noise3`
@@ -75,6 +76,11 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-14 21:45 UTC** three.js stage 1's build plan written (plan row TJ, `wf_88310f90-cdf`, 0.80M, read only;
+  an Opus planner, two Sonnet checks against the code, an Opus final): eleven steps through the flip, shell releases v364
+  (the switch), v365 (shell and engine), v366 (the studio), v367 (the flip); about 16M tokens said, 32M likely, about 14
+  hours of q3x bench time; `docs/plan.md`, TJ, "Stage 1, step by step". Steps 1 and 2 (the tools, the compat file and
+  the switch) started at once (`wf_d639c108-dc9`, worktree `three`, branch `three-s1`); the probes' fix round runs.
 - **2026-12-14 21:05 UTC** The owner's answers for the night (plan row TJ): r187 *All the way to the flip* on `dev`,
   no token cap ("just go, the change is needed anyway"), the room plans with one r187 and one r128 headset before gate 2,
   blockers worked around and listed; the stage-1 build plan is being written (`wf_88310f90-cdf`), the probes built

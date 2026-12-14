@@ -1113,6 +1113,113 @@ questions you have for me now since i will be sleeping for a few hours soon". Th
 4. Blockers: **Work around it, list it for gate 2**: r187 kept off for that part (r128 stays the default until the flip),
    the rest goes on, each leftover listed with pictures and numbers for the owner.
 
+### Stage 1, step by step (14 December, night)
+
+The build plan for stage 1 through the flip, written after two checks of the draft (every finding taken in). The full
+plan, the builders' briefs and the measuring agents' briefs are kept beside the work (`final.md`, `brief-<step>.md`,
+`bench-<step>.md` in the session's scratch). Rules for every step: `dev` only, `main` stays at v362; every edit gives 0
+pixel differences on r128; r128 is the default until the flip; FORMAT stays networks-78; Opus builds, Sonnet reviews and
+measures, one review and one fix round with every finding; q3x gives the verdicts, q3u is the second Quest 3, the Quest
+2s are noted only; our measuring jobs hold pushes, the headsets' routine runs never do.
+
+**Step 1. The second copy, the compat file and the tools.** No release; it goes out with step 2.
+- What: r187 as a second file (`three-r187.min.js`, made by `tools/three/vendor.mjs`). `three-compat.js`: on r128,
+  r187's names over r128's calls; on r187, today's look and behaviour kept (colour management off, linear output, the
+  light factor, one pass, the opaque chunk, the additive blend, r128's culling, see-through sort and rotation, links
+  checked at compile, r187's depth sensing off, its projection layer hidden), and a list of temporary repairs for calls
+  not yet moved. Tools: `tools/lib/three.mjs`, `test-compat.mjs`, `count.mjs` (draws, programs, GL errors), and
+  `--three` on the checks that load the page.
+- Proof: the identity proof on r128 (every story, panel and studio picture the same as before: 0 differences);
+  `test-compat` on both copies; `test-own` recorded on r128 before any edit, then on both.
+- Headset: none. Tokens: 1.95M said, 3.9M likely.
+
+**Step 2. The switch in the shell.** Shell release **v364**.
+- What: the per-device chooser before `three.min.js` (r187 only with developer mode on, never on the main site, back to
+  r128 if r187 fails to load); a Debug tab row *three.js: r128 | r187*; the revision in every bench job, note and run
+  log; the bench's `three` step, `bench.mjs three`, a stepwise `three-ab`, `--three` and `--pics`, three plans; the two
+  session fixes r187 forces (`settle()`, occlusion's `rawEnd`).
+- Proof: the identity proof (0 on r128); smoke blocks on both copies; collab rounds on both; relay, live and update
+  tests.
+- Headset (q3x and q3u at once, about 45 minutes): the look plans on each copy, a Sharp text devshot and an AR glow
+  devshot on each, the owner's one probe of r187's own depth on q3x. Stop if a session fails, a frame freezes or
+  `xrSettled` rises; r187 then stays off and step 3 goes on.
+- Tokens: 2.5M said, 5.0M likely.
+
+**Step 3. The shell and the shared engine on r187's names.** Shell release **v365**; every story rebuilt.
+- What: the shell and `tools/engine/` call what both copies share; the engine's repairs leave compat. DataTextures made
+  without data are safe on r187 (the GL error 1281 goes); lit sets keep r128's brightness; bodies and the tutorial's
+  guide are drawn on r187.
+- Proof: 0 on r128; on r187, before against after, only the intended differences; GL errors 0 on r187 in every story.
+- Headset (both, about 30 minutes): the look plans on each copy; r128 unchanged against v364.
+- Tokens: 2.4M said, 4.8M likely.
+
+**Step 4. The stories' own code.** Package-only, in parallel with step 5.
+- What: each story's own old calls moved (robots' map copy, lbi's morph flags, the rest); the stories that use the new
+  calls need shell 365.
+- Proof: 0 on r128 per story; the set harness on r187 for the stories without a standard frame.
+- Headset: none of its own; gate 2 and step 8 play the changed stories whole on both copies.
+- Tokens: 1.2M said, 2.4M likely.
+
+**Step 5. The studio on both copies.** Shell release **v366**.
+- What: r187's loaders, exporter, KTX2 and the edit arrows beside r128's, chosen by revision; the second UV set; no
+  repairs left in compat (`test-compat --final`).
+- Proof: the studio's identity proof on r128; its tests and smoke blocks on both copies; a model converted on each.
+- Headset (both, about 45 minutes): studio editing, the data network and the studio's start on each copy, with a
+  devshot. Never the owner's own scenes. If the studio cannot load a model on r187, Convert says to use r128; listed.
+- Tokens: 2.9M said, 5.8M likely.
+
+**Step 6. Shared rooms, mixed.** No release.
+- What: `run together` and `run presenter` with both on r128, then q3x on r187 with q3u on r128, then the reverse; `run
+  rooms` on r187 alone.
+- Pass: the same steps and sync points as with both on r128; name signs and bodies alike in pictures.
+- Headset: both, about 1 hour. Tokens: 0.45M said, 0.9M likely.
+
+**Step 7. Gate 2: r128 against r187 as it is.** No release.
+- What: airports, lbi, tutorial and the dive whole (ABBA on q3x, BAAB on q3u); drawlab's hidden balls, crowds, the
+  network starter, hello and the studio's example as stretches; the AR look with glow devshots; budgets on q3x.
+- Pass (on q3x): no new errors, GL errors 0, the session as before (H1); foveation the same (H2); no budget over, draws
+  equal or fewer (H3); pictures alike, brightness within 5 % (H4); frame time within the marks, for example missed
+  frames a second at most 0.5 more, or twice the spread when that is larger (H5). q3u is the witness.
+- Headset: both, about 2 h 50 min, plus 30 minutes of budgets on q3x. Tokens: 1.1M said, 2.2M likely.
+
+**Step 8. Every other story whole.** No release.
+- What: the other 28 stories whole on each copy, both Quest 3s, in halves and in an order that cancels drift; budgets of
+  every story on q3x.
+- Pass: H1, H3, H4 as at gate 2; on q3x missed frames at most 1.0 a second more, GPU at most 5 points more, the weakest
+  chapter's worst 5 s at most 1.5 ms more. A story that fails gets one more A/B.
+- Headset: both, about 5.5 hours, plus 1.2 hours of budgets on q3x. The flip's full headless suite runs meanwhile.
+- Tokens: 0.9M said, 1.8M likely.
+
+**Step 9. One fix round.** A reserve, used only if steps 6 to 8 find something.
+- What: one Opus builder given every finding; one A/B again for each changed story on both Quest 3s.
+- A frame-time row no repair can hold waits alone; the owner gets one multiple-choice question for it (flip and list it,
+  wait for a fix, or keep r128). Everything else goes on.
+- Tokens: 1.0M said, 2.0M likely.
+
+**Step 10. The flip.** Shell release **v367**.
+- What: `three.min.js` becomes r187; r128 stays as `three-r128.min.js`, chosen per device in developer mode. The tools
+  default to r187.
+- Proof: the whole smoke suite and the collab main run on r187, the relay, live and update tests, `test-own` on both.
+- Headset (both, about 50 minutes): no switch set gives r187; the short run after a release, the look plans, airports
+  and the tutorial whole on q3x, one switch back to r128; each Quest 2 one look, noted. Then the owner's worn check on
+  q3u (`docs/spec/worn.md` and about 15 minutes of stage-1 items).
+- Tokens: 1.55M said, 3.1M likely.
+
+**Step 11. r128 out.** Only on the owner's word, one release after the flip.
+- What: r128's file, compat's r128 half and the revision branches removed; the miniatures moved to r187; a shell
+  release.
+- Tokens: 0.8M said, 1.6M likely (not counted below).
+
+**In all:** about 16M tokens said and 32M likely through the flip (48M if the estimate runs three times low, as some
+have); about 14 hours of q3x bench time, q3u alongside. Tonight reaches v364 and its first look, likely v365. The flip
+is at the earliest the evening of 16 December.
+
+**Not settled yet** (each is checked in its step): whether today's Quest Browser still hides r187's projection layer;
+the additive blend over passthrough; the KTX2 transcoder with r187's loader; the 1281's cause on a real device; how far
+a note snapshot's head moves on r187 (3 to 4 cm expected); the see-through order near the eye; Lambert shading in lit
+stories; the miniatures' counts on r187; r187's own depth on the classic layer; the release numbers if another shell
+release comes first.
+
 ### What stays out
 
 - `WebGPURenderer`, TSL, node materials and multiview.
