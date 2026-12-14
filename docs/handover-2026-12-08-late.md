@@ -1236,3 +1236,11 @@ place with the session behind one seam, the clean-up of the rest after the flip;
 top; our occlusion, plus one probe job on q3x showing r187's own depth sensing; start: **Wait**. Nothing is built; row TJ
 and its section say what comes when the owner says start (the spec test and the probes first, recommended). Still running:
 the WebGPU test page (`wf_9a099b46-b8b`, branch `webgpu-test`), measured on q3x and q3u once merged.
+
+**20:15 (14 December).** The owner: "i need some time to rethink the whole three js move plan" (row TJ paused, nothing
+built). Asked what else was open (multiple choice): the near-eye change's measurement and the event logs' findings "are not
+important and can be thrown away, will run a session soon where we actually can do logs"; picked up: **the docs and rules
+split with the guard hook's log** (row RP, steps 2 to 6, on hold since 10 December until after the event) and **the
+ovary stall trace** (row M5: the aging ovary's cold-open stall traced on q3x and q3u with the browser's trace beside);
+`main` stays at v362 ("Leave main at v362 for now"). The four logbook posts of the day are in (near-eye eight, WebGPU,
+the r187 trial, the three.js choices).
