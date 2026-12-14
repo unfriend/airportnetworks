@@ -1278,3 +1278,10 @@ first opening on a page stalls, about 6.1 s in on both Quest 3s, most likely the
 smallest fix (typed builder storage in `look.js`) waits; the bench's `reload` keeps the place, so a cold open needs
 `open tutorial` first (CLAUDE.md's tutorial line to be corrected at the docs split's merge). Pushed with it: the WebGPU
 test page (merged f76df01f) and the evening's plan notes.
+
+**22:50 (14 December).** The owner: "token limit reset, go on". Resumed: the docs split's fix round (`wf_61da99e2-04e`, the
+reviews from cache; the fix agent also merges dev into `docs-split`, carries the evening into `docs/now.md`, `docs/plan.md`
+and `docs/headset-runs.md`, and corrects the bench's reload line) and the spec test (`wf_5d9dda05-40b`, from its builder).
+Started: the WebGPU test page measured on q3x and q3u (`wf_32b897be-c83`, 17 rows each; pushes held while it runs) and
+the ovary's fix (`wf_f2c1da06-3ea`, worktree `ovary-typed`: look.js's builder on typed growable arrays, the same bits
+proven headless; its headset A/B after the WebGPU measurement).
