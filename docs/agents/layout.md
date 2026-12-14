@@ -170,7 +170,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/test-overview.mjs` (networks-v361: the headset overview's page against a local relay with pretend pages and helpers, headless, SPEC 41.6); `tools/bench/hover-read.mjs` (v291: reads the `hover-ab` job and gives its verdict by the slice's rule, SPEC 23.3); `tools/bench/camera/` (9 December 2026: the bench scripts of the headset camera check, headset runs part 58, with a `README.md`); `tools/bench/budgets/` (the
   counts baselines a device, `<device>.json`, and its `README.md`; since 7 December 2026 `quest-3.json`, measured on networks-v313 (step 19)). The multiview experiment of 1 December
   2026 (`bench/exp/multiview/`, a test page with a vendored three.js r187, and `tools/bench/multiview-test.mjs`) was
-  deleted on 7 December 2026; its Quest numbers and the decision are in `docs/history/multiview-2026-12.md`.
+  deleted on 7 December 2026 (its Quest numbers and the decision are in `docs/history/multiview-2026-12.md`) and brought
+  back on 14 December 2026 by the owner's choice, with `r=webgpu`: r187's `WebGPURenderer` on real WebGPU through
+  `XRGPUBinding`, GPU timestamps with `ts=1` (its `README.md`, "Real WebGPU (14 December 2026)"); not part of the app,
+  served as every file under `bench/`, kept until the owner says.
   v296 (SPEC 33): `relay/crowd.mjs` (the crowd's people: up to 64 pretend members the relay plays in a bench room, their
   list entries and presences, a pure function of the settings, the person and the time), `relay/load.mjs` (a measuring
   tool for the cloud: the relay under 10 to 80 real sockets in one ordinary room), `bench/plans/crowd.json` (0, 20, 40
