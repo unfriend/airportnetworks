@@ -1244,3 +1244,44 @@ split with the guard hook's log** (row RP, steps 2 to 6, on hold since 10 Decemb
 ovary stall trace** (row M5: the aging ovary's cold-open stall traced on q3x and q3u with the browser's trace beside);
 `main` stays at v362 ("Leave main at v362 for now"). The four logbook posts of the day are in (near-eye eight, WebGPU,
 the r187 trial, the three.js choices).
+
+**20:40 (14 December).** **The WebGPU test page is built** (`wf_9a099b46-b8b`, 0.95M tokens: builder, review with 14
+findings (4 medium), fix round with one more found, check: all PASS) and merged into `dev` locally (f76df01f, branch
+`webgpu-test`): `bench/exp/multiview/` back from caeea052 with `r=webgpu` (three.js r187's WebGPURenderer on real WebGPU
+through XRGPUBinding), `ts=1` (GPU timestamps), `id=` (two Quests at once), errors and a lost device marked, no measure
+inside a GL-counting window; its plan `/tmp/claude-0/s/752934113924/scratchpad/wgpu/plan.md` (17 rows, WebGL and WebGPU
+alternately, an `aa=0` pair, devshots, battery). Not pushed while the ovary trace measures; measured on q3x and q3u after
+it. Running: the ovary stall trace (`wf_88afd3f5-8e3`), the docs split (`wf_61da99e2-04e`, worktree `docs-split`).
+
+**21:10 (14 December).** **The three.js order chosen** (after the owner's questions: whether r187 keeps our own parts on
+its WebGL renderer, whether it brings r187's session and avoids deprecation, and what I suggest): **two stages**, onto r187
+keeping ours with only the forced changes and today's look, the first A/B r128 against r187 as it is, the flip; then r187's
+features one at a time, each with its own A/B; then small bumps every few months. r187's own look: "maybe later". Start:
+still the owner's word. Plan row TJ and its section updated (local commit; pushed after the ovary trace).
+
+**21:20 (14 December).** **three.js stage 1 started** (the owner: *Start with the spec test now, probes after the
+measurements*): `wf_5d9dda05-40b` builds the spec in worktree `spec-test` (branch from dev): `tools/spec/contract.mjs`
+(the HOST members stories use, the factory shape, peek and the bench's names, page ids, storage keys, address switches,
+FORMAT and the version files; green on today's r128 shell; a `--three <file>` option for the second copy later),
+`docs/spec/keep.md` (the 44 behaviours learned the hard way, file:line and test each), `docs/spec/worn.md` (the
+worn-headset list), `docs/spec/README.md`; review, fix, check. The probes on q3x and q3u follow the ovary trace and the
+WebGPU page's measurement.
+
+**21:45 (14 December).** The owner: "we be running into the 5 hour token limit soon, so do not start new token intense work
+in the next 50 minutes if possible". Stopped: the spec test (`wf_5d9dda05-40b`, its builder had just begun; resume later,
+its worktree `spec-test` may hold a start) and the docs split after its two reviews (`wf_61da99e2-04e`: steps 2 to 6
+committed on `docs-split`, 57cd8aa5 to 78c63b48; the reviews and the guard log's reading saved in
+`/tmp/claude-0/s/752934113924/scratchpad/docsplit/res/`; the fix round and the check left). The guard log: one session,
+431 commands, none flagged, workflow agents seen, no Agent-tool agent yet: the reader recommends staying in log mode (the
+owner's question waits). **The ovary stall traced** (`wf_88afd3f5-8e3`, 0.68M; headset runs part 74; row M5): only the
+first opening on a page stalls, about 6.1 s in on both Quest 3s, most likely the section set's slice-built objects; the
+smallest fix (typed builder storage in `look.js`) waits; the bench's `reload` keeps the place, so a cold open needs
+`open tutorial` first (CLAUDE.md's tutorial line to be corrected at the docs split's merge). Pushed with it: the WebGPU
+test page (merged f76df01f) and the evening's plan notes.
+
+**22:50 (14 December).** The owner: "token limit reset, go on". Resumed: the docs split's fix round (`wf_61da99e2-04e`, the
+reviews from cache; the fix agent also merges dev into `docs-split`, carries the evening into `docs/now.md`, `docs/plan.md`
+and `docs/headset-runs.md`, and corrects the bench's reload line) and the spec test (`wf_5d9dda05-40b`, from its builder).
+Started: the WebGPU test page measured on q3x and q3u (`wf_32b897be-c83`, 17 rows each; pushes held while it runs) and
+the ovary's fix (`wf_f2c1da06-3ea`, worktree `ovary-typed`: look.js's builder on typed growable arrays, the same bits
+proven headless; its headset A/B after the WebGPU measurement).
