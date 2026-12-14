@@ -1244,3 +1244,11 @@ split with the guard hook's log** (row RP, steps 2 to 6, on hold since 10 Decemb
 ovary stall trace** (row M5: the aging ovary's cold-open stall traced on q3x and q3u with the browser's trace beside);
 `main` stays at v362 ("Leave main at v362 for now"). The four logbook posts of the day are in (near-eye eight, WebGPU,
 the r187 trial, the three.js choices).
+
+**20:40 (14 December).** **The WebGPU test page is built** (`wf_9a099b46-b8b`, 0.95M tokens: builder, review with 14
+findings (4 medium), fix round with one more found, check: all PASS) and merged into `dev` locally (f76df01f, branch
+`webgpu-test`): `bench/exp/multiview/` back from caeea052 with `r=webgpu` (three.js r187's WebGPURenderer on real WebGPU
+through XRGPUBinding), `ts=1` (GPU timestamps), `id=` (two Quests at once), errors and a lost device marked, no measure
+inside a GL-counting window; its plan `/tmp/claude-0/s/752934113924/scratchpad/wgpu/plan.md` (17 rows, WebGL and WebGPU
+alternately, an `aa=0` pair, devshots, battery). Not pushed while the ovary trace measures; measured on q3x and q3u after
+it. Running: the ovary stall trace (`wf_88afd3f5-8e3`), the docs split (`wf_61da99e2-04e`, worktree `docs-split`).
