@@ -37,7 +37,7 @@ Part 55 is networks-v355 measured on q3x (the garbage census against v353, the f
 Part 56 is the hidden balls of the crowds counted headless (plan row HB, branch `hb-count`; software graphics, no headset; the owner asked for an interactive scene to decide in, not yet built).
 Part 57 reads four unattended runs from the evening of 9 December: the hidden-balls cuts on q3u beside q3x (plan row HB) and the zoom warm-up repeated on q3x (plan row S4; networks-v358, 19:47 to 20:00 UTC).
 Part 58 is the headset camera's picture: refused through WebXR, two cameras through the webcam route (networks-v359, q3u, 22:16 to 22:29 UTC).
-Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December). Part 69 is presenter mode (plan row PR) and stories switched off at the circles (plan row AC) on networks-v363, four headsets in one bench room (12 December 2026). Part 70 reads the run logs of 14 December 2026: the two event headsets that sent one (the main site, networks-v362, room FJV) and the bench headsets overnight. Part 71 is the brain kinase story's near-eye fix measured before and after on q3x and q3u (14 December). Part 72 puts the head inside that story's small network at the owner's spot, on both (14 December).
+Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December). Part 69 is presenter mode (plan row PR) and stories switched off at the circles (plan row AC) on networks-v363, four headsets in one bench room (12 December 2026). Part 70 reads the run logs of 14 December 2026: the two event headsets that sent one (the main site, networks-v362, room FJV) and the bench headsets overnight. Part 71 is the brain kinase story's near-eye fix measured before and after on q3x and q3u (14 December). Part 72 puts the head inside that story's small network at the owner's spot, on both (14 December). Part 73 asks the Quest Browser whether it offers WebGPU in a headset session (q3x and q2s, 14 December).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -3176,3 +3176,35 @@ triangles, 12 to 14 draws, 208 lines, 43,203 points. The pictures are the left e
 edge are framing (the head looks at the core's middle), not a clip. The sheets: `/tmp/claude-0/s/752934113924/scratchpad/cdk5head/q3x/sheet.jpg`
 and `.../q3u/sheet.jpg` (scratch). **Not shown:** a real head moving in, comfort, how the veil reads when worn. Run by
 `wf_6dcc6efa-4dc` (a plan writer, one agent a headset; 0.43M tokens).
+
+## 73. WebGPU in a headset session: what the Quest Browser offers today (q3x and q2s, read only)
+
+**Why.** The owner asked (14 December): "ok, about the three js move, why not use the new webgpu renderer?" The check of
+that question (`wf_9ed5942e-928`, 0.66M tokens: the web, r187's sources, our code, a claim check, the answer) left one
+point open: whether the Quest Browser offers the WebXR-WebGPU binding (`XRGPUBinding`), without which three.js r187's
+`WebGPURenderer` cannot draw a headset session with WebGPU (r187 `src/renderers/common/XRManager.js:184`, `:741-746`) and
+falls back to its WebGL 2 backend, as on 1 December (`docs/history/multiview-2026-12.md`). A report of 26 October said the
+Quest 3 did not offer it; Meta's release notes for Browser 156.0 (13 November 2026) say "added WebGPU in WebXR".
+
+**What ran.** One script step in the bench page during its AR session (plan
+`/tmp/claude-0/s/752934113924/scratchpad/webgpu/probe.json`, scratch; nothing changed): q3x job `20261214-154728-b6t4`,
+q2s job `20261214-154737-esy2`, both done.
+
+| | q3x (Quest 3) | q2s (Quest 2) |
+|---|---|---|
+| browser | OculusBrowser 158.0.0.43.14, Chrome 158.0.8127.107 | the same |
+| `navigator.gpu` | yes, an adapter (`xrCompatible: true`): qualcomm adreno-7xx | yes: qualcomm adreno-6xx |
+| `XRGPUBinding` | a function (offered) | a function (offered) |
+| `XRWebGLBinding`, `XRProjectionLayer` | offered | offered |
+| adapter features of note | `timestamp-query`, `shader-f16`, `subgroups`, `clip-distances`, ASTC, ETC2 | `timestamp-query`, `shader-f16`, ASTC, ETC2 (no subgroups) |
+| largest texture | 16,384 | 16,384 |
+| our session's features | layers, depth-sensing, hand-tracking, anchors, plane and mesh detection | the same without depth-sensing |
+
+**Read.** The Quest Browser 158 offers the WebGPU binding for WebXR on both models. So the condition "the Quest offers
+`XRGPUBinding`" is met; whether a session asked with the `webgpu` feature starts, and whether r187's `WebGPURenderer` on
+real WebGPU draws a headset frame cheaper than its `WebGLRenderer`, is not shown: the probe ran inside our WebGL session
+and cannot start a second one (a test page of its own, like 1 December's, would). r187 has no multiview on real WebGPU in
+XR ("WebGPU XR does not support multiview yet", `XRManager.js:789`). What the renderer cannot run of ours is unchanged: 266
+custom shader materials in 92 files (about 7,500 lines of shader text), 19 patches into built-in materials, 116 uses of
+big points (`gl_PointSize`; that renderer draws points 1 px on both backends), our own graphics calls in occlusion and
+Sharp text.
