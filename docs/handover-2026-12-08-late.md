@@ -1219,3 +1219,14 @@ The session on r187's path now comes before the first A/B: to gate 2 about 8.7M 
 18M said, 36M likely. Four questions wait. Meanwhile the owner asked whether to spec what we want and write the whole
 shell again on r187 ("i wonder if it would make sense to just spec out what we want and then redo the whole shell with no
 legacy issues etc in r187, does that make sense?"): worked out read only by `wf_78326d83-7e9` (three ways judged).
+
+**19:40 (14 December).** **Write the shell again on r187, or not** (`wf_78326d83-7e9`, 1.81M tokens, read only; the plan's
+section of that name): yes to a spec, as a test (`contract.mjs`, green on today's shell first) and a keep list of the 44
+behaviours learned the hard way (31 pinned by a test, 8 partly, 5 only in code and docs; 24 faults in the last month found
+only on a headset, none by a test first); no to redoing the whole shell: 14,072 of 54,729 lines are tied heavily to three.js
+(25.7 %), 31,551 name no three.js at all. Recommended: the move in place with the session gathered behind one seam
+(`HOST.xrLayer()`, one session start), the clean-up of the other three quarters (the `shared.js` split, 47 skew guards, the
+empty `MIGRATE` ...) as a row of its own after the flip. To the first fair A/B about 11 to 12M said, 22 to 24M likely; r187
+done and r128 gone about 21M said, 42M likely; a full rewrite about 50M said, 110M likely, the old shell frozen 6 to 8
+weeks. Also looked up: Sharp text upstream (the owner: phfr contributed it): no pull request by `phfr` in three.js; r187's
+quad layers are only in its WebGPU renderer (WebGL 2 back end). The owner's dialog next.
