@@ -420,7 +420,8 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   head: the room, and the nucleus's clouds, which fade by their depth from where the room seats your eyes (`uDSeat`,
   `sur.seat` 0.42 m, `diveSeatZ`); a fade by a point's size (the clouds' 35 to 90 px crossfade, the park's tree shadows)
   is by its size as seen from that seat (`diveSeatPx`; in a ball the seat is the rig's origin), so a point you lean
-  into grows to its cap and stays. Inside
+  into grows to its cap and stays (a cloud 256 px; a shadow 320 px, the largest it drew before, its ellipse scaled down
+  whole inside its sprite). Inside
   the room nothing above the plane draws; outside it every level stands whole, out to the far sphere (12 m about the
   focus; 8 m until v329). One exception (v329): the Giant Ferris Wheel is clipped with `diveClip`'s `{ room: false }`
   (the far sphere only), so it stands whole over the floor: it stands 150 m north-east

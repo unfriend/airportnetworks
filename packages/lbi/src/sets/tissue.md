@@ -192,7 +192,7 @@ One control, View (label 'View'), with options Tissue (`section`), Cell network 
 
 - **Lift-off through the camera** (major): this is the reviewer's fix with two changes.
   - The path's control point is `mix(position, aEmb, 0.35) + n * 0.1`, as suggested.
-  - Cells in flight fade near the camera (taken out on 14 December 2026: nothing vanishes near the eye). I used `smoothstep(0.06, 0.22, -mv.z)` and tied the weight to the
+  - (Removed 14 December 2026: nothing vanishes near the eye.) Cells in flight faded near the camera. I used `smoothstep(0.06, 0.22, -mv.z)` and tied the weight to the
     flight (`smoothstep(0, 0.08, f)`), not to the disc morph `q`. Cells are close to the eye early in the
     flight, while `q` is still small.
   - Lifted splats are capped at 9 px in radius, not 16. At 16, the view from the mark camera was still a dense

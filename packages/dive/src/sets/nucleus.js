@@ -439,8 +439,7 @@ void main() {
   // (around you a cloud as big as the clear room's margin fades as its ball nears the room; and a point is a flat sprite
   // facing the eye at its centre's depth, so it comes as near as that depth: it fades by it too, from 1.5 to 1 times
   // sur.seat, the depth taken from where the room seats your eyes (diveSeatZ). Both stay where the scene was placed: no
-  // fade follows your head as it leans or steps (the owner, 14 December 2026; until then the second was the depth from
-  // your live head, the clear ball's))
+  // fade follows your head as it leans or steps (until 14 December 2026 the depth was from your live head))
   if (uDSur > 0.5) { vec3 cc = (uCI * modelMatrix * vec4(position, 1.0)).xyz; float r = 0.5 * aSize * length((uCI * modelMatrix)[0].xyz);
     a *= smoothstep(r, 2.0 * r, diveChD(cc));
     float hw = uDSeatR * length((viewMatrix * uRootW)[0].xyz); a *= smoothstep(hw, 1.5 * hw, diveSeatZ(-mv.z)); }
