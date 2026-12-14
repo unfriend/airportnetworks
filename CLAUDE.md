@@ -243,7 +243,7 @@ nothing listening it exits 3, so test the exit code before parsing anything (4 a
 **The headset never holds back a push** (the owner, 6 December 2026: "dont let the headset limit you with pushing,
 running a 45 minute test after each dev release is too much anyway, shorten that test run and only run long versions of it
 when the headset is idle and do not block releases when it runs"). Push to `dev` when a step is ready, also while a
-headset job runs or waits: a push restarts the test relay and a running job is lost; run it again afterwards if it is
+headset's own routine job runs or waits: a push restarts the test relay and a running job is lost; run it again afterwards if it is
 still wanted. But a measurement we need holds pushes back while it runs (the owner, 14 December 2026: "the routine
 checks should never stop a push or block a check we need, the checks for the three move have priority for now", then
 "pushes should be held back if we wait for measurements, routine measurements should not hold back pushes"): a push
