@@ -2002,8 +2002,12 @@ void main() {
   // (a lifted cell is a small round spark: capped in size, so one passing near the eye never fills the view)
   float q = smoothstep(0.0, 0.35, f), rd = min(0.0042 * k, 9.0);
   A1 = mix(A1, vec2(rd, 0.0), q); A2 = mix(A2, vec2(0.0, rd), q);
+  // (a splat stops growing at 250 px across: its ellipse scaled down whole, so one near the eye stays a cell, never
+  // vanishes, the owner, 14 December 2026)
+  float ext = 2.0 * max(length(vec2(A1.x, A2.x)), length(vec2(A1.y, A2.y))), sc = min(1.0, 248.0 / max(ext, 1e-6));
+  A1 *= sc; A2 *= sc;
   float det = A1.x * A2.y - A2.x * A1.y;
-  vPS = 2.0 * max(length(vec2(A1.x, A2.x)), length(vec2(A1.y, A2.y))) + 2.0;
+  vPS = ext * sc + 2.0;
   gl_PointSize = vPS;
   vM = vec4(A2.y, -A2.x, -A1.y, A1.x) / (abs(det) < 1e-6 ? 1e-6 : det);
   vN = vec4(mix(max(aShape.zw, vec2(0.001)), vec2(0.001), q), aInfo.x, clamp(1.3 / max(min(length(A1), length(A2)), 0.01), 0.02, 1.0));
@@ -2020,12 +2024,10 @@ void main() {
   // red blood cells and gland bodies are not cells of the network: they stay behind (red cells carry no markers)
   vA = uA * lod * (ty >= 5 ? (1.0 - smoothstep(aInfo.w, aInfo.w + 0.12, uEmbed)) * (ty == 5 ? 1.0 - mk : 1.0) : 1.0);
   // a flat ellipse is a good stand-in only while the cell's depth range is small against its distance: close and
-  // edge-on it would smear into a huge streak, so fade it there; also fade splats that grow huge, and cull very near
+  // edge-on it smears into a streak (capped at 250 px above), so it dims there to 40 %, never out: nothing near the eye
+  // vanishes (the owner, 14 December 2026: no cull near the eye, no fade of the swarm's flight near the head either)
   float g = (abs(e1.z) * aShape.x + abs(e2.z) * aShape.y) * iz * (1.0 - q);
-  vA *= (1.0 - smoothstep(0.08, 0.2, g)) * (1.0 - smoothstep(250.0, 400.0, vPS));
-  if (-mv.z < 3.0 * aShape.x * (1.0 - q)) vA = 0.0;
-  // in flight, cells fade out near the camera: the swarm never flies through the viewer's head
-  vA *= mix(1.0, smoothstep(0.06, 0.22, -mv.z), smoothstep(0.0, 0.08, f));
+  vA *= 1.0 - 0.6 * smoothstep(0.08, 0.2, g);
   // a small depth bias towards the camera so splats never sink into the slab
   gl_Position = projectionMatrix * vec4(mv.xyz * (1.0 - (1.0 - q) * 0.004 * iz), 1.0);
   if (vA < 0.004 || abs(det) < 0.05) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

@@ -413,11 +413,18 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   is a cone (radius at most 1.6 x 2.4 m x the share of the height left), so that disc shrinks at a steady rate to its
   last point (the skin, the envelope passing over you), not at a round top's square-root rate. Its wall is about 1.1 m
   behind the eyes at their height, 0.68 m over the head: at least 0.61 m from the eyes everywhere, the floor 0.56 m. It is
-  fixed in the room (both eyes agree). Besides it, a clear ball of 0.42 m about the head itself (`uDHead`, from the
-  headset's pose every frame): whatever you lean, crouch or step, nothing draws within 0.35 m (test K `--lean`). Inside
+  fixed in the room (both eyes agree). Until 14 December 2026 a clear ball of 0.42 m about the head itself (`uDHead`,
+  from the headset's pose every frame) also drew nothing within 0.35 m whatever you leaned, crouched or stepped; the owner
+  took it out ("everything that makes a part vanish near the eye goes ..., the dive's clear ball included"), so leaning in
+  you come as near as you like and nothing hides. What stays is fixed where the scene was placed, never following your
+  head: the room, and the nucleus's clouds, which fade by their depth from where the room seats your eyes (`uDSeat`,
+  `sur.seat` 0.42 m, `diveSeatZ`); a fade by a point's size (the clouds' 35 to 90 px crossfade, the park's tree shadows)
+  is by its size as seen from that seat (`diveSeatPx`; in a ball the seat is the rig's origin), so a point you lean
+  into grows to its cap and stays (a cloud 256 px; a shadow 320 px, the largest it drew before, its ellipse scaled down
+  whole inside its sprite). Inside
   the room nothing above the plane draws; outside it every level stands whole, out to the far sphere (12 m about the
   focus; 8 m until v329). One exception (v329): the Giant Ferris Wheel is clipped with `diveClip`'s `{ room: false }`
-  (the clear ball about the head and the far sphere only), so it stands whole over the floor: it stands 150 m north-east
+  (the far sphere only), so it stands whole over the floor: it stands 150 m north-east
   of the spot, beyond the focus as you look and going away from you as it grows, and the room's floor (the section
   plane, 0.4 view units over the focus: 63 m at Z 2.5, 29 m at 2.16) left a stub of its foot from Z 2.5 to 1.65 (the
   owner in the Quest, 8 December 2026: "why is the reason rod cut off"). In a ball and on a page the plane cuts it as
@@ -528,7 +535,8 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   Explore in a headset uses the same mode. The page and the phone are unchanged.
 - **Tests.** `test-dive.mjs` B "cover around" (the chamber's floor) and H "budget around"; `shot.mjs --sur [--look
   fwd|up|back]` (the harness's `&sur&look=`: your eyes, fov 90), the pop sweep `--band <key> --sur`, and K
-  (`--clear [step] [--lean]`): nothing drawn nearer your eyes than 0.35 m at any Z, with the head moved too.
+  (`--clear [step] [--lean]`): nothing drawn nearer your seated eyes than 0.35 m at any Z; with `--lean` the head moved
+  too, reported only (since 14 December 2026 nothing hides as your head comes close).
 
 ## 13. Open for the owner (defaults in force until answered)
 

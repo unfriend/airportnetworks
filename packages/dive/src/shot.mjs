@@ -25,7 +25,8 @@
 //          diveTier; a set's own ramps show in (a) and in I.)
 //   K  your head's room, around you: node packages/dive/src/shot.mjs --clear [step] (default 0.05 decades): nothing drawn
 //      nearer your eyes than 0.35 m at any Z (six 48 x 48 views from the eyes, each pixel's true distance from its depth)
-//      (--lean: also with the head 0.45 m back, crouched, 0.4 m aside and 0.3 m up: the clear ball about the head)
+//      (--lean: also with the head 0.45 m back, crouched, 0.4 m aside and 0.3 m up: since 14 December 2026 there is no
+//      clear ball about the head, nothing hides as it comes close, so these places are reported, never a failure)
 //   Also: --xr (the headset's core), --sur [--look fwd|up|back] (around you, from your eyes: the frame is then predicted
 //   from the last by 2D magnification about the focus's point, which leaves out the parallax of a 3D growth; small steps), --only a,b (draw only these levels), --pics <n> (the n worst steps as pictures, three
 //   panels: predicted, drawn, difference x4; default 2, 0 none), --bundle <file>. Exits 1 when a check fails.
@@ -252,8 +253,8 @@ window.__dv = (() => {
   const near1 = () => { renderer.setRenderTarget(rt2); renderer.clear(); renderer.render(qs, qc); renderer.readRenderTargetPixels(rt2, 0, 0, 48, 48, buf); renderer.setRenderTarget(rt); let k = 0; for (let i = 3; i < buf.length; i += 4) if (buf[i] > 127) { k++; DMIN = Math.min(DMIN, buf[i - 3] / 255); } return k; };
   let DMIN = 1;
   const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-  // (off: the head moved from where the room places your eyes, metres [x, y, z]: leaning, crouching; the clear ball
-  // about the head follows it, as the headset's pose does in the engine)
+  // (off: the head moved from where the room places your eyes, metres [x, y, z]: leaning, crouching; it moves
+  // the cameras only: nothing in the dive follows your head since 14 December 2026)
   const clear = (z, near, off = [0, 0, 0]) => {
     const m = DIVE.sur.m, E = new THREE.Vector3(off[0] / m, DIVE.sur.below / m + off[1] / m, DIVE.sur.ahead / m + off[2] / m);
     set(z, 0, E);   // (the harness's root is the world: the head given in the world is the content frame's)
@@ -359,7 +360,8 @@ if (sweepArg || bandArg) {
 // ------------------------------------------------------------------------------------------ K your head's room --
 // Around you (--clear <step>, with --sur implied): every <step> decades from Z 7.3 to -8.4, nothing drawn nearer your
 // eyes than 0.35 m (the six views of a cube from the eyes, each pixel's distance from its depth)
-// (--lean: also with the head moved: 0.45 m back, 0.4 m down and 0.25 m back (crouching), 0.4 m to the side, 0.3 m up)
+// (--lean: also with the head moved: 0.45 m back, 0.4 m down and 0.25 m back (crouching), 0.4 m to the side, 0.3 m up;
+// reported only: nothing hides as your head comes close (the owner, 14 December 2026), so a moved head may come nearer)
 const LEAN = flag('--lean') ? [[0, 0, 0], [0, 0, 0.45], [0, -0.4, 0.25], [0.4, 0, 0], [0, 0.3, 0]] : [[0, 0, 0]];
 if (clearArg) {
   const st = +clearArg || 0.05, n = Math.round(15.7 / st), hits = [];
@@ -368,6 +370,10 @@ if (clearArg) {
     const rs = await pg.evaluate(([zs, offs]) => zs.flatMap(z => offs.map(o => __dv.clear(z, 0.35, o))), [zs, LEAN]);
     for (const r of rs) if (r.n) hits.push(r);
   }
+  // (only the seated eyes can fail: what comes nearer a moved head is told, not refused)
+  const moved = hits.filter(r => r.off.some(x => x)), seated = hits.filter(r => !r.off.some(x => x));
+  if (moved.length) console.log(`info K: with your head moved, ${moved.length} Z where something comes nearer than 0.35 m (nothing hides near the head since 14 December 2026): ${moved.slice(0, 4).map(r => `Z ${r.z.toFixed(2)} head [${r.off}] ${r.who} (${r.d} m)`).join(', ')}${moved.length > 4 ? ' ...' : ''}`);
+  hits.splice(0, hits.length, ...seated);
   if (hits.length) fails++;
   console.log(`${hits.length ? 'FAIL' : 'ok  '} K (${n + 1} Z every ${st} decades${LEAN.length > 1 ? `, ${LEAN.length} head places` : ''}): ${hits.length ? `${hits.length} Z with something nearer your eyes than 0.35 m: ${hits.slice(0, 8).map(r => `Z ${r.z.toFixed(2)}${r.off.some(x => x) ? ` head [${r.off}]` : ''} ${r.who} (${r.n} px, ${r.d} m)`).join(', ')}${hits.length > 8 ? ' ...' : ''}` : 'nothing nearer your eyes than 0.35 m'}`);
 }

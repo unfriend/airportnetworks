@@ -33,7 +33,7 @@ function sceneJoin() { DIVE.check = diveCheck(); }
 // city comes; in a headset's VR the backdrop follows Z (diveSky). Hidden sets go to the graphics card meanwhile (PRIME),
 // all of them during the first band. GL.rig is never moved: in a headset the world is placed in front of you as in any
 // story (xrPlace) and the dive scales the levels inside it, about the focus.
-const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, sur: false, ar: false, head: null, eye: null, az: 0, dE: 0 }, DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0], _dBlack = new THREE.Color(0, 0, 0);
+const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, sur: false, ar: false, head: null, seat: null, eye: null, az: 0, dE: 0 }, _dSeat = new THREE.Vector3(), DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0], _dBlack = new THREE.Color(0, 0, 0);
 // Around you or in a ball (src/SPEC.md, "Surround"): this device's choice, a headset's only (a page is unchanged), kept
 // in this browser, never in the room's state; Around you by default
 const DSUR = { on: true, key: 'dive.around' };
@@ -71,9 +71,10 @@ function updateSets(S, t, dt, story) {
   // a bench job: '1' (or true) draws an AR session as VR (backdrop, rooms, opaque clear), so the bench headset, which runs in AR,
   // can still measure what VR draws)
   const sur = xr && DSUR.on, ar = xr && !XR.clear && !(HOST.bench && HOST.bench.ab && _dAsVR.test(String(HOST.bench.ab('dive.asvr', ''))));
-  // (around you: your head as the headset last gave it, for the clear ball about it, wherever you lean or crouch)
+  // (around you: your head as the headset last gave it, for detail by distance only: nothing hides near it since 14 December
+  // 2026; in a ball, o.seat: the rig's origin, where the scene was placed, for the fades by a point's size)
   // (its options one object kept and refilled: no allocation a frame, the package check's warning until v329)
-  const o = _dOpt; o.xr = xr; o.sur = sur; o.ar = ar; o.head = sur ? XR.head : null; o.eye = xr ? DIVE_XR_EYE : _dEye; o.az = story ? 0 : X.az; o.dE = story ? 0 : X.dE;
+  const o = _dOpt; o.xr = xr; o.sur = sur; o.ar = ar; o.head = sur ? XR.head : null; o.seat = xr && !sur ? _dSeat.setFromMatrixPosition(GL.rig.matrixWorld) : null; o.eye = xr ? DIVE_XR_EYE : _dEye; o.az = story ? 0 : X.az; o.dE = story ? 0 : X.dE;
   diveApply(Z, t, S, o);
   // (the bench's switch dive.off, only in a bench job (HOST.bench.ab, src/../README.md "Switches for the bench"): a comma
   // list of what not to draw, to find what fills the headset's GPU: rooms, faces (the rooms' floors), bg, or a level's key)

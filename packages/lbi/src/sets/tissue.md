@@ -28,9 +28,10 @@ Then 300 tissue regions lift off into a 3D embedding with loading arrows.
   Close up, every cell is drawn as an elliptical splat that lies on the slab and turns with it, with its own
   nucleus. The foam of the gland cells only shows once a cell is about 14-34 px across. Below that size the
   cells keep their base colour (the low-power look), so near and far views agree. Cells sit on whichever face
-  the camera sees, so the back works too. Splats fade out where a flat projected ellipse is a poor stand-in
-  (very close and edge-on). They also fade from 250 px across and are culled at 400 px, and cells nearer than
-  three cell radii are culled.
+  the camera sees, so the back works too. Splats dim to 40 % where a flat projected ellipse is a poor stand-in
+  (very close and edge-on), and stop growing at 250 px across (the ellipse scaled down whole). Since 14 December
+  2026 nothing is culled or faded out near the eye (the owner: nothing vanishes as a head comes close), cells in
+  flight included.
 - **Counts**:
 
   | Kind | Count |
@@ -191,7 +192,7 @@ One control, View (label 'View'), with options Tissue (`section`), Cell network 
 
 - **Lift-off through the camera** (major): this is the reviewer's fix with two changes.
   - The path's control point is `mix(position, aEmb, 0.35) + n * 0.1`, as suggested.
-  - Cells in flight fade near the camera. I used `smoothstep(0.06, 0.22, -mv.z)` and tied the weight to the
+  - (Removed 14 December 2026: nothing vanishes near the eye.) Cells in flight faded near the camera. I used `smoothstep(0.06, 0.22, -mv.z)` and tied the weight to the
     flight (`smoothstep(0, 0.08, f)`), not to the disc morph `q`. Cells are close to the eye early in the
     flight, while `q` is still small.
   - Lifted splats are capped at 9 px in radius, not 16. At 16, the view from the mark camera was still a dense

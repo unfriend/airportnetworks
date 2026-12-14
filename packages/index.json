@@ -76,11 +76,11 @@
       "icon": "lbi.int",
       "needs": 321,
       "engine": 1,
-      "fp": "2d387d3593ea6646",
-      "bytes": 5841096,
+      "fp": "45eb52ff6c6aa278",
+      "bytes": 5841197,
       "files": {
         "audio/narration.mp3": "3845dddd3829424b",
-        "main.js": "84c832017d6efe93",
+        "main.js": "67e3f1cd990663fd",
         "minis.js": "593bce51628275ea",
         "story.json": "ec6261ee5e327dfa"
       }
@@ -200,11 +200,11 @@
       "icon": "micro.slide",
       "needs": 321,
       "engine": 1,
-      "fp": "6d8b221b6b1346d3",
-      "bytes": 4454988,
+      "fp": "3812a12748423f7f",
+      "bytes": 4455096,
       "files": {
         "audio/narration.mp3": "5df9ca0443241bd0",
-        "main.js": "cb22dd89b4caf565",
+        "main.js": "2a684dd605e0ba11",
         "minis.js": "4c386f8c53802e71",
         "story.json": "e9944df066865e82"
       }
@@ -737,11 +737,11 @@
       "list": "experiments",
       "needs": 321,
       "engine": 1,
-      "fp": "4b7d7967eaabea25",
-      "bytes": 2707847,
+      "fp": "b7a29abe46117364",
+      "bytes": 2709812,
       "files": {
         "audio/narration.mp3": "715646de42957a09",
-        "main.js": "86400150d3073868",
+        "main.js": "86f898372ea21793",
         "story.json": "3ca44cb7a45b9370"
       }
     },
@@ -961,11 +961,11 @@
       "list": "experiments",
       "needs": 321,
       "engine": 1,
-      "fp": "7e3acdedfb15f895",
-      "bytes": 5910483,
+      "fp": "af9fcb0dedd8f295",
+      "bytes": 5910532,
       "files": {
         "audio/narration.mp3": "8bec7509ad52bd09",
-        "main.js": "234e481f8a061346",
+        "main.js": "cf4539b3743fa893",
         "story.json": "7dc448c8f40f625e"
       }
     }

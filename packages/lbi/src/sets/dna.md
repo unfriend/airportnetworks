@@ -160,7 +160,8 @@ different chromosomes" or "23 pairs".
 - **Grid frame:** the field look adds a thin glowing frame around the grid, so "the 25 are a tiny patch" reads at a
   glance.
 - **Field size:** the field fills a ball of radius about 15. The `field` camera sits at the edge of the ball (dist 17).
-  Points fade out within about 4 units of the eye, so in a headset the field is around you without blurring your view.
+  Points near the eye stay, at the kit's point-size cap (they faded out within about 4 units of the eye until 14
+  December 2026, when the owner asked that nothing vanish as a head comes close).
 
 ## Changes after review 1
 

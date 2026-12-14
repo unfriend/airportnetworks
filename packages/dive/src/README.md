@@ -36,10 +36,10 @@ direction `(-0.45, 0.6, 0.65)` in view space.
   `DIVE.medKey = true` in its factory, and `diveMed` then reads `DIVE_MED_KEY` (a deep wine, -2.6 to -6.45, darker than
   `DPAL.tissue.cyto`) for the backdrop, the clear colour, `uDFog` and `uDMed`. One switch for all three sets; every
   set's factory runs at load, so in the story (and the harness) it is always on.
-- **`diveClip(mat, { plane: false })`**: no section plane and, around you, no clear room: only the clear ball about your
-  head and the far sphere there, the core's radius and floor in a ball. For the leaf (the helix), which nothing lies
+- **`diveClip(mat, { plane: false })`**: no section plane and, around you, no clear room: only the far sphere there
+  (no clear ball about your head since 14 December 2026), the core's radius and floor in a ball. For the leaf (the helix), which nothing lies
   under. Mixes with the other options (`shell`, `pos`, `points`). Run `shot.mjs --clear` after using it.
-- **`diveClip(mat, { room: false })`** (v329): around you no clear room, only the clear ball about your head and the far
+- **`diveClip(mat, { room: false })`** (v329): around you no clear room, only the far
   sphere; in a ball and on a page the plane and the core as usual. For a tall landmark beyond the focus that should stand
   whole over the floor: the Giant Ferris Wheel (park.js `dgrWheel`, its lines and its mesh), which the room's floor cut
   to a stub from Z 2.5 to 1.65. Mixes with `shell`; `plane: false` wins over it.

@@ -92,8 +92,9 @@ void main() {
   // going in, the cells thin away round the thread's cell (a fill cost close up, and it alone takes the view)
   float kr = 0.06 + (1.0 - uDeep) * 2.2;
   vA = mix(1.0 - smoothstep(kr, kr + 0.25, distance(position, uLitP)), 1.0, lit);
-  vA *= 1.0 - smoothstep(320.0, 420.0, px);   // (one passing the eye is never drawn)
   vR = aI.y; vLit = lit; vWeb = uWeb * (1.0 - lit);
+  // (a cell near the eye stops growing at 420 px and stays: nothing vanishes as a head comes close, the owner, 14
+  // December 2026)
   gl_PointSize = clamp(px, 1.5, 420.0);
   gl_Position = projectionMatrix * mv;
   if (vA < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
