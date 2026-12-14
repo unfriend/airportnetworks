@@ -1,21 +1,22 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 26: When the suites run (1.7 KB)
-- 43: Which suite after which change (21.7 KB)
-- 109: Listing the tests and the docs' tools (4.9 KB)
-- 163: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 209: The smoke test (`tools/smoke.mjs`) (79.2 KB)
-  - 256: Smoke blocks (45.2 KB)
-  - 338: `--only <words>` and `--block <id>` (2.0 KB)
-  - 360: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 370: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 614: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 711: Other tools (53.1 KB)
-- 783: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 795: Known red results on this machine (30.4 KB)
-- 857: Traps for a test writer (12.1 KB)
-- 970: Useful URL hashes and the console (4.8 KB)
+- 27: When the suites run (1.7 KB)
+- 44: Which suite after which change (22.1 KB)
+- 111: The contract test (three.js stage 1) (1.8 KB)
+- 130: Listing the tests and the docs' tools (4.9 KB)
+- 184: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 230: The smoke test (`tools/smoke.mjs`) (79.2 KB)
+  - 277: Smoke blocks (45.2 KB)
+  - 359: `--only <words>` and `--block <id>` (2.0 KB)
+  - 381: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 391: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 635: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 732: Other tools (53.1 KB)
+- 804: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 816: Known red results on this machine (30.4 KB)
+- 878: Traps for a test writer (12.1 KB)
+- 991: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -99,12 +100,32 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the data and sources parts (`DATAK`, `dataSpots`, `dataRows`, `tools/engine/datak.mjs`; plan row S5) | `node tools/engine/test-datak.mjs` |
 | the event's fleet tools (`tools/bench/adb/fleet.mjs`, `console.mjs`, `console/`; plan row EV) | `node tools/bench/adb/test.mjs --only fleetopen,hold,setup,ready,mirror,console,console2,rooms` and `--only cfglock,arfind,tty,password,relaypw,pwfile` (and `fleet,care,open,watch`) |
 | any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
+| `index.html`, `shared.js`, `engine.js`, a shell module, `three.min.js`, any shell release, a `HOST` member, a `story.json` field, a three.js step | `node tools/spec/contract.mjs` (about 7 s; `--list`, `--only`, `--three <file>`; `--write` after a deliberate change); after an edit to `tools/spec/scan.mjs` or `contract.mjs`, `node tools/spec/test-contract.mjs` |
 | `CLAUDE.md`, `AGENTS.md`, a `docs/agents` file, the running pages (`docs/now.md`, `docs/plan.md`), the guard hook's rules, `tools/docs/rules.mjs` | `node tools/docs/rules.mjs` (warnings only; every warning mended or said why not) and, for a change to the script, `node tools/docs/test-rules.mjs` |
 | a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` and, for a change meant to change nothing, the two studio proofs against the state before ("Other tools", below); `tools/engine/all.mjs --check` proves the text the same |
 
 After any change to an app file, bump `VERSION` in `sw.js` (AGENTS.md, "Releases and files"). Real-headset behaviour
 (controllers, session hand-over between stories, placement, comfort, sound) can only be confirmed on a device: report
 it as untested, and how sounds sound as unheard.
+
+## The contract test (three.js stage 1)
+
+`node tools/spec/contract.mjs` (14 December 2026, plan row TJ; `docs/spec/README.md`): 11 checks (scan, host, factory,
+peek, globals, ids, storage, switches, format, storyjson, three) of the names the stories, tools and shell modules rely
+on: `HOST` members and their forms, the factory's return and its `collab`, peek's roots and the members one and two levels
+below them, element ids, storage and settings keys, address switches, `FORMAT`, the `story.json` fields, every `THREE`
+name and renderer member the sources use. They are checked against `tools/spec/host.json` and `tools/spec/page.json`. It
+opens airports, ppicell, hello and the studio headless, and `#hello&t=30`; it passed first on networks-v363 (r128), in
+about 7 s. When the page or a story does not start it says so in one line within about 30 s. It checks names only, never
+drawing. It runs before each three.js step and each shell release on `dev`. `--three <file>` swaps in another three.js
+(a classic-script build) in the test's own browser: with r187 it names four dropped three.js names (`DataTexture2DArray`,
+`LinearEncoding`, `LuminanceFormat`, `sRGBEncoding`), two renderer members (`outputEncoding`, `state.bindXRFramebuffer`)
+and two page errors in hello. A deliberate change is `--write` plus a commit of the two files. Its own test is
+`tools/spec/test-contract.mjs` (55 checks), which `tools/test-own.mjs` runs. Six peek roots are read but declared nowhere
+(`applyUniforms`, `lang`, `pfman`, `pfsave`, `xrPlaceGlobe`, `xrPrep`; read behind guards) and `HOST.globe` is read but
+never set: named in its result line, not pinned. The keep list (`docs/spec/keep.md`: 44 behaviours learned the hard way,
+30 pinned by a test, 7 partly, 7 by hand) and the worn list (`docs/spec/worn.md`: ten steps on a worn Quest, W1 to W10, at
+each gate of the move) go with it.
 
 ## Listing the tests and the docs' tools
 

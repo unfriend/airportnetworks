@@ -310,6 +310,13 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   (a warning for each break of the rules a script can check: the two rules files' size, tables of contents, the detail
   table, dated pages, stale steps, missing files, the never-list against the guard hook, undated quotes; its test
   `test-rules.mjs`, in `tools/test-own.mjs`).
+- `tools/spec/` and `docs/spec/` - the three.js move's spec (14 December 2026, plan row TJ, stage 1): `contract.mjs` (the
+  contract test: the names the stories, tools and shell modules rely on, checked on the page; `--three <file>`, `--write`),
+  `scan.mjs` (its parsing, pure functions), `host.json` and `page.json` (the names it pins, written by `--write`),
+  `test-contract.mjs` (its own test, in `tools/test-own.mjs`); `docs/spec/README.md` (the four parts and when each runs),
+  `keep.md` (44 behaviours learned the hard way, each with its file and line, its test or none, and whether a headset
+  first showed it) and `worn.md` (ten steps on a worn Quest at each gate of the move). `docs/agents/testing.md`, "The
+  contract test".
 - The running pages in `docs/` (since 14 December 2026, plan row RP; each rewritten in place, never a new dated page):
   `now.md` (where things stand: `dev`'s and `main`'s releases, the headsets, what is in flight and what waits for the
   owner; below it one line a step, newest first, kept 24 hours, then moved by `tools/docs/now.mjs` to

@@ -45,10 +45,8 @@ Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev
 
 **In flight**
 
-- three.js stage 1, the spec test (plan row TJ): `wf_5d9dda05-40b`, worktree `.claude/worktrees/spec-test` (branch
-  `spec-test` from `dev` at `fc98d13b`): `tools/spec/contract.mjs`, `docs/spec/keep.md`, `docs/spec/worn.md`,
-  `docs/spec/README.md`; stopped for the token window at 18:33 UTC and resumed at 19:25 UTC. The probes on q3x and q3u
-  follow the WebGPU page's measurement.
+- three.js stage 1 (plan row TJ): the spec test is merged (`tools/spec/`, `docs/spec/`); the probes on q3x and q3u
+  come next, one of them showing r187's own depth sensing (the owner's occlusion answer).
 - The aging ovary's cold-open fix (plan row M5; traced in headset runs part 74): built, reviewed and fixed
   (`wf_f2c1da06-3ea`, 0.44M; branch `ovary-typed`, commit `d570727f`, worktree `.claude/worktrees/ovary-typed`):
   `look.js`'s builder on fixed typed blocks of 4,096 vertices, every attribute the same to the bit (53 meshes), headless
@@ -67,7 +65,7 @@ Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev
 
 **Left to clean up** (nothing is deleted without the owner's word): the worktrees `.claude/worktrees/wgpu` and
 `docs-split` (their branches `webgpu-test` and `docs-split` are merged into `dev`, so a `git worktree remove` of each,
-clean, may go through); the worktrees `spec-test` and `ovary-typed` once their branches are merged; the r187 trial's throwaway copy in the scratchpad
+clean, may go through); the worktrees `spec-test` and `ovary-typed` (both merged into `dev`); the r187 trial's throwaway copy in the scratchpad
 (`git worktree prune` clears its entry when the machine goes).
 
 ## Steps
@@ -76,6 +74,14 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-14 20:45 UTC** three.js stage 1, the spec test merged into `dev` (plan row TJ, `wf_5d9dda05-40b`, 1.01M; two
+  reviews, 37 findings, all fixed): `node tools/spec/contract.mjs`, green on networks-v363 (r128) in about 7 s; with r187
+  swapped in (`--three`) it names `DataTexture2DArray`, `LinearEncoding`, `LuminanceFormat`, `sRGBEncoding`,
+  `renderer.outputEncoding`, `renderer.state.bindXRFramebuffer` and two page errors in hello; the keep list (44 rows) and
+  the worn list (W1 to W10); `AGENTS.md` and `docs/agents/testing.md` name it. Push held while the ovary's A/B measures.
+- **2026-12-14 20:35 UTC** The aging ovary's fix merged into `dev` and pushed (package only, plan row M5), after the A/B's
+  before side on q3x and q3u (three true cold opens each, all six with the long main-thread run: q3x 84, 74 and 88 ms,
+  q3u 106, 89 and 104 ms frames about 6.5 to 9.6 s after the open); the after side next.
 - **2026-12-14 20:15 UTC** The docs and rules split merged into `dev` (plan row RP), with the owner's answers (multiple
   choice): *45 KB is fine, merge it* (`tools/docs/rules.mjs` warns from 46 KB) and the guard hook *Keep logging*. From
   now on the state goes here, the plan into `docs/plan.md`, the headset runs into `docs/headset-runs.md`.
