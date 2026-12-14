@@ -324,11 +324,11 @@
       "icon": "topo.tower",
       "needs": 321,
       "engine": 1,
-      "fp": "472beea1c8ddb805",
-      "bytes": 5594072,
+      "fp": "15700b91b835d558",
+      "bytes": 5594415,
       "files": {
         "audio/narration.mp3": "02f5bfd8471f8508",
-        "main.js": "70d0b0fe686e19da",
+        "main.js": "5ede402564709ca7",
         "minis.js": "055d16505359433c",
         "story.json": "74607da7a345bca4"
       }
@@ -387,11 +387,11 @@
       "icon": "soil.soil",
       "needs": 321,
       "engine": 1,
-      "fp": "8b0cc4e9d1cbe93a",
-      "bytes": 6124816,
+      "fp": "cf1c71d1a964d61e",
+      "bytes": 6125159,
       "files": {
         "audio/narration.mp3": "63ea6285de3f657a",
-        "main.js": "0a44117e90fddfc0",
+        "main.js": "f5be94ae8c224217",
         "minis.js": "4eb639259ab22c0b",
         "story.json": "a4fa64687f45fdd8"
       }
@@ -418,11 +418,11 @@
       "icon": "cdk5.net",
       "needs": 321,
       "engine": 1,
-      "fp": "8ee97f13707ba6a8",
-      "bytes": 5818124,
+      "fp": "97ab79ac978090c7",
+      "bytes": 5818467,
       "files": {
         "audio/narration.mp3": "84e570cc6556fce4",
-        "main.js": "1f4de50d4c68d557",
+        "main.js": "5c6d7d2fd0df37e5",
         "minis.js": "0944d937f03b7b33",
         "story.json": "fc451566055680db"
       }
