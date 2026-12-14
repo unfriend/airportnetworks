@@ -319,7 +319,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - The dated pages in `docs/` (December 2026); the handover, plan and headset-runs pages among them are frozen as of 14
   December 2026 (a line under each title says so and names its successor; nothing else in them changes, since other files
   cite them by part and line): `handover-2026-12-03.md`, `-06.md`, `-07.md`, `-08.md` and `-08-late.md` (where a session stopped:
-  what was done, what the owner still tries by hand, open findings; CLAUDE.md named the latest; the late page's last entry is 20:15 on 14 December),
+  what was done, what the owner still tries by hand, open findings; CLAUDE.md named the latest; the late page's last entry is 22:50 on 14 December by its clock, 19:25 UTC, written on `dev` before the split was merged and carried into `now.md`),
   `handover-bench-and-frame-time.md` (1 December 2026: the shorter loop, the headset's frame, the studio's editing, v250 to
   v258), `plan-2026-12-06.md` (the plan of steps 1 to 19) and `plan-2026-12-07.md` (the
   night of 7 to 8 December: the framework's parts 1 to 4, prefabs P0 to P2, everyone into one story, the airports pilot;

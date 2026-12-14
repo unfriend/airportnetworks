@@ -66,7 +66,6 @@ const GONE = {
   'tools/packages/move.mjs': 'deleted on 7 December 2026', 'tools/robots/': 'moved into packages/robots/',
   'tools/layer/': 'layer.js and its tools, gone in v277', 'tools/cdk5/': 'cdk5 on its fork, before the package',
   'stories/cdk5.js': 'cdk5 on its fork, before the package', 'packages/cdk5/models/': 'deleted on 7 December 2026',
-  'bench/exp/multiview/': 'the multiview test page, deleted', 'tools/bench/multiview-test.mjs': 'the multiview test page, deleted',
 };
 // CLAUDE.md's never-list against the guard hook's rules: [the words CLAUDE.md must hold, the rule guard.mjs's WHY must hold]
 const NEVER = [
