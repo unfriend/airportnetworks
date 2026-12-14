@@ -9,18 +9,116 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 77**.
+**the next part is 78**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 77 measures the three.js move's probes (plan row TJ, slice 0) on q3x and q3u at once (late evening of 14 December, UTC): nothing r187 needs costs frame time, the classic layer and sharp-text quads work, and r187's own depth sensing cuts the whole scene.
+
 Part 76 measures the aging ovary's cold open before and after the typed shape builder on q3x and q3u at once (20:14 to 20:33 UTC): the worst frame falls from 36 to 59 ms to 22 to 25 ms, the 6 s run is gone in 5 of 6 tries, the early frames stay.
 
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 77. The three.js move's probes on the Quest 3s (networks-v363, q3x and q3u, plan row TJ, stage 1, slice 0)
+
+**Why.** Before any app change, stage 1 of the three.js move (r128 to r187) needed facts from real headsets: can the
+classic layer stay, what do panels cost beside r187's projection layer, what does r187's own depth sensing do, and what
+else differs. The probes are rows of the test page `bench/exp/multiview/mv.html`, chosen by `probe=` (22 rows; no app file
+changed, release **networks-v363**).
+
+**What ran.** Two Sonnet measurers, one a headset, at the same time, late evening of 14 December 2026 (UTC): q3x
+(`mvtest01`) and q3u (`mvtest02`). Quest Browser 158, immersive AR, 120 Hz, 20 s a row (about 2,400 frames), jobs report,
+measure, VrApi (the headset's own CPU and GPU busy share) and shot. Both pages first served the old page without the new
+rows; `send open --to adb` then go.js brought the fixed page (a `set name=go` reload did not). Source: the measurers'
+reports as relayed; the raw JSON was **not** re-read (the one gap).
+
+**Noise floors** (same row twice): missed frames 0 to 3, CPU and GPU busy +-0.01, p95 +-0.06 ms, js +-0.1 ms. Anything
+inside these is noise. Both headsets agree on every question.
+
+**The one line.** Nothing r187 needs costs frame time: the mean is 8.33 to 8.39 ms (120 Hz) in every row. The costs show
+in js, render and VrApi busy. The one real risk is r187's own depth occlusion, which cut the whole scene in both shots.
+
+Cost per row (q3x / q3u; js and render ms, VrApi CPU and GPU busy as a fraction):
+
+| Row | Variant | js | render | CPU | GPU | missed |
+|---|---|---|---|---|---|---|
+| 1 | r128 | 0.82 / 0.82 | 0.67 / 0.67 | .24 / .24 | .45 / .45 | 0 / 4 |
+| 2, 15 | r187 | 0.89 / 0.89 | 0.64 / 0.63 | .24 / .25 | .44 / .44 | 0 to 3 |
+| 4 | layers without asking | 0.90 / 0.87 | 0.65 / 0.62 | - | - | 3 / 3 |
+| 6 | classic layer plus quads | 0.95 / 0.90 | 0.75 / 0.70 | .27 / .25 | .46 / .45 | 0 / 1 |
+| 7, 10 | no quad (twin) | 0.94 / 0.96 | 0.69 / 0.72 | .24 / .25 | .44 / .44 | 2 / 1 |
+| 8 | quad behind | 1.00 / 0.98 | 0.72 / 0.70 | .27 / .26 | .46 / .45 | 3 / 2 |
+| 9 | quad in front | 0.98 / 0.99 | 0.71 / 0.72 | .26 / .26 | .46 / .45 | 1 / 2 |
+| 11 | quad written at 10 Hz | 1.03 / 1.11 | 0.76 / 0.81 | .28 / .28 | .48 / .48 | 14 / 10 |
+| 12 | its twin, no quad | 1.03 / 1.01 | 0.78 / 0.75 | .27 / .26 | .47 / .46 | 2 / 0 |
+| 13 | view scale 0.7 | 1.45 / 1.40 | 0.66 / 0.61 | .29 / .28 | .42 / .43 | 0 / 3 |
+| 14 | scale 0.7, foveation 0.9 | 1.39 / 1.43 | 0.61 / 0.62 | .28 / .29 | .42 / .42 | 6 / 2 |
+| 16 | second render (loading card) | 0.98 / 0.93 | 0.65 / 0.61 | - | - | 2 / 1 |
+| 17, 21 | depth off (baseline) | 0.94 / 0.94 | 0.70 / 0.69 | .26 / .25 | .45 / .45 | 0 / 1 |
+| 18, 20 | our depth read, r187's nulled | 1.51 / 1.51 | 1.26 / 1.25 | .33 / .32 | .47 / .47 | 1 / 1 |
+| 19 | r187's own depth | 1.51 / 1.49 | 0.74 / 0.71 | .33 / .33 | .50 / .49 | 1 / 2 |
+| 22 | quads and our depth read (slice 3 style) | 1.63 / 1.71 | 1.35 / 1.43 | .34 / .34 | .50 / .49 | 7 / 6 |
+
+**Findings, by question.**
+1. **Layers.** r187's projection layer can be created and used without asking for the `layers` feature (row 4: 3360x1760,
+   both eyes given, cost as row 2). A raw `{baseLayer}` in a session that has the layers feature **throws** (row 5,
+   InvalidStateError; held, nothing measured): the page must use the layers list. The classic layer kept beside quads
+   (row 6, list of quads plus the `XRWebGLLayer`) works with no throw and no GL error, and costs the same as the projection
+   layer within noise. This is stage 1's route.
+2. **Sharp-text quads** (rows 8, 9 against 7, 10). Text of 9 px legible, fine hatching visible, a clean hole behind (no
+   black box), equally sharp in front; the scene intact. Cost: 0 to 0.03 CPU and 0 to 0.02 GPU, none in frame time.
+   Written at 10 Hz (row 11) a quad costs about 0.1 ms js, +0.02 CPU and GPU, and 10 to 14 missed frames per 2,400 (0.4 to
+   0.6 %) against 0 to 2 for the twin, on both headsets: real, small, the only visible frame-time effect among the quads.
+   The writes themselves are cheap (0.08 to 0.10 ms); the cause was not probed. The first quad write is not special.
+3. **View scale** (rows 13, 14). The browser gives no recommended scale; a requested 0.7 is honoured from the first frame
+   (eyes 1175x1232 of 1680x1760). It costs about +0.5 ms js and +0.04 CPU a frame for a request each frame, and saves only
+   0.02 GPU on this light scene. Only worth it for a GPU-bound story.
+4. **The loading card's second render** (row 16). The scene stays drawn under it; the feared lost picture did not occur.
+   r187 uses the multisampled render-to-texture extension, so no blit.
+5. **Depth.** Our own depth read (what the app does today for occlusion) costs +0.5 ms js, +0.5 ms render, +0.07 CPU. r187's
+   own path is as dear in js but 0.5 ms cheaper in render, and Quest Browser raises **no** GL error for it (the headless
+   expectation was one). But the shots (both headsets, alike) show it **hiding the whole scene** in ragged hard stair-steps
+   (depth is 320x320), the seven test posts gone. Whether that is right occlusion by a real room or a fault cannot be told
+   from a black-background shot. 60 s awake: no throw (about 23,000 calls on q3x); the sleep case is untested.
+6. **Slice 3 style** (row 22, quads plus our depth read): no error, scene and panels intact, the busiest row (CPU .34, GPU
+   .50, 6 to 7 missed).
+7. **Foveation.** 0.5 holds on r128 through the layer and on r187 through three.js's `setFoveation`, read back correctly,
+   late set included; asked 0 gives 0.
+8. **Head position.** r128: the group sits 3.85 cm (q3x) and 3.94 cm (q3u) toward the left eye from the mid-eye point,
+   confirming the plan's "about 4 cm". r187: the group sits at the left eye. The seam must allow for it, since a close view
+   is fitted to the seat.
+9. **Extensions.** Offered: `WEBGL_multi_draw`, `OVR_multiview2`, `OCULUS_multiview`, float and half-float colour buffers,
+   ASTC, anisotropic filtering, `WEBGL_multisampled_render_to_texture`. **Not** offered: `KHR_parallel_shader_compile`,
+   `EXT_disjoint_timer_query_webgl2`. So r187's shader link time cannot be overlapped (its cost on a story is slice 1).
+   Context: 4 samples, 8192 textures; stencil true on r128, false on r187.
+
+**Other findings.** Colour: the same scene is **much darker** on r187 than on r128 (navy sphere, dull colours) in the row 1
+and 2 shots; stage 1 must check colour management and lights on every story (the headless table did not see it). GL errors:
+one only, INVALID_OPERATION on r128 in row 1, not traced; none on r187. Programs: 7 on both, 8 with a second render or r187's
+occlusion. Both headsets: 120 Hz, no counted-frame loss, every frame drawn, no uncaught errors.
+
+**What it means for stage 1** (keep the classic layer, hide r187's projection layer, r187's own depth off, the session
+behind one seam): the classic `XRWebGLLayer` works on r187 at the same cost; never pass a raw `baseLayer` while layers is
+granted; keep depth reading off unless a story needs it (+0.5 ms js); foveation carries over; mind the head origin and the
+darker look.
+
+**What it means for stage 2** (projection layer plus Sharp-text quads, `setFoveation`, view scale, r187's own depth):
+quads beside the projection layer are clean and cheap; no change to the session request is forced; view scale for heavy
+stories only; **do not turn on r187's own depth** until a person checks in a headset whether its cutting is correct; the
+quads plus depth rows are the busiest, so headroom on a heavy story is slice 3's question; watch the 0.5 % missed frames of
+a 10 Hz quad.
+
+**Not measured.** Row 5 (held, as predicted). VrApi for rows 4 and 16. The depth sleep case. Occlusion against a real room
+(no passthrough in the shots). Both eyes (the shots are a mono crop; row 4 reads the viewports, row 16 the scene). Quad in
+front with depth, our depth beside r187's, `occlusion.js`'s own draw, link time on a story. The cause of the 10 Hz misses and
+of row 1's one GL error. On q3u the headset was back on the bench page after one status row (not the three matches a
+release needs), and a queued report for mvtest02 (`20261214-223229-kz7l`) was never taken nor cancelled. **Untested:** all
+of it as worn.
 
 ## 76. The aging ovary's cold open before and after the typed shape builder (networks-v363, q3x and q3u, plan row M5)
 

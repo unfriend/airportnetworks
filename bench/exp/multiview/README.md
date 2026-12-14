@@ -363,6 +363,17 @@ The depth rows (17 to 22) are q3x's; q3u may run them as a second device. A "no 
 sleep: the bench keeps the headset awake (the adb helper's proximity override); the sleep case stays untested until a person
 takes the headset off.
 
+## What the Quest 3 said about the probes (14 December 2026, night)
+
+The `probe=` rows, q3x and q3u, networks-v363; the numbers and the reading are in `docs/headset-runs.md`, part 77.
+
+- Nothing r187 needs costs frame time (mean 8.33 to 8.39 ms at 120 Hz); the cost is in js, render and VrApi busy.
+- The classic `XRWebGLLayer` beside quads works on r187 at the cost of the projection layer; a raw `baseLayer` throws while
+  `layers` is granted.
+- Sharp-text quads (behind or in front) are clean and cheap; one written at 10 Hz costs 10 to 14 missed frames per 2,400.
+- `KHR_parallel_shader_compile` is not offered. r187's own depth sensing raises no GL error but cuts the whole scene in the
+  shots: a person must judge it in a headset.
+
 ## What the Quest 3 said (14 December 2026)
 
 Quest Browser 158, immersive AR at 120 Hz, the same pixels an eye in every variant, antialias on, 20 s a row (about 2,400 frames), q3x (`mvtest01`, jobs `20261214-192528-bfyq` to `20261214-194638-r3hk`) and q3u (`mvtest02`, jobs `20261214-192528-n5vo` to `20261214-194656-d8cr`). Each cell is q3x / q3u. Script is the whole XR frame callback. The `r=gl` figures at 200 cubes are three runs (rows 3, 15 and 17); their spread is the noise floor: script 0.19 / 0.22 ms, missed 1 to 5. `r=webgpu` at 200 cubes is two runs (rows 4 and 16). Foveation: 0.5 on `r=gl`, 0 on `r=gpu` and r128, not set on `r=webgpu` (see "A fault of the page", headset runs part 75).
