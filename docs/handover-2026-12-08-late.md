@@ -1185,3 +1185,6 @@ never stop a push or block a check we need, the checks for the three move have p
 ("The headset never holds back a push"): no push waits for any measurement; the relay already hands a cloud job before
 any queued automatic part (`benchOrder`), so nothing needed to change in the bench. The WebGPU page `wf_9a099b46-b8b`
 finishes, is merged and pushed, and is measured on q3x and q3u as soon as it is in.
+Corrected by the owner the same minute: "pushes should be held back if we wait for measurements, routine measurements
+should not hold back pushes". CLAUDE.md and the plan now say so: our needed measurements hold pushes while they run, the
+headsets' routine runs never do.
