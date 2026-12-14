@@ -1,0 +1,494 @@
+{
+ "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The page side of the contract: ids (where each is made: html = index.html's markup), the storage keys the tools use that the shell names, the keys the shell and the stories keep settings under (with the files that name them), the address switches the tools use that the shell or a story reads, the globals, FORMAT, the shell number every story needs at least (the highest needs), the three.js revision, and the story.json fields.",
+ "ids": {
+  "arrBar": "html",
+  "arrEd": "index.html",
+  "bar": "html",
+  "benchBar": "bench.js",
+  "benchCard": "bench.js",
+  "benchEnter": "bench.js",
+  "benchOff": "bench.js",
+  "btnAR": "html",
+  "btnDev": "html",
+  "btnFocus": "html",
+  "btnInstall": "html",
+  "btnMode": "html",
+  "btnNews": "html",
+  "btnNext": "html",
+  "btnNextBar": "html",
+  "btnOther": "html",
+  "btnShared": "html",
+  "btnSlides": "html",
+  "btnSndCheck": "html",
+  "btnSound": "html",
+  "btnSoundIco": "html",
+  "btnTakeAll": "html",
+  "btnVR": "html",
+  "camera": "shared.js",
+  "checksCard": "notes.js",
+  "chtitle": "html",
+  "clock": "html",
+  "devArch": "html",
+  "devBody": "html",
+  "devCard": "html",
+  "devChecks": "html",
+  "devDate": "html",
+  "devGot": "html",
+  "devLater": "html",
+  "devLog": "html",
+  "devNav": "html",
+  "devNewer": "html",
+  "devOlder": "html",
+  "devPos": "html",
+  "devTitle": "html",
+  "explore": "html",
+  "fcCtl": "html",
+  "fcHandle": "html",
+  "fcMenu": "html",
+  "fcMore": "html",
+  "fcName": "html",
+  "fcNext": "html",
+  "fcPrev": "html",
+  "fcSound": "html",
+  "fcText": "html",
+  "gl": "html",
+  "hhCard": "html",
+  "hhGo": "html",
+  "hhNo": "html",
+  "hhText": "html",
+  "hhTitle": "html",
+  "labels": "html",
+  "ldLine": "html",
+  "livebar": "html",
+  "loading": "html",
+  "nogl": "html",
+  "noteBtn": "notes.js",
+  "out": "output.js",
+  "panel": "html",
+  "pcam": "shared.js",
+  "perfCard": "perfrun.js",
+  "pickTitle": "html",
+  "picker": "html",
+  "play": "html",
+  "room": "index.html",
+  "sfxVol": "html",
+  "shAdd": "html",
+  "shCards": "html",
+  "shHome": "html",
+  "shLabels": "html",
+  "shMap": "html",
+  "shPass": "html",
+  "shPres": "html",
+  "shRoomName": "html",
+  "shSame": "html",
+  "shToast": "shared.js",
+  "shTrkPick": "html",
+  "shared": "html",
+  "slides": "html",
+  "sndcheck": "html",
+  "story": "html",
+  "studio": "perfrun.js",
+  "subs": "html",
+  "tip": "html",
+  "top": "html",
+  "track": "html",
+  "viewctl": "html",
+  "walk": "perfrun.js",
+  "xrPhone": "shared.js",
+  "xrgo": "html",
+  "xrmsg": "html"
+ },
+ "storage": [
+  "aqLevels",
+  "arInvite",
+  "benchBorrow",
+  "benchLong",
+  "benchOn",
+  "benchPlan",
+  "benchRoom",
+  "benchSig",
+  "collabAskDefault",
+  "collabAutoAll",
+  "collabAutoWelcome",
+  "collabBodies",
+  "collabHere",
+  "collabMenus",
+  "collabName",
+  "collabPcamCards",
+  "collabPcamKeys",
+  "collabPcamLabels",
+  "collabPcamSpeed",
+  "collabPeer",
+  "collabPeople",
+  "collabPresMine",
+  "collabRelay",
+  "collabRings",
+  "collabRoom.",
+  "devChecks",
+  "devMode",
+  "devReplay",
+  "devSeen",
+  "homeTip",
+  "linkEnd",
+  "liveCountdown",
+  "livePlace",
+  "narrationMuted",
+  "narrationMuted2",
+  "narrationMuted3",
+  "narrationOn",
+  "outMap",
+  "outSnd",
+  "pageFocus",
+  "perfRun",
+  "perfRunLast",
+  "pkgMains",
+  "relayTokens",
+  "roomFrame",
+  "roomFrames",
+  "roomFreshMine",
+  "roomGuide",
+  "roomReload",
+  "roomReloadSeen",
+  "runAuto",
+  "sfxOn",
+  "sfxVolume",
+  "talkMic",
+  "talkOn",
+  "talkRoom",
+  "xrAnchor",
+  "xrAqScale",
+  "xrAuto",
+  "xrBody",
+  "xrCards",
+  "xrFov",
+  "xrFps",
+  "xrHz",
+  "xrLabels2",
+  "xrMenuAt",
+  "xrMenuShare",
+  "xrMuted",
+  "xrNarrRoom",
+  "xrNarration",
+  "xrOccl",
+  "xrOcclSmooth",
+  "xrPanels",
+  "xrPlace",
+  "xrRateStep",
+  "xrScale",
+  "xrSharp2",
+  "xrShipSteer",
+  "xrSteps",
+  "xrSubs",
+  "xrTrackers",
+  "xrTurn",
+  "xrWalk"
+ ],
+ "settings": {
+  "aqLevels": [
+   "index.html"
+  ],
+  "benchAuto": [
+   "bench.js"
+  ],
+  "benchBorrow": [
+   "bench.js",
+   "index.html"
+  ],
+  "benchJob": [
+   "bench.js",
+   "index.html"
+  ],
+  "benchLong": [
+   "bench.js"
+  ],
+  "benchOn": [
+   "bench.js",
+   "index.html"
+  ],
+  "benchRoom": [
+   "bench.js",
+   "index.html"
+  ],
+  "benchSig": [
+   "bench.js"
+  ],
+  "benchWant": [
+   "bench.js"
+  ],
+  "collabAutoAll": [
+   "index.html"
+  ],
+  "collabBodies": [
+   "perfrun.js"
+  ],
+  "collabFresh": [
+   "shared.js"
+  ],
+  "collabHere": [
+   "bench.js"
+  ],
+  "collabNet": [
+   "shared.js"
+  ],
+  "collabPresMine": [
+   "shared.js"
+  ],
+  "collabRoom.": [
+   "bench.js"
+  ],
+  "devChecks": [
+   "notes.js"
+  ],
+  "devReplay": [
+   "notes.js"
+  ],
+  "linkEnd": [
+   "index.html"
+  ],
+  "liveCountdown": [
+   "index.html"
+  ],
+  "livePlace": [
+   "index.html"
+  ],
+  "liveReloadAt": [
+   "bench.js",
+   "index.html"
+  ],
+  "liveSound": [
+   "shared.js"
+  ],
+  "narrationMuted": [
+   "index.html"
+  ],
+  "narrationMuted2": [
+   "index.html"
+  ],
+  "narrationOn": [
+   "index.html"
+  ],
+  "passLang": [
+   "packages/pass/src/engine/e2_text.js",
+   "packages/pass/src/engine/e7_app.js"
+  ],
+  "perfRun": [
+   "index.html"
+  ],
+  "pkgAll": [
+   "index.html"
+  ],
+  "pkgMains": [
+   "index.html"
+  ],
+  "relayTokens": [
+   "index.html",
+   "notes.js"
+  ],
+  "runAuto": [
+   "notes.js"
+  ],
+  "sfxOn": [
+   "index.html"
+  ],
+  "slideshow": [
+   "index.html"
+  ],
+  "slideshowStories": [
+   "index.html"
+  ],
+  "storyRepeat": [
+   "index.html"
+  ],
+  "takesOff": [
+   "takes.js"
+  ],
+  "takesVoice": [
+   "takes.js"
+  ],
+  "talkMic": [
+   "shared.js"
+  ],
+  "talkOn": [
+   "shared.js"
+  ],
+  "talkRoom": [
+   "shared.js"
+  ],
+  "tutorialHold": [
+   "packages/tutorial/src/engine/e3_story.js"
+  ],
+  "xrAnchor": [
+   "index.html"
+  ],
+  "xrAqScale": [
+   "index.html"
+  ],
+  "xrAuto": [
+   "index.html"
+  ],
+  "xrBody": [
+   "index.html"
+  ],
+  "xrCards": [
+   "index.html"
+  ],
+  "xrFov": [
+   "index.html"
+  ],
+  "xrFps": [
+   "index.html"
+  ],
+  "xrFree": [
+   "index.html"
+  ],
+  "xrHz": [
+   "index.html"
+  ],
+  "xrLabels2": [
+   "index.html"
+  ],
+  "xrNarrRoom": [
+   "index.html"
+  ],
+  "xrNarration": [
+   "index.html"
+  ],
+  "xrOccl": [
+   "occlusion.js"
+  ],
+  "xrOcclSmooth": [
+   "occlusion.js"
+  ],
+  "xrPlace": [
+   "index.html"
+  ],
+  "xrRateStep": [
+   "index.html"
+  ],
+  "xrScale": [
+   "index.html"
+  ],
+  "xrSharp2": [
+   "index.html"
+  ],
+  "xrSharpSize": [
+   "index.html"
+  ],
+  "xrShipSteer": [
+   "ships.js"
+  ],
+  "xrSubs": [
+   "index.html"
+  ],
+  "xrTurn": [
+   "index.html"
+  ],
+  "xrWalk": [
+   "index.html"
+  ]
+ },
+ "switches": [
+  "aq",
+  "arr",
+  "bench",
+  "benchplan",
+  "benchxr",
+  "camera",
+  "cards",
+  "dev",
+  "edit",
+  "experiments",
+  "explore",
+  "focus",
+  "fov",
+  "fps",
+  "free",
+  "fresh",
+  "hz",
+  "labels",
+  "net",
+  "occl",
+  "output",
+  "panels",
+  "peer",
+  "perfrun",
+  "prgo",
+  "relay",
+  "s",
+  "scale",
+  "sfx",
+  "sharp",
+  "slides",
+  "sound",
+  "subs",
+  "t",
+  "turn",
+  "visit",
+  "voice",
+  "walk"
+ ],
+ "storySwitches": [
+  "a",
+  "branch",
+  "cell",
+  "k",
+  "kind",
+  "links",
+  "look",
+  "mode",
+  "n",
+  "path",
+  "q",
+  "scene",
+  "shuffle",
+  "split",
+  "src",
+  "start",
+  "tab",
+  "term",
+  "time",
+  "to",
+  "tower",
+  "upload",
+  "view",
+  "w"
+ ],
+ "globals": {
+  "HOST": "object",
+  "THREE": "object",
+  "STORY_EXTRA": "array",
+  "__collabLog": "array"
+ },
+ "format": "networks-78",
+ "shellFloor": 360,
+ "three": "128",
+ "entryFields": [
+  "api",
+  "aria",
+  "authors",
+  "brand",
+  "col",
+  "desc",
+  "engine",
+  "files",
+  "fp",
+  "icon",
+  "intro",
+  "key",
+  "kick",
+  "len",
+  "life",
+  "list",
+  "loading",
+  "minis",
+  "needs",
+  "page",
+  "sub",
+  "thing",
+  "title",
+  "version"
+ ],
+ "storyFieldsElsewhere": {
+  "order": "tools/packages/scan.mjs (the Stories screen's order, written into packages/index.json)"
+ }
+}

@@ -8,6 +8,8 @@
 //   tools/studio/test-*.mjs                                                 the studio's solver, pictures and textures
 //   tools/packages/test-*.mjs                                               check.mjs's story rules' warnings (lint.mjs), the
 //                                                                           build's row parts and needs, new.mjs's scaffold
+//   tools/spec/test-*.mjs                                                   the contract test's parsing (contract.mjs itself is
+//                                                                           a page run: node tools/spec/contract.mjs)
 //   relay/test-r2.mjs, tools/nets/test.mjs, tools/nets/test-convert.mjs, tools/nets/memes/test.mjs,
 //   packages/spatial/src/layout.mjs --check                                 cheap ones of other folders
 //   tools/logbook/test-chart.mjs, tools/docs/test-now.mjs                    the logbook's charts, the running record's steps
@@ -101,7 +103,7 @@ const LEFT = [
 const ls = (d, re) => { try { return fs.readdirSync(path.join(ROOT, d)).filter(f => re.test(f)).sort().map(f => d + '/' + f); } catch (e) { return []; } };
 const found = [];
 for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) found.push(...ls(`packages/${k}/src`, /^test-.*\.mjs$/), ...ls(`packages/${k}/src/data`, /^test-.*\.mjs$/));
-found.push(...ls('tools/engine', /^test-.*\.mjs$/), ...ls('tools/studio', /^test-.*\.mjs$/), ...ls('tools/packages', /^test-.*\.mjs$/));
+found.push(...ls('tools/engine', /^test-.*\.mjs$/), ...ls('tools/studio', /^test-.*\.mjs$/), ...ls('tools/packages', /^test-.*\.mjs$/), ...ls('tools/spec', /^test-.*\.mjs$/));
 for (const f of EXTRA) if (fs.existsSync(path.join(ROOT, f)) && !found.includes(f)) found.push(f);
 const tests = found.filter(f => !ONLY || ONLY.some(w => f.includes(w))).map(f => {
   const k = KNOWN[f] || {}, t = { file: f, args: [...(k.args || [])], timeout: CAP || k.timeout || 300, skip: '', before: k.before || null };
