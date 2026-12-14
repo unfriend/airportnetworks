@@ -1151,3 +1151,15 @@ of dev under `/tmp/claude-0/s/752934113924/scratchpad/threejs/trial/`, a throw-a
 over every story, test-own, three smoke blocks; the inventory checked against r187's sources; a report with gate 1's
 questions). Next: when hidesB is in, merge both hides branches, the free-head rule rewritten for every story, near and
 inside on q3x and q3u, push; the trial's report into the plan and gate 1's dialog.
+
+**16:10 (14 December).** **Why not three.js's WebGPU renderer** (the owner's question): checked by `wf_9ed5942e-928`
+(0.66M) and a read-only probe on q3x and q2s (headset runs part 73; the answer in the plan's section "Why not three.js's
+WebGPU renderer"): it draws our 266 custom shader materials blank, skips the 19 patches, draws points 1 px; all at once;
+not faster on 1 December; new today: the Quest Browser 158 offers `XRGPUBinding` on Quest 3 and Quest 2. **The owner's
+answers** (multiple choice): r187's WebGL renderer for the move (the plan stands); *Yes, now beside the trial*: measure
+r187's WebGPU renderer on real WebGPU in a headset session against its WebGL renderer, on a test page outside the app.
+Building: `wf_9a099b46-b8b` (worktree `.claude/worktrees/wgpu`, branch `webgpu-test` from 5c1c62e6: the 1 December page
+`bench/exp/multiview/` brought back from caeea052 with a variant `r=webgpu` and GPU timestamps `ts=1`; an Opus builder,
+a Sonnet reviewer, an Opus fix round, a check). Then: merge and push to `dev` (tools only, no release), the measurement on
+q3x and q3u at once from `/tmp/claude-0/s/752934113924/scratchpad/wgpu/plan.md`, a headset-runs part, the answer to the
+owner. The page stays until the owner says (they had it deleted on 7 December).
