@@ -1,5 +1,5 @@
 # The headset runs of 8 December 2026
-
+#### Frozen as of 14 December 2026 (plan row RP): nothing more is written here; new headset runs go to `docs/headset-runs.md` (from part 74).
 What the Quest 3 on the bench (`qt3r5nuh`, AR, 120 Hz, bench mode; named q3u from 8 December: that page served until part 25, and q3x (`zxtw6v8v`) from part 26, each part naming its headset) measured in the night of 7 to 8 December 2026, after the page `docs/headset-runs-2026-12-07.md`: the short run after networks-v321 (part 1),
 Network theory after its graph maths moved, networks-v323 (part 2), the short and long runs after networks-v324 (parts 3 and 4) and after networks-v325 (parts 5 and 6), and the short run after networks-v326 (part 7);
 an adb capture (part 8);

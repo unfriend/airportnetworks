@@ -12,8 +12,8 @@
 // tools/engine/late.mjs and pack.mjs; the other stories' files its src/program.json says it takes, found in its main.js
 // in runs of at least three lines); the framework's features (the parts each src/program.json names, FEATURES); the HOST
 // members the shared story code names (tools/engine/e*.js, kit.js); the parts pasted into the studio
-// (tools/studio/taken.txt) and into home.js (the //#use lines of tools/home/*.js); what is left (the newest
-// docs/plan-*.md, "Left for later"). Only the one-line roles of things are text here (ROLE, TILES, GLOSS, FEATURES).
+// (tools/studio/taken.txt) and into home.js (the //#use lines of tools/home/*.js); what is left (docs/plan.md,
+// "Left for later", its bullets; the plan rewritten in place since 14 December 2026, plan row RP). Only the one-line roles of things are text here (ROLE, TILES, GLOSS, FEATURES).
 // The page is static: no script (the relay's policy allows none), its font B612 from fonts/, code in the system's
 // monospace, light and dark by the system's setting. The developer logbook is internal and never named here.
 import fs from 'fs';
@@ -217,17 +217,15 @@ const SHELLGROUPS = (() => {
 const START = SHELLGROUPS[0];
 const RELAY_ONLY = APP_FILES.filter(f => !SHELL.includes(f) && f !== 'sw.js' && !INTERNAL(f));
 
-// what is left: the newest plan's "Left for later", its bullets
+// what is left: the plan's "Left for later", its bullets (docs/plan.md, rewritten in place; the dated plan pages before
+// 14 December 2026 are frozen and no longer read)
 const LEFT = (() => {
-  const plans = fs.readdirSync(R('docs')).filter(f => /^plan-\d{4}-\d{2}-\d{2}\.md$/.test(f)).sort();
-  for (const f of plans.reverse()) {
-    const t = read('docs/' + f), m = /^## Left for later\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(t);
-    if (!m) continue;
-    const items = [];
-    for (const l of m[1].split('\n')) { if (/^- /.test(l)) items.push(l.slice(2)); else if (/^ {2}\S/.test(l) && items.length) items[items.length - 1] += ' ' + l.trim(); }
-    return { file: 'docs/' + f, items };
-  }
-  fail('no docs/plan-*.md with a "## Left for later" section');
+  const f = 'docs/plan.md', t = read(f), m = /^## Left for later\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(t);
+  if (!m) fail('docs/plan.md has no "## Left for later" section');
+  const items = [];
+  for (const l of m[1].split('\n')) { if (/^- /.test(l)) items.push(l.slice(2)); else if (/^ {2}\S/.test(l) && items.length) items[items.length - 1] += ' ' + l.trim(); }
+  if (!items.length) fail('docs/plan.md\'s "Left for later" has no bullets');
+  return { file: f, items };
 })();
 const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>');
 
@@ -779,7 +777,7 @@ ${LEFT.items.map(s => `    <li>${md(s)}</li>`).join('\n')}
     <li><b>The main site</b> is GitHub Pages from the branch <code>main</code>: plain files, no server of ours. This page is there too, beside the app.</li>
     <li><b>The test place</b> is the branch <code>dev</code>, served by a relay that also holds rooms, scenes, the headset bench and the notes. Since v295 it tags files by their content, so an update fetches only what changed; it sends this page with a policy that allows no script.</li>
     <li><b>Anyone</b> can copy the folder to an HTTPS host, and run a relay of their own for rooms and studio scenes.</li>
-    <li><b>Not served by the relay:</b> <code>tools/</code> holds the builds, tests, release step, voice and bench tools; <code>docs/</code> the handover pages.</li>
+    <li><b>Not served by the relay:</b> <code>tools/</code> holds the builds, tests, release step, voice and bench tools; <code>docs/</code> the running record, the plan and the measurements, and the handover pages before them.</li>
   </ul>
 </section>
 

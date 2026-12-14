@@ -10,6 +10,7 @@
 //                                                                           build's row parts and needs, new.mjs's scaffold
 //   relay/test-r2.mjs, tools/nets/test.mjs, tools/nets/test-convert.mjs, tools/nets/memes/test.mjs,
 //   packages/spatial/src/layout.mjs --check                                 cheap ones of other folders
+//   tools/logbook/test-chart.mjs, tools/docs/test-now.mjs                    the logbook's charts, the running record's steps
 // Those that need more than a plain run are known by name (KNOWN below): tools/engine/test-bake.mjs is given --app (this
 // checkout, or --app <dir>: hello needs release 312) and a relay of its own for a minute or two; test-draw, nets' test and
 // test-convert have a browser part (Playwright, headless Chromium in software), which --no-browser skips with their own
@@ -79,7 +80,7 @@ const KNOWN = {
   'tools/packages/test-check.mjs': { timeout: 590, browser: '--no-browser' },
   'tools/packages/test-new.mjs': { timeout: 590, browser: '--no-browser' },
 };
-const EXTRA = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'packages/spatial/src/layout.mjs', 'tools/logbook/test-chart.mjs'];
+const EXTRA = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'packages/spatial/src/layout.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs'];
 const LEFT = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],
   ['tools/collab.mjs', 'shared rooms: about 50 minutes, relays and pages of its own'],

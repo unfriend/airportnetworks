@@ -1,5 +1,5 @@
 # The headset runs of 6 December 2026
-
+#### Frozen as of 14 December 2026 (plan row RP): nothing more is written here; new headset runs go to `docs/headset-runs.md` (from part 74).
 What the Quest 3 on the bench measured on 6 December 2026, after the pages `docs/headset-runs-2026-12-03.md` (3 and 4
 December) and the figures kept in `docs/handover-2026-12-06.md` ("The records of these days", v284 to v288): the first
 run of the rooms plan on networks-v293 (part 1), the every-story runs on v291, v292 and v293 (part 2), the rooms plan on

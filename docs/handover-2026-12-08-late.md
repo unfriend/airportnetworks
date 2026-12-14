@@ -1,5 +1,5 @@
 # Handover, 8 and 9 December 2026, night: `dev` at networks-v352 (proteins as a standard), every branch merged, the S2 headset run and the md-file check running
-
+#### Frozen as of 14 December 2026 (plan row RP): nothing more is written here; where things stand is `docs/now.md`, the plan `docs/plan.md`.
 Rewritten at about 23:45 UTC on 8 December 2026, at the owner's word ("make sure to write the plan and each completed step
 into the md files and the dev logbook just in case we run out of tokens here"). The first version, at 21:35, was written
 when the owner warned of the five-hour usage limit; its state (v337, wave 2c) is in git history. The running order is still

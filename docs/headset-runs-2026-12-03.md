@@ -1,5 +1,5 @@
 # The headset runs of 3 December 2026
-
+#### Frozen as of 14 December 2026 (plan row RP): nothing more is written here; new headset runs go to `docs/headset-runs.md` (from part 74).
 What the Quest 3 measured after the session of 2 and 3 December (`docs/history/sessions/session-2026-12-02.md`): the new Stories page
 of release networks-v267, and the dive's new look (`docs/dive-look/README.md`) against the dive as it was. The owner,
 3 December: "for now just run the things on the headset and note down ... the findings". So nothing here was acted

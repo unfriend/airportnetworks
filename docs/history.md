@@ -14,7 +14,8 @@ file, the detail file says what is current.
 The longer retellings that were moved out of the detail files, word for word, are in `docs/history/<file>.md` (`testing.md`, `shell.md`,
 `shared-rooms.md`, `studio-spec.md`, `specs/cdk5-superseded.md`); finished plans, session records and reviews are in
 `docs/history/plans/`, `sessions/`, `audit-2026-11/`, `dive-look/` and `stories-screen/`, the multiview experiment's
-numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
+numbers in `multiview-2026-12.md`; the running record's step lines (`docs/now.md`) once more than 24 hours old in
+`steps-<YYYY-MM>.md`, a month a file (`tools/docs/now.mjs`); `docs/agents/layout.md` lists them.
 
 ## The shell (moved out of AGENTS.md, now docs/agents/shell.md)
 

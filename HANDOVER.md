@@ -23,6 +23,7 @@ delete or edit `.claude/settings.json` (or override it in your own `.claude/sett
 | run the studio, its scenes and uploads | [tools/studio/README.md](tools/studio/README.md), [relay/README.md](relay/README.md) (scenes, R2, the upload page) |
 | set up the PC with the Vive trackers and the Index | [tools/trackers/README.md](tools/trackers/README.md), [tools/trackers/SPEC.md](tools/trackers/SPEC.md), [relay/README.md](relay/README.md) ("The PC's Vive trackers") |
 | measure on the headset from the cloud, or pick up the frame-time work | [docs/handover-bench-and-frame-time.md](docs/handover-bench-and-frame-time.md), then [tools/bench/SPEC.md](tools/bench/SPEC.md) and [CLAUDE.md](CLAUDE.md) ("The headset first", "The shorter loop") |
+| pick up where the work stands | [docs/now.md](docs/now.md) (where things stand, what is in flight, one line a step), [docs/plan.md](docs/plan.md) (the open rows), [docs/headset-runs.md](docs/headset-runs.md) (the measurements) |
 | release (and write the *What is new* box) | [docs/setup-and-release.md](docs/setup-and-release.md); `whatsnew.json` is rewritten by hand at every release |
 
 ## The twenty stories
@@ -192,7 +193,7 @@ sound)
     a studio character worn with any mix of devices, the mirror robot, the sharp text, the tour, Back into the cell's sides,
     complexes and your own network, the exposome story, the font) has not been tried on a headset, with trackers or on the
     owner's relays.
-    *Since v232 (bench) and v298:* frame rate, drawing and how every story looks are measured on real Quests by the bench (`docs/headset-runs-2026-12-0*.md`),
+    *Since v232 (bench) and v298:* frame rate, drawing and how every story looks are measured on real Quests by the bench (`docs/headset-runs.md`; before 14 December 2026 the frozen `docs/headset-runs-2026-12-0*.md`),
     so "frame rate" and "the stories open" above are no longer untested; what a worn headset alone shows (controllers, comfort, sound, trackers) still is.
 
 *Known bugs and noisy tests* (none blocks a release; each is a few hours or less; last recorded in v191 and v178 and not

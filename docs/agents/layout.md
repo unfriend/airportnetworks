@@ -290,16 +290,26 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   README, digest, proposal and run plan stay in `docs/audit-2026-11/`), `dive-look/` (the dive's three look reviews; the
   rest stays in `docs/dive-look/`), `stories-screen/` (design A, the landing package's design; the other plans stay in
   `docs/stories-screen/`), `multiview-2026-12.md` (the multiview experiment's Quest numbers, three.js r128 against r187),
-  `releases.md`, `decided.md`, `shared-spaces-test-log.md`, `setup-and-release-old.md`, `readme-files-table.md`. `docs/history.md`
+  `releases.md`, `decided.md`, `shared-spaces-test-log.md`, `setup-and-release-old.md`, `readme-files-table.md`, `steps-<YYYY-MM>.md`
+  (the running record's step lines once more than 24 hours old, a month a file, written by `tools/docs/now.mjs`). `docs/history.md`
   is the index of the owner's words behind the rules.
 - `relay/README.md` (running a relay) and `relay/docs/` - `operations.md` (hosting, R2, Coolify, the logs), `protocol.md` (the
   wire protocol) and `testing.md` (what `relay/test.mjs` checks); the README's "Where the rest is" table says which.
 - `tools/docs/` - `toc.mjs` (writes the table of contents at the top of each `docs/agents/*.md`; run it after editing one, `--check`
   says whether the tables are current), `kept.mjs` (the loss check for a restructured doc: `--history`, `--exact`) and
   `arch.mjs` (writes `architecture.html` and `docs/architecture/*.svg` from the repository; run it after each release,
-  `--check` exits 1 while they are stale).
-- The dated pages in `docs/` (December 2026): `handover-2026-12-03.md`, `-06.md`, `-07.md`, `-08.md` and `-08-late.md` (where a session stopped:
-  what was done, what the owner still tries by hand, open findings; CLAUDE.md names the latest),
+  `--check` exits 1 while they are stale), `now.mjs` (moves `docs/now.md`'s step lines older than 24 hours to
+  `docs/history/steps-<YYYY-MM>.md`; `--check`, `--dry`; its test `test-now.mjs`, in `tools/test-own.mjs`).
+- The running pages in `docs/` (since 14 December 2026, plan row RP; each rewritten in place, never a new dated page):
+  `now.md` (where things stand: `dev`'s and `main`'s releases, the headsets, what is in flight and what waits for the
+  owner; below it one line a step, newest first, kept 24 hours, then moved by `tools/docs/now.mjs` to
+  `docs/history/steps-<YYYY-MM>.md`), `plan.md` (every open row with its section, the owner's standing answers, "Left for
+  later", which `tools/docs/arch.mjs` lists on the architecture page) and `headset-runs.md` (every headset run written up
+  from part 74 on).
+- The dated pages in `docs/` (December 2026); the handover, plan and headset-runs pages among them are frozen as of 14
+  December 2026 (a line under each title says so and names its successor; nothing else in them changes, since other files
+  cite them by part and line): `handover-2026-12-03.md`, `-06.md`, `-07.md`, `-08.md` and `-08-late.md` (where a session stopped:
+  what was done, what the owner still tries by hand, open findings; CLAUDE.md named the latest; the late page's last entry is 20:15 on 14 December),
   `handover-bench-and-frame-time.md` (1 December 2026: the shorter loop, the headset's frame, the studio's editing, v250 to
   v258), `plan-2026-12-06.md` (the plan of steps 1 to 19) and `plan-2026-12-07.md` (the
   night of 7 to 8 December: the framework's parts 1 to 4, prefabs P0 to P2, everyone into one story, the airports pilot;

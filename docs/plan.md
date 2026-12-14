@@ -1,0 +1,1123 @@
+# The plan
+
+The plan, rewritten in place (plan row RP; the owner, 10 December 2026: "Shrink the daily paperwork. One running handover
+file and one plan, rewritten in place, instead of new dated pages each day"). It holds every open row, the owner's
+standing answers and "Left for later". A row that is done leaves this page in the same commit: its line goes to
+`docs/now.md` as a step, its detail where it belongs (a detail file, a headset-runs part, `docs/history.md`). Where things
+stand today is `docs/now.md`; the measurements are `docs/headset-runs.md`.
+
+Taken over on 14 December 2026 from `docs/plan-2026-12-08.md` (frozen since; its rows keep their text there). The rows
+below are copied from it word for word, each with a line added at its end where it moved on that day. The rows that were
+done or dropped by then stay only on the frozen page, by code: P1, P2, L0 to L4, F1 to F6, F8, NA, V1 to V3, V1b, V1c,
+V5, T1, S1 to S5, M0 to M4, AQ, AQ2, ST1, SM, P3 to P5, HO, EV, TD, PR, AC and L5 done, LB dropped (the owner: "exposome
+is all good from my side, was just an idea a friend had"). The older pages, `docs/plan-2026-12-06.md` and
+`docs/plan-2026-12-07.md`, are frozen too.
+
+## The owner's standing answers
+
+- Everything stays on `dev` until the owner says; `main` moves only on the owner's word (8 December 2026: "for now we
+  keep everything on dev, if i want something on main i will let you know"). `main` is at v362 since 11 December ("i
+  meant put the current dev on main"); 14 December: "Leave main at v362 for now".
+- The headsets: all four are the bench's (14 December 2026: "you can use all 4 headsets for benchs from now, will let you
+  know when i need one").
+- Builds go as before: one Opus builder in a worktree of its own, one Sonnet review, one Opus fix round given every
+  finding; the main conversation merges and releases. Shell releases go one at a time (one agent touches `sw.js`,
+  `version.json`, `whatsnew.json`, `index.html`).
+- Measurements: our needed measurements hold pushes back while they run, the headsets' routine runs never do (14
+  December: "pushes should be held back if we wait for measurements, routine measurements should not hold back
+  pushes"); the near-eye change of 14 December is measured with the three.js move's own runs (the owner: "measurements
+  are not that important now, we need to redo them anyway if we move three versions i guess, so lets make sure nothing
+  blocks this").
+- After the event, one discussion with the owner about the docs as a whole, three.js and improvements of this kind (10
+  December, about 09:40: "after the event we start a discussion about upgrading all docs, the three.js update and this
+  kind of improvements").
+
+## The open rows
+
+| # | Step | Branch | Size (doubled, as past runs ran) |
+|---|---|---|---|
+| TJ | **three.js from r128 to the newest, r187** (the owner, 10 December 2026: "i guess the r128 version just happened then ... so i guess its time for an upgrade"). The owner chose that morning (multiple choice): *After 14 December*, a trial first. **Planned on 14 December** (the owner: "lets plan the three.js update"; `wf_3f113a11-499`, 2.13M tokens); the headless trial done the same day (0.63M; 16 stories threw on bare r187, all repaired by a small shim; lit built-in materials darker and duller under r187's own look, to retune by eye; fades staying opaque, a fault; the occlusion clash and the bodies switched off found), nothing else built. Gate 1 answered the same evening (go on, one pass, probes only; then "compare r187 with the relevant features" and "lets discuss this in full before we start"); r187 with its own features worked out (1.01M) and the owner's question whether to write the whole shell again on r187 (1.81M); **the owner's answers at about 19:50**: a spec as a test and the move in place with the session behind one seam, the clean-up of the rest a row after the flip; r187's projection layer with Sharp text on top; our occlusion with one probe job showing r187's own; **Wait**: nothing is built until the owner's word; at about 20:10 the owner: "i need some time to rethink the whole three js move plan". "three.js from r128 to r187 (TJ)" below | `dev` (r128 the default, every edit pixel-identical on r128 first), once the owner says start | the trial 0.63M, the two studies 1.01M and 1.81M (done); to the first fair A/B about 11 to 12M said, 22 to 24M likely; r187 done and r128 gone about 21M said, 42M likely; the clean-up row 4 to 6M said, 8 to 15M likely |
+| RP | **The rules files split and one running record** (a reviewer's two suggestions, passed on by the owner on 10 December: "Split rules from memory. Keep AGENTS.md to invariants, move incidents to docs/history, and turn every rule a script can check into a script" and "Shrink the daily paperwork. One running handover file and one plan, rewritten in place, instead of new dated pages each day"). **Looked into** (`wf_214441bd-ea3`, read only, 0.74M tokens; three readers, a proposal, a critic, a revision): CLAUDE.md and AGENTS.md are 87 KB (about 22,000 tokens) at every agent's start, about 20 KB of it rules that must always hold; 63 of 129 commits in 27 hours were paperwork only. **The owner's answers** at about 09:00 (multiple choice): the full split (both files rules only, about 30 KB, the bench's never-list kept in CLAUDE.md; how-to steps to new `docs/agents/bench.md` and `releases.md`, incidents word for word to `docs/history.md`, status to the running file, every quote of the owner's ticked off where it moves); a guard hook refusing the commands already forbidden, after a live trial and a test of every allowed form, the less clear ones warned for a week; `docs/now.md` and `docs/plan.md` rewritten in place (`HANDOVER.md` stays the colleagues' page; one line a step kept 24 hours, older lines moved to history by a script; measurements once in `docs/headset-runs.md`); the old dated pages left where they are, frozen, each with a pointer line. Steps: the hook trial and the deny list for the task tools, the paperwork, AGENTS.md's map, CLAUDE.md's core with `bench.md`, AGENTS.md's rule sections with `releases.md`, `tools/docs/rules.mjs` warning only; checks 4 to 8 and `proofs.mjs` later. About 3 to 7M tokens for those steps (estimates here have run low). Step 1, the guard hook in log-only mode, **done** (`wf_6efc72ee-22e`, 0.86M tokens; commits ebf974dd and ed0bbdf3; `.claude/hooks/guard.mjs`, its test 1510 passed, the deny list for TaskCreate and TaskUpdate): Claude Code reloaded it in the running session; its log `.claude/guard-log.jsonl` shows the main conversation's and the workflow agents' commands (`agent_type` workflow-subagent), not yet an Agent-tool agent's; 13 review findings (1 medium, 12 low), 12 fixed, one wrong. It stays in log mode until after the event (the owner, 10 December, multiple choice: *After the event*); the log is read in the post-event discussion. **On hold after step 1** (the owner, about 09:40 on 10 December: "after finishing guard hook put the rest of the steps on hold for now so that we can concentrate on the event, after the event we start a discussion about upgrading all docs, the three.js update and this kind of improvements for now we work with the current state for the event"): steps 2 to 6 wait until after the event on 14 December, then one discussion with the owner about the docs as a whole, three.js (row TJ) and improvements of this kind. Until then the paperwork stays as it is (this page, the late handover, the headset-runs page) **Taken up again on 14 December 2026** (the owner, about 20:15 by the late handover's clock, multiple choice: *The docs and rules split, and the guard hook's log*): step 2, the paperwork, on branch `docs-split` (this page, `docs/now.md`, `docs/headset-runs.md`, `tools/docs/now.mjs`, the dated pages frozen); steps 3 to 6 next, the guard hook's log read in the same discussion. | `docs-split` | 3 to 7M said |
+| M5 | **The stalls' causes, measured first.** The q3x baseline of part 50 names them, each a single long frame: the aging ovary's chapter 2 (53 ms) and explore (44 ms), *into chapter 2* of Network theory (40 ms), the exposome (26 ms), proteins (27 ms) and the tutorial (37 ms), crowds' chapter 1 (37 ms), the studio's edit move (37 ms), the exposome's one explore frame (97 ms). Part 45 found the ovary's frame outside the page's script (no collection, no long task), so DevTools traces alone do not reach it: add a system trace to the adb helper (Perfetto: the GPU, the compositor, the browser's GPU process, the CPU's scheduling and its clock), catch each stall a few times on q3x with the bench's job-step traces, and name each cause. *Into chapter 2* in four stories points at something shared at a chapter's start (a set's first draw, an upload, a program) **First hunt done** (headset runs part 51, 26 jobs on q3x): no shared cost at a chapter's start; several long frames are major collections in the stories with 150 to 290 MB of heap (exposome, crowds, proteins); a frame about 1.1 s into the rays steps is likely the bench's own pretend hand; the threads' first appearance was no stall; single 37 to 41 ms frames outside the page's script wait for the system trace; follow-ups: Network theory's stall sits at story time 25.3 (its globe camera event at t 25, just before chapter 2), with a collection on q3u and 37 ms of other work on q3x; the exposome and crowds make 1 to 5 KB of garbage a frame on 123 to 190 MB of live heap, a 32 to 69 ms major collection every 1.5 to 2 minutes. **The fix round**: Network theory's t 25 traced and spread; per-frame garbage cut (found headless with a heap-sampling profile); the CPU copies of static buffers dropped after upload where nothing reads them, for a smaller live heap; A/B on q3x. **The tool, built with fleet care (L5) on 9 December 2026, branch `fleet-care-L5`, reviewed, its fix round in (names default-deny, frames apart from the gaps the renderer slept through, an aborted capture stopped, a smaller buffer):** the adb helper's system trace, `node tools/bench/bench.mjs send systrace --to adb --hs q3x [sec=10] [job=<id> step=<i>]`, or `--systrace` beside a page job's measured step as `--trace` (`tools/bench/SPEC.md` 38). Not Perfetto: atrace's text (`sched`, `freq`, `thermal`, `memreclaim`, `gfx`) and the GPU's kgsl files sampled every 20 ms, nothing installed on the headset, reduced on the owner's computer to per-process and per-thread busy time and longest run, 10 ms windows of CPU, each cluster's clock and the GPU's busy share and clock, and each frame over 20 ms with what ran in it; names from a fixed list only. Tried on no Quest build yet: the first run on q3x says which categories and kgsl files its build has, and checks the formats SPEC 38.7 lists **The fix round built** (branch `m5-stalls-fix`, 9 December): per-frame garbage cut in the engine's shared parts (indexed loops, no destructuring or key strings a frame, DEF's names kept in `DEFK`, the frame's story state and the explore answer filled in place) and in crowds' and the exposome's own explore code. On q3x, overlay A/B in one job (20261209-131617-1bf4): crowds' explore 25 to 12.5 KB a frame, the exposome's 17.9 to 14.7. The engine's part needs a release (headless, after 3,000 warm-up frames: the stories' and the engine's own garbage 7.8 to 3.8 KB a frame in Network theory's story, 12.2 to 5.5 in the exposome's), then the same census on q3x (its baseline at v353, job 20261209-130926-bak9: 10 to 16 KB a frame in story and explore, crowds 25). Network theory's t 25: no work of the story's at that second (headless frames about 1 ms; no stall in three logged passes on q3x), so nothing to spread; the q3u hits were the load's garbage collected at the same moment after opening, and q3x's 36.8 ms frame outside the page's script waits for the system trace. The CPU copies of static buffers stay: on a lost WebGL context the shell lets three.js upload again from them, so dropping them needs a restore path first; headless the live heap is 10 to 15 MB of objects (34 to 61 MB with typed arrays) against 120 to 190 MB on the headset, a gap a heap snapshot taken on the headset should explain. **Released as networks-v355** (9 December, about 15:00): the garbage fix round (part 53) with its review (three reviews, one high fault: the studio's intro state; all nine fixed, checked); the first system trace on q3x (part 54) named no cause: its reducer overflowed after 5 s (fixed in branch `fleet-firstrun`, merged with v355), and the ovary's and Network theory's stalls came once in 1 to 7 runs. Next: the census on v355 against v353 (`G-all2.json`) and a trace on the fixed reducer with `--keep-traces`. **Measured on v355** (q3x, census `20261209-153110-z6ok` against `20261209-130926-bak9`): garbage a frame down in every story (crowds 25.7 to 12.1 KB, the exposome's explore 17.8 to 11.8, three story modes 14 to 16 to 9 to 10), collections fewer in 9 of 10 rows, frame times no worse; hello still 27 KB. The fixed trace caught the ovary's cold-open stall (1 in 3): the renderer's main thread running, Chromium's thread pool busy beside it, so the page's own work; both Quest 3s trace it next with the browser's trace beside. **Picked up again on 14 December 2026** (the owner, with row RP): the ovary's cold-open stall traced on q3x and q3u with the browser's trace beside. | `m5-stalls` | measuring 0.5 to 1M; the fixes once named 1.5 to 3M |
+| HB | **Hidden balls.** Nobody has counted how many balls are hidden behind others. Measure first, headless: draw each ball's number into a picture from a few views (outside, at the edge, inside) and count the numbers that show. The crowds bed already skips whole cells it can prove hidden, sorts cells front to back and drops balls smaller than a pixel, but in a packed crowd no cell is ever proved hidden; and its near balls write their own depth, which turns off the GPU's early rejection of hidden pixels, so a hidden ball costs as much as a seen one. If the count shows most are hidden from outside: skip the balls no outside view reaches, and try near balls without their own depth. In the shared parts (`BALLD`, `MOLC`), so crowds, ppicell's crowd and the protein starter gain at once; A/B on q3x The WebGL forms of cellVIEW's two ways (near balls that keep the GPU's early rejection; culling against a small depth pyramid of last frame's visible balls, read in the vertex shader) are in `docs/cellview-research.md`, with Mesoscale Explorer (Mol*, WebGL) to read first. The owner (9 December): "minimal visual difference is ok, show me the images and i decide" **Counted** (9 December, branch `hb-count`, `tools/engine/hidden.mjs`): hidden from outside 82 % of crowds' 100k balls, 91 % of the 1M, 78 % of ppicell's, 31 % of the protein starter's, 93 to 99.9 % at the edge and inside. Of the trial cuts, c (a depth pre-pass and a max pyramid) changed no pixel and drew 34 % / 2 % / 0.1 % of the 100k (outside, edge, inside); b1 (flat near balls) changed 12 to 73 % of pixels, b2 (80-triangle meshes near) is faceted close up, a (skip what no outside view reaches) leaves holes inside. Shown to the owner as four contact sheets; the owner asked instead for "an interactive scene with sliders/buttons where i can watch it inside the quest and decide and then you get my decisions directly and we also see the performance directly": a Draw lab scene, *Hidden balls*, being built (branch `hb-scene`, workflow `wf_1d032d7b-ac9`), with every cut switchable, a blink, a size control, live frame and GPU times, a measure-every-cut button and the choice sent back. **The scene is in** (9 December, branch `hb-scene` 649c6d53 and d6231800, merged into `dev`, a package change: workflow `wf_1d032d7b-ac9`, 0.81M tokens, one Opus builder, a Sonnet review of seven low findings, an Opus fix round): Draw lab, *Hidden balls*; crowds 100k, 1M and ppicell's cell; cuts before, a, b1, b2, c (c on the GPU alone, each eye its own depth pass and max pyramid, no read-back in the frame); Blink; sizes 1x, 3x, 10x; the live line (median and worst frame, missed, GPU time, balls drawn, read back at most once a second without waiting); *Measure every cut here*; verdicts and *Send my choice* (into drawlab's `ctl.hidden`, the note's log and the run log's events `drawlabhidden` and `drawlabhiddenchoice`); bench plan `bench/plans/hidden.json` (45 measures, two jobs, about 8 minutes). Headless: c 0 pixels against before, 2,754 of 36,714 balls in view drawn inside the 100k (cell 1,392 of 16,984). drawlab's state changed shape (`COLLAB_V` 2): `FORMAT` networks-76 with networks-v358. **First run on q3x** (9 December, v357, drawlab bc978979, jobs `20261209-190946-wbha` and `-ext5`, checked): the headset turns the headless picture round. b2 (meshes near) costs everywhere (2.9 to 5.2 million triangles, 16 to 40 ms): rejected. c (the depth pyramid) costs more than it saves outside (GPU +10 to +11 points on the 100k and the cell, 14.6 to 20.2 ms on the 1M) and helps only at the 100k's edge (GPU 94 to 81 %, as b1); on the 1M it saves 2.5 to 4.2 ms inside and at the edge, less than a or b1. b1 (flat near balls, the early depth test back) gives the largest GPU drop where 120 Hz already holds (the cell inside 84 to 63 %, the 100k's edge 94 to 81 %) and saves 6.2 ms on the 1M at the edge and inside. a (skip what no outside view reaches) is free on the 100k and the cell and the biggest saving on the 1M (outside 14.6 to 11.9 ms, the edge 23.9 to 14.3, inside 18.6 to 10.0, nearly 120 Hz), but its inside picture on the 1M differs from before's (holes or another moment: unverified). The steps carry no count of balls drawn. So the owner's eye decides between a (holes?) and b1 (flat near balls?), perhaps both together; c and b2 are out unless the owner sees otherwise. **v359 (21:10):** the scene gained the cut a+b1 (both at once, Cut row before, a, b1, a+b1, b2, c; its own verdict `v_ab1`; drawlab `COLLAB_V` 3, FORMAT networks-77; the plan `hidden.json` 54 measures; headless a+b1 looks like b1 less a's few balls), so the owner can judge both together. **Read on q3u too (9 December evening, jobs `20261209-194740-wkzz` and `-194741-7iiy`, shell 358, the same plan as q3x's `wbha` and `ext5`):** q3u agrees with q3x's verdict and its frame times lie within about 0.1 to 0.7 ms of q3x's. The 100k crowd and the cell hold 120 Hz (8.33 to 8.44 ms) for before, a, b1 and c in every view; b2 leaves it (15.7 to 40 ms, 3 to 5 M triangles, stalls of about 4 s); on the 1M a saves most (edge 23.20 to 14.01 ms, inside 18.15 to 9.76), b1 about 6 ms at the edge and inside and nothing outside, c +5.4 ms outside, b2 +16.9 ms at the edge. The one gap: q3u's adb GPU table is blank for the whole 100k and the cell's outside half, so b1's 100k GPU saving (94 to 81 %) rests on q3x; the cell's (edge 82 to 68 to 75, inside 82 to 61) is confirmed on q3u. Pictures not looked at (`bench.mjs pic <id>`). **On the Experiments set since 10 December** (the owner: "could not find the new things and the one that i should check out, can you add these to the experiments?"; `wf_b6399544-b8b`, 0.93M tokens, branch `starters-shown` merged, pushed f13c012b, a package change, no release): the card *Draw lab: hidden balls* (kick *For you to judge*, the ninth card of the Experiments set) plays an 8 s title and opens explore mode on the scene Hidden balls; beside it six example stories, one from each new starter (`starter-net`, `starter-cell`, `starter-protein`, `starter-body`, `starter-zoom`, `starter-data`; no voice, words on the panel), none with an `order` (with one the per-story smoke block fails on a story without a recording); listed, they go into *Take all stories* (Draw lab 2.0 MB), the performance run and `bench.mjs whole all` (seven stories more), the owner's to decide; every check green, `check.mjs --load` ok for all seven; untested in a headset (the Experiments row is now 20 cards, about 1.6 m away instead of 1.25 m) | `hb-cull` | count 0.3 to 0.5M; the build 1.5 to 2.5M |
+| AD | **Set aside for now** (the owner, 23:10 on 9 December: "skip the adaptive detail for now"). **Adaptive detail, after HB.** One continuous detail knob under the quality ladder (the ladder steps the refresh rate; the knob trims counts first): points, links and balls drawn in priority order (hubs and the strongest first, as the links already are) with a fade at the edge, the share set by the frame-time windows the ladder already reads, falling fast and rising slowly; and big networks split into spatial cells culled outside the view. Per device, never in `state()`, like automatic quality | `ad-knob` | 3 to 4M |
+
+TJ is paused (14 December 2026, 20:15 by the late handover's clock: "i need some time to rethink the whole three js move
+plan"); its whole section follows, unchanged. AD is set aside (the owner, 9 December: "skip the adaptive detail for now").
+
+## Small items left from done rows
+
+Copied from the done rows' ends on the frozen page; none is being built.
+
+- **Open**: the ovary's rare 58 ms explore frame (not caught, outside the script; not chased), the panel's whole repaint in a text frame (3 to 5 ms), `updateStoryDOM`'s layout while presenting (1.7 to 1.9 ms); status: done for the shared cost (v348); three small items open (row M2b, the single-frame hitches).
+- **Status: done (no code change); three small items left**: the relay's `bliss-xp` (the owner's, left as it is: 9 December, "maybe its just too many items"); the scene's own draws (merging or culling static items, a larger change, and about 10 calls only a room's editing draws, under 1 ms): later; a profile inside a room (`bench.js` refuses script steps in a room) (row ST1, the studio's editing in a room).
+- Row EV (the event's laptop tools): every device step untested on a real headset until the owner's re-check, *Use the relay*'s field not yet run on a headset, the passwords file not yet tried on the owner's Mac or a headset; finding hold-8 (a laptop hold read as the overview's) needs the relay to tell the two apart (`tools/bench/SPEC.md` 42.2).
+- Row L5 (fleet care): the volume is set by hand with the buttons (a Quest keeps it against every command; the owner: "do not further go into this"); its output to the relay merged on 9 December (117c0cc7, ee0409e2).
+- Row HB's new Experiments cards: whether the seven (Draw lab and the six starters' examples) go into *Take all stories*, the performance run and `bench.mjs whole all` is the owner's to decide.
+
+## three.js from r128 to r187 (TJ): planned on 14 December, nothing built until the owner's word
+
+**Where it stands.** The owner, 10 December 2026: "i guess the r128 version just happened then, development was very explorative at the beginning, so i guess its time for an upgrade, what would you say will that take and where are the dangers?" The owner chose then, by multiple choice: *after the event*, a trial first, nothing built until the owner says so. The event is over. The owner, 14 December: "lets plan the three.js update". This section replaces the estimate of 10 December. Nothing is built yet. `main` is not touched by any of it.
+
+How this plan was made:
+- Three read-only inventories: the shell and the engine, the stories and the studio, and the upstream changes.
+- Three competing plans, and one judge who checked each claim against the unpacked releases.
+- Evidence is in the scratchpad (`/tmp/claude-0/s/752934113924/scratchpad/threejs/`): r128, r187 and the releases between them, unpacked; one r187 plain-script bundle; the colour pixel tests.
+
+**The target.** `npm view three version` gives 0.187.0, published 30 October 2026. r188 is still in development. r187 is the target, and it stays pinned.
+
+**What stands from 1 December** (`docs/history/multiview-2026-12.md`; `docs/history.md`, "Texture size, compressed textures and three.js r128"):
+- **No speed at story size.** Script time was 0.87 ms on r128 against 0.86 ms on r187's `WebGLRenderer` at 17 objects.
+- **With 200 more cubes,** script time was 3.65 against 2.51 ms (14 against 8 µs an object). The main thread was not free any sooner: the time went to waiting for the GPU's fence. GPU busy was 58 % on both.
+- **Multiview only in `WebGPURenderer`.** It cannot run our 268 `ShaderMaterial`s or our 21 `onBeforeCompile` patches.
+
+So this row is not for speed, multiview or the camera's picture. It is for current loaders, `BatchedMesh` for the studio's heavy scenes, three.js's own layer and foveation calls, and no longer depending on a 2021 library that nobody fixes.
+
+### What we know now
+
+**Verified by reading r128's and r187's sources** (file:line in r187 unless said):
+
+- **The file.** The repository's `three.min.js` is npm's r128 file byte for byte. npm last shipped `build/three.min.js` in r160. From r161 there is no global build. r187 ships ES modules only, with no minified files.
+  - A plain-script r187 is easy: r187's `three.module.js` bundled once by esbuild as a minified IIFE.
+  - It makes `window.THREE` a plain, writable copy of the namespace, which the studio's add-ons need.
+  - It loads in headless Chromium (REVISION 187, a WebGL2 context).
+  - Size: 749,583 bytes against r128's 603,445; gzip 189,779 against 148,737 (+41 KB, +27 %).
+  - An import map and a module bridge do not work for us. Module scripts are deferred, so classic scripts after the bridge see `THREE === undefined` (tried in headless Chromium).
+- **`BufferAttribute.updateRange` is gone.** It was deprecated in r159 and removed in r169. r187 has `addUpdateRange` and `clearUpdateRanges` instead.
+  - We use it 83 times on 52 lines in 20 files: LABELD, BALLD, MOLC, NETD, `K.upload`, the ships, the people, ten stories and the studio.
+  - The failure is loud: a TypeError.
+- **Three shader texts stop compiling** (loud):
+  - `tools/engine/e2_scene.js:1452`: `#include <encodings_fragment>`, which is now `colorspace_fragment` (LABELD).
+  - `shared.js:5642-5646` (the people's name signs): injects `mapTexelToLinear` and `vUv`.
+  - `tools/studio/engine/e6zo_board.js:70`: the same.
+  - The other 18 `onBeforeCompile` anchors still exist in r187.
+  - GLSL needs no rewrite. r187 still turns `varying`, `attribute`, `texture2D` and `gl_FragColor` into GLSL ES 3.00, as r128 already did on WebGL2.
+- **`copyTextureToTexture` has a new argument order** (r165). The old calls **throw** rather than copy wrongly, which corrects the 10 December text.
+  - Sites: `e2_scene.js:1597` and `:2588`, `robots.js:860`.
+- **Names r187 dropped that we use:**
+  - `LinearEncoding` (8) and `sRGBEncoding` (7), all in the studio;
+  - `LuminanceFormat`, a WebGL1-only branch at `e2_scene.js:4174`;
+  - `DataTexture2DArray` at `occlusion.js:402`, now `DataArrayTexture`.
+
+  The 10 December row "41 dropped `...BufferGeometry` names" is **0**.
+- **Colour.** r187 turns colour management on by default. It has a pixel cost in our app:
+  - `new Color(hex)` in a `ShaderMaterial` uniform drops from 128 to 55;
+  - `Color(r,g,b)`, vertex colours and raw textures rise from 128 to 188 on built-ins.
+
+  With `ColorManagement.enabled = false` and `outputColorSpace = LinearSRGBColorSpace`, every unlit case equals r128. This was proven by pixel tests in headless Chromium (SwiftShader) and in the code (`ColorManagement.js:46`). `outputColorSpace` is read when the session starts, so it is set in `makeRenderer`.
+- **Lights.** r128's lights without `physicallyCorrectLights` multiply by π, and r187 has no such mode. Lights ×π give Lambert and Phong exactly r128's pixels (64 = 64, 255 = 255).
+  - We have only hemisphere and directional lights (`e2_scene.js:21-22`, four story-own copies, the studio), plus one `AmbientLight` in the studio's converter. There are no point or spot lights.
+  - Should one ever come: r128's falloff with `distance` 0 is none, so `decay = 0` matches, **not** 1.
+- **Shading three.js changed itself** (no setting brings it back): Lambert is lit per fragment (r144), `MeshStandard`'s energy terms changed (r181), and PMREM is now built on cube render targets (r187).
+- **Fades.** r187 bakes `transparent` into the program (an `OPAQUE` define, `WebGLPrograms.js:272`, `:603`). `kit.fade`'s `transparent` getter (`kit.js:114-123`) never asks for a new program, so about 75 fades on built-in materials in 15 stories would pop. r128 has no `OPAQUE` anywhere.
+- **Draw counts.** Transparent `DoubleSide` built-ins are drawn in two passes unless `forceSinglePass` is set (r149). We have 129 `side: DoubleSide` in 72 files; how many are transparent built-ins is not counted.
+- **Instanced meshes.** An `InstancedMesh` is culled by a bounding sphere computed once (r151). Everything sets `frustumCulled = false` except hello's `path.js:10` and `ring.js:14,33`.
+- **Additive blending.** Non-premultiplied additive blending writes a different alpha. r128 called `blendFunc(SRC_ALPHA, ONE)`; r187 calls `blendFuncSeparate(SRC_ALPHA, ONE, ONE, ONE)`. That matters over passthrough in AR: about 150 uses in 20 stories.
+- **Cached GL state and immutable textures.**
+  - r187 caches `pixelStorei` (r184). Our raw `gl.pixelStorei` calls (12 lines in 6 files: every panel through `e6_panels.js:498`, `shared.js:7484`, the studio) leave its cache wrong, so a later upload can come out flipped.
+  - Every texture uses immutable storage, so a texture whose size changes after its first upload errors unless disposed. Sites: `robots.js:859`, `e2_scene.js:1596-1599` and `:2588`, and the studio's converter, models and viewer.
+  - Two DataTextures never set `needsUpdate` (needed since r136): `drawlab/src/sets/pics.js:81` and `nmd/src/sets/tower.js:214`.
+- **The session:**
+  - **Which layer.** r187 makes a projection layer whenever `'createProjectionLayer' in XRWebGLBinding.prototype` (`WebXRManager.js:438`). Otherwise it uses the classic `XRWebGLLayer`.
+  - **Both paths draw into a render target of three.js's own**, set every frame (`:457-471`, `:865-866`). So `settle()` (`index.html:935`, which tests `getRenderTarget() === null`) would warn and count on every frame, and occlusion's `rawEnd` (`occlusion.js:557`) would leave the rest of the frame drawing to the wrong place.
+  - **`renderState.baseLayer` is null on the projection-layer path.** That breaks Sharp text (`index.html:2875`), foveation (`:1924`), `XR.viewH` and so `uPx` in every point sprite (`e5_xr.js:868`, `home.src.js:274`, the studio's `e8_xr.js:998`), picture capture (`notes.js:257`), the performance run's eye size (`perfrun.js:697`) and the preview camera's pretend session (`shared.js:13700-13830`).
+  - **AR does ask for `'layers'`.** It asks whenever Sharp text wants them and AR is at the top of its ladder (`index.html:1742`). An earlier reading said it never did.
+  - **Foveation** defaults to 1.0, applied inside `setSession` (`:46`, `:522`). We set 0.5.
+  - **The XR camera, and so the user camera, is the left eye** in r187 (#34275), about 32 mm off the middle. r186 still used both eyes. The user camera's `fov` and `zoom` are also rewritten during a session.
+  - **`getCamera()` takes no argument**; `updateCamera(cam)` is new. Our four calls: `bench.js:1328`, `notes.js:260,430`, `shared.js:14294`.
+  - **Its own depth sensing** (since r161): with `depth-sensing` and `gpu-optimized`, which is what we ask for, three.js reads the depth every frame, draws a full-view depth plane that cannot decode our formats, skips `scene.background` and overrides near and far (`:944-962`, `:666-669`). That would be occlusion twice, beside `occlusion.js`.
+  - **The v228 eye lock** (`index.html:947-967`) still works and is harmless.
+- **The studio's add-ons.** 14 three.js add-ons in `tools/studio/vendor/` (404,057 bytes; two of them r133) are pasted by `tools/studio/build.mjs`, which accepts only the shape `( function () { ... THREE.X = X; } )();`. The folder also holds fflate and meshopt, which are not three.js. r187's add-ons are ES modules (about 629 KB unbundled). Bundled the same way as the core, they load: an exporter and loader round trip worked headless.
+  - In r187, `GLTFExporter.parse` takes `(input, onDone, onError, options)` and is asynchronous. That breaks `convert.js:1112` and the `toBlob` capture in `ktx2.js:387-400` silently.
+  - `TransformControls` is no longer an `Object3D` (`tc.getHelper()`).
+  - `uv2` is now `uv1`.
+  - JPEG has to be chosen through `userData.mimeType`.
+- **Consumers of `three.min.js`.** About 40 files besides the app load it: Node tests by `require` or `vm` (the `tools/engine/test-*.mjs`, `relay/test.mjs`, `collab.mjs:3772`, `tools/lowpoly/minis.mjs`, which counts triangles exactly) and about 15 harness pages.
+
+**Not verified** (only a browser on the Quest or the headset itself can show it):
+- Frame time, GPU busy and sharpness on r187 at story size.
+- Whether r128's studio add-ons run on r187's core.
+- Hiding `createProjectionLayer` across `setSession`'s await.
+- The look over passthrough.
+- Quest Browser's support of `WEBGL_multisampled_render_to_texture` and its own default foveation.
+- Point sprites under foveation (three.js #23731: distorted on a Quest, not fixable upstream).
+- Load hitches from r187's longer shader prefix.
+
+### The way it is done
+
+- **One `THREE` per page, r187 made once as a plain script.** `three-r187.min.js` is made by `tools/three/vendor.mjs`. It runs esbuild from the scratchpad, never as a dependency of the repository, and adds a `module.exports` footer so Node's `require` and `vm` keep working. The command, the npm tarball's hash and the output's hash go in `tools/three/README.md`, and `--check` re-checks them. three.js itself stays stock.
+- **The choice is made when the page loads.** A short inline script before the tag at `index.html:899` writes one of the two tags with `document.write`: same-origin and synchronous, so everything after it sees the chosen `THREE`.
+  - It writes the r187 tag only when `threeRev` is set on this device in developer mode or by the bench, and never on `stories.lbi-netmed.com`.
+  - Otherwise it writes `three.min.js` (r128) exactly as today.
+  - If r187 fails to load (offline), it falls back to r128.
+- **The file and the service worker.** `three-r187.min.js` goes in the relay's `APP_FILES` but **not** in `sw.js` `SHELL`. No dev install downloads the extra 750 KB unless it chooses r187.
+- **One compat file, `three-compat.js`** (in `SHELL`, loaded right after either copy). The code is written for r187's API, and the compat file teaches r128 that API. At the flip, the r128 half is deleted and nothing else changes.
+  - On r128 it adds:
+    - `addUpdateRange` and `clearUpdateRanges`, mapped onto `updateRange`;
+    - `xr.setFoveation`, mapped onto `baseLayer.fixedFoveation`;
+    - `DataArrayTexture`;
+    - `colorSpace` and `outputColorSpace` as accessors.
+  - On r187 it holds the look-keeping defaults:
+    - colour management off and linear output;
+    - `forceSinglePass` held true;
+    - `ShaderChunk.opaque_fragment` without its `#ifdef OPAQUE` block. That is exactly r128's output and one program per material, so no fade pops and no fade compiles mid-story.
+    - `THREE.LIGHT = Math.PI` (1 on r128), which the light sites multiply by;
+    - r128's `updateWorldMatrix` (always recompute: 28 `matrixAutoUpdate = false` sites);
+    - the session pieces of slice 3.
+- **The rule that keeps `dev` safe.** Every edit to our code lands on r128 first, and must give **0 differences** in the repository's own tools against the commit before: `tools/engine/same.mjs` (every story at its moments, desk and phone), `xrsame.mjs` and `panelsame.mjs`. A change that moves a pixel on r128 is a fault, not a look change.
+- **`tools/three/test-compat.mjs`** (in `node tools/test-own.mjs`) has one loud probe for each r187 internal the compat file relies on. Examples: the `'createProjectionLayer' in` line, the `updateRanges` array, the blend calls, the depth binding, `opaque_fragment`. If a later three.js moves one, it fails instead of going quiet.
+- **The bench gets a `three` step.** A bench `ab` switch lives in memory and cannot swap a library (`tools/bench/SPEC.md` 23.1). So there is a new step `{ cmd: 'three', rev }`, allowed only just before a job's last `reload`, and `bench.mjs three <rev> --hs <id>`.
+  - Bench mode going off clears it.
+  - A library A/B is a plan of alternating `whole` jobs in ABBA order.
+  - Every result, `status` row, run log, note and performance run records `THREE.REVISION`.
+  - The owner gets the same choice on the Debug tab: *three.js: r128 / r187 (trial)*.
+- **No `FORMAT` change.** Nothing in `state()` changes, so an r128 headset and an r187 headset share a room. That is tested once with `run together`.
+
+### The slices, in order
+
+Each slice follows the house rules:
+- It is one release to `dev` that leaves r128 the default for everyone. That needs the owner's word (question 2).
+- One review and one fix round; every finding goes to the fix agent.
+- The cheap checks before each push: `node --check`, every build's `--check`, `scan.mjs --check`, `release.mjs --check`.
+- Verdicts are read on **q3x**. q3u runs the same plan at the same time (all four headsets given back to the bench after the event, 14 December), each headset compared only with its own baseline. Quest 2 results are noted, never a reason to change anything.
+- No builder runs a bench command while a measuring agent works.
+
+**T. The headless trial: no push, no headset** (the owner's "a trial first").
+- **What:** a scratch worktree of `dev` with `three.min.js` swapped for the r187 bundle (already made: `/tmp/claude-0/s/752934113924/scratchpad/threejs/build187/three.iife.min.js`). In it:
+  - `same.mjs --shots` against the untouched checkout, every built story;
+  - the console errors per story;
+  - `node tools/test-own.mjs --no-browser`.
+- **Result:** the real list of loud faults and of stories whose pictures differ, and this estimate corrected.
+- **Gate 1:** the owner chooses go, pause or stop.
+- **Cost:** 1 Sonnet runner and 1 reader. About 0.7M said, 1 to 1.5M likely.
+
+**0. The r128 baseline (nothing in the app changes).**
+- **Probes first** (tools only): a GL-error probe (`gl.getError` after a frame), `renderer.info.programs.length`, and draws an eye.
+- **Headless pictures:** `shot.mjs` over every story's sets and the studio's test scene; `same.mjs` gets `--three 128,187` for later.
+- **Headsets:** on the current release, q3x and q3u in parallel, one measuring agent a headset:
+  - `whole <key>` for every story;
+  - `budget <key> --read --against tools/bench/budgets/<device>.json`;
+  - one AR job with occlusion on;
+  - `pic` of panels and labels with Sharp text on and off.
+- **The owner:** nothing.
+- **Cost:** 2 Sonnet agents. About 0.5M said, 1M likely; 3 to 4 hours of bench time a headset.
+
+**1. Both copies in the shell, the switch, the compat skeleton (no story change; a shell release).**
+- **What:**
+  - `three-r187.min.js`, `three-compat.js` (r128 half and the r187 defaults), `tools/three/vendor.mjs` and its README;
+  - the chooser in `index.html`, the Debug line, `rev` in logs, notes and bench results;
+  - the `three` step in `bench.js` and `bench.mjs`, a new SPEC section and its test round;
+  - `relay/server.mjs` `APP_FILES`, `sw.js` `SHELL` (the compat file only), `tools/release.mjs`, `tools/smoke.mjs`'s file list, `tools/docs/arch.mjs`;
+  - `tools/lib/three.mjs` (loads the chosen copy plus compat for Node, `THREE_REV=187`), with the ~40 Node and harness consumers moved to it (harness pages take `?three=187`);
+  - `test-compat.mjs`;
+  - a `VERSION` bump.
+- **Checks:**
+  - `release.mjs --check`, `relay/test.mjs`, `tools/update.mjs` (`sw.js` changed);
+  - smoke one block at a time (`node tools/smoke-all.mjs --blocks "<id>" -j 1 --logs <scratch>`) for loading and the service worker on r128;
+  - the bench's new test round;
+  - on q3x, `bench.mjs three 187` then `three 128`, proving the reload, the recorded revision and the clearing at bench mode off.
+- **The owner:** nothing.
+- **Cost:** 1 Opus builder, 2 Sonnet reviewers, fix, check. About 1.6M said, 3M likely.
+
+**2a. The shell and the shared engine, version-neutral (reaches all 32 packages; a shell release and every build).** Each item is proven pixel-identical on r128 before it lands.
+- **`updateRange`:** moved to `addUpdateRange` and `clearUpdateRanges`. `K.upload`'s merging (`kit.js:209-232`) and the `onUpload(() => ...count = -1)` lines are simplified, since r187 merges ranges itself. Done in the engine parts and the shell's `shared.js`, `ships.js`, `flight.js`, `occlusion.js` and `bodies.js`.
+- **Shader texts:**
+  - `e2_scene.js:1452` drops its `encodings_fragment` include, which is an identity with linear output on both copies.
+  - `shared.js:5642-5646` and the studio's board carry their own uv varying instead of `vUv` and `mapTexelToLinear`.
+  - Every `onBeforeCompile` patch goes through `K.patch(src, find, put)`, which throws in developer mode when its search string has moved.
+- **Texture copies** go through one wrapper, `K.copyTex`, that calls each copy's argument order.
+- **Raw `pixelStorei` writes** put the values back afterwards, as Sharp text already does (`index.html:3031-3039`).
+- **Textures resized after their first upload** are disposed first. The two DataTextures get `needsUpdate`.
+- **PRIME's line** (`e2_scene.js:138`) becomes `rt.texture.colorSpace = r.outputColorSpace`, so PRIME's program matches the frame's. The WebGL1 `LuminanceFormat` branch goes. `occlusion.js:402` uses `DataArrayTexture`.
+- **Light sites** multiply by `THREE.LIGHT`.
+- **hello's three instanced meshes** get `frustumCulled = false`.
+- **Floors:** the `PART_FLOOR` of every touched part becomes slice 1's shell, so no story using these parts is swapped into an older shell. `node tools/engine/all.mjs` rebuilds everything.
+- **Checks:**
+  - `same.mjs`, `xrsame.mjs` and `panelsame.mjs` on r128: 0 differences;
+  - `node tools/test-own.mjs` once with `THREE_REV=128` and once with `187`;
+  - `test-draw`, `test-globe`, `test-cell`, `test-protein`, `test-body`, `test-zoom`, `test-datak`, `test-panes`;
+  - `all.mjs --check`, `pack.mjs --check`, `home/build.mjs --check`;
+  - smoke one block at a time on both copies, with the GL-error probe on;
+  - collab rounds for the people's signs (`--only`);
+  - `tools/lowpoly/build.mjs --check` on r187 (exact triangle counts fail loudly if a generator changed).
+- **Then one A/B on the headsets:** the `three` step in ABBA order on hello, airports and the starters, q3x and q3u at once.
+- **Gate 2:** the owner gets what really broke, the frame-time table for both copies, the first contact sheet of looks that differ, and a corrected estimate. The owner chooses go, pause or stop. On stop, the switch stays at r128, and the r187 file can come out in one release.
+- **Cost:** 1 Opus builder, 3 reviewers, fix, check, 2 measuring agents for the A/B. About 2.3M said, 4.5M likely.
+
+**2b. The stories' own code** (the same rule: 0 differences on r128).
+- `updateRange` in airports, cdk5, crowds, drawlab, mutation, nmd, pass, pet, qubits and topo.
+- robots' map copy.
+- The stories' own light copies (flock, pass, robots, tutorial).
+- Whatever the trial listed.
+- **Checks:** each changed story's `src/test-*.mjs`, `all.mjs --check`, `same.mjs` on r128.
+- **Cost:** 1 Opus builder, 2 reviewers, fix. About 1.2M said, 2.5M likely.
+
+**3. The headset session on r187: stage A, r128's classic layer path.**
+- **The layer.** The compat file hides `XRWebGLBinding.prototype.createProjectionLayer` from three.js until `setSession`'s promise settles, so r187 builds its classic `XRWebGLLayer`. Sharp text's own quad layers use the method from their own binding, so the hiding must not reach them. A `test-compat` probe proves the hiding covers the await.
+  - The browser's MSAA, Sharp text's wrap of `{ baseLayer }`, `XR.viewH`, `uPx`, picture capture, the performance run's eye size, the preview camera and the smoke and collab mocks of `XRWebGLLayer` keep working as today.
+  - That holds for AR sessions that ask for `'layers'` too.
+- **`settle()`** treats `getRenderTarget().isXRRenderTarget` as "on the headset". Occlusion's `rawEnd` saves and restores `getRenderTarget()` around `resetState()`, and drops `bindXRFramebuffer`, which no longer exists. The null mapping of one earlier plan is not used: three.js's own session end calls `setRenderTarget(null)` before `isPresenting` turns false (`WebXRManager.js:248`, `:260`), so the page would go on drawing into a dead target.
+- **three.js's own depth sensing is off.** Its binding answers no depth (`getDepthInformation` gives null), which stops its plane, its second depth read a frame and its near/far override together. `occlusion.js` keeps its own binding and reads the real feature list.
+- **Foveation.** Our 0.5 and the headset setting are set through `xr.setFoveation` after `setSession`, which applies 1.0 inside it (`index.html:1924`, `e5_xr.js:873`, `home.src.js:275`, `e8_xr.js:1003`).
+- **The head.** After `updateCamera`, the compat file puts the user camera back between the eyes, where r128 had it. That fixes labels, near-eye fades, the bench's fixed view and smoke's pose checks in one place. It is behind an `ab` switch, `three.cam`, and measured once on q3x first. `getCamera(cam)` loses its argument at the four calls.
+- **One helper for the layer.** Every `baseLayer` reader moves onto `HOST.xrLayer()`, which in stage A reads `baseLayer` as today. That readies stage B without a second hunt.
+- **The tests.** Smoke's pretend headset gets a pretend projection layer, for a later stage B.
+- **The canvas and pixel ratio.** r187 sets the pixel ratio to 1 and resizes the canvas during a session. Checked harmless for the stories' `setPixelRatio` (`e2_scene.js:13-14`, airports', proteins' and spatial's `model.js`).
+- **Checks:**
+  - smoke's XR blocks on both copies (eye lock, Sharp text, occlusion, the pretend seats);
+  - collab `--presenter` and `--same` (the preview camera);
+  - `tools/output/test-page.mjs`;
+  - `live.mjs` (a swap in a session).
+- **Headsets:**
+  - `bench/plans/three-ab.json`: hello, airports, lbi, dive, drawlab's hidden balls, crowds and the studio's test scene, ABBA across jobs;
+  - one AR job with occlusion on;
+  - `pic` of Sharp-text panels and labels on each copy;
+  - point sprites of dive, drawlab and ppicell (#23731).
+- **The owner, wearing q3u switched to r187 on the Debug tab:**
+  - Sharp text on;
+  - AR with a hand in front of the scene (occlusion's edges);
+  - two story hand-overs in one session;
+  - the grip and placement;
+  - comfort.
+- **Cost:** 1 Opus builder, 2 reviewers, fix, 2 measuring agents. About 2M said, 4M likely.
+
+**4. Looks: proven by pictures, tuned only where the owner says.**
+- `same.mjs --three 128,187` and `shot.mjs` per set on both copies, diffed by a script. Agents look only at pairs above the threshold, as contact sheets of 640×400 tiles, about 20 images an agent.
+- **A fade sequence:** 10 pictures through one `K.fade` in lbi and the tutorial, both copies.
+- **Additive glows over passthrough:** one `pic` on q3x, both copies. Only if they differ, r128's blend comes back through `CustomBlending` behind an `ab` switch `three.blend`, measured.
+- **Expected the same:** unlit built-ins, every `ShaderMaterial`, textures, vertex colours, point sizes, lines, Lambert and Phong with lights ×π.
+- **Expected to differ** (the owner's look):
+  - `MeshStandard` in lbi (19), ppicell (6), zoom (6), hello, micro, nmd, endo, qubits, soil, topo, mutation, starter-data and the studio;
+  - Lambert per fragment in the tutorial's guide and the studio's ghosts;
+  - lbi's cable morph (`mac.js:829`).
+- **Headset pictures:** at most 20 a job, one a chapter for 8 stories, both copies, on q3x.
+- **Cost:** 1 Sonnet sweep agent, 1 to 2 Opus tuning agents, 1 reviewer. About 2M said, 4 to 5M likely.
+
+**5. The studio.**
+- **The add-ons.** The 14 add-ons are rebuilt from r187's `examples/jsm` by `vendor.mjs` into the shape `build.mjs` accepts, in a new folder `tools/studio/vendor-r187/`, with r187's Basis transcoder pair.
+  - The build pastes them into a part of their own per copy, loaded on demand like `studio-convert.js`, so the studio's code runs on either.
+  - At the flip the old folder goes. Deleting it needs the owner's word, because "never edit `tools/studio/vendor/`" is a rule. The owner is asked when this slice starts.
+- **The code:**
+  - the asynchronous exporter and its new argument order (`convert.js:1112`, the `toBlob` capture in `ktx2.js:387-400`);
+  - JPEG through `userData.mimeType` (`convert.js:1007,1027`);
+  - `tc.getHelper()` (`e7_explore.js`, about 1557-1590);
+  - `colorSpace` for the encodings;
+  - `uv1`;
+  - the `skinning` and `morph*` parameters dropped;
+  - textures swapped after upload disposed first;
+  - the studio's lights ×π;
+  - PMREM looked at again.
+- **Checks:**
+  - `tools/studio/build.mjs --check`;
+  - `test-images.mjs`, `test-prefab.mjs`, `test-ik.mjs`;
+  - `convert.mjs` on the test models;
+  - a GLB written and read back on each copy;
+  - the examples' `make.mjs --check`;
+  - the studio's smoke blocks;
+  - the `datanet` bench plan on q3x.
+- **The owner:** their own scenes on the relay (a model converted on the laptop, the grips, a prefab, the data network).
+- **Cost:** 1 Opus builder, 2 reviewers, fix. About 2M said, 4M likely.
+
+**6. Every story whole on r187.**
+- `whole <key>` for every story on q3x and q3u at once, each against its slice 0 baseline and `budget --against`. An *OVER* row is a finding.
+- The short run (`after.json`) on r187.
+- `run together --hs q3x,q3u` with one headset on each copy.
+- **The owner:** one worn session of the main stories on r187.
+- **Cost:** 2 Sonnet measuring agents. About 0.5M said, 1M likely; about half a day of bench time.
+
+**7. The flip, then r128 removed.**
+- **Release F:** r187 becomes `three.min.js`, so every consumer keeps the name. The chooser keeps `three=128` for one release as the way back.
+- **Every suite before `main` moves:**
+  - smoke whole, block by block;
+  - collab (about 50 minutes, 40 rounds);
+  - `audio`, `live`, `update` (old worktree against new);
+  - `relay/test`, `test-own`, `all.mjs --check`;
+  - `run rooms`, `run presenter`.
+- **Release F+1,** after the owner has used `dev` for a day: the chooser, the r128 half of the compat file and the old vendor folder deleted (with the owner's word), and the r128 lines in `AGENTS.md`, `README.txt`, `docs/agents/*` and `architecture.html` brought up to date.
+- `main` moves only on the owner's word.
+- **Cost:** 1 Sonnet builder plus suite agents. About 1.5M said, 3M likely.
+
+**Docs and logbook** for each release: about 1.5M in all.
+
+**Tokens.**
+
+| Part | Said | Likely (past runs ran two to three times over) |
+|---|---|---|
+| T, the headless trial (gate 1) | 0.7M | 1 to 1.5M |
+| Slices 0, 1 and 2a with the first headset A/B (gate 2) | 4.4M | 8.5M |
+| Slices 2b to 7, docs and logbook | 10.7M | 21.5M |
+| **The whole upgrade** | **about 16M** | **about 30M, perhaps 40M** |
+| Stage B (projection layers), only if chosen | 2 to 3M | 5 to 7M |
+
+This is above the 10 December figure (10 to 15M said, 20 to 30M likely). The reasons are `updateRange`, the session's render target, the fades and the studio's exporter, which were not known then. The trial alone is cheaper than said then, but going on to the first headset numbers costs about 4.4M said, and likely about twice that.
+
+**Time.** About 10 releases on `dev`, over one to two weeks. About 1.5 to 2 hours of bench jobs a slice that measures. About an hour of the owner wearing a headset in all.
+
+### How the looks stay the same, and where the owner decides
+
+**The rule:** r128's look exactly, unless three.js changed the shading itself.
+
+| Part | How it is kept | How it is proven |
+|---|---|---|
+| Colour | colour management off, linear output | `same.mjs`; the pixel tests already agree |
+| Lights | ×π through `THREE.LIGHT` | Lambert and Phong exact by pixel; `same.mjs` |
+| Fades | `opaque_fragment` without `OPAQUE` | the fade sequence |
+| Draw counts | `forceSinglePass` held true | draws an eye in `shot.mjs` and the bench equal to r128's |
+| Text and panels | `pixelStorei` put back; Sharp text on its classic layer | `panelsame.mjs`; `pic`; the owner's eye |
+| Point sizes | `uPx` still from `XR.viewH` (stage A) | headset pictures of dive, drawlab, ppicell |
+| Glows over passthrough | r128's blend only if the picture differs | AR `pic` on q3x |
+
+**Where the owner decides:**
+- Lambert per fragment;
+- `MeshStandard` after r181;
+- the studio's PMREM-lit models;
+- the studio paint's attenuated points;
+- the miniatures if their triangles moved;
+- any pair that still differs after slice 4.
+
+Each comes as one contact sheet: r128 left, r187 right, a third column after tuning. Tuning changes only roughness, metalness and intensity in a story's own sources.
+
+### What can be gained, and how it is measured on the headsets
+
+| Gain | What it is worth | How it is measured |
+|---|---|---|
+| Speed at story size | nothing expected (1 December) | ABBA `whole`: missed frames a second, GPU busy (VrApi), script ms, draws, programs, first-stretch hitches |
+| Many objects | about 40 % less script an object, but the GPU's fence ate it on 1 December | the studio's heavy scenes |
+| Multiview | none: `WebGPURenderer` only | — |
+| three.js's own depth | none: no smoothing, no switch, no quality ladder, cannot decode our formats | kept off |
+| Foveation | nothing new: a cleaner call for what we already set | — |
+| Downloads | larger: +146 KB raw, +41 KB gzip; the studio's add-ons grow from 404 KB to about 630 KB | — |
+| Real gains | current loaders, a maintained KTX2 transcoder, `BatchedMesh` (r159), `compileAsync` against first-sight hitches (r158), `setReferenceSpace` instead of our offset-space trick, upstream fixes | each a row of its own after the flip, measured on q3x |
+
+### The dangers, the worst first
+
+| # | Danger | How it is caught | Way back |
+|---|---|---|---|
+| 1 | The headset session: the render target on both paths, hiding `createProjectionLayer` across the await, foveation, the left-eye camera and the `fov` rewrite, the canvas resize, point sprites under foveation | stage A; `test-compat`; ABBA on q3x and q3u; `pic`; the owner wearing q3u | the switch (one reload); release F reverted after the flip |
+| 2 | Silent look changes: colour, lights, fades, additive alpha, two-pass transparency, Lambert, PBR, instanced culling | the compat defaults; `same.mjs`, `shot` and `panelsame` diffs; the fade sequence; the AR `pic`; draws in the budgets | the switch; per story, parameters in its sources |
+| 3 | Raw GL against r187's cached state: `pixelStorei`, immutable storage, `resetState`, `occlusion.js`'s `__webglTexture` writes, panel uploads | the GL-error probe; panel and label pictures; the AR occlusion job | the switch |
+| 4 | Occlusion twice | AR job: one depth read a frame, near and far unchanged; the owner's hand test | the compat's depth stub |
+| 5 | Loud breaks on rare paths: name signs (rooms only), the studio's converter, exporter and handles, triangle counts | console errors in the trial; smoke and collab on both copies; the studio's tests; lowpoly `--check` | fixed before the release; the switch meanwhile |
+| 6 | First-sight hitches: PRIME's key, r187's longer shader prefix | hitches and `progs` per story, both copies | per part |
+| 7 | The half state: every edit runs on both copies until the flip; other engine work on `dev` meanwhile | the 0-difference rule on r128; `test-own` on both; one owner of `three-compat.js`, `sw.js` and `index.html`; slices kept short | revert commits (never a force push) |
+| 8 | The test net mocks the old path | stage A keeps that path; the pretend projection layer added in slice 3 | — |
+| 9 | Mixed copies in one room | one `run together` with one headset on each | none needed (`FORMAT` unchanged) |
+
+`main` is untouched throughout.
+
+### The trial and the inventory (14 December): what they found
+
+Run by `wf_7fc771ae-1af` (a trial runner and an inventory writer on Opus, a checker and a report writer on Sonnet; 0.63M
+tokens against about 1.5M said). Headless only, nothing pushed, no headset. The owner's answers it follows: the trial and
+the inventory, on `dev`, r187's own look, today's layer (stage A). A picture sheet of six stories, r128 left and r187
+right: `/tmp/claude-0/s/752934113924/scratchpad/threejs/trial/gate1/gate1-sheet.png` (scratch).
+
+### The trial (14 December)
+
+#### What was run
+
+- **Two copies of `dev`** at `f65df1cf7f4cfd1ec99e0911e73a85cb7dc54038` (`r128/` and `r187/`).
+  - In `r187/`, `three.min.js` is the esbuild IIFE bundle plus one footer line, `if(module) module.exports=THREE`. Without the footer Node's `require` returned `{}`.
+  - Also kept: `three.bare.js` (no shim), `three.shim.js` (bare plus `shim.js`), and the original r128 as `three.r128.js.orig`.
+- **Error pass.** Each of the 32 packages and the studio was opened, seeked to half its length, then taken into explore mode. Console errors, page errors, three.js warnings, `renderer.info` and `gl.getError()` were logged.
+- **Pixel pass.** `tools/engine/same.mjs` r128 against r187, desk view, 4 batches of 8 stories.
+  - Tutorial was re-run after a shim fix.
+  - A noise run of r128 against r128 on 8 stories.
+  - The ovary was shot again after a 20 s wait.
+- **Tests.** `node tools/test-own.mjs --no-browser` in both copies, and the smoke blocks `eye lock`, `sharp text`, `occlusion`, `headset` and `airports`, one at a time, in both copies.
+- **Look setting.** The owner chose r187's own look, so colour management, `outputColorSpace` and light units were left at r187's defaults. The shim only repairs API names, nothing about looks.
+
+#### What broke loudly on bare r187 (r128 had none, in any story)
+
+| Story | Error | Where in our sources | Drew? |
+|---|---|---|---|
+| nmd | Cannot set 'offset' of undefined, in listLinks | `updateRange`, nmd `src/sets/tower.js` | partly |
+| endo, pet, micro, hello | reading 'count' of undefined, in K.upload | `tools/engine/kit.js:221` | yes |
+| qubits, mutation, topo, soil | 'count' of undefined, every frame (up to 184 times) | `updateRange` in each story's set upload | yes |
+| starter-cell | 'count', 271 times | `tools/engine/e2_scene.js:733` (BALLD) | 1 draw |
+| drawlab, starter-protein | 'count', in mark | `e2_scene.js` BALLD/MOLC `mark` (1044, 1055) | no (load timed out) |
+| zoom | 'count', in upload | kit and `e2_scene.js` `updateRange` | no (load timed out) |
+| starter-zoom | none logged (swallowed) | probably the same | no (load timed out) |
+| starter-net | none logged | `updateRange` in LABELD/NETD (`e2_scene.js` 1463-1483, 2095, 2139), probably | 1 draw, 0 triangles |
+| pass | 'offset' of undefined, in fishSend | `packages/pass/src/sets/fish.js:767` | no (load timed out) |
+| cdk5 | 'offset' of undefined, in setPair | `packages/cdk5/src/sets/net.js:385` | no (load timed out) |
+| exposome | Cannot set property SphereGeometry of #<Object> which has only a getter | `packages/exposome/src/sets/cell.js:288-290` | no (load timed out) |
+| robots | reading 'x' of undefined, in copyTextureToTexture, from mapSend | `packages/robots/src/sets/robots.js:847` (old argument order) | yes, but the map is not updated |
+| lbi | warning only: `morphTargets` and `morphNormals` are not properties of MeshStandardMaterial | lbi's materials | yes |
+
+- Threw nothing bare: airports, ovary, proteins, spatial, ppicell, flock, tutorial, cellstress, crowds, dive, starter-body, starter-data, and the studio.
+- `gl.getError()` was empty everywhere on bare r187.
+- No shader compile error showed, because LABELD never compiled bare.
+
+#### Silent faults the plan did not list
+
+- **`renderer.capabilities.floatVertexTextures` is gone in r187** (removed r163).
+  - `shared.js:5379` (`bodiesCan`) and `bodies.js:1009` (`can`) then read false.
+  - So the people's bodies never load, and the tutorial's guide falls back to grey boxes.
+  - Setting it to `maxVertexTextures > 0` took the tutorial from 6 to 12 % different pixels down to 0.05 to 0.95 %.
+- **The IIFE's namespace is getter-only and non-configurable.** The plan said "a plain, writable copy". It is not, and it breaks exposome's `halfSpheres`. The real vendor script must emit data properties.
+- **`THREE.LoaderUtils.decodeText` is gone** (r165). The studio's vendored GLTFLoader (line 175) and FBXLoader (3576, 3841) call it, so loading a .glb would throw. `tools/studio/test-ik.mjs` already fails on it.
+- **starter-net, starter-zoom and drawlab** failed with no error logged. Their errors are swallowed in the load steps.
+
+#### What the shim covers (for the compat file's design)
+
+1. A writable copy of `THREE`.
+2. `updateRange` as an r128-style `{offset, count}` getter, plus `updateRanges` and `clearUpdateRanges`.
+3. `LinearEncoding` and `sRGBEncoding` (3000, 3001), `Texture.encoding` onto `colorSpace`, `LuminanceFormat` onto `RedFormat`, `DataTexture2DArray` onto `DataArrayTexture`.
+4. Shader chunks: `encodings_fragment` onto `colorspace_fragment` (LABELD), and `mapTexelToLinear` and `vUv` defines for the people's name signs and the studio's board.
+5. A `WebGLRenderer` subclass: `copyTextureToTexture` in the old argument order, `outputEncoding` onto `outputColorSpace`.
+6. `capabilities.floatVertexTextures`.
+
+With the shim every story loads with no console error. One exception: starter-net's explore view once read `gl.getError()` = 1281 (INVALID_VALUE) and did not come back, so its source is not found.
+
+#### How the looks differ with r187's own look
+
+Share of pixels that differ, desk view, r187 with the shim.
+
+- **Noise check:** r128 against r128 is 0.00 % at every story moment.
+- **Explore mode is noisy** (Turn and drift): cdk5 11 %, zoom 15 %, starter-net 5.7 %, crowds 4.1 %, endo 2.2 %, exposome 1.2 %. Read the explore columns with care.
+
+| Story | t25 / t50 / t75 / explore (%) | What changed | Cause |
+|---|---|---|---|
+| starter-data | 36.6 / 38.7 / 36.2 / 36.5 | Lit bars and the globe much darker and duller (cyan to teal, yellow to ochre) | r187 light units (no ×π) |
+| zoom | 0.01 / 31.7 / 28.4 / 36.7 | Lit surfaces (mitochondrion, chromatin) greyer, darker, less saturated | light units, Lambert per fragment, MeshStandard's terms |
+| starter-zoom | 0.03 / 0.03 / 66.5 / 2.8 | At t75, cell outlines and organelles stay visible over the protein cube; a tiled pattern is gone | fades: `transparent` baked into the program (OPAQUE), so a fading set stays opaque |
+| ppicell | 0.7 / 1.9 / 0.6 / 0.6 | Organelles (magenta) drawn solid where r128 shows them faded | the same OPAQUE cause |
+| starter-net | 0.2 / 0.2 / 12.0 / 14.7 | Label boxes larger and a lighter blue-grey | LABELD's `colorspace_fragment` now sRGB-encodes the output; the larger size is unexplained (maybe the atlas copy) |
+| tutorial | 6 to 12 before the floatVertexTextures fix, under 1 after | Guide was a grey box figure | floatVertexTextures |
+| endo | 9.8 / 0.0 / 0.0 / 0.1 | Muscle fibres paler pink, some spheres grey, membrane less bright | light units, plus additive alpha or fades (not separated) |
+| qubits | 3.7 / 0.1 / 0.1 / 0.9 | The chip (lit) greyer | light units |
+| lbi | 2.7 / 0.0 / 0.8 / 2.0 | Protein tubes darker and duller | light units |
+| hello | 2.0 to 2.7 | White glowing beads grey; cyan bars darker | light units |
+| nmd | 0.0 / 0.0 / 5.5 / 3.4 | Hardly visible at tile size | small colour or blend changes |
+| ovary | 0.0 / 4.7 / 0.0 / 0.4 | Stain's nuclei missing at 2.5 s; after 20 s r187 shows the section with its follicles | the between-frames build reaches a different point: timing, not drawing |
+| starter-protein | 0.0 / 2.7 / 0.0 / 1.9 | Fine stipple on far surfaces gone, smooth instead | probably the distance fade (OPAQUE baked); not proven |
+| micro, pet, mutation, topo, soil, spatial, cellstress | under 3 at moments | Slightly darker lit ribbons and shapes; mostly explore noise | light units, noise |
+| robots, flock, pass | explore 5.9 / 11.9 / 6.7 | Live simulations; robots' room looks the same | noise |
+| cdk5, exposome, crowds | moments 0.0; explore 13.7 / 13.8 / 19.2 | cdk5's nodes have slightly whiter highlights; the rest is rotation | mostly noise |
+| airports, proteins, dive, drawlab, starter-body | at most 0.14 | the same | globe and ShaderMaterial stories do not include `colorspace_fragment` |
+
+**Reading.** Stories drawn with ShaderMaterial (most of ours) barely change under r187's look. Lit built-in materials get darker and duller, which is the retuning work under the owner's choice. Fades staying opaque is a fault, not a look: it is fixed in the code, not retuned. The robots map copy and the studio's board shader were made to run by the shim, but no picture checked them.
+
+#### Tests
+
+**`node tools/test-own.mjs --no-browser`**
+
+- r128: 49 passed, 1 failed (`test-extend`, 2 checks). It fails in both archive copies, so it is not r187's fault.
+- r187 with the shim: 47 passed, 3 failed. The two that fail only on r187:
+  - `tools/engine/test-protein.mjs`, "PROTK.packer packs ppicell's cube again to the last bit": 3600 against 3600 but not bit-equal. ppicell's `crowd.js` uses Euler and Quaternion maths, whose last bits changed in r187, so the packing lands a little differently.
+  - `tools/studio/test-ik.mjs`: `THREE.LoaderUtils.decodeText is not a function`.
+- Bare r187 only: `test-cell` and `test-zoom` also fail (the `updateRange` TypeError), and `test-protein` adds the same.
+- Pass bare: `test-draw`, `test-body`, `test-globe`, `test-datak`, `test-prefab`, `test-ktx2`, `test-images`.
+
+**Smoke blocks**
+
+| Block | r187 with shim | r128 |
+|---|---|---|
+| eye lock | ok, 7 of 7 (also ok bare) | ok |
+| sharp text | ok, 12 of 12, 201 s | ok, 192 s |
+| headset | ok | ok |
+| airports | ok, 9 of 9 | ok |
+| occlusion | **FAILED: 13 ok, 9 failed** | ok, 22 of 22 |
+
+- The occlusion block's first error is "a binding from before the depth started again throws on every frame ...: InvalidStateError". The steps after it fail the same way.
+- This fits the plan's warning: r187's own depth sensing reads the depth through its own binding every frame, beside `occlusion.js`.
+- The smoke's pretend headset takes the classic layer (no `createProjectionLayer`), so Sharp text and the eye lock pass there. That says nothing about a Quest.
+
+#### GL errors and programs (airports)
+
+| | `gl.getError()` at start, mid, explore | Programs | Draw calls | Triangles |
+|---|---|---|---|---|
+| r128 | none | 13 / 14 / 14 | 5 / 7 / 6 | 44,033 / 46,849 / 44,033 |
+| r187 | none | 14 / 15 / 15 | 5 / 7 / 6 | same |
+
+- GL error count over the whole trial: 1 (starter-net's explore view on r187, 1281, not reproduced).
+- r187 makes more programs in many stories (lbi 75 against 72, nmd 48 against 38, endo 72 against 55, pet 62 against 41).
+- The tutorial drew 25 calls against 15 and drawlab 1 call and 0 triangles against 2 calls and 600,000 triangles. Each number is one frame, so not firm.
+
+#### Where the pictures are
+
+- Pairs, r128 left and r187 right, 640x400 tiles: `/tmp/claude-0/s/752934113924/scratchpad/threejs/trial/sheets/pair-1.png` to `pair-12.png`, and `/tmp/claude-0/s/752934113924/scratchpad/threejs/trial/sheets/ovary-wait.png`.
+- `same.mjs`'s own sheets: `/tmp/claude-0/s/752934113924/scratchpad/threejs/trial/shots/b1/sheet-1.png` to `b4/sheet-1.png`.
+- Single pictures: `/tmp/claude-0/s/752934113924/scratchpad/threejs/trial/shots/b1` to `b5/` (`desk-<key>-<moment>-before.png` and `-after.png`).
+- Shim: `/tmp/claude-0/s/752934113924/scratchpad/threejs/trial/shim.js`. Smoke logs: `/tmp/claude-0/s/752934113924/scratchpad/threejs/trial/smoke/`. Notes: `.../trial/notes.txt`.
+
+### What r187 already has of ours
+
+**Short answers to the owner**
+
+- **"I think sharp text layers should already be in there."** No, not for our renderer.
+  - r187's quad and cylinder layers (`createQuadLayer`, `createCylinderLayer`, `renderers/common/XRManager.js:907` and `:1002`) exist only in the WebGPURenderer's XR manager.
+  - They also need the projection-layer path, and they render a scene into the layer instead of copying our canvas.
+  - `WebGLRenderer` and `renderers/webxr/` have nothing like them (grepped).
+  - Our Sharp text (`index.html:2836-3040`) stays. Moving to r187's version would mean WebGPURenderer and stage B, with no gain for us.
+- **"Is r187 the newest?"** Yes. npm's latest is 0.187.0, published 30 October 2026. Nothing newer is published; r188 is only in development.
+
+Rows were checked against r187's sources (18 confirmed, 2 wrong, 3 partly or unverified). The corrections are applied below.
+
+| # | Our part | r187's | Usable on WebGLRenderer | Gain | Recommendation |
+|---|---|---|---|---|---|
+| 1 | Sharp text, quad layers beside the classic layer (`index.html:2836-3040`; `createQuadLayer` :2899; `updateRenderState` wrap :2871) | Quad and cylinder layers in WebGPU's `XRManager` only | No | None | Keep ours. **Correction:** r187 uses a projection layer by default whenever `XRWebGLBinding.prototype.createProjectionLayer` exists (`WebXRManager.js:438-497`), and only falls back to `{ baseLayer }` (`:452`) when it does not. Our wrap expects `{ baseLayer }`. Stage A must hide `createProjectionLayer` or Sharp text, foveation and `layerStep` all break. The plan does this in slice 3; the check says prove it first on a Quest (unverified) |
+| 2 | Multiview (we have none) | Only in WebGPU's XR path, which itself warns "does not support multiview yet. Disabling multiview" (`XRManager.js:789`) | No | None | The 1 December statement is confirmed |
+| 3 | Offset reference space: `dress()` wraps `getViewerPose`, `getPose`, `getJointPose`, `fillPoses` (`index.html:2480-2590`) | `xr.setReferenceSpace` (`WebXRManager.js:338`), used at :206, :856, :1007, reset at session end :524-525 | Partly | Less patching of XRFrame methods | A row after the flip. Not one for one: `dress()` also feeds automatic quality and `moveSee`, moves only some spaces, and keeps the raw pose for `benchPlace`; readers of `getReferenceSpace` (`index.html:2509`, `:3764`, `shared.js:10673`, `occlusion.js:768`) would get the offset space |
+| 4 | Foveation: `layerStep` (`index.html:1921-1935`) | `setFoveation` and `getFoveation` (`:774-808`), default 1.0 applied inside `setSession` (`:522`) | Yes | A cleaner call | Slice 3 as planned. **Correction:** our 0.5 must be set after `setSession`, or the headset looks different; the path (`baseLayer` :805-807 or `glProjLayer` :801) depends on row 1 |
+| 5 | Depth sensing and occlusion (`occlusion.js`) | `WebXRDepthSensing.js`: hard full-view depth plane reading `.r` only. Starts by itself with `gpu-optimized` depth (`WebXRManager.js:944-958`), which we ask for (`index.html:2283`). Drawn first, skips `scene.background`, overrides near/far | Yes, but worse and it clashes | None | Keep ours. r187's must be off (slice 3's binding stub). **The trial's occlusion smoke failure (9 of 22) is this clash** |
+| 6 | Our own `XRWebGLBinding`s (`index.html:2895`, `occlusion.js:292`) | `xr.getBinding()` (`:366`) | Yes | One binding instead of three | Keep ours; sharing would hide depth from `occlusion.js` too |
+| 7 | Hit test (`shared.js:13345`), anchors (`index.html:3181`) | Not found (r187 side unverified by the check) | | | Keep ours |
+| 8 | Room planes and meshes (`occlusion.js:727-733`, `shared.js:11194-11210`) | `examples/jsm/webxr/XRPlanes.js` (reportedly one box per plane; not read). Event at `WebXRManager.js:1017` | Yes | Nothing: ours draws real polygons and meshes | Keep ours |
+| 9 | Controllers and hands (our bodies, raw `getJointPose`) | `XRControllerModelFactory`, `XRHandModelFactory`, fetching from cdn.jsdelivr.net (`XRControllerModelFactory.js:16`) | Yes | Nothing; adds an outside download | Keep ours |
+| 10 | Light estimation (none) | `XREstimatedLight.js` | Yes; Quest support unknown | Possibly AR lighting | Idea for later only |
+| 11 | Eye cameras and the v228 eye lock | `updateCamera(camera)`: user camera becomes the left eye, `fov` rewritten (unverified by the check) | | | Slice 3: put the user camera back between the eyes |
+| 12 | `K.upload` and `mark` (`tools/engine/kit.js:220-235`; `e2_scene.js:723,734,1044,1106,1463-1483,2095`) | `addUpdateRange`, `clearUpdateRanges`, in-place merging (`core/BufferAttribute.js:189,198`; `WebGLAttributes.js:83-138`). No diffing | Yes, and required | Simpler code | Slice 2a: keep our word diff, push one `{start, count}`, read `updateRanges[0]`, drop the `onUpload(count = -1)` lines |
+| 13 | PRIME warm-up (`e2_scene.js:95-145`) | `compileAsync` (`WebGLRenderer.js:1519`), `isReady()` with KHR_parallel_shader_compile (`WebGLProgram.js:951-960`). `compile()` no longer waits for the link; checks run at first use | Yes | Could remove first-sight hitches | Not a plain swap: a link hitch PRIME paid in a quiet frame could land on the first frame that shows the object. Slice 2a: call `program.getUniforms()` after compiling, or use `compileAsync`. Measure in slice 6. Quest support of the extension unknown |
+| 14 | BALLD, MOLC, NETD (own instanced buffers, impostors) | `InstancedMesh` (bounding sphere over all instances, `objects/InstancedMesh.js:100`), `BatchedMesh` | Partly | Nothing for our balls | Keep ours; BatchedMesh a row after the flip. **Culling changes now:** these meshes lack `frustumCulled = false`: hello `path.js:10`, `ring.js:14,33`; lbi `int.js:1243`; nmd `hpc.js:81,159`; ppicell `sites.js:52`; tutorial `guide.js:63` and `:135` (`emblem` and `spine` follow moving figures); zoom `chromatin.js:161`, `nucleus.js:226`. Set it on all in slice 2b |
+| 15 | LABELD (label batches) | No text in core; `Text2D.js` makes one canvas plane per text | Yes | Nothing | Keep ours |
+| 16 | NETD ribbons and fat lines | `Line2`, `LineMaterial` (in r128 too; r187 adds `worldUnits`) | Yes | Nothing | Keep ours |
+| 17 | `kit.fade` and `solid`: `transparent` as a live getter (`tools/engine/kit.js:116-132`) | `transparent` is now part of the program (`WebGLPrograms.js:272,603`, `#define OPAQUE`) | | | A fault, seen in the trial (ppicell, starter-zoom). Fix in slice 2a (`needsUpdate` when the getter flips, or two materials). `alphaHash` changes the look, so keep ours |
+| 18 | KTX2 path (vendored r133) and NETD's transcoder worker (`e2_scene.js:1812-1846`, `basis/`) | `KTX2Loader.js`, `libs/basis/basis_transcoder.{js,wasm}` | Yes, as ES modules made plain | Maintained loader | Slice 5. If `basis/` is replaced, check that NETD's worker calls still work |
+| 19 | Studio add-ons (GLTF, exporter, TransformControls, FBX, OBJ, PLY, STL) | Current versions in `examples/jsm`; no `examples/js` | Yes; required | Upstream fixes | Slice 5. **Trial:** they need `LoaderUtils.decodeText`, which r187 dropped, so they cannot run on r187's core as they are |
+| 20 | meshoptimizer simplifier 1.3 | `meshopt_simplifier.module.js` is 1.1 | Yes | None | Keep ours (newer) |
+| 21 | Studio's hand-made reflection room (`tools/studio/engine/e2_scene.js:457-473`) | `RoomEnvironment.js` (also in r128); `Scene.environmentIntensity` and `environmentRotation` new (`scenes/Scene.js:95,104`) | Yes | Small; with r187's own look, standard lighting for glTF | Optional in slice 5 (question 2) |
+| 22 | Clock, Raycaster, audio | `Timer`; no raycaster structure; we use no `THREE.Audio` | | Nothing | Keep ours |
+| 23 | Frame rate (`updateTargetFrameRate`, `index.html:1869-1881`) | Not found | | | Keep ours |
+
+**Stage A gate.** Before the layer work is trusted, prove on a Quest which path r187 takes and that Sharp text and occlusion's bindings still work. This is headset-only and untested. Untested too: foveation, the eye camera, occlusion with three.js's depth off, PRIME's hitches, and Quest Browser's KHR_parallel_shader_compile.
+
+### The plan after the owner's answers
+
+**The answers:** the target is r187, "187 trial" first (done above). The work goes on `dev` and r128 stays the default; r187 is used only on devices switched to it; `main` is untouched. The look is **r187's own**, retuned by eye. The session is **stage A** (the classic `XRWebGLLayer`); projection layers come later only if an A/B shows a gain.
+
+**What the owner's look choice changes everywhere**
+- The compat file no longer holds colour management off, linear output, or lights ×π. r187's defaults stand.
+- The rule "0 differences" still holds for every edit on r128: a pixel that moves on r128 is a fault. It does not hold across copies: r128 against r187 now differs on purpose where lit built-ins are drawn.
+- What stays in the compat file is not look but fault repair: no fade pops (`OPAQUE`), the old API names, and the session pieces.
+
+**Slice by slice (only what changes)**
+
+- **T, the trial: done.** Its findings feed the slices below.
+- **0, the r128 baseline.** Unchanged, plus one small read-only probe on q3x: which layer path r187 takes with `createProjectionLayer` hidden and not hidden, and whether Sharp text's binding still works (the check's most important open risk). Frame-time baselines still come from r128.
+- **1, both copies in the shell, the switch, the compat skeleton.**
+  - `tools/three/vendor.mjs` must emit a writable namespace (data properties, not getters) and be checked for it.
+  - The compat file's r187 half loses colour-management-off and lights ×π.
+  - It gains the shim's repairs: `capabilities.floatVertexTextures`, `LuminanceFormat`, the renamed encodings and `DataArrayTexture`.
+  - It gains `LoaderUtils.decodeText` (from r164's code) until slice 5.
+  - `test-compat.mjs` adds a probe for each of these.
+- **2a, the shell and shared engine.**
+  - Keep: `addUpdateRange` and `K.upload`, the shader-text fixes, `K.copyTex`, `pixelStorei`, texture disposal.
+  - Add: `kit.fade` made program-safe (the trial's ppicell and starter-zoom fault); `floatVertexTextures` made explicit in `bodiesCan` and `bodies.js`; PRIME's `getUniforms()` or `compileAsync` step.
+  - Drop: the "light sites multiply by `THREE.LIGHT`" item (replaced by slice 4's retuning). Light sites get a per-story light factor as plain data, tuned in slice 4.
+  - Slice 2a gets bigger: LABELD and BALLD also need their label colour path checked, since LABELD's output is lighter and its boxes larger on r187.
+- **2b, the stories' own code.** Larger than planned.
+  - Trial list: `updateRange` in nmd, endo, pet, micro, hello, qubits, mutation, topo, soil, pass (`fish.js:767`), cdk5 (`net.js:385`), zoom and the three starters.
+  - exposome's `halfSpheres` assignment (`cell.js:288-290`); robots' map copy (`robots.js:847`, old argument order).
+  - Set `frustumCulled = false` on the 11 meshes of row 14.
+  - Find the swallowed errors in starter-net, starter-zoom and drawlab.
+  - lbi's `morphTargets` warning.
+  - ppicell's packing: r187's maths gives a bit-different pack. Test it per revision, and say plainly that a ppicell crowd lands a little differently on r187.
+- **3, the headset session, stage A.** As planned (hide `createProjectionLayer` across the `setSession` await, binding stub for depth, `xr.setFoveation` after `setSession`, user camera back between the eyes). Added: the smoke's occlusion block (9 of 22 failing on r187) is its first proof. The owner's headset test unchanged.
+- **4, looks, now retuning by eye instead of matching r128.**
+  - A lit-story list, from the trial: starter-data (36 %), zoom (28 to 37 %), endo (9.8 %), qubits, hello, lbi, plus micro, pet, mutation, topo, soil, nmd, the tutorial's guide and the studio's ghosts.
+  - Per story, one light factor and, where needed, one colour change, judged on contact sheets. Stories drawn with ShaderMaterial (airports, proteins, dive, drawlab, starter-body at most 0.14 %) are left alone.
+  - The fade sequence and additive glow over passthrough stay (blend `ab` switch only if AR differs).
+  - Quest 3's picture is the judge; a Quest 2's look is noted.
+  - **Cost goes down per story but up in count:** retuning by eye takes more judging than diffing.
+- **5, the studio.**
+  - The add-ons need rebuilding from r187 as planned.
+  - `LoaderUtils.decodeText` is the first thing to fail, before any converter code.
+  - The reflection room: RoomEnvironment is a question for the owner (question 2); either way PMREM is looked at again with the new look.
+- **6, every story whole on r187.** As planned; each story compared with its own slice 0 baseline for frame time (looks are no longer compared with r128).
+- **7, the flip.** Easier: the look is already r187's. Release F+1 removes the chooser and the r128 half of the compat file (with the owner's word for the old vendor folder).
+
+**Tokens** (said and likely; past estimates ran two to three times over)
+
+| Part | Said | Likely |
+|---|---|---|
+| T, the headless trial (done; the 14 December runs; not separately metered here) | 0.7M | 1 to 1.5M |
+| Slices 0, 1 and 2a with the first headset A/B (gate 2) | 4.8M (was 4.4M: the stage A probe, the shim repairs, the fade and PRIME fixes) | 9.2M |
+| Slice 2b | 1.4M (was 1.2M) | 3M |
+| Slice 3 | 2.2M (was 2M: the first-proof probe) | 4.4M |
+| Slice 4, retuning by eye | 2.5M (was 2M) | 5M |
+| Slice 5, the studio | 2M | 4M |
+| Slices 6 and 7 | 2M | 4M |
+| Docs and logbook | 1.5M | 3M |
+| **The whole upgrade** | **about 17M** | **about 34M, perhaps 45M** |
+| Stage B (projection layers), only if chosen | 2 to 3M | 5 to 7M |
+
+Up from 16M said and 30M likely before the trial. The trial found more loud faults than the plan counted (16 stories with errors, bodies silently off, the studio's add-ons unable to run on r187's core, the occlusion clash). It removed the colour-matching and light-matching work.
+
+**Headset measurements wait for the move** (the owner, 14 December: "measurements are not that important now, we need
+to redo them anyway if we move three versions i guess, so lets make sure nothing blocks this"): story changes made
+meanwhile (the near-eye hides of 14 December among them) are measured with the move's own runs, not before. The move's
+own measurements hold pushes back while they run (a push loses the running job); the headsets' routine runs never do
+(the owner, 14 December: "pushes should be held back if we wait for measurements, routine measurements should not hold
+back pushes").
+
+### Why not three.js's WebGPU renderer (the owner's question, 14 December)
+
+The owner: "ok, about the three js move, why not use the new webgpu renderer?" Checked by `wf_9ed5942e-928` (0.66M
+tokens: the web, r187's sources, our code, a claim check) and a read-only probe on q3x and q2s (headset runs part 73).
+- **It cannot run what the stories are made of.** r187's `WebGPURenderer` draws a `ShaderMaterial` as a blank material
+  (r187 `NodeBuilder.js:3628-3634`) on both of its backends, never calls `onBeforeCompile`, and draws points 1 px
+  (`PointsNodeMaterial.js`, the WebGL backend's `gl_PointSize = 1.0`, `GLSLNodeBuilder.js:1749`). Ours: 266 custom shader
+  materials in 92 files (about 7,500 lines of shader text), 19 patches, 116 uses of big points in 65 files, our own graphics
+  calls in occlusion and Sharp text. Every one would be rewritten as a node material (three.js's newer way of describing a
+  surface, in JavaScript instead of shader text): about 65M tokens said, 130 to 190M likely, against this plan's 16M said,
+  30M likely.
+- **All at once.** One page has one renderer bound to the headset session; r187's own fallback swaps renderers, it does
+  not run two. So the shell, every story and the studio would move together.
+- **Measured on 1 December:** on its WebGL 2 backend it cost 0.4 ms more before drawing anything and missed 74 frames in
+  20 s; multiview (only on that backend) halved the draws but its script (2.86 ms) stayed above r187's `WebGLRenderer`
+  (2.51 ms), and the GPU's load did not change.
+- **New on 14 December:** the Quest Browser 158 offers the WebXR-WebGPU binding (`XRGPUBinding`) on Quest 3 and Quest 2
+  (part 73), so real WebGPU in a headset session is possible now; r187 has no multiview on that path
+  (`XRManager.js:789`), and whether it draws a frame cheaper is not measured.
+- **What it would give:** three.js's own quad layers (Sharp text's base; not in `WebGLRenderer`'s `WebXRManager`),
+  multiview on its WebGL 2 backend, compute shaders, timestamp queries, faster shader compiling.
+- **So:** r187's `WebGLRenderer` first, as planned; the same package holds `WebGPURenderer`, so a later try-out starts
+  from r187, not r128. It becomes worth it when a measurement on q3x shows a real frame-time gain on real WebGPU, a story
+  needs compute or another WebGPU-only feature, or three.js drops its `WebGLRenderer`.
+
+### r187 with its own features (14 December, for the discussion before anything is built)
+
+The owner: "in the long term i am planning to use the features that r187 provides instead of our r128 hacks, so we should
+actually compare r187 with the relevant features, get it?" and "lets discuss this in full before we start". Worked out read
+only by `wf_d5991bb7-7d9` (two Opus designers, one for the headset session and one for drawing and loading, a Sonnet check
+of every claim against r187's sources and ours, an Opus proposal; 1.01M tokens). The evidence:
+`/tmp/claude-0/s/752934113924/scratchpad/threejs/features/` (scratch). Four questions follow from it (the layer, occlusion,
+what is in before the first A/B, the start); they wait for the owner's next question, whether to write the shell again on
+r187 from a spec, which is being worked out beside it.
+
+This proposal was written read-only. Every point from the two design results and their check is applied. Points nobody has verified are marked **(unverified)**. Points only a Quest can answer are marked **(headset only)**. Nothing has been built, measured or run on a headset.
+
+Two words used throughout:
+- **"Ours on top"**: we use three.js's feature and keep a small part of our own code over it.
+- **"The compat file"**: one small file that gives r128 the r187 names where r128 can do the same thing.
+
+Corrections the check made to the earlier plan, applied below:
+1. **The head position.** The earlier plan wanted to put the user camera back between the eyes. That fix is dropped. On r128 the user camera was already the left eye (r128 `WebXRManager.js:380-381`, `:448`). What moves on r187 is the cameras' group (`getCamera()`): it moves from a point between and behind the eyes to the left eye. By calculation that is about 4 cm **(unverified)**. Labels and near-eye fades read the headset's pose, not the camera (`e5_xr.js:846-850`, `e8_xr.js:975-977`), so they do not move.
+2. **Projection layers without asking for `'layers'`.** r187 makes a projection layer without checking that the session asked for `'layers'` (`WebXRManager.js:438`). Whether the browser then throws is not shown by any source. r187's own WebGPU manager makes projection layers without the feature too (`renderers/common/XRManager.js:386-388`, `:1297`). So the gate in row 1 below is a cheap safeguard, and slice 0 answers the question **(headset only)**.
+3. **More readers of the old layer** than the plan listed: `e2_scene.js:2710` (networks' point size), `ships.js:1067`, `flight.js:741`, `crowds.js:727`. More readers of the reference space too: `flight.js:565`, `:683`, `ships.js:422`.
+4. **Occlusion's smoke block on r187:** 13 checks pass and 9 fail, of 22.
+5. **GL error 1281 in starter-net** stays a hypothesis. The trial's run with a wrapped GL did not reproduce it.
+6. **Without the `settle()` fix,** the cost is a counter and a warning every frame. The picture is lost only after occlusion's `rawEnd`.
+7. **The preview camera** must swap in a stand-in binding class. It must not delete the browser's own: r187 reads it when the call is made (`WebXRManager.js:438`).
+8. **Things r187 does not have:**
+   - No anchor code anywhere in its renderers.
+   - No multiview in `WebGLRenderer`. Multiview is only in the WebGPU manager's WebGL 2 backend (`XRManager.js:1256`).
+9. **`getCamera()` on r187** no longer updates the eyes' positions when it is called (`WebXRManager.js:763-767`). The four places that call it read the state of the last render.
+10. **Line numbers that moved:** `index.html:922` (renderer), `:6788` (early controllers), `crowds.js:525`, `hidden.js:321`.
+
+---
+
+#### 1. What r187 with its own features means
+
+The target: r187 runs the headset session and the drawing on its own features, with our code kept only where r187 has nothing, or less than we need.
+
+### The headset session
+
+| Our workaround today | r187's feature | Verdict | What the owner would notice |
+|---|---|---|---|
+| The classic layer (`XRWebGLLayer`, the older kind of picture the app hands the headset). The browser smooths edges (MSAA). | The **projection layer** (the newer kind of picture: three.js draws straight into the headset's own picture) (`WebXRManager.js:487-497`). Three.js smooths edges itself (`:511`). | **Adopt, ours on top**: a gate that uses it only when the session asked for `'layers'`, and one helper, `HOST.xrLayer()`, that every reader of the layer uses. | Nothing by design. Edge smoothing is done differently: a picture check (headset only). |
+| **Sharp text**: our own panel layers, which the headset draws crisper than the scene. | **Nothing** for `WebGLRenderer`. Panel layers exist only in WebGPU (`XRManager.js:907`). | **Keep ours**, re-wrapped to sit beside r187's projection layer (`index.html:2872-2926`). | Nothing. |
+| Foveation (fewer pixels at the edge of view): our `layerStep` writes the layer each frame (`index.html:1923-1935`). | `setFoveation()` (`WebXRManager.js:792-811`). | **Adopt, ours on top.** The headset setting and the automatic quality ladder (0.5, 0.75, 1) stay ours. | Nothing. The values are the same. |
+| Picture scale: `setFramebufferScaleFactor`, already three.js's call (`index.html:1905-1912`). View scale at quality steps L3 to L5 (`aqView`, `:2180-2198`). | The same scale call. **Nothing** for view scale. | **Keep** as it is. | Nothing. Whether the deep steps still work on the projection layer is headset only. |
+| Frame rate, 72/90/120 Hz (`index.html:1869-1881`). | **Nothing** (searched for both calls: not found). | **Keep ours.** | Nothing. |
+| `dress()`: our moved reference space (the room's origin shifted for the sticks and the bench's fixed view), on the head, rays and hands only (`index.html:2581-2591`). | `setReferenceSpace()` (`WebXRManager.js:338`). | **Keep ours.** r187's moves everything, so anchors, the room's planes and hit tests would travel with the sticks. Nothing to gain. A row after the flip at the earliest. | Nothing. |
+| Our own WebXR bindings (the object that hands out the headset's textures) for Sharp text and occlusion. Occlusion makes a new one after the headset sleeps (`occlusion.js:288-293`, `:322-339`). | `getBinding()`: one binding kept until the session ends (`WebXRManager.js:366-376`). | **Keep ours.** r187's binding is wrapped so that its depth answer is "none" (see next row). | Nothing. |
+| **Occlusion** (real hands and furniture hide the scene in AR): our depth read, bias, three formats, **smooth edges**, room scan, the Quest 2 and phone path, recovery after a sleep (`occlusion.js`). | r187's own **depth sensing**: a flat depth plane with no bias, no smooth edges and no formats. It keeps only the first frame's texture (`WebXRDepthSensing.js:82`). It reads with no guard, so one throw skips our whole frame (`WebXRManager.js:953`). | **Keep ours; turn r187's off.** Adopt r187's `ExternalTexture` (a way to hand three.js a texture made outside it) under ours, in place of a private-field hack (`occlusion.js:400-404`). | Nothing. With r187's own, the smooth edges, recovery after a sleep and the Quest 2 path would be lost. |
+| The eye cameras: our v228 eye lock (`index.html:958-966`). Heads read from the headset pose. | r187's cameras: the group is the left eye (`WebXRManager.js:927-930`). Both eyes are culled (`FrustumArray.js:98-110`). | **Adopt r187's.** The note snapshot's head moves to the headset pose, so a replay across copies is not about 4 cm off. | Perhaps the order of see-through objects very near the eye. Headset pictures will show it. |
+| `settle()` and occlusion's `rawEnd` put r128's headset framebuffer back (`index.html:934-940`, `occlusion.js:554-559`). | r187's headset render target (`isXRRenderTarget`, `WebXRManager.js:520`). r128's call is gone. | **Adopt**; this is required. About 10 lines. | Nothing. |
+| Controllers and hands drawn by us. | Model factories that download from cdn.jsdelivr.net (`XRControllerModelFactory.js:16`). | **Keep ours** (house rule: no outside scripts). | Nothing. |
+| Hit test, anchors. | **Nothing** (searched: not found). | **Keep ours.** | Nothing. |
+| Planes and meshes merged into one depth mesh. | `XRPlanes`, a demo: a random-coloured box per plane. | **Keep ours.** | Nothing. |
+| No light estimation (most stories are unlit). | `XREstimatedLight` (whether the Quest supports it is unknown). | An idea for after the flip. | Nothing now. |
+
+### Drawing and loading
+
+| Our workaround today | r187's feature | Verdict | What the owner would notice |
+|---|---|---|---|
+| `K.upload`: send only the changed part of a buffer (`kit.js:213-232`), plus about 39 hand-set ranges **(count unverified)**. | `addUpdateRange` and its merge (`WebGLAttributes.js:80-138`). It does not compare old and new, and it makes a little garbage per call. | **Adopt, ours on top**: one helper, `K.range`, with our comparison over it. | Nothing. |
+| Raw texture patches for panels and labels, which leave the upload settings changed (`e6_panels.js:491-505`). | r187's cache of upload settings (`WebGLState.js:1131-1140`). | **Adopt the cache** (`K.pix`), and `dataReady` for empty DataTextures (`e2_scene.js:1477`, `:2560`; probably starter-net's error 1281). Keep our raw patches. | Nothing. Without it, panels could come out upside down. |
+| PRIME and warm: prepare shaders and textures in quiet frames (`e2_scene.js:60-145`, `e7_app.js:294-321`). | Linking without waiting, `isReady()`, and parallel linking where the browser has `KHR_parallel_shader_compile` (`WebGLRenderer.js:1400`, `WebGLProgram.js:956-960`). | **Adopt, ours on top**: our queue waits on `isReady` (`K.linked`). PRIME's draw moves to the frame's own colour variant. | **The one possible gain:** fewer hitches when a story opens or something first shows. Only if the Quest offers parallel linking (slice 0 asks). |
+| Fades via a live `transparent` getter (`kit.js:111-131`). | Opaque objects get alpha 1 (`#define OPAQUE`). See-through two-sided objects draw twice. | **Adopt**: `forceSinglePass` (one pass, as the owner chose). A fade bumps the material's version, with its variant warmed at load. Our getters stay. | In AR, solid objects no longer let passthrough show through. Fades unchanged. |
+| Linear output, no colour management. | r187's colour management (sRGB output). | **Adopt** (the owner's choice). Our own shader materials keep their colours. Canvas textures drawn by three.js's built-in materials are marked sRGB. LABELD drops one include. | Lit stories look different (chosen). Panels keep their colours. Shrunken text is very slightly different. |
+| Lights ×π implied by r128. | Physical light units only. | **Adopt**, with one light table as data, retuned by eye. | Lit stories retuned (chosen). |
+| Our instanced balls, molecules, networks and labels, never culled. | `InstancedMesh` culling (worked out once, lazily). `BatchedMesh` (many shapes in one draw). | **Keep ours**, culling off everywhere. `BatchedMesh` for the studio after the flip. | Nothing. |
+| Frame loop, `renderer.info`, GPU time from adb `vrapi`. | The same. **No GPU timers in `WebGLRenderer`** (searched: not found). | **Keep ours.** | Nothing. |
+| KTX2 transcoder from r133. | r187's transcoder, same API (`KTX2Loader.js:644-772`). | **Adopt.** It works on both copies. | Nothing. |
+| The studio's 14 r128 add-ons (vendored). | r187's add-ons (`examples/jsm`): meshopt, newer glTF materials, asynchronous exporter. | **Adopt** in the studio's slice. That needs the owner's word to lift "never edit the vendor folder". | Models that fail to load today load. The studio's download grows from about 404 to about 630 KB **(unverified)**. |
+| The studio's hand-made reflection room. | `RoomEnvironment`. | The owner's look call, in the studio's slice. | The studio's models' shine. |
+| Our simplifier 1.3; our indexed icosphere. | Simplifier 1.1; icosphere still unindexed. | **Keep ours.** | Nothing. |
+
+**Where r187 has nothing, and what stays ours for good:**
+- Sharp text's panel layers.
+- Occlusion with its smooth edges, bias, formats, room scan, recovery and Quest 2 path.
+- The frame rate.
+- View scaling at the deep quality steps.
+- Hit test and anchors.
+- The moved reference space for the sticks.
+- Our own WebXR bindings.
+- Controllers and hands.
+- Our instanced drawing.
+- GPU time from `vrapi`.
+
+---
+
+#### 2. The A/B that answers it
+
+**What is compared:** r128 as it is today against r187 with its features. Both run on the same release, so each A/B is its own baseline (the owner's "Probes only").
+
+**On which headsets:**
+- **q3x** gives the verdict.
+- **q3u** runs the same plan at the same time. Its numbers are compared only with its own arms.
+- **Order:** ABBA across whole jobs (r128, r187, r187, r128), so warming and heat do not favour one side.
+- A Quest 2 result is noted, never a finding.
+
+**Which stories, and why:**
+
+| Story | Why |
+|---|---|
+| airports | The main story: our own shaders, labels, panes, the globe. Also the **one AR job with occlusion and smooth edges on**. |
+| lbi | Lit built-in materials, fades, see-through objects near the eye: colour, one pass and the camera's sort order. |
+| tutorial | Fades, and the first story most people see. |
+| dive | Points and a long zoom: hitches when things first show, parallel linking. |
+| drawlab's hidden balls | `BALLD`, update ranges, sprites. The owner's own decision scene. |
+| crowds | `MOLC`, heavy update ranges. |
+| starter-net | `NETD` and `LABELD`, the empty-texture error 1281, sharp pictures. |
+
+The studio stays out until its slice: r128's add-ons cannot load a GLB on r187.
+
+**Putting a gain or a loss down to one feature (switches on r187 only):**
+
+| Switch | The two ways | How it is set |
+|---|---|---|
+| `three.layer` | projection layer / classic layer | Fixed at session start: a device value set by a bench step before the job's last reload. Whole jobs, ABBA. |
+| `three.zdepth` | depth sent to the headset / no depth (three.js's cheaper edge smoothing) | The same as `three.layer`. |
+| `three.link` | link waited for at once, as r128 / parallel, polled with `isReady` | In memory, an `ab` switch inside one job. |
+| `three.ranges` | our envelope / r187's own merging | In memory. |
+| `three.fade` | version bump / the shader text without the opaque part | In memory. |
+| `three.twopass` | off / on | Run once, only to show what one pass saves. The owner has already decided. |
+| `three.patch` (optional) | raw panel patch / `copyTextureToTexture` | In memory. |
+| `three.srgbtex` (once) | tagged / untagged | Proves the colour tagging costs nothing. |
+
+**Features with no switch:**
+- **Foveation:** a parity check. The value read back must match the ladder on both arms.
+- **`settle()`:** its counter (`HOST.xrSettled`) must read 0 in every job.
+- **r187's own depth sensing:** off on both arms. One optional probe job can show the owner what it looks like. It is expected to throw after a sleep.
+
+**What is read in every job:**
+- frame time (script ms, frame ms);
+- missed frames a second;
+- GPU busy (`vrapi`);
+- draws an eye;
+- programs (`renderer.info.programs`);
+- links during play;
+- hitches in the first stretch after something appears, and the load's ms;
+- uploaded KB;
+- GL errors (slice 0's probe);
+- sharpness by picture (`pic`): Sharp-text panels and labels, a story's first frames under the loading card, see-through sets near the eye.
+
+**Recorded per job, so a number can be put down to its cause:** the three.js revision, layer kind, eye size, whether depth is sent, which edge smoothing ran, foveation read back, scale, frame rate, `xrSettled`.
+
+**What must be in place before the A/B is fair.** Without these, the A/B measures our faults, not r187:
+1. The `'layers'` gate (the projection layer only when the session asked for it, never for the preview camera).
+2. Sharp text beside the projection layer.
+3. `HOST.xrLayer()`, with every reader moved: foveation (without it r187 sits at 1.0, faster and blurrier), point sizes and fill (`XR.viewH`, `uPx`, NETD, crowds), picture capture, the performance run's eye size, the automatic quality's logs, ships and flight.
+4. r187's depth off, through the wrapped `getBinding`.
+5. `settle()` and `rawEnd` working with r187's render target.
+6. The loading card's second render: fixed, or measured on the `three.zdepth=none` arm. A projection layer may lose the picture under a second render **(headset only)**.
+7. `K.range`, `forceSinglePass`, fades made safe and their variants warmed, `K.linked` in PRIME and warm, `K.pix` and `dataReady`, canvas textures tagged sRGB, `floatVertexTextures`, textures disposed before a resize, `K.copyTex`.
+8. The stories' own fixes for the seven A/B stories (2b's part for them).
+9. The bench's session switches and the per-job records.
+
+---
+
+#### 3. What this does to the slices
+
+**The rules that do not change:**
+- **r128 stays the default until the flip.** r187 runs only on devices switched to it.
+- **Every edit changes no pixel on r128.** It is proven with `same.mjs`, `xrsame.mjs` and `panelsame.mjs` showing 0 differences, and `test-own.mjs` with `THREE_REV=128`.
+- **The compat file teaches r128 r187's names where r128 can do the same thing:**
+  - `addUpdateRange` and `clearUpdateRanges`, mapped onto r128's single range;
+  - `setFoveation` and `getBaseLayer` on the classic layer;
+  - `K.linked` returns at once, since r128 already waits inside `compile`;
+  - `K.pix` writes raw;
+  - `colorSpace` and the colour-space argument are ignored, so no pixel moves;
+  - light factor 1.
+- **Where r128 has no such feature, the r128 side keeps today's way:** the classic layer, occlusion's placeholder texture, the fade getters.
+- **The owner's earlier choices fit:**
+  - r187's own look: colour management in slice 2a, lights retuned in slice 4;
+  - one pass: `forceSinglePass`;
+  - `dev` only;
+  - Probes only: no every-story r128 baseline.
+
+**What changes from the plan agreed earlier today:** the session on r187's own path (the old "stage B") is built **before** the first A/B, not after it. The old stage A minimum is not built at all: r187 kept on the classic layer, and "user camera between the eyes", which is dropped as wrong. So the A/B at gate 2 compares r128 with r187 as the owner means it.
+
+| Slice | What | Before the first A/B? |
+|---|---|---|
+| **0. Probes only** (no app change) | **Headless:** a GL-error probe, the program count and draws an eye on both copies. **On q3x and q3u, as bench probe scripts (`bench/probes/`, as `datanet.js`):** the browser's extensions (`KHR_parallel_shader_compile`, `WEBGL_multi_draw`, `EXT_disjoint_timer_query_webgl2`). With raw WebXR and no three.js: does `createProjectionLayer` throw in a session without `'layers'`; panel layers beside a projection layer from another binding; `getViewSubImage` with a view scale. Whether a probe script can start its own session is **unverified**; if not, these wait for slice 1's switch. | Yes |
+| **1. Both copies, the switch, the compat skeleton** (a shell release) | As planned: `three-r187.min.js`, `three-compat.js`, the chooser, `rev` in every log, the bench's `three` step, `tools/lib/three.mjs`, `test-compat.mjs`. **Added:** the session switches `three.layer` and `three.zdepth` as device values set before the last reload; the per-job records. | Yes |
+| **2a. The shell and the shared engine on r187's features** (a shell release and every build) | `K.range`, `K.pix`, `dataReady`, `K.linked` (PRIME, warm, `compileLate`, the studio's and the people's warm) with PRIME's draw on the frame's colour variant, `forceSinglePass`, the fade flip with its warm, sRGB tags on panels, menus, sprites and cards, LABELD's include, `floatVertexTextures`, `K.copyTex`, disposal before a resize, the shader-text fixes, the light table (factor 1 on r128). 0 differences on r128. | Yes |
+| **2b, first part. The A/B stories' own code** | airports, lbi, tutorial, dive, drawlab, crowds, starter-net: their update ranges, warnings and swallowed errors from the trial's list. | Yes |
+| **3. The session on r187's own path** (a shell release and every build) | The `'layers'` gate. `HOST.xrLayer()` with every reader moved (corrected list, about 20 sites). Foveation via `setFoveation`. Sharp text beside `{ layers }`. `settle()` and `rawEnd`. The wrapped `getBinding` (depth "none"). The loading card's second render. The preview camera's stand-in binding class. A pretend projection layer in smoke and collab, so the r187 path has a headless proof before a headset sees it. **Checks:** smoke's XR blocks on both copies, occlusion's block 22 of 22 on r187, collab `--presenter` and `--same`, `live.mjs`, the output page. | Yes |
+| **Gate 2: the first A/B** | Section 2 on q3x and q3u at once: 7 stories ABBA, the two session switches on three stories, `three.link` and the others in memory. **The owner, wearing q3u on r187 (about 30 min):** Sharp text, AR with a hand in front, two story hand-overs, grip and placement, comfort. The owner chooses go, pause or stop. On stop: r128 stays, r187 comes out in one release, and the edits made on the r128 side stay as cleaner code. | The A/B itself |
+| **After gate 2** | The rest of 2b (the other stories). `ExternalTexture` in occlusion. The note snapshot's head on the headset pose. The view-scale check at L3 to L5. `robots`' region copy. The transcoder. Then **4** looks retuned by eye, **5** the studio (add-ons, exporter, UV rule, `RoomEnvironment`), **6** every story whole on r187 against its own r128 arm, **7** the flip, then r128 removed one release later. | No |
+
+Releases to gate 2: four on `dev` (1, 2a, 2b's part, 3), about one week. Bench time for gate 2: about 3 to 4 hours a headset, both at once. Our measuring jobs hold pushes back while they run; the headsets' routine runs do not.
+
+---
+
+#### 4. Tokens and time
+
+Past estimates ran two to three times over. An agent that reads and reports costs about 0.2M; a builder costs more.
+
+| Part | Said | Likely |
+|---|---|---|
+| 0. Probes only | 0.4M | 0.8M |
+| 1. Both copies, switch, compat, session switches, records | 1.8M | 3.5M |
+| 2a. Shell and engine on r187's features | 2.0M | 4M |
+| 2b, first part (the seven A/B stories) | 0.5M | 1M |
+| 3. The session on r187's own path | 2.8M | 5.5M |
+| The first A/B (2 measuring agents, 1 reader) | 0.8M | 1.6M |
+| Docs and logbook to gate 2 | 0.4M | 0.8M |
+| **To gate 2** | **about 8.7M** | **about 17M, perhaps 22M** |
+| 2b, the rest | 1.0M | 2M |
+| 4. Looks, retuned by eye | 2.5M | 5M |
+| 5. The studio | 2M | 4M |
+| 6 and 7. Every story whole, the flip | 2M | 4M |
+| The rows that follow (`ExternalTexture`, snapshot head, view scale) | 0.5M | 1M |
+| Docs and logbook after gate 2 | 1.1M | 2.2M |
+| **The whole move** | **about 18M** | **about 36M, perhaps 50M** |
+
+**Against the figures after the trial:**
+- To gate 2, those figures were 4.8M said and 9.2M likely. **To gate 2 now costs about twice as much**, because the session on r187's own path (the old stage B) now comes before the first numbers.
+- In all, those figures were 17M said and 34M likely, with stage B extra at 2 to 3M said and 5 to 7M likely. **The whole move costs about the same as then with stage B added, a little less**, because stage A is not built first and then replaced.
+
+**Time:**
+- About one week to gate 2.
+- About 10 to 11 releases on `dev` in all, over two to three weeks.
+- About an hour of the owner wearing a headset in all.
+
+---
+
+#### 5. What we lose or risk
+
+- **More work before the first number.** If r187 shows no gain or a loss, about 9M said (17M likely) is spent before we know, instead of about 5M (9M likely). All of it sits behind the switch, and the r128-side edits stay as cleaner code.
+- **The projection layer is new ground for us (headset only):**
+  - a session without `'layers'` may fail to start;
+  - three.js's edge smoothing may copy the picture every frame and cost more than the browser's;
+  - a second render in one frame (the loading card) may lose the picture under it;
+  - panel layers from our binding beside three.js's layer;
+  - see-through over passthrough;
+  - whether the deep quality steps still shrink the view.
+- **The browser's own edge smoothing is replaced** by three.js's. Sharpness is judged by pictures.
+- **The headless tests cover the projection path only through a pretend layer.** Three.js's cheaper edge smoothing is never seen headless.
+- **Occlusion.** r187's own depth must stay off. A missed seam loses every frame after the headset sleeps (`WebXRManager.js:953`).
+- **Parallel linking may not exist on the Quest.** Then the one speed candidate gives nothing, and we have the same hitches as r128.
+- **Colour.** A canvas texture left untagged comes out washed-out on r187. The desk pictures do not show it; only the panel and headset pictures do. Additive glows may look more solid over passthrough (headset only).
+- **The camera.** The order of see-through objects very near the eye is now worked out from the left eye.
+- **Two copies of everything for two to three weeks:** both paths, the compat file, more tests, fixes made twice.
+- **The look.** The lit stories change by the owner's choice, and retuning by eye costs judging time.
+- **The studio** is out of every A/B until its slice.
+- **Error 1281's cause** is still a hypothesis.
+- **Estimates** have run two to three times over before.
+- **Measuring holds pushes back** while it runs.
+
+**Sharp text upstream (the owner's question, 14 December, about 19:20):** "isnt there a fix by phfr somewhere in three.js
+that should fix the text things? he is my collegue who created the sharp text layer hacks and said he contributed it
+upstream". Looked up on GitHub that evening: the account `phfr` has no pull request and no issue in `mrdoob/three.js`; its
+32 public pull requests are to `menchelab/datadivr`, `menchelab/netviz-iactive-`, `anthbapt/multixrank-tools`,
+`zkemail/email-wallet` and its own repositories, none to a WebXR project. What three.js does have: quad and cylinder layers
+(`createQuadLayer`, `createCylinderLayer`, r187 `renderers/common/XRManager.js:907`, `:1002`, made at `:1743`, `:1755`
+through an `XRWebGLBinding`, the same hole-in-the-scene pattern as ours), added by Mugen87 (#30365, January 2025) and
+cabanier (#30730, March 2025) to the WebGPU renderer's XR manager only, and only for its WebGL 2 back end; the two attempts
+for `WebGLRenderer` (#20696, 2021; #25254, 2023, both cabanier) were closed unmerged, and #33286 (danrossi, media layers)
+is open. So the correction to the row above: panel layers are in r187's WebGPU renderer (its WebGL 2 back end), not in
+the `WebGLRenderer` we keep, and they need that renderer, which cannot run our 266 ShaderMaterials. Sharp text stays ours
+unless phfr's contribution is found under another name (the owner asked to send the link).
+
+### Write the shell again on r187, or not (the owner's question, 14 December)
+
+The owner: "i wonder if it would make sense to just spec out what we want and then redo the whole shell with no legacy
+issues etc in r187, does that make sense?" Worked out read only by `wf_78326d83-7e9` (three Sonnet readers: the shell feature
+by feature, what a rewrite must learn again, the contract with stories, rooms and tools; three Opus designers: move in place,
+rewrite from a spec, a new core beside the old; two Opus judges: risk and cost, the end state and the owner's intent; an
+Opus answer; 1.81M tokens against 2 to 3M said). The evidence: `/tmp/claude-0/s/752934113924/scratchpad/threejs/rewrite/`
+(scratch). The answer, as written for the owner (the questions go to the owner in one dialog with the layer, occlusion and
+the start from the section above):
+
+*(For the chat and the plan page. Read only: nothing changed and no bench command ran. "Counted" numbers come from `wc -l` and grep over the files. "Said" is the agents' estimate, "likely" is about twice that, "bad" about three times, because past estimates here ran two to three times over. "The shell" here means the app outside the stories: the main page, the shared-rooms code, the shell modules and the shared engine.)*
+
+#### 1. The short answer
+
+Writing down what we want first makes sense. It works best as a test that has to pass on today's shell, plus a checklist of the behaviours we learned the hard way. Redoing the *whole* shell does not make sense. About three quarters of it has nothing to do with three.js (the 3D drawing library; r128 is our version, r187 the new one), so r187 gives that part nothing. That same part holds the rooms code, which has our strongest tests. The r128 workarounds sit in about a quarter of the code, mostly the headset session, panels and uploads, and that quarter is what should be redone on r187. So I recommend this: the spec first, then the move to r187 on `dev` with all the session code gathered into one place, then a separate clean-up of the rest once r187 has settled.
+
+#### 2. What "the shell" is
+
+The map's ranges, regrouped. The rows add up to the 54,729 lines mapped (counted). "Heavy" means lines that build or draw with three.js, or that drive the headset session through it.
+
+| Part | Lines (counted) | How tied to three.js | Legacy it carries |
+|---|---|---|---|
+| Headset session and renderer plumbing (main page, occlusion's session part, the preview camera's pretend session, the bench's and notes' view code, the engine's controllers and session start) | 3,467 | All heavy. Almost every r128 workaround lives here | Three ways to start a session; r128 eye and layer workarounds (about 20 places read `baseLayer`, r128's old way of reaching the headset's picture) |
+| Panels, Sharp text, labels, canvas uploads, the loading card | 1,477 | All heavy, with raw GL (hand-written graphics calls) | Four copies of "send a canvas to a texture"; Sharp text (the sharper text drawn as a separate headset layer) has four modes; the losing arm of the `sharp.read` A/B (a kept-in switch between two ways) |
+| Engine drawing parts and kit (`e2_scene.js`, `kit.js`) | 6,277 | About 5,128 heavy, 1,125 maths only | 15 `updateRange` lines (an r128 call renamed in r187); WebGL1 branches (WebGL1 is the old graphics standard, which r187 drops); reaches into three.js internals |
+| The shell's own 3D (people, bodies, ships, flight, takes, occlusion's mask, the Stories screen in a headset, name signs) | 6,752 | About 4,000 heavy | Name-sign shader code that will not compile on r187; bodies switch themselves off on r187 without a word; 14 `updateRange` lines in shell files |
+| The rest of `shared.js`: rooms, relay client, circles, alignment, places, camera mode, talk | 12,754 | None (9,358), maths only (3,396) | One 16,592-line file; 47 version-skew guards (checks for an older file of the same release); an empty `MIGRATE`; names of deleted things |
+| The headset menu and its tabs | 1,645 | None | Lives inside the same 16,592-line file |
+| The rest of the main page: loading, packages, updates, cards, start page, developer mode, page layout | 5,016 | None (4,026), maths only (990) | `HOST.count` with no caller; a loading arm that can no longer be reached; the fallback for a missing home.js; the arrangement editor loaded on every headset (880 lines) |
+| Sound (`HOST.audio`, `sfx.js`) | 1,785 | None | Two sound engines, which your rule keeps |
+| The app's own tools (bench outside its view code, notes, perfrun, output, service worker) | 6,650 | None, a little maths | Small |
+| Engine maths, data, state, timeline, panes, and `ik.js` | 8,906 | None, or maths only | The paste model: 84 variant blocks and 91 blocks no story uses. Some maths copies r128 to the last bit |
+
+In all, 14,072 of 54,729 lines are heavy (25.7%, counted). 31,551 lines name no three.js at all (57.6%), and 9,106 use only maths classes that r187 keeps (16.6%).
+
+#### 3. The three ways side by side
+
+| | A. Move in place | B. Rewrite the whole shell from a spec | C. New core beside the old |
+|---|---|---|---|
+| What is built | r187 beside r128 on `dev`, with a per-device switch. Engine and session move onto r187's own features step by step. Legacy goes in whichever step touches its file | A new shell, written fresh on r187 behind the same `HOST` contract (the set of names stories and tests call) and at the same address. The old shell is frozen meanwhile | Today's three.js-tied code moved out into `core-128.js` behind a clean interface; `core-187.js` written fresh. Everything else stays |
+| First r187 with its features on a headset | Day 3 to 5 | Day 10 to 14 | Day 7 to 10 |
+| To the first fair A/B (said / likely / bad) | 9.5M / 19M / 28M tokens | 16M / 35M / 48M | 15M / 30M / 45M |
+| The whole job (said / likely / bad) | 20M / 40M / 60M | 50M / 110M / 150M | 26M / 52M / 75M |
+| Calendar | Flip in 3 to 4 weeks | 6 to 8 weeks, old shell frozen | Flip in 3 to 4 weeks |
+| Risk | Low. 27 of the 44 hard-won behaviours sit in code it never opens | High. It rewrites all 13 behaviours that no test pins, plus the kept-place rejoin that the bench hid for weeks | Medium. 12 behaviours rewritten, all in session code; r128 devices stay safe |
+| End state | About 1,000 to 1,500 lines of legacy go (estimate). `shared.js` and the paste model stay | Cleanest: all 12 legacy items gone, `shared.js` split into about 10 files | A clean session seam. The rest stays until later clean-ups |
+| Can it stop halfway? | Yes. At the first A/B the cleaner code stays | Badly. Stopping after the first A/B throws away about 10M likely of new-shell code | Yes, but the extraction was scaffolding |
+
+**A** is the cheapest and safest. It reaches a headset fastest, and none of the 45,375 test lines (counted) needs porting. Its weakness is that it does not give you what you asked for. The new session code goes in next to the old, inside the main page's 7,170 lines. The runtime repairs that put r128 shapes back onto r187 could outlive the flip. Most of the "no legacy" wish stays unmet.
+
+**B** matches your words most closely. But most of its money goes on code r187 does not touch: rooms, menu, sound and page chrome. That re-opens faults we first met on a headset: the kept place rejoining every 10 s, calibration vanishing in fresh AR rooms, standby. Its first A/B sets the old shell on r128 against the new shell on r187, so it cannot say whether a frame-time change comes from the shell or the library. Two of its figures were corrected:
+- Its cost calibration counted only the second review and second fix round of the event tools, so the real cost is higher.
+- The shell went from v250 on 30 November to v363 on 12 December, which is 113 shell releases in 12 days (counted). A 6 to 8 week freeze would change how you work.
+
+**C** puts the work where the workarounds are. Two of its claims failed on checking:
+- 1,438 of its 5,666 "core" lines are engine parts that are pasted into every story and read by `peek` (the tests' and bench's window into a running story). They cannot be moved unchanged.
+- Its best argument, "WebGPU later is just a third core", does not hold. `new ShaderMaterial(` (a hand-written shader) is constructed 250 times in the stories and engine, against 14 in the shell (counted). WebGPU would mean rewriting the stories' shaders, not swapping a core.
+
+#### 4. What a rewrite must not lose
+
+We have **44 behaviours that were learned the hard way** (counted from history, the headset-run pages and the detail docs):
+- **31 are pinned by a named test.** These are mostly rooms, loading, updates and settings.
+- **8 are pinned only partly**, where the test protects the code path but not the fault itself. Examples: controllers after standby, calibration in fresh AR rooms, automatic quality's thresholds, a note's voice lost without a word.
+- **5 live only in code, docs and bench runs.** Examples: Sharp text's wait for the GPU process, no address write inside a headset frame, the frame-time rules.
+
+18 of the 44 were first seen on a headset or in real use. In the last month, 24 faults were found only on a headset (counted from the docs): 11 by you, 13 by measuring on a Quest. **None was caught by a test first.** The pretend headset in the tests reproduced none of them.
+
+What that means for a spec:
+- A spec in prose alone would keep the 31 and quietly lose the 13. Those 13 are exactly where the faults came from.
+- So the spec must be four things:
+  - **A test, `contract.mjs`,** that checks the names stories and tools rely on and passes on today's shell first, which proves it describes the app as it is. Those names are the 45 `HOST` members stories use, the factory shape, the names `peek` reads, the page ids, storage keys, address switches, `FORMAT networks-78` and the version file.
+  - **A keep list** of the 44, each with its file:line and test status.
+  - **The bench budgets** as the frame-time acceptance test.
+  - **A short worn-headset list** for what the bench cannot run: standby, leaving AR through the Meta menu, rejoin, hands, and a hand in front of the scene in AR. This is about 30 to 45 minutes of you wearing q3u each time.
+
+#### 5. My recommendation
+
+Both judges came out between A and C. Merged, with their corrections, it runs in seven steps:
+
+1. **The spec as a test and a keep list** (from B): `contract.mjs` green on today's shell, the 44-row keep list, the worn list, and at most 8 multiple-choice questions to you. About 1M said, 2M likely.
+2. **Probes only first.** Slice 0, as you decided: raw headset checks on q3x and q3u, with no app change.
+3. **r187 on a headset early** (from A). The second copy of three.js and the per-device switch go in. r187 then runs on the old layer path on q3u by about day 3 to 5. That is the first look at function and look, not speed. Runtime repairs serve only engine and story code during the overlap and are deleted at the flip. Nothing r128-shaped is kept on r187.
+4. **The engine through named helpers.** `K.range`, `K.pix`, `K.copyTex`, `K.patch` and `K.linked` replace the scattered reaches into three.js. The one pass for see-through two-sided built-ins goes in here. The WebGL1 branches, four losing A/B arms and three of the four upload copies go.
+5. **One session seam** (C's seam, without C's extraction). When the session moves onto r187's own path anyway, the shell's session code goes into one file behind `HOST.xrLayer()` and one session-start helper. That is about 3,240 lines in shell files (counted). There is no `core-128.js`: today's r128 code stays where it is and goes at the flip. The engine's own XR parts stay in the engine.
+6. **The first fair A/B** on q3x and q3u at once, plus about 30 minutes on q3u for you. Then go, pause or stop. After that come the other stories, looks by eye, the studio, every story whole, the flip, and r128 removed one release later.
+7. **The "no legacy" clean-up of the other three quarters** as its own row after the flip, with contract.mjs and the rooms tests as judge. It covers the `shared.js` split, the 47 skew guards, the empty `MIGRATE`, the arrangement editor loaded only on demand, the names of deleted things, and possibly the paste model. About 4 to 6M said, 8 to 15M likely, and it is your decision when.
+
+Cost:
+- To the first A/B: about 11 to 12M said, 22 to 24M likely.
+- To r187 done and r128 gone: about 21M said, 42M likely.
+- The clean-up row on top, if you choose it.
+- These are estimates, not measured.
+
+How it fits what you already decided:
+- r187 with its `WebGLRenderer`, not WebGPU.
+- Work on `dev`, with r128 the default until a flip and r187 only on devices switched to it.
+- r187's own look, with lit stories retuned by eye.
+- The one pass for see-through two-sided built-ins (step 4).
+- Slice 0 probes only.
+- Rooms stay at `networks-78`, so an r128 headset and an r187 headset on `dev` share a room. `main` is at `networks-77` (checked), so `main`'s devices already share no room with `dev`'s, and no new split is added.
+- Nothing starts until you answer, as you asked ("discuss in full first").
+
+Two things to know plainly:
+- **The next three.js update after r187 will cost most in the stories, not the shell.** Their own sources hold about 4,300 `THREE.` uses (two counts: 4,318 and 4,342) and the 250 shaders. A shell rewrite cannot remove that.
+- **All of the following stays untested until tried on a Quest 3, whichever way you choose:** the projection layer (r187's way of handing the picture to the headset), Sharp text beside it, occlusion after a sleep, and standby.
+
+**The owner's answers** (14 December, about 19:50, multiple choice, after both studies above):
+1. Approach: **Spec as a test, move in place, clean up the rest after** (the recommended answer): `contract.mjs` and the keep
+   list of the 44 behaviours, the move on `dev` with the headset session behind one seam, the clean-up of the code outside
+   three.js a row of its own after the flip (asked again before it starts).
+2. The layer: **r187's projection layer, with Sharp text kept on top** (the recommended answer; this replaces the morning's
+   *Today's layer*, stage A). A switch also runs r187 on the old layer, so a gain or loss is put down to the layer.
+3. Occlusion: **Ours, plus one test job showing r187's own** (not the recommended one): ours on r187 with r187's depth
+   sensing off, and one probe job on q3x that shows r187's own depth sensing (its flat edges and its cost) to the owner.
+4. Start: **Wait**. Nothing is built; the plan stays here until the owner's word. Kept as defaults unless the owner says
+   otherwise: ordinary shell work goes on during the move, each change proven to change no pixel on r128; the first stop is
+   after the first fair A/B plus about 30 minutes worn on q3u.
+
+### What stays out
+
+- `WebGPURenderer`, TSL, node materials and multiview.
+- three.js's depth sensing as our occlusion.
+- Projection layers (stage B), unless the owner chooses them.
+- Colour management on, or looks tuned beyond matching r128, unless the owner chooses it.
+- ES modules or an import map in the app.
+- Rewriting shaders to GLSL 3.
+- Intermediate releases (r151, r160, r172): one plan proposed four stops on the way. That was about 35 to 50M likely, and it would have held engine work for a week or more, so it was not chosen.
+- `BatchedMesh`, `compileAsync`, `setReferenceSpace` (rows after the flip).
+- r188.
+- Quest 2 tuning.
+
+### The owner's decisions
+
+Asked now (the dialog):
+1. **How far before your next look.** Recommended: the headless trial only.
+2. **Where the work goes.** Recommended: `dev`, r128 the default, every edit pixel-identical on r128 first.
+3. **How the stories look.** Recommended: exactly as now.
+4. **The headset session.** Recommended: today's layer path (stage A).
+
+**The owner's answers** (14 December, multiple choice):
+1. The trial, with more (typed): "187 trial and also think about which of our custom things are already in there, for
+   example i think sharp text layers should already be in there, is r187 the newest?" r187 is the newest: npm's
+   `latest` is 0.187.0 of 30 October 2026, nothing newer is published. The trial and an inventory of what r187 already has
+   of ours run as `wf_7fc771ae-1af` (a trial runner and an inventory writer on Opus, a checker and a report writer on
+   Sonnet; about 1.5M said, up to 2.5M likely).
+2. **On `dev`** (the recommended answer).
+3. **r187's own look**, not the recommended one: r187's colour pipeline and lighting, the lit stories retuned by eye. So
+   the compat file's colour-management-off and lights ×π defaults go, and slice 4 becomes retuning instead of matching r128;
+   the trial shows the looks with r187's defaults.
+4. **Today's layer** (stage A, the recommended answer).
+
+Asked later, each at its own point:
+- At gate 1, whether to go on. **Answered** (14 December, about 18:00, multiple choice, after the trial and the inventory):
+  "go on to gate 2 but what does that mean for the plan, go into detail before starting"; draw counts: **Keep one pass**
+  (the recommended answer: `forceSinglePass` on see-through two-sided built-ins, drawn in one pass as on r128).
+  Then, after the detail (multiple choice): slice 0 **Probes only** (the recommended answer: no every-story r128 baseline
+  first; each A/B alternates r128 and r187 on the same release for its own baseline); on the A/B the owner typed:
+  "in the long term i am planning to use the features that r187 provides instead of our r128 hacks, so we should actually
+  compare r187 with the relevant features, get it?" So the A/B compares today's r128 with r187 using its own features
+  where it has them (its projection layer, foveation, reference space, depth texture, update ranges, warm-up and so on),
+  not r187 bent to behave like r128, and this reopens answer 4 above (today's layer, stage A). Start: "lets discuss this in
+  full before we start": nothing is built until that discussion is had. Which of our workarounds r187 replaces, what
+  adopting each takes and loses, and the A/B that answers it are being worked out read only (`wf_d5991bb7-7d9`).
+- At gate 2, whether to go on to the session and the rest.
+- At slice 5, the studio's add-ons rebuilt from r187 (lifting "never edit `tools/studio/vendor/`" this once).
+- At the flip, when r128 goes (recommended: one release after, once you have used `dev` for a day).
+
+The evidence: `/tmp/claude-0/s/752934113924/scratchpad/threejs/` (scratch, lost when the machine is reclaimed; workflow `wf_3f113a11-499`, 2.13M tokens). The estimate of 10 December it replaces is in git history (`docs/plan-2026-12-08.md` before 14 December).
+
+## Left for later
+
+One line each (`tools/docs/arch.mjs` lists these bullets on the architecture page, "What is left").
+
+- Moving the existing stories onto the standards: the cell, proteins, the body, a zoom across scales, data and sources (rows S1 to S5, *Framework only*, done in v351 to v360) begin the shared library left for later on 23 November (the shared sets out of their stories); no existing story takes them yet.
+- The framework for every other story (only airports and the starters are on it), and translations for the other stories (row T1 did the framework and airports).
+- A studio scene becoming a story.
+- Step 14 of `docs/plan-2026-12-06.md` (the owner's real take).
+- The positions feature (headsets placed in a circle; the owner's first reading of 7 December was answered by *Everyone into one story* instead).
+- Mixed Free moving (a note only; `docs/plan-2026-12-07.md`, "A note on mixed Free moving").
+- An automatic line-up check without a person (no input for it but `R.cmp`, which L1 shows).
+- The headset camera's picture in the app (9 December 2026, `docs/headset-runs-2026-12-08.md` part 58): not built. WebXR's `camera-access` is refused on Quest Browser 158, but the webcam route gives both cameras after the wearer allows it. Settled first: what it is for; the cost of uploading a video frame as a texture, measured on q3x with nobody wearing it (part 58 only decoded the video); how to place it without a pose (a calibration of our own); a switch per device, and the picture never sent to a room, a log or a note; the permission question raised once per headset; and whether the question takes a wearer out of AR.
+- The clean-up of the shell after the three.js move (row TJ: the `shared.js` split, the skew guards, the empty `MIGRATE`), a row of its own after the flip.
+
+The trial's throwaway copy is a worktree in the session's scratchpad (`git worktree list`); it holds nothing to keep and
+goes with the machine (`git worktree prune` clears its entry).

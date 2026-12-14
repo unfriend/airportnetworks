@@ -94,7 +94,8 @@ The files an agent needs before it knows where to look; every file and folder is
 - `tools/` - the tests (`smoke.mjs`, `smoke-all.mjs` block by block, `collab.mjs`, `audio.mjs`, `live.mjs`,
   `update.mjs`, `perf.mjs`; `lib/serve.mjs` is their free-port server), `release.mjs`, the voice, notes, trackers
   and output tools.
-- `docs/` - handover pages for people, `history.md` (why rules are as they are) and `docs/agents/`.
+- `docs/` - `now.md` (where things stand, one line a step), `plan.md` (the open rows), `headset-runs.md` (the
+  measurements), the dated pages frozen since 14 December 2026, `history.md` (why rules are as they are) and `docs/agents/`.
   `docs/narration.md` is a generated print-out for people: for one story's words Grep `#<key>` in it.
 - `architecture.html` - the architecture page for people (how the shell, the stories and the studio fit together, every
   number counted from the builds), a public page beside the app (the relay's `APP_FILES`, not in `sw.js`), with its
@@ -184,7 +185,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   itself is shared, `NETVS` (view state, clamps, hints, card fields, one list of controls as data, `e1_head.js`) and `NETV`
   (the live viewer with hooks: loading, map labels, pictures, the card, pick and press, `e2_scene.js`), groups `@netview-data`
   and `@netview`, floor 337; the studio is its first user (`e6zp_dnet.js` keeps the record, Undo and files), stories next
-  (`docs/plan-2026-12-08.md`, V3). v339 (row V2): the studio's data network used with editing off: anyone moves it and changes its view,
+  (`docs/plan-2026-12-08.md`, V3; what is left: `docs/plan.md`, "Left for later"). v339 (row V2): the studio's data network used with editing off: anyone moves it and changes its view,
   a shared node card anyone moves, a card of your own per device (`HOST.menuPage`), NETV's card and gate API for stories, floor 339.
 - Drawing parts (v307, step 10): `BALLD` (many balls in one draw), `MOLC` (molecule crowds at three distances), `LABELD`
   (label batches), `molCoarse` (`tools/engine/e2_scene.js`), `MATHS` and `SLICE` (build slices, `e1_head.js`), opt-in by
@@ -352,7 +353,7 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   `docs/narration-timings.txt`.
 - After each release, and each headset run written up, that day's posts go into the developer logbook
   (`tools/logbook/README.md`, "Adding a day"; its content lives on the relay, never in the repository), and the md files
-  (`whatsnew.json`, `docs/headset-runs-*.md`, `docs/plan-*.md`, `docs/agents/`, this file) are brought up to date in the
+  (`whatsnew.json`, `docs/headset-runs.md`, `docs/plan.md`, `docs/now.md`, `docs/agents/`, this file) are brought up to date in the
   same step: the logbook never replaces them (the owner, 7 December 2026).
 - A new page in `STORY_EXTRA` needs its icon in `tools/lowpoly/shell.js`.
 - Windows: `.gitattributes` checks every text file out with LF, since the builds' `--check` compare bytes. A

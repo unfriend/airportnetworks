@@ -65,15 +65,15 @@ owner may see only the dialog); free text only where no options fit. A plan page
 **The logbook after every release** (the owner, 7 December 2026: "yes keep adding to the logbook after each release and
 also make sure future sessions try and keep up the md files at the same time"; 8 December 2026, night: "make sure to write the
 plan and each completed step into the md files and the dev logbook just in case we run out of tokens here": each step
-that finishes, not only a release, goes into the plan, the day's handover page and the logbook as it is done). After each release pushed to `dev`, and
-after each headset run written up in `docs/headset-runs-*.md`, the main conversation adds that day's posts to the
+that finishes, not only a release, goes into the plan (`docs/plan.md`), the running record (`docs/now.md`, one line a step) and the logbook as it is done). After each release pushed to `dev`, and
+after each headset run written up in `docs/headset-runs.md`, the main conversation adds that day's posts to the
 developer logbook (`tools/logbook/README.md`, "Adding a day": `node tools/logbook/pull.mjs` brings the folder down from the
 relay into the scratchpad, the posts go at the top with the release in `tags`, the pictures as one sheet about 1,200 px
 wide, `check.mjs`, then `tools/studio/push.mjs <folder> https://stories.lab.lbi-netmed.com --as logbook --replace`; the password only as
 `COLLAB_TOKEN="$NOTES_TOKEN"` with `NODE_USE_ENV_PROXY=1`). A measurement post that compares frame times gets a chart from
 `node tools/logbook/chart.mjs steps|gpu|whole <job ids> --out <scratch>/charts/<name>.png` (one command, no tokens: the
 owner, 8 December 2026; README "Charts"), its PNG copied into the folder's `img/`. In the same step the md files are brought up to date:
-`whatsnew.json`, the headset-runs page, `docs/plan-*.md`, the `docs/agents/` detail files, `AGENTS.md`'s line for a
+`whatsnew.json`, `docs/headset-runs.md`, `docs/plan.md`, `docs/now.md`, the `docs/agents/` detail files, `AGENTS.md`'s line for a
 feature and the public architecture page (`node tools/docs/arch.mjs`; it never names the logbook, which is internal only:
 the owner, 8 December 2026, "logbook is internal only, so leave as is, add architecture to the regular page"). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
 posts are not in yet is said in the reply to the owner.
@@ -105,14 +105,12 @@ posts are not in yet is said in the reply to the owner.
 - A brief says: never end your turn while a command of yours still runs in the background; checks run in the
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
-  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-08-late.md` (23:45 on 8 December 2026, kept current since: `dev` at v361 at 03:40 on 10 December, every plan row up to S5 merged and the
-  headset overview (HO) released, AD set aside by the owner, HB waiting for the owner's look; the session's last entry, *13:15 (12 December)*, says what to pick up; what is in flight and how to pick it up; kept current step by step); the running order from the
-  evening of 8 December 2026 is `docs/plan-2026-12-08.md` (the line-up check from the laptop, the studio's network
-  viewer, the framework for future stories; written when `dev` was at v332; `dev` is at v352 at 09:20 on 9 December, `main` at v331 until 11 December 2026, when the owner said "put the current dev on main": `main` is at v362 since 11:47 UTC that day, a fast-forward, for the event);
-  `docs/handover-2026-12-08.md` (the night before's state: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the
-  newest release, `dev` at networks-v326, what the owner still tries by hand, open findings), `docs/handover-2026-12-07.md`
-  (plan steps 1 to 19 done except step 14, v320), `docs/handover-2026-12-06.md` (the Stories screen in rooms, rooms on the bench) and
-  `docs/handover-2026-12-03.md`.
+  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped, what is in flight and what waits for the owner: `docs/now.md`
+  (rewritten in place; one line a step, kept 24 hours, then moved by `node tools/docs/now.mjs` to
+  `docs/history/steps-<YYYY-MM>.md`); the plan: `docs/plan.md` (the open rows, "Left for later"); the measurements:
+  `docs/headset-runs.md` (from part 74). The dated handover, plan and headset-runs pages of 3 to 14 December 2026 are
+  frozen where they are (the last were `docs/handover-2026-12-08-late.md` and `docs/plan-2026-12-08.md`;
+  `docs/agents/layout.md` says what each holds).
 - `tools/studio/test/make.mjs` and an example's `make.mjs` rewrite the other scenes' `files.json` and `index.json`
   with new file times only: commit them with the change (the scan's `--check` calls them current), do not leave them.
 - `--block <id>` belongs to `tools/smoke.mjs <url>`; `tools/smoke-all.mjs` takes `--blocks <id,id>` (given `--block`
