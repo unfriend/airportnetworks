@@ -1210,7 +1210,8 @@ void main() {
 // Fades are dithered (screen-door): a ball's pixels drop out by a fixed pattern as its slot fades, so every ball stays
 // opaque and writes its depth (no sorting). A point is never bigger than the card allows (ALIASED_POINT_SIZE_RANGE,
 // read once): past that the ball is drawn at the limit, smaller than it should be (only with the eye a few millimetres
-// from a ball at the story's scale; nothing fades or hides as a head comes near).
+// from a ball at the story's scale). Nothing fades near a head; a point is clipped by its middle, so a ball whose middle
+// passes behind the eye is gone whole (core.md, "The proteins as balls").
 // PBALLS.ok(): whether this card can draw them (WebGL 2, or WebGL 1 with float textures read in the vertex shader and
 // EXT_frag_depth); PBALLS.make(set, slots): slots [{ off: Float32Array (x, y, z, r per ball, angstroms), tone: null or a
 // Float32Array (a brightness a ball) }] -> { points, put(k, x, y, z, s, r, g, b, a), end(), n, balls }
@@ -1431,8 +1432,7 @@ vec3 place(vec3 a, vec3 b, float st, out float e, out float g) {
 float ease(float st) { float e = clamp((uF - st) * uInvD, 0.0, 1.0); return e * e * (3.0 - 2.0 * e); }
 // what the view does to a point (mv: in view space): x the depth cue (brighter in front of the map's centre, darker
 // behind); y the veil (points between the eye and the centre fade, within a cone round the line of sight to it a little
-// wider than the core: each view's own eye, so it follows a headset's head too). Nothing fades near the eye: a head may
-// go into and through the map (until 14 December 2026 a z fade took points within 0.06 to 0.17 of the eye out)
+// wider than the core: each view's own eye, so it follows a headset's head too). Nothing fades near the eye (net.md)
 vec2 viewFx(vec4 mv) {
   float sc = length(modelViewMatrix[0].xyz);
   vec3 o = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -2251,9 +2251,7 @@ SETS.core = function (K) {
   // each slot drawn now: its place, its radius (scene units) and how far in (for picking and pos)
   const SP = new Float32Array(3 * Math.max(1, NSL)), SR = new Float32Array(Math.max(1, NSL)), SA = new Float32Array(Math.max(1, NSL));
   let posFrom = null;   // the net's places (api().posFrom)
-  // (nothing here fades, hides or shrinks as the eye or a head comes near: a head may go into and through the proteins;
-  // until 14 December 2026 eyeFade took a protein, tube or glow out within 0.35 m of a headset's eyes, the owner's note
-  // of 11 December: "the small networks vanish when I move in with my head ... That shouldn't happen")
+  // (nothing here fades, hides or shrinks as a head comes near: a head may go into and through the proteins; why: core.md)
   const _o = [0, 0, 0], _c = [0, 0, 0], _c2 = [0, 0, 0], c5 = [0, 0, 0], _w = [1, 1, 1], _b = [0, 0, 0];
   const cur = { s: 1, k0: 1, k1: 1, f: 0, sc: SMAX, cutW: 0, cut: 0, mid: [0, 0, 0], midN: [0, 0, 0], midNW: 0, tag: [0, 0, 0], p35: [0, 0, 0], p35A: 0, tail: [0, 0, 0], tau: [0, 0, 0], tauR: 0.05 };
   const NOSHAPE = [0.62, 0.62, 0.62];   // (p35's rest: no shape known, so half grey)
@@ -2588,7 +2586,7 @@ function updateSets(S, t, dt, story) {
     GL.world.updateMatrixWorld(true);
     const head = XR.on && GL.renderer.xr.isPresenting ? XR.head : GL.camera.position;
     net.group.worldToLocal(_eye.copy(head)); na.eye(_eye.x, _eye.y, _eye.z);
-    // (the core takes no eye: nothing of it fades as a head comes near, since 14 December 2026)
+    // (the core takes no eye: nothing of it fades near a head)
   }
   for (const k of SET_ORDER) {
     const s = GL.sets[k], a = S[k + '_a'] || 0;

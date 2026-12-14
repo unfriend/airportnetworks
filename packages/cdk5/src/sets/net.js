@@ -118,8 +118,7 @@ vec3 place(vec3 a, vec3 b, float st, out float e, out float g) {
 float ease(float st) { float e = clamp((uF - st) * uInvD, 0.0, 1.0); return e * e * (3.0 - 2.0 * e); }
 // what the view does to a point (mv: in view space): x the depth cue (brighter in front of the map's centre, darker
 // behind); y the veil (points between the eye and the centre fade, within a cone round the line of sight to it a little
-// wider than the core: each view's own eye, so it follows a headset's head too). Nothing fades near the eye: a head may
-// go into and through the map (until 14 December 2026 a z fade took points within 0.06 to 0.17 of the eye out)
+// wider than the core: each view's own eye, so it follows a headset's head too). Nothing fades near the eye (net.md)
 vec2 viewFx(vec4 mv) {
   float sc = length(modelViewMatrix[0].xyz);
   vec3 o = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;

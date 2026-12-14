@@ -34,7 +34,7 @@ function updateSets(S, t, dt, story) {
     GL.world.updateMatrixWorld(true);
     const head = XR.on && GL.renderer.xr.isPresenting ? XR.head : GL.camera.position;
     net.group.worldToLocal(_eye.copy(head)); na.eye(_eye.x, _eye.y, _eye.z);
-    // (the core takes no eye: nothing of it fades as a head comes near, since 14 December 2026)
+    // (the core takes no eye: nothing of it fades near a head)
   }
   for (const k of SET_ORDER) {
     const s = GL.sets[k], a = S[k + '_a'] || 0;

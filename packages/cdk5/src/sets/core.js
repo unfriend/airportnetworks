@@ -173,9 +173,7 @@ SETS.core = function (K) {
   // each slot drawn now: its place, its radius (scene units) and how far in (for picking and pos)
   const SP = new Float32Array(3 * Math.max(1, NSL)), SR = new Float32Array(Math.max(1, NSL)), SA = new Float32Array(Math.max(1, NSL));
   let posFrom = null;   // the net's places (api().posFrom)
-  // (nothing here fades, hides or shrinks as the eye or a head comes near: a head may go into and through the proteins;
-  // until 14 December 2026 eyeFade took a protein, tube or glow out within 0.35 m of a headset's eyes, the owner's note
-  // of 11 December: "the small networks vanish when I move in with my head ... That shouldn't happen")
+  // (nothing here fades, hides or shrinks as a head comes near: a head may go into and through the proteins; why: core.md)
   const _o = [0, 0, 0], _c = [0, 0, 0], _c2 = [0, 0, 0], c5 = [0, 0, 0], _w = [1, 1, 1], _b = [0, 0, 0];
   const cur = { s: 1, k0: 1, k1: 1, f: 0, sc: SMAX, cutW: 0, cut: 0, mid: [0, 0, 0], midN: [0, 0, 0], midNW: 0, tag: [0, 0, 0], p35: [0, 0, 0], p35A: 0, tail: [0, 0, 0], tau: [0, 0, 0], tauR: 0.05 };
   const NOSHAPE = [0.62, 0.62, 0.62];   // (p35's rest: no shape known, so half grey)
