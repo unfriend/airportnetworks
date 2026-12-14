@@ -14,15 +14,15 @@ line says where.
 
 ## What stands
 
-Written at 19:35 UTC on 14 December 2026, from the end of `docs/handover-2026-12-08-late.md` (its last entry, 22:50 by
-its clock, is 19:25 UTC), the plan's rows and the merge of `dev` into the docs split.
+Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev` (before it: the end of
+`docs/handover-2026-12-08-late.md`, whose last entry, 22:50 by its clock, is 19:25 UTC).
 
 - **`dev`** is **networks-v363** (shell 363, `FORMAT` `networks-78`; presenter mode and stories switched off at the
   circles, plan rows PR and AC, since 12:10 UTC on 12 December). Since then only packages, tools and docs: the brain kinase
   story's near-eye fix and nothing vanishing near the eye in eight more stories (packages only), the three.js plan, the
-  guard hook's wording and the WebGPU test page (`bench/exp/multiview/`, tools only). Pushed up to `ac509513` (18:33 UTC:
-  the WebGPU page, the evening's plan notes and headset runs part 74); the late handover's 22:50 entry (`0031eca9`) waits
-  on the local `dev`, since pushes are held while the WebGPU page is measured.
+  guard hook's wording and the WebGPU test page (`bench/exp/multiview/`, tools only), and at about 20:15 UTC the docs
+  and rules split (plan row RP: this page, `docs/plan.md`, `docs/headset-runs.md`, `docs/agents/bench.md` and
+  `releases.md`, `tools/docs/rules.mjs` and `now.mjs`; docs and tools only).
 - **`main`** is **networks-v362** since 11:47 UTC on 11 December (the owner: "i meant put the current dev on main"), the
   release the event ran on. It stays there until the owner says (14 December: "Leave main at v362 for now").
 - **The event** (14 December, the main site, room FJV) is over. Two of about 22 event headsets sent a run log (headset runs
@@ -30,34 +30,30 @@ its clock, is 19:25 UTC), the plan's rows and the merge of `dev` into the docs s
   will run a session soon where we actually can do logs".
 - **The headsets**: all four are the bench's since 14 December (the owner: "you can use all 4 headsets for benchs from
   now, will let you know when i need one"): **q3x** and **q3u** (Quest 3, q3u's page `qt3r5nuh`), **q2s** and **q2c**
-  (Quest 2, not officially supported: noted, never fixed). Every job names its headset (`--hs`). Since 19:25 UTC q3x and
-  q3u measure the WebGPU test page; the ovary fix's A/B follows on both.
+  (Quest 2, not officially supported: noted, never fixed). Every job names its headset (`--hs`). q3x and q3u measured the WebGPU test page from 19:25 to
+  19:47 UTC and went back to the app's bench page; the ovary fix's A/B follows on both.
 - **The three.js move** (plan row TJ) is no longer paused: that evening the owner chose **two stages** (onto r187 keeping
   ours with today's look, then r187's features one by one; r187's own look "maybe later") and started stage 1 with the
-  spec test (*Start with the spec test now, probes after the measurements*). Nothing of the move is merged.
+  spec test (*Start with the spec test now, probes after the measurements*). Nothing of the move is merged. The WebGPU
+  test page's measurement (headset runs part 75) backs the choice of r187's `WebGLRenderer`: real WebGPU runs in AR on
+  both Quest 3s but loses 4 to 5 % of the frames at 200 cubes.
 - **The guard hook** (`.claude/hooks/guard.mjs`, plan row RP step 1) is in **log** mode (`.claude/hooks/guard-mode`). Its
-  log, read at 18:33 UTC: one session, 431 commands, none flagged, workflow agents seen, no Agent-tool agent yet; the
-  reader recommends staying in log mode. Enforce waits for the owner's word.
+  log, read at 18:33 UTC: one session, 431 commands, none flagged, workflow agents seen, no Agent-tool agent yet. The
+  owner, 14 December (multiple choice): *Keep logging*; ask again once an Agent-tool agent has been seen in the log.
 - **The logbook** has the day's four posts of 14 December (near-eye eight, WebGPU, the r187 trial, the three.js choices);
   the late handover names no post yet for the evening's steps since 18:04 UTC.
 
 **In flight**
 
-- The rules files split (plan row RP): steps 2 to 6 done, two reviews and the fix round done, `dev` merged into the branch
-  and its evening carried over here, into `docs/plan.md` and `docs/headset-runs.md`; merge into `dev` next. Branch
-  `docs-split`, worktree `.claude/worktrees/docs-split`.
 - three.js stage 1, the spec test (plan row TJ): `wf_5d9dda05-40b`, worktree `.claude/worktrees/spec-test` (branch
   `spec-test` from `dev` at `fc98d13b`): `tools/spec/contract.mjs`, `docs/spec/keep.md`, `docs/spec/worn.md`,
   `docs/spec/README.md`; stopped for the token window at 18:33 UTC and resumed at 19:25 UTC. The probes on q3x and q3u
   follow the WebGPU page's measurement.
-- The WebGPU test page (`bench/exp/multiview/` with `r=webgpu` and GPU timestamps, merged into `dev` as `f76df01f` and
-  pushed): measured on q3x and q3u at once (`wf_32b897be-c83`, 17 rows each, WebGL and WebGPU alternately, from
-  `/tmp/claude-0/s/752934113924/scratchpad/wgpu/plan.md`); pushes held while it runs; then a headset-runs part (the next
-  is 75, in `docs/headset-runs.md`) and the answer to the owner. The page stays until the owner says.
-- The aging ovary's cold-open fix (plan row M5; traced in headset runs part 74): `wf_f2c1da06-3ea`, worktree
-  `.claude/worktrees/ovary-typed`, `look.js`'s builder on typed growable arrays with the same bits proven headless; its
-  headset A/B (three true cold opens each way on q3x and q3u, `open tutorial` before `reload`) after the WebGPU
-  measurement.
+- The aging ovary's cold-open fix (plan row M5; traced in headset runs part 74): built, reviewed and fixed
+  (`wf_f2c1da06-3ea`, 0.44M; branch `ovary-typed`, commit `d570727f`, worktree `.claude/worktrees/ovary-typed`):
+  `look.js`'s builder on fixed typed blocks of 4,096 vertices, every attribute the same to the bit (53 meshes), headless
+  the section's allocation 336 to 130 MB and its slices over 2.5 ms 29 to 14; its headset A/B next (three true cold opens
+  before and after on q3x and q3u, `open tutorial` before `reload`), then merged and pushed (package only).
 
 **Waiting for the owner**
 
@@ -65,15 +61,13 @@ its clock, is 19:25 UTC), the plan's rows and the merge of `dev` into the docs s
   r187 as it is, then the flip) is the owner's word, as the plan's section says.
 - The Draw lab's hidden balls (plan row HB): the owner's look and verdict in the scene (cuts a, b1, a+b1, b2, c);
   whether the seven new Experiments cards go into *Take all stories*, the performance run and `bench.mjs whole all`.
-- The guard hook's enforce mode (`enforce` refuses every `bench.mjs cancel`, the short run's parts too: the owner
-  decides whether to narrow that rule; the log's reader recommends staying in log mode); whether about 45 KB for
-  `CLAUDE.md` and `AGENTS.md` together is fine, against the about 30 KB first said (`node tools/docs/rules.mjs` warns over
-  35 KB until the owner says; `--size-kb` moves the line); row RP's checks 4 to 8 and `proofs.mjs` (later).
+- Row RP's checks 4 to 8 and `proofs.mjs` (later). The guard hook's enforce mode is asked again once an Agent-tool
+  agent has been seen in its log.
 - `main` (stays at v362).
 
-**Left to clean up** (nothing is deleted without the owner's word): the worktree `.claude/worktrees/wgpu` (its branch
-`webgpu-test` is merged into `dev`, so a `git worktree remove` of it, clean, may go through); the worktrees `spec-test`,
-`ovary-typed` and `docs-split` once their branches are merged; the r187 trial's throwaway copy in the scratchpad
+**Left to clean up** (nothing is deleted without the owner's word): the worktrees `.claude/worktrees/wgpu` and
+`docs-split` (their branches `webgpu-test` and `docs-split` are merged into `dev`, so a `git worktree remove` of each,
+clean, may go through); the worktrees `spec-test` and `ovary-typed` once their branches are merged; the r187 trial's throwaway copy in the scratchpad
 (`git worktree prune` clears its entry when the machine goes).
 
 ## Steps
@@ -82,6 +76,16 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-14 20:15 UTC** The docs and rules split merged into `dev` (plan row RP), with the owner's answers (multiple
+  choice): *45 KB is fine, merge it* (`tools/docs/rules.mjs` warns from 46 KB) and the guard hook *Keep logging*. From
+  now on the state goes here, the plan into `docs/plan.md`, the headset runs into `docs/headset-runs.md`.
+- **2026-12-14 20:10 UTC** The aging ovary's fix built, reviewed and fixed (plan row M5, `wf_f2c1da06-3ea`, 0.44M; branch
+  `ovary-typed`, `d570727f`): fixed typed blocks instead of the briefed doubling arrays (whose copies made a 17 MB slice
+  of their own), every attribute the same to the bit; its headset A/B next.
+- **2026-12-14 20:05 UTC** The WebGPU test page measured on q3x and q3u at once (`wf_32b897be-c83`, 0.46M; headset runs
+  part 75, `bench/exp/multiview/README.md`, "What the Quest 3 said (14 December 2026)"): real WebGPU runs in AR on both
+  Quest 3s but draws a frame dearer than r187's `WebGLRenderer` (at 200 cubes 4 to 5 % fewer frames, 25 to 70 missed in
+  20 s against 1 to 5, GPU busy 10 to 14 points higher); the choice of the `WebGLRenderer` stands (`docs/plan.md`, TJ).
 - **2026-12-14 19:31 UTC** The rules split's review fixes and `dev`'s evening carried over (plan row RP): every
   finding of the two reviews fixed or answered, `dev` merged into `docs-split` (no conflict), this page's top rewritten,
   the evening's steps below, rows TJ and M5 and the TJ section in `docs/plan.md`, headset runs part 74 moved word for word

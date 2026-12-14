@@ -46,7 +46,7 @@ const keep = {};
 const swap = (f, a, b) => { keep[f] = keep[f] ?? R(f); W(f, R(f).replace(a, b)); };
 const undo = f => { W(f, keep[f]); delete keep[f]; };
 const cases = [
-  ['size', () => swap('AGENTS.md', '# AGENTS.md', '# AGENTS.md\n\n' + 'x'.repeat(36 * 1024)), () => undo('AGENTS.md'), /warn size: .*over 35 KB/],
+  ['size', () => swap('AGENTS.md', '# AGENTS.md', '# AGENTS.md\n\n' + 'x'.repeat(47 * 1024)), () => undo('AGENTS.md'), /warn size: .*over 46 KB/],
   ['toc', () => swap('docs/agents/testing.md', 'More.', 'More.\n\n## Three\n'), () => undo('docs/agents/testing.md'), /warn toc: .*testing\.md/],
   ['toc default list', () => W('docs/agents/extra.md', '# Extra\n\n## A\n'), () => fs.renameSync(path.join(dir, 'docs/agents/extra.md'), path.join(dir, 'extra.md.off')), /warn toc: docs\/agents\/extra\.md has headings/],
   ['detail', () => W('docs/agents/extra.md', '# Extra\n'), () => fs.renameSync(path.join(dir, 'docs/agents/extra.md'), path.join(dir, 'extra2.md.off')), /warn detail: docs\/agents\/extra\.md/],

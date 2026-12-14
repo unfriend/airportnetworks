@@ -1,8 +1,9 @@
 // The rules a script can check (plan row RP, step 6): each break prints one warning; nothing is changed or refused.
 // usage (from anywhere): node tools/docs/rules.mjs [--strict] [--list] [--only a,b] [--now <ISO time>] [--root <dir>]
 // It checks, from the rules the docs already state that nothing else checked:
-//   size       CLAUDE.md and AGENTS.md together over 35 KB (row RP: "both files rules only, about 30 KB"; the owner has
-//              still to say whether the 45 KB of step 5 stands, docs/now.md); --size-kb <n> moves the line
+//   size       CLAUDE.md and AGENTS.md together over 46 KB (row RP said "both files rules only, about 30 KB"; the
+//              owner, 14 December 2026, asked whether the split's 45 KB stands: "45 KB is fine, merge it");
+//              --size-kb <n> moves the line
 //   toc        a docs/agents file's table of contents not current (calls tools/docs/toc.mjs --check on every file there),
 //              and a docs/agents file with headings that toc.mjs's default list leaves out (its table would go stale)
 //   detail     a docs/agents file not named in AGENTS.md's "Detail files" table
@@ -37,7 +38,7 @@ const A = process.argv.slice(2);
 const val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : undefined; };
 const ROOT = path.resolve(val('--root') || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
 const STRICT = A.includes('--strict');
-const SIZE_KB = val('--size-kb') ? Number(val('--size-kb')) : 35;
+const SIZE_KB = val('--size-kb') ? Number(val('--size-kb')) : 46;
 const CHECKS = ['size', 'toc', 'detail', 'dated', 'now', 'refs', 'never', 'quotes'];
 const ONLY = val('--only') ? val('--only').split(',') : CHECKS;
 if (A.includes('--list')) { console.log(CHECKS.join('\n')); process.exit(0); }

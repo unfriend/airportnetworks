@@ -203,6 +203,35 @@ First look at `webgpu.active`, `backend`, `session.layer` and `samples` in the r
 WebGPU measurement, whatever it says. Quest 3 numbers on q3x and on q3u each against their own baseline; a Quest 2 row is
 noted only.
 
+## What the Quest 3 said (14 December 2026)
+
+Quest Browser 158, immersive AR at 120 Hz, the same pixels an eye in every variant, antialias on, 20 s a row (about 2,400 frames), q3x (`mvtest01`, jobs `20261214-192528-bfyq` to `20261214-194638-r3hk`) and q3u (`mvtest02`, jobs `20261214-192528-n5vo` to `20261214-194656-d8cr`). Each cell is q3x / q3u. Script is the whole XR frame callback. The `r=gl` figures at 200 cubes are three runs (rows 3, 15 and 17); their spread is the noise floor: script 0.19 / 0.22 ms, missed 1 to 5. `r=webgpu` at 200 cubes is two runs (rows 4 and 16). Foveation: 0.5 on `r=gl`, 0 on `r=gpu` and r128, not set on `r=webgpu` (see "A fault of the page", headset runs part 75).
+
+| Variant | script ms, 0 cubes | script ms, 200 cubes | missed in 20 s at 200 | frames in 20 s at 200 | VrApi GPU busy at 200 | VrApi CPU busy at 200 |
+|---|---:|---:|---:|---:|---:|---:|
+| r128 `WebGLRenderer` | 0.81 / 0.79 | 3.53 / 3.93 | 4 / 10 | 2398 / 2395 | 69 / 59 % | 41 / 39 % |
+| r187 `WebGLRenderer` | 0.87 / 0.86 | 2.56 to 2.75 / 2.51 to 2.73 | 1 to 5 / 1 to 5 | 2395 to 2409 / 2406 to 2410 | 58 to 67 / 57 % | 32 to 35 / 34 to 36 % |
+| r187 `WebGPURenderer` on WebGL 2 | 1.27 / 1.34 | 3.20 / 3.49 | 45 / 66 | 2346 / 2291 | 73 / 61 % | 39 / 36 % |
+| the same with multiview | 1.20 / 1.32 | 2.72 / 2.94 | 3 / 3 | 2398 / 2397 | 69 / 61 % | 36 / 35 % |
+| r187 `WebGPURenderer` on WebGPU | 1.93 / 1.53 | 3.10, 2.88 / 3.03, 3.13 | 71, 70 / 50, 27 | 2312, 2313 / 2290, 2287 | 77 / 71 % | 41 to 42 / 39 to 40 % |
+
+On WebGPU:
+- With antialias off (rows 5 and 6): missed 63 / 64 against `r=gl`'s 3 / 3; GPU busy 74 / 65 % against 56 / 48 %.
+- GPU time of three.js's own passes (timestamp queries, `ts=1`): 1.86 / 1.52 ms at 0 cubes and 2.25 / 2.34 ms at 200 (p95 4.46 / 2.69 and 4.59 / 4.33).
+- Points draw 1 px; sprites, lines and panels draw.
+
+Traces at 200 cubes (10 s, traced times read higher), a frame:
+
+| | r187 `WebGLRenderer` | r187 `WebGPURenderer` on WebGPU |
+|---|---:|---:|
+| frames in 10 s | 1203 / 1197 | 1100 / 1101 |
+| script | 2.85 / 2.79 ms | 3.39 / 3.29 ms |
+| main thread busy in all | 6.19 / 6.15 ms | 4.24 / 4.15 ms |
+| main thread blocked in 10 s | 2993 / 3014 ms (mostly the GPU fence) | 186 / 180 ms |
+| GPU process's main thread | 2.13 / 2.15 ms | 3.57 / 3.65 ms |
+
+Read: real WebGPU runs in the headset session (`XRGPUBinding`, Adreno 7xx, no errors), but on both Quest 3s it is no cheaper than r187's ordinary renderer. The page's main thread no longer waits for the GPU fence, but the GPU process spends about 1.5 ms more a frame, the GPU is 10 to 14 points busier, and 4 to 5 % of the frames are lost at 200 cubes. The 1 December rows of `WebGPURenderer` on WebGL 2 repeat within about 0.3 ms; they ran at foveation 0, today as then.
+
 ## What the Quest 3 said (1 December 2026)
 
 Quest Browser 157 (Chrome 157), immersive AR at 120 Hz, 3360 x 1760, antialias on, 20 s a row (about 2400 frames), jobs

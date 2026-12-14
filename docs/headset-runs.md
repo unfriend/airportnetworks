@@ -9,14 +9,239 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 75**.
+**the next part is 76**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
+
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 75. three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer in a headset session (q3x and q3u, the three.js move, plan row TJ)
+
+**Why.** The owner asked on 14 December: "ok, about the three js move, why not use the new webgpu renderer?" Part 73 showed that the Quest Browser 158 offers `XRGPUBinding`. The owner then chose a WebGPU test page beside the 1 December trial, measured on q3x and q3u. The page is `bench/exp/multiview/` on `dev` (README, "Real WebGPU (14 December 2026)"). The plan has 17 rows, with WebGL and WebGPU taken in turns (scratch `/tmp/claude-0/s/752934113924/scratchpad/wgpu/plan.md`).
+
+**What ran.**
+- Two Sonnet agents, one a headset, at the same time on 14 December 2026, 19:25 to 19:47 UTC.
+- **q3x** (page `mvtest01`, the verdict) and **q3u** (page `mvtest02`). Each is compared only with itself.
+- Both Quest 3s: Quest Browser 158, immersive AR, 120 Hz, not worn.
+- The scene: 17 objects, 118,036 triangles for both eyes, plus `n` extra cubes (122,836 at n=200). Draws were 34 at n=0 and 434 at n=200; with multiview 17 and 217.
+- Each row:
+  - `measure sec=20` on the test page, about 2,400 frames, with no GL-counting window inside (`glCountedFrames` 0 in all 34 rows);
+  - then `vrapi sec=25` from the adb helper;
+  - a device screenshot after rows 1 to 10 (q3u: rows 1 to 6, 8, 10, 15, 16);
+  - `trace sec=10` at n=200 for r=gl and r=webgpu, apart from the measured rows.
+- Battery and heat stayed steady: q3x 79 % and 42 to 43 C, q3u 72 % and 41 to 42 C, both on AC power but not charging.
+- Nothing was refused: no `r=webgpu` row refused, no page held, no `NotAllowedError`, no AR fallback to VR needed.
+- Both Quests were sent back to the app's bench page (q3x `20261214-194645-vfdk`, q3u `20261214-194700-cc6z`, both done). Status then showed `zxtw6v8v` and `qt3r5nuh` idle in AR on networks-v363.
+- For those 22 minutes neither Quest ran its automatic plans.
+- Nothing was cancelled or pushed, and no repository file was changed.
+- Every job id below starts `20261214-`.
+
+**WebGPU was real.** Every one of the six `r=webgpu` rows on both headsets read the same:
+- `active` true, `backend` WebGPU, `sessionFeature` true, `bindingUsed` true;
+- `errors` 0, `firstError` and `lost` empty, `drawn` true, `refused` empty, `compatibilityMode` false;
+- adapter qualcomm adreno-7xx, `preferredFormat` rgba8unorm;
+- the XR texture rgba8unorm, 1680 x 1760, 2 array layers, one layer an eye.
+
+The layers side by side:
+
+| variant | layer | size | foveation (`fov`) | depth | MSAA (`target.samples`) |
+| --- | --- | --- | --- | --- | --- |
+| r187 `WebGLRenderer` (`r=gl`) | XRProjectionLayer, asked RGBA8 / DEPTH_COMPONENT24, scale 1 | 3360 x 1760, one layer | 0.5 | ignoreDepth true | 4 (0 at aa=0) |
+| r187 `WebGPURenderer` on WebGPU (`r=webgpu`) | XRProjectionLayer through XRGPUBinding, colour rgba8unorm | 1680 x 1760 x 2 | null (`fovSupported` false: not set) | three.js's own, none given to the compositor | 4 (0 at aa=0), `webgpu.samples` the same |
+| r187 `WebGPURenderer` on WebGL 2 (`r=gpu`) | XRProjectionLayer | 3360 x 1760 | 0 | ignoreDepth true | 4 |
+| the same with `mv=1` | XRProjectionLayer, texture array | 1680 x 1760 x 2, multiview on | 0 | ignoreDepth true | 4 |
+| r128 | XRWebGLLayer | 3360 x 1760 | 0 (the layer's own) | ignoreDepth true | - |
+
+- Pixels: the same count an eye in every variant.
+- MSAA rule: `webgpu.samples` equals the `r=gl` twin's `target.samples` in both pairs (4 and 4, 0 and 0), so every pair compares.
+- ts=1 rule: rows 8 and 10 give GPU ms only and are left out of the script, mean, p95 and missed comparisons.
+
+**q3x (the verdict).** Frames are those delivered in 20 s; script is the whole XR frame callback (p95 in brackets); render is the time inside `renderer.render`; CPU and GPU are VrApi's busy shares.
+
+| row | variant | measure job | frames | mean | p95 | worst | missed | script | render | VrApi job | CPU % | GPU % | fps |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| 1 | gl n0 | `-192528-bfyq` | 2405 | 8.34 | 8.81 | 10.41 | 0 | 0.87 (1.2) | 0.61 | `-192557-682a` | 24 | 46 | 120.3 |
+| 2 | webgpu n0 | `-192709-yb08` | 2393 | 8.39 | 10.94 | 24.63 | 68 | 1.93 (4.8) | 1.11 | `-192735-km7a` | 36 | 68 | 120.1 |
+| 3 | gl n200 | `-192830-8a6q` | 2409 | 8.34 | 9.01 | 14.75 | 1 | 2.56 (3.1) | 2.32 | `-192858-iphm` | 35 | 67 | 120.4 |
+| 4 | webgpu n200 | `-193029-8i3y` | 2312 | 8.66 | 10.73 | 67.77 | 71 | 3.10 (3.9) | 2.72 | `-193055-h7ay` | 41 | 77 | 117.3 |
+| 5 | gl n200 aa=0 | `-193222-0nws` | 2399 | 8.34 | 8.99 | 14.87 | 3 | 2.62 (3.3) | 2.38 | `-193250-p3u7` | 36 | 56 | 120.3 |
+| 6 | webgpu n200 aa=0 | `-193344-yec5` | 2346 | 8.53 | 10.86 | 31.50 | 63 | 2.99 (3.9) | 2.55 | `-193412-8hok` | 41 | 74 | 118.0 |
+| 7 | r128 n0 | `-193508-piuf` | 2405 | 8.34 | 8.81 | 21.42 | 3 | 0.81 (1.1) | 0.65 | `-193535-tyjs` | 28 | 51 | 120.3 |
+| 8 | webgpu ts=1 n0 | `-193627-qzkj` | 2392 | 8.39 | 9.90 | 36.14 | 34 | (1.78) | 1.10 | `-193653-wc1h` | 39 | 69 | 120.1 |
+| 9 | r128 n200 | `-193744-rhdj` | 2398 | 8.35 | 9.03 | 17.04 | 4 | 3.53 (4.5) | 3.38 | `-193810-1xmu` | 41 | 69 | 120.2 |
+| 10 | webgpu ts=1 n200 | `-193904-93ub` | 2305 | 8.68 | 10.65 | 38.13 | 75 | (3.03) | 2.62 | `-193933-etae` | 43 | 76 | 116.7 |
+| 11 | gpu n0 | `-194028-euxh` | 2403 | 8.34 | 8.89 | 19.04 | 5 | 1.27 (1.6) | 1.08 | `-194057-nknn` | 29 | 55 | 120.2 |
+| 12 | gpu n200 | `-194126-k01t` | 2346 | 8.53 | 10.07 | 16.81 | 45 | 3.20 (4.1) | 3.01 | `-194154-gkwi` | 39 | 73 | 118.6 |
+| 13 | gpu mv=1 n0 | `-194222-qixl` | 2404 | 8.34 | 8.81 | 19.71 | 2 | 1.20 (1.5) | 1.01 | `-194251-6hnu` | 24 | 47 | 120.4 |
+| 14 | gpu mv=1 n200 | `-194319-gc14` | 2398 | 8.35 | 9.06 | 16.87 | 3 | 2.72 (3.4) | 2.51 | `-194347-k0mb` | 36 | 69 | 120.1 |
+| 15 | gl n200 | `-194415-73nj` | 2395 | 8.35 | 8.99 | 16.99 | 5 | 2.74 (3.3) | 2.49 | `-194445-tcr9` | 33 | 58 | 120.2 |
+| 16 | webgpu n200 | `-194514-865t` | 2313 | 8.66 | 11.14 | 29.18 | 70 | 2.88 (3.7) | 2.46 | `-194542-uyke` | 42 | 77 | 117.1 |
+| 17 | gl n200 | `-194610-n56v` | 2397 | 8.35 | 8.98 | 16.53 | 4 | 2.75 (3.4) | 2.51 | `-194638-r3hk` | 32 | 58 | 120.3 |
+
+CPU level was 3 in every webgpu row and 2 in every other row; GPU level was 2 throughout.
+
+**q3u.**
+
+| row | variant | measure job | frames | mean | p95 | worst | missed | script | render | VrApi job | CPU % | GPU % | fps |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| 1 | gl n0 | `-192528-n5vo` | 2405 | 8.35 | 8.81 | 31.42 | 3 | 0.86 (1.1) | 0.60 | `-192602-xgih` | 25 | 44 | 120.5 |
+| 2 | webgpu n0 | `-192708-o1ng` | 2388 | 8.39 | 8.95 | 30.57 | 14 | 1.53 (1.9) | 1.13 | `-192736-0kyz` | 33 | 61 | 119.4 |
+| 3 | gl n200 | `-192834-ybgx` | 2406 | 8.35 | 9.05 | 16.83 | 5 | 2.73 (3.3) | 2.47 | `-192858-hck9` | 36 | 57 | 120.2 |
+| 4 | webgpu n200 | `-193031-6vez` | 2290 | 8.76 | 10.22 | 35.22 | 50 | 3.03 (3.9) | 2.67 | `-193057-xsl0` | 39 | 71 | 114.2 |
+| 5 | gl n200 aa=0 | `-193229-9dlw` | 2410 | 8.34 | 8.85 | 19.57 | 3 | 2.73 (3.3) | 2.48 | `-193257-86ai` | 33 | 48 | 120.4 |
+| 6 | webgpu n200 aa=0 | `-193350-vc0j` | 2295 | 8.71 | 10.42 | 41.99 | 64 | 3.22 (4.1) | 2.84 | `-193418-f1tp` | 38 | 65 | 115.3 |
+| 7 | r128 n0 | `-193519-yv4m` | 2404 | 8.34 | 8.82 | 14.12 | 2 | 0.79 (1.1) | 0.63 | `-193543-l2me` | 25 | 44 | 120.6 |
+| 8 | webgpu ts=1 n0 | `-193611-whws` | 2396 | 8.37 | 8.95 | 19.56 | 8 | (1.56) | 1.15 | `-193637-h8cd` | 35 | 62 | 120.0 |
+| 9 | r128 n200 | `-193739-xnaw` | 2395 | 8.37 | 9.14 | 19.97 | 10 | 3.93 (4.9) | 3.79 | `-193803-64rr` | 39 | 59 | 120.0 |
+| 10 | webgpu ts=1 n200 | `-193833-op14` | 2249 | 8.92 | 10.43 | 33.26 | 18 | (3.17) | 2.76 | `-193859-j06s` | 40 | 70 | 112.6 |
+| 11 | gpu n0 | `-193954-dnac` | 2402 | 8.34 | 8.83 | 22.45 | 3 | 1.34 (1.7) | 1.13 | `-194020-7pls` | 26 | 49 | 120.4 |
+| 12 | gpu n200 | `-194050-onlo` | 2291 | 8.77 | 10.24 | 16.57 | 66 | 3.49 (4.4) | 3.30 | `-194118-87oo` | 36 | 61 | 114.3 |
+| 13 | gpu mv=1 n0 | `-194148-3oih` | 2402 | 8.34 | 8.85 | 22.56 | 2 | 1.32 (1.7) | 1.10 | `-194214-32ht` | 27 | 50 | 120.2 |
+| 14 | gpu mv=1 n200 | `-194244-xqt3` | 2397 | 8.34 | 8.94 | 16.68 | 3 | 2.94 (3.6) | 2.75 | `-194312-ebbw` | 35 | 61 | 120.2 |
+| 15 | gl n200 | `-194341-hams` | 2410 | 8.34 | 8.92 | 14.22 | 1 | 2.51 (3.0) | 2.27 | `-194409-yh0r` | 35 | 57 | 120.5 |
+| 16 | webgpu n200 | `-194504-tscw` | 2287 | 8.77 | 10.24 | 30.93 | 27 | 3.13 (4.0) | 2.77 | `-194532-xd6d` | 40 | 71 | 114.3 |
+| 17 | gl n200 | `-194628-vvbu` | 2410 | 8.34 | 8.94 | 16.0 | 1 | 2.67 (3.2) | 2.44 | `-194656-d8cr` | 34 | 57 | 120.4 |
+
+CPU level was 3 in rows 4, 10 and 16, and 2 in every other row.
+
+**The noise floor** comes from rows 3, 15 and 17, three runs of the same `r=gl n=200` row:
+
+| | q3x | q3u |
+| --- | --- | --- |
+| script | 2.56 to 2.75 ms (0.19) | 2.51 to 2.73 ms (0.22) |
+| p95 | 8.98 to 9.01 | 8.92 to 9.05 |
+| missed | 1 to 5 | 1 to 5 |
+| frames | 2395 to 2409 | 2406 to 2410 |
+| CPU busy | 32 to 35 % | 34 to 36 % |
+| GPU busy | 58 to 67 % | 57 % in all three |
+
+**Read, each headset against itself.**
+- **n=200, WebGPU against WebGL** (rows 4 and 16 against 3, 15 and 17). Both headsets are on the same side, far outside the noise floor:
+  - Frames lost: q3x 82 to 97 fewer in 20 s (about 4 %), q3u 116 to 123 fewer (about 5 %).
+  - Missed: q3x 70 and 71 against 1 to 5; q3u 50 and 27 against 1 to 5.
+  - p95: q3x 10.73 and 11.14 against 9.0; q3u 10.22 and 10.24 against 8.9 to 9.05.
+  - VrApi fps: q3x 117.1 to 117.3, q3u 114.2 to 114.3, against 120.2 to 120.5.
+  - GPU busy: q3x 77 against 58 to 67 %; q3u 71 against 57 %.
+  - CPU busy: q3x 41 to 42 against 32 to 35 %; q3u 39 to 40 against 34 to 36 %. This is despite VrApi raising the CPU level to 3 in every q3x webgpu row and in q3u's n=200 rows.
+  - Script, the exception: about 0.3 ms more (q3x 2.88 and 3.10, q3u 3.03 and 3.13), at the edge of the noise floor on q3x and just past it on q3u.
+- **n=0** (row 2 against row 1):
+  - Script: q3x 1.93 against 0.87, q3u 1.53 against 0.86.
+  - Missed: q3x 68 against 0, q3u 14 against 3.
+  - GPU busy: q3x 68 against 46 %, q3u 61 against 44 %.
+  - Before anything heavy is drawn, WebGPU already costs about 0.7 to 1 ms of script and 17 to 22 points of GPU busy.
+- **aa=0 pair** (rows 6 and 5), the same direction:
+  - Missed: q3x 63 against 3, q3u 64 against 3.
+  - Frames: q3x 2346 against 2399, q3u 2295 against 2410.
+  - GPU busy: q3x 74 against 56 %, q3u 65 against 48 %.
+  - MSAA is not the cause.
+- **r128** (rows 7 and 9):
+  - n=0 is the same as r187 GL: 0.81 and 0.79 ms against 0.87 and 0.86.
+  - At n=200, r187 GL needs 25 to 35 % less script: q3x 3.53 against 2.56 to 2.75; q3u 3.93 against 2.51 to 2.73.
+  - r128 still keeps its frames (4 and 10 missed, 2398 and 2395 frames). WebGPU at n=200 has less script than r128 but loses frames that r128 does not.
+- **GPU timestamps** (ts=1 rows; three.js's own render passes, Chrome rounds to 100 µs):
+
+  | headset | row | samples | mean | p50 | p95 | max | ts asked / got |
+  | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+  | q3x | 8, n0 | 1558 | 1.86 | 1.18 | 4.46 | 5.05 | 2061 / 2060 |
+  | q3x | 10, n200 | 1173 | 2.25 | 1.64 | 4.59 | 5.44 | 1689 / 1687 |
+  | q3u | 8, n0 | 1243 | 1.52 | 1.25 | 2.69 | 4.26 | 1709 / 1707 |
+  | q3u | 10, n200 | 1128 | 2.34 | 1.77 | 4.33 | 4.98 | 1616 / 1614 |
+
+  - `ts.err` was empty in all four rows.
+  - three.js's passes take about 2 ms of an 8.33 ms frame, so most of VrApi's 70 to 77 % GPU busy is outside them (the compositor and passthrough among it).
+  - The WebGL rows have no timestamps, so GPU ms cannot be compared across renderers; only VrApi's busy can.
+- **Traces at n=200** (10 s each, apart from the measured rows; traced times read higher). Both headsets agree to a few per cent:
+
+  | | q3x gl `-192928-803k` | q3x webgpu `-193123-tkec` | q3u gl `-192929-n1g8` | q3u webgpu `-193127-87w5` |
+  | --- | ---: | ---: | ---: | ---: |
+  | frames in 10 s | 1203 | 1100 | 1197 | 1101 |
+  | page main thread busy | 73.6 % (6.19 ms a frame) | 46.1 % (4.24) | 73.5 % (6.15) | 45.1 % (4.15) |
+  | script a frame | 2.85 ms | 3.39 ms | 2.79 ms | 3.29 ms |
+  | main thread blocked in 10 s | 2993 ms (GPU fence 2560) | 186 ms (swap-chain image 179) | 3014 ms (GPU fence 2582) | 180 ms (swap-chain image 171) |
+  | GPU process main thread busy | 2558 ms, 25.3 % (2.13 ms a frame) | 3928 ms, 38.8 % (3.57) | 2576 ms, 25.7 % (2.15) | 4021 ms, 39.7 % (3.65) |
+  | of it the command buffer (`PutChanged`) | 2127 ms | 3335 ms | 2153 ms | 3388 ms |
+  | browser's BeginFrame blocked | 616 ms | none | 621 ms | none |
+  | events / lost | 357,194 / 0 | 281,455 / 0 | 355,166 / 0 | 282,684 / 0 |
+
+  WebGPU frees the page's main thread from the wait for the GPU fence, but fewer frames come out. This is a reading, not proven:
+  - the browser's GPU process spends about 1.5 ms more CPU a frame handling WebGPU's commands (3.6 against 2.1 ms);
+  - script is about 0.5 ms more a frame;
+  - the GPU is 10 to 14 points busier.
+
+  So the frame is limited by the GPU process and the GPU instead of the page.
+- **The WebGL-backend rows (`r=gpu`) and 1 December.** 1 December ran on q3u, so q3u's rows compare with it directly. The numbers repeat within about 0.3 ms:
+
+  | variant | 1 December (Browser 157) | 14 December |
+  | --- | --- | --- |
+  | `r=gpu` n0 / n200 script | 1.28 / 3.16 ms | 1.34 / 3.49 ms |
+  | `r=gpu` missed at n200 | 74 | 66 |
+  | `mv=1` n0 / n200 script | 1.23 / 2.86 ms | 1.32 / 2.94 ms |
+  | `mv=1` missed at n200 | 3 | 3 |
+  | r128 n200 script | 3.65 ms | 3.93 ms |
+  | r187 GL n200 script | 2.51 ms | 2.51 to 2.73 ms |
+
+  - The review's doubt: 1 December's `r=gpu` rows may have run at the layer's default foveation. Today's records read `fov` 0 on every `r=gpu` and `mv=1` row of both headsets, so those rows ran without fixed foveation, almost certainly as on 1 December.
+  - This does not explain their missed frames: `mv=1` runs at the same 0 and misses 3.
+  - What it does touch is GPU busy against `r=gl` at 0.5: q3x 73 against 58 to 67 %, q3u 61 against 57 %.
+  - 1 December's reading stands: `WebGPURenderer` on WebGL 2 without multiview loses frames at n=200, and multiview halves its draws and triangles and brings it back to the GL level.
+  - At n=200 the missed frames follow `WebGPURenderer`'s own frame on both backends (`r=gpu` 45 and 66, `r=webgpu` 27 to 71), and only multiview removes them.
+
+**A fault of the page (found in the reading; the page is unchanged).**
+- The page sets foveation on `session.renderState.layers[0]` straight after `setSession` (`bench/exp/multiview/mv.js` 449-451).
+- At that moment the layer is probably not there yet: three.js hands it over with `updateRenderState`, which takes effect at the next frame.
+- That fits both records:
+  - `r=gpu` keeps the 0 that r187 leaves there (its `setFoveation` runs before its layer exists, `three.webgpu.js` 20912);
+  - `r=webgpu` reads `fovSupported` false and `fov` null.
+- The WebXR Layers draft puts `fixedFoveation` on every XRProjectionLayer. So "the WebGPU layer has no foveation" is not shown: it was never tried.
+- It cannot account for the result:
+  - foveation off costs `r=gpu` about 4 points of GPU busy on q3u (61 against 57 %), against WebGPU's 14 (71 against 57 %);
+  - the GPU process's extra 1.5 ms a frame has nothing to do with fill.
+- A fair GPU comparison would set foveation on the first XR frame.
+
+**Device screenshots** (`send devshot n=1`; contact sheets `/tmp/claude-0/s/752934113924/scratchpad/wgpu/sheet.jpg` for q3x and `sheet-q3u.png` for q3u).
+- q3x rows 1 to 10: `-192621-rqqj`, `-192740-zclh`, `-192903-z0b4`, `-193059-8rm7`, `-193255-g6bd`, `-193417-f3ff`, `-193540-134r`, `-193657-33ul`, `-193815-lqta`, `-193937-dqb5`.
+- q3u rows 1 to 6, 8, 10, 15, 16: `-192607-596r`, `-192740-oab6`, `-192903-5ocm`, `-193102-5253`, `-193302-ofsi`, `-193422-hwir`, `-193641-ol43`, `-193904-fz9y`, `-194413-zw14`, `-194536-7owc`.
+- On both renderers everything drew, with passthrough behind:
+  - both panels;
+  - the three sprite dots;
+  - the line rings;
+  - the solids;
+  - the point clouds;
+  - the 200 cubes.
+- On WebGPU the points are 1 px: a faint, thin cloud where WebGL draws fat square dots. This is r187's WebGPU limit, which our 116 uses of big points would meet.
+- r128's colours are brighter, as its colour handling gives.
+- The ts=1 panels read:
+  - q3x row 8 "GPU 1.39 ms (p95 2.49, 425 frames)", row 10 "GPU 2.12 ms (p95 3.28, 284 frames)";
+  - q3u row 8 "GPU 1.44 ms (p95 2.69, 303 frames)", row 10 "GPU 2.3 ms (p95 4.26, 283 frames)".
+
+**Verdict.**
+- Real WebGPU runs in a Quest 3's AR session today:
+  - binding used, both eyes drawn, no error and no lost device on either headset;
+  - sprites, lines, panels and solids all drawn;
+  - points only at 1 px.
+- It does not draw a headset frame cheaper than r187's ordinary `WebGLRenderer`. On both Quest 3s, at n=0 and n=200, with MSAA on and off, it delivers 4 to 5 % fewer frames at n=200, with:
+  - 25 to 70 missed in 20 s against 1 to 5;
+  - p95 about 10.2 to 11.1 against 9.0 ms;
+  - 10 to 14 more points of GPU busy and 5 to 9 more of CPU busy;
+  - about 0.3 ms more script at n=200 and 0.7 to 1 ms more at n=0.
+- The page's main thread is freer: no fence wait. The browser's GPU process and the GPU pay for it.
+- Confidence:
+  - high on the direction: two devices, every pair, the same-row twins agreeing, far beyond the noise floor;
+  - medium on why: one trace a side, and foveation not set on the WebGPU layer.
+- For the three.js move this confirms the owner's choice: r187's `WebGLRenderer`.
+
+**What is next.**
+- Nothing for the move.
+- WebGPU stays a later question, worth asking again when:
+  - three.js offers multiview in WebGPU XR (r187: "WebGPU XR does not support multiview yet");
+  - or a Quest Browser release changes the WebGPU path.
+- Then, the same 17-row plan, about 22 minutes on both Quest 3s, after one small page fix: set foveation on the first XR frame, so that `r=webgpu` and `r=gpu` run at 0.5 like `r=gl`.
+- Even a faster WebGPU would still need our 266 custom shader materials rewritten as node materials, and big points drawn some other way (part 73).
 
 ## 74. The aging ovary's cold-open stall traced on both Quest 3s (networks-v363, q3x and q3u, plan rows M5 and M2b)
 
