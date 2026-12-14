@@ -16,7 +16,7 @@ baseline), the release (`networks-vN`) and the overlay or branch if any, the job
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
-Part 77 measures the three.js move's probes (plan row TJ, slice 0) on q3x and q3u at once (late evening of 14 December, UTC): nothing r187 needs costs frame time, the classic layer and sharp-text quads work, and r187's own depth sensing cuts the whole scene.
+Part 77 measures the three.js move's probes (plan row TJ, slice 0) on q3x and q3u at once (late evening of 14 December, UTC): nothing r187 needs costs frame time, the classic layer and sharp-text quads work, and r187's own depth sensing hides the seven test posts and cuts the scene's edges in hard steps.
 
 Part 76 measures the aging ovary's cold open before and after the typed shape builder on q3x and q3u at once (20:14 to 20:33 UTC): the worst frame falls from 36 to 59 ms to 22 to 25 ms, the 6 s run is gone in 5 of 6 tries, the early frames stay.
 
@@ -41,7 +41,7 @@ reports as relayed; the raw JSON was **not** re-read (the one gap).
 inside these is noise. Both headsets agree on every question.
 
 **The one line.** Nothing r187 needs costs frame time: the mean is 8.33 to 8.39 ms (120 Hz) in every row. The costs show
-in js, render and VrApi busy. The one real risk is r187's own depth occlusion, which cut the whole scene in both shots.
+in js, render and VrApi busy. The one real risk is r187's own depth occlusion, which hid the seven test posts and cut the scene's edges in both shots.
 
 Cost per row (q3x / q3u; js and render ms, VrApi CPU and GPU busy as a fraction):
 
@@ -82,8 +82,8 @@ Cost per row (q3x / q3u; js and render ms, VrApi CPU and GPU busy as a fraction)
    r187 uses the multisampled render-to-texture extension, so no blit.
 5. **Depth.** Our own depth read (what the app does today for occlusion) costs +0.5 ms js, +0.5 ms render, +0.07 CPU. r187's
    own path is as dear in js but 0.5 ms cheaper in render, and Quest Browser raises **no** GL error for it (the headless
-   expectation was one). But the shots (both headsets, alike) show it **hiding the whole scene** in ragged hard stair-steps
-   (depth is 320x320), the seven test posts gone. Whether that is right occlusion by a real room or a fault cannot be told
+   expectation was one). But the shots (both headsets, alike) show it **hiding all seven test posts** and cutting the
+   ring's end in ragged hard stair-steps (depth is 320x320); the main scene stays drawn. Whether that is right occlusion by a real room or a fault cannot be told
    from a black-background shot. 60 s awake: no throw (about 23,000 calls on q3x); the sleep case is untested.
 6. **Slice 3 style** (row 22, quads plus our depth read): no error, scene and panels intact, the busiest row (CPU .34, GPU
    .50, 6 to 7 missed).

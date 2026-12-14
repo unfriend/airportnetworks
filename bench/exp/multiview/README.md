@@ -371,8 +371,8 @@ The `probe=` rows, q3x and q3u, networks-v363; the numbers and the reading are i
 - The classic `XRWebGLLayer` beside quads works on r187 at the cost of the projection layer; a raw `baseLayer` throws while
   `layers` is granted.
 - Sharp-text quads (behind or in front) are clean and cheap; one written at 10 Hz costs 10 to 14 missed frames per 2,400.
-- `KHR_parallel_shader_compile` is not offered. r187's own depth sensing raises no GL error but cuts the whole scene in the
-  shots: a person must judge it in a headset.
+- `KHR_parallel_shader_compile` is not offered. r187's own depth sensing raises no GL error but hides all seven
+  test posts and cuts the scene's edges in hard steps in the shots: a person must judge it in a headset.
 
 ## What the Quest 3 said (14 December 2026)
 
