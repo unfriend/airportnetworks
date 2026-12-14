@@ -1252,3 +1252,9 @@ through XRGPUBinding), `ts=1` (GPU timestamps), `id=` (two Quests at once), erro
 inside a GL-counting window; its plan `/tmp/claude-0/s/752934113924/scratchpad/wgpu/plan.md` (17 rows, WebGL and WebGPU
 alternately, an `aa=0` pair, devshots, battery). Not pushed while the ovary trace measures; measured on q3x and q3u after
 it. Running: the ovary stall trace (`wf_88afd3f5-8e3`), the docs split (`wf_61da99e2-04e`, worktree `docs-split`).
+
+**21:10 (14 December).** **The three.js order chosen** (after the owner's questions: whether r187 keeps our own parts on
+its WebGL renderer, whether it brings r187's session and avoids deprecation, and what I suggest): **two stages**, onto r187
+keeping ours with only the forced changes and today's look, the first A/B r128 against r187 as it is, the flip; then r187's
+features one at a time, each with its own A/B; then small bumps every few months. r187's own look: "maybe later". Start:
+still the owner's word. Plan row TJ and its section updated (local commit; pushed after the ovary trace).
