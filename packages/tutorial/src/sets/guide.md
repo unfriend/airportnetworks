@@ -9,7 +9,8 @@ is (0.35, -2.0), 10 degrees right of ahead; the panel hangs 33 degrees left.
   aims in its own frame, `HOST.bodies.grip`; never eased by bodies.js: `ease: 0`); ik.js does arms, legs and footsteps.
   Its look per frame: `hide`, `dark`, `power`, `flash` over the parts (`HOST.bodies.PARTS`). The body stands about 8 cm
   behind its head pose (the eyes): the script places it by its head. A live guard (per device): your head within 0.6 m
-  of its head caps its power at 0.3 and drops its flash, within 0.35 m hides it (the solver runs on).
+  of its head caps its power at 0.3 and drops its flash; nothing vanishes near the eye since 14 December 2026, the
+  owner's choice (it hid within 0.35 m until then).
 - **Seeking**: the solver keeps state (planted feet, the hips' heading, velocity); a jump (a seek, a late join, a gap
   over 0.5 s, backwards, a change of mode) re-warms it: 30 solve-only steps (`warm: true`) of 1/30 s over the second
   before. Paused, dt is 0: drawn, nothing moves, and its scan (the set's `begin(story ms)`) stands still.
