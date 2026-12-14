@@ -76,6 +76,10 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-14 23:50 UTC** The container restarted during three.js stage 1's step 1 (plan row TJ, `wf_d639c108-dc9`): the
+  builder's work survived uncommitted in the worktree `three` (the compat file, `test-compat` 81 of 81, the counts and the
+  identity proofs done; cut in the smoke check). Picked up by `wf_1530fb9c-4a7`: a builder finishes step 1 from its notes,
+  then step 2, the two reviews, the fix round and the check, as planned.
 - **2026-12-14 23:32 UTC** The three.js move's probes measured on q3x and q3u (plan row TJ, slice 0, the probes' measurement) and written up as headset runs part 77: nothing r187 needs costs frame time; the classic layer and sharp-text quads work; r187's own depth sensing hides the test posts and cuts edges in hard steps, and stays off until a person judges it; r187 looks much darker (`docs/headset-runs.md`, part 77; `docs/plan.md`, TJ). Next: stage 1's steps.
 - **2026-12-14 21:45 UTC** three.js stage 1's build plan written (plan row TJ, `wf_88310f90-cdf`, 0.80M, read only;
   an Opus planner, two Sonnet checks against the code, an Opus final): eleven steps through the flip, shell releases v364
