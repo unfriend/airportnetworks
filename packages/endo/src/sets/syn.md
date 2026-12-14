@@ -134,9 +134,10 @@ engine may call instead (-1 clears). With a place, it returns `syn_endo` 1 and `
 
 ## For the engine
 
-- Glass that comes very close to the eye fades out (within about 0.3 local units, measured in the set's own
-  units). So for "Stand in the gap" at life size the membranes round you do not blind you. The acetylcholine
-  and receptor-pore points are capped at 10 px.
+- Nothing vanishes near the eye since 14 December 2026, the owner's choice: glass close to the eye stays (until then it
+  faded out within about 0.3 local units). It is additive and faint face-on (1 to 3 % for the wide sheets), so at "Stand
+  in the gap" it adds a light veil, not a wall. The cut face still dims to 25 % close up. The acetylcholine and
+  receptor-pore points are capped at 10 px.
 - In a headset at "Stand in the gap" scale, the cleft (y 0.0 to 0.13) is the band to put at chest height. Use
   the `gap` anchor as the centre.
 - `syn_place` is in the engine's STEP set (no easing); keep it so.

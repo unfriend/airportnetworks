@@ -288,8 +288,10 @@ const CLOOK = (() => {
 //       (from the surface's first tangent: +x on a surface facing +y; every cell's details follow from its angle and
 //       radius, so give each cell a steady angle of its own), nrm the surface's normal (null: the splat faces the
 //       camera), nuc its nucleus (optional, default CELLCOL[kind][1]). H&E cells fade out as they shrink on screen
-//       (under P.lod(px0, px1): their radius in pixels, default 0.6 to 1.6; lay a stain under them for far views) and
-//       near the eye; beads never shrink under 1.5 pixels (smaller ones dim instead). P.bead(v): every cell turns into
+//       (under P.lod(px0, px1): their radius in pixels, default 0.6 to 1.6; lay a stain under them for far views);
+//       near the eye a cell never fades: within four radii of the eye it keeps the size on screen it had there (since
+//       14 December 2026, the owner's choice; only an eye right at a cell's centre sees it shrink to nothing); beads
+//       never shrink under 1.5 pixels (smaller ones dim instead). P.bead(v): every cell turns into
 //       a bead of 0.385 of its radius, in BEAD or the colour set by P.beadCol(c), as v goes 0..1. opts (optional):
 //       additive (glowing on black), depth (write depth while the set is fully in). Drawn in front of the surface
 //       (polygon offset). A still pool of thousands is best filled once (P.begin, adds, P.end) and left.
@@ -919,7 +921,12 @@ void main() {
   float dist = max(-mc.z, 1e-4), px = r * uPx * projectionMatrix[1][1] / dist;   // its radius on screen, in pixels
   // beads never shrink under 1.5 pixels: smaller ones grow and dim instead
   float g = bead > 0.5 ? max(1.0, 1.5 / max(px, 1e-3)) : 1.0;
-  vec2 q = position.xy * grow * g;
+  // near the eye a cell keeps the size on screen it had four radii away (its quad scaled down whole with the eye's
+  // distance to its centre, not the depth, so one beside or just behind the eye never shrinks to nothing): it stays and
+  // never fills the view; farther out it looks as before (until 14 December 2026 it faded out within 2 to 4 radii of
+  // the eye; the owner: nothing vanishes as a head comes close)
+  float cap = min(1.0, length(mc.xyz) / max(4.0 * r * ws * grow, 1e-6));
+  vec2 q = position.xy * grow * g * cap;
   vec4 mv; float facing = 1.0;
   if (aK.z > 0.5) {
     vec3 cw = (modelMatrix * vec4(c, 1.0)).xyz, d = cameraPosition - cw;
@@ -939,9 +946,9 @@ void main() {
     float dim = uSw.z > 0.0 ? sst(0.0, 0.05, uSw.z - aSw.y) : 0.0;
     sw = uSw.w < 1.5 ? (1.0 - 0.45 * w1 * (1.0 - w2)) * (1.0 - w2) * (1.0 - 0.8 * dim) : w2 * (1.0 - 0.8 * dim);
   }
-  // edge-on a flat cell is a sliver that flickers: it fades there; and near the eye
-  vA = aA * uA * sw * lod * mix(smoothstep(0.05, 0.25, facing), 1.0, bead) * smoothstep(2.0, 4.0, dist / max(r * ws * grow, 1e-6)) / (g * g);
-  vC = aCol; vNu = aNuc; vQ = position.xy; vK = aK.x; vS = aK.y; vPx = px * grow * g;
+  // edge-on a flat cell is a sliver that flickers: it fades there
+  vA = aA * uA * sw * lod * mix(smoothstep(0.05, 0.25, facing), 1.0, bead) / (g * g);
+  vC = aCol; vNu = aNuc; vQ = position.xy; vK = aK.x; vS = aK.y; vPx = px * grow * g * cap;
   gl_Position = projectionMatrix * mv;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;

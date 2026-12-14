@@ -1,8 +1,8 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): program and own are fingerprints of the whole program and of the story's own text, comments and spaces left out. When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package's fingerprint.",
-  "program": "1d3673516b9eb821",
-  "lines": 5848,
-  "own": "1735adf931685f06",
+  "program": "9bab5738554f4f11",
+  "lines": 5849,
+  "own": "edc2cc52fd830b32",
   "defaults": [],
   "takes": ["topo/look","ppicell/balls"],
   "parts": {
