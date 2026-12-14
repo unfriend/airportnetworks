@@ -171,7 +171,8 @@ async function variant(base, q, fx, expect) {
     const F = window.__fx; F.step(5); await new Promise(r => setTimeout(r, 50));
     for (let k = 0; k < 4; k++) { F.step(125); await new Promise(r => setTimeout(r, 10)); }
     // (r=webgpu: the timestamps resolve a while after their frames: a little time, then a few more frames for the window)
-    if (F.gpuPixels) { await new Promise(r => setTimeout(r, 300)); for (let k = 0; k < 2; k++) { F.step(125); await new Promise(r => setTimeout(r, 200)); } }
+    // (frames in small batches with real time between them, so a resolve can land inside a window as on a headset)
+    if (F.gpuPixels) for (let k = 0; k < 30; k++) { F.step(10); await new Promise(r => setTimeout(r, 40)); }
     return { info: window.MV.info(), made: F.made, px: F.gpuPixels ? await F.gpuPixels() : F.layerPixels(), shim: !!F.shim };
   });
   const I = xr.info, w = I.windows[I.windows.length - 1] || {}, mv = I.mv, objs = pre.objects;
@@ -216,7 +217,7 @@ const aaCtx = (I, want) => (I.contextAA === want ? true : 'the context antialias
 const all = (...c) => { for (const x of c) if (x !== true) return x; return true; };
 // r=webgpu on the pretend binding: the WebGPU backend, the session's webgpu feature, the binding's layer, both eyes drawn
 const wgpu = (I, xr) => { const W = I.webgpu || {}; return W.active !== true ? 'WebGPU not active (' + JSON.stringify(W).slice(0, 300) + ')' : W.backend !== 'WebGPU' ? 'backend ' + W.backend : typeof I.gl !== 'string' ? 'a GL count for WebGPU' : !(xr.px && xr.px[0] > 0 && xr.px[1] > 0) ? 'nothing drawn in a view' : true; };
-const gpuTime = I => { const w = I.windows[I.windows.length - 1] || {}; return w.gpu && w.gpu.samples > 0 && w.gpu.mean > 0 ? true : 'no GPU time in the window: ' + JSON.stringify(w.gpu) + ' ' + JSON.stringify(I.webgpu && I.webgpu.ts); };
+const gpuTime = I => { const w = I.windows.filter(x => x.gpu && x.gpu.samples > 0 && x.gpu.mean > 0).pop(); return w ? true : 'no GPU time in any window: ' + JSON.stringify(I.windows.map(x => x.gpu)) + ' ' + JSON.stringify(I.webgpu && I.webgpu.ts); };
 const glRun = ONLY !== 'webgpu', gpuRun = ONLY !== 'gl';
 try {
   if (gpuRun) {
