@@ -37,7 +37,7 @@ Part 55 is networks-v355 measured on q3x (the garbage census against v353, the f
 Part 56 is the hidden balls of the crowds counted headless (plan row HB, branch `hb-count`; software graphics, no headset; the owner asked for an interactive scene to decide in, not yet built).
 Part 57 reads four unattended runs from the evening of 9 December: the hidden-balls cuts on q3u beside q3x (plan row HB) and the zoom warm-up repeated on q3x (plan row S4; networks-v358, 19:47 to 20:00 UTC).
 Part 58 is the headset camera's picture: refused through WebXR, two cameras through the webcam route (networks-v359, q3u, 22:16 to 22:29 UTC).
-Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December). Part 69 is presenter mode (plan row PR) and stories switched off at the circles (plan row AC) on networks-v363, four headsets in one bench room (12 December 2026). Part 70 reads the run logs of 14 December 2026: the two event headsets that sent one (the main site, networks-v362, room FJV) and the bench headsets overnight.
+Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December). Part 69 is presenter mode (plan row PR) and stories switched off at the circles (plan row AC) on networks-v363, four headsets in one bench room (12 December 2026). Part 70 reads the run logs of 14 December 2026: the two event headsets that sent one (the main site, networks-v362, room FJV) and the bench headsets overnight. Part 71 is the brain kinase story's near-eye fix measured before and after on q3x and q3u (14 December).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -3080,3 +3080,70 @@ The automatic quality ladder stepped 129 times. Frames at step 0 were 58%, 0r 28
 **Bench headsets overnight (13 logs, 01:52 to 08:21, networks-v363, test site).** None shows any part of the event: no room, no story played. Eight Quest 2 logs sat on the Stories page for hours in three unbroken chains (a chain reads as one headset whose log restarts), each log ended by the two-hour limit only after 129 to 141 minutes (a throttled timer is the likely cause; unclear). One Quest 2 chain (esk1, 992w, iey9) held an AR studio session for 6 h 10 min with the page hidden the whole time (no hands tracked, no frames). A Quest 3 (0g07) did the same from 06:23 to 07:15; its log lines come every 10 to 167 s. At 08:15:42 to 08:15:47 four Quest 2s were hidden or woken together (aoqt, mdel, 776h, iey9) and again at 08:19:43 to 08:19:45, and at 08:19:59 to 08:21:30 they went hidden again: someone handled them (cause unclear). iey9 got a fresh start to the Stories cards at 08:15:46, was worn briefly (08:15:54 to 08:16:36) and its AR session ended at 08:19:45. Six logs are not ended: aoqt, mdel, 776h, iey9, 0g07, and 9o35 (a Quest 3 with no events). Only 247 s of frame rows exist (iey9, 08:15:45 to 08:19:53: 430.7 ms hitch at wake, then about 13.9 ms; 267.1 ms at 08:19:45 as AR ended). Quest 2 numbers are noted only.
 
 **Not shown:** how the event sounded (voice was off on both event headsets; sounds and voices unheard), what a wearer saw of the softer steps, anything about the other 20 or so event headsets (no log), occlusion quality, comfort. The event logs are two devices only.
+
+## 71. The brain kinase story's small networks near the head: before and after on q3x and q3u (frame time)
+
+**Change under test.** The brain kinase story (cdk5, branch cdk5-near) no longer fades its small networks (the core set) as a head comes within 0.56 to 0.35 m. Its net set no longer fades points, links and partner lines very near the eye. The owner's note was recorded in a Quest 3 at the venue (chapter 3, "Growing and connecting", story time 180.87 s). Before: dev networks-v363, cdk5 package 8ee97f13. After: the same shell with an overlay of the fix, cdk5 fingerprint 02edc67f.
+
+**How it was run.** Both headsets ran at 120 Hz in the jobs (8.33 ms budget). The 90 Hz budget (11.1 ms) was not the rate in use. Each stretch is 10 s, about 1,200 frames. The near and inside views are the bench's fixed teleport toward the scene's ball, not a head-tracked walk. "Near" ends 0.42 m from the ball's centre. "Inside" ends at 0 m, in the middle. Each headset is compared only with its own baseline.
+
+**Overlay caveat.** The after jobs' open step failed softly with "site serves cdk5 02edc67f, the job expects 8ee97f13". That is the overlay's fingerprint, so the page served the fixed story. `overlay status` still said "no headset yet", so the headset taking the overlaid files is inferred from the served fingerprint only. The whole-story jobs needed `--fp cdk5=02edc67f`. The overlay is now cleared (confirmed: "No overlay holds").
+
+### q3x (Quest 3, zxtw6v8v, 120 Hz)
+
+Before job 20261214-145215-z13x. After job 20261214-150408-2cdl. GPU busy is VrApi, per step before. For the after plan job, VrApi per-step rows were not available ("none"). The after job-wide figure is 52 % (whole-story job).
+
+| stretch | mean ms (before / after) | p95 (before / after) | late % (before / after) | GPU busy % (before / after) | draws (before / after) |
+|---|---|---|---|---|---|
+| story fixed (ch3, t 180.87) | 8.35 / 8.33 | 9.18 / 9.04 | 0.33 / 0 | 50 / n.a. | 14 / 14 |
+| story near | 8.33 / 8.33 | 8.94 / 9.00 | 0 / 0 | 49 / n.a. | 13 / 13 |
+| story inside | 8.33 / 8.36 | 8.97 / 9.03 | 0 / 0.42 | 42 / n.a. | 9 / 9 |
+| explore ntrk2 inside | 8.35 / 8.35 | 9.03 / 9.05 | 0.25 / 0.25 | 45 / n.a. | 30 / 30 |
+| explore activators near | 8.33 / 8.35 | 8.97 / 9.10 | 0 / 0.17 | 53 / n.a. | 12 / 12 |
+| explore activators inside | 8.36 / 8.36 | 8.96 / 9.04 | 0.33 / 0.25 | 44 / n.a. | 8 / 8 |
+| explore semaphorins near | 8.34 / 8.35 | 9.02 / 9.04 | 0 / 0.17 | 51 / n.a. | 12 / 12 |
+| explore semaphorins inside | 8.33 / 8.33 | 8.97 / 8.90 | 0 / 0 | 42 / n.a. | 8 / 8 |
+
+Points (the 43,203 and 16,377 counts below) are the same before and after in every stretch.
+
+### q3u (Quest 3, qt3r5nuh, 120 Hz)
+
+Before job 20261214-145215-2wfn. After job 20261214-150409-9boa. The job records give GPU busy as ranges per group of steps, not per stretch.
+
+| stretch | mean ms (before / after) | p95 (before / after) | late % (before / after) | GPU busy % (before / after) | draws (before / after) |
+|---|---|---|---|---|---|
+| story fixed | 8.33 / 8.34 | 9.31 / 9.09 | 0 / 0.17 | 50-53 / 43-55 | 14 / 14 |
+| story near | 8.33 / 8.35 | 8.90 / 9.33 | 0 / 0.25 | 49-51 / 43-55 | 13 / 13 |
+| story inside | 8.33 / 8.36 | 9.22 / 9.09 | 0 / 0.25 | 43-50 / 43-55 | 9 / 9 |
+| explore ntrk2 inside | 8.33 / 8.33 | 9.04 / 9.17 | 0 / 0 | 45-48 / 43-55 | 30 / 30 |
+| explore activators near | 8.33 / 8.34 | 9.04 / 9.10 | 0 / 0.08 | 51-54 / 43-55 | 12 / 12 |
+| explore activators inside | 8.37 / 8.38 | 9.13 / 9.04 | 0.33 / 0.67 | 44-54 / 43-55 | 8 / 8 |
+| explore semaphorins near | 8.36 / 8.35 | 9.20 / 8.98 | 0.33 / 0.25 | 46-52 / 43-55 | 12 / 12 |
+| explore semaphorins inside | 8.33 / 8.34 | 9.20 / 9.00 | 0 / 0.17 | 42-52 / 43-55 | 8 / 8 |
+
+Whole-job GPU busy was 47 % before and 49 % after.
+
+### Verdict against the budget
+
+- **Frame time.** Every stretch on both headsets sits at 8.33 to 8.41 ms, the 120 Hz floor. p95 is 8.9 to 9.3 ms and p99 below 10 ms. Late frames are 0 to 0.7 %, from single stalls (about 24 to 36 ms) that also occur before the fix. No stretch is over the budget before or after. The fix costs nothing measurable here.
+- **Whole story (after only, run with `--fp cdk5=02edc67f`).**
+  - q3x: mean 8.36 ms, 415 s measured, GPU 52 to 53 %. Chapter means are 8.35 to 8.37 ms.
+  - q3u: mean 8.38 ms, GPU 53 %. Chapter means are 8.36 to 8.41 ms.
+  - Weakest chapter on both: the third (126 s on), GPU 60 %, 0.6 missed frames/s on q3x and 1.24/s on q3u.
+  - No chapter is over budget on either headset. The whole story was not run before the fix.
+- **The head at the scene's middle.** The inside stretches cost no more than near or fixed, the semaphorin scene (about 7,181 balls) among them. The head was not in the small networks themselves (below), so the cost with the eye inside the balls is still to be read.
+
+### Pictures, and what this run could not show
+
+The pictures (the left eye where each headset lies; q3x before and after, q3u before and after, eight a job) show the near
+and inside views reaching the middle of the scene's whole ball (the map sphere, 1.35 m round), not the small networks:
+at *near* the core network stays small at the top right, drawn before and after; at *inside* the eye is among the net's
+green points with the labels HRAS, TIAM1 and RAC1, and the core's balls are out of frame both times. So this run measured
+the cost of the fix where the bench puts the head, and found none, but it did not put the head into the small network as
+in the owner's note. The point and draw counts are the same before and after because they count what is loaded, not what
+a fade hides. The headless pictures of the build (the eye placed 0.25 units from the NTRK2 pair: before nothing of the
+network drawn, after every protein and tube) show the fix itself; a bench run with the head placed in the core network at
+chapter 3 follows on the pushed release.
+
+**Not shown:** the owner's spot with a real head; comfort; how a ball looks with the eye inside it. Read by `wf_91846047-31f`
+(a plan writer, a before and an after agent per headset, an overlay agent, a comparer; 0.85M tokens).
