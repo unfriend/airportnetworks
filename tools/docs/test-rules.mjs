@@ -38,6 +38,7 @@ let r = run();
 ok(r.status === 0 && /no warnings/.test(r.stdout), 'clean tree has no warning', r.stdout + r.stderr);
 ok(run('--strict').status === 0, 'clean tree --strict exits 0');
 ok(run('--only', 'nope').status === 2, 'an unknown check is a usage error');
+ok(run('--bogus').status === 2, 'an unknown argument is a usage error');
 ok(run('--list').stdout.split('\n').filter(Boolean).length === 8, '--list names eight checks');
 
 // one break a check: [name, break it, undo it, the warning expected]
@@ -55,6 +56,7 @@ const cases = [
   ['refs', () => swap('AGENTS.md', '`tools/docs/`', '`tools/nowhere.mjs`'), () => undo('AGENTS.md'), /warn refs: AGENTS\.md:\d+ names `tools\/nowhere\.mjs`/],
   ['refs gone', () => W('stories/design.js', '//'), () => fs.renameSync(path.join(dir, 'stories'), path.join(dir, 'stories.off')), /warn refs: stories\/design\.js exists again/],
   ['never claude', () => swap('CLAUDE.md', '`git stash`, ', ''), () => undo('CLAUDE.md'), /warn never: CLAUDE\.md's never-list no longer holds `git stash`/],
+  ['never softened', () => swap('CLAUDE.md', '- No `git stash`', '- Avoid `git stash`'), () => undo('CLAUDE.md'), /warn never: CLAUDE\.md names `git stash` only in an item that no longer forbids it/],
   ['never hook', () => swap('.claude/hooks/guard.mjs', "  'sleep': 'x',\n", ''), () => undo('.claude/hooks/guard.mjs'), /warn never: the guard hook has no rule sleep/],
   ['never heading', () => swap('CLAUDE.md', '**The machine and the checkout**', '**The box**'), () => undo('CLAUDE.md'), /warn never: .*heading "The machine and the checkout"/],
   ['quotes attribution', () => swap('AGENTS.md', '(the owner, 7 November 2026)', '(the owner, after a test)'), () => undo('AGENTS.md'), /warn quotes: AGENTS\.md:\d+ attributes to the owner without a date/],

@@ -1,10 +1,10 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 18: Releasing (1.1 KB)
-- 32: Built files (2.0 KB)
-- 52: Rebuilding dependants (1.6 KB)
-- 71: The logbook and the md files (1.3 KB)
+- 18: Releasing (1.0 KB)
+- 31: Built files (2.0 KB)
+- 51: Rebuilding dependants (1.6 KB)
+- 70: The logbook and the md files (1.5 KB)
 - 86: Files a build rewrites (0.6 KB)
 - 95: Git steps (0.7 KB)
 <!-- /toc -->
@@ -22,10 +22,9 @@ December 2026)" and "House rules and the owner's working words".
   release into `index.html` and writes `sw.js`'s story entries; commit them; `--check` says whether they are
   current) and rewrite `whatsnew.json` by hand for the release (`version`, `date`, a handful of short sentences
   each under `new`, `test`, `untested`); `--check` fails while it names another release.
-- Releases: bump `VERSION` in `sw.js`, run `node tools/release.mjs`, rewrite `whatsnew.json`. The main site is
-  GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
-  (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to
-  `dev` first, then `main` once the owner has tried it.
+- The main site is GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the
+  owner's Coolify (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work
+  goes to `dev` first, then `main` once the owner has tried it.
 - A change to one package's files alone needs no new `VERSION` (`AGENTS.md`, "The app in brief"); an author publishes
   with `node tools/packages/publish.mjs <key> "<what changed>"` (`docs/working-on-a-story.md`).
 
@@ -81,7 +80,8 @@ wide, `check.mjs`, then `tools/studio/push.mjs <folder> https://stories.lab.lbi-
 `whatsnew.json`, `docs/headset-runs.md`, `docs/plan.md`, `docs/now.md`, the `docs/agents/` detail files, `AGENTS.md`'s line for a
 feature and the public architecture page (`node tools/docs/arch.mjs`; it never names the logbook, which is internal
 only). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
-posts are not in yet is said in the reply to the owner.
+posts are not in yet is said in the reply to the owner. A step line in `docs/now.md` stays 24 hours:
+then `node tools/docs/now.mjs` moves it to `docs/history/steps-<YYYY-MM>.md` (`--check` warns while one is older).
 
 ## Files a build rewrites
 

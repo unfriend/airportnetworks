@@ -49,10 +49,18 @@ plan"); its whole section follows, unchanged. AD is set aside (the owner, 9 Dece
 
 Copied from the done rows' ends on the frozen page; none is being built.
 
-- **Open**: the ovary's rare 58 ms explore frame (not caught, outside the script; not chased), the panel's whole repaint in a text frame (3 to 5 ms), `updateStoryDOM`'s layout while presenting (1.7 to 1.9 ms); status: done for the shared cost (v348); three small items open (row M2b, the single-frame hitches).
-- **Status: done (no code change); three small items left**: the relay's `bliss-xp` (the owner's, left as it is: 9 December, "maybe its just too many items"); the scene's own draws (merging or culling static items, a larger change, and about 10 calls only a room's editing draws, under 1 ms): later; a profile inside a room (`bench.js` refuses script steps in a room) (row ST1, the studio's editing in a room).
+- Row M2b (the single-frame hitches), **Open**: the ovary's rare 58 ms explore frame (not caught, outside the script; not chased), the panel's whole repaint in a text frame (3 to 5 ms), `updateStoryDOM`'s layout while presenting (1.7 to 1.9 ms); status: done for the shared cost (v348); three small items open (row M2b, the single-frame hitches).
+- Row ST1 (the studio's editing), **Status: done (no code change); three small items left**: the relay's `bliss-xp` (the owner's, left as it is: 9 December, "maybe its just too many items"); the scene's own draws (merging or culling static items, a larger change, and about 10 calls only a room's editing draws, under 1 ms): later; a profile inside a room (`bench.js` refuses script steps in a room) (row ST1, the studio's editing in a room).
 - Row EV (the event's laptop tools): every device step untested on a real headset until the owner's re-check, *Use the relay*'s field not yet run on a headset, the passwords file not yet tried on the owner's Mac or a headset; finding hold-8 (a laptop hold read as the overview's) needs the relay to tell the two apart (`tools/bench/SPEC.md` 42.2).
 - Row L5 (fleet care): the volume is set by hand with the buttons (a Quest keeps it against every command; the owner: "do not further go into this"); its output to the relay merged on 9 December (117c0cc7, ee0409e2).
+- Row HO (the headset overview), what only a headset can show (untested until tried): Quest Browser's battery against
+  the helper's `dumpsys battery`; the volume read every 5 minutes on each Quest without a hitch; `depth` in real AR on q3x
+  and q3u, and *none* on q2s and q2c; Meta's capture on a Quest 2; `open`, `renew` and `benchoff` from the page, and the
+  helper holding its reopen; whether a Quest 3S names itself in the browser; a real tablet's browser on the page.
+- Row L1 (ask a headset from the laptop), untested until tried: whether a wearer understands a question that comes
+  unasked, how a remote Re-align lands.
+- Rows PR and AC (presenter mode, stories switched off at the circles): real hands, the feel, the notices read by a
+  person, the staff hold and real sticks stay untested.
 - Row HB's new Experiments cards: whether the seven (Draw lab and the six starters' examples) go into *Take all stories*, the performance run and `bench.mjs whole all` is the owner's to decide.
 
 ## three.js from r128 to r187 (TJ): planned on 14 December, nothing built until the owner's word

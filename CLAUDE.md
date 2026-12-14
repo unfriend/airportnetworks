@@ -52,7 +52,8 @@ session and every agent and workflow it starts avoid them, and every agent promp
 **The guard hook**: `.claude/hooks/guard.mjs` (a `PreToolUse` hook on Bash) judges each shell command against these
 lists and logs its verdict to the git-ignored `.claude/guard-log.jsonl`; `.claude/hooks/guard-mode` says `log` (it
 blocks nothing) or `enforce` (it refuses), and only the owner's word turns it to `enforce` (its trial and mode:
-`docs/now.md`). A net, not a wall: a script file, `curl ... | sh` or `python -c` runs unread. Test:
+`docs/now.md`). In `enforce` it refuses every `bench.mjs cancel`, the short run's parts too: the owner cancels those,
+or the rule is narrowed. A net, not a wall: a script file, `curl ... | sh` or `python -c` runs unread. Test:
 `node .claude/hooks/test-guard.mjs`.
 
 **Questions to the owner are multiple choice.** Ask with the AskUserQuestion tool: two to four options, the
@@ -64,7 +65,7 @@ recommended first), and a plan's reply to the owner ends with the dialog, not wi
 `docs/now.md` and the logbook as it is done; after each release pushed to `dev`, and after each headset run written up,
 the main conversation adds that day's posts to the developer logbook and brings the md files up to date in the same
 step (how: `docs/agents/releases.md`, "The logbook and the md files"). A release whose posts are not in yet is said in
-the reply to the owner.
+the reply to the owner. A step line in `docs/now.md` older than 24 hours is moved by `node tools/docs/now.mjs`.
 
 **Working with agents**
 
@@ -125,7 +126,8 @@ the reply to the owner.
   push; a measurement we need does: commits wait until our measuring job ends. After a push, tools or docs only too,
   wait until `status` shows the headset asking again before sending a job. A measuring job of ours goes before the
   routine parts by itself: do not cancel them for it.
-- A release has reached the headset when its status row matches `| networks-vN |` three times in a row. `status` has
+- A release has reached the headset when its status row matches `| networks-vN |` and, after that first match, three
+  more times in a row. `status` has
   no JSON mode: with nothing listening it exits 3, so test the exit code before parsing anything.
 - Never `bench.mjs send open --to adb` for a headset whose status says *held* while a page opened from the laptop may
   be on show.

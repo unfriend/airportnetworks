@@ -14,7 +14,8 @@
 //              git-ignored path (worktrees, logs, test/local) and the paths in GONE below (deleted on the owner's word,
 //              written about as history) are left out, and a GONE path that exists again is a warning of its own
 //   never      CLAUDE.md's never-list and the guard hook's rules (.claude/hooks/guard.mjs, WHY) out of step: each pair
-//              in NEVER below must be in both; and every CLAUDE.md heading the hook names must still be in CLAUDE.md
+//              in NEVER below must be in both, CLAUDE.md's words in a bullet or paragraph that says No, Never, forbids or
+//              refuses (a "never" turned into "avoid" warns); and every CLAUDE.md heading the hook names must still be there
 //   quotes     in CLAUDE.md and AGENTS.md, an attribution "(the owner, ...)" without a date, or a quote of four words
 //              or more in a paragraph that names the owner without a date in that paragraph (a quoted heading of a doc
 //              is a citation, not a quote, and is left out)
@@ -23,7 +24,8 @@
 // word for word; whether a status line in docs/now.md is still true; the guard hook's own judgement of a command (its
 // test, .claude/hooks/test-guard.mjs); the release files, builds and architecture page (release.mjs, the builds' and
 // arch.mjs's --check own those); a reference given in prose without backticks, or a section named after a file.
-// Exit 0 always (a warning is advice), 1 with --strict when anything warned, 2 on a usage error.
+// Exit 0 always (a warning is advice), 1 with --strict when anything warned, 2 on a usage error (an unknown check or
+// argument).
 // --only: the checks to run, by the names above. --now: passed to now.mjs (for tests). --root: the repository folder
 // (default: this file's, two folders up); toc.mjs and now.mjs are run from that root's tools/docs/.
 import fs from 'fs';
@@ -40,6 +42,11 @@ const CHECKS = ['size', 'toc', 'detail', 'dated', 'now', 'refs', 'never', 'quote
 const ONLY = val('--only') ? val('--only').split(',') : CHECKS;
 if (A.includes('--list')) { console.log(CHECKS.join('\n')); process.exit(0); }
 const bad = ONLY.filter(c => !CHECKS.includes(c));
+const FLAGS = { '--strict': 0, '--list': 0, '--only': 1, '--size-kb': 1, '--now': 1, '--root': 1 };
+for (let i = 0; i < A.length; i++) {
+  if (!(A[i] in FLAGS)) { console.log(`rules.mjs: unknown argument ${A[i]} (flags: ${Object.keys(FLAGS).join(' ')})`); process.exit(2); }
+  i += FLAGS[A[i]];
+}
 if (bad.length || Number.isNaN(SIZE_KB)) { console.log(`rules.mjs: unknown check ${bad.join(', ') || '--size-kb'} (checks: ${CHECKS.join(', ')})`); process.exit(2); }
 
 const warns = [];
@@ -132,8 +139,11 @@ const checks = {
     if (g === null) return warn('never', '.claude/hooks/guard.mjs is missing');
     const why = (/const WHY = \{([\s\S]*?)\n\};/.exec(g) || [, ''])[1];
     const rules = new Set([...why.matchAll(/^\s*'?([\w-]+)'?:/gm)].map(x => x[1]));
+    // an item is a bullet or a paragraph; the words must stand in one that forbids (no, never, forbids, refuses)
+    const items = c.split(/\n(?=\s*\n|- )/);
     for (const [words, rule] of NEVER) {
       if (!c.includes(words)) warn('never', `CLAUDE.md's never-list no longer holds ${words}, which the guard hook refuses (rule ${rule}): put it back, or change the hook and NEVER here together`);
+      else if (!items.some(t => t.includes(words) && /\b(no|never|forbids|refuses)\b/i.test(t))) warn('never', `CLAUDE.md names ${words} only in an item that no longer forbids it (no "No", "Never", "forbids" or "refuses"), while the guard hook refuses it (rule ${rule})`);
       if (!rules.has(rule)) warn('never', `the guard hook has no rule ${rule} for ${words} in CLAUDE.md's never-list`);
     }
     const heads = new Set(c.split('\n').filter(l => /^#+ |^\*\*[^*]+\*\*/.test(l)).map(l => l.replace(/^#+ /, '').replace(/^\*\*([^*]+)\*\*.*/, '$1').replace(/\.$/, '')));

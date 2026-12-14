@@ -3,13 +3,13 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 23: The headset first (1.3 KB)
 - 39: Which headsets (1.3 KB)
-- 54: What the bench cannot show (1.4 KB)
-- 71: The plans run by hand: rooms, crowd, together, presenter (1.9 KB)
-- 90: The shorter loop (0.5 KB)
-- 97: After a push (4.0 KB)
-- 134: Pushes and measurements (1.2 KB)
-- 148: A headset picture hunt (0.5 KB)
-- 155: Charts for the logbook (0.3 KB)
+- 54: What the bench cannot show (1.6 KB)
+- 73: The plans run by hand: rooms, crowd, together, presenter (1.9 KB)
+- 92: The shorter loop (0.5 KB)
+- 99: After a push (4.2 KB)
+- 137: Pushes and measurements (1.2 KB)
+- 151: A headset picture hunt (0.5 KB)
+- 158: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -59,9 +59,11 @@ through), and nobody wears the headset there. So a fault
 of a worn headset outside bench mode is never seen on the bench: v277's "every story falls back to the Stories cards"
 was a room joined by its kept place every 10 s, hidden for weeks. For such a report, pull the owner's automatic log
 first (`node tools/notes/notes.mjs list`, `pull <id> --out <dir>`): its `putback` and `room` events name the path.
-The bench's page also comes back from every reload on the tutorial, inside a headset session with `engine.js` loaded, so
-it can show neither the idle load of a start page nor the first story of a page: *open tutorial* reads *already open*,
-and a "first opening" is the first opening of a story after the tutorial (5 December 2026, v283: 19 of 20 opening jobs).
+The bench's reload keeps the place: `HOST.live.reload('bench')` brings the page back on the story it showed (`index.html`,
+`HOST.live.restoring()`, about line 7009; headset runs part 74, 14 December 2026, corrected the older line that the page
+came back on the tutorial), inside a headset session with `engine.js` loaded, so it cannot show the idle load of a start
+page, and a true first opening of a story needs `open tutorial` before `reload`; a "first opening" is the first opening
+of a story after the tutorial (5 December 2026, v283: 19 of 20 opening jobs).
 
 The cloud machine's proxy carries no WebSocket upgrades (`/root/.ccr/README.md`, "Not supported through the proxy"),
 so a shared room's relay socket cannot be driven from the cloud session; a room can be reached only by a page that runs
@@ -113,8 +115,9 @@ meanwhile, one part at a time (why *idle: the long run after shell N*), at most 
 stands (*The long run ...*). A push of packages only posts a short *after an update: <keys>* plan (3 jobs); a push of
 tools or docs only posts none; `bench.mjs run dev` from the cloud queues 3 jobs. A measuring job of ours goes before the
 long run's next part by itself (it waits at most for the one part running, about 4 minutes) and needs no cancelling;
-cancel the short run's queued parts (`bench.mjs cancel <id>` for each) only when a measurement cannot wait about 8
-minutes. Cancelling a part of the long run ends the long run for that release, as does a change to its plan file between
+the short run's queued parts are not cancelled either (a measuring job of ours goes before them too; `CLAUDE.md`: Auto
+mode refused a cancel of the headset's own jobs, and the guard hook in `enforce` refuses every `bench.mjs cancel`): if a
+measurement truly cannot wait about 8 minutes, ask the owner to cancel them. Cancelling a part of the long run ends the long run for that release, as does a change to its plan file between
 parts. The headset posts no automatic plan while a cloud job is already queued, so a job queued as soon as the headset
 asks again after a push keeps even the short run away; the gate after a push opens then.
 Waiting for a release to reach the headset: grep the status row as `| networks-vN |`, not `networks-vN`, because a page
@@ -122,8 +125,8 @@ that has not reloaded reads *(the site serves networks-vN: not reloaded yet)* an
 release (v275); after the first match check three times in a row before measuring or telling the owner (v278: the first
 match came while another fetch still showed v277, a rollover moment). If the headset page stays on the old shell (*stale
 shell: runs networks-v280, the site serves networks-v282*, stories in the new form *did not start within 90 s*):
-`node tools/bench/bench.mjs send reload --hs <id> --need any --wait 90`; the short run then queues (about 8 minutes; cancel
-its parts only if a measuring job cannot wait). If `status` says *No headset seen in the last ten minutes* while the adb helper is alive,
+`node tools/bench/bench.mjs send reload --hs <id> --need any --wait 90`; the short run then queues (about 8 minutes; a measuring job
+of ours goes before its queued parts, which are not cancelled). If `status` says *No headset seen in the last ten minutes* while the adb helper is alive,
 `send open --to adb --hs <id>` once; the headset came back within about a minute (v286). Never `bench.mjs send open --to adb` for a headset whose status says *held* while a page opened from the laptop may be on show: the event tools' laptop hold (`fleet open`, the console) reads there as *switched off from the overview* until the relay tells the two apart (plan row EV, finding hold-8, `tools/bench/SPEC.md` 42.2). `status` has no JSON mode: with
 nothing listening it exits 3, so test the exit code before parsing anything (4 and 5 December 2026).
 

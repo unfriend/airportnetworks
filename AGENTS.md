@@ -157,7 +157,6 @@ A line a feature, with where it is told; `AGENTS.md`'s longer lines until 14 Dec
   to `dev` first, then `main` once the owner has tried it.
 - Left for later: `docs/plan.md`, "Left for later".
 
-
 ## Rules every change must keep
 
 The detail files hold the reasons and the exact lines; these are the rules that must never be broken. The owner's
@@ -191,11 +190,11 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
   `HOST.anchor.locked(kind)` before letting the grip move anything. Moving with the sticks is the shell's:
   stories wait on `xrWalking()`. No story reads A or X (`buttons[4]`): it is the spaceship's boost.
 - In a headset a close view is fitted to where the wearer's head was when the scene was placed (the rig's origin),
-  never to the live head: no `keepClear` set comes nearer than 0.35 m to that point. Nothing in any story moves,
-  shrinks, pushes away, hides or fades to nothing because a head comes close, and the fit never takes back what the
-  hands did; gentle dims and size caps near the eye that hide nothing stay, a fade a story's own zoom needs is measured
-  from the seat, and birds and fish steering round a head stay (`docs/agents/stories.md`, "A free head"). The life-size
-  stories never move `GL.rig`; the grip moves only their panel.
+  never to the live head: no `keepClear` set and no part a story's own cap guards comes nearer than 0.35 m to that
+  point. Nothing in any story moves, shrinks, pushes away, hides or fades to nothing because a head comes close, and
+  the fit never takes back what the hands did; gentle dims and size caps near the eye that hide nothing stay, a fade a
+  story's own zoom needs is measured from the seat, and birds and fish steering round a head stay
+  (`docs/agents/stories.md`, "A free head"). The life-size stories never move `GL.rig`; the grip moves only their panel.
 - The headset settings (labels, cards, free moving, subtitles, the two sound switches, panels, frame rate,
   refresh rate, automatic quality, occlusion and its smooth edges, moving with the sticks, menu sharing, my
   body, bodies, talk, the menu's level) are the shell's or the device's: never in a story's `state()` or
@@ -321,6 +320,7 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 ## Conventions
 
+- Questions to the owner are multiple choice wherever possible, the recommended answer first (how: `CLAUDE.md`).
 - Match the surrounding style: 2-space indent, single quotes, semicolons, compact one-line helpers, short
   comments that say why. No frameworks or bundlers; do not add dependencies. External scripts: none beyond the
   vendored ones.

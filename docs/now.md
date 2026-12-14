@@ -14,7 +14,7 @@ line says where.
 
 ## What stands
 
-Written at 18:15 UTC on 14 December 2026, from the end of `docs/handover-2026-12-08-late.md` and the plan's rows.
+Written at 18:06 UTC on 14 December 2026, from the end of `docs/handover-2026-12-08-late.md` and the plan's rows.
 
 - **`dev`** is **networks-v363** (shell 363, `FORMAT` `networks-78`; presenter mode and stories switched off at the
   circles, plan rows PR and AC, since 12:10 UTC on 12 December). Since then only packages, tools and docs: the brain kinase
@@ -53,7 +53,8 @@ Written at 18:15 UTC on 14 December 2026, from the end of `docs/handover-2026-12
   the move's own runs.
 - The Draw lab's hidden balls (plan row HB): the owner's look and verdict in the scene (cuts a, b1, a+b1, b2, c);
   whether the seven new Experiments cards go into *Take all stories*, the performance run and `bench.mjs whole all`.
-- The guard hook's enforce mode; whether about 45 KB for `CLAUDE.md` and `AGENTS.md` together is fine, against the
+- The guard hook's enforce mode (`enforce` refuses every `bench.mjs cancel`, the short run's parts too: the owner
+  decides whether to narrow that rule); whether about 45 KB for `CLAUDE.md` and `AGENTS.md` together is fine, against the
   about 30 KB first said (`node tools/docs/rules.mjs` warns over 35 KB until the owner says; `--size-kb` moves the line);
   row RP's checks 4 to 8 and `proofs.mjs` (later).
 - `main` (stays at v362).
@@ -67,17 +68,17 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
-- **2026-12-14 18:45 UTC** The rules split, step 6 (plan row RP): `tools/docs/rules.mjs`, a warning for each break of
+- **2026-12-14 18:25 UTC** The rules split, step 6 (plan row RP): `tools/docs/rules.mjs`, a warning for each break of
   the rules a script can check (size, tables of contents, the detail table, dated pages, stale steps, missing files, the
   never-list against the guard hook, undated quotes), its test `tools/docs/test-rules.mjs` (47 of 47); on the tree one
   warning, the size (44.3 KB against 35), for the owner to decide; branch `docs-split`.
-- **2026-12-14 18:35 UTC** The rules split, step 5 (plan row RP): `AGENTS.md`'s rule sections to the rules (31.2 KB;
+- **2026-12-14 18:20 UTC** The rules split, step 5 (plan row RP): `AGENTS.md`'s rule sections to the rules (31.2 KB;
   with `CLAUDE.md` 45.2 KB), the release how-to and the built-files table in `docs/agents/releases.md`, the test how-to in
   `docs/agents/testing.md`, the old paragraphs word for word in `docs/history.md`; branch `docs-split`.
-- **2026-12-14 18:40 UTC** The rules split, steps 3 and 4 (plan row RP): `AGENTS.md`'s map a line a part (the old map in
+- **2026-12-14 18:15 UTC** The rules split, steps 3 and 4 (plan row RP): `AGENTS.md`'s map a line a part (the old map in
   `docs/history/agents-map-2026-12.md`), `CLAUDE.md` to its core, the bench's how-to in `docs/agents/bench.md`, the git and
   logbook steps in `docs/agents/releases.md`, the owner's words in `docs/history.md`; branch `docs-split`.
-- **2026-12-14 18:15 UTC** The paperwork split (plan row RP, step 2): one running record (this page), one plan
+- **2026-12-14 18:06 UTC** The paperwork split (plan row RP, step 2): one running record (this page), one plan
   (`docs/plan.md`), one headset-runs page (`docs/headset-runs.md`, next part 74), `tools/docs/now.mjs` and its test, the
   dated pages frozen with a line under their titles; branch `docs-split`.
 - **2026-12-14 17:51 UTC** The owner paused the three.js move to rethink it (row TJ, nothing built); picked up: the docs
