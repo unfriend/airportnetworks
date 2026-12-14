@@ -284,7 +284,9 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   comes nearer than 0.35 m to that point, as before v280; nothing in any story moves, shrinks or pushes its scene away
   because a head comes close, and what the hands do (moving, sizing) is never taken back by the fit. How a story looks close up, its fades, hides and size
   limits near the eye, is part of its look and stays (the owner, 4 December 2026: "i do not want visual changes, just in
-  some cases the story model moved away when ones head got close"; `docs/agents/stories.md`, "A free head"). The
+  some cases the story model moved away when ones head got close"; `docs/agents/stories.md`, "A free head"). One exception: the
+  brain kinase story (cdk5) fades nothing near the eye since 14 December 2026 (the owner's note of 11 December: "the small
+  networks vanish when I move in with my head ... That shouldn't happen"); its veil and size caps stay. The
   life-size stories never move `GL.rig` and the grip moves only their panel (the pass story: the school's holder,
   `XR.lifeOff`).
 - The headset settings (labels, cards, free moving, subtitles, the two sound switches, panels, frame rate,

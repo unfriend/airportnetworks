@@ -26,9 +26,9 @@
 - 1698: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.8 KB)
 - 1750: The starters' examples (`packages/starter-*`, on the Experiments set) (3.8 KB)
 - 1785: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1838: A free head (v280 to v282) (3.8 KB)
-- 1875: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
-- 2126: From CLAUDE.md (6.4 KB)
+- 1838: A free head (v280 to v282) (4.6 KB)
+- 1882: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
+- 2133: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1871,6 +1871,13 @@ the table without a rebuild here.
 - **Why.** What moved away was the fit following the head: in v279 a head 0.8 m into a close view shrank the scene to
   about a ninth (the dive and zoom) or a fifth (nmd), and 1.5 m in to a twentieth. The fades near the eye are how a story looks close up;
   the owner wants them. The smoke block `free head` checks both halves (and that cdk5's closest zoom is unfitted).
+- **The brain kinase story fades nothing near the eye (14 December 2026).** The owner's voice note from the event's venue
+  (11 December, chapter 3 in a Quest 3): "the small networks vanish when I move in with my head like the networks did
+  before. That shouldn't happen." So cdk5's `eyeFade` (its core set: the proteins as balls, tubes, glows, pulses, gone at
+  0.35 m) and its net's near-eye fade of points and links are taken out; the core takes no eye any more. Kept as its look:
+  the veil (keyed to the line of sight to the map's centre, lifting as the eye nears it), the depth cue, the net points'
+  1.1° size cap and the kit's 160 px point ceiling. A ball is clipped whole once its middle passes the eye (point
+  impostors). Every other story keeps its fades (`packages/cdk5/src/sets/core.md`, `net.md`).
 
 ## Frame time in a headset: what cost frames and the rule each left (v234 to v237)
 
