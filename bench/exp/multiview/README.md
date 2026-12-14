@@ -31,16 +31,17 @@ network-first rule for the app's files), about 4.6 MB for r187; the next release
 | `aa` | `1` (default), `0` | antialias |
 | `mode` | `ar` (default), `vr` | the session |
 | `layer` | `auto` (default), `base` | `base` hides WebXR projection layers, so r187 uses the `XRWebGLLayer` r128 uses (ignored with a note for `r=webgpu`) |
-| `fov` | `0.5` (default) | fixed foveation, as the stories set it |
+| `fov` | `0.5` (default) | fixed foveation, as the stories set it; set on the session's first XR frame and read back (`fov`, below); a value other than 0.5 is in the variant's short name (`fov0`) |
 | `hz` | `120` (default), `0` | the frame rate asked for (`0` leaves it) |
 | `win` | `5000` (default) | the window, in ms |
 | `out` | `linear` (default), `srgb` | r187's output colour space. `linear` draws as r128 does (the default for every variant, `r=webgpu` too, for parity). With `srgb` (three.js's own default) `WebGPURenderer` draws the scene into a half-float target of its own and copies it to the headset's layer in an extra full-screen pass (on WebGL 2 its context then has no antialias; on WebGPU one such pass an eye, with no MSAA on the session's target); `WebGLRenderer` converts in its shaders |
-| `probe` | `nolayers`, `baselayers`, `quad`, `quadfront`, `noquad`, `scale`, `depth`, `nodepth` | slice 0 of the three.js move: r187's `WebGLRenderer` only (`three=new`, `r=gl`; anything else runs the plain variant with a note); "The probes" below. `layer=base` is ignored with a note beside a probe |
+| `probe` | `nolayers`, `baselayers`, `quadbase`, `quad`, `quadfront`, `noquad`, `scale`, `tworenders`, `depth`, `depthnull`, `nodepth`, `quaddepth` | slice 0 of the three.js move: r187's `WebGLRenderer` only (`three=new`, `r=gl`; anything else runs the plain variant with a note); "The probes" below. `layer=base` is ignored with a note beside a probe |
 | `vs` | `0.7` (default), `0.1` to `1` | `probe=scale` only: the view scale asked of every view each frame (`requestViewportScale`), as our automatic quality's lowest rung (0.9, 0.8, 0.7) |
 | `fs` | `1` (default), `0.1` to `2` | `probe=scale` only: the framebuffer scale factor (`renderer.xr.setFramebufferScaleFactor`, which r187 gives `createProjectionLayer`), as our Resolution auto's 0.9 |
+| `qhz` | `0` (default) to `30` | the quad rows (`quad`, `quadfront`, `quadbase`, `quaddepth`, `noquad`): a strip of the main panel's canvas changed this many times a second (on the XR frame's clock), so Sharp text writes its quad as often as a changing story panel makes ours (at most 10 a second, our 100 ms gap; the menu 20); `noquad` changes the same canvases with no layer, so the twins differ by the writes alone |
 
 An unknown or misplaced option falls back to its default and says so in `notes` (`r=wbgpu unknown: r=gl used`; `r`, `mv`, `ts`
-and `out` with `three=128`; `probe` with `three=128` or another renderer, an unknown `probe`, `vs` or `fs` without `probe=scale`), so a row's name never hides a typo; the variant's short name (`variant`, `status`'s *mode*) shows
+and `out` with `three=128`; `probe` with `three=128` or another renderer, an unknown `probe`, `vs` or `fs` without `probe=scale`, `qhz` without a quad row), so a row's name never hides a typo; the variant's short name (`variant`, `status`'s *mode*) shows
 what really ran.
 
 What changes besides the renderer: r187's `WebGLRenderer` draws into a WebXR projection layer where the browser has
@@ -77,11 +78,18 @@ size, array layers, samples), `viewport`, `viewDescriptor`, `timestampQuery`, `a
 `active` (all of these true together, `drawn` included: three.js counts a draw whether or not its pipeline or pass was valid,
 so a row with an error reads not active whatever its draws say) and `refused` (why nothing is measured, in words).
 `session.layer` adds `binding`, `colorFormat`, `fovSupported` and `depth`; foveation is `session.layer.fov` (set by the page
-on the session's projection layer after the session starts, for every r187 variant, only where the layer has
-`fixedFoveation`: r187's WebGPU path sets none itself, and `XRManager.setFoveation` just assigns it, so on a layer without the
-attribute it would read back as applied; there `fov` is `null`). Until 14 December 2026 the page did not do so for
-`WebGPURenderer` on WebGL 2 (`r=gpu`, `mv=1`), which sets foveation before its layer exists: those rows of 1 December had the
-layer's own default foveation, it seems, not 0.5 (the headless test's pretend layer then read 0; those jobs' `session.layer.fov` says which). The GL rows' `session.layer.asked` is what three.js asked of `XRWebGLBinding.createProjectionLayer` (texture type,
+on the session's layer, only where the layer has `fixedFoveation`: r187's WebGPU path sets none itself, and
+`XRManager.setFoveation` just assigns it, so on a layer without the attribute it would read back as applied; there `fov` is
+`null`). Until 14 December 2026 the page did not do so for `WebGPURenderer` on WebGL 2 (`r=gpu`, `mv=1`), which sets foveation
+before its layer exists: those rows of 1 December had the layer's own default foveation, it seems, not 0.5 (the headless
+test's pretend layer then read 0; those jobs' `session.layer.fov` says which). The set after `setSession` that followed it
+(14 December) still found no layer on a headset: a session's `updateRenderState` takes effect only at its next frame, so
+`renderState.layers` (and r128's `baseLayer`) were still empty then (code review of slice 0, 14 December 2026), which is why the
+14 December rows ran r128 and `r=gpu` at 0 and `r=webgpu` unset. Since the probes' fix round (14 December 2026, evening) the page
+sets it on the session's first XR frame, in every variant (`fov` in every `report` and `measure`: `asked`, `threeGet`
+(`renderer.xr.getFoveation()`), `layerNow`, and `lateSet`: the frame, the layer found, its value before, how it was set
+(three.js's `setFoveation`; the layer's own where three.js's did not reach it: r128, which has no `setFoveation`, and WebGPU's
+layer) and the value read back). Rows from before compare with today's only at `fov=0` (r128, `r=gpu`). The GL rows' `session.layer.asked` is what three.js asked of `XRWebGLBinding.createProjectionLayer` (texture type,
 colour and depth formats, scale). The GL-call count, `mv` and `contextAA` do not apply there and read *not applicable ...*,
 never 0 or false.
 
@@ -113,12 +121,31 @@ Every row (since 14 December 2026, slice 0 of the three.js move) also carries, i
 `ext`, the WebGL 2 context's extensions as the browser offers them, read once at start before any session and never enabled
 (`want`: `KHR_parallel_shader_compile`, `WEBGL_multi_draw`, `EXT_disjoint_timer_query_webgl2`, `OVR_multiview2`,
 `OCULUS_multiview`, `EXT_color_buffer_float`, `EXT_color_buffer_half_float`, `WEBGL_compressed_texture_astc`,
-`EXT_texture_filter_anisotropic`, each true or false; `all`, `getSupportedExtensions()`; `maxSamples`, `maxTexture`,
-`renderer`, `version`, `glsl`; `attrs`, the context's attributes, read again each time); `programs`
-(`renderer.info.programs.length`); and `glErr`, the GL error flags (`now`: drained by this read, at most 16; `reads`, `total`
-and `codes`: since the page loaded). `getError` is read only in a `report` and once after a `measure`'s frames (and, with
-`probe=quad`, around the first quad write), never each frame, since each read waits for the GPU process: a row's figures are
-what they were before. A `three=128` row gives the extension list r128's context has. WebGPU rows say *not applicable*.
+`EXT_texture_filter_anisotropic`, `WEBGL_multisampled_render_to_texture` (with it r187 draws its antialiased target straight
+into the layer; without, it blits after every render, `probe=tworenders`), each true or false; `all`,
+`getSupportedExtensions()`; `maxSamples`, `maxTexture`, `renderer`, `version`, `glsl`; `attrs`, the context's attributes, read
+again each time). Offered is not usable, so `ext` also has `threeAsked` (every extension three.js itself asked for, and whether
+it came: r187 asks for `KHR_parallel_shader_compile` as it builds its first program, r128 never) and `parallel`: once three.js
+has enabled `KHR_parallel_shader_compile`, at the first report, one small program of the page's own is linked outside any
+frame and its `COMPLETION_STATUS_KHR` read at once and then every 2 ms (`statusAtOnce`, `ready`, `polls`, `ms`, `linked`;
+`skipped` with the reason where three.js has not enabled it): whether the status answers at all; how much a story's open time
+gains is slice 1's measurement. `programs` (`renderer.info.programs.length`); and `glErr`, the GL error flags (`now`: drained
+by this read, at most 16; `reads`, `total` and `codes`: since the page loaded). `getError` keeps one flag a code between two
+reads, so `total` and `codes` count the drains that found a code, not the errors. It is read only in a `report` and once after
+a `measure`'s frames (and, with the quad probes, around the first quad write), never in a measured frame, since each read waits
+for the GPU process: a row's figures are what they were before. On a probe row in a session, a `report` also reads it at the end
+of each of 20 frames (`glErr.frames`: `frames`, `withError`, `codes`, `each`), so that "every frame" can be said. A `report`
+waits out a GL-counting window as a `measure` does and keeps one from starting while it reads (its reads go through the
+context's own `getError`, never counted). A `three=128` row gives the extension list r128's context has. WebGPU rows say *not
+applicable*.
+
+In a session a `report` also has `head`: one frame's viewer pose (`viewer`), the views' positions (`eyes`), the page's camera
+after the render (`user`: both versions copy their XR camera into it, the left eye) and three.js's cameras' group
+(`getCamera()`, `group`), with the distances in cm (`userToLeftCm`, `groupToLeftCm`, `groupToMidEyesCm`, `eyesCm` ...). The
+plan's "head position" (r187's group at the left eye, r128's moved between and behind the eyes for its culling union, "about 4
+cm, unverified") is `groupToLeftCm` on a `three=128` row against a `three=new` row: headless, with the pretend headset's
+symmetric 90 degree views, 3.67 cm against 0. Each `measure` has `span` (`from`, `to`: its collected frames on the headset's
+clock, `Date.now`), for the adb helper's `vrapi from= to= job=`.
 
 ## Running it on the Quest
 
@@ -175,13 +202,20 @@ for the same page, 14 December 2026), so the test's `r=webgpu` pages draw no pag
 (`window.MV_TEST`); the XR frames never draw to the canvas. Whether the Quest's real binding behaves as the pretend one, only
 the Quest can say.
 
-Every variant's report must carry `ext` and `glErr` in their shape. `--only probe` runs each `probe=` value on the plain pretend
-headset (Chromium has no quad layers, no `requestViewportScale` and no depth: each probe must say so and run on) and on
+Every variant's report (taken while the pretend frames come, as on a headset) must carry `ext` (with `threeAsked` and
+`parallel`), `glErr` and `fov` in their shape; the plain `three=128` and `three=new` rows also `head` and the foveation set on the
+first frame and read back (r128 through its layer, `fov=0` read back as 0). `--only probe` runs each `probe=` value on the plain
+pretend headset (Chromium has no quad layers, no `requestViewportScale` and no depth: each probe must say so and run on) and on
 pretend ones that have them: `quadfake` (`createQuadLayer`, `getSubImage`), `vscale` (`requestViewportScale`, honoured by the
 pretend `getViewSubImage`), `depthfake` (gpu-optimized depth, a texture array of two 160 x 90 R8 layers), `depthThrow` (the
-depth throws `InvalidStateError` from its 301st call on, as after a sleep) and `strict` (the Layers spec's refusals: a projection
-layer without `layers`, a base layer with it; the page must hold with the sentence). The page errors a probe expects there: only
-`depthThrow`'s *depth sensing is not running*, once a frame; the pretend depth's rows also show `INVALID_OPERATION` in `glErr`
+depth throws `InvalidStateError` from its 301st call on, as after a sleep), `strict` (the Layers spec's refusals: a projection
+layer without `layers`, a base layer with it; the page must hold with the sentence, and `quadbase` must be taken) and
+`stallSpace` (the quads' `local` space never answers: the page's time limit, cut to 1.5 s by the test's own hook, must hold it
+with *TimeoutError*). The quad rows check the three quads behind (the menu's made, never written) and two in front, `qhz=20`
+the writes, `depthnull` r187's reads answered null with ours valid (and, with `depthThrow`, ours throwing while every frame is
+still drawn), `tworenders` the second render's draws and the blits and invalidates of each render, and the probe rows' reports
+20 frames' GL flags. The page errors a probe expects there: only `depthThrow`'s *depth sensing is not running* on the `depth`
+row, once a frame; the pretend depth's `depth` row also shows `INVALID_OPERATION` in `glErr`, in each of the 20 frames read
 (r187's occlusion mesh, "The probes" below), which the test prints and does not fail.
 
 ## three-r187
@@ -231,46 +265,103 @@ noted only.
 
 Why: slice 0 of the three.js move (plan row TJ, `docs/plan.md`): before the app moves to r187, the questions only a Quest
 answers, asked of r187's `WebGLRenderer` on this page, with no change to the app. The owner's word on occlusion: "Ours, plus one
-test job showing r187's own", which is `probe=depth`. Each value adds what it needs to the plain `three=new` row and records
-what it found under `probe` in `report` and in every `measure` result; none mends what it finds. The row plan the measuring
-agents follow is kept with their brief, not here.
+test job showing r187's own", which is `probe=depth`, measured against `depthnull` (ours as today). Each value adds what it needs
+to the plain `three=new` row and records what it found under `probe` in `report` and in every `measure` result; none mends what
+it finds. The rows the measuring agents run are "The row plan" below.
 
 Every probe records: `asked` and `granted` (the session's features), `layersFeature`, `projectionLayerOffered`
-(`createProjectionLayer` on the binding), `renderState` (its layers' kinds, or its base layer), `updateRenderState` (three.js's
-first eight calls: after how many frames, the keys, the layers' kinds, a throw), `setSession` (`ok`, or the error and where),
-`frames` (the XR frames that came) and `drawnFrames` (those that reached the page's loop), `lastFrameMsAgo`, and `uncaught` (the
-first six uncaught errors; `uncaughtAll`, how many). A session three.js cannot set up, or one the headset refuses for what the
-probe asked, holds the page: phase *held*, the sentence in `status`'s *why* (its first 80 characters), a `measure` fails at
-once with it, `report` has the whole record, and the helper does not press again. The scene's panel shows one line of the probe
-(readable in a device screenshot).
+(`createProjectionLayer` on the binding as the page loaded), `projectionLayerHidden` (the page hid it: `baselayers`, `quadbase`)
+and `projectionLayerNow` (what three.js finds), `renderState` (its layers' kinds, or its base layer), `updateRenderState`
+(three.js's first eight calls: after how many frames, the keys, the layers' kinds, a throw), `setSession` (`ok`, or the error
+and where), `frames` (the XR frames that came) and `drawnFrames` (those that reached the page's loop), `lastFrameMsAgo`, and
+`uncaught` (the first six uncaught errors; `uncaughtAll`, how many). A session three.js cannot set up, or one the headset refuses
+for what the probe asked, holds the page: phase *held*, the sentence in `status`'s *why* (its first 80 characters), a `measure`
+fails at once with it, `report` has the whole record, and the helper does not press again. What follows a granted session has a
+time limit of 15 s (the quads' reference space, three.js's `setSession`, and the end of a session that could not be set up; not
+`requestSession`, which may wait on a permission prompt): one that never answers holds the page with *TimeoutError* and where,
+so a stall is itself the finding and the page never stays *enter* with its press used up. The scene's panel shows one line of
+the probe (readable in a device screenshot).
 
 | `probe` | What it does | What it records | Here (software GL) |
 | --- | --- | --- | --- |
 | `nolayers` | asks the session without `layers`. r187 still makes a projection layer, since it checks only that `createProjectionLayer` exists (`three.module.js` 14172, 14229), never the feature | `createProjectionLayer`: called, what came back (kind, size, array length, `ignoreDepthValues`) or its throw; `subImages`: three.js's first four `getViewSubImage` and four after 480 calls (viewport, textures), or a throw; `updateRenderState`'s throw | the pretend headset takes it (`XRProjectionLayer`, drawn); `strict`: `NotSupportedError`, held |
-| `baselayers` | the other direction: `layers` asked, the projection layer hidden (as `layer=base`), so r187 sets a `baseLayer` in a session with `layers` | `updateRenderState`'s keys and throw, `renderState` | taken; `strict`: refused, held |
-| `quad` | our Sharp text's quads beside r187's projection layer, behind it (our default). `index.html` about 2836-3040 mirrored: a `local` space and the session's `updateRenderState` taken before three.js has the session; at three.js's call with `{ layers }` (r128 gives `{ baseLayer }`, which ours waits for) two quads (1024 x 1200 and 1024 x 176, RGBA8, mono) made from a second `XRWebGLBinding` of the same context and put in before its layer; placed each frame from their meshes (half extents on Quest Browser), written when empty, asked (`needsRedraw`) or changed (the foot shows each window's figures), the GL state put back; the mesh then cuts its hole. The same canvases as ordinary meshes on the left, for a device screenshot side by side: text from 36 down to 9 px, monospace, one-pixel lines and circles | `quad`: `made`, `err`, `list` (the layers as put in), `renderStateNow`, `secondBinding`, each quad's writes and `quality`, `writes`, `writeErrs`, `subFails`, `redraws`, `placed`, `placeErr`, `writeMsMean`, `glBefore` and `glAfter` (the GL flags around the first write) | Chromium has no `createQuadLayer`: `made` false, `err` says so, the row runs on; `quadfake`: `[quad, quad, projection]`, written, no GL error |
-| `quadfront` | the same, in front of three.js's layer (our `front`); the mesh draws nothing | the same | `[projection, quad, quad]` |
-| `noquad` | the twin for the quads' cost: the same four meshes and canvases, no quad layers | `quad.made` false, `err` names it | layers `[projection]` |
+| `baselayers` | one question only: does a raw `{ baseLayer }` throw in a session with `layers` (`layers` asked, the projection layer hidden as `layer=base`, so r187 sets its `XRWebGLLayer` as `baseLayer`). Probably yes on a Quest (the page's own note); it is not the path the app would take, which is `quadbase` | `updateRenderState`'s keys and throw, `renderState` | taken; `strict`: refused, held |
+| `quadbase` | the fallback the app has today, on r187: `layers` asked, the projection layer hidden, and r187's `{ baseLayer }` turned into `layers: [main, foot, menu, its XRWebGLLayer]` as our Sharp text does with r128's (the spec allows an `XRWebGLLayer` in `layers`). The quads as `quad`'s | `quad`'s fields; `updateRenderState` (`["layers"]`), `session.layer` (`XRWebGLLayer`, `inLayers`) | `quadfake`: taken, written; `strict` (which refuses the raw base layer) takes it too |
+| `quad` | our Sharp text's quads beside r187's projection layer, behind it (our default). `index.html` about 2836-3040 mirrored: a `local` space and the session's `updateRenderState` taken before three.js has the session; at three.js's call with `{ layers }` (r128 gives `{ baseLayer }`, which ours waits for) three quads made from a second `XRWebGLBinding` of the same context and put in before its layer, as ours: the panel's two (1024 x 1200 and 1024 x 176, RGBA8, mono) and the menu's (720 x 1920, made and kept out of sight, never written: ours while the menu is closed); the two placed each frame from their meshes (half extents on Quest Browser), written when empty, asked (`needsRedraw`) or changed (the foot shows each window's figures; the main one `qhz` times a second), the GL state put back; the mesh then cuts its hole. The same canvases as ordinary meshes on the left, for a device screenshot side by side: text from 36 down to 9 px, monospace, one-pixel lines and circles | `quad`: `made`, `err`, `list` (the layers as put in), `renderStateNow`, `secondBinding`, each quad's writes and `quality` (the menu's `shown: false`), `writes`, `writeErrs`, `subFails`, `redraws`, `placed`, `placeErr`, `writeMsMean`, `glBefore` and `glAfter` (the GL flags around the first write), `qhz`, `ticks` | Chromium has no `createQuadLayer`: `made` false, `err` says so, the row runs on; `quadfake`: `[quad, quad, quad, projection]`, main and foot written, the menu's not, no GL error |
+| `quadfront` | the same, in front of three.js's layer (our `front`, which has no menu quad); the mesh draws nothing | the same | `[projection, quad, quad]` |
+| `noquad` | the twin for the quads' cost: the same four meshes and canvases (and `qhz`'s changes), no quad layers. The quad rows' meshes take `CustomBlending` once their quad holds the panel (the hole, or nothing in front), `noquad`'s stay plain transparent: as ours, and a part of the cost read | `quad.made` false, `err` names it | layers `[projection]` |
 | `scale` | `requestViewportScale(vs)` on every view each frame, through the frame's `getViewerPose` dressed once a frame object (as our `aqView`; the Quest reuses one frame object); `fs` sets the framebuffer scale factor before the session. r187 itself never asks a view scale; it takes `getViewSubImage`'s viewport (14627) | `scale`: `api`, `recommended`, `requests`, `threw`, `err`, `dressedFrames`, `subImages`, `cameras` (three.js's eye viewports now), `eyeFull`, `ratio`, `shrunk`, `layerAsked` (the projection layer's init), `target` | no `requestViewportScale`: `api` false, `ratio` 1; `vscale` with `vs=0.5`: `ratio` 0.5, `shrunk`; `fs=0.5`: `scaleFactor` 0.5 asked |
-| `depth` | asks `depth-sensing` (gpu-optimized only, r187 reads no other; formats and `matchDepthView` as the app's), so r187's own occlusion runs: it reads `getDepthInformation` each frame (14687) and draws a mesh that writes the room's depth first. Seven tall posts (0.08 x 4 m) from 0.3 to 4 m away, so the room cuts some wherever the headset lies (seven draws more) | `depth`: `granted`, `usage`, `format`, `type`, `active` (`hasDepthSensing`), `texture`, `renderStateNear` and `Far`, `info` (`getDepthInformation`: calls, nulls, not valid, valid, the first one's fields, throws, the first and last throw) | granted, no depth: inactive; `depthfake`: active, the depth mesh drawn once an eye, `INVALID_OPERATION` (below); `depthThrow`: frames go on, nothing drawn |
+| `tworenders` | the loading card's second render in a frame (`index.html` about 3790-3802): after the scene, each XR frame, a card above it in a scene and camera of its own (the scene camera's near and far), `autoClear` off. r187 draws an antialiased target and, without `WEBGL_multisampled_render_to_texture`, blits it to the layer after every render and invalidates the samples (13157-13240), which a tiled GPU may then not keep for the second: the plan's "a projection layer may lose the picture under a second render" | `two`: `frames`, `placed`, `secondMs`, `secondDraws`, `scene` and `second` (blits and invalidates a frame of each render), `msrtt`, `target`; the window's figures stay the scene's own | drawn, a blit and an invalidate after each render (SwiftShader has no multisampled render to texture); whether the scene stays under the card only a device screenshot shows |
+| `depth` | asks `depth-sensing` (gpu-optimized only, r187 reads no other; formats and `matchDepthView` as the app's), so r187's own occlusion runs: it reads `getDepthInformation` each frame (14687) and draws a mesh that writes the room's depth first. Seven tall posts (0.08 x 4 m) from 0.3 to 4 m away, so the room cuts some wherever the headset lies (seven draws more) | `depth`: `granted`, `usage`, `format`, `depthType` and `depthActive` (newer attributes, `not offered` where absent), `active` (three.js's `hasDepthSensing`), `texture`, `renderStateNear` and `Far`, `info` (`getDepthInformation`: calls, nulls, not valid, valid, the first one's fields, throws, the first and last throw) | granted, no depth: inactive; `depthfake`: active, the depth mesh drawn once an eye, `INVALID_OPERATION` in each of 20 frames read (below); `depthThrow`: frames go on, nothing drawn |
+| `depthnull` | today's baseline, as slice 3 means to keep it: depth asked as `depth`'s, r187's `getDepthInformation` answered null (as the plan's wrapped `getBinding` will: its occlusion never starts), and a second binding of our own reading both views' depth each frame before three.js draws, as `occlusion.js` does (it draws nothing with it: `occlusion.js`'s own draw is not mirrored). The posts as `depth`'s | `depth`: as `depth`'s, `r187Nulled` (r187's asks answered null), `own` (our reads: calls, nulls, not valid, valid, the first one's fields, throws caught and kept, as `occlusion.js` catches its own) | `depthfake`: r187 inactive, ours valid, the same draws as `nodepth`; `depthThrow`: ours throw, every frame still drawn |
 | `nodepth` | the same scene and posts without depth sensing: the twin for depth's cost | `depth.granted` false | |
+| `quaddepth` | the app as slice 3 would run it: `quad`'s three quads behind r187's projection layer and `depthnull`'s depth together (quads and posts: eleven draws more). A realism row (do the two bindings, the quads and the depth read get on), not a cost twin of any one row | `quad` and `depth` as above | `[quad, quad, quad, projection]`, ours valid |
+
+Not probed (said in the write-up): `quadfront` with depth, our own depth read beside r187's (slice 3 turns r187's off), and
+`occlusion.js`'s own draw.
 
 What the test found already (software GL; the Quest decides):
 
 - r187's animation loop asks for its next frame before it runs one (`WebGLAnimation`, `three.module.js` 9 to 32). A throw in its
   frame (`getDepthInformation` after a sleep, the throw the plan expects) does not end the loop: frames go on, each one throws
   before the page's loop runs, nothing is drawn (`drawnFrames` stops while `frames` climbs) and one uncaught error comes a frame.
-  On a headset that would be a frozen or empty view in a live session. A `report` after a sleep shows which.
+  On a headset that would be a frozen or empty view in a live session. A `report` after a sleep shows which (its 20-frame GL
+  read and its head then find no frame: `glErr.frames.frames` 0, `head` none). Ours (`depthnull`) catches its own throw: the
+  frames go on drawn.
 - r187's occlusion mesh's shader writes only `gl_FragDepth` and no colour (`_occlusion_fragment`, 13608), with its material's
   colour writes left on. Chromium refuses that draw (*GL_INVALID_OPERATION: glDrawElements: Active draw buffers with missing
-  fragment shader outputs*), so in a Chromium browser r187's occlusion may write no depth at all. Whether Quest Browser
-  refuses it too: the depth row's `glErr` (`INVALID_OPERATION` in `codes`) and its device screenshot (are the posts cut by the
-  room?) say.
+  fragment shader outputs*) in every frame (20 of 20 frames read), so in a Chromium browser r187's occlusion may write no depth
+  at all. Whether Quest Browser refuses it too: the depth row's report's `glErr.frames` (`INVALID_OPERATION` in each frame) and
+  its device screenshot (are the posts cut by the room?) say.
+- The cameras' group: r128's sits 3.67 cm from the left eye (1.8 cm from between the eyes), r187's at the left eye, with the
+  pretend headset's symmetric 90 degree views (`head.groupToLeftCm`); the page's own camera is the left eye in both. The Quest's
+  own views decide the real distance (rows 1 and 2).
+- SwiftShader offers no `KHR_parallel_shader_compile` (r187 asks, gets none: `ext.parallel.skipped`) and no
+  `WEBGL_multisampled_render_to_texture`.
 
 Reading a probe row: `probe.setSession` and `held` first (did the session start?), then `renderState` and `updateRenderState`
-(what three.js gave and what the browser kept), then the probe's own fields, `glErr` and `frames` against `drawnFrames`. A
-cost is read only between twins measured in turns on one headset: `quad` and `quadfront` against `noquad`, `depth` against
-`nodepth`, `scale` against `three=new&n=0`.
+(what three.js gave and what the browser kept), then the probe's own fields, `glErr` (`frames` in a report: a code in each frame
+read means each frame; `codes` alone only that a drain found it) and `frames` against `drawnFrames`. A cost is read only between
+twins measured in turns on one headset: `quad` and `quadfront` against `noquad`, `quad&qhz=10` against `noquad&qhz=10`, `depth`
+against `depthnull` (r187's occlusion over ours) and `depthnull` against `nodepth` (depth asked and read), `scale` and
+`tworenders` against `three=new&n=0`.
+
+### The row plan (one headset; q3x as `mvtest01`, q3u as `mvtest02` with `&id=mvtest02`)
+
+Every row: `send report`, `send measure sec=20`, then `send vrapi from=<span.from> to=<span.to> job=<the measure's id> --to adb`
+(the VrApi lines of exactly the measured frames, onto the measure's job) where the row says vrapi, and a device screenshot where
+it says shot; then `send set name=go value='<the next row>'`. A held page: its sentence is the finding; report and shot, then on.
+Every row is `three=new&n=0` plus what is listed, but row 1. About 2 minutes a row, 22 rows: about 45 minutes a headset. Back to
+the app's bench page at the end, always: `send open --to adb`.
+
+| Row | Options | Steps | Read against |
+| ---: | --- | --- | --- |
+| 1 | `three=128&n=0` | report, measure, vrapi | r128's context (`ext`), `head.groupToLeftCm`, `fov` |
+| 2 | (plain) | report, measure, vrapi | r187's context; rows 2 and 15 the noise floor |
+| 3 | `fov=0` | report | `fov.layerNow` 0: the read-back follows the request |
+| 4 | `probe=nolayers` | report, measure if in session, shot | |
+| 5 | `probe=baselayers` | report, measure if in session, shot | |
+| 6 | `probe=quadbase` | report, measure, vrapi, shot | the app's fallback |
+| 7 | `probe=noquad` | measure, vrapi, shot | |
+| 8 | `probe=quad` | report, measure, vrapi, shot | 7 and 10 |
+| 9 | `probe=quadfront` | measure, vrapi, shot | 7 and 10 |
+| 10 | `probe=noquad` | measure, vrapi | rows 7 and 10 the noise floor |
+| 11 | `probe=quad&qhz=10` | measure, vrapi | 12 |
+| 12 | `probe=noquad&qhz=10` | measure, vrapi | |
+| 13 | `probe=scale&vs=0.7` | measure, vrapi, shot | 2 and 15 |
+| 14 | `probe=scale&vs=0.7&fs=0.9` | measure, vrapi | 2 and 15 |
+| 15 | (plain) | measure, vrapi | |
+| 16 | `probe=tworenders` | report, measure, shot | 2 and 15 |
+| 17 | `probe=nodepth` | measure, vrapi, shot | |
+| 18 | `probe=depthnull` | report, measure, vrapi | 17 and 21 |
+| 19 | `probe=depth` | report, measure, vrapi, shot; report, wait 60 s, report | 18 and 20 |
+| 20 | `probe=depthnull` | measure, vrapi | rows 18 and 20 the noise floor |
+| 21 | `probe=nodepth` | measure, vrapi | rows 17 and 21 the noise floor |
+| 22 | `probe=quaddepth` | report, measure, vrapi, shot | the app as slice 3 would run it |
+
+The depth rows (17 to 22) are q3x's; q3u may run them as a second device. A "no throw in 60 s" in row 19 is no evidence about a
+sleep: the bench keeps the headset awake (the adb helper's proximity override); the sleep case stays untested until a person
+takes the headset off.
 
 ## What the Quest 3 said (14 December 2026)
 
