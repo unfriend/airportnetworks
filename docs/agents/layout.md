@@ -282,7 +282,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/narration.mjs`; never edit it by hand).
 - `docs/agents/` - the detail files `AGENTS.md`'s table names (`layout.md`, `shell.md`, `shared-rooms.md`, `studio.md`,
   `packages.md`, `stories.md`, `testing.md`), with `bench.md` (the headset bench's how-to, out of `CLAUDE.md` since 14
-  December 2026) and `releases.md` (the logbook and md files at a release, the git steps), each with a table of contents
+  December 2026) and `releases.md` (releasing, the built files and their builds, rebuilding dependants, the logbook and md files at a release, the git steps), each with a table of contents
   from `tools/docs/toc.mjs`.
 - `docs/history/` - the longer retellings moved out of the detail files, word for word, and the old plans (Grep, never read
   whole): `testing.md` (a heading per smoke block and collab round, the old checks in full, the full URL hashes), `shell.md`,

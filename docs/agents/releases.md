@@ -1,15 +1,72 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 14: The logbook and the md files (1.3 KB)
-- 29: Files a build rewrites (0.6 KB)
-- 38: Git steps (0.7 KB)
+- 18: Releasing (1.1 KB)
+- 32: Built files (2.0 KB)
+- 52: Rebuilding dependants (1.6 KB)
+- 71: The logbook and the md files (1.3 KB)
+- 86: Files a build rewrites (0.6 KB)
+- 95: Git steps (0.7 KB)
 <!-- /toc -->
 
-Read on demand; the rules are in `AGENTS.md` ("Releases and files") and `CLAUDE.md` ("The machine and the checkout").
-This file says how: the logbook and the md files at each release, and the git steps that have tripped sessions up. The
+Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
+and the checkout"). This file says how: releasing, the built files and their builds, rebuilding what a shared source
+reaches, the logbook and the md files at each release, and the git steps that have tripped sessions up. The
 owner's words behind each rule are in `docs/history.md`, "Releases and the md files (moved out of CLAUDE.md, 14
 December 2026)" and "House rules and the owner's working words".
+
+## Releasing
+
+- Bump `VERSION` in `sw.js` whenever an app file outside a package changes, or installed copies (and headsets)
+  keep serving the old cache. Then run `node tools/release.mjs` (it writes `version.json`, stamps the shell's
+  release into `index.html` and writes `sw.js`'s story entries; commit them; `--check` says whether they are
+  current) and rewrite `whatsnew.json` by hand for the release (`version`, `date`, a handful of short sentences
+  each under `new`, `test`, `untested`); `--check` fails while it names another release.
+- Releases: bump `VERSION` in `sw.js`, run `node tools/release.mjs`, rewrite `whatsnew.json`. The main site is
+  GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
+  (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to
+  `dev` first, then `main` once the owner has tried it.
+- A change to one package's files alone needs no new `VERSION` (`AGENTS.md`, "The app in brief"); an author publishes
+  with `node tools/packages/publish.mjs <key> "<what changed>"` (`docs/working-on-a-story.md`).
+
+## Built files
+
+Never edit a built file by hand: edit its sources and rebuild, and commit both (`--check` says when they are out
+of step).
+
+| Built file | Source | Build |
+| --- | --- | --- |
+| `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) |
+| `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
+| `packages/index.json` | `packages/*/` (the order: each `story.json`'s `order`) | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it) |
+| `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
+| `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
+| `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) |
+| `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/`, `smallworld/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) |
+| `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` |
+| `tools/output/cardinal/dub-techno.vcv` | `tools/output/cardinal/make.mjs` | the same (`--check`) |
+| `version.json`, `whatsnew/` | `sw.js` `VERSION`, `whatsnew.json` | `node tools/release.mjs` |
+| `docs/narration.md` | the running stories | `node tools/narration.mjs` |
+| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `sw.js`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release |
+
+## Rebuilding dependants
+
+- No story is hand-written any more (December 2026). airports' globe is
+  `packages/airports/src/sets/model.js`: after editing it, run airports', the pass story's and the exposome's builds. spatial's cell is `packages/spatial/src/sets/model.js`, its
+  layout stored there (`LAYOUT_DATA`): after editing its lists, its cell or `solveLayout()`, run
+  `node packages/spatial/src/layout.mjs` (`--check`), then spatial's build and the pass build.
+- Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):
+  `tools/engine/e5_xr.js` and `e6_panels.js` parts named in `tools/home/e5.js` and `e6.js` also go into `home.js`, a shell
+  file: rebuild it and bump `VERSION`;
+  `tools/engine/*.js` and `kit.js` also go into `engine.js`, a shell file (v276: what the stories are put together with
+  when they open): pack it (`node tools/engine/pack.mjs`) and bump `VERSION`;
+  `tools/engine/*.js` and `kit.js` (every built story; `kit.js` and the parts in `tools/studio/taken.txt` also the studio:
+  `docs/agents/studio.md`, "Shared engine parts"); a story's set that other stories take (step 15, `uses`): `node
+  tools/engine/uses.mjs` prints who takes what, from the builds themselves, and `node tools/engine/all.mjs <file>`
+  rebuilds just the builds a change to that file reaches (after a change to drawlab's ladders or ways in `sets/lab.js`,
+  `node packages/drawlab/src/plan.mjs`). `all.mjs` builds every package with a `src/build.mjs` (those with an `order`
+  first, then the rest: crowds, cellstress, hello, zoom, dive), then home.js, the studio, the miniatures and, last, the
+  scan.
 
 ## The logbook and the md files
 

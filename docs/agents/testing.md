@@ -2,20 +2,20 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 26: When the suites run (1.7 KB)
-- 43: Which suite after which change (19.9 KB)
-- 97: Listing the tests and the docs' tools (3.9 KB)
-- 142: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 188: The smoke test (`tools/smoke.mjs`) (79.2 KB)
-  - 235: Smoke blocks (45.2 KB)
-  - 317: `--only <words>` and `--block <id>` (2.0 KB)
-  - 339: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 349: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 593: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 690: Other tools (53.1 KB)
-- 762: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 774: Known red results on this machine (30.4 KB)
-- 836: Traps for a test writer (12.1 KB)
-- 949: Useful URL hashes and the console (4.8 KB)
+- 43: Which suite after which change (21.5 KB)
+- 108: Listing the tests and the docs' tools (3.9 KB)
+- 153: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 199: The smoke test (`tools/smoke.mjs`) (79.2 KB)
+  - 246: Smoke blocks (45.2 KB)
+  - 328: `--only <words>` and `--block <id>` (2.0 KB)
+  - 350: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 360: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 604: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 701: Other tools (53.1 KB)
+- 773: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 785: Known red results on this machine (30.4 KB)
+- 847: Traps for a test writer (12.1 KB)
+- 960: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -42,13 +42,21 @@ covers the app's packages too.
 
 ## Which suite after which change
 
-The same table as `AGENTS.md`, "Testing". Serve the folder first (`python3 -m http.server 8123`); a test takes its URL
+`AGENTS.md`, "Testing", keeps only the rule; this is the table (`AGENTS.md` kept a shorter copy until 14 December 2026). Serve the folder first (`python3 -m http.server 8123`); a test takes its URL
 as its first argument (`http://127.0.0.1:8123/`), except `relay/test.mjs`, `tools/collab.mjs` and `tools/live.mjs`,
 which start their own relay or server (`tools/smoke-all.mjs` too when given no url).
 
+- Serve the folder (for example `python3 -m http.server 8123`), then `node tools/smoke.mjs http://127.0.0.1:8123/`;
+  `smoke-all.mjs`, `audio.mjs`, `live.mjs` and `update.mjs` serve it themselves on a free port.
+  Playwright with Chromium is needed; WebGL runs in software headlessly, so frame rates are low. A 404 for a
+  missing narration MP3 is expected; any other console error fails it.
+- Tests and tools take free ports (`tools/lib/serve.mjs`); `--port` fixes one.
+- `tools/perf.mjs` is a measuring tool, not a test; it reads `FPS_FAKE` and `OCCL_FAKE` out of
+  `tools/smoke.mjs`, so do not rename them.
+
 | Touched | Run before `main` moves |
 | --- | --- |
-| anything | `node tools/smoke.mjs <url>`, or block by block `node tools/smoke-all.mjs <url>` (row K) |
+| anything | `node tools/smoke.mjs <url>`, or block by block `node tools/smoke-all.mjs [url]` (row K; two at a time, one table; `node tools/smoke.mjs --block <id>` runs one block, `node tools/smoke.mjs --blocks` and `node tools/smoke-all.mjs --list` print the ids and run nothing; `smoke-all.mjs --blocks <id,id>` takes ids, and a bare `--blocks` starts the whole suite) |
 | sound | `node tools/audio.mjs <url>` |
 | a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |
 | `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
@@ -64,7 +72,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the timeline as data (`TL_KINDS`, `tlNorm` ... `tlApply` in `tools/engine/e3_story.js`, `tools/engine/timeline.mjs`, `bake.mjs`, a story's `src/timeline.json`, `arrApply`'s `tlApply` in `e7_app.js`; step 16), the narration as data (`checkNarration`, `narrationWrite`, the part `tlNarration`, `narrate.mjs` and `pace.mjs` writing a timeline's `narration`; airports, 7 December 2026; both templates' `narration`, the last pair's check and the readers' `data-line` times in `narrate.mjs`, `tools/voice/check.mjs`, `tools/narration.mjs` and `pace.mjs`, F6, 8 December 2026), the studio's timing (`tools/studio/engine/e7i_timing.js`, the lane view's timing mode and its voice lane in `e7h_seqview.js`) | `node tools/engine/test-timeline.mjs`, then `node tools/engine/all.mjs --check` and `node tools/engine/pack.mjs`; a change of how a timeline builds or of the studio's side: `node tools/engine/test-bake.mjs --app <a copy with the release hello and airports need>` (end to end); a change of the templates' narration or the readers: `node tools/packages/test-new.mjs`, `test-bake.mjs` (its F6 part), and once a synthetic voice end to end on a story made with `new.mjs` in a scratch copy (`narrate.mjs <key> --lines`, `--dry`, the real run, `tools/voice/check.mjs <key>`: `tools/engine/SPEC.md`, "The templates' narration (F6)"); a story's narration moved into its file: its runtime `NARRATION_SYNC` and `NARRATION_ENDS` compared entry for entry against the base, and `node tools/voice/check.mjs <key>` the same before and after; a moved story: `same` and `panelsame` for it (0 at every paused moment) and its timed parts compared exactly against the base (`TR`, waypoints, cues, labels, panel lines; `docs/agents/stories.md`); the smoke blocks `engine` and `studio sequences`, and the collab round `--arr` for `arrApply` |
 | a story moved onto shared parts (a block or a helper taken by `//#use`, slice P1-5) | `node tools/engine/progdiff.mjs <base dir> <key ...>` at 0 lines, each moved story's `build.mjs --sets <file>` the same as the base's, its `needs` at least the part's release (`PART_FLOOR` in `story.mjs`, refused by the build's `--check`), then `node tools/engine/all.mjs --check` and the smoke block `engine` in a copy with the release stamped (`tools/engine/SPEC.md`, "Blocks and helpers as parts") |
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
-| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 40 rounds; one round with its flag) |
+| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 40 rounds at v363: `--list` marks 39 flags as in the main run; a throw ends only its round; one round with its flag) |
 | `output.js` | `node tools/output/test-page.mjs` |
 | the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs, `renew` and `benchoff`, the helper's new care readings; networks-v361) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench`, `node tools/bench/test.mjs --only overview`, `node tools/bench/adb/test.mjs --only open,care,fleet` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
@@ -88,6 +96,9 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | proteins as a standard (S2, 9 December 2026: `PROTK` in `tools/engine/e1_head.js` and `protk.mjs`, `protPrep` and `protSet` in `e2_scene.js`, `@prot-pane` in `e4_explore.js`, `PROT_PARTS` in `story.mjs`, `tools/packages/template-protein/`, `new.mjs --protein`) | `node tools/engine/test-protein.mjs` (ppicell's cube packed again to the last bit, sliced packing equal to one go, the starter's crowd without overlap and its middle free, the looks' fade bytes complementary and only the changed span sent, each look within `DRAW`, seeks in any order, anchors, `keepClear`, the pick and its `pickSig`, the selection ring), `node tools/packages/test-new.mjs` (a `--protein` copy made, built, loaded, its panel painted), `node tools/engine/test-groups.mjs`, then `node tools/engine/all.mjs --check` |
 | the body as a standard (S3, 9 December 2026: `BODYK` and `ORGANK` in `tools/engine/e1_head.js` and `bodyk.mjs`, `bodyCloud`, `bodyPrep` and `bodySet` in `e2_scene.js`, `@body-pane` in `e4_explore.js`, `BODY_PARTS` in `story.mjs`, `tools/packages/template-body/`, `new.mjs --body`) | `node tools/engine/test-body.mjs` (lbi's scan and micro's thirty models made again to the last bit, sliced equal to one go, every organ inside the figure, parse and its refusals, the pick spheres, a pair's mirror, seeks in any order, one system alone, an organ brought out, the pick and its `sig`, the counts), `node tools/packages/test-new.mjs` (a `--body` copy made, built, its data's test; loaded and its panel painted on a shell of 353 or more), `node tools/engine/test-groups.mjs`, then `node tools/engine/all.mjs --check` |
 | the zoom across scales as a standard (S4, 9 December 2026: `ZOOMK` in `tools/engine/e1_head.js` and `zoomk.mjs`, `zoomKit`, `zoomDraw`, `zoomPrep` and `zoomSet` in `e2_scene.js`, `@zoom-pane` in `e4_explore.js`, `ZOOM_PARTS` and the pace warning in `story.mjs`, `tools/packages/template-zoom/`, `new.mjs --zoom`) | `node tools/engine/test-zoom.mjs` (the chain and its refusals, two levels at most at every view on a page and in a headset, each weight continuous, the focus at the middle and no late swerve, the pace and the glide, seeks in any order on made-up levels, the build turns and the card, the real body, cell and protein levels' words through the tab, the bar's round lengths, the Zoom tab's parts, its keeping up and pick, the template's five levels chained and its timeline at a scale's pace), `node tools/packages/test-new.mjs` (a `--zoom` copy made, built, its data's test; loaded and its panel painted on a shell of 356 or more), `node tools/engine/test-groups.mjs`, then `node tools/engine/all.mjs --check`; after a change to a level's part, that part's own test too (`test-globe`, `test-body`, `test-cell`, `test-protein`) |
+| the data and sources parts (`DATAK`, `dataSpots`, `dataRows`, `tools/engine/datak.mjs`; plan row S5) | `node tools/engine/test-datak.mjs` |
+| the event's fleet tools (`tools/bench/adb/fleet.mjs`, `console.mjs`, `console/`; plan row EV) | `node tools/bench/adb/test.mjs --only fleetopen,hold,setup,ready,mirror,console,console2,rooms` and `--only cfglock,arfind,tty,password,relaypw,pwfile` (and `fleet,care,open,watch`) |
+| any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
 | a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` and, for a change meant to change nothing, the two studio proofs against the state before ("Other tools", below); `tools/engine/all.mjs --check` proves the text the same |
 
 After any change to an app file, bump `VERSION` in `sw.js` (AGENTS.md, "Releases and files"). Real-headset behaviour

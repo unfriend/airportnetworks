@@ -101,7 +101,7 @@ then one section's line range, or Grep for the topic. After editing one, run `no
 | `docs/agents/stories.md` | how the built stories are made (kit, sets, build budget, `keepClear`, life size, frame time) and each one's sets, data, permissions, spelling | touching any story or its `src/` |
 | `docs/agents/testing.md` | when each suite runs, what every smoke block and collab round protects, the known red results, the test-writer's traps, useful URL hashes | running or changing a test, or judging what a change needs |
 | `docs/agents/bench.md` | the headset bench: which headset, the headset first, waiting for a release, the shorter loop, the plans run by hand, what the bench cannot show | measuring on a headset or sending a bench job |
-| `docs/agents/releases.md` | the logbook and the md files at a release, files a build rewrites, the git steps that have tripped sessions up | releasing, merging or pushing |
+| `docs/agents/releases.md` | releasing (`VERSION`, `release.mjs`, `whatsnew.json`, the two sites), every built file with its source and build, rebuilding what a shared source reaches, the logbook and the md files at a release, files a build rewrites, the git steps that have tripped sessions up | releasing, rebuilding, merging or pushing |
 | `docs/history.md` | version history and the owner's words behind the rules; the `FORMAT` history | wondering why a rule is as it is |
 | `tools/engine/SPEC.md`, `tools/packages/AUTHORING.md` | the framework a story is built on, part by part, each with its floor | building or changing a story or a shared part |
 
@@ -153,16 +153,15 @@ A line a feature, with where it is told; `AGENTS.md`'s longer lines until 14 Dec
   (`BODYK`, `bodySet`), the zoom across scales (`ZOOMK`, `zoomSet`), data and sources (`DATAK`).
 - The studio's prefabs (`studio.md`; `tools/studio/engine/prefab.js`) and takes (`takes.js`, `HOST.takes`: developer
   mode records head, hands and voice into a story's copy; `shell.md`, "Takes: record and play").
-- Releases: bump `VERSION` in `sw.js`, run `node tools/release.mjs`, rewrite `whatsnew.json`. The main site is
-  GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
-  (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to
-  `dev` first, then `main` once the owner has tried it.
+- Releases, pushes and the two sites (`main` on GitHub Pages, `dev` the test place): `docs/agents/releases.md`. Work goes
+  to `dev` first, then `main` once the owner has tried it.
 - Left for later: `docs/plan.md`, "Left for later".
 
 
 ## Rules every change must keep
 
-The detail files hold the reasons and the exact lines; these are the rules that must never be broken.
+The detail files hold the reasons and the exact lines; these are the rules that must never be broken. The owner's
+words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they were").
 
 ### The shell and stories
 
@@ -185,27 +184,18 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   newer shell is never swapped in.
 - `dispose()` clears the story's timers.
 - A draw hook (`onBeforeRender`) never calls `getWorldDirection`, `getWorldQuaternion`, `getWorldPosition` or
-  `updateWorldMatrix` on the camera it is given: in a headset that is three.js's eye camera, whose pose lives only
-  in its matrix, and the call resets the eye to the room's origin (the exposome, v212 to v226). Read
-  `camera.matrixWorld` instead. Since v228 the shell also locks the headset's eye cameras (`makeRenderer`: those calls
-  only read them) and puts the renderer back on the headset after each session frame; `tools/packages/check.mjs` refuses
-  a hook that calls one (`docs/agents/shell.md`, "The headset's eyes are the shell's").
+  `updateWorldMatrix` on the camera it is given (in a headset, the eye camera, whose pose lives only in its matrix):
+  read `camera.matrixWorld` instead; `tools/packages/check.mjs` refuses such a hook (`docs/agents/shell.md`, "The
+  headset's eyes are the shell's").
 - Story code never moves `GL.rig` past `HOST.anchor`: check `HOST.anchor.held()` before re-placing and
   `HOST.anchor.locked(kind)` before letting the grip move anything. Moving with the sticks is the shell's:
   stories wait on `xrWalking()`. No story reads A or X (`buttons[4]`): it is the spaceship's boost.
-- In a headset a close view is fitted to where the wearer's head was when the scene was placed (the rig's origin), in
-  step with the view and never with the live head, so that no `keepClear` set and no part a story's own cap guards
-  comes nearer than 0.35 m to that point, as before v280; nothing in any story moves, shrinks or pushes its scene away
-  because a head comes close, and what the hands do (moving, sizing) is never taken back by the fit. How a story looks close up, its dims and size
-  limits near the eye, is part of its look and stays (the owner, 4 December 2026: "i do not want visual changes, just in
-  some cases the story model moved away when ones head got close"), but nothing vanishes because a head comes close: since
-  14 December 2026 every hide and fade to nothing near the eye is out of every story (the owner's note of 11 December on
-  cdk5, "the small networks vanish when I move in with my head ... That shouldn't happen", then *Take out the hides*: "the
-  gentle dims and size caps that hide nothing stay"); a fade a story's own zoom needs is measured from the seat (the rig's
-  origin), never from the live head (the dive's nucleus); birds and fish steering round a head are behaviour and stay
-  (`docs/agents/stories.md`, "A free head"). The
-  life-size stories never move `GL.rig` and the grip moves only their panel (the pass story: the school's holder,
-  `XR.lifeOff`).
+- In a headset a close view is fitted to where the wearer's head was when the scene was placed (the rig's origin),
+  never to the live head: no `keepClear` set comes nearer than 0.35 m to that point. Nothing in any story moves,
+  shrinks, pushes away, hides or fades to nothing because a head comes close, and the fit never takes back what the
+  hands did; gentle dims and size caps near the eye that hide nothing stay, a fade a story's own zoom needs is measured
+  from the seat, and birds and fish steering round a head stay (`docs/agents/stories.md`, "A free head"). The life-size
+  stories never move `GL.rig`; the grip moves only their panel.
 - The headset settings (labels, cards, free moving, subtitles, the two sound switches, panels, frame rate,
   refresh rate, automatic quality, occlusion and its smooth edges, moving with the sticks, menu sharing, my
   body, bodies, talk, the menu's level) are the shell's or the device's: never in a story's `state()` or
@@ -244,18 +234,16 @@ The detail files hold the reasons and the exact lines; these are the rules that 
 - Every write of a move by hand carries `ts` (and `h: 1` while held); every comparison of such a value leaves
   `ts` and `h` out; `setView(v, now)` keeps the same lines in every story.
 - The relay's password never goes into a log line, link, address, room key or file; it is kept per relay
-  origin in `localStorage` `relayTokens`. The one file allowed: the event tools on the owner's laptop read it (never
-  write, copy or print it) from a passwords file the owner keeps outside any git tree (`~/fleet-passwords.txt`,
-  `tools/bench/SPEC.md` 42.13; the owner, 11 December 2026).
+  origin in `localStorage` `relayTokens`. The one exception: the event tools on the owner's laptop read it (never
+  write, copy or print it) from `~/fleet-passwords.txt`, outside any git tree (`tools/bench/SPEC.md` 42.13).
 - Tests never use PeerJS's public server: peer to peer is tested only through the relay's own `/peerjs`.
 
 ### Releases and files
 
+How to release, push and rebuild: `docs/agents/releases.md`.
+
 - Bump `VERSION` in `sw.js` whenever an app file outside a package changes, or installed copies (and headsets)
-  keep serving the old cache. Then run `node tools/release.mjs` (it writes `version.json`, stamps the shell's
-  release into `index.html` and writes `sw.js`'s story entries; commit them; `--check` says whether they are
-  current) and rewrite `whatsnew.json` by hand for the release (`version`, `date`, a handful of short sentences
-  each under `new`, `test`, `untested`); `--check` fails while it names another release.
+  keep serving the old cache; then run `node tools/release.mjs`, commit what it writes and rewrite `whatsnew.json`.
 - A new file the app needs goes into `sw.js` `SHELL` and into `relay/server.mjs` `APP_FILES` or `APP_DIRS`
   (a package's files are its own); `node relay/test.mjs` checks every file `SHELL` names.
 - A story's branch touches only `packages/<key>/` and `packages/index.json` (written by the scan; a conflict in it is
@@ -264,50 +252,20 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   story documents itself in its folder (`src/README.md`, `story.json`).
 - Keep `README.txt` (user-facing notes) in sync with structural changes; chapter timings are also in
   `docs/narration-timings.txt`.
-- After each release, and each headset run written up, that day's posts go into the developer logbook
-  (`tools/logbook/README.md`, "Adding a day"; its content lives on the relay, never in the repository), and the md files
-  (`whatsnew.json`, `docs/headset-runs.md`, `docs/plan.md`, `docs/now.md`, `docs/agents/`, this file) are brought up to date in the
-  same step: the logbook never replaces them (the owner, 7 December 2026).
+- After each release, and each headset run written up, that day's posts go into the developer logbook (its content
+  lives on the relay, never in the repository) and the md files are brought up to date in the same step: the logbook
+  never replaces them.
 - A new page in `STORY_EXTRA` needs its icon in `tools/lowpoly/shell.js`.
 - Windows: `.gitattributes` checks every text file out with LF, since the builds' `--check` compare bytes. A
   tool finds its own folder with `fileURLToPath(import.meta.url)`, never `new URL(import.meta.url).pathname`.
 
 ### Built files and data
 
-Never edit a built file by hand: edit its sources and rebuild, and commit both (`--check` says when they are out
-of step).
-
-| Built file | Source | Build |
-| --- | --- | --- |
-| `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) |
-| `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
-| `packages/index.json` | `packages/*/` (the order: each `story.json`'s `order`) | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it) |
-| `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
-| `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
-| `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) |
-| `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/`, `smallworld/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) |
-| `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` |
-| `tools/output/cardinal/dub-techno.vcv` | `tools/output/cardinal/make.mjs` | the same (`--check`) |
-| `version.json`, `whatsnew/` | `sw.js` `VERSION`, `whatsnew.json` | `node tools/release.mjs` |
-| `docs/narration.md` | the running stories | `node tools/narration.mjs` |
-| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `sw.js`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release |
-
-- No story is hand-written any more (December 2026). airports' globe is
-  `packages/airports/src/sets/model.js`: after editing it, run airports', the pass story's and the exposome's builds. spatial's cell is `packages/spatial/src/sets/model.js`, its
-  layout stored there (`LAYOUT_DATA`): after editing its lists, its cell or `solveLayout()`, run
-  `node packages/spatial/src/layout.mjs` (`--check`), then spatial's build and the pass build.
-- Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):
-  `tools/engine/e5_xr.js` and `e6_panels.js` parts named in `tools/home/e5.js` and `e6.js` also go into `home.js`, a shell
-  file: rebuild it and bump `VERSION`;
-  `tools/engine/*.js` and `kit.js` also go into `engine.js`, a shell file (v276: what the stories are put together with
-  when they open): pack it (`node tools/engine/pack.mjs`) and bump `VERSION`;
-  `tools/engine/*.js` and `kit.js` (every built story; `kit.js` and the parts in `tools/studio/taken.txt` also the studio:
-  `docs/agents/studio.md`, "Shared engine parts"); a story's set that other stories take (step 15, `uses`): `node
-  tools/engine/uses.mjs` prints who takes what, from the builds themselves, and `node tools/engine/all.mjs <file>`
-  rebuilds just the builds a change to that file reaches (after a change to drawlab's ladders or ways in `sets/lab.js`,
-  `node packages/drawlab/src/plan.mjs`). `all.mjs` builds every package with a `src/build.mjs` (those with an `order`
-  first, then the rest: crowds, cellstress, hello, zoom, dive), then home.js, the studio, the miniatures and, last, the
-  scan.
+- Never edit a built file by hand: edit its sources and rebuild, and commit both (`--check` says when they are out
+  of step). Every built file with its source and build: `docs/agents/releases.md`, "Built files".
+- No story is hand-written any more. Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs`;
+  which builds a file reaches, the shell files among them and their `VERSION` bump: `releases.md`, "Rebuilding
+  dependants").
 - A story's data first where it has a generator (`src/data/gen_data.*`, only from the authors' files), and its
   own test after its maths, data or sets (`packages/<key>/src/test-*.mjs`).
 - Never edit `tools/studio/vendor/`. Generated data files (`packages/*/src/sets/data.js`) are never edited by
@@ -331,9 +289,8 @@ of step).
 - The qubits and aging ovary stories use American spelling; every other story British. The pass story is in
   English and German, every string in both; its language is per device; never change
   `packages/airports/src/sets/model.js` or `packages/spatial/src/sets/model.js` for its sake.
-- No 2D charts as chapters (the owner's rule); the ovary story draws no trend, comparison or score charts. In
-  the ovary story one model fades out before the next comes in, and a set writes no depth while it fades
-  (`fadeDepth`).
+- No 2D charts as chapters (Conventions); the ovary story draws no trend, comparison or score charts. In the ovary
+  story one model fades out before the next comes in, and a set writes no depth while it fades (`fadeDepth`).
 
 ### The studio
 
@@ -342,15 +299,15 @@ of step).
   it moves.
 - Nothing see-through while editing: every editing look is opaque lines, small opaque meshes and opaque tags.
 - Trigger cubes are each person's own unless `all: true`; what they reveal is never in `state()` or sent. The
-  one exception (the owner, 16 November 2026): only for a cube opted in to send (its record has `send`
+  one exception: only for a cube opted in to send (its record has `send`
   entries), the fact that a person walked into it or out of it goes to the room as the ephemeral effect `send`
   from that person's device; what the cube shows, hides, changes or starts for them stays their own. Pointing
   at an item whose press has `hover`/`unhover` sends is sent likewise; nothing else of pointing is.
 - A sequence's play state (`qr.<id>`), a press stamp (`pr.<id>`) and a screen's `play` are never in
   `layout.json` or Undo.
 - Locked items refuse every move, size and delete; a copy (Duplicate, a group's, a placed prefab) is never locked in
-  place, though an object's cut-outs stay locked on its copy (`cutsLocked`: the owner, 7 December 2026); the room's
-  records and Undo are never refused.
+  place, though an object's cut-outs stay locked on its copy (`cutsLocked`); the room's records and Undo are never
+  refused.
 - A network's who-met-whom (`nr.<id>`) is in the room only for a scene that holds a network item, until the next game
   or Forget; never in `layout.json`, Undo, the draft or a log line (`docs/agents/studio.md`, "Networks").
 - Editing, Upload and conversion are never offered with `&visit`. Convert to GLB and adding textures are page
@@ -364,88 +321,38 @@ of step).
 
 ## Conventions
 
-- Questions to the owner are multiple choice wherever possible, the recommended answer first (the owner, 8 December
-  2026); free text only where no options fit.
 - Match the surrounding style: 2-space indent, single quotes, semicolons, compact one-line helpers, short
   comments that say why. No frameworks or bundlers; do not add dependencies. External scripts: none beyond the
   vendored ones.
 - Writing in the UI is plain British English, short sentences, no jargon without a gloss (the two American
   stories and the pass story's German excepted). Numbers shown in a story are computed from the data at load
   time, not hard-coded, wherever possible.
-- A story's speech sounds like a human scientist speaking to a general audience (the owner, 23 November 2026):
-  one speaker, "we" and "you", short spoken sentences, one running image, round numbers, no headings or small
-  print read out. The voice has its own words (`data-say` on a line; the headset's subtitles show them); the
-  panel keeps the key points and the exact numbers (`tools/voice/README.md`, "The script").
+- A story's speech sounds like a human scientist speaking to a general audience: one speaker, "we" and "you", short
+  spoken sentences, one running image, round numbers, no headings or small print read out; the voice has its own
+  words, the panel keeps the key points and the exact numbers (`tools/voice/README.md`, "The script").
 - Scientific content is illustrative but must be correct: only add interactions and locations that are well
   documented (complexes, textbook pathways, Human Protein Atlas / UniProt locations). Say "in this map" for
   statistics computed on the curated sets.
 - Avoid 2D graphs (bar charts, line charts, scatter plots, matrices, survival curves): in AR and VR they are
   dull, and a poster shows them better. A quick graph in passing is fine; a whole chapter needs something that
-  uses the space (the owner's rule, October 2026).
+  uses the space (the owner's rule).
 
 ## Testing
 
-There is no unit-test suite. What each block protects is `docs/agents/testing.md`; `--list` on `smoke.mjs`,
-`collab.mjs` and `audio.mjs` names the checks without running them.
+There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
+`dev` gets only the cheap checks (`node --check` on the changed files, the builds' `--check`, `node
+tools/packages/scan.mjs --check`, `node tools/release.mjs --check`), and a red result there is not chased. A builder
+may run its own block or round once (`--only`). Which suite after which change, how to run each and what each protects:
+`docs/agents/testing.md`.
 
-**When the suites run** (the owner, 7 November 2026: "only running when pushing to main makes sense for now"):
-every suite a change touches runs before `main` moves, the smoke test always. A push to `dev` gets only the
-cheap checks: `node --check` on the changed files, the builds' `--check`, `node tools/packages/scan.mjs --check`
-and `node tools/release.mjs --check`; a red result there is not chased. Running is free (CPU); chasing red
-results costs tokens, and most were the tests' own or the machine's. A builder may run its own block or round
-once (`--only`).
-
-- Serve the folder (for example `python3 -m http.server 8123`), then `node tools/smoke.mjs http://127.0.0.1:8123/`;
-  `smoke-all.mjs`, `audio.mjs`, `live.mjs` and `update.mjs` serve it themselves on a free port.
-  Playwright with Chromium is needed; WebGL runs in software headlessly, so frame rates are low. A 404 for a
-  missing narration MP3 is expected; any other console error fails it.
 - Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,
   `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: keep that when adding a round.
 - Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`) stands about 1.8 m off its session's origin in x and
-  z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its controllers moving with it (the owner, 27
-  November 2026, after the exposome's fault that a head at the origin hid). Checks compute what they expect from
-  that pose (`window.__xrSeat`, `ownPose`), never from the origin; `{ origin: true }` only where a check truly
-  needs it, saying why.
-- Tests and tools take free ports (`tools/lib/serve.mjs`); `--port` fixes one.
-- `tools/perf.mjs` is a measuring tool, not a test; it reads `FPS_FAKE` and `OCCL_FAKE` out of
-  `tools/smoke.mjs`, so do not rename them.
-
-| Touched | Run before `main` moves |
-| --- | --- |
-| anything | `node tools/smoke.mjs <url>`, or block by block `node tools/smoke-all.mjs [url]` (two at a time, one table; `node tools/smoke.mjs --block <id>` runs one block, `node tools/smoke.mjs --blocks` and `node tools/smoke-all.mjs --list` print the ids and run nothing; `smoke-all.mjs --blocks <id,id>` takes ids, and a bare `--blocks` starts the whole suite) |
-| sound | `node tools/audio.mjs <url>` |
-| a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |
-| `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
-| `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
-| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 40 rounds at v363: `--list` marks 39 flags as in the main run, `docs/agents/testing.md`; a throw ends only its round; one round with its flag) |
-| `output.js` | `node tools/output/test-page.mjs` |
-| a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: `node tools/engine/shot.mjs <key> <set>` (or its own `src/shot.mjs`), then `sweep.mjs` |
-| spatial's lists, cell or `solveLayout()` | `node packages/spatial/src/layout.mjs --check` |
-| a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
-| `tools/engine/groups.mjs`, a group, `tools/engine/defaults/` | `node tools/engine/test-groups.mjs`, then `node tools/engine/all.mjs --check` |
-| a build's list of sets or `use()`, `tools/engine/uses.mjs` | `node tools/engine/test-uses.mjs`, then `node tools/engine/all.mjs --check` |
-| the panes, state or search parts (`PANES`, `XDEF`, `searchBox` ... `drawKeyboard`) | `node tools/engine/test-panes.mjs`, then `node tools/engine/all.mjs --check` and `node tools/engine/pack.mjs` |
-| the globe parts (`@globe-look`, `@globe`, `@globecam`, `@globe-orbit`, `legendHTML`) | `node tools/engine/test-globe.mjs` |
-| the timeline as data (`timeline.mjs`, `bake.mjs`, `TL_KINDS`) | `node tools/engine/test-timeline.mjs`; a copy's timing baked back from the studio: `node tools/engine/test-bake.mjs` |
-| `//#extend`, the row parts the build adds (`groups.mjs` `extended()`, `story.mjs` `rowAdds`) | `node tools/engine/test-extend.mjs` |
-| a story's words as data (`text.json`, `T()`, `tools/engine/text.mjs`) | `node tools/engine/test-text.mjs` |
-| the cell parts (`CELLK`, `CELLD`, `cellSet`, `BALLD`; plan row S1) | `node tools/engine/test-cell.mjs` |
-| the protein parts (`PROTK`, `protPrep`, `protSet`; plan row S2) | `node tools/engine/test-protein.mjs` |
-| the body parts (`BODYK`, `ORGANK`, `bodyCloud`, `bodyPrep`, `bodySet`; plan row S3) | `node tools/engine/test-body.mjs` |
-| the zoom parts (`ZOOMK`, `zoomSet`, `zoomDraw`; plan row S4) | `node tools/engine/test-zoom.mjs` |
-| the data and sources parts (`DATAK`, `dataSpots`, `dataRows`, `tools/engine/datak.mjs`; plan row S5) | `node tools/engine/test-datak.mjs` |
-| the drawing parts (`BALLD`, `MOLC`, `LABELD`, `molCoarse`) | `node tools/engine/test-draw.mjs` |
-| `tools/packages/new.mjs`, the starters (`template*/`) | `node tools/packages/test-new.mjs` |
-| the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench` |
-| the event's fleet tools (`tools/bench/adb/fleet.mjs`, `console.mjs`, `console/`; plan row EV) | `node tools/bench/adb/test.mjs --only fleetopen,hold,setup,ready,mirror,console,console2,rooms` and `--only cfglock,arfind,tty,password,relaypw,pwfile` (and `fleet,care,open,watch`) |
-| the story rules' warnings (`tools/packages/check.mjs`, `lint.mjs`) | `node tools/packages/test-check.mjs` |
-| any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
-| `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
-| the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
-| an example's generator | that folder's `make.mjs --check` |
-
-Real-headset behaviour (controllers, session hand-over between stories, placement, comfort, sound) can only be
-confirmed on a device: say so when you report results.
+  z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its controllers moving with it. Checks compute what
+  they expect from that pose (`window.__xrSeat`, `ownPose`), never from the origin; `{ origin: true }` only where a
+  check truly needs it, saying why.
+- Tests and tools take free ports (`tools/lib/serve.mjs`). Do not rename `FPS_FAKE` and `OCCL_FAKE` in
+  `tools/smoke.mjs`: `tools/perf.mjs` reads them.
 
 ## Working economically (token budget)
 
@@ -458,14 +365,11 @@ confirmed on a device: say so when you report results.
   numbers instead of pictures where possible.
 - **Give each agent only what it needs.** Its own section of a spec; text descriptions of images; line ranges
   of the big files, never whole files.
-- **Set a budget and plan the run.** Say roughly what a multi-agent run will cost before starting one. A
-  workflow runs at most (CPUs - 2) agents at once; keep headless-browser work to a few agents at a time.
-  Hitting the usage limit mid-run kills in-flight agents, so have agents write their notes as they go.
-  Estimates have run two to three times too low (5 and 6 December 2026): the specials check cost 0.78M tokens against the 0.25
-  to 0.35M said, the studio inventory 2.11M against 0.8 to 1.1M, the Stories-screen clean-up look 0.75M against 0.4M, the
-  rooms design 1.17M against about 0.5M, the audit of the md files 1.70M against 0.6M. An agent that reads, searches and
-  reports costs about 0.2M tokens whatever its model (five agents 1.17M, nine agents 1.70M), a builder more: count the
-  agents and multiply. Say the real cost after the run, and an overrun plainly.
+- **Set a budget and plan the run.** Say roughly what a multi-agent run will cost before starting one, and the real
+  cost after it, an overrun plainly. Estimates have run two to three times too low: an agent that reads, searches and
+  reports costs about 0.2M tokens whatever its model, a builder more; count the agents and multiply. A workflow runs
+  at most (CPUs - 2) agents at once; keep headless-browser work to a few agents at a time. Hitting the usage limit
+  mid-run kills in-flight agents, so have agents write their notes as they go.
 - **Prefer cheap tests.** The smoke block and the set harness catch most problems; a builder runs them once at
   the end, not after every step.
 - **Show every screenshot.** Agents keep screenshots in one folder outside the repository; the conversation
