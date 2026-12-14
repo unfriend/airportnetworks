@@ -8,6 +8,7 @@
 // multiview since r176, and is ignored with a note for webgpu: r187's WebGPU XR has none), ts=0|1 (webgpu only: three.js's
 // timestamp queries, the GPU's own ms of its passes a frame), id=<the page's bench id, eight letters and digits, default
 // mvtest01: a second headset on this page takes another>, mv=0|1, n=<extra cubes, 0 to 5000>, aa=0|1,
+// gl=1|0 (count every GL call in the second window and every twelfth, never while a measure step collects; 0: never),
 // mode=ar|vr, layer=auto|base (base: no WebXR projection layer, the XRWebGLLayer r128 uses), fov=<fixed foveation 0 to
 // 1, default 0.5 as the stories set>, hz=<frame rate asked for, default 120; 0 leaves it>, win=<window ms, default 5000>,
 // out=linear|srgb (r187's output colour space; default linear, as r128 draws: with srgb, WebGPURenderer draws the scene
@@ -30,13 +31,18 @@ const NODE = GPU || WGPU;   // (WebGPURenderer, on either backend)
 const TS = WGPU && Q.get('ts') === '1';
 const NOTES = [].concat(WGPU && Q.get('mv') === '1' ? ['mv=1 ignored: three.js r187 says "WebGPU XR does not support multiview yet" (XRManager.js 787-793)'] : [],
   WGPU && Q.get('layer') === 'base' ? ['layer=base ignored: a WebGPU session draws only into XRGPUBinding\'s projection layer'] : [],
-  !WGPU && Q.get('ts') === '1' ? ['ts=1 ignored: timestamps only with r=webgpu'] : []);
+  !WGPU && Q.get('ts') === '1' ? ['ts=1 ignored: timestamps only with r=webgpu'] : [],
+  // (a misspelt or misplaced option falls back to a default: said, so a row's name never hides it)
+  Q.has('three') && !/^(128|new)$/.test(Q.get('three')) ? ['three=' + Q.get('three').slice(0, 16) + ' unknown: r128 used'] : [],
+  NEW && Q.has('r') && !/^(gl|gpu|webgpu)$/.test(Q.get('r')) ? ['r=' + Q.get('r').slice(0, 16) + ' unknown: ' + (MV ? 'r=gpu (mv=1)' : 'r=gl') + ' used'] : [],
+  !NEW && (Q.has('r') || Q.get('mv') === '1' || Q.get('ts') === '1' || Q.has('out')) ? ['r, mv, ts and out need three=new: ignored, r128 WebGLRenderer used'] : []);
 const N = clamp(Math.floor(+Q.get('n') || 0), 0, 5000);
 const AA = Q.get('aa') !== '0';
 const MODE = Q.get('mode') === 'vr' ? 'vr' : 'ar';
 const LAYER = !WGPU && Q.get('layer') === 'base' ? 'base' : 'auto';
 const FOV = Q.has('fov') && isFinite(+Q.get('fov')) ? clamp(+Q.get('fov'), 0, 1) : 0.5;
 const OUT = Q.get('out') === 'srgb' ? 'srgb' : 'linear';
+const GLC = Q.get('gl') !== '0';   // (gl=0: no GL-call counting window at all)
 const HZ = Q.has('hz') ? Math.max(0, +Q.get('hz') || 0) : 120;
 const WIN = Q.has('win') ? clamp(+Q.get('win') || 5000, 500, 30000) : 5000, HS = /^[a-z0-9]{8}$/.test(Q.get('id') || '') ? Q.get('id') : 'mvtest01', FEATS = ['local-floor', 'hand-tracking', 'anchors'].concat(NEW && LAYER !== 'base' ? ['layers'] : []);   // (the Quest refuses a baseLayer in a session that asked for layers: r128 and layer=base ask without)
 const SHORT = (NEW ? (WGPU ? 'r187webgpu' + (TS ? ' ts1' : '') : GPU ? 'r187gpu' : 'r187gl') : 'r128') + ' mv' + (MV ? 1 : 0) + ' n' + N + ' aa' + (AA ? 1 : 0) + (LAYER === 'base' ? ' base' : '') + (NEW && OUT === 'srgb' ? ' srgb' : '');
@@ -81,19 +87,33 @@ if (C2) {
 
 // (r=webgpu: what three.js really does with XRGPUBinding, read from the binding's own calls, never from the option: the
 // projection layer it asked for, the colour format the binding prefers, and the first view's texture as a frame hands it over)
-const WB = { have: typeof window.XRGPUBinding === 'function', layers: 0, preferred: null, init: null, sub: 0, tex: null, viewport: null, desc: null };
+const WB = { have: typeof window.XRGPUBinding === 'function', layers: 0, preferred: null, init: null, sub: 0, tex: null, viewport: null, desc: null, fovSupported: null };
+const wrapOn = (P, k, f) => { const g = P[k]; if (typeof g === 'function') P[k] = function () { const r = g.apply(this, arguments); try { f(r, arguments, () => { P[k] = g; }); } catch (e) { /* only a record */ } return r; }; };
 if (WB.have) {
   const P = window.XRGPUBinding.prototype;
-  const wrap = (k, f) => { const g = P[k]; if (typeof g === 'function') P[k] = function () { const r = g.apply(this, arguments); try { f(r, arguments); } catch (e) { /* only a record */ } return r; }; };
-  wrap('getPreferredColorFormat', r => { WB.preferred = r; });
-  wrap('createProjectionLayer', (r, a) => { WB.layers++; WB.init = Object.assign({}, a[0] || {}); });
-  wrap('getViewSubImage', r => {
-    if (WB.sub++ || !r) return;
+  wrapOn(P, 'getPreferredColorFormat', r => { WB.preferred = r; });
+  wrapOn(P, 'createProjectionLayer', (r, a) => { WB.layers++; WB.init = Object.assign({}, a[0] || {}); });
+  // (the first sub-image with a texture is recorded, then the binding's own method is put back, so the WebGPU rows carry no
+  // wrapper a frame that the GL rows lack)
+  wrapOn(P, 'getViewSubImage', (r, a, undo) => {
+    if (!r) return;
+    WB.sub++; undo();
     const t = r.colorTexture;
     if (t) WB.tex = { format: t.format, w: t.width, h: t.height, layers: t.depthOrArrayLayers, samples: t.sampleCount, dimension: t.dimension };
     if (r.viewport) WB.viewport = { x: r.viewport.x, y: r.viewport.y, w: r.viewport.width, h: r.viewport.height };
     if (typeof r.getViewDescriptor === 'function') { const d = r.getViewDescriptor(); WB.desc = d ? { dimension: d.dimension, baseArrayLayer: d.baseArrayLayer, arrayLayerCount: d.arrayLayerCount } : null; }
   });
+}
+// (the GL rows: what three.js asked of XRWebGLBinding's projection layer, the colour and depth formats and scale, to set beside
+// the WebGPU layer's colorFormat; GL's depth goes to the compositor, WebGPU's (three.js's own depth array) does not)
+const GLB = { init: null };
+// (r=webgpu: uncaptured WebGPU errors and a lost device, through three.js's own hooks (its device.onuncapturederror calls
+// renderer.onError, its device.lost renderer.onDeviceLost), set in start())
+const WE = { errors: 0, first: '', lost: '' };
+const GLN = { 0x8058: 'RGBA8', 0x8C43: 'SRGB8_ALPHA8', 0x1908: 'RGBA', 0x88F0: 'DEPTH24_STENCIL8', 0x81A6: 'DEPTH_COMPONENT24', 0x8CAC: 'DEPTH_COMPONENT32F', 0x8CAD: 'DEPTH32F_STENCIL8', 0x81A5: 'DEPTH_COMPONENT16' };
+const glName = v => (typeof v === 'number' ? GLN[v] || '0x' + v.toString(16) : v == null ? null : v);
+if (window.XRWebGLBinding && typeof XRWebGLBinding.prototype.createProjectionLayer === 'function') {
+  wrapOn(XRWebGLBinding.prototype, 'createProjectionLayer', (r, a) => { const i = a[0] || {}; GLB.init = { textureType: i.textureType || null, colorFormat: glName(i.colorFormat), depthFormat: glName(i.depthFormat), scaleFactor: i.scaleFactor == null ? null : i.scaleFactor }; });
 }
 
 // the timer's step (performance.now is coarsened: 0.1 ms in a page that is not cross-origin isolated)
@@ -198,19 +218,24 @@ function glOf() {
 // ------------------------------------------------------------------ measuring --
 // Each XR frame: the ms between frames (XR frame times), the ms of the whole XR frame callback (three.js's own XR work and
 // this page's loop, which renders), the ms inside renderer.render, the renderer's draw calls and triangles.
-const M = { win: null, wins: [], colls: new Set(), prevT: 0, F: { render: 0, calls: 0, tris: 0 }, gl: null, glOn: null, preview: null, ts: { busy: false, asked: 0, got: 0, err: '' } };
-const acc = t => ({ t0: t, last: t, n: 0, dts: [], cb: [], rd: [], calls: [], tris: [], gpu: [] });
+const M = { win: null, wins: [], nw: 0, colls: new Set(), prevT: 0, F: { render: 0, calls: 0, tris: 0 }, gl: null, glOn: null, preview: null, ts: { busy: false, asked: 0, got: 0, err: '', skip: 0 } };
+const acc = t => ({ t0: t, last: t, n: 0, dts: [], cb: [], rd: [], calls: [], tris: [], gpu: [], glFrames: 0 });
 // (ts=1: one GPU time a resolve, the last frame's passes summed by three.js (WebGPUTimestampQueryPool), into the windows open
 // when it comes back; a resolve is asked only when none is pending, so no value is counted twice)
 function tsAsk() {
   if (!TS || M.ts.busy || !R.xr.isPresenting) return;
+  // (a device without timestamp-query: three.js turns trackTimestamp off and its resolve only warns; said here instead)
+  if (R.backend && !R.backend.trackTimestamp) { M.ts.err = 'no timestamp-query on this device: three.js turned trackTimestamp off'; return; }
   M.ts.busy = true; M.ts.asked++;
   R.resolveTimestampsAsync('render').then(v => {
+    // (the session's first resolve may hand back a page-preview frame's time, kept from before the session: dropped)
+    if (M.ts.skip > 0) { M.ts.skip--; return; }
     if (typeof v === 'number' && isFinite(v) && v > 0) { M.ts.got++; if (M.win) M.win.gpu.push(v); for (const a of M.colls) a.gpu.push(v); }
   }, e => { M.ts.err = String((e && e.message) || e).slice(0, 160); }).finally(() => { M.ts.busy = false; });
 }
 function push(a, t, dt, cb) {
   a.n++; a.last = t;
+  if (M.glOn) a.glFrames++;
   if (dt > 0) a.dts.push(dt);
   a.cb.push(cb); a.rd.push(M.F.render); a.calls.push(M.F.calls); a.tris.push(M.F.tris);
 }
@@ -242,7 +267,7 @@ function glWrap() {
 }
 // (r=webgpu has no GL context: its GL count is not applicable, never 0)
 const GL_NA = 'not applicable (WebGPU: no GL calls)';
-const glOut = () => (WGPU ? GL_NA : M.gl);
+const glOut = () => (WGPU ? GL_NA : !GLC ? 'not counted (gl=0)' : M.gl);
 function glSum(w, frames) {
   const c = w.cnt, per = v => r2(v / Math.max(1, frames)), sum = re => Object.keys(c).filter(k => re.test(k)).reduce((s, k) => s + c[k], 0);
   const total = Object.values(c).reduce((s, v) => s + v, 0);
@@ -255,14 +280,15 @@ function record(t, cb) {
   M.prevT = t;
   if (!M.win) {
     M.win = acc(t);
-    // (the second window, and every twelfth after it, counts GL calls; never while a measure step collects)
-    if ((M.wins.length === 1 || (M.wins.length > 1 && M.wins.length % 12 === 1)) && !M.colls.size) { M.glOn = glWrap(); M.win.gl = !!M.glOn; }
+    // (the second window, or the first after it with no measure step collecting, and every twelfth after that, counts GL
+    // calls; never while a measure step collects, and a measure step never begins inside one: runStep waits for its end)
+    if (GLC && gl && !M.colls.size && (M.gl ? M.nw % 12 === 1 : M.nw >= 1)) { M.glOn = glWrap(); M.win.gl = !!M.glOn; }
   } else push(M.win, t, dt, cb);
   for (const a of M.colls) push(a, t, dt, cb);
   if (t - M.win.t0 >= WIN) {
     const w = Object.assign({ at: Date.now(), gl: !!M.win.gl }, stats(M.win));
     if (M.glOn) { M.glOn.undo(); M.gl = Object.assign({ at: w.at }, glSum(M.glOn, M.win.n)); M.glOn = null; }
-    M.wins.push(w);
+    M.wins.push(w); M.nw++;   // (nw: windows since the session began; wins keeps the last 24)
     if (M.wins.length > 24) M.wins.shift();
     M.win = null;
     showPanel(w);
@@ -277,7 +303,9 @@ function wrapRaf(s) {
 }
 
 // what is known of multiview, from the context and the renderer (never from the option alone)
+const MV_NA = 'not applicable (WebGPU: no GL context, and r187 has no multiview there)';
 function mvInfo() {
+  if (WGPU) return MV_NA;
   const sup = gl && gl.getSupportedExtensions ? gl.getSupportedExtensions().filter(e => /multiview/i.test(e)) : [];
   let ms = 'no extension';
   try { const x = gl && GE0 ? GE0.call(gl, 'OVR_multiview2') : null; if (x) ms = typeof x.framebufferTextureMultisampleMultiviewOVR; } catch (e) { ms = 'error'; }
@@ -294,8 +322,11 @@ function sessInfo() {
   const s = S.session;
   if (!s) return null;
   const rs = s.renderState || {}, bl = rs.baseLayer, L = rs.layers && rs.layers[0];
-  const layer = L ? { type: (L.constructor && L.constructor.name) || 'layer', w: L.textureWidth, h: L.textureHeight, arrayLength: L.textureArrayLength, fov: L.fixedFoveation, ignoreDepth: L.ignoreDepthValues,
-    ...(WGPU ? { binding: WB.layers ? 'XRGPUBinding' : 'none', colorFormat: (WB.tex && WB.tex.format) || (WB.init && WB.init.colorFormat) || null } : {}) }
+  // (fov: null where the layer has no fixedFoveation of its own (checked before the page set one: an assignment would make a
+  // plain property that reads back as set); WebGPU's layer gets no depth from three.js, which draws into a depth array of its own)
+  const layer = L ? { type: (L.constructor && L.constructor.name) || 'layer', w: L.textureWidth, h: L.textureHeight, arrayLength: L.textureArrayLength, fov: WGPU && !WB.fovSupported ? null : L.fixedFoveation, ignoreDepth: L.ignoreDepthValues,
+    ...(WGPU ? { binding: WB.layers ? 'XRGPUBinding' : 'none', colorFormat: (WB.tex && WB.tex.format) || (WB.init && WB.init.colorFormat) || null, fovSupported: WB.fovSupported, depth: 'three.js\'s own, not given to the compositor' }
+      : { asked: GLB.init }) }
     : bl ? { type: 'XRWebGLLayer', w: bl.framebufferWidth, h: bl.framebufferHeight, antialias: bl.antialias, fov: bl.fixedFoveation, ignoreDepth: bl.ignoreDepthValues } : null;
   return { mode: MODE, features: Array.from(s.enabledFeatures || []), blend: s.environmentBlendMode, hz: s.frameRate, rates: s.supportedFrameRates ? Array.from(s.supportedFrameRates) : null, layer, target: S.rt };
 }
@@ -312,13 +343,16 @@ function wgpuInfo() {
     compatibilityMode: B && B.isWebGPUBackend ? !!B.compatibilityMode : null, samples: R ? R.samples : null,
     timestampQuery: dev ? dev.features.has('timestamp-query') : null, trackTimestamp: B ? !!B.trackTimestamp : null,
     sessionFeature: feat, bindingUsed: WB.layers > 0, preferredFormat: WB.preferred, layerAsked: WB.init, texture: WB.tex, viewport: WB.viewport, viewDescriptor: WB.desc, subImages: WB.sub,
-    active: backendOf() === 'WebGPU' && feat === true && WB.layers > 0 && WB.sub > 0,
+    // (three.js counts a draw whether or not its pipeline or pass was valid: an uncaptured WebGPU error or a lost device makes
+    // the row not active, whatever its draws say)
+    errors: WE.errors, firstError: WE.first, lost: WE.lost, drawn: !WE.errors && !WE.lost,
+    active: backendOf() === 'WebGPU' && feat === true && WB.layers > 0 && WB.sub > 0 && !WE.errors && !WE.lost,
     ts: TS ? { asked: M.ts.asked, got: M.ts.got, err: M.ts.err, what: 'the GPU\'s own ms of three.js\'s render passes a frame (timestamp queries), not VrApi\'s GPU busy' } : null,
   };
 }
 let TSTEP = null;
 function info() {
-  return { variant: SHORT, label: LABEL, three: T ? T.REVISION : null, objects, n: N, aa: AA, out: NEW ? OUT : 'linear (r128)', contextAA: gl && gl.getContextAttributes ? !!(gl.getContextAttributes() || {}).antialias : null, fovAsked: FOV, hzAsked: HZ, timerStepMs: TSTEP,
+  return { variant: SHORT, label: LABEL, three: T ? T.REVISION : null, objects, n: N, aa: AA, out: NEW ? OUT : 'linear (r128)', contextAA: WGPU ? 'not applicable (WebGPU: no GL context; MSAA is webgpu.samples)' : gl && gl.getContextAttributes ? !!(gl.getContextAttributes() || {}).antialias : null, fovAsked: FOV, hzAsked: HZ, timerStepMs: TSTEP,
     notes: NOTES, ...(WGPU ? { webgpu: wgpuInfo() } : {}),
     windows: M.wins.slice(-6), gl: glOut(), mv: mvInfo(), session: sessInfo(), preview: M.preview, ua: navigator.userAgent.slice(0, 160) };
 }
@@ -329,11 +363,11 @@ function showPanel(w) {
     'frames ' + w.n + '  mean ' + w.mean + '  p95 ' + w.p95 + ' ms' + (w.gl ? ' (GL counted)' : ''),
     'missed ' + w.miss + '  js ' + w.js + ' (p95 ' + w.jsP95 + ')  render ' + w.render,
     'draws ' + w.calls + '  tris ' + w.tri + '  objects ' + objects,
-    wi ? 'WebGPU ' + (wi.active ? 'ACTIVE' : 'NOT ACTIVE') + ' (backend ' + wi.backend + ', binding ' + (wi.bindingUsed ? 'used' : 'unused') + ', ' + ((wi.texture && wi.texture.format) || wi.preferredFormat || '?') + ')'
+    wi ? 'WebGPU ' + (wi.active ? 'ACTIVE' : 'NOT ACTIVE') + (wi.lost ? ' LOST' : '') + (wi.errors ? ' errors ' + wi.errors : '') + ' (backend ' + wi.backend + ', binding ' + (wi.bindingUsed ? 'used' : 'unused') + ', ' + ((wi.texture && wi.texture.format) || wi.preferredFormat || '?') + ')'
       : 'multiview ' + (mv.active ? 'ACTIVE' : 'off') + ' (renderer ' + mv.rendererSays + ', attach ' + Object.values(G.calls).reduce((s, v) => s + v, 0) + ', shaders ' + G.mvShaders + ')',
     (L.type || '?') + ' ' + L.w + 'x' + L.h + (L.arrayLength ? ' x' + L.arrayLength : '') + '  aa ' + (S.rt ? S.rt.samples : L.antialias) + '  ' + se.hz + ' Hz',
     wi ? (TS ? 'GPU ' + (w.gpu && w.gpu.samples ? w.gpu.mean + ' ms (p95 ' + w.gpu.p95 + ', ' + w.gpu.samples + ' frames)' : 'no timestamps yet' + (M.ts.err ? ': ' + M.ts.err.slice(0, 30) : '')) : 'GL/frame: n/a (WebGPU); GPU time: ts=1')
-      : g ? 'GL/frame ' + g.total + '  draw ' + g.draw + '  uniform ' + g.uniform : 'GL/frame: counted in window 2',
+      : g ? 'GL/frame ' + g.total + '  draw ' + g.draw + '  uniform ' + g.uniform : GLC ? 'GL/frame: counted in window 2' : 'GL/frame: not counted (gl=0)',
   ];
   const c = label(lines.join('\n'), 512, 256, 20);
   panel.canvas.getContext('2d').drawImage(c, 0, 0);
@@ -405,20 +439,28 @@ async function enter(e) {
     if (WGPU) {
       const why = wgpuCheck(s);
       if (why) { const s2 = s; s = null; refuse(why); try { await s2.end(); } catch (e2) { /* gone already */ } return; }
-      // (r187's WebGPU path sets no foveation on its layer by itself, XRManager.js 759-795: set as the other variants have it)
-      R.xr.setFoveation(FOV);
+      // (the first resolve may still hold a page-preview frame's passes: dropped, only where a preview was drawn)
+      M.ts.skip = M.preview && !M.preview.skipped && M.preview.calls > 0 ? 1 : 0;
     }
+    // (foveation on the session's projection layer, after setSession, for every r187 variant: r187's WebGPU path sets none on
+    // its layer, XRManager.js 759-795, and WebGPURenderer on WebGL 2 sets it before its layer exists, so that layer kept its own
+    // default (0 in the headless test, 14 December 2026); only where the layer has the attribute: XRManager.setFoveation just
+    // assigns it, which on a layer without one would read back as applied)
+    const L0 = s.renderState && s.renderState.layers && s.renderState.layers[0];
+    if (WGPU) WB.fovSupported = !!(L0 && 'fixedFoveation' in L0);
+    if (L0 && 'fixedFoveation' in L0 && R.xr.setFoveation) R.xr.setFoveation(FOV);
     // (r128 has no setFoveation: the layer's own)
     const bl = s.renderState && s.renderState.baseLayer;
     if (!R.xr.setFoveation && bl && 'fixedFoveation' in bl) bl.fixedFoveation = FOV;
     if (HZ && typeof s.updateTargetFrameRate === 'function' && s.supportedFrameRates && Array.from(s.supportedFrameRates).includes(HZ)) s.updateTargetFrameRate(HZ).catch(() => {});
-    M.wins = []; M.win = null; M.prevT = 0;
+    M.wins = []; M.nw = 0; M.win = null; M.prevT = 0;
     S.session = s;
   } catch (err) {
     S.press.err = String((err && err.message) || err).slice(0, 200);
-    // (r=webgpu: a session the headset would not give with the webgpu feature, or one three.js could not set up, is the
-    // finding itself; only a press the browser did not take as a person's (SecurityError) may be tried again)
-    if (WGPU && !(err && err.name === 'SecurityError')) refuse((s ? 'three.js could not set up the WebGPU session: ' : 'the headset gave no session with the webgpu feature: ') + ((err && err.name) || 'Error') + ': ' + S.press.err);
+    // (r=webgpu: a session the headset would not give with the webgpu feature (NotSupportedError), or one three.js could not
+    // set up, is the finding itself; any other refusal of the request (NotAllowedError: no person's press, a prompt dismissed;
+    // SecurityError; InvalidStateError) may be tried again by the next press, its words kept in press.err)
+    if (WGPU && (s || (err && err.name === 'NotSupportedError'))) refuse((s ? 'three.js could not set up the WebGPU session: ' : 'the headset gave no session with the webgpu feature: ') + ((err && err.name) || 'Error') + ': ' + S.press.err);
     // (a session that began but could not be set up is ended, or every later press finds it "already active"; the first
     // such fault is kept, with where it was thrown, since a later press overwrites err)
     if (s) { if (!S.press.first) S.press.first = (S.press.err + ' @ ' + String((err && err.stack) || '').split('\n').slice(1, 3).join(' | ')).slice(0, 400); try { await s.end(); } catch (e2) { /* gone already */ } }
@@ -494,15 +536,21 @@ async function runStep(s, goTo) {
       const sec = clamp(+s.sec || 10, 1, 120), end = Date.now() + 30000;
       while (!S.session && !S.refused && Date.now() < end) await sleep(500);   // (the adb helper may still be pressing Enter)
       if (S.refused) throw new Error(S.refused);
-      if (!S.session) throw new Error('not in a session (the adb helper presses Enter when it watches)');
-      await sleep(1000);   // (settle)
+      if (!S.session) throw new Error('not in a session (the adb helper presses Enter when it watches)' + (S.press.err ? '; the last press: ' + S.press.err : ''));
+      // (settle; r=webgpu longer: its pipelines are made on the first frames that need them, synchronously)
+      await sleep(WGPU ? 3000 : 1000);
+      // (never inside a GL-counting window: its wrapped calls slow only the GL rows; nothing runs between the end of this wait
+      // and the collector's start, so no window can begin counting in between, and none begins while it collects)
+      const g0 = Date.now();
+      while (M.glOn && S.session && Date.now() - g0 < WIN + 5000) await sleep(100);
+      if (M.glOn) throw new Error('a GL-counting window did not end');
       const a = acc(M.prevT);
       M.colls.add(a);
       const stop = Date.now() + sec * 1000 + 20000;
       while (a.last - a.t0 < sec * 1000 && Date.now() < stop && S.session && !RL.stop) await sleep(100);
       M.colls.delete(a);
       if (a.last - a.t0 < sec * 1000) throw new Error('the session ended or stalled while measuring');
-      return Object.assign({ story: 'mvtest', key: SHORT }, stats(a), { glWindow: glOut(), mv: mvInfo(), ...(WGPU ? { webgpu: wgpuInfo() } : {}), notes: NOTES, session: sessInfo(), objects, timerStepMs: TSTEP, label: LABEL });
+      return Object.assign({ story: 'mvtest', key: SHORT }, stats(a), { glCountedFrames: a.glFrames, glWindow: glOut(), mv: mvInfo(), ...(WGPU ? { webgpu: wgpuInfo() } : {}), notes: NOTES, session: sessInfo(), objects, timerStepMs: TSTEP, label: LABEL });
     }
     case 'set': {
       if (s.name !== 'go') throw new Error('only set name=go value=<address options> on the test page');
@@ -542,6 +590,9 @@ async function start() {
     R = new T.WebGPURenderer({ canvas, antialias: AA, alpha: true, trackTimestamp: TS });
     R.outputColorSpace = OUT === 'srgb' ? T.SRGBColorSpace : T.LinearSRGBColorSpace;
     R.xr.enabled = true;
+    const oe = R.onError, ol = R.onDeviceLost;
+    R.onError = function (i) { WE.errors++; if (!WE.first) WE.first = String((i && ((i.type || '') + ': ' + (i.message || ''))) || i).slice(0, 200); return oe.call(this, i); };
+    R.onDeviceLost = function (i) { WE.lost = String((i && ((i.message || 'lost') + (i.reason ? ' (' + i.reason + ')' : ''))) || 'lost').slice(0, 200); return ol.call(this, i); };
     await R.init();
   } else if (GPU) { R = new T.WebGPURenderer({ canvas, antialias: AA, alpha: true, forceWebGL: true, multiview: MV }); R.outputColorSpace = OUT === 'srgb' ? T.SRGBColorSpace : T.LinearSRGBColorSpace; await R.init(); }
   else { R = new T.WebGLRenderer({ canvas, antialias: AA, alpha: true }); if (NEW) R.outputColorSpace = OUT === 'srgb' ? T.SRGBColorSpace : T.LinearSRGBColorSpace; }
@@ -570,7 +621,7 @@ async function start() {
   setInterval(() => { if (!S.session) $('out').textContent = JSON.stringify(Object.assign({ relay: RL.why || 'ok' }, info()), null, 1); }, 2000);
   if (/(^|[#&])bench=on(&|$)/.test(location.hash) && location.protocol !== 'file:') benchLoop();
 }
-window.MV = { info, state, stats: () => M };
+window.MV = { info, state, stats: () => M, step: s => runStep(s, () => {}) };   // (step: the headless test's way to run a bench step)
 start().catch(err => {
   S.err = S.held = String((err && err.message) || err).slice(0, 200);
   if (WGPU) S.refused = S.held = 'r=webgpu refused: three.js could not start (' + S.err + '). Nothing is measured.';

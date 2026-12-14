@@ -25,6 +25,7 @@ network-first rule for the app's files), about 4.6 MB for r187; the next release
 | `mv` | `0` (default), `1` | multiview; only `WebGPURenderer` on WebGL 2 has it (since r176), so `mv=1` means `three=new&r=gpu`; with `r=webgpu` it is ignored with a note (r187: "WebGPU XR does not support multiview yet", `XRManager.js` 787-793) |
 | `ts` | `0` (default), `1` | `r=webgpu` only: three.js's timestamp queries (`trackTimestamp`), the GPU's own ms of its render passes a frame |
 | `id` | `mvtest01` (default) | the page's bench id, eight letters and digits: a second headset on the page at the same time takes another (`mvtest02`); kept across `set name=go` |
+| `gl` | `1` (default), `0` | count every GL call in one window (`0`: never; the WebGL rows' times are the same either way, since a `measure` never overlaps a counting window) |
 | `n` | `0` to `5000` | extra small cubes, each its own draw (shared geometry and material) |
 | `aa` | `1` (default), `0` | antialias |
 | `mode` | `ar` (default), `vr` | the session |
@@ -32,7 +33,11 @@ network-first rule for the app's files), about 4.6 MB for r187; the next release
 | `fov` | `0.5` (default) | fixed foveation, as the stories set it |
 | `hz` | `120` (default), `0` | the frame rate asked for (`0` leaves it) |
 | `win` | `5000` (default) | the window, in ms |
-| `out` | `linear` (default), `srgb` | r187's output colour space. `linear` draws as r128 does (the default for every variant, `r=webgpu` too, for parity). With `srgb` (three.js's own default) `WebGPURenderer` draws the scene into a half-float target of its own and copies it to the headset's layer in an extra full-screen pass (on WebGL 2 its context then has no antialias); `WebGLRenderer` converts in its shaders |
+| `out` | `linear` (default), `srgb` | r187's output colour space. `linear` draws as r128 does (the default for every variant, `r=webgpu` too, for parity). With `srgb` (three.js's own default) `WebGPURenderer` draws the scene into a half-float target of its own and copies it to the headset's layer in an extra full-screen pass (on WebGL 2 its context then has no antialias; on WebGPU one such pass an eye, with no MSAA on the session's target); `WebGLRenderer` converts in its shaders |
+
+An unknown or misplaced option falls back to its default and says so in `notes` (`r=wbgpu unknown: r=gl used`; `r`, `mv`, `ts`
+and `out` with `three=128`), so a row's name never hides a typo; the variant's short name (`variant`, `status`'s *mode*) shows
+what really ran.
 
 What changes besides the renderer: r187's `WebGLRenderer` draws into a WebXR projection layer where the browser has
 one (r128 an `XRWebGLLayer`), draws eye by eye (r128 object by object, both eyes for each), and manages colour
@@ -45,8 +50,12 @@ and many of the stories use them. It also draws points 1 px on both backends (th
 Per window while in the session: frames, mean, p50, p95, p99 and longest ms between frames (the XR frame times),
 missed frames (longer than 1.5 frames), the ms of the whole XR frame callback (three.js's own XR work and the page's
 loop, which renders; `performance.now` steps 0.1 ms here, said as `timerStepMs`), the ms inside `renderer.render`, the
-renderer's draw calls and triangles. The second window, and every twelfth after it, also counts every GL call (each
-method of the context wrapped for that window only, so its times are flagged `gl: true`). Multiview is never claimed
+renderer's draw calls and triangles. The second window (or the first after it in which no `measure` collects), and every
+twelfth after that, also counts every GL call (each method of the context wrapped for that window only, so its times are
+flagged `gl: true`; `gl=0` turns it off). A `measure` never overlaps such a window: it waits for the window's end before it
+starts collecting (none begins while it collects), and says so in `glCountedFrames` (always 0), so the wrapped calls never
+slow a WebGL row's figures against a WebGPU row, which has no GL calls to wrap. Its settle before collecting is 1 s, 3 s for
+`r=webgpu` (three.js makes its WebGPU pipelines synchronously on the first frames that need them). Multiview is never claimed
 from the option: `mv.active` needs the renderer to say so, the views attached with the multiview call, and shaders
 compiled with the multiview declaration; `drawsPerObject` is about 1 with it and 2 without. The session's features, frame
 rate, layer type and size, and the render target's samples are in `session`.
@@ -59,15 +68,42 @@ compatibility mode), `samples` (the renderer's MSAA samples; the session's rende
 `sessionFeature` (the session's `webgpu` feature), `bindingUsed` (a projection layer made through `XRGPUBinding`),
 `preferredFormat` and `layerAsked` (the colour format), `texture` (the first view's texture as a frame hands it over: format,
 size, array layers, samples), `viewport`, `viewDescriptor`, `timestampQuery`, `active` (all of these true together) and
-`refused` (why nothing is measured, in words). `session.layer` adds `binding` and `colorFormat`; foveation is `session.layer.fov`
-(set by the page after the session starts: r187's WebGPU path sets none itself). The GL-call count does not apply there and
-reads *not applicable (WebGPU: no GL calls)*, never 0. The script ms is still the whole XR frame callback and *render* the ms
+`errors`, `firstError` and `lost` (uncaptured WebGPU errors and a lost device, through three.js's own `renderer.onError` and
+`renderer.onDeviceLost`, which its `device.onuncapturederror` and `device.lost` call), `drawn` (no error and no loss),
+`active` (all of these true together, `drawn` included: three.js counts a draw whether or not its pipeline or pass was valid,
+so a row with an error reads not active whatever its draws say) and `refused` (why nothing is measured, in words).
+`session.layer` adds `binding`, `colorFormat`, `fovSupported` and `depth`; foveation is `session.layer.fov` (set by the page
+on the session's projection layer after the session starts, for every r187 variant, only where the layer has
+`fixedFoveation`: r187's WebGPU path sets none itself, and `XRManager.setFoveation` just assigns it, so on a layer without the
+attribute it would read back as applied; there `fov` is `null`). Until 14 December 2026 the page did not do so for
+`WebGPURenderer` on WebGL 2 (`r=gpu`, `mv=1`), which sets foveation before its layer exists: those rows of 1 December had the
+layer's own default foveation, it seems, not 0.5 (the headless test's pretend layer then read 0; those jobs' `session.layer.fov` says which). The GL rows' `session.layer.asked` is what three.js asked of `XRWebGLBinding.createProjectionLayer` (texture type,
+colour and depth formats, scale). The GL-call count, `mv` and `contextAA` do not apply there and read *not applicable ...*,
+never 0 or false.
+
+What the two layers differ in, besides the API (read them side by side in the write-up): r187's WebGPU layer is made with a
+colour format only (`createProjectionLayer({ colorFormat })`, `XRManager.js` 759-761), three.js draws depth into an array of its
+own and gives the compositor none (`session.layer.ignoreDepth`), while the GL layer is made with a depth format and three.js
+uses the layer's depth (`XRManager.js` 1280-1285); the colour format may differ (`rgba8unorm` or `rgba8unorm-srgb` against GL's
+`RGBA8`), and so may the layer's size (each binding's default scale). So `session.layer.w`, `h`, `ignoreDepth`, `colorFormat` or
+`asked`, and MSAA (`webgpu.samples` and `session.target.samples`) go into the write-up for every row. MSAA can differ by itself:
+in WebGPU's compatibility mode three.js draws with none (`WebGPUBackend.js` 205-232), against 4 on the WebGL rows; then only an
+`aa=0` pair is compared. The script ms is still the whole XR frame callback and *render* the ms
 inside `renderer.render`; on WebGPU that is three.js encoding the frame's passes into command buffers and submitting them to
 the GPU's queue (with `ts=1` also asking for the last frames' timestamps), so the GPU's own work is not in it, as on WebGL
 the driver's is not. With `ts=1` each window adds `gpu` (`samples`, `mean`, `p50`, `p95`, `max` in ms): the GPU's own time of
 three.js's render passes in a frame, read with timestamp queries (`trackTimestamp`, `resolveTimestampsAsync`; one value a
-resolve, about every other frame), which is not VrApi's *GPU busy* (the share of the headset's GPU in use, compositor and
-other apps included). The timestamps cost a little script themselves: compare script ms only between rows without `ts=1`.
+resolve, the last frame's passes at the time, and a resolve is asked only when none is pending, so `samples` is a fraction of
+the frames), which is not VrApi's *GPU busy* (the share of the headset's GPU in use, compositor and other apps included).
+Chrome rounds timestamp queries (to 100 µs by default), so a mean or a p50 holds but a small difference between two rows does
+not. A device without `timestamp-query` reads `webgpu.timestampQuery` false, `trackTimestamp` false and `webgpu.ts.err` says so;
+read those first. Where a page preview was drawn before the session, the session's first resolve (which may still hold a
+preview frame) is dropped. The timestamps add a write to every pass and a resolve (a copy and a buffer map) every few frames,
+which can change the frame's pacing and the GPU's tiling as well as script: compare script ms, frame mean, p95 and missed frames
+only between rows without `ts=1`; a `ts=1` row gives the GPU ms and nothing else.
+
+The binding's `getViewSubImage` is wrapped only until its first sub-image is recorded, then put back, so the WebGPU rows carry
+no wrapper a frame that the WebGL rows lack.
 
 ## Running it on the Quest
 
@@ -81,21 +117,31 @@ then takes bench jobs itself as the headset `mvtest01`, with the relay's passwor
    '{"q":"three=128&n=0"}' --need any --hs <the Quest's name or id>` (a relay with `--bench-scripts`). A second headset at the
    same time names its own page id in the options: `{"q":"three=128&n=0&id=mvtest02"}`, and its jobs go to `--hs mvtest02`.
 2. Wait until `node tools/bench/bench.mjs status` lists `mvtest01` in a session (`ar`). With `r=webgpu` a page that cannot
-   run it says so in `status`'s *why* (phase *held*): that is the finding, nothing to press.
+   run it says so in `status`'s *why* (phase *held*): that is the finding, nothing to press. The relay keeps only the first 80
+   characters of *why*; the whole sentence is in a failed `measure`'s error and in `node tools/bench/bench.mjs send report
+   --need any --hs mvtest01` (`webgpu.refused`). A request the browser refuses for want of a person's press (`NotAllowedError`)
+   is not a refusal of WebGPU: the page stays at *enter* with the words in `press.err`, and the helper's next press tries again;
+   only `NotSupportedError` (no session with the `webgpu` feature) or a failure of three.js's own set-up holds it.
 3. Each variant: `node tools/bench/bench.mjs send measure sec=20 --need any --hs mvtest01 --label "<variant>"` (on a refused
    `r=webgpu` page it fails at once with the refusal's sentence), then
    `node tools/bench/bench.mjs show <id> --json` for every figure (the Markdown table has the frame times), and
    `node tools/bench/bench.mjs send vrapi sec=25 --to adb --hs <the Quest's id>` for the GPU's busy share.
 4. The next variant: `node tools/bench/bench.mjs send set name=go value='three=new&n=0' --need any --hs mvtest01`
    (the page moves after its result has gone back; the helper presses Enter again).
-5. Back to the app: `node tools/bench/bench.mjs send open --to adb --hs <the Quest's name or id>`.
+5. Back to the app: `node tools/bench/bench.mjs send open --to adb --hs <the Quest's name or id>`. Always, on every Quest that
+   was moved, also after a failure: while a Quest shows this page its own bench page is gone (its automatic plans do not run and
+   other jobs for it wait or fail), and the helper does not bring the app back by itself, since this page counts as a bench page.
+   `mvtest01` and `mvtest02` stay in `status` for up to ten minutes after.
 
 The adb helper keeps the Quest's own page id from the app's bench page (the test page names none, so the helper's jobs still go
 by the Quest's name); the test page asks as `mvtest01` (or its `id`), with its boot time and a heartbeat every 10 s as the app's
 bench page does (`tools/bench/SPEC.md` 34.3), so a relay restart marks its job lost and `bench.mjs cancel` reaches it.
 
 The helper's own jobs work on whatever the headset shows: `send trace sec=10 --to adb --hs <the Quest's id>`,
-`send vrapi sec=30 --to adb --hs <the Quest's id>`, `send devshot --to adb --hs <the Quest's id>`.
+`send vrapi sec=30 --to adb --hs <the Quest's id>`, `send devshot n=1 --to adb --hs <the Quest's id>` (the scene's panels are
+readable in a device screenshot). `send measure ... --trace` does not fit this page: it posts its trace job to the measuring
+job's headset, `mvtest01`, which has no adb helper; and a trace slows what it traces, so the plan takes its traces apart from
+the measured rows.
 
 ## Testing it here
 
@@ -145,8 +191,13 @@ the same `setAnimationLoop`. No multiview there (787-793).
 
 What to measure: the same scene (17 objects, about 59,000 triangles, two lights, `n` extra cubes) and the same windows as the
 other rows: `three=128`, `three=new&r=gl`, `three=new&r=gpu`, `three=new&r=gpu&mv=1`, `three=new&r=webgpu`,
-`three=new&r=webgpu&ts=1`, each at `n=0` and `n=200`, 20 s a row, VrApi beside each row (`vrapi sec=25`), and a trace
-(`trace sec=10`) at `n=200` for `r=gl` and `r=webgpu`. Read script ms and missed frames against `r=gl`, VrApi's CPU and GPU busy
+`three=new&r=webgpu&ts=1`, each at `n=0` and `n=200`, 20 s a row, VrApi beside each row (`vrapi sec=25`, with the battery's
+level and temperature), a device screenshot after each WebGPU row and its `r=gl` twin (whether sprites, points, lines and
+the panels drew), `aa=0` rows for `r=gl` and `r=webgpu` at `n=200` (the only pair compared if MSAA differs), the WebGL and
+WebGPU rows taken in turns and the `n=200` pair taken again at the end (`r=gl`, `r=webgpu`, `r=gl`: the spread between the
+`r=gl` runs is the noise floor, and heat falls on both renderers alike), and a trace (`trace sec=10`) at `n=200` for `r=gl`
+and `r=webgpu`, apart from the measured rows. If immersive AR with the `webgpu` feature is refused, the comparison is made in
+`mode=vr` on both renderers, never AR against VR. Read script ms and missed frames against `r=gl`, VrApi's CPU and GPU busy
 against each other, and `ts=1`'s GPU ms as the GPU's own cost of three.js's passes (comparable between WebGPU rows only).
 First look at `webgpu.active`, `backend`, `session.layer` and `samples` in the result: a row that is not active is not a
 WebGPU measurement, whatever it says. Quest 3 numbers on q3x and on q3u each against their own baseline; a Quest 2 row is

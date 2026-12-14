@@ -22,8 +22,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 // the pretend headset: page side, installed before the page's scripts (proj: offer XRWebGLBinding.createProjectionLayer)
-const FAKE = ({ proj, gpubind, nogpu, nowebgpu }) => {
-  const F = window.__fx = { time: 0, session: null, made: [] };
+// (deny: the first n requests for a webgpu session refused with NotAllowedError, as a browser does without a person's press;
+// inject: one WebGPU validation error made on three.js's device during the session, as a failed pipeline on a headset would be)
+const FAKE = ({ proj, gpubind, nogpu, nowebgpu, deny, inject }) => {
+  const F = window.__fx = { time: 0, session: null, made: [], inject: !!inject, denied: 0 };
   // (headless Chromium's WebGPU canvas cannot always make its swap chain's image ("Could not find SharedImageBackingFactory
   // ... WebgpuSwapChainTexture"), and the device is lost with it, 14 December 2026, now and then for the same page: so r=webgpu
   // runs here draw no page preview, through the page's test hook; the XR frames draw into the binding's textures only)
@@ -136,6 +138,7 @@ const FAKE = ({ proj, gpubind, nogpu, nowebgpu }) => {
       const req = (init && init.requiredFeatures) || [];
       // (a headset without WebGPU in WebXR, or one told to refuse it: a required webgpu refused as a browser would)
       if (req.includes('webgpu') && (nowebgpu || !window.XRGPUBinding)) throw new DOMException('The webgpu feature is not supported', 'NotSupportedError');
+      if (deny && F.denied < deny) { F.denied++; throw new DOMException('The requested session requires user activation', 'NotAllowedError'); }
       const s = new Session(mode, ['viewer', 'local', ...req, ...((init && init.optionalFeatures) || []).filter(f => f !== 'hand-tracking')]); F.session = s; return s;
     } } });
 };
@@ -173,14 +176,16 @@ async function variant(base, q, fx, expect) {
     // (r=webgpu: the timestamps resolve a while after their frames: a little time, then a few more frames for the window)
     // (frames in small batches with real time between them, so a resolve can land inside a window as on a headset)
     if (F.gpuPixels) for (let k = 0; k < 30; k++) { F.step(10); await new Promise(r => setTimeout(r, 40)); }
+    // (inject: an invalid buffer on three.js's own device, an uncaptured validation error; then a few more frames)
+    if (F.inject && F.gpuDevice) { F.gpuDevice.createBuffer({ size: 4, usage: 0 }); await new Promise(r => setTimeout(r, 300)); for (let k = 0; k < 15; k++) { F.step(10); await new Promise(r => setTimeout(r, 40)); } }
     return { info: window.MV.info(), made: F.made, px: F.gpuPixels ? await F.gpuPixels() : F.layerPixels(), shim: !!F.shim };
   });
   const I = xr.info, w = I.windows[I.windows.length - 1] || {}, mv = I.mv, objs = pre.objects;
   const line = `${q}: r${I.three}, ${objs} objects; page frame ${pre.preview.calls} draws ${pre.preview.tris} tris; XR ${xr.made.join(', ')}; ` +
     `window ${w.n} frames, draws ${w.calls}, tris ${w.tri}, js ${w.js} ms, render ${w.render} ms${w.gpu ? ', GPU ' + JSON.stringify(w.gpu) : ''}; GL a frame ${typeof I.gl === 'string' ? I.gl : I.gl ? I.gl.total + ' (draw ' + I.gl.draw + ', uniform ' + I.gl.uniform + ', viewport ' + I.gl.viewport + ')' : 'none'}; ` +
-    (I.webgpu ? `webgpu ${I.webgpu.active ? 'ACTIVE' : 'NOT ACTIVE'} (backend ${I.webgpu.backend}, feature ${I.webgpu.sessionFeature}, binding ${I.webgpu.bindingUsed}, texture ${JSON.stringify(I.webgpu.texture)}, samples ${I.webgpu.samples}, compatibility ${I.webgpu.compatibilityMode}, timestamps ${JSON.stringify(I.webgpu.ts)}); ` : '') +
-    `multiview ${mv.active ? 'ACTIVE' : 'off'} (renderer ${mv.rendererSays}, attach ${JSON.stringify(mv.attachCalls)}, shaders ${mv.mvShaders}/${mv.shaders}, supported ${mv.supported.join(' ') || 'none'}, MS call on OVR ${mv.msMethodOnOVR}${xr.shim ? ' (the test\'s stand-in)' : ''}); ` +
-    `context aa ${I.contextAA}; layer ${I.session && I.session.layer ? I.session.layer.type + ' ' + I.session.layer.w + 'x' + I.session.layer.h + ' x' + (I.session.layer.arrayLength || 1) : '?'}; target ${JSON.stringify(I.session && I.session.target)}; lit pixels ${JSON.stringify(xr.px)}; ` +
+    (I.webgpu ? `webgpu ${I.webgpu.active ? 'ACTIVE' : 'NOT ACTIVE'} (errors ${I.webgpu.errors}${I.webgpu.firstError ? ' "' + I.webgpu.firstError.slice(0, 80) + '"' : ''}, lost ${JSON.stringify(I.webgpu.lost)}, backend ${I.webgpu.backend}, feature ${I.webgpu.sessionFeature}, binding ${I.webgpu.bindingUsed}, texture ${JSON.stringify(I.webgpu.texture)}, samples ${I.webgpu.samples}, compatibility ${I.webgpu.compatibilityMode}, timestamps ${JSON.stringify(I.webgpu.ts)}); ` : '') +
+    (typeof mv === 'string' ? `multiview ${mv}; ` : `multiview ${mv.active ? 'ACTIVE' : 'off'} (renderer ${mv.rendererSays}, attach ${JSON.stringify(mv.attachCalls)}, shaders ${mv.mvShaders}/${mv.shaders}, supported ${mv.supported.join(' ') || 'none'}, MS call on OVR ${mv.msMethodOnOVR}${xr.shim ? ' (the test\'s stand-in)' : ''}); `) +
+    `context aa ${I.contextAA}; layer ${I.session && I.session.layer ? I.session.layer.type + ' ' + I.session.layer.w + 'x' + I.session.layer.h + ' x' + (I.session.layer.arrayLength || 1) + ' fov ' + I.session.layer.fov + ' ignoreDepth ' + I.session.layer.ignoreDepth + ' ' + JSON.stringify(I.session.layer.asked || I.session.layer.colorFormat) : '?'}; target ${JSON.stringify(I.session && I.session.target)}; lit pixels ${JSON.stringify(xr.px)}; ` +
     `errors ${errs.length ? errs.join(' | ') : 'none'}`;
   const ok = expect(I, pre, errs, xr);
   say(ok === true, line + (ok === true ? '' : ' -> ' + ok));
@@ -206,42 +211,105 @@ async function refusal(base, q, fx, want, press) {
   await ctx.close();
 }
 
+// a press refused with NotAllowedError: the page not refused, still offering Enter; the next press enters on WebGPU
+async function retry(base, q, fx) {
+  if (!picked(q, fx)) return;
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+  await ctx.addInitScript(FAKE, fx);
+  const page = await ctx.newPage(), errs = [];
+  page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+  page.on('pageerror', e => errs.push(String(e.message).slice(0, 200)));
+  await page.goto(base + 'bench/exp/multiview/mv.html?' + q + '&win=1000');
+  await page.waitForFunction(() => window.MV && window.MV.state().phase !== 'loading', null, { timeout: 120000 });
+  await page.click('#benchEnter');
+  await page.waitForFunction(() => window.MV.state().press.err, null, { timeout: 30000 }).catch(() => {});
+  const a = await page.evaluate(() => ({ st: window.MV.state(), refused: window.MV.info().webgpu.refused, dis: document.getElementById('benchEnter').disabled }));
+  await page.click('#benchEnter').catch(() => {});
+  await page.waitForFunction(() => window.MV.state().xr, null, { timeout: 30000 }).catch(() => {});
+  const b = await page.evaluate(() => ({ st: window.MV.state(), refused: window.MV.info().webgpu.refused }));
+  const ok = errs.length ? 'console errors' : a.refused ? 'refused after NotAllowedError: ' + a.refused : a.st.phase !== 'enter' || a.dis ? 'not pressable after NotAllowedError (phase ' + a.st.phase + ')' : !/user activation/.test(a.st.press.err) ? 'press.err ' + a.st.press.err : b.st.xr !== 'ar' ? 'the second press did not enter (' + JSON.stringify(b.st) + ')' : true;
+  say(ok === true, `${q} (NotAllowedError once): after the first press phase ${a.st.phase}, err "${a.st.press.err}"; after the second ${b.st.phase} ${b.st.xr}` + (ok === true ? '' : ' -> ' + ok));
+  await ctx.close();
+}
+// a measure step asked while a GL-counting window runs: it waits for the window's end, and none of its frames were counted
+async function overlap(base) {
+  const q = 'three=new&n=0&win=1000';
+  if (!picked(q + ' overlap', {})) return;
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+  await ctx.addInitScript(FAKE, { proj: true });
+  const page = await ctx.newPage(), errs = [];
+  page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+  page.on('pageerror', e => errs.push(String(e.message).slice(0, 200)));
+  await page.goto(base + 'bench/exp/multiview/mv.html?' + q);
+  await page.waitForFunction(() => window.MV && window.MV.state().phase === 'enter', null, { timeout: 120000 });
+  await page.click('#benchEnter');
+  await page.waitForFunction(() => window.MV.state().xr, null, { timeout: 30000 });
+  await page.evaluate(() => { window.__fx.tick = setInterval(() => window.__fx.step(1), 8); });
+  await page.waitForFunction(() => window.MV.stats().glOn, null, { timeout: 60000, polling: 20 });
+  const r = await page.evaluate(async () => {
+    const was = !!window.MV.stats().glOn, out = await window.MV.step({ cmd: 'measure', sec: 1 });
+    clearInterval(window.__fx.tick);
+    return { was, n: out.n, glCountedFrames: out.glCountedFrames, gl: out.glWindow && out.glWindow.total };
+  });
+  const ok = errs.length ? 'console errors' : !r.was ? 'the GL window had ended before the measure was asked' : r.glCountedFrames !== 0 ? r.glCountedFrames + ' frames measured inside a GL-counting window' : !(r.n > 0) ? 'nothing measured' : !(r.gl > 0) ? 'no GL count' : true;
+  say(ok === true, `${q}: a measure asked inside the GL-counting window: ${r.n} frames, ${r.glCountedFrames} of them counted, GL a frame ${r.gl}` + (ok === true ? '' : ' -> ' + ok));
+  await ctx.close();
+}
+
 const srv = await serve(ROOT, { port: 0 });
 const base = 'http://127.0.0.1:' + srv.port + '/';
 const noErr = errs => !errs.length || 'console errors';
 const two = (I, n) => { const w = I.windows[I.windows.length - 1]; return w && w.calls === 2 * (17 + n) ? true : 'expected ' + 2 * (17 + n) + ' draws, got ' + (w && w.calls); };
 // (with out=srgb WebGPURenderer draws one more a frame: its own output pass, from a target of its own)
 const one = (I, n, extra = 0) => { const w = I.windows[I.windows.length - 1]; return w && w.calls === 17 + n + extra ? true : 'expected ' + (17 + n + extra) + ' draws, got ' + (w && w.calls); };
+// (with out=srgb on WebGPU, XR: WebGPURenderer's own output pass, one an eye, what the pretend binding showed on 14 December 2026)
+const SRGB_EXTRA = 2;
+// (the page's foveation on the session's layer, 0.5 by default, whatever renderer made the layer)
+const fov = I => (I.session && I.session.layer && I.session.layer.fov === 0.5 ? true : 'fov ' + JSON.stringify(I.session && I.session.layer && I.session.layer.fov));
+const fovNA = I => (I.session && I.session.layer && I.session.layer.fovSupported === true && I.session.layer.fov === 0.5 ? true : 'fov ' + JSON.stringify(I.session && I.session.layer));
 const twoGpu = (I, n, extra = 0) => { const w = I.windows[I.windows.length - 1]; return w && w.calls === 2 * (17 + n) + extra ? true : 'expected ' + (2 * (17 + n) + extra) + ' draws, got ' + (w && w.calls); };
 const aaCtx = (I, want) => (I.contextAA === want ? true : 'the context antialias is ' + I.contextAA);
 const all = (...c) => { for (const x of c) if (x !== true) return x; return true; };
 // r=webgpu on the pretend binding: the WebGPU backend, the session's webgpu feature, the binding's layer, both eyes drawn
 const wgpu = (I, xr) => { const W = I.webgpu || {}; return W.active !== true ? 'WebGPU not active (' + JSON.stringify(W).slice(0, 300) + ')' : W.backend !== 'WebGPU' ? 'backend ' + W.backend : typeof I.gl !== 'string' ? 'a GL count for WebGPU' : !(xr.px && xr.px[0] > 0 && xr.px[1] > 0) ? 'nothing drawn in a view' : true; };
+// (MSAA as three.js set it: 4 with antialias, 0 in WebGPU's compatibility mode or with aa=0; the session's target the same)
+const samples = (I, want) => { const W = I.webgpu || {}, t = I.session && I.session.target, w = W.compatibilityMode ? 0 : want; return W.samples === w && t && t.samples === w ? true : 'samples ' + W.samples + ', target ' + JSON.stringify(t) + ', expected ' + w; };
 const gpuTime = I => { const w = I.windows.filter(x => x.gpu && x.gpu.samples > 0 && x.gpu.mean > 0).pop(); return w ? true : 'no GPU time in any window: ' + JSON.stringify(I.windows.map(x => x.gpu)) + ' ' + JSON.stringify(I.webgpu && I.webgpu.ts); };
 const glRun = ONLY !== 'webgpu', gpuRun = ONLY !== 'gl';
 try {
   if (gpuRun) {
     await refusal(base, 'three=new&r=webgpu&n=0', { proj: true }, /no XRGPUBinding/);
     await refusal(base, 'three=new&r=webgpu&n=0', { proj: true, nogpu: true }, /navigator\.gpu is missing.*WebGL 2/);
-    await refusal(base, 'three=new&r=webgpu&n=0', { proj: true, gpubind: true, nowebgpu: true }, /gave no session with the webgpu feature/, true);
-    await variant(base, 'three=new&r=webgpu&n=0', { proj: true, gpubind: true }, (I, p, e, xr) => all(noErr(e), wgpu(I, xr)));
-    await variant(base, 'three=new&r=webgpu&n=200&mv=1', { proj: true, gpubind: true }, (I, p, e, xr) => all(noErr(e), wgpu(I, xr), I.notes.some(n => /multiview/.test(n)) ? true : 'no note for mv=1'));
-    await variant(base, 'three=new&r=webgpu&n=0&ts=1', { proj: true, gpubind: true }, (I, p, e, xr) => all(noErr(e), wgpu(I, xr), gpuTime(I)));
-    await variant(base, 'three=new&r=webgpu&n=0&out=srgb', { proj: true, gpubind: true }, (I, p, e, xr) => all(noErr(e), wgpu(I, xr)));
+    await refusal(base, 'three=new&r=webgpu&n=0', { proj: true, gpubind: true, nowebgpu: true }, /gave no session with the webgpu feature: NotSupportedError/, true);
+    // (a press refused with NotAllowedError is no refusal of WebGPU: the page stays pressable and the next press enters)
+    await retry(base, 'three=new&r=webgpu&n=0', { proj: true, gpubind: true, deny: 1 });
+    await variant(base, 'three=new&r=webgpu&n=0', { proj: true, gpubind: true }, (I, p, e, xr) => all(noErr(e), wgpu(I, xr), twoGpu(I, 0), samples(I, 4), fovNA(I)));
+    await variant(base, 'three=new&r=webgpu&n=200&mv=1', { proj: true, gpubind: true }, (I, p, e, xr) => all(noErr(e), wgpu(I, xr), twoGpu(I, 200), I.notes.some(n => /multiview/.test(n)) ? true : 'no note for mv=1'));
+    await variant(base, 'three=new&r=webgpu&n=0&ts=1', { proj: true, gpubind: true }, (I, p, e, xr) => all(noErr(e), wgpu(I, xr), twoGpu(I, 0), gpuTime(I)));
+    await variant(base, 'three=new&r=webgpu&n=0&aa=0', { proj: true, gpubind: true }, (I, p, e, xr) => all(noErr(e), wgpu(I, xr), twoGpu(I, 0), samples(I, 0)));
+    await variant(base, 'three=new&r=webgpu&n=0&out=srgb', { proj: true, gpubind: true }, (I, p, e, xr) => all(noErr(e), wgpu(I, xr), twoGpu(I, 0, SRGB_EXTRA)));
+    // (an uncaptured WebGPU error makes the row not active, whatever its draws say)
+    await variant(base, 'three=new&r=webgpu&n=0&gl=1', { proj: true, gpubind: true, inject: true }, (I, p, e) => {
+      const W = I.webgpu || {};
+      return e.some(x => !/Uncaptured/.test(x)) ? 'console errors besides the injected one' : !(W.errors >= 1) ? 'the error was not counted' : W.active !== false ? 'still active after an error' : W.drawn !== false ? 'drawn after an error' : true;
+    });
   }
   if (glRun) {
   await variant(base, 'three=128&n=0', false, (I, p, e) => all(noErr(e), two(I, 0)));
   await variant(base, 'three=128&n=200', false, (I, p, e) => all(noErr(e), two(I, 200)));
-  await variant(base, 'three=new&n=0', true, (I, p, e) => all(noErr(e), two(I, 0)));
+  await variant(base, 'three=new&n=0', true, (I, p, e) => all(noErr(e), two(I, 0), fov(I)));
   await variant(base, 'three=new&n=200', true, (I, p, e) => all(noErr(e), two(I, 200)));
   await variant(base, 'three=new&n=0&layer=base', true, (I, p, e) => all(noErr(e), two(I, 0)));
-  await variant(base, 'three=new&r=gpu&n=0', true, (I, p, e) => all(noErr(e), I.mv.active ? 'multiview active without asking' : true, twoGpu(I, 0), aaCtx(I, true)));
+  await variant(base, 'three=new&r=gpu&n=0', true, (I, p, e) => all(noErr(e), I.mv.active ? 'multiview active without asking' : true, twoGpu(I, 0), aaCtx(I, true), fov(I)));
   await variant(base, 'three=new&r=gpu&n=0&out=srgb', true, (I, p, e) => all(noErr(e), twoGpu(I, 0, 1), aaCtx(I, false)));
-  await variant(base, 'three=new&mv=1&n=0&aa=0', true, (I, p, e, xr) => all(noErr(e), I.mv.active ? true : 'multiview not active', one(I, 0), xr.px && xr.px[0] > 0 && xr.px[1] > 0 ? true : 'nothing drawn in a view'));
+  await variant(base, 'three=new&mv=1&n=0&aa=0', true, (I, p, e, xr) => all(noErr(e), I.mv.active ? true : 'multiview not active', one(I, 0), fov(I), xr.px && xr.px[0] > 0 && xr.px[1] > 0 ? true : 'nothing drawn in a view'));
   await variant(base, 'three=new&mv=1&n=200&aa=0', true, (I, p, e) => all(noErr(e), I.mv.active ? true : 'multiview not active', one(I, 200)));
   // (with antialias on: the stand-in ignores the samples, so this shows only that the path runs)
   await variant(base, 'three=new&mv=1&n=0&aa=1', true, (I, p, e) => all(noErr(e), I.mv.active ? true : 'multiview not active', one(I, 0), aaCtx(I, true)));
   await variant(base, 'three=new&mv=1&n=0&aa=1&out=srgb', true, (I, p, e) => all(noErr(e), I.mv.active ? true : 'multiview not active', one(I, 0, 1)));
+  // a misspelt r= falls back with a note
+  await variant(base, 'three=new&r=wbgpu&n=0', true, (I, p, e) => all(noErr(e), two(I, 0), I.notes.some(n => /r=wbgpu unknown/.test(n)) ? true : 'no note for r=wbgpu'));
+  await overlap(base);
   }
 
   if (process.argv.includes('--relay')) await relayRound();
@@ -270,14 +338,16 @@ async function relayRound() {
   await page.evaluate(() => { window.__fx.tick = setInterval(() => window.__fx.step(1), 8); });
   const st = await api('/api/bench');
   say(st.status === 200 && st.j.headsets.some(h => h.hs === 'mvtest01'), 'the page is listed as mvtest01: ' + JSON.stringify(st.j && st.j.headsets.map(h => [h.hs, h.phase, h.xr])));
-  const job = await api('/api/bench/jobs', { hs: 'mvtest01', need: 'any', steps: [{ cmd: 'report' }, { cmd: 'measure', sec: 2 }, { cmd: 'set', name: 'go', value: 'three=128&n=5&win=1000' }] });
+  const job = await api('/api/bench/jobs', { hs: 'mvtest01', need: 'any', steps: [{ cmd: 'report' }, { cmd: 'measure', sec: 2 }, { cmd: 'wait', sec: 11 }, { cmd: 'set', name: 'go', value: 'three=128&n=5&win=1000' }] });
   say(job.status === 201, 'job posted: ' + JSON.stringify(job.j));
-  let r = null;
-  for (let k = 0; k < 120; k++) { r = await api('/api/bench/jobs/' + job.j.id); if (r.j && /done|failed|expired|cancelled/.test(r.j.state)) break; await new Promise(res => setTimeout(res, 500)); }
+  // (a wait of 11 s in the job, so the page's 10 s heartbeat (progress 'running') reaches the relay at least once)
+  let r = null, beat = false;
+  for (let k = 0; k < 240; k++) { r = await api('/api/bench/jobs/' + job.j.id); if (r.j && r.j.progress && r.j.progress.note === 'running') beat = true; if (r.j && /done|failed|expired|cancelled/.test(r.j.state)) break; await new Promise(res => setTimeout(res, 500)); }
+  say(beat, 'the heartbeat reached the relay while the measure ran' + (beat ? '' : ' (no progress "running" seen)'));
   const steps = (r.j && r.j.result && r.j.result.steps) || [];
   say(r.j && r.j.state === 'done' && r.j.result.ok, 'job ' + (r.j && r.j.state) + ': ' + steps.map(s => s.cmd + ' ' + (s.ok ? 'ok' : 'NO ' + s.err)).join('; '));
   const m = steps.find(s => s.cmd === 'measure');
-  if (m) say(m.out.n > 0 && m.out.mv && m.out.mv.active, `measure: ${m.out.n} frames, mean ${m.out.mean} ms, draws ${m.out.calls}, multiview ${m.out.mv.active}`);
+  if (m) say(m.out.n > 0 && m.out.mv && m.out.mv.active && m.out.glCountedFrames === 0, `measure: ${m.out.n} frames, mean ${m.out.mean} ms, draws ${m.out.calls}, multiview ${m.out.mv.active}, frames inside a GL-counting window ${m.out.glCountedFrames}`);
   await page.waitForURL(/three=128/, { timeout: 30000 }).then(() => say(true, 'set name=go moved the page to ' + page.url().replace(rbase, ''))).catch(() => say(false, 'set name=go did not move the page'));
   await ctx.close();
   // r=webgpu with no XRGPUBinding, as a second page with an id of its own: a measure fails at once with the refusal in words,
