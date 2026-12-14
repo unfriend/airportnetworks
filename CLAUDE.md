@@ -244,7 +244,11 @@ nothing listening it exits 3, so test the exit code before parsing anything (4 a
 running a 45 minute test after each dev release is too much anyway, shorten that test run and only run long versions of it
 when the headset is idle and do not block releases when it runs"). Push to `dev` when a step is ready, also while a
 headset job runs or waits: a push restarts the test relay and a running job is lost; run it again afterwards if it is
-still wanted. Since v298 (step 1c, SPEC 34) the automatic run after a release is the short one (about 8 minutes), and
+still wanted. That holds for our own measurements too (the owner, 14 December 2026: "the routine checks should never stop
+a push or block a check we need, the checks for the three move have priority for now"): never hold a push back for a
+measurement, ours or the headset's; the relay already hands a cloud job before any queued automatic part (`benchOrder`
+in `relay/server.mjs`), so a needed check waits at most for the one part running; during the three.js move (plan row TJ)
+its checks go first, and story changes made meanwhile are measured with the move's own runs. Since v298 (step 1c, SPEC 34) the automatic run after a release is the short one (about 8 minutes), and
 the long one waits for 15 quiet minutes and lets the cloud's jobs go first: neither needs cancelling for a measuring job
 of ours. A push that changes only tools or docs restarts
 the relay too but shows no sign of it (no release, no `packages/index.json` change): before sending a job after one, wait

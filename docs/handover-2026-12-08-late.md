@@ -1180,3 +1180,8 @@ three versions i guess, so lets make sure nothing blocks this". So the near-eye 
 after its plan writer (no job of ours had been sent; the headsets' own *after an update* runs left alone): the eight
 stories' near-eye change stays unmeasured on a headset until the three.js move's own runs (plan row TJ, slices 0 and 6).
 Nothing waits on a headset now; docs go out at once.
+The owner on the WebGPU test page (multiple choice, typed): "finish, and measure once ready, the routine checks should
+never stop a push or block a check we need, the checks for the three move have priority for now". Written into CLAUDE.md
+("The headset never holds back a push"): no push waits for any measurement; the relay already hands a cloud job before
+any queued automatic part (`benchOrder`), so nothing needed to change in the bench. The WebGPU page `wf_9a099b46-b8b`
+finishes, is merged and pushed, and is measured on q3x and q3u as soon as it is in.
