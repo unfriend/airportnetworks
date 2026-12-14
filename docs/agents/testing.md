@@ -2,20 +2,20 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 26: When the suites run (1.7 KB)
-- 43: Which suite after which change (21.5 KB)
-- 108: Listing the tests and the docs' tools (3.9 KB)
-- 153: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 199: The smoke test (`tools/smoke.mjs`) (79.2 KB)
-  - 246: Smoke blocks (45.2 KB)
-  - 328: `--only <words>` and `--block <id>` (2.0 KB)
-  - 350: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 360: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 604: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 701: Other tools (53.1 KB)
-- 773: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 785: Known red results on this machine (30.4 KB)
-- 847: Traps for a test writer (12.1 KB)
-- 960: Useful URL hashes and the console (4.8 KB)
+- 43: Which suite after which change (21.7 KB)
+- 109: Listing the tests and the docs' tools (4.9 KB)
+- 163: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 209: The smoke test (`tools/smoke.mjs`) (79.2 KB)
+  - 256: Smoke blocks (45.2 KB)
+  - 338: `--only <words>` and `--block <id>` (2.0 KB)
+  - 360: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 370: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 614: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 711: Other tools (53.1 KB)
+- 783: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 795: Known red results on this machine (30.4 KB)
+- 857: Traps for a test writer (12.1 KB)
+- 970: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -99,6 +99,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the data and sources parts (`DATAK`, `dataSpots`, `dataRows`, `tools/engine/datak.mjs`; plan row S5) | `node tools/engine/test-datak.mjs` |
 | the event's fleet tools (`tools/bench/adb/fleet.mjs`, `console.mjs`, `console/`; plan row EV) | `node tools/bench/adb/test.mjs --only fleetopen,hold,setup,ready,mirror,console,console2,rooms` and `--only cfglock,arfind,tty,password,relaypw,pwfile` (and `fleet,care,open,watch`) |
 | any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
+| `CLAUDE.md`, `AGENTS.md`, a `docs/agents` file, the running pages (`docs/now.md`, `docs/plan.md`), the guard hook's rules, `tools/docs/rules.mjs` | `node tools/docs/rules.mjs` (warnings only; every warning mended or said why not) and, for a change to the script, `node tools/docs/test-rules.mjs` |
 | a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` and, for a change meant to change nothing, the two studio proofs against the state before ("Other tools", below); `tools/engine/all.mjs --check` proves the text the same |
 
 After any change to an app file, bump `VERSION` in `sw.js` (AGENTS.md, "Releases and files"). Real-headset behaviour
@@ -127,7 +128,7 @@ The docs' tools (`tools/docs/`, Node, no packages):
 - `node tools/docs/toc.mjs [--check] [file.md ...]` - writes a table of contents between `<!-- toc
   (tools/docs/toc.mjs) -->` and `<!-- /toc -->` at the top of each file (after its `#` title): a line per `##` and
   deeper heading with its line number and the section's size in KB (subsections counted in). Default files:
-  `docs/agents/shared-rooms.md`, `shell.md`, `studio.md`, `stories.md`, `packages.md`, `testing.md`. The line numbers
+  `docs/agents/shared-rooms.md`, `shell.md`, `studio.md`, `stories.md`, `packages.md`, `testing.md`, `bench.md`, `releases.md`. The line numbers
   are those of the file with its table. Run it after editing one of them; `--check` exits 1 when a table is missing or
   not current. Headings inside ``` fences are skipped.
 - `node tools/docs/kept.mjs <old file | git rev:path> <new file>... [--allow <file>]` - the loss check for a
@@ -137,6 +138,15 @@ The docs' tools (`tools/docs/`, Node, no packages):
   nowhere is printed with its old line number; exit 1 if any. `--allow` names a file of pieces that may go (one a
   line, as printed; `#` a comment), so what was dropped on purpose is written down. Example: `node tools/docs/kept.mjs
   HEAD:docs/agents/shell.md docs/agents/shell.md docs/history.md`.
+- `node tools/docs/rules.mjs [--strict] [--list] [--only a,b]` (14 December 2026, plan row RP) - the rules a script can
+  check, a warning each, nothing changed: `CLAUDE.md` and `AGENTS.md` together over 35 KB (`--size-kb`), a stale
+  `docs/agents` table (it runs `toc.mjs --check`) or a file there with headings outside toc.mjs's default list, a
+  `docs/agents` file missing from `AGENTS.md`'s "Detail files" table, a dated handover, plan or headset-runs page newer
+  than 14 December 2026 or without its frozen line, a stale step line in `docs/now.md` (it runs `now.mjs --check`), a
+  backticked path in `CLAUDE.md`, `AGENTS.md` or `docs/agents` that does not exist (git-ignored ones and the deleted
+  paths in its `GONE` left out), `CLAUDE.md`'s never-list and the guard hook's rules out of step, and an owner's quote
+  or attribution there without a date. Exit 0 always, 1 with `--strict` when it warned; what it cannot check is in its
+  header. Its test: `node tools/docs/test-rules.mjs` (in `tools/test-own.mjs`).
 - `node tools/release.mjs` also writes the state line (release, shell, room format, `whatsnew.json`'s date) between
   `<!-- state (tools/release.mjs) -->` and `<!-- /state -->` in `HANDOVER.md` and `docs/setup-and-release.md`;
   `--check` fails while it is not current or a file has lost its markers.

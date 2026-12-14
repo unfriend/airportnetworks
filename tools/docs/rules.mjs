@@ -1,0 +1,176 @@
+// The rules a script can check (plan row RP, step 6): each break prints one warning; nothing is changed or refused.
+// usage (from anywhere): node tools/docs/rules.mjs [--strict] [--list] [--only a,b] [--now <ISO time>] [--root <dir>]
+// It checks, from the rules the docs already state that nothing else checked:
+//   size       CLAUDE.md and AGENTS.md together over 35 KB (row RP: "both files rules only, about 30 KB"; the owner has
+//              still to say whether the 45 KB of step 5 stands, docs/now.md); --size-kb <n> moves the line
+//   toc        a docs/agents file's table of contents not current (calls tools/docs/toc.mjs --check on every file there),
+//              and a docs/agents file with headings that toc.mjs's default list leaves out (its table would go stale)
+//   detail     a docs/agents file not named in AGENTS.md's "Detail files" table
+//   dated      a dated handover, plan or headset-runs page in docs/ (docs/handover-2026-12-08.md ...) newer than 14
+//              December 2026, or one without its frozen line under the title: new state goes to docs/now.md, the plan to
+//              docs/plan.md, measurements to docs/headset-runs.md
+//   now        a step line in docs/now.md older than 24 hours or without a stamp (calls tools/docs/now.mjs --check)
+//   refs       a file or folder named in backticks in CLAUDE.md, AGENTS.md or docs/agents/*.md that does not exist; a
+//              git-ignored path (worktrees, logs, test/local) and the paths in GONE below (deleted on the owner's word,
+//              written about as history) are left out, and a GONE path that exists again is a warning of its own
+//   never      CLAUDE.md's never-list and the guard hook's rules (.claude/hooks/guard.mjs, WHY) out of step: each pair
+//              in NEVER below must be in both; and every CLAUDE.md heading the hook names must still be in CLAUDE.md
+//   quotes     in CLAUDE.md and AGENTS.md, an attribution "(the owner, ...)" without a date, or a quote of four words
+//              or more in a paragraph that names the owner without a date in that paragraph (a quoted heading of a doc
+//              is a citation, not a quote, and is left out)
+// It cannot check (left to people and the review): whether a rule belongs in AGENTS.md or a detail file; whether a moved
+// sentence kept its meaning (tools/docs/kept.mjs proves only that its words are somewhere); whether an owner's quote is
+// word for word; whether a status line in docs/now.md is still true; the guard hook's own judgement of a command (its
+// test, .claude/hooks/test-guard.mjs); the release files, builds and architecture page (release.mjs, the builds' and
+// arch.mjs's --check own those); a reference given in prose without backticks, or a section named after a file.
+// Exit 0 always (a warning is advice), 1 with --strict when anything warned, 2 on a usage error.
+// --only: the checks to run, by the names above. --now: passed to now.mjs (for tests). --root: the repository folder
+// (default: this file's, two folders up); toc.mjs and now.mjs are run from that root's tools/docs/.
+import fs from 'fs';
+import path from 'path';
+import { spawnSync } from 'child_process';
+import { fileURLToPath } from 'url';
+
+const A = process.argv.slice(2);
+const val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : undefined; };
+const ROOT = path.resolve(val('--root') || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
+const STRICT = A.includes('--strict');
+const SIZE_KB = val('--size-kb') ? Number(val('--size-kb')) : 35;
+const CHECKS = ['size', 'toc', 'detail', 'dated', 'now', 'refs', 'never', 'quotes'];
+const ONLY = val('--only') ? val('--only').split(',') : CHECKS;
+if (A.includes('--list')) { console.log(CHECKS.join('\n')); process.exit(0); }
+const bad = ONLY.filter(c => !CHECKS.includes(c));
+if (bad.length || Number.isNaN(SIZE_KB)) { console.log(`rules.mjs: unknown check ${bad.join(', ') || '--size-kb'} (checks: ${CHECKS.join(', ')})`); process.exit(2); }
+
+const warns = [];
+const warn = (check, msg) => warns.push(`${check}: ${msg}`);
+const P = (...x) => path.join(ROOT, ...x);
+const read = f => { try { return fs.readFileSync(P(f), 'utf8'); } catch { return null; } };
+const agentFiles = () => { try { return fs.readdirSync(P('docs/agents')).filter(f => f.endsWith('.md')).sort().map(f => `docs/agents/${f}`); } catch { return []; } };
+const run = (script, args) => spawnSync(process.execPath, [P('tools/docs', script), ...args], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+const MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December';
+const DATE = new RegExp(`\\b(\\d{1,2} (${MONTHS})|(${MONTHS}) \\d{4}|\\d{4}-\\d{2}-\\d{2})\\b`);
+
+// Paths written about as deleted (each with where the docs say so); git history keeps them.
+const GONE = {
+  'tools/design/': 'the design room, deleted on 7 December 2026', 'tools/design/props.json': 'the design room',
+  'tools/design/SPEC.md': 'the design room', 'tools/design/build.mjs': 'the design room', 'stories/design.js': 'the design room',
+  'packages/landing/': 'deleted on 6 December 2026', 'packages/order.json': 'gone on 4 December 2026',
+  'tools/packages/move.mjs': 'deleted on 7 December 2026', 'tools/robots/': 'moved into packages/robots/',
+  'tools/layer/': 'layer.js and its tools, gone in v277', 'tools/cdk5/': 'cdk5 on its fork, before the package',
+  'stories/cdk5.js': 'cdk5 on its fork, before the package', 'packages/cdk5/models/': 'deleted on 7 December 2026',
+  'bench/exp/multiview/': 'the multiview test page, deleted', 'tools/bench/multiview-test.mjs': 'the multiview test page, deleted',
+};
+// CLAUDE.md's never-list against the guard hook's rules: [the words CLAUDE.md must hold, the rule guard.mjs's WHY must hold]
+const NEVER = [
+  ['`rm`', 'rm'], ['`unlink`', 'rm'], ['`git clean`', 'git-clean'], ['`git reset --hard`', 'reset-hard'],
+  ['`git push --force`', 'push-force'], ['`git branch -D`', 'branch-D'], ['remove --force`', 'worktree-force'],
+  ['`git checkout -- <file>`', 'checkout-dirty'], ['`git stash`', 'stash'], ['`kill`', 'kill'], ['`pkill`', 'kill'],
+  ['bare `sleep`', 'sleep'], ['bench.mjs cancel', 'bench-cancel'], ['bare `--blocks`', 'smoke-blocks'],
+];
+
+const checks = {
+  size() {
+    const n = ['CLAUDE.md', 'AGENTS.md'].reduce((s, f) => s + Buffer.byteLength(read(f) || '', 'utf8'), 0);
+    if (n > SIZE_KB * 1024) warn('size', `CLAUDE.md and AGENTS.md are ${(n / 1024).toFixed(1)} KB together, over ${SIZE_KB} KB: every agent reads both at its start; move how-to to docs/agents, reasons to docs/history.md`);
+  },
+  toc() {
+    const files = agentFiles();
+    if (!files.length) return;
+    const r = run('toc.mjs', ['--check', ...files]);
+    if (r.error || r.status !== 0) for (const l of (r.stdout || String(r.error)).split('\n')) if (l && !/: current/.test(l)) warn('toc', `${l.trim()} (run node tools/docs/toc.mjs)`);
+    const m = /const DEF = \[([^\]]*)\]/.exec(read('tools/docs/toc.mjs') || '');
+    const def = m ? [...m[1].matchAll(/'([^']+)'/g)].map(x => `docs/agents/${x[1]}.md`) : [];
+    for (const f of files) if (!def.includes(f) && /^#{2,} /m.test(read(f))) warn('toc', `${f} has headings but is not in tools/docs/toc.mjs's default list, so its table goes stale unseen`);
+  },
+  detail() {
+    const t = read('AGENTS.md') || '';
+    const sec = (/^## Detail files[^\n]*\n([\s\S]*?)(?=^## )/m.exec(t) || [, ''])[1];
+    for (const f of agentFiles()) if (!sec.includes('`' + f + '`')) warn('detail', `${f} is not in AGENTS.md's "Detail files" table`);
+  },
+  dated() {
+    let names = [];
+    try { names = fs.readdirSync(P('docs')); } catch { return; }
+    for (const n of names.sort()) {
+      const m = /^(handover|plan|headset-runs)-(\d{4}-\d{2}-\d{2})(-[\w-]+)?\.md$/.exec(n);
+      if (!m) continue;
+      const to = { handover: 'docs/now.md', plan: 'docs/plan.md', 'headset-runs': 'docs/headset-runs.md' }[m[1]];
+      if (m[2] > '2026-12-14') { warn('dated', `docs/${n} is a new dated page: write into ${to} instead (one running page, rewritten in place)`); continue; }
+      const l2 = (read(`docs/${n}`) || '').split('\n')[1] || '';
+      if (!/^#### Frozen/.test(l2)) warn('dated', `docs/${n} has no frozen line under its title (line 2, "#### Frozen as of ..."): nothing more is written there; ${to} is the running page`);
+    }
+  },
+  now() {
+    if (read('docs/now.md') === null) return warn('now', 'docs/now.md is missing');
+    const r = run('now.mjs', ['--check', ...(val('--now') ? ['--now', val('--now')] : [])]);
+    if (r.error || r.status !== 0) for (const l of (r.stdout || String(r.error)).split('\n')) if (l.trim()) warn('now', `${l.trim()} (run node tools/docs/now.mjs)`);
+  },
+  refs() {
+    const TOP = /^(\.claude|docs|tools|packages|relay|stories|examples|fonts|bench|whatsnew)\//;
+    const found = new Map();
+    for (const f of ['CLAUDE.md', 'AGENTS.md', ...agentFiles()]) {
+      (read(f) || '').split('\n').forEach((l, i) => {
+        for (const m of l.matchAll(/`([^`\s]+)`/g)) {
+          const p = m[1].replace(/[),.;]+$/, '').replace(/:\d+(-\d+)?$/, '');
+          if (!TOP.test(p) || /[<>*{}$|?[\]:]/.test(p) || p.includes('..')) continue;
+          if (!found.has(p)) found.set(p, `${f}:${i + 1}`);
+        }
+      });
+    }
+    const missing = [...found.keys()].filter(p => !fs.existsSync(P(p)));
+    let ignored = new Set();
+    if (missing.length) {
+      const r = spawnSync('git', ['check-ignore', '--no-index', '--stdin'], { cwd: ROOT, input: missing.join('\n') + '\n', encoding: 'utf8' });
+      ignored = new Set((r.stdout || '').split('\n').filter(Boolean));
+    }
+    for (const p of missing) if (!ignored.has(p) && !GONE[p]) warn('refs', `${found.get(p)} names \`${p}\`, which does not exist`);
+    for (const p of Object.keys(GONE)) if (fs.existsSync(P(p))) warn('refs', `${p} exists again: take it out of GONE in tools/docs/rules.mjs`);
+  },
+  never() {
+    const c = read('CLAUDE.md'), g = read('.claude/hooks/guard.mjs');
+    if (c === null) return warn('never', 'CLAUDE.md is missing');
+    if (g === null) return warn('never', '.claude/hooks/guard.mjs is missing');
+    const why = (/const WHY = \{([\s\S]*?)\n\};/.exec(g) || [, ''])[1];
+    const rules = new Set([...why.matchAll(/^\s*'?([\w-]+)'?:/gm)].map(x => x[1]));
+    for (const [words, rule] of NEVER) {
+      if (!c.includes(words)) warn('never', `CLAUDE.md's never-list no longer holds ${words}, which the guard hook refuses (rule ${rule}): put it back, or change the hook and NEVER here together`);
+      if (!rules.has(rule)) warn('never', `the guard hook has no rule ${rule} for ${words} in CLAUDE.md's never-list`);
+    }
+    const heads = new Set(c.split('\n').filter(l => /^#+ |^\*\*[^*]+\*\*/.test(l)).map(l => l.replace(/^#+ /, '').replace(/^\*\*([^*]+)\*\*.*/, '$1').replace(/\.$/, '')));
+    for (const m of g.matchAll(/CLAUDE\.md \(?"([^"]+)"(?:, "([^"]+)")?/g)) for (const h of [m[1], m[2]].filter(Boolean)) {
+      if (![...heads].some(x => x.startsWith(h))) warn('never', `.claude/hooks/guard.mjs names the CLAUDE.md heading "${h}", which is gone: keep the heading, or change the hook's words and run node .claude/hooks/test-guard.mjs`);
+    }
+  },
+  quotes() {
+    const heads = [];
+    const addHeads = d => { let n = []; try { n = fs.readdirSync(P(d)); } catch { return; } for (const f of n) if (f.endsWith('.md')) for (const l of (read(path.join(d, f)) || '').split('\n')) if (/^#+ /.test(l)) heads.push(l.replace(/^#+ /, '')); };
+    for (const d of ['docs', 'docs/agents', 'docs/history', 'tools/engine', 'tools/packages', 'tools/bench', 'tools/voice', 'tools/logbook', 'tools/studio', 'tools/nets']) addHeads(d);
+    for (const f of ['CLAUDE.md', 'AGENTS.md']) {
+      const lines = (read(f) || '').split('\n');
+      let para = [], at = 0;
+      const flush = () => {
+        const t = para.join(' ');
+        if (t) {
+          for (const m of t.matchAll(/\(the owner(?:'s [^,)]*)?,([^)]*)\)/g)) if (!DATE.test(m[1])) warn('quotes', `${f}:${at} attributes to the owner without a date: "${m[0].slice(0, 60)}"`);
+          if (/\bowner\b/.test(t) && !DATE.test(t)) for (const m of t.matchAll(/"([^"]+)"/g)) {
+            const q = m[1];
+            if (q.split(/\s+/).length < 4 || heads.some(h => h.includes(q))) continue;
+            warn('quotes', `${f}:${at} quotes "${q.slice(0, 60)}" beside the owner with no date: date it, or move the words to docs/history.md`);
+          }
+        }
+        para = [];
+      };
+      lines.forEach((l, i) => {
+        if (!l.trim() || /^#+ /.test(l) || /^- /.test(l) || /^\|/.test(l)) flush();
+        if (l.trim() && !/^#+ /.test(l)) { if (!para.length) at = i + 1; para.push(l.trim()); }
+        if (/^\|/.test(l)) flush();
+      });
+      flush();
+    }
+  },
+};
+
+for (const c of ONLY) checks[c]();
+for (const w of warns) console.log(`rules.mjs: warn ${w}`);
+console.log(warns.length ? `rules.mjs: ${warns.length} warning${warns.length > 1 ? 's' : ''} (checks: ${ONLY.join(', ')})` : `rules.mjs: no warnings (checks: ${ONLY.join(', ')})`);
+process.exit(STRICT && warns.length ? 1 : 0);

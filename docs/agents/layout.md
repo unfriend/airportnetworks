@@ -303,7 +303,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   says whether the tables are current), `kept.mjs` (the loss check for a restructured doc: `--history`, `--exact`) and
   `arch.mjs` (writes `architecture.html` and `docs/architecture/*.svg` from the repository; run it after each release,
   `--check` exits 1 while they are stale), `now.mjs` (moves `docs/now.md`'s step lines older than 24 hours to
-  `docs/history/steps-<YYYY-MM>.md`; `--check`, `--dry`; its test `test-now.mjs`, in `tools/test-own.mjs`).
+  `docs/history/steps-<YYYY-MM>.md`; `--check`, `--dry`; its test `test-now.mjs`, in `tools/test-own.mjs`) and `rules.mjs`
+  (a warning for each break of the rules a script can check: the two rules files' size, tables of contents, the detail
+  table, dated pages, stale steps, missing files, the never-list against the guard hook, undated quotes; its test
+  `test-rules.mjs`, in `tools/test-own.mjs`).
 - The running pages in `docs/` (since 14 December 2026, plan row RP; each rewritten in place, never a new dated page):
   `now.md` (where things stand: `dev`'s and `main`'s releases, the headsets, what is in flight and what waits for the
   owner; below it one line a step, newest first, kept 24 hours, then moved by `tools/docs/now.mjs` to

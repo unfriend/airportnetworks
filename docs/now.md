@@ -36,9 +36,9 @@ Written at 18:15 UTC on 14 December 2026, from the end of `docs/handover-2026-12
 
 **In flight**
 
-- The rules files split (plan row RP): steps 2 to 5 done (the paperwork, `AGENTS.md`'s map, `CLAUDE.md`'s core with
-  `docs/agents/bench.md`, `AGENTS.md`'s rules with `docs/agents/releases.md`), step 6 (`tools/docs/rules.mjs`) next. Branch
-  `docs-split`, worktree `.claude/worktrees/docs-split`, not merged.
+- The rules files split (plan row RP): steps 2 to 6 done (the paperwork, `AGENTS.md`'s map, `CLAUDE.md`'s core with
+  `docs/agents/bench.md`, `AGENTS.md`'s rules with `docs/agents/releases.md`, `tools/docs/rules.mjs`); review and merge
+  next. Branch `docs-split`, worktree `.claude/worktrees/docs-split`, not merged.
 - The aging ovary's cold-open stall traced on q3x and q3u with the browser's trace beside (plan row M5), picked up at the
   owner's word of 14 December.
 - The WebGPU test page (`wf_9a099b46-b8b`, branch `webgpu-test` at 457bb4fd, worktree `.claude/worktrees/wgpu`: the
@@ -53,8 +53,9 @@ Written at 18:15 UTC on 14 December 2026, from the end of `docs/handover-2026-12
   the move's own runs.
 - The Draw lab's hidden balls (plan row HB): the owner's look and verdict in the scene (cuts a, b1, a+b1, b2, c);
   whether the seven new Experiments cards go into *Take all stories*, the performance run and `bench.mjs whole all`.
-- The guard hook's enforce mode, and the rest of row RP after step 5 (`tools/docs/rules.mjs`); whether about 45 KB for
-  `CLAUDE.md` and `AGENTS.md` together is fine, against the about 30 KB first said.
+- The guard hook's enforce mode; whether about 45 KB for `CLAUDE.md` and `AGENTS.md` together is fine, against the
+  about 30 KB first said (`node tools/docs/rules.mjs` warns over 35 KB until the owner says; `--size-kb` moves the line);
+  row RP's checks 4 to 8 and `proofs.mjs` (later).
 - `main` (stays at v362).
 
 **Left to clean up** (nothing is deleted without the owner's word): the worktree `.claude/worktrees/wgpu` until its branch
@@ -66,6 +67,10 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-14 18:45 UTC** The rules split, step 6 (plan row RP): `tools/docs/rules.mjs`, a warning for each break of
+  the rules a script can check (size, tables of contents, the detail table, dated pages, stale steps, missing files, the
+  never-list against the guard hook, undated quotes), its test `tools/docs/test-rules.mjs` (47 of 47); on the tree one
+  warning, the size (44.3 KB against 35), for the owner to decide; branch `docs-split`.
 - **2026-12-14 18:35 UTC** The rules split, step 5 (plan row RP): `AGENTS.md`'s rule sections to the rules (31.2 KB;
   with `CLAUDE.md` 45.2 KB), the release how-to and the built-files table in `docs/agents/releases.md`, the test how-to in
   `docs/agents/testing.md`, the old paragraphs word for word in `docs/history.md`; branch `docs-split`.
