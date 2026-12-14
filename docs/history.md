@@ -750,12 +750,18 @@ narration heard from out of the circle, the locks and the People toggle in use.
 ### The looks back, the fit for where you were placed (v282)
 - 4 December 2026, the owner, after v280 and v281: "maybe i said it wrong before, i do not want visual changes, just in some cases the story model moved away when ones head got close and i did not like that". Of close views coming up at full size since v280: "it should be like before so if these were in front before make it like that again". Of the dive's clear ball about the head: "Put it back as before". So v280 and v281 were a detour: they took out the fit (v280) and then every fade, hide and size limit near the eye (v281), when only the fit's following of the live head was unwanted. v282 takes both back (every set and near-eye fade is v279's again, the fit, its sampler and the stories' own caps back) and makes one change: the fit is worked out for where the head was when the scene was placed (the rig's origin) and for the scene where the story puts it, never for the live head or where the hands took it, and the hands' size multiplies it. Standing where the session placed you, every close view measures as in v279; leaning in or walking in changes nothing. AGENTS.md's rule says so (`docs/agents/stories.md`, "A free head").
 
-### The brain kinase story fades nothing near the eye (14 December 2026)
+### Nothing vanishes near the eye: cdk5 first, then eight more stories (14 December 2026)
 - 11 December 2026, the owner, in a voice note at the event's venue (a Quest 3, cdk5's chapter 3, networks-v331): "[Here] the
   small networks vanish when I move in with my head like the networks did before. That shouldn't happen." Transcribed and
   fixed on 14 December after the event ("repair the cdk5 thing from the note"): cdk5's `eyeFade` and its net's near fade,
   brought back by v282 with every story's, are gone for this story alone; v287 had already taken its 0.35 m scale cap out
   ("remove the keeping it 0.35 from head as we already removed in the other stories"). The veil and the size caps stay.
+- 14 December 2026, the owner, after asking "where are fades atm?", chose by multiple choice *Take out the hides*:
+  "Everything that makes a part vanish near the eye goes in those eight stories, the dive's clear ball included; the gentle
+  dims and size caps that hide nothing stay." So v282's rule (every close-up fade part of a story's look) now keeps only the
+  dims and size caps: the dive, One thread, the LBI tour, topology, the tutorial's guide, the muscle story, the pass story
+  and the endotypes lost their hides (branches `near-hides-a` and `near-hides-b`, merged into `dev` on 14 December; what
+  went and what stayed: `docs/agents/stories.md`, "A free head", "Nothing vanishes near the eye").
 
 ### Every built story but lbi put together when it opens (slice 0, on v282's text)
 - 4 December 2026, the owner's plan for the stories' independence, slice 0 (decided, no design): the thirteen built

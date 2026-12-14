@@ -26,9 +26,9 @@
 - 1698: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.8 KB)
 - 1750: The starters' examples (`packages/starter-*`, on the Experiments set) (3.8 KB)
 - 1785: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1838: A free head (v280 to v282) (4.6 KB)
-- 1882: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
-- 2133: From CLAUDE.md (6.4 KB)
+- 1838: A free head (v280 to v282) (6.7 KB)
+- 1903: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
+- 2154: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1871,13 +1871,34 @@ the table without a rebuild here.
 - **Why.** What moved away was the fit following the head: in v279 a head 0.8 m into a close view shrank the scene to
   about a ninth (the dive and zoom) or a fifth (nmd), and 1.5 m in to a twentieth. The fades near the eye are how a story looks close up;
   the owner wants them. The smoke block `free head` checks both halves (and that cdk5's closest zoom is unfitted).
-- **The brain kinase story fades nothing near the eye (14 December 2026).** The owner's voice note from the event's venue
-  (11 December, chapter 3 in a Quest 3): "the small networks vanish when I move in with my head like the networks did
-  before. That shouldn't happen." So cdk5's `eyeFade` (its core set: the proteins as balls, tubes, glows, pulses, gone at
-  0.35 m) and its net's near-eye fade of points and links are taken out; the core takes no eye any more. Kept as its look:
-  the veil (keyed to the line of sight to the map's centre, lifting as the eye nears it), the depth cue, the net points'
-  1.1° size cap and the kit's 160 px point ceiling. A ball is clipped whole once its middle passes the eye (point
-  impostors). Every other story keeps its fades (`packages/cdk5/src/sets/core.md`, `net.md`).
+- **Nothing vanishes near the eye (14 December 2026).** The owner's voice note from the event's venue (11 December,
+  cdk5's chapter 3 in a Quest 3): "the small networks vanish when I move in with my head like the networks did before.
+  That shouldn't happen." Asked where fades still were, the owner chose *Take out the hides*: "Everything that makes a part
+  vanish near the eye goes in those eight stories, the dive's clear ball included; the gentle dims and size caps that hide
+  nothing stay." What went and what stayed, story by story (each set's `.md` says it too):
+  - **cdk5:** `eyeFade` (the core's proteins gone at 0.35 m) and the net's near fade of points and links out; the core
+    takes no eye. Kept: the veil (keyed to the line of sight to the map's centre), the depth cue, the net points' 1.1°
+    cap, the kit's 160 px point ceiling (`packages/cdk5/src/sets/core.md`, `net.md`).
+  - **dive:** the clear ball (`diveCh`, `diveHd`, the room's and the lobule's discard about the live head) out; the
+    nucleus clouds' depth fade (0.42 to 0.63 m) and the nucleus and park size fades stay but are measured from the seat
+    (`DIVE.sur.seat`, `uDSeat`, `diveSeatZ`, `diveSeatPx`), never from the live head: deleting them broke the 0.35 m rule
+    from the seated eyes (check K); a park shadow stops at 320 px, inside its sprite (`packages/dive/src/SPEC.md`).
+  - **zoom:** tissue's near fade out; its 420 px cap stays.
+  - **lbi:** tissue's near cull and its flight fade out, its size fade now a 250 px cap, the edge-on close cell dimmed
+    to 40 % instead of faded; DNA's near fade out, its 160 px cap stays (`tissue.md`, `dna.md`).
+  - **topo** (its `look.js`, which soil and cdk5 paste, though only topo builds cells): the H&E cells' near fade out; a
+    cell nearer than four radii keeps the size it had there (the cap from the eye's distance to its centre, so a cell
+    beside or just behind the eye stays drawn).
+  - **tutorial:** the guide's hide within 0.35 m of its head out; its dim within 0.6 m stays (`guide.md`).
+  - **nmd:** the computing field's disc fade and the cold aisle's dust fade out; a disc nearer than 0.55 keeps its size
+    there (view units, so at any world scale); the dust keeps the kit's 160 px cap (`hpc.md`).
+  - **pass:** the light shafts' fade to nothing within 0.6 m is a dim to 35 % (the one hide that became a dim, so a
+    shaft at the eye does not wash over the view); fish and sharks steering round a head untouched (`fish.md`).
+  - **endo:** the junction glass's near fade out with no floor (additive, 1 to 3 % face on); the cut face's 25 % dim stays
+    (`syn.md`).
+  Kept everywhere: PET's shrinking scan points and the exposome's size cap (they shrink, never hide), the flock's birds
+  and the pass story's fish (behaviour, not a hide). The robots backing off a head was not asked. A ball, cell or disc
+  is still clipped whole once its middle passes the eye (point impostors and flat quads have no inside).
 
 ## Frame time in a headset: what cost frames and the rule each left (v234 to v237)
 
