@@ -1188,3 +1188,13 @@ finishes, is merged and pushed, and is measured on q3x and q3u as soon as it is 
 Corrected by the owner the same minute: "pushes should be held back if we wait for measurements, routine measurements
 should not hold back pushes". CLAUDE.md and the plan now say so: our needed measurements hold pushes while they run, the
 headsets' routine runs never do.
+
+**17:50 (14 December).** **The r187 headless trial is done** (`wf_7fc771ae-1af`, 0.63M against about 1.5M said; the
+findings in the plan's section "The trial and the inventory (14 December): what they found"): 16 stories threw on bare
+r187 (`updateRange` above all; also robots' texture copy, exposome's namespace write, pass and cdk5's ranges), all
+repaired by a throw-away shim in the scratchpad; found besides the plan's list: `capabilities.floatVertexTextures` gone (the
+people's bodies switched off silently), the bundle's namespace getter-only, `LoaderUtils.decodeText` gone (the studio's
+loaders), fades staying opaque (`OPAQUE` in the program); the occlusion smoke block fails 9 of 22 on r187 (three.js's own
+depth sensing beside ours); with r187's own look the ShaderMaterial stories barely change, lit built-ins go darker and
+duller (starter-data 37 %, zoom up to 37 %, endo 10 %). Sharp text's layers are not in r187's WebGL renderer (only the
+WebGPU renderer's). The estimate now about 17M said, 34M likely. Gate 1 asked next (multiple choice).
