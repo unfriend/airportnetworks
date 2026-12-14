@@ -97,8 +97,8 @@ void main() {
   vec3 pc = vKind < 1.5 ? vec3(0.25, 0.42, 0.5) : vec3(1.0, 0.68, 0.32);
   float a0 = (vKind > 1.5 && vKind < 4.5) ? 0.012 : 0.03;   // sheets seen face-on through many folds stay faint
   vec3 col = (vC * (0.45 + 0.85 * r) * vDm * pat + vGC * (0.5 + 1.2 * r) * pat) * (a0 + 0.42 * r) + pc * vP * (0.35 + 0.8 * r);
-  // glass right in front of the eye fades (in the set's own units, so also at life size in a headset)
-  col *= vGA * vK * sh * smoothstep(0.03, 0.3, distance(cameraPosition, vW) / vSc) * uA;
+  // (glass right in front of the eye no longer fades: nothing vanishes near the eye since 14 December 2026, the owner)
+  col *= vGA * vK * sh * uA;
   gl_FragColor = vec4(col, min(0.85, 1.4 * max(col.r, max(col.g, col.b))));
 }`,
   });

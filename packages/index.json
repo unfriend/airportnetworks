@@ -138,11 +138,11 @@
       "icon": "endo.syn",
       "needs": 321,
       "engine": 1,
-      "fp": "f085e7bacdc33fd2",
-      "bytes": 4571519,
+      "fp": "f7c262d4ba1d4e18",
+      "bytes": 4571476,
       "files": {
         "audio/narration.mp3": "fb647e0514771dfa",
-        "main.js": "58bfb1153e041b1c",
+        "main.js": "70f18d5a4cb717f4",
         "minis.js": "397308048376b101",
         "story.json": "b76d5a4ac53f4df5"
       }
