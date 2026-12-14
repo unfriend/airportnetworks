@@ -22,8 +22,7 @@ exactly). **A tube ends where its proteins are drawn** (30 November 2026, the ow
 protein ... it should just shrink when they move close together"): p35 coming in to CDK5 (`core_mP35`, `core_dock`: the
 activators, NTRK2 and the Alzheimer's pathway, in the story and explore) takes its links (CDK5 - p35; in the
 Alzheimer's pathway also APP, CAPN1 and CAPN2 - p35) with it, so they shorten as it docks and
-lie inside the two once it is docked; the signal's pulses run along them the same way, and a link's fade by the eye is
-taken where p35 is drawn. Tau's thread and its phosphate pulses already end at Tau beside the centre (`tauAt`); p35's
+lie inside the two once it is docked; the signal's pulses run along them the same way. Tau's thread and its phosphate pulses already end at Tau beside the centre (`tauAt`); p35's
 rest, which the cut takes away, has no link. Only the tubes' ends follow: every node's place stays the authors'. Drawn in the net set's frame (`FRAME = { core: 'net' }`). Ours: the drawing itself (balls, tubes, names), the
 scale, the pulses and the cut's tags; the places and colours are the authors'.
 
@@ -59,9 +58,7 @@ it; Tau beside the centre: `tauAt`), `drawnAt(i, S, out)` (where the core draws 
 from the params alone, or null: p35 as it docks; the engine hands it to the net, `drawnFrom`, so a picked p35's ring,
 glow and name sit on its balls), `posFrom(fn)` (the engine hands the net's
 places over, `fn(i, out)`, so a ball follows its point and the net's stagger; without it, the harness, the balls move
-straight between the two layouts), `eye(x, y, z, clr)` (the viewer in the set's frame and how near nothing may be drawn,
-in the set's units: the engine passes 0.35 m in a headset; a protein (by its nearest ball), tube or glow fades out
-between clr and 1.6 clr of the eye), `proteins()` (every protein the core draws in some scene), `balls()` (`{ on,
+straight between the two layouts), `proteins()` (every protein the core draws in some scene), `balls()` (`{ on,
 slots, balls, scale: { <scene>: units an angstrom }, smax, pick }`, for the About pane).
 
 ## The proteins as balls (30 November 2026)
@@ -81,8 +78,11 @@ slots, balls, scale: { <scene>: units an angstrom }, smax, pick }`, for the Abou
   colour and fade sit in a float texture of two rows (a column a slot) that the core fills once a frame and sends only
   when it changed: nothing walks the balls on the CPU. Fades are dithered (screen-door): every ball stays opaque and
   writes its depth, so there is nothing to sort. No point is bigger than the card's `ALIASED_POINT_SIZE_RANGE` (read
-  once; a ball past it is drawn at the limit, smaller); the core fades a protein out as its nearest ball comes within
-  `CLR` to 1.6 `CLR` of the eye (0.35 m in a headset), so in a headset no ball comes near that limit. A card without
+  once; a ball past it is drawn at the limit, smaller: only with the eye a few millimetres from a ball at the story's scale, a
+  few centimetres in explore's closest views). Nothing of the core fades, hides or shrinks as the eye or a head comes
+  near: a head may go into and through the proteins (until 14 December 2026 `eyeFade` took a protein, tube or glow out
+  within 0.35 m of a headset's eyes; the owner's note of 11 December: "the small networks vanish when I move in with my
+  head ... That shouldn't happen"). A card without
   WebGL 2 (or WebGL 1's float textures in the vertex shader and `EXT_frag_depth`) gets a lit ball a protein instead.
 - **Colours**: the centre's ten keep the colours their structures had (CDK5 its state's green to red, p35 `#b6ec98`, p39
   the activators' green, calpain `#f2e25a`, BDNF `#8ff7ef`, NTRK2 `#3fd6e8`, SEMA4D `#5fe6d6`, PLXNB1 `#9ad7ff`, NPAS4

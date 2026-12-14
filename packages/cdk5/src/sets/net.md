@@ -37,8 +37,9 @@ cue, picking, labels, links with per-vertex colour), rebuilt round `CDATA`. Shar
   highlights 200 to 240) becomes brightness (0.36 + 1.25 × alpha) and a little size (0.011 + 0.016 × alpha, + up to
   0.007 by degree, highlights × 1.35), so the grey proteins are faint but there. Those with a GO process twinkle a little
   (`t`). The landscape's points are 42 % smaller (its bulk is dense). No point is ever more than about 1.1 degrees across
-  (close views and a headset at arm's length), and points within about 0.15 of the eye fade (no pops when standing
-  inside). Depth cue: brighter in front of the map's centre, darker behind (off near the centre, so standing inside is
+  (close views and a headset at arm's length): a size cap, nothing hidden. Nothing fades near the eye (until 14
+  December 2026 points, links and partner lines within about 0.06 to 0.17 of the eye faded; the owner's note of 11
+  December: a head may go into and through the map). Depth cue: brighter in front of the map's centre, darker behind (off near the centre, so standing inside is
   even).
 - **The knots of the map** (`net_clouds`): the process names come from a **current GO release** (`CDATA.go`: releases
   2026-07-26), not from the authors' own GO matrix (not in their repository). Today's GO shows the map's big dense clouds
@@ -133,5 +134,5 @@ cue, picking, labels, links with per-vertex colour), rebuilt round `CDATA`. Shar
 
 ## Untested
 
-Everything in a headset: the veil following the head, the point-size cap and the near-eye fade at arm's length and when
-standing inside, how the 4..5 move reads life size, the rings and halos' sizes. Only seen in headless Chromium.
+Everything in a headset: the veil following the head, the point-size cap at arm's length and when standing inside
+(points and links right at the eyes since the near fade went), how the 4..5 move reads life size, the rings and halos' sizes. Only seen in headless Chromium.
