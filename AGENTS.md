@@ -100,6 +100,8 @@ then one section's line range, or Grep for the topic. After editing one, run `no
 | `docs/agents/packages.md` | story packages: the folder, `story.json`, the index, the shell's loading, the cache, publishing | touching `packages/`, `tools/packages/`, or the shell's loading of a package |
 | `docs/agents/stories.md` | how the built stories are made (kit, sets, build budget, `keepClear`, life size, frame time) and each one's sets, data, permissions, spelling | touching any story or its `src/` |
 | `docs/agents/testing.md` | when each suite runs, what every smoke block and collab round protects, the known red results, the test-writer's traps, useful URL hashes | running or changing a test, or judging what a change needs |
+| `docs/agents/bench.md` | the headset bench: which headset, the headset first, waiting for a release, the shorter loop, the plans run by hand, what the bench cannot show | measuring on a headset or sending a bench job |
+| `docs/agents/releases.md` | the logbook and the md files at a release, files a build rewrites, the git steps that have tripped sessions up | releasing, merging or pushing |
 | `docs/history.md` | version history and the owner's words behind the rules; the `FORMAT` history | wondering why a rule is as it is |
 | `tools/engine/SPEC.md`, `tools/packages/AUTHORING.md` | the framework a story is built on, part by part, each with its floor | building or changing a story or a shared part |
 
@@ -131,8 +133,8 @@ A line a feature, with where it is told; `AGENTS.md`'s longer lines until 14 Dec
   devices; an author publishes with `node tools/packages/publish.mjs <key> "<what changed>"` (`docs/working-on-a-story.md`).
 - The performance run (`perfrun.js`, `HOST.perfRun`; `#perfrun`, `#handson`; `node tools/notes/notes.mjs perfrun`;
   `shell.md`).
-- The headset bench (`bench.js`, `HOST.bench`; `node tools/bench/bench.mjs`): `tools/bench/SPEC.md`,
-  `docs/agents/testing.md`. The headset overview `headsets.html` (SPEC 41); the event's laptop tools for the fleet,
+- The headset bench (`bench.js`, `HOST.bench`; `node tools/bench/bench.mjs`): `docs/agents/bench.md`,
+  `tools/bench/SPEC.md`, `docs/agents/testing.md`. The headset overview `headsets.html` (SPEC 41); the event's laptop tools for the fleet,
   `node tools/bench/adb/adb.mjs fleet ...` (SPEC 42, `docs/event-runbook.md`).
 - The developer logbook: `logbook.html` (`.js`, `.css`), served by the relay behind the password, its content never in
   the repository (`tools/logbook/README.md`).

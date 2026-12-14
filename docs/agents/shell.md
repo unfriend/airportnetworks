@@ -2720,7 +2720,7 @@ how the shell does it.
   Several headsets by name (v335, plan row L3, `tools/bench/SPEC.md` 36): the page is unchanged (its `benchId` is still the only
   name it knows); the cloud's tools map a name (*q3x*, *q2s*, *q2c*, *q3u*) to that id, every job names its headset
   (`--hs <name>`; refused without one once several listen) and `node tools/bench/adb/adb.mjs fleet` runs one adb helper a
-  headset over Wi-Fi. Which headsets are the bench's and which the owner's: CLAUDE.md, "Which headsets". Several in one room:
+  headset over Wi-Fi. Which headsets are the bench's and which the owner's: `docs/agents/bench.md`, "Which headsets". Several in one room:
   "Rooms on the bench" below.
 - **What the person sees.** A page: the bar `#benchBar` at the top (one line and *Switch off*), and while there is no
   session the card `#benchCard` with `#benchEnter` (*Enter AR* or *Enter VR*: it clicks the shell's `btnAR`/`btnVR`

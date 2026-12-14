@@ -72,7 +72,7 @@ They are in the docs where an agent will meet them; this is the list.
 
 ## How to use the loop (the short form)
 
-`CLAUDE.md` ("The headset first", "The shorter loop") has the rules; `node tools/bench/bench.mjs` with no arguments
+`docs/agents/bench.md` ("The headset first", "The shorter loop") has the how-to and `CLAUDE.md` ("The headsets") the rules; `node tools/bench/bench.mjs` with no arguments
 prints the commands.
 
 - `status`: the headsets and helpers. Phase *off* means bench mode ended (it does after twelve hours):

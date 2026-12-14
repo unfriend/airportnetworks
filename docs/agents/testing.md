@@ -5,17 +5,17 @@
 - 43: Which suite after which change (19.9 KB)
 - 97: Listing the tests and the docs' tools (3.9 KB)
 - 142: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 188: The smoke test (`tools/smoke.mjs`) (79.0 KB)
+- 188: The smoke test (`tools/smoke.mjs`) (79.2 KB)
   - 235: Smoke blocks (45.2 KB)
-  - 317: `--only <words>` and `--block <id>` (1.8 KB)
-  - 337: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 347: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 591: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 688: Other tools (53.1 KB)
-- 760: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 772: Known red results on this machine (30.4 KB)
-- 834: Traps for a test writer (12.1 KB)
-- 947: Useful URL hashes and the console (4.8 KB)
+  - 317: `--only <words>` and `--block <id>` (2.0 KB)
+  - 339: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 349: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 593: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 690: Other tools (53.1 KB)
+- 762: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 774: Known red results on this machine (30.4 KB)
+- 836: Traps for a test writer (12.1 KB)
+- 949: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -327,6 +327,8 @@ phones and tablets run with `--only 'focus mode'`, `phones`, `tablets` or `iPhon
 steps (its `load <key>` step always runs with its block, v179: before, it was filtered out by its own name and the
 story's steps ran on the page's default story). A match of nothing fails and prints the ids. For a builder's own steps;
 the release run is the whole test (`smoke-all.mjs`).
+`--block <id>` belongs to `tools/smoke.mjs <url>`; `tools/smoke-all.mjs` takes `--blocks <id,id>` (given `--block`
+it reads the id as the address and fails every block in 0 s), and a bare `--blocks` there starts the whole suite.
 
 Not in any block: `hello`, `cellstress` and `crowds` are Experiments that are no app story (their `story.json` has no `order`, so the index's order does not name
 them, so `STORY_KEYS` leaves them out): `node tools/packages/check.mjs packages/<key> --load` covers them (and their

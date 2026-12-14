@@ -10,6 +10,8 @@ file, the detail file says what is current.
 - The built stories (`docs/agents/stories.md`).
 - The studio (`docs/agents/studio.md`).
 - Testing (`docs/agents/testing.md`).
+- The house rules and the owner's working words, the headset bench, and releases and the md files (moved out of
+  `CLAUDE.md` on 14 December 2026; `CLAUDE.md`, `docs/agents/bench.md`, `docs/agents/releases.md`).
 
 The longer retellings that were moved out of the detail files, word for word, are in `docs/history/<file>.md` (`testing.md`, `shell.md`,
 `shared-rooms.md`, `studio-spec.md`, `specs/cdk5-superseded.md`); finished plans, session records and reviews are in
@@ -1366,3 +1368,151 @@ narration heard from out of the circle, the locks and the People toggle in use.
 - collab.mjs `trackersRound`: came in v126.
 - When the suites run: the owner, 7 November 2026: "only running when pushing to main makes sense for now".
 - Other inline version tags (v103 to v146) that only dated a test step were dropped from docs/agents/testing.md; `git log` of AGENTS.md has them.
+
+## House rules and the owner's working words (moved out of CLAUDE.md, 14 December 2026)
+
+`CLAUDE.md` keeps each of these rules, shortened to the rule (plan row RP, step 4). Here are the owner's words and the
+incidents behind them, word for word as `CLAUDE.md` had them until 14 December 2026; the how-to is in
+`docs/agents/bench.md` and `docs/agents/releases.md`.
+
+### Permissions and the no-approval list
+
+- `node tools/bench/bench.mjs cancel <id>` for the headset's own automatic jobs (`from auto`) was refused by Auto mode
+  (7 December 2026, a stale v305 page running an *after an update* plan for stories that needed shell 308): do not
+  cancel them; queue `send reload` and let the plan fail or run out (its stories do not start on an old shell).
+- A push of a building branch to GitHub as a backup (`git push origin <commit>:refs/heads/wip/<branch>`) was refused by
+  Auto mode on 8 December 2026 even with the owner's "safe anything that needs it just in case": only `dev` is pushed
+  unless the owner names the branch; ask first (multiple choice) and say the worktrees live only on this machine.
+- `rm -rf` of the session's own scratch folders (finished builds' copies, old caches) was refused by Auto mode on 7
+  December 2026 even with the owner's "sure delete whatever is not needed anymore": leave the scratch alone (the
+  container is reclaimed with it); `git worktree remove` of a clean, merged worktree and `git branch -d` of a merged
+  branch went through, as did `git rm` of a tracked file the owner named.
+- `node tools/notes/notes.mjs done <id>` (marking a developer note done): the session marks a note done once its
+  change is pushed to `dev`, and says which ones it marked (the owner, 25 November 2026). A note that is only
+  discussed, or whose fix is not pushed, stays new. Sub-agents still leave notes alone: the main conversation marks
+  them.
+- **The guard hook** (plan row RP, 10 December 2026): `.claude/hooks/guard.mjs` (a `PreToolUse` hook on Bash) judges each
+  shell command against these lists and logs its verdict and the command's first words to the git-ignored
+  `.claude/guard-log.jsonl`; it blocks nothing (`guard-mode`: `log`) until the trial shows it sees sub-agents' commands,
+  then `enforce` on the owner's word, which refuses every `bench.mjs cancel`, the short run's parts too (the owner cancels
+  those, or the rule is narrowed). A net, not a wall: a script file, `curl ... | sh` or `python -c` runs unread (its header
+  lists the gaps). Claude Code reloads a changed `settings.json` in a running session (an older one at the next session's
+  start); the hook runs on the owner's laptop too. Test: `node .claude/hooks/test-guard.mjs`.
+
+### Questions to the owner
+
+- **Questions to the owner are multiple choice** (the owner, 8 December 2026: "in case you have questions offer multiple
+  choice where possible and make that multiple choice a general default in the md files"). Ask with the AskUserQuestion
+  tool: two to four options, the recommended one first and marked *(Recommended)*, each question standing on its own (the
+  owner may see only the dialog); free text only where no options fit. A plan page's questions are written the same way
+  (options, the recommended first), and a plan's reply to the owner ends with the dialog, not with open questions in prose.
+  
+
+### Working with agents
+
+- Plan codes (M1, P3, V1 ...) are references, not names (the owner, 8 December 2026: "m1 and p34 are not the best
+  descriptions, while they are fine for references also add what things are when you use these in starting background
+  tasks etc"). Every place the owner reads one says what it is in words with the code after it: an agent's or workflow's
+  description, label and meta name (*Build the small faults and prefab pictures*, labels such as `build:small-faults-M1`),
+  a reply, a commit subject; never a bare code alone.
+- The fix agent is given every review finding, the low ones too, not only the medium and high ones (3 December 2026:
+  slice 1's first fix round got only the two medium findings because the script filtered by severity, and the lows needed
+  a small workflow of their own; v270's round with every finding still left one real fault, `B.first`, that only a second
+  look found).
+- A brief never tells an agent which `Co-Authored-By` line to write: an agent's commit with a line other than its own
+  session's was refused twice by the permission check (2 December 2026, the dive's last round), and its work stayed
+  uncommitted. The brief says "end the commit as your session's attribution says"; the main conversation reads the
+  diff and commits what an agent could not.
+- A brief says: never end your turn while a command of yours still runs in the background; checks run in the
+  foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
+- No task list in the owner's chat: do not use TaskCreate or TaskUpdate, and ignore the periodic task-tool reminders
+  (the owner, 4 December 2026: "can you remove the steps from the chat window? they are blocking nearly all of it").
+- On `dev` the owner wants it lean (the owner, 4 December 2026: "dont overthink this, we are in dev mode and i am nearly
+  the only one using dev branch atm so just do things and its ok if we double download or something, we will only push
+  this to main once we figured things out"): decide and build, with one review and one fix round; no extra design rounds
+  to rule out small waste such as a double download. `main` moves only when the owner says.
+- `node tools/smoke-all.mjs --blocks` with no value starts the whole suite (two agents did so by mistake on 1 December
+  2026): a brief that names smoke blocks gives the ids, or says `--blocks <id,id>` and never the bare switch.
+
+### Models
+
+- Models (the owner, 15 November 2026: "opus is used for planning and code and sonnet for the cheaper part"; 23
+  November 2026: the default is Fable, for narration only; 26 November 2026: "do everything possible with opus and only
+  the parts that are really smart with fable"): the main conversation runs on Fable (`"model": "fable"` in
+  `.claude/settings.json`). It writes and rewrites narration (a story's spoken script) itself, talks with the owner and
+  hands everything else over unless the owner says otherwise: planning, building, integrating and fixing code go to
+  sub-agents and workflow agents with `model: 'opus'` (a larger job to one Opus agent that integrates and reports back,
+  so the main conversation reads reports, not code); reviewing, verifying, running tests, sweeping screenshots,
+  measuring, extracting data and writing docs go to `model: 'sonnet'` (or `'haiku'` for mechanical checks), at low or
+  medium effort. No agent but the main conversation runs on Fable unless the owner asks for it; many Fable agents at
+  once reach the five-hour limit within minutes.
+
+### Pushes, branches and deletions
+
+- Push to no branch but `dev` without the owner's say, and open no pull request unless asked. The owner allowed one
+  other push, on 4 December 2026: "yes push the relay-stories branch so its not lost" (`origin/relay-stories`, aaa8251a:
+  a relay's own stories, parked; `docs/independence-plan.md`). Delete nothing on your own word: the one deletion the
+  owner ordered was `packages/landing/` (6 December 2026: "yes delete packages/landing/").
+- Never pipe a step of an `&&` chain that must stop it (`git merge --ff-only x | tail -1 && ...`): the pipe's status is `tail`'s, so a failed merge went on to a release and a push (7 December 2026: v316 went out as a number only, the change came in v317). Run such a step bare, or with `set -o pipefail`.
+
+### The machine and the checkout
+
+- The synthetic voice is rendered in the cloud session too (the owner, 25 November 2026): a fresh cloud machine has no
+  Kokoro, but `tools/voice/README.md`'s "Setup (once)" takes a few minutes there (`~/kokoro`, outside the repository).
+  Never hand a render to the owner because the tool "is not here"; set it up, render, and report the recording as
+  unheard.
+- The shell's working directory drifts into a worktree (`.claude/worktrees/<name>`) after a command that ended there,
+  and the harness moves the primary directory between the main checkout and a worktree during a session (3 to 6
+  December 2026): start every command with `cd /home/user/airportnetworks &&`, or use `git -C <dir>` and absolute paths.
+
+## The headset bench (moved out of CLAUDE.md, 14 December 2026)
+
+`CLAUDE.md` keeps the bench's rules ("The headsets") and `docs/agents/bench.md` the how-to (plan row RP, step 4). Here are
+the owner's words behind them, word for word as `CLAUDE.md` had them until 14 December 2026.
+
+- **The headset first** (the owner, 29 November 2026: "if a headset is available we should prefer that for testing
+  faster").
+- One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
+  (the owner, 3 December 2026: "dive checks takes forever, why?").
+- **Which headsets** (the owner, 8 December 2026: "use this one and the 2 quest2 for benches from now on and if possible
+  keep q3u free for me but you can also use it if needed"). Four headsets serve the bench over Wi-Fi adb by name
+  (`tools/bench/adb/README.md`, "Several headsets over Wi-Fi"; `bench.mjs status` has a *name* column): **q3x** (Quest 3)
+  and **q2s**, **q2c** (Quest 2) are the bench's; **q3u** (Quest 3, page `qt3r5nuh`, the bench headset until then) is the
+  owner's, used only when a job truly needs it (say so); since the owner's word of 9 December morning ("use it for now, i will
+  let you know if i need it", `docs/plan-2026-12-08.md`, "The owner's answers") the bench may use it until the owner asks for it back, and since the afternoon of 9 December it is a second bench Quest 3 ("feel free to use it and also run things in parallel on both since that gives us more details and insights"): a measurement runs the same plan on q3x and q3u at once, one agent a headset, and says which numbers come from which device (each compared only with its own baseline). After the event (14 December 2026) the owner gave all four back: "you can use all 4 headsets for benchs from now, will let you know when i need one". Every job names its headset (`--hs q3x`); a job without `--hs` is
+  refused once several listen. Quest 3 numbers measured on q3u before 8 December evening (NA's, the datanet baseline, every
+  earlier headset-runs page) are another device's: a comparison on q3x takes its own baseline first. A Quest 2 has no depth
+  sensing and its captures show no passthrough (black where the room is); its frame times are not a Quest 3's.
+  The Quest 2 is not officially supported (the owner, 8 December 2026: "the quest 2 are not officially supported by our app
+  and ... we do not expect them to be perfect all the time, we will optimise for 3, maybe 3s"): a slow or odd Quest 2 result
+  is noted, not a finding to fix, and never a reason to cut a story back; budgets, verdicts and A/B rounds are read on q3x.
+- **The headset never holds back a push** (the owner, 6 December 2026: "dont let the headset limit you with pushing,
+  running a 45 minute test after each dev release is too much anyway, shorten that test run and only run long versions of it
+  when the headset is idle and do not block releases when it runs"). Push to `dev` when a step is ready, also while a
+  headset's own routine job runs or waits: a push restarts the test relay and a running job is lost; run it again afterwards if it is
+  still wanted. But a measurement we need holds pushes back while it runs (the owner, 14 December 2026: "the routine
+  checks should never stop a push or block a check we need, the checks for the three move have priority for now", then
+  "pushes should be held back if we wait for measurements, routine measurements should not hold back pushes"): a push
+  restarts the relay and loses the running job, so commits wait until our measuring job ends; the headsets' own routine
+  runs (the short run after a release, the long run, an *after an update* plan) never hold a push.
+
+## Releases and the md files (moved out of CLAUDE.md, 14 December 2026)
+
+`CLAUDE.md` keeps the rule and `docs/agents/releases.md` the steps (plan row RP, step 4). Word for word as `CLAUDE.md`
+had it until 14 December 2026:
+
+- **The logbook after every release** (the owner, 7 December 2026: "yes keep adding to the logbook after each release and
+  also make sure future sessions try and keep up the md files at the same time"; 8 December 2026, night: "make sure to write the
+  plan and each completed step into the md files and the dev logbook just in case we run out of tokens here": each step
+  that finishes, not only a release, goes into the plan (`docs/plan.md`), the running record (`docs/now.md`, one line a step) and the logbook as it is done). After each release pushed to `dev`, and
+  after each headset run written up in `docs/headset-runs.md`, the main conversation adds that day's posts to the
+  developer logbook (`tools/logbook/README.md`, "Adding a day": `node tools/logbook/pull.mjs` brings the folder down from the
+  relay into the scratchpad, the posts go at the top with the release in `tags`, the pictures as one sheet about 1,200 px
+  wide, `check.mjs`, then `tools/studio/push.mjs <folder> https://stories.lab.lbi-netmed.com --as logbook --replace`; the password only as
+  `COLLAB_TOKEN="$NOTES_TOKEN"` with `NODE_USE_ENV_PROXY=1`). A measurement post that compares frame times gets a chart from
+  `node tools/logbook/chart.mjs steps|gpu|whole <job ids> --out <scratch>/charts/<name>.png` (one command, no tokens: the
+  owner, 8 December 2026; README "Charts"), its PNG copied into the folder's `img/`. In the same step the md files are brought up to date:
+  `whatsnew.json`, `docs/headset-runs.md`, `docs/plan.md`, `docs/now.md`, the `docs/agents/` detail files, `AGENTS.md`'s line for a
+  feature and the public architecture page (`node tools/docs/arch.mjs`; it never names the logbook, which is internal only:
+  the owner, 8 December 2026, "logbook is internal only, so leave as is, add architecture to the regular page"). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
+  posts are not in yet is said in the reply to the owner.

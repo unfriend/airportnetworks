@@ -1,6 +1,6 @@
 // A table of contents at the top of a big doc, so an agent reads the index and then one section's line range.
 // usage (from anywhere): node tools/docs/toc.mjs [--check] [file.md ...]
-//   default files: docs/agents/shared-rooms.md, shell.md, studio.md, stories.md, packages.md, testing.md
+//   default files: docs/agents/shared-rooms.md, shell.md, studio.md, stories.md, packages.md, testing.md, bench.md, releases.md
 //   writes between <!-- toc (tools/docs/toc.mjs) --> and <!-- /toc --> one line per heading (## and deeper; the file's
 //   # title is left out): its line number, the heading, the section's size in KB (to the next heading of the same or a
 //   higher level, so a section counts its subsections). The markers go after the # title and its blank line when the
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2), check = args.includes('--check');
-const DEF = ['shared-rooms', 'shell', 'studio', 'stories', 'packages', 'testing'].map(k => `docs/agents/${k}.md`);
+const DEF = ['shared-rooms', 'shell', 'studio', 'stories', 'packages', 'testing', 'bench', 'releases'].map(k => `docs/agents/${k}.md`);
 const files = args.filter(a => !a.startsWith('--'));
 const OPEN = '<!-- toc (tools/docs/toc.mjs) -->', CLOSE = '<!-- /toc -->';
 const kb = s => (Buffer.byteLength(s, 'utf8') / 1024).toFixed(1);

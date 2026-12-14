@@ -52,8 +52,8 @@ Written at 18:15 UTC on 14 December 2026, from the end of `docs/handover-2026-12
   the move's own runs.
 - The Draw lab's hidden balls (plan row HB): the owner's look and verdict in the scene (cuts a, b1, a+b1, b2, c);
   whether the seven new Experiments cards go into *Take all stories*, the performance run and `bench.mjs whole all`.
-- The guard hook's enforce mode, and the rest of row RP after this step (AGENTS.md's map, CLAUDE.md's core with
-  `docs/agents/bench.md`, AGENTS.md's rules with `docs/agents/releases.md`, `tools/docs/rules.mjs`).
+- The guard hook's enforce mode, and the rest of row RP after steps 3 and 4 (AGENTS.md's rules with
+  `docs/agents/releases.md`, `tools/docs/rules.mjs`).
 - `main` (stays at v362).
 
 **Left to clean up** (nothing is deleted without the owner's word): the worktree `.claude/worktrees/wgpu` until its branch
@@ -65,6 +65,9 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-14 18:40 UTC** The rules split, steps 3 and 4 (plan row RP): `AGENTS.md`'s map a line a part (the old map in
+  `docs/history/agents-map-2026-12.md`), `CLAUDE.md` to its core, the bench's how-to in `docs/agents/bench.md`, the git and
+  logbook steps in `docs/agents/releases.md`, the owner's words in `docs/history.md`; branch `docs-split`.
 - **2026-12-14 18:15 UTC** The paperwork split (plan row RP, step 2): one running record (this page), one plan
   (`docs/plan.md`), one headset-runs page (`docs/headset-runs.md`, next part 74), `tools/docs/now.mjs` and its test, the
   dated pages frozen with a line under their titles; branch `docs-split`.

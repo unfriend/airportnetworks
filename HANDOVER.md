@@ -22,7 +22,7 @@ delete or edit `.claude/settings.json` (or override it in your own `.claude/sett
 | work with an AI coding agent | [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md) are written for agents too; see "Working with AI agents" below |
 | run the studio, its scenes and uploads | [tools/studio/README.md](tools/studio/README.md), [relay/README.md](relay/README.md) (scenes, R2, the upload page) |
 | set up the PC with the Vive trackers and the Index | [tools/trackers/README.md](tools/trackers/README.md), [tools/trackers/SPEC.md](tools/trackers/SPEC.md), [relay/README.md](relay/README.md) ("The PC's Vive trackers") |
-| measure on the headset from the cloud, or pick up the frame-time work | [docs/handover-bench-and-frame-time.md](docs/handover-bench-and-frame-time.md), then [tools/bench/SPEC.md](tools/bench/SPEC.md) and [CLAUDE.md](CLAUDE.md) ("The headset first", "The shorter loop") |
+| measure on the headset from the cloud, or pick up the frame-time work | [docs/handover-bench-and-frame-time.md](docs/handover-bench-and-frame-time.md), then [tools/bench/SPEC.md](tools/bench/SPEC.md) and [docs/agents/bench.md](docs/agents/bench.md) ("The headset first", "The shorter loop"; the rules in [CLAUDE.md](CLAUDE.md), "The headsets") |
 | pick up where the work stands | [docs/now.md](docs/now.md) (where things stand, what is in flight, one line a step), [docs/plan.md](docs/plan.md) (the open rows), [docs/headset-runs.md](docs/headset-runs.md) (the measurements) |
 | release (and write the *What is new* box) | [docs/setup-and-release.md](docs/setup-and-release.md); `whatsnew.json` is rewritten by hand at every release |
 

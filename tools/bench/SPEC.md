@@ -1522,7 +1522,7 @@ anyone who guesses a cookie) gets exactly the checkout's answers. (4) **An addre
 fingerprint); any other `v`, the deploy's included, gets the checkout's file, so the service worker's kept copies
 (answered at once since v219) never hold one fingerprint's address with another's bytes. (5) **In memory.** The relay
 keeps an overlay in memory (blobs and overlays together at most 64 MB): a restart, i.e. every deploy, clears it, and
-nothing is written into the app's folders (still "no endpoint writes to them"). Any push to `dev` restarts the relay and so drops an overlay, a push of docs or tools alone too (it shows no sign of it: no release, no `packages/index.json` change); `overlay put` again once `status` shows the headset asking again (CLAUDE.md, "The shorter loop"). (6) **Not `--watch`.** The test place
+nothing is written into the app's folders (still "no endpoint writes to them"). Any push to `dev` restarts the relay and so drops an overlay, a push of docs or tools alone too (it shows no sign of it: no release, no `packages/index.json` change); `overlay put` again once `status` shows the headset asking again (`docs/agents/bench.md`, "After a push"). (6) **Not `--watch`.** The test place
 runs no `--watch`, and its stream goes to every page; the page re-reads the index when `next`'s answer says the overlay
 changed (22.3), and a job's `open` reads it anyway (18).
 
