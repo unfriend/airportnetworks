@@ -1117,3 +1117,19 @@ Opus planners: a trial switch first, a compatibility file, stepwise releases; a 
 as multiple choice), read only. Next: when the cdk5 fix is in, merge it into `dev`, push (a package only, unless an engine
 part changed), check it on q3x and q3u, mark the note done; the three.js plan into this page's plan and the owner's
 questions as a dialog.
+
+**15:20 (14 December).** **The cdk5 fix** (`wf_327b8f7e-d3e`, 1.07M tokens: investigator, sweep, builder, two reviewers with 10
+findings (2 medium: the veil is still keyed to the head, frame time with the head inside the balls), fix round, check:
+all PASS) is on branch `cdk5-near` (6f3783c, be50b42; cdk5's package only, no shell release): the core takes no eye any
+more (`eyeFade` gone), the net's near-eye fade gone; the veil, the depth cue and the size caps kept. The premise was wrong:
+v282 brought every near-eye fade back on purpose, so cdk5 is now an exception, written into AGENTS.md, stories.md "A free
+head" and history.md (d4a6363, local). Being measured before and after on q3x and q3u at once (`wf_91846047-31f`: the
+fix as a bench overlay, view near and inside, the whole story); no push until it ends. **The owner's choice** on the other
+stories' near-eye fades (asked "where are fades atm?", then multiple choice): *Take out the hides*, "Everything that makes
+a part vanish near the eye goes in those eight stories, the dive's clear ball included; the gentle dims and size caps that
+hide nothing stay" (dive, zoom, the LBI tour; topology, the tutorial's guide, nmd's discs, the pass story's light shafts,
+endo's glass; PET's shrinking scan points, the exposome's size cap, endo's 25 % dim and the guide's dim stay; the flock,
+the fish and sharks untouched; the robots' backing off not asked). Building in `wf_082c141e-0d4` (worktrees `hidesA` and
+`hidesB`, branches `near-hides-a` and `near-hides-b` from d4a6363: two Opus builders, a review and a fix round each, one
+check). After it: AGENTS.md's free-head line and stories.md's section say the new rule for every story (not an exception
+for cdk5), the three branches merged, near and inside measured on q3x and q3u, the release notes.
