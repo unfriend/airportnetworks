@@ -1258,3 +1258,11 @@ its WebGL renderer, whether it brings r187's session and avoids deprecation, and
 keeping ours with only the forced changes and today's look, the first A/B r128 against r187 as it is, the flip; then r187's
 features one at a time, each with its own A/B; then small bumps every few months. r187's own look: "maybe later". Start:
 still the owner's word. Plan row TJ and its section updated (local commit; pushed after the ovary trace).
+
+**21:20 (14 December).** **three.js stage 1 started** (the owner: *Start with the spec test now, probes after the
+measurements*): `wf_5d9dda05-40b` builds the spec in worktree `spec-test` (branch from dev): `tools/spec/contract.mjs`
+(the HOST members stories use, the factory shape, peek and the bench's names, page ids, storage keys, address switches,
+FORMAT and the version files; green on today's r128 shell; a `--three <file>` option for the second copy later),
+`docs/spec/keep.md` (the 44 behaviours learned the hard way, file:line and test each), `docs/spec/worn.md` (the
+worn-headset list), `docs/spec/README.md`; review, fix, check. The probes on q3x and q3u follow the ovary trace and the
+WebGPU page's measurement.
