@@ -355,12 +355,12 @@
       "icon": "pass.fish",
       "needs": 321,
       "engine": 1,
-      "fp": "0459cadf6766f98c",
-      "bytes": 7258808,
+      "fp": "e920ad9e9a69cf0e",
+      "bytes": 7259013,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
-        "main.js": "486fe681b530b1ee",
+        "main.js": "cfe575fb50805321",
         "minis.js": "a6e63bb2a2c2e402",
         "story.json": "7d88e4e1e5669ebc"
       }
