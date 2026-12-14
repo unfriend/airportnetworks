@@ -12,7 +12,13 @@
 // XRGPUBinding (a texture array of 2 made on three.js's own GPUDevice, a view descriptor an eye) then runs the WebGPU XR
 // path, and the page's record must show the WebGPU backend and the binding used; with ts=1 the GPU's timestamps. Whether
 // Quest Browser's real binding behaves so only the Quest can say.
-//   node tools/bench/multiview-test.mjs [--relay] [--only gl|webgpu] [--grep <text>]
+// The probes (probe=, slice 0 of the three.js move, 14 December 2026): each value on a plain pretend headset (where software GL has
+// no quads, view scale or depth: the probe says so) and on pretend ones that offer them (quadfake, vscale, depthfake, a depth
+// throw after 300 calls, strict: the Layers spec's refusals, after which the page holds with the finding; stallSpace: a reference
+// space that never comes, which the page's time limit turns into the finding); every variant's report (taken while frames come,
+// as on a headset) must list the extensions, those three.js asked for, the GL errors drained after its frames, the foveation and,
+// in a session, the head; a probe row's report also 20 frames' GL flags, one read a frame.
+//   node tools/bench/multiview-test.mjs [--relay] [--only gl|webgpu|probe] [--grep <text>]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -24,12 +30,18 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 // the pretend headset: page side, installed before the page's scripts (proj: offer XRWebGLBinding.createProjectionLayer)
 // (deny: the first n requests for a webgpu session refused with NotAllowedError, as a browser does without a person's press;
 // inject: one WebGPU validation error made on three.js's device during the session, as a failed pipeline on a headset would be)
-const FAKE = ({ proj, gpubind, nogpu, nowebgpu, deny, inject }) => {
+// (the probes, slice 0 of the three.js move: strict: updateRenderState refuses layers in a session without the 'layers' feature
+// and a baseLayer in one with it, as the WebXR Layers spec has it; quadfake: createQuadLayer and getSubImage, each quad a texture
+// of its own; vscale: requestViewportScale on the views, which the pretend getViewSubImage honours; depthfake: gpu-optimized depth,
+// getDepthInformation answering a texture array; depthThrow: n, its call after the n-th throws InvalidStateError, as after a sleep)
+const FAKE = ({ proj, gpubind, nogpu, nowebgpu, deny, inject, strict, quadfake, vscale, depthfake, depthThrow, stallSpace }) => {
   const F = window.__fx = { time: 0, session: null, made: [], inject: !!inject, denied: 0 };
   // (headless Chromium's WebGPU canvas cannot always make its swap chain's image ("Could not find SharedImageBackingFactory
   // ... WebgpuSwapChainTexture"), and the device is lost with it, 14 December 2026, now and then for the same page: so r=webgpu
   // runs here draw no page preview, through the page's test hook; the XR frames draw into the binding's textures only)
   window.MV_TEST = { noPreview: true };
+  // (stallSpace: the quads' 'local' space never answers; the page's time limit cut to 1.5 s for the test)
+  if (stallSpace) window.MV_TEST.stallMs = 1500;
   const id = () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const tr = (x, y, z) => { const m = id(); m[12] = x; m[13] = y; m[14] = z; return m; };
   const rt = (x, y, z) => ({ position: { x, y, z, w: 1 }, orientation: { x: 0, y: 0, z: 0, w: 1 }, matrix: tr(x, y, z), inverse: { matrix: tr(-x, -y, -z) } });
@@ -39,9 +51,13 @@ const FAKE = ({ proj, gpubind, nogpu, nowebgpu, deny, inject }) => {
       super(); this.mode = mode; this.enabledFeatures = feats; this.renderState = { baseLayer: null, layers: [] }; this.cbs = new Map(); this.n = 0;
       this.inputSources = []; this.frameRate = 120; this.supportedFrameRates = new Float32Array([72, 90, 120]); this.environmentBlendMode = mode === 'immersive-ar' ? 'alpha-blend' : 'opaque';
     }
-    updateRenderState(o) { Object.assign(this.renderState, o); }
+    updateRenderState(o) {
+      if (strict && o && o.layers && !this.enabledFeatures.includes('layers')) throw new DOMException('layers need the layers feature', 'NotSupportedError');
+      if (strict && o && o.baseLayer && this.enabledFeatures.includes('layers')) throw new DOMException('a baseLayer in a session with the layers feature', 'NotSupportedError');
+      Object.assign(this.renderState, o);
+    }
     updateTargetFrameRate(r) { this.frameRate = r; return Promise.resolve(); }
-    async requestReferenceSpace(type) { return { type, getOffsetReferenceSpace() { return this; }, addEventListener() {}, removeEventListener() {} }; }
+    async requestReferenceSpace(type) { if (stallSpace && type === 'local') return new Promise(() => {}); return { type, getOffsetReferenceSpace() { return this; }, addEventListener() {}, removeEventListener() {} }; }
     requestAnimationFrame(cb) { const k = ++this.n; this.cbs.set(k, cb); return k; }
     cancelAnimationFrame(k) { this.cbs.delete(k); }
     async end() { this.dispatchEvent(new Event('end')); }
@@ -76,10 +92,43 @@ const FAKE = ({ proj, gpubind, nogpu, nowebgpu, deny, inject }) => {
         F.layer = L;
         return L;
       }
-      getViewSubImage(L, view) { const i = view.eye === 'right' ? 1 : 0; return { colorTexture: L.color, depthStencilTexture: L.depth, imageIndex: L.arr ? i : 0,
-        viewport: L.arr ? { x: 0, y: 0, width: L.w, height: L.h } : { x: i * L.w, y: 0, width: L.w, height: L.h } }; }
+      getViewSubImage(L, view) { const i = view.eye === 'right' ? 1 : 0, k = view.vs || 1; return { colorTexture: L.color, depthStencilTexture: L.depth, imageIndex: L.arr ? i : 0,
+        viewport: L.arr ? { x: 0, y: 0, width: Math.round(L.w * k), height: Math.round(L.h * k) } : { x: i * L.w, y: 0, width: Math.round(L.w * k), height: Math.round(L.h * k) } }; }
       // (three.js r187 also asks for foveation and the depth information; neither is needed here)
     };
+    if (!window.XRRigidTransform) window.XRRigidTransform = class XRRigidTransform { constructor(p, o) { this.position = p; this.orientation = o; } };
+    if (quadfake) {
+      window.XRQuadLayer = class XRQuadLayer {};
+      XRWebGLBinding.prototype.createQuadLayer = function (init) {
+        const gl = this.gl, was = gl.getParameter(gl.TEXTURE_BINDING_2D), t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, init.viewPixelWidth, init.viewPixelHeight); gl.bindTexture(gl.TEXTURE_2D, was);
+        const L = Object.assign(new window.XRQuadLayer(), { tex: t, w: init.viewPixelWidth, h: init.viewPixelHeight, space: init.space, layout: init.layout, colorFormat: init.colorFormat, transform: null, width: 1, height: 1, needsRedraw: false, gl });
+        (F.quads = F.quads || []).push(L); F.made.push('quad ' + L.w + 'x' + L.h);
+        return L;
+      };
+      // (as a browser: a quad's sub-image only once the session's layers hold it)
+      XRWebGLBinding.prototype.getSubImage = function (L) {
+        if (!F.session || !Array.from(F.session.renderState.layers || []).includes(L)) throw new DOMException('the layer is not in the session\'s layers', 'InvalidStateError');
+        return { colorTexture: L.tex, viewport: { x: 0, y: 0, width: L.w, height: L.h } };
+      };
+      // what each quad's texture holds: pixels written
+      F.quadPixels = () => (F.quads || []).map(L => { const gl = L.gl, fb = gl.createFramebuffer(), was = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, L.tex, 0);
+        const px = new Uint8Array(L.w * L.h * 4); gl.readPixels(0, 0, L.w, L.h, gl.RGBA, gl.UNSIGNED_BYTE, px); let lit = 0; for (let k = 3; k < px.length; k += 4) if (px[k] > 0) lit++;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, was); gl.deleteFramebuffer(fb); return lit; });
+    }
+    if (depthfake) {
+      XRWebGLBinding.prototype.getDepthInformation = function (view) {
+        F.depthCalls = (F.depthCalls || 0) + 1;
+        if (depthThrow && F.depthCalls > depthThrow) throw new DOMException('depth sensing is not running', 'InvalidStateError');
+        if (!F.depthTex) {
+          const gl = this.gl, was = gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY), t = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8, 160, 90, 2);
+          gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          gl.bindTexture(gl.TEXTURE_2D_ARRAY, was); F.depthTex = t;
+        }
+        return { texture: F.depthTex, textureType: 'texture-array', imageIndex: view.eye === 'right' ? 1 : 0, width: 160, height: 90, isValid: true, depthNear: 0.1, depthFar: 20, rawValueToMeters: 0.001 };
+      };
+    }
   }
   // (r=webgpu: no WebGPU at all, so three.js falls back to WebGL 2 by itself)
   if (nogpu) Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, get: () => undefined });
@@ -116,8 +165,10 @@ const FAKE = ({ proj, gpubind, nogpu, nowebgpu, deny, inject }) => {
     };
   }
   const views = [-0.032, 0.032].map((x, i) => ({ eye: i ? 'right' : 'left', projectionMatrix: persp(90, 640 / 360, 0.05, 100), transform: rt(x, 1.6, 0) }));
+  if (vscale) for (const v of views) v.requestViewportScale = function (k) { this.vs = Math.max(0.1, Math.min(1, k)); };
   F.frame = () => ({ session: F.session, getViewerPose: () => ({ transform: rt(0, 1.6, 0), views }), getPose: () => null });
-  F.step = (n, dt) => { for (let i = 0; i < n; i++) { F.time += dt || 1000 / 120; const cbs = [...F.session.cbs.values()]; F.session.cbs.clear(); const fr = F.frame(); for (const cb of cbs) cb(F.time, fr); } };
+  // (a throw in a frame callback is reported as a browser does (an uncaught error), not thrown into the test's own call)
+  F.step = (n, dt) => { for (let i = 0; i < n; i++) { F.time += dt || 1000 / 120; const cbs = [...F.session.cbs.values()]; F.session.cbs.clear(); const fr = F.frame(); for (const cb of cbs) { try { cb(F.time, fr); } catch (e) { window.reportError(e); } } } };
   // what the projection layer's texture array holds: pixels drawn in each view (multiview draws both at once)
   F.layerPixels = () => {
     const L = F.layer; if (!L) return null;
@@ -139,7 +190,9 @@ const FAKE = ({ proj, gpubind, nogpu, nowebgpu, deny, inject }) => {
       // (a headset without WebGPU in WebXR, or one told to refuse it: a required webgpu refused as a browser would)
       if (req.includes('webgpu') && (nowebgpu || !window.XRGPUBinding)) throw new DOMException('The webgpu feature is not supported', 'NotSupportedError');
       if (deny && F.denied < deny) { F.denied++; throw new DOMException('The requested session requires user activation', 'NotAllowedError'); }
-      const s = new Session(mode, ['viewer', 'local', ...req, ...((init && init.optionalFeatures) || []).filter(f => f !== 'hand-tracking')]); F.session = s; return s;
+      const s = new Session(mode, ['viewer', 'local', ...req, ...((init && init.optionalFeatures) || []).filter(f => f !== 'hand-tracking')]); F.session = s;
+      if (depthfake && init && init.depthSensing && s.enabledFeatures.includes('depth-sensing')) { s.depthUsage = 'gpu-optimized'; s.depthDataFormat = 'unsigned-short'; }
+      return s;
     } } });
 };
 
@@ -178,7 +231,12 @@ async function variant(base, q, fx, expect) {
     if (F.gpuPixels) for (let k = 0; k < 30; k++) { F.step(10); await new Promise(r => setTimeout(r, 40)); }
     // (inject: an invalid buffer on three.js's own device, an uncaptured validation error; then a few more frames)
     if (F.inject && F.gpuDevice) { F.gpuDevice.createBuffer({ size: 4, usage: 0 }); await new Promise(r => setTimeout(r, 300)); for (let k = 0; k < 15; k++) { F.step(10); await new Promise(r => setTimeout(r, 40)); } }
-    return { info: window.MV.info(), made: F.made, px: F.gpuPixels ? await F.gpuPixels() : F.layerPixels(), shim: !!F.shim };
+    // (a report as the bench asks it, frames coming meanwhile as on a headset: every row's extensions, programs and the GL errors
+    // drained after the frames; a frame's head; on a probe row 20 frames' GL flags)
+    const tick = setInterval(() => F.step(1), 8);
+    let rep;
+    try { rep = await window.MV.step({ cmd: 'report' }); } finally { clearInterval(tick); }
+    return { info: window.MV.info(), made: F.made, px: F.gpuPixels ? await F.gpuPixels() : F.layerPixels(), shim: !!F.shim, rep, quads: F.quadPixels ? F.quadPixels() : null };
   });
   const I = xr.info, w = I.windows[I.windows.length - 1] || {}, mv = I.mv, objs = pre.objects;
   const line = `${q}: r${I.three}, ${objs} objects; page frame ${pre.preview.calls} draws ${pre.preview.tris} tris; XR ${xr.made.join(', ')}; ` +
@@ -186,8 +244,13 @@ async function variant(base, q, fx, expect) {
     (I.webgpu ? `webgpu ${I.webgpu.active ? 'ACTIVE' : 'NOT ACTIVE'} (errors ${I.webgpu.errors}${I.webgpu.firstError ? ' "' + I.webgpu.firstError.slice(0, 80) + '"' : ''}, lost ${JSON.stringify(I.webgpu.lost)}, backend ${I.webgpu.backend}, feature ${I.webgpu.sessionFeature}, binding ${I.webgpu.bindingUsed}, texture ${JSON.stringify(I.webgpu.texture)}, samples ${I.webgpu.samples}, compatibility ${I.webgpu.compatibilityMode}, timestamps ${JSON.stringify(I.webgpu.ts)}); ` : '') +
     (typeof mv === 'string' ? `multiview ${mv}; ` : `multiview ${mv.active ? 'ACTIVE' : 'off'} (renderer ${mv.rendererSays}, attach ${JSON.stringify(mv.attachCalls)}, shaders ${mv.mvShaders}/${mv.shaders}, supported ${mv.supported.join(' ') || 'none'}, MS call on OVR ${mv.msMethodOnOVR}${xr.shim ? ' (the test\'s stand-in)' : ''}); `) +
     `context aa ${I.contextAA}; layer ${I.session && I.session.layer ? I.session.layer.type + ' ' + I.session.layer.w + 'x' + I.session.layer.h + ' x' + (I.session.layer.arrayLength || 1) + ' fov ' + I.session.layer.fov + ' ignoreDepth ' + I.session.layer.ignoreDepth + ' ' + JSON.stringify(I.session.layer.asked || I.session.layer.colorFormat) : '?'}; target ${JSON.stringify(I.session && I.session.target)}; lit pixels ${JSON.stringify(xr.px)}; ` +
-    `errors ${errs.length ? errs.join(' | ') : 'none'}`;
-  const ok = expect(I, pre, errs, xr);
+    `ext ${typeof xr.rep.ext === 'string' ? xr.rep.ext : xr.rep.ext ? Object.keys(xr.rep.ext.want).filter(k => xr.rep.ext.want[k]).join(' ') + ' (' + xr.rep.ext.all.length + ' in all, MAX_SAMPLES ' + xr.rep.ext.maxSamples + ')' : 'none'}; ` +
+    `GL errors ${typeof xr.rep.glErr === 'string' ? xr.rep.glErr : JSON.stringify(xr.rep.glErr && xr.rep.glErr.now) + (xr.rep.glErr && xr.rep.glErr.frames ? ' (a read a frame: ' + xr.rep.glErr.frames.withError + ' of ' + xr.rep.glErr.frames.frames + ' frames ' + JSON.stringify(xr.rep.glErr.frames.codes) + ')' : '')}; programs ${xr.rep.programs}; ` +
+    `parallel compile ${xr.rep.ext && xr.rep.ext.parallel ? JSON.stringify(xr.rep.ext.parallel) : 'n/a'}; fov ${xr.rep.fov ? xr.rep.fov.layerNow + ' (' + xr.rep.fov.lateSet.via + ', frame ' + xr.rep.fov.lateSet.atFrame + ')' : '?'}; ` +
+    `head ${xr.rep.head ? (xr.rep.head.err || 'camera to the left eye ' + xr.rep.head.userToLeftCm + ' cm; group to the left eye ' + xr.rep.head.groupToLeftCm + ' cm, to between the eyes ' + xr.rep.head.groupToMidEyesCm + ' cm; eyes ' + xr.rep.head.eyesCm + ' cm apart') : 'none'}; ` +
+    (I.probe ? `probe ${probeLine(I.probe)}; ` : '') +
+    `errors ${errs.length ? [...new Set(errs)].map(m => m + (errs.filter(x => x === m).length > 1 ? ' (x' + errs.filter(x => x === m).length + ')' : '')).join(' | ') : 'none'}`;
+  const ok = all(shape(xr.rep), expect(I, pre, errs, xr));
   say(ok === true, line + (ok === true ? '' : ' -> ' + ok));
   await ctx.close();
   return I;
@@ -256,6 +319,49 @@ async function overlap(base) {
   await ctx.close();
 }
 
+// a probe whose session three.js could not set up (the pretend headset strict, as the WebXR Layers spec): the page holds with
+// the finding in words, Enter off, a measure fails at once with it, and report still has the probe's record
+async function held(base, q, fx, want, check) {
+  if (!picked(q, fx)) return;
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+  await ctx.addInitScript(FAKE, fx);
+  const page = await ctx.newPage(), errs = [];
+  page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+  page.on('pageerror', e => errs.push(String(e.message).slice(0, 200)));
+  await page.goto(base + 'bench/exp/multiview/mv.html?' + q + '&win=1000');
+  await page.waitForFunction(() => window.MV && window.MV.state().phase !== 'loading', null, { timeout: 120000 });
+  await page.click('#benchEnter');
+  await page.waitForFunction(() => window.MV.state().phase === 'held', null, { timeout: 30000 }).catch(() => {});
+  const r = await page.evaluate(async () => ({ st: window.MV.state(), rep: await window.MV.step({ cmd: 'report' }), dis: document.getElementById('benchEnter').disabled,
+    m: await window.MV.step({ cmd: 'measure', sec: 1 }).then(() => 'a measure ran', e => String(e.message)) }));
+  const I = r.rep, ok = errs.length ? 'console errors' : r.st.phase !== 'held' ? 'phase ' + r.st.phase : !r.dis ? 'Enter still offered' : !want.test(r.st.why) ? 'why does not say ' + want : r.m !== r.st.why ? 'the measure said ' + r.m
+    : !I.probe || !I.probe.setSession || I.probe.setSession.ok !== false ? 'no probe record of the failure' : check(I);
+  say(ok === true, `${q} (${Object.keys(fx).filter(k => fx[k]).join(', ')}): ${r.st.phase}, "${r.st.why}"; probe ${I.probe ? probeLine(I.probe) : 'none'}` + (errs.length ? ' errors ' + errs.join(' | ') : '') + (ok === true ? '' : ' -> ' + ok));
+  await ctx.close();
+}
+// a measure on a probe row (probe=quad on the pretend quads): its result carries the probe's record, the extensions, programs and
+// the GL errors drained once its frames were collected
+async function probeMeasure(base) {
+  const q = 'three=new&n=0&probe=quad&win=1000';
+  if (!picked(q + ' measure', {})) return;
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+  await ctx.addInitScript(FAKE, { proj: true, quadfake: true });
+  const page = await ctx.newPage(), errs = [];
+  page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+  page.on('pageerror', e => errs.push(String(e.message).slice(0, 200)));
+  await page.goto(base + 'bench/exp/multiview/mv.html?' + q);
+  await page.waitForFunction(() => window.MV && window.MV.state().phase === 'enter', null, { timeout: 120000 });
+  await page.click('#benchEnter');
+  await page.waitForFunction(() => window.MV.state().xr, null, { timeout: 30000 });
+  await page.evaluate(() => { window.__fx.tick = setInterval(() => window.__fx.step(1), 8); });
+  const o = await page.evaluate(async () => { const out = await window.MV.step({ cmd: 'measure', sec: 1 }); clearInterval(window.__fx.tick); return out; });
+  const P = o.probe || {}, ok = errs.length ? 'console errors' : !(o.n > 0) ? 'nothing measured' : !P.quad || !P.quad.made || !(P.quad.writes > 0) ? 'probe ' + JSON.stringify(P).slice(0, 200)
+    : shape(Object.assign({ variant: o.key }, o)) !== true ? shape(Object.assign({ variant: o.key }, o)) : !(o.programs > 0) ? 'programs ' + o.programs : o.glCountedFrames !== 0 ? 'GL-counted frames ' + o.glCountedFrames
+    : !(o.span && o.span.to - o.span.from >= 900) ? 'span ' + JSON.stringify(o.span) : true;   // (span is on Date.now; the pretend headset's frame clock runs a little ahead of it, so 90 % of the measure)
+  say(ok === true, `${q}: a measure: ${o.n} frames, draws ${o.calls}, probe quad made ${P.quad && P.quad.made} writes ${P.quad && P.quad.writes}, programs ${o.programs}, GL errors ${JSON.stringify(o.glErr && o.glErr.now)}, extensions ${o.ext && o.ext.all ? o.ext.all.length : o.ext}` + (ok === true ? '' : ' -> ' + ok));
+  await ctx.close();
+}
+
 const srv = await serve(ROOT, { port: 0 });
 const base = 'http://127.0.0.1:' + srv.port + '/';
 const noErr = errs => !errs.length || 'console errors';
@@ -275,7 +381,29 @@ const wgpu = (I, xr) => { const W = I.webgpu || {}; return W.active !== true ? '
 // (MSAA as three.js set it: 4 with antialias, 0 in WebGPU's compatibility mode or with aa=0; the session's target the same)
 const samples = (I, want) => { const W = I.webgpu || {}, t = I.session && I.session.target, w = W.compatibilityMode ? 0 : want; return W.samples === w && t && t.samples === w ? true : 'samples ' + W.samples + ', target ' + JSON.stringify(t) + ', expected ' + w; };
 const gpuTime = I => { const w = I.windows.filter(x => x.gpu && x.gpu.samples > 0 && x.gpu.mean > 0).pop(); return w ? true : 'no GPU time in any window: ' + JSON.stringify(I.windows.map(x => x.gpu)) + ' ' + JSON.stringify(I.webgpu && I.webgpu.ts); };
-const glRun = ONLY !== 'webgpu', gpuRun = ONLY !== 'gl';
+// (every row's report: the extensions listed and the GL errors drained (an object on the GL rows, words on WebGPU), programs)
+const shape = r => {
+  if (!r) return 'no report';
+  if (r.variant && /webgpu/.test(r.variant)) return /not applicable/.test(r.ext) && /not applicable/.test(r.glErr) ? true : 'WebGPU row: ext ' + JSON.stringify(r.ext).slice(0, 60) + ', glErr ' + JSON.stringify(r.glErr).slice(0, 60);
+  const want = ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'EXT_disjoint_timer_query_webgl2', 'OVR_multiview2', 'OCULUS_multiview', 'EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'WEBGL_compressed_texture_astc', 'EXT_texture_filter_anisotropic', 'WEBGL_multisampled_render_to_texture'];
+  return !r.ext || !Array.isArray(r.ext.all) || !r.ext.all.length || !want.every(k => typeof r.ext.want[k] === 'boolean') || r.ext.webgl2 !== true || !r.ext.attrs ? 'ext ' + JSON.stringify(r.ext).slice(0, 120)
+    : !r.ext.threeAsked || typeof r.ext.threeAsked !== 'object' || !Object.keys(r.ext.threeAsked).length ? 'ext.threeAsked ' + JSON.stringify(r.ext.threeAsked)
+    : !r.ext.parallel || typeof r.ext.parallel !== 'object' ? 'ext.parallel ' + JSON.stringify(r.ext.parallel)
+    : !r.glErr || !Array.isArray(r.glErr.now) ? 'glErr ' + JSON.stringify(r.glErr) : !r.fov || r.fov.asked !== 0.5 && !/fov/.test(r.variant || r.key || '') ? 'fov ' + JSON.stringify(r.fov) : true;
+};
+// (a report in a session: one frame's head read (the eyes 6.4 cm apart on the pretend headset); a probe row's: 20 frames' GL flags)
+const head = r => (r.head && !r.head.err && !r.head.groupErr && r.head.eyesCm === 6.4 && typeof r.head.userToLeftCm === 'number' && typeof r.head.groupToLeftCm === 'number' ? true : 'head ' + JSON.stringify(r.head));
+const frames20 = r => (r.glErr && r.glErr.frames && r.glErr.frames.frames === 20 ? true : 'GL flags a frame: ' + JSON.stringify(r.glErr && r.glErr.frames));
+// (the foveation set on the first XR frame and read back from the session's layer)
+const fovSet = (r, want) => (r.fov && r.fov.layerNow === want && r.fov.lateSet && r.fov.lateSet.done && r.fov.lateSet.readBack === want ? true : 'fov ' + JSON.stringify(r.fov));
+// (a probe's record in one line)
+const probeLine = P => P.name + ': held ' + JSON.stringify(P.held.slice(0, 90)) + ', layers feature ' + P.layersFeature + ', renderState ' + JSON.stringify(P.renderState) + ', updateRenderState ' + JSON.stringify(P.updateRenderState).slice(0, 200) +
+  ', frames ' + P.frames + ' (drawn ' + P.drawnFrames + ')' + (P.createProjectionLayer ? ', createProjectionLayer ' + JSON.stringify(P.createProjectionLayer) : '') +
+  (P.quad ? ', quad ' + JSON.stringify({ made: P.quad.made, err: P.quad.err, list: P.quad.list, writes: P.quad.writes, writeErrs: P.quad.writeErrs, subFails: P.quad.subFails, second: P.quad.secondBinding, glAfter: P.quad.glAfter }) : '') +
+  (P.scale ? ', scale ' + JSON.stringify({ api: P.scale.api, cameras: P.scale.cameras, eyeFull: P.scale.eyeFull, ratio: P.scale.ratio, shrunk: P.scale.shrunk, seen: P.scale.subImages && P.scale.subImages.seen.slice(0, 2) }) : '') +
+  (P.depth ? ', depth ' + JSON.stringify({ granted: P.depth.granted, usage: P.depth.usage, active: P.depth.active, texture: P.depth.texture, info: P.depth.info && { calls: P.depth.info.calls, valid: P.depth.info.valid, throws: P.depth.info.throws, firstThrow: P.depth.info.firstThrow } }) : '') +
+  (P.uncaught.length ? ', uncaught ' + P.uncaughtAll + ', the first ' + JSON.stringify(P.uncaught[0]).slice(0, 160) : '');
+const glRun = ONLY !== 'webgpu' && ONLY !== 'probe', gpuRun = ONLY !== 'gl' && ONLY !== 'probe', probeRun = !ONLY || ONLY === 'probe';
 try {
   if (gpuRun) {
     await refusal(base, 'three=new&r=webgpu&n=0', { proj: true }, /no XRGPUBinding/);
@@ -295,9 +423,14 @@ try {
     });
   }
   if (glRun) {
-  await variant(base, 'three=128&n=0', false, (I, p, e) => all(noErr(e), two(I, 0)));
+  // (r128 has no setFoveation: the page sets its XRWebGLLayer's own on the first XR frame; the head read in a session)
+  await variant(base, 'three=128&n=0', false, (I, p, e, xr) => all(noErr(e), two(I, 0), fovSet(xr.rep, 0.5), /r128/.test(xr.rep.fov.lateSet.via) ? true : 'fov set ' + xr.rep.fov.lateSet.via, head(xr.rep),
+    xr.rep.ext.parallel && /has not asked/.test(xr.rep.ext.parallel.skipped || '') ? true : 'parallel ' + JSON.stringify(xr.rep.ext.parallel)));
   await variant(base, 'three=128&n=200', false, (I, p, e) => all(noErr(e), two(I, 200)));
-  await variant(base, 'three=new&n=0', true, (I, p, e) => all(noErr(e), two(I, 0), fov(I)));
+  await variant(base, 'three=new&n=0', true, (I, p, e, xr) => all(noErr(e), two(I, 0), fov(I), fovSet(xr.rep, 0.5), head(xr.rep),
+    xr.rep.ext.threeAsked.KHR_parallel_shader_compile !== undefined ? true : 'three.js did not ask for KHR_parallel_shader_compile: ' + JSON.stringify(xr.rep.ext.threeAsked)));
+  // (a foveation asked other than the default: the session's layer reads it back)
+  await variant(base, 'three=new&n=0&fov=0', true, (I, p, e, xr) => all(noErr(e), two(I, 0), fovSet(xr.rep, 0), / fov0$/.test(I.variant) ? true : 'variant ' + I.variant));
   await variant(base, 'three=new&n=200', true, (I, p, e) => all(noErr(e), two(I, 200)));
   await variant(base, 'three=new&n=0&layer=base', true, (I, p, e) => all(noErr(e), two(I, 0)));
   await variant(base, 'three=new&r=gpu&n=0', true, (I, p, e) => all(noErr(e), I.mv.active ? 'multiview active without asking' : true, twoGpu(I, 0), aaCtx(I, true), fov(I)));
@@ -310,6 +443,83 @@ try {
   // a misspelt r= falls back with a note
   await variant(base, 'three=new&r=wbgpu&n=0', true, (I, p, e) => all(noErr(e), two(I, 0), I.notes.some(n => /r=wbgpu unknown/.test(n)) ? true : 'no note for r=wbgpu'));
   await overlap(base);
+  }
+  if (probeRun) {
+    // (slice 0 of the three.js move: each probe= value starts, runs its pretend session and reports its record; in software GL
+    // there are no real layers, quads, view scale or depth: the plain pretend headset shows each probe saying so, the pretend
+    // quads, scale and depth (quadfake, vscale, depthfake) run its path, strict its refusal)
+    const P = I => I.probe || {};
+    const urs = (I, i) => (P(I).updateRenderState || [])[i] || {};
+    await variant(base, 'three=new&n=0&probe=nolayers', { proj: true }, (I, p, e, xr) => all(noErr(e), two(I, 0), frames20(xr.rep), P(I).layersFeature === false ? true : 'layers granted', !P(I).asked.includes('layers') ? true : 'layers asked',
+      P(I).createProjectionLayer && P(I).createProjectionLayer.returned === 'XRProjectionLayer' ? true : 'createProjectionLayer ' + JSON.stringify(P(I).createProjectionLayer),
+      JSON.stringify(urs(I, 0).layers) === '["XRProjectionLayer"]' ? true : 'updateRenderState ' + JSON.stringify(P(I).updateRenderState),
+      P(I).subImages && P(I).subImages.seen.length >= 4 && !P(I).subImages.threw ? true : 'sub-images ' + JSON.stringify(P(I).subImages)));
+    await held(base, 'three=new&n=0&probe=nolayers', { proj: true, strict: true }, /^probe=nolayers: three\.js r187 could not set up the session: NotSupportedError: layers need the layers feature/,
+      I => (JSON.stringify(urs(I, 0).layers) === '["XRProjectionLayer"]' && /NotSupportedError/.test(urs(I, 0).threw) ? true : 'updateRenderState ' + JSON.stringify(P(I).updateRenderState)));
+    // (offered: as the page loaded; hidden by the page, so three.js no longer finds it)
+    await variant(base, 'three=new&n=0&probe=baselayers', { proj: true }, (I, p, e) => all(noErr(e), two(I, 0), P(I).layersFeature === true ? true : 'no layers granted',
+      P(I).projectionLayerOffered === true && P(I).projectionLayerHidden === true && P(I).projectionLayerNow === false ? true : 'createProjectionLayer offered ' + P(I).projectionLayerOffered + ', hidden ' + P(I).projectionLayerHidden + ', now ' + P(I).projectionLayerNow,
+      P(I).renderState && P(I).renderState.baseLayer === 'XRWebGLLayer' ? true : 'renderState ' + JSON.stringify(P(I).renderState), JSON.stringify(urs(I, 0).keys) === '["baseLayer"]' ? true : 'updateRenderState ' + JSON.stringify(P(I).updateRenderState)));
+    await held(base, 'three=new&n=0&probe=baselayers', { proj: true, strict: true }, /^probe=baselayers: three\.js r187 could not set up the session: NotSupportedError: a baseLayer/,
+      I => (urs(I, 0).baseLayer === 'XRWebGLLayer' && /NotSupportedError/.test(urs(I, 0).threw) ? true : 'updateRenderState ' + JSON.stringify(P(I).updateRenderState)));
+    // (no createQuadLayer here: said, the session as plain; then the pretend quads: made, put in in our order, written, no GL error)
+    await variant(base, 'three=new&n=0&probe=quad', { proj: true }, (I, p, e) => all(noErr(e), two(I, 4), P(I).quad && !P(I).quad.made && /no createQuadLayer/.test(P(I).quad.err) ? true : 'quad ' + JSON.stringify(P(I).quad)));
+    // (behind: main, foot and the menu's quad (made, never placed or written, as ours with the menu closed), then three.js's layer;
+    // in front: three.js's layer, then main and foot; the main and foot quads written, the menu's not)
+    const quadOk = (I, xr, list, layerType = 'XRProjectionLayer') => { const q = P(I).quad || {}, nq = list.filter(x => x === 'XRQuadLayer').length;
+      return q.made !== true ? 'quad not made: ' + q.err : JSON.stringify(q.list) !== JSON.stringify(list) ? 'layers ' + JSON.stringify(q.list) : JSON.stringify(q.renderStateNow) !== JSON.stringify(list) ? 'renderState now ' + JSON.stringify(q.renderStateNow)
+      : !(q.writes >= 3) || q.writeErrs || q.subFails ? 'writes ' + q.writes + ', errors ' + q.writeErrs + ', sub-image failures ' + q.subFails + ' ' + q.firstWriteErr + q.firstSubErr : q.secondBinding !== true ? 'not a second binding' : (q.glAfter || []).length || (q.glBefore || []).length ? 'GL errors at the first write ' + JSON.stringify([q.glBefore, q.glAfter])
+        : q.quads.length !== nq || (nq === 3) !== q.quads.some(x => x.which === 'menu' && x.shown === false) ? 'quads ' + JSON.stringify(q.quads)
+        : !(xr.quads && xr.quads.length === nq && xr.quads[0] > 0 && xr.quads[1] > 0 && (nq < 3 || xr.quads[2] === 0)) ? 'written into the quads (main, foot, menu): ' + JSON.stringify(xr.quads) : I.session.layer.type !== layerType ? 'session.layer ' + I.session.layer.type : true; };
+    await variant(base, 'three=new&n=0&probe=quad', { proj: true, quadfake: true }, (I, p, e, xr) => all(noErr(e), two(I, 4), fov(I), frames20(xr.rep), quadOk(I, xr, ['XRQuadLayer', 'XRQuadLayer', 'XRQuadLayer', 'XRProjectionLayer'])));
+    await variant(base, 'three=new&n=0&probe=quadfront', { proj: true, quadfake: true }, (I, p, e, xr) => all(noErr(e), two(I, 4), quadOk(I, xr, ['XRProjectionLayer', 'XRQuadLayer', 'XRQuadLayer'])));
+    await variant(base, 'three=new&n=0&probe=noquad', { proj: true, quadfake: true }, (I, p, e) => { const q = P(I).quad || {}; return all(noErr(e), two(I, 4), q.made === false && /noquad/.test(q.err) && !q.writes && JSON.stringify(P(I).renderState.layers) === '["XRProjectionLayer"]' ? true : 'quad ' + JSON.stringify(q) + ' renderState ' + JSON.stringify(P(I).renderState)); });
+    // (quadbase: r187 with the projection layer hidden, its XRWebGLLayer put into layers behind the quads, as ours today; taken by
+    // the strict pretend headset too, which refuses the raw base layer (baselayers above))
+    for (const strict of [false, true]) await variant(base, 'three=new&n=0&probe=quadbase', { proj: true, quadfake: true, strict }, (I, p, e, xr) => all(noErr(e), two(I, 4), fovSet(xr.rep, 0.5),
+      JSON.stringify(urs(I, 0).keys) === '["layers"]' && !urs(I, 0).threw ? true : 'updateRenderState ' + JSON.stringify(P(I).updateRenderState), I.session.layer.inLayers === true ? true : 'session.layer ' + JSON.stringify(I.session.layer),
+      quadOk(I, xr, ['XRQuadLayer', 'XRQuadLayer', 'XRQuadLayer', 'XRWebGLLayer'], 'XRWebGLLayer')));
+    // (qhz: the main quad's canvas changed 20 times a second on the frames' clock (about 4 s of pretend frames): written each time;
+    // noquad the same canvases, nothing written)
+    await variant(base, 'three=new&n=0&probe=quad&qhz=20', { proj: true, quadfake: true }, (I, p, e) => { const q = P(I).quad || {}; return all(noErr(e), two(I, 4), q.ticks >= 60 && q.writes > q.ticks && q.quads[0].writes >= q.ticks ? true : 'qhz: ticks ' + q.ticks + ', writes ' + q.writes + ', main ' + (q.quads[0] || {}).writes); });
+    await variant(base, 'three=new&n=0&probe=noquad&qhz=20', { proj: true, quadfake: true }, (I, p, e) => { const q = P(I).quad || {}; return all(noErr(e), two(I, 4), q.ticks >= 60 && !q.writes ? true : 'qhz: ticks ' + q.ticks + ', writes ' + q.writes); });
+    // (a stalled step after the session was granted (the quads' reference space): the page holds with the time-out as the finding)
+    await held(base, 'three=new&n=0&probe=quad', { proj: true, quadfake: true, stallSpace: true }, /^probe=quad: three\.js r187 could not set up the session: TimeoutError: the quads' reference space/, () => true);
+    // (the view scale: none offered here, said; then a pretend one: three.js's eyes half the layer's; fs: the scale factor asked)
+    await variant(base, 'three=new&n=0&probe=scale', { proj: true }, (I, p, e) => all(noErr(e), two(I, 0), P(I).scale && P(I).scale.api === false && P(I).scale.ratio === 1 ? true : 'scale ' + JSON.stringify(P(I).scale)));
+    await variant(base, 'three=new&n=0&probe=scale&vs=0.5', { proj: true, vscale: true }, (I, p, e) => { const c = P(I).scale || {}; return all(noErr(e), two(I, 0), c.api === true && c.ratio === 0.5 && c.shrunk === true && c.requests > 0 ? true : 'scale ' + JSON.stringify(c)); });
+    await variant(base, 'three=new&n=0&probe=scale&fs=0.5', { proj: true }, (I, p, e) => all(noErr(e), two(I, 0), P(I).scale && P(I).scale.layerAsked && P(I).scale.layerAsked.scaleFactor === 0.5 ? true : 'scaleFactor ' + JSON.stringify(P(I).scale && P(I).scale.layerAsked)));
+    // (depth: asked and granted, but no depth here: three.js goes on without; the pretend depth: on, read each frame, three.js's
+    // depth mesh drawn once an eye; then a throw from the 301st frame on, as after a sleep: kept; r187 asks for its next frame
+    // before it draws, so its loop goes on, but from then on no frame reaches the page's loop: nothing is drawn)
+    await variant(base, 'three=new&n=0&probe=depth', { proj: true }, (I, p, e) => { const d = P(I).depth || {}; return all(noErr(e), two(I, 7), P(I).asked.includes('depth-sensing') && d.granted === true && d.active === false ? true : 'depth ' + JSON.stringify(d)); });
+    await variant(base, 'three=new&n=0&probe=depth', { proj: true, depthfake: true }, (I, p, e, xr) => { const d = P(I).depth || {}; return all(noErr(e), twoGpu(I, 7, 2), frames20(xr.rep), d.active === true && d.usage === 'gpu-optimized' && d.info.valid > 0 && !d.info.throws ? true : 'depth ' + JSON.stringify(d),
+      d.depthType === 'not offered' && d.depthActive === 'not offered' ? true : 'depthType, depthActive ' + JSON.stringify([d.depthType, d.depthActive])); });
+    await variant(base, 'three=new&n=0&probe=depth', { proj: true, depthfake: true, depthThrow: 300 }, (I, p, e) => { const d = P(I).depth || {}, u = P(I).uncaught || [];
+      return e.some(x => !/depth sensing is not running/.test(x)) ? 'errors besides the expected one: ' + e.join(' | ') : !(d.info.throws >= 1) || !/InvalidStateError/.test((d.info.firstThrow || {}).msg) ? 'throw not kept: ' + JSON.stringify(d.info)
+        : (d.info.firstThrow || {}).afterCalls !== 301 ? 'first throw at call ' + (d.info.firstThrow || {}).afterCalls : !u.some(x => /InvalidStateError: depth sensing is not running/.test(x.msg)) ? 'uncaught not kept: ' + JSON.stringify(u)
+        : !(P(I).frames > 400) || P(I).drawnFrames !== 300 ? 'frames ' + P(I).frames + ', drawn ' + P(I).drawnFrames + ' (expected the frames to go on, 300 drawn)' : true; });
+    await variant(base, 'three=new&n=0&probe=nodepth', { proj: true }, (I, p, e) => { const d = P(I).depth || {}; return all(noErr(e), two(I, 7), !P(I).asked.includes('depth-sensing') && d.granted === false ? true : 'depth ' + JSON.stringify(d)); });
+    // (depthnull: depth asked and given, r187's read answered null (its occlusion never starts: no depth mesh, the same draws as
+    // nodepth), our own binding reading both views each frame; with depthThrow, our reads throw from the 301st call on, caught
+    // as occlusion.js does: every frame still drawn)
+    await variant(base, 'three=new&n=0&probe=depthnull', { proj: true, depthfake: true }, (I, p, e, xr) => { const d = P(I).depth || {}; return all(noErr(e), two(I, 7), frames20(xr.rep),
+      d.granted === true && d.active === false && d.r187Nulled > 400 && d.own && d.own.valid > 800 && !d.own.throws && d.own.first && d.own.first.w === 160 ? true : 'depth ' + JSON.stringify(d)); });
+    await variant(base, 'three=new&n=0&probe=depthnull', { proj: true, depthfake: true, depthThrow: 300 }, (I, p, e) => { const d = P(I).depth || {}, o = d.own || {};
+      return all(noErr(e), o.throws > 0 && o.firstThrow && o.firstThrow.afterCalls === 301 && /InvalidStateError/.test(o.firstThrow.msg) ? true : 'own depth ' + JSON.stringify(o),
+        P(I).drawnFrames === P(I).frames && !P(I).uncaughtAll ? true : 'frames ' + P(I).frames + ', drawn ' + P(I).drawnFrames + ', uncaught ' + P(I).uncaughtAll); });
+    // (quaddepth: the quads behind r187's layer with depthnull's depth, as slice 3 would run the app)
+    await variant(base, 'three=new&n=0&probe=quaddepth', { proj: true, quadfake: true, depthfake: true }, (I, p, e, xr) => { const d = P(I).depth || {}; return all(noErr(e), two(I, 11),
+      quadOk(I, xr, ['XRQuadLayer', 'XRQuadLayer', 'XRQuadLayer', 'XRProjectionLayer']), d.active === false && d.own && d.own.valid > 800 ? true : 'depth ' + JSON.stringify(d)); });
+    // (tworenders: the card drawn after the scene in every XR frame, the scene's window figures its own; the blits and invalidates of
+    // each render counted (SwiftShader has no multisampled render to texture: a blit after each); whether a headset keeps the scene
+    // under the card, only its screenshot says)
+    await variant(base, 'three=new&n=0&probe=tworenders', { proj: true }, (I, p, e, xr) => { const t = P(I).two || {}; return all(noErr(e), two(I, 0), xr.px && xr.px[0] > 0 ? true : 'nothing drawn',
+      t.placed && t.frames > 400 && t.secondDraws === 2 && t.secondMs > 0 && typeof t.scene.blits === 'number' && typeof t.second.blits === 'number' && typeof t.msrtt === 'boolean' ? true : 'two ' + JSON.stringify(t)); });
+    // (a probe where it cannot run, or an unknown one: said in notes, the plain variant runs, no probe record)
+    await variant(base, 'three=128&n=0&probe=quad', false, (I, p, e) => all(noErr(e), two(I, 0), !I.probe && I.notes.some(n => /probe=quad needs three=new/.test(n)) ? true : 'notes ' + JSON.stringify(I.notes)));
+    await variant(base, 'three=new&n=0&probe=bogus', true, (I, p, e) => all(noErr(e), two(I, 0), !I.probe && I.notes.some(n => /probe=bogus unknown/.test(n)) ? true : 'notes ' + JSON.stringify(I.notes)));
+    await probeMeasure(base);
   }
 
   if (process.argv.includes('--relay')) await relayRound();
@@ -347,7 +557,7 @@ async function relayRound() {
   const steps = (r.j && r.j.result && r.j.result.steps) || [];
   say(r.j && r.j.state === 'done' && r.j.result.ok, 'job ' + (r.j && r.j.state) + ': ' + steps.map(s => s.cmd + ' ' + (s.ok ? 'ok' : 'NO ' + s.err)).join('; '));
   const m = steps.find(s => s.cmd === 'measure');
-  if (m) say(m.out.n > 0 && m.out.mv && m.out.mv.active && m.out.glCountedFrames === 0, `measure: ${m.out.n} frames, mean ${m.out.mean} ms, draws ${m.out.calls}, multiview ${m.out.mv.active}, frames inside a GL-counting window ${m.out.glCountedFrames}`);
+  if (m) say(m.out.n > 0 && m.out.mv && m.out.mv.active && m.out.glCountedFrames === 0 && m.out.span && m.out.span.to - m.out.span.from >= 1800, `measure: ${m.out.n} frames, mean ${m.out.mean} ms, draws ${m.out.calls}, multiview ${m.out.mv.active}, frames inside a GL-counting window ${m.out.glCountedFrames}, span ${m.out.span ? m.out.span.to - m.out.span.from : '?'} ms`);
   await page.waitForURL(/three=128/, { timeout: 30000 }).then(() => say(true, 'set name=go moved the page to ' + page.url().replace(rbase, ''))).catch(() => say(false, 'set name=go did not move the page'));
   await ctx.close();
   // r=webgpu with no XRGPUBinding, as a second page with an id of its own: a measure fails at once with the refusal in words,
