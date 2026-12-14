@@ -48,9 +48,11 @@ tower the `near` view frames, at about [1.8, -0.19, 3.0]).
 - `field` [24, 19, 7.5, 0, -0.3, -1]: high and wide, the hall in the middle, towers to the horizon.
 - `near` [53, 18, 1, 1.8, -0.19, 3]: one tower close, its neighbours receding towards the hall.
 
-Nothing vanishes near the eye since 14 December 2026, the owner's choice: a tower's discs near the camera stay (each stops
-growing at 250 px across, scaled down whole), and so does the aisle's dust (both faded out within about 0.3 to 0.55 and
-0.15 to 0.45 units of the camera until then). The far dim of the discs and threads stays.
+Nothing vanishes near the eye since 14 December 2026, the owner's choice: a tower's discs near the camera stay (within
+0.55 units of the eye each keeps the size on screen it had there, scaled down whole with the eye's distance to its centre;
+only an eye right at a disc's centre sees it shrink to nothing), and so does the aisle's dust (both faded out within about
+0.3 to 0.55 and 0.15 to 0.45 units of the camera until then; the dust keeps the kit's 160 px cap on a point). Farther out
+the discs look as before; their far dim and the threads' stay.
 
 The set exports `keepOut(p)` and `still(p)` (the engine's camera guard, `keepCamera` in `engine/e2_scene.js`): the
 camera never enters a rack row or the far glass door; over one it is lifted to 0.2 above the racks, near one it rises

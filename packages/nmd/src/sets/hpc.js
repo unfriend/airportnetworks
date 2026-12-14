@@ -253,7 +253,7 @@ void main() {
   const towerMat = mat({
     uniforms: uni(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute float aDisc; attribute vec3 aOff; attribute vec4 aSeed;
-uniform float uA, uTime, uPx; ${WAVES}
+uniform float uA, uTime; ${WAVES}
 varying vec2 vC; varying vec3 vCol; varying float vAl, vFlash;
 vec3 discCol(float i) {   // the tower's categories in miniature: proteins at the bottom, co-expression, then the rest
   if (i < 7.5) return vec3(0.27, 0.85, 1.0);
@@ -269,10 +269,12 @@ void main() {
   float f = clamp(rm * ${DISCS - KEEP}.0 - rank, 0.0, 1.0);
   float sc = ${TR.toFixed(3)} * (0.55 + 0.45 * da) * (1.0 + 0.9 * f);
   float y = 0.006 + aDisc * ${(TH / (DISCS - 1)).toFixed(5)} * (0.94 + 0.12 * aSeed.w) - 0.03 * f * f - 0.02 * (1.0 - da);
-  // near the eye a disc stops growing at 250 px across (scaled down whole) and never fades (it faded out within 0.3 to
-  // 0.55 of the eye until 14 December 2026; the owner: nothing vanishes as a head comes close)
+  // near the eye a disc never fades: within 0.55 of the eye (view units, metres in a headset) it keeps the size on screen
+  // it had there, scaled down whole with the eye's distance to its centre (not the depth, so one beside or just behind
+  // the eye never shrinks to nothing); farther out it looks as before (it faded out within 0.3 to 0.55 of the eye until
+  // 14 December 2026; the owner: nothing vanishes as a head comes close)
   vec4 mc = modelViewMatrix * vec4(aOff + vec3(0.0, y, 0.0), 1.0);
-  sc *= min(1.0, 125.0 / max(sc * length(modelViewMatrix[0].xyz) * uPx * projectionMatrix[1][1] / max(-mc.z, 1e-4), 1e-3));
+  sc *= min(1.0, length(mc.xyz) / 0.55);
   vec3 p = aOff + vec3(position.x * sc, y, position.z * sc);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vAl = da * (1.0 - smoothstep(0.25, 1.0, f)) * uA * mix(0.85, 0.3, smoothstep(0.8, 8.0, -mv.z));
