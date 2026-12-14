@@ -115,8 +115,10 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = pro
     A *= fa; B *= fb; px = 2.0 * max(length(vec2(A.x, B.x)), length(vec2(A.y, B.y)));
     float det = A.x * B.y - A.y * B.x;
     vE = vec4(B.y, -B.x, -A.y, A.x) * (0.5 * px / (abs(det) > 1e-6 ? det : 1e-6));
-    // (darker in full sun, none under a cloud or at dusk; out as it outgrows the largest sprite)
-    vA = aCol.z / (fa * fb) * (1.0 - vCl) * (uDay / ${DGR.dayMax.toFixed(2)}) * (1.0 - smoothstep(200.0, 320.0, px)) * (1.0 - smoothstep(0.8 * uTR, uTR, length(en)));
+    // (darker in full sun, none under a cloud or at dusk; out as it outgrows the largest sprite, by its size as seen from
+    // where the room seats your eyes in a headset (diveSeatPx: the zoom's, never your head's; leaning in, it stays,
+    // capped at the sprite's 512 px, the owner, 14 December 2026))
+    vA = aCol.z / (fa * fb) * (1.0 - vCl) * (uDay / ${DGR.dayMax.toFixed(2)}) * (1.0 - smoothstep(200.0, 320.0, diveSeatPx(px, -mv.z))) * (1.0 - smoothstep(0.8 * uTR, uTR, length(en)));
     // (its depth: the ground's nearest under the whole sprite, from the ground's slope in view: never behind the ground)
     vec3 gn = normalize(mat3(modelViewMatrix) * vec3(0.0, 1.0, 0.0));
     vec4 cn = projectionMatrix * vec4(mv.xy, mv.z + min(0.5 * px / kp * sc * length(gn.xy) / max(abs(gn.z), 0.05), -0.3 * mv.z), 1.0);
@@ -367,8 +369,8 @@ varying float vA;
 void main() { gl_FragColor = vec4(mix(vec3(0.85, 0.55, 0.36), vec3(0.62, 0.30, 0.24), uDay), vA); }`,
     transparent: true, depthWrite: false,
   });
-  // (around you the wheel stands whole over the floor, v329: no clear room for it, only the clear ball about your head
-  // and the far sphere (diveClip's room: false). It stands 150 m north-east of the spot, beyond the focus as you look and
+  // (around you the wheel stands whole over the floor, v329: no clear room for it, only the far sphere (diveClip's
+  // room: false). It stands 150 m north-east of the spot, beyond the focus as you look and
   // going away from you as it grows: the room's cut left a stub of its foot from Z 2.5 to 1.65, the owner's "reason rod
   // cut off". In a ball and on a page the plane cuts it as before.)
   diveClip(lm, { shell: true, room: false });

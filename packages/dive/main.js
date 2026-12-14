@@ -1993,14 +1993,15 @@ const K_PX = () => DIVE_K.U.uPx;
 // content frame); uZ, the zoom.
 // Around you (a headset's default, src/SPEC.md, "Surround"): uDSur 1; the core's radius uCoreR is then the chamber's (a
 // clear room over the plane holding your head: a half ellipsoid about the focus's vertical, uCoreR across, its top at
-// uDCeil; inside it nothing draws), uDHead your head (content frame, view units; w the clear ball's radius: nothing
-// draws in it either, wherever you lean), uDFar the far sphere about the focus (surfaces are pulled in onto a dome just
+// uDCeil; inside it nothing draws; it stays where the room placed it, never following your head), uDSeat where
+// the room seats your eyes (content frame, view units; w 1 in a headset, 0 on a page: diveSeatPx) and uDSeatR the seat's
+// own clearance about them around you (sur.seat, view units; 0 otherwise), uDFar the far sphere about the focus (surfaces are pulled in onto a dome just
 // inside it, elements fade to uDFog, the backdrop's colour, over its last fifth), uDEye your eyes for detail by
 // distance, uDFaceK how far the cut faces' quads reach (their 12 units times uDFaceK).
 const DIVE = {
   u: { uPlane: { value: 0.4 }, uCoreR: { value: 1e9 }, uCoreB: { value: -1e9 }, uCI: { value: new THREE.Matrix4() }, uRootW: { value: new THREE.Matrix4() }, uZ: { value: 7.3 },
     uDSur: { value: 0 }, uDCeil: { value: 1e9 }, uDFar: { value: 1e9 }, uDEye: { value: new THREE.Vector3(0, 0, 3.5) }, uDFaceK: { value: 1 },
-    uDHead: { value: new THREE.Vector4(0, 0, 3.5, 0) }, uDFog: { value: new THREE.Color(0, 0, 0) }, uDFade: { value: new THREE.Vector2(0, 0) }, uDOctHi: { value: 0 }, uDLod: { value: new THREE.Vector2(0, 0) },
+    uDSeat: { value: new THREE.Vector4(0, 0, 3.5, 0) }, uDSeatR: { value: 0 }, uDFog: { value: new THREE.Color(0, 0, 0) }, uDFade: { value: new THREE.Vector2(0, 0) }, uDOctHi: { value: 0 }, uDLod: { value: new THREE.Vector2(0, 0) },
     // (the shared look chunks' own: uDMed, the medium's colour diveMed(Z) on every device, a page too (uDFog is only around
     // you); uDHz, the eye in the content frame (xyz, view units) for DIVE_HAZE)
     uDMed: { value: new THREE.Color(0, 0, 0) }, uDHz: { value: new THREE.Vector3(0, 0, 3.5) },
@@ -2010,33 +2011,30 @@ const DIVE = {
   // the surround's room (metres, src/SPEC.md "Surround"): the focus 1.2 m ahead and 0.7 m under your eyes; the chamber a
   // half ellipsoid over the plane, 2.4 m about the focus's vertical and 1.8 m high, its crown a cone (cone: its radius at
   // most 1.6 x 2.4 m x the share of the height left): its wall about 1.1 m behind your eyes at their height, 0.68 m over
-  // your head, at least 0.61 m from the eyes everywhere (the floor 0.56 m under them); the clear ball about the
-  // head 0.42 m (the 0.35 m rule, wherever you lean, crouch or step); the far sphere 12 m (8 m until v329: the owner, in
+  // your head, at least 0.61 m from the eyes everywhere (the floor 0.56 m under them); no clear ball about the head
+  // since 14 December 2026 (the owner: nothing vanishes as your head comes close, the clear ball included): a cloud
+  // keeps 0.42 m in depth from where the room seats your eyes instead (seat, fixed like the room, nucleus.js); the far sphere 12 m (8 m until v329: the owner, in
   // the park, "make the cutoff dome larger in general"), surfaces pulled in onto a dome at about 0.86 of it (dome),
   // elements faded over its last fade; m: metres a view unit (XR.baseR). arOpen (v329): in AR the solid levels' rooms
   // (diveRoom) are left out, so over the cut's floor the real room shows, not the tissue's dome
-  sur: { on: false, ahead: 1.2, below: 0.7, chamber: 2.4, high: 1.8, cone: 1.6, head: 0.42, far: 12, dome: 0.86, fade: 0.2, m: 0.36, tmax: 0.3, octHi: 40, lod: 0.12 },
+  sur: { on: false, ahead: 1.2, below: 0.7, chamber: 2.4, high: 1.8, cone: 1.6, seat: 0.42, far: 12, dome: 0.86, fade: 0.2, m: 0.36, tmax: 0.3, octHi: 40, lod: 0.12 },
 };
 // Around you, the clear room (content frame, view units; needs uPlane, uCoreR, uDCeil declared): diveCh(c), whether c
-// is in it (the half ellipsoid over the plane, or the ball about your head); diveChD(c), about how far c lies outside it
+// is in it (the half ellipsoid over the plane); diveChD(c), about how far c lies outside it
 // (negative inside). The room's top is a dome, not a flat ceiling, so a level face that rises through it (a cell's top,
 // a layer of mitochondria) is opened as a shrinking disc, never revealed whole in one frame; and its crown is a cone
 // (radius at most sur.cone times uCoreR times the height left), so that disc shrinks at a steady rate to its last
 // point, not at the square-root rate of a round top (the skin, the envelope passing over you).
 const DIVE_CH = `
-uniform vec4 uDHead;
 bool diveCh(vec3 c) {
-  vec3 h = c - uDHead.xyz;
-  if (dot(h, h) < uDHead.w * uDHead.w) return true;
   if (c.y <= uPlane) return false;
   float y = (c.y - uPlane) / (uDCeil - uPlane), r = length(c.xz) / uCoreR;
   return r * r + y * y < 1.0 && r < ${DIVE.sur.cone.toFixed(2)} * (1.0 - y);
 }
-bool diveHd(vec3 c) { vec3 h = c - uDHead.xyz; return dot(h, h) < uDHead.w * uDHead.w; }
 float diveChD(vec3 c) {
   float a = uCoreR, b = uDCeil - uPlane, y = max(c.y - uPlane, 0.0), q = length(c.xz), k = ${DIVE.sur.cone.toFixed(2)} * a / b;
   float e = max(max((sqrt(q * q / (a * a) + y * y / (b * b)) - 1.0) * min(a, b), (q - k * (b - y)) / sqrt(1.0 + k * k)), uPlane - c.y);
-  return min(e, length(c - uDHead.xyz) - uDHead.w);
+  return e;
 }`;
 // whether a point (content frame, view units) is cut away: above the plane in the core (ball, page) or in the clear room
 // (around you), outside the core, under its floor, or beyond the far sphere
@@ -2046,17 +2044,16 @@ bool diveOut(vec3 c) {
   return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR;
 }`;
 // (diveClip's { plane: false }: the same cut without the section plane and, around you, without the clear room: only the
-// clear ball about your head and the far sphere there; the core's radius and floor in a ball. For the leaf, the helix,
+// far sphere there; the core's radius and floor in a ball. For the leaf, the helix,
 // which nothing lies under for the plane to reveal; it replaces diveOut's body in that material's shaders)
 const DIVE_OUT_NP = `bool diveOut(vec3 c) {
-  if (uDSur > 0.5) return diveHd(c) || dot(c, c) > uDFar * uDFar;
+  if (uDSur > 0.5) return dot(c, c) > uDFar * uDFar;
   return c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR;
 }`;
-// (diveClip's { room: false } (v329, the Giant Ferris Wheel): around you no clear room, only the clear ball about your
-// head and the far sphere, so a tall landmark beyond the focus stands whole over the floor (the owner: the wheel was cut
+// (diveClip's { room: false } (v329, the Giant Ferris Wheel): around you no clear room, only the far sphere, so a tall landmark beyond the focus stands whole over the floor (the owner: the wheel was cut
 // off at the plane's height from Z 2.5 to 1.65, a stub of its foot); in a ball and on a page the cut as diveOut's)
 const DIVE_OUT_NR = `bool diveOut(vec3 c) {
-  if (uDSur > 0.5) return diveHd(c) || dot(c, c) > uDFar * uDFar;
+  if (uDSur > 0.5) return dot(c, c) > uDFar * uDFar;
   return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR;
 }`;
 const DIVE_OUT_RE = /bool diveOut\(vec3 c\) \{[^}]*\}/g;
@@ -2070,6 +2067,14 @@ uniform float uPlane, uCoreR, uCoreB, uDSur, uDCeil, uDFar;
 uniform mat4 uCI, uRootW;
 varying vec3 vDiveP;
 vec3 diveCP(vec3 p) { return (uCI * (modelMatrix * vec4(p, 1.0))).xyz; }
+// a point's depth and size as they would be from where the room seats your eyes (uDSeat), looking the way you look, not
+// from your head: diveSeatZ(z), z the point's view depth (-mv.z); diveSeatPx(px, z), px its size drawn at that depth. A
+// fade by a point's depth or size is then the zoom's and the room's, never your head's: leaning in, a point grows but
+// stays (the owner, 14 December 2026); with your head at the seat both are the drawn ones. On a page (uDSeat.w 0) z, px
+uniform vec4 uDSeat;
+uniform float uDSeatR;
+float diveSeatZ(float z) { return uDSeat.w > 0.5 ? z + (viewMatrix * (uRootW * vec4(uDSeat.xyz, 1.0))).z : z; }
+float diveSeatPx(float px, float z) { return px * z / max(diveSeatZ(z), 1e-6); }
 ${DIVE_OUT}
 ${DIVE_FAR}
 `;
@@ -2120,9 +2125,8 @@ const DIVE_FACE_V = `uniform float uDFaceK;
 vec3 diveFaceP(vec3 p) { return vec3(p.x * uDFaceK, uPlane, p.z * uDFaceK); }`;
 const DIVE_FACE_F = `uniform float uDSur, uDFar, uCoreR;
 uniform vec3 uDEye, uDFog;
-uniform vec4 uDHead;
-// (a ball: each face's own cut, unchanged; around you also the clear ball about your head)
-bool diveFaceCut(vec3 p) { vec3 h = p - uDHead.xyz; return uDSur > 0.5 && (dot(p.xz, p.xz) > uDFar * uDFar || dot(h, h) < uDHead.w * uDHead.w); }
+// (a ball: each face's own cut, unchanged; around you also the far sphere)
+bool diveFaceCut(vec3 p) { return uDSur > 0.5 && dot(p.xz, p.xz) > uDFar * uDFar; }
 // around you a face's colour fades to the backdrop's over the far sphere's last fifth (no rim at the far sphere)
 vec3 diveFaceFog(vec3 c, vec3 p) { return uDSur > 0.5 ? mix(c, uDFog, smoothstep(uDFar * ${(1 - DIVE.sur.fade).toFixed(3)}, uDFar, length(p))) : c; }
 ${DIVE_FOGA}
@@ -2433,16 +2437,17 @@ function diveApply(Z, t, S, o = {}) {
     U.uCoreR.value = R.chamber / R.m; U.uCoreB.value = -fr; U.uDCeil.value = U.uPlane.value + R.high / R.m; U.uDFar.value = fr;
     U.uDFaceK.value = fr / 6; DIVE.lim = fr; DIVE.cut = R.chamber / R.m;
     U.uDFade.value.set(fr * (1 - R.fade), fr); U.uDOctHi.value = R.octHi; U.uDLod.value.set(R.lod * U.uCoreR.value, (R.lod + 0.3) * U.uCoreR.value);
-    // your head (the clear ball about it, detail by distance from it): where the headset says, else where the room
-    // places your eyes
+    // your head (detail by distance from it): where the headset says, else where the room places your eyes (uDSeat,
+    // which sizes the fades by a point's size: diveSeatPx)
+    U.uDSeat.value.set(0, R.below / R.m, R.ahead / R.m, 1); U.uDSeatR.value = R.seat / R.m;
     if (o.head) _dvh.copy(o.head).applyMatrix4(U.uCI.value); else _dvh.set(0, R.below / R.m, R.ahead / R.m);
-    U.uDHead.value.set(_dvh.x, _dvh.y, _dvh.z, R.head / R.m); U.uDEye.value.copy(_dvh);
-    // (your head near the floor: a floor without the clear ball's discard is not enough then, lobule.js)
-    DIVE.headLow = _dvh.y - U.uPlane.value < 1.2 * R.head / R.m;
+    U.uDEye.value.copy(_dvh);
     const c = diveMed(Z, _dvc); U.uDFog.value.setRGB(c[0], c[1], c[2]);
   } else {
     U.uCoreR.value = o.xr ? DIVE.core.r : 1e9; U.uCoreB.value = o.xr ? DIVE.core.b : -1e9; U.uDCeil.value = 1e9; U.uDFar.value = 1e9; U.uDFaceK.value = 1;
-    U.uDFade.value.set(0, 0); U.uDHead.value.w = 0; U.uDOctHi.value = 0; DIVE.headLow = false;
+    U.uDFade.value.set(0, 0); U.uDOctHi.value = 0; U.uDSeatR.value = 0;
+    // (a ball in a headset: your eyes where the scene was placed, the rig's origin, in the content frame; a page: none)
+    if (o.seat) { _dvh.copy(o.seat).applyMatrix4(U.uCI.value); U.uDSeat.value.set(_dvh.x, _dvh.y, _dvh.z, 1); } else U.uDSeat.value.w = 0;
     DIVE.lim = DIVE.cut = o.xr ? DIVE.core.r : 3;
     // (the eye for DIVE_HAZE: 3.5 view units towards the eye from the focus, as a page's camera, in the content frame)
     const d = o.eye || DIVE.eye, dl = Math.hypot(d[0], d[1], d[2]) || 1;
@@ -2509,7 +2514,7 @@ function diveSize(m) {
 // cut: { side, r(Z), s(Z) }, where this room leaves the dome to another level's: a ball of radius r(Z) about the focus
 // on the plane, the room kept outside it (side -1: the liver's) or inside it (side 1: the lobule's), so the hand-over
 // is a sphere growing about the focus, as on the floor, never a swap; s(Z), [x, y, z, r] (view units from the focus) or
-// null, a ball the room is kept inside (the lobule's: the liver's dome); besides the clear ball about your head.
+// null, a ball the room is kept inside (the lobule's: the liver's dome). (No clear ball about your head since 14 December 2026.)
 // diveApply shows a room only around you and while its face shows, and writes its balls (uDRoomB, uDRoomS). Returns
 // the room.
 // (the hand-over ball: the lobule's face's radius about the focus)
@@ -2544,8 +2549,8 @@ void main() { vP = vec3(position.x * uCoreR, mix(uPlane, uDCeil, position.y), po
   // the red cells and the triads, so the lobule's room cost about 3.4 ms of GPU at s 139 on the Quest, not 1.4 (the
   // lobules' diagnosis, 3 December 2026); after the round of 4 December its warp's noise is gone where it is of weight 0)
   m.fragmentShader = '#define DIVE_ROOM\nuniform vec3 uDRoomB; uniform vec4 uDRoomS;\n' + m.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, x => x + `
-  { vec3 dh = vP - uDHead.xyz, ds = vP - uDRoomS.xyz; float rb = dot(vP.xz, vP.xz) + pow(max(vP.y - uDRoomB.x, 0.0), 2.0) - uDRoomB.y * uDRoomB.y;
-    if (dot(dh, dh) < uDHead.w * uDHead.w || rb * uDRoomB.z > 0.0 || (uDRoomS.w > 0.0 && dot(ds, ds) > uDRoomS.w * uDRoomS.w)) discard; }
+  { vec3 ds = vP - uDRoomS.xyz; float rb = dot(vP.xz, vP.xz) + pow(max(vP.y - uDRoomB.x, 0.0), 2.0) - uDRoomB.y * uDRoomB.y;
+    if (rb * uDRoomB.z > 0.0 || (uDRoomS.w > 0.0 && dot(ds, ds) > uDRoomS.w * uDRoomS.w)) discard; }
   diveLodW = 1.0;`).replace(/diveLodW = diveLodAt\(vP\);/, '');
   m.side = THREE.DoubleSide; m.polygonOffset = false;
   const r = new THREE.Mesh(DIVE.roomG, m);
@@ -4527,8 +4532,10 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = pro
     A *= fa; B *= fb; px = 2.0 * max(length(vec2(A.x, B.x)), length(vec2(A.y, B.y)));
     float det = A.x * B.y - A.y * B.x;
     vE = vec4(B.y, -B.x, -A.y, A.x) * (0.5 * px / (abs(det) > 1e-6 ? det : 1e-6));
-    // (darker in full sun, none under a cloud or at dusk; out as it outgrows the largest sprite)
-    vA = aCol.z / (fa * fb) * (1.0 - vCl) * (uDay / ${DGR.dayMax.toFixed(2)}) * (1.0 - smoothstep(200.0, 320.0, px)) * (1.0 - smoothstep(0.8 * uTR, uTR, length(en)));
+    // (darker in full sun, none under a cloud or at dusk; out as it outgrows the largest sprite, by its size as seen from
+    // where the room seats your eyes in a headset (diveSeatPx: the zoom's, never your head's; leaning in, it stays,
+    // capped at the sprite's 512 px, the owner, 14 December 2026))
+    vA = aCol.z / (fa * fb) * (1.0 - vCl) * (uDay / ${DGR.dayMax.toFixed(2)}) * (1.0 - smoothstep(200.0, 320.0, diveSeatPx(px, -mv.z))) * (1.0 - smoothstep(0.8 * uTR, uTR, length(en)));
     // (its depth: the ground's nearest under the whole sprite, from the ground's slope in view: never behind the ground)
     vec3 gn = normalize(mat3(modelViewMatrix) * vec3(0.0, 1.0, 0.0));
     vec4 cn = projectionMatrix * vec4(mv.xy, mv.z + min(0.5 * px / kp * sc * length(gn.xy) / max(abs(gn.z), 0.05), -0.3 * mv.z), 1.0);
@@ -4779,8 +4786,8 @@ varying float vA;
 void main() { gl_FragColor = vec4(mix(vec3(0.85, 0.55, 0.36), vec3(0.62, 0.30, 0.24), uDay), vA); }`,
     transparent: true, depthWrite: false,
   });
-  // (around you the wheel stands whole over the floor, v329: no clear room for it, only the clear ball about your head
-  // and the far sphere (diveClip's room: false). It stands 150 m north-east of the spot, beyond the focus as you look and
+  // (around you the wheel stands whole over the floor, v329: no clear room for it, only the far sphere (diveClip's
+  // room: false). It stands 150 m north-east of the spot, beyond the focus as you look and
   // going away from you as it grows: the room's cut left a stub of its foot from Z 2.5 to 1.65, the owner's "reason rod
   // cut off". In a ball and on a page the plane cuts it as before.)
   diveClip(lm, { shell: true, room: false });
@@ -6226,7 +6233,7 @@ SETS.lobule = function (K) {
       mk.speck.visible = w.wS > 0.003; mk.pm.uniforms.uW.value = w.wS;
       const on = w.face;
       mk.face.visible = on && !w.open; mk.hole.visible = on && w.open;
-      mk.face.material = DIVE.headLow ? mk.fm : mk.fmN;
+      mk.face.material = mk.fmN;
       if (on) {
         const u = mk.fu;
         u.uK.value = 1 / s; u.uPxl.value = divePxu(s) * 2; u.uRad.value = Math.min(8, RF * s); u.uT.value = t || 0;
@@ -6293,8 +6300,9 @@ void main() {
   gl_FragColor = diveFaceFogA(mix(c, cf, fw), vP, 1.0);
 }`;
     mk.fm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false), side: THREE.DoubleSide });
-    // (the same without the clear ball's discard, drawn while your head is well over the floor: a discard in this
-    // full-floor shader cost the headset 1.65 ms around you, bench A/B of 2 December 2026)
+    // (the same without the face's discard, the one drawn: a discard in this full-floor shader cost the headset 1.65 ms
+    // around you, bench A/B of 2 December 2026; it was kept while your head was near the floor for the clear ball about
+    // your head, gone since 14 December 2026. fm stays the source of the face's room, diveRoom)
     mk.fmN = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false).replace('if (diveFaceCut(vP)) discard;', ''), side: THREE.DoubleSide });
     mk.hm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(true), side: THREE.DoubleSide });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.hole = new THREE.Mesh(fg, mk.hm);
@@ -7195,15 +7203,19 @@ void main() {
   if (aK > 1.5 && aK < 2.5) a *= uNear;
   if (aK > 0.5 && aK < 2.5) a *= uPore;
   // (a cloud crumbles into grain as its point grows past 35 to 90 pixels, and as the clouds end (uTerr): opaque, so no
-  // see-through disc writes depth over another; all gone before they stop drawing)
-  float dis = 0.0;
-  if (aK < 0.5 || aK > 2.5) ${DX_CRUMBLE ? 'dis = max(smoothstep(35.0, 90.0, px), 1.0 - uTerr);' : 'a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;'}
-  // (around you a cloud as big as the clear room's margin fades as its ball nears the room: nothing reaches your head)
+  // see-through disc writes depth over another; all gone before they stop drawing. In a headset its size as seen from
+  // where the room seats your eyes, diveSeatPx: the zoom's crossfade, never your head's, so a cloud you lean into
+  // stays, its point capped at 256 px (the owner, 14 December 2026))
+  float dis = 0.0, spx = diveSeatPx(px, -mv.z);
+  if (aK < 0.5 || aK > 2.5) ${DX_CRUMBLE ? 'dis = max(smoothstep(35.0, 90.0, spx), 1.0 - uTerr);' : 'a *= (1.0 - smoothstep(35.0, 90.0, spx)) * uTerr;'}
+  // (around you a cloud as big as the clear room's margin fades as its ball nears the room; and a point is a flat sprite
+  // facing the eye at its centre's depth, so it comes as near as that depth: it fades by it too, from 1.5 to 1 times
+  // sur.seat, the depth taken from where the room seats your eyes (diveSeatZ). Both stay where the scene was placed: no
+  // fade follows your head as it leans or steps (the owner, 14 December 2026; until then the second was the depth from
+  // your live head, the clear ball's))
   if (uDSur > 0.5) { vec3 cc = (uCI * modelMatrix * vec4(position, 1.0)).xyz; float r = 0.5 * aSize * length((uCI * modelMatrix)[0].xyz);
     a *= smoothstep(r, 2.0 * r, diveChD(cc));
-    // (a point is a flat sprite facing the eye at its centre's depth: it comes as near as that depth, so it fades by it
-    // too, from 1.5 to 1 times the clear ball's radius)
-    float hw = uDHead.w * length((viewMatrix * uRootW)[0].xyz); a *= smoothstep(hw, 1.5 * hw, -mv.z); }
+    float hw = uDSeatR * length((viewMatrix * uRootW)[0].xyz); a *= smoothstep(hw, 1.5 * hw, diveSeatZ(-mv.z)); }
   vC = aCol; vA = a; vK = aK; vPx = px; vDis = dis; gl_PointSize = clamp(px, 1.0, 256.0);
   if (a < 0.004 || dis > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -7952,7 +7964,7 @@ function sceneJoin() { DIVE.check = diveCheck(); }
 // city comes; in a headset's VR the backdrop follows Z (diveSky). Hidden sets go to the graphics card meanwhile (PRIME),
 // all of them during the first band. GL.rig is never moved: in a headset the world is placed in front of you as in any
 // story (xrPlace) and the dive scales the levels inside it, about the focus.
-const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, sur: false, ar: false, head: null, eye: null, az: 0, dE: 0 }, DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0], _dBlack = new THREE.Color(0, 0, 0);
+const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, sur: false, ar: false, head: null, seat: null, eye: null, az: 0, dE: 0 }, _dSeat = new THREE.Vector3(), DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0], _dBlack = new THREE.Color(0, 0, 0);
 // Around you or in a ball (src/SPEC.md, "Surround"): this device's choice, a headset's only (a page is unchanged), kept
 // in this browser, never in the room's state; Around you by default
 const DSUR = { on: true, key: 'dive.around' };
@@ -7990,9 +8002,10 @@ function updateSets(S, t, dt, story) {
   // a bench job: '1' (or true) draws an AR session as VR (backdrop, rooms, opaque clear), so the bench headset, which runs in AR,
   // can still measure what VR draws)
   const sur = xr && DSUR.on, ar = xr && !XR.clear && !(HOST.bench && HOST.bench.ab && _dAsVR.test(String(HOST.bench.ab('dive.asvr', ''))));
-  // (around you: your head as the headset last gave it, for the clear ball about it, wherever you lean or crouch)
+  // (around you: your head as the headset last gave it, for detail by distance only: nothing hides near it since 14 December
+  // 2026; in a ball, o.seat: the rig's origin, where the scene was placed, for the fades by a point's size)
   // (its options one object kept and refilled: no allocation a frame, the package check's warning until v329)
-  const o = _dOpt; o.xr = xr; o.sur = sur; o.ar = ar; o.head = sur ? XR.head : null; o.eye = xr ? DIVE_XR_EYE : _dEye; o.az = story ? 0 : X.az; o.dE = story ? 0 : X.dE;
+  const o = _dOpt; o.xr = xr; o.sur = sur; o.ar = ar; o.head = sur ? XR.head : null; o.seat = xr && !sur ? _dSeat.setFromMatrixPosition(GL.rig.matrixWorld) : null; o.eye = xr ? DIVE_XR_EYE : _dEye; o.az = story ? 0 : X.az; o.dE = story ? 0 : X.dE;
   diveApply(Z, t, S, o);
   // (the bench's switch dive.off, only in a bench job (HOST.bench.ab, src/../README.md "Switches for the bench"): a comma
   // list of what not to draw, to find what fills the headset's GPU: rooms, faces (the rooms' floors), bg, or a level's key)

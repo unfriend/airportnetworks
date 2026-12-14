@@ -382,7 +382,7 @@ if (want('L')) {
     near = Math.min(near, (len(w) - rw) * R.m);
   }
   apply(7.3, 0, SH, {});
-  check('L wheel', nrOk && !hide.length && zs > 0, `${nrOk ? 'the wheel\'s lines and mesh: around you only the head\'s ball and the far sphere cut them (room: false)' : `${wh.length} wheel objects found; not cut by DIVE_OUT_NR alone`}; ${hide.length ? 'it stands before the picnic at ' + hide.slice(0, 4).join(', ') : `never before the picnic from your eyes (${zs} Z, its ball at least ${near.toFixed(2)} m from them)`}`);
+  check('L wheel', nrOk && !hide.length && zs > 0, `${nrOk ? 'the wheel\'s lines and mesh: around you only the far sphere cuts them (room: false)' : `${wh.length} wheel objects found; not cut by DIVE_OUT_NR alone`}; ${hide.length ? 'it stands before the picnic at ' + hide.slice(0, 4).join(', ') : `never before the picnic from your eyes (${zs} Z, its ball at least ${near.toFixed(2)} m from them)`}`);
 }
 
 console.log(`${fails ? 'FAIL' : 'ok'}: ${oks} passed, ${fails} failed`);
