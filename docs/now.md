@@ -47,11 +47,10 @@ Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev
 
 - three.js stage 1 (plan row TJ): the spec test is merged (`tools/spec/`, `docs/spec/`); the probes on q3x and q3u
   come next, one of them showing r187's own depth sensing (the owner's occlusion answer).
-- The aging ovary's cold-open fix (plan row M5; traced in headset runs part 74): built, reviewed and fixed
-  (`wf_f2c1da06-3ea`, 0.44M; branch `ovary-typed`, commit `d570727f`, worktree `.claude/worktrees/ovary-typed`):
-  `look.js`'s builder on fixed typed blocks of 4,096 vertices, every attribute the same to the bit (53 meshes), headless
-  the section's allocation 336 to 130 MB and its slices over 2.5 ms 29 to 14; its headset A/B next (three true cold opens
-  before and after on q3x and q3u, `open tutorial` before `reload`), then merged and pushed (package only).
+- The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
+  runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
+  Left, later: the early 45 to 76 ms frames at 1.8 to 3.6 s (cause not named) and the section's `stain()` and `noise3`
+  garbage.
 
 **Waiting for the owner**
 
@@ -74,6 +73,10 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-14 21:00 UTC** The aging ovary's A/B measured on q3x and q3u at once (plan row M5, headset runs part 76): three
+  true cold opens a side, the worst frame 36 to 59 ms down to 22 to 25 ms, missed refreshes 43 to 55 down to 28 to 37, the
+  6 s run (74 to 105 ms before) gone in 5 of 6 tries and 70 ms in the sixth; the early 45 to 76 ms frames at 1.8 to 3.6 s
+  and the heap (101 to 125 MB) unchanged; the stain's garbage is the next target.
 - **2026-12-14 20:45 UTC** three.js stage 1, the spec test merged into `dev` (plan row TJ, `wf_5d9dda05-40b`, 1.01M; two
   reviews, 37 findings, all fixed): `node tools/spec/contract.mjs`, green on networks-v363 (r128) in about 7 s; with r187
   swapped in (`--three`) it names `DataTexture2DArray`, `LinearEncoding`, `LuminanceFormat`, `sRGBEncoding`,

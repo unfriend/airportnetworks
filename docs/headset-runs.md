@@ -9,16 +9,119 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 76**.
+**the next part is 77**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 76 measures the aging ovary's cold open before and after the typed shape builder on q3x and q3u at once (20:14 to 20:33 UTC): the worst frame falls from 36 to 59 ms to 22 to 25 ms, the 6 s run is gone in 5 of 6 tries, the early frames stay.
+
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 76. The aging ovary's cold open before and after the typed shape builder (networks-v363, q3x and q3u, plan row M5)
+
+**Why.** Part 74 traced the aging ovary's cold-open stall: a first opening stalls the renderer's main thread for about
+90 ms, about 6 s after the open, most likely the section set building its slice-built objects. The fix is the shape
+builder in `packages/ovary/src/sets/look.js` on fixed typed blocks of 4,096 vertices instead of grown arrays, every
+attribute the same to the bit (headless proof: 53 meshes, 258 attributes). It was merged into `dev` as `9b9f97e1` and
+pushed, a package-only release, so the shell stayed networks-v363. This part is the headset A/B the plan asked for.
+
+**What ran.**
+- Two Sonnet agents, one a headset, at the same time on 14 December 2026: the before side about 20:14 to 20:23 UTC, the
+  after side 20:27 to 20:33 UTC. **q3x** (`zxtw6v8v`, the verdict) and **q3u** (`qt3r5nuh`), both Quest 3s in AR, not
+  worn, 120 Hz in the job, occlusion off, automatic quality off, fixed view. Each is compared only with itself.
+- Three **true cold opens** a side on each headset. The plan (`ab/cold.json` in the scratchpad) is `report`, `open
+  tutorial`, `reload`, `open ovary`, `measure 20`, run with `--systrace`. The `open tutorial` before the `reload` is part
+  74's lesson (the bench's `reload` keeps the place). Every open line reads `load N ms, build N ms`, never *already
+  open*: before q3x load 1,108 to 1,123 ms, build 813 to 829; before q3u load 1,061 to 1,105, build 818 to 831; after q3x
+  load 1,062 to 1,085, build 776 to 782; after q3u load 1,018 to 1,075, build 777 to 788.
+- The after side's open steps all name the package fingerprint `ovary 173213b5` (the fixed package, last change
+  `13676b37`). The before side did not print the old fingerprint; it is the package before the merge.
+- Retries: on the before side the first try of each headset was lost after the reload (q3x `20261214-201423-yrzu`,
+  `-201449-bwzp`, `-201450-wpio`; q3u `-201449-xr1q`, `-201452-4dnv`) and was run again once as try 1b. Nothing else was
+  lost, nothing was cancelled or pushed during the runs, and the after side needed no retry.
+- Page numbers are the measure step's 20 s. *Stall* is perfrun's summed run of consecutive frames over 12.5 ms. Every
+  job read 0 errors, 13.6 calls, 113k triangles, 52,951 points, 26 textures.
+- The agents' trace columns are not the same number everywhere: some took the longest **frame** of the renderer main thread
+  in the trace's *frames over 20 ms* table (a frame can hold several runs), some the longest **run** of the thread on a
+  CPU; each cell says which where the agents said. I did not re-read the traces, only the agents' reports.
+
+**Table** (20 s, 120 Hz; main = the renderer main thread in the system trace, ms at trace time, trace time counted
+from the trace start, about 2.3 s of it the open; every job id has the prefix `20261214-`):
+
+| headset, side, try | open / trace job | frames | mean | p95 | worst | missed | stall | heap MB | longest main-thread frame in the trace | the run about 6 s after the open |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| q3x before 1 | `201744-ur1x` / `201746-ejol` | 2,360 | 8.49 | 9.61 | 39.27 | 48 | 48.7 | 108 | 84.3 ms at 8.82 s | the same run, 84.3 ms (main ran 63.0) |
+| q3x before 2 | `201950-imj7` / `201951-97ue` | 2,367 | 8.49 | 9.49 | 36.62 | 55 | 59.3 | 108 | 95.5 ms at 2.02 s (the open) | 74.0 ms at 11.89 s |
+| q3x before 3 | `202153-knty` / `202154-y2b2` | 2,369 | 8.46 | 9.55 | 38.69 | 45 | 46.5 | 108 | 114.5 ms at 1.82 s (the open) | 88.0 ms at 11.62 s |
+| q3x after 1 | `202841-8ncx` / `202842-fy0r` | 2,371 | 8.45 | 9.74 | 24.44 | 36 | 47.3 | 102 | 60 ms at 3.54 s | none (22.3 ms at 6.95 s) |
+| q3x after 2 | `203046-z7yc` / `203047-wf29` | 2,365 | 8.46 | 9.33 | 25.13 | 36 | 42.0 | 125 | 65.4 ms at 2.32 s | none (nothing over 20 ms from 5 to 8 s) |
+| q3x after 3 | `203248-j6ts` / `203249-v2za` | 2,383 | 8.43 | 9.75 | 25.03 | 30 | 41.3 | 110 | 76.5 ms at 1.77 s | none (44.4 ms at 6.03 s) |
+| q3u before 1b | `201744-tn0h` / `201746-9zk0` | 2,373 | 8.46 | 9.66 | 59.25 | 44 | 76.2 | 106 | 128.5 ms at 2.27 s (main ran 91.4) | 105.4 ms at 10.93 s (main ran 90.6) |
+| q3u before 2 | `201944-3ltl` / `201946-hn8g` | 2,364 | 8.47 | 9.48 | 41.2 | 43 | 62.5 | 104 | 89.0 ms at 11.89 s (the longest) | the same, main ran 67.9 |
+| q3u before 3 | `202140-hggg` / `202142-8lmu` | 2,354 | 8.52 | 9.76 | 35.64 | 52 | 46.3 | 104 | 103.8 ms at 11.64 s (main ran 77.3) | the same |
+| q3u after 1 | `202842-vqfe` / `202844-anx0` | 2,376 | 8.43 | 9.56 | 21.7 | 34 | 41.8 | 102 | 45.2 ms at 2.36 s | none over 60 ms |
+| q3u after 2 | `203050-fgii` / `203051-k4bs` | 2,378 | 8.42 | 9.56 | 23.34 | 28 | 36.9 | 101 | 59.4 ms at 2.72 s | none (51 ms at 3.59 s, not near 6 s) |
+| q3u after 3 | `203251-3own` / `203253-doir` | 2,371 | 8.44 | 9.42 | 24.09 | 37 | 41.8 | 106 | 70.1 ms at 6.60 s | **yes: 70.1 ms** (main ran 50.0; ThreadPool 77.5 ms beside it) |
+
+The tutorial-and-reload jobs that ran before each open: before q3x `201717-8ewe`, `201923-f8qy`, `202126-xhq2`; after q3x
+`202730-rn62`, `203019-rkji`, `203221-uc7i`; after q3u `202730-tjz7`, `203023-giu6`, `203226-jo3n`; the before q3u
+report named only try 1b's open and trace jobs (its pre-reload job ids are not in it).
+
+**Reading.**
+- **The worst frame fell on both headsets.** q3x 36.6 to 39.3 ms before, 24.4 to 25.1 ms after; q3u 35.6 to 59.3 ms
+  before, 21.7 to 24.1 ms after. **Missed refreshes** fell too: 45 to 55 before and 30 to 36 after on q3x; 43 to 52
+  before and 28 to 37 after on q3u. The stall (summed slow run) fell less: q3x 46.5 to 59.3 down to 41.3 to 47.3, q3u 46.3
+  to 76.2 down to 36.9 to 41.8. The mean (8.42 to 8.52 ms) and the p95 (9.3 to 9.8 ms) did not move.
+- **The run about 6 s after the open is gone in 5 of 6 tries.** Before it was in every try on both headsets, 74 to 105 ms
+  (q3x 84, 74, 88; q3u 105, 89, 104; part 74 had 93 and 87 ms). After, none of 60 ms or more at about 6 s except q3u
+  try 3, 70.1 ms at 6.60 s with the thread pool busy beside it and a D sleep in `rwsem_down_write_slowpath`: the same
+  place, smaller (70 against 89 to 105 on q3u), not removed.
+- **Where "about 6 s" sits is soft.** In part 74 the run was 6.1 s after the open ended. Here the agents report it at 8.8 s
+  of trace time in q3x try 1 and at 10.9 to 11.9 s in the other five before tries, and each took the open to end about
+  2.3 s into the trace, which gives 6.5 to 9.6 s after the open; the open's offset in the trace was not pinned in either
+  report (the after q3x agent says so too). So the before run is one event on the same side of the open each time, its
+  time to the second not established.
+- **The early frames are still there.** Every after try has a 45 to 76 ms main-thread frame at 1.8 to 3.6 s (inside the
+  open's first second), with the renderer's thread pool busy beside it; before had 61 to 128 ms there. I did not match
+  them to a cause. The fix did not aim at them.
+- **The heap did not fall**: 101 to 125 MB after against 104 to 108 before (q3x after 2 read 125). The numbers in the
+  headless table of the fix (the section's allocation 336 to 130 MB, the biggest heap jump 14.6 to 5.3 MB) are **JS heap
+  only** (`usedJSHeapSize` leaves typed-array stores out, so part of that fall is the arrays leaving the measured heap) and
+  were taken in **desktop Chromium with software GL**, not a Quest. What holds there is the work (the section's objects
+  phase 407 to 301 ms median), the slices over 2.5 ms (29 to 14) and the summed overrun of the 1 ms budget (194 to 102 ms).
+  The review's block count (206 blocks, 14 % of their capacity unused, about 55 MB while the builders live) was measured
+  headless too.
+- **The traces end early**: the system trace buffer filled at 13 to 16 s of the 20 s on every job (q3x 16 s before, 15.6 to
+  15.9 s after; q3u 13.3 to 14.7 s before), so trace figures cover the first 13 to 16 s only. The page numbers cover all 20 s.
+- Device state, both sides: thermal status 0, 42 C battery temperature, battery 72 to 79 % on AC and not charging (the
+  port gives too little), GPU 66 to 67 % busy, 72 % at most. The after q3x agent read the CPU at 73 C before its traces and 67 C
+  after; the before q3u agent read 87 C before try 1b's trace. The two sides' heat was not compared, so a heat difference is
+  not ruled out.
+
+**What is left.**
+- **The section's `stain()` and `noise3` garbage.** The fix's allocation profile (headless) puts the section's
+  garbage there, `stain()` about 96 MB, the `noise3` closure about 30 MB, `Math.hypot` about 15 MB, against the builder's
+  own `add()` about 12 MB. `look.js` says so in a comment. This is the next place to look, not yet touched.
+- **The early 45 to 76 ms frames at 1.8 to 3.6 s**, in every after try, cause not named; a trace read of what the main thread
+  runs there would be the next step (the frames sit in the open's first second, where the story loads).
+- **Not measured**: whether the owner or a worn headset sees the stall at all, a heat comparison, the Quest 2s (not run),
+  chapter 2 and explore (M2b's 58 ms explore frame still not seen).
+
+**Verdict and confidence.** The typed builder helped: a first opening's worst frame fell from 36 to 59 ms to 22 to 25 ms on
+both Quest 3s, and the long run about 6 s in is gone in 5 of 6 tries and smaller in the sixth. It did not remove all of the
+cold open: 28 to 37 missed refreshes remain, and the early frames are unchanged in kind. Confidence: **good for the worst
+frame and the missed count** (the same direction in all 12 tries, three a side on two devices, no overlap between the sides
+on q3x or q3u); **moderate for the 6 s run** (it is in a system trace read by agents, one residual case, and its timing is
+not pinned); low for the early frames and the heap (not explained). The after side is one session of about six minutes; a
+repeat is cheap if a number must be firmer. Untested: how it feels in a worn headset. Checked here: the numbers of the
+table against the agents' JSON and their reports; **not checked**: the raw traces, the before side's package
+fingerprint, and the exact time of the push (the brief gave about 20:35 UTC; the after jobs began at 20:27 and already
+served `173213b5`, so that time is approximate or the clock is not the relay's).
 
 ## 75. three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer in a headset session (q3x and q3u, the three.js move, plan row TJ)
 
