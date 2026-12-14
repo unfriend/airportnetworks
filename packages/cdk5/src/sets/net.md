@@ -37,16 +37,21 @@ cue, picking, labels, links with per-vertex colour), rebuilt round `CDATA`. Shar
   highlights 200 to 240) becomes brightness (0.36 + 1.25 × alpha) and a little size (0.011 + 0.016 × alpha, + up to
   0.007 by degree, highlights × 1.35), so the grey proteins are faint but there. Those with a GO process twinkle a little
   (`t`). The landscape's points are 42 % smaller (its bulk is dense). No point is ever more than about 1.1 degrees across
-  (close views and a headset at arm's length), and points within about 0.15 of the eye fade (no pops when standing
-  inside). Depth cue: brighter in front of the map's centre, darker behind (off near the centre, so standing inside is
-  even).
+  (close views and a headset at arm's length): a size cap, nothing hidden, kept like the card's 160 px ceiling on
+  halos (`pointPx`) against glows that fill the eye. Nothing fades near the eye: a head may go into and through the map
+  (until 14 December 2026 points, links and partner lines within about 0.06 to 0.17 of the eye faded; why: `core.md`,
+  "The proteins as balls"). Depth cue: brighter in front of the map's centre, darker behind (off near the centre, so
+  standing inside is even).
 - **The knots of the map** (`net_clouds`): the process names come from a **current GO release** (`CDATA.go`: releases
   2026-07-26), not from the authors' own GO matrix (not in their repository). Today's GO shows the map's big dense clouds
   mixing many processes, so the honest picture is small labelled knots (4 to 10 proteins each) where one process gathers,
   not labels on the big clouds: say so wherever the tags show ("a few spots where one process gathers").
 - **The veil** (`net_veil`): worked out in each view's own space, so it follows the engine's camera and each eye of a
   headset by itself: the points and lines in front of the map's centre, inside a cone round the line of sight to the
-  centre (0.62 wide at the centre's depth, fading out to 1.7 times that), fade to 6 %. `api().eye(x, y, z)` is kept (the
+  centre (0.62 wide at the centre's depth, fading out to 1.7 times that), fade to 6 %. It is keyed to where the eye
+  looks from, not to how near a point is, and lifts as the eye nears the centre (full from 1.2 of the map's units away,
+  none within 0.4), so moving in never hides more; kept as the story's look (14 December 2026: the owner's note of 11
+  December named the small networks only; whether the veil goes too is the owner's call). `api().eye(x, y, z)` is kept (the
   engine may call it every frame) and used on the CPU: picking skips veiled points, CDK5's halo and the rings keep a
   steady size on screen, back-facing tags hide. The set also takes the eye from the camera that draws it each frame
   (`onBeforeRender`), so it is right in the harness too.
@@ -133,5 +138,6 @@ cue, picking, labels, links with per-vertex colour), rebuilt round `CDATA`. Shar
 
 ## Untested
 
-Everything in a headset: the veil following the head, the point-size cap and the near-eye fade at arm's length and when
-standing inside, how the 4..5 move reads life size, the rings and halos' sizes. Only seen in headless Chromium.
+Everything in a headset: the veil following the head, the point-size cap at arm's length and when standing inside
+(points and links right at the eyes since the near fade went), how the 4..5 move reads life size, the rings and halos'
+sizes. Only seen in headless Chromium.

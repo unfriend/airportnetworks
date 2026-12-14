@@ -418,11 +418,11 @@
       "icon": "cdk5.net",
       "needs": 321,
       "engine": 1,
-      "fp": "8ee97f13707ba6a8",
-      "bytes": 5818124,
+      "fp": "02edc67f87a70751",
+      "bytes": 5816842,
       "files": {
         "audio/narration.mp3": "84e570cc6556fce4",
-        "main.js": "1f4de50d4c68d557",
+        "main.js": "9b5cf1551d106478",
         "minis.js": "0944d937f03b7b33",
         "story.json": "fc451566055680db"
       }
