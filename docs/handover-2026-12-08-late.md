@@ -1163,3 +1163,14 @@ Building: `wf_9a099b46-b8b` (worktree `.claude/worktrees/wgpu`, branch `webgpu-t
 a Sonnet reviewer, an Opus fix round, a check). Then: merge and push to `dev` (tools only, no release), the measurement on
 q3x and q3u at once from `/tmp/claude-0/s/752934113924/scratchpad/wgpu/plan.md`, a headset-runs part, the answer to the
 owner. The page stays until the owner says (they had it deleted on 7 December).
+
+**16:40 (14 December).** **Nothing vanishes near the eye, all eight stories on `dev`** (15016535; packages only, no
+release): `near-hides-b` (`wf_24fed35d-721`, 0.59M: one builder, a reviewer, a fix round, a check, all PASS; topology's
+H&E cells and nmd's discs keep the size they had where their old fade began, measured from the eye's distance to their
+centre; the tutorial's guide no longer hides; nmd's aisle dust no longer fades; the pass story's light shafts dim to 35 %
+instead of fading out; the endotypes' glass no longer fades) merged with `near-hides-a` (the dive, One thread, the LBI
+tour); cdk5 rebuilt after the merge (its `look.js` from topo), smoke cdk5 ok; the rule rewritten for every story in
+AGENTS.md, `docs/agents/stories.md` ("A free head", "Nothing vanishes near the eye") and `docs/history.md`. The merged
+worktrees `cdk5near`, `hidesA`, `hidesB` and their branches removed (clean and merged). Measuring on q3x and q3u at once:
+`wf_6c36713e-e2e` (a close-up plan at the risky moments, the whole dive, zoom, lbi, topo and nmd against part 68, a
+headset-runs part 74). The WebGPU test page waits for the headsets after that.
