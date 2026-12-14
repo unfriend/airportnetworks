@@ -80,8 +80,27 @@ vec3 litC(vec3 c, vec3 n, vec3 v, vec3 up, float gloss) {
   // 1 fades). In the shader an object grows from its centre as it appears and shrinks into it as it goes (over 3
   // years), or fades in and out in place, and takes its kind's color as that kind is picked out (uHi), while the
   // others dim (uDim).
+  // (typed storage, plan row M5: the numbers went into plain arrays by push, 17 doubles a vertex, and a 1 ms slice of the
+  // section's objects grew them by megabytes and set off young collections, the cold-open stall of headset runs part 74.
+  // Now blocks of Float32Arrays, a new block when one is full and nothing copied while it fills (arrays doubled by set()
+  // made a 17 MB slice of their own), each shape whole in one block; the same 32-bit numbers the copy at the end made, so
+  // the geometry is the same to the bit. A shape's placed points are kept as doubles in W64 for its colors, as before.
+  // What is left of the stall after this is mostly the section's stain() and noise3 garbage, not the builder: the next
+  // place to look if the headset still shows it. W64 is shared by every builder: add() must never be re-entered (no
+  // color or edge function may call add); it grows by powers of two and is let go once a builder's geometry is made.)
+  const BLOCK = 4096;
+  let W64 = new Float64Array(0);
   function builder() {
-    const P = [], N = [], Cl = [], Ce = [], O = [], E = [];
+    const blocks = [];
+    let nv = 0, cur = null;
+    // a block with room for add vertices (a shape bigger than a block gets a block of its own size)
+    function room(add) {
+      if (cur && cur.n + add <= cur.cap) return cur;
+      const c = Math.max(BLOCK, add);
+      cur = { n: 0, cap: c, P: new Float32Array(3 * c), N: new Float32Array(3 * c), Cl: new Float32Array(3 * c), Ce: new Float32Array(3 * c), O: new Float32Array(4 * c), E: new Float32Array(c) };
+      blocks.push(cur);
+      return cur;
+    }
     // add a geometry; o: { m (Matrix4), col ([r, g, b] or (x, y, z) -> [r, g, b], at the placed vertex), cen ([x, y, z],
     // default: the placed geometry's middle), obj ([appear, vanish, kind, mode]), edge (0..1 for all its vertices, or a
     // function of the vertex in the geometry's own frame; default: the shape's userData.edge, else 0) }
@@ -96,41 +115,51 @@ vec3 litC(vec3 c, vec3 n, vec3 v, vec3 up, float gloss) {
       // columns divided by their squared lengths)
       let q = null;
       if (m) { const sx = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], sy = m[4] * m[4] + m[5] * m[5] + m[6] * m[6], sz = m[8] * m[8] + m[9] * m[9] + m[10] * m[10]; q = [m[0] / sx, m[1] / sx, m[2] / sx, m[4] / sy, m[5] / sy, m[6] / sy, m[8] / sz, m[9] / sz, m[10] / sz]; }
-      const s = P.length;
+      const B = room(cnt), s = B.n, P = B.P, N = B.N, E = B.E, Cl = B.Cl, Ce = B.Ce, O = B.O;
+      if (W64.length < 3 * cnt) { let w = 1024; while (w < 3 * cnt) w *= 2; W64 = new Float64Array(w); }
+      const W = W64;
       let mx = 0, my = 0, mz = 0;
       for (let i = 0; i < cnt; i++) {
-        const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2];
-        E.push(ef ? ef(x, y, z) : ec !== null ? ec : E0 ? E0[ix ? ix.getX(i) : i] : 0);
+        const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2], v = s + i, j = 3 * v;
+        E[v] = ef ? ef(x, y, z) : ec !== null ? ec : E0 ? E0[ix ? ix.getX(i) : i] : 0;
         let X = x, Y = y, Z = z;
         if (m) { X = m[0] * x + m[4] * y + m[8] * z + m[12]; Y = m[1] * x + m[5] * y + m[9] * z + m[13]; Z = m[2] * x + m[6] * y + m[10] * z + m[14]; }
-        P.push(X, Y, Z); mx += X; my += Y; mz += Z;
+        P[j] = X; P[j + 1] = Y; P[j + 2] = Z; W[3 * i] = X; W[3 * i + 1] = Y; W[3 * i + 2] = Z; mx += X; my += Y; mz += Z;
         if (n) {
           let a = n[3 * i], b = n[3 * i + 1], c = n[3 * i + 2];
           if (q) { const A = q[0] * a + q[3] * b + q[6] * c, B2 = q[1] * a + q[4] * b + q[7] * c, C2 = q[2] * a + q[5] * b + q[8] * c, l = Math.sqrt(A * A + B2 * B2 + C2 * C2) || 1; a = A / l; b = B2 / l; c = C2 / l; }
-          N.push(a, b, c);
-        } else N.push(0, 0, 1);
+          N[j] = a; N[j + 1] = b; N[j + 2] = c;
+        } else { N[j] = 0; N[j + 1] = 0; N[j + 2] = 1; }
       }
+      B.n = s + cnt; nv += cnt;
       const cen = o.cen || [mx / cnt, my / cnt, mz / cnt];
       const obj = o.obj || [-99, 999, -1, 0], cf = typeof o.col === 'function' ? o.col : null, cc = cf ? null : (o.col || [1, 1, 1]);
-      for (let i = s; i < P.length; i += 3) {
-        const c = cf ? cf(P[i], P[i + 1], P[i + 2]) : cc;
-        Cl.push(c[0], c[1], c[2]); Ce.push(cen[0], cen[1], cen[2]); O.push(obj[0], obj[1], obj[2], obj[3]);
+      for (let i = 0; i < cnt; i++) {
+        const c = cf ? cf(W[3 * i], W[3 * i + 1], W[3 * i + 2]) : cc, j = 3 * (s + i), k = 4 * (s + i);
+        Cl[j] = c[0]; Cl[j + 1] = c[1]; Cl[j + 2] = c[2]; Ce[j] = cen[0]; Ce[j + 1] = cen[1]; Ce[j + 2] = cen[2]; O[k] = obj[0]; O[k + 1] = obj[1]; O[k + 2] = obj[2]; O[k + 3] = obj[3];
       }
       return cen;
     }
     // the geometry made in slices: a generator that yields between chunks of a few hundred thousand numbers (v136: one
     // call was 82 ms in the ovary section, which the headset's 1 ms budget cannot hold); geometry() runs it at once
     const CH = 196608;
-    // (copied by a plain loop, v225: a slice was a 1.5 MB array a chunk)
-    function* toF32(src) {
-      const out = new Float32Array(src.length);
-      for (let i = 0; i < src.length; i += CH) { const e = Math.min(i + CH, src.length); for (let q = i; q < e; q++) out[q] = src[q]; if (i + CH < src.length) yield; }
+    // (the blocks' filled parts copied into one array by set(), yielding after each CH numbers or so)
+    function* toF32(name, k) {
+      const out = new Float32Array(nv * k);
+      // (a large zero-filled array is a slice of its own before the first copy)
+      if (out.length > CH) yield;
+      let o = 0, last = 0;
+      for (const b of blocks) {
+        const len = b.n * k;
+        for (let i = 0; i < len; i += CH) { const e = Math.min(i + CH, len); out.set(b[name].subarray(i, e), o); o += e - i; if (o - last >= CH && o < out.length) { last = o; yield; } }
+      }
       return out;
     }
     function* geometryGen() {
+      W64 = new Float64Array(0);
       const g = new THREE.BufferGeometry();
-      for (const [name, arr, k] of [['position', P, 3], ['normal', N, 3], ['aCol', Cl, 3], ['aCen', Ce, 3], ['aObj', O, 4], ['aEdge', E, 1]]) {
-        g.setAttribute(name, new THREE.BufferAttribute(yield* toF32(arr), k));
+      for (const [name, key, k] of [['position', 'P', 3], ['normal', 'N', 3], ['aCol', 'Cl', 3], ['aCen', 'Ce', 3], ['aObj', 'O', 4], ['aEdge', 'E', 1]]) {
+        g.setAttribute(name, new THREE.BufferAttribute(yield* toF32(key, k), k));
         yield;
       }
       // the bounding sphere in chunks too (computeBoundingSphere over 900,000 vertices was 100 ms alone): the box's middle, then the farthest point
@@ -153,7 +182,7 @@ vec3 litC(vec3 c, vec3 n, vec3 v, vec3 up, float gloss) {
       return g;
     }
     function geometry() { const it = geometryGen(); let r; do r = it.next(); while (!r.done); return r.value; }
-    return { add, geometry, geometryGen, count: () => P.length / 3 };
+    return { add, geometry, geometryGen, count: () => nv };
   }
   const OBJ_HEAD = `
 attribute vec3 aCol, aCen; attribute vec4 aObj; attribute float aEdge;
