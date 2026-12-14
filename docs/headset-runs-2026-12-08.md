@@ -37,7 +37,7 @@ Part 55 is networks-v355 measured on q3x (the garbage census against v353, the f
 Part 56 is the hidden balls of the crowds counted headless (plan row HB, branch `hb-count`; software graphics, no headset; the owner asked for an interactive scene to decide in, not yet built).
 Part 57 reads four unattended runs from the evening of 9 December: the hidden-balls cuts on q3u beside q3x (plan row HB) and the zoom warm-up repeated on q3x (plan row S4; networks-v358, 19:47 to 20:00 UTC).
 Part 58 is the headset camera's picture: refused through WebXR, two cameras through the webcam route (networks-v359, q3u, 22:16 to 22:29 UTC).
-Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December). Part 69 is presenter mode (plan row PR) and stories switched off at the circles (plan row AC) on networks-v363, four headsets in one bench room (12 December 2026).
+Part 59 is a data story from the starter (networks-v360, plan row S5); parts 60 to 67 are the headset overview (plan row HO) and the event's laptop tools (plan row EV) on the real headsets. Part 68 is dev's networks-v361 on every bench headset before the event: four in one room, every story whole on both Quest 3s (05:45 to 08:52 UTC on 11 December). Part 69 is presenter mode (plan row PR) and stories switched off at the circles (plan row AC) on networks-v363, four headsets in one bench room (12 December 2026). Part 70 reads the run logs of 14 December 2026: the two event headsets that sent one (the main site, networks-v362, room FJV) and the bench headsets overnight.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -3034,3 +3034,49 @@ out of view. Picture 3 on each seer: the Experiments arc with no Six handshakes 
 
 **Frame time** (adb VrApi, the whole job): q3x 119.5 fps mean, 80 at worst; nothing here
 measures the stories (one plays at a time, paused or in explore mode); read as a note only.
+
+## 70. The event of 14 December 2026: two run logs from the event's headsets on networks-v362, and the bench headsets overnight
+
+14 December 2026, read from the run logs the headsets uploaded that day (13 of the 15 logs are bench headsets). The event's headsets ran the main site (networks-v362, FORMAT networks-77) in one shared room (code FJV) through the main relay, in AR, with Quest Browser 158. Their user agent says Quest 3 for both logs. Only two event headsets sent a run log. About 22 headsets were in the room, counting ct2o and the 21 others it heard at 0:12. Nothing here was run or changed by us: it is a reading of what the headsets recorded (clock times UTC; read by `wf_cf693083-136`: three readers, a writer and a verifier that checked every number against the raw logs, 0.79M tokens).
+
+**The two event logs**
+
+| | ct2o | hlci |
+|---|---|---|
+| device | Quest 3, AR | Quest 3, AR |
+| from, length | 08:56, 120:01 (ended by the two-hour limit) | 10:56, 77:50 (3,827 s of frames, ended "turned off") |
+| stories | airports, ppicell, mutation | nine: mutation, ppicell, pass, qubits, pet, ovary, topo, micro, nmd |
+| story changes | 2 | 16 (15 of them 28:23 to 37:45) |
+| lined up (al=1) | 707 of 707 samples | 392 of 392 windows |
+| others heard | 21 all two hours | 21 at the start, 11 at 50:00, 3 at 65:31, 0 during standby (the relay still counted 21 to 23 members) |
+| worn | 32 of 707 samples (first 5 minutes, then three single samples) | 220 of 392 samples; sustained from 9:12; unworn 48:05 to 63:50 |
+| frames mean / late | 11.21 ms / 0.15% (640,699 frames) | 12.36 ms / 0.43% (310,910 frames) |
+| one-second windows with a frame over 100 ms | 3 (and an 8.9 s gap at 1:41) | 12 |
+| warnings, errors | 1 warning twice, 0 errors | 1 warning 16 times, 0 errors |
+
+**Room and line-up.** Both headsets were lined up and in room FJV in every sample. No split, re-align, calibrate or anchor event was logged. The only loss was in standby (below). Only 12 others are drawn at a time (the rest are "cut": 9 with 21 present). What a wearer sees also depends on the People setting by circle.
+
+**Frame time on hlci** (a Quest 3, 90 Hz budget 11.1 ms, 72 Hz 13.9 ms):
+
+| stretch | mean / p95 / worst ms | late |
+|---|---|---|
+| 90 Hz frames (181,115) | 11.22 | 0.43% |
+| 72 Hz frames (129,785) | 13.95 | 0.43% |
+| ppicell explore (1,911 s) | 12.3 / 16.5 / 124.8 | 0.3% |
+| ppicell chapters 0 to 8 | 12.3 to 13.6 / 15.2 to 21.2 / 33.0 to 82.3 | 0.2 to 0.7% |
+| mutation title (593 s) | 11.2 / 13.6 / 33.9 | 0.1% |
+| pass explore (194 s) | 13.0 / 16.7 / 221.8 | 0.6% |
+
+The automatic quality ladder stepped 129 times. Frames at step 0 were 58%, 0r 28%, and 1r to 5r 14% (43,538 frames). In ppicell explore it climbed to 5r twice: from 23:23 (5r at 24:04 to 25:42) and from 38:00 (5r at 39:55 to 40:51). It took about 3 min and about 5 min to get back to 0 (26:39 and 42:55). The worst second inside the ladder was 39:07 (mean 55.5 ms, 19 of 19 frames late at 3r). The second with the highest mean is topo at 34:46 (181 ms over 6 frames). Whether a wearer saw softer pictures is unclear. The heaviest scene, ppicell, drew up to about 611,000 triangles and 12,672 draw calls.
+
+**Frame time on ct2o.** Mutation's title ran flat for 6,907 s: mean 11.2 ms, p95 12.7, 0.1% late, no drift over two hours. ppicell was heavier: the map chapter mean 12.9 ms (p95 21.8, 1.2% late), the "moments" chapter mean 14.6 (p95 61.6, worst 174.3, 13.3% late). Airports ran at 72 Hz at the start (the refresh step was "first" already) with two resolution steps (mean 13.8 ms, 0.4% late); they were undone when ppicell opened.
+
+**Story changes.** Hitches cluster at story changes. hlci: topo 985.7 ms at 34:46, qubits 635 ms at 28:38, mutation 368.5 ms at 29:19, pass 221.8 ms at 28:24; 13 gaps of 1.1 to 3.2 s. Two of the 12 hitches are not at a change (124.8 ms at 25:16 at 5r, 104.9 ms at 39:01 just before a menu blur). ct2o: an 8.9 s gap with no frames when ppicell opened (1:41), and 687 ms in the first second of mutation (4:13). On hlci the 15 changes in 9 minutes (28:23 to 37:45) have no recorded cause (menu, circle, presenter or clock: unclear); at 36:22 nmd was put back from 537 s to 0.07 s by the room's clock (`clockApply`). After ct2o's change to ppicell, the hands dropped out for 10 to 20 s: at 1:37 it sent 69 stale of 145 presences and all 12 listed members were drawn 0 (gaps 0.52 to 2.97 s); normal by 1:58. On hlci the hands' tracking fell to 43 to 46% at 43:13 and 61% at 47:54, when the headset was being put down (unworn at 42:52 and 47:24), not after a change; stale counts of 32 to 67 follow system-menu blurs.
+
+**Standby (hlci).** Hidden 63:55 to 77:11 (13 min 16 s, no frames). Before that the headset had lain unworn from 48:05 (16 minutes), and the others it heard had thinned from 21 to 9. The relay socket closed silently at 66:56 and was welcomed at 66:57 (21 members), closed again at 69:57, and 8 retries (1 s doubling to 15 s) to 70:57 got no welcome. It was welcomed at 77:14, 2 to 3 s after waking (23 members). So the headset was out of the room for about 7 minutes. Waking was clean (putback `xrFreshStart`; AR ended 77:44, stopped 77:50). Whether the headset's Wi-Fi slept or the relay was unreachable is unclear. ct2o lay unworn in AR for nearly two hours and never went to standby.
+
+**Warnings.** Only "Can't change size while VR device is presenting" (one per story change; known and harmless). The 52 ct2o putbacks were the wearer's own timeline drags (the first five minutes), not the old rejoin fault.
+
+**Bench headsets overnight (13 logs, 01:52 to 08:21, networks-v363, test site).** None shows any part of the event: no room, no story played. Eight Quest 2 logs sat on the Stories page for hours in three unbroken chains (a chain reads as one headset whose log restarts), each log ended by the two-hour limit only after 129 to 141 minutes (a throttled timer is the likely cause; unclear). One Quest 2 chain (esk1, 992w, iey9) held an AR studio session for 6 h 10 min with the page hidden the whole time (no hands tracked, no frames). A Quest 3 (0g07) did the same from 06:23 to 07:15; its log lines come every 10 to 167 s. At 08:15:42 to 08:15:47 four Quest 2s were hidden or woken together (aoqt, mdel, 776h, iey9) and again at 08:19:43 to 08:19:45, and at 08:19:59 to 08:21:30 they went hidden again: someone handled them (cause unclear). iey9 got a fresh start to the Stories cards at 08:15:46, was worn briefly (08:15:54 to 08:16:36) and its AR session ended at 08:19:45. Six logs are not ended: aoqt, mdel, 776h, iey9, 0g07, and 9o35 (a Quest 3 with no events). Only 247 s of frame rows exist (iey9, 08:15:45 to 08:19:53: 430.7 ms hitch at wake, then about 13.9 ms; 267.1 ms at 08:19:45 as AR ended). Quest 2 numbers are noted only.
+
+**Not shown:** how the event sounded (voice was off on both event headsets; sounds and voices unheard), what a wearer saw of the softer steps, anything about the other 20 or so event headsets (no log), occlusion quality, comfort. The event logs are two devices only.

@@ -1093,3 +1093,27 @@ step on every headset passed (`docs/headset-runs-2026-12-08.md` part 69; the pic
 Quest 2 and the arc without the switched-off cards). Open: nothing for this; the owner's own try with real hands, and
 whether `main` takes v363: asked at 13:20, the owner chose to keep `main` at v362 for the event (*Keep main at v362*);
 the new features wait until after the event. Before Monday morning the owner stops `fleet watch`.
+
+**14:45 (14 December).** The event is over (14 December, the main site on networks-v362, room FJV). The owner, after
+the checkout was checked current (`dev` = origin/dev at 3dc3b2d, `main` at v362, 16 commits behind, nothing of its own): "event is
+over, check the logs of the 14th, repair the cdk5 thing from the note and give me the command to add my headsets back to
+dev testbench and lets plan the three.js update"; later "you can use all 4 headsets for benchs from now, will let you know
+when i need one" (CLAUDE.md's headset line says so). **The headsets:** q2c, q2s and q3u came back listening in bench mode
+on v363 by themselves; q3x's helper opened its bench page within about five minutes; all four idle in AR at 14:35 (the
+laptop's way back, runbook section 6: `fleet open --bench <names>`, then `fleet watch`). **The logs of the 14th**
+(`wf_cf693083-136`, 0.79M tokens: three readers, a writer, a verifier): headset runs part 70. Only two of about 22
+event headsets sent a run log (both Quest 3, AR): lined up in every sample, no crash, reload or error; ppicell's explore
+took the automatic quality ladder to 5r twice (3 and 5 minutes back to 0); a 985.7 ms freeze at the change to topo; 15
+story changes in 9 minutes on one headset with no recorded cause; an 8.9 s gap as ppicell opened; in standby the relay
+link was lost for about 7 minutes (8 retries, then none until waking; back 3 s after waking). The 13 other logs are bench
+headsets on the test site overnight (hidden AR studio sessions, the Stories page). **The cdk5 note**
+(20261211-113952-hzp4, recorded at the venue on v331 in chapter 3, transcribed today: "[Here] the small networks vanish
+when I move in with my head like the networks did before. That shouldn't happen."; still open until its fix is pushed):
+building in `wf_327b8f7e-d3e` (worktree `.claude/worktrees/cdk5near`, branch `cdk5-near` from 3dc3b2d: an Opus investigator
+and a Sonnet sweep of every story for leftover eye fades, an Opus builder, two Sonnet reviewers, an Opus fix round, a
+check). The lead: cdk5's `eyeFade` (`sets/core.js`) and its net's near fade (`sets/net.js`) are still there although
+v281 meant to take them out. **The three.js upgrade (plan row TJ)**: planning in `wf_3f113a11-499` (three readers, three
+Opus planners: a trial switch first, a compatibility file, stepwise releases; a judge; one plan with the owner's questions
+as multiple choice), read only. Next: when the cdk5 fix is in, merge it into `dev`, push (a package only, unless an engine
+part changed), check it on q3x and q3u, mark the note done; the three.js plan into this page's plan and the owner's
+questions as a dialog.
