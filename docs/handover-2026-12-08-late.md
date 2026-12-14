@@ -1230,3 +1230,9 @@ empty `MIGRATE` ...) as a row of its own after the flip. To the first fair A/B a
 done and r128 gone about 21M said, 42M likely; a full rewrite about 50M said, 110M likely, the old shell frozen 6 to 8
 weeks. Also looked up: Sharp text upstream (the owner: phfr contributed it): no pull request by `phfr` in three.js; r187's
 quad layers are only in its WebGPU renderer (WebGL 2 back end). The owner's dialog next.
+
+**19:55 (14 December).** **The owner's answers on the three.js move** (multiple choice): the spec as a test, the move in
+place with the session behind one seam, the clean-up of the rest after the flip; r187's projection layer with Sharp text on
+top; our occlusion, plus one probe job on q3x showing r187's own depth sensing; start: **Wait**. Nothing is built; row TJ
+and its section say what comes when the owner says start (the spec test and the probes first, recommended). Still running:
+the WebGPU test page (`wf_9a099b46-b8b`, branch `webgpu-test`), measured on q3x and q3u once merged.
