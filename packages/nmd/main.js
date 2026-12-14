@@ -2711,7 +2711,7 @@ void main() {
   const towerMat = mat({
     uniforms: uni(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute float aDisc; attribute vec3 aOff; attribute vec4 aSeed;
-uniform float uA, uTime; ${WAVES}
+uniform float uA, uTime, uPx; ${WAVES}
 varying vec2 vC; varying vec3 vCol; varying float vAl, vFlash;
 vec3 discCol(float i) {   // the tower's categories in miniature: proteins at the bottom, co-expression, then the rest
   if (i < 7.5) return vec3(0.27, 0.85, 1.0);
@@ -2726,9 +2726,14 @@ void main() {
   float rank = mod(aDisc * aSeed.x + aSeed.y, ${DISCS}.0);
   float f = clamp(rm * ${DISCS - KEEP}.0 - rank, 0.0, 1.0);
   float sc = ${TR.toFixed(3)} * (0.55 + 0.45 * da) * (1.0 + 0.9 * f);
-  vec3 p = aOff + vec3(position.x * sc, 0.006 + aDisc * ${(TH / (DISCS - 1)).toFixed(5)} * (0.94 + 0.12 * aSeed.w) - 0.03 * f * f - 0.02 * (1.0 - da), position.z * sc);
+  float y = 0.006 + aDisc * ${(TH / (DISCS - 1)).toFixed(5)} * (0.94 + 0.12 * aSeed.w) - 0.03 * f * f - 0.02 * (1.0 - da);
+  // near the eye a disc stops growing at 250 px across (scaled down whole) and never fades (it faded out within 0.3 to
+  // 0.55 of the eye until 14 December 2026; the owner: nothing vanishes as a head comes close)
+  vec4 mc = modelViewMatrix * vec4(aOff + vec3(0.0, y, 0.0), 1.0);
+  sc *= min(1.0, 125.0 / max(sc * length(modelViewMatrix[0].xyz) * uPx * projectionMatrix[1][1] / max(-mc.z, 1e-4), 1e-3));
+  vec3 p = aOff + vec3(position.x * sc, y, position.z * sc);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  vAl = da * (1.0 - smoothstep(0.25, 1.0, f)) * uA * mix(0.85, 0.3, smoothstep(0.8, 8.0, -mv.z)) * smoothstep(0.3, 0.55, -mv.z);
+  vAl = da * (1.0 - smoothstep(0.25, 1.0, f)) * uA * mix(0.85, 0.3, smoothstep(0.8, 8.0, -mv.z));
   vFlash = smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.06, 0.45, f));
   vCol = discCol(aDisc); vC = position.xz;
   gl_Position = projectionMatrix * mv;
@@ -2821,7 +2826,7 @@ void main() { if (vAl < 0.004) discard; float pulse = 0.8 + 0.2 * sin(vY * 18.0 
       uniforms: U, head: 'uniform float uRacks;',
       vertex: `vec3 q = pos + vec3(sin(uTime * 0.21 + pos.z * 9.0) * 0.012, sin(uTime * 0.13 + pos.x * 31.0) * 0.02, cos(uTime * 0.17 + pos.y * 13.0) * 0.015);
   vec4 mv2 = modelViewMatrix * vec4(q, 1.0);
-  vA *= uRacks * (0.6 + 0.4 * sin(uTime * 0.7 + pos.x * 80.0)) * smoothstep(0.15, 0.45, -mv2.z);
+  vA *= uRacks * (0.6 + 0.4 * sin(uTime * 0.7 + pos.x * 80.0));   // (no fade near the eye since 14 December 2026)
   gl_Position = projectionMatrix * mv2;
   gl_PointSize = pointPx(aSize, mv2);`,
     });
