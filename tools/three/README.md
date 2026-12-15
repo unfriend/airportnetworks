@@ -13,7 +13,8 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   recorded below.
 - `three-compat.js` (root): a plain script loaded right after either copy, on a page or in a Node `vm` (or, through
   `require`, a function given `THREE`). It sets `THREE.COMPAT = { rev, LIGHT, repairs, ownDepth, r128Only,
-  projectionLayer }` and acts by revision. On r128 it teaches r128 r187's names (`addUpdateRange` and
+  projectionLayer }` (on r187 also `eyeOrder`, and `eyeFrames` and `eyeMisses` once a headset frame has asked) and acts by
+  revision. On r128 it teaches r128 r187's names (`addUpdateRange` and
   `clearUpdateRanges`, `colorSpace`, `outputColorSpace`, `copyTextureToTexture` in r187's order, `DataArrayTexture`), so
   our code can be written in r187's names only; r128's own names keep working. On r187 it keeps today's look and the
   session seam: colour management off and linear output, r128's additive alpha, depth sensing and the projection layer
@@ -29,7 +30,13 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   12 % brighter); compat puts back r128's lines in `lights_physical_pars_fragment` (r128's environment BRDF, its
   `F_Schlick_RoughnessDependent` and analytic fit, for the diffuse's share) and r128's roughness floor, 0.0525, in
   `lights_physical_fragment`; each replaced line must stand once in r187's text (`test-compat.mjs` says when three.js
-  moved it).
+  moved it). `COMPAT.eyeOrder`, read each headset frame: `'eye'` (the default, r187's own: each eye's whole list in
+  turn) or `'object'` (r128's: each object drawn for both eyes, a program, its state and buffers bound once for the two,
+  and both eyes' opaque draws before any see-through one; the same pixels; `eyeFrames` counts its frames). A frame keeps
+  r187's order unless it has two eyes, no transmission, global clipping or override material, every item seen by both
+  eyes or neither, and every lit material on the one set of light values, which holds what compat computes for the
+  first eye (else `eyeMisses`). The bench's probe `eyes` (`bench/probes/eyes.js`, `tools/bench/SPEC.md` 44.10) measures
+  the two orders in one session.
   Its temporary repairs of r128 names our code still uses are each listed in `COMPAT.repairs` with the step that ends
   them.
 - `tools/studio/vendor-r187/` (step 5): the studio's 14 add-ons, r187's own (`examples/jsm`), each bundled into the plain
@@ -105,6 +112,11 @@ the copy made it). What is left:
   each light kind, roughness and metalness): `MeshLambertMaterial` is lit per vertex on r128 and per fragment on r187
   (a sphere's mean 0.09 levels apart, up to 5 at its edge); a standard material with an environment map differs by
   r187's PMREM (a mean of 2.3 levels, up to 24; 11.1 and 60 before the standard material's lines were put back).
+- On a headset r187 draws each eye's whole list in turn, twice r128's program and state changes a frame (dive at 60 s
+  in the pretend headset: 264 GL calls a frame, `useProgram` 34; lbi, airports and the tutorial the same doubling):
+  dive measured about 0.7 ms a frame slower on both Quest 3s. `COMPAT.eyeOrder = 'object'` gives r128's counts (dive
+  217 calls, `useProgram` 17, as r128's) with the same pixels; whether it gives the time back is the headset's to say
+  (`bench/probes/eyes.js`).
 
 ## For later steps (the review of steps 1 and 2)
 

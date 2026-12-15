@@ -17,6 +17,9 @@
 //   (crowds' impostors), the colour and alpha read back of an additive quad over a clear of alpha 0, and a sphere of
 //   MeshStandardMaterial under each light kind (r128's light: no specular share taken off the diffuse);
 //   the engine's panelPatch (a band of a card sent by hand) after a resetState: the pixel store the card was sent with;
+// - r187 with compat, COMPAT.eyeOrder: a lit scene in a stand-in headset session whose eyes are turned apart, drawn in
+//   r187's order of the eyes and in r128's (each object for both eyes): the same pixels in both eyes, the hooks called
+//   once an eye in that order, fewer program and buffer binds;
 // - r128 with compat gives what r128 alone gives (the identity: compat never changes r128's own pictures);
 // - the r128 names step 3 retired from the shell and the engine (DataTexture2DArray, encodings_fragment,
 //   floatVertexTextures, whose repairs went then): none left in a source but beside its r187 form, chosen by revision;
@@ -584,6 +587,72 @@ function lab() {
     done(r);
     return out;
   };
+  // the eyes' order (r187 with compat): a stand-in session whose eyes are turned 6 degrees apart, a lit scene (standard,
+  // Lambert and Phong; hemisphere, directional, point and spot lights), a see-through box, an object whose hooks log the
+  // camera they are given and draw on what its draw left bound; one frame with COMPAT.eyeOrder 'eye', one with 'object':
+  // both eyes read back, the hooks' log and the GL calls counted
+  L.eyes = async () => {
+    if (!C || !('eyeOrder' in C)) return null;
+    const r = mk(), gl = r.getContext(); r.xr.enabled = true;
+    gl.makeXRCompatible = () => Promise.resolve();
+    const FW = 160, FH = 80, fb = gl.createFramebuffer(), cb = gl.createRenderbuffer(), db = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, cb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, FW, FH);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, db); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, FW, FH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, cb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, db);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    window.XRWebGLLayer = class XRWebGLLayer {
+      constructor() { this.framebuffer = fb; this.framebufferWidth = FW; this.framebufferHeight = FH; this.ignoreDepthValues = false; this.antialias = false; this.fixedFoveation = 0; }
+      getViewport(v) { return { x: v.eye === 'right' ? FW / 2 : 0, y: 0, width: FW / 2, height: FH }; }
+    };
+    const raf = [], ls = {};
+    const S = { enabledFeatures: ['local-floor'], inputSources: [], renderState: { depthNear: 0.1, depthFar: 1000, baseLayer: null }, environmentBlendMode: 'opaque', visibilityState: 'visible',
+      addEventListener(t, f) { (ls[t] = ls[t] || []).push(f); }, removeEventListener(t, f) { ls[t] = (ls[t] || []).filter(g => g !== f); },
+      updateRenderState(o) { Object.assign(this.renderState, o); }, requestReferenceSpace: () => Promise.resolve({ getOffsetReferenceSpace() { return this; } }),
+      requestAnimationFrame(f) { raf.push(f); return raf.length; }, cancelAnimationFrame() {}, end() { (ls.end || []).slice().forEach(f => f({ type: 'end' })); return Promise.resolve(); } };
+    const P = new T.PerspectiveCamera(80, 1, 0.1, 1000).projectionMatrix.elements;
+    const view = (eye, x, a) => { const c = Math.cos(a), sn = Math.sin(a); return { eye, transform: { matrix: new Float32Array([c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, x, 1.6, 0, 1]), position: { x, y: 1.6, z: 0, w: 1 }, orientation: { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) } }, projectionMatrix: new Float32Array(P) }; };
+    const pose = { views: [view('left', -0.032, 0.05), view('right', 0.032, -0.05)], transform: { matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1.6, 0, 1]) } };
+    const frame = { session: S, getViewerPose: () => pose, getPose: () => null };
+    const s = new T.Scene(), k = C.LIGHT, geo = new T.SphereGeometry(0.25, 24, 16);
+    s.add(new T.HemisphereLight(0xffffff, 0x334455, 0.4 * k));
+    const dl = new T.DirectionalLight(0xffeedd, 0.5 * k); dl.position.set(1, 3, 1); s.add(dl);
+    const pl = new T.PointLight(0x88ccff, 0.8 * k, 4); pl.position.set(-0.6, 2, -1.2); s.add(pl);
+    const sl = new T.SpotLight(0xffcc88, 1.2 * k, 6, 0.5, 0.3); sl.position.set(0.8, 2.4, -0.4); sl.target.position.set(0, 1.4, -2); s.add(sl, sl.target);
+    const mats = [new T.MeshStandardMaterial({ color: 0x9fb8d8, roughness: 0.3, metalness: 0.2 }), new T.MeshLambertMaterial({ color: 0xd8b89f }), new T.MeshPhongMaterial({ color: 0xa8d89f, shininess: 40 }), new T.MeshBasicMaterial({ color: 0xff6633, transparent: true, opacity: 0.5 })];
+    mats.forEach((m, i) => { const o = new T.Mesh(geo, m); o.position.set(-0.6 + i * 0.4, 1.6 + (i % 2) * 0.2, -1.6 - i * 0.2); s.add(o); });
+    // (a hook pair: a uniform from the camera it is given, and a second draw on what the object's draw left bound)
+    const log = [], hm = new T.MeshBasicMaterial({ color: 0x22ff88 }), ho = new T.Mesh(new T.BoxGeometry(0.2, 0.2, 0.2), hm); ho.position.set(0, 1.25, -1.3); s.add(ho);
+    let onFb = 0;   // (each eye's draw on the layer's framebuffer, the one read back)
+    ho.onBeforeRender = (rr, sc, camera) => { log.push('b' + camera.viewport.x); onFb += gl.getParameter(gl.FRAMEBUFFER_BINDING) === fb; hm.color.setRGB(0.1, camera.viewport.x ? 1 : 0.4, 0.5); };
+    ho.onAfterRender = (rr, sc, camera) => { log.push('a' + camera.viewport.x); gl.drawArrays(gl.POINTS, 0, 1); };
+    const h2 = new T.Mesh(new T.BoxGeometry(0.15, 0.15, 0.15), new T.MeshBasicMaterial({ color: 0xff2288 })); h2.position.set(0.3, 1.25, -1.3); h2.renderOrder = 1; s.add(h2);
+    h2.onBeforeRender = (rr, sc, camera) => log.push('B' + camera.viewport.x); h2.onAfterRender = (rr, sc, camera) => log.push('A' + camera.viewport.x);
+    const c = new T.PerspectiveCamera(), out = {};
+    const cnt = { on: false }, wrap = {};
+    for (const f of ['useProgram', 'bindVertexArray', 'viewport']) { const g = gl[f]; wrap[f] = g; gl[f] = function () { if (cnt.on) cnt[f] = (cnt[f] || 0) + 1; return g.apply(gl, arguments); }; }
+    const shot = order => {
+      C.eyeOrder = order; log.length = 0; onFb = 0; for (const f in wrap) cnt[f] = 0; cnt.on = true;
+      const armed = C.eyeFrames || 0;
+      raf.shift()(1000, frame);
+      cnt.on = false;
+      const px = new Uint8Array(FW * FH * 4), was = gl.getParameter(gl.FRAMEBUFFER_BINDING);   // (put back as found: three.js's own cache says what is bound)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.readPixels(0, 0, FW, FH, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+      return { px: Array.from(px), log: log.join(' '), onFb, calls: r.info.render.calls, armed: (C.eyeFrames || 0) - armed, gl: Object.assign({}, cnt, { on: undefined }) };
+    };
+    r.xr.setAnimationLoop(() => r.render(s, c));
+    try { await r.xr.setSession(S); } catch (e) { out.setSession = e.message; }
+    if (!out.setSession) {
+      try { shot('eye'); out.eye = shot('eye'); out.object = shot('object'); out.eye2 = shot('eye'); } catch (e) { out.threw = e.message; }
+      out.err = gl.getError(); out.ownAfter = Object.prototype.hasOwnProperty.call(ho, 'onAfterRender') && typeof ho.onAfterRender === 'function' && /drawArrays/.test(String(ho.onAfterRender));
+      await S.end();
+    }
+    C.eyeOrder = 'eye';
+    for (const f in wrap) gl[f] = wrap[f];
+    r.xr.setAnimationLoop(null);
+    done(r);
+    return out;
+  };
   // the engine's panelPatch (a band of a card sent by hand; shared.js's sheets the same lines): the pixel store as three.js
   // sent the card whole, set after resetState put the browser's defaults back (the colour-space conversion among them)
   L.unpack = () => {
@@ -639,6 +708,7 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
       for (const f of ['probes', 'scene', 'empty', 'bound', 'sort', 'opaque', 'lights', 'standard', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
       if (k === 'raw') o.xrLayer = await p.evaluate(() => LAB.xr(true));   // (first: the next takes the layer off)
       o.xr = await p.evaluate(() => LAB.xr(false));
+      if (k === 'c187') o.eyes = await p.evaluate(() => LAB.eyes());
       o.errs = errs.filter(e => !/GPU stall due to ReadPixels|WebGL context was lost|THREE\.WebGLRenderer: Context Lost/.test(e));
       await p.close();
     }
@@ -702,6 +772,14 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
     ok(v.patched === 1 && v.whole === v.NONE && v.conv === v.reset && v.flip && v.pre && v.align === 4 && v.err === 0, 'panelPatch on r128: its flip, alpha and rows as before, the conversion left alone (r128 sets none at every upload of its own), no GL error', v);
   }
   ok(c187.xr.threw === null && a128.xr.threw === null && r128.xr.threw === null && c187.xr.presenting && a128.xr.presenting, 'a stand-in XR session with depth sensing and camera access runs a frame without throwing on both (r187: no binding asked)', [c187.xr, a128.xr]);
+  {
+    const E = c187.eyes || {}, d = (P, Q) => P && Q ? P.px.reduce((n, x, i) => n + (x !== Q.px[i]), 0) : -1, x0 = '0', x1 = '80';
+    const perObject = E.object && E.object.log === `b${x0} a${x0} b${x1} a${x1} B${x0} A${x0} B${x1} A${x1}`, perEye = E.eye && E.eye.log === `b${x0} a${x0} B${x0} A${x0} b${x1} a${x1} B${x1} A${x1}`;
+    ok(!E.threw && !E.setSession && E.err === 0 && E.eye && E.object && E.object.armed === 1 && E.eye.armed === 0 && E.eye.onFb === 2 && E.object.onFb === 2 && E.eye2.onFb === 2 && d(E.eye, E.object) === 0 && d(E.eye, E.eye2) === 0 && E.eye.calls === E.object.calls && E.ownAfter,
+      `the eyes' order 'object' (r128's: each object for both eyes): a lit scene in a stand-in session with its eyes turned apart draws the same pixels in both eyes as r187's own order (${E.eye ? E.eye.px.length / 4 : 0} pixels, ${E.eye ? E.eye.calls : '?'} draws), its hooks' own onAfterRender kept`, Object.assign({}, E, { eye: E.eye && Object.assign({}, E.eye, { px: undefined }), object: E.object && Object.assign({}, E.object, { px: undefined }), eye2: undefined, diff: d(E.eye, E.object) }));
+    ok(perObject && perEye, `the eyes' order: the hooks see each eye's camera, per object for both eyes ('${E.object && E.object.log}') against r187's eye at a time ('${E.eye && E.eye.log}'), each called once an eye`, [E.object && E.object.log, E.eye && E.eye.log]);
+    ok(E.object && E.eye && E.object.gl.useProgram < E.eye.gl.useProgram && E.object.gl.bindVertexArray < E.eye.gl.bindVertexArray, `the eyes' order 'object' binds programs and buffers fewer times (useProgram ${E.eye && E.eye.gl.useProgram} -> ${E.object && E.object.gl.useProgram}, bindVertexArray ${E.eye && E.eye.gl.bindVertexArray} -> ${E.object && E.object.gl.bindVertexArray})`, E.object && [E.eye.gl, E.object.gl]);
+  }
   ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);
   console.log('-- r128 with compat against r128 alone');
   const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, opaque: o.opaque, lights: o.lights, standard: o.standard, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });

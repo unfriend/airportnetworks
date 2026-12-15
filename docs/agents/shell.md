@@ -28,33 +28,33 @@
 - 1683: Phones and tablets (`HOST.handheld`) (6.1 KB)
 - 1742: Panels per story (1.4 KB)
 - 1763: Developer mode (`HOST.dev`) (9.3 KB)
-- 1847: Two copies of three.js (TJ stage 1) (5.1 KB)
-- 1896: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2011: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 2056: The two sound switches and the narration switch (4.4 KB)
-- 2109: What plays when, and the background (2.3 KB)
-- 2142: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2175: Sounds inside the stories (phase 2) (4.5 KB)
-- 2217: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2276: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2339: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2373: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
-  - 2428: Run logs (*Record a run*) (15.8 KB)
-  - 2574: Reading notes in a headset (v148) (2.4 KB)
-- 2600: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2730: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
-  - 3017: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3092: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3136: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3201: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3245: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3332: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3398: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3513: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3558: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3568: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3676: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3769: From CLAUDE.md (6.1 KB)
+- 1847: Two copies of three.js (TJ stage 1) (5.6 KB)
+- 1901: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2016: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 2061: The two sound switches and the narration switch (4.4 KB)
+- 2114: What plays when, and the background (2.3 KB)
+- 2147: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2180: Sounds inside the stories (phase 2) (4.5 KB)
+- 2222: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2281: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2344: Real-world occlusion: bias, what it hides, tests (3.5 KB)
+- 2378: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
+  - 2433: Run logs (*Record a run*) (15.8 KB)
+  - 2579: Reading notes in a headset (v148) (2.4 KB)
+- 2605: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
+- 2735: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 3022: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3097: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3141: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3206: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3250: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3337: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3403: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3518: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3563: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3573: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3681: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3774: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1891,6 +1891,11 @@ and switchable. Full list of what compat does: `tools/three/README.md`; the reco
   `vUv`/`mapTexelToLinear` (studio), `copyTextureToTexture`'s r128 order (robots, step 4), `LoaderUtils.decodeText` (studio).
   Known on r187: lbi's `vColor` shader errors, the stories' own lights (zoom, starter-data, hello, the tutorial's network
   nodes), the studio (step 5); on a headset the tutorial's guide and dive's +0.7 ms (r187 draws each eye's whole list in turn).
+- **Step 9's reserve:** compat lights `MeshStandardMaterial` as r128 did (r187 took the specular share off the diffuse,
+  about 4 % darker; r128's lines put back in `lights_physical_pars_fragment`, its roughness floor 0.0525; r187 only), and
+  `THREE.COMPAT.eyeOrder` (`'eye'`, the default, r187's own; `'object'`, r128's: each object drawn for both eyes, half
+  the program and state changes, the same pixels) for the headset to judge with the bench's probe `eyes` (SPEC 44.10).
+  `tools/three/README.md` has both.
 - **Not changed:** the stories, `FORMAT`, `sw.js` `SHELL`. Everything about r187 on a headset is untested until measured on q3x.
 
 ## Sound belongs to the shell (`HOST.audio`)
