@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 78**.
+**the next part is 79**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 78 measures the first r187 look (plan row TJ, stage 1, step 2, networks-v364) on q3x and q3u (the morning of 15 December, UTC): frame times match r128 except Dive (+0.7 ms); Protein crowds draws no balls (GL error 1282); r187's own depth did not switch on mid session; Sharp text not answered.
 
 Part 77 measures the three.js move's probes (plan row TJ, slice 0) on q3x and q3u at once (late evening of 14 December, UTC): nothing r187 needs costs frame time, the classic layer and sharp-text quads work, and r187's own depth sensing hides the seven test posts and cuts the scene's edges in hard steps.
 
@@ -23,6 +25,124 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 78. The first r187 look on the Quest 3s (networks-v364, q3x and q3u, plan row TJ, stage 1, step 2)
+
+**Why.** Step 2 of stage 1 put r187 beside r128 in the app (release **networks-v364**, `dev`): the same stories, the same
+views, both versions on one headset. This is the first look at what r187 does to frame time, drawing and looks. No
+verdicts at this step; step 3 fixes what shows.
+
+**What ran.** Two Sonnet measurers, one headset each, at the same time, the morning of 15 December 2026 (UTC): q3x (page
+`zxtw6v8v`, all jobs done) and q3u (page `qt3r5nuh`, **stopped early** on r187, see below). Both waited for three status
+matches of `networks-v364`, then ran arm A on r128 (the default), switched to r187 (`three 187`, compat repaired 8
+things), ran arm B, and switched back (`three default`). One run an arm, 5 s a stretch, 120 Hz, view fixed. Job ids (prefix
+`20261215-`):
+
+| | q3x | q3u |
+|---|---|---|
+| three default (to r128) | 070138-uhcb | 070325-9k4r |
+| three-look r128 (52 steps, 204 s) | 070155-wv5s | 070507-rrbf |
+| three-look-ar r128 | 070716-1pef | 071039-cer1 |
+| sharp r128 / glow-ar r128 | 071030-h954 / 071257-cxd6 | 071322-3cq0 (devshot try 071446-pwgn) / 071659-vkyj |
+| three 187 (8 repairs) | 071602-xcm0 | 071927-5vlq |
+| three-look r187 | 071610-azgm | 071955-wmsj (52 steps, 205 s) |
+| three-look-ar / sharp / glow-ar r187 | 072124-vh0t / 072429-7jvd / 072731-lkrm | not run (stop) |
+| depth probe (zdepth, 15 steps, 128 s) | 073035-fqre | skipped (q3x's) |
+| three default (back to r128) | 073442-q8hr | 072445-qg8m |
+
+Both headsets were left on r128, idle. The release never changed. No page or console errors in any stretch (errs 0). The
+layer was `XRWebGLLayer` on both arms; foveation read back 0.5 on both; `xrSettled` 0; no 128-fallback; `COMPAT.repairs`
+0 on r128 and 8 on r187; `depthSensing` null on r128 and false on r187 (the report has no `hasDepthSensing` field; the
+value is each measure's `three.depthSensing`). The record has no "uploads" figure, so uploads are **not read**. Work
+files: q3x `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/2-q3x` (`look-r128.md`, `look-r187.md`, `ar-*.md`,
+`glow-*.md`, `sharp-*.md`, `zdepth.md`, the `.json.out` records, `notes.txt`); q3u `.../bench/2-q3u/` (`look-*-tab.txt`,
+`look-*.json`, `notes.md`).
+
+**q3x, r128 -> r187** (mean ms / p95 / worst ms / missed frames a stretch / draw calls a frame / programs / GPU % from
+VrApi; the triangle counts are the same on both arms):
+
+| Story | r128 | r187 |
+|---|---|---|
+| tutorial ch5 | 8.41 / 9.55 / 16.5 / 6 / 18.8 / 18 / 61 | 8.39 / 9.49 / 18.2 / 4 / 18.8 / 24 / 60 |
+| airports ch6 | 8.39 / 9.25 / 17.1 / 3 / 10.5 / 17 / 83 | 8.46 / 9.39 / 35.9 / 9 / 10.5 / 21 / 82 |
+| lbi ch8 | 8.43 / 9.36 / 18.0 / 7 / 16.5 / 76 / 83 | 8.42 / 9.44 / 16.7 / 6 / 16.6 / 81 / 82 |
+| **dive ch7** | 10.04 / 12.38 / 17.1 / 22 / 14.8 / 58 / 98 | **10.74 / 12.94 / 16.6 / 54** / 14.7 / 61 / 98 |
+| starter-net ch2 | 8.44 / 9.38 / 32.9 / 9 / 12.8 / 19 / 52 | 8.45 / 9.40 / 28.6 / 10 / 12.8 / 23 / 50 |
+| drawlab c100k | 8.33 / 8.91 / 9.7 / 0 / 5 / 37 / 70 | 8.33 / 8.86 / 9.9 / 0 / 5 / 42 / 70 |
+| crowds explore | 8.33 / 9.13 / 9.75 / 0 / 5 / 17 / 60 | 8.33 / 8.94 / 9.9 / 0 / 5 / 20 / 41 (balls not drawn) |
+| Stories screen | 8.42 / 9.22 / 33.3 / 6 / 25 / 14 / 42 | 8.33 / 9.17 / 9.9 / 0 / 25 / 16 / 41 |
+
+Dive is the only slower story: mean +0.7 ms, missed 22 -> 54, frames drawn in 5 s 503 -> 468 (VrApi 97 -> 91.2 fps).
+Programs run 2 to 6 higher on r187 in every story.
+
+**q3u, the same table** (mean ms; missed frames a second; longest ms; draws; programs; one run an arm):
+
+| Story | mean | missed /s | longest | draws | programs |
+|---|---|---|---|---|---|
+| tutorial ch5 | 8.45 / 8.39 | 1.6 / 0.8 | 16.9 / 17.0 | 18 / 18 | 25 / 24 |
+| airports ch6 | 8.39 / 8.47 | 0.8 / 1.8 | 16.4 / 37.3 | 10.5 / 10.5 | 24 / 21 |
+| lbi ch8 | 8.42 / 8.43 | 1.2 / 1.4 | 17.7 / 17.3 | 16.6 / 16.6 | 82 / 81 |
+| **dive ch7** | 10.18 / 10.74 | 4.2 / 12.2 | 75.4 / 14.5 | 14.9 / 14.6 | 64 / 61 |
+| starter-net ch2 | 8.50 / 8.43 | 2.6 / 1.8 | 33.3 / 32.1 | 12.8 / 12.8 | 25 / 23 |
+| drawlab c100k | 8.33 / 8.33 | 0 / 0 | 9.7 / 9.5 | 5 / 5 | 43 / 42 |
+| crowds explore | 8.33 / 8.33 | 0 / 0 | 11.0 / 9.9 | 5 / 5 | 22 / 20 (balls not drawn) |
+| Stories screen | 8.34 / 8.33 | 0 / 0 | 9.7 / 9.4 | 25 / 25 | 19 / 16 |
+
+Each cell is r128 / r187. p95 is within about 0.4 ms everywhere except dive (12.2 -> 13.1). GPU busy over the whole job: 64
+% -> 61 %; VrApi 112.2 -> 111 fps; headset temperature 41 -> 43 C. Both headsets agree: **Dive is the only visible
+difference** (+0.56 ms on q3u, +0.7 on q3x). q3u's r128 dive stretch had one 75 ms hitch; the headset's own VrApi shows
+dive below 120 fps on both arms. The Quest 3 baseline is q3x's; no verdict.
+
+**AR look** (airports ch6, occlusion depth, 10 s; the lbi stretch is pictures only). q3x: r128 mean 8.66, p95 10.24, worst
+65.6, 30 missed, 12.2 calls, 25 programs, GPU 89 %; r187 mean 8.58, p95 9.96, worst 25.4, 22 missed, 12.2 calls, 30
+programs, GPU 88 %. q3u r128 only: mean 8.59, p95 10.09, worst 21.2, 27 missed, 30 programs (marked not comparable with
+the look run, occlusion depth). **Glow** (5 s, occlusion off; airports globe in AR): q3x r128 8.34 / 8.97 / 9.9, 0 missed;
+r187 8.35 / 9.23 / 15.7, 1 missed; 8 draws and the same triangles. q3u r128 8.35 / 9.22, 1 missed, 29 programs.
+
+**The depth probe (q3x, step 9, r187).** Three 10 s measures on airports, 1,200 frames each: ours (depth off) mean 8.33,
+p95 9.13, worst 10.26, 0 missed, 8 calls, 31 programs; then after `set three.zdepth ours -> three` (the job accepted it)
+mean 8.33, p95 9.13, worst 9.63, 0 missed, identical to the first, `depthSensing` still false; then ours again 8.37 / 9.24
+/ 16.16, 4 missed. So r187's own depth did **not** switch on in the running session: the switch needs a new session
+(a restart or re-enter), and the report cannot say so itself (the shell's own depth state read `granted`, occlusion off,
+at the start and after the switch). GL errors 0. The devshot was taken after the job and shows the default state, so
+r187's own occlusion in a real room is **untested**.
+
+**Faults.**
+1. **Crowds draws no balls on r187 (a finding for step 3).** On both headsets the 100,000 protein balls are missing, only
+   the wire box shows. q3x: GL error 1282 (INVALID_OPERATION) once in the crowds stretch (`glBefore` 1 is the carry-over
+   from the drawlab stretch); q3u the same (`glErr` 1, code 1282). 1282 is not on the expected list (only 1281s). Draws are
+   5 on both arms and programs 20 against 22, so a draw call fails. Pictures: `2-q3x/look-r128/` and `look-r187/` pic 7,
+   `2-q3u/look-r128/bench-20261215-070507-rrbf-pic-7.jpg`, `2-q3u/look-r187/bench-20261215-071955-wmsj-pic-7.jpg`.
+2. **Dive is slower on r187** (see the tables): the one frame-time difference, both headsets.
+3. **The tutorial's guide figure is not drawn on r187** (known, expected until v365). Pic 1 of both arms.
+4. **starter-net's 1281 once** (the expected `DataTexture` error); `glBefore` 1 at the start of drawlab, crowds, the Stories
+   screen and q3x's glow r187 is that error carried over (read once at a stretch's start), not a new one. r128 had no GL
+   error at all.
+
+**Pictures, what differs.** Contact sheets, r128 left, r187 right: `2-q3x/sheets/look-sheet.jpg` (rows tutorial, airports |
+lbi, dive | starter-net, drawlab | crowds, Stories screen), `ar-sheet.jpg`, `devshots-sheet.jpg`, `zdepth-sheet.jpg`; q3u's
+`2-q3u/sheet-look-r128-left-r187-right.jpg` (1204x2528, halves `v1.jpg` and `v2.jpg`). The airports globe, lbi network,
+dive lobules, starter-net, drawlab block, Stories screen cards, the AR globe, its routes and the glow look alike; the glow
+brightness and edge match in the q3x devshots; no flipped, doubled, stuck-opaque, darker or brighter content (the
+darkening seen in part 77's bare test page does not show in the app). The sheets are small: fine text and glow edges are
+not judged by them.
+
+**Not answered.**
+- **Sharp text.** The relay refuses a devshot while a job runs on the headset ("a job runs on this headset: no screenshot
+  now"), also for about 10 s after one ends. Shots came only after a job, with the borrowed settings already put back, so
+  q3x's "Sharp text" shots show the default layer panel; q3u's r128 shot came from a standing plan (`sharp2.json`) and
+  was not confirmed to still have `sharp=text`. Whether Sharp text looks as sharp on r187 is **not answered**. A `send set`
+  outside a job is put back at once, so it cannot hold a setting.
+- **q3u r187:** the AR look, Sharp text and glow runs, and its devshot pairs (the stop rule on the 1282).
+- **Uploads**, and the `hasDepthSensing` field (absent). A q3u measurer used a bare `sleep` once (no harm).
+- **Untested, worn:** comfort, controllers, the AR passthrough look on r187, r187's own occlusion in a room, and the sharpness of text.
+
+**What step 3 takes from it.** (a) Find the 1282 in crowds (a draw call the r187 renderer refuses; the 100,000-ball
+instancing path) and fix it, then look at crowds again. (b) Dive's +0.7 ms: find what it does that r187 draws dearer (its
+programs are 3 higher; both headsets). (c) The tutorial guide (v365). (d) Sharp text needs a way to hold the setting for a
+shot: a devshot allowed during a job, or a plan step that shoots itself. (e) A depth probe needs a new session after
+`three.zdepth`: switch, restart, then measure. (f) An uploads figure in the report. The LBI tour's two shader errors and the
+label pages' 1281s (plan row TJ) stay on the list.
 
 ## 77. The three.js move's probes on the Quest 3s (networks-v363, q3x and q3u, plan row TJ, stage 1, slice 0)
 

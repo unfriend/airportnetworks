@@ -77,6 +77,7 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-15 07:40 UTC** First r187 look on q3x and q3u, written up as headset runs part 78 (plan row TJ, stage 1, step 2, v364; logbook post `2026-12-15-three-first-look` sent). Frame times match r128 in every story except Dive (+0.7 ms, 22 -> 54 missed on q3x, both headsets); Protein crowds draws no balls on r187 (GL error 1282, not expected) and the tutorial guide is missing (known). r187's own depth did not switch on mid session, and Sharp text is not answered (no devshot during a job); step 3 takes crowds, Dive, the shot and probe methods from it.
 - **2026-12-15 06:56 UTC** Release **v364** on `dev`: three.js stage 1, steps 1 and 2 (plan row TJ; `wf_1530fb9c-4a7`,
   1.07M: two Opus builders, two Sonnet reviews with nothing high, an Opus fix of every finding, a Sonnet check). r187 sits
   beside r128 as `three-r187.min.js` with `three-compat.js`; developer mode switches one device at a time (a page's
