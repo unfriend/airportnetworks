@@ -1,21 +1,21 @@
 {
-  "version": "networks-v364",
+  "version": "networks-v365",
   "date": "2026-12-15",
   "new": [
-    "A second copy of three.js, r187, now sits beside r128. In developer mode, one device at a time can load r187 instead. Every other device, and any device without developer mode, keeps r128.",
-    "The switch is a three.js line beside the Logbook link on a page, and a row on the headset menu's Debug tab. Reload now, pressed twice, opens the page again with the copy chosen. If r187 does not load, the page goes back to r128 and says so.",
-    "On r187 a small compatibility file keeps today's look: the same colours, blending, draw order and light falloff as on r128.",
-    "Bench reports, notes, the performance run and the bench's measurements now say which three.js ran, its GL errors and the frames over 25 ms.",
-    "The headset bench can switch a headset's three.js, compare r128 and r187 in turns, and take pictures during a whole story."
+    "With r187 chosen in developer mode, the shell and the shared parts every story is built from now use r187's own calls. The compatibility file has fewer temporary repairs left.",
+    "On r187, lit scenes are now as bright as on r128 and the protein crowds story draws its balls again. Labels seen from a distance also draw properly now.",
+    "On r187, a buffer that keeps changing while its object is hidden no longer piles up updates for the graphics card.",
+    "Nothing changes on r128, which every device still uses unless r187 is chosen."
   ],
   "test": [
     "Pictures, headset code and panels compared with the last version in every story and the studio: nothing changed on r128 beyond the tools' own noise.",
-    "The compatibility file's own test (87 checks), the contract test on both copies, and the headset, start page, home, eye lock, sharp text, occlusion, uploads, developer mode and bench smoke blocks on both copies. On r187 the only failures are the LBI tour's two known shader errors, which the next step fixes.",
-    "The multiplayer test's presenter, one story, preview, camera and standby rounds on both copies, the relay's tests (1,940 and 601 checks) and the bench's new three.js checks: all passed.",
-    "The performance run smoke block failed on and off here, also on an unchanged copy: the test browser stopped drawing frames for a while."
+    "On r187 every story opens without a GL error and draws as many objects as on r128. It looks the same apart from the planned changes.",
+    "On both copies these tests passed: the compatibility file's (94 checks), the drawing parts' (120), the protein parts' (66), the contract test and the relay's (1,940 checks).",
+    "Before the review fixes, 14 smoke blocks passed on r128: engine, airports, tutorial, LBI, bodies, uploads, sharp text, occlusion, spaceship, takes, free head, stated, switch while loading and talk. The same blocks passed on r187 except LBI, which fails on its known shader errors. The multiplayer test's hands, names, talk and preview rounds passed on both copies."
   ],
   "untested": [
-    "Everything with r187 on a real headset: entering VR and AR, the eye lock, depth and occlusion, the layer, foveation and frame times. The first look on the test headsets follows this release.",
-    "The Debug tab's three.js row and Reload now on a headset, and switching depth sensing during a session."
+    "r187 with this change on a real headset. The two test headsets look at it right after this release.",
+    "On r187 in a headset: the tutorial's guide (it draws here but was missing on the headset at v364) and the dive story's slightly slower frames.",
+    "Name signs and people's bodies in a shared room on r187."
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "version": "networks-v365",
+  "date": "2026-12-15",
+  "new": [
+    "With r187 chosen in developer mode, the shell and the shared parts every story is built from now use r187's own calls. The compatibility file has fewer temporary repairs left.",
+    "On r187, lit scenes are now as bright as on r128 and the protein crowds story draws its balls again. Labels seen from a distance also draw properly now.",
+    "On r187, a buffer that keeps changing while its object is hidden no longer piles up updates for the graphics card.",
+    "Nothing changes on r128, which every device still uses unless r187 is chosen."
+  ],
+  "test": [
+    "Pictures, headset code and panels compared with the last version in every story and the studio: nothing changed on r128 beyond the tools' own noise.",
+    "On r187 every story opens without a GL error and draws as many objects as on r128. It looks the same apart from the planned changes.",
+    "On both copies these tests passed: the compatibility file's (94 checks), the drawing parts' (120), the protein parts' (66), the contract test and the relay's (1,940 checks).",
+    "Before the review fixes, 14 smoke blocks passed on r128: engine, airports, tutorial, LBI, bodies, uploads, sharp text, occlusion, spaceship, takes, free head, stated, switch while loading and talk. The same blocks passed on r187 except LBI, which fails on its known shader errors. The multiplayer test's hands, names, talk and preview rounds passed on both copies."
+  ],
+  "untested": [
+    "r187 with this change on a real headset. The two test headsets look at it right after this release.",
+    "On r187 in a headset: the tutorial's guide (it draws here but was missing on the headset at v364) and the dive story's slightly slower frames.",
+    "Name signs and people's bodies in a shared room on r187."
+  ]
+}

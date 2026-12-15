@@ -15,14 +15,15 @@ line says where.
 ## What stands
 
 Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev`; the `dev` line and the three.js
-line brought up to date at about 06:56 UTC on 15 December (release v364). Before it: the end of
+line brought up to date at about 14:45 UTC on 15 December (release v365). Before it: the end of
 `docs/handover-2026-12-08-late.md`, whose last entry, 22:50 by its clock, is 19:25 UTC.
 
-- **`dev`** is **networks-v364** (shell 364, `FORMAT` `networks-78`, unchanged) since about 06:56 UTC on 15 December:
-  three.js stage 1's steps 1 and 2 (plan row TJ): a second copy, `three-r187.min.js`, beside r128, `three-compat.js`, the
-  three.js tools and the per-device switch in developer mode; every device without the switch keeps r128 exactly as
-  before (the identity proofs: 0 differences beyond the tools' own noise). Before it, v363 (presenter mode and stories
-  switched off at the circles, plan rows PR and AC, 12 December), then packages, tools and docs only.
+- **`dev`** is **networks-v365** (shell 365, `FORMAT` `networks-78`, unchanged) since about 14:45 UTC on 15 December:
+  three.js stage 1's step 3 (plan row TJ), the shell and the shared engine on r187's own calls. Before it, v364 (06:56
+  UTC, steps 1 and 2): a second copy, `three-r187.min.js`, beside r128, `three-compat.js`, the three.js tools and the
+  per-device switch in developer mode. Every device without the switch keeps r128 exactly as before (the identity proofs:
+  0 differences beyond the tools' own noise). Before them, v363 (presenter mode and stories switched off at the circles,
+  plan rows PR and AC, 12 December).
 - **`main`** is **networks-v362** since 11:47 UTC on 11 December (the owner: "i meant put the current dev on main"), the
   release the event ran on. It stays there until the owner says (14 December: "Leave main at v362 for now").
 - **The event** (14 December, the main site, room FJV) is over. Two of about 22 event headsets sent a run log (headset runs
@@ -45,9 +46,9 @@ line brought up to date at about 06:56 UTC on 15 December (release v364). Before
 
 **In flight**
 
-- three.js stage 1 (plan row TJ): steps 1 and 2 are released as v364 (reviewed and fixed; `wf_1530fb9c-4a7`, 1.07M).
-  Next: the first r187 look on q3x and q3u (step 2's measurement, the owner's one r187 depth probe on q3x), and step 3
-  (the shell and engine on r187's names, release v365) built alongside in the worktree `three` (`docs/plan.md`, TJ,
+- three.js stage 1 (plan row TJ): steps 1 to 3 are released (v364, v365). Next: step 3's headset look on q3x and q3u
+  (`r128` unchanged against v364, GL errors 0 on r187, crowds' balls and the tutorial's guide), then steps 4 (the
+  stories' own code, package only) and 5 (the studio on both copies, v366) in two worktrees (`docs/plan.md`, TJ,
   "Stage 1, step by step").
 - The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
   runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
@@ -77,6 +78,15 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-15 14:45 UTC** Release **v365** on `dev`: three.js stage 1, step 3 (plan row TJ; `wf_890b01ad-e80`, 0.97M:
+  an Opus builder, two Sonnet reviews with nothing high, an Opus fix of every finding and of the first look's findings, a
+  Sonnet check). The shell and the shared engine use r187's calls (update ranges, `DataArrayTexture`, `colorspace_fragment`,
+  `copyTextureToTexture` in r187's order, the pixel store through the renderer); compat's repairs for them are gone (5 left,
+  steps 4 and 5). On r187: lit sets at r128's brightness, GL errors 0 in every story headless, crowds' balls drawn again
+  (compat's empty draw range now binds the buffers), LABELD's far pages fixed, update ranges folded past 16. r128
+  unchanged (`same.mjs --fixed`, `xrsame --exact`, `panelsame`). Open: the tutorial's guide on a headset (drawn
+  headless), Dive's +0.7 ms (r187 draws each eye's list in turn: about twice the program changes). Smoke ran before the
+  review fixes only. Next: the headset look (`bench-3.md`).
 - **2026-12-15 07:40 UTC** First r187 look on q3x and q3u, written up as headset runs part 78 (plan row TJ, stage 1, step 2, v364; logbook post `2026-12-15-three-first-look` sent). Frame times match r128 in every story except Dive (+0.7 ms, 22 -> 54 missed on q3x, both headsets); Protein crowds draws no balls on r187 (GL error 1282, not expected) and the tutorial guide is missing (known). r187's own depth did not switch on mid session, and Sharp text is not answered (no devshot during a job); step 3 takes crowds, Dive, the shot and probe methods from it.
 - **2026-12-15 06:56 UTC** Release **v364** on `dev`: three.js stage 1, steps 1 and 2 (plan row TJ; `wf_1530fb9c-4a7`,
   1.07M: two Opus builders, two Sonnet reviews with nothing high, an Opus fix of every finding, a Sonnet check). r187 sits
