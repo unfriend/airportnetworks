@@ -204,6 +204,17 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   THREE, no DOM. `tools/studio/build.mjs` pastes it into `stories/studio.js` (the studio's puppet, a Mixamo character worn
   with trackers: "The solver (ik.js)" in `tools/trackers/SPEC.md`) and `shared.js` loads it for `bodies.js` (people's
   bodies pose by its `'head'` setup); `tools/studio/test-ik.mjs` checks it in Node.
+- `three-r187.min.js` (three.js r187, the second copy, v364, plan row TJ stage 1; `tools/three/vendor.mjs` checks its
+  sha256) - loaded instead of `three.min.js` only on a developer-mode device that chose it (`docs/agents/shell.md`, "Two
+  copies of three.js"). In the relay's `APP_FILES`, not in `sw.js` `SHELL` on purpose. `three-compat.js` - runs after
+  either copy: r128 learns r187's names, r187 keeps r128's look (in `SHELL` and `APP_FILES`).
+- `tools/lib/three.mjs` - which copy a tool loads (`THREE_REV`, `--three`, `loadThree`, `routeThree`, `threeArg`).
+  `tools/three/` - `vendor.mjs` (checks the copy), `README.md` (compat's full list, the repairs left for later steps),
+  `test-compat.mjs` (its test), `count.mjs` (draws, programs and GL errors per story), `pick.js` (a harness page's
+  `?three=` chooser).
+- The bench's three step (v364, SPEC 44): `tools/bench/cmd/three.mjs` (`three`, `three-ab`), `bench/plans/three-look.json`
+  and `three-look-ar.json` (a look on each copy, on a page and in AR), `bench/plans/three-gate.json` (the gate's run),
+  `bench/probes/home.js` (the Stories screen's probe).
 - `peerjs.min.js` (PeerJS 1.5.5, MIT, licence in `PEERJS-LICENSE.txt`) - the
   links of a peer-to-peer room, loaded by `shared.js` only then. `p2p/` - a test
   page (not part of the app) for checking a network before an event: do two
@@ -314,7 +325,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   contract test: the names the stories, tools and shell modules rely on, checked on the page; `--three <file>`, `--write`),
   `scan.mjs` (its parsing, pure functions), `host.json` and `page.json` (the names it pins, written by `--write`),
   `test-contract.mjs` (its own test, in `tools/test-own.mjs`); `docs/spec/README.md` (the four parts and when each runs),
-  `keep.md` (44 behaviours learned the hard way, each with its file and line, its test or none, and whether a headset
+  `keep.md` (45 behaviours learned the hard way, each with its file and line, its test or none, and whether a headset
   first showed it) and `worn.md` (ten steps on a worn Quest at each gate of the move). `docs/agents/testing.md`, "The
   contract test".
 - The running pages in `docs/` (since 14 December 2026, plan row RP; each rewritten in place, never a new dated page):

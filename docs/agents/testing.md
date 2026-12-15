@@ -1,22 +1,23 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 27: When the suites run (1.7 KB)
-- 44: Which suite after which change (22.1 KB)
-- 111: The contract test (three.js stage 1) (1.8 KB)
-- 130: Listing the tests and the docs' tools (4.9 KB)
-- 184: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 230: The smoke test (`tools/smoke.mjs`) (79.2 KB)
-  - 277: Smoke blocks (45.2 KB)
-  - 359: `--only <words>` and `--block <id>` (2.0 KB)
-  - 381: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 391: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 635: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 732: Other tools (53.1 KB)
-- 804: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 816: Known red results on this machine (30.4 KB)
-- 878: Traps for a test writer (12.1 KB)
-- 991: Useful URL hashes and the console (4.8 KB)
+- 28: When the suites run (1.7 KB)
+- 45: Which suite after which change (22.1 KB)
+- 112: The contract test (three.js stage 1) (1.8 KB)
+- 131: The two copies of three.js (TJ stage 1, v364) (3.0 KB)
+- 161: Listing the tests and the docs' tools (4.9 KB)
+- 215: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 261: The smoke test (`tools/smoke.mjs`) (79.2 KB)
+  - 308: Smoke blocks (45.2 KB)
+  - 390: `--only <words>` and `--block <id>` (2.0 KB)
+  - 412: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 422: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 666: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 763: Other tools (53.1 KB)
+- 835: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 847: Known red results on this machine (30.4 KB)
+- 909: Traps for a test writer (12.1 KB)
+- 1022: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -123,9 +124,39 @@ drawing. It runs before each three.js step and each shell release on `dev`. `--t
 and two page errors in hello. A deliberate change is `--write` plus a commit of the two files. Its own test is
 `tools/spec/test-contract.mjs` (55 checks), which `tools/test-own.mjs` runs. Six peek roots are read but declared nowhere
 (`applyUniforms`, `lang`, `pfman`, `pfsave`, `xrPlaceGlobe`, `xrPrep`; read behind guards) and `HOST.globe` is read but
-never set: named in its result line, not pinned. The keep list (`docs/spec/keep.md`: 44 behaviours learned the hard way,
-30 pinned by a test, 7 partly, 7 by hand) and the worn list (`docs/spec/worn.md`: ten steps on a worn Quest, W1 to W10, at
+never set: named in its result line, not pinned. The keep list (`docs/spec/keep.md`: 45 behaviours learned the hard way,
+30 pinned by a test, 7 partly, 8 by hand) and the worn list (`docs/spec/worn.md`: ten steps on a worn Quest, W1 to W10, at
 each gate of the move) go with it.
+
+## The two copies of three.js (TJ stage 1, v364)
+
+- **`THREE_REV`** (`tools/lib/three.mjs`): `128` (the default) or `187`, read by every Node test that loads three.js
+  (`tools/engine/test-*.mjs`, `tools/collab.mjs`, `tools/lowpoly/minis.mjs`, `tools/studio/convert.mjs`). Run
+  `THREE_REV=187 node tools/test-own.mjs` for the whole own suite on r187. The loader is `loadThree(ctx, rev)`.
+- **`--three 187`** on `tools/smoke.mjs` (and `smoke-all.mjs`), `tools/collab.mjs`, `tools/engine/same.mjs`,
+  `xrsame.mjs`, `panelsame.mjs`, `shot.mjs`, `tools/spec/contract.mjs` (`--three <file>`) and `tools/bench/test.mjs`: each
+  page's `/three.min.js` is answered with r187 and `three-compat.js`; `--three 128` routes nothing. `same.mjs` fails a key
+  whose page ran another revision than the one asked. The studio's drive in `xrsame` and `panelsame` takes no `--three` yet.
+- **`node tools/three/test-compat.mjs`** (87 checks, browser and Node; runs in `test-own.mjs`): compat on both copies,
+  its labs (opaque order, lights, depth, layer) and probes of r187 alone. `--repairs` lists the temporary repairs left
+  on r187 (8), `--final` fails while any is left.
+- **`node tools/three/count.mjs [--three 187]`**: draws, triangles, programs and GL errors per story at load, mid and
+  explore, as JSON lines. Draws are equal on both copies; r187 makes more programs (it keys one by see-through); the
+  known 1281s are drawlab's load and starter-net's explore; lbi's four vColor shader errors on r187 are step 3's.
+- **`node tools/bench/test.mjs --only three`** (20 checks, a loopback relay): the bench's three step, `three-ab`, the
+  records (`glErr`, `glBefore`). The state file is named after the page's id.
+- **The `xrSettled` checks:** smoke `headset` and `eye lock` assert that `HOST.xrSettled` is 0 after a story's frames; `eye
+  lock`'s last step mends one frame and counts it once, and on r187 that a mended frame leaves the XR target alone.
+- **`same.mjs --fixed`:** a paused Playwright clock stepped by `runFor(50)`, the pages lined up on one `performance.now`,
+  `Math.random` seeded again at every moment, CSS animations off. Use it for explore views. The noise that remains, each
+  also seen when a tree is compared with itself: the top bar's *Shared* label drawn 1 px over (0.02 to 0.07 % of one page);
+  title-card fades on phone airports, lbi and micro, gone at `--wait 6000`; starter-protein's real-clock motion (desk t50 up
+  to 13 %); live simulations (pass, flock, robots) and label text (topo, cdk5 explore under 0.8 %).
+- **`xrsame --exact`:** starter-protein's 87 values (`.a.pts.1`, sixth decimal) differ before against before too (its
+  real-time motion). **`panelsame`:** drawlab's one moment is its panel's "read in N ms".
+- **smoke `perf run` is flaky in headless Chromium:** it stops firing `requestAnimationFrame` for more than a second, so
+  the cards step fails (*no length from perfrun.js on the card*) or a page times out after 60 s. It failed 5 in 6 on the
+  changed tree and 1 in 3 on a byte-identical copy of the old one: the machine's, not a regression; run it again.
 
 ## Listing the tests and the docs' tools
 

@@ -33,6 +33,23 @@ day): *pass* or *fail*, the time it started, the run log's id and any note's id.
 | W9 | **Comfort.** Play one long story whole (the exposome or the dive), standing, then sitting; use the sticks to move and turn. | No judder or dropped frames that the eye notices at chapter changes, no step down of quality during an ordinary chapter (no `quality` event in the run log, the Debug tab's quality level stays), no sickness from the sticks' moves; sound plays and the narration follows the subtitles. Frame time: the run log's `avg`, `p95` and `over` chapter by chapter no worse than the release before on the same story. | 10, 11, 38 | |
 | W10 | **A note without voice.** In the headset's settings for the browser (or when the Quest asks), refuse the microphone to the site; send a developer note from the headset menu; then allow the microphone again. | The note is sent and its notice says *Note sent without voice* and *No voice: ...* with the reason (the microphone refused or not answering), not a silent note. | 41 | |
 
+## Stage 1's additions (v364, on r187)
+
+About 15 minutes, after W1 to W10, on a release with r187 chosen (the Debug tab's *three* row, then *Reload now*). Same
+rules as above; write each in the gate's notes.
+
+- **S1. Additive glows over passthrough** look as before (the blend wrap).
+- **S2. Name signs in a shared room** are drawn and readable.
+- **S3. The studio with the owner's own scenes:** GLB and KTX2 load, the arrows (TransformControls) work, *Convert on a
+  laptop* gives a GLB of about the size r128's gave.
+- **S4. Lit stories:** lbi and anything Lambert-shaded (r187 shades Lambert per pixel, which compat cannot hold).
+- **S5. See-through objects near the eye** (lbi, ppicell): the sort uses the left-eye camera.
+- **S6. A note's snapshot head:** about 3 to 4 cm off on r187 (recorded by revision, `docs/spec/keep.md` row 45; mended in
+  stage 2).
+- **S7. r187's own depth:** the probe pictures from step 2, looked at as a decision for stage 2.
+- **S8. The Quest Browser's version** on q3u is written down (the layer's hide was proven on Browser 157).
+- **S9. Anything steps 6 to 8 listed.**
+
 ## Rows a worn headset cannot show
 
 Some keep rows are faults of a headset nobody wears or of frame times no eye sees; they are held on the bench, not

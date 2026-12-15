@@ -1,59 +1,60 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 63: The font, the story list and the cards (7.7 KB)
-- 133: Starting a story: listeners and the renderer (5.9 KB)
-  - 153: The headset's eyes are the shell's (v228) (4.7 KB)
-- 199: The shell's modules on demand (`HOST.mods`, v226) (5.7 KB)
-- 255: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 270: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
-  - 420: What a story states and what it hears (v277) (20.5 KB)
-- 623: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 668: Loading, and taking over a headset session (3.1 KB)
-- 700: The start screen and the address (26.2 KB)
-- 931: Repeat and the slideshow (3.6 KB)
-- 969: Placement in the headset (8.1 KB)
-- 1044: Labels, cards, free moving and subtitles (3.9 KB)
-- 1081: The frame rate and the refresh rate (4.6 KB)
-- 1123: Automatic quality (10.9 KB)
-- 1224: Sharp text: the modes (4.0 KB)
-- 1264: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1323: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1349: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1404: Moving with the sticks (5.3 KB)
-- 1454: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1501: The sticks while carrying (v270) (6.7 KB)
-- 1563: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1650: Focus mode (3.4 KB)
-- 1682: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1741: Panels per story (1.4 KB)
-- 1762: Developer mode (`HOST.dev`) (9.3 KB)
-- 1846: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 1961: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 2006: The two sound switches and the narration switch (4.4 KB)
-- 2059: What plays when, and the background (2.3 KB)
-- 2092: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2125: Sounds inside the stories (phase 2) (4.5 KB)
-- 2167: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2226: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2289: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2323: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
-  - 2378: Run logs (*Record a run*) (15.8 KB)
-  - 2524: Reading notes in a headset (v148) (2.4 KB)
-- 2550: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2680: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
-  - 2967: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3042: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3086: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3151: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3195: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3282: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3348: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3463: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3508: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3518: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3626: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3719: From CLAUDE.md (6.1 KB)
+- 64: The font, the story list and the cards (7.7 KB)
+- 134: Starting a story: listeners and the renderer (5.9 KB)
+  - 154: The headset's eyes are the shell's (v228) (4.7 KB)
+- 200: The shell's modules on demand (`HOST.mods`, v226) (5.7 KB)
+- 256: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 271: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
+  - 421: What a story states and what it hears (v277) (20.5 KB)
+- 624: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 669: Loading, and taking over a headset session (3.1 KB)
+- 701: The start screen and the address (26.2 KB)
+- 932: Repeat and the slideshow (3.6 KB)
+- 970: Placement in the headset (8.1 KB)
+- 1045: Labels, cards, free moving and subtitles (3.9 KB)
+- 1082: The frame rate and the refresh rate (4.6 KB)
+- 1124: Automatic quality (10.9 KB)
+- 1225: Sharp text: the modes (4.0 KB)
+- 1265: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1324: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1350: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1405: Moving with the sticks (5.3 KB)
+- 1455: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1502: The sticks while carrying (v270) (6.7 KB)
+- 1564: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1651: Focus mode (3.4 KB)
+- 1683: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1742: Panels per story (1.4 KB)
+- 1763: Developer mode (`HOST.dev`) (9.3 KB)
+- 1847: Two copies of three.js (TJ stage 1) (3.5 KB)
+- 1883: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 1998: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 2043: The two sound switches and the narration switch (4.4 KB)
+- 2096: What plays when, and the background (2.3 KB)
+- 2129: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2162: Sounds inside the stories (phase 2) (4.5 KB)
+- 2204: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2263: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2326: Real-world occlusion: bias, what it hides, tests (3.5 KB)
+- 2360: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
+  - 2415: Run logs (*Record a run*) (15.8 KB)
+  - 2561: Reading notes in a headset (v148) (2.4 KB)
+- 2587: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
+- 2717: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 3004: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3079: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3123: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3188: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3232: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3319: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3385: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3500: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3545: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3555: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3663: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3756: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1842,6 +1843,42 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
     not the start page. Nothing in a room's keys or `collab.state()` (no `FORMAT` change), no new file for `SHELL`. The smoke block
     `developer mode` checks it (hidden off, shown on at the foot and in More, the address, a new tab by a click and by a
     middle click, held on the bench for a click, a middle click and Ctrl or Cmd, the page answering 200).
+
+## Two copies of three.js (TJ stage 1)
+
+v364, plan row TJ steps 1 and 2. The app carries r128 (`three.min.js`, what everyone runs) and r187 (`three-r187.min.js`, a
+developer's choice per device). Stage 2 and later move the stories; this stage only makes the second copy loadable, measurable
+and switchable. Full list of what compat does: `tools/three/README.md`; the records: `tools/bench/SPEC.md` 44.
+
+- **The chooser** (`index.html`, before the three.js tag): `self.THREE_ASKED` is `'187'` only when developer mode is on,
+  `localStorage` `threeRev` is `'187'` (or `'128-fallback'`) and the host is not `stories.lbi-netmed.com`; else `'128'`.
+- The `three.min.js` tag stays a plain tag, so the preload scanner fetches it early. For r187 the chooser `document.write`s
+  `three-r187.min.js` and the start of a comment, which hides that plain tag (the tag's own comment ends it).
+- **Fallback:** r187 asked for and not had (file missing, offline, did not run) writes r128 instead (`THREE_FELL`). One miss
+  stores `threeRev` `128-fallback` and r187 is tried again at the next load; a second stores `128-failed`, r128 until r187 is
+  chosen again. A later success puts `threeRev` back to `187`. A compat file that did not run counts as a miss too (r128 and
+  the compat file are written again).
+- **`three-compat.js`** runs after either copy (`THREE.COMPAT`: `rev`, `repairs`, `projectionLayer`, `LIGHT`). On r128 it only
+  teaches r187's names (colour spaces, `DataArrayTexture`, `updateRanges` and so on) as subclasses and accessors. On r187 it
+  keeps today's look: colour management off, linear output, additive blending as r128 blends it, r128's opaque draw order
+  and light falloff, the depth stub (r187's own depth sensing off), the projection layer taken away (the classic
+  `XRWebGLLayer` is compat's choice, `COMPAT.projectionLayer` gives it back, no switch yet), nothing drawn for an object with a
+  zero count, and `InstancedMesh.frustumCulled = false`. `tools/three/test-compat.mjs` pins it; `--repairs` lists what is left.
+- **`three-r187.min.js` is not in `sw.js` `SHELL`** on purpose (750 KB, not for every device); it is in the relay's
+  `APP_FILES`. Offline, a device falls back to r128.
+- **The switch** (this device's own, never a room's): `HOST.dev.three()` (`running`, `chosen`, `next`, `fell`, `pending`,
+  `armed`, `repairs`), `set3('128'|'187')`, `reload3()` (a second press within 3 s calls `HOST.live.reload('asked')`) and
+  `words3()`. The page's line in developer mode is `#devThree` and `#devThreeGo`; the headset menu's Debug tab has the rows
+  `three` and `threego`. A switch takes effect at the next page load.
+- **The renderer's put-back:** `settle()` (`makeRenderer`) counts `HOST.xrSettled` and accepts an `isXRRenderTarget` as the
+  headset, since r187 draws a session into a target of its own. It calls `setRenderTarget(null)` only on r128.
+- **Occlusion's `rawEnd`** binds the headset's framebuffer again with `state.bindXRFramebuffer` on r128 and with
+  `setRenderTarget(was)` on r187.
+- **The records** (SPEC 44.1, 44.2): every job's report, a note's and a run log's context and the performance run's `info()`
+  say which three.js ran; every measured stretch adds the GL errors (`getError` read only as it starts and ends, never
+  between), programs, `xrSettled`, layer kind, depth sensing, foveation and `h25` (frames over 25 ms). The bench's `three`
+  step switches a headset's copy and `three-ab` alternates them (SPEC 44; `docs/agents/bench.md`).
+- **Not changed:** the stories, `FORMAT`, `sw.js` `SHELL`. Everything about r187 on a headset is untested until measured on q3x.
 
 ## Sound belongs to the shell (`HOST.audio`)
 
