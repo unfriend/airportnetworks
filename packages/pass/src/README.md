@@ -45,3 +45,10 @@ Sources: the airports story's data (OpenFlights.org routes, 2014 snapshot, Open 
 coastlines) and the cell map story's lists (Human Protein Atlas and UniProt places; ideas from Thul et al. 2017, Go et al.
 2021, Cho et al. 2022, Qin et al. 2021, Lundberg & Borner 2019), as those stories credit them; the fish are after the
 flock (Ballerini et al. 2008 for starlings) and studies of schooling fish (Rosenthal et al. 2015, Handegard et al. 2012).
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The fish and their links each names its stretch with `clearUpdateRanges()` and `addUpdateRange()` (r187's names for
+r128's `updateRange`); the story's own `src/engine/e2_scene.js` lights times `THREE.COMPAT.LIGHT`, as the shared
+engine's; the globe takes airports' change to `sets/model.js`. r128 keeps today's behaviour through `three-compat.js`,
+which teaches it these names; `story.json`'s `needs` is 365.

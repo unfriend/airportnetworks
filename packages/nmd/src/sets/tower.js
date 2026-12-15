@@ -213,6 +213,7 @@ SETS.tower = function (K) {
   const ltd = new Float32Array(LN * 4 * 4), ltn = new Float32Array(LN * 4 * 4);
   const LT = new THREE.DataTexture(ltd, LN, 4, THREE.RGBAFormat, THREE.FloatType);
   LT.magFilter = LT.minFilter = THREE.NearestFilter; LT.generateMipmaps = false;
+  LT.needsUpdate = true;   // (r128's DataTexture asked for its upload itself, r187's does not)
   const SC = [0, 0, 0], LIVECAT = {};   // scratch for update(): a layer's colour, the live layers per block
   const LYC = new Float32Array(LN), LCONT = new Float32Array(LN), LFr = new Float32Array(3 * LN);   // current y and content alpha (for the CPU side)
 
@@ -610,7 +611,7 @@ void main() {
     }
     for (const j of keep.values()) lnBuf[j + 3] += 4;
     nHi = o / 4 - nCtx;
-    lnAttr.updateRange.offset = 4 * nCtx; lnAttr.updateRange.count = Math.max(4, 4 * nHi); lnAttr.needsUpdate = true;
+    lnAttr.clearUpdateRanges(); lnAttr.addUpdateRange(4 * nCtx, Math.max(4, 4 * nHi)); lnAttr.needsUpdate = true;
     lnGeo.instanceCount = nCtx + nHi;
   }
 

@@ -40,3 +40,8 @@ read-outs have played, or anything per device.
 
 The poster (a draft, not in the repository) and its pictures are never shown: its figures are redrawn in 3D, its
 numbers kept in `sets/data.js`. The test is synthetic: no patient data.
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The pools' `upload` adds its stretch with `addUpdateRange()` (r187's name for r128's `updateRange`). r128 keeps today's
+behaviour through `three-compat.js`, which teaches it these names; `story.json`'s `needs` is 365.

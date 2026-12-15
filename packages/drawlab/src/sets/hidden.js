@@ -436,8 +436,8 @@ SETS.hidden = function (K) {
       P.cur = 1 - P.cur; P.idx.array = P.ix[P.cur]; P.idx.needsUpdate = true; P.nT = R.nT[p]; P.nM = R.m[p];
     }
     C.mcur = 1 - C.mcur; C.mN = R.taken;
-    C.mib.array = C.MB[C.mcur]; C.mib.updateRange.offset = 0; C.mib.updateRange.count = 4 * C.mN; C.mib.needsUpdate = true;
-    C.mac.array = C.MCc[C.mcur]; C.mac.updateRange.offset = 0; C.mac.updateRange.count = 4 * C.mN; C.mac.needsUpdate = true;
+    C.mib.array = C.MB[C.mcur]; C.mib.clearUpdateRanges(); C.mib.addUpdateRange(0, 4 * C.mN); C.mib.needsUpdate = true;
+    C.mac.array = C.MCc[C.mcur]; C.mac.clearUpdateRanges(); C.mac.addUpdateRange(0, 4 * C.mN); C.mac.needsUpdate = true;
     C.or.kOrd.set(R.ord); C.or.kTru.set(R.tru); C.or.first = false;
     C.rb = null;
     return true;
@@ -466,6 +466,7 @@ SETS.hidden = function (K) {
       IDC = ex(new THREE.Mesh(TRI, clr([0, 0, 0, 0], 0.99999))); IDC.renderOrder = 0;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Uint8Array(H.ID * H.ID), 1));
+      g.boundingSphere = new THREE.Sphere();   // (r187 reads a sphere for its sort, which a one-number position makes NaN; never culled)
       SCO = ex(new THREE.Points(g, MSC)); SCO.renderOrder = 2;
       TS.add(IDC, SCO);
     }
@@ -662,7 +663,7 @@ SETS.hidden = function (K) {
       if (CNT.sync) gl.deleteSync(CNT.sync);
       CNT.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
       CNT.syncKey = CNT.chgN; CNT.syncMN = ST.shown === 3 ? CR[ST.key].mN : 0;
-    } catch (e) { CNT.sync = null; ST.err = 'count: ' + ((e && e.message) || e); }
+    } catch (e) { CNT.sync = null; ST.err = 'count: ' + ((e && e.message) || e); console.error('drawlab: ' + ST.err, e); }
   }
   function countPoll() {
     if (!CNT.sync) return;
@@ -873,11 +874,11 @@ SETS.hidden = function (K) {
       if (C.rb && ms >= 0) { const t1 = performance.now(); rebuildStep(C, Math.max(1, BUD() - (t1 - now))); }
       if (C.st === 'order' && !C.or.first) C.st = 'send';
       if (C.st === 'send') {
-        if (C.pq.length) { try { prime(C.pq.shift()); } catch (e) { C.pq.length = 0; ST.err = 'sending: ' + ((e && e.message) || e); } }
+        if (C.pq.length) { try { prime(C.pq.shift()); } catch (e) { C.pq.length = 0; ST.err = 'sending: ' + ((e && e.message) || e); console.error('drawlab: ' + ST.err, e); } }
         if (!C.pq.length) { C.st = 'ready'; FS.skip = 3; }
       }
       if (C.st === 'ready') {
-        if (!C.trained && !C.rb) { try { trainStep(C); } catch (e) { C.trained = true; ST.err = 'outside set: ' + ((e && e.message) || e); } FS.skip = 1; }
+        if (!C.trained && !C.rb) { try { trainStep(C); } catch (e) { C.trained = true; ST.err = 'outside set: ' + ((e && e.message) || e); console.error('drawlab: ' + ST.err, e); } FS.skip = 1; }
         show(C);
         countWatch(now);
         if (CNT.due) FS.skip = Math.max(FS.skip, 2);

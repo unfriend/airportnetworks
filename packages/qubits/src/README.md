@@ -26,3 +26,8 @@ node packages/qubits/src/build.mjs --check  # exits 1 if out of date
 
 The inputs (Joel Hancock's brief, figures and notes) are not in the repository; only the numbers in `sets/data.js` are
 kept. No STRING data, no gene names, no patient data, and no data term D (out of scope, as Joel asked).
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The pools' `upload` adds its stretch with `addUpdateRange()` (r187's name for r128's `updateRange`). r128 keeps today's
+behaviour through `three-compat.js`, which teaches it these names; `story.json`'s `needs` is 365.

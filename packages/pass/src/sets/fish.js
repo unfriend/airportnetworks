@@ -763,9 +763,9 @@ void main() {
   const lg = K.linesGeo(MAXN * KMAX), lm = K.lines(set, { additive: true }), net = new THREE.LineSegments(lg, lm);
   net.frustumCulled = false; net.renderOrder = 3; set.group.add(net);
 
-  // send only the fish in use (r128 keeps an updateRange until it is changed), not all 600 slots
+  // send only the fish in use, not all 600 slots (the ranges cleared first: a range not sent yet is replaced, not joined)
   function fishSend() {
-    for (const a of [aP, aV, aB]) { a.updateRange.offset = 0; a.updateRange.count = N * 3; a.needsUpdate = true; }
+    for (const a of [aP, aV, aB]) { a.clearUpdateRanges(); a.addUpdateRange(0, N * 3); a.needsUpdate = true; }
   }
   function draw(S) {
     for (let i = 0; i < N; i++) { FL_I[i * 3] = BK[i]; FL_I[i * 3 + 1] = Math.max(FL[i], AL[i] * 0.18); FL_I[i * 3 + 2] = PH[i]; }
@@ -789,7 +789,7 @@ void main() {
       }
       lg.setDrawRange(0, n * 2);
       const at = lg.attributes;   // only the segments in use go to the GPU, and a colour or alpha only when it changed
-      at.position.updateRange.offset = 0; at.position.updateRange.count = n * 6; at.position.needsUpdate = true;
+      at.position.clearUpdateRanges(); at.position.addUpdateRange(0, n * 6); at.position.needsUpdate = true;
       K.upload(at.aCol, n * 2); K.upload(at.aA, n * 2);
     }
   }

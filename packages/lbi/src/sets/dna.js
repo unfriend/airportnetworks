@@ -112,7 +112,8 @@ SETS.dna = function (K) {
 
   // A lit material whose vertices move in GLSL (onBeforeCompile on MeshStandardMaterial, so the scene's lights apply).
   // o: uniforms, head (vertex declarations), normal (replaces beginnormal: declare objectNormal and set dnaP),
-  // fhead, fmain (start of the fragment main), emis (added emissive)
+  // fhead, fmain (start of the fragment main), emis (added emissive). vColor is a vec3 on r128 and a vec4 on r187: a hack
+  // reads and writes its .rgb
   function litMat(name, params, o) {
     const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.5, metalness: 0 }, params));
     m.onBeforeCompile = sh => {
@@ -715,7 +716,7 @@ SETS.dna = function (K) {
   vec3 dnaP = mix(aG + aP0 * gr, aCtr + dnaRot(position, aSpin.xyz, ang), fk) + vec3(0.0, 0.0, 0.3) * sin(3.14159 * fk);
   vec3 objectNormal = normalize(mix(aN0, dnaRot(normal, aSpin.xyz, ang), fk));
   #ifdef USE_COLOR
-  vColor = mix(vec3(0.85, 0.9, 1.0), mix(vColor, dnaRb(aU), uRb), smoothstep(0.35, 0.9, fk));
+  vColor.rgb = mix(vec3(0.85, 0.9, 1.0), mix(vColor.rgb, dnaRb(aU), uRb), smoothstep(0.35, 0.9, fk));
   #endif`,
     fhead: 'uniform float uFld;',
     emis: 'totalEmissiveRadiance += diffuseColor.rgb * (0.22 + 0.5 * uFld);',
@@ -765,7 +766,7 @@ SETS.dna = function (K) {
   vec3 dnaP = aCtr + dnaRot(position, aSpin.xyz, ang) * gv;
   vec3 objectNormal = dnaRot(normal, aSpin.xyz, ang);
   #ifdef USE_COLOR
-  vColor = mix(vColor, dnaRb(aU), uRb);
+  vColor.rgb = mix(vColor.rgb, dnaRb(aU), uRb);
   #endif`,
     emis: 'totalEmissiveRadiance += diffuseColor.rgb * 0.22;',
   });

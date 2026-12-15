@@ -58,3 +58,10 @@ Explore links: `#cdk5&t=100` (a story time), `#cdk5&explore&scene=disease` (`bio
 `sema`, `npas4`, `calpain`, `alzheimer`, `disease`, or 0 to 8), `&links=off`, `&shell=faint`, `&cousins=on`, `&near=on`, `&view=<a net view>`,
 `&tab=scenes|proteins|diseases|about`, `&q=CDK5R1` (a protein by its symbol), `&term=lissencephaly` (a term by name or
 id), `&path=ntrk2|alzheimer|sema|npas4`, `&inside` (Stand inside: the map of processes only), `&now=1` (no glide).
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The links' and the partners' buffers each names its stretch with `clearUpdateRanges()` and `addUpdateRange()` (r187's
+names for r128's `updateRange`). The `upload` the story takes from topo (`sets/look.js`) now adds its stretch with
+`addUpdateRange()`. r128 keeps today's behaviour through `three-compat.js`, which teaches it these names; `story.json`'s
+`needs` is 365.

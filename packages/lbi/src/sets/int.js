@@ -1266,6 +1266,8 @@ void main() {
   const mkPin = col => {
     const m = K.fade(set, new THREE.MeshStandardMaterial({ color: col, vertexColors: true, roughness: 0.3, metalness: 0.1, emissive: col, emissiveIntensity: 0.25 }), 1);
     m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor;'); };
+    // (r187's vColor is a vec4: its .rgb there, in a step after the hack, so r128's program and its key stay as they were)
+    if (THREE.COMPAT.rev !== 128) { const f = m.onBeforeCompile; m.onBeforeCompile = sh => { f(sh); sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance *= vColor;', 'totalEmissiveRadiance *= vColor.rgb;'); }; }
     const g = new THREE.Group();
     g.add(new THREE.Mesh(pinAll, m));
     g.visible = false; spin.add(g); return g;

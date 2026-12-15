@@ -14,6 +14,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "crowds.cube",
-  "needs": 321,
+  "needs": 365,
   "engine": 1
 }

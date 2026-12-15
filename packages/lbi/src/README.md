@@ -35,3 +35,11 @@ cd ../.. && node packages/lbi/src/build.mjs && node tools/smoke.mjs        # bui
 
 The Playwright scripts read `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` like `tools/smoke.mjs`. Screenshots go to
 `packages/lbi/src/shots/` (ignored by git). See "Working economically" in `AGENTS.md` before starting large reviews.
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The cables' `morphTargets` and `morphNormals` are given only on r128 (r187 reads morphs off the geometry and warns at
+the flags). r187's `vColor` is a vec4 where r128's is a vec3: the DNA set's hacks write and read its `.rgb`; the blocks'
+and the pins' emissive hacks (`sets/clinic.js`, `sets/int.js`) keep their text, so r128's programs and their keys stay
+the same, and on r187 a step after them reads `vColor.rgb` (lbi compiled four shaders with errors on r187 before).
+`story.json`'s `needs` is 365 (the story reads `THREE.COMPAT`).

@@ -11,8 +11,9 @@ function buildScene(canvas) {
   GL.rig = new THREE.Group(); GL.world = new THREE.Group();
   scene.add(GL.rig); GL.rig.add(GL.world);
   // the guide's plates are lit by one sky light and a light from over your shoulder
-  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
-  GL.sun = new THREE.DirectionalLight(0xffffff, 0.85);
+  const LIT = THREE.COMPAT ? THREE.COMPAT.LIGHT : 1;   // (pi on r187, whose lights are physical; three-compat.js)
+  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85 * LIT));
+  GL.sun = new THREE.DirectionalLight(0xffffff, 0.85 * LIT);
   scene.add(GL.sun); scene.add(GL.sun.target);
   // stars: only in VR, faint (xrStars)
   const sr = K.rng(9), sp = new Float32Array(1800 * 3), sc = new Float32Array(1800 * 3);

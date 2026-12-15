@@ -331,3 +331,9 @@ and `collabState()` in 19 steps against `10bd0015`: none differ. `collab.state()
 `audio/narration-de.mp3`, timed to the English chapters. The studio's Voice lane reads a line's words from `main.js`
 and finds none of airports' spoken lines until the studio reads `T('<key>')` (`tools/engine/SPEC.md`, "Translations
 as data (T1)", the proof).
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The explore closures' stretch of route flags is sent with `addUpdateRange()` (r187's name for r128's `updateRange`); a
+stretch not sent yet is kept beside it (r128 joins the two, as before). The pass story pastes `sets/model.js`. r128
+keeps today's behaviour through `three-compat.js`, which teaches it these names; `story.json`'s `needs` is 365.

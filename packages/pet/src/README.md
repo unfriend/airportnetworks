@@ -35,3 +35,9 @@ redrawn from scratch.
 The poster's one-scan network (its index, survival and the immunotherapy test) was in the story until October 2026, as
 the set `people` and explore's One scan and People tabs. It was taken out because it did not match the poster; git
 history has it.
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The web's lines name their stretch with `clearUpdateRanges()` and `addUpdateRange()` (r187's names for r128's
+`updateRange`): no range, all of them. r128 keeps today's behaviour through `three-compat.js`, which teaches it these
+names; `story.json`'s `needs` is 365.
