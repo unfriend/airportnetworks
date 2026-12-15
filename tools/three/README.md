@@ -62,10 +62,12 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
 
 Step 3 put the shell, its modules and the shared engine on r187's names: three of compat's repairs went
 (`DataTexture2DArray`, `encodings_fragment`, `floatVertexTextures`), five are left for the stories (step 4) and the
-studio (step 5). GL errors are 0 in every story on r187 (`count.mjs`, starter-net and drawlab included: LABELD's pages
-and NETD's atlas are made with no data sent, `source.dataReady` false), and `test-draw.mjs` passes on r187 too (a
-LABELD page is made with its levels before its first copy: r187's storage, made once, held one level when the copy made
-it). What is left:
+studio (step 5). Steps 4 and 5 ended them (the stories and the studio in r187's names; step 5 took out the last two,
+updateRange and `copyTextureToTexture`'s r128 order, once both steps were merged): `COMPAT.repairs` is empty and
+`test-compat.mjs --final` passes. GL errors are 0 in every story on r187 (`count.mjs`, starter-net and drawlab included:
+LABELD's pages and NETD's atlas are made with no data sent, `source.dataReady` false), and `test-draw.mjs` passes on
+r187 too (a LABELD page is made with its levels before its first copy: r187's storage, made once, held one level when
+the copy made it). What is left:
 
 - lbi: four shader errors (its own sets' `MeshStandardMaterial` hacks, where `vColor` is a vec4 in r187's colour
   chunks: `dna.js` 718 and 768, `clinic.js` 429, `int.js` 1268); smoke `lbi --three 187` fails on them. Step 4.

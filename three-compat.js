@@ -122,22 +122,11 @@
       };
     }
 
-    // -- temporary repairs: r128 names our code still uses
-    // updateRange (gone r169) over updateRanges: an old range is folded into the list when three.js reads it, and both go
-    // when it clears them after the upload (r128's count back to -1)
-    for (const K of [T.BufferAttribute, T.InterleavedBuffer]) {
-      const P = K.prototype;
-      Object.defineProperty(P, 'updateRange', { configurable: true,
-        get() { return this._ur || (this._ur = { offset: 0, count: -1 }); }, set(v) { this._ur = v; } });
-      Object.defineProperty(P, 'updateRanges', { configurable: true,
-        get() { const L = this._urs || (this._urs = []), u = this._ur; if (u && u.count >= 0) { L.push({ start: u.offset, count: u.count }); u.count = -1; } return L; },
-        set(v) { this._urs = v; } });
-      P.clearUpdateRanges = function () { if (this._urs) this._urs.length = 0; if (this._ur) this._ur.count = -1; };
-    }
-    repair('BufferAttribute and InterleavedBuffer updateRange over updateRanges and clearUpdateRanges', 'step 4');
-    // (step 5 wrote the studio in r187's names: colour spaces for the encodings, the board's vMapUv for vUv and no
-    // mapTexelToLinear, r187's own add-ons for the r128 loaders that asked for LoaderUtils.decodeText; their repairs went then)
-    repair('copyTextureToTexture(position, src, dst, level), r128\'s order, as (src, dst, null, position, 0, level)', 'step 4');
+    // -- temporary repairs of r128 names our code still used: none left. Step 3 ended three (DataTexture2DArray,
+    // encodings_fragment, floatVertexTextures), step 4 put the stories in r187's names and step 5 the studio (colour spaces
+    // for the encodings, the board's vMapUv for vUv and no mapTexelToLinear, r187's own add-ons for the r128 loaders that
+    // asked for LoaderUtils.decodeText), so updateRange and copyTextureToTexture's r128 order went then too. A new one is
+    // listed with repair(name, step that ends it) (node tools/three/test-compat.mjs --repairs)
 
     // -- the renderer
     const R = T.WebGLRenderer;
@@ -231,11 +220,6 @@
             }
           }
           return direct.apply(this, arguments);
-        };
-        // repair: the old copy order
-        const copy = this.copyTextureToTexture;
-        this.copyTextureToTexture = function (a, b, c, d) {
-          return a && (a.isVector2 || a.isVector3) ? copy.call(this, b, c, null, a, 0, d || 0) : copy.apply(this, arguments);
         };
       }
     };
