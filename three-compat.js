@@ -97,6 +97,35 @@
     // studio's model loaders make one (a glTF's or an FBX's own lights); their intensity is times COMPAT.LIGHT as any light's
     T.ShaderChunk.lights_pars_begin = T.ShaderChunk.lights_pars_begin.replace(/float getDistanceAttenuation\(([^)]*)\) \{[\s\S]*?\n\}/,
       'float getDistanceAttenuation($1) {\n\tif ( cutoffDistance > 0.0 && decayExponent > 0.0 ) return pow( saturate( - lightDistance / cutoffDistance + 1.0 ), decayExponent );\n\treturn 1.0;\n}');
+    // the standard (and physical) material as bright as r128's: r187 takes the specular share off the diffuse light, the
+    // direct by (1 - F) of the half vector, the ambient and hemisphere light by the environment's single and multiple
+    // scattering (about 4 % darker for a dielectric, more at the rim and at low roughness), and lifts a rough metal's direct
+    // highlight by its multiple-scattering compensation (up to 12 % brighter); r128 did none of these. Its environment
+    // light as r128's too: one lobe for the blended specular colour, r128's Fresnel and analytic DFG, the diffuse by
+    // what that lobe leaves (PMREM's own maps still differ by revision). The roughness floor r128's 0.0525 (r187: 0.045)
+    // (each line once in r187's chunk: test-compat's probe says when three.js moved it)
+    const swap = (k, a, b) => { T.ShaderChunk[k] = T.ShaderChunk[k].replace(a, () => b); };
+    swap('lights_physical_pars_fragment', 'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', 'reflectedLight.directSpecular += irradiance * specularBRDF;');
+    swap('lights_physical_pars_fragment', 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', 'reflectedLight.directDiffuse += irradiance * diffuseBRDF;');
+    swap('lights_physical_pars_fragment', 'vec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - singleScattering - multiScattering );', 'vec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution );');
+    swap('lights_physical_pars_fragment', 'vec3 cosineWeightedIrradiance = irradiance * RECIPROCAL_PI;', [
+      '#if !defined( USE_IRIDESCENCE ) && !defined( USE_DIFFUSE_ROUGHNESS )',
+      '\t{ // (r128: BRDF_Specular_Multiscattering_Environment)',
+      '\t\tfloat dotNV = saturate( dot( geometryNormal, geometryViewDir ) ), rough = material.roughness;',
+      '\t\tvec3 F0 = material.specularColorBlended;',
+      '\t\tvec3 Fr = ( max( vec3( 1.0 - rough ), F0 ) - F0 ) * exp2( ( - 5.55473 * dotNV - 6.98316 ) * dotNV ) + F0;',
+      '\t\tvec4 r = rough * vec4( - 1, - 0.0275, - 0.572, 0.022 ) + vec4( 1, 0.0425, 1.04, - 0.04 );',
+      '\t\tvec2 brdf = vec2( - 1.04, 1.04 ) * ( min( r.x * r.x, exp2( - 9.28 * dotNV ) ) * r.x + r.y ) + r.zw;',
+      '\t\tvec3 FssEss = Fr * brdf.x + brdf.y;',
+      '\t\tfloat Ems = 1.0 - ( brdf.x + brdf.y );',
+      '\t\tvec3 Favg = F0 + ( 1.0 - F0 ) * 0.047619;',
+      '\t\tsingleScattering = FssEss;',
+      '\t\tmultiScattering = FssEss * Favg / ( 1.0 - Ems * Favg ) * Ems;',
+      '\t\tdiffuse = material.diffuseContribution * ( 1.0 - ( singleScattering + multiScattering ) );',
+      '\t}',
+      '#endif',
+      'vec3 cosineWeightedIrradiance = irradiance * RECIPROCAL_PI;'].join('\n\t'));
+    swap('lights_physical_fragment', 'material.roughness = max( roughnessFactor, 0.045 );', 'material.roughness = max( roughnessFactor, 0.0525 );');
     const PL = T.PointLight, SL = T.SpotLight;
     T.PointLight = class PointLight extends PL { constructor(c, i, d, decay) { super(c, i, d, decay === undefined ? 1 : decay); } };
     T.SpotLight = class SpotLight extends SL { constructor(c, i, d, a, p, decay) { super(c, i, d, a, p, decay === undefined ? 1 : decay); } };

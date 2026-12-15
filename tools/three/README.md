@@ -23,7 +23,13 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   `onAfterRender`, in one `WEBGL_multi_draw` call: without them bound it drew no balls on r187, and a headset raised
   1282), and an attribute's list of update ranges folded into one stretch past 16 (as few as r128's one range);
   `COMPAT.LIGHT`
-  (1 or pi) scales the lights a page sets itself.
+  (1 or pi) scales the lights a page sets itself. `MeshStandardMaterial` lit as r128 lit it (step 9's reserve): r187
+  takes the specular share off the direct diffuse (`* ( 1.0 - F )`, about 4 % darker for a plain surface) and the
+  scattered share off the hemisphere's and ambient light (2 to 8 %), and adds a rough metal's lost highlight back (up to
+  12 % brighter); compat puts back r128's lines in `lights_physical_pars_fragment` (r128's environment BRDF, its
+  `F_Schlick_RoughnessDependent` and analytic fit, for the diffuse's share) and r128's roughness floor, 0.0525, in
+  `lights_physical_fragment`; each replaced line must stand once in r187's text (`test-compat.mjs` says when three.js
+  moved it).
   Its temporary repairs of r128 names our code still uses are each listed in `COMPAT.repairs` with the step that ends
   them.
 - `tools/studio/vendor-r187/` (step 5): the studio's 14 add-ons, r187's own (`examples/jsm`), each bundled into the plain
@@ -95,6 +101,10 @@ the copy made it). What is left:
 - Not decidable by `count.mjs`: starter-protein's and starter-zoom's draws in explore vary on r128 alone (on the real
   clock). On one copy against itself `xrsame.mjs --exact` finds 87 values of starter-protein's aim (`.a.pts.1`) apart
   in the sixth place, and the studio's drive one field of its main panel's signature flipping in about a third of runs.
+- Light left apart (step 9's reserve, the one-sphere test; `MeshStandardMaterial` now within 1 level of r128 under
+  each light kind, roughness and metalness): `MeshLambertMaterial` is lit per vertex on r128 and per fragment on r187
+  (a sphere's mean 0.09 levels apart, up to 5 at its edge); a standard material with an environment map differs by
+  r187's PMREM (a mean of 2.3 levels, up to 24; 11.1 and 60 before the standard material's lines were put back).
 
 ## For later steps (the review of steps 1 and 2)
 

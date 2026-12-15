@@ -14,7 +14,8 @@
 //   InstancedMesh whose instances moved off its geometry, a stand-in XR session with depth sensing and camera access
 //   through one frame, the buffer uploads of K.upload (the card's copy read back), the programs and draws of a
 //   small scene with no GL error, no draw for an object with nothing to draw but its buffers bound for its onAfterRender
-//   (crowds' impostors), and the colour and alpha read back of an additive quad over a clear of alpha 0;
+//   (crowds' impostors), the colour and alpha read back of an additive quad over a clear of alpha 0, and a sphere of
+//   MeshStandardMaterial under each light kind (r128's light: no specular share taken off the diffuse);
 //   the engine's panelPatch (a band of a card sent by hand) after a resetState: the pixel store the card was sent with;
 // - r128 with compat gives what r128 alone gives (the identity: compat never changes r128's own pictures);
 // - the r128 names step 3 retired from the shell and the engine (DataTexture2DArray, encodings_fragment,
@@ -93,6 +94,11 @@ ok(RAW.ColorManagement.enabled === true && C187.ColorManagement.enabled === fals
 ok(/this\.info\.render\.frame\+\+/.test(T187) && /setTransparentSort=function\(\w+\)\{\w+=\w+\}/.test(T187) && /setOpaqueSort=function\(\w+\)\{\w+=\w+\}/.test(T187), 'r187 counts info.render.frame each render and takes setTransparentSort and setOpaqueSort');
 ok(/float getDistanceAttenuation\([^)]*\) \{[^}]*?1\.0 \/ max\( pow\( lightDistance, decayExponent \), 0\.01 \)[\s\S]*?\n\}/.test(RAW.ShaderChunk.lights_pars_begin) && new RAW.PointLight().decay === 2 && new RAW.SpotLight().decay === 2, 'r187\'s point and spot lights fall off by the inverse square (getDistanceAttenuation in lights_pars_begin), decay 2 when not given');
 ok(/resetState=function\(\)\{[^}]*=null/.test(T187), 'r187\'s resetState sets the current target to null');
+const STD = { // (r187's standard-material lines compat swaps for r128's: each once in r187 alone)
+  lights_physical_pars_fragment: ['reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
+    'vec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - singleScattering - multiScattering );', 'vec3 cosineWeightedIrradiance = irradiance * RECIPROCAL_PI;'],
+  lights_physical_fragment: ['material.roughness = max( roughnessFactor, 0.045 );'] };
+ok(Object.keys(STD).every(k => STD[k].every(l => RAW.ShaderChunk[k].split(l).length === 2)), 'r187\'s standard material takes the specular share off its diffuse light ((1 - F) direct, the scattering ambient), lifts a rough metal\'s highlight (multiScatteringCompensation) and floors roughness at 0.045: each line once in lights_physical_pars_fragment and lights_physical_fragment');
 {
   // Frustum.intersectsObject: r187 reads the object's own bounding sphere when it has one (an InstancedMesh's spans its instances)
   const probe = (T) => {
@@ -223,6 +229,12 @@ ok(most <= 17, `r187: K.upload's list never longer than 17 before a send over th
   ok(none(RAW) && none(C) && /vMapUv/.test(C.ShaderChunk.map_fragment), 'r187 with compat: no encodings, Texture.encoding, renderer.outputEncoding, mapTexelToLinear, vUv for a map or LoaderUtils.decodeText any more (their repairs went in step 5)');
   ok(C.DataTexture2DArray === undefined && C.ShaderChunk.encodings_fragment === undefined, 'r187 with compat: no DataTexture2DArray or encodings_fragment any more (their repairs went in step 3)');
   ok(/float getDistanceAttenuation\([^)]*\) \{\n\tif \( cutoffDistance > 0\.0 && decayExponent > 0\.0 \) return pow\( saturate\( - lightDistance \/ cutoffDistance \+ 1\.0 \), decayExponent \);\n\treturn 1\.0;\n\}/.test(C.ShaderChunk.lights_pars_begin) && !/1\.0 \/ max\( pow\( lightDistance/.test(C.ShaderChunk.lights_pars_begin) && new C.PointLight().decay === 1 && new C.SpotLight().decay === 1 && new C.PointLight(0, 1, 2, 2).decay === 2 && new C.PointLight().isPointLight, 'r187 with compat: r128\'s falloff for point and spot lights, decay 1 when not given');
+  {
+    const P = C.ShaderChunk.lights_physical_pars_fragment, F = C.ShaderChunk.lights_physical_fragment, L = STD.lights_physical_pars_fragment;
+    ok(L.slice(0, 3).every(l => !P.includes(l)) && P.split(L[3]).length === 2 && P.includes('reflectedLight.directDiffuse += irradiance * diffuseBRDF;') && P.includes('reflectedLight.directSpecular += irradiance * specularBRDF;') &&
+      P.includes('(r128: BRDF_Specular_Multiscattering_Environment)') && !F.includes(STD.lights_physical_fragment[0]) && F.includes('max( roughnessFactor, 0.0525 )'),
+      'r187 with compat: the standard material\'s light as r128\'s (no (1 - F) or scattering off the diffuse, no multiple-scattering lift, r128\'s environment lobe, roughness floor 0.0525)');
+  }
   ok(!/#ifdef OPAQUE/.test(C.ShaderChunk.opaque_fragment) && /gl_FragColor = vec4\( outgoingLight, diffuseColor\.a \)/.test(C.ShaderChunk.opaque_fragment), 'r187 with compat: opaque_fragment without the forced alpha, its colour line kept');
 }
 
@@ -442,6 +454,27 @@ function lab() {
     done(r);
     return out;
   };
+  // a sphere of MeshStandardMaterial under each light kind (times COMPAT.LIGHT), dielectric and half metal, rough and
+  // glossy, with and without a map: every pixel's RGB read back
+  L.standard = () => {
+    const r = mk(), gl = r.getContext(), k = C ? C.LIGHT : 1, c = cam(0.4, 0.3, 3.4), out = { px: [] }, geo = new T.SphereGeometry(1, 48, 32);
+    const N = 16, d = new Uint8Array(N * N * 4);
+    for (let i = 0; i < N * N; i++) { const q = ((i % N >> 2) + (i / N >> 2)) & 1; d.set(q ? [230, 200, 90, 255] : [60, 120, 210, 255], i * 4); }
+    const tex = new T.DataTexture(d, N, N, T.RGBAFormat); tex.needsUpdate = true; tex.magFilter = tex.minFilter = T.NearestFilter; tex.colorSpace = T.NoColorSpace;
+    const light = { hemi: () => new T.HemisphereLight(0xffffff, 0x404858, 0.9 * k), ambient: () => new T.AmbientLight(0xffffff, 0.7 * k),
+      dir: () => { const l = new T.DirectionalLight(0xffffff, 0.8 * k); l.position.set(1.5, 2, 2.5); return l; },
+      point: () => { const l = new T.PointLight(0xffffff, 0.9 * k); l.position.set(-1.5, 1.8, 2.2); return l; } };
+    for (const [ls, rough, metal, map] of [['hemi', 0.2, 0, 0], ['ambient', 0.5, 0.5, 1], ['dir', 0.5, 0, 0], ['dir', 1, 0.5, 0], ['point', 0.2, 0.5, 1], ['hemi+dir', 1, 0, 1], ['hemi+dir', 0.03, 1, 0]]) {
+      const s = new T.Scene(), m = new T.MeshStandardMaterial({ color: 0x9fb8d8, roughness: rough, metalness: metal, map: map ? tex : null });
+      s.add(new T.Mesh(geo, m)); for (const x of ls.split('+')) s.add(light[x]());
+      r.setClearColor(0x000000, 1); r.render(s, c);
+      const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      out.px.push(Array.from(px).filter((x, i) => i % 4 !== 3)); m.dispose();
+    }
+    out.err = gl.getError(); tex.dispose(); geo.dispose();
+    done(r);
+    return out;
+  };
   // an InstancedMesh whose instances moved off its geometry: draws seen at its origin and at its instances
   L.cull = () => {
     const r = mk(), s = new T.Scene(), im = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 3), m = new T.Matrix4();
@@ -603,7 +636,7 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
       await p.goto(`http://127.0.0.1:${srv.address().port}/${k}.html`);
       await p.waitForFunction(() => window.LAB, null, { timeout: 30000 });
       const o = G[k] = { info: await p.evaluate(() => LAB.info()) };
-      for (const f of ['probes', 'scene', 'empty', 'bound', 'sort', 'opaque', 'lights', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
+      for (const f of ['probes', 'scene', 'empty', 'bound', 'sort', 'opaque', 'lights', 'standard', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
       if (k === 'raw') o.xrLayer = await p.evaluate(() => LAB.xr(true));   // (first: the next takes the layer off)
       o.xr = await p.evaluate(() => LAB.xr(false));
       o.errs = errs.filter(e => !/GPU stall due to ReadPixels|WebGL context was lost|THREE\.WebGLRenderer: Context Lost/.test(e));
@@ -649,6 +682,12 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   const near = (p, q) => p.every((x, i) => Math.abs(x - q[i]) <= 1);
   ok(['decay2', 'decayLeft', 'none', 'spot'].every(k => near(c187.lights[k], a128.lights[k])) && same(a128.lights, r128.lights) && c187.lights.err === 0 && a128.lights.decay2[0] < a128.lights.decayLeft[0],
     `point and spot lights (times COMPAT.LIGHT): r128's falloff and default decay on both, within one level (r128 ${['decay2', 'decayLeft', 'none', 'spot'].map(k => a128.lights[k][0]).join(', ')})`, [c187.lights, a128.lights]);
+  {
+    // (the largest difference of a channel over every pixel, and the brightness of B over A, a picture each)
+    const cmp = (P, Q) => P.px.map((p, i) => { let mx = 0, sp = 0, sq = 0; p.forEach((x, j) => { const y = Q.px[i][j]; mx = Math.max(mx, Math.abs(x - y)); sp += x; sq += y; }); return [mx, +(sq / Math.max(1, sp)).toFixed(3)]; });
+    const ca = cmp(a128.standard, c187.standard);
+    ok(ca.every(x => x[0] <= 2) && c187.standard.err === 0 && same(a128.standard, r128.standard), `a sphere of MeshStandardMaterial under each light kind, glossy and rough, dielectric and metal, with and without a map: r128's picture on both, within two levels a pixel (largest differences ${ca.map(x => x[0]).join(' ')})`, ca);
+  }
   ok(same(c187.cull, a128.cull) && same(a128.cull, { made: false, asMade: [1, 1], culled: [1, 0] }), 'the moved InstancedMesh: never culled as made; with frustumCulled set, culled by its geometry (drawn seen at its origin, not at its instances), on both', [c187.cull, a128.cull]);
   const cp = c187.copy, ca = a128.copy, cr = r128.copy;
   ok(ca.old0.calls.length === 1 && same(cp.new0, ca.new0) && same(ca.new0, ca.old0) && same(ca.old0, cr.old0) && cp.old0 === undefined, `copyTextureToTexture: r187's order gives on both the upload r128's own order gives on r128 (${ca.old0.calls})`, { c187: cp.new0, a128: [ca.old0, ca.new0], r128: cr.old0 });
@@ -665,6 +704,6 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   ok(c187.xr.threw === null && a128.xr.threw === null && r128.xr.threw === null && c187.xr.presenting && a128.xr.presenting, 'a stand-in XR session with depth sensing and camera access runs a frame without throwing on both (r187: no binding asked)', [c187.xr, a128.xr]);
   ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);
   console.log('-- r128 with compat against r128 alone');
-  const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, opaque: o.opaque, lights: o.lights, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });
+  const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, opaque: o.opaque, lights: o.lights, standard: o.standard, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });
   ok(same(pick(a128), pick(r128)), 'r128 with compat gives r128\'s own results throughout (the identity)', [pick(a128), pick(r128)]);
 }
