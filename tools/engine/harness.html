@@ -11,7 +11,7 @@ canvas { display: block; }
 #info { position: absolute; right: 8px; bottom: 6px; color: #6c7d94; font: 12px monospace; }
 #list { position: absolute; left: 12px; top: 10px; color: #c9d6e6; font: 13px/1.5 monospace; white-space: pre; }
 </style>
-<script src="three.min.js"></script>
+<script src="tools/three/pick.js"></script>
 <script>
 // The set harness (slice P1-4): one set of any built story drawn by itself, from the story's own sources as its build puts
 // them together. Write the story's set program first, node packages/<key>/src/build.mjs --sets (tools/engine/story.mjs
@@ -119,8 +119,8 @@ document.body.appendChild(renderer.domElement);
 renderer.setClearColor(parseInt(Q.get('bg') || '040912', 16), 1);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fovQ, W / H, nearQ, farQ);
 scene.add(camera);
-scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
-const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-0.5, 0.6, 1); camera.add(sun);
+scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85 * THREE.COMPAT.LIGHT));   // (COMPAT.LIGHT: 1 on r128, pi on r187)
+const sun = new THREE.DirectionalLight(0xffffff, 0.85 * THREE.COMPAT.LIGHT); sun.position.set(-0.5, 0.6, 1); camera.add(sun);
 // the engine's GL as far as a set reads it: the program's own (its GL part, where the sets name it) and the stand-in here
 let G = null;
 try { G = P.peek('GL'); } catch (e) { /* the program has none: the stand-in */ }

@@ -40,6 +40,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sceneFiles } from '../../relay/scenes.mjs';
+import { threeFile } from '../lib/three.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '../..');
 const EXTS = ['.fbx', '.glb', '.gltf', '.obj', '.ply', '.stl'];
@@ -107,10 +108,11 @@ try {
   await page.route('http://convert.local/**', async route => {
     const u = new URL(route.request().url()), p = decodeURIComponent(u.pathname);
     if (p === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>convert</title>' +
-      ['three.min.js', ...LIBS.filter(f => !f.startsWith('meshopt')), 'images.js', 'ktx2.js', 'convert.js'].map(f => `<script src="/lib/${f}"></script>`).join('') +
+      ['three.min.js', 'three-compat.js', ...LIBS.filter(f => !f.startsWith('meshopt')), 'images.js', 'ktx2.js', 'convert.js'].map(f => `<script src="/lib/${f}"></script>`).join('') +
       // (meshoptimizer's simplifier is an ES module: imported as one, for the converter's reduce)
       '<script type="module">import { MeshoptSimplifier } from "/lib/meshopt_simplifier.js"; window.MeshoptSimplifier = MeshoptSimplifier;</script>' });
-    if (p === '/lib/three.min.js') return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(REPO, 'three.min.js')) });
+    // (three.js stage 1: THREE_REV's copy, 128 by default, and the compat file after it)
+    if (p === '/lib/three.min.js' || p === '/lib/three-compat.js') return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(REPO, p === '/lib/three.min.js' ? threeFile() : 'three-compat.js')) });
     if (p.startsWith('/lib/') && LIBS.includes(p.slice(5))) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(HERE, 'vendor', p.slice(5))) });
     if (p === '/lib/convert.js' || p === '/lib/images.js' || p === '/lib/ktx2.js') return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(HERE, 'engine', p.slice(5))) });
     // (the KTX2 encoder and transcoder, as the app serves them: basis/, its workers import them from here)

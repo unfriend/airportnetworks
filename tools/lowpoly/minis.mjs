@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
+import { loadThree } from '../lib/three.mjs';
 export const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.join(here, '../..');
 export const MAX_TRIS = 1200;
@@ -27,13 +28,13 @@ export function list(text, file) {
   vm.runInNewContext(text + '\nthis.LOWPOLY_MODELS = LOWPOLY_MODELS;', ctx, { filename: file || 'minis.js', timeout: 5000 });
   return ctx.LOWPOLY_MODELS || {};
 }
-// each miniature built with three.js r128 (the app's three.min.js): key -> its triangles (an error's message for one
+// each miniature built with three.js r128 (threeFile(128), by revision): key -> its triangles (an error's message for one
 // that throws)
 export function measure(text, file) {
   const ctx = { self: {}, console: { log() {}, warn() {}, error() {} } };
   ctx.window = ctx.self;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'three.min.js'), 'utf8'), ctx, { filename: 'three.min.js' });
+  loadThree(ctx, 128, ROOT);   // (r128 by revision, not THREE_REV: the miniatures are measured on r128 through the flip)
   vm.runInContext(text + '\nthis.LOWPOLY_MODELS = LOWPOLY_MODELS;', ctx, { filename: file || 'minis.js', timeout: 20000 });
   const THREE = ctx.THREE || ctx.self.THREE, M = ctx.LOWPOLY_MODELS || {}, out = {};
   for (const k of Object.keys(M)) {

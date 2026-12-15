@@ -9,6 +9,7 @@ import path from 'path';
 import vm from 'vm';
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { loadThree, threeRev } from '../../../tools/lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../../..');
 const only = process.argv.slice(2);
@@ -19,7 +20,7 @@ const canvas = () => ({ width: 0, height: 0, getContext: () => ctx2d, style: {} 
 const sandbox = { console, atob, btoa, TextDecoder, Math, Date, performance, setTimeout, clearTimeout,
   document: { createElement: () => canvas(), querySelector: () => null, documentElement: {} }, screen: { width: 1920, height: 1080 },
   window: { devicePixelRatio: 1, innerWidth: 1280, innerHeight: 760 }, navigator: { language: 'en-GB' }, getComputedStyle: () => ({ getPropertyValue: () => '' }) };
-sandbox.THREE = require(path.join(root, 'three.min.js'));
+sandbox.THREE = loadThree(null, threeRev(), root);
 vm.createContext(sandbox);
 const load = f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sandbox, { filename: f });
 load('tools/engine/kit.js');

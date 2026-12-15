@@ -1,0 +1,27 @@
+{ "v": 1,
+ "label": "three.js look in AR: airports and lbi over passthrough, occlusion on",
+ "need": "ar",
+ "limit": 600,
+ "ttl": 3600,
+ "adb": true,
+ "with": {"occl": "depth", "auto": false, "hz": 120, "fps": false, "fov": "story"},
+ "steps": [
+  {"cmd": "report"},
+  {"cmd": "open", "story": "airports", "soft": true},
+  {"cmd": "seek", "chapter": 5, "play": true, "soft": true},
+  {"cmd": "wait", "sec": 4, "soft": true},
+  {"cmd": "measure", "sec": 10, "name": "airports AR chapter 6", "soft": true},
+  {"cmd": "pic", "w": 640, "soft": true},
+  {"cmd": "wait", "sec": 3, "soft": true},
+  {"cmd": "pic", "w": 640, "soft": true},
+  {"cmd": "wait", "sec": 3, "soft": true},
+  {"cmd": "pic", "w": 640, "soft": true},
+  {"cmd": "open", "story": "lbi", "soft": true},
+  {"cmd": "seek", "chapter": 7, "play": true, "soft": true},
+  {"cmd": "wait", "sec": 4, "soft": true},
+  {"cmd": "pic", "w": 640, "soft": true},
+  {"cmd": "wait", "sec": 3, "soft": true},
+  {"cmd": "pic", "w": 640, "soft": true},
+  {"cmd": "report"}
+ ]
+}

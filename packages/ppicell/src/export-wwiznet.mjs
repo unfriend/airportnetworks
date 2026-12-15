@@ -25,6 +25,7 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
+import { threeFiles } from '../../../tools/lib/three.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 
 // the cell set in a context of its own: three.js, the kit, the data and the sets the cell needs
@@ -33,7 +34,7 @@ export function loadCell() {
   ctx.self = ctx;
   vm.createContext(ctx);
   const run = (file, name) => vm.runInContext(fs.readFileSync(file, 'utf8').replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, ''), ctx, { filename: name });
-  run(path.join(root, 'three.min.js'), 'three.min.js');
+  for (const f of threeFiles()) run(path.join(root, f), f);   // (three.js and three-compat.js: THREE_REV picks the copy)
   run(path.join(root, 'tools', 'engine', 'kit.js'), 'kit.js');
   for (const f of ['data', 'pdata', 'sides', 'psides', 'pnet', 'pwiz', 'cell']) run(path.join(here, 'sets', f + '.js'), f + '.js');
   const set = vm.runInContext('SETS.cell(makeKit(THREE))', ctx);

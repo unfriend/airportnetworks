@@ -4,7 +4,8 @@
 // names in minis, minis.js), with the design room's cards of its miniatures (the room deleted on 7 December 2026, its cards kept) (from its src/props.json and every other
 // catalogue) and its station icon marked (story.json's icon). HOST.lowpoly(name) in index.html loads a file when a
 // miniature in it is first asked for (a station's icon). Every miniature is built here with
-// three.js (the app's three.min.js) and its triangles counted: a wrong tris, or more than 1,200, fails the build.
+// three.js r128 (threeFile(128) and three-compat.js, tools/lib/three.mjs: by revision, through the flip too) and its
+// triangles counted: a wrong tris, or more than 1,200, fails the build.
 // usage (from the repository root): node tools/lowpoly/build.mjs          -> writes lowpoly.js and every package's file
 //                                   node tools/lowpoly/build.mjs --check  -> exits 1 if any is out of date or wrong
 //                                   --only <key>[,<key>]: those packages (and not lowpoly.js); --root <dir>: another copy

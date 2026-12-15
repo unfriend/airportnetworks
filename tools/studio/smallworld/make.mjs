@@ -46,7 +46,7 @@ try {
   const logs = [];
   page.on('console', m => { if (m.type() === 'error') logs.push(m.text()); });
   page.on('pageerror', e => logs.push('page error: ' + e.message));
-  const ALLOW = [/^tools\/studio\/(smallworld|xp)\/[\w./-]+\.(html|js)$/, /^tools\/studio\/vendor\/GLTF(Exporter|Loader)\.js$/, /^three\.min\.js$/];
+  const ALLOW = [/^tools\/studio\/(smallworld|xp)\/[\w./-]+\.(html|js)$/, /^tools\/studio\/vendor\/GLTF(Exporter|Loader)\.js$/, /^(three\.min|three-r187\.min|three-compat)\.js$/, /^tools\/three\/pick\.js$/];
   await page.route('http://smallworld.local/**', route => {
     const p = decodeURIComponent(new URL(route.request().url()).pathname).slice(1);
     if (!ALLOW.some(r => r.test(p)) || p.includes('..') || !fs.existsSync(path.join(REPO, p))) return route.fulfill({ status: 404, body: 'not found' });

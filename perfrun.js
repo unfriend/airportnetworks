@@ -235,13 +235,14 @@ HOST.perfRun = (HOST.quietly || (fn => fn()))(function () {
   function segStats(S, why) {
     const d = S.dts.slice().sort((a, b) => a - b), n = d.length, q = p => (n ? d[Math.min(n - 1, Math.max(0, Math.ceil(n * p) - 1))] : null);
     const hz = rate(), P = hz ? 1000 / hz : 0;
-    let miss = P ? 0 : null, stall = 0, run = 0;
+    let miss = P ? 0 : null, stall = 0, run = 0, h25 = 0;
     if (P) for (const x of S.dts) { miss += Math.max(0, Math.round(x / P) - 1); if (x > 1.5 * P) { run += x; if (run > stall) stall = run; } else run = 0; }
+    for (const x of S.dts) if (x > 25) h25++;   // (hitches: frames over 25 ms, v364, plan row TJ; the JSON result's, not the run log's)
     const pn = S.pn;
     const g = {
       kind: S.kind, story: S.story, key: S.key, why: why || S.why || (S.lost ? 'the WebGL context was lost' : ''), dur: r1(S.sum / 1000), n,
       mean: n ? r2(S.sum / n) : null, p50: r2(q(0.5)), p95: r2(q(0.95)), p99: r2(q(0.99)), max: r2(n ? d[n - 1] : null), miss, stall: P ? r1(stall) : null, long: S.long, hz,
-      calls: pn ? Math.round(S.calls / pn) : null, tri: pn ? Math.round(S.tri / pn) : null, js: pn ? r2(S.js / pn) : null, heap: heap(), q: aq(), qch: S.qch, errs: S.errs,
+      calls: pn ? Math.round(S.calls / pn) : null, tri: pn ? Math.round(S.tri / pn) : null, js: pn ? r2(S.js / pn) : null, heap: heap(), q: aq(), qch: S.qch, errs: S.errs, h25,
     };
     if (S.load !== undefined) g.load = S.load;
     if (S.build !== undefined) g.build = S.build;
@@ -705,6 +706,8 @@ HOST.perfRun = (HOST.quietly || (fn => fn()))(function () {
       model: (/Quest\s?(3S|3|Pro|2)/i.exec(ua) || [])[0] || '', browser: (/OculusBrowser\/([\d.]+)/.exec(ua) || /(?:Chrome|Firefox|Version)\/([\d.]+)/.exec(ua) || [])[0] || '', ua: ua.slice(0, 200),
       xr: xrNow(), hz: rate(), hzHow: rateHow(), hzList: hs && hs.list ? hs.list.join(',') : '', eyeW: bl ? Math.round(bl.framebufferWidth / 2) : null, eyeH: bl ? bl.framebufferHeight : null,
       fbScale: G(() => HOST.xr.scaleNow(), null), fov: G(() => HOST.xr.fovNow(), null), screen: innerWidth + 'x' + innerHeight + '@' + (+(devicePixelRatio || 1).toFixed(2)), settings: set,
+      // (which three.js ran, v364, plan row TJ: the revision and three-compat.js's repairs; the run log has it in its context)
+      three: G(() => ({ rev: String(THREE.REVISION), repairs: THREE.COMPAT ? THREE.COMPAT.repairs.length : null }), null),
     };
   }
   function flatInfo(I) {

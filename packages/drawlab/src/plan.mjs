@@ -16,9 +16,10 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { planJobs, refusal } from '../../../tools/bench/cmd/lib.mjs';
 import { parts as engineParts } from '../../../tools/engine/parts.mjs';
+import { loadThree, threeRev } from '../../../tools/lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 const require = createRequire(import.meta.url);
-const THREE = require(path.join(root, 'three.min.js'));
+const THREE = loadThree(null, threeRev(), root);
 const { makeKit } = require(path.join(root, 'tools', 'engine', 'kit.js'));
 const K = makeKit(THREE);
 const LAB = vm.runInNewContext(['MATHS', 'SLICE'].map(n => engineParts('e1_head').get(n)).join('\n') + '\n' + fs.readFileSync(path.join(here, 'sets', 'lab.js'), 'utf8') + '\n;LAB', { THREE, K, performance, Math, Float32Array, Uint8Array, Uint16Array, Uint32Array, Map, Array, Object, String, Number, Error });

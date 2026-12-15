@@ -29,9 +29,10 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { parts } from './parts.mjs';
 import { resolve } from './groups.mjs';
+import { loadThree, threeRev } from '../lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 const require = createRequire(import.meta.url);
-const THREE = require(path.join(ROOT, 'three.min.js'));
+const THREE = loadThree(null, threeRev(), ROOT);
 const { makeKit } = require(path.join(ROOT, 'tools', 'engine', 'kit.js'));
 const K = makeKit(THREE);
 let bad = 0, checks = 0;

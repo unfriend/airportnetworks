@@ -5605,3 +5605,105 @@ it yet.
 | 8 (low): the room log keeps 1,000 lines | left: the plan is about 8 minutes; said in 43.4 |
 | 9 (low): no pointer in `docs/agents/shell.md` and `shared-rooms.md` | fixed: a line in each; `CLAUDE.md` left to the main conversation |
 | (found while checking the fixes) the actor's pick at the circle raced a slower seer's `cards off` while hello played | fixed: sync point *off-seen* before the pick |
+
+## 44. three.js per device (TJ stage 1, 15 December 2026)
+
+networks-v364 lets one device run the next three.js, r187 (`three-r187.min.js`), instead of r128 (`three.min.js`, the
+default), with `three-compat.js` beside either (`THREE.COMPAT`: r128 learns the newer names, r187 keeps r128's look;
+`tools/three/README.md`). The page's chooser, an inline script before three.js in `index.html`, loads r187 only when
+`localStorage.threeRev` is `187`, developer mode is on and the page is not on the main site (written before the plain tag of
+`three.min.js`, which it then hides in a comment, so every other device keeps a tag the browser fetches early). If r187 or
+the compat file does not come, the page loads r128 (and the compat file once more) and stores `128-fallback`, which tries
+r187 once more at the next load (`187` again when it comes); a second miss stores `128-failed`, r128 until r187 is chosen
+again. People switch it in developer mode (the page's *three.js* line beside the Logbook link, the headset menu's Debug tab
+beside the foveation button; *Reload now* behind a second press). The bench reads, switches and compares it here. No step or
+setting here changes `FORMAT` or any `state()`.
+
+**44.1 What every record says.** Every job's report (at its start and at each `report` step, and each hello) carries `three:
+{ rev, repairs, want, asked }`: the revision this page runs, `THREE.COMPAT.repairs.length`, what the device asks for from its
+next load (`threeRev`: `''`, `128`, `187`, `128-fallback` or `128-failed`) and what the chooser loaded this time
+(`self.THREE_ASKED`: `128`, `187` or `128-fallback`). `bench.mjs status` has a *three* column (`r128 (0 repairs)`, `r187 (8
+repairs), asks r128`, `r128 (0 repairs), r187 did not load (tried again next load)`, `..., r187 did not load twice`; `-` for
+a page before v364), after *release*, so `| networks-vN |` still matches. A note's context and a run log's context carry
+`three: { rev, repairs, asked }`; a note's replay snapshot carries `three` (the revision as a string, kept by the relay's
+`SNAP_KEYS`) because r187's XR camera, whose pose the snapshot's `head` is, is the left eye, 3 to 4 cm off r128's between the
+eyes. The performance run's `info()` (its JSON result) carries `three: { rev, repairs }`; its run-log line has no room left
+(22 fields), so the run log reads it from the context.
+
+**44.2 What a measured stretch records.** Every `measure` (a step, a probe's or script's `api.measure`, `budget`'s and `ab`'s
+stretches) adds `three: { rev, repairs, glErr, glCodes, glBefore, prog, settled, layer, depthSensing, fov }`: GL errors read
+with `getError` as the stretch begins (`glBefore`: those left from before it, read and cleared) and as it ends, never in
+between, since a read waits for the GPU and would nudge the frame times compared (review of v364); GL keeps each code raised
+until it is read, so `glErr` is the number of codes raised in the stretch, each once (at most 8), `glCodes` which ones,
+`renderer.info.programs.length`, `HOST.xrSettled` (the frames the shell had to put back to the headset, 0 when all is well),
+the session's layer kind (`baseLayer`'s constructor name: `XRWebGLLayer` on both copies here: three-compat.js takes r187's
+projection layer away, so r187 runs the classic layer r128 made, not the projection layer r187 itself would take (kept as
+`THREE.COMPAT.projectionLayer`; no switch gives it back yet, a later step's), `renderer.xr.hasDepthSensing()` where three.js
+has it (r187; `null` on r128 and outside a session) and the foveation read back from the layer (`HOST.xr.fovNow()`). Every
+segment also counts `h25`, its frames over 25 ms (hitches; perfrun.js `segStats`, in the JSON, not in the run log's 22
+fields).
+
+**44.3 The step `three` and the setting `three.zdepth`.** `three rev=128|187|default` writes `threeRev` (`default` removes
+it: the device as if never switched) and returns `{ was, now, running, next, dev }` (`next`: what the next load takes, as
+`HOST.dev.three()` says: r187 only with developer mode on, off the main site). The relay refuses a job with a `three` step
+unless its last step is `reload` (so the page loads that copy at once), and in an automatic plan; the page checks the reload
+too. A `set` step's name and a job's `with` keys may now be two words joined by a dot. `set name=three.zdepth
+value=ours|three` (borrowable, put back at the job's end as every borrowed setting is; no storage key, this page's memory
+only) sets `THREE.COMPAT.ownDepth`: `ours` (the default) keeps r187's own depth sensing off (three-compat.js hands r187 a
+stub for `xr.getBinding()`, `occlusion.js` senses depth), `three` lets r187 start its own. Refused on r128 (*three.zdepth
+only on r187*). Not `own`: the borrow reserves that word. It changes the depth path only, read each frame: the layer kind was
+fixed when the page loaded (44.2), so a switch in a running session is measured on the classic layer either way.
+
+**44.4 `bench.mjs three` and `--three`.** `node tools/bench/bench.mjs three <128|187|default> --hs <id> [--wait s]` posts a
+job of `three` and `reload` (need any, limit 60 s), waits until it is done and the reloaded page (its `boot` after the job's
+end) asks again, idle or waiting for the headset view (`heldBack`, need any: up to `--wait`, 300 s by default), then prints
+the revision it runs. Exit 1 when the page said its next load takes another copy (187 asked with developer mode off or on the
+main site) or the headset then runs another (r187 did not load: `128-fallback` or `128-failed`); nothing else is posted then.
+`--three <rev>` on `whole`, `budget` and `run` does the same first (waiting until the headset is idle in a session of the
+jobs' need), then posts the jobs, which keep `--no-wait`; `--dry` says it would.
+
+**44.5 Pictures in a whole run, and hitches.** `whole <key> --pics <n>` (0 to 19; the job's last `pic` step makes 20)
+passes `pics` to `whole-step.js`: it reads the chapters' starts (`CH`), spreads n chapters over them (all of them when n is at
+least their number) and takes one picture (`api.pic`, 640 px wide, counted against the job's 20) between two slices once
+story time has passed that chapter's middle (the last chapter's middle from the typical chapter's length); a chapter passed by
+is said in `pics` (`passed by`, `not reached`), and a failed picture too, and the run goes on. The slice after a picture is
+shorter by the story seconds the picture took, so every later slice starts where it would without pictures
+(`tools/bench/test.mjs --only whole` compares the two on the pretend story). Each chapter also counts `h25` (frames over 25
+ms) and `gl` (GL errors, from 44.2); `whole --read` has *over 25 ms* and *three* columns. A probe's or script's `api.pic(o)`
+takes a picture as the `pic` step does (`o.w`, `o.q`).
+
+**44.6 `three-ab`.** `node tools/bench/bench.mjs three-ab <plan.json | whole:k1,k2,...> --hs <id> --order abba|baab --state
+<file.json> [--pics n] [--view fixed] [--cap s] [--dry]` compares r128 (arm A) with r187 (arm B), two arms each in the order
+given (abba: A B B A; baab: B A A B). Each call does the next due thing and exits, so a command stays under 590 s: when the
+arm before still has a job queued or running it says so (exit 0); otherwise it runs that arm's `three` (as 44.4, waited for;
+exit 1 when the headset then runs another copy, nothing posted) and posts the arm's jobs with no wait (a plan as `run` cuts
+it, each label ending *(three-ab A1)* and so on; a plan cut at a reload is refused), writing the arm, its revision, the
+`three` job and the job ids into the state file; after the fourth arm it runs `three default` and says *done*. The state file
+(`{ v, what, hs, order, pics, view, arms: [{ k, arm, rev, three, ran, jobs, at }], reset, done }`) is written whole each
+time, never inside the repository; one whose `what`, `hs` or `order` differ is refused. `three-ab --read <file.json> [--md
+out.md]` prints every job's three.js (a job whose revision is not its arm's, or that did not end done, is named and left
+out) and each row: whole runs by story (mean ms, missed/s, longest ms, over 25 ms, GL errors), a plan's stretches by job,
+step and name (mean, missed/s, p95, over 25 ms, GL errors; an `ab` step's arms each), as A run 1, A run 2, B run 1, B run 2,
+A and B (each the mean of its two runs), B minus A and the spread (the larger of |A1 - A2| and |B1 - B2|).
+
+**44.7 The plans.** `bench/plans/three-look.json` (need xr, the fair settings; 52 steps, 8 pictures): tutorial, airports,
+lbi, dive and starter-net each opened, its middle chapter sought and played (5 of 8, 6 of 10, 8 of 14, 7 of 12, 2 of 2),
+`measure sec=5`, `pic`; drawlab's hidden balls (as `hidden.json`: c100k, before, 1x); crowds in explore; the shell's own
+Stories screen through the probe `bench/probes/home.js` (`HOST.home.toBare('bench')` in the session: no room step, which
+would need AR as is). `three-look-ar.json` (need ar, occlusion `depth`, the shell's default when on: the bench's occlusion
+values are off, depth, room and both): airports `measure sec=10` and 3 pictures, lbi 2 pictures. `three-gate.json` (need xr;
+56 steps, 4 pictures): drawlab's hidden balls, each cut a, b1, ab1 (a+b1), b2 and c, `measure sec=10`; crowds in explore,
+`measure sec=10`, `pic`; starter-net in explore (its network has one size, its data's: the whole network, every link the
+budget allows), `measure sec=10`, `pic`; hello's switch `hello.many` at 0 and 200 (an `ab` step, one round, 10 s each:
+it is an A/B switch, not an explore control); the example scene `bliss-xp` (`src: examples`), `measure sec=10`, `pic` twice.
+
+**44.8 The tests.** `node tools/bench/test.mjs --only three` (headless, a pretend page on the test relay): the relay's and
+the page's refusals of a `three` step without a last reload and of `three.zdepth` on r128, the step switching a real page to
+r187 and back, `--three`'s wait before it posts, `three-ab`'s order, state file, resumption and *done*, and `--read`'s
+arithmetic on records written there (a job of the wrong revision left out). `--only whole` also runs the pretend story with
+and without pictures and compares the slices' story times.
+
+**44.9 What only a headset shows.** Whether r187 starts a session, draws, keeps the eye lock and reads depth on a Quest; the
+layer kind, the foveation read back and `hasDepthSensing` there; the frame times of 44.6. Untested until measured on q3x. The
+r187 numbers are r187 with three-compat.js, not r187 as it comes: the classic layer, its own depth sensing off unless
+`three.zdepth` says otherwise, r128's draw order and culling.

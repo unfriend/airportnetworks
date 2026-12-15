@@ -43,6 +43,10 @@ const ARGS = process.argv.slice(2), ONLY_AT = ARGS.indexOf('--only'), ONLY = ONL
 // --block <id>: exactly one block (its id as --blocks prints it), every step in it, nothing else (tools/smoke-all.mjs runs
 // the whole test so, a block at a time)
 const BLOCK_AT = ARGS.indexOf('--block'), BLOCK = BLOCK_AT >= 0 ? ARGS[BLOCK_AT + 1] || '' : '';
+// --three <rev> (three.js stage 1, plan row TJ): every page's /three.min.js answered with that copy and three-compat.js
+// (tools/lib/three.mjs routeThree; 128, the default, routes nothing)
+const THREE_AT = ARGS.indexOf('--three'), { routeThree, threeArg } = await import('./lib/three.mjs'), SMOKE_THREE = threeArg(ARGS);
+const SMOKE_ROOT = (await import('node:url')).fileURLToPath(new URL('..', import.meta.url));   // (this checkout: the copies' files)
 if (ARGS.includes('--help') || ARGS.includes('-h')) {
   console.log(`node tools/smoke.mjs [base-url] [options]     (base-url: default http://127.0.0.1:8123/, a plain file server of this folder)
   --list               every block and step name, as written (nothing starts)
@@ -51,6 +55,7 @@ if (ARGS.includes('--help') || ARGS.includes('-h')) {
   --only <words>       the steps whose names start with the words and the blocks whose ids start with them (or that the
                        words start with); a match of nothing fails and prints the blocks
   --skip-missing       what this machine lacks (ffmpeg, a tracker hook) is skipped, said, not failed
+  --three <rev>        three.js stage 1: every page's /three.min.js answered with that copy (187) and three-compat.js
   --help               this
   env: SHOTS=<dir> pictures; SMOKE_SHOW=1 a failure's text under its line; PLAYWRIGHT_MODULE, CHROMIUM_PATH
   The whole run takes about 1.5 h: node tools/smoke-all.mjs runs it block by block, k at a time.`);
@@ -90,7 +95,7 @@ for (const [at, flag] of [[BLOCK_AT, '--block'], [ONLY_AT, '--only']]) {
     process.exit(1);
   }
 }
-const base = ARGS.filter((a, i) => !a.startsWith('--') && (ONLY_AT < 0 || i !== ONLY_AT + 1) && (BLOCK_AT < 0 || i !== BLOCK_AT + 1))[0] || 'http://127.0.0.1:8123/';
+const base = ARGS.filter((a, i) => !a.startsWith('--') && (ONLY_AT < 0 || i !== ONLY_AT + 1) && (BLOCK_AT < 0 || i !== BLOCK_AT + 1) && (THREE_AT < 0 || i !== THREE_AT + 1))[0] || 'http://127.0.0.1:8123/';
 // The pretend headsets' seats (the owner, 27 November 2026, after a headset fault no test saw because every pretend
 // headset stood at the origin facing -z: "put the test headsets about 180 cm in each direction around origin so that we
 // catch things like this in future runs"): [x, z, yaw in degrees] of the head in the session's 'local' space, the head
@@ -143,6 +148,7 @@ const newContext = browser.newContext.bind(browser);
 let seatN = 0;
 browser.newContext = async (o = {}) => {
   const { studioTex = 'img2', xrSeat, ...rest } = o, ctx = await newContext(rest);
+  await routeThree(ctx, SMOKE_THREE, SMOKE_ROOT);
   await ctx.addInitScript(t => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); if (t) localStorage.setItem('studioTexKind', t); } catch (e) { /* storage blocked */ } }, studioTex);
   // (SMOKE_SEAT=origin puts every pretend headset back at the origin: to tell a red the seat brings out from one it does not)
   await ctx.addInitScript(XR_SEAT, xrSeat === 'origin' || process.env.SMOKE_SEAT === 'origin' ? null : XR_SEATS[seatN++ % XR_SEATS.length]);
@@ -1442,6 +1448,8 @@ if (runs('headset')) {
             for (let i = 0; i < 60 && L.state().fade; i++) { cb(performance.now(), frame); await sleep(25); }
             if (L.state().fade || L.state().card) out.push('the card did not go once the story started');
             if (!drawn.slice(d0).includes(L.parts().scene) || !drawn.slice(d0).includes(HOST.cur.peek('GL.scene'))) out.push('the story and the fading card were not both drawn');
+            // (three.js stage 1, TJ: no frame of the loading scene or the story needed the shell's mend, settle, on either copy)
+            if (HOST.xrSettled !== 0) out.push(`HOST.xrSettled is ${HOST.xrSettled} after the story's frames, not 0 (a frame left the renderer drawing elsewhere than the headset)`);
           }
         } finally { r.render = keep.render; xr.setAnimationLoop = keep.sal; xr.getReferenceSpace = keep.ref; xr.isPresenting = false; HOST.mode = keep.mode; }
         return out;
@@ -9368,6 +9376,7 @@ if (runs('studio recorder')) {
   const rb = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const rctx = await rb.newContext({ viewport: { width: 1280, height: 800 } });
+  await routeThree(rctx, SMOKE_THREE, SMOKE_ROOT);
   await rctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); } catch (e) { /* storage blocked */ } });
   const rp = await rctx.newPage();
   rp.on('pageerror', e => errors.push('studio recorder: ' + (e.stack || e.message)));
@@ -22585,8 +22594,10 @@ if (runs('eye lock')) {
         return hook.call(this, rd, s, c, ...a);
       };
       try { F.step(3); } finally { for (const p of ps) sc.remove(p); if (own) sc.onBeforeRender = hook; else delete sc.onBeforeRender; }
-      return { eyes: [...R.eyes].map(name).sort().join(), arr: R.arr, bad: [...new Set(R.bad)].join(), read: [...new Set(R.read)].join(), presenting: HOST.renderer.xr.isPresenting, locked: HOST.xrEyes ? HOST.xrEyes.size : 0 };
+      return { eyes: [...R.eyes].map(name).sort().join(), arr: R.arr, bad: [...new Set(R.bad)].join(), read: [...new Set(R.read)].join(), presenting: HOST.renderer.xr.isPresenting, locked: HOST.xrEyes ? HOST.xrEyes.size : 0, settled: HOST.xrSettled };
     });
+    // (three.js stage 1, TJ: the story's frames left the renderer drawing into the headset, on either copy: the shell's mend unused)
+    if (r.settled !== 0) errors.push(`eye lock: ${what}: HOST.xrSettled is ${r.settled} after the story's frames, not 0 (a frame left the renderer drawing elsewhere than the headset)`);
     if (!r.presenting || r.eyes !== 'eye 3,eye 5' || r.arr < 3) errors.push(`eye lock: ${what}: the probes did not see a headset's two eyes and its ArrayCamera (${mode}): ` + JSON.stringify(r));
     if (r.locked !== 3) errors.push(`eye lock: ${what}: the shell holds ${r.locked} of a headset's cameras, not its ArrayCamera and two eyes (HOST.xrEyes, makeRenderer)`);
     if (r.bad) errors.push(`eye lock: ${what}: a draw hook moved the headset's ${r.bad} (the scene would stick to the head): ` + JSON.stringify(r));
@@ -22613,16 +22624,18 @@ if (runs('eye lock')) {
   await check('AR', 'immersive-ar');
   // (v228) a frame that leaves the renderer drawing elsewhere than the headset (xr.enabled off, a render target set) is put
   // back by the shell right after it (index.html, makeRenderer: settle), so the headset's picture never freezes
+  // (three.js stage 1, TJ: the headset is the null target on r128 and r187's own XR render target, which r187 binds again at
+  // each frame with a pose; the mend counted once, HOST.xrSettled)
   await step('eye lock: a session\'s frame that leaves xr.enabled off and a render target set is put back after it', async () => {
     const r = await ep.evaluate(() => {
-      const R = HOST.renderer, rt = new THREE.WebGLRenderTarget(4, 4);
+      const R = HOST.renderer, rt = new THREE.WebGLRenderTarget(4, 4), n0 = HOST.xrSettled;
       R.xr.enabled = false; R.setRenderTarget(rt);
       window.__occl.step(1);
-      const out = [R.xr.enabled, R.getRenderTarget() === null];
+      const t = R.getRenderTarget(), out = [R.xr.enabled, t === null || !!t.isXRRenderTarget, HOST.xrSettled - n0];
       window.__occl.step(1); rt.dispose();
       return out;
     });
-    if (r.join() !== 'true,true') errors.push('eye lock: after a frame left the renderer drawing elsewhere: xr.enabled, render target put back = ' + r.join());
+    if (r.join() !== 'true,true,1') errors.push('eye lock: after a frame left the renderer drawing elsewhere: xr.enabled, render target put back, frames mended = ' + r.join());
   });
   await ctx.close();
 }
@@ -23798,6 +23811,7 @@ if (runs('takes')) {
   const tb = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await tb.newContext({ viewport: { width: 640, height: 400 } });
+  await routeThree(ctx, SMOKE_THREE, SMOKE_ROOT);
   await ctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* storage blocked */ } });
   await ctx.addInitScript(XR_SEAT, XR_SEATS[0]);
   await ctx.addInitScript(FPS_FAKE);
@@ -24517,7 +24531,7 @@ if (runs('developer mode')) {
     const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(import.meta.url))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
       // (takes.js: part of the shell since v304, which release.mjs reads; without it the copy's release threw before a word)
-      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
       // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
       // December 2026, when version.json lost its packages block)
