@@ -7,9 +7,10 @@
 // - each repair still needed (its r128 name gone from r187 alone);
 // - r128 with compat: addUpdateRange against a table of K.upload call sequences (tools/engine/kit.js upload, the real one,
 //   and the same with its merge written as addUpdateRange), colorSpace round trips, copyTextureToTexture in r187's order;
-// - both copies with compat give equal results: rotations to the bit, the see-through order of merged geometries at one
-//   origin from three views, the culling of an InstancedMesh whose instances moved off its geometry, a stand-in XR session
-//   with depth sensing and camera access through one frame, the buffer uploads of K.upload, the programs and draws of a
+// - both copies with compat give equal results: rotations to the bit, the see-through and opaque orders of merged
+//   geometries at one origin from three views, point and spot lights' falloff (r128's, not physical), the culling of an
+//   InstancedMesh whose instances moved off its geometry, a stand-in XR session with depth sensing and camera access
+//   through one frame, the buffer uploads of K.upload, the programs and draws of a
 //   small scene with no GL error, no draw for an object with nothing to draw, and the colour and alpha read back of an additive quad over a clear of alpha 0;
 // - r128 with compat gives what r128 alone gives (the identity: compat never changes r128's own pictures);
 // - a source guard: no CustomBlending material in tools/engine, tools/studio/engine, packages/*/src or the shell files
@@ -83,7 +84,8 @@ ok(/#ifdef OPAQUE[\s\S]*?#endif/.test(RAW.ShaderChunk.opaque_fragment), 'r187\'s
 ok(new RAW.MeshBasicMaterial().forceSinglePass === false && new C187.MeshBasicMaterial({ forceSinglePass: false }).forceSinglePass === true, 'r187\'s materials set forceSinglePass false (compat: always true, its setter ignored)');
 ok(/copyTextureToTexture=function\(\w+,\w+,\w+=null,\w+=null,\w+=0,\w+=0\)/.test(T187), 'r187\'s copyTextureToTexture(src, dst, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0)');
 ok(RAW.ColorManagement.enabled === true && C187.ColorManagement.enabled === false, 'r187\'s colour management is on (compat: off)');
-ok(/this\.info\.render\.frame\+\+/.test(T187) && /setTransparentSort=function\(\w+\)\{\w+=\w+\}/.test(T187), 'r187 counts info.render.frame each render and takes setTransparentSort');
+ok(/this\.info\.render\.frame\+\+/.test(T187) && /setTransparentSort=function\(\w+\)\{\w+=\w+\}/.test(T187) && /setOpaqueSort=function\(\w+\)\{\w+=\w+\}/.test(T187), 'r187 counts info.render.frame each render and takes setTransparentSort and setOpaqueSort');
+ok(/float getDistanceAttenuation\([^)]*\) \{[^}]*?1\.0 \/ max\( pow\( lightDistance, decayExponent \), 0\.01 \)[\s\S]*?\n\}/.test(RAW.ShaderChunk.lights_pars_begin) && new RAW.PointLight().decay === 2 && new RAW.SpotLight().decay === 2, 'r187\'s point and spot lights fall off by the inverse square (getDistanceAttenuation in lights_pars_begin), decay 2 when not given');
 ok(/resetState=function\(\)\{[^}]*=null/.test(T187), 'r187\'s resetState sets the current target to null');
 {
   // Frustum.intersectsObject: r187 reads the object's own bounding sphere when it has one (an InstancedMesh's spans its instances)
@@ -187,6 +189,7 @@ ok(!foldBad.length, `r187 with compat: K.upload's updateRange reaches updateRang
   const C = C187, u = new C.Texture(); u.encoding = C.sRGBEncoding; const e1 = [u.colorSpace, u.encoding]; u.encoding = C.LinearEncoding;
   ok(same(e1, ['srgb', 3001]) && u.colorSpace === '' && u.encoding === 3000, 'r187 with compat: Texture.encoding over colorSpace', [e1, u.colorSpace]);
   ok(C.DataTexture2DArray === C.DataArrayTexture && C.ShaderChunk.encodings_fragment === C.ShaderChunk.colorspace_fragment && /define mapTexelToLinear/.test(C.ShaderChunk.common) && typeof C.LoaderUtils.decodeText === 'function' && C.LoaderUtils.decodeText(new Uint8Array([104, 195, 169])) === 'hé', 'r187 with compat: DataTexture2DArray, encodings_fragment, mapTexelToLinear, LoaderUtils.decodeText');
+  ok(/float getDistanceAttenuation\([^)]*\) \{\n\tif \( cutoffDistance > 0\.0 && decayExponent > 0\.0 \) return pow\( saturate\( - lightDistance \/ cutoffDistance \+ 1\.0 \), decayExponent \);\n\treturn 1\.0;\n\}/.test(C.ShaderChunk.lights_pars_begin) && !/1\.0 \/ max\( pow\( lightDistance/.test(C.ShaderChunk.lights_pars_begin) && new C.PointLight().decay === 1 && new C.SpotLight().decay === 1 && new C.PointLight(0, 1, 2, 2).decay === 2 && new C.PointLight().isPointLight, 'r187 with compat: r128\'s falloff for point and spot lights, decay 1 when not given');
   ok(!/#ifdef OPAQUE/.test(C.ShaderChunk.opaque_fragment) && /gl_FragColor = vec4\( outgoingLight, diffuseColor\.a \)/.test(C.ShaderChunk.opaque_fragment), 'r187 with compat: opaque_fragment without the forced alpha, its colour line kept');
 }
 
@@ -342,6 +345,40 @@ function lab() {
     done(r);
     return out;
   };
+  // the opaque order: merged geometries at one origin sharing a material (one of them instanced), another material, a
+  // later render order, from three views
+  L.opaque = () => {
+    const r = mk(), s = new T.Scene(), out = [], order = [], m1 = new T.MeshBasicMaterial({ color: 0x8899aa }), m2 = new T.MeshBasicMaterial({ color: 0xaa9988 });
+    const tag = (o, name) => { o.name = name; o.onBeforeRender = () => order.push(name); s.add(o); return o; };
+    const box = (x, y, z) => new T.BoxGeometry(0.6, 0.6, 0.6).translate(x, y, z);
+    tag(new T.Mesh(box(-2, 0, 0), m1), 'west'); tag(new T.Mesh(box(0, 0, -2), m1), 'north');
+    tag(new T.InstancedMesh(box(0, 0, 0), m1, 1), 'inst').setMatrixAt(0, new T.Matrix4());
+    tag(new T.Mesh(box(2, 0, 0), m1), 'east'); tag(new T.Mesh(box(0, 0, 2), m1), 'south');
+    tag(new T.Mesh(box(0, 0, 0), m2), 'other').position.set(0, 1, 1);
+    tag(new T.Mesh(box(0, -1, 0), m1), 'late').renderOrder = 1;
+    for (const c of [cam(0.5, 1, 7), cam(-0.5, 1, -7), cam(7, 2, 0.5)]) { order.length = 0; r.render(s, c); out.push(order.join(' ')); }
+    done(r);
+    return out;
+  };
+  // point and spot lights over a plane (Phong, no specular), each times COMPAT.LIGHT: the colour read back at the middle,
+  // one metre from the light. With a distance and decay 2 (a glTF's), with a distance and no decay given, with neither
+  L.lights = () => {
+    const r = mk(), gl = r.getContext(), k = C ? C.LIGHT : 1, c = cam(0, 0, 5), out = {};
+    const shot = light => {
+      const s = new T.Scene(); s.add(new T.Mesh(new T.PlaneGeometry(6, 6), new T.MeshPhongMaterial({ color: 0xffffff, specular: 0x000000, shininess: 1 })));
+      light.position.set(0, 0, 1); s.add(light);
+      r.setClearColor(0x000000, 1); r.render(s, c);
+      const px = new Uint8Array(4); gl.readPixels(W / 2, H / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return Array.from(px.slice(0, 3));
+    };
+    out.decay2 = shot(new T.PointLight(0xffffff, k, 3, 2));
+    out.decayLeft = shot(new T.PointLight(0xffffff, k, 3));
+    out.none = shot(new T.PointLight(0xffffff, 0.5 * k));
+    out.spot = shot(new T.SpotLight(0xffffff, k, 4, Math.PI / 4, 0.3, 2));
+    out.err = gl.getError();
+    done(r);
+    return out;
+  };
   // an InstancedMesh whose instances moved off its geometry: draws seen at its origin and at its instances
   L.cull = () => {
     const r = mk(), s = new T.Scene(), im = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 3), m = new T.Matrix4();
@@ -472,7 +509,7 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
       await p.goto(`http://127.0.0.1:${srv.address().port}/${k}.html`);
       await p.waitForFunction(() => window.LAB, null, { timeout: 30000 });
       const o = G[k] = { info: await p.evaluate(() => LAB.info()) };
-      for (const f of ['probes', 'scene', 'empty', 'sort', 'cull', 'copy', 'upload']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
+      for (const f of ['probes', 'scene', 'empty', 'sort', 'opaque', 'lights', 'cull', 'copy', 'upload']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
       if (k === 'raw') o.xrLayer = await p.evaluate(() => LAB.xr(true));   // (first: the next takes the layer off)
       o.xr = await p.evaluate(() => LAB.xr(false));
       o.errs = errs.filter(e => !/GPU stall due to ReadPixels|WebGL context was lost|THREE\.WebGLRenderer: Context Lost/.test(e));
@@ -495,6 +532,8 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   ok(raw.probes.blend.includes(SEP) && !raw.probes.blend.includes(FUNC), 'probe: r187 alone sends additive blending as blendFuncSeparate(SRC_ALPHA, ONE, ONE, ONE)', raw.probes.blend);
   ok(raw.probes.rgba[3] !== r128.probes.rgba[3], 'probe: so its alpha differs from r128\'s over a clear of alpha 0', [raw.probes.rgba, r128.probes.rgba]);
   ok(!same(raw.sort, r128.sort), 'probe: r187 alone puts merged geometries at one origin in another see-through order', raw.sort);
+  ok(!same(raw.opaque, r128.opaque), 'probe: r187 alone puts them in another opaque order too', raw.opaque);
+  ok(!same(raw.lights.decay2, r128.lights.decay2) && !same(raw.lights.decayLeft, r128.lights.decayLeft), 'probe: r187 alone gives a point light with a distance another falloff', [raw.lights, r128.lights]);
   ok(raw.cull.made === true && same(raw.cull.culled, [0, 1]), 'probe: r187 alone culls the moved InstancedMesh, by its instances', raw.cull);
   ok(raw.scene.calls !== r128.scene.calls, 'probe: r187 alone draws the small scene with other draws (the double-sided pass)', [raw.scene, r128.scene]);
   ok(raw.empty.calls > r128.empty.calls, 'probe: r187 alone makes a draw of no vertices for an object with nothing to draw', [raw.empty, r128.empty]);
@@ -511,6 +550,10 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   ok(c187.scene.programs === a128.scene.programs + 1, `programs counted: r128 ${a128.scene.programs}, r187 with compat ${c187.scene.programs} (one more: r187 keys a program by whether its material is see-through), r187 alone ${raw.scene.programs}`, [c187.scene.programs, a128.scene.programs]);
   ok(c187.empty.calls === a128.empty.calls && same(a128.empty, r128.empty) && c187.empty.programs >= a128.empty.programs && c187.empty.err === 0, `objects with nothing to draw: no draw on both (${a128.empty.calls}), their programs still made (${a128.empty.programs}; r187 ${c187.empty.programs})`, [c187.empty, a128.empty]);
   ok(same(c187.sort, a128.sort) && same(a128.sort, r128.sort), 'the see-through order of merged geometries at one origin, from three views, is r128\'s on both', [c187.sort, a128.sort]);
+  ok(same(c187.opaque, a128.opaque) && same(a128.opaque, r128.opaque), `the opaque order of merged geometries at one origin (one instanced), another material and a later render order, from three views, is r128's on both (${a128.opaque[0]})`, [c187.opaque, a128.opaque]);
+  const near = (p, q) => p.every((x, i) => Math.abs(x - q[i]) <= 1);
+  ok(['decay2', 'decayLeft', 'none', 'spot'].every(k => near(c187.lights[k], a128.lights[k])) && same(a128.lights, r128.lights) && c187.lights.err === 0 && a128.lights.decay2[0] < a128.lights.decayLeft[0],
+    `point and spot lights (times COMPAT.LIGHT): r128's falloff and default decay on both, within one level (r128 ${['decay2', 'decayLeft', 'none', 'spot'].map(k => a128.lights[k][0]).join(', ')})`, [c187.lights, a128.lights]);
   ok(same(c187.cull, a128.cull) && same(a128.cull, { made: false, asMade: [1, 1], culled: [1, 0] }), 'the moved InstancedMesh: never culled as made; with frustumCulled set, culled by its geometry (drawn seen at its origin, not at its instances), on both', [c187.cull, a128.cull]);
   const cp = c187.copy, ca = a128.copy, cr = r128.copy;
   ok(cp.old0.calls.length === 1 && same(cp.old0, ca.old0) && same(ca.old0, cr.old0) && same(cp.new0, cp.old0) && same(ca.new0, ca.old0), `copyTextureToTexture: r128's order and r187's give the same upload on both (${ca.old0.calls})`, { c187: [cp.old0, cp.new0], a128: [ca.old0, ca.new0], r128: cr.old0 });
@@ -521,6 +564,6 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   ok(c187.xr.threw === null && a128.xr.threw === null && r128.xr.threw === null && c187.xr.presenting && a128.xr.presenting, 'a stand-in XR session with depth sensing and camera access runs a frame without throwing on both (r187: no binding asked)', [c187.xr, a128.xr]);
   ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);
   console.log('-- r128 with compat against r128 alone');
-  const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });
+  const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, opaque: o.opaque, lights: o.lights, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });
   ok(same(pick(a128), pick(r128)), 'r128 with compat gives r128\'s own results throughout (the identity)', [pick(a128), pick(r128)]);
 }

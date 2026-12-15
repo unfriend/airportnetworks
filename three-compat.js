@@ -92,6 +92,14 @@
       this.z = iz * qw + iw * -qz + ix * -qy - iy * -qx;
       return this;
     };
+    // point and spot lights as r128 drew them (its lights were not physical): no falloff without a distance, else
+    // (1 - d / distance) to the decay's power, and decay 1 when none is given (r187: an inverse square, decay 2). Only the
+    // studio's model loaders make one (a glTF's or an FBX's own lights); their intensity is times COMPAT.LIGHT as any light's
+    T.ShaderChunk.lights_pars_begin = T.ShaderChunk.lights_pars_begin.replace(/float getDistanceAttenuation\(([^)]*)\) \{[\s\S]*?\n\}/,
+      'float getDistanceAttenuation($1) {\n\tif ( cutoffDistance > 0.0 && decayExponent > 0.0 ) return pow( saturate( - lightDistance / cutoffDistance + 1.0 ), decayExponent );\n\treturn 1.0;\n}');
+    const PL = T.PointLight, SL = T.SpotLight;
+    T.PointLight = class PointLight extends PL { constructor(c, i, d, decay) { super(c, i, d, decay === undefined ? 1 : decay); } };
+    T.SpotLight = class SpotLight extends SL { constructor(c, i, d, a, p, decay) { super(c, i, d, a, p, decay === undefined ? 1 : decay); } };
     if (!T.LuminanceFormat) {
       T.LuminanceFormat = T.RedFormat;
       C.r128Only.push({ name: 'THREE.LuminanceFormat', why: "tools/engine/e2_scene.js:4174's WebGL1 branch, never reached: r187's capabilities.isWebGL2 is always true" });
@@ -166,8 +174,11 @@
           if (mats && mats.forEach) mats.forEach(m => { const p = self.properties.get(m).currentProgram; if (p && p.getUniforms) p.getUniforms(); });
           return mats;
         };
-        // the see-through order as r128: the object's origin under the camera drawn with (r187: its bounding sphere's
-        // centre, which puts merged geometries at one origin in another order), then group order, render order, id
+        // the draw order as r128, by the depth of the object's origin under the camera drawn with (r187: its bounding
+        // sphere's centre, which puts merged geometries at one origin in another order). See-through: group order, render
+        // order, that depth far to near, id. Opaque: group order, render order, material id, that depth near to far, id
+        // (r128's program id before the material's was never set, so it never told two apart; r187 also puts instanced
+        // and skinned objects after plain ones of the same material)
         const render = this.render;
         let cam = null;
         this.render = function (scene, camera) {
@@ -191,6 +202,13 @@
           if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
           const za = zOf(a), zb = zOf(b);
           return za !== zb ? zb - za : a.id - b.id;
+        });
+        this.setOpaqueSort((a, b) => {
+          if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
+          if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
+          if (a.material.id !== b.material.id) return a.material.id - b.material.id;
+          const za = zOf(a), zb = zOf(b);
+          return za !== zb ? za - zb : a.id - b.id;
         });
         // nothing to draw, no draw, as r128: its program and material still set (r128 returned there; r187 goes on to a
         // draw of no vertices, counted as a draw). A group that ends before it starts makes r187 return at that point too
