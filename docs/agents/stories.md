@@ -2,7 +2,7 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 39: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
-- 222: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.1 KB)
+- 222: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.3 KB)
 - 551: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
 - 591: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
 - 663: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
@@ -515,7 +515,7 @@ lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.m
   `scenNow()`'s new array a call. Airports' closures (`setClosedAttributes`) write only the airports whose flag changed
   and their routes (`GL.close`: each route's first vertex `at`, each airport's routes `rof` in `NET.adjS`'s slots, the
   flags last written `on`) and send only the stretch of the routes' flags between the first and last route touched
-  (`updateRange`, widened while a stretch is still unsent); pass takes it with the globe. Pass's own `updateSets` primes
+  (`clearUpdateRanges()` + `addUpdateRange(s, c)`, the range widened while a stretch is still unsent; r187's calls since v365, compat keeps r128 on its single `updateRange`); pass takes it with the globe. Pass's own `updateSets` primes
   its hidden sets (`primeCheck`, `primeStep`) as `updateSets~3` does. The micro story's organ models (`hier.js`,
   `atlas.js`) go through `compileLate` when built and into `PRIME.q` if their set was primed already; ovary's sections
   (`section.js`) send the stain when it is done and add each object mesh as it is made (one a frame while a section on

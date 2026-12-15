@@ -885,7 +885,7 @@ molecules (and no more triangles past `molTris`) than their numbers and raise th
 
 **LABELD's pages.** A page is a `DataTexture` made empty on the card (no pixels sent), with its mip levels, in a slice
 of its own once a label needs it (no place let go wide enough for its picture, no room left on the current page);
-each label is painted on its own canvas and sent alone (`copyTextureToTexture`, its own rectangle, about 60 KB for a few
+each label is painted on its own canvas and sent alone (`copyTextureToTexture` in r187's argument order, its own rectangle, about 60 KB for a few
 words, x a multiple of 16), a slice at a time within the build budget; the pages' mip levels are made on the card once
 every `mipEvery` (8) slices and when nothing waits, and a label painted into a new place stays hidden until then. One
 draw a page with a label on show (a page with none on show is hidden). `text(i, pic)` paints a label again in its own
@@ -2705,6 +2705,15 @@ the story's `NET`, which it does not paste: *TABS is not defined*); `new.mjs --n
 for pictures instead, in the README it writes and its next steps.
 
 ### The floors
+
+**Update ranges and names on r187 (v365, TJ step 3).** Shell and engine code write r187's calls: an overwrite of a buffer's
+stretch is `attr.clearUpdateRanges(); attr.addUpdateRange(start, count)`, a merge is `addUpdateRange` alone, and `K.upload`
+ends `attr.addUpdateRange(o, e - o)`; every `onUpload` clears the ranges. `three-compat.js` keeps r128 working: its r128 half
+turns the ranges back into r128's single `updateRange`, its r187 half folds a list past 16 ranges into one stretch (a hidden,
+changing buffer cannot pile them up). `copyTextureToTexture` is called in r187's order (LABELD, NETD); an empty `DataTexture`
+(LABELD pages, NETD's `shTex`) is made with `source.dataReady = false`. `NEEDS_FLOOR` (`tools/engine/story.mjs`) holds
+`addUpdateRange`, `clearUpdateRanges` and `copyTextureToTexture` at 364: a story whose own text calls one needs 364 (robots'
+`story.json` says so; its own call moves in step 4).
 
 `PART_FLOOR` 347 (V3's release, v347; 346 went to the studio's floor) for `NET_PARTS` (`tools/engine/story.mjs`: `netGen`, the five of
 `@netset`, the sixteen of `@netview-pane`) and for `NETVS`, `NETV` and `NETD` (their V3 options changed them in place; so since v347 these three are 347 in the code, no
