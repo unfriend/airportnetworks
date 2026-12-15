@@ -74,6 +74,7 @@ clean, may go through); the worktrees `spec-test` and `ovary-typed` (both merged
 
 ## Steps
 
+- **2026-12-15 15:10 UTC** The shell and the shared engine on r187's own calls measured on q3x and q3u, written up as headset runs part 79 (plan row TJ, stage 1, step 3, v365; logbook post `2026-12-15-three-shell-on-r187` sent). Crowds' balls are drawn again, the tutorial's guide is drawn, GL 1281 and 1282 are gone (0 errors everywhere), repairs 8 -> 5; r128 unchanged. Dive is still +0.6 to 0.8 ms on r187 (GPU-bound, 98%); the tutorial's hexagons are a shade darker on r187 on q3x (step 4's lights). Untested: worn comfort, controllers, sound, foveation read-back on q3u.
 One line a step, newest first, times in UTC (the commit that wrote each step down; the late handover's own clock on
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".

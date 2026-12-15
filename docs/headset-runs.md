@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 79**.
+**the next part is 80**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 79 measures the shell and the shared engine on r187's own calls (plan row TJ, stage 1, step 3, networks-v365) on q3x and q3u (15 December, UTC): crowds' balls are drawn again, the tutorial's guide is drawn, GL 1281 and 1282 are gone, compat repairs 8 -> 5; Dive is still +0.6 to 0.8 ms on r187.
 Part 78 measures the first r187 look (plan row TJ, stage 1, step 2, networks-v364) on q3x and q3u (the morning of 15 December, UTC): frame times match r128 except Dive (+0.7 ms); Protein crowds draws no balls (GL error 1282); r187's own depth did not switch on mid session; Sharp text not answered.
 
 Part 77 measures the three.js move's probes (plan row TJ, slice 0) on q3x and q3u at once (late evening of 14 December, UTC): nothing r187 needs costs frame time, the classic layer and sharp-text quads work, and r187's own depth sensing hides the seven test posts and cuts the scene's edges in hard steps.
@@ -25,6 +26,94 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 79. The shell and the engine on r187's own calls on the Quest 3s (networks-v365, q3x and q3u, plan row TJ, stage 1, step 3)
+
+**Why.** Step 3 of stage 1 (release **networks-v365**, `dev`, about 14:45 UTC on 15 December 2026) moved the shell and the
+shared engine to r187's own calls: compat's repairs for them are gone (8 -> 5 on r187), lit sets on r187 are at r128's
+brightness, crowds' balls are drawn again (compat's empty draw range now binds the buffers) and LABELD's far pages are
+fixed. r128 is unchanged (the headless identity proofs). This part looks again at what part 78 found.
+
+**What ran.** Two Sonnet measurers, one headset each, at the same time, after the release (15:00 to 15:10 UTC is the end):
+q3x and q3u (page `qt3r5nuh`). Both waited for `| networks-v365 |` three or more times in a row (q3u: 4, 14:47 to 14:50;
+the release did not change during the run), then ran arm A on r128, switched (`three 187`, 5 repairs), ran arm B, and
+switched back. The headsets' own after-release jobs ran meanwhile and were not cancelled; ours went before their next
+parts. One run an arm, 5 s a stretch, 120 Hz, view fixed. Job ids (prefix `20261215-`):
+
+| | q3x | q3u |
+|---|---|---|
+| three default (to r128) | 145136-ku65 | 145133-om83 |
+| three-look r128 | 145206-9u29 | 145213-rf9j |
+| three-look-ar r128 | 145728-dm5f | 145732-cn3q |
+| three 187 (5 repairs) | 150010-gkxc | 150014-7gc3 |
+| three-look r187 | 150017-h7cj | 150020-5xj7 |
+| three-look-ar r187 | 150535-bhsw | 150538-se3a |
+| three default (back to r128) | 150856-sz0e | 150850-pt3h |
+
+Everything ran; no stop. r187 started, `xrSettled` 0, layer `XRWebGLLayer` on both arms, `depthSensing` null on r128 and
+false on r187, foveation read back 0.5 on q3x; `COMPAT` repairs 0 on r128 and 5 on r187 (v364: 8). **GL errors: 0 in every
+stretch of both arms on both headsets** (v364 r187: 1281 and 1282). Both headsets were left on r128 (`r128 (0 repairs)`).
+Work files: `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/3-q3x/` and `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/3-q3u/` (`look-r128.md`, `look-r187.md`, `ar-*.md`, the pictures in `look-*/` and `ar-*/`).
+
+**q3x** (mean ms / missed / worst ms / draws a frame / programs / GPU busy %; v364 from part 78's run):
+
+| story | r128 v365 | r187 v365 | v364 r128 | v364 r187 |
+|---|---|---|---|---|
+| tutorial | 8.35 / 1 / 16.7 / 18.6 / 18 / 60 | 8.39 / 4 / 17.2 / 18.4 / 24 / 59 | 8.41 / 6 / 16.5 / 18.8 / 18 / 61 | 8.39 / 4 / 18.2 / 18.8 / 24 / 60 |
+| airports | 8.45 / 9 / 30.3 / 10.5 / 17 / 84 | 8.44 / 7 / 27.5 / 10.5 / 21 / 82 | 8.39 / 3 / 17.1 / 10.5 / 17 / 83 | 8.46 / 9 / 35.9 / 10.5 / 21 / 82 |
+| lbi | 8.36 / 2 / 16.9 / 16.7 / 76 / 83 | 8.40 / 4 / 17.7 / 16.7 / 81 / 82 | 8.43 / 7 / 18.0 / 16.5 / 76 / 83 | 8.42 / 6 / 16.7 / 16.6 / 81 / 82 |
+| dive | 9.80 / 16 / 14.1 / 14.5 / 58 / 98 | 10.41 / 37 / 16.1 / 14.2 / 61 / 98 | 10.04 / 22 / 17.1 / 14.8 / 58 / 98 | 10.74 / 54 / 16.6 / 14.7 / 61 / 98 |
+| starter-net | 8.41 / 6 / 26.3 / 12.8 / 19 / 50 | 8.43 / 9 / 27.2 / 12.8 / 23 / 50 | 8.44 / 9 / 32.9 / 12.8 / 19 / 52 | 8.45 / 10 / 28.6 / 12.8 / 23 / 50 |
+| drawlab c100k | 8.37 / 6 / 15.2 / 5 / 37 / 69 | 8.36 / 2 / 14.3 / 5 / 42 / 69 | 8.33 / 0 / 9.7 / 5 / 37 / 70 | 8.33 / 0 / 9.9 / 5 / 42 / 70 |
+| crowds | 8.33 / 0 / 10.8 / 5 / 17 / 59 | 8.33 / 0 / 10.5 / 5 / 20 / 59 | 8.33 / 0 / 9.8 / 5 / 17 / 60 | 8.33 / 0 / 9.9 / 5 / 20 / 41 |
+| Stories screen | 8.34 / 0 / 9.8 / 25 / 14 / 41 | 8.33 / 0 / 10.2 / 25 / 16 / 40 | 8.42 / 6 / 33.3 / 25 / 14 / 42 | 8.33 / 0 / 9.9 / 25 / 16 / 41 |
+
+Programs and triangle counts are the same as v364 on both arms. r128 v365 against v364 r128: every mean within 0.1 ms
+except Dive (0.24 ms lower); missed frames move by -6 to +6 (one run's noise; drawlab's 15.2 ms worst is one stall).
+AR look (airports, occlusion on, 10 s, not comparable with the look): r128 8.59 ms, 24 missed, worst 66 ms, 30
+programs; r187 8.55 ms, 17 missed, worst 16.5 ms, 30 programs; both near v364's AR row.
+
+**q3u** (page `qt3r5nuh`; mean ms, missed, worst ms, draws a frame, programs; v364 means):
+
+| story | r128 v365 | r187 v365 | v364 r128 / r187 |
+|---|---|---|---|
+| tutorial ch5 | 8.38, 3, 17.2, 18.5, 18 | 8.37, 3, 16.3, 18.7, 24 | 8.45 / 8.39 |
+| airports ch6 | 8.51, 12, 53.5, 10.5, 17 | 8.41, 5, 16.9, 10.5, 21 | 8.39 / 8.47 |
+| lbi ch8 | 8.43, 7, 17.1, 16.7, 76 | 8.42, 6, 16.6, 16.5, 81 | 8.42 / 8.43 |
+| dive ch7 | 10.04, 35, 53.5, 14.8, 58 | 10.86, 56, 54.2, 14.8, 61 | 10.18 / 10.74 |
+| starter-net ch2 | 8.53, 15, 40.3, 12.8, 19 | 8.45, 10, 38.7, 12.8, 23 | 8.50 / 8.43 |
+| drawlab c100k | 8.33, 0, 9.65, 5, 37 | 8.33, 0, 9.8, 5, 42 | 8.33 / 8.33 |
+| crowds explore | 8.33, 0, 10.5, 5, 17 | 8.33, 0, 10.3, 5, 20 | 8.33 / 8.33 |
+| Stories screen | 8.33, 0, 9.65, 25, 14 | 8.33, 0, 9.0, 25, 16 | 8.34 / 8.33 |
+
+p95 about 9 to 10 ms except Dive (12.9 / 13.0); js 0.9 to 1.8 ms; heap r128 84 to 249 MB, r187 137 to 334 MB. r128 v365
+against v364 r128 is within 0.07 ms except Dive (-0.14); the airports and Dive 53.5 ms worst frames are one hitch each.
+AR look (airports ch6, 10 s): r128 8.56 ms, 21 missed, 28 programs; r187 8.65 ms, 23 missed, 29 programs; glErr 0.
+
+**The four items.**
+
+1. **Crowds on r187: fixed.** The balls are drawn (pts 99836, the same as r128), GL error 0 (v364: 1282 and an empty wire
+   box); q3x's GPU busy is 59% against 41% at v364, now equal to r128's. Same on q3u.
+2. **The tutorial's guide: drawn** on both headsets (the robot and its small network, pic-1). Not run as a script job, as
+   the guide is visible. On q3x the network's hexagon nodes at the lower right look a shade darker on r187 than on r128:
+   minor, not tested further; the shell's lights are step 4's (own lights), where it is to be settled.
+3. **GL 1281 in starter-net and drawlab: gone**, 0 on both arms and in `glBefore`; starter-net's "Node N" tags and
+   drawlab's box (c100k, 99836 points) are drawn on both.
+4. **Dive: still slower on r187, not fixed.** q3x 10.41 ms and 37 missed against r128 9.80 and 16 (+0.6 ms; v364 +0.7,
+   54 missed); q3u 10.86 against 10.04 (+0.8; v364 10.74 against 10.18). GPU busy 98% on both arms (q3x): Dive is
+   GPU-bound; draws are the same, programs 61 against 58; q3x's VrApi fps in the step 99.3 on r128 and 90.2 on r187. Finding
+   for a later step.
+
+**Pictures** (r128 left, r187 right, a row a story: tutorial, airports, lbi, dive, starter-net, drawlab, crowds, Stories
+screen). q3x: `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/3-q3x/sheets/look-sheet.jpg`, `ar-sheet.jpg` (airports and lbi), `tutorial-pair.jpg`,
+`dive-lbi-pair.jpg`. q3u: `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/3-q3u/sheet-look-v365-r128-left-r187-right.jpg`, `sheet-ar-v365-r128-left-r187-right.jpg`. Lit sets (lbi, the dive) look as bright
+on both arms (the dive differs only in camera and animation phase). Nothing missing, flipped, doubled, stuck opaque or
+darker, apart from the tutorial's hexagons above. Logbook post `2026-12-15-three-shell-on-r187` sent.
+
+**Untested.** Worn comfort, controllers and sound (unheard); foveation read-back on q3u and the per-story THREE console
+lines (not in the record, so not read); uploads (not in the record); the r128 v365 pictures were not compared pixel by
+pixel with v364's (they match r187's and look as v364's did); name signs and bodies (step 6); a picture is not a worn
+check. A Quest 2 was not measured.
 
 ## 78. The first r187 look on the Quest 3s (networks-v364, q3x and q3u, plan row TJ, stage 1, step 2)
 
