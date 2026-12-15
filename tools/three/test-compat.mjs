@@ -13,7 +13,8 @@
 //   geometries at one origin from three views, point and spot lights' falloff (r128's, not physical), the culling of an
 //   InstancedMesh whose instances moved off its geometry, a stand-in XR session with depth sensing and camera access
 //   through one frame, the buffer uploads of K.upload (the card's copy read back), the programs and draws of a
-//   small scene with no GL error, no draw for an object with nothing to draw, and the colour and alpha read back of an additive quad over a clear of alpha 0;
+//   small scene with no GL error, no draw for an object with nothing to draw but its buffers bound for its onAfterRender
+//   (crowds' impostors), and the colour and alpha read back of an additive quad over a clear of alpha 0;
 //   the engine's panelPatch (a band of a card sent by hand) after a resetState: the pixel store the card was sent with;
 // - r128 with compat gives what r128 alone gives (the identity: compat never changes r128's own pictures);
 // - the r128 names step 3 retired from the shell and the engine (DataTexture2DArray, encodings_fragment,
@@ -374,6 +375,25 @@ function lab() {
     done(r);
     return out;
   };
+  // an object with an empty range: r128 still bound its buffers before it returned, so its onAfterRender may draw on what
+  // is bound (crowds' impostors draw all their ranges so, in one WEBGL_multi_draw call): ten red points in the middle
+  // drawn that way, after a box at the top left whose buffers were bound before them; the red read back in the middle rows
+  L.bound = () => {
+    const r = mk(), gl = r.getContext(), s = new T.Scene(), c = cam(0, 0, 5);
+    s.add(new T.Mesh(new T.BoxGeometry(0.3, 0.3, 0.3).translate(-1.8, 1.8, 0), new T.MeshBasicMaterial({ color: 0x0000ff })));
+    const pos = new Float32Array(30); for (let i = 0; i < 10; i++) pos.set([(i - 4.5) * 0.3, 0, 0], 3 * i);
+    const g = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(pos, 3)); g.setDrawRange(0, 0);
+    const p = new T.Points(g, new T.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = 4.0; }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0); }' }));
+    p.frustumCulled = false; p.onAfterRender = rr => { const g2 = rr.getContext(); g2.drawArrays(g2.POINTS, 0, 10); };
+    s.add(p);
+    r.render(s, c);
+    const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let mid = 0, all = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); if (px[i] > 200 && px[i + 1] < 50 && px[i + 2] < 50) { all++; if (Math.abs(y - H / 2) <= 4) mid++; } }
+    const out = { mid, all, calls: r.info.render.calls, err: gl.getError() };
+    done(r);
+    return out;
+  };
   // the see-through order: merged geometries at one origin and two more, from three views
   L.sort = () => {
     const r = mk(), s = new T.Scene(), out = [], order = [];
@@ -578,7 +598,7 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
       await p.goto(`http://127.0.0.1:${srv.address().port}/${k}.html`);
       await p.waitForFunction(() => window.LAB, null, { timeout: 30000 });
       const o = G[k] = { info: await p.evaluate(() => LAB.info()) };
-      for (const f of ['probes', 'scene', 'empty', 'sort', 'opaque', 'lights', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
+      for (const f of ['probes', 'scene', 'empty', 'bound', 'sort', 'opaque', 'lights', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
       if (k === 'raw') o.xrLayer = await p.evaluate(() => LAB.xr(true));   // (first: the next takes the layer off)
       o.xr = await p.evaluate(() => LAB.xr(false));
       o.errs = errs.filter(e => !/GPU stall due to ReadPixels|WebGL context was lost|THREE\.WebGLRenderer: Context Lost/.test(e));
@@ -618,6 +638,7 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   // materials share one on r128, not on r187; nothing else in this scene)
   ok(c187.scene.programs === a128.scene.programs + 1, `programs counted: r128 ${a128.scene.programs}, r187 with compat ${c187.scene.programs} (one more: r187 keys a program by whether its material is see-through), r187 alone ${raw.scene.programs}`, [c187.scene.programs, a128.scene.programs]);
   ok(c187.empty.calls === a128.empty.calls && same(a128.empty, r128.empty) && c187.empty.programs >= a128.empty.programs && c187.empty.err === 0, `objects with nothing to draw: no draw on both (${a128.empty.calls}), their programs still made (${a128.empty.programs}; r187 ${c187.empty.programs})`, [c187.empty, a128.empty]);
+  ok(c187.bound.mid >= 60 && c187.bound.mid === c187.bound.all && same(c187.bound, a128.bound) && same(a128.bound, r128.bound) && c187.bound.err === 0, `an object with an empty range: its buffers bound as r128 bound them (an onAfterRender draws its own ten points on them: ${a128.bound.mid} red pixels in the middle rows on r128, ${c187.bound.mid} on r187 with compat), no draw counted for it (${a128.bound.calls} draws on both)`, [c187.bound, a128.bound, r128.bound]);
   ok(same(c187.sort, a128.sort) && same(a128.sort, r128.sort), 'the see-through order of merged geometries at one origin, from three views, is r128\'s on both', [c187.sort, a128.sort]);
   ok(same(c187.opaque, a128.opaque) && same(a128.opaque, r128.opaque), `the opaque order of merged geometries at one origin (one instanced), another material and a later render order, from three views, is r128's on both (${a128.opaque[0]})`, [c187.opaque, a128.opaque]);
   const near = (p, q) => p.every((x, i) => Math.abs(x - q[i]) <= 1);

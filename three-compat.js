@@ -223,15 +223,30 @@
           const za = zOf(a), zb = zOf(b);
           return za !== zb ? za - zb : a.id - b.id;
         });
-        // nothing to draw, no draw, as r128: its program and material still set (r128 returned there; r187 goes on to a
-        // draw of no vertices, counted as a draw). A group that ends before it starts makes r187 return at that point too
-        const direct = this.renderBufferDirect, NONE = { start: 0, count: -1 };
+        // nothing to draw, no draw, as r128. An empty range: r128 set the program and material and bound the object's
+        // buffers (bindingStates.setup), then returned without a draw, so an onAfterRender may draw on what it left bound
+        // (crowds' impostors, every range in one WEBGL_multi_draw call); r187 goes on to a draw of no vertices, counted as
+        // a draw: let through to its setup, that draw held back and the count put back. A geometry with no vertices at
+        // all: r128 returned before the setup, as r187 does for a group that ends before it starts (NONE)
+        const direct = this.renderBufferDirect, NONE = { start: 0, count: -1 }, I = this.info.render;
+        if (!gl.__compatHold) {
+          for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+            const d = gl[f];
+            if (typeof d === 'function') gl[f] = function () { if (!gl.__compatHeld) return d.apply(gl, arguments); };
+          }
+          gl.__compatHold = true;
+        }
         this.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
           if (!material.wireframe) {
             const dr = geometry.drawRange, p = geometry.attributes.position, n = geometry.index ? geometry.index.count : p ? p.count : Infinity;
+            if (!n || !p && !geometry.index) return direct.call(this, camera, scene, geometry, material, object, NONE);
             let s = dr.start, e = dr.start + dr.count;
             if (group) { s = Math.max(s, group.start); e = Math.min(e, group.start + group.count); }
-            if (Math.min(e, n) - Math.max(s, 0) === 0) return direct.call(this, camera, scene, geometry, material, object, NONE);
+            if (Math.min(e, n) - Math.max(s, 0) === 0) {
+              const was = [I.calls, I.triangles, I.points, I.lines];
+              gl.__compatHeld = true;
+              try { return direct.apply(this, arguments); } finally { gl.__compatHeld = false; [I.calls, I.triangles, I.points, I.lines] = was; }
+            }
           }
           return direct.apply(this, arguments);
         };

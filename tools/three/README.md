@@ -18,8 +18,11 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   our code can be written in r187's names only; r128's own names keep working. On r187 it keeps today's look and the
   session seam: colour management off and linear output, r128's additive alpha, depth sensing and the projection layer
   off, one pass for double-sided see-through materials, no forced opaque alpha, r128's culling, see-through and opaque
-  draw orders, rotation and point and spot lights' falloff, the program linked where r128 linked it, and an
-  attribute's list of update ranges folded into one stretch past 16 (as few as r128's one range); `COMPAT.LIGHT`
+  draw orders, rotation and point and spot lights' falloff, the program linked where r128 linked it, no draw for an
+  object with an empty range but its buffers bound as r128 bound them (crowds' impostors draw every range on them from
+  `onAfterRender`, in one `WEBGL_multi_draw` call: without them bound it drew no balls on r187, and a headset raised
+  1282), and an attribute's list of update ranges folded into one stretch past 16 (as few as r128's one range);
+  `COMPAT.LIGHT`
   (1 or pi) scales the lights a page sets itself.
   Its temporary repairs of r128 names our code still uses are each listed in `COMPAT.repairs` with the step that ends
   them.
@@ -59,7 +62,6 @@ it). What is left:
 
 - lbi: four shader errors (its own sets' `MeshStandardMaterial` hacks, where `vColor` is a vec4 in r187's colour
   chunks: `dna.js` 718 and 768, `clinic.js` 429, `int.js` 1268); smoke `lbi --three 187` fails on them. Step 4.
-- crowds: its own point shader (`sets/crowds.js`) draws no balls on r187 (the same before step 3). Step 4.
 - The stories' own lights (the tutorial's network, among others) are not yet times `COMPAT.LIGHT`; the shared engine's
   are. Step 4. The studio's lights and sky likewise (a textured test model darker on r187). Step 5.
 - Programs: r187 keys a program by whether its material is see-through (`OPAQUE`), so a story has one to seven more.
