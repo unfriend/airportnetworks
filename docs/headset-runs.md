@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 80**.
+**the next part is 81**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 80 measures the stories' own code on r187's names (plan row TJ, stage 1, step 4, networks-v365 with the package-only push) on q3x and q3u (15 December, UTC): the tutorial's nodes are as bright on r187 as on r128, lbi runs on r187 without errors, GL errors 0 everywhere and no 4 % darkening seen in these eight views, r128 unchanged; Dive is still +0.7 ms on r187 (known).
 Part 79 measures the shell and the shared engine on r187's own calls (plan row TJ, stage 1, step 3, networks-v365) on q3x and q3u (15 December, UTC): crowds' balls are drawn again, the tutorial's guide is drawn, GL 1281 and 1282 are gone, compat repairs 8 -> 5; Dive is still +0.6 to 0.8 ms on r187.
 Part 78 measures the first r187 look (plan row TJ, stage 1, step 2, networks-v364) on q3x and q3u (the morning of 15 December, UTC): frame times match r128 except Dive (+0.7 ms); Protein crowds draws no balls (GL error 1282); r187's own depth did not switch on mid session; Sharp text not answered.
 
@@ -26,6 +27,97 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 80. The stories' own code on r187's names on the Quest 3s (networks-v365 with step 4, q3x and q3u, plan row TJ, stage 1, step 4)
+
+**Why.** Step 4 of stage 1 (commit `55fd2c0b`, pushed to `dev` at about 19:28 UTC on 15 December 2026, package only, so the
+release stayed **networks-v365**; `needs` 365 for 15 stories) moved the stories' own code to r187's names: update ranges
+in 10 stories, robots' copy in r187's order, `needsUpdate` on drawlab's and nmd's data textures, lbi's morph flags on r128
+only and its `vColor` shader errors fixed on r187, the four story-own engine copies' lights times `COMPAT.LIGHT`,
+drawlab's `boundingSphere` NaN and its swallowed errors. r128 is unchanged (the headless identity proofs). This part looks
+again at the four things part 79 left open.
+
+**What ran.** Two Sonnet measurers, one headset each, at the same time, about 19:30 to 20:00 UTC: q3x and q3u. Each waited
+for `| networks-v365 |` three times in a row, sent `reload` (q3x job 20261215-193346-whvd, q3u 20261215-193142-8zz7, the
+latter taken after about 200 s behind the headset's own auto job), then ran arm A on r128, switched (`three 187`, 5
+repairs), ran arm B and switched back. The headsets' own auto jobs ran meanwhile and were not cancelled. One run an arm,
+5 s a stretch, 120 Hz, view fixed. Job ids (prefix `20261215-`):
+
+| | q3x | q3u |
+|---|---|---|
+| three default (r128) | 193535-vit2 | 194059-np1f |
+| three-look r128 | 193956-9hl1 | 194154-j48v |
+| three-look-ar r128 | 194444-ztzn | 194711-m2b3 |
+| three 187 (5 repairs) | 194722-j0p0 | 194951-v40x |
+| three-look r187 | 194750-s4wg | 194957-p9zu |
+| three-look-ar r187 | 195235-ns59 | 195513-yb2d |
+| three default (back to r128) | 195511-2hzm | 195753-im8p |
+
+Everything ran; no stop; nothing cancelled. Both headsets were left on r128 (`r128 (0 repairs)`, idle). Page facts on
+r187: rev 187, repairs 5 (as before step 4), layer `XRWebGLLayer`, `errs` 0 and `errlist` empty in every stretch; `glErr`
+0 in all measures (look 8 + 8, AR 1 + 1 on q3x). Work files:
+`/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/4-q3x/` and `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/4-q3u/`.
+
+**q3x** (mean ms / missed / worst ms / draws a frame / programs; before = part 79's v365 run before step 4):
+
+| story | r128 now | r187 now | before r128 | before r187 |
+|---|---|---|---|---|
+| tutorial | 8.42 / 6 / 17.3 / 17.5 / 19 | 8.36 / 3 / 16.9 / 18 / 24 | 8.35 / 1 / 16.7 / 18.6 / 18 | 8.39 / 4 / 17.2 / 18.4 / 24 |
+| airports | 8.37 / 3 / 17.2 / 10.5 / 18 | 8.39 / 4 / 17.5 / 10.5 / 21 | 8.45 / 9 / 30.3 / 10.5 / 17 | 8.44 / 7 / 27.5 / 10.5 / 21 |
+| lbi | 8.37 / 3 / 16.5 / 16.6 / 77 | 8.39 / 4 / 17.6 / 16.7 / 81 | 8.36 / 2 / 16.9 / 16.7 / 76 | 8.40 / 4 / 17.7 / 16.7 / 81 |
+| dive | 9.92 / 15 / 14.5 / 14.8 / 59 | 10.60 / 42 / 15.8 / 14.6 / 61 | 9.80 / 16 / 14.1 / 14.5 / 58 | 10.41 / 37 / 16.1 / 14.2 / 61 |
+| starter-net | 8.42 / 9 / 32.1 / 12.8 / 20 | 8.48 / 16 / 33.8 / 12.8 / 23 | 8.41 / 6 / 26.3 / 12.8 / 19 | 8.43 / 9 / 27.2 / 12.8 / 23 |
+| drawlab c100k | 8.33 / 0 / 9.6 / 5 / 38 | 8.33 / 0 / 10.6 / 5 / 42 | 8.37 / 6 / 15.2 / 5 / 37 | 8.36 / 2 / 14.3 / 5 / 42 |
+| crowds | 8.33 / 0 / 10.4 / 5 / 18 | 8.33 / 0 / 10.6 / 5 / 20 | 8.33 / 0 / 10.8 / 5 / 17 | 8.33 / 0 / 10.5 / 5 / 20 |
+| Stories screen | 8.41 / 5 / 27 / 25 / 15 | 8.33 / 0 / 9.6 / 25 / 16 | 8.34 / 0 / 9.8 / 25 / 14 | 8.33 / 0 / 10.2 / 25 / 16 |
+
+AR look (airports, 10 s, not comparable with the look): r128 8.52 ms, 17 missed, 26 programs; r187 8.53 ms, 18 missed, 30
+programs. GPU busy and uploads were not read this time.
+
+**q3u** (mean ms / missed / programs / draws a frame; before = mean only):
+
+| story | r128 now | r187 now | before r128 / r187 |
+|---|---|---|---|
+| tutorial | 8.37 / 3 / 18 / 18.9 | 8.37 / 3 / 24 / 18.8 | 8.38 / 8.37 |
+| airports | 8.37 / 2 / 17 / 10.5 | 8.40 / 5 / 21 / 10.5 | 8.51 / 8.41 |
+| lbi | 8.39 / 4 / 76 / 16.7 | 8.46 / 10 / 81 / 16.8 | 8.43 / 8.42 |
+| dive | 10.06 / 25 / 58 / 14.8 | 10.77 / 48 / 61 / 14.6 | 10.04 / 10.86 |
+| starter-net | 8.49 / 13 / 19 / 12.7 | 8.44 / 10 / 23 / 12.8 | 8.53 / 8.45 |
+| drawlab c100k | 8.33 / 0 / 37 / 5 | 8.33 / 0 / 42 / 5 | 8.33 / 8.33 |
+| crowds | 8.33 / 0 / 17 / 5 | 8.33 / 0 / 20 / 5 | 8.33 / 8.33 |
+| Stories screen | 8.33 / 0 / 14 / 25 | 8.33 / 0 / 16 / 25 | 8.33 / 8.33 |
+
+Programs are unchanged from before step 4 on both arms. p95 about 9 to 10 ms except Dive (12.5 / 13.2). One-off hitches:
+lbi r187 35.8 ms, starter-net 32 to 33 ms on both arms. AR (airports, 10 s, occlusion depth): r128 8.58 ms, 23 missed, 24
+programs; r187 8.60 ms, 25 missed, 28 programs; GL and page errors 0.
+
+**The four items.**
+
+1. **The tutorial's nodes: as bright on r187 now.** q3x: mean grey of the hexagon crop 5.62 on r128 and 5.61 on r187
+   (before step 4: 5.61 / 5.61); q3u: 7.43 on both, the same top 1 % value (128). The earlier "a shade darker" is gone. The
+   two q3x pictures differ in the guide's pose and a small menu card (animation phase), not in rendering.
+2. **lbi on r187: no errors, as bright.** GL errors 0, `errs` 0, no `vColor` shader error, programs 81 (r128 76 or 77, the
+   same as before step 4). The picture matches r128 (q3x mean grey 5.637 on both, RMSE 0.010). q3u's 10 missed frames and
+   one 35.8 ms hitch are one run's noise (before: 6).
+3. **GL errors 0 everywhere, no 4 % darkening seen.** Every measured story, both headsets, both arms; nothing missing,
+   doubled, flipped or stuck opaque (starter-net and drawlab's hidden balls included: 99,836 points on both). Brightness
+   r187 against r128 in these eight views: lbi equal, starter-net +0.1 %, the dive -0.3 %, whole-picture grey on q3u -0.2
+   to +0.6 % (largest on the animated dive); pixel RMSE 0.009 to 0.021. This is a small set, not a proof for every story.
+   **Dive is still +0.7 ms on r187** (q3x 10.60 against 9.92, 42 against 15 missed; q3u 10.77 against 10.06, 48 against
+   25), GPU-bound (98 % earlier), the same as before step 4 (known, gate 2; not new).
+4. **r128 unchanged.** Means within 0.15 ms of before step 4 everywhere (q3x dive +0.12); missed frames -6 to +6 (noise);
+   draws unchanged. Pictures differ from the part 79 ones only in live content (q3x pixel RMSE 0.006 to 0.033; the
+   tutorial 0.070 and the dive 0.111 are the guide's and the camera's phase, the dive pair differs by the same 0.11 on
+   r187). A screenshot statistic, not a formal pixel check.
+
+**Pictures** (r128 left, r187 right; a row a story: tutorial, airports, lbi, dive, starter-net, drawlab, crowds, Stories
+screen). q3x: `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/4-q3x/sheets/look-sheet.jpg`, `ar-sheet.jpg`, `tutorial-pair.jpg`,
+`lbi-pair.jpg`. q3u: `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/4-q3u/sheet-look-v365s4-r128-left-r187-right.jpg`, `sheet-ar-v365s4-r128-left-r187-right.jpg`,
+`sheet-tutorial-nodes-r128-left-r187-right.jpg`. Logbook post `2026-12-15-three-stories-on-r187` sent.
+
+**Untested.** Worn comfort and controllers; sound (unheard); the per-story THREE console lines (only the `errs` column,
+0, was read); foveation read-back on q3u; GPU busy and uploads this time; the stories not in the look plan (robots, pass,
+nmd, pet, cdk5 and others), which come whole in step 8; a picture is not a worn check. A Quest 2 was not measured.
 
 ## 79. The shell and the engine on r187's own calls on the Quest 3s (networks-v365, q3x and q3u, plan row TJ, stage 1, step 3)
 

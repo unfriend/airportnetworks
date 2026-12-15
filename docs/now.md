@@ -78,6 +78,7 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-15 19:59 UTC** The stories' own code on r187's names measured on q3x and q3u, written up as headset runs part 80 (plan row TJ, stage 1, step 4, v365 package only; logbook post `2026-12-15-three-stories-on-r187` sent). The tutorial's nodes are as bright on r187 as on r128 (hexagon grey 5.62 / 5.61 on q3x, 7.43 on both on q3u), lbi runs on r187 with GL errors 0 and no `vColor` error and looks as r128, GL errors 0 in all eight stories on both headsets with no 4 % darkening seen, r128 unchanged (means within 0.15 ms). Dive is still +0.7 ms on r187 (GPU-bound, known, gate 2). Untested: worn comfort, controllers, sound, console text beyond the `errs` column, the stories not in the look plan (robots, pass, nmd, pet, cdk5 ... come whole in step 8).
 - **2026-12-15 19:26 UTC** three.js stage 1, step 4 (the stories' own code on r187's names, plan row TJ) merged into
   `dev`, package only (no `VERSION`; `wf_0318f502-35b`: an Opus builder, two Sonnet reviews with nothing above low, an Opus
   fix, a Sonnet check). Update ranges in 10 stories, robots' copy in r187's order, `needsUpdate` on drawlab's and nmd's
@@ -142,7 +143,3 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
   part 75, `bench/exp/multiview/README.md`, "What the Quest 3 said (14 December 2026)"): real WebGPU runs in AR on both
   Quest 3s but draws a frame dearer than r187's `WebGLRenderer` (at 200 cubes 4 to 5 % fewer frames, 25 to 70 missed in
   20 s against 1 to 5, GPU busy 10 to 14 points higher); the choice of the `WebGLRenderer` stands (`docs/plan.md`, TJ).
-- **2026-12-14 19:31 UTC** The rules split's review fixes and `dev`'s evening carried over (plan row RP): every
-  finding of the two reviews fixed or answered, `dev` merged into `docs-split` (no conflict), this page's top rewritten,
-  the evening's steps below, rows TJ and M5 and the TJ section in `docs/plan.md`, headset runs part 74 moved word for word
-  into `docs/headset-runs.md`, the bench's reload line corrected (`docs/agents/bench.md`); merge into `dev` next.
