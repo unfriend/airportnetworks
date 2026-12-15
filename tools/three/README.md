@@ -58,7 +58,8 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   a geometry's sphere for its sort even with `frustumCulled` false); mutation's cones 64 triangles fewer (r187 drops a
   cone tip's degenerate triangles).
 - Not decidable by `count.mjs`: starter-protein's draws at mid and in explore vary on r128 alone (9 to 18 in explore,
-  a fixed clock too).
+  on the real clock; `same.mjs --fixed` gives it the same pictures, so the motion is the clock's). On one copy against
+  itself `xrsame.mjs --exact` finds 87 values of starter-protein's aim (`.a.pts.1`) apart in the sixth place.
 
 ## For later steps (the review of steps 1 and 2)
 
