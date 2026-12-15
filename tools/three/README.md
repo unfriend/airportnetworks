@@ -47,19 +47,32 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   `three-r187.min.js` is in the relay's `APP_FILES` but not in `sw.js`'s `SHELL` (750 KB not forced on every device), so
   offline a device on r187 falls back to r128 unless its network-first cache already holds the file.
 
-## Known on r187 with compat (step 1's findings, for step 3)
+## Known on r187 with compat (after step 3)
 
-- lbi: four shader errors (a `MeshStandardMaterial` whose `vColor` is a vec4 in r187's colour chunks: the emissive line
-  and the DNA's vertex `mix`); smoke `home --three 187` fails on them.
-- `tools/engine/test-draw.mjs`: three LABELD checks (r187 makes a page `DataTexture(null)` with `texStorage2D` and sends
-  whole pages; its look and its context restore differ).
+Step 3 put the shell, its modules and the shared engine on r187's names: three of compat's repairs went
+(`DataTexture2DArray`, `encodings_fragment`, `floatVertexTextures`), five are left for the stories (step 4) and the
+studio (step 5). GL errors are 0 in every story on r187 (`count.mjs`, starter-net and drawlab included: LABELD's pages
+and NETD's atlas are made with no data sent, `source.dataReady` false), and `test-draw.mjs` passes on r187 too (a
+LABELD page is made with its levels before its first copy: r187's storage, made once, held one level when the copy made
+it). What is left:
+
+- lbi: four shader errors (its own sets' `MeshStandardMaterial` hacks, where `vColor` is a vec4 in r187's colour
+  chunks: `dna.js` 718 and 768, `clinic.js` 429, `int.js` 1268); smoke `lbi --three 187` fails on them. Step 4.
+- crowds: its own point shader (`sets/crowds.js`) draws no balls on r187 (the same before step 3). Step 4.
+- The stories' own lights (the tutorial's network, among others) are not yet times `COMPAT.LIGHT`; the shared engine's
+  are. Step 4. The studio's lights and sky likewise (a textured test model darker on r187). Step 5.
 - Programs: r187 keys a program by whether its material is see-through (`OPAQUE`), so a story has one to seven more.
-- GL error 1281 at starter-net's explore and drawlab's load; drawlab's console `computeBoundingSphere` NaN (r187 computes
-  a geometry's sphere for its sort even with `frustumCulled` false); mutation's cones 64 triangles fewer (r187 drops a
-  cone tip's degenerate triangles).
-- Not decidable by `count.mjs`: starter-protein's draws at mid and in explore vary on r128 alone (9 to 18 in explore,
-  on the real clock; `same.mjs --fixed` gives it the same pictures, so the motion is the clock's). On one copy against
-  itself `xrsame.mjs --exact` finds 87 values of starter-protein's aim (`.a.pts.1`) apart in the sixth place.
+- drawlab's console `computeBoundingSphere` NaN (r187 computes a geometry's sphere for its sort even with
+  `frustumCulled` false); mutation's cones 64 triangles fewer (r187 drops a cone tip's degenerate triangles).
+- r187 sends an attribute's update ranges one `bufferSubData` each (after merging the adjacent ones) where r128 sent one
+  envelope: the same bytes or fewer, more calls. Frame time is the headset's to judge.
+- r187 sets `UNPACK_COLORSPACE_CONVERSION_WEBGL` to none for a picture tagged linear, where r128 left the browser's
+  default: a picture with an embedded colour profile may come out a shade different.
+- NETD's sharp atlas has no answer to a lost and restored context (its levels are copied into a texture made again
+  without them): GL errors after a restore, on both copies; nothing new.
+- Not decidable by `count.mjs`: starter-protein's and starter-zoom's draws in explore vary on r128 alone (on the real
+  clock). On one copy against itself `xrsame.mjs --exact` finds 87 values of starter-protein's aim (`.a.pts.1`) apart
+  in the sixth place, and the studio's drive one field of its main panel's signature flipping in about a third of runs.
 
 ## For later steps (the review of steps 1 and 2)
 
@@ -67,13 +80,13 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   layer r187 would choose; `COMPAT.projectionLayer` keeps it, no switch gives it back yet), its own depth sensing off
   unless the bench's `three.zdepth` says `three` (depth only: the layer kind is fixed at load), r128's draw orders and
   culling. A switch for the projection layer, as `three.zdepth` is for depth, belongs to a later step.
-- `COMPAT.LIGHT` is applied by the harness pages only; the stories multiply their own lights in step 3. Point and spot
-  lights (only the studio's model loaders make one, a glTF's or an FBX's own) fall off as r128's on both copies; the
-  studio multiplies their intensity by `COMPAT.LIGHT` in step 5.
+- `COMPAT.LIGHT` is applied by the harness pages and the shared engine (step 3); the stories multiply their own lights
+  in step 4. Point and spot lights (only the studio's model loaders make one, a glTF's or an FBX's own) fall off as
+  r128's on both copies; the studio multiplies their intensity by `COMPAT.LIGHT` in step 5.
 - sRGB: every texture the app draws at run time is tagged linear (the studio sets `LinearEncoding` on a model's
   pictures); only the converter's look check (`convert.mjs`) tags 8-bit pictures sRGB, which r187 decodes in hardware
   before filtering where r128 decoded in the shader after: the same apart from edges. No float or compressed picture is
-  tagged sRGB anywhere. Step 3's A/B: one picture of a textured studio model on each copy.
+  tagged sRGB anywhere.
 - On r128, compat is always loaded: it swaps `THREE.WebGLRenderer` for a subclass (an instance `copyTextureToTexture`),
   adds the `Texture.colorSpace` accessor and wraps `Texture.copy`. Nothing in the app compares the renderer's constructor
   or looks into `WebGLRenderer.prototype` (searched); `test-compat.mjs`'s identity check guards the rest.
