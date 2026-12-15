@@ -345,7 +345,11 @@ if (on('format') && !WRITE) {
   else {
     if (st.format !== F) fail('format', `index.html's stamp says format ${st.format}, shared.js ${F}: run node tools/release.mjs`);
     if (vj.format !== F) fail('format', `version.json says format ${vj.format}, shared.js ${F}`);
-    if (V !== 'networks-v' + st.n) fail('format', `sw.js VERSION ${V} and the stamp's shell ${st.n} differ: run node tools/release.mjs`);
+    // (v367) the stamp's shell is the release in which the shell last changed: a release of other files alone (the studio's)
+    // keeps the older number, as v306, v315 and v344 did; only a shell newer than VERSION is wrong (release.mjs --check
+    // says whether the shell changed since its number).
+    const vn = +(/^networks-v(\d+)$/.exec(V || '') || [])[1];
+    if (!(vn >= st.n)) fail('format', `sw.js VERSION ${V} is older than the stamp's shell ${st.n}: run node tools/release.mjs`);
     if (vj.version !== V) fail('format', `version.json says ${vj.version}, sw.js ${V}`);
     if (!vj.shell || vj.shell.n !== st.n || vj.shell.id !== st.id) fail('format', `version.json's shell ${JSON.stringify(vj.shell)} is not the stamp's { n: ${st.n}, id: '${st.id}' }`);
     if (st.n < P.shellFloor) fail('format', `the shell's number ${st.n} is below ${P.shellFloor}: stories that need a newer shell would be refused`);

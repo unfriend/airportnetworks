@@ -7,8 +7,8 @@
 - 131: The two copies of three.js (TJ stage 1, v364) (3.8 KB)
 - 168: Listing the tests and the docs' tools (4.9 KB)
 - 222: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 268: The smoke test (`tools/smoke.mjs`) (79.2 KB)
-  - 315: Smoke blocks (45.2 KB)
+- 268: The smoke test (`tools/smoke.mjs`) (79.4 KB)
+  - 315: Smoke blocks (45.3 KB)
   - 397: `--only <words>` and `--block <id>` (2.0 KB)
   - 419: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 429: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
@@ -376,7 +376,7 @@ tablets, iPhone) and `old links`.
 | `studio network` | own page, 640 x 400, about 1 min, held clock (`behNow`, `trgClock`), pretend people in `BEH.fake`, this page the referee | networks (Small World, v259; `studio.md`, "Networks"): the record's checks and limits, two a scene, `readLayout`'s tidying, the layout round trip; people through the arch as nodes, the bench's opt-out, one never through the arch none, `fill` showing and hiding stand-ins; a thread after `hold` and not before, not beyond `near`; islands, the hub, the drawing's counts; a game by the stone played through every 100 ms (a press during it ignored, the weave counting from its start, the spark's reach, a shortcut refused 2 hops away and taken 3 away, one each, the far marks, the board's words at every step, the events in order); the outcome's fields, `apply(state())`, nothing in `layout.json`, the draft or Undo; Forget; a known web as the room's outcome on a device that is not the referee (writes nothing; ONE WORLD, the room's best). The scene's parts are put in by the block (`readLayout` of its own layout), not in the generated test scene |
 | `studio streams`, `studio loops`, `studio trails` | 1-2 min each | stream entries, loops on the beat, trails |
 | `studio sends` | a couple of minutes, its own page at `&scene=test&edit` with the studio's clocks held by the test | the send entries' rules (a cube's, a press's, a sequence's: `on`, note and cc, a hold on leaving, a bad address, at most 8), the state and `layout.json` carrying them, the cards on both twins (`tools/studio/SPEC.md`, "Sends to the output page (MIDI and OSC)"; `docs/history/testing.md`, "smoke: studio sends") |
-| `studio edit speed` | about 1 min | edit mode costs nothing when idle (hover, selection) |
+| `studio edit speed` | about 1 min | edit mode costs nothing when idle (hover, selection); a picture whose canvas grew after it reached the GPU (the tags, the hover and own-size labels, a screen's bar) reads back as its canvas with no GL error (v367: r187 keeps a texture's first size) |
 | `studio everyone` | two own pages, about 1 min | each-person cubes with another person's head |
 | `studio walls` | about 1 min | shapes on pretend walls |
 | `studio shows` | under 1 min | shown in AR only, VR only, or on a page |

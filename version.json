@@ -1,6 +1,6 @@
 {
   "app": "networks",
-  "version": "networks-v366",
+  "version": "networks-v367",
   "format": "networks-78",
   "shell": {
     "n": 366,
@@ -9,9 +9,9 @@
   "list": "d095202279b28c9e",
   "stories": {
     "studio": {
-      "fp": "a8a62e7f532015c6",
+      "fp": "1a19d28304e01f54",
       "needs": 366,
-      "build": "017c26eae06309f9"
+      "build": "548e59475b403afa"
     }
   }
 }

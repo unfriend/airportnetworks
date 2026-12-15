@@ -1,21 +1,18 @@
 {
-  "version": "networks-v366",
-  "date": "2026-12-15",
+  "version": "networks-v367",
+  "date": "2026-12-16",
   "new": [
-    "With r187 chosen in developer mode, the studio now uses r187's own calls too: models, pictures, converting, textures, paint, trails and the headset's labels. It loads r187's own model loaders, exporter and move arrows, and lit scenes are as bright as on r128.",
-    "Converting a model on r187 still gives a small binary GLB that keeps its JPEG pictures. An FBX animation with a half turn or more keeps its full length.",
-    "The stories' own code uses r187's names too (sent earlier as package updates). The LBI tour draws on r187 without shader errors, and the tutorial's network is as bright as on r128.",
-    "The compatibility file has no temporary repairs left: every story and the studio use r187's names.",
+    "With r187 chosen in developer mode, the studio's editing tags are drawn right again: the names above items, the hover and selection labels in a headset and a screen's play bar no longer come out as other words, stretched, or without their dark box.",
+    "The cause was a picture that grows after it has reached the graphics card: r187 keeps the old size, so the studio now lets such a picture go before it grows, on r187 only.",
     "Nothing changes on r128, which every device still uses unless r187 is chosen."
   ],
   "test": [
-    "Pictures, headset code and panels compared with the last version in every story and the studio: nothing changed on r128 beyond the tools' own noise.",
-    "The studio's tests (bones, prefabs, pictures, KTX2) passed on both copies. So did its smoke blocks, the studio's multiplayer rounds, the compatibility file's full test (91 checks) and the relay's (1,940 checks).",
-    "The stories' own tests and their smoke blocks passed on both copies. On the two test headsets every measured story drew without a GL error on both copies."
+    "A new check reads each growing picture back from the graphics card and compares it with what was drawn: it failed on r187 before the fix and passes on both copies now.",
+    "The studio's pictures, headset code and panels compared with the last version on r128: no differences.",
+    "The studio's smoke blocks, the compatibility file's full test (91 checks) and the relay's (1,940 checks) passed."
   ],
   "untested": [
-    "The studio on r187 in a headset: grips, arrows, trigger cubes, sounds, trackers, KTX2 textures on a Quest and frame time. The test headsets look at it right after this release.",
-    "The owner's own scenes and models on r187.",
-    "Name signs and people's bodies in a shared room on r187."
+    "The tags on r187 in the two test headsets: they look at the studio right after this release.",
+    "The time it takes to send the tags' picture again when it grows, in a headset."
   ]
 }

@@ -15,12 +15,13 @@ line says where.
 ## What stands
 
 Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev`; the `dev` line and the three.js
-line brought up to date at about 21:45 UTC on 15 December (release v366). Before it: the end of
+line brought up to date on 16 December (release v367). Before it: the end of
 `docs/handover-2026-12-08-late.md`, whose last entry, 22:50 by its clock, is 19:25 UTC.
 
-- **`dev`** is **networks-v366** (shell 366, `FORMAT` `networks-78`, unchanged) since about 21:45 UTC on 15 December:
-  three.js stage 1's step 5 (plan row TJ), the studio on both copies, with r187's own add-ons; compat has no temporary
-  repairs left. Before it on the same day: v364 (steps 1 and 2: r187 beside r128 and the per-device switch in developer
+- **`dev`** is **networks-v367** (shell 366, `FORMAT` `networks-78`, unchanged) since 16 December: the studio's editing
+  tags drawn right on r187 (v366's headset look found them garbled on both Quest 3s). Before it, v366 (15 December, about
+  21:45 UTC): three.js stage 1's step 5 (plan row TJ), the studio on both copies, with r187's own add-ons; compat has no
+  temporary repairs left. Before it on the same day: v364 (steps 1 and 2: r187 beside r128 and the per-device switch in developer
   mode), v365 (step 3: the shell and engine on r187's calls) and step 4 (the stories' own code, package only). Every
   device without the switch keeps r128 exactly as before (the identity proofs: 0 differences beyond the tools' own
   noise). Before them, v363 (presenter mode and stories switched off at the circles, plan rows PR and AC, 12 December).
@@ -46,9 +47,10 @@ line brought up to date at about 21:45 UTC on 15 December (release v366). Before
 
 **In flight**
 
-- three.js stage 1 (plan row TJ): steps 1 to 5 are done (v364, v365, the stories' package push, v366); steps 2 to 4
-  measured (headset runs parts 78 to 80). Next: v366's studio checks on q3x and q3u (`bench-5.md`), then the rooms runs
-  (step 6), gate 2's A/B (step 7) and every story whole on r187 (step 8) (`docs/plan.md`, TJ, "Stage 1, step by step").
+- three.js stage 1 (plan row TJ): steps 1 to 6 are done (v364, v365, the stories' package push, v366, the rooms runs)
+  and measured (headset runs parts 78 to 82); v367 fixes the studio's tags on r187 (its headset look follows). Gate 2's
+  A/B (step 7) ran on q3x and q3u from 23:05 UTC on 15 December; then every story whole on r187 (step 8), the fix
+  reserve (step 9) and the flip (step 10) (`docs/plan.md`, TJ, "Stage 1, step by step").
 - The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
   runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
   Left, later: the early 45 to 76 ms frames at 1.8 to 3.6 s (cause not named) and the section's `stain()` and `noise3`
@@ -77,6 +79,7 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-15 23:27 UTC** Release **v367** on `dev` (pushed after gate 2's measurement): the studio's editing tags drawn right on r187 (plan row TJ, stage 1, the finding of headset runs part 81; `wf_aa11ede3-ff1`, 0.66M: an Opus builder, a Sonnet review, an Opus fix, a Sonnet check). The cause: r187 sizes a texture's room on the card once (`texStorage2D`), so the tags' canvas grown taller after it was sent (`atPlace`, `tools/studio/sets/looks.js`) was refused (GL 1281) and the old picture kept; the same in the headset's hover and own-size labels (`labelRedraw`) and a screen's bar (`scrBar`). Each is let go first (`dispose()`, r187 only). A new step in smoke `studio edit speed` reads each grown picture back from the GPU against its canvas: all four failed on r187 before, 6/0 on both copies after. r128 unchanged (`xrsame --exact` and `panelsame` for the studio: 0 differences). `tools/spec/contract.mjs` now takes a release whose shell number is older than `VERSION` (the shell unchanged since v366, as v306, v315 and v344 were). Untested: the tags on r187 in a headset (the studio look on q3x and q3u follows the push), the cost of sending the grown tags' picture again.
 - **2026-12-15 23:06 UTC** The shared rooms with r187 beside r128 measured on q3x and q3u, written up as headset runs part 82 (plan row TJ, stage 1, step 6, no release, on v366; logbook post `2026-12-15-three-rooms-on-r187` sent). No finding: `together` 50/50 and 38/38 steps, `presenter` 59/59 and 54/54 (the same as part 69 on v363), 16/16 and 23/23 sync points, with q3x on r187 and q3u on r128 and the other way round; `rooms` on r187 33/33 and 37/37; no fallback, no page or THREE errors. One send failed first because the relay allows 4 bench rooms at once (not three.js) and was sent again. Studio together about 13.1 ms on r187 against 14.9 on r128 (single 10 s samples, noted). Untested: name signs, bodies and talk (not in any picture), worn comfort, controllers, sound; both headsets left on r128.
 - **2026-12-15 23:05 UTC** The studio on r187 measured on q3x and q3u, written up as headset runs part 81 (plan row TJ, stage 1, step 5, v366; logbook post `2026-12-15-three-studio-on-r187` sent). Every edit step passes on both copies, frame times alike (edit segments within 0 to 0.3 ms), the data network flat at 8.33 ms, 0 repairs on r187, GL errors 0, the same studio build on both. Finding: the studio's editing tags are garbled on r187 on both Quest 3s (other words, stretched, the dark boxes missing, "Cloud - 1.6k" missing); headless did not catch it, and q3u's measurer wrongly reported no difference (the main conversation read its pictures). A fix is being built as v367, measured on both Quest 3s after gate 2. Untested: worn comfort, grips and arrows in a real hand, sound, the owner's own scenes; both headsets left on r128.
 - **2026-12-15 21:45 UTC** Release **v366** on `dev`: three.js stage 1, step 5 (plan row TJ; `wf_0318f502-35b`, 1.82M
