@@ -202,7 +202,3 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 - **2026-12-14 15:27 UTC** The three.js move planned (`wf_3f113a11-499`, 2.13M, read only; `docs/plan.md`, TJ).
 - **2026-12-14 15:23 UTC** The brain kinase story's near-eye fix merged and pushed (`cdk5-near`, `wf_327b8f7e-d3e`, 1.07M;
   the note 20261211-113952-hzp4 marked done); measured before and after on q3x and q3u, no cost (headset runs part 71).
-- **2026-12-14 14:57 UTC** The owner's *Take out the hides* for eight more stories ("the gentle dims and size caps that hide
-  nothing stay"); building in `wf_082c141e-0d4` (late handover, 15:20 entry).
-- **2026-12-14 14:45 UTC** The event over; its run logs read (`wf_cf693083-136`, 0.79M; headset runs part 70); all four
-  headsets back on the bench (late handover, 14:45 entry).
