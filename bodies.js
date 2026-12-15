@@ -922,10 +922,12 @@ void main() {
     // (v296: the texture's rows those in use, a multiple of 16 (the cap at most), so a frame sends only them: 17 KB for up
     // to 16 bodies, 71 KB for 65, where the whole cap's went every frame; three.js sends a DataTexture whole each update,
     // so a new height costs no more than the same one. The shader reads its rows by uSize.y)
+    // (r187: a new height made anew on the chip, dispose: it sends into storage of the size it was made at, the first
+    // upload's; r128 makes the texture again at each whole upload, so it keeps its texture as before)
     const rows = Math.min(S.cap, Math.ceil(n / 16) * 16);
-    if (S.tex.image.height !== rows) { S.tex.image.height = rows; S.uni.uSize.value.y = rows; }
+    if (S.tex.image.height !== rows) { if (THREE.COMPAT && THREE.COMPAT.rev >= 150) S.tex.dispose(); S.tex.image.height = rows; S.uni.uSize.value.y = rows; }
     S.tex.needsUpdate = true;
-    for (const a of [S.inst, S.col, S.look]) { a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; }
+    for (const a of [S.inst, S.col, S.look]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
   }
   function attachTo(S, parent) {
     if (!parent || S.dead) return false;
@@ -1006,7 +1008,8 @@ void main() {
     return out && out.isVector3 ? out.copy(_pp) : _pp.toArray(out || []);
   }
   // float textures read in a vertex shader: WebGL2, or WebGL1 with OES_texture_float and vertex texture units
-  const can = r => { try { const c = r && r.capabilities; return !!(c && c.floatVertexTextures && c.maxVertexTextures > 0); } catch (e) { return false; } };
+  // (floatVertexTextures: r128's flag, gone in r163, where WebGL2 always has them: no flag is a yes)
+  const can = r => { try { const c = r && r.capabilities; return !!(c && c.floatVertexTextures !== false && c.maxVertexTextures > 0); } catch (e) { return false; } };
   function info(B) {
     if (!B || !B.rig) return null;
     const st = B.st, F = st.feet || [];

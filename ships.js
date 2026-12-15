@@ -1151,18 +1151,18 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     if (any) G.idleDone = false;
     else { G.idleDone = true; G.root.visible = G.hud.visible = false; G.hudMesh.visible = G.arrow.visible = false; }
   }
-  // sends only the used part of an instanced mesh's buffers, and nothing when it is empty (r128 sends a whole buffer
-  // when no updateRange is set; a count of 0 left alone keeps what is on the GPU, which nothing draws)
+  // sends only the used part of an instanced mesh's buffers, and nothing when it is empty (three.js sends a whole buffer
+  // when no update range is set; a count of 0 left alone keeps what is on the GPU, which nothing draws)
   function upI(m, n) {
     if (!n) return;
-    const a = m.instanceMatrix; a.updateRange.offset = 0; a.updateRange.count = n * 16; a.needsUpdate = true;
+    const a = m.instanceMatrix; a.clearUpdateRanges(); a.addUpdateRange(0, n * 16); a.needsUpdate = true;
     const c = m.instanceColor;
-    if (c) { c.updateRange.offset = 0; c.updateRange.count = n * 3; c.needsUpdate = true; }
+    if (c) { c.clearUpdateRanges(); c.addUpdateRange(0, n * 3); c.needsUpdate = true; }
   }
   function upP(g, n) {
     if (!n) return;
     const A = g.attributes;
-    for (const k of ['position', 'aColor', 'aSize']) { const a = A[k]; a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; }
+    for (const k of ['position', 'aColor', 'aSize']) { const a = A[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
   }
   const _c2 = new THREE.Color();
   // the pilot's strip above the right controller (shield, health, the boost meter, kills, what is on and its time left;

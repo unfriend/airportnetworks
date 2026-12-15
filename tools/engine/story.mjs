@@ -52,8 +52,11 @@ export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels
 export const FIRST_SHELL = 276;
 // a shared name a story's own text may call only on a shell that has it: the name and the release whose engine.js first
 // had it (textW, the text memo: v289); a story whose own text calls one needs at least that release, or an older shell
-// opens it and its first paint throws (the T2 review, 6 December 2026)
-export const NEEDS_FLOOR = { textW: 289 };
+// opens it and its first paint throws (the T2 review, 6 December 2026). (three.js stage 1, step 3, plan row TJ) r187's
+// names that r128 has only through three-compat.js's r128 half, which a shell loads from release 364: update ranges as
+// addUpdateRange and clearUpdateRanges, copyTextureToTexture in r187's order (the name alone is read: robots' own text
+// calls it in r128's order and states 364 until step 4 writes it in r187's)
+export const NEEDS_FLOOR = { textW: 289, addUpdateRange: 364, clearUpdateRanges: 364, copyTextureToTexture: 364 };
 // the parts of the state and the panes described once (slice P1-7): the name a story must declare for each (XDEF, PANES),
 // which the build checks (needDecl), and each needs step 13's release (PART_FLOOR); and the set order, SET_ORDER, which
 // the default engine/e2_scene.js leaves to the story's own text (7 December 2026: buildDefaults and keepCamera read it)

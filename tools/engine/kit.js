@@ -215,10 +215,12 @@ void main() {
   }
   // Sends a Float32 attribute's used part (n items) to the graphics card only where it changed since it last went (the
   // topo story's v136 `upload`, here for every set that rewrites buffers each frame): the 32-bit words of the range against
-  // a copy of what last went, the stretch from the first change to the last as the update range; nothing when it is the
-  // same. A range set before and not sent yet is kept (three.js sets its count back to -1 once it has gone).
+  // a copy of what last went, the stretch from the first change to the last as an update range; nothing when it is the
+  // same. A range added before and not sent yet is kept (three.js clears its ranges once they have gone; r128, through
+  // three-compat.js, joins the two into one stretch, as this did before r187's names; r187, through three-compat.js, folds
+  // its list into one stretch past 16, so a set updated while it is not drawn sends one stretch when it is)
   function upload(attr, n) {
-    const k = attr.itemSize, len = n * k, a = attr.array, R = attr.updateRange;
+    const k = attr.itemSize, len = n * k, a = attr.array;
     if (!len) return;
     const w = attr.words || (attr.words = new Uint32Array(a.buffer, a.byteOffset, a.length)), s = attr.sent || (attr.sent = new Uint32Array(a.length));
     let i = 0, j = len - 1;
@@ -229,8 +231,7 @@ void main() {
     }
     let o = i - i % k, e = j - j % k + k;
     s.set(w.subarray(o, e), o); attr.sentN = len;
-    if (R.count !== -1) { e = Math.max(e, R.offset + R.count); o = Math.min(o, R.offset); }
-    R.offset = o; R.count = e - o; attr.needsUpdate = true;
+    attr.addUpdateRange(o, e - o); attr.needsUpdate = true;
   }
   // ms a set on show may build in one frame when it is not built yet (the engine's budget, buildMs: about 1 ms in a headset,
   // so never under 2 here: a set wanted now must not take a minute; on a page the whole `ms`, buildMs being only 2 to 8 ms there)

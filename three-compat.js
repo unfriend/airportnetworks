@@ -102,7 +102,24 @@
     T.SpotLight = class SpotLight extends SL { constructor(c, i, d, a, p, decay) { super(c, i, d, a, p, decay === undefined ? 1 : decay); } };
     if (!T.LuminanceFormat) {
       T.LuminanceFormat = T.RedFormat;
-      C.r128Only.push({ name: 'THREE.LuminanceFormat', why: "tools/engine/e2_scene.js:4174's WebGL1 branch, never reached: r187's capabilities.isWebGL2 is always true" });
+      C.r128Only.push({ name: 'THREE.LuminanceFormat', why: "the globe mask's WebGL1 branch (tools/engine/e2_scene.js), never reached: r187's capabilities.isWebGL2 is always true" });
+    }
+
+    // update ranges kept few, as r128 kept one: r187 keeps a list that only a send clears, and sends only what it draws, so
+    // a buffer told of changes while it is not drawn (a hidden way of BALLD's, a level of MOLC's with no slot in use, a page
+    // of LABELD's, a set on hold) gathers a range a call, every frame, and then sends them one by one when it is drawn. Past
+    // 16 the list is folded into the one stretch that holds them all (what the array holds there now: no change lost, and
+    // no more sent than r128's one range sends)
+    for (const K of [T.BufferAttribute, T.InterleavedBuffer]) {
+      const P = K.prototype, add = P.addUpdateRange;
+      P.addUpdateRange = function (start, count) {
+        add.call(this, start, count);
+        const L = this.updateRanges;
+        if (L.length <= 16) return;
+        let lo = Infinity, hi = -Infinity;
+        for (const x of L) { if (x.start < lo) lo = x.start; if (x.start + x.count > hi) hi = x.start + x.count; }
+        L.length = 0; L.push({ start: lo, count: hi - lo });
+      };
     }
 
     // -- temporary repairs: r128 names our code still uses
@@ -117,23 +134,19 @@
         set(v) { this._urs = v; } });
       P.clearUpdateRanges = function () { if (this._urs) this._urs.length = 0; if (this._ur) this._ur.count = -1; };
     }
-    repair('BufferAttribute and InterleavedBuffer updateRange over updateRanges and clearUpdateRanges', 'steps 3-5');
+    repair('BufferAttribute and InterleavedBuffer updateRange over updateRanges and clearUpdateRanges', 'steps 4, 5');
     // encodings (gone r162): the constants, Texture.encoding over colorSpace, renderer.outputEncoding (the class below)
     T.LinearEncoding = 3000; T.sRGBEncoding = 3001;
     Object.defineProperty(T.Texture.prototype, 'encoding', { configurable: true,
       get() { return this.colorSpace === T.SRGBColorSpace ? 3001 : 3000; },
       set(v) { this.colorSpace = v === 3001 ? T.SRGBColorSpace : T.NoColorSpace; } });
-    repair('LinearEncoding, sRGBEncoding, Texture.encoding and renderer.outputEncoding over colour spaces', 'steps 3, 5');
-    T.DataTexture2DArray = T.DataArrayTexture;
-    repair('DataTexture2DArray as DataArrayTexture', 'step 3');
-    // shader texts: LABELD's #include <encodings_fragment> (colorspace_fragment since r154); the name signs and the
-    // studio's board read vUv for a map (vMapUv since r151) and call mapTexelToLinear (gone r152; NoColorSpace: identity)
-    T.ShaderChunk.encodings_fragment = T.ShaderChunk.colorspace_fragment;
-    repair('ShaderChunk.encodings_fragment as colorspace_fragment', 'step 3');
+    repair('LinearEncoding, sRGBEncoding, Texture.encoding and renderer.outputEncoding over colour spaces', 'step 5');
+    // shader texts: the studio's board reads vUv for a map (vMapUv since r151) and calls mapTexelToLinear (gone r152;
+    // NoColorSpace: identity). (Step 3 wrote the shell's and the engine's in r187's names: DataArrayTexture,
+    // colorspace_fragment, the name signs' vMapUv, capabilities.maxVertexTextures where floatVertexTextures is gone)
     T.ShaderChunk.common += '\n#if defined( USE_MAP ) && !defined( USE_UV )\n#define vUv vMapUv\n#endif\n#define mapTexelToLinear( t ) ( t )\n';
-    repair('the common chunk: vUv as vMapUv for a map, mapTexelToLinear as the identity', 'steps 3, 5');
-    repair('capabilities.floatVertexTextures (the people\'s bodies and the tutorial\'s guide read it)', 'step 3');
-    repair('copyTextureToTexture(position, src, dst, level), r128\'s order, as (src, dst, null, position, 0, level)', 'steps 3, 4');
+    repair('the common chunk: vUv as vMapUv for a map, mapTexelToLinear as the identity', 'step 5');
+    repair('copyTextureToTexture(position, src, dst, level), r128\'s order, as (src, dst, null, position, 0, level)', 'step 4');
     if (!T.LoaderUtils.decodeText) {
       T.LoaderUtils.decodeText = function (array) {   // (r128's own)
         if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(array);
@@ -210,20 +223,34 @@
           const za = zOf(a), zb = zOf(b);
           return za !== zb ? za - zb : a.id - b.id;
         });
-        // nothing to draw, no draw, as r128: its program and material still set (r128 returned there; r187 goes on to a
-        // draw of no vertices, counted as a draw). A group that ends before it starts makes r187 return at that point too
-        const direct = this.renderBufferDirect, NONE = { start: 0, count: -1 };
+        // nothing to draw, no draw, as r128. An empty range: r128 set the program and material and bound the object's
+        // buffers (bindingStates.setup), then returned without a draw, so an onAfterRender may draw on what it left bound
+        // (crowds' impostors, every range in one WEBGL_multi_draw call); r187 goes on to a draw of no vertices, counted as
+        // a draw: let through to its setup, that draw held back and the count put back. A geometry with no vertices at
+        // all: r128 returned before the setup, as r187 does for a group that ends before it starts (NONE)
+        const direct = this.renderBufferDirect, NONE = { start: 0, count: -1 }, I = this.info.render;
+        if (!gl.__compatHold) {
+          for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+            const d = gl[f];
+            if (typeof d === 'function') gl[f] = function () { if (!gl.__compatHeld) return d.apply(gl, arguments); };
+          }
+          gl.__compatHold = true;
+        }
         this.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
           if (!material.wireframe) {
             const dr = geometry.drawRange, p = geometry.attributes.position, n = geometry.index ? geometry.index.count : p ? p.count : Infinity;
+            if (!n || !p && !geometry.index) return direct.call(this, camera, scene, geometry, material, object, NONE);
             let s = dr.start, e = dr.start + dr.count;
             if (group) { s = Math.max(s, group.start); e = Math.min(e, group.start + group.count); }
-            if (Math.min(e, n) - Math.max(s, 0) === 0) return direct.call(this, camera, scene, geometry, material, object, NONE);
+            if (Math.min(e, n) - Math.max(s, 0) === 0) {
+              const was = [I.calls, I.triangles, I.points, I.lines];
+              gl.__compatHeld = true;
+              try { return direct.apply(this, arguments); } finally { gl.__compatHeld = false; [I.calls, I.triangles, I.points, I.lines] = was; }
+            }
           }
           return direct.apply(this, arguments);
         };
-        // repairs: capabilities.floatVertexTextures (gone r163; always there with WebGL2), and the old copy order
-        if (this.capabilities.floatVertexTextures === undefined) this.capabilities.floatVertexTextures = this.capabilities.maxVertexTextures > 0;
+        // repair: the old copy order
         const copy = this.copyTextureToTexture;
         this.copyTextureToTexture = function (a, b, c, d) {
           return a && (a.isVector2 || a.isVector3) ? copy.call(this, b, c, null, a, 0, d || 0) : copy.apply(this, arguments);

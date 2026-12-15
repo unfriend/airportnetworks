@@ -766,10 +766,10 @@ void main() { if (dth() >= uFade) discard; gl_FragColor = vec4(texture2D(map, vU
       _v.set(0, 0.02, -0.3).applyQuaternion(_q); mark(_dr[0] + _v.x, _dr[1] + _v.y, _dr[2] + _v.z, MC.eye, 0.45, 1);
     }
     V.drones.count = nd;
-    if (nd) { const a = V.drones.instanceMatrix; a.updateRange.offset = 0; a.updateRange.count = nd * 16; a.needsUpdate = true; }
+    if (nd) { const a = V.drones.instanceMatrix; a.clearUpdateRanges(); a.addUpdateRange(0, nd * 16); a.needsUpdate = true; }
     const nm = MK.n;
     V.marks.geometry.setDrawRange(0, nm);
-    if (nm) for (let j = 0; j < MKEYS.length; j++) { const a = pa[MKEYS[j]]; a.updateRange.offset = 0; a.updateRange.count = nm * a.itemSize; a.needsUpdate = true; }
+    if (nm) for (let j = 0; j < MKEYS.length; j++) { const a = pa[MKEYS[j]]; a.clearUpdateRanges(); a.addUpdateRange(0, nm * a.itemSize); a.needsUpdate = true; }
     // the scanned protein's links (made again only when it changes), coloured by where the partner is
     if (V.linksFor !== G.cur) {
       V.linksFor = G.cur;

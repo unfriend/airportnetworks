@@ -5180,7 +5180,7 @@
   function haloEnd() {
     const g = HALO.mesh.geometry, n = HALO.n;
     g.instanceCount = n; HALO.mesh.visible = n > 0;
-    if (n) for (const [k, w] of [['aPos', 3], ['aCol', 3], ['aSize', 1]]) { const a = g.attributes[k]; a.updateRange.offset = 0; a.updateRange.count = n * w; a.needsUpdate = true; }
+    if (n) for (const [k, w] of [['aPos', 3], ['aCol', 3], ['aSize', 1]]) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * w); a.needsUpdate = true; }
   }
   function poseIcon(I, yaw, lean, t) {
     I.g.rotation.y = yaw; I.lean.rotation.x = lean + I.flat; I.spin.rotation.y = I.ph + t * 2 * Math.PI / ICON.turn;
@@ -5375,8 +5375,9 @@
   function setBodiesOn(on) { BODIES.on = !!on; put('collabBodies', on ? null : 'off'); log('bodies', { on: !!on }); changed(); }
   const BOD = { lib: null, ready: false, err: '', retry: 0, can: null, drawing: false };
   const myBody = () => !!(HOST.xr && HOST.xr.body && HOST.xr.body());
-  // (float textures read in a vertex shader: WebGL2, or WebGL1 with OES_texture_float and vertex texture units)
-  const bodiesCan = () => { if (BOD.can === null && HOST.renderer) { try { const c = HOST.renderer.capabilities; BOD.can = !!(c.floatVertexTextures && c.maxVertexTextures > 0); } catch (e) { BOD.can = false; } } return !!BOD.can; };
+  // (float textures read in a vertex shader: WebGL2, or WebGL1 with OES_texture_float and vertex texture units;
+  // floatVertexTextures is r128's flag, gone in r163, where WebGL2 always has them: no flag is a yes. bodies.js's can())
+  const bodiesCan = () => { if (BOD.can === null && HOST.renderer) { try { const c = HOST.renderer.capabilities; BOD.can = !!(c.floatVertexTextures !== false && c.maxVertexTextures > 0); } catch (e) { BOD.can = false; } } return !!BOD.can; };
   function bodyScript(f) {
     return new Promise((res, rej) => {
       const s = document.createElement('script');
@@ -5639,10 +5640,14 @@
     const sg = new THREE.PlaneGeometry(0.3, 0.066);
     sg.setAttribute('aTag', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage));
     const sm = new THREE.MeshBasicMaterial({ map: A.tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide });
+    // (r187's names from r152: a map's coordinates are vMapUv, and no mapTexelToLinear (the texture is linear, so it was
+    // the identity); r128's text on r128)
+    const mapNew = !!(THREE.COMPAT && THREE.COMPAT.rev >= 152);
     sm.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aTag;\nvarying vec4 vTag;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvTag = aTag;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTag;').replace('#include <map_fragment>',
-        'vec2 tuv = vUv; if (!gl_FrontFacing) tuv.x = 1.0 - tuv.x;\nvec4 texelColor = texture2D( map, vec2( vTag.x + tuv.x * vTag.z, vTag.y + tuv.y * vTag.w ) );\ntexelColor = mapTexelToLinear( texelColor );\ndiffuseColor *= texelColor;');
+        (mapNew ? 'vec2 tuv = vMapUv;' : 'vec2 tuv = vUv;') + ' if (!gl_FrontFacing) tuv.x = 1.0 - tuv.x;\nvec4 texelColor = texture2D( map, vec2( vTag.x + tuv.x * vTag.z, vTag.y + tuv.y * vTag.w ) );\n' +
+        (mapNew ? '' : 'texelColor = mapTexelToLinear( texelColor );\n') + 'diffuseColor *= texelColor;');
     };
     sm.customProgramCacheKey = () => 'people-sign';
     PPL.signMat = sm;
@@ -5785,13 +5790,13 @@
     const set = (m, n, cl) => {
       m.count = n; m.visible = n > 0;
       if (!n) return;
-      m.instanceMatrix.updateRange.offset = 0; m.instanceMatrix.updateRange.count = n * 16; m.instanceMatrix.needsUpdate = true;
-      if (cl && m.instanceColor) { m.instanceColor.updateRange.offset = 0; m.instanceColor.updateRange.count = n * 3; m.instanceColor.needsUpdate = true; }
+      m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true;
+      if (cl && m.instanceColor) { m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n * 3); m.instanceColor.needsUpdate = true; }
     };
     set(B.h, nH, true); set(B.ha, nHa, true); set(B.d, nD, true); set(B.s, nS, false);
-    if (nS) { const at = B.s.geometry.attributes.aTag; at.updateRange.offset = 0; at.updateRange.count = nS * 4; at.needsUpdate = true; }
+    if (nS) { const at = B.s.geometry.attributes.aTag; at.clearUpdateRanges(); at.addUpdateRange(0, nS * 4); at.needsUpdate = true; }
     B.r.visible = nR > 0; B.r.geometry.setDrawRange(0, nR * 2);
-    if (nR) for (const n of ['position', 'color']) { const at = B.r.geometry.attributes[n]; at.updateRange.offset = 0; at.updateRange.count = nR * 6; at.needsUpdate = true; }
+    if (nR) for (const n of ['position', 'color']) { const at = B.r.geometry.attributes[n]; at.clearUpdateRanges(); at.addUpdateRange(0, nR * 6); at.needsUpdate = true; }
   }
   // the previews of the stations that are not live here (the live one has no card and no icon, and its ring only with
   // Show all rings). In a circle (a live station here) the others show their icons only (the owner, 30 October 2026,
@@ -7483,6 +7488,17 @@
     }
     if (ok) sheetMip(S); else S.tex.needsUpdate = true;
   }
+  // the pixel store a part of texture t is sent with by hand, as three.js sent t whole (the engine's panelPatch,
+  // tools/engine/e6_panels.js, the same lines: r187 sets them through renderer.state, which keeps a record of them, and no
+  // colour-space conversion for our pictures; r128 keeps no record and sets the conversion to none at each upload of
+  // its own, which a part sent after finds: the three raw calls there)
+  function unpack(r, t) {
+    const gl = r.getContext(), S = r.state;
+    if (!(S && S.pixelStorei)) { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, t.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); return; }
+    const cm = THREE.ColorManagement, own = !t.colorSpace || cm.getPrimaries(t.colorSpace) === cm.getPrimaries(cm.workingColorSpace);
+    S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, t.flipY); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, own ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+  }
   function sheetPatch(S, cv, x, y, noMip) {
     const R = HOST.renderer, T = S.tex;
     try {
@@ -7490,7 +7506,7 @@
       if (!wt || pr.__version !== T.version) return false;   // (its upload to come carries the canvas as it is now)
       if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return false; }
       R.state.bindTexture(gl.TEXTURE_2D, wt);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      unpack(R, T);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? S.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
       if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
       S.patched = (S.patched || 0) + 1;
@@ -9160,10 +9176,13 @@
       E.decoding = false;
       if (E.img !== src || !im.naturalWidth) return;   // (a newer one came meanwhile: that one next)
       const cv = E.cv || (E.cv = document.createElement('canvas')), W = im.naturalWidth, H = im.naturalHeight, ctx = cv.getContext('2d');
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const resized = cv.width !== W || cv.height !== H;
+      if (resized) { cv.width = W; cv.height = H; }
       ctx.clearRect(0, 0, W, H); ctx.save(); rr(ctx, 0, 0, W, H, 24 * W / 720); ctx.clip(); ctx.drawImage(im, 0, 0); ctx.restore();
       E.dec = src; E.iw = W; E.ih = H; E.drawn = true;
-      if (E.o) E.o.tex.needsUpdate = true;
+      // (r187: a picture of another size made anew on the chip, dispose: it sends into storage of the size it was made at;
+      // r128 makes the texture again at each whole upload, so it keeps its texture as before)
+      if (E.o) { if (resized && THREE.COMPAT && THREE.COMPAT.rev >= 150) E.o.tex.dispose(); E.o.tex.needsUpdate = true; }
     };
     im.onerror = () => { E.decoding = false; E.dec = src; };
     im.src = src;

@@ -155,19 +155,27 @@ for (const L of [0.2, 0.5, 0.8, 1.2, 1.5, 1.8]) {
 // the hero's bytes sent by look: a far-to-middle fade marks the far balls' span only, a middle-to-near one the residues'
 {
   const colAttr = () => { const g = s.group.children[0], B = g.children.find(o => o.name && o.name.endsWith(':hero:ubq')); return [...B.children, B].flatMap(o => (o.isMesh || o.isPoints ? Object.values(o.geometry.attributes).filter(a => a.array instanceof Uint8Array && a.itemSize === 4) : []))[0]; };
+  // (the ranges not yet sent as one stretch [offset, count], count -1 for none: r128's updateRange, which three-compat.js
+  // joins added ranges into, or the envelope of r187's updateRanges; three.js's send stood in for by clearUpdateRanges)
+  const pend = a => {
+    if (!a.updateRanges) return [a.updateRange.offset, a.updateRange.count];
+    let lo = Infinity, hi = -Infinity;
+    for (const q of a.updateRanges) { lo = Math.min(lo, q.start); hi = Math.max(hi, q.start + q.count); }
+    return hi > lo ? [lo, hi - lo] : [0, -1];
+  };
   s.update(Object.assign({}, S0, { mol_look: 0.4 }), 1);
-  const ca = colAttr(); ca.updateRange.count = -1;
+  const ca = colAttr(); ca.clearUpdateRanges();
   s.update(Object.assign({}, S0, { mol_look: 0.45 }), 1);
-  const far = [ca.updateRange.offset, ca.updateRange.count];
-  ca.updateRange.count = -1;
+  const far = pend(ca);
+  ca.clearUpdateRanges();
   s.update(Object.assign({}, S0, { mol_look: 0.46 }), 1);
   s.update(Object.assign({}, S0, { mol_look: 1.6 }), 1);
-  ca.updateRange.count = -1;
+  ca.clearUpdateRanges();
   s.update(Object.assign({}, S0, { mol_look: 1.65 }), 1);
-  const near = [ca.updateRange.offset, ca.updateRange.count];
-  ca.updateRange.count = -1;
+  const near = pend(ca);
+  ca.clearUpdateRanges();
   s.update(Object.assign({}, S0, { mol_look: 1.65 }), 1);
-  const still = ca.updateRange.count;
+  const still = pend(ca)[1];
   ok(J(far) === J([0, 24]) && J(near) === J([24, 4 * 76]) && still === -1, "the hero's colours sent by span: a far fade its 6 far balls, a near fade its 76 residues, a still look nothing", J({ far, near, still }));
 }
 // each protein alone, near, within DRAW; tubulin's two chains

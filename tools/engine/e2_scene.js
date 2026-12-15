@@ -17,9 +17,11 @@ function buildScene(canvas) {
   Object.assign(GL, { renderer, scene, camera, canvas });
   GL.rig = new THREE.Group(); GL.world = new THREE.Group();
   scene.add(GL.rig); GL.rig.add(GL.world);
-  // lit sets share one sky light and a light from over your shoulder
-  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
-  GL.sun = new THREE.DirectionalLight(0xffffff, 0.85);
+  // lit sets share one sky light and a light from over your shoulder (times COMPAT.LIGHT: pi on r187, whose lights are
+  // physical, so as bright as on r128; three-compat.js)
+  const LIT = THREE.COMPAT ? THREE.COMPAT.LIGHT : 1;
+  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85 * LIT));
+  GL.sun = new THREE.DirectionalLight(0xffffff, 0.85 * LIT);
   scene.add(GL.sun); scene.add(GL.sun.target);
   // stars
   const sr = K.rng(9), sp = new Float32Array(1800 * 3), sc = new Float32Array(1800 * 3);
@@ -79,7 +81,7 @@ const PRIME = { q: [], sc: null, cam: null, off: false,
     if (PRIME.off || !r || !root || !root.traverse) return 0;
     const P = r.properties, n0 = PRIME.q.length, seen = new Set();
     const tex = t => {
-      if (!t || !t.isTexture || seen.has(t) || t.isCubeTexture || t.isDataTexture3D || t.isDataTexture2DArray || !(t.version > 0) || !t.image || t.image.complete === false) return;
+      if (!t || !t.isTexture || seen.has(t) || t.isCubeTexture || t.isDataTexture3D || t.isDataTexture2DArray || t.isData3DTexture || t.isDataArrayTexture || !(t.version > 0) || !t.image || t.image.complete === false) return;
       seen.add(t);
       if (P.get(t).__version !== t.version) PRIME.q.push(t);
     };
@@ -131,11 +133,10 @@ function primeStep(dt) {
     }
     const par = o.parent;
     if (!par || [].concat(o.material).some(m => !(r.properties.get(m).currentProgram))) return;   // (no program yet: drawing it would link one here)
-    const rt = r.primeRT || (r.primeRT = new THREE.WebGLRenderTarget(1, 1));
+    const rt = r.primeRT || (r.primeRT = new THREE.WebGLRenderTarget(1, 1));   // (linear, as the frame's output is: the same program as the real frame's)
     let cam = PRIME.cam;
     if (!cam) { cam = PRIME.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 10); cam.position.set(0, 1e5, 0); cam.lookAt(0, 2e5, 0); cam.updateMatrixWorld(); }   // (looking away from everything: all clipped, nothing shaded)
     const vis = o.visible, cull = o.frustumCulled, mw = o.matrixWorld.clone(), was = r.getRenderTarget(), xr = r.xr.enabled, ar = r.autoClear;
-    rt.texture.encoding = r.outputEncoding;   // (the same program as the real frame's)
     sc.add(o); o.visible = true; o.frustumCulled = false; r.xr.enabled = false; r.autoClear = false;
     try { r.setRenderTarget(rt); r.render(sc, cam); } finally {
       r.setRenderTarget(was); r.xr.enabled = xr; r.autoClear = ar;
@@ -719,8 +720,8 @@ void main() {
       }
       const ca = imp ? new THREE.BufferAttribute(col, 4, true) : new THREE.InstancedBufferAttribute(col, 4, true);
       geo.setAttribute('aCol', ca);
-      // (the first upload is of the whole buffer, whatever range was asked before it: the range starts afresh after it)
-      ib.onUpload(() => { ib.updateRange.count = -1; }); ca.onUpload(() => { ca.updateRange.count = -1; });
+      // (the first upload is of the whole buffer, whatever range was asked before it: the ranges start afresh after it)
+      ib.onUpload(() => { ib.clearUpdateRanges(); }); ca.onUpload(() => { ca.clearUpdateRanges(); });
       obj.frustumCulled = false; obj.renderOrder = o.order | 0; obj.name = group.name + ':' + w; obj.visible = false;
       const W = ways[w] = { w, obj, geo, ib, ca, mat, imp, tris: obj.userData.tris || 0 };
       // (the points' scale before each draw, from the renderer's size: never the camera's pose)
@@ -729,13 +730,10 @@ void main() {
       return W;
     }
     // (a range changed, told to a way's buffer at once: three.js hands a buffer over as it walks the scene, before any
-    // object's onBeforeRender, and sets the range's count back to -1 once it has; two ranges before then are joined)
-    const mark = (buf, a, b) => {
-      const u = buf.updateRange;
-      if (u.count < 0) { u.offset = 4 * a; u.count = 4 * (b - a); }
-      else { const e = Math.max(u.offset + u.count, 4 * b); u.offset = Math.min(u.offset, 4 * a); u.count = e - u.offset; }
-      buf.needsUpdate = true;
-    };
+    // object's onBeforeRender, and clears its ranges once it has; two ranges before then are both sent (r128, through
+    // three-compat.js: joined into one stretch). Every built way is told, the hidden ones too: r187 keeps the ranges of one
+    // not drawn until it is, and three-compat.js folds them into one stretch past 16)
+    const mark = (buf, a, b) => { buf.addUpdateRange(4 * a, 4 * (b - a)); buf.needsUpdate = true; };
     function show(w) {
       const W = build(w);
       for (const k in ways) ways[k].obj.visible = ways[k] === W && cnt > 0;
@@ -1041,7 +1039,7 @@ const MOLC = (() => {
         const aV = d ? new T.InstancedBufferAttribute(new Float32Array(cap), 1) : null;
         if (aV) g.setAttribute('aV', aV);
         const mesh = new T.InstancedMesh(g, d ? fadeMat(set) : molMaterial(set), cap);
-        for (const u of [mesh.instanceMatrix, aV]) if (u) u.onUpload(() => { u.updateRange.count = -1; });   // (as BALLD's)
+        for (const u of [mesh.instanceMatrix, aV]) if (u) u.onUpload(() => { u.clearUpdateRanges(); });   // (as BALLD's)
         mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = d;
         mesh.name = group.name + ':' + k.name + (L === 1 ? ':mid' : ':near') + (d ? ':fade' : '');
         mesh.instanceColor = new T.InstancedBufferAttribute(tint, 3);
@@ -1100,14 +1098,10 @@ const MOLC = (() => {
       S.used--; used[L]--; tris -= S.tris;
       slotOf[L][i] = -1;
     }
-    // (the slots changed this frame told to their buffers, joined to a range not yet handed over: see BALLD's mark; these
-    // buffers are small, a slot a level's budget: a joined range costs little)
-    const tell = (buf, w, a, b) => {
-      const u = buf.updateRange;
-      if (u.count < 0) { u.offset = w * a; u.count = w * (b - a); }
-      else { const e = Math.max(u.offset + u.count, w * b); u.offset = Math.min(u.offset, w * a); u.count = e - u.offset; }
-      buf.needsUpdate = true;
-    };
+    // (the slots changed this frame told to their buffers, added to the ranges not yet handed over: see BALLD's mark; these
+    // buffers are small, a slot a level's budget: a joined range (r128's, or three-compat.js's fold on r187 past 16) costs
+    // little)
+    const tell = (buf, w, a, b) => { buf.addUpdateRange(w * a, w * (b - a)); buf.needsUpdate = true; };
     // (and each copy drawn only with a slot in use, or until it has drawn once)
     const flush = () => {
       for (const L of [1, 2]) for (const S of meshes[L]) if (S) for (const C of S.sub) {
@@ -1449,7 +1443,7 @@ void main() {
   vec4 c = texture2D(uMap, vUv);
   gl_FragColor = vec4(c.rgb, c.a * vA * uA);
   #include <tonemapping_fragment>
-  #include <encodings_fragment>
+  #include <${THREE.COMPAT && THREE.COMPAT.rev >= 154 ? 'colorspace_fragment' : 'encodings_fragment'}>
 }`;
   function make(o) {
     o = o || {};
@@ -1460,13 +1454,8 @@ void main() {
     // per label four corners: its point, the corner (in heights), its place on its page, its alpha
     const pos = new Float32Array(12 * n), cor = new Float32Array(8 * n), uv = new Float32Array(8 * n), aA = new Float32Array(4 * n);
     const A = { position: new THREE.BufferAttribute(pos, 3), aCorner: new THREE.BufferAttribute(cor, 2), uv: new THREE.BufferAttribute(uv, 2), aA: new THREE.BufferAttribute(aA, 1) };
-    for (const k in A) { const a = A[k]; a.setUsage(THREE.DynamicDrawUsage); a.onUpload(() => { a.updateRange.count = -1; }); }
-    const mark = (a, w, i0, i1) => {
-      const u = a.updateRange;
-      if (u.count < 0) { u.offset = w * i0; u.count = w * (i1 - i0); }
-      else { const e = Math.max(u.offset + u.count, w * i1); u.offset = Math.min(u.offset, w * i0); u.count = e - u.offset; }
-      a.needsUpdate = true;
-    };
+    for (const k in A) { const a = A[k]; a.setUsage(THREE.DynamicDrawUsage); a.onUpload(() => { a.clearUpdateRanges(); }); }
+    const mark = (a, w, i0, i1) => { a.addUpdateRange(w * i0, w * (i1 - i0)); a.needsUpdate = true; };
     const U = { uH: { value: o.h || 0.05 }, uNear: { value: o.near || 0 }, uA: set && set.uA ? set.uA : { value: 1 } };
     // (the label's own state: words, alpha asked, its page and place there, painted and shown (ok: its page's smaller
     // levels made since it was painted into a new place), waiting (q), on the list of the newly painted (f))
@@ -1477,10 +1466,15 @@ void main() {
       const tex = new THREE.DataTexture(null, PW, PH, THREE.RGBAFormat);
       tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
       tex.anisotropy = 4; tex.needsUpdate = true;
+      // (made empty on the chip, with its levels, and never sent whole: only its pictures go, copyTextureToTexture. r187 makes
+      // its storage and sends no data while its source says none is ready (else an empty upload, a GL error); r128 has no
+      // source, and makes it empty from the null. Its data stays null: whoever gives it data to send whole one day sets
+      // dataReady true first, or r187 sends nothing)
+      if (tex.source) tex.source.dataReady = false;
       const g = new THREE.BufferGeometry();
       for (const k in A) g.setAttribute(k, A[k]);
       const idx = new THREE.BufferAttribute(4 * n > 65535 ? new Uint32Array(6 * n) : new Uint16Array(6 * n), 1);
-      idx.setUsage(THREE.DynamicDrawUsage); idx.onUpload(() => { idx.updateRange.count = -1; });
+      idx.setUsage(THREE.DynamicDrawUsage); idx.onUpload(() => { idx.clearUpdateRanges(); });
       g.setIndex(idx); g.setDrawRange(0, 0);
       const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({ uMap: { value: tex } }, U), vertexShader: VS, fragmentShader: FS,
         transparent: true, depthTest: !!o.depthTest, depthWrite: false });
@@ -1592,9 +1586,14 @@ void main() {
       // its rectangle sent alone; the page's smaller levels made later, once for many pictures
       at.P.dirty = true;
       const tex = at.P.tex;
+      // (r187: the page made on the card first, with its levels, while it still asks for them: a page made by finish or
+      // made again after a lost context is otherwise made inside the copy below, without them, and r187's storage, made
+      // once, would then hold its first level only. Made already: nothing sent. r128 makes a texture's levels again at
+      // each generateMipmap, mips() below: made inside the copy there, as before)
+      if (THREE.COMPAT && THREE.COMPAT.rev >= 150) R.initTexture(tex);
       tex.generateMipmaps = false;   // (copyTextureToTexture would make the page's levels again for every picture)
       SRC.image = pic;
-      R.copyTextureToTexture(V2.set(at.x, at.y), SRC, tex);
+      R.copyTextureToTexture(SRC, tex, null, V2.set(at.x, at.y), 0, 0);
       tex.generateMipmaps = true;
       SRC.image = null;
       sent += pic.width * pic.height * 4;
@@ -2092,7 +2091,7 @@ void main() {
     // asked, what a kind lacks given to the others), within a kind the strongest first, none with a hidden end
     const LM = Math.min(P.m, B.linksMax), li = new Uint32Array(2 * Math.max(1, LM));
     const linkG = geo(0, 0, li), linkO = new T.LineSegments(linkG, lineM);
-    linkG.index.setUsage(T.DynamicDrawUsage); linkG.index.onUpload(() => { linkG.index.updateRange.count = -1; });
+    linkG.index.setUsage(T.DynamicDrawUsage); linkG.index.onUpload(() => { linkG.index.clearUpdateRanges(); });
     linkO.frustumCulled = false; inner.add(linkO);
     let drawn = 0, want = 0;
     const linkAt = (q, x) => (byK ? byK[kAt[q] + x] : x);
@@ -2136,7 +2135,7 @@ void main() {
         for (let c = 0; c < kGive[q]; c++) { const e = L[c]; li[2 * t] = at[P.e[2 * e]]; li[2 * t + 1] = at[P.e[2 * e + 1]]; t++; }
       }
       drawn = t;
-      const u = linkG.index.updateRange; u.offset = 0; u.count = Math.max(1, 2 * t); linkG.index.needsUpdate = true;
+      linkG.index.clearUpdateRanges(); linkG.index.addUpdateRange(0, Math.max(1, 2 * t)); linkG.index.needsUpdate = true;
       linkG.setDrawRange(0, 2 * drawn); linkO.visible = drawn > 0 && !thick;
       thickFill(false);
       return drawn;
@@ -2179,7 +2178,7 @@ void main() {
           for (let c = 0; c < 4; c++) { ca[4 * t + c] = colA[4 * a + c]; cb[4 * t + c] = colA[4 * b + c]; }
         }
       }
-      for (const k of ends ? ['aA', 'aB'] : ['aA', 'aAt', 'aB', 'aBt', 'aCa', 'aCb']) { const x = A[k], u = x.updateRange; u.offset = 0; u.count = Math.max(1, m * x.itemSize); x.needsUpdate = true; }
+      for (const k of ends ? ['aA', 'aB'] : ['aA', 'aAt', 'aB', 'aBt', 'aCa', 'aCb']) { const x = A[k]; x.clearUpdateRanges(); x.addUpdateRange(0, Math.max(1, m * x.itemSize)); x.needsUpdate = true; }
       thick.g.instanceCount = m; thick.o.visible = m > 0;
     }
     const links = kk => { want = Math.max(0, Math.min(LM, kk === undefined ? B.links : kk | 0)); return relink(); };
@@ -2203,7 +2202,7 @@ void main() {
     ribG.setAttribute('aKc', rib.aKc = new T.InstancedBufferAttribute(new Uint8Array(4 * RN), 4, true));
     // (sent to the chip by ranges, ribSend: the first upload sends the whole arrays and leaves a range set before it in place,
     // so it is put back to the whole here, as the links' index does)
-    for (const k in rib) { const x = rib[k]; x.setUsage(T.DynamicDrawUsage); x.onUpload(() => { x.updateRange.count = -1; }); }
+    for (const k in rib) { const x = rib[k]; x.setUsage(T.DynamicDrawUsage); x.onUpload(() => { x.clearUpdateRanges(); }); }
     ribG.instanceCount = 0;
     const ribM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uW: { value: RW[0] }, uPx: { value: RW[1] }, uA: { value: 0.9 },
       uW2: { value: RW2[0] }, uPx2: { value: RW2[1] }, uA2: { value: RW2[2] } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false });
@@ -2222,12 +2221,12 @@ void main() {
       for (let c = 0; c < 3; c++) { rib.aA.array[3 * q + c] = posA[3 * a + c]; rib.aAt.array[3 * q + c] = toA[3 * a + c]; rib.aB.array[3 * q + c] = posA[3 * b + c]; rib.aBt.array[3 * q + c] = toA[3 * b + c]; rib.aKc.array[4 * q + c] = kCol[3 * kq + c]; }
       rib.aKc.array[4 * q + 3] = own;
     };
-    // (instances [0, m) sent to the chip: only those, joined with a range set and not yet sent; three.js puts a range back
-    // to none (-1) once it has sent it)
+    // (instances [0, m) sent to the chip: only those, added to the ranges not yet sent (r128: joined with them); three.js
+    // clears its ranges once it has sent them)
     const ribSend = m => {
       for (const k in rib) {
-        const x = rib[k], u = x.updateRange, hi = m * x.itemSize;
-        u.count = Math.max(1, u.count >= 0 ? Math.max(u.offset + u.count, hi) : hi); u.offset = 0; x.needsUpdate = true;
+        const x = rib[k];
+        x.addUpdateRange(0, Math.max(1, m * x.itemSize)); x.needsUpdate = true;
       }
     };
     // (the ribbons where their nodes are now and where they glide to: at a selection, when its neighbours' links are chosen,
@@ -2525,7 +2524,7 @@ void main() {
     const SLV = SN ? Math.max(0, Math.round(Math.log2(SPX / 8))) : 0, SRETRY = SH && SH.retry > 0 ? +SH.retry : 10000;
     let SBYTES = 0; for (let L = 0; L <= SLV; L++) SBYTES += (SPX >> L) * (SPX >> L) * 4;
     const shA = new Float32Array(SN ? n : 1).fill(-1), aSh = new T.BufferAttribute(shA, 1);
-    aSh.setUsage(T.DynamicDrawUsage); aSh.onUpload(() => { aSh.updateRange.count = -1; });
+    aSh.setUsage(T.DynamicDrawUsage); aSh.onUpload(() => { aSh.clearUpdateRanges(); });
     const shIdx = new Uint32Array(Math.max(1, SN)), shCell = new Int32Array(Math.max(1, SN)).fill(-1), shSt = new Map(), shWant = new Int32Array(Math.max(1, SN));
     let shTex = null, shM = null, shO = null, shW = 0, shAsk = 0, shUp = 0, shBytes = 0, shFail = 0, shMade = false, shTick = 0, shShown = 0;
     if (SN) {
@@ -2533,7 +2532,7 @@ void main() {
       shM = mat(SH_V, PIC_F, { uK: PK, uMap: { value: null }, uMinPx: { value: SMIN }, uCellPx: { value: SPX }, uLodMax: { value: SLV }, uGrid: { value: new T.Vector2(SC, SR) } });
       shO = obj(g, shM, base + pages.length + 1); shO.visible = false;
     }
-    const shSend = (i, c) => { const s = at[i]; shA[s] = c; const u = aSh.updateRange; if (u.count < 0) { u.offset = s; u.count = 1; } else { const e = Math.max(u.offset + u.count, s + 1); u.offset = Math.min(u.offset, s); u.count = e - u.offset; } aSh.needsUpdate = true; };
+    const shSend = (i, c) => { const s = at[i]; shA[s] = c; aSh.addUpdateRange(s, 1); aSh.needsUpdate = true; };
     const shList = () => { let k = 0; for (let c = 0; c < SN; c++) { const i = shCell[c]; if (i >= 0 && (shSt.get(i) || {}).st === 'on') shIdx[k++] = at[i]; } shO.geometry.index.needsUpdate = true; shO.geometry.setDrawRange(0, k); shO.visible = k > 0 && nearOn && FA >= 0.5; shShown = k; return k; };
     const shClose = a => { if (a) { for (const m of a) if (m && m.close) m.close(); a.length = 0; } };
     function shGet(i) {
@@ -2559,6 +2558,7 @@ void main() {
       if (shMade || !SN || !R) return false;
       shTex = new T.DataTexture(null, SC * SPX, SR * SPX, T.RGBAFormat);
       shTex.flipY = false; shTex.generateMipmaps = true; shTex.minFilter = T.LinearMipmapLinearFilter; shTex.magFilter = T.LinearFilter; shTex.needsUpdate = true;
+      if (shTex.source) shTex.source.dataReady = false;   // (never sent whole, its data null: as LABELD's pages, r187 makes its storage and sends no empty data; data to send whole one day sets it true first)
       shM.uniforms.uMap.value = shTex; R.initTexture(shTex); shMade = true;
       shTex.generateMipmaps = false;   // (its levels made once, here; copyTextureToTexture would make the whole chain again for every picture)
       // (WebGL 2: no level past the 8-texel one read, so those never written stay unseen)
@@ -2585,7 +2585,7 @@ void main() {
         if (c >= 0) {
           const was = shCell[c], cx = (c % SC) * SPX, cy = Math.floor(c / SC) * SPX;
           if (was >= 0) { shSt.delete(was); shSend(was, -1); }
-          for (let L = 0; L < x.bmp.length; L++) { SRC1.image = x.bmp[L]; R.copyTextureToTexture(V2c.set(cx >> L, cy >> L), SRC1, shTex, L); }
+          for (let L = 0; L < x.bmp.length; L++) { SRC1.image = x.bmp[L]; R.copyTextureToTexture(SRC1, shTex, null, V2c.set(cx >> L, cy >> L), 0, L); }
           SRC1.image = null;
           shClose(x.bmp);
           x.bmp = null; x.st = 'on'; x.cell = c; shCell[c] = got; shUp++; shBytes += SBYTES;
