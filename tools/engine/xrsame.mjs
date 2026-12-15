@@ -74,16 +74,20 @@
 // --exact: no rounding, numbers equal within 1e-9 x max(1, |a|) (default: rounded to 4 places, within 2e-3 x max(1, |a|)).
 // --origin: the head and the controllers at the session's origin, as before S1. --out dir: each key's records as JSON.
 // --b-hash h: the second copy opened with #<key>&t=0&h (one folder, two ways of one story: `. . --keys hello --b-hash layer=on`).
+// --three <rev>: both copies on that three.js (187: each page's /three.min.js answered with its tree's three-r187.min.js and
+//   three-compat.js; three.js stage 1, tools/lib/three.mjs); --b-three <rev>: the second copy only. 128 routes nothing.
 // --b-texts dir: the second copy's packages/<key>/main.js served from dir (page.route), so a base's story texts run on
 //   this checkout's shell and engine.js (service workers are blocked in both contexts).
 // Run in batches of a few keys under `timeout 590`: each key's seconds and the batch's are printed.
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
+import { routeThree, threeArg } from '../lib/three.mjs';
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
 const A = path.resolve(ARGS[0]), B = path.resolve(ARGS[1]);
 const OUT = opt('--out'), BHASH = opt('--b-hash'), BTEXTS = opt('--b-texts') ? path.resolve(opt('--b-texts')) : null;
 const EXACT = ARGS.includes('--exact'), ORIGIN = ARGS.includes('--origin');
+const THREE_A = threeArg(ARGS), THREE_B = threeArg(ARGS, '--b-three') ?? THREE_A;
 // every story the tool can open
 const ALL = 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial,cdk5,dive,exposome,ppicell,zoom,crowds,cellstress,hello';
 const KEYS = (opt('--keys') || ALL).split(',');   // (the design room's 'design' until v217: parked)
@@ -91,6 +95,7 @@ const KEYS = (opt('--keys') || ALL).split(',');   // (the design room's 'design'
 // tools/studio/same.mjs (its own moments in the generated test scene, the same switches), alone; ALL never names it
 if (KEYS.includes('studio')) {
   if (KEYS.length > 1 || BHASH || BTEXTS || ORIGIN) { console.log('xrsame: the studio runs alone (--keys studio), without --origin, --b-hash or --b-texts'); process.exit(2); }
+  if (THREE_A || THREE_B) { console.log('xrsame: the studio\'s drive (tools/studio/same.mjs) takes no --three or --b-three yet (three.js stage 1, step 5)'); process.exit(2); }
   const { spawnSync } = await import('child_process'), { fileURLToPath } = await import('url');
   const r = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'studio', 'same.mjs'), 'xr', A, B, ...(EXACT ? ['--exact'] : []), ...(OUT ? ['--out', OUT] : []), ...(opt('--against') ? ['--against', opt('--against')] : [])], { stdio: 'inherit' });
   process.exit(r.status === null ? 1 : r.status);
@@ -836,6 +841,8 @@ async function run(ctx, base, key, errs, hash = '') {
   p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errs.push(key + ': ' + m.text().slice(0, 200)); });
   await p.goto(`${base}index.html?nosw#${key}&t=0${hash ? '&' + hash : ''}`);
   await p.waitForFunction(k => typeof HOST === 'object' && HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), key, { timeout: 180000 });
+  const rev = await p.evaluate(() => (typeof THREE === 'object' ? THREE.REVISION : ''));
+  if (rev !== String(ctx.threeRev)) errs.push(`${key}: the page runs three.js r${rev}, not r${ctx.threeRev}`);
   await p.evaluate(() => HOST.cur.peek('APP.mode === "explore" || APP.enterExplore()'));
   // (the sets still building between frames: both copies wait for them, up to 90 s; the cards' queue, PRIME, is not
   // waited for: it can stay full on a page and changes nothing the tool records)
@@ -860,8 +867,9 @@ async function run(ctx, base, key, errs, hash = '') {
   return out;
 }
 const flat = (o, pre = '', acc = {}) => { if (o && typeof o === 'object') { for (const k of Object.keys(o)) flat(o[k], pre + '.' + k, acc); } else acc[pre] = o; return acc; };
-const mkctx = async texts => {
+const mkctx = async (texts, rev, tree) => {
   const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: 'block' });
+  await routeThree(ctx, rev, tree); ctx.threeRev = rev || 128;
   await ctx.addInitScript(() => {
     try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* */ }
     // (the page's own Math.random seeded from its start: a story that draws from it while it builds draws alike in both copies)
@@ -874,8 +882,9 @@ const mkctx = async texts => {
   });
   return ctx;
 };
-const cA = await mkctx(null), cB = await mkctx(BTEXTS);
+const cA = await mkctx(null, THREE_A, A), cB = await mkctx(BTEXTS, THREE_B, B);
 console.log(`xrsame: ${A} against ${B}${BTEXTS ? ` (its story texts from ${BTEXTS})` : ''}; ${EXACT ? 'exact: no rounding,' : 'rounded to 4 places,'} tolerance ${TOL} x max(1, |a|); the head ${ORIGIN ? 'at the origin (--origin)' : 'seated at XR_SEATS[0] (1.8, 1.6, 1.8, 37 degrees)'}; a fixed-step clock and a seeded Math.random`);
+if (THREE_A || THREE_B) console.log(`   three.js: before r${THREE_A || 128}, after r${THREE_B || 128}`);
 for (const [k, why] of Object.entries(NOISE)) console.log(`   left out for ${k}: ${why.map(x => x[0] + ' (' + x[1] + ')').join('; ')}`);
 const t00 = Date.now();
 let differ = 0, total = 0;

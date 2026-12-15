@@ -12,11 +12,12 @@ import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { loadThree, threeRev } from '../../../tools/lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 const require = createRequire(import.meta.url);
 // the story's own code, as build.mjs pastes it: three.js, the kit, ppicell's structs.js and crowd.js up to its set,
 // then cull.js and crowds.js
-const THREE = require(path.join(root, 'three.min.js'));
+const THREE = loadThree(null, threeRev(), root);
 const { makeKit } = require(path.join(root, 'tools', 'engine', 'kit.js'));
 const strip = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '');
 const crowdJs = fs.readFileSync(path.join(root, 'packages', 'ppicell', 'src', 'sets', 'crowd.js'), 'utf8');

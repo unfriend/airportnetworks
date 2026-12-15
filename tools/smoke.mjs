@@ -43,6 +43,10 @@ const ARGS = process.argv.slice(2), ONLY_AT = ARGS.indexOf('--only'), ONLY = ONL
 // --block <id>: exactly one block (its id as --blocks prints it), every step in it, nothing else (tools/smoke-all.mjs runs
 // the whole test so, a block at a time)
 const BLOCK_AT = ARGS.indexOf('--block'), BLOCK = BLOCK_AT >= 0 ? ARGS[BLOCK_AT + 1] || '' : '';
+// --three <rev> (three.js stage 1, plan row TJ): every page's /three.min.js answered with that copy and three-compat.js
+// (tools/lib/three.mjs routeThree; 128, the default, routes nothing)
+const THREE_AT = ARGS.indexOf('--three'), { routeThree, threeArg } = await import('./lib/three.mjs'), SMOKE_THREE = threeArg(ARGS);
+const SMOKE_ROOT = (await import('node:url')).fileURLToPath(new URL('..', import.meta.url));   // (this checkout: the copies' files)
 if (ARGS.includes('--help') || ARGS.includes('-h')) {
   console.log(`node tools/smoke.mjs [base-url] [options]     (base-url: default http://127.0.0.1:8123/, a plain file server of this folder)
   --list               every block and step name, as written (nothing starts)
@@ -51,6 +55,7 @@ if (ARGS.includes('--help') || ARGS.includes('-h')) {
   --only <words>       the steps whose names start with the words and the blocks whose ids start with them (or that the
                        words start with); a match of nothing fails and prints the blocks
   --skip-missing       what this machine lacks (ffmpeg, a tracker hook) is skipped, said, not failed
+  --three <rev>        three.js stage 1: every page's /three.min.js answered with that copy (187) and three-compat.js
   --help               this
   env: SHOTS=<dir> pictures; SMOKE_SHOW=1 a failure's text under its line; PLAYWRIGHT_MODULE, CHROMIUM_PATH
   The whole run takes about 1.5 h: node tools/smoke-all.mjs runs it block by block, k at a time.`);
@@ -90,7 +95,7 @@ for (const [at, flag] of [[BLOCK_AT, '--block'], [ONLY_AT, '--only']]) {
     process.exit(1);
   }
 }
-const base = ARGS.filter((a, i) => !a.startsWith('--') && (ONLY_AT < 0 || i !== ONLY_AT + 1) && (BLOCK_AT < 0 || i !== BLOCK_AT + 1))[0] || 'http://127.0.0.1:8123/';
+const base = ARGS.filter((a, i) => !a.startsWith('--') && (ONLY_AT < 0 || i !== ONLY_AT + 1) && (BLOCK_AT < 0 || i !== BLOCK_AT + 1) && (THREE_AT < 0 || i !== THREE_AT + 1))[0] || 'http://127.0.0.1:8123/';
 // The pretend headsets' seats (the owner, 27 November 2026, after a headset fault no test saw because every pretend
 // headset stood at the origin facing -z: "put the test headsets about 180 cm in each direction around origin so that we
 // catch things like this in future runs"): [x, z, yaw in degrees] of the head in the session's 'local' space, the head
@@ -143,6 +148,7 @@ const newContext = browser.newContext.bind(browser);
 let seatN = 0;
 browser.newContext = async (o = {}) => {
   const { studioTex = 'img2', xrSeat, ...rest } = o, ctx = await newContext(rest);
+  await routeThree(ctx, SMOKE_THREE, SMOKE_ROOT);
   await ctx.addInitScript(t => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); if (t) localStorage.setItem('studioTexKind', t); } catch (e) { /* storage blocked */ } }, studioTex);
   // (SMOKE_SEAT=origin puts every pretend headset back at the origin: to tell a red the seat brings out from one it does not)
   await ctx.addInitScript(XR_SEAT, xrSeat === 'origin' || process.env.SMOKE_SEAT === 'origin' ? null : XR_SEATS[seatN++ % XR_SEATS.length]);
@@ -9368,6 +9374,7 @@ if (runs('studio recorder')) {
   const rb = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const rctx = await rb.newContext({ viewport: { width: 1280, height: 800 } });
+  await routeThree(rctx, SMOKE_THREE, SMOKE_ROOT);
   await rctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); } catch (e) { /* storage blocked */ } });
   const rp = await rctx.newPage();
   rp.on('pageerror', e => errors.push('studio recorder: ' + (e.stack || e.message)));
@@ -23798,6 +23805,7 @@ if (runs('takes')) {
   const tb = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await tb.newContext({ viewport: { width: 640, height: 400 } });
+  await routeThree(ctx, SMOKE_THREE, SMOKE_ROOT);
   await ctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* storage blocked */ } });
   await ctx.addInitScript(XR_SEAT, XR_SEATS[0]);
   await ctx.addInitScript(FPS_FAKE);

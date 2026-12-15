@@ -741,7 +741,7 @@ if (!A.includes('--no-browser')) {
       const send = b => { res.writeHead(200, { 'Content-Type': TYPES[path.extname(u)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); res.end(b); };
       if (mem.has(u)) return send(Buffer.from(mem.get(u)));
       // (only the files the page needs: the app's three.js, engine.js and transcoder, the viewer, and --set's pack and pages)
-      const f = /^\/(tools\/nets\/view\.html|three\.min\.js|engine\.js|basis\/basis_transcoder\.(js|wasm))$/.test(u) ? path.join(ROOT, u)
+      const f = /^\/(tools\/nets\/view\.html|tools\/three\/pick\.js|three\.min\.js|three-r187\.min\.js|three-compat\.js|engine\.js|basis\/basis_transcoder\.(js|wasm))$/.test(u) ? path.join(ROOT, u)
         : SET && /^\/big\/(net\.bin|pages\/page-\d+\.bin)$/.test(u) ? path.join(SET, u.slice(5)) : null;
       if (!f) { res.writeHead(404); res.end(); return; }
       fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); res.end(); } else send(b); });

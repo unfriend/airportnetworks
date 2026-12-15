@@ -7,13 +7,14 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { call, die, table, cell, hhmm, fingerprint, RELAY, ROOT, TOKEN, onMain } from './lib.mjs';
+import { threeFiles } from '../../lib/three.mjs';
 
 // (SPEC 21.5: whatever the relay says, never through the main site or its relay: lib.mjs's onMain, the one list)
 const NOOV = 'This relay has no overlay: start it with --bench-overlay (the test place only).';
 // the app's files outside packages/ (relay/server.mjs's APP_FILES and APP_DIRS, less what no story's page loads: the
 // licences, README.txt, the logbook's page and the p2p and room-test pages, whose change need not refuse an overlay): a
 // change there is the shell's, never overlaid
-const APP_TOP = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', 'three.min.js',
+const APP_TOP = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', ...threeFiles(128), ...threeFiles(187),
   'peerjs.min.js', 'proteins.html', 'spatial.html', 'version.json', 'whatsnew.json', 'lowpoly.js', 'output.js']);
 const APP_DIRS = new Set(['stories', 'icons', 'notes', 'whatsnew', 'basis', 'fonts', 'bench', 'examples']);
 const ttlOf = v => {

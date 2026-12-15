@@ -25,6 +25,8 @@
 //   --no-labels --no-info --bg <rrggbb>
 //   --no-build                take the set program already written (packages/<key>/src/shots/set-program.js)
 //   --port <n>                the server's port (a free one by default)
+//   --three <rev>             three.js stage 1: the harness on that copy (187; the page's ?three=, tools/three/pick.js;
+//                             128, the default, as before)
 // Prints the build's line (and its warning, where the sets name a name the program leaves out), each picture's file and
 // its numbers (build ms, draws, triangles, points, lines, the sets' params as drawn and their views), the page's notes, then its errors;
 // exits 1 on any error. Playwright with Chromium: PLAYWRIGHT_MODULE, CHROMIUM_PATH as the smoke test.
@@ -36,7 +38,7 @@ import { serve, portArg } from '../lib/serve.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 process.stdout.on('error', e => { if (e.code === 'EPIPE') process.exit(1); throw e; });   // (the output piped to a command that ended)
 const args = process.argv.slice(2), fail = m => { console.log(m); process.exit(1); };
-const VALUED = ['--t', '--cam', '--params', '--p', '--size', '--out', '--build', '--fov', '--near', '--far', '--anim', '--sim', '--call', '--see', '--bg', '--port'];
+const VALUED = ['--t', '--cam', '--params', '--p', '--size', '--out', '--build', '--fov', '--near', '--far', '--anim', '--sim', '--call', '--see', '--bg', '--port', '--three'];
 const FLAGS = ['--list', '--no-labels', '--no-info', '--no-build'];
 // every value a switch is given (--cam top --cam low), and its first
 const opts = n => args.flatMap((a, i) => (a === n && i + 1 < args.length ? [args[i + 1]] : [])), opt = n => opts(n)[0] ?? null, flag = n => args.includes(n);
@@ -79,6 +81,7 @@ if (opt('--params') !== null) {
 }
 if (opt('--see') !== null && opt('--see') !== 'cam' && !/^-?[\d.]+(e-?\d+)?,-?[\d.]+(e-?\d+)?,-?[\d.]+(e-?\d+)?$/i.test(opt('--see'))) fail(`--see ${opt('--see')}: cam, or three numbers x,y,z`);
 if (opt('--bg') !== null && !/^[0-9a-f]{6}$/i.test(opt('--bg'))) fail(`--bg ${opt('--bg')}: a colour as six hex digits, as 040912`);
+if (opt('--three') !== null && !['128', '187'].includes(opt('--three'))) fail(`--three ${opt('--three')}: a three.js copy, 128 or 187`);
 const [W, H] = (opt('--size') || '640x400').split('x').map(Number);
 if (!(Number.isInteger(W) && Number.isInteger(H) && W > 0 && H > 0)) fail('--size is <width>x<height>, as 640x400');
 const build = opt('--build') || 'finish';
@@ -93,6 +96,7 @@ if (!flag('--no-build')) {
 const times = opts('--t').length ? opts('--t').flatMap(v => v.split(',')) : ['0'], cams = opts('--cam').length ? opts('--cam').flatMap(v => v.split('|')) : [null];
 const base = new URLSearchParams({ key, set: sets });
 for (const [o, q] of [['--p', 'p'], ['--params', 'params'], ['--fov', 'fov'], ['--near', 'near'], ['--far', 'far'], ['--sim', 'sim'], ['--call', 'call'], ['--see', 'see'], ['--bg', 'bg']]) if (opt(o) !== null) base.set(q, opt(o));
+if (opt('--three') === '187') base.set('three', '187');   // (tools/three/pick.js: r187 and three-compat.js)
 base.set('build', build);
 if (opt('--anim')) base.set('anim', '1');
 if (flag('--no-labels')) base.set('labels', '0');
@@ -127,6 +131,7 @@ try {
     console.log(rel.startsWith('..') ? f : rel, JSON.stringify(num));
     // (the params as drawn, --p and --params over the sets' defaults: F1, 8 December 2026; a harness of before, its defaults)
     if (k === 0) console.log('params', JSON.stringify(drawn || params), 'views', JSON.stringify(views));
+    if (k === 0 && opt('--three') !== null) console.log('three.js r' + await pg.evaluate(() => THREE.REVISION + (THREE.COMPAT ? ' with three-compat.js' : '')));
   }
 } finally {
   await b.close();

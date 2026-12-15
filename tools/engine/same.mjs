@@ -4,7 +4,10 @@
 // on a canvas: no packages). It prints, per story and moment, the share of pixels that differ by more than a little,
 // and with --shots <dir> keeps both pictures and a contact sheet of every pair that differs.
 // usage: node tools/engine/same.mjs <before dir> [<after dir>] [--keys micro,ovary] [--views desk,phone] [--shots dir]
-//                                   [--wait ms]
+//                                   [--wait ms] [--three rev] [--b-three rev]
+// --three <rev>: both copies on that three.js (187: each page's /three.min.js answered with that tree's three-r187.min.js
+// and three-compat.js; three.js stage 1, tools/lib/three.mjs); --b-three <rev>: the second copy only (r128 against r187
+// on one tree: `. . --b-three 187`). 128, the default, routes nothing.
 // (A refactor that means to change nothing shows 0 everywhere; the live simulations, flock, robots and the pass story's
 // fish, differ by themselves and are compared only in explore mode at its start. Reads like the smoke test: Playwright
 // with Chromium, WebGL in SwiftShader.)
@@ -12,11 +15,13 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { routeThree, threeArg } from '../lib/three.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../..');
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
-const dirs = ARGS.filter((a, i) => !a.startsWith('--') && !['--keys', '--shots', '--wait', '--views'].includes(ARGS[i - 1]));
+const dirs = ARGS.filter((a, i) => !a.startsWith('--') && !['--keys', '--shots', '--wait', '--views', '--three', '--b-three'].includes(ARGS[i - 1]));
 if (!dirs.length) { console.log('usage: node tools/engine/same.mjs <before dir> [<after dir>] [--keys a,b] [--views desk,phone] [--shots dir] [--wait ms]'); process.exit(1); }
 const A = path.resolve(dirs[0]), B = path.resolve(dirs[1] || root), SHOTS = opt('--shots'), WAIT = +(opt('--wait') || 2500);
+const THREE_A = threeArg(ARGS), THREE_B = threeArg(ARGS, '--b-three') ?? THREE_A;
 const KEYS = (opt('--keys') || 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial').split(',');   // (the design room's 'design' until v217: parked)
 const LIVE = new Set(['flock', 'robots', 'pass']);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css',
@@ -30,6 +35,7 @@ const serve = dir => new Promise(res => {
   }).listen(0, '127.0.0.1', () => res(s));
 });
 const sA = await serve(A), sB = await serve(B);
+if (THREE_A || THREE_B) console.log(`three.js: before r${THREE_A || 128}, after r${THREE_B || 128}`);
 const url = s => `http://127.0.0.1:${s.address().port}/`;
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -43,6 +49,8 @@ async function open(ctx, base, key, errs) {
   // a fresh worker-less page: no service worker, no audio
   await p.goto(`${base}index.html?nosw#${key}&t=0`);
   await p.waitForFunction(k => typeof HOST === 'object' && HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), key, { timeout: 180000 });
+  const rev = await p.evaluate(() => (typeof THREE === 'object' ? THREE.REVISION : ''));
+  if (rev !== String(ctx.threeRev)) errs.push(`${key}: the page runs three.js r${rev}, not r${ctx.threeRev}`);
   await settle(WAIT);
   return p;
 }
@@ -70,6 +78,8 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const errs = [], rows = [], pairs = [];
 for (const [vn, vo] of VIEWS) {
   const cA = await browser.newContext({ ...vo, serviceWorkers: 'block' }), cB = await browser.newContext({ ...vo, serviceWorkers: 'block' });
+  await routeThree(cA, THREE_A, A); await routeThree(cB, THREE_B, B);
+  cA.threeRev = THREE_A || 128; cB.threeRev = THREE_B || 128;
   for (const c of [cA, cB]) await c.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* blocked */ } });
   for (const key of KEYS) {
     const eA = [], eB = [];

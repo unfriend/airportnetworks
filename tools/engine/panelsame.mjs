@@ -46,16 +46,20 @@
 // (its font, text and widths: tools/engine/textsame.mjs --from dir reads them); --ab name=value sets bench switches in
 // the SECOND copy (a stand-in HOST.bench.ab), such as engine.text=0 (the memo off: the same pixels, today's counts).
 // (--keys studio: the studio's own drive, tools/studio/same.mjs panels, with --out and --against; alone)
+// --three <rev>: both copies on that three.js (187: each page's /three.min.js answered with its tree's three-r187.min.js and
+// three-compat.js; three.js stage 1, tools/lib/three.mjs); --b-three <rev>: the second copy only. 128 routes nothing.
 // --out dir: the pictures of each moment that differs. --b-texts dir: the second copy's packages/<key>/main.js served
 // from dir (page.route), a base's story texts on this checkout's shell. Run in batches of about 4 keys under
 // `timeout 590`: each key's seconds and the run's are printed.
 import fs from 'fs'; import http from 'http'; import path from 'path'; import crypto from 'crypto';
+import { routeThree, threeArg } from '../lib/three.mjs';
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
 const A = path.resolve(ARGS[0]), B = path.resolve(ARGS[1]);
 const ALL = 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial,cdk5,dive,exposome,ppicell,zoom,crowds,cellstress,hello';
 const KEYS = (opt('--keys') || ALL).split(',');   // (the design room's 'design' until v217: parked)
 const CANNOT = {};   // (a story it cannot open, by key, and why: none since the hidden landing package went, v292)
 const OUT = opt('--out'), LIVE = ARGS.includes('--live'), CLICKS = !ARGS.includes('--no-clicks');
+const THREE_A = threeArg(ARGS), THREE_B = threeArg(ARGS, '--b-three') ?? THREE_A;
 const COUNT = ARGS.includes('--count'), HARVEST = opt('--harvest') ? path.resolve(opt('--harvest')) : null;
 const ABSET = Object.fromEntries((opt('--ab') || '').split(',').filter(Boolean).map(x => { const i = x.indexOf('='), v = x.slice(i + 1); let j; try { j = JSON.parse(v); } catch (e) { j = v; } return [x.slice(0, i), j]; }));
 const BTEXTS = opt('--b-texts') ? path.resolve(opt('--b-texts')) : null;
@@ -66,6 +70,7 @@ const FRAMES = 4, QUIET = 24, ONLY = opt('--only') ? new RegExp(opt('--only')) :
 // ALL never names it
 if (KEYS.includes('studio')) {
   if (KEYS.length > 1 || BTEXTS || LIVE || ONLY) { console.log('panelsame: the studio runs alone (--keys studio), without --b-texts, --live or --only'); process.exit(2); }
+  if (THREE_A || THREE_B) { console.log('panelsame: the studio\'s drive (tools/studio/same.mjs) takes no --three or --b-three yet (three.js stage 1, step 5)'); process.exit(2); }
   const { spawnSync } = await import('child_process'), { fileURLToPath } = await import('url');
   const r = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'studio', 'same.mjs'), 'panels', A, B, '--exact', ...(OUT ? ['--out', OUT] : []), ...(opt('--against') ? ['--against', opt('--against')] : [])], { stdio: 'inherit' });
   process.exit(r.status === null ? 1 : r.status);
@@ -338,6 +343,8 @@ async function open(ctx, base, key, errs, which) {
   p.on('pageerror', e => errs.push((e.stack || e.message).split('\n')[0]));
   await p.goto(`${base}index.html?nosw#${key}&t=0`);
   await p.waitForFunction(k => typeof HOST === 'object' && HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), key, { timeout: 240000 });
+  const rev = await p.evaluate(() => (typeof THREE === 'object' ? THREE.REVISION : ''));
+  if (rev !== String(ctx.threeRev)) errs.push(`the page runs three.js r${rev}, not r${ctx.threeRev}`);
   if (!LIVE) await p.waitForFunction(() => HOST.cur.peek('!GL.jobPend'), null, { timeout: 90000, polling: 250 }).catch(() => errs.push('still building after 90 s'));
   await settle(1500);
   if (!LIVE) await p.evaluate(s => HOST.cur.peek(s), PREP(key));
@@ -347,8 +354,9 @@ async function open(ctx, base, key, errs, which) {
   return p;
 }
 const peek = (p, src) => p.evaluate(s => HOST.cur.peek(s), src);
-const mkctx = async texts => {
+const mkctx = async (texts, rev, tree) => {
   const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: 'block' });
+  await routeThree(ctx, rev, tree); ctx.threeRev = rev || 128;
   if (!LIVE) await ctx.addInitScript(() => { let s = 987654321; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; });
   // (--count: measureText and the font setter counted on the prototype, before any page script takes the setter)
   if (COUNT) await ctx.addInitScript(() => { const C = window.__cnt = { m: 0, f: 0 }, CP = CanvasRenderingContext2D.prototype, mt = CP.measureText, fd = Object.getOwnPropertyDescriptor(CP, 'font');
@@ -362,6 +370,7 @@ const mkctx = async texts => {
   return ctx;
 };
 console.log(`panelsame: ${A} against ${B}${BTEXTS ? ` (its story texts from ${BTEXTS})` : ''}; ${LIVE ? 'live (the loop running, real time: the playing moment may differ by itself)' : `a fixed clock and a seeded Math.random, ${FRAMES} frames by hand a moment`}; signature, regions and pixels exact${CLICKS ? '; the click-through' : ''}`);
+if (THREE_A || THREE_B) console.log(`   three.js: before r${THREE_A || 128}, after r${THREE_B || 128}`);
 for (const [re, why] of NOPRESS) console.log(`   not pressed: ${re} (${why})`);
 for (const [k, L] of Object.entries(SIGNORM)) for (const [re, to, why] of L) console.log(`   in signatures for ${k}: /${re}/ read as '${to}' (${why})`);
 for (const [k, [c, why]] of Object.entries(HELD)) console.log(`   held still for ${k}: ${c} (${why})`);
@@ -371,7 +380,7 @@ let bad = 0;
 for (const key of KEYS) {
   if (CANNOT[key]) { console.log(`${key.padEnd(10)} cannot be opened: ${CANNOT[key]}`); continue; }
   const t0 = Date.now();
-  const cA = await mkctx(null), cB = await mkctx(BTEXTS);
+  const cA = await mkctx(null, THREE_A, A), cB = await mkctx(BTEXTS, THREE_B, B);
   const eA = [], eB = [];
   let pA, pB;
   try { [pA, pB] = await Promise.all([open(cA, url(sA), key, eA, 'A'), open(cB, url(sB), key, eB, 'B')]); }

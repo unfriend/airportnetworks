@@ -184,9 +184,9 @@ import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { stories as storiesOf } from './stories.mjs';
+import { loadThree, routeThree, threeArg, threeRev } from './lib/three.mjs';
 // --list prints every flag and its round's purpose (FLAGS, below), --list --checks every check's name per round (read
 // from this file's text, as written, templates unfilled), --help the flags; each exits before any relay or browser starts
 const FLAGS = [
@@ -195,6 +195,7 @@ const FLAGS = [
   ['--quick', 'only the last story of STORIES in the per-story part'],
   ['--stories', 'only the main run\'s own part (rooms, per story in STORIES, the pretend headset, following a person in the main room), then peer to peer, nearby and room names; none of the named rounds between (main)'],
   ['--port <n>', 'run the relay on port n (default: any free port)'],
+  ['--three <rev>', 'three.js stage 1: the pages\' /three.min.js answered with that copy and three-compat.js, the performer\'s Node three.js the same (187; 128, the default, routes nothing; THREE_REV likewise)'],
   ['--p2p', 'only the peer-to-peer part (main)'],
   ['--near', 'only rooms on this network: nearby (main)'],
   ['--names', 'only room names: namesRound, a relay of its own with --proxy (main)'],
@@ -480,6 +481,9 @@ const HEADSET_STORY = 'flock', OTHER_STORY = 'spatial', PICK_STORY = 'proteins',
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2), shots = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : '';
+// (three.js stage 1, plan row TJ) --three 187: every page's /three.min.js answered with r187 and three-compat.js, and the
+// performer's three.js in Node the same copy (THREE_REV likewise; 128, the default, routes nothing)
+const THREE_REV = threeArg(argv) ?? threeRev();
 // (peer to peer: the station followed there, one Arrange all places: a story of the main set; proteins, its story until
 // v226, went to the Experiments set in v188, so it had no station there and the part stopped at its Follow)
 const P2P = argv.includes('--p2p'), P2P_KEY = 'spatial', P2P_T = STORIES[P2P_KEY];
@@ -551,6 +555,7 @@ async function launchBrowser() {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (o = {}) => {
     const { arc, ask, welcome, studioTex = 'img2', ...rest } = o, ctx = await newContext(rest);
+    await routeThree(ctx, THREE_REV, root);
     // (and the studio's textures JPEG/PNG at most 2,048 px, as the rounds written before v151 expect: a page makes KTX2 by
     // default, which their plain GLTFLoader cannot read back)
     await ctx.addInitScript(w => { try { if (!w.arc) localStorage.setItem('collabAutoAll', 'off'); if (!w.ask) localStorage.setItem('collabAskDefault', 'walk'); if (!w.welcome) localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); localStorage.setItem('xrTurn', 'steps'); if (w.tex) localStorage.setItem('studioTexKind', w.tex); } catch (e) { /* storage blocked */ } }, { arc: !!arc, ask: !!ask, welcome: !!welcome, tex: studioTex });
@@ -3769,7 +3774,7 @@ async function dnetRound() {
 // hips', so lining up puts the character right where the performer stands. at(t): the six trackers' room poses at the
 // fake's clock t ({ hips: { p, q }, ... }); bones(t): the truth's hips, hands and feet in room coordinates
 async function performer(file, AT) {
-  const require = createRequire(import.meta.url), THREE = require(path.join(root, 'three.min.js'));
+  const THREE = loadThree(null, THREE_REV, root);
   globalThis.THREE = THREE;
   if (!THREE.GLTFLoader) new Function(fs.readFileSync(path.join(root, 'tools', 'studio', 'vendor', 'GLTFLoader.js'), 'utf8'))();
   const IK = new Function(fs.readFileSync(path.join(root, 'ik.js'), 'utf8') + '\nreturn makeIK;')()(THREE);
@@ -10150,6 +10155,7 @@ async function homeRound() {
   // to reach that was turned away (its own /api, any other address) }
   const look = async host => {
     const ctx = await b2.newContext({ viewport: { width: 900, height: 700 }, serviceWorkers: 'block' }), sent = [];
+    await routeThree(ctx, THREE_REV, root);
     await ctx.addInitScript(() => { try { localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* storage blocked */ } });
     await ctx.route(u => u.hostname !== host || u.port !== String(port) || /^\/api\//.test(u.pathname), r => { sent.push(r.request().url()); return r.abort(); });
     const page = await ctx.newPage();

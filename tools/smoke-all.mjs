@@ -3,13 +3,15 @@
 // One run of the whole test in one process takes about 1.5 h; this splits it so a machine's cores share it, and a block
 // that hangs or crashes costs only itself.
 //   node tools/smoke-all.mjs [url] [-j 2] [--shard i/n] [--blocks a,b,...] [--from id] [--timeout 900] [--logs dir]
-//                            [--skip-missing]
+//                            [--skip-missing] [--three <rev>]
 // url: a plain server of this folder (python3 -m http.server 8123); without one it serves the folder itself on a free port.
 // -j k: blocks at once (default 2: each is a headless Chromium drawing in software; a machine with few cores gets timing
 //   failures beyond that). --shard i/n: only the blocks whose place in the list is i modulo n (0-based), for several
 //   machines or sessions. --blocks: only these ids (comma-separated). --from: the list from this id on. --timeout: seconds
 //   a block may take (default 900; a few long blocks have more, LONG below). --logs: where each block's output goes
 //   (default a new folder in the system's temporary folder). --list: the ids and their timeouts, nothing run. --help: this.
+//   --three <rev>: passed on to each block (three.js stage 1: the pages' /three.min.js answered with that copy and
+//   three-compat.js; tools/lib/three.mjs).
 // Exit 1 when any block failed, timed out or ran no step (EMPTY). Timing checks fail under load: run a failed block again alone
 // (`node tools/smoke.mjs <url> --block <id>`) before calling it real.
 import fs from 'node:fs';
@@ -28,7 +30,7 @@ if (A.includes('--help') || A.includes('-h')) {
   console.log(text.slice(0, text.findIndex(l => !l.startsWith('//'))).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(0);
 }
-const FLAGS = new Set(['-j', '--shard', '--blocks', '--from', '--timeout', '--logs']);
+const FLAGS = new Set(['-j', '--shard', '--blocks', '--from', '--timeout', '--logs', '--three']);
 const url = A.find((a, i) => !a.startsWith('-') && !FLAGS.has(A[i - 1]));
 const J = Math.max(1, +val('-j', 2) || 2), TIMEOUT = +val('--timeout', 900) || 900;
 // blocks known to take longer than the default on this kind of machine (seconds)
@@ -56,8 +58,8 @@ const logs = val('--logs', null) || fs.mkdtempSync(path.join(os.tmpdir(), 'smoke
 fs.mkdirSync(logs, { recursive: true });
 const srv = url ? null : await serve(ROOT);
 const base = url || srv.url;
-const pass = A.includes('--skip-missing') ? ['--skip-missing'] : [];
-console.log(`smoke-all: ${ids.length} blocks, ${J} at a time, against ${base}; logs in ${logs}`);
+const pass = [...(A.includes('--skip-missing') ? ['--skip-missing'] : []), ...(A.includes('--three') ? ['--three', val('--three', '')] : [])];
+console.log(`smoke-all: ${ids.length} blocks, ${J} at a time, against ${base}${pass.includes('--three') ? ', three.js r' + val('--three', '') : ''}; logs in ${logs}`);
 
 const results = new Map();
 const runOne = id => new Promise(done => {

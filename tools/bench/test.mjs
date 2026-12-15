@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb|overview]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb|overview]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -16,6 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { routeThree, threeArg } from '../lib/three.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : ''; };
@@ -196,6 +197,10 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
     // (--unreleased: a page whose index.html a route of ours answered has no address space of its own, and Chromium's local
     // network checks then block its socket to this machine's relay)
     ...(UNRELEASED ? ['--disable-features=LocalNetworkAccessChecks'] : [])] });
+// (three.js stage 1, plan row TJ) --three 187: every context's /three.min.js answered with r187 and three-compat.js
+// (tools/lib/three.mjs; 128, the default, routes nothing); browser.newPage makes its context through newContext
+const BENCH_THREE = threeArg(process.argv), newCtx = browser.newContext.bind(browser);
+browser.newContext = async o => { const c = await newCtx(o); await routeThree(c, BENCH_THREE, ROOT); return c; };
 const errors = [];
 // (--unreleased) the tree's studio file as version.json names it: its fingerprint (index.html's HOST.fingerprint, the same
 // function as tools/release.mjs's) and its build stamp (STUDIO_BUILD), read once

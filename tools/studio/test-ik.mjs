@@ -26,10 +26,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { loadThree, threeRev } from '../lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '../..');
 const require = createRequire(import.meta.url);
-const THREE = require(path.join(ROOT, 'three.min.js'));
+const THREE = loadThree(null, threeRev(), ROOT);
 globalThis.THREE = THREE;
 new Function(fs.readFileSync(path.join(HERE, 'vendor/GLTFLoader.js'), 'utf8'))();
 const makeIK = new Function(fs.readFileSync(path.join(ROOT, 'ik.js'), 'utf8') + '\nreturn makeIK;')();

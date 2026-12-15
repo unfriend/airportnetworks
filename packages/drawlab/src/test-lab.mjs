@@ -31,9 +31,10 @@ import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { parts } from '../../../tools/engine/parts.mjs';
+import { loadThree, threeRev } from '../../../tools/lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 const require = createRequire(import.meta.url);
-const THREE = require(path.join(root, 'three.min.js'));
+const THREE = loadThree(null, threeRev(), root);
 const { makeKit } = require(path.join(root, 'tools', 'engine', 'kit.js'));
 const strip = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '');
 const pp = f => strip(fs.readFileSync(path.join(root, 'packages', 'ppicell', 'src', 'sets', f + '.js'), 'utf8'));

@@ -8,7 +8,7 @@ canvas { display: block; }
 .l b { margin-right: 6px; } .l.mag { border-color: #ff5ad9; } .l.amb { border-color: #ffb43b; } .l.grn { border-color: #3ee08f; } .l.cyn { border-color: #46d9ff; }
 #info { position: absolute; right: 8px; bottom: 6px; color: #6c7d94; font: 12px monospace; }
 </style>
-<script src="../../../three.min.js"></script>
+<script src="../../../tools/three/pick.js"></script>
 <script src="../../../tools/engine/kit.js"></script>
 <script src="../../../ik.js"></script>
 <script>
@@ -39,8 +39,8 @@ HOST.renderer = renderer;
 HOST.needBodies = () => Promise.resolve(!!(HOST.bodies && HOST.bodies.can(renderer)));
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(+(Q.get('fov') || 58), W / H, 0.05, 3000);
 scene.add(camera);
-scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
-const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-0.5, 0.6, 1); camera.add(sun);
+scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85 * THREE.COMPAT.LIGHT));   // (COMPAT.LIGHT: 1 on r128, pi on r187)
+const sun = new THREE.DirectionalLight(0xffffff, 0.85 * THREE.COMPAT.LIGHT); sun.position.set(-0.5, 0.6, 1); camera.add(sun);
 const t0 = performance.now();
 const set = SETS[key](K);
 const buildMs = performance.now() - t0;

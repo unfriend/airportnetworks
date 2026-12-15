@@ -12,7 +12,9 @@
 //   node tools/spec/contract.mjs --url <app>     the page from a served app (the static checks still read this checkout)
 //   node tools/spec/contract.mjs --three <file>  that three.js file in place of three.min.js, through a route of this
 //                                                test's own browser only (stage 1's second copy); never with --write.
-//                                                It must be a classic script that sets the global THREE.
+//                                                It must be a classic script that sets the global THREE; the route
+//                                                serves three-compat.js after it, as the pages load it. The names only
+//                                                r128-only code uses (R128_ONLY below) may be missing there.
 //
 // What it reads from the sources is tools/spec/scan.mjs (pure functions, tested by tools/spec/test-contract.mjs).
 // Node built-ins and the Playwright the other tests use (PLAYWRIGHT_MODULE, CHROMIUM_PATH as in tools/smoke.mjs).
@@ -43,6 +45,12 @@ const FACTORY = ['inputs', 'caption', 'recenter', 'panels', 'xrPose', 'collab', 
 // an address switch a story reads, at work: the example story opened at a moment, paused there
 const AT = { key: 'hello', t: 30 };
 
+// the names only r128-only code uses, which a run with --three accepts as missing until r128 goes (three.js stage 1, step
+// 11): each with its file, a pattern its use must still match (the line is found afresh) and why r187 never reaches it
+const R128_ONLY = {
+  'THREE.LuminanceFormat': ['tools/engine/e2_scene.js', /caps\.isWebGL2 \? THREE\.RedFormat : THREE\.LuminanceFormat/, 'the globe mask\'s WebGL 1 branch: r187\'s capabilities.isWebGL2 is always true (three-compat.js aliases it to RedFormat, listed in COMPAT.r128Only)'],
+  'HOST.renderer.state.bindXRFramebuffer': ['occlusion.js', /if \(r\.state\.bindXRFramebuffer\) r\.state\.bindXRFramebuffer\(/, 'rawEnd calls it only where it is there (r128\'s; r187 binds the session\'s framebuffer itself)'],
+};
 const CHECKS = [
   ['scan', false, 'the HOST names the stories, the engine, the studio and the tools use, the names the shell reads of a story, the roots peek reads (and where the ones no checked story has are declared), the three.js names the app uses, against host.json'],
   ['host', true, 'each HOST member and HOST.a.b form the stories, the tools and the shell\'s modules use exists on the page with the type it had (a module\'s member: still set by its file)'],
@@ -151,7 +159,7 @@ if (needPage) {
       for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off');
       localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full');
     } catch (e) { /* storage blocked */ } });
-    if (THREE_FILE) { const body = fs.readFileSync(THREE_FILE); await ctx.route(/\/three\.min\.js(\?.*)?$/, r => { threeHits++; return r.fulfill({ status: 200, contentType: 'text/javascript', body }); }); }
+    if (THREE_FILE) { const body = Buffer.concat([fs.readFileSync(THREE_FILE), Buffer.from('\n'), fs.readFileSync(path.join(ROOT, 'three-compat.js'))]); await ctx.route(/\/three\.min\.js(\?.*)?$/, r => { threeHits++; return r.fulfill({ status: 200, contentType: 'text/javascript', body }); }); }
     const open = async hash => {
       const p = await ctx.newPage();
       p.on('pageerror', e => errors.push(e.message));
@@ -364,12 +372,22 @@ if (on('three') && !WRITE && pageOK('three')) {
     if (!threeHits) fail('three', `the page never asked for three.min.js, so ${THREE_FILE} was not used`);
     if (!obs.three) fail('three', 'the page has no THREE.REVISION with the file given');
   } else if (obs.three !== P.three) fail('three', `the page runs three.js r${obs.three}, the contract says r${P.three}`);
-  // every THREE.<name> the app uses that r128 has: still there, a function (a class) still a function
+  // every THREE.<name> the app uses that r128 has: still there, a function (a class) still a function; with --three, one
+  // only r128-only code uses may be missing (R128_ONLY: its use still where the list says, else that fails)
   let nt = 0;
+  const r128Only = [], only128 = (name, gone) => {
+    const e = R128_ONLY[name];
+    if (!THREE_FILE || !e) return false;
+    const lines = read(e[0]).split('\n'), at = lines.findIndex(l => e[1].test(l));
+    if (at < 0) { fail('three', `${name} is in contract.mjs's R128_ONLY, but ${e[0]} no longer matches ${e[1]}: update the list`); return false; }
+    r128Only.push(`${name} (${gone ? 'not there' : 'there'}; ${e[0]}:${at + 1}: ${e[2]})`);
+    return gone;
+  };
   for (const [n, t] of Object.entries(H.threeTypes || {})) {
     if (t === 'absent') continue;   // (named but not in r128: a guarded feature test, or the studio's loaders asking)
     nt++;
     const g = obs.threeNames[n];
+    if (only128('THREE.' + n, g === 'absent' || g === 'noparent')) continue;
     if (g === 'absent' || g === 'noparent') fail('three', `THREE.${n} is not there${THREE_FILE ? ' in ' + path.basename(THREE_FILE) : ''}; the app uses it (${say(t)} in r${P.three})`);
     else if (g !== t) fail('three', `THREE.${n} is ${say(g)}, was ${say(t)} in r${P.three}`);
   }
@@ -379,13 +397,15 @@ if (on('three') && !WRITE && pageOK('three')) {
     nr++;
     const got = [...new Set(STORIES.filter(k => obs.states[k]).map(k => obs.states[k].r[c]).filter(x => x !== 'noparent'))];
     const where = 'HOST.renderer.' + c + (THREE_FILE ? ' with ' + path.basename(THREE_FILE) : '');
+    if (only128('HOST.renderer.' + c, got.includes('absent'))) continue;
     if (!got.length) fail('three', `${where} cannot be read while a story runs; it was ${say(t)}`);
     else if (got.includes('absent')) fail('three', `${where} is not there while a story runs; it was ${say(t)}`);
     else if (t === 'function' && got.some(x => x !== 'function')) fail('three', `${where} is ${got.map(say).join(' or ')}, was a function`);
   }
   const absent = Object.entries(H.threeTypes || {}).filter(([, t]) => t === 'absent').map(([n]) => n);
   results.push(['three', `r${obs.three}${THREE_FILE ? ` from ${THREE_FILE} (served ${threeHits} time${threeHits === 1 ? '' : 's'}; the default is r${P.three})` : ''}; ` +
-    `${nt} THREE names (${absent.length} named but not in r${P.three}: ${absent.join(', ') || 'none'}), ${nr} renderer members`]);
+    `${nt} THREE names (${absent.length} named but not in r${P.three}: ${absent.join(', ') || 'none'}), ${nr} renderer members` +
+    (THREE_FILE ? `; r128-only, accepted: ${r128Only.join('; ') || 'none'}` : '')]);
 }
 
 // the page's own errors (a 404 for a narration MP3 is expected and left out)

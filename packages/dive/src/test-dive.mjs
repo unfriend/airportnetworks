@@ -27,6 +27,7 @@ import path from 'path';
 import vm from 'vm';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { loadThree, threeRev } from '../../../tools/lib/three.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const only = opt('--only') ? new Set(opt('--only').split(',')) : null, want = k => !only || only.has(k);
@@ -42,7 +43,7 @@ let randoms = 0, watchRandom = false;
 const M = Object.create(Math);
 M.random = () => { if (watchRandom) randoms++; return Math.random(); };
 const ctx = vm.createContext({ console, Math: M, performance: { now: () => Date.now() }, setTimeout, clearTimeout });
-vm.runInContext(fs.readFileSync(path.join(root, 'three.min.js'), 'utf8'), ctx, { filename: 'three.min.js' });
+loadThree(ctx, threeRev(), root);   // (three.js and three-compat.js: THREE_REV picks the copy)
 vm.runInContext(fs.readFileSync(bundle, 'utf8'), ctx, { filename: path.basename(bundle) });
 const run = src => vm.runInContext(src, ctx);
 const D = run(`(() => {

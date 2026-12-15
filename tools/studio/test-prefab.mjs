@@ -42,10 +42,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { loadThree, threeRev } from '../lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const require = createRequire(import.meta.url);
-const THREE = require(path.join(ROOT, 'three.min.js'));
+const THREE = loadThree(null, threeRev(), ROOT);
 const load = (f, name) => new Function(fs.readFileSync(path.join(HERE, 'engine', f), 'utf8') + `\nreturn ${name};`)();
 const PREF = load('prefab.js', 'makePREF')(), IM = load('images.js', 'makeImages')(null);
 let fails = 0, checks = 0;

@@ -40,10 +40,11 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { parts } from './parts.mjs';
+import { loadThree, threeRev, threeFiles } from '../lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 const require = createRequire(import.meta.url);
 const A = process.argv.slice(2), PICS = A.includes('--pics') ? A[A.indexOf('--pics') + 1] : null;
-const THREE = require(path.join(ROOT, 'three.min.js'));
+const THREE = loadThree(null, threeRev(), ROOT);
 const { makeKit } = require(path.join(ROOT, 'tools', 'engine', 'kit.js'));
 const K = makeKit(THREE);
 let bad = 0, checks = 0;
@@ -221,7 +222,7 @@ process.exit(bad ? 1 : 0);
 
 async function browser(chromium) {
   const PAGE = `<!doctype html><html><body style="margin:0;background:#000"><canvas id="c" width="640" height="400"></canvas>
-<script src="/three.min.js"></script><script src="/tools/engine/kit.js"></script>
+${threeFiles().map(f => `<script src="/${f}"></script>`).join('')}<script src="/tools/engine/kit.js"></script>
 <script>
 const K = makeKit(THREE), GL = { renderer: new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false }) };
 GL.renderer.setPixelRatio(1); GL.renderer.setSize(640, 400, false);
@@ -232,7 +233,7 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
     const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const send = (b, t) => { res.writeHead(200, { 'Content-Type': t, 'Cache-Control': 'no-cache' }); res.end(b); };
     if (u === '/draw.html') return send(PAGE, 'text/html');
-    const ok2 = /^\/(three\.min\.js|tools\/engine\/kit\.js|packages\/ppicell\/models\/[a-z0-9]+\.mol|packages\/ppicell\/src\/sets\/balls\.js)$/.test(u);
+    const ok2 = threeFiles().includes(u.slice(1)) || /^\/(tools\/engine\/kit\.js|packages\/ppicell\/models\/[a-z0-9]+\.mol|packages\/ppicell\/src\/sets\/balls\.js)$/.test(u);
     if (!ok2) { res.writeHead(404); res.end(); return; }
     fs.readFile(path.join(ROOT, u), (e, b) => { if (e) { res.writeHead(404); res.end(); } else send(b, u.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'); });
   });

@@ -1,0 +1,526 @@
+// The compat file's test (three.js stage 1, plan row TJ; tools/three/README.md): three-compat.js on both copies.
+//   node tools/three/test-compat.mjs [--no-browser] [--repairs] [--final]
+// In Node vm contexts (r128 alone, r128 with compat, r187 alone, r187 with compat) and, unless --no-browser, in headless
+// Chromium (Playwright, software graphics) with a page a copy:
+// - loud probes of the r187 internals compat leans on, by the committed three-r187.min.js's behaviour (or a string in it
+//   where minifying keeps one): when one fails, three.js has moved under compat and compat needs a look first;
+// - each repair still needed (its r128 name gone from r187 alone);
+// - r128 with compat: addUpdateRange against a table of K.upload call sequences (tools/engine/kit.js upload, the real one,
+//   and the same with its merge written as addUpdateRange), colorSpace round trips, copyTextureToTexture in r187's order;
+// - both copies with compat give equal results: rotations to the bit, the see-through order of merged geometries at one
+//   origin from three views, the culling of an InstancedMesh whose instances moved off its geometry, a stand-in XR session
+//   with depth sensing and camera access through one frame, the buffer uploads of K.upload, the programs and draws of a
+//   small scene with no GL error, no draw for an object with nothing to draw, and the colour and alpha read back of an additive quad over a clear of alpha 0;
+// - r128 with compat gives what r128 alone gives (the identity: compat never changes r128's own pictures);
+// - a source guard: no CustomBlending material in tools/engine, tools/studio/engine, packages/*/src or the shell files
+//   with (One, One) alpha factors (compat turns r187's additive (SRC_ALPHA, ONE, ONE, ONE) into r128's blendFunc, and
+//   would turn such a custom one too).
+// --repairs: the temporary repairs left (COMPAT.repairs, each with the step that ends it), nothing else run.
+// --final: also fails while any repair is left (the last step's check). --no-browser: the vm part only.
+// Exit 1 when any check failed.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import http from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { ROOT, COMPAT_FILE, loadThree, threeFile } from '../lib/three.mjs';
+
+const A = process.argv.slice(2);
+if (A.includes('--help') || A.includes('-h')) {
+  const text = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
+  console.log(text.slice(0, text.findIndex(l => !l.startsWith('//'))).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+  process.exit(0);
+}
+const F128 = threeFile(128), F187 = threeFile(187);
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const context = files => { const c = vm.createContext({ console }); for (const f of files) vm.runInContext(read(f), c, { filename: f }); return c; };
+const X = { r128: context([F128]), a128: context([F128, COMPAT_FILE]), raw: context([F187]), c187: context([F187, COMPAT_FILE]) };
+const [R128, A128, RAW, C187] = [X.r128.THREE, X.a128.THREE, X.raw.THREE, X.c187.THREE];
+
+if (A.includes('--repairs')) {
+  const L = C187.COMPAT.repairs;
+  console.log(`three-compat.js: ${L.length} temporary repair${L.length === 1 ? '' : 's'} left on r${C187.REVISION}`);
+  for (const r of L) console.log(`  ${r.name} (until ${r.until})`);
+  for (const r of C187.COMPAT.r128Only) console.log(`  (an r128-only name, kept: ${r.name}: ${r.why})`);
+  process.exit(0);
+}
+
+let checks = 0, bad = 0;
+const ok = (c, what, more) => { checks++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${what}${!c && more !== undefined ? ' (' + (typeof more === 'string' ? more : JSON.stringify(more)) + ')' : ''}`); };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// ---- the copies
+console.log('-- the copies');
+ok(R128.REVISION === '128' && A128.REVISION === '128' && RAW.REVISION === '187' && C187.REVISION === '187', `${F128} is r128 and ${F187} r187`, [R128.REVISION, RAW.REVISION]);
+ok(!R128.COMPAT && !RAW.COMPAT && A128.COMPAT.rev === 128 && C187.COMPAT.rev === 187, 'COMPAT only where the compat file ran, with its revision');
+ok(A128.COMPAT.LIGHT === 1 && C187.COMPAT.LIGHT === Math.PI, 'COMPAT.LIGHT: 1 on r128, pi on r187', [A128.COMPAT.LIGHT, C187.COMPAT.LIGHT]);
+ok(A128.COMPAT.repairs.length === 0 && C187.COMPAT.repairs.length === 8 && C187.COMPAT.repairs.every(r => r.name && /^steps? \d/.test(r.until)), 'eight temporary repairs on r187, each with the step that ends it; none on r128', C187.COMPAT.repairs.length);
+ok(A128.COMPAT.ownDepth === false && C187.COMPAT.ownDepth === false, 'COMPAT.ownDepth off on both');
+ok(C187.COMPAT.r128Only.some(r => r.name === 'THREE.LuminanceFormat' && r.why) && C187.LuminanceFormat === C187.RedFormat, 'LuminanceFormat on r187: an r128-only name, recorded with its reason');
+{
+  const before = C187.WebGLRenderer, n = C187.COMPAT.repairs.length;
+  vm.runInContext(read(COMPAT_FILE), X.c187, { filename: COMPAT_FILE });
+  ok(C187.WebGLRenderer === before && C187.COMPAT.repairs.length === n, 'the compat file runs once however often it is loaded (a route and the page\'s own tag)');
+}
+{
+  const d = Object.getOwnPropertyDescriptor(RAW, 'Mesh');
+  ok(d && d.writable && 'value' in d, 'r187\'s THREE has plain, writable properties (exposome\'s halfSpheres)');
+  const q128 = loadThree(null, 128), q187 = loadThree(null, 187);
+  ok(q128.REVISION === '128' && q128.COMPAT && q128.COMPAT.rev === 128 && q187.REVISION === '187' && q187.COMPAT && q187.COMPAT.repairs.length === 8, 'tools/lib/three.mjs loadThree through require: each copy with compat applied');
+  const c = vm.createContext({ console }), t = loadThree(c, 187);
+  ok(t && t.REVISION === '187' && t.COMPAT && c.THREE === t, 'tools/lib/three.mjs loadThree into a vm context');
+}
+
+// ---- probes of the r187 internals compat leans on
+console.log('-- probes of r187 (when one fails, three.js moved under compat: look at compat first)');
+const T187 = read(F187);
+ok(T187.includes('"createProjectionLayer"in XRWebGLBinding.prototype'), 'r187 takes a projection layer when XRWebGLBinding.prototype has createProjectionLayer (an `in` test, so deleting it brings back the XRWebGLLayer)');
+ok(/this\.getBinding=function\(\)\{return \w+===null&&\w+&&\(\w+=new XRWebGLBinding\(/.test(T187), 'r187\'s getBinding is an instance property that makes the binding');
+ok(/"depth-sensing"\)&&\w+\.depthUsage=="gpu-optimized"&&\w+\)\{(\w+)=(\w+)\.getBinding\(\);let \w+=\1\.getDepthInformation\(/.test(T187), 'r187\'s depth path asks scope.getBinding() each frame, then getDepthInformation');
+ok(/"camera-access"\)&&\w+\)\{[^{}]*?(\w+)=\w+\.getBinding\(\);for\([^]*?\1\.getCameraImage\(/.test(T187), 'r187\'s camera-access path asks scope.getBinding() each frame, then getCameraImage');
+ok(/#ifdef OPAQUE[\s\S]*?#endif/.test(RAW.ShaderChunk.opaque_fragment), 'r187\'s opaque_fragment forces alpha to 1 under #ifdef OPAQUE', RAW.ShaderChunk.opaque_fragment);
+ok(new RAW.MeshBasicMaterial().forceSinglePass === false && new C187.MeshBasicMaterial({ forceSinglePass: false }).forceSinglePass === true, 'r187\'s materials set forceSinglePass false (compat: always true, its setter ignored)');
+ok(/copyTextureToTexture=function\(\w+,\w+,\w+=null,\w+=null,\w+=0,\w+=0\)/.test(T187), 'r187\'s copyTextureToTexture(src, dst, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0)');
+ok(RAW.ColorManagement.enabled === true && C187.ColorManagement.enabled === false, 'r187\'s colour management is on (compat: off)');
+ok(/this\.info\.render\.frame\+\+/.test(T187) && /setTransparentSort=function\(\w+\)\{\w+=\w+\}/.test(T187), 'r187 counts info.render.frame each render and takes setTransparentSort');
+ok(/resetState=function\(\)\{[^}]*=null/.test(T187), 'r187\'s resetState sets the current target to null');
+{
+  // Frustum.intersectsObject: r187 reads the object's own bounding sphere when it has one (an InstancedMesh's spans its instances)
+  const probe = (T) => {
+    const c = new T.PerspectiveCamera(50, 1, 0.1, 100); c.position.set(0, 0, 5); c.lookAt(0, 0, 0); c.updateMatrixWorld();
+    const F = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    const o = new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()); o.updateMatrixWorld();
+    o.boundingSphere = new T.Sphere(new T.Vector3(100, 0, 0), 1);
+    return F.intersectsObject(o);
+  };
+  ok(probe(RAW) === false && probe(C187) === true && probe(R128) === true, 'r187\'s Frustum.intersectsObject reads object.boundingSphere first (compat and r128: the geometry\'s only)', [probe(RAW), probe(C187), probe(R128)]);
+}
+// rotations: a table of vectors and quaternions, to the bit
+const QT = (() => {
+  const r = rng(7), L = [[1, 0, 0, 0, 0, 0, 1], [0, 1, 0, 0, 0, Math.SQRT1_2, Math.SQRT1_2], [1, 2, 3, 0.5, 0.5, 0.5, 0.5], [-4, 0.25, 9, 0, 0, 0, 1]];
+  for (let i = 0; i < 4000; i++) {
+    let x = r() * 2 - 1, y = r() * 2 - 1, z = r() * 2 - 1, w = r() * 2 - 1; const n = Math.hypot(x, y, z, w) || 1;
+    if (i % 4 === 0) { const a = r() * 6.3, s = Math.sin(a / 2); const ax = [r() - 0.5, r() - 0.5, r() - 0.5], m = Math.hypot(...ax) || 1; x = ax[0] / m * s; y = ax[1] / m * s; z = ax[2] / m * s; w = Math.cos(a / 2); } else { x /= n; y /= n; z /= n; w /= n; }
+    L.push([(r() * 2 - 1) * 10 ** Math.floor(r() * 4 - 1), (r() * 2 - 1) * 10, (r() * 2 - 1) * 100, x, y, z, w]);
+  }
+  return L;
+})();
+const rotate = T => { const v = new T.Vector3(), q = new T.Quaternion(), out = []; for (const [a, b, c, x, y, z, w] of QT) { v.set(a, b, c).applyQuaternion(q.set(x, y, z, w)); out.push(v.x, v.y, v.z); } return out; };
+const bits = (p, q) => { let d = 0; for (let i = 0; i < p.length; i++) if (!Object.is(p[i], q[i])) d++; return d; };
+const ROT = { r128: rotate(R128), a128: rotate(A128), raw: rotate(RAW), c187: rotate(C187) };
+ok(bits(ROT.r128, ROT.raw) > 0, `r187's Vector3.applyQuaternion differs from r128's in the last bits (${bits(ROT.r128, ROT.raw)} of ${ROT.r128.length} numbers)`);
+// each repair still needed: its r128 name gone from r187 alone
+const ba = new RAW.BufferAttribute(new Float32Array(3), 3);
+const gone = {
+  'updateRange (updateRanges and clearUpdateRanges in its place)': ba.updateRange === undefined && Array.isArray(ba.updateRanges) && typeof ba.clearUpdateRanges === 'function',
+  'LinearEncoding, sRGBEncoding, Texture.encoding': RAW.sRGBEncoding === undefined && RAW.LinearEncoding === undefined && !('encoding' in new RAW.Texture()),
+  'DataTexture2DArray': RAW.DataTexture2DArray === undefined && typeof RAW.DataArrayTexture === 'function',
+  'ShaderChunk.encodings_fragment': RAW.ShaderChunk.encodings_fragment === undefined && typeof RAW.ShaderChunk.colorspace_fragment === 'string',
+  'mapTexelToLinear and a map\'s vUv': !/mapTexelToLinear/.test(Object.values(RAW.ShaderChunk).join('\n')) && /vMapUv/.test(RAW.ShaderChunk.map_fragment),
+  'capabilities.floatVertexTextures': !/floatVertexTextures/.test(T187),
+  'LoaderUtils.decodeText': RAW.LoaderUtils.decodeText === undefined,
+  'LuminanceFormat (an r128-only name)': RAW.LuminanceFormat === undefined,
+};
+for (const [k, v] of Object.entries(gone)) ok(v, `r187 alone has no ${k}: compat's repair is still needed`);
+
+// ---- r128 learns r187's names
+console.log('-- r128 with compat');
+const KIT = read('tools/engine/kit.js');
+const MERGE = /if \(R\.count !== -1\) \{ e = Math\.max\(e, R\.offset \+ R\.count\); o = Math\.min\(o, R\.offset\); \}\s*R\.offset = o; R\.count = e - o; attr\.needsUpdate = true;/;
+ok(MERGE.test(KIT), 'tools/engine/kit.js upload still merges its range as this test reads it');
+const kitIn = (c, newNames) => {
+  vm.runInContext(newNames ? KIT.replace(MERGE, 'attr.addUpdateRange(o, e - o); attr.needsUpdate = true;').replace('function makeKit(', 'function makeKitNew(') : KIT, c, { filename: 'tools/engine/kit.js' });
+  return newNames ? c.makeKitNew(c.THREE) : c.makeKit(c.THREE);
+};
+const Kold = kitIn(X.a128, false), Knew = kitIn(X.a128, true), K187 = kitIn(X.c187, false);
+// a sequence: w i j v (write the words i..j-1), u n (K.upload of n items), g (three.js sends it: r128 sets count back to -1;
+// in r187's names clearUpdateRanges), r o c (a range set by hand before, not sent yet)
+const SEQ = [
+  [3, 10, 'u10'], [3, 10, 'u10 g w3,6 u10'], [3, 10, 'u10 g w3,6 u10 w20,23 u10'], [3, 10, 'u10 g w21,24 u10 w3,4 u10 g'],
+  [3, 10, 'u10 g u10'], [3, 10, 'u10 g u5'], [3, 10, 'u10 g r6,3 w24,25 u10'], [3, 10, 'u10 w0,1 u10 g w27,30 u10 g w12,13 w15,16 u10'],
+  [4, 8, 'u8 g w5,6 u8 g w31,32 u8 w0,1 u8'], [2, 12, 'u12 g w23,24 u12 g u3 g w1,2 u3'], [1, 9, 'u9 g w4,5 u9 w4,5 u9 g'],
+];
+{ // and random ones
+  const r = rng(3);
+  for (let s = 0; s < 300; s++) {
+    const k = 1 + Math.floor(r() * 4), n = 2 + Math.floor(r() * 12), L = [];
+    for (let i = 0; i < 14; i++) {
+      const p = r(), m = 1 + Math.floor(r() * n);
+      if (p < 0.35) { const a = Math.floor(r() * n * k), b = Math.min(n * k, a + 1 + Math.floor(r() * 5)); L.push(`w${a},${b}`); }
+      else if (p < 0.7) L.push(`u${r() < 0.8 ? n : m}`);
+      else if (p < 0.92) L.push('g');
+      else { const o = Math.floor(r() * n) * k, c = k * (1 + Math.floor(r() * 3)); L.push(`r${o},${c}`); }
+    }
+    SEQ.push([k, n, L.join(' ')]);
+  }
+}
+let envBad = [], foldBad = [], val = 1;
+for (const [k, n, seq] of SEQ) {
+  const mk = T => { const a = new T.BufferAttribute(new Float32Array(n * k), k); a.array.forEach((_, i) => { a.array[i] = i; }); return a; };
+  const a = mk(A128), b = mk(A128), c = mk(C187);
+  for (const step of seq.split(' ')) {
+    const op = step[0], [p, q] = step.slice(1).split(',').map(Number);
+    if (op === 'w') { val++; for (const x of [a, b, c]) for (let i = p; i < q; i++) x.array[i] = val + i; }
+    else if (op === 'u') { Kold.upload(a, p); Knew.upload(b, p); K187.upload(c, p); }
+    else if (op === 'r') { a.updateRange.offset = p; a.updateRange.count = q; b.clearUpdateRanges(); b.addUpdateRange(p, q); c.updateRange.offset = p; c.updateRange.count = q; }
+    else if (op === 'g') {
+      // r187 as its WebGLAttributes reads it: the list (compat folds the old range in), then cleared
+      const L = c.updateRanges.map(x => [x.start, x.count]), want = a.updateRange.count === -1 ? [] : [[a.updateRange.offset, a.updateRange.count]];
+      if (!same(L, want) && foldBad.length < 3) foldBad.push(`${seq} at ${step}: ${JSON.stringify(L)} for ${JSON.stringify(want)}`);
+      c.clearUpdateRanges();
+      a.updateRange.count = -1; b.clearUpdateRanges();
+    }
+    const ra = [a.updateRange.offset, a.updateRange.count], rb = [b.updateRange.offset, b.updateRange.count];
+    if ((ra[1] !== rb[1] || (ra[1] !== -1 && ra[0] !== rb[0]) || a.version !== b.version) && envBad.length < 3) envBad.push(`${seq} at ${step}: ${ra} for ${rb}`);
+  }
+}
+ok(!envBad.length, `addUpdateRange on r128 gives K.upload's own range after every step of ${SEQ.length} call sequences (the merge written in r187's names)`, envBad.join(' | '));
+ok(!foldBad.length, `r187 with compat: K.upload's updateRange reaches updateRanges as r128 would send it, over the same ${SEQ.length} sequences`, foldBad.join(' | '));
+{
+  const T = A128, t = new T.Texture(), rt = [];
+  for (const v of ['srgb', 'srgb-linear', '', 'srgb-linear', 'srgb']) { t.colorSpace = v; rt.push([v, t.colorSpace, t.encoding]); }
+  ok(rt.every(([v, g, e]) => g === v && e === (v === 'srgb' ? T.sRGBEncoding : T.LinearEncoding)), 'r128: colorSpace round trips over encoding (srgb, srgb-linear and none)', rt);
+  t.colorSpace = 'srgb-linear'; const cl = t.clone(), t2 = new T.Texture(); t2.encoding = T.sRGBEncoding; const s1 = t2.colorSpace; t2.encoding = T.LinearEncoding;
+  ok(cl.colorSpace === 'srgb-linear' && s1 === 'srgb' && t2.colorSpace === '' && T.SRGBColorSpace === 'srgb' && T.LinearSRGBColorSpace === 'srgb-linear' && T.NoColorSpace === '', 'r128: a clone keeps its colour space; encoding set by r128\'s own names reads back as colorSpace; the three constants', [cl.colorSpace, s1, t2.colorSpace]);
+  ok(T.DataArrayTexture === T.DataTexture2DArray && typeof T.BufferAttribute.prototype.addUpdateRange === 'function' && typeof T.InterleavedBuffer.prototype.clearUpdateRanges === 'function', 'r128: DataArrayTexture, addUpdateRange and clearUpdateRanges (InterleavedBuffer too)');
+  const C = C187, u = new C.Texture(); u.encoding = C.sRGBEncoding; const e1 = [u.colorSpace, u.encoding]; u.encoding = C.LinearEncoding;
+  ok(same(e1, ['srgb', 3001]) && u.colorSpace === '' && u.encoding === 3000, 'r187 with compat: Texture.encoding over colorSpace', [e1, u.colorSpace]);
+  ok(C.DataTexture2DArray === C.DataArrayTexture && C.ShaderChunk.encodings_fragment === C.ShaderChunk.colorspace_fragment && /define mapTexelToLinear/.test(C.ShaderChunk.common) && typeof C.LoaderUtils.decodeText === 'function' && C.LoaderUtils.decodeText(new Uint8Array([104, 195, 169])) === 'hé', 'r187 with compat: DataTexture2DArray, encodings_fragment, mapTexelToLinear, LoaderUtils.decodeText');
+  ok(!/#ifdef OPAQUE/.test(C.ShaderChunk.opaque_fragment) && /gl_FragColor = vec4\( outgoingLight, diffuseColor\.a \)/.test(C.ShaderChunk.opaque_fragment), 'r187 with compat: opaque_fragment without the forced alpha, its colour line kept');
+}
+
+// ---- both copies give equal results (vm)
+console.log('-- both copies with compat (vm)');
+ok(bits(ROT.a128, ROT.c187) === 0, `applyQuaternion: r187 with compat equals r128 to the bit over ${QT.length} vectors and quaternions`, bits(ROT.a128, ROT.c187));
+ok(bits(ROT.r128, ROT.a128) === 0, 'applyQuaternion: r128 with compat is r128\'s own');
+{
+  const cull = T => {
+    const im = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 3), m = new T.Matrix4();
+    for (let i = 0; i < 3; i++) im.setMatrixAt(i, m.makeTranslation(50 + i, 0, 0));
+    im.updateMatrixWorld();
+    return [[0, 0, 5, 0], [51, 0, 5, 51]].map(([x, y, z, tx]) => {
+      const c = new T.PerspectiveCamera(50, 1, 0.1, 100); c.position.set(x, y, z); c.lookAt(tx, 0, 0); c.updateMatrixWorld();
+      return new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)).intersectsObject(im);
+    });
+  };
+  const k = { r128: cull(R128), a128: cull(A128), raw: cull(RAW), c187: cull(C187) };
+  ok(same(k.r128, [true, false]) && same(k.a128, k.r128) && same(k.c187, k.r128), 'Frustum.intersectsObject of an InstancedMesh whose instances moved off its geometry: by the geometry, as r128 (in view at its origin, not at its instances)', k);
+  ok(!same(k.raw, k.r128), 'probe: r187 alone tests it by its instances', k.raw);
+  const fc = T => new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 2).frustumCulled;
+  ok(fc(R128) === false && fc(A128) === false && fc(C187) === false && new C187.InstancedMesh(new C187.BoxGeometry(), new C187.MeshBasicMaterial(), 1) instanceof RAW.InstancedMesh === false && new C187.InstancedMesh(new C187.BoxGeometry(), new C187.MeshBasicMaterial(), 1).isInstancedMesh, 'an InstancedMesh is made with frustumCulled false, as r128\'s', [fc(R128), fc(A128), fc(C187)]);
+  ok(fc(RAW) === true, 'probe: r187 alone makes it with frustumCulled true', fc(RAW));
+}
+
+// ---- the source guard
+console.log('-- the source guard');
+const guard = text => {
+  const out = [], re = /blendSrcAlpha\s*[:=]\s*([\w.]+)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const rest = text.slice(m.index + m[0].length, m.index + m[0].length + 300), d = /blendDstAlpha\s*[:=]\s*([\w.]+)/.exec(rest);
+    const one = v => /(^|\.)OneFactor$/.test(v) || v === '201';
+    if (d && !/blendSrcAlpha/.test(rest.slice(0, d.index)) && one(m[1]) && one(d[1])) out.push(text.slice(0, m.index).split('\n').length);
+  }
+  return out;
+};
+ok(same(guard('m = new THREE.ShaderMaterial({ blending: THREE.CustomBlending,\n blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor })'), [2]) && !guard('blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor').length, 'the guard finds a (One, One) pair of alpha factors and passes another');
+{
+  const files = [], walk = (d, re) => { let L = []; try { L = fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }); } catch (e) { return; } for (const e of L) { const p = d + '/' + e.name; if (e.isDirectory()) walk(p, re); else if (re.test(e.name)) files.push(p); } };
+  walk('tools/engine', /\.(js|mjs)$/); walk('tools/studio/engine', /\.(js|mjs)$/);
+  for (const k of fs.readdirSync(path.join(ROOT, 'packages'))) walk(`packages/${k}/src`, /\.(js|mjs|html)$/);
+  for (const f of fs.readdirSync(ROOT)) if (/\.js$/.test(f) && !/^three|\.min\.js$/.test(f) || f === 'index.html') files.push(f);
+  const hits = [];
+  let custom = 0;
+  for (const f of files) { const t = read(f); if (t.includes('CustomBlending')) custom++; for (const l of guard(t)) hits.push(`${f}:${l}`); }
+  ok(!hits.length, `no CustomBlending material with (One, One) alpha factors in ${files.length} files (${custom} of them blend their own way)`, hits.join(', '));
+}
+
+// ---- the browser part
+if (!A.includes('--no-browser')) {
+  let pw = null;
+  try { pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright'); } catch (e) { try { pw = await import('/opt/node22/lib/node_modules/playwright/index.js'); } catch (e2) { /* none */ } }
+  const chromium = pw && (pw.chromium || (pw.default && pw.default.chromium));
+  if (!chromium) console.log('(no playwright: the browser part skipped)');
+  else await browser(chromium);
+}
+if (A.includes('--final')) ok(C187.COMPAT.repairs.length === 0, 'no temporary repair left (--final)', C187.COMPAT.repairs.map(r => r.name).join('; '));
+console.log(`${checks - bad} of ${checks} checks passed`);
+process.exit(bad ? 1 : 0);
+
+// ---- the page's own part, the same on each copy (serialised into /lab.js)
+function lab() {
+  const T = window.THREE, C = T.COMPAT || null, W = 64, H = 64, L = {};
+  const mk = () => {
+    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; document.body.appendChild(canvas);
+    const r = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(1); r.setSize(W, H, false);
+    return r;
+  };
+  const done = r => { r.dispose(); r.forceContextLoss(); r.domElement.remove(); };
+  const cam = (x, y, z, tx = 0, ty = 0, tz = 0) => { const c = new T.PerspectiveCamera(50, 1, 0.1, 100); c.position.set(x, y, z); c.lookAt(tx, ty, tz); c.updateMatrixWorld(); return c; };
+  L.info = () => ({ rev: T.REVISION, compat: !!C, repairs: C ? C.repairs.length : null, layerIn: 'createProjectionLayer' in XRWebGLBinding.prototype, kept: !!(C && typeof C.projectionLayer === 'function') });
+  // the probes that need a renderer
+  L.probes = () => {
+    const r = mk(), gl = r.getContext(), out = {};
+    out.getBindingOwn = Object.prototype.hasOwnProperty.call(r.xr, 'getBinding') && typeof r.xr.getBinding === 'function';
+    out.pixelStorei = !!(r.state && typeof r.state.pixelStorei === 'function');
+    out.copyLen = r.copyTextureToTexture.length;
+    if (r.resetState) { const rt = new T.WebGLRenderTarget(4, 4); r.setRenderTarget(rt); r.resetState(); out.reset = r.getRenderTarget() === null; r.setRenderTarget(null); rt.dispose(); }
+    const c = cam(0, 0, 5), s1 = new T.Scene(); s1.add(new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()));
+    const f0 = r.info.render.frame; r.render(s1, c); r.render(s1, c); out.frameStep = r.info.render.frame - f0;
+    let links = 0; const gpp = gl.getProgramParameter;
+    gl.getProgramParameter = function (p, n) { if (n === gl.LINK_STATUS) links++; return gpp.call(gl, p, n); };
+    const s2 = new T.Scene(); s2.add(new T.Mesh(new T.SphereGeometry(1, 8, 6), new T.MeshLambertMaterial({ color: 0x336699 })), new T.DirectionalLight(0xffffff, 1));
+    const got = r.compile(s2, c);
+    out.compileSet = got instanceof Set; out.compileLinks = links;
+    gl.getProgramParameter = gpp;
+    const s3 = new T.Scene(); s3.add(new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicMaterial({ transparent: true, opacity: 0.5, side: T.DoubleSide })));
+    r.render(s3, c); out.doubleCalls = r.info.render.calls;
+    // what reaches the context for an additive material
+    const log = [], bf = gl.blendFunc, bfs = gl.blendFuncSeparate;
+    gl.blendFunc = function (a, b) { log.push(['f', a, b]); return bf.call(gl, a, b); };
+    gl.blendFuncSeparate = function (a, b, c2, d) { log.push(['s', a, b, c2, d]); return bfs.call(gl, a, b, c2, d); };
+    const s4 = new T.Scene(); s4.add(new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({ color: new T.Color(0.5, 0.25, 1), transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false })));
+    r.setClearColor(0x000000, 0); r.render(s4, c);
+    gl.blendFunc = bf; gl.blendFuncSeparate = bfs;
+    out.blend = log.map(x => x.join(','));
+    const px = new Uint8Array(4); gl.readPixels(W / 2, H / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); out.rgba = Array.from(px);
+    out.err = gl.getError();
+    out.SRC_ALPHA = gl.SRC_ALPHA; out.ONE = gl.ONE;
+    done(r);
+    return out;
+  };
+  // a small scene: programs, draws, triangles, GL errors
+  L.scene = () => {
+    const r = mk(), gl = r.getContext(), s = new T.Scene(), c = cam(0, 1, 7), k = C ? C.LIGHT : 1;
+    s.add(new T.AmbientLight(0xffffff, 0.3 * k), new T.HemisphereLight(0xffffff, 0x223344, 0.5 * k));
+    const dl = new T.DirectionalLight(0xffffff, 0.8 * k); dl.position.set(2, 3, 4); s.add(dl);
+    const g = new T.SphereGeometry(0.5, 12, 8), at = (o, x, y) => { o.position.set(x, y, 0); s.add(o); return o; };
+    at(new T.Mesh(g, new T.MeshBasicMaterial({ color: 0xff8800 })), -2, 1);
+    at(new T.Mesh(g, new T.MeshLambertMaterial({ color: 0x88ff00 })), -1, 1);
+    at(new T.Mesh(g, new T.MeshPhongMaterial({ color: 0x0088ff })), 0, 1);
+    at(new T.Mesh(g, new T.MeshStandardMaterial({ color: 0xff0088, roughness: 0.5 })), 1, 1);
+    at(new T.Mesh(g, new T.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.5, side: T.DoubleSide })), 2, 1);
+    at(new T.Mesh(g, new T.MeshBasicMaterial({ color: 0xffff00, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false })), -2, -1);
+    at(new T.Points(g, new T.PointsMaterial({ size: 3, sizeAttenuation: false, color: 0xffffff })), -1, -1);
+    at(new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry()), new T.LineBasicMaterial({ color: 0xffffff })), 0, -1);
+    at(new T.Mesh(g, new T.ShaderMaterial({ uniforms: { uC: { value: new T.Color(0.2, 0.4, 0.6) } }, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; void main() { gl_FragColor = vec4(uC, 1.0); }' })), 1, -1);
+    const tex = new T.DataTexture(new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255]), 2, 2, T.RGBAFormat); tex.needsUpdate = true;
+    at(new T.Mesh(g, new T.MeshBasicMaterial({ map: tex })), 2, -1);
+    const im = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color: 0x777777 }), 4), m = new T.Matrix4();
+    for (let i = 0; i < 4; i++) im.setMatrixAt(i, m.makeTranslation(i - 1.5, -2.2, 0));
+    s.add(im);
+    r.render(s, c);
+    const out = { programs: r.info.programs.length, calls: r.info.render.calls, tris: r.info.render.triangles, err: gl.getError() };
+    done(r);
+    return out;
+  };
+  // objects with nothing to draw (a draw range of none, an empty index, a group past the end): no draw, their programs made
+  L.empty = () => {
+    const r = mk(), gl = r.getContext(), s = new T.Scene(), c = cam(0, 0, 5);
+    const g1 = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(30), 3)); g1.setDrawRange(0, 0);
+    s.add(new T.LineSegments(g1, new T.LineBasicMaterial({ color: 0xff0000 })));
+    const g2 = new T.BoxGeometry(); g2.setIndex(new T.BufferAttribute(new Uint16Array(0), 1));
+    s.add(new T.Mesh(g2, new T.MeshLambertMaterial({ color: 0x00ff00 })));
+    const g3 = new T.BoxGeometry(); g3.clearGroups(); g3.addGroup(0, 36, 0); g3.addGroup(36, 6, 1);
+    s.add(new T.Mesh(g3, [new T.MeshBasicMaterial({ color: 0x0000ff }), new T.MeshPhongMaterial({ color: 0xffff00 })]));
+    s.add(new T.DirectionalLight(0xffffff, 1));
+    r.render(s, c);
+    const out = { calls: r.info.render.calls, programs: r.info.programs.length, err: gl.getError() };
+    done(r);
+    return out;
+  };
+  // the see-through order: merged geometries at one origin and two more, from three views
+  L.sort = () => {
+    const r = mk(), s = new T.Scene(), out = [], order = [];
+    const add = (name, g, x, y, z, ro) => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false })); m.name = name; m.position.set(x, y, z); if (ro) m.renderOrder = ro; m.onBeforeRender = () => order.push(name); s.add(m); };
+    const box = (x, y, z) => new T.BoxGeometry(0.6, 0.6, 0.6).translate(x, y, z);
+    add('west', box(-2, 0, 0), 0, 0, 0); add('north', box(0, 0, -2), 0, 0, 0); add('east', box(2, 0, 0), 0, 0, 0); add('south', box(0, 0, 2), 0, 0, 0);
+    add('lifted', box(0, 0, 0), 0, 1, 1); add('late', box(0, -1, 0), 0, 0, 0, 1);
+    for (const c of [cam(0.5, 1, 7), cam(-0.5, 1, -7), cam(7, 2, 0.5)]) { order.length = 0; r.render(s, c); out.push(order.join(' ')); }
+    done(r);
+    return out;
+  };
+  // an InstancedMesh whose instances moved off its geometry: draws seen at its origin and at its instances
+  L.cull = () => {
+    const r = mk(), s = new T.Scene(), im = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 3), m = new T.Matrix4();
+    for (let i = 0; i < 3; i++) im.setMatrixAt(i, m.makeTranslation(50 + i, 0, 0));
+    s.add(im);
+    const views = [cam(0, 0, 5), cam(51, 0, 5, 51, 0, 0)], draws = () => views.map(c => { r.render(s, c); return r.info.render.calls; });
+    const out = { made: im.frustumCulled, asMade: draws() };
+    im.frustumCulled = true; out.culled = draws();
+    done(r);
+    return out;
+  };
+  // copyTextureToTexture in both orders: the texSubImage2D calls that reach the context
+  L.copy = () => {
+    const r = mk(), gl = r.getContext(), rec = [], ts = gl.texSubImage2D, out = {};
+    const src = new T.DataTexture(new Uint8Array(4 * 4 * 4).fill(200), 4, 4, T.RGBAFormat);
+    const dst = () => { const d = new T.DataTexture(new Uint8Array(16 * 16 * 4), 16, 16, T.RGBAFormat); d.needsUpdate = true; r.initTexture(d); return d; };
+    gl.texSubImage2D = function (...a) { rec.push(a.slice(0, 6).map(x => (x === undefined ? 0 : x)).join(',')); return ts.apply(gl, a); };   // (a level left out is 0 to GL)
+    const run = f => { rec.length = 0; let e = null; try { f(); } catch (x) { e = x.message; } const err = gl.getError(); return { calls: rec.slice(), e, err }; };
+    const D = []; for (let i = 0; i < 8; i++) D.push(dst());   // (each uploaded before: only the copy's own calls are counted)
+    out.old0 = run(() => r.copyTextureToTexture(new T.Vector2(3, 5), src, D[0], 0));
+    out.new0 = run(() => r.copyTextureToTexture(src, D[1], null, new T.Vector2(3, 5), 0, 0));
+    out.oldNoLevel = run(() => r.copyTextureToTexture(new T.Vector2(3, 5), src, D[2]));
+    out.newNoPos = run(() => r.copyTextureToTexture(src, D[3]));
+    out.old1 = run(() => r.copyTextureToTexture(new T.Vector2(2, 1), src, D[4], 1)); out.old1.err = null;
+    out.new1 = run(() => r.copyTextureToTexture(src, D[5], null, new T.Vector2(2, 1), 0, 1)); out.new1.err = null;
+    if (T.REVISION === '128' && C) {
+      out.region = run(() => r.copyTextureToTexture(src, D[6], new T.Box2(new T.Vector2(0, 0), new T.Vector2(2, 2)), new T.Vector2(1, 1)));
+      out.srcLevel = run(() => r.copyTextureToTexture(src, D[7], null, new T.Vector2(1, 1), 1, 0));
+    }
+    gl.texSubImage2D = ts;
+    done(r);
+    return out;
+  };
+  // K.upload over frames: the bufferSubData calls that reach the context
+  L.upload = () => {
+    const r = mk(), gl = r.getContext(), K = makeKit(T), s = new T.Scene(), c = cam(0, 0, 5), n = 40;
+    const a = new T.BufferAttribute(new Float32Array(n * 3).map((_, i) => (i % 3 - 1) * 0.01 * i), 3); a.setUsage(T.DynamicDrawUsage);
+    const g = new T.BufferGeometry(); g.setAttribute('position', a);
+    const p = new T.Points(g, new T.PointsMaterial({ size: 2, sizeAttenuation: false })); p.frustumCulled = false; s.add(p);
+    const rec = [], bsd = gl.bufferSubData;
+    gl.bufferSubData = function (...x) { rec.push([x[1], x[3] === undefined ? null : x[3], x[4] === undefined ? null : x[4]].join(',')); return bsd.apply(gl, x); };
+    const out = [], frame = () => { rec.length = 0; r.render(s, c); out.push(rec.join(' ')); };
+    const w = (i, j) => { for (let k = i; k < j; k++) a.array[k] += 0.001; };
+    K.upload(a, n); frame();
+    w(9, 12); K.upload(a, n); frame();
+    w(30, 33); K.upload(a, n); w(90, 93); K.upload(a, n); frame();
+    frame();
+    w(3, 4); K.upload(a, n); w(117, 118); K.upload(a, n); frame();
+    K.upload(a, 20); frame();
+    w(0, 1); K.upload(a, 20); w(57, 60); K.upload(a, 20); frame();
+    gl.bufferSubData = bsd;
+    out.push(gl.getError());
+    done(r);
+    return out;
+  };
+  // a stand-in XR session with depth sensing and camera access: one frame
+  L.xr = async (layer) => {
+    const out = {}, r = mk(), gl = r.getContext(); r.xr.enabled = true;
+    gl.makeXRCompatible = () => Promise.resolve();
+    const FW = 128, FH = 64, fb = gl.createFramebuffer(), cb = gl.createRenderbuffer(), db = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, cb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, FW, FH);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, db); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, FW, FH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, cb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, db);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    window.XRWebGLLayer = class XRWebGLLayer {
+      constructor() { this.framebuffer = fb; this.framebufferWidth = FW; this.framebufferHeight = FH; this.ignoreDepthValues = false; this.antialias = false; this.fixedFoveation = 0; }
+      getViewport(v) { return { x: v.eye === 'right' ? FW / 2 : 0, y: 0, width: FW / 2, height: FH }; }
+    };
+    const raf = [], ls = {};
+    const S = { enabledFeatures: ['local-floor', 'depth-sensing', 'camera-access'], depthUsage: 'gpu-optimized', depthDataFormat: 'luminance-alpha', inputSources: [], renderState: { depthNear: 0.1, depthFar: 1000, baseLayer: null }, environmentBlendMode: 'alpha-blend', visibilityState: 'visible',
+      addEventListener(t, f) { (ls[t] = ls[t] || []).push(f); }, removeEventListener(t, f) { ls[t] = (ls[t] || []).filter(g => g !== f); },
+      updateRenderState(o) { Object.assign(this.renderState, o); }, requestReferenceSpace: () => Promise.resolve({ getOffsetReferenceSpace() { return this; } }),
+      requestAnimationFrame(f) { raf.push(f); return raf.length; }, cancelAnimationFrame() {}, end() { (ls.end || []).slice().forEach(f => f({ type: 'end' })); return Promise.resolve(); } };
+    const P = new T.PerspectiveCamera(90, 1, 0.1, 1000).projectionMatrix.elements;
+    const view = (eye, x) => ({ eye, transform: { matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 1.6, 0, 1]), position: { x, y: 1.6, z: 0, w: 1 }, orientation: { x: 0, y: 0, z: 0, w: 1 } }, projectionMatrix: new Float32Array(P), camera: { width: 4, height: 4 } });
+    const pose = { views: [view('left', -0.032), view('right', 0.032)], transform: { matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1.6, 0, 1]) } };
+    const frame = { session: S, getViewerPose: () => pose, getPose: () => null };
+    const s = new T.Scene();
+    const m1 = new T.Mesh(new T.BoxGeometry(0.4, 0.4, 0.4), new T.MeshBasicMaterial({ color: 0x3366ff })); m1.position.set(0, 1.6, -2); s.add(m1);
+    const m2 = new T.Mesh(new T.BoxGeometry(0.4, 0.4, 0.4).translate(0.3, 1.6, -1.5), new T.MeshBasicMaterial({ color: 0xff6633, transparent: true, opacity: 0.5 })); s.add(m2);
+    const c = new T.PerspectiveCamera();
+    let calls = -1;
+    r.xr.setAnimationLoop(() => { r.render(s, c); calls = r.info.render.calls; });
+    if (!layer && 'createProjectionLayer' in XRWebGLBinding.prototype) delete XRWebGLBinding.prototype.createProjectionLayer;   // (r187 alone, past its layer)
+    try { await r.xr.setSession(S); } catch (e) { out.setSession = e.message; }
+    if (!out.setSession) {
+      try { raf.shift()(1000, frame); out.threw = null; } catch (e) { out.threw = e.message; }
+      out.calls = calls; out.err = gl.getError(); out.presenting = r.xr.isPresenting;
+      try { await S.end(); out.after = r.xr.isPresenting; } catch (e) { out.end = e.message; }
+    }
+    r.xr.setAnimationLoop(null);
+    done(r);
+    return out;
+  };
+  window.LAB = L;
+}
+
+async function browser(chromium) {
+  // a stand-in binding, there before three.js and compat load: every way into it but the ones compat keeps says so
+  const BIND = `window.XRWebGLBinding = class XRWebGLBinding {
+  constructor(s, gl) { this.s = s; }
+  createProjectionLayer() { throw new Error('stand-in: a projection layer asked for'); }
+  getDepthInformation() { throw new Error('stand-in: depth asked for'); }
+  getCameraImage() { throw new Error('stand-in: a camera image asked for'); }
+  getViewSubImage() { throw new Error('stand-in: a sub-image asked for'); }
+};`;
+  const PAGES = { r128: [F128], a128: [F128, COMPAT_FILE], raw: [F187], c187: [F187, COMPAT_FILE] };
+  const page = k => `<!doctype html><html><body style="margin:0;background:#000"><script>${BIND}</script>
+${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tools/engine/kit.js"></script><script src="/lab.js"></script></body></html>`;
+  const LAB = `(${lab.toString()})();`;
+  const srv = http.createServer((req, res) => {
+    const u = decodeURIComponent(new URL(req.url, 'http://x').pathname), send = (b, t) => { res.writeHead(200, { 'Content-Type': t, 'Cache-Control': 'no-store' }); res.end(b); };
+    const k = /^\/(\w+)\.html$/.exec(u);
+    if (k && PAGES[k[1]]) return send(page(k[1]), 'text/html');
+    if (u === '/lab.js') return send(LAB, 'text/javascript');
+    if ([F128, F187, COMPAT_FILE, 'tools/engine/kit.js'].includes(u.slice(1))) return send(fs.readFileSync(path.join(ROOT, u.slice(1))), 'text/javascript');
+    res.writeHead(404); res.end();
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const br = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const G = {};
+  try {
+    for (const k of Object.keys(PAGES)) {
+      const p = await br.newPage({ viewport: { width: 320, height: 200 } }), errs = [];
+      p.on('pageerror', e => errs.push(e.message));
+      p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
+      await p.goto(`http://127.0.0.1:${srv.address().port}/${k}.html`);
+      await p.waitForFunction(() => window.LAB, null, { timeout: 30000 });
+      const o = G[k] = { info: await p.evaluate(() => LAB.info()) };
+      for (const f of ['probes', 'scene', 'empty', 'sort', 'cull', 'copy', 'upload']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
+      if (k === 'raw') o.xrLayer = await p.evaluate(() => LAB.xr(true));   // (first: the next takes the layer off)
+      o.xr = await p.evaluate(() => LAB.xr(false));
+      o.errs = errs.filter(e => !/GPU stall due to ReadPixels|WebGL context was lost|THREE\.WebGLRenderer: Context Lost/.test(e));
+      await p.close();
+    }
+  } finally { await br.close(); srv.close(); }
+  const { r128, a128, raw, c187 } = G;
+  console.log('-- probes of r187 in a page');
+  ok(raw.info.layerIn && c187.info.kept && !c187.info.layerIn, 'the projection layer: offered by the stand-in binding; compat keeps it in COMPAT.projectionLayer and takes it off the prototype');
+  ok(raw.xrLayer.setSession && /projection layer/.test(raw.xrLayer.setSession), 'probe: r187 alone starts a session on a projection layer when the binding offers one', raw.xrLayer);
+  ok(raw.probes.getBindingOwn && c187.probes.getBindingOwn, 'probe: renderer.xr.getBinding is an instance property');
+  ok(raw.xr.threw && /depth asked/.test(raw.xr.threw), 'probe: r187 alone asks the binding for depth in its frame (depth-sensing, gpu-optimized)', raw.xr);
+  ok(raw.probes.pixelStorei && c187.probes.pixelStorei, 'probe: renderer.state.pixelStorei');
+  ok(raw.probes.copyLen === 2, 'probe: copyTextureToTexture takes two arguments before its defaults', raw.probes.copyLen);
+  ok(raw.probes.reset === true, 'probe: resetState sets the target to null');
+  ok(raw.probes.frameStep === 2 && c187.probes.frameStep === 2, 'probe: info.render.frame counts each render', [raw.probes.frameStep, c187.probes.frameStep]);
+  ok(raw.probes.compileSet === true && raw.probes.compileLinks === 0, 'probe: r187 alone compiles into a Set of materials and links nothing until first use', raw.probes);
+  ok(raw.probes.doubleCalls === 2, 'probe: r187 alone draws a double-sided see-through material twice', raw.probes.doubleCalls);
+  const SEP = `s,${raw.probes.SRC_ALPHA},${raw.probes.ONE},${raw.probes.ONE},${raw.probes.ONE}`, FUNC = `f,${raw.probes.SRC_ALPHA},${raw.probes.ONE}`;
+  ok(raw.probes.blend.includes(SEP) && !raw.probes.blend.includes(FUNC), 'probe: r187 alone sends additive blending as blendFuncSeparate(SRC_ALPHA, ONE, ONE, ONE)', raw.probes.blend);
+  ok(raw.probes.rgba[3] !== r128.probes.rgba[3], 'probe: so its alpha differs from r128\'s over a clear of alpha 0', [raw.probes.rgba, r128.probes.rgba]);
+  ok(!same(raw.sort, r128.sort), 'probe: r187 alone puts merged geometries at one origin in another see-through order', raw.sort);
+  ok(raw.cull.made === true && same(raw.cull.culled, [0, 1]), 'probe: r187 alone culls the moved InstancedMesh, by its instances', raw.cull);
+  ok(raw.scene.calls !== r128.scene.calls, 'probe: r187 alone draws the small scene with other draws (the double-sided pass)', [raw.scene, r128.scene]);
+  ok(raw.empty.calls > r128.empty.calls, 'probe: r187 alone makes a draw of no vertices for an object with nothing to draw', [raw.empty, r128.empty]);
+
+  console.log('-- both copies with compat in a page');
+  ok(!r128.errs.length && !a128.errs.length && !c187.errs.length, 'no page error or console error or warning on r128, r128 with compat, r187 with compat', [r128.errs, a128.errs, c187.errs].map(e => e.slice(0, 2)));
+  ok(c187.probes.blend.includes(SEP) && c187.probes.blend.includes(FUNC) && a128.probes.blend.includes(FUNC) && !a128.probes.blend.includes(SEP), 'additive: r187 with compat turns (SRC_ALPHA, ONE, ONE, ONE) into r128\'s blendFunc(SRC_ALPHA, ONE)', [c187.probes.blend, a128.probes.blend]);
+  ok(same(c187.probes.rgba, a128.probes.rgba) && same(a128.probes.rgba, r128.probes.rgba) && c187.probes.err === 0 && a128.probes.err === 0, `the additive quad over a clear of alpha 0 reads back the same RGBA on both (${a128.probes.rgba})`, [c187.probes.rgba, a128.probes.rgba, r128.probes.rgba]);
+  ok(c187.probes.compileSet && c187.probes.compileLinks > 0 && a128.probes.compileLinks > 0, 'r187 with compat links its programs at compile, as r128', [c187.probes.compileLinks, a128.probes.compileLinks]);
+  ok(c187.probes.doubleCalls === 1 && a128.probes.doubleCalls === 1, 'a double-sided see-through material draws once on both', [c187.probes.doubleCalls, a128.probes.doubleCalls]);
+  ok(c187.scene.calls === a128.scene.calls && c187.scene.tris === a128.scene.tris && same(a128.scene, r128.scene) && a128.scene.err === 0 && c187.scene.err === 0, `a small scene: the same draws (${a128.scene.calls}) and triangles (${a128.scene.tris}) on both, no GL error`, [c187.scene, a128.scene, r128.scene]);
+  // (r187 keys a program by whether its material is see-through, #define OPAQUE: the opaque and the additive basic
+  // materials share one on r128, not on r187; nothing else in this scene)
+  ok(c187.scene.programs === a128.scene.programs + 1, `programs counted: r128 ${a128.scene.programs}, r187 with compat ${c187.scene.programs} (one more: r187 keys a program by whether its material is see-through), r187 alone ${raw.scene.programs}`, [c187.scene.programs, a128.scene.programs]);
+  ok(c187.empty.calls === a128.empty.calls && same(a128.empty, r128.empty) && c187.empty.programs >= a128.empty.programs && c187.empty.err === 0, `objects with nothing to draw: no draw on both (${a128.empty.calls}), their programs still made (${a128.empty.programs}; r187 ${c187.empty.programs})`, [c187.empty, a128.empty]);
+  ok(same(c187.sort, a128.sort) && same(a128.sort, r128.sort), 'the see-through order of merged geometries at one origin, from three views, is r128\'s on both', [c187.sort, a128.sort]);
+  ok(same(c187.cull, a128.cull) && same(a128.cull, { made: false, asMade: [1, 1], culled: [1, 0] }), 'the moved InstancedMesh: never culled as made; with frustumCulled set, culled by its geometry (drawn seen at its origin, not at its instances), on both', [c187.cull, a128.cull]);
+  const cp = c187.copy, ca = a128.copy, cr = r128.copy;
+  ok(cp.old0.calls.length === 1 && same(cp.old0, ca.old0) && same(ca.old0, cr.old0) && same(cp.new0, cp.old0) && same(ca.new0, ca.old0), `copyTextureToTexture: r128's order and r187's give the same upload on both (${ca.old0.calls})`, { c187: [cp.old0, cp.new0], a128: [ca.old0, ca.new0], r128: cr.old0 });
+  ok(same(cp.oldNoLevel, ca.oldNoLevel) && same(cp.newNoPos.calls, ca.newNoPos.calls) && !ca.newNoPos.e, 'copyTextureToTexture with its level or position left out: the same on both', [cp.oldNoLevel, ca.oldNoLevel, cp.newNoPos, ca.newNoPos]);
+  ok(same(cp.old1.calls, ca.old1.calls) && same(cp.new1.calls, cp.old1.calls) && same(ca.new1.calls, ca.old1.calls) && /^\d+,1,2,1,/.test(ca.old1.calls[0] || ''), 'copyTextureToTexture to level 1: the level goes to the destination on both (NETD\'s levels)', [cp.old1, ca.old1, cp.new1, ca.new1]);
+  ok(ca.region.e && /copyTextureToTexture/.test(ca.region.e) && ca.srcLevel.e && !ca.region.calls.length, 'r128 with compat: a source region or level, which r128 has no form for, throws with the call named', [ca.region, ca.srcLevel]);
+  ok(same(c187.upload, a128.upload) && same(a128.upload, r128.upload) && a128.upload[a128.upload.length - 1] === 0, 'K.upload over seven frames: the same bufferSubData calls on both', [c187.upload, a128.upload]);
+  ok(c187.xr.threw === null && a128.xr.threw === null && r128.xr.threw === null && c187.xr.presenting && a128.xr.presenting, 'a stand-in XR session with depth sensing and camera access runs a frame without throwing on both (r187: no binding asked)', [c187.xr, a128.xr]);
+  ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);
+  console.log('-- r128 with compat against r128 alone');
+  const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });
+  ok(same(pick(a128), pick(r128)), 'r128 with compat gives r128\'s own results throughout (the identity)', [pick(a128), pick(r128)]);
+}

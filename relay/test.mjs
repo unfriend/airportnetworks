@@ -12,8 +12,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 import { stories as storiesOf } from '../tools/stories.mjs';
+import { loadThree, threeFile, threeRev } from '../tools/lib/three.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -219,7 +219,7 @@ async function trackerSteps() {
       const src = fs.readFileSync(path.join(REPO, 'shared.js'), 'utf8');
       const grab = re => { const m = re.exec(src); if (!m) throw new Error('shared.js has no ' + re); return m[0]; };
       const code = [grab(/const level = x => \{[^\n]*\};/), grab(/const floorUnder = \(a, b\) => \{[\s\S]*?\n {2}\};/), grab(/const fromMarks = [^\n]*;/), grab(/function basis\(fr, out\) \{[\s\S]*?\n {2}\}/)].join('\n');
-      const THREE = createRequire(import.meta.url)(path.join(REPO, 'three.min.js'));
+      const THREE = loadThree(null, threeRev(), REPO);   // (THREE_REV picks the copy, three-compat.js applied)
       const S = new Function('THREE', 'FLOOR_TIP', 'const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0), onFloor = () => true, val = () => null, SAME = 0.1;\n' + code + '\nreturn { fromMarks, basis };')(THREE, TRK_FLOOR);
       let dp = 0, dq = 0, n = 0;
       const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -248,7 +248,7 @@ async function trackerSteps() {
       const grab = re => { const m = re.exec(src); if (!m) throw new Error('shared.js has no ' + re); return m[0]; };
       const code = [grab(/const level = x => \{[^\n]*\};/), grab(/const yawOfX = [^\n]*;/), grab(/const floorUnder = \(a, b\) => \{[\s\S]*?\n {2}\};/), grab(/const fromMarks = [^\n]*;/),
         grab(/function fitFrame\(a, b, S\) \{[\s\S]*?\n {2}\}/), grab(/function basis\(fr, out\) \{[\s\S]*?\n {2}\}/)].join('\n');
-      const THREE = createRequire(import.meta.url)(path.join(REPO, 'three.min.js')), TIP = 0.02;   // (shared.js's FLOOR_TIP: a headset's touch over the floor)
+      const THREE = loadThree(null, threeRev(), REPO), TIP = 0.02;   // (shared.js's FLOOR_TIP: a headset's touch over the floor)
       const S = new Function('THREE', 'FLOOR_TIP', 'const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0), onFloor = () => true, val = () => null, SAME = 0.1;\n' + code + '\nreturn { fitFrame, basis };')(THREE, TIP);
       let dT = 0, dH = 0, n = 0;
       const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -3884,7 +3884,7 @@ try {
     ok(rg.headers['content-encoding'] === 'gzip' && zlib.gunzipSync(rg.buf).equals(file(SF)) && /-gz"$/.test(rg.headers.etag), 'gzip for an asker without br, its own ETag');
     const r3 = await req('GET', '/' + SF, { headers: { 'Accept-Encoding': 'gzip', 'If-None-Match': rb.headers.etag } });
     ok(r3.status === 304 && r3.headers.etag === rb.headers.etag, 'another kind\'s ETag of the same file: 304 (the same content)');
-    const types = { '/shared.js': 'text/javascript', '/sw.js': 'text/javascript', '/manifest.webmanifest': 'application/manifest+json', '/icons/icon-192.png': 'image/png', '/three.min.js': 'text/javascript',
+    const types = { '/shared.js': 'text/javascript', '/sw.js': 'text/javascript', '/manifest.webmanifest': 'application/manifest+json', '/icons/icon-192.png': 'image/png', ['/' + threeFile()]: 'text/javascript',   // (THREE_REV's copy: r187's from step 2 of three.js stage 1, when the relay serves it)
       '/three.LICENSE.txt': 'text/plain', '/README.txt': 'text/plain', '/proteins.html': 'text/html', '/peerjs.min.js': 'text/javascript',
       '/PEERJS-LICENSE.txt': 'text/plain', '/logbook.html': 'text/html', '/logbook.js': 'text/javascript', '/logbook.css': 'text/css', '/architecture.html': 'text/html', '/headsets.html': 'text/html', '/headsets.js': 'text/javascript', '/headsets.css': 'text/css', '/p2p/': 'text/html', '/p2p/index.html': 'text/html',
       '/room-test/': 'text/html', '/room-test/index.html': 'text/html' };
