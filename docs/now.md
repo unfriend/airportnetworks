@@ -46,9 +46,9 @@ line brought up to date at about 14:45 UTC on 15 December (release v365). Before
 
 **In flight**
 
-- three.js stage 1 (plan row TJ): steps 1 to 3 are released (v364, v365). Next: step 3's headset look on q3x and q3u
-  (`r128` unchanged against v364, GL errors 0 on r187, crowds' balls and the tutorial's guide), then steps 4 (the
-  stories' own code, package only) and 5 (the studio on both copies, v366) in two worktrees (`docs/plan.md`, TJ,
+- three.js stage 1 (plan row TJ): steps 1 to 3 are released (v364, v365) and measured (headset runs parts 78, 79);
+  step 4 (the stories' own code) is merged, package only. Building: step 5 (the studio on both copies, release v366) in
+  the worktree `three-studio`; then its headset checks (`bench-5.md`) and the rooms runs (step 6) (`docs/plan.md`, TJ,
   "Stage 1, step by step").
 - The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
   runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
@@ -74,11 +74,20 @@ clean, may go through); the worktrees `spec-test` and `ovary-typed` (both merged
 
 ## Steps
 
-- **2026-12-15 15:10 UTC** The shell and the shared engine on r187's own calls measured on q3x and q3u, written up as headset runs part 79 (plan row TJ, stage 1, step 3, v365; logbook post `2026-12-15-three-shell-on-r187` sent). Crowds' balls are drawn again, the tutorial's guide is drawn, GL 1281 and 1282 are gone (0 errors everywhere), repairs 8 -> 5; r128 unchanged. Dive is still +0.6 to 0.8 ms on r187 (GPU-bound, 98%); the tutorial's hexagons are a shade darker on r187 on q3x (step 4's lights). Untested: worn comfort, controllers, sound, foveation read-back on q3u.
 One line a step, newest first, times in UTC (the commit that wrote each step down; the late handover's own clock on
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-15 19:26 UTC** three.js stage 1, step 4 (the stories' own code on r187's names, plan row TJ) merged into
+  `dev`, package only (no `VERSION`; `wf_0318f502-35b`: an Opus builder, two Sonnet reviews with nothing above low, an Opus
+  fix, a Sonnet check). Update ranges in 10 stories, robots' copy in r187's order, `needsUpdate` on drawlab's and nmd's
+  data textures, lbi's morph flags on r128 only and its `vColor` shader errors fixed on r187 (smoke `lbi` passes on r187
+  now), the four story-own engine copies' lights times `COMPAT.LIGHT` (the tutorial's nodes as bright as on r128), drawlab's
+  `boundingSphere` NaN and its swallowed errors (logged once); `needs` 365 for 15 stories. r128 unchanged (`same.mjs`,
+  `xrsame --exact`, `panelsame`). Left: compat's old-order copy repair has no caller (step 5), r187's
+  `MeshStandardMaterial` about 4 % darker (compat). Smoke after step 3's fixes (15:13): r128 14 of 14, r187 13 of 14 (lbi,
+  now fixed), takes flaky once; collab rounds good on both.
+- **2026-12-15 15:10 UTC** The shell and the shared engine on r187's own calls measured on q3x and q3u, written up as headset runs part 79 (plan row TJ, stage 1, step 3, v365; logbook post `2026-12-15-three-shell-on-r187` sent). Crowds' balls are drawn again, the tutorial's guide is drawn, GL 1281 and 1282 are gone (0 errors everywhere), repairs 8 -> 5; r128 unchanged. Dive is still +0.6 to 0.8 ms on r187 (GPU-bound, 98%); the tutorial's hexagons are a shade darker on r187 on q3x (step 4's lights). Untested: worn comfort, controllers, sound, foveation read-back on q3u.
 - **2026-12-15 14:45 UTC** Release **v365** on `dev`: three.js stage 1, step 3 (plan row TJ; `wf_890b01ad-e80`, 0.97M:
   an Opus builder, two Sonnet reviews with nothing high, an Opus fix of every finding and of the first look's findings, a
   Sonnet check). The shell and the shared engine use r187's calls (update ranges, `DataArrayTexture`, `colorspace_fragment`,
@@ -137,68 +146,3 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
   finding of the two reviews fixed or answered, `dev` merged into `docs-split` (no conflict), this page's top rewritten,
   the evening's steps below, rows TJ and M5 and the TJ section in `docs/plan.md`, headset runs part 74 moved word for word
   into `docs/headset-runs.md`, the bench's reload line corrected (`docs/agents/bench.md`); merge into `dev` next.
-- **2026-12-14 19:25 UTC** Resumed after the owner's token window ("token limit reset, go on"): the docs split's fix round
-  and the spec test (`wf_5d9dda05-40b`); started: the WebGPU test page measured on q3x and q3u (`wf_32b897be-c83`, 17 rows
-  each; pushes held while it runs) and the ovary's fix (`wf_f2c1da06-3ea`, worktree `ovary-typed`; its A/B after the
-  WebGPU measurement) (late handover, 22:50 entry).
-- **2026-12-14 18:33 UTC** The ovary's cold-open stall traced on q3x and q3u (`wf_88afd3f5-8e3`, 0.68M; headset runs part
-  74, `docs/headset-runs.md`; row M5): only the first opening on a page stalls, about 6.1 s in, most likely the section
-  set's slice-built objects; the smallest fix is typed builder storage in `look.js`; the bench's `reload` keeps the place,
-  so a cold open needs `open tutorial` first. Pushed with it: the WebGPU test page and the evening's plan notes.
-- **2026-12-14 18:33 UTC** The owner: "we be running into the 5 hour token limit soon, so do not start new token intense
-  work in the next 50 minutes if possible": the spec test and the docs split stopped (the split after its two reviews);
-  the guard log read: one session, 431 commands, none flagged, no Agent-tool agent yet, stay in log mode (late handover,
-  21:45 entry).
-- **2026-12-14 18:25 UTC** The rules split, step 6 (plan row RP): `tools/docs/rules.mjs`, a warning for each break of
-  the rules a script can check (size, tables of contents, the detail table, dated pages, stale steps, missing files, the
-  never-list against the guard hook, undated quotes), its test `tools/docs/test-rules.mjs` (47 of 47); on the tree one
-  warning, the size (44.3 KB against 35), for the owner to decide; branch `docs-split`.
-- **2026-12-14 18:22 UTC** three.js stage 1 started (the owner: *Start with the spec test now, probes after the
-  measurements*): `wf_5d9dda05-40b` builds the spec test in worktree `spec-test` (`tools/spec/contract.mjs`,
-  `docs/spec/keep.md`, `docs/spec/worn.md`, `docs/spec/README.md`) (`docs/plan.md`, TJ, "Stage 1 started").
-- **2026-12-14 18:20 UTC** The rules split, step 5 (plan row RP): `AGENTS.md`'s rule sections to the rules (31.2 KB;
-  with `CLAUDE.md` 45.2 KB), the release how-to and the built-files table in `docs/agents/releases.md`, the test how-to in
-  `docs/agents/testing.md`, the old paragraphs word for word in `docs/history.md`; branch `docs-split`.
-- **2026-12-14 18:20 UTC** The three.js order chosen: two stages, onto r187 keeping ours with today's look, then r187's
-  features one by one; r187's own look "maybe later" (`docs/plan.md`, TJ, "The owner's questions after the pause and
-  the answers").
-- **2026-12-14 18:15 UTC** The rules split, steps 3 and 4 (plan row RP): `AGENTS.md`'s map a line a part (the old map in
-  `docs/history/agents-map-2026-12.md`), `CLAUDE.md` to its core, the bench's how-to in `docs/agents/bench.md`, the git and
-  logbook steps in `docs/agents/releases.md`, the owner's words in `docs/history.md`; branch `docs-split`.
-- **2026-12-14 18:06 UTC** The paperwork split (plan row RP, step 2): one running record (this page), one plan
-  (`docs/plan.md`), one headset-runs page (`docs/headset-runs.md`, next part 74), `tools/docs/now.mjs` and its test, the
-  dated pages frozen with a line under their titles; branch `docs-split`.
-- **2026-12-14 18:04 UTC** The WebGPU test page built (`wf_9a099b46-b8b`, 0.95M; review with 14 findings, fix round,
-  check all PASS) and merged into `dev` locally (`f76df01f`): `bench/exp/multiview/` with `r=webgpu`, `ts=1`, `id=`
-  (late handover, 20:40 entry).
-- **2026-12-14 17:51 UTC** The owner paused the three.js move to rethink it (row TJ, nothing built); picked up: the docs
-  and rules split with the guard hook's log (row RP) and the ovary stall trace (row M5); `main` stays at v362; the near-eye
-  measurement and the event logs' findings thrown away (late handover, 20:15 entry).
-- **2026-12-14 17:44 UTC** The owner's answers on the three.js move: the spec as a test, the move in place with the
-  session behind one seam, r187's projection layer with Sharp text on top, our occlusion plus one probe of r187's, start
-  *Wait* (`docs/plan.md`, TJ, "The plan after the owner's answers").
-- **2026-12-14 17:37 UTC** Write the shell again on r187, or not, worked out (`wf_78326d83-7e9`, 1.81M, read only): a spec
-  as a test, no full rewrite; Sharp text upstream looked up (17:31: no pull request by phfr; quad layers only in r187's
-  WebGPU renderer) (`docs/plan.md`, TJ).
-- **2026-12-14 17:25 UTC** r187 with its own features worked out (`wf_d5991bb7-7d9`, 1.01M, read only; `docs/plan.md`,
-  TJ, "r187 with its own features").
-- **2026-12-14 17:01 UTC** Gate 1 answered: go on to gate 2 after the detail, *Keep one pass*, slice 0 *Probes only*,
-  compare r187 with its own features, discuss in full before starting (`docs/plan.md`, TJ, "The owner's decisions").
-- **2026-12-14 16:48 UTC** The r187 headless trial and the inventory done (`wf_7fc771ae-1af`, 0.63M): 16 stories threw on
-  bare r187, all repaired by a throwaway shim (`docs/plan.md`, TJ, "The trial and the inventory").
-- **2026-12-14 16:10 UTC** CLAUDE.md: our needed measurements hold pushes while they run, the headsets' routine runs
-  never do (the owner's correction of the same minute; commits 12b60546, fa15c076, 0fcf57e3).
-- **2026-12-14 16:05 UTC** The near-eye measurement (`wf_6c36713e-e2e`) stopped after its plan writer (the owner:
-  "measurements are not that important now, we need to redo them anyway if we move three versions i guess, so lets make
-  sure nothing blocks this").
-- **2026-12-14 16:01 UTC** Nothing vanishes near the eye in any story: `near-hides-a` (dive, One thread, the LBI tour) and
-  `near-hides-b` (topology, the tutorial's guide, nmd, pass, endo; `wf_24fed35d-721`, 0.59M) merged, packages only; the
-  rule in AGENTS.md, `docs/agents/stories.md` and `docs/history.md` (15016535).
-- **2026-12-14 15:48 UTC** Why not three.js's WebGPU renderer, answered (`wf_9ed5942e-928`, 0.66M; headset runs part 73:
-  Quest Browser 158 offers WebGPU in WebXR on Quest 3 and Quest 2); the owner: r187's WebGL renderer for the move, and a
-  WebGPU test page now (`wf_9a099b46-b8b`, building).
-- **2026-12-14 15:36 UTC** cdk5 checked with the head inside its small network on q3x and q3u (`wf_6dcc6efa-4dc`, 0.43M;
-  headset runs part 72: drawn and whole, 8.33 to 8.36 ms); the three.js plan's first answers (the trial, r187's own look).
-- **2026-12-14 15:27 UTC** The three.js move planned (`wf_3f113a11-499`, 2.13M, read only; `docs/plan.md`, TJ).
-- **2026-12-14 15:23 UTC** The brain kinase story's near-eye fix merged and pushed (`cdk5-near`, `wf_327b8f7e-d3e`, 1.07M;
-  the note 20261211-113952-hzp4 marked done); measured before and after on q3x and q3u, no cost (headset runs part 71).
