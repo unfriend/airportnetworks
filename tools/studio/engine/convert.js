@@ -796,6 +796,8 @@ function makeConverter(THREE, hooks) {
       const k = drawnBy(e.img), rim = k > 2 ? 2 : k > 1 ? 1 : 0;
       const r = await IM.fillGaps(id.data, w, h, cov, { alpha: !e.alpha, rim, pause: yieldNow });
       x.putImageData(id, 0, 0);
+      // (a canvas of the picture's own size, so even a texture drawn already takes it: r187 keeps a texture's first size
+      // on the card; README, "A picture that grows")
       if (!o.copy) for (const t of e.texs) { if (!own) t.image = cv; FILLED.add(t); t.needsUpdate = true; }
       if (!own && k > 1) drew(cv, k);   // (a copy is drawn down as its picture was)
       list.push({ img: e.img, canvas: cv, texs: [...e.texs], share, ms: Math.round(performance.now() - t1), filled: r.filled, rim: r.rim });
@@ -1016,6 +1018,9 @@ function makeConverter(THREE, hooks) {
           const cv = drew(canvasOf(img, Math.max(1, Math.round(w * k2)), Math.max(1, Math.round(h * k2))), drawnBy(img) / k2);
           pics.set(img, pic = { cv, fmt: opaque(cv) ? T.RGBFormat : T.RGBAFormat });   // (the exporter writes RGB as JPEG, RGBA as PNG)
         }
+        // (a smaller picture is right only here, on the model as loaded, before anything draws it: r187 keeps a texture's
+        // first size on the card, so one drawn already would be let go first, with every texture sharing its source;
+        // README, "A picture that grows")
         t.image = pic.cv; t.format = R187 ? T.RGBAFormat : pic.fmt; t.needsUpdate = true;
         if (R187) t.userData.mimeType = pic.fmt === T.RGBFormat ? 'image/jpeg' : 'image/png';   // (r187's exporter writes what this says, PNG when it says nothing; r128's wrote RGB as JPEG; r187 draws no RGB canvas: RGBA)
       }
