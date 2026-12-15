@@ -63,21 +63,17 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   `three-r187.min.js` is in the relay's `APP_FILES` but not in `sw.js`'s `SHELL` (750 KB not forced on every device), so
   offline a device on r187 falls back to r128 unless its network-first cache already holds the file.
 
-## Known on r187 with compat (after step 3)
+## Known on r187 with compat (after v366)
 
-Step 3 put the shell, its modules and the shared engine on r187's names: three of compat's repairs went
-(`DataTexture2DArray`, `encodings_fragment`, `floatVertexTextures`), five are left for the stories (step 4) and the
-studio (step 5). Steps 4 and 5 ended them (the stories and the studio in r187's names; step 5 took out the last two,
-updateRange and `copyTextureToTexture`'s r128 order, once both steps were merged): `COMPAT.repairs` is empty and
-`test-compat.mjs --final` passes. GL errors are 0 in every story on r187 (`count.mjs`, starter-net and drawlab included:
-LABELD's pages and NETD's atlas are made with no data sent, `source.dataReady` false), and `test-draw.mjs` passes on
-r187 too (a LABELD page is made with its levels before its first copy: r187's storage, made once, held one level when
-the copy made it). What is left:
+Steps 3, 4 and 5 put the shell, the shared engine, the stories and the studio on r187's names: `COMPAT.repairs` is empty
+(only the r128-only name `LuminanceFormat` stays, never reached) and `test-compat.mjs --final` passes (91 of 91). GL
+errors are 0 in every story on r187 (`count.mjs`, starter-net and drawlab included: LABELD's pages and NETD's atlas are
+made with no data sent, `source.dataReady` false), lbi's shader errors are gone, and `test-draw.mjs` passes on r187 too
+(a LABELD page is made with its levels before its first copy). The stories' own lights and the studio's (also a model's
+own) are times `COMPAT.LIGHT`. What is known on r187 now:
 
-- lbi: four shader errors (its own sets' `MeshStandardMaterial` hacks, where `vColor` is a vec4 in r187's colour
-  chunks: `dna.js` 718 and 768, `clinic.js` 429, `int.js` 1268); smoke `lbi --three 187` fails on them. Step 4.
-- The stories' own lights (the tutorial's network, among others) are not yet times `COMPAT.LIGHT`; the shared engine's
-  are. Step 4. The studio's lights and sky likewise (a textured test model darker on r187). Step 5.
+- `MeshStandardMaterial` is about 4 % darker (r187's energy-conserving diffuse): a matter for a compat chunk, step 9.
+- Dive costs +0.7 ms a frame against r128 (gate 2, step 7, judges it on the headset). The tutorial's guide is drawn.
 - Programs: r187 keys a program by whether its material is see-through (`OPAQUE`), so a story has one to seven more.
 - drawlab's console `computeBoundingSphere` NaN (r187 computes a geometry's sphere for its sort even with
   `frustumCulled` false); mutation's cones 64 triangles fewer (r187 drops a cone tip's degenerate triangles).

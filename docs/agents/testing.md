@@ -4,20 +4,20 @@
 - 28: When the suites run (1.7 KB)
 - 45: Which suite after which change (22.1 KB)
 - 112: The contract test (three.js stage 1) (1.8 KB)
-- 131: The two copies of three.js (TJ stage 1, v364) (3.4 KB)
-- 164: Listing the tests and the docs' tools (4.9 KB)
-- 218: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 264: The smoke test (`tools/smoke.mjs`) (79.2 KB)
-  - 311: Smoke blocks (45.2 KB)
-  - 393: `--only <words>` and `--block <id>` (2.0 KB)
-  - 415: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 425: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 669: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 766: Other tools (53.1 KB)
-- 838: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 850: Known red results on this machine (30.4 KB)
-- 912: Traps for a test writer (12.1 KB)
-- 1025: Useful URL hashes and the console (4.8 KB)
+- 131: The two copies of three.js (TJ stage 1, v364) (3.8 KB)
+- 168: Listing the tests and the docs' tools (4.9 KB)
+- 222: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 268: The smoke test (`tools/smoke.mjs`) (79.2 KB)
+  - 315: Smoke blocks (45.2 KB)
+  - 397: `--only <words>` and `--block <id>` (2.0 KB)
+  - 419: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 429: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 673: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 770: Other tools (53.1 KB)
+- 842: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 854: Known red results on this machine (30.4 KB)
+- 916: Traps for a test writer (12.1 KB)
+- 1029: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -137,9 +137,13 @@ each gate of the move) go with it.
   `xrsame.mjs`, `panelsame.mjs`, `shot.mjs`, `tools/spec/contract.mjs` (`--three <file>`) and `tools/bench/test.mjs`: each
   page's `/three.min.js` is answered with r187 and `three-compat.js`; `--three 128` routes nothing. `same.mjs` fails a key
   whose page ran another revision than the one asked. The studio's drive in `xrsame` and `panelsame` takes no `--three` yet.
-- **`node tools/three/test-compat.mjs`** (94 checks since v365, with labs for the fold past 16 ranges, `unpack` and `bound`; browser and Node; runs in `test-own.mjs`): compat on both copies,
+- **`node tools/three/test-compat.mjs`** (94 checks since v365, `--final` 91 of 91 and `--repairs` 0 since v366, with labs for the fold past 16 ranges, `unpack` and `bound`; browser and Node; runs in `test-own.mjs`): compat on both copies,
   its labs (opaque order, lights, depth, layer) and probes of r187 alone. `--repairs` lists the temporary repairs left
   on r187 (5 since v365), `--final` fails while any is left.
+- **The studio on both copies (v366):** `tools/studio/test-ik.mjs`, `test-prefab.mjs`, `test-images.mjs` and
+  `test-ktx2.mjs` run on either copy with `THREE_REV` (`convert.mjs` and `test-ik` read the add-ons of that copy's
+  folder). Smoke and collab have r187 branches (`parseAsync`, bc7, the datanet headset's `inputsourceschange`, the layer
+  mask and turn sign, those last only on r187).
 - **`node tools/three/count.mjs [--three 187]`**: draws, triangles, programs and GL errors per story at load, mid and
   explore, as JSON lines. Draws are equal on both copies; r187 makes more programs (it keys one by see-through); the
   known 1281s are drawlab's load and starter-net's explore; lbi's four vColor shader errors on r187 are step 3's.

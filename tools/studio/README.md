@@ -665,6 +665,12 @@ top of `engine/e2_scene.js` and `engine/convert.js`), and `build.mjs` puts r187'
   keep r128's behaviour: it does not turn a Z-up file itself (the studio does, from the file's own up axis), and it
   keeps the end key of a rotation of 180 degrees or more between two keys, which r187's `interpolateRotations` drops
   (the test figure's take, 0, 180 and 360 degrees over 2 s, loaded 1 s long).
+- **Parts**: r128 loads `stories/studio.js`, `studio-convert.js` and `studio-edit.js`; r187 loads `studio-core187.js`,
+  `studio-convert187.js` and `studio-edit187.js` (chosen by `THREE.REVISION`, `coreWait` in `engine/e10_app.js`). The three
+  r187 parts are not in `sw.js` `SHELL` (as `three-r187.min.js` is not): the service worker's network-first branch keeps
+  them when they are first fetched. KTX2 needs no `basis187/`: r133's `basis/` transcoder works with r187's `KTX2Loader`.
+- **Tests**: `test-ik`, `test-prefab`, `test-images` and `test-ktx2` run on both copies with `THREE_REV`; `convert.mjs` and
+  `test-ik` take the add-ons of `THREE_REV`'s copy.
 
 ## Files
 

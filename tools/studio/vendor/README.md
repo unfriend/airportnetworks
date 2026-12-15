@@ -1,5 +1,7 @@
 # Vendored three.js add-ons (the studio only)
 
+These are r128's (and r133's KTX2Loader), for the copy of three.js everyone runs; kept until r128 goes (step 11 of plan row TJ). r187's own are in `../vendor-r187/` (generated: see its README).
+
 Copied unchanged from three.js r128 (`three@0.128.0`, `examples/js/`, MIT, the same licence as `three.min.js`:
 `three.LICENSE.txt`), so they match the app's three.js exactly:
 
