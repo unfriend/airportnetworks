@@ -9,13 +9,15 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 81**.
+**the next part is 83**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 82 measures the shared rooms with r187 beside r128 (plan row TJ, stage 1, step 6, networks-v366, no release) on q3x and q3u (15 December, UTC): no finding; together 50/50 and 38/38 steps, presenter 59/59 and 54/54 (as part 69), 16/16 and 23/23 sync points met, `rooms` on r187 33/33 and 37/37, no fallback, no page or THREE errors; name signs and bodies not visible in the pictures (untested).
+Part 81 measures the studio on r187 beside r128 (plan row TJ, stage 1, step 5, networks-v366) on q3x and q3u (15 December, UTC): every edit step passes, frame times alike (edit segments within 0 to 0.3 ms), the data network flat at 8.33 ms, 0 repairs, GL errors 0; finding: the studio's editing tags are garbled on r187 on both headsets (a fix is being built, v367).
 Part 80 measures the stories' own code on r187's names (plan row TJ, stage 1, step 4, networks-v365 with the package-only push) on q3x and q3u (15 December, UTC): the tutorial's nodes are as bright on r187 as on r128, lbi runs on r187 without errors, GL errors 0 everywhere and no 4 % darkening seen in these eight views, r128 unchanged; Dive is still +0.7 ms on r187 (known).
 Part 79 measures the shell and the shared engine on r187's own calls (plan row TJ, stage 1, step 3, networks-v365) on q3x and q3u (15 December, UTC): crowds' balls are drawn again, the tutorial's guide is drawn, GL 1281 and 1282 are gone, compat repairs 8 -> 5; Dive is still +0.6 to 0.8 ms on r187.
 Part 78 measures the first r187 look (plan row TJ, stage 1, step 2, networks-v364) on q3x and q3u (the morning of 15 December, UTC): frame times match r128 except Dive (+0.7 ms); Protein crowds draws no balls (GL error 1282); r187's own depth did not switch on mid session; Sharp text not answered.
@@ -27,6 +29,149 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 82. The shared rooms with r187 beside r128 on the Quest 3s (networks-v366, q3x and q3u, plan row TJ, stage 1, step 6)
+
+**Why.** Step 6 of stage 1 (no release; run on **networks-v366**, `dev`, the evening of 15 December 2026, before gate 2):
+does a shared room still work when one headset runs r187 and the other r128, and does a single headset on r187 pass the
+`rooms` plan? Part 69 (v363) is the presenter record to match: 59 steps on the actor, 54 on each seer, 23 sync points.
+
+**What ran.** One Sonnet measurer, both Quest 3s, about 22:42 to 23:00 UTC; release v366 throughout. The plans
+`together` and `presenter` (one headset acts, the other sees) three times, then `rooms` on q3x alone. Job ids (prefix
+`20261215-`; the first is the acting headset):
+
+| Run | Arm | together | presenter |
+|---|---|---|---|
+| 1 | both r128 | 224214-xd9s (q3x), 224214-n54n (q3u) | 224409-j9ib (q3x), 224409-0541 (q3u) |
+| 2 | q3x r187, q3u r128 | 224555-p24f (q3x), 224555-vf7u (q3u) | 224735-icvq (q3x), 224735-eqw0 (q3u) |
+| 3 | q3u r187, q3x r128 | 225433-fbf2 (q3u), 225433-98l7 (q3x) | 225557-n1dc (q3u), 225557-fw4n (q3x) |
+| 4 | q3x r187 alone | `rooms` part 1 225746-v9mz, part 2 225903-pflj | |
+
+One send failed and was sent again: a run 3 `together` (224923-5oi9 and i0c6) stopped at step 4 with "at most 4 bench
+rooms at once: each goes 600 s after it empties", four earlier rooms still open. That is the relay's limit, not three.js;
+the measurer waited to 22:54 and sent it again (the run 3 row). Plans that open a room must be at least 10 minutes apart
+from the fifth room on. The revision of each arm was read from `status` (the `show` output has no `rev` field). Both
+headsets were left on r128, idle (last `three default` on q3x 230009-dqu0).
+
+**Result.**
+
+| Run | Plan | Steps passed (acting, seeing) | Sync points met | Page / `THREE.` errors | Fallback |
+|---|---|---|---|---|---|
+| 1, 2, 3 | together | 50/50, 38/38 | 16/16 | 0 | none |
+| 1, 2, 3 | presenter | 59/59, 54/54 | 23/23 | 0 | none |
+| 4 | rooms (q3x alone, r187) | 33/33 (part 1), 37/37 (part 2) | none (one headset) | 0 | none |
+
+Runs 2 and 3 (mixed) match run 1 (both r128) step for step; every step was "yes", no soft failure, no sync point "not
+reached" or "differs". The presenter numbers are those of part 69 on v363. The beam from an r187 actor is drawn on an
+r128 seer. Nothing fell back to r128. `rooms` was not run on r128, so run 4 has no like-for-like reference (the last
+`rooms` record, `docs/headset-runs-2026-12-06.md` part 1 on v293, differs in plan and shell, not a three.js comparison).
+
+**Frame time** (mean ms, p95; one 10 s stretch each, noted, not a verdict):
+
+| Stretch | Run 1 (both r128) | Run 2 (q3x r187) | Run 3 (q3u r187) |
+|---|---|---|---|
+| hello together, acting | q3x 8.36, 9.13 | q3x 8.36, 9.15 | q3u 8.36, 9.33 |
+| hello together, seeing | q3u 8.34, 9.43 | q3u 8.35, 9.42 | q3x 8.35, 9.06 |
+| studio together, acting | q3x 14.89, 16.41 (679 missed) | q3x 13.09, 14.63 (533) | q3u 13.08, 14.72 (550) |
+| studio together, seeing | q3u 14.35, 16.2 | q3u 14.49, 16.26 | q3x 12.44, 13.92 |
+
+The studio in a room is over 8.33 ms on both copies; r187 is about 13.1 against 14.9 ms on the acting headset, from single
+samples, so not read as an improvement.
+
+**Pictures.** `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/6-rooms/`: `sheet-together.jpg` (top q3x,
+bottom q3u, runs 1 to 3 left to right: the "Room calibrated" card and the orange calibration crosses, alike on every arm),
+`sheet-presenter-pic1.jpg`, `-pic2.jpg`, `-pic3.jpg`, `-pic23.jpg` (the presenter's beam and end ball, the "Six
+handshakes" panel, "Presenter mode is off", the Experiments arc: alike), `sheet-rooms-r187.jpg` (7 pictures of the
+`rooms` plan, readable). Per-job `.md`, `.show` and `.log` files are in the same folder. Logbook post
+`2026-12-15-three-rooms-on-r187` sent.
+
+**Untested.** Name signs, bodies and hands as r187 draws them: none is in any picture (the bench headsets lie still and
+the `together` plan takes no picture in its studio stretch), so they were not judged; talk; the studio's editing tags in
+a room (garbled on r187, part 81); worn comfort, controllers in the hand, real room alignment between two worn headsets;
+sound unheard. A Quest 2 was not used. The pictures are small and dark, so a thin name sign could be missed.
+
+## 81. The studio on r187 beside r128 on the Quest 3s (networks-v366, q3x and q3u, plan row TJ, stage 1, step 5)
+
+**Why.** Step 5 of stage 1 (release **networks-v366**, `dev`, pushed about 21:55 UTC on 15 December 2026; docs at
+`5934e5c5`; the state of it is `docs/now.md`'s 21:45 line) built the studio per copy: its 14 add-ons as r187's own, the
+studio's core, converter and editor chosen by revision, no compat repairs left. This part measures the studio on r187
+against r128 on both Quest 3s.
+
+**What ran.** Two Sonnet measurers, one headset each, at the same time, about 21:55 to 22:35 UTC. Each waited for
+`| networks-v366 |` four times in a row, then ran arm A on r128 (the plans `studio-edit`, `datanet`, `studio-look`),
+switched (`three 187`: **0 repairs**, as expected after v365's 5), ran arm B and switched back. Studio build id 017c26ea
+on both arms. The headsets' own auto jobs were not cancelled. Job ids (prefix `20261215-`):
+
+| | q3x r128 | q3x r187 | q3u r128 | q3u r187 |
+|---|---|---|---|---|
+| studio-edit | 215354-wven | 220823-5l4c | 215959-l8cf | 221736-p64b |
+| datanet (2,000 nodes, 6,000 links) | 215942-fr6v | 221337-4h6b | 220548-rfyj | 222327-ygxi |
+| studio-look | 220426-nedc | 221821-zj7m | 221346-cj2t (first try i3om missed its pictures) | 222844-i1i5 |
+
+Switch jobs on q3x: `three 187` 220756-jpbn, back to r128 222045-xh2c. Both headsets were left on r128 (`r128 (0
+repairs)`, idle). All jobs `done`, every step passed on both arms, `errs` (GL errors) 0 in every measured row, page
+errors none. A devshot cannot be taken while a job runs (known), so the r187 devshots were taken after the jobs (q3x's
+returned "No device screenshots"; q3u's r128 and r187 pair is in the folder).
+
+**studio-edit, q3x** (mean ms / worst ms / missed; r128 then r187):
+
+| segment | r128 | r187 |
+|---|---|---|
+| viewing | 8.40 / 16.1 / 13 | 8.42 / 16.1 / 14 |
+| edit idle | 8.70 / 18.6 / 10 | 8.65 / 15.6 / 11 |
+| point | 9.00 / 20.6 / 6 | 9.10 / 19.3 / 8 |
+| select | 9.00 / 25.8 / 8 | 9.18 / 28.2 / 7 |
+| cycle (20 s) | 9.18 / 32.1 / 44 | 9.36 / 31.5 / 42 |
+| cubes | 9.07 / 20.0 / 17 | 9.11 / 19.0 / 10 |
+| move | 9.08 / 23.1 / 10 | 9.30 / 20.2 / 12 |
+| size | 9.24 / 17.5 / 7 | 9.17 / 16.9 / 3 |
+| panel | 9.13 / 16.5 / 7 | 9.00 / 16.2 / 8 |
+| near idle | 8.36 / 15.1 / 4 | 8.35 / 16.0 / 2 |
+| near move | 8.46 / 25.0 / 19 | 8.52 / 22.7 / 29 |
+| viewing again | 8.38 / 16.2 / 11 | 8.46 / 16.0 / 23 |
+
+p95 within about 0.5 ms; JS time a frame about equal. VrApi over the whole job: r128 112.7 fps, GPU 53 %, CPU 40 %; r187
+112 fps, 50 %, 40 %.
+
+**studio-edit, q3u** (mean ms / missed; r128 then r187): viewing 8.44 / 17 and 8.43 / 15; edit idle 8.90 / 6 and 8.75 / 10;
+point 9.50 / 11 and 9.31 / 13; select 9.40 / 8 and 9.24 / 7; cycle 9.75 / 51 and 9.51 / 56; cubes 9.65 / 19 and 9.40 / 17;
+move 9.68 / 11 and 9.50 / 11; size 9.65 / 7 and 9.36 / 3; panel 9.49 / 7 and 9.26 / 9; near idle 8.39 / 12 and 8.44 / 14;
+near move 8.54 / 38 and 8.55 / 36; viewing again 8.50 / 27 and 8.55 / 31. JS time a frame about 0.2 ms lower on r187 in the
+edit segments. Draws alike (about 35 viewing, 50 editing); programs alive 28 to 31 on r128 against 35 to 39 on r187 (noted).
+Edit segments on the two copies are within 0 to 0.3 ms on both headsets.
+
+**datanet.** Flat at 8.33 ms on both arms and both headsets (q3x r128 8.33 to 8.39, r187 8.33 to 8.35; q3u r128 8.33 to
+8.36, r187 8.33 to 8.38); p95 about 8.9 to 9.0; uploads alike (q3u 22,016 KB on both); the pick, selection, card-carried and
+Back probes passed on both. Single hitches: q3u r187 one 53 ms frame (r128 had a 25 ms one), q3x r128 worst 24 to 38 ms
+in its ray rows, r187 at most 25 ms. q3x live textures and geometries 30 to 40 and 31 to 33 on r128, 24 to 35 and 24 to 26 on r187.
+
+**studio-look.** The studio and bliss-xp open on r187 on both headsets. q3x: studio start 8.33 ms on both; bliss-xp 8.41
+(p95 9.64, 15 missed) on r128 against 8.46 (10.19, 22) on r187. q3u: studio start 8.58 (38 missed) on r128 against 8.33
+(0) on r187; bliss-xp 8.54 (33) against 8.59 (40). Noise.
+
+**The finding: the editing tags are garbled on r187, on both Quest 3s.** While editing, the item tags drawn at the top of
+the view differ: r128 draws dark boxes with light text ("Entry [everyone, once] - stays", "Cloud - 1.6k", "Clippy", the
+small tags round the bliss screen such as "Title: Ntsc 1.2k"); r187 draws the same tags as white text on the scene with
+the dark box missing, stretched and clipped, other words ("Recycle Bin: reading & Door outsi" where r128 reads "Entry
+[everyone, once] - stays"), "Cloud - 1.6k" missing, and the small tags as black bars or wrong words. Before editing (the
+first picture) the two are alike; from "edit point" on they differ, every time. It looks like a tag atlas drawn from the
+wrong region or page on r187 (an immutable texture re-used at a new size, or a sub-upload r187 treats differently); step
+3 fixed the shell's and the engine's, the studio's own tag code was not looked at. Headless did not catch it (the smoke
+block "edit speed" passed on r187; the studio's r187 picture identity cannot run, `xrsame` and `panelsame` refuse
+`--three` for the studio). q3x's measurer saw it as "minor, picture only"; q3u's measurer wrote "no differences" and was
+wrong: the main conversation read q3u's pictures 3, 4 and 6 and found the same fault. Everything else in the pictures
+(bliss wallpaper, window, taskbar, cloud, panel, arrows, selection outline, data network labels and the 898 picture card)
+is alike on both arms. A fix is being built as release v367, to be measured on both Quest 3s after gate 2.
+
+**Pictures.** q3x `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/5-q3x/`: `pair-pic3.jpg` (r128 left, r187
+right, the clearest), `pairs-small.jpg`, `sheet-edit.jpg` (r128 top row, r187 bottom, edit pictures 1, 3, 4, 6, 8),
+`sheet-datanet.jpg`, `sheet-look.jpg`, `studio-r128.jpg`. q3u `.../5-q3u/`: `sheet-edit.jpg`, `pairs-small.jpg`,
+`sheet-datanet.jpg`, `sheet-look.jpg`, `sheet-devshots.jpg`, `studio-r128.jpg`, `studio-r187.jpg`. The finding's text:
+`.../threejs/stage1/bench/5-findings-studio-tags.md`. Logbook post `2026-12-15-three-studio-on-r187` sent.
+
+**Untested.** Worn comfort; the grips and arrows in a real hand (the pretend hand moved an object 20 cm and Undo restored
+it on both arms); sound (unheard); the studio with the owner's own scenes (GLB and KTX2 loads, Convert on a laptop);
+`xrSettled` and the page's console lines (the bench reports carry only `errs`, 0); the studio on a Quest 2 (not measured).
 
 ## 80. The stories' own code on r187's names on the Quest 3s (networks-v365 with step 4, q3x and q3u, plan row TJ, stage 1, step 4)
 
