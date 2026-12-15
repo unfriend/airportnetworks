@@ -1448,6 +1448,8 @@ if (runs('headset')) {
             for (let i = 0; i < 60 && L.state().fade; i++) { cb(performance.now(), frame); await sleep(25); }
             if (L.state().fade || L.state().card) out.push('the card did not go once the story started');
             if (!drawn.slice(d0).includes(L.parts().scene) || !drawn.slice(d0).includes(HOST.cur.peek('GL.scene'))) out.push('the story and the fading card were not both drawn');
+            // (three.js stage 1, TJ: no frame of the loading scene or the story needed the shell's mend, settle, on either copy)
+            if (HOST.xrSettled !== 0) out.push(`HOST.xrSettled is ${HOST.xrSettled} after the story's frames, not 0 (a frame left the renderer drawing elsewhere than the headset)`);
           }
         } finally { r.render = keep.render; xr.setAnimationLoop = keep.sal; xr.getReferenceSpace = keep.ref; xr.isPresenting = false; HOST.mode = keep.mode; }
         return out;
@@ -22592,8 +22594,10 @@ if (runs('eye lock')) {
         return hook.call(this, rd, s, c, ...a);
       };
       try { F.step(3); } finally { for (const p of ps) sc.remove(p); if (own) sc.onBeforeRender = hook; else delete sc.onBeforeRender; }
-      return { eyes: [...R.eyes].map(name).sort().join(), arr: R.arr, bad: [...new Set(R.bad)].join(), read: [...new Set(R.read)].join(), presenting: HOST.renderer.xr.isPresenting, locked: HOST.xrEyes ? HOST.xrEyes.size : 0 };
+      return { eyes: [...R.eyes].map(name).sort().join(), arr: R.arr, bad: [...new Set(R.bad)].join(), read: [...new Set(R.read)].join(), presenting: HOST.renderer.xr.isPresenting, locked: HOST.xrEyes ? HOST.xrEyes.size : 0, settled: HOST.xrSettled };
     });
+    // (three.js stage 1, TJ: the story's frames left the renderer drawing into the headset, on either copy: the shell's mend unused)
+    if (r.settled !== 0) errors.push(`eye lock: ${what}: HOST.xrSettled is ${r.settled} after the story's frames, not 0 (a frame left the renderer drawing elsewhere than the headset)`);
     if (!r.presenting || r.eyes !== 'eye 3,eye 5' || r.arr < 3) errors.push(`eye lock: ${what}: the probes did not see a headset's two eyes and its ArrayCamera (${mode}): ` + JSON.stringify(r));
     if (r.locked !== 3) errors.push(`eye lock: ${what}: the shell holds ${r.locked} of a headset's cameras, not its ArrayCamera and two eyes (HOST.xrEyes, makeRenderer)`);
     if (r.bad) errors.push(`eye lock: ${what}: a draw hook moved the headset's ${r.bad} (the scene would stick to the head): ` + JSON.stringify(r));
@@ -22620,16 +22624,18 @@ if (runs('eye lock')) {
   await check('AR', 'immersive-ar');
   // (v228) a frame that leaves the renderer drawing elsewhere than the headset (xr.enabled off, a render target set) is put
   // back by the shell right after it (index.html, makeRenderer: settle), so the headset's picture never freezes
+  // (three.js stage 1, TJ: the headset is the null target on r128 and r187's own XR render target, which r187 binds again at
+  // each frame with a pose; the mend counted once, HOST.xrSettled)
   await step('eye lock: a session\'s frame that leaves xr.enabled off and a render target set is put back after it', async () => {
     const r = await ep.evaluate(() => {
-      const R = HOST.renderer, rt = new THREE.WebGLRenderTarget(4, 4);
+      const R = HOST.renderer, rt = new THREE.WebGLRenderTarget(4, 4), n0 = HOST.xrSettled;
       R.xr.enabled = false; R.setRenderTarget(rt);
       window.__occl.step(1);
-      const out = [R.xr.enabled, R.getRenderTarget() === null];
+      const t = R.getRenderTarget(), out = [R.xr.enabled, t === null || !!t.isXRRenderTarget, HOST.xrSettled - n0];
       window.__occl.step(1); rt.dispose();
       return out;
     });
-    if (r.join() !== 'true,true') errors.push('eye lock: after a frame left the renderer drawing elsewhere: xr.enabled, render target put back = ' + r.join());
+    if (r.join() !== 'true,true,1') errors.push('eye lock: after a frame left the renderer drawing elsewhere: xr.enabled, render target put back, frames mended = ' + r.join());
   });
   await ctx.close();
 }
@@ -24525,7 +24531,7 @@ if (runs('developer mode')) {
     const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(import.meta.url))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
       // (takes.js: part of the shell since v304, which release.mjs reads; without it the copy's release threw before a word)
-      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
       // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
       // December 2026, when version.json lost its packages block)

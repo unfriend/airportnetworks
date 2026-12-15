@@ -554,8 +554,10 @@ void main() {
   function rawEnd() {
     const gl = S.gl, r = HOST.renderer, L = S.session.renderState && S.session.renderState.baseLayer;
     gl.bindVertexArray(null); gl.useProgram(null);
+    const was = r.getRenderTarget();   // r187 draws a session into its own XR render target, which resetState forgets
     r.resetState();   // three.js forgets what it thought was bound ...
-    if (r.state.bindXRFramebuffer) r.state.bindXRFramebuffer(L ? L.framebuffer : null);   // ... and draws into the headset's framebuffer again
+    if (r.state.bindXRFramebuffer) r.state.bindXRFramebuffer(L ? L.framebuffer : null);   // ... and draws into the headset's framebuffer again (r128)
+    else r.setRenderTarget(was);   // r187 (three.js stage 1, plan row TJ): bind that target again
   }
   function probe() {
     const gl = S.gl, D = S.D, out = { n: 0, over1: 0, median: 0, max: 0, buf: false };

@@ -118,6 +118,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // menu's People and Bodies, this headset's own)
     people: { keys: ['collabPeople'], ok: bool, get: () => HOST.collab.seeAll(), set: v => HOST.collab.seeAll(v) },
     bodies: { keys: ['collabBodies'], ok: bool, get: () => HOST.collab.bodies(), set: v => HOST.collab.bodies(v) },
+    // (SPEC 44.3, v364, plan row TJ: whose depth sensing r187 runs, ours (occlusion.js; three-compat.js hides r187's own
+    // binding) or three's (THREE.COMPAT.ownDepth: r187 starts its own); this page's memory only, no key; refused on r128)
+    'three.zdepth': { keys: [], can: () => (G(() => THREE.COMPAT.rev >= 150, false) ? '' : 'three.zdepth only on r187 (this page runs r' + G(() => THREE.REVISION, '?') + ')'),
+      ok: among(() => ['ours', 'three']), get: () => (G(() => THREE.COMPAT.ownDepth, false) ? 'three' : 'ours'), set: v => { if (THREE.COMPAT) THREE.COMPAT.ownDepth = v === 'three'; } },
   };
   // the raw values first (what was there is what comes back, a key never set among them), then the setter
   async function borrow(name, value) {
@@ -125,6 +129,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!S) throw new Error('not a setting the bench may borrow: ' + String(name).slice(0, 30));
     if (S.mod && HOST.mods) await HOST.mods.load(S.mod);
     if (S.mod === 'occlusion' && !HOST.occlusion) throw new Error('real-world occlusion did not load');
+    if (S.can) { const why = S.can(); if (why) throw new Error(why); }
     // ('own': this device's own value from before the job borrowed it, v234: a plan's one stretch with the owner's occlusion)
     if (value === 'own') { const b0 = getJ('benchBorrow'); value = b0 && b0.old && Object.prototype.hasOwnProperty.call(b0.old, name) ? b0.old[name] : S.get(); }
     const v = S.ok(value);
@@ -706,7 +711,27 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       // sensing as real-world occlusion has it)
       until: B.on ? B.until : 0, endsIn: B.on ? Math.max(0, B.until - Date.now()) : 0, depth: depthNow(),
       // (R1, SPEC 32.3: when this page was loaded, on the headset's clock: the cloud's hold reads it to know the page reloaded)
-      boot: Math.round(performance.timeOrigin), ...(inputs ? { inputs } : {}) });
+      boot: Math.round(performance.timeOrigin), three: threeNow(), ...(inputs ? { inputs } : {}) });
+  }
+  // (SPEC 44.3, v364, plan row TJ) the three step: which three.js this device loads from its next page load, written as the
+  // developer mode's own switch writes it (localStorage threeRev: 128 or 187; default clears it); only with reload as the
+  // job's last step (the relay refuses it otherwise; checked here too), so the page loads that copy at once
+  function threeStep(s, J) {
+    const rev = String(s.rev);
+    if (!['128', '187', 'default'].includes(rev)) throw new Error('rev: 128, 187 or default');
+    if (!J.steps.length || (J.steps[J.of - 1] || {}).cmd !== 'reload') throw new Error('a three step needs reload as its job\'s last step');
+    const was = get('threeRev') || '';
+    put('threeRev', rev === 'default' ? null : rev);
+    if (rev !== 'default') G(() => HOST.dev.set3(rev), null);   // (the same key; the page's line and the menu's row follow)
+    const t = G(() => HOST.dev.three(), null);
+    return { was, now: get('threeRev') || '', running: G(() => String(THREE.REVISION), ''), next: t ? t.next : '', dev: devOn() };
+  }
+  // (SPEC 44.1, v364, plan row TJ: the three.js this page runs, three-compat.js's repairs, what this device asks for from its
+  // next load (localStorage threeRev: '' the default, '128', '187' or '128-fallback') and what the chooser loaded this time)
+  function threeNow() {
+    let want = '';
+    try { want = String(localStorage.getItem('threeRev') || '').slice(0, 16); } catch (e) { /* storage blocked */ }
+    return { rev: G(() => String(THREE.REVISION), ''), repairs: G(() => THREE.COMPAT.repairs.length, null), want, asked: String(self.THREE_ASKED || '') };
   }
   // (HO, SPEC 5.5: the depth sensing in four short fields of HOST.occlusion.state(), which only reads: s granted (with n, the
   // depth frames with a valid view so far, and ago, the last depth frame's age in ms), none (not given by the browser), less
@@ -954,6 +979,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         return { view: viewOut(J.vw) };
       }
       case 'ctl': return ctl(s, J);
+      case 'three': return threeStep(s, J);
       case 'measure': return measure(rec, +s.sec, s.name || '', J);
       case 'rays': return rays(s, J, rec);
       case 'edit': return edit(s, J, rec);
@@ -1080,11 +1106,33 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     await viewKeep(J);
     const S = segOpen(rec, name);
     moveOn();
-    const lim = sec * 3000 + 30000, t0 = now();
-    try { await until(() => S.clk >= sec * 1000 || (now() - t0 > lim && (S.why = 'watchdog: frames stopped coming')), lim + 5000, '', J); } catch (e) { moveOff(); segClose(rec, S); throw e; }
+    const lim = sec * 3000 + 30000, t0 = now(), ge = glErrs();
+    try { await until(() => S.clk >= sec * 1000 || (now() - t0 > lim && (S.why = 'watchdog: frames stopped coming')), lim + 5000, '', J); } catch (e) { ge.stop(); moveOff(); segClose(rec, S); throw e; }
+    ge.stop();
     if (segOwn !== S) throw new Stop('the step ended');
     const mv = moveOff();
-    return extras(segClose(rec, S), J, mv);
+    const g = extras(segClose(rec, S), J, mv);
+    if (g) g.three = threeSeg(ge);
+    return g;
+  }
+  // (SPEC 44.2, v364, plan row TJ: GL errors while measuring, read once a second, at most 8 a read; the codes counted)
+  function glErrs() {
+    const o = { n: 0, codes: {} }, gl = G(() => HOST.renderer.getContext(), null);
+    const read = () => { if (!gl) return; for (let k = 0, e; k < 8 && (e = G(() => gl.getError(), 0)); k++) { o.n++; o.codes[e] = (o.codes[e] || 0) + 1; } };
+    read();   // (an error left from before the stretch is not its own: counted, then cleared)
+    const before = o.n; o.n = 0; o.codes = {};
+    const iv = setInterval(read, 1000);
+    o.stop = () => { clearInterval(iv); read(); o.stop = () => {}; };
+    o.before = before;
+    return o;
+  }
+  // (a measured stretch's three.js: revision, repairs, GL errors, programs, the session's mends (HOST.xrSettled), the layer's
+  // kind, depth sensing as three.js has it, the foveation read back from the layer)
+  function threeSeg(ge) {
+    const r = HOST.renderer, s = HOST.session, bl = G(() => s.renderState.baseLayer, null);
+    return { rev: G(() => String(THREE.REVISION), ''), repairs: G(() => THREE.COMPAT.repairs.length, null), glErr: ge.n, glCodes: ge.codes, glBefore: ge.before,
+      prog: G(() => r.info.programs.length, null), settled: G(() => HOST.xrSettled, null), layer: bl ? G(() => bl.constructor.name, '') : null,
+      depthSensing: s ? G(() => (r.xr.hasDepthSensing ? !!r.xr.hasDepthSensing() : null), null) : null, fov: G(() => HOST.xr.fovNow(), null) };
   }
   // the head's watch over a measured stretch (v234): HOST.xr.benchMove reads the pose three.js reads anyway, nothing more
   const moveOn = () => G(() => (HOST.session && HOST.xr.benchMove ? HOST.xr.benchMove(true) : null), null);
@@ -2048,6 +2096,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         Array.isArray(o.path) ? { path: o.path } : {}, Array.isArray(o.press) ? { press: o.press } : {}, Array.isArray(o.grip) ? { grip: o.grip } : {}, Array.isArray(o.axes) ? { axes: o.axes } : {}, o.world ? { world: true } : {}) : {}), V, rec)),
       renderer: () => { const I = HOST.renderer && HOST.renderer.info; return I ? { info: { render: Object.assign({}, I.render), memory: Object.assign({}, I.memory), programs: I.programs ? I.programs.length : 0 } } : null; },
       session: () => xrNow(),
+      // (SPEC 44.5, v364: a picture as the pic step takes it, counted against the job's 20; the job itself, not this view of it,
+      // holds the count)
+      pic: go(o => pic({ w: o && +o.w || 640, q: o && +o.q || 0.8 }, J)),
       // (SPEC 23.2: a switch the story reads through HOST.bench.ab, set for the rest of the job)
       ab: (name, value) => { if (V.stop) throw new Stop(V.stop); if (!ABRE.test(String(name))) throw new Error('not a switch\'s name: ' + String(name).slice(0, 40)); if (!abVal(value)) throw new Error('a switch\'s value is a number, true or false, or a string of at most 80 characters'); AB.set(String(name), value); return value; },
       log: t => { if (lines.length < 50) lines.push(String(t).slice(0, 300)); },

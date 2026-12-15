@@ -39,6 +39,7 @@ const PAGE_CMDS = {
   measure: ['sec', 'name'], rays: ['hand', 'preset', 'path', 'sec', 'press', 'measure', 'world', 'grip', 'axes'], pic: ['w', 'q'], probe: ['name', 'args'], wait: ['sec', 'until'], reload: [],   // (v270: rays' world, grip, axes)
   script: ['code', 'args', 'limit'],   // (SPEC 14: only on a relay with --bench-scripts, which server.mjs checks before this)
   view: ['mode'], ctl: ['key', 'value'],   // (v238, SPEC 16: the near and inside views; an explore control by its key)
+  three: ['rev'],   // (v364, SPEC 44.3, plan row TJ: which three.js the device loads from its next page load; reload last)
   edit: ['do', 'sec', 'measure', 'hand', 'n'],   // (v241, SPEC 19: the studio's editing, with a pretend hand)
   // (SPEC 23, 25, 24: A/B in one job, the counts per chapter, a note's snapshot replayed)
   ab: ['name', 'a', 'b', 'sec', 'rounds', 'order', 'settle', 't', 'play', 'rays'], budget: ['sec', 'settle', 'chapters', 'explore', 'why'], replay: ['note', 'measure'],
@@ -117,6 +118,8 @@ export const VIEWS = ['fixed', 'near', 'inside', 'asis'];
 const JOB_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'with', 'sound', 'limit', 'ttl', 'adb', 'from', 'why', 'steps', 'view', 'expect', 'kind']);
 const FPRE = /^[0-9a-f]{4,16}$/;   // (v240: a package's fingerprint, or the start of one, that a job expects the site to serve)
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
+// (a setting the bench borrows: a word, or two joined by a dot since v364, three.zdepth, SPEC 44.3)
+const SETNAME = /^[a-zA-Z]{1,20}(\.[a-zA-Z]{1,20})?$/;
 const prim = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 80);
 
 // one step's fields: an error in words naming the field, or ''
@@ -147,8 +150,11 @@ function stepError(s, i, to) {
       if (has('tab') && !(Number.isInteger(s.tab) && s.tab >= 0 && s.tab < 50) && !(typeof s.tab === 'string' && /^[\w-]{1,30}$/.test(s.tab))) return `${at}.tab: an index or a tab's id`;
       break;
     case 'set':
-      if (typeof s.name !== 'string' || !/^[a-zA-Z]{1,20}$/.test(s.name)) return `${at}.name: a setting's name`;
+      if (typeof s.name !== 'string' || !SETNAME.test(s.name)) return `${at}.name: a setting's name`;
       if (!prim(s.value) || s.value === null) return `${at}.value: a number, a string or true or false`;
+      break;
+    case 'three':
+      if (!['128', '187', 'default'].includes(String(s.rev)) || (typeof s.rev !== 'string' && typeof s.rev !== 'number')) return `${at}.rev: 128, 187 or default`;
       break;
     case 'measure':
       if (!num(s.sec, 1, 600)) return `${at}.sec: 1 to 600`;
@@ -355,7 +361,7 @@ export function parseJob(b, o) {
   if (b.hs !== undefined && b.hs !== '' && (typeof b.hs !== 'string' || !HS.test(b.hs))) return { error: 'hs: a headset\'s id (eight letters and digits) or empty' };
   if (b.with !== undefined) {
     if (!isObj(b.with) || Object.keys(b.with).length > 20) return { error: 'with: an object of at most 20 settings' };
-    for (const [k, v] of Object.entries(b.with)) if (!/^[a-zA-Z]{1,20}$/.test(k) || !prim(v) || v === null) return { error: `with.${k.slice(0, 20)}: a setting's name and a number, string or true or false` };
+    for (const [k, v] of Object.entries(b.with)) if (!SETNAME.test(k) || !prim(v) || v === null) return { error: `with.${k.slice(0, 20)}: a setting's name and a number, string or true or false` };
   }
   if (b.sound !== undefined && typeof b.sound !== 'boolean') return { error: 'sound: true or false' };
   if (b.view !== undefined && !VIEWS.includes(b.view)) return { error: 'view: fixed, near, inside or asis' };   // (v233, SPEC 15; v238 near and inside, 16)
@@ -380,6 +386,11 @@ export function parseJob(b, o) {
   // (SPEC 5.2: reload ends a page job; SPEC 32.6: room and peer steps only in a job sent by hand, in AR, seen as is, and
   // room keep only just before a last reload)
   if (to === 'page' && b.steps.some((s, i) => s.cmd === 'reload' && i !== b.steps.length - 1)) return { error: 'steps: reload is a job\'s last step only (a plan with one in the middle is cut there: tools/bench/bench.mjs run)' };
+  // (v364, SPEC 44.3: a three step only in a job whose last step is reload, so the page loads that copy at once; never in an
+  // automatic plan)
+  const ti = b.steps.findIndex(s => s.cmd === 'three');
+  if (ti >= 0 && b.steps[b.steps.length - 1].cmd !== 'reload') return { error: `steps[${ti}]: three only in a job whose last step is reload (tools/bench/bench.mjs three)` };
+  if (ti >= 0 && b.from === 'auto') return { error: 'steps: an automatic plan never holds a three step' };
   // (HO, SPEC 41.4: bench mode switched off ends a page job, and no automatic plan switches it off or moves its end)
   if (to === 'page' && b.steps.some((s, i) => s.cmd === 'benchoff' && i !== b.steps.length - 1)) return { error: 'steps: benchoff is a job\'s last step only (bench mode is off after it)' };
   if (b.from === 'auto' && b.steps.some(s => s.cmd === 'benchoff' || s.cmd === 'renew')) return { error: 'steps: an automatic plan never switches bench mode off or moves its end' };

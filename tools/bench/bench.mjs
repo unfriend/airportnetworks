@@ -18,6 +18,7 @@ import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE, sizeOf }
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
 import { checksCmd } from './cmd/checks.mjs';
 import { overlayCmd, overlayLine } from './cmd/overlay.mjs';
+import { ORDERS, ARM_REV, REVS, whatOf, stateNew, stateClash, nextDue, threeAbMd } from './cmd/three.mjs';
 import { traceLine, traceMd, systraceLine, systraceMd, recordLine, recordMd, phoneMd, crowdLine, crowdMd, careLine, sysrawLine, preflightMd, preflightLine } from './cmd/show.mjs';
 import { groupBody, groupRefusal, groupLine, groupMd, groupOf, jobHz, pickScenes, sceneNote } from './cmd/group.mjs';
 
@@ -46,8 +47,9 @@ function statusMd(s) {
     : R.release && R.served && R.served !== R.release ? `${R.release} (the site serves ${R.served}: not reloaded yet)` : R.release);
   // (SPEC 26.3: each helper's kind, quest or phone; SPEC 26.5: the page's wake lock when it says)
   // (L3, SPEC 36.4: the name its own helper goes by, which --hs also takes; '-' none)
-  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + adbWords(h.adb) : '-']; });
-  L.push(rows.length ? table(['headset', 'name', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'battery', 'wake', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
+  // (SPEC 44.1, v364: three, the three.js the page runs and its repairs, and what it asks for from its next load when that differs)
+  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), threeCell(R.three), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + adbWords(h.adb) : '-']; });
+  L.push(rows.length ? table(['headset', 'name', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'three', 'battery', 'wake', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
   // (SPEC 34: each headset's long run after a release, as its last report said it)
   const lr = s.headsets.map(h => [h.hs, h.report && h.report.long]).filter(([, g]) => g && typeof g === 'object' && g.n !== undefined).map(([hs, g]) => `${hs}: ${clean(String(g.plan || ''))} after shell ${clean(String(g.n || '?'))}, ` +
     (g.done ? (g.why ? 'stopped (' + clean(String(g.why)) + ')' : `all ${cell(g.of)} parts posted`) : (+g.k ? `${cell(g.k)} of ${cell(g.of)} parts posted, ` : 'not begun, ') + (+g.left > 0 ? `waits ${Math.ceil(+g.left / 60)} more min of quiet` : g.session ? `waits for a ${clean(String(g.session))} session` : 'next part when idle')));
@@ -63,6 +65,13 @@ function statusMd(s) {
   if (care.length) L.push('', 'Fleet care (each helper\'s last look, L5): ' + care.join('; ') + '.');
   L.push('', `Jobs: ${s.queued} queued, ${s.running} running. Script jobs: ${s.scripts ? 'on (--bench-scripts)' : 'off'}.`);
   return L.join('\n');
+}
+// (SPEC 44.1) a report's three as the status table's cell: r128 or r187 with three-compat.js's repairs, '(asks 187)' when the
+// device asks for another from its next load ('128-fallback': r187 asked for, not loaded), '-' for a page before v364
+function threeCell(t) {
+  if (!t || typeof t !== 'object' || !t.rev) return '-';
+  const rev = clean(String(t.rev)).slice(0, 8), want = clean(String(t.want || '')).slice(0, 16);
+  return `r${rev}` + (t.repairs != null ? ` (${cell(t.repairs)} repairs)` : '') + (want === '128-fallback' ? ', r187 did not load' : want && want !== rev ? `, asks r${want}` : '');
 }
 // (HO fix round, SPEC 41.5: a helper's held counts only while it was heard within 30 s, the overview's limit (headsets.js
 // SEEN_OK), so status, --hs and the overview say held of the same helpers; a helper gone quiet holds nothing any more)
@@ -364,7 +373,8 @@ async function heldBack(prevId, need, sec) {
     const h = ((await heads()).headsets || []).find(x => x.hs === hs), R = (h && h.report) || {};
     const say = !h ? 'not listed' : `${h.phase || '-'}${h.why ? ' (' + clean(h.why).slice(0, 80) + ')' : ''}, ${h.xr || 'page'}${+R.boot > t1 ? ', reloaded' : ''}`;
     if (say !== last) { console.error(`  ${hs}: ${say}`); last = say; }
-    if (h && h.ago <= 30 && +R.boot > t1 && h.phase === 'idle' && !h.job && needFits(h.xr, need)) return { hs };
+    // (v364, SPEC 44.4: a job that needs no session, any or page, goes to a page waiting for the headset view too)
+    if (h && h.ago <= 30 && +R.boot > t1 && (h.phase === 'idle' || ((need === 'any' || need === 'page') && h.phase === 'enter')) && !h.job && needFits(h.xr, need)) return { hs };
     await sleep(2000);
   }
   return { why: `${hs} had not reloaded and asked again, idle in ${need}, ${sec} s after the job before it (${prevId}) ended (last: ${last || 'nothing heard'})` };
@@ -415,9 +425,10 @@ function wholeKeys(keys) {
   for (const k of keys) if (!known.has(k)) die('No such story: ' + k + ' (packages/index.json has ' + [...known].join(', ') + ')');
   return keys;
 }
-function wholeJob(key, cap) {
+// (--pics n, SPEC 44.5: one picture in the middle of each of n chapters spread over the story, at most 19 with the last pic step)
+function wholeJob(key, cap, pics = 0) {
   const code = readFileSync(join(HERE, 'whole-step.js'), 'utf8') + '\nreturn wholeStep(api, args);\n';
-  const steps = [{ cmd: 'open', story: key }, { cmd: 'seek', t: 0, play: true }, { cmd: 'script', code, args: { cap }, limit: cap + 100 }, { cmd: 'pic', w: 640, soft: true }];
+  const steps = [{ cmd: 'open', story: key }, { cmd: 'seek', t: 0, play: true }, { cmd: 'script', code, args: pics ? { cap, pics } : { cap }, limit: cap + 100 + 10 * pics }, { cmd: 'pic', w: 640, soft: true }];
   const job = { v: 1, label: (WHOLE + key).slice(0, 80), need: O.need || 'xr', limit: Math.min(3600, cap + 900), ttl: 6 * 3600, adb: true, steps };
   const w = withOf(job.need, steps);
   if (w) job.with = w;
@@ -446,7 +457,7 @@ const perSec = (miss, sec) => (sec ? Math.round(miss / sec * 100) / 100 : null);
 const weakest = w => [...w.chapters].sort((a, b) => perSec(b.miss, b.sec) - perSec(a.miss, a.sec) || (b.mean || 0) - (a.mean || 0))[0];
 function wholeRow(ref, x) {
   const { r, w } = x;
-  if (!w) return [r.label ? r.label.replace(WHOLE, '') : ref, r.id || ref, '-', '-', '-', r.state + (x.err ? ': ' + x.err : ''), '-', '-', '-', '-', '-', '-'];
+  if (!w) return [r.label ? r.label.replace(WHOLE, '') : ref, r.id || ref, '-', '-', '-', r.state + (x.err ? ': ' + x.err : ''), '-', '-', '-', '-', '-', '-', '-', threeOf(r)];
   const C = w.chapters, n = C.reduce((s, c) => s + c.n, 0), sec = C.reduce((s, c) => s + c.sec, 0), gap = C.reduce((s, c) => s + (c.gap || 0), 0);
   const miss = C.reduce((s, c) => s + c.miss, 0), mean = n ? C.reduce((s, c) => s + (c.mean || 0) * c.n, 0) / n : null, wk = weakest(w);
   // (the whole script step's GPU busy from the helper's per-step summary when the run kept no headset times: the scratch runs of 30 November 2026)
@@ -454,12 +465,15 @@ function wholeRow(ref, x) {
   const g = (C.length && C[0].w0 ? gpuOf(r, Math.min(...C.map(c => c.w0)), Math.max(...C.map(c => c.w1))) : null) ?? (ps && ps.gpuPct != null ? Math.round(ps.gpuPct * 100) : null), gw = wk && wk.w0 ? gpuOf(r, wk.w0, wk.w1) : null;
   return [w.story, r.id || ref, w.ran, sec + (gap ? ' (' + Math.round(gap) + ' between)' : ''), C.length, w.why, mean != null ? mean.toFixed(2) : null, perSec(miss, sec), Math.round(Math.max(0, ...C.map(c => c.max))), g,
     wk ? `chapter ${wk.ch + 1} (${Math.round(wk.from)} s on): ${wk.mean} ms, ${perSec(wk.miss, wk.sec)} missed/s` + (gw != null ? `, GPU ${gw} %` : '') : '-',
-    wk && wk.worst ? `t ${Math.round(wk.worst.t)} s: ${(+wk.worst.mean).toFixed(2)} ms, ${wk.worst.miss} missed` : '-'];
+    wk && wk.worst ? `t ${Math.round(wk.worst.t)} s: ${(+wk.worst.mean).toFixed(2)} ms, ${wk.worst.miss} missed` : '-',
+    C.some(c => c.h25 !== undefined) ? C.reduce((s, c) => s + (c.h25 || 0), 0) : '-', threeOf(r)];
 }
+// (SPEC 44.1: the three.js a job ran, as its report at the start said, with three-compat.js's repairs; '-' before v364)
+const threeOf = r => { const t = r && r.result && r.result.report && r.result.report.three; return t && t.rev ? 'r' + clean(String(t.rev)).slice(0, 8) + (t.repairs != null ? ` (${cell(t.repairs)})` : '') : '-'; };
 async function wholeRead(refs, against) {
   const xs = [];
   for (const ref of refs) xs.push([ref, await wholeRec(ref)]);
-  const L = ['# Whole-story runs', '', table(['story', 'job', 'played s', 'measured s', 'chapters', 'ended', 'mean ms', 'missed/s', 'longest ms', 'GPU %', 'weakest chapter', 'its worst 5 s'], xs.map(([ref, x]) => wholeRow(ref, x)))];
+  const L = ['# Whole-story runs', '', table(['story', 'job', 'played s', 'measured s', 'chapters', 'ended', 'mean ms', 'missed/s', 'longest ms', 'GPU %', 'weakest chapter', 'its worst 5 s', 'over 25 ms', 'three'], xs.map(([ref, x]) => wholeRow(ref, x)))];
   if (against.length) {
     const old = {};
     for (const ref of against) { const y = await wholeRec(ref); if (y.w) old[y.w.story] = [ref, y]; }
@@ -477,7 +491,7 @@ async function wholeRead(refs, against) {
       })));
     }
   }
-  L.push('', '(measured s: 5 s slices; between: story seconds no slice measured, as each measure first settles; played s: the script\'s own seconds. mean: ms between frames; missed/s: refreshes with no new frame a second; GPU %: the headset\'s own GPU busy (adb VrApi), when the helper attached its rows. weakest: the most missed frames a second. Chapters counted from 1. A story with no narration opens explore mode by itself after about 12 s: ended "mode explore" early.)');
+  L.push('', '(measured s: 5 s slices; between: story seconds no slice measured, as each measure first settles; played s: the script\'s own seconds. mean: ms between frames; missed/s: refreshes with no new frame a second; GPU %: the headset\'s own GPU busy (adb VrApi), when the helper attached its rows. weakest: the most missed frames a second. Chapters counted from 1. A story with no narration opens explore mode by itself after about 12 s: ended "mode explore" early. over 25 ms: hitches, the frames longer than 25 ms in the whole run; three: the three.js the job ran and three-compat.js\'s repairs.)');
   return L.join('\n') + '\n';
 }
 async function wholeCmd() {
@@ -494,10 +508,13 @@ async function wholeCmd() {
   if (!pos.length) die(USAGE);
   const cap = O.cap !== undefined ? +O.cap : 1500;
   if (!(cap >= 10 && cap <= 2600)) die('Usage: --cap 10 to 2600 seconds');
-  const jobs = wholeKeys(pos).map(k => wholeJob(k, cap));
+  const pics = O.pics !== undefined ? +O.pics : 0;
+  if (!(Number.isInteger(pics) && pics >= 0 && pics <= 19)) die('Usage: --pics 0 to 19 (the job\'s last picture makes 20)');
+  const jobs = wholeKeys(pos).map(k => wholeJob(k, cap, pics));
   checkAll(jobs);
-  if (O.dry) { console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; cap ${cap} s, limit ${j.limit} s, need ${j.need}, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); return 0; }
-  await queueFits(jobs.length);
+  if (O.dry) { process.stdout.write(threeDry()); console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; cap ${cap} s, limit ${j.limit} s, need ${j.need}, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); return 0; }
+  await queueFits(jobs.length + (O.three !== undefined ? 1 : 0));
+  await threeFirst(O.need || 'xr');
   await sayOverlay();
   const ids = [];
   for (const j of jobs) { const id = await postJob(j, O); ids.push(id); console.error(`Job ${id} queued: ${j.label}`); }
@@ -737,10 +754,120 @@ async function sysrawCmd(id) {
   return 0;
 }
 
+// ---- three.js per device (SPEC 44, three.js stage 1, plan row TJ)
+// (44.4) which three.js the headset loads from its next page load, switched by a job [three, reload] and waited for (up to sec
+// seconds) until the reloaded page asks again, idle in a session of need's kind (any: also before the headset view); dies
+// unless it then runs what its three step said it would load. { hs, rev, next, id }
+async function threeRun(rev, need, sec) {
+  rev = String(rev);
+  if (!REVS.includes(rev)) die('Usage: three 128, 187 or default (default: as if never set)');
+  if (!O.hs) die('Usage: three and --three need --hs <id>: the headset whose three.js changes');
+  const job = { v: 1, label: `three ${rev}, then reload`, need: 'any', hs: O.hs, limit: 60, ttl: 600, adb: false, steps: [{ cmd: 'three', rev }, { cmd: 'reload' }] };
+  const id = await postJob(job, O);
+  console.error(`Job ${id} queued: three.js ${rev === 'default' ? 'as the default' : 'r' + rev} from the next page load, then a reload`);
+  const back = await heldBack(id, need, sec);
+  if (!back.hs) die(`three ${rev}: ${back.why}. Nothing else was posted.`, 1);
+  const r = await call('/api/bench/jobs/' + id), st = ((r.result && r.result.steps) || []).find(x => x && x.cmd === 'three'), next = st && st.out ? String(st.out.next || '') : '';
+  const h = ((await heads()).headsets || []).find(x => x.hs === back.hs), t = (h && h.report && h.report.three) || {}, got = String(t.rev || '');
+  console.error(`${back.hs} runs three.js r${got || '?'}${t.repairs != null ? ` (three-compat.js: ${t.repairs} repairs)` : ''}.`);
+  if (rev !== 'default' && next && next !== rev) die(`three ${rev}: the page said its next load takes r${next} (r187 only with developer mode on, off the main site). Nothing else was posted.`, 1);
+  if (!got || (next && got !== next)) die(`three ${rev}: the headset runs r${got || '?'}${next ? `, not the r${next} its three step chose` : ''}${t.want === '128-fallback' ? ' (r187 did not load: threeRev 128-fallback)' : ''}. Nothing else was posted.`, 1);
+  return { hs: back.hs, rev: got, next, id };
+}
+// (44.4: --three <rev> on whole, budget and run: the three job first, waited for; then the jobs, which keep --no-wait)
+async function threeFirst(need) {
+  if (O.three === undefined) return null;
+  return threeRun(O.three, need, O.hold ? +O.hold : WAIT || 300);
+}
+const threeDry = () => (O.three !== undefined ? `first: three ${O.three} and a reload on ${O.hs || '(--hs needed)'}, waited for until it asks again\n` : '');
+// (44.6) three-ab: two arms of r128 (A) and two of r187 (B), in the order abba or baab, of one plan or of whole-story runs; each
+// call does the next due thing and exits (so a measuring agent's command stays under 590 s): says the arm before is still
+// queued or running, or switches the headset (three, waited for) and posts the next arm's jobs (--no-wait), or after the
+// fourth arm switches it back (three default) and says done. The state file (outside the repository) is written whole each time
+const recOf = async ref => {
+  if (existsSync(ref)) { try { return JSON.parse(readFileSync(ref, 'utf8')); } catch (e) { return null; } }
+  const a = await call('/api/bench/jobs/' + encodeURIComponent(ref), undefined, { soft: true });
+  return a && a.status === 200 ? a.j : null;
+};
+function stateRead(f) { try { return JSON.parse(readFileSync(f, 'utf8')); } catch (e) { die(f + ' is not a three-ab state file: ' + e.message); } }
+function stateWrite(f, st) { writeFileSync(f, JSON.stringify(st, null, 1) + '\n'); }
+// a plan's jobs for one arm, as run cuts it; a plan cut at a reload (its later part held) cannot be posted at once: refused
+function planArm(file) {
+  const f = existsSync(file) ? file : join(ROOT, 'bench', 'plans', file.replace(/\.json$/, '') + '.json');
+  if (!existsSync(f)) die('No such plan: ' + file + ' (bench/plans/ has the shipped ones)');
+  let plan;
+  try { plan = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { die(f + ' is not JSON: ' + e.message); }
+  if (plan.group) die('three-ab: a plan with a group runs on several headsets; not here');
+  const page = plan.page;
+  delete plan.page;
+  scriptSteps(plan.steps, dirname(resolve(f)));
+  scriptSteps(page, dirname(resolve(f)));
+  plan.hs = O.hs;
+  if (O.view) plan.view = O.view;
+  const ex = expectOf(plan.steps);
+  if (ex) { plan.expect = ex; roomFor(plan, ex); }
+  const pj = planJobs(plan, page);
+  if (pj.error) die(pj.error);
+  if (pj.jobs.some(j => j.after)) die('three-ab: this plan is cut at a reload (its later part waits for the headset); not here');
+  return { need: plan.need || 'xr', jobs: pj.jobs.map(j => j.body) };
+}
+async function threeAbCmd() {
+  if (O.read) {
+    const f = pos[0] || O.state;
+    if (!f || !existsSync(f)) die('Usage: node tools/bench/bench.mjs three-ab --read <state.json> [--md out.md]');
+    const st = stateRead(f), clash = stateClash(st, {});
+    if (clash) die(f + ': ' + clash);
+    const recs = {};
+    for (const a of st.arms) for (const id of a.jobs || []) recs[id] = await recOf(id);
+    const t = threeAbMd(st, recs);
+    if (O.md) { writeFileSync(O.md, t.md); console.error('Written ' + O.md); }
+    console.log(t.md);
+    return 0;
+  }
+  const what = pos[0], order = O.order || '';
+  if (!what || !O.hs || !ORDERS[order] || !O.state) die('Usage: node tools/bench/bench.mjs three-ab <plan.json | whole:k1,k2,...> --hs <id> --order abba|baab --state <file.json> [--pics n] [--view fixed] [--cap s]');
+  if (resolve(O.state).startsWith(ROOT + '/') || resolve(O.state).startsWith(ROOT + '\\')) die('--state: a file outside the repository (the scratch folder)');
+  const W = whatOf(what);
+  const pics = O.pics !== undefined ? +O.pics : 0;
+  if (!(Number.isInteger(pics) && pics >= 0 && pics <= 19)) die('Usage: --pics 0 to 19 (the job\'s last picture makes 20)');
+  if (pics && W.kind !== 'whole') die('Usage: --pics is for whole:k1,k2,... (a plan has its own pic steps)');
+  const cap = O.cap !== undefined ? +O.cap : 1500;
+  if (!(cap >= 10 && cap <= 2600)) die('Usage: --cap 10 to 2600 seconds');
+  let st = existsSync(O.state) ? stateRead(O.state) : stateNew({ what, hs: O.hs, order, pics, view: O.view || '' });
+  const clash = stateClash(st, { what, hs: O.hs, order });
+  if (clash) die(`${O.state}: ${clash}. Nothing was posted.`);
+  const last = st.arms[st.arms.length - 1], states = [];
+  if (last && !st.done) for (const id of last.jobs || []) { const r = await recOf(id); states.push(r ? (r.lost ? 'lost' : r.state) : 'gone'); }
+  const due = nextDue(st, states), hold = O.hold ? +O.hold : WAIT || 300;
+  if (due.do === 'done') { console.log(`three-ab ${what}: done (all four arms and three default). Read it: node tools/bench/bench.mjs three-ab --read ${O.state}`); return 0; }
+  if (due.do === 'wait') { console.log(`three-ab ${what}: arm ${due.arm.k + 1} of 4 (${due.arm.arm}, r${due.arm.rev}) still running: ${due.arm.jobs.map((id, i) => id + ' ' + states[i]).join(', ')}. Call again once they have ended.`); return 0; }
+  if (due.do === 'reset') {
+    const t = await threeRun('default', 'any', hold);
+    st.reset = t.id; st.done = true; st.at = Date.now();
+    stateWrite(O.state, st);
+    console.log(`three-ab ${what}: done; ${t.hs} is back on its default (three default: r${t.rev}). Read it: node tools/bench/bench.mjs three-ab --read ${O.state}`);
+    return 0;
+  }
+  const A = W.kind === 'whole' ? { need: O.need || 'xr', jobs: wholeKeys(W.keys).map(k => Object.assign(wholeJob(k, cap, st.pics), { hs: O.hs })) } : planArm(W.file);
+  for (const j of A.jobs) { const tag = ` (three-ab ${due.arm}${st.arms.filter(a => a.arm === due.arm).length + 1})`; j.label = String(j.label || '').slice(0, 80 - tag.length) + tag; }
+  checkAll(A.jobs);
+  if (O.dry) { console.log(`three-ab ${what}: next arm ${due.k + 1} of 4 (${due.arm}: r${due.rev}): three ${due.rev} and a reload on ${O.hs}, then ${A.jobs.length} job${A.jobs.length === 1 ? '' : 's'}: ${A.jobs.map(j => j.label).join('; ')}`); return 0; }
+  await queueFits(A.jobs.length + 1);
+  const t = await threeRun(due.rev, A.need, hold);
+  if (t.rev !== ARM_REV[due.arm]) die(`three-ab: the headset runs r${t.rev}, not arm ${due.arm}'s r${ARM_REV[due.arm]}. Nothing else was posted.`, 1);
+  await sayOverlay();
+  const ids = [];
+  for (const j of A.jobs) { j.hs = t.hs; const id = await postJob(j, Object.assign({}, O, { hs: t.hs })); ids.push(id); console.error(`Job ${id} queued: ${j.label}`); }
+  st.arms.push({ k: due.k, arm: due.arm, rev: due.rev, three: t.id, ran: t.rev, jobs: ids, at: Date.now() });
+  stateWrite(O.state, st);
+  console.log(`three-ab ${what}: arm ${due.k + 1} of 4 (${due.arm}: r${due.rev}) posted: ${ids.join(' ')}. Call again once they have ended.`);
+  return 0;
+}
+
 // ---- the command line
 const argv = process.argv.slice(2), cmd = argv[0];
 const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--systrace', '--stale', '--no-measure', '--build', '--why']);
-const withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against',
+const withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against', '--three', '--pics',
   '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters', '--hold', '--step']);
 const O = {}, pos = [];
 for (let i = 1; i < argv.length; i++) {
@@ -751,6 +878,8 @@ for (let i = 1; i < argv.length; i++) {
   else pos.push(a);
 }
 const WAIT = O.wait ? +O.wait : 0;   // (0: as long as the job's own ttl and limit, v238)
+if (O.three !== undefined && !(REVS.includes(O.three) && ['whole', 'budget', 'run'].includes(cmd))) die('Usage: --three 128, 187 or default, on whole, budget or run (SPEC 44.4)');
+if (O.pics !== undefined && !['whole', 'three-ab'].includes(cmd)) die('Usage: --pics is for whole and three-ab whole:... (SPEC 44.5)');
 if (O.wait !== undefined && !(+O.wait > 0)) die('Usage: --wait <seconds>');
 if (O.hold !== undefined && !(+O.hold >= 10 && +O.hold <= 1800)) die('Usage: --hold <seconds> (10 to 1800)');
 // (L4, SPEC 37: run of a plan with a group takes two to four headsets, ids or their helpers' names, the first the one that acts)
@@ -823,7 +952,10 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             asks again (--hold: how long to wait for that, 300 s; no --no-wait); a plan with
                                             room or peer steps (rooms: a bench room, SPEC 32) is cut only there; --dry: say so,
                                             post nothing; waits as long as each job's ttl and limit unless --wait says)
-  whole <key ...|all> [--cap 1500] [--no-wait] [--dry] [--need xr|page] [--view ...] [--hs id] [--wait s]
+  whole <key ...|all> [--cap 1500] [--pics n] [--three 128|187|default] [--no-wait] [--dry] [--need xr|page] [--view ...] [--hs id] [--wait s]
+                                            --pics: a picture in the middle of each of n chapters spread over the story (at most
+                                            19); --three (also on budget and run): the headset's three.js switched first (as
+                                            three below), then the jobs
                                             the whole story played from its first second and measured in 5 s slices until it
                                             opens explore mode (whole-step.js as a script step: a relay with --bench-scripts),
                                             one job a story labelled "whole story: <key>"; all: the index's ordered stories
@@ -833,7 +965,18 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             the runs as one table: seconds played and measured, how each ended, mean ms,
                                             missed frames a second, longest frame, GPU busy (adb), the weakest chapter and
                                             its worst 5 s; --label: the newest done job of each label starting so;
-                                            --against: older runs, each story's chapters before and after
+                                            --against: older runs, each story's chapters before and after; over 25 ms: the
+                                            run's hitches; three: the three.js it ran
+  three <128|187|default> --hs id [--wait s]  which three.js the headset loads (SPEC 44.4): a job of a three step and a reload,
+                                            waited for until the reloaded page asks again, and the revision it then runs
+                                            (exit 1: not the one asked for; 187 needs developer mode, off the main site)
+  three-ab <plan.json | whole:k1,k2,...> --hs id --order abba|baab --state <file.json> [--pics n] [--view fixed] [--cap s] [--dry]
+                                            r128 (A) against r187 (B), two arms each in that order (SPEC 44.6); each call does
+                                            the next due thing and exits: says the arm before still runs, or switches the
+                                            headset and posts the next arm's jobs, or after the fourth arm switches it back
+                                            (three default) and says done; the state file (outside the repository) says where
+  three-ab --read <file.json> [--md out.md]  each row a run and an arm (the mean of its two runs), B minus A and the spread;
+                                            every job's three.js, a job whose is not its arm's named and left out
   overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>]
                                             this checkout's files of a package served by the test place's relay to a page in
                                             bench mode, without a deploy (a relay with --bench-overlay; packages only, the
@@ -970,12 +1113,13 @@ if (cmd === 'status') {
   for (const j of pj.jobs) { const e = refusal(j.body); if (e) die(`The relay would refuse ${j.name}${pj.jobs.length > 1 ? '' : ' (the plan as one job)'}: ${e}. Nothing was posted.`); }
   // (every job of the plan, its page part too, carries the plan's "with")
   const wl = () => (plan.with && Object.keys(plan.with).length ? Object.entries(plan.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing');
-  if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map(({ body: { steps: p }, after }, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}` + (held || O.trace || O.systrace ? `\n  steps: ${p.map(s => s.cmd + (s.do ? ' ' + s.do : '') + (s.label === GATED ? ' (the trace gate)' : '')).join(', ')}` : '') + (after ? `\n  held: sent once job ${k} is done and its headset, reloaded, asks again (its ttl from then)` : '')).join('\n')); console.error('Every job passes the relay\'s own check (relay/bench.mjs parseJob).'); process.exit(0); }
+  if (O.dry) { process.stdout.write(threeDry()); console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map(({ body: { steps: p }, after }, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}` + (held || O.trace || O.systrace ? `\n  steps: ${p.map(s => s.cmd + (s.do ? ' ' + s.do : '') + (s.label === GATED ? ' (the trace gate)' : '')).join(', ')}` : '') + (after ? `\n  held: sent once job ${k} is done and its headset, reloaded, asks again (its ttl from then)` : '')).join('\n')); console.error('Every job passes the relay\'s own check (relay/bench.mjs parseJob).'); process.exit(0); }
   if ((O.trace || O.systrace) && O['no-wait']) die(`Usage: ${O.trace ? '--trace' : '--systrace'} waits for the jobs (no --no-wait)`);
   if (held && O['no-wait']) die('Usage: this plan is cut at a reload and waits for each job before it sends the next (no --no-wait)');
   // (the jobs sent at once: those before the first held part)
   const first = pj.jobs.findIndex(j => j.after);
-  await queueFits(first < 0 ? pj.jobs.length : first);
+  await queueFits((first < 0 ? pj.jobs.length : first) + (O.three !== undefined ? 1 : 0));
+  await threeFirst(plan.need || 'xr');
   await sayOverlay();
   const ids = [], stepsOf = {};
   let unsent = '';
@@ -1002,6 +1146,12 @@ if (cmd === 'status') {
   process.exit(code);
 } else if (cmd === 'whole') {
   process.exit(await wholeCmd());
+} else if (cmd === 'three' && pos[0]) {
+  // (SPEC 44.4) which three.js the headset loads, switched and waited for: its revision printed
+  const t = await threeRun(pos[0], 'any', WAIT || 300);
+  console.log(`${t.hs} runs three.js r${t.rev} (job ${t.id})`);
+} else if (cmd === 'three-ab') {
+  process.exit(await threeAbCmd());
 } else if (cmd === 'jobs') {
   const j = await call('/api/bench/jobs' + (O.state ? '?state=' + encodeURIComponent(O.state) : '') + (O.state ? '&' : '?') + 'limit=100');
   // (L4, SPEC 37: a group's member: the group's id, its place and role)
@@ -1053,8 +1203,9 @@ if (cmd === 'status') {
   if (!pos.length) die(USAGE);
   const keys = wholeKeys(pos), jobs = keys.map(k => { const j = budgetJob(k, O); pageJob(j, j.steps); if (!j.view) j.view = 'fixed'; return j; });
   checkAll(jobs);
-  if (O.dry) { console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; limit ${j.limit} s, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); process.exit(0); }
-  await queueFits(jobs.length);
+  if (O.dry) { process.stdout.write(threeDry()); console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; limit ${j.limit} s, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); process.exit(0); }
+  await queueFits(jobs.length + (O.three !== undefined ? 1 : 0));
+  await threeFirst(jobs[0] && jobs[0].need || O.need || 'xr');
   await sayOverlay();
   const ids = [];
   for (const j of jobs) { const id = await postJob(j, O); ids.push(id); console.error(`Job ${id} queued: ${j.label}`); }

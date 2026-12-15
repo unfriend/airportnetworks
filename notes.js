@@ -355,6 +355,8 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     set('xr', () => (HOST.session ? (/ar/i.test(HOST.mode || '') && !/vr/i.test(HOST.mode || '') ? 'ar' : 'vr') : ''));
     set('focus', () => (HOST.focus ? !!HOST.focus() : undefined));
     set('story', () => HOST.curKey || '');
+    // (which three.js drew it, v364, plan row TJ: the revision, the repairs three-compat.js made, and what this device asked)
+    set('three', () => (typeof THREE !== 'undefined' ? { rev: String(THREE.REVISION || ''), repairs: THREE.COMPAT && THREE.COMPAT.repairs ? THREE.COMPAT.repairs.length : null, asked: String(self.THREE_ASKED || '') } : undefined));
     const A = G(() => HOST.cur.collab.APP, null);
     if (A) {
       set('mode', () => A.mode);
@@ -440,8 +442,9 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       if (A && Array.isArray(ch) && ch.length) { chapter = 0; for (let k = 1; k < ch.length; k++) if (t >= (ch[k].na !== undefined ? ch[k].na : ch[k].a)) chapter = k; }
       // (the explore tab on show: the story's own panel says which, as bench.js's tab step reads it)
       const tab = mode === 'explore' ? String(G(() => { const b = document.querySelector('#explore .tabs [aria-selected="true"]'); return b && b.dataset.tab; }, '') || G(() => cur.peek("typeof X !== 'undefined' && X.tab ? String(X.tab) : ''"), '') || '').slice(0, 32) || null : null;
+      // (three: the revision that posed head, v364, plan row TJ: r187's XR camera is the left eye, 3 to 4 cm off r128's)
       const o = { v: 1, at: Date.now(), release: N.rel || G(() => 'networks-v' + HOST.shell.n, ''), shell: String(G(() => HOST.shell.id, '') || ''), story: key, fp, xr: /ar/i.test(HOST.mode || '') && !/vr/i.test(HOST.mode || '') ? 'ar' : 'vr',
-        mode, chapter, t, playing: !!(A && A.playing), tab, head, rigS, state: {}, big: false, settings: {} };
+        mode, chapter, t, playing: !!(A && A.playing), tab, head, rigS, state: {}, big: false, settings: {}, three: String(THREE.REVISION || '').slice(0, 32) };
       const st = G(() => cur.collab.state(), undefined);
       const sj = st && typeof st === 'object' && !Array.isArray(st) ? G(() => JSON.stringify(st), '') : '{}';
       if (sj.length > SNAP.state || !sj) { delete o.state; o.big = true; } else o.state = JSON.parse(sj);
@@ -668,7 +671,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   // the run's context as it begins: never a room's names or a story's state (a run is frame times)
   function runContext() {
     const c = context(), o = {};
-    for (const k of ['release', 'format', 'shell', 'url', 'device', 'ua', 'browser', 'screen', 'xr', 'story', 'settings']) if (c[k] !== undefined) o[k] = c[k];
+    for (const k of ['release', 'format', 'shell', 'url', 'device', 'ua', 'browser', 'screen', 'xr', 'story', 'settings', 'three']) if (c[k] !== undefined) o[k] = c[k];
     try { if (HOST.xr && HOST.xr.aq) { const q = HOST.xr.aq(); o.aq = { auto: q.auto, level: q.level, rate: q.rate, rateStep: q.rateStep }; } } catch (e) { /* left out */ }
     return o;
   }

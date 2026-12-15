@@ -44,8 +44,8 @@ export function loadThree(ctx, rev = threeRev(), root = ROOT) {
   return req(path.join(root, COMPAT_FILE))(T);
 }
 
-// the bytes a route answers /three.min.js with: the copy, then the compat file (until step 2 the app's page loads no
-// compat file of its own; it runs once however often it is loaded)
+// the bytes a route answers /three.min.js with: the copy, then the compat file (since step 2 the app's page also loads
+// three-compat.js itself, after three.js; it runs once however often it is loaded)
 export const threeBody = (rev, root = ROOT) => Buffer.concat(threeFiles(rev).map(f => {
   const p = path.join(root, f);
   if (!fs.existsSync(p)) throw new Error(`${p} is not there: the tree has no three.js r${rev} (${f})`);

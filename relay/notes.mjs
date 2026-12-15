@@ -36,12 +36,14 @@ export function snapError(s) {
   if (typeof s.fp !== 'string' || !/^[0-9a-f]{16}$/.test(s.fp)) return 'fp: 16 hex digits';
   if (!Array.isArray(s.head) || s.head.length !== 7 || !s.head.every(fin)) return 'head: 7 finite numbers';
   for (const k of ['t', 'chapter', 'rigS']) if (!fin(s[k])) return `${k}: a finite number`;
-  for (const k of ['mode', 'tab', 'xr']) if (s[k] !== undefined && s[k] !== null && !str32(s[k])) return `${k}: a string of at most 32 characters`;
+  for (const k of ['mode', 'tab', 'xr', 'three']) if (s[k] !== undefined && s[k] !== null && !str32(s[k])) return `${k}: a string of at most 32 characters`;
   if (s.big === true ? s.state !== undefined && s.state !== null && !isObj(s.state) : !isObj(s.state)) return 'state: an object';
   return '';
 }
 // the fields of a snapshot that are kept (anything else is dropped)
-const SNAP_KEYS = ['v', 'at', 'release', 'shell', 'story', 'fp', 'xr', 'mode', 'chapter', 't', 'playing', 'tab', 'head', 'rigS', 'state', 'big', 'settings'];
+// (three: the revision of three.js that posed the head, v364, plan row TJ: r187's XR camera is the left eye, 3 to 4 cm off
+// r128's between the eyes)
+const SNAP_KEYS = ['v', 'at', 'release', 'shell', 'story', 'fp', 'xr', 'mode', 'chapter', 't', 'playing', 'tab', 'head', 'rigS', 'state', 'big', 'settings', 'three'];
 // a failed test line's tag (SPEC 28.3): { version, id } or null (anything else: dropped)
 const checkOf = c => (isObj(c) && typeof c.version === 'string' && /^networks-v\d{1,5}$/.test(c.version) && typeof c.id === 'string' && /^\d{1,2}-[0-9a-f]{6}$/.test(c.id) ? { version: c.version, id: c.id } : null);
 

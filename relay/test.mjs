@@ -3884,7 +3884,7 @@ try {
     ok(rg.headers['content-encoding'] === 'gzip' && zlib.gunzipSync(rg.buf).equals(file(SF)) && /-gz"$/.test(rg.headers.etag), 'gzip for an asker without br, its own ETag');
     const r3 = await req('GET', '/' + SF, { headers: { 'Accept-Encoding': 'gzip', 'If-None-Match': rb.headers.etag } });
     ok(r3.status === 304 && r3.headers.etag === rb.headers.etag, 'another kind\'s ETag of the same file: 304 (the same content)');
-    const types = { '/shared.js': 'text/javascript', '/sw.js': 'text/javascript', '/manifest.webmanifest': 'application/manifest+json', '/icons/icon-192.png': 'image/png', ['/' + threeFile()]: 'text/javascript',   // (THREE_REV's copy: r187's from step 2 of three.js stage 1, when the relay serves it)
+    const types = { '/shared.js': 'text/javascript', '/sw.js': 'text/javascript', '/manifest.webmanifest': 'application/manifest+json', '/icons/icon-192.png': 'image/png', ['/' + threeFile()]: 'text/javascript',   // (THREE_REV's copy; both are served since step 2 of three.js stage 1, v364)
       '/three.LICENSE.txt': 'text/plain', '/README.txt': 'text/plain', '/proteins.html': 'text/html', '/peerjs.min.js': 'text/javascript',
       '/PEERJS-LICENSE.txt': 'text/plain', '/logbook.html': 'text/html', '/logbook.js': 'text/javascript', '/logbook.css': 'text/css', '/architecture.html': 'text/html', '/headsets.html': 'text/html', '/headsets.js': 'text/javascript', '/headsets.css': 'text/css', '/p2p/': 'text/html', '/p2p/index.html': 'text/html',
       '/room-test/': 'text/html', '/room-test/index.html': 'text/html' };
@@ -3950,6 +3950,11 @@ try {
     const missing = [];
     for (const f of want) if (!f || fs.existsSync(path.join(REPO, f))) { const r = await req('HEAD', '/' + f); if (r.status !== 200) missing.push(`/${f} (${r.status})`); }
     ok(!missing.length, 'every file sw.js caches is served' + (missing.length ? ': not ' + missing.join(' ') : ''));
+    // (the two copies of three.js and their bridge, v364, plan row TJ: three-r187.min.js is not in SHELL, fetched only
+    // where developer mode asks for it, so it is named here)
+    const three = [];
+    for (const f of ['three.min.js', 'three-r187.min.js', 'three-compat.js']) { const r = await req('HEAD', '/' + f); if (r.status !== 200 || !/^text\/javascript/.test(r.headers['content-type'] || '')) three.push(`/${f} (${r.status})`); }
+    ok(!three.length, 'both copies of three.js and three-compat.js are served as JavaScript' + (three.length ? ': not ' + three.join(' ') : ''));
     // (the studio's KTX2 encoder and transcoder, basis/, v151: not in SHELL, fetched when first used; the WebAssembly as
     // application/wasm, which compiling it as it streams needs, and gzipped)
     const bas = [];

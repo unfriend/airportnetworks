@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb|overview]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb|overview|three]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -340,6 +340,140 @@ async function wholeLive() {
   ok(r.code === 0 && /\| (cap|mode explore) \|/.test(row) && /chapter \d+ \(\d+ s on\)/.test(row) && /\| [1-9]\d* \| /.test(row),
     'whole airports --cap 16 on a page: played from its start, measured in slices, read back as a row (' + (row || 'exit ' + r.code + ': ' + (r.err || r.out).trim().slice(-300)) + ')');
   await WP.ctx.close();
+}
+// ------------------------------------------------------------ three.js per device (SPEC 44, TJ stage 1, v364)
+// node tools/bench/test.mjs --only three runs this alone. threeChecks, without a page: whole-step.js's pictures on the pretend
+// story (the slices' times with and without), three-ab's order and next due thing, and three-ab --read's arithmetic on records
+// written here (a job of the wrong revision left out); threeLive, a page on a relay of its own: the relay's and the page's
+// refusals, three 187 and back, --three's wait before it posts, three-ab from the first arm to done
+async function threeChecks() {
+  const fn = new (Object.getPrototypeOf(async function () {}).constructor)('api', 'args', fs.readFileSync(path.join(HERE, 'whole-step.js'), 'utf8') + '\nreturn wholeStep(api, args);');
+  // (the pretend story of wholeChecks: 3 chapters of 12 s, each measure 1 s late; a picture takes 0.7 s of story time)
+  const run = async pics => {
+    let t = 0;
+    const app = () => ({ mode: t >= 36 ? 'explore' : 'story', t, playing: true, chapter: Math.min(2, Math.floor(t / 12)) });
+    let n = 0;
+    const api = { app, story: () => 'pretend', peek: () => [0, 12, 24], pic: async () => { t += 0.7; return { n: ++n }; },
+      measure: async sec => { t += 1; t += sec; return { n: Math.round(sec * 110), mean: 8.4, p95: 9, max: 30, miss: 1, js: 1, h25: 2, three: { glErr: 1 } }; } };
+    return fn(api, pics ? { cap: 60, pics } : { cap: 60 });
+  };
+  const w0 = await run(0), w3 = await run(3), near = (a, b) => Math.abs(a - b) < 1e-6;
+  const end = s => s[0] + 1 + s[7];
+  const after = new Set((w3.pics || []).map(p => p.t));
+  const moved = w3.slices.filter((s, i) => !near(s[0], (w0.slices[i] || [])[0]));
+  ok(w3.pics && w3.pics.length === 3 && w3.pics.every(p => p.n && !p.err) && w3.pics.map(p => p.ch).join() === '0,1,2' && w3.pics.map(p => p.at).join() === '6,18,30',
+    'whole-step.js --pics 3: one picture in the middle of each chapter (' + JSON.stringify(w3.pics) + ')');
+  ok(w0.slices.length === w3.slices.length && w3.slices.every((s, i) => near(end(s), end(w0.slices[i]))) && moved.length === 3 && moved.every(s => near(s[7], 4.3)) && !w0.pics,
+    'whole-step.js: the pictures do not move the 5 s slices: every slice ends where it ends without pictures, the three after a picture start 0.7 s later and run 4.3 s (' + JSON.stringify({ without: w0.slices.map(s => [s[0], s[7]]), with: w3.slices.map(s => [s[0], s[7]]) }) + ')');
+  ok(w3.chapters.every(c => c.h25 > 0 && c.gl > 0) && w0.chapters.reduce((a, c) => a + c.h25, 0) === w0.slices.length * 2, 'whole-step.js: frames over 25 ms and GL errors counted per chapter (' + JSON.stringify(w3.chapters.map(c => [c.h25, c.gl])) + ')');
+  const w1 = await run(1);
+  ok(w1.pics && w1.pics.length === 1 && w1.pics[0].ch === 1, 'whole-step.js --pics 1: the middle chapter (' + JSON.stringify(w1.pics) + ')');
+  // three-ab's order and next due thing, as cmd/three.mjs has them
+  const T3 = await import(path.join(HERE, 'cmd', 'three.mjs'));
+  const st = T3.stateNew({ what: 'p.json', hs: 'abcd1234', order: 'abba' }), seen = [];
+  for (let i = 0; i < 5; i++) { const d = T3.nextDue(st, ['done']); seen.push(d.do === 'arm' ? d.arm + d.rev : d.do); if (d.do === 'arm') st.arms.push({ k: d.k, arm: d.arm, rev: d.rev, jobs: ['x'] }); }
+  ok(seen.join() === 'A128,B187,B187,A128,reset' && T3.nextDue(st, ['running']).do === 'wait' && T3.nextDue(Object.assign({}, st, { done: true }), []).do === 'done' && T3.nextDue(T3.stateNew({ order: 'baab' }), []).arm === 'B',
+    'three-ab: abba is r128, r187, r187, r128, then three default; a running arm waits; baab starts with r187 (' + seen.join() + ')');
+  ok(T3.stateClash(st, { what: 'p.json', hs: 'abcd1234', order: 'baab' }) !== '' && T3.stateClash(st, { what: 'p.json', hs: 'abcd1234', order: 'abba' }) === '', 'three-ab: a state file of another order (or plan, or headset) refused');
+  // --read on records written here: whole runs of one story, two arms each, and a fifth job that ran r128 in a B arm
+  const D = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-three-')); notesDirs.push(D);
+  const rec = (id, rev, mean, miss, h25) => ({ id, label: 'whole story: pretend', state: 'done', result: { report: { three: { rev, repairs: rev === '187' ? 8 : 0 } },
+    steps: [{ i: 2, cmd: 'script', ok: true, out: { story: 'pretend', chapters: [{ ch: 0, sec: 10, n: 1000, mean, miss, max: 20, h25, gl: 0 }] } }] } });
+  const J = [['a1', '128', 8.4, 2, 1], ['b1', '187', 8.6, 4, 3], ['b2', '187', 8.8, 6, 5], ['a2', '128', 8.2, 4, 3], ['bad', '128', 50, 900, 99]];
+  for (const [id, rev, m, x, h] of J) fs.writeFileSync(path.join(D, id + '.json'), JSON.stringify(rec(id, rev, m, x, h)));
+  const f = n => path.join(D, n + '.json');
+  const S = { v: 1, what: 'whole:pretend', hs: 'abcd1234', order: 'abba', pics: 0, view: '', done: true, reset: 'r', arms: [
+    { k: 0, arm: 'A', rev: '128', jobs: [f('a1')] }, { k: 1, arm: 'B', rev: '187', jobs: [f('b1'), f('bad')] }, { k: 2, arm: 'B', rev: '187', jobs: [f('b2')] }, { k: 3, arm: 'A', rev: '128', jobs: [f('a2')] }] };
+  fs.writeFileSync(path.join(D, 'state.json'), JSON.stringify(S));
+  const r = bench(['three-ab', '--read', path.join(D, 'state.json'), '--md', path.join(D, 'out.md')]);
+  const row = k => r.out.split('\n').find(l => l.startsWith('| pretend: ' + k + ' |')) || '';
+  ok(r.code === 0 && /\| pretend: mean ms \| 8\.4 \| 8\.2 \| 8\.6 \| 8\.8 \| 8\.3 \| 8\.7 \| \+0\.4 \| 0\.2 \|/.test(row('mean ms')) && /\| pretend: missed\/s \| 0\.2 \| 0\.4 \| 0\.4 \| 0\.6 \| 0\.3 \| 0\.5 \| \+0\.2 \| 0\.2 \|/.test(row('missed/s'))
+    && /\| pretend: over 25 ms \| 1 \| 3 \| 3 \| 5 \| 2 \| 4 \| \+2 \| 2 \|/.test(row('over 25 ms')) && fs.existsSync(path.join(D, 'out.md')),
+    'three-ab --read: each row as A1, A2, B1, B2, their means, B minus A and the spread (' + [row('mean ms'), row('missed/s'), row('over 25 ms')].join(' / ') + ')');
+  ok(/Left out: .*bad\.json \(arm 2, B\): runs r128, not its arm's r187/.test(r.out) && (r.out.match(/ \| done \| r(128|187) \| /g) || []).length === 5,
+    'three-ab --read: every job\'s three.js listed; a job of the wrong revision named and left out (' + ((r.out.match(/Left out:.*/) || [''])[0].slice(0, 200)) + ')');
+}
+async function threeLive() {
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
+  notesDirs.push(ND);
+  const RT = await relay(['--bench', '--token', PASS, '--notes', ND]);
+  const so = { relay: `http://127.0.0.1:${RT.port}`, timeout: 300 };
+  const post = b => fetch(so.relay + '/api/bench/jobs', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async x => ({ status: x.status, j: await x.json().catch(() => ({})) }));
+  const get = id => fetch(so.relay + '/api/bench/jobs/' + id, { headers: { Authorization: 'Bearer ' + PASS } }).then(x => x.json());
+  // the relay's refusals: no last reload, a revision it does not know, an automatic plan; a dotted setting taken
+  const p1 = await post({ need: 'any', steps: [{ cmd: 'three', rev: '187' }] }), p2 = await post({ need: 'any', steps: [{ cmd: 'three', rev: '150' }, { cmd: 'reload' }] });
+  const p3 = await post({ need: 'any', from: 'auto', steps: [{ cmd: 'three', rev: '187' }, { cmd: 'reload' }] }), p4 = await post({ need: 'page', with: { 'three.zdepth': 'ours' }, steps: [{ cmd: 'report' }] });
+  ok(p1.status === 400 && /three only in a job whose last step is reload/.test(p1.j.error) && p2.status === 400 && /rev: 128, 187 or default/.test(p2.j.error) && p3.status === 400 && /never holds a three step/.test(p3.j.error) && p4.status === 201,
+    'the relay: a three step only with reload last, only 128, 187 or default, never in an automatic plan; three.zdepth a setting\'s name (' + [p1, p2, p3, p4].map(x => x.status + ' ' + (x.j.error || '')).join(' | ') + ')');
+  if (p4.j.id) bench(['cancel', p4.j.id], so);
+  const TP = await page(`${so.relay}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'three', viewport: { width: 640, height: 400 }, xr: false });
+  await waitPhase(TP.p, 'enter');
+  const hs = (await state(TP.p)).hs;
+  let loads = 0;
+  TP.p.on('load', () => { loads++; });
+  // (read once the page asks again: a reload's new page, its bench mode back on)
+  const rev = async () => { for (let i = 0; i < 3; i++) { try { await waitPhase(TP.p, 'enter', 30000); return await TP.p.evaluate(() => ({ rev: THREE.REVISION, compat: !!THREE.COMPAT, want: localStorage.getItem('threeRev'), asked: self.THREE_ASKED })); } catch (e) { if (i === 2) return { err: e.message }; await sleep(1000); } } };
+  let st = bench(['status'], so), srow = st.out.split('\n').find(l => l.includes(hs)) || '';
+  ok(/\| r128 \(0 repairs\) \|/.test(srow), 'status: the three column says r128 and its repairs (' + srow.trim() + ')');
+  // three.zdepth refused on r128, the page's own check of a three step without a reload (the relay never sends one)
+  let r = bench(['send', 'set', 'name=three.zdepth', 'value=three', '--need', 'page', '--hs', hs, '--json'], so);
+  let j = r.code !== undefined ? (() => { try { return jobOf(r); } catch (e) { return {}; } })() : {};
+  ok(r.code === 1 && /three\.zdepth only on r187 \(this page runs r128\)/.test(JSON.stringify(j.result || {}) + r.err), 'set three.zdepth on r128: refused, said (' + whyNot(r, j).slice(0, 160) + ')');
+  // three 187: the page reloads into r187 (its own chooser, threeRev 187 with developer mode on), status and the command say so
+  const l0 = loads;
+  r = bench(['three', '187', '--hs', hs, '--wait', '120'], so);
+  let v = await rev();
+  ok(r.code === 0 && new RegExp(hs + ' runs three\\.js r187').test(r.out) && v.rev === '187' && v.compat && v.want === '187' && v.asked === '187',
+    'three 187: the job of three and reload, the page loaded again with r187 and three-compat.js, said (' + (r.out.trim() || r.err.trim().slice(-300)) + ' ' + JSON.stringify(v) + ', ' + (loads - l0) + ' loads)');
+  for (let i = 0; i < 20 && !/\| r187 \(\d+ repairs\) \|/.test(srow); i++) { await sleep(1000); srow = bench(['status'], so).out.split('\n').find(l => l.includes(hs)) || ''; }
+  ok(/\| r187 \(\d+ repairs\) \|/.test(srow), 'status: r187 with its repairs (' + srow.trim() + ')');
+  // three.zdepth on r187: borrowed and put back at the job's end
+  r = bench(['send', 'set', 'name=three.zdepth', 'value=three', '--need', 'page', '--hs', hs, '--json'], so);
+  j = (() => { try { return jobOf(r); } catch (e) { return {}; } })();
+  const zd = await TP.p.evaluate(() => THREE.COMPAT.ownDepth);
+  ok(r.code === 0 && j.result && j.result.steps[0].out && j.result.steps[0].out.was === 'ours' && j.result.steps[0].out.now === 'three' && zd === false,
+    'set three.zdepth=three on r187: COMPAT.ownDepth on for the job, put back after it (' + whyNot(r, j).slice(0, 120) + ', after: ' + zd + ')');
+  // --three 128 before a plan: the plan's job posted only once the page has reloaded into r128 and asks again
+  const plan = path.join(SHOTS, 'three-tiny.json');
+  // (a story open: a page with none draws no frames, and a measure then waits for its watchdog)
+  fs.writeFileSync(plan, JSON.stringify({ v: 1, label: 'three tiny', need: 'page', steps: [{ cmd: 'open', story: 'hello' }, { cmd: 'wait', sec: 3 }, { cmd: 'measure', sec: 1, name: 'm' }] }));
+  r = bench(['run', plan, '--hs', hs, '--three', '128', '--no-wait', '--wait', '120'], so);
+  const pid = (r.out.trim().split('\n').pop() || '').trim(), tid = ((r.err.match(/Job (\S+) queued: three\.js r128/) || [])[1]) || '';
+  let pj = pid ? await get(pid) : {};
+  for (let i = 0; i < 40 && pj && !['done', 'failed', 'cancelled', 'expired'].includes(pj.state); i++) { await sleep(1000); pj = await get(pid); }
+  const tj = tid ? await get(tid) : {};
+  ok(r.code === 0 && tj.state === 'done' && pj.state === 'done' && pj.at > tj.ended && pj.result.report.three.rev === '128' && pj.result.steps[2].out.three && pj.result.steps[2].out.three.rev === '128',
+    'run --three 128: the three job done and the page back on r128 before the plan\'s job was posted; the job and its stretch say r128 (' + JSON.stringify({ code: r.code, three: tj.state, ended: tj.ended, at: pj.at, state: pj.state, err: r.err.trim().slice(-200) }) + ')');
+  const seg = pj.result && pj.result.steps[2] && pj.result.steps[2].out, t3 = seg && seg.three;
+  ok(t3 && t3.prog > 0 && Number.isInteger(t3.glErr) && t3.settled === 0 && t3.layer === null && t3.depthSensing === null && 'fov' in t3 && Number.isInteger(seg.h25),
+    'a measured stretch records three.js: revision, repairs, GL errors, programs, the session\'s mends, the layer, depth sensing, foveation, and frames over 25 ms (' + JSON.stringify(t3) + ', h25 ' + (seg && seg.h25) + ')');
+  // three-ab: abba from the first arm to done, a call at a time
+  const SF = path.join(SHOTS, 'three-ab-' + hs + '.json'), said = [];   // (the page's id: a state of an earlier run with --shots is another run's)
+  let done = false;
+  for (let i = 0; i < 90 && !done; i++) {
+    const x = bench(['three-ab', plan, '--hs', hs, '--order', 'abba', '--state', SF, '--wait', '120'], so);
+    const line = (x.out.trim() || x.err.trim()).split('\n').pop();
+    said.push(x.code + ' ' + (x.code !== 0 ? line.slice(0, 160) : /still running/.test(line) ? 'still' : /posted/.test(line) ? 'posted' : /done/.test(line) ? 'done' : line.slice(0, 120)));
+    if (x.code !== 0) break;
+    if (/done/.test(line) && !/posted/.test(line)) done = true;
+    else if (/still running/.test(line)) await sleep(2000);
+  }
+  const S = fs.existsSync(SF) ? JSON.parse(fs.readFileSync(SF, 'utf8')) : {};
+  v = await rev();
+  ok(done && S.done && S.reset && (S.arms || []).map(a => a.arm + a.ran).join() === 'A128,B187,B187,A128' && said.includes('0 still') && v.rev === '128' && v.want === null,
+    'three-ab abba: one arm a call, each waited for while still running, r128 r187 r187 r128, then three default (the page back on r128, threeRev gone) (' + said.join(', ') + '; ' + JSON.stringify(v) + ')');
+  const again = bench(['three-ab', plan, '--hs', hs, '--order', 'abba', '--state', SF], so), clash = bench(['three-ab', plan, '--hs', hs, '--order', 'baab', '--state', SF], so);
+  ok(again.code === 0 && /done/.test(again.out) && clash.code === 1 && /another run's/.test(clash.err), 'three-ab after done says done; the same state with another order refused (' + again.out.trim().slice(0, 100) + ' | ' + clash.err.trim().slice(0, 100) + ')');
+  // --read: every arm's job ran its arm's three.js; each row's A and B the mean of its two runs, the spread their larger gap
+  const rd = bench(['three-ab', '--read', SF], so), recs = {};
+  for (const a of S.arms || []) for (const id of a.jobs) recs[id] = await get(id);
+  const m = a => { const g = ((recs[a.jobs[0]] && recs[a.jobs[0]].result && recs[a.jobs[0]].result.steps) || []).find(x => x.cmd === 'measure'); return g && g.out ? g.out.mean : NaN; };
+  const A = (S.arms || []).filter(a => a.arm === 'A').map(m), B = (S.arms || []).filter(a => a.arm === 'B').map(m), r2x = x => Math.round(x * 100) / 100;
+  const want = `| ${r2x(A[0])} | ${r2x(A[1])} | ${r2x(B[0])} | ${r2x(B[1])} | ${r2x((A[0] + A[1]) / 2)} | ${r2x((B[0] + B[1]) / 2)} |`;
+  const mrow = rd.out.split('\n').find(l => /: mean ms \|/.test(l)) || '';
+  ok(rd.code === 0 && !/Left out/.test(rd.out) && mrow.includes(want) && (rd.out.match(/ \| done \| r(128|187) \| /g) || []).length === 4,
+    'three-ab --read on the live run: four jobs, each of its arm\'s three.js, the mean row as A1 A2 B1 B2 A B (' + mrow + ' want ' + want + ')');
+  await TP.ctx.close();
 }
 async function studioSection() {
   const S = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'studio' });
@@ -2017,7 +2151,8 @@ try {
   if (ONLY === 'adb') { console.log('-- adb (' + el() + ')'); const A = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'adb' }); await waitPhase(A.p, 'enter'); await adbRows((await state(A.p)).hs); await A.ctx.close(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'overview') { console.log('-- overview (' + el() + ')'); await overviewRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'ghost') { console.log('-- ghost (' + el() + ')'); await ghostRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
-  if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'whole') { await wholeChecks(); await threeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'three') { console.log('-- three (' + el() + ')'); await threeChecks(); await threeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
   if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'floor') { console.log('-- floor (' + el() + ')'); await floorSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
@@ -2482,6 +2617,9 @@ try {
     await SP.ctx.close();
   }
   await wholeLive();
+  console.log('-- three (' + el() + ')');
+  await threeChecks();
+  await threeLive();
 
   await autoSections();
 

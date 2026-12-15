@@ -812,7 +812,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
       </div>
       <pre aria-live="off"></pre>
     </div>
-    <div class="devrow"><button class="rep dev" type="button" id="btnDev" aria-pressed="false" title="For testers: what is new in this release and what to test, as the app opens and as each headset session starts">Developer mode: off</button><button class="rep dev" type="button" id="btnNews" title="What is new in this release, and what to test">What is new</button><a class="rep dev" id="devArch" href="architecture.html" target="_blank" rel="noopener noreferrer" hidden title="How the app is built: the architecture page, in a new tab">Architecture</a><a class="rep dev" id="devLog" href="https://stories.lab.lbi-netmed.com/logbook.html" target="_blank" rel="noopener noreferrer" hidden title="The developer logbook: the test place's, behind the room's password, in a new tab">Logbook</a></div>
+    <div class="devrow"><button class="rep dev" type="button" id="btnDev" aria-pressed="false" title="For testers: what is new in this release and what to test, as the app opens and as each headset session starts">Developer mode: off</button><button class="rep dev" type="button" id="btnNews" title="What is new in this release, and what to test">What is new</button><a class="rep dev" id="devArch" href="architecture.html" target="_blank" rel="noopener noreferrer" hidden title="How the app is built: the architecture page, in a new tab">Architecture</a><a class="rep dev" id="devLog" href="https://stories.lab.lbi-netmed.com/logbook.html" target="_blank" rel="noopener noreferrer" hidden title="The developer logbook: the test place's, behind the room's password, in a new tab">Logbook</a><button class="rep dev" type="button" id="devThree" hidden title="Which three.js this device loads, from its next page load: r128 (the default) or r187 (the next one, being tried; developer mode only)">three.js: r128</button><button class="rep dev" type="button" id="devThreeGo" hidden title="Load the page again with the three.js chosen">Reload now</button></div>
   </div>
 </div>
 <div id="shared" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
@@ -896,7 +896,28 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
 <div id="loading"><div><span id="ldLine">Loading</span><div id="ldBar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span id="ldStep"></span></div></div>
 <div id="nogl">This app needs WebGL, which this browser has turned off.</div>
 <script src="stories/list.js?v=87254499c6e5b8d5"></script>
-<script src="three.min.js"></script>
+<script>
+// (three.js stage 1, plan row TJ; docs/agents/shell.md "Two copies of three.js") which copy of three.js this page loads:
+// r128 (three.min.js, the default) unless this device chose r187 (localStorage threeRev '187': the Debug tab's row,
+// developer mode's line, the bench's three step) with developer mode on, and never on the main site. Written while the
+// page is still parsing, so it runs before everything below, as a plain tag would
+self.THREE_ASKED = (function () {
+  let rev = '', dev = '';
+  try { rev = localStorage.getItem('threeRev') || ''; dev = localStorage.getItem('devMode') || ''; } catch (e) { /* storage blocked: r128 */ }
+  return rev === '187' && dev === 'on' && location.hostname !== 'stories.lbi-netmed.com' ? '187' : '128';
+})();
+document.write('<script src="' + (self.THREE_ASKED === '187' ? 'three-r187.min.js' : 'three.min.js') + '"><\/script>');
+</script>
+<script>
+// (r187 asked for but not there: three-r187.min.js is not in the offline copy, so offline, or a file that did not run, falls
+// back to r128 here, said on this device as threeRev '128-fallback' until r187 is chosen again)
+if (self.THREE_ASKED === '187' && (!self.THREE || THREE.REVISION !== '187')) {
+  try { localStorage.setItem('threeRev', '128-fallback'); } catch (e) { /* storage blocked */ }
+  self.THREE_ASKED = '128-fallback';
+  document.write('<script src="three.min.js"><\/script>');
+}
+</script>
+<script src="three-compat.js"></script>
 <script>
 'use strict';
 // one address for the same page: Quest Browser keeps a shared space per page address, so a headset that opened
@@ -931,12 +952,18 @@ const HOST = {
       // performance run)
       let unsettled = '';
       this.xrSettled = 0;
+      // (three.js stage 1, TJ: r187 draws a session's frame into a render target of its own, its XR target, bound at each frame
+      // with a pose, WebXRManager's onAnimationFrame; so that target, as null, is the headset. The mend's setRenderTarget(null)
+      // only on r128: on r187 null is the canvas, and the next frame binds the headset's target again by itself)
+      const r128 = !(THREE.COMPAT && THREE.COMPAT.rev >= 150);
       const settle = () => {
-        if (r.xr.enabled && r.getRenderTarget() === null) return;
+        const t = r.getRenderTarget();
+        if (r.xr.enabled && (t === null || t.isXRRenderTarget)) return;
         this.xrSettled++;
         const k = this.curKey || '-';
         if (unsettled !== k) { unsettled = k; console.warn('A frame of ' + k + ' left the renderer drawing elsewhere than the headset (xr.enabled off or a render target set): put back for the next frame'); }
-        r.xr.enabled = true; r.setRenderTarget(null);
+        r.xr.enabled = true;
+        if (r128) r.setRenderTarget(null);
       };
       r.setAnimationLoop = fn => {
         const w = this.loading ? this.loading.wrap(fn) : fn;
@@ -3596,7 +3623,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"f3e93643a61128b9","ships":"19f2415c1d21bb67","notes":"e73a3d3666c7f2f4","perfRun":"e618e84b1db225cc","bench":"2f74787cf45f705d","engine":"2a16dca21191659a","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"60ba2253d94d3160","ships":"19f2415c1d21bb67","notes":"09557ff93321531f","perfRun":"44c714f7f77daeb2","bench":"df5290cb234ece0d","engine":"2a16dca21191659a","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
@@ -5213,6 +5240,33 @@ HOST.dev = (function () {
     if (b) { b.textContent = D.on ? 'Developer mode: on' : 'Developer mode: off'; b.setAttribute('aria-pressed', D.on ? 'true' : 'false'); }
     if (a) a.hidden = !D.on;
     const g = el('devLog'); if (g) g.hidden = !D.on;
+    sync3();
+  }
+  // (three.js stage 1, plan row TJ; docs/agents/shell.md "Two copies of three.js") which three.js this device loads from its
+  // next page load (localStorage threeRev, read by the chooser before three.js at the top of this page: '187' takes r187
+  // while developer mode is on, off the main site; '128' or nothing r128; '128-fallback' when r187 was asked for and did not
+  // come), and the one this page runs. Written here (#devThree, its line in developer mode) and by the headset menu's Debug
+  // tab (shared.js), both through set3; Reload now behind a second press within 3 s. This device's own: never a room's
+  const T3 = { arm: 0 };
+  function three() {
+    const running = typeof THREE === 'object' && THREE ? String(THREE.REVISION) : '', chosen = get('threeRev') || '';
+    const next = chosen === '187' && D.on && location.hostname !== 'stories.lbi-netmed.com' ? '187' : '128';
+    return { running, chosen, next, fell: chosen === '128-fallback', pending: next !== running, armed: performance.now() < T3.arm,
+      repairs: typeof THREE === 'object' && THREE && THREE.COMPAT ? THREE.COMPAT.repairs.length : null };
+  }
+  function set3(v) { if (v !== '128' && v !== '187') return false; put('threeRev', v); T3.arm = 0; D.n++; sync3(); return true; }
+  // (first press: armed for 3 s, the label asks again; the second reloads, the place kept as Reload now keeps it)
+  function reload3() {
+    if (performance.now() < T3.arm) { T3.arm = 0; if (HOST.live && HOST.live.reload) HOST.live.reload('asked'); else location.reload(); return true; }
+    T3.arm = performance.now() + 3000; D.n++; sync3();
+    setTimeout(() => { D.n++; sync3(); }, 3050);
+    return false;
+  }
+  const words3 = t => 'three.js: r' + t.next + (t.pending ? ' after a reload' : '') + (t.fell && t.running === '128' ? ' (r187 did not load)' : '');
+  function sync3() {
+    const b = el('devThree'), go = el('devThreeGo'), t = three();
+    if (b) { b.hidden = !D.on; b.textContent = words3(t); b.setAttribute('aria-pressed', t.next === '187' ? 'true' : 'false'); }
+    if (go) { go.hidden = !D.on || !t.pending; go.textContent = t.armed ? 'Reload now? Press again' : 'Reload now'; }
   }
   // The architecture page (8 December 2026; the owner: "add a link to it on the start page in developer mode"):
   // architecture.html beside the app (public, static, no script: tools/docs/arch.mjs), only while developer mode is on, at
@@ -5240,10 +5294,14 @@ HOST.dev = (function () {
   el('devOlder').addEventListener('click', () => step(1));
   el('devNewer').addEventListener('click', () => step(-1));
   el('btnDev').addEventListener('click', () => set(!D.on));
+  el('devThree').addEventListener('click', () => set3(three().next === '187' ? '128' : '187'));
+  el('devThreeGo').addEventListener('click', () => reload3());
   el('btnNews').addEventListener('click', () => card(true, 'hand'));
   sync();
   return {
     on: () => D.on, set, load, seen, gotIt, short, card, boot,
+    // (TJ) three(): { running, chosen, next, fell, pending, armed, repairs }; set3('128' | '187'); reload3(): true when it reloads
+    three, set3, reload3, words3: () => words3(three()),
     data: shown, newest: () => D.data, err: () => (D.view ? D.herr : D.err), busy: () => !!D.busy || !!D.hbusy,
     // the history: show(version) ('' the newest), older(), newer(), position() { i, n, version } (1 the newest), versions(), reset()
     show, older: () => step(1), newer: () => step(-1), position: pos, versions: () => D.versions.slice(), canOlder, canNewer, isNewest: () => !D.view, reset: () => { if (D.view) { D.view = ''; D.herr = ''; changed(); } },
