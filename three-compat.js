@@ -102,7 +102,7 @@
     T.SpotLight = class SpotLight extends SL { constructor(c, i, d, a, p, decay) { super(c, i, d, a, p, decay === undefined ? 1 : decay); } };
     if (!T.LuminanceFormat) {
       T.LuminanceFormat = T.RedFormat;
-      C.r128Only.push({ name: 'THREE.LuminanceFormat', why: "tools/engine/e2_scene.js:4174's WebGL1 branch, never reached: r187's capabilities.isWebGL2 is always true" });
+      C.r128Only.push({ name: 'THREE.LuminanceFormat', why: "the globe mask's WebGL1 branch (tools/engine/e2_scene.js), never reached: r187's capabilities.isWebGL2 is always true" });
     }
 
     // -- temporary repairs: r128 names our code still uses
