@@ -16,7 +16,8 @@
 //   mips(rgba, w, h, srgb, pace)   the mip chain down to 1 x 1 (a box filter, in linear light for colour)
 //   strips(w, h, o)     one level cut into full-width strips (each a multiple of 4 rows but the last)
 //   pool(n), encode(rgba, w, h, o)   the encoder's workers, and one picture made a KTX2 by them (every level in strips)
-//   capture(fn)         the exporter's pictures taken as it writes them (fn: GLTFExporter.parse, run at once)
+//   capture(fn, root)   the exporter's pictures taken as it writes them (fn: r128's GLTFExporter.parse, run at once; with
+//                       root, the model it exports, fn: r187's parseAsync, the window open until its promise settles)
 //   glb(buf, caps, o)   a GLB whose pictures were captured, its images made KTX2 and its glTF rewritten
 //   decode(bytes, max), decoder(o), of(canvas)   a KTX2 picture read back to RGBA (the level nearest under max), a loader
 //                       that hands GLTFLoader such pictures as plain textures (the converter's reading: everything that
@@ -384,24 +385,53 @@ onmessage = async e => {
     return { bytes: write(head, levels), ms: now() - t0, levels: levels.length, strips: jobs.length, psnr: psnrW ? psnrS / psnrW : 0, workerMs: res.reduce((s, r) => s + (r.ms || 0), 0) };
   }
 
-  // ---- the exporter's pictures, taken as it writes them. GLTFExporter (r128) draws each picture on a canvas of its own
-  // (flipped as the glTF wants, drawn down to its limit) and calls canvas.toBlob for its PNG or JPEG, all within its parse
-  // call; while fn runs (and only then: nothing else can run meanwhile), toBlob takes a copy of the canvas instead and
-  // hands back a short tag, the k-th picture's, which the GLB then holds in its k-th image's place. No PNG is made: the
-  // picture goes into the KTX2 from the exporter's own pixels
+  // ---- the exporter's pictures, taken as it writes them. GLTFExporter draws each picture on a canvas of its own (flipped
+  // as the glTF wants, drawn down to its limit) and calls canvas.toBlob for its PNG or JPEG; while the window is open,
+  // toBlob takes a copy of such a canvas instead and hands back a short tag, the k-th picture's, which the GLB then holds in
+  // its k-th image's place. No PNG is made: the picture goes into the KTX2 from the exporter's own pixels.
+  // r128's exporter (capture(fn)) does all that within its parse call: while fn runs, and only then (nothing else can run
+  // meanwhile), every toBlob is taken. r187's (capture(fn, root): three.js stage 1, plan row TJ) is asynchronous all
+  // through, fn giving back its promise: the window stays open until that settles, and the page's other code runs
+  // meanwhile (a model's picture made a JPEG, pvJpeg; a picture made a PNG address, the converter's pngUrl), so only the
+  // exporter's canvases are taken: those a picture of root's materials is drawn on (drawImage, watched while a window is
+  // open), and those drawn on from them in turn (its normal map turned over, roughness and metalness merged); any other
+  // canvas's toBlob goes on as the browser's own. Two such windows may be open at once (two conversions): one watch for
+  // both, each its own pictures, the browser's own back when the last one closes
   const TAG = 'KTX2-STUDIO-';
-  function capture(fn) {
+  const take = (cv, caps, cb) => {
+    const c = document.createElement('canvas');
+    c.width = cv.width; c.height = cv.height;
+    c.getContext('2d').drawImage(cv, 0, 0);
+    const k = caps.push({ cv: c, w: c.width, h: c.height }) - 1, tag = new Blob([TAG + String(k).padStart(6, '0')]);
+    setTimeout(() => cb(tag), 0);
+  };
+  let watch = null;   // (r187: the windows open, and the browser's own toBlob and drawImage, while any is)
+  function capture(fn, root) {
     const C = typeof HTMLCanvasElement !== 'undefined' ? HTMLCanvasElement.prototype : null, caps = [];
     if (!C) { fn(); return caps; }
-    const was = C.toBlob;
-    C.toBlob = function (cb) {
-      const c = document.createElement('canvas');
-      c.width = this.width; c.height = this.height;
-      c.getContext('2d').drawImage(this, 0, 0);
-      const k = caps.push({ cv: c, w: c.width, h: c.height }) - 1, tag = new Blob([TAG + String(k).padStart(6, '0')]);
-      setTimeout(() => cb(tag), 0);
+    if (!root) {
+      const was = C.toBlob;
+      C.toBlob = function (cb) { take(this, caps, cb); };
+      try { fn(); } finally { C.toBlob = was; }
+      return caps;
+    }
+    const X = typeof CanvasRenderingContext2D !== 'undefined' ? CanvasRenderingContext2D.prototype : null, from = new Set();
+    root.traverse(n => { for (const m of [].concat(n.material || [])) if (m) for (const k of Object.keys(m)) { const t = m[k]; if (t && t.isTexture && t.image) from.add(t.image); } });
+    const w = { caps, from, mine: new WeakSet() };
+    if (!watch) {
+      const W = watch = { wins: new Set(), toBlob: C.toBlob, draw: X && X.drawImage };
+      C.toBlob = function (cb) { for (const v of W.wins) if (v.mine.has(this)) return take(this, v.caps, cb); return W.toBlob.apply(this, arguments); };
+      if (X) X.drawImage = function (img) { if (this.canvas) for (const v of W.wins) if (v.from.has(img) || v.mine.has(img)) v.mine.add(this.canvas); return W.draw.apply(this, arguments); };
+    }
+    watch.wins.add(w);
+    const close = () => {
+      if (!watch || !watch.wins.delete(w) || watch.wins.size) return;
+      C.toBlob = watch.toBlob; if (X) X.drawImage = watch.draw;
+      watch = null;
     };
-    try { fn(); } finally { C.toBlob = was; }
+    let r;
+    try { r = fn(); } catch (e) { close(); throw e; }
+    if (r && typeof r.then === 'function') r.then(close, close); else close();
     return caps;
   }
   const tagOf = b => { let s = ''; for (let i = 0; i < Math.min(b.length, 32); i++) { if (!b[i]) break; s += String.fromCharCode(b[i]); } return s.startsWith(TAG) ? +s.slice(TAG.length) : -1; };

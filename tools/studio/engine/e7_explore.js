@@ -1581,10 +1581,11 @@ function tcSetup() {
     if (px) tcProxy(it);   // (what tcRead made of it: a cube's yaw, an object's one size)
   });
   // (v236) the arrows (92 nodes, each placed for the camera by their own walk) are not walked while hidden: attached, they
-  // are shown, and placed on that frame's walk
-  const tw = tc.updateMatrixWorld;
-  tc.updateMatrixWorld = function (f) { if (this.visible) tw.call(this, f); };
-  GL.scene.add(tc);
+  // are shown, and placed on that frame's walk. (r187: the controls are no Object3D; what is drawn is their helper, whose
+  // visible follows attach and detach and which owns that walk: the scene holds it. r128: the controls themselves)
+  const tv = tc.getHelper ? tc.getHelper() : tc, tw = tv.updateMatrixWorld;
+  tv.updateMatrixWorld = function (f) { if (this.visible) tw.call(this, f); };
+  GL.scene.add(tv);
   GL.tc = tc;
 }
 function tcRead(it) {

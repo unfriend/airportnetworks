@@ -281,16 +281,16 @@ function makeItem(id, kind) {
   const it = { id, kind, rec: null, holder: null, a: 0, sa: 0, fa: 0, shown: false, heard: false, first: true, shownAt: performance.now(), gl: null, carry: false, act: false, since: 0, inside: false, ended: false };
   if (kind === 'o') {
     it.holder = new THREE.Group();
-    it.slot = new THREE.Group(); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);   // (never moved: its identity matrix stands)
+    it.slot = uwOwn(new THREE.Group()); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);   // (never moved: its identity matrix stands)
     it.grey = LOOKS.grey(); GL.items.add(it.grey.group);
     it.grey.group.updateMatrixWorld = walkShown;   // (hidden once its model is in: not walked, v235)
     it.grey.group.userData.id = id;
     it.greyHit = LOOKS.unseen(new THREE.Mesh(BOX1, HIDDEN)); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
-    it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false;   // (v242: never moved in its group, so not made again at every walk; nor the proxy and its edges, set as a model is built)
+    it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false; uwOwn(it.greyHit);   // (v242: never moved in its group, so not made again at every walk; nor the proxy and its edges, set as a model is built)
     it.grey.group.add(it.greyHit);
-    it.proxy = new THREE.Mesh(BOX1, HIDDEN); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
+    it.proxy = uwOwn(new THREE.Mesh(BOX1, HIDDEN)); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
     it.slot.add(it.proxy);
-    it.hidBox = LOOKS.hidBox(); it.hidBox.matrixAutoUpdate = false; it.slot.add(it.hidBox);   // (its unseen box's edges, where a cube hides it from you while editing)
+    it.hidBox = uwOwn(LOOKS.hidBox()); it.hidBox.matrixAutoUpdate = false; it.slot.add(it.hidBox);   // (its unseen box's edges, where a cube hides it from you while editing)
   } else if (kind === 'c') {
     it.look = LOOKS.cube(id);
     it.holder = it.look.body;

@@ -125,7 +125,8 @@ function ftFill(E) {
   const F = FT.fill = { root: E.root, map: new Map(), rev: new Map(), n: 0, again: 0, ms: 0, gone: false, err: '' };
   F.p = CONV.fillModel(E.root, { copy: true }).then(r => {
     if (F.gone) return;
-    for (const f of r.list) for (const t of f.texs) { const c = t.clone(); c.image = f.canvas; c.needsUpdate = true; F.map.set(t, c); F.rev.set(c, t); }
+    // (r187: a clone shares its texture's source, whose picture image sets: a source of its own, so the model's own stays)
+    for (const f of r.list) for (const t of f.texs) { const c = t.clone(); if (R187) c.source = new THREE.Source(f.canvas); else c.image = f.canvas; c.needsUpdate = true; F.map.set(t, c); F.rev.set(c, t); }
     F.n = r.list.length; F.again = r.again; F.ms = r.ms;
   }, e => { F.err = String((e && e.message) || e); });   // (the preview goes on without it)
   return F.p;
@@ -249,7 +250,7 @@ async function ctPick(path, file) {
     const img = await CONV.picture(url, { max: maxTexView(), ext: extOf(name) });   // (shown only: Save reads it again at the kind's size)
     if (gen !== CT.gen || CT.id !== it.id || !it.model) return;
     const t = new THREE.Texture(img), old = CT.tex;
-    t.name = name; t.flipY = !['glb', 'gltf'].includes(extOf(it.rec.file)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.LinearEncoding; t.needsUpdate = true;
+    t.name = name; t.flipY = !['glb', 'gltf'].includes(extOf(it.rec.file)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
     ctUnshow(); if (old) old.dispose();
     CT.tex = t; ctShow(it);
     sfxAct('pick', 'stage', 'centre', { gain: 0.5 });
@@ -266,7 +267,7 @@ function ctShow(it) {
     if (x.scan && slot !== 'map') continue;   // (as scanned shows only its colour picture)
     const mt = x.mat, k = { mat: mt, slot, was: mt[slot] || null, r: mt.roughness, me: mt.metalness, em: mt.emissive ? mt.emissive.clone() : null, tr: mt.transparent, bt: mt.userData.base ? mt.userData.base.t : undefined };
     mt[slot] = CT.tex;
-    if (slot === 'aoMap') { const g = x.mesh.geometry; if (g && g.attributes.uv && !g.attributes.uv2) g.setAttribute('uv2', g.attributes.uv); }
+    if (slot === 'aoMap' && !R187) { const g = x.mesh.geometry; if (g && g.attributes.uv && !g.attributes.uv2) g.setAttribute('uv2', g.attributes.uv); }   // (r187: its channel's set, 0 the first)
     if (slot === 'emissiveMap' && mt.emissive && mt.emissive.r + mt.emissive.g + mt.emissive.b === 0) mt.emissive.setRGB(1, 1, 1);
     if (slot === 'alphaMap') { mt.transparent = true; if (mt.userData.base) mt.userData.base.t = true; }
     if (slot === 'roughnessMap' && 'roughness' in mt) mt.roughness = 1;   // (the picture says how rough: its factor multiplies it)
@@ -403,8 +404,8 @@ function liteRow(r, ri) {
 // three-quarter view, lit evenly, the edges of its triangles drawn faintly over it (so how many shows); for tests
 function thumbOf(root, w, h, wired = true) {
   const R = GL.renderer, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, w / h, 0.001, 1e5), rt = new THREE.WebGLRenderTarget(w, h);
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x404858, 1.1));
-  const d = new THREE.DirectionalLight(0xffffff, 0.7); d.position.set(1, 2, 1.5); sc.add(d);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x404858, 1.1 * LIT));
+  const d = new THREE.DirectionalLight(0xffffff, 0.7 * LIT); d.position.set(1, 2, 1.5); sc.add(d);
   const parent = root.parent;
   sc.add(root); root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), rad = Math.max(1e-4, box.getSize(new THREE.Vector3()).length() / 2);

@@ -182,8 +182,8 @@ function trailDraw(now) {
     }
   }
   TRL.verts = v; TRL.items = items; TRL.hands = hands;
-  for (const k of ['position', 'aDir', 'aW', 'color']) { const A = g.attributes[k]; A.updateRange.offset = 0; A.updateRange.count = v * A.itemSize; A.needsUpdate = true; }
-  g.index.updateRange.offset = 0; g.index.updateRange.count = ix; g.index.needsUpdate = true;
+  for (const k of ['position', 'aDir', 'aW', 'color']) { const A = g.attributes[k]; A.clearUpdateRanges(); A.addUpdateRange(0, v * A.itemSize); A.needsUpdate = true; }   // (r187's names; three-compat.js gives r128 them)
+  g.index.clearUpdateRanges(); g.index.addUpdateRange(0, ix); g.index.needsUpdate = true;
   g.setDrawRange(0, ix);
   TRL.mesh.visible = ix > 0;
 }

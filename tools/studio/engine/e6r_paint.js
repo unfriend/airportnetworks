@@ -468,10 +468,10 @@ function pvGet(look) {
   PNV.m.set(look, e = { mesh: m, A, sp });
   return e;
 }
-// the new vertices sent (updateRange), the draw range grown
+// the new vertices sent (their update range), the draw range grown
 function pvFlush(e) {
   const g = e.mesh.geometry, A = e.A;
-  const up = (a, from, n, stride) => { if (n > 0) { a.updateRange.offset = from * stride; a.updateRange.count = n * stride; a.needsUpdate = true; } };
+  const up = (a, from, n, stride) => { if (n > 0) { a.clearUpdateRanges(); a.addUpdateRange(from * stride, n * stride); a.needsUpdate = true; } };   // (r187's names; three-compat.js gives r128 them)
   up(g.attributes.position, A.f0, A.v - A.f0, 3); up(g.attributes.color, A.f0, A.v - A.f0, 3);
   if (e.sp) { up(g.attributes.aSize, A.f0, A.v - A.f0, 1); g.setDrawRange(0, A.v); }
   else { up(g.attributes.normal, A.f0, A.v - A.f0, 3); up(g.index, A.i0, A.i - A.i0, 1); g.setDrawRange(0, A.i); }

@@ -188,5 +188,80 @@ const read = (bytes, max) => dec.ask({ id: Math.random(), bytes: bytes.slice().b
   ok(!big.ok && /refused/.test(big.err), 'a page over the encoder\'s limit (4,096 x 3,073) refused in words', big.err);
   console.log(`  a ${W} x ${H} picture page in ETC1S: ${r.bytes.byteLength} bytes, read back ${psnr.toFixed(1)} dB`);
 }
+{
+  // capture (three.js stage 1, plan row TJ): the exporter's pictures taken as it writes them, on a stand-in of the page's
+  // canvases (a canvas, its 2D context's drawImage, toBlob, document.createElement). r128's exporter writes them within its
+  // parse call: every toBlob while it runs is taken. r187's is asynchronous: the window stays open until its promise
+  // settles and other code runs meanwhile, so only the canvases one of the export's pictures is drawn on (and those drawn
+  // on from them in turn) are taken; a picture made a JPEG meanwhile (pvJpeg), a picture of the export itself made a PNG
+  // (pngUrl), a canvas taken before, or one after the window, go on as the browser's own. Two windows open at once keep
+  // their own pictures; the browser's own toBlob and drawImage are back once the last one closes, or one throws
+  class Ctx { constructor(cv) { this.canvas = cv; } drawImage(img) { this.canvas.drawn.push(img); } }
+  let made = 0;
+  class Cv { constructor() { this.width = 8; this.height = 4; this.drawn = []; this.id = ++made; this.ctx = new Ctx(this); } getContext() { return this.ctx; } toBlob(cb, type) { setTimeout(() => cb(new Blob(['real ' + (type || 'image/png')])), 0); } }
+  const G = globalThis, had = { HTMLCanvasElement: G.HTMLCanvasElement, CanvasRenderingContext2D: G.CanvasRenderingContext2D, document: G.document };
+  Object.assign(G, { HTMLCanvasElement: Cv, CanvasRenderingContext2D: Ctx, document: { createElement: () => new Cv() } });
+  const own = { toBlob: Cv.prototype.toBlob, draw: Ctx.prototype.drawImage }, home = () => Cv.prototype.toBlob === own.toBlob && Ctx.prototype.drawImage === own.draw;
+  const tick = () => new Promise(r => setTimeout(r, 0)), blob = c => new Promise(r => c.toBlob(r, 'image/jpeg'));
+  const text = async b => (b ? await b.text() : '(none)'), isTag = t => t.startsWith(K.TAG);
+  const tex = image => ({ isTexture: true, image });
+  const model = (...imgs) => ({ traverse: f => { f({}); f({ material: [{ map: tex(imgs[0]), normalMap: imgs[1] ? tex(imgs[1]) : null, color: { r: 1 }, name: 'm' }, null] }); } });
+  // (an exporter's own steps: a picture drawn on a canvas of its own and made a blob; a normal map turned over first)
+  const write = async (img, turned) => { const c = new Cv(); let src = img; if (turned) { const t = new Cv(); t.getContext('2d').drawImage(img, 0, 0); src = t; } c.getContext('2d').drawImage(src, 0, 0); return text(await blob(c)); };
+  try {
+    // r128: synchronous, everything taken while fn runs
+    const a = new Cv(), other = new Cv(), got = [];
+    const caps = K.capture(() => { const c = new Cv(); c.getContext('2d').drawImage(a, 0, 0); c.toBlob(b => got.push(b)); other.toBlob(b => got.push(b)); });
+    ok(home(), 'capture(fn): the browser\'s own toBlob back as fn returns');
+    await tick(); await tick();
+    const t = await Promise.all(got.map(text));
+    ok(caps.length === 2 && t.every(isTag) && caps[0].w === 8 && caps[0].h === 4, 'capture(fn), r128\'s: every toBlob while fn runs taken, a tag each, a copy of each canvas', JSON.stringify([caps.length, t]));
+    ok(await text(await blob(other)) === 'real image/jpeg', 'capture(fn): a toBlob after it, the browser\'s own');
+  }
+  catch (e) { ok(false, 'capture(fn), r128\'s', e.stack); }
+  try {
+    // r187: asynchronous; the export's pictures and those drawn from them taken, nothing else
+    const p1 = new Cv(), p2 = new Cv(), before = new Cv(), shot = new Cv(), out = {};
+    before.getContext('2d').drawImage(p1, 0, 0);   // (drawn before the window opens: not the exporter's)
+    const caps = K.capture(async () => {
+      await tick();
+      out.map = await write(p1);
+      out.shot = await text(await blob(shot));   // (meanwhile: a picture of a model made a JPEG, pvJpeg)
+      out.png = await text(await blob(p1));   // (meanwhile: an export's own picture made a PNG address, pngUrl)
+      out.before = await text(await blob(before));
+      await tick();
+      out.normal = await write(p2, true);
+      return 'done';
+    }, model(p1, p2));
+    ok(!home(), 'capture(fn, root): the window open while the export runs');
+    await new Promise(r => { const w = () => (out.normal && home() ? r() : setTimeout(w, 5)); w(); });
+    ok(home(), 'capture(fn, root): the browser\'s own toBlob and drawImage back once its promise settled');
+    ok(isTag(out.map) && isTag(out.normal) && caps.length === 2 && caps.every(c => c.cv && c.w === 8), 'capture(fn, root), r187\'s: the canvases its pictures are drawn on taken, a normal map turned over on a canvas first too', JSON.stringify([out.map, out.normal, caps.length]));
+    ok(out.shot === 'real image/jpeg' && out.png === 'real image/jpeg' && out.before === 'real image/jpeg', 'capture(fn, root): another canvas, a picture of the export itself and a canvas drawn on before the window made blobs as the browser makes them', JSON.stringify([out.shot, out.png, out.before]));
+    const late = new Cv(); late.getContext('2d').drawImage(p1, 0, 0);
+    ok(await text(await blob(late)) === 'real image/jpeg', 'capture(fn, root): a picture of the export drawn after the window, the browser\'s own');
+  } catch (e) { ok(false, 'capture(fn, root), r187\'s', e.stack); }
+  try {
+    // two windows at once (two conversions), each its own pictures; the first closing leaves the second taking its own
+    const q1 = new Cv(), q2 = new Cv(), res = {};
+    let go2;
+    const gate = new Promise(r => { go2 = r; });
+    const c1 = K.capture(async () => { res.a = await write(q1); }, model(q1));
+    const c2 = K.capture(async () => { await gate; res.b = await write(q2); res.cross = await write(q1); }, model(q2));
+    await new Promise(r => { const w = () => (res.a ? r() : setTimeout(w, 5)); w(); });
+    await tick();
+    ok(!home(), 'two windows: the first closed, the second still open');
+    go2();
+    await new Promise(r => { const w = () => (res.cross ? r() : setTimeout(w, 5)); w(); });
+    await tick();
+    ok(isTag(res.a) && isTag(res.b) && c1.length === 1 && c2.length === 1 && res.cross === 'real image/jpeg' && home(), 'two windows at once: each takes its own pictures only (the first one\'s picture drawn in the second\'s is not the second\'s), the browser\'s own back after the last', JSON.stringify([res, c1.length, c2.length, home()]));
+    let threw = false;
+    try { K.capture(() => { throw new Error('no'); }, model(q1)); } catch (e) { threw = true; }
+    const rej = K.capture(() => Promise.reject(new Error('no')), model(q1));
+    await tick();
+    ok(threw && Array.isArray(rej) && home(), 'a window whose fn throws, or whose promise is refused, closes');
+  } catch (e) { ok(false, 'capture: two windows', e.stack); }
+  finally { for (const k of Object.keys(had)) { if (had[k] === undefined) delete G[k]; else G[k] = had[k]; } }
+}
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'}`);
 process.exit(fails ? 1 : 0);

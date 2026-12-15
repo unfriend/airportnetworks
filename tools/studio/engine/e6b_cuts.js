@@ -238,15 +238,16 @@ function cutAt(ob) {
 }
 // a model's triangles a ray meets, nearest first, as the model is drawn now: three.js r128 tests a skinned mesh's triangles
 // where its bones put them (its materials say skinning), but first against its rest pose's bounding sphere and box, which
-// a posed part may have left (a raised hand): those two set aside for a skinned mesh's test
+// a posed part may have left (a raised hand): those two set aside for a skinned mesh's test (r187: the skinned mesh's own
+// two, made once from the pose it had then, as well as its geometry's)
 const BIG_S = new THREE.Sphere(new THREE.Vector3(), Infinity);
 function modelHits(o, rc) {
   const out = [];
   o.traverse(n => {
     if (!n.isMesh) return;
-    const g = n.geometry, sk = !!n.isSkinnedMesh, bs = g.boundingSphere, bb = g.boundingBox;
-    if (sk) { g.boundingSphere = BIG_S; g.boundingBox = null; }
-    try { rc.intersectObject(n, false, out); } finally { if (sk) { g.boundingSphere = bs; g.boundingBox = bb; } }
+    const g = n.geometry, sk = !!n.isSkinnedMesh, bs = g.boundingSphere, bb = g.boundingBox, own = sk && 'boundingSphere' in n, ns = own && n.boundingSphere, nb = own && n.boundingBox;
+    if (sk) { g.boundingSphere = BIG_S; g.boundingBox = null; if (own) { n.boundingSphere = BIG_S; n.boundingBox = null; } }
+    try { rc.intersectObject(n, false, out); } finally { if (sk) { g.boundingSphere = bs; g.boundingBox = bb; if (own) { n.boundingSphere = ns; n.boundingBox = nb; } } }
   });
   return out.sort((a, b) => a.distance - b.distance);
 }

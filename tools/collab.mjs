@@ -3776,7 +3776,8 @@ async function dnetRound() {
 async function performer(file, AT) {
   const THREE = loadThree(null, THREE_REV, root);
   globalThis.THREE = THREE;
-  if (!THREE.GLTFLoader) new Function(fs.readFileSync(path.join(root, 'tools', 'studio', 'vendor', 'GLTFLoader.js'), 'utf8'))();
+  // (the GLTFLoader of THREE_REV's copy: r128's (vendor/), or r187's own (vendor-r187/, after SkeletonUtils, whose clone it reads))
+  if (!THREE.GLTFLoader) for (const f of +THREE_REV === 187 ? ['vendor-r187/SkeletonUtils.js', 'vendor-r187/GLTFLoader.js'] : ['vendor/GLTFLoader.js']) new Function(fs.readFileSync(path.join(root, 'tools', 'studio', ...f.split('/')), 'utf8'))();
   const IK = new Function(fs.readFileSync(path.join(root, 'ik.js'), 'utf8') + '\nreturn makeIK;')()(THREE);
   const b = fs.readFileSync(file);
   const truth = await new Promise((res, rej) => new THREE.GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), '', res, rej));
@@ -9302,7 +9303,7 @@ async function studioRound(dir) {
       const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#e02020' : '#20c020'; x.fillRect(i * 8, j * 8, 8, 8); }
       const root = new T.Group(); root.add(new T.Mesh(g, new T.MeshStandardMaterial({ name: 'skin', map: new T.CanvasTexture(cv), roughness: 1, metalness: 0 })));
-      const glb = await new Promise(res => new T.GLTFExporter().parse(root, res, { binary: true }));
+      const ex = new T.GLTFExporter(), glb = await (ex.parseAsync ? ex.parseAsync(root, { binary: true }) : new Promise(res => ex.parse(root, res, { binary: true })));   // (r187's exporter: parse(input, onDone, onError, options))
       const u = new Uint8Array(glb); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s);
     })()`);
     fs.writeFileSync(path.join(SC, 'test', 'ball.glb'), Buffer.from(ballB64, 'base64'));

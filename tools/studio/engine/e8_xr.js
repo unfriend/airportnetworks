@@ -224,7 +224,14 @@ function labelSend(o, x1) {
     if (!wt || pr.__version !== T.version || !R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
     const gl = R.getContext();
     R.state.bindTexture(gl.TEXTURE_2D, wt);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    // (r187 keeps its own pixel store, and sets the colour space conversion at each upload of its own, which a part sent
+    // after finds: set through its state, as the engine's panelPatch, tools/engine/e6_panels.js; r128: the three raw calls)
+    const S = R.state;
+    if (S.pixelStorei) {
+      const cm = THREE.ColorManagement, own = !T.colorSpace || cm.getPrimaries(T.colorSpace) === cm.getPrimaries(cm.workingColorSpace);
+      S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, own ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+    } else { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, x1, o.cv.height, gl.RGBA, gl.UNSIGNED_BYTE, o.cv);
     if (T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
     pC('labels: sent in part'); pC('labels: sent px', x1 * o.cv.height);

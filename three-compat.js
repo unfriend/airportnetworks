@@ -134,28 +134,10 @@
         set(v) { this._urs = v; } });
       P.clearUpdateRanges = function () { if (this._urs) this._urs.length = 0; if (this._ur) this._ur.count = -1; };
     }
-    repair('BufferAttribute and InterleavedBuffer updateRange over updateRanges and clearUpdateRanges', 'steps 4, 5');
-    // encodings (gone r162): the constants, Texture.encoding over colorSpace, renderer.outputEncoding (the class below)
-    T.LinearEncoding = 3000; T.sRGBEncoding = 3001;
-    Object.defineProperty(T.Texture.prototype, 'encoding', { configurable: true,
-      get() { return this.colorSpace === T.SRGBColorSpace ? 3001 : 3000; },
-      set(v) { this.colorSpace = v === 3001 ? T.SRGBColorSpace : T.NoColorSpace; } });
-    repair('LinearEncoding, sRGBEncoding, Texture.encoding and renderer.outputEncoding over colour spaces', 'step 5');
-    // shader texts: the studio's board reads vUv for a map (vMapUv since r151) and calls mapTexelToLinear (gone r152;
-    // NoColorSpace: identity). (Step 3 wrote the shell's and the engine's in r187's names: DataArrayTexture,
-    // colorspace_fragment, the name signs' vMapUv, capabilities.maxVertexTextures where floatVertexTextures is gone)
-    T.ShaderChunk.common += '\n#if defined( USE_MAP ) && !defined( USE_UV )\n#define vUv vMapUv\n#endif\n#define mapTexelToLinear( t ) ( t )\n';
-    repair('the common chunk: vUv as vMapUv for a map, mapTexelToLinear as the identity', 'step 5');
+    repair('BufferAttribute and InterleavedBuffer updateRange over updateRanges and clearUpdateRanges', 'step 4');
+    // (step 5 wrote the studio in r187's names: colour spaces for the encodings, the board's vMapUv for vUv and no
+    // mapTexelToLinear, r187's own add-ons for the r128 loaders that asked for LoaderUtils.decodeText; their repairs went then)
     repair('copyTextureToTexture(position, src, dst, level), r128\'s order, as (src, dst, null, position, 0, level)', 'step 4');
-    if (!T.LoaderUtils.decodeText) {
-      T.LoaderUtils.decodeText = function (array) {   // (r128's own)
-        if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(array);
-        let s = '';
-        for (let i = 0, il = array.length; i < il; i++) s += String.fromCharCode(array[i]);
-        try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
-      };
-    }
-    repair('LoaderUtils.decodeText (the studio\'s r128 loaders)', 'step 5');
 
     // -- the renderer
     const R = T.WebGLRenderer;
@@ -256,8 +238,6 @@
           return a && (a.isVector2 || a.isVector3) ? copy.call(this, b, c, null, a, 0, d || 0) : copy.apply(this, arguments);
         };
       }
-      get outputEncoding() { return this.outputColorSpace === T.SRGBColorSpace ? 3001 : 3000; }
-      set outputEncoding(v) { this.outputColorSpace = v === 3001 ? T.SRGBColorSpace : T.LinearSRGBColorSpace; }
     };
   }
 });

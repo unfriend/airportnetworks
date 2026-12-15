@@ -93,7 +93,7 @@ function vwTake(got) {
   // being linear, and an FBX's material of opacity 0 with no alpha map, 3ds Max's habit, solid; finishModel's, e5_models.js)
   if (got.own) got.root.traverse(n => {
     for (const m of [].concat(n.material || [])) {
-      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture && m[k].encoding !== THREE.LinearEncoding) { m[k].encoding = THREE.LinearEncoding; m.needsUpdate = true; }
+      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture && m[k].colorSpace === THREE.SRGBColorSpace) { m[k].colorSpace = THREE.NoColorSpace; if (R187) m[k].needsUpdate = true; m.needsUpdate = true; }   // (r187: a texture's colour space is its upload's)
       if (got.fbx && m.opacity <= 0.01 && !m.alphaMap) { m.opacity = 1; m.transparent = false; m.needsUpdate = true; }
     }
   });
@@ -146,7 +146,7 @@ function vwFillStart(gen) {
   CONV.fillModel(VW.root, { copy: true }).then(r => {
     if (F.gone || gen !== VW.gen) return;
     const map = new Map();
-    for (const f of r.list) for (const t of f.texs) { const c = t.clone(); c.image = f.canvas; c.needsUpdate = true; map.set(t, c); }
+    for (const f of r.list) for (const t of f.texs) { const c = t.clone(); if (R187) c.source = new THREE.Source(f.canvas); else c.image = f.canvas; c.needsUpdate = true; map.set(t, c); }   // (r187: a source of its own; a clone shares its texture's)
     VW.fmap = map; F.n = r.list.length; vwUi();
   }, () => { /* shown without it */ });
 }
@@ -253,12 +253,12 @@ function vwBuild() {
   if (!VW.scene) {
     const sc = VW.scene = new THREE.Scene();
     sc.background = new THREE.Color(0x0a111d);
-    sc.add(new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9));
-    VW.sun = new THREE.DirectionalLight(0xffffff, 0.9); sc.add(VW.sun); sc.add(VW.sun.target);
-    VW.rim = new THREE.DirectionalLight(0x9fc8ff, 0.35); sc.add(VW.rim); sc.add(VW.rim.target);
+    sc.add(new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9 * LIT));
+    VW.sun = new THREE.DirectionalLight(0xffffff, 0.9 * LIT); sc.add(VW.sun); sc.add(VW.sun.target);
+    VW.rim = new THREE.DirectionalLight(0x9fc8ff, 0.35 * LIT); sc.add(VW.rim); sc.add(VW.rim.target);
     VW.cam = new THREE.PerspectiveCamera(40, 1, 0.01, 1000);
     VW.wrap = new THREE.Group(); sc.add(VW.wrap);
-    VW.wireMat = new THREE.MeshBasicMaterial({ color: 0x050b16, wireframe: true, transparent: true, opacity: 0.7, depthWrite: false, skinning: true });   // (dark lines: they show over a model's own colours)
+    VW.wireMat = new THREE.MeshBasicMaterial({ color: 0x050b16, wireframe: true, transparent: true, opacity: 0.7, depthWrite: false, ...(R187 ? {} : { skinning: true }) });   // (dark lines: they show over a model's own colours)
   }
   VW.scene.environment = envMap();   // (the soft room for glTF's metal and gloss, as the scene has)
   const el = VW.dom = document.createElement('div');

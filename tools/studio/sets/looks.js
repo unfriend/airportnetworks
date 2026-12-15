@@ -92,7 +92,14 @@ const LOOKS = (function () {
       if (!wt || pr.__version !== T.version) return;   // (its upload to come carries the canvas as it is now)
       if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
       R.state.bindTexture(gl.TEXTURE_2D, wt);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      // (r187 keeps its own pixel store and sets the colour space conversion at each upload of its own: through its state,
+      // as the engine's panelPatch, tools/engine/e6_panels.js; r128: the three raw calls)
+      const S = R.state;
+      if (S.pixelStorei) {
+        const cm = THREE.ColorManagement, own = !T.colorSpace || cm.getPrimaries(T.colorSpace) === cm.getPrimaries(cm.workingColorSpace);
+        S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, own ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+      } else { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
       for (const [cv, x, y] of list) gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? A.cv.height - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
       gl.generateMipmap(gl.TEXTURE_2D);
       BT.stats.uploads += list.length;
@@ -266,8 +273,8 @@ const LOOKS = (function () {
   // the roots hidden from the render, back as they were (the scene's onAfterRender; the engine calls it too after a render)
   function unhide() { const H = HK.hidden; for (let i = 0; i < H.length; i++) H[i].visible = true; H.length = 0; tbDisarm(); }
   const tagFar = (a, b) => TD[b] - TD[a];
-  // (v247) a stretch of the tags' slots sent by three.js (its one range)
-  function tagRange(g, lo, hi) { for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = lo * a.itemSize; a.updateRange.count = (hi - lo) * a.itemSize; a.needsUpdate = true; } }
+  // (v247) a stretch of the tags' slots sent by three.js (its one range; r187's names, which three-compat.js gives r128)
+  function tagRange(g, lo, hi) { for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(lo * a.itemSize, (hi - lo) * a.itemSize); a.needsUpdate = true; } }
   // (v247, tagruns) the partial pass (fill): true when done; false when all must be worked out (the order changed, a tag
   // came, went or was drawn again, the eye moved: the caller's tq said so first)
   const TR = { ok: false, cam: new THREE.Vector3(), c: [], runs: [] };
@@ -502,8 +509,8 @@ const LOOKS = (function () {
       // (v254) the colours sent only where a colour (or a line's place) changed: a line that only moved, every line while the
       // rig moves (the batch is in the world's frame, and an anchored rig moves a hair every headset frame), sent its colours
       // with its points (about half of the 118 KB a frame the Quest sent while editing stood still)
-      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; pC('looks: line sends'); pC('looks: line points sent', hi - lo); pos.updateRange.offset = lo * 3; pos.updateRange.count = (hi - lo) * 3; pos.needsUpdate = true; }
-      if (chi > clo) { pC('looks: line colours sent', chi - clo); col.updateRange.offset = clo * 3; col.updateRange.count = (chi - clo) * 3; col.needsUpdate = true; }
+      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; pC('looks: line sends'); pC('looks: line points sent', hi - lo); pos.clearUpdateRanges(); pos.addUpdateRange(lo * 3, (hi - lo) * 3); pos.needsUpdate = true; }
+      if (chi > clo) { pC('looks: line colours sent', chi - clo); col.clearUpdateRanges(); col.addUpdateRange(clo * 3, (chi - clo) * 3); col.needsUpdate = true; }
       B.mesh.visible = v > 0;
       if (v) BT.stats.draws++;
     }
@@ -556,8 +563,8 @@ const LOOKS = (function () {
         if (IC[i * 3] !== cr || IC[i * 3 + 1] !== cg || IC[i * 3 + 2] !== cb) { IC[i * 3] = cr; IC[i * 3 + 1] = cg; IC[i * 3 + 2] = cb; if (i < clo) clo = i; if (i + 1 > chi) chi = i + 1; }
       }
       M.count = list.length; M.visible = true; BT.stats.draws++;
-      if (hi > lo) { const a = M.instanceMatrix; a.updateRange.offset = lo * 16; a.updateRange.count = (hi - lo) * 16; a.needsUpdate = true; }
-      if (chi > clo) { const a = M.instanceColor; a.updateRange.offset = clo * 3; a.updateRange.count = (chi - clo) * 3; a.needsUpdate = true; }
+      if (hi > lo) { const a = M.instanceMatrix; a.clearUpdateRanges(); a.addUpdateRange(lo * 16, (hi - lo) * 16); a.needsUpdate = true; }
+      if (chi > clo) { const a = M.instanceColor; a.clearUpdateRanges(); a.addUpdateRange(clo * 3, (chi - clo) * 3); a.needsUpdate = true; }
       if (hi > lo || chi > clo) { BT.stats.instSent++; pC('looks: instanced sends'); pC('looks: instances sent', Math.max(hi - lo, chi - clo)); }
     }
   }

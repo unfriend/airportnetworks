@@ -80,7 +80,7 @@ function texOf(p, flip) {
   const i = flip ? 1 : 0;
   if (!P.t[i]) {
     const t = P.t[i] = new THREE.Texture(P.img);
-    t.name = baseName(p); t.flipY = !!flip; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.LinearEncoding; t.needsUpdate = true;   // (as Change texture's: the renderer's output is linear)
+    t.name = baseName(p); t.flipY = !!flip; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;   // (as Change texture's: the renderer's output is linear)
     try { GL.renderer.initTexture(t); } catch (e) { /* sent when first drawn */ }
   }
   return P.t[i];
@@ -138,7 +138,7 @@ function texOn(it, list) {
       if (!(slot in mt)) continue;   // (a slot its kind of material has not: Phong has no roughness or metalness)
       const k = { mat: mt, slot, scan: g.scan, was: mt[slot] || null, r: mt.roughness, me: mt.metalness, em: mt.emissive ? mt.emissive.clone() : null, tr: mt.transparent, bt: mt.userData.base ? mt.userData.base.t : undefined };
       mt[slot] = t;
-      if (slot === 'aoMap') { const gm = g.mesh.geometry; if (gm && gm.attributes.uv && !gm.attributes.uv2) gm.setAttribute('uv2', gm.attributes.uv); }
+      if (slot === 'aoMap' && !R187) { const gm = g.mesh.geometry; if (gm && gm.attributes.uv && !gm.attributes.uv2) gm.setAttribute('uv2', gm.attributes.uv); }   // (r187: its channel's set, 0 the first)
       if (slot === 'emissiveMap' && mt.emissive && mt.emissive.r + mt.emissive.g + mt.emissive.b === 0) mt.emissive.setRGB(1, 1, 1);
       if (slot === 'alphaMap') { mt.transparent = true; if (mt.userData.base) mt.userData.base.t = true; }
       if (slot === 'roughnessMap' && 'roughness' in mt) mt.roughness = 1;   // (the picture says how rough: its factor multiplies it)

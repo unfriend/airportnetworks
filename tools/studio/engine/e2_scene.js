@@ -1,6 +1,10 @@
 //#from e2_scene
 
 //#use GL
+// Which three.js the page runs (three.js stage 1, plan row TJ; three-compat.js): R187 takes r187's ways where the two copies
+// differ (the add-ons' calls, the texture coordinate sets, a texture's colour space at its upload, the pixel store), r128's
+// own kept exactly; LIT, what the studio's own lights are multiplied by (1 on r128, pi on r187, whose lights are physical)
+const R187 = !!(THREE.COMPAT && THREE.COMPAT.rev >= 150), LIT = THREE.COMPAT ? THREE.COMPAT.LIGHT : 1;
 // The frame's profile (v242; developer mode, the headset bench: STUDIO.bench.prof). Off unless asked: each section costs
 // one test of PRF.on then. On, performance.now() around the frame's sections (pT starts a stretch, pA adds it to a
 // section and starts the next), summed over windows of PRF.win ms, and counts (pC); prof() gives the last whole window as
@@ -185,10 +189,10 @@ function buildScene(canvas) {
   GL.rig = new THREE.Group(); GL.world = new THREE.Group();
   scene.add(GL.rig); GL.rig.add(GL.world);
   // lit as a room is: a sky and ground light, a light from over your shoulder, and a cool rim light from behind
-  scene.add(GL.hemi = new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9));
-  GL.sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  scene.add(GL.hemi = new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9 * LIT));
+  GL.sun = new THREE.DirectionalLight(0xffffff, 0.9 * LIT);
   scene.add(GL.sun); scene.add(GL.sun.target);
-  GL.rim = new THREE.DirectionalLight(0x9fc8ff, 0.35);
+  GL.rim = new THREE.DirectionalLight(0x9fc8ff, 0.35 * LIT);
   scene.add(GL.rim); scene.add(GL.rim.target);
   // stars (kept for the engine's sake; the studio has none)
   const sg = new THREE.BufferGeometry();
@@ -206,8 +210,8 @@ function buildScene(canvas) {
   GL.edit.updateMatrixWorld = function (f) { walkRoots(this, f); };   // (v246: only the looks touched, walkRoots)
   // (v235) the editing looks are not walked while hidden (walkShown): every look added here; (v246) each added to either
   // holder is walked at the next walk (a root of its own)
-  GL.edit.add = function (...o) { for (const x of o) { x.updateMatrixWorld = walkShown; ROOT.set.add(x); } return THREE.Object3D.prototype.add.apply(this, o); };
-  GL.items.add = function (...o) { for (const x of o) ROOT.set.add(x); return THREE.Object3D.prototype.add.apply(this, o); };
+  GL.edit.add = function (...o) { for (const x of o) { x.updateMatrixWorld = walkShown; ROOT.set.add(x); uwOwn(x); } return THREE.Object3D.prototype.add.apply(this, o); };
+  GL.items.add = function (...o) { for (const x of o) { ROOT.set.add(x); uwOwn(x); } return THREE.Object3D.prototype.add.apply(this, o); };
   // (the stage, built on its own as a step of the load: buildSet, LOAD)
   GL.sets = {};
 }
@@ -230,6 +234,15 @@ function walkShown(f) { if (!this.visible) { if (f) this.__wHid = true; return; 
 // so with matrixWorldNeedsUpdate (updateMatrix does), or is placed the first time it is walked (and again when moved to
 // another parent); one turned back to matrixAutoUpdate is composed again
 const _umw = THREE.Object3D.prototype.updateMatrixWorld;
+// (three.js stage 1) r187 makes a node's world matrix when it is asked for (updateWorldMatrix: getWorldPosition and the
+// like) only when the node is marked (its own updateMatrix marks it, a matrix set by hand does not), where r128 made it
+// every time: so a node set by hand under one that moved (an object's slot, its holder drawn by the pipeline, a model's
+// still nodes) kept its old place until the next walk, and what read a place through it then (a sound following a bone
+// of a model just sized, the offset written as it was let go) read the old one. Those nodes here are given r128's way;
+// the walks (updateMatrixWorld) are the studio's own and unchanged
+const _uwm = THREE.Object3D.prototype.updateWorldMatrix;
+function uwAlways(up, down) { return _uwm.call(this, up, down, true); }
+const uwOwn = R187 ? o => { o.updateWorldMatrix = uwAlways; return o; } : o => o;
 function wkMoved(o) {
   let c = o.__wk;
   if (!o.matrixAutoUpdate) {
