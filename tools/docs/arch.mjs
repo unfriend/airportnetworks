@@ -62,11 +62,9 @@ const SHELL = strings((/const SHELL = \[([\s\S]*?)\];/.exec(sw) || fail('sw.js h
 const APP_FILES = strings((/const APP_FILES = new Set\(\[([\s\S]*?)\]\)/.exec(server) || fail('relay/server.mjs has no APP_FILES'))[1]);
 const APP_DIRS = strings((/const APP_DIRS = new Set\(\[([\s\S]*?)\]\)/.exec(server) || fail('relay/server.mjs has no APP_DIRS'))[1]);
 const AT_START = (() => {
-  const a = [...index.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(x => x[1]), i = a.indexOf('three-compat.js');
-  // (three.js comes from the chooser's document.write since v364, plan row TJ: three.min.js, or three-r187.min.js where
-  // developer mode asks for it; it stands right before its bridge, three-compat.js)
-  if (i >= 0 && !a.includes('three.min.js') && /THREE_ASKED/.test(index)) a.splice(i, 0, 'three.min.js');
-  return a;
+  // (three.min.js keeps its plain tag since v364, plan row TJ: the chooser writes three-r187.min.js before it where developer
+  // mode asks for r187, and hides it)
+  return [...index.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(x => x[1]);
 })();
 const MODS = [...((/const FILES = \{([^}]*)\}/.exec(index) || fail('index.html\'s HOST.mods has no FILES'))[1]).matchAll(/(\w+): '([^']+)'/g)].map(x => ({ name: x[1], file: x[2] }));
 const INTERNAL = f => /^logbook\./.test(f) || f === PAGE;   // (the relay's own pages, not the app's: the logbook is internal, never named here)
@@ -176,7 +174,7 @@ const ROLE = {
   'index.html': ['the page: <code>HOST</code>, the one renderer and any VR or AR session, loading and swapping stories, the menu, settings, sound, live updates', 'the page itself'],
   'sw.js': ['the service worker: the offline copy (<code>VERSION</code>, <code>SHELL</code>)', 'registered by the page'],
   'stories/list.js': ['<code>STORY_EXTRA</code>: the pages that are not stories (the studio)', 'at start'],
-  'three.min.js': ['three.js r128, vendored: the copy every device loads unless developer mode asks for the next one', 'at start, written by the chooser in the page'],
+  'three.min.js': ['three.js r128, vendored: the copy every device loads unless developer mode asks for the next one', 'at start, unless the chooser in the page takes the next copy instead'],
   'three-compat.js': ['the bridge between the two copies of three.js (<code>THREE.COMPAT</code>): r128 learns the newer names, r187 keeps r128\'s look', 'at start, after three.js'],
   'three-r187.min.js': ['three.js r187, vendored: the next copy, tried device by device', 'at start instead of <code>three.min.js</code>, only where developer mode asks for it; not in the offline copy'],
   'sfx.js': ['the sound effects (<code>HOST.sfx</code>, played by <code>HOST.audio.fx</code>)', 'at start'],

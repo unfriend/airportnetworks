@@ -727,7 +727,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     return { was, now: get('threeRev') || '', running: G(() => String(THREE.REVISION), ''), next: t ? t.next : '', dev: devOn() };
   }
   // (SPEC 44.1, v364, plan row TJ: the three.js this page runs, three-compat.js's repairs, what this device asks for from its
-  // next load (localStorage threeRev: '' the default, '128', '187' or '128-fallback') and what the chooser loaded this time)
+  // next load (localStorage threeRev: '' the default, '128', '187', '128-fallback' or '128-failed') and what the chooser loaded
+  // this time)
   function threeNow() {
     let want = '';
     try { want = String(localStorage.getItem('threeRev') || '').slice(0, 16); } catch (e) { /* storage blocked */ }
@@ -1115,14 +1116,15 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (g) g.three = threeSeg(ge);
     return g;
   }
-  // (SPEC 44.2, v364, plan row TJ: GL errors while measuring, read once a second, at most 8 a read; the codes counted)
+  // (SPEC 44.2, v364, plan row TJ: GL errors raised while measuring, read as the stretch begins and as it ends, never in
+  // between: getError waits for the GPU, which would nudge the very frame times compared. GL keeps each code raised until it
+  // is read, so the end's read has every code raised in the stretch, once each; at most 8 a read)
   function glErrs() {
     const o = { n: 0, codes: {} }, gl = G(() => HOST.renderer.getContext(), null);
     const read = () => { if (!gl) return; for (let k = 0, e; k < 8 && (e = G(() => gl.getError(), 0)); k++) { o.n++; o.codes[e] = (o.codes[e] || 0) + 1; } };
     read();   // (an error left from before the stretch is not its own: counted, then cleared)
     const before = o.n; o.n = 0; o.codes = {};
-    const iv = setInterval(read, 1000);
-    o.stop = () => { clearInterval(iv); read(); o.stop = () => {}; };
+    o.stop = () => { read(); o.stop = () => {}; };
     o.before = before;
     return o;
   }

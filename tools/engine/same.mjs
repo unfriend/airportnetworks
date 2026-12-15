@@ -4,10 +4,13 @@
 // on a canvas: no packages). It prints, per story and moment, the share of pixels that differ by more than a little,
 // and with --shots <dir> keeps both pictures and a contact sheet of every pair that differs.
 // usage: node tools/engine/same.mjs <before dir> [<after dir>] [--keys micro,ovary] [--views desk,phone] [--shots dir]
-//                                   [--wait ms] [--three rev] [--b-three rev]
+//                                   [--wait ms] [--three rev] [--b-three rev] [--fixed]
 // --three <rev>: both copies on that three.js (187: each page's /three.min.js answered with that tree's three-r187.min.js
 // and three-compat.js; three.js stage 1, tools/lib/three.mjs); --b-three <rev>: the second copy only (r128 against r187
 // on one tree: `. . --b-three 187`). 128, the default, routes nothing.
+// --fixed: a fixed clock and a seeded Math.random on both sides (Playwright's page.clock: requestAnimationFrame, timers,
+// Date and performance.now move only as this tool steps them, 50 ms a step, the --wait included), so an explore view's own
+// motion is no noise and a change must show as 0.00 % to pass (three.js stage 1's strict identity; slower than real time).
 // (A refactor that means to change nothing shows 0 everywhere; the live simulations, flock, robots and the pass story's
 // fish, differ by themselves and are compared only in explore mode at its start. Reads like the smoke test: Playwright
 // with Chromium, WebGL in SwiftShader.)
@@ -19,8 +22,8 @@ import { routeThree, threeArg } from '../lib/three.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../..');
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
 const dirs = ARGS.filter((a, i) => !a.startsWith('--') && !['--keys', '--shots', '--wait', '--views', '--three', '--b-three'].includes(ARGS[i - 1]));
-if (!dirs.length) { console.log('usage: node tools/engine/same.mjs <before dir> [<after dir>] [--keys a,b] [--views desk,phone] [--shots dir] [--wait ms]'); process.exit(1); }
-const A = path.resolve(dirs[0]), B = path.resolve(dirs[1] || root), SHOTS = opt('--shots'), WAIT = +(opt('--wait') || 2500);
+if (!dirs.length) { console.log('usage: node tools/engine/same.mjs <before dir> [<after dir>] [--keys a,b] [--views desk,phone] [--shots dir] [--wait ms] [--fixed]'); process.exit(1); }
+const A = path.resolve(dirs[0]), B = path.resolve(dirs[1] || root), SHOTS = opt('--shots'), WAIT = +(opt('--wait') || 2500), FIXED = ARGS.includes('--fixed');
 const THREE_A = threeArg(ARGS), THREE_B = threeArg(ARGS, '--b-three') ?? THREE_A;
 const KEYS = (opt('--keys') || 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial').split(',');   // (the design room's 'design' until v217: parked)
 const LIVE = new Set(['flock', 'robots', 'pass']);
@@ -42,16 +45,25 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const VIEWS_ALL = [['desk', { viewport: { width: 960, height: 600 } }], ['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]];
 const VIEWS = VIEWS_ALL.filter(v => (opt('--views') || 'desk,phone').split(',').includes(v[0]));
 const settle = ms => new Promise(r => setTimeout(r, ms));
+// (--fixed: the page's clock stepped 50 ms at a time, a few real ms between steps for what is not on its clock: fetches,
+// workers, pictures decoding)
+const pass = async (p, ms) => { if (!FIXED) return settle(ms); for (let t = 0; t < ms; t += 50) { await p.clock.runFor(50); await settle(3); } };
+const loaded = k => typeof HOST === 'object' && HOST.curKey === k && !!HOST.cur && !!HOST.cur.peek('LOAD.done');
 async function open(ctx, base, key, errs) {
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(key + ': ' + (e.stack || e.message).split('\n')[0]));
   p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errs.push(key + ': ' + m.text().slice(0, 200)); });
+  if (FIXED) await p.clock.install({ time: new Date('2026-12-01T12:00:00Z') });
   // a fresh worker-less page: no service worker, no audio
   await p.goto(`${base}index.html?nosw#${key}&t=0`);
-  await p.waitForFunction(k => typeof HOST === 'object' && HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), key, { timeout: 180000 });
+  if (!FIXED) await p.waitForFunction(loaded, key, { timeout: 180000 });
+  else {
+    const t0 = Date.now();
+    while (!(await p.evaluate(loaded, key).catch(() => false))) { if (Date.now() - t0 > 180000) throw new Error(`${key}: LOAD.done not seen in 180 s`); await pass(p, 50); }
+  }
   const rev = await p.evaluate(() => (typeof THREE === 'object' ? THREE.REVISION : ''));
   if (rev !== String(ctx.threeRev)) errs.push(`${key}: the page runs three.js r${rev}, not r${ctx.threeRev}`);
-  await settle(WAIT);
+  await pass(p, WAIT);
   return p;
 }
 // moments: three in the story (a quarter, half, three quarters of its length) and explore mode
@@ -59,7 +71,7 @@ const MOMENTS = [['t25', 0.25], ['t50', 0.5], ['t75', 0.75], ['explore', null]];
 async function at(p, m) {
   if (m[1] == null) await p.evaluate(() => HOST.cur.peek('APP.mode === "explore" || APP.enterExplore()'));
   else await p.evaluate(f => HOST.cur.peek(`APP.playing = false; APP.t = T_END * ${f}`), m[1]);
-  await settle(WAIT);
+  await pass(p, WAIT);
   return (await p.screenshot()).toString('base64');
 }
 const cmpPage = await browser.newPage();
@@ -81,6 +93,8 @@ for (const [vn, vo] of VIEWS) {
   await routeThree(cA, THREE_A, A); await routeThree(cB, THREE_B, B);
   cA.threeRev = THREE_A || 128; cB.threeRev = THREE_B || 128;
   for (const c of [cA, cB]) await c.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* blocked */ } });
+  // (--fixed: one sequence of Math.random on both sides, a page's own from its first script)
+  if (FIXED) for (const c of [cA, cB]) await c.addInitScript(() => { let s = 12345; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; });
   for (const key of KEYS) {
     const eA = [], eB = [];
     let pA, pB;
