@@ -185,6 +185,7 @@ function renderSplit(q) {
 }
 //#use applyTheme LOAD
 function init() {
+  coreWait();   // (on r187: its add-ons fetched while the scene is built)
   const S = LOAD.steps, n = SET_ORDER.length;
   S.push(['Setting up the scene', () => buildScene($('#gl')), true]);
   SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)]); });
@@ -196,7 +197,7 @@ function init() {
       for (const k of SET_ORDER) GL.sets[k].setAlpha(0);
       buildStory(); buildSetLabels(); buildTimeline();
     }],
-    ['Setting up explore mode', editWait], ['Setting up explore mode', () => { buildExplore(); tcSetup(); bindCanvas(); editLooks(); }],
+    ['Setting up explore mode', () => { const c = coreWait(), e = editWait(); return c || e; }], ['Setting up explore mode', () => { buildExplore(); tcSetup(); bindCanvas(); editLooks(); }],
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
   loadStep();
@@ -210,6 +211,17 @@ function editWait() {
   if (OPT.visit || EDITP.s === 'done') return false;
   if (!EDITP.s) { EDITP.s = 'wait'; partLoad('edit').catch(e => console.warn(e.message)).then(() => { EDITP.s = 'done'; }); }
   return EDITP.s !== 'done';
+}
+// (three.js stage 1, plan row TJ) On r187 the add-ons that showing a scene needs are r187's own: the part core187
+// (stories/studio-core187.js: SkeletonUtils, GLTFLoader, WorkerPool, KTX2Loader; tools/studio/build.mjs), fetched as the
+// studio starts and waited for with the edit part, so they are THREE's before the first model is read (r128's are pasted
+// in this file and run only on r128). A part that does not load says why in the console; the scene's models then fail
+// to load, each with its own message
+const COREP = { s: '' };
+function coreWait() {
+  if (!PART_187 || COREP.s === 'done') return false;
+  if (!COREP.s) { COREP.s = 'wait'; partLoad('core').catch(e => console.warn(e.message)).then(() => { COREP.s = 'done'; }); }
+  return COREP.s !== 'done';
 }
 //#use loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop

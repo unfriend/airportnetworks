@@ -3944,7 +3944,7 @@ if (runs('studio')) {
     if (!(pa >= 0.5) || Math.abs(pl[0] - pa) < 1e-3 || !pl[1]) bad.push('Play did not go on from where the slider held it: ' + JSON.stringify([pa, pl]));   // (Spin loops every 2 s: a slow page may wrap round between the two)
     await ss(`(select(''), 0)`);
     await frames(2);
-    const fr = await ss(`[ANIM.mine, Math.abs(STU.items.get('box001').action.time - (((sceneClock(performance.now()) % 2) + 2) % 2))]`);
+    const fr = await ss(`[ANIM.mine, (d => Math.min(d, 2 - d))(Math.abs(STU.items.get('box001').action.time - (((sceneClock(performance.now()) % 2) + 2) % 2)))]`);   // (round the 2 s loop: 1.95 and 0.02 are near)
     if (fr[0] !== null || !(fr[1] < 0.3)) bad.push('deselected, the box did not go back to the scene\'s clock: ' + JSON.stringify(fr));
     // ---- Follow behind and at a side: the record (in front is no side), where each puts it and how it faces, the card
     const nb = await ss(`JSON.stringify([normBehaviour({ kind: 'follow', side: 'behind' }), normBehaviour({ kind: 'follow', side: 'front' }), normBehaviour({ kind: 'follow', side: 'up' }), normBehaviour({ kind: 'avoid', side: 'left' })])`);
@@ -4003,7 +4003,7 @@ if (runs('studio')) {
       const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#e02020' : '#20c020'; x.fillRect(i * 8, j * 8, 8, 8); }
       const root = new T.Group(); root.add(new T.Mesh(g, new T.MeshStandardMaterial({ name: 'skin', map: new T.CanvasTexture(cv), roughness: 1, metalness: 0 })));
-      const glb = await new Promise(res => new T.GLTFExporter().parse(root, res, { binary: true }));
+      const ex = new T.GLTFExporter(), glb = await (ex.parseAsync ? ex.parseAsync(root, { binary: true }) : new Promise(res => ex.parse(root, res, { binary: true })));   // (r187's exporter: parse(input, onDone, onError, options))
       const u = new Uint8Array(glb); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s);
     })()`);
     const ball = Buffer.from(b64, 'base64');
@@ -4186,7 +4186,7 @@ if (runs('studio')) {
       }
       g.deleteAttribute('normal');
       const root = new T.Group(); root.add(new T.Mesh(g, new T.MeshBasicMaterial({ name: 'scan', map: new T.CanvasTexture(cv) })));
-      const glb = await new Promise(res => new T.GLTFExporter().parse(root, res, { binary: true }));
+      const ex = new T.GLTFExporter(), glb = await (ex.parseAsync ? ex.parseAsync(root, { binary: true }) : new Promise(res => ex.parse(root, res, { binary: true })));   // (r187's exporter: parse(input, onDone, onError, options))
       const u = new Uint8Array(glb); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s);
     })()`);
     const atlas = Buffer.from(b64, 'base64');
@@ -7105,7 +7105,8 @@ if (runs('studio edit speed')) {
         const shown = []; GL.scene.traverseVisible(o => { if (o.userData.bt) shown.push(o); });
         const tags = shown.filter(o => o.userData.bt === 'tag'), lines = shown.filter(o => o.userData.bt === 'line');
         if (st.tags !== tags.length || st.lines !== lines.length || tags.length < 3 || lines.length < 2) out.push('gathered: ' + JSON.stringify({ st, tags: tags.length, lines: lines.length }));
-        if (shown.some(o => o.layers.mask !== 1 << B.layer)) out.push('a tag or a line is drawn on its own');
+        const r187 = !!(THREE.COMPAT && THREE.COMPAT.rev >= 150);
+        if (shown.some(o => (r187 ? o.layers.mask | 0 : o.layers.mask) !== 1 << B.layer)) out.push('a tag or a line is drawn on its own');   // (r187 keeps layer 31's mask unsigned, r128 signed: | 0 there only)
         if (!B.tagMesh || !B.tagMesh.mesh.visible || B.tagMesh.mesh.geometry.instanceCount !== tags.length) out.push('the tags\\' draw: ' + JSON.stringify(B.tagMesh && [B.tagMesh.mesh.visible, B.tagMesh.mesh.geometry.instanceCount]));
         // the figure's tag: an instance where its sprite is, its size the sprite's, its picture its own on the canvas
         const ft = STU.items.get('fig001').tag, T = ft && ft.userData.bt$;
@@ -7190,7 +7191,7 @@ if (runs('studio viewer')) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#e02020' : '#20c020'; x.fillRect(i * 8, j * 8, 8, 8); }
     const root = new T.Group(); root.add(new T.Mesh(g, new T.MeshStandardMaterial({ name: 'skin', map: new T.CanvasTexture(cv), roughness: 1, metalness: 0 })));
-    const glb = await new Promise(res => new T.GLTFExporter().parse(root, res, { binary: true }));
+    const ex = new T.GLTFExporter(), glb = await (ex.parseAsync ? ex.parseAsync(root, { binary: true }) : new Promise(res => ex.parse(root, res, { binary: true })));   // (r187's exporter: parse(input, onDone, onError, options))
     const u = new Uint8Array(glb); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s);
   })()`);
 
@@ -7429,15 +7430,18 @@ if (runs('studio ktx2')) {
       const src = t => t.extensions.KHR_texture_basisu.source, M = json.materials[0], P = M.pbrMetallicRoughness;
       const slot = s => { const t = json.textures[s.index]; return { tex: s.index, img: src(t), srgb: K.info(bytesOf(src(t))).srgb }; };
       const lv1 = async i => { const d = await K.decode(bytesOf(i), 32); let a = 0; for (let k = 0; k < d.data.length; k += 4) a += d.data[k]; return { w: d.w, level: d.level, mean: a / (d.data.length / 4) }; };
-      return { ok: res.ok, why: res.why, n: json.images.length, mimes: json.images.map(i => i.mimeType), tex: json.textures.length, rec: res.record.ktx2, notes: res.notes.filter(n => /second cop/.test(n)),
+      return { r187: !!(T.COMPAT && T.COMPAT.rev >= 150), ok: res.ok, why: res.why, n: json.images.length, mimes: json.images.map(i => i.mimeType), tex: json.textures.length, rec: res.record.ktx2, notes: res.notes.filter(n => /second cop/.test(n)),
         base: slot(P.baseColorTexture), em: slot(M.emissiveTexture), nrm: slot(M.normalTexture), mr: slot(P.metallicRoughnessTexture),
         copies: (res.ktx2.list || []).map(x => [x.srgb, x.copy]), l1: [await lv1(0), await lv1(1)], plain: K.roles({ images: [{}], textures: [{ source: 0 }], materials: [{ normalTexture: { index: 0 }, extensions: { KHR_materials_clearcoat: { clearcoatRoughnessTexture: { index: 0 } } } }] }).get(0) };
     })()`);
     const out = [];
     if (!r.ok) { bad(['the GLB was not written: ' + r.why]); return; }
-    if (r.n !== 2 || !r.mimes.every(x => x === 'image/ktx2') || r.tex !== 4 || JSON.stringify(r.rec) !== '{"n":2,"effort":1,"max":1024,"zstd":true}') out.push('two images, four textures, its record: ' + JSON.stringify([r.n, r.mimes, r.tex, r.rec]));
-    if (!(r.base.srgb && r.em.srgb && r.base.img === r.em.img && !r.nrm.srgb && !r.mr.srgb && r.nrm.img === r.mr.img && r.nrm.img !== r.base.img && r.nrm.tex !== r.base.tex)) out.push('each use pointed at its own: ' + JSON.stringify([r.base, r.em, r.nrm, r.mr]));
-    if (JSON.stringify(r.copies) !== '[[true,false],[false,true]]' || !r.notes.length) out.push('the list and the note: ' + JSON.stringify([r.copies, r.notes]));
+    // (r187's exporter writes a normal map of a mesh without tangents turned over in its green, a picture of its own, so
+    // the GLB loaded back looks as the original: three images there, the normal map's apart from the roughness's copy)
+    const n = r.r187 ? 3 : 2;
+    if (r.n !== n || !r.mimes.every(x => x === 'image/ktx2') || r.tex !== 4 || JSON.stringify(r.rec) !== `{"n":${n},"effort":1,"max":1024,"zstd":true}`) out.push(`${n === 2 ? 'two' : 'three'} images, four textures, its record: ` + JSON.stringify([r.n, r.mimes, r.tex, r.rec]));
+    if (!(r.base.srgb && r.em.srgb && r.base.img === r.em.img && !r.nrm.srgb && !r.mr.srgb && (r.r187 ? r.nrm.img !== r.mr.img && r.mr.img !== r.base.img : r.nrm.img === r.mr.img) && r.nrm.img !== r.base.img && r.nrm.tex !== r.base.tex)) out.push('each use pointed at its own: ' + JSON.stringify([r.base, r.em, r.nrm, r.mr]));
+    if (JSON.stringify(r.copies) !== (r.r187 ? '[[true,false],[false,true],[false,false]]' : '[[true,false],[false,true]]') || !r.notes.length) out.push('the list and the note: ' + JSON.stringify([r.copies, r.notes]));
     const [a, b] = r.l1;
     if (!(a.w === 32 && a.level === 1 && Math.abs(a.mean - 188) < 6 && b.w === 32 && b.level === 1 && Math.abs(b.mean - 128) < 6)) out.push('level 1 of the sRGB and the linear copy (188 and 128): ' + JSON.stringify(r.l1));
     if (r.plain !== false) out.push('a clearcoat slot not taken as data: ' + JSON.stringify(r.plain));
@@ -7450,12 +7454,13 @@ if (runs('studio ktx2')) {
       const T = THREE, m = await CONV.load({ ext: 'glb', data: window.__ktx.glb.slice(0), base: '', maxTex: OPT.maxtex, ktx2: ktxLoader(), url: () => null });
       let map = null, nrm = null; m.root.traverse(o => { if (o.isMesh) { map = o.material.map; nrm = o.material.normalMap; } });
       const astc = GL.renderer.extensions.has('WEBGL_compressed_texture_astc');
-      const info = map && { c: !!map.isCompressedTexture, f: map.format, astc: map.format === T.RGBA_ASTC_4x4_Format, mips: map.mipmaps.length, w: map.image.width, enc: map.encoding === T.sRGBEncoding ? 'sRGB' : 'linear',
-        n: nrm && { c: !!nrm.isCompressedTexture, mips: nrm.mipmaps.length, w: nrm.image.width, h: nrm.image.height, enc: nrm.encoding === T.sRGBEncoding ? 'sRGB' : 'linear' } };
+      // (r187's KTX2Loader takes BC7 over ASTC on a desktop that offers both: detectSupport; a Quest offers no BC7)
+      const info = map && { c: !!map.isCompressedTexture, f: map.format, astc: map.format === T.RGBA_ASTC_4x4_Format, bc7: !!(T.COMPAT && T.COMPAT.rev >= 150) && map.format === T.RGBA_BPTC_Format && GL.renderer.extensions.has('EXT_texture_compression_bptc'), mips: map.mipmaps.length, w: map.image.width, enc: map.colorSpace === T.SRGBColorSpace ? 'sRGB' : 'linear',
+        n: nrm && { c: !!nrm.isCompressedTexture, mips: nrm.mipmaps.length, w: nrm.image.width, h: nrm.image.height, enc: nrm.colorSpace === T.SRGBColorSpace ? 'sRGB' : 'linear' } };
       // drawn at 1:1, nearest, a 1,024 px window of its middle, the KTX2 one and the picture it was made from
       const draw = tex => {
         const R = GL.renderer, sc = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2), rt = new T.WebGLRenderTarget(1024, 1024), px = new Uint8Array(1024 * 1024 * 4);
-        tex.minFilter = tex.magFilter = T.NearestFilter; tex.repeat.set(0.25, 0.25); tex.offset.set(0.375, 0.375); tex.encoding = T.LinearEncoding; tex.needsUpdate = true;
+        tex.minFilter = tex.magFilter = T.NearestFilter; tex.repeat.set(0.25, 0.25); tex.offset.set(0.375, 0.375); tex.colorSpace = T.NoColorSpace; tex.needsUpdate = true;
         const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: tex })); mesh.position.z = -1; sc.add(mesh);
         const was = R.getRenderTarget(), xr = R.xr.enabled;
         try { R.xr.enabled = false; R.setRenderTarget(rt); R.clear(); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, 1024, 1024, px); } finally { R.setRenderTarget(was); R.xr.enabled = xr; rt.dispose(); mesh.geometry.dispose(); mesh.material.dispose(); }
@@ -7478,7 +7483,7 @@ if (runs('studio ktx2')) {
     const out = [], I = r.info;
     if (!I || !I.c || !I.n || !I.n.c) out.push('not compressed textures: ' + JSON.stringify(I));
     else {
-      if (r.astc && !I.astc) out.push('this renderer offers ASTC, but the texture is not ASTC 4 x 4: ' + JSON.stringify(I));
+      if (r.astc && !I.astc && !I.bc7) out.push('this renderer offers ASTC, but the texture is not ASTC 4 x 4 (nor, on r187, BC7): ' + JSON.stringify(I));
       if (!r.astc) console.log('     (no ASTC here: format ' + I.f + ')');
       if (!(I.mips === 13 && I.w === 4096 && I.enc === 'sRGB')) out.push('the colour picture: ' + JSON.stringify(I));
       if (!(I.n.mips === 10 && I.n.w === 1004 && I.n.h === 604 && I.n.enc === 'linear')) out.push('the normal map: ' + JSON.stringify(I.n));
@@ -10094,7 +10099,8 @@ if (runs('studio cube starts')) {
     await at(OUT, T8 - 1000); await at(W, T8);
     await at(W, T8 + 500);
     const own = await ss(`[window.__pl.y(), JSON.stringify(window.__pl.q()), STU.items.get('box001').action.getEffectiveWeight()]`);
-    if (!near(own[0], 0.2) || own[1] !== '[0,0,0,1]' || own[2] !== 0) out.push('Lift over its own Spin at full weight: y 0.2 and no turn, its own weight 0: ' + JSON.stringify(own));
+    const r187 = await ss(`!!(THREE.COMPAT && THREE.COMPAT.rev >= 150)`);   // (r187's mixer may leave a rest turn as [0,0,0,-1], the same turn; r128 [0,0,0,1] only)
+    if (!near(own[0], 0.2) || !(r187 ? ['[0,0,0,1]', '[0,0,0,-1]'] : ['[0,0,0,1]']).includes(own[1]) || own[2] !== 0) out.push('Lift over its own Spin at full weight: y 0.2 and no turn, its own weight 0: ' + JSON.stringify(own));
     await at(OUT, T8 + 600); await at(OUT, T8 + 1400);
     const sp = await ss(`(() => { const it = STU.items.get('box001'), t = it.action.time, v = it.action.getClip().tracks[0].createInterpolant().evaluate(t); const q = window.__pl.q(); return [it.action.getEffectiveWeight(), STUDIO.plays('box001').item.layers.length, Math.max(...q.map((c, i) => Math.abs(Math.abs(c) - Math.abs(v[i])))) < 2e-3, window.__pl.y()]; })()`);
     if (sp[0] !== 1 || sp[1] !== 0 || !sp[2] || !near(sp[3], 0)) out.push('after the once its own Spin again (its weight, no layers, the turn its clip\'s): ' + JSON.stringify(sp));
@@ -14852,6 +14858,9 @@ if (runs('studio datanet')) {
     if (!await hp.evaluate(() => window.__xrSeat && !window.__xrSeat.origin)) out.push('the pretend headset stands at the origin');
     await hp.evaluate(() => HOST.cur.peek('xrStart("immersive-ar")'));
     await hp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000 });
+    // (its controllers announced, as a browser does at a session's start: r187 moves only the controllers an inputsourceschange
+    // connected, and hides the rest each frame; r128 moved them by index from session.inputSources)
+    await hp.evaluate(() => { const s = window.__fp.session, e = new Event('inputsourceschange'); e.added = Array.from(s.inputSources); e.removed = []; e.session = s; s.dispatchEvent(e); });
     await hp.evaluate(() => window.__fp.runUntil(null, 400));
     await hp.evaluate(() => HOST.cur.peek('(XR.stories = false, XR.inStory = true, 0)'));
     await hp.evaluate(() => window.__fp.runUntil(null, 300));
@@ -15285,7 +15294,7 @@ if (runs('studio prefabs')) {
       // (drawn as a model's picture draws a model (pvShot): every colour picture of its members linear, every glTF material
       // with the soft room to reflect, the scene with no environment of its own; the figure, a textured FBX, too)
       const mats = await ss(`(() => { const o = []; for (const id of ['box001', 'fig001']) { const it = STU.items.get(id); if (!it || !it.holder) { o.push(id + ': not built'); continue; }
-        it.holder.traverse(n => { for (const m of [].concat(n.material || [])) { for (const k of ['map', 'emissiveMap']) if (m[k] && m[k].encoding !== THREE.LinearEncoding) o.push(id + ' ' + k + ' encoding ' + m[k].encoding);
+        it.holder.traverse(n => { for (const m of [].concat(n.material || [])) { for (const k of ['map', 'emissiveMap']) if (m[k] && (THREE.COMPAT && THREE.COMPAT.rev >= 150 ? m[k].colorSpace !== THREE.NoColorSpace && m[k].colorSpace !== THREE.LinearSRGBColorSpace : m[k].encoding !== THREE.LinearEncoding)) o.push(id + ' ' + k + ' colour space ' + m[k].colorSpace);
           if (m.isMeshStandardMaterial && GL.env && m.envMap !== GL.env) o.push(id + ' ' + (m.name || m.type) + ' without the soft room'); } }); }
         if (GL.scene.environment) o.push('the scene has an environment'); return o; })()`);
       if (mats.length) out.push('its members not drawn as a model picture draws them: ' + mats.slice(0, 4).join('; '));

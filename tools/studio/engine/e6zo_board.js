@@ -67,7 +67,9 @@ function netbSize(t) {
 // an unlit material for a shape's board: the picture read the right way round from behind too
 function netbMat(tex) {
   const m = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false });
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec4 texelColor = texture2D( map, gl_FrontFacing ? vUv : vec2( 1.0 - vUv.x, vUv.y ) );\ntexelColor = mapTexelToLinear( texelColor );\ndiffuseColor *= texelColor;\n#endif'); };
+  // (r187: the map's own coordinates are vMapUv, and a picture is read as it is, no mapTexelToLinear; r128: vUv, through it)
+  m.onBeforeCompile = R187 ? sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec4 texelColor = texture2D( map, gl_FrontFacing ? vMapUv : vec2( 1.0 - vMapUv.x, vMapUv.y ) );\ndiffuseColor *= texelColor;\n#endif'); }
+    : sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec4 texelColor = texture2D( map, gl_FrontFacing ? vUv : vec2( 1.0 - vUv.x, vUv.y ) );\ntexelColor = mapTexelToLinear( texelColor );\ndiffuseColor *= texelColor;\n#endif'); };
   m.customProgramCacheKey = () => 'netboard';
   return m;
 }

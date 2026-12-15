@@ -178,6 +178,10 @@ function skinCull(mesh, clips, root) {
     }
     if (far > bs.radius * 0.5) return false;
     bs.radius *= 1.5;
+    // (r187's own rule culls, and casts rays at, a skinned mesh by the mesh's own sphere, made once from its first pose with
+    // no margin; three-compat.js culls by the geometry's, as r128, for now: the mesh is given the same grown sphere, so the
+    // margin holds either way)
+    if (R187) mesh.boundingSphere = bs.clone();
     return true;
   } catch (e) { return false; }
 }
@@ -196,6 +200,7 @@ function finishModel(E, res) {
       o.frustumCulled = !o.isSkinnedMesh || skinCull(o, res.clips, res.root);   // (a skinned mesh's box does not follow its pose: see skinCull)
     }
     for (const m of [].concat(o.material || [])) mats.add(m);
+    if (R187 && o.isLight) o.intensity *= LIT;   // (a model's own light, a glTF's or an FBX's: as bright as r128 drew it, whose lights were not physical)
   });
   // a mesh without normals (a photogrammetry scan's): lit, its faces shaded flat (from the pixels' own slopes: nothing
   // more to keep), else the light finds no surface and draws it black; a material that cannot (Lambert's) gets normals
@@ -218,14 +223,15 @@ function finishModel(E, res) {
       if (!t || !t.isTexture) continue;
       const img = t.image;
       if (!img || !img.width || (img.width === 3 && img.height === 1 && E.missing.size)) { m[k] = null; m.needsUpdate = true; continue; }
-      t.encoding = THREE.LinearEncoding;   // (drawn as the picture is: the renderer's output is linear)
+      t.colorSpace = THREE.NoColorSpace;   // (drawn as the picture is: the renderer's output is linear. r187: before its first upload, which takes its format from this, a KTX2's too)
       if (!texs.has(t)) texs.set(t, capTexture(t, pics));
     }
     if (m.isMeshStandardMaterial) m.needsUpdate = true;
   }
   for (const [img, p] of pics) if (p.cv && typeof img.close === 'function') img.close();   // (an ImageBitmap's memory back at once)
   // (an occlusion picture is read through a second set of texture coordinates: the first, when there is no second)
-  root.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.uv && !o.geometry.attributes.uv2 && [].concat(o.material || []).some(m => m.aoMap)) o.geometry.setAttribute('uv2', o.geometry.attributes.uv); });
+  // (r187: a texture reads the set its channel says, 0 the first; a glTF's own second set comes as uv1 with its channel)
+  if (!R187) root.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.uv && !o.geometry.attributes.uv2 && [].concat(o.material || []).some(m => m.aoMap)) o.geometry.setAttribute('uv2', o.geometry.attributes.uv); });
   // the materials as Add a texture names them (CONV.matsOf: name or number, texture coordinates, the slots they fill)
   E.mats = CONV.matsOf(root).map(e => ({ key: e.key, name: e.name, uv: e.uv, slots: e.slots, meshes: [...new Set(e.meshes.map(n => n.name).filter(Boolean))].slice(0, 20) }));
   const box = new THREE.Box3().setFromObject(root);
@@ -341,7 +347,7 @@ function libClone(E) {
   if (!E.rigged) {
     const moved = new Set();
     for (const c of E.clips) for (const t of c.tracks) { try { moved.add(THREE.PropertyBinding.parseTrackName(t.name).nodeName); } catch (e) { moved.add(''); } }
-    o.traverse(n => { if (moved.size && (!n.name || moved.has(n.name))) return; n.updateMatrix(); n.matrixAutoUpdate = false; });
+    o.traverse(n => { if (moved.size && (!n.name || moved.has(n.name))) return; n.updateMatrix(); n.matrixAutoUpdate = false; uwOwn(n); });
   }
   return { o, meshes, rest };
 }
@@ -351,7 +357,7 @@ function scanMat(m) {
   const col = m.userData.col0 ? new THREE.Color().fromArray(m.userData.col0) : m.color || new THREE.Color(1, 1, 1);   // (as loaded, whatever its tint made the lit one)
   const c = new THREE.MeshBasicMaterial({
     map: m.map || null, color: m.map ? 0xffffff : col, vertexColors: !!m.vertexColors, side,
-    transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest || 0, skinning: !!m.skinning, morphTargets: !!m.morphTargets,
+    transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest || 0, ...(R187 ? {} : { skinning: !!m.skinning, morphTargets: !!m.morphTargets }),   // (r128's options: r187 tells them from the mesh)
   });
   c.userData.base = { t: c.transparent, o: c.opacity, d: c.depthWrite };
   c.userData.side0 = side;

@@ -62,7 +62,7 @@ console.log('-- the copies');
 ok(R128.REVISION === '128' && A128.REVISION === '128' && RAW.REVISION === '187' && C187.REVISION === '187', `${F128} is r128 and ${F187} r187`, [R128.REVISION, RAW.REVISION]);
 ok(!R128.COMPAT && !RAW.COMPAT && A128.COMPAT.rev === 128 && C187.COMPAT.rev === 187, 'COMPAT only where the compat file ran, with its revision');
 ok(A128.COMPAT.LIGHT === 1 && C187.COMPAT.LIGHT === Math.PI, 'COMPAT.LIGHT: 1 on r128, pi on r187', [A128.COMPAT.LIGHT, C187.COMPAT.LIGHT]);
-ok(A128.COMPAT.repairs.length === 0 && C187.COMPAT.repairs.length === 5 && C187.COMPAT.repairs.every(r => r.name && /^steps? \d/.test(r.until)), 'five temporary repairs on r187, each with the step that ends it (step 3 ended three); none on r128', C187.COMPAT.repairs.length);
+ok(A128.COMPAT.repairs.length === 0 && C187.COMPAT.repairs.every(r => r.name && /^steps? \d/.test(r.until) && !/\b[345]\b/.test(r.until)), 'a temporary repair on r187 names the step that ends it, none of steps 3 to 5 (they ended theirs: none left after step 5); none on r128', C187.COMPAT.repairs.map(r => r.until));
 ok(A128.COMPAT.ownDepth === false && C187.COMPAT.ownDepth === false, 'COMPAT.ownDepth off on both');
 ok(C187.COMPAT.r128Only.some(r => r.name === 'THREE.LuminanceFormat' && r.why) && C187.LuminanceFormat === C187.RedFormat, 'LuminanceFormat on r187: an r128-only name, recorded with its reason');
 {
@@ -74,7 +74,7 @@ ok(C187.COMPAT.r128Only.some(r => r.name === 'THREE.LuminanceFormat' && r.why) &
   const d = Object.getOwnPropertyDescriptor(RAW, 'Mesh');
   ok(d && d.writable && 'value' in d, 'r187\'s THREE has plain, writable properties (exposome\'s halfSpheres)');
   const q128 = loadThree(null, 128), q187 = loadThree(null, 187);
-  ok(q128.REVISION === '128' && q128.COMPAT && q128.COMPAT.rev === 128 && q187.REVISION === '187' && q187.COMPAT && q187.COMPAT.repairs.length === 5, 'tools/lib/three.mjs loadThree through require: each copy with compat applied');
+  ok(q128.REVISION === '128' && q128.COMPAT && q128.COMPAT.rev === 128 && q187.REVISION === '187' && q187.COMPAT && q187.COMPAT.repairs.length === C187.COMPAT.repairs.length, 'tools/lib/three.mjs loadThree through require: each copy with compat applied');
   const c = vm.createContext({ console }), t = loadThree(c, 187);
   ok(t && t.REVISION === '187' && t.COMPAT && c.THREE === t, 'tools/lib/three.mjs loadThree into a vm context');
 }
@@ -118,16 +118,16 @@ const rotate = T => { const v = new T.Vector3(), q = new T.Quaternion(), out = [
 const bits = (p, q) => { let d = 0; for (let i = 0; i < p.length; i++) if (!Object.is(p[i], q[i])) d++; return d; };
 const ROT = { r128: rotate(R128), a128: rotate(A128), raw: rotate(RAW), c187: rotate(C187) };
 ok(bits(ROT.r128, ROT.raw) > 0, `r187's Vector3.applyQuaternion differs from r128's in the last bits (${bits(ROT.r128, ROT.raw)} of ${ROT.r128.length} numbers)`);
-// each repair still needed: its r128 name gone from r187 alone
-const ba = new RAW.BufferAttribute(new Float32Array(3), 3);
+// each mapping still needed: its r128 name gone from r187 alone
 const gone = {
-  'updateRange (updateRanges and clearUpdateRanges in its place)': ba.updateRange === undefined && Array.isArray(ba.updateRanges) && typeof ba.clearUpdateRanges === 'function',
-  'LinearEncoding, sRGBEncoding, Texture.encoding': RAW.sRGBEncoding === undefined && RAW.LinearEncoding === undefined && !('encoding' in new RAW.Texture()),
-  'mapTexelToLinear and a map\'s vUv': !/mapTexelToLinear/.test(Object.values(RAW.ShaderChunk).join('\n')) && /vMapUv/.test(RAW.ShaderChunk.map_fragment),
-  'LoaderUtils.decodeText': RAW.LoaderUtils.decodeText === undefined,
   'LuminanceFormat (an r128-only name)': RAW.LuminanceFormat === undefined,
 };
-for (const [k, v] of Object.entries(gone)) ok(v, `r187 alone has no ${k}: compat's repair is still needed`);
+for (const [k, v] of Object.entries(gone)) ok(v, `r187 alone has no ${k}: compat's mapping is still needed`);
+// (updateRange, gone r169: our code uses updateRanges and clearUpdateRanges on both copies since steps 3 to 5, so its repair went)
+{
+  const ur = T => { const a = new T.BufferAttribute(new Float32Array(3), 3), b = new T.InterleavedBuffer(new Float32Array(3), 3); return [a, b].every(x => x.updateRange === undefined && Array.isArray(x.updateRanges) && x.hasOwnProperty('updateRanges') && typeof x.clearUpdateRanges === 'function'); };
+  ok(ur(RAW) && ur(C187), 'r187, alone and with compat: no updateRange, its own updateRanges and clearUpdateRanges (BufferAttribute and InterleavedBuffer; the repair went in step 5)');
+}
 {
   // update ranges: r187 alone keeps a range a call until three.js sends the buffer, which it does only for what it draws (a
   // buffer told of changes while not drawn gathers them without end); compat folds the list past 16 into one stretch
@@ -215,9 +215,12 @@ ok(most <= 17, `r187: K.upload's list never longer than 17 before a send over th
   t.colorSpace = 'srgb-linear'; const cl = t.clone(), t2 = new T.Texture(); t2.encoding = T.sRGBEncoding; const s1 = t2.colorSpace; t2.encoding = T.LinearEncoding;
   ok(cl.colorSpace === 'srgb-linear' && s1 === 'srgb' && t2.colorSpace === '' && T.SRGBColorSpace === 'srgb' && T.LinearSRGBColorSpace === 'srgb-linear' && T.NoColorSpace === '', 'r128: a clone keeps its colour space; encoding set by r128\'s own names reads back as colorSpace; the three constants', [cl.colorSpace, s1, t2.colorSpace]);
   ok(T.DataArrayTexture === T.DataTexture2DArray && typeof T.BufferAttribute.prototype.addUpdateRange === 'function' && typeof T.InterleavedBuffer.prototype.clearUpdateRanges === 'function', 'r128: DataArrayTexture, addUpdateRange and clearUpdateRanges (InterleavedBuffer too)');
-  const C = C187, u = new C.Texture(); u.encoding = C.sRGBEncoding; const e1 = [u.colorSpace, u.encoding]; u.encoding = C.LinearEncoding;
-  ok(same(e1, ['srgb', 3001]) && u.colorSpace === '' && u.encoding === 3000, 'r187 with compat: Texture.encoding over colorSpace', [e1, u.colorSpace]);
-  ok(/define mapTexelToLinear/.test(C.ShaderChunk.common) && typeof C.LoaderUtils.decodeText === 'function' && C.LoaderUtils.decodeText(new Uint8Array([104, 195, 169])) === 'hé', 'r187 with compat: mapTexelToLinear, LoaderUtils.decodeText');
+  const C = C187;
+  // (step 5: the studio in r187's names, so compat's encodings, its common chunk's vUv and mapTexelToLinear and
+  // LoaderUtils.decodeText went; r187 alone has none of them, and compat no longer gives them)
+  const none = T => T.sRGBEncoding === undefined && T.LinearEncoding === undefined && !('encoding' in new T.Texture()) && !('outputEncoding' in T.WebGLRenderer.prototype) &&
+    !/mapTexelToLinear|define vUv/.test(T.ShaderChunk.common) && T.LoaderUtils.decodeText === undefined;
+  ok(none(RAW) && none(C) && /vMapUv/.test(C.ShaderChunk.map_fragment), 'r187 with compat: no encodings, Texture.encoding, renderer.outputEncoding, mapTexelToLinear, vUv for a map or LoaderUtils.decodeText any more (their repairs went in step 5)');
   ok(C.DataTexture2DArray === undefined && C.ShaderChunk.encodings_fragment === undefined, 'r187 with compat: no DataTexture2DArray or encodings_fragment any more (their repairs went in step 3)');
   ok(/float getDistanceAttenuation\([^)]*\) \{\n\tif \( cutoffDistance > 0\.0 && decayExponent > 0\.0 \) return pow\( saturate\( - lightDistance \/ cutoffDistance \+ 1\.0 \), decayExponent \);\n\treturn 1\.0;\n\}/.test(C.ShaderChunk.lights_pars_begin) && !/1\.0 \/ max\( pow\( lightDistance/.test(C.ShaderChunk.lights_pars_begin) && new C.PointLight().decay === 1 && new C.SpotLight().decay === 1 && new C.PointLight(0, 1, 2, 2).decay === 2 && new C.PointLight().isPointLight, 'r187 with compat: r128\'s falloff for point and spot lights, decay 1 when not given');
   ok(!/#ifdef OPAQUE/.test(C.ShaderChunk.opaque_fragment) && /gl_FragColor = vec4\( outgoingLight, diffuseColor\.a \)/.test(C.ShaderChunk.opaque_fragment), 'r187 with compat: opaque_fragment without the forced alpha, its colour line kept');
@@ -458,11 +461,13 @@ function lab() {
     gl.texSubImage2D = function (...a) { rec.push(a.slice(0, 6).map(x => (x === undefined ? 0 : x)).join(',')); return ts.apply(gl, a); };   // (a level left out is 0 to GL)
     const run = f => { rec.length = 0; let e = null; try { f(); } catch (x) { e = x.message; } const err = gl.getError(); return { calls: rec.slice(), e, err }; };
     const D = []; for (let i = 0; i < 8; i++) D.push(dst());   // (each uploaded before: only the copy's own calls are counted)
-    out.old0 = run(() => r.copyTextureToTexture(new T.Vector2(3, 5), src, D[0], 0));
+    // (r128's order only on r128: r187 takes r187's alone, its repair gone in step 5)
+    const old = T.REVISION === '128';
+    if (old) out.old0 = run(() => r.copyTextureToTexture(new T.Vector2(3, 5), src, D[0], 0));
     out.new0 = run(() => r.copyTextureToTexture(src, D[1], null, new T.Vector2(3, 5), 0, 0));
-    out.oldNoLevel = run(() => r.copyTextureToTexture(new T.Vector2(3, 5), src, D[2]));
+    if (old) out.oldNoLevel = run(() => r.copyTextureToTexture(new T.Vector2(3, 5), src, D[2]));
     out.newNoPos = run(() => r.copyTextureToTexture(src, D[3]));
-    out.old1 = run(() => r.copyTextureToTexture(new T.Vector2(2, 1), src, D[4], 1)); out.old1.err = null;
+    if (old) { out.old1 = run(() => r.copyTextureToTexture(new T.Vector2(2, 1), src, D[4], 1)); out.old1.err = null; }
     out.new1 = run(() => r.copyTextureToTexture(src, D[5], null, new T.Vector2(2, 1), 0, 1)); out.new1.err = null;
     if (T.REVISION === '128' && C) {
       out.region = run(() => r.copyTextureToTexture(src, D[6], new T.Box2(new T.Vector2(0, 0), new T.Vector2(2, 2)), new T.Vector2(1, 1)));
@@ -646,9 +651,9 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
     `point and spot lights (times COMPAT.LIGHT): r128's falloff and default decay on both, within one level (r128 ${['decay2', 'decayLeft', 'none', 'spot'].map(k => a128.lights[k][0]).join(', ')})`, [c187.lights, a128.lights]);
   ok(same(c187.cull, a128.cull) && same(a128.cull, { made: false, asMade: [1, 1], culled: [1, 0] }), 'the moved InstancedMesh: never culled as made; with frustumCulled set, culled by its geometry (drawn seen at its origin, not at its instances), on both', [c187.cull, a128.cull]);
   const cp = c187.copy, ca = a128.copy, cr = r128.copy;
-  ok(cp.old0.calls.length === 1 && same(cp.old0, ca.old0) && same(ca.old0, cr.old0) && same(cp.new0, cp.old0) && same(ca.new0, ca.old0), `copyTextureToTexture: r128's order and r187's give the same upload on both (${ca.old0.calls})`, { c187: [cp.old0, cp.new0], a128: [ca.old0, ca.new0], r128: cr.old0 });
-  ok(same(cp.oldNoLevel, ca.oldNoLevel) && same(cp.newNoPos.calls, ca.newNoPos.calls) && !ca.newNoPos.e, 'copyTextureToTexture with its level or position left out: the same on both', [cp.oldNoLevel, ca.oldNoLevel, cp.newNoPos, ca.newNoPos]);
-  ok(same(cp.old1.calls, ca.old1.calls) && same(cp.new1.calls, cp.old1.calls) && same(ca.new1.calls, ca.old1.calls) && /^\d+,1,2,1,/.test(ca.old1.calls[0] || ''), 'copyTextureToTexture to level 1: the level goes to the destination on both (NETD\'s levels)', [cp.old1, ca.old1, cp.new1, ca.new1]);
+  ok(ca.old0.calls.length === 1 && same(cp.new0, ca.new0) && same(ca.new0, ca.old0) && same(ca.old0, cr.old0) && cp.old0 === undefined, `copyTextureToTexture: r187's order gives on both the upload r128's own order gives on r128 (${ca.old0.calls})`, { c187: cp.new0, a128: [ca.old0, ca.new0], r128: cr.old0 });
+  ok(same(ca.oldNoLevel, cr.oldNoLevel) && same(cp.newNoPos.calls, ca.newNoPos.calls) && !ca.newNoPos.e && !cp.newNoPos.e, 'copyTextureToTexture with its position left out: the same on both (and r128\'s order with its level left out, as on r128 alone)', [ca.oldNoLevel, cr.oldNoLevel, cp.newNoPos, ca.newNoPos]);
+  ok(same(cp.new1.calls, ca.new1.calls) && same(ca.new1.calls, ca.old1.calls) && /^\d+,1,2,1,/.test(ca.new1.calls[0] || ''), 'copyTextureToTexture to level 1: the level goes to the destination on both (NETD\'s levels)', [cp.new1, ca.old1, ca.new1]);
   ok(ca.region.e && /copyTextureToTexture/.test(ca.region.e) && ca.srcLevel.e && !ca.region.calls.length, 'r128 with compat: a source region or level, which r128 has no form for, throws with the call named', [ca.region, ca.srcLevel]);
   ok(same(a128.upload, r128.upload) && a128.upload.err === 0 && a128.upload.card.every(Boolean), `K.upload over seven frames on r128: the same bufferSubData calls as the kit before step 3 (${a128.upload.calls.filter(Boolean).length} frames send), the card's copy right after each`, [a128.upload, r128.upload]);
   ok(c187.upload.err === 0 && c187.upload.card.every(Boolean) && c187.upload.floats.every((f, i) => f <= a128.upload.floats[i]), `K.upload over seven frames on r187: the card's copy right after each, in no more floats than r128 sends (${c187.upload.floats.join(' ')} against ${a128.upload.floats.join(' ')})`, [c187.upload, a128.upload]);

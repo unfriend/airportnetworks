@@ -145,7 +145,7 @@ const PF_LAYER = 29, PF_SOLID = ['o', 'p', 'v', 'd', 'k', 'w'], PF_EYE = [0.75, 
 const PF_LT = { g: null };
 function pfLights() {
   if (PF_LT.g) return PF_LT;
-  const g = new THREE.Group(), hemi = new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9), sun = new THREE.DirectionalLight(0xffffff, 0.9), rim = new THREE.DirectionalLight(0x9fc8ff, 0.35);
+  const g = new THREE.Group(), hemi = new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9 * LIT), sun = new THREE.DirectionalLight(0xffffff, 0.9 * LIT), rim = new THREE.DirectionalLight(0x9fc8ff, 0.35 * LIT);
   g.add(hemi, sun, sun.target, rim, rim.target);
   g.traverse(o => o.layers.set(PF_LAYER));
   return Object.assign(PF_LT, { g, hemi, sun, rim });

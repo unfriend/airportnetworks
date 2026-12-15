@@ -3,7 +3,8 @@
 //                                [--ktx2] [--effort <0 to 10>]
 // A model made lighter for a headset (docs/agents/studio.md, "GLB first"), in headless Chromium with the
 // studio's own converter (tools/studio/engine/convert.js, the same module the studio's Convert to GLB and Upload pane
-// use) and three.js r128's own loaders and exporter (tools/studio/vendor/, and three.min.js from the repository's root).
+// use) and three.js r128's own loaders and exporter (tools/studio/vendor/, and three.min.js from the repository's root;
+// with THREE_REV=187, r187's own, tools/studio/vendor-r187/, and three-r187.min.js: three.js stage 1).
 // It reads FBX, glTF (with its .bin and textures), GLB, OBJ (with its MTL and textures), PLY (vertex colours kept) and
 // STL; gives the model the studio's guess of its units and up axis (an FBX's GlobalSettings, read from the file's bytes,
 // since the loader ignores them; OBJ, PLY and STL say none: metres, centimetres or millimetres, whichever makes it 5 cm
@@ -40,7 +41,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sceneFiles } from '../../relay/scenes.mjs';
-import { threeFile } from '../lib/three.mjs';
+import { threeFile, threeRev } from '../lib/three.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '../..');
 const EXTS = ['.fbx', '.glb', '.gltf', '.obj', '.ply', '.stl'];
@@ -103,7 +104,12 @@ try {
   const logs = [];
   page.on('console', m => { const t = m.text(); if (m.type() === 'warning' || m.type() === 'error') logs.push(t); });
   page.on('pageerror', e => logs.push('page error: ' + e.message));
-  const LIBS = ['fflate.min.js', 'NURBSUtils.js', 'NURBSCurve.js', 'TGALoader.js', 'FBXLoader.js', 'GLTFLoader.js', 'OBJLoader.js', 'MTLLoader.js', 'PLYLoader.js', 'STLLoader.js', 'GLTFExporter.js', 'SkeletonUtils.js', 'meshopt_simplifier.js'];
+  // (three.js stage 1) the add-ons of THREE_REV's copy: r128's (vendor/), or r187's own (vendor-r187/, written by
+  // tools/three/vendor.mjs; SkeletonUtils before the GLTFLoader that reads it); fflate and meshoptimizer from vendor/ on both
+  const R187 = threeRev() === 187;
+  const LIBS = R187 ? ['fflate.min.js', 'NURBSUtils.js', 'NURBSCurve.js', 'TGALoader.js', 'FBXLoader.js', 'SkeletonUtils.js', 'GLTFLoader.js', 'OBJLoader.js', 'MTLLoader.js', 'PLYLoader.js', 'STLLoader.js', 'GLTFExporter.js', 'meshopt_simplifier.js']
+    : ['fflate.min.js', 'NURBSUtils.js', 'NURBSCurve.js', 'TGALoader.js', 'FBXLoader.js', 'GLTFLoader.js', 'OBJLoader.js', 'MTLLoader.js', 'PLYLoader.js', 'STLLoader.js', 'GLTFExporter.js', 'SkeletonUtils.js', 'meshopt_simplifier.js'];
+  const libDir = f => (R187 && f !== 'fflate.min.js' && !f.startsWith('meshopt') ? 'vendor-r187' : 'vendor');
   let glb = null;
   await page.route('http://convert.local/**', async route => {
     const u = new URL(route.request().url()), p = decodeURIComponent(u.pathname);
@@ -113,7 +119,7 @@ try {
       '<script type="module">import { MeshoptSimplifier } from "/lib/meshopt_simplifier.js"; window.MeshoptSimplifier = MeshoptSimplifier;</script>' });
     // (three.js stage 1: THREE_REV's copy, 128 by default, and the compat file after it)
     if (p === '/lib/three.min.js' || p === '/lib/three-compat.js') return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(REPO, p === '/lib/three.min.js' ? threeFile() : 'three-compat.js')) });
-    if (p.startsWith('/lib/') && LIBS.includes(p.slice(5))) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(HERE, 'vendor', p.slice(5))) });
+    if (p.startsWith('/lib/') && LIBS.includes(p.slice(5))) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(HERE, libDir(p.slice(5)), p.slice(5))) });
     if (p === '/lib/convert.js' || p === '/lib/images.js' || p === '/lib/ktx2.js') return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(HERE, 'engine', p.slice(5))) });
     // (the KTX2 encoder and transcoder, as the app serves them: basis/, its workers import them from here)
     if (/^\/basis\/basis_(en|trans)coder\.(js|wasm)$/.test(p)) return route.fulfill({ contentType: p.endsWith('.wasm') ? 'application/wasm' : 'text/javascript', body: fs.readFileSync(path.join(REPO, p.slice(1))) });

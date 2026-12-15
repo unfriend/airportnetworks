@@ -117,16 +117,20 @@ function pvImage(e, blob, still) {
 // glTF's metal and gloss), its colour pictures drawn as they are (the studio's look: its output is linear), seen from a
 // little above and in front, framed on its box, drawn at twice the size and made smaller (smooth edges), over a dark
 // background where nothing of it is
+// (a colour picture drawn as it is: r128 reads and sets its encoding, every one not Linear made Linear, as always; r187
+// its colour space, every one not linear made NoColorSpace, which its upload takes. pvShot's and the viewer's, e7f_viewer.js)
+const asIs = R187 ? { k: 'colorSpace', to: THREE.NoColorSpace, is: v => v === THREE.NoColorSpace || v === THREE.LinearSRGBColorSpace }
+  : { k: 'encoding', to: THREE.LinearEncoding, is: v => v === THREE.LinearEncoding };
 function pvShot(root) {
   const R = GL.renderer, S = PV_PX * 2, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
-  sc.add(new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(1.5, 3, 2.2); sc.add(sun);
-  const rim = new THREE.DirectionalLight(0x9fc8ff, 0.35); rim.position.set(-2, 1.5, -2.5); sc.add(rim);
+  sc.add(new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9 * LIT));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9 * LIT); sun.position.set(1.5, 3, 2.2); sc.add(sun);
+  const rim = new THREE.DirectionalLight(0x9fc8ff, 0.35 * LIT); rim.position.set(-2, 1.5, -2.5); sc.add(rim);
   const env = envMap();
   if (env) sc.environment = env;
   const parent = root.parent, saved = [];
   sc.add(root); root.updateMatrixWorld(true);
-  root.traverse(n => { for (const m of [].concat(n.material || [])) for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (t && t.isTexture && t.encoding !== THREE.LinearEncoding) { saved.push([t, t.encoding, m]); t.encoding = THREE.LinearEncoding; m.needsUpdate = true; } } });
+  root.traverse(n => { for (const m of [].concat(n.material || [])) for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (t && t.isTexture && !asIs.is(t[asIs.k])) { saved.push([t, t[asIs.k], m]); t[asIs.k] = asIs.to; if (R187) t.needsUpdate = true; m.needsUpdate = true; } } });   // (r187: a texture's colour space is its upload's)
   const box = new THREE.Box3().setFromObject(root);
   if (box.isEmpty()) box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
   pvAim(cam, box, new THREE.Vector3(0.75, 0.5, 1).normalize());
@@ -138,7 +142,7 @@ function pvShot(root) {
   } finally {
     R.setRenderTarget(was); R.xr.enabled = xr; R.setClearColor(cc, ca);
     sc.remove(root); if (parent) parent.add(root);
-    for (const [t, e, m] of saved) { t.encoding = e; m.needsUpdate = true; }
+    for (const [t, e, m] of saved) { t[asIs.k] = e; if (R187) t.needsUpdate = true; m.needsUpdate = true; }
     rt.dispose();
   }
   return pvBack(px, S);

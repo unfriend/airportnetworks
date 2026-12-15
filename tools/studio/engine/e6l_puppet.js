@@ -556,7 +556,7 @@ function mirPucks(it, M, D) {
   let G = it.mirG;
   if (!G) {
     G = it.mirG = { g: new THREE.Group(), p: [], t: [] };
-    G.g.matrixAutoUpdate = false; G.g.name = 'mirror pucks';
+    G.g.matrixAutoUpdate = false; uwOwn(G.g); G.g.name = 'mirror pucks';
     it.holder.add(G.g);
     if (!MIR_PUCK.geo) { MIR_PUCK.geo = new THREE.CylinderGeometry(0.038, 0.038, 0.022, 20); for (const k in MIR_COL) MIR_PUCK.mat[k] = new THREE.MeshStandardMaterial({ color: MIR_COL[k], roughness: 0.5, metalness: 0.1 }); }
   }

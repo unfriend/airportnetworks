@@ -4,7 +4,9 @@
 // story's main.js and miniatures are taken at install too (takeMains), its other files as it is first opened.
 const VERSION = 'networks-v365';
 // (the studio's two parts loaded on demand, stories/studio-convert.js and studio-edit.js, v226: tools/studio/build.mjs, stand
-// apart from the run of story files that tools/release.mjs writes, after output.js, so it leaves them as they are)
+// apart from the run of story files that tools/release.mjs writes, after output.js, so it leaves them as they are. Their
+// r187 twins and r187's core part, stories/studio-*187.js, three.js stage 1, are not here, as three-r187.min.js is not:
+// an offline device runs r128, so only a developer-mode device online fetches them, and keeps each as it comes)
 const SHELL = ['./', './index.html', './sfx.js', './occlusion.js', './ships.js', './notes.js', './perfrun.js', './bench.js', './takes.js', './shared.js', './home.js', './engine.js', './globe-land.js', './ik.js', './bodies.js', './flight.js', './proteins.html', './spatial.html', './stories/list.js', './stories/studio.js', './lowpoly.js', './three.min.js', './three-compat.js', './peerjs.min.js', './output.js', './stories/studio-convert.js', './stories/studio-edit.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   './fonts/B612-Regular.woff2', './fonts/B612-Bold.woff2', './fonts/B612-Italic.woff2'];

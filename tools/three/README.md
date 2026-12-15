@@ -26,6 +26,18 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   (1 or pi) scales the lights a page sets itself.
   Its temporary repairs of r128 names our code still uses are each listed in `COMPAT.repairs` with the step that ends
   them.
+- `tools/studio/vendor-r187/` (step 5): the studio's 14 add-ons, r187's own (`examples/jsm`), each bundled into the plain
+  script shape the studio's build pastes, `'three'` read from the global `THREE` and a sibling add-on from `THREE.<Name>`;
+  written with its README (hashes, licences) by `node tools/three/vendor.mjs addons 0.187.0`, never by hand (`--check`
+  covers it). `tools/studio/build.mjs` builds the studio per copy: `stories/studio.js` and its parts `studio-convert.js`
+  and `studio-edit.js` keep r128's add-ons (run only on r128); on r187 `partLoad` takes `studio-core187.js` (SkeletonUtils,
+  GLTFLoader, WorkerPool, KTX2Loader, waited for as the studio starts), `studio-convert187.js` and `studio-edit187.js`.
+  r187's KTX2Loader runs with r133's transcoder in `basis/` (our KTX2s are UASTC: its `isHDR` question is never reached).
+  Two changes of the studio's own to r187's text, in the FBX loader (`PATCHES` in `vendor.mjs`, listed in the folder's
+  README), keep r128's behaviour: a rotation key half a turn or more from the one before is kept (r187 drops it: a take
+  came out short), and a Z-up file is not turned by the loader (the studio turns it from the file's own up axis). A new
+  three.js version: `vendor.mjs addons` stops until each change finds its text exactly once; then smoke `studio` on
+  r187 (the Z-up test figure's size and 2 s take, its bones) shows whether both still hold.
 - `tools/three/test-compat.mjs`: the compat file's test (in `tools/test-own.mjs`): loud probes of the r187 internals it
   leans on, the r128 half against `K.upload`, both copies giving equal results (Node `vm` and headless Chromium), a
   source guard; `--repairs` prints the repairs left, `--final` fails while any is left.
@@ -55,10 +67,12 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
 
 Step 3 put the shell, its modules and the shared engine on r187's names: three of compat's repairs went
 (`DataTexture2DArray`, `encodings_fragment`, `floatVertexTextures`), five are left for the stories (step 4) and the
-studio (step 5). GL errors are 0 in every story on r187 (`count.mjs`, starter-net and drawlab included: LABELD's pages
-and NETD's atlas are made with no data sent, `source.dataReady` false), and `test-draw.mjs` passes on r187 too (a
-LABELD page is made with its levels before its first copy: r187's storage, made once, held one level when the copy made
-it). What is left:
+studio (step 5). Steps 4 and 5 ended them (the stories and the studio in r187's names; step 5 took out the last two,
+updateRange and `copyTextureToTexture`'s r128 order, once both steps were merged): `COMPAT.repairs` is empty and
+`test-compat.mjs --final` passes. GL errors are 0 in every story on r187 (`count.mjs`, starter-net and drawlab included:
+LABELD's pages and NETD's atlas are made with no data sent, `source.dataReady` false), and `test-draw.mjs` passes on
+r187 too (a LABELD page is made with its levels before its first copy: r187's storage, made once, held one level when
+the copy made it). What is left:
 
 - lbi: four shader errors (its own sets' `MeshStandardMaterial` hacks, where `vColor` is a vec4 in r187's colour
   chunks: `dna.js` 718 and 768, `clinic.js` 429, `int.js` 1268); smoke `lbi --three 187` fails on them. Step 4.
@@ -109,4 +123,8 @@ it). What is left:
 | `three@0.187.0 integrity` | `sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==` |
 | `three-r187.min.js sha256` | `59cb383bd16b3d562bc7f0adf9a88f8abcc6c87d670a75754c1cdf0c28b6a6f1` |
 | `three-r187.min.js from` | `three@0.187.0, esbuild@0.25.12` |
+| `ktx-parse@1.1.0 integrity` | `sha512-mKp3y+FaYgR7mXWAbyyzpa/r1zDWeaunH+INJO4fou3hb45XuNSwar+7llrRyvpMWafxSIi99RNFJ05MHedaJQ==` |
+| `zstddec@0.2.0 integrity` | `sha512-oyPnDa1X5c13+Y7mA/FDMNJrn4S8UNBe0KCqtDmor40Re7ALrPN6npFwyYVRRh+PqozZQdeg23QtbcamZnG5rA==` |
+| `fflate@0.6.9 integrity` | `sha512-hmAdxNHub7fw36hX7BHiuAO0uekp6ufY2sjxBXWxIf0sw5p7tnS9GVrdM4D12SDYQUHVpiC50fPBYPTjOzRU2Q==` |
+| `tools/studio/vendor-r187 from` | `three@0.187.0, esbuild@0.25.12` |
 <!-- recorded:end -->

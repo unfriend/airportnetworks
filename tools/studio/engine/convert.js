@@ -33,6 +33,11 @@
 // the address of the app's basis/ folder (the KTX2 encoder and transcoder: engine/ktx2.js)
 function makeConverter(THREE, hooks) {
   const T = THREE, H = hooks || {};
+  // (three.js stage 1, plan row TJ: the copy it runs on, three-compat.js; r187's ways where the two differ, r128's kept
+  // exactly: the exporter's call and its JPEGs, the second set of texture coordinates, material options r187 has not)
+  const R187 = !!(T.COMPAT && T.COMPAT.rev >= 150), LIT = T.COMPAT ? T.COMPAT.LIGHT : 1;
+  // corner i of a skinned mesh where its bones put it (r187 renamed boneTransform applyBoneTransform, which moves the vector it is given)
+  const boneAt = (n, i, v) => R187 ? n.applyBoneTransform(i, v.fromBufferAttribute(n.geometry.attributes.position, i)) : n.boneTransform(i, v);
   const AX = new T.Vector3(1, 0, 0), AZ = new T.Vector3(0, 0, 1);
   const yieldNow = () => new Promise(r => setTimeout(r, 0));
   const baseOf = p => String(p).split(/[?#]/)[0].split(/[\\/]/).pop();
@@ -279,6 +284,8 @@ function makeConverter(THREE, hooks) {
         await prep(namesIn('fbx', o.data).textures);
         const ren = IM.renamePsd(o.data);   // (its .psd names, which its loader never asks for, made .ps~: back in named)
         root = new T.FBXLoader(manager).parse(ren.count ? ren.bytes : o.data, o.base);
+        // (a Z-up file comes as it is on both copies: r187's loader, which would turn it itself, is vendored without that
+        // turn, tools/three/vendor.mjs PATCHES; the guess turns it)
         clips = root.animations || [];
       } else if (ext === 'glb' || ext === 'gltf') {
         await prep(namesIn(ext, o.data).textures);
@@ -418,7 +425,7 @@ function makeConverter(THREE, hooks) {
         const t = new T.Texture(x.image);
         t.name = x.name || ''; t.flipY = !o.gltf; t.wrapS = t.wrapT = T.RepeatWrapping; t.needsUpdate = true;
         for (const k of keys) e.m[k] = t;
-        if (keys.includes('aoMap')) for (const n of e.meshes) { const g = n.geometry; if (g && g.attributes.uv && !g.attributes.uv2) g.setAttribute('uv2', g.attributes.uv); }
+        if (keys.includes('aoMap') && !R187) for (const n of e.meshes) { const g = n.geometry; if (g && g.attributes.uv && !g.attributes.uv2) g.setAttribute('uv2', g.attributes.uv); }   // (r187: a texture reads the set its channel says, 0 the first)
         if (keys.includes('emissiveMap') && e.m.emissive && e.m.emissive.r + e.m.emissive.g + e.m.emissive.b === 0) e.m.emissive.setRGB(1, 1, 1);
         if (keys.includes('alphaMap')) e.m.transparent = true;
         if (keys.includes('roughnessMap') && 'roughness' in e.m) e.m.roughness = 1;   // (the picture says how rough: its factor is a multiplier)
@@ -450,7 +457,7 @@ function makeConverter(THREE, hooks) {
         const kt = KT && KT.of(t.image);
         if (t.isCompressedTexture) tex.set(t.image || t, { w: t.image.width, h: t.image.height, kind: 'KTX2', bytes: (t.mipmaps || []).reduce((n, l) => n + ((l.data && l.data.byteLength) || 0), 0) });
         else if (kt) tex.set(t.image, { w: kt.w, h: kt.h, kind: 'KTX2', bytes: (kt.w * kt.h * 4) / 3 });
-        else tex.set(t.image || t, { w: (t.image && (t.image.naturalWidth || t.image.width)) || 0, h: (t.image && (t.image.naturalHeight || t.image.height)) || 0, kind: t.format === T.RGBFormat ? 'JPEG' : '' });
+        else tex.set(t.image || t, { w: (t.image && (t.image.naturalWidth || t.image.width)) || 0, h: (t.image && (t.image.naturalHeight || t.image.height)) || 0, kind: t.format === T.RGBFormat || (R187 && t.userData && t.userData.mimeType === 'image/jpeg') ? 'JPEG' : '' });
       }
     });
     const size = new T.Box3().setFromObject(root).getSize(new T.Vector3()).toArray();
@@ -692,8 +699,8 @@ function makeConverter(THREE, hooks) {
   // (three.js r128 reads every picture on the first texture coordinates through one transform, the first of these a
   // material has; the occlusion picture through the second set, and its own)
   const UV_FIRST = ['map', 'specularMap', 'displacementMap', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'emissiveMap'];
-  const uvXf = (mt, two) => {
-    const t = two ? mt.aoMap || mt.lightMap : UV_FIRST.map(k => mt[k]).find(x => x && x.isTexture);
+  const uvXf = (mt, two, own) => {
+    const t = own || (two ? mt.aoMap || mt.lightMap : UV_FIRST.map(k => mt[k]).find(x => x && x.isTexture));   // (r187: each texture its own)
     if (!t) return null;
     if (t.matrixAutoUpdate) t.updateMatrix();
     const e = t.matrix.elements;
@@ -725,10 +732,12 @@ function makeConverter(THREE, hooks) {
           if (!e) plan.set(t.image, e = { img: t.image, w, h, texs: new Set(), uses: new Map(), why: '', alpha: false });
           e.texs.add(t);
           if (slot === 'map' && (mt.transparent || mt.alphaTest > 0)) e.alpha = true;
-          const two = slot === 'aoMap', name = two && g.attributes.uv2 ? 'uv2' : 'uv', uv = g.attributes[name];
+          // (r128: occlusion through the second set, uv2, when there is one; r187: the set the texture's channel says, its
+          // second set as r187's glTF loader reads it, uv1, and its own transform)
+          const two = slot === 'aoMap', name = R187 ? (t.channel ? 'uv' + t.channel : 'uv') : two && g.attributes.uv2 ? 'uv2' : 'uv', uv = g.attributes[name];
           if (!uv) { e.why = e.why || 'a mesh shows it without texture coordinates'; continue; }
-          const xf = uvXf(mt, two), rep = t.wrapS !== T.ClampToEdgeWrapping || t.wrapT !== T.ClampToEdgeWrapping, flip = t.flipY !== false;
-          for (const [s, f] of ranges) e.uses.set([g.uuid, name, s, f, xf, flip, rep].join('|'), { g, uv, s, f, xf, flip, rep });
+          const xf = uvXf(mt, two, R187 ? t : null), rep = t.wrapS !== T.ClampToEdgeWrapping || t.wrapT !== T.ClampToEdgeWrapping, flip = t.flipY !== false;
+          for (const [s, f] of ranges) e.uses.set([g.uuid, name, s, f, xf, flip, rep].join('|'), { g, uv, name, s, f, xf, flip, rep });
         }
       });
     });
@@ -750,7 +759,7 @@ function makeConverter(THREE, hooks) {
       const t1 = performance.now(), cov = new Uint8Array(N);
       let tiles = false;
       for (const u of e.uses.values()) {
-        const key = u.g.uuid + '|' + (u.uv === u.g.attributes.uv2 ? 'uv2' : 'uv');
+        const key = u.g.uuid + '|' + (R187 ? u.name : u.uv === u.g.attributes.uv2 ? 'uv2' : 'uv');
         let A = uvs.get(key);
         if (!A) uvs.set(key, A = floats(plainAttr(u.uv), 2, new Float32Array(u.uv.count * 2), 0, 2));
         const n = u.uv.count, P = new Float32Array(n * 2), x = u.xf, ix = u.g.index ? u.g.index.array : null;
@@ -912,9 +921,10 @@ function makeConverter(THREE, hooks) {
       const spec = mt.specular ? (mt.specular.r + mt.specular.g + mt.specular.b) / 3 : 0;
       const rough = mt.isMeshLambertMaterial || spec < 0.05 ? 1 : Math.min(1, Math.max(0.25, Math.sqrt(2 / ((mt.shininess || 30) + 2))));
       // (pictures laid on by hand in slots such a material does not use, roughness and metalness, carried over)
+      // (skinning and morph targets: r128's material options; r187 tells them from the mesh, and has no such options)
       const s = new T.MeshStandardMaterial({ name: mt.name, color: mt.color, map: mt.map, normalMap: mt.normalMap || null, emissive: mt.emissive, emissiveMap: mt.emissiveMap || null,
         emissiveIntensity: mt.emissiveIntensity ?? 1, aoMap: mt.aoMap || null, alphaMap: mt.alphaMap || null, opacity: mt.opacity, transparent: mt.transparent, alphaTest: mt.alphaTest,
-        side: mt.side, vertexColors: mt.vertexColors, skinning: mt.skinning, morphTargets: mt.morphTargets, morphNormals: mt.morphNormals, flatShading: mt.flatShading,
+        side: mt.side, vertexColors: mt.vertexColors, ...(R187 ? {} : { skinning: mt.skinning, morphTargets: mt.morphTargets, morphNormals: mt.morphNormals }), flatShading: mt.flatShading,
         roughnessMap: mt.roughnessMap || null, metalnessMap: mt.metalnessMap || null, metalness: mt.metalnessMap ? 1 : 0, roughness: mt.roughnessMap ? 1 : rough });
       if (mt.normalScale) s.normalScale.copy(mt.normalScale);
       // a bump map (FBX's and MTL's; glTF has none) made a normal map from its slopes, when the material has none
@@ -1006,7 +1016,8 @@ function makeConverter(THREE, hooks) {
           const cv = drew(canvasOf(img, Math.max(1, Math.round(w * k2)), Math.max(1, Math.round(h * k2))), drawnBy(img) / k2);
           pics.set(img, pic = { cv, fmt: opaque(cv) ? T.RGBFormat : T.RGBAFormat });   // (the exporter writes RGB as JPEG, RGBA as PNG)
         }
-        t.image = pic.cv; t.format = pic.fmt; t.needsUpdate = true;
+        t.image = pic.cv; t.format = R187 ? T.RGBAFormat : pic.fmt; t.needsUpdate = true;
+        if (R187) t.userData.mimeType = pic.fmt === T.RGBFormat ? 'image/jpeg' : 'image/png';   // (r187's exporter writes what this says, PNG when it says nothing; r128's wrote RGB as JPEG; r187 draws no RGB canvas: RGBA)
       }
     });
     for (const img of pics.keys()) if (typeof img.close === 'function') img.close();   // (an ImageBitmap's memory back at once)
@@ -1024,7 +1035,7 @@ function makeConverter(THREE, hooks) {
       for (const f of fill.list) {
         // (made opaque where nothing reads its alpha: then written as JPEG, as an opaque one is)
         const pic = [...pics.values()].find(p => p.cv === f.canvas);
-        if (pic && pic.fmt === T.RGBAFormat && opaque(f.canvas)) { pic.fmt = T.RGBFormat; for (const t of f.texs) t.format = T.RGBFormat; }
+        if (pic && pic.fmt === T.RGBAFormat && opaque(f.canvas)) { pic.fmt = T.RGBFormat; for (const t of f.texs) { if (R187) t.userData.mimeType = 'image/jpeg'; else t.format = T.RGBFormat; } }
       }
       const n = fill.list.length;
       if (n) notes.push(`texture gaps filled: ${n === 1 ? 'its picture' : n + ' pictures'} (${fill.list.map(f => Math.round(f.share * 100) + ' %').join(', ')} of ${n === 1 ? 'it' : 'them'} used by its triangles) given the colours round its pieces between them, so a lighter model shows no black seams (${(fill.ms / 1000).toFixed(1)} s)`);
@@ -1086,7 +1097,7 @@ function makeConverter(THREE, hooks) {
         if (n.isSkinnedMesh) {
           n.skeleton.update();
           const cnt = n.geometry.attributes.position.count, st = Math.max(1, Math.floor(cnt / 150)), pts = [];
-          for (let i = 0; i < cnt; i += st) pts.push(n.boneTransform(i, new T.Vector3()).applyMatrix4(n.matrixWorld));
+          for (let i = 0; i < cnt; i += st) pts.push(boneAt(n, i, new T.Vector3()).applyMatrix4(n.matrixWorld));
           skins.push({ n: cnt, name: n.name, pts });
         }
       });
@@ -1106,11 +1117,17 @@ function makeConverter(THREE, hooks) {
     const t0 = performance.now();
     // (a picture the browser cannot encode, as a headset short of memory, leaves the exporter waiting for ever: a limit)
     // (KTX2: the exporter's pictures taken from its own canvases as it writes them, no PNG or JPEG made: KT.capture)
+    // (r187's exporter: parse(input, onDone, onError, options), asynchronous all through: parseAsync, and KT.capture keeps
+    // its window open until it settles, or as long as this limit at most; r128's: parse(input, onDone, options), its
+    // pictures written within the call)
     let caps = null;
+    const lim = o.exportMs || 240000;
     let glb = await new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error('its textures could not be written here (out of memory?): try it on a laptop')), o.exportMs || 240000);
-      const go = () => new T.GLTFExporter().parse(wrap, b => { clearTimeout(t); res(b); }, { binary: true, animations: outClips, onlyVisible: false, truncateDrawRange: true, embedImages: true, maxTextureSize: maxTex });
-      try { if (ktx) caps = KT.capture(go); else go(); } catch (err) { clearTimeout(t); rej(err); }
+      const t = setTimeout(() => rej(new Error('its textures could not be written here (out of memory?): try it on a laptop')), lim);
+      const opts = { binary: true, animations: outClips, onlyVisible: false, truncateDrawRange: true, embedImages: true, maxTextureSize: maxTex };
+      const go = R187 ? () => { const p = new T.GLTFExporter().parseAsync(wrap, opts); p.then(b => { clearTimeout(t); res(b); }, err => { clearTimeout(t); rej(err); }); return p; }
+        : () => new T.GLTFExporter().parse(wrap, b => { clearTimeout(t); res(b); }, opts);
+      try { if (ktx) caps = R187 ? KT.capture(go, wrap, lim) : KT.capture(go); else go(); } catch (err) { clearTimeout(t); rej(err); }
     });
     // its pictures made KTX2 (UASTC LDR 4x4, zstd), every level in strips across workers (engine/ktx2.js), its glTF
     // rewritten: KHR_texture_basisu, used and required, no other source
@@ -1190,11 +1207,11 @@ function makeConverter(THREE, hooks) {
     if (o.look && H.renderer) {
       try {
         const W = 320, Hh = 200, r = H.renderer(W, Hh);
-        r.outputEncoding = T.sRGBEncoding;
+        r.outputColorSpace = T.SRGBColorSpace;
         // (and a mesh without normals flat-shaded, as glTF's loader shows one: lit, it would otherwise draw black)
         wrap.traverse(n => {
           for (const mt of [].concat(n.material || [])) {
-            for (const k of ['map', 'emissiveMap']) if (mt[k]) { mt[k].encoding = T.sRGBEncoding; mt.needsUpdate = true; }
+            for (const k of ['map', 'emissiveMap']) if (mt[k]) { mt[k].colorSpace = T.SRGBColorSpace; if (R187) mt[k].needsUpdate = true; mt.needsUpdate = true; }   // (r187: a texture's colour space is its upload's)
             if (n.isMesh && !n.geometry.attributes.normal) { mt.flatShading = true; mt.needsUpdate = true; }
           }
         });
@@ -1206,13 +1223,13 @@ function makeConverter(THREE, hooks) {
           if (!n.isSkinnedMesh) { n.geometry.computeBoundingBox(); box.union(n.geometry.boundingBox.clone().applyMatrix4(n.matrixWorld)); return; }
           n.skeleton.update();
           const cnt = n.geometry.attributes.position.count;
-          for (let i = 0; i < cnt; i += Math.max(1, Math.floor(cnt / 5000))) box.expandByPoint(n.boneTransform(i, v).applyMatrix4(n.matrixWorld));
+          for (let i = 0; i < cnt; i += Math.max(1, Math.floor(cnt / 5000))) box.expandByPoint(boneAt(n, i, v).applyMatrix4(n.matrixWorld));
         });
         const c = box.getCenter(new T.Vector3()), R = Math.max(1e-3, box.getSize(new T.Vector3()).length() / 2);
         const cam = new T.PerspectiveCamera(50, W / Hh, R / 200, R * 20), dirs = [[1, 0.7, 1.2], [-1.2, 0.5, -0.8], [0.15, 1.6, 0.25]];
         const draw = obj => dirs.map(d => {
           const sc = new T.Scene(), parent = obj.parent;
-          sc.add(new T.AmbientLight(0xffffff, 1)); sc.add(obj);
+          sc.add(new T.AmbientLight(0xffffff, LIT)); sc.add(obj);
           cam.position.copy(c).add(new T.Vector3(...d).normalize().multiplyScalar(R * 1.9)); cam.lookAt(c); cam.updateProjectionMatrix();
           r.render(sc, cam);
           const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; cv.getContext('2d').drawImage(r.domElement, 0, 0);

@@ -35,8 +35,10 @@
   // a texture from a canvas: opaque ones are written as JPEG (RGBFormat), see-through ones as PNG; drawn as the picture is
   XP.tex = (cv, alpha) => {
     const t = new T.CanvasTexture(cv);
-    t.format = alpha ? T.RGBAFormat : T.RGBFormat;
-    t.encoding = T.LinearEncoding;
+    const r187 = !!(T.COMPAT && T.COMPAT.rev >= 150);
+    t.format = alpha || r187 ? T.RGBAFormat : T.RGBFormat;   // (r187 draws no RGB canvas)
+    t.colorSpace = T.NoColorSpace;
+    if (r187) t.userData.mimeType = alpha ? 'image/png' : 'image/jpeg';   // (r187's exporter writes what this says)
     t.anisotropy = 4;
     return t;
   };
@@ -669,11 +671,12 @@
   // scene, a little above and in front, framed on its box, drawn at twice the size and made smaller, on a dark ground
   XP.picture = (root, view) => {
     const S = 512, r = renderer(), sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.01, 1000);
-    sc.add(new T.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9));
-    const sun = new T.DirectionalLight(0xffffff, 0.9); sun.position.set(1.5, 3, 2.2); sc.add(sun);
-    const rim = new T.DirectionalLight(0x9fc8ff, 0.35); rim.position.set(-2, 1.5, -2.5); sc.add(rim);
+    const LIT = T.COMPAT ? T.COMPAT.LIGHT : 1;   // (three-compat.js: pi on r187, whose lights are physical)
+    sc.add(new T.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9 * LIT));
+    const sun = new T.DirectionalLight(0xffffff, 0.9 * LIT); sun.position.set(1.5, 3, 2.2); sc.add(sun);
+    const rim = new T.DirectionalLight(0x9fc8ff, 0.35 * LIT); rim.position.set(-2, 1.5, -2.5); sc.add(rim);
     sc.environment = env();
-    root.traverse(n => { for (const m of [].concat(n.material || [])) { if (m.isMeshStandardMaterial && !m.envMap) { m.envMap = env(); m.envMapIntensity = 0.8; } for (const k of ['map', 'emissiveMap']) if (m[k]) { m[k].encoding = T.LinearEncoding; m.needsUpdate = true; } } });
+    root.traverse(n => { for (const m of [].concat(n.material || [])) { if (m.isMeshStandardMaterial && !m.envMap) { m.envMap = env(); m.envMapIntensity = 0.8; } for (const k of ['map', 'emissiveMap']) if (m[k]) { m[k].colorSpace = T.NoColorSpace; m.needsUpdate = true; } } });
     sc.add(root); root.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(root);
     if (view && view.box) box.set(new T.Vector3(...view.box[0]), new T.Vector3(...view.box[1]));

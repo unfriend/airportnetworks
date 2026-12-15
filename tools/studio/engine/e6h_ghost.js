@@ -66,7 +66,7 @@ function ghostBuild(it) {
   // (each part where it stands on its holder, its drawn turn taken out: the ghost's own pose is the placed one)
   // (its faces culled to the view as any mesh, v223, audit row E: until then every ghost was drawn, both eyes, wherever it
   // stood; a ghost is its rest pose, whose bounds its geometry's are. Its lines are drawn with the others: LOOKS' batches)
-  const add = (o, n, ro) => { o.matrixAutoUpdate = false; o.matrix.multiplyMatrices(inv, n.matrixWorld); o.renderOrder = ro; o.frustumCulled = !!o.isMesh; g.add(o); return o; };
+  const add = (o, n, ro) => { o.matrixAutoUpdate = false; uwOwn(o); o.matrix.multiplyMatrices(inv, n.matrixWorld); o.renderOrder = ro; o.frustumCulled = !!o.isMesh; g.add(o); return o; };
   const hit = (n, geo) => { const h = add(LOOKS.unseen(new THREE.Mesh(geo, HIDDEN)), n, 0); h.userData.id = it.id; h.userData.ghost = true; G.hits.push(h); };
   if (it.kind === 'o') {
     // (a model with an animation: its parts taken in their rest pose, then put back exactly as they were. Not by the

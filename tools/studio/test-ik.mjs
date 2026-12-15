@@ -32,7 +32,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE
 const require = createRequire(import.meta.url);
 const THREE = loadThree(null, threeRev(), ROOT);
 globalThis.THREE = THREE;
-new Function(fs.readFileSync(path.join(HERE, 'vendor/GLTFLoader.js'), 'utf8'))();
+// the GLTFLoader of THREE_REV's copy: r128's (vendor/), or r187's own (vendor-r187/, after SkeletonUtils, whose clone it reads)
+for (const f of threeRev() === 187 ? ['vendor-r187/SkeletonUtils.js', 'vendor-r187/GLTFLoader.js'] : ['vendor/GLTFLoader.js']) new Function(fs.readFileSync(path.join(HERE, f), 'utf8'))();
 const makeIK = new Function(fs.readFileSync(path.join(ROOT, 'ik.js'), 'utf8') + '\nreturn makeIK;')();
 const IK = makeIK(THREE);
 let fails = 0, checks = 0;
