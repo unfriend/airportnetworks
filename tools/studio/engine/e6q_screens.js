@@ -400,7 +400,7 @@ function scrBar(it, S, path, editing, now, ph, pw) {
   if (sig === L.barSig) return;
   L.barSig = sig;
   const K = Math.min(2, 2048 / lay.Wd), W = Math.round(lay.Wd * K), H = Math.round(100 * K), c = L.barCv;
-  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; if (R187) L.barTex.dispose(); }   // (a screen made wider or narrower: r187 makes a texture's room once, at its first size; let go, made anew, as the studio's tags, looks.js atPlace)
   const x = c.getContext('2d');
   x.setTransform(K, 0, 0, K, 0, 0);
   x.clearRect(0, 0, lay.Wd, 100);

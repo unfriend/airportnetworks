@@ -203,6 +203,7 @@ function labelRedraw(L) {
   if (!o.fixed) {   // (a label of its own size: drawn again at the words' width, sent whole)
     const w0 = o.cv.width;
     labelPaint(L, o.cv, true); o.uw = o.cv.width;
+    if (R187 && o.cv.width !== w0) o.tex.dispose();   // (r187: a texture's room is made once, at its first size: let go, made anew; looks.js atPlace)
     o.tex.needsUpdate = true;
     if (o.cv.width !== w0) labelAspect(L);
     pC('labels: redrawn in place');
@@ -210,7 +211,7 @@ function labelRedraw(L) {
   }
   const u0 = o.uw, p = labelPaint(L, o.cv, false);
   o.uw = p.w;
-  if (o.cv.width !== o.cw) { o.cw = o.cv.width; o.tex.needsUpdate = true; }   // (made wider: sent whole, once)
+  if (o.cv.width !== o.cw) { o.cw = o.cv.width; if (R187) o.tex.dispose(); o.tex.needsUpdate = true; }   // (made wider: sent whole, once; on r187 let go first, its room made anew at the new width)
   else labelSend(o, Math.min(o.cv.width, Math.max(p.w, u0) + 2));
   o.tex.repeat.set(labelRep(p.w, o.cv.width), 1);
   if (p.w !== u0) labelAspect(L);

@@ -7135,6 +7135,95 @@ if (runs('studio edit speed')) {
     })()`);
     bad(r);
   });
+  // (three.js stage 1, plan row TJ: r187 makes a texture's room on the card once, at its first size (texStorage2D), and a
+  // larger picture sent into it later is refused (GL_INVALID_VALUE), the old one kept: on both Quest 3s every tag came out
+  // garbled on r187 once editing came on with the room's tags already sent (v366's headset look). Headless the picture is
+  // not looked at; the texture on the GPU is read back and held against its canvas, every opaque pixel, its size too)
+  await step('studio edit speed: a picture whose canvas grew after it reached the GPU is there as its canvas, at its size, with no GL error: the tags\' canvas grown taller, the hover label made wider, a label of its own size drawn wider, a screen\'s bar of a wider screen', async () => {
+    const r = await ss(`(() => {
+      const out = [], R = GL.renderer, gl = R.getContext(), B = LOOKS.BT, [Lh] = LBL.extra, ids = [];
+      // a texture's level 0 on the GPU against its canvas, one pixel past its width and height read too (readPixels leaves
+      // what lies outside the texture untouched): opaque pixels that differ, and pixels past the canvas the texture holds
+      const onGpu = (tex, cv) => {
+        R.initTexture(tex);   // (its latest version sent, as a draw that shows it would)
+        const wt = R.properties.get(tex).__webglTexture, W = cv.width, H = cv.height;
+        if (!wt) return 'not on the GPU';
+        const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, wt, 0);
+        const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE, px = new Uint8Array((W + 1) * (H + 1) * 4).fill(7);
+        if (ok) gl.readPixels(0, 0, W + 1, H + 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
+        if (!ok) return 'not readable';
+        const c = cv.getContext('2d').getImageData(0, 0, W, H).data, S = W + 1;
+        let n = 0, bad = 0, past = 0;
+        for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) {
+          const j = (y * S + x) * 4;
+          if (x === W || y === H) { if (px[j] !== 7 || px[j + 1] !== 7 || px[j + 2] !== 7 || px[j + 3] !== 7) past++; continue; }
+          const i = ((tex.flipY ? H - 1 - y : y) * W + x) * 4;
+          if (c[i + 3] < 128) continue;
+          n++; if (Math.abs(c[i] - px[j]) + Math.abs(c[i + 1] - px[j + 1]) + Math.abs(c[i + 2] - px[j + 2]) + Math.abs(c[i + 3] - px[j + 3]) > 24) bad++;
+        }
+        return n && !bad && !past ? 0 : { size: W + 'x' + H, opaque: n, differ: bad, past };
+      };
+      const glErr = () => { const e = []; for (let k = gl.getError(); k && e.length < 8; k = gl.getError()) e.push(k); return e; };
+      const draw = () => { itemsStep(1 / 60, performance.now()); updateExtraLabels(); for (const L of LBL.extra) { if (XR.on && L.txt) placeLabelXR(L, L.show, XS); else hideLabelXR(L); } GL.world.updateMatrixWorld(true); R.render(GL.scene, GL.camera); };
+      const check = (what, tex, cv) => { const d = onGpu(tex, cv), e = glErr(); if (d !== 0 || e.length) out.push(what + ': ' + JSON.stringify({ gpu: d, glErrors: e })); };
+      const Lo = { kind: 'own', el: labelEl('', ''), set: 'stage', at: () => [0, 1.2, -1.5], txt: null, o: -1, show: 1 };
+      GL.renderer.setAnimationLoop(null);
+      try {
+        setEdit(true); select(''); STU.hover = '';
+        orbit.cur = [30, 20, 6, 0, 0.6, -1.5]; orbit.to = null; applyCamera(orbit.cur); GL.camera.updateMatrixWorld();
+        draw(); draw();
+        // the tags' canvas, on the GPU at its size: empties with long names (a tag each, 1,000 px wide, two a row) until it grows
+        const g0 = B.stats.grew, h0 = B.atlas && B.atlas.cv.height;
+        if (!B.atlas || !R.properties.get(B.atlas.tex).__webglTexture) out.push('the tags\\' canvas is not on the GPU after a draw');
+        glErr();
+        for (let i = 0; i < 96 && B.stats.grew === g0; i++) {
+          const id = 'egrow' + String(i).padStart(2, '0'); ids.push(id);
+          putItem(id, 'e', norm('e', { name: 'An empty whose long name fills the tags\\' canvas, number ' + i, p: [-1.5 + (i % 8) * 0.4, 1 + Math.floor(i / 8) * 0.2, -1.5] }));
+          STU.items.get(id).a = 1;
+          if (i % 8 === 7) draw();
+        }
+        draw(); draw();
+        if (B.stats.grew === g0) out.push('the tags\\' canvas did not grow: ' + JSON.stringify({ h0, h: B.atlas.cv.height, tags: B.stats.tags }));
+        else check('the tags\\' canvas grown from ' + h0 + ' to ' + B.atlas.cv.height + ' px', B.atlas.tex, B.atlas.cv);
+        // the hover label (a headset's, on top): sent at its canvas's width, then made wider by longer words
+        XR.on = true; XR.lm = 'face';
+        STU.hover = 'fig001'; draw(); draw();
+        const w0 = Lh.ltex && Lh.ltex.cv.width;
+        if (!Lh.ltex || !R.properties.get(Lh.ltex.tex).__webglTexture) out.push('the hover label is not on the GPU');
+        glErr();
+        STU.hover = ids[0]; draw(); draw();
+        if (!Lh.ltex || !(Lh.ltex.cv.width > w0)) out.push('the hover label was not made wider: ' + JSON.stringify([w0, Lh.ltex && Lh.ltex.cv.width]));
+        else check('the hover label made wider, ' + w0 + ' to ' + Lh.ltex.cv.width + ' px', Lh.ltex.tex, Lh.ltex.cv);
+        // a label of its own size (a sprite sized to its words): drawn again wider
+        labelSet(Lo, ['Short', 'words']); labelSprite(Lo);
+        const v0 = Lo.ltex.cv.width;
+        glErr();
+        labelSet(Lo, ['A label of its own size', 'drawn again at a much wider size than before']);
+        if (!(Lo.ltex.cv.width > v0)) out.push('the label of its own size was not drawn wider: ' + JSON.stringify([v0, Lo.ltex.cv.width]));
+        else check('a label of its own size drawn wider, ' + v0 + ' to ' + Lo.ltex.cv.width + ' px', Lo.ltex.tex, Lo.ltex.cv);
+        XR.on = false; STU.hover = '';
+        // a screen's bar (shown while it is selected): sent, then the screen made wider (its bar's canvas wider and lower)
+        putItem('sgrow01', 'v', norm('v', { name: 'Growing screen', p: [0, 1.4, -1.5], w: 1.2, list: ['tone.wav'] })); ids.push('sgrow01');
+        const sc = STU.items.get('sgrow01'); sc.a = 1;
+        select('sgrow01'); draw(); draw();
+        const L = sc.look, b0 = L.barCv.width + 'x' + L.barCv.height;
+        if (!L.bar.visible || onGpu(L.barTex, L.barCv) !== 0) out.push('the screen\\'s bar is not shown and on the GPU: ' + JSON.stringify([L.bar.visible, b0]));
+        glErr();
+        sc.rec.w = 2; draw(); draw();
+        const b1 = L.barCv.width + 'x' + L.barCv.height;
+        if (b1 === b0) out.push('the wider screen\\'s bar kept its size: ' + b0);
+        else check('a screen\\'s bar, ' + b0 + ' to ' + b1, L.barTex, L.barCv);
+      } finally {
+        XR.on = false; STU.hover = ''; select(''); for (const L of LBL.extra) hideLabelXR(L);
+        dropSprite(Lo); Lo.el.remove();
+        for (const id of ids) removeItem(id);
+        GL.renderer.setAnimationLoop(frame);
+      }
+      return out;
+    })()`);
+    bad(r);
+  });
   await step('studio edit speed: the page\'s panes are not built while a headset presents, and are once it ends', async () => {
     const r = await ss(`(() => {
       const out = [], xr = GL.renderer.xr, pane = () => document.querySelector('#pane-scene').innerHTML;

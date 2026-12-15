@@ -251,7 +251,8 @@ function finishModel(E, res) {
 }
 // a texture larger than the cap on a side, drawn down to it (keeping its shape) before it reaches the GPU
 // (pics: the pictures drawn down so far, each once, its canvas for the other textures that show it). A KTX2 one, kept
-// compressed: capCompressed
+// compressed: capCompressed. Only before: r187 keeps a texture's first size on the card, so one drawn already would be
+// let go first, with every texture sharing its source (tools/studio/README.md, "A picture that grows")
 function capTexture(t, pics) {
   if (t.isCompressedTexture) return capCompressed(t);
   const img = t.image, w = img.width, h = img.height, cap = OPT.maxtex, was = pics.get(img);

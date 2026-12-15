@@ -657,6 +657,18 @@ top of `engine/e2_scene.js` and `engine/convert.js`), and `build.mjs` puts r187'
   corner: `applyBoneTransform`. A cut-out's ray sets aside the skinned mesh's own bounds too.
 - **Uploads**: a part of a label or tag picture goes through `renderer.state.pixelStorei` (as `panelPatch` in
   `tools/engine/e6_panels.js`); update ranges are `clearUpdateRanges` and `addUpdateRange`.
+- **A picture that grows**: r187 makes a texture's room on the card once, at its first size (`texStorage2D`), and a
+  larger picture sent into it later is refused (`GL_INVALID_VALUE`), the old one kept. So where a canvas already sent
+  changes its size, its texture is let go first (`dispose()`, r187 only) and made anew by the next render: the tags'
+  canvas grown taller (`atPlace`, `sets/looks.js`; v366's headset look: every tag garbled on both Quest 3s once editing
+  came on with the room's tags already sent), the headset's hover and selection labels made wider and a label of its own
+  size drawn again (`labelRedraw`, `engine/e8_xr.js`), a screen's bar when the screen's width changes (`scrBar`,
+  `engine/e6q_screens.js`). Smoke `studio edit speed` reads each back from the GPU against its canvas. A model's pictures
+  drawn down (`capTexture`, `engine/e5_models.js`; `toGLB`, `engine/convert.js`) change size before anything draws them,
+  and `fillModel` puts back a canvas of the picture's own size, so these need nothing. A change that made a drawn model's
+  picture another size would let go of every texture sharing its `source`: r187's glTF loader gives the textures of one
+  picture one source, and r187 keeps one card texture for a source and its settings, so one texture let go alone keeps
+  the old room while another still holds it.
 - **World matrices**: r187's `updateWorldMatrix` makes a node's world matrix only when the node is marked; the nodes the
   studio sets by hand (an object's slot, proxy and boxes, a model's still nodes, the ghost's parts, whatever it adds to
   its items or its looks) are given r128's way (`uwOwn`, `engine/e2_scene.js`), so a place read between walks (a sound
