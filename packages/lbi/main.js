@@ -1278,6 +1278,9 @@ void main() {
   const mkPin = col => {
     const m = K.fade(set, new THREE.MeshStandardMaterial({ color: col, vertexColors: true, roughness: 0.3, metalness: 0.1, emissive: col, emissiveIntensity: 0.25 }), 1);
     m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor;'); };
+    // (r187's vColor is a vec4: its .rgb there, in a step after the hack, so r128's program and its key stay as they were;
+    // on r187 the key is the hack's own text too, not the step's)
+    if (THREE.COMPAT.rev !== 128) { const f = m.onBeforeCompile; m.onBeforeCompile = sh => { f(sh); sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance *= vColor;', 'totalEmissiveRadiance *= vColor.rgb;'); }; m.customProgramCacheKey = () => f.toString() + ' rgb'; }
     const g = new THREE.Group();
     g.add(new THREE.Mesh(pinAll, m));
     g.visible = false; spin.add(g); return g;
@@ -2456,7 +2459,9 @@ void main() { gl_FragColor = vec4(vec3(0.66, 0.74, 0.84), pow(vG, 1.7) * 0.3 * u
   // ------------------------------------------------------------ cables --
   // each cable is one piece, built where it runs in the computer and centred on its own part;
   // the long ones also get a second shape (a neat flat coil) that they morph into as they land
-  const mCable = K.fade(set, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, morphTargets: true, morphNormals: true }));
+  // (r128 asks a material for its morphs; r187 reads them off the geometry and warns at the two flags)
+  const mCable = K.fade(set, new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.62, metalness: 0 },
+    THREE.COMPAT.rev === 128 ? { morphTargets: true, morphNormals: true } : {})));
   LIT.push(mCable);
   const coils = [];
   function cable(o, pts, r, c, extra, coil) {
@@ -3770,7 +3775,8 @@ SETS.dna = function (K) {
 
   // A lit material whose vertices move in GLSL (onBeforeCompile on MeshStandardMaterial, so the scene's lights apply).
   // o: uniforms, head (vertex declarations), normal (replaces beginnormal: declare objectNormal and set dnaP),
-  // fhead, fmain (start of the fragment main), emis (added emissive)
+  // fhead, fmain (start of the fragment main), emis (added emissive). vColor is a vec3 on r128 and a vec4 on r187: a hack
+  // reads and writes its .rgb
   function litMat(name, params, o) {
     const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.5, metalness: 0 }, params));
     m.onBeforeCompile = sh => {
@@ -4373,7 +4379,7 @@ SETS.dna = function (K) {
   vec3 dnaP = mix(aG + aP0 * gr, aCtr + dnaRot(position, aSpin.xyz, ang), fk) + vec3(0.0, 0.0, 0.3) * sin(3.14159 * fk);
   vec3 objectNormal = normalize(mix(aN0, dnaRot(normal, aSpin.xyz, ang), fk));
   #ifdef USE_COLOR
-  vColor = mix(vec3(0.85, 0.9, 1.0), mix(vColor, dnaRb(aU), uRb), smoothstep(0.35, 0.9, fk));
+  vColor.rgb = mix(vec3(0.85, 0.9, 1.0), mix(vColor.rgb, dnaRb(aU), uRb), smoothstep(0.35, 0.9, fk));
   #endif`,
     fhead: 'uniform float uFld;',
     emis: 'totalEmissiveRadiance += diffuseColor.rgb * (0.22 + 0.5 * uFld);',
@@ -4423,7 +4429,7 @@ SETS.dna = function (K) {
   vec3 dnaP = aCtr + dnaRot(position, aSpin.xyz, ang) * gv;
   vec3 objectNormal = dnaRot(normal, aSpin.xyz, ang);
   #ifdef USE_COLOR
-  vColor = mix(vColor, dnaRb(aU), uRb);
+  vColor.rgb = mix(vColor.rgb, dnaRb(aU), uRb);
   #endif`,
     emis: 'totalEmissiveRadiance += diffuseColor.rgb * 0.22;',
   });
@@ -5854,6 +5860,9 @@ SETS.sankey = function (K) {
     sh.uniforms.uGlow = BG;
     sh.fragmentShader = 'uniform float uGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor * uGlow;');
   };
+  // (r187's vColor is a vec4: its .rgb there, in a step after the hack, so r128's program and its key, the hack's text,
+  // stay as they were; on r187 the key is the hack's own text too, not the step's, which is the same for every hack)
+  if (THREE.COMPAT.rev !== 128) { const f = bm.onBeforeCompile; bm.onBeforeCompile = sh => { f(sh); sh.fragmentShader = sh.fragmentShader.replace('vColor * uGlow', 'vColor.rgb * uGlow'); }; bm.customProgramCacheKey = () => f.toString() + ' rgb'; }
   K.fade(set, bm, 1);
   const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bm, nL + nR);
   blocks.frustumCulled = false;

@@ -29,3 +29,9 @@ paces it), then `test-script.mjs` again (it checks the speeds in real time with 
 Serve the repository root (`python3 -m http.server 8123`, or another port with `PORT=<port>`) and run the tools from this
 folder (`node shot.mjs guide "t=9|t=39|t=95&view=net" <prefix>`, `node sweep.mjs <prefix> "4,9,39,60,95,117,155,172"`); shots go
 to `shots/` (or `SHOTS=<folder>`).
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The story's own `src/engine/e2_scene.js` lights times `THREE.COMPAT.LIGHT` (1 on r128, pi on r187, whose lights are
+physical), as the shared engine's: the network's nodes and the guide's plates were darker on r187. `story.json`'s
+`needs` is 365 (the story reads `THREE.COMPAT`).

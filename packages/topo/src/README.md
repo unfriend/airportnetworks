@@ -45,3 +45,8 @@ picked (`cell`, -1 the poster's cell v). Never the camera or anything per device
 Slides are numbered, never named: no GTEx sample or donor id, no donor details, never a GTEx image or the poster's
 pictures. The tissue is drawn from the cells' positions and the cell classifier's types. The local radius is 50 µm; the
 poster's 100 µm appears only in small print. No patient data.
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The pools' `upload` adds its stretch with `addUpdateRange()` (r187's name for r128's `updateRange`); soil and cdk5 take
+it. r128 keeps today's behaviour through `three-compat.js`, which teaches it these names; `story.json`'s `needs` is 365.

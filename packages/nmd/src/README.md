@@ -25,3 +25,10 @@ node packages/nmd/src/build.mjs --full <file> # the whole program the shell puts
 When the authors send more data (the other layers' links, their own z-scores, endotype names), add it to
 the authors' folder, extend `gen_data.mjs` to read it, and rebuild: layers fill in without changes to the sets.
 No patient data, no variants and nothing about zebrafish belong in this story.
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The tower's highlighted links names its stretch with `clearUpdateRanges()` and `addUpdateRange()` (r187's names for
+r128's `updateRange`); the layer texture `LT` asks for its upload (`needsUpdate`: r128's `DataTexture` asked by itself,
+r187's does not). r128 keeps today's behaviour through `three-compat.js`, which teaches it these names; `story.json`'s
+`needs` is 365.

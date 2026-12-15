@@ -145,9 +145,10 @@ void main() {
   // only the part of a buffer in use goes to the graphics card (a count of 0 would mean all of it: skipped), and only
   // what changed since it last went (v136: a story paused or at rest uploads nothing; the tower re-sent 630 KB a frame):
   // the used range's 32-bit words against a copy of what last went, the stretch from the first change to the last sent
-  // (with a range set before and not sent yet, both: three.js sets its count back to -1 once it has gone)
+  // (with a range set before and not sent yet, both: three.js clears its ranges once they have gone, and r128 joins the
+  // two, through three-compat.js)
   function upload(attr, n) {
-    const len = n * attr.itemSize, a = attr.array, R = attr.updateRange, k = attr.itemSize;
+    const len = n * attr.itemSize, a = attr.array, k = attr.itemSize;
     if (!len) return;
     const w = attr.words || (attr.words = new Uint32Array(a.buffer, a.byteOffset, a.length)), s = attr.sent || (attr.sent = new Uint32Array(a.length));
     let i = 0, j = len - 1;
@@ -158,8 +159,7 @@ void main() {
     }
     let o = i - i % k, e = j - j % k + k;
     s.set(w.subarray(o, e), o); attr.sentN = len;
-    if (R.count !== -1) { e = Math.max(e, R.offset + R.count); o = Math.min(o, R.offset); }
-    R.offset = o; R.count = e - o; attr.needsUpdate = true;
+    attr.addUpdateRange(o, e - o); attr.needsUpdate = true;
   }
   // per-instance attributes on an instanced mesh (extra: { name: size }; size 0 drops one of the defaults)
   function pool(geo, material, max, extra) {

@@ -835,9 +835,10 @@ void main() {
   // only the part of a buffer in use goes to the graphics card, and only what changed since it last went (v136: a story
   // paused or at rest uploads nothing; every pool re-sent its whole buffers each frame): the used range's 32-bit words
   // against a copy of what last went, the stretch from the first change to the last sent (with a range set before and
-  // not sent yet, both: three.js sets its count back to -1 once it has gone); a count of 0 sends nothing
+  // not sent yet, both: three.js clears its ranges once they have gone, and r128 joins the two, through
+  // three-compat.js); a count of 0 sends nothing
   function upload(attr, n) {
-    const len = n * attr.itemSize, a = attr.array, R = attr.updateRange, k = attr.itemSize;
+    const len = n * attr.itemSize, a = attr.array, k = attr.itemSize;
     if (!len) return;
     const w = attr.words || (attr.words = new Uint32Array(a.buffer, a.byteOffset, a.length)), s = attr.sent || (attr.sent = new Uint32Array(a.length));
     let i = 0, j = len - 1;
@@ -848,8 +849,7 @@ void main() {
     }
     let o = i - i % k, e = j - j % k + k;
     s.set(w.subarray(o, e), o); attr.sentN = len;
-    if (R.count !== -1) { e = Math.max(e, R.offset + R.count); o = Math.min(o, R.offset); }
-    R.offset = o; R.count = e - o; attr.needsUpdate = true;
+    attr.addUpdateRange(o, e - o); attr.needsUpdate = true;
   }
   // per-instance attributes on an instanced mesh
   function pool(geo, material, max, extra) {

@@ -399,7 +399,7 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
       }
     }
     lg.setDrawRange(0, 2 * P.m);
-    for (const b of [aLP, aLB, aLC, aLX]) { b.needsUpdate = true; b.updateRange.offset = 0; b.updateRange.count = 2 * P.m * b.itemSize; }
+    for (const b of [aLP, aLB, aLC, aLX]) { b.needsUpdate = true; b.clearUpdateRanges(); b.addUpdateRange(0, 2 * P.m * b.itemSize); }
     fillPartners();
   }
   // the partners' lines: CDK5's (set 0), then the picked protein's (set 1)
@@ -420,7 +420,7 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
     for (const j of NB5) put(C5, j, 0);
     if (cur.pick >= 0) { const nb = CD.nb(cur.pick); for (let k = 0; k < nb.length && v < 2 * PCAP - 2; k++) put(cur.pick, nb[k], 1); }
     qg.setDrawRange(0, v);
-    for (const b of [aQP, aQB, aQHA, aQHB, aQK, aQE]) { b.needsUpdate = true; b.updateRange.offset = 0; b.updateRange.count = v * b.itemSize; }
+    for (const b of [aQP, aQB, aQHA, aQHB, aQK, aQE]) { b.needsUpdate = true; b.clearUpdateRanges(); b.addUpdateRange(0, v * b.itemSize); }
   }
   // the picked protein (2) and its partners (1)
   function setPick(p) {
