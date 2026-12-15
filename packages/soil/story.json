@@ -19,6 +19,6 @@
   "minis": "minis.js",
   "icon": "soil.soil",
   "order": 120,
-  "needs": 321,
+  "needs": 365,
   "engine": 1
 }

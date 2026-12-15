@@ -51,3 +51,9 @@ session, as Quest allows). The story panel's paragraphs may carry a headset word
 there; the trigger spills crumbs). `tools/smoke.mjs` checks this with a pretend headset (a floor plane, four walls and
 a couch: the set gets a real room, the robots stay in it, the floor is where the plane is, the trigger on the floor
 spills crumbs). What the headset really reports, the passthrough look and comfort can only be checked on a device.
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The cleaned map's boxes go to the GPU with `copyTextureToTexture(src, dst, null, position, 0, 0)`, r187's order; the
+story's own `src/engine/e2_scene.js` lights times `THREE.COMPAT.LIGHT`, as the shared engine's. r128 keeps today's
+behaviour through `three-compat.js`, which teaches it these names; `story.json`'s `needs` is 365.

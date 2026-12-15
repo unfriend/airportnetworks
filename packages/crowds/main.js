@@ -1309,7 +1309,7 @@ void main() {
     } else SU.uCapK2.value = 0;
     if (NEAR.o) {
       NEAR.o.visible = nearN > 0; NEAR.g.instanceCount = nearN; NEAR.o.renderOrder = o.order ? (fading ? 1e6 + 1 : -1) : 0;
-      if (nearN) for (let q = 0; q < 3; q++) { const a = NEAR.g.attributes[NEAR_AT[q]]; a.updateRange.offset = 0; a.updateRange.count = 4 * nearN; a.needsUpdate = true; }
+      if (nearN) for (let q = 0; q < 3; q++) { const a = NEAR.g.attributes[NEAR_AT[q]]; a.clearUpdateRanges(); a.addUpdateRange(0, 4 * nearN); a.needsUpdate = true; }
     }
     CU.ready = true;
     ST.ranges = ranges; ST.multi = mesh ? null : !!mdExt();

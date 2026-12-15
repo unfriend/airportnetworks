@@ -870,7 +870,7 @@ void main() {
       const S = MAPSUB.buf.subarray(0, n);
       for (let j = 0; j < h; j++) { const o = ((b[1] + j) * MAP.w + b[0]) * 4; S.set(D.subarray(o, o + w * 4), j * w * 4); }
       MAPSUB.image.data = S; MAPSUB.image.width = w; MAPSUB.image.height = h;
-      R.copyTextureToTexture(MAPAT.set(b[0], b[1]), MAPSUB, MAP.tex);
+      R.copyTextureToTexture(MAPSUB, MAP.tex, null, MAPAT.set(b[0], b[1]), 0, 0);   // (r187's order; r128 through three-compat.js)
     }
   }
 
@@ -2060,8 +2060,9 @@ function buildScene(canvas) {
   GL.rig = new THREE.Group(); GL.world = new THREE.Group();
   scene.add(GL.rig); GL.rig.add(GL.world);
   // the set lights itself in its shaders; these are for built-in lit materials, should any appear
-  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
-  GL.sun = new THREE.DirectionalLight(0xffffff, 0.85);
+  const LIT = THREE.COMPAT ? THREE.COMPAT.LIGHT : 1;   // (pi on r187, whose lights are physical; three-compat.js)
+  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85 * LIT));
+  GL.sun = new THREE.DirectionalLight(0xffffff, 0.85 * LIT);
   scene.add(GL.sun); scene.add(GL.sun.target);
   // the sets themselves: each built on its own, a step of the load (buildSet, LOAD)
   GL.sets = {};

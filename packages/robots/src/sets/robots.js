@@ -857,7 +857,7 @@ void main() {
       const S = MAPSUB.buf.subarray(0, n);
       for (let j = 0; j < h; j++) { const o = ((b[1] + j) * MAP.w + b[0]) * 4; S.set(D.subarray(o, o + w * 4), j * w * 4); }
       MAPSUB.image.data = S; MAPSUB.image.width = w; MAPSUB.image.height = h;
-      R.copyTextureToTexture(MAPAT.set(b[0], b[1]), MAPSUB, MAP.tex);
+      R.copyTextureToTexture(MAPSUB, MAP.tex, null, MAPAT.set(b[0], b[1]), 0, 0);   // (r187's order; r128 through three-compat.js)
     }
   }
 

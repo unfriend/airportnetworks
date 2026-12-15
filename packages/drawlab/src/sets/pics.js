@@ -79,6 +79,7 @@ SETS.pics = function (K) {
   // a way left: its pages freed, on the graphics card and in memory (the uncompressed are 43 MB a page), read again when
   // picked; so only the way on show holds pages, and no measure of one way is taken beside the other's
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat);
+  blank.needsUpdate = true;   // (r128's DataTexture asked for its upload itself, r187's does not)
   function drop(way) {
     const T = TX[way], gone = new Set(T.tex);
     if (!gone.size && T.st !== 'wait') { T.st = ''; return; }

@@ -20,3 +20,8 @@ and bump `VERSION` in `sw.js`.
 
 Serve the repository root (`python3 -m http.server 8123`) and run the tools from this folder
 (`node shot.mjs flock "<query>|<query>" <prefix>`, `node sweep.mjs <prefix> "3,28,45"`); shots go to `shots/`.
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The story's own `src/engine/e2_scene.js` lights times `THREE.COMPAT.LIGHT` (1 on r128, pi on r187, whose lights are
+physical), as the shared engine's. `story.json`'s `needs` is 365 (the story reads `THREE.COMPAT`).

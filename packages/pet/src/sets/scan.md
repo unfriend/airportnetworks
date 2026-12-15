@@ -192,7 +192,7 @@ in AR (the engine does: e7_app).
   vision row (4 with `scan_floor` 0). Triangles: 127k at rest (housing and couch 41.7k plus their reflection, shell
   19.8k drawn twice), 212k with the cut open (the CT, electronics and supports 29.7k and the crystals 55.3k are hidden
   until it opens). Points: body 52.4k, counts 4.4k, events up to 640. Lines: web 3,000, events up to 1,000 (packed,
-  `drawRange` and `updateRange`).
+  `drawRange` and update ranges).
 - `update()` (harness): about 0.26 ms a frame with events and lines on, 0.27-0.31 ms while the couch moves (it was
   2.5 ms: the web was rebuilt every frame); p90 under 1 ms over a second of the story's couch ramp. A frame writes
   the newest web slots (about 3), re-picks the few whose point left the slice (about 10), uploads the struck

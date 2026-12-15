@@ -1691,7 +1691,7 @@ float ringS(vec2 p, vec2 d) { float a = dot(d, d), b = 2.0 * dot(p, d), c = dot(
   const upload = (at, lo, hi, per) => {
     if (hi < lo) return;
     const full = hi - lo > 1200;
-    at.updateRange.offset = full ? 0 : lo * per; at.updateRange.count = full ? -1 : (hi - lo + 1) * per; at.needsUpdate = true;
+    at.clearUpdateRanges(); if (!full) at.addUpdateRange(lo * per, (hi - lo + 1) * per); at.needsUpdate = true;   // (no range: all of it)
   };
   function webStep(cap, head) {
     if (pose.tz !== lastTz || featSrc !== lastSrc) { poseVer++; lastTz = pose.tz; lastSrc = featSrc; }

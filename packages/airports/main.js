@@ -540,7 +540,7 @@ function setHighlight(key, pairs, color, opts = {}) {
 // written, with their routes, and only the stretch of the routes' flags between the first and the last of those goes
 // to the card: a step of the slider closes or opens one airport (it was all 205,000 vertices looped and 820 KB sent a
 // step, every frame of a drag in a headset). A stretch not yet sent (three.js sends it when it next draws the routes,
-// then sets count back to -1) is widened, not replaced
+// then clears it) is kept beside the new one, not replaced (r128 joins the two into one, through three-compat.js)
 function setClosedAttributes(removed) {
   const ax = GL.attr.aXrm, C = GL.close, { N, eu, ev, adjS } = NET, ra = GL.routes.geometry.attributes.aXrm, rx = ra.array;
   let lo = Infinity, hi = -1, n = 0;
@@ -557,9 +557,7 @@ function setClosedAttributes(removed) {
   GL.dots.geometry.attributes.aXrm.needsUpdate = true;
   GL.pillars.geometry.attributes.aXrm.needsUpdate = true;
   if (hi < 0) return;
-  const U = ra.updateRange;
-  if (U.count !== -1) { lo = Math.min(lo, U.offset); hi = Math.max(hi, U.offset + U.count); }
-  U.offset = lo; U.count = hi - lo;
+  ra.addUpdateRange(lo, hi - lo);
   ra.needsUpdate = true;
 }
 function setPathAttribute(path) {

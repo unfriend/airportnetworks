@@ -390,3 +390,9 @@ each eye on its own (no multiview), so every draw counts twice; a guess, to be m
 What point size a Quest allows, the frame rate at each count, the culling's CPU time there, and how the thinning, the
 near meshes and the outline look in a headset are all untested. The read-out (and the shell's own, B or Y twice) is
 there to measure it.
+
+## three.js r187's names (three.js stage 1, step 4, 15 December 2026)
+
+The near impostors' three attributes each names its stretch with `clearUpdateRanges()` and `addUpdateRange()` (r187's
+names for r128's `updateRange`). drawlab pastes `sets/crowds.js`. r128 keeps today's behaviour through
+`three-compat.js`, which teaches it these names; `story.json`'s `needs` is 365.

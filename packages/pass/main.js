@@ -586,7 +586,7 @@ function setHighlight(key, pairs, color, opts = {}) {
 // written, with their routes, and only the stretch of the routes' flags between the first and the last of those goes
 // to the card: a step of the slider closes or opens one airport (it was all 205,000 vertices looped and 820 KB sent a
 // step, every frame of a drag in a headset). A stretch not yet sent (three.js sends it when it next draws the routes,
-// then sets count back to -1) is widened, not replaced
+// then clears it) is kept beside the new one, not replaced (r128 joins the two into one, through three-compat.js)
 function setClosedAttributes(removed) {
   const ax = GL.attr.aXrm, C = GL.close, { N, eu, ev, adjS } = NET, ra = GL.routes.geometry.attributes.aXrm, rx = ra.array;
   let lo = Infinity, hi = -1, n = 0;
@@ -603,9 +603,7 @@ function setClosedAttributes(removed) {
   GL.dots.geometry.attributes.aXrm.needsUpdate = true;
   GL.pillars.geometry.attributes.aXrm.needsUpdate = true;
   if (hi < 0) return;
-  const U = ra.updateRange;
-  if (U.count !== -1) { lo = Math.min(lo, U.offset); hi = Math.max(hi, U.offset + U.count); }
-  U.offset = lo; U.count = hi - lo;
+  ra.addUpdateRange(lo, hi - lo);
   ra.needsUpdate = true;
 }
 function setPathAttribute(path) {
@@ -3240,9 +3238,9 @@ void main() {
   const lg = K.linesGeo(MAXN * KMAX), lm = K.lines(set, { additive: true }), net = new THREE.LineSegments(lg, lm);
   net.frustumCulled = false; net.renderOrder = 3; set.group.add(net);
 
-  // send only the fish in use (r128 keeps an updateRange until it is changed), not all 600 slots
+  // send only the fish in use, not all 600 slots (the ranges cleared first: a range not sent yet is replaced, not joined)
   function fishSend() {
-    for (const a of [aP, aV, aB]) { a.updateRange.offset = 0; a.updateRange.count = N * 3; a.needsUpdate = true; }
+    for (const a of [aP, aV, aB]) { a.clearUpdateRanges(); a.addUpdateRange(0, N * 3); a.needsUpdate = true; }
   }
   function draw(S) {
     for (let i = 0; i < N; i++) { FL_I[i * 3] = BK[i]; FL_I[i * 3 + 1] = Math.max(FL[i], AL[i] * 0.18); FL_I[i * 3 + 2] = PH[i]; }
@@ -3266,7 +3264,7 @@ void main() {
       }
       lg.setDrawRange(0, n * 2);
       const at = lg.attributes;   // only the segments in use go to the GPU, and a colour or alpha only when it changed
-      at.position.updateRange.offset = 0; at.position.updateRange.count = n * 6; at.position.needsUpdate = true;
+      at.position.clearUpdateRanges(); at.position.addUpdateRange(0, n * 6); at.position.needsUpdate = true;
       K.upload(at.aCol, n * 2); K.upload(at.aA, n * 2);
     }
   }
@@ -4292,8 +4290,9 @@ function buildScene(canvas) {
   GL.rig = new THREE.Group(); GL.world = new THREE.Group();
   scene.add(GL.rig); GL.rig.add(GL.world);
   // lit sets share one sky light and a light from over your shoulder
-  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
-  GL.sun = new THREE.DirectionalLight(0xffffff, 0.85);
+  const LIT = THREE.COMPAT ? THREE.COMPAT.LIGHT : 1;   // (pi on r187, whose lights are physical; three-compat.js)
+  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85 * LIT));
+  GL.sun = new THREE.DirectionalLight(0xffffff, 0.85 * LIT);
   scene.add(GL.sun); scene.add(GL.sun.target);
   // stars
   const sr = K.rng(9), sp = new Float32Array(1800 * 3), sc = new Float32Array(1800 * 3);

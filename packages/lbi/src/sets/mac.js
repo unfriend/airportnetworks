@@ -826,7 +826,9 @@ void main() { gl_FragColor = vec4(vec3(0.66, 0.74, 0.84), pow(vG, 1.7) * 0.3 * u
   // ------------------------------------------------------------ cables --
   // each cable is one piece, built where it runs in the computer and centred on its own part;
   // the long ones also get a second shape (a neat flat coil) that they morph into as they land
-  const mCable = K.fade(set, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, morphTargets: true, morphNormals: true }));
+  // (r128 asks a material for its morphs; r187 reads them off the geometry and warns at the two flags)
+  const mCable = K.fade(set, new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.62, metalness: 0 },
+    THREE.COMPAT.rev === 128 ? { morphTargets: true, morphNormals: true } : {})));
   LIT.push(mCable);
   const coils = [];
   function cable(o, pts, r, c, extra, coil) {
