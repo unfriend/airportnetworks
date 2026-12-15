@@ -14,15 +14,15 @@ line says where.
 
 ## What stands
 
-Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev` (before it: the end of
-`docs/handover-2026-12-08-late.md`, whose last entry, 22:50 by its clock, is 19:25 UTC).
+Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev`; the `dev` line and the three.js
+line brought up to date at about 06:56 UTC on 15 December (release v364). Before it: the end of
+`docs/handover-2026-12-08-late.md`, whose last entry, 22:50 by its clock, is 19:25 UTC.
 
-- **`dev`** is **networks-v363** (shell 363, `FORMAT` `networks-78`; presenter mode and stories switched off at the
-  circles, plan rows PR and AC, since 12:10 UTC on 12 December). Since then only packages, tools and docs: the brain kinase
-  story's near-eye fix and nothing vanishing near the eye in eight more stories (packages only), the three.js plan, the
-  guard hook's wording and the WebGPU test page (`bench/exp/multiview/`, tools only), and at about 20:15 UTC the docs
-  and rules split (plan row RP: this page, `docs/plan.md`, `docs/headset-runs.md`, `docs/agents/bench.md` and
-  `releases.md`, `tools/docs/rules.mjs` and `now.mjs`; docs and tools only).
+- **`dev`** is **networks-v364** (shell 364, `FORMAT` `networks-78`, unchanged) since about 06:56 UTC on 15 December:
+  three.js stage 1's steps 1 and 2 (plan row TJ): a second copy, `three-r187.min.js`, beside r128, `three-compat.js`, the
+  three.js tools and the per-device switch in developer mode; every device without the switch keeps r128 exactly as
+  before (the identity proofs: 0 differences beyond the tools' own noise). Before it, v363 (presenter mode and stories
+  switched off at the circles, plan rows PR and AC, 12 December), then packages, tools and docs only.
 - **`main`** is **networks-v362** since 11:47 UTC on 11 December (the owner: "i meant put the current dev on main"), the
   release the event ran on. It stays there until the owner says (14 December: "Leave main at v362 for now").
 - **The event** (14 December, the main site, room FJV) is over. Two of about 22 event headsets sent a run log (headset runs
@@ -45,9 +45,10 @@ Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev
 
 **In flight**
 
-- three.js stage 1 (plan row TJ): the spec test is merged (`tools/spec/`, `docs/spec/`); the probes (slice 0) are in
-  their fix round, then measured on q3x and q3u; steps 1 and 2 (the second copy, the compat file, the tools and the
-  switch, release v364) are being built in the worktree `three` (`docs/plan.md`, TJ, "Stage 1, step by step").
+- three.js stage 1 (plan row TJ): steps 1 and 2 are released as v364 (reviewed and fixed; `wf_1530fb9c-4a7`, 1.07M).
+  Next: the first r187 look on q3x and q3u (step 2's measurement, the owner's one r187 depth probe on q3x), and step 3
+  (the shell and engine on r187's names, release v365) built alongside in the worktree `three` (`docs/plan.md`, TJ,
+  "Stage 1, step by step").
 - The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
   runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
   Left, later: the early 45 to 76 ms frames at 1.8 to 3.6 s (cause not named) and the section's `stain()` and `noise3`
@@ -76,6 +77,14 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-15 06:56 UTC** Release **v364** on `dev`: three.js stage 1, steps 1 and 2 (plan row TJ; `wf_1530fb9c-4a7`,
+  1.07M: two Opus builders, two Sonnet reviews with nothing high, an Opus fix of every finding, a Sonnet check). r187 sits
+  beside r128 as `three-r187.min.js` with `three-compat.js`; developer mode switches one device at a time (a page's
+  three.js line, the Debug tab's row); `128-fallback` then `128-failed` if r187 does not load; the records say which
+  three.js ran. On r128 nothing changed beyond the tools' own noise (`same.mjs --fixed`, `xrsame`, `panelsame` against the
+  tree before). On r187 the only known failures are the LBI tour's two shader errors and the label pages' empty-texture
+  GL errors, both step 3's. Docs: `docs/agents/shell.md`, "Two copies of three.js"; `tools/bench/SPEC.md` 44;
+  `tools/three/README.md`. Next: the first look on q3x and q3u, step 3 alongside.
 - **2026-12-14 23:50 UTC** The container restarted during three.js stage 1's step 1 (plan row TJ, `wf_d639c108-dc9`): the
   builder's work survived uncommitted in the worktree `three` (the compat file, `test-compat` 81 of 81, the counts and the
   identity proofs done; cut in the smoke check). Picked up by `wf_1530fb9c-4a7`: a builder finishes step 1 from its notes,
