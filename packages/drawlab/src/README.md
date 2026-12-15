@@ -462,5 +462,5 @@ The spheres' index and colour buffers each names its stretch with `clearUpdateRa
 names for r128's `updateRange`); `blank` asks for its upload (`needsUpdate`: r128's `DataTexture` asked by itself,
 r187's does not); the id pass's points get a bounding sphere of their own (r187 reads one for its sort, and their
 one-number position made it NaN, a console error each frame); a fault in the count, the sending or the outside set (the
-panel's *Fault:* line) is also a `console.error` naming drawlab. It also takes crowds' change. r128 keeps today's
+panel's *Fault:* line) is also a `console.error` naming drawlab, once while the same fault repeats. It also takes crowds' change. r128 keeps today's
 behaviour through `three-compat.js`, which teaches it these names; `story.json`'s `needs` is 365.

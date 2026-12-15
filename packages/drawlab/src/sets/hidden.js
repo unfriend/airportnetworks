@@ -312,6 +312,9 @@ SETS.hidden = function (K) {
   const sceneOf = () => { const s = new THREE.Scene(); s.autoUpdate = false; return s; };
   // ---- state
   const ST = { on: false, fid: 0, key: '', ci: 0, cut: 0, shown: 0, blink: false, pyr: 0, gl2: false, fbf: false, maxPt: 64, xr: false, ordAt: -1e9, live: '', liveAt: -1e9, sig: '', note: '', err: '' };
+  // A fault goes to the panel's Fault line and to the console naming drawlab, logged once while it stays the same
+  // (the count can fail again each frame).
+  const fault = (what, e) => { const m = what + ': ' + ((e && e.message) || e); if (m !== ST.err) console.error('drawlab: ' + m, e); ST.err = m; };
   const CR = {}, CRL = [];   // the crowds built (or building), by key, and as a list (indexed loops: no garbage a frame)
   const HK = { cams: null, ne: 1, E: [null, null], vw: [1, 1], vh: [1, 1], half: [400, 400], p11: 2, pos: [0, 0, 0], fwd: [0, 0, 1], prevB: null, prevA: null, hooked: false };
   const _e = new THREE.Vector3(), _v2 = new THREE.Vector2(), _d3 = [0, 0, 0];
@@ -663,7 +666,7 @@ SETS.hidden = function (K) {
       if (CNT.sync) gl.deleteSync(CNT.sync);
       CNT.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
       CNT.syncKey = CNT.chgN; CNT.syncMN = ST.shown === 3 ? CR[ST.key].mN : 0;
-    } catch (e) { CNT.sync = null; ST.err = 'count: ' + ((e && e.message) || e); console.error('drawlab: ' + ST.err, e); }
+    } catch (e) { CNT.sync = null; fault('count', e); }
   }
   function countPoll() {
     if (!CNT.sync) return;
@@ -874,11 +877,11 @@ SETS.hidden = function (K) {
       if (C.rb && ms >= 0) { const t1 = performance.now(); rebuildStep(C, Math.max(1, BUD() - (t1 - now))); }
       if (C.st === 'order' && !C.or.first) C.st = 'send';
       if (C.st === 'send') {
-        if (C.pq.length) { try { prime(C.pq.shift()); } catch (e) { C.pq.length = 0; ST.err = 'sending: ' + ((e && e.message) || e); console.error('drawlab: ' + ST.err, e); } }
+        if (C.pq.length) { try { prime(C.pq.shift()); } catch (e) { C.pq.length = 0; fault('sending', e); } }
         if (!C.pq.length) { C.st = 'ready'; FS.skip = 3; }
       }
       if (C.st === 'ready') {
-        if (!C.trained && !C.rb) { try { trainStep(C); } catch (e) { C.trained = true; ST.err = 'outside set: ' + ((e && e.message) || e); console.error('drawlab: ' + ST.err, e); } FS.skip = 1; }
+        if (!C.trained && !C.rb) { try { trainStep(C); } catch (e) { C.trained = true; fault('outside set', e); } FS.skip = 1; }
         show(C);
         countWatch(now);
         if (CNT.due) FS.skip = Math.max(FS.skip, 2);

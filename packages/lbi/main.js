@@ -1278,8 +1278,9 @@ void main() {
   const mkPin = col => {
     const m = K.fade(set, new THREE.MeshStandardMaterial({ color: col, vertexColors: true, roughness: 0.3, metalness: 0.1, emissive: col, emissiveIntensity: 0.25 }), 1);
     m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor;'); };
-    // (r187's vColor is a vec4: its .rgb there, in a step after the hack, so r128's program and its key stay as they were)
-    if (THREE.COMPAT.rev !== 128) { const f = m.onBeforeCompile; m.onBeforeCompile = sh => { f(sh); sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance *= vColor;', 'totalEmissiveRadiance *= vColor.rgb;'); }; }
+    // (r187's vColor is a vec4: its .rgb there, in a step after the hack, so r128's program and its key stay as they were;
+    // on r187 the key is the hack's own text too, not the step's)
+    if (THREE.COMPAT.rev !== 128) { const f = m.onBeforeCompile; m.onBeforeCompile = sh => { f(sh); sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance *= vColor;', 'totalEmissiveRadiance *= vColor.rgb;'); }; m.customProgramCacheKey = () => f.toString() + ' rgb'; }
     const g = new THREE.Group();
     g.add(new THREE.Mesh(pinAll, m));
     g.visible = false; spin.add(g); return g;
@@ -5860,8 +5861,8 @@ SETS.sankey = function (K) {
     sh.fragmentShader = 'uniform float uGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor * uGlow;');
   };
   // (r187's vColor is a vec4: its .rgb there, in a step after the hack, so r128's program and its key, the hack's text,
-  // stay as they were)
-  if (THREE.COMPAT.rev !== 128) { const f = bm.onBeforeCompile; bm.onBeforeCompile = sh => { f(sh); sh.fragmentShader = sh.fragmentShader.replace('vColor * uGlow', 'vColor.rgb * uGlow'); }; }
+  // stay as they were; on r187 the key is the hack's own text too, not the step's, which is the same for every hack)
+  if (THREE.COMPAT.rev !== 128) { const f = bm.onBeforeCompile; bm.onBeforeCompile = sh => { f(sh); sh.fragmentShader = sh.fragmentShader.replace('vColor * uGlow', 'vColor.rgb * uGlow'); }; bm.customProgramCacheKey = () => f.toString() + ' rgb'; }
   K.fade(set, bm, 1);
   const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bm, nL + nR);
   blocks.frustumCulled = false;

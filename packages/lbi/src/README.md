@@ -41,5 +41,7 @@ The Playwright scripts read `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` like `tools/
 The cables' `morphTargets` and `morphNormals` are given only on r128 (r187 reads morphs off the geometry and warns at
 the flags). r187's `vColor` is a vec4 where r128's is a vec3: the DNA set's hacks write and read its `.rgb`; the blocks'
 and the pins' emissive hacks (`sets/clinic.js`, `sets/int.js`) keep their text, so r128's programs and their keys stay
-the same, and on r187 a step after them reads `vColor.rgb` (lbi compiled four shaders with errors on r187 before).
+the same, and on r187 a step after them reads `vColor.rgb` (lbi compiled four shaders with errors on r187 before); on
+r187 that step's material keys its program by the hack's own text (`customProgramCacheKey`), since the step's text is
+the same for every hack.
 `story.json`'s `needs` is 365 (the story reads `THREE.COMPAT`).
