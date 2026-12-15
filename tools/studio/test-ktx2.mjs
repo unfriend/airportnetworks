@@ -192,22 +192,26 @@ const read = (bytes, max) => dec.ask({ id: Math.random(), bytes: bytes.slice().b
   // capture (three.js stage 1, plan row TJ): the exporter's pictures taken as it writes them, on a stand-in of the page's
   // canvases (a canvas, its 2D context's drawImage, toBlob, document.createElement). r128's exporter writes them within its
   // parse call: every toBlob while it runs is taken. r187's is asynchronous: the window stays open until its promise
-  // settles and other code runs meanwhile, so only the canvases one of the export's pictures is drawn on (and those drawn
-  // on from them in turn) are taken; a picture made a JPEG meanwhile (pvJpeg), a picture of the export itself made a PNG
-  // (pngUrl), a canvas taken before, or one after the window, go on as the browser's own. Two windows open at once keep
-  // their own pictures; the browser's own toBlob and drawImage are back once the last one closes, or one throws
+  // settles and other code runs meanwhile, so only the canvases made while it is open (document.createElement) that one of
+  // the export's pictures is drawn on (and those drawn on from them in turn) are taken; a picture made a JPEG meanwhile
+  // (pvJpeg), a picture of the export itself made a PNG (pngUrl), a canvas taken before, one made before the window and
+  // drawn from the export's picture inside it, or one after the window, go on as the browser's own. Two windows open at
+  // once keep their own pictures; the browser's own toBlob, drawImage and createElement are back once the last one
+  // closes, one throws, or its limit (ms) has gone with its promise still unsettled
   class Ctx { constructor(cv) { this.canvas = cv; } drawImage(img) { this.canvas.drawn.push(img); } }
   let made = 0;
   class Cv { constructor() { this.width = 8; this.height = 4; this.drawn = []; this.id = ++made; this.ctx = new Ctx(this); } getContext() { return this.ctx; } toBlob(cb, type) { setTimeout(() => cb(new Blob(['real ' + (type || 'image/png')])), 0); } }
   const G = globalThis, had = { HTMLCanvasElement: G.HTMLCanvasElement, CanvasRenderingContext2D: G.CanvasRenderingContext2D, document: G.document };
   Object.assign(G, { HTMLCanvasElement: Cv, CanvasRenderingContext2D: Ctx, document: { createElement: () => new Cv() } });
-  const own = { toBlob: Cv.prototype.toBlob, draw: Ctx.prototype.drawImage }, home = () => Cv.prototype.toBlob === own.toBlob && Ctx.prototype.drawImage === own.draw;
+  const own = { toBlob: Cv.prototype.toBlob, draw: Ctx.prototype.drawImage, make: G.document.createElement }, home = () => Cv.prototype.toBlob === own.toBlob && Ctx.prototype.drawImage === own.draw && G.document.createElement === own.make;
   const tick = () => new Promise(r => setTimeout(r, 0)), blob = c => new Promise(r => c.toBlob(r, 'image/jpeg'));
   const text = async b => (b ? await b.text() : '(none)'), isTag = t => t.startsWith(K.TAG);
   const tex = image => ({ isTexture: true, image });
   const model = (...imgs) => ({ traverse: f => { f({}); f({ material: [{ map: tex(imgs[0]), normalMap: imgs[1] ? tex(imgs[1]) : null, color: { r: 1 }, name: 'm' }, null] }); } });
-  // (an exporter's own steps: a picture drawn on a canvas of its own and made a blob; a normal map turned over first)
-  const write = async (img, turned) => { const c = new Cv(); let src = img; if (turned) { const t = new Cv(); t.getContext('2d').drawImage(img, 0, 0); src = t; } c.getContext('2d').drawImage(src, 0, 0); return text(await blob(c)); };
+  // (an exporter's own steps: a picture drawn on a canvas of its own, made as r187's makes it, and made a blob; a normal
+  // map turned over first)
+  const mk = () => G.document.createElement('canvas');
+  const write = async (img, turned) => { const c = mk(); let src = img; if (turned) { const t = mk(); t.getContext('2d').drawImage(img, 0, 0); src = t; } c.getContext('2d').drawImage(src, 0, 0); return text(await blob(c)); };
   try {
     // r128: synchronous, everything taken while fn runs
     const a = new Cv(), other = new Cv(), got = [];
@@ -221,7 +225,7 @@ const read = (bytes, max) => dec.ask({ id: Math.random(), bytes: bytes.slice().b
   catch (e) { ok(false, 'capture(fn), r128\'s', e.stack); }
   try {
     // r187: asynchronous; the export's pictures and those drawn from them taken, nothing else
-    const p1 = new Cv(), p2 = new Cv(), before = new Cv(), shot = new Cv(), out = {};
+    const p1 = new Cv(), p2 = new Cv(), before = new Cv(), shot = new Cv(), early = mk(), out = {};
     before.getContext('2d').drawImage(p1, 0, 0);   // (drawn before the window opens: not the exporter's)
     const caps = K.capture(async () => {
       await tick();
@@ -229,6 +233,8 @@ const read = (bytes, max) => dec.ask({ id: Math.random(), bytes: bytes.slice().b
       out.shot = await text(await blob(shot));   // (meanwhile: a picture of a model made a JPEG, pvJpeg)
       out.png = await text(await blob(p1));   // (meanwhile: an export's own picture made a PNG address, pngUrl)
       out.before = await text(await blob(before));
+      early.getContext('2d').drawImage(p1, 0, 0);   // (meanwhile: a canvas of the page's, made before, drawn from the export's picture)
+      out.early = await text(await blob(early));
       await tick();
       out.normal = await write(p2, true);
       return 'done';
@@ -238,6 +244,7 @@ const read = (bytes, max) => dec.ask({ id: Math.random(), bytes: bytes.slice().b
     ok(home(), 'capture(fn, root): the browser\'s own toBlob and drawImage back once its promise settled');
     ok(isTag(out.map) && isTag(out.normal) && caps.length === 2 && caps.every(c => c.cv && c.w === 8), 'capture(fn, root), r187\'s: the canvases its pictures are drawn on taken, a normal map turned over on a canvas first too', JSON.stringify([out.map, out.normal, caps.length]));
     ok(out.shot === 'real image/jpeg' && out.png === 'real image/jpeg' && out.before === 'real image/jpeg', 'capture(fn, root): another canvas, a picture of the export itself and a canvas drawn on before the window made blobs as the browser makes them', JSON.stringify([out.shot, out.png, out.before]));
+    ok(out.early === 'real image/jpeg', 'capture(fn, root): a canvas made before the window, drawn from the export\'s picture inside it, made its blob as the browser makes it (only canvases made while the window is open are the exporter\'s)', out.early);
     const late = new Cv(); late.getContext('2d').drawImage(p1, 0, 0);
     ok(await text(await blob(late)) === 'real image/jpeg', 'capture(fn, root): a picture of the export drawn after the window, the browser\'s own');
   } catch (e) { ok(false, 'capture(fn, root), r187\'s', e.stack); }
@@ -260,6 +267,12 @@ const read = (bytes, max) => dec.ask({ id: Math.random(), bytes: bytes.slice().b
     const rej = K.capture(() => Promise.reject(new Error('no')), model(q1));
     await tick();
     ok(threw && Array.isArray(rej) && home(), 'a window whose fn throws, or whose promise is refused, closes');
+    // (an exporter that never settles: the window closes at the caller's limit, the browser's own back)
+    const stuck = K.capture(() => new Promise(() => {}), model(q1), 30);
+    await tick();
+    const openStill = !home();
+    await new Promise(r => setTimeout(r, 60));
+    ok(Array.isArray(stuck) && openStill && home(), 'a window whose promise never settles closes at its limit (ms), the browser\'s own toBlob, drawImage and createElement back', JSON.stringify([openStill, home()]));
   } catch (e) { ok(false, 'capture: two windows', e.stack); }
   finally { for (const k of Object.keys(had)) { if (had[k] === undefined) delete G[k]; else G[k] = had[k]; } }
 }

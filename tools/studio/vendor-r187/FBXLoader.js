@@ -554,8 +554,6 @@ var FBXTreeParser = class {
     if ("GlobalSettings" in fbxTree && "UpAxis" in fbxTree.GlobalSettings) {
       const upAxis = fbxTree.GlobalSettings.UpAxis.value;
       if (upAxis === 2) {
-        console.warn("THREE.FBXLoader: You are loading an asset with a Z-UP coordinate system. The loader just rotates the asset to transform it into Y-UP. The vertex data are not converted.");
-        sceneGraph.rotation.set(-Math.PI / 2, 0, 0);
       }
     }
   }
@@ -1892,6 +1890,8 @@ var AnimationParser = class {
           values.push(E.y);
           values.push(E.z);
         }
+        times.push(curvex.times[i]);
+        values.push(currentValueRad[0], currentValueRad[1], currentValueRad[2]);
       } else {
         times.push(curvex.times[i]);
         values.push(MathUtils.degToRad(curvex.values[i]));

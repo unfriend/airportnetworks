@@ -1,6 +1,6 @@
 // three.js r187's own add-ons (three@0.187.0, examples/jsm; MIT, as three-r187.min.js), bundled by tools/three/vendor.mjs into tools/studio/vendor-r187/ (its README.md: the licences), and
 // meshoptimizer 1.3.0's simplifier (MIT, as its first line says), unchanged but for its last line (an ES module's export)
-(self.STUDIO_PARTS = self.STUDIO_PARTS || {})["convert187"] = { v: '156f367d6f16', make: function (THREE, fflate) {
+(self.STUDIO_PARTS = self.STUDIO_PARTS || {})["convert187"] = { v: 'ec7cf941b4b2', make: function (THREE, fflate) {
 'use strict';
 ( function () {
 // three.js r187's examples/jsm/curves/NURBSUtils.js (three@0.187.0, MIT: README.md), bundled by tools/three/vendor.mjs: never edit
@@ -1114,8 +1114,6 @@ var FBXTreeParser = class {
     if ("GlobalSettings" in fbxTree && "UpAxis" in fbxTree.GlobalSettings) {
       const upAxis = fbxTree.GlobalSettings.UpAxis.value;
       if (upAxis === 2) {
-        console.warn("THREE.FBXLoader: You are loading an asset with a Z-UP coordinate system. The loader just rotates the asset to transform it into Y-UP. The vertex data are not converted.");
-        sceneGraph.rotation.set(-Math.PI / 2, 0, 0);
       }
     }
   }
@@ -2410,6 +2408,8 @@ var AnimationParser = class {
           values.push(E.y);
           values.push(E.z);
         }
+        times.push(curvex.times[i]);
+        values.push(currentValueRad[0], currentValueRad[1], currentValueRad[2]);
       } else {
         times.push(curvex.times[i]);
         values.push(MathUtils.degToRad(curvex.values[i]));

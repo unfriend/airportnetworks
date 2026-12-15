@@ -18,6 +18,11 @@ never used, as the studio sets its own path) becomes the page's address. The res
 (KTX2Loader: ktx-parse, zstddec and the two Display P3 names of `examples/jsm/math/ColorSpaces.js`; GLTFLoader:
 `toTrianglesDrawMode` of `examples/jsm/utils/BufferGeometryUtils.js`).
 
+The studio's own changes to three.js's text (`PATCHES` in `tools/three/vendor.mjs`, made before the bundle; each must
+find its text exactly once, so a new three.js stops the run until it is carried over), each keeping r128's behaviour:
+- `examples/jsm/loaders/FBXLoader.js`: a rotation key half a turn or more from the one before is kept: r187 steps through such a turn (interpolateRotations) but drops the key that ends it, so a take whose last key ends one comes out short (the studio's test figure: 1 s of its 2 s); r128's loader kept it.
+- `examples/jsm/loaders/FBXLoader.js`: a Z-up file is not turned by the loader: r187 sets the scene's rotation to a quarter turn about x (over the root node's own); r128's loader turned nothing, and the studio turns such a file itself (CONV.fbxGuess, its up axis read from the file's bytes).
+
 `tools/studio/build.mjs` pastes them into the parts `stories/studio-core187.js` (SkeletonUtils, GLTFLoader, WorkerPool,
 KTX2Loader), `stories/studio-convert187.js` (the converter's) and `stories/studio-edit187.js` (TransformControls), which the
 studio loads instead of r128's when `THREE.REVISION` is '187'.
@@ -31,7 +36,7 @@ studio loads instead of r128's when `THREE.REVISION` is '187'.
 | `NURBSUtils.js` | `examples/jsm/curves/NURBSUtils.js` | 6,955 | `d31e31a205d9659912bf920fd791d8ae2ee3932207387ab9972c7ff10b75855c` |  |
 | `NURBSCurve.js` | `examples/jsm/curves/NURBSCurve.js` | 3,575 | `0dbf221a142e900e3aab67dc85064b12c7b941e94f4657d2cd27add40124694e` | `NURBSUtils` |
 | `TGALoader.js` | `examples/jsm/loaders/TGALoader.js` | 11,509 | `67a6afa149d451e99c85c19b5c0561ec93cd6062dc63b24083d724351db819ce` |  |
-| `FBXLoader.js` | `examples/jsm/loaders/FBXLoader.js` | 101,604 | `a394bdf597e4117e37735baf429d37b719a2db5fad2b6404c55e291782272175` | `NURBSCurve` |
+| `FBXLoader.js` | `examples/jsm/loaders/FBXLoader.js` | 101,475 | `c3cce922249320735ea0a3a42693a5dcd4c531a36c176d0b200495c861cc8d35` | `NURBSCurve` |
 | `OBJLoader.js` | `examples/jsm/loaders/OBJLoader.js` | 20,065 | `48d9ba5980ffaa6eacd8bce20954a842a799bc710c8b0afcc43daf5e1cc9e97f` |  |
 | `MTLLoader.js` | `examples/jsm/loaders/MTLLoader.js` | 10,165 | `be1d2674b12878225c9f4e356dee711badb59d500995bdf21f1e066e6dbeae65` |  |
 | `PLYLoader.js` | `examples/jsm/loaders/PLYLoader.js` | 23,320 | `be933bd1d4a2559a5d2a90c902d6d1980807a21a715a69340946ac04eccb3b39` |  |

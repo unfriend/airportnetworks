@@ -16,8 +16,9 @@
 //   mips(rgba, w, h, srgb, pace)   the mip chain down to 1 x 1 (a box filter, in linear light for colour)
 //   strips(w, h, o)     one level cut into full-width strips (each a multiple of 4 rows but the last)
 //   pool(n), encode(rgba, w, h, o)   the encoder's workers, and one picture made a KTX2 by them (every level in strips)
-//   capture(fn, root)   the exporter's pictures taken as it writes them (fn: r128's GLTFExporter.parse, run at once; with
-//                       root, the model it exports, fn: r187's parseAsync, the window open until its promise settles)
+//   capture(fn, root, ms)   the exporter's pictures taken as it writes them (fn: r128's GLTFExporter.parse, run at once;
+//                       with root, the model it exports, fn: r187's parseAsync, the window open until its promise settles
+//                       or ms have gone, the caller's own limit)
 //   glb(buf, caps, o)   a GLB whose pictures were captured, its images made KTX2 and its glTF rewritten
 //   decode(bytes, max), decoder(o), of(canvas)   a KTX2 picture read back to RGBA (the level nearest under max), a loader
 //                       that hands GLTFLoader such pictures as plain textures (the converter's reading: everything that
@@ -393,10 +394,12 @@ onmessage = async e => {
   // meanwhile), every toBlob is taken. r187's (capture(fn, root): three.js stage 1, plan row TJ) is asynchronous all
   // through, fn giving back its promise: the window stays open until that settles, and the page's other code runs
   // meanwhile (a model's picture made a JPEG, pvJpeg; a picture made a PNG address, the converter's pngUrl), so only the
-  // exporter's canvases are taken: those a picture of root's materials is drawn on (drawImage, watched while a window is
-  // open), and those drawn on from them in turn (its normal map turned over, roughness and metalness merged); any other
-  // canvas's toBlob goes on as the browser's own. Two such windows may be open at once (two conversions): one watch for
-  // both, each its own pictures, the browser's own back when the last one closes
+  // exporter's canvases are taken: those made while a window is open (document.createElement, watched: the exporter makes
+  // one for each picture) and a picture of root's materials is drawn on (drawImage, watched likewise), and those drawn on
+  // from them in turn (its normal map turned over, roughness and metalness merged); any other canvas's toBlob, one made
+  // before the window above all, goes on as the browser's own. Two such windows may be open at once (two conversions):
+  // one watch for both, each its own pictures, the browser's own back when the last one closes. A window closes when fn's
+  // promise settles, when fn throws, or after ms (an exporter that never settles: the converter's limit, its error said)
   const TAG = 'KTX2-STUDIO-';
   const take = (cv, caps, cb) => {
     const c = document.createElement('canvas');
@@ -405,8 +408,8 @@ onmessage = async e => {
     const k = caps.push({ cv: c, w: c.width, h: c.height }) - 1, tag = new Blob([TAG + String(k).padStart(6, '0')]);
     setTimeout(() => cb(tag), 0);
   };
-  let watch = null;   // (r187: the windows open, and the browser's own toBlob and drawImage, while any is)
-  function capture(fn, root) {
+  let watch = null;   // (r187: the windows open, the canvases made meanwhile, and the browser's own toBlob, drawImage and createElement)
+  function capture(fn, root, ms) {
     const C = typeof HTMLCanvasElement !== 'undefined' ? HTMLCanvasElement.prototype : null, caps = [];
     if (!C) { fn(); return caps; }
     if (!root) {
@@ -415,20 +418,25 @@ onmessage = async e => {
       try { fn(); } finally { C.toBlob = was; }
       return caps;
     }
-    const X = typeof CanvasRenderingContext2D !== 'undefined' ? CanvasRenderingContext2D.prototype : null, from = new Set();
+    const X = typeof CanvasRenderingContext2D !== 'undefined' ? CanvasRenderingContext2D.prototype : null, D = typeof document !== 'undefined' ? document : null, from = new Set();
     root.traverse(n => { for (const m of [].concat(n.material || [])) if (m) for (const k of Object.keys(m)) { const t = m[k]; if (t && t.isTexture && t.image) from.add(t.image); } });
     const w = { caps, from, mine: new WeakSet() };
     if (!watch) {
-      const W = watch = { wins: new Set(), toBlob: C.toBlob, draw: X && X.drawImage };
+      const W = watch = { wins: new Set(), born: new WeakSet(), toBlob: C.toBlob, draw: X && X.drawImage, make: D && D.createElement, own: !!D && Object.prototype.hasOwnProperty.call(D, 'createElement') };
       C.toBlob = function (cb) { for (const v of W.wins) if (v.mine.has(this)) return take(this, v.caps, cb); return W.toBlob.apply(this, arguments); };
-      if (X) X.drawImage = function (img) { if (this.canvas) for (const v of W.wins) if (v.from.has(img) || v.mine.has(img)) v.mine.add(this.canvas); return W.draw.apply(this, arguments); };
+      if (X) X.drawImage = function (img) { const c = this.canvas; if (c && W.born.has(c)) for (const v of W.wins) if (v.from.has(img) || v.mine.has(img)) v.mine.add(c); return W.draw.apply(this, arguments); };
+      if (D) D.createElement = function (tag) { const e = W.make.apply(this, arguments); if (String(tag).toLowerCase() === 'canvas') W.born.add(e); return e; };
     }
     watch.wins.add(w);
+    let limit = 0;
     const close = () => {
+      clearTimeout(limit);
       if (!watch || !watch.wins.delete(w) || watch.wins.size) return;
       C.toBlob = watch.toBlob; if (X) X.drawImage = watch.draw;
+      if (D) { if (watch.own) D.createElement = watch.make; else delete D.createElement; }   // (a page's document has it from its prototype)
       watch = null;
     };
+    if (ms > 0) limit = setTimeout(close, ms);
     let r;
     try { r = fn(); } catch (e) { close(); throw e; }
     if (r && typeof r.then === 'function') r.then(close, close); else close();

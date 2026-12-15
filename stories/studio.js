@@ -3918,7 +3918,7 @@ if (THREE.REVISION !== '187') {
 	THREE.SkeletonUtils = SkeletonUtils;
 } )();
 }
-const PART_V = {"convert":"00a5d6426be3","edit":"73142dc24a9b","core187":"34948f7301a1","convert187":"156f367d6f16","edit187":"d821c9340340"}, PART_187 = THREE.REVISION === '187';
+const PART_V = {"convert":"00a5d6426be3","edit":"73142dc24a9b","core187":"34948f7301a1","convert187":"ec7cf941b4b2","edit187":"d821c9340340"}, PART_187 = THREE.REVISION === '187';
 function partLoad(name) {
   if (PART_187) name += '187';
   const v = PART_V[name], key = name + '@' + v, W = self.STUDIO_PARTS || (self.STUDIO_PARTS = {});
@@ -8732,7 +8732,7 @@ onmessage = async e => {
     setTimeout(() => cb(tag), 0);
   };
   let watch = null;
-  function capture(fn, root) {
+  function capture(fn, root, ms) {
     const C = typeof HTMLCanvasElement !== 'undefined' ? HTMLCanvasElement.prototype : null, caps = [];
     if (!C) { fn(); return caps; }
     if (!root) {
@@ -8741,20 +8741,25 @@ onmessage = async e => {
       try { fn(); } finally { C.toBlob = was; }
       return caps;
     }
-    const X = typeof CanvasRenderingContext2D !== 'undefined' ? CanvasRenderingContext2D.prototype : null, from = new Set();
+    const X = typeof CanvasRenderingContext2D !== 'undefined' ? CanvasRenderingContext2D.prototype : null, D = typeof document !== 'undefined' ? document : null, from = new Set();
     root.traverse(n => { for (const m of [].concat(n.material || [])) if (m) for (const k of Object.keys(m)) { const t = m[k]; if (t && t.isTexture && t.image) from.add(t.image); } });
     const w = { caps, from, mine: new WeakSet() };
     if (!watch) {
-      const W = watch = { wins: new Set(), toBlob: C.toBlob, draw: X && X.drawImage };
+      const W = watch = { wins: new Set(), born: new WeakSet(), toBlob: C.toBlob, draw: X && X.drawImage, make: D && D.createElement, own: !!D && Object.prototype.hasOwnProperty.call(D, 'createElement') };
       C.toBlob = function (cb) { for (const v of W.wins) if (v.mine.has(this)) return take(this, v.caps, cb); return W.toBlob.apply(this, arguments); };
-      if (X) X.drawImage = function (img) { if (this.canvas) for (const v of W.wins) if (v.from.has(img) || v.mine.has(img)) v.mine.add(this.canvas); return W.draw.apply(this, arguments); };
+      if (X) X.drawImage = function (img) { const c = this.canvas; if (c && W.born.has(c)) for (const v of W.wins) if (v.from.has(img) || v.mine.has(img)) v.mine.add(c); return W.draw.apply(this, arguments); };
+      if (D) D.createElement = function (tag) { const e = W.make.apply(this, arguments); if (String(tag).toLowerCase() === 'canvas') W.born.add(e); return e; };
     }
     watch.wins.add(w);
+    let limit = 0;
     const close = () => {
+      clearTimeout(limit);
       if (!watch || !watch.wins.delete(w) || watch.wins.size) return;
       C.toBlob = watch.toBlob; if (X) X.drawImage = watch.draw;
+      if (D) { if (watch.own) D.createElement = watch.make; else delete D.createElement; }
       watch = null;
     };
+    if (ms > 0) limit = setTimeout(close, ms);
     let r;
     try { r = fn(); } catch (e) { close(); throw e; }
     if (r && typeof r.then === 'function') r.then(close, close); else close();
@@ -9897,7 +9902,6 @@ function makeConverter(THREE, hooks) {
         await prep(namesIn('fbx', o.data).textures);
         const ren = IM.renamePsd(o.data);
         root = new T.FBXLoader(manager).parse(ren.count ? ren.bytes : o.data, o.base);
-        if (R187 && root.rotation.x === -Math.PI / 2 && !root.rotation.y && !root.rotation.z) root.matrix.decompose(root.position, root.quaternion, root.scale);
         clips = root.animations || [];
       } else if (ext === 'glb' || ext === 'gltf') {
         await prep(namesIn(ext, o.data).textures);
@@ -10595,12 +10599,13 @@ function makeConverter(THREE, hooks) {
     await yieldNow();
     const t0 = performance.now();
     let caps = null;
+    const lim = o.exportMs || 240000;
     let glb = await new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error('its textures could not be written here (out of memory?): try it on a laptop')), o.exportMs || 240000);
+      const t = setTimeout(() => rej(new Error('its textures could not be written here (out of memory?): try it on a laptop')), lim);
       const opts = { binary: true, animations: outClips, onlyVisible: false, truncateDrawRange: true, embedImages: true, maxTextureSize: maxTex };
       const go = R187 ? () => { const p = new T.GLTFExporter().parseAsync(wrap, opts); p.then(b => { clearTimeout(t); res(b); }, err => { clearTimeout(t); rej(err); }); return p; }
         : () => new T.GLTFExporter().parse(wrap, b => { clearTimeout(t); res(b); }, opts);
-      try { if (ktx) caps = R187 ? KT.capture(go, wrap) : KT.capture(go); else go(); } catch (err) { clearTimeout(t); rej(err); }
+      try { if (ktx) caps = R187 ? KT.capture(go, wrap, lim) : KT.capture(go); else go(); } catch (err) { clearTimeout(t); rej(err); }
     });
     let kres = null;
     const exportMs = performance.now() - t0;
@@ -11439,6 +11444,7 @@ function skinCull(mesh, clips, root) {
     }
     if (far > bs.radius * 0.5) return false;
     bs.radius *= 1.5;
+    if (R187) mesh.boundingSphere = bs.clone();
     return true;
   } catch (e) { return false; }
 }
@@ -27590,6 +27596,8 @@ function pvImage(e, blob, still) {
   im.onerror = () => { if (!still()) return; e.state = 'failed'; PV.rev++; dirty(); };
   im.src = e.url;
 }
+const asIs = R187 ? { k: 'colorSpace', to: THREE.NoColorSpace, is: v => v === THREE.NoColorSpace || v === THREE.LinearSRGBColorSpace }
+  : { k: 'encoding', to: THREE.LinearEncoding, is: v => v === THREE.LinearEncoding };
 function pvShot(root) {
   const R = GL.renderer, S = PV_PX * 2, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
   sc.add(new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9 * LIT));
@@ -27599,7 +27607,7 @@ function pvShot(root) {
   if (env) sc.environment = env;
   const parent = root.parent, saved = [];
   sc.add(root); root.updateMatrixWorld(true);
-  root.traverse(n => { for (const m of [].concat(n.material || [])) for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (t && t.isTexture && t.colorSpace === THREE.SRGBColorSpace) { saved.push([t, t.colorSpace, m]); t.colorSpace = THREE.NoColorSpace; if (R187) t.needsUpdate = true; m.needsUpdate = true; } } });
+  root.traverse(n => { for (const m of [].concat(n.material || [])) for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (t && t.isTexture && !asIs.is(t[asIs.k])) { saved.push([t, t[asIs.k], m]); t[asIs.k] = asIs.to; if (R187) t.needsUpdate = true; m.needsUpdate = true; } } });
   const box = new THREE.Box3().setFromObject(root);
   if (box.isEmpty()) box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
   pvAim(cam, box, new THREE.Vector3(0.75, 0.5, 1).normalize());
@@ -27611,7 +27619,7 @@ function pvShot(root) {
   } finally {
     R.setRenderTarget(was); R.xr.enabled = xr; R.setClearColor(cc, ca);
     sc.remove(root); if (parent) parent.add(root);
-    for (const [t, e, m] of saved) { t.colorSpace = e; if (R187) t.needsUpdate = true; m.needsUpdate = true; }
+    for (const [t, e, m] of saved) { t[asIs.k] = e; if (R187) t.needsUpdate = true; m.needsUpdate = true; }
     rt.dispose();
   }
   return pvBack(px, S);
@@ -27936,7 +27944,7 @@ function vwTake(got) {
   VW.root = got.root; VW.own = got.own; VW.title = got.title; VW.light = got.light === 'scan' ? 'scan' : 'lit';
   if (got.own) got.root.traverse(n => {
     for (const m of [].concat(n.material || [])) {
-      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture && m[k].colorSpace === THREE.SRGBColorSpace) { m[k].colorSpace = THREE.NoColorSpace; if (R187) m[k].needsUpdate = true; m.needsUpdate = true; }
+      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture && !asIs.is(m[k][asIs.k])) { m[k][asIs.k] = asIs.to; if (R187) m[k].needsUpdate = true; m.needsUpdate = true; }
       if (got.fbx && m.opacity <= 0.01 && !m.alphaMap) { m.opacity = 1; m.transparent = false; m.needsUpdate = true; }
     }
   });
@@ -31882,7 +31890,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'eba219130918f978';
+const STUDIO_BUILD = '017c26eae06309f9';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

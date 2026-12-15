@@ -18,7 +18,9 @@
 //                                              'three' read from the global THREE, a sibling add-on from THREE.<Name>
 //                                              (pasted before it: SIBLING below), fflate from the fflate the studio's
 //                                              build passes, the rest (ktx-parse, zstddec, BufferGeometryUtils' one
-//                                              function, ColorSpaces) bundled inside; the folder's README.md written
+//                                              function, ColorSpaces) bundled inside; the studio's own changes
+//                                              (PATCHES: two in the FBX loader, r128's behaviour kept) made first;
+//                                              the folder's README.md written
 //                                              with every file's sha256 and the licence texts (three.js; ktx-parse,
 //                                              zstddec and fflate from their npm packages, LICENSES)
 //   --check also checks that folder: every file the one its README records, the shape build.mjs pastes, and all of
@@ -143,6 +145,18 @@ const LICENSES = [
   ['zstddec@0.2.0', 'zstddec (Don McCurdy; its WebAssembly is Zstandard, under the BSD licence that follows the MIT one), bundled inside `KTX2Loader.js` from three.js\'s `examples/jsm/libs/zstddec.module.js`'],
   ['fflate@0.6.9', 'fflate (Arjun Barrett): not bundled. r187\'s FBX loader imports fflate\'s `unzlibSync`; it takes the fflate `tools/studio/build.mjs` passes every part, the studio\'s own copy (`tools/studio/vendor/fflate.min.js`, 0.6.9)'],
 ];
+// the studio's own changes to three.js's text, made before the bundle (each must be found exactly once, else nothing is
+// written: a new three.js is read again before one is carried over) and listed in the folder's README: [file under
+// examples/jsm, why, the text, what it becomes]. Both keep r128's behaviour where r187's loader changed it.
+const T4 = '\t\t\t\t', T3 = '\t\t\t', T5 = '\t\t\t\t\t';
+const PATCHES = [
+  ['loaders/FBXLoader.js', 'a rotation key half a turn or more from the one before is kept: r187 steps through such a turn (interpolateRotations) but drops the key that ends it, so a take whose last key ends one comes out short (the studio\'s test figure: 1 s of its 2 s); r128\'s loader kept it',
+    `${T5}values.push( E.z );\n\n${T4}}\n\n${T3}} else {`,
+    `${T5}values.push( E.z );\n\n${T4}}\n\n${T4}times.push( curvex.times[ i ] );\n${T4}values.push( currentValueRad[ 0 ], currentValueRad[ 1 ], currentValueRad[ 2 ] );\n\n${T3}} else {`],
+  ['loaders/FBXLoader.js', 'a Z-up file is not turned by the loader: r187 sets the scene\'s rotation to a quarter turn about x (over the root node\'s own); r128\'s loader turned nothing, and the studio turns such a file itself (CONV.fbxGuess, its up axis read from the file\'s bytes)',
+    `${T4}console.warn( 'THREE.FBXLoader: You are loading an asset with a Z-UP coordinate system. The loader just rotates the asset to transform it into Y-UP. The vertex data are not converted.' );\n\n${T4}sceneGraph.rotation.set( - Math.PI / 2, 0, 0 );\n`,
+    `${T4}// (the studio's copy: not turned here, as r128's loader left it; the studio turns it: tools/three/vendor.mjs PATCHES)\n`],
+];
 // a sibling read as the bundle writes it (= THREE.<Name>, or = THREE.<Name>.<fn>): what an add-on needs pasted before it
 const SIBLING = new RegExp('= THREE\\.(' + ADDONS.map(a => a[0]).join('|') + ')\\b', 'g');
 const META = '<!-- vendor.mjs:addons -->';
@@ -218,13 +232,20 @@ function addons(version, outDir) {
   // esbuild to bundle inside (ktx-parse, zstddec, BufferGeometryUtils, ColorSpaces); any other bare one fails.
   const IMPORT = /^(import|export)\s+(?:\*\s+as\s+([\w$]+)|\{([^}]*)\}|\*)\s+from\s+(['"])([^'"]+)\4\s*;?/gm;
   const specs = l => l.split(',').map(x => x.trim()).filter(Boolean).map(x => { const [a, b] = x.split(/\s+as\s+/); return [a.trim(), (b || a).trim()]; });
-  const done = new Set(), queue = ADDONS.map(([, f]) => path.join(jsm, f)), changes = [];
+  const done = new Set(), queue = ADDONS.map(([, f]) => path.join(jsm, f)), changes = [], patched = new Set();
   while (queue.length) {
     const file = queue.shift();
     if (done.has(file)) continue;
     done.add(file);
     let text = fs.readFileSync(file, 'utf8');
     const rel = path.relative(jsm, file);
+    for (const [f, why, from, to] of PATCHES) {
+      if (path.join(jsm, f) !== file) continue;
+      const n = text.split(from).length - 1;
+      if (n !== 1) die(`three@${version}: examples/jsm/${f}: the studio's change (${why.slice(0, 60)}...) finds its text ${n} times, not once: read the new text and carry the change over by hand in PATCHES (${tmp} kept)`);
+      text = text.replace(from, () => to);
+      patched.add(why);
+    }
     text = text.replace(IMPORT, (all, kw, star, list, q, spec) => {
       const target = spec.startsWith('.') ? path.resolve(path.dirname(file), spec) : null, sib = target && fileOf.get(target);
       if (spec === 'three') {
@@ -251,6 +272,8 @@ function addons(version, outDir) {
     if (/\bimport\.meta\b|\bimport\s*\(/.test(text)) die(`three@${version}: examples/jsm/${rel} uses import.meta or import(): not a plain script`);
     fs.writeFileSync(file, text);
   }
+  const missed = PATCHES.filter(p => !patched.has(p[1]));
+  if (missed.length) die(`the studio's changes to ${missed.map(p => p[0]).join(', ')} found no file to change (${tmp} kept)`);
   // one entry a add-on: its exports set on THREE (a module of functions as one object), then one esbuild run for all
   const entries = ADDONS.map(([name, f]) => {
     const K = kind.get(name), e = path.join(jsm, `__studio_${name}.js`);
@@ -293,6 +316,10 @@ so it is pasted after that sibling (the Reads column; SkeletonUtils therefore be
 never used, as the studio sets its own path) becomes the page's address. The rest each needs is bundled inside it
 (KTX2Loader: ktx-parse, zstddec and the two Display P3 names of \`examples/jsm/math/ColorSpaces.js\`; GLTFLoader:
 \`toTrianglesDrawMode\` of \`examples/jsm/utils/BufferGeometryUtils.js\`).
+
+The studio's own changes to three.js's text (\`PATCHES\` in \`tools/three/vendor.mjs\`, made before the bundle; each must
+find its text exactly once, so a new three.js stops the run until it is carried over), each keeping r128's behaviour:
+${PATCHES.map(([f, why]) => `- \`examples/jsm/${f}\`: ${why}.`).join('\n')}
 
 \`tools/studio/build.mjs\` pastes them into the parts \`stories/studio-core187.js\` (SkeletonUtils, GLTFLoader, WorkerPool,
 KTX2Loader), \`stories/studio-convert187.js\` (the converter's) and \`stories/studio-edit187.js\` (TransformControls), which the

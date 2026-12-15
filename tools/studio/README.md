@@ -642,10 +642,16 @@ top of `engine/e2_scene.js` and `engine/convert.js`), and `build.mjs` puts r187'
   gets its own `Source` (r187's clone shares the picture: the copy's would have written over the original's).
 - **GLB export**: `parseAsync`. A picture to be written as JPEG says so (`userData.mimeType`); r128 wrote an RGB texture
   as JPEG, and r187 draws no RGB canvas, so its textures stay RGBA. A normal map is written with its green flipped as a
-  picture of its own (one more image in the GLB). The KTX2 capture (`engine/ktx2.js`, `capture(fn, root)`) keeps its
-  window open until the export's promise settles and takes only the canvases of `root`'s textures and those drawn from
-  them; r128's export is synchronous, its window too.
+  picture of its own (one more image in the GLB). The KTX2 capture (`engine/ktx2.js`, `capture(fn, root, ms)`) keeps its
+  window open until the export's promise settles (or the converter's limit, ms, has gone) and takes only the canvases
+  made while it is open that `root`'s textures are drawn on, and those drawn from them; r128's export is synchronous,
+  its window too.
 - **The arrows**: TransformControls is no Object3D on r187; its helper (`getHelper()`) goes in the scene.
+- **A skinned mesh culled** (`skinCull`, `engine/e5_models.js`): r187's own rule reads the mesh's own sphere (made once
+  from its first pose), not the geometry's, which `three-compat.js` still culls by; the grown sphere is given to the mesh
+  too, so the margin holds either way.
+- **A picture drawn as it is** (the Add pane's pictures, the viewer): r128 reads and sets `encoding` as before; r187
+  `colorSpace` (`asIs`, `engine/e7e_pics.js`).
 - **A second UV set**: no `uv2` copy; the converter reads `uv1` and each texture's `channel` and own transform. The
   board's shader reads `vMapUv`. Materials are not told skinning or morphs (r187 sees them on the mesh). A skinned
   corner: `applyBoneTransform`. A cut-out's ray sets aside the skinned mesh's own bounds too.
@@ -655,10 +661,10 @@ top of `engine/e2_scene.js` and `engine/convert.js`), and `build.mjs` puts r187'
   studio sets by hand (an object's slot, proxy and boxes, a model's still nodes, the ghost's parts, whatever it adds to
   its items or its looks) are given r128's way (`uwOwn`, `engine/e2_scene.js`), so a place read between walks (a sound
   on a bone of a model just sized, a group's floor) is the new one.
-- **An FBX made Z-up**: r187's loader turns its root itself; the converter reads the root's matrix from before that turn.
-- **Known**: r187's FBX loader drops the end key of a rotation of 180 degrees or more between two keys
-  (`interpolateRotations`), so the test figure's take (0, 180 and 360 degrees over 2 s) loads 1 s long, and smoke
-  `studio` fails its two checks of that take on r187 (r128's loader keeps the three keys).
+- **The FBX loader** (`vendor-r187/FBXLoader.js`) has two changes of ours (`PATCHES` in `tools/three/vendor.mjs`) that
+  keep r128's behaviour: it does not turn a Z-up file itself (the studio does, from the file's own up axis), and it
+  keeps the end key of a rotation of 180 degrees or more between two keys, which r187's `interpolateRotations` drops
+  (the test figure's take, 0, 180 and 360 degrees over 2 s, loaded 1 s long).
 
 ## Files
 

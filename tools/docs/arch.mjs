@@ -212,6 +212,8 @@ const SHELLGROUPS = (() => {
   const G = [
     { name: 'At start', rows: [row(['index.html']), row(['sw.js']), ...AT_START.filter(inShell).map(f => row([f])), row(['manifest.webmanifest']), row(icons, 'icons/'), row(fonts, 'fonts/')] },
     { name: 'Instead of three.min.js, where developer mode asks', rows: APP_FILES.includes('three-r187.min.js') && fs.existsSync(R('three-r187.min.js')) ? [row(['three-r187.min.js'])] : [] },
+    // (the studio's r187 parts: like three-r187.min.js, not in SHELL, served from stories/)
+    { name: 'The studio on r187, where developer mode asks', rows: ['stories/studio-core187.js', 'stories/studio-convert187.js', 'stories/studio-edit187.js'].filter(f => !inShell(f) && fs.existsSync(R(f))).map(f => row([f])) },
     { name: 'When needed, through HOST.mods', rows: MODS.filter(m => inShell(m.file)).map(m => row([m.file])) },
   ];
   const left = SHELL.filter(f => !seen.has(f));

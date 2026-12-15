@@ -33,6 +33,11 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   and `studio-edit.js` keep r128's add-ons (run only on r128); on r187 `partLoad` takes `studio-core187.js` (SkeletonUtils,
   GLTFLoader, WorkerPool, KTX2Loader, waited for as the studio starts), `studio-convert187.js` and `studio-edit187.js`.
   r187's KTX2Loader runs with r133's transcoder in `basis/` (our KTX2s are UASTC: its `isHDR` question is never reached).
+  Two changes of the studio's own to r187's text, in the FBX loader (`PATCHES` in `vendor.mjs`, listed in the folder's
+  README), keep r128's behaviour: a rotation key half a turn or more from the one before is kept (r187 drops it: a take
+  came out short), and a Z-up file is not turned by the loader (the studio turns it from the file's own up axis). A new
+  three.js version: `vendor.mjs addons` stops until each change finds its text exactly once; then smoke `studio` on
+  r187 (the Z-up test figure's size and 2 s take, its bones) shows whether both still hold.
 - `tools/three/test-compat.mjs`: the compat file's test (in `tools/test-own.mjs`): loud probes of the r187 internals it
   leans on, the r128 half against `K.upload`, both copies giving equal results (Node `vm` and headless Chromium), a
   source guard; `--repairs` prints the repairs left, `--final` fails while any is left.

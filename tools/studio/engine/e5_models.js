@@ -178,6 +178,10 @@ function skinCull(mesh, clips, root) {
     }
     if (far > bs.radius * 0.5) return false;
     bs.radius *= 1.5;
+    // (r187's own rule culls, and casts rays at, a skinned mesh by the mesh's own sphere, made once from its first pose with
+    // no margin; three-compat.js culls by the geometry's, as r128, for now: the mesh is given the same grown sphere, so the
+    // margin holds either way)
+    if (R187) mesh.boundingSphere = bs.clone();
     return true;
   } catch (e) { return false; }
 }

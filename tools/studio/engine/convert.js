@@ -284,9 +284,8 @@ function makeConverter(THREE, hooks) {
         await prep(namesIn('fbx', o.data).textures);
         const ren = IM.renamePsd(o.data);   // (its .psd names, which its loader never asks for, made .ps~: back in named)
         root = new T.FBXLoader(manager).parse(ren.count ? ren.bytes : o.data, o.base);
-        // (r187's loader turns a Z-up file a quarter about x itself, as the last thing it does; the studio's guess turns it,
-        // as r128's left it: its own turn undone, back to the transform its matrix still holds from before)
-        if (R187 && root.rotation.x === -Math.PI / 2 && !root.rotation.y && !root.rotation.z) root.matrix.decompose(root.position, root.quaternion, root.scale);
+        // (a Z-up file comes as it is on both copies: r187's loader, which would turn it itself, is vendored without that
+        // turn, tools/three/vendor.mjs PATCHES; the guess turns it)
         clips = root.animations || [];
       } else if (ext === 'glb' || ext === 'gltf') {
         await prep(namesIn(ext, o.data).textures);
@@ -1119,14 +1118,16 @@ function makeConverter(THREE, hooks) {
     // (a picture the browser cannot encode, as a headset short of memory, leaves the exporter waiting for ever: a limit)
     // (KTX2: the exporter's pictures taken from its own canvases as it writes them, no PNG or JPEG made: KT.capture)
     // (r187's exporter: parse(input, onDone, onError, options), asynchronous all through: parseAsync, and KT.capture keeps
-    // its window open until it settles; r128's: parse(input, onDone, options), its pictures written within the call)
+    // its window open until it settles, or as long as this limit at most; r128's: parse(input, onDone, options), its
+    // pictures written within the call)
     let caps = null;
+    const lim = o.exportMs || 240000;
     let glb = await new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error('its textures could not be written here (out of memory?): try it on a laptop')), o.exportMs || 240000);
+      const t = setTimeout(() => rej(new Error('its textures could not be written here (out of memory?): try it on a laptop')), lim);
       const opts = { binary: true, animations: outClips, onlyVisible: false, truncateDrawRange: true, embedImages: true, maxTextureSize: maxTex };
       const go = R187 ? () => { const p = new T.GLTFExporter().parseAsync(wrap, opts); p.then(b => { clearTimeout(t); res(b); }, err => { clearTimeout(t); rej(err); }); return p; }
         : () => new T.GLTFExporter().parse(wrap, b => { clearTimeout(t); res(b); }, opts);
-      try { if (ktx) caps = R187 ? KT.capture(go, wrap) : KT.capture(go); else go(); } catch (err) { clearTimeout(t); rej(err); }
+      try { if (ktx) caps = R187 ? KT.capture(go, wrap, lim) : KT.capture(go); else go(); } catch (err) { clearTimeout(t); rej(err); }
     });
     // its pictures made KTX2 (UASTC LDR 4x4, zstd), every level in strips across workers (engine/ktx2.js), its glTF
     // rewritten: KHR_texture_basisu, used and required, no other source

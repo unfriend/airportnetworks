@@ -7105,7 +7105,8 @@ if (runs('studio edit speed')) {
         const shown = []; GL.scene.traverseVisible(o => { if (o.userData.bt) shown.push(o); });
         const tags = shown.filter(o => o.userData.bt === 'tag'), lines = shown.filter(o => o.userData.bt === 'line');
         if (st.tags !== tags.length || st.lines !== lines.length || tags.length < 3 || lines.length < 2) out.push('gathered: ' + JSON.stringify({ st, tags: tags.length, lines: lines.length }));
-        if (shown.some(o => (o.layers.mask | 0) !== 1 << B.layer)) out.push('a tag or a line is drawn on its own');   // (| 0: r187 keeps layer 31's mask unsigned, r128 signed)
+        const r187 = !!(THREE.COMPAT && THREE.COMPAT.rev >= 150);
+        if (shown.some(o => (r187 ? o.layers.mask | 0 : o.layers.mask) !== 1 << B.layer)) out.push('a tag or a line is drawn on its own');   // (r187 keeps layer 31's mask unsigned, r128 signed: | 0 there only)
         if (!B.tagMesh || !B.tagMesh.mesh.visible || B.tagMesh.mesh.geometry.instanceCount !== tags.length) out.push('the tags\\' draw: ' + JSON.stringify(B.tagMesh && [B.tagMesh.mesh.visible, B.tagMesh.mesh.geometry.instanceCount]));
         // the figure's tag: an instance where its sprite is, its size the sprite's, its picture its own on the canvas
         const ft = STU.items.get('fig001').tag, T = ft && ft.userData.bt$;
@@ -10098,7 +10099,8 @@ if (runs('studio cube starts')) {
     await at(OUT, T8 - 1000); await at(W, T8);
     await at(W, T8 + 500);
     const own = await ss(`[window.__pl.y(), JSON.stringify(window.__pl.q()), STU.items.get('box001').action.getEffectiveWeight()]`);
-    if (!near(own[0], 0.2) || !['[0,0,0,1]', '[0,0,0,-1]'].includes(own[1]) || own[2] !== 0) out.push('Lift over its own Spin at full weight: y 0.2 and no turn, its own weight 0: ' + JSON.stringify(own));
+    const r187 = await ss(`!!(THREE.COMPAT && THREE.COMPAT.rev >= 150)`);   // (r187's mixer may leave a rest turn as [0,0,0,-1], the same turn; r128 [0,0,0,1] only)
+    if (!near(own[0], 0.2) || !(r187 ? ['[0,0,0,1]', '[0,0,0,-1]'] : ['[0,0,0,1]']).includes(own[1]) || own[2] !== 0) out.push('Lift over its own Spin at full weight: y 0.2 and no turn, its own weight 0: ' + JSON.stringify(own));
     await at(OUT, T8 + 600); await at(OUT, T8 + 1400);
     const sp = await ss(`(() => { const it = STU.items.get('box001'), t = it.action.time, v = it.action.getClip().tracks[0].createInterpolant().evaluate(t); const q = window.__pl.q(); return [it.action.getEffectiveWeight(), STUDIO.plays('box001').item.layers.length, Math.max(...q.map((c, i) => Math.abs(Math.abs(c) - Math.abs(v[i])))) < 2e-3, window.__pl.y()]; })()`);
     if (sp[0] !== 1 || sp[1] !== 0 || !sp[2] || !near(sp[3], 0)) out.push('after the once its own Spin again (its weight, no layers, the turn its clip\'s): ' + JSON.stringify(sp));
@@ -15292,7 +15294,7 @@ if (runs('studio prefabs')) {
       // (drawn as a model's picture draws a model (pvShot): every colour picture of its members linear, every glTF material
       // with the soft room to reflect, the scene with no environment of its own; the figure, a textured FBX, too)
       const mats = await ss(`(() => { const o = []; for (const id of ['box001', 'fig001']) { const it = STU.items.get(id); if (!it || !it.holder) { o.push(id + ': not built'); continue; }
-        it.holder.traverse(n => { for (const m of [].concat(n.material || [])) { for (const k of ['map', 'emissiveMap']) if (m[k] && m[k].colorSpace === THREE.SRGBColorSpace) o.push(id + ' ' + k + ' colour space ' + m[k].colorSpace);
+        it.holder.traverse(n => { for (const m of [].concat(n.material || [])) { for (const k of ['map', 'emissiveMap']) if (m[k] && (THREE.COMPAT && THREE.COMPAT.rev >= 150 ? m[k].colorSpace !== THREE.NoColorSpace && m[k].colorSpace !== THREE.LinearSRGBColorSpace : m[k].encoding !== THREE.LinearEncoding)) o.push(id + ' ' + k + ' colour space ' + m[k].colorSpace);
           if (m.isMeshStandardMaterial && GL.env && m.envMap !== GL.env) o.push(id + ' ' + (m.name || m.type) + ' without the soft room'); } }); }
         if (GL.scene.environment) o.push('the scene has an environment'); return o; })()`);
       if (mats.length) out.push('its members not drawn as a model picture draws them: ' + mats.slice(0, 4).join('; '));

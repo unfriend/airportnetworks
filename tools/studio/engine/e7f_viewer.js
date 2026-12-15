@@ -93,7 +93,7 @@ function vwTake(got) {
   // being linear, and an FBX's material of opacity 0 with no alpha map, 3ds Max's habit, solid; finishModel's, e5_models.js)
   if (got.own) got.root.traverse(n => {
     for (const m of [].concat(n.material || [])) {
-      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture && m[k].colorSpace === THREE.SRGBColorSpace) { m[k].colorSpace = THREE.NoColorSpace; if (R187) m[k].needsUpdate = true; m.needsUpdate = true; }   // (r187: a texture's colour space is its upload's)
+      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture && !asIs.is(m[k][asIs.k])) { m[k][asIs.k] = asIs.to; if (R187) m[k].needsUpdate = true; m.needsUpdate = true; }   // (asIs: e7e_pics.js; r187: a texture's colour space is its upload's)
       if (got.fbx && m.opacity <= 0.01 && !m.alphaMap) { m.opacity = 1; m.transparent = false; m.needsUpdate = true; }
     }
   });
