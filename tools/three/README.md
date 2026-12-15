@@ -18,7 +18,8 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   our code can be written in r187's names only; r128's own names keep working. On r187 it keeps today's look and the
   session seam: colour management off and linear output, r128's additive alpha, depth sensing and the projection layer
   off, one pass for double-sided see-through materials, no forced opaque alpha, r128's culling, see-through and opaque
-  draw orders, rotation and point and spot lights' falloff, and the program linked where r128 linked it; `COMPAT.LIGHT`
+  draw orders, rotation and point and spot lights' falloff, the program linked where r128 linked it, and an
+  attribute's list of update ranges folded into one stretch past 16 (as few as r128's one range); `COMPAT.LIGHT`
   (1 or pi) scales the lights a page sets itself.
   Its temporary repairs of r128 names our code still uses are each listed in `COMPAT.repairs` with the step that ends
   them.
@@ -65,9 +66,14 @@ it). What is left:
 - drawlab's console `computeBoundingSphere` NaN (r187 computes a geometry's sphere for its sort even with
   `frustumCulled` false); mutation's cones 64 triangles fewer (r187 drops a cone tip's degenerate triangles).
 - r187 sends an attribute's update ranges one `bufferSubData` each (after merging the adjacent ones) where r128 sent one
-  envelope: the same bytes or fewer, more calls. Frame time is the headset's to judge.
-- r187 sets `UNPACK_COLORSPACE_CONVERSION_WEBGL` to none for a picture tagged linear, where r128 left the browser's
-  default: a picture with an embedded colour profile may come out a shade different.
+  envelope: the same bytes or fewer, more calls, at most 17 a buffer (r187 keeps the list until it draws the buffer:
+  compat folds a longer one into one stretch, so a buffer told of changes while it is not drawn, a hidden way of BALLD's
+  among them, no longer gathers a range a frame without end). Frame time is the headset's to judge.
+- Both copies send our pictures with no colour-space conversion (r128 at every upload, r187 for every picture tagged
+  none, sRGB or linear sRGB). The parts of a picture sent by hand (the panels' bands, the shell's sheets) set the same
+  as three.js sent the picture whole (the engine's `panelPatch`, `tools/engine/e6_panels.js`, and `shared.js`'s
+  `sheetPatch`): on r187 through `renderer.state`, so a `resetState` or an ImageBitmap's upload before them changes
+  nothing.
 - NETD's sharp atlas has no answer to a lost and restored context (its levels are copied into a texture made again
   without them): GL errors after a restore, on both copies; nothing new.
 - Not decidable by `count.mjs`: starter-protein's and starter-zoom's draws in explore vary on r128 alone (on the real

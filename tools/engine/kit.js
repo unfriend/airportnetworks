@@ -217,7 +217,8 @@ void main() {
   // topo story's v136 `upload`, here for every set that rewrites buffers each frame): the 32-bit words of the range against
   // a copy of what last went, the stretch from the first change to the last as an update range; nothing when it is the
   // same. A range added before and not sent yet is kept (three.js clears its ranges once they have gone; r128, through
-  // three-compat.js, joins the two into one stretch, as this did before r187's names)
+  // three-compat.js, joins the two into one stretch, as this did before r187's names; r187, through three-compat.js, folds
+  // its list into one stretch past 16, so a set updated while it is not drawn sends one stretch when it is)
   function upload(attr, n) {
     const k = attr.itemSize, len = n * k, a = attr.array;
     if (!len) return;
@@ -232,12 +233,6 @@ void main() {
     s.set(w.subarray(o, e), o); attr.sentN = len;
     attr.addUpdateRange(o, e - o); attr.needsUpdate = true;
   }
-  // a pixel store parameter set where three.js's own record of it sees it (r187's renderer.state.pixelStorei keeps a
-  // record and sets only what differs from it: a raw gl.pixelStorei behind it leaves the record wrong for its next
-  // upload); r128 keeps none, so the raw call there
-  function pix(r, name, value) {
-    if (r.state && r.state.pixelStorei) r.state.pixelStorei(name, value); else r.getContext().pixelStorei(name, value);
-  }
   // ms a set on show may build in one frame when it is not built yet (the engine's budget, buildMs: about 1 ms in a headset,
   // so never under 2 here: a set wanted now must not take a minute; on a page the whole `ms`, buildMs being only 2 to 8 ms there)
   const showMs = (dt, ms) => (typeof buildMs === 'function' && typeof GL !== 'undefined' && GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting ? Math.min(ms, Math.max(2, buildMs(dt))) : ms);
@@ -249,6 +244,6 @@ void main() {
     });
   }
   return { THREE, smooth, clamp, lerp, prog, rng, gauss, v3, unit, rgb, ramp, U, GLSL, points, lines, fade, rim, solid, newSet,
-    pointsGeo, linesGeo, tube, merge, paint, upload, pix, showMs, dispose };
+    pointsGeo, linesGeo, tube, merge, paint, upload, showMs, dispose };
 }
 if (typeof module !== 'undefined') module.exports = { makeKit };

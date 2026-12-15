@@ -105,6 +105,23 @@
       C.r128Only.push({ name: 'THREE.LuminanceFormat', why: "the globe mask's WebGL1 branch (tools/engine/e2_scene.js), never reached: r187's capabilities.isWebGL2 is always true" });
     }
 
+    // update ranges kept few, as r128 kept one: r187 keeps a list that only a send clears, and sends only what it draws, so
+    // a buffer told of changes while it is not drawn (a hidden way of BALLD's, a level of MOLC's with no slot in use, a page
+    // of LABELD's, a set on hold) gathers a range a call, every frame, and then sends them one by one when it is drawn. Past
+    // 16 the list is folded into the one stretch that holds them all (what the array holds there now: no change lost, and
+    // no more sent than r128's one range sends)
+    for (const K of [T.BufferAttribute, T.InterleavedBuffer]) {
+      const P = K.prototype, add = P.addUpdateRange;
+      P.addUpdateRange = function (start, count) {
+        add.call(this, start, count);
+        const L = this.updateRanges;
+        if (L.length <= 16) return;
+        let lo = Infinity, hi = -Infinity;
+        for (const x of L) { if (x.start < lo) lo = x.start; if (x.start + x.count > hi) hi = x.start + x.count; }
+        L.length = 0; L.push({ start: lo, count: hi - lo });
+      };
+    }
+
     // -- temporary repairs: r128 names our code still uses
     // updateRange (gone r169) over updateRanges: an old range is folded into the list when three.js reads it, and both go
     // when it clears them after the upload (r128's count back to -1)

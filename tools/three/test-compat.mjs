@@ -8,12 +8,13 @@
 // - r128 with compat: addUpdateRange against a table of K.upload call sequences (tools/engine/kit.js upload as it is, in
 //   r187's names since step 3, and as it was, its merge into r128's updateRange written by hand), colorSpace round trips,
 //   copyTextureToTexture in r187's order; on r187 the same sequences bring the card's copy of the used part to what r128's
-//   brings;
+//   brings, and r187's list of update ranges stays within 17 (compat folds it past 16: r187 alone keeps a range a call);
 // - both copies with compat give equal results: rotations to the bit, the see-through and opaque orders of merged
 //   geometries at one origin from three views, point and spot lights' falloff (r128's, not physical), the culling of an
 //   InstancedMesh whose instances moved off its geometry, a stand-in XR session with depth sensing and camera access
 //   through one frame, the buffer uploads of K.upload (the card's copy read back), the programs and draws of a
 //   small scene with no GL error, no draw for an object with nothing to draw, and the colour and alpha read back of an additive quad over a clear of alpha 0;
+//   the engine's panelPatch (a band of a card sent by hand) after a resetState: the pixel store the card was sent with;
 // - r128 with compat gives what r128 alone gives (the identity: compat never changes r128's own pictures);
 // - the r128 names step 3 retired from the shell and the engine (DataTexture2DArray, encodings_fragment,
 //   floatVertexTextures, whose repairs went then): none left in a source but beside its r187 form, chosen by revision;
@@ -126,6 +127,17 @@ const gone = {
   'LuminanceFormat (an r128-only name)': RAW.LuminanceFormat === undefined,
 };
 for (const [k, v] of Object.entries(gone)) ok(v, `r187 alone has no ${k}: compat's repair is still needed`);
+{
+  // update ranges: r187 alone keeps a range a call until three.js sends the buffer, which it does only for what it draws (a
+  // buffer told of changes while not drawn gathers them without end); compat folds the list past 16 into one stretch
+  const many = T => { const a = new T.BufferAttribute(new Float32Array(4000), 4), L = []; for (let i = 0; i < 200; i++) { const s = (i * 37) % 900 * 4; a.addUpdateRange(s, 8); L.push([s, s + 8]); } return { a, L }; };
+  const r = many(RAW), c = many(C187), lo = Math.min(...c.L.map(x => x[0])), hi = Math.max(...c.L.map(x => x[1]));
+  const covered = c.L.every(([s, e]) => c.a.updateRanges.some(x => x.start <= s && x.start + x.count >= e)), inside = c.a.updateRanges.every(x => x.start >= lo && x.start + x.count <= hi);
+  ok(r.a.updateRanges.length === 200, 'r187 alone keeps a range a call until the buffer is sent (200 calls, 200 ranges): compat\'s fold is still needed', r.a.updateRanges.length);
+  ok(c.a.updateRanges.length <= 17 && covered && inside, `compat on r187: the list folded past 16 (${c.a.updateRanges.length} left after 200 calls), every range added inside one left, none past their envelope`, [c.a.updateRanges.length, covered, inside]);
+  const ib = new C187.InterleavedBuffer(new Float32Array(400), 4); for (let i = 0; i < 50; i++) ib.addUpdateRange(i * 8, 2);
+  ok(ib.updateRanges.length <= 17, 'compat on r187: an InterleavedBuffer\'s list folded too', ib.updateRanges.length);
+}
 
 // ---- r128 learns r187's names
 console.log('-- r128 with compat');
@@ -145,6 +157,9 @@ const SEQ = [
   [3, 10, 'u10'], [3, 10, 'u10 g w3,6 u10'], [3, 10, 'u10 g w3,6 u10 w20,23 u10'], [3, 10, 'u10 g w21,24 u10 w3,4 u10 g'],
   [3, 10, 'u10 g u10'], [3, 10, 'u10 g u5'], [3, 10, 'u10 g r6,3 w24,25 u10'], [3, 10, 'u10 w0,1 u10 g w27,30 u10 g w12,13 w15,16 u10'],
   [4, 8, 'u8 g w5,6 u8 g w31,32 u8 w0,1 u8'], [2, 12, 'u12 g w23,24 u12 g u3 g w1,2 u3'], [1, 9, 'u9 g w4,5 u9 w4,5 u9 g'],
+  // (many uploads before a send, as for a set updated while it is not drawn: r187's list folded by compat past 16)
+  [4, 100, 'u100 g ' + Array.from({ length: 40 }, (_, i) => `w${(i * 53 % 100) * 4},${(i * 53 % 100) * 4 + 1} u100`).join(' ') + ' g'],
+  [3, 60, 'u60 g ' + Array.from({ length: 25 }, (_, i) => `w${(i * 17 % 60) * 3 + 1},${(i * 17 % 60) * 3 + 2} u60`).join(' ') + ' g w0,1 u60 g'],
 ];
 { // and random ones
   const r = rng(3);
@@ -160,7 +175,7 @@ const SEQ = [
     SEQ.push([k, n, L.join(' ')]);
   }
 }
-let envBad = [], cardBad = [], val = 1;
+let envBad = [], cardBad = [], val = 1, most = 0;
 for (const [k, n, seq] of SEQ) {
   const mk = T => { const a = new T.BufferAttribute(new Float32Array(n * k), k); a.array.forEach((_, i) => { a.array[i] = i; }); return a; };
   const a = mk(A128), b = mk(A128), c = mk(C187);
@@ -184,12 +199,14 @@ for (const [k, n, seq] of SEQ) {
       for (let i = 0; i < used && d < 0; i++) if (Sa && Ga[i] === Sa[i] && Gc[i] !== Ga[i]) d = i;
       if (d >= 0 && cardBad.length < 3) cardBad.push(`${seq} at ${step}: word ${d} on the card ${Gc[d]} for r128's ${Ga[d]}`);
     }
+    most = Math.max(most, c.updateRanges.length);
     const ra = [a.updateRange.offset, a.updateRange.count], rb = [b.updateRange.offset, b.updateRange.count];
     if ((ra[1] !== rb[1] || (ra[1] !== -1 && ra[0] !== rb[0]) || a.version !== b.version) && envBad.length < 3) envBad.push(`${seq} at ${step}: ${ra} for ${rb}`);
   }
 }
 ok(!envBad.length, `addUpdateRange on r128 gives the range K.upload merged by hand before step 3 after every step of ${SEQ.length} call sequences`, envBad.join(' | '));
 ok(!cardBad.length, `r187: K.upload's ranges bring the card's copy of the used part to what r128's one range brings of what the kit sent, over the same ${SEQ.length} sequences`, cardBad.join(' | '));
+ok(most <= 17, `r187: K.upload's list never longer than 17 before a send over those sequences (two of them 25 and 40 uploads long: ${most} at most)`, most);
 {
   const T = A128, t = new T.Texture(), rt = [];
   for (const v of ['srgb', 'srgb-linear', '', 'srgb-linear', 'srgb']) { t.colorSpace = v; rt.push([v, t.colorSpace, t.encoding]); }
@@ -253,7 +270,7 @@ ok(same(guard('m = new THREE.ShaderMaterial({ blending: THREE.CustomBlending,\n 
   // names its r187 form too, chosen by revision or by what the renderer has (the stories' and the studio's sources, the shell
   // files, the engine, the home's sources)
   walk('tools/home', /\.(js|mjs)$/); walk('tools/studio/sets', /\.(js|mjs)$/);
-  const RETIRED = [[/\bDataTexture2DArray\b/, /\bDataArrayTexture\b/], [/\bencodings_fragment\b/, /\bcolorspace_fragment\b/], [/\bfloatVertexTextures\b/, /floatVertexTextures !== undefined[^;]*maxVertexTextures/]];
+  const RETIRED = [[/\bDataTexture2DArray\b/, /\bDataArrayTexture\b/], [/\bencodings_fragment\b/, /\bcolorspace_fragment\b/], [/\bfloatVertexTextures\b/, /floatVertexTextures !== (undefined|false)[^;]*maxVertexTextures/]];
   const left = [];
   for (const f of files) {
     if (f === COMPAT_FILE || /^tools\/three\//.test(f)) continue;
@@ -509,6 +526,20 @@ function lab() {
     done(r);
     return out;
   };
+  // the engine's panelPatch (a band of a card sent by hand; shared.js's sheets the same lines): the pixel store as three.js
+  // sent the card whole, set after resetState put the browser's defaults back (the colour-space conversion among them)
+  L.unpack = () => {
+    const r = mk(), gl = r.getContext(), cv = document.createElement('canvas'), band = document.createElement('canvas'); cv.width = cv.height = 8; band.width = band.height = 4;
+    const t = new T.CanvasTexture(cv), s = new T.Scene(), P = { tex: t, h: 8 }, panelPatch = window.panelPatchOf({ renderer: r }, T);
+    s.add(new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicMaterial({ map: t }))); r.render(s, cam(0, 0, 3));
+    const whole = gl.getParameter(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL);
+    r.resetState(); const reset = gl.getParameter(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL);
+    panelPatch(P, band, 2, 2, true);
+    const out = { whole, reset, conv: gl.getParameter(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL), NONE: gl.NONE, DEF: gl.BROWSER_DEFAULT_WEBGL, patched: P.patched || 0,
+      flip: gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) === t.flipY, pre: gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL) === t.premultiplyAlpha, align: gl.getParameter(gl.UNPACK_ALIGNMENT), err: gl.getError() };
+    done(r);
+    return out;
+  };
   window.LAB = L;
 }
 
@@ -523,13 +554,15 @@ async function browser(chromium) {
 };`;
   const PAGES = { r128: [F128], a128: [F128, COMPAT_FILE], raw: [F187], c187: [F187, COMPAT_FILE] };
   const page = k => `<!doctype html><html><body style="margin:0;background:#000"><script>${BIND}</script>
-${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tools/engine/kit.js"></script><script src="/kit-old.js"></script><script src="/lab.js"></script></body></html>`;
+${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tools/engine/kit.js"></script><script src="/kit-old.js"></script><script src="/panel-patch.js"></script><script src="/lab.js"></script></body></html>`;
   const LAB = `(${lab.toString()})();`;
+  const PATCH = read('tools/engine/e6_panels.js').split(/^\/\/#part (\S+)\n/m).reduce((f, x, i, a) => (a[i - 1] === 'panelPatch' ? x : f), '');   // (the part's text as the builds paste it)
   const srv = http.createServer((req, res) => {
     const u = decodeURIComponent(new URL(req.url, 'http://x').pathname), send = (b, t) => { res.writeHead(200, { 'Content-Type': t, 'Cache-Control': 'no-store' }); res.end(b); };
     const k = /^\/(\w+)\.html$/.exec(u);
     if (k && PAGES[k[1]]) return send(page(k[1]), 'text/html');
     if (u === '/lab.js') return send(LAB, 'text/javascript');
+    if (u === '/panel-patch.js') return send(`window.panelPatchOf = function (GL, THREE) {\n${PATCH}\nreturn panelPatch;\n};`, 'text/javascript');
     if (u === '/kit-old.js') return send(OLD.replace('function makeKit(', 'function makeKitOld(').replace(/\nif \(typeof module[^\n]*\n?$/, '\n'), 'text/javascript');
     if ([F128, F187, COMPAT_FILE, 'tools/engine/kit.js'].includes(u.slice(1))) return send(fs.readFileSync(path.join(ROOT, u.slice(1))), 'text/javascript');
     res.writeHead(404); res.end();
@@ -545,7 +578,7 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
       await p.goto(`http://127.0.0.1:${srv.address().port}/${k}.html`);
       await p.waitForFunction(() => window.LAB, null, { timeout: 30000 });
       const o = G[k] = { info: await p.evaluate(() => LAB.info()) };
-      for (const f of ['probes', 'scene', 'empty', 'sort', 'opaque', 'lights', 'cull', 'copy', 'upload']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
+      for (const f of ['probes', 'scene', 'empty', 'sort', 'opaque', 'lights', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
       if (k === 'raw') o.xrLayer = await p.evaluate(() => LAB.xr(true));   // (first: the next takes the layer off)
       o.xr = await p.evaluate(() => LAB.xr(false));
       o.errs = errs.filter(e => !/GPU stall due to ReadPixels|WebGL context was lost|THREE\.WebGLRenderer: Context Lost/.test(e));
@@ -598,6 +631,11 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   ok(ca.region.e && /copyTextureToTexture/.test(ca.region.e) && ca.srcLevel.e && !ca.region.calls.length, 'r128 with compat: a source region or level, which r128 has no form for, throws with the call named', [ca.region, ca.srcLevel]);
   ok(same(a128.upload, r128.upload) && a128.upload.err === 0 && a128.upload.card.every(Boolean), `K.upload over seven frames on r128: the same bufferSubData calls as the kit before step 3 (${a128.upload.calls.filter(Boolean).length} frames send), the card's copy right after each`, [a128.upload, r128.upload]);
   ok(c187.upload.err === 0 && c187.upload.card.every(Boolean) && c187.upload.floats.every((f, i) => f <= a128.upload.floats[i]), `K.upload over seven frames on r187: the card's copy right after each, in no more floats than r128 sends (${c187.upload.floats.join(' ')} against ${a128.upload.floats.join(' ')})`, [c187.upload, a128.upload]);
+  {
+    const u = c187.unpack, v = a128.unpack;
+    ok(u.patched === 1 && u.whole === u.NONE && u.reset === u.DEF && u.conv === u.NONE && u.flip && u.pre && u.align === 4 && u.err === 0, 'panelPatch on r187: a band sent after resetState with the pixel store three.js sent the card with (no colour-space conversion, as r187 sets for our pictures; its flip and alpha; rows of 4), no GL error', u);
+    ok(v.patched === 1 && v.whole === v.NONE && v.conv === v.reset && v.flip && v.pre && v.align === 4 && v.err === 0, 'panelPatch on r128: its flip, alpha and rows as before, the conversion left alone (r128 sets none at every upload of its own), no GL error', v);
+  }
   ok(c187.xr.threw === null && a128.xr.threw === null && r128.xr.threw === null && c187.xr.presenting && a128.xr.presenting, 'a stand-in XR session with depth sensing and camera access runs a frame without throwing on both (r187: no binding asked)', [c187.xr, a128.xr]);
   ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);
   console.log('-- r128 with compat against r128 alone');

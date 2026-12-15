@@ -5376,8 +5376,8 @@
   const BOD = { lib: null, ready: false, err: '', retry: 0, can: null, drawing: false };
   const myBody = () => !!(HOST.xr && HOST.xr.body && HOST.xr.body());
   // (float textures read in a vertex shader: WebGL2, or WebGL1 with OES_texture_float and vertex texture units;
-  // floatVertexTextures is r128's flag, gone in r163, where WebGL2 always has them)
-  const bodiesCan = () => { if (BOD.can === null && HOST.renderer) { try { const c = HOST.renderer.capabilities; BOD.can = !!((c.floatVertexTextures !== undefined ? c.floatVertexTextures : c.maxVertexTextures > 0) && c.maxVertexTextures > 0); } catch (e) { BOD.can = false; } } return !!BOD.can; };
+  // floatVertexTextures is r128's flag, gone in r163, where WebGL2 always has them: no flag is a yes. bodies.js's can())
+  const bodiesCan = () => { if (BOD.can === null && HOST.renderer) { try { const c = HOST.renderer.capabilities; BOD.can = !!(c.floatVertexTextures !== false && c.maxVertexTextures > 0); } catch (e) { BOD.can = false; } } return !!BOD.can; };
   function bodyScript(f) {
     return new Promise((res, rej) => {
       const s = document.createElement('script');
@@ -7488,10 +7488,17 @@
     }
     if (ok) sheetMip(S); else S.tex.needsUpdate = true;
   }
-  // a pixel store parameter set where three.js's own record of it sees it (the engine's K.pix: r187's renderer.state
-  // keeps a record and sets only what differs from it, so a raw gl.pixelStorei behind it leaves the record wrong; r128
-  // keeps none: the raw call there)
-  function pixSet(R, name, value) { if (R.state && R.state.pixelStorei) R.state.pixelStorei(name, value); else R.getContext().pixelStorei(name, value); }
+  // the pixel store a part of texture t is sent with by hand, as three.js sent t whole (the engine's panelPatch,
+  // tools/engine/e6_panels.js, the same lines: r187 sets them through renderer.state, which keeps a record of them, and no
+  // colour-space conversion for our pictures; r128 keeps no record and sets the conversion to none at each upload of
+  // its own, which a part sent after finds: the three raw calls there)
+  function unpack(r, t) {
+    const gl = r.getContext(), S = r.state;
+    if (!(S && S.pixelStorei)) { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, t.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); return; }
+    const cm = THREE.ColorManagement, own = !t.colorSpace || cm.getPrimaries(t.colorSpace) === cm.getPrimaries(cm.workingColorSpace);
+    S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, t.flipY); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, own ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+  }
   function sheetPatch(S, cv, x, y, noMip) {
     const R = HOST.renderer, T = S.tex;
     try {
@@ -7499,7 +7506,7 @@
       if (!wt || pr.__version !== T.version) return false;   // (its upload to come carries the canvas as it is now)
       if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return false; }
       R.state.bindTexture(gl.TEXTURE_2D, wt);
-      pixSet(R, gl.UNPACK_FLIP_Y_WEBGL, T.flipY); pixSet(R, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); pixSet(R, gl.UNPACK_ALIGNMENT, 4);
+      unpack(R, T);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? S.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
       if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
       S.patched = (S.patched || 0) + 1;
@@ -9173,8 +9180,9 @@
       if (resized) { cv.width = W; cv.height = H; }
       ctx.clearRect(0, 0, W, H); ctx.save(); rr(ctx, 0, 0, W, H, 24 * W / 720); ctx.clip(); ctx.drawImage(im, 0, 0); ctx.restore();
       E.dec = src; E.iw = W; E.ih = H; E.drawn = true;
-      // (a picture of another size made anew on the chip, dispose: r187 sends into storage of the size it was made at)
-      if (E.o) { if (resized) E.o.tex.dispose(); E.o.tex.needsUpdate = true; }
+      // (r187: a picture of another size made anew on the chip, dispose: it sends into storage of the size it was made at;
+      // r128 makes the texture again at each whole upload, so it keeps its texture as before)
+      if (E.o) { if (resized && THREE.COMPAT && THREE.COMPAT.rev >= 150) E.o.tex.dispose(); E.o.tex.needsUpdate = true; }
     };
     im.onerror = () => { E.decoding = false; E.dec = src; };
     im.src = src;

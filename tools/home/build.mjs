@@ -26,9 +26,6 @@ let XR_HERE = '';
 // (v273) their light alone is sent as bands (P.hb: the pasted panelSend and panelPatch)
 function xrLandingClose() { if (H.mode === 'hosted' && typeof H.back === 'function') H.back(); }
 function panelFade() { return null; }
-// (the kit's K.pix, tools/engine/kit.js, as it is there: the home pastes no kit, and the pasted panelPatch sets its pixel
-// store through it, where r187's renderer.state keeps its record)
-const K = { pix(r, name, value) { if (r.state && r.state.pixelStorei) r.state.pixelStorei(name, value); else r.getContext().pixelStorei(name, value); } };
 `;
 const out = [
   '// Built by tools/home/build.mjs from tools/home/ and the shared engine parts (tools/engine/): do not edit by hand.',

@@ -495,7 +495,18 @@ function panelPatch(P, cv, x, y, noMip) {
     if (!wt || pr.__version !== T.version) return;   // (its upload to come carries the card as it is now)
     if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
     R.state.bindTexture(gl.TEXTURE_2D, wt);
-    K.pix(R, gl.UNPACK_FLIP_Y_WEBGL, T.flipY); K.pix(R, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); K.pix(R, gl.UNPACK_ALIGNMENT, 4);   // (where three.js's record sees them)
+    // (the pixel store as three.js sent the card whole. r187: through renderer.state, which keeps a record of it and sets
+    // only what differs (a raw call behind it would leave the record wrong for its next upload), with no colour-space
+    // conversion where the card's colours have the working space's primaries (none named, sRGB or linear sRGB: all ours),
+    // as r187 sets for it whatever a resetState or an ImageBitmap's upload left. r128 keeps no record and sets the
+    // conversion to none at each upload of its own, which a band sent after finds: its three raw calls, as before.
+    // shared.js's sheetPatch the same)
+    const S = R.state;
+    if (S.pixelStorei) {
+      const cm = THREE.ColorManagement, own = !T.colorSpace || cm.getPrimaries(T.colorSpace) === cm.getPrimaries(cm.workingColorSpace);
+      S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, own ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+    } else { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? P.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
     if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
     P.patched = (P.patched || 0) + 1;

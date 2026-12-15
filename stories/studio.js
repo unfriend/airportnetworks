@@ -199,9 +199,6 @@ void main() {
     s.set(w.subarray(o, e), o); attr.sentN = len;
     attr.addUpdateRange(o, e - o); attr.needsUpdate = true;
   }
-  function pix(r, name, value) {
-    if (r.state && r.state.pixelStorei) r.state.pixelStorei(name, value); else r.getContext().pixelStorei(name, value);
-  }
   const showMs = (dt, ms) => (typeof buildMs === 'function' && typeof GL !== 'undefined' && GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting ? Math.min(ms, Math.max(2, buildMs(dt))) : ms);
   function dispose(set) {
     set.group.traverse(o => {
@@ -210,7 +207,7 @@ void main() {
     });
   }
   return { THREE, smooth, clamp, lerp, prog, rng, gauss, v3, unit, rgb, ramp, U, GLSL, points, lines, fade, rim, solid, newSet,
-    pointsGeo, linesGeo, tube, merge, paint, upload, pix, showMs, dispose };
+    pointsGeo, linesGeo, tube, merge, paint, upload, showMs, dispose };
 }
 const K = makeKit(THREE);
 const { smooth, clamp } = K;
@@ -5293,7 +5290,7 @@ void main() {
       mark(A.aCorner, 2, 4 * i, 4 * i + 4); mark(A.uv, 2, 4 * i, 4 * i + 4); writeA(i);
       at.P.dirty = true;
       const tex = at.P.tex;
-      R.initTexture(tex);
+      if (THREE.COMPAT && THREE.COMPAT.rev >= 150) R.initTexture(tex);
       tex.generateMipmaps = false;
       SRC.image = pic;
       R.copyTextureToTexture(SRC, tex, null, V2.set(at.x, at.y), 0, 0);
@@ -31008,7 +31005,12 @@ function panelPatch(P, cv, x, y, noMip) {
     if (!wt || pr.__version !== T.version) return;
     if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
     R.state.bindTexture(gl.TEXTURE_2D, wt);
-    K.pix(R, gl.UNPACK_FLIP_Y_WEBGL, T.flipY); K.pix(R, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); K.pix(R, gl.UNPACK_ALIGNMENT, 4);
+    const S = R.state;
+    if (S.pixelStorei) {
+      const cm = THREE.ColorManagement, own = !T.colorSpace || cm.getPrimaries(T.colorSpace) === cm.getPrimaries(cm.workingColorSpace);
+      S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, own ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+    } else { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? P.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
     if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
     P.patched = (P.patched || 0) + 1;
@@ -31826,7 +31828,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '924ad7fd4a40a7cf';
+const STUDIO_BUILD = '5422d979d55ac1e1';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

@@ -731,7 +731,8 @@ void main() {
     }
     // (a range changed, told to a way's buffer at once: three.js hands a buffer over as it walks the scene, before any
     // object's onBeforeRender, and clears its ranges once it has; two ranges before then are both sent (r128, through
-    // three-compat.js: joined into one stretch))
+    // three-compat.js: joined into one stretch). Every built way is told, the hidden ones too: r187 keeps the ranges of one
+    // not drawn until it is, and three-compat.js folds them into one stretch past 16)
     const mark = (buf, a, b) => { buf.addUpdateRange(4 * a, 4 * (b - a)); buf.needsUpdate = true; };
     function show(w) {
       const W = build(w);
@@ -1098,7 +1099,8 @@ const MOLC = (() => {
       slotOf[L][i] = -1;
     }
     // (the slots changed this frame told to their buffers, added to the ranges not yet handed over: see BALLD's mark; these
-    // buffers are small, a slot a level's budget: a joined range (r128's) costs little)
+    // buffers are small, a slot a level's budget: a joined range (r128's, or three-compat.js's fold on r187 past 16) costs
+    // little)
     const tell = (buf, w, a, b) => { buf.addUpdateRange(w * a, w * (b - a)); buf.needsUpdate = true; };
     // (and each copy drawn only with a slot in use, or until it has drawn once)
     const flush = () => {
@@ -1466,7 +1468,8 @@ void main() {
       tex.anisotropy = 4; tex.needsUpdate = true;
       // (made empty on the chip, with its levels, and never sent whole: only its pictures go, copyTextureToTexture. r187 makes
       // its storage and sends no data while its source says none is ready (else an empty upload, a GL error); r128 has no
-      // source, and makes it empty from the null)
+      // source, and makes it empty from the null. Its data stays null: whoever gives it data to send whole one day sets
+      // dataReady true first, or r187 sends nothing)
       if (tex.source) tex.source.dataReady = false;
       const g = new THREE.BufferGeometry();
       for (const k in A) g.setAttribute(k, A[k]);
@@ -1583,10 +1586,11 @@ void main() {
       // its rectangle sent alone; the page's smaller levels made later, once for many pictures
       at.P.dirty = true;
       const tex = at.P.tex;
-      // (the page made on the card first, with its levels, while it still asks for them: a page made by finish or made
-      // again after a lost context is otherwise made inside the copy below, without them, and r187's storage, made once,
-      // would then hold its first level only. Made already: nothing sent)
-      R.initTexture(tex);
+      // (r187: the page made on the card first, with its levels, while it still asks for them: a page made by finish or
+      // made again after a lost context is otherwise made inside the copy below, without them, and r187's storage, made
+      // once, would then hold its first level only. Made already: nothing sent. r128 makes a texture's levels again at
+      // each generateMipmap, mips() below: made inside the copy there, as before)
+      if (THREE.COMPAT && THREE.COMPAT.rev >= 150) R.initTexture(tex);
       tex.generateMipmaps = false;   // (copyTextureToTexture would make the page's levels again for every picture)
       SRC.image = pic;
       R.copyTextureToTexture(SRC, tex, null, V2.set(at.x, at.y), 0, 0);
@@ -2554,7 +2558,7 @@ void main() {
       if (shMade || !SN || !R) return false;
       shTex = new T.DataTexture(null, SC * SPX, SR * SPX, T.RGBAFormat);
       shTex.flipY = false; shTex.generateMipmaps = true; shTex.minFilter = T.LinearMipmapLinearFilter; shTex.magFilter = T.LinearFilter; shTex.needsUpdate = true;
-      if (shTex.source) shTex.source.dataReady = false;   // (never sent whole: as LABELD's pages, r187 makes its storage and sends no empty data)
+      if (shTex.source) shTex.source.dataReady = false;   // (never sent whole, its data null: as LABELD's pages, r187 makes its storage and sends no empty data; data to send whole one day sets it true first)
       shM.uniforms.uMap.value = shTex; R.initTexture(shTex); shMade = true;
       shTex.generateMipmaps = false;   // (its levels made once, here; copyTextureToTexture would make the whole chain again for every picture)
       // (WebGL 2: no level past the 8-texel one read, so those never written stay unseen)

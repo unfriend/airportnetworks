@@ -651,6 +651,18 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         out.spans = { w0, r1, r2 };
         b.dispose();
       }
+      // BALLD: a way built and then hidden, its buffer told of every move while another way draws (r187 keeps the ranges of
+      // a buffer it does not draw: three-compat.js folds the list past 16); shown again, everything sent, nothing left
+      {
+        const b = BALLD.make({ n: 1000, renderer: r }), sc = new T.Scene(); sc.add(b.group); look(0, 0, 3);
+        r.render(sc, cam); b.way('ico20'); r.render(sc, cam);
+        const hid = b.objects().find(x => /:imp$/.test(x.name)).geometry.attributes.position.data, n = () => (hid.updateRanges ? hid.updateRanges.length : hid.updateRange.count < 0 ? 0 : 1);
+        let most = 0;
+        for (let f = 0; f < 100; f++) { b.moved((f * 37) % 990, 3); r.render(sc, cam); most = Math.max(most, n()); }
+        b.way('imp'); r.render(sc, cam);
+        out.hidden = { most, after: n(), err: gl.getError() };
+        b.dispose();
+      }
       // LABELD: its first slice makes the page and paints nothing; painted labels hidden until the smaller levels are made
       {
         const sc = new T.Scene(), lab = LABELD.make({ n: 40, renderer: r, mipEvery: 100 }); sc.add(lab.group); look(0, 0, 3);
@@ -683,6 +695,7 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         'MOLC: a molecule that turns back during its fade turns the fade round from where it stands, each look keeping its half of the pattern (the far balls\' byte under 128 before and after, no jump, no flicker), then ends far', JSON.stringify(U));
       ok(M.before === 20000 && M.one > 0 && M.one < 20000 && M.frames > 2 && M.ballsSame && M.matsSame && M.mid > 0, `MOLC moved(): 20,000 placed again a slice a frame (${M.frames} frames of 0.2 ms), then the same balls and middle copies as a crowd made there`, JSON.stringify(M));
       ok(S.w0 === 2 && S.r1.waiting === 1 && S.r1.offset === 40 && S.r1.count === 8 && S.r2.waiting === 0 && S.r2.offset === 360000 && S.r2.count === 12, 'BALLD tinted(..., true) and send(): two spans far apart sent one a frame, never the whole array between them', JSON.stringify(S));
+      ok(fx.hidden.most >= 1 && fx.hidden.most <= 17 && fx.hidden.after === 0 && fx.hidden.err === 0, `BALLD: a hidden way told of 100 moves while another draws keeps at most 17 ranges (${fx.hidden.most}), all sent when it is shown again, no GL error`, JSON.stringify(fx.hidden));
       ok(Lb.a.painted === 0 && Lb.a.pages === 1 && Lb.b.painted > 0 && Lb.hidden.calls === 0 && Lb.shown.calls === 1 && Lb.shown.s.mips >= 1, 'LABELD: the first slice makes the page and paints nothing; labels painted stay hidden until the page\'s smaller levels are made', JSON.stringify([Lb.a, Lb.b, Lb.hidden, Lb.shown]));
       ok(Lb.free1 === 1 && Lb.free2 === 0 && Lb.free3 === 0, 'LABELD: a place let go by a label painted wider is taken by the next that fits; a label given a width keeps its place as its words grow', JSON.stringify([Lb.free1, Lb.free2, Lb.free3]));
       ok(Lb.err === 0, 'LABELD: a canvas of 900 x 300 scaled down into a row, no GL error', Lb.err);

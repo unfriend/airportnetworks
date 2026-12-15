@@ -13,9 +13,6 @@ let XR_HERE = '';
 // (v273) their light alone is sent as bands (P.hb: the pasted panelSend and panelPatch)
 function xrLandingClose() { if (H.mode === 'hosted' && typeof H.back === 'function') H.back(); }
 function panelFade() { return null; }
-// (the kit's K.pix, tools/engine/kit.js, as it is there: the home pastes no kit, and the pasted panelPatch sets its pixel
-// store through it, where r187's renderer.state keeps its record)
-const K = { pix(r, name, value) { if (r.state && r.state.pixelStorei) r.state.pixelStorei(name, value); else r.getContext().pixelStorei(name, value); } };
 // The parts of tools/engine/e5_xr.js the home pastes (tools/home/build.mjs): what a shared room's circles say of the cards.
 // a headset in a shared room (the shell's HOST.room): no Stories screen there, a story runs only at its station (reached
 // by walking into its circle), and away from one it is hidden, not pointable, paused and silent. A shell without
@@ -469,7 +466,18 @@ function panelPatch(P, cv, x, y, noMip) {
     if (!wt || pr.__version !== T.version) return;   // (its upload to come carries the card as it is now)
     if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
     R.state.bindTexture(gl.TEXTURE_2D, wt);
-    K.pix(R, gl.UNPACK_FLIP_Y_WEBGL, T.flipY); K.pix(R, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); K.pix(R, gl.UNPACK_ALIGNMENT, 4);   // (where three.js's record sees them)
+    // (the pixel store as three.js sent the card whole. r187: through renderer.state, which keeps a record of it and sets
+    // only what differs (a raw call behind it would leave the record wrong for its next upload), with no colour-space
+    // conversion where the card's colours have the working space's primaries (none named, sRGB or linear sRGB: all ours),
+    // as r187 sets for it whatever a resetState or an ImageBitmap's upload left. r128 keeps no record and sets the
+    // conversion to none at each upload of its own, which a band sent after finds: its three raw calls, as before.
+    // shared.js's sheetPatch the same)
+    const S = R.state;
+    if (S.pixelStorei) {
+      const cm = THREE.ColorManagement, own = !T.colorSpace || cm.getPrimaries(T.colorSpace) === cm.getPrimaries(cm.workingColorSpace);
+      S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, own ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+    } else { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? P.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
     if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
     P.patched = (P.patched || 0) + 1;
