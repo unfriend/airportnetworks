@@ -495,7 +495,7 @@ function panelPatch(P, cv, x, y, noMip) {
     if (!wt || pr.__version !== T.version) return;   // (its upload to come carries the card as it is now)
     if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
     R.state.bindTexture(gl.TEXTURE_2D, wt);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    K.pix(R, gl.UNPACK_FLIP_Y_WEBGL, T.flipY); K.pix(R, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); K.pix(R, gl.UNPACK_ALIGNMENT, 4);   // (where three.js's record sees them)
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? P.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
     if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
     P.patched = (P.patched || 0) + 1;

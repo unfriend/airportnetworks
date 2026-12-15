@@ -5,14 +5,18 @@
 // - loud probes of the r187 internals compat leans on, by the committed three-r187.min.js's behaviour (or a string in it
 //   where minifying keeps one): when one fails, three.js has moved under compat and compat needs a look first;
 // - each repair still needed (its r128 name gone from r187 alone);
-// - r128 with compat: addUpdateRange against a table of K.upload call sequences (tools/engine/kit.js upload, the real one,
-//   and the same with its merge written as addUpdateRange), colorSpace round trips, copyTextureToTexture in r187's order;
+// - r128 with compat: addUpdateRange against a table of K.upload call sequences (tools/engine/kit.js upload as it is, in
+//   r187's names since step 3, and as it was, its merge into r128's updateRange written by hand), colorSpace round trips,
+//   copyTextureToTexture in r187's order; on r187 the same sequences bring the card's copy of the used part to what r128's
+//   brings;
 // - both copies with compat give equal results: rotations to the bit, the see-through and opaque orders of merged
 //   geometries at one origin from three views, point and spot lights' falloff (r128's, not physical), the culling of an
 //   InstancedMesh whose instances moved off its geometry, a stand-in XR session with depth sensing and camera access
-//   through one frame, the buffer uploads of K.upload, the programs and draws of a
+//   through one frame, the buffer uploads of K.upload (the card's copy read back), the programs and draws of a
 //   small scene with no GL error, no draw for an object with nothing to draw, and the colour and alpha read back of an additive quad over a clear of alpha 0;
 // - r128 with compat gives what r128 alone gives (the identity: compat never changes r128's own pictures);
+// - the r128 names step 3 retired from the shell and the engine (DataTexture2DArray, encodings_fragment,
+//   floatVertexTextures, whose repairs went then): none left in a source but beside its r187 form, chosen by revision;
 // - a source guard: no CustomBlending material in tools/engine, tools/studio/engine, packages/*/src or the shell files
 //   with (One, One) alpha factors (compat turns r187's additive (SRC_ALPHA, ONE, ONE, ONE) into r128's blendFunc, and
 //   would turn such a custom one too).
@@ -56,7 +60,7 @@ console.log('-- the copies');
 ok(R128.REVISION === '128' && A128.REVISION === '128' && RAW.REVISION === '187' && C187.REVISION === '187', `${F128} is r128 and ${F187} r187`, [R128.REVISION, RAW.REVISION]);
 ok(!R128.COMPAT && !RAW.COMPAT && A128.COMPAT.rev === 128 && C187.COMPAT.rev === 187, 'COMPAT only where the compat file ran, with its revision');
 ok(A128.COMPAT.LIGHT === 1 && C187.COMPAT.LIGHT === Math.PI, 'COMPAT.LIGHT: 1 on r128, pi on r187', [A128.COMPAT.LIGHT, C187.COMPAT.LIGHT]);
-ok(A128.COMPAT.repairs.length === 0 && C187.COMPAT.repairs.length === 8 && C187.COMPAT.repairs.every(r => r.name && /^steps? \d/.test(r.until)), 'eight temporary repairs on r187, each with the step that ends it; none on r128', C187.COMPAT.repairs.length);
+ok(A128.COMPAT.repairs.length === 0 && C187.COMPAT.repairs.length === 5 && C187.COMPAT.repairs.every(r => r.name && /^steps? \d/.test(r.until)), 'five temporary repairs on r187, each with the step that ends it (step 3 ended three); none on r128', C187.COMPAT.repairs.length);
 ok(A128.COMPAT.ownDepth === false && C187.COMPAT.ownDepth === false, 'COMPAT.ownDepth off on both');
 ok(C187.COMPAT.r128Only.some(r => r.name === 'THREE.LuminanceFormat' && r.why) && C187.LuminanceFormat === C187.RedFormat, 'LuminanceFormat on r187: an r128-only name, recorded with its reason');
 {
@@ -68,7 +72,7 @@ ok(C187.COMPAT.r128Only.some(r => r.name === 'THREE.LuminanceFormat' && r.why) &
   const d = Object.getOwnPropertyDescriptor(RAW, 'Mesh');
   ok(d && d.writable && 'value' in d, 'r187\'s THREE has plain, writable properties (exposome\'s halfSpheres)');
   const q128 = loadThree(null, 128), q187 = loadThree(null, 187);
-  ok(q128.REVISION === '128' && q128.COMPAT && q128.COMPAT.rev === 128 && q187.REVISION === '187' && q187.COMPAT && q187.COMPAT.repairs.length === 8, 'tools/lib/three.mjs loadThree through require: each copy with compat applied');
+  ok(q128.REVISION === '128' && q128.COMPAT && q128.COMPAT.rev === 128 && q187.REVISION === '187' && q187.COMPAT && q187.COMPAT.repairs.length === 5, 'tools/lib/three.mjs loadThree through require: each copy with compat applied');
   const c = vm.createContext({ console }), t = loadThree(c, 187);
   ok(t && t.REVISION === '187' && t.COMPAT && c.THREE === t, 'tools/lib/three.mjs loadThree into a vm context');
 }
@@ -117,10 +121,7 @@ const ba = new RAW.BufferAttribute(new Float32Array(3), 3);
 const gone = {
   'updateRange (updateRanges and clearUpdateRanges in its place)': ba.updateRange === undefined && Array.isArray(ba.updateRanges) && typeof ba.clearUpdateRanges === 'function',
   'LinearEncoding, sRGBEncoding, Texture.encoding': RAW.sRGBEncoding === undefined && RAW.LinearEncoding === undefined && !('encoding' in new RAW.Texture()),
-  'DataTexture2DArray': RAW.DataTexture2DArray === undefined && typeof RAW.DataArrayTexture === 'function',
-  'ShaderChunk.encodings_fragment': RAW.ShaderChunk.encodings_fragment === undefined && typeof RAW.ShaderChunk.colorspace_fragment === 'string',
   'mapTexelToLinear and a map\'s vUv': !/mapTexelToLinear/.test(Object.values(RAW.ShaderChunk).join('\n')) && /vMapUv/.test(RAW.ShaderChunk.map_fragment),
-  'capabilities.floatVertexTextures': !/floatVertexTextures/.test(T187),
   'LoaderUtils.decodeText': RAW.LoaderUtils.decodeText === undefined,
   'LuminanceFormat (an r128-only name)': RAW.LuminanceFormat === undefined,
 };
@@ -129,13 +130,15 @@ for (const [k, v] of Object.entries(gone)) ok(v, `r187 alone has no ${k}: compat
 // ---- r128 learns r187's names
 console.log('-- r128 with compat');
 const KIT = read('tools/engine/kit.js');
-const MERGE = /if \(R\.count !== -1\) \{ e = Math\.max\(e, R\.offset \+ R\.count\); o = Math\.min\(o, R\.offset\); \}\s*R\.offset = o; R\.count = e - o; attr\.needsUpdate = true;/;
-ok(MERGE.test(KIT), 'tools/engine/kit.js upload still merges its range as this test reads it');
-const kitIn = (c, newNames) => {
-  vm.runInContext(newNames ? KIT.replace(MERGE, 'attr.addUpdateRange(o, e - o); attr.needsUpdate = true;').replace('function makeKit(', 'function makeKitNew(') : KIT, c, { filename: 'tools/engine/kit.js' });
-  return newNames ? c.makeKitNew(c.THREE) : c.makeKit(c.THREE);
+const ADD = 'attr.addUpdateRange(o, e - o); attr.needsUpdate = true;';
+ok(KIT.includes(ADD), 'tools/engine/kit.js upload adds its range in r187\'s names as this test reads it');
+// the kit as it was before step 3: its range merged by hand into r128's one updateRange
+const OLD = KIT.replace(ADD, '{ const R = attr.updateRange; if (R.count !== -1) { e = Math.max(e, R.offset + R.count); o = Math.min(o, R.offset); } R.offset = o; R.count = e - o; } attr.needsUpdate = true;');
+const kitIn = (c, old) => {
+  vm.runInContext((old ? OLD : KIT).replace('function makeKit(', old ? 'function makeKitOld(' : 'function makeKitNow('), c, { filename: 'tools/engine/kit.js' });
+  return old ? c.makeKitOld(c.THREE) : c.makeKitNow(c.THREE);
 };
-const Kold = kitIn(X.a128, false), Knew = kitIn(X.a128, true), K187 = kitIn(X.c187, false);
+const Kold = kitIn(X.a128, true), Knew = kitIn(X.a128, false), K187 = kitIn(X.c187, false);
 // a sequence: w i j v (write the words i..j-1), u n (K.upload of n items), g (three.js sends it: r128 sets count back to -1;
 // in r187's names clearUpdateRanges), r o c (a range set by hand before, not sent yet)
 const SEQ = [
@@ -157,28 +160,36 @@ const SEQ = [
     SEQ.push([k, n, L.join(' ')]);
   }
 }
-let envBad = [], foldBad = [], val = 1;
+let envBad = [], cardBad = [], val = 1;
 for (const [k, n, seq] of SEQ) {
   const mk = T => { const a = new T.BufferAttribute(new Float32Array(n * k), k); a.array.forEach((_, i) => { a.array[i] = i; }); return a; };
   const a = mk(A128), b = mk(A128), c = mk(C187);
+  // the card's copies (the buffers as made: the whole array), what three.js sends at g: r128 its one range or the whole,
+  // r187 each of its ranges or the whole; compared over the part last uploaded (used: what a draw reads)
+  const Ga = a.array.slice(), Gc = c.array.slice();
+  let va = a.version, vc = c.version, used = 0;
   for (const step of seq.split(' ')) {
     const op = step[0], [p, q] = step.slice(1).split(',').map(Number);
     if (op === 'w') { val++; for (const x of [a, b, c]) for (let i = p; i < q; i++) x.array[i] = val + i; }
-    else if (op === 'u') { Kold.upload(a, p); Knew.upload(b, p); K187.upload(c, p); }
-    else if (op === 'r') { a.updateRange.offset = p; a.updateRange.count = q; b.clearUpdateRanges(); b.addUpdateRange(p, q); c.updateRange.offset = p; c.updateRange.count = q; }
+    else if (op === 'u') { Kold.upload(a, p); Knew.upload(b, p); K187.upload(c, p); used = p * k; }
+    else if (op === 'r') { a.updateRange.offset = p; a.updateRange.count = q; for (const x of [b, c]) { x.clearUpdateRanges(); x.addUpdateRange(p, q); } }
     else if (op === 'g') {
-      // r187 as its WebGLAttributes reads it: the list (compat folds the old range in), then cleared
-      const L = c.updateRanges.map(x => [x.start, x.count]), want = a.updateRange.count === -1 ? [] : [[a.updateRange.offset, a.updateRange.count]];
-      if (!same(L, want) && foldBad.length < 3) foldBad.push(`${seq} at ${step}: ${JSON.stringify(L)} for ${JSON.stringify(want)}`);
-      c.clearUpdateRanges();
-      a.updateRange.count = -1; b.clearUpdateRanges();
+      // (as each copy's WebGLAttributes: sent, and its ranges cleared, only when the version moved since)
+      if (a.version !== va) { const u = a.updateRange; if (u.count === -1) Ga.set(a.array); else Ga.set(a.array.subarray(u.offset, u.offset + u.count), u.offset); va = a.version; a.updateRange.count = -1; b.clearUpdateRanges(); }
+      if (c.version !== vc) { const L = c.updateRanges; if (!L.length) Gc.set(c.array); else for (const x of L) Gc.set(c.array.subarray(x.start, x.start + x.count), x.start); vc = c.version; c.clearUpdateRanges(); }
+      let d = -1;
+      // (words r128 has as the kit last sent them: r187 has them too. A word written since its last K.upload is no part of
+      // it: r128's one range may carry it by chance, as the words between two ranges, r187's ranges not)
+      const Sa = a.sent ? new Float32Array(a.sent.buffer, a.sent.byteOffset, a.sent.length) : null;
+      for (let i = 0; i < used && d < 0; i++) if (Sa && Ga[i] === Sa[i] && Gc[i] !== Ga[i]) d = i;
+      if (d >= 0 && cardBad.length < 3) cardBad.push(`${seq} at ${step}: word ${d} on the card ${Gc[d]} for r128's ${Ga[d]}`);
     }
     const ra = [a.updateRange.offset, a.updateRange.count], rb = [b.updateRange.offset, b.updateRange.count];
     if ((ra[1] !== rb[1] || (ra[1] !== -1 && ra[0] !== rb[0]) || a.version !== b.version) && envBad.length < 3) envBad.push(`${seq} at ${step}: ${ra} for ${rb}`);
   }
 }
-ok(!envBad.length, `addUpdateRange on r128 gives K.upload's own range after every step of ${SEQ.length} call sequences (the merge written in r187's names)`, envBad.join(' | '));
-ok(!foldBad.length, `r187 with compat: K.upload's updateRange reaches updateRanges as r128 would send it, over the same ${SEQ.length} sequences`, foldBad.join(' | '));
+ok(!envBad.length, `addUpdateRange on r128 gives the range K.upload merged by hand before step 3 after every step of ${SEQ.length} call sequences`, envBad.join(' | '));
+ok(!cardBad.length, `r187: K.upload's ranges bring the card's copy of the used part to what r128's one range brings of what the kit sent, over the same ${SEQ.length} sequences`, cardBad.join(' | '));
 {
   const T = A128, t = new T.Texture(), rt = [];
   for (const v of ['srgb', 'srgb-linear', '', 'srgb-linear', 'srgb']) { t.colorSpace = v; rt.push([v, t.colorSpace, t.encoding]); }
@@ -188,7 +199,8 @@ ok(!foldBad.length, `r187 with compat: K.upload's updateRange reaches updateRang
   ok(T.DataArrayTexture === T.DataTexture2DArray && typeof T.BufferAttribute.prototype.addUpdateRange === 'function' && typeof T.InterleavedBuffer.prototype.clearUpdateRanges === 'function', 'r128: DataArrayTexture, addUpdateRange and clearUpdateRanges (InterleavedBuffer too)');
   const C = C187, u = new C.Texture(); u.encoding = C.sRGBEncoding; const e1 = [u.colorSpace, u.encoding]; u.encoding = C.LinearEncoding;
   ok(same(e1, ['srgb', 3001]) && u.colorSpace === '' && u.encoding === 3000, 'r187 with compat: Texture.encoding over colorSpace', [e1, u.colorSpace]);
-  ok(C.DataTexture2DArray === C.DataArrayTexture && C.ShaderChunk.encodings_fragment === C.ShaderChunk.colorspace_fragment && /define mapTexelToLinear/.test(C.ShaderChunk.common) && typeof C.LoaderUtils.decodeText === 'function' && C.LoaderUtils.decodeText(new Uint8Array([104, 195, 169])) === 'hé', 'r187 with compat: DataTexture2DArray, encodings_fragment, mapTexelToLinear, LoaderUtils.decodeText');
+  ok(/define mapTexelToLinear/.test(C.ShaderChunk.common) && typeof C.LoaderUtils.decodeText === 'function' && C.LoaderUtils.decodeText(new Uint8Array([104, 195, 169])) === 'hé', 'r187 with compat: mapTexelToLinear, LoaderUtils.decodeText');
+  ok(C.DataTexture2DArray === undefined && C.ShaderChunk.encodings_fragment === undefined, 'r187 with compat: no DataTexture2DArray or encodings_fragment any more (their repairs went in step 3)');
   ok(/float getDistanceAttenuation\([^)]*\) \{\n\tif \( cutoffDistance > 0\.0 && decayExponent > 0\.0 \) return pow\( saturate\( - lightDistance \/ cutoffDistance \+ 1\.0 \), decayExponent \);\n\treturn 1\.0;\n\}/.test(C.ShaderChunk.lights_pars_begin) && !/1\.0 \/ max\( pow\( lightDistance/.test(C.ShaderChunk.lights_pars_begin) && new C.PointLight().decay === 1 && new C.SpotLight().decay === 1 && new C.PointLight(0, 1, 2, 2).decay === 2 && new C.PointLight().isPointLight, 'r187 with compat: r128\'s falloff for point and spot lights, decay 1 when not given');
   ok(!/#ifdef OPAQUE/.test(C.ShaderChunk.opaque_fragment) && /gl_FragColor = vec4\( outgoingLight, diffuseColor\.a \)/.test(C.ShaderChunk.opaque_fragment), 'r187 with compat: opaque_fragment without the forced alpha, its colour line kept');
 }
@@ -237,6 +249,17 @@ ok(same(guard('m = new THREE.ShaderMaterial({ blending: THREE.CustomBlending,\n 
   let custom = 0;
   for (const f of files) { const t = read(f); if (t.includes('CustomBlending')) custom++; for (const l of guard(t)) hits.push(`${f}:${l}`); }
   ok(!hits.length, `no CustomBlending material with (One, One) alpha factors in ${files.length} files (${custom} of them blend their own way)`, hits.join(', '));
+  // the r128 names step 3 retired from the shell and the engine, whose repairs went then: a line of code that names one
+  // names its r187 form too, chosen by revision or by what the renderer has (the stories' and the studio's sources, the shell
+  // files, the engine, the home's sources)
+  walk('tools/home', /\.(js|mjs)$/); walk('tools/studio/sets', /\.(js|mjs)$/);
+  const RETIRED = [[/\bDataTexture2DArray\b/, /\bDataArrayTexture\b/], [/\bencodings_fragment\b/, /\bcolorspace_fragment\b/], [/\bfloatVertexTextures\b/, /floatVertexTextures !== undefined[^;]*maxVertexTextures/]];
+  const left = [];
+  for (const f of files) {
+    if (f === COMPAT_FILE || /^tools\/three\//.test(f)) continue;
+    read(f).split('\n').forEach((l, i) => { if (/^\s*(\/\/|\*)/.test(l)) return; for (const [old, now] of RETIRED) if (old.test(l) && !now.test(l)) left.push(`${f}:${i + 1}`); });   // (a comment's mention left alone)
+  }
+  ok(!left.length, `the r128 names step 3 retired (DataTexture2DArray, encodings_fragment, floatVertexTextures) only beside their r187 forms in ${files.length} files`, left.slice(0, 8).join(', '));
 }
 
 // ---- the browser part
@@ -412,25 +435,37 @@ function lab() {
     done(r);
     return out;
   };
-  // K.upload over frames: the bufferSubData calls that reach the context
+  // K.upload over frames: the bufferSubData calls that reach the context, the floats they send, and whether the card's copy
+  // of the used part (kept from the calls) is the array after each frame. The kit as it is (r187's names) where compat
+  // ran; as it was before step 3 (kit-old.js: its range merged by hand into r128's updateRange) on a copy alone
   L.upload = () => {
-    const r = mk(), gl = r.getContext(), K = makeKit(T), s = new T.Scene(), c = cam(0, 0, 5), n = 40;
+    const r = mk(), gl = r.getContext(), K = (C ? makeKit : makeKitOld)(T), s = new T.Scene(), c = cam(0, 0, 5), n = 40;
     const a = new T.BufferAttribute(new Float32Array(n * 3).map((_, i) => (i % 3 - 1) * 0.01 * i), 3); a.setUsage(T.DynamicDrawUsage);
     const g = new T.BufferGeometry(); g.setAttribute('position', a);
     const p = new T.Points(g, new T.PointsMaterial({ size: 2, sizeAttenuation: false })); p.frustumCulled = false; s.add(p);
-    const rec = [], bsd = gl.bufferSubData;
-    gl.bufferSubData = function (...x) { rec.push([x[1], x[3] === undefined ? null : x[3], x[4] === undefined ? null : x[4]].join(',')); return bsd.apply(gl, x); };
-    const out = [], frame = () => { rec.length = 0; r.render(s, c); out.push(rec.join(' ')); };
+    const rec = [], card = new Float32Array(a.array.length), bd = gl.bufferData, bsd = gl.bufferSubData;
+    let floats = 0, used = n * 3;
+    gl.bufferData = function (...x) { if (x[1] === a.array) card.set(a.array); return bd.apply(gl, x); };
+    gl.bufferSubData = function (...x) {
+      rec.push([x[1], x[3] === undefined ? null : x[3], x[4] === undefined ? null : x[4]].join(','));
+      if (x[2] === a.array) { const o = x[3] || 0, k = x[4] === undefined ? a.array.length - o : x[4]; card.set(a.array.subarray(o, o + k), x[1] / 4); floats += k; }
+      return bsd.apply(gl, x);
+    };
+    const out = { calls: [], floats: [], card: [] }, frame = () => {
+      rec.length = 0; floats = 0; r.render(s, c);
+      let same = true; for (let i = 0; i < used; i++) if (card[i] !== a.array[i]) same = false;
+      out.calls.push(rec.join(' ')); out.floats.push(floats); out.card.push(same);
+    };
     const w = (i, j) => { for (let k = i; k < j; k++) a.array[k] += 0.001; };
     K.upload(a, n); frame();
     w(9, 12); K.upload(a, n); frame();
     w(30, 33); K.upload(a, n); w(90, 93); K.upload(a, n); frame();
     frame();
     w(3, 4); K.upload(a, n); w(117, 118); K.upload(a, n); frame();
-    K.upload(a, 20); frame();
+    used = 60; K.upload(a, 20); frame();
     w(0, 1); K.upload(a, 20); w(57, 60); K.upload(a, 20); frame();
-    gl.bufferSubData = bsd;
-    out.push(gl.getError());
+    gl.bufferData = bd; gl.bufferSubData = bsd;
+    out.err = gl.getError();
     done(r);
     return out;
   };
@@ -488,13 +523,14 @@ async function browser(chromium) {
 };`;
   const PAGES = { r128: [F128], a128: [F128, COMPAT_FILE], raw: [F187], c187: [F187, COMPAT_FILE] };
   const page = k => `<!doctype html><html><body style="margin:0;background:#000"><script>${BIND}</script>
-${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tools/engine/kit.js"></script><script src="/lab.js"></script></body></html>`;
+${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tools/engine/kit.js"></script><script src="/kit-old.js"></script><script src="/lab.js"></script></body></html>`;
   const LAB = `(${lab.toString()})();`;
   const srv = http.createServer((req, res) => {
     const u = decodeURIComponent(new URL(req.url, 'http://x').pathname), send = (b, t) => { res.writeHead(200, { 'Content-Type': t, 'Cache-Control': 'no-store' }); res.end(b); };
     const k = /^\/(\w+)\.html$/.exec(u);
     if (k && PAGES[k[1]]) return send(page(k[1]), 'text/html');
     if (u === '/lab.js') return send(LAB, 'text/javascript');
+    if (u === '/kit-old.js') return send(OLD.replace('function makeKit(', 'function makeKitOld(').replace(/\nif \(typeof module[^\n]*\n?$/, '\n'), 'text/javascript');
     if ([F128, F187, COMPAT_FILE, 'tools/engine/kit.js'].includes(u.slice(1))) return send(fs.readFileSync(path.join(ROOT, u.slice(1))), 'text/javascript');
     res.writeHead(404); res.end();
   });
@@ -560,7 +596,8 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   ok(same(cp.oldNoLevel, ca.oldNoLevel) && same(cp.newNoPos.calls, ca.newNoPos.calls) && !ca.newNoPos.e, 'copyTextureToTexture with its level or position left out: the same on both', [cp.oldNoLevel, ca.oldNoLevel, cp.newNoPos, ca.newNoPos]);
   ok(same(cp.old1.calls, ca.old1.calls) && same(cp.new1.calls, cp.old1.calls) && same(ca.new1.calls, ca.old1.calls) && /^\d+,1,2,1,/.test(ca.old1.calls[0] || ''), 'copyTextureToTexture to level 1: the level goes to the destination on both (NETD\'s levels)', [cp.old1, ca.old1, cp.new1, ca.new1]);
   ok(ca.region.e && /copyTextureToTexture/.test(ca.region.e) && ca.srcLevel.e && !ca.region.calls.length, 'r128 with compat: a source region or level, which r128 has no form for, throws with the call named', [ca.region, ca.srcLevel]);
-  ok(same(c187.upload, a128.upload) && same(a128.upload, r128.upload) && a128.upload[a128.upload.length - 1] === 0, 'K.upload over seven frames: the same bufferSubData calls on both', [c187.upload, a128.upload]);
+  ok(same(a128.upload, r128.upload) && a128.upload.err === 0 && a128.upload.card.every(Boolean), `K.upload over seven frames on r128: the same bufferSubData calls as the kit before step 3 (${a128.upload.calls.filter(Boolean).length} frames send), the card's copy right after each`, [a128.upload, r128.upload]);
+  ok(c187.upload.err === 0 && c187.upload.card.every(Boolean) && c187.upload.floats.every((f, i) => f <= a128.upload.floats[i]), `K.upload over seven frames on r187: the card's copy right after each, in no more floats than r128 sends (${c187.upload.floats.join(' ')} against ${a128.upload.floats.join(' ')})`, [c187.upload, a128.upload]);
   ok(c187.xr.threw === null && a128.xr.threw === null && r128.xr.threw === null && c187.xr.presenting && a128.xr.presenting, 'a stand-in XR session with depth sensing and camera access runs a frame without throwing on both (r187: no binding asked)', [c187.xr, a128.xr]);
   ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);
   console.log('-- r128 with compat against r128 alone');

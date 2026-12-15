@@ -227,7 +227,15 @@ ${threeFiles().map(f => `<script src="/${f}"></script>`).join('')}<script src="/
 const K = makeKit(THREE), GL = { renderer: new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false }) };
 GL.renderer.setPixelRatio(1); GL.renderer.setSize(640, 400, false);
 ${text}
-window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, BALLD, MOLC, LABELD, MATHS, SLICE, DRAW };
+// (a buffer's update ranges not yet handed over, as one stretch { offset, count }, count -1 for none: r128's updateRange,
+// which three-compat.js joins added ranges into, or the envelope of r187's updateRanges)
+const pend = a => {
+  if (!a.updateRanges) return { offset: a.updateRange.offset, count: a.updateRange.count };
+  let s = Infinity, e = -Infinity;
+  for (const q of a.updateRanges) { s = Math.min(s, q.start); e = Math.max(e, q.start + q.count); }
+  return e > s ? { offset: s, count: e - s } : { offset: 0, count: -1 };
+};
+window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, BALLD, MOLC, LABELD, MATHS, SLICE, DRAW, pend };
 </script></body></html>`;
   const srv = http.createServer((req, res) => {
     const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -494,6 +502,8 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
       const { THREE: T, GL, LABELD, DRAW, MATHS } = window.__T, r = GL.renderer, gl = r.getContext(), out = {};
       const up = { full: 0, empty: 0, sub: [] }, ti = gl.texImage2D.bind(gl), ts = gl.texSubImage2D.bind(gl);
       gl.texImage2D = (...a) => { if (a.length >= 9) { if (a[8] == null) up.empty++; else up.full++; } else up.full++; return ti(...a); };
+      // (r187 makes a page whose source holds no data with texStorage2D, its levels and no pixels: made empty too)
+      if (gl.texStorage2D) { const tS = gl.texStorage2D.bind(gl); gl.texStorage2D = (...a) => { up.empty++; return tS(...a); }; }
       gl.texSubImage2D = (...a) => { const s = a.length === 7 ? a[6] : null; up.sub.push(s ? s.width * s.height : a[4] * a[5]); return ts(...a); };
       const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 640 / 400, 0.05, 50);
       cam.position.set(0, 0, 3); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
@@ -578,7 +588,7 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
     // own, labels hidden until the smaller levels hold them, places let go and taken again, a width kept, a large canvas
     // scaled down, the order farthest first
     const fx = await page.evaluate(KINDS => {
-      const { THREE: T, GL, MOLC, BALLD, LABELD, MOLS, MATHS } = window.__T, r = GL.renderer, gl = r.getContext(), out = {};
+      const { THREE: T, GL, MOLC, BALLD, LABELD, MOLS, MATHS, pend } = window.__T, r = GL.renderer, gl = r.getContext(), out = {};
       const kinds = KINDS.map(k => ({ name: k[0], c: k[1] }));
       const cam = new T.PerspectiveCamera(50, 640 / 400, 0.01, 50), look = (x, y, z) => { cam.position.set(x, y, z); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); };
       const crowd = (n, seed, nk) => {
@@ -635,8 +645,8 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         const b = BALLD.make({ n: 100000, renderer: r }), ca = b.objects()[0].geometry.attributes.aCol;
         const sc = new T.Scene(); sc.add(b.group); look(0, 0, 3); r.render(sc, cam);
         b.tinted(10, 2, true); b.tinted(90000, 3, true);
-        const w0 = b.waiting(); b.send(16384); const r1 = { offset: ca.updateRange.offset, count: ca.updateRange.count, waiting: b.waiting() };
-        r.render(sc, cam); b.send(16384); const r2 = { offset: ca.updateRange.offset, count: ca.updateRange.count, waiting: b.waiting() };
+        const w0 = b.waiting(); b.send(16384); const r1 = Object.assign(pend(ca), { waiting: b.waiting() });
+        r.render(sc, cam); b.send(16384); const r2 = Object.assign(pend(ca), { waiting: b.waiting() });
         r.render(sc, cam);
         out.spans = { w0, r1, r2 };
         b.dispose();
@@ -685,7 +695,7 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
     // eye sorting again after a label moved, a label in a place let go drawn as one in a place of its own, and a lost and
     // restored context (every label painted again, nothing left listening on the canvas)
     const f2 = await page.evaluate(async KINDS => {
-      const { THREE: T, GL, MOLC, BALLD, LABELD, MATHS } = window.__T, r = GL.renderer, gl = r.getContext(), out = {};
+      const { THREE: T, GL, MOLC, BALLD, LABELD, MATHS, pend } = window.__T, r = GL.renderer, gl = r.getContext(), out = {};
       const kinds = KINDS.map(k => ({ name: k[0], c: k[1] }));
       const cam = new T.PerspectiveCamera(50, 640 / 400, 0.01, 50), look = (x, y, z) => { cam.position.set(x, y, z); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); };
       const crowd = (n, seed) => {
@@ -703,9 +713,9 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         // (what the card holds after each update: the range three.js would hand over, then the range started afresh, as its
         // upload does)
         const upload = () => {
-          if (ca.version !== ver) { ver = ca.version; const u = ca.updateRange; if (u.count < 0) card.set(m.balls.col); else card.set(m.balls.col.subarray(u.offset, u.offset + u.count), u.offset); }
-          ca.updateRange.count = -1;
-          for (const x of m.meshes()) { x.instanceMatrix.updateRange.count = -1; if (x.geometry.attributes.aV) x.geometry.attributes.aV.updateRange.count = -1; }
+          if (ca.version !== ver) { ver = ca.version; const u = pend(ca); if (u.count < 0) card.set(m.balls.col); else card.set(m.balls.col.subarray(u.offset, u.offset + u.count), u.offset); }
+          ca.clearUpdateRanges();
+          for (const x of m.meshes()) { x.instanceMatrix.clearUpdateRanges(); if (x.geometry.attributes.aV) x.geometry.attributes.aV.clearUpdateRanges(); }
         };
         const firstOf = new Int32Array(3000);   // (each molecule's first ball, from the far balls' own layout: the crowd's order)
         { let b = 0; const nb = kinds.map(k => window.__T.molCoarse(window.__T.MOLS.m[k.name]).length); for (let i = 0; i < 3000; i++) { firstOf[i] = b; b += nb[C.kind[i]]; } }
@@ -747,15 +757,15 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         const N = 100000, b = BALLD.make({ n: N, renderer: r }), ca = b.objects()[0].geometry.attributes.aCol, rn = MATHS.rng(8);
         const open = []; let worst = 0, served = 0, f = 0, behind = 0, last = 0;
         const step = () => {
-          b.send(16384); const u = ca.updateRange, lo = u.count < 0 ? 0 : u.offset / 4, hi = u.count < 0 ? 0 : (u.offset + u.count) / 4;
+          b.send(16384); const u = pend(ca), lo = u.count < 0 ? 0 : u.offset / 4, hi = u.count < 0 ? 0 : (u.offset + u.count) / 4;
           if (u.count >= 0 && lo < last) behind++;
           if (u.count >= 0) last = lo;
           for (let k = open.length - 1; k >= 0; k--) { const s = open[k]; if (s[0] >= lo && s[1] <= hi) { worst = Math.max(worst, f - s[2]); served++; open.splice(k, 1); } }
-          u.count = -1; f++;
+          ca.clearUpdateRanges(); f++;
         };
         for (; f < 120;) { for (let k = 0; k < 5; k++) { const a = Math.floor(rn() * (N - 10)), c = 1 + Math.floor(rn() * 9); b.tinted(a, c, true); open.push([a, a + c, f]); } step(); }
         let drain = 0; while (b.waiting() && drain < 100) { step(); drain++; }
-        b.tinted(1000, 40000, true); b.send(16384); const big = { offset: ca.updateRange.offset, count: ca.updateRange.count, waiting: b.waiting() };
+        b.tinted(1000, 40000, true); b.send(16384); const big = Object.assign(pend(ca), { waiting: b.waiting() });
         out.send = { worst, served, open: open.length, drain, behind, big };
         b.dispose();
       }

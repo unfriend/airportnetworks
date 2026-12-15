@@ -628,15 +628,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "robots.robots",
-      "needs": 321,
+      "needs": 364,
       "engine": 1,
-      "fp": "b65137a80b2582f7",
+      "fp": "3f5814f224dd8bae",
       "bytes": 1093447,
       "files": {
         "audio/narration.mp3": "7b766e4d5f6856c9",
         "main.js": "d4da880af77efb47",
         "minis.js": "ab7fe814e2e58b73",
-        "story.json": "425bb2694a11e858"
+        "story.json": "190f03fc3d496eea"
       }
     },
     {

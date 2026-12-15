@@ -399,7 +399,7 @@ void main() {
   }
   // a texture that stands for the session's own (three.js binds the WebGL texture we give it, as it is: never uploaded)
   function placeholder(arr) {
-    const t = arr ? new THREE.DataTexture2DArray(null, 1, 1, 1) : new THREE.Texture();
+    const t = arr ? new THREE.DataArrayTexture(null, 1, 1, 1) : new THREE.Texture();
     t.version = 0;
     return t;
   }
@@ -680,8 +680,8 @@ void main() {
       e.pm0 = e.pm.slice();   // (the pose as merged: later drift is measured against it)
     }
     const a = g.attributes.position, b = g.index;
-    a.updateRange.offset = 0; a.updateRange.count = vo * 3; a.needsUpdate = true;
-    b.updateRange.offset = 0; b.updateRange.count = io; b.needsUpdate = true;
+    a.clearUpdateRanges(); a.addUpdateRange(0, vo * 3); a.needsUpdate = true;
+    b.clearUpdateRanges(); b.addUpdateRange(0, io); b.needsUpdate = true;
     g.setDrawRange(0, io);
     R.visible = io > 0;
     S.dirty = 0; S.merges++; S.mverts = vo;

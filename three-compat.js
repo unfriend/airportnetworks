@@ -117,23 +117,19 @@
         set(v) { this._urs = v; } });
       P.clearUpdateRanges = function () { if (this._urs) this._urs.length = 0; if (this._ur) this._ur.count = -1; };
     }
-    repair('BufferAttribute and InterleavedBuffer updateRange over updateRanges and clearUpdateRanges', 'steps 3-5');
+    repair('BufferAttribute and InterleavedBuffer updateRange over updateRanges and clearUpdateRanges', 'steps 4, 5');
     // encodings (gone r162): the constants, Texture.encoding over colorSpace, renderer.outputEncoding (the class below)
     T.LinearEncoding = 3000; T.sRGBEncoding = 3001;
     Object.defineProperty(T.Texture.prototype, 'encoding', { configurable: true,
       get() { return this.colorSpace === T.SRGBColorSpace ? 3001 : 3000; },
       set(v) { this.colorSpace = v === 3001 ? T.SRGBColorSpace : T.NoColorSpace; } });
-    repair('LinearEncoding, sRGBEncoding, Texture.encoding and renderer.outputEncoding over colour spaces', 'steps 3, 5');
-    T.DataTexture2DArray = T.DataArrayTexture;
-    repair('DataTexture2DArray as DataArrayTexture', 'step 3');
-    // shader texts: LABELD's #include <encodings_fragment> (colorspace_fragment since r154); the name signs and the
-    // studio's board read vUv for a map (vMapUv since r151) and call mapTexelToLinear (gone r152; NoColorSpace: identity)
-    T.ShaderChunk.encodings_fragment = T.ShaderChunk.colorspace_fragment;
-    repair('ShaderChunk.encodings_fragment as colorspace_fragment', 'step 3');
+    repair('LinearEncoding, sRGBEncoding, Texture.encoding and renderer.outputEncoding over colour spaces', 'step 5');
+    // shader texts: the studio's board reads vUv for a map (vMapUv since r151) and calls mapTexelToLinear (gone r152;
+    // NoColorSpace: identity). (Step 3 wrote the shell's and the engine's in r187's names: DataArrayTexture,
+    // colorspace_fragment, the name signs' vMapUv, capabilities.maxVertexTextures where floatVertexTextures is gone)
     T.ShaderChunk.common += '\n#if defined( USE_MAP ) && !defined( USE_UV )\n#define vUv vMapUv\n#endif\n#define mapTexelToLinear( t ) ( t )\n';
-    repair('the common chunk: vUv as vMapUv for a map, mapTexelToLinear as the identity', 'steps 3, 5');
-    repair('capabilities.floatVertexTextures (the people\'s bodies and the tutorial\'s guide read it)', 'step 3');
-    repair('copyTextureToTexture(position, src, dst, level), r128\'s order, as (src, dst, null, position, 0, level)', 'steps 3, 4');
+    repair('the common chunk: vUv as vMapUv for a map, mapTexelToLinear as the identity', 'step 5');
+    repair('copyTextureToTexture(position, src, dst, level), r128\'s order, as (src, dst, null, position, 0, level)', 'step 4');
     if (!T.LoaderUtils.decodeText) {
       T.LoaderUtils.decodeText = function (array) {   // (r128's own)
         if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(array);
@@ -222,8 +218,7 @@
           }
           return direct.apply(this, arguments);
         };
-        // repairs: capabilities.floatVertexTextures (gone r163; always there with WebGL2), and the old copy order
-        if (this.capabilities.floatVertexTextures === undefined) this.capabilities.floatVertexTextures = this.capabilities.maxVertexTextures > 0;
+        // repair: the old copy order
         const copy = this.copyTextureToTexture;
         this.copyTextureToTexture = function (a, b, c, d) {
           return a && (a.isVector2 || a.isVector3) ? copy.call(this, b, c, null, a, 0, d || 0) : copy.apply(this, arguments);

@@ -186,7 +186,7 @@ void main() {
     return geo;
   }
   function upload(attr, n) {
-    const k = attr.itemSize, len = n * k, a = attr.array, R = attr.updateRange;
+    const k = attr.itemSize, len = n * k, a = attr.array;
     if (!len) return;
     const w = attr.words || (attr.words = new Uint32Array(a.buffer, a.byteOffset, a.length)), s = attr.sent || (attr.sent = new Uint32Array(a.length));
     let i = 0, j = len - 1;
@@ -197,8 +197,10 @@ void main() {
     }
     let o = i - i % k, e = j - j % k + k;
     s.set(w.subarray(o, e), o); attr.sentN = len;
-    if (R.count !== -1) { e = Math.max(e, R.offset + R.count); o = Math.min(o, R.offset); }
-    R.offset = o; R.count = e - o; attr.needsUpdate = true;
+    attr.addUpdateRange(o, e - o); attr.needsUpdate = true;
+  }
+  function pix(r, name, value) {
+    if (r.state && r.state.pixelStorei) r.state.pixelStorei(name, value); else r.getContext().pixelStorei(name, value);
   }
   const showMs = (dt, ms) => (typeof buildMs === 'function' && typeof GL !== 'undefined' && GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting ? Math.min(ms, Math.max(2, buildMs(dt))) : ms);
   function dispose(set) {
@@ -208,7 +210,7 @@ void main() {
     });
   }
   return { THREE, smooth, clamp, lerp, prog, rng, gauss, v3, unit, rgb, ramp, U, GLSL, points, lines, fade, rim, solid, newSet,
-    pointsGeo, linesGeo, tube, merge, paint, upload, showMs, dispose };
+    pointsGeo, linesGeo, tube, merge, paint, upload, pix, showMs, dispose };
 }
 const K = makeKit(THREE);
 const { smooth, clamp } = K;
@@ -5173,7 +5175,7 @@ void main() {
   vec4 c = texture2D(uMap, vUv);
   gl_FragColor = vec4(c.rgb, c.a * vA * uA);
   #include <tonemapping_fragment>
-  #include <encodings_fragment>
+  #include <${THREE.COMPAT && THREE.COMPAT.rev >= 154 ? 'colorspace_fragment' : 'encodings_fragment'}>
 }`;
   function make(o) {
     o = o || {};
@@ -5183,13 +5185,8 @@ void main() {
     group.name = o.name || 'labels';
     const pos = new Float32Array(12 * n), cor = new Float32Array(8 * n), uv = new Float32Array(8 * n), aA = new Float32Array(4 * n);
     const A = { position: new THREE.BufferAttribute(pos, 3), aCorner: new THREE.BufferAttribute(cor, 2), uv: new THREE.BufferAttribute(uv, 2), aA: new THREE.BufferAttribute(aA, 1) };
-    for (const k in A) { const a = A[k]; a.setUsage(THREE.DynamicDrawUsage); a.onUpload(() => { a.updateRange.count = -1; }); }
-    const mark = (a, w, i0, i1) => {
-      const u = a.updateRange;
-      if (u.count < 0) { u.offset = w * i0; u.count = w * (i1 - i0); }
-      else { const e = Math.max(u.offset + u.count, w * i1); u.offset = Math.min(u.offset, w * i0); u.count = e - u.offset; }
-      a.needsUpdate = true;
-    };
+    for (const k in A) { const a = A[k]; a.setUsage(THREE.DynamicDrawUsage); a.onUpload(() => { a.clearUpdateRanges(); }); }
+    const mark = (a, w, i0, i1) => { a.addUpdateRange(w * i0, w * (i1 - i0)); a.needsUpdate = true; };
     const U = { uH: { value: o.h || 0.05 }, uNear: { value: o.near || 0 }, uA: set && set.uA ? set.uA : { value: 1 } };
     const L = [], wait = [], pages = [], free = [], fresh = [];
     let cnt = 0, sent = 0, dead = false, cur = 0, slices = 0, mipsMade = 0;
@@ -5198,10 +5195,11 @@ void main() {
       const tex = new THREE.DataTexture(null, PW, PH, THREE.RGBAFormat);
       tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
       tex.anisotropy = 4; tex.needsUpdate = true;
+      if (tex.source) tex.source.dataReady = false;
       const g = new THREE.BufferGeometry();
       for (const k in A) g.setAttribute(k, A[k]);
       const idx = new THREE.BufferAttribute(4 * n > 65535 ? new Uint32Array(6 * n) : new Uint16Array(6 * n), 1);
-      idx.setUsage(THREE.DynamicDrawUsage); idx.onUpload(() => { idx.updateRange.count = -1; });
+      idx.setUsage(THREE.DynamicDrawUsage); idx.onUpload(() => { idx.clearUpdateRanges(); });
       g.setIndex(idx); g.setDrawRange(0, 0);
       const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({ uMap: { value: tex } }, U), vertexShader: VS, fragmentShader: FS,
         transparent: true, depthTest: !!o.depthTest, depthWrite: false });
@@ -5295,9 +5293,10 @@ void main() {
       mark(A.aCorner, 2, 4 * i, 4 * i + 4); mark(A.uv, 2, 4 * i, 4 * i + 4); writeA(i);
       at.P.dirty = true;
       const tex = at.P.tex;
+      R.initTexture(tex);
       tex.generateMipmaps = false;
       SRC.image = pic;
-      R.copyTextureToTexture(V2.set(at.x, at.y), SRC, tex);
+      R.copyTextureToTexture(SRC, tex, null, V2.set(at.x, at.y), 0, 0);
       tex.generateMipmaps = true;
       SRC.image = null;
       sent += pic.width * pic.height * 4;
@@ -5629,7 +5628,7 @@ void main() {
     for (let q = 0; q < K; q++) { const c = new T.Color((o.kindColors && o.kindColors[q]) || KIND_COLS[q % KIND_COLS.length]); kCol[3 * q] = Math.round(c.r * 255); kCol[3 * q + 1] = Math.round(c.g * 255); kCol[3 * q + 2] = Math.round(c.b * 255); }
     const LM = Math.min(P.m, B.linksMax), li = new Uint32Array(2 * Math.max(1, LM));
     const linkG = geo(0, 0, li), linkO = new T.LineSegments(linkG, lineM);
-    linkG.index.setUsage(T.DynamicDrawUsage); linkG.index.onUpload(() => { linkG.index.updateRange.count = -1; });
+    linkG.index.setUsage(T.DynamicDrawUsage); linkG.index.onUpload(() => { linkG.index.clearUpdateRanges(); });
     linkO.frustumCulled = false; inner.add(linkO);
     let drawn = 0, want = 0;
     const linkAt = (q, x) => (byK ? byK[kAt[q] + x] : x);
@@ -5668,7 +5667,7 @@ void main() {
         for (let c = 0; c < kGive[q]; c++) { const e = L[c]; li[2 * t] = at[P.e[2 * e]]; li[2 * t + 1] = at[P.e[2 * e + 1]]; t++; }
       }
       drawn = t;
-      const u = linkG.index.updateRange; u.offset = 0; u.count = Math.max(1, 2 * t); linkG.index.needsUpdate = true;
+      linkG.index.clearUpdateRanges(); linkG.index.addUpdateRange(0, Math.max(1, 2 * t)); linkG.index.needsUpdate = true;
       linkG.setDrawRange(0, 2 * drawn); linkO.visible = drawn > 0 && !thick;
       thickFill(false);
       return drawn;
@@ -5702,7 +5701,7 @@ void main() {
           for (let c = 0; c < 4; c++) { ca[4 * t + c] = colA[4 * a + c]; cb[4 * t + c] = colA[4 * b + c]; }
         }
       }
-      for (const k of ends ? ['aA', 'aB'] : ['aA', 'aAt', 'aB', 'aBt', 'aCa', 'aCb']) { const x = A[k], u = x.updateRange; u.offset = 0; u.count = Math.max(1, m * x.itemSize); x.needsUpdate = true; }
+      for (const k of ends ? ['aA', 'aB'] : ['aA', 'aAt', 'aB', 'aBt', 'aCa', 'aCb']) { const x = A[k]; x.clearUpdateRanges(); x.addUpdateRange(0, Math.max(1, m * x.itemSize)); x.needsUpdate = true; }
       thick.g.instanceCount = m; thick.o.visible = m > 0;
     }
     const links = kk => { want = Math.max(0, Math.min(LM, kk === undefined ? B.links : kk | 0)); return relink(); };
@@ -5717,7 +5716,7 @@ void main() {
     const rib = {};
     for (const [k, a] of [['aA', 3], ['aAt', 3], ['aB', 3], ['aBt', 3]]) ribG.setAttribute(k, rib[k] = new T.InstancedBufferAttribute(new Float32Array(a * RN), a));
     ribG.setAttribute('aKc', rib.aKc = new T.InstancedBufferAttribute(new Uint8Array(4 * RN), 4, true));
-    for (const k in rib) { const x = rib[k]; x.setUsage(T.DynamicDrawUsage); x.onUpload(() => { x.updateRange.count = -1; }); }
+    for (const k in rib) { const x = rib[k]; x.setUsage(T.DynamicDrawUsage); x.onUpload(() => { x.clearUpdateRanges(); }); }
     ribG.instanceCount = 0;
     const ribM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uW: { value: RW[0] }, uPx: { value: RW[1] }, uA: { value: 0.9 },
       uW2: { value: RW2[0] }, uPx2: { value: RW2[1] }, uA2: { value: RW2[2] } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false });
@@ -5732,8 +5731,8 @@ void main() {
     };
     const ribSend = m => {
       for (const k in rib) {
-        const x = rib[k], u = x.updateRange, hi = m * x.itemSize;
-        u.count = Math.max(1, u.count >= 0 ? Math.max(u.offset + u.count, hi) : hi); u.offset = 0; x.needsUpdate = true;
+        const x = rib[k];
+        x.addUpdateRange(0, Math.max(1, m * x.itemSize)); x.needsUpdate = true;
       }
     };
     const ribFill = () => {
@@ -5945,7 +5944,7 @@ void main() {
     const SLV = SN ? Math.max(0, Math.round(Math.log2(SPX / 8))) : 0, SRETRY = SH && SH.retry > 0 ? +SH.retry : 10000;
     let SBYTES = 0; for (let L = 0; L <= SLV; L++) SBYTES += (SPX >> L) * (SPX >> L) * 4;
     const shA = new Float32Array(SN ? n : 1).fill(-1), aSh = new T.BufferAttribute(shA, 1);
-    aSh.setUsage(T.DynamicDrawUsage); aSh.onUpload(() => { aSh.updateRange.count = -1; });
+    aSh.setUsage(T.DynamicDrawUsage); aSh.onUpload(() => { aSh.clearUpdateRanges(); });
     const shIdx = new Uint32Array(Math.max(1, SN)), shCell = new Int32Array(Math.max(1, SN)).fill(-1), shSt = new Map(), shWant = new Int32Array(Math.max(1, SN));
     let shTex = null, shM = null, shO = null, shW = 0, shAsk = 0, shUp = 0, shBytes = 0, shFail = 0, shMade = false, shTick = 0, shShown = 0;
     if (SN) {
@@ -5953,7 +5952,7 @@ void main() {
       shM = mat(SH_V, PIC_F, { uK: PK, uMap: { value: null }, uMinPx: { value: SMIN }, uCellPx: { value: SPX }, uLodMax: { value: SLV }, uGrid: { value: new T.Vector2(SC, SR) } });
       shO = obj(g, shM, base + pages.length + 1); shO.visible = false;
     }
-    const shSend = (i, c) => { const s = at[i]; shA[s] = c; const u = aSh.updateRange; if (u.count < 0) { u.offset = s; u.count = 1; } else { const e = Math.max(u.offset + u.count, s + 1); u.offset = Math.min(u.offset, s); u.count = e - u.offset; } aSh.needsUpdate = true; };
+    const shSend = (i, c) => { const s = at[i]; shA[s] = c; aSh.addUpdateRange(s, 1); aSh.needsUpdate = true; };
     const shList = () => { let k = 0; for (let c = 0; c < SN; c++) { const i = shCell[c]; if (i >= 0 && (shSt.get(i) || {}).st === 'on') shIdx[k++] = at[i]; } shO.geometry.index.needsUpdate = true; shO.geometry.setDrawRange(0, k); shO.visible = k > 0 && nearOn && FA >= 0.5; shShown = k; return k; };
     const shClose = a => { if (a) { for (const m of a) if (m && m.close) m.close(); a.length = 0; } };
     function shGet(i) {
@@ -5975,6 +5974,7 @@ void main() {
       if (shMade || !SN || !R) return false;
       shTex = new T.DataTexture(null, SC * SPX, SR * SPX, T.RGBAFormat);
       shTex.flipY = false; shTex.generateMipmaps = true; shTex.minFilter = T.LinearMipmapLinearFilter; shTex.magFilter = T.LinearFilter; shTex.needsUpdate = true;
+      if (shTex.source) shTex.source.dataReady = false;
       shM.uniforms.uMap.value = shTex; R.initTexture(shTex); shMade = true;
       shTex.generateMipmaps = false;
       const gl = R.getContext(), tt = R.properties.get(shTex).__webglTexture;
@@ -5996,7 +5996,7 @@ void main() {
         if (c >= 0) {
           const was = shCell[c], cx = (c % SC) * SPX, cy = Math.floor(c / SC) * SPX;
           if (was >= 0) { shSt.delete(was); shSend(was, -1); }
-          for (let L = 0; L < x.bmp.length; L++) { SRC1.image = x.bmp[L]; R.copyTextureToTexture(V2c.set(cx >> L, cy >> L), SRC1, shTex, L); }
+          for (let L = 0; L < x.bmp.length; L++) { SRC1.image = x.bmp[L]; R.copyTextureToTexture(SRC1, shTex, null, V2c.set(cx >> L, cy >> L), 0, L); }
           SRC1.image = null;
           shClose(x.bmp);
           x.bmp = null; x.st = 'on'; x.cell = c; shCell[c] = got; shUp++; shBytes += SBYTES;
@@ -31008,7 +31008,7 @@ function panelPatch(P, cv, x, y, noMip) {
     if (!wt || pr.__version !== T.version) return;
     if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
     R.state.bindTexture(gl.TEXTURE_2D, wt);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    K.pix(R, gl.UNPACK_FLIP_Y_WEBGL, T.flipY); K.pix(R, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); K.pix(R, gl.UNPACK_ALIGNMENT, 4);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? P.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
     if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
     P.patched = (P.patched || 0) + 1;
@@ -31826,7 +31826,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'b95a140dd40d5f7e';
+const STUDIO_BUILD = '924ad7fd4a40a7cf';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
