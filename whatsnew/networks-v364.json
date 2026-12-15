@@ -1,0 +1,21 @@
+{
+  "version": "networks-v364",
+  "date": "2026-12-15",
+  "new": [
+    "A second copy of three.js, r187, now sits beside r128. In developer mode, one device at a time can load r187 instead. Every other device, and any device without developer mode, keeps r128.",
+    "The switch is a three.js line beside the Logbook link on a page, and a row on the headset menu's Debug tab. Reload now, pressed twice, opens the page again with the copy chosen. If r187 does not load, the page goes back to r128 and says so.",
+    "On r187 a small compatibility file keeps today's look: the same colours, blending, draw order and light falloff as on r128.",
+    "Bench reports, notes, the performance run and the bench's measurements now say which three.js ran, its GL errors and the frames over 25 ms.",
+    "The headset bench can switch a headset's three.js, compare r128 and r187 in turns, and take pictures during a whole story."
+  ],
+  "test": [
+    "Pictures, headset code and panels compared with the last version in every story and the studio: nothing changed on r128 beyond the tools' own noise.",
+    "The compatibility file's own test (87 checks), the contract test on both copies, and the headset, start page, home, eye lock, sharp text, occlusion, uploads, developer mode and bench smoke blocks on both copies. On r187 the only failures are the LBI tour's two known shader errors, which the next step fixes.",
+    "The multiplayer test's presenter, one story, preview, camera and standby rounds on both copies, the relay's tests (1,940 and 601 checks) and the bench's new three.js checks: all passed.",
+    "The performance run smoke block failed on and off here, also on an unchanged copy: the test browser stopped drawing frames for a while."
+  ],
+  "untested": [
+    "Everything with r187 on a real headset: entering VR and AR, the eye lock, depth and occlusion, the layer, foveation and frame times. The first look on the test headsets follows this release.",
+    "The Debug tab's three.js row and Reload now on a headset, and switching depth sensing during a session."
+  ]
+}
