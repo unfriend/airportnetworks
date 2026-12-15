@@ -15,15 +15,15 @@ line says where.
 ## What stands
 
 Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev`; the `dev` line and the three.js
-line brought up to date at about 14:45 UTC on 15 December (release v365). Before it: the end of
+line brought up to date at about 21:45 UTC on 15 December (release v366). Before it: the end of
 `docs/handover-2026-12-08-late.md`, whose last entry, 22:50 by its clock, is 19:25 UTC.
 
-- **`dev`** is **networks-v365** (shell 365, `FORMAT` `networks-78`, unchanged) since about 14:45 UTC on 15 December:
-  three.js stage 1's step 3 (plan row TJ), the shell and the shared engine on r187's own calls. Before it, v364 (06:56
-  UTC, steps 1 and 2): a second copy, `three-r187.min.js`, beside r128, `three-compat.js`, the three.js tools and the
-  per-device switch in developer mode. Every device without the switch keeps r128 exactly as before (the identity proofs:
-  0 differences beyond the tools' own noise). Before them, v363 (presenter mode and stories switched off at the circles,
-  plan rows PR and AC, 12 December).
+- **`dev`** is **networks-v366** (shell 366, `FORMAT` `networks-78`, unchanged) since about 21:45 UTC on 15 December:
+  three.js stage 1's step 5 (plan row TJ), the studio on both copies, with r187's own add-ons; compat has no temporary
+  repairs left. Before it on the same day: v364 (steps 1 and 2: r187 beside r128 and the per-device switch in developer
+  mode), v365 (step 3: the shell and engine on r187's calls) and step 4 (the stories' own code, package only). Every
+  device without the switch keeps r128 exactly as before (the identity proofs: 0 differences beyond the tools' own
+  noise). Before them, v363 (presenter mode and stories switched off at the circles, plan rows PR and AC, 12 December).
 - **`main`** is **networks-v362** since 11:47 UTC on 11 December (the owner: "i meant put the current dev on main"), the
   release the event ran on. It stays there until the owner says (14 December: "Leave main at v362 for now").
 - **The event** (14 December, the main site, room FJV) is over. Two of about 22 event headsets sent a run log (headset runs
@@ -46,10 +46,9 @@ line brought up to date at about 14:45 UTC on 15 December (release v365). Before
 
 **In flight**
 
-- three.js stage 1 (plan row TJ): steps 1 to 3 are released (v364, v365) and measured (headset runs parts 78, 79);
-  step 4 (the stories' own code) is merged, package only. Building: step 5 (the studio on both copies, release v366) in
-  the worktree `three-studio`; then its headset checks (`bench-5.md`) and the rooms runs (step 6) (`docs/plan.md`, TJ,
-  "Stage 1, step by step").
+- three.js stage 1 (plan row TJ): steps 1 to 5 are done (v364, v365, the stories' package push, v366); steps 2 to 4
+  measured (headset runs parts 78 to 80). Next: v366's studio checks on q3x and q3u (`bench-5.md`), then the rooms runs
+  (step 6), gate 2's A/B (step 7) and every story whole on r187 (step 8) (`docs/plan.md`, TJ, "Stage 1, step by step").
 - The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
   runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
   Left, later: the early 45 to 76 ms frames at 1.8 to 3.6 s (cause not named) and the section's `stain()` and `noise3`
@@ -78,6 +77,17 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-15 21:45 UTC** Release **v366** on `dev`: three.js stage 1, step 5 (plan row TJ; `wf_0318f502-35b`, 1.82M
+  with step 4: Opus builders for 5a and 5b, two Sonnet reviews, an Opus fix of every finding, a Sonnet check). The
+  studio's 14 add-ons as r187's own in `tools/studio/vendor-r187/` (made by `tools/three/vendor.mjs addons`, two patches
+  to r187's FBX loader: Z-up left to the studio's own guess, a rotation of 180 degrees or more keeps its end key), the
+  studio built per copy (`stories/studio-core187.js`, `-convert187.js`, `-edit187.js`, chosen by revision, not in `SHELL`:
+  cached on first fetch), the studio's own code on r187's calls (the exporter's `parseAsync`, KTX2's capture window, JPEG
+  kept, `uv1`, `colorSpace`, lights, the board shader, `updateWorldMatrix` forced where the studio places by hand).
+  `test-compat --final` 91 of 91: no temporary repair left. r128 unchanged (`xrsame --exact`, `panelsame`, `same.mjs`).
+  Smoke: the studio blocks on both copies, the collab rounds `--studio`, `--studio-scenes`, `--datanet`, `--smallworld`,
+  `--behave`, `--trackers` on both. Left: r187's `MeshStandardMaterial` about 4 % darker (compat's chunks, step 9),
+  Dive +0.7 ms on r187 (gate 2). Next: `bench-5.md`.
 - **2026-12-15 19:59 UTC** The stories' own code on r187's names measured on q3x and q3u, written up as headset runs part 80 (plan row TJ, stage 1, step 4, v365 package only; logbook post `2026-12-15-three-stories-on-r187` sent). The tutorial's nodes are as bright on r187 as on r128 (hexagon grey 5.62 / 5.61 on q3x, 7.43 on both on q3u), lbi runs on r187 with GL errors 0 and no `vColor` error and looks as r128, GL errors 0 in all eight stories on both headsets with no 4 % darkening seen, r128 unchanged (means within 0.15 ms). Dive is still +0.7 ms on r187 (GPU-bound, known, gate 2). Untested: worn comfort, controllers, sound, console text beyond the `errs` column, the stories not in the look plan (robots, pass, nmd, pet, cdk5 ... come whole in step 8).
 - **2026-12-15 19:26 UTC** three.js stage 1, step 4 (the stories' own code on r187's names, plan row TJ) merged into
   `dev`, package only (no `VERSION`; `wf_0318f502-35b`: an Opus builder, two Sonnet reviews with nothing above low, an Opus
@@ -112,34 +122,3 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
   identity proofs done; cut in the smoke check). Picked up by `wf_1530fb9c-4a7`: a builder finishes step 1 from its notes,
   then step 2, the two reviews, the fix round and the check, as planned.
 - **2026-12-14 23:32 UTC** The three.js move's probes measured on q3x and q3u (plan row TJ, slice 0, the probes' measurement) and written up as headset runs part 77: nothing r187 needs costs frame time; the classic layer and sharp-text quads work; r187's own depth sensing hides the test posts and cuts edges in hard steps, and stays off until a person judges it; r187 looks much darker (`docs/headset-runs.md`, part 77; `docs/plan.md`, TJ). Next: stage 1's steps.
-- **2026-12-14 21:45 UTC** three.js stage 1's build plan written (plan row TJ, `wf_88310f90-cdf`, 0.80M, read only;
-  an Opus planner, two Sonnet checks against the code, an Opus final): eleven steps through the flip, shell releases v364
-  (the switch), v365 (shell and engine), v366 (the studio), v367 (the flip); about 16M tokens said, 32M likely, about 14
-  hours of q3x bench time; `docs/plan.md`, TJ, "Stage 1, step by step". Steps 1 and 2 (the tools, the compat file and
-  the switch) started at once (`wf_d639c108-dc9`, worktree `three`, branch `three-s1`); the probes' fix round runs.
-- **2026-12-14 21:05 UTC** The owner's answers for the night (plan row TJ): r187 *All the way to the flip* on `dev`,
-  no token cap ("just go, the change is needed anyway"), the room plans with one r187 and one r128 headset before gate 2,
-  blockers worked around and listed; the stage-1 build plan is being written (`wf_88310f90-cdf`), the probes built
-  (`wf_e412c2d7-548`) (`docs/plan.md`, TJ, "The owner's answers before a night's sleep").
-- **2026-12-14 21:00 UTC** The aging ovary's A/B measured on q3x and q3u at once (plan row M5, headset runs part 76): three
-  true cold opens a side, the worst frame 36 to 59 ms down to 22 to 25 ms, missed refreshes 43 to 55 down to 28 to 37, the
-  6 s run (74 to 105 ms before) gone in 5 of 6 tries and 70 ms in the sixth; the early 45 to 76 ms frames at 1.8 to 3.6 s
-  and the heap (101 to 125 MB) unchanged; the stain's garbage is the next target.
-- **2026-12-14 20:45 UTC** three.js stage 1, the spec test merged into `dev` (plan row TJ, `wf_5d9dda05-40b`, 1.01M; two
-  reviews, 37 findings, all fixed): `node tools/spec/contract.mjs`, green on networks-v363 (r128) in about 7 s; with r187
-  swapped in (`--three`) it names `DataTexture2DArray`, `LinearEncoding`, `LuminanceFormat`, `sRGBEncoding`,
-  `renderer.outputEncoding`, `renderer.state.bindXRFramebuffer` and two page errors in hello; the keep list (44 rows) and
-  the worn list (W1 to W10); `AGENTS.md` and `docs/agents/testing.md` name it. Push held while the ovary's A/B measures.
-- **2026-12-14 20:35 UTC** The aging ovary's fix merged into `dev` and pushed (package only, plan row M5), after the A/B's
-  before side on q3x and q3u (three true cold opens each, all six with the long main-thread run: q3x 84, 74 and 88 ms,
-  q3u 106, 89 and 104 ms frames about 6.5 to 9.6 s after the open); the after side next.
-- **2026-12-14 20:15 UTC** The docs and rules split merged into `dev` (plan row RP), with the owner's answers (multiple
-  choice): *45 KB is fine, merge it* (`tools/docs/rules.mjs` warns from 46 KB) and the guard hook *Keep logging*. From
-  now on the state goes here, the plan into `docs/plan.md`, the headset runs into `docs/headset-runs.md`.
-- **2026-12-14 20:10 UTC** The aging ovary's fix built, reviewed and fixed (plan row M5, `wf_f2c1da06-3ea`, 0.44M; branch
-  `ovary-typed`, `d570727f`): fixed typed blocks instead of the briefed doubling arrays (whose copies made a 17 MB slice
-  of their own), every attribute the same to the bit; its headset A/B next.
-- **2026-12-14 20:05 UTC** The WebGPU test page measured on q3x and q3u at once (`wf_32b897be-c83`, 0.46M; headset runs
-  part 75, `bench/exp/multiview/README.md`, "What the Quest 3 said (14 December 2026)"): real WebGPU runs in AR on both
-  Quest 3s but draws a frame dearer than r187's `WebGLRenderer` (at 200 cubes 4 to 5 % fewer frames, 25 to 70 missed in
-  20 s against 1 to 5, GPU busy 10 to 14 points higher); the choice of the `WebGLRenderer` stands (`docs/plan.md`, TJ).
