@@ -4021,6 +4021,7 @@ const LOOKS = (function () {
     if (A.cv.height >= AT.max) return null;
     const old = A.cv, cv = document.createElement('canvas'); cv.width = old.width; cv.height = old.height * 2;
     cv.getContext('2d').drawImage(old, 0, 0);
+    if (THREE.COMPAT && THREE.COMPAT.rev >= 150) A.tex.dispose();
     A.cv = cv; A.ctx = cv.getContext('2d'); A.tex.image = cv; A.tex.needsUpdate = true; A.sent.length = 0; BT.stats.grew++;
     return atPlace(w);
   }
@@ -18353,7 +18354,7 @@ function scrBar(it, S, path, editing, now, ph, pw) {
   if (sig === L.barSig) return;
   L.barSig = sig;
   const K = Math.min(2, 2048 / lay.Wd), W = Math.round(lay.Wd * K), H = Math.round(100 * K), c = L.barCv;
-  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; if (R187) L.barTex.dispose(); }
   const x = c.getContext('2d');
   x.setTransform(K, 0, 0, K, 0, 0);
   x.clearRect(0, 0, lay.Wd, 100);
@@ -29727,6 +29728,7 @@ function labelRedraw(L) {
   if (!o.fixed) {
     const w0 = o.cv.width;
     labelPaint(L, o.cv, true); o.uw = o.cv.width;
+    if (R187 && o.cv.width !== w0) o.tex.dispose();
     o.tex.needsUpdate = true;
     if (o.cv.width !== w0) labelAspect(L);
     pC('labels: redrawn in place');
@@ -29734,7 +29736,7 @@ function labelRedraw(L) {
   }
   const u0 = o.uw, p = labelPaint(L, o.cv, false);
   o.uw = p.w;
-  if (o.cv.width !== o.cw) { o.cw = o.cv.width; o.tex.needsUpdate = true; }
+  if (o.cv.width !== o.cw) { o.cw = o.cv.width; if (R187) o.tex.dispose(); o.tex.needsUpdate = true; }
   else labelSend(o, Math.min(o.cv.width, Math.max(p.w, u0) + 2));
   o.tex.repeat.set(labelRep(p.w, o.cv.width), 1);
   if (p.w !== u0) labelAspect(L);
@@ -31890,7 +31892,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '017c26eae06309f9';
+const STUDIO_BUILD = '548e59475b403afa';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

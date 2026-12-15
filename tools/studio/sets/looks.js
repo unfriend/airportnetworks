@@ -67,9 +67,14 @@ const LOOKS = (function () {
       if (x + w <= A.cv.width) { const p = { r, x, y: r * rh, w }; row.push(p); row.sort((a, b) => a.x - b.x); return p; }
     }
     if (A.cv.height >= AT.max) return null;
-    // grown: a canvas twice as tall with what the old one held, sent whole
+    // grown: a canvas twice as tall with what the old one held, sent whole. (three.js stage 1: r187 makes a texture's room
+    // on the card once, at its first size (texStorage2D), and sends a taller picture into that room with no word but
+    // GL_INVALID_VALUE: the old picture stayed, and every tag was drawn from the wrong place of it, other words, stretched,
+    // clipped, or none; both Quest 3s, as editing came on with the room's tags drawn already. So on r187 the texture is let
+    // go first and made anew at the new size by the next render; r128 makes its room again at each whole upload)
     const old = A.cv, cv = document.createElement('canvas'); cv.width = old.width; cv.height = old.height * 2;
     cv.getContext('2d').drawImage(old, 0, 0);
+    if (THREE.COMPAT && THREE.COMPAT.rev >= 150) A.tex.dispose();
     A.cv = cv; A.ctx = cv.getContext('2d'); A.tex.image = cv; A.tex.needsUpdate = true; A.sent.length = 0; BT.stats.grew++;
     return atPlace(w);
   }
