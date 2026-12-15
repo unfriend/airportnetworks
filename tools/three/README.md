@@ -26,6 +26,13 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   (1 or pi) scales the lights a page sets itself.
   Its temporary repairs of r128 names our code still uses are each listed in `COMPAT.repairs` with the step that ends
   them.
+- `tools/studio/vendor-r187/` (step 5): the studio's 14 add-ons, r187's own (`examples/jsm`), each bundled into the plain
+  script shape the studio's build pastes, `'three'` read from the global `THREE` and a sibling add-on from `THREE.<Name>`;
+  written with its README (hashes, licences) by `node tools/three/vendor.mjs addons 0.187.0`, never by hand (`--check`
+  covers it). `tools/studio/build.mjs` builds the studio per copy: `stories/studio.js` and its parts `studio-convert.js`
+  and `studio-edit.js` keep r128's add-ons (run only on r128); on r187 `partLoad` takes `studio-core187.js` (SkeletonUtils,
+  GLTFLoader, WorkerPool, KTX2Loader, waited for as the studio starts), `studio-convert187.js` and `studio-edit187.js`.
+  r187's KTX2Loader runs with r133's transcoder in `basis/` (our KTX2s are UASTC: its `isHDR` question is never reached).
 - `tools/three/test-compat.mjs`: the compat file's test (in `tools/test-own.mjs`): loud probes of the r187 internals it
   leans on, the r128 half against `K.upload`, both copies giving equal results (Node `vm` and headless Chromium), a
   source guard; `--repairs` prints the repairs left, `--final` fails while any is left.
@@ -109,4 +116,8 @@ it). What is left:
 | `three@0.187.0 integrity` | `sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==` |
 | `three-r187.min.js sha256` | `59cb383bd16b3d562bc7f0adf9a88f8abcc6c87d670a75754c1cdf0c28b6a6f1` |
 | `three-r187.min.js from` | `three@0.187.0, esbuild@0.25.12` |
+| `ktx-parse@1.1.0 integrity` | `sha512-mKp3y+FaYgR7mXWAbyyzpa/r1zDWeaunH+INJO4fou3hb45XuNSwar+7llrRyvpMWafxSIi99RNFJ05MHedaJQ==` |
+| `zstddec@0.2.0 integrity` | `sha512-oyPnDa1X5c13+Y7mA/FDMNJrn4S8UNBe0KCqtDmor40Re7ALrPN6npFwyYVRRh+PqozZQdeg23QtbcamZnG5rA==` |
+| `fflate@0.6.9 integrity` | `sha512-hmAdxNHub7fw36hX7BHiuAO0uekp6ufY2sjxBXWxIf0sw5p7tnS9GVrdM4D12SDYQUHVpiC50fPBYPTjOzRU2Q==` |
+| `tools/studio/vendor-r187 from` | `three@0.187.0, esbuild@0.25.12` |
 <!-- recorded:end -->

@@ -9,6 +9,12 @@
 // built file): stories/studio-convert.js (the loaders of FBX, OBJ, PLY, STL and TGA, the GLTFExporter, meshoptimizer's
 // simplifier) the first time a model of those kinds is read, converted or made lighter; stories/studio-edit.js (the
 // page's arrows, TransformControls) while the studio loads, never with &visit. Both are in sw.js's SHELL.
+// Per copy of three.js (three.js stage 1, plan row TJ): the add-ons above are r128's and run only on r128. On r187 the
+// studio takes r187's own (vendor-r187/, written by node tools/three/vendor.mjs addons 0.187.0) from three more parts,
+// stories/studio-core187.js (what showing a scene needs: SkeletonUtils, GLTFLoader, WorkerPool, KTX2Loader; fetched as the
+// studio starts and waited for before its first model: coreWait, engine/e10_app.js), studio-convert187.js and
+// studio-edit187.js; partLoad(name) takes <name>187 when THREE.REVISION is '187'. All three in sw.js's SHELL as their
+// r128 siblings are.
 // usage (from the repository root): node tools/studio/build.mjs        -> writes stories/studio.js and its parts
 //                                   node tools/studio/build.mjs --check -> exits 1 if any of them is out of date
 //                                   node tools/studio/build.mjs --raw <dir> -> also writes them with their comments to
@@ -56,15 +62,36 @@ const PARTS = {
   convert: { say: 'the converter\'s: the loaders of FBX, OBJ, PLY, STL and TGA, the GLTFExporter and meshoptimizer\'s simplifier', vendor: ['NURBSUtils', 'NURBSCurve', 'TGALoader', 'FBXLoader', 'OBJLoader', 'MTLLoader', 'PLYLoader', 'STLLoader', 'GLTFExporter'], meshopt: true },
   edit: { say: 'the page\'s arrows (TransformControls)', vendor: ['TransformControls'] },
 };
+// (three.js stage 1) the same add-ons, r187's own (vendor-r187/, bundled by tools/three/vendor.mjs), in parts of their own,
+// <name>187, which partLoad takes on r187: core187 holds VENDOR's four, SkeletonUtils first (r187's GLTFLoader reads its
+// clone, as THREE.SkeletonUtils.clone when it is defined: every r187 add-on is pasted after the siblings it reads, checked
+// below); convert187 and edit187 as their r128 parts, their add-ons in the same order
+const R187 = 'vendor-r187';
+PARTS.core187 = { say: 'r187\'s add-ons that showing a scene needs (SkeletonUtils, GLTFLoader, WorkerPool, KTX2Loader), loaded as the studio starts on r187', vendor: ['SkeletonUtils', 'GLTFLoader', 'WorkerPool', 'KTX2Loader'], dir: R187 };
+PARTS.convert187 = Object.assign({}, PARTS.convert, { say: PARTS.convert.say + ', r187\'s', dir: R187 });
+PARTS.edit187 = Object.assign({}, PARTS.edit, { say: PARTS.edit.say + ', r187\'s', dir: R187 });
+if (PARTS.core187.vendor.slice().sort().join() !== VENDOR.slice().sort().join()) throw new Error('the r187 core part must hold VENDOR\'s add-ons, r187\'s');
 
 // ---- the vendored add-ons
 const fflate = read('vendor/fflate.min.js').trim();
-const iife = f => {
-  const src = read(`vendor/${f}.js`).trim();
-  if (!/^\( function \(\) \{/.test(src) || !/THREE\.\w+ = \w+;\s*\} \)\(\);$/.test(src)) throw new Error(`vendor/${f}.js is not the IIFE three.js r128 (or r133) ships (it would leak names): check vendor/README.md`);
+const iife = (f, dir = 'vendor') => {
+  const src = read(`${dir}/${f}.js`).trim();
+  if (!/^\( function \(\) \{/.test(src) || !/THREE\.\w+ = \w+;\s*\} \)\(\);$/.test(src)) throw new Error(dir === R187 ? `${dir}/${f}.js is not in the shape tools/three/vendor.mjs bundles r187's add-ons into (it would leak names): run node tools/three/vendor.mjs addons 0.187.0 (${dir}/README.md)` : `vendor/${f}.js is not the IIFE three.js r128 (or r133) ships (it would leak names): check vendor/README.md`);
   return src;
 };
-const three = VENDOR.map(f => `// ---- ${f}.js\n${iife(f)}\n`).join('\n') + '\n';
+// (r187's add-ons) the siblings one reads as it is defined (= THREE.<add-on>, as vendor.mjs bundles them: the README's
+// Reads column) are set before it: earlier in its part, or in core187, which the studio has before any other part
+const ADDON_NAMES = new Set(Object.values(PARTS).flatMap(P => P.vendor));
+for (const [name, P] of Object.entries(PARTS)) {
+  if (P.dir !== R187) continue;
+  const before = new Set(name === 'core187' ? [] : PARTS.core187.vendor);
+  for (const f of P.vendor) {
+    for (const m of iife(f, R187).matchAll(/= THREE\.(\w+)\b/g)) if (ADDON_NAMES.has(m[1]) && m[1] !== f && !before.has(m[1])) throw new Error(`${R187}/${f}.js reads THREE.${m[1]} as it is defined, and the part ${name} pastes it before ${m[1]}: put ${m[1]} first`);
+    before.add(f);
+  }
+}
+// (three.js stage 1) r128's, run only on r128: on r187 the part core187 sets r187's own before the studio's first model
+const three = 'if (THREE.REVISION !== \'187\') {   // (r128\'s add-ons: on r187, r187\'s own come from the part core187, partLoad)\n' + VENDOR.map(f => `// ---- ${f}.js\n${iife(f)}\n`).join('\n') + '}\n\n';
 // meshoptimizer's simplifier (1.3.0, MIT, its WASM inside the file), unchanged but for its last line, an ES module's export:
 // pasted, in the convert part, inside a function the studio calls the first time it makes a model lighter (Fewer
 // triangles: meshoptLoad), so its WASM is made only then and nothing of it shows outside that function but what it returns
@@ -188,11 +215,11 @@ const hash = t => crypto.createHash('sha256').update(t).digest('hex').slice(0, 1
 // never used: the page and its parts always of one release)
 const partRaw = {}, partOut = {}, partV = {};
 for (const [name, P] of Object.entries(PARTS)) {
-  const body = P.vendor.map(f => `// ---- ${f}.js\n${iife(f)}\n`).join('\n') + (P.meshopt ? '\n' + meshopt() : '');
+  const body = P.vendor.map(f => `// ---- ${f}.js\n${iife(f, P.dir)}\n`).join('\n') + (P.meshopt ? '\n' + meshopt() : '');
   const wrap = v => [
     `// The studio's ${name} part, ${P.say}: built by tools/studio/build.mjs with stories/studio.js, which loads it on`,
     '// demand (partLoad) and refuses one of another build. Edit the sources in tools/studio/, not this file.',
-    '// three.js r128\'s own add-ons (three@0.128.0, examples/js; MIT, as three.min.js: three.LICENSE.txt), unchanged' + (P.meshopt ? ', and' : ''),
+    (P.dir === R187 ? '// three.js r187\'s own add-ons (three@0.187.0, examples/jsm; MIT, as three-r187.min.js), bundled by tools/three/vendor.mjs into tools/studio/vendor-r187/ (its README.md: the licences)' : '// three.js r128\'s own add-ons (three@0.128.0, examples/js; MIT, as three.min.js: three.LICENSE.txt), unchanged') + (P.meshopt ? ', and' : ''),
     ...(P.meshopt ? ['// meshoptimizer 1.3.0\'s simplifier (MIT, as its first line says), unchanged but for its last line (an ES module\'s export)'] : []),
     `(self.STUDIO_PARTS = self.STUDIO_PARTS || {})[${JSON.stringify(name)}] = { v: '${v}', make: function (THREE, fflate) {`,
     '\'use strict\';',
@@ -210,9 +237,11 @@ for (const [name, P] of Object.entries(PARTS)) {
 // once a page, whichever studio asked first); exporterLoad (the GLTFExporter defined) and meshoptLoad (the simplifier)
 // as before, but promises now
 const loader = `
-// ---- the parts loaded on demand (v226, tools/studio/build.mjs): stories/studio-<name>.js of this very build (PART_V)
-const PART_V = ${JSON.stringify(partV)};
+// ---- the parts loaded on demand (v226, tools/studio/build.mjs): stories/studio-<name>.js of this very build (PART_V); on
+// r187 (three.js stage 1) stories/studio-<name>187.js, whose add-ons are r187's own (coreWait: the part core187)
+const PART_V = ${JSON.stringify(partV)}, PART_187 = THREE.REVISION === '187';
 function partLoad(name) {
+  if (PART_187) name += '187';
   const v = PART_V[name], key = name + '@' + v, W = self.STUDIO_PARTS || (self.STUDIO_PARTS = {});
   if (W[key]) return W[key];
   const p = new Promise((res, rej) => {
