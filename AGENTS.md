@@ -52,7 +52,7 @@ life size in the room, served and saved by the relay).
 A line a part; every file and folder is in `docs/agents/layout.md`.
 
 - `index.html` - the app shell: shared CSS and DOM and the `HOST` object; owns the single WebGL renderer and any
-  XR session, loads and swaps stories (`docs/agents/shell.md`).
+  XR session, loads and swaps stories (`docs/agents/shell.md`). Built from `tools/shell/index/`.
 - `packages/<key>/` - one story each: `story.json` (its `order` is its place on the Stories screen), `main.js`
   (`HOST.register('<key>', function (HOST) { ... })` returning `{ inputs, caption, recenter, panels, xrPose, collab,
   peek, dispose }`), its sources in `src/`, its narration in `audio/narration.mp3`; `packages/index.json` from
@@ -61,7 +61,8 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
 - `home.js` - the shell's own headset Stories screen (`HOST.home`), built from `tools/home/` (`shell.md`).
 - `engine.js`, `globe-land.js` - the engine in the shell (`HOST.engine`): the shared parts a story is put together
   with when it opens, packed by `node tools/engine/pack.mjs` (`shell.md`, "Stories put together when they open").
-- `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu (`shared-rooms.md`).
+- `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu (`shared-rooms.md`); built
+  from `tools/shell/shared/`.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.
 - `sfx.js` and the shell's modules (`occlusion.js`, `ships.js`, `notes.js`, `perfrun.js`, `bench.js`, `takes.js`,
@@ -77,8 +78,9 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
 - `tools/bench/` - the headset bench (`bench.mjs`, `SPEC.md`, the adb helper and the fleet tools in `adb/`).
 - `tools/docs/` - `toc.mjs`, `kept.mjs`, `now.mjs`, `arch.mjs`, `rules.mjs`.
 - `tools/spec/`, `docs/spec/` - the three.js move's spec: the contract test, the keep list, the worn-headset list.
-- `tools/` - the tests (`smoke.mjs`, `smoke-all.mjs`, `collab.mjs`, `audio.mjs`, `live.mjs`, `update.mjs`; their
-  free-port server `lib/serve.mjs`), `release.mjs`, the voice, notes, logbook, trackers and output tools.
+- `tools/` - the tests (`smoke.mjs`, built from `tools/smoke/`; `smoke-all.mjs`, `collab.mjs`, `audio.mjs`, `live.mjs`,
+  `update.mjs`; their free-port server `lib/serve.mjs`), `release.mjs`, `paste.mjs`, the voice, notes, logbook, trackers
+  and output tools.
 - `docs/` - `now.md` (where things stand, one line a step), `plan.md` (the open rows), `headset-runs.md` (the
   measurements), the dated pages frozen since 14 December 2026, `history.md` (why rules are as they are) and `docs/agents/`.
   `docs/narration.md` is a generated print-out for people: for one story's words Grep `#<key>` in it.
@@ -263,7 +265,8 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 ### Built files and data
 
 - Never edit a built file by hand: edit its sources and rebuild, and commit both (`--check` says when they are out
-  of step). Every built file with its source and build: `docs/agents/releases.md`, "Built files".
+  of step). Every built file with its source and build: `docs/agents/releases.md`, "Built files". `shared.js`,
+  `index.html` and `tools/smoke.mjs` are their parts pasted byte for byte (`node tools/paste.mjs`): edit the parts.
 - No story is hand-written any more. Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs`;
   which builds a file reaches, the shell files among them and their `VERSION` bump: `releases.md`, "Rebuilding
   dependants").
@@ -343,10 +346,10 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
 `dev` gets only the cheap checks (`node --check` on the changed files, the builds' `--check`, `node
-tools/packages/scan.mjs --check`, `node tools/release.mjs --check`), and a red result there is not chased. A builder
-may run its own block or round once (`--only`). Which suite after which change, how to run each and what each protects:
-`docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents` file, `node tools/docs/rules.mjs`
-warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a three.js step or a shell release,
+tools/packages/scan.mjs --check`, `node tools/release.mjs --check`, `node tools/paste.mjs --check`), and a red result
+there is not chased. A builder may run its own block or round once (`--only`). Which suite after which change, how to
+run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
+file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a three.js step or a shell release,
 `node tools/spec/contract.mjs` (about 7 s); read `docs/spec/keep.md` before touching code one of its rows names. `--three 128` (smoke, collab, same, xrsame, panelsame) and `THREE_REV=128` run a tool on r128 (`testing.md`).
 
 - Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,

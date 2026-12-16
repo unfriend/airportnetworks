@@ -1,23 +1,23 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 28: When the suites run (1.7 KB)
+- 28: When the suites run (1.8 KB)
 - 45: Which suite after which change (22.1 KB)
 - 112: The contract test (three.js stage 1) (2.3 KB)
 - 134: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
 - 178: Listing the tests and the docs' tools (4.9 KB)
 - 232: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 278: The smoke test (`tools/smoke.mjs`) (79.4 KB)
-  - 325: Smoke blocks (45.3 KB)
-  - 407: `--only <words>` and `--block <id>` (2.0 KB)
-  - 429: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 439: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 683: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 780: Other tools (53.1 KB)
-- 852: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 864: Known red results on this machine (31.4 KB)
-- 927: Traps for a test writer (12.1 KB)
-- 1040: Useful URL hashes and the console (4.8 KB)
+- 278: The smoke test (`tools/smoke.mjs`) (79.9 KB)
+  - 330: Smoke blocks (45.3 KB)
+  - 412: `--only <words>` and `--block <id>` (2.0 KB)
+  - 434: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 444: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 688: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 785: Other tools (53.1 KB)
+- 857: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 869: Known red results on this machine (31.4 KB)
+- 932: Traps for a test writer (12.1 KB)
+- 1045: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -28,7 +28,7 @@ heading per block, the full old retelling).
 ## When the suites run
 
 There is no unit-test suite. When the suites run (the owner's rule, 7 November 2026: the full suites only before `main` moves): every suite below that a change touches runs before `main` moves, the smoke test always; a push to
-`dev` gets only `node --check` on the changed files, the builds' `--check` (`node tools/engine/all.mjs --check` covers every package with a `src/build.mjs`, the ones without an `order` included, and ends with the scan's `--check`), `node tools/packages/scan.mjs --check` (the story packages' index is current and no folder in `packages/` is left out: `docs/agents/packages.md`) and `node tools/release.mjs --check`, and a
+`dev` gets only `node --check` on the changed files, the builds' `--check` (`node tools/engine/all.mjs --check` covers every package with a `src/build.mjs`, the ones without an `order` included, and ends with the scan's `--check`), `node tools/packages/scan.mjs --check` (the story packages' index is current and no folder in `packages/` is left out: `docs/agents/packages.md`), `node tools/paste.mjs --check` (`shared.js`, `index.html` and `tools/smoke.mjs` in step with their parts) and `node tools/release.mjs --check` (which runs it too), and a
 red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
 
 Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and (v237) `runAuto` to `off`,
@@ -276,6 +276,11 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
 - At networks-v352 (9 December 2026) `--list` names 43 runs (the 35 of the first run, and since then: `tools/engine/test-extend.mjs`, `test-text.mjs`, `test-cell.mjs`, `test-protein.mjs`, `tools/packages/test-new.mjs`, `tools/studio/test-ktx2.mjs`, `tools/logbook/test-chart.mjs` and the engine's other new tests, found by the folder rule above). The browser parts' tests with the longer timeout are `test-draw`, `test-bake`, `test-check`, `test-new` and the nets' two.
 
 ## The smoke test (`tools/smoke.mjs`)
+
+**Where a block lives** (16 December 2026): `tools/smoke.mjs` is built from its parts in `tools/smoke/` (a part holds
+whole blocks, named for them; the block `studio` spans two), pasted by `node tools/paste.mjs`. Edit the part, paste, and
+run the built file as before; `grep -lE "(runs|inGroup)\('<id>'\)" tools/smoke/*.mjs` finds a block's part and `node
+tools/paste.mjs --where tools/smoke.mjs:<line>` the part of a line a failure names.
 
 `node tools/smoke.mjs <url>` is the one test every change runs before `main` moves. It needs Playwright with
 Chromium and a plain file server for the folder (not the relay's `--static`, which serves no `tools/`). Since v218: a

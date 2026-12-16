@@ -20,6 +20,8 @@
 //   quotes     in CLAUDE.md and AGENTS.md, an attribution "(the owner, ...)" without a date, or a quote of four words
 //              or more in a paragraph that names the owner without a date in that paragraph (a quoted heading of a doc
 //              is a citation, not a quote, and is left out)
+//   pasted     shared.js, index.html or tools/smoke.mjs out of step with its parts (a built file edited by hand, or parts
+//              not pasted; calls tools/paste.mjs --check, 16 December 2026: edit the parts, never the built file)
 // It cannot check (left to people and the review): whether a rule belongs in AGENTS.md or a detail file; whether a moved
 // sentence kept its meaning (tools/docs/kept.mjs proves only that its words are somewhere); whether an owner's quote is
 // word for word; whether a status line in docs/now.md is still true; the guard hook's own judgement of a command (its
@@ -39,7 +41,7 @@ const val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : undefined;
 const ROOT = path.resolve(val('--root') || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
 const STRICT = A.includes('--strict');
 const SIZE_KB = val('--size-kb') ? Number(val('--size-kb')) : 46;
-const CHECKS = ['size', 'toc', 'detail', 'dated', 'now', 'refs', 'never', 'quotes'];
+const CHECKS = ['size', 'toc', 'detail', 'dated', 'now', 'refs', 'never', 'quotes', 'pasted'];
 const ONLY = val('--only') ? val('--only').split(',') : CHECKS;
 if (A.includes('--list')) { console.log(CHECKS.join('\n')); process.exit(0); }
 const bad = ONLY.filter(c => !CHECKS.includes(c));
@@ -177,6 +179,11 @@ const checks = {
       });
       flush();
     }
+  },
+  pasted() {
+    if (read('tools/paste.mjs') === null) return;
+    const r = spawnSync(process.execPath, [P('tools/paste.mjs'), '--check', '--root', ROOT], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+    if (r.error || r.status !== 0) for (const l of (r.stdout || String(r.error)).split('\n')) if (l.trim() && !/ is in step /.test(l)) warn('pasted', l.trim());
   },
 };
 

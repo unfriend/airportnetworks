@@ -19,7 +19,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `index.html` - the app shell: shared CSS and DOM (top bar, side panel,
   timeline, start screen) and the `HOST` object. It owns the single WebGL
   renderer and any running XR session, and loads stories on demand (and swaps
-  one in place: "Hot reload and live updates").
+  one in place: "Hot reload and live updates"). Built (16 December 2026): its parts in `tools/shell/index/` pasted
+  byte for byte by `tools/paste.mjs` (below); edit the parts.
 - `stories/list.js` - the list of stories (`HOST.list`: key, kick, title,
   colour, its miniature for the stations' icons (`icon`, a key of `LOWPOLY_MODELS`),
   card text, titles, loading line, length, `life`; optional `needs`),
@@ -136,7 +137,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `shared.js` - the shell's shared-room client (`HOST.collab`, `HOST.room`; it plays
   the relay's part itself for a room on this device and, as a peer-to-peer room's
   host, for everyone in it; and the PC's trackers in a room, v126), loaded by `index.html` between its two scripts (see
-  "Shared rooms" and "Vive trackers" below).
+  "Shared rooms" and "Vive trackers" below). Built (16 December 2026): its parts in `tools/shell/shared/`, cut at its
+  sections, pasted byte for byte by `tools/paste.mjs`; edit the parts.
 - `sfx.js` - the shell's sound effects (`HOST.sfx`, and `SFX_LIB` for the sound
   board), loaded by `index.html` just before `shared.js` (see the sound notes under
   docs/agents/shell.md, "Sounds inside the stories (phase 2)"). `tools/sfx.html` is its sound board and
@@ -367,7 +369,13 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/test-own.mjs` (7 December 2026) - every story's and tool's own cheap tests in one run (`packages/*/src/test-*.mjs`,
   `tools/engine/test-*.mjs`, `tools/studio/test-*.mjs` and a few more), each under its own timeout, one table; `--no-browser`,
   `--only`, `-j`, `--list`: "Every own test in one run" in Testing.
-- `tools/smoke.mjs` - headless smoke test (`--block <id>` runs one block, `--blocks` lists the ids); `tools/smoke-all.mjs` - the smoke test block by block, two at a time, one table (`-j`, `--shard i/n`, `--blocks`, `--from`, `--timeout`, `--logs`, `--list`; a block that runs no step is EMPTY); `tools/lib/slow.mjs` - a Playwright whose pages run slowed, for a check red only under load (`PLAYWRIGHT_MODULE`, `SLOW_RATE`; `testing.md`); `tools/lib/serve.mjs` - the tests' kit (`serve`, `freePort`, `portArg`; Node built-ins only), used by smoke-all, live, update and audio; `tools/lib/shell.mjs` - the shell's release an app folder runs, index.html's stamp (`shellStamp`, `shellRelease`; never `sw.js`'s `VERSION`, which can be ahead of it), read by `tools/packages/check.mjs`, `new.mjs`, `test-check.mjs`, `test-new.mjs` and `tools/test-own.mjs`; `tools/audio.mjs` - narration and sound effects test (the three big tests
+- `tools/paste.mjs` (16 December 2026) - pastes `shared.js`, `index.html` and `tools/smoke.mjs` from their parts
+  (`tools/shell/shared/`, `tools/shell/index/`, `tools/smoke/`: files `NN-words.ext` joined in name order, byte for
+  byte, each folder with a `README.md`); `--check`, `--adopt` (an edit of a built file taken into its parts),
+  `--from-parts`, `--list`, `--where <file>:<line>` (the part holding a built line); `rewrite()` for a tool that writes
+  a built file (`tools/release.mjs`'s stamps). Not named `build.mjs`: the relay's `--build` would take it for a story's.
+- `tools/smoke.mjs` - headless smoke test (`--block <id>` runs one block, `--blocks` lists the ids), built from its
+  parts in `tools/smoke/` (a part holds whole blocks; edit the parts); `tools/smoke-all.mjs` - the smoke test block by block, two at a time, one table (`-j`, `--shard i/n`, `--blocks`, `--from`, `--timeout`, `--logs`, `--list`; a block that runs no step is EMPTY); `tools/lib/slow.mjs` - a Playwright whose pages run slowed, for a check red only under load (`PLAYWRIGHT_MODULE`, `SLOW_RATE`; `testing.md`); `tools/lib/serve.mjs` - the tests' kit (`serve`, `freePort`, `portArg`; Node built-ins only), used by smoke-all, live, update and audio; `tools/lib/shell.mjs` - the shell's release an app folder runs, index.html's stamp (`shellStamp`, `shellRelease`; never `sw.js`'s `VERSION`, which can be ahead of it), read by `tools/packages/check.mjs`, `new.mjs`, `test-check.mjs`, `test-new.mjs` and `tools/test-own.mjs`; `tools/audio.mjs` - narration and sound effects test (the three big tests
   print what they hold with `--list` and exit: "Listing the tests and the docs' tools" in Testing);
   `tools/sfx-cues.mjs` - the stories' sound cues checked without listening (see "Sound effects");
   `tools/update.mjs` - update test for the service worker; `tools/live.mjs` -
