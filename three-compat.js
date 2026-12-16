@@ -219,6 +219,13 @@
             camera.projectionMatrix.copy(PM); camera.projectionMatrixInverse.copy(PMI);
           }
         };
+        // (step 10) the layer's fixed foveation left to the page at a session's start, as r128 (which has no setFoveation and
+        // never sets it): r187's setSession sets it to its own value (1 unless setFoveation was called) on each new layer
+        // before the session presents, so the layer went 1 then the story's 0.5 (the story sets it at its first frame, the
+        // shell's foveation row and automatic quality after the story's frame, each once). A call outside a session does
+        // nothing, setSession's own included; in a session it writes the layer, as r187's
+        const setFoveation = xr.setFoveation;
+        xr.setFoveation = function (v) { if (this.isPresenting === true) return setFoveation.call(this, v); };
         // the link where r128 linked: at compile, not at the program's first use
         // (step 9b) and a placeholder (a geometry with no position yet: its model comes later) compiled both as it is and as
         // the model it will hold: r187 keys a program by whether the geometry has a position and a normal

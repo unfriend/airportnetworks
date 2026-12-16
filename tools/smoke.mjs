@@ -18137,14 +18137,20 @@ function FPS_FAKE() {
   // fixedFoveation was set to; up: the texture uploads of the frames counted, [frame][name w x h])
   const F = window.__fp = { o: { api: true, rates: [72, 80, 90, 120] }, session: null, time: 0, asks: [], fov: [], inits: [], layerInit: null, count: false, up: [], cur: null };
   const W2 = WebGL2RenderingContext.prototype;
+  // (three.js stage 1, plan row TJ: r187 makes a texture's room once, texStorage2D, and sends each whole picture into it with
+  // texSubImage2D at 0,0 of that room's size, where r128 called texImage2D: such a send is counted as a whole one,
+  // 'texImage2D w x h', as r128's. The room's size by texture; r128 makes none, so nothing changes there)
+  const room = new WeakMap(), sts = W2.texStorage2D;
+  W2.texStorage2D = function (...a) { if (a[0] === this.TEXTURE_2D) { const t = this.getParameter(this.TEXTURE_BINDING_2D); if (t) room.set(t, a[3] + 'x' + a[4]); } return sts.apply(this, a); };
   for (const name of ['texImage2D', 'texSubImage2D']) {
     const fn = W2[name];
     W2[name] = function (...a) {
       if (F.count && F.cur && a[0] === this.TEXTURE_2D) {
-        let w = 0, h = 0;
+        let w = 0, h = 0, as = name;
         if (name === 'texImage2D') { if (a.length >= 8) { w = a[3]; h = a[4]; } else if (a[5]) { w = a[5].width; h = a[5].height; } }
         else if (a.length >= 8) { w = a[4]; h = a[5]; } else if (a[6]) { w = a[6].width; h = a[6].height; }
-        F.cur.push(name + ' ' + w + 'x' + h);
+        if (name === 'texSubImage2D' && a[1] === 0 && a[2] === 0 && a[3] === 0) { const t = this.getParameter(this.TEXTURE_BINDING_2D); if (t && room.get(t) === w + 'x' + h) as = 'texImage2D'; }
+        F.cur.push(as + ' ' + w + 'x' + h);
       }
       return fn.apply(this, a);
     };
@@ -20069,16 +20075,19 @@ if (runs('away idle')) {
       const S = { visibilityState: 'visible', renderState: {}, environmentBlendMode: 'opaque', enabledFeatures: [], inputSources: [L, R], addEventListener() {}, removeEventListener() {}, requestAnimationFrame: cb => W.raf.push(cb) };
       const cw = r.domElement.width, ch = r.domElement.height, cams = [0, 1].map(i => { const c = new THREE.PerspectiveCamera(); c.viewport = new THREE.Vector4(i * cw / 2, 0, cw / 2, ch); return c; }), ac = new THREE.ArrayCamera(cams);
       const keep = { ref: xr.getReferenceSpace, cam: xr.getCamera, render: r.render, away: HOST.room.away, inRoom: HOST.room.inRoom, cards: HOST.room.cards };
-      let renders = 0, ups = 0, sets = 0;
+      let renders = 0, ups = 0, sets = 0, rc = null;
       try {
         r.setAnimationLoop(null);
         xr.getReferenceSpace = () => REF; xr.isPresenting = true;
-        xr.getCamera = cam => { cam.updateMatrixWorld(); for (const c of [ac, ...cams]) { c.matrixWorld.copy(cam.matrixWorld); c.matrixWorldInverse.copy(cam.matrixWorldInverse); c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrixInverse.copy(cam.projectionMatrixInverse); } return ac; };
+        // (the eyes take the pose of the camera drawn with: r128's render hands it to getCamera(camera); r187's poses it in
+        // updateCamera(camera), which does nothing with no session of its own, as here, and then calls getCamera() with none,
+        // so the fake takes the camera the render was called with, rc)
+        xr.getCamera = cam => { cam = cam || rc; if (!cam) return ac; cam.updateMatrixWorld(); for (const c of [ac, ...cams]) { c.matrixWorld.copy(cam.matrixWorld); c.matrixWorldInverse.copy(cam.matrixWorldInverse); c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrixInverse.copy(cam.projectionMatrixInverse); } return ac; };
         HOST.session = S; HOST.mode = 'immersive-vr';
         window.__away = false; window.__oi = 0; window.__ow = 0;
         HOST.room.away = () => window.__away; HOST.room.inRoom = () => true; window.__cards = false; HOST.room.cards = () => window.__cards;
         P('(XR.session = HOST.session, XR.mode = "immersive-vr", xrEnterScene(), XR.stories = false, XR.inStory = true, APP.mode !== "explore" && APP.enterExplore(), 0)');
-        r.render = function (a, b) { renders++; return keep.render.call(this, a, b); };
+        r.render = function (a, b) { renders++; const was = rc; rc = b; try { return keep.render.call(this, a, b); } finally { rc = was; } };
         window.__xu = 0; P('(xrUpdate = (o => function (S) { window.__xu++; return o(S); })(xrUpdate), 0)');
         P('(XR.onIdle = () => { window.__oi++; }, XR.onWake = () => { window.__ow++; }, 0)');   // (v137: the hooks the studio uses)
         const SETS = P('typeof GL.sets === "object" ? GL.sets : null');

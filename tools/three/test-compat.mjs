@@ -620,7 +620,8 @@ function lab() {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, cb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, db);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
     window.XRWebGLLayer = class XRWebGLLayer {
-      constructor() { this.framebuffer = fb; this.framebufferWidth = FW; this.framebufferHeight = FH; this.ignoreDepthValues = false; this.antialias = false; this.fixedFoveation = 0; }
+      constructor() { this.framebuffer = fb; this.framebufferWidth = FW; this.framebufferHeight = FH; this.ignoreDepthValues = false; this.antialias = false; this._ff = 0; }
+      get fixedFoveation() { return this._ff; } set fixedFoveation(v) { this._ff = v; out.fovSets.push(v); }
       getViewport(v) { return { x: v.eye === 'right' ? FW / 2 : 0, y: 0, width: FW / 2, height: FH }; }
     };
     const raf = [], ls = {};
@@ -639,7 +640,11 @@ function lab() {
     let calls = -1;
     c.zoom = 1.5; c.updateProjectionMatrix();
     // (a story's lens set in the session, after the frame: the pass story's setLens; r128 keeps it after the session)
-    r.xr.setAnimationLoop(() => { r.render(s, c); calls = r.info.render.calls; out.camP5 = +c.projectionMatrix.elements[5].toFixed(4); out.fov = c.fov; out.zoom = c.zoom; c.fov = 40; c.updateProjectionMatrix(); out.lensP5 = +c.projectionMatrix.elements[5].toFixed(4); });
+    // (the layer's foveation: set by a call in the session (0.75 at the first frame) only; r187 alone also sets it at the
+    // session's start, to the value of a call before the session (0.25), which with compat does nothing, as r128 has none)
+    out.fovSets = [];
+    if (r.xr.setFoveation) r.xr.setFoveation(0.25);
+    r.xr.setAnimationLoop(() => { if (!out.fovIn && r.xr.setFoveation) { out.fovIn = 1; r.xr.setFoveation(0.75); } r.render(s, c); calls = r.info.render.calls; out.camP5 = +c.projectionMatrix.elements[5].toFixed(4); out.fov = c.fov; out.zoom = c.zoom; c.fov = 40; c.updateProjectionMatrix(); out.lensP5 = +c.projectionMatrix.elements[5].toFixed(4); });
     out.camP5at = +c.projectionMatrix.elements[5].toFixed(4);
     if (!layer && 'createProjectionLayer' in XRWebGLBinding.prototype) delete XRWebGLBinding.prototype.createProjectionLayer;   // (r187 alone, past its layer)
     try { await r.xr.setSession(S); } catch (e) { out.setSession = e.message; }
@@ -883,6 +888,8 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
     `in a headset frame the camera a story draws with keeps its own projection, fov and zoom on r128 and on r187 with compat (${c187.xr.camP5at}, fov ${c187.xr.fov}, zoom ${c187.xr.zoom}, not the stand-in eyes' 1, 90 and 1; r187 alone's frame stops at its depth, above: the source probes say what it does)`, [a128.xr, c187.xr].map(x => [x.camP5at, x.camP5, x.fov, x.zoom]));
   ok(same(c187.xr.endLens, a128.xr.endLens) && same(a128.xr.endLens, [40, 1.5, a128.xr.lensP5]),
     `a lens a story sets in the session stays after its end on r128 and on r187 with compat (${JSON.stringify(c187.xr.endLens)}; r187 alone puts the first frame's fov back with updateProjectionMatrix: the source probe)`, [a128.xr.endLens, c187.xr.endLens]);
+  ok(same(c187.xr.fovSets, [0.75]) && raw.xr.fovSets[0] === 0.25 && same(a128.xr.fovSets, []) && same(r128.xr.fovSets, []),
+    `the layer's fixed foveation is the page's at a session's start: r187 with compat sets none of its own there (r187 alone sets the value of a call before the session, ${JSON.stringify(raw.xr.fovSets)}; r128 has no setFoveation), and a call in the session writes the layer`, { c187: c187.xr.fovSets, raw: raw.xr.fovSets, a128: a128.xr.fovSets });
   ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);
   console.log('-- r128 with compat against r128 alone');
   const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, opaque: o.opaque, lights: o.lights, standard: o.standard, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });

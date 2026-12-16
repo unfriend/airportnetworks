@@ -600,10 +600,12 @@ HOST.perfRun = (HOST.quietly || (fn => fn()))(function () {
         R.i++;
       }
       R.xr = xrNow();
+      pin();
     } else {
       R.opts = opts(o); R.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); R.at = Date.now(); R.i = 0; R.segs = []; R.errs = []; R.errN = 0; R.emap = []; R.ecut = 0; R.ecap = false; R.qlog = [];
       R.saved = snapshot();
       R.plan = await plan(R.opts);
+      pin();   // (with the plan, in the same task: a run whose plan shows has the automatic quality pinned off, not after the waits below; a resumed run likewise)
       R.batt0 = await battery();
     }
     await Promise.race([REL, sleep(3000)]);   // (the server's release, for the run's facts)
