@@ -5,7 +5,9 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const TYPED = '\u0000typed';
-  const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page', password: 'Relay password' };
+  const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page', password: 'Relay password', endday: 'End of day' };
+  // (SPEC 42.15: the passwords file's labels in words, for its line; never a value, which the page is never sent)
+  const PWW = { wifi: "the Wi-Fi's name", 'wifi-password': "the Wi-Fi's password", 'wifi-security': "the Wi-Fi's security", 'relay-password': "the relay's password", relay: "the relay's address" };
   // (this window's own id, so a busy row says whether this window or another started it)
   const BY = (() => {
     let b = sessionStorage.getItem('fleetBy');
@@ -134,7 +136,7 @@
       open: ['Open on ' + list + (b.room ? ', into room ' + b.room : '') + '?', toBench ? 'Open the bench page (' + b.url + ', bench mode on) on ' + list + (b.ar ? ', in AR' : '') + ' and end the hold from this computer (the bench helper takes ' + them + ' back)? Whoever wears ' + them + ' loses what they see now.'
         : 'Open ' + b.url + ' on ' + list + (b.ar ? ', in AR' + pressing : '') +
         (b.room ? ', into room ' + b.room + (b.defaults ? ' (each one\'s settings back to the defaults once, as it joins; a reload later does not do it again)' : '') : '') + '? Whoever wears ' + them + ' loses what they see now.' +
-        (b.room ? ' The room must be started already (on one device: Shared, Start a room).' : '')],
+        (b.room ? ' The room must be started already (Start a room beside the Room box, or on one device: Shared, Start a room).' : '')],
       enter: ['Start AR on ' + list + '?', 'Press the AR button on the page ' + list + (many ? ' show' : ' shows') + ' now' + pressing + '? Whoever wears ' + them + ' goes into AR.'],
       shot: ['Screenshot of ' + list + '?', 'Take a picture of what ' + (many ? 'their wearers see' : 'its wearer sees') + '? It may show the room; it is kept in this console only (Clear removes it).'],
       mirror: ['Mirror ' + list + '?', 'Show what ' + names[0] + "'s wearer sees in a window on this computer (scrcpy)? It costs the headset some frame time; keep the window to the team."],
@@ -195,6 +197,40 @@
     note('Saved: ' + name + '.');
     S.presets = r.j.presets; presetsSig = ''; render(); $('preset').value = url; $('typed').hidden = true;
   });
+  // (SPEC 42.15) Start a room: the console asks the site's relay for a new room (with the passwords file's relay-password, which
+  // this page never holds) and its code goes into the Room box; no headset is touched, so nothing is asked first
+  $('roomNew').addEventListener('click', async () => {
+    if (!up) return;
+    msg(''); closeMenus();
+    $('roomNew').disabled = true;
+    note('Start a room: asking the relay' + (S && S.roomRelay ? ' at ' + S.roomRelay : '') + ' for a new room ...');
+    let r;
+    try { r = await post('api/room', {}); } catch { msg('Start a room: the console does not answer. Nothing was started.'); return; } finally { $('roomNew').disabled = !up; }
+    if (r.status === 200 && r.j && /^[A-Z]{3}$/.test(r.j.code || '')) {
+      $('room').value = r.j.code;
+      note('Room ' + r.j.code + ' started on the relay at ' + r.j.relay + ': it is in the Room box. Tick the headsets, then Open puts them into it.');
+    } else msg('Start a room: ' + ((r.j && r.j.error) || 'the console answered ' + r.status).replace(/\.$/, '') + '.');
+    poll();
+  });
+  // (SPEC 42.15) End of day: the console's two lists, asked first, then as an action of its own
+  $('endday').addEventListener('click', async () => {
+    if (!up || !S) return;
+    msg(''); closeMenus();
+    const L = S.endday || { prox: [], bench: [] };
+    if (!L.prox.length && !L.bench.length) { msg(S.none ? 'End of day: no headset is named yet, nothing to do.' : "End of day: the only headset named is the owner's, and nothing was opened on it from here: nothing to do."); return; }
+    const text = (L.prox.length ? 'Give the proximity override back on ' + L.prox.join(', ') + ' (each sleeps when put down again, as it is set to)' : '') +
+      (L.bench.length ? (L.prox.length ? ', then send ' : 'Send ') + L.bench.join(', ') + ' to the bench page, one after another (this computer took ' + (L.bench.length > 1 ? 'them' : 'it') + ' from there; the bench helper takes ' + (L.bench.length > 1 ? 'them' : 'it') + ' back)' : '') +
+      '? Whoever wears one loses what they see. At the end the console says what is left by hand (the passwords file among it).';
+    const own = (S.rows || []).filter((r) => r.owner).map((r) => r.name);
+    const mark = own.length ? own.join(', ') + (own.length > 1 ? " are the owner's: left out" : " is the owner's: left out") + ' unless something was opened on ' + (own.length > 1 ? 'them' : 'it') + ' from here.' : '';
+    const a = await ask('End of day?', text, mark, 'End the day');
+    if (!a) { note('Cancelled: nothing was done.'); return; }
+    let r;
+    try { r = await post('api/endday', {}); } catch { msg('Not started: the console does not answer.'); return; }
+    if (r.status === 409 && r.j) msg('Not started: ' + r.j.busy.map((x) => x.name + ' runs ' + x.what + ' (' + (x.by === BY ? 'from this window' : 'from another window') + ')').join('; ') + '. Nothing was done.');
+    else if (r.status !== 202) msg('Not started: ' + ((r.j && r.j.error) || 'the console answered ' + r.status).replace(/\.$/, '') + '.');
+    else { mine = r.j && Number.isInteger(r.j.id) ? { id: r.j.id, what: 'End of day', list: L.prox.concat(L.bench.filter((n) => !L.prox.includes(n))).join(', ') } : null; note('End of day: running (its lines are under What was done).'); poll(); }
+  });
 
   // ---------- the table ----------
   // (EV review: one name for each action, a title saying what it does; the less used three behind More, so a row stays one line)
@@ -247,6 +283,24 @@
     for (const b of document.querySelectorAll('.btn')) if (!b.closest('#ask')) b.disabled = !up;
     if (!S) return;
     $('reading').textContent = (S.paused ? 'Reading is paused.' : 'Read every ' + S.every + ' s.') + ' Last answer ' + hms(S.now) + '.';
+    // (SPEC 42.15: the passwords file, by label; a missing relay password said in red, since Start a room and the file's Relay
+    // password need it)
+    const pw = S.pw, pl = $('pwline');
+    pl.hidden = !pw;
+    if (pw) {
+      const and = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '');
+      pl.replaceChildren();
+      if (pw.off) pl.textContent = 'Passwords file: not read (the console was started with --no-password-file).';
+      else if (pw.bad) pl.append(el('span', 'bad', pw.bad), ' Nothing is taken from it: fix it, then start the console again (the launcher\'s shortcut does).');
+      else if (pw.none) pl.append('Passwords file: none at ' + pw.file + '. ', el('span', 'bad', "Without it, Relay password asks for the password and Start a room works only on a relay that wants none."), ' The launcher makes it; restart the console after writing it.');
+      else {
+        const f = (pw.filled || []).map((k) => PWW[k] || k), m = (pw.missing || []).filter((k) => k !== 'wifi-security' && k !== 'relay');
+        pl.append('Passwords file ' + pw.file + ' (read as the console started): ' + (f.length ? and(f) + ' filled' : 'nothing filled') + (pw.legacy ? ' (the old file without labels)' : '') + '.');
+        if (m.length) pl.append(' ', el('span', m.includes('relay-password') ? 'bad' : '', 'Not in it: ' + and(m.map((k) => PWW[k] || k)) + '.'));
+      }
+    }
+    $('none').hidden = !S.none;
+    $('none').textContent = S.none ? 'No headset is named yet. Plug a headset into this computer with its cable and run fleet setup in a terminal (the launcher offers it when none is named): each one named shows here within 30 s.' : '';
     $('pause').textContent = S.paused ? 'Read again' : 'Pause reading';
     // the presets (built once per change: the choice made stays)
     const ps = JSON.stringify(S.presets);
@@ -349,8 +403,8 @@
       logSig = ls;
       $('log').replaceChildren(...S.log.map((e) => {
         const li = el('li'), f = e.failed || [];
-        li.append(el('b', '', hms(e.at) + ' ' + e.what + ' on ' + e.names.join(', ')), el('span', '', ' (' + (e.by === BY ? 'this window' : 'another window') + (e.done ? '' : ', running') + ')'));
-        if (e.done) li.append(el('span', f.length ? 'res bad' : 'res', f.length ? ' FAILED on ' + f.join(', ') + (f.length < e.names.length ? '; done on the others' : '') : ' done'));
+        li.append(el('b', '', hms(e.at) + ' ' + e.what + (e.names.length ? ' on ' + e.names.join(', ') : '') + (e.code ? ': room ' + e.code : '')), el('span', '', ' (' + (e.by === BY ? 'this window' : 'another window') + (e.done ? '' : ', running') + ')'));
+        if (e.done) li.append(el('span', f.length || e.bad ? 'res bad' : 'res', e.bad ? ' FAILED' : f.length ? ' FAILED on ' + f.join(', ') + (f.length < e.names.length ? '; done on the others' : '') : ' done'));
         li.append(el('span', 'lines', e.lines.join('\n')));
         return li;
       }));

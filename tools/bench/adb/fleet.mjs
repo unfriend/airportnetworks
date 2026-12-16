@@ -122,7 +122,9 @@ At an event (EV, SPEC 42):
                                table on this computer only (127.0.0.1), every headset's page, AR, battery; open, Enter AR,
                                screenshot, mirror, reload, bench or the relay's password (--relay: its relay; the passwords
                                file's relay-password offered as a button, read once at the start) for one or several, each
-                               asked first
+                               asked first; Start a room (on the site's relay), End of day (proximity given back, the bench
+                               headsets to the bench page). --open-browser: the browser opened at the one-time address
+                               (SPEC 42.15; the event kit's launchers start it so)
   mirror <name> [--eye left|right|both] [--angle <deg>] [--scrcpy <path>]   one headset's eye in a window (scrcpy 4.0 or
                                newer, never controlling it; the headset spends some of its frame time on it)
 Options: --site <url> (the pages looked at; default https://stories.lab.lbi-netmed.com/; the main site at an event:
@@ -150,7 +152,7 @@ entered (open, reopen), 5 a preflight problem left (after --fix: one it cannot s
 export const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', siteGiven: false, benchSite: 'https://stories.lab.lbi-netmed.com/', adb: 'adb', serial: '', port: 5555, portGiven: false, connect: '', out: '', json: false, fix: false, ssid: null, relay: '', pass: [],
   // (EV, SPEC 42) open, setup, ready, console, mirror
   ar: false, press: null, fresh: false, force: false, noAwake: false, bench: false, yes: false, stagger: 2, security: 'wpa2', name: '', noFix: false, pwFile: '',
-  every: 10, light: false, presets: [], scrcpy: '', eye: 'left', angle: null, room: '', defaults: false,
+  every: 10, light: false, presets: [], scrcpy: '', eye: 'left', angle: null, room: '', defaults: false, openBrowser: false,
   // (EV, SPEC 42.11) password, setup --relay-password
   check: false, forget: false, replace: false, relayPw: false,
   // (EV, SPEC 42.13) the passwords file: none read (--no-password-file); setup's relay password left out (--no-relay-password)
@@ -195,6 +197,7 @@ function parse(argv) {
     else if (x === '--relay-password') F.relayPw = true;
     else if (x === '--every') { F.every = +val(x); if (!(F.every >= 2 && F.every <= 600)) throw new Fail('--every is 2 to 600 seconds.'); }
     else if (x === '--light') F.light = true;
+    else if (x === '--open-browser') F.openBrowser = true;
     else if (x === '--preset') { const v = val(x), i = v.indexOf('='); if (i < 1) throw new Fail('--preset is <name>=<url>, such as --preset wwiznet=https://example.org/view'); F.presets.push({ name: v.slice(0, i).trim(), url: v.slice(i + 1).trim() }); }
     else if (x === '--scrcpy') F.scrcpy = val(x);
     else if (x === '--eye') { F.eye = val(x).toLowerCase(); if (!['left', 'right', 'both'].includes(F.eye)) throw new Fail('--eye is left, right or both.'); }
@@ -206,6 +209,7 @@ function parse(argv) {
   F.sub = F.sub || 'list';
   if (F.pwFile && F.noPwFile) throw new Fail('--password-file or --no-password-file, not both.');
   if (F.relayPw && F.noRelayPw) throw new Fail('--relay-password or --no-relay-password, not both.');
+  if (F.openBrowser && F.sub !== 'console') throw new Fail('--open-browser is for fleet console alone.');
   // (--site and --bench-site: http or https, the hash and query dropped, then checked as any address fleet open takes, so one
   // that reaches am start inside the bench address is as safe as a typed one: EV look, console-lockdown sec-4)
   const siteOf = (v, f) => {
@@ -1593,16 +1597,21 @@ async function cmdProx() {
   const { R, code } = await reached(names);
   let bad = 0;
   await Promise.all(R.items.filter((it) => it.d).map(async (it) => {
-    const run = runOf(it.d), n = it.name;
-    const b = await run(['shell', 'am', 'broadcast', '-a', 'com.oculus.vrpowermanager.' + (w === 'on' ? 'prox_close' : 'automation_disable')], { timeout: 10000 });
-    if (!b.ok || /Exception|Error|Security|not allowed/i.test(b.out + b.err)) { warn(n + ': refused (' + firstLine(b) + ').'); bad = 1; return; }
-    const now = await proxRead(run);
-    if (now == null) say(n + ': sent; this build does not report the override (not read back).');
-    else if (w === 'on' && now === 'CLOSE') say(n + ': held as worn (the proximity override): it never sleeps unworn, until a restart or fleet prox off ' + n + '.');
-    else if (w === 'off' && now !== 'CLOSE') say(n + ': given back (it reads ' + now + '): it sleeps when put down, as it is set to.');
-    else { warn(n + ': not taken: it reads ' + now + (w === 'off' ? ' (a running helper, fleet watch, holds it while it runs)' : '') + '.'); bad = 1; }
+    const r = await proxSet(runOf(it.d), it.name, w);
+    if (r.ok) say(r.line); else { warn(r.line); bad = 1; }
   }));
   return code || bad;
+}
+// one headset's proximity override held ('on') or given back ('off'), read back: { ok, line } (fleet prox, and the console's End
+// of day: SPEC 42.15)
+export async function proxSet(run, n, w) {
+  const b = await run(['shell', 'am', 'broadcast', '-a', 'com.oculus.vrpowermanager.' + (w === 'on' ? 'prox_close' : 'automation_disable')], { timeout: 10000 });
+  if (!b.ok || /Exception|Error|Security|not allowed/i.test(b.out + b.err)) return { ok: false, line: n + ': refused (' + firstLine(b) + ').' };
+  const now = await proxRead(run);
+  if (now == null) return { ok: true, line: n + ': sent; this build does not report the override (not read back).' };
+  if (w === 'on' && now === 'CLOSE') return { ok: true, line: n + ': held as worn (the proximity override): it never sleeps unworn, until a restart or fleet prox off ' + n + '.' };
+  if (w === 'off' && now !== 'CLOSE') return { ok: true, line: n + ': given back (it reads ' + now + '): it sleeps when put down, as it is set to.' };
+  return { ok: false, line: n + ': not taken: it reads ' + now + (w === 'off' ? ' (a running helper, fleet watch, holds it while it runs)' : '') + '.' };
 }
 
 // ---------- password: the relay's password to each headset's page, from this computer (EV, SPEC 42.11) ----------

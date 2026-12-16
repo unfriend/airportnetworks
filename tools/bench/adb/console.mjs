@@ -22,12 +22,14 @@ import http from 'node:http';
 import net from 'node:net';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXPR_VIS, EXPR_LU, EXPR_XRHOOK, EXPR_XRSEEN, luWords, mirrorOn,
   holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean, proxLine,
   MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr, relayFor, relayPing, pwOn, pwCable, PW_WORDS, PW_OK, PW_PLAIN_LINE, relayPwWhy, pwLiveEnd, secretAdd, secretDrop, scrub as fscrub,
-  pwFileLoad, pwFileLine, pwFileWins, pwFileSiteLine } from './fleet.mjs';
+  pwFileLoad, pwFileLine, pwFileWins, pwFileSiteLine, pwFileWhere, PWF_NAME, PWF_LABELS, proxSet } from './fleet.mjs';
 import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
@@ -45,6 +47,8 @@ export const HEAD = { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'R
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
 const BUILT_IN = [{ name: 'This app: event site', url: 'https://stories.lbi-netmed.com/' }, { name: 'This app: test site', url: 'https://stories.lab.lbi-netmed.com/' }];
 const WHAT = { open: 'Open', enter: 'Enter AR', shot: 'Screenshot', mirror: 'Mirror', reload: 'Reload', reopen: 'Reopen', bench: 'Bench page', password: 'Relay password' };
+// (SPEC 42.15: the log's words for the two that act on no ticked headset; never actions of api/act)
+const WORDS = Object.assign({ room: 'Start a room', endday: 'End of day' }, WHAT);
 const TOKEN_ENV = process.env.NOTES_TOKEN || '';
 // (EV look, console-lockdown sec-2: a page's title, a button's words or a dialog's text reach the terminal with no control
 // character in them, fleet's clean: no escape sequence of a page's can write the clipboard or rewrite earlier lines. EV, SPEC
@@ -238,7 +242,7 @@ function rowOf(h, fl, holds) {
     // relay's word when it had no such room; app: this app's page, read)
     roomAsked: h.roomAsked || '', roomConn: x && x.code ? w.conn : '', roomEnd: x && !x.code ? String(x.end || '') : '', app: !!x,
     heat: top != null ? { c: Math.round(top), status: Number.isInteger(c.heat.status) ? c.heat.status : null } : null, hot: heatHot(c.heat),
-    held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WHAT[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
+    held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WORDS[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
 }
 const pwRelayHost = () => { try { return F.relay ? relayFor(F.site, F.relay).host : ''; } catch { return ''; } };
 function state() {
@@ -254,7 +258,148 @@ function state() {
     // (EV, SPEC 42.13: the passwords file the console holds a relay's password from, its path alone; '' when none)
     pwFile: FILE_PW.v ? FILE_PW.file : '', pwFileName: FILE_PW.v ? path.basename(FILE_PW.file) : '',
     rows: [...H.values()].filter((h) => fl[h.name]).map((h) => rowOf(h, fl, holds)),
-    log: log.map((e) => ({ id: e.id, at: e.at, by: e.by, names: e.names, what: WHAT[e.what], lines: e.lines, done: e.done || 0, failed: e.failed || [] })) };
+    // (SPEC 42.15: no headset named yet, said in the page; the passwords file's line, its labels alone; End of day's two lists;
+    // Start a room's relay, by its host)
+    none: !Object.keys(fl).length, pw: PWLINE.v, endday: endLists(fl, holds), roomRelay: pwRelayHostOf(),
+    log: log.map((e) => ({ id: e.id, at: e.at, by: e.by, names: e.names, what: WORDS[e.what], lines: e.lines, done: e.done || 0, failed: e.failed || [], bad: !!e.bad, code: e.code || '' })) };
+}
+
+// ---------- the event kit's parts (SPEC 42.15) ----------
+// Start a room's relay by its host (the site's own, or --relay's, or the passwords file's), '' when it is not one these tools take
+const pwRelayHostOf = () => { try { return relayFor(F.site, F.relay).host; } catch { return ''; } };
+// The passwords file's line for the page: which labels hold a value, never a value. Read once, as the console starts (the
+// relay's password is held from then on), so a change shows after a restart: { file, filled: [labels], missing: [labels],
+// legacy } or { file, none: true } (no file: where it would be) or { file, bad } (refused: why, by line and label alone) or { off:
+// true } (--no-password-file)
+const PWLINE = { v: null };
+export function pwLineOf(PF, bad = '') {
+  if (F.noPwFile) return { off: true };
+  if (bad) { const w = pwFileWhere(); return { file: w ? w.file : path.join(os.homedir(), PWF_NAME), bad }; }
+  if (!PF) { const w = pwFileWhere(); return { file: w ? w.file : path.join(os.homedir(), PWF_NAME), none: true }; }
+  const filled = PWF_LABELS.filter((k) => PF.v[k] != null);
+  return { file: PF.file, filled, missing: PWF_LABELS.filter((k) => !filled.includes(k)), legacy: !!PF.legacy };
+}
+// End of day's two lists: the proximity override given back on every headset but the owner's (the owner's too when this computer
+// opened something on it), as fleet prox off all; the bench page for each headset this computer took from its bench page (its
+// hold names the bench id the page had, 42.2), as fleet open --bench
+export function endLists(fl, holds) {
+  const all = Object.keys(fl).sort(), mine = (n) => !!(holds[n] && holds[n].by === 'laptop');
+  return { prox: all.filter((n) => !fl[n].owner || mine(n)), bench: all.filter((n) => mine(n) && /^[a-z0-9]{8}$/.test(holds[n].hs || '')) };
+}
+// --open-browser: the program that opens this computer's default browser at an address. FLEET_BROWSER_OPENER names another (a
+// test's stand-in; a .mjs or .js is run by this Node); else open (macOS), the URL handler of rundll32 (Windows: no shell, so
+// nothing in the address is read as a command) or xdg-open (Linux). [command, args]
+export function opener(url, env = process.env, plat = process.platform) {
+  const o = env.FLEET_BROWSER_OPENER;
+  if (o) return /\.m?js$/i.test(o) ? [process.execPath, [o, url]] : [o, [url]];
+  if (plat === 'darwin') return ['open', [url]];
+  if (plat === 'win32') return ['rundll32.exe', ['url.dll,FileProtocolHandler', url]];
+  return ['xdg-open', [url]];
+}
+// the browser opened (true), or why not said and false: the program not found, or it ended with an error within 5 s
+export function openBrowser(url, tell) {
+  const [cmd, args] = opener(url);
+  const no = (why) => tell('No browser was opened (' + why + '): open the address above in a browser on this computer (it works once, for 30 s after its first use; Enter here prints a new one).');
+  return new Promise((res) => {
+    let ch, done = false;
+    const end = (v, why) => { if (done) return; done = true; if (!v) no(why); res(v); };
+    try { ch = spawn(cmd, args, { stdio: 'ignore', windowsHide: true }); } catch (e) { return end(false, path.basename(cmd) + ': ' + ((e && e.code) || 'not started')); }
+    ch.on('error', (e) => end(false, path.basename(cmd) + ': ' + ((e && e.code) || 'not started')));
+    ch.on('exit', (c) => end(c === 0, path.basename(cmd) + ' ended with ' + c));
+    const t = setTimeout(() => { ch.unref(); end(true); }, 5000); t.unref();
+    ch.on('spawn', () => tell('The address opened in this computer\'s default browser (it works there once; Enter here opens a new one).'));
+  });
+}
+// Start a room: POST /api/rooms on the site's relay (or --relay's, or the passwords file's), with the passwords file's
+// relay-password when there is one (never shown, never sent to the page): the relay makes a code; a room made without a
+// version takes the first device's (relay/server.mjs, createRoom and hello). [status, { code, relay } or { error }]
+let ROOM_BUSY = false;
+export async function roomStart(by) {
+  let RL;
+  try { RL = relayFor(F.site, F.relay); } catch (e) { return [400, { error: e.message }]; }
+  if (ROOM_BUSY) return [409, { error: 'A room is being started already: wait for its line.' }];
+  ROOM_BUSY = true;
+  const e = { id: ++seq, at: Date.now(), by, names: [], what: 'room', lines: [], failed: [], prox: [] };
+  log.unshift(e); log.splice(50);
+  const line = (m) => { const t = fscrub(m); e.lines.push(t); say(t); };
+  const pw = FILE_PW.v;
+  const bad = (m) => { e.bad = true; line('Start a room: ' + m); return [502, { error: m, id: e.id }]; };
+  try {
+    // (EV kit review, finding 5: on plain http the password would cross the local network in the clear, so Start a room never
+    // sends it there; only a relay on this computer itself takes it over http. The headsets' own pages are another matter: 42.13)
+    if (RL.plain && pw && !/^(127\.\d+\.\d+\.\d+|localhost|\[::1\])(:\d+)?$/i.test(RL.host)) return bad('the relay at ' + RL.host + ' is on plain http (the local network): its password would cross that network in the clear, so it is not sent from here. Give the relay\'s https address (node relay/server.mjs --lan serves one; --relay https://...), or start the room on the relay\'s own page. Nothing was started.');
+    let r, j = null;
+    try {
+      r = await fetch(RL.base + '/api/rooms', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, pw ? { Authorization: 'Bearer ' + pw } : {}),
+        body: JSON.stringify({ app: 'networks' }), cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(10000) });
+      try { j = await r.json(); } catch {}
+    } catch (x) { return bad('the relay at ' + RL.host + ' was not reached from this computer (' + ((x && x.cause && x.cause.code) || (x && x.name) || 'no answer') + '): is this computer online? Nothing was started.'); }
+    const code = j && typeof j.code === 'string' && /^[A-Z]{3}$/.test(j.code) ? j.code : '';
+    if (r.status === 201 && code) {
+      e.code = code;
+      line('Room ' + code + ' started on the relay at ' + RL.host + (pw ? ' (with the relay-password from ' + path.basename(FILE_PW.file) + ')' : '') + ': it is in the Room box now. Open with it puts the ticked headsets into it; it waits empty until the first one comes (a relay forgets an empty room after some hours, 6 by default).');
+      return [200, { code, relay: RL.host, id: e.id }];
+    }
+    if (r.status === 401) return bad(pw ? 'the relay at ' + RL.host + ' says the relay-password in ' + FILE_PW.file + ' is not its password (it is case-sensitive): correct that line and start the console again. Nothing was started.'
+      : 'the relay at ' + RL.host + ' wants its password: write it on the line relay-password: in ' + (PWLINE.v && PWLINE.v.file ? PWLINE.v.file : '~/' + PWF_NAME) + ' and start the console again (the launcher does). Nothing was started.');
+    if (r.status === 429) return bad('the relay at ' + RL.host + ' holds this network back for a minute (too many tries): wait a minute. Nothing was started.');
+    if (r.status === 503) return bad('the relay at ' + RL.host + ' holds as many rooms as it takes. Nothing was started.');
+    return bad('the relay at ' + RL.host + ' answered ' + r.status + ', not as this app\'s relay does. Nothing was started.');
+  } finally { ROOM_BUSY = false; e.done = Date.now(); }
+}
+// End of day: the proximity override given back (all at once), then the bench headsets to the bench page one after another (as
+// Bench page does), then what is left by hand. [status, { id } or { error } or { busy }]
+export function endDayStart(by) {
+  let fl, holds = {};
+  try { fl = fleetCfg(); } catch (x) { return [400, { error: x.message }]; }
+  try { holds = holdsNow(fl); } catch {}
+  const L = endLists(fl, holds), names = [...new Set(L.prox.concat(L.bench))].sort();
+  if (!names.length) return [400, { error: Object.keys(fl).length ? 'Nothing to do: the only headset named is the owner\'s, and nothing was opened on it from here.' : 'No headset is named yet: nothing to do.' }];
+  const busy = names.map((n) => hOf(n)).filter((h) => h.busy);
+  if (busy.length) return [409, { busy: busy.map((h) => ({ name: h.name, what: WORDS[h.busy.what], by: h.busy.by })) }];
+  const e = { id: ++seq, at: Date.now(), by, names, what: 'endday', lines: [], failed: [], prox: [] };
+  log.unshift(e); log.splice(50);
+  for (const n of names) hOf(n).busy = { what: 'endday', at: e.at, by, id: e.id };
+  const line = (m) => { const t = fscrub(m); e.lines.push(t); say(t); };
+  const failed = new Set();
+  say('End of day on ' + names.join(', ') + ' (from the console): the proximity override given back' + (L.bench.length ? ', then ' + L.bench.join(', ') + ' to the bench page' : '') + '.');
+  (async () => {
+    try {
+      await Promise.all(L.prox.map(async (n) => {
+        const h = hOf(n);
+        try {
+          if (!h.d) {
+            const R = await reach([n]).catch((x) => ({ items: [{ why: x.message }] })), it = R.items[0];
+            if (!it || !it.d) { h.why = (it && it.why) || 'not reached'; blank(h); failed.add(n); e.lines.push(n + ': proximity override not given back: cannot be reached: ' + pageWhy(h.why) + ' It ends by itself at its next restart.'); return; }
+            h.d = it.d; h.why = '';
+          }
+          const r = await proxSet(runOf(h.d), n, 'off');
+          line(r.line);
+          if (!r.ok) failed.add(n);
+        } catch (x) { failed.add(n); line(n + ': proximity override: ' + ended(x.message)); }
+      }));
+      for (let i = 0; i < L.bench.length; i++) {
+        const n = L.bench[i];
+        if (i) await sleep(2000);
+        let ok = false;
+        try { ok = await doOne(hOf(n), { what: 'bench' }, e); } catch (x) { line(n + ': ' + ended(x.message)); }
+        if (!ok) failed.add(n);
+      }
+      if (!L.bench.length) line('No headset was taken from its bench page from this computer (no hold names a bench id): a bench headset that is not on its bench page gets Bench page from its row (More).');
+      e.failed = names.filter((n) => failed.has(n));
+      const pwf = PWLINE.v && PWLINE.v.file && !PWLINE.v.none ? PWLINE.v.file : '';
+      line('Left by hand: ' + [
+        pwf ? 'delete the passwords file ' + pwf + ' (it holds the venue Wi-Fi\'s and the relay\'s passwords; ' + (process.platform === 'win32' ? 'in the Explorer, or del "' + pwf + '" in cmd' : process.platform === 'darwin' ? 'drag it to the Bin and empty it, or rm ' + pwf + ' in Terminal' : 'rm ' + pwf) + '), and change those passwords if a backup of this computer may hold it' : '',
+        e.failed.length ? 'the headsets that failed above (' + e.failed.join(', ') + '): their override ends at a restart, Bench page from their row' : '',
+        'the owner\'s headset and any headset still in a story: Exit in the headset',
+        'then stop this console: Ctrl+C in its window, or close the window'].filter(Boolean).join('; ') + '.');
+    } finally {
+      for (const n of names) { const h = hOf(n); h.busy = null; h.tabIds = ''; h.careAt = 0; }
+      e.done = Date.now();
+      if (e.failed.length) warn('End of day FAILED on ' + e.failed.join(', ') + ' (the lines above say why).');
+    }
+  })();
+  return [202, { id: e.id }];
 }
 
 // ---------- actions ----------
@@ -435,7 +580,7 @@ export function actStart(b, by) {
     if (b.bench && b.press) throw new Fail('Press is not for the bench page: in AR its own Enter is pressed. Empty the Press box, or use Bench page.');
   } catch (e) { return [400, { error: e.message }]; }
   const busy = names.map((n) => hOf(n)).filter((h) => h.busy);
-  if (busy.length) return [409, { busy: busy.map((h) => ({ name: h.name, what: WHAT[h.busy.what], by: h.busy.by })) }];
+  if (busy.length) return [409, { busy: busy.map((h) => ({ name: h.name, what: WORDS[h.busy.what], by: h.busy.by })) }];
   const e = { id: ++seq, at: Date.now(), by, names, what: b.what, lines: [], failed: [], prox: [] };
   log.unshift(e); log.splice(50);
   if (b.what === 'open') { const c = cRead(); c.last = b.url; cWrite(c); }
@@ -473,8 +618,18 @@ export async function runConsole() {
     checkUrl(p.url, '--preset ' + p.name + "'s address");
   }
   // (EV, SPEC 42.13) the passwords file, read once now: its relay (unless --relay) for Relay password, its relay-password held for
-  // the run (counted in fleet's scrub list, so no action's end lets it into a line); a fault stops the console before it starts
-  const PF = pwFileLoad({ counted: true }), took = [];
+  // the run (counted in fleet's scrub list, so no action's end lets it into a line)
+  // (SPEC 42.15: a passwords file the tools refuse (an empty line, a mistyped label) no longer stops the console, which the
+  // launcher starts before the file may be filled: nothing is taken from it, the terminal and the page's line say why, by line and
+  // label alone, and Relay password asks for the password, Start a room goes without one)
+  let PF = null, pfBad = '';
+  try { PF = pwFileLoad({ counted: true }); }
+  catch (e) {
+    if (!(e instanceof Fail)) throw e;
+    pfBad = e.message.replace(/ Fix the file, or run with --no-password-file\. Nothing was done\.$/, '').replace(/ Nothing was done\.$/, '');
+    warn(pfBad + ' The console starts without it: fix the file, then start the console again (the launcher\'s shortcut does).');
+  }
+  const took = [];
   if (PF) {
     const relayCli = !!F.relay;
     if (!F.relay && PF.v.relay != null) { F.relay = PF.v.relay; took.push('relay'); }
@@ -486,7 +641,10 @@ export async function runConsole() {
   }
   if (F.relay) relayFor(F.site, F.relay);   // (EV, SPEC 42.11: --relay, Relay password's relay, checked before the console starts)
   const fl = fleetCfg();
-  if (!Object.keys(fl).length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet setup (on the cable), or fleet add <name>.', 3);
+  // (SPEC 42.15: the console starts with no headset named too, so the launcher's first run opens it: the table fills as headsets
+  // are named, looked for every 30 s)
+  if (!Object.keys(fl).length) say('No headset named yet: plug one in and run fleet setup (on the cable), or fleet add <name>; the table fills in as they are named.');
+  PWLINE.v = pwLineOf(PF, pfBad);
   // (EV look, console-lockdown sec-6: the printed token trades for the cookie for 30 s after its first use, then it is spent;
   // Enter in this terminal prints a new one. The cookie stays the same, so a page already open goes on working)
   const tok = { t: crypto.randomBytes(24).toString('hex'), used: 0 }, KEY = crypto.randomBytes(32).toString('hex');
@@ -533,6 +691,9 @@ export async function runConsole() {
       if (!b || typeof b !== 'object' || b.sure !== true) return json(400, { error: 'not confirmed' });
       const by = typeof b.by === 'string' && /^[a-z]{8}$/.test(b.by) ? b.by : '';
       if (sub === 'api/act') { const [code, o] = actStart(b, by); return json(code, o); }
+      // (SPEC 42.15) a room on the site's relay; the end of the day on every headset
+      if (sub === 'api/room') { roomStart(by).then(([code, o]) => json(code, o), (e) => json(500, { error: String(e && e.message) })); return; }
+      if (sub === 'api/endday') { const [code, o] = endDayStart(by); return json(code, o); }
       if (sub === 'api/presets') {
         const w = presetWhy(b.name);
         if (w) return json(400, { error: w[0].toUpperCase() + w.slice(1) + '.' });
@@ -574,13 +735,16 @@ export async function runConsole() {
   for (const p of F.presets) presetSave(p.name, p.url);
   const addr = () => 'http://127.0.0.1:' + port + '/c/' + tok.t + '/';
   console.log('Console: ' + addr() + ' (this computer only; whoever opens it acts on every headset: it opens the console for 30 s after its first use, and Enter here prints a new one). Ctrl+C stops it.');
+  // (SPEC 42.15: --open-browser, the launcher's way: the default browser opened at the one-time address; each new one too)
+  const show = () => { if (F.openBrowser) openBrowser(addr(), say); };
+  show();
   // (sec-6: Enter, a line on stdin, makes a new address; the one before is spent at once. stdin closed: nothing)
   if (process.stdin && !process.stdin.destroyed) {
     process.stdin.setEncoding('utf8');
-    process.stdin.on('data', (d) => { if (!/\n/.test(d)) return; tok.t = crypto.randomBytes(24).toString('hex'); tok.used = 0; console.log('Console, a new address: ' + addr() + ' (the one before no longer opens it).'); });
+    process.stdin.on('data', (d) => { if (!/\n/.test(d)) return; tok.t = crypto.randomBytes(24).toString('hex'); tok.used = 0; console.log('Console, a new address: ' + addr() + ' (the one before no longer opens it).'); show(); });
     process.stdin.on('error', () => {});
   }
-  say('Reading ' + Object.keys(fl).length + ' headset' + (Object.keys(fl).length > 1 ? 's' : '') + ' every ' + F.every + ' s' + (F.light ? ' (light: DevTools and the battery only)' : '') + '. A fleet command in a terminal beside it is not locked out: one at a time is up to you.');
+  say('Reading ' + Object.keys(fl).length + ' headset' + (Object.keys(fl).length !== 1 ? 's' : '') + ' every ' + F.every + ' s' + (F.light ? ' (light: DevTools and the battery only)' : '') + '. A fleet command in a terminal beside it is not locked out: one at a time is up to you.');
   // the reading loops, one per headset, spread over the period; new names (a fleet setup beside it) picked up
   const loops = new Set();
   const loopOne = async (h, delay) => {

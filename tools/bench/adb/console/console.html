@@ -28,8 +28,12 @@
           headsets to act on several at once, or use a row's own buttons. Every action asks first: whoever wears the headset
           loses what they see. The headset marked as the owner's is left out of All.</p></details>
       <button type="button" class="btn quiet" id="pause">Pause reading</button>
+      <!-- (SPEC 42.15: the end of the day on every headset, asked first) -->
+      <button type="button" class="btn" id="endday" title="Give the proximity override back on every headset and send the bench headsets back to the bench page">End of day</button>
     </header>
     <p id="banner" class="banner" role="alert" hidden></p>
+    <!-- (SPEC 42.15: which entries of the passwords file are filled, never their values) -->
+    <p id="pwline" class="note pwline" hidden></p>
     <section class="bar" aria-label="Open an address">
       <label for="preset" class="lab">Open</label>
       <select id="preset"></select>
@@ -39,8 +43,10 @@
       <!-- (EV rooms: a shared room for this app's addresses only, shown when one is chosen) -->
       <span id="roomBox" class="roombox" hidden>
         <label for="room" class="lab">Room</label>
-        <input id="room" type="text" maxlength="3" spellcheck="false" autocomplete="off" placeholder="Room" title="Optional: a shared room's three letters. Every headset opened joins it; the room must be started already (on one device: Shared, Start a room)" aria-label="Shared room (three letters, optional)">
+        <input id="room" type="text" maxlength="3" spellcheck="false" autocomplete="off" placeholder="Room" title="Optional: a shared room's three letters. Every headset opened joins it; the room must be started already (Start a room beside it, or on one device: Shared, Start a room)" aria-label="Shared room (three letters, optional)">
         <label class="tick" title="Each headset's settings go back to the defaults once, as it joins the room"><input type="checkbox" id="defaults"> settings back to the defaults as they join</label>
+        <!-- (SPEC 42.15: a new room on the site's relay, its code put in the Room box) -->
+        <button type="button" class="btn quiet" id="roomNew" title="Start a new shared room on this app's relay and put its code in the Room box">Start a room</button>
       </span>
       <button type="button" class="btn quiet" id="save">Save as preset</button>
     </section>
@@ -60,6 +66,7 @@
   </div>
 </div>
 <div class="wrap">
+  <p id="none" class="note none" hidden></p>
   <div class="tablewrap">
     <table id="t">
       <thead><tr><th scope="col"><span class="sr">Tick</span></th><th scope="col">Headset</th><th scope="col">Battery</th><th scope="col">Awake</th>
