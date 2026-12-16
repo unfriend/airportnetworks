@@ -1517,6 +1517,35 @@ had it until 14 December 2026:
   the owner, 8 December 2026, "logbook is internal only, so leave as is, add architecture to the regular page"). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
   posts are not in yet is said in the reply to the owner.
 
+## Vendoring: the three tiers (plan row VL, 16 December 2026)
+
+The owner, 16 December 2026: "Should we not vendor in libraries where possible, especially for science functions", and
+of the options offered chose *Three tiers*: pinned libraries allowed in build tools and tests; at run time a library only
+through one checked vendor script (pinned, hashed, licence kept, an out-of-date report), loaded only where used. Until
+then `AGENTS.md`'s Conventions said: "No frameworks or bundlers; do not add dependencies. External scripts: none beyond
+the vendored ones." It now says the three tiers (`docs/agents/releases.md`, "Vendoring: the three tiers").
+
+Why, in short:
+
+- **The r128 lesson.** The app ran three.js r128 (April 2021) for five and a half years. Each year behind made the step
+  dearer (the plain-script builds and `examples/js` gone, colour management, lights and WebXR changed: "The studio",
+  "Texture size, compressed textures and three.js r128"), until moving was a project of its own (plan row TJ, three.js
+  stage 1: a compat file, a contract test, eleven steps). Nothing said how far behind we were, and the vendored files
+  carried no record of where they came from beyond a README line each. So every vendored file now has one record
+  (`tools/vendor/manifest.json`: version, npm integrity or git commit, sha256, licence), `vendor.mjs --check` holds the
+  bytes to it, `--sources` to the package they came from, and `--outdated` says how far behind each library is
+  (16 December 2026: three.js r128 96 releases behind, r133's KTX2Loader and Basis transcoder 85, fflate 0.6.9 13,
+  esbuild 11; three r187, PeerJS 1.5.5 and meshoptimizer 1.3.0 current). The report updates nothing: an update is the
+  owner's decision.
+- **Science functions.** Our maths is hand-written (the betweenness and paths of the airports, the mutation story's
+  e^(Qt), the qubits' slowest modes) and a page should not carry a library it does not need. So the libraries check our
+  maths in the tests, pinned and fetched outside the tree (`tools/vendor/cross.mjs`): graphology agrees with the stored
+  betweenness and with `NETG`, mathjs with `MMATH.P(t)` to 6e-15; ml-matrix agrees with `QMATH.modes` on two of the
+  four networks and found the other two unsettled (plan row QC). Louvain was tried and is not a check: graphology's
+  finds 35 communities against the stored 10, another algorithm.
+- **Offline is not a pass.** A check that could not fetch its library says *skipped* and exits 3 (the same as the
+  bench's status with nothing listening), so a run without the network never reads as green.
+
 ## AGENTS.md's rules as they were (moved out of AGENTS.md, 14 December 2026)
 
 `AGENTS.md` keeps each rule shortened to the rule; the how-to went to `docs/agents/releases.md` and

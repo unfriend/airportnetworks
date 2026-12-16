@@ -1,12 +1,13 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 18: Releasing (1.0 KB)
-- 31: Built files (2.4 KB)
-- 52: Rebuilding dependants (1.6 KB)
-- 71: The logbook and the md files (1.5 KB)
-- 87: Files a build rewrites (1.2 KB)
-- 101: Git steps (0.7 KB)
+- 19: Releasing (1.0 KB)
+- 32: Built files (2.6 KB)
+- 54: Rebuilding dependants (1.6 KB)
+- 73: The logbook and the md files (1.5 KB)
+- 89: Vendoring: the three tiers (2.0 KB)
+- 113: Files a build rewrites (1.2 KB)
+- 127: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -46,6 +47,7 @@ of step).
 | `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` |
 | `tools/output/cardinal/dub-techno.vcv` | `tools/output/cardinal/make.mjs` | the same (`--check`) |
 | `version.json`, `whatsnew/` | `sw.js` `VERSION`, `whatsnew.json` | `node tools/release.mjs` |
+| `three.min.js`, `three-r187.min.js`, `tools/studio/vendor-r187/*.js` (vendored, built) | npm's `three@0.187.0` (`tools/vendor/manifest.json`) | `node tools/vendor/three.mjs core 0.187.0`, `addons 0.187.0` (never for an update without the owner's word; `tools/vendor/vendor.mjs --check`) |
 | `docs/narration.md` | the running stories | `node tools/narration.mjs` |
 | `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `sw.js`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release |
 
@@ -83,6 +85,30 @@ feature and the public architecture page (`node tools/docs/arch.mjs`; it never n
 only). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
 posts are not in yet is said in the reply to the owner. A step line in `docs/now.md` stays 24 hours:
 then `node tools/docs/now.mjs` moves it to `docs/history/steps-<YYYY-MM>.md` (`--check` warns while one is older).
+
+## Vendoring: the three tiers
+
+The owner's choice of 16 December 2026 (plan row VL; why: `docs/history.md`, "Vendoring: the three tiers"):
+
+- **Run time**: no framework, bundler, package.json or CDN. A third-party library reaches the app only as a vendored
+  file recorded in `tools/vendor/manifest.json` (its package and version, npm integrity or git commit, where its bytes
+  came from, its licence and licence file, every file's sha256, who loads it) and loaded only where used (PeerJS only for
+  a peer-to-peer room, the studio's add-ons inside its parts, Basis Universal in workers). A new one: copy it unchanged
+  (or build it with a tool that records it, as `tools/vendor/three.mjs`), add its record, `node tools/vendor/vendor.mjs
+  record <file>`, a `NOTICE.md` line, and into `sw.js` `SHELL` or the relay's `APP_FILES` only if the app needs it there.
+- **Build tools**: pinned npm packages run from outside the tree, never a dependency of the repository (`npx --yes
+  esbuild@0.25.12` in `three.mjs`; a pack's integrity recorded in the manifest's `packs` at its first run).
+- **Tests**: pinned libraries fetched into the system's temporary folder against a committed lock
+  (`tools/vendor/cross-lock.json`, `npm ci` checks every integrity): the cross-checks of our hand-written science maths,
+  `node tools/vendor/cross.mjs` (`testing.md`, "Cross-checks with pinned libraries"). Offline is *skipped* (exit 3),
+  never a pass.
+
+`node tools/vendor/vendor.mjs --check` (offline, in `tools/test-own.mjs`): every recorded file against its sha256, the
+README tables that list hashes the same, every file of a vendored folder recorded, the licence files there, the plain
+scripts run in a Node `vm` (each record's `load`), and `three.mjs --check`. `--sources` (network) compares each copied
+file with its npm package or git file; `--outdated` (network) says how far behind each library is (it updates nothing:
+an update is a decision for the owner, then a copy, its record and the suites its users need). `tools/vendor/README.md`
+has the commands; `tools/three/vendor.mjs` still runs `three.mjs`.
 
 ## Files a build rewrites
 

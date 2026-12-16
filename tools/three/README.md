@@ -13,9 +13,9 @@ owner's word. Until the flip it was the other way round (`--three 187`, `THREE_R
   in the relay's `APP_FILES`, not in `sw.js`'s `SHELL`. Goes at step 11, on the owner's word.
 - `three-r187.min.js` (root): r187 as a plain script that sets the global `THREE` with plain, writable properties (a
   getter-only namespace broke exposome's `halfSpheres`), and returns it to Node's `require` (its footer). Written by
-  `node tools/three/vendor.mjs core 0.187.0`, never by hand; `--check` says whether the committed file is the one
-  recorded below. Since the flip `core` writes `three.min.js` too, and `--check` says whether `three.min.js` is the
-  same bytes and `three-r128.min.js` the r128 recorded below. Kept for the shells from before the flip, which load it
+  `node tools/vendor/three.mjs core 0.187.0`, never by hand; `--check` says whether the committed file is the one
+  recorded in `tools/vendor/manifest.json`. Since the flip `core` writes `three.min.js` too, and `--check` says whether `three.min.js` is the
+  same bytes and `three-r128.min.js` the r128 recorded there. Kept for the shells from before the flip, which load it
   where a device chose r187.
 - `three-compat.js` (root): a plain script loaded right after either copy, on a page or in a Node `vm` (or, through
   `require`, a function given `THREE`). It sets `THREE.COMPAT = { rev, LIGHT, repairs, ownDepth, r128Only,
@@ -67,15 +67,15 @@ owner's word. Until the flip it was the other way round (`--three 187`, `THREE_R
   them.
 - `tools/studio/vendor-r187/` (step 5): the studio's 14 add-ons, r187's own (`examples/jsm`), each bundled into the plain
   script shape the studio's build pastes, `'three'` read from the global `THREE` and a sibling add-on from `THREE.<Name>`;
-  written with its README (hashes, licences) by `node tools/three/vendor.mjs addons 0.187.0`, never by hand (`--check`
+  written with its README (hashes, licences) by `node tools/vendor/three.mjs addons 0.187.0`, never by hand (`--check`
   covers it). `tools/studio/build.mjs` builds the studio per copy: `stories/studio.js` and its parts `studio-convert.js`
   and `studio-edit.js` keep r128's add-ons (run only on r128); on r187 `partLoad` takes `studio-core187.js` (SkeletonUtils,
   GLTFLoader, WorkerPool, KTX2Loader, waited for as the studio starts), `studio-convert187.js` and `studio-edit187.js`.
   r187's KTX2Loader runs with r133's transcoder in `basis/` (our KTX2s are UASTC: its `isHDR` question is never reached).
-  Two changes of the studio's own to r187's text, in the FBX loader (`PATCHES` in `vendor.mjs`, listed in the folder's
+  Two changes of the studio's own to r187's text, in the FBX loader (`PATCHES` in `tools/vendor/three.mjs`, listed in the folder's
   README), keep r128's behaviour: a rotation key half a turn or more from the one before is kept (r187 drops it: a take
   came out short), and a Z-up file is not turned by the loader (the studio turns it from the file's own up axis). A new
-  three.js version: `vendor.mjs addons` stops until each change finds its text exactly once; then smoke `studio` on
+  three.js version: `three.mjs addons` stops until each change finds its text exactly once; then smoke `studio` on
   r187 (the Z-up test figure's size and 2 s take, its bones) shows whether both still hold.
 - `tools/three/test-compat.mjs`: the compat file's test (in `tools/test-own.mjs`): loud probes of the r187 internals it
   leans on, the r128 half against `K.upload`, both copies giving equal results (Node `vm` and headless Chromium), a
@@ -182,19 +182,8 @@ own) are times `COMPAT.LIGHT`. What is known on r187 now:
 
 ## Recorded values
 
-`vendor.mjs` reads and writes these rows; edit them only by running it. The two `three-r128.min.js` rows are the one
-exception: written once by hand at the flip (step 10), when `three.min.js`'s r128 bytes moved there, since `vendor.mjs`
-builds no r128 (it only checks them); they go with r128 at step 11.
-
-| What | Value |
-| --- | --- |
-| `three@0.187.0 integrity` | `sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==` |
-| `three-r187.min.js sha256` | `59cb383bd16b3d562bc7f0adf9a88f8abcc6c87d670a75754c1cdf0c28b6a6f1` |
-| `three-r187.min.js from` | `three@0.187.0, esbuild@0.25.12` |
-| `ktx-parse@1.1.0 integrity` | `sha512-mKp3y+FaYgR7mXWAbyyzpa/r1zDWeaunH+INJO4fou3hb45XuNSwar+7llrRyvpMWafxSIi99RNFJ05MHedaJQ==` |
-| `zstddec@0.2.0 integrity` | `sha512-oyPnDa1X5c13+Y7mA/FDMNJrn4S8UNBe0KCqtDmor40Re7ALrPN6npFwyYVRRh+PqozZQdeg23QtbcamZnG5rA==` |
-| `fflate@0.6.9 integrity` | `sha512-hmAdxNHub7fw36hX7BHiuAO0uekp6ufY2sjxBXWxIf0sw5p7tnS9GVrdM4D12SDYQUHVpiC50fPBYPTjOzRU2Q==` |
-| `tools/studio/vendor-r187 from` | `three@0.187.0, esbuild@0.25.12` |
-| `three-r128.min.js sha256` | `9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2` |
-| `three-r128.min.js from` | `three.min.js until the flip (three.js stage 1, step 10), r128 as vendored` |
-<!-- recorded:end -->
+Since 16 December 2026 (plan row VL) the values `vendor.mjs` recorded here (the npm integrities of `three@0.187.0` and of
+the packs its add-ons' licences come from, the sha256 of `three-r187.min.js`, `three.min.js`, `three-r128.min.js` and each
+add-on, and how each was made) are in `tools/vendor/manifest.json`, with every other vendored file's, and the tool is
+`tools/vendor/three.mjs` (`tools/three/vendor.mjs` still runs it). `node tools/vendor/vendor.mjs --check` runs its
+`--check` with the rest; `tools/vendor/README.md` says how.

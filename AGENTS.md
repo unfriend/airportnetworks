@@ -8,8 +8,8 @@ the details are in `docs/agents/`, read on demand.
 An installable web app that teaches network science in narrated stories, each followed by an explore mode. It
 works on desktop, phones and in VR/AR headsets (built for Meta Quest Browser, WebXR). The headsets it is made and
 optimised for are the Quest 3 (and later perhaps the Quest 3S); the Quest 2 runs it but is not officially supported,
-and a story is never cut back for its sake. No build step, no framework, no package.json: plain HTML/JS plus the
-vendored `three.min.js` (three.js r187 since v370; r128 in `three-r128.min.js` for developer mode until step 11) and `peerjs.min.js` (PeerJS 1.5.5, loaded only for a peer-to-peer room). The
+and a story is never cut back for its sake. No build step, no framework, no package.json: plain HTML/JS plus
+vendored libraries (`tools/vendor/`): three.js r187 (`three.min.js`) and PeerJS 1.5.5 (only for a peer-to-peer room). The
 app is deployed by copying the folder to any HTTPS host; VR and installing need HTTPS.
 
 Every story is a package, `packages/<key>/` (`story.json`, `main.js`, its files). What each story shows, its data
@@ -136,7 +136,7 @@ A line a feature, with where it is told; `AGENTS.md`'s longer lines until 14 Dec
   devices; an author publishes with `node tools/packages/publish.mjs <key> "<what changed>"` (`docs/working-on-a-story.md`).
 - The performance run (`perfrun.js`, `HOST.perfRun`; `#perfrun`, `#handson`; `node tools/notes/notes.mjs perfrun`;
   `shell.md`).
-- Two copies of three.js (v364, TJ stage 1; the flip v370): r187 for everyone (`three.min.js`), r128 a developer-mode device's choice (`three-r128.min.js`, `HOST.dev.three`; `three-compat.js`); `docs/agents/shell.md`, "Two copies of three.js".
+- Two copies of three.js (v364, TJ stage 1; the flip v370): r187 for everyone, r128 a developer-mode device's choice (`three-r128.min.js`, `HOST.dev.three`; `three-compat.js`); `docs/agents/shell.md`, "Two copies of three.js".
 - The headset bench (`bench.js`, `HOST.bench`; `node tools/bench/bench.mjs`): `docs/agents/bench.md`,
   `tools/bench/SPEC.md`, `docs/agents/testing.md`. The headset overview `headsets.html` (SPEC 41); the event's laptop tools for the fleet,
   `node tools/bench/adb/adb.mjs fleet ...` (SPEC 42, `docs/event-runbook.md`).
@@ -327,8 +327,9 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 - Questions to the owner are multiple choice wherever possible, the recommended answer first (how: `CLAUDE.md`).
 - Match the surrounding style: 2-space indent, single quotes, semicolons, compact one-line helpers, short
-  comments that say why. No frameworks or bundlers; do not add dependencies. External scripts: none beyond the
-  vendored ones.
+  comments that say why. At run time no framework, bundler or package.json and nothing from a CDN: a third-party
+  library is vendored only through `tools/vendor/` (pinned, hashed, licence kept) and loaded only where used; build
+  tools and tests may use pinned libraries fetched outside the tree (the three tiers: `docs/agents/releases.md`).
 - Writing in the UI is plain British English, short sentences, no jargon without a gloss (the two American
   stories and the pass story's German excepted). Numbers shown in a story are computed from the data at load
   time, not hard-coded, wherever possible.

@@ -128,8 +128,8 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
 it reads `THREE.COMPAT` (`R187`, `LIT` at the top of `engine/e2_scene.js` and `engine/convert.js`). Details and the list
 of what changes: `tools/studio/README.md`, "On both copies of three.js".
 - **Add-ons per copy.** r128's are `tools/studio/vendor/` (unchanged, kept until r128 goes, step 11); r187's 14 are
-  `tools/studio/vendor-r187/`, bundled from r187's own add-ons (the npm package) by `node tools/three/vendor.mjs addons 0.187.0`
-  (never edited by hand; its README has every hash; `vendor.mjs --check` checks them). `PATCHES` in `vendor.mjs` changes
+  `tools/studio/vendor-r187/`, bundled from r187's own add-ons (the npm package) by `node tools/vendor/three.mjs addons 0.187.0`
+  (never edited by hand; its README and `tools/vendor/manifest.json` have every hash; `three.mjs --check` checks them). `PATCHES` in `three.mjs` changes
   r187's FBX loader twice to keep r128's behaviour: a Z-up file is left to the studio's own up-axis guess
   (`CONV.fbxGuess`), and a rotation segment of 180 degrees or more keeps its end key. A patch that does not match exactly
   once stops the vendor run.

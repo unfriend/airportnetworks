@@ -15,6 +15,7 @@
 //   tools/logbook/test-chart.mjs, tools/docs/test-now.mjs                    the logbook's charts, the running record's steps
 //   tools/docs/test-rules.mjs                                                the docs' rules a script can check
 //   tools/three/test-compat.mjs                                              three-compat.js on both three.js copies (stage 1)
+//   tools/vendor/vendor.mjs --check                                          every vendored file against its record (plan row VL)
 // Those that need more than a plain run are known by name (KNOWN below): tools/engine/test-bake.mjs is given --app (this
 // checkout, or --app <dir>: hello needs release 312) and a relay of its own for a minute or two; test-draw, nets' test and
 // test-convert have a browser part (Playwright, headless Chromium in software), which --no-browser skips with their own
@@ -85,8 +86,10 @@ const KNOWN = {
   'tools/packages/test-new.mjs': { timeout: 590, browser: '--no-browser' },
   // (three.js stage 1: the compat file on both copies, a minute; its page part in headless Chromium)
   'tools/three/test-compat.mjs': { timeout: 590, browser: '--no-browser' },
+  // (plan row VL: every vendored file's hash, the plain scripts in a vm; offline, a second)
+  'tools/vendor/vendor.mjs': { args: ['--check'], timeout: 120 },
 };
-const EXTRA = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'packages/spatial/src/layout.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/three/test-compat.mjs'];
+const EXTRA = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'packages/spatial/src/layout.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/three/test-compat.mjs', 'tools/vendor/vendor.mjs'];
 const LEFT = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],
   ['tools/collab.mjs', 'shared rooms: about 50 minutes, relays and pages of its own'],
@@ -100,6 +103,7 @@ const LEFT = [
   ['tools/logbook/check.mjs', 'needs the logbook\'s folder, pulled from the relay'],
   ['tools/packages/check.mjs', 'needs a package and opens it in a browser (--load)'],
   ['tools/engine/all.mjs --check', 'the builds\' checks: the cheap checks of a push to dev, run by themselves'],
+  ['tools/vendor/cross.mjs, tools/vendor/vendor.mjs --outdated and --sources', 'the network: pinned libraries fetched (an offline run says skipped, exit 3, never a pass)'],
 ];
 
 // ---- the tests, found afresh
