@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 83**.
+**the next part is 84**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 83 measures gate 2, r128 against r187 as they are (plan row TJ, stage 1, step 7, networks-v366) on q3x and q3u (15 to 16 December, UTC): frame times alike in W, S and AR (means within 0.07 ms), GL errors 0, pictures alike, no 4 % darkening seen; by the letter H5 fails in dive's missed frames (+0.93 a second) and the heavy hello stretch (+2.9), H3 has one OVER (tutorial programs, probably the measuring); foveation and the session rows were not read, so part 84 (v367 and v368) reads them.
 Part 82 measures the shared rooms with r187 beside r128 (plan row TJ, stage 1, step 6, networks-v366, no release) on q3x and q3u (15 December, UTC): no finding; together 50/50 and 38/38 steps, presenter 59/59 and 54/54 (as part 69), 16/16 and 23/23 sync points met, `rooms` on r187 33/33 and 37/37, no fallback, no page or THREE errors; name signs and bodies not visible in the pictures (untested).
 Part 81 measures the studio on r187 beside r128 (plan row TJ, stage 1, step 5, networks-v366) on q3x and q3u (15 December, UTC): every edit step passes, frame times alike (edit segments within 0 to 0.3 ms), the data network flat at 8.33 ms, 0 repairs, GL errors 0; finding: the studio's editing tags are garbled on r187 on both headsets (a fix is being built, v367).
 Part 80 measures the stories' own code on r187's names (plan row TJ, stage 1, step 4, networks-v365 with the package-only push) on q3x and q3u (15 December, UTC): the tutorial's nodes are as bright on r187 as on r128, lbi runs on r187 without errors, GL errors 0 everywhere and no 4 % darkening seen in these eight views, r128 unchanged; Dive is still +0.7 ms on r187 (known).
@@ -29,6 +30,149 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 83. Gate 2: r128 against r187 as they are, on the Quest 3s (networks-v366, q3x and q3u, plan row TJ, stage 1, step 7)
+
+**Why.** Gate 2 of stage 1: the same release on both arms, A r128 and B r187, A/B on both Quest 3s, to decide whether
+r187 may become the default without the owner's worn check. Pass marks H1 to H5 (errors and session, foveation, counts,
+pictures, frame time), read on q3x; q3u is the witness (a mark counts as contradicted only where q3u's B minus A differs
+by more than twice q3u's own spread). The brief was `bench-7.md` (not in the repository). Nothing is fixed here: the
+agents measure, read and mark.
+
+**When and what ran.** Release **networks-v366** throughout (no push came in), from 23:05 UTC on 15 December to 02:11 UTC
+on 16 December, two Sonnet measurers at once, one a headset (q3x decides, order abba; q3u witness, order baab). The cloud
+machine restarted at about 00:50 and a second pair of agents carried on from the first pair's state files. q3x's dive B2
+whole-story run failed when bench mode's twelve hours ended (job 20261215-235526-67rk) and was run again at 00:56
+(`three 187` 20261216-005555-u65t, whole dive 20261216-005620-y4h3; its rows are computed by hand from the job's table,
+`w-dive-b2.md`, its longest frame is the rounded 33 ms, and its pictures were not fetched). Parts: **W** whole stories
+(airports, lbi, tutorial, dive; `three-ab whole:... --pics 6 --view fixed`), **S** stretches (`three-gate` plan), **AR**
+(`three-look-ar`, airports chapter 6), the glow devshots once an arm, and the **budget** (q3x only, eight stories a copy).
+Both headsets were left on r128 (q3x `three default` 20261216-021052-04ej, q3u 20261216-014119-m9do); nothing was
+cancelled, pushed or deleted. Job ids (prefix `20261215-` or `20261216-`; every job's revision matched its arm, 0 repairs):
+
+| Part, arm | q3x | q3u |
+|---|---|---|
+| W A1 / B1 (r128 / r187) | A1 230501-yzlh, -vbv2, -9fnm, -45la (airports, lbi, tutorial, dive); B1 233020-rfny, -djte, -4bik, -6xr6 | B1 2305xx (czny, gq0g, eccn, 7o4n); A1 233017-9wn3, -l0jw, -o67a, -ifj7 |
+| W B2 / A2 | B2 235524-i2rc, -ufie, -0frv (dive 67rk failed, rerun y4h3); A2 20261216-002206-kgjp, -mrmr, -qeyp, -bcsp | A2 235535-obff, -kvwc, -zzix, -21p7; B2 002053-veqy, -h1i7, -sb4x, -q8uj |
+| S (three-gate) | A1 004826-oit9, B1 010357-1upc, B2 011204-zijy, A2 012015-dy6t | B1 004704-dfbv, A1 005621-p4zw, A2 010429-xru1, B2 011238-4fp5 |
+| AR (three-look-ar) | A1 012953-fxdw, B1 013258-on77, B2 013558-nyfz, A2 013857-9k39 | B1 012057-m1rv, A1 012330-ho2x, A2 012604-cn9p, B2 012837-q5lx |
+| Glow (plan, devshot) | r128 014455-fm7e, 014642-xvn0; r187 014716-0v2f, 014918-wuxi | r128 013259-avii, 013438-4yfl; r187 013829-taor, 014054-w9i6 (first try 013515-sgat, 013740-u4ot) |
+| Budget r128 | 015022-zseb (airports), -jki1, -hry6, -0vyo, -4cbo, -1uck, -5053, -a87o (hello) | none (q3x only) |
+| Budget r187 | 020041-6jzz (airports), -j2us, -tk7b, -wfdb, -du7e, -kwkg, -yubb, -7ev7 (hello) | none |
+
+The glow recipe in the brief (a devshot while the plan's last wait runs) cannot work: the adb helper refuses a screenshot
+while a job runs (SPEC 41.5). Both agents took the devshots about 20 s after each plan job ended, with airports still in
+AR explore (a q3x devshot job taken while a plan ran, 014535-zlqw, and q3u's 013426-8hx6 failed on purpose or by this rule).
+
+**Pass marks, q3x (decides) and q3u (witness).**
+
+| Mark | q3x | q3u (witness) |
+|---|---|---|
+| H1 errors and session | **Pass on what was read, partly not read.** Every job on its arm's revision, GL errors 0 in every W, S and AR row, all 8 whole-story runs end in explore mode, no `THREE.` text in 9 jobs scanned. **Not read:** `xrSettled`, layer kind, `hasDepthSensing`, page-error lists (not in three-ab's tables). | Same, 12 whole runs explore; the same rows not read. |
+| H2 foveation | **Not read** (no foveation figure in the jobs). | Not read. |
+| H3 counts | **Fail by the letter, probably an artefact.** One OVER: tutorial programs 0 on r128 against 3 on r187 (+3, limit +2); lbi 0 against 1, hello 0 against 2 (within the limit); dive, drawlab, starter-net 1, 6, 1 on both. Draws an eye equal in every row but airports chapter 1 (8 on r187, 7 on r128: more, so a small finding). Triangles equal (lbi chapter 10 -0.1 k). Uploads (KB, r187 / r128): airports 128,758 / 121,289 (+6.2 %), lbi 212,266 / 216,987 (-2.2 %), tutorial 125,756 / 130,942 (-4 %), hello 133,761 / 133,532, dive, drawlab, starter-net equal, crowds 23,154 / 23,162: all within +10 %. | No budget on q3u. |
+| H4 pictures | **Pass with one outlier and the glow not comparable.** 28 whole-story pairs, S (4 pairs twice) and AR (5 pairs twice): nothing missing, flipped or doubled, nothing stuck opaque; brightness within 5 % except tutorial picture 6 (+14.1 %, 6.03 to 6.89: a timing difference, reading 1 below). Dive -1.4 to +0.7 %, lbi -0.7 to +0.2 %, airports -0.9 to +0.7 %, S -0.3 to 0.0 %, AR -0.4 to +0.9 %. Lbi's see-through order not seen at contact-sheet size. | 27 pairs within +2.2 % (airports picture 5 the largest, then +1.0 %); tutorial picture 6 +0.2 %. Glow looks alike, not comparable by number. |
+| H5 frame time | **Fail by the letter in two rows** (reading 2 below): dive missed frames a second 4.64 / 5.57 (+0.93, limit +0.6); S hello with 200 more cubes, missed +2.87 and +3.02 a second (limits +1.98 and +1.4). Every mean ms and every over-25-ms row is within the rule. Not read per row: GPU busy (whole-story GPU %: airports 76, lbi 61, tutorial 44, dive 91, equal on both), script ms, the longest frame in the first 10 s after an open. | Dive missed +0.22 (spread 0.47) pass; hello 200 b4 missed +2.59 (spread 1.25, limit 2.5, over by 0.09), b2 +1.0 (pass); all other rows pass; GPU busy, script ms, first 10 s not read. |
+
+q3u contradicts nothing of q3x's by more than twice q3u's spread (a witness note: its dive missed-frames row is within
+its spread, its hello rows are the same direction as q3x's).
+
+**Part W, whole stories** (A = mean of two r128 runs, B = mean of two r187 runs, spread = the larger of |A1 - A2| and
+|B1 - B2|). q3x first, q3u after the slash:
+
+| Story, row | A | B | B - A | spread |
+|---|---|---|---|---|
+| airports mean ms | 8.39 / 8.40 | 8.38 / 8.40 | -0.01 / 0.00 | 0 / 0.02 |
+| airports missed/s | 0.80 / 0.99 | 0.74 / 1.07 | -0.06 / +0.07 | 0.06 / 0.24 |
+| airports longest ms | 30.74 / 35.99 | 29.79 / 38.49 | -0.95 / +2.50 | 8.81 / 15.75 |
+| airports over 25 ms | 4.5 / 4 | 3.5 / 3 | -1 / -1 | 3 / 2 |
+| lbi mean ms | 8.39 / 8.40 | 8.39 / 8.41 | 0 / 0 | 0 / 0.01 |
+| lbi missed/s | 0.81 / 1.08 | 0.79 / 1.11 | -0.02 / +0.03 | 0.07 / 0.13 |
+| lbi longest ms | 43.31 / 46.33 | 50.05 / 49.52 | +6.74 / +3.19 | 0.22 / 8.24 |
+| lbi over 25 ms | 7.5 / 8.5 | 10.5 / 15.5 | +3 / +7 | 5 / 7 |
+| tutorial mean ms | 8.38 / 8.41 | 8.39 / 8.42 | +0.01 / +0.01 | 0 / 0.01 |
+| tutorial missed/s | 0.68 / 1.13 | 0.81 / 1.24 | +0.13 / +0.11 | 0.09 / 0.14 |
+| tutorial longest ms | 34.97 / 27.96 | 33.80 / 33.37 | -1.17 / +5.41 | 1.84 / 13.87 |
+| tutorial over 25 ms | 1.5 / 0.5 | 2.5 / 2 | +1 / +1.5 | 1 / 1 |
+| dive mean ms | 9.07 / 9.45 | 9.135 / 9.46 | +0.065 / +0.01 | 0.01 / 0.03 |
+| dive missed/s | 4.64 / 10.32 | 5.57 / 10.54 | +0.93 / +0.22 | 0.30 / 0.47 |
+| dive longest ms | 40.14 / 49.82 | 35.83 / 49.76 | -4.31 / -0.07 | 8.67 / 17.08 |
+| dive over 25 ms | 2 / 7 | 2.5 / 7.5 | +0.5 / +0.5 | 3 / 5 |
+
+GL errors 0 in every row. Lbi's longest frame on q3x is 50 ms on both r187 runs against 43 on r128 (spread 0.22);
+q3u's is also higher (49.5 / 46.3, inside its spread of 8). Unexplained; not one of the marks (the first 10 s after an open
+was not read), and lbi's see-through order near the eye (known in advance) could not be seen at sheet size.
+
+**Part S, stretches** (three-gate; mean ms / missed a second; B - A), q3x then q3u, the rows that are not flat:
+
+| Stretch | q3x A / B | q3x B - A | q3u A / B | q3u B - A |
+|---|---|---|---|---|
+| drawlab hidden c100k b2 (heaviest) | 20.18 / 20.44 ms; 61.99 / 65.55 | +0.26 ms (+1.3 %); +3.56 (spread 1.9, pass) | 20.43 / 20.61; 67.45 / 68.0 | +0.18; +0.55 (spread 0.8) |
+| hello.many=200 (b2) | 9.34 / 8.53; 0.40 / 3.27 | -0.81 ms; +2.87 (spread 0.79) | 10.52 / 8.65; 2.3 / 3.3 | -1.87; +1.0 (spread 1.0) |
+| hello.many=200 (b4) | 9.28 / 8.53; 0.40 / 3.42 | -0.76 ms; +3.02 (spread 0.5) | 10.38 / 8.68; 1.34 / 3.93 | -1.70; +2.59 (spread 1.25) |
+
+Every other S row (drawlab a, b1, ab1, c; crowds explore; starter-net whole network; hello.many=0 twice; studio bliss-xp) has
+a mean within 0.03 ms on q3x and within 0.02 ms on q3u, missed a second within +/-0.4, frames over 25 ms 0 or -0.5 to
+0, GL errors 0. The studio's stretch has no picture, so the studio's garbled tags (fixed in v367) could not show.
+
+**Part AR** (airports chapter 6): q3x mean 8.56 / 8.56 ms (B - A 0, spread 0.04), missed 2.44 / 2.33 (-0.11, spread 0.69),
+p95 9.93 / 9.90, over 25 ms 1.5 / 0.5, GL 0; q3u 8.59 / 8.57 (-0.02), missed 2.08 / 2.03, p95 10.12 / 10.04, over 25 ms
+0.5 / 0, GL 0. Pass on both.
+
+**Dive's chapters** (q3x, A2 against B2 mean ms): chapter 3 10.42 to 10.59 (+0.17; missed 20.5 to 23.17, GPU 97 %),
+chapter 7 9.10 to 9.37 (+0.27; missed 2.2 to 5.07), chapter 10 10.40 to 10.59 (+0.19), chapter 2 9.53 to 9.56, chapters 5,
+6 and 11 +0.08 to +0.09, chapters 4 and 12 -0.07 and -0.01. The weakest chapters on r187 are dive 3, airports 6 (8.43 ms,
+1.43 missed), lbi 2 (8.43 ms, 1.33) and tutorial 2 (8.40 ms, 1.0); other chapters of airports, lbi and tutorial are within
+0.05 ms. Worst 5 s: dive 42 s, 11.01 ms and 134 missed frames on r187. q3u's dive chapters: chapter 2 +0.13, 3 +0.28 and
++0.22, 6 +0.33 and +0.23, 10 +0.18 and -0.43, 11 -0.27 and -0.13 ms; worst 5 s r187 13.27 ms / 190 missed at 203 s against
+13.40 / 203 on r128. This is the known dive item (part 78: +0.7 ms; here the whole-story mean is only +0.065 ms).
+
+**Brightness** (mean luma, r187 against r128). q3x: airports -0.9 to +0.7 %, lbi -0.7 to +0.2 %, tutorial -0.6 to +0.9 %
+except picture 6, dive -1.4 to +0.7 %, S -0.3 to 0.0 %, AR -0.4 to +0.9 %. q3u: airports -0.1 to +2.2 %, lbi -0.5 to +0.1,
+tutorial 0.0 to +0.2, dive -0.2 to +0.2. No sign of the 4 % darkening of r187's standard material in these views
+(v368 changes the material's lighting anyway; part 84 measures it).
+
+**Budget** (q3x, `bench.mjs budget`, eight stories a copy, one OVER, reading 3 below): programs r187 / r128 airports 0 / 0,
+lbi 1 / 0, tutorial 3 / 0 (OVER), dive 1 / 1, drawlab 6 / 6, crowds 0 / 0, starter-net 1 / 1, hello 2 / 0; draws an eye
+equal but airports chapter 1 (8 / 7); uploads as in the H3 row.
+
+**Glow devshots** (airports, AR, over passthrough): not comparable. q3x: r128 clean (mean luma 11.01); r187's caught the
+"What is new in v366" shell panel in front of half the view (once after a reload; 15.72); the plans' own 640 px pictures
+are equal (6.81 / 6.81). q3u: r128 8.39; r187 try 1 19.63 (the same panel), retry 10.93 with the globe nearer and larger
+(about 1.3 times the glow area). By eye, where visible, the glow's colour and ring edge look alike on both headsets; no
+missing glow, no hard edge, nothing stuck opaque. A retake with a fixed head pose is not possible from the cloud.
+
+**Readings (the main conversation's).**
+
+1. *Tutorial picture 6 on q3x (+14.1 % on r187) is a timing difference, not a render fault.* q3x's r187 picture was taken
+   a moment earlier in the guide's "Powering down" ending (its light strips still lit, the credits not yet shown). q3u's
+   pair of the same moment is alike on both copies (+0.2 %, both dark).
+2. *H5 on q3x fails by the letter in two rows, neither a clear cost.* Dive's missed frames a second (A 4.64, B 5.57,
+   +0.93 against a limit of +0.6) with the mean only +0.065 ms (chapters 3, 7 and 10 about +0.2 ms); q3u +0.22, within its
+   spread, so no contradiction by the witness rule. Part S's hello with 200 more cubes: missed +2.9 and +3.0 a second on
+   r187, but its mean is 0.8 ms lower on r187 on q3x and 1.7 to 1.9 ms lower on q3u: probably a different refresh cadence
+   on r128 under that load (r128 sits on a 10.4 ms step, r187 at 8.65 ms), being checked in the v368 round.
+3. *H3's one OVER is probably the measuring.* The r128 budget most likely ran in a page whose programs were already
+   linked (0 programs in tutorial, lbi and hello), the r187 one right after a reload; to be run again in the v368 round.
+   H1's session rows (`xrSettled`, layer kind, depth sensing), H2's foveation, GPU busy, script ms and the first 10 s after
+   an open were not read by gate 2's agents (they read only three-ab's tables); the v368 round reads them from the jobs.
+
+**Pictures** (r128 left, r187 right, same moment). q3x, `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/7-q3x/`:
+`sheet-W-airports.png`, `sheet-W-lbi.png`, `sheet-W-tutorial.png`, `sheet-W-dive.png`, `sheet-S-A1B1.png`,
+`sheet-S-A2B2.png`, `sheet-glow.png`, `tut6.png` (the tutorial pair alone), single pictures under `pics/`. q3u, the same
+under `.../bench/7-q3u/`: `sheet-W-airports.png`, `-lbi`, `-tutorial`, `-dive`, `sheet-glow.png`, `sheet-glow2.png`, the
+single pictures under `pics/` and `glow-r128.jpg`, `glow-r187.jpg`, `glow-r187b.jpg`; q3u's pair of tutorial picture 6 is
+`.../stage1/work/q3u-tut6.png`. Numbers: `w.md`, `w-dive-b2.md`, `w-chapters.md`, `s.md`, `ar.md`, `budget.md`, the
+brightness files. Logbook post `2026-12-16-three-gate-2` sent.
+
+**Untested.** Worn comfort, controllers in the hand, the real feel of the head's motion; sound unheard; the glow over
+passthrough judged by eye only in non-matching framings; lbi's see-through order at full size; the studio's tags (no
+studio picture in these parts; v367); the Quest 2s were not run.
+
+**What follows.** v367 (the studio's tags) and v368 (r187's standard material lit as r128's; r128's order of the eyes
+behind `COMPAT.eyeOrder`, off, for the probe `eyes`) were pushed at 02:12 UTC on 16 December. Their headset round
+(part 84) measures the tags, the eyes' order in dive, the tutorial and lbi, the standard material's brightness, gate 2's
+unread rows and the budgets again; then the verdict and step 8.
 
 ## 82. The shared rooms with r187 beside r128 on the Quest 3s (networks-v366, q3x and q3u, plan row TJ, stage 1, step 6)
 
