@@ -204,7 +204,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       console.log(`${t} is out of step with its parts in ${TARGETS[t]}/: ` + ({
         parts: 'the parts were edited: run node tools/paste.mjs',
         built: `${t} itself was edited (edit the parts, never the built file): node tools/paste.mjs takes the edit into the parts`,
-      }[side] || `both sides differ from the last commit: node tools/paste.mjs --adopt ${t} if the built file is right (a merge of a branch from before the split), --from-parts ${t} if the parts are`));
+        both: 'both it and its parts were edited since the last commit',
+        head: 'the last commit has it out of step with its parts (a merge commit of a branch from before the split?)',
+        unknown: 'no commit to ask which side was edited',
+      }[side] || 'its side could not be told') + ({ parts: '', built: '' }[side] ?? `: node tools/paste.mjs --adopt ${t} if the built file is right (a merge of a branch from before the split), --from-parts ${t} if the parts are`));
       continue;
     }
     let side = mode === '--adopt' ? 'built' : mode === '--from-parts' ? 'parts' : sideOf(root, t, P, B);

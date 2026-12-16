@@ -349,8 +349,10 @@ There is no unit-test suite. Every suite a change touches runs before `main` mov
 tools/packages/scan.mjs --check`, `node tools/release.mjs --check`, `node tools/paste.mjs --check`), and a red result
 there is not chased. A builder may run its own block or round once (`--only`). Which suite after which change, how to
 run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
-file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a three.js step or a shell release,
-`node tools/spec/contract.mjs` (about 7 s); read `docs/spec/keep.md` before touching code one of its rows names. `--three 128` (smoke, collab, same, xrsame, panelsame) and `THREE_REV=128` run a tool on r128 (`testing.md`).
+file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a
+three.js step or a shell release, `node tools/spec/contract.mjs` (about 7 s); read `docs/spec/keep.md` before touching
+code one of its rows names. `--three 128` (smoke, collab, same, xrsame, panelsame) and `THREE_REV=128` run a tool on
+r128 (`testing.md`).
 
 - Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,
   `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: keep that when adding a round.
