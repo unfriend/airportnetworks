@@ -20,11 +20,13 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   session seam: colour management off and linear output, r128's additive alpha, depth sensing and the projection layer
   off, one pass for double-sided see-through materials, no forced opaque alpha and one program whether a material is
   see-through or not (`alphaToCoverage` unset reads 0, so r187's `opaque` is never set: a fade's end linked a program in
-  the middle of a story), r128's culling, see-through and opaque draw orders, rotation and point and spot lights'
-  falloff, the program linked where r128 linked it (a placeholder geometry with no position yet compiled with a
-  stand-in position, and a mesh's a stand-in normal, as the model it will hold: r187 keys a program by both), the
-  camera a story draws with keeping its own projection, fov and zoom in a headset (r187's `updateCamera` gives it the
-  first eye's; MOLC's levels read it), no draw for an
+  the middle of a story; `toJSON` still writes `false`), r128's culling, see-through and opaque draw orders, rotation and point and spot lights'
+  falloff, the program linked where r128 linked it (a placeholder geometry with no position yet compiled both as it is
+  and, with a stand-in position, and a normal where a mesh holds it, as the model it will hold: r187 keys a program by
+  both; a uv, uv1 or colour a model brings later is not lent, and none of ours does), the camera a story draws with
+  keeping its own projection, fov and zoom in a headset (r187's `updateCamera` gives it the first eye's; MOLC's levels
+  read it; and r187 no longer puts the first frame's fov back at the session's end, so a lens set in the session
+  stays, as r128), no draw for an
   object with an empty range but its buffers bound as r128 bound them (crowds' impostors draw every range on them from
   `onAfterRender`, in one `WEBGL_multi_draw` call: without them bound it drew no balls on r187, and a headset raised
   1282), and an attribute's list of update ranges folded into one stretch past 16 (as few as r128's one range);
@@ -111,7 +113,8 @@ own) are times `COMPAT.LIGHT`. What is known on r187 now:
   Quest 3 endo 8, one frame of 100 ms; starter-protein 4, zoom 4, tutorial 3). Compat now keeps one program for both
   (above): none in the middle of a story where r128 has none (`tools/three/count.mjs` counts at load). Left: at load r187
   still links a few more than r128 (a basic material on a geometry with normals and one without: hello 12 against 11,
-  starter-protein 13 against 12, tutorial 18 against 15; endo, zoom and lbi as many as r128).
+  starter-protein 13 against 12, tutorial 18 against 15; a placeholder's program as it is, one each: endo 56 against
+  55, micro 44 against 43; zoom and lbi as many as r128).
 - A story's camera in a headset (step 9b): r187 gave it the first eye's projection, so MOLC sized its molecules for the
   eye's wider view (starter-protein's crowd drew 192.6k triangles for r128's 401.6k, more molecules as far balls, and
   sent five times the fade bytes); compat keeps the camera's own, as r128.
