@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 88**.
+**the next part is 89**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 88 reads QR codes from q3u's passthrough camera in AR (plan row QR, networks-v370, no release; 16 December, UTC): `BarcodeDetector` is present but has no QR service, so jsQR in a Worker; 38 ms from capture to answer at 640 px (jsQR 14 ms), 144 ms at 1,280; five reads a second cost the AR view about +0.2 to 0.3 ms a frame and 3 to 4 more missed frames a second; `captureTime` is on the XR clock; no lens or pose data; a print page and `qr-range.js` wait for the owner's range test.
 Part 87 measures the flip, v370 (plan row TJ, stage 1, step 10, networks-v370) on q3x, with q3u's own short run (16 December, UTC): both Quest 3s came up on r187 with no switch set, every report rev 187 with GL errors 0 and no fallback, pictures as v365's r187 look (8 VR and 5 AR pairs), airports and tutorial whole within gate 2's marks (missed frames a second +0.15 to +0.34), dive chapter 7 +0.41 ms as listed, the switch back to r128 works; q3x's short run part 4 failed on our own reload.
 Part 86 measures v369 (plan row TJ, stage 1, step 9, networks-v369) on q3x and q3u (16 December, UTC): programs built after a story opens are at most r128's in every story on r187 (endo, starter-protein, zoom, tutorial 0; no OVER), starter-protein draws r128's crowd (chapter 3 11 draws and 383.4k triangles, uploads +0.2 %), every frame-time row is within the marks on both headsets (dive +0.79 missed frames a second on q3x, listed as the owner chose), pictures alike.
 Part 85 measures every story whole on r187 against r128 (plan row TJ, stage 1, step 8, networks-v368) on q3x and q3u (16 December, UTC): frame time passes in 26 of 28 stories on q3x and 28 of 28 on q3u, cellstress and drawlab (over the missed-frames mark in single runs) pass an A B B A re-run, pictures alike (robots differ only where the live robots stand); finding: r187 compiles shaders mid-story (endo +8, starter-protein +4, zoom +4, tutorial +3 programs, r128 0), being fixed for v369, and starter-protein draws half the triangles in chapter 3.
@@ -34,6 +35,114 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 88. QR codes from the passthrough camera: what Quest Browser offers and what reading costs (networks-v370, q3u, plan row QR)
+
+**Why.** The owner, 16 December 2026, on reading QR codes for anchors: "if its cheap lets try and test". Part 58 found that
+a page gets both passthrough cameras through `getUserMedia` but no lens or pose data. This part asks whether a page can read
+QR codes at all, what it costs, and whether capture timing or lens data is there. Nothing in the app changed and no
+release was made; the scripts are in `tools/bench/camera/` (`qr-*.js`, README "The QR trial").
+
+**When and what ran.** q3u (`qt3r5nuh`, Quest 3, Quest Browser `OculusBrowser/158.0.0.43.14`, Chrome 158.0.8127.107, a
+newer build than part 58's), networks-v370 on r187, an AR session on the studio page, nobody wearing it (the headset on a
+desk, no code in view). 16 December, about 22:02 to 22:13 UTC. The camera permission was still *granted* from part 58,
+so no question was raised (every script stops before asking). jsQR 1.4.0 (`npm pack`, integrity checked against the
+registry's, minified with terser, sha256 `69f13da4...`) was carried into the page's memory in two loader jobs (a job holds
+64 KB) and run in a Worker; it never went into the app and was cleared at the end. Job ids (prefix `20261216-`):
+
+| Job | What |
+|---|---|
+| 220227-dyri | probe: functions, formats, each camera's fields, frame-callback timing |
+| 220509-8wau, 220518-7787 | jsQR loaded in two parts, sha256 checked on the headset |
+| 220539-n6y7 | decode cost (its 1,280 px rows are void: a fault of the script drew them into the 640 px canvas; fixed) |
+| 221143-sgk1 | decode cost again, the valid one |
+| 220612-z37f | frame time, A B B A at 640 px, 5 decodes a second |
+| 220815-te46 | frame time, A C B B C A at 640 px (C: the camera on, nothing decoded) |
+| 221215-2y3v | frame time, A B B A at 1,280 px, 5 a second (jsQR cleared after it) |
+
+**1. What the browser offers.**
+
+- `BarcodeDetector` exists, but `getSupportedFormats()` returns an empty list. One can be made with `qr_code`, but every
+  `detect()` fails: *NotSupportedError: Barcode detection service unavailable.* So there is no built-in QR reader: it
+  must be our own decoder (jsQR or similar) in a Worker.
+- Present: `MediaStreamTrackProcessor`, `VideoFrame`, `ImageCapture`, `OffscreenCanvas`, `requestVideoFrameCallback`,
+  `DecompressionStream`, `XRFrame.predictedDisplayTime`.
+- Each camera (*camera 1* and *camera 0*, both *facing back*): settings `width`, `height`, `aspectRatio`, `frameRate` 30,
+  `facingMode` environment, `resizeMode` none, `exposureMode`, `focusMode` and `whiteBalanceMode` continuous,
+  `colorTemperature` 0, `deviceId`, `groupId`. Capabilities: up to 1,728 x 1,728, 0 to 30 frames a second, colour
+  temperature 2,850 to 7,000 K, `focusMode` *manual* only (while the setting says *continuous*), no `focusDistance`,
+  `zoom`, `pan` or `tilt`. `ImageCapture`'s photo capabilities give only image sizes (320 to 1,728) and red-eye *never*.
+  A `VideoFrame` is I420, BT.601 full range, with empty `metadata()`.
+- **No lens or pose field anywhere**: no focal length, principal point, distortion, camera pose or which eye a camera is.
+  A camera's place and lens would have to be calibrated by us.
+
+**2. Capture timing.** `requestVideoFrameCallback` gives `captureTime`, `presentationTime`, `expectedDisplayTime`,
+`mediaTime`, `presentedFrames`, `width`, `height` (no `receiveTime`). `captureTime` is on `performance.now()`'s clock, the
+same clock as the XR session's frame time: capture to the callback 5.9 ms (median; 3.5 to 9), frames 33.8 ms apart (29.7 a
+second). The XR frames' time is 4.5 ms before `performance.now()` at the callback, and `predictedDisplayTime` 20.8 ms
+after it. So a decoded frame can be matched to the XR frame (and so the head pose) nearest its capture: the nearest XR
+frame was within 5.2 ms of each capture (median 2.6 ms before it). Whether `captureTime` is the true exposure time, or
+when the frame reached the browser, is not known.
+
+**3. Decode cost** (job 221143-sgk1; one camera at 1,728 x 1,728; nothing in view, so jsQR found no code and ran its
+full search each time; ms, median and 90th percentile):
+
+| Frame | Shrink (`createImageBitmap`) | Read pixels in the Worker | jsQR | Whole, capture frame to answer | n |
+|---|---|---|---|---|---|
+| 640 px | 1.3 | 20.5 (90th 22.2) | 13.8 (18.1) | 38.3 (46.8) | 60 |
+| 1,280 px | 1.5 | 68.3 (69.9) | 70.3 (96.9) | 144.2 (171.5) | 60 |
+| 640 px, jsQR also trying inverted | 1.4 | 19.9 | 27.2 (31.1) | 53.9 (60.4) | 30 |
+| 640 or 1,280 px, `BarcodeDetector` | 1.4 | - | fails every time | - | 20 each |
+
+The main thread's share is small (the shrink, 1.3 to 1.8 ms); reading the pixels back (`drawImage` and `getImageData` in
+the Worker's `OffscreenCanvas`) costs as much as the decode itself. A frame's luminance alone (the `VideoFrame`'s Y plane)
+would skip most of that read; not tried.
+
+**4. Frame time while decoding** (the session's own frames, measured by the script beside three.js's; VrApi rows from
+the adb helper, split by each phase's times; 20 s a phase; the studio idle in AR):
+
+| Job | Phase | Page fps | Mean ms | Missed a second | VrApi fps | CPU % | CPU level | jsQR in Worker, ms |
+|---|---|---|---|---|---|---|---|---|
+| te46 | A off | 114.85, 115.85 | 8.70, 8.63 | 2.9, 2.4 | 115.3, 116.3 | 40, 42 | 2.05 | |
+| te46 | C camera only | 114.7, 115.1 | 8.72, 8.69 | 2.0, 1.8 | 115.1, 115.3 | 44, 44 | 2.05 | |
+| te46 | B 640 px, 5 a second | 113.0, 112.7 | 8.85, 8.88 | 6.2, 6.0 | 113.5, 113.2 | 50, 50 | 2.8 | 40.7, 42.2 |
+| z37f | A off | 115.05, 112.7 | 8.69, 8.87 | 3.0, 3.7 | 115.4, 112.7 | 41, 56 | 2.1, 2.5 | |
+| z37f | B 640 px, 5 a second | 111.85, 98.9 | 8.94, 10.11 | 4.5, 12.0 | 112.4, 99.7 | 56, 83 | 2.8, 3 | 36.7, 45.4 |
+| 2y3v | A off | 115.7, 115.05 | 8.64, 8.69 | 2.0, 2.5 | 116.3, 115.7 | 42, 41 | 2.1 | |
+| 2y3v | B 1,280 px, 5 a second | 111.7, 111.55 | 8.95, 8.97 | 4.9, 5.7 | 112.2, 111.9 | 66, 66 | 3 | 140.5, 138.9 |
+
+GPU 54 to 58 % throughout. The camera alone costs nothing that shows (+0.04 ms, as part 58 found). Reading at 640 px five
+times a second costs about +0.2 ms a frame and 3 to 4 more missed frames a second, with the CPU up from about 41 to 50 %
+and its level from 2 to 3; at 1,280 px about +0.3 ms and 3 more missed frames a second, CPU 66 %. z37f's second B phase
+(98.9 fps, CPU 83 %, lasting into the A after it) was not repeated in te46 or 2y3v and is not explained; the clean rounds
+are te46 and 2y3v. In a story that already uses the CPU heavily this extra load could cost more than here.
+
+**What it says.**
+
+- A page on q3u can read QR codes only with its own decoder: `BarcodeDetector` is there but has no QR service.
+- jsQR in a Worker, on one camera shrunk to 640 px, answers in about 40 ms from capture (14 ms of jsQR); at 1,280 px about
+  145 ms. Five reads a second cost the AR view about 0.2 to 0.3 ms a frame and a few missed frames a second: cheap
+  enough for a short "look at the code" moment, not for reading all the time while a story plays.
+- Capture timing is there, on the XR clock, so each read can be paired with the head pose of its moment.
+- There is no lens or pose data: a code's corners come in camera pixels only. Turning them into a place in the room needs
+  each camera's lens (focal length, centre, distortion) and its pose relative to the head, measured by us once per
+  headset model (or per headset), for example with this same printed code held at known places.
+
+**What it does not show.**
+
+- No code was in view: whether codes are found at all, at what distance, and how steady the corners are, is the range
+  test's (below). With a code in view jsQR may take longer than on an empty frame (it decodes as well as searches).
+- Only q3u and the studio page idle; not q3x, not a Quest 2, not a story playing. A headset at rest on a desk.
+- Not tried: the `VideoFrame` Y plane instead of a canvas read, a smaller search area once a code is found, two cameras.
+
+**The range test, prepared for the owner.** A printable A4 page (two pages: code A 160 mm across at A4 width; B 108 mm at
+A5 width and C 71 mm at A6 width, each 21 x 21 modules holding `networks-qr-A`, `-B`, `-C`) is written by
+`node tools/bench/camera/qr-print.mjs <qrcode.js> <out.html>`; the copy of this run (HTML and PDF) was in the session's
+scratch folder. With the paper upright in front of q3u at 0.5, 1, 2 and 3 m, load jsQR (two loader jobs) and send
+`qr-range.js` once per distance (`--args '{"sec":20}'`): it reports, per frame size (640 and 1,280 px), the tries, the
+codes found and their texts, each decode's four corners in camera pixels, the code's side in pixels, the decode time and
+the capture time. A rough guess before the test (assuming about 100 degrees across 1,728 pixels, since the lens is not
+known): code C at 3 m would be about 1 pixel a module at 1,728 px, too small; code A at 3 m about 2.5.
 
 ## 87. The flip, v370, on q3x: r187 for everyone (networks-v370, q3x with q3u's own short run, plan row TJ, stage 1, step 10)
 

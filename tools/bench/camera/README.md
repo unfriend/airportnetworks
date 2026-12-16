@@ -35,3 +35,29 @@ helper then presses Enter AR (a Quest's AR ladder is not stepped).
   site: Camera), any page of the site, and so any bench script from someone holding the relay's password while
   `--bench-scripts` is on and the page is in bench mode, can read both cameras without a further question. On q3u this has
   been so since 9 December 2026.
+
+## The QR trial (16 December 2026)
+
+Whether a page can read QR codes from the passthrough cameras, and at what cost (the owner: "if its cheap lets try and
+test"). Written up as part 88 of `docs/headset-runs.md`. Nothing in the app changed; jsQR (1.4.0) and the QR generator
+(qrcode-generator 1.4.4) are fetched with `npm pack` into a scratch folder, their integrity checked against the
+registry's, and never go into the repository or the app.
+
+| File | What it does |
+|---|---|
+| `qr-probe.js` | Part 1, read-only but for opening the cameras: `BarcodeDetector` and its formats, `MediaStreamTrackProcessor`, `VideoFrame`, `ImageCapture`, every field of each camera's settings, capabilities and constraints, `requestVideoFrameCallback`'s metadata against the XR session's frame times. |
+| `qr-pack.mjs` | Cuts a minified jsQR into parts and writes one loader script a part (`qr-load.js` with its part put first), since a job holds at most 64 KB and its args 8 KB. |
+| `qr-load.js` | The loader's body: keeps the parts in `window.__qrTrial` (memory only), unzips them once all are in and checks the sha256. |
+| `qr-cost.js` | Part 2: decode time, one camera at 1,728 px, frames shrunk to 640 and 1,280 px, jsQR in a Worker and `BarcodeDetector`. |
+| `qr-abba.js` | Part 3: the AR session's frame time in phases, A camera off, B camera on and decoding 5 a second, C camera on only (`order`, `ABBA` by default); each phase's start and end for the VrApi rows. |
+| `qr-range.js` | For the range test: each decode's text, corners in camera pixels, the code's side in pixels, its time and its capture time. |
+| `qr-print.mjs` | Writes the printable A4 page with codes A, B and C (A4, A5 and A6 width). |
+
+**Command form** (q3u, AR, the camera already allowed: every script stops before asking):
+
+    npm pack jsqr@1.4.0 (in a scratch folder; check its integrity, minify dist/jsQR.js with terser)
+    node tools/bench/camera/qr-pack.mjs <jsQR.min.js> <scratch>/load --sha <sha256>
+    node tools/bench/bench.mjs script <scratch>/load/qr-load-0.js --need ar --with asis --hs q3u --limit 30 --json   (then -1)
+    node tools/bench/bench.mjs script tools/bench/camera/qr-range.js --args '{"sec":20,"clear":false}' --need ar --with asis --hs q3u --limit 60 --json
+
+Load jsQR once a page (a reload forgets it); give `{"clear":true}` to the last script of a run.
