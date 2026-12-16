@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 87**.
+**the next part is 88**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 87 measures the flip, v370 (plan row TJ, stage 1, step 10, networks-v370) on q3x, with q3u's own short run (16 December, UTC): both Quest 3s came up on r187 with no switch set, every report rev 187 with GL errors 0 and no fallback, pictures as v365's r187 look (8 VR and 5 AR pairs), airports and tutorial whole within gate 2's marks (missed frames a second +0.15 to +0.34), dive chapter 7 +0.41 ms as listed, the switch back to r128 works; q3x's short run part 4 failed on our own reload.
 Part 86 measures v369 (plan row TJ, stage 1, step 9, networks-v369) on q3x and q3u (16 December, UTC): programs built after a story opens are at most r128's in every story on r187 (endo, starter-protein, zoom, tutorial 0; no OVER), starter-protein draws r128's crowd (chapter 3 11 draws and 383.4k triangles, uploads +0.2 %), every frame-time row is within the marks on both headsets (dive +0.79 missed frames a second on q3x, listed as the owner chose), pictures alike.
 Part 85 measures every story whole on r187 against r128 (plan row TJ, stage 1, step 8, networks-v368) on q3x and q3u (16 December, UTC): frame time passes in 26 of 28 stories on q3x and 28 of 28 on q3u, cellstress and drawlab (over the missed-frames mark in single runs) pass an A B B A re-run, pictures alike (robots differ only where the live robots stand); finding: r187 compiles shaders mid-story (endo +8, starter-protein +4, zoom +4, tutorial +3 programs, r128 0), being fixed for v369, and starter-protein draws half the triangles in chapter 3.
 Part 84 measures v367 and v368 (plan row TJ, stage 1, step 9, networks-v368) on q3x and q3u (16 December, UTC): the studio's tags are drawn right on r187 on both (gone, not smaller), the standard material is as bright as r128's (within 0.1 %), the eye order `'object'` saves nothing that counts (dive -0.12 ms on q3x, -0.34 on q3u, inside the spread; kept `'eye'`), gate 2's unread rows pass (H1, H2; hello's difference is a cadence one), the budgets agree but for r187's own program count (tutorial +3, OVER by one); dive's missed frames on q3x (+0.93) stay for the owner at the flip.
@@ -33,6 +34,125 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 87. The flip, v370, on q3x: r187 for everyone (networks-v370, q3x with q3u's own short run, plan row TJ, stage 1, step 10)
+
+**Why.** v370 (16 December, `whatsnew.json`) makes r187 the default: `three.min.js` now holds r187, and r128 stays as
+`three-r128.min.js`, chosen per device with developer mode on. So every device runs r187 with no switch set; this part
+reads whether it does, and whether anything looks or runs differently from v365's r187 look and gate 2's r187 arm. The
+brief was `bench-10.md` (not in the repository).
+
+**When and what ran.** Release **networks-v370** throughout (three status rows, 18:38 and about one and two minutes later;
+no push came in), 16 December UTC, about 18:38 to 19:05, one Sonnet measurer on q3x. q3x's page had dropped out of bench
+mode after the push and was reopened once over adb at 18:37; it then came up on v370 and r187 by itself. q3u was not
+measured by hand (its own short run only, read); a long run was posted on q3u by itself and left alone. Nothing was
+cancelled, pushed or deleted. Job ids (prefix `20261216-`):
+
+| Job | q3x | q3u |
+|---|---|---|
+| short run after the release, parts 1 to 6 (from `auto`) | 183804-dzn8 (1), 183804-k9pb (2), 183805-g489 (3), 183805-qgrj (4, failed), 183806-2x36 (5), 183806-dbe1 (6) | 182906-1dis (1), 182907-mays (2), 182907-pz8u (3), 182908-amgz (4), 182908-abhg (5), 182909-bt3n (6) |
+| `three default`, then reload | 184058-uib4 | none |
+| three-look, fixed view (8 pictures) | 184146-rc4o | none |
+| three-look-ar (5 pictures) | 184635-aqh3 | none |
+| whole airports, whole tutorial | 185044-jxbq, 185045-ybrp | none |
+| switch back: `three 128`, then reload | 190020-ifaa | none |
+| budget tutorial on r128 | 190045-nr49 | none |
+| `three default` (the last leaves it on r187) | 190327-xugi, 190419-m5gd | none |
+
+All q3x jobs of ours ended *done*. In every report read: rev 187 and `three.asked` 187, 0 repairs, GL errors 0, no page or
+`THREE.` errors, no `187-fallback` or `187-failed` word anywhere; the AR look on `XRWebGLLayer`, depth sensing off,
+`xrSettled` 0. (The whole runs' reports were read for rev and asked only; the short runs' reports for errors and means, not
+for `three.asked`.)
+
+**Three-look** (q3x, fixed view; mean / p95 / missed frames in 5 s; the earlier r187 look is step 3's, v365,
+`3-q3x/look-r187.md`). The comparison with gate 2's arm per story was not made for these rows.
+
+| story, chapter | v365 r187 | v370 | difference |
+|---|---|---|---|
+| tutorial 5 | 8.39 / 9.44 / 4 | 8.41 / 9.99 / 6 | +0.02 ms, p95 +0.55, +2 missed |
+| airports 6 | 8.44 / 9.38 / 7 | 8.38 / 9.26 / 3 | -0.06 ms, p95 -0.12 |
+| lbi 8 | 8.40 / 9.52 / 4 | 8.38 / 9.72 / 3 | as before |
+| dive 7 | 10.41 / 12.75 / 37 | 10.82 / 13.18 / 60 | +0.41 ms, p95 +0.43, +23 missed |
+| starter-net 2 | 8.43 / 9.21 / 9 | 8.42 / 9.12 / 8 | as before |
+| drawlab 100k | 8.36 / 8.86 / 2 | 8.34 / 8.88 / 0 | as before |
+| crowds explore | 8.33 / 9.02 / 0 | 8.38 / 9.01 / 4 | +0.05 ms |
+| Stories screen | 8.33 / 8.95 / 0 | 8.34 / 8.91 / 0 | as before |
+
+Errors 0 and no queued frames in all eight rows. Dive is the only row that moved; its program count is 61 in both runs, so
+none was added. Its earlier run is v365, and v369 changed dive's camera lens and shaders at load.
+
+**The AR look** (q3x, airports AR chapter 6, occlusion on and automatic quality off, marked not comparable with the others):
+
+| | v365 r187 | v370 |
+|---|---|---|
+| frames / mean / p95 / missed | 1180 / 8.55 / 9.97 / 17 | 1174 / 8.61 / 9.98 / 25 |
+
++0.06 ms mean, +8 missed; the worst frame 51.9 against 26.3 ms (one stall); programs 34 against 30, heap 209 against 186.
+Read as about the same.
+
+**Whole airports and tutorial** (q3x, `whole ... --pics 6 --view fixed`) against gate 2's r187 arm (B1 and B2, the earlier
+runs; marks: missed frames a second B <= A + 1.0, GPU B <= A + 5 points, the weakest chapter's worst 5 s B <= A + 1.5 ms).
+
+| story | earlier r187 (B1 / B2) | v370 | missed a second, v370 minus each | marks |
+|---|---|---|---|---|
+| airports | rfny 8.39 ms, 0.78 missed a s, GPU 76 %, worst 5 s 8.63 ms; i2rc 8.38, 0.71, 76 %, 8.60 | 8.40 ms, 0.93, GPU 77 %, worst 5 s 8.48 (at 81 s, 11 missed) | +0.15 / +0.22 | all pass |
+| tutorial | 4bik 8.39, 0.81, 44 %, 8.45; 0frv 8.39, 0.82, 44 %, 8.42 | 8.41, 1.15, GPU 45 %, worst 5 s 8.50 (at 185 s, 13 missed) | +0.34 / +0.33 | all pass |
+
+Chapter means moved -0.02 to +0.06 ms. Frames over 25 ms: airports 1 (earlier 5 and 2), tutorial 2 (earlier 3 and 2). No
+sheet was made of these runs because no number looked off; their pictures are kept (`pic <id>`).
+
+**The short runs after the release** (the headsets' own, `from auto`).
+- q3x: five of six parts done; 19 stories at explore, errors 0, means 8.33 to 8.45 ms, p95 9.16 to 11.48 ms, missed 0 to 7
+  in 5 s (highest ppicell 7, mutation 7, endo 5, airports 4). Part 4 (cdk5, exposome, proteins, spatial) *failed*: the
+  page reloaded during its first step, which was our own `three default` of the same minutes. Not the flip's doing; not run
+  again (q3u's short run covers those four). The status already showed r187 with 0 repairs when the measurer arrived.
+- q3u: all six parts done, errors 0 in every row; 23 stories, explore means 8.33 to 8.48 ms; the most missed in 5 s:
+  airports 11 (p95 15.23 ms), proteins 11, mutation 6, pass 5, topo 5, lbi 5, zoom 4, endo 4; the rest 8.33 ms with none.
+  q3u's earlier r187 whole runs (part 83, `8-q3u`, H1 and H2) had means 8.38 to 8.46 ms and 0.67 to 2.04 missed a second:
+  the means fall inside that range, and a 5 s slice is noisy.
+- Programs in q3x's short run: airports 18, lbi 78, endo 61, dive 66, crowds 23, tutorial 30, ppicell 51, zoom 90, consistent
+  with the look runs (airports 18 against 20, lbi 78 against 80, dive 66 against 61 at chapter 7). No comparison with v369's
+  budget table was made (it has no program column).
+
+**The switch back** (`three 128`, then the tutorial's budget, 190045-nr49): the page loaded `three-r128.min.js`; rev 128,
+`three.asked` 128, 0 repairs, the tutorial opened (8d7378b4), no programs added, errors 0. q3x was then set back with
+`three default`, and `status` shows *three* 187 (0 repairs), phase enter, held, no job running.
+
+**Pictures.** `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/10-q3x/sheets/three-look.jpg` (8 pairs) and
+`.../sheets/three-look-ar.jpg` (5 pairs), v365's r187 picture left and v370's right at the same moments; smaller copies
+beside them (`small-*.jpg`); the single pictures in `.../10-q3x/look/` and `.../10-q3x/ar/`; the reports in the same folder
+(`look.md`, `ar.md`, `short-*.md`, `q3u-short-*.md`), the measurer's report in
+`.../stage1/work/v370-bench-report.txt`. All pairs look the same: same layout, colours and scenes; the differences are
+moving parts only (the tutorial robot's arm and leg pose, the AR betweenness pillars and the airports globe at a slightly
+different moment). The main conversation looked at the VR sheet itself.
+
+**Readings (the main conversation's).**
+
+1. *The flip does what it was for.* Both Quest 3s came up on r187 after the release with no switch set (q3u by itself;
+   q3x's page was reopened once over adb and then came up on v370 and r187 by itself). Every report reads rev 187 and
+   `three.asked` 187 with 0 repairs, GL errors 0, no page errors, no `187-fallback` or `187-failed`; the AR look on
+   `XRWebGLLayer`, depth sensing off, settled 0.
+2. *Pictures:* all eight VR pairs and five AR pairs match v365's r187 look at the same moments; only moving parts differ.
+3. *Whole stories against gate 2's r187 arm:* airports and tutorial pass every mark (missed frames a second +0.15 and +0.22
+   for airports, +0.34 and +0.33 for tutorial, against a mark of +1.0; GPU +1 point; the weakest chapter's worst 5 s
+   within 0.1 ms).
+4. *The look rows are as before but for dive chapter 7:* +0.41 ms mean and 60 against 37 missed frames in its window
+   against v365. It matches the +0.8 missed frames a second dive showed in v369's round (part 86), which the owner chose to
+   flip with and list for stage 2 (r187's own features one by one). Not new.
+5. *The switch back works:* with `--three 128` the page loads `three-r128.min.js` (rev 128, asked 128, the tutorial opened,
+   no programs added, no errors); q3x was left on the default, r187.
+6. *The short runs after the release:* q3u's six parts all done, 23 stories at explore 8.33 to 8.48 ms, errors 0, as
+   before. q3x's: five of six done, 19 stories 8.33 to 8.45 ms, errors 0; part 4 failed because our own `three default`
+   reloaded the page during it: our doing, not the flip's, and not run again.
+
+**Untested.** The Debug tab's three.js row and the studio offline (not reachable from the cloud); worn comfort and
+controllers; sound unheard; q3x's short run for cdk5, exposome, proteins and spatial (q3u's has them); gate 2's per-story
+comparison for the look rows of lbi and dive and the programs against v369's budget; q3u's own hand-run jobs (its short run
+only, read); the Quest 2s were not run this round (the token budget).
+
+**What follows.** Three.js stage 1 is done but for step 11 (r128 removed, one release later, only on the owner's word).
+The owner's worn check of the flip on a headset is still to come. Dive is listed for stage 2. `main` stays at v362 until
+the owner says. Logbook posts `2026-12-16-three-flip` and `2026-12-16-three-flip-measured` sent.
 
 ## 86. v369 on the Quest 3s: r187's shaders at load, the camera's lens, the protein crowd, dive (networks-v369, q3x and q3u, plan row TJ, stage 1, step 9)
 
