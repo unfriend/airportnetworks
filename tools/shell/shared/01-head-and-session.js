@@ -27,7 +27,10 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-78';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-79';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-79 (16 December 2026, RL): the room's key storylock ({ mode: 'all' | 'panels' | 'scenes' | '', by, at }; '' or
+  // absent: off): one lock for every circle's scene and panel, the panels only or the scenes only, over each circle's own lock
+  // (an older device, which would let its grip move what the room locked, is refused by the room)
   // networks-78 (12 December 2026, PR): the room's key pres ({ on, id, nm, by, at }: presenter mode, written from a device in
   // developer mode while Everyone into one story holds; id the presenter's device, nm its name as written): every headset
   // but the presenter's points at nothing but its own menu (an older device, which would ignore it, is refused by the room);

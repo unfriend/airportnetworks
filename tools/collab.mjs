@@ -2151,6 +2151,74 @@ async function headsetRound(dir) {
     const both = await A.evaluate(ids => ids.map(id => HOST.collab.stationLock(id)), [S1.id, S2.id]);
     check('round: Lock story in a page\'s Shared dialog locks that station\'s scene and panel at its circle (the headset there), and unlocks it again',
       dl.join() === 'Lock story,Story locked' && hl && hu && both.join() === 'false,false', JSON.stringify({ dl, hl, hd, S1: S1.id, hu, both }));
+    // The room's story lock (plan row RL, FORMAT networks-79): one switch for every circle, everything, the panels only or
+    // the scenes only, over each circle's own lock (S1's own on first: it must come back as it was). The headset at S1
+    // (qubits, a scene story): each mode refuses the right grip and lets the other one carry
+    await B.evaluate(id => HOST.collab.setStationLock(id, true), S1.id);
+    await until(H, id => HOST.collab.stationLockOwn(id), S1.id, 5000);
+    const kinds = () => H.evaluate(() => { window.__xr.step(); return { panel: HOST.anchor.locked('panel'), globe: HOST.anchor.locked('globe'), hint: HOST.room.gripHint }; });
+    const modeOn = async (p, m) => { await p.evaluate(m => HOST.collab.storyLock(m), m); return until(H, m => HOST.collab.storyLock() === m, m, 5000); };
+    const rl = {};
+    for (const m of ['panels', 'scenes', 'all']) {
+      rl[m] = { seen: await modeOn(A, m), k: await kinds(), pg: await tryGrip('panel'), gg: await tryGrip('globe') };
+      rl[m].pg = rl[m].pg.grabbed; rl[m].gg = rl[m].gg.grabbed;
+    }
+    check('round: the room\'s story lock (A sets it): Panels only refuses the panel grip and carries the scene, Scenes only the other way round, Everything both; the hint says which',
+      rl.panels.seen && rl.panels.k.panel && !rl.panels.k.globe && !rl.panels.pg && rl.panels.gg && /Panels locked/.test(rl.panels.k.hint) &&
+      rl.scenes.seen && !rl.scenes.k.panel && rl.scenes.k.globe && rl.scenes.pg && !rl.scenes.gg && /Scenes locked/.test(rl.scenes.k.hint) &&
+      rl.all.seen && rl.all.k.panel && rl.all.k.globe && !rl.all.pg && !rl.all.gg && /locked for the room/.test(rl.all.k.hint), JSON.stringify(rl));
+    // Recenter: refused by Everything (saying so), and under Panels only it brings back the scene alone (the panel stays)
+    await A.evaluate(([id, k]) => HOST.collab.publish([['st.' + id + '.place', { x: 0.2, y: 0, z: 0.1, s: 1.2, story: k, ts: Date.now() }], ['st.' + id + '.panel', { x: 0.5, y: 0.1, z: -0.4, yaw: 0.3, story: k, ts: Date.now() }]]), [S1.id, K1]);
+    await until(H, id => !!HOST.collab.val('st.' + id + '.place') && !!HOST.collab.val('st.' + id + '.panel'), S1.id, 5000);
+    const recAll = await H.evaluate(() => ({ ok: HOST.room.recenter(), note: (window.__collabLog.filter(e => e.ev === 'notice').slice(-1)[0] || {}).title }));
+    await modeOn(B, 'panels');
+    const recP = await H.evaluate(() => HOST.room.recenter());
+    const recKeys = await until(A, id => HOST.collab.val('st.' + id + '.place') === undefined, S1.id, 5000) && await A.evaluate(id => !!HOST.collab.val('st.' + id + '.panel'), S1.id);
+    check('round: Recenter is refused while the room\'s story lock holds everything (a notice says so); with the panels locked it brings back the scene alone',
+      recAll.ok === false && recAll.note === 'Locked for the room' && recP === true && recKeys, JSON.stringify({ recAll, recP, recKeys }));
+    // the menu and the dialog: S1's own lock greyed (Room lock holds); a Panels change at S1 while locked keeps its own
+    // value; a circle added later and a pick at an All stories circle are locked by it; off gives every circle its own back
+    const mn = await H.evaluate(async () => {
+      const X = window.__xr; HOST.collab.panelOpen(true); HOST.collab.menuTab('circles'); X.step(); X.step();
+      const f = id => { const r = HOST.collab.menuFind(id); return r ? r.label : null; };   // (greyed: no region, null)
+      const o = { own: f('stlock'), off: f('storylock:off'), sc: f('storylock:scenes') };
+      const r = HOST.collab.menuFind('storylock:scenes'); if (r && r.fn) r.fn();
+      for (let k = 0; k < 3; k++) { X.step(); await new Promise(res => setTimeout(res, 20)); }
+      HOST.collab.panelOpen(false); X.step();
+      return Object.assign(o, { mode: HOST.collab.storyLock() });
+    });
+    const dlg = await B.evaluate(async id => {
+      HOST.collab.dialog(true); await new Promise(r => setTimeout(r, 300));
+      const sel = document.querySelector('#shStoryLock'), b = document.querySelector(`[data-sh="stlock:${id}"]`);
+      const o = { sel: sel && sel.value, btn: b && b.textContent, dis: !!(b && b.disabled) };
+      sel.value = 'all'; sel.dispatchEvent(new Event('change'));
+      return o;
+    }, S1.id);
+    await until(A, () => HOST.collab.storyLock() === 'all', null, 5000);
+    await A.evaluate(id => HOST.collab.setStationPanels(id, 'controls'), S1.id);
+    const later = await A.evaluate(async k => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), C = HOST.collab, n0 = new Set(C.stations().map(s => s.id));
+      C.add(k, { x: -3, z: 3, yaw: 0 }); C.add('all', { x: 3, z: 3, yaw: 0 }); C.add('studio', { x: 0, z: 5, yaw: 0 });
+      for (let i = 0; i < 50 && C.stations().length < n0.size + 3; i++) await w(100);
+      const nu = C.stations().filter(s => !n0.has(s.id)), ns = nu.find(s => s.kind !== 'all' && s.story === k), al = nu.find(s => s.kind === 'all'), sd = nu.find(s => s.story === 'studio');
+      if (!ns || !al || !sd) return { nu: nu.map(s => s.id) };
+      C.setStationLock(al.id, true); await w(400);
+      const before = C.stationLockOwn(al.id);
+      C.allPickAt(al.id, k); await w(800);
+      return { ns: ns.id, al: al.id, studioLocked: C.stationLock(sd.id), newLocked: C.stationLock(ns.id), newOwn: C.stationLockOwn(ns.id), before, picked: (C.station(al.id) || {}).story, pickLocked: C.stationLock(al.id), pickOwn: C.stationLockOwn(al.id), mode: C.storyLock() };
+    }, OTHER_STORY);
+    await A.evaluate(() => HOST.collab.storyLock(''));
+    const back = await until(A, ids => HOST.collab.storyLock() === '' && HOST.collab.stationLock(ids[0]) && !HOST.collab.stationLock(ids[1]), [S1.id, S2.id], 5000);
+    const offd = await A.evaluate(ids => ({ own: ids.map(id => HOST.collab.stationLock(id)), panels: HOST.collab.stationPanels(ids[0]), ui: HOST.collab.val('st.' + ids[0] + '.ui'), sl: HOST.collab.val('storylock'), log: window.__collabLog.filter(e => /error|story lock|refus/.test(e.ev)).slice(-8) }), [S1.id, S2.id]);
+    await until(H, () => HOST.collab.storyLock() === '', null, 5000); await until(B, () => HOST.collab.storyLock() === '', null, 5000);
+    await sleep(300);   // (the dialog drawn again)
+    const hk = await kinds(), dl2 = await B.evaluate(id => { const b = document.querySelector(`[data-sh="stlock:${id}"]`); return b && [b.textContent, b.disabled]; }, S1.id);
+    check('round: the room\'s story lock in the menu (a row of four; the circle\'s own greyed: Room lock holds) and the dialog (its select; the station\'s Lock story greyed); circles added later and a pick at an All stories circle locked (a studio circle not: its own lock); off gives each circle its own lock back, after a Panels change too',
+      mn.own === null && mn.off === 'Unlocked' && mn.sc === 'Scenes only' && mn.mode === 'scenes' && dlg.sel === 'scenes' && dlg.btn === 'Room lock holds' && dlg.dis &&
+      later.studioLocked === false && later.newLocked === true && later.newOwn === false && later.before === true && later.picked === OTHER_STORY && later.pickLocked === true && later.pickOwn === false && later.mode === 'all' &&
+      back && offd.own.join() === 'true,false' && offd.panels === 'controls' && hk.panel && hk.globe && /This story is locked/.test(hk.hint) && dl2 && dl2.join() === 'Story locked,false',
+      JSON.stringify({ mn, dlg, later, back, offd, hk, dl2 }));
+    await B.evaluate(id => HOST.collab.setStationLock(id, false), S1.id);
   } finally {
     await H.evaluate(() => window.__xr.end()).catch(() => {});
     for (const p of [A, B, H]) await p.context().close();

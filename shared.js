@@ -27,7 +27,10 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-78';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-79';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-79 (16 December 2026, RL): the room's key storylock ({ mode: 'all' | 'panels' | 'scenes' | '', by, at }; '' or
+  // absent: off): one lock for every circle's scene and panel, the panels only or the scenes only, over each circle's own lock
+  // (an older device, which would let its grip move what the room locked, is refused by the room)
   // networks-78 (12 December 2026, PR): the room's key pres ({ on, id, nm, by, at }: presenter mode, written from a device in
   // developer mode while Everyone into one story holds; id the presenter's device, nm its name as written): every headset
   // but the presenter's points at nothing but its own menu (an older device, which would ignore it, is refused by the room);
@@ -3980,7 +3983,45 @@
     const v = uiOf(s);
     return v && PANELS.includes(v.panels) ? v.panels : 'shown';
   }
-  const stLocked = s => { const v = uiOf(s); return !!(v && v.lock === true); };
+  const stLocked = s => { const v = uiOf(s); return !!(v && v.lock === true); };   // (this circle's own: every write and toggle reads it)
+  // The room's story lock (plan row RL, FORMAT networks-79; the owner, 16 December 2026: "lock all story panels switch in
+  // shared rooms", "panel and scene but its possible to only lock the panels or only lock the scenes", "also make one
+  // that only locks the story panels in place while the content can still move"): key storylock ({ mode, by, at }, mode
+  // 'all', 'panels' or 'scenes'; '' or absent: off), one switch for every circle in the room, the ones added later and every
+  // pick at an All stories circle too (no st.<id> key: the relay's epoch rule leaves it). While it holds it wins over each
+  // circle's own lock (stLocked, kept as written and back once it goes off): 'all' the grip on the scene and the panel and
+  // Recenter, 'panels' the panel only (the scene still carried, sized and turned; Recenter brings back the scene alone),
+  // 'scenes' the scene and Recenter (the panel still carried). Not at the studio's circles, which keep their own Lock this
+  // story (its editing, items and sends are never the room lock's). Presenter mode: the presenter is held by it too.
+  // Set from a full menu's Circles tab or a page's Shared dialog, by anyone, as Lock circles; never refused by either lock
+  const SLM = ['all', 'panels', 'scenes'];
+  const roomLock = () => { const v = val('storylock'); return v && typeof v === 'object' && SLM.includes(v.mode) ? v.mode : ''; };
+  const roomLockAt = s => (s && s.story !== STUDIO ? roomLock() : '');
+  // the lock that holds at a station for a grip on kind ('panel' the panel, any other the scene; none: either)
+  function lockedAt(s, kind) {
+    const m = roomLockAt(s);
+    if (!m) return stLocked(s);
+    return m === 'all' || !kind || (m === 'panels') === (kind === 'panel');
+  }
+  // Recenter refused there (the room's 'panels' lets it bring back the scene alone)
+  const recLocked = s => { const m = roomLockAt(s); return m ? m !== 'panels' : stLocked(s); };
+  function setRoomLock(mode) {
+    if (!C.code) return false;
+    const m = SLM.includes(mode) ? mode : '';
+    if (m === roomLock()) return true;
+    publish([['storylock', { mode: m, by: C.id, at: Math.round(now()) }]]);   // (off: mode '', the room's keys outside a station are never deleted)
+    log('room story lock', { mode: m || 'off' });
+    sfx(m ? 'lock' : 'unlock', menuAt());
+    changed();
+    return true;
+  }
+  // what a person is told at a locked station (the hint, Recenter's notice): a visitor's limited menu has no lock to undo
+  const lockSay = s => {
+    const m = roomLockAt(s), lim = menuLimited();
+    if (!m) return lim ? 'This story is locked: nothing here moves.' : 'This story is locked: unlock it in the menu to move things.';
+    const what = { all: 'The stories are locked for the room: nothing here moves.', panels: 'The story panels are locked for the room.', scenes: 'The scenes are locked for the room.' }[m];
+    return what + (lim ? '' : ' Unlock them in the menu, under Circles.');
+  };
   // (one key for both: a write keeps the other's value)
   function setUi(id, o, what) {
     const s = C.stById.get(id);
@@ -4018,13 +4059,19 @@
   // (absent, they are where the story puts them), so its scene (offset, size, turn) and its panel glide back there for
   // everyone at its circle, as any move from the room does; in explore mode the view goes back to where the story itself
   // put it here (VW.home) and goes out as a view after a flight does. Refused while its story is locked, as the grip is
+  // (the room's story lock: refused by 'all' and 'scenes'; 'panels' brings back the scene alone)
   function recenterStation() {
     const L = sesSt();
     if (!L || !placing()) return false;
-    if (stLocked(L)) { notice('This story is locked', 'Unlock it in the menu, under Circles (Story locked: unlock), to recenter it.', 3500); return false; }
+    if (recLocked(L)) {
+      if (roomLockAt(L)) notice('Locked for the room', lockSay(L), 3500);
+      else notice('This story is locked', menuLimited() ? 'It cannot be recentered while it is locked.' : 'Unlock it in the menu, under Circles (Story locked: unlock), to recenter it.', 3500);
+      return false;
+    }
     if (presBlocked()) { presSay(-1); return false; }   // (presenter mode: only the presenter recenters it for everyone)
-    BUF.delete(kPlace(L.id)); BUF.delete(kPanel(L.id));
-    publish([[kPlace(L.id), null], [kPanel(L.id), null]]);
+    const pk = roomLockAt(L) !== 'panels';   // (the room's panels lock: the scene alone comes back, the panel stays)
+    BUF.delete(kPlace(L.id)); if (pk) BUF.delete(kPanel(L.id));
+    publish(pk ? [[kPlace(L.id), null], [kPanel(L.id), null]] : [[kPlace(L.id), null]]);
     const H = VW.home, A = C.hook && C.hook.APP;
     if (H && H.id === L.id && H.story === L.story && A && A.mode === 'explore' && C.hook.setView) guarded(() => { try { C.hook.setView(H.v.slice()); } catch (e) { /* not now */ } });
     log('recenter', { st: L.id });
@@ -4518,9 +4565,9 @@
       put('panel', room.panel); put('globe', room.globe);
       return;
     }
-    const lk = stLocked(L), hs = String(p.held || ''), out = [], ts = Math.round(now());   // held: what a grip holds there ('panel', 'globe'); lk: this story's lock
+    const lkP = lockedAt(L, 'panel'), lkG = lockedAt(L, 'globe'), hs = String(p.held || ''), out = [], ts = Math.round(now());   // held: what a grip holds there ('panel', 'globe'); lk: the lock on each (its own, or the room's story lock)
     for (const w of ['panel', 'globe']) {
-      const held = !lk && hs.includes(w), a = cur[w], b = room[w];
+      const lk = w === 'panel' ? lkP : lkG, held = !lk && hs.includes(w), a = cur[w], b = room[w];
       // the turns compared and eased: the panel's upright at its yaw when it has none, the scene's none
       const qa = a.q || (w === 'panel' ? yawQ(a.yaw) : Q1), qb = b.q || (w === 'panel' ? yawQ(b.yaw) : Q1), dq = qAng(qa, qb);
       // held: out to the room 15 times a second while it moves and once more as it comes to rest (h: 1: the others see
@@ -6081,7 +6128,7 @@
       // (v136: the members only on the tabs that name them, the people's stations only on Circles, which lists them: anyone
       // walking into a circle drew the whole menu again, 5.5 MB to the GPU, whatever tab it showed)
       PNL.tab === 'circles' || PNL.tab === 'debug' ? C.members.map(m => m.id + m.name + m.color + m.kind + m.here + (m.host ? 'h' : '') + (m.out ? 'o' : '')) : '', PNL.tab === 'circles' ? [...C.pres].map(([id, P]) => id + P.st + (P.pc ? 'p' : '')) : '', PCP.on, R.aligned, C.via, hosting(), C.takeover, C.peer,
-      C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), peopleAll(),
+      C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), roomLock(), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
       PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), J(val('pres')), HERD.pres, PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('storiesoff')), PNL.page === 'off' ? [SOFF.pg, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, HOST.dev && HOST.dev.three ? HOST.dev.words3() + HOST.dev.three().armed : '', TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
@@ -6121,7 +6168,7 @@
   function recenterRow() {
     // (v268: no story but the shell's own Stories screen: its recenter, as a story's)
     const cur = HOST.cur || (HOST.home && HOST.home.mode === 'bare' ? HOST.home : null), own = !!(cur && typeof cur.recenter === 'function');
-    if (placing()) return { label: 'Recenter', fn: stLocked(sesSt()) || presBlocked() ? null : () => (own ? cur.recenter() : recenterStation()) };
+    if (placing()) return { label: 'Recenter', fn: recLocked(sesSt()) || presBlocked() ? null : () => (own ? cur.recenter() : recenterStation()) };
     if (!HOST.session || !own || away()) return { label: 'Recenter', fn: null };
     return { label: HOST.anchor && HOST.anchor.on ? 'Place again' : 'Recenter', fn: () => cur.recenter() };
   }
@@ -7275,9 +7322,18 @@
       // the two locks side by side: the circles (for the whole room) and this story's scene and panels (at a station: for
       // everyone at its circle; never locked with the circles); then every ring at any distance, yours too (this headset's
       // own), and whether the room shows on this network (not locked with the circles)
-      const A = liveSt(), L = A && runs(A) ? sesSt() : null, sl = !!L && stLocked(L), ns = nearShown() && !C.local, ra = ringsAll();
+      const A = liveSt(), L = A && runs(A) ? sesSt() : null, sl = !!L && stLocked(L), ns = nearShown() && !C.local, ra = ringsAll(), rl = roomLock(), rh = !!L && !!roomLockAt(L);
       button(S, 'lock', x, y, bw, 56, lk ? 'Circles locked: unlock' : 'Lock circles', () => setLock(!lk), { px: 22, on: lk });
-      button(S, 'stlock', x + bw + 16, y, bw, 56, sl ? 'Story locked: unlock' : 'Lock this story', L ? () => setStLock(L.id, !sl) : null, { px: 22, on: sl });
+      // (the room's story lock holding here: this story's own is greyed, its value kept for when the room's goes off)
+      button(S, 'stlock', x + bw + 16, y, bw, 56, rh ? 'Room lock holds' : sl ? 'Story locked: unlock' : 'Lock this story', L && !rh ? () => setStLock(L.id, !sl) : null, { px: 22, on: sl && !rh });
+      y += 72;
+      // the room's story lock (RL): every circle's scene and panel, the panels only or the scenes only, for everyone here
+      // (the studio's circles keep their own); its own row of four, lit as it holds
+      ctx.font = FONT(21); ctx.fillStyle = MUTED;
+      ctx.fillText(fit(ctx, 'Lock every story, for the whole room:', w), x, y - 4); y += 30;
+      const qw = (w - 48) / 4;
+      [['off', 'Unlocked', ''], ['all', 'Everything', 'all'], ['panels', 'Panels only', 'panels'], ['scenes', 'Scenes only', 'scenes']].forEach(([id, t, m], i) =>
+        button(S, 'storylock:' + id, x + i * (qw + 16), y, qw, 56, t, () => setRoomLock(m), { px: 21, on: rl === m, tog: null }));
       y += 72;
       // back to the lobby from wherever this headset is (v142): its story ends here, every circle shows again. Not at the
       // room's arc, which everyone in the room is at without walking in (arcStep would take it straight back)
@@ -13196,8 +13252,9 @@
     inRoom: () => roomOn(), away, cards, allHere, allBack,
     // in a shared room the grip moves a scene or a panel only at the headset's station, and not while its story is
     // locked (Lock this story; the circles lock never locks them): what it moves goes out to the room, so everybody sees
-    // it alike (placeSync)
-    gripLocked: () => !placing() || stLocked(sesSt()) || presBlocked(),   // (presenter mode: a headset that is not the presenter moves nothing)
+    // it alike (placeSync). kind (HOST.anchor.locked's): 'panel' the panel, any other the scene, none either; the room's
+    // story lock (storylock: everything, the panels or the scenes) wins over the station's own lock while it holds
+    gripLocked: kind => !placing() || lockedAt(sesSt(), kind) || presBlocked(),   // (presenter mode: a headset that is not the presenter moves nothing)
     // (presenter mode, PR) a headset that is not the presenter: the story's own stick use (an explore view's spin and zoom,
     // the engine's xrPoint; the dive's depth) waits, as while the sticks move you. Walking and turning stay the shell's
     sticksLocked: () => presBlocked(),
@@ -13210,8 +13267,14 @@
       // panel pushed and spun; the carrying hand's trigger swaps the two sticks)
       const m = meta(HOST.curKey) || {};
       if (presBlocked()) return presTitle() + '. Your menu still works.';   // (presenter mode)
-      return 'Trigger (or pinch): use buttons. ' + (!placing() ? 'Grip on a station\'s ring or card: move the station.' : stLocked(sesSt()) ?
-        'This story is locked: unlock it in the menu to move things.' : m.life ? 'Grip: carry this panel for everyone. Sticks: push and spin.' :
+      // (the room's story lock, per mode: what is locked, then what the grip still moves; a visitor's limited menu is not
+      // told to unlock anything)
+      if (!placing()) return 'Trigger (or pinch): use buttons. Grip on a station\'s ring or card: move the station.';
+      const L = sesSt(), lp = lockedAt(L, 'panel'), lg = lockedAt(L, 'globe');
+      if (lp && (lg || m.life)) return 'Trigger (or pinch): use buttons. ' + lockSay(L);
+      if (lp) return 'Panels locked for the room. Grip: carry the scene for everyone. Sticks: size and ' + (freeNow() ? 'tilt' : 'spin') + ', push and spin.';
+      if (lg) return 'Scenes locked for the room. Grip on the panel: carry it for everyone. Sticks: push and spin.';
+      return 'Trigger (or pinch): use buttons. ' + (m.life ? 'Grip: carry this panel for everyone. Sticks: push and spin.' :
         'Grip: carry the scene for everyone. Sticks: size and ' + (freeNow() ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');
     },
     get moving() { return MV.id; },
@@ -14740,6 +14803,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     if ($('#shPres')) $('#shPres').addEventListener('change', ev => { if (ev.target.value) presWho(ev.target.value); renderDialog(); });   // (presenter mode: who presents, PR)
     DLG.el.addEventListener('change', ev => { const q = ev.target.closest('[data-shoff]'); if (q) { soffSet(q.dataset.shoff, !q.checked); renderDialog(); } });   // (AC: a story off or on at the room's circles, at once)
     $('#shCards').addEventListener('change', ev => { HOST.xr.setCards(ev.target.value); renderDialog(); });
+    { const e = $('#shStoryLock'); if (e) e.addEventListener('change', ev => { setRoomLock(ev.target.value); renderDialog(); }); }   // (the room's story lock, RL: never refused by a lock)
     $('#shRelay').addEventListener('keydown', ev => { if (ev.key === 'Enter') { typed(ev.target.value); renderDialog(); } });
     $('#shPass').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.value.trim()) authTry(ev.target.value); });
     $('#shHome').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.value.trim()) homeTry(ev.target.value); });
@@ -14912,7 +14976,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       $('.sh-stations').innerHTML = C.st.length ? C.st.map(s => {
         // (the lobby: no Follow, no panels, no lock; an All stories circle: its story picked here, back to its cards, and
         // its switch; its panels and lock are its session's)
-        const m = Object.assign({}, meta(lookKey(s)), { title: stTitle(s) }), on = C.follow === s.id, who = whoAt(s.id).filter(w => w !== 'you'), ss = sessOf(s), pm = stPanels(ss), sl = stLocked(ss), lob = s.kind === LOBBY_ST;
+        const m = Object.assign({}, meta(lookKey(s)), { title: stTitle(s) }), on = C.follow === s.id, who = whoAt(s.id).filter(w => w !== 'you'), ss = sessOf(s), pm = stPanels(ss), sl = stLocked(ss), rh = !!roomLockAt(ss), lob = s.kind === LOBBY_ST;
         const all = s.kind !== ALL ? '' : `<select class="pk" data-sh-pick="${s.id}" aria-label="The story at this All stories circle"><option value="all"${runs(s) ? '' : ' selected'}>Choosing a story</option>${
           HOST.stories().filter(k => k.key === s.story || !(sOff && sOff.off.includes(k.key))).map(k => `<option value="${esc(k.key)}"${k.key === s.story ? ' selected' : ''}>${esc(k.title)}</option>`).join('')}</select>
           <button class="btn al${s.sync ? ' on' : ''}" type="button" data-sh="allsync:${s.id}" aria-pressed="${!!s.sync}" title="Own stories: this circle runs its own. With the room's circles: a story picked here joins the room's circle of that story, at the same moment">${s.sync ? 'With the room\'s circles' : 'Own stories'}</button>`;
@@ -14920,7 +14984,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
         return `<li class="${on ? 'on' : ''}"><i style="background:${m.col}"></i><b>${esc(m.title)}</b><span>${s.arc ? 'For everyone in the room until another circle is added · ' : ''}${esc(stationLine(s))}${who.length ? ' · ' + esc(who.join(', ')) : ''}</span>
           ${lob ? '' : on ? '<button class="btn" type="button" data-sh="unfollow">Stop following</button>' : `<button class="btn primary" type="button" data-sh="follow:${s.id}">Follow</button>`}${all}
           ${lob ? '' : `<button class="btn pn" type="button" data-sh="panels:${s.id}" aria-pressed="${pm === 'shown'}" title="What the headsets at this circle show of its story's panels: shown, controls only (the foot bar) or hidden. Press for the next" aria-label="Panels at the ${esc(m.title)} station: ${PANELS_SAY[pm]}. Press for ${PANELS_SAY[PANELS[(PANELS.indexOf(pm) + 1) % 3]]}">Panels: ${PANELS_SAY[pm]}</button>
-          <button class="btn lk${sl ? ' on' : ''}" type="button" data-sh="stlock:${s.id}" aria-pressed="${sl}" title="Locked: nobody at this circle can move, turn or resize its scene or move its panel (the circle itself is the circles lock's)" aria-label="${sl ? 'The ' + esc(m.title) + ' story is locked: press to unlock it' : 'Lock the ' + esc(m.title) + ' story'}">${sl ? 'Story locked' : 'Lock story'}</button>`}
+          ${rh ? `<button class="btn lk" type="button" data-sh="stlock:${s.id}" disabled title="The room's lock on every story holds here; this circle's own lock comes back when it is off">Room lock holds</button>` : `<button class="btn lk${sl ? ' on' : ''}" type="button" data-sh="stlock:${s.id}" aria-pressed="${sl}" title="Locked: nobody at this circle can move, turn or resize its scene or move its panel (the circle itself is the circles lock's)" aria-label="${sl ? 'The ' + esc(m.title) + ' story is locked: press to unlock it' : 'Lock the ' + esc(m.title) + ' story'}">${sl ? 'Story locked' : 'Lock story'}</button>`}`}
           ${lob ? '' : `<button class="btn sa${s.ask ? ' on' : ''}" type="button" data-sh="stask:${s.id}" aria-pressed="${!!s.ask}" title="How headsets go into this circle: walked into, or asked first (point at its card and press). As the room: the room's switch decides. Press for the next">${esc(askSay(s).replace(/^./, c => c.toUpperCase()))}</button>`}
           <button class="btn rm${armed(s.id) ? ' armed' : ''}" type="button" data-sh="remove:${s.id}" aria-label="${armed(s.id) ? 'Remove the ' + esc(m.title) + ' station for everyone? Press again to remove it' : 'Remove the ' + esc(m.title) + ' station'}">${armed(s.id) ? 'Remove for everyone?' : 'Remove'}</button></li>`;
       }).join('') : '<li class="none">No stations yet. Arrange all puts every story in two rows; a headset in the room can then move them.</li>';
@@ -14928,6 +14992,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       const ad = addable(), adk = ad.map(addVal).join('\n');   // (the stories, then the studio and its relay's scenes)
       if (sel.dataset.k !== adk) { const was = sel.value; sel.innerHTML = ad.map(m => `<option value="${esc(addVal(m))}">${esc(addName(m))}</option>`).join(''); sel.dataset.k = adk; if (ad.some(m => addVal(m) === was)) sel.value = was; }
       if (lb) { lb.textContent = lk ? 'Unlock circles' : 'Lock circles'; lb.setAttribute('aria-pressed', String(lk)); lb.classList.toggle('on', lk); }
+      const slk = $('#shStoryLock'), rlm = roomLock();   // (the room's story lock: anyone, as Lock circles)
+      if (slk) { if (document.activeElement !== slk && slk.value !== rlm) slk.value = rlm; slk.classList.toggle('on', !!rlm); }
       // shown on this network or not: the room's (anyone sets it; not locked with the circles); a room on this device is on no network
       const nb = $('[data-sh="near"]'), ns = nearShown();
       if (nb) { nb.hidden = C.local; nb.textContent = ns ? 'Show on this network: on' : 'Show on this network: off'; nb.setAttribute('aria-pressed', String(ns)); }
@@ -16254,7 +16320,10 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     mapCam: () => MAP.pc,   // where the room map drew the preview camera ({ x, y, hx, hy }: its place and its handle, in pixels), or null
     // the circles lock (no circle moved, added or removed) and a station's own lock (its scene and panels, at its circle)
     lock: on => setLock(on), get locked() { return circlesLocked(); },
-    stationLock: id => stLocked(C.stById.get(id)), setStationLock: (id, on) => setStLock(id, on),
+    // (stationLock: the lock that holds there, the room's story lock over the circle's own; stationLockOwn: the circle's own
+    // as written; storyLock: the room's story lock, 'all', 'panels', 'scenes' or '' for off, set with storyLock(mode))
+    stationLock: id => lockedAt(C.stById.get(id)), stationLockOwn: id => stLocked(C.stById.get(id)), setStationLock: (id, on) => setStLock(id, on),
+    storyLock: mode => { if (mode !== undefined) setRoomLock(mode); return roomLock(); },
     // a station's copy of its story ({ v: the copy's name on the relay, at, by } or null) and setting it ('' / null: none)
     arrOf: id => arrOf(id), setArr: (id, name) => setArr(id, name),
     // whose figures this headset draws: false, the people at its circle (or everyone before any circle); true, everyone

@@ -245,7 +245,45 @@
     const v = uiOf(s);
     return v && PANELS.includes(v.panels) ? v.panels : 'shown';
   }
-  const stLocked = s => { const v = uiOf(s); return !!(v && v.lock === true); };
+  const stLocked = s => { const v = uiOf(s); return !!(v && v.lock === true); };   // (this circle's own: every write and toggle reads it)
+  // The room's story lock (plan row RL, FORMAT networks-79; the owner, 16 December 2026: "lock all story panels switch in
+  // shared rooms", "panel and scene but its possible to only lock the panels or only lock the scenes", "also make one
+  // that only locks the story panels in place while the content can still move"): key storylock ({ mode, by, at }, mode
+  // 'all', 'panels' or 'scenes'; '' or absent: off), one switch for every circle in the room, the ones added later and every
+  // pick at an All stories circle too (no st.<id> key: the relay's epoch rule leaves it). While it holds it wins over each
+  // circle's own lock (stLocked, kept as written and back once it goes off): 'all' the grip on the scene and the panel and
+  // Recenter, 'panels' the panel only (the scene still carried, sized and turned; Recenter brings back the scene alone),
+  // 'scenes' the scene and Recenter (the panel still carried). Not at the studio's circles, which keep their own Lock this
+  // story (its editing, items and sends are never the room lock's). Presenter mode: the presenter is held by it too.
+  // Set from a full menu's Circles tab or a page's Shared dialog, by anyone, as Lock circles; never refused by either lock
+  const SLM = ['all', 'panels', 'scenes'];
+  const roomLock = () => { const v = val('storylock'); return v && typeof v === 'object' && SLM.includes(v.mode) ? v.mode : ''; };
+  const roomLockAt = s => (s && s.story !== STUDIO ? roomLock() : '');
+  // the lock that holds at a station for a grip on kind ('panel' the panel, any other the scene; none: either)
+  function lockedAt(s, kind) {
+    const m = roomLockAt(s);
+    if (!m) return stLocked(s);
+    return m === 'all' || !kind || (m === 'panels') === (kind === 'panel');
+  }
+  // Recenter refused there (the room's 'panels' lets it bring back the scene alone)
+  const recLocked = s => { const m = roomLockAt(s); return m ? m !== 'panels' : stLocked(s); };
+  function setRoomLock(mode) {
+    if (!C.code) return false;
+    const m = SLM.includes(mode) ? mode : '';
+    if (m === roomLock()) return true;
+    publish([['storylock', { mode: m, by: C.id, at: Math.round(now()) }]]);   // (off: mode '', the room's keys outside a station are never deleted)
+    log('room story lock', { mode: m || 'off' });
+    sfx(m ? 'lock' : 'unlock', menuAt());
+    changed();
+    return true;
+  }
+  // what a person is told at a locked station (the hint, Recenter's notice): a visitor's limited menu has no lock to undo
+  const lockSay = s => {
+    const m = roomLockAt(s), lim = menuLimited();
+    if (!m) return lim ? 'This story is locked: nothing here moves.' : 'This story is locked: unlock it in the menu to move things.';
+    const what = { all: 'The stories are locked for the room: nothing here moves.', panels: 'The story panels are locked for the room.', scenes: 'The scenes are locked for the room.' }[m];
+    return what + (lim ? '' : ' Unlock them in the menu, under Circles.');
+  };
   // (one key for both: a write keeps the other's value)
   function setUi(id, o, what) {
     const s = C.stById.get(id);
@@ -283,13 +321,19 @@
   // (absent, they are where the story puts them), so its scene (offset, size, turn) and its panel glide back there for
   // everyone at its circle, as any move from the room does; in explore mode the view goes back to where the story itself
   // put it here (VW.home) and goes out as a view after a flight does. Refused while its story is locked, as the grip is
+  // (the room's story lock: refused by 'all' and 'scenes'; 'panels' brings back the scene alone)
   function recenterStation() {
     const L = sesSt();
     if (!L || !placing()) return false;
-    if (stLocked(L)) { notice('This story is locked', 'Unlock it in the menu, under Circles (Story locked: unlock), to recenter it.', 3500); return false; }
+    if (recLocked(L)) {
+      if (roomLockAt(L)) notice('Locked for the room', lockSay(L), 3500);
+      else notice('This story is locked', menuLimited() ? 'It cannot be recentered while it is locked.' : 'Unlock it in the menu, under Circles (Story locked: unlock), to recenter it.', 3500);
+      return false;
+    }
     if (presBlocked()) { presSay(-1); return false; }   // (presenter mode: only the presenter recenters it for everyone)
-    BUF.delete(kPlace(L.id)); BUF.delete(kPanel(L.id));
-    publish([[kPlace(L.id), null], [kPanel(L.id), null]]);
+    const pk = roomLockAt(L) !== 'panels';   // (the room's panels lock: the scene alone comes back, the panel stays)
+    BUF.delete(kPlace(L.id)); if (pk) BUF.delete(kPanel(L.id));
+    publish(pk ? [[kPlace(L.id), null], [kPanel(L.id), null]] : [[kPlace(L.id), null]]);
     const H = VW.home, A = C.hook && C.hook.APP;
     if (H && H.id === L.id && H.story === L.story && A && A.mode === 'explore' && C.hook.setView) guarded(() => { try { C.hook.setView(H.v.slice()); } catch (e) { /* not now */ } });
     log('recenter', { st: L.id });
@@ -783,9 +827,9 @@
       put('panel', room.panel); put('globe', room.globe);
       return;
     }
-    const lk = stLocked(L), hs = String(p.held || ''), out = [], ts = Math.round(now());   // held: what a grip holds there ('panel', 'globe'); lk: this story's lock
+    const lkP = lockedAt(L, 'panel'), lkG = lockedAt(L, 'globe'), hs = String(p.held || ''), out = [], ts = Math.round(now());   // held: what a grip holds there ('panel', 'globe'); lk: the lock on each (its own, or the room's story lock)
     for (const w of ['panel', 'globe']) {
-      const held = !lk && hs.includes(w), a = cur[w], b = room[w];
+      const lk = w === 'panel' ? lkP : lkG, held = !lk && hs.includes(w), a = cur[w], b = room[w];
       // the turns compared and eased: the panel's upright at its yaw when it has none, the scene's none
       const qa = a.q || (w === 'panel' ? yawQ(a.yaw) : Q1), qb = b.q || (w === 'panel' ? yawQ(b.yaw) : Q1), dq = qAng(qa, qb);
       // held: out to the room 15 times a second while it moves and once more as it comes to rest (h: 1: the others see

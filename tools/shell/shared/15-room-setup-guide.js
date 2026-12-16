@@ -675,8 +675,9 @@
     inRoom: () => roomOn(), away, cards, allHere, allBack,
     // in a shared room the grip moves a scene or a panel only at the headset's station, and not while its story is
     // locked (Lock this story; the circles lock never locks them): what it moves goes out to the room, so everybody sees
-    // it alike (placeSync)
-    gripLocked: () => !placing() || stLocked(sesSt()) || presBlocked(),   // (presenter mode: a headset that is not the presenter moves nothing)
+    // it alike (placeSync). kind (HOST.anchor.locked's): 'panel' the panel, any other the scene, none either; the room's
+    // story lock (storylock: everything, the panels or the scenes) wins over the station's own lock while it holds
+    gripLocked: kind => !placing() || lockedAt(sesSt(), kind) || presBlocked(),   // (presenter mode: a headset that is not the presenter moves nothing)
     // (presenter mode, PR) a headset that is not the presenter: the story's own stick use (an explore view's spin and zoom,
     // the engine's xrPoint; the dive's depth) waits, as while the sticks move you. Walking and turning stay the shell's
     sticksLocked: () => presBlocked(),
@@ -689,8 +690,14 @@
       // panel pushed and spun; the carrying hand's trigger swaps the two sticks)
       const m = meta(HOST.curKey) || {};
       if (presBlocked()) return presTitle() + '. Your menu still works.';   // (presenter mode)
-      return 'Trigger (or pinch): use buttons. ' + (!placing() ? 'Grip on a station\'s ring or card: move the station.' : stLocked(sesSt()) ?
-        'This story is locked: unlock it in the menu to move things.' : m.life ? 'Grip: carry this panel for everyone. Sticks: push and spin.' :
+      // (the room's story lock, per mode: what is locked, then what the grip still moves; a visitor's limited menu is not
+      // told to unlock anything)
+      if (!placing()) return 'Trigger (or pinch): use buttons. Grip on a station\'s ring or card: move the station.';
+      const L = sesSt(), lp = lockedAt(L, 'panel'), lg = lockedAt(L, 'globe');
+      if (lp && (lg || m.life)) return 'Trigger (or pinch): use buttons. ' + lockSay(L);
+      if (lp) return 'Panels locked for the room. Grip: carry the scene for everyone. Sticks: size and ' + (freeNow() ? 'tilt' : 'spin') + ', push and spin.';
+      if (lg) return 'Scenes locked for the room. Grip on the panel: carry it for everyone. Sticks: push and spin.';
+      return 'Trigger (or pinch): use buttons. ' + (m.life ? 'Grip: carry this panel for everyone. Sticks: push and spin.' :
         'Grip: carry the scene for everyone. Sticks: size and ' + (freeNow() ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');
     },
     get moving() { return MV.id; },
