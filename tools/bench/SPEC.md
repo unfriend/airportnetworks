@@ -5714,10 +5714,14 @@ own, the default) or `'object'` (r128's order, the same pixels). The probe measu
 session: arm a `'eye'`, arm b `'object'`, in the order `abba` (or `baab`, `abab`; `rounds` 1 to 4), each stretch settled
 `settle` seconds (0 to 30, 2) and measured `sec` seconds (2 to 60, 10); the page's own value is put back after. It
 returns `{ story, app, rev, sec, settle, order, segs, arms: { a, b }, bMinusA, kept }`: each stretch's `n`, `mean`,
-`p50`, `p95`, `max`, `miss`, `js`, `calls`, `tri`, `views`, `dur` and `three` (44.2), and `frames` and `misses`, the
-frames three-compat.js drew in r128's order in it and those it gave back to r187's (a frame whose lights it could not
-match: an arm b with `frames` 0 measured r187's order); each arm's `n`, `mean` (weighted by frames), `p95`, `miss`,
-`frames` and `misses`. Refused on r128 (*no eye order on this page*) and outside a session (*no headset session*). A plan
+`p50`, `p95`, `max`, `miss`, `js`, `calls`, `tri`, `views`, `dur` and `three` (44.2), and `frames`, `misses` and
+`why`: the renders three-compat.js drew in r128's order in it, those it gave back to r187's, and those by reason
+(`COMPAT.eyeWhy`: `eyes`, `transmission`, `clipping`, `override`, `list`, `layers`, `unlinked`, `lights`, `light kind`,
+`light values`; `tools/three/README.md`). They count top-level renders, not frames: a page that renders two lit scenes
+a frame counts two, so read `frames` against the stretch's `n` (an arm b with `frames` 0, or well under `n`, measured
+r187's order); each arm's `n`, `mean` (weighted by frames), `p95`, `miss`, `frames`, `misses` and `why`. Arm b's `js`
+includes what r128's order costs the CPU (a material's uniforms refreshed at every draw, about 1 microsecond a draw on
+a laptop). Refused on r128 (*no eye order on this page*) and outside a session (*no headset session*). A plan
 for dive: `open` dive, `seek` to its middle chapter with `play` false, `probe name=eyes args={"sec":10,"rounds":2}`,
 need xr, the fair settings (44.7). Read `bMinusA` against the spread of each arm's own stretches (`segs`); the
 difference to find is about 0.7 ms. Untested on a headset; headless (a stand-in api in the pretend headset) arm b

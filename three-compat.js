@@ -106,8 +106,12 @@
     // highlight by its multiple-scattering compensation (up to 12 % brighter); r128 did none of these. Its environment
     // light as r128's too: one lobe for the blended specular colour, r128's Fresnel and analytic DFG, the diffuse by
     // what that lobe leaves (PMREM's own maps still differ by revision). The roughness floor r128's 0.0525 (r187: 0.045)
-    // (each line once in r187's chunk: test-compat's probe says when three.js moved it)
-    const swap = (k, a, b) => { T.ShaderChunk[k] = T.ShaderChunk[k].replace(a, () => b); };
+    // (each line once in r187's chunk: test-compat's probe says when three.js moved it, and a line no longer there is
+    // listed in COMPAT.swapMisses and said once on the console, so a page on a new copy is not darker without a word).
+    // Sheen, clearcoat, transmission and anisotropy keep r187's own terms after the block (they compile and draw); the
+    // scattering r187 worked out before it goes unused there, which the shader compiler drops
+    C.swapMisses = [];
+    const swap = (k, a, b) => { const s = T.ShaderChunk[k]; if (!s.includes(a)) C.swapMisses.push(k + ': ' + a); else T.ShaderChunk[k] = s.replace(a, () => b); };
     swap('lights_physical_pars_fragment', 'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', 'reflectedLight.directSpecular += irradiance * specularBRDF;');
     swap('lights_physical_pars_fragment', 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', 'reflectedLight.directDiffuse += irradiance * diffuseBRDF;');
     swap('lights_physical_pars_fragment', 'vec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - singleScattering - multiScattering );', 'vec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution );');
@@ -129,6 +133,7 @@
       '#endif',
       'vec3 cosineWeightedIrradiance = irradiance * RECIPROCAL_PI;'].join('\n\t'));
     swap('lights_physical_fragment', 'material.roughness = max( roughnessFactor, 0.045 );', 'material.roughness = max( roughnessFactor, 0.0525 );');
+    if (C.swapMisses.length) console.warn('three-compat: r187\'s standard material lines not found, so not made as bright as r128\'s:', C.swapMisses);
     const PL = T.PointLight, SL = T.SpotLight;
     T.PointLight = class PointLight extends PL { constructor(c, i, d, decay) { super(c, i, d, decay === undefined ? 1 : decay); } };
     T.SpotLight = class SpotLight extends SL { constructor(c, i, d, a, p, decay) { super(c, i, d, a, p, decay === undefined ? 1 : decay); } };
@@ -197,10 +202,11 @@
         // and skinned objects after plain ones of the same material)
         const render = this.render;
         let cam = null, depth = 0, E = null;
+        const EO = { scene: null, rt: null, phase: 0, list: null, L: null, c0: null, c1: null, S: null, cur: 0, at: -1, vp: null, skips: [], own: [], after: [] };   // (one a renderer: no garbage a frame)
         this.render = function (scene, camera) {
           const was = cam; cam = camera;
           const top = ++depth === 1 && C.eyeOrder === 'object' && xr.enabled && xr.isPresenting && scene.isScene === true;
-          if (top) E = { scene, rt: this.getRenderTarget(), phase: 0, skips: [] };
+          if (top) { E = EO; E.scene = scene; E.rt = this.getRenderTarget(); E.phase = 0; }
           try { return render.call(this, scene, camera); } finally { depth--; cam = was; if (top) { eyesEnd(); E = null; } }
         };
         const PS = new T.Matrix4(), v = new T.Vector3();
@@ -263,27 +269,37 @@
         // pixels of each eye. How: r187's pass for the first eye draws each object for both (renderObject's steps for the
         // second eye: its viewport, the object's onBeforeRender, model-view and normal matrices, the material's
         // onBeforeRender, the draw and onAfterRender, the first eye's onAfterRender brought forward and r187's own call of it
-        // then skipped once; a lit material's lights in the eye's view as r187's setupView puts them), and its pass for the
-        // second eye gets a camera of no layers (that eye's matrices and viewport), which draws nothing. Decided a frame at a
-        // time, at the first eye's first draw after the projection (the shadows' turn): only two eyes, no transmission, no global
-        // clipping, no override material, each item seen by both eyes or by neither, and, when anything is lit, every lit
-        // material on the one set of light values, which holds what ours gives for the first eye (r187 set it). Else that
-        // frame keeps r187's order
+        // then skipped once; a lit material's lights in the eye's view as r187's setupView puts them; getCurrentViewport the
+        // second eye's while its hooks run), and once that pass has made its last draw the second eye's pass gets a camera of
+        // no layers (that eye's matrices and viewport), which draws nothing; till then cameras[1] is the second eye's own, so
+        // a hook that compares its camera with it finds its eye (drawlab's balls). Decided a frame at a time, at the first
+        // eye's first draw after the projection (the shadows' turn): only two eyes, no transmission, no global clipping, no
+        // override material, each item seen by both eyes or by neither, and, when anything is lit, every lit material on the
+        // one set of light values, which holds what ours gives for the first eye (r187 set it), no sun or rect-area light.
+        // Else that frame keeps r187's order, counted in COMPAT.eyeMisses and by reason in COMPAT.eyeWhy. Unlike 'eye' and as
+        // r128: the material's uniforms are refreshed at every draw, the camera changing each time (about 1 microsecond a
+        // draw on a laptop), and a hook's effect on a shared material reaches the other eye's next object, not its own
+        // pass's (an unhooked object sharing it, a nested render in a hook: r128's pixels, not r187's)
         const AFTER = T.Object3D.prototype.onAfterRender, DUMMY = new T.PerspectiveCamera(), Vt = new T.Vector3();
         DUMMY.layers.mask = 0;
         const lit = m => m.isMeshLambertMaterial || m.isMeshToonMaterial || m.isMeshPhongMaterial || m.isMeshStandardMaterial || m.isShadowMaterial || (m.isShaderMaterial && m.lights === true);
         const shadows = this.shadowMap.render;   // (r187 calls it once a render, after the projection and the sort, before the passes)
         this.shadowMap.render = function () { const r = shadows.apply(this, arguments); if (E && depth === 1 && !E.phase) E.phase = 1; return r; };
+        // the second eye's viewport while its hooks run (r187's _currentViewport is the pass's: the first eye's here)
+        const currentViewport = this.getCurrentViewport;
+        this.getCurrentViewport = function (t) { return E && E.vp && self.getRenderTarget() === E.rt ? t.copy(E.vp) : currentViewport.call(this, t); };
         // the lights as r187's projection lists them (seen, by the frame's camera's layers; in the scene's order) and its
-        // setup sorts them (shadow casters, then those with a map; stable); kept a scene at a time, listed again once
-        // when it no longer gives r187's values
-        let lights = null;
+        // setup sorts them (shadow casters, then those with a map; stable); kept a scene at a time, listed again in place
+        // once when they no longer give r187's values
+        const lights = new WeakMap();
         const lightsOf = (o, mask, out) => {
           if (o.visible === false) return out;
           if (o.isLight && !o.isLightProbeGrid && o.layers.test(mask)) out.push(o);
           for (let i = 0, ch = o.children; i < ch.length; i++) lightsOf(ch[i], mask, out);
           return out;
         };
+        const byKind = (a, b) => (b.castShadow ? 2 : 0) - (a.castShadow ? 2 : 0) + (b.map ? 1 : 0) - (a.map ? 1 : 0);
+        const relist = (scene, mask) => { let a = lights.get(scene); if (!a) lights.set(scene, a = []); a.length = 0; return lightsOf(scene, mask, a).sort(byKind); };
         const V3 = (a, i) => a[i] || (a[i] = new T.Vector3());
         const view = (list, m, v) => {   // (r187's WebGLLights.setupView, into v's own vectors)
           let nd = 0, ns = 0, np = 0, nh = 0;
@@ -309,46 +325,60 @@
           v.sp.forEach((p, i) => { S.spot[i].position.copy(p); S.spot[i].direction.copy(v.sd[i]); });
           E.cur = e;
         };
+        const miss = why => { E.phase = 3; C.eyeMisses = (C.eyeMisses || 0) + 1; const w = C.eyeWhy || (C.eyeWhy = {}); w[why] = (w[why] || 0) + 1; };
+        // the pass's list, opaque then see-through, without joining them (no new array a frame), and the next item after i
+        // the first eye's pass draws (its layers as r187's renderObjects tests them, now: no code of ours or a story's runs
+        // between that test and the draw it lets through but the item's own onBeforeRender), or -1
+        const item = i => { const O = E.list.opaque; return i < O.length ? O[i] : E.list.transparent[i - O.length]; };
+        const next = i => { for (const n = E.list.opaque.length + E.list.transparent.length; ++i < n;) if (item(i).object.layers.test(E.c0.layers)) return i; return -1; };
         const eyesArm = (camera, scene, object) => {
           const ac = xr.getCamera(), L = ac.cameras;
-          if (L.length !== 2 || camera !== L[0] || self.getRenderTarget() !== E.rt || scene !== E.scene) return;   // (not the first eye's pass yet: a shadow's draw)
-          E.phase = 3;   // (decided: r187's order unless all holds)
-          const c0 = L[0], c1 = L[1], list = self.renderLists.get(scene, 0), items = list.opaque.concat(list.transparent);
-          if (list.transmissive.length || self.clippingPlanes.length || scene.overrideMaterial) return;
-          const first = items.find(it => it.object.layers.test(c0.layers));
-          if (!first || first.object !== object) return;   // (not this frame's list)
+          if (camera !== L[0] || self.getRenderTarget() !== E.rt || scene !== E.scene) return;   // (not the first eye's pass yet: a shadow's draw)
+          if (L.length !== 2) return miss('eyes');
+          const c0 = L[0], c1 = L[1], list = self.renderLists.get(scene, 0);
+          if (list.transmissive.length) return miss('transmission');
+          if (self.clippingPlanes.length) return miss('clipping');
+          if (scene.overrideMaterial) return miss('override');
+          E.list = list; E.c0 = c0;
+          const at = next(-1);
+          if (at < 0 || item(at).object !== object) return miss('list');   // (not this frame's list)
           let S = null;
-          for (const it of items) {
-            if (it.object.layers.test(c0.layers) !== it.object.layers.test(c1.layers)) return;
+          for (let i = 0, n = list.opaque.length + list.transparent.length; i < n; i++) {
+            const it = item(i);
+            if (it.object.layers.test(c0.layers) !== it.object.layers.test(c1.layers)) return miss('layers');
             if (!lit(it.material)) continue;
             const u = self.properties.get(it.material).uniforms;
-            if (!u || !u.directionalLights) return;   // (not linked yet: its first frame keeps r187's order)
+            if (!u || !u.directionalLights) return miss('unlinked');   // (a lit material's first frame keeps r187's order)
             if (!S) S = { dir: u.directionalLights.value, spot: u.spotLights.value, point: u.pointLights.value, hemi: u.hemisphereLights.value, sun: u.sunLights.value, rect: u.rectAreaLights.value };
-            else if (S.dir !== u.directionalLights.value || S.hemi !== u.hemisphereLights.value || S.point !== u.pointLights.value || S.spot !== u.spotLights.value) return;
+            else if (S.dir !== u.directionalLights.value || S.hemi !== u.hemisphereLights.value || S.point !== u.pointLights.value || S.spot !== u.spotLights.value) return miss('lights');
           }
           if (S) {
-            if (S.sun.length || S.rect.length) return;
-            let ok = false;
+            if (S.sun.length || S.rect.length) return miss('light kind');
+            let ls = lights.get(scene), ok = false;
             for (let k = 0; k < 2 && !ok; k++) {
-              if (!lights || lights.scene !== scene || k) lights = { scene, list: lightsOf(scene, ac.layers, []).sort((a, b) => (b.castShadow ? 2 : 0) - (a.castShadow ? 2 : 0) + (b.map ? 1 : 0) - (a.map ? 1 : 0)) };
-              ok = !!view(lights.list, c0.matrixWorldInverse, VW[0]) && holds(S, VW[0]);
+              if (!ls || k) ls = relist(scene, ac.layers);
+              ok = !!view(ls, c0.matrixWorldInverse, VW[0]) && holds(S, VW[0]);
             }
-            if (!ok) { C.eyeMisses = (C.eyeMisses || 0) + 1; return; }
-            view(lights.list, c1.matrixWorldInverse, VW[1]);
+            if (!ok) return miss('light values');
+            view(ls, c1.matrixWorldInverse, VW[1]);
           }
           DUMMY.viewport = c1.viewport; DUMMY.matrixWorld.copy(c1.matrixWorld); DUMMY.matrixWorldInverse.copy(c1.matrixWorldInverse);
-          L[1] = DUMMY;
-          Object.assign(E, { phase: 2, L, c0, c1, S, cur: 0 });
+          E.phase = 2; E.L = L; E.c1 = c1; E.S = S; E.cur = 0; E.at = at;
           C.eyeFrames = (C.eyeFrames || 0) + 1;
         };
+        // r187's own call of the first eye's onAfterRender, skipped once (this: the object; its own hook put back first)
+        const SKIP = function () { const k = E ? E.skips.lastIndexOf(this) : -1; if (k >= 0) back(k); };
+        const back = k => { const o = E.skips[k]; if (E.own[k]) o.onAfterRender = E.after[k]; else delete o.onAfterRender; };
         const both = (scene, geometry, material, object, group) => {
           const { c0, c1 } = E, L = E.S && lit(material);
+          let i = E.at;   // (this item: where the list says, else further on; not in the list, a hook's own draw: none)
+          while (i >= 0) { const it = item(i); if (it.object === object && it.material === material && it.group === group) break; i = next(i); }
           if (L) put(0);
-          self.state.viewport(c0.viewport);
+          if (self.getRenderTarget() === E.rt) self.state.viewport(c0.viewport);   // (a hook that drew elsewhere set its own)
           draw.call(self, c0, scene, geometry, material, object, group);
           if (object.onAfterRender !== AFTER) object.onAfterRender(self, scene, c0, geometry, material, group);
           if (object.layers.test(c1.layers)) {
-            self.state.viewport(c1.viewport);
+            self.state.viewport(c1.viewport); E.vp = c1.viewport;
             object.onBeforeRender(self, scene, c1, geometry, material, group);
             object.modelViewMatrix.multiplyMatrices(c1.matrixWorldInverse, object.matrixWorld);
             object.normalMatrix.getNormalMatrix(object.modelViewMatrix);
@@ -356,23 +386,27 @@
             if (L) put(1);
             draw.call(self, c1, scene, geometry, material, object, group);
             object.onAfterRender(self, scene, c1, geometry, material, group);
+            E.vp = null;
           }
           if (object.onAfterRender !== AFTER) {   // (r187 calls it next, for the first eye: done above)
-            const own = Object.prototype.hasOwnProperty.call(object, 'onAfterRender'), f = object.onAfterRender;
-            const back = () => { if (own) object.onAfterRender = f; else delete object.onAfterRender; };
-            const skip = function () { back(); };
-            object.onAfterRender = skip; E.skips.push({ object, skip, back });
+            E.own.push(Object.prototype.hasOwnProperty.call(object, 'onAfterRender')); E.after.push(object.onAfterRender); E.skips.push(object);
+            object.onAfterRender = SKIP;
           }
+          if (i >= 0 && (E.at = next(i)) < 0) E.L[1] = DUMMY;   // (the pass's last draw: the second eye's pass draws nothing now)
         };
         const eyesEnd = () => {
-          if (E.phase !== 2) return;
-          E.L[1] = E.c1;
-          for (const k of E.skips) if (k.object.onAfterRender === k.skip) k.back();
+          if (E.phase === 2) {
+            E.L[1] = E.c1;
+            for (let k = E.skips.length; k--;) if (E.skips[k].onAfterRender === SKIP) back(k);
+          }
+          E.skips.length = E.own.length = E.after.length = 0;
+          E.scene = E.rt = E.list = E.L = E.c0 = E.c1 = E.S = E.vp = null;
         };
         this.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
           if (E && depth === 1 && (E.phase === 1 || E.phase === 2)) {
             if (E.phase === 1) eyesArm(camera, scene, object);
-            if (E.phase === 2 && camera === E.c0 && self.getRenderTarget() === E.rt) return both(scene, geometry, material, object, group);
+            if (E.phase === 2 && camera === E.c0) return both(scene, geometry, material, object, group);
+            if (E.phase === 2 && camera === E.c1 && E.L[1] === E.c1) return;   // (the second pass, never reached: both drew it)
           }
           return draw.apply(this, arguments);
         };

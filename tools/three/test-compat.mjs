@@ -19,7 +19,10 @@
 //   the engine's panelPatch (a band of a card sent by hand) after a resetState: the pixel store the card was sent with;
 // - r187 with compat, COMPAT.eyeOrder: a lit scene in a stand-in headset session whose eyes are turned apart, drawn in
 //   r187's order of the eyes and in r128's (each object for both eyes): the same pixels in both eyes, the hooks called
-//   once an eye in that order, fewer program and buffer binds;
+//   once an eye in that order, seeing the XR camera's second camera as their own in that eye and its viewport in
+//   getCurrentViewport, an object whose hooks draw it into a render target of its own drawn for both, fewer program and
+//   buffer binds, and a frame given back to r187's order (an override material) counted with its reason;
+// - r187 with compat: every standard-material line compat swaps found (COMPAT.swapMisses empty);
 // - r128 with compat gives what r128 alone gives (the identity: compat never changes r128's own pictures);
 // - the r128 names step 3 retired from the shell and the engine (DataTexture2DArray, encodings_fragment,
 //   floatVertexTextures, whose repairs went then): none left in a source but beside its r187 form, chosen by revision;
@@ -69,6 +72,7 @@ ok(A128.COMPAT.LIGHT === 1 && C187.COMPAT.LIGHT === Math.PI, 'COMPAT.LIGHT: 1 on
 ok(A128.COMPAT.repairs.length === 0 && C187.COMPAT.repairs.every(r => r.name && /^steps? \d/.test(r.until) && !/\b[345]\b/.test(r.until)), 'a temporary repair on r187 names the step that ends it, none of steps 3 to 5 (they ended theirs: none left after step 5); none on r128', C187.COMPAT.repairs.map(r => r.until));
 ok(A128.COMPAT.ownDepth === false && C187.COMPAT.ownDepth === false, 'COMPAT.ownDepth off on both');
 ok(C187.COMPAT.r128Only.some(r => r.name === 'THREE.LuminanceFormat' && r.why) && C187.LuminanceFormat === C187.RedFormat, 'LuminanceFormat on r187: an r128-only name, recorded with its reason');
+ok(Array.isArray(C187.COMPAT.swapMisses) && C187.COMPAT.swapMisses.length === 0 && A128.COMPAT.swapMisses === undefined, 'r187\'s standard-material lines all found by compat\'s swap (COMPAT.swapMisses empty)', C187.COMPAT.swapMisses);
 {
   const before = C187.WebGLRenderer, n = C187.COMPAT.repairs.length;
   vm.runInContext(read(COMPAT_FILE), X.c187, { filename: COMPAT_FILE });
@@ -628,29 +632,45 @@ function lab() {
     ho.onAfterRender = (rr, sc, camera) => { log.push('a' + camera.viewport.x); gl.drawArrays(gl.POINTS, 0, 1); };
     const h2 = new T.Mesh(new T.BoxGeometry(0.15, 0.15, 0.15), new T.MeshBasicMaterial({ color: 0xff2288 })); h2.position.set(0.3, 1.25, -1.3); h2.renderOrder = 1; s.add(h2);
     h2.onBeforeRender = (rr, sc, camera) => log.push('B' + camera.viewport.x); h2.onAfterRender = (rr, sc, camera) => log.push('A' + camera.viewport.x);
+    // (what a hook reads of the session: is its camera the XR camera's second, that camera's layers, getCurrentViewport,
+    // as drawlab's balls ask which eye they draw for; and a last object whose hooks draw it elsewhere, a mirror's or a
+    // portal's way: a render target of its own set before its draw and the layer's put back after)
+    const seen = [], V4 = new T.Vector4(), rt = new T.WebGLRenderTarget(16, 16);
+    const look = (tag, camera) => { const L = r.xr.getCamera().cameras; seen.push(`${tag}${camera.viewport.x}:${camera === L[1] ? 'R' : 'L'}${L[1].layers.mask}:v${r.getCurrentViewport(V4).x}`); };
+    const hb = ho.onBeforeRender; ho.onBeforeRender = function (rr, sc, camera) { look('b', camera); return hb.apply(this, arguments); };
+    const h3 = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.1), new T.MeshBasicMaterial({ color: 0x2288ff, transparent: true })); h3.renderOrder = 9; h3.position.set(-0.3, 1.25, -1.3); s.add(h3);
+    let back = null;
+    h3.onBeforeRender = (rr, sc, camera) => { look('m', camera); back = rr.getRenderTarget(); rr.setRenderTarget(rt); };
+    h3.onAfterRender = (rr, sc, camera) => { look('n', camera); rr.setRenderTarget(back); };
     const c = new T.PerspectiveCamera(), out = {};
     const cnt = { on: false }, wrap = {};
     for (const f of ['useProgram', 'bindVertexArray', 'viewport']) { const g = gl[f]; wrap[f] = g; gl[f] = function () { if (cnt.on) cnt[f] = (cnt[f] || 0) + 1; return g.apply(gl, arguments); }; }
     const shot = order => {
-      C.eyeOrder = order; log.length = 0; onFb = 0; for (const f in wrap) cnt[f] = 0; cnt.on = true;
+      C.eyeOrder = order; log.length = seen.length = 0; onFb = 0; for (const f in wrap) cnt[f] = 0; cnt.on = true;
       const armed = C.eyeFrames || 0;
       raf.shift()(1000, frame);
       cnt.on = false;
       const px = new Uint8Array(FW * FH * 4), was = gl.getParameter(gl.FRAMEBUFFER_BINDING);   // (put back as found: three.js's own cache says what is bound)
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.readPixels(0, 0, FW, FH, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, was);
-      return { px: Array.from(px), log: log.join(' '), onFb, calls: r.info.render.calls, armed: (C.eyeFrames || 0) - armed, gl: Object.assign({}, cnt, { on: undefined }) };
+      return { px: Array.from(px), log: log.join(' '), seen: seen.slice().sort().join(' '), onFb, calls: r.info.render.calls, armed: (C.eyeFrames || 0) - armed, gl: Object.assign({}, cnt, { on: undefined }) };
     };
     r.xr.setAnimationLoop(() => r.render(s, c));
     try { await r.xr.setSession(S); } catch (e) { out.setSession = e.message; }
     if (!out.setSession) {
-      try { shot('eye'); out.eye = shot('eye'); out.object = shot('object'); out.eye2 = shot('eye'); } catch (e) { out.threw = e.message; }
+      try {
+        shot('eye'); out.eye = shot('eye'); out.object = shot('object'); out.eye2 = shot('eye');
+        // (a frame it gives back to r187's order, counted with its reason: an override material)
+        const why = () => (C.eyeWhy || {}).override || 0, w = why(), m = C.eyeMisses || 0;
+        s.overrideMaterial = mats[1]; const o = shot('object'); s.overrideMaterial = null;
+        out.miss = { armed: o.armed, misses: (C.eyeMisses || 0) - m, override: why() - w };
+      } catch (e) { out.threw = e.message; }
       out.err = gl.getError(); out.ownAfter = Object.prototype.hasOwnProperty.call(ho, 'onAfterRender') && typeof ho.onAfterRender === 'function' && /drawArrays/.test(String(ho.onAfterRender));
       await S.end();
     }
     C.eyeOrder = 'eye';
     for (const f in wrap) gl[f] = wrap[f];
     r.xr.setAnimationLoop(null);
-    done(r);
+    rt.dispose(); done(r);
     return out;
   };
   // the engine's panelPatch (a band of a card sent by hand; shared.js's sheets the same lines): the pixel store as three.js
@@ -778,6 +798,11 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
     ok(!E.threw && !E.setSession && E.err === 0 && E.eye && E.object && E.object.armed === 1 && E.eye.armed === 0 && E.eye.onFb === 2 && E.object.onFb === 2 && E.eye2.onFb === 2 && d(E.eye, E.object) === 0 && d(E.eye, E.eye2) === 0 && E.eye.calls === E.object.calls && E.ownAfter,
       `the eyes' order 'object' (r128's: each object for both eyes): a lit scene in a stand-in session with its eyes turned apart draws the same pixels in both eyes as r187's own order (${E.eye ? E.eye.px.length / 4 : 0} pixels, ${E.eye ? E.eye.calls : '?'} draws), its hooks' own onAfterRender kept`, Object.assign({}, E, { eye: E.eye && Object.assign({}, E.eye, { px: undefined }), object: E.object && Object.assign({}, E.object, { px: undefined }), eye2: undefined, diff: d(E.eye, E.object) }));
     ok(perObject && perEye, `the eyes' order: the hooks see each eye's camera, per object for both eyes ('${E.object && E.object.log}') against r187's eye at a time ('${E.eye && E.eye.log}'), each called once an eye`, [E.object && E.object.log, E.eye && E.eye.log]);
+    // (the second eye's camera's layers 5, 1 and 2's; after its own target is set a hook reads that target's viewport)
+    const seen = `b${x0}:L5:v${x0} b${x1}:R5:v${x1} m${x0}:L5:v${x0} m${x1}:R5:v${x1} n${x0}:L5:v0 n${x1}:R5:v0`;
+    ok(E.object && E.eye && E.eye.seen === seen && E.object.seen === E.eye.seen,
+      `the eyes' order 'object': a hook's camera is still the XR camera's second (layers and all) in that eye, getCurrentViewport the eye's, and an object drawn elsewhere by its own hooks (a render target set and put back) is drawn for both eyes ('${E.object && E.object.seen}')`, [E.eye && E.eye.seen, E.object && E.object.seen]);
+    ok(E.miss && E.miss.armed === 0 && E.miss.misses === 1 && E.miss.override === 1, `the eyes' order 'object': a frame kept in r187's order counts in COMPAT.eyeMisses, by its reason in COMPAT.eyeWhy (an override material)`, E.miss);
     ok(E.object && E.eye && E.object.gl.useProgram < E.eye.gl.useProgram && E.object.gl.bindVertexArray < E.eye.gl.bindVertexArray, `the eyes' order 'object' binds programs and buffers fewer times (useProgram ${E.eye && E.eye.gl.useProgram} -> ${E.object && E.object.gl.useProgram}, bindVertexArray ${E.eye && E.eye.gl.bindVertexArray} -> ${E.object && E.object.gl.bindVertexArray})`, E.object && [E.eye.gl, E.object.gl]);
   }
   ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);

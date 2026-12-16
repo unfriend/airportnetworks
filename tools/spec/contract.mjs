@@ -47,8 +47,11 @@ const AT = { key: 'hello', t: 30 };
 
 // the names only r128-only code uses, which a run with --three accepts as missing until r128 goes (three.js stage 1, step
 // 11): each with its file, a pattern its use must still match (the line is found afresh) and why r187 never reaches it
+// (or, for a vendored loader's write of an r128 name, why reaching it does nothing there)
 const R128_ONLY = {
   'THREE.LuminanceFormat': ['tools/engine/e2_scene.js', /caps\.isWebGL2 \? THREE\.RedFormat : THREE\.LuminanceFormat/, 'the globe mask\'s WebGL 1 branch: r187\'s capabilities.isWebGL2 is always true (three-compat.js aliases it to RedFormat, listed in COMPAT.r128Only)'],
+  'THREE.sRGBEncoding': ['tools/studio/vendor/GLTFLoader.js', /material\.map\.encoding = THREE\.sRGBEncoding/, 'the studio\'s vendored r128 loaders (GLTFLoader, KTX2Loader, FBXLoader; vendor is never edited) write it to a texture\'s encoding: on r187 an undefined into a property it no longer reads, no throw and no effect; the studio sets r187\'s colour space itself (tools/studio/engine/convert.js, colorSpace = SRGBColorSpace)'],
+  'THREE.LinearEncoding': ['tools/studio/engine/e7e_pics.js', /: \{ k: 'encoding', to: THREE\.LinearEncoding/, 'the pictures\' r128 arm (R187 ? colorSpace : encoding), never reached on r187; the vendored KTX2Loader writes it as it writes sRGBEncoding (dead on r187)'],
   'HOST.renderer.state.bindXRFramebuffer': ['occlusion.js', /if \(r\.state\.bindXRFramebuffer\) r\.state\.bindXRFramebuffer\(/, 'rawEnd calls it only where it is there (r128\'s; r187 binds the session\'s framebuffer itself)'],
 };
 const CHECKS = [
