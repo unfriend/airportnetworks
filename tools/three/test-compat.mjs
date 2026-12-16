@@ -95,6 +95,12 @@ ok(/this\.getBinding=function\(\)\{return \w+===null&&\w+&&\(\w+=new XRWebGLBind
 ok(/"depth-sensing"\)&&\w+\.depthUsage=="gpu-optimized"&&\w+\)\{(\w+)=(\w+)\.getBinding\(\);let \w+=\1\.getDepthInformation\(/.test(T187), 'r187\'s depth path asks scope.getBinding() each frame, then getDepthInformation');
 ok(/"camera-access"\)&&\w+\)\{[^{}]*?(\w+)=\w+\.getBinding\(\);for\([^]*?\1\.getCameraImage\(/.test(T187), 'r187\'s camera-access path asks scope.getBinding() each frame, then getCameraImage');
 ok(/#ifdef OPAQUE[\s\S]*?#endif/.test(RAW.ShaderChunk.opaque_fragment), 'r187\'s opaque_fragment forces alpha to 1 under #ifdef OPAQUE', RAW.ShaderChunk.opaque_fragment);
+ok(/opaque:(\w+)\.transparent===!1&&\1\.blending===\w+&&\1\.alphaToCoverage===!1,/.test(T187) && T187.split('alphaToCoverage').length === 17 && /alphaToCoverage:!!\w+\.alphaToCoverage,/.test(T187) && (T187.match(/\.alphaToCoverage===!0/g) || []).length === 3,
+  'r187 keys a program by opaque (transparent false, normal blending, alphaToCoverage === false) and reads alphaToCoverage elsewhere only as !! or === true (compat\'s 0 leaves opaque unset: one program either way)');
+ok(/hasPositionAttribute:(\w+)\.attributes\.position!==void 0,/.test(T187) && /vertexNormals:!!(\w+)\.attributes\.normal,/.test(T187),
+  'r187 keys a program by whether its geometry has a position and a normal (compat compiles a placeholder with stand-ins for both)');
+ok(/this\.updateCamera=function\((\w+)\)\{[^]*?\w+\(\1,\w+,\w+\)\};function \w+\((\w+),(\w+),\w+\)\{[^}]*?\2\.projectionMatrix\.copy\(\3\.projectionMatrix\)[^}]*?\2\.fov=/.test(T187),
+  'r187\'s updateCamera gives the camera a story draws with the XR camera\'s projection and fov (compat puts its own back)');
 ok(new RAW.MeshBasicMaterial().forceSinglePass === false && new C187.MeshBasicMaterial({ forceSinglePass: false }).forceSinglePass === true, 'r187\'s materials set forceSinglePass false (compat: always true, its setter ignored)');
 ok(/copyTextureToTexture=function\(\w+,\w+,\w+=null,\w+=null,\w+=0,\w+=0\)/.test(T187), 'r187\'s copyTextureToTexture(src, dst, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0)');
 ok(RAW.ColorManagement.enabled === true && C187.ColorManagement.enabled === false, 'r187\'s colour management is on (compat: off)');
@@ -397,6 +403,23 @@ function lab() {
     done(r);
     return out;
   };
+  // (step 9b) programs a story's middle must not link: a material compiled on a placeholder geometry (no position yet)
+  // then drawn on its model, and a see-through material turned opaque at a fade's end (r128: one program each)
+  L.keys = () => {
+    const r = mk(), gl = r.getContext(), s = new T.Scene(), c = cam(0, 0, 5);
+    const mat = new T.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' });
+    const o = new T.Mesh(new T.BufferGeometry(), mat), held = o.geometry; s.add(o);
+    r.compile(s, c);
+    const out = { compiled: r.info.programs.length, left: Object.keys(held.attributes).join() };
+    o.geometry = new T.BoxGeometry(); r.render(s, c); out.drawn = r.info.programs.length - out.compiled;
+    const m2 = new T.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.5 }), o2 = new T.Mesh(new T.BoxGeometry(), m2); o2.position.x = 1; s.add(o2);
+    r.render(s, c); const n = r.info.programs.length;
+    m2.transparent = false; m2.opacity = 1; m2.needsUpdate = true; r.render(s, c); out.fade = r.info.programs.length - n;
+    out.a2c = [m2.alphaToCoverage, new T.MeshBasicMaterial({ alphaToCoverage: true }).alphaToCoverage, m2.clone().alphaToCoverage];
+    out.err = gl.getError();
+    done(r);
+    return out;
+  };
   // an object with an empty range: r128 still bound its buffers before it returned, so its onAfterRender may draw on what
   // is bound (crowds' impostors draw all their ranges so, in one WEBGL_multi_draw call): ten red points in the middle
   // drawn that way, after a box at the top left whose buffers were bound before them; the red read back in the middle rows
@@ -579,7 +602,8 @@ function lab() {
     const m2 = new T.Mesh(new T.BoxGeometry(0.4, 0.4, 0.4).translate(0.3, 1.6, -1.5), new T.MeshBasicMaterial({ color: 0xff6633, transparent: true, opacity: 0.5 })); s.add(m2);
     const c = new T.PerspectiveCamera();
     let calls = -1;
-    r.xr.setAnimationLoop(() => { r.render(s, c); calls = r.info.render.calls; });
+    r.xr.setAnimationLoop(() => { r.render(s, c); calls = r.info.render.calls; out.camP5 = +c.projectionMatrix.elements[5].toFixed(4); out.fov = c.fov; out.zoom = c.zoom; });
+    out.camP5at = +c.projectionMatrix.elements[5].toFixed(4);
     if (!layer && 'createProjectionLayer' in XRWebGLBinding.prototype) delete XRWebGLBinding.prototype.createProjectionLayer;   // (r187 alone, past its layer)
     try { await r.xr.setSession(S); } catch (e) { out.setSession = e.message; }
     if (!out.setSession) {
@@ -725,7 +749,7 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
       await p.goto(`http://127.0.0.1:${srv.address().port}/${k}.html`);
       await p.waitForFunction(() => window.LAB, null, { timeout: 30000 });
       const o = G[k] = { info: await p.evaluate(() => LAB.info()) };
-      for (const f of ['probes', 'scene', 'empty', 'bound', 'sort', 'opaque', 'lights', 'standard', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
+      for (const f of ['probes', 'scene', 'empty', 'keys', 'bound', 'sort', 'opaque', 'lights', 'standard', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
       if (k === 'raw') o.xrLayer = await p.evaluate(() => LAB.xr(true));   // (first: the next takes the layer off)
       o.xr = await p.evaluate(() => LAB.xr(false));
       if (k === 'c187') o.eyes = await p.evaluate(() => LAB.eyes());
@@ -762,9 +786,16 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   ok(c187.probes.compileSet && c187.probes.compileLinks > 0 && a128.probes.compileLinks > 0, 'r187 with compat links its programs at compile, as r128', [c187.probes.compileLinks, a128.probes.compileLinks]);
   ok(c187.probes.doubleCalls === 1 && a128.probes.doubleCalls === 1, 'a double-sided see-through material draws once on both', [c187.probes.doubleCalls, a128.probes.doubleCalls]);
   ok(c187.scene.calls === a128.scene.calls && c187.scene.tris === a128.scene.tris && same(a128.scene, r128.scene) && a128.scene.err === 0 && c187.scene.err === 0, `a small scene: the same draws (${a128.scene.calls}) and triangles (${a128.scene.tris}) on both, no GL error`, [c187.scene, a128.scene, r128.scene]);
-  // (r187 keys a program by whether its material is see-through, #define OPAQUE: the opaque and the additive basic
-  // materials share one on r128, not on r187; nothing else in this scene)
-  ok(c187.scene.programs === a128.scene.programs + 1, `programs counted: r128 ${a128.scene.programs}, r187 with compat ${c187.scene.programs} (one more: r187 keys a program by whether its material is see-through), r187 alone ${raw.scene.programs}`, [c187.scene.programs, a128.scene.programs]);
+  // (r187 alone keys a program by whether its material is see-through, #define OPAQUE: the opaque and the additive basic
+  // materials share one on r128; compat's alphaToCoverage keeps them on one, step 9b; nothing else in this scene)
+  ok(c187.scene.programs === a128.scene.programs && raw.scene.programs === a128.scene.programs + 1, `programs counted: r128 ${a128.scene.programs}, r187 with compat ${c187.scene.programs} (the same: one program whether see-through or not), r187 alone ${raw.scene.programs} (one more)`, [c187.scene.programs, a128.scene.programs, raw.scene.programs]);
+  {
+    const K = [c187.keys, a128.keys, r128.keys, raw.keys];
+    ok(K.every(k => k && k.compiled === 1 && k.err === 0) && c187.keys.left === '' && c187.keys.drawn === 0 && a128.keys.drawn === 0 && raw.keys.drawn === 1,
+      `a material compiled on a placeholder geometry (no position yet), then drawn on its model: one program on r128 and on r187 with compat (stand-ins only while compile runs: '${c187.keys.left}' left), r187 alone links a second (${raw.keys.drawn})`, K);
+    ok(c187.keys.fade === 0 && a128.keys.fade === 0 && raw.keys.fade === 1 && same(c187.keys.a2c, [0, true, 0]),
+      `a see-through material turned opaque at a fade's end: no new program on r128 and on r187 with compat, one on r187 alone; alphaToCoverage unset reads 0 (falsy, not false), set true reads true, a clone keeps it (${JSON.stringify(c187.keys.a2c)})`, K.map(k => k && [k.fade, k.a2c]));
+  }
   ok(c187.empty.calls === a128.empty.calls && same(a128.empty, r128.empty) && c187.empty.programs >= a128.empty.programs && c187.empty.err === 0, `objects with nothing to draw: no draw on both (${a128.empty.calls}), their programs still made (${a128.empty.programs}; r187 ${c187.empty.programs})`, [c187.empty, a128.empty]);
   ok(c187.bound.mid >= 60 && c187.bound.mid === c187.bound.all && same(c187.bound, a128.bound) && same(a128.bound, r128.bound) && c187.bound.err === 0, `an object with an empty range: its buffers bound as r128 bound them (an onAfterRender draws its own ten points on them: ${a128.bound.mid} red pixels in the middle rows on r128, ${c187.bound.mid} on r187 with compat), no draw counted for it (${a128.bound.calls} draws on both)`, [c187.bound, a128.bound, r128.bound]);
   ok(same(c187.sort, a128.sort) && same(a128.sort, r128.sort), 'the see-through order of merged geometries at one origin, from three views, is r128\'s on both', [c187.sort, a128.sort]);
@@ -805,6 +836,8 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
     ok(E.miss && E.miss.armed === 0 && E.miss.misses === 1 && E.miss.override === 1, `the eyes' order 'object': a frame kept in r187's order counts in COMPAT.eyeMisses, by its reason in COMPAT.eyeWhy (an override material)`, E.miss);
     ok(E.object && E.eye && E.object.gl.useProgram < E.eye.gl.useProgram && E.object.gl.bindVertexArray < E.eye.gl.bindVertexArray, `the eyes' order 'object' binds programs and buffers fewer times (useProgram ${E.eye && E.eye.gl.useProgram} -> ${E.object && E.object.gl.useProgram}, bindVertexArray ${E.eye && E.eye.gl.bindVertexArray} -> ${E.object && E.object.gl.bindVertexArray})`, E.object && [E.eye.gl, E.object.gl]);
   }
+  ok(a128.xr.camP5 === a128.xr.camP5at && c187.xr.camP5 === c187.xr.camP5at && c187.xr.fov === a128.xr.fov && c187.xr.zoom === 1 && c187.xr.camP5at !== 1,
+    `in a headset frame the camera a story draws with keeps its own projection, fov and zoom on r128 and on r187 with compat (${c187.xr.camP5at}, fov ${c187.xr.fov}, not the stand-in eyes' 1 and 90; r187 alone: the probe above)`, [a128.xr, c187.xr].map(x => [x.camP5at, x.camP5, x.fov, x.zoom]));
   ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);
   console.log('-- r128 with compat against r128 alone');
   const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, opaque: o.opaque, lights: o.lights, standard: o.standard, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });
