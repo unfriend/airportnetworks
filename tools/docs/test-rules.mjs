@@ -31,6 +31,9 @@ W('docs/plan-2026-12-08.md', '# Plan\n#### Frozen as of 14 December 2026 (plan r
 W('.claude/hooks/guard.mjs', '// judges against CLAUDE.md ("No approval prompts", "The machine and the checkout")\nconst WHY = {\n' +
   ['rm', 'git-clean', 'reset-hard', 'push-force', 'branch-D', 'worktree-force', 'checkout-dirty', 'stash', 'kill', 'sleep', 'bench-cancel', 'smoke-blocks']
     .map(r => `  '${r}': 'x',`).join('\n') + '\n};\n');
+// (the pasted files: tools/paste.mjs and one part for each of its three built files, in step)
+W('tools/paste.mjs', fs.readFileSync(path.join(HERE, '..', 'paste.mjs'), 'utf8'));
+for (const [f, d, p, t] of [['shared.js', 'tools/shell/shared', '01-a.js', 'a\n'], ['index.html', 'tools/shell/index', '01-a.html', '<p>\n'], ['tools/smoke.mjs', 'tools/smoke', '01-a.mjs', '//\n']]) { W(f, t); W(d + '/' + p, t); }
 spawnSync(process.execPath, [path.join(dir, 'tools/docs/toc.mjs')], { encoding: 'utf8' });
 
 // the clean tree: no warning, exit 0 even with --strict
@@ -39,7 +42,7 @@ ok(r.status === 0 && /no warnings/.test(r.stdout), 'clean tree has no warning', 
 ok(run('--strict').status === 0, 'clean tree --strict exits 0');
 ok(run('--only', 'nope').status === 2, 'an unknown check is a usage error');
 ok(run('--bogus').status === 2, 'an unknown argument is a usage error');
-ok(run('--list').stdout.split('\n').filter(Boolean).length === 8, '--list names eight checks');
+ok(run('--list').stdout.split('\n').filter(Boolean).length === 9, '--list names nine checks');
 
 // one break a check: [name, break it, undo it, the warning expected]
 const keep = {};
@@ -60,6 +63,7 @@ const cases = [
   ['never hook', () => swap('.claude/hooks/guard.mjs', "  'sleep': 'x',\n", ''), () => undo('.claude/hooks/guard.mjs'), /warn never: the guard hook has no rule sleep/],
   ['never heading', () => swap('CLAUDE.md', '**The machine and the checkout**', '**The box**'), () => undo('CLAUDE.md'), /warn never: .*heading "The machine and the checkout"/],
   ['quotes attribution', () => swap('AGENTS.md', '(the owner, 7 November 2026)', '(the owner, after a test)'), () => undo('AGENTS.md'), /warn quotes: AGENTS\.md:\d+ attributes to the owner without a date/],
+  ['pasted', () => swap('shared.js', 'a', 'b'), () => undo('shared.js'), /warn pasted: shared\.js is out of step with its parts/],
   ['quotes undated', () => swap('CLAUDE.md', ' (11 December 2026)', ''), () => undo('CLAUDE.md'), /warn quotes: CLAUDE\.md:\d+ quotes "put the current dev on main"/],
 ];
 for (const [name, brk, fix, want] of cases) {

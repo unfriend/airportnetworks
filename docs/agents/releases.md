@@ -2,11 +2,11 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 18: Releasing (1.0 KB)
-- 31: Built files (2.0 KB)
-- 51: Rebuilding dependants (1.6 KB)
-- 70: The logbook and the md files (1.5 KB)
-- 86: Files a build rewrites (0.6 KB)
-- 95: Git steps (0.7 KB)
+- 31: Built files (2.4 KB)
+- 52: Rebuilding dependants (1.6 KB)
+- 71: The logbook and the md files (1.5 KB)
+- 87: Files a build rewrites (1.2 KB)
+- 101: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -38,6 +38,7 @@ of step).
 | `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) |
 | `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
 | `packages/index.json` | `packages/*/` (the order: each `story.json`'s `order`) | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it) |
+| `shared.js`, `index.html`, `tools/smoke.mjs` (16 December 2026) | their parts: `tools/shell/shared/`, `tools/shell/index/`, `tools/smoke/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file) | `node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line's part) |
 | `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
 | `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
 | `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) |
@@ -91,6 +92,11 @@ then `node tools/docs/now.mjs` moves it to `docs/history/steps-<YYYY-MM>.md` (`-
   2026, `stories.md`): take either side of the table by script, then run `node tools/docs/toc.mjs`; never merge the
   table by hand. A conflict in `packages/index.json` is `git show <branch>:packages/index.json > packages/index.json`
   and `node tools/packages/scan.mjs`.
+- `node tools/release.mjs` writes `index.html`'s stamps into the parts that hold them (`tools/shell/index/`), then
+  pastes: commit the parts with `index.html`. A merge that brings an edit of `shared.js`, `index.html` or
+  `tools/smoke.mjs` without its parts (a branch from before the split, 16 December 2026): `node tools/paste.mjs` takes it
+  into the parts while the merge is uncommitted; after a merge commit it says so, and `--adopt <file>` does it. A change
+  across two parts is refused: make it in the parts by hand. A conflict in a part is settled in the part, then paste.
 
 ## Git steps
 
