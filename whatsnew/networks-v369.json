@@ -1,0 +1,19 @@
+{
+  "version": "networks-v369",
+  "date": "2026-12-16",
+  "new": [
+    "With r187 chosen in developer mode, no shader is built in the middle of a story any more. The end of a fade and an organ's model each built one, up to eight in one frame, which showed as a single long frame.",
+    "With r187 in a headset, a protein crowd shows as much detail as on r128. r187 gave the story's camera the eye's lens, so the crowd chose plain balls where r128 shows surfaces.",
+    "With r187, a lens a story sets in a headset stays after leaving the headset, as on r128.",
+    "Nothing changes on r128, which every device still uses unless r187 is chosen."
+  ],
+  "test": [
+    "Shaders built after a story has loaded, counted in a pretend headset on both copies: 0 on r187 in endo, the protein starter, zoom, the tutorial and hello (it was 8, 3, 4, 3 and 2), as on r128.",
+    "The protein crowd in a pretend headset: the same balls and surfaces on r187 as on r128 (565 middle and 35 near; before, 296 far).",
+    "r128 compared with the last version: no differences. The compatibility file's full test (110 checks), the spec's contract on both copies and the smoke blocks of the changed stories passed; two reviews tried to break it, and the faults they found are fixed."
+  ],
+  "untested": [
+    "The shader counts, the protein crowd's detail and the frame times on a Quest: the test headsets measure them next.",
+    "Load time of tissue microanatomy and disease endotypes on r187: each builds one shader more at load."
+  ]
+}

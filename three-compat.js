@@ -74,6 +74,19 @@
     Object.defineProperty(T.Material.prototype, 'forceSinglePass', { get() { return true; }, set() {}, configurable: true });
     // a fade never sticks opaque: no alpha forced to 1 for a material that is not transparent
     T.ShaderChunk.opaque_fragment = T.ShaderChunk.opaque_fragment.replace(/#ifdef OPAQUE[\s\S]*?#endif\s*/, '');
+    // one program whether a material is see-through or not, as r128 (step 9b): r187 keys a program by its parameter
+    // opaque (transparent false, normal blending, alphaToCoverage === false), so a fade's end or start linked a second
+    // program in the middle of a story (endo 8 on a Quest 3, starter-protein, zoom 4). Unset, alphaToCoverage reads 0:
+    // falsy wherever r187 asks (!!x, x === true), but not === false, so opaque is never set (no OPAQUE define, the same
+    // key; OPAQUE's only other line, MeshNormalMaterial's forced alpha, was not r128's either); any other value reads as
+    // set (true stays true, 1 stays 1, as r187's !! and === true read them). Each material's own field, listed by
+    // Object.keys as r187's (the first set, in the constructor, puts it on the material; its value in a hidden field),
+    // and toJSON writes false where it reads 0
+    const A2C = { configurable: true, enumerable: true, get() { return this._a2c || 0; }, set(v) { this._a2c = v; } };
+    Object.defineProperty(T.Material.prototype, 'alphaToCoverage', { configurable: true, get() { return 0; },
+      set(v) { Object.defineProperty(this, '_a2c', { value: v, writable: true, configurable: true }); Object.defineProperty(this, 'alphaToCoverage', A2C); } });
+    const toJSON = T.Material.prototype.toJSON;
+    T.Material.prototype.toJSON = function () { const d = toJSON.apply(this, arguments); if (d && d.alphaToCoverage === 0) d.alphaToCoverage = false; return d; };
     // culling as r128: an InstancedMesh is never culled unless asked (r128's constructor set frustumCulled false; r187's
     // leaves it true), and then, as everything else, by the geometry's bounding sphere only, never the object's own (an
     // InstancedMesh's spans its instances: endo's synapses set the geometry's to cover them); FrustumArray asks this per eye
@@ -188,11 +201,53 @@
         // read by its frame loop as scope.getBinding())
         const getBinding = xr.getBinding;
         xr.getBinding = function () { return C.ownDepth ? getBinding.call(xr) : STUB; };
+        // (step 9b) the camera a story draws with keeps its own projection in a headset, as r128 (whose getCamera gave it
+        // the headset's place only): r187's updateCamera also gives it the first eye's projection, fov and zoom, so what
+        // reads the camera's projection there took another size on screen (MOLC's levels: the starter's crowd drew more of
+        // its molecules as far balls, 192.6k triangles for r128's 401.6k on a Quest 3, and its fades sent five times the
+        // bytes). Its place is r187's; three.js draws with the eyes' own cameras, as before. Its fov and zoom: r187 writes
+        // them, and keeps the first frame's to put back (with updateProjectionMatrix) at the session's end, only for a
+        // camera that says isPerspectiveCamera; it says no while updateCamera runs, so neither happens: a lens a story sets
+        // in the session stays after it, as r128 (the pass story's setLens)
+        const updateCamera = xr.updateCamera, PM = new T.Matrix4(), PMI = new T.Matrix4();
+        xr.updateCamera = function (camera) {
+          PM.copy(camera.projectionMatrix); PMI.copy(camera.projectionMatrixInverse);
+          const pc = camera.isPerspectiveCamera === true;
+          if (pc) camera.isPerspectiveCamera = false;
+          try { return updateCamera.apply(this, arguments); } finally {
+            if (pc) camera.isPerspectiveCamera = true;
+            camera.projectionMatrix.copy(PM); camera.projectionMatrixInverse.copy(PMI);
+          }
+        };
         // the link where r128 linked: at compile, not at the program's first use
-        const compile = this.compile;
-        this.compile = function () {
-          const mats = compile.apply(this, arguments);
-          if (mats && mats.forEach) mats.forEach(m => { const p = self.properties.get(m).currentProgram; if (p && p.getUniforms) p.getUniforms(); });
+        // (step 9b) and a placeholder (a geometry with no position yet: its model comes later) compiled both as it is and as
+        // the model it will hold: r187 keys a program by whether the geometry has a position and a normal
+        // (hasPositionAttribute, the position bound to location 0; vertexNormals, HAS_NORMAL, read by shadow maps alone),
+        // r128 by neither, so a warm-up on an empty geometry linked a program no draw used and the model's first frame
+        // another, in the story (micro's organ beside its dot). Compiled first as it is (drawn while still empty, it needs
+        // that one: one more program at load, not one in the story), then with stand-ins: a position, and a normal where a
+        // mesh holds it (any of its users), as our models are (a line's or a point's position alone). The stand-ins only
+        // while compile runs (it reads nothing else of them), and only they are taken off after it
+        const compile = this.compile, POS = new T.BufferAttribute(new Float32Array(3), 3), NRM = new T.BufferAttribute(new Float32Array(3), 3), held = new Map();
+        const link = mats => { if (mats && mats.forEach) mats.forEach(m => { const p = self.properties.get(m).currentProgram; if (p && p.getUniforms) p.getUniforms(); }); };
+        this.compile = function (scene) {
+          held.clear();
+          if (scene && scene.traverse) scene.traverse(o => {
+            const g = o.geometry, A = g && g.attributes;
+            if (!A || A.position !== undefined || !(o.isMesh || o.isPoints || o.isLine)) return;
+            held.set(g, held.get(g) || (o.isMesh === true && A.normal === undefined));
+          });
+          if (!held.size) { const mats = compile.apply(this, arguments); link(mats); return mats; }
+          const H = [...held]; held.clear();
+          link(compile.apply(this, arguments));
+          let mats;
+          try {
+            for (const [g, n] of H) { const A = g.attributes; if (A.position === undefined) A.position = POS; if (n && A.normal === undefined) A.normal = NRM; }
+            mats = compile.apply(this, arguments);
+          } finally {
+            for (const [g] of H) { const A = g.attributes; if (A.position === POS) delete A.position; if (A.normal === NRM) delete A.normal; }
+          }
+          link(mats);
           return mats;
         };
         // the draw order as r128, by the depth of the object's origin under the camera drawn with (r187: its bounding
