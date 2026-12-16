@@ -9,7 +9,7 @@ An installable web app that teaches network science in narrated stories, each fo
 works on desktop, phones and in VR/AR headsets (built for Meta Quest Browser, WebXR). The headsets it is made and
 optimised for are the Quest 3 (and later perhaps the Quest 3S); the Quest 2 runs it but is not officially supported,
 and a story is never cut back for its sake. No build step, no framework, no package.json: plain HTML/JS plus the
-vendored `three.min.js` (three.js r128) and `peerjs.min.js` (PeerJS 1.5.5, loaded only for a peer-to-peer room). The
+vendored `three.min.js` (three.js r187 since v370; r128 in `three-r128.min.js` for developer mode until step 11) and `peerjs.min.js` (PeerJS 1.5.5, loaded only for a peer-to-peer room). The
 app is deployed by copying the folder to any HTTPS host; VR and installing need HTTPS.
 
 Every story is a package, `packages/<key>/` (`story.json`, `main.js`, its files). What each story shows, its data
@@ -134,7 +134,7 @@ A line a feature, with where it is told; `AGENTS.md`'s longer lines until 14 Dec
   devices; an author publishes with `node tools/packages/publish.mjs <key> "<what changed>"` (`docs/working-on-a-story.md`).
 - The performance run (`perfrun.js`, `HOST.perfRun`; `#perfrun`, `#handson`; `node tools/notes/notes.mjs perfrun`;
   `shell.md`).
-- Two copies of three.js (v364, TJ stage 1): r128 for everyone, r187 a developer-mode device's choice (`HOST.dev.three`; `three-compat.js`); `docs/agents/shell.md`, "Two copies of three.js".
+- Two copies of three.js (v364, TJ stage 1; the flip v370): r187 for everyone (`three.min.js`), r128 a developer-mode device's choice (`three-r128.min.js`, `HOST.dev.three`; `three-compat.js`); `docs/agents/shell.md`, "Two copies of three.js".
 - The headset bench (`bench.js`, `HOST.bench`; `node tools/bench/bench.mjs`): `docs/agents/bench.md`,
   `tools/bench/SPEC.md`, `docs/agents/testing.md`. The headset overview `headsets.html` (SPEC 41); the event's laptop tools for the fleet,
   `node tools/bench/adb/adb.mjs fleet ...` (SPEC 42, `docs/event-runbook.md`).
@@ -347,7 +347,7 @@ tools/packages/scan.mjs --check`, `node tools/release.mjs --check`), and a red r
 may run its own block or round once (`--only`). Which suite after which change, how to run each and what each protects:
 `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents` file, `node tools/docs/rules.mjs`
 warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a three.js step or a shell release,
-`node tools/spec/contract.mjs` (about 7 s); read `docs/spec/keep.md` before touching code one of its rows names. `--three 187` (smoke, collab, same, xrsame, panelsame) and `THREE_REV=187` run a tool on r187 (`testing.md`).
+`node tools/spec/contract.mjs` (about 7 s); read `docs/spec/keep.md` before touching code one of its rows names. `--three 128` (smoke, collab, same, xrsame, panelsame) and `THREE_REV=128` run a tool on r128 (`testing.md`).
 
 - Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,
   `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: keep that when adding a round.

@@ -727,8 +727,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     return { was, now: get('threeRev') || '', running: G(() => String(THREE.REVISION), ''), next: t ? t.next : '', dev: devOn() };
   }
   // (SPEC 44.1, v364, plan row TJ: the three.js this page runs, three-compat.js's repairs, what this device asks for from its
-  // next load (localStorage threeRev: '' the default, '128', '187', '128-fallback' or '128-failed') and what the chooser loaded
-  // this time)
+  // next load (localStorage threeRev: '' the default, r187 since the flip, '128', '187', '187-fallback' or '187-failed', or
+  // before the flip '128-fallback' or '128-failed') and what the chooser loaded this time)
   function threeNow() {
     let want = '';
     try { want = String(localStorage.getItem('threeRev') || '').slice(0, 16); } catch (e) { /* storage blocked */ }

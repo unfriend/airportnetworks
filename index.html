@@ -951,7 +951,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 369, id: '4323ecfef51f292a', format: 'networks-78' },
+  shell: { n: 370, id: '61942000e18932d3', format: 'networks-78' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3641,7 +3641,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"aa3023bb55d5c139","ships":"f7052a61f8abfaf7","notes":"09557ff93321531f","perfRun":"44c714f7f77daeb2","bench":"6f5ca09ad43a522c","engine":"26f050070b9fac97","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"aa3023bb55d5c139","ships":"f7052a61f8abfaf7","notes":"09557ff93321531f","perfRun":"44c714f7f77daeb2","bench":"0460490a3617b286","engine":"26f050070b9fac97","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {

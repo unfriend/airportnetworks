@@ -1,19 +1,21 @@
 {
-  "version": "networks-v369",
+  "version": "networks-v370",
   "date": "2026-12-16",
   "new": [
-    "With r187 chosen in developer mode, no shader is built in the middle of a story any more. The end of a fade and an organ's model each built one, up to eight in one frame, which showed as a single long frame.",
-    "With r187 in a headset, a protein crowd shows as much detail as on r128. r187 gave the story's camera the eye's lens, so the crowd chose plain balls where r128 shows surfaces.",
-    "With r187, a lens a story sets in a headset stays after leaving the headset, as on r128.",
-    "Nothing changes on r128, which every device still uses unless r187 is chosen."
+    "Every device now runs three.js r187, the newer drawing library, instead of r128. The stories should look as before: a compatibility file keeps r128's look.",
+    "Developer mode can still go back to r128 for a check: the Debug tab's three.js row (three.js: r187 (default), or r128 (after a reload)), then Reload now. If r128 does not load, the page stays on r187 and the row says so. The main site never offers r128.",
+    "A device that had r128 chosen in developer mode keeps it after this update (the row reads r128): press the row to go back to r187, the default.",
+    "Offline, the app and the studio now open on r187. The studio's r187 parts come with the offline copy.",
+    "If an old copy of three.js is still cached when the new page arrives, the page loads r187 under another name instead of running the old one."
   ],
   "test": [
-    "Shaders built after a story has loaded, counted in a pretend headset on both copies: 0 on r187 in endo, the protein starter, zoom, the tutorial and hello (it was 8, 3, 4, 3 and 2), as on r128.",
-    "The protein crowd in a pretend headset: the same balls and surfaces on r187 as on r128 (565 middle and 35 near; before, 296 far).",
-    "r128 compared with the last version: no differences. The compatibility file's full test (110 checks), the spec's contract on both copies and the smoke blocks of the changed stories passed; two reviews tried to break it, and the faults they found are fixed."
+    "Every story played whole on both copies on two Quest 3s before this release, then the fixes of the last two releases measured again: frame times within the marks, no shader built in the middle of a story, the pictures alike.",
+    "Both ways in, compared picture by picture: r128 chosen now against r128 before, and r187 by default now against r187 chosen before, with no differences beyond the tools' own noise.",
+    "The whole smoke test, the shared rooms' main run, the relay's test, an update from v368 with every stored choice, and the page offline with the studio passed."
   ],
   "untested": [
-    "The shader counts, the protein crowd's detail and the frame times on a Quest: the test headsets measure them next.",
-    "Load time of tissue microanatomy and disease endotypes on r187: each builds one shader more at load."
+    "Everything a headset shows on r187 by default: frame time, comfort, placement, occlusion, the studio's grips and emitters. The test headsets measure it next.",
+    "A headset that had chosen r128 or r187 before the update, and one that goes offline while it has r128 chosen.",
+    "The fix for an old cached copy on a real host (tried only on a test page, with an old copy served on purpose)."
   ]
 }
