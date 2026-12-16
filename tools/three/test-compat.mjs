@@ -14,8 +14,15 @@
 //   InstancedMesh whose instances moved off its geometry, a stand-in XR session with depth sensing and camera access
 //   through one frame, the buffer uploads of K.upload (the card's copy read back), the programs and draws of a
 //   small scene with no GL error, no draw for an object with nothing to draw but its buffers bound for its onAfterRender
-//   (crowds' impostors), and the colour and alpha read back of an additive quad over a clear of alpha 0;
+//   (crowds' impostors), the colour and alpha read back of an additive quad over a clear of alpha 0, and a sphere of
+//   MeshStandardMaterial under each light kind (r128's light: no specular share taken off the diffuse);
 //   the engine's panelPatch (a band of a card sent by hand) after a resetState: the pixel store the card was sent with;
+// - r187 with compat, COMPAT.eyeOrder: a lit scene in a stand-in headset session whose eyes are turned apart, drawn in
+//   r187's order of the eyes and in r128's (each object for both eyes): the same pixels in both eyes, the hooks called
+//   once an eye in that order, seeing the XR camera's second camera as their own in that eye and its viewport in
+//   getCurrentViewport, an object whose hooks draw it into a render target of its own drawn for both, fewer program and
+//   buffer binds, and a frame given back to r187's order (an override material) counted with its reason;
+// - r187 with compat: every standard-material line compat swaps found (COMPAT.swapMisses empty);
 // - r128 with compat gives what r128 alone gives (the identity: compat never changes r128's own pictures);
 // - the r128 names step 3 retired from the shell and the engine (DataTexture2DArray, encodings_fragment,
 //   floatVertexTextures, whose repairs went then): none left in a source but beside its r187 form, chosen by revision;
@@ -65,6 +72,7 @@ ok(A128.COMPAT.LIGHT === 1 && C187.COMPAT.LIGHT === Math.PI, 'COMPAT.LIGHT: 1 on
 ok(A128.COMPAT.repairs.length === 0 && C187.COMPAT.repairs.every(r => r.name && /^steps? \d/.test(r.until) && !/\b[345]\b/.test(r.until)), 'a temporary repair on r187 names the step that ends it, none of steps 3 to 5 (they ended theirs: none left after step 5); none on r128', C187.COMPAT.repairs.map(r => r.until));
 ok(A128.COMPAT.ownDepth === false && C187.COMPAT.ownDepth === false, 'COMPAT.ownDepth off on both');
 ok(C187.COMPAT.r128Only.some(r => r.name === 'THREE.LuminanceFormat' && r.why) && C187.LuminanceFormat === C187.RedFormat, 'LuminanceFormat on r187: an r128-only name, recorded with its reason');
+ok(Array.isArray(C187.COMPAT.swapMisses) && C187.COMPAT.swapMisses.length === 0 && A128.COMPAT.swapMisses === undefined, 'r187\'s standard-material lines all found by compat\'s swap (COMPAT.swapMisses empty)', C187.COMPAT.swapMisses);
 {
   const before = C187.WebGLRenderer, n = C187.COMPAT.repairs.length;
   vm.runInContext(read(COMPAT_FILE), X.c187, { filename: COMPAT_FILE });
@@ -93,6 +101,11 @@ ok(RAW.ColorManagement.enabled === true && C187.ColorManagement.enabled === fals
 ok(/this\.info\.render\.frame\+\+/.test(T187) && /setTransparentSort=function\(\w+\)\{\w+=\w+\}/.test(T187) && /setOpaqueSort=function\(\w+\)\{\w+=\w+\}/.test(T187), 'r187 counts info.render.frame each render and takes setTransparentSort and setOpaqueSort');
 ok(/float getDistanceAttenuation\([^)]*\) \{[^}]*?1\.0 \/ max\( pow\( lightDistance, decayExponent \), 0\.01 \)[\s\S]*?\n\}/.test(RAW.ShaderChunk.lights_pars_begin) && new RAW.PointLight().decay === 2 && new RAW.SpotLight().decay === 2, 'r187\'s point and spot lights fall off by the inverse square (getDistanceAttenuation in lights_pars_begin), decay 2 when not given');
 ok(/resetState=function\(\)\{[^}]*=null/.test(T187), 'r187\'s resetState sets the current target to null');
+const STD = { // (r187's standard-material lines compat swaps for r128's: each once in r187 alone)
+  lights_physical_pars_fragment: ['reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
+    'vec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - singleScattering - multiScattering );', 'vec3 cosineWeightedIrradiance = irradiance * RECIPROCAL_PI;'],
+  lights_physical_fragment: ['material.roughness = max( roughnessFactor, 0.045 );'] };
+ok(Object.keys(STD).every(k => STD[k].every(l => RAW.ShaderChunk[k].split(l).length === 2)), 'r187\'s standard material takes the specular share off its diffuse light ((1 - F) direct, the scattering ambient), lifts a rough metal\'s highlight (multiScatteringCompensation) and floors roughness at 0.045: each line once in lights_physical_pars_fragment and lights_physical_fragment');
 {
   // Frustum.intersectsObject: r187 reads the object's own bounding sphere when it has one (an InstancedMesh's spans its instances)
   const probe = (T) => {
@@ -223,6 +236,12 @@ ok(most <= 17, `r187: K.upload's list never longer than 17 before a send over th
   ok(none(RAW) && none(C) && /vMapUv/.test(C.ShaderChunk.map_fragment), 'r187 with compat: no encodings, Texture.encoding, renderer.outputEncoding, mapTexelToLinear, vUv for a map or LoaderUtils.decodeText any more (their repairs went in step 5)');
   ok(C.DataTexture2DArray === undefined && C.ShaderChunk.encodings_fragment === undefined, 'r187 with compat: no DataTexture2DArray or encodings_fragment any more (their repairs went in step 3)');
   ok(/float getDistanceAttenuation\([^)]*\) \{\n\tif \( cutoffDistance > 0\.0 && decayExponent > 0\.0 \) return pow\( saturate\( - lightDistance \/ cutoffDistance \+ 1\.0 \), decayExponent \);\n\treturn 1\.0;\n\}/.test(C.ShaderChunk.lights_pars_begin) && !/1\.0 \/ max\( pow\( lightDistance/.test(C.ShaderChunk.lights_pars_begin) && new C.PointLight().decay === 1 && new C.SpotLight().decay === 1 && new C.PointLight(0, 1, 2, 2).decay === 2 && new C.PointLight().isPointLight, 'r187 with compat: r128\'s falloff for point and spot lights, decay 1 when not given');
+  {
+    const P = C.ShaderChunk.lights_physical_pars_fragment, F = C.ShaderChunk.lights_physical_fragment, L = STD.lights_physical_pars_fragment;
+    ok(L.slice(0, 3).every(l => !P.includes(l)) && P.split(L[3]).length === 2 && P.includes('reflectedLight.directDiffuse += irradiance * diffuseBRDF;') && P.includes('reflectedLight.directSpecular += irradiance * specularBRDF;') &&
+      P.includes('(r128: BRDF_Specular_Multiscattering_Environment)') && !F.includes(STD.lights_physical_fragment[0]) && F.includes('max( roughnessFactor, 0.0525 )'),
+      'r187 with compat: the standard material\'s light as r128\'s (no (1 - F) or scattering off the diffuse, no multiple-scattering lift, r128\'s environment lobe, roughness floor 0.0525)');
+  }
   ok(!/#ifdef OPAQUE/.test(C.ShaderChunk.opaque_fragment) && /gl_FragColor = vec4\( outgoingLight, diffuseColor\.a \)/.test(C.ShaderChunk.opaque_fragment), 'r187 with compat: opaque_fragment without the forced alpha, its colour line kept');
 }
 
@@ -442,6 +461,27 @@ function lab() {
     done(r);
     return out;
   };
+  // a sphere of MeshStandardMaterial under each light kind (times COMPAT.LIGHT), dielectric and half metal, rough and
+  // glossy, with and without a map: every pixel's RGB read back
+  L.standard = () => {
+    const r = mk(), gl = r.getContext(), k = C ? C.LIGHT : 1, c = cam(0.4, 0.3, 3.4), out = { px: [] }, geo = new T.SphereGeometry(1, 48, 32);
+    const N = 16, d = new Uint8Array(N * N * 4);
+    for (let i = 0; i < N * N; i++) { const q = ((i % N >> 2) + (i / N >> 2)) & 1; d.set(q ? [230, 200, 90, 255] : [60, 120, 210, 255], i * 4); }
+    const tex = new T.DataTexture(d, N, N, T.RGBAFormat); tex.needsUpdate = true; tex.magFilter = tex.minFilter = T.NearestFilter; tex.colorSpace = T.NoColorSpace;
+    const light = { hemi: () => new T.HemisphereLight(0xffffff, 0x404858, 0.9 * k), ambient: () => new T.AmbientLight(0xffffff, 0.7 * k),
+      dir: () => { const l = new T.DirectionalLight(0xffffff, 0.8 * k); l.position.set(1.5, 2, 2.5); return l; },
+      point: () => { const l = new T.PointLight(0xffffff, 0.9 * k); l.position.set(-1.5, 1.8, 2.2); return l; } };
+    for (const [ls, rough, metal, map] of [['hemi', 0.2, 0, 0], ['ambient', 0.5, 0.5, 1], ['dir', 0.5, 0, 0], ['dir', 1, 0.5, 0], ['point', 0.2, 0.5, 1], ['hemi+dir', 1, 0, 1], ['hemi+dir', 0.03, 1, 0]]) {
+      const s = new T.Scene(), m = new T.MeshStandardMaterial({ color: 0x9fb8d8, roughness: rough, metalness: metal, map: map ? tex : null });
+      s.add(new T.Mesh(geo, m)); for (const x of ls.split('+')) s.add(light[x]());
+      r.setClearColor(0x000000, 1); r.render(s, c);
+      const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      out.px.push(Array.from(px).filter((x, i) => i % 4 !== 3)); m.dispose();
+    }
+    out.err = gl.getError(); tex.dispose(); geo.dispose();
+    done(r);
+    return out;
+  };
   // an InstancedMesh whose instances moved off its geometry: draws seen at its origin and at its instances
   L.cull = () => {
     const r = mk(), s = new T.Scene(), im = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 3), m = new T.Matrix4();
@@ -551,6 +591,88 @@ function lab() {
     done(r);
     return out;
   };
+  // the eyes' order (r187 with compat): a stand-in session whose eyes are turned 6 degrees apart, a lit scene (standard,
+  // Lambert and Phong; hemisphere, directional, point and spot lights), a see-through box, an object whose hooks log the
+  // camera they are given and draw on what its draw left bound; one frame with COMPAT.eyeOrder 'eye', one with 'object':
+  // both eyes read back, the hooks' log and the GL calls counted
+  L.eyes = async () => {
+    if (!C || !('eyeOrder' in C)) return null;
+    const r = mk(), gl = r.getContext(); r.xr.enabled = true;
+    gl.makeXRCompatible = () => Promise.resolve();
+    const FW = 160, FH = 80, fb = gl.createFramebuffer(), cb = gl.createRenderbuffer(), db = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, cb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, FW, FH);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, db); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, FW, FH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, cb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, db);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    window.XRWebGLLayer = class XRWebGLLayer {
+      constructor() { this.framebuffer = fb; this.framebufferWidth = FW; this.framebufferHeight = FH; this.ignoreDepthValues = false; this.antialias = false; this.fixedFoveation = 0; }
+      getViewport(v) { return { x: v.eye === 'right' ? FW / 2 : 0, y: 0, width: FW / 2, height: FH }; }
+    };
+    const raf = [], ls = {};
+    const S = { enabledFeatures: ['local-floor'], inputSources: [], renderState: { depthNear: 0.1, depthFar: 1000, baseLayer: null }, environmentBlendMode: 'opaque', visibilityState: 'visible',
+      addEventListener(t, f) { (ls[t] = ls[t] || []).push(f); }, removeEventListener(t, f) { ls[t] = (ls[t] || []).filter(g => g !== f); },
+      updateRenderState(o) { Object.assign(this.renderState, o); }, requestReferenceSpace: () => Promise.resolve({ getOffsetReferenceSpace() { return this; } }),
+      requestAnimationFrame(f) { raf.push(f); return raf.length; }, cancelAnimationFrame() {}, end() { (ls.end || []).slice().forEach(f => f({ type: 'end' })); return Promise.resolve(); } };
+    const P = new T.PerspectiveCamera(80, 1, 0.1, 1000).projectionMatrix.elements;
+    const view = (eye, x, a) => { const c = Math.cos(a), sn = Math.sin(a); return { eye, transform: { matrix: new Float32Array([c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, x, 1.6, 0, 1]), position: { x, y: 1.6, z: 0, w: 1 }, orientation: { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) } }, projectionMatrix: new Float32Array(P) }; };
+    const pose = { views: [view('left', -0.032, 0.05), view('right', 0.032, -0.05)], transform: { matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1.6, 0, 1]) } };
+    const frame = { session: S, getViewerPose: () => pose, getPose: () => null };
+    const s = new T.Scene(), k = C.LIGHT, geo = new T.SphereGeometry(0.25, 24, 16);
+    s.add(new T.HemisphereLight(0xffffff, 0x334455, 0.4 * k));
+    const dl = new T.DirectionalLight(0xffeedd, 0.5 * k); dl.position.set(1, 3, 1); s.add(dl);
+    const pl = new T.PointLight(0x88ccff, 0.8 * k, 4); pl.position.set(-0.6, 2, -1.2); s.add(pl);
+    const sl = new T.SpotLight(0xffcc88, 1.2 * k, 6, 0.5, 0.3); sl.position.set(0.8, 2.4, -0.4); sl.target.position.set(0, 1.4, -2); s.add(sl, sl.target);
+    const mats = [new T.MeshStandardMaterial({ color: 0x9fb8d8, roughness: 0.3, metalness: 0.2 }), new T.MeshLambertMaterial({ color: 0xd8b89f }), new T.MeshPhongMaterial({ color: 0xa8d89f, shininess: 40 }), new T.MeshBasicMaterial({ color: 0xff6633, transparent: true, opacity: 0.5 })];
+    mats.forEach((m, i) => { const o = new T.Mesh(geo, m); o.position.set(-0.6 + i * 0.4, 1.6 + (i % 2) * 0.2, -1.6 - i * 0.2); s.add(o); });
+    // (a hook pair: a uniform from the camera it is given, and a second draw on what the object's draw left bound)
+    const log = [], hm = new T.MeshBasicMaterial({ color: 0x22ff88 }), ho = new T.Mesh(new T.BoxGeometry(0.2, 0.2, 0.2), hm); ho.position.set(0, 1.25, -1.3); s.add(ho);
+    let onFb = 0;   // (each eye's draw on the layer's framebuffer, the one read back)
+    ho.onBeforeRender = (rr, sc, camera) => { log.push('b' + camera.viewport.x); onFb += gl.getParameter(gl.FRAMEBUFFER_BINDING) === fb; hm.color.setRGB(0.1, camera.viewport.x ? 1 : 0.4, 0.5); };
+    ho.onAfterRender = (rr, sc, camera) => { log.push('a' + camera.viewport.x); gl.drawArrays(gl.POINTS, 0, 1); };
+    const h2 = new T.Mesh(new T.BoxGeometry(0.15, 0.15, 0.15), new T.MeshBasicMaterial({ color: 0xff2288 })); h2.position.set(0.3, 1.25, -1.3); h2.renderOrder = 1; s.add(h2);
+    h2.onBeforeRender = (rr, sc, camera) => log.push('B' + camera.viewport.x); h2.onAfterRender = (rr, sc, camera) => log.push('A' + camera.viewport.x);
+    // (what a hook reads of the session: is its camera the XR camera's second, that camera's layers, getCurrentViewport,
+    // as drawlab's balls ask which eye they draw for; and a last object whose hooks draw it elsewhere, a mirror's or a
+    // portal's way: a render target of its own set before its draw and the layer's put back after)
+    const seen = [], V4 = new T.Vector4(), rt = new T.WebGLRenderTarget(16, 16);
+    const look = (tag, camera) => { const L = r.xr.getCamera().cameras; seen.push(`${tag}${camera.viewport.x}:${camera === L[1] ? 'R' : 'L'}${L[1].layers.mask}:v${r.getCurrentViewport(V4).x}`); };
+    const hb = ho.onBeforeRender; ho.onBeforeRender = function (rr, sc, camera) { look('b', camera); return hb.apply(this, arguments); };
+    const h3 = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.1), new T.MeshBasicMaterial({ color: 0x2288ff, transparent: true })); h3.renderOrder = 9; h3.position.set(-0.3, 1.25, -1.3); s.add(h3);
+    let back = null;
+    h3.onBeforeRender = (rr, sc, camera) => { look('m', camera); back = rr.getRenderTarget(); rr.setRenderTarget(rt); };
+    h3.onAfterRender = (rr, sc, camera) => { look('n', camera); rr.setRenderTarget(back); };
+    const c = new T.PerspectiveCamera(), out = {};
+    const cnt = { on: false }, wrap = {};
+    for (const f of ['useProgram', 'bindVertexArray', 'viewport']) { const g = gl[f]; wrap[f] = g; gl[f] = function () { if (cnt.on) cnt[f] = (cnt[f] || 0) + 1; return g.apply(gl, arguments); }; }
+    const shot = order => {
+      C.eyeOrder = order; log.length = seen.length = 0; onFb = 0; for (const f in wrap) cnt[f] = 0; cnt.on = true;
+      const armed = C.eyeFrames || 0;
+      raf.shift()(1000, frame);
+      cnt.on = false;
+      const px = new Uint8Array(FW * FH * 4), was = gl.getParameter(gl.FRAMEBUFFER_BINDING);   // (put back as found: three.js's own cache says what is bound)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.readPixels(0, 0, FW, FH, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+      return { px: Array.from(px), log: log.join(' '), seen: seen.slice().sort().join(' '), onFb, calls: r.info.render.calls, armed: (C.eyeFrames || 0) - armed, gl: Object.assign({}, cnt, { on: undefined }) };
+    };
+    r.xr.setAnimationLoop(() => r.render(s, c));
+    try { await r.xr.setSession(S); } catch (e) { out.setSession = e.message; }
+    if (!out.setSession) {
+      try {
+        shot('eye'); out.eye = shot('eye'); out.object = shot('object'); out.eye2 = shot('eye');
+        // (a frame it gives back to r187's order, counted with its reason: an override material)
+        const why = () => (C.eyeWhy || {}).override || 0, w = why(), m = C.eyeMisses || 0;
+        s.overrideMaterial = mats[1]; const o = shot('object'); s.overrideMaterial = null;
+        out.miss = { armed: o.armed, misses: (C.eyeMisses || 0) - m, override: why() - w };
+      } catch (e) { out.threw = e.message; }
+      out.err = gl.getError(); out.ownAfter = Object.prototype.hasOwnProperty.call(ho, 'onAfterRender') && typeof ho.onAfterRender === 'function' && /drawArrays/.test(String(ho.onAfterRender));
+      await S.end();
+    }
+    C.eyeOrder = 'eye';
+    for (const f in wrap) gl[f] = wrap[f];
+    r.xr.setAnimationLoop(null);
+    rt.dispose(); done(r);
+    return out;
+  };
   // the engine's panelPatch (a band of a card sent by hand; shared.js's sheets the same lines): the pixel store as three.js
   // sent the card whole, set after resetState put the browser's defaults back (the colour-space conversion among them)
   L.unpack = () => {
@@ -603,9 +725,10 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
       await p.goto(`http://127.0.0.1:${srv.address().port}/${k}.html`);
       await p.waitForFunction(() => window.LAB, null, { timeout: 30000 });
       const o = G[k] = { info: await p.evaluate(() => LAB.info()) };
-      for (const f of ['probes', 'scene', 'empty', 'bound', 'sort', 'opaque', 'lights', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
+      for (const f of ['probes', 'scene', 'empty', 'bound', 'sort', 'opaque', 'lights', 'standard', 'cull', 'copy', 'upload', 'unpack']) o[f] = await p.evaluate(f2 => { try { return LAB[f2](); } catch (e) { return { error: e.message }; } }, f);   // (r187 alone: K.upload's updateRange is not there)
       if (k === 'raw') o.xrLayer = await p.evaluate(() => LAB.xr(true));   // (first: the next takes the layer off)
       o.xr = await p.evaluate(() => LAB.xr(false));
+      if (k === 'c187') o.eyes = await p.evaluate(() => LAB.eyes());
       o.errs = errs.filter(e => !/GPU stall due to ReadPixels|WebGL context was lost|THREE\.WebGLRenderer: Context Lost/.test(e));
       await p.close();
     }
@@ -649,6 +772,12 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
   const near = (p, q) => p.every((x, i) => Math.abs(x - q[i]) <= 1);
   ok(['decay2', 'decayLeft', 'none', 'spot'].every(k => near(c187.lights[k], a128.lights[k])) && same(a128.lights, r128.lights) && c187.lights.err === 0 && a128.lights.decay2[0] < a128.lights.decayLeft[0],
     `point and spot lights (times COMPAT.LIGHT): r128's falloff and default decay on both, within one level (r128 ${['decay2', 'decayLeft', 'none', 'spot'].map(k => a128.lights[k][0]).join(', ')})`, [c187.lights, a128.lights]);
+  {
+    // (the largest difference of a channel over every pixel, and the brightness of B over A, a picture each)
+    const cmp = (P, Q) => P.px.map((p, i) => { let mx = 0, sp = 0, sq = 0; p.forEach((x, j) => { const y = Q.px[i][j]; mx = Math.max(mx, Math.abs(x - y)); sp += x; sq += y; }); return [mx, +(sq / Math.max(1, sp)).toFixed(3)]; });
+    const ca = cmp(a128.standard, c187.standard);
+    ok(ca.every(x => x[0] <= 2) && c187.standard.err === 0 && same(a128.standard, r128.standard), `a sphere of MeshStandardMaterial under each light kind, glossy and rough, dielectric and metal, with and without a map: r128's picture on both, within two levels a pixel (largest differences ${ca.map(x => x[0]).join(' ')})`, ca);
+  }
   ok(same(c187.cull, a128.cull) && same(a128.cull, { made: false, asMade: [1, 1], culled: [1, 0] }), 'the moved InstancedMesh: never culled as made; with frustumCulled set, culled by its geometry (drawn seen at its origin, not at its instances), on both', [c187.cull, a128.cull]);
   const cp = c187.copy, ca = a128.copy, cr = r128.copy;
   ok(ca.old0.calls.length === 1 && same(cp.new0, ca.new0) && same(ca.new0, ca.old0) && same(ca.old0, cr.old0) && cp.old0 === undefined, `copyTextureToTexture: r187's order gives on both the upload r128's own order gives on r128 (${ca.old0.calls})`, { c187: cp.new0, a128: [ca.old0, ca.new0], r128: cr.old0 });
@@ -663,8 +792,21 @@ ${PAGES[k].map(f => `<script src="/${f}"></script>`).join('')}<script src="/tool
     ok(v.patched === 1 && v.whole === v.NONE && v.conv === v.reset && v.flip && v.pre && v.align === 4 && v.err === 0, 'panelPatch on r128: its flip, alpha and rows as before, the conversion left alone (r128 sets none at every upload of its own), no GL error', v);
   }
   ok(c187.xr.threw === null && a128.xr.threw === null && r128.xr.threw === null && c187.xr.presenting && a128.xr.presenting, 'a stand-in XR session with depth sensing and camera access runs a frame without throwing on both (r187: no binding asked)', [c187.xr, a128.xr]);
+  {
+    const E = c187.eyes || {}, d = (P, Q) => P && Q ? P.px.reduce((n, x, i) => n + (x !== Q.px[i]), 0) : -1, x0 = '0', x1 = '80';
+    const perObject = E.object && E.object.log === `b${x0} a${x0} b${x1} a${x1} B${x0} A${x0} B${x1} A${x1}`, perEye = E.eye && E.eye.log === `b${x0} a${x0} B${x0} A${x0} b${x1} a${x1} B${x1} A${x1}`;
+    ok(!E.threw && !E.setSession && E.err === 0 && E.eye && E.object && E.object.armed === 1 && E.eye.armed === 0 && E.eye.onFb === 2 && E.object.onFb === 2 && E.eye2.onFb === 2 && d(E.eye, E.object) === 0 && d(E.eye, E.eye2) === 0 && E.eye.calls === E.object.calls && E.ownAfter,
+      `the eyes' order 'object' (r128's: each object for both eyes): a lit scene in a stand-in session with its eyes turned apart draws the same pixels in both eyes as r187's own order (${E.eye ? E.eye.px.length / 4 : 0} pixels, ${E.eye ? E.eye.calls : '?'} draws), its hooks' own onAfterRender kept`, Object.assign({}, E, { eye: E.eye && Object.assign({}, E.eye, { px: undefined }), object: E.object && Object.assign({}, E.object, { px: undefined }), eye2: undefined, diff: d(E.eye, E.object) }));
+    ok(perObject && perEye, `the eyes' order: the hooks see each eye's camera, per object for both eyes ('${E.object && E.object.log}') against r187's eye at a time ('${E.eye && E.eye.log}'), each called once an eye`, [E.object && E.object.log, E.eye && E.eye.log]);
+    // (the second eye's camera's layers 5, 1 and 2's; after its own target is set a hook reads that target's viewport)
+    const seen = `b${x0}:L5:v${x0} b${x1}:R5:v${x1} m${x0}:L5:v${x0} m${x1}:R5:v${x1} n${x0}:L5:v0 n${x1}:R5:v0`;
+    ok(E.object && E.eye && E.eye.seen === seen && E.object.seen === E.eye.seen,
+      `the eyes' order 'object': a hook's camera is still the XR camera's second (layers and all) in that eye, getCurrentViewport the eye's, and an object drawn elsewhere by its own hooks (a render target set and put back) is drawn for both eyes ('${E.object && E.object.seen}')`, [E.eye && E.eye.seen, E.object && E.object.seen]);
+    ok(E.miss && E.miss.armed === 0 && E.miss.misses === 1 && E.miss.override === 1, `the eyes' order 'object': a frame kept in r187's order counts in COMPAT.eyeMisses, by its reason in COMPAT.eyeWhy (an override material)`, E.miss);
+    ok(E.object && E.eye && E.object.gl.useProgram < E.eye.gl.useProgram && E.object.gl.bindVertexArray < E.eye.gl.bindVertexArray, `the eyes' order 'object' binds programs and buffers fewer times (useProgram ${E.eye && E.eye.gl.useProgram} -> ${E.object && E.object.gl.useProgram}, bindVertexArray ${E.eye && E.eye.gl.bindVertexArray} -> ${E.object && E.object.gl.bindVertexArray})`, E.object && [E.eye.gl, E.object.gl]);
+  }
   ok(c187.xr.calls === a128.xr.calls && c187.xr.calls > 0 && c187.xr.err === 0 && a128.xr.err === 0 && c187.xr.after === false && a128.xr.after === false, `the XR frame draws the same (${a128.xr.calls} draws) with no GL error, and the session ends`, [c187.xr, a128.xr]);
   console.log('-- r128 with compat against r128 alone');
-  const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, opaque: o.opaque, lights: o.lights, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });
+  const pick = o => ({ probes: Object.assign({}, o.probes, { blend: undefined, copyLen: undefined }), scene: o.scene, empty: o.empty, sort: o.sort, opaque: o.opaque, lights: o.lights, standard: o.standard, cull: o.cull, copy: { old0: o.copy.old0, old1: o.copy.old1 }, upload: o.upload, xr: o.xr });
   ok(same(pick(a128), pick(r128)), 'r128 with compat gives r128\'s own results throughout (the identity)', [pick(a128), pick(r128)]);
 }

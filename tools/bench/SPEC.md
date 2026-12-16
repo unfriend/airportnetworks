@@ -5707,3 +5707,22 @@ and without pictures and compares the slices' story times.
 layer kind, the foveation read back and `hasDepthSensing` there; the frame times of 44.6. Untested until measured on q3x. The
 r187 numbers are r187 with three-compat.js, not r187 as it comes: the classic layer, its own depth sensing off unless
 `three.zdepth` says otherwise, r128's draw order and culling.
+**44.10 The probe `eyes`** (step 9's reserve, plan row TJ; `bench/probes/eyes.js`). r187 draws each eye's whole list in
+turn, r128 drew each object for both eyes: twice the program and state changes a frame on r187 (dive about 0.7 ms a frame
+slower on both Quest 3s). `THREE.COMPAT.eyeOrder` (three-compat.js, read each headset frame, r187 only) is `'eye'` (r187's
+own, the default) or `'object'` (r128's order, the same pixels). The probe measures the two in the story on show, in one
+session: arm a `'eye'`, arm b `'object'`, in the order `abba` (or `baab`, `abab`; `rounds` 1 to 4), each stretch settled
+`settle` seconds (0 to 30, 2) and measured `sec` seconds (2 to 60, 10); the page's own value is put back after. It
+returns `{ story, app, rev, sec, settle, order, segs, arms: { a, b }, bMinusA, kept }`: each stretch's `n`, `mean`,
+`p50`, `p95`, `max`, `miss`, `js`, `calls`, `tri`, `views`, `dur` and `three` (44.2), and `frames`, `misses` and
+`why`: the renders three-compat.js drew in r128's order in it, those it gave back to r187's, and those by reason
+(`COMPAT.eyeWhy`: `eyes`, `transmission`, `clipping`, `override`, `list`, `layers`, `unlinked`, `lights`, `light kind`,
+`light values`; `tools/three/README.md`). They count top-level renders, not frames: a page that renders two lit scenes
+a frame counts two, so read `frames` against the stretch's `n` (an arm b with `frames` 0, or well under `n`, measured
+r187's order); each arm's `n`, `mean` (weighted by frames), `p95`, `miss`, `frames`, `misses` and `why`. Arm b's `js`
+includes what r128's order costs the CPU (a material's uniforms refreshed at every draw, about 1 microsecond a draw on
+a laptop). Refused on r128 (*no eye order on this page*) and outside a session (*no headset session*). A plan
+for dive: `open` dive, `seek` to its middle chapter with `play` false, `probe name=eyes args={"sec":10,"rounds":2}`,
+need xr, the fair settings (44.7). Read `bMinusA` against the spread of each arm's own stretches (`segs`); the
+difference to find is about 0.7 ms. Untested on a headset; headless (a stand-in api in the pretend headset) arm b
+drew every frame in r128's order on r187, and the probe refused r128.

@@ -13,7 +13,8 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   recorded below.
 - `three-compat.js` (root): a plain script loaded right after either copy, on a page or in a Node `vm` (or, through
   `require`, a function given `THREE`). It sets `THREE.COMPAT = { rev, LIGHT, repairs, ownDepth, r128Only,
-  projectionLayer }` and acts by revision. On r128 it teaches r128 r187's names (`addUpdateRange` and
+  projectionLayer }` (on r187 also `eyeOrder` and `swapMisses`, and `eyeFrames`, `eyeMisses` and `eyeWhy` once a
+  headset frame has asked) and acts by revision. On r128 it teaches r128 r187's names (`addUpdateRange` and
   `clearUpdateRanges`, `colorSpace`, `outputColorSpace`, `copyTextureToTexture` in r187's order, `DataArrayTexture`), so
   our code can be written in r187's names only; r128's own names keep working. On r187 it keeps today's look and the
   session seam: colour management off and linear output, r128's additive alpha, depth sensing and the projection layer
@@ -23,7 +24,32 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   `onAfterRender`, in one `WEBGL_multi_draw` call: without them bound it drew no balls on r187, and a headset raised
   1282), and an attribute's list of update ranges folded into one stretch past 16 (as few as r128's one range);
   `COMPAT.LIGHT`
-  (1 or pi) scales the lights a page sets itself.
+  (1 or pi) scales the lights a page sets itself. `MeshStandardMaterial` lit as r128 lit it (step 9's reserve): r187
+  takes the specular share off the direct diffuse (`* ( 1.0 - F )`, about 4 % darker for a plain surface) and the
+  scattered share off the hemisphere's and ambient light (2 to 8 %), and adds a rough metal's lost highlight back (up to
+  12 % brighter); compat puts back r128's lines in `lights_physical_pars_fragment` (r128's environment BRDF, its
+  `F_Schlick_RoughnessDependent` and analytic fit, for the diffuse's share) and r128's roughness floor, 0.0525, in
+  `lights_physical_fragment`; each replaced line must stand once in r187's text (`test-compat.mjs` says when three.js
+  moved it; a page on a copy where one is gone lists it in `COMPAT.swapMisses` and warns once on the console, and
+  `test-compat.mjs` fails while that list is not empty). Sheen, clearcoat, transmission and anisotropy keep r187's own
+  terms after r128's block. `COMPAT.eyeOrder`, read each headset frame: `'eye'` (the default, r187's own: each eye's
+  whole list in turn) or `'object'` (r128's: each object drawn for both eyes, a program, its state and buffers bound
+  once for the two, and both eyes' opaque draws before any see-through one; the same pixels; `eyeFrames` counts its
+  frames). A frame keeps r187's order unless it has two eyes, no transmission, global clipping or override material,
+  every item seen by both eyes or neither, and every lit material on the one set of light values, which holds what
+  compat computes for the first eye, and no sun or rect-area light (else the frame counts in `eyeMisses` and, by its
+  reason, in `eyeWhy`: `eyes`, `transmission`, `clipping`, `override`, `list`, `layers`, `unlinked` (a lit material's
+  first frame), `lights`, `light kind`, `light values`). `eyeFrames` and `eyeMisses` count top-level renders, so a
+  page that renders two lit scenes a frame counts two. In `'object'` the XR camera's `cameras[1]` stays the second
+  eye's own until the first eye's pass has made its last draw (a hook that compares its camera with it finds its eye:
+  drawlab's balls), a hook in the second eye reads that eye's viewport in `getCurrentViewport`, and an object whose
+  hooks draw it into a render target of their own is drawn for both eyes. As r128, and unlike `'eye'`: a material's
+  uniforms are refreshed at every draw (the camera changes each time; about 1 microsecond a draw on a laptop, which
+  the probe's `js` shows), a hook's effect on a material another object shares reaches that object in the other eye's
+  order (r128's pixels), a nested render in a hook that puts the layer back leaves only that object on the whole
+  layer, each next object set to its eye's viewport again (r187's `'eye'` leaves the rest of the first eye's pass on
+  the whole layer), and large points that spill past an eye's viewport overlap in r128's order. The bench's probe
+  `eyes` (`bench/probes/eyes.js`, `tools/bench/SPEC.md` 44.10) measures the two orders in one session.
   Its temporary repairs of r128 names our code still uses are each listed in `COMPAT.repairs` with the step that ends
   them.
 - `tools/studio/vendor-r187/` (step 5): the studio's 14 add-ons, r187's own (`examples/jsm`), each bundled into the plain
@@ -91,6 +117,15 @@ own) are times `COMPAT.LIGHT`. What is known on r187 now:
 - Not decidable by `count.mjs`: starter-protein's and starter-zoom's draws in explore vary on r128 alone (on the real
   clock). On one copy against itself `xrsame.mjs --exact` finds 87 values of starter-protein's aim (`.a.pts.1`) apart
   in the sixth place, and the studio's drive one field of its main panel's signature flipping in about a third of runs.
+- Light left apart (step 9's reserve, the one-sphere test; `MeshStandardMaterial` now within 1 level of r128 under
+  each light kind, roughness and metalness): `MeshLambertMaterial` is lit per vertex on r128 and per fragment on r187
+  (a sphere's mean 0.09 levels apart, up to 5 at its edge); a standard material with an environment map differs by
+  r187's PMREM (a mean of 2.3 levels, up to 24; 11.1 and 60 before the standard material's lines were put back).
+- On a headset r187 draws each eye's whole list in turn, twice r128's program and state changes a frame (dive at 60 s
+  in the pretend headset: 264 GL calls a frame, `useProgram` 34; lbi, airports and the tutorial the same doubling):
+  dive measured about 0.7 ms a frame slower on both Quest 3s. `COMPAT.eyeOrder = 'object'` gives r128's counts (dive
+  217 calls, `useProgram` 17, as r128's) with the same pixels; whether it gives the time back is the headset's to say
+  (`bench/probes/eyes.js`).
 
 ## For later steps (the review of steps 1 and 2)
 
