@@ -168,6 +168,9 @@ Experiments set. `version.json` lists no package.
 - The Stories screen (page and headset) shows a package's card like a story's: on the page with `icon.png` or the plain
   tile; in the headset as every story's card there, which has no picture (`tools/engine/e6_panels.js`, `drawLandCard`).
   A refused package's length line says *Needs a newer version of the app* (so the headset's card says it too).
+- A story in more than one language returns `langs()` (`{ list, on, set }`, null until it can switch; the engine's return
+  gives it from `src/text.json`): the headset's limited menu shows a button a language, named in itself, and the language
+  stays the device's (`docs/agents/shell.md`, "The story's languages in the headset's menu"). Not a `story.json` field.
 - `HOST.live` (a release taking over a running page) reads `packages/index.json` again with `stories/list.js`; a package
   whose `fp` changed is loaded fresh at its next start, exactly as a story whose file changed.
 

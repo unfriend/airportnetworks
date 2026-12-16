@@ -18112,6 +18112,32 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     if (v4 !== null) bad.push('without a headset session it gave ' + JSON.stringify(v4));
     if (bad.length) errors.push(...bad.map(b => 'keypad: ' + b));
   });
+  // (plan row PL, 16 December 2026: no pass-only shell code) the limited menu's language row: a button a language for a
+  // story that states two or more (its langs hook: the pass story), each named in itself, a press switching the story on
+  // this device (its LANG and passLang) and never its collab.state(); none for a story that states one language (airports:
+  // the engine's return, its src/text.json) or none at all (the flock: its own return)
+  await step('the headset menu\'s language buttons: one a language, named in itself, for a story that states them; none for the others', async () => {
+    const bad = [];
+    const lim = () => sp.evaluate(() => { const C = HOST.collab; C.panelOpen(true); C.menuIdle(1e9); C.menuLevel({ limited: true }); window.__tick(3);
+      const ids = C.menuIds(), L = ids.filter(i => /^lim:lang:/.test(i)); return { L, labels: L.map(i => { const r = C.menuFind(i); return r && r.label; }), page: ids.includes('subs') && !ids.some(i => /^tab:/.test(i)) }; });
+    const press = id => sp.evaluate(id => { const r = HOST.collab.menuFind(id); if (r && r.fn) r.fn(); window.__tick(3); return !!(r && r.fn); }, id);
+    const done = () => sp.evaluate(() => { HOST.collab.menuLevel({ limited: false }); HOST.collab.panelOpen(false); window.__tick(1); });
+    await openXR('pass', '&lang=en');
+    const st0 = await sx('JSON.stringify(collabState())');
+    const p1 = await lim();
+    if (!p1.page || p1.L.join() !== 'lim:lang:en,lim:lang:de' || p1.labels.join() !== 'English,Deutsch') bad.push('pass: ' + JSON.stringify(p1));
+    if (!await press('lim:lang:de') || await sx('LANG') !== 'de' || await sp.evaluate(() => localStorage.getItem('passLang')) !== 'de') bad.push('pass: Deutsch pressed, the story in ' + await sx('LANG'));
+    if (await sx('JSON.stringify(collabState())') !== st0) bad.push('pass: the language reached collab.state()');
+    if (!await press('lim:lang:en') || await sx('LANG') !== 'en') bad.push('pass: English pressed, the story in ' + await sx('LANG'));
+    await done();
+    for (const k of ['airports', 'flock']) {
+      await openXR(k);
+      const o = await lim();
+      if (o.L.length || !o.page) bad.push(k + ': ' + JSON.stringify(o));
+      await done();
+    }
+    if (bad.length) errors.push(...bad.map(b => 'language buttons: ' + b));
+  });
   await sp.close();
 }
 // The frame rate (v136; the owner, 11 November 2026: "make sure that we get a good framerate everywhere, even in the

@@ -1404,8 +1404,7 @@ each `story.json` below it). Who takes them (`takenby.mjs`):
 | --- | --- | --- |
 | `e4_explore` | `searchBox`, `attachSuggest` | airports, endo, lbi, nmd |
 | `e5_xr` | `xrPickSuggestion` | airports |
-| `e6_panels` | `drawKeyboard` | airports, endo, lbi, nmd |
-| `e6_panels` | `searchField`, `KROWS` | 6: airports, endo, lbi, nmd, proteins, spatial |
+| `e6_panels` | `drawKeyboard`, `searchField`, `KROWS` | 6: airports, endo, lbi, nmd, proteins, spatial |
 
 <!-- /takenby -->
 
@@ -2878,6 +2877,10 @@ other story moved but airports, English only.
   again, times the lines and the timeline again (an arrangement laid over it again), the chapter list, `TABS` and
   `SCENES`, a set's own `setLang` where one has it, the panes, explore mode's labels, the headset's panels (drawn again
   whole), then `audioLang`.
+- The headset menu's buttons (plan row PL, 16 December 2026): the part `storyReturn` returns `langs()`, `{ list: LANGS, on:
+  LANG, set: setLang }` once the story is built and has more than one language (null otherwise; `typeof LANGS`, as a
+  story may take no `@lang`), so the shell's limited menu shows a button a language, each named in itself
+  (`docs/agents/shell.md`, "The story's languages in the headset's menu").
 - `NUM` (changed in place): a slider's `label` may be a function, `() => T('x.size')`, read each time it is drawn; a
   switch's `toggle` and a pane row's words already could be.
 

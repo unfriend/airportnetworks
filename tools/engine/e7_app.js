@@ -916,13 +916,18 @@ const ARR_API = { model: arrModel, apply: arrApply, get: () => ARR.A, dropped: (
 //#part storyReturn
 // (slice P1-5: the object the story returns to the shell, whole, where the story has nothing of its own in it: no
 // effects, no other peek, nothing more to dispose; a story that has keeps its own copy. Its line at column 0 after ARR.
-// It reads xrMsg, xrVisibility, ARR_API, SFXQ and the collab functions as every built story has them, with no typeof)
+// It reads xrMsg, xrVisibility, ARR_API, SFXQ and the collab functions as every built story has them, with no typeof;
+// LANGS, LANG and setLang with one, as a story may take no @lang)
 // what the app shell needs to change story (the same contract as stories/<key>.js)
 return {
   inputs: () => XR.ctrls.map(c => c.src),
   caption: xrCaption,
   recenter: xrRecenterAsk,
   panels: () => (XR.main && XR.foot ? { main: XR.main, foot: XR.foot } : null),   // (for the shell's menu, its Story tab)
+  // (plan row PL) the story's languages for the headset menu's buttons, once it is built: those of src/text.json (T1, the
+  // group @lang), the one on show and setLang (kept for this story on this device); null with one language (typeof: a
+  // story that takes no @lang)
+  langs: () => (typeof LANGS !== 'undefined' && LANGS.length > 1 && LOAD.done ? { list: LANGS, on: LANG, set: setLang } : null),
   xrPose: () => (XR.on ? { rp: GL.rig.position.clone(), rq: GL.rig.quaternion.clone(), off: XR.globeOff.clone(), s: XR.size, held: XR.ctrls.map(c => (c.grab ? c.grab.target : '')).join(' '),
     pp: XR.panelGroup.position.clone(), pr: yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y), rot: XR.rot.clone(), pq: XR.panelGroup.quaternion.clone() } : null),
   // shared rooms (shared.js): the clock is APP's, the shared state the story's collabState (its explore mode), and there

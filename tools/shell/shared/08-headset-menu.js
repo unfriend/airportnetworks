@@ -182,7 +182,7 @@
       pagesSig(),   // (V2: the pages HOST.menuPage added)
       presBlocked(), PRS.qq,   // (PR: presenter mode greys the limited page's Play and Start again, and Recenter; a presenter silent: the one-story pages say so)
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
-      (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
+      (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
       PNL.tab === 'story' || PNL.tab === 'settings' ? '' : [PNL.gs, guideOn(), (L => L.text + L.c)(lineUp()), checkState().text, CK.arm, CK.self, linedUp(), R.calib && R.calib.step,
         GD.fl, GD.red && GD.red.d, !!GD.ok, PNL.page === 'guide' ? [lineCase(), !!roomMk()] : '']]);
   }
@@ -627,10 +627,20 @@
     const A = showing() && C.ready && C.hook && C.hook.APP;
     return A && HOST.stories().some(m => m.key === HOST.curKey) && typeof A.togglePlay === 'function' ? A : null;
   };
-  function langButtons() {   // the pass story's language switch, as its own panel has it ({ l, on, fn } each; [] elsewhere)
-    const sp = HOST.curKey === 'pass' ? storyPanels() : null, rs = sp && Array.isArray(sp.main.regions) ? sp.main.regions : [];
-    const el = document.getElementById('story'), cur = (el && el.getAttribute('lang')) || '';
-    return ['en', 'de'].map(l => ({ l, on: cur === l, r: rs.find(r => r.id === 'lang:' + l && typeof r.fn === 'function') })).filter(o => o.r);
+  // (plan row PL, 16 December 2026: no pass-only shell code) the languages of the story on show, as its langs hook states
+  // them ({ list: [code or [code, name], ...], on: the code on show, set(code) }; null until it can switch: SPEC.md, "What
+  // the story returns"): { l, name, on, fn } each, the name the story's or the language's own name in itself (langName:
+  // 'Deutsch', 'English'); [] with fewer than two or no hook. The language stays the story's on this device, never the room's
+  const LANG_NAMES = {};
+  const langName = l => LANG_NAMES[l] || (LANG_NAMES[l] = (() => {
+    try { const n = new Intl.DisplayNames([l], { type: 'language' }).of(l); if (n && n.toLowerCase() !== l.toLowerCase()) return n.charAt(0).toLocaleUpperCase(l) + n.slice(1); } catch (e) { /* a code Intl does not know */ }
+    return l.toUpperCase();
+  })());
+  function langButtons() {
+    let L = null;
+    try { L = showing() && typeof HOST.cur.langs === 'function' ? HOST.cur.langs() : null; } catch (e) { /* not ready */ }
+    const ls = L && Array.isArray(L.list) && typeof L.set === 'function' ? L.list.map(a => (Array.isArray(a) ? a : [a])).filter(a => typeof a[0] === 'string' && a[0]) : [];
+    return ls.length < 2 ? [] : ls.map(([l, n]) => ({ l, name: typeof n === 'string' && n ? n : langName(l), on: L.on === l, fn: () => L.set(l) }));
   }
   // a page HOST.menuPage added (V2): its label, then what its draw hook draws with the kit K below (its buttons pressed
   // through its press hook), within save and restore; one that throws says so in a line, logged once a page. back: in the

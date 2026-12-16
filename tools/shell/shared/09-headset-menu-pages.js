@@ -35,9 +35,10 @@
     button(S, 'subs', x, y, bw, 60, su ? 'Subtitles: on' : 'Subtitles: off', () => HOST.xr.setSubs(!su), { on: su, px: 23 });
     note('The spoken words, low in your view. This headset only', y);
     y += 76;
+    // the story's languages (langButtons: a story that states two or more), two a row, each named in itself; this headset only
     const lg = langButtons();
-    if (lg.length) {
-      lg.forEach((o, i) => button(S, 'lim:lang:' + o.l, x + i * (bw + 16), y, bw, 60, o.l === 'de' ? 'Deutsch' : 'English', () => o.r.fn(), { on: o.on, tog: null, px: 23 }));
+    for (let i = 0; i < lg.length; i += 2) {
+      for (let j = 0; j < 2 && i + j < lg.length; j++) { const o = lg[i + j]; button(S, 'lim:lang:' + o.l, x + j * (bw + 16), y, bw, 60, o.name, o.fn, { on: o.on, tog: null, px: 23 }); }
       y += 76;
     }
     // the pages HOST.menuPage added (V2: the network viewer's card of your own), two a row, each opening its page here
