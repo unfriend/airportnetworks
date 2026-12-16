@@ -112,13 +112,3 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
   `xrsame --exact`, `panelsame`). Left: compat's old-order copy repair has no caller (step 5), r187's
   `MeshStandardMaterial` about 4 % darker (compat). Smoke after step 3's fixes (15:13): r128 14 of 14, r187 13 of 14 (lbi,
   now fixed), takes flaky once; collab rounds good on both.
-- **2026-12-15 15:10 UTC** The shell and the shared engine on r187's own calls measured on q3x and q3u, written up as headset runs part 79 (plan row TJ, stage 1, step 3, v365; logbook post `2026-12-15-three-shell-on-r187` sent). Crowds' balls are drawn again, the tutorial's guide is drawn, GL 1281 and 1282 are gone (0 errors everywhere), repairs 8 -> 5; r128 unchanged. Dive is still +0.6 to 0.8 ms on r187 (GPU-bound, 98%); the tutorial's hexagons are a shade darker on r187 on q3x (step 4's lights). Untested: worn comfort, controllers, sound, foveation read-back on q3u.
-- **2026-12-15 14:45 UTC** Release **v365** on `dev`: three.js stage 1, step 3 (plan row TJ; `wf_890b01ad-e80`, 0.97M:
-  an Opus builder, two Sonnet reviews with nothing high, an Opus fix of every finding and of the first look's findings, a
-  Sonnet check). The shell and the shared engine use r187's calls (update ranges, `DataArrayTexture`, `colorspace_fragment`,
-  `copyTextureToTexture` in r187's order, the pixel store through the renderer); compat's repairs for them are gone (5 left,
-  steps 4 and 5). On r187: lit sets at r128's brightness, GL errors 0 in every story headless, crowds' balls drawn again
-  (compat's empty draw range now binds the buffers), LABELD's far pages fixed, update ranges folded past 16. r128
-  unchanged (`same.mjs --fixed`, `xrsame --exact`, `panelsame`). Open: the tutorial's guide on a headset (drawn
-  headless), Dive's +0.7 ms (r187 draws each eye's list in turn: about twice the program changes). Smoke ran before the
-  review fixes only. Next: the headset look (`bench-3.md`).
