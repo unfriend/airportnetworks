@@ -22,7 +22,9 @@
 // The story packages are not in it (4 December 2026: its packages block, the fp and needs of each of the app's own, went
 // with packages/order.json; no page read it): a page reads packages/index.json itself (HOST.packages), and a package's
 // change needs no run of this. STORY_LIST is empty since v187 (every story is a package).
-// --check also runs node tools/packages/scan.mjs --check.
+// --check also runs node tools/packages/scan.mjs --check (and the builds' checks below: home.js, engine.js and, since 16
+// December 2026, tools/paste.mjs --check: shared.js, index.html and tools/smoke.mjs as their parts paste them). index.html is
+// pasted from its parts (tools/shell/index/): the stamp goes into the parts that hold it, then index.html is pasted.
 // The state lines (November 2026): between <!-- state (tools/release.mjs) --> and <!-- /state --> in HANDOVER.md and
 // docs/setup-and-release.md, the release, the room format and whatsnew.json's date, written here and checked by --check
 // (a copy without the file, a test's, skips it; a file without the markers is out of date). Nothing else in them is touched.
@@ -32,7 +34,7 @@
 // also kept in whatsnew/ (see below), so developer mode can page back through them.
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import vm from 'vm';
 import { execFileSync } from 'child_process';
 
@@ -126,9 +128,17 @@ const storyFiles = ['./stories/list.js', ...list.concat(extra).map(m => `./stori
 const STORY_RUN = /'\.\/stories\/[^']+\.js'(, '\.\/stories\/[^']+\.js')*/;
 if (!STORY_RUN.test(swText)) fail('sw.js has no SHELL story files for tools/release.mjs to keep');
 const swOut = swText.replace(STORY_RUN, () => storyFiles);
-const stamped = index.replace(STAMP, `shell: { n: ${n}, id: '${id}', format: '${format}' },`).replace(LISTTAG, `<script src="stories/list.js?v=${fingerprint(read('stories/list.js'))}"></script>`)
+const stampOf = t => t.replace(STAMP, `shell: { n: ${n}, id: '${id}', format: '${format}' },`).replace(LISTTAG, `<script src="stories/list.js?v=${fingerprint(read('stories/list.js'))}"></script>`)
   .replace(HOMETAG, `<script src="home.js?v=${fingerprint(read('home.js'))}"></script>`)
   .replace(MODSTAMP, `const MODS_FP = ${JSON.stringify(Object.fromEntries(Object.entries(MODS).map(([m, f]) => [m, fingerprint(read(f))])))};`);
+const stamped = stampOf(index);
+// (16 December 2026) index.html is pasted from its parts, tools/shell/index/ (tools/paste.mjs): the stamps are written into
+// the parts that hold them, then index.html pasted from them (paste.mjs's rewrite). A copy without the parts or the tool (a
+// test's, which copies this file alone) has index.html written by itself, as before
+const pasteTool = path.join(root, 'tools', 'paste.mjs'), pasted = fs.existsSync(pasteTool) && fs.existsSync(path.join(root, 'tools', 'shell', 'index'));
+const PASTE = pasted ? await import(pathToFileURL(pasteTool).href) : null;
+// (a normal run writes nothing while index.html is out of step with its parts: --check says so through paste.mjs's)
+if (PASTE && !check && PASTE.paste(PASTE.partsOf(root, 'index.html')) !== index) fail('index.html is out of step with its parts in tools/shell/index/: run node tools/paste.mjs first (nothing written)');
 
 // what is new in this release (whatsnew.json, by hand): it names this release, and its lists are sentences
 let news = '';
@@ -178,6 +188,8 @@ if (check) {
   if (fs.existsSync(path.join(root, 'tools/home/build.mjs'))) try { execFileSync(process.execPath, [path.join(root, 'tools/home/build.mjs'), '--check'], { stdio: 'inherit' }); } catch (e) { homeOk = false; }
   // (v276: engine.js, the engine in the shell packed from tools/engine/, likewise)
   if (fs.existsSync(path.join(root, 'tools/engine/pack.mjs'))) try { execFileSync(process.execPath, [path.join(root, 'tools/engine/pack.mjs'), '--check'], { stdio: 'inherit' }); } catch (e) { homeOk = false; }
+  // (16 December 2026: shared.js, index.html and tools/smoke.mjs pasted from their parts as they are now, tools/paste.mjs)
+  if (pasted) try { execFileSync(process.execPath, [pasteTool, '--check', '--root', root], { stdio: 'inherit' }); } catch (e) { homeOk = false; }
   const ok = hadOut === out && stamped === index && scanOk && homeOk && !stateStale.length, ws = wstale(), swOk = swOut === swText;
   console.log(hadOut === out && stamped === index ? `version.json and index.html's stamp are current (${version}, shell ${n})` :
     `${hadOut !== out ? 'version.json' : "index.html's stamp"} is out of date: run node tools/release.mjs`);
@@ -189,7 +201,13 @@ if (check) {
   process.exit(ok && swOk && !news && !ws.length && !ahead.length ? 0 : 1);
 }
 if (swOut !== swText) { fs.writeFileSync(path.join(root, 'sw.js'), swOut); console.log("wrote sw.js's story files (from stories/list.js)"); }
-if (stamped !== index) fs.writeFileSync(path.join(root, 'index.html'), stamped);
+if (stamped !== index) {
+  if (!pasted) fs.writeFileSync(path.join(root, 'index.html'), stamped);
+  else {
+    try { const r = PASTE.rewrite(root, 'index.html', stampOf); console.log(`wrote index.html's stamp into ${r.parts.join(', ') || 'no part'}, then index.html from its parts`); }
+    catch (e) { fail(String(e.message)); }
+  }
+}
 if (hadOut !== out) fs.writeFileSync(path.join(root, 'version.json'), out);
 for (const s of stateFiles) {
   if (!s.has) console.log(`${s.f} has no state markers (<!-- state (tools/release.mjs) --> and <!-- /state -->): add them where its state line goes`);

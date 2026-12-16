@@ -1,0 +1,217 @@
+</head>
+<body>
+<canvas id="gl" aria-label="Interactive 3D network"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="tip" role="status"></div>
+<div id="xrmsg" role="status"></div>
+<header id="top">
+  <div class="brand">Networks<span>the stories</span></div>
+  <button class="btn" id="btnOther" type="button" title="Choose another story">Stories</button>
+  <button class="btn" id="btnShared" type="button" data-open-shared aria-expanded="false" aria-controls="shared" title="Shared rooms: several headsets and screens see the same stories">Shared</button>
+  <div class="spacer"></div>
+  <button class="btn" id="btnSound" type="button" hidden aria-pressed="false">Sound on</button>
+  <button class="btn" id="btnSoundIco" type="button" data-sfx="none" hidden aria-label="Sound on" title="Sound on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5h3L8.5 2v12l-4-3.5h-3z"/><path class="w" d="M10.6 5.2a3.6 3.6 0 0 1 0 5.6M12.4 3.3a6.2 6.2 0 0 1 0 9.4"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
+  <button class="btn" id="btnInstall" type="button" hidden title="Install as an app">Install</button>
+  <button class="btn" id="btnAR" type="button" hidden title="Mixed reality: the network floats in your room"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l5.6 3.1v6.6L8 14.4l-5.6-3.1V4.7zM2.4 4.7L8 7.8l5.6-3.1M8 7.8v6.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="long">Enter </span>AR</button>
+  <button class="btn primary" id="btnVR" type="button" hidden title="View in your VR headset"><span class="long">Enter </span>VR</button>
+  <button class="btn" id="btnMode" type="button">Explore now</button>
+  <button class="btn fc" id="fcMore" type="button" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="fcMenu" title="More"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="13" cy="8" r="1.6"/></svg></button>
+  <div id="fcMenu" hidden></div>
+</header>
+<aside id="panel">
+  <button class="fc" id="fcHandle" type="button" aria-label="Close the controls" title="Close the controls"><i></i></button>
+  <div id="story" aria-live="polite"></div>
+  <div id="slides" hidden><button class="btn primary" id="btnNext" type="button" hidden>Next</button><button class="btn" id="btnSlides" type="button" aria-pressed="false" title="Stop at the end of each chapter of this story until you press Next">Slideshow: off</button></div>
+  <div id="explore"></div>
+</aside>
+<footer id="bar">
+  <button id="play" type="button" aria-label="Pause"></button>
+  <button class="btn primary" id="btnNextBar" type="button" hidden>Next</button>
+  <div id="track" role="slider" aria-label="Story position" tabindex="0" aria-valuemin="0" aria-valuemax="232" aria-valuenow="0"></div>
+  <div id="clock">0:00 / 3:51</div>
+  <span id="arrBar" hidden></span>
+  <div id="viewctl"></div>
+  <button class="fc ico" id="fcPrev" type="button" aria-label="Previous chapter" title="Previous chapter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM13.5 2.5v11L5.5 8z"/></svg></button>
+  <span class="fc" id="fcName"></span>
+  <button class="fc ico" id="fcNext" type="button" aria-label="Next chapter" title="Next chapter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM2.5 2.5v11l8-5.5z"/></svg></button>
+  <button class="fc ico" id="fcSound" type="button" data-sfx="none" hidden aria-label="Sound on" title="Sound on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5h3L8.5 2v12l-4-3.5h-3z"/><path class="w" d="M10.6 5.2a3.6 3.6 0 0 1 0 5.6M12.4 3.3a6.2 6.2 0 0 1 0 9.4"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
+  <button class="btn fc" id="fcText" type="button" aria-pressed="false" aria-controls="panel" title="The story's text">Text</button>
+  <button class="btn fc" id="fcCtl" type="button" aria-pressed="false" aria-controls="panel" title="Explore's controls">Controls</button>
+</footer>
+<!-- focus mode: the narration's words over the 3D, and a chapter's title as it starts (HOST.focus) -->
+<div id="subs" aria-hidden="true"><div></div></div>
+<div id="chtitle" aria-hidden="true"></div>
+<!-- phones and tablets: AR offered once, or on an iPhone the Home Screen for full screen (HOST.handheld) -->
+<div id="hhCard" hidden role="dialog" aria-labelledby="hhTitle" aria-describedby="hhText">
+  <b id="hhTitle"></b>
+  <p id="hhText"></p>
+  <div class="row"><button class="btn primary" id="hhGo" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l5.6 3.1v6.6L8 14.4l-5.6-3.1V4.7zM2.4 4.7L8 7.8l5.6-3.1M8 7.8v6.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Enter AR</button><button class="btn" id="hhNo" type="button">Not now</button></div>
+</div>
+<!-- developer mode: what is new in this release and what to test (HOST.dev, whatsnew.json) -->
+<div id="devCard" hidden role="dialog" aria-labelledby="devTitle">
+  <div class="head"><h2 id="devTitle">What is new</h2><span class="date" id="devDate"></span></div>
+  <div class="nav" id="devNav"><button class="btn" id="devOlder" type="button">Older</button><button class="btn" id="devNewer" type="button">Newer</button><span class="pos" id="devPos"></span></div>
+  <div id="devBody"></div>
+  <div class="row"><button class="btn primary" id="devLater" type="button">Later</button><button class="btn quiet" id="devGot" type="button">Got it</button><button class="btn quiet" id="devChecks" type="button">Test list</button></div>
+  <p class="note" id="devNote"></p>
+</div>
+<div id="picker" hidden role="dialog" aria-labelledby="pickTitle">
+  <div class="wrap">
+    <h1 id="pickTitle">Network stories</h1>
+    <p class="lede">The same ideas, very different networks. Each story takes a few minutes, then it is yours to explore.</p>
+    <div class="cards"></div>
+    <div class="repeat" role="group" aria-label="Repeat">
+      <button class="rep" type="button" data-repeat="all" aria-pressed="false">Repeat all</button>
+      <button class="rep" type="button" data-repeat="one" aria-pressed="false">Repeat one</button>
+      <button class="rep" type="button" id="btnSlidesAll" aria-pressed="false" title="Every story stops at the end of each chapter until you press Next">Slideshow</button>
+      <button class="rep" type="button" id="btnFocus" aria-pressed="false" title="Only the 3D, with slim bars and subtitles: Text brings the story's panel back (on by default on phones and tablets)">Focus view</button>
+      <span class="hint"></span>
+      <button class="rep" type="button" id="btnSndCheck" aria-expanded="false" aria-controls="sndcheck">Sound check</button>
+      <button class="rep" type="button" id="btnSharedPick" data-open-shared aria-expanded="false" aria-controls="shared">Shared</button>
+      <button class="rep" type="button" id="btnTakeAll" hidden title="Every story, its models and its narration on this device, for use without a network (HOST.offline)">Take all stories</button>
+    </div>
+    <div id="sndcheck" hidden>
+      <div class="row"><b>Sound check</b><span class="hint">No narration? Press both beeps. If you hear only one, choose that way to play.</span></div>
+      <div class="row">
+        <button class="rep" type="button" data-snd="beep:webaudio" data-sfx="none">Beep through Web Audio</button>
+        <button class="rep" type="button" data-snd="beep:media" data-sfx="none">Beep through an audio element</button>
+        <span class="sep"></span>
+        <button class="rep" type="button" data-snd="auto" aria-pressed="false">Automatic</button>
+        <button class="rep" type="button" data-snd="webaudio" aria-pressed="false">Web Audio</button>
+        <button class="rep" type="button" data-snd="media" aria-pressed="false">Audio element</button>
+        <button class="rep" type="button" data-snd="reset">Reset</button>
+      </div>
+      <div class="row">
+        <button class="rep" type="button" data-snd="sfx" aria-pressed="false">Sound effects: off</button>
+        <label class="vol">Volume <input id="sfxVol" type="range" min="0" max="100" step="5" value="75" aria-label="Sound effects volume"></label>
+        <button class="rep" type="button" data-snd="sfx:try">Try them</button>
+        <button class="rep" type="button" data-snd="voice" aria-pressed="true">Narration: on</button>
+        <span class="hint">Sound effects: clicks and chimes for buttons and the shared room, the stories' own sounds, and a quiet background for the flock and Pass it on. Both switches are for every story; in a shared room they are the room's, for everyone in it.</span>
+      </div>
+      <pre aria-live="off"></pre>
+    </div>
+    <div class="devrow"><button class="rep dev" type="button" id="btnDev" aria-pressed="false" title="For testers: what is new in this release and what to test, as the app opens and as each headset session starts">Developer mode: off</button><button class="rep dev" type="button" id="btnNews" title="What is new in this release, and what to test">What is new</button><a class="rep dev" id="devArch" href="architecture.html" target="_blank" rel="noopener noreferrer" hidden title="How the app is built: the architecture page, in a new tab">Architecture</a><a class="rep dev" id="devLog" href="https://stories.lab.lbi-netmed.com/logbook.html" target="_blank" rel="noopener noreferrer" hidden title="The developer logbook: the test place's, behind the room's password, in a new tab">Logbook</a><button class="rep dev" type="button" id="devThree" hidden title="Which three.js this device loads, from its next page load: r187 (the default) or r128 (the one before, for a check; developer mode only)">three.js: r187</button><button class="rep dev" type="button" id="devThreeGo" hidden title="Load the page again with the three.js chosen">Reload now</button></div>
+  </div>
+</div>
+<div id="shared" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="box">
+    <header><h2 id="shTitle">Shared space</h2><button class="btn" type="button" data-sh="close">Close</button></header>
+    <p class="sh-status" aria-live="polite"></p>
+    <div class="sh-pass" hidden>
+      <h3>This relay needs its password</h3>
+      <div class="row"><input id="shPass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="The relay's password"><button class="btn primary" type="button" data-sh="pass">Use</button></div>
+      <p class="hint sh-passnote" aria-live="polite"></p>
+    </div>
+    <div class="sh-out">
+      <p class="hint">In a room, several headsets and screens see the same stories in step. Each story stands at a station, a spot in the room: walk up to one in a headset, or follow one on a screen. Start the room here, and this dialog shows the steps for lining the headsets up and how each one lines up.</p>
+      <div class="sh-home" hidden>
+        <h3>The relay</h3>
+        <p class="hint sh-homewhat"></p>
+        <div class="row"><input id="shHome" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="The relay's password"><button class="btn primary" type="button" data-sh="home">Use</button></div>
+        <p class="hint sh-homenote" aria-live="polite"></p>
+      </div>
+      <div class="sh-relay">
+        <h3>Relay</h3>
+        <div class="row"><input id="shRelay" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="wss://relay.example.org" aria-label="Relay address"><button class="btn" type="button" data-sh="relay">Use</button></div>
+        <p class="hint">Whoever runs the relay has its address. A page that comes from the relay finds it by itself.</p>
+        <div class="row"><button class="btn" type="button" data-sh="forget" hidden title="This device asks for the relay's password again">Forget the password</button></div>
+      </div>
+      <h3>Rooms on this network</h3>
+      <ul class="sh-near"></ul>
+      <p class="hint">Rooms with someone on this network (the same Wi-Fi, or the same address on the internet). A room this device was in on this network is joined again by itself, within a week of its last use; one you left is not, and a room it was never in never is.</p>
+      <h3>Open rooms</h3>
+      <ul class="sh-rooms"></ul>
+      <div class="row mt"><button class="btn primary" type="button" data-sh="start">Start a room</button><button class="btn" type="button" data-sh="refresh">Refresh</button>
+        <input id="shCode" maxlength="3" autocomplete="off" spellcheck="false" placeholder="ABC" aria-label="Room code"><button class="btn" type="button" data-sh="code">Join by code</button></div>
+    </div>
+    <div class="sh-in">
+      <div class="sh-room"></div>
+      <div class="row sh-name"><input id="shRoomName" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Name this room (optional)" aria-label="The room's name"><button class="btn" type="button" data-sh="roomname">Set name</button><span class="hint sh-namehint"></span></div>
+      <canvas id="shMap" role="img" aria-label="Room map: the stations and the people, seen from above. Click a station to follow it."></canvas>
+      <p class="hint">Dot: where you stand at a station. Square: where its story floats. Arrows: people. Up is forward.</p>
+      <h3>Setting up a room</h3>
+      <ul class="sh-lu"></ul>
+      <details class="sh-guide" open><summary>The steps (in a headset: the menu, Circles, Room setup)</summary>
+        <ol>
+          <li><b>Before:</b> each Quest scans this room once (Settings, Physical space, Space setup, with Physical space features on). Every headset on the same Quest Browser version, the same bookmarked address and the same Wi-Fi. Two tape crosses on the floor, A and B, about 2 m apart (1 m at least), with an arrow from A to B: they set the room and its floor.</li>
+          <li><b>Line up, one headset at a time</b> (each headset's menu opens at it by itself as it enters AR): the first headset presses <b>Calibrate</b>: the controller pointing down, the bright ring at its tip on spot A on the floor, the trigger, then spot B. That sets the room and its floor, whatever each headset's own floor says. Spots at different heights, or spot A well above the floor (a table), are refused: touch them again on the floor. Each of the others calibrates on the same spots; one lined up by them already is asked by eye instead (below). A VR headset elsewhere skips this.</li>
+          <li><b>Check:</b> <b>Check at A</b>, then the ring on spot A itself, on the floor, and the trigger (the result says how much of it is in height when that is 2 cm or more: a headset's floor that differs). Up to 10 cm: lined up (the menu closes). 10 to 25 cm: fine for walking about. Over 25 cm: not lined up, back to Line up to calibrate again. With someone, <b>Check here</b> on both headsets within 20 s, both tips on one spot (the only check while the room has no spots). Everyone's name tag should float just above the real person's head. <b>By eye:</b> at the start of each session, after waking and whenever the room may have moved in a headset, it shows its two orange crosses where it puts the spots and asks <em>Are both crosses on your spots?</em> Yes counts as a check; <em>No, calibrate again</em> opens Line up.</li>
+          <li><b>Not lined up:</b> <b>Re-align</b> on that headset, then check again. Still out: <b>Calibrate</b> on the two spots, on every headset (spot A, then spot B). Still out: check each headset's room scan and browser version, then <b>Fresh shared space</b> (everyone leaves AR; one headset first, the others after <em>Room ready</em>).</li>
+        </ol>
+      </details>
+      <div class="sh-trk" hidden>
+        <h3>The PC's trackers</h3>
+        <div class="row"><button class="btn" type="button" data-sh="trkon" aria-pressed="false" title="This room uses the trackers SteamVR sees on the relay's PC: the headsets see them, and the studio's things can follow them">Use the PC's trackers in this room: off</button><span class="sh-trkst" aria-live="polite"></span></div>
+        <div class="row"><select id="shTrkArea" aria-label="Which area's tape crosses the tracker lies on" hidden></select><select id="shTrkPick" aria-label="The tracker lying on the spot"></select><button class="btn" type="button" data-sh="trkspot:a">Set spot A</button><button class="btn" type="button" data-sh="trkspot:b">Set spot B</button></div>
+        <p class="hint sh-trknote" aria-live="polite"></p>
+        <p class="hint">Lining up by hand: lay a tracker flat on spot A (the tape cross on the floor), pick it here, press Set spot A and leave it still for a second; then the same on spot B. It holds while the base stations stay where they are and SteamVR's room setup is not run again. Move a tracker to see which row is which, and give it a name.</p>
+        <ul class="sh-trks"></ul>
+      </div>
+      <h3>Stations</h3>
+      <ul class="sh-stations"></ul>
+      <p class="hint">Panels: what the headsets at a station's circle show of its story's panels (shown, controls only or hidden), for everyone there. Lock story: nobody there can move, turn or resize its scene or move its panel. Lock circles: nobody can move, add or remove a circle.</p>
+      <div class="row mt"><button class="btn" type="button" data-sh="arrange">Arrange all</button><select id="shAdd" aria-label="Story for a new station (or the studio or one of the studio's scenes)"></select><button class="btn" type="button" data-sh="add">Add a station</button><button class="btn" type="button" data-sh="lock" aria-pressed="false" title="Once the circles are in place: nobody moves, adds or removes one by accident (the stories' scenes and panels have their own locks)">Lock circles</button><button class="btn" type="button" data-sh="near" aria-pressed="true" title="Listed under Rooms on this network for devices on the network of someone in it">Show on this network: on</button><button class="btn" type="button" data-sh="fresh" hidden title="Every page in the room moves to a new address, where the headsets make a new shared space together">Fresh shared space</button></div>
+      <div class="row mt sh-look"><span>In the headsets, for everyone here:</span><select id="shLabels" aria-label="Labels in the headsets: the small labels inside the scenes" title="The small labels inside the scenes"><option value="face">Labels: on top</option><option value="fixed">Labels: in 3D</option><option value="hidden">Labels: hidden</option></select><select id="shCards" aria-label="Cards in the headsets: the story panels, the station cards and the name tags" title="The larger ones: the story's text panel and play bar, the station cards over the circles and people's name tags"><option value="fixed">Cards: in 3D</option><option value="face">Cards: on top</option><option value="hidden">Cards: hidden</option></select><button class="btn" type="button" data-sh="free" aria-pressed="true" title="Free: the grip turns what it holds with your hand. Facing you: things you move keep facing you">Moving: free</button><button class="btn" type="button" data-sh="subs" aria-pressed="false" title="Subtitles at the start: what every headset here shows until it changes its own (its menu's Subtitles row); a change here takes every headset back to it">Subtitles at the start: off</button><button class="btn" type="button" data-sh="ask" aria-pressed="true" title="Ask first (the default): walking in does nothing; pointing at a circle's card or icon and pressing asks whether to go in, and no rings are drawn; the lobby is still walked into. Walk in: a headset goes into a circle by walking into it">Circles: ask first</button></div>
+      <div class="row mt sh-look sh-menus"><button class="btn" type="button" data-sh="menus" aria-pressed="false" title="Limited (the default in a shared room): one short page with play, sound, subtitles, leaving the circle and lining up again. Full: every tab, as before">Menus: limited</button><span class="sh-menus-say">Subtitles at the start: each headset can change its own. The headsets' menu: limited for visitors (staff unlock one by holding both sticks down for 2 seconds), or full for everyone.</span></div>
+      <div class="row mt sh-look sh-same" hidden><select id="shSame" aria-label="The story everyone in this room goes into"></select><button class="btn" type="button" data-sh="same" title="Every headset in this room goes into this story at the room's All stories circle, from its start, and stays in it until released">Everyone into this story</button><button class="btn on" type="button" data-sh="samerelease" aria-pressed="true" hidden>Release</button><span class="sh-samesay"></span></div>
+      <div class="row mt sh-look sh-pres" hidden><button class="btn" type="button" data-sh="pres" aria-pressed="false" title="Only the presenter's ray and presses act in the scene; every other headset keeps its own menu, its ray inside it only">Presenter mode: off</button><select id="shPres" aria-label="Who presents" hidden></select><span class="sh-pressay"></span></div>
+      <div class="row mt sh-look sh-off" hidden><button class="btn" type="button" data-sh="offall" title="Every story's card at this room's All stories circles again">Show all</button><span class="sh-offsay"></span><div class="sh-offs" role="group" aria-label="The stories shown at this room's All stories circles: ticked, shown"></div></div>
+      <div class="row mt sh-look sh-defaults" hidden><button class="btn" type="button" data-sh="resetall" title="Every other headset in this room: every setting back to the app's defaults and developer mode off, once. Press twice. Laptops, phones and this device keep their own">Reset everyone's settings</button><button class="btn" type="button" data-sh="freshjoin" aria-pressed="false" title="Every headset that joins this room starts from the defaults, developer mode off; never the device that switched it on">Defaults on joining: off</button><span class="sh-defsay"></span></div>
+      <div class="row mt sh-look sh-hush" hidden><button class="btn on" type="button" data-sh="hush" aria-pressed="true" title="The two soft notes every device plays when someone joins or leaves this room: on or off for everyone here">Join and leave sounds: on</button><span class="sh-hushsay"></span></div>
+      <div class="row mt sh-look sh-rec" hidden><button class="btn" type="button" data-sh="recall" aria-pressed="false" title="Every device in this room (headsets and pages, developer mode or not) records a run log with its hands every 10 s, for 30 minutes at most; switched off, each ends it and sends it to the relay">Record every device: off</button><span class="sh-recsay"></span></div>
+      <h3>People</h3>
+      <ul class="sh-people"></ul>
+      <p class="hint">Follow a person in a headset: this page shows whichever station they stand at, switching as they walk (for people watching on a screen instead of wearing a headset).</p>
+    </div>
+    <h3>Sound</h3>
+    <div class="row sh-sound"><span>On this device (in a shared room, the room's):</span><button class="btn" type="button" data-sh="sfx" aria-pressed="true" title="Clicks, chimes and the stories' own sounds (whooshes, beeps, picks), for every story">Sound effects: on</button><button class="btn" type="button" data-sh="voice" aria-pressed="true" title="The stories' spoken narration, for every story (subtitles and sound effects go on without it); in a shared room for every page and headset there, also those that changed their own">Narration: on</button></div>
+    <h3>You</h3>
+    <div class="row"><input id="shName" maxlength="32" autocomplete="nickname" aria-label="Your name"><div class="sh-colors" role="group" aria-label="Your colour"></div></div>
+  </div>
+</div>
+<div id="livebar" hidden role="alert"><span></span><button class="btn primary" type="button" data-live="reload">Reload now</button><button class="btn" type="button" data-live="room" hidden>Reload every device</button><button class="btn" type="button" data-live="later">Later</button></div>
+<button class="btn primary" id="xrgo" type="button" hidden>Enter VR to continue</button>
+<div id="loading"><div><span id="ldLine">Loading</span><div id="ldBar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span id="ldStep"></span></div></div>
+<div id="nogl">This app needs WebGL, which this browser has turned off.</div>
+<script src="stories/list.js?v=87254499c6e5b8d5"></script>
+<script>
+// (three.js stage 1, plan row TJ; docs/agents/shell.md "Two copies of three.js") which copy of three.js this page loads:
+// r187 since the flip (step 10), the plain tag of three.min.js below (plain, so the browser's preload scanner fetches it
+// early, as ever), unless this device chose r128 (localStorage threeRev '128': the Debug tab's row, developer mode's line,
+// the bench's three step) with developer mode on, and never on the main site. Then three-r128.min.js is written here while
+// the page is still parsing, followed by the start of a comment that hides the plain tag (it ends with the plain tag's own
+// comment). threeRev '187-fallback' (r128 did not come last time: offline, as three-r128.min.js is not in the offline
+// copy, or a file that did not run) tries r128 once more; '187-failed' (it did not come twice) stays on r187 until r128 is
+// chosen again. '187', nothing, or a word from before the flip ('128-fallback', '128-failed') is the default, r187
+self.THREE_ASKED = (function () {
+  let rev = '', dev = '';
+  try { rev = localStorage.getItem('threeRev') || ''; dev = localStorage.getItem('devMode') || ''; } catch (e) { /* storage blocked: r187 */ }
+  return (rev === '128' || rev === '187-fallback') && dev === 'on' && location.hostname !== 'stories.lbi-netmed.com' ? '128' : '187';
+})();
+// (r128 asked for and not had, its file or the compat file: r187 written now, and said on this device as above)
+self.THREE_FELL = function (more) {
+  try { localStorage.setItem('threeRev', localStorage.getItem('threeRev') === '187-fallback' ? '187-failed' : '187-fallback'); } catch (e) { /* storage blocked */ }
+  self.THREE_ASKED = '187-fallback';
+  document.write('<script src="three.min.js"><\/script>' + (more || ''));
+};
+if (self.THREE_ASKED === '128') document.write('<script src="three-r128.min.js"><\/script><!--');
+</script>
+<script src="three.min.js"></script><!-- (the end of the chooser's comment when it wrote r128) -->
+<script>if (self.THREE_ASKED === '128' && (!self.THREE || THREE.REVISION !== '128')) THREE_FELL();</script>
+<script>
+// (r187 asked for, the default or after a fallback, and not had: no three.js at all, or a three.min.js still holding r128's
+// bytes, a cache from before the flip that has not caught up, such as GitHub Pages' 10 minutes for a visit no service
+// worker answers. three-r187.min.js, the same bytes under a name that never held r128, is written instead; it sets the
+// global THREE afresh. The tools' --three 128 answers that name with nothing, so their r128 stays: tools/lib/three.mjs)
+if (self.THREE_ASKED !== '128' && (!self.THREE || THREE.REVISION !== '187')) document.write('<script src="three-r187.min.js"><\/script>');
+</script>
+<script src="three-compat.js"></script>
+<script>
+// (r128 without its compat file would run bare: r187 instead, and the compat file asked for once more; r128 with it after a
+// '187-fallback' is r128 chosen again)
+if (self.THREE_ASKED === '128') {
+  if (!THREE.COMPAT) THREE_FELL('<script src="three-compat.js"><\/script>');
+  else try { if (localStorage.getItem('threeRev') === '187-fallback') localStorage.setItem('threeRev', '128'); } catch (e) { /* storage blocked */ }
+}
+</script>
+<script>
