@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 85**.
+**the next part is 86**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 85 measures every story whole on r187 against r128 (plan row TJ, stage 1, step 8, networks-v368) on q3x and q3u (16 December, UTC): frame time passes in 26 of 28 stories on q3x and 28 of 28 on q3u, cellstress and drawlab (over the missed-frames mark in single runs) pass an A B B A re-run, pictures alike (robots differ only where the live robots stand); finding: r187 compiles shaders mid-story (endo +8, starter-protein +4, zoom +4, tutorial +3 programs, r128 0), being fixed for v369, and starter-protein draws half the triangles in chapter 3.
 Part 84 measures v367 and v368 (plan row TJ, stage 1, step 9, networks-v368) on q3x and q3u (16 December, UTC): the studio's tags are drawn right on r187 on both (gone, not smaller), the standard material is as bright as r128's (within 0.1 %), the eye order `'object'` saves nothing that counts (dive -0.12 ms on q3x, -0.34 on q3u, inside the spread; kept `'eye'`), gate 2's unread rows pass (H1, H2; hello's difference is a cadence one), the budgets agree but for r187's own program count (tutorial +3, OVER by one); dive's missed frames on q3x (+0.93) stay for the owner at the flip.
 Part 83 measures gate 2, r128 against r187 as they are (plan row TJ, stage 1, step 7, networks-v366) on q3x and q3u (15 to 16 December, UTC): frame times alike in W, S and AR (means within 0.07 ms), GL errors 0, pictures alike, no 4 % darkening seen; by the letter H5 fails in dive's missed frames (+0.93 a second) and the heavy hello stretch (+2.9), H3 has one OVER (tutorial programs, probably the measuring); foveation and the session rows were not read, so part 84 (v367 and v368) reads them.
 Part 82 measures the shared rooms with r187 beside r128 (plan row TJ, stage 1, step 6, networks-v366, no release) on q3x and q3u (15 December, UTC): no finding; together 50/50 and 38/38 steps, presenter 59/59 and 54/54 (as part 69), 16/16 and 23/23 sync points met, `rooms` on r187 33/33 and 37/37, no fallback, no page or THREE errors; name signs and bodies not visible in the pictures (untested).
@@ -31,6 +32,183 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 85. Every story whole on r187 against r128 on the Quest 3s (networks-v368, q3x and q3u, plan row TJ, stage 1, step 8)
+
+**Why.** Gate 2 (part 83) and part 84 measured four stories closely (airports, lbi, tutorial, dive). Step 8 plays every
+other story whole once on each copy, so that no story flips to r187 unseen: the 28 stories of the two halves **H1**
+(nmd, endo, pet, micro, ovary, qubits, mutation, topo, pass, soil, cdk5, exposome, proteins, spatial) and **H2** (ppicell,
+flock, robots, cellstress, crowds, drawlab, hello, starter-body, starter-cell, starter-data, starter-net, starter-protein,
+starter-zoom, zoom). The brief was `bench-8.md` (not in the repository). Nothing is fixed here: the agents measure, read
+and mark.
+
+**When and what ran.** Release **networks-v368** throughout (no push came in), 16 December UTC, two Sonnet measurers at
+once, one a headset: q3x (the verdict, order A H1, B H1, B H2, A H2; A is r128, B is r187) from 03:18 (its last quarter posted at 08:04) and q3u (the
+second sample, order B H1, A H1, A H2, B H2) from 03:22 to 08:36. Every quarter is a `whole <half> --three <arm> --pics 4
+--view fixed` of 14 stories (an hour to two hours); 56 whole jobs a headset, every one ended *done*, every job's revision
+matched its arm, 0 repairs. q3x then ran the budgets of all 32 stories on both copies (about 08:44 to 09:24 UTC) and, after reading the table, the
+re-run below (10:11 to 10:22). Both headsets were left on r128; nothing was cancelled,
+pushed or deleted. Job ids (prefix `20261216-`; story ids in the order of the halves above):
+
+| Quarter, arm, half | q3x | q3u |
+|---|---|---|
+| arm switch | r128 031745-caw5 | r187 031748-dbj0 |
+| 1: H1 | A r128: nmd 031810-hcc3, endo 031811-3p2r, pet 031811-dntp, micro 031812-sgk3, ovary 031812-eh2h, qubits 031813-xg1j, mutation 031814-0wxb, topo 031815-j37c, pass 031815-1hvh, soil 031816-5hn8, cdk5 031817-lleu, exposome 031817-uxbw, proteins 031818-sao3, spatial 031819-1mk9 | B r187: nmd 032215-o6av, endo 032216-6ukk, pet 032216-4ggw, micro 032217-zne2, ovary 032218-dar4, qubits 032218-yxjg, mutation 032219-wtni, topo 032220-ovcb, pass 032220-zmyr, soil 032221-lxd9, cdk5 032222-pfqn, exposome 032222-ba41, proteins 032223-smit, spatial 032224-dnji |
+| arm switch | r187 052701-ke3m | r128 (inside `whole`, id not captured) |
+| 2: H1 | B r187: nmd 052726-jwo9, endo 052726-r599, pet 052727-zsb2, micro 052728-9dhz, ovary 052728-8c8v, qubits 052729-5e0y, mutation 052730-aual, topo 052730-1fg0, pass 052731-caa8, soil 052732-64bp, cdk5 052732-9sg9, exposome 052733-tl6u, proteins 052733-v5fp, spatial 052734-wt9l | A r128: nmd 051909-2m14, endo 051909-oeao, pet 051910-34m2, micro 051911-50j8, ovary 051911-mkol, qubits 051912-zqk6, mutation 051913-uy7u, topo 051913-6zky, pass 051914-brs3, soil 051915-vkiq, cdk5 051915-9an6, exposome 051916-2z60, proteins 051917-gmku, spatial 051917-lak2 |
+| arm switch | r187 072424-mbc0 | r128 071710-19sh |
+| 3: H2 | B r187: ppicell 072449-vhlj, flock 072450-1874, robots 072451-rqvu, cellstress 072451-knup, crowds 072452-no3a, drawlab 072453-v2f1, hello 072453-k0zu, starter-body 072454-yag1, starter-cell 072455-5fnr, starter-data 072456-qkl9, starter-net 072456-ukiz, starter-protein 072457-64ca, starter-zoom 072458-wldr, zoom 072458-rwy1 | A r128: ppicell 071735-mbv0, flock 071736-zbr8, robots 071737-pnqu, cellstress 071738-42dy, crowds 071738-rxpo, drawlab 071739-ufw0, hello 071740-j6bq, starter-body 071741-xb26, starter-cell 071741-d32g, starter-data 071742-nbjk, starter-net 071743-ow0k, starter-protein 071743-o994, starter-zoom 071744-yr25, zoom 071745-jwcv |
+| arm switch | r128 080419-hvtf | r187 075652-658d |
+| 4: H2 | A r128: ppicell 080444-xsrp, flock 080445-urud, robots 080445-6ipt, cellstress 080446-aqag, crowds 080447-4t9u, drawlab 080448-f8gz, hello 080448-ouq8, starter-body 080449-nl2s, starter-cell 080450-r2yc, starter-data 080450-ae1u, starter-net 080451-kmcs, starter-protein 080452-m8as, starter-zoom 080452-xisr, zoom 080453-nik2 | B r187: ppicell 075718-vjl3, flock 075718-0mar, robots 075719-0eyc, cellstress 075720-cite, crowds 075720-fjm9, drawlab 075721-sihe, hello 075722-vcca, starter-body 075723-8jjc, starter-cell 075723-evqu, starter-data 075724-0es2, starter-net 075725-yicn, starter-protein 075726-zbd6, starter-zoom 075727-v0mr, zoom 075727-0049 |
+| budget r128 (32 stories) | arm switch 084404-n8t4; jobs 084429-gtz1 to 084452-nuzl | none |
+| budget r187 (32 stories) | arm switch 092326-fw4p; jobs 092351-liq4 to 092414-59zg | none |
+| `three default` | 100329-ecfj | 083631-xiw1 |
+| re-run, A B B A (`three-ab whole:cellstress,drawlab`) | A 101135-bw9g (cellstress), 101136-9ogu (drawlab); B 101600-3r6k, 101601-6pr0; B 101746-x5gp, 101747-n58v; A 101932-73rw, 101933-v2ib; switches 101110-6ass, 101535-n3yh, 101721-gdfm, 101907-olwp; default 102052-yvu7 | none |
+
+q3u's own `from auto` jobs 031212-9qsk (lost before ours) and 031744-1gkf were not touched. A whole job does not record
+the session rows (`xrSettled`, layer kind, `hasDepthSensing`, foveation) nor draws, programs or uploads: those come from
+parts 83 and 84 and, for the counts, from q3x's budgets. `whole --read` took `--against` as one comma-joined value, and
+wrote its table to stdout (the measurers saved it and paired the arms by story).
+
+**The pass marks** (q3x decides; q3u is the second sample).
+
+| mark | q3x | q3u |
+|---|---|---|
+| H1 revision right in every job, 0 repairs | pass: r128 on every A job, r187 on every B job | pass (the same) |
+| H1 page and GL errors 0; every story reaches explore mode | pass: `errs` 0 and GL 0 in every chapter, 56 of 56 in explore | pass: `errs` 0 in all 56, 56 of 56 in explore |
+| H1 `xrSettled` 0, layer `XRWebGLLayer`, `hasDepthSensing` false | not recorded by whole jobs (read in parts 83 and 84: all as marked) | not recorded |
+| H3 no `OVER` in the budget | **OVER in programs only**, four stories: endo +8, tutorial +3, starter-protein +4, zoom +4 (no chapter row OVER) | no budget run |
+| H3 draws an eye on r187 equal or fewer | pass except robots chapter 2, 11 against 10 (a live simulation; below the budget's own limit) | not recorded |
+| H3 uploads at most +10 % a kind | run totals within -6 % to +0.4 % except starter-protein +11.6 % (54604 to 60950 KB; the baseline holds no per-kind figures) | not recorded |
+| H4 pictures: nothing missing, flipped, doubled, stuck opaque; brightness within 5 % | pass by eye on the pairs looked at; 24 of 28 stories within 5 % in every pair; the outliers are live scenes at other moments (reading 1) | pass by eye on sheets H1-1, H2-1, H2-2 and by numbers on the rest |
+| frame time, a story at a time (missed frames a second B <= A + 1.0, GPU B <= A + 5 points, weakest chapter's worst 5 s B <= A + 1.5 ms) | 26 of 28 pass; **cellstress +1.50 and drawlab +1.60 missed a second fail by the letter**, both pass the re-run below | 28 of 28 pass (drawlab +1.00 exactly, at the limit; cellstress -0.40) |
+
+**The stories on q3x** (A r128 / B r187; mean ms and missed frames a second, then the longest frame in ms, GPU busy in
+percent, draws an eye summed over the chapters and explore, programs, uploads in KB; whole jobs, 28 stories; the counts
+from the budgets). The means are the 120 Hz floor (8.35 to 8.45 ms) on every story but drawlab.
+
+| story | mean ms | missed a s | longest | GPU % | draws | programs | uploads KB (change) | verdict |
+|---|---|---|---|---|---|---|---|---|
+| nmd | 8.37 / 8.37 | 0.58 / 0.65 | 34 / 66 | 80 / 80 | 135 / 135 | 1 / 1 | 145724 / 145709 (-0.0 %) | pass |
+| endo | 8.42 / 8.42 | 1.35 / 1.34 | 46 / 100 | 71 / 70 | 153 / 153 | 0 / 8 | 161680 / 161447 (-0.1 %) | pass on frame time; programs +8 |
+| pet | 8.37 / 8.38 | 0.61 / 0.65 | 50 / 50 | 73 / 72 | 71 / 71 | 0 / 0 | 83252 / 78453 (-5.8 %) | pass |
+| micro | 8.38 / 8.38 | 0.70 / 0.70 | 60 / 58 | 65 / 64 | 109 / 109 | 2 / 3 | 119010 / 119010 | pass |
+| ovary | 8.37 / 8.37 | 0.58 / 0.63 | 39 / 38 | 55 / 56 | 96 / 96 | 0 / 1 | 123260 / 123260 | pass |
+| qubits | 8.38 / 8.37 | 0.60 / 0.46 | 42 / 42 | 51 / 51 | 124 / 124 | 0 / 1 | 135159 / 135417 (+0.2 %) | pass |
+| mutation | 8.38 / 8.38 | 0.68 / 0.65 | 50 / 38 | 47 / 47 | 76 / 76 | 0 / 0 | 144866 / 145472 (+0.4 %) | pass |
+| topo | 8.38 / 8.38 | 0.73 / 0.73 | 34 / 49 | 63 / 63 | 81 / 81 | 0 / 0 | 361974 / 361022 (-0.3 %) | pass |
+| pass | 8.40 / 8.41 | 0.82 / 0.95 | 35 / 42 | 60 / 60 | 77 / 77 | 0 / 0 | 179067 / 177959 (-0.6 %) | pass |
+| soil | 8.37 / 8.38 | 0.60 / 0.64 | 51 / 33 | 68 / 68 | 127 / 127 | 0 / 1 | 113650 / 108850 (-4.2 %) | pass |
+| cdk5 | 8.37 / 8.37 | 0.51 / 0.53 | 31 / 43 | 52 / 52 | 130 / 130 | 0 / 0 | 152428 / 152389 | pass |
+| exposome | 8.37 / 8.37 | 0.50 / 0.47 | 50 / 42 | 65 / 65 | 78 / 78 | 2 / 2 | 111346 / 111354 | pass |
+| proteins | 8.37 / 8.36 | 0.52 / 0.43 | 38 / 45 | 47 / 47 | 86 / 86 | 0 / 0 | 121248 / 121248 | pass |
+| spatial | 8.37 / 8.39 | 0.58 / 0.79 | 31 / 30 | 59 / 58 | 226 / 226 | 0 / 0 | 123599 / 123595 | pass |
+| ppicell | 8.41 / 8.41 | 1.15 / 1.23 | 50 / 100 | 71 / 70 | 139 / 139 | 0 / 0 | 122452 / 122452 | pass |
+| flock | 8.37 / 8.37 | 0.55 / 0.55 | 21 / 32 | 41 / 40 | 20.5 / 20.5 | 0 / 0 | 79802 / 79717 (-0.1 %) | pass |
+| robots | 8.36 / 8.38 | 0.46 / 0.71 | 19 / 28 | 52 / 51 | 64 / 65 | 0 / 0 | 199636 / 199814 (+0.1 %) | pass; chapter 2 draws +1 |
+| cellstress | 8.35 / 8.45 | 0.30 / 1.80 | 16 / 35 | 64 / 64 | 18 / 18 | 0 / 0 | 17728 / 17728 | fail by the letter; passes the re-run |
+| crowds | 8.39 / 8.38 | 0.90 / 1.00 | 25 / 35 | 59 / 59 | 8 / 8 | 0 / 0 | 23162 / 22782 (-1.6 %) | pass |
+| drawlab | 9.63 / 9.75 | 11.40 / 13.00 | 120 / 148 | 82 / 82 | 8 / 8 | 6 / 6 | 51477 / 51477 | fail by the letter; passes the re-run |
+| hello | 8.37 / 8.36 | 0.47 / 0.42 | 27 / 17 | 44 / 43 | 53 / 53 | 0 / 2 | 133491 / 133199 (-0.2 %) | pass |
+| starter-body | 8.37 / 8.37 | 0.47 / 0.61 | 40 / 47 | 60 / 60 | 51 / 51 | 0 / 0 | 62863 / 62863 | pass |
+| starter-cell | 8.38 / 8.35 | 0.76 / 0.31 | 28 / 18 | 49 / 49 | 54 / 54 | 0 / 1 | 51487 / 51487 | pass |
+| starter-data | 8.37 / 8.35 | 0.61 / 0.24 | 25 / 17 | 43 / 42 | 68 / 68 | 0 / 1 | 62121 / 62121 | pass |
+| starter-net | 8.40 / 8.39 | 1.18 / 0.91 | 31 / 32 | 49 / 49 | 20 / 20 | 1 / 1 | 30607 / 30607 | pass |
+| starter-protein | 8.37 / 8.37 | 0.70 / 0.48 | 20 / 33 | 56 / 53 | 31.0 / 27.1 | 0 / 4 | 54604 / 60950 (+11.6 %) | pass on frame time; programs +4, uploads +11.6 % |
+| starter-zoom | 8.36 / 8.38 | 0.65 / 0.69 | 30 / 40 | 50 / 49 | 43 / 43 | 0 / 1 | 62481 / 62481 | pass |
+| zoom | 8.38 / 8.39 | 0.69 / 0.81 | 49 / 54 | 55 / 54 | 208 / 208 | 0 / 4 | 172248 / 172284 | pass on frame time; programs +4 |
+
+The weakest chapter's worst 5 s differs by -0.08 to +0.14 ms in every story but cellstress (+0.09) and drawlab (+0.12),
+all inside +1.5. Frames over 25 ms: 0 to 11 on both copies (ppicell 11 / 13 the most). The largest differences in the 26
+passing stories are +0.25 missed a second (robots) and +0.21 (spatial); the longest frames of nmd (34 / 66), endo (46 /
+100) and ppicell (50 / 100) are single hitches, endo's probably the compiled programs (reading 3).
+
+**q3u in short** (the second sample; mean, missed a second A / B, GPU busy equal within 3 points). Every story's mean is
+8.36 to 8.43 ms on both copies, except drawlab 9.67 / 9.76. Missed frames a second B minus A: -0.59 (starter-net) to
++0.54 (endo, 1.50 to 2.04, its weakest chapter 3 at 5.17 missed a second on r187 with GPU 88 %), spatial +0.28, drawlab
++1.00 (12.6 / 13.6, GPU 82 / 81, longest 163 / 150: heavy on both copies already). cellstress -0.40, crowds -0.30. Longest
+frames swing both ways (endo +30, robots +25, flock -33), single hitches. No story fails; drawlab sits at the limit.
+q3u disagrees with q3x on cellstress (q3x +1.50, q3u -0.40), which is why q3x's was named for a re-run alone.
+
+**The budget** (q3x; the r128 arm of this release is the baseline, not `tools/bench/budgets/quest-3.json`; `budget --read
+<r187 ids> --against budget-all-r128-q3x.json`, its output saved from stdout to `budget-all.md`). 32 stories, 256 chapter
+and explore rows and 32 run rows: 284 rows ok, **5 OVER, all in the programs column of four stories**, none in a chapter or
+explore row; calls and triangles flag nothing. Run rows of the four: endo 8 against 0 programs, tutorial 3 against 0,
+starter-protein 4 against 0, zoom 4 against 0 (uploads equal except starter-protein). r187 also compiles 1 program in lbi,
+micro, ovary, qubits, soil, starter-cell, starter-data and starter-zoom and 2 in hello, all within the limit of +2. r128
+compiles 0 programs during the run in every story. Draws an eye are equal in every row but robots' chapter 2 (10 against
+11) and starter-protein's (fewer: chapter 3 11 against 9). The command exited 1 because of the four.
+
+**Brightness and pictures.** Mean grey of the 640 px pictures, r187 against r128: every pair within 5 % in 24 of 28
+stories on q3x and all but a few on q3u. Outside, all live or timing: **robots** (q3x pictures 3 to 5 +49 %, +31 %, +31 %;
+q3u -7.9 %, -22.7 %, -22.4 %, picture 2 +6.7 %), pass (q3x picture 2 -42.5 %, q3u -11 %: the fish are a live simulation),
+ppicell picture 3 (q3x +24.7 %, q3u -18.6 %: another moment of the cell, the rest of its pairs 0.0 %), cdk5 picture 4 (q3x
++23 %: another panel and time), proteins picture 4 (q3x -10 %: a moment later), hello picture 4 (q3u +12.4 %: a panel
+button on one arm only), starter-net picture 3 (q3u +9.4 %), starter-zoom picture 3 (q3x +6.8 %), ovary picture 2 (q3x
+-6.4 %, q3u +5.7 %), starter-protein (q3u picture 3 +4.6 %, picture 5 -3.6 %). The scenes are dark (means 4 to 16 of
+255), so a small pixel change is a large percentage. Nothing missing, flipped, doubled or stuck opaque in the pairs looked
+at (q3x: the outlier pairs only; q3u: sheets H1-1, H2-1 and H2-2 whole). Not looked at: lbi's and ppicell's see-through
+order near the eye, drawlab's crowds and starter-net's labels got no dedicated look; the Stories screen's miniatures were
+not examined (made on r128 by design until step 11).
+
+**The re-run of cellstress and drawlab** (q3x, 10:11 to 10:22 UTC, `three-ab whole:cellstress,drawlab --order abba --pics
+2 --view fixed`; `bench/8r-q3x/ab.md`). All 8 jobs done, each on its arm, 0 repairs, GL errors 0. B minus A, with the
+spread (the larger of one arm's two runs apart):
+
+| measure | cellstress A / B | B - A | spread | drawlab A / B | B - A | spread |
+|---|---|---:|---:|---|---:|---:|
+| mean ms | 8.36 / 8.39 | +0.03 | 0.03 | 9.61 / 9.55 | -0.06 | 0.1 |
+| missed a second (limit +1.0) | 3.60 / 4.35 | +0.75 | 0.5 | 11.2 / 11.4 | +0.2 | 1.2 |
+| GPU busy % (limit +5) | 70 / 71 | +1 | 2 | 73 / 74 | +1 | 2 |
+| weakest 5 s, mean ms (limit +1.5) | 8.365 / 8.38 | +0.015 | | 9.61 / 9.545 | -0.065 | |
+| script ms | 1.305 / 1.36 | +0.055 | | 1.915 / 1.805 | -0.11 | |
+| longest frame ms | 23.11 / 29.74 | +6.6 | 13.7 | 83.35 / 40.82 | -42.5 | 80 |
+| frames over 25 ms | 0 / 0.5 | +0.5 | 1 | 5 / 2.5 | -2.5 | 1 |
+
+Missed a second per run: cellstress A 3.4 and 3.8, B 4.6 and 4.1; drawlab A 11.2 and 11.2, B 12.0 and 10.8 (drawlab's
+first A run had one 123 ms frame; cellstress's one r187 run had a single 36.6 ms frame). The pictures of both stories
+look alike on both copies (the pairs bw9g / 3r6k picture 2 and 9ogu / 6pr0 picture 1 looked at).
+
+**Readings (the main conversation's).**
+
+1. *Robots' pictures differ only where the live robots stand.* On q3x two r128 moments show no robot in shot and their
+   r187 pairs do; on q3u three r187 moments show none and their r128 pairs do; the floor map and the cleaned trail are
+   drawn the same on both copies (`bench/8-q3x/outliers-H2.jpg`, `bench/8-q3u/chk-robots.png`). Not a fault.
+2. *cellstress and drawlab pass.* Over the missed-frames mark by the letter in step 8's single runs (+1.50 and +1.60 on
+   q3x), they pass an A B B A round on q3x (+0.75 with a spread of 0.5, +0.2 with a spread of 1.2; GPU, script and worst
+   5 s all within). Step 8's single runs were noise.
+3. *The budget's programs are not a measuring artefact* (gate 2 guessed so): r128 compiles 0 programs during the run in
+   every story, r187 compiles some (endo 8, starter-protein 4, zoom 4, tutorial 3; lbi, micro, ovary, qubits, soil,
+   starter-cell, starter-data, starter-zoom 1; hello 2). It is a real difference: r187 compiles shaders mid-story. An
+   Opus builder is fixing it for release v369 (step 9's reserve; its first finding: r187 keys a program by whether its
+   material is opaque, so a fade that turns a material see-through compiles a second program); being fixed. Endo's
+   longest frame on q3x, 46 to 100 ms, is probably that.
+4. *starter-protein on r187 draws half the triangles in chapter 3* (401.6k on r128, 192.6k on r187; draws 11 and 9;
+   explore 235.5k and 123.5k) and uploads 11.6 % more (almost all one 32 KB byte buffer uploaded 295 times against 53):
+   being looked into with the same fix; its pictures (q3u's pairs within 5 %) show no missing part at sheet size.
+5. *Panel uploads look doubled in the budget's `by` list on r187 only by the counter's split* (r128 counts the panel's
+   upload as texImage2D plus texSubImage2D, r187 as texSubImage2D twice): the bytes are equal.
+6. *The owner's answers before the flip* (16 December, about 10:30 UTC, multiple choice): dive's +0.93 missed frames a
+   second on q3x, *Flip and list it*; r187's mid-story shaders if the fix leaves one to three in a story, *Flip if frame
+   time passes*.
+
+**Pictures** (r128 left, r187 right). q3x, `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/8-q3x/`:
+`sheet-H1-pic3-1.jpg`, `sheet-H1-pic3-2.jpg`, `sheet-H2-pic3-1.jpg`, `sheet-H2-pic3-2.jpg` (picture 3 of each story, 7
+stories a sheet), `outliers.jpg` (pass, cdk5, proteins, ovary), `outliers-H2.jpg` (robots 3 and 4, ppicell 3, starter-zoom
+3), every picture under `pics-r128-H1/`, `pics-r187-H1/`, `pics-r128-H2/`, `pics-r187-H2/`; tables `paired.txt`,
+`whole-H1.out`, `whole-H2.out`, `budget-all.md`, `budget-all-r128-q3x.json`. q3u, `.../bench/8-q3u/`: `sheet-H1-1.png`
+to `sheet-H1-3.png`, `sheet-H2-1.png` to `sheet-H2-3.png` (picture 3 and 5 of each, 5 stories a sheet), `chk-robots.png`,
+`chk-pass-ovary-pic2.png`, `cmp-H1.md`, `cmp-H2.md`, `pics-128-H1/` and the like. Re-run: `.../bench/8r-q3x/` (`ab.md`,
+`pics/`). Logbook post `2026-12-16-three-every-story` sent.
+
+**Untested.** Worn comfort, controllers in the hand, sound unheard; `xrSettled`, layer kind, `hasDepthSensing` and
+foveation of these jobs (whole jobs do not record them; parts 83 and 84 read them on the same release); q3u's draws,
+programs and uploads (no budget there); the Stories screen's miniatures; lbi's and ppicell's see-through order near the
+eye, drawlab's crowds and starter-net's labels by eye; q3x's sheets H1-pic3-1 and the others were not all viewed whole;
+the Quest 2s were not run.
+
+**What follows.** v369 (the shader fix and starter-protein) measured on q3x (the budgets of the touched stories, their
+frame-time rows), then the flip (step 10: r187 the default on `dev`), with dive's row listed for stage 2.
 
 ## 84. v367 and v368 on the Quest 3s: the studio's tags, the eyes' order, the standard material, gate 2's unread rows, the budgets (networks-v368, q3x and q3u, plan row TJ, stage 1, step 9)
 
