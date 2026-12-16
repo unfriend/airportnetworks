@@ -52,11 +52,10 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
 **In flight**
 
 - Nothing of three.js stage 1 is in flight: the flip is released and measured; step 11 waits for the owner.
-- The post-event discussion's first run (`wf_3ed32371-c4b`, from 21:45 UTC on 16 December): the big files split (plan row
-  BF, worktree `split-files`), the event kit (EK, `event-kit`) and the QR trial on q3u (QR, `qr-trial`), each in a
-  worktree of its own. Next, on the split's parts: the room lock (RL), the panel back (PB), occlusion's logging (OL), the
-  vendor script and cross-checks (VL), the Mol* baker (MB), the qubits mode finder (QC), and the four
-  independence steps (IR, EC, PL, SF).
+- The post-event discussion's first run (`wf_3ed32371-c4b`): the big files split and the QR trial are merged into `dev`;
+  the event kit (plan row EK, worktree `event-kit`) is in its review and fix round. Next, on the split parts: the room lock
+  (RL), the panel back (PB), occlusion's logging (OL), the vendor script and cross-checks (VL), the Mol* baker (MB), the
+  qubits mode finder (QC), and the four independence steps (IR, EC, PL, SF).
 - The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
   runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
   Left, later: the early 45 to 76 ms frames at 1.8 to 3.6 s (cause not named) and the section's `stain()` and `noise3`
@@ -89,6 +88,8 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-16 23:20 UTC** The big files split merged into `dev` (the owner's review, "Break up the big files"; done, so plan row BF left the plan): `shared.js` (18 parts, `tools/shell/shared/`), `index.html` (10, `tools/shell/index/`) and `tools/smoke.mjs` (29, `tools/smoke/`) are built from parts by `node tools/paste.mjs` (`--check`, `--adopt`, `--where`), byte for byte the files they were (sha256 unchanged), so no release; `release.mjs` stamps into the parts; `rules.mjs` warns on a built file edited by hand; CLAUDE.md and AGENTS.md say so (`docs/agents/releases.md`, "Built files"). One Opus builder, one Sonnet review (two low findings), one Opus fix.
+- **2026-12-16 23:20 UTC** The QR trial on q3u merged (plan row QR; headset runs part 88, about 22:02 to 22:13 UTC, AR, unworn): `BarcodeDetector` has no QR service on Quest Browser 158; jsQR in a Worker at 640 px takes 38 ms from capture to answer and about 0.2 ms a frame at 5 reads a second; capture times on the XR clock; no lens or pose data. The owner's range test with the print page is next.
 - **2026-12-16 22:45 UTC** Where the stories and the shell stand on independence, mapped for the owner (`wf_5e4a6022-af7`, 4 agents, 0.6M tokens, read only): the shared parts reach every story at its opening with no story rebuilt; left are the pass-only language buttons, the `FORMAT` rule for story state, unprotected part names, 32 bookkeeping files a shell change rewrites, and untested readers of shared sets. The owner chose all four small steps: plan rows IR, EC, PL and SF.
 - **2026-12-16 21:58 UTC** The post-event discussion held with the owner (eight points; research `wf_1c492d5a-02b`, 16 agents, 2.2M tokens, read only): his answers are plan rows BF, EK, QR, RL, PB, OL, VL, MB and QC, and the bench stays exactly as it is (`docs/plan.md`, the standing answers). The first run started (BF, EK, QR).
 - **2026-12-16 19:08 UTC** The flip (v370) measured on q3x with q3u's own short run, 16 December from about 18:38 to 19:05, written up as headset runs part 87 (plan row TJ, stage 1, step 10; logbook posts `2026-12-16-three-flip` and `2026-12-16-three-flip-measured` sent). Both Quest 3s came up on r187 with no switch set and every report reads rev 187, asked 187, 0 repairs, GL errors 0, no fallback; pictures match v365's r187 look (8 VR and 5 AR pairs). Airports and tutorial whole pass every mark against gate 2's r187 arm (missed frames a second +0.15 and +0.22, +0.34 and +0.33); dive chapter 7 +0.41 ms is the +0.8 already listed for stage 2. The switch back to r128 works; q3u's short run six of six done (23 stories, 8.33 to 8.48 ms), q3x's five of six (19 stories; part 4 failed on our own `three default` reload, not run again). Stage 1 is done but for step 11 (r128 removed), only on the owner's word. Untested: the Debug tab's three.js row and the studio offline, worn comfort and controllers; sound unheard; the Quest 2s not run; both headsets left on r187.

@@ -140,7 +140,9 @@ the reply to the owner. A step line in `docs/now.md` older than 24 hours is move
 
 - The story files and `shared.js`, `index.html`, `tools/smoke.mjs`, `tools/collab.mjs` and the `docs/agents/` files are
   large (up to 2 MB; some lines are hundreds of kilobytes of data). Search with Grep and read line ranges; never read
-  them whole. `docs/narration.md` and `docs/props.md` are print-outs: Grep them, do not open them.
+  them whole. `docs/narration.md` and `docs/props.md` are print-outs: Grep them, do not open them. `shared.js`,
+  `index.html` and `tools/smoke.mjs` are built from parts (`tools/shell/shared/`, `tools/shell/index/`, `tools/smoke/`):
+  edit the parts, never the built file, then `node tools/paste.mjs`; `--where <file>:<line>` finds a line's part.
 - The `docs/agents/` files open with a generated table of contents: read it, then one line range; run
   `node tools/docs/toc.mjs` after editing one. `docs/history/` is the old, longer text: Grep it, never read it whole.
 - A recursive search over the whole repository (`grep -rn ... .`) does not end in two minutes here (the git-ignored
