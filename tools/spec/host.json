@@ -1,5 +1,5 @@
 {
- "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio, the shell's modules and the tools use, and what the page showed for them on the shell of networks-v368. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set. peekPaths: the members peek reads of a story's globals; peekElsewhere: roots none of the four stories has, with the files that declare them; threeTypes: each THREE.<name> the app uses in r187 (absent: named but not there); renderer: the r187 renderer's members the app uses.",
+ "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio, the shell's modules and the tools use, and what the page showed for them on the shell of networks-v370. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set. peekPaths: the members peek reads of a story's globals; peekElsewhere: roots none of the four stories has, with the files that declare them; threeTypes: each THREE.<name> the app uses in r187 (absent: named but not there); renderer: the r187 renderer's members the app uses.",
  "members": [
   "anchor",
   "arrange",
@@ -708,6 +708,7 @@
   "notes.stop",
   "notes.test",
   "notes.view",
+  "occlusion.age",
   "occlusion.defaults",
   "occlusion.less",
   "occlusion.line",
@@ -2004,6 +2005,7 @@
   "notes.stop": "lazy",
   "notes.test": "lazy",
   "notes.view": "lazy",
+  "occlusion.age": "lazy",
   "occlusion.defaults": "lazy",
   "occlusion.less": "lazy",
   "occlusion.line": "lazy",
@@ -3610,7 +3612,6 @@
   "setViewport": "function",
   "state": "object",
   "state.bindTexture": "function",
-  "state.pixelStorei": "function",
   "state.reset": "function",
   "state.unbindTexture": "function",
   "xr": "object",

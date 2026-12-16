@@ -4,7 +4,7 @@
 // standing in for Quest Browser's DevTools, and a stand-in relay on a free port that also serves a stand-in bench page
 // (HOST.bench.state() and #benchEnter, recording whether the press was trusted).
 //   node tools/bench/adb/test.mjs [--tmp <folder>] [--only <round,round>]   (PLAYWRIGHT_MODULE where Playwright is not found by name)
-// Rounds: parse, find, open, watch, relayid, zoom, wireless, phone, traces, record, systrace (SPEC 38; its raw text to the relay,
+// Rounds: parse, find, open, watch, relayid, zoom, wireless, phone, traces, record, sleep (SPEC 45), systrace (SPEC 38; its raw text to the relay,
 // SPEC 40.1), care (L5, SPEC 39; the preflight step, SPEC 40.3), fleet (L3 and L5's preflight; its table to the relay, SPEC 40.2),
 // EV's (SPEC 42: fleetopen ... relaypw; pwfile, the passwords file, SPEC 42.13), password.
 // Every real-device behaviour stays untested here.
@@ -31,7 +31,7 @@ const HELPER = path.join(HERE, 'adb.mjs');
 const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
-// relayid, zoom, wireless, phone, traces, record, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2,
+// relayid, zoom, wireless, phone, traces, record, sleep, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2,
 // rooms, cfglock, arfind, tty, password, relaypw, pwfile)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
@@ -1728,6 +1728,56 @@ try {
     const wr = await wc.done, LC = adbCmds(nC);
     ok(capOn && LC.findIndex((l) => /STOP_CAPTURE/.test(l)) > LC.findIndex((l) => /START_CAPTURE/.test(l)) && /Stopped the screen capture this helper started/.test(wr.out), 'Ctrl+C during a capture: STOP_CAPTURE sent before the helper ends', LC.join('\n') + '\n' + wr.out);
     if (jobs.get(cj.id)) jobs.get(cj.id).state = 'cancelled';
+  }
+
+  if (want('sleep')) {
+    // (plan row OL, SPEC 45: the sleep step: the hold let go as the headset taken off, then held again (or given back) and woken)
+    console.log('The sleep step (SPEC 45)');
+    setNet({}); clearQueue();
+    const nap = async (steps, args, env, mid) => {
+      const j = await api('/api/bench/jobs', { v: 1, label: 'sleep', to: 'adb', limit: 300, steps });
+      const n0 = adbLog().length;
+      const h = helper(['watch', '--once', '--site', site('none')].concat(args || ['--no-awake']), env || {}, 90000);
+      if (mid) await mid(n0);
+      const r = await h.done;
+      const J = jobs.get(j.id);
+      return { J, o: (J.result && J.result.steps[0] && J.result.steps[0].out) || {}, e: (J.result && J.result.steps[0] && J.result.steps[0].err) || '', L: adbCmds(n0), out: r.out };
+    };
+    const at = (L, re) => L.findIndex((l) => re.test(l));
+    let x = await nap([{ cmd: 'sleep', sec: 5, after: 0 }]);
+    let iO = at(x.L, /vrpowermanager\.prox_open/), iD = at(x.L, /vrpowermanager\.automation_disable/), iW = at(x.L, /KEYCODE_WAKEUP/);
+    ok(x.J.state === 'done' && x.o.how === 'prox' && x.o.sec === 5 && x.o.held === false && x.o.sent === true && x.o.asleep && x.o.asleep.prox === 'OPEN' && x.o.woke && x.o.woke.ok && x.o.after2.prox === 'DISABLED' && x.o.t1 - x.o.t0 >= 4500,
+      'no hold (--no-awake): let go as taken off (OPEN while asleep), given back to the sensor and woken after its seconds', JSON.stringify(x.o));
+    ok(iO >= 0 && iD > iO && iW > iD && !x.L.some((l) => /KEYCODE_SLEEP|prox_close/.test(l)), 'in order: prox_open, then automation_disable and the wake-up key; no sleep key, no hold', x.L.join('\n'));
+    x = await nap([{ cmd: 'sleep', sec: 5, after: 0, how: 'key' }], []);
+    const iC0 = at(x.L, /prox_close/), iO2 = at(x.L, /prox_open/), iK = at(x.L, /KEYCODE_SLEEP/), iC1 = x.L.findIndex((l, k) => k > iO2 && /prox_close/.test(l)), iW2 = at(x.L, /KEYCODE_WAKEUP/);
+    ok(x.J.state === 'done' && x.o.how === 'key' && x.o.held === true && x.o.key === true && iC0 >= 0 && iO2 > iC0 && iK > iO2 && iC1 > iK && iW2 > iC1 && x.o.after2.prox === 'CLOSE',
+      'held (watch keeps it awake): how=key also the sleep key; held again (CLOSE) and woken after', JSON.stringify(x.o) + '\n' + x.L.join('\n'));
+    // (from a page job's step: nothing until the page job reaches it, then after its seconds)
+    const pg = await api('/api/bench/jobs', { v: 1, label: 'page', steps: [{ cmd: 'report' }, { cmd: 'wait', sec: 1 }, { cmd: 'probe', name: 'occlsleep' }] });
+    const P = jobs.get(pg.id); P.state = 'running'; P.progress = { step: 0, at: Date.now() };
+    let early = null;
+    x = await nap([{ cmd: 'sleep', sec: 5, after: 1, job: pg.id, step: 2 }], null, null, async (n0) => {
+      await sleep(3000);
+      early = adbCmds(n0).some((l) => /prox_open/.test(l));
+      P.progress = { step: 2, at: Date.now() };
+    });
+    ok(early === false && x.J.state === 'done' && x.L.some((l) => /prox_open/.test(l)) && x.o.after === 1, 'job and step: nothing while the page job is before its step; then the sleep, after its seconds', JSON.stringify({ early, o: x.o }));
+    P.state = 'done'; P.progress = { step: 0, at: Date.now() };
+    x = await nap([{ cmd: 'sleep', sec: 5, after: 0, job: pg.id, step: 2 }]);
+    ok(x.J.state === 'failed' && /ended before step 3/.test(x.e) && !x.L.some((l) => /prox_open|KEYCODE/.test(l)), 'a page job that ended before the step: no sleep, the step fails saying why', JSON.stringify([x.e, x.L]));
+    x = await nap([{ cmd: 'sleep', sec: 5, job: pg.id }]);
+    ok(x.J.state === 'failed' && /job and step together/.test(x.e), 'job without step refused', x.e);
+    // (stopped mid-sleep: the headset woken before the helper ends)
+    const sj = await api('/api/bench/jobs', { v: 1, label: 'sleep stop', to: 'adb', limit: 300, steps: [{ cmd: 'sleep', sec: 60, after: 0 }] });
+    const nS = adbLog().length;
+    const ws = helper(['watch', '--once', '--no-awake', '--site', site('none')], {}, 90000);
+    const slept = await until(() => adbCmds(nS).some((l) => /prox_open/.test(l)), 20000);
+    await sleep(1000);
+    ws.ch.kill('SIGINT');
+    const wr = await ws.done, LS = adbCmds(nS);
+    ok(slept && at(LS, /KEYCODE_WAKEUP/) > at(LS, /prox_open/) && at(LS, /automation_disable/) > at(LS, /prox_open/) && /Woke the headset this helper had let sleep/.test(wr.out), 'Ctrl+C mid-sleep: the headset given back and woken before the helper ends', LS.join('\n') + '\n' + wr.out.slice(-400));
+    if (jobs.get(sj.id)) jobs.get(sj.id).state = 'cancelled';
   }
 
   // (L3, tools/bench/SPEC.md 36: several headsets by name over Wi-Fi; the stand-in adb's fleet mode, two Quest 3 and two

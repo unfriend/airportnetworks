@@ -267,7 +267,7 @@ frame from `HOST.perf` (its script ms, triangles, draw calls, points: `HOST.perf
 page too). Each second becomes a row, a list in the order of `cols`:
 
 ```
-cols: ['w', 'story', 'mode', 't', 'ch', 'sets', 'n', 'avg', 'p95', 'max', 'over', 'tri', 'calls', 'pts', 'js', 'hz', 'q', 'xr']
+cols: ['w', 'story', 'mode', 't', 'ch', 'sets', 'n', 'avg', 'p95', 'max', 'over', 'tri', 'calls', 'pts', 'js', 'hz', 'q', 'xr', 'dage']
 ```
 
 `w` the wall clock (ms) as the second began; `story` `HOST.curKey`; `mode` the story's `APP.mode`; `t` the story's
@@ -276,7 +276,9 @@ group is visible, joined by `+`; '' elsewhere); `n` frames; `avg`, `p95`, `max` 
 than 1.5 periods of the display's rate (as automatic quality counts a late frame); `tri`, `calls`, `pts`, `js` the
 story's frame's means (null when `HOST.perf` measured nothing); `hz` the session's refresh rate, or on a page the rate
 found from the frames (the fastest tenth of a second's intervals, the highest seen); `q` automatic quality's level in a
-session (`'2'`, `'1r'`: `r` the refresh rate stepped down; '' on a page); `xr` `'vr'`, `'ar'` or ''. About 100 bytes a
+session (`'2'`, `'1r'`: `r` the refresh rate stepped down; '' on a page); `xr` `'vr'`, `'ar'` or ''; `dage` (plan row OL,
+16 December 2026) in AR the depth's age, ms since real-world occlusion's last frame with depth (-1 none yet this session),
+null elsewhere (a run before it has no such column: read by name). About 100 bytes a
 row: 15 minutes is about 100 KB. A second without frames has no row.
 
 Events are objects among the rows, `{ w, ev, ... }`: `start` `{ story, mode, xr }`, `story` `{ story, from }`, `mode` `{ mode,
@@ -295,7 +297,9 @@ this device's shared room changes: `in` true as a room's code is set (joined or 
 written again when that changes; `room` `HOST.room.inRoom()`, whether the stories count it as in a room), `in` false as it
 ends (`why` `'no room'`, `'another room'`, `'left'` on purpose, a refusal, or the reason an automatic join failed, such as
 `'not on the relay, no copy here'`); a join that came and went within the second is written as both rows (the shared
-client counts its joins: `HOST.collab.joins()`). Other parts of the shell add their own through `HOST.notes.runEvent(ev, o)` (v228; a name
+client counts its joins: `HOST.collab.joins()`). Since plan row OL (16 December 2026) real-world occlusion's `occl` `{ what, ... }`, `what` one of `session`, `mode`,
+`state`, `renew`, `back`, `room`, `steady`, `gave up`, `cap` (docs/agents/shell.md, "Real-world occlusion: bias, what it
+hides, tests", *In the run log*; `node tools/notes/notes.mjs occl <run id>` reads them). Other parts of the shell add their own through `HOST.notes.runEvent(ev, o)` (v228; a name
 of lower-case letters and digits, at most 22 fields as the relay takes them, false when no run is on): the performance
 run's `perfrun` (once: `id, part, release, device, model, browser, xr, hz, hzHow, hzList, eyeW, eyeH, fbScale, fov,
 items, batt0, fps, auto, sharp, occl, bodies, opts`), `seg` (each segment: `kind, story, key, why, dur, n, mean, p95, p99,

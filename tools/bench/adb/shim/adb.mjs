@@ -171,6 +171,8 @@ async function careReply(a, D, S, save) {
     const act = a[4] || '';
     if (!D.noprox && !D.proxStuck && act === 'com.oculus.vrpowermanager.prox_close') { S.prox = 'CLOSE'; S.proxBoot = boot; await save(); }
     if (!D.noprox && act === 'com.oculus.vrpowermanager.automation_disable') { S.prox = 'DISABLED'; S.proxBoot = boot; await save(); }
+    // (plan row OL: the sleep step lets the hold go as the headset taken off)
+    if (!D.noprox && act === 'com.oculus.vrpowermanager.prox_open') { S.prox = 'OPEN'; S.proxBoot = boot; await save(); }
     return done('Broadcasting: Intent { act=' + act + ' flg=0x400000 }\nBroadcast completed: result=0\n');
   }
   const W = v('wifi') || { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 };   // (EV: S.wifi, a network joined by fleet setup)

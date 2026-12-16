@@ -90,7 +90,9 @@ export function parseBenchRoom(b) {
 // system trace, atrace and kgsl reduced on the helper's computer, timed like a trace)
 // (SPEC 40.3: preflight, the bench day's settings read on the helper's headset, with fix the same fixes as fleet preflight --fix;
 // name: the name the relay lists for that headset's helper, so its row is kept under it)
-const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'], trace: ['sec', 'job', 'step'], systrace: ['sec', 'job', 'step'], record: ['sec', 'how'], preflight: ['fix', 'name'] };
+// (plan row OL, 16 December 2026: sleep, the headset let sleep as if taken off for sec seconds and woken, from a page job's step
+// when job and step are given: SPEC 45)
+const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'], trace: ['sec', 'job', 'step'], systrace: ['sec', 'job', 'step'], record: ['sec', 'how'], preflight: ['fix', 'name'], sleep: ['sec', 'how', 'job', 'step', 'after'] };
 export const KINDS = ['quest', 'phone'];   // (SPEC 26.3: the device an adb helper drives; an older helper asks with none: quest)
 // (L3, SPEC 36.4: the name the owner gave the headset an adb helper serves, as tools/bench/adb/adb.mjs takes it: a letter, then
 // up to 15 letters, digits or -; listed beside the helper, so the cloud's --hs takes it. An older helper sends none)
@@ -248,6 +250,14 @@ function stepError(s, i, to) {
     case 'trace': case 'systrace':
       if (has('sec') && !num(s.sec, 1, 30)) return `${at}.sec: 1 to 30`;
       if (has('job') !== has('step')) return `${at}: job and step together (the page job's step it starts with), or neither`;
+      if (has('job') && (typeof s.job !== 'string' || !NOTE_ID.test(s.job))) return `${at}.job: a page job's id`;
+      if (has('step') && !(Number.isInteger(s.step) && s.step >= 0 && s.step < MAX_STEPS)) return `${at}.step: a step's index from 0`;
+      break;
+    case 'sleep':
+      if (has('sec') && !num(s.sec, 5, 1800)) return `${at}.sec: 5 to 1800`;
+      if (has('how') && !['prox', 'key'].includes(s.how)) return `${at}.how: prox or key`;
+      if (has('after') && !num(s.after, 0, 120)) return `${at}.after: 0 to 120 seconds`;
+      if (has('job') !== has('step')) return `${at}: job and step together (the page job's step it starts after), or neither`;
       if (has('job') && (typeof s.job !== 'string' || !NOTE_ID.test(s.job))) return `${at}.job: a page job's id`;
       if (has('step') && !(Number.isInteger(s.step) && s.step >= 0 && s.step < MAX_STEPS)) return `${at}.step: a step's index from 0`;
       break;

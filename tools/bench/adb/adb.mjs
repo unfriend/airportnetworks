@@ -714,6 +714,64 @@ const AWAKE = {
   ],
 };
 let awakeOn = false, awakeTimer = null;
+// (plan row OL, 16 December 2026; SPEC 45) the sleep step: the hold let go as the headset taken off (prox_open: "Virtual
+// proximity state: OPEN"; how 'key' also the sleep key), for sec seconds, then held again (or given back to the sensor when
+// this helper holds nothing, --no-awake) and the wake-up key. SLEEP.on keeps the minute's read-back from holding it meanwhile;
+// a helper stopped mid-sleep wakes the headset first
+const SLEEP = { on: false, held: false };
+const SLEEPS = {
+  open: { what: 'proximity sensor let go as taken off', args: ['shell', 'am', 'broadcast', '-a', 'com.oculus.vrpowermanager.prox_open'] },
+  key: ['shell', 'input', 'keyevent', 'KEYCODE_SLEEP'], wake: ['shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'],
+};
+async function sleepWake() {
+  if (!SLEEP.on) return null;
+  // (the link may come back slowly after a sleep over Wi-Fi: asked again for up to a minute)
+  let ok = false, tries = 0;
+  for (; tries < 12 && !ok; tries++) {
+    if (tries) await sleep(5000);
+    const r = await adb(SLEEP.held ? AWAKE.on[0].args : AWAKE.off[0].args, { timeout: 10000 });
+    ok = r.ok;
+  }
+  const k = await adb(SLEEPS.wake, { timeout: 10000 });
+  SLEEP.on = false;
+  if (SLEEP.held) proxSent = Date.now();
+  return { ok: ok && k.ok, tries };
+}
+async function sleepStep(st, job) {
+  if (O.phone) throw new Error('sleep: the Quest\'s helper only');
+  const sec = typeof st.sec === 'number' && st.sec >= 5 ? Math.min(1800, st.sec) : 60, how = st.how === 'key' ? 'key' : 'prox';
+  const after = typeof st.after === 'number' && st.after >= 0 ? Math.min(120, st.after) : 5;
+  if ((st.job === undefined) !== (st.step === undefined)) throw new Error('sleep: job and step together, or neither');
+  if (st.job !== undefined && (typeof st.job !== 'string' || !JOB_ID.test(st.job) || !(Number.isInteger(st.step) && st.step >= 0))) throw new Error("sleep: job is a page job's id and step its index from 0");
+  // (from a page job's step: as long as this job's limit leaves after the sleep itself)
+  if (st.job !== undefined) {
+    const lim = (+job.limit > 0 ? +job.limit : 300) * 1000, max = Math.max(30000, lim - (sec + after + 90) * 1000);
+    const w = await waitForStep(st.job, st.step, max, true);
+    if (w) throw new Error(w);
+  }
+  if (after) await sleep(after * 1000);
+  if (quitting) throw new Error('the helper is stopping');
+  const out = { how, sec, after, held: awakeOn, t0: hNow(), t1: 0, before: await proxRead().catch(() => null) };
+  SLEEP.on = true; SLEEP.held = awakeOn;
+  let w = null;
+  try {
+    const r = await adb(SLEEPS.open.args, { timeout: 10000 });
+    out.sent = r.ok && !/Exception|Error|Security|not allowed/i.test(r.out + ' ' + r.err);
+    if (how === 'key') { const k = await adb(SLEEPS.key, { timeout: 10000 }); out.key = k.ok; }
+    // (what the headset says a few seconds in: its proximity state and whether it sleeps)
+    const look = Math.min(5000, sec * 500);
+    await sleep(look);
+    out.asleep = { prox: await proxRead().catch(() => null), power: await adb(['shell', 'dumpsys', 'power'], { timeout: 8000 }).then((x) => (x.ok ? parsePower(x.out) : null)).catch(() => null) };
+    const end = Date.now() + sec * 1000 - look;
+    while (Date.now() < end && !quitting) await sleep(Math.min(1000, end - Date.now()));
+  } finally { w = await sleepWake(); }
+  out.t1 = hNow();
+  out.woke = w;
+  await sleep(2000);
+  out.after2 = { prox: await proxRead().catch(() => null), power: await adb(['shell', 'dumpsys', 'power'], { timeout: 8000 }).then((x) => (x.ok ? parsePower(x.out) : null)).catch(() => null) };
+  say('Slept ' + sec + ' s (' + how + ') and woke the headset' + (w && w.ok ? '' : ' (the wake was not answered: put it on or press its power button)') + '.');
+  return out;
+}
 async function awakeRun(list) {
   for (const c of list) {
     const r = await adb(c.args, { timeout: 10000 });
@@ -770,7 +828,7 @@ export async function bootIdOf(run = adb) {
 }
 let bootId = '', proxSent = 0, proxBusy = false, proxLast;
 async function proxTick(why, force) {
-  if (!awakeOn || O.phone || proxBusy || LINK.lost || (jobBusy() && !force)) return;   // (a job running: the next minute's look)
+  if (!awakeOn || O.phone || proxBusy || LINK.lost || SLEEP.on || (jobBusy() && !force)) return;   // (a job running: the next minute's look; a sleep step: never held again meanwhile)
   proxBusy = true;
   try {
     const b = await bootIdOf();
@@ -2317,6 +2375,9 @@ const ADB_CMDS = {
   // preflight --fix (the volume read only), the row to the relay; refused while a measuring job runs on this headset, since a
   // fix mid-measurement would change what it measures)
   async preflight(st, job) { return await preflightStep(st, job); },
+  // (plan row OL, SPEC 45: the headset let sleep as if taken off for sec seconds, then woken; from a page job's step when job and
+  // step are given, after seconds after it begins)
+  async sleep(st, job) { return await sleepStep(st, job); },
 };
 // (SPEC 40.3) the name its row goes by: this helper's --name, else the one the cloud read from the relay's list of helpers, else
 // the name fleet add gave this headset (adb.json's fleet, by its serial number), else its page's id: a helper run by hand without
@@ -3221,7 +3282,9 @@ function quit(code) {
     // (a capture the helper started never outlives it: STOP_CAPTURE first, asked twice)
     const stopCap = async () => { if (!capturing) return; const no = await stopCapture(5000); if (no) warn('The capture service would not stop (' + no + '): the headset may still be recording; stop it from its menu.'); else say('Stopped the screen capture this helper started.'); };
     const stopTrace = async () => { if (systracing) await atraceStop(); };
-    try { await Promise.race([(async () => { await stopCap(); await stopTrace(); await awakeStop(); await unforwardAll(); })(), sleep(capturing ? 22000 : 10000)]); } catch {}
+    // (plan row OL: a headset this helper let sleep is woken before anything else)
+    const wakeUp = async () => { if (SLEEP.on) { const w = await sleepWake(); say(w && w.ok ? 'Woke the headset this helper had let sleep.' : 'The headset this helper let sleep did not answer: put it on or press its power button.'); } };
+    try { await Promise.race([(async () => { await wakeUp(); await stopCap(); await stopTrace(); await awakeStop(); await unforwardAll(); })(), sleep(capturing ? 22000 : SLEEP.on ? 70000 : 10000)]); } catch {}
     if (P) P.cdp.close();
     process.exit(code);
   })();

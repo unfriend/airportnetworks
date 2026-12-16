@@ -512,8 +512,8 @@ than 401 or 404 waits 10 s, not a minute; answered with `progress` and
 com.oculus.metacam/.capture.CaptureService -a TAKE_SCREENSHOT`, the newest file of `/sdcard/Oculus/Screenshots` pulled,
 else `adb exec-out screencap -p`; posted to `devshot?n=`; `out: { how }`); `enter` (9.3 once now); `open` (9.2);
 `vrapi` (`from`, `to` ms on the headset's clock: the lines of that window posted as 9.5 onto the job named by `job`,
-else onto this adb job's own record; `out: { onto, n, all, notes }`); `trace` (27), `record` (29) and, since 9 December
-2026, `systrace` (38). A device screenshot may show the owner's room through passthrough: taken only when a job asks, kept
+else onto this adb job's own record; `out: { onto, n, all, notes }`); `trace` (27), `record` (29), since 9 December
+2026, `systrace` (38) and, since 16 December 2026, `sleep` (45). A device screenshot may show the owner's room through passthrough: taken only when a job asks, kept
 only on the test relay. Since L5 each ask also carries the helper's fleet care numbers (39.4).
 
 **9.5 The headset's frame statistics.** The helper keeps the last 30 minutes of `VrApi` lines (logcat on the headset's
@@ -5740,3 +5740,53 @@ for dive: `open` dive, `seek` to its middle chapter with `play` false, `probe na
 need xr, the fair settings (44.7). Read `bMinusA` against the spread of each arm's own stretches (`segs`); the
 difference to find is about 0.7 ms. Untested on a headset; headless (a stand-in api in the pretend headset) arm b
 drew every frame in r128's order on r187, and the probe refused r128.
+
+## 45. A sleep and its wake: real-world occlusion after waking (plan row OL, 16 December 2026)
+
+The owner, 16 December 2026: "Occlusion still not working sometimes, why?"; chose "Log it, test sleep". The one possible
+fault the research found is the recovery after the headset sleeps (`docs/agents/shell.md`, "Real-world occlusion: each
+frame, depth, room and a sleep"), never tried on a headset: the bench's headsets never sleep, as the adb helper holds the
+proximity sensor as covered (9.6, 39.1). This lets one sleep happen on purpose.
+
+**45.1 The helper's step `sleep`** (`tools/bench/adb/adb.mjs` `sleepStep`; the relay's `ADB_CMDS` and its check in
+`relay/bench.mjs`): `{ cmd: 'sleep', sec (5 to 1800, 60), how ('prox' or 'key', prox), job, step (together or neither: a
+page job's id and the step it waits for, as trace's, `waitForStep`), after (0 to 120 s after that step begins, 5) }`. It
+lets the hold go as the headset taken off (`am broadcast -a com.oculus.vrpowermanager.prox_open`: *Virtual proximity state:
+OPEN*; with `how: 'key'` also `input keyevent KEYCODE_SLEEP`), waits `sec` seconds, then holds it again
+(`prox_close`, or `automation_disable` when the helper holds nothing, `--no-awake`), asked again for up to a minute while
+the link comes back, and presses `KEYCODE_WAKEUP`. Meanwhile the minute's read-back (`proxTick`) holds nothing
+(`SLEEP.on`), and a helper stopped mid-sleep wakes the headset before anything else. `out`: `{ how, sec, after, held, t0,
+t1 (the headset's clock), before (the proximity state), sent, key, asleep: { prox, power } (a few seconds in:
+`dumpsys vrpowermanager`, and `dumpsys power` read as `parsePower`), woke: { ok, tries }, after2: { prox, power } (2 s after
+waking) }`. Refused on a phone. `bench.mjs send sleep sec=60 --to adb --hs <hs>` sends it alone.
+
+**45.2 The probe `occlsleep`** (`bench/probes/occlsleep.js`): reads occlusion's state (`HOST.occlusion.state()`, its
+`status`, `line()`) and the report's depth (`HOST.bench.depth()`) before; waits up to `wait` s (300) for the session to be
+hidden and up to `back` s (1900) for it to be visible again (this session, or a new one when the sleep ended it), with one
+`visibilitychange` listener on the session for the true times (`events`); then reads them `at` seconds after waking (1, 10
+and 60). Returns `{ before, hid, woke: { slept, same }, after: [...], events, verdict }`, `verdict` `back` (granted at the
+last reading), `stopped`, `gave up`, `no session` or the state the last reading had. Each reading: `st`, `why` (the Debug
+line's state), `line`, `mode`, `quad`, `depth` (`enabled`, `usage`, `format`, `why`, `shape`, `used`, `decided`, `eyes`,
+`frames`, `valid`, `errors`), `ago` (ms since the last depth), `active` (`depthActive`), `renews`, `resumes`, `bindings`,
+`redecides`, `tries`, `gaveUp`, `hidLast`, `report`.
+
+**45.3 The plan** `bench/plans/occl-sleep.json` (need xr, AR, limit 1500 s; borrows the fair settings but `occl`
+`depth`): report, open airports, wait 8 s, the probe, a picture, report. Run by hand only:
+
+```
+node tools/bench/bench.mjs run occl-sleep --hs q3x --sleep 60
+```
+
+`--sleep <s>` (5 to 1800; not with `--trace`, `--systrace` or `--no-wait`): once the page job runs, the tool posts the
+helper's `sleep` step for the headset that took it (`job` and `step` the plan's probe step, `after` 5), so the helper lets
+it sleep 5 s into the probe and wakes it `s` seconds later; `show <id>` prints the probe's `out`. A run log does not
+record while the bench is on, so the probe's readings are the record (and the relay's room logs if in a room: never here).
+
+**45.4 Untested** (only q3x can show it): whether `prox_open` makes a Quest 3 hide the session (its display off) as taking
+it off does, and whether a headset whose real sensor is covered then sleeps; whether `KEYCODE_SLEEP` puts it into a deeper
+sleep and whether adb over Wi-Fi survives that (the helper asks again for a minute; else put it on or press its power
+button); whether the page's timers run while hidden (the probe's `events` carry the session's own times); whether the
+session survives the sleep or ends (`woke.same`); and what occlusion does after (renew, back, or gave up). The helper's
+part is tested with the stand-in adb (`tools/bench/adb/test.mjs --only sleep`: the order of the broadcasts and keys, held
+and not, from a page job's step, a page job that ended first, Ctrl+C mid-sleep); the probe and the plan are not run
+headless (the bench needs a headset session).

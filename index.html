@@ -7034,8 +7034,8 @@ HOST.bare = (function () {
   // (real-world occlusion in AR: this device's own; and its Smooth edges, v195: likewise. occlusion.js fetched for it: v226)
   if (hp.has('occl') || hp.has('occlsmooth')) HOST.mods.load('occlusion').then(O => {
     if (!O) return;
-    if (hp.has('occl') && O.set) O.set(hp.get('occl'));
-    if (hp.has('occlsmooth') && O.setSmooth) O.setSmooth(hp.get('occlsmooth') !== 'off');
+    if (hp.has('occl') && O.set) O.set(hp.get('occl'), 'link');   // (plan row OL: the run log says what changed it)
+    if (hp.has('occlsmooth') && O.setSmooth) O.setSmooth(hp.get('occlsmooth') !== 'off', 'link');
   });
   if (hp.has('sfx')) HOST.sfx.set(hp.get('sfx') !== 'off');
   if (hp.has('voice')) HOST.xr.setVoiceOwn(hp.get('voice') !== 'off');   // (both this device's own: the page's and a headset session's)
