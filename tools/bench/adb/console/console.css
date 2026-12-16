@@ -87,3 +87,8 @@ h2 { font-size: 20px; margin: 18px 0 8px; }
 .log .lines { display: block; color: var(--muted); white-space: pre-wrap; overflow-wrap: break-word; }
 .log .res { font-weight: 700; }
 .log .res.bad { color: var(--bad); }
+/* (SPEC 42.15: the passwords file's line under the heading, and the line said while no headset is named) */
+.pwline { margin: 0 0 6px; font-size: 14px; }
+.pwline[hidden], .none[hidden] { display: none; }
+.pwline .bad { color: var(--bad); font-weight: 700; }
+.none { margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 15px; }

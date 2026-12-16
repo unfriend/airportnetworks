@@ -1,0 +1,26 @@
+# The event kit's manifest (tools/bench/SPEC.md 42.15): what the launchers put in a folder of this computer's user, from the
+# repository's dev branch. event-kit.sh and event-kit.ps1 read the node line; kit.mjs fetches every file line into <kit>/app,
+# laid out as in the repository. tools/bench/adb/test.mjs (round kit) checks this list against what the tools import and serve.
+# Node 22 LTS, the official build for this computer's system and processor, its SHA-256 checked against nodejs.org's SHASUMS256.txt
+node 22.24.0
+# the launchers and the kit itself (the shortcut for later days runs the launcher kept here)
+file tools/bench/adb/kit/manifest.txt
+file tools/bench/adb/kit/kit.mjs
+file tools/bench/adb/kit/event-kit.sh
+file tools/bench/adb/kit/event-kit.ps1
+file tools/bench/adb/kit/event-kit.cmd
+# the tools: fleet console and the fleet commands
+file tools/bench/adb/adb.mjs
+file tools/bench/adb/fleet.mjs
+file tools/bench/adb/console.mjs
+file tools/bench/adb/systrace.mjs
+file tools/bench/adb/README.md
+# what the console serves (console.mjs's FILES): its page, the overview's look, the app's font (with its licence) and icon
+file tools/bench/adb/console/console.html
+file tools/bench/adb/console/console.js
+file tools/bench/adb/console/console.css
+file headsets.css
+file fonts/B612-Regular.woff2
+file fonts/B612-Bold.woff2
+file fonts/OFL.txt
+file icons/favicon-32.png

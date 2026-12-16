@@ -101,6 +101,43 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
   it a story never opened on that device cannot play offline. Do it from the address the headset will use (the live
   copy and the relay are different origins: the relay's pages have no offline copy of the live copy's files).
 
+**The launcher: the laptop in one line** (the owner, 16 December 2026; `tools/bench/SPEC.md` 42.15; **untested on a real
+Mac, on Windows and on a real headset when written**: run on Linux only). The first time, and whenever the shortcut is not
+there, paste one line; it needs no administrator, Homebrew, git or Xcode tools, and changes nothing outside its own folder,
+your passwords file and the shortcut:
+
+- **Mac or Linux**: open Terminal (Mac: Spotlight, *Terminal*) and paste
+  `sh -c "$(curl -fsSL https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.sh)"`
+- **Windows**: open PowerShell (Start menu, *PowerShell*) and paste
+  `[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; irm -UseBasicParsing https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.ps1 | iex`
+  (from cmd instead: download `tools/bench/adb/kit/event-kit.cmd` and double-click it).
+
+It says each of its five steps as it goes:
+
+1. **The tools** from the `dev` branch, and Node 22 from nodejs.org (its checksum checked), into a folder of yours
+   (Mac `~/Library/Application Support/networks-event-kit`, Linux `~/.local/share/networks-event-kit`, Windows
+   `%LOCALAPPDATA%\networks-event-kit`).
+2. **adb** from Google: the first time it names Google's terms and asks (Enter is yes).
+3. **The passwords file**: if `~/fleet-passwords.txt` is not there yet it is made, yours alone, with its three labels, and
+   opened (nano in the Terminal on a Mac or Linux: type each value after its colon, Ctrl+O and Enter save, Ctrl+X leaves;
+   Notepad on Windows: File, Save, close). Then it says each line by its label, *filled* or *EMPTY*, never a value, and asks
+   whether to open it again. Leave a line empty only if you do not need it (the relay's password is needed for Start a room
+   and Relay password). The details of the file: *The password, on every device*, below.
+4. **The shortcut for later days**: **Event console** on the Desktop (Mac, Windows) or in the applications menu (Linux).
+5. **The headsets and the console**: with no headset named yet it offers `fleet setup` on the cable at once (each headset:
+   plug it in, put it on, allow USB debugging, tick *Always allow*, type its name; Enter alone ends it). Then the console
+   starts and **your browser opens it**. Keep the window open all day; Ctrl+C there, or closing it, stops the console.
+
+**Each morning**: double-click **Event console** (or run the line again). It brings the tools, Node and adb up to date,
+reads the passwords file again and opens the console in the browser. Offline, it goes on with what it has. In the console:
+**Start a room** beside the Room box (the relay's password from the file, never shown) puts the new room's code in the box;
+tick the headsets, **Open**. At the end of the day: **End of day** (section 6). Mirror needs scrcpy, which the launcher does
+not fetch (*What the laptop needs*, section 5). For the runbook's `fleet` commands, use the kit's own: the launcher prints
+its path (`<kit folder>/fleet`, on Windows `fleet.cmd`).
+
+The ways below (the repository on `dev`, `mac-setup.sh`, `node tools/bench/adb/adb.mjs fleet ...`) still work as before,
+as a fallback.
+
 **The relay laptop**
 
 - [ ] Node 18 or newer, `openssl` (Windows: run from Git Bash), the repository updated with `git pull` now, not at the
@@ -152,8 +189,9 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
   file and which lines it took (*From /Users/<you>/fleet-passwords.txt: the Wi-Fi's name, password and security, the
   relay's password and address (main.lab.lbi-netmed.com).*), never a password, and which lines the command line or the
   environment won over (*Not taken from ...: --ssid wins over its wifi.*). A mistyped line is said by its number and label
-  alone (*line 3: not one of the labels ...*), and setup, password and the console do nothing until it is fixed (or run with
-  `--no-password-file`); `fleet ready` says it and goes on without the file. If the laptop's one check finds the relay's
+  alone (*line 3: not one of the labels ...*), and setup and password do nothing until it is fixed (or run with
+  `--no-password-file`); `fleet ready` says it and goes on without the file, and the console starts without it, its
+  passwords line saying why (since 16 December 2026). If the laptop's one check finds the relay's
   password in the file stale, setup stops before the first headset and says *Run again with --no-relay-password ...*: fix
   the file, or set the headsets up without it and give it later with `fleet password all`. Where the laptop cannot reach
   the relay at all, setup asks once *Go on with the headsets? [y/N]*. Elsewhere than your home folder: `--password-file
@@ -547,7 +585,10 @@ laptop in the room: every headset in one live table, an address (this app, or ww
 one, new headsets added on the cable, the morning check, one headset's view in a window. The full list:
 tools/bench/adb/README.md, "At an event"; the design: tools/bench/SPEC.md, part 42.
 
-**A fresh Mac in one go** (the owner, 11 December 2026): `curl -fsSL -o ~/mac-setup.sh https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/mac-setup.sh`, then `bash ~/mac-setup.sh`: Homebrew, git, Node 22, adb and scrcpy, this repository on `dev`, the passwords file opened in nano for you to fill in (the script never writes a password), a `fleet` shortcut, then on your yes `fleet setup`, your own headset marked, `fleet ready` and the console. It asks before each step and may be run again. Untested on a real Mac when written (a syntax check and its line report only).
+**The launcher first** (16 December 2026): one line, then the console in the browser (section 1, *The launcher*). The
+steps below are the same tools run by hand; with the launcher, `fleet` is the kit's (`<kit folder>/fleet`).
+
+**A fresh Mac in one go, the old way** (the owner, 11 December 2026): `curl -fsSL -o ~/mac-setup.sh https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/mac-setup.sh`, then `bash ~/mac-setup.sh`: Homebrew, git, Node 22, adb and scrcpy, this repository on `dev`, the passwords file opened in nano for you to fill in (the script never writes a password), a `fleet` shortcut, then on your yes `fleet setup`, your own headset marked, `fleet ready` and the console. It asks before each step and may be run again. Untested on a real Mac when written (a syntax check and its line report only).
 
 **What the laptop needs:** Android's `adb` (platform-tools) and Node 22; scrcpy 4.0 or newer only for mirroring (`brew
 install scrcpy`, `winget install --exact Genymobile.scrcpy`: open a **new** terminal after winget, or scrcpy is not found
@@ -579,7 +620,8 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 
 **1. The live table first (keep it open all day).**
 
-1. In a terminal: `fleet console --site https://stories.lbi-netmed.com/` (add `--preset wwiznet=<its address>` once you
+1. With the launcher: the **Event console** shortcut (it opens the page in your browser itself: go on at 3). By hand, in a
+   terminal: `fleet console --site https://stories.lbi-netmed.com/` (`--open-browser` opens the page for you; add `--preset wwiznet=<its address>` once you
    know it; it is kept for next time). With the passwords file it says *From ...: the relay's password. Relay password
    offers it as a button* as it starts.
 2. It prints one line, *Console: http://127.0.0.1:...*. Open that address in a browser **on this laptop** within a moment
@@ -774,9 +816,14 @@ here (said where).
 ## 6. After the event
 
 - [ ] Headsets: **Exit**. Laptop: `Ctrl+C` in the relay window (it tells every device first).
-- [ ] Headsets opened in AR from the laptop: `fleet prox off all` (they sleep when put down again; the owner's headset by
-  name if it was opened too), then **Bench page** on the bench headsets (the console's bar, or `fleet open --bench q3x q2s
-  q2c`).
+- [ ] Headsets opened in AR from the laptop: the console's **End of day** (beside **Pause reading**; it asks first, with its
+  two lists) gives the proximity override back on every headset but yours (yours too if the laptop opened something on it),
+  so they sleep when put down again, and sends the bench headsets the laptop took from their bench page back to it; its last
+  line says what is left by hand (the passwords file to delete, a headset that failed, **Exit** in a worn headset, stopping
+  the console). By hand instead: `fleet prox off all` (the owner's headset by name if it was opened too), then **Bench
+  page** on the bench headsets (the console's bar, or `fleet open --bench q3x q2s q2c`).
+- [ ] Delete the passwords file (Mac, Linux: `rm ~/fleet-passwords.txt`; Windows: delete `fleet-passwords.txt` in your
+  user folder) and change those passwords if a backup took it.
 - [ ] Scenes kept in R2: push what was saved at the event back into the bucket (`node tools/studio/r2sync.mjs push
   ~/scenes --all`; section 4).
 - [ ] Collect `relay/logs/` from the repository on the laptop: one file per headset, room and day
