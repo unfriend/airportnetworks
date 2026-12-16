@@ -6,12 +6,14 @@
     "Developer mode can still go back to r128 for a check: the Debug tab's three.js row (three.js: r187 (default), or r128 (after a reload)), then Reload now. If r128 does not load, the page stays on r187 and the row says so. The main site never offers r128.",
     "A device that had r128 chosen in developer mode keeps it after this update (the row reads r128): press the row to go back to r187, the default.",
     "Offline, the app and the studio now open on r187. The studio's r187 parts come with the offline copy.",
-    "If an old copy of three.js is still cached when the new page arrives, the page loads r187 under another name instead of running the old one."
+    "In a headset, r187 no longer sets the eyes' foveation to full at the start of a session before the story's own setting: the first frame matches r128's.",
+    "If an old copy of three.js is still cached when the new page arrives, the page loads r187 under another name instead of running the old one.",
+    "On both copies of three.js, the performance run pins automatic quality off as soon as its plan is known, instead of up to 3 s later."
   ],
   "test": [
     "Every story played whole on both copies on two Quest 3s before this release, then the fixes of the last two releases measured again: frame times within the marks, no shader built in the middle of a story, the pictures alike.",
     "Both ways in, compared picture by picture: r128 chosen now against r128 before, and r187 by default now against r187 chosen before, with no differences beyond the tools' own noise.",
-    "The whole smoke test, the shared rooms' main run, the relay's test, an update from v368 with every stored choice, and the page offline with the studio passed."
+    "The whole smoke test (three timing blocks that failed on r187 fixed: the foveation at a session's start, and two of the tests' own pretend parts), the relay's test, an update from v368 with every stored choice, and the page offline with the studio passed; the shared rooms' main run before the push."
   ],
   "untested": [
     "Everything a headset shows on r187 by default: frame time, comfort, placement, occlusion, the studio's grips and emitters. The test headsets measure it next.",
