@@ -1,0 +1,18 @@
+{
+  "version": "networks-v368",
+  "date": "2026-12-16",
+  "new": [
+    "With r187 chosen in developer mode, shiny and metal surfaces are as bright as on r128: r187 lights them about 4 % darker, so the compatibility file puts r128's lighting lines back.",
+    "For the developer bench: r187 can draw each object for both eyes in turn, as r128 did, instead of the whole scene once for each eye. It halves the switches between drawings and gives the same picture. It stays off until the test headsets show whether it saves time.",
+    "Nothing changes on r128, which every device still uses unless r187 is chosen."
+  ],
+  "test": [
+    "Pictures of the stories with shiny surfaces compared on r187 and r128: the same now (zoom, the data starter, hello, LBI). r128 compared with the last version: no differences.",
+    "Both drawing orders compared in a pretend headset in Dive, LBI, the tutorial and the draw lab: the same pixels; 41 more test scenes tried to break it, and the faults they found are fixed.",
+    "The compatibility file's full test (100 checks), the spec's contract on both copies, the headset and LBI smoke blocks on both copies and the relay's test (1,940 checks) passed."
+  ],
+  "untested": [
+    "Whether drawing each object for both eyes saves time on a Quest: the test headsets measure it next.",
+    "How the brighter shiny surfaces look in a headset."
+  ]
+}

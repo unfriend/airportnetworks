@@ -1895,7 +1895,7 @@ and switchable. Full list of what compat does: `tools/three/README.md`; the reco
   `vUv`/`mapTexelToLinear` (studio), `copyTextureToTexture`'s r128 order (robots, step 4), `LoaderUtils.decodeText` (studio).
   Known on r187: lbi's `vColor` shader errors, the stories' own lights (zoom, starter-data, hello, the tutorial's network
   nodes), the studio (step 5); on a headset the tutorial's guide and dive's +0.7 ms (r187 draws each eye's whole list in turn).
-- **Step 9's reserve:** compat lights `MeshStandardMaterial` as r128 did (r187 took the specular share off the diffuse,
+- **Step 9's reserve (v368):** compat lights `MeshStandardMaterial` as r128 did (r187 took the specular share off the diffuse,
   about 4 % darker; r128's lines put back in `lights_physical_pars_fragment`, its roughness floor 0.0525; r187 only), and
   `THREE.COMPAT.eyeOrder` (`'eye'`, the default, r187's own; `'object'`, r128's: each object drawn for both eyes, half
   the program and state changes, the same pixels) for the headset to judge with the bench's probe `eyes` (SPEC 44.10).

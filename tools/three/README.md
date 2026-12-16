@@ -89,7 +89,7 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   `three-r187.min.js` is in the relay's `APP_FILES` but not in `sw.js`'s `SHELL` (750 KB not forced on every device), so
   offline a device on r187 falls back to r128 unless its network-first cache already holds the file.
 
-## Known on r187 with compat (after v366)
+## Known on r187 with compat (after v368)
 
 Steps 3, 4 and 5 put the shell, the shared engine, the stories and the studio on r187's names: `COMPAT.repairs` is empty
 (only the r128-only name `LuminanceFormat` stays, never reached) and `test-compat.mjs --final` passes (91 of 91). GL
@@ -98,8 +98,9 @@ made with no data sent, `source.dataReady` false), lbi's shader errors are gone,
 (a LABELD page is made with its levels before its first copy). The stories' own lights and the studio's (also a model's
 own) are times `COMPAT.LIGHT`. What is known on r187 now:
 
-- `MeshStandardMaterial` is about 4 % darker (r187's energy-conserving diffuse): a matter for a compat chunk, step 9.
-- Dive costs +0.7 ms a frame against r128 (gate 2, step 7, judges it on the headset). The tutorial's guide is drawn.
+- `MeshStandardMaterial` was about 4 % darker (r187's energy-conserving diffuse); since v368 compat puts r128's lines
+  back on r187 (above). Dive costs +0.7 ms a frame against r128 (gate 2, step 7, judges it on the headset); v368's
+  `COMPAT.eyeOrder` `'object'` is the bench's probe `eyes` for it (above). The tutorial's guide is drawn.
 - Programs: r187 keys a program by whether its material is see-through (`OPAQUE`), so a story has one to seven more.
 - drawlab's console `computeBoundingSphere` NaN (r187 computes a geometry's sphere for its sort even with
   `frustumCulled` false); mutation's cones 64 triangles fewer (r187 drops a cone tip's degenerate triangles).

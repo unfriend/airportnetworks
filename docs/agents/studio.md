@@ -1,7 +1,7 @@
 # The studio (`stories/studio.js`, `tools/studio/`)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 102: The studio is built the same way (12.7 KB)
+- 102: The studio is built the same way (12.8 KB)
 - 187: Scenes, models and converting (45.8 KB)
   - 189: What it is (1.0 KB)
   - 200: Scenes (1.8 KB)
@@ -154,7 +154,7 @@ of what changes: `tools/studio/README.md`, "On both copies of three.js".
   (`labelRedraw`), a screen's bar (`scrBar`). v366's headset look found every editing tag garbled on r187 without it
   (`docs/headset-runs.md` part 81); details in `tools/studio/README.md`, "A picture that grows".
 - Tests: `test-ik`, `test-prefab`, `test-images` and `test-ktx2` run on both copies with `THREE_REV` (`testing.md`).
-  Known on r187: `MeshStandardMaterial` about 4 % darker (step 9).
+  r187's `MeshStandardMaterial` was about 4 % darker; since v368 compat lights it as r128 did (`tools/three/README.md`).
 
 **Shared engine parts (v270; every area since 5 December 2026).** Where a piece of the studio's engine is the same text
 as a whole part of the stories' shared engine (`tools/engine/e1_head.js` to `e7_app.js`), the studio takes that part
