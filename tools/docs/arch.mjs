@@ -62,8 +62,8 @@ const SHELL = strings((/const SHELL = \[([\s\S]*?)\];/.exec(sw) || fail('sw.js h
 const APP_FILES = strings((/const APP_FILES = new Set\(\[([\s\S]*?)\]\)/.exec(server) || fail('relay/server.mjs has no APP_FILES'))[1]);
 const APP_DIRS = strings((/const APP_DIRS = new Set\(\[([\s\S]*?)\]\)/.exec(server) || fail('relay/server.mjs has no APP_DIRS'))[1]);
 const AT_START = (() => {
-  // (three.min.js keeps its plain tag since v364, plan row TJ: the chooser writes three-r187.min.js before it where developer
-  // mode asks for r187, and hides it)
+  // (three.min.js keeps its plain tag since v364, plan row TJ: the chooser writes another copy before it where developer
+  // mode asks for one, and hides it: three-r187.min.js until the flip, three-r128.min.js since, step 10)
   return [...index.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(x => x[1]);
 })();
 const MODS = [...((/const FILES = \{([^}]*)\}/.exec(index) || fail('index.html\'s HOST.mods has no FILES'))[1]).matchAll(/(\w+): '([^']+)'/g)].map(x => ({ name: x[1], file: x[2] }));
@@ -174,9 +174,10 @@ const ROLE = {
   'index.html': ['the page: <code>HOST</code>, the one renderer and any VR or AR session, loading and swapping stories, the menu, settings, sound, live updates', 'the page itself'],
   'sw.js': ['the service worker: the offline copy (<code>VERSION</code>, <code>SHELL</code>)', 'registered by the page'],
   'stories/list.js': ['<code>STORY_EXTRA</code>: the pages that are not stories (the studio)', 'at start'],
-  'three.min.js': ['three.js r128, vendored: the copy every device loads unless developer mode asks for the next one', 'at start, unless the chooser in the page takes the next copy instead'],
+  'three.min.js': ['three.js r187, vendored: the copy every device loads (since the flip; r128 until then) unless developer mode asks for r128', 'at start, unless the chooser in the page takes r128 instead'],
+  'three-r128.min.js': ['three.js r128, vendored: the copy every device ran until the flip, kept beside r187 until the owner says it goes', 'at start instead of <code>three.min.js</code>, only where developer mode asks for it; not in the offline copy'],
   'three-compat.js': ['the bridge between the two copies of three.js (<code>THREE.COMPAT</code>): r128 learns the newer names, r187 keeps r128\'s look', 'at start, after three.js'],
-  'three-r187.min.js': ['three.js r187, vendored: the next copy, tried device by device', 'at start instead of <code>three.min.js</code>, only where developer mode asks for it; not in the offline copy'],
+  'three-r187.min.js': ['three.js r187 again, the same bytes as <code>three.min.js</code>: kept for the pages from before the flip', 'only by a page from before the flip whose device asked for r187; not in the offline copy'],
   'sfx.js': ['the sound effects (<code>HOST.sfx</code>, played by <code>HOST.audio.fx</code>)', 'at start'],
   'shared.js': ['shared rooms and the headset menu (<code>HOST.room</code>, <code>HOST.collab</code>, <code>FORMAT</code>)', 'at start'],
   'home.js': ['the headset Stories screen (<code>HOST.home</code>), built from <code>tools/home/</code>', 'at start'],
@@ -195,11 +196,11 @@ const ROLE = {
   'flight.js': ['the VR goggles\' game (<code>HOST.flight</code>)', 'by a page that offers the goggles (the studio)'],
   'lowpoly.js': ['the shell\'s own miniatures (<code>LOWPOLY_MODELS</code>)', 'when cards are drawn'],
   'stories/studio.js': ['the studio (<code>HOST.register(\'studio\')</code>)', 'when <code>#studio</code> opens'],
-  'stories/studio-convert.js': ['the studio\'s converter: model loaders, GLB export', 'when converting on a page'],
-  'stories/studio-edit.js': ['the studio\'s arrows for moving things on a page', 'when editing on a page'],
-  'stories/studio-core187.js': ['r187\'s own model loaders for the studio (three.js stage 1)', 'when <code>#studio</code> opens on r187'],
-  'stories/studio-convert187.js': ['the studio\'s converter on r187: model loaders, GLB export', 'when converting on a page on r187'],
-  'stories/studio-edit187.js': ['the studio\'s arrows on r187', 'when editing on a page on r187'],
+  'stories/studio-convert.js': ['the studio\'s converter on r128: model loaders, GLB export', 'when converting on a page on r128'],
+  'stories/studio-edit.js': ['the studio\'s arrows for moving things on a page, on r128', 'when editing on a page on r128'],
+  'stories/studio-core187.js': ['r187\'s own model loaders for the studio (three.js stage 1)', 'when <code>#studio</code> opens'],
+  'stories/studio-convert187.js': ['the studio\'s converter: model loaders, GLB export', 'when converting on a page'],
+  'stories/studio-edit187.js': ['the studio\'s arrows for moving things on a page', 'when editing on a page'],
   'manifest.webmanifest': ['the install manifest', 'with the page'],
   'icons/': ['the app\'s icons', 'with the page'],
   'fonts/': ['B612, the app\'s font', 'with the page'],
@@ -211,8 +212,9 @@ const SHELLGROUPS = (() => {
   const icons = SHELL.filter(f => f.startsWith('icons/')), fonts = SHELL.filter(f => f.startsWith('fonts/'));
   const G = [
     { name: 'At start', rows: [row(['index.html']), row(['sw.js']), ...AT_START.filter(inShell).map(f => row([f])), row(['manifest.webmanifest']), row(icons, 'icons/'), row(fonts, 'fonts/')] },
-    { name: 'Instead of three.min.js, where developer mode asks', rows: APP_FILES.includes('three-r187.min.js') && fs.existsSync(R('three-r187.min.js')) ? [row(['three-r187.min.js'])] : [] },
-    // (the studio's r187 parts: like three-r187.min.js, not in SHELL, served from stories/)
+    { name: 'Instead of three.min.js, where developer mode asks', rows: APP_FILES.includes('three-r128.min.js') && fs.existsSync(R('three-r128.min.js')) ? [row(['three-r128.min.js'])] : [] },
+    { name: 'Kept for the pages from before the flip', rows: APP_FILES.includes('three-r187.min.js') && fs.existsSync(R('three-r187.min.js')) ? [row(['three-r187.min.js'])] : [] },
+    // (the studio's r187 parts: in SHELL since the flip, so in the studio's group below; this group only while one is not)
     { name: 'The studio on r187, where developer mode asks', rows: ['stories/studio-core187.js', 'stories/studio-convert187.js', 'stories/studio-edit187.js'].filter(f => !inShell(f) && fs.existsSync(R(f))).map(f => row([f])) },
     { name: 'When needed, through HOST.mods', rows: MODS.filter(m => inShell(m.file)).map(m => row([m.file])) },
   ];
@@ -227,7 +229,7 @@ const SHELLGROUPS = (() => {
   return G.filter(g => g.rows.length && g.rows.every(r => r.files.length));
 })();
 const START = SHELLGROUPS[0];
-const RELAY_ONLY = APP_FILES.filter(f => !SHELL.includes(f) && f !== 'sw.js' && f !== 'three-r187.min.js' && !INTERNAL(f));   // (r187: its own row above)
+const RELAY_ONLY = APP_FILES.filter(f => !SHELL.includes(f) && f !== 'sw.js' && f !== 'three-r187.min.js' && f !== 'three-r128.min.js' && !INTERNAL(f));   // (the two: their own rows above)
 
 // what is left: the plan's "Left for later", its bullets (docs/plan.md, rewritten in place; the dated plan pages before
 // 14 December 2026 are frozen and no longer read)
@@ -512,9 +514,9 @@ const figure = (f, caption) => `  <figure>
 const eng = bytes('engine.js'), engGz = gzip('engine.js'), landF = Object.values(AWAY).map(m => m.file);
 const globeStories = PK.filter(p => p.f.globe > 0).map(p => p.title);
 const studioFiles = SHELL.filter(f => f.startsWith('stories/studio'));
-const vendored = ['three.min.js', 'peerjs.min.js'].filter(f => SHELL.includes(f)), r187 = APP_FILES.includes('three-r187.min.js') && fs.existsSync(R('three-r187.min.js'));
+const vendored = ['three.min.js', 'peerjs.min.js'].filter(f => SHELL.includes(f)), r128 = APP_FILES.includes('three-r128.min.js') && fs.existsSync(R('three-r128.min.js'));
 const shellJs = SHELL.filter(f => f.endsWith('.js') && !vendored.includes(f) && !studioFiles.includes(f)).concat(['sw.js', 'index.html']).map(f => [f.replace(/^stories\//, ''), bytes(f)]).sort((a, b) => b[1] - a[1]);
-const WEIGHTS = [['The shell', 'var(--shell)', shellJs, `plus ${vendored.map(f => `${f === 'three.min.js' ? 'three.js' : 'PeerJS'} ${MB(bytes(f))}${f === 'three.min.js' && r187 ? ` (r187, where developer mode asks for it, ${MB(bytes('three-r187.min.js'))})` : ''}`).join(' and ')}, vendored`],
+const WEIGHTS = [['The shell', 'var(--shell)', shellJs, `plus ${vendored.map(f => `${f === 'three.min.js' ? 'three.js' : 'PeerJS'} ${MB(bytes(f))}${f === 'three.min.js' && r128 ? ` (r187; r128, where developer mode asks for it, ${MB(bytes('three-r128.min.js'))})` : ''}`).join(' and ')}, vendored`],
   ['The studio', 'var(--studio)', studioFiles.map(f => [f.replace(/^stories\//, ''), bytes(f)]), 'the converter and the editing part only when needed'],
   ['The stories', 'var(--story)', PK.map(p => [p.key, p.main]).sort((a, b) => b[1] - a[1]), `each opened on its own; narration another ${MB(NARRATION)} in all`]];
 const wtot = WEIGHTS.map(w => w[2].reduce((a, p) => a + p[1], 0)), wbig = Math.max(...wtot);

@@ -5,9 +5,10 @@
 // and with --shots <dir> keeps both pictures and a contact sheet of every pair that differs.
 // usage: node tools/engine/same.mjs <before dir> [<after dir>] [--keys micro,ovary] [--views desk,phone] [--shots dir]
 //                                   [--wait ms] [--three rev] [--b-three rev] [--fixed]
-// --three <rev>: both copies on that three.js (187: each page's /three.min.js answered with that tree's three-r187.min.js
-// and three-compat.js; three.js stage 1, tools/lib/three.mjs); --b-three <rev>: the second copy only (r128 against r187
-// on one tree: `. . --b-three 187`). 128, the default, routes nothing.
+// --three <rev>: both copies on that three.js (each page's /three.min.js answered with that tree's copy of it and
+// three-compat.js; three.js stage 1, tools/lib/three.mjs, which knows a tree from before the flip by its files);
+// --b-three <rev>: the second copy only (r187 against r128 on one tree: `. . --b-three 128`). A tree's own default (r187,
+// or r128 in a tree from before the flip) routes nothing.
 // --fixed: a fixed clock and a seeded Math.random on both sides (Playwright's page.clock: requestAnimationFrame, timers,
 // Date and performance.now move only as this tool steps them, 50 ms a step, the --wait included; the two pages stepped
 // together until both have loaded, so both clocks read the same, Math.random started again at each moment and CSS
@@ -20,7 +21,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { routeThree, threeArg } from '../lib/three.mjs';
+import { routeThree, threeArg, defaultRev } from '../lib/three.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../..');
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
 const dirs = ARGS.filter((a, i) => !a.startsWith('--') && !['--keys', '--shots', '--wait', '--views', '--three', '--b-three'].includes(ARGS[i - 1]));
@@ -40,7 +41,7 @@ const serve = dir => new Promise(res => {
   }).listen(0, '127.0.0.1', () => res(s));
 });
 const sA = await serve(A), sB = await serve(B);
-if (THREE_A || THREE_B) console.log(`three.js: before r${THREE_A || 128}, after r${THREE_B || 128}`);
+if (THREE_A || THREE_B) console.log(`three.js: before r${THREE_A || defaultRev(A)}, after r${THREE_B || defaultRev(B)}`);
 const url = s => `http://127.0.0.1:${s.address().port}/`;
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -108,7 +109,7 @@ const errs = [], rows = [], pairs = [];
 for (const [vn, vo] of VIEWS) {
   const cA = await browser.newContext({ ...vo, serviceWorkers: 'block' }), cB = await browser.newContext({ ...vo, serviceWorkers: 'block' });
   await routeThree(cA, THREE_A, A); await routeThree(cB, THREE_B, B);
-  cA.threeRev = THREE_A || 128; cB.threeRev = THREE_B || 128;
+  cA.threeRev = THREE_A || defaultRev(A); cB.threeRev = THREE_B || defaultRev(B);
   for (const c of [cA, cB]) await c.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* blocked */ } });
   // (--fixed: one sequence of Math.random on both sides, a page's own from its first script)
   if (FIXED) for (const c of [cA, cB]) await c.addInitScript(() => { let s = 12345; self.__sameSeed = () => { s = 12345; }; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; });

@@ -41,7 +41,7 @@ function fingerprint(s) {   // (index.html's HOST.fingerprint)
 // ---- a copy of the app (and, for --build, the flock's sources (a package: packages/flock/src/), tools/engine/: the
 // shared engine parts and the kit, and tools/packages/ (the index the relay writes again after a package's build))
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'networks-live-'));
-for (const f of ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'home.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'manifest.webmanifest', ...new Set([...threeFiles(128), ...threeFiles(187)]), 'peerjs.min.js', 'lowpoly.js', 'output.js', 'proteins.html', 'spatial.html']) fs.copyFileSync(path.join(REPO, f), path.join(T, f));
+for (const f of ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'home.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'manifest.webmanifest', ...new Set([...threeFiles(128), ...threeFiles(187), 'three-r187.min.js']), 'peerjs.min.js', 'lowpoly.js', 'output.js', 'proteins.html', 'spatial.html']) fs.copyFileSync(path.join(REPO, f), path.join(T, f));
 // (takes.js: part of the shell since v304, which tools/release.mjs reads; without it the first release threw. A line of its
 // own, so the list above stays as other changes write it)
 fs.copyFileSync(path.join(REPO, 'takes.js'), path.join(T, 'takes.js'));

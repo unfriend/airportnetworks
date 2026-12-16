@@ -4,12 +4,15 @@
 //   node tools/three/vendor.mjs core 0.187.0   npm pack three@0.187.0 into the system's temporary folder, its integrity
 //                                              against the README's (recorded there on the first run of a version), then
 //                                              bundled by a pinned esbuild run from that folder (npx, never a dependency
-//                                              of this repository: no package.json) into three-r187.min.js; the file's
-//                                              sha256 written into the README
+//                                              of this repository: no package.json) into three-r187.min.js and, since
+//                                              the flip (step 10), three.min.js (the same bytes); the file's sha256
+//                                              written into the README
 //   node tools/three/vendor.mjs --check        the committed three-r187.min.js against the README's sha256; loaded in a
 //                                              vm: THREE.REVISION '187' and THREE.Mesh a writable data property (a
 //                                              getter-only namespace broke exposome's halfSpheres, which writes into a
-//                                              copy of THREE); require() returns THREE (the footer)
+//                                              copy of THREE); require() returns THREE (the footer). Since the flip:
+//                                              three.min.js holds the same bytes (r187, the default), and
+//                                              three-r128.min.js r128's (the README's sha256, THREE.REVISION '128')
 //   node tools/three/vendor.mjs addons 0.187.0 [--out tools/studio/vendor-r187/]
 //                                              the studio's add-ons on r187 (step 5): the package as for core (its
 //                                              integrity against the README's), its examples/jsm add-ons ADDONS names,
@@ -76,7 +79,30 @@ function check() {
   if (R && R.REVISION !== '187') fails.push(`require(${OUT}) does not return THREE (the footer): ${R && typeof R}`);
   if (fails.length) die(fails.map(l => 'FAIL ' + l).join('\n') + `\n${fails.length} failed`);
   console.log(`ok   ${OUT}: sha256 as recorded (${got.slice(0, 16)}...), ${body.length.toLocaleString('en-US')} bytes, r${T.REVISION}, data properties, require() returns THREE`);
+  checkFlip(got);
   checkAddons();
+}
+// (the flip, three.js stage 1 step 10) three.min.js, the page's plain tag and every tool's default, holds r187's bytes, the
+// same as three-r187.min.js (kept for the shells from before the flip); three-r128.min.js holds r128's, the one three.min.js
+// held until then, as the README records it
+const R128 = 'three-r128.min.js', DEF = 'three.min.js';
+function checkFlip(r187) {
+  const fails = [], def = path.join(ROOT, DEF), old = path.join(ROOT, R128);
+  if (!fs.existsSync(def)) fails.push(`${DEF} is not there`);
+  else if (sha256(fs.readFileSync(def)) !== r187) fails.push(`${DEF} is not r187's bytes (${OUT}'s): since the flip it is the same file (sha256 ${sha256(fs.readFileSync(def)).slice(0, 16)}...)`);
+  let n = 0, rev = '';
+  if (!fs.existsSync(old)) fails.push(`${R128} is not there: r128's copy since the flip`);
+  else {
+    const body = fs.readFileSync(old), want = recorded(readmeText(), R128 + ' sha256'), got = sha256(body);
+    n = body.length;
+    if (!want) fails.push(`tools/three/README.md records no sha256 for ${R128}`);
+    else if (want !== got) fails.push(`${R128} is not the file the README records (sha256 ${got.slice(0, 16)}..., recorded ${want.slice(0, 16)}...)`);
+    const ctx = vm.createContext({ console: { log() {}, warn() {}, error() {} } });
+    try { vm.runInContext(body.toString('utf8'), ctx, { filename: R128 }); rev = ctx.THREE && ctx.THREE.REVISION; } catch (e) { fails.push(`${R128} throws in a vm: ${e.message}`); }
+    if (rev !== '128') fails.push(`${R128}'s THREE.REVISION is ${JSON.stringify(rev)}, not '128'`);
+  }
+  if (fails.length) die(fails.map(l => 'FAIL ' + l).join('\n') + `\n${fails.length} failed`);
+  console.log(`ok   ${DEF}: r187's bytes, as ${OUT} (the default since the flip); ${R128}: sha256 as recorded, ${n.toLocaleString('en-US')} bytes, r${rev}`);
 }
 
 // ---- the package: npm pack <name>@<version> into a temporary folder of this run's own, its integrity against the
@@ -119,6 +145,7 @@ function core(version) {
   vm.runInContext(body.toString('utf8'), ctx, { filename: OUT });
   if (!ctx.THREE || ctx.THREE.REVISION !== rev) die(`the bundle's THREE.REVISION is ${ctx.THREE && ctx.THREE.REVISION}, not ${rev}: not written (${tmp} kept)`);
   fs.writeFileSync(path.join(ROOT, OUT), body);
+  fs.writeFileSync(path.join(ROOT, 'three.min.js'), body);   // (since the flip, step 10: the default is the same bytes)
   record(OUT + ' sha256', sha256(body));
   record(OUT + ' from', `three@${version}, ${ESBUILD}`);
   fs.rmSync(tmp, { recursive: true, force: true });   // (this run's own temporary folder)

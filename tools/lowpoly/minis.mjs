@@ -1,7 +1,7 @@
 // The miniatures' build parts (tools/packages/SPEC.md, "Miniatures"), shared by tools/lowpoly/build.mjs (it writes
 // lowpoly.js and every package's minis.js), tools/packages/check.mjs (a package's rules); tools/design/build.mjs (the
 // shell's own cards) read them too until the design room was deleted on 7 December 2026. No three.js is needed to list a file's miniatures (their build runs only when asked); measure()
-// loads the app's three.min.js into a sandbox and builds each one to count its triangles.
+// loads the app's three.js r128 (three-r128.min.js since the flip: threeFile(128)) into a sandbox and builds each one to count its triangles.
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';

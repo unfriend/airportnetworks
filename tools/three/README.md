@@ -6,11 +6,16 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
 
 ## What is where
 
-- `three.min.js` (root): r128, the vendored copy the app has always run; untouched.
+- `three.min.js` (root): since the flip (step 10, v370) r187's bytes, the same file as `three-r187.min.js`: the
+  default of the page and of every tool. Until then r128, the vendored copy the app had always run.
+- `three-r128.min.js` (root): r128's bytes (`three.min.js` until the flip), loaded where developer mode asks for r128;
+  in the relay's `APP_FILES`, not in `sw.js`'s `SHELL`. Goes at step 11, on the owner's word.
 - `three-r187.min.js` (root): r187 as a plain script that sets the global `THREE` with plain, writable properties (a
   getter-only namespace broke exposome's `halfSpheres`), and returns it to Node's `require` (its footer). Written by
   `node tools/three/vendor.mjs core 0.187.0`, never by hand; `--check` says whether the committed file is the one
-  recorded below.
+  recorded below. Since the flip `core` writes `three.min.js` too, and `--check` says whether `three.min.js` is the
+  same bytes and `three-r128.min.js` the r128 recorded below. Kept for the shells from before the flip, which load it
+  where a device chose r187.
 - `three-compat.js` (root): a plain script loaded right after either copy, on a page or in a Node `vm` (or, through
   `require`, a function given `THREE`). It sets `THREE.COMPAT = { rev, LIGHT, repairs, ownDepth, r128Only,
   projectionLayer }` (on r187 also `eyeOrder` and `swapMisses`, and `eyeFrames`, `eyeMisses` and `eyeWhy` once a
@@ -68,26 +73,34 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   leans on, the r128 half against `K.upload`, both copies giving equal results (Node `vm` and headless Chromium), a
   source guard; `--repairs` prints the repairs left, `--final` fails while any is left.
 - `tools/three/count.mjs`: each story opened at load, mid-story and in explore mode, its draws, triangles, programs, GL
-  errors and page errors, on either copy (`--three 187`), written as JSON lines (`--out`) and compared (`--against`).
-- `tools/three/pick.js`: the harness pages' one script tag: it writes the tag of `three.min.js` or, with `?three=187` in
-  the page's address, `three-r187.min.js`, then `three-compat.js`, from the folder its own address says.
-- `tools/lib/three.mjs`: the Node side's one place: `threeRev()` (`THREE_REV`, 128 by default), `threeFile(rev)`,
-  `threeFiles(rev)` (with the compat file), `loadThree(ctx, rev)` (into a `vm` context, or `require` with compat
-  applied) and `routeThree(ctx, rev, root)` (a Playwright context's `/three.min.js` answered with that copy and the
-  compat file, for the tools' `--three <rev>`). At the flip only its map of files changes.
+  errors and page errors, on either copy (`--three 128` since the flip), written as JSON lines (`--out`) and compared (`--against`).
+- `tools/three/pick.js`: the harness pages' one script tag: it writes the tag of `three.min.js` (r187 since the flip) or,
+  with `?three=128` in the page's address (or `data-three="128"` on its tag: the miniatures' harnesses and the studio's
+  example makers, r128 until step 11), `three-r128.min.js`, then `three-compat.js`, from the folder its own address says.
+- `tools/lib/three.mjs`: the Node side's one place: `threeRev()` (`THREE_REV`, 187 by default since the flip),
+  `threeFile(rev, root)` (128 `three-r128.min.js`, 187 `three.min.js`; in a tree from before the flip, one without
+  `three-r128.min.js`, 128 `three.min.js` and 187 `three-r187.min.js`), `threeFiles(rev, root)` (with the compat file),
+  `defaultRev(root)`, `loadThree(ctx, rev, root)` (into a `vm` context, or `require` with compat applied) and
+  `routeThree(ctx, rev, root)` (a Playwright context's `/three.min.js` answered with that tree's copy and compat file,
+  for the tools' `--three <rev>`; the tree's own default routes nothing).
 - The tools' `--three <rev>`: `tools/smoke.mjs` (passed on by `smoke-all.mjs`), `tools/collab.mjs`,
   `tools/bench/test.mjs`, `tools/three/count.mjs` and `tools/spec/contract.mjs` (a file) answer the page's
   `/three.min.js` with that copy followed by the compat file (until step 2 the app's page loads no compat file of its
   own; the compat file runs once however often it is loaded); `tools/engine/same.mjs`, `xrsame.mjs` and `panelsame.mjs`
   take `--three <rev>` for both copies and `--b-three <rev>` for the second only (`same.mjs --fixed`: a fixed clock and a
   seeded `Math.random` on both sides, so an explore view's own motion is no noise and the strict 0 can be shown);
-  `tools/engine/shot.mjs --three <rev>` opens the harness with `?three=<rev>`. `--three 128` is the default: no route.
-- The app's page (step 2): `index.html`'s chooser, before the plain tag of `three.min.js`, writes `three-r187.min.js`
-  where developer mode asks for it and hides the plain tag in a comment, so every other device keeps a tag the browser's
-  preload scanner fetches early; then `three-compat.js`. A miss of r187 or of the compat file loads r128 and stores
-  `threeRev` `128-fallback` (r187 tried once more at the next load), then `128-failed` (r128 until chosen again).
-  `three-r187.min.js` is in the relay's `APP_FILES` but not in `sw.js`'s `SHELL` (750 KB not forced on every device), so
-  offline a device on r187 falls back to r128 unless its network-first cache already holds the file.
+  `tools/engine/shot.mjs --three 128` opens the harness with `?three=128`. Since the flip `--three 187` is the default: no
+  route (before it `--three 128` was). Across two trees the picture tools take each tree's own files, so `same.mjs <tree
+  from before the flip> . --three 128` compares r128 with r128 and `--three 187` r187 with r187.
+- The app's page (step 2; the flip, step 10): `index.html`'s chooser, before the plain tag of `three.min.js` (r187 since
+  the flip), writes `three-r128.min.js` where developer mode asks for r128 (`threeRev` `128`) and hides the plain tag in
+  a comment, so every other device keeps a tag the browser's preload scanner fetches early; then `three-compat.js`. A
+  miss of r128 or of the compat file loads r187 and stores `threeRev` `187-fallback` (r128 tried once more at the next
+  load), then `187-failed` (r187 until chosen again); `187`, nothing and the words from before the flip
+  (`128-fallback`, `128-failed`) are the default. `three-r128.min.js` is in the relay's `APP_FILES` but not in
+  `sw.js`'s `SHELL`, so offline a device on r128 falls back to r187 unless its network-first cache already holds the
+  file; the studio's r187 parts (`stories/studio-*187.js`) are in `SHELL` since the flip. Before the flip it was the
+  other way round: `three-r187.min.js` written where developer mode asked, `128-fallback` and `128-failed`.
 
 ## Known on r187 with compat (after v368)
 
@@ -159,4 +172,6 @@ own) are times `COMPAT.LIGHT`. What is known on r187 now:
 | `zstddec@0.2.0 integrity` | `sha512-oyPnDa1X5c13+Y7mA/FDMNJrn4S8UNBe0KCqtDmor40Re7ALrPN6npFwyYVRRh+PqozZQdeg23QtbcamZnG5rA==` |
 | `fflate@0.6.9 integrity` | `sha512-hmAdxNHub7fw36hX7BHiuAO0uekp6ufY2sjxBXWxIf0sw5p7tnS9GVrdM4D12SDYQUHVpiC50fPBYPTjOzRU2Q==` |
 | `tools/studio/vendor-r187 from` | `three@0.187.0, esbuild@0.25.12` |
+| `three-r128.min.js sha256` | `9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2` |
+| `three-r128.min.js from` | `three.min.js until the flip (three.js stage 1, step 10), r128 as vendored` |
 <!-- recorded:end -->

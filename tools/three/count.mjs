@@ -4,10 +4,10 @@
 // blocked, every test page's defaults) and records at load, mid-story (paused at half its length) and in explore mode:
 // draws, triangles, programs, GL errors (getError until it says none), page errors and console errors (a 404 for a
 // narration MP3 and the relay's ping excepted), and THREE.REVISION.
-//   node tools/three/count.mjs [<tree>] [--keys a,b] [--three 187] [--out file.jsonl] [--against file.jsonl] [--wait ms]
-// --keys: the stories (default: every package packages/index.json lists; studio is taken too, at load only). --three 187:
-// the page's /three.min.js answered with three-r187.min.js and three-compat.js (tools/lib/three.mjs routeThree; 128, the
-// default, routes nothing). --out: a JSON line a story, appended. --against: an earlier --out (the other copy's): a row
+//   node tools/three/count.mjs [<tree>] [--keys a,b] [--three 128] [--out file.jsonl] [--against file.jsonl] [--wait ms]
+// --keys: the stories (default: every package packages/index.json lists; studio is taken too, at load only). --three 128:
+// the page's /three.min.js answered with the tree's r128 (three-r128.min.js since the flip) and three-compat.js
+// (tools/lib/three.mjs routeThree; the tree's default, r187 since the flip, routes nothing). --out: a JSON line a story, appended. --against: an earlier --out (the other copy's): a row
 // for every story and moment whose draws, triangles, programs or GL errors differ, and every page error; exit 1 when
 // any page error came or the draws differ. --wait: ms to let a moment settle (2500). Run in chunks of about eight keys
 // under `timeout 590`. Playwright with Chromium: PLAYWRIGHT_MODULE, CHROMIUM_PATH as the smoke test.
@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../lib/serve.mjs';
-import { routeThree, threeArg } from '../lib/three.mjs';
+import { routeThree, threeArg, defaultRev } from '../lib/three.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const A = process.argv.slice(2), VALUED = ['--keys', '--three', '--out', '--against', '--wait'];
@@ -51,7 +51,7 @@ const info = p => p.evaluate(() => {
   while ((x = gl.getError()) && n++ < 20) e.push(x);
   return { calls: r.info.render.calls, tris: r.info.render.triangles, progs: r.info.programs ? r.info.programs.length : null, glErr: e };
 }).catch(e => ({ err: String(e).slice(0, 160) }));
-console.log(`count: ${KEYS.length} stories from ${TREE}, three.js r${REV || 128}${routed ? ' (routed, with three-compat.js)' : ''}${OUT ? `, into ${OUT}` : ''}`);
+console.log(`count: ${KEYS.length} stories from ${TREE}, three.js r${REV || defaultRev(TREE)}${routed ? ' (routed, with three-compat.js)' : ''}${OUT ? `, into ${OUT}` : ''}`);
 const rows = [];
 for (const key of KEYS) {
   const errs = [], p = await ctx.newPage(), t0 = Date.now(), missing = new Set();

@@ -7038,12 +7038,13 @@
           y += 72;
         }
       }
-      // (three.js stage 1, plan row TJ; developer mode only) which three.js this headset loads from its next page load, r128
-      // or r187 (HOST.dev.three: index.html's chooser reads it before three.js), and Reload now behind a second press; the
-      // page's own line in developer mode is #devThree. This headset's own: never the room's
+      // (three.js stage 1, plan row TJ; developer mode only) which three.js this headset loads from its next page load, r187
+      // (the default since the flip, step 10) or r128 (HOST.dev.three: index.html's chooser reads it before three.js), and
+      // Reload now behind a second press; the row reads three.js: r187 (default) or r128 (after a reload), lit while r128 is
+      // chosen; the page's own line in developer mode is #devThree. This headset's own: never the room's
       if (devOn() && HOST.dev && HOST.dev.three) {
         const t3 = HOST.dev.three();
-        button(S, 'three', x, y, bw, 56, HOST.dev.words3(), () => HOST.dev.set3(t3.next === '187' ? '128' : '187'), { px: 21, on: t3.next === '187' });
+        button(S, 'three', x, y, bw, 56, HOST.dev.words3(), () => HOST.dev.set3(t3.next === '187' ? '128' : '187'), { px: 21, on: t3.next === '128' });
         button(S, 'threego', x + bw + 16, y, bw, 56, t3.armed ? 'Reload now? Press again' : 'Reload now', t3.pending ? () => HOST.dev.reload3() : null, { px: 21, color: t3.armed ? '#ffb43b' : undefined, on: t3.armed, tog: null });
         y += 66;
       }

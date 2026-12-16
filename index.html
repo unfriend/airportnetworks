@@ -898,34 +898,35 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
 <script src="stories/list.js?v=87254499c6e5b8d5"></script>
 <script>
 // (three.js stage 1, plan row TJ; docs/agents/shell.md "Two copies of three.js") which copy of three.js this page loads:
-// r128, the plain tag of three.min.js below (plain, so the browser's preload scanner fetches it early, as ever), unless this
-// device chose r187 (localStorage threeRev '187': the Debug tab's row, developer mode's line, the bench's three step) with
-// developer mode on, and never on the main site. Then r187 is written here while the page is still parsing, followed by the
-// start of a comment that hides the plain tag (it ends with the plain tag's own comment). threeRev '128-fallback' (r187 did
-// not come last time: offline, as three-r187.min.js is not in the offline copy, or a file that did not run) tries r187 once
-// more; '128-failed' (it did not come twice) stays on r128 until r187 is chosen again
+// r187 since the flip (step 10), the plain tag of three.min.js below (plain, so the browser's preload scanner fetches it
+// early, as ever), unless this device chose r128 (localStorage threeRev '128': the Debug tab's row, developer mode's line,
+// the bench's three step) with developer mode on, and never on the main site. Then three-r128.min.js is written here while
+// the page is still parsing, followed by the start of a comment that hides the plain tag (it ends with the plain tag's own
+// comment). threeRev '187-fallback' (r128 did not come last time: offline, as three-r128.min.js is not in the offline
+// copy, or a file that did not run) tries r128 once more; '187-failed' (it did not come twice) stays on r187 until r128 is
+// chosen again. '187', nothing, or a word from before the flip ('128-fallback', '128-failed') is the default, r187
 self.THREE_ASKED = (function () {
   let rev = '', dev = '';
-  try { rev = localStorage.getItem('threeRev') || ''; dev = localStorage.getItem('devMode') || ''; } catch (e) { /* storage blocked: r128 */ }
-  return (rev === '187' || rev === '128-fallback') && dev === 'on' && location.hostname !== 'stories.lbi-netmed.com' ? '187' : '128';
+  try { rev = localStorage.getItem('threeRev') || ''; dev = localStorage.getItem('devMode') || ''; } catch (e) { /* storage blocked: r187 */ }
+  return (rev === '128' || rev === '187-fallback') && dev === 'on' && location.hostname !== 'stories.lbi-netmed.com' ? '128' : '187';
 })();
-// (r187 asked for and not had, its file or the compat file: r128 written now, and said on this device as above)
+// (r128 asked for and not had, its file or the compat file: r187 written now, and said on this device as above)
 self.THREE_FELL = function (more) {
-  try { localStorage.setItem('threeRev', localStorage.getItem('threeRev') === '128-fallback' ? '128-failed' : '128-fallback'); } catch (e) { /* storage blocked */ }
-  self.THREE_ASKED = '128-fallback';
+  try { localStorage.setItem('threeRev', localStorage.getItem('threeRev') === '187-fallback' ? '187-failed' : '187-fallback'); } catch (e) { /* storage blocked */ }
+  self.THREE_ASKED = '187-fallback';
   document.write('<script src="three.min.js"><\/script>' + (more || ''));
 };
-if (self.THREE_ASKED === '187') document.write('<script src="three-r187.min.js"><\/script><!--');
+if (self.THREE_ASKED === '128') document.write('<script src="three-r128.min.js"><\/script><!--');
 </script>
-<script src="three.min.js"></script><!-- (the end of the chooser's comment when it wrote r187) -->
-<script>if (self.THREE_ASKED === '187' && (!self.THREE || THREE.REVISION !== '187')) THREE_FELL();</script>
+<script src="three.min.js"></script><!-- (the end of the chooser's comment when it wrote r128) -->
+<script>if (self.THREE_ASKED === '128' && (!self.THREE || THREE.REVISION !== '128')) THREE_FELL();</script>
 <script src="three-compat.js"></script>
 <script>
-// (r187 without its compat file would run bare: r128 instead, and the compat file asked for once more; r187 with it after a
-// '128-fallback' is r187 chosen again)
-if (self.THREE_ASKED === '187') {
+// (r128 without its compat file would run bare: r187 instead, and the compat file asked for once more; r128 with it after a
+// '187-fallback' is r128 chosen again)
+if (self.THREE_ASKED === '128') {
   if (!THREE.COMPAT) THREE_FELL('<script src="three-compat.js"><\/script>');
-  else try { if (localStorage.getItem('threeRev') === '128-fallback') localStorage.setItem('threeRev', '187'); } catch (e) { /* storage blocked */ }
+  else try { if (localStorage.getItem('threeRev') === '187-fallback') localStorage.setItem('threeRev', '128'); } catch (e) { /* storage blocked */ }
 }
 </script>
 <script>
@@ -5253,16 +5254,17 @@ HOST.dev = (function () {
     sync3();
   }
   // (three.js stage 1, plan row TJ; docs/agents/shell.md "Two copies of three.js") which three.js this device loads from its
-  // next page load (localStorage threeRev, read by the chooser before three.js at the top of this page: '187' takes r187
-  // while developer mode is on, off the main site; '128' or nothing r128; '128-fallback' when r187 was asked for and did not
-  // come, tried once more; '128-failed' when it did not come twice, r128 until r187 is chosen again), and the one this page
-  // runs. Written here (#devThree, its line in developer mode) and by the headset menu's Debug tab (shared.js), both through
-  // set3; Reload now behind a second press within 3 s. This device's own: never a room's
+  // next page load (localStorage threeRev, read by the chooser before three.js at the top of this page: since the flip,
+  // step 10, '128' takes r128 while developer mode is on, off the main site; '187', nothing or a word from before the flip
+  // r187, the default; '187-fallback' when r128 was asked for and did not come, tried once more; '187-failed' when it did
+  // not come twice, r187 until r128 is chosen again), and the one this page runs. Written here (#devThree, its line in
+  // developer mode) and by the headset menu's Debug tab (shared.js), both through set3; Reload now behind a second press
+  // within 3 s. This device's own: never a room's
   const T3 = { arm: 0 };
   function three() {
     const running = typeof THREE === 'object' && THREE ? String(THREE.REVISION) : '', chosen = get('threeRev') || '';
-    const next = (chosen === '187' || chosen === '128-fallback') && D.on && location.hostname !== 'stories.lbi-netmed.com' ? '187' : '128';
-    return { running, chosen, next, fell: chosen === '128-fallback' || chosen === '128-failed', pending: next !== running, armed: performance.now() < T3.arm,
+    const next = (chosen === '128' || chosen === '187-fallback') && D.on && location.hostname !== 'stories.lbi-netmed.com' ? '128' : '187';
+    return { running, chosen, next, fell: chosen === '187-fallback' || chosen === '187-failed', pending: next !== running, armed: performance.now() < T3.arm,
       repairs: typeof THREE === 'object' && THREE && THREE.COMPAT ? THREE.COMPAT.repairs.length : null };
   }
   function set3(v) { if (v !== '128' && v !== '187') return false; put('threeRev', v); T3.arm = 0; D.n++; sync3(); return true; }
@@ -5273,10 +5275,14 @@ HOST.dev = (function () {
     setTimeout(() => { D.n++; sync3(); }, 3050);
     return false;
   }
-  const words3 = t => 'three.js: r' + t.next + (t.pending ? ' after a reload' : '') + (t.fell && t.running === '128' ? (t.chosen === '128-failed' ? ' (r187 did not load twice)' : ' (r187 did not load this time)') : '');
+  // (the row: three.js: r187 (default), or r128 (after a reload) until the page runs it, r187 (default, after a reload) back;
+  // r128 asked for and not had: (after a reload, r128 did not load this time), then (default, r128 did not load twice))
+  const words3 = t => { const w = [t.next === '187' ? 'default' : '', t.pending ? 'after a reload' : '',
+    t.fell && t.running === '187' ? (t.chosen === '187-failed' ? 'r128 did not load twice' : 'r128 did not load this time') : ''].filter(Boolean).join(', ');
+    return 'three.js: r' + t.next + (w ? ' (' + w + ')' : ''); };
   function sync3() {
     const b = el('devThree'), go = el('devThreeGo'), t = three();
-    if (b) { b.hidden = !D.on; b.textContent = words3(t); b.setAttribute('aria-pressed', t.next === '187' ? 'true' : 'false'); }
+    if (b) { b.hidden = !D.on; b.textContent = words3(t); b.setAttribute('aria-pressed', t.next === '128' ? 'true' : 'false'); }
     if (go) { go.hidden = !D.on || !t.pending; go.textContent = t.armed ? 'Reload now? Press again' : 'Reload now'; }
   }
   // The architecture page (8 December 2026; the owner: "add a link to it on the start page in developer mode"):
