@@ -14,19 +14,19 @@ line says where.
 
 ## What stands
 
-Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev`; the `dev` line and the three.js
-line brought up to date on 16 December (release v367). Before it: the end of
+Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev`; the `dev`, three.js, logbook,
+in-flight, waiting and clean-up lines brought up to date on 16 December, about 20:40 UTC (v370, the flip, measured). Before it: the end of
 `docs/handover-2026-12-08-late.md`, whose last entry, 22:50 by its clock, is 19:25 UTC.
 
-- **`dev`** is **networks-v370** (shell 370, `FORMAT` `networks-78`, unchanged) since 16 December: **the flip**, three.js r187 the default for every device on `dev` (`three.min.js`), r128 a developer-mode device's choice (`three-r128.min.js`, the Debug tab's three.js row; never on the main site) until step 11, on the owner's word. Before it, v369: on r187 every shader is built at load and the camera a story draws with keeps its own lens in a headset (the protein crowd as detailed as on r128); before it, v368: r187's standard
+- **`dev`** is **networks-v370** (shell 370, `FORMAT` `networks-78`, unchanged) since 16 December: **the flip**, three.js r187 the default for every device on `dev` (`three.min.js`), r128 a developer-mode device's choice (`three-r128.min.js`, the Debug tab's three.js row; never on the main site) until step 11, on the owner's word; measured on q3x that evening (headset runs part 87). Before it, v369: on r187 every shader is built at load and the camera a story draws with keeps its own lens in a headset (the protein crowd as detailed as on r128); before it, v368: r187's standard
   material as bright as r128's and r128's order of the eyes on r187 behind a switch (`COMPAT.eyeOrder`, off) for the
   bench to judge; with it v367, the studio's editing tags drawn right on r187 (v366's headset look found them garbled on
   both Quest 3s). Before them, v366 (15 December, about
   21:45 UTC): three.js stage 1's step 5 (plan row TJ), the studio on both copies, with r187's own add-ons; compat has no
   temporary repairs left. Before it on the same day: v364 (steps 1 and 2: r187 beside r128 and the per-device switch in developer
-  mode), v365 (step 3: the shell and engine on r187's calls) and step 4 (the stories' own code, package only). Every
-  device without the switch keeps r128 exactly as before (the identity proofs: 0 differences beyond the tools' own
-  noise). Before them, v363 (presenter mode and stories switched off at the circles, plan rows PR and AC, 12 December).
+  mode), v365 (step 3: the shell and engine on r187's calls) and step 4 (the stories' own code, package only). Until the flip
+  (v370), every device without the switch kept r128 exactly as before (the identity proofs: 0 differences beyond the
+  tools' own noise). Before them, v363 (presenter mode and stories switched off at the circles, plan rows PR and AC, 12 December).
 - **`main`** is **networks-v362** since 11:47 UTC on 11 December (the owner: "i meant put the current dev on main"), the
   release the event ran on. It stays there until the owner says (14 December: "Leave main at v362 for now").
 - **The event** (14 December, the main site, room FJV) is over. Two of about 22 event headsets sent a run log (headset runs
@@ -35,25 +35,23 @@ line brought up to date on 16 December (release v367). Before it: the end of
 - **The headsets**: all four are the bench's since 14 December (the owner: "you can use all 4 headsets for benchs from
   now, will let you know when i need one"): **q3x** and **q3u** (Quest 3, q3u's page `qt3r5nuh`), **q2s** and **q2c**
   (Quest 2, not officially supported: noted, never fixed). Every job names its headset (`--hs`). q3x and q3u measured the WebGPU test page from 19:25 to
-  19:47 UTC and went back to the app's bench page; the ovary fix's A/B follows on both.
-- **The three.js move** (plan row TJ) is no longer paused: that evening the owner chose **two stages** (onto r187 keeping
-  ours with today's look, then r187's features one by one; r187's own look "maybe later") and started stage 1 with the
-  spec test (*Start with the spec test now, probes after the measurements*). Nothing of the move is merged. The WebGPU
-  test page's measurement (headset runs part 75) backs the choice of r187's `WebGLRenderer`: real WebGPU runs in AR on
-  both Quest 3s but loses 4 to 5 % of the frames at 200 cubes.
+  19:47 UTC on 14 December (part 75); since 15 December they measure three.js stage 1.
+- **The three.js move** (plan row TJ): the owner chose **two stages** on 14 December (onto r187 keeping ours with
+  today's look, then r187's features one by one; r187's own look "maybe later"). **Stage 1 is done but for step 11**:
+  steps 1 to 9 released as v364 to v369, the flip (step 10) as v370 and measured on q3x with q3u's own short run (headset
+  runs parts 78 to 87). Step 11 (r128 and `three-r128.min.js` removed, one release later) waits for the owner's word.
+  Stage 2 (r187's features one at a time, each with a switch and its own A/B) has a list in `docs/plan.md`, TJ, "Stage 2's
+  list"; it starts on the owner's word.
 - **The guard hook** (`.claude/hooks/guard.mjs`, plan row RP step 1) is in **log** mode (`.claude/hooks/guard-mode`). Its
   log, read at 18:33 UTC: one session, 431 commands, none flagged, workflow agents seen, no Agent-tool agent yet. The
   owner, 14 December (multiple choice): *Keep logging*; ask again once an Agent-tool agent has been seen in the log.
-- **The logbook** has the day's four posts of 14 December (near-eye eight, WebGPU, the r187 trial, the three.js choices);
-  the late handover names no post yet for the evening's steps since 18:04 UTC.
+- **The logbook** has 16 December's three.js posts: `2026-12-16-three-every-story` (step 8),
+  `2026-12-16-three-shaders-at-load` (v369), `2026-12-16-three-v369-measured`, `2026-12-16-three-flip` (v370) and
+  `2026-12-16-three-flip-measured`.
 
 **In flight**
 
-- three.js stage 1 (plan row TJ): steps 1 to 6 are done (v364, v365, the stories' package push, v366, the rooms runs)
-  and measured (headset runs parts 78 to 82); v367 fixes the studio's tags on r187 and v368 brings step 9's two
-  reserve fixes (the standard material's light, the eyes' order behind a switch); their headset looks follow. Gate 2's
-  A/B (step 7) ran on q3x and q3u from 23:05 UTC on 15 December; then every story whole on r187 (step 8), the fix
-  reserve (step 9) and the flip (step 10) (`docs/plan.md`, TJ, "Stage 1, step by step").
+- Nothing of three.js stage 1 is in flight: the flip is released and measured; step 11 waits for the owner.
 - The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
   runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
   Left, later: the early 45 to 76 ms frames at 1.8 to 3.6 s (cause not named) and the section's `stain()` and `noise3`
@@ -61,20 +59,22 @@ line brought up to date on 16 December (release v367). Before it: the end of
 
 **Waiting for the owner**
 
-- The three.js move (plan row TJ): the owner's worn check on q3u (`docs/spec/worn.md`) after the flip, and r128's
-  removal one release later (the owner's word). Tonight runs on its own (the owner, about 20:55 UTC: "run the whole thing
-  by yourself, verify in the test headsets"; *All the way to the flip*, no token cap, the room plans before gate 2,
-  blockers worked around and listed): `docs/plan.md`, TJ, "The owner's answers before a night's sleep".
+- The three.js move (plan row TJ): the owner's worn check of the flip on q3u (`docs/spec/worn.md`: comfort, the Debug
+  tab's three.js row, the studio offline, sound), then r128's removal (step 11) one release later, on the owner's word;
+  stage 2's start. The owner's answers of 16 December (about 10:30 UTC): dive's extra missed frames on q3x, *Flip and
+  list it* (listed for stage 2); mid-story shaders, *Flip if frame time passes* (after v369, no story builds more after its open on r187 than on r128).
 - The Draw lab's hidden balls (plan row HB): the owner's look and verdict in the scene (cuts a, b1, a+b1, b2, c);
   whether the seven new Experiments cards go into *Take all stories*, the performance run and `bench.mjs whole all`.
 - Row RP's checks 4 to 8 and `proofs.mjs` (later). The guard hook's enforce mode is asked again once an Agent-tool
   agent has been seen in its log.
 - `main` (stays at v362).
 
-**Left to clean up** (nothing is deleted without the owner's word): the worktrees `.claude/worktrees/wgpu` and
-`docs-split` (their branches `webgpu-test` and `docs-split` are merged into `dev`, so a `git worktree remove` of each,
-clean, may go through); the worktrees `spec-test` and `ovary-typed` (both merged into `dev`); the r187 trial's throwaway copy in the scratchpad
-(`git worktree prune` clears its entry when the machine goes).
+**Left to clean up** (nothing is deleted without the owner's word): the worktrees under `.claude/worktrees/`: `wgpu`,
+`docs-split`, `spec-test`, `ovary-typed`, `probes`, `three` (branch `three-s1`), `three-fix`, `three-stories`,
+`three-studio` and `three-tags`, every branch merged into `dev` and every worktree clean on 16 December, so a
+`git worktree remove` of each, then `git branch -d`, may go through; the untracked `out-r1-m.txt` and `out-r1-v.txt` in
+the checkout (not a session's); the r187 trial's throwaway copy in the scratchpad (`git worktree prune` clears its entry
+when the machine goes).
 
 ## Steps
 
@@ -104,13 +104,3 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
   Smoke: the studio blocks on both copies, the collab rounds `--studio`, `--studio-scenes`, `--datanet`, `--smallworld`,
   `--behave`, `--trackers` on both. Left: r187's `MeshStandardMaterial` about 4 % darker (compat's chunks, step 9),
   Dive +0.7 ms on r187 (gate 2). Next: `bench-5.md`.
-- **2026-12-15 19:59 UTC** The stories' own code on r187's names measured on q3x and q3u, written up as headset runs part 80 (plan row TJ, stage 1, step 4, v365 package only; logbook post `2026-12-15-three-stories-on-r187` sent). The tutorial's nodes are as bright on r187 as on r128 (hexagon grey 5.62 / 5.61 on q3x, 7.43 on both on q3u), lbi runs on r187 with GL errors 0 and no `vColor` error and looks as r128, GL errors 0 in all eight stories on both headsets with no 4 % darkening seen, r128 unchanged (means within 0.15 ms). Dive is still +0.7 ms on r187 (GPU-bound, known, gate 2). Untested: worn comfort, controllers, sound, console text beyond the `errs` column, the stories not in the look plan (robots, pass, nmd, pet, cdk5 ... come whole in step 8).
-- **2026-12-15 19:26 UTC** three.js stage 1, step 4 (the stories' own code on r187's names, plan row TJ) merged into
-  `dev`, package only (no `VERSION`; `wf_0318f502-35b`: an Opus builder, two Sonnet reviews with nothing above low, an Opus
-  fix, a Sonnet check). Update ranges in 10 stories, robots' copy in r187's order, `needsUpdate` on drawlab's and nmd's
-  data textures, lbi's morph flags on r128 only and its `vColor` shader errors fixed on r187 (smoke `lbi` passes on r187
-  now), the four story-own engine copies' lights times `COMPAT.LIGHT` (the tutorial's nodes as bright as on r128), drawlab's
-  `boundingSphere` NaN and its swallowed errors (logged once); `needs` 365 for 15 stories. r128 unchanged (`same.mjs`,
-  `xrsame --exact`, `panelsame`). Left: compat's old-order copy repair has no caller (step 5), r187's
-  `MeshStandardMaterial` about 4 % darker (compat). Smoke after step 3's fixes (15:13): r128 14 of 14, r187 13 of 14 (lbi,
-  now fixed), takes flaky once; collab rounds good on both.
