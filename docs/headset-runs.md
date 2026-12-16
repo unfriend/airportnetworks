@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 86**.
+**the next part is 87**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 86 measures v369 (plan row TJ, stage 1, step 9, networks-v369) on q3x and q3u (16 December, UTC): programs built after a story opens are at most r128's in every story on r187 (endo, starter-protein, zoom, tutorial 0; no OVER), starter-protein draws r128's crowd (chapter 3 11 draws and 383.4k triangles, uploads +0.2 %), every frame-time row is within the marks on both headsets (dive +0.79 missed frames a second on q3x, listed as the owner chose), pictures alike.
 Part 85 measures every story whole on r187 against r128 (plan row TJ, stage 1, step 8, networks-v368) on q3x and q3u (16 December, UTC): frame time passes in 26 of 28 stories on q3x and 28 of 28 on q3u, cellstress and drawlab (over the missed-frames mark in single runs) pass an A B B A re-run, pictures alike (robots differ only where the live robots stand); finding: r187 compiles shaders mid-story (endo +8, starter-protein +4, zoom +4, tutorial +3 programs, r128 0), being fixed for v369, and starter-protein draws half the triangles in chapter 3.
 Part 84 measures v367 and v368 (plan row TJ, stage 1, step 9, networks-v368) on q3x and q3u (16 December, UTC): the studio's tags are drawn right on r187 on both (gone, not smaller), the standard material is as bright as r128's (within 0.1 %), the eye order `'object'` saves nothing that counts (dive -0.12 ms on q3x, -0.34 on q3u, inside the spread; kept `'eye'`), gate 2's unread rows pass (H1, H2; hello's difference is a cadence one), the budgets agree but for r187's own program count (tutorial +3, OVER by one); dive's missed frames on q3x (+0.93) stay for the owner at the flip.
 Part 83 measures gate 2, r128 against r187 as they are (plan row TJ, stage 1, step 7, networks-v366) on q3x and q3u (15 to 16 December, UTC): frame times alike in W, S and AR (means within 0.07 ms), GL errors 0, pictures alike, no 4 % darkening seen; by the letter H5 fails in dive's missed frames (+0.93 a second) and the heavy hello stretch (+2.9), H3 has one OVER (tutorial programs, probably the measuring); foveation and the session rows were not read, so part 84 (v367 and v368) reads them.
@@ -32,6 +33,132 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 86. v369 on the Quest 3s: r187's shaders at load, the camera's lens, the protein crowd, dive (networks-v369, q3x and q3u, plan row TJ, stage 1, step 9)
+
+**Why.** Step 8 (part 85) found r187 compiling shaders in the middle of a story (endo 8, starter-protein 4, zoom 4,
+tutorial 3 programs; r128 none) and starter-protein's chapter 3 drawing half r128's triangles. v369 (16 December,
+`whatsnew.json`) builds every r187 shader at load, and in a headset it lets the camera a story draws with keep its own
+lens, as on r128 (r187 copied the eye's into it, so the protein crowd chose coarser balls); r128 is unchanged. The brief
+was `bench-v369.md` (not in the repository). Nothing is fixed here: the agents measure, read and mark.
+
+**When and what ran.** Release **networks-v369** throughout (no push came in), 16 December UTC, from 14:04 to about
+15:50, two Sonnet measurers at once, one a headset: q3x (the verdict: the budget of all 32 stories on r187 against step
+8's r128 arm, then whole stories in the order A B B A; A is r128, B is r187) and q3u (the second sample, order B A A B, no
+budget). The whole round is `three-ab whole:endo,starter-protein,dive,drawlab,crowds --pics 4 --view fixed`; each arm
+posts the five stories in that order. All 20 jobs a headset ended *done*, each on its arm's revision, 0 repairs, GL
+errors 0 in every run. Both headsets were left on r128; nothing was cancelled, pushed or deleted. Job ids (prefix
+`20261216-`):
+
+| Arm | q3x | q3u |
+|---|---|---|
+| switch to r187 | 140405-qz1b | 140504-ppud |
+| budget on r187, 32 stories | 140621-0vir to 140646-j8z9 (the list is `bench/9b-q3x/ids-budget-187.txt`; qubits 140626-i2s6, starter-protein 140644-q3h6) | none |
+| 1 | A r128: endo 144544-f87k, starter-protein 144545-6y0n, dive 144545-2zmh, drawlab 144546-a3da, crowds 144547-4e34 | B r187: endo 140633-06qw, starter-protein 140634-0wj3, dive 140636-8ikz, drawlab 140636-c9if, crowds 140637-zumh |
+| 2 | B r187: endo 150146-v3gc, starter-protein 150146-iywz, dive 150147-ndjc, drawlab 150148-p6li, crowds 150149-vi2s | A r128 (switch 142241-qv70): endo 142306-dmob, starter-protein 142307-k1vn, dive 142308-uc00, drawlab 142309-ok2e, crowds 142309-1l2q |
+| 3 | B r187: endo 151818-ox3e, starter-protein 151819-aey8, dive 151820-ul12, drawlab 151820-ngk8, crowds 151821-rvwb | A r128: endo 143938-4vjd, starter-protein 143939-96cf, dive 143940-nx3u, drawlab 143940-8ahe, crowds 143941-ck54 |
+| 4 | A r128: endo 153425-qdn4, starter-protein 153426-1ymi, dive 153427-bf57, drawlab 153427-4khw, crowds 153428-rmon | B r187: endo 145538-m8mz, starter-protein 145539-dm1a, dive 145539-srxi, drawlab 145540-5r3c, crowds 145541-nzf9 |
+| `three default` | after the budget 144454-gvoy, and the round's own at its end | at the round's end |
+
+q3x ran its budget before the round (its A arm waited for the budget's end). The q3u arm-1 and arm-4 switch ids were not
+kept. `budget --read` printed its table to stdout (`--md` is ignored); the measurer saved it to `bench/9b-q3x/budget-all.md`.
+
+**The pass marks** (q3x decides; q3u is the second sample).
+
+| mark | q3x | q3u |
+|---|---|---|
+| Revision right in every job, 0 repairs; GL errors 0 | pass | pass |
+| Programs built after a story opened: r187 at most r128's + 2 in every story | pass, and better: r187 at most r128's in every story, no OVER anywhere | no budget run |
+| Draws an eye on r187 equal or fewer | pass except robots chapter 2, 11 against 10 (triangles equal; the live robots, as in step 8) | not recorded |
+| Uploads within +10 % in every run row | pass: the only rises are robots +333 KB, tutorial +50 KB and starter-protein +127 KB, all under 0.3 % | not recorded |
+| Frame time, step 8's marks (missed frames a second B <= A + 1.0, GPU B <= A + 5 points, weakest chapter's worst 5 s B <= A + 1.5 ms) | all five stories pass | all five pass on missed frames (the GPU and worst-5 s rows are not in `three-ab`'s table) |
+| Frame time, gate 2's H5 (missed/s B <= A + max(0.5, 2 x spread); longest B <= A + max(30, 2 x spread); over 25 ms B <= A + max(3, 2 x spread)) | all five pass | all five pass (dive's longest and over-25-ms rows only through its wide spread) |
+| Pictures: the crowd as detailed as r128's, nothing missing or doubled | pass (sheets starter-protein, endo looked at; dive's pair 2 below) | pass (starter-protein looked at; the other sheets not) |
+
+**The budget** (q3x; r187 of v369 against r128 of v368's step 8 arm; 32 stories, every chapter and explore row and a run
+row each). **No OVER anywhere**: the one `OVER` in the output is the legend. Programs built after a story opened, r187
+against r128: 0 against 0 in endo, starter-protein, zoom, tutorial, hello, lbi, ovary, qubits, soil, starter-cell,
+starter-data, starter-zoom and every other story not named here (step 8: endo +8, tutorial +3, starter-protein +4, zoom
++4, and 1 or 2 more in nine stories); micro 2 and 2, exposome 2 and 2, drawlab 6 and 6, dive 1 and 1, starter-net 1 and
+1 (equal on both copies); nmd 0 against 1. Draws an eye are equal in every row but robots' chapter 2 (11 against 10) and
+airports' chapter 1 (7 against 8, fewer).
+
+starter-protein, r187 of v369 against r128 (and against v368's r187):
+
+| row | draws r187 / r128 | triangles r187 (v368) / r128 |
+|---|---|---|
+| chapter 3 | 11 / 11 | 383.4k (192.6k) / 401.6k |
+| explore | 9 / 9 | 235.6k (123.5k) / 235.5k |
+| run, uploads | | 54731 KB (60950 KB, +11.6 %) / 54604 KB: +127 KB, +0.2 % |
+
+Its 32 KB byte buffer (`Uint8Array` `bufferSubData`) is uploaded 52 times on r187 against 53 on r128 (v368: 295). Chapters
+1, 2 and 4 are equal on both copies.
+
+**The frame-time tables.** A is the mean of the two r128 runs, B of the two r187 runs; spread is the larger of the two
+arms' run-to-run differences; the means are the 120 Hz floor on every story but drawlab and dive.
+
+q3x (the verdict; A / B; GPU busy % and the weakest chapter's worst 5 s from the whole jobs):
+
+| story | mean ms | missed a s | B - A (spread) | longest ms | over 25 ms | GPU % | worst 5 s ms |
+|---|---|---|---|---|---|---|---|
+| endo | 8.42 / 8.41 | 1.34 / 1.33 | -0.01 (0.14) | 45.4 / 44.4 | 3.5 / 4.5 | 71 / 70 | 8.58 / 8.57 |
+| starter-protein | 8.37 / 8.38 | 0.71 / 0.77 | +0.06 (0.27) | 33.8 / 34.7 | 1.5 / 1.5 | 56.5 / 56 | 8.41 / 8.42 |
+| dive | 9.13 / 9.21 | 4.95 / 5.74 | +0.79 (0.64) | 326.9 / 185.5 | 5 / 3.5 | 91 / 91 | 12.73 / 13.05 |
+| drawlab | 9.65 / 9.54 | 11.6 / 10.8 | -0.8 (2.0) | 131.9 / 93.3 | 3.5 / 4.5 | 82.5 / 82.5 | 9.65 / 9.54 |
+| crowds | 8.39 / 8.38 | 0.85 / 0.70 | -0.15 (0.20) | 28.8 / 29.0 | 0.5 / 1.0 | 59 / 59 | 8.40 / 8.39 |
+
+q3u (the second sample):
+
+| story | mean ms | missed a s | B - A (spread) | longest ms | over 25 ms |
+|---|---|---|---|---|---|
+| endo | 8.45 / 8.44 | 1.87 / 1.71 | -0.16 (0.23) | 47.6 / 48.5 | 4 / 4 |
+| starter-protein | 8.40 / 8.39 | 1.11 / 0.91 | -0.20 (0.06) | 32.9 / 35.5 | 2 / 1 |
+| dive | 10.14 / 10.03 | 18.3 / 16.9 | -1.41 (3.3) | 243.3 / 366.7 | 9.5 / 18 |
+| drawlab | 9.70 / 9.78 | 13.1 / 13.9 | +0.8 (3.4) | 103.7 / 148.7 | 5 / 5.5 |
+| crowds | 8.38 / 8.36 | 0.75 / 0.60 | -0.15 (0.10) | 29.2 / 30.0 | 0.5 / 1 |
+
+Dive's missed frames a second per run on q3x: A 5.27 and 4.63, B 5.75 and 5.73 (gate 2, part 83: A 4.64, B 5.57, +0.93).
+q3u's dive sits at 17 to 18 a second on both copies, another baseline: it is not compared with gate 2's.
+
+**Pictures** (r128 left, r187 right, same moments, mean brightness in the corner; the first run of each arm).
+q3x: `sheet-endo.jpg` 5 pairs, brightness 0.0 apart; `sheet-starter-protein.jpg` 4 pairs, -0.1, +0.7, 0.0, 0.0 (the
+crowd, picture 2, shows the same surface detail on both); `sheet-dive.jpg` 5 pairs, four within 0.3, pair 2 33.3 against
+61.2 (reading 4); `sheet-drawlab.jpg` and `sheet-crowds.jpg` one pair each (12.8 / 12.8 and 7.6 / 7.6). q3u:
+`sheet-endo.jpg` 5.7/5.7, 6.3/6.2, 5.6/5.5, 7.4/7.2, 5.2/5.2; `sheet-starter-protein.jpg` 6.9/6.9, 34.6/34.7, 4.4/4.4,
+9.5/9.5 (the same rough, craggy proteins beside the smooth balls on both copies, looked at); `sheet-dive.jpg` pair 3 53.3
+against 54.7 (not looked at); drawlab 12.4 / 12.4 and crowds 7.2 / 7.2 (not looked at). The main conversation looked at
+q3x's starter-protein sheet itself: the same crowd on both sides.
+
+**Readings (the main conversation's).**
+
+1. *v369 does what it was for on the Quest.* Programs built after a story has opened: on r187 now at most r128's in every
+   story (0 in endo, starter-protein, zoom, tutorial, hello, lbi and the rest; micro, exposome, drawlab, dive and
+   starter-net equal on both copies; nmd 0 against 1); no OVER anywhere. Endo's long frame is gone (longest 44.4 ms on
+   r187 against 45.4 on r128; step 8 had 100 against 46).
+2. *starter-protein on r187 draws r128's crowd:* chapter 3 11 draws and 383.4k triangles (r128 11 and 401.6k; v368
+   192.6k), explore 9 and 235.6k (r128 9 and 235.5k); uploads +0.2 % (v368 +11.6 %), the 32 KB byte buffer 52 times
+   (r128 53). The pictures show the same rough proteins on both copies on both headsets.
+3. *Frame time:* all five stories pass step 8's marks and gate 2's H5 on q3x; q3u agrees (no contradiction by more than
+   twice its spread). Dive on q3x: 4.95 against 5.74 missed frames a second (+0.79, spread 0.64; gate 2 had +0.93), mean
+   +0.08 ms: the camera change did not move it. It is within the marks this time because this round's spread is wider,
+   not because it shrank: the owner's answer stands (flip and list it for stage 2). Dive's longest frame (a load stall of
+   about 330 ms on three of four runs on q3x, 153 to 408 ms on q3u on both copies) is noise from loading, not r187.
+4. *Dive's picture pair 2 on q3x differs* (33.3 against 61.2) because each run caught a different moment of "Through the
+   skin"; the second runs show the opposite pair. Not a fault.
+5. *Robots chapter 2 still has one draw more on r187* (11 against 10; triangles equal), the live robots, as in step 8.
+
+**Pictures' paths.** `/tmp/claude-0/s/752934113924/scratchpad/threejs/stage1/bench/9b-q3x/` (`sheet-endo.jpg`,
+`sheet-starter-protein.jpg`, `sheet-dive.jpg`, `sheet-drawlab.jpg`, `sheet-crowds.jpg`, every picture under `pics/`,
+`ab.md`, `budget-all.md`, `ids-budget-187.txt`, `notes.md`) and `.../bench/9b-q3u/` (the same sheets, `ab.md`, `notes.md`,
+`pics/` for the first runs only). Logbook post `2026-12-16-three-v369-measured` sent.
+
+**Untested.** Worn comfort, controllers in the hand, sound unheard; q3u's draws, programs and uploads (no budget there);
+q3u's GPU busy and weakest-chapter figures (not in `three-ab`'s table); q3u's dive, drawlab and crowds sheets and q3x's
+second-run pictures not looked at; load time of micro and endo on r187 (each builds one shader more at load, v369's
+`whatsnew`); the Quest 2s were not run.
+
+**What follows.** The flip (step 10, v370: r187 the default on `dev`, r128 a per-device choice in developer mode) is built
+and under review; it is released once its review and fix round are in, then measured on both Quest 3s (`bench-10.md`).
 
 ## 85. Every story whole on r187 against r128 on the Quest 3s (networks-v368, q3x and q3u, plan row TJ, stage 1, step 8)
 
