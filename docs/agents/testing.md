@@ -15,7 +15,7 @@
 - 683: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
 - 780: Other tools (53.1 KB)
 - 852: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 864: Known red results on this machine (31.1 KB)
+- 864: Known red results on this machine (31.3 KB)
 - 927: Traps for a test writer (12.1 KB)
 - 1040: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
@@ -891,7 +891,7 @@ written down in the repository: the first person to chase one writes it here and
 | collab `--places`: the budget and one-anchor checks | red once (q10: `fit10` null, the *places fitted* log never came), green in four other runs | cause unknown |
 | collab main run threw at its first story: *setCloseK is not defined* | no longer (v362) | the test's: airports' slider setter went in v341 (each control described once); the test set it so until 11 December 2026, so the per-story part had not run from v341 to v361; now `setNum('closeK', 20)` |
 | collab main run: *fresh shared space: two presses move every page ... under s/1/* and the one after it | no longer (v362) | the app's: v328 added a second `fresh` key to `HOST.collab` (Defaults on joining), which replaced the scripted move; renamed `freshSpace` (the buttons were never touched) |
-| collab `--all`: *arc: the grip on its cards carries it ...* and *the circles lock refuses the grip on it* | no longer (v362) | the app's, also in v331: a grip on a card of the shell's Stories screen (hover kind `home`) never reached the arc (`grabStation`); red since the six starter cards put a card under the test's ray (7ea5ed06) |
+| collab `--all`: *arc: the grip on its cards carries it ...* and *the circles lock refuses the grip on it* | no longer (v362); red once in the main run of v370 (16 December, after the three.js flip, with the machine loaded), green with `--all` alone on r187 and with `--three 128` | the app's, also in v331: a grip on a card of the shell's Stories screen (hover kind `home`) never reached the arc (`grabStation`); red since the six starter cards put a card under the test's ray (7ea5ed06) |
 | smoke `studio texture swaps` (and `studio sequences`): *the pictures were not read ... HTTP 404* | no longer (v362) | the test's, also in v331 (3 runs in 10): the service worker took the page over before the pictures' fetches, which then missed `page.route`; their pages now block service workers |
 | collab `--near`: *rooms on this network (peer to peer)* and *rejoin (peer to peer)* | flaky (red in two runs of three on v361, green in the third and on v362) | under load; not traced |
 | collab, timing under heavy load | green alone or in the full run | smooth steadiness, preview keys and keyboard rate, the p2p clock *without a jump*, the studio voice *heard* timing, `--near` rejoin |
