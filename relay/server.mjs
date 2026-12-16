@@ -2046,7 +2046,7 @@ function fingerprint(s) {
   return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
 }
 const WATCH = OPT.watch ? fs.realpathSync(path.resolve(OPT.watch === true ? OPT.static : OPT.watch)) : '';
-const SHELL_FILES = ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'sw.js', 'three.min.js', 'three-compat.js', 'peerjs.min.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js'];   // (output.js: the output page's, loaded on demand as peerjs.min.js is; ik.js and bodies.js: people's bodies, likewise, v164; flight.js: the VR goggles' game, v197)
+const SHELL_FILES = ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'sw.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js'];   // (three-r128.min.js, three-r187.min.js: the copies a page's chooser writes, three.js stage 1; output.js: the output page's, loaded on demand as peerjs.min.js is; ik.js and bodies.js: people's bodies, likewise, v164; flight.js: the VR goggles' game, v197)
 const STORY_FILE = /^([a-z][a-z0-9-]{0,31})\.js$/;
 const W = { fps: new Map(), timers: new Map(), clients: new Set(), builds: new Map(), queue: new Set(), building: '', buildT: 0,
   // (--build, slice P1-8: the who-takes-what table as last read, every file it names, whether a newer one is being read and

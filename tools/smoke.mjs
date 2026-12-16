@@ -55,7 +55,8 @@ if (ARGS.includes('--help') || ARGS.includes('-h')) {
   --only <words>       the steps whose names start with the words and the blocks whose ids start with them (or that the
                        words start with); a match of nothing fails and prints the blocks
   --skip-missing       what this machine lacks (ffmpeg, a tracker hook) is skipped, said, not failed
-  --three <rev>        three.js stage 1: every page's /three.min.js answered with that copy (187) and three-compat.js
+  --three <rev>        three.js stage 1: every page's /three.min.js answered with that copy (128; 187, the default, routes
+                       nothing) and three-compat.js
   --help               this
   env: SHOTS=<dir> pictures; SMOKE_SHOW=1 a failure's text under its line; PLAYWRIGHT_MODULE, CHROMIUM_PATH
   The whole run takes about 1.5 h: node tools/smoke-all.mjs runs it block by block, k at a time.`);

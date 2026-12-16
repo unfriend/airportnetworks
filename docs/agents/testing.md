@@ -3,21 +3,21 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 28: When the suites run (1.7 KB)
 - 45: Which suite after which change (22.1 KB)
-- 112: The contract test (three.js stage 1) (1.8 KB)
-- 131: The two copies of three.js (TJ stage 1, v364) (3.8 KB)
-- 168: Listing the tests and the docs' tools (4.9 KB)
-- 222: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 268: The smoke test (`tools/smoke.mjs`) (79.4 KB)
-  - 315: Smoke blocks (45.3 KB)
-  - 397: `--only <words>` and `--block <id>` (2.0 KB)
-  - 419: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 429: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 673: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
-- 770: Other tools (53.1 KB)
-- 842: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 854: Known red results on this machine (30.4 KB)
-- 916: Traps for a test writer (12.1 KB)
-- 1029: Useful URL hashes and the console (4.8 KB)
+- 112: The contract test (three.js stage 1) (2.3 KB)
+- 134: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
+- 178: Listing the tests and the docs' tools (4.9 KB)
+- 232: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 278: The smoke test (`tools/smoke.mjs`) (79.4 KB)
+  - 325: Smoke blocks (45.3 KB)
+  - 407: `--only <words>` and `--block <id>` (2.0 KB)
+  - 429: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 439: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 683: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (27.6 KB)
+- 780: Other tools (53.1 KB)
+- 852: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 864: Known red results on this machine (30.4 KB)
+- 926: Traps for a test writer (12.1 KB)
+- 1039: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -119,9 +119,12 @@ name and renderer member the sources use. They are checked against `tools/spec/h
 opens airports, ppicell, hello and the studio headless, and `#hello&t=30`; it passed first on networks-v363 (r128), in
 about 7 s. When the page or a story does not start it says so in one line within about 30 s. It checks names only, never
 drawing. It runs before each three.js step and each shell release on `dev`. `--three <file>` swaps in another three.js
-(a classic-script build) in the test's own browser: with r187 it names four dropped three.js names (`DataTexture2DArray`,
-`LinearEncoding`, `LuminanceFormat`, `sRGBEncoding`), two renderer members (`outputEncoding`, `state.bindXRFramebuffer`)
-and two page errors in hello. A deliberate change is `--write` plus a commit of the two files. Its own test is
+(a classic-script build) in the test's own browser (and answers `three-r187.min.js`, the chooser's stale-cache mend, with
+nothing). Since the flip (step 10, v370) it is written on r187 (161 `THREE` names, 18 named but not in r187: the studio's
+r128 add-ons and the r128 names only r128 arms write; 58 renderer members) and `--three three-r128.min.js` is the way back,
+which accepts the names only one copy's code uses (`R187_ONLY`, `R128_ONLY` in `contract.mjs`, each with its file and
+pattern). It waits for the studio's `LOAD.done` before reading it. Its first look at r187 (an IIFE build, 14 December)
+named four dropped three.js names, two renderer members and two page errors in hello (`docs/spec/README.md`). A deliberate change is `--write` plus a commit of the two files. Its own test is
 `tools/spec/test-contract.mjs` (55 checks), which `tools/test-own.mjs` runs. Six peek roots are read but declared nowhere
 (`applyUniforms`, `lang`, `pfman`, `pfsave`, `xrPlaceGlobe`, `xrPrep`; read behind guards) and `HOST.globe` is read but
 never set: named in its result line, not pinned. The keep list (`docs/spec/keep.md`: 45 behaviours learned the hard way,
@@ -130,13 +133,20 @@ each gate of the move) go with it.
 
 ## The two copies of three.js (TJ stage 1, v364)
 
-- **`THREE_REV`** (`tools/lib/three.mjs`): `128` (the default) or `187`, read by every Node test that loads three.js
-  (`tools/engine/test-*.mjs`, `tools/collab.mjs`, `tools/lowpoly/minis.mjs`, `tools/studio/convert.mjs`). Run
-  `THREE_REV=187 node tools/test-own.mjs` for the whole own suite on r187. The loader is `loadThree(ctx, rev)`.
-- **`--three 187`** on `tools/smoke.mjs` (and `smoke-all.mjs`), `tools/collab.mjs`, `tools/engine/same.mjs`,
-  `xrsame.mjs`, `panelsame.mjs`, `shot.mjs`, `tools/spec/contract.mjs` (`--three <file>`) and `tools/bench/test.mjs`: each
-  page's `/three.min.js` is answered with r187 and `three-compat.js`; `--three 128` routes nothing. `same.mjs` fails a key
-  whose page ran another revision than the one asked. The studio's drive in `xrsame` and `panelsame` takes no `--three` yet.
+Since the flip (step 10, v370) r187 is the default (`three.min.js`) and r128 the way back (`three-r128.min.js`).
+
+- **`THREE_REV`** (`tools/lib/three.mjs`): `187` (the default since the flip) or `128`, read by every Node test that loads
+  three.js (`tools/engine/test-*.mjs`, `tools/collab.mjs`, `tools/studio/convert.mjs`; `tools/lowpoly/minis.mjs` asks for
+  r128 itself until step 11). Run `THREE_REV=128 node tools/test-own.mjs` for the whole own suite on r128. The loader is
+  `loadThree(ctx, rev, root)`; `threeFile(rev, root)` and `defaultRev(root)` know a tree from before the flip (no
+  `three-r128.min.js`: there 128 is its `three.min.js` and 187 its `three-r187.min.js`), so the picture tools compare across
+  the flip on either copy.
+- **`--three 128`** on `tools/smoke.mjs` (and `smoke-all.mjs`), `tools/collab.mjs`, `tools/engine/same.mjs`,
+  `xrsame.mjs`, `panelsame.mjs`, `shot.mjs`, `tools/three/count.mjs`, `tools/spec/contract.mjs` (`--three
+  three-r128.min.js`) and `tools/bench/test.mjs`: each page's `/three.min.js` is answered with r128 and `three-compat.js`,
+  and `/three-r187.min.js` (the chooser's stale-cache mend) with nothing; `--three 187` routes nothing. `same.mjs` fails a
+  key whose page ran another revision than the one asked. The studio's drive in `xrsame` and `panelsame` takes no
+  `--three` yet.
 - **`node tools/three/test-compat.mjs`** (94 checks since v365, `--final` 91 of 91 and `--repairs` 0 since v366, with labs for the fold past 16 ranges, `unpack` and `bound`; browser and Node; runs in `test-own.mjs`): compat on both copies,
   its labs (opaque order, lights, depth, layer) and probes of r187 alone. `--repairs` lists the temporary repairs left
   on r187 (5 since v365), `--final` fails while any is left.
@@ -144,7 +154,7 @@ each gate of the move) go with it.
   `test-ktx2.mjs` run on either copy with `THREE_REV` (`convert.mjs` and `test-ik` read the add-ons of that copy's
   folder). Smoke and collab have r187 branches (`parseAsync`, bc7, the datanet headset's `inputsourceschange`, the layer
   mask and turn sign, those last only on r187).
-- **`node tools/three/count.mjs [--three 187]`**: draws, triangles, programs and GL errors per story at load, mid and
+- **`node tools/three/count.mjs [--three 128]`**: draws, triangles, programs and GL errors per story at load, mid and
   explore, as JSON lines. Draws are equal on both copies; r187 makes more programs (it keys one by see-through); the
   known 1281s are drawlab's load and starter-net's explore; lbi's four vColor shader errors on r187 are step 3's.
 - **`test-draw` and `test-protein` on both copies (v365):** `tools/engine/test-draw.mjs` 120 checks (r187's `texStorage2D`

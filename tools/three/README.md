@@ -1,8 +1,9 @@
 # three.js: the two copies, the compat file and the tools
 
-Three.js stage 1 (plan row TJ) moves the app from r128 to r187 keeping today's look and behaviour. Until the flip r128
-stays the default everywhere; r187 runs only where a tool is told so (`--three 187`, `THREE_REV=187`, a harness page's
-`?three=187`).
+Three.js stage 1 (plan row TJ) moves the app from r128 to r187 keeping today's look and behaviour. Since the flip (step 10,
+v370) r187 is the default everywhere, the page and every tool; r128 runs only where a tool is told so (`--three 128`,
+`THREE_REV=128`, a harness page's `?three=128`) or a developer-mode device chose it, until step 11 takes it away on the
+owner's word. Until the flip it was the other way round (`--three 187`, `THREE_REV=187`, `?three=187`).
 
 ## What is where
 
@@ -106,8 +107,12 @@ stays the default everywhere; r187 runs only where a tool is told so (`--three 1
   load), then `187-failed` (r187 until chosen again); `187`, nothing and the words from before the flip
   (`128-fallback`, `128-failed`) are the default. `three-r128.min.js` is in the relay's `APP_FILES` but not in
   `sw.js`'s `SHELL`, so offline a device on r128 falls back to r187 unless its network-first cache already holds the
-  file; the studio's r187 parts (`stories/studio-*187.js`) are in `SHELL` since the flip. Before the flip it was the
-  other way round: `three-r187.min.js` written where developer mode asked, `128-fallback` and `128-failed`.
+  file; the studio's r187 parts (`stories/studio-*187.js`) are in `SHELL` since the flip. A `three.min.js` that is not
+  r187 on the default path (a stale cache's r128, or none came) is mended by writing `three-r187.min.js`, the same bytes
+  under a name that never held r128; the tools' `--three 128` routes (`routeThree`, `contract.mjs --three`) answer that
+  name with nothing, so their r128 stays. A stored `128` from before the flip (then the default, written back by the row
+  or the bench's A arm) chooses r128 now: `bench.mjs three default` clears it. Before the flip it was the other way
+  round: `three-r187.min.js` written where developer mode asked, `128-fallback` and `128-failed`.
 
 ## Known on r187 with compat (after v368)
 
@@ -177,7 +182,9 @@ own) are times `COMPAT.LIGHT`. What is known on r187 now:
 
 ## Recorded values
 
-`vendor.mjs` reads and writes these rows; edit them only by running it.
+`vendor.mjs` reads and writes these rows; edit them only by running it. The two `three-r128.min.js` rows are the one
+exception: written once by hand at the flip (step 10), when `three.min.js`'s r128 bytes moved there, since `vendor.mjs`
+builds no r128 (it only checks them); they go with r128 at step 11.
 
 | What | Value |
 | --- | --- |

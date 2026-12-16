@@ -13,7 +13,8 @@
 //                         require (the copy's THREE with compat applied; require's cache keeps one per copy and process)
 //   routeThree(ctx, rev, root)   a Playwright browser context (or page): its requests for /three.min.js answered with
 //                         that copy and the compat file of the tree root (the tools' --three <rev>); the copy whose file
-//                         is the tree's three.min.js (its default: the page's own) routes nothing. Returns { hits, rev }
+//                         is the tree's three.min.js (its default: the page's own) routes nothing; r128 also answers
+//                         /three-r187.min.js with nothing (the chooser's stale-cache mend would load r187). Returns { hits, rev }
 //                         (hits: how many times it answered), or null
 //   threeArg(args, flag)  --three <rev> (or the flag given) from an argument list: the revision, null when absent; a value
 //                         that is no copy exits with its reason
@@ -65,6 +66,9 @@ export async function routeThree(ctx, rev, root = ROOT) {
   if (rev === null || rev === undefined || threeFile(rev, root) === 'three.min.js') return null;
   const body = threeBody(revOf(rev, '--three'), root), out = { hits: 0, rev: +rev };
   await ctx.route(/\/three\.min\.js(\?.*)?$/, r => { out.hits++; return r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'Cache-Control': 'no-store' }, body }); });
+  // (r128 under the plain name: since the flip the page's chooser writes three-r187.min.js after a three.min.js that is
+  // not r187, a stale cache's; answered here with nothing, so the copy asked for stays)
+  if (+rev !== 187) await ctx.route(/\/three-r187\.min\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'Cache-Control': 'no-store' }, body: '/* the tools\' --three ' + rev + ': this copy stays */\n' }));
   return out;
 }
 

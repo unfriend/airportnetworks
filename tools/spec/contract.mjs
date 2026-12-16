@@ -173,7 +173,11 @@ if (needPage) {
       for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off');
       localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full');
     } catch (e) { /* storage blocked */ } });
-    if (THREE_FILE) { const body = Buffer.concat([fs.readFileSync(THREE_FILE), Buffer.from('\n'), fs.readFileSync(path.join(ROOT, 'three-compat.js'))]); await ctx.route(/\/three\.min\.js(\?.*)?$/, r => { threeHits++; return r.fulfill({ status: 200, contentType: 'text/javascript', body }); }); }
+    if (THREE_FILE) { const body = Buffer.concat([fs.readFileSync(THREE_FILE), Buffer.from('\n'), fs.readFileSync(path.join(ROOT, 'three-compat.js'))]); await ctx.route(/\/three\.min\.js(\?.*)?$/, r => { threeHits++; return r.fulfill({ status: 200, contentType: 'text/javascript', body }); });
+      // (the chooser writes three-r187.min.js after a three.min.js that is not r187, a stale cache's: answered with nothing here,
+      // so the file asked for stays; tools/lib/three.mjs routeThree does the same)
+      await ctx.route(/\/three-r187\.min\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* contract.mjs --three: the file asked for stays */\n' }));
+    }
     const open = async hash => {
       const p = await ctx.newPage();
       p.on('pageerror', e => errors.push(e.message));

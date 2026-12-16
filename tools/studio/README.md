@@ -630,8 +630,8 @@ was found as and keeps it in the GLB's record.
 
 ## On both copies of three.js (r128 and r187)
 
-The studio runs on either copy (three.js stage 1, `tools/three/README.md`): r128 for everyone, r187 a developer-mode
-device's choice. Its code is one: where the two differ it reads `THREE.COMPAT` (`three-compat.js`; `R187`, `LIT` at the
+The studio runs on either copy (three.js stage 1, `tools/three/README.md`): r187 for everyone since the flip (step 10,
+v370), r128 a developer-mode device's choice (before the flip the other way round). Its code is one: where the two differ it reads `THREE.COMPAT` (`three-compat.js`; `R187`, `LIT` at the
 top of `engine/e2_scene.js` and `engine/convert.js`), and `build.mjs` puts r187's own add-ons (`vendor-r187/`, written by
 `node tools/three/vendor.mjs addons`) in parts of their own that load instead of r128's. On r187:
 
@@ -679,8 +679,8 @@ top of `engine/e2_scene.js` and `engine/convert.js`), and `build.mjs` puts r187'
   (the test figure's take, 0, 180 and 360 degrees over 2 s, loaded 1 s long).
 - **Parts**: r128 loads `stories/studio.js`, `studio-convert.js` and `studio-edit.js`; r187 loads `studio-core187.js`,
   `studio-convert187.js` and `studio-edit187.js` (chosen by `THREE.REVISION`, `coreWait` in `engine/e10_app.js`). The three
-  r187 parts are not in `sw.js` `SHELL` (as `three-r187.min.js` is not): the service worker's network-first branch keeps
-  them when they are first fetched. KTX2 needs no `basis187/`: r133's `basis/` transcoder works with r187's `KTX2Loader`.
+  r187 parts are in `sw.js` `SHELL` since the flip, so the studio opens offline on r187 (r128's three parts stay in it until
+  step 11). KTX2 needs no `basis187/`: r133's `basis/` transcoder works with r187's `KTX2Loader`.
 - **Tests**: `test-ik`, `test-prefab`, `test-images` and `test-ktx2` run on both copies with `THREE_REV`; `convert.mjs` and
   `test-ik` take the add-ons of `THREE_REV`'s copy.
 

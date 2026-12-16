@@ -28,33 +28,33 @@
 - 1683: Phones and tablets (`HOST.handheld`) (6.1 KB)
 - 1742: Panels per story (1.4 KB)
 - 1763: Developer mode (`HOST.dev`) (9.3 KB)
-- 1847: Two copies of three.js (TJ stage 1) (6.6 KB)
-- 1911: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2026: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 2071: The two sound switches and the narration switch (4.4 KB)
-- 2124: What plays when, and the background (2.3 KB)
-- 2157: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2190: Sounds inside the stories (phase 2) (4.5 KB)
-- 2232: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2291: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2354: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2388: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
-  - 2443: Run logs (*Record a run*) (15.8 KB)
-  - 2589: Reading notes in a headset (v148) (2.4 KB)
-- 2615: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2745: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
-  - 3032: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3107: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3151: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3216: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3260: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3347: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3413: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3528: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3573: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3583: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3691: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3784: From CLAUDE.md (6.1 KB)
+- 1847: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 1928: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2043: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 2088: The two sound switches and the narration switch (4.4 KB)
+- 2141: What plays when, and the background (2.3 KB)
+- 2174: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2207: Sounds inside the stories (phase 2) (4.5 KB)
+- 2249: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2308: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2371: Real-world occlusion: bias, what it hides, tests (3.5 KB)
+- 2405: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
+  - 2460: Run logs (*Record a run*) (15.8 KB)
+  - 2606: Reading notes in a headset (v148) (2.4 KB)
+- 2632: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
+- 2762: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 3049: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3124: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3168: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3233: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3277: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3364: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3430: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3545: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3590: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3600: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3708: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3801: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1846,18 +1846,33 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
 
 ## Two copies of three.js (TJ stage 1)
 
-v364, plan row TJ steps 1 and 2; v365, step 3. The app carries r128 (`three.min.js`, what everyone runs) and r187 (`three-r187.min.js`, a
-developer's choice per device). Stage 2 and later move the stories; this stage only makes the second copy loadable, measurable
-and switchable. Full list of what compat does: `tools/three/README.md`; the records: `tools/bench/SPEC.md` 44.
+v364, plan row TJ steps 1 and 2; v365, step 3; v370, step 10, the flip. The app carries r187 (`three.min.js`, what everyone
+runs since the flip; `three-r187.min.js` the same bytes) and r128 (`three-r128.min.js`, a developer's choice per device, until
+step 11 takes it away on the owner's word). Stage 2 and later move the stories; this stage makes the second copy loadable,
+measurable and switchable, then the default. Full list of what compat does: `tools/three/README.md`; the records:
+`tools/bench/SPEC.md` 44.
 
-- **The chooser** (`index.html`, before the three.js tag): `self.THREE_ASKED` is `'187'` only when developer mode is on,
-  `localStorage` `threeRev` is `'187'` (or `'128-fallback'`) and the host is not `stories.lbi-netmed.com`; else `'128'`.
-- The `three.min.js` tag stays a plain tag, so the preload scanner fetches it early. For r187 the chooser `document.write`s
-  `three-r187.min.js` and the start of a comment, which hides that plain tag (the tag's own comment ends it).
-- **Fallback:** r187 asked for and not had (file missing, offline, did not run) writes r128 instead (`THREE_FELL`). One miss
-  stores `threeRev` `128-fallback` and r187 is tried again at the next load; a second stores `128-failed`, r128 until r187 is
-  chosen again. A later success puts `threeRev` back to `187`. A compat file that did not run counts as a miss too (r128 and
-  the compat file are written again).
+- **The chooser** (`index.html`, before the three.js tag): `self.THREE_ASKED` is `'128'` only when developer mode is on,
+  `localStorage` `threeRev` is `'128'` (or `'187-fallback'`) and the host is not `stories.lbi-netmed.com`; else `'187'`.
+  `'187'`, nothing, a word from before the flip (`'128-fallback'`, `'128-failed'`) and storage that throws all give r187.
+- **A stored `'128'` is r128 since the flip.** Before it, `'128'` was the default written back by the row (and the bench's
+  A arm); a developer-mode device that last chose it keeps r128 after the update until its row is pressed (the row says
+  *r128*); `bench.mjs three default` clears it. Not cleared by the page on purpose: the bench's r128 arm writes `'128'`.
+- The `three.min.js` tag stays a plain tag, so the preload scanner fetches it early. For r128 the chooser `document.write`s
+  `three-r128.min.js` and the start of a comment, which hides that plain tag (the tag's own comment ends it).
+- **Fallback:** r128 asked for and not had (file missing, offline and never fetched, did not run) writes `three.min.js`
+  instead (`THREE_FELL`). One miss stores `threeRev` `187-fallback` and r128 is tried again at the next load; a second stores
+  `187-failed`, r187 until r128 is chosen again. A later success puts `threeRev` back to `128`. A compat file that did not
+  run counts as a miss too (`three.min.js` and the compat file are written again).
+- **A stale `three.min.js`** (r128's bytes after the flip: a cache that has not caught up, such as GitHub Pages' 10 minutes
+  for a visit no service worker answers, or a half-copied host): the default path checks `THREE.REVISION` too and writes
+  `three-r187.min.js` (the same bytes under a name that never held r128) when it is not `'187'` or no three.js came. The
+  tools' `--three 128` routes answer `three-r187.min.js` with nothing, so their r128 stays (`tools/lib/three.mjs`).
+- **The flip (step 10, v370):** `three.min.js` got r187's bytes, r128 moved to `three-r128.min.js` (in the relay's
+  `APP_FILES`, not in `sw.js` `SHELL`: 600 KB not for every device; a developer device fetches it online, and once fetched
+  it is in the offline copy). `SHELL` gained the studio's three r187 parts (`studio-core187.js`, `studio-convert187.js`,
+  `studio-edit187.js`, about 540 KB), so the studio opens offline on r187. The main site never offers r128 (the host check in
+  the chooser and in `HOST.dev.three()`).
 - **Step 4 (stories, package only) and step 5 (v366).** Step 4 put the stories on r187's names and lights (no release: a
   package's fingerprint reaches devices). Step 5 put the studio on both copies: r187's own add-ons, parts of its own,
   `three-compat.js` with no repairs left (`test-compat --final` 91 of 91). `docs/agents/studio.md`, "The studio on both
@@ -1868,11 +1883,12 @@ and switchable. Full list of what compat does: `tools/three/README.md`; the reco
   and light falloff, the depth stub (r187's own depth sensing off), the projection layer taken away (the classic
   `XRWebGLLayer` is compat's choice, `COMPAT.projectionLayer` gives it back, no switch yet), nothing drawn for an object with a
   zero count, and `InstancedMesh.frustumCulled = false`. `tools/three/test-compat.mjs` pins it; `--repairs` lists what is left.
-- **`three-r187.min.js` is not in `sw.js` `SHELL`** on purpose (750 KB, not for every device); it is in the relay's
-  `APP_FILES`. Offline, a device falls back to r128.
+- **`three-r128.min.js` is not in `sw.js` `SHELL`** on purpose; it is in the relay's `APP_FILES` (and the relay's `--watch`
+  list, with `three-r187.min.js`). Offline, a device that never fetched it falls back to r187 (`187-fallback`).
 - **The switch** (this device's own, never a room's): `HOST.dev.three()` (`running`, `chosen`, `next`, `fell`, `pending`,
   `armed`, `repairs`), `set3('128'|'187')`, `reload3()` (a second press within 3 s calls `HOST.live.reload('asked')`) and
-  `words3()`. The page's line in developer mode is `#devThree` and `#devThreeGo`; the headset menu's Debug tab has the rows
+  `words3()` (*three.js: r187 (default)*, *r128 (after a reload)*, *r128 (did not load this time, tried again after a
+  reload)*, *r187 (default, r128 did not load twice)*; lit while r128 is chosen). The page's line in developer mode is `#devThree` and `#devThreeGo`; the headset menu's Debug tab has the rows
   `three` and `threego`. A switch takes effect at the next page load.
 - **The renderer's put-back:** `settle()` (`makeRenderer`) counts `HOST.xrSettled` and accepts an `isXRRenderTarget` as the
   headset, since r187 draws a session into a target of its own. It calls `setRenderTarget(null)` only on r128.
@@ -1906,7 +1922,8 @@ and switchable. Full list of what compat does: `tools/three/README.md`; the reco
   with a stand-in position and normal, as its model), and keeps the camera a story draws with on its own projection,
   fov and zoom in a headset, also after the session (r187's `updateCamera` gave it the first eye's: MOLC's crowds came
   out coarser). `tools/three/README.md` has the counts.
-- **Not changed:** the stories, `FORMAT`, `sw.js` `SHELL`. Everything about r187 on a headset is untested until measured on q3x.
+- **Not changed:** the stories, `FORMAT`; `sw.js` `SHELL` only by the studio's r187 parts at the flip. Everything about r187 on
+  a headset is untested until measured on q3x.
 
 ## Sound belongs to the shell (`HOST.audio`)
 

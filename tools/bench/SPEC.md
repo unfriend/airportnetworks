@@ -5619,12 +5619,25 @@ again. People switch it in developer mode (the page's *three.js* line beside the
 beside the foveation button; *Reload now* behind a second press). The bench reads, switches and compares it here. No step or
 setting here changes `FORMAT` or any `state()`.
 
+**Since the flip (step 10, networks-v370)** the two copies trade places: `three.min.js` is r187 (the default of every page;
+`three-r187.min.js` the same bytes, kept for the shells from before the flip) and r128 is `three-r128.min.js`, loaded only
+where `threeRev` is `128`, developer mode is on and the page is not on the main site. An r128 that does not come (or whose
+compat file does not) loads `three.min.js` instead and stores `187-fallback`, which tries r128 once more at the next load
+(`128` again when it comes); a second miss stores `187-failed`, r187 until r128 is chosen again. `187`, `''` and the words
+from before the flip (`128-fallback`, `128-failed`) are the default. A stored `128` written before the flip (it was then the
+default, written back by the row or the A arm of `three-ab`) now chooses r128 on a developer-mode device: `three default`
+clears it before a measurement of the default. A `three.min.js` that is not r187 (a stale cache) is mended by
+`three-r187.min.js` (`docs/agents/shell.md`, "Two copies of three.js"). The words below are v364's, from before the flip;
+where they name `128-fallback` or `128-failed`, a page after the flip says `187-fallback` or `187-failed` for r128 not had.
+
 **44.1 What every record says.** Every job's report (at its start and at each `report` step, and each hello) carries `three:
 { rev, repairs, want, asked }`: the revision this page runs, `THREE.COMPAT.repairs.length`, what the device asks for from its
-next load (`threeRev`: `''`, `128`, `187`, `128-fallback` or `128-failed`) and what the chooser loaded this time
-(`self.THREE_ASKED`: `128`, `187` or `128-fallback`). `bench.mjs status` has a *three* column (`r128 (0 repairs)`, `r187 (8
-repairs), asks r128`, `r128 (0 repairs), r187 did not load (tried again next load)`, `..., r187 did not load twice`; `-` for
-a page before v364), after *release*, so `| networks-vN |` still matches. A note's context and a run log's context carry
+next load (`threeRev`: `''`, `128`, `187`, `128-fallback` or `128-failed`; since the flip `187-fallback` and
+`187-failed`) and what the chooser loaded this time (`self.THREE_ASKED`: `128`, `187` or `128-fallback`; since the flip
+`187-fallback`). `bench.mjs status` has a *three* column (`r128 (0 repairs)`, `r187 (8
+repairs), asks r128`, `r128 (0 repairs), r187 did not load (tried again next load)`, `..., r187 did not load twice`; since
+the flip `r187 (0 repairs), r128 did not load (tried again next load)` and `..., r128 did not load twice`; `-` for a page
+before v364), after *release*, so `| networks-vN |` still matches. A note's context and a run log's context carry
 `three: { rev, repairs, asked }`; a note's replay snapshot carries `three` (the revision as a string, kept by the relay's
 `SNAP_KEYS`) because r187's XR camera, whose pose the snapshot's `head` is, is the left eye, 3 to 4 cm off r128's between the
 eyes. The performance run's `info()` (its JSON result) carries `three: { rev, repairs }`; its run-log line has no room left
@@ -5645,7 +5658,7 @@ fields).
 
 **44.3 The step `three` and the setting `three.zdepth`.** `three rev=128|187|default` writes `threeRev` (`default` removes
 it: the device as if never switched) and returns `{ was, now, running, next, dev }` (`next`: what the next load takes, as
-`HOST.dev.three()` says: r187 only with developer mode on, off the main site). The relay refuses a job with a `three` step
+`HOST.dev.three()` says: r187 only with developer mode on, off the main site; since the flip r128 only so, r187 otherwise). The relay refuses a job with a `three` step
 unless its last step is `reload` (so the page loads that copy at once), and in an automatic plan; the page checks the reload
 too. A `set` step's name and a job's `with` keys may now be two words joined by a dot. `set name=three.zdepth
 value=ours|three` (borrowable, put back at the job's end as every borrowed setting is; no storage key, this page's memory
@@ -5658,7 +5671,8 @@ fixed when the page loaded (44.2), so a switch in a running session is measured 
 job of `three` and `reload` (need any, limit 60 s), waits until it is done and the reloaded page (its `boot` after the job's
 end) asks again, idle or waiting for the headset view (`heldBack`, need any: up to `--wait`, 300 s by default), then prints
 the revision it runs. Exit 1 when the page said its next load takes another copy (187 asked with developer mode off or on the
-main site) or the headset then runs another (r187 did not load: `128-fallback` or `128-failed`); nothing else is posted then.
+main site; since the flip 128 so) or the headset then runs another (r187 did not load: `128-fallback` or `128-failed`;
+since the flip r128 did not load: `187-fallback` or `187-failed`); nothing else is posted then.
 `--three <rev>` on `whole`, `budget` and `run` does the same first (waiting until the headset is idle in a session of the
 jobs' need), then posts the jobs, which keep `--no-wait`; `--dry` says it would.
 

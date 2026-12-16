@@ -726,7 +726,8 @@ tutorial's and zoom's stay (their builds or tests use them, or the shared one di
 ### The page (`tools/engine/harness.html`)
 
 - Served from the app's folder (`<base href="../../">`, so a set's `pkgUrl` and data files resolve as in the app); it
-  loads `three.min.js`, then the program (`packages/<key>/src/shots/set-program.js`, or `program=<address>`), runs its
+  loads three.js through `tools/three/pick.js` (`three.min.js`, r187 since the flip; `?three=128` for
+  `three-r128.min.js`) and `three-compat.js`, then the program (`packages/<key>/src/shots/set-program.js`, or `program=<address>`), runs its
   factory with the page's `HOST` and reads `SETS`, `K` and `peek`.
 - The scene is the story harnesses' own: a renderer with `antialias`, pixel ratio 1, cleared to `0x040912`; a camera of
   32 degrees, 0.01 to 200 (`fov`, `near`, `far`); a hemisphere light (`0xdde8ff`, `0x1a2233`, 0.85) and a directional one
