@@ -197,8 +197,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
     // (--unreleased: a page whose index.html a route of ours answered has no address space of its own, and Chromium's local
     // network checks then block its socket to this machine's relay)
     ...(UNRELEASED ? ['--disable-features=LocalNetworkAccessChecks'] : [])] });
-// (three.js stage 1, plan row TJ) --three 187: every context's /three.min.js answered with r187 and three-compat.js
-// (tools/lib/three.mjs; 128, the default, routes nothing); browser.newPage makes its context through newContext
+// (three.js stage 1, plan row TJ) --three 128: every context's /three.min.js answered with r128 and three-compat.js
+// (tools/lib/three.mjs; 187, the default since the flip, routes nothing); browser.newPage makes its context through newContext
 const BENCH_THREE = threeArg(process.argv), newCtx = browser.newContext.bind(browser);
 browser.newContext = async o => { const c = await newCtx(o); await routeThree(c, BENCH_THREE, ROOT); return c; };
 const errors = [];
@@ -414,15 +414,23 @@ async function threeLive() {
   // (read once the page asks again: a reload's new page, its bench mode back on)
   const rev = async () => { for (let i = 0; i < 3; i++) { try { await waitPhase(TP.p, 'enter', 30000); return await TP.p.evaluate(() => ({ rev: THREE.REVISION, compat: !!THREE.COMPAT, want: localStorage.getItem('threeRev'), asked: self.THREE_ASKED })); } catch (e) { if (i === 2) return { err: e.message }; await sleep(1000); } } };
   let st = bench(['status'], so), srow = st.out.split('\n').find(l => l.includes(hs)) || '';
+  ok(/\| r187 \(\d+ repairs\) \|/.test(srow), 'status: the three column says r187, the default since the flip, and its repairs (' + srow.trim() + ')');
+  // three 128: the page reloads into r128 (its own chooser, threeRev 128 with developer mode on: three-r128.min.js)
+  let l0 = loads;
+  let r = bench(['three', '128', '--hs', hs, '--wait', '120'], so);
+  let v = await rev();
+  ok(r.code === 0 && new RegExp(hs + ' runs three\\.js r128').test(r.out + r.err) && v.rev === '128' && v.compat && v.want === '128' && v.asked === '128',
+    'three 128: the job of three and reload, the page loaded again with r128 and three-compat.js, said (' + (r.out.trim() || r.err.trim().slice(-300)) + ' ' + JSON.stringify(v) + ', ' + (loads - l0) + ' loads)');
+  for (let i = 0; i < 20 && !/\| r128 \(0 repairs\) \|/.test(srow); i++) { await sleep(1000); srow = bench(['status'], so).out.split('\n').find(l => l.includes(hs)) || ''; }
   ok(/\| r128 \(0 repairs\) \|/.test(srow), 'status: the three column says r128 and its repairs (' + srow.trim() + ')');
   // three.zdepth refused on r128, the page's own check of a three step without a reload (the relay never sends one)
-  let r = bench(['send', 'set', 'name=three.zdepth', 'value=three', '--need', 'page', '--hs', hs, '--json'], so);
+  r = bench(['send', 'set', 'name=three.zdepth', 'value=three', '--need', 'page', '--hs', hs, '--json'], so);
   let j = r.code !== undefined ? (() => { try { return jobOf(r); } catch (e) { return {}; } })() : {};
   ok(r.code === 1 && /three\.zdepth only on r187 \(this page runs r128\)/.test(JSON.stringify(j.result || {}) + r.err), 'set three.zdepth on r128: refused, said (' + whyNot(r, j).slice(0, 160) + ')');
   // three 187: the page reloads into r187 (its own chooser, threeRev 187 with developer mode on), status and the command say so
-  const l0 = loads;
+  l0 = loads;
   r = bench(['three', '187', '--hs', hs, '--wait', '120'], so);
-  let v = await rev();
+  v = await rev();
   ok(r.code === 0 && new RegExp(hs + ' runs three\\.js r187').test(r.out) && v.rev === '187' && v.compat && v.want === '187' && v.asked === '187',
     'three 187: the job of three and reload, the page loaded again with r187 and three-compat.js, said (' + (r.out.trim() || r.err.trim().slice(-300)) + ' ' + JSON.stringify(v) + ', ' + (loads - l0) + ' loads)');
   for (let i = 0; i < 20 && !/\| r187 \(\d+ repairs\) \|/.test(srow); i++) { await sleep(1000); srow = bench(['status'], so).out.split('\n').find(l => l.includes(hs)) || ''; }
@@ -460,8 +468,8 @@ async function threeLive() {
   }
   const S = fs.existsSync(SF) ? JSON.parse(fs.readFileSync(SF, 'utf8')) : {};
   v = await rev();
-  ok(done && S.done && S.reset && (S.arms || []).map(a => a.arm + a.ran).join() === 'A128,B187,B187,A128' && said.includes('0 still') && v.rev === '128' && v.want === null,
-    'three-ab abba: one arm a call, each waited for while still running, r128 r187 r187 r128, then three default (the page back on r128, threeRev gone) (' + said.join(', ') + '; ' + JSON.stringify(v) + ')');
+  ok(done && S.done && S.reset && (S.arms || []).map(a => a.arm + a.ran).join() === 'A128,B187,B187,A128' && said.includes('0 still') && v.rev === '187' && v.want === null,
+    'three-ab abba: one arm a call, each waited for while still running, r128 r187 r187 r128, then three default (the page back on r187, the default since the flip, threeRev gone) (' + said.join(', ') + '; ' + JSON.stringify(v) + ')');
   const again = bench(['three-ab', plan, '--hs', hs, '--order', 'abba', '--state', SF], so), clash = bench(['three-ab', plan, '--hs', hs, '--order', 'baab', '--state', SF], so);
   ok(again.code === 0 && /done/.test(again.out) && clash.code === 1 && /another run's/.test(clash.err), 'three-ab after done says done; the same state with another order refused (' + again.out.trim().slice(0, 100) + ' | ' + clash.err.trim().slice(0, 100) + ')');
   // --read: every arm's job ran its arm's three.js; each row's A and B the mean of its two runs, the spread their larger gap

@@ -195,7 +195,7 @@ const FLAGS = [
   ['--quick', 'only the last story of STORIES in the per-story part'],
   ['--stories', 'only the main run\'s own part (rooms, per story in STORIES, the pretend headset, following a person in the main room), then peer to peer, nearby and room names; none of the named rounds between (main)'],
   ['--port <n>', 'run the relay on port n (default: any free port)'],
-  ['--three <rev>', 'three.js stage 1: the pages\' /three.min.js answered with that copy and three-compat.js, the performer\'s Node three.js the same (187; 128, the default, routes nothing; THREE_REV likewise)'],
+  ['--three <rev>', 'three.js stage 1: the pages\' /three.min.js answered with that copy and three-compat.js, the performer\'s Node three.js the same (128; 187, the default since the flip, routes nothing; THREE_REV likewise)'],
   ['--p2p', 'only the peer-to-peer part (main)'],
   ['--near', 'only rooms on this network: nearby (main)'],
   ['--names', 'only room names: namesRound, a relay of its own with --proxy (main)'],
@@ -481,8 +481,9 @@ const HEADSET_STORY = 'flock', OTHER_STORY = 'spatial', PICK_STORY = 'proteins',
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2), shots = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : '';
-// (three.js stage 1, plan row TJ) --three 187: every page's /three.min.js answered with r187 and three-compat.js, and the
-// performer's three.js in Node the same copy (THREE_REV likewise; 128, the default, routes nothing)
+// (three.js stage 1, plan row TJ) --three 128: every page's /three.min.js answered with r128 (three-r128.min.js) and
+// three-compat.js, and the performer's three.js in Node the same copy (THREE_REV likewise; 187, the default since the flip,
+// routes nothing)
 const THREE_REV = threeArg(argv) ?? threeRev();
 // (peer to peer: the station followed there, one Arrange all places: a story of the main set; proteins, its story until
 // v226, went to the Experiments set in v188, so it had no station there and the part stopped at its Follow)
@@ -11015,7 +11016,7 @@ async function reloadRound() {
   // (RP: the relay's one port, restarted on it as a deploy: a free one the system gives at the start, not 8712 as before)
   const F = FORMAT, G = 'networks-' + (fmtN(F) + 1), RP = await freePort();
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'collab-reload-'));
-  const FILES = ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'home.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'lowpoly.js', 'version.json', 'whatsnew.json'];
+  const FILES = ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'home.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'lowpoly.js', 'version.json', 'whatsnew.json'];
   const copy = (name, format, v, git) => {
     const d = path.join(T, name);
     fs.mkdirSync(d, { recursive: true });

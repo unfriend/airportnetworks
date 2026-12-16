@@ -55,11 +55,16 @@ part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs so
   `--write`.
 - `storyjson`: the 24 `story.json` fields the shell's `entry()` reads, every package's fields known, every package in
   `packages/index.json` taken by the page and none refused.
-- `three`: the three.js the page runs (r128); every `THREE.<name>` the app uses that r128 has (157) is still there and
-  of the same kind (16 more are named but not in r128: the studio's loaders and the controls it adds to `THREE` itself);
-  and the renderer's members the app uses (57, from `renderer.xr.getController` and `R.state.bindTexture` to
-  `info.render`) are there while a story runs, a function still a function. This is the stage-1 gate: with `--three`
-  it says which names a new three.js lacks.
+- `three`: the three.js the page runs (r187 since the flip, step 10, v370; r128 until then, when it read 157 names and
+  57 members); every `THREE.<name>` the app uses that r187 has is still there and of the same kind (161 names; 18 more
+  are named but not in r187: the studio's loaders and the controls it adds to `THREE` itself, and the r128 names only
+  r128 arms write, `LinearEncoding` and `sRGBEncoding`); and the renderer's members the app uses (58, from
+  `renderer.xr.getController` and `R.state.bindTexture` to `info.render`) are there while a story runs, a function still
+  a function. This is the stage-1 gate: with `--three` it says which names another three.js lacks. The names only one
+  copy's code uses are listed in `contract.mjs` with their file, a pattern their use must still match and why the other
+  copy never reaches them: `R187_ONLY` (`THREE.ColorManagement`, `THREE.Source`, `state.pixelStorei`,
+  `xr.hasDepthSensing`), accepted as missing with `--three three-r128.min.js`, and `R128_ONLY` (`LuminanceFormat`,
+  `sRGBEncoding`, `LinearEncoding`, `state.bindXRFramebuffer`), which a run on r187 skips.
 
 When the page does not start (three.js missing, a broken shell file), the test says so in one line within about 30 s,
 with the first errors the page logged, and still runs the static checks. When a story does not open within 30 s it says
@@ -67,12 +72,15 @@ so at once and opens no more (what broke one mostly breaks them all).
 
 Options: `--url <served app>` checks another server's page; the static checks (`scan`, `storage`, `format`, the files
 behind `ids`) still read this checkout, so a break in a served file only shows in the page checks. `--three <file>`
-serves that three.js file in place of `three.min.js` through a route of the test's own browser only (stage 1's second
-copy: it changes nothing for anyone else); the file must be a classic script that sets the global `THREE`, which r187
-no longer ships, so stage 1 builds one (a scratch build of r187 as one IIFE was used for the first look). `--write`
+serves that three.js file in place of `three.min.js` through a route of the test's own browser only (it changes nothing
+for anyone else), and answers `three-r187.min.js` (the page's mend for a `three.min.js` that is not r187) with nothing, so
+the file asked for stays; the file must be a classic script that sets the global `THREE` (r187 ships none, so stage 1
+builds one: `tools/three/vendor.mjs`). Since the flip the way back is `--three three-r128.min.js`. `--write`
 rewrites `tools/spec/host.json` and `tools/spec/page.json` from this checkout (never with `--three` or `--url`) and
 prints every name that came, went or changed type. The renderer's members are found by trying every `renderer.<a>`,
-`R.<a>` and `r.<a>` the sources name on the r128 renderer, so a member newly used is pinned only at the next `--write`.
+`R.<a>` and `r.<a>` the sources name on the page's renderer (r187 since the flip), so a member newly used is pinned only
+at the next `--write`. The page checks wait for the studio's `LOAD.done` before reading it (without the wait, `--write`
+at the flip recorded studio `GL.*` members a later run often missed).
 
 The first look at r187 (14 December 2026, that IIFE build, headless): every check but `three` held; `three` named four
 three.js names r187 has dropped (`DataTexture2DArray` in `occlusion.js`, `LinearEncoding` and `sRGBEncoding` in the

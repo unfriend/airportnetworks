@@ -66,13 +66,15 @@ function statusMd(s) {
   L.push('', `Jobs: ${s.queued} queued, ${s.running} running. Script jobs: ${s.scripts ? 'on (--bench-scripts)' : 'off'}.`);
   return L.join('\n');
 }
-// (SPEC 44.1) a report's three as the status table's cell: r128 or r187 with three-compat.js's repairs, '(asks 187)' when the
-// device asks for another from its next load ('128-fallback': r187 asked for, not loaded, tried again at the next load;
-// '128-failed': not loaded twice, r128 until chosen again), '-' for a page before v364
+// (SPEC 44.1) a report's three as the status table's cell: r128 or r187 with three-compat.js's repairs, '(asks 128)' when the
+// device asks for another from its next load (since the flip, step 10: '187-fallback': r128 asked for, not loaded, tried
+// again at the next load; '187-failed': not loaded twice, r187 until chosen again; before it the same with '128-fallback'
+// and '128-failed' for r187, said only by a page that runs r128: on a page after the flip they are the default), '-' for a
+// page before v364
 function threeCell(t) {
   if (!t || typeof t !== 'object' || !t.rev) return '-';
   const rev = clean(String(t.rev)).slice(0, 8), want = clean(String(t.want || '')).slice(0, 16);
-  return `r${rev}` + (t.repairs != null ? ` (${cell(t.repairs)} repairs)` : '') + (want === '128-fallback' ? ', r187 did not load (tried again next load)' : want === '128-failed' ? ', r187 did not load twice' : want && want !== rev ? `, asks r${want}` : '');
+  return `r${rev}` + (t.repairs != null ? ` (${cell(t.repairs)} repairs)` : '') + (/^(128|187)-fa/.test(want) ? (want.slice(0, 3) !== rev ? '' : `, r${rev === '187' ? 128 : 187} did not load` + (/-failed$/.test(want) ? ' twice' : ' (tried again next load)')) : want && want !== rev ? `, asks r${want}` : '');
 }
 // (HO fix round, SPEC 41.5: a helper's held counts only while it was heard within 30 s, the overview's limit (headsets.js
 // SEEN_OK), so status, --hs and the overview say held of the same helpers; a helper gone quiet holds nothing any more)
@@ -771,8 +773,8 @@ async function threeRun(rev, need, sec) {
   const r = await call('/api/bench/jobs/' + id), st = ((r.result && r.result.steps) || []).find(x => x && x.cmd === 'three'), next = st && st.out ? String(st.out.next || '') : '';
   const h = ((await heads()).headsets || []).find(x => x.hs === back.hs), t = (h && h.report && h.report.three) || {}, got = String(t.rev || '');
   console.error(`${back.hs} runs three.js r${got || '?'}${t.repairs != null ? ` (three-compat.js: ${t.repairs} repairs)` : ''}.`);
-  if (rev !== 'default' && next && next !== rev) die(`three ${rev}: the page said its next load takes r${next} (r187 only with developer mode on, off the main site). Nothing else was posted.`, 1);
-  if (!got || (next && got !== next)) die(`three ${rev}: the headset runs r${got || '?'}${next ? `, not the r${next} its three step chose` : ''}${/^128-fa/.test(t.want || '') ? ` (r187 did not load: threeRev ${t.want})` : ''}. Nothing else was posted.`, 1);
+  if (rev !== 'default' && next && next !== rev) die(`three ${rev}: the page said its next load takes r${next} (r128, and before the flip r187, only with developer mode on, off the main site). Nothing else was posted.`, 1);
+  if (!got || (next && got !== next)) die(`three ${rev}: the headset runs r${got || '?'}${next ? `, not the r${next} its three step chose` : ''}${/^(128|187)-fa/.test(t.want || '') ? ` (r${t.want.slice(0, 3) === '187' ? 128 : 187} did not load: threeRev ${t.want})` : ''}. Nothing else was posted.`, 1);
   return { hs: back.hs, rev: got, next, id };
 }
 // (44.4: --three <rev> on whole, budget and run: the three job first, waited for; then the jobs, which keep --no-wait)

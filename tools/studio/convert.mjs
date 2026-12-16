@@ -3,8 +3,8 @@
 //                                [--ktx2] [--effort <0 to 10>]
 // A model made lighter for a headset (docs/agents/studio.md, "GLB first"), in headless Chromium with the
 // studio's own converter (tools/studio/engine/convert.js, the same module the studio's Convert to GLB and Upload pane
-// use) and three.js r128's own loaders and exporter (tools/studio/vendor/, and three.min.js from the repository's root;
-// with THREE_REV=187, r187's own, tools/studio/vendor-r187/, and three-r187.min.js: three.js stage 1).
+// use) and three.js r187's own loaders and exporter (tools/studio/vendor-r187/, and three.min.js from the repository's
+// root: r187 since the flip, three.js stage 1; with THREE_REV=128, r128's own, tools/studio/vendor/, and three-r128.min.js).
 // It reads FBX, glTF (with its .bin and textures), GLB, OBJ (with its MTL and textures), PLY (vertex colours kept) and
 // STL; gives the model the studio's guess of its units and up axis (an FBX's GlobalSettings, read from the file's bytes,
 // since the loader ignores them; OBJ, PLY and STL say none: metres, centimetres or millimetres, whichever makes it 5 cm
@@ -117,7 +117,7 @@ try {
       ['three.min.js', 'three-compat.js', ...LIBS.filter(f => !f.startsWith('meshopt')), 'images.js', 'ktx2.js', 'convert.js'].map(f => `<script src="/lib/${f}"></script>`).join('') +
       // (meshoptimizer's simplifier is an ES module: imported as one, for the converter's reduce)
       '<script type="module">import { MeshoptSimplifier } from "/lib/meshopt_simplifier.js"; window.MeshoptSimplifier = MeshoptSimplifier;</script>' });
-    // (three.js stage 1: THREE_REV's copy, 128 by default, and the compat file after it)
+    // (three.js stage 1: THREE_REV's copy, 187 by default since the flip, and the compat file after it)
     if (p === '/lib/three.min.js' || p === '/lib/three-compat.js') return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(REPO, p === '/lib/three.min.js' ? threeFile() : 'three-compat.js')) });
     if (p.startsWith('/lib/') && LIBS.includes(p.slice(5))) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(HERE, libDir(p.slice(5)), p.slice(5))) });
     if (p === '/lib/convert.js' || p === '/lib/images.js' || p === '/lib/ktx2.js') return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(HERE, 'engine', p.slice(5))) });

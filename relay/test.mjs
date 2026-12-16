@@ -3950,10 +3950,11 @@ try {
     const missing = [];
     for (const f of want) if (!f || fs.existsSync(path.join(REPO, f))) { const r = await req('HEAD', '/' + f); if (r.status !== 200) missing.push(`/${f} (${r.status})`); }
     ok(!missing.length, 'every file sw.js caches is served' + (missing.length ? ': not ' + missing.join(' ') : ''));
-    // (the two copies of three.js and their bridge, v364, plan row TJ: three-r187.min.js is not in SHELL, fetched only
-    // where developer mode asks for it, so it is named here)
+    // (the two copies of three.js and their bridge, v364, plan row TJ: since the flip, step 10, three.min.js is r187 and
+    // three-r128.min.js, not in SHELL, is fetched only where developer mode asks for r128, so it is named here; three-r187.min.js,
+    // r187's bytes again, stays for the shells from before the flip)
     const three = [];
-    for (const f of ['three.min.js', 'three-r187.min.js', 'three-compat.js']) { const r = await req('HEAD', '/' + f); if (r.status !== 200 || !/^text\/javascript/.test(r.headers['content-type'] || '')) three.push(`/${f} (${r.status})`); }
+    for (const f of ['three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js']) { const r = await req('HEAD', '/' + f); if (r.status !== 200 || !/^text\/javascript/.test(r.headers['content-type'] || '')) three.push(`/${f} (${r.status})`); }
     ok(!three.length, 'both copies of three.js and three-compat.js are served as JavaScript' + (three.length ? ': not ' + three.join(' ') : ''));
     // (the studio's KTX2 encoder and transcoder, basis/, v151: not in SHELL, fetched when first used; the WebAssembly as
     // application/wasm, which compiling it as it streams needs, and gzipped)

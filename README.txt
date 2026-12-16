@@ -1223,7 +1223,8 @@ lowpoly.js, the shell's own miniatures, and each package's minis.js from its src
 icons use), tools/voice/ (a
 synthetic narration: node tools/voice/narrate.mjs <story>; German with Piper), tools/release.mjs (writes version.json), tools/live.mjs
 (headless test of live updates), tools/icons.html (the stations' icons side by side),
-icons/, three.min.js (three.js r128, MIT licence, see three.LICENSE.txt), LICENSE and NOTICE.md (the licences).
+icons/, three.min.js (three.js r187 since v370; three-r187.min.js the same, three-r128.min.js the r128 the app ran before,
+for developer mode only; MIT licence, see three.LICENSE.txt), three-compat.js, LICENSE and NOTICE.md (the licences).
 
 Licence: the code is under the MIT licence (LICENSE). The stories' words, the
 narrations (the airports' recorded, the others synthetic), the documentation

@@ -13,8 +13,8 @@
 // studio takes r187's own (vendor-r187/, written by node tools/three/vendor.mjs addons 0.187.0) from three more parts,
 // stories/studio-core187.js (what showing a scene needs: SkeletonUtils, GLTFLoader, WorkerPool, KTX2Loader; fetched as the
 // studio starts and waited for before its first model: coreWait, engine/e10_app.js), studio-convert187.js and
-// studio-edit187.js; partLoad(name) takes <name>187 when THREE.REVISION is '187'. None of the three in sw.js's SHELL, as
-// three-r187.min.js is not (an offline device runs r128); served from stories/ (relay/server.mjs APP_DIRS).
+// studio-edit187.js; partLoad(name) takes <name>187 when THREE.REVISION is '187'. Since the flip (step 10: three.min.js is
+// r187) all five parts are in sw.js's SHELL (an offline device runs r187); served from stories/ (relay/server.mjs APP_DIRS).
 // usage (from the repository root): node tools/studio/build.mjs        -> writes stories/studio.js and its parts
 //                                   node tools/studio/build.mjs --check -> exits 1 if any of them is out of date
 //                                   node tools/studio/build.mjs --raw <dir> -> also writes them with their comments to

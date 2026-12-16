@@ -46,13 +46,14 @@
 // (its font, text and widths: tools/engine/textsame.mjs --from dir reads them); --ab name=value sets bench switches in
 // the SECOND copy (a stand-in HOST.bench.ab), such as engine.text=0 (the memo off: the same pixels, today's counts).
 // (--keys studio: the studio's own drive, tools/studio/same.mjs panels, with --out and --against; alone)
-// --three <rev>: both copies on that three.js (187: each page's /three.min.js answered with its tree's three-r187.min.js and
-// three-compat.js; three.js stage 1, tools/lib/three.mjs); --b-three <rev>: the second copy only. 128 routes nothing.
+// --three <rev>: both copies on that three.js (each page's /three.min.js answered with its tree's copy of it and
+// three-compat.js; three.js stage 1, tools/lib/three.mjs); --b-three <rev>: the second copy only. A tree's own default
+// (r187, or r128 in a tree from before the flip) routes nothing.
 // --out dir: the pictures of each moment that differs. --b-texts dir: the second copy's packages/<key>/main.js served
 // from dir (page.route), a base's story texts on this checkout's shell. Run in batches of about 4 keys under
 // `timeout 590`: each key's seconds and the run's are printed.
 import fs from 'fs'; import http from 'http'; import path from 'path'; import crypto from 'crypto';
-import { routeThree, threeArg } from '../lib/three.mjs';
+import { routeThree, threeArg, defaultRev } from '../lib/three.mjs';
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
 const A = path.resolve(ARGS[0]), B = path.resolve(ARGS[1]);
 const ALL = 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial,cdk5,dive,exposome,ppicell,zoom,crowds,cellstress,hello';
@@ -356,7 +357,7 @@ async function open(ctx, base, key, errs, which) {
 const peek = (p, src) => p.evaluate(s => HOST.cur.peek(s), src);
 const mkctx = async (texts, rev, tree) => {
   const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: 'block' });
-  await routeThree(ctx, rev, tree); ctx.threeRev = rev || 128;
+  await routeThree(ctx, rev, tree); ctx.threeRev = rev || defaultRev(tree);
   if (!LIVE) await ctx.addInitScript(() => { let s = 987654321; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; });
   // (--count: measureText and the font setter counted on the prototype, before any page script takes the setter)
   if (COUNT) await ctx.addInitScript(() => { const C = window.__cnt = { m: 0, f: 0 }, CP = CanvasRenderingContext2D.prototype, mt = CP.measureText, fd = Object.getOwnPropertyDescriptor(CP, 'font');
@@ -370,7 +371,7 @@ const mkctx = async (texts, rev, tree) => {
   return ctx;
 };
 console.log(`panelsame: ${A} against ${B}${BTEXTS ? ` (its story texts from ${BTEXTS})` : ''}; ${LIVE ? 'live (the loop running, real time: the playing moment may differ by itself)' : `a fixed clock and a seeded Math.random, ${FRAMES} frames by hand a moment`}; signature, regions and pixels exact${CLICKS ? '; the click-through' : ''}`);
-if (THREE_A || THREE_B) console.log(`   three.js: before r${THREE_A || 128}, after r${THREE_B || 128}`);
+if (THREE_A || THREE_B) console.log(`   three.js: before r${THREE_A || defaultRev(A)}, after r${THREE_B || defaultRev(B)}`);
 for (const [re, why] of NOPRESS) console.log(`   not pressed: ${re} (${why})`);
 for (const [k, L] of Object.entries(SIGNORM)) for (const [re, to, why] of L) console.log(`   in signatures for ${k}: /${re}/ read as '${to}' (${why})`);
 for (const [k, [c, why]] of Object.entries(HELD)) console.log(`   held still for ${k}: ${c} (${why})`);

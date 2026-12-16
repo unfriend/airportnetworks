@@ -44,7 +44,7 @@ const ARGS = process.argv.slice(2), ONLY_AT = ARGS.indexOf('--only'), ONLY = ONL
 // the whole test so, a block at a time)
 const BLOCK_AT = ARGS.indexOf('--block'), BLOCK = BLOCK_AT >= 0 ? ARGS[BLOCK_AT + 1] || '' : '';
 // --three <rev> (three.js stage 1, plan row TJ): every page's /three.min.js answered with that copy and three-compat.js
-// (tools/lib/three.mjs routeThree; 128, the default, routes nothing)
+// (tools/lib/three.mjs routeThree; 187, the default since the flip, routes nothing; 128 serves three-r128.min.js)
 const THREE_AT = ARGS.indexOf('--three'), { routeThree, threeArg } = await import('./lib/three.mjs'), SMOKE_THREE = threeArg(ARGS);
 const SMOKE_ROOT = (await import('node:url')).fileURLToPath(new URL('..', import.meta.url));   // (this checkout: the copies' files)
 if (ARGS.includes('--help') || ARGS.includes('-h')) {
@@ -55,7 +55,8 @@ if (ARGS.includes('--help') || ARGS.includes('-h')) {
   --only <words>       the steps whose names start with the words and the blocks whose ids start with them (or that the
                        words start with); a match of nothing fails and prints the blocks
   --skip-missing       what this machine lacks (ffmpeg, a tracker hook) is skipped, said, not failed
-  --three <rev>        three.js stage 1: every page's /three.min.js answered with that copy (187) and three-compat.js
+  --three <rev>        three.js stage 1: every page's /three.min.js answered with that copy (128; 187, the default, routes
+                       nothing) and three-compat.js
   --help               this
   env: SHOTS=<dir> pictures; SMOKE_SHOW=1 a failure's text under its line; PLAYWRIGHT_MODULE, CHROMIUM_PATH
   The whole run takes about 1.5 h: node tools/smoke-all.mjs runs it block by block, k at a time.`);
@@ -24629,7 +24630,7 @@ if (runs('developer mode')) {
     const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(import.meta.url))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
       // (takes.js: part of the shell since v304, which release.mjs reads; without it the copy's release threw before a word)
-      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
       // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
       // December 2026, when version.json lost its packages block)

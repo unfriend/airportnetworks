@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The contract test (three.js stage 1, plan row TJ; docs/spec/README.md): the names the stories, the shared engine, the
 // studio and the tools rely on, checked on the page as served. It passed on the r128 shell first (networks-v363), which
-// proves it describes the app as it is; a three.js step or a shell release that breaks a name says so in one line.
+// proves it describes the app as it is, and was written again on r187 at the flip (step 10: three.min.js is r187); a three.js step or a shell release that breaks a name says so in one line.
 // It checks names and their types, never behaviour or drawing: what a name does is the keep list's and the suites' part.
 //
 //   node tools/spec/contract.mjs                 every check, this checkout served on a free port
@@ -11,10 +11,11 @@
 //                                                saying what changed (read the lines before committing them)
 //   node tools/spec/contract.mjs --url <app>     the page from a served app (the static checks still read this checkout)
 //   node tools/spec/contract.mjs --three <file>  that three.js file in place of three.min.js, through a route of this
-//                                                test's own browser only (stage 1's second copy); never with --write.
-//                                                It must be a classic script that sets the global THREE; the route
-//                                                serves three-compat.js after it, as the pages load it. The names only
-//                                                r128-only code uses (R128_ONLY below) may be missing there.
+//                                                test's own browser only (stage 1's other copy: three-r128.min.js since
+//                                                the flip, the way back); never with --write. It must be a classic
+//                                                script that sets the global THREE; the route serves three-compat.js
+//                                                after it, as the pages load it. The names only one copy's code uses
+//                                                (R187_ONLY and R128_ONLY below) may be missing there.
 //
 // What it reads from the sources is tools/spec/scan.mjs (pure functions, tested by tools/spec/test-contract.mjs).
 // Node built-ins and the Playwright the other tests use (PLAYWRIGHT_MODULE, CHROMIUM_PATH as in tools/smoke.mjs).
@@ -48,11 +49,21 @@ const AT = { key: 'hello', t: 30 };
 // the names only r128-only code uses, which a run with --three accepts as missing until r128 goes (three.js stage 1, step
 // 11): each with its file, a pattern its use must still match (the line is found afresh) and why r187 never reaches it
 // (or, for a vendored loader's write of an r128 name, why reaching it does nothing there)
+// (since the flip the default is r187 and these are absent there, so its own run skips them; they count again only with
+// --three three-r187.min.js on a tree whose default would still be r128)
 const R128_ONLY = {
   'THREE.LuminanceFormat': ['tools/engine/e2_scene.js', /caps\.isWebGL2 \? THREE\.RedFormat : THREE\.LuminanceFormat/, 'the globe mask\'s WebGL 1 branch: r187\'s capabilities.isWebGL2 is always true (three-compat.js aliases it to RedFormat, listed in COMPAT.r128Only)'],
   'THREE.sRGBEncoding': ['tools/studio/vendor/GLTFLoader.js', /material\.map\.encoding = THREE\.sRGBEncoding/, 'the studio\'s vendored r128 loaders (GLTFLoader, KTX2Loader, FBXLoader; vendor is never edited) write it to a texture\'s encoding: on r187 an undefined into a property it no longer reads, no throw and no effect; the studio sets r187\'s colour space itself (tools/studio/engine/convert.js, colorSpace = SRGBColorSpace)'],
   'THREE.LinearEncoding': ['tools/studio/engine/e7e_pics.js', /: \{ k: 'encoding', to: THREE\.LinearEncoding/, 'the pictures\' r128 arm (R187 ? colorSpace : encoding), never reached on r187; the vendored KTX2Loader writes it as it writes sRGBEncoding (dead on r187)'],
   'HOST.renderer.state.bindXRFramebuffer': ['occlusion.js', /if \(r\.state\.bindXRFramebuffer\) r\.state\.bindXRFramebuffer\(/, 'rawEnd calls it only where it is there (r128\'s; r187 binds the session\'s framebuffer itself)'],
+};
+// the names only r187-only code uses (three.js stage 1, step 10, the flip: the default is r187 and the contract was
+// written on it), which a run with --three three-r128.min.js (the way back) accepts as missing: each as R128_ONLY's
+const R187_ONLY = {
+  'THREE.ColorManagement': ['tools/engine/e6_panels.js', /const cm = THREE\.ColorManagement, own = /, 'a panel part\'s upload by renderer.state.pixelStorei, r187\'s branch only: r128\'s state has no pixelStorei, so the raw gl.pixelStorei lines before it run and it is never read (shared.js, home.js and the studio\'s e8_xr.js: the same lines)'],
+  'THREE.Source': ['tools/studio/engine/e7d_lite.js', /if \(R187\) c\.source = new THREE\.Source\(f\.canvas\)/, 'the studio\'s lighter textures\' r187 arm (R187 ? source : image), never reached on r128 (e7f_viewer.js the same)'],
+  'HOST.renderer.state.pixelStorei': ['tools/engine/e6_panels.js', /if \(S\.pixelStorei\) \{/, 'asked for before it is used: on r128 the raw gl.pixelStorei branch runs (shared.js, home.js, e8_xr.js the same)'],
+  'HOST.renderer.xr.hasDepthSensing': ['bench.js', /r\.xr\.hasDepthSensing \? !!r\.xr\.hasDepthSensing\(\) : null/, 'the bench\'s measured stretch reads it only where it is there (null on r128)'],
 };
 const CHECKS = [
   ['scan', false, 'the HOST names the stories, the engine, the studio and the tools use, the names the shell reads of a story, the roots peek reads (and where the ones no checked story has are declared), the three.js names the app uses, against host.json'],
@@ -65,7 +76,7 @@ const CHECKS = [
   ['switches', true, 'the address switches the tools use are still read by the shell or the stories; #hello opens the example story, &t= puts it at that moment'],
   ['format', true, 'FORMAT (shared.js), the stamp in index.html, version.json and sw.js VERSION agree; the page\'s HOST.shell says the same; no story needs a newer shell'],
   ['storyjson', true, 'the story.json fields the shell reads, every package\'s fields known, every package taken by the page (none refused)'],
-  ['three', true, 'the three.js the page runs (r128 today; with --three the file given): its revision, every THREE.<name> the app uses, and the renderer\'s members the app uses (renderer.xr.getController, R.state.bindTexture ...)'],
+  ['three', true, 'the three.js the page runs (r187 since the flip; with --three the file given): its revision, every THREE.<name> the app uses, and the renderer\'s members the app uses (renderer.xr.getController, R.state.bindTexture ...)'],
 ];
 if (LIST) { for (const [id, page, what] of CHECKS) console.log(id.padEnd(10) + (page ? 'page    ' : 'static  ') + what); process.exit(0); }
 if (ONLY) { if (!ONLY.length) usage('--only needs check names (--list names them)'); for (const o of ONLY) if (!CHECKS.some(c => c[0] === o)) usage('no such check: ' + o + ' (--list names them)'); }
@@ -162,7 +173,11 @@ if (needPage) {
       for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off');
       localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full');
     } catch (e) { /* storage blocked */ } });
-    if (THREE_FILE) { const body = Buffer.concat([fs.readFileSync(THREE_FILE), Buffer.from('\n'), fs.readFileSync(path.join(ROOT, 'three-compat.js'))]); await ctx.route(/\/three\.min\.js(\?.*)?$/, r => { threeHits++; return r.fulfill({ status: 200, contentType: 'text/javascript', body }); }); }
+    if (THREE_FILE) { const body = Buffer.concat([fs.readFileSync(THREE_FILE), Buffer.from('\n'), fs.readFileSync(path.join(ROOT, 'three-compat.js'))]); await ctx.route(/\/three\.min\.js(\?.*)?$/, r => { threeHits++; return r.fulfill({ status: 200, contentType: 'text/javascript', body }); });
+      // (the chooser writes three-r187.min.js after a three.min.js that is not r187, a stale cache's: answered with nothing here,
+      // so the file asked for stays; tools/lib/three.mjs routeThree does the same)
+      await ctx.route(/\/three-r187\.min\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* contract.mjs --three: the file asked for stays */\n' }));
+    }
     const open = async hash => {
       const p = await ctx.newPage();
       p.on('pageerror', e => errors.push(e.message));
@@ -201,7 +216,9 @@ if (needPage) {
       const t = Date.now();
       await page.evaluate(k => HOST.start(k), key);
       let ok = true;
-      try { await page.waitForFunction(k => HOST.curKey === k && HOST.cur && (k === 'studio' || HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done')), key, { timeout: STORY_S * 1000 }); }
+      // (the studio too since the flip: on r187 it waits for its core part before its scene, so its GL's members came
+      // or not by the moment it was read, and --write took what a check then missed; once loaded they are always there)
+      try { await page.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), key, { timeout: STORY_S * 1000 }); }
       catch (e) { ok = false; }
       obs.load[key] = { ok, ms: Date.now() - t };
       if (!ok) {   // (no use waiting for the others: what broke one breaks them all, mostly)
@@ -379,14 +396,15 @@ if (on('three') && !WRITE && pageOK('three')) {
     if (!threeHits) fail('three', `the page never asked for three.min.js, so ${THREE_FILE} was not used`);
     if (!obs.three) fail('three', 'the page has no THREE.REVISION with the file given');
   } else if (obs.three !== P.three) fail('three', `the page runs three.js r${obs.three}, the contract says r${P.three}`);
-  // every THREE.<name> the app uses that r128 has: still there, a function (a class) still a function; with --three, one
-  // only r128-only code uses may be missing (R128_ONLY: its use still where the list says, else that fails)
+  // every THREE.<name> the app uses that the default copy has: still there, a function (a class) still a function; with
+  // --three, one only one copy's code uses may be missing (R187_ONLY, R128_ONLY: its use still where the list says, else
+  // that fails)
   let nt = 0;
   const r128Only = [], only128 = (name, gone) => {
-    const e = R128_ONLY[name];
+    const e = R187_ONLY[name] || R128_ONLY[name], list = R187_ONLY[name] ? 'R187_ONLY' : 'R128_ONLY';
     if (!THREE_FILE || !e) return false;
     const lines = read(e[0]).split('\n'), at = lines.findIndex(l => e[1].test(l));
-    if (at < 0) { fail('three', `${name} is in contract.mjs's R128_ONLY, but ${e[0]} no longer matches ${e[1]}: update the list`); return false; }
+    if (at < 0) { fail('three', `${name} is in contract.mjs's ${list}, but ${e[0]} no longer matches ${e[1]}: update the list`); return false; }
     r128Only.push(`${name} (${gone ? 'not there' : 'there'}; ${e[0]}:${at + 1}: ${e[2]})`);
     return gone;
   };
@@ -412,7 +430,7 @@ if (on('three') && !WRITE && pageOK('three')) {
   const absent = Object.entries(H.threeTypes || {}).filter(([, t]) => t === 'absent').map(([n]) => n);
   results.push(['three', `r${obs.three}${THREE_FILE ? ` from ${THREE_FILE} (served ${threeHits} time${threeHits === 1 ? '' : 's'}; the default is r${P.three})` : ''}; ` +
     `${nt} THREE names (${absent.length} named but not in r${P.three}: ${absent.join(', ') || 'none'}), ${nr} renderer members` +
-    (THREE_FILE ? `; r128-only, accepted: ${r128Only.join('; ') || 'none'}` : '')]);
+    (THREE_FILE ? `; one copy's only, accepted: ${r128Only.join('; ') || 'none'}` : '')]);
 }
 
 // the page's own errors (a 404 for a narration MP3 is expected and left out)

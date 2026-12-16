@@ -102,7 +102,7 @@ try {
   const logs = [];
   page.on('console', m => { if (m.type() === 'error') logs.push(m.text()); });
   page.on('pageerror', e => logs.push('page error: ' + e.message));
-  const ALLOW = [/^tools\/studio\/xp\/[\w./-]+\.(html|js)$/, /^tools\/studio\/vendor\/GLTF(Exporter|Loader)\.js$/, /^(three\.min|three-r187\.min|three-compat)\.js$/, /^tools\/three\/pick\.js$/];
+  const ALLOW = [/^tools\/studio\/xp\/[\w./-]+\.(html|js)$/, /^tools\/studio\/vendor\/GLTF(Exporter|Loader)\.js$/, /^(three\.min|three-r128\.min|three-r187\.min|three-compat)\.js$/, /^tools\/three\/pick\.js$/];
   await page.route('http://xp.local/**', route => {
     const p = decodeURIComponent(new URL(route.request().url()).pathname).slice(1), ff = /^xp-fonts\/([\w-]+)\.ttf$/.exec(p);
     if (ff) return fontFiles[ff[1]] ? route.fulfill({ contentType: 'font/ttf', body: fs.readFileSync(fontFiles[ff[1]]) }) : route.fulfill({ status: 404, body: 'not found' });

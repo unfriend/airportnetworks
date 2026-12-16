@@ -25,8 +25,8 @@
 //   --no-labels --no-info --bg <rrggbb>
 //   --no-build                take the set program already written (packages/<key>/src/shots/set-program.js)
 //   --port <n>                the server's port (a free one by default)
-//   --three <rev>             three.js stage 1: the harness on that copy (187; the page's ?three=, tools/three/pick.js;
-//                             128, the default, as before)
+//   --three <rev>             three.js stage 1: the harness on that copy (128; the page's ?three=, tools/three/pick.js;
+//                             187, the default since the flip)
 // Prints the build's line (and its warning, where the sets name a name the program leaves out), each picture's file and
 // its numbers (build ms, draws, triangles, points, lines, the sets' params as drawn and their views), the page's notes, then its errors;
 // exits 1 on any error. Playwright with Chromium: PLAYWRIGHT_MODULE, CHROMIUM_PATH as the smoke test.
@@ -96,7 +96,7 @@ if (!flag('--no-build')) {
 const times = opts('--t').length ? opts('--t').flatMap(v => v.split(',')) : ['0'], cams = opts('--cam').length ? opts('--cam').flatMap(v => v.split('|')) : [null];
 const base = new URLSearchParams({ key, set: sets });
 for (const [o, q] of [['--p', 'p'], ['--params', 'params'], ['--fov', 'fov'], ['--near', 'near'], ['--far', 'far'], ['--sim', 'sim'], ['--call', 'call'], ['--see', 'see'], ['--bg', 'bg']]) if (opt(o) !== null) base.set(q, opt(o));
-if (opt('--three') === '187') base.set('three', '187');   // (tools/three/pick.js: r187 and three-compat.js)
+if (opt('--three') === '128') base.set('three', '128');   // (tools/three/pick.js: r128, three-r128.min.js, and three-compat.js)
 base.set('build', build);
 if (opt('--anim')) base.set('anim', '1');
 if (flag('--no-labels')) base.set('labels', '0');
