@@ -287,6 +287,50 @@ function panelDepth(P, inScene) {
   m.alphaTest = inScene ? 0.1 : 0; m.needsUpdate = true;
   P.mesh.renderOrder = inScene ? -1 : 50;
 }
+// (plan row PB, 16 December 2026; the owner: "add a backside to it, can be single color, just so that we can easily find
+// it when its facing away", "Plain back with title") a plain back for a story panel P (xrSetup: the main panel and the
+// foot bar, each its own, so 'controls only' shows the bar's alone): a panel's own kind of mesh (makePanel), a quarter of
+// its pixels, in the story's card colour (story.json's col; the studio's STORY_EXTRA col) with the story's name, drawn and
+// sent to the card once here and again only when the name changes (panelBackTick: pass's language, the studio's scene).
+// A child of P's mesh (hidden with it: Panels shown, controls only, hidden, cards hidden), turned half round a millimetre
+// behind, never in XR.panels (no ray ever meets it, nothing pressed from behind; never ticked)
+function panelBack(P) {
+  const B = makePanel(P.w >> 2, P.h >> 2, P.mesh.geometry.parameters.width, (ctx, B) => {
+    const m = HOST.meta && HOST.meta(XR_HERE), col = (m && m.col) || VC.cyan, w = B.w, h = B.h;
+    const c = /^#([0-9a-f]{6})$/i.exec(col), n = c ? parseInt(c[1], 16) : 0xffffff;
+    ctx.clearRect(0, 0, w, h); rr(ctx, 0, 0, w, h, 7); ctx.fillStyle = col; ctx.fill();
+    ctx.fillStyle = (0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255 > 0.45 ? '#04131c' : '#ffffff';
+    let s = Math.min(40, Math.floor(h * 0.6));
+    for (; s > 14; s--) { ctx.font = `700 ${s}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`; if (ctx.measureText(B.t).width <= w - 24) break; }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(B.t, w / 2, h / 2, w - 24);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  });
+  B.mesh.rotation.y = Math.PI; B.mesh.position.z = -0.001;
+  P.mesh.add(B.mesh); P.back = B;
+  B.t = panelBackTitle(); B.draw(B.ctx, B); B.tex.needsUpdate = true;
+  try { GL.renderer.initTexture(B.tex); } catch (e) { /* sent at its first showing instead */ }
+  return B;
+}
+// the name on the backs: the story's xrTitle() where it states one (pass, the studio), else story.json's title
+function panelBackTitle() {
+  try { return String(typeof xrTitle === 'function' ? xrTitle() : typeof XR_TITLE === 'string' ? XR_TITLE : XR_HERE); } catch (e) { return ''; }
+}
+// each frame (xrUpdate, after the panels' visibility and depth): the backs of the panels Ps, hung on the group g, shown
+// only while the head (XR.head, the viewer: a camera mode phone's or the preview camera's too) is behind g's plane, so
+// the front view draws nothing more; in 3D or on top as their panel (panelDepth); a changed name drawn again
+function panelBackTick(g, Ps) {
+  const e = g.matrixWorld.elements, h = XR.head;
+  const behind = (h.x - e[12]) * e[8] + (h.y - e[13]) * e[9] + (h.z - e[14]) * e[10] < 0;
+  for (let i = 0; i < Ps.length; i++) {
+    const P = Ps[i], B = P.back;
+    if (!B) continue;
+    B.mesh.visible = behind && P.mesh.visible;
+    if (!B.mesh.visible) continue;
+    panelDepth(B, P.inScene);
+    const t = panelBackTitle();
+    if (t !== B.t) { B.t = t; B.draw(B.ctx, B); B.tex.needsUpdate = true; }
+  }
+}
 //#part panelTick
 // redraw only when what the panel shows has changed (texture uploads are not free). Not while xrUpdate keeps it hidden (P.want false; v137;
 // the menu's Story tab shows the story's two panels, so those go on while it does: HOST.collab.mirroring, and a shell

@@ -1,7 +1,7 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): program and own are fingerprints of the whole program and of the story's own text, comments and spaces left out. When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package's fingerprint.",
-  "program": "f3cfb616dc6a751d",
-  "lines": 5026,
+  "program": "250f60127d7feca7",
+  "lines": 5061,
   "own": "6f587877782da1e4",
   "defaults": [],
   "extends": ["e1_head","e6_panels"],

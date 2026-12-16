@@ -1065,6 +1065,7 @@ function xrUpdate(S) {
   // (the rig's and the scene's own frames, for the two worldToLocal below: not the whole scene again, which xrBegin and
   // frame() have walked this frame and render walks once more; v223, audit row E)
   GL.world.updateWorldMatrix(true, false);
+  panelBackTick(XR.panelGroup, XR.panels);   // (plan row PB: the panels' backs, only while your head is behind them; the group's frame as last drawn)
   XR.camLocal.copy(XR.head);
   GL.world.worldToLocal(XR.camLocal);
   // labels in 3D: each sign turns to you (placeLabelXR) from the world's frame back to the rig's, where your head is
@@ -1143,6 +1144,7 @@ function xrSetup() {
   XR.foot.mesh.position.set(0, -(mw * 1200 / 1024) / 2 - 0.012 - (mw * 176 / 1024) / 2, 0);
   for (const P of [XR.main, XR.foot]) { XR.panelGroup.add(P.mesh); XR.panels.push(P); }
   XR.panelMeshes = XR.panels.map(P => P.mesh);
+  panelBack(XR.main); panelBack(XR.foot);   // (plan row PB: their plain backs, seen only from behind: panelBackTick)
   XR.solid = GL.sets.stage.solid;   // what the pointer's dot lands on when it misses an item: the floor
   xrOn('enter', tcAttach);   // (as a session begins: the page's arrows are not drawn in a headset)
   for (let i = 0; i < 2; i++) xrController(i);
