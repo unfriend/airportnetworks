@@ -325,7 +325,9 @@ export async function roomStart(by) {
   const pw = FILE_PW.v;
   const bad = (m) => { e.bad = true; line('Start a room: ' + m); return [502, { error: m, id: e.id }]; };
   try {
-    if (RL.plain && pw) line(PW_PLAIN_LINE(RL));
+    // (EV kit review, finding 5: on plain http the password would cross the local network in the clear, so Start a room never
+    // sends it there; only a relay on this computer itself takes it over http. The headsets' own pages are another matter: 42.13)
+    if (RL.plain && pw && !/^(127\.\d+\.\d+\.\d+|localhost|\[::1\])(:\d+)?$/i.test(RL.host)) return bad('the relay at ' + RL.host + ' is on plain http (the local network): its password would cross that network in the clear, so it is not sent from here. Give the relay\'s https address (node relay/server.mjs --lan serves one; --relay https://...), or start the room on the relay\'s own page. Nothing was started.');
     let r, j = null;
     try {
       r = await fetch(RL.base + '/api/rooms', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, pw ? { Authorization: 'Bearer ' + pw } : {}),

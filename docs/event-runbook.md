@@ -110,19 +110,22 @@ your passwords file and the shortcut:
   `sh -c "$(curl -fsSL https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.sh)"`
 - **Windows**: open PowerShell (Start menu, *PowerShell*) and paste
   `[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; irm -UseBasicParsing https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.ps1 | iex`
-  (from cmd instead: download `tools/bench/adb/kit/event-kit.cmd` and double-click it).
+  (from cmd instead: download `tools/bench/adb/kit/event-kit.cmd`, keep its name ending `.cmd`, not `.cmd.txt`, and
+  double-click it; Windows may then say *Windows protected your PC*: **More info**, **Run anyway**. The PowerShell line above
+  asks nothing of the kind, so prefer it).
 
 It says each of its five steps as it goes:
 
-1. **The tools** from the `dev` branch, and Node 22 from nodejs.org (its checksum checked), into a folder of yours
+1. **The tools** from the `dev` branch (all from the one commit GitHub names for it at that moment), and Node 22 from nodejs.org (its checksum checked), into a folder of yours
    (Mac `~/Library/Application Support/networks-event-kit`, Linux `~/.local/share/networks-event-kit`, Windows
    `%LOCALAPPDATA%\networks-event-kit`).
 2. **adb** from Google: the first time it names Google's terms and asks (Enter is yes).
 3. **The passwords file**: if `~/fleet-passwords.txt` is not there yet it is made, yours alone, with its three labels, and
    opened (nano in the Terminal on a Mac or Linux: type each value after its colon, Ctrl+O and Enter save, Ctrl+X leaves;
    Notepad on Windows: File, Save, close). Then it says each line by its label, *filled* or *EMPTY*, never a value, and asks
-   whether to open it again. Leave a line empty only if you do not need it (the relay's password is needed for Start a room
-   and Relay password). The details of the file: *The password, on every device*, below.
+   whether to open it again. **Delete a line you do not need; never leave one empty**: while any line is empty the tools take
+   nothing from the file, its filled lines neither (the kit and the console say so). The relay's password is needed for Start
+   a room and Relay password. The details of the file: *The password, on every device*, below.
 4. **The shortcut for later days**: **Event console** on the Desktop (Mac, Windows) or in the applications menu (Linux).
 5. **The headsets and the console**: with no headset named yet it offers `fleet setup` on the cable at once (each headset:
    plug it in, put it on, allow USB debugging, tick *Always allow*, type its name; Enter alone ends it). Then the console

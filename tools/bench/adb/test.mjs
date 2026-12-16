@@ -36,6 +36,18 @@ const ti = process.argv.indexOf('--tmp');
 // rooms, cfglock, arfind, tty, password, relaypw, pwfile, kit)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
+// (EV kit review, finding 7) a round named without --only, or a name no round has, is refused rather than every round started
+const ROUNDS = ['parse', 'find', 'open', 'watch', 'relayid', 'zoom', 'wireless', 'phone', 'traces', 'record', 'systrace', 'care', 'fleet', 'fleetopen', 'hold', 'ready', 'setup', 'mirror',
+  'console', 'console2', 'rooms', 'cfglock', 'arfind', 'tty', 'password', 'relaypw', 'pwfile', 'kit'];
+{
+  const a = process.argv.slice(2), stray = a.filter((x, i) => !['--tmp', '--only'].includes(x) && !['--tmp', '--only'].includes(a[i - 1]));
+  const unknown = ONLY ? ONLY.filter((k) => !ROUNDS.includes(k)) : [];
+  if (stray.length || unknown.length || (ONLY && !ONLY.length)) {
+    console.error((stray.length ? 'Not understood: ' + stray.join(' ') + '. ' : '') + (unknown.length ? 'No such round: ' + unknown.join(', ') + '. ' : '') + (ONLY && !ONLY.length ? '--only names no round. ' : '') +
+      'Rounds are chosen with --only <round,round> (the rounds: ' + ROUNDS.join(', ') + ').');
+    process.exit(2);
+  }
+}
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
 fs.mkdirSync(TMP, { recursive: true });
 const RUN = fs.mkdtempSync(path.join(TMP, 'run-'));
@@ -4272,6 +4284,12 @@ try {
     let badMan = 0;
     for (const t of ['node 22.1.0\nfile ../x', 'node 22.1.0\nfile /etc/passwd', 'node 20.1.0\nfile a', 'file a', 'node 22.1.0\nfile a\nfile a', 'node 22.1.0\nfile a\\b']) { try { K.parseManifest(t); } catch { badMan++; } }
     ok(badMan === 6, 'the manifest: a path up or absolute, another Node, no node line, a file twice, a backslash: each refused');
+    // (EV kit review, findings 2 and 3) one commit for the whole run; Node unpacked beside and renamed into place
+    const FAKE = 'c0ffee'.repeat(6) + 'c0ff', GHAPI = 'https://api.github.com/repos/unfriend/airportnetworks/commits/dev';
+    ok(K.atCommit(K.DEFAULT_BASE, FAKE) === K.DEFAULT_BASE.replace(/dev\/$/, FAKE + '/') && K.atCommit('https://example.org/files/', FAKE) === 'https://example.org/files/' && K.atCommit(K.DEFAULT_BASE, 'main') === K.DEFAULT_BASE &&
+      SH.includes(GHAPI) && PS.includes(GHAPI) && /--commit "\$COMMIT"/.test(SH) && /\$a \+= @\('--commit', \$commit\)/.test(PS) && SH.includes('FROM=${BASE%dev/}$c/') &&
+      /-C "\$UN"/.test(SH) && /mv "\$UN\/node-v/.test(SH) && /! "\$NODE" -v/.test(SH) && /-C \$un;/.test(PS) && /Move-Item -Path \(Join-Path \$un/.test(PS),
+      'one commit for the whole run: the launchers ask GitHub which commit dev is at and fetch the manifest and kit.mjs from it, kit.mjs takes it as --commit (only on the dev branch\'s base); Node unpacked beside and renamed into place, one that does not answer fetched again');
     const pwsh = (() => { for (const p of [process.env.PWSH || '', 'pwsh']) { if (!p) continue; try { execFileSync(p, ['-NoProfile', '-Command', '1'], { stdio: 'pipe', env: Object.assign({}, process.env, { DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1' }) }); return p; } catch {} } return ''; })();
     if (pwsh) {
       const r = execFileSync(pwsh, ['-NoProfile', '-Command', "$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + path.join(KITD, 'event-kit.ps1').replace(/'/g, "''") + "', [ref]$t, [ref]$e); $e.Count"], { encoding: 'utf8', env: Object.assign({}, process.env, { DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1' }) }).trim();
@@ -4312,8 +4330,8 @@ try {
     // (4) the passwords file's report: which labels hold a value, never a value
     const SECRET = 'kQ7-kit-secret-' + crypto.randomBytes(4).toString('hex');
     const r0 = K.pwReport(K.PW_TEMPLATE, FLM.pwFileParse), r1 = K.pwReport(K.PW_TEMPLATE.replace('wifi:', 'wifi: Venue').replace('wifi-password:', 'wifi-password: ' + SECRET).replace('relay-password:', 'relay-password: ' + SECRET + 'r'), FLM.pwFileParse);
-    ok(!r0.ok && r0.lines.filter((l) => /EMPTY/.test(l)).length === 3 && r1.ok && r1.lines.join() === 'wifi: filled,wifi-password: filled,relay-password: filled' && !JSON.stringify(r1).includes(SECRET) && !/[^\x09\x0a\x0d\x20-\x7e]/.test(K.PW_TEMPLATE),
-      'the passwords file made with its labels alone: each said EMPTY; filled: each said filled, no value anywhere in the report', JSON.stringify([r0, r1]));
+    ok(!r0.ok && r0.lines.filter((l) => /EMPTY/.test(l)).length === 3 && r0.lines[r0.lines.length - 1] === 'Until every line above is fixed, the tools take nothing from this file, its filled lines neither.' && r1.ok && r1.lines.join() === 'wifi: filled,wifi-password: filled,relay-password: filled' && !JSON.stringify(r1).includes(SECRET) && !/[^\x09\x0a\x0d\x20-\x7e]/.test(K.PW_TEMPLATE),
+      'the passwords file made with its labels alone: each said EMPTY, and that nothing in it is taken until each is fixed; filled: each said filled, no value anywhere in the report', JSON.stringify([r0, r1]));
     // (5) a whole run from stand-ins: the files from a local server (as the dev branch would serve them), Google's list and a
     // platform-tools zip of the test's, a home of the run's; no terminal, so nothing is asked and no editor opened
     const KH = path.join(RUN, 'kithome'), KK = path.join(KH, 'kit'), SDKZ = zipOf([{ name: 'platform-tools/', mode: 0o40755 }, { name: 'platform-tools/adb', data: '#!/bin/sh\necho "Android Debug Bridge (stand-in)"\n', mode: 0o100755 }, { name: 'platform-tools/source.properties', data: 'Pkg.Revision=37.0.3\n' }]);
@@ -4322,8 +4340,9 @@ try {
       const u = decodeURIComponent(req.url.split('?')[0]); served.push(u);
       if (u === '/sdk/repository2-1.xml') { res.writeHead(200); return res.end(XML([['channel-0', [37, 0, 3], { darwin: 'macosx', win32: 'windows' }[process.platform] || 'linux', SDKSHA]]).replace('<size>123</size>', '<size>' + SDKZ.length + '</size>')); }
       if (/^\/sdk\/platform-tools_r37\.0\.3-\w+\.zip$/.test(u)) { res.writeHead(200); return res.end(SDKZ); }
-      const f = path.join(ROOTD, ...u.replace(/^\/dev\//, '').split('/'));
-      if (!u.startsWith('/dev/') || !man.files.includes(u.slice(5)) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+      const f = path.join(ROOTD, ...u.replace(/^\/[^/]+\//, '').split('/'));
+      const pre = u.startsWith('/dev/') ? '/dev/' : u.startsWith('/' + FAKE + '/') ? '/' + FAKE + '/' : '';
+      if (!pre || !man.files.includes(u.slice(pre.length)) || !fs.existsSync(path.join(ROOTD, ...u.slice(pre.length).split('/')))) { res.writeHead(404); return res.end(); }
       res.writeHead(200); res.end(fs.readFileSync(f));
     });
     await new Promise((r) => ksrv.listen(0, '127.0.0.1', r));
@@ -4350,7 +4369,8 @@ try {
         'a whole run from stand-ins: every file of the manifest as served, adb from the list (its SHA-1 checked), the passwords file made with its labels alone (600), not opened without a terminal; the shortcut and the fleet command made; no headset named, said; nothing left aside',
         k1.out.slice(-2500));
       // again: everything up to date; then a damaged zip refused (adb kept); then the files' server gone: the tools as they were
-      const k2 = await kitRun();
+      const s2 = served.length, k2 = await kitRun(['--commit', FAKE]), s2f = served.slice(s2).filter((u) => !u.startsWith('/sdk/'));
+      const kBad = await kitRun(['--commit', 'main']);
       fs.writeFileSync(path.join(KK, 'platform-tools', 'source.properties'), 'Pkg.Revision=36.0.0\n');
       const SDK0 = SDKZ[SDKZ.length - 30]; SDKZ[SDKZ.length - 30] ^= 0xff;
       const k3 = await kitRun();
@@ -4359,13 +4379,13 @@ try {
       fs.writeFileSync(PWF, K.PW_TEMPLATE.replace('wifi:', 'wifi: Venue').replace('wifi-password:', 'wifi-password: ' + SECRET).replace('relay-password:', 'relay-password: ' + SECRET + 'r'));
       fs.chmodSync(PWF, 0o644);
       const k5 = await kitRun(['--offline']);
-      ok(k2.code === 0 && /\d+ files, up to date\./.test(k2.out) && /37\.0\.3, up to date\./.test(k2.out) && !/Made with its labels/.test(k2.out) &&
+      ok(k2.code === 0 && /\d+ files, up to date \(the dev branch at c0ffeec0ffee\)\./.test(k2.out) && s2f.length === man.files.length && s2f.every((u) => u.startsWith('/' + FAKE + '/')) && kBad.code === 1 && /--commit is a commit's 40 hexadecimal digits/.test(kBad.out) && /37\.0\.3, up to date\./.test(k2.out) && !/Made with its labels/.test(k2.out) &&
         k3.code === 0 && /does not match Google's list \(size or SHA-1\): not used/.test(k3.out) && fs.existsSync(adbx) &&
         k4.code === 0 && /kept \(Google's list of SDK packages could not be downloaded/.test(k4.out) &&
         k5.code === 0 && /Offline: the tools as they were/.test(k5.out) && /wifi: filled/.test(k5.out) && /relay-password: filled/.test(k5.out) && (process.platform === 'win32' || (fs.statSync(PWF).mode & 0o777) === 0o600) &&
         !outputs.some((o) => o.includes(SECRET)),
-        'run again: up to date; a platform-tools archive that does not match the list refused, adb kept; Google not reached: adb kept; offline: the tools as they were, the filled file said by label alone and made yours alone again; no value in any output',
-        JSON.stringify([k2.code, /\d+ files, up to date\./.test(k2.out), /37\.0\.3, up to date\./.test(k2.out), k3.code, /does not match Google's list \(size or SHA-1\): not used/.test(k3.out), k4.code, /kept \(Google's list of SDK packages could not be downloaded/.test(k4.out),
+        'run again with --commit: every file from that commit, up to date (a --commit that is no commit refused); a platform-tools archive that does not match the list refused, adb kept; Google not reached: adb kept; offline: the tools as they were, the filled file said by label alone and made yours alone again; no value in any output',
+        JSON.stringify([k2.code, /\d+ files, up to date \(the dev branch at c0ffeec0ffee\)\./.test(k2.out), s2f.length, s2f.every((u) => u.startsWith('/' + FAKE + '/')), kBad.code, /37\.0\.3, up to date\./.test(k2.out), k3.code, /does not match Google's list \(size or SHA-1\): not used/.test(k3.out), k4.code, /kept \(Google's list of SDK packages could not be downloaded/.test(k4.out),
           k5.code, /Offline: the tools as they were/.test(k5.out), /wifi: filled/.test(k5.out), /relay-password: filled/.test(k5.out), !outputs.some((o) => o.includes(SECRET))]) + '\n' + [k2.out, k3.out, k4.out, k5.out].map((x) => x.split('3/5')[0].slice(-500)).join('\n----\n'));
     } finally { ksrv.closeAllConnections(); ksrv.close(); }
 
@@ -4489,6 +4509,14 @@ try {
         S3.pw && S3.pw.file === PF3 && /line 2 \(wifi\)/.test(S3.pw.bad || '') && !S3.pw.filled && !c2.out.includes(SEC3) && !S3b.includes(SEC3),
         'a passwords file with faults (an empty line, a mistyped label): the console starts all the same, nothing taken; the terminal and the page\'s line say why by line and label, never the line\'s text',
         c2.out.slice(-800) + '\n' + JSON.stringify(S3.pw));
+      c2.ch.kill('SIGINT'); await c2.done; c2 = null;
+      // (EV kit review, finding 5) a relay on plain http on the local network: Start a room does not send the password over it
+      c2 = await kitConsole(['--relay', 'http://192.168.77.1:8787'], { FLEET_PASSWORD_FILE: PF2 });
+      const H4 = { Host: '127.0.0.1:' + c2.port }, tk4 = await raw(c2.port, 'GET', new URL(c2.addr).pathname, H4);
+      const HC4 = Object.assign({ Cookie: String((tk4.h['set-cookie'] || [])[0] || '').split(';')[0] }, H4), J4 = { 'Content-Type': 'application/json', Origin: 'http://127.0.0.1:' + c2.port };
+      const t4 = Date.now(), r4 = await raw(c2.port, 'POST', '/c/api/room', Object.assign({}, HC4, J4), JSON.stringify({ sure: true })), ms4 = Date.now() - t4;
+      ok(r4.status === 502 && /the relay at 192\.168\.77\.1:8787 is on plain http \(the local network\): its password would cross that network in the clear, so it is not sent from here/.test(JSON.parse(r4.body).error) && ms4 < 3000 && !c2.out.includes(PW0) && !r4.body.includes(PW0),
+        'Start a room with the relay on plain http on the local network: refused before anything is sent, the password not sent over it (a relay on this computer itself still takes it)', r4.body + ' ' + ms4 + ' ms');
       c2.ch.kill('SIGINT'); await c2.done; c2 = null;
     } finally {
       PWR.pw = PW0;

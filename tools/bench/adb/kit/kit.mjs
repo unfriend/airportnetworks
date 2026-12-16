@@ -10,7 +10,7 @@
 // shortcut for later days (a Desktop .command on macOS, a Desktop .cmd on Windows, an applications-menu entry on Linux), the
 // cable setup offered while no headset is named, and the console started with --open-browser (the default browser opened at
 // its one-time address). Run again (the shortcut does), it brings each part up to date; offline it starts what it has.
-//   node kit.mjs --kit <dir> [--base <url>] [--desktop <dir>] [--offline] [--no-console] [--no-shortcut] [--site <url>]
+//   node kit.mjs --kit <dir> [--base <url>] [--commit <sha>] [--desktop <dir>] [--offline] [--no-console] [--no-shortcut] [--site <url>]
 // --base: where the manifest and the tools come from (the dev branch's raw files by default; EVENT_KIT_BASE in the launchers).
 // Nothing here reads, prints or writes a password: the passwords file is made with its labels alone and read by fleet.mjs's
 // parser for which lines hold a value.
@@ -26,6 +26,12 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 export const DEFAULT_BASE = 'https://raw.githubusercontent.com/unfriend/airportnetworks/dev/';
 export const EVENT_SITE = 'https://stories.lbi-netmed.com/';
 export const MANIFEST = 'tools/bench/adb/kit/manifest.txt';
+// (EV kit review, finding 2) the run's files from one commit: the launchers ask GitHub which commit the dev branch is at
+// (api.github.com, one request) and give it as --commit; the manifest, kit.mjs and every tool then come from that commit's raw
+// files, never a mix of two pushes (raw.githubusercontent.com's cache can serve a file of the push before for a few minutes).
+// What it does not do: say whether that commit is good. Whoever can push to dev runs code on every event laptop at its next
+// launch (SPEC 42.15, "Whose code it runs").
+export const atCommit = (base, sha) => (/^[0-9a-f]{40}$/.test(sha || '') && /\/dev\/$/.test(base) ? base.replace(/\/dev\/$/, '/' + sha + '/') : base);
 // (EVENT_KIT_SDK: another place for Google's list and its archives, http on this computer alone: the test's stand-in)
 const SDK = /^http:\/\/127\.0\.0\.1:\d+\/([\w-]+\/)*$/.test(process.env.EVENT_KIT_SDK || '') ? process.env.EVENT_KIT_SDK : 'https://dl.google.com/android/repository/';
 const REPO_XML = SDK + 'repository2-1.xml', REPO_DL = SDK;
@@ -158,7 +164,8 @@ export const PW_TEMPLATE = [
   "# fleet-passwords.txt: the event's passwords, read by the headset tools (never written by them).",
   '# Keep it here, outside any repository, and delete it after the event.',
   '# Write each value after its colon, on the same line. Lines starting with # are notes.',
-  '# A line you would rather be asked for each time: delete it.',
+  '# A line you would rather be asked for each time: delete it. While a line here is empty, the tools take nothing from',
+  '# this file, its filled lines neither: fill each one, or delete it.',
   'wifi:',
   'wifi-password:',
   'relay-password:',
@@ -179,6 +186,8 @@ export function pwReport(text, parse) {
   const p = parse(text), lines = [];
   for (const k of ['wifi', 'wifi-password', 'wifi-security', 'relay-password', 'relay']) if (p.v[k] != null) lines.push(k + ': filled');
   for (const f of p.faults) lines.push('line ' + f.line + (f.label ? ' (' + f.label + ')' : '') + ': ' + (f.why === 'empty' ? 'EMPTY: write its value, or delete the line' : f.why));
+  // (EV kit review, finding 1: one faulty line keeps the whole file out, the filled lines too, as fleet.mjs reads it)
+  if (p.faults.length) lines.push('Until every line above is fixed, the tools take nothing from this file, its filled lines neither.');
   return { lines, ok: !p.faults.length, legacy: p.legacy };
 }
 function editor(file) {
@@ -207,8 +216,11 @@ async function passwords(parse) {
   let made = false;
   if (!st || st.size === 0) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, PW_TEMPLATE, { flag: st ? 'w' : 'wx', mode: 0o600 });
+    // (made empty and yours alone first, then the labels written: on Windows icacls has taken the inherited rights off before
+    // anything is in it; EV kit review, finding 4)
+    fs.writeFileSync(file, '', { flag: st ? 'w' : 'wx', mode: 0o600 });
     const why = ownOnly(file);
+    fs.writeFileSync(file, PW_TEMPLATE);
     say('  Made with its labels only (yours alone' + (why ? ': ' + why : '') + '): write the venue Wi-Fi\'s name and password and the relay\'s password.');
     made = true;
   } else if (!WIN && st.mode & 0o077) { fs.chmodSync(file, 0o600); say('  Made yours alone (others could read it).'); }
@@ -280,11 +292,12 @@ export function consoleRunning(env = process.env) {
 
 // ---------- the whole run ----------
 function args(argv) {
-  const o = { kit: '', base: process.env.EVENT_KIT_BASE || DEFAULT_BASE, desktop: '', offline: false, console: true, shortcut: true, site: process.env.EVENT_KIT_SITE || EVENT_SITE };
+  const o = { kit: '', base: process.env.EVENT_KIT_BASE || DEFAULT_BASE, commit: '', desktop: '', offline: false, console: true, shortcut: true, site: process.env.EVENT_KIT_SITE || EVENT_SITE };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i], v = () => { const y = argv[++i]; if (y == null) throw new Fail(x + ' needs a value.'); return y; };
     if (x === '--kit') o.kit = path.resolve(v());
     else if (x === '--base') o.base = v();
+    else if (x === '--commit') { o.commit = v(); if (!/^[0-9a-f]{40}$/.test(o.commit)) throw new Fail('--commit is a commit\'s 40 hexadecimal digits.'); }
     else if (x === '--desktop') o.desktop = v();
     else if (x === '--site') o.site = v();
     else if (x === '--offline') o.offline = true;
@@ -313,7 +326,8 @@ async function main(argv) {
     return 0;
   }
 
-  step('1/5 The tools (' + O.base + ')');
+  const FROM = atCommit(O.base, O.commit);
+  step('1/5 The tools (' + O.base + (FROM !== O.base ? ', at commit ' + O.commit.slice(0, 12) : '') + ')');
   let man;
   try { man = parseManifest(fs.readFileSync(path.join(K, 'manifest.txt'), 'utf8')); } catch (e) { throw new Fail('The manifest ' + path.join(K, 'manifest.txt') + ' does not read: ' + e.message); }
   if (O.offline) {
@@ -323,10 +337,10 @@ async function main(argv) {
     const fresh = APP + '.new-' + process.pid;
     try {
       const got = [];
-      for (const f of man.files) got.push([f, await get(O.base + f, { what: f, ms: 60000 })]);
+      for (const f of man.files) got.push([f, await get(FROM + f, { what: f, ms: 60000 })]);
       for (const [f, b] of got) { const to = path.join(fresh, ...f.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, b); }
       swapIn(fresh, APP);
-      say('  ' + man.files.length + ' files, up to date.');
+      say('  ' + man.files.length + ' files, up to date' + (FROM !== O.base ? ' (the dev branch at ' + O.commit.slice(0, 12) + ')' : '') + '.');
     } catch (e) {
       fs.rmSync(fresh, { recursive: true, force: true });
       if (!fs.existsSync(path.join(APP, 'tools', 'bench', 'adb', 'adb.mjs'))) throw e;

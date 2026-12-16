@@ -584,8 +584,9 @@ Devices, Headset settings, Developer mode). First give the shell the relay's pas
 
 `node tools/bench/adb/test.mjs [--tmp <folder>] [--only <round,round>]`: no headset (about ten minutes whole; `--only` runs
 some of its rounds, `parse`, `find`, `open`, `watch`, `relayid`, `zoom`, `wireless`, `phone`, `traces`, `record`, `systrace`,
-`care`, `fleet`, `fleetopen`, `hold`, `ready`, `setup`, `mirror`, `console`, `console2`, `rooms`, `cfglock`, `arfind`, `tty`, `password`, `relaypw`, `pwfile`, so each run fits a
-ten-minute command; the whole file no longer does: run it in two or three `--only` parts; its temporary folder is `--tmp`, else one in `TMPDIR`). A stand-in adb (`shim/adb.mjs`, behind an executable `adb`
+`care`, `fleet`, `fleetopen`, `hold`, `ready`, `setup`, `mirror`, `console`, `console2`, `rooms`, `cfglock`, `arfind`, `tty`, `password`, `relaypw`, `pwfile`, `kit`, so each run fits a
+ten-minute command; always as `--only kit` or `--only console,rooms`: a round named without `--only`, or a name no round has, is
+refused with the list of rounds, never taken as every round; the whole file no longer does: run it in two or three `--only` parts; its temporary folder is `--tmp`, else one in `TMPDIR`). A stand-in adb (`shim/adb.mjs`, behind an executable `adb`
 the test writes into its temporary folder; on Windows it is given as `--adb shim/adb.mjs`), a headless Chromium with a
 remote-debugging port in place of Quest Browser's DevTools, a stand-in relay and a stand-in bench page. It checks no
 device, two devices, unauthorised, not a Quest, no adb; the battery read and a low one warned of; wireless on no Wi-Fi,

@@ -8,7 +8,8 @@
 # script as text, so no execution policy stands in the way and nothing needs an administrator.
 # Into one folder of yours (%LOCALAPPDATA%\networks-event-kit; EVENT_KIT_HOME names another), no admin, no git, no profile
 # touched:
-#   1. the manifest (tools/bench/adb/kit/manifest.txt) from the dev branch; offline, the kit as it was
+#   1. the manifest (tools/bench/adb/kit/manifest.txt) from the dev branch, at the one commit GitHub names for it now (so the
+#      manifest, kit.mjs and every tool are of one push); offline, the kit as it was
 #   2. Node (the manifest's version, the official Windows build for x64 or arm64 from nodejs.org), its SHA-256 checked against
 #      nodejs.org's SHASUMS256.txt for that version; kept until the manifest names another
 #   3. kit.mjs, which does the rest in Node (the same on every system): the tools, adb from Google, the passwords file (made
@@ -25,7 +26,8 @@
   function Stop-Kit([string]$m) { Write-Host ''; Write-Host ('Stopped: ' + $m) -ForegroundColor Red }
   function Get-File([string]$url, [string]$to) { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $to }
 
-  $base = 'https://raw.githubusercontent.com/unfriend/airportnetworks/dev/'
+  $default = 'https://raw.githubusercontent.com/unfriend/airportnetworks/dev/'
+  $base = $default
   if ($env:EVENT_KIT_BASE) { $base = $env:EVENT_KIT_BASE }
   if (-not $base.EndsWith('/')) { $base = $base + '/' }
   if ($base -notmatch '^(https://|http://(127\.0\.0\.1|localhost)[:/])') { Stop-Kit 'EVENT_KIT_BASE is an https address.'; return }
@@ -39,9 +41,20 @@
   New-Item -ItemType Directory -Force -Path $kit | Out-Null
 
   Bold ('The event kit, into ' + $kit)
+  # (one commit for the whole run: GitHub asked which commit dev is at, then every file from that commit's raw files, never a
+  # mix of two pushes as raw.githubusercontent.com's cache can serve; GitHub's API not reached, dev's files as they come)
+  $commit = $null; $from = $base
+  if ($base -eq $default) {
+    try {
+      $c = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Headers @{ Accept = 'application/vnd.github.sha' } -Uri 'https://api.github.com/repos/unfriend/airportnetworks/commits/dev').Content
+      if ($c -is [byte[]]) { $c = [Text.Encoding]::ASCII.GetString($c) }
+      $c = ([string]$c).Trim()
+      if ($c -cmatch '^[0-9a-f]{40}$') { $commit = $c; $from = $base.Substring(0, $base.Length - 4) + $c + '/'; Write-Host ('  The dev branch at ' + $c.Substring(0, 12) + '.') }
+    } catch { }
+  }
   $offline = $false
   $man = Join-Path $kit 'manifest.txt'
-  try { Get-File ($base + 'tools/bench/adb/kit/manifest.txt') ($man + '.new'); Move-Item -Force ($man + '.new') $man }
+  try { Get-File ($from + 'tools/bench/adb/kit/manifest.txt') ($man + '.new'); Move-Item -Force ($man + '.new') $man }
   catch {
     Remove-Item -Force -ErrorAction SilentlyContinue ($man + '.new')
     if (Test-Path $man) { $offline = $true; Write-Host '  Offline: the kit as it was.' }
@@ -68,26 +81,34 @@
     $got = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $dl $f)).Hash.ToLower()
     if (-not $want -or $want -ne $got) { Remove-Item -Recurse -Force $dl; Stop-Kit ($f + ' does not match the SHA-256 nodejs.org lists for it: not used.'); return }
     Write-Host ('  ' + $f + ': its SHA-256 as nodejs.org lists it.')
+    # (EV kit review, finding 3: unpacked beside it, then the whole folder renamed into place, so a cut-short unpacking leaves no
+    # node.exe that the next run would take as whole)
+    $un = Join-Path $kit 'node-unpack'
+    if (Test-Path $un) { Remove-Item -Recurse -Force $un }
     if (Test-Path $nd) { Remove-Item -Recurse -Force $nd }
+    New-Item -ItemType Directory -Force -Path $un | Out-Null
     # (Windows' own tar.exe, since Windows 10 1803, unpacks the zip in seconds; Expand-Archive takes minutes for Node's files)
     $tar = $null
     if ($env:SystemRoot) { $tar = Join-Path $env:SystemRoot 'System32\tar.exe' }
     try {
-      if ($tar -and (Test-Path $tar)) { & $tar -xf (Join-Path $dl $f) -C $kit; if ($LASTEXITCODE -ne 0) { throw ('tar ended with ' + $LASTEXITCODE) } }
-      else { Expand-Archive -Path (Join-Path $dl $f) -DestinationPath $kit -Force }
-    } catch { Remove-Item -Recurse -Force $dl; Stop-Kit ('Node could not be unpacked (' + $_ + ').'); return }
+      if ($tar -and (Test-Path $tar)) { & $tar -xf (Join-Path $dl $f) -C $un; if ($LASTEXITCODE -ne 0) { throw ('tar ended with ' + $LASTEXITCODE) } }
+      else { Expand-Archive -Path (Join-Path $dl $f) -DestinationPath $un -Force }
+      Move-Item -Path (Join-Path $un ('node-v' + $nv + '-win-' + $arch)) -Destination $nd
+    } catch { Remove-Item -Recurse -Force $dl; Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $un; Stop-Kit ('Node could not be unpacked (' + $_ + ').'); return }
     Remove-Item -Recurse -Force $dl
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $un
     if (-not (Test-Path $node)) { Stop-Kit 'Node is not where it should be after unpacking.'; return }
     Get-ChildItem -Path $kit -Directory -Filter 'node-v*' | Where-Object { $_.FullName -ne $nd } | Remove-Item -Recurse -Force
   }
 
   $km = Join-Path $kit 'kit.mjs'
   if (-not $offline) {
-    try { Get-File ($base + 'tools/bench/adb/kit/kit.mjs') ($km + '.new'); Move-Item -Force ($km + '.new') $km }
+    try { Get-File ($from + 'tools/bench/adb/kit/kit.mjs') ($km + '.new'); Move-Item -Force ($km + '.new') $km }
     catch { Remove-Item -Force -ErrorAction SilentlyContinue ($km + '.new'); $offline = $true }
   }
   if (-not (Test-Path $km)) { Stop-Kit 'the kit could not be downloaded: is this computer online?'; return }
   $a = @('--kit', $kit, '--base', $base, '--desktop', [Environment]::GetFolderPath('Desktop'))
+  if ($commit) { $a += @('--commit', $commit) }
   if ($offline) { $a += '--offline' }
   # (a proxy named in HTTPS_PROXY: kit.mjs's downloads go through it too; the console it starts is given none of this)
   $proxy = [bool]($env:HTTPS_PROXY -or $env:https_proxy)
