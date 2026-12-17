@@ -754,8 +754,10 @@ block('developer mode', async () => {
     const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
     const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
-      // (takes.js: part of the shell since v304, which release.mjs reads; without it the copy's release threw before a word)
-      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      // (the app's own files, from tools/app-files.mjs, whose --check wants each there; the stories, icons and fonts below)
+      const AF = await import(path.join(here, 'tools', 'lib', 'app-files.mjs'));
+      for (const f of AF.appFiles()) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      for (const d of ['icons', 'fonts']) fs.cpSync(path.join(here, d), path.join(T, d), { recursive: true });
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
       // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
       // December 2026, when version.json lost its packages block)
@@ -763,7 +765,9 @@ block('developer mode', async () => {
       for (const f of ['index.json']) fs.copyFileSync(path.join(here, 'packages', f), path.join(T, 'packages', f));
       for (const k of fs.readdirSync(path.join(here, 'packages'))) if (fs.existsSync(path.join(here, 'packages', k, 'story.json'))) { fs.mkdirSync(path.join(T, 'packages', k)); fs.copyFileSync(path.join(here, 'packages', k, 'story.json'), path.join(T, 'packages', k, 'story.json')); }
       fs.cpSync(path.join(here, 'whatsnew'), path.join(T, 'whatsnew'), { recursive: true });
-      fs.mkdirSync(path.join(T, 'tools'), { recursive: true }); fs.copyFileSync(path.join(here, 'tools', 'release.mjs'), path.join(T, 'tools', 'release.mjs'));
+      fs.mkdirSync(path.join(T, 'tools', 'lib'), { recursive: true });
+      // (release.mjs and what it imports: the list of the app's files and the fingerprint, 17 December 2026)
+      for (const f of ['release.mjs', 'app-files.mjs', 'lib/app-files.mjs', 'lib/fingerprint.mjs']) fs.copyFileSync(path.join(here, 'tools', f), path.join(T, 'tools', f));
       const run = (...a) => spawnSync(process.execPath, [path.join(T, 'tools', 'release.mjs'), ...a], { cwd: T, encoding: 'utf8' });
       const sw = fs.readFileSync(path.join(T, 'sw.js'), 'utf8'), cur = +/const VERSION = 'networks-v(\d+)'/.exec(sw)[1], nv = 'networks-v' + (cur + 1);
       fs.writeFileSync(path.join(T, 'sw.js'), sw.replace(/const VERSION = '[^']+'/, `const VERSION = '${nv}'`));
