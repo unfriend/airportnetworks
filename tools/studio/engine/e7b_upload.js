@@ -474,7 +474,7 @@ const UP = { convert: store.get('studioUpConvert') === 'on', vid: null, vidFor: 
 // recording, a lighter model's or a new texture's save: e6f_path.js, e7d_lite.js); the shell asks through HOST.cur.busy()
 // (e10_app.js) before it reloads the page for a room (shared.js), so the names stay the studio's own
 function studioBusy() { return !!(UP.busy || CV.busy || REC || FT.saving || CT.saving); }
-const SOUND_EXT = ['mp3','ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm', 'aif', 'aiff', 'aifc'];
+const SOUND_EXT = ['mp3', 'ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm', 'aif', 'aiff', 'aifc'];
 const VIDEO_EXT = ['mp4', 'm4v', 'mov', 'mkv'];
 const KEEP_AS_IS = ['mp3', 'm4a', 'aac', 'ogg', 'oga'];
 const JUNK = /^(\.|thumbs\.db$|desktop\.ini$)/i;
