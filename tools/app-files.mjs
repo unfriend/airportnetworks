@@ -21,7 +21,8 @@
 //   kind     'app' (the app's own), 'release' (the release's notes the page reads), 'notice' (licences and notes that go
 //            with every copy), 'page' (a page beside the app, not part of it)
 //   shell    its place in the shell's fingerprint (tools/release.mjs: version.json's shell id; never reorder these, or
-//            the id changes and every page is asked to reload); the relay's --watch tells a change to it as the shell's
+//            the id changes and every page is asked to reload; a file that leaves leaves a gap, never renumbered); the
+//            relay's --watch tells a change to it as the shell's
 //   watch    the relay's --watch tells a change to it as the shell's though it is not in the fingerprint (sw.js)
 //   scan     read by the three.js spec's scan (tools/spec/scan.mjs SHELL_FILES: the shell's own code)
 //   role     [what it gives, when it loads] on the architecture page (tools/docs/arch.mjs; HTML)

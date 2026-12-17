@@ -279,6 +279,11 @@ export const extrasHere = root => {
 };
 const extraScripts = root => extrasHere(root).filter(k => !LEAVE.has(k)).flatMap(k => fs.readdirSync(path.join(root, 'extras', k)).filter(f => f.endsWith('.js')).map(f => 'extras/' + k + '/' + f)).sort();
 export const shellFiles = root => scanFiles(root).filter(f => fs.existsSync(path.join(root, f))).concat(extraScripts(root));
+// the developer tools' folders here (extras/<key>/ whose extra.json says dev: true; the developer tools as folders, the
+// modularity and code review, plan row MR, row 10): their scripts are the tools' code wherever they live, so their peek
+// calls count (peekFiles) and they speak for the tools (audienceFiles), with no line per tool in either list
+export const devExtras = root => extrasHere(root).filter(k => !LEAVE.has(k)).filter(k => { try { return JSON.parse(fs.readFileSync(path.join(root, 'extras', k, 'extra.json'), 'utf8')).dev === true; } catch (e) { return false; } });
+const devScripts = root => devExtras(root).flatMap(k => fs.readdirSync(path.join(root, 'extras', k)).filter(f => f.endsWith('.js')).map(f => 'extras/' + k + '/' + f)).sort();
 // the shell's modules: its files but the page itself, the stories' built files and the service worker (their HOST.a.b
 // forms are pinned with the tools')
 export const moduleFiles = root => shellFiles(root).filter(f => !/^stories\//.test(f) && !['index.html', 'engine.js', 'sw.js'].includes(f));
@@ -289,9 +294,9 @@ export const declFiles = root => fs.readdirSync(path.join(root, 'packages')).sor
 // the names a file declares (function, const, let, var or class at any depth: a candidate list, as peek reaches a
 // story's closure)
 export const declNames = src => new Set([...src.matchAll(/\b(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
-// the files whose peek calls count: the shell's and the tools'
-export const peekFiles = root => ['index.html', 'shared.js', 'bench.js', 'perfrun.js', 'notes.js', 'takes.js'].filter(f => fs.existsSync(path.join(root, f)))
-  .concat(toolSources(root));
+// the files whose peek calls count: the shell's and the tools' (the developer tools in extras/ among them: devScripts)
+export const peekFiles = root => ['index.html', 'shared.js', 'bench.js', 'perfrun.js', 'takes.js'].filter(f => fs.existsSync(path.join(root, f)))
+  .concat(devScripts(root), toolSources(root));
 
 // the highest shell number a package's story.json needs, and which package
 export function topNeeds(root) {
@@ -399,7 +404,7 @@ export const FILES_SEED = {
   'extras/*/*.js': 'shell',
   'stories/list.js': 'shell',
   'sw.js': 'shell', 'sfx.js': 'shell', 'occlusion.js': 'shell', 'ik.js': 'shell', 'bodies.js': 'shell', 'flight.js': 'shell', 'output.js': 'shell',
-  'bench.js': 'tools', 'notes.js': 'tools', 'perfrun.js': 'tools', 'takes.js': 'tools',
+  'bench.js': 'tools', 'perfrun.js': 'tools', 'takes.js': 'tools',
   'tools/spec/**': 'skip',
   'tools/**': 'tools',
 };
@@ -421,15 +426,18 @@ export function audienceOf(file, files) {
 
 // the files the groups are read in: the app's own (row 1's list, tools/app-files.mjs, with the extras' scripts), every
 // other top-level script and page of the app, the story files, every package's src/ and every tool (vendor, node_modules,
-// local and test folders left out), each with its audience ({ file, aud, key, glob }; aud null when no glob matches)
+// local and test folders left out), each with its audience ({ file, aud, key, glob }; aud null when no glob matches). A
+// developer tool's folder (devExtras) speaks for the tools before the files map is asked (its glob given as
+// 'extras/<key>/ (dev: true)'), so a tool moved into extras/ keeps its audience with no line of its own
 export function audienceFiles(root, files) {
+  const dev = devExtras(root), devOf = f => { const m = /^extras\/([^/]+)\//.exec(f); return m && dev.includes(m[1]) ? { aud: 'tools', key: '', glob: 'extras/' + m[1] + '/ (dev: true)' } : null; };
   const out = new Set(shellFiles(root));
   for (const e of fs.readdirSync(root, { withFileTypes: true })) if (e.isFile() && /\.(js|html)$/.test(e.name)) out.add(e.name);
   for (const d of ['stories', 'extras', 'packages', 'tools']) {
     const re = d === 'tools' ? /\.(m?js|html)$/ : /\.js$/;
     for (const f of walk(path.join(root, d), re)) { const r = rel(root, f); if (d !== 'packages' || /^packages\/[^/]+\/src\//.test(r)) out.add(r); }
   }
-  return [...out].sort().map(f => { const a = audienceOf(f, files); return { file: f, aud: a ? a.aud : null, key: a ? a.key : '', glob: a ? a.glob : '' }; });
+  return [...out].sort().map(f => { const a = devOf(f) || audienceOf(f, files); return { file: f, aud: a ? a.aud : null, key: a ? a.key : '', glob: a ? a.glob : '' }; });
 }
 
 // HOST names in a text as the groups read them (comments out first): one: Map a -> count of HOST.a; two: Map 'a.b' ->

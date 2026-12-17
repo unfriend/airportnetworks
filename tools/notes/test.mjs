@@ -58,7 +58,8 @@ const SMOKE = fs.readFileSync(path.join(ROOT, 'tools', 'smoke.mjs'), 'utf8');
 const fnText = name => { const at = SMOKE.indexOf('function ' + name + '('); if (at < 0) throw new Error('smoke.mjs has no ' + name); return SMOKE.slice(at, SMOKE.indexOf('\n}\n', at) + 2); };
 const SEAT = fnText('XR_SEAT'), FAKE = fnText('FPS_FAKE');
 
-const NOTES_FP = fingerprint(fs.readFileSync(path.join(ROOT, 'notes.js'), 'utf8').replace(/^\uFEFF/, ''));
+// (the notebook's file: extras/notebook/notes.js since it became a developer tool of the extras' slot, plan row MR, row 10)
+const NOTES_FP = fingerprint(fs.readFileSync(path.join(ROOT, 'extras', 'notebook', 'notes.js'), 'utf8').replace(/^\uFEFF/, ''));
 const errors = [];
 let browser = null;
 try {
@@ -88,7 +89,8 @@ try {
       await ctx.addInitScript(() => { setInterval(() => { const F = window.__fp; if (F && F.session && !F.session.ended && F.session.cbs.size) { F.time = performance.now() - 1000 / 72; F.step(1); } }, 15); });
     }
     // (until the integrator runs tools/release.mjs, index.html's MODS_FP names the last release's notes.js, and the shell
-    // refuses this one: the page is handed the checkout's fingerprint, a no-op once released)
+    // refuses this one: the page is handed the checkout's fingerprint, a no-op once released, and since the notebook is an
+    // extra (fetched by the extras' index's fingerprint, MODS_FP naming it no more) a no-op always)
     await ctx.route(u => new URL(u).pathname === '/index.html', async r => {
       const u = new URL(r.request().url()); u.hostname = '127.0.0.1';   // (the main site's host is this machine only inside the browser)
       const res = await r.fetch({ url: u.href }), b = (await res.text()).replace(/("notes":")[0-9a-f]{16}(")/, '$1' + NOTES_FP + '$2');

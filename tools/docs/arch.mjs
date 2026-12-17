@@ -174,6 +174,10 @@ const NARRATION = PK.reduce((a, p) => {
 // the shell's files by when they load; every file of SHELL in one group (a file this does not know goes to the last, and
 // the run says so: give it a role in tools/app-files.mjs)
 const ROLE = roles();   // (each file's role is in tools/app-files.mjs)
+// (the developer tools, extras/<key>/ with dev: true in extras/index.json since the developer tools as folders, plan row MR,
+// row 10: not in SHELL, fetched by name from their folder; each its entry file, its role from its extra.json)
+const DEVX = (() => { try { return JSON.parse(fs.readFileSync(R('extras/index.json'), 'utf8')).extras.filter(m => m && m.dev === true && typeof m.entry === 'string' && fs.existsSync(R('extras/' + m.key + '/' + m.entry))); } catch (e) { return []; } })();
+for (const m of DEVX) ROLE['extras/' + m.key + '/' + m.entry] = [esc(m.title) + ' (<code>HOST.' + esc(m.global) + '</code>)', 'when asked for (<code>HOST.mods.load</code>), from <code>extras/' + esc(m.key) + '/</code>; offline once fetched'];
 const SHELLGROUPS = (() => {
   const seen = new Set(), row = (files, key = files[0]) => { files.forEach(f => seen.add(f)); const r = ROLE[key] || ['', '']; return { label: key.endsWith('/') ? key : files.join(', '), dir: key.endsWith('/'), files, bytes: files.reduce((a, f) => a + bytes(f), 0), gz: files.reduce((a, f) => a + gzip(f), 0), gives: r[0], when: r[1] }; };
   const inShell = f => SHELL.includes(f);
@@ -185,6 +189,7 @@ const SHELLGROUPS = (() => {
     // (the studio's r187 parts: in SHELL since the flip, so in the studio's group below; this group only while one is not)
     { name: 'The studio on r187, where developer mode asks', rows: ['stories/studio-core187.js', 'stories/studio-convert187.js', 'stories/studio-edit187.js'].filter(f => !inShell(f) && fs.existsSync(R(f))).map(f => row([f])) },
     { name: 'When needed, through HOST.mods', rows: MODS.filter(m => inShell(m.file)).map(m => row([m.file])) },
+    { name: 'Developer tools, from extras/ when asked for', rows: DEVX.map(m => row(['extras/' + m.key + '/' + m.entry])) },
   ];
   const left = SHELL.filter(f => !seen.has(f));
   G.push({ name: 'When needed, by the shell or shared.js', rows: left.filter(f => f.endsWith('.js') && !f.startsWith('stories/studio')).map(f => row([f])) });

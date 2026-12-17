@@ -28,7 +28,6 @@
   "flight.js": "shell",
   "output.js": "shell",
   "bench.js": "tools",
-  "notes.js": "tools",
   "perfrun.js": "tools",
   "takes.js": "tools",
   "tools/spec/**": "skip",
