@@ -1,0 +1,16 @@
+{
+  "version": "networks-v380",
+  "date": "2026-12-17",
+  "new": [
+    "Nothing should look or behave differently. Two more developer tools, the takes and the performance run, now live in their own folders among the extras, beside the notebook and the spaceships, instead of in the app's core files.",
+    "A copy of the app without the performance run's folder simply offers no Performance run or Hands-on test cards and no such buttons in the headset menu's Debug tab."
+  ],
+  "test": [
+    "Both files are the same, byte for byte. In headless pages and pretend headsets each tool is listed but not fetched at install, loads when asked for by name and comes from the cache offline; developer mode, focus mode, the takes and the performance run pass their checks.",
+    "A copy of the app without the two folders offers no run cards and no menu buttons, the #perfrun address does nothing, and nothing is thrown."
+  ],
+  "untested": [
+    "In a worn headset: the Debug tab's Performance run and Hands-on test buttons, a take recorded and played back. A developer headset that has never fetched a tool online has none offline.",
+    "The headset bench measures through the performance run's recorder. A Quest 3 runs the short run and the developer plan twice after this release, against runs taken before the tools moved."
+  ]
+}
