@@ -1286,9 +1286,9 @@ async function notesSteps() {
       ok((await rq(S.port, 'GET', '/notes')).status === 301 && (await rq(S.port, 'GET', '/notes')).headers.location === '/notes/' && (await rq(S.port, 'GET', '/notes?relay=x')).headers.location === '/notes/?relay=x', 'GET /notes redirects to /notes/');
       const pg = await rq(S.port, 'GET', '/notes/');
       ok(fs.existsSync(path.join(REPO, 'notes', 'index.html')) ? pg.status === 200 && /html/.test(pg.headers['content-type']) : pg.status === 404, '/notes/ is notes/index.html (an app folder; ' + pg.status + ')');
-      ok((await rq(S.port, 'GET', '/notes.js')).status === (fs.existsSync(path.join(REPO, 'notes.js')) ? 200 : 404), 'notes.js is an app file');
       // (the notebook is a developer tool of the extras' slot since the developer tools as folders, plan row MR, row 10: its
-      // file is served from its folder under extras/, never from /notes/, the notes page's)
+      // file is served from its folder under extras/, never from /notes/, the notes page's, and no longer from the root)
+      ok((await rq(S.port, 'GET', '/notes.js')).status === 404, 'notes.js is no longer served from the root');
       const nb = await rq(S.port, 'GET', '/extras/notebook/notes.js');
       ok(nb.status === (fs.existsSync(path.join(REPO, 'extras', 'notebook', 'notes.js')) ? 200 : 404) && (nb.status !== 200 || /javascript/.test(nb.headers['content-type'])), 'extras/notebook/notes.js is served from the extras\' folder (' + nb.status + ')');
       await rq(S.port, 'POST', `/api/notes/${id}/delete`);
