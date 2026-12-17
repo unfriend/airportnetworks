@@ -31,7 +31,7 @@ is all good from my side, was just an idea a friend had"). The older pages, `doc
 - After the event, one discussion with the owner about the docs as a whole, three.js and improvements of this kind (10
   December, about 09:40: "after the event we start a discussion about upgrading all docs, the three.js update and this
   kind of improvements"). Held on 16 December (eight points: rows BF to QC, the open ones below, VL, MB and QC done in v372; the research `wf_1c492d5a-02b`, 2.2M tokens). Its standing answer on the bench: "Keep it exactly as it is" (every job in front of a pretend standing head, occlusion off, its own floor, since 28 November).
-- A change to the framework is tried on airports (and the starters, which stand on it) first; the other stories move once there is something stable to move to (the owner, 17 December 2026: "i would rather not move all stories for every step but only move airports for example and then move the others once we have something stable to move to").
+- A change to the framework is tried on airports (and the starters, which stand on it) first; the other stories move once there is something stable to move to (the owner, 17 December 2026: "i would rather not move all stories for every step but only move airports for example and then move the others once we have something stable to move to"; and the same day, asked about twelve of them: "as stated before we can move them all in one once we have a stable system in place": all in one batch, when the owner calls the system stable; do not ask again).
 - Risk in a headset for a clean-up: a small risk is fine (the owner, 17 December 2026: "small risk is fine to iterate faster then we can still try to reach at least very similar output").
 
 ## The open rows
@@ -1514,9 +1514,9 @@ The first three builds run as `wf_1c6deb98-521` (rows 4, 5 and 6).
 - **Row 4, the smoke test as plain files** (branch `smoke-files`): `tools/smoke.mjs` is a 103-line runner; the blocks are ES modules in `tools/smoke/` (`head.mjs`, `fakes.mjs`, the `NN-words.mjs` files; parts 04 and 05 joined, since the studio block ran across both), converted by a script with the TypeScript parser, block bodies unchanged. `--list` (573 lines) and `--blocks` (99 ids) give the same output line for line; each block's longer timeout is declared with the block and `smoke-all.mjs` reads it (its `LONG` map is gone). Both tools refuse an unknown flag or a flag without its value with exit 2, so `smoke-all.mjs --blocks` with nothing after it no longer starts the suite. `tools/perf.mjs` and `tools/bench/test.mjs` import `FPS_FAKE`, `OCCL_FAKE` and the seats from `tools/smoke/fakes.mjs`; `tools/paste.mjs` pastes only `shared.js` and `index.html`. Proof: three blocks before and after (panel back, eye lock, switch while loading) and `node tools/test-own.mjs` (59 of 59); the whole suite was not run. The review had two low findings; the fix round also found that the new runner cut `--list` short at 64 kB into a pipe (314 lines of 573) and fixed it, and a step whose name `--list` cannot read now says so when it runs. Left open: the guard hook's reason text for a bare `--blocks` (`.claude/hooks/guard.mjs`, about line 392) is untrue now; the owner rewords it or narrows the rule.
 - **Row 5, the shell's parts named and cut by module** (branch `shell-parts`): the ten parts of `index.html` are 26, cut where one `HOST.<module>` ends and the next begins. `index.html` is byte for byte the same (cksum 3604953459 571921 before and after), so it had no release of its own; `tools/shell/index/README.md` lists the parts and maps every old part's lines to its new part. The review found nothing.
 - **Row 6, the small faults** (branch `small-faults`): the studio's returned object has `busy()` (uploading, converting, saving, recording) and the room code calls it instead of a string run inside the studio; a throw in an extra's hook or in the room's calls into the extras goes once for each key and hook (at most 64) into the room's log as `extra hook failed`; the relay's `log()` scrubs every line itself and an uncaught exception ends the relay with exit 1 (its test: 1,946 checks, two new); `tools/packages/check.mjs` refuses a story that shares state without `COLLAB_V`, except a shrink-only list `STATE_V0` of the stories at version 0. That list has 16 stories, not the 15 the review counted: soil has none either. Four review findings (one medium), all handled. Untested: the wait for a busy studio and the extras' log line need two devices in a room; nothing was tried on a headset. The relay's container takes the change at its next deploy.
-- **The merges and the release.** `shell-parts` and `smoke-files` were merged first; in merging `small-faults` the old part `06-packages-and-loading.js` (cut by row 5, edited by row 6) was kept deleted and `node tools/paste.mjs` took the merged edit of `index.html` into the new part `11-modules-extras-and-miniatures.js`; the contents table of `docs/agents/shell.md` was settled by `toc.mjs`. Release **networks-v374** (`FORMAT` networks-80 unchanged, shell 374), commit `0d25e1e`, pushed to `dev` on 17 December at about 16:35 UTC: rows 4, 5 and 6. The release, paste, studio build, scan, toc, rules, now and arch checks are green; `node tools/spec/contract.mjs` kept everything (7.3 s). No measuring job of ours, since nothing in it changes a frame or how anything looks. The logbook has the day's three posts (the review and the owner's choices, group B's plans, v374), sent at about 16:50 UTC.
+- **The merges and the release.** `shell-parts` and `smoke-files` were merged first; in merging `small-faults` the old part `06-packages-and-loading.js` (cut by row 5, edited by row 6) was kept deleted and `node tools/paste.mjs` took the merged edit of `index.html` into the new part `11-modules-extras-and-miniatures.js`; the contents table of `docs/agents/shell.md` was settled by `toc.mjs`. Release **networks-v374** (`FORMAT` networks-80 unchanged, shell 374), commit `0d25e1e`, pushed to `dev` on 17 December at 15:53 UTC: rows 4, 5 and 6. The release, paste, studio build, scan, toc, rules, now and arch checks are green; `node tools/spec/contract.mjs` kept everything (7.3 s). No measuring job of ours, since nothing in it changes a frame or how anything looks. The logbook has the day's three posts (the review and the owner's choices, group B's plans, v374), sent at about 15:57 UTC.
 - **Cost.** `wf_1c6deb98-521`: 8 agents (three Opus builders, three Sonnet reviews, two Opus fix rounds), 1.21M tokens against about 4M said.
-- **Rows 2, 3 and 1** started at about 16:40 UTC as `wf_39819b70-125` (branches `test-kit`, `check-all`, `app-files`) and are building.
+- **Rows 2, 3 and 1** started at about 15:55 UTC as `wf_39819b70-125` (branches `test-kit`, `check-all`, `app-files`) and are building.
 
 ### Group B's plans (rows 7 to 10), written on 17 December 2026; the owner chooses
 
@@ -1954,12 +1954,23 @@ release; it has reached the headset when status shows its fingerprint. `docs/age
 `shell.md` (modules on demand, extras), `extras/README.md` (the fields, why `notebook`), `testing.md`,
 `releases.md`, `layout.md`.
 
-**The questions asked** (multiple choice; not answered yet):
+**The questions asked, and the owner's answers** (multiple choice, 17 December 2026, about 16:04 UTC):
 
-- How the twelve older stories with their own returned object move onto the declared hook (row 7).
-- Whether the written list of `HOST`'s groups covers only the groups, or also the sub-objects on the page (row 8).
-- Which settings the room's reset covers (row 9).
-- How far the one loader takes the goggles' flight game (row 10).
+- How the twelve older stories with their own returned object move onto the declared hook (row 7): "as stated before
+  we can move them all in one once we have a stable system in place". So all twelve in one batch, when the owner calls
+  the system stable, not straight after airports; the stop-gap in the shell stays until then. This was already the
+  owner's standing answer: it is not asked again for a later row.
+- Whether the written list of `HOST`'s groups stays a file the checks read or also becomes objects on the page (row
+  8): *The written list only*. No byte of the page changes, no release.
+- Which settings the room's reset covers (row 9): *Every true setting*. Everything except anchors and the three.js copy
+  goes back to its default, on pages and preview cameras in the room too. This is a change in behaviour, so row 9's
+  first release is no longer "no change in behaviour" for the reset: the table marks only anchors and the three.js copy
+  as skipped, the release says so in `whatsnew.json`, and the smoke check of the reset is rewritten for it.
+- How far the one loader takes the goggles' flight game (row 10): *Onto the one loader*. A folder of its own stays a
+  later step.
+
+**Not asked yet**: the owner's go for building group B (13 to 20M tokens said). It is asked when group A is done (the
+owner, 17 December: *All of A, then B as plans*).
 
 ## Left for later
 
