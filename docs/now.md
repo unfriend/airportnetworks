@@ -45,10 +45,11 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
 - **The guard hook** (`.claude/hooks/guard.mjs`, plan row RP step 1) is in **log** mode (`.claude/hooks/guard-mode`). Its
   log, read at 18:33 UTC: one session, 431 commands, none flagged, workflow agents seen, no Agent-tool agent yet. The
   owner, 14 December (multiple choice): *Keep logging*; ask again once an Agent-tool agent has been seen in the log.
-- **The logbook** has 17 December's posts up to the end of group A (288 posts): `2026-12-17-modularity-review` (the review
-  and the owner's choices), `2026-12-17-group-b-plans`, `2026-12-17-v374` and `2026-12-17-group-a-done`, the last sent at
-  about 17:05 UTC; before them the day's
-  posts on v371 to v373 and 16 December's three.js posts.
+- **The logbook** has 17 December's posts up to v375 (291 posts): `2026-12-17-modularity-review` (the review
+  and the owner's choices), `2026-12-17-group-b-plans`, `2026-12-17-v374`, `2026-12-17-group-a-done`,
+  `2026-12-17-group-b-go` (the owner's go), `2026-12-17-baselines-v374-q3x` (with a chart of the two airports runs)
+  and `2026-12-17-v375`, the last three sent at 18:51 UTC; before them the day's
+  posts on v371 to v373 and 16 December's three.js posts. Not in yet: v376 (not pushed yet) and v375's runs on q3x.
 
 **In flight**
 
