@@ -31,7 +31,7 @@
 //   and a kept or deleted take writes that key again (HOST.arrange.touch), so every device there reads the list again.
 // Loaded on demand (HOST.mods, index.html) where a copy plays or a headset in developer mode may record; run with
 // HOST.quiet set (its listeners are the shell's), linked to shared.js through HOST.shellLink; called from the session's
-// frame hook beside the spaceships (frame) and detached before a story is disposed (detach).
+// frame hook beside the extras (frame: HOST.extras) and detached before a story is disposed (detach).
 // - While recording, a mirror figure about 1.5 m in front of the recorder shows the take live, only on the recording headset
 //   (mirrorStep: the draw set's last row), put to the side where the story's scene stands in front; gone as it stops.
 // - inject(doc, at, { count, gap }): a take given whole (the bench's probe bench/probes/takes.js, tests; tools/takes/make.mjs

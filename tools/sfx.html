@@ -62,6 +62,9 @@
   <h2>Interface and room sounds</h2>
   <p>Left and Right play it panned, as page buttons are by where they sit on the screen. In a headset the room sounds come from where they happen.</p>
   <div class="grid" id="sounds"></div>
+  <h2>Extras' sounds</h2>
+  <p>The sounds an extra brings with it (extras/&lt;name&gt;/, its sounds file: the spaceships' among them), played as the shell's are. Gone with the extra's folder.</p>
+  <div class="grid" id="xsounds"></div>
   <h2>Story sounds</h2>
   <p>The stories' own sounds (phase 2): played at moments of a story's timeline, and for explore mode's picks, results and actions. Each story sets its pitch and length (the sliders); in a headset each comes from where it happens in the scene, on a screen it is panned by where it shows.</p>
   <div class="grid" id="ssounds"></div>
@@ -113,16 +116,30 @@
   $('#start').addEventListener('click', start);
   $('#vol').addEventListener('input', ev => E.setVolume(ev.target.value / 100));
   // the sounds
-  $('#sounds').innerHTML = L.ORDER.concat('circle').map(n => {
+  const card = n => {
     const R = L.SOUNDS[n];
     return `<div class="card"><b>${n}</b><span class="k">${R.kind}</span><p>${esc(R.desc)}</p><div class="row">
       <button type="button" data-play="${n}">Play</button><button type="button" data-play="${n}" data-pan="-0.8">Left</button><button type="button" data-play="${n}" data-pan="0.8">Right</button></div></div>`;
-  }).join('');
-  $('#sounds').addEventListener('click', ev => {
+  };
+  $('#sounds').innerHTML = L.ORDER.concat('circle').map(card).join('');
+  const playCard = ev => {
     const b = ev.target.closest('[data-play]');
     if (!b || !needCtx()) return;
     setTimeout(() => E.play(b.dataset.play, { force: true, pan: +b.dataset.pan || 0 }), B.ctx.state === 'running' ? 0 : 120);
-  });
+  };
+  $('#sounds').addEventListener('click', playCard);
+  $('#xsounds').addEventListener('click', playCard);
+  // the extras' sounds (v373: each listed extra's sounds file, run as the app runs it, SFX_LIB.define): listed once they
+  // have come (SFX_BOARD.extras, the renders wait for it)
+  const XS = (async () => {
+    let j = null;
+    try { const r = await fetch('../extras/index.json', { cache: 'no-store' }); if (r.ok) j = await r.json(); } catch (e) { /* no extras here */ }
+    for (const m of (j && Array.isArray(j.extras) ? j.extras : [])) {
+      if (!m || !m.sounds || !/^[a-z][a-z0-9-]{1,30}$/.test(m.key)) continue;
+      await new Promise(res => { const s = document.createElement('script'); s.src = '../extras/' + m.key + '/' + m.sounds; s.onload = s.onerror = res; document.head.appendChild(s); });
+    }
+    $('#xsounds').innerHTML = L.ORDER_EXTRA.length ? L.ORDER_EXTRA.map(card).join('') : '<p>No extra here brings sounds of its own.</p>';
+  })();
   // the stories' sounds, with their pitch and length (dur only where the recipe reads it)
   const DUR = { grow: 4, whoosh: 0.9, rise: 2, flutter: 0.6, rush: 1.2, patter: 1.5, ratchet: 2 };
   $('#ssounds').innerHTML = L.ORDER_STORY.map(n => {
@@ -249,7 +266,7 @@
     ['ratchet-rise', 'ratchet, ten clicks rising over 4 s: a sum built brick by brick', [['ratchet', 0, { n: 10, dur: 4, rise: true }]]],
   ];
   function items() {
-    const out = L.ORDER.map(n => ({ id: 'sound:' + n, file: 'sfx-' + n, name: n, kind: L.SOUNDS[n].kind, desc: L.SOUNDS[n].desc, ch: 1 }));
+    const out = L.ORDER.concat(L.ORDER_EXTRA).map(n => ({ id: 'sound:' + n, file: 'sfx-' + n, name: n, kind: L.SOUNDS[n].kind, desc: L.SOUNDS[n].desc, ch: 1 }));
     for (const n of L.ORDER_STORY) out.push({ id: 'sound:' + n, file: 'sfx-' + n, name: n, kind: 'story', desc: L.SOUNDS[n].desc + ' Used for: ' + (L.SOUNDS[n].uses || ''), ch: 2, phase: 2 });
     for (const [f, desc] of EXAMPLES) out.push({ id: 'ex:' + f, file: 'sfx-ex-' + f, name: 'example: ' + f, kind: 'story', desc, ch: 2, phase: 2, example: true });
     for (const n of L.ORDER_DRONE) out.push({ id: 'drone:' + n, file: 'drone-' + n, name: 'continuous: ' + n, kind: 'drone', desc: L.DRONES[n].desc + ' (4 s; its pitch glides from 0.8 to 1.3 in the middle)', ch: 2, phase: 2 });
@@ -373,7 +390,7 @@
     } catch (e) { msg.textContent = String(e && e.message || e); }
     btn.disabled = false;
   });
-  window.SFX_BOARD = { items, render, engine: E, storyInfo, renderStory };
+  window.SFX_BOARD = { items, render, engine: E, storyInfo, renderStory, extras: XS };
 })();
 </script>
 </body>

@@ -183,14 +183,13 @@
     return { kind: 'shell', point: hh.point, dist: hh.dist };
   }
   function ray(i, o, d, near) {
-    // the right controller while a spaceship flies (ships.js): the ship's, its ray drawn nowhere and pointing at nothing
-    // (taken as the shell's at the controller itself, with nothing to press, as a camera's is), nor sent to the others
-    // (and while the VR goggles are on, flight.js: the right controller steers their game)
-    const gog = !!(HOST.flight && HOST.flight.on && HOST.flight.on());
-    if ((HOST.ships && HOST.ships.flying && HOST.ships.flying()) || gog) {
+    // a controller the controllers' holder claims (HOST.extras: an extra's right controller while a spaceship flies, or the
+    // VR goggles' game, flight.js, steering with it): its ray drawn nowhere and pointing at nothing (taken as the shell's
+    // at the controller itself, with nothing to press, as a camera's is), nor sent to the others
+    if (HOST.extras && HOST.extras.holder()) {
       let src = null;
       try { src = HOST.session ? HOST.session.inputSources[i] : null; } catch (e) { /* gone */ }
-      if (src && ((HOST.ships && HOST.ships.claims && HOST.ships.claims(src)) || (gog && HOST.flight.claims(src)))) { C.hov.set(i, null); return { kind: 'shell', point: o.clone(), dist: 0 }; }
+      if (src && HOST.extras.claims(src)) { C.hov.set(i, null); return { kind: 'shell', point: o.clone(), dist: 0 }; }
     }
     let h = C.rays.get(i);
     if (!h) C.rays.set(i, (h = { o: new THREE.Vector3(), d: new THREE.Vector3(), at: 0 }));
@@ -300,15 +299,17 @@
   // axes), a stick held down as its controller appears being no click. Since v125 a stick clicked twice within CLK.gap ms
   // turns moving with the sticks on or off (HOST.xr.walk, index.html; the owner, 8 November 2026: "Add Movement in vr
   // mode, maybe with sticks, switchable by double pressing a stick?"); since v132 only the left stick does, the right
-  // stick clicked twice launching or landing a spaceship (shipPress, ships.js). A single click opens or closes the menu only
+  // stick clicked twice kept for extras (extraPress, HOST.extras: launching or landing a spaceship; nothing without an
+  // extra that claims it, v373). A single click opens or closes the menu only
   // once CLK.gap has passed with no second click of that stick (the other stick clicked meanwhile, as both at once, is
   // the same click: one toggle). The frame-rate read-out turns on and off with a double press of B or Y (button 5; the
   // owner, 6 November 2026: "Fps counter should start with a hotkey like double press b or y"; no story uses it): two
   // presses of one controller's within BY.gap ms, a button held as its controller appears counting nothing
-  // While a ship flies (v133) its right stick steers and is pushed hard, so it may click by accident: a press of it counts
-  // as a click (the menu's, both at once, the double click that lands) only with the stick within SHIPCLK.mid of its middle
-  // as it goes down; pushed further it is a steer that clicked, and counts for nothing (logged at most once a second)
-  const STK = new WeakMap(), BY = { m: new WeakMap(), gap: 400 }, CLK = { src: null, at: 0, gap: 400 }, SHIPCLK = { mid: 0.5, logAt: -Infinity };   // (-Infinity: an ignored click is logged in a page's first second too)
+  // While the controllers' holder steers with a stick (v133: a ship flying; the VR goggles' game) it is pushed hard, so it
+  // may click by accident: a press of it counts as a click (the menu's, both at once, the double click that lands) only
+  // with the stick within STEERCLK.mid of its middle as it goes down; pushed further it is a steer that clicked, and
+  // counts for nothing (logged at most once a second)
+  const STK = new WeakMap(), BY = { m: new WeakMap(), gap: 400 }, CLK = { src: null, at: 0, gap: 400 }, STEERCLK = { mid: 0.5, logAt: -Infinity };   // (-Infinity: an ignored click is logged in a page's first second too)
   // the session and input sources sticks() saw last (a source gone: its stick and click forgotten); v252: the lists are two
   // kept arrays used in turn, and the frame's clicks one more, so a frame makes no new array
   const STKS = { s: null, list: [], buf: [[], []], k: 0, clicks: [] };
@@ -335,29 +336,11 @@
     else notice(on ? 'Moving with the sticks: on' : 'Moving with the sticks: off', on ? 'Left stick: move. Right stick: turn.' + (walkAway() ? ' The others see you move.' : '') + ' Click the left stick twice to stop.' : 'Click the left stick twice to move with the sticks again.', 3500);
     changed();
   }
-  // the right stick clicked twice (v132; the owner, 10 November 2026: "if we double click the right stick in ar or vr mode
-  // we get a little spaceship"; "the right stick's double click for the ship and the left stick's for moving with the
-  // sticks"): a spaceship launched or landed (ships.js), at its next frame
-  let shipWait = false;
-  function shipPress() {
-    if (presBlocked() && !(HOST.ships && HOST.ships.flying && HOST.ships.flying())) { presSay(-1); return; }   // (presenter mode: no spaceship launched; one flying may land)
-    // (ships.js not here yet, v226: fetched, and the press answered as it comes, if the session still runs; presses while
-    // it comes are one press, not a launch and a landing; one that cannot come says so)
-    if (!HOST.ships && HOST.mods) {
-      if (shipWait) return;
-      const s = R.session; shipWait = true;
-      HOST.mods.load('ships').then(S => {
-        shipWait = false;
-        if (!(R.session === s && s)) return;
-        if (S && S.toggle) shipPress(); else notice('Spaceship', 'The spaceship did not load: check the connection, or reload the page.', 3500);
-      });
-      return;
-    }
-    if (!HOST.ships || !HOST.ships.toggle) return;
-    log('ship stick', { flying: HOST.ships.flying() });
-    HOST.ships.toggle('stick');
-    changed();
-  }
+  // the right stick clicked twice (v132; the owner, 10 November 2026: "the right stick's double click for the ship and the
+  // left stick's for moving with the sticks"; 17 December 2026, the right stick's double click and A "stay for games"):
+  // the extra that claims it (HOST.extras.press: a spaceship launched or landed at its next frame; fetched first if it is
+  // not here; presenter mode starts nothing), or nothing at all
+  function extraPress() { if (HOST.extras) HOST.extras.press('stick2', 'stick'); }
   function sticks() {
     STKS.k ^= 1;
     const list = STKS.buf[STKS.k];
@@ -380,10 +363,9 @@
       STK.set(src, b);
       if (b) down++;
       if (b && was === false) {
-        const steer = (HOST.ships && HOST.ships.claims && HOST.ships.claims(src) && !(HOST.ships.down && HOST.ships.down())) || (HOST.flight && HOST.flight.claims && HOST.flight.claims(src));   // (flying, not down; or the VR goggles' game, flight.js)
-        const ax = steer && HOST.ships && HOST.ships.axes ? HOST.ships.axes(gp) : null;
-        if (ax && Math.hypot(ax[0], ax[1]) >= SHIPCLK.mid) {
-          if (t - SHIPCLK.logAt > 1000) { SHIPCLK.logAt = t; log('ship stick click ignored', { x: +ax[0].toFixed(2), y: +ax[1].toFixed(2) }); }
+        const ax = HOST.extras && HOST.extras.steers(src) ? HOST.extras.axes(gp) : null;   // (the holder steering with it: a ship flying, not down; or the VR goggles' game, flight.js)
+        if (ax && Math.hypot(ax[0], ax[1]) >= STEERCLK.mid) {
+          if (t - STEERCLK.logAt > 1000) { STEERCLK.logAt = t; log('steer stick click ignored', { x: +ax[0].toFixed(2), y: +ax[1].toFixed(2) }); }
         } else clicks.push(src);
       }
       const y = !!(bs && bs[5] && bs[5].pressed), w = BY.m.get(src) || { b: undefined, at: 0, dn: 0, held: false };
@@ -400,7 +382,7 @@
       w.b = y; BY.m.set(src, w);
     }
     // in a shared room (v214), both sticks held down together: the staff unlock once they are held HOLD.ms, and nothing
-    // else meanwhile (HOLD.eat: no menu, no moving with the sticks, no spaceship) until both are let go. Both let go within
+    // else meanwhile (HOLD.eat: no menu, no moving with the sticks, no extra) until both are let go. Both let go within
     // CLK.gap of the first press: the one click it always was (its first stick's, waiting as before); a longer hold given
     // up before HOLD.ms: nothing. A click waiting for its 0.4 s waits too until its stick is let go, so a stick pressed
     // first and held for the hold is taken into it. Frames stopped for a while with both down start the hold again
@@ -426,7 +408,7 @@
     // menu); the other stick meanwhile, the same click
     const wait = !!CLK.src && (t - CLK.at < CLK.gap || (room && STK.get(CLK.src) === true));
     if (CLK.src && !wait) { CLK.src = null; if (HOST.session) toggleMenu('stick'); }
-    if (wait && clicks.includes(CLK.src)) { const src = CLK.src; CLK.src = null; if (HOST.session) { if (src.handedness === 'right') shipPress(); else walkPress(); } }
+    if (wait && clicks.includes(CLK.src)) { const src = CLK.src; CLK.src = null; if (HOST.session) { if (src.handedness === 'right') extraPress(); else walkPress(); } }
     else if (!wait && clicks.length) { CLK.src = clicks[0]; CLK.at = t; }
     if (twice2 && HOST.session && HOST.xr && HOST.xr.setFps) {
       const on = !fpsOn();
@@ -783,9 +765,10 @@
     // (g: the grips (a tracked hand's grip space, else its wrist made a grip: v216), [left, right] as poses in room
     // coordinates: people's bodies and the studio's puppet worn with a Quest's head and hands read them, HOST.collab.body)
     const g = GRIP.map(G => (G.v ? G.v.map((c, k) => (k < 3 ? r3(c) : r4(c)) + 0) : null));
-    // (sh: this headset's spaceship, and while it leads the shared targets, drones and pickups; ships.js)
-    const sh = HOST.ships && HOST.ships.out ? HOST.ships.out() : null;
-    fx('p.' + C.id, Object.assign({ st: C.mine || '', head, hands, g, bv: BROWSER, sp: (R.sharedOK && R.sharedId) || '', al: R.aligned && !R.aloneAt ? R.src : '', lu: luOut(), ts: Math.round(now()) }, sh ? { sh } : {}));
+    // (x: this headset's extras' part, { <key>: ... }, HOST.extras: a spaceship flying, and while it leads the shared
+    // targets, drones and pickups; FORMAT networks-80, v373: sh before)
+    const x = HOST.extras ? HOST.extras.out() : null;
+    fx('p.' + C.id, Object.assign({ st: C.mine || '', head, hands, g, bv: BROWSER, sp: (R.sharedOK && R.sharedId) || '', al: R.aligned && !R.aloneAt ? R.src : '', lu: luOut(), ts: Math.round(now()) }, x ? { x } : {}));
   }
   // the heads of the people in a headset at this device's live station, this headset's own among them, for a story that
   // reacts to people (the studio's behaviours): { st: { id, x, z, yaw } (the station's spot as this device draws it),

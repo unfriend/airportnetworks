@@ -1,7 +1,7 @@
 // VR goggles: a flight through the cell (HOST.flight, v197; the owner, 24 November 2026: a pair of goggles placed in the
 // studio, put on in a headset by bringing them to your face, and an opaque game world over everything: "fly a ship through
-// the cell of Back into the cell", scanning real proteins and following their links). The shell's own module, as ships.js
-// is, loaded on demand (HOST.flightLoad, index.html) by a page that offers goggles (the studio's kind 'goggles' shape,
+// the cell of Back into the cell", scanning real proteins and following their links). The shell's own module, the studio's
+// (not an extra: extras/README.md), loaded on demand (HOST.flightLoad, index.html) by a page that offers goggles (the studio's kind 'goggles' shape,
 // tools/studio/engine/e6z_goggles.js). Stage 1: one player in a headset, sitting or standing still. Stage 2 (a shuttle with
 // a screen and a crew shared through the room): its screen came in v203 as the game's status (status(), drawn by the
 // studio on a GameScreen material); a crew is not built; the parts are kept apart for it:
@@ -30,14 +30,14 @@ HOST.flight = (function () {
   const BUBBLE = { fade0: 0.3, fade1: 0.5, pause: 0.4, lost: 300 };
   // (v198, failing safe: no head pose for lost ms counts as outside the bubble, faded out and paused; a head that is not a
   // number counts as far away; a recentre or any move of the origin takes them off, since the seat is no longer known)
-  // the stick (the spaceship's: a dead zone, then the push's share to a power), and the ship. v203 (the owner, 25 November
+  // the stick (as the spaceship extra's, extras/ships/: a dead zone, then the push's share to a power), and the ship. v203 (the owner, 25 November
   // 2026: "The auto drive in the game is weird, so let's use the grip on both hands for throttle control"): no drive of
   // its own; each controller's grip is a throttle, the thrust their sum (each squeezed fully half of top m/s, both the
   // whole; with one controller its grip alone the whole), speeding up at most accel m/s2 and, let go, coasting to a stop
   // at coast m/s2; either stick steers (the two added): turning at most turn deg/s about the vertical, climbing or diving
   // at most climb m/s; the view stays level (no pitch, no roll, no loops: the owner's rule for the spaceships). Pushed
   // right turns right, forward dives, back climbs, as the spaceship
-  const STICK = (HOST.ships && HOST.ships.STICK) || { dz: 0.15, expo: 1.5 };
+  const STICK = { dz: 0.15, expo: 1.5 };
   const FLY = { top: 2.0, accel: 2.5, coast: 1.0, turn: 50, climb: 1.4, tau: 0.3 };
   // the cell (m): the plasma membrane's radius, how far out the ship may go; where it starts (looking at the nucleus)
   const CELL = { R: 40, wall: 37, start: [0, 0, 30] };
@@ -309,7 +309,7 @@ HOST.flight = (function () {
   // ---------------------------------------------------------------------------------------------- the look
   // Nothing large and see-through but the cover (for the frame rate): opaque lit meshes in view space, their fade a
   // screen-door (fragments dropped by a fixed pattern, so they stay opaque and sorted), small additive glows that leave the
-  // layer's alpha alone (ships.js's ADD), the cover an inside-out sphere far away drawn first of the see-through things
+  // layer's alpha alone (the shell's ADD, as occlusion's), the cover an inside-out sphere far away drawn first of the see-through things
   const DITHER = 'float dth() { vec2 q = floor(gl_FragCoord.xy); return fract(52.9829189 * fract(dot(q, vec2(0.06711056, 0.00583715)))); }';
   const LIT_V = `
 attribute vec3 aCol; attribute float aGlow;
@@ -538,7 +538,7 @@ void main() { if (dth() >= uFade) discard; gl_FragColor = vec4(texture2D(map, vU
     try { list = HOST.session ? HOST.session.inputSources : []; } catch (e) { /* gone */ }
     for (let i = 0; i < (list || []).length; i++) { const x = list[i]; if (x && x.gamepad) S.grips.set(x, { arm: false, fresh: true }); }
     if (!S.G && D.W) S.G = newGame(D.W);
-    if (HOST.ships && HOST.ships.flying && HOST.ships.flying() && HOST.ships.launch) HOST.ships.launch(false);   // (the spaceship lands)
+    if (HOST.extras) HOST.extras.hold('flight', HOLD);   // (the controllers the game's: an extra holding them lets go, a spaceship lands)
     log('goggles on', { owner: S.owner, id: S.id, page: S.page });
     play('enter');
     if (!S.page) say('VR goggles', SAY_ON, 7000);
@@ -549,6 +549,7 @@ void main() { if (dth() >= uFade) discard; gl_FragColor = vec4(texture2D(map, vU
     if (!S.on && !S.want) return false;
     const was = S.on;
     S.on = false; S.want = ''; S.fade = 0;
+    if (HOST.extras) HOST.extras.release('flight');
     refWatch(false);
     if (V.made) V.root.visible = false;
     if (was) { log('goggles off', { why: why || '' }); if (!quiet) { play('close'); say('VR goggles off', 'The room is back. The goggles are where they were.', 3000); } }
@@ -834,12 +835,14 @@ void main() { if (dth() >= uFade) discard; gl_FragColor = vec4(texture2D(map, vU
   }
 
   // ---------------------------------------------------------------------------------------------- the shell's side
-  // the right controller while they are on belongs to the game (HOST.inputsGuard stops its presses; the spaceship's claim
-  // kept beside it, as the guard holds one test); v203: the left controller's grip too (a throttle: it grabs nothing, moves
-  // no panel, circle or menu), its trigger left to the menu
+  // the right controller while they are on belongs to the game: the game holds the controllers through the shell's slot
+  // (HOST.extras.hold, v373: one holder at a time, an extra's spaceship landing as they go on and refused while they are
+  // on; HOST.inputsGuard stops the holder's presses, HOST.collab.ray answers for its ray, a click of the stick it steers
+  // with counts only near its middle); v203: the left controller's grip too (a throttle: it grabs nothing, moves no
+  // panel, circle or menu), its trigger left to the menu
   const claims = x => !!(S.on && x && x.handedness === 'right' && !x.hand && x.gamepad);
   const claimsGrip = x => !!(S.on && x && !x.hand && x.gamepad);
-  if (HOST.inputsGuard && HOST.inputsGuard.claim) HOST.inputsGuard.claim((x, kind) => claims(x) || (kind === 'squeeze' && claimsGrip(x)) || !!(HOST.ships && HOST.ships.claims && HOST.ships.claims(x)));
+  const HOLD = { claims: (x, kind) => claims(x) || (kind === 'squeeze' && claimsGrip(x)), steers: x => claims(x), why: 'Not while you wear the VR goggles.', let: () => off('another') };
   // a session that ends takes them off
   function watch(s) {
     if (s === S.sess) return;

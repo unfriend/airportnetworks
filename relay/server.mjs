@@ -290,13 +290,16 @@ const SCENES = (() => {
   if (!real) { console.log(`--scenes: there is no folder ${want} (make it, with one subfolder per scene)`); process.exit(1); }
   return real;
 })();
-// the story packages (packages/, tools/packages/SPEC.md) are never written by the relay: a scenes folder at, in or above
-// the app's packages/ (this copy's, or the one --static serves) is refused, so no save or upload can reach them
+// the story packages (packages/, tools/packages/SPEC.md) and the extras (extras/, v373) are never written by the relay: a
+// scenes folder at, in or above the app's packages/ or extras/ (this copy's, or the one --static serves) is refused, so
+// no save or upload can reach them
 for (const app of new Set([path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), OPT.static ? path.resolve(OPT.static) : ''].filter(Boolean))) {
-  let pk = '';
-  try { pk = fs.realpathSync(path.join(app, 'packages')); } catch { continue; }
-  const within = (a, b) => a === b || a.startsWith(b + path.sep);
-  if (SCENES && (within(SCENES, pk) || within(pk, SCENES))) { console.log(`--scenes: ${SCENES} holds or is inside the app's story packages (${pk}); give the scenes a folder of their own`); process.exit(1); }
+  for (const [dir, what] of [['packages', 'story packages'], ['extras', 'extras']]) {
+    let pk = '';
+    try { pk = fs.realpathSync(path.join(app, dir)); } catch { continue; }
+    const within = (a, b) => a === b || a.startsWith(b + path.sep);
+    if (SCENES && (within(SCENES, pk) || within(pk, SCENES))) { console.log(`--scenes: ${SCENES} holds or is inside the app's ${what} (${pk}); give the scenes a folder of their own`); process.exit(1); }
+  }
 }
 const R2C = (() => {
   if (!R2MODE) return null;
@@ -1902,8 +1905,9 @@ const REAL = ROOT ? fs.realpathSync(ROOT) : '';
 // files are: examples/<scene>/<at most 4 folders>/<file>. basis/ holds Basis Universal's encoder and transcoder, v151:
 // the studio's KTX2 textures, written in its pages' workers and transcoded as a model loads; tools/studio/engine/ktx2.js.
 // packages/ holds the story packages, served deep as examples/ is: packages/<key>/<at most 4 folders>/<file>, and their
-// index; tools/packages/SPEC.md. fonts/ holds the app's font, B612, v213. Like every app folder it is only ever read here: no endpoint writes to it)
-const APP_FILES = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'three.LICENSE.txt',
+// index; tools/packages/SPEC.md. extras/ holds the extras, v373 (the spaceships), served deep as packages/ is, with their
+// index: extras/README.md. fonts/ holds the app's font, B612, v213. Like every app folder it is only ever read here: no endpoint writes to it)
+const APP_FILES = new Set(['index.html', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'three.LICENSE.txt',
   'peerjs.min.js', 'PEERJS-LICENSE.txt', 'proteins.html', 'spatial.html', 'README.txt', 'version.json', 'whatsnew.json', 'lowpoly.js', 'output.js',
   'LICENSE', 'NOTICE.md',   // (the project's licence and notices go with every copy of the app it serves)
   'logbook.html', 'logbook.js', 'logbook.css',   // (the developer logbook's page, not the app's and not in sw.js: it reads the scene logbook, behind the password; tools/logbook/)
@@ -1922,7 +1926,7 @@ const HEADSETS_HEAD = { 'Content-Security-Policy': "default-src 'none'; script-s
 // the architecture page as this relay sends it: no script at all (the page has none), its one inline style element, its
 // font from fonts/, nothing fetched from elsewhere
 const ARCH_HEAD = { 'Content-Security-Policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'" };
-const APP_DIRS = new Set(['stories', 'icons', 'p2p', 'room-test', 'examples', 'notes', 'whatsnew', 'basis', 'packages', 'fonts', 'bench']), APP_DEEP = new Set(['examples', 'packages', 'bench']);
+const APP_DIRS = new Set(['stories', 'icons', 'p2p', 'room-test', 'examples', 'notes', 'whatsnew', 'basis', 'packages', 'extras', 'fonts', 'bench']), APP_DEEP = new Set(['examples', 'packages', 'extras', 'bench']);
 const appFile = segs => ((segs.length === 1 && APP_FILES.has(segs[0])) || (segs.length === 2 && APP_DIRS.has(segs[0])) || (segs.length > 2 && segs.length <= 7 && APP_DEEP.has(segs[0])));
 
 async function serve(req, res, url) {
@@ -1956,8 +1960,8 @@ async function serve(req, res, url) {
   } catch { return plain(res, 404, 'Not found'); }
   // (the release's version file and what is new in it are never kept: live updates compare the first with what a page
   // runs, and developer mode shows the second; whatsnew/ holds one file for each earlier release)
-  // (nor the story packages' index, which changes without a release)
-  return sendFile(req, res, file, st, { cache: /^(version\.json|whatsnew\.json|whatsnew\/[^/]+\.json|packages\/index\.json)$/.test(segs.join('/')) ? 'no-store' : 'no-cache',
+  // (nor the story packages' index or the extras', which change without a release)
+  return sendFile(req, res, file, st, { cache: /^(version\.json|whatsnew\.json|whatsnew\/[^/]+\.json|(packages|extras)\/index\.json)$/.test(segs.join('/')) ? 'no-store' : 'no-cache',
     extra: segs.length === 1 && segs[0] === 'logbook.html' ? LOGBOOK_HEAD : segs.length === 1 && segs[0] === 'architecture.html' ? ARCH_HEAD : segs.length === 1 && segs[0] === 'headsets.html' ? HEADSETS_HEAD : {} });
 }
 // a file as the app's and the scenes' are sent: an ETag from its size and content (contentTag, v295; 304 when it
@@ -2046,7 +2050,7 @@ function fingerprint(s) {
   return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
 }
 const WATCH = OPT.watch ? fs.realpathSync(path.resolve(OPT.watch === true ? OPT.static : OPT.watch)) : '';
-const SHELL_FILES = ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'sw.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js'];   // (three-r128.min.js, three-r187.min.js: the copies a page's chooser writes, three.js stage 1; output.js: the output page's, loaded on demand as peerjs.min.js is; ik.js and bodies.js: people's bodies, likewise, v164; flight.js: the VR goggles' game, v197)
+const SHELL_FILES = ['index.html', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'sw.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js'];   // (three-r128.min.js, three-r187.min.js: the copies a page's chooser writes, three.js stage 1; output.js: the output page's, loaded on demand as peerjs.min.js is; ik.js and bodies.js: people's bodies, likewise, v164; flight.js: the VR goggles' game, v197)
 const STORY_FILE = /^([a-z][a-z0-9-]{0,31})\.js$/;
 const W = { fps: new Map(), timers: new Map(), clients: new Set(), builds: new Map(), queue: new Set(), building: '', buildT: 0,
   // (--build, slice P1-8: the who-takes-what table as last read, every file it names, whether a newer one is being read and

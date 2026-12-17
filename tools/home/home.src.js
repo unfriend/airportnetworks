@@ -388,14 +388,14 @@ function exit() {
 function done(keep) {
   unlisten();
   try { if (HOST.collab && typeof HOST.collab.detach === 'function') HOST.collab.detach(); } catch (e) { /* no overlay */ }
-  try { if (HOST.ships && typeof HOST.ships.detach === 'function') HOST.ships.detach(); } catch (e) { /* no ships */ }
+  try { if (HOST.extras && typeof HOST.extras.detach === 'function') HOST.extras.detach(); } catch (e) { /* no extras */ }
   hideRays();
   if (keep) hideCards(); else freeCards();
   clearHands();
   H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null;
 }
 // (v270) a hosted session's end (its end listener, or exit): the cards off the story's rig and freed, the home 'off'. The
-// story ends its own things (xrEnded); the menu's overlay and the ships are the story's to hand over then, not the home's
+// story ends its own things (xrEnded); the menu's overlay and the extras are the story's to hand over then, not the home's
 function ended() {
   unlisten(); dropKept();
   H.wCur = null; H.wUp = null; H.wJob = null; H.sel[0] = H.sel[1] = false; H.wHeld[0] = H.wHeld[1] = 0;   // (v271: nothing of the last story or its cards held)

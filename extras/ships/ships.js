@@ -7,16 +7,19 @@
 // the drones in when more join so players can also coop against them, also add some addons like additional boost and
 // faster shooting for some times and reinforced shields pickups that spawn from time to time"). Since v133 it is steered
 // by the right thumbstick alone, as a flight simulator's stick; the controller's tilt no longer steers (STEER below).
-// The shell's own mini-game, not a story: it flies over every story and every circle, alone or in a shared room. The
-// right stick clicked twice launches or lands (shared.js's sticks); while flying the right controller belongs to the
-// ship (HOST.inputsGuard stops its presses before three.js and the shell hear them, HOST.collab.ray answers for its ray).
-// Each headset decides about its own ship; one pilot, the leader, runs the shared targets, drones and pickups. All of it
-// goes out as a field of this headset's presence and quiet effects on one room-wide key (KEY): nothing stored, no room
-// key, no FORMAT change. Its objects hang in the story's scene (its root is the renderer's reference space), taken out
-// before a story is disposed and hung in the next one's, as occlusion.js's are, so a story change keeps the ship flying.
-// (loaded on demand since v226, HOST.mods: run with HOST.quiet set, so its listeners are the shell's and a story change
-// never takes them)
-HOST.ships = (HOST.quietly || (fn => fn()))(function () {
+// A mini-game, not a story: it flies over every story and every circle, alone or in a shared room. Since v373 an extra
+// (extras/ships/, its README.md; the shell's slot HOST.extras, docs/agents/shell.md "Extras"): deleting this folder (and
+// running node tools/packages/scan.mjs) leaves the shell offering nothing in its place. The right stick clicked twice
+// (the control 'stick2' its extra.json claims, handed over by the shell's sticks) launches or lands; while flying the
+// right controller is held by the ship (X.hold: HOST.inputsGuard stops its presses before three.js and the shell hear
+// them, HOST.collab.ray answers for its ray, no story's stick turns with it). Each headset decides about its own ship;
+// one pilot, the leader, runs the shared targets, drones and pickups. All of it goes out as this extra's part of this
+// headset's presence (x.ships) and quiet effects on its own room-wide key (x.ships, the link's send): nothing stored, no
+// room key. Its objects hang in the story's scene (its root is the renderer's reference space), taken out before a story
+// is disposed and hung in the next one's, as occlusion.js's are, so a story change keeps the ship flying. (Loaded on
+// demand, as a headset session starts or someone's ship is heard, by HOST.extras: its factory runs with HOST.quiet set,
+// so its listeners are the shell's and a story change never takes them.) X: the slot's context (key, hold, release, busy)
+HOST.extras.register('ships', function (X) {
   'use strict';
   const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4;
   const DEG = Math.PI / 180;
@@ -60,9 +63,6 @@ HOST.ships = (HOST.quietly || (fn => fn()))(function () {
   // carried on past the last sample at most carry ms; the effects sent at most every flush ms (batched: presence's 15 a
   // second and these at most 20 stay well under the relay's 60 a member)
   const NET = { delay: 120, carry: 100, keep: 8, gap: 1000, flush: 50 };
-  // the room-wide key of the effects (the relay's KEY rule; older shells ignore a key they do not know, and no story's
-  // effect hook ever hears it: those are e.<station>)
-  const KEY = 'ships';
   const KIND = { b: { name: 'Boost', col: '#ffb43c' }, r: { name: 'Rapid fire', col: '#ff4b4b' }, s: { name: 'Reinforced shield', col: '#4fa8ff' } };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const r3 = v => Math.round(v * 1000) / 1000, r4 = v => Math.round(v * 10000) / 10000;
@@ -346,7 +346,8 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
   // why the ship cannot fly here ('' it can): no immersive session, camera mode, a phone's AR, no controller in the right hand
   function whyNot() {
     if (!immersive()) return 'Only in VR or AR, with a controller in your right hand.';
-    if (HOST.flight && HOST.flight.on && HOST.flight.on()) return 'Not while you wear the VR goggles.';   // (flight.js, v197: their game has the right stick)
+    const busy = X.busy();   // (another holds the controllers: the VR goggles' game, flight.js, v197, has the right stick)
+    if (busy) return busy;
     if (L && L.camera && L.camera()) return 'Not in camera mode.';
     if (L && L.phone && L.phone()) return 'Not on a phone: it needs a headset\'s controllers.';
     const r = rightSrc();
@@ -454,6 +455,7 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     const why = whyNot();
     if (why) { log('ship refused', { why }); say('Spaceship', why, 4500); return false; }
     S.on = true; S.lt = Math.round(now()); S.kind = F.kind;   // (S.n never reset: bolt keys stay unique per pilot)
+    X.hold(HOLD);   // (the right controller the ship's while it flies; another taking them, the goggles, lands it)
     KILLS.has(me()) || KILLS.set(me(), { ships: 0, bots: 0 });
     // the arena round where the pilot stands now
     if (HEAD.ok) S.c = [HEAD.g.x, HEAD.g.z]; else S.c = [0, 0];
@@ -480,6 +482,7 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
   }
   function land(why, quiet) {
     if (!S.on) return;
+    X.release();
     S.on = false; S.down = 0; S.boostT = 0; S.rapidUntil = 0; S.boostUntil = 0; S.extra = 0; S.gift = '';
     log('ship landed', { why });
     if (!quiet) { play('land', S.p); say('Spaceship landed', 'Click the right stick twice to fly again.', 3000); }
@@ -1245,8 +1248,12 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     }
     return o;
   }
-  // the right controller while flying belongs to the ship (HOST.inputsGuard stops its presses, HOST.collab.ray its ray)
+  // the right controller while flying belongs to the ship (held through the shell's slot: HOST.inputsGuard stops its
+  // presses, HOST.collab.ray its ray, the stories' and the shell's sticks leave it); it steers with it while not down (a
+  // click of that stick counts only near its middle: shared.js's sticks); another taking the controllers (the VR goggles
+  // put on) lands it at the next frame
   const claims = x => !!(S.on && x && x.handedness === 'right' && !x.hand && x.gamepad);
+  const HOLD = { claims, steers: x => claims(x) && !S.down, why: 'Not while a spaceship flies: land it first.', let: () => { if (S.on) S.want = 'land'; } };
   // the right stick clicked twice (shared.js), the menu's row, tests: launch or land at the next frame
   function toggle(why) {
     if (!S.on) { const w = whyNot(); if (w) { log('ship refused', { why: w }); say('Spaceship', w, 4500); return false; } }
@@ -1263,17 +1270,28 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     if (!R || !R.last) return k;
     return (R.last.dn ? 'flying a ship (destroyed, back soon)' : 'flying a ship (shield ' + Math.round(R.last.s + (R.last.x || 0)) + ', health ' + Math.round(R.last.h) + ')') + (k ? ', ' + k : '');
   }
-  // install: the input claim, the session (HOST.xr.watch, as HOST.session is set)
-  if (HOST.inputsGuard && HOST.inputsGuard.claim) HOST.inputsGuard.claim(claims);
-  if (HOST.xr && HOST.xr.watch) { const w0 = HOST.xr.watch; HOST.xr.watch = function (v) { try { watch(v); } catch (e) { /* never in the way */ } return w0.apply(this, arguments); }; }
+  // the menu's row (HOST.extras.rows: the shell adds presenter mode's and whyNot's words while it cannot launch)
+  const LAND_SAY = ' Trigger: shoot. Grip: brake. A: boost. Or click the right stick twice at its middle.';
+  const menu = () => ({ label: S.on ? 'Spaceship: land' : 'Spaceship: launch', on: S.on,
+    note: S.on ? STEER_SAY + LAND_SAY : 'A little ship flown with your right stick, seen by everyone here. Or click the right stick twice.' });
 
   return {
-    KEY, STEER, FLY, ARENA, GUN, HIT, HP, BOT,
+    STEER, FLY, ARENA, GUN, HIT, HP, BOT,
     STICK, stick, axes,
     // the words for how it is steered (the launch notice's and the menu's)
     steerWords: () => STEER_SAY,
-    // the shell (shared.js) links itself in: { now, rt, id, name, colour, member, room, roomM, code, send, notice, log, camera, phone, changed }
+    // the shell (shared.js, through HOST.extras) links itself in: { now, rt, id, name, colour, member, room, roomM, code,
+    // send (this extra's effects), notice, log, camera, phone, changed }
     link(o) { L = o || null; },
+    // a headset session begins or ends (HOST.session set): its local-floor asked for, and one that ends lands
+    session(s) { try { watch(s); } catch (e) { /* never in the way */ } },
+    // the controls its extra.json claims: the right stick clicked twice launches or lands at the next frame (A boosts
+    // while flying: read from the controller it holds, each frame, so a press here does nothing)
+    input(control) { if (control === 'stick2') { log('ship stick', { flying: S.on }); toggle('stick'); } },
+    // started or stopped by name (the studio's goggles naming this extra; presenter mode stops it): '' it will, else why not
+    start(why) { if (S.on) return ''; return toggle(why || 'start') ? '' : whyNot() || 'refused'; },
+    stop(why) { if (S.on) toggle(why || 'stop'); },
+    running: () => S.on, menu,
     // each frame of a headset session, before any of its callbacks (index.html's moving with the sticks, frame), after
     // the frame is dressed: the frame's poses are three.js's
     frame(s, t, f) { try { frame(s, t, f); } catch (e) { console.warn('Spaceships:', e); } },

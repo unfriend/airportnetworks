@@ -1,0 +1,26 @@
+# A starter extra
+
+A folder to copy, not an extra itself: nothing here is installed or served (the shell lists only `extras/<name>/`).
+
+1. Copy this folder to `extras/<name>/` (a lower-case letter, then 1 to 30 lower-case letters, digits or `-`; not
+   `flight`, `index`, `shell`, `story`, `stories` or `none`).
+2. Run `node tools/packages/scan.mjs`: it writes `extras/index.json` with your extra in it (no `VERSION`, no release).
+3. Open the app in a headset, enter VR or AR and open the menu: Settings has a row *My extra: on*, which puts a small
+   glowing ball 1 m in front of you.
+
+Then make it your own: `extra.json` (its title, description, menu row; the folder's name is its key, so `key` may be
+left out), `main.js` (its code: `HOST.extras.register(function (X) { ... return { ... }; })`). Everything an extra may
+say in `extra.json` and every hook it may return: `extras/README.md`. To take it away again, delete the folder and run
+the scan.
+
+Its sounds come with it in a file of their own (`extra.json`'s `sounds`, run before `main.js`):
+
+```js
+SFX_LIB.define({ ding: { kind: 'game', gap: 200, level: 0.4, desc: 'A ding.', make(x) { SFX_LIB.parts.bell(x, 880, 0, 0.05, 0.5, 0.2); return x.t + 0.6; } } });
+```
+
+and play with `HOST.sfx.play('ding', { at: [x, y, z] })` (never an audio context of its own).
+
+The two controls kept for extras, the right stick clicked twice (`stick2`) and A on the right controller (`a`), are
+claimed in `extra.json`'s `controls`, one extra each: the spaceships (`extras/ships/`) claim both, so a second extra
+claiming one is left out by the scan until the ships' folder goes.

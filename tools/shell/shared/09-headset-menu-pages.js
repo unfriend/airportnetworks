@@ -203,16 +203,15 @@
         ctx.font = FONT(21); ctx.fillStyle = MUTED;
         y += wrapText(ctx, wy ? walkWords(wy) : pg && pg.note ? String(pg.note) : walkAway() ? 'Left stick: move. Right stick: turn' + turnSay() + '. You are elsewhere, so it works in this room: the others see you move. Or click the left stick twice. This headset\'s own.' : 'Left stick: move. Right stick: turn' + turnSay() + '. Or click the left stick twice. This headset\'s own.', x + 4, y, w - 8, 28, 3) + 14;
       }
-      // the spaceship (ships.js; v132): launched or landed, as the right stick clicked twice does; greyed where it cannot
-      // fly (no controller in the right hand, a phone, camera mode, presenter mode on a headset that is not the presenter: a
-      // ship is drawn for everyone and takes that hand; one flying may still land), saying why
-      if (HOST.ships && HOST.ships.toggle) {
-        const fl = HOST.ships.flying(), wn = fl ? '' : presBlocked() ? 'No spaceship while presenter mode is on: only the presenter acts in the scene.' : HOST.ships.whyNot();
-        button(S, 'ship', x, y, w, 60, fl ? 'Spaceship: land' : 'Spaceship: launch', wn ? null : () => { HOST.ships.toggle('menu'); menuOpen(false, 'ship'); }, { on: fl, px: 23 });
+      // each extra here with a menu entry (HOST.extras, extras/<key>/extra.json's menu: the spaceship's launch and land
+      // among them): its row, started or stopped as its control does; greyed where it cannot start (what the extra says:
+      // no controller in the right hand, a phone, camera mode; presenter mode on a headset that is not the presenter, the
+      // shell's), saying why; one running may still stop. Its words are the extra's (its menu hook)
+      if (HOST.extras) for (const r of HOST.extras.rows()) {
+        button(S, 'extra:' + r.key, x, y, w, 60, r.label, r.why ? null : () => { HOST.extras.act(r.key, 'menu'); menuOpen(false, 'extra'); }, { on: r.on, px: 23 });
         y += 68;
         ctx.font = FONT(21); ctx.fillStyle = MUTED;
-        y += wrapText(ctx, wn || (fl ? (HOST.ships.steerWords ? HOST.ships.steerWords() : 'Right stick: left and right turn, forward dives, back climbs.') + ' Trigger: shoot. Grip: brake. A: boost. Or click the right stick twice at its middle.' :
-          'A little ship flown with your right stick, seen by everyone here. Or click the right stick twice.'), x + 4, y, w - 8, 28, 3) + 14;
+        y += wrapText(ctx, r.why || r.note, x + 4, y, w - 8, 28, 3) + 14;
       }
       // the frame-rate read-out low in your view (this headset's own, never the room's); beside it since v263 Take all stories
       // (index.html HOST.offline, as the Stories screen's row on a page: every story's files and narration on this headset
@@ -1005,7 +1004,7 @@
       'Room: ' + (C.code ? C.code + ' · ' + via + ' · ' + connLine() + (C.rtt > 0 ? ' · ' + Math.round(C.rtt) + ' ms' : '') : 'none · ' + via),
       'Browser: ' + (BROWSER ? 'Quest Browser ' + BROWSER : ua || 'unknown') + (gpuInfo().short ? ' · ' + gpuInfo().short : ''),
       'Frame rate: ' + (FPS.v ? FPS.v + (FPS.v === 1 ? ' frame' : ' frames') + ' a second' : 'measuring...') + (hzTarget() ? ' · the headset at ' + hzTarget() + ' Hz' : ''),
-    ].concat(gpuInfo().lines, HOST.occlusion && HOST.occlusion.line ? ['Real world: ' + HOST.occlusion.line()] : [], HOST.ships && HOST.ships.line ? ['Spaceships: ' + HOST.ships.line()] : []);
+    ].concat(gpuInfo().lines, HOST.occlusion && HOST.occlusion.line ? ['Real world: ' + HOST.occlusion.line()] : [], HOST.extras ? HOST.extras.lines() : []);
   }
   // Sound check in the menu, as the stories have it on their Stories screen (which a shared room never shows): a beep
   // through each engine, the engine choice and what the sound system is doing (HOST.audio.report(), redrawn twice a

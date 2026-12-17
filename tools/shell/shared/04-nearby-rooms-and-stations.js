@@ -533,9 +533,8 @@
   const showsMenu = id => { const E = MENUS.get(id); return !!E && E.code === C.code && performance.now() - E.at <= MSH.gone; };
 
   // ----------------------------------------------------------- ephemeral --
-  // the spaceships' effects (ships.js): one room-wide key the shell keeps for itself (the relay's KEY rule; older shells
-  // drop a key they do not know, and only e.<station> ever reaches a story's effect hook)
-  const SHIP_KEY = (HOST.ships && HOST.ships.KEY) || 'ships';
+  // the extras' effects (HOST.extras: the spaceships' bolts, hits and pickups): one room-wide key an extra, x.<key>, kept
+  // for the shell (the relay's KEY rule; only e.<station> ever reaches a story's effect hook)
   function fx(k, v) {
     if (CAM.on && k !== 'p.' + C.id) { camQuiet([k]); return false; }   // (a camera sends its presence only: camera mode)
     return send({ t: 'fx', k, v });
@@ -589,10 +588,10 @@
         const pk = typeof lu.pk === 'string' && AREA_ID.test(lu.pk) ? lu.pk : '';
         if (!o || o.k !== k || o.h !== h || o.w !== w || o.c !== c || o.ck !== ck || o.pk !== pk || o.qn !== qn || o.qh !== qh || o.qt !== qt || o.qa !== qa || o.qw !== qw || o.qe !== qe || o.cm !== cm || o.cb !== cb) P.lu = { k, h, w, c, ck, pk, qn, qh, qt, qa, qw, qe, cm, cb };
       }
-      // (their spaceship, ships.js: a presence without one has landed; a camera flies none)
-      if (HOST.ships && HOST.ships.presIn && !P.cam) { try { HOST.ships.presIn(id, v.sh, v.ts); } catch (e) { /* a bad one */ } }
-      else if (v.sh && !HOST.ships && HOST.mods) HOST.mods.load('ships');   // (someone's first ship seen here: ships.js fetched, v226; their presences come again)
-    } else if (m.k === SHIP_KEY) { if (HOST.ships && HOST.ships.fxIn && m.by) { try { HOST.ships.fxIn(m.v, m.by); } catch (e) { /* a bad one */ } } else if (!HOST.ships && HOST.mods) HOST.mods.load('ships');   // (the spaceships' bolts, hits and pickups: the shell's, never a story's)
+      // (their extras' part, x: { <key>: ... }, a spaceship flying among them; a presence without one has landed; a camera
+      // flies none. An extra heard but not here is fetched: their presences come again, HOST.extras)
+      if (HOST.extras && !P.cam) { try { HOST.extras.presIn(id, v.x, v.ts); } catch (e) { /* a bad one */ } }
+    } else if (m.k.startsWith('x.')) { if (HOST.extras && m.by) { try { HOST.extras.fxIn(m.k.slice(2), m.v, m.by); } catch (e) { /* a bad one */ } }   // (an extra's effects, the spaceships' bolts, hits and pickups among them: the shell's, never a story's)
     } else if (m.k === '@osc') { if (!m.by && OUT.on && HOST.out && HOST.out.oscFx) { try { HOST.out.oscFx(m.v); } catch (e) { log('osc in failed', { e: e && e.message }); } }   // (the relay's OSC in and its status: the shell's, never a story's, only the output page's)
     } else if (m.k === '@snd') {   // (the room's live sound, the relay's own (v162): its status for the output page, else a stream announced or stopped)
       if (!m.by && m.v && typeof m.v === 'object') {

@@ -31,7 +31,11 @@
   // a story with no COLLAB_V (better: it adds one first). Since networks-79 a story's state() with a COLLAB_V is no longer in
   // it (plan row SF): the room carries each story's state version (its COLLAB_V, the state's v; a station's view its sv) and
   // a device whose copy of the story has another neither applies it nor sends over a newer one (svStep, "the story's hooks")
-  const FORMAT = 'networks-79';
+  const FORMAT = 'networks-80';
+  // networks-80 (17 December 2026, XM: extras as modules, the spaceships first): an extra's presence part and effects under
+  // its own key (a headset's presence field x: { <key>: ... } in place of sh; the effects' key x.<key> in place of ships),
+  // and the studio's goggles record may name the extra it starts (game, the flight when absent): an older device would
+  // drop the ships of a newer one and read a goggles record it does not know
   // networks-79 (16 December 2026, RL): the room's key storylock ({ mode: 'all' | 'panels' | 'scenes' | '', by, at }; '' or
   // absent: off): one lock for every circle's scene and panel, the panels only or the scenes only, over each circle's own lock
   // (an older device, which would let its grip move what the room locked, is refused by the room); and (SF) a station's view

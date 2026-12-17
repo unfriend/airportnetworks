@@ -175,8 +175,9 @@ Object.assign(HOST.xr, (function () {
         const k = Math.min(1, (m - DZ) / (1 - DZ)), v = SPEED * k * k * dt, u = ax / m, w = -ay / m;   // (u right, w forward)
         M.x += (-fz * u + fx * w) * v; M.z += (fx * u + fz * w) * v; W.dirty = true;
       } else if (src.handedness === 'right') {
-        // (flying a spaceship, ships.js: the right controller is the ship's, its thumb on A; the left stick still moves you)
-        if (HOST.ships && HOST.ships.flying && HOST.ships.flying()) { W.flick.set(src, false); continue; }
+        // (held by an extra, HOST.extras: a spaceship flying, the right controller the ship's, its thumb on A; the left
+        // stick still moves you)
+        if (HOST.extras && HOST.extras.claims(src)) { W.flick.set(src, false); continue; }
         let th = 0;
         if (W.turn === 'smooth') {   // (v202: as long as it is pushed, by the frame's time; a flick needs the stick back at rest after)
           W.flick.set(src, false);
@@ -262,8 +263,8 @@ Object.assign(HOST.xr, (function () {
     const dt = W.t && t > W.t ? Math.min(0.1, (t - W.t) / 1000) : 0;
     W.t = t;
     step(s, f, dt);
-    // the spaceships (ships.js), once a frame with the frame dressed, before any callback draws it
-    if (HOST.ships && HOST.ships.frame) HOST.ships.frame(s, t, f);
+    // the extras (HOST.extras: the spaceships among them), once a frame with the frame dressed, before any callback draws it
+    if (HOST.extras) HOST.extras.frame(s, t, f);
     // the VR goggles' game (flight.js, loaded on demand), likewise
     if (HOST.flight && HOST.flight.frame) HOST.flight.frame(s, t, f);
     // the takes (takes.js, v304: a take recorded, the takes played as figures), likewise

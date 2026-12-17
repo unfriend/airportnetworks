@@ -608,7 +608,7 @@ HOST.xr = (function () {
   // (v174: with Sharp text on, the session also asks for WebXR layers, and gets its quad layers ready before a story
   // gives the session to three.js: HOST.xr.sharpPrep, below)
   async function request(mode, extra) {
-    if (HOST.mods) HOST.mods.xr();   // (real-world occlusion and the spaceships on their way while the session is asked for, if not here yet)
+    if (HOST.mods) HOST.mods.xr();   // (real-world occlusion and the extras on their way while the session is asked for, if not here yet)
     last = null;
     let s;
     // (v232: a refusal kept, so the headset bench's Enter AR can say why: bench.js, HOST.xr.reqErr)

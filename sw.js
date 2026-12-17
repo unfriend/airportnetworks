@@ -1,8 +1,10 @@
 // Offline support: the app shell is cached on install, so the installed app opens without a network connection; each
 // story package's files are cached as it is first opened (PKG). Bump VERSION when you change any shell file (a change
 // to one package's files alone needs none: its fingerprint in packages/index.json reaches the pages, v193). Every listed
-// story's main.js and miniatures are taken at install too (takeMains), its other files as it is first opened.
-const VERSION = 'networks-v372';
+// story's main.js and miniatures are taken at install too (takeMains), its other files as it is first opened. The
+// extras (extras/<key>/, v373: the spaceships) live in the same cache (PKG) by their own index, extras/index.json, so an
+// extra changes without a release as a package does; each listed one's code and sounds are taken at install too.
+const VERSION = 'networks-v373';
 // (the studio's two parts loaded on demand, stories/studio-convert.js and studio-edit.js, v226: tools/studio/build.mjs, stand
 // apart from the run of story files that tools/release.mjs writes, after output.js, so it leaves them as they are. Since
 // the flip (three.js stage 1, step 10) three.min.js is r187, so r187's three parts, stories/studio-core187.js (which the
@@ -10,7 +12,7 @@ const VERSION = 'networks-v372';
 // runs r187. three-r128.min.js is not (r128 is a developer-mode device's choice, fetched online: offline the chooser
 // falls back to r187), nor three-r187.min.js (r187's bytes again, kept for the shells from before the flip); the r128
 // parts stay until r128 goes, step 11)
-const SHELL = ['./', './index.html', './sfx.js', './occlusion.js', './ships.js', './notes.js', './perfrun.js', './bench.js', './takes.js', './shared.js', './home.js', './engine.js', './globe-land.js', './ik.js', './bodies.js', './flight.js', './proteins.html', './spatial.html', './stories/list.js', './stories/studio.js', './lowpoly.js', './three.min.js', './three-compat.js', './peerjs.min.js', './output.js', './stories/studio-convert.js', './stories/studio-edit.js', './stories/studio-core187.js', './stories/studio-convert187.js', './stories/studio-edit187.js', './manifest.webmanifest',
+const SHELL = ['./', './index.html', './sfx.js', './occlusion.js', './notes.js', './perfrun.js', './bench.js', './takes.js', './shared.js', './home.js', './engine.js', './globe-land.js', './ik.js', './bodies.js', './flight.js', './proteins.html', './spatial.html', './stories/list.js', './stories/studio.js', './lowpoly.js', './three.min.js', './three-compat.js', './peerjs.min.js', './output.js', './stories/studio-convert.js', './stories/studio-edit.js', './stories/studio-core187.js', './stories/studio-convert187.js', './stories/studio-edit187.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   './fonts/B612-Regular.woff2', './fonts/B612-Bold.woff2', './fonts/B612-Italic.woff2'];
 
@@ -24,6 +26,9 @@ const PKG = 'networks-packages';
 // a package file's address as the app asks for it: main.js with the package's fingerprint (HOST.load), any other file
 // with its own (HOST.pkgUrl); the cache keeps one version of each file (storing one drops the others)
 const pkgAddr = (m, f) => new URL(`packages/${m.key}/${f}?v=${f === 'main.js' ? m.fp : m.files[f]}`, self.registration.scope).href;
+// an extra's file as the shell asks for it (HOST.extras.url: each file with its own fingerprint), and the extras listed
+const xAddr = (m, f) => new URL(`extras/${m.key}/${f}?v=${m.files[f]}`, self.registration.scope).href;
+const listedX = j => (j && Array.isArray(j.extras) ? j.extras : []).filter(m => m && typeof m.key === 'string' && /^[a-z][a-z0-9-]{1,30}$/.test(m.key) && m.files && typeof m.files === 'object');
 const listedPkgs = (j, hidden) => (j && Array.isArray(j.packages) ? j.packages : []).filter(m => m && typeof m.key === 'string' && m.files && typeof m.files === 'object' && (hidden || m.list !== 'hidden'));
 async function pkgPut(c, url, res) {
   await c.delete(url, { ignoreSearch: true });   // (every version of that file: the cache keeps one)
@@ -34,9 +39,9 @@ async function pkgPut(c, url, res) {
 const pkgAdd = (c, url, res, keep) => (keep ? c.put(url, res) : pkgPut(c, url, res));
 // the text files, as tools/packages/scan.mjs fingerprints them (the text; any other file byte for byte)
 const TEXT = /\.(js|mjs|json|md|txt|css|html|svg|csv|tsv|xml|gltf|obj|mtl|glsl|vert|frag|ya?ml)$/i;
-// the packages' index: the server's, else the copy kept (offline)
-async function pkgIndex() {
-  const u = new URL('packages/index.json', self.registration.scope).href;
+// the packages' index (or the extras', extras/index.json): the server's, else the copy kept (offline)
+async function pkgIndex(p) {
+  const u = new URL(p || 'packages/index.json', self.registration.scope).href;
   try {
     const r = await fetch(u, { cache: 'no-store' });
     if (r.status === 200) { const j = await r.clone().json(); await caches.open(PKG).then(c => c.put(u, r)); return j; }
@@ -80,9 +85,10 @@ async function pkgKeep(u, res) {
 // the index names is held
 async function pkgPrune() {
   const c = await caches.open(PKG), j = await cachedIndex(c);
-  for (const m of listedPkgs(j, true)) for (const f of ['main.js', m.minis]) {
-    if (typeof f !== 'string' || !m.files[f]) continue;
-    const u = pkgAddr(m, f);
+  const xj = await c.match(new URL('extras/index.json', self.registration.scope).href).then(h => (h ? h.json() : null)).catch(() => null);
+  const all = listedPkgs(j, true).map(m => ['main.js', m.minis].filter(f => typeof f === 'string' && m.files[f]).map(f => pkgAddr(m, f)))
+    .concat(listedX(xj).map(m => [m.sounds, m.entry].filter(f => typeof f === 'string' && m.files[f]).map(f => xAddr(m, f))));
+  for (const us of all) for (const u of us) {
     if (!(await c.match(u))) continue;
     for (const r of await c.keys(u, { ignoreSearch: true })) if (r.url !== u) await c.delete(r);
   }
@@ -103,6 +109,8 @@ function takeMains(keep) {
   return (MAINS = (async () => {
     const c = await caches.open(PKG), j = await pkgIndex(), want = [];
     for (const m of listedPkgs(j, true).filter(m => m.list !== 'hidden')) for (const f of ['main.js', m.minis]) if (typeof f === 'string' && m.files[f]) want.push({ m, f, u: pkgAddr(m, f) });
+    // (v373: every listed extra's sounds and code, so the installed app runs them offline; none listed, none taken)
+    for (const m of listedX(await pkgIndex('extras/index.json'))) for (const f of [m.sounds, m.entry]) if (typeof f === 'string' && m.files[f]) want.push({ m, f, u: xAddr(m, f) });
     let i = 0;
     const lane = async () => {
       while (i < want.length) {
@@ -272,10 +280,10 @@ self.addEventListener('fetch', e => {
   // story packages, kept in their own cache (PKG): a file at an address with its version (?v=<fp>) from the cache when it
   // is there (v219), else from the network, checked with the server. Their index (packages/index.json) is the server's
   // whenever it answers, however slowly (the cached copy only offline); a byte range (the audio element) from the
-  // network, or offline from the cached whole file
-  if (url.origin === self.location.origin && /\/packages\//.test(url.pathname)) {
+  // network, or offline from the cached whole file. The extras (extras/, v373) likewise, by their own index
+  if (url.origin === self.location.origin && /\/(packages|extras)\//.test(url.pathname)) {
     const key = url.origin + url.pathname, cached = () => caches.open(PKG).then(c => c.match(key));
-    if (/\/packages\/index\.json$/.test(url.pathname)) {
+    if (/\/(packages|extras)\/index\.json$/.test(url.pathname)) {
       e.respondWith(fetch(req, { cache: 'no-store' }).then(res => {
         if (res.status === 200) { const copy = res.clone(); e.waitUntil(caches.open(PKG).then(c => c.put(key, copy)).catch(() => {})); }
         return res;

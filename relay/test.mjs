@@ -3914,6 +3914,14 @@ try {
     ok(r.status === 200 && r.headers['cache-control'] === 'no-store' && r.buf.equals(file('whatsnew/index.json')), 'the history of what is new (whatsnew/index.json): served, never kept (no-store)');
     r = await req('GET', '/whatsnew/networks-v143.json');
     ok(r.status === 200 && r.headers['cache-control'] === 'no-store', 'an earlier release\'s what is new (whatsnew/<version>.json): never kept (no-store)');
+    // (the extras, v373, extras/README.md: their index never kept, every file it lists served; none here, nothing to serve)
+    if (fs.existsSync(path.join(REPO, 'extras', 'index.json'))) {
+      r = await req('GET', '/extras/index.json');
+      ok(r.status === 200 && r.headers['cache-control'] === 'no-store' && r.buf.equals(file('extras/index.json')), 'the extras\' index (extras/index.json): served, never kept (no-store)');
+      const xs = JSON.parse(r.buf.toString('utf8')).extras || [], bad = [];
+      for (const m of xs) for (const f of Object.keys(m.files || {})) { const x = await req('HEAD', '/extras/' + m.key + '/' + f + '?v=' + m.files[f]); if (x.status !== 200 || x.headers['cache-control'] !== 'no-cache') bad.push(m.key + '/' + f + ' ' + x.status); }
+      ok(xs.length && !bad.length, 'every file the extras\' index lists is served, checked with the server each time (' + xs.map(m => m.key).join(', ') + (bad.length ? '; not: ' + bad.join(', ') : '') + ')');
+    } else ok(true, 'no extras/index.json in this copy: nothing of the extras to serve');
     const mp3 = file(NA), size = mp3.length;
     r = await req('HEAD', '/' + NA);
     ok(r.headers['content-type'] === 'audio/mpeg' && r.headers['accept-ranges'] === 'bytes' && +r.headers['content-length'] === size, 'the narration: audio/mpeg, ranges');

@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "title": "My extra",
+  "desc": "A starter extra: a row in the headset menu that turns a small glowing ball in front of you on and off. Copy this folder to extras/<name>/, run node tools/packages/scan.mjs, and change it into your own.",
+  "entry": "main.js",
+  "needs": 373,
+  "load": "xr",
+  "menu": { "label": "My extra", "note": "A small glowing ball in front of you, for this headset only." }
+}

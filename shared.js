@@ -31,7 +31,11 @@
   // a story with no COLLAB_V (better: it adds one first). Since networks-79 a story's state() with a COLLAB_V is no longer in
   // it (plan row SF): the room carries each story's state version (its COLLAB_V, the state's v; a station's view its sv) and
   // a device whose copy of the story has another neither applies it nor sends over a newer one (svStep, "the story's hooks")
-  const FORMAT = 'networks-79';
+  const FORMAT = 'networks-80';
+  // networks-80 (17 December 2026, XM: extras as modules, the spaceships first): an extra's presence part and effects under
+  // its own key (a headset's presence field x: { <key>: ... } in place of sh; the effects' key x.<key> in place of ships),
+  // and the studio's goggles record may name the extra it starts (game, the flight when absent): an older device would
+  // drop the ships of a newer one and read a goggles record it does not know
   // networks-79 (16 December 2026, RL): the room's key storylock ({ mode: 'all' | 'panels' | 'scenes' | '', by, at }; '' or
   // absent: off): one lock for every circle's scene and panel, the panels only or the scenes only, over each circle's own lock
   // (an older device, which would let its grip move what the room locked, is refused by the room); and (SF) a station's view
@@ -2632,9 +2636,8 @@
   const showsMenu = id => { const E = MENUS.get(id); return !!E && E.code === C.code && performance.now() - E.at <= MSH.gone; };
 
   // ----------------------------------------------------------- ephemeral --
-  // the spaceships' effects (ships.js): one room-wide key the shell keeps for itself (the relay's KEY rule; older shells
-  // drop a key they do not know, and only e.<station> ever reaches a story's effect hook)
-  const SHIP_KEY = (HOST.ships && HOST.ships.KEY) || 'ships';
+  // the extras' effects (HOST.extras: the spaceships' bolts, hits and pickups): one room-wide key an extra, x.<key>, kept
+  // for the shell (the relay's KEY rule; only e.<station> ever reaches a story's effect hook)
   function fx(k, v) {
     if (CAM.on && k !== 'p.' + C.id) { camQuiet([k]); return false; }   // (a camera sends its presence only: camera mode)
     return send({ t: 'fx', k, v });
@@ -2688,10 +2691,10 @@
         const pk = typeof lu.pk === 'string' && AREA_ID.test(lu.pk) ? lu.pk : '';
         if (!o || o.k !== k || o.h !== h || o.w !== w || o.c !== c || o.ck !== ck || o.pk !== pk || o.qn !== qn || o.qh !== qh || o.qt !== qt || o.qa !== qa || o.qw !== qw || o.qe !== qe || o.cm !== cm || o.cb !== cb) P.lu = { k, h, w, c, ck, pk, qn, qh, qt, qa, qw, qe, cm, cb };
       }
-      // (their spaceship, ships.js: a presence without one has landed; a camera flies none)
-      if (HOST.ships && HOST.ships.presIn && !P.cam) { try { HOST.ships.presIn(id, v.sh, v.ts); } catch (e) { /* a bad one */ } }
-      else if (v.sh && !HOST.ships && HOST.mods) HOST.mods.load('ships');   // (someone's first ship seen here: ships.js fetched, v226; their presences come again)
-    } else if (m.k === SHIP_KEY) { if (HOST.ships && HOST.ships.fxIn && m.by) { try { HOST.ships.fxIn(m.v, m.by); } catch (e) { /* a bad one */ } } else if (!HOST.ships && HOST.mods) HOST.mods.load('ships');   // (the spaceships' bolts, hits and pickups: the shell's, never a story's)
+      // (their extras' part, x: { <key>: ... }, a spaceship flying among them; a presence without one has landed; a camera
+      // flies none. An extra heard but not here is fetched: their presences come again, HOST.extras)
+      if (HOST.extras && !P.cam) { try { HOST.extras.presIn(id, v.x, v.ts); } catch (e) { /* a bad one */ } }
+    } else if (m.k.startsWith('x.')) { if (HOST.extras && m.by) { try { HOST.extras.fxIn(m.k.slice(2), m.v, m.by); } catch (e) { /* a bad one */ } }   // (an extra's effects, the spaceships' bolts, hits and pickups among them: the shell's, never a story's)
     } else if (m.k === '@osc') { if (!m.by && OUT.on && HOST.out && HOST.out.oscFx) { try { HOST.out.oscFx(m.v); } catch (e) { log('osc in failed', { e: e && e.message }); } }   // (the relay's OSC in and its status: the shell's, never a story's, only the output page's)
     } else if (m.k === '@snd') {   // (the room's live sound, the relay's own (v162): its status for the output page, else a stream announced or stopped)
       if (!m.by && m.v && typeof m.v === 'object') {
@@ -3092,12 +3095,12 @@
   // presWho; never refused by either lock), and by a presenter's own page back after a reload (presBack: C.id is made per
   // page). It holds only while Everyone into one story holds (presNow); sameRelease writes it off in the same batch. While
   // it holds every headset in a session that is not the presenter (presBlocked) points at its own menu and questions only:
-  // ray() takes the rest as the shell's at the controller (no ray drawn, nothing pressed, as a spaceship's controller; a
+  // ray() takes the rest as the shell's at the controller (no ray drawn, nothing pressed, as an extra's held controller; a
   // short ray to nothing while its menu is open; calibrating as ever), press() refuses it with a notice (presSay), the grip
   // is locked (gripLocked), circles and the arc are not carried (grabStation), the limited menu's Play and Start again, the
   // Story tab's copies of the story's panels and Recenter are refused, its sticks turn no story's view (HOST.room.sticksLocked:
   // the engine's explore spin and zoom, the dive's depth; viewSync puts the room's view back all the same), its story's state
-  // goes out to nobody and is put back to the room's (statePoll), and no spaceship flies (the stick's and the menu's). It
+  // goes out to nobody and is put back to the room's (statePoll), and no extra starts (the stick's and the menu's). It
   // holds from the two keys alone (presBlocked: a headset that joins or reloads is held as soon as it reads them). Every
   // device draws no ray of anyone but the presenter (drawPeople, drawMap);
   // heads, hands and bodies as ever. Pages and cameras are as ever: the host's laptop keeps every control. A phone in AR
@@ -3180,7 +3183,7 @@
     notice(presTitle(), 'Only the presenter can press things now. Your menu still works.', 3000);
   }
   // presenter mode's ray for a headset that is not the presenter, on nothing of its own: the shell's at the controller (none
-  // drawn, the dot there, nothing to press, as a spaceship's controller), or, while its menu is open, a short one to nothing
+  // drawn, the dot there, nothing to press, as an extra's held controller), or, while its menu is open, a short one to nothing
   // (so the menu can be found). One answer kept per controller, filled again each frame: it runs every frame of every
   // headset held, and nothing allocated a frame (the callers read it at once, home.js by its point's identity: never its own)
   function presRay(i, h, o, d) {
@@ -3223,7 +3226,7 @@
     if (held(st)) {
       if (!wasH || !held(was)) {
         if (MV.src) dropStation(null);   // (a circle carried: put down where it is)
-        if (HOST.ships && HOST.ships.flying && HOST.ships.flying() && HOST.ships.toggle) HOST.ships.toggle('presenter');   // (a spaceship flying: it lands)
+        if (HOST.extras) HOST.extras.stop('presenter');   // (an extra running stops: a spaceship flying lands)
       }
       notice(presTitle(), st === 'host' ? 'Hands are off in the scene while the host presents from a page. Your menu still works.' : 'Your menu still works.', 5000);
     } else if (st === 'me') notice('You are presenting', 'Only your ray and presses act in the scene now.', 5000);
@@ -5572,7 +5575,7 @@
   // vertex, glow and pool of light at its boots inside it by 0.1 m or more however it stands, crouches, reaches or steps,
   // its head 0.3 m over the floor or more: tools/studio/test-ik.mjs, "the bodies' bound"), seen unless it lies wholly
   // outside one side of every eye. Before, a cone round each eye's diagonal and a 1.6 m ball. Only in a headset's own
-  // session, lined up, with its head: never a camera (camera mode), a spaceship flying or the goggles on (the view is not
+  // session, lined up, with its head: never a camera (camera mode), an extra holding the controllers or the goggles on (the view is not
   // the head's then); a side turned past EYEC.max, more than four views or a view not a plain perspective: everyone drawn
   const EYEC = { n: 0, r: 1.1, low: -0.05, top: 0.3, margin: 5 * Math.PI / 180, max: 89 * Math.PI / 180,
     eyes: [0, 1, 2, 3].map(() => ({ n: [0, 1, 2, 3].map(() => new THREE.Vector3()), d: [0, 0, 0, 0] })) };
@@ -5582,7 +5585,7 @@
   function eyeCones() {
     EYEC.n = 0;
     const V = HD.views;
-    if (!V || !V.length || V.length > 4 || !R.headOK || !R.session || CAM.on || (HOST.ships && HOST.ships.flying && HOST.ships.flying()) || (HOST.flight && HOST.flight.on && HOST.flight.on())) return false;
+    if (!V || !V.length || V.length > 4 || !R.headOK || !R.session || CAM.on || (HOST.extras && !!HOST.extras.running()) || (HOST.flight && HOST.flight.on && HOST.flight.on())) return false;
     for (const v of V) {
       const e = v && v.projectionMatrix, T = v && v.transform;
       if (!e || !T || e[11] !== -1 || !(e[0] > 0) || !(e[5] > 0)) { EYEC.n = 0; return false; }   // (not a plain perspective: everyone drawn)
@@ -6224,7 +6227,7 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), roomLock(), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), J(val('pres')), HERD.pres, PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('storiesoff')), PNL.page === 'off' ? [SOFF.pg, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, HOST.dev && HOST.dev.three ? HOST.dev.words3() + HOST.dev.three().armed : '', TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), J(val('pres')), HERD.pres, PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('storiesoff')), PNL.page === 'off' ? [SOFF.pg, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', HOST.extras ? HOST.extras.sig() : '', !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, HOST.dev && HOST.dev.three ? HOST.dev.words3() + HOST.dev.three().armed : '', TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       pagesSig(),   // (V2: the pages HOST.menuPage added)
       presBlocked(), PRS.qq,   // (PR: presenter mode greys the limited page's Play and Start again, and Recenter; a presenter silent: the one-story pages say so)
@@ -6916,16 +6919,15 @@
         ctx.font = FONT(21); ctx.fillStyle = MUTED;
         y += wrapText(ctx, wy ? walkWords(wy) : pg && pg.note ? String(pg.note) : walkAway() ? 'Left stick: move. Right stick: turn' + turnSay() + '. You are elsewhere, so it works in this room: the others see you move. Or click the left stick twice. This headset\'s own.' : 'Left stick: move. Right stick: turn' + turnSay() + '. Or click the left stick twice. This headset\'s own.', x + 4, y, w - 8, 28, 3) + 14;
       }
-      // the spaceship (ships.js; v132): launched or landed, as the right stick clicked twice does; greyed where it cannot
-      // fly (no controller in the right hand, a phone, camera mode, presenter mode on a headset that is not the presenter: a
-      // ship is drawn for everyone and takes that hand; one flying may still land), saying why
-      if (HOST.ships && HOST.ships.toggle) {
-        const fl = HOST.ships.flying(), wn = fl ? '' : presBlocked() ? 'No spaceship while presenter mode is on: only the presenter acts in the scene.' : HOST.ships.whyNot();
-        button(S, 'ship', x, y, w, 60, fl ? 'Spaceship: land' : 'Spaceship: launch', wn ? null : () => { HOST.ships.toggle('menu'); menuOpen(false, 'ship'); }, { on: fl, px: 23 });
+      // each extra here with a menu entry (HOST.extras, extras/<key>/extra.json's menu: the spaceship's launch and land
+      // among them): its row, started or stopped as its control does; greyed where it cannot start (what the extra says:
+      // no controller in the right hand, a phone, camera mode; presenter mode on a headset that is not the presenter, the
+      // shell's), saying why; one running may still stop. Its words are the extra's (its menu hook)
+      if (HOST.extras) for (const r of HOST.extras.rows()) {
+        button(S, 'extra:' + r.key, x, y, w, 60, r.label, r.why ? null : () => { HOST.extras.act(r.key, 'menu'); menuOpen(false, 'extra'); }, { on: r.on, px: 23 });
         y += 68;
         ctx.font = FONT(21); ctx.fillStyle = MUTED;
-        y += wrapText(ctx, wn || (fl ? (HOST.ships.steerWords ? HOST.ships.steerWords() : 'Right stick: left and right turn, forward dives, back climbs.') + ' Trigger: shoot. Grip: brake. A: boost. Or click the right stick twice at its middle.' :
-          'A little ship flown with your right stick, seen by everyone here. Or click the right stick twice.'), x + 4, y, w - 8, 28, 3) + 14;
+        y += wrapText(ctx, r.why || r.note, x + 4, y, w - 8, 28, 3) + 14;
       }
       // the frame-rate read-out low in your view (this headset's own, never the room's); beside it since v263 Take all stories
       // (index.html HOST.offline, as the Stories screen's row on a page: every story's files and narration on this headset
@@ -7718,7 +7720,7 @@
       'Room: ' + (C.code ? C.code + ' · ' + via + ' · ' + connLine() + (C.rtt > 0 ? ' · ' + Math.round(C.rtt) + ' ms' : '') : 'none · ' + via),
       'Browser: ' + (BROWSER ? 'Quest Browser ' + BROWSER : ua || 'unknown') + (gpuInfo().short ? ' · ' + gpuInfo().short : ''),
       'Frame rate: ' + (FPS.v ? FPS.v + (FPS.v === 1 ? ' frame' : ' frames') + ' a second' : 'measuring...') + (hzTarget() ? ' · the headset at ' + hzTarget() + ' Hz' : ''),
-    ].concat(gpuInfo().lines, HOST.occlusion && HOST.occlusion.line ? ['Real world: ' + HOST.occlusion.line()] : [], HOST.ships && HOST.ships.line ? ['Spaceships: ' + HOST.ships.line()] : []);
+    ].concat(gpuInfo().lines, HOST.occlusion && HOST.occlusion.line ? ['Real world: ' + HOST.occlusion.line()] : [], HOST.extras ? HOST.extras.lines() : []);
   }
   // Sound check in the menu, as the stories have it on their Stories screen (which a shared room never shows): a beep
   // through each engine, the engine choice and what the sound system is doing (HOST.audio.report(), redrawn twice a
@@ -10039,14 +10041,13 @@
     return { kind: 'shell', point: hh.point, dist: hh.dist };
   }
   function ray(i, o, d, near) {
-    // the right controller while a spaceship flies (ships.js): the ship's, its ray drawn nowhere and pointing at nothing
-    // (taken as the shell's at the controller itself, with nothing to press, as a camera's is), nor sent to the others
-    // (and while the VR goggles are on, flight.js: the right controller steers their game)
-    const gog = !!(HOST.flight && HOST.flight.on && HOST.flight.on());
-    if ((HOST.ships && HOST.ships.flying && HOST.ships.flying()) || gog) {
+    // a controller the controllers' holder claims (HOST.extras: an extra's right controller while a spaceship flies, or the
+    // VR goggles' game, flight.js, steering with it): its ray drawn nowhere and pointing at nothing (taken as the shell's
+    // at the controller itself, with nothing to press, as a camera's is), nor sent to the others
+    if (HOST.extras && HOST.extras.holder()) {
       let src = null;
       try { src = HOST.session ? HOST.session.inputSources[i] : null; } catch (e) { /* gone */ }
-      if (src && ((HOST.ships && HOST.ships.claims && HOST.ships.claims(src)) || (gog && HOST.flight.claims(src)))) { C.hov.set(i, null); return { kind: 'shell', point: o.clone(), dist: 0 }; }
+      if (src && HOST.extras.claims(src)) { C.hov.set(i, null); return { kind: 'shell', point: o.clone(), dist: 0 }; }
     }
     let h = C.rays.get(i);
     if (!h) C.rays.set(i, (h = { o: new THREE.Vector3(), d: new THREE.Vector3(), at: 0 }));
@@ -10156,15 +10157,17 @@
   // axes), a stick held down as its controller appears being no click. Since v125 a stick clicked twice within CLK.gap ms
   // turns moving with the sticks on or off (HOST.xr.walk, index.html; the owner, 8 November 2026: "Add Movement in vr
   // mode, maybe with sticks, switchable by double pressing a stick?"); since v132 only the left stick does, the right
-  // stick clicked twice launching or landing a spaceship (shipPress, ships.js). A single click opens or closes the menu only
+  // stick clicked twice kept for extras (extraPress, HOST.extras: launching or landing a spaceship; nothing without an
+  // extra that claims it, v373). A single click opens or closes the menu only
   // once CLK.gap has passed with no second click of that stick (the other stick clicked meanwhile, as both at once, is
   // the same click: one toggle). The frame-rate read-out turns on and off with a double press of B or Y (button 5; the
   // owner, 6 November 2026: "Fps counter should start with a hotkey like double press b or y"; no story uses it): two
   // presses of one controller's within BY.gap ms, a button held as its controller appears counting nothing
-  // While a ship flies (v133) its right stick steers and is pushed hard, so it may click by accident: a press of it counts
-  // as a click (the menu's, both at once, the double click that lands) only with the stick within SHIPCLK.mid of its middle
-  // as it goes down; pushed further it is a steer that clicked, and counts for nothing (logged at most once a second)
-  const STK = new WeakMap(), BY = { m: new WeakMap(), gap: 400 }, CLK = { src: null, at: 0, gap: 400 }, SHIPCLK = { mid: 0.5, logAt: -Infinity };   // (-Infinity: an ignored click is logged in a page's first second too)
+  // While the controllers' holder steers with a stick (v133: a ship flying; the VR goggles' game) it is pushed hard, so it
+  // may click by accident: a press of it counts as a click (the menu's, both at once, the double click that lands) only
+  // with the stick within STEERCLK.mid of its middle as it goes down; pushed further it is a steer that clicked, and
+  // counts for nothing (logged at most once a second)
+  const STK = new WeakMap(), BY = { m: new WeakMap(), gap: 400 }, CLK = { src: null, at: 0, gap: 400 }, STEERCLK = { mid: 0.5, logAt: -Infinity };   // (-Infinity: an ignored click is logged in a page's first second too)
   // the session and input sources sticks() saw last (a source gone: its stick and click forgotten); v252: the lists are two
   // kept arrays used in turn, and the frame's clicks one more, so a frame makes no new array
   const STKS = { s: null, list: [], buf: [[], []], k: 0, clicks: [] };
@@ -10191,29 +10194,11 @@
     else notice(on ? 'Moving with the sticks: on' : 'Moving with the sticks: off', on ? 'Left stick: move. Right stick: turn.' + (walkAway() ? ' The others see you move.' : '') + ' Click the left stick twice to stop.' : 'Click the left stick twice to move with the sticks again.', 3500);
     changed();
   }
-  // the right stick clicked twice (v132; the owner, 10 November 2026: "if we double click the right stick in ar or vr mode
-  // we get a little spaceship"; "the right stick's double click for the ship and the left stick's for moving with the
-  // sticks"): a spaceship launched or landed (ships.js), at its next frame
-  let shipWait = false;
-  function shipPress() {
-    if (presBlocked() && !(HOST.ships && HOST.ships.flying && HOST.ships.flying())) { presSay(-1); return; }   // (presenter mode: no spaceship launched; one flying may land)
-    // (ships.js not here yet, v226: fetched, and the press answered as it comes, if the session still runs; presses while
-    // it comes are one press, not a launch and a landing; one that cannot come says so)
-    if (!HOST.ships && HOST.mods) {
-      if (shipWait) return;
-      const s = R.session; shipWait = true;
-      HOST.mods.load('ships').then(S => {
-        shipWait = false;
-        if (!(R.session === s && s)) return;
-        if (S && S.toggle) shipPress(); else notice('Spaceship', 'The spaceship did not load: check the connection, or reload the page.', 3500);
-      });
-      return;
-    }
-    if (!HOST.ships || !HOST.ships.toggle) return;
-    log('ship stick', { flying: HOST.ships.flying() });
-    HOST.ships.toggle('stick');
-    changed();
-  }
+  // the right stick clicked twice (v132; the owner, 10 November 2026: "the right stick's double click for the ship and the
+  // left stick's for moving with the sticks"; 17 December 2026, the right stick's double click and A "stay for games"):
+  // the extra that claims it (HOST.extras.press: a spaceship launched or landed at its next frame; fetched first if it is
+  // not here; presenter mode starts nothing), or nothing at all
+  function extraPress() { if (HOST.extras) HOST.extras.press('stick2', 'stick'); }
   function sticks() {
     STKS.k ^= 1;
     const list = STKS.buf[STKS.k];
@@ -10236,10 +10221,9 @@
       STK.set(src, b);
       if (b) down++;
       if (b && was === false) {
-        const steer = (HOST.ships && HOST.ships.claims && HOST.ships.claims(src) && !(HOST.ships.down && HOST.ships.down())) || (HOST.flight && HOST.flight.claims && HOST.flight.claims(src));   // (flying, not down; or the VR goggles' game, flight.js)
-        const ax = steer && HOST.ships && HOST.ships.axes ? HOST.ships.axes(gp) : null;
-        if (ax && Math.hypot(ax[0], ax[1]) >= SHIPCLK.mid) {
-          if (t - SHIPCLK.logAt > 1000) { SHIPCLK.logAt = t; log('ship stick click ignored', { x: +ax[0].toFixed(2), y: +ax[1].toFixed(2) }); }
+        const ax = HOST.extras && HOST.extras.steers(src) ? HOST.extras.axes(gp) : null;   // (the holder steering with it: a ship flying, not down; or the VR goggles' game, flight.js)
+        if (ax && Math.hypot(ax[0], ax[1]) >= STEERCLK.mid) {
+          if (t - STEERCLK.logAt > 1000) { STEERCLK.logAt = t; log('steer stick click ignored', { x: +ax[0].toFixed(2), y: +ax[1].toFixed(2) }); }
         } else clicks.push(src);
       }
       const y = !!(bs && bs[5] && bs[5].pressed), w = BY.m.get(src) || { b: undefined, at: 0, dn: 0, held: false };
@@ -10256,7 +10240,7 @@
       w.b = y; BY.m.set(src, w);
     }
     // in a shared room (v214), both sticks held down together: the staff unlock once they are held HOLD.ms, and nothing
-    // else meanwhile (HOLD.eat: no menu, no moving with the sticks, no spaceship) until both are let go. Both let go within
+    // else meanwhile (HOLD.eat: no menu, no moving with the sticks, no extra) until both are let go. Both let go within
     // CLK.gap of the first press: the one click it always was (its first stick's, waiting as before); a longer hold given
     // up before HOLD.ms: nothing. A click waiting for its 0.4 s waits too until its stick is let go, so a stick pressed
     // first and held for the hold is taken into it. Frames stopped for a while with both down start the hold again
@@ -10282,7 +10266,7 @@
     // menu); the other stick meanwhile, the same click
     const wait = !!CLK.src && (t - CLK.at < CLK.gap || (room && STK.get(CLK.src) === true));
     if (CLK.src && !wait) { CLK.src = null; if (HOST.session) toggleMenu('stick'); }
-    if (wait && clicks.includes(CLK.src)) { const src = CLK.src; CLK.src = null; if (HOST.session) { if (src.handedness === 'right') shipPress(); else walkPress(); } }
+    if (wait && clicks.includes(CLK.src)) { const src = CLK.src; CLK.src = null; if (HOST.session) { if (src.handedness === 'right') extraPress(); else walkPress(); } }
     else if (!wait && clicks.length) { CLK.src = clicks[0]; CLK.at = t; }
     if (twice2 && HOST.session && HOST.xr && HOST.xr.setFps) {
       const on = !fpsOn();
@@ -10639,9 +10623,10 @@
     // (g: the grips (a tracked hand's grip space, else its wrist made a grip: v216), [left, right] as poses in room
     // coordinates: people's bodies and the studio's puppet worn with a Quest's head and hands read them, HOST.collab.body)
     const g = GRIP.map(G => (G.v ? G.v.map((c, k) => (k < 3 ? r3(c) : r4(c)) + 0) : null));
-    // (sh: this headset's spaceship, and while it leads the shared targets, drones and pickups; ships.js)
-    const sh = HOST.ships && HOST.ships.out ? HOST.ships.out() : null;
-    fx('p.' + C.id, Object.assign({ st: C.mine || '', head, hands, g, bv: BROWSER, sp: (R.sharedOK && R.sharedId) || '', al: R.aligned && !R.aloneAt ? R.src : '', lu: luOut(), ts: Math.round(now()) }, sh ? { sh } : {}));
+    // (x: this headset's extras' part, { <key>: ... }, HOST.extras: a spaceship flying, and while it leads the shared
+    // targets, drones and pickups; FORMAT networks-80, v373: sh before)
+    const x = HOST.extras ? HOST.extras.out() : null;
+    fx('p.' + C.id, Object.assign({ st: C.mine || '', head, hands, g, bv: BROWSER, sp: (R.sharedOK && R.sharedId) || '', al: R.aligned && !R.aloneAt ? R.src : '', lu: luOut(), ts: Math.round(now()) }, x ? { x } : {}));
   }
   // the heads of the people in a headset at this device's live station, this headset's own among them, for a story that
   // reacts to people (the studio's behaviours): { st: { id, x, z, yaw } (the station's spot as this device draws it),
@@ -15215,7 +15200,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
         const on = C.who === m.id, nm = m.name || 'Someone', fb = m.id === C.id || HOST.session ? '' : on ? '<button class="btn" type="button" data-sh="unfollow">Stop following</button>' :
           m.kind === 'ar' || m.kind === 'vr' ? `<button class="btn primary" type="button" data-sh="who:${esc(m.id)}" title="This page follows whichever station ${esc(nm)} stands at, switching as they walk" aria-label="Follow ${esc(nm)}">Follow</button>` : '';
         return `<li class="${on ? 'on' : ''}"><i style="background:${esc(m.color || '#888')}"></i><b>${esc(nm)}${m.id === C.id ? ' (you)' : ''}</b><span>${
-          { ar: 'headset', vr: 'headset (VR)', desktop: P && P.cam ? (P.pc ? 'preview camera' : 'camera (filming)') : (m.id === C.id ? OUT.on : m.out || (P && P.out)) ? 'output page' : 'screen', cam: P && P.pc ? 'preview camera' : 'camera (filming)' }[m.kind] || ''}${bv ? ' (Quest Browser ' + esc(bv) + ')' : ''}${m.kind && m.kind !== 'desktop' && m.kind !== 'cam' ? (m.here ? ', in the room' : ', elsewhere') : ''}${m.host ? ', hosts the room' : ''}${presNow() && presNow().id === m.id ? ', presenting' : ''}${s ? ' · at ' + esc(stTitle(s)) : ''}${showsMenu(m.id) ? ' · showing their menu' : ''}${HOST.ships && HOST.ships.person && HOST.ships.person(m.id) ? ' · ' + esc(HOST.ships.person(m.id)) : ''}${on ? ' · followed here' : ''}</span>${fb}</li>`;
+          { ar: 'headset', vr: 'headset (VR)', desktop: P && P.cam ? (P.pc ? 'preview camera' : 'camera (filming)') : (m.id === C.id ? OUT.on : m.out || (P && P.out)) ? 'output page' : 'screen', cam: P && P.pc ? 'preview camera' : 'camera (filming)' }[m.kind] || ''}${bv ? ' (Quest Browser ' + esc(bv) + ')' : ''}${m.kind && m.kind !== 'desktop' && m.kind !== 'cam' ? (m.here ? ', in the room' : ', elsewhere') : ''}${m.host ? ', hosts the room' : ''}${presNow() && presNow().id === m.id ? ', presenting' : ''}${s ? ' · at ' + esc(stTitle(s)) : ''}${showsMenu(m.id) ? ' · showing their menu' : ''}${HOST.extras && HOST.extras.person(m.id) ? ' · ' + esc(HOST.extras.person(m.id)) : ''}${on ? ' · followed here' : ''}</span>${fb}</li>`;
       }).join('');
       drawMap();
       guideList();
@@ -16781,17 +16766,17 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     pulse: (src, v, ms) => pulse(src, v, ms),
   };
   if (HOST.notes && HOST.notes.link) HOST.notes.link(HOST.notesLink);
-  // the spaceships (ships.js, loaded on demand since v226: HOST.mods links it in as it comes) are linked in: the relay's
-  // clock and render time, who we are, the room's frame (room coordinates -> the renderer's space, while a headset here is
-  // lined up), the effects' key, notices
+  // the extras (HOST.extras: each gets this link with send for its own effects' key, x.<key>) and the shell's modules are
+  // linked in: the relay's clock and render time, who we are, the room's frame (room coordinates -> the renderer's space,
+  // while a headset here is lined up), notices, presenter mode's hold on this headset
   const LINK = {
     now, rt: () => (C.code && RT.at ? RT.t : now() - SMOOTH.DELAY), id: () => C.id, name: () => C.name, colour: () => C.color, member: id => member(id) || null,
     code: () => C.code || '', room: () => !!(C.code && R.session && R.aligned), roomM: () => R.m,
-    send: v => (C.code && !CAM.on ? fx(SHIP_KEY, v) : false), notice: (t, x, ms) => notice(t, x, ms), log: (e, o) => log(e, o),
-    camera: () => CAM.on, phone: () => phoneDev(), changed: () => changed(),
+    xsend: (key, v) => (C.code && !CAM.on && /^[a-z][a-z0-9-]{1,30}$/.test(key) ? fx('x.' + key, v) : false), notice: (t, x, ms) => notice(t, x, ms), log: (e, o) => log(e, o),
+    camera: () => CAM.on, phone: () => phoneDev(), changed: () => changed(), pres: () => presBlocked(), presSay: () => presSay(-1),
     menu: on => menuOpen(!!on, 'takes'),   // (v304: takes.js opens the menu at a take's Keep or Drop)
   };
-  if (HOST.ships && HOST.ships.link) HOST.ships.link(LINK);
+  if (HOST.extras) HOST.extras.link(LINK);
   // (the same link for the shell's modules loaded later, on demand: the VR goggles' flight.js, v197)
   HOST.shellLink = LINK;
 })();

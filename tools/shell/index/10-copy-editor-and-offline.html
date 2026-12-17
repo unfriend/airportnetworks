@@ -749,8 +749,8 @@ HOST.bare = (function () {
       setTimeout(() => { let n = null; try { n = JSON.parse(localStorage.getItem('benchRoom') || 'null'); } catch (e) { /* storage blocked */ } if (n && n.code === bm.code && n.until === bm.until && HOST.collab.bench.forget) { HOST.collab.bench.forget(bm.code, 'the bench marker ran out'); bAll(); } }, +bm.until - Date.now() + 500);
     }
     if (hp.has('bench') || kept) HOST.mods.load('bench').then(Bn => { try { if (Bn && Bn.boot) Bn.boot(hp); else bOff(); } finally { HOST.benchSoon = false; } }, () => { HOST.benchSoon = false; bOff(); }); }   // (v246: cleared even when the boot throws)
-  // (a device that can enter VR: occlusion.js and ships.js fetched in idle time now, so a press in its first session never
-  // waits for them; a phone's AR fetches them as its session is asked for)
+  // (a device that can enter VR: occlusion.js and the extras fetched in idle time now, so a press in its first session
+  // never waits for them; a phone's AR fetches them as its session is asked for)
   if (navigator.xr && navigator.xr.isSessionSupported) {
     try {
       navigator.xr.isSessionSupported('immersive-vr').then(ok => {

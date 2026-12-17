@@ -4,7 +4,7 @@
 // you look down "off by default"). Two designs were made and a judge picked 'street armour' (opaque faceted plates over an
 // undersuit, both a deep shade of the person's colour, the colour itself in thick lights), with ideas from the losing
 // 'light frame' (a scan climbing the body, circuit traces, gem nodes): docs/history.md.
-// A plain script like ships.js and occlusion.js, loaded by shared.js only when a body is first wanted (a person to draw in
+// A plain script like occlusion.js, loaded by shared.js only when a body is first wanted (a person to draw in
 // a headset, the preview camera or camera mode, or My body), after ik.js, whose 'head' setup poses every body: the hips
 // worked out below the head, the arms reaching for the hands, the feet planted and stepped. Heads and hands are drawn
 // meanwhile, and wherever the renderer cannot read floats in a vertex shader (WebGL1 without float textures or vertex
@@ -709,7 +709,7 @@ void main() {
     }
     S.geo[0].instanceCount = S.geo[1].instanceCount = 0;
     S.body = new T.Mesh(S.geo[0], new T.ShaderMaterial({ uniforms: S.uni, vertexShader: VERT, fragmentShader: FRAG }));
-    // (additive light that leaves the layer's alpha alone, as the ships' ADD, v134; the owner, 24 November 2026: "they are
+    // (additive light that leaves the layer's alpha alone, as the spaceship extra's ADD, v134 (extras/ships/); the owner, 24 November 2026: "they are
     // not see-through. They have like a black ... it's like a billboard around it"): HFRAG writes alpha 1, which
     // AdditiveBlending also added, so each spot's whole square went opaque over the passthrough, black where its light
     // fades. Colour added (One, One; HFRAG's colour already carries its fall-off), alpha kept (Zero, One); in VR as before

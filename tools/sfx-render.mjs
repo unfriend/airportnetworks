@@ -45,7 +45,7 @@ page.on('pageerror', e => errors.push(String(e)));
 page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push(m.text()); });
 await page.goto(base + 'tools/sfx.html', { waitUntil: 'load' });
 await page.waitForFunction(() => window.SFX_BOARD, null, { timeout: 20000 });
-const items = storyKeys ? [] : await page.evaluate(() => window.SFX_BOARD.items());
+const items = storyKeys ? [] : await page.evaluate(async () => { await window.SFX_BOARD.extras; return window.SFX_BOARD.items(); });   // (the extras' sounds too, once they have come)
 
 // a 32-bit float WAV's channels
 function readWav(buf) {

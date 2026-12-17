@@ -1,7 +1,8 @@
 // Story packages' index (tools/packages/SPEC.md, "Discovery"; docs/agents/packages.md): writes packages/index.json from
-// the folders in packages/, what the shell reads at start (index.html: HOST.packages) to list and load them.
-// usage (from the repository root): node tools/packages/scan.mjs          -> writes packages/index.json when it changed
-//                                   node tools/packages/scan.mjs --check  -> writes nothing; exits 1 when it is not
+// the folders in packages/, what the shell reads at start (index.html: HOST.packages) to list and load them; and the
+// extras' index, extras/index.json, from the folders in extras/ (extras/README.md; the shell's HOST.extras), below.
+// usage (from the repository root): node tools/packages/scan.mjs          -> writes both indexes when they changed
+//                                   node tools/packages/scan.mjs --check  -> writes nothing; exits 1 when either is not
 //                                                                            current or a folder is left out
 //                                   --root <dir>: another copy of the app (a test's)
 // A folder is left out, with a line saying why, when its story.json is missing or wrong, its key is taken (a key of
@@ -121,10 +122,71 @@ for (const l of left) console.log(l);
 const text = JSON.stringify(order.length ? { api: API, order, packages: entries } : { api: API, packages: entries }, null, 2) + '\n';
 const had = (() => { try { return fs.readFileSync(out, 'utf8'); } catch (e) { return null; } })();
 const list = entries.map(e => e.key + (e.list === 'hidden' || e.list === 'experiments' ? ` (${e.list})` : '')).join(', ') || 'none';
+
+// ---- the extras (extras/<key>/, extras/README.md: the contract; docs/agents/shell.md, "Extras"): things the shell offers
+// beside the stories, a spaceship game first, each a folder of its own with extra.json, listed in extras/index.json by this
+// same scan, fingerprinted as a package is, so a change inside an extra's folder needs no new shell VERSION. No extras/
+// folder at all (an older tree, a test's copy): nothing written or checked. A folder is left out, with a line saying why,
+// when its extra.json is missing or wrong, its key is reserved or differs from the folder's name, a file it names is not
+// there, or a control it claims is another's (the first by key keeps it). --check also names an entry whose folder is gone.
+const xdir = path.join(root, 'extras'), xout = path.join(xdir, 'index.json'), XAPI = 1, xleft = [], xentries = [];
+const SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a'], XRESERVED = new Set(['flight', 'index', 'shell', 'story', 'stories', 'none']);
+const XFIELDS = {
+  key: str, api: v => Number.isInteger(v) && v >= 1, title: v => full(v) && v.length <= 60, desc: full, entry: v => str(v) && SCRIPT.test(v),
+  sounds: opt(v => str(v) && SCRIPT.test(v)), needs: opt(v => Number.isInteger(v) && v >= 1), load: opt(v => v === 'xr'),
+  controls: opt(v => Array.isArray(v) && v.every(c => CONTROLS.includes(c)) && new Set(v).size === v.length),
+  menu: opt(v => !!v && typeof v === 'object' && !Array.isArray(v) && full(v.label) && v.label.length <= 40 && opt(full)(v.note) && Object.keys(v).every(k => k === 'label' || k === 'note')),
+  room: opt(v => v === true), version: opt(str), authors: opt(str),
+};
+// (key may be left out: the folder's name, so a copied folder is an extra as it is: tools/extras/template/)
+const XNEED = ['api', 'title', 'desc', 'entry'];
+// (an extra's tests and sources, test/ and src/, are left out of its files as a package's src/ is: served, never run)
+function xfiles(base) {
+  const f = files(base);
+  for (const r of Object.keys(f.all)) if (/^test\//.test(r)) delete f.all[r];
+  return f;
+}
+const hasX = fs.existsSync(xdir) && fs.statSync(xdir).isDirectory();
+const xdirs = hasX ? fs.readdirSync(xdir, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : [];
+const claimed = {};
+for (const name of xdirs) {
+  const base = path.join(xdir, name), why = w => xleft.push(`left out extras/${name}/: ${w}`);
+  if (!KEY.test(name)) { why('a key is a lower-case letter, then 1 to 30 lower-case letters, digits or -'); continue; }
+  if (XRESERVED.has(name)) { why(`${name} is a word the shell keeps (${[...XRESERVED].join(', ')})`); continue; }
+  let xj;
+  try { xj = JSON.parse(fs.readFileSync(path.join(base, 'extra.json'), 'utf8').replace(/^﻿/, '')); } catch (e) { why(fs.existsSync(path.join(base, 'extra.json')) ? 'its extra.json is not JSON' : 'it has no extra.json'); continue; }
+  if (!xj || typeof xj !== 'object' || Array.isArray(xj)) { why('its extra.json is not an object'); continue; }
+  const miss = XNEED.filter(k => xj[k] === undefined), bad = Object.keys(xj).filter(k => !XFIELDS[k] || !XFIELDS[k](xj[k]));
+  if (miss.length) { why(`extra.json lacks ${miss.join(', ')}`); continue; }
+  if (bad.length) { why(`extra.json: ${bad.map(k => (XFIELDS[k] ? `${k} is wrong` : `${k} is not a field`)).join('; ')}`); continue; }
+  if (xj.key !== undefined && xj.key !== name) { why(`extra.json's key is ${JSON.stringify(xj.key)}, not the folder's name`); continue; }
+  const gone = [xj.entry, xj.sounds].filter(f => f && !fs.existsSync(path.join(base, f)));
+  if (gone.length) { why(`extra.json names ${gone.join(' and ')}, not in the folder`); continue; }
+  const taken2 = (xj.controls || []).filter(c => claimed[c]);
+  if (taken2.length) { why(`${taken2.map(c => `${c} is ${claimed[c]}'s`).join('; ')} (one extra a control: the first by key keeps it)`); continue; }
+  for (const c of xj.controls || []) claimed[c] = name;
+  const f = xfiles(base);
+  for (const r of f.deep) console.log(`extras/${name}/${r} is not listed: at most 4 folders deep`);
+  const fp = fingerprint(Object.entries(f.all).map(([p, v]) => p + ' ' + v).join('\n'));
+  const bytes = Object.keys(f.all).reduce((n, r) => n + fs.statSync(path.join(base, r)).size, 0);
+  xentries.push({ key: name, ...xj, fp, bytes, files: f.all });
+}
+for (const l of xleft) console.log(l);
+const xtext = JSON.stringify({ api: XAPI, extras: xentries }, null, 2) + '\n';
+const xhad = hasX ? (() => { try { return fs.readFileSync(xout, 'utf8'); } catch (e) { return null; } })() : xtext;
+const xlist = xentries.map(e => e.key).join(', ') || 'none';
+// (an entry of the index as it stands whose folder is gone: the shell leaves it out quietly, the scan names it)
+const stale = (() => { try { return (JSON.parse(xhad).extras || []).map(e => e && e.key).filter(k => typeof k === 'string' && !xdirs.includes(k)); } catch (e) { return []; } })();
+
 if (check) {
   console.log(had === text ? `packages/index.json is current (${entries.length} packages: ${list})` : 'packages/index.json is out of date: run node tools/packages/scan.mjs');
-  process.exit(had === text && !left.length ? 0 : 1);
+  if (hasX) console.log(xhad === xtext ? `extras/index.json is current (${xentries.length} extras: ${xlist})` : `extras/index.json is out of date${stale.length ? ` (it lists ${stale.join(', ')}, whose folder is gone)` : ''}: run node tools/packages/scan.mjs`);
+  process.exit(had === text && xhad === xtext && !left.length && !xleft.length ? 0 : 1);
 }
 if (had !== text) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(out, text); }
 console.log(`packages/index.json ${had === text ? 'is current' : 'written'} (${entries.length} packages: ${list})`);
-process.exit(left.length ? 1 : 0);
+if (hasX) {
+  if (xhad !== xtext) fs.writeFileSync(xout, xtext);
+  console.log(`extras/index.json ${xhad === xtext ? 'is current' : 'written'} (${xentries.length} extras: ${xlist})${stale.length ? `; ${stale.join(', ')} left out, its folder gone` : ''}`);
+}
+process.exit(left.length || xleft.length ? 1 : 0);

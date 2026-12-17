@@ -1200,17 +1200,17 @@
     pulse: (src, v, ms) => pulse(src, v, ms),
   };
   if (HOST.notes && HOST.notes.link) HOST.notes.link(HOST.notesLink);
-  // the spaceships (ships.js, loaded on demand since v226: HOST.mods links it in as it comes) are linked in: the relay's
-  // clock and render time, who we are, the room's frame (room coordinates -> the renderer's space, while a headset here is
-  // lined up), the effects' key, notices
+  // the extras (HOST.extras: each gets this link with send for its own effects' key, x.<key>) and the shell's modules are
+  // linked in: the relay's clock and render time, who we are, the room's frame (room coordinates -> the renderer's space,
+  // while a headset here is lined up), notices, presenter mode's hold on this headset
   const LINK = {
     now, rt: () => (C.code && RT.at ? RT.t : now() - SMOOTH.DELAY), id: () => C.id, name: () => C.name, colour: () => C.color, member: id => member(id) || null,
     code: () => C.code || '', room: () => !!(C.code && R.session && R.aligned), roomM: () => R.m,
-    send: v => (C.code && !CAM.on ? fx(SHIP_KEY, v) : false), notice: (t, x, ms) => notice(t, x, ms), log: (e, o) => log(e, o),
-    camera: () => CAM.on, phone: () => phoneDev(), changed: () => changed(),
+    xsend: (key, v) => (C.code && !CAM.on && /^[a-z][a-z0-9-]{1,30}$/.test(key) ? fx('x.' + key, v) : false), notice: (t, x, ms) => notice(t, x, ms), log: (e, o) => log(e, o),
+    camera: () => CAM.on, phone: () => phoneDev(), changed: () => changed(), pres: () => presBlocked(), presSay: () => presSay(-1),
     menu: on => menuOpen(!!on, 'takes'),   // (v304: takes.js opens the menu at a take's Keep or Drop)
   };
-  if (HOST.ships && HOST.ships.link) HOST.ships.link(LINK);
+  if (HOST.extras) HOST.extras.link(LINK);
   // (the same link for the shell's modules loaded later, on demand: the VR goggles' flight.js, v197)
   HOST.shellLink = LINK;
 })();

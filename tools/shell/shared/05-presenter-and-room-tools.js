@@ -8,12 +8,12 @@
   // presWho; never refused by either lock), and by a presenter's own page back after a reload (presBack: C.id is made per
   // page). It holds only while Everyone into one story holds (presNow); sameRelease writes it off in the same batch. While
   // it holds every headset in a session that is not the presenter (presBlocked) points at its own menu and questions only:
-  // ray() takes the rest as the shell's at the controller (no ray drawn, nothing pressed, as a spaceship's controller; a
+  // ray() takes the rest as the shell's at the controller (no ray drawn, nothing pressed, as an extra's held controller; a
   // short ray to nothing while its menu is open; calibrating as ever), press() refuses it with a notice (presSay), the grip
   // is locked (gripLocked), circles and the arc are not carried (grabStation), the limited menu's Play and Start again, the
   // Story tab's copies of the story's panels and Recenter are refused, its sticks turn no story's view (HOST.room.sticksLocked:
   // the engine's explore spin and zoom, the dive's depth; viewSync puts the room's view back all the same), its story's state
-  // goes out to nobody and is put back to the room's (statePoll), and no spaceship flies (the stick's and the menu's). It
+  // goes out to nobody and is put back to the room's (statePoll), and no extra starts (the stick's and the menu's). It
   // holds from the two keys alone (presBlocked: a headset that joins or reloads is held as soon as it reads them). Every
   // device draws no ray of anyone but the presenter (drawPeople, drawMap);
   // heads, hands and bodies as ever. Pages and cameras are as ever: the host's laptop keeps every control. A phone in AR
@@ -96,7 +96,7 @@
     notice(presTitle(), 'Only the presenter can press things now. Your menu still works.', 3000);
   }
   // presenter mode's ray for a headset that is not the presenter, on nothing of its own: the shell's at the controller (none
-  // drawn, the dot there, nothing to press, as a spaceship's controller), or, while its menu is open, a short one to nothing
+  // drawn, the dot there, nothing to press, as an extra's held controller), or, while its menu is open, a short one to nothing
   // (so the menu can be found). One answer kept per controller, filled again each frame: it runs every frame of every
   // headset held, and nothing allocated a frame (the callers read it at once, home.js by its point's identity: never its own)
   function presRay(i, h, o, d) {
@@ -139,7 +139,7 @@
     if (held(st)) {
       if (!wasH || !held(was)) {
         if (MV.src) dropStation(null);   // (a circle carried: put down where it is)
-        if (HOST.ships && HOST.ships.flying && HOST.ships.flying() && HOST.ships.toggle) HOST.ships.toggle('presenter');   // (a spaceship flying: it lands)
+        if (HOST.extras) HOST.extras.stop('presenter');   // (an extra running stops: a spaceship flying lands)
       }
       notice(presTitle(), st === 'host' ? 'Hands are off in the scene while the host presents from a page. Your menu still works.' : 'Your menu still works.', 5000);
     } else if (st === 'me') notice('You are presenting', 'Only your ray and presses act in the scene now.', 5000);

@@ -518,7 +518,7 @@
   // vertex, glow and pool of light at its boots inside it by 0.1 m or more however it stands, crouches, reaches or steps,
   // its head 0.3 m over the floor or more: tools/studio/test-ik.mjs, "the bodies' bound"), seen unless it lies wholly
   // outside one side of every eye. Before, a cone round each eye's diagonal and a 1.6 m ball. Only in a headset's own
-  // session, lined up, with its head: never a camera (camera mode), a spaceship flying or the goggles on (the view is not
+  // session, lined up, with its head: never a camera (camera mode), an extra holding the controllers or the goggles on (the view is not
   // the head's then); a side turned past EYEC.max, more than four views or a view not a plain perspective: everyone drawn
   const EYEC = { n: 0, r: 1.1, low: -0.05, top: 0.3, margin: 5 * Math.PI / 180, max: 89 * Math.PI / 180,
     eyes: [0, 1, 2, 3].map(() => ({ n: [0, 1, 2, 3].map(() => new THREE.Vector3()), d: [0, 0, 0, 0] })) };
@@ -528,7 +528,7 @@
   function eyeCones() {
     EYEC.n = 0;
     const V = HD.views;
-    if (!V || !V.length || V.length > 4 || !R.headOK || !R.session || CAM.on || (HOST.ships && HOST.ships.flying && HOST.ships.flying()) || (HOST.flight && HOST.flight.on && HOST.flight.on())) return false;
+    if (!V || !V.length || V.length > 4 || !R.headOK || !R.session || CAM.on || (HOST.extras && !!HOST.extras.running()) || (HOST.flight && HOST.flight.on && HOST.flight.on())) return false;
     for (const v of V) {
       const e = v && v.projectionMatrix, T = v && v.transform;
       if (!e || !T || e[11] !== -1 || !(e[0] > 0) || !(e[5] > 0)) { EYEC.n = 0; return false; }   // (not a plain perspective: everyone drawn)
