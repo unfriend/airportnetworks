@@ -1545,6 +1545,12 @@ Why, in short:
   finds 35 communities against the stored 10, another algorithm.
 - **Offline is not a pass.** A check that could not fetch its library says *skipped* and exits 3 (the same as the
   bench's status with nothing listening), so a run without the network never reads as green.
+- **Locked, not only pinned (the review, 17 December 2026).** The first cut pinned esbuild by version only (`npx
+  --yes esbuild@0.25.12`): a rebuild trusted the registry, while the cross-checks' packages were locked with their
+  sha512. esbuild is now installed from npm's own lock (`tools/vendor/esbuild-lock.json`, `npm ci --ignore-scripts`);
+  the rebuild from it gave `three-r187.min.js` byte for byte. The fonts (B612, the Bliss XP room's) went into the
+  manifest too, so it is the one record of every third-party file, and its `roots` name the vendored folders, so a file
+  copied in without a record, or a record taken out, is noticed.
 
 ## AGENTS.md's rules as they were (moved out of AGENTS.md, 14 December 2026)
 

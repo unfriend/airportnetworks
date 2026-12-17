@@ -228,7 +228,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   tiers' tools: `manifest.json` (each library: package and version, npm integrity or git commit, source, licence, every
   file's sha256, who loads it; `packs`, the npm packs a build reads), `manifest.mjs` (reads and writes it), `vendor.mjs`
   (`--check`, offline, in `tools/test-own.mjs`; `--sources` and `--outdated`, network; `record <file>`; `--list`),
-  `three.mjs` (three.js's builds and checks: `core`, `addons`, `--check`; moved from `tools/three/vendor.mjs`),
+  `three.mjs` (three.js's builds and checks: `core`, `addons`, `--check`, `--esbuild-lock`; moved from
+  `tools/three/vendor.mjs`), `esbuild-lock.json` (npm's lock of the esbuild its builds install and run),
   `cross.mjs` and `cross-lock.json` (the cross-checks of the stories' science maths with pinned libraries fetched into
   the system's temporary folder, never into the tree: `docs/agents/testing.md`, "Cross-checks with pinned libraries").
 - The bench's three step (v364, SPEC 44): `tools/bench/cmd/three.mjs` (`three`, `three-ab`), `bench/plans/three-look.json`

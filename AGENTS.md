@@ -8,9 +8,9 @@ the details are in `docs/agents/`, read on demand.
 An installable web app that teaches network science in narrated stories, each followed by an explore mode. It
 works on desktop, phones and in VR/AR headsets (built for Meta Quest Browser, WebXR). The headsets it is made and
 optimised for are the Quest 3 (and later perhaps the Quest 3S); the Quest 2 runs it but is not officially supported,
-and a story is never cut back for its sake. No build step, no framework, no package.json: plain HTML/JS plus
-vendored libraries (`tools/vendor/`): three.js r187 (`three.min.js`) and PeerJS 1.5.5 (only for a peer-to-peer room). The
-app is deployed by copying the folder to any HTTPS host; VR and installing need HTTPS.
+and a story is never cut back for its sake. No build step for the app, no framework, no package.json: plain HTML/JS
+plus vendored libraries (`tools/vendor/`): three.js r187 (`three.min.js`) and PeerJS 1.5.5 (only for a peer-to-peer
+room). The app is deployed by copying the folder to any HTTPS host; VR and installing need HTTPS.
 
 Every story is a package, `packages/<key>/` (`story.json`, `main.js`, its files). What each story shows, its data
 and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`; who reads whose sets:
@@ -104,7 +104,7 @@ then one section's line range, or Grep for the topic. After editing one, run `no
 | `docs/agents/stories.md` | how the built stories are made (kit, sets, build budget, `keepClear`, life size, frame time) and each one's sets, data, permissions, spelling | touching any story or its `src/` |
 | `docs/agents/testing.md` | when each suite runs, what every smoke block and collab round protects, the known red results, the test-writer's traps, useful URL hashes | running or changing a test, or judging what a change needs |
 | `docs/agents/bench.md` | the headset bench: which headset, the headset first, waiting for a release, the shorter loop, the plans run by hand, what the bench cannot show | measuring on a headset or sending a bench job |
-| `docs/agents/releases.md` | releasing (`VERSION`, `release.mjs`, `whatsnew.json`, the two sites), every built file with its source and build, rebuilding what a shared source reaches, the logbook and the md files at a release, files a build rewrites, the git steps that have tripped sessions up | releasing, rebuilding, merging or pushing |
+| `docs/agents/releases.md` | releasing (`VERSION`, `release.mjs`, `whatsnew.json`, the two sites), every built file with its source and build, rebuilding what a shared source reaches, the logbook and the md files at a release, vendoring (the three tiers), files a build rewrites, the git steps that have tripped sessions up | releasing, rebuilding, merging or pushing |
 | `docs/history.md` | version history and the owner's words behind the rules; the `FORMAT` history | wondering why a rule is as it is |
 | `tools/engine/SPEC.md`, `tools/packages/AUTHORING.md` | the framework a story is built on, part by part, each with its floor | building or changing a story or a shared part |
 
@@ -327,9 +327,8 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 - Questions to the owner are multiple choice wherever possible, the recommended answer first (how: `CLAUDE.md`).
 - Match the surrounding style: 2-space indent, single quotes, semicolons, compact one-line helpers, short
-  comments that say why. At run time no framework, bundler or package.json and nothing from a CDN: a third-party
-  library is vendored only through `tools/vendor/` (pinned, hashed, licence kept) and loaded only where used; build
-  tools and tests may use pinned libraries fetched outside the tree (the three tiers: `docs/agents/releases.md`).
+  comments that say why. At run time no framework, bundler, package.json or CDN: third-party files only through
+  `tools/vendor/` (hashed, licence kept), loaded only where used; tools and tests: locked pins outside the tree.
 - Writing in the UI is plain British English, short sentences, no jargon without a gloss (the two American
   stories and the pass story's German excepted). Numbers shown in a story are computed from the data at load
   time, not hard-coded, wherever possible.

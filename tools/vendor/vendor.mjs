@@ -4,7 +4,9 @@
 // came from (an npm package and its integrity, or a git commit), its licence and every file with its sha256.
 //   node tools/vendor/vendor.mjs --check      offline, a few seconds: every recorded file there and its sha256 the
 //                                              manifest's; a README that lists a file's sha256 says the same; every
-//                                              file of a vendored folder recorded; each library's licence file there;
+//                                              file under a vendored folder (the manifest's roots, subfolders too)
+//                                              recorded, each root holding one; each library's licence file there; the
+//                                              npm locks (esbuild-lock.json, cross-lock.json) with every integrity;
 //                                              the plain scripts run in a Node vm (load.how 'script': the files named in
 //                                              load.after first, load.strip taken out once, load.expect true after);
 //                                              three.js's own deeper checks (tools/vendor/three.mjs --check: load.how
@@ -47,7 +49,7 @@ function check() {
     ids.add(lib.id);
     for (const k of ['name', 'version', 'licence', 'source', 'how', 'usedBy', 'load']) if (!lib[k]) fail(`${who}: no ${k}`);
     if (lib.package && !/^sha512-[A-Za-z0-9+/]+=*$/.test(lib.integrity || '')) fail(`${who}: an npm package (${specOf(lib)}) with no sha512 integrity`);
-    if (!lib.package && !lib.git) fail(`${who}: neither an npm package nor a git repository`);
+    if (!lib.package && !lib.git && !lib.origin) fail(`${who}: neither an npm package, a git repository nor an origin (where the bytes were copied from)`);
     if (lib.licenceFile && !fs.existsSync(path.join(ROOT, lib.licenceFile))) fail(`${who}: its licence file ${lib.licenceFile} is not there`);
     if (!lib.licenceFile && !lib.licenceNote) fail(`${who}: no licenceFile and no licenceNote (where its licence is kept)`);
     const readme = lib.readme && fs.existsSync(path.join(ROOT, lib.readme)) ? fs.readFileSync(path.join(ROOT, lib.readme), 'utf8').split('\n') : null;
@@ -65,14 +67,43 @@ function check() {
       if (readme) for (const line of readme) if (line.includes(base)) for (const h of line.match(/\b[0-9a-f]{64}\b/g) || []) if (h !== f.sha256) fail(`${lib.readme} lists ${h.slice(0, 16)}... for ${path.basename(f.path)}, the manifest ${String(f.sha256).slice(0, 16)}...`);
     }
   }
-  // every file of a vendored folder is recorded (its README.md excepted)
-  for (const d of [...dirs].sort()) for (const f of fs.readdirSync(path.join(ROOT, d))) {
-    const p = d + '/' + f;
-    if (f === 'README.md' || fs.statSync(path.join(ROOT, p)).isDirectory()) continue;
-    if (!fileOf(M, p)) fail(`${p} is in a vendored folder but not in tools/vendor/manifest.json: record it (its library, source, licence) or move it`);
+  // every file of a vendored folder, its subfolders too, is recorded (a README.md excepted); the manifest's roots are the
+  // vendored folders, each holding a recorded file (a record taken out, or a folder no record names, is noticed)
+  if (!Array.isArray(M.roots)) fail('tools/vendor/manifest.json has no roots (the vendored folders)');
+  for (const r of M.roots || []) {
+    if (!fs.existsSync(path.join(ROOT, r))) fail(`roots: ${r} is not there`);
+    else if (![...dirs].some(d => d === r || d.startsWith(r + '/'))) fail(`roots: ${r} holds no recorded file`);
   }
+  for (const d of dirs) if (!(M.roots || []).some(r => d === r || d.startsWith(r + '/'))) fail(`${d} holds a recorded file but is under none of the manifest's roots: add it there`);
+  const seenF = new Set(), walk = d => {
+    for (const f of fs.readdirSync(path.join(ROOT, d))) {
+      const p = d + '/' + f;
+      if (seenF.has(p)) continue;
+      seenF.add(p);
+      if (fs.statSync(path.join(ROOT, p)).isDirectory()) { walk(p); continue; }
+      if (f === 'README.md') continue;
+      if (!fileOf(M, p)) fail(`${p} is in a vendored folder but not in tools/vendor/manifest.json: record it (its library, source, licence) or move it`);
+    }
+  };
+  for (const d of [...new Set([...(M.roots || []), ...dirs])].sort()) if (fs.existsSync(path.join(ROOT, d))) walk(d);
   for (const [spec, v] of Object.entries(M.packs)) if (!/^[^@]+@\d[^@]*$/.test(spec) || !/^sha512-/.test(v)) fail(`packs: ${spec} ${v}`);
-  ok(`${M.libraries.length} libraries, ${n} files, ${bytes.toLocaleString('en-US')} bytes: each sha256 as recorded, every file of their folders recorded, licence files there`);
+  ok(`${M.libraries.length} libraries, ${n} files, ${bytes.toLocaleString('en-US')} bytes: each sha256 as recorded, every file of their folders (${(M.roots || []).length} roots) recorded, licence files there`);
+  // the build and test tools' npm locks: every package pinned to a version, an address and a sha512 integrity (npm ci
+  // checks each); esbuild's the version tools/vendor/three.mjs names
+  for (const [name, pin] of [['esbuild-lock.json', 'esbuild'], ['cross-lock.json', null]]) {
+    const lp = path.join(ROOT, 'tools', 'vendor', name);
+    if (!fs.existsSync(lp)) { fail(`tools/vendor/${name} is not there`); continue; }
+    let L = null;
+    try { L = JSON.parse(fs.readFileSync(lp, 'utf8')); } catch (e) { fail(`tools/vendor/${name} is not JSON: ${e.message}`); continue; }
+    const pk = Object.entries(L.packages || {}).filter(([k]) => k);
+    for (const [k, v] of pk) if (!v.version || !/^https:\/\//.test(v.resolved || '') || !/^sha512-[A-Za-z0-9+/]+=*$/.test(v.integrity || '')) fail(`tools/vendor/${name}: ${k} without a version, an address or a sha512 integrity`);
+    if (pin) {
+      const esb = /const ESBUILD = '([^@']+)@([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'tools', 'vendor', 'three.mjs'), 'utf8'));
+      const deps = (L.packages[''] || {}).dependencies || {};
+      if (!esb || JSON.stringify(deps) !== JSON.stringify({ [esb[1]]: esb[2] })) fail(`tools/vendor/${name} pins ${JSON.stringify(deps)}, not tools/vendor/three.mjs's ESBUILD: node tools/vendor/three.mjs --esbuild-lock`);
+    }
+    ok(`tools/vendor/${name}: ${pk.length} packages, each with its version, address and sha512 integrity${pin ? ', esbuild the version three.mjs names' : ''}`);
+  }
   // the plain scripts in a vm
   let loaded = 0, three = false;
   for (const lib of M.libraries) {
@@ -148,14 +179,15 @@ function outdatedGit(lib) {
 async function outdated() {
   const M = manifest(), seen = new Set(), lines = [];
   let offline = 0, behind = 0;
-  const add = r => { lines.push((r.offline ? 'skip ' : r.behind ? 'old  ' : 'ok   ') + r.line); if (r.offline) offline++; if (r.behind) behind++; };
+  let unasked = 0;
+  const add = r => { lines.push((r.offline ? 'skip ' : r.unasked ? 'n/a  ' : r.behind ? 'old  ' : 'ok   ') + r.line); if (r.offline) offline++; if (r.behind) behind++; if (r.unasked) unasked++; };
   console.log('vendored (run time):');
   for (const lib of M.libraries) {
-    const key = lib.package ? lib.package + '@' + lib.version : lib.git + '#' + lib.version;
-    const users = M.libraries.filter(l => (l.package ? l.package + '@' + l.version : l.git + '#' + l.version) === key).map(l => l.id).join(', ');
+    const keyOf = l => l.package ? l.package + '@' + l.version : l.git ? l.git + '#' + l.version : l.id;
+    const key = keyOf(lib), users = M.libraries.filter(l => keyOf(l) === key).map(l => l.id).join(', ');
     if (seen.has(key)) continue;
     seen.add(key);
-    add(lib.package ? outdatedNpm(lib.package, lib.version, users) : outdatedGit(lib));
+    add(lib.package ? outdatedNpm(lib.package, lib.version, users) : lib.git ? outdatedGit(lib) : { unasked: true, line: `${lib.name} ${lib.version} (${lib.id}): no registry to ask (${lib.origin}): look by hand` });
     console.log(lines[lines.length - 1]);
   }
   console.log('read by a build (bundled into a vendored file, or its licence text):');
@@ -165,14 +197,14 @@ async function outdated() {
   if (esb) { add(outdatedNpm(esb[1], esb[2], 'tools/vendor/three.mjs')); console.log(lines[lines.length - 1]); }
   const lock = path.join(ROOT, 'tools', 'vendor', 'cross-lock.json');
   if (fs.existsSync(lock)) for (const [n, v] of Object.entries(JSON.parse(fs.readFileSync(lock, 'utf8')).packages[''].dependencies || {})) { add(outdatedNpm(n, v, 'tools/vendor/cross.mjs')); console.log(lines[lines.length - 1]); }
-  console.log(`${lines.length} asked: ${behind} behind, ${lines.length - behind - offline} the newest${offline ? `, ${offline} not asked (offline?): not known, never "current"` : ''}. Nothing updated.`);
+  console.log(`${lines.length - unasked} asked: ${behind} behind, ${lines.length - behind - offline - unasked} the newest${unasked ? `, ${unasked} with no registry to ask (looked at by hand)` : ''}${offline ? `, ${offline} not asked (offline?): not known, never "current"` : ''}. Nothing updated.`);
   process.exit(offline ? 3 : 0);
 }
 
 // ---- --sources: the copied bytes against their source
 async function sources() {
   const M = manifest(), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vendor-sources-')), packs = new Map();
-  let same = 0, built = 0, skipped = 0;
+  let same = 0, built = 0, skipped = 0, uncompared = 0;
   const fails = [];
   const pack = spec => {
     if (packs.has(spec)) return packs.get(spec);
@@ -190,6 +222,7 @@ async function sources() {
   };
   for (const lib of M.libraries) for (const f of lib.files) {
     if (/^bundled/.test(f.change || '')) { built++; continue; }
+    if (!lib.package && !lib.git) { uncompared++; console.log(`n/a  ${f.path}: copied from ${lib.origin}`); continue; }
     let src = null;
     if (/^https:\/\//.test(f.from || '')) {
       try { const r = await fetch(f.from); src = r.ok ? Buffer.from(await r.arrayBuffer()) : null; if (!src) { skipped++; console.log(`skip ${f.path}: ${f.from} answered ${r.status}`); continue; } } catch (e) { skipped++; console.log(`skip ${f.path}: could not fetch ${f.from} (offline?)`); continue; }
@@ -206,7 +239,7 @@ async function sources() {
   }
   fs.rmSync(tmp, { recursive: true, force: true });   // (this run's own temporary folder)
   for (const l of fails) console.log('FAIL ' + l);
-  console.log(`${same} copied files the same as their sources, ${built} bundled (tools/vendor/three.mjs rebuilds them: not compared), ${skipped} skipped (not reached: never a pass), ${fails.length} failed`);
+  console.log(`${same} copied files the same as their sources, ${built} bundled (tools/vendor/three.mjs rebuilds them: not compared), ${uncompared} from an origin with no fixed address (the fonts: not compared), ${skipped} skipped (not reached: never a pass), ${fails.length} failed`);
   process.exit(fails.length ? 1 : skipped ? 3 : 0);
 }
 
@@ -225,7 +258,7 @@ if (A[0] === '--check') {
 } else if (A[0] === '--outdated') await outdated();
 else if (A[0] === '--sources') await sources();
 else if (A[0] === '--list') {
-  for (const l of manifest().libraries) console.log(`${l.id.padEnd(20)} ${(l.package ? l.package + '@' + l.version : 'git ' + l.version.slice(0, 9)).padEnd(22)} ${l.licence.split(' ')[0].padEnd(11)} ${l.files.length} file${l.files.length === 1 ? '' : 's'}: ${l.files.map(f => f.path).join(', ').slice(0, 90)}`);
+  for (const l of manifest().libraries) console.log(`${l.id.padEnd(20)} ${(l.package ? l.package + '@' + l.version : l.git ? 'git ' + l.version.slice(0, 9) : l.version).padEnd(22)} ${l.licence.split(' ')[0].padEnd(11)} ${l.files.length} file${l.files.length === 1 ? '' : 's'}: ${l.files.map(f => f.path).join(', ').slice(0, 90)}`);
 } else if (A[0] === 'record') {
   const M = manifest(), files = A.slice(1);
   if (!files.length) { console.log('usage: node tools/vendor/vendor.mjs record <file> [<file> ...]'); process.exit(2); }

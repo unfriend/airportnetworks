@@ -5,9 +5,9 @@
 - 32: Built files (2.6 KB)
 - 54: Rebuilding dependants (1.6 KB)
 - 73: The logbook and the md files (1.5 KB)
-- 89: Vendoring: the three tiers (2.0 KB)
-- 113: Files a build rewrites (1.2 KB)
-- 127: Git steps (0.7 KB)
+- 89: Vendoring: the three tiers (2.6 KB)
+- 118: Files a build rewrites (1.2 KB)
+- 132: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -96,16 +96,21 @@ The owner's choice of 16 December 2026 (plan row VL; why: `docs/history.md`, "Ve
   a peer-to-peer room, the studio's add-ons inside its parts, Basis Universal in workers). A new one: copy it unchanged
   (or build it with a tool that records it, as `tools/vendor/three.mjs`), add its record, `node tools/vendor/vendor.mjs
   record <file>`, a `NOTICE.md` line, and into `sw.js` `SHELL` or the relay's `APP_FILES` only if the app needs it there.
-- **Build tools**: pinned npm packages run from outside the tree, never a dependency of the repository (`npx --yes
-  esbuild@0.25.12` in `three.mjs`; a pack's integrity recorded in the manifest's `packs` at its first run).
+- **Build tools**: pinned npm packages installed outside the tree against a committed lock, never a dependency of the
+  repository: `three.mjs`'s esbuild (`ESBUILD`, `tools/vendor/esbuild-lock.json`, esbuild and its platform packages
+  with their sha512 integrity; `npm ci --ignore-scripts` into the run's temporary folder checks each; after changing
+  `ESBUILD`, `node tools/vendor/three.mjs --esbuild-lock`); a pack's integrity recorded in the manifest's `packs` at its
+  first run. The fonts (`fonts/` B612, `tools/studio/xp/fonts/`) are recorded too, by `origin` (no registry: `--sources`
+  and `--outdated` say *n/a*).
 - **Tests**: pinned libraries fetched into the system's temporary folder against a committed lock
   (`tools/vendor/cross-lock.json`, `npm ci` checks every integrity): the cross-checks of our hand-written science maths,
   `node tools/vendor/cross.mjs` (`testing.md`, "Cross-checks with pinned libraries"). Offline is *skipped* (exit 3),
   never a pass.
 
 `node tools/vendor/vendor.mjs --check` (offline, in `tools/test-own.mjs`): every recorded file against its sha256, the
-README tables that list hashes the same, every file of a vendored folder recorded, the licence files there, the plain
-scripts run in a Node `vm` (each record's `load`), and `three.mjs --check`. `--sources` (network) compares each copied
+README tables that list hashes the same, every file under the manifest's `roots` (the vendored folders, subfolders too)
+recorded and each root holding a recorded file, the licence files there, both npm locks with every integrity (esbuild's
+the version `three.mjs` names), the plain scripts run in a Node `vm` (each record's `load`), and `three.mjs --check`. `--sources` (network) compares each copied
 file with its npm package or git file; `--outdated` (network) says how far behind each library is (it updates nothing:
 an update is a decision for the owner, then a copy, its record and the suites its users need). `tools/vendor/README.md`
 has the commands; `tools/three/vendor.mjs` still runs `three.mjs`.

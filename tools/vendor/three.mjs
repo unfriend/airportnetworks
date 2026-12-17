@@ -6,8 +6,9 @@
 // tools/three/README.md, and tools/vendor/vendor.mjs --check runs this file's --check with every other vendored file's.
 //   node tools/vendor/three.mjs core 0.187.0   npm pack three@0.187.0 into the system's temporary folder, its integrity
 //                                              against the manifest's (recorded there on the first run of a version), then
-//                                              bundled by a pinned esbuild run from that folder (npx, never a dependency
-//                                              of this repository: no package.json) into three-r187.min.js and, since
+//                                              bundled by a pinned esbuild (tools/vendor/esbuild-lock.json installed by
+//                                              npm ci into that folder, every package's sha512 checked; never a
+//                                              dependency of this repository: no package.json) into three-r187.min.js and, since
 //                                              the flip (step 10), three.min.js (the same bytes); the file's sha256
 //                                              written into the manifest
 //   node tools/vendor/three.mjs --check        the committed three-r187.min.js against the manifest's sha256; loaded in a
@@ -31,7 +32,9 @@
 //                                              zstddec and fflate from their npm packages, LICENSES)
 //   --check also checks that folder: every file the one the manifest records (and its README the same hash), the shape build.mjs pastes, and all of
 //   them run in a vm on three-r187.min.js in the build's order, each setting its names
-// Byte-stable rebuilds are not required: a rebuild records its own hash. Node built-ins, npm and npx only.
+//   node tools/vendor/three.mjs --esbuild-lock   tools/vendor/esbuild-lock.json written again for ESBUILD (npm, network):
+//                                              after changing ESBUILD's version
+// Byte-stable rebuilds are not required: a rebuild records its own hash. Node built-ins and npm only.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -39,10 +42,12 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { ROOT, sha256, recorded as rec, record as recordIt } from './manifest.mjs';
+import { ROOT, sha256, recorded as rec, record as recordIt, lockDeps, writeLock, installLock } from './manifest.mjs';
 
 const OUT = 'three-r187.min.js';
 const ESBUILD = 'esbuild@0.25.12';
+// (esbuild with its platform packages, each version and sha512 integrity npm's own lock records: npm ci checks them)
+const ESBUILD_LOCK = path.join(ROOT, 'tools', 'vendor', 'esbuild-lock.json');
 const FOOTER = ";if(typeof module!=='undefined'&&module.exports)module.exports=globalThis.THREE;";
 // (checkThree, for tools/vendor/vendor.mjs: a failure is thrown, not an exit, and the lines go to its say)
 let COLLECT = false, say = (...a) => console.log(...a);
@@ -117,14 +122,29 @@ function tempRun() {
     run('tar', ['-xzf', packed.filename], 'unpacking ' + spec, into);
     return path.join(into, 'package');
   };
-  return { tmp, run, pack };
+  // the pinned esbuild, installed once a run from its lock into <tmp>/esbuild (npm ci: every integrity checked), run
+  // from tmp through its own launcher (bin/esbuild, a Node script that runs the platform package's binary)
+  let esbuildBin = null;
+  const esbuild = args => {
+    if (!esbuildBin) {
+      const want = ESBUILD.split('@')[1], deps = lockDeps(fs.readFileSync(ESBUILD_LOCK, 'utf8'));
+      if (JSON.stringify(deps) !== JSON.stringify({ esbuild: want })) die(`tools/vendor/esbuild-lock.json pins ${JSON.stringify(deps)}, not ${ESBUILD}: node tools/vendor/three.mjs --esbuild-lock`);
+      const r = installLock(ESBUILD_LOCK, 'networks-esbuild', path.join(tmp, 'esbuild'));
+      if (r.err) die(`the pinned esbuild could not be installed from tools/vendor/esbuild-lock.json (offline?): ${r.err}\n(the temporary folder ${tmp} is kept)`);
+      esbuildBin = path.join(r.dir, 'node_modules', 'esbuild', 'bin', 'esbuild');
+      const v = JSON.parse(fs.readFileSync(path.join(r.dir, 'node_modules', 'esbuild', 'package.json'), 'utf8')).version;
+      if (v !== want) die(`npm ci installed esbuild ${v}, not ${want}`);
+    }
+    return run(process.execPath, [esbuildBin, ...args], 'esbuild');
+  };
+  return { tmp, run, pack, esbuild };
 }
 
 // ---- core <version>
 function core(version) {
   if (!/^\d+\.\d+\.\d+$/.test(version || '')) die('usage: node tools/vendor/three.mjs core <version>, as 0.187.0', 2);
   const rev = version.split('.')[1];
-  const { tmp, run, pack } = tempRun();
+  const { tmp, pack, esbuild } = tempRun();
   pack(`three@${version}`);
   const mod = path.join(tmp, 'package', 'build', 'three.module.js');
   if (!fs.existsSync(mod)) die(`three@${version} has no build/three.module.js`);
@@ -133,7 +153,7 @@ function core(version) {
   if (!lic) die('three.module.js opens with no @license comment');
   // a plain copy of the namespace (data properties, writable), then the footer so Node's require returns THREE
   fs.writeFileSync(path.join(tmp, 'entry.js'), "import * as T from './package/build/three.module.js';\nglobalThis.THREE = Object.assign({}, T);\n");
-  run('npx', ['--yes', ESBUILD, 'entry.js', '--bundle', '--format=iife', '--minify', '--legal-comments=none', '--banner:js=' + lic[0], '--footer:js=' + FOOTER, '--outfile=out.js', '--log-level=warning'], 'esbuild');
+  esbuild(['entry.js', '--bundle', '--format=iife', '--minify', '--legal-comments=none', '--banner:js=' + lic[0], '--footer:js=' + FOOTER, '--outfile=out.js', '--log-level=warning']);
   const body = fs.readFileSync(path.join(tmp, 'out.js'));
   const ctx = vm.createContext({ console: { log() {}, warn() {}, error() {} } });
   vm.runInContext(body.toString('utf8'), ctx, { filename: OUT });
@@ -236,7 +256,7 @@ function addons(version, outDir) {
   const T = (() => { const ctx = vm.createContext({ console: quiet }); vm.runInContext(fs.readFileSync(path.join(ROOT, OUT), 'utf8'), ctx); return ctx.THREE; })();
   if (!T || T.REVISION !== rev) die(`${OUT} is r${T && T.REVISION}, not r${rev}: node tools/vendor/three.mjs core ${version} first (the add-ons are checked on it)`);
   const out = path.resolve(ROOT, outDir);
-  const { tmp, run, pack } = tempRun();
+  const { tmp, pack, esbuild } = tempRun();
   const pkg = pack(`three@${version}`), jsm = path.join(pkg, 'examples', 'jsm');
   const lic = LICENSES.map(([spec, say]) => ({ spec, say, text: fs.readFileSync(path.join(pack(spec, path.join(tmp, spec.replace(/[@/]/g, '_'))), 'LICENSE'), 'utf8').trim() }));
   const fileOf = new Map(ADDONS.map(([name, f]) => [path.join(jsm, f), name]));
@@ -303,7 +323,7 @@ function addons(version, outDir) {
     fs.writeFileSync(e, `import { ${K.exports.join(', ')} } from './${f}';\n` + (K.cls ? K.exports.map(x => `THREE.${x} = ${x};`).join('\n') : `const ${name} = { ${K.exports.join(', ')} };\nTHREE.${name} = ${name};`) + '\n');
     return path.relative(tmp, e);
   });
-  run('npx', ['--yes', ESBUILD, ...entries, '--bundle', '--format=esm', '--outdir=out', '--log-level=warning', '--legal-comments=inline'], 'esbuild');
+  esbuild([...entries, '--bundle', '--format=esm', '--outdir=out', '--log-level=warning', '--legal-comments=inline']);
   const texts = {}, rows = [];
   for (const [name, f] of ADDONS) {
     let body = fs.readFileSync(path.join(tmp, 'out', `__studio_${name}.js`), 'utf8').trim();
@@ -381,7 +401,11 @@ export function main(A) {
   if (A[0] === '--check') check();
   else if (A[0] === 'core') core(A[1]);
   else if (A[0] === 'addons') addons(A[1], A.includes('--out') ? A[A.indexOf('--out') + 1] : ADDON_DIR);
-  else die(`no mode ${A[0]}: core <version>, --check or addons (--help)`, 2);
+  else if (A[0] === '--esbuild-lock') {
+    const r = writeLock(ESBUILD_LOCK, 'networks-esbuild', { esbuild: ESBUILD.split('@')[1] });
+    if (r.err) die(`npm install --package-lock-only failed (offline?):\n${r.err}`, 3);
+    console.log(`wrote tools/vendor/esbuild-lock.json: ${r.count} packages for ${ESBUILD} (its platform packages, each with its sha512 integrity)`);
+  } else die(`no mode ${A[0]}: core <version>, --check, addons or --esbuild-lock (--help)`, 2);
 }
 // (run as a tool, here or through tools/three/vendor.mjs, which calls main; imported by vendor.mjs, nothing runs)
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2));

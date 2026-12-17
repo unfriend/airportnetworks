@@ -7,7 +7,8 @@
 // exit 3: never a pass.
 //   node tools/vendor/cross.mjs [--only airports,mutation,qubits] [--cache <dir>]   (about 15 s once fetched)
 //   node tools/vendor/cross.mjs --lock     tools/vendor/cross-lock.json written again from PINS (npm, network)
-// What each compares (exit 1 when one disagrees; a KNOWN disagreement is printed, not failed):
+// What each compares (exit 1 when one disagrees, or a KNOWN one agrees now: take it out; a KNOWN disagreement is printed,
+// not failed):
 //   airports  the network decoded from NET_B64 (packages/airports/src/sets/model.js) as the story decodes it:
 //             its stored degrees and betweenness against graphology-metrics' (both scaled by their largest: the
 //             largest difference within float32's 1e-6, the top ten the same airports in the same order); NETG
@@ -25,21 +26,17 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { ROOT, sha256 } from './manifest.mjs';
+import { ROOT, sha256, lockDeps, writeLock, installLock } from './manifest.mjs';
 
 const PINS = { graphology: '0.26.0', 'graphology-metrics': '2.4.2', 'graphology-shortest-path': '2.1.0', 'graphology-components': '1.5.4', mathjs: '15.3.0', 'ml-matrix': '6.15.1' };
-// (the known disagreements: name -> why; a check named here that agrees says so, so the entry can go)
+// (the known disagreements: name -> why; a check named here that agrees fails the run until its entry is taken out)
 const KNOWN = { 'qubits blurred': 'plan row QC: QMATH.modes does not settle where the eigen gap is small', 'qubits random': 'plan row QC: likewise' };
 const LOCK = path.join(ROOT, 'tools', 'vendor', 'cross-lock.json');
 const A = process.argv.slice(2);
 const val = (f, d) => { const i = A.indexOf(f); return i >= 0 && A[i + 1] !== undefined ? A[i + 1] : d; };
 const ONLY = val('--only', '') ? val('--only', '').split(',') : null;
-const npm = (args, cwd, timeout = 300000) => spawnSync('npm', args, { cwd, encoding: 'utf8', timeout, maxBuffer: 1 << 26 });
-const lockDeps = text => JSON.parse(text).packages[''].dependencies;
-const pkgJson = deps => JSON.stringify({ name: 'networks-cross-checks', private: true, dependencies: deps }, null, 2) + '\n';
 
 if (A.includes('--help') || A.includes('-h')) {
   const text = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
@@ -47,13 +44,9 @@ if (A.includes('--help') || A.includes('-h')) {
   process.exit(0);
 }
 if (A.includes('--lock')) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cross-lock-'));
-  fs.writeFileSync(path.join(tmp, 'package.json'), pkgJson(PINS));
-  const r = npm(['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], tmp);
-  if (r.status !== 0) { console.log(`npm install --package-lock-only failed (offline?):\n${(r.stdout || '') + (r.stderr || '')}`); process.exit(3); }
-  fs.copyFileSync(path.join(tmp, 'package-lock.json'), LOCK);
-  fs.rmSync(tmp, { recursive: true, force: true });   // (this run's own temporary folder)
-  console.log(`wrote tools/vendor/cross-lock.json: ${Object.keys(JSON.parse(fs.readFileSync(LOCK, 'utf8')).packages).length - 1} packages for ${Object.entries(PINS).map(([n, v]) => n + '@' + v).join(', ')}`);
+  const r = writeLock(LOCK, 'networks-cross-checks', PINS);
+  if (r.err) { console.log(`npm install --package-lock-only failed (offline?):\n${r.err}`); process.exit(3); }
+  console.log(`wrote tools/vendor/cross-lock.json: ${r.count} packages for ${Object.entries(PINS).map(([n, v]) => n + '@' + v).join(', ')}`);
   process.exit(0);
 }
 
@@ -63,28 +56,22 @@ if (JSON.stringify(lockDeps(lockText)) !== JSON.stringify(Object.fromEntries(Obj
   console.log('FAIL tools/vendor/cross-lock.json is not PINS\' lock: node tools/vendor/cross.mjs --lock'); process.exit(1);
 }
 const CACHE = path.resolve(val('--cache', path.join(os.tmpdir(), 'networks-cross-' + sha256(lockText).slice(0, 12))));
-const DONE = path.join(CACHE, 'node_modules', '.networks-cross-ok');
-if (!fs.existsSync(DONE) || fs.readFileSync(DONE, 'utf8') !== sha256(lockText)) {
-  fs.mkdirSync(CACHE, { recursive: true });
-  fs.writeFileSync(path.join(CACHE, 'package.json'), pkgJson(lockDeps(lockText)));
-  fs.writeFileSync(path.join(CACHE, 'package-lock.json'), lockText);
-  const t = Date.now(), r = npm(['ci', '--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error'], CACHE);
-  if (r.status !== 0) {
-    const why = ((r.stderr || '') + (r.stdout || '') + (r.error ? String(r.error) : '')).split('\n').filter(l => /ERR|error/i.test(l)).slice(0, 3).join(' / ') || 'npm ci failed';
-    console.log(`SKIPPED every cross-check: the pinned libraries could not be installed (${why.slice(0, 300)}).\nNothing was compared: offline is never a pass. (folder ${CACHE})`);
-    process.exit(3);
-  }
-  fs.writeFileSync(DONE, sha256(lockText));
-  console.log(`installed the pinned libraries (npm ci, every integrity checked against tools/vendor/cross-lock.json) into ${CACHE} in ${((Date.now() - t) / 1000).toFixed(1)} s`);
+const inst = installLock(LOCK, 'networks-cross-checks', CACHE);
+if (inst.err) {
+  console.log(`SKIPPED every cross-check: the pinned libraries could not be installed (${inst.err.slice(0, 300)}).\nNothing was compared: offline is never a pass. (folder ${CACHE})`);
+  process.exit(3);
 }
+if (inst.secs) console.log(`installed the pinned libraries (npm ci, every integrity checked against tools/vendor/cross-lock.json) into ${CACHE} in ${inst.secs.toFixed(1)} s`);
 const lib = createRequire(path.join(CACHE, 'package.json'));
 const here = createRequire(import.meta.url);
 for (const [n, v] of Object.entries(PINS)) { const got = JSON.parse(fs.readFileSync(path.join(CACHE, 'node_modules', n, 'package.json'), 'utf8')).version; if (got !== v) { console.log(`FAIL ${n} is ${got} in ${CACHE}, not the pinned ${v}`); process.exit(1); } }
 
-let bad = 0, known = 0, oks = 0;
+let bad = 0, known = 0, oks = 0, stale = 0;
 const ok = (cond, what, name) => {
   if (name && KNOWN[name]) {
-    if (cond) console.log(`ok   ${what} (KNOWN said it disagrees: ${KNOWN[name]}; it agrees now: take '${name}' out of KNOWN in tools/vendor/cross.mjs)`);
+    // (a KNOWN entry that agrees now counts as agreeing, and fails the run until it is taken out: a stale entry would
+    // hide the next disagreement of that check)
+    if (cond) { oks++; stale++; console.log(`ok   ${what}\nFAIL stale KNOWN '${name}' (${KNOWN[name]}): it agrees now: take it out of KNOWN in tools/vendor/cross.mjs`); }
     else { known++; console.log(`known ${what} (${KNOWN[name]})`); }
     return;
   }
@@ -189,5 +176,5 @@ if (want('qubits')) {
   }
 }
 
-console.log(`${oks} agree, ${bad} disagree${known ? `, ${known} known to disagree (KNOWN)` : ''}${ONLY ? ` (--only ${ONLY.join(',')})` : ''}`);
-process.exit(bad ? 1 : 0);
+console.log(`${oks} agree, ${bad} disagree${known ? `, ${known} known to disagree (KNOWN)` : ''}${stale ? `, ${stale} stale KNOWN (agree now: take them out)` : ''}${ONLY ? ` (--only ${ONLY.join(',')})` : ''}`);
+process.exit(bad || stale ? 1 : 0);
