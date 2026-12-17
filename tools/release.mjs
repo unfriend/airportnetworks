@@ -79,8 +79,10 @@ if (!HOMETAG.test(index)) fail('index.html does not load home.js as <script src=
 // (17 December 2026: the modules are tools/app-files.mjs's MODULES, which also stamps the page's FILES, below)
 const MODSTAMP = /const MODS_FP = \{[^}\n]*\};/;
 if (!MODSTAMP.test(index)) fail('index.html has no MODS_FP stamp (const MODS_FP = {};, in HOST.mods)');
+// (index.html as it will be once the page's HOST.mods FILES is stamped from tools/app-files.mjs, so a run that writes that
+// table gives the id the next run finds)
 const shellText = [
-  index.replace(STAMP, 'shell: {},').replace(MODSTAMP, 'const MODS_FP = {};').replace(LISTTAG, '<script src="stories/list.js"></script>').replace(HOMETAG, '<script src="home.js"></script>').replace(/^<(title>|meta (name="(description|twitter:[^"]*)"|property="og:[^"]*"))[^\n]*$/gm, ''),
+  stamp('index.html', index, root).replace(STAMP, 'shell: {},').replace(MODSTAMP, 'const MODS_FP = {};').replace(LISTTAG, '<script src="stories/list.js"></script>').replace(HOMETAG, '<script src="home.js"></script>').replace(/^<(title>|meta (name="(description|twitter:[^"]*)"|property="og:[^"]*"))[^\n]*$/gm, ''),
   ...shellIdFiles().slice(1).map(read),   // (the shell's files after index.html, in their order: tools/app-files.mjs's shell)
 ].join('\n\u0000\n');
 const id = fingerprint(shellText);
