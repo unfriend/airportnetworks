@@ -22,7 +22,9 @@ until then they were pasted into one file):
     itself (`node tools/smoke.mjs --block-times` lists them).
 
 Nothing runs when a file is imported: `--list`, `--blocks` and `--block-times` load every file and print from the
-registry (`--list`'s step names come from each block's own function, as written). A block's dynamic imports are
+registry. `--list`'s step names are still read from each block's own function text (a match of `step('...')`), not
+declared: write a step's name as a string in `step(...)`. A step that runs with a name `--list` does not hold prints
+`note  this step is not in --list` under its line, so it cannot drop out unseen. A block's dynamic imports are
 relative to this folder (`import('../lib/serve.mjs')`); a path from `SMOKE_URL` is relative to `tools/smoke.mjs`, as
 it was when the blocks were one file. Find a block's file with `grep -lE "(block|group)\('<id>'" tools/smoke/*.mjs`.
 A failing check's stack names the block file and its line: edit it there and run the test again; nothing is built.

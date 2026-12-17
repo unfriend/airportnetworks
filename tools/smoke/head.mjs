@@ -78,7 +78,15 @@ export let chromium, browser, page, startSW, STORY_KEYS, EXTRA, stepsRun = 0;
 export const errors = [], startReqs = [];
 // (a block passed over that counts as run: its line starts 'skip ')
 export const stepRan = () => { stepsRun++; };
-export const step = async (name, fn, always) => { if (!BLOCK && ONLY && !always && !name.startsWith(ONLY)) return; stepsRun++; const n = errors.length; try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } console.log((errors.length > n ? 'FAIL ' : 'ok   ') + name); if (errors.length > n && process.env.SMOKE_SHOW) console.log(errors.slice(n).map(e => '     ' + String(e).slice(0, 1500)).join('\n')); };
+// A step that ran but that --list does not name (its name not written as a string in step(...), so the listing, which reads
+// each block's text, cannot see it, and --only cannot find it by name) is said under its line, not dropped in silence: a
+// listed name's ${...} parts and escapes match anything
+let LISTED = null;
+const listed = name => {
+  if (!LISTED) LISTED = listing().filter(l => /^ *step /.test(l)).map(l => new RegExp('^' + l.replace(/^ *step /, '').split(/(\$\{[^}]*\}|\\.)/).map((p, i) => (i % 2 ? '[^]*' : p.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&'))).join('') + '$'));
+  return LISTED.some(r => r.test(name));
+};
+export const step = async (name, fn, always) => { if (!BLOCK && ONLY && !always && !name.startsWith(ONLY)) return; stepsRun++; const n = errors.length; try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } console.log((errors.length > n ? 'FAIL ' : 'ok   ') + name); if (!listed(name)) console.log('note  this step is not in --list: write its name as a string in step(...)'); if (errors.length > n && process.env.SMOKE_SHOW) console.log(errors.slice(n).map(e => '     ' + String(e).slice(0, 1500)).join('\n')); };
 export const smokeStep = step;
 // The browser and the first page, on the start page; the stories' keys and the pages that are no stories
 export async function setup() {

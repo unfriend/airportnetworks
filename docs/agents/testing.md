@@ -6,19 +6,19 @@
 - 116: The contract test (three.js stage 1) (2.3 KB)
 - 138: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
 - 182: Cross-checks with pinned libraries (2.4 KB)
-- 202: Listing the tests and the docs' tools (5.1 KB)
-- 257: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 303: The smoke test (`tools/smoke.mjs`) (83.0 KB)
-  - 366: Smoke blocks (47.3 KB)
-  - 450: `--only <words>` and `--block <id>` (2.0 KB)
-  - 472: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 482: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 726: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
-- 824: Other tools (53.5 KB)
-- 896: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 908: Known red results on this machine (31.4 KB)
-- 971: Traps for a test writer (12.1 KB)
-- 1084: Useful URL hashes and the console (4.8 KB)
+- 202: Listing the tests and the docs' tools (5.3 KB)
+- 259: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 305: The smoke test (`tools/smoke.mjs`) (83.1 KB)
+  - 368: Smoke blocks (47.3 KB)
+  - 452: `--only <words>` and `--block <id>` (2.0 KB)
+  - 474: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 484: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 728: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
+- 826: Other tools (53.5 KB)
+- 898: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 910: Known red results on this machine (31.4 KB)
+- 973: Traps for a test writer (12.1 KB)
+- 1086: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -205,6 +205,8 @@ The three big tests say what they hold without running (nothing starts: no serve
 
 - `node tools/smoke.mjs --list` - every block (`block <name>`) and step (`step <name>`, indented inside a block): the
   registered blocks in order, each one's step names read from its own function as written (`${key}` left unfilled). `--only <words>` takes these names.
+  The step names are found by a match of `step('...')` in the block's text, not declared: a step whose name is not
+  written as a string there runs with `note  this step is not in --list` under its line.
 - `node tools/smoke.mjs --blocks` - every block's id, one a line: the registered `block('...')` and `group('...')` blocks and each
   of the app's stories (the index's order: each `story.json`'s `order`) by its key; `--block <id>` takes them. `--block-times` - each id with the seconds its block declares (0: none).
   `--help` - the flags.
@@ -310,7 +312,7 @@ line, the registry, `setup()`, `step`, `errors`, and `page`, `browser`, `STORY_K
 and registers its blocks: `block('<id>', fn)` runs when `runs(id)`, `group('<id>', fn)` when `inGroup(id)`, `code(fn)`
 always (the stories' blocks, which choose their own steps). A block that needs more than smoke-all's 900 s says so
 with itself: `block('<id>', { timeout: 1200 }, fn)`. `--list` and `--blocks` come from the registry (the step names
-from each block's own function text); `--block-times` gives each id with its declared seconds. Edit the block file and
+from each block's own function text, a step outside them said by a `note` line when it runs); `--block-times` gives each id with its declared seconds. Edit the block file and
 run `tools/smoke.mjs` as before: nothing is built or pasted, and a failure's stack names the block file and its line.
 `grep -lE "(block|group)\('<id>'" tools/smoke/*.mjs` finds a block's file. A new block goes into the file of its
 neighbours, or a file of its own named between them (`24a-words.mjs`).

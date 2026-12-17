@@ -90,9 +90,12 @@ for (let i = 0; i < A.length; i++) {
   else if (++urls > 1) await refuse(`one address at most, and ${a} is a second`);
 }
 const H = await load();
-if (A.includes('--list')) { console.log(H.listing().join('\n')); process.exit(0); }
-if (A.includes('--blocks')) { for (const id of H.blockIds()) console.log(id); process.exit(0); }
-if (A.includes('--block-times')) { for (const [id, s] of H.blockTimes()) console.log(`${id}\t${s}`); process.exit(0); }
+// (a listing is written whole before the exit: --list is about 100 kB, and process.exit right after console.log cut it
+// short into a pipe at 64 kB)
+const print = async lines => { await new Promise(r => process.stdout.write(lines.join('\n') + '\n', r)); process.exit(0); };
+if (A.includes('--list')) await print(H.listing());
+if (A.includes('--blocks')) await print(H.blockIds());
+if (A.includes('--block-times')) await print([...H.blockTimes()].map(([id, s]) => `${id}\t${s}`));
 
 await H.setup();
 for (const e of H.entries()) if (H.chosen(e)) await e.fn();
