@@ -12,7 +12,10 @@
 //     tools/engine/uses.mjs), runs its own tests (src/test-*.mjs), node --check on the built files and the scan (packages/
 //     index.json; a change to a package's files needs no new VERSION and, since 4 December 2026, no run of
 //     tools/release.mjs: version.json holds no package; docs/agents/packages.md), then the checks (the build's, the
-//     scan's and the release's --check) and tools/packages/check.mjs (with --load when Playwright is installed);
+//     scan's and the release's --check) and tools/packages/check.mjs (with --load when Playwright is installed); and each
+//     story that reads its sources is proved too (17 December 2026, plan row IR: tools/engine/readers.mjs): its own tests,
+//     and check.mjs --load where Playwright is installed; the readers with no test of their own are named, and a story
+//     holding a copy by hand of one of its files is a warning (tools/engine/copies.mjs);
 //  4. says when the words the voice speaks changed since the recording (the recording then no longer matches);
 //  5. commits (<key>: <sentence>), merges GitHub's dev if it moved on (a conflict in a generated file: GitHub's copy, then
 //     built again; in a source file: stops, the commit kept here), and pushes (never forced; a rejected push: fetch, merge,
@@ -173,6 +176,18 @@ async function buildAndCheck(full, rebuild = []) {
     const pw = await playwright();
     if (!pw) say('(Playwright with Chromium is not installed here: the story is not opened headless; the rules are checked without it.)');
     if (!node('tools/packages/check.mjs', [P, ...(pw ? ['--load'] : [])]).ok) stop(`tools/packages/check.mjs found a problem with your story (the FAIL lines above).`);
+    // (IR: the stories that read this one's sources, proved as well as built: their own tests, and each opened headless)
+    const rk = readerList.filter(r => r.pkg).map(r => r.pkg);
+    if (rk.length) {
+      step(`The stories that read yours: ${rk.join(', ')}`);
+      const { proveReaders } = await import(pathToFileURL(abs('tools/engine/readers.mjs')).href);
+      const r = await proveReaders(rk, { root, load: !!pw, say });
+      if (r.failed.length) stop(`a story that reads yours failed its proof (above: ${r.failed.map(f => f.split(':')[0]).join('; ')}). Your change reaches it; ask the maintainer.`);
+    }
+    try {
+      const { copiesList } = await import(pathToFileURL(abs('tools/engine/copies.mjs')).href);
+      for (const c of copiesList(root).filter(c => c.from.startsWith(P) && c.moved)) say(`Note: ${c.file} is a copy by hand of ${c.from}, which changed: tell the maintainer, who looks whether the change belongs in the copy too (tools/engine/copies.mjs).`);
+    } catch (e) { /* no copies list: nothing to say */ }
   }
 }
 

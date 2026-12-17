@@ -7,16 +7,20 @@
 // //#use lines after it name; each line `//#use name name ...` is replaced by those parts, in that order, joined by
 // newlines, exactly as tools/engine/parts.mjs expand() does; the parts pasted are not read again. Then the first line
 // `//@@KIT@@` (which part K brings) is replaced by the kit, as the builds paste it (kitText below).
-// parts: { <area>: { <name>: <text> } }; kit: the kit's text. Throws on a //#use before any //#from or an unknown part.
-export function assemble(text, parts, kit) {
+// parts: { <area>: { <name>: <text> } }; kit: the kit's text; alias (the engine contract, 16 December 2026; optional):
+// { <area>: { <old name>: <part's name now> } }, pack.mjs's ALIAS: a name a released story's main.js may still name that
+// is no longer a part, read as the part it became (engine.js passes its own when the shell gives none). Throws on a
+// //#use before any //#from or an unknown part (neither a part nor an alias of one).
+export function assemble(text, parts, kit, alias) {
   let area = null;
   const out = String(text).replace(/^\/\/#from (\S+)[ \t]*\n|^\/\/#use (.+)$/gm, (_, from, names) => {
     if (from) { area = from; return ''; }
     const P = area && parts[area];
     if (!P) throw new Error(area ? 'the engine has no parts file ' + area : 'a //#use line before any //#from line');
     return names.trim().split(/\s+/).map(n => {
-      if (!Object.prototype.hasOwnProperty.call(P, n)) throw new Error('the engine\'s ' + area + ' has no part ' + n);
-      return P[n];
+      const A = alias && alias[area], to = Object.prototype.hasOwnProperty.call(P, n) ? n : A && Object.prototype.hasOwnProperty.call(A, n) ? A[n] : null;
+      if (to === null || !Object.prototype.hasOwnProperty.call(P, to)) throw new Error('the engine\'s ' + area + ' has no part ' + n);
+      return P[to];
     }).join('\n');
   });
   return out.replace('//@@KIT@@\n', () => kit);

@@ -25,6 +25,8 @@
 // --check also runs node tools/packages/scan.mjs --check (and the builds' checks below: home.js, engine.js and, since 16
 // December 2026, tools/paste.mjs --check: shared.js, index.html and tools/smoke.mjs as their parts paste them). index.html is
 // pasted from its parts (tools/shell/index/): the stamp goes into the parts that hold it, then index.html is pasted.
+// A write also runs node tools/engine/pack.mjs --keep (17 December 2026, the engine contract): the part names the stories'
+// main.js files take are added to tools/engine/kept-names.json, which a later engine.js must still answer (pack.mjs).
 // The state lines (November 2026): between <!-- state (tools/release.mjs) --> and <!-- /state --> in HANDOVER.md and
 // docs/setup-and-release.md, the release, the room format and whatsnew.json's date, written here and checked by --check
 // (a copy without the file, a test's, skips it; a file without the markers is out of date). Nothing else in them is touched.
@@ -200,6 +202,9 @@ if (check) {
   warn();
   process.exit(ok && swOk && !news && !ws.length && !ahead.length ? 0 : 1);
 }
+// (the engine contract, 17 December 2026: the part names every story's main.js takes added to the kept list, so a later
+// engine that drops one is refused unless an alias maps it; tools/engine/pack.mjs --keep, which only ever adds)
+if (fs.existsSync(path.join(root, 'tools/engine/pack.mjs'))) try { execFileSync(process.execPath, [path.join(root, 'tools/engine/pack.mjs'), '--keep'], { stdio: 'inherit' }); } catch (e) { fail('tools/engine/pack.mjs --keep failed (above)'); }
 if (swOut !== swText) { fs.writeFileSync(path.join(root, 'sw.js'), swOut); console.log("wrote sw.js's story files (from stories/list.js)"); }
 if (stamped !== index) {
   if (!pasted) fs.writeFileSync(path.join(root, 'index.html'), stamped);

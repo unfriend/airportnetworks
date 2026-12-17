@@ -33,7 +33,8 @@ tab and the body template (S3, 9 December 2026; "The body (S3)"), and the zoom a
 zoom from the Earth to a protein on the globe, body, cell and protein parts, a list of levels moved by one value, two drawn
 at most, a scale bar always on screen, the Zoom tab and the zoom template (S4, 9 December 2026; "The zoom across scales
 (S4)"), and data and sources as a standard: one lookup of the authors' numbers with each number's source, the Sources tab
-and the data template (S5, 9 December 2026; "Data and sources (S5)").
+and the data template (S5, 9 December 2026; "Data and sources (S5)"), and the engine contract: no part a story or a
+released story names is dropped without an alias (EC, 17 December 2026; "The engine contract").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -1320,6 +1321,28 @@ airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
   the takers the new table adds (`W.usesLate`). `node relay/test.mjs`'s step *--build: the files another story's build
   takes* proves both with a stand-in table that takes 3 s.
 - `tools/packages/publish.mjs` names a package's readers from the table too (besides its text match).
+- A giver's readers tested (plan row IR, 17 December 2026; `tools/engine/readers.mjs`): `all.mjs <file>` (with files of
+  `packages/`, a write or `--check`) and `publish.mjs` do not only rebuild the stories that read a changed giver, they prove
+  them: each reader's own `src/test-*.mjs`, then `tools/packages/check.mjs packages/<key> --load` where Playwright with
+  Chromium is installed (loaded, played, explore mode, the headset's panel painted, no console error). A failure fails
+  `all.mjs` (exit 1) or stops `publish.mjs`; not run after a failed build; `all.mjs --no-readers` skips it. The readers
+  with no test of their own are named: endo, micro, ovary, pet and zoom today, so for them only the load proves anything.
+  The giver's own test is the giver's (`publish.mjs` runs it; `all.mjs` leaves it to its author). Each load takes about
+  10 s here; lbi's body reaches five readers. `node tools/engine/readers.mjs <key> ... [--no-load]` proves stories by hand.
+  Each reader is announced as it starts (`proving <key> (2 of 5; 31 s so far)`). An agent's foreground command is cut at
+  590 s: for a giver with many readers (lbi's body, ppicell's sets) run `all.mjs <file> --no-readers`, then
+  `readers.mjs` on the readers in two or three calls, or the whole in the background.
+  The load needs `engine.js` stamped in `index.html` (`MODS_FP`): on a branch whose `engine.js` changed before its release
+  (`VERSION` and `node tools/release.mjs`), every load fails with a timeout, as every story does in the app then.
+- Copies by hand (plan row IR; `tools/engine/copies.mjs`): two stories adapted another's file into one of their own, which
+  no build reads, so neither `uses` nor the readers' proof reaches them: cellstress's `sets/cell.js` (spatial's model cell,
+  `packages/spatial/src/sets/model.js`) and cdk5's `sets/net.js` (the soil story's net set). Neither is byte for byte its
+  original (each was rebuilt round its own data), so they cannot be taken by `uses`; each is listed in the copier's
+  `src/copies.json` (`file`, `from`, `what`, and `seen`: the original's fingerprint, `norm`ed, when the copy last looked
+  at it). When the original's code changes, `all.mjs --check`, `all.mjs <the original>`, `publish.mjs` of its story and
+  `uses.mjs`'s table warn (never fail) until someone has looked whether the change belongs in the copy too and run
+  `node tools/engine/copies.mjs --seen <key>`. `copies.mjs` alone lists them; `--of <file>` the copies of a file. A
+  story's branch writes only its own `copies.json`.
 - The table (`takenby.mjs`, from `uses.mjs`'s):
 
 <!-- takenby: uses (tools/engine/takenby.mjs) -->
@@ -1363,9 +1386,15 @@ airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
   folder (a copy of `tools/engine`, a giving package, a taking package from hello): the list builds the same text as
   pasting by hand; `upTo`; `--uses`; a file taken whole and cut recorded once each way; a missing story, set or marker
   refused with its message; the build's own key refused; `usesTable`, `reaches` and `handReads`; and on the real app:
-  `lbi/body` reaches lbi, micro, ovary, pet, topo and zoom, airports' model reaches airports, the exposome and pass, no
+  `lbi/body` reaches lbi, micro, ovary, pet, topo and zoom, airports' model reaches airports and pass (the exposome takes
+  the shared globe parts since 7 December 2026, not airports' model), no
   build reads another story's file by hand, and `all.mjs` and `uses.mjs --of` refuse a file that is not there.
 - Against `dev`, `handReads` finds 32 hand reads in 13 files (the four ways and crowds' and drawlab's paths); here none.
+- The readers and the copies (17 December 2026): `node tools/engine/test-readers.mjs` (11 checks, about a second): topo's
+  test found and the five readers with none named; `proveReaders` on a made-up root names a failing test and a story with
+  none; the two copies listed as seen; on a made-up root a comment in the original moves nothing, code moves it and
+  warns, a missing original or copy is named. By hand, in a released scratch copy: `all.mjs packages/lbi/src/sets/body.js`
+  rebuilt lbi, micro, ovary, pet, topo and zoom and proved the five readers (topo's own test, each opened headless).
 
 ## Search (slice P1-8, step 15, 7 December 2026)
 
@@ -2110,8 +2139,6 @@ outside the package's fingerprint (the scan leaves `src/` out: no device gets it
 ```json
 {
   "about": "...",
-  "program": "e1dd525f287d9dfe",
-  "lines": 3630,
   "own": "6db5457094af1666",
   "defaults": ["e1_head","e5_xr"],
   "takes": [],
@@ -2122,41 +2149,61 @@ outside the package's fingerprint (the scan leaves `src/` out: no device gets it
 }
 ```
 
-- `program`: the first 16 hex digits of the SHA-256 of the whole program put together (the build's `full`), normalised
-  as `progdiff` normalises it (`tools/engine/hooks.mjs`'s `norm`: `//` comments out, spaces folded, lines trimmed, blank
-  lines dropped); `lines`: that text's line count. A comment or spacing changed in a part changes no record; any code
-  changed does.
-- `own`: the same fingerprint of the story's own text (its engine files as the build reads them, a default's text among
-  them, its sets and what it takes from other stories, its `//#use` and `//#from` lines left out). A change to a shared
-  part changes `program` and leaves `own`; a line moved from a story into a part changes `own` and leaves `program`.
+- `own`: the first 16 hex digits of the SHA-256 of the story's own text (its engine files as the build reads them, a
+  default's text among them, its sets and what it takes from other stories, its `//#use` and `//#from` lines left out),
+  normalised as `progdiff` normalises it (`tools/engine/hooks.mjs`'s `norm`: `//` comments out, spaces folded, lines
+  trimmed, blank lines dropped). A comment or spacing changes no record.
 - `defaults`: the engine files the story takes from `tools/engine/defaults/`; `takes`: the other stories' files its build
   takes (uses, `(cut)` for one taken up to a marker); `parts`: each engine file's `//#use` names in order, one line an
   area, so `grep -l '"xrPlace"' packages/*/src/program.json` lists the stories that take a part.
-- No times, no paths, LF only; the same sources give the same bytes.
+- No times, no paths, LF only; the same sources give the same bytes. Everything in it is read off the story's `main.js`
+  and sources, so the record changes when `main.js` does, and only then.
+- A default (`tools/engine/defaults/*.js`) is the stories' own text, not a part: an edit to one still rewrites `main.js`
+  and `src/program.json` of every story that takes it (16 records for `defaults/e1_head.js`). Such an edit is an
+  integrator's step on `dev`, committed with `all.mjs`'s writes, never made in a story's branch.
 
-A write refreshes it when it differs (`wrote packages/<key>/src/program.json (the program changed: <old> -> <new>)`, or
-*the first record*, or *the program the same, its parts or takes recorded anew*); `--check` fails while it is missing or
-out of date, with the line `PROGRAM_MOVED` matches. `--full`, `--sets` and `--uses` neither read nor write it.
+Until 17 December 2026 it also held `program` and `lines`, a fingerprint of the whole program put together. A change to a
+part's text alone then rewrote every record of a story that took it (the three.js stage 1 commits 3e3375e9 and 4a6ebc23
+touched 32 records and no `main.js`): a shell change written into the stories' folders, which a story's branch must not
+touch and which conflicts with every story branch open at the time. The choice (plan row EC): the record keeps only what
+the story itself decides (its own text and the names it takes), and which stories a part's change reaches is computed
+from those names when it is asked for (`tools/engine/reach.mjs`, below), not stored. Moving every record into one shared
+file was ruled out, since a story's branch writes its own record; keeping `program` but no longer checking it would have
+let the records drift and be rewritten by whichever story built next.
 
-### What `tools/engine/all.mjs` says
+A write refreshes it when it differs (`wrote packages/<key>/src/program.json (the story's own text changed: <old> ->
+<new>)`, or *the first record*, or *the own text the same, its parts or takes recorded anew*); `--check` fails while it is
+missing or out of date, with the line `PROGRAM_MOVED` matches. `--full`, `--sets` and `--uses` neither read nor write it.
 
-A write reads every record before and after the builds; `--check` reads the builds' lines. Either way it ends by naming
-the stories whose program changed, and the proofs to run against a copy from before the change:
+### What `tools/engine/all.mjs` says, and `tools/engine/reach.mjs`
+
+`node tools/engine/reach.mjs [--since <commit>] [--json]` compares the parts' code (`norm`, comments and spaces aside) in
+`engine.js` (and `globe-land.js`) as committed at `<commit>` (default `HEAD`: what is not committed yet) with the parts
+the sources pack now (`pack.mjs`'s `packed()`), and names each part changed, new or gone, and the stories whose record's
+`parts` take one; a changed kit reaches every story that takes the part holding `//@@KIT@@` (`K`). A review of a commit
+runs it in a checkout of that commit with `--since <commit>^`. A record names a part as the story's `main.js` does, so a
+part reached through an alias (`ALIAS`, below) reaches the stories that still name its old name, listed `<area> <old>
+(now <part>)`.
+
+`all.mjs` (a write and `--check`) ends by naming the stories whose own text changed (the records before and after, or
+the builds' `--check` lines) and those that take a part changed since `HEAD` (`--since <commit>` for another), and the
+proofs to run against a copy from before the change:
 
 ```
-programs changed (src/program.json): <keys>
-  against a copy from before the change (git worktree add <before dir> <commit>), what changed: node tools/engine/progdiff.mjs <before dir> <keys>
+parts changed since HEAD: e2_scene LV; taken by <keys>
+programs changed (the story's own text, src/program.json: <keys>; a part they take: <keys>): <keys>
+  against a copy from before the change (git worktree add <before dir> HEAD), what changed: node tools/engine/progdiff.mjs <before dir> <keys>
   then prove each the same: node tools/engine/same.mjs <before dir> . --keys <keys>
                             node tools/engine/panelsame.mjs <before dir> . --keys <keys>
                             node tools/engine/xrsame.mjs <before dir> . --keys <keys>
   and on the headset, each story whole: node tools/bench/bench.mjs whole <keys>
 ```
 
-(and *first part-reach records* for stories with none yet). A changed fingerprint is a changed program by definition, so
+(and *first part-reach records* for stories with none yet). A changed part is a changed program by definition, so
 `progdiff` shows what changed rather than proving it the same; `same`, `panelsame` and `xrsame` prove the behaviour, and
-the whole-story run on the headset is the device's word. The records go in the same commit as the change, so a review
-reads in the diff which stories it reached. `tools/packages/publish.mjs` takes a conflicted `program.json` as written by
-the build (it builds again after a merge) and commits the records of the stories that read the published one.
+the whole-story run on the headset is the device's word. `tools/packages/publish.mjs` takes a conflicted `program.json`
+as written by the build (it builds again after a merge) and commits the records of the stories that read the published
+one.
 
 ### The proof (7 December 2026)
 
@@ -2173,6 +2220,48 @@ the build (it builds again after a merge) and commits the records of the stories
 - The second round of one-line parts ("The clean-ups": `FIT`, `CAM_ALIAS`, `SCENE_SHORT`, `narrationFile`,
   `hasNarration`, then `frameLife`) changed 16 and 12 records' `own` and `parts` and no `program`: the same proof
   `progdiff` gave (0 for all 26).
+- 17 December 2026 (plan row EC), the record without `program`: `test-groups.mjs`'s record checks (now: a part's code
+  changed leaves the record byte for byte, the own text changed changes `own`; the made-up package's `--check` lines as
+  before); `node tools/engine/test-contract.mjs` (the reach: engine.js on disk against the sources is no change, a part's
+  code changed names exactly the stories whose record takes it, a comment names none, the kit reaches all 32). By hand,
+  in a scratch copy: `LV` in `e2_scene.js` given one more name: `all.mjs` wrote `engine.js` and `stories/studio.js` and
+  no `packages/` file, and named the stories with the proofs (write and `--check`); committed, `reach.mjs --since HEAD~1`
+  named them again and `reach.mjs` alone nothing.
+
+## The engine contract (plan row EC, 17 December 2026)
+
+The owner, 16 December 2026, asked where the stories and the shell stand on independence. A story the engine puts
+together (`story.json` `engine`) ships only its own text and the names of the parts it takes; the parts come from the
+shell's `engine.js`. A story's `main.js` can outlive the engine it was built against (a package published to the relay by
+`tools/packages/publish.mjs`, a device's cache, a story branch merged after an engine change), so the engine promises not
+to take a name away.
+
+- `node tools/engine/pack.mjs` (a write and `--check`) refuses, writing nothing, an engine in which a name is missing
+  that any `packages/*/main.js` takes on a `//#use` line (read by area, after its `//#from` line), or that a released
+  story took: the kept list, `tools/engine/kept-names.json`, every name by parts file, only ever added to by
+  `node tools/engine/pack.mjs --keep`, which `tools/release.mjs` runs at each write. The refusal names the stories, or
+  says *a released story took*, and the remedy.
+- The remedy for a part renamed, merged or moved within its file: `ALIAS` in `pack.mjs`, `{ <area>: { <old name>: <the
+  part's name now> } }`. `assemble()` (`tools/engine/late.mjs`) reads an alias as its part (a fourth argument); `engine.js`
+  carries `ALIAS` as `HOST.engine.alias`, and its `assemble` uses it when the caller passes none, so the shell's call
+  (`E.assemble(txt, E.parts, E.kit)`) is unchanged. The Node callers (the builds' proof in `story.mjs`, `check.mjs`,
+  `all.mjs`, `arch.mjs`) pass `packed().alias`. Refused as well: an alias whose old name is a part again (drop it), one
+  whose part is gone, one in no parts file, and one leading to a part kept out of `engine.js` (`AWAY`: the shell fetches
+  `globe-land.js` by the names on a story's `//#use` lines, so it would not for the old one), and a `main.js` that names
+  both an old name and the part it is aliased to (or two old names of one part) in one parts file: `assemble()` would
+  paste the part twice.
+- Builds still use the parts by their names now: a story's own engine files are moved to the new name when a part is
+  renamed (`parts.mjs` knows no aliases), so an alias serves only `main.js` files built before.
+- A name taken out of the kept list by hand only when no release ever carried it (one added on `dev` and dropped before a
+  release). The engine's API number (`pack.mjs` `API`, `story.json` `engine`) stays 1: an alias needs nothing new of a
+  story.
+- The proof: `node tools/engine/test-contract.mjs` (28 checks, about two seconds): the sources pass; a part renamed is
+  refused with the stories named, and passes with an alias; a kept name lost is refused; the four bad aliases refused; a
+  made-up `main.js` naming an old name and its alias's part refused, the old name alone through;
+  `assemble` with and without the alias; `engine.js` carries `ALIAS` and its three-argument `assemble` puts hello together
+  as `late.mjs` does; and the reach (above), an aliased part changed reaching the stories that name its old name. By hand, in a scratch copy: `//#part MOLC` renamed `MOLC2`: `pack.mjs`
+  refused, naming drawlab's, starter-protein's and starter-zoom's `main.js`; with `ALIAS = { e2_scene: { MOLC: 'MOLC2' } }`
+  it wrote `engine.js`, and drawlab's old `main.js` was put together with `MOLC2`'s text.
 
 ## The network viewer (V1, 8 December 2026)
 

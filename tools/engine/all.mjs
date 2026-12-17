@@ -30,10 +30,20 @@
 // 2026) tools/engine/takenby.mjs --check (the who-takes-what tables of tools/engine/SPEC.md current). A run without --check
 // writes those tables too (takenby.mjs, last, with or without files: it rewrites SPEC.md only where a table changed), so
 // after a change to who takes what this one command brings them up to date, as it does the index.
-// 7 December 2026, the part-reach record: each story's build records its program's fingerprint and the parts it takes in
+// 7 December 2026, the part-reach record: each story's build records its own text's fingerprint and the parts it takes in
 // src/program.json (tools/engine/story.mjs); after the builds (or --check's) this names the stories whose program changed
 // and the proofs to run: progdiff (what changed), same, panelsame and xrsame against a copy from before, and the whole
-// story on the headset (bench.mjs whole).
+// story on the headset (bench.mjs whole). Since 17 December 2026 (plan row EC) the record holds no fingerprint of the
+// whole program, so a part's text changed alone rewrites no story's file: the stories it reaches are those whose record
+// names a part whose code differs from engine.js at HEAD (tools/engine/reach.mjs; --since <commit> compares with another),
+// besides those whose own text changed.
+// [--since <commit>]: the commit the parts are compared with (default HEAD).
+// 17 December 2026 (plan row IR), a giver's readers tested: with files of packages/ given, after the builds each story that
+// reads one of them (its takers, not the file's own story) is proved too: its own tests (src/test-*.mjs) run and, where
+// Playwright with Chromium is installed, it is opened headless (tools/packages/check.mjs --load); the readers with no test
+// of their own are named (tools/engine/readers.mjs; --no-readers skips this). The stories that hold a copy by hand of a
+// file given are named as a warning (tools/engine/copies.mjs); --check without files prints every copy whose original
+// moved since it was seen. Neither copy line ever fails.
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -44,21 +54,31 @@ import { packed } from './pack.mjs';
 import { engineFile, hasEngine, GROUPS, groupNames } from './groups.mjs';
 import { usesTable, reaches } from './uses.mjs';
 import { PROGRAM_MOVED, storyFiles } from './story.mjs';
+import { reachSince } from './reach.mjs';
+import { proveReaders } from './readers.mjs';
+import { copiesOf, copyWarnings } from './copies.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
 // (files given: only the builds a change to them reaches, from the who-takes-what table; a file outside packages/ means all)
-const changed = process.argv.slice(2).filter(a => !a.startsWith('--')).map(f => path.relative(root, path.resolve(f)).split(path.sep).join('/'));
+const SI = process.argv.indexOf('--since'), since = SI >= 0 ? process.argv[SI + 1] : 'HEAD';
+const changed = process.argv.slice(2).filter((a, i) => !a.startsWith('--') && !(SI >= 0 && i + 2 === SI + 1)).map(f => path.relative(root, path.resolve(f)).split(path.sep).join('/'));
 // (a file that is not there is refused before anything runs: a misspelt path or package key would otherwise reach no build
 // and pass for done; for a file you deleted, run all.mjs without files)
 const gone = changed.filter(f => !fs.existsSync(path.join(root, f)));
 if (gone.length) { for (const f of gone) console.log(`${f}: no such file (a misspelt path or package key? for a file deleted, run node tools/engine/all.mjs without files)`); process.exit(1); }
 let only = null;
+const readers = new Set();
 if (changed.length && changed.every(f => f.startsWith('packages/'))) {
   const { table, errors } = await usesTable(root);
   for (const e of errors) console.log(`packages/${e.key}/src/build.mjs --uses failed: ${e.error}`);
   if (errors.length) process.exit(1);
   only = new Set();
-  for (const f of changed) { const r = reaches(table, f); r.forEach(k => only.add(k)); console.log(`${f}: ${r.length ? r.join(' ') : 'no story\'s build reads it'}`); }
+  for (const f of changed) {
+    const r = reaches(table, f), own = (/^packages\/([^/]+)\//.exec(f) || [])[1];
+    r.forEach(k => { only.add(k); if (k !== own) readers.add(k); });
+    console.log(`${f}: ${r.length ? r.join(' ') : 'no story\'s build reads it'}`);
+    for (const c of copiesOf(f, root)) console.log(`warn: ${c.file} is a copy by hand of ${f} (tools/engine/copies.mjs; no build reads it): look whether the change belongs there too, then node tools/engine/copies.mjs --seen ${c.key}`);
+  }
 }
 // (a build that ends with tools/engine/story.mjs's build() uses the parts through it)
 const uses = f => { const t = fs.readFileSync(f, 'utf8'); return ['parts.mjs', 'story.mjs'].some(m => t.includes(`'../engine/${m}'`) || t.includes(`/tools/engine/${m}'`) || t.includes(`'tools', 'engine', '${m}'`)); };
@@ -92,10 +112,16 @@ for (const f of builds) {
 }
 if (!check) for (const k of named) { const a = before.get(k), b = recOf(k); if (b && a && a !== b) moved.add(k); else if (b && !a) first.add(k); }
 if (first.size) console.log(`first part-reach records (src/program.json${check ? ', not written yet' : ''}): ${[...first].join(' ')}`);
+// (the stories that take a part whose code changed since the commit: tools/engine/reach.mjs, their records' parts)
+const R = reachSince(since, root), byPart = [...R.stories.keys()].filter(k => !only || only.has(k));
+if (!R.ok) console.log(`(engine.js at ${since} could not be read: the stories a part's change reaches are not named)`);
+else if (R.parts.length || R.kit) console.log(`parts changed since ${since}: ${R.parts.map(p => `${p.area} ${p.name}${p.how === 'changed' ? '' : ` (${p.how})`}`).join(', ')}${R.kit ? (R.parts.length ? ', ' : '') + 'the kit' : ''}; ${byPart.length ? `taken by ${byPart.join(' ')}` : 'no story takes them'}`);
+const ownMoved = [...moved];
+for (const k of byPart) moved.add(k);
 if (moved.size) {
   const K = [...moved], ks = K.join(','), B = '<before dir>';
-  console.log(`programs changed (src/program.json${check ? ': rebuild them with node tools/engine/all.mjs' : ''}): ${K.join(' ')}\n`
-    + `  against a copy from before the change (git worktree add ${B} <commit>), what changed: node tools/engine/progdiff.mjs ${B} ${K.join(' ')}\n`
+  console.log(`programs changed (${[ownMoved.length ? `the story's own text, src/program.json${check ? ': rebuild them with node tools/engine/all.mjs' : ''}: ${ownMoved.join(' ')}` : '', byPart.length ? `a part they take: ${byPart.join(' ')}` : ''].filter(Boolean).join('; ')}): ${K.join(' ')}\n`
+    + `  against a copy from before the change (git worktree add ${B} ${byPart.length ? since : '<commit>'}), what changed: node tools/engine/progdiff.mjs ${B} ${K.join(' ')}\n`
     + `  then prove each the same: node tools/engine/same.mjs ${B} . --keys ${ks}\n`
     + `                            node tools/engine/panelsame.mjs ${B} . --keys ${ks}\n`
     + `                            node tools/engine/xrsame.mjs ${B} . --keys ${ks}\n`
@@ -126,7 +152,7 @@ if (check && !only) {
     if (m) for (const name of useOf(path.join(SE, f))) shared.push([m[1], name]);
   }
   // (a story put together when it opens, story.json's engine, v276: its main.js is its own code, so the program is read)
-  const PK = packed(), whole = f => { const t = fs.readFileSync(f, 'utf8'), sj = path.join(path.dirname(f), 'story.json'); let e; try { e = JSON.parse(fs.readFileSync(sj, 'utf8')).engine; } catch (x) { /* none */ } return e ? assemble(t, PK.parts, PK.kit) : t; };
+  const PK = packed(), whole = f => { const t = fs.readFileSync(f, 'utf8'), sj = path.join(path.dirname(f), 'story.json'); let e; try { e = JSON.parse(fs.readFileSync(sj, 'utf8')).engine; } catch (x) { /* none */ } return e ? assemble(t, PK.parts, PK.kit, PK.alias) : t; };
   const text = f => { if (!built.has(f)) built.set(f, '\n' + code(whole(f)) + '\n'); return built.get(f); };
   let n = 0, miss = [];
   const per = {};
@@ -162,5 +188,19 @@ if (!check || !only) {
   try { console.log(`${name}: ` + execFileSync(process.execPath, [path.join(here, 'takenby.mjs'), ...how], { cwd: root, stdio: 'pipe' }).toString().trim()); }
   catch (e) { bad++; console.log(String(e.stdout || e.message).trim() || `${name} failed`); }
 }
+// (copies by hand whose original moved since seen: a warning, never a failure)
+if (check && !only) { const W = copyWarnings(root); for (const w of W) console.log(w); if (!W.length) console.log('copies by hand (tools/engine/copies.mjs): every original as its copy last saw it'); }
+// (a giver's readers, IR: each story that reads a file given, proved; not after a failed build, which says enough)
+let unproved = 0;
+if (readers.size && !process.argv.includes('--no-readers')) {
+  if (bad) console.log(`the readers (${[...readers].join(' ')}) are not proved: a build failed above`);
+  else {
+    console.log(`proving the stories that read the files given: ${[...readers].join(' ')}`);
+    const r = await proveReaders([...readers], { root });
+    unproved = r.failed.length;
+    console.log(unproved ? `${unproved} of the readers' proofs failed (above)` : `the readers proved (${r.loaded ? 'their own tests, and each opened headless' : 'their own tests'})`);
+  }
+}
 console.log(`${builds.length} builds ${check ? 'checked' : 'run'}${bad ? `, ${bad} ${check ? 'out of date' : 'failed'}` : ''}`);
+if (unproved) process.exit(1);
 process.exit(bad ? 1 : 0);

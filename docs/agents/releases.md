@@ -1,13 +1,13 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 19: Releasing (1.0 KB)
-- 32: Built files (2.6 KB)
-- 54: Rebuilding dependants (1.6 KB)
-- 73: The logbook and the md files (1.5 KB)
-- 89: Vendoring: the three tiers (2.6 KB)
-- 118: Files a build rewrites (1.2 KB)
-- 132: Git steps (0.7 KB)
+- 19: Releasing (1.1 KB)
+- 33: Built files (2.6 KB)
+- 55: Rebuilding dependants (3.5 KB)
+- 90: The logbook and the md files (1.5 KB)
+- 106: Vendoring: the three tiers (2.6 KB)
+- 135: Files a build rewrites (1.2 KB)
+- 149: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -21,7 +21,8 @@ December 2026)" and "House rules and the owner's working words".
 - Bump `VERSION` in `sw.js` whenever an app file outside a package changes, or installed copies (and headsets)
   keep serving the old cache. Then run `node tools/release.mjs` (it writes `version.json`, stamps the shell's
   release into `index.html` and writes `sw.js`'s story entries; commit them; `--check` says whether they are
-  current) and rewrite `whatsnew.json` by hand for the release (`version`, `date`, a handful of short sentences
+  current; a write also adds the part names the stories take to the engine's kept list, `tools/engine/kept-names.json`:
+  commit it) and rewrite `whatsnew.json` by hand for the release (`version`, `date`, a handful of short sentences
   each under `new`, `test`, `untested`); `--check` fails while it names another release.
 - The main site is GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the
   owner's Coolify (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work
@@ -53,10 +54,26 @@ of step).
 
 ## Rebuilding dependants
 
-- No story is hand-written any more (December 2026). airports' globe is
-  `packages/airports/src/sets/model.js`: after editing it, run airports', the pass story's and the exposome's builds. spatial's cell is `packages/spatial/src/sets/model.js`, its
+- No story is hand-written any more (December 2026). Stories take other stories' set files (`uses`; `node
+  tools/engine/uses.mjs` prints who takes what, from the builds): the givers are lbi (body, tissue, web, atp), micro
+  (organs), ppicell (its cell, proteins and crowd sets, to cdk5, crowds, drawlab, the exposome and zoom), airports (model
+  to pass, graph to pass and proteins), spatial (model, to pass), topo (look, to cdk5 and soil), nmd (data and motor, to
+  endo), crowds (cull and crowds, to drawlab) and zoom (nucleus, to dive). The exposome takes the shared globe parts, not
+  airports' model. After editing a giver's file, `node tools/engine/all.mjs <file>` rebuilds the readers and proves them
+  (their own tests, each opened headless; the readers with no test, endo, micro, ovary, pet and zoom, named; `tools/engine/
+  SPEC.md`, "A giver's readers tested"); with many readers (lbi's body, ppicell's sets) that passes 590 s, so run
+  `all.mjs <file> --no-readers`, then `node tools/engine/readers.mjs <keys>` in two or three calls. Two stories hold a copy by hand that no build reads, cellstress's cell (from
+  spatial's model) and cdk5's net (from soil's): a change to the original only warns (`tools/engine/copies.mjs`; record
+  the look with `--seen <key>`). spatial's cell is `packages/spatial/src/sets/model.js`, its
   layout stored there (`LAYOUT_DATA`): after editing its lists, its cell or `solveLayout()`, run
   `node packages/spatial/src/layout.mjs` (`--check`), then spatial's build and the pass build.
+- The engine contract (plan row EC, 17 December 2026): `node tools/engine/pack.mjs` refuses an engine that drops or
+  renames a part any story's `main.js` names, or a released story named (`tools/engine/kept-names.json`, added to at each
+  `node tools/release.mjs`), unless `ALIAS` in `pack.mjs` maps the old name to a part (`tools/engine/SPEC.md`, "The engine
+  contract"). A change to a part's text alone rewrites no story's `src/program.json`: `all.mjs` and `node
+  tools/engine/reach.mjs [--since <commit>]` name the stories it reaches (through an alias too) and the proofs to run.
+  A default (`tools/engine/defaults/`) is the stories' own text: an edit to one still rewrites `main.js` and
+  `program.json` of every story that takes it, so it is an integrator's step on `dev`, never in a story's branch.
 - Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):
   `tools/engine/e5_xr.js` and `e6_panels.js` parts named in `tools/home/e5.js` and `e6.js` also go into `home.js`, a shell
   file: rebuild it and bump `VERSION`;

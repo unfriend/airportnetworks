@@ -1,0 +1,11 @@
+{
+  "about": "Files of this story adapted by hand from another story's file, which no build reads (tools/engine/copies.mjs): seen is the original's fingerprint (comments and spaces aside) when the copy last looked at it. When the original changes, tools/engine/all.mjs and publish.mjs warn until someone has looked whether the change belongs here too and run node tools/engine/copies.mjs --seen <key>.",
+  "copies": [
+    {
+      "file": "sets/cell.js",
+      "from": "packages/spatial/src/sets/model.js",
+      "seen": "81c6bbb2f87b3246",
+      "what": "the cell map story's model cell: its membrane, nucleus, ER, Golgi, mitochondria, small organelles and cytoskeleton, with the same numbers and shaders"
+    }
+  ]
+}
