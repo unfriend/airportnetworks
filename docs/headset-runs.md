@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 90**.
+**the next part is 91**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 90 measures v373 on q3x (plan row XM, extras as modules; 17 December, UTC): the whole pass story twice against v371's run of the same morning and v368's, within every mark (mean 8.40 and 8.39 ms against 8.40 and 8.42, missed 0.84 and 0.70 a second against 0.78 and 1.12, script time within 0.1 ms in every chapter); the first run's 6 frames over 25 ms came to 3 in the second, as v368's, so chance; a read-only probe found the spaceships extra listed and loaded in the headset session, owning the right stick's double click and A, not flying; flying, the controls, the sounds and the goggles starting an extra are untested on a headset.
 Part 89 measures v371 and v372 on q3x (plan rows PB, RL, PL, OL and QC; 17 December, UTC): the whole pass story on v371 and the whole qubits story on v372 are within every mark against v368's r187 runs (pass mean 8.40 ms against 8.41, missed 0.78 a second against 0.95; qubits mean 8.37 against 8.39 and 8.37, missed 0.49 against 0.76 and 0.46; script time 0.1 to 0.25 ms lower in each pass chapter, qubits chapter 4 +0.28 ms is the mode finder's work); occlusion on q3x came back granted after a sleep of about 45 s and of about 375 s (the sleep key put it to sleep; the broadcasts did not), renewed, 0 errors, never gave up, so the owner's occlusion failures are not explained by waking from sleep; the panel back and its first-frame upload are untested on a headset.
 Part 88 reads QR codes from q3u's passthrough camera in AR (plan row QR, networks-v370, no release; 16 December, UTC): `BarcodeDetector` is present but has no QR service, so jsQR in a Worker; 38 ms from capture to answer at 640 px (jsQR 14 ms), 144 ms at 1,280; five reads a second cost the AR view about +0.2 to 0.3 ms a frame and 3 to 4 more missed frames a second; `captureTime` is on the XR clock; no lens or pose data; a print page and `qr-range.js` wait for the owner's range test.
 Part 87 measures the flip, v370 (plan row TJ, stage 1, step 10, networks-v370) on q3x, with q3u's own short run (16 December, UTC): both Quest 3s came up on r187 with no switch set, every report rev 187 with GL errors 0 and no fallback, pictures as v365's r187 look (8 VR and 5 AR pairs), airports and tutorial whole within gate 2's marks (missed frames a second +0.15 to +0.34), dive chapter 7 +0.41 ms as listed, the switch back to r128 works; q3x's short run part 4 failed on our own reload.
@@ -36,6 +37,57 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 90. v373 on q3x: the whole pass story twice, and the extras' slot in a headset session (networks-v373, q3x, plan row XM)
+
+**Why.** v373 (17 December, about 14:05 UTC) moved the spaceships out of the shell into `extras/ships/`, behind the
+shell's general slot `HOST.extras` (plan row XM): the extra now loads from `extras/index.json` when a headset session
+starts, the shell hands it the right stick's double click and A, and the engine's ray claim asks the slot. This part reads
+the frame time of a whole story against v371's run of the same morning (part 89) and v368's r187 run (part 85), and asks
+the headset whether the extra is there.
+
+**When and what ran.** q3x only, 17 December UTC, about 14:02 to 14:21. No headset was listening at first (bench mode
+off); `send open --to adb --hs q3x` put it on again, and the page came up on v373 (four matches in a row). Our jobs went
+before the automatic short run after the release, which was not cancelled and not read here. Job ids (prefix
+`20261217-`):
+
+| Job | What |
+|---|---|
+| 140350-y053 | whole pass story, v373, first run |
+| 141254-wbpx | whole pass story, v373, second run (the first had 6 frames over 25 ms) |
+| 141314-dt02 | a read-only script: `HOST.extras` in the headset session (listed, loaded, holder, owners, the ships' state) |
+
+**1. The whole pass story** (mean ms / p95 ms / missed frames a second / script ms; v371 from part 89, then v373's two runs):
+
+| Chapter | v371 | v373, run 1 | v373, run 2 |
+|---|---|---|---|
+| 1 | 8.38 / 9.51 / 0.60 / 1.58 | 8.38 / 9.59 / 0.71 / 1.57 | 8.36 / 9.54 / 0.34 / 1.58 |
+| 2 | 8.37 / 9.58 / 0.51 / 1.61 | 8.39 / 9.49 / 0.84 / 1.63 | 8.37 / 9.63 / 0.58 / 1.66 |
+| 3 | 8.35 / 9.64 / 0.29 / 1.46 | 8.37 / 9.37 / 0.58 / 1.47 | 8.37 / 9.72 / 0.47 / 1.51 |
+| 4 | 8.46 / 10.37 / 1.23 / 1.56 | 8.43 / 10.22 / 0.93 / 1.55 | 8.43 / 10.21 / 0.92 / 1.53 |
+| 5 | 8.4 / 9.57 / 0.91 / 1.88 | 8.4 / 9.74 / 0.88 / 1.97 | 8.39 / 9.65 / 0.75 / 1.95 |
+| 6 | 8.39 / 9.65 / 0.75 / 1.86 | 8.4 / 9.33 / 1.00 / 1.91 | 8.4 / 9.21 / 0.90 / 1.89 |
+
+Whole runs: mean 8.40 and 8.39 ms (v371 8.40, v368 8.42), missed 0.84 and 0.70 a second (0.78 and 1.12), GPU 60 % both
+(61 and 61), longest frame 51 and 34 ms (52 and 59), frames over 25 ms 6 and 3 (1 and 3), r187 with 0 repairs, both ended
+in explore. Script time is within 0.1 ms of v371 in every chapter.
+
+The first run's six frames over 25 ms (37 to 51 ms) fell at 102 s (two), 120, 286, 354 and 403 s, spread over chapters 2
+to 6 and none at the session's start, where the extra loads; the second run had three (29 to 34 ms, at 237, 348 and 403 s),
+as v368. Against v371's 1 alone the first run is one over gate 2's rule (over 25 ms B <= A + max(3, 2 x spread)) read
+with no spread; with the spread of v373's own two runs (3 apart) both are within it, and v368 had 3. So the first run's
+count is chance, not the slot.
+
+**2. The slot in the headset session** (job `dt02`, a read-only script with the pass story's session still on):
+`HOST.extras` listed one extra, `ships`, loaded it, and gave it both controls (`owner('stick2')` and `owner('a')` both
+`ships`); no holder, nothing running, the ship not flying; shell 373. The bench page's own module list no longer names
+`ships` (it is not a shell module any more).
+
+**Verdict.** v373 costs nothing a headset can measure in a whole story, and the spaceships extra loads in a real headset
+session from its own folder. Untested on a headset: launching and flying the ship (the double click, A, the Spaceship row
+on the Settings tab), the ships in a shared room between devices on networks-80, a studio goggles item starting an extra,
+and the stick-flick guard with the goggles on; the ship's sounds under their new names are unheard. The Quest 2s were not
+run.
 
 ## 89. v371 and v372 on q3x: the whole pass and qubits stories, and occlusion across a sleep (networks-v371 and v372, q3x, plan rows PB, RL, PL, OL and QC)
 
