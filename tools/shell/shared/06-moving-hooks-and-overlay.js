@@ -245,7 +245,49 @@
     const v = uiOf(s);
     return v && PANELS.includes(v.panels) ? v.panels : 'shown';
   }
-  const stLocked = s => { const v = uiOf(s); return !!(v && v.lock === true); };
+  const stLocked = s => { const v = uiOf(s); return !!(v && v.lock === true); };   // (this circle's own: every write and toggle reads it)
+  // The room's story lock (plan row RL, FORMAT networks-79; the owner, 16 December 2026: "lock all story panels switch in
+  // shared rooms", "panel and scene but its possible to only lock the panels or only lock the scenes", "also make one
+  // that only locks the story panels in place while the content can still move"): key storylock ({ mode, by, at }, mode
+  // 'all', 'panels' or 'scenes'; '' or absent: off), one switch for every circle in the room, the ones added later and every
+  // pick at an All stories circle too (no st.<id> key: the relay's epoch rule leaves it). While it holds it wins over each
+  // circle's own lock (stLocked, kept as written and back once it goes off): 'all' the grip on the scene and the panel and
+  // Recenter, 'panels' the panel only (the scene still carried, sized and turned; Recenter brings back the scene alone),
+  // 'scenes' the scene and Recenter (the panel still carried). Not at the studio's circles, which keep their own Lock this
+  // story (its editing, items and sends are never the room lock's). Presenter mode: the presenter is held by it too.
+  // Set from a full menu's Circles tab or a page's Shared dialog, by anyone, as Lock circles; never refused by either lock
+  const SLM = ['all', 'panels', 'scenes'];
+  // (only mode is read: an unknown mode or a value that is no object reads as off; by and at are for the log and people)
+  const roomLock = () => { const v = val('storylock'); return v && typeof v === 'object' && SLM.includes(v.mode) ? v.mode : ''; };
+  const roomLockAt = s => (s && s.story !== STUDIO ? roomLock() : '');
+  // the lock that holds at a station for a grip on kind ('panel' the panel, any other the scene). No kind: locked while
+  // either is, under every mode ('panels' and 'scenes' too): for a caller that cannot say what its grip moves (the API's
+  // stationLock, the studio's, whose circles the room lock never reaches). A story's grip always names its kind, or
+  // Panels only would hold its scene and Scenes only its panel
+  function lockedAt(s, kind) {
+    const m = roomLockAt(s);
+    if (!m) return stLocked(s);
+    return m === 'all' || !kind || (m === 'panels') === (kind === 'panel');
+  }
+  // Recenter refused there (the room's 'panels' lets it bring back the scene alone)
+  const recLocked = s => { const m = roomLockAt(s); return m ? m !== 'panels' : stLocked(s); };
+  function setRoomLock(mode) {
+    if (!C.code) return false;
+    const m = SLM.includes(mode) ? mode : '';
+    if (m === roomLock()) return true;
+    publish([['storylock', { mode: m, by: C.id, at: Math.round(now()) }]]);   // (off: mode '', the room's keys outside a station are never deleted)
+    log('room story lock', { mode: m || 'off' });
+    sfx(m ? 'lock' : 'unlock', menuAt());
+    changed();
+    return true;
+  }
+  // what a person is told at a locked station (the hint, Recenter's notice): a visitor's limited menu has no lock to undo
+  const lockSay = s => {
+    const m = roomLockAt(s), lim = menuLimited();
+    if (!m) return lim ? 'This story is locked: nothing here moves.' : 'This story is locked: unlock it in the menu to move things.';
+    const what = { all: 'The stories are locked for the room: nothing here moves.', panels: 'The story panels are locked for the room.', scenes: 'The scenes are locked for the room.' }[m];
+    return what + (lim ? '' : ' Unlock them in the menu, under Circles.');
+  };
   // (one key for both: a write keeps the other's value)
   function setUi(id, o, what) {
     const s = C.stById.get(id);
@@ -283,13 +325,19 @@
   // (absent, they are where the story puts them), so its scene (offset, size, turn) and its panel glide back there for
   // everyone at its circle, as any move from the room does; in explore mode the view goes back to where the story itself
   // put it here (VW.home) and goes out as a view after a flight does. Refused while its story is locked, as the grip is
+  // (the room's story lock: refused by 'all' and 'scenes'; 'panels' brings back the scene alone)
   function recenterStation() {
     const L = sesSt();
     if (!L || !placing()) return false;
-    if (stLocked(L)) { notice('This story is locked', 'Unlock it in the menu, under Circles (Story locked: unlock), to recenter it.', 3500); return false; }
+    if (recLocked(L)) {
+      if (roomLockAt(L)) notice('Locked for the room', lockSay(L), 3500);
+      else notice('This story is locked', menuLimited() ? 'It cannot be recentered while it is locked.' : 'Unlock it in the menu, under Circles (Story locked: unlock), to recenter it.', 3500);
+      return false;
+    }
     if (presBlocked()) { presSay(-1); return false; }   // (presenter mode: only the presenter recenters it for everyone)
-    BUF.delete(kPlace(L.id)); BUF.delete(kPanel(L.id));
-    publish([[kPlace(L.id), null], [kPanel(L.id), null]]);
+    const pk = roomLockAt(L) !== 'panels';   // (the room's panels lock: the scene alone comes back, the panel stays)
+    BUF.delete(kPlace(L.id)); if (pk) BUF.delete(kPanel(L.id));
+    publish(pk ? [[kPlace(L.id), null], [kPanel(L.id), null]] : [[kPlace(L.id), null]]);
     const H = VW.home, A = C.hook && C.hook.APP;
     if (H && H.id === L.id && H.story === L.story && A && A.mode === 'explore' && C.hook.setView) guarded(() => { try { C.hook.setView(H.v.slice()); } catch (e) { /* not now */ } });
     log('recenter', { st: L.id });
@@ -470,6 +518,7 @@
     if (OV.mirror) for (const m of Object.values(OV.mirror)) { m.visible = false; if (m.material.map) { m.material.map = null; m.material.needsUpdate = true; } }
     PNL.mirror = null;
     C.cur = null; C.hook = null; C.ready = false; C.stage = null;
+    STV.k = '';   // (plan row SF: the next copy's state version read afresh, svHere)
   }
   const guarded = fn => { C.guard++; try { return fn(); } finally { C.guard--; } };
   function wrap(A) {
@@ -551,11 +600,83 @@
   // stay, and the merged state goes out, so two people changing different controls at once both keep theirs.
   // Otherwise (a station chosen, a story attached, a mode change) the room's value is shown as it is.
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  // A story's state version (plan row SF, FORMAT networks-79; the owner, 16 December 2026, "Story state without FORMAT";
+  // docs/agents/shared-rooms.md "A story's state version"): the state's own v, the story's COLLAB_V, which every story that
+  // states one already sends (the XDEF parts and its own functions alike); 0 for a story that states none (soil, the
+  // flock, the studio: COLLAB_V starts at 1, so adding one tells the copies apart). A story package can change on its own,
+  // so two devices on one shell may hold two copies of a story: where the room's state at a station is of another version
+  // than this copy's, this device never applies it and never merges with it. Older here: nothing goes out over it either
+  // (the room's newer state stays), the story is fetched again (HOST.live.older: swapped in at once when the site has the
+  // newer copy, else asked, Reload) and the view is not shared. Newer here: this copy's state goes out over it, as at a
+  // station with no state yet (versions only rise, so a station whose state came from an older copy is never left with
+  // nobody able to write it once every device has updated); the older copies there then say so in their turn.
+  // (a version is a whole number from 1; anything else, or none, is 0: a story's state never uses a top-level v otherwise,
+  // tools/packages/check.mjs warns)
+  const svInt = x => (Number.isInteger(x) && x > 0 ? x : 0);
+  const svOf = s => (isObj(s) ? svInt(s.v) : 0);
+  // (v, k: this copy's version and the story it was read from, by its last state(); st, story: the station last compared,
+  // '<id>|<story>', and its story; d: that comparison)
+  const STV = { v: null, k: '', st: '', story: '', d: '', said: '' };
+  const svMine = s => { STV.k = HOST.curKey || ''; return (STV.v = svOf(s)); };
+  const svSt = L => L.id + '|' + L.story;
+  // this copy's version of a story: as its last state() gave it, read again where that was another story's (a story swapped
+  // in, a new station: the view must not wait for the next poll); null: not to be had (not the story on show, not ready)
+  function svHere(story) {
+    if (STV.k === story && STV.v !== null) return STV.v;
+    if (!story || story !== HOST.curKey || !C.hook || !C.hook.state) return null;
+    try { return svMine(C.hook.state()); } catch (e) { STV.v = null; return null; }
+  }
+  // '' the same (or no state there yet, or this copy's not to be had), 'older' this copy is older than the room's, 'newer'
+  function svCmp(L, room) {
+    if (room === undefined || room === null || STV.v === null) return '';
+    const r = svOf(room);
+    return r === STV.v ? '' : STV.v < r ? 'older' : 'newer';
+  }
+  // the station compared last left behind (another station or story, the lobby, out of the room): its question goes (a
+  // Later given it holds, should it come back)
+  function svDrop() {
+    const was = STV.d, story = STV.story;
+    Object.assign(STV, { st: '', story: '', d: '', said: '' });
+    if (was !== 'older') return;
+    log('story state: left', { story });
+    try { if (HOST.live && HOST.live.settle) HOST.live.settle('story', story, true); } catch (e) { /* no live updates */ }
+  }
+  // (the pump's, five times a second, in a room or not)
+  function svGone() {
+    if (!STV.d) return;
+    const S = C.code ? sesSt() : null;
+    if (!S || svSt(S) !== STV.st) svDrop();
+  }
+  // the comparison at the station now (from the shell's poll and the room's changes), said once per station and versions;
+  // an older copy that matches again shows the room's state at once (its own was never sent): true then
+  function svStep(L, d, room, applying) {
+    const st = svSt(L);
+    if (STV.st !== st) svDrop();   // (another station, or the station's story another: the last one's question goes first)
+    const was = STV.d;
+    STV.st = st; STV.story = L.story; STV.d = d;
+    if (d) {
+      const said = st + '|' + svOf(room) + '|' + STV.v;
+      if (STV.said !== said) { STV.said = said; log('story state: another copy', { st: L.id, story: L.story, was: d, room: svOf(room), mine: STV.v }); }
+      // (the question only while this station is still older here when the packages' index has been read again)
+      if (d === 'older') try { if (HOST.live && HOST.live.older) HOST.live.older(L.story, () => STV.st === st && STV.d === 'older'); } catch (e) { /* no live updates */ }
+    } else if (was) {
+      STV.said = '';
+      if (was !== 'older') return false;   // (a newer copy's own state now the room's: as it should be)
+      log('story state: the same copy again', { st: L.id, story: L.story });
+      try { if (HOST.live && HOST.live.settle) HOST.live.settle('story', L.story); } catch (e) { /* no live updates */ }
+      if (!applying) { stateApply(); return true; }
+    }
+    return false;
+  }
   function stateApply(remote) {
     const L = sesSt();
     if (!synced(L) || !C.hook.apply) return;
     const k = kX(L.id), e = C.keys.get(k), v = remote ? (e ? e.v : undefined) : val(k);
     if (v === undefined || v === null) return;
+    if (C.hook.state) { try { svMine(C.hook.state()); } catch (err) { STV.v = null; } }   // (this copy's, as it is now: a story swapped in meanwhile)
+    const d = svCmp(L, v);
+    if (d) { C.xb = null; svStep(L, d, v); return; }   // (another copy's state: never applied, never merged)
+    if (STV.st === svSt(L) && STV.d) svStep(L, '', v, true);
     let M = v, mine = [];
     const pb = presBlocked();   // (presenter mode: a held headset keeps nothing of its own; the room's value as it is)
     if (remote && !pb && C.xb && C.xb.id === L.id && isObj(v) && isObj(C.xb.v) && C.hook.state) {
@@ -584,6 +705,11 @@
     try { s = C.hook.state(); } catch (e) { return; }
     if (s === undefined) return;
     const k = kX(L.id), t = clock();
+    svMine(s);
+    // (plan row SF: an older copy than the room's state here sends nothing over it, a newer one sends its own as ever)
+    const room = val(k), d = svCmp(L, room);
+    if ((d || (STV.st === svSt(L) && STV.d)) && svStep(L, d, room)) return;
+    if (d === 'older' || (d && presBlocked())) return;
     if (s !== SPOLL.v || !(s && typeof s === 'object') || t - SPOLL.at > 1000) { SPOLL.v = s; SPOLL.s = sig(k, s); SPOLL.at = t; }
     // (presenter mode, PR: a headset that is not the presenter changes nothing of the story for the room, by whatever way
     // its own copy changed (a key, a story's own control the shell does not see): nothing goes out, and its copy is put back
@@ -640,8 +766,10 @@
   const roomQ = v => (validQ(v.q) && (freeNow() || yawOnly(v.q)) ? v.q.slice() : null);
   const roomPanel = L => { const v = val(kPanel(L.id)); return validPanel(v, L) ? { x: v.x, y: v.y, z: v.z, yaw: v.yaw, q: roomQ(v) } : panelHome(); };
   const roomPlace = L => { const v = val(kPlace(L.id)); return validPlace(v, L) ? { x: v.x, y: v.y, z: v.z, s: clampS(v.s), q: roomQ(v) } : PLACE0; };
-  // the room's explore view at a station: { v: [...], story } (an array alone, or one written for another story: none)
-  const viewOf = (raw, L) => { const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? (ofStory(raw, L) ? raw.v : null) : raw; return Array.isArray(v) && v.length && v.every(Number.isFinite) ? v : null; };
+  // the room's explore view at a station: { v: [...], story, sv } (an array alone, or one written for another story: none;
+  // plan row SF: sv, the story's state version where it states one, as its state's v; one of another version: none)
+  const viewOf = (raw, L) => { const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? (ofStory(raw, L) && svInt(raw.sv) === (svHere(L.story) || 0) ? raw.v : null) : raw; return Array.isArray(v) && v.length && v.every(Number.isFinite) ? v : null; };
+  const viewOut = (o, L) => { const sv = svHere(L.story); return Object.assign({ v: o, story: L.story }, sv ? { sv } : {}); };
 
   // ------------------------------------------------------- others' moves, smooth --
   // Snapshot interpolation (the owner, 30 October 2026: "my colleague spun that and it was a bit jerky on my side"). What
@@ -753,7 +881,8 @@
     const m = SM_RE.exec(k), w = m && (m[2] || 'station');
     if (!w) return;
     const p = v && typeof v === 'object' && Number.isFinite(v.ts) ? SAMPLE[w](v) : null;
-    if (!p) { BUF.delete(k); return; }
+    const sv = p && w === 'view' ? svHere(v.story) : null;   // (plan row SF: a view of another copy's: none; another story's is checked where it is used)
+    if (!p || (sv !== null && svInt(v.sv) !== sv)) { BUF.delete(k); return; }
     let B = BUF.get(k);
     if (!B || B.story !== v.story) BUF.set(k, (B = { s: [], seed: false, story: v.story }));   // (another story: anew)
     bufPush(B, v.ts, p, v.h === 1);
@@ -783,9 +912,9 @@
       put('panel', room.panel); put('globe', room.globe);
       return;
     }
-    const lk = stLocked(L), hs = String(p.held || ''), out = [], ts = Math.round(now());   // held: what a grip holds there ('panel', 'globe'); lk: this story's lock
+    const lkP = lockedAt(L, 'panel'), lkG = lockedAt(L, 'globe'), hs = String(p.held || ''), out = [], ts = Math.round(now());   // held: what a grip holds there ('panel', 'globe'); lk: the lock on each (its own, or the room's story lock)
     for (const w of ['panel', 'globe']) {
-      const held = !lk && hs.includes(w), a = cur[w], b = room[w];
+      const lk = w === 'panel' ? lkP : lkG, held = !lk && hs.includes(w), a = cur[w], b = room[w];
       // the turns compared and eased: the panel's upright at its yaw when it has none, the scene's none
       const qa = a.q || (w === 'panel' ? yawQ(a.yaw) : Q1), qb = b.q || (w === 'panel' ? yawQ(b.yaw) : Q1), dq = qAng(qa, qb);
       // held: out to the room 15 times a second while it moves and once more as it comes to rest (h: 1: the others see
@@ -843,6 +972,7 @@
   function viewSync(t) {
     const L = sesSt();
     if (!synced(L) || !R.placing() || HOST.picking || !C.hook.view || !C.hook.setView) { VW.id = ''; return; }
+    if (STV.st === svSt(L) && STV.d === 'older') { VW.id = ''; return; }   // (plan row SF: an older copy than the room's turns no view for it)
     const k = kView(L.id), room = viewOf(val(k), L);
     const set = (v, at) => { if (!at) VW.glide = J(v); guarded(() => { try { C.hook.setView(v, at); } catch (e) { log('view failed', { e: e.message }); } }); };
     if (VW.id !== L.id) { Object.assign(VW, { id: L.id, seen: '', at: 0, moving: false, gap: true, here: '', none: true, glide: '', home: null }); BUF.delete(k); }   // a station reached: as the room has it
@@ -877,12 +1007,12 @@
     const moved = jc !== jr && jc !== VW.here;
     if (VW.gap) {   // (after a flight, or the first here: plain, the others glide to it)
       VW.gap = false; VW.moving = false;
-      if (moved) { VW.at = t; VW.here = ''; publish([[k, { v: cur, story: L.story }]]); VW.seen = k + jc; }
+      if (moved) { VW.at = t; VW.here = ''; publish([[k, viewOut(cur, L)]]); VW.seen = k + jc; }
       return;
     }
     if (!moved && !VW.moving) return;
     VW.at = t; VW.moving = moved; VW.here = '';
-    publish([[k, Object.assign({ v: cur, story: L.story, ts: Math.round(now()) }, moved ? { h: 1 } : {})]], true);
+    publish([[k, Object.assign(viewOut(cur, L), { ts: Math.round(now()) }, moved ? { h: 1 } : {})]], true);
     VW.seen = k + jc;
   }
 
@@ -897,6 +1027,7 @@
     recStep();   // (v330: Record every device, the room's rec: started as it is seen, ended as it goes or this device leaves)
     if (HOST.collab) { liveStep(); talkStep(); }   // (the room's live sound and Talk: subscribed or not, v162, v178; not while this file is still being read)
     soffStep();   // (AC: the cards of the stories switched off in this room left out, and back as this device leaves it)
+    svGone();   // (plan row SF: a station whose story state was another copy's, left behind: its question goes)
     // (in no room, with the dialog or the menu open: the rooms on this network looked for again now and then)
     if (!C.code) { if ((C.listing.dialog || (C.listing.menu && HOST.session)) && C.nearAt && t - C.nearAt > 15000 && !C.nearBusy) nearFind('again'); return; }
     if (HOST.listRev !== C.iconRev) { C.iconRev = HOST.listRev; for (const [k, t] of ICON.ask) if (t === Infinity) ICON.ask.delete(k); stationsChanged(); changed(); iconIdleKick(); }   // (the packages' index came, or changed: the stations' order and icons again, v222)

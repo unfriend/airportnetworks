@@ -281,6 +281,7 @@
     if ($('#shPres')) $('#shPres').addEventListener('change', ev => { if (ev.target.value) presWho(ev.target.value); renderDialog(); });   // (presenter mode: who presents, PR)
     DLG.el.addEventListener('change', ev => { const q = ev.target.closest('[data-shoff]'); if (q) { soffSet(q.dataset.shoff, !q.checked); renderDialog(); } });   // (AC: a story off or on at the room's circles, at once)
     $('#shCards').addEventListener('change', ev => { HOST.xr.setCards(ev.target.value); renderDialog(); });
+    { const e = $('#shStoryLock'); if (e) e.addEventListener('change', ev => { setRoomLock(ev.target.value); renderDialog(); }); }   // (the room's story lock, RL: never refused by a lock)
     $('#shRelay').addEventListener('keydown', ev => { if (ev.key === 'Enter') { typed(ev.target.value); renderDialog(); } });
     $('#shPass').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.value.trim()) authTry(ev.target.value); });
     $('#shHome').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.value.trim()) homeTry(ev.target.value); });
@@ -453,7 +454,7 @@
       $('.sh-stations').innerHTML = C.st.length ? C.st.map(s => {
         // (the lobby: no Follow, no panels, no lock; an All stories circle: its story picked here, back to its cards, and
         // its switch; its panels and lock are its session's)
-        const m = Object.assign({}, meta(lookKey(s)), { title: stTitle(s) }), on = C.follow === s.id, who = whoAt(s.id).filter(w => w !== 'you'), ss = sessOf(s), pm = stPanels(ss), sl = stLocked(ss), lob = s.kind === LOBBY_ST;
+        const m = Object.assign({}, meta(lookKey(s)), { title: stTitle(s) }), on = C.follow === s.id, who = whoAt(s.id).filter(w => w !== 'you'), ss = sessOf(s), pm = stPanels(ss), sl = stLocked(ss), rh = !!roomLockAt(ss), lob = s.kind === LOBBY_ST;
         const all = s.kind !== ALL ? '' : `<select class="pk" data-sh-pick="${s.id}" aria-label="The story at this All stories circle"><option value="all"${runs(s) ? '' : ' selected'}>Choosing a story</option>${
           HOST.stories().filter(k => k.key === s.story || !(sOff && sOff.off.includes(k.key))).map(k => `<option value="${esc(k.key)}"${k.key === s.story ? ' selected' : ''}>${esc(k.title)}</option>`).join('')}</select>
           <button class="btn al${s.sync ? ' on' : ''}" type="button" data-sh="allsync:${s.id}" aria-pressed="${!!s.sync}" title="Own stories: this circle runs its own. With the room's circles: a story picked here joins the room's circle of that story, at the same moment">${s.sync ? 'With the room\'s circles' : 'Own stories'}</button>`;
@@ -461,7 +462,7 @@
         return `<li class="${on ? 'on' : ''}"><i style="background:${m.col}"></i><b>${esc(m.title)}</b><span>${s.arc ? 'For everyone in the room until another circle is added · ' : ''}${esc(stationLine(s))}${who.length ? ' · ' + esc(who.join(', ')) : ''}</span>
           ${lob ? '' : on ? '<button class="btn" type="button" data-sh="unfollow">Stop following</button>' : `<button class="btn primary" type="button" data-sh="follow:${s.id}">Follow</button>`}${all}
           ${lob ? '' : `<button class="btn pn" type="button" data-sh="panels:${s.id}" aria-pressed="${pm === 'shown'}" title="What the headsets at this circle show of its story's panels: shown, controls only (the foot bar) or hidden. Press for the next" aria-label="Panels at the ${esc(m.title)} station: ${PANELS_SAY[pm]}. Press for ${PANELS_SAY[PANELS[(PANELS.indexOf(pm) + 1) % 3]]}">Panels: ${PANELS_SAY[pm]}</button>
-          <button class="btn lk${sl ? ' on' : ''}" type="button" data-sh="stlock:${s.id}" aria-pressed="${sl}" title="Locked: nobody at this circle can move, turn or resize its scene or move its panel (the circle itself is the circles lock's)" aria-label="${sl ? 'The ' + esc(m.title) + ' story is locked: press to unlock it' : 'Lock the ' + esc(m.title) + ' story'}">${sl ? 'Story locked' : 'Lock story'}</button>`}
+          ${rh ? `<button class="btn lk" type="button" data-sh="stlock:${s.id}" disabled title="The room's lock on every story holds here; this circle's own lock comes back when it is off">Room lock holds</button>` : `<button class="btn lk${sl ? ' on' : ''}" type="button" data-sh="stlock:${s.id}" aria-pressed="${sl}" title="Locked: nobody at this circle can move, turn or resize its scene or move its panel (the circle itself is the circles lock's)" aria-label="${sl ? 'The ' + esc(m.title) + ' story is locked: press to unlock it' : 'Lock the ' + esc(m.title) + ' story'}">${sl ? 'Story locked' : 'Lock story'}</button>`}`}
           ${lob ? '' : `<button class="btn sa${s.ask ? ' on' : ''}" type="button" data-sh="stask:${s.id}" aria-pressed="${!!s.ask}" title="How headsets go into this circle: walked into, or asked first (point at its card and press). As the room: the room's switch decides. Press for the next">${esc(askSay(s).replace(/^./, c => c.toUpperCase()))}</button>`}
           <button class="btn rm${armed(s.id) ? ' armed' : ''}" type="button" data-sh="remove:${s.id}" aria-label="${armed(s.id) ? 'Remove the ' + esc(m.title) + ' station for everyone? Press again to remove it' : 'Remove the ' + esc(m.title) + ' station'}">${armed(s.id) ? 'Remove for everyone?' : 'Remove'}</button></li>`;
       }).join('') : '<li class="none">No stations yet. Arrange all puts every story in two rows; a headset in the room can then move them.</li>';
@@ -469,6 +470,8 @@
       const ad = addable(), adk = ad.map(addVal).join('\n');   // (the stories, then the studio and its relay's scenes)
       if (sel.dataset.k !== adk) { const was = sel.value; sel.innerHTML = ad.map(m => `<option value="${esc(addVal(m))}">${esc(addName(m))}</option>`).join(''); sel.dataset.k = adk; if (ad.some(m => addVal(m) === was)) sel.value = was; }
       if (lb) { lb.textContent = lk ? 'Unlock circles' : 'Lock circles'; lb.setAttribute('aria-pressed', String(lk)); lb.classList.toggle('on', lk); }
+      const slk = $('#shStoryLock'), rlm = roomLock();   // (the room's story lock: anyone, as Lock circles)
+      if (slk) { if (document.activeElement !== slk && slk.value !== rlm) slk.value = rlm; slk.classList.toggle('on', !!rlm); }
       // shown on this network or not: the room's (anyone sets it; not locked with the circles); a room on this device is on no network
       const nb = $('[data-sh="near"]'), ns = nearShown();
       if (nb) { nb.hidden = C.local; nb.textContent = ns ? 'Show on this network: on' : 'Show on this network: off'; nb.setAttribute('aria-pressed', String(ns)); }

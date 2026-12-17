@@ -1081,11 +1081,12 @@ airport's index).
 
 A story older than `COLLAB_V` whose state has no `v` (soil; airports until 7 December 2026) cannot take XDEF without
 changing that shape: the parts' state always adds `scene` and `ctl` (and `v` with a `COLLAB_V`), so a device on the old
-copy and one on the new would no longer understand each other. Keep the two functions and no `COLLAB_V`. Then nothing
-checks its shape, and an older copy has no `v` to tell it by: a change to that shape is the app's `FORMAT` change in
-`shared.js` (`AGENTS.md`, "Shared rooms"), a whole release, not the package's. Add `COLLAB_V` (and, if it fits, XDEF)
-the day the shape must change anyway, with that one `FORMAT` change: airports did, with `FORMAT` `networks-68` (its
-state `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`).
+copy and one on the new would no longer understand each other. Keep the two functions and no `COLLAB_V` until the
+shape must change anyway; then add `COLLAB_V` (and, if it fits, XDEF) with that change, in the package alone: since
+`FORMAT` networks-79 (plan row SF) the shell reads a state with no `v` as version 0, so the copies with `COLLAB_V` 1 and the
+older ones are told apart without a release (`docs/agents/shared-rooms.md`, "A story's state version"). Airports did it
+before that, with `FORMAT` `networks-68` (its state `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds,
+hubsBy, color, pillars, routes, iso }`). Never give the state a top-level field `v` that means anything else.
 
 **How a change reaches the room.** You never send the state yourself. The shell reads `collabState()` five times a
 second and sends it when its value changed (`docs/agents/shared-rooms.md`, "How a story hooks into the room"). So a
@@ -1102,10 +1103,13 @@ The rules:
 - `collabApply(v)` checks every field, ignores fields it does not know, never publishes, and sets through the story's
   own setters so both panels follow. `apply(state())` gives the same `state()` back. (The returned object runs it with
   sound effects quiet.)
-- `v`: your state's shape. Change the shape only together with `COLLAB_V`; an older copy on another device then ignores
-  it. For a story with `COLLAB_V`, `FORMAT` in `shared.js` is the app's and never changes for its package. A story whose
-  state has no `v` (soil) cannot tell its shapes apart: a change to its shape is the app's `FORMAT` change, a
-  whole release, with `COLLAB_V` added then (the paragraph before "How a change reaches the room"). The build holds a
+- `v`: your state's shape. Change the shape only together with `COLLAB_V`. The shell compares it (since `FORMAT`
+  networks-79): a device whose copy has another `v` than the station's state neither applies that state nor sends its own
+  over a newer one, and takes the newer copy at once where the site has it (else it is told the site lacks it yet); a
+  newer copy writes over an older copy's state. `FORMAT` in `shared.js` is the app's and never changes for your package.
+  A story whose state has no `v` (soil) is version 0: add `COLLAB_V` 1 with its first change of shape (the paragraph
+  before "How a change reaches the room"); `check.mjs` warns on a top-level `v` in `collabState` that is not `COLLAB_V`.
+  The build holds a
   story with `XDEF` to it: it reads the shape (XDEF's fields and kinds, each scene's control keys) and keeps it in
   `src/shape.json` (commit it; it is not part of the package's fingerprint, so it reaches no device). A build or
   `--check` whose shape differs from the record while `COLLAB_V` is the same fails and says *raise COLLAB_V*; with

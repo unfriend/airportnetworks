@@ -1137,7 +1137,9 @@ the scene and the controls alone (the template's).
   keys keep their order; `XKEYS` is XDEF's field names in order.
 - `collabState()`: `{ v, tab, scene, ctl: every scene's controls, ...each XDEF field in its order }`, `v` only where the
   story states `COLLAB_V` (soil states none: a `v` would change its JSON). The same JSON, key for key, as the moved
-  stories' own functions, so rooms with an older copy still match.
+  stories' own functions, so rooms with an older copy still match. Since `FORMAT` networks-79 (plan row SF) the shell
+  reads that `v` (0 where none) as the story's state version and never hands `collabApply` a state of another
+  (`docs/agents/shared-rooms.md`, "A story's state version"); the check here stays for a state from elsewhere.
 - `collabApply(v)`: ignores what is no object, and a state of another `v` where the story states `COLLAB_V`; then the tab
   (if one of `TABS`), the scene (if one of `SCENES`), each control (one of its options; `setCtl` on the scene on show,
   else written into `X.ctl`), then `xApply`: an entry is taken only whole, when each value passes `xOk` (its kind, then

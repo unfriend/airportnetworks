@@ -268,8 +268,23 @@ for (const r of served.filter(r => /\.m?js$/i.test(r))) {
     if (!regs.length) fail(where, `does not call HOST.register('${name}', ...)`);
     for (const k of regs) if (k !== name) fail(where, `registers ${JSON.stringify(k)}, not its own key ${name}`);
     if (src.length > 4 * MB) warn(where, `${(src.length / MB).toFixed(1)} MB: over 4 MB loads slowly in a headset`);
+    stateV(where, src);
     storyCode(where, raw, src);
   }
+}
+// (plan row SF) a story's state version in a shared room is its state's top-level v, its COLLAB_V, a whole number from 1
+// (docs/agents/shared-rooms.md, "A story's state version"): a COLLAB_V of any other kind, or a top-level v in collabState that
+// is not COLLAB_V, would read as another copy's state and lock the story out of its stations. Warnings (a nested { v: ... }
+// in collabState reads the same here: a // check: allow state-v comment on its line keeps it)
+function stateV(where, code) {
+  const at = i => code.slice(0, i).split('\n').length, lines = code.split('\n'), allowed = ln => /\/\/\s*check:\s*allow\s+state-v\b/.test(lines[ln - 1] || '');
+  for (const m of code.matchAll(/\bconst\s+COLLAB_V\s*=\s*([^;,\n]+)/g))
+    if (!/^[1-9]\d*$/.test(m[1].trim())) warn(`${where}:${at(m.index)}`, `COLLAB_V = ${m[1].trim()}: a story's state version is a whole number from 1 (docs/agents/shared-rooms.md, "A story's state version")`);
+  for (const f of code.matchAll(/^function collabState\s*\([^)]*\)\s*\{\n[\s\S]*?^\}/gm))
+    for (const h of f[0].matchAll(/(?:[{,]\s*v\s*:|\.v\s*=(?!=))(?!\s*COLLAB_V\b)\s*([^,}\n;]*)/g)) {
+      const ln = at(f.index + h.index + 1);
+      if (!allowed(ln)) warn(`${where}:${ln}`, `collabState gives v = ${h[1].trim() || '?'}: a state's top-level v is its version, COLLAB_V, and nothing else (a shared room takes any other as another copy's state)`);
+    }
 }
 // ------------------------------------------------------ the story's own code --
 // (tools/packages/lint.mjs) warnings, never failures, for the story rules nothing else checks but the story's own code can

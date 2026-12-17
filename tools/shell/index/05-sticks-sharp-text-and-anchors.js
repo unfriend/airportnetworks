@@ -769,10 +769,12 @@ HOST.anchor = (function () {
     held: () => (N.on && N.placed && !N.pause) || room(),
     // while true, the grip moves nothing: anchored; in a shared room away from its station or while this station's
     // story is locked (Lock this story; the circles lock never locks the scene or panel; at its station what the grip
-    // moves goes out to the room, alike for everyone: shared.js); the
+    // moves goes out to the room, alike for everyone: shared.js), or the room's story lock holds for what kind names
+    // ('panel' the panel, any other the scene: HOST.room.gripLocked(kind); no kind: either lock counts, so a story's grip
+    // always names what it moves); the
     // shell's own things (kind 'shell': its panel, previews, marks) never move the scene behind them (the grip on a
     // station's preview moves that station)
-    locked: kind => kind === 'shell' || (HOST.room && HOST.room.inRoom && HOST.room.inRoom() ? HOST.room.gripLocked() : N.on),
+    locked: kind => kind === 'shell' || (HOST.room && HOST.room.inRoom && HOST.room.inRoom() ? HOST.room.gripLocked(kind) : N.on),
     // the arrangement saved with the place: { off, s, pp, pr, q, pq } in the frame, or null (at a station: as the room
     // has it). q: the scene's turn, pq: the panel's rotation, [x, y, z, w] or null (none saved, or free moving off:
     // no turn, the panel upright at pr)

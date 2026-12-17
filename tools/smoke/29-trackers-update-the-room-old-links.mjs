@@ -394,6 +394,28 @@ if (runs('update the room')) {
     // (a camera: roomReload.can() is false while camera mode runs, checked in tools/collab.mjs --camera; here none runs)
     if (!r.can || r.cam) errors.push('update the room: offered outside camera mode: ' + JSON.stringify(r));
   });
+  // (plan row RL, FORMAT networks-79: the room's story lock, a row of four on the Circles tab; the grips and Recenter it
+  // refuses: tools/collab.mjs --circles)
+  await step('update the room: the headset menu\'s Circles tab: Lock every story (Unlocked, Everything, Panels only, Scenes only) sets the room\'s storylock key, lit as it holds; the tab stays within its canvas', async () => {
+    const r = await up.evaluate(async () => {
+      const C = HOST.collab, S = window.__xrSeat, raf = [], fr = { getViewerPose: () => ({ transform: { position: S.p({ x: 0, y: 1.6, z: 0 }), orientation: S.q({ x: 0, y: 0, z: 0, w: 1 }) } }) };
+      const s = { visibilityState: 'visible', renderState: {}, environmentBlendMode: 'opaque', enabledFeatures: [], inputSources: [], addEventListener() {}, removeEventListener() {}, requestAnimationFrame: cb => raf.push(cb) };
+      HOST.session = s; HOST.cur.peek('XR.session = HOST.session');   // (the step above entered the pretend scene)
+      const tick = n => { for (let i = 0; i < n; i++) { HOST.cur.peek('xrBegin')(fr, 0.016); for (const cb of raf.splice(0)) cb(performance.now(), fr); } };
+      tick(2); C.panelOpen(true); C.menuTab('circles'); tick(3);
+      const lab = () => ['off', 'all', 'panels', 'scenes'].map(m => { const f = C.menuFind('storylock:' + m); return f ? f.label : null; });
+      const o = { labels: lab(), modes: [] };
+      for (const m of ['panels', 'scenes', 'all', 'off']) { const f = C.menuFind('storylock:' + m); if (f && f.fn) f.fn(); tick(2); o.modes.push(C.storyLock() + ':' + J(C.val('storylock'))); }
+      o.need = C.overlay().panel.need; o.h = C.overlay().panel.h;
+      o.tall = window.__collabLog.filter(e => e.ev === 'menu too tall').map(e => e.tab + ' ' + e.y);
+      C.panelOpen(false); tick(1);
+      HOST.session = null;
+      return o;
+      function J(v) { return v ? v.mode : 'none'; }   // (off: mode '', written)
+    });
+    if (r.labels.join() !== 'Unlocked,Everything,Panels only,Scenes only' || r.modes.join() !== 'panels:panels,scenes:scenes,all:all,:' || r.tall.length || !(r.need > 0 && r.need <= r.h))
+      errors.push('update the room: the Circles tab\'s Lock every story: ' + JSON.stringify(r));
+  });
   await step('update the room: a real reload by an order keeps the place (livePlace: the story, explore mode) and the room, and checks the shell it came back with (room reload back)', async () => {
     await up.evaluate(() => { HOST.collab.reloadTest(null); HOST.collab.reloadClear(); sessionStorage.removeItem('roomReload'); HOST.cur.collab.APP.enterExplore(); });
     await up.waitForTimeout(500);

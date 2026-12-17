@@ -1,106 +1,107 @@
 # Shared rooms and the PC's Vive trackers
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 110: Shared rooms (`shared.js`, `relay/`) (8.3 KB)
-- 172: The All stories circle and Back to the lobby (58.3 KB)
-  - 197: The room's arc (4.0 KB)
-  - 236: Walking into it, picking and the switch (4.5 KB)
-  - 280: Back to the lobby, pages and Add (1.7 KB)
-  - 298: Everyone into one story (developer mode) (7.1 KB)
-  - 365: Presenter mode (developer mode) (10.9 KB)
-  - 463: Stories switched off at the circles (developer mode) (8.7 KB)
-  - 539: Everyone's settings back to the defaults (developer mode) (9.1 KB)
-  - 622: The join and leave sounds (developer mode) (2.2 KB)
-  - 646: Record every device (developer mode) (4.1 KB)
-  - 684: A pick waits for the presser's copy (3.2 KB)
-- 715: Joining a room: the client, peer to peer, rooms on this network (22.9 KB)
-  - 729: Peer to peer (4.6 KB)
-  - 776: A room on this device (1.8 KB)
-  - 796: Room names (2.4 KB)
-  - 823: Rooms on this network (7.4 KB)
-  - 894: Bench rooms (v293, `tools/bench/SPEC.md` 32) (3.5 KB)
-  - 931: A fresh shared space (1.4 KB)
-  - 951: Re-align (0.6 KB)
-- 962: The room setup guide and Touch the spot (21.9 KB)
-  - 1006: The startup flow (2.3 KB)
-  - 1032: The check by eye (4.5 KB)
-  - 1077: Asking a headset from the laptop (5.4 KB)
-  - 1131: A check on its own (1.3 KB)
-  - 1146: Touch the spot (1.8 KB)
-  - 1165: Presence carries `lu` (2.2 KB)
-- 1189: Walking into circles, rings, cards and icons (14.8 KB)
-  - 1220: Circles asked first (5.7 KB)
-  - 1274: A station in a headset: ring and card (3.0 KB)
-  - 1306: In a circle, icons only (1.4 KB)
-  - 1323: Follow a person (pages only) (1.5 KB)
-- 1341: Cameras for people outside the headsets (25.6 KB)
-  - 1412: The desktop preview camera (18.1 KB)
-    - 1434: The pretend session and its place in the room (4.2 KB)
-    - 1476: Placing and fine-tuning on a computer (2.6 KB)
-    - 1502: Keys and the mouse (5.2 KB)
-    - 1552: From a headset, stopping, tests (4.0 KB)
-- 1590: The output page (MIDI and OSC) (9.1 KB)
-  - 1628: The page, its sends and its limits (5.4 KB)
-- 1679: Arranging stations and station icons (5.9 KB)
-  - 1691: Station icons and halos (0.7 KB)
-  - 1700: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1741: Pages that are not stories, in a room (6.9 KB)
-  - 1755: The studio in a room (5.5 KB)
-- 1810: Moving a station by hand, and the two locks (3.1 KB)
-  - 1829: Two locks (1.4 KB)
-- 1851: The headset's menu (34.5 KB)
-  - 1859: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
-  - 1937: The menu: Story tab (1.2 KB)
-  - 1951: The menu: Settings tab (4.2 KB)
-  - 1990: The menu: Circles tab and the keypad (2.7 KB)
-  - 2017: The menu: Debug tab (6.6 KB)
-  - 2076: The menu: pages a story adds (3.0 KB)
-  - 2105: Limited and full menus (8.2 KB)
-- 2185: Drawing people, and the room's running costs (18.1 KB)
-  - 2203: A room's running costs cut (v222) (7.9 KB)
-  - 2278: The headset tick and its profile (v252) (1.5 KB)
-  - 2295: The menu's hover (0.8 KB)
-  - 2305: People's names (1.3 KB)
-  - 2318: Other people in a headset (5.0 KB)
-- 2369: People's bodies (13.0 KB)
-  - 2463: A story's own figures (3.2 KB)
-- 2495: At a station: the scene, the panel and the first question (6.0 KB)
-  - 2540: No Stories screen in a shared room (1.2 KB)
-  - 2556: The question the menu asks in VR (0.3 KB)
-- 2562: The room's floor, the shared space and calibration (34.7 KB)
-  - 2589: Floor spots (4.1 KB)
-  - 2633: The shared space (3.3 KB)
-  - 2668: Standby with the shared space in use (2.0 KB)
-  - 2688: Off and on again (2.6 KB)
-  - 2716: The browser's store of saved anchors can be full (0.9 KB)
-  - 2731: Calibrating (1.5 KB)
-  - 2749: Areas: more tape crosses in one room (7.2 KB)
-  - 2817: Places: a calibration kept per room (10.6 KB)
-- 2921: The explore view and others' moves (4.1 KB)
-  - 2932: Others' moves, smooth (3.1 KB)
-- 2965: The relay (28.9 KB)
-  - 3003: Updating a room (12.5 KB)
-  - 3122: The relay's password (2.8 KB)
-  - 3152: The studio's scenes on the relay (4.7 KB)
-  - 3199: The studio's scenes in R2 (5.1 KB)
-- 3250: How a story hooks into the room (14.9 KB)
-  - 3272: The hooks every story keeps (6.3 KB)
-  - 3341: The pointer, grab, begin and update lines (2.3 KB)
-  - 3373: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3422: What stories share (17.1 KB)
-  - 3427: What each story shares (12.6 KB)
-  - 3457: The cell story's shared networks (1.7 KB)
-  - 3475: Rules that matter most (1.5 KB)
-  - 3501: Testing and what is not confirmed on headsets (1.3 KB)
-- 3516: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3553: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3569: The wire and who hears whom (3.3 KB)
-  - 3603: Sending, hearing and voices (4.0 KB)
-  - 3644: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3700: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3708: The bridge and the relay (v126) (3.6 KB)
-  - 3743: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3817: From CLAUDE.md (2.0 KB)
+- 111: Shared rooms (`shared.js`, `relay/`) (9.1 KB)
+- 176: The All stories circle and Back to the lobby (58.3 KB)
+  - 201: The room's arc (4.0 KB)
+  - 240: Walking into it, picking and the switch (4.5 KB)
+  - 284: Back to the lobby, pages and Add (1.7 KB)
+  - 302: Everyone into one story (developer mode) (7.1 KB)
+  - 369: Presenter mode (developer mode) (10.9 KB)
+  - 467: Stories switched off at the circles (developer mode) (8.7 KB)
+  - 543: Everyone's settings back to the defaults (developer mode) (9.1 KB)
+  - 626: The join and leave sounds (developer mode) (2.2 KB)
+  - 650: Record every device (developer mode) (4.1 KB)
+  - 688: A pick waits for the presser's copy (3.2 KB)
+- 719: Joining a room: the client, peer to peer, rooms on this network (22.9 KB)
+  - 733: Peer to peer (4.6 KB)
+  - 780: A room on this device (1.8 KB)
+  - 800: Room names (2.4 KB)
+  - 827: Rooms on this network (7.4 KB)
+  - 898: Bench rooms (v293, `tools/bench/SPEC.md` 32) (3.5 KB)
+  - 935: A fresh shared space (1.4 KB)
+  - 955: Re-align (0.6 KB)
+- 966: The room setup guide and Touch the spot (21.9 KB)
+  - 1010: The startup flow (2.3 KB)
+  - 1036: The check by eye (4.5 KB)
+  - 1081: Asking a headset from the laptop (5.4 KB)
+  - 1135: A check on its own (1.3 KB)
+  - 1150: Touch the spot (1.8 KB)
+  - 1169: Presence carries `lu` (2.2 KB)
+- 1193: Walking into circles, rings, cards and icons (14.8 KB)
+  - 1224: Circles asked first (5.7 KB)
+  - 1278: A station in a headset: ring and card (3.0 KB)
+  - 1310: In a circle, icons only (1.4 KB)
+  - 1327: Follow a person (pages only) (1.5 KB)
+- 1345: Cameras for people outside the headsets (25.6 KB)
+  - 1416: The desktop preview camera (18.1 KB)
+    - 1438: The pretend session and its place in the room (4.2 KB)
+    - 1480: Placing and fine-tuning on a computer (2.6 KB)
+    - 1506: Keys and the mouse (5.2 KB)
+    - 1556: From a headset, stopping, tests (4.0 KB)
+- 1594: The output page (MIDI and OSC) (9.1 KB)
+  - 1632: The page, its sends and its limits (5.4 KB)
+- 1683: Arranging stations and station icons (5.9 KB)
+  - 1695: Station icons and halos (0.7 KB)
+  - 1704: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
+- 1745: Pages that are not stories, in a room (6.9 KB)
+  - 1759: The studio in a room (5.5 KB)
+- 1814: Moving a station by hand, and the two locks (5.2 KB)
+  - 1833: Two locks (3.6 KB)
+- 1875: The headset's menu (34.5 KB)
+  - 1883: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
+  - 1961: The menu: Story tab (1.2 KB)
+  - 1975: The menu: Settings tab (4.2 KB)
+  - 2014: The menu: Circles tab and the keypad (2.7 KB)
+  - 2041: The menu: Debug tab (6.6 KB)
+  - 2100: The menu: pages a story adds (3.0 KB)
+  - 2129: Limited and full menus (8.2 KB)
+- 2209: Drawing people, and the room's running costs (18.1 KB)
+  - 2227: A room's running costs cut (v222) (7.9 KB)
+  - 2302: The headset tick and its profile (v252) (1.5 KB)
+  - 2319: The menu's hover (0.8 KB)
+  - 2329: People's names (1.3 KB)
+  - 2342: Other people in a headset (5.0 KB)
+- 2393: People's bodies (13.0 KB)
+  - 2487: A story's own figures (3.2 KB)
+- 2519: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2564: No Stories screen in a shared room (1.2 KB)
+  - 2580: The question the menu asks in VR (0.3 KB)
+- 2586: The room's floor, the shared space and calibration (34.7 KB)
+  - 2613: Floor spots (4.1 KB)
+  - 2657: The shared space (3.3 KB)
+  - 2692: Standby with the shared space in use (2.0 KB)
+  - 2712: Off and on again (2.6 KB)
+  - 2740: The browser's store of saved anchors can be full (0.9 KB)
+  - 2755: Calibrating (1.5 KB)
+  - 2773: Areas: more tape crosses in one room (7.2 KB)
+  - 2841: Places: a calibration kept per room (10.6 KB)
+- 2945: The explore view and others' moves (4.1 KB)
+  - 2956: Others' moves, smooth (3.1 KB)
+- 2989: The relay (28.9 KB)
+  - 3027: Updating a room (12.5 KB)
+  - 3146: The relay's password (2.8 KB)
+  - 3176: The studio's scenes on the relay (4.7 KB)
+  - 3223: The studio's scenes in R2 (5.1 KB)
+- 3274: How a story hooks into the room (16.9 KB)
+  - 3296: A story's state version (2.0 KB)
+  - 3319: The hooks every story keeps (6.3 KB)
+  - 3388: The pointer, grab, begin and update lines (2.3 KB)
+  - 3420: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3469: What stories share (17.3 KB)
+  - 3474: What each story shares (12.6 KB)
+  - 3504: The cell story's shared networks (1.7 KB)
+  - 3522: Rules that matter most (1.6 KB)
+  - 3550: Testing and what is not confirmed on headsets (1.3 KB)
+- 3565: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3602: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3618: The wire and who hears whom (3.3 KB)
+  - 3652: Sending, hearing and voices (4.0 KB)
+  - 3693: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3749: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3757: The bridge and the relay (v126) (3.6 KB)
+  - 3792: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3866: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -159,10 +160,13 @@ both written only from a device in developer mode (FORMAT networks-70: "Everyone
 `hush` (the room's join and leave sounds off, `{ on, by, at }`: no device in the room plays them; written only from a device
 in developer mode; FORMAT networks-71: "The join and leave sounds" below), `rec` (Record every device, `{ on, by, at }`:
 every device in the room records a run log while it is on; written only from a device in developer mode; FORMAT
-networks-72: "Record every device" below). A station's clock `st.<id>.play` may carry `hold`
+networks-72: "Record every device" below), `storylock` (the room's story lock, `{ mode, by, at }`, `mode` `'all'`,
+`'panels'` or `'scenes'`; `''` (written: the relay keeps such keys, never deletes them) or absent: off; set by anyone
+from a page's Shared dialog or a full menu's Circles tab, never refused by either lock; FORMAT networks-79: "Two locks"
+below). A station's clock `st.<id>.play` may carry `hold`
 (`{ by, at }`, FORMAT networks-71: a pick held at 0, paused, until the presser's own copy has loaded, "A pick waits for the
 presser's copy" below).
-The current `FORMAT` is networks-77 (`shared.js`, 9 December 2026, v359, HB: the hidden-balls scene's cut a+b1, drawlab's `COLLAB_V` 3; networks-76, the same day, HB: the Draw lab's state gains its Hidden balls scene's controls, verdicts and pick in `ctl.hidden`, `COLLAB_V` 2); before it networks-75 (8 December 2026, V2: the studio's data network record `w.<id>` gains `grab` and `view` (`'edit'` when only editing may move it or change its view; absent, the default: anyone, a visitor too) and `card` (its node card's shared place, `{ p, q, ts, h }`), below; before it networks-74, P5: the studio's group record `g.<id>` gains `pf`, a placed prefab's link to its prefab, below; before it networks-73, NA: the studio's data network record `w.<id>` gains `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK`, its look, each when not 1, below; before it networks-72, v330: the room's key `rec`, below; before it networks-71, v329: the room's key `hush` and a clock's `hold`, below; before it networks-70, the room's keys `reset` and `fresh`, below; before it networks-69, the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the keys or a story's `state()` change shape
+The current `FORMAT` is networks-79 (`shared.js`, 16 December 2026, RL: the room's key `storylock`, "Two locks" below; SF: a station's view gains `sv`, and the shell compares each story's state version itself, "A story's state version" below: the last bump a story's state needs; networks-78, 12 December 2026, PR and AC: the room's keys `pres` and `storiesoff`); before it networks-77 (9 December 2026, v359, HB: the hidden-balls scene's cut a+b1, drawlab's `COLLAB_V` 3; networks-76, the same day, HB: the Draw lab's state gains its Hidden balls scene's controls, verdicts and pick in `ctl.hidden`, `COLLAB_V` 2); before it networks-75 (8 December 2026, V2: the studio's data network record `w.<id>` gains `grab` and `view` (`'edit'` when only editing may move it or change its view; absent, the default: anyone, a visitor too) and `card` (its node card's shared place, `{ p, q, ts, h }`), below; before it networks-74, P5: the studio's group record `g.<id>` gains `pf`, a placed prefab's link to its prefab, below; before it networks-73, NA: the studio's data network record `w.<id>` gains `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK`, its look, each when not 1, below; before it networks-72, v330: the room's key `rec`, below; before it networks-71, v329: the room's key `hush` and a clock's `hold`, below; before it networks-70, the room's keys `reset` and `fresh`, below; before it networks-69, the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the room's own keys or the studio's records change shape, or the state of a story with no `COLLAB_V` (since networks-79 a story's `state()` with a `COLLAB_V` is not in it: "A story's state version" below)
 (every bump but networks-68 only added fields and keys; networks-68 changed airports' state; their history is in `docs/history/shared-rooms.md` and `docs/history.md`). The shell's own circles: an All
 stories circle `st.<id>` = `{ story: 'all' | <a story's key>, kind: 'all', sync, arc, x, z, yaw }`, a lobby circle `{
 story: 'lobby', kind: 'lobby', x, z, yaw }`, with the room's key `allp` (`{ by, at }`, `pg: 1` while the arc is a
@@ -1847,6 +1851,26 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
     menu at that station (beside *Lock circles*) and per station in the
     page's Shared dialog (*Lock story* / *Story locked* on each station's
     row); never refused by the circles lock, nor the other way round.
+  - The room's story lock (plan row RL, 16 December 2026, FORMAT networks-79; the owner: "lock all story panels switch
+    in shared rooms", either only the panels or only the scenes, and "one that only locks the story panels in place
+    while the content can still move"): key `storylock`, `{ mode, by, at }`, one switch for every circle in the room,
+    circles added later and every pick at an All stories circle too (it is no `st.<id>` key, so the relay's epoch rule
+    leaves it). `everything` (`'all'`): the scene and panel grips and Recenter refused; `panels`: the panel grip
+    refused, the scene still carried, sized and turned, and Recenter brings back the scene alone; `scenes`: the scene
+    grip and Recenter refused, the panel still carried (a life-size story's grip only ever moves its panel). While it
+    holds it wins over each circle's own lock, which is kept as written (`stLocked`, the raw reader every write and
+    toggle uses) and comes back when the switch goes off; the effective reader `lockedAt(s, kind)` (and `recLocked`)
+    serves `HOST.room.gripLocked(kind)`, Recenter, the hint, the pose a grip publishes (`placeSync`) and
+    `HOST.collab.stationLock(id)` (`stationLockOwn(id)`: the circle's own; `storyLock(mode)`: read and set). The kind
+    is `HOST.anchor.locked(kind)`'s, which passes it through: `'panel'` the panel, any other (`'globe'`, a story's own
+    such as pass's `'sea'`) the scene; none: locked while either is, under every mode, so a story's grip always names
+    its kind. Not at the studio's circles, which keep their own *Lock this story*
+    (its editing, items, painting and sends are never the room lock's). Presenter mode: the presenter is held by it
+    too; *Reset everyone's settings* leaves it alone. Set by anyone from a full menu's Circles tab (a row of four under
+    the two locks: *Unlocked*, *Everything*, *Panels only*, *Scenes only*, `storylock:<off|all|panels|scenes>`) or the
+    page's Shared dialog (the select beside *Lock circles*, `#shStoryLock`); while it holds a circle's own button reads
+    *Room lock holds*, greyed. The panels' hint and Recenter's notice say what is locked; a limited menu is not told to
+    unlock anything.
 
 ## The headset's menu
 
@@ -3269,6 +3293,29 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
   `packages/<key>/src/shape.json` and fails a changed shape under the same `COLLAB_V` (*raise COLLAB_V*; *add one* for a
   story without, as soil); a story with no `XDEF` writes its own two functions and is not checked.
 
+### A story's state version
+
+Plan row SF (16 December 2026, FORMAT networks-79; why: `docs/history.md`, networks-79). Two devices in one room may hold two
+copies of a story (a package changes without a release), so the room carries each story's state version and the shell
+compares it (`shared.js`, "the story's hooks": `svOf`, `svCmp`, `svStep`, `svGone`).
+
+- The version is the state's top-level `v`, the story's `COLLAB_V`, a whole number from 1; a state with no `v` (a story
+  with no `COLLAB_V`, the studio) is 0. A story's `state()` never uses a top-level `v` for anything else:
+  `tools/packages/check.mjs` warns on a `COLLAB_V` that is no whole number from 1 and on any other top-level `v` in
+  `collabState`. A station's view (`st.<id>.view`) carries it as `sv` (none for 0).
+- A state or view of another version at a station is never applied, merged or taken. This copy **older**: it sends no
+  state and no view there, and `HOST.live.older(key)` reads the packages' index again (once a minute while it lasts): a
+  newer copy on the site is swapped in at once; otherwise the question kind `story` says the room's copy is newer and this
+  site does not have it yet (no Reload button: nothing newer to load). This copy **newer**: its state goes out over the
+  older one. Presenter mode: a held headset on another copy sends nothing and puts nothing back.
+- Versions equal again: the room's state at once, the question gone (`HOST.live.settle('story', key)`); leaving the
+  station (another station or story, the lobby, the room) takes the question away too. The log: `story state: another
+  copy` (`was`, `room`, `mine`), `story state: the same copy again`, `story state: left`.
+- A story changes its state's shape with a new `COLLAB_V` alone (`tools/packages/AUTHORING.md`, "Shared rooms").
+  `FORMAT` moves for the room's own keys, the studio's records, and the state of a story with no `COLLAB_V` (or it adds
+  one first).
+- Tested by `node tools/collab.mjs --storyv`. Untested on headsets: the question's panel and the urgent swap in a session.
+
 ### The hooks every story keeps
 
 The hooks every story keeps (every story, "all sixteen" below being the count of v187; the same lines; the flock is the
@@ -3487,8 +3534,10 @@ Rules that matter most (from `docs/multiplayer.md`):
   `apply()` checks every field, ignores unknown ones and never publishes.
 - One-shot effects are ephemeral (`e.<station>`), never stored; their data
   must mean the same on every device (the set's frame, room coordinates).
-- Bump `FORMAT` in `shared.js` when the keys or a story's `state()` change
-  shape (a room refuses another format).
+- Bump `FORMAT` in `shared.js` when the room's own keys or the studio's records
+  change shape (a room refuses another format); a story's `state()` changes
+  shape with a new `COLLAB_V` instead, and a story with none adds one first (or
+  bumps `FORMAT`) ("A story's state version").
 - `dispose()` clears the story's timers: rooms make quick story changes
   likely, and a late timer that wrote into shared element ids once crashed
   the next story.
@@ -3827,8 +3876,8 @@ These notes were in `CLAUDE.md` (Notes for Claude Code); they are kept here word
   `xrEnterScene`, `xrFreshStart`, `xrEnded`, `xrLandingClose` and the panel footer).
   - `state()` never holds the camera, hover or anything per device, and `apply(state())` gives the same `state()`
     back. After touching `shared.js`, the relay or a story's hooks or its `state()`, run `node relay/test.mjs` and
-    `node tools/collab.mjs` as well as the smoke test (and bump `FORMAT` in `shared.js` when a `state()` changes
-    shape). Others' moves are smoothed in `shared.js` ("Others' moves, smooth" above): a write of a move by hand
+    `node tools/collab.mjs` as well as the smoke test (and raise the story's `COLLAB_V` when its `state()` changes
+    shape, adding one first where it has none; `FORMAT` for the room's own keys and the studio's records). Others' moves are smoothed in `shared.js` ("Others' moves, smooth" above): a write of a move by hand
     carries `ts` and, while held, `h`, and every comparison of such a value leaves them out (or writes and echoes go
     back and forth); `setView(v, now)` keeps the same lines in every story; after touching it run `node
     tools/collab.mjs --smooth`, and report how smooth it feels on headsets as untested.

@@ -17,7 +17,7 @@
 // followed); a headset session cannot survive one, so the page then shows one button, Enter VR (or AR) to continue.
 HOST.live = (function () {
   const L = {
-    v: null, seen: {}, stale: new Set(), pending: '', urgent: false, ask: null, later: '', note: '', missing: {},
+    v: null, seen: {}, stale: new Set(), pending: '', urgent: false, ask: null, later: '', note: '', missing: {}, older: {},
     checking: null, checkAt: -1e9, listFp: '', rereading: null, watch: null, watching: false, shellSeen: null,
     endsFor: null, ends: [], timer: 0, back: null,
     // in a shared room, a page outside a headset takes a new FORMAT by itself (v136): cd, when its countdown ends; hold, until
@@ -131,7 +131,7 @@ HOST.live = (function () {
   }
 
   // ---- the question (a bar on the page, a panel in the headset) and notes
-  const RANK = { missing: 1, needs: 2, shell: 3, format: 4, room: 5 };
+  const RANK = { missing: 1, story: 1, needs: 2, shell: 3, format: 4, room: 5 };
   function ask(kind, key, again) {
     if (L.ask && RANK[L.ask.kind] > RANK[kind]) return;
     const text = {
@@ -139,6 +139,7 @@ HOST.live = (function () {
       format: 'A new version of the app is ready. Shared rooms need it: devices on different versions cannot share a room.',
       needs: `The ${title(key)} story needs a new version of the app.`,
       missing: `A station in this room has a story this device does not know yet (${key}): this device needs an update.`,
+      story: `The ${title(key)} story is newer in this room than on this device, and this site does not have the newer copy yet: what others change in it does not show here. This device takes it by itself once the site has it.`,
       room: `Room ${key} has moved to a newer version of the app: reload to go back in.`,
     }[kind];
     if (L.ask && L.ask.text === text && !(again && L.ask.hidden)) return;
@@ -162,10 +163,10 @@ HOST.live = (function () {
   function show() {
     const bar = document.getElementById('livebar');
     if (!bar) return;
-    const q = L.ask && !L.ask.hidden, R = q ? roomR() : null;
+    const q = L.ask && !L.ask.hidden, told = q && L.ask.kind === 'story', R = q && !told ? roomR() : null;   // (story: no reload helps, older)
     bar.hidden = !q && !L.note;
     bar.querySelector('span').textContent = q ? L.ask.text + (L.cd ? ` Reloading by itself in ${Math.max(0, L.left)} s.` : '') : L.note;
-    bar.querySelector('[data-live="reload"]').hidden = !q;
+    bar.querySelector('[data-live="reload"]').hidden = !q || told;
     const rb = bar.querySelector('[data-live="room"]');
     if (rb) { rb.hidden = !R; rb.textContent = R && R.armed() ? 'Reload every device? Press again' : 'Reload every device'; rb.classList.toggle('armed', !!(R && R.armed())); }
     bar.querySelector('[data-live="later"]').textContent = q ? (L.cd || (L.ask.kind === 'format' && inRoom()) ? 'Not now' : 'Later') : 'Close';
@@ -242,6 +243,30 @@ HOST.live = (function () {
     });
   }
 
+  // (plan row SF) a station's story state from a newer copy of the story than this device's (shared.js: svStep): the
+  // packages' index read again, and the newer copy swapped in at once where the site has it (a pending swap made urgent:
+  // nothing of this copy reaches the room meanwhile, so no quiet moment is waited for); otherwise told (no Reload: the
+  // site has nothing newer, and the next look, a minute later while the station stays newer, swaps it in), not again after
+  // Later for the same story; nothing where still() says the station is no longer newer (left meanwhile)
+  function older(key, still) {
+    if (!KEY.test(key)) return;
+    const t = performance.now();
+    if (L.older[key] && t - L.older[key] < 60000) return;
+    L.older[key] = t;
+    (L.watching ? reread() : check('story')).then(() => {
+      if (still && !still()) return;
+      if (L.pending === key && key === HOST.curKey) { L.urgent = true; tick(); }
+      else ask('story', key);
+    });
+  }
+  // the station's story state is this copy's again (or, left: the station left behind): the question asked for that story
+  // goes; a Later given it holds only when it was left
+  function settle(kind, key, left) {
+    if (!L.ask || L.ask.kind !== kind || (key && L.ask.key !== key)) return;
+    if (!left && L.later === L.ask.text) L.later = '';
+    L.ask = null; show();
+  }
+
   // ---- the headset's panel for the question: in front of you when it appears, drawn over everything; pointed at
   // through the shell's pointer hooks (HOST.collab.ray and press, which every story calls before its own scene)
   const XQ = { mesh: null, cv: null, tex: null, hov: new Map(), btn: [], sig: '', placed: false, moving: false, loopFor: null, cam: null, camFor: null };
@@ -269,8 +294,8 @@ HOST.live = (function () {
     }
     c.fillText(line.trim(), 44, y);
     // (in a shared room a third: Reload every device, Update the room's two presses)
-    const R = roomR();
-    XQ.btn = R ? [{ id: 'reload', label: 'Reload now', x: 44, w: 260, fn: () => reload('asked') }, { id: 'room', label: R.armed() ? 'Every device? Press again' : 'Reload every device', x: 328, w: 400, fn: roomPress, arm: R.armed() },
+    const R = L.ask.kind === 'story' ? null : roomR();   // (story: Later alone, as on the bar)
+    XQ.btn = L.ask.kind === 'story' ? [{ id: 'later', label: 'Later', x: 532, w: 448, fn: later }] : R ? [{ id: 'reload', label: 'Reload now', x: 44, w: 260, fn: () => reload('asked') }, { id: 'room', label: R.armed() ? 'Every device? Press again' : 'Reload every device', x: 328, w: 400, fn: roomPress, arm: R.armed() },
       { id: 'later', label: 'Later', x: 752, w: 228, fn: later }] : [{ id: 'reload', label: 'Reload now', x: 44, w: 448, fn: () => reload('asked') }, { id: 'later', label: 'Later', x: 532, w: 448, fn: later }];
     for (const b of XQ.btn) {
       Object.assign(b, { y: H - 128, h: 88 });
@@ -472,7 +497,7 @@ HOST.live = (function () {
         }, 250);
       }
     },
-    check, reread, missing, note, reload, later, watch, keep, unkeep,
+    check, reread, missing, older, settle, note, reload, later, watch, keep, unkeep,
     kept: () => L.kept,
     // (v232) what this page runs: the shell's id and a fingerprint of the story packages' fingerprints as last read (the
     // headset bench runs its plan when it changes: bench.js)
@@ -518,7 +543,7 @@ HOST.live = (function () {
     // a reload is waiting (HOST.reloadIfUpdated takes it on the Stories screen, at most once in ten minutes: a host
     // that still serves an old page from a cache must not reload it in a loop)
     waiting() {
-      if (!L.ask || L.ask.kind === 'missing' || L.ask.hidden) return false;   // (Later holds until it is asked again)
+      if (!L.ask || L.ask.kind === 'missing' || L.ask.kind === 'story' || L.ask.hidden) return false;   // (Later holds until it is asked again; a station's newer story state is no reason to reload on the Stories screen)
       return Date.now() - (+ses.get('liveReloadAt') || 0) > 600000;
     },
     // the shell is about to tear the story down: the headset's panel leaves its scene

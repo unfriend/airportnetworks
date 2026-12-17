@@ -716,9 +716,18 @@
       // the two locks side by side: the circles (for the whole room) and this story's scene and panels (at a station: for
       // everyone at its circle; never locked with the circles); then every ring at any distance, yours too (this headset's
       // own), and whether the room shows on this network (not locked with the circles)
-      const A = liveSt(), L = A && runs(A) ? sesSt() : null, sl = !!L && stLocked(L), ns = nearShown() && !C.local, ra = ringsAll();
+      const A = liveSt(), L = A && runs(A) ? sesSt() : null, sl = !!L && stLocked(L), ns = nearShown() && !C.local, ra = ringsAll(), rl = roomLock(), rh = !!L && !!roomLockAt(L);
       button(S, 'lock', x, y, bw, 56, lk ? 'Circles locked: unlock' : 'Lock circles', () => setLock(!lk), { px: 22, on: lk });
-      button(S, 'stlock', x + bw + 16, y, bw, 56, sl ? 'Story locked: unlock' : 'Lock this story', L ? () => setStLock(L.id, !sl) : null, { px: 22, on: sl });
+      // (the room's story lock holding here: this story's own is greyed, its value kept for when the room's goes off)
+      button(S, 'stlock', x + bw + 16, y, bw, 56, rh ? 'Room lock holds' : sl ? 'Story locked: unlock' : 'Lock this story', L && !rh ? () => setStLock(L.id, !sl) : null, { px: 22, on: sl && !rh });
+      y += 72;
+      // the room's story lock (RL): every circle's scene and panel, the panels only or the scenes only, for everyone here
+      // (the studio's circles keep their own); its own row of four, lit as it holds
+      ctx.font = FONT(21); ctx.fillStyle = MUTED;
+      ctx.fillText(fit(ctx, 'Lock every story, for the whole room:', w), x, y - 4); y += 30;
+      const qw = (w - 48) / 4;
+      [['off', 'Unlocked', ''], ['all', 'Everything', 'all'], ['panels', 'Panels only', 'panels'], ['scenes', 'Scenes only', 'scenes']].forEach(([id, t, m], i) =>
+        button(S, 'storylock:' + id, x + i * (qw + 16), y, qw, 56, t, () => setRoomLock(m), { px: 21, on: rl === m, tog: null }));
       y += 72;
       // back to the lobby from wherever this headset is (v142): its story ends here, every circle shows again. Not at the
       // room's arc, which everyone in the room is at without walking in (arcStep would take it straight back)

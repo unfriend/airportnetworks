@@ -846,7 +846,10 @@
     mapCam: () => MAP.pc,   // where the room map drew the preview camera ({ x, y, hx, hy }: its place and its handle, in pixels), or null
     // the circles lock (no circle moved, added or removed) and a station's own lock (its scene and panels, at its circle)
     lock: on => setLock(on), get locked() { return circlesLocked(); },
-    stationLock: id => stLocked(C.stById.get(id)), setStationLock: (id, on) => setStLock(id, on),
+    // (stationLock: the lock that holds there, the room's story lock over the circle's own; stationLockOwn: the circle's own
+    // as written; storyLock: the room's story lock, 'all', 'panels', 'scenes' or '' for off, set with storyLock(mode))
+    stationLock: id => lockedAt(C.stById.get(id)), stationLockOwn: id => stLocked(C.stById.get(id)), setStationLock: (id, on) => setStLock(id, on),
+    storyLock: mode => { if (mode !== undefined) setRoomLock(mode); return roomLock(); },
     // a station's copy of its story ({ v: the copy's name on the relay, at, by } or null) and setting it ('' / null: none)
     arrOf: id => arrOf(id), setArr: (id, name) => setArr(id, name),
     // whose figures this headset draws: false, the people at its circle (or everyone before any circle); true, everyone

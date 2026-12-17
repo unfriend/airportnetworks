@@ -81,6 +81,7 @@
   "shPres": "html",
   "shRoomName": "html",
   "shSame": "html",
+  "shStoryLock": "html",
   "shToast": "shared.js",
   "shTrkPick": "html",
   "shared": "html",
@@ -467,7 +468,7 @@
   "STORY_EXTRA": "array",
   "__collabLog": "array"
  },
- "format": "networks-78",
+ "format": "networks-79",
  "shellFloor": 365,
  "three": "187",
  "entryFields": [

@@ -400,7 +400,12 @@ as a fallback.
    station's **Lock story** on the page): nobody at that circle can move, turn or resize its scene or move its panel;
    each circle has its own, and the circles lock does not touch it. Lock the circles once they are placed, and a story
    once its scene and panel stand where you want them. (A room locked in v96 comes back with only its circles locked:
-   lock its stories once.)
+   lock its stories once.) Quicker, once everything is placed: one switch for the whole room instead of circle by
+   circle, **Lock every story** (the menu's Circles tab, under the two locks: *Everything*, *Panels only* or *Scenes
+   only*; on the page, the select beside **Lock circles**). It holds at every circle, those added later and every story
+   picked at an All stories circle too; *Panels only* keeps the panels in place while the scenes still move, *Scenes
+   only* the other way round. While it is on each circle's own lock is greyed (*Room lock holds*) and comes back as it
+   was when the switch goes to *Unlocked*. The studio's circles keep their own **Lock this story**.
    Panels per station stay free: at a circle, **Panels** in the menu (or the station's **Panels** button in the page's
    Shared dialog) goes **shown**, **controls only** (only the play bar under the panel: good with **Subtitles: on**) and
    **hidden** (play and pause on the menu's **Story** tab; A and X do nothing since v125), for everyone at that circle;
