@@ -20,6 +20,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { freePort, portArg } from './lib/serve.mjs';
+import { launch } from './lib/browser.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = portArg(process.argv) || await freePort(), base = `http://127.0.0.1:${PORT}/`;
@@ -31,11 +32,7 @@ const stop = () => { try { relay.kill(); } catch (e) { /* gone */ } };
 process.on('exit', stop);
 for (let i = 0; i < 50; i++) { try { if ((await fetch(base + 'api/health')).ok) break; } catch (e) { /* not yet */ } await new Promise(r => setTimeout(r, 100)); }
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const browser = await launch('soft');
 const errors = [];
 const step = async (name, fn) => { const n = errors.length; try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } console.log((errors.length > n ? 'FAIL ' : 'ok   ') + name); };
 

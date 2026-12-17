@@ -58,7 +58,7 @@ if (process.argv.includes('--list') || process.argv.includes('--help')) {
   }
   process.exit(0);
 }
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { launch, testPage } = await import('./lib/browser.mjs');
 // the base url given, or this folder served here on a free port (a development server: no-cache, as python3 -m http.server)
 const urlArg = process.argv.slice(2).find(a => /^https?:\/\//.test(a));
 let srv = null;
@@ -68,16 +68,14 @@ if (!urlArg) {
   console.log('serving this folder at ' + srv.url);
 }
 const base = urlArg || srv.url;
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const browser = await launch('soft');
 const errors = [];
 // page.evaluate counts as a gesture for Chromium, so the imitated rule looks at real input events. The seed is put in
 // localStorage before each load (a key given null is left as it is); the sound turned on unless the seed says otherwise
 async function open(url, fault = '', seed = null) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  seed = Object.assign({ narrationMuted3: '0', xrNarration: 'on', collabAutoWelcome: 'off', collabMenus: 'full', tutorialHold: 'off', runAuto: 'off' }, seed || {});
+  // (the test page's settings, tools/lib/browser.mjs, but the room's: no room here, and its All stories and ask left as they were)
+  seed = Object.assign(testPage({ collabAutoAll: null, collabAskDefault: null, narrationMuted3: '0', xrNarration: 'on' }), seed || {});
   await page.addInitScript(([fault, seed]) => {
     for (const [k, v] of Object.entries(seed)) if (v !== null) localStorage.setItem(k, v);
     let tapAt = -1e9;

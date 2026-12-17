@@ -16,14 +16,11 @@
 // and prints each story's busiest moment. Fast (no audio): builders run it on their stories while working.
 // Usage: serve the folder, then node tools/sfx-cues.mjs [http://127.0.0.1:8123/] [keys, comma separated, or all]
 // PLAYWRIGHT_MODULE and CHROMIUM_PATH as in smoke.mjs. Exits 1 on a failed check or a page error.
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { launch } = await import('./lib/browser.mjs');
 const args = process.argv.slice(2);
 const base = args.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8123/';
 const which = args.find(a => !/^https?:/.test(a) && !a.startsWith('--')) || 'all';
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const browser = await launch('soft');
 const LIMITS = { min: 6, max: 60, window: 3, onsets: 4, voices: 6, drones: 2 };
 const FEW = new Set(['flock', 'robots', 'studio']);   // life size or not a story: their sounds are mostly live or explore's
 const MANY = { lbi: 80, tutorial: 70 };   // (the tutorial: 47 cues planned, a re-cut's headroom)

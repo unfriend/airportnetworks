@@ -1,4 +1,5 @@
-import { SMOKE_ROOT, SMOKE_THREE, SMOKE_URL, base, block, browser, chromium, errors, routeThree, smokeStep, step } from './head.mjs';
+import { SMOKE_ROOT, SMOKE_THREE, SMOKE_URL, base, block, browser, errors, routeThree, smokeStep, step } from './head.mjs';
+import { launch, setTestPage } from '../lib/browser.mjs';
 import { FPS_FAKE, XR_SEAT, XR_SEATS } from './fakes.mjs';
 // takes (takes.js, HOST.takes, v304; docs/agents/shell.md, "Takes"): in a browser of its own with Chromium's fake
 // microphone, a relay of its own (--static . --scenes <a temporary folder>, its ffmpeg) and a pretend headset off the
@@ -32,11 +33,10 @@ block('takes', async () => {
     });
     if (ok) RL = R; else if (R.proc.exitCode === null) R.proc.kill();
   }
-  const tb = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const tb = await launch('takes');
   const ctx = await tb.newContext({ viewport: { width: 640, height: 400 } });
   await routeThree(ctx, SMOKE_THREE, SMOKE_ROOT);
-  await ctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* storage blocked */ } });
+  await setTestPage(ctx, { collabAutoAll: null, collabAskDefault: null });
   await ctx.addInitScript(XR_SEAT, XR_SEATS[0]);
   await ctx.addInitScript(FPS_FAKE);
   const tp = await ctx.newPage(), said = [];

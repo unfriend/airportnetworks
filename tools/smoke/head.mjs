@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { routeThree, threeArg } from '../lib/three.mjs';
+import { chromium as kitChromium, launch, setTestPage } from '../lib/browser.mjs';
 import { XR_SEAT, XR_SEATS } from './fakes.mjs';
 
 export { routeThree };
@@ -90,11 +91,9 @@ export const step = async (name, fn, always) => { if (!BLOCK && ONLY && !always 
 export const smokeStep = step;
 // The browser and the first page, on the start page; the stories' keys and the pages that are no stories
 export async function setup() {
-  chromium = (await import(process.env.PLAYWRIGHT_MODULE || 'playwright')).chromium;
-  browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-  });
+  // (the browser: tools/lib/browser.mjs, software graphics)
+  chromium = await kitChromium();
+  browser = await launch('soft');
   // every page here starts with the headsets' welcome off (v124, Getting around: once a session, in front of a pretend
   // headset's view, which the steps that read pixels or panels back do not expect) and the tutorial's narration hold off
   // (v173: it waits for the voice only in a real session, but every test page says so); browser.newPage makes its context
@@ -108,7 +107,8 @@ export async function setup() {
   browser.newContext = async (o = {}) => {
     const { studioTex = 'img2', xrSeat, ...rest } = o, ctx = await newContext(rest);
     await routeThree(ctx, SMOKE_THREE, SMOKE_ROOT);
-    await ctx.addInitScript(t => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); if (t) localStorage.setItem('studioTexKind', t); } catch (e) { /* storage blocked */ } }, studioTex);
+    // (the test page's settings, tools/lib/browser.mjs; the room's All stories and ask left as they were here)
+    await setTestPage(ctx, { collabAutoAll: null, collabAskDefault: null, studioTexKind: studioTex || null });
     // (SMOKE_SEAT=origin puts every pretend headset back at the origin: to tell a red the seat brings out from one it does not)
     await ctx.addInitScript(XR_SEAT, xrSeat === 'origin' || process.env.SMOKE_SEAT === 'origin' ? null : XR_SEATS[seatN++ % XR_SEATS.length]);
     return ctx;

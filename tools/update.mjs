@@ -15,6 +15,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { stories } from './stories.mjs';
 import { serve as serveDir, freePort, portArg } from './lib/serve.mjs';
+import { launchPersistent, setTestPage } from './lib/browser.mjs';
 const ARGV = process.argv.slice(2);
 const USAGE = `usage: node tools/update.mjs <folder with an older version> [folder with this version, default .] [--port <n>]
   The older version is a worktree of an earlier commit: git worktree add <scratch>/old <commit>
@@ -24,7 +25,6 @@ if (ARGV.includes('--help') || ARGV.includes('-h')) { console.log(USAGE); proces
 const PORT_ARG = portArg(ARGV), POS = ARGV.filter((a, i) => !a.startsWith('--') && ARGV[i - 1] !== '--port');
 const [oldDir, newDir = '.'] = POS;
 if (!oldDir) { console.log(USAGE); process.exit(2); }
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // a static server like GitHub Pages: max-age 600 and ETags, byte ranges for the narration (tools/lib/serve.mjs), the old
 // and the new version on one port, so the page's origin and its worker stay the same
@@ -33,9 +33,10 @@ const serve = dir => serveDir(dir, { port: PORT, pages: true });
 const stop = srv => srv.close();
 
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'networks-update-'));
-const ctx = await chromium.launchPersistentContext(prof, { executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-await ctx.addInitScript(() => { try { localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* storage blocked */ } });   // (the tutorial's narration hold off, as on every test page)
+const ctx = await launchPersistent(prof, 'soft');
+// (the tutorial's narration hold off and no automatic run, as on every test page; no room here: the room's settings left as
+// they were)
+await setTestPage(ctx, { collabAutoAll: null, collabAutoWelcome: null, collabAskDefault: null, collabMenus: null });
 const page = ctx.pages()[0] || await ctx.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));

@@ -187,6 +187,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { stories as storiesOf } from './stories.mjs';
 import { loadThree, routeThree, threeArg, threeRev } from './lib/three.mjs';
+import { launch, launchArgs, setTestPage } from './lib/browser.mjs';
 // --list prints every flag and its round's purpose (FLAGS, below), --list --checks every check's name per round (read
 // from this file's text, as written, templates unfilled), --help the flags; each exits before any relay or browser starts
 const FLAGS = [
@@ -537,11 +538,10 @@ const NET_ONLY = argv.includes('--net');   // (only the cell story's shared netw
 const ALL_T = STORIES[PICK_STORY];   // (the All stories round's story: kept, as --quick drops it from STORIES)
 if (argv.includes('--quick')) for (const k of Object.keys(STORIES).slice(0, -1)) delete STORIES[k];
 const relayPort = argv.includes('--port') ? +argv[argv.indexOf('--port') + 1] : 0;
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-// (peer to peer: host candidates as plain addresses, not mDNS names, and links between pages on this machine)
-// (the fake microphone, granted without asking: the studio's voice recorded with a movement, v125)
-const LAUNCH_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-features=WebRtcHideLocalIpsWithMdns', '--allow-loopback-in-peer-connection',
-  '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+// (the browser's launch: tools/lib/browser.mjs's rooms profile: software graphics; peer to peer, host candidates as plain
+// addresses, not mDNS names, and links between pages on this machine; the fake microphone, granted without asking: the
+// studio's voice recorded with a movement, v125)
+const LAUNCH_ARGS = launchArgs('rooms');
 // (let: a browser that died under a round, as one did on a machine running out of memory, is launched again for the
 // next round by round(), so one crash does not fail every round after it)
 let browser = null;
@@ -554,14 +554,15 @@ let browser = null;
 // pretend headset's view and its notices are as before (the notice The menu shows instead); installXR turns it on for a
 // session that asks ({ welcome: true }: the narration round's)
 async function launchBrowser() {
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: LAUNCH_ARGS });
+  browser = await launch('rooms');
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (o = {}) => {
     const { arc, ask, welcome, studioTex = 'img2', ...rest } = o, ctx = await newContext(rest);
     await routeThree(ctx, THREE_REV, root);
     // (and the studio's textures JPEG/PNG at most 2,048 px, as the rounds written before v151 expect: a page makes KTX2 by
     // default, which their plain GLTFLoader cannot read back)
-    await ctx.addInitScript(w => { try { if (!w.arc) localStorage.setItem('collabAutoAll', 'off'); if (!w.ask) localStorage.setItem('collabAskDefault', 'walk'); if (!w.welcome) localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); localStorage.setItem('xrTurn', 'steps'); if (w.tex) localStorage.setItem('studioTexKind', w.tex); } catch (e) { /* storage blocked */ } }, { arc: !!arc, ask: !!ask, welcome: !!welcome, tex: studioTex });
+    // (the test page's settings, tools/lib/browser.mjs; turning by steps)
+    await setTestPage(ctx, { collabAutoAll: arc ? null : 'off', collabAskDefault: ask ? null : 'walk', collabAutoWelcome: welcome ? null : 'off', xrTurn: 'steps', studioTexKind: studioTex || null });
     return ctx;
   };
 }
@@ -10424,7 +10425,7 @@ async function studioRound(dir) {
 // offers none
 async function homeRound() {
   const SITE = 'stories.lbi-netmed.com', LAB = 'stories.lab.lbi-netmed.com', OFFER = 'https://main.lab.lbi-netmed.com';
-  const b2 = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: [...LAUNCH_ARGS, `--host-resolver-rules=MAP ${SITE} 127.0.0.1, MAP ${LAB} 127.0.0.1`] });
+  const b2 = await launch('rooms', { args: [...LAUNCH_ARGS, `--host-resolver-rules=MAP ${SITE} 127.0.0.1, MAP ${LAB} 127.0.0.1`] });
   // the page at host: { host, offer: homeRelay(), box: the dialog's offer shown, what: its words, sent: what it tried
   // to reach that was turned away (its own /api, any other address) }
   const look = async host => {

@@ -23,6 +23,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { FPS_FAKE, OCCL_FAKE } from './smoke/fakes.mjs';
+import { launch, setTestPage } from './lib/browser.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARGS = process.argv.slice(2);
@@ -329,21 +330,18 @@ function serve(extra) {
 }
 
 // ----------------------------------------------------------------------------------------------------- the scenes --
-const PW = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const chromium = PW.chromium || (PW.default && PW.default.chromium);
 let base = POS[0] || '', srv = null, heavyDir = '', heavyInfo = null;
 if (!base) {
   heavyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-'));
   try { heavyInfo = makeHeavy(heavyDir); } catch (e) { console.error('heavy scene not made: ' + e.message); }
   srv = await serve(heavyDir); base = `http://127.0.0.1:${srv.address().port}/`;
 } else if (!base.endsWith('/')) base += '/';
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
+const browser = await launch('perf');
 const results = [], pageErrors = new Map();
 
 async function open(fake) {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
-  await ctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* blocked */ } });
+  await setTestPage(ctx, { collabAskDefault: null });   // (the test page's settings, tools/lib/browser.mjs; a room's ask left as it was)
   await ctx.addInitScript(fake === 'occl' ? OCC_SRC.replace(/^function OCCL_FAKE\(\) \{/, '(function () {').replace(/\}\s*$/, '})();') : FPS_SRC.replace(/^function FPS_FAKE\(\) \{/, '(function () {').replace(/\}\s*$/, '})();'));
   await ctx.addInitScript(PERF_LIB);
   const page = await ctx.newPage(); page.setDefaultTimeout(180000);
