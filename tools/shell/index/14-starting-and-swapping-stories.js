@@ -89,6 +89,28 @@ HOST.start = async function (key, keepHash, place) {
   this.closePicker();
   this.next();
 };
+// (the declared hook, the modularity review's row 7) info and openStories, as the engine's storyReturn part declares them
+// (tools/engine/SPEC.md), for a story object without them, read through its peek with the strings the shell ran before
+// they were declared: v: 0. building, read once a frame by automatic quality, peeks GL and PRIME once and keeps what came
+// back (a peek that threw, read again next time), so an older story costs no peek a frame
+function legacyInfo(cur) {
+  const pk = src => cur.peek(src), K = {};
+  const kept = (k, src) => { if (!(k in K)) { let v; try { v = pk(src); } catch (e) { return null; } K[k] = v && typeof v === 'object' ? v : null; } return K[k]; };
+  cur.info = {
+    v: 0,
+    chapters: () => pk('CH'),
+    end: () => pk('T_END'),
+    chapterEnds: () => pk('CH.map(c => narrT(c.b))'),
+    camera: () => pk('GL.camera'),
+    building: () => { const g = kept('gl', 'typeof GL !== \'undefined\' ? GL : null'), p = kept('pr', 'typeof PRIME !== \'undefined\' ? PRIME : null');
+      return !!((g && g.jobPend) || (p && Array.isArray(p.q) && p.q.length)); },
+    inXR: () => !!pk('XR.on'),
+    stories: () => !!pk('XR.stories'),
+    inStory: () => !!pk('XR.inStory'),
+  };
+  cur.openStories = inStory => !!pk('{ const k = typeof xrHomeOK !== \'function\' || xrHomeOK(); XR.stories = k; XR.inStory = !k || ' + !!inStory + '; } XR.stories');
+  return cur;
+}
 // the story's factory runs (the old story torn down first); a place given goes back once the story is built
 HOST.run = function (meta, keepHash, place) {
   // (v268: from the shell's own Stories screen with no story, HOST.home: it hands the session over first, the place and the
@@ -112,6 +134,10 @@ HOST.run = function (meta, keepHash, place) {
   if (this.focus && this.focus.check) this.focus.check();   // (a story to show: focus mode's frames, if it is on)
   this.built = place ? () => this.putPlace(place) : null;
   this.cur = this.factories[meta.key](this);
+  // (the declared hook, the modularity review's row 7) the one seam: a story whose object carries no info of its own (the
+  // older stories with their own copy, INFO_TODO in tools/packages/check.mjs, and the studio) is given it here, read
+  // through its peek. From here on the shell reads a story only through HOST.cur.info and openStories
+  if (this.cur && !this.cur.info && typeof this.cur.peek === 'function') legacyInfo(this.cur);
   this.busy = false;
   // (v145: the code of a story is kept for the one on show and the last two; the others' factories go, and with them
   // everything their closures hold (the studio's is megabytes). HOST.fp stays, so a live update still knows a story was
@@ -183,7 +209,7 @@ HOST.place = function () {
     who: (this.collab && this.collab.followingWho && this.collab.followingWho()) || '' };
   try { P.state = c.state ? JSON.parse(JSON.stringify(c.state())) : null; } catch (e) { /* not ready */ }
   try { P.view = c.view ? JSON.parse(JSON.stringify(c.view())) : null; } catch (e) { /* not ready */ }
-  try { P.landing = !!this.cur.peek('XR.on && XR.stories'); P.inStory = !!this.cur.peek('XR.inStory'); } catch (e) { /* no headset code */ }
+  try { const i = this.cur.info; P.landing = !!(i.inXR() && i.stories()); P.inStory = !!i.inStory(); } catch (e) { /* no headset code */ }
   return P;
 };
 // put a place back (HOST.place) once the story is built: its mode and clock, then its explore state and view; at a
@@ -194,7 +220,7 @@ HOST.putPlace = function (P) {
   // (v270: a story of this release opens its Stories screen only with the shell's own, HOST.home api 2 (xrHomeOK); with a
   // broken home it opens on the story, playing, D6; a story of an older release has its own cards)
   let land = !!P.landing;
-  if (land && this.session) try { land = !!this.cur.peek('{ const k = typeof xrHomeOK !== \'function\' || xrHomeOK(); XR.stories = k; XR.inStory = !k || ' + !!P.inStory + '; } XR.stories'); } catch (e) { /* no headset code */ }
+  if (land && this.session) try { land = !!this.cur.openStories(P.inStory); } catch (e) { /* no headset code */ }
   const st = this.collab && this.collab.live && this.collab.live();
   if (st && st.story === this.curKey) return;
   if (P.mode === 'explore') { A.t = P.t; if (A.mode !== 'explore') A.enterExplore(); } else A.enterStory(P.t);

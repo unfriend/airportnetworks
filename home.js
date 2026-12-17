@@ -574,7 +574,7 @@ Object.assign(H, {
   ref: null, onVis: null, onEnd: null, onReset: null,
   back: null, keptFor: null, onKeptEnd: null, hostedN: 0, wasShow: false,   // (v270: hosted mode)
   warm: true, wCur: null, wAt: 0, wLast: 0, wMin: 0, wGap: 0, wUp: null, wK: 0, wSweep: 0, wDraws: 0, wUploads: 0,   // (v271: warm)
-  wJob: null, wWhy: '', sel: [false, false],   // (v271: the story's own build check, why the last due step waited, a pinch or grip held)
+  wWhy: '', sel: [false, false],   // (v271: why the last due step waited, a pinch or grip held)
   wHeld: [0, 0], wHold: null,   // (v272: when each hand's unbroken hold was first seen, 0 none; the hold limit's test and bench value, null WARM.hold)
   wPrime: null, wPrimes: 0,   // (v273: the card drawn unseen this frame, put back at the next; how many so far)
 });
@@ -944,7 +944,7 @@ function done(keep) {
 // story ends its own things (xrEnded); the menu's overlay and the extras are the story's to hand over then, not the home's
 function ended() {
   unlisten(); dropKept();
-  H.wCur = null; H.wUp = null; H.wJob = null; H.sel[0] = H.sel[1] = false; H.wHeld[0] = H.wHeld[1] = 0;   // (v271: nothing of the last story or its cards held)
+  H.wCur = null; H.wUp = null; H.sel[0] = H.sel[1] = false; H.wHeld[0] = H.wHeld[1] = 0;   // (v271: nothing of the last story or its cards held)
   hideCards(); freeCards(); clearHands();
   H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null; H.src[0] = H.src[1] = null;
 }
@@ -967,7 +967,7 @@ function hosted(hook) {
     for (let i = 0; i < 2; i++) H.src[i] = srcAt(s, i) || (HOST.inputs && HOST.inputs[i]) || null;
     clearHands();
     H.msg = ''; H.frames = 0; H.hostedN++; H.wasShow = false;
-    H.wCur = null; H.wLast = 0; H.wMin = 0; H.wUp = null; H.wGap = 0; H.wJob = null; H.sel[0] = H.sel[1] = false; H.wHeld[0] = H.wHeld[1] = 0;   // (v271: warming starts afresh in a new session)
+    H.wCur = null; H.wLast = 0; H.wMin = 0; H.wUp = null; H.wGap = 0; H.sel[0] = H.sel[1] = false; H.wHeld[0] = H.wHeld[1] = 0;   // (v271: warming starts afresh in a new session)
   }
   // the cards built at the story's first session frame, as its own xrSetup built them, never on a press (R-H7); kept ones
   // (leave, a story before) reused
@@ -1036,17 +1036,13 @@ function handsBusy(now) {
 }
 // a story that is still loading (the loading card is up; its fade after is through within the wait), not handed its frame
 // yet, or still building or priming its own sets between frames (the engine's GL.jobPend and PRIME.q, each 1 ms a frame in
-// a headset: e2_scene.js), read through a function the story's peek makes once a story. Allocates nothing
+// a headset: e2_scene.js), as the story's info.building() says (the declared hook: the shell's legacyInfo for an older
+// story). Allocates nothing
 function storyBusy() {
   const L = HOST.loading, c = HOST.cur;
   if (HOST.busy || !c) return 'story';
   try { if (L && typeof L.built === 'function' && !L.built()) return 'story'; } catch (e) { return 'story'; }
-  if (!H.wJob || H.wJob.c !== c) {
-    let f = null;
-    try { f = c.peek('() => !!(typeof GL !== "undefined" && GL && GL.jobPend) || !!(typeof PRIME !== "undefined" && PRIME && PRIME.q && PRIME.q.length)'); } catch (e) { f = null; }
-    H.wJob = { c, f: typeof f === 'function' ? f : null };
-  }
-  try { if (H.wJob.f && H.wJob.f()) return 'build'; } catch (e) { H.wJob.f = null; }
+  try { if (c.info && c.info.building()) return 'build'; } catch (e) { /* not building */ }
   return '';
 }
 // (v271) each hosted frame, the Stories screen closed: at most one step of warming the cards (WARM). The first opening
@@ -1094,7 +1090,7 @@ function warmTick(s, now, away) {
 // hidden; never freed (the next story's first hosted() hangs them on its rig). Not while bare: the home's own
 function detach(rig) {
   const g = XR.landGroup;
-  H.wCur = null; H.wUp = null; H.wJob = null;   // (v271: the story going is not held; the next one's first frames wait before warming)
+  H.wCur = null; H.wUp = null;   // (v271: the story going is not held; the next one's first frames wait before warming)
   if (H.mode === 'bare' || (rig && g && g.parent !== rig)) return false;
   hideCards(); clearHands();
   H.show = false; H.back = null; H.msg = '';   // (a reason said about a card, failed, goes with the story it was said over: v270 review)

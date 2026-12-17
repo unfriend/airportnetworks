@@ -917,7 +917,8 @@ const ARR_API = { model: arrModel, apply: arrApply, get: () => ARR.A, dropped: (
 // (slice P1-5: the object the story returns to the shell, whole, where the story has nothing of its own in it: no
 // effects, no other peek, nothing more to dispose; a story that has keeps its own copy. Its line at column 0 after ARR.
 // It reads xrMsg, xrVisibility, ARR_API, SFXQ and the collab functions as every built story has them, with no typeof;
-// LANGS, LANG and setLang with one, as a story may take no @lang)
+// LANGS, LANG and setLang with one, as a story may take no @lang; CH, T_END, narrT, GL and XR with none, PRIME and xrHomeOK
+// with one)
 // what the app shell needs to change story (the same contract as stories/<key>.js)
 return {
   inputs: () => XR.ctrls.map(c => c.src),
@@ -940,7 +941,27 @@ return {
   },
   // arrangements (tools/engine/SPEC.md): the story's own timeline as data, an arrangement laid over it, the one laid
   arrange: ARR_API,
-  // for tests and the browser console: HOST.cur.peek('APP.t') (or 'NET.N' in a story with a network)
+  // (the declared hook, the modularity review's row 7) what the shell reads of a story, as functions made once (T_END is a
+  // let and building changes every frame; automatic quality reads building once a frame, so nothing is made per read):
+  // its chapters, end and chapters' ends on the narration's clock, its camera, its sets still building between frames
+  // (buildTurn's GL.jobPend) or waiting to go to the card (PRIME's queue), and its headset Stories screen. v: 1; the shell
+  // gives a story without info the same members read through its peek, v: 0 (legacyInfo, docs/agents/shell.md)
+  info: {
+    v: 1,
+    chapters: () => CH,
+    end: () => T_END,
+    chapterEnds: () => CH.map(c => narrT(c.b)),
+    camera: () => GL.camera,
+    building: () => !!(GL.jobPend || (typeof PRIME !== 'undefined' && PRIME.q.length)),
+    inXR: () => !!XR.on,
+    stories: () => !!XR.stories,
+    inStory: () => !!XR.inStory,
+  },
+  // the one write: the headset's Stories screen opened where the shell hosts it (xrHomeOK), on the story's own panel at
+  // once where it does not; inStory: the Stories screen's Back goes to the story. Whether the Stories screen is open
+  openStories(inStory) { const k = typeof xrHomeOK !== 'function' || xrHomeOK(); XR.stories = k; XR.inStory = !k || !!inStory; return !!XR.stories; },
+  // for tests, the bench, the developer modules and the browser console (never the shell: it reads info): HOST.cur.peek('APP.t')
+  // (or 'NET.N' in a story with a network)
   peek: src => eval(src),
   dispose() {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all
