@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb|overview|three]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb|overview|three|start|folder]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (XR_SEAT and FPS_FAKE,
 // imported from tools/lib/fakexr.mjs as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -2143,6 +2143,198 @@ async function ghostRound() {
   await ghostChecks(G.p, hs);
   await G.ctx.close();
 }
+// ------------------------------------------------------------ the bench's start, its file in extras/bench/ (the developer
+// tools as folders, plan row MR, row 10, step 6): node tools/bench/test.mjs --only start. The bench is one more fetch than
+// when it was a shell file (the extras' index, then its file), and a bench headset that cannot load it asks for no job. So
+// while bench mode is wanted the page's start keeps the stored bench mode, the bench room's marker and the headset's id,
+// says what it waits for and asks again by itself: the index served late, the index answering 404 and then 200, the bench's
+// file answering 404 and then 200 and 503 twice, the network gone and back; a page not in bench mode never asks; with a
+// service worker, a bench loaded once starts again offline from the cache, and a newer bench the index names is taken over
+// the older one the worker holds
+async function startRound() {
+  const KEEP = 'keep0001', HOUR = () => JSON.stringify({ until: Date.now() + 3600e3 });
+  // (a headset that was in bench mode before this load: its id, bench mode kept (no #bench in the address), and, where
+  // asked, a bench room's marker as a job's room keep writes it before a reload, SPEC 32.3)
+  const seeded = async (tag, o = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: o.sw ? 'allow' : 'block' });
+    await ctx.addInitScript(([origin, pass, on, mark]) => {
+      if (sessionStorage.getItem('seeded')) return;   // (once a tab: a reload finds what the page itself left)
+      sessionStorage.setItem('seeded', '1');
+      try {
+        for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off');
+        localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999');
+        localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass }));
+        if (on) { localStorage.setItem('benchId', 'keep0001'); localStorage.setItem('benchOn', on); localStorage.setItem('benchPlan', 'none'); }
+        if (mark) localStorage.setItem('benchRoom', mark);
+      } catch (e) { /* storage blocked */ }
+    }, [BASE, PASS, o.off ? '' : HOUR(), o.mark ? JSON.stringify({ code: 'QZX', until: Date.now() + 300000 }) : '']);
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(60000);
+    p.on('pageerror', e => errors.push('start ' + tag + ': page error: ' + (e.stack || e.message).slice(0, 300)));
+    p.on('console', m => { if (m.type() === 'error' && !/404|503|Failed to load resource|ERR_INTERNET_DISCONNECTED|net::ERR/.test(m.text())) errors.push('start ' + tag + ': console.error: ' + m.text().slice(0, 300)); });
+    const asks = [];
+    p.on('request', r => { const u = new URL(r.url()); if (/^\/extras\/bench\/|^\/api\/bench\//.test(u.pathname)) asks.push(u.pathname); });
+    return { ctx, p, asks };
+  };
+  // (what the page keeps and says, read at once)
+  const kept = p => p.evaluate(() => ({ bench: !!HOST.bench, soon: !!HOST.benchSoon, roomSoon: HOST.benchRoomSoon || '', wait: HOST.benchWait ? HOST.benchWait() : '(none)',
+    bar: (b => (b && !b.hidden ? b.textContent : ''))(document.getElementById('benchWait')), on: localStorage.getItem('benchOn'), id: localStorage.getItem('benchId'), room: localStorage.getItem('benchRoom') }));
+  const came = (p, ms = 60000) => p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.state().on && HOST.bench.state().phase === 'enter', null, { timeout: ms, polling: 250 }).then(() => true, () => false);
+  const after = async (S, what, t0) => {
+    const ok1 = await came(S.p), k = await kept(S.p), s = ok1 ? await state(S.p) : {};
+    ok(ok1 && k.bench && !k.soon && !k.wait && !k.bar && k.id === KEEP && s.hs === KEEP && JSON.parse(k.on || '{}').until > Date.now() + 3000e3,
+      what + ': the bench came by itself (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s), bench mode on and asking as ' + KEEP + ', the bar gone, bench mode and the id still stored (' + JSON.stringify(Object.assign(k, { hs: s.hs, phase: s.phase })) + ')');
+  };
+
+  // 1. the extras' index served late (8 s): the bench comes when it arrives; meanwhile it says it waits for the list
+  {
+    const S = await seeded('late');
+    let held = 0;
+    await S.ctx.route('**/extras/index.json*', async route => { held++; await sleep(8000); await route.continue().catch(() => {}); });
+    const t0 = Date.now();
+    await S.p.goto(`${BASE}/index.html#dev=on`);
+    await sleep(4500);
+    const k = await kept(S.p);
+    ok(!k.bench && k.soon && /waiting for the list of extras/.test(k.wait) && /waiting for the list of extras/.test(k.bar) && k.on && k.id === KEEP && held === 1,
+      'the index late: no bench yet, bench mode about to come (benchSoon), the bar says it waits for the list of extras, bench mode and the id stored (' + JSON.stringify(k) + ')');
+    await after(S, 'the index late', t0);
+    await S.ctx.close();
+  }
+  // 2. the index answering 404 once, then 200, with a bench room's marker stored: kept while it waits, asked again
+  {
+    const S = await seeded('index404', { mark: true });
+    let n = 0;
+    await S.ctx.route('**/extras/index.json*', route => (++n === 1 ? route.fulfill({ status: 404, body: 'Not found' }) : route.continue()));
+    const t0 = Date.now();
+    await S.p.goto(`${BASE}/index.html#dev=on`);
+    const k = await untilOk(async () => { const x = await kept(S.p); return /did not load/.test(x.wait) && x; }, 10000, 200);
+    ok(k && !k.bench && k.soon && k.roomSoon === 'QZX' && /"code":"QZX"/.test(k.room || '') && k.on && k.id === KEEP && /list of extras \(extras\/index\.json\) did not load; asking again in \d+ s \(1 try\)/.test(k.wait),
+      'the index 404: bench mode, the bench room\'s marker (still let through: benchRoomSoon) and the id kept, said why and when it asks again (' + JSON.stringify(k) + ')');
+    await after(S, 'the index 404 then 200', t0);
+    ok(n >= 2, 'the index asked for again (' + n + ' asks)');
+    await S.ctx.close();
+  }
+  // 3. the bench's file answering 404 once (its folder gone, the index not scanned again, or a deploy half done), then 200;
+  // and 503 twice, then 200 (the slot's 30 s after a failed fetch passed by when the start asks again)
+  for (const [st, times] of [[404, 1], [503, 2]]) {
+    const S = await seeded('file' + st, { mark: st === 404 });
+    let n = 0;
+    await S.ctx.route('**/extras/bench/bench.js*', route => (++n <= times ? route.fulfill({ status: st, body: 'no' }) : route.continue()));
+    const t0 = Date.now();
+    await S.p.goto(`${BASE}/index.html#dev=on`);
+    const k = await untilOk(async () => { const x = await kept(S.p); return /its file (is not|did not)/.test(x.wait) && x; }, 10000, 200);
+    ok(k && !k.bench && k.soon && k.on && k.id === KEEP && (st !== 404 || (k.roomSoon === 'QZX' && /QZX/.test(k.room || ''))) && new RegExp(st === 404 ? 'its file is not on the server \\(bench\\.js, 404\\)' : 'its file did not load \\(bench\\.js, 503\\)').test(k.wait),
+      'the bench\'s file ' + st + ': bench mode' + (st === 404 ? ', the bench room\'s marker' : '') + ' and the id kept, said in plain words (' + JSON.stringify(k) + ')');
+    await after(S, 'the bench\'s file ' + st + ' ' + times + 'x then 200', t0);
+    ok(n === times + 1, 'the file asked for ' + (times + 1) + ' times, the last answered (' + n + ')');
+    await S.ctx.close();
+  }
+  // 4. the network gone at the start (every extras/ request fails as with no network) and back 10 s later, bench=on in the
+  // address this time
+  {
+    const S = await seeded('net', { off: true });
+    let down = true, fails = 0;
+    await S.ctx.route('**/extras/**', route => (down ? (fails++, route.abort('internetdisconnected')) : route.continue()));
+    const t0 = Date.now();
+    await S.p.goto(`${BASE}/index.html#dev=on&bench=on&benchplan=none`);
+    await sleep(5000);
+    const k = await kept(S.p);
+    ok(!k.bench && k.soon && /did not load; asking again/.test(k.wait) && k.bar && fails >= 1, 'the network gone: no bench, bench mode wanted, the bar says the list did not load and when it asks again (' + JSON.stringify(k) + ', ' + fails + ' failed asks)');
+    down = false;
+    const ok1 = await came(S.p), s = ok1 ? await state(S.p) : {}, k2 = await kept(S.p);
+    ok(ok1 && !k2.bar && k2.on && /^[a-z0-9]{8}$/.test(s.hs) && k2.id === s.hs, 'the network back: the bench came by itself (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s), on and asking, its id stored (' + JSON.stringify(Object.assign(k2, { hs: s.hs })) + ')');
+    await S.ctx.close();
+  }
+  // 5. pages not in bench mode never start asking: developer mode without bench mode; bench mode kept but run out; bench mode
+  // kept with developer mode off (those two load the bench to look at what is kept, as before the move, and it stays off)
+  for (const [tag, url, on] of [['plain', '#dev=on', ''], ['ran out', '#dev=on', JSON.stringify({ until: Date.now() - 1000 })], ['no developer mode', '', HOUR()]]) {
+    const S = await seeded('out ' + tag, { off: true });
+    if (on) await S.ctx.addInitScript(v => { try { localStorage.setItem('benchOn', v); localStorage.setItem('benchId', 'keep0001'); } catch (e) { /* storage blocked */ } }, on);
+    await S.p.goto(`${BASE}/index.html${url}`);
+    await sleep(8000);
+    const k = await kept(S.p), b = await S.p.evaluate(() => (HOST.bench ? HOST.bench.state().on : null));
+    ok(!b && !k.soon && !k.wait && !k.bar && !S.asks.some(a => a.startsWith('/api/bench/')) && (tag !== 'plain' || !S.asks.length),
+      'not in bench mode (' + tag + '): nothing asks the relay for jobs, no bar, nothing waits' + (tag !== 'plain' ? ' (the bench loaded to look at what is kept, as before the move, and stays off)' : ', the bench never fetched') + ' (' + JSON.stringify({ k, b, asks: S.asks }) + ')');
+    await S.ctx.close();
+  }
+  // 6. a service worker: a bench page that loaded the bench once starts it again from the cache with the network gone; and
+  // when the worker holds that bench and the index (fetched fresh, no-store) names a newer one, the newer one is taken
+  {
+    const S = await seeded('sw', { sw: true });
+    await S.p.goto(`${BASE}/index.html#dev=on`);
+    await S.p.evaluate(() => navigator.serviceWorker.ready);
+    await S.p.reload();   // (now under the worker: the bench fetched through it and kept by its fingerprint)
+    const c1 = await came(S.p), ctl = await S.p.evaluate(() => !!navigator.serviceWorker.controller);
+    const X = JSON.parse(fs.readFileSync(path.join(ROOT, 'extras', 'index.json'), 'utf8')), BX = X.extras.find(m => m.key === 'bench');
+    await untilOk(() => S.p.evaluate(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), new URL('extras/bench/bench.js?v=' + BX.files['bench.js'], BASE + '/').href), 15000);
+    await S.ctx.setOffline(true);
+    await S.p.reload().catch(() => {});
+    const c2 = await untilOk(() => S.p.evaluate(() => !!(typeof HOST !== 'undefined' && HOST.bench && HOST.bench.state().on)), 30000);
+    const k2 = await kept(S.p), m2 = await S.p.evaluate(() => HOST.mods.loaded());
+    ok(c1 && ctl && c2 && m2.includes('bench@' + BX.fp) && k2.id === KEEP, 'offline: under the service worker the bench loaded once starts again from the cache, bench mode on, its id kept (' + JSON.stringify({ c1, ctl, c2, mods: m2, id: k2.id }) + ')');
+    await S.ctx.setOffline(false);
+    // (a newer bench: the same text and a comment more, its fingerprint in the index as a scan would write it)
+    const txt = fs.readFileSync(path.join(ROOT, 'extras', 'bench', 'bench.js'), 'utf8') + '\n// a newer bench (the bench test)\n', nfp = fingerprint(txt);
+    const files = Object.assign({}, BX.files, { 'bench.js': nfp }), xfp = 'feedfacefeedface', asked = [];
+    await S.ctx.route('**/extras/index.json*', async route => { const r = await route.fetch(); const j = await r.json(); for (const m of j.extras) if (m.key === 'bench') Object.assign(m, { files, fp: xfp }); await route.fulfill({ response: r, json: j }); });
+    await S.ctx.route('**/extras/bench/bench.js*', route => { asked.push(route.request().url()); return new URL(route.request().url()).searchParams.get('v') === nfp ? route.fulfill({ status: 200, contentType: 'text/javascript', body: txt }) : route.continue(); });
+    await S.p.reload();
+    const c3 = await came(S.p), m3 = await S.p.evaluate(() => HOST.mods.loaded());
+    ok(c3 && m3.includes('bench@' + xfp) && asked.some(u => u.endsWith('?v=' + nfp)), 'the worker holds the older bench and the index names a newer one: the newer one is fetched and runs (' + JSON.stringify({ c3, mods: m3, asked }) + ')');
+    await S.ctx.close();
+  }
+}
+// ------------------------------------------------------------ a change inside extras/bench/ alone (no release): node
+// tools/bench/test.mjs --only folder. A copy of the app in a temporary folder, served by a relay of its own with --watch (as
+// the test site's relay tells a change); a bench page idle on it; a comment added to the copy's extras/bench/bench.js and
+// the scan run there: the relay tells the extras' index as a shell file, the idle page reloads, its signature (the shell's
+// id and the extras' fingerprints) has changed, and it posts its short run (after.json, a stand-in of one step here)
+// exactly once; status's bench column shows the new fingerprint where it showed the old
+async function folderRound() {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-folder-'));
+  notesDirs.push(T);
+  const { appFiles } = await import('../lib/app-files.mjs');
+  for (const f of appFiles()) if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(T, f));
+  for (const d of ['stories', 'packages', 'extras', 'icons', 'fonts', 'bench', 'tools/packages']) if (fs.existsSync(path.join(ROOT, d))) fs.cpSync(path.join(ROOT, d), path.join(T, d), { recursive: true });
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
+  notesDirs.push(ND);
+  const p = spawn(process.execPath, [path.join(ROOT, 'relay', 'server.mjs'), '--port', '0', '--host', '127.0.0.1', '--static', T, '--watch', '--bench', '--token', PASS, '--notes', ND],
+    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, RELAY_ARGS: '', COLLAB_SCENES: '', COLLAB_TOKEN: '', RELAY_LOG_TOKEN: '' } });
+  procs.push(p);
+  p.out = '';
+  p.stderr.on('data', d => { p.out += d; });
+  const port = await new Promise((res, rej) => { p.stdout.on('data', d => { p.out += d; const m = /listening on https?:\/\/[^\s]+:(\d+)/.exec(p.out); if (m) res(+m[1]); }); p.on('exit', c => rej(new Error('relay exited with ' + c))); setTimeout(() => rej(new Error('relay did not start')), 8000); });
+  const FB = `http://127.0.0.1:${port}`, so = { relay: FB };
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
+  await ctx.addInitScript(([origin, pass]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); } catch (e) { /* storage blocked */ } }, [FB, PASS]);
+  // (the short run a new shell posts, after.json, as a stand-in of one report step, so it is counted as one job)
+  await ctx.route('**/bench/plans/after.json*', route => route.fulfill({ json: { v: 1, label: 'folder short run', need: 'page', steps: [{ cmd: 'report' }] } }));
+  const fp = await ctx.newPage();
+  fp.on('pageerror', e => errors.push('folder: page error: ' + (e.stack || e.message).slice(0, 300)));
+  let loads = 0;
+  fp.on('load', () => { loads++; });
+  await fp.goto(`${FB}/index.html#dev=on&bench=on&benchplan=dev`);
+  await fp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.state().phase === 'enter', null, { timeout: 60000, polling: 250 });
+  const hs = (await state(fp)).hs, X0 = JSON.parse(fs.readFileSync(path.join(T, 'extras', 'index.json'), 'utf8')).extras.find(m => m.key === 'bench').fp;
+  const col = async () => { const l = bench(['status'], so).out.split('\n').find(x => x.includes(hs)) || ''; return (l.trim().split('|').map(x => x.trim()).filter(Boolean).pop()) || ''; };
+  // (its first hello carries mods: the bench's fingerprint as it runs now; the signature kept, nothing posted)
+  const before = await untilOk(async () => { const c = await col(); return c === X0.slice(0, 8) && c; }, 90000, 1000);
+  const autos = async () => ((await fetch(FB + '/api/bench/jobs?limit=200', { headers: { Authorization: 'Bearer ' + PASS } }).then(r => r.json()).catch(() => ({ jobs: [] }))).jobs || []).filter(r => r.hs === hs && r.from === 'auto');
+  const a0 = (await autos()).length;
+  // the change: a comment more in the copy's bench file, the scan run on the copy
+  fs.appendFileSync(path.join(T, 'extras', 'bench', 'bench.js'), '\n// a comment-only change inside extras/bench/ (the bench test)\n');
+  const sc = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', T], { encoding: 'utf8' });
+  const X1 = JSON.parse(fs.readFileSync(path.join(T, 'extras', 'index.json'), 'utf8')).extras.find(m => m.key === 'bench').fp;
+  ok(sc.status === 0 && X1 !== X0, 'the copy scanned: the bench\'s fingerprint ' + X0 + ' -> ' + X1 + ' (' + (sc.stdout + sc.stderr).trim().split('\n').pop() + ')');
+  const t0 = Date.now();
+  const back = await untilOk(() => fp.evaluate(x => typeof HOST !== 'undefined' && HOST.bench && HOST.mods.loaded().includes('bench@' + x), X1).catch(() => false), 120000, 1000), tBack = ((Date.now() - t0) / 1000).toFixed(0);
+  const shorts = await untilOk(async () => { const a = (await autos()).filter(r => /folder short run/.test(r.label)); return a.length ? a : null; }, 90000, 1000);
+  await sleep(30000);   // (and none more: an idle stretch and a turn of the plan's loop more)
+  const all = (await autos()).filter(r => /folder short run/.test(r.label)), after = await col();
+  ok(before && back && loads === 2 && shorts && all.length === 1 && a0 === 0 && after === X1.slice(0, 8),
+    'a comment-only change inside extras/bench/: the idle page reloaded once and runs the new bench (' + loads + ' loads, ' + (back ? 'in ' + tBack + ' s' : 'not seen') + '), posted its short run exactly once (' + all.length + ' job, ' + a0 + ' before), and status\'s bench column shows ' + X1.slice(0, 8) + ' where it showed ' + before + ' (' + after + ')');
+  await ctx.close();
+}
 async function shorterLoop(which) {
   const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound, deaf: deafRound };
   // (each round on pages of its own: one that throws fails, and the next still runs)
@@ -2157,6 +2349,8 @@ try {
   if (ONLY === 'crowd') { console.log('-- crowd (' + el() + ')'); await crowdRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'together') { console.log('-- together (' + el() + ')'); await togetherRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'adb') { console.log('-- adb (' + el() + ')'); const A = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'adb' }); await waitPhase(A.p, 'enter'); await adbRows((await state(A.p)).hs); await A.ctx.close(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'start') { console.log('-- start (' + el() + ')'); await startRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'folder') { console.log('-- folder (' + el() + ')'); await folderRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'overview') { console.log('-- overview (' + el() + ')'); await overviewRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'ghost') { console.log('-- ghost (' + el() + ')'); await ghostRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await threeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
@@ -2638,6 +2832,10 @@ try {
   await datanetSection();
   console.log('-- floor (' + el() + ')');
   await floorSection();
+  console.log('-- start (' + el() + ')');
+  await startRound();
+  console.log('-- folder (' + el() + ')');
+  await folderRound();
   await shorterLoop();
 
   // a page with bench mode waiting for the headset view, as a person sees it
