@@ -26,14 +26,31 @@ just removing or replacing the file should be enough". The shell's side (the slo
 | `desc` | required | what it is, for people (the studio's card, the docs) |
 | `entry` | required | its script (`main.js`, `ships.js` ...) |
 | `sounds` | optional | a script run before `entry` that defines its sounds (below) |
-| `needs` | optional | the shell release it needs (`HOST.shell.n`); an older shell lists it, refused |
+| `needs` | optional (required for a developer tool) | the shell release it needs (`HOST.shell.n`); an older shell lists it, refused |
 | `load` | optional | `"xr"`: fetched as a headset session begins or is asked for (and in idle time on a headset); otherwise only when asked (a control, the menu, the studio's goggles, someone's presence) |
 | `controls` | optional | the controls it claims: `"stick2"` (the right stick clicked twice) and `"a"` (A, the right controller's `buttons[4]`). One extra a control: the scan leaves out a later one that claims a control already claimed (by key), and the shell does the same |
 | `menu` | optional | `{ "label": "...", "note": "..." }` (at most 40 and 300 characters): a row on the headset menu's Settings page |
 | `room` | optional | `true`: it takes part in shared rooms (a presence part and effects, below) |
 | `version`, `authors` | optional | its own words, shown nowhere yet |
+| `dev` | optional | `true`: a developer tool (below), not a game |
+| `global` | developer tool: required | the `HOST` member its file sets (`notes` for `HOST.notes`): a name no other extra gives and not one the shell sets itself |
+| `link` | developer tool: optional | the link from `shared.js` it is handed through its own `link(L)`: `"shell"` (`HOST.shellLink`) or `"notes"` (`HOST.notesLink`) |
 
 No other field is allowed: the scan leaves the folder out with a line saying why.
+
+### Developer tools
+
+An extra with `dev: true` is a developer tool (notes, takes, the performance run and the bench are to move here, the
+developer tools as folders, the modularity and code review, plan row MR, row 10). Its file does not register: it sets
+`HOST.<global>`, as the shell's own modules do, and the shell finds it by that name: `HOST.mods.load('<global>')` (or
+`HOST.extras.tool('<global>')`) fetches it once from the app's root, checks it against the index's fingerprint and
+resolves to the member, so a call site never changes when a tool's file moves. A member `HOST` already has is kept and
+nothing is fetched. It has no `controls`, `menu`, `room` or `load: "xr"` (the scan leaves such a folder out): it is never
+fetched at a headset session, and the frame, the session, the menu, the Debug tab, the people list, presence and effects
+pass it by; the studio's goggles never list it. Its `needs` is required, so a shell from before developer tools, which
+does not know `dev`, lists it refused instead of loading it as a game. An installed copy does not take its file at
+install; once fetched it is kept by its fingerprint like any extra's file. Its fingerprint is in `HOST.extras.fps()`, which
+the bench's automatic plans compare.
 
 ## The index
 
@@ -41,8 +58,8 @@ No other field is allowed: the scan leaves the folder out with a line saying why
 each entry is its `extra.json` with its key, `fp` (its files' fingerprint), `bytes` and `files` (each file's
 fingerprint). `--check` fails when it is out of date and names an entry whose folder is gone. A change inside an
 extra's folder needs no `VERSION`: the shell reads the index each time a page starts (no-store), fetches each file as
-`extras/<key>/<file>?v=<fp>`, and the service worker keeps them in the packages' cache (`networks-packages`), which
-outlives the releases; an installed copy takes each listed extra's code and sounds at install, and drops the files of
+`extras/<key>/<file>?v=<fp>` from the app's root (`HOST.appRoot()`, on a page under `s/<n>/` too), and the service worker keeps them in the packages' cache (`networks-packages`), which
+outlives the releases; an installed copy takes each listed extra's code and sounds at install (a developer tool's when first asked for), and drops the files of
 an extra no longer listed as it activates. A listed extra whose folder has gone (the index not scanned again: the
 server answers 404) fails quietly: one console line, then it is left out for that page (no control, menu row or
 notice), as if it were not listed.
