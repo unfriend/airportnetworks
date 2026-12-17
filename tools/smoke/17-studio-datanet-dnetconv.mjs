@@ -1,3 +1,5 @@
+import { SMOKE_URL, base, block, browser, errors, step } from './head.mjs';
+import { FPS_FAKE } from './fakes.mjs';
 // The studio's data networks (kind w, slice N2, e6zp_dnet.js; docs/agents/studio.md "Data networks"; tools/nets/SPEC.md):
 // the generated test scene's datanet (a 2,000-node pack with two picture pages and a bundle of 512-pixel pictures, and a
 // 300-node tables folder under originals/): its record, layout.json's datanets and the limit of 4; the pack loaded (its
@@ -9,9 +11,9 @@
 // convert on a laptop; moved, sized, locked, duplicated, grouped, Undo; editing on selects the item; a visitor selects;
 // a pretend headset off the origin: each hand's ray finds a node and its name shows, a press selects, the card's link
 // asks first and opens on the second press as the trigger comes up
-if (runs('studio datanet')) {
+block('studio datanet', async () => {
   const fs = await import('node:fs'), path = await import('node:path'), { fileURLToPath } = await import('node:url');
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const root = path.resolve(path.dirname(fileURLToPath(SMOKE_URL)), '..');
   const SCN = base + 'index.html#studio&scenes=tools/studio/test/scenes&scene=datanet', ID = 'dnet01', NODE_SITE = 'https://example.org/n/';
   const dctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await dctx.route('https://example.org/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>a node</title><p>the test\'s node page</p>' }));
@@ -850,7 +852,7 @@ if (runs('studio datanet')) {
   });
   bad(herr, 'headset page');
   await hctx.close();
-}
+});
 // The laptop's conversion in the studio's Upload pane (slice N3, e7b_upload.js's Data network rows, engine/netconv.js;
 // docs/agents/studio.md "The upload page", tools/nets/SPEC.md "The conversion (slice N3)"): a small generated dataset
 // (gen.mjs makeDataset: 300 nodes, no layout, 2 pictures missing, 1 file that is no picture, 3 links naming unknown ids)
@@ -860,11 +862,11 @@ if (runs('studio datanet')) {
 // a click on a node selects it; converting the same name again replaces its files under the same folder. Then a page
 // without a relay that takes uploads given a ZIP of the dataset: the same row from the ZIP, Convert offers a ZIP to
 // download holding the same files at the same paths, byte for byte
-if (runs('studio dnetconv')) {
+block('studio dnetconv', async () => {
   const { spawn } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
-  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
-  const { makeDataset } = await import('./nets/gen.mjs'), { NETC } = await import('./nets/netc.mjs'), { NETK } = await import('./nets/netk.mjs');
+  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL)), '..');
+  const { makeDataset } = await import('../nets/gen.mjs'), { NETC } = await import('../nets/netc.mjs'), { NETK } = await import('../nets/netk.mjs');
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-dnconv-')), DS = path.join(TMP, 'memes'), SC = path.join(TMP, 'scenes');
   const DSET = makeDataset(DS, { n: 300, deg: 5, seed: 3, layout: false, missing: 2, broken: 1, badLinks: 3 });
   fs.mkdirSync(path.join(SC, 'dn'), { recursive: true });
@@ -1046,4 +1048,4 @@ if (runs('studio dnetconv')) {
     await ctx.close();
     if (RL && RL.proc.exitCode === null) RL.proc.kill();
   }
-}
+});

@@ -6,8 +6,8 @@
 - 63: Rebuilding dependants (3.5 KB)
 - 98: The logbook and the md files (1.5 KB)
 - 114: Vendoring: the three tiers (2.6 KB)
-- 143: Files a build rewrites (1.2 KB)
-- 157: Git steps (0.7 KB)
+- 143: Files a build rewrites (1.6 KB)
+- 161: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -48,7 +48,7 @@ of step).
 | `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
 | `packages/index.json` | `packages/*/` (the order: each `story.json`'s `order`) | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it) |
 | `extras/index.json` (v373) | `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs`, the same run (`--check` names an entry whose folder is gone) |
-| `shared.js`, `index.html`, `tools/smoke.mjs` (16 December 2026) | their parts: `tools/shell/shared/`, `tools/shell/index/`, `tools/smoke/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file) | `node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line's part) |
+| `shared.js`, `index.html` (16 December 2026) | their parts: `tools/shell/shared/`, `tools/shell/index/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file) | `node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line's part) |
 | `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
 | `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
 | `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) |
@@ -149,10 +149,14 @@ has the commands; `tools/three/vendor.mjs` still runs `three.mjs`.
   table by hand. A conflict in `packages/index.json` is `git show <branch>:packages/index.json > packages/index.json`
   and `node tools/packages/scan.mjs`.
 - `node tools/release.mjs` writes `index.html`'s stamps into the parts that hold them (`tools/shell/index/`), then
-  pastes: commit the parts with `index.html`. A merge that brings an edit of `shared.js`, `index.html` or
-  `tools/smoke.mjs` without its parts (a branch from before the split, 16 December 2026): `node tools/paste.mjs` takes it
-  into the parts while the merge is uncommitted; after a merge commit it says so, and `--adopt <file>` does it. A change
-  across two parts is refused: make it in the parts by hand. A conflict in a part is settled in the part, then paste.
+  pastes: commit the parts with `index.html`. A merge that brings an edit of `shared.js` or `index.html`
+  without its parts (a branch from before the split, 16 December 2026): `node tools/paste.mjs` takes it into the parts
+  while the merge is uncommitted; after a merge commit it says so, and `--adopt <file>` does it. A change across two
+  parts is refused: make it in the parts by hand. A conflict in a part is settled in the part, then paste.
+- The smoke test is built by nothing since 17 December 2026: `tools/smoke.mjs` is a runner and its blocks are the plain
+  files of `tools/smoke/`. A branch from before then that edits the old joined `tools/smoke.mjs` (or a part of 16
+  December) conflicts with the runner: keep the runner and make the edit by hand in the block's file (`grep -lE
+  "(block|group)\('<id>'" tools/smoke/*.mjs`), then `node tools/smoke.mjs --list` to see it registered.
 
 ## Git steps
 

@@ -1,7 +1,7 @@
 // The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb|overview|three]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
-// temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
-// and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
+// temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (XR_SEAT and FPS_FAKE,
+// imported from tools/smoke/fakes.mjs as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
 // only through tools/bench/bench.mjs, as the cloud would: status, a report, two stories opened, explore mode measured
 // with pretend moving rays (the pick's cost a frame), a setting borrowed and put back (after a reload in the middle of a
 // job too), the left eye's picture, a probe, a short plan, a cancel; then the refusals: no password, a shared room left (v239), the
@@ -17,6 +17,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { routeThree, threeArg } from '../lib/three.mjs';
+import { XR_SEAT, FPS_FAKE } from '../smoke/fakes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : ''; };
@@ -70,10 +71,8 @@ const R = await relay(['--bench', '--token', PASS, '--notes', NOTES]);
 const BASE = `http://127.0.0.1:${R.port}`;
 console.log('relay with --bench on ' + BASE);
 
-// ---- the pretend headset: smoke.mjs's own fakes
-const SMOKE = fs.readFileSync(path.join(ROOT, 'tools', 'smoke.mjs'), 'utf8');
-const fnText = name => { const at = SMOKE.indexOf('function ' + name + '('); if (at < 0) throw new Error('smoke.mjs has no ' + name); return SMOKE.slice(at, SMOKE.indexOf('\n}\n', at) + 2); };
-const SEAT = fnText('XR_SEAT'), FAKE = fnText('FPS_FAKE');
+// ---- the pretend headset: the smoke test's own fakes (tools/smoke/fakes.mjs)
+const SEAT = String(XR_SEAT), FAKE = String(FPS_FAKE);
 // (v233, the fixed view: smoke's fake answers every space alike, so spaces made by getOffsetReferenceSpace are added here,
 // answered as WebXR does: a pose in an offset space is the offset's inverse times the pose in its base)
 function XR_OFFSETS() {

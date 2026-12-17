@@ -1,10 +1,12 @@
+import { BLOCK, base, block, browser, errors, group, runs, smokeStep, step } from './head.mjs';
+import { FPS_FAKE } from './fakes.mjs';
 // Focus mode (HOST.focus): on by default on a phone and an iPad (touch), the 3D on its own between two slim bars (nothing
 // overlapping, also on a 360 px phone), the subtitles the shell's own captions changing with the clock, a chapter's title
 // as it starts, the chapter arrows, Next at a slideshow stop, Text opening the panel (HOST.focus() false, a resize sent)
 // and closing it, explore's drawer closed by default then open and closed, nothing on the Stories screen; #focus=off
 // giving the layout as ever, and a desktop page off and unchanged. (With --only: 'focus mode', 'phones', 'tablets' or
 // 'iPhone' runs these two blocks, each step by its name)
-if (inGroup('focus mode') && (BLOCK || ['focus mode', 'phones', 'tablets', 'iPhone'].some(runs))) {
+group('focus mode', async () => { if (!((BLOCK || ['focus mode', 'phones', 'tablets', 'iPhone'].some(runs)))) return;
   const ready = () => HOST.cur && HOST.cur.collab.scene() && document.getElementById('loading').classList.contains('gone');
   const watch = p => {
     p.on('pageerror', e => errors.push(e.stack || e.message));
@@ -364,7 +366,7 @@ if (inGroup('focus mode') && (BLOCK || ['focus mode', 'phones', 'tablets', 'iPho
     if (s.on || s.focus || s.body || Math.abs(s.top - 58) > 1 || s.panel[0] !== 22 || s.panel[1] !== 66 || !s.panel[2] || s.fc.length || s.names < 5) errors.push(`a desktop page: ${JSON.stringify(s)}`);
     await ctx.close();
   });
-}
+});
 // Controllers after standby (v130, HOST.inputsGuard in index.html; the owner, 10 November 2026: "Sometimes the right
 // controller cannot click after standby and only going quest menu and back lets it click again"). A pretend Quest's VR
 // session through three.js r128's own WebXR path (the airports story's own xrStart; its frames driven by the test through
@@ -435,7 +437,7 @@ function CTRL_FAKE() {
     isSessionSupported: async m => m === 'immersive-vr', addEventListener() {}, removeEventListener() {},
     requestSession: async (mode, init) => { const s = new Session(mode, ['viewer', 'local', ...(init.optionalFeatures || [])]); F.session = s; return s; } } });
 }
-if (runs('controllers after standby')) {
+block('controllers after standby', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } });
   const cp = await ctx.newPage();
@@ -618,7 +620,7 @@ if (runs('controllers after standby')) {
     await flush();
   });
   await ctx.close();
-}
+});
 // The performance run (v228, perfrun.js, HOST.perfRun; docs/agents/shell.md "The performance run"): a much shortened run;
 // v230: developer mode's two cards on the Experiments set (a third page, page and pretend headset). The run itself:
 // On a page (#perfrun&prgo=page): two stories and one that fails to load (HOST.load refused for it), one chapter each, a
@@ -627,7 +629,7 @@ if (runs('controllers after standby')) {
 // the middle picked up (the item that was going recorded as failed, the rest run). Then in a pretend headset (FPS_FAKE):
 // the run-through in the session (VR in its facts, the read-out drawn, its card's buttons pointable), and the hands-on
 // part with one step done, one skipped and an AR step passed over in VR. In pages of their own
-if (runs('perf run')) {
+block('perf run', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const seed = () => { try { localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('collabAskDefault', 'walk'); } catch (e) { /* storage blocked */ } };
   const SHORT = { chapters: 1, ch: 1.5, ex: 1, tabs: 1, load: 1, settle: 0.5, scene: 1.5, scenes: 'tiny', examples: 'tools/studio/test/examples' };
@@ -806,7 +808,7 @@ if (runs('perf run')) {
     await ctx.close();
     errors.push(...bad.map(b => 'perf run (cards): ' + b));
   });
-}
+});
 // Developer mode (v125, HOST.dev in index.html; NEWS in shared.js): this device's own, off by default. While on, what is
 // new in this release (whatsnew.json, served by the test server; a stand-in served instead where a step says so) shows as
 // a card over the Stories screen or the story a link opened, once a page load until Got it for that version (devSeen);
@@ -816,7 +818,7 @@ if (runs('perf run')) {
 // the headset bench (bench.js, v232; tools/bench/SPEC.md): with developer mode, #bench=on loads the module and shows its bar;
 // on a plain server (no relay) it is held saying so; its seam in the frame wrapper is idle (no pretend rays, no job);
 // the bar's Switch off ends it and keeps nothing. Its jobs are tools/bench/test.mjs's
-if (runs('bench')) {
+block('bench', async () => {
   await step('bench: #dev=on&bench=on loads bench.js, the bar shows, held without a relay, the seam idle, Switch off', async () => {
     const bad = [], ctx = await browser.newContext({ viewport: { width: 640, height: 400 } }), bp = await ctx.newPage();
     bp.on('pageerror', e => bad.push('page error: ' + (e.stack || e.message)));
@@ -836,4 +838,4 @@ if (runs('bench')) {
     } finally { await ctx.close(); }
     if (bad.length) errors.push(...bad.map(b => 'bench: ' + b));
   });
-}
+});

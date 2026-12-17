@@ -1,3 +1,4 @@
+import { SMOKE_ROOT, SMOKE_THREE, SMOKE_URL, base, block, browser, chromium, errors, routeThree, step } from './head.mjs';
 // The studio's clip by distance, As it moves (v164; tools/studio/SPEC.md, "As it moves"), on a page of its own at the walks
 // test scene (tools/studio/test/scenes/walks, made by tools/studio/test/make.mjs: the neon walker's Walk in place, Idle and
 // Walk forward; Walker on a recorded path, Follower following it): norm's rules for anim 'move', idle and strideK, the state
@@ -7,7 +8,7 @@
 // scrubbed), Idle where the path stands still and at the end of a path played once, walking again, Pause holding it; moved by
 // hand (forward on, backwards back, sideways on by its size, a jump nothing), standing with its walk held at its feet
 // together; the cards' rows on the page and the headset, one Undo step each, no clip timeline (the path's kept)
-if (runs('studio walks')) {
+block('studio walks', async () => {
   const wp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   wp.on('pageerror', e => errors.push('studio walks: ' + (e.stack || e.message)));
   wp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio walks: ' + m.text()); });
@@ -203,7 +204,7 @@ if (runs('studio walks')) {
     bad(out);
   });
   await wp.close();
-}
+});
 // The studio's recorder (v125, tools/studio/SPEC.md, "Recorded paths": "Ten minutes, as a file" and "A voice with the
 // movement"), on a page of its own served by a relay of its own (--static . --scenes on a temporary copy of the test scene:
 // uploads land there and are read back from the disk), in a browser of its own with Chromium's fake microphone: a ten-minute
@@ -214,10 +215,10 @@ if (runs('studio walks')) {
 // mono WAV and placed following the box with sync, skip and len, its start against the path's clock within 50 ms (and again
 // at the next pass), cut with the loop join, Record again replacing its file, one Undo step, the state and layout round trip,
 // norm's rules, and the recording deleted leaving it no longer synced
-if (runs('studio recorder')) {
+block('studio recorder', async () => {
   const { spawn } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
-  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
+  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL)), '..');
   const SC = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rec-'));
   fs.cpSync(path.join(ROOT, 'tools', 'studio', 'test', 'scenes', 'test'), path.join(SC, 'test'), { recursive: true });
   let RL = null;
@@ -598,7 +599,7 @@ if (runs('studio recorder')) {
     if (RL && RL.proc.exitCode === null) RL.proc.kill();
     try { fs.rmSync(SC, { recursive: true, force: true }); } catch (e) { /* left */ }
   }
-}
+});
 // The studio's trigger cubes that change pictures on objects (tools/studio/SPEC.md, "Trigger cubes that change textures"),
 // on a page of its own at the test scene, with two solid pictures made in the page and served as the scene's own
 // (tex/magenta.png, tex/lime.png), Twin (a second object of box.glb) and three cubes put in for these steps: pixels read
@@ -609,7 +610,7 @@ if (runs('studio recorder')) {
 // round trip, norm's rules, entries a layout lacks; the page's card (Change a texture... through to the entry, a press
 // flashing the box, ✕, Undo; nothing with editing off or for a visitor) and the headset's; the Items card's line;
 // deleting and duplicating the box (a cube, a group too), the figure switched to its GLB keeping its entry
-if (runs('studio texture swaps')) {
+block('studio texture swaps', async () => {
   // (no service worker: it takes the page over a few seconds in, and page.route then misses the pictures' requests about
   // one time in three, which reach the server and get its 404; the studio's own fetches are the same either way)
   const tp = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' })).newPage();
@@ -834,4 +835,4 @@ if (runs('studio texture swaps')) {
     bad(out);
     await tp.context().close();
   });
-}
+});

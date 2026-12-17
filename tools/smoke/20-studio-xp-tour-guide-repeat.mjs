@@ -1,10 +1,11 @@
+import { STORY_KEYS, base, block, browser, code, errors, group, inGroup, page, step } from './head.mjs';
 // The Bliss XP room (v137), the studio's first example scene: examples/bliss-xp/, made by tools/studio/xp/make.mjs, opened
 // read only from the folder as the Scene pane's Open does (#studio&scenes=examples&scene=bliss-xp). Every model of its
 // listing loads with no console error, under its budgets (30,000 triangles a model, 250,000 for the room as placed, every
 // picture at most 1,024 px), its clips the layout names are there, and every sound decodes. The layout is read with no bad
 // items, every record as the studio's own rules give it back (v137's fields: cubes' all, shows, the wall behaviour); and
 // on pretend walls of a small room (3 x 3.5 m) every wall item and what rides on it stands inside the room, on a wall
-if (runs('studio xp')) {
+block('studio xp', async () => {
   const xp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   xp.on('pageerror', e => errors.push('studio xp: ' + (e.stack || e.message)));
   xp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio xp: ' + m.text()); });
@@ -80,7 +81,7 @@ if (runs('studio xp')) {
     // (the generator's own rules on the layout as served: every id a cube, a sound, a group or a behaviour names is there,
     // and what a cube starts is on something no overlapping cube hides, a sound it starts once never on something a cube
     // shows: tools/studio/xp/layout.mjs's checkLayout)
-    const { checkLayout } = await import('./studio/xp/layout.mjs');
+    const { checkLayout } = await import('../studio/xp/layout.mjs');
     bad(checkLayout(layout));
   });
   await step('studio xp: on pretend walls of a 3 x 3.5 m room and of a 5 x 5 m room (AR) every wall item and what rides on it, the new buttons and hourglasses among them (closed or open), stands inside the room, against a wall, and the bin stands inside the key cubes', async () => {
@@ -295,14 +296,14 @@ if (runs('studio xp')) {
     if (r[0] || !r[1] || !r[2] || !r[3] || !r[4] || !r[5] || !st[0] || !st[1] || !st[2]) errors.push('studio xp: a visitor: editing off, the start button and Clippy pressable, the card and the page movable, the press taken, the menu shown: ' + J([r, st]));
   });
   await xa.close(); await xb.close();
-}
+});
 // The studio tour (v199), the studio's third example scene: examples/studio-tour/, made by tools/studio/tour/make.mjs,
 // opened read only from the folder (#studio&scenes=examples&scene=studio-tour). Every model of its listing loads with no
 // console error, under its budgets (10,000 triangles a model, 60,000 as placed, pictures at most 1,024 px), with the
 // clips its layout names; every sound decodes (mono, 11,025 Hz); the layout is read with no bad items and every record of
 // every kind as the studio's own rules give it back; it uses what each stand shows; and the shuttle's cabin cube, walked
 // into in Walk view, shows the world outside it and hides the hall, and gives them back as you walk out.
-if (runs('studio tour')) {
+block('studio tour', async () => {
   const tp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   tp.on('pageerror', e => errors.push('studio tour: ' + (e.stack || e.message)));
   tp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio tour: ' + m.text()); });
@@ -389,19 +390,19 @@ if (runs('studio tour')) {
       errors.push('studio tour: the game screen: ' + JSON.stringify([gs0, gs1, gs2]));
   });
   await tp.close();
-}
+});
 // (v216) a Quest controller held naturally, as WebXR's grip space has it: facing yaw (radians about +y, 0 along -z), the
 // controller pitched up by pitch degrees; its grip's -z ahead along the controller and the hand, +y up, +x to the right,
 // for either hand (tools/trackers/SPEC.md, "Grip and wrist frames"). A quaternion [x, y, z, w]: the pretend grips below.
 // AIM_OK: a hand's way (unit vectors) within deg of want
 const HOLD = (yaw, pitch) => { const a = (pitch || 0) * Math.PI / 360, b = (yaw || 0) / 2; return [Math.cos(b) * Math.sin(a), Math.sin(b) * Math.cos(a), -Math.sin(b) * Math.sin(a), Math.cos(b) * Math.cos(a)]; };
-const AIM_OK = (v, want, deg) => !!v && Math.acos(Math.max(-1, Math.min(1, (v[0] * want[0] + v[1] * want[1] + v[2] * want[2]) / Math.hypot(...v) / Math.hypot(...want)))) <= deg * Math.PI / 180;
+export const AIM_OK = (v, want, deg) => !!v && Math.acos(Math.max(-1, Math.min(1, (v[0] * want[0] + v[1] * want[1] + v[2] * want[2]) / Math.hypot(...v) / Math.hypot(...want)))) <= deg * Math.PI / 180;
 // The tracker guide (v200): examples/tracker-guide/, made by tools/studio/tracker-guide/make.mjs. The Experiments set
 // has its two link cards (Studio, Tracker guide) after the packages and before the card back, none on the main set; the
 // Tracker guide card opens the studio on the example, visiting (no Edit); every model loads with the clips its layout
 // names (the robot's and each stand's pucks, one clip name a stand), under its budgets; the layout is read with no bad
 // items, the two robots to try have their wearing ready (on nobody) and the robot is a Mixamo rig to the solver.
-if (runs('studio guide')) {
+block('studio guide', async () => {
   const gp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   gp.on('pageerror', e => errors.push('studio guide: ' + (e.stack || e.message)));
   gp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio guide: ' + m.text()); });
@@ -473,9 +474,9 @@ if (runs('studio guide')) {
     if (out.length) errors.push(...out.map(x => 'studio guide: ' + x));
   });
   await gp.close();
-}
+});
 // Repeat on the Stories screen: one story again and again, or all of them in turn (the last leads to the first)
-if (inGroup('repeat')) await step('Repeat one and Repeat all', async () => {
+group('repeat', () => step('Repeat one and Repeat all', async () => {
   const ready = k => page.waitForFunction(k => HOST.curKey === k && !HOST.picking && HOST.cur && HOST.cur.collab.scene() && HOST.cur.peek('typeof ST !== "undefined" && ST.items.length > 0'), k, { timeout: 30000 });
   const toEnd = () => page.evaluate(() => HOST.cur.peek('(APP.seek(T_END - 0.5), APP.playing = true)'));
   const playsFromTop = (k, what) => page.waitForFunction(k => HOST.curKey === k && HOST.cur.peek('APP.mode === "story" && APP.playing && APP.t < 10'), k, { timeout: 30000 })
@@ -495,10 +496,10 @@ if (inGroup('repeat')) await step('Repeat one and Repeat all', async () => {
   await page.click('#btnOther');
   await page.click('#picker [data-repeat="all"]');
   if (await page.evaluate(() => HOST.repeat) !== 'off') errors.push('pressing the lit Repeat button did not turn it off');
-});
+}));
 // Anchored mode with a pretend headset: a room whose tracking origin can jump (recentring) and
 // anchors that keep their place in it, saved under a handle (Quest's persistent anchors)
-for (const key of STORY_KEYS) if (inGroup(key)) await step(`${key}: anchored placement`, async () => {
+code(async () => { for (const key of STORY_KEYS) if (inGroup(key)) await step(`${key}: anchored placement`, async () => {
   await page.evaluate(k => HOST.start(k), key);
   await page.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.collab.scene() && HOST.cur.peek('typeof ST !== "undefined" && ST.items.length > 0'), key, { timeout: 30000 });
   const bad = await page.evaluate(async () => {
@@ -604,4 +605,4 @@ for (const key of STORY_KEYS) if (inGroup(key)) await step(`${key}: anchored pla
   });
   if (bad.length) errors.push(...bad.map(b => `${key}: ${b}`));
   await page.evaluate(() => HOST.openPicker());
-});
+}); });

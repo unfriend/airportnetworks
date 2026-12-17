@@ -1,3 +1,4 @@
+import { base, block, browser, errors, step } from './head.mjs';
 // Networks (Small World, v259; docs/agents/studio.md "Networks", engine/e6zn_net.js): eight stand-ins on a ring 2.5 m
 // across, a stone, a board, an arch and a bench, put into the test scene through readLayout (as Upload would); pretend
 // people (BEH.fake: their heads, '@' and the id as nodes), the clock held (behNow and trgClock; netClock follows behNow),
@@ -8,7 +9,7 @@
 // marks, the second spark, the end), the board's words at every 100 ms of it and its events; the outcome's shape,
 // apply(state()), nothing in layout.json, the draft or Undo; Forget; a known web given as the room's outcome (a device that
 // is not the referee: it writes nothing): islands, hub, the spark's start, reach and hops, far, ONE WORLD and the room's best
-if (runs('studio network')) {
+block('studio network', async () => {
   const wp = await browser.newPage({ viewport: { width: 640, height: 400 } });
   wp.on('pageerror', e => errors.push('studio network: ' + (e.stack || e.message)));
   wp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio network: ' + m.text()); });
@@ -267,13 +268,13 @@ if (runs('studio network')) {
   });
 
   await wp.close();
-}
+});
 // Sends to the output page (v157; tools/output/SPEC.md, tools/studio/SPEC.md "Sends to the output page (MIDI and OSC)"):
 // the send entries' checks (a cube's, a press's, a sequence's, a motion's beat; a layout's bad ones counted), the cards'
 // rows on both twins and their Undo steps, the events HOST.cur.out gives a listener (a press stamp, a sequence's start, an
 // 'at' and its stop, an everyone cube entered by a pretend head, the effect 'send'), this device's own cube sending the
 // effect (a spy) and one without sends not, act() for each do, sw and bt in the state, and a motion on the beat
-if (runs('studio sends')) {
+block('studio sends', async () => {
   const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sp.on('pageerror', e => errors.push('studio sends: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio sends: ' + m.text()); });
@@ -461,13 +462,13 @@ if (runs('studio sends')) {
   });
   await ss(`(window.__sx.clean(), window.__sxoff && window.__sxoff(), 0)`).catch(() => 0);
   await sp.close();
-}
+});
 // Streams on a card (v158; tools/output/SPEC.md "v158" section 2, tools/studio/SPEC.md "Streams on a card"), on a page of its
 // own at the test scene: the record's checks (normStream), the state and layout.json both ways (a layout's bad entries and
 // those past the scene's 64 counted and said), HOST.cur.out's list(), value() and pose() for a cube, the cards (page and
 // headset twins: Add a stream..., Try through the effect send with ev 'stream', ✕, the Items card's line), and Range from
 // its movement on a bobbing shape
-if (runs('studio streams')) {
+block('studio streams', async () => {
   const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sp.on('pageerror', e => errors.push('studio streams: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio streams: ' + m.text()); });
@@ -589,14 +590,14 @@ if (runs('studio streams')) {
     if (!done || !(Math.abs(r[0] - 0.78) < 0.02 && Math.abs(r[1] - 1.22) < 0.02)) bad(['the range watched: ' + J(r)]);
   });
   await sp.close();
-}
+});
 // Loops on the beat (v158; tools/output/SPEC.md "v158" section 4, tools/studio/SPEC.md "Loops on the beat"), on a page of its
 // own at the test scene with the room's clock, the clock of what cubes start and the loops' clock held by the test: the room's
 // beat with bars, a path's and a sequence's beats checked and carried, a path on the beat drawn at known beat positions (and
 // stretched with the tempo), Record on the beat (a count-in from the next downbeat, the samples by beat position, stopped at
 // the end downbeat, one Undo step), a sequence locked to the bar, press and send events (shown alike, heard by the output
 // page from nobody), and Record events (quantised to the grid, overdub, started on the beat at the end)
-if (runs('studio loops')) {
+block('studio loops', async () => {
   const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sp.on('pageerror', e => errors.push('studio loops: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio loops: ' + m.text()); });
@@ -812,4 +813,4 @@ if (runs('studio loops')) {
     bad(out);
   });
   await sp.close();
-}
+});

@@ -20,7 +20,7 @@
 //   quotes     in CLAUDE.md and AGENTS.md, an attribution "(the owner, ...)" without a date, or a quote of four words
 //              or more in a paragraph that names the owner without a date in that paragraph (a quoted heading of a doc
 //              is a citation, not a quote, and is left out)
-//   pasted     shared.js, index.html or tools/smoke.mjs out of step with its parts (a built file edited by hand, or parts
+//   pasted     shared.js or index.html out of step with its parts (a built file edited by hand, or parts
 //              not pasted; calls tools/paste.mjs --check, 16 December 2026: edit the parts, never the built file)
 // It cannot check (left to people and the review): whether a rule belongs in AGENTS.md or a detail file; whether a moved
 // sentence kept its meaning (tools/docs/kept.mjs proves only that its words are somewhere); whether an owner's quote is

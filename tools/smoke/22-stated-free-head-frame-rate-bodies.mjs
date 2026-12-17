@@ -1,3 +1,6 @@
+import { SMOKE_URL, base, block, browser, errors, page, smokeStep, step } from './head.mjs';
+import { FPS_FAKE } from './fakes.mjs';
+import { AIM_OK } from './20-studio-xp-tour-guide-repeat.mjs';
 // stated (v277; docs/agents/shell.md, "What a story states and what it hears"): airports, proteins and spatial replace no
 // part of the headset code; they state XR_NEAREST 1.9, XR_FARTHEST 6 and XR_DRAG_LAT, and hear 'enter' and 'end' through
 // xrOn. In a page of its own, at a seat off the origin, each driven in explore mode in a pretend session in one call (no
@@ -8,7 +11,7 @@
 // is placed as at 1.9; a drag sideways turns more than twice as far at latitude 70 as at 0; after the end the scale is 1.
 // Then the example story (states nothing): xrMinD is the scenes' own rule, xrZoom stops at it and at 40, it keeps no
 // listeners (XR.ons unset)
-if (runs('stated')) {
+block('stated', async () => {
   await step('stated: airports, proteins and spatial state their zoom limits and the globe flag and hear the session through xrOn', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [];
     lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
@@ -112,7 +115,7 @@ if (runs('stated')) {
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'stated: ' + o));
   });
-}
+});
 // free head (v282; the owner, 4 December 2026: "i do not want visual changes, just in some cases the story model moved
 // away when ones head got close"; docs/agents/stories.md, "A free head"): a close view is fitted to where the
 // wearer's head was when the scene was placed (the rig's origin), as before v280, and a head that then comes close
@@ -126,7 +129,7 @@ if (runs('stated')) {
 // past it (40 frames each, a quarter second apart, so the fit's own refresh runs too) leaves GL.world's scale and place
 // as at the seat, within 1e-5: fails on v279 for all but cdk5, whose cap never read the head; (c) the size the hands give (XR.size 2)
 // doubles the fitted scale (the fit never takes it back; cdk5's unfitted scale too)
-if (runs('free head')) {
+block('free head', async () => {
   await step('free head: a close view fitted to where the scene was placed, and a head coming in changes nothing (endo, nmd, exposome, dive, zoom; cdk5 unfitted)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [], said = [];
     lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
@@ -174,20 +177,20 @@ if (runs('free head')) {
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'free head: ' + o));
   });
-}
+});
 // packages order (v190; docs/packages-migration.md): the Stories screens follow the order each story.json names (4
 // December 2026; packages/order.json before), which the index carries. The main set (the
 // page's cards, HOST.list, which the headset's Stories screen and Arrange all read) is its keys whose package is on the
 // main set, in its order, the tutorial (intro) last; the Experiments set is the index's experiments in the index's order
 // (the ordered first, then other packages by key), then its link cards (HOST.menu's LINKS), then the card back
-if (runs('packages order')) {
+block('packages order', async () => {
   await step('packages order: both sets of cards in the order of each story.json\'s order, the tutorial last', async () => {
     const fs = await import('fs');
     // (the order from each story.json, by tools/packages/scan.mjs's rule: by order, ties by key, an introduction last)
-    const sjOf = k => { try { return JSON.parse(fs.readFileSync(new URL(`../packages/${k}/story.json`, import.meta.url), 'utf8')); } catch (e) { return null; } };
-    const order = fs.readdirSync(new URL('../packages/', import.meta.url)).map(k => [k, sjOf(k)]).filter(([, m]) => m && Number.isInteger(m.order))
+    const sjOf = k => { try { return JSON.parse(fs.readFileSync(new URL(`../packages/${k}/story.json`, SMOKE_URL), 'utf8')); } catch (e) { return null; } };
+    const order = fs.readdirSync(new URL('../packages/', SMOKE_URL)).map(k => [k, sjOf(k)]).filter(([, m]) => m && Number.isInteger(m.order))
       .sort(([a, x], [b, y]) => (!!x.intro - !!y.intro) || x.order - y.order || (a < b ? -1 : 1)).map(([k]) => k);
-    const ix = JSON.parse(fs.readFileSync(new URL('../packages/index.json', import.meta.url), 'utf8')), of = k => ix.packages.find(m => m.key === k);
+    const ix = JSON.parse(fs.readFileSync(new URL('../packages/index.json', SMOKE_URL), 'utf8')), of = k => ix.packages.find(m => m.key === k);
     const wantMain = order.filter(k => of(k) && (of(k).list || 'stories') === 'stories'), wantExp = ix.packages.filter(m => m.list === 'experiments').map(m => m.key);
     const got = await page.evaluate(async () => {
       if (!HOST.picking) HOST.openPicker();
@@ -209,14 +212,14 @@ if (runs('packages order')) {
     // (v220: the Experiments set ends with its link cards, then the card back; since v218 the test had left them out)
     if (J(got.exp.list) !== J(wantExp) || J(got.exp.dom) !== J(wantExp.concat(got.exp.links, ['stories']))) errors.push(`packages order: the Experiments set ${J(got.exp)}, want ${J(wantExp)} then the link cards and the card back`);
   });
-}
+});
 // take all (v190; sw.js takeAll, HOST.offline): in a page of its own (its own service worker and caches), *Take all
 // stories* takes every file of every listed package (each main.js, minis.js, narration and data, at the addresses the
 // app asks for) into the packages' cache; then, offline, a story never opened here starts and its narration and
 // miniatures are answered from the cache. Since v264 the take is started from the headset menu's Settings tab (takeall,
 // v263) in a pretend Quest (FPS_FAKE, at its seat): its idle label, a press greys it (Taking all) or ends on All stories
 // here; the page's own button only if that press found nothing
-if (runs('take all')) {
+block('take all', { timeout: 1200 }, async () => {
   await step('take all: Take all stories (pressed in the headset menu) takes every package\'s files and narration; then a story opens offline', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } }), tp = await ctx.newPage(), out = [];
     tp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message)));
@@ -292,8 +295,8 @@ if (runs('take all')) {
     await ctx.close();
     errors.push(...out.map(o => 'take all, no worker: ' + o));
   });
-}
-if (runs('frame rate')) {
+});
+block('frame rate', { timeout: 1200 }, async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } });
   const fp = await ctx.newPage();
@@ -584,7 +587,7 @@ if (runs('frame rate')) {
     if (bad.length) errors.push(...bad.map(b => 'frame rate: ' + b));
   });
   await ctx.close();
-}
+});
 // People's bodies (v164, --only bodies; the owner, 18 November 2026: "body with feet possible for everyone even just
 // headset and controllers"): a pretend Quest (FPS_FAKE: three.js r128's own WebXR path, its floor 1.6 m under the head)
 // in a room on this device, others fed through HOST.collab.presIn as if heard. A
@@ -596,7 +599,7 @@ if (runs('frame rate')) {
 // does, and My body none; (v299) a person behind the headset or 3 m to its side is neither solved nor drawn, one ahead
 // is, and one beside the view whose hand reaches into it is. bodies.js and ik.js are loaded on demand: the first body
 // waits for them
-if (runs('bodies')) {
+block('bodies', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 320, height: 200 } });
   const bp = await ctx.newPage();
@@ -852,4 +855,4 @@ if (runs('bodies')) {
   });
   await bp.evaluate(async () => { const s = HOST.session; if (s) await s.end(); }).catch(() => 0);
   await ctx.close();
-}
+});

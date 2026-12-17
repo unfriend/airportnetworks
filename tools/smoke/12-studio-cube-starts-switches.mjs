@@ -1,8 +1,9 @@
+import { base, block, browser, errors, step } from './head.mjs';
 // Trigger cubes that start things (v136, e6n_plays.js), on a page of their own: a clip, a sound, a recorded path and a
 // motion started as a pretend head walks in and out, on the studio's own clock for starts held by the test (trgClock),
 // the sounds on the real one; the record's plays through the state, layout.json and norm; the cube's card on the page and
 // in the headset; copies, deletions, a GLB switch and the lobby
-if (runs('studio cube starts')) {
+block('studio cube starts', async () => {
   const cp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   cp.on('pageerror', e => errors.push('studio cube starts: ' + (e.stack || e.message)));
   cp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio cube starts: ' + m.text()); });
@@ -511,12 +512,12 @@ if (runs('studio cube starts')) {
     bad(out);
     await cp.close();
   });
-}
+});
 // Cubes that switch cubes (v154, tools/studio/SPEC.md, "Cubes that switch cubes"): a cube's show and hide lists, a sequence's
 // show and hide events and a press's entries may name a cube, switched on and off; on the test scene with its clocks held by
 // the test (behNow and trgClock both window.__T, so a room moment and a run moment are the same). Bee (a big cube) holds Ant
 // (a small one) in the middle: IN is inside both, BEE inside Bee only, OUT inside neither
-if (runs('studio cube switches')) {
+block('studio cube switches', async () => {
   const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sp.on('pageerror', e => errors.push('studio cube switches: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio cube switches: ' + m.text()); });
@@ -779,4 +780,4 @@ if (runs('studio cube switches')) {
     bad(out);
     for (const p of pages) await p.close();
   });
-}
+});

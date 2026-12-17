@@ -1,11 +1,12 @@
+import { SKIP_MISSING, SMOKE_URL, base, block, browser, errors, step } from './head.mjs';
 // The example scenes that ship with the app (v137, e7g_examples.js; tools/studio/SPEC.md, "Example scenes"): the test
 // example (tools/studio/test/examples/tiny, &examples= pointing there) listed on the Scene pane, opened read only and back;
 // then with a relay of its own (--static . --scenes <a temporary copy of the test scene>, the example's files given to its
 // page by the test), Copy to the relay: every file and the layout there, the copy opened from the relay with editing on
-if (runs('studio examples')) {
+block('studio examples', { timeout: 1200 }, async () => {
   const { spawn } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
-  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
+  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL)), '..');
   const EXD = path.join(ROOT, 'tools', 'studio', 'test', 'examples');
   const bad = list => { if (list.length) errors.push(...list.map(b => 'studio examples: ' + b)); };
   // (in the page: the headset's Scene pane drawn and scrolled through: the example buttons drawn and those that can be
@@ -384,7 +385,7 @@ if (runs('studio examples')) {
       fs.rmSync(SC, { recursive: true, force: true });
     }
   });
-}
+});
 // The studio's trackers (v126, tools/trackers/SPEC.md: e6k_trk.js and e6l_puppet.js), on pages of their own. The PC's
 // trackers come from the shell (HOST.collab.trackers(): the relay's @trk stream, interpolated); these steps give the studio
 // a pretend studio station and the trackers themselves (HOST.collab.live and HOST.collab.trackers, tracker and body stubbed
@@ -397,7 +398,7 @@ const STU_ENGINE = `(window.__E = { putItem, norm, setRec, itemAct, behaveStep, 
   // (the headset's card drawn, and a button of it pressed, scrolling down to it: true if it was there)
   press: id => { XR.on = true; const draw = () => { for (const P of XR.panels) { P.last = ''; P.t = -1e9; panelTick(P, performance.now() + 1e6); } }; X.tab = 'item';
     try { for (let off = 0; off < 8000; off += 150) { X.scroll.item = off; draw(); const q = XR.main.regions.find(z => z.id === id); if (q && q.fn) { q.fn(); return true; } } return false; } finally { X.scroll = {}; draw(); XR.on = false; } } }, 0)`;
-if (runs('studio trackers')) {
+block('studio trackers', async () => {
   const kp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   kp.on('pageerror', e => errors.push('studio trackers: ' + (e.stack || e.message)));
   kp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio trackers: ' + m.text()); });
@@ -610,8 +611,8 @@ if (runs('studio trackers')) {
     bad(r);
     await kp.close();
   });
-}
-if (runs('studio puppet')) {
+});
+block('studio puppet', async () => {
   const pages = [], open = async () => {
     const pg = await browser.newPage({ viewport: { width: 1000, height: 700 } });
     pg.on('pageerror', e => errors.push('studio puppet: ' + (e.stack || e.message)));
@@ -906,4 +907,4 @@ if (runs('studio puppet')) {
     });
   }
   for (const pg of pages) await pg.close().catch(() => {});
-}
+});

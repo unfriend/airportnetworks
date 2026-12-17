@@ -1,10 +1,11 @@
+import { base, block, browser, errors, step } from './head.mjs';
 // Sequences (v146, tools/studio/SPEC.md, "Sequences"): items of kind q, timelines of events on other items, played on the
 // room's clock from a shared play state (qr.<id>), on the test scene with its clocks held by the test (behNow and trgClock are
 // both window.__T, so a room moment and a run moment are the same). Steps: the record and norm; waiting until started; a
 // shared play (a clip, a sound, a show, a hide at once, a picture, a path), a late joiner, stop and rewind, a loop, the cube
 // rule, cubes and sequences that start sequences, each person's own, starting when the scene opens, the preview, the card
 // (page and headset), the lane view, and a second page at one held time drawing the same moment
-if (runs('studio sequences')) {
+block('studio sequences', async () => {
   // (no service worker, as for the texture swaps: page.route must see the lime picture's requests)
   const sp = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' })).newPage();
   sp.on('pageerror', e => errors.push('studio sequences: ' + (e.stack || e.message)));
@@ -402,14 +403,14 @@ if (runs('studio sequences')) {
     await ss(`(setEdit(false), select(''), 0)`);
     await sp.context().close();
   });
-}
+});
 // Pressed and pointed at (v146, an object's or a shape's `press`; tools/studio/SPEC.md, "Pressed and pointed at"), on pages of
 // their own at the test scene with the clocks held (behNow and trgClock are window.__T): the record and norm's rules, what
 // waits, a press (the stamp in the room's state, no Undo step, 250 ms between presses), a late joiner from the stamp alone, a
 // press that starts a sequence (only the presser writes), who 'own', pointing (held clip, 0.3 s of grace, a tooltip), the cubes'
 // "entered last decides" rule, real pointing (a pretend headset's ray, the trigger and the grip; a real click and drag on a
 // page, the cursor, editing on selecting), a visitor and a locked story, the card on the page and the headset
-if (runs('studio press')) {
+block('studio press', async () => {
   const pp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   pp.on('pageerror', e => errors.push('studio press: ' + (e.stack || e.message)));
   pp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio press: ' + m.text()); });
@@ -710,4 +711,4 @@ if (runs('studio press')) {
     bad(out);
   });
   await pp.close();
-}
+});

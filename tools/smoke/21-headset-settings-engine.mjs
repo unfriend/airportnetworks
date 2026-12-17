@@ -1,3 +1,4 @@
+import { BLOCK, EXTRA, ONLY, SMOKE_URL, STORY_KEYS, base, block, browser, errors, group, page, progIn, smokeStep, step } from './head.mjs';
 // The headset's settings (the shell's menu, for every story; in a shared room the room's), two of them independent of
 // each other: the scenes' small labels on top (sprites over everything; the default), in 3D (upright signs in the
 // scene, depth-tested, turned to you) or hidden; the cards (the story panels here) in 3D (in the scene as the labels'
@@ -7,7 +8,7 @@
 // link. In a page of its own (its own storage, as a new device), with a pretend headset whose frames the test drives: a
 // scene story (qubits), a life-size one (flock) and the globe story (airports)
 // (its steps have mixed names: it runs without --only, with --block or --only 'headset settings', every step then)
-if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings')) {
+group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY || ONLY === 'headset settings'))) return;
   const step = (name, fn) => smokeStep(name, fn, true);
   const sp = await browser.newPage({ viewport: { width: 640, height: 400 } });
   sp.on('pageerror', e => errors.push('settings: ' + (e.stack || e.message)));
@@ -691,7 +692,7 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     if (bad.length) errors.push(...bad.map(b => 'language buttons: ' + b));
   });
   await sp.close();
-}
+});
 // The frame rate (v136; the owner, 11 November 2026: "make sure that we get a good framerate everywhere, even in the
 // lobby with only the stations visible i could not reach 90fps"). A pretend Quest (FPS_FAKE: three.js r128's own WebXR
 // path, a layer with a framebuffer of its own, two controllers; its session lists 72, 80, 90 and 120 Hz and records what
@@ -705,98 +706,7 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
 // is known; the menu: the Debug tab's read-outs sent line by
 // line (the whole menu not sent as the frame rate changes; the row on the GPU the canvas's), the people's stations in
 // the signature only on Circles; the Foveation and Resolution rows
-function FPS_FAKE() {
-  try { localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* storage blocked */ }
-  const ident = () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-  const tr = (x, y, z) => { const m = ident(); m[12] = x; m[13] = y; m[14] = z; return m; };
-  const rotX = (a, x, y, z) => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, x, y, z, 1]); };
-  const persp = (fov, asp, n, f) => { const t = 1 / Math.tan(fov * Math.PI / 360); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); };
-  // (o.api: the frame-rate API; o.rates: what the session lists; asks: what updateTargetFrameRate was asked; fov: what
-  // fixedFoveation was set to; up: the texture uploads of the frames counted, [frame][name w x h])
-  const F = window.__fp = { o: { api: true, rates: [72, 80, 90, 120] }, session: null, time: 0, asks: [], fov: [], inits: [], layerInit: null, count: false, up: [], cur: null };
-  const W2 = WebGL2RenderingContext.prototype;
-  // (three.js stage 1, plan row TJ: r187 makes a texture's room once, texStorage2D, and sends each whole picture into it with
-  // texSubImage2D at 0,0 of that room's size, where r128 called texImage2D: such a send is counted as a whole one,
-  // 'texImage2D w x h', as r128's. The room's size by texture; r128 makes none, so nothing changes there)
-  const room = new WeakMap(), sts = W2.texStorage2D;
-  W2.texStorage2D = function (...a) { if (a[0] === this.TEXTURE_2D) { const t = this.getParameter(this.TEXTURE_BINDING_2D); if (t) room.set(t, a[3] + 'x' + a[4]); } return sts.apply(this, a); };
-  for (const name of ['texImage2D', 'texSubImage2D']) {
-    const fn = W2[name];
-    W2[name] = function (...a) {
-      if (F.count && F.cur && a[0] === this.TEXTURE_2D) {
-        let w = 0, h = 0, as = name;
-        if (name === 'texImage2D') { if (a.length >= 8) { w = a[3]; h = a[4]; } else if (a[5]) { w = a[5].width; h = a[5].height; } }
-        else if (a.length >= 8) { w = a[4]; h = a[5]; } else if (a[6]) { w = a[6].width; h = a[6].height; }
-        if (name === 'texSubImage2D' && a[1] === 0 && a[2] === 0 && a[3] === 0) { const t = this.getParameter(this.TEXTURE_BINDING_2D); if (t && room.get(t) === w + 'x' + h) as = 'texImage2D'; }
-        F.cur.push(as + ' ' + w + 'x' + h);
-      }
-      return fn.apply(this, a);
-    };
-  }
-  // (the head, its eyes and the controllers through the seat, window.__xrSeat: off the origin, 1.6 m up, turned; perf.mjs
-  // reads this function without a seat: the origin, as before)
-  const seat = () => window.__xrSeat || { m: m => m, H: 0, pose: null };
-  const pose = m => { const S = seat(); return { transform: S.pose ? S.pose(m) : { matrix: m, position: { x: m[12], y: m[13], z: m[14], w: 1 }, orientation: { x: 0, y: 0, z: 0, w: 1 } } }; };
-  const head = m => { const S = seat(); return S.m(m, S.H); };
-  const space = o => Object.assign({ addEventListener() {}, removeEventListener() {} }, o);
-  const pad = () => ({ axes: [0, 0, 0, 0], buttons: [0, 1, 2, 3, 4, 5].map(() => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [] });
-  const ctrlM = x => rotX(-0.35, x, -0.35, -0.3);
-  class Session extends EventTarget {
-    constructor(mode, feats) {
-      super(); this.mode = mode; this.renderState = { depthNear: 0.1, depthFar: 1000, baseLayer: null }; this.visibilityState = 'visible';
-      this.environmentBlendMode = mode === 'immersive-ar' ? 'alpha-blend' : 'opaque'; this.enabledFeatures = feats; this.cbs = new Map(); this.n = 0;
-      const mk = (h, x) => ({ handedness: h, targetRayMode: 'tracked-pointer', profiles: ['oculus-touch-v3'], targetRaySpace: space({ matrix: ctrlM(x) }), gripSpace: space({ matrix: ctrlM(x) }), gamepad: pad(), hand: null });
-      this.inputSources = [mk('right', 0.2), mk('left', -0.2)];
-      this._fr = 72;
-      // (the frame-rate API, as Quest Browser 16.4 and later have it; without it neither the list nor the rate)
-      if (F.o.api) {
-        this.supportedFrameRates = new Float32Array(F.o.rates);
-        this.updateTargetFrameRate = r => { F.asks.push(r); return Promise.resolve().then(() => { this._fr = r; this.dispatchEvent(new Event('frameratechange')); }); };
-        Object.defineProperty(this, 'frameRate', { get: () => this._fr });
-      }
-    }
-    updateRenderState(s) { Object.assign(this.renderState, s); }
-    async requestReferenceSpace(type) { if (type !== 'local' && type !== 'viewer' && !this.enabledFeatures.includes(type)) throw new DOMException('no ' + type, 'NotSupportedError'); return space({ type, floor: type === 'local-floor' }); }
-    requestAnimationFrame(cb) { const id = ++this.n; this.cbs.set(id, cb); return id; }
-    cancelAnimationFrame(id) { this.cbs.delete(id); }
-    async end() { if (this.ended) return; this.ended = true; this.dispatchEvent(new Event('end')); }
-  }
-  window.XRSession = Session;
-  WebGL2RenderingContext.prototype.makeXRCompatible = function () { return Promise.resolve(); };
-  window.XRWebGLLayer = class { constructor(s, gl, init) {
-    F.layerInit = init ? JSON.parse(JSON.stringify(init)) : null;
-    const W = this.framebufferWidth = gl.drawingBufferWidth, H = this.framebufferHeight = gl.drawingBufferHeight;
-    const pf = gl.getParameter(gl.FRAMEBUFFER_BINDING), pr = gl.getParameter(gl.RENDERBUFFER_BINDING), fb = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    for (const [fmt, att] of [[gl.RGBA8, gl.COLOR_ATTACHMENT0], [gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT]]) {
-      const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, fmt, W, H);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, att, gl.RENDERBUFFER, rb);
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, pf); gl.bindRenderbuffer(gl.RENDERBUFFER, pr);
-    this.framebuffer = fb; this.antialias = true; this._ff = 0; }
-    get fixedFoveation() { return this._ff; } set fixedFoveation(v) { this._ff = v; F.fov.push(v); }
-    getViewport(v) { const w = this.framebufferWidth / 2; return { x: v.eye === 'left' ? 0 : w, y: 0, width: w, height: this.framebufferHeight }; } };
-  // (the views' objects are kept from frame to frame: a step stubs requestViewportScale on them; their transform follows the seat)
-  const views = [-0.032, 0.032].map((x, i) => ({ eye: i ? 'right' : 'left', projectionMatrix: persp(96, 1, 0.05, 100), transform: null, x }));
-  // (the floor, local-floor in 'local', stays 1.6 m under the head; controllers held in the head's frame move with it)
-  F.frame = () => { for (const v of views) v.transform = pose(head(tr(v.x, 0, 0))).transform; return { session: F.session, getViewerPose: () => Object.assign(pose(head(ident())), { views }), getPose: s => (s && s.floor ? pose(tr(0, seat().H - 1.6, 0)) : s && s.matrix ? pose(head(s.matrix)) : null), detectedPlanes: undefined, detectedMeshes: new Set() }; };
-  F.step = (n = 1) => {
-    for (let i = 0; i < n; i++) {
-      F.time += 1000 / 72;
-      const cbs = [...F.session.cbs.values()]; F.session.cbs.clear();
-      const fr = F.frame();
-      F.cur = []; for (const cb of cbs) cb(F.time, fr);
-      if (F.count) F.up.push(F.cur);
-      F.cur = null;
-      if (F.onFrame) F.onFrame();
-    }
-  };
-  // frames for a while of real time (the shell's clocks are performance.now()), or until fn holds
-  F.runUntil = async (fn, ms) => { const t0 = performance.now(); let n = 0; do { F.step(1); n++; await new Promise(r => setTimeout(r, 4)); } while (!(fn && fn()) && performance.now() - t0 < ms); return n; };
-  Object.defineProperty(navigator, 'xr', { configurable: true, value: {
-    isSessionSupported: async () => true, addEventListener() {}, removeEventListener() {},
-    requestSession: async (mode, init) => { F.inits.push(JSON.parse(JSON.stringify({ mode, init }))); const s = new Session(mode, ['viewer', 'local', ...((init && init.optionalFeatures) || [])]); F.session = s; return s; } } });
-}
+// (FPS_FAKE: tools/smoke/fakes.mjs, which tools/perf.mjs and tools/bench/test.mjs import too)
 // engine (v276; docs/agents/shell.md, "Stories put together when they open"): airports' main.js is its own code and the
 // shell puts the program together with engine.js when it opens. In a page of its own: a story without engine (the first
 // the index lists with none, lbi since every other built story took the form) opened first never loads engine.js;
@@ -812,10 +722,10 @@ function FPS_FAKE() {
 // the start page fetches it not, airports fetches it once beside engine.js, the page finds the same stories needing it as
 // Node does (pack.mjs's awayFor, every story), an engine story without the globe (the tutorial) never fetches it, and one
 // that did not come is said as a failed load of the globe story and asked for again at once
-if (runs('engine')) {
+block('engine', async () => {
   await step('engine: airports put together by the shell when it opens, the same program as its build writes, every other story in the form put together as its build, no engine.js for a story without engine, an engine too old refused', async () => {
     const { execFileSync } = await import('node:child_process'), path = await import('node:path'), fs = await import('node:fs');
-    const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
+    const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL)), '..');
     const whole = execFileSync(process.execPath, [path.join(ROOT, 'packages', 'airports', 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 });
     const fpOf = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
       a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
@@ -962,4 +872,4 @@ if (runs('engine')) {
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
   });
-}
+});

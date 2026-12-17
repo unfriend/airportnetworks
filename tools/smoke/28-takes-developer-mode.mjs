@@ -1,3 +1,5 @@
+import { SMOKE_ROOT, SMOKE_THREE, SMOKE_URL, base, block, browser, chromium, errors, routeThree, smokeStep, step } from './head.mjs';
+import { FPS_FAKE, XR_SEAT, XR_SEATS } from './fakes.mjs';
 // takes (takes.js, HOST.takes, v304; docs/agents/shell.md, "Takes"): in a browser of its own with Chromium's fake
 // microphone, a relay of its own (--static . --scenes <a temporary folder>, its ffmpeg) and a pretend headset off the
 // origin (FPS_FAKE, XR_SEATS[0]) whose frames follow the page's clock (so the story's clock keeps to real time and the
@@ -11,11 +13,11 @@
 // the worker; then recordings stopped by a seek, explore mode, a moved frame and the headset put down, kept on through a
 // nudge of 2 cm and a degree, begun without the voice when the microphone never answers; five takes given at once (inject)
 // of which four play; and the listener back at the origin once the session ends
-if (runs('takes')) {
+block('takes', async () => {
   const { spawn, spawnSync } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
-  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
-  const { freePort } = await import('./lib/serve.mjs');
+  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL)), '..');
+  const { freePort } = await import('../lib/serve.mjs');
   const SC = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-takes-'));
   const ff = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' }).status === 0;
   let RL = null;
@@ -173,7 +175,7 @@ if (runs('takes')) {
     await step('takes: tools/takes/make.mjs\'s copy (a poses-only take, one with a tone) read from the relay and drawn where its poses say', async () => {
       const out = [];
       if (!RL || !ff) { bad(['no relay or no ffmpeg']); return; }
-      const mk = await import('./takes/make.mjs'), w = mk.writeCopy(SC, { key: 'hello', name: 'hello-takes', voice: true });
+      const mk = await import('../takes/make.mjs'), w = mk.writeCopy(SC, { key: 'hello', name: 'hello-takes', voice: true });
       await tp.evaluate(() => { HOST.arrange.open('hello', 'hello-takes', false); });
       await run(20000, "HOST.takes.state().list.name === 'hello-takes' && HOST.takes.state().list.takes.length === 2");
       await tp.evaluate(() => { HOST.cur.peek('APP.enterStory(5)'); HOST.cur.peek('(APP.playing = true, 0)'); });
@@ -245,7 +247,7 @@ if (runs('takes')) {
       await tp.evaluate(() => { navigator.mediaDevices.getUserMedia = window.__gum; });
       await tp.evaluate(() => { HOST.cur.peek('APP.enterStory(5)'); HOST.cur.peek('(APP.playing = true, 0)'); });
       await closed();
-      const mk = await import('./takes/make.mjs'), doc = mk.takeDoc({ key: 'hello', t0: 0, len: 20 });
+      const mk = await import('../takes/make.mjs'), doc = mk.takeDoc({ key: 'hello', t0: 0, len: 20 });
       const g = await tp.evaluate(d => HOST.takes.inject(d, HOST.cur.peek('APP.t'), { count: 5 }), doc);
       await run(8000, 'HOST.takes.state().figs.filter(f => f.shown).length >= 4');
       const s = await S();
@@ -266,8 +268,8 @@ if (runs('takes')) {
     if (RL && RL.proc.exitCode === null) RL.proc.kill();
     try { fs.rmSync(SC, { recursive: true, force: true }); } catch (e) { /* left in the temporary folder */ }
   }
-}
-if (runs('developer mode')) {
+});
+block('developer mode', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 } });
   const dp = await ctx.newPage();
@@ -750,7 +752,7 @@ if (runs('developer mode')) {
   await step('developer mode: tools/release.mjs writes and checks whatsnew/', async () => {
     const { spawnSync } = await import('node:child_process');
     const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
-    const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(import.meta.url))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
+    const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
       // (takes.js: part of the shell since v304, which release.mjs reads; without it the copy's release threw before a word)
       for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
@@ -788,4 +790,4 @@ if (runs('developer mode')) {
     } finally { fs.rmSync(T, { recursive: true, force: true }); }
   });
   await ctx.close();
-}
+});

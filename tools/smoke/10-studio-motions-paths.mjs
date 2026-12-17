@@ -1,3 +1,4 @@
+import { base, block, browser, errors, step } from './head.mjs';
 // The studio's motions (tools/studio/SPEC.md, "Motions"), on pages of their own at the test scene, with a shape (turned and
 // sized per axis), an empty, a sound following the empty and a cut-out on the box put in for these steps: each kind's
 // drawn pose at two moments its formula (about its middle, in the scene's axes) over its placed pose, which stays as its
@@ -6,7 +7,7 @@
 // cut-out on it is selected (their arrows on them where they are drawn, a drag of them not jumping) and while carried; selected and
 // moving, a ghost where it is placed, the page's arrows on it, Pause (the Scene pane, a card, P), Start again;
 // the cards' rows (page and headset), one Undo step each; the state and layout.json, bad values refused
-if (runs('studio motions')) {
+block('studio motions', async () => {
   const mp = await browser.newPage({ viewport: { width: 1280, height: 800 } }), mp2 = await browser.newPage({ viewport: { width: 640, height: 400 } });
   for (const p of [mp, mp2]) {
     p.on('pageerror', e => errors.push('studio motions: ' + (e.stack || e.message)));
@@ -378,7 +379,7 @@ if (runs('studio motions')) {
     bad(r);
     await mp.close(); await mp2.close();
   });
-}
+});
 // The studio's recorded paths (tools/studio/SPEC.md, "Recorded paths"), on a page of its own at the test scene, with a
 // shape, an empty and two sounds put in for these steps: a recording made by a pretend headset's grip (Record its movement
 // armed, a grip on nothing; the hand moving and turning, the sticks turning and pushing; the recorder's clock the test's):
@@ -388,7 +389,7 @@ if (runs('studio motions')) {
 // more than 600 keys, the scene's 6,000, the shared state's 224 KB, 120 s kept, a lock, a following sound, a group); a page's
 // recording through the arrows and its card's buttons (one Undo step), the cards' rows on page and headset; the state and
 // layout.json round trip, norm's rules, the scene's 6,000 in a layout and from the room, a GLB switch turning its keys
-if (runs('studio paths')) {
+block('studio paths', async () => {
   const rp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   rp.on('pageerror', e => errors.push('studio paths: ' + (e.stack || e.message)));
   rp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio paths: ' + m.text()); });
@@ -928,4 +929,4 @@ if (runs('studio paths')) {
     await until('STUDIO.ready()', 60000);
     await rp.close();
   });
-}
+});

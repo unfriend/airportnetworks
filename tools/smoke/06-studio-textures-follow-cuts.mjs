@@ -1,3 +1,4 @@
+import { base, block, browser, errors, step } from './head.mjs';
 // The studio's textures (tools/studio/SPEC.md, "Textures: found, added, converted"), on a page of its own: the second test
 // scene, tools/studio/test/scenes/textures (made by tools/studio/test/make.mjs), every model placed: the ladder's rungs
 // (a TIFF by its path, a PSD in an FBX by its name, a TGA named and a TIFF there, a DDS of a similar name), TIFF, PSD and
@@ -6,8 +7,8 @@
 // tex and that loads back textured, the object switched to it where it stands; Add a texture on an untextured model
 // with UVs; roughness and metalness packed into one; a bump made a normal map; the Upload pane's plan ('only', 'ext',
 // 'similar', a picture dropped onto a row, Not this and Use) and its GLBs (no relay: downloads); the headset's lines
-if (runs('studio textures')) {
-  const { PX } = await import('./studio/test/pictures.mjs');
+block('studio textures', async () => {
+  const { PX } = await import('../studio/test/pictures.mjs');
   const txp = await browser.newPage({ viewport: { width: 1280, height: 760 }, acceptDownloads: true });
   txp.on('pageerror', e => errors.push('studio textures: ' + (e.stack || e.message)));
   txp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio textures: ' + m.text()); });
@@ -231,7 +232,7 @@ if (runs('studio textures')) {
     if (bad.length) errors.push(...bad.map(b => 'studio textures: ' + b));
     await txp.close();
   });
-}
+});
 // The studio's sounds that follow a model or a bone (tools/studio/SPEC.md, "Sounds that follow a model"), on a page of its
 // own: the third test scene, tools/studio/test/scenes/rig (made by tools/studio/test/make.mjs: a skinned dancer whose bones
 // are named in mixed conventions, Bob's box, the Z-up figure, a short voice, and Voice following her head by an FBX's
@@ -241,7 +242,7 @@ if (runs('studio textures')) {
 // and the arrows' size scaling its offset; the switch to a GLB (the figure, a turn baked in, its whole model; the dancer,
 // a bone) keeping it within 1 mm; her deletion (it stays, following nothing; Undo); a cube hiding her silencing it and
 // showing her again starting it from its beginning; the shared state with the new fields, bad values; the headset's card
-if (runs('studio follow')) {
+block('studio follow', async () => {
   const fop = await browser.newPage({ viewport: { width: 900, height: 560 } });
   fop.on('pageerror', e => errors.push('studio follow: ' + (e.stack || e.message)));
   fop.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio follow: ' + m.text()); });
@@ -596,7 +597,7 @@ if (runs('studio follow')) {
     bad('', out);
     await fop.close();
   });
-}
+});
 // The studio's cut-outs (tools/studio/SPEC.md, "Cut-outs"), on a page of its own: the fourth test scene,
 // tools/studio/test/scenes/cuts (made by tools/studio/test/make.mjs: a wall whose Door the cube Doorway shows, Box A with a
 // Hole and Box B of the same file, the dancer, the figure). Pixels read back from a render of the scene prove each cut (the
@@ -605,7 +606,7 @@ if (runs('studio follow')) {
 // wall moved, turned and sized with the door on the same part of it; the dancer's posed head; Convert to GLB of the figure
 // keeping its box where it was; the shared state, bad records, a state without the wall, 16 on one model; layout.json; the
 // page's card, the Add pane, the Items pane and the arrows; a pretend headset's grips and a corner; the headset's card
-if (runs('studio cuts')) {
+block('studio cuts', async () => {
   const cxp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   cxp.on('pageerror', e => errors.push('studio cuts: ' + (e.stack || e.message)));
   cxp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio cuts: ' + m.text()); });
@@ -1137,4 +1138,4 @@ if (runs('studio cuts')) {
     bad(r);
     await cxp.close();
   });
-}
+});

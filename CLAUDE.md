@@ -33,8 +33,8 @@ session and every agent and workflow it starts avoid them, and every agent promp
 - Every agent brief also forbids `git stash`, `kill` and `pkill`, any `git push` by the agent (the main conversation
   pushes), and a bare `sleep` (a wait is `node -e "setTimeout(()=>{},N)"`); long commands run under `timeout` with at
   most 590 s, since a foreground command is cut there; an agent runs smoke only as `node tools/smoke-all.mjs --blocks
-  "<id,id>" -j 1 --logs <dir>` (one block at a time, the logs outside the tree) and never with a bare `--blocks`, which
-  starts the whole suite; commits go by explicit paths; and no
+  "<id,id>" -j 1 --logs <dir>` (one block at a time, the logs outside the tree) and never with a bare `--blocks` (it once
+  started the whole suite; the tool refuses it now); commits go by explicit paths; and no
   builder runs a bench command while another agent is measuring (5 and 6 December 2026).
 - If a prompt still comes, find which command caused it and add a line here so the next session avoids it too.
 - Never `node tools/bench/bench.mjs cancel <id>` for the headset's own automatic jobs (`from auto`): Auto mode refused it;
@@ -138,11 +138,11 @@ the reply to the owner. A step line in `docs/now.md` older than 24 hours is move
 
 **Reading and checking**
 
-- The story files and `shared.js`, `index.html`, `tools/smoke.mjs`, `tools/collab.mjs` and the `docs/agents/` files are
+- The story files and `shared.js`, `index.html`, `tools/smoke/`, `tools/collab.mjs` and the `docs/agents/` files are
   large (up to 2 MB; some lines are hundreds of kilobytes of data). Search with Grep and read line ranges; never read
-  them whole. `docs/narration.md` and `docs/props.md` are print-outs: Grep them, do not open them. `shared.js`,
-  `index.html` and `tools/smoke.mjs` are built from parts (`tools/shell/shared/`, `tools/shell/index/`, `tools/smoke/`):
-  edit the parts, never the built file, then `node tools/paste.mjs`; `--where <file>:<line>` finds a line's part.
+  them whole. `docs/narration.md` and `docs/props.md` are print-outs: Grep them, do not open them. `shared.js` and
+  `index.html` are built from parts (`tools/shell/shared/`, `tools/shell/index/`): edit the parts, never the built
+  file, then `node tools/paste.mjs`; `--where <file>:<line>` finds a line's part.
 - The `docs/agents/` files open with a generated table of contents: read it, then one line range; run
   `node tools/docs/toc.mjs` after editing one. `docs/history/` is the old, longer text: Grep it, never read it whole.
 - A recursive search over the whole repository (`grep -rn ... .`) does not end in two minutes here (the git-ignored

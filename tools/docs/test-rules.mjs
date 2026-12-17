@@ -31,9 +31,9 @@ W('docs/plan-2026-12-08.md', '# Plan\n#### Frozen as of 14 December 2026 (plan r
 W('.claude/hooks/guard.mjs', '// judges against CLAUDE.md ("No approval prompts", "The machine and the checkout")\nconst WHY = {\n' +
   ['rm', 'git-clean', 'reset-hard', 'push-force', 'branch-D', 'worktree-force', 'checkout-dirty', 'stash', 'kill', 'sleep', 'bench-cancel', 'smoke-blocks']
     .map(r => `  '${r}': 'x',`).join('\n') + '\n};\n');
-// (the pasted files: tools/paste.mjs and one part for each of its three built files, in step)
+// (the pasted files: tools/paste.mjs and one part for each of its two built files, in step)
 W('tools/paste.mjs', fs.readFileSync(path.join(HERE, '..', 'paste.mjs'), 'utf8'));
-for (const [f, d, p, t] of [['shared.js', 'tools/shell/shared', '01-a.js', 'a\n'], ['index.html', 'tools/shell/index', '01-a.html', '<p>\n'], ['tools/smoke.mjs', 'tools/smoke', '01-a.mjs', '//\n']]) { W(f, t); W(d + '/' + p, t); }
+for (const [f, d, p, t] of [['shared.js', 'tools/shell/shared', '01-a.js', 'a\n'], ['index.html', 'tools/shell/index', '01-a.html', '<p>\n']]) { W(f, t); W(d + '/' + p, t); }
 spawnSync(process.execPath, [path.join(dir, 'tools/docs/toc.mjs')], { encoding: 'utf8' });
 
 // the clean tree: no warning, exit 0 even with --strict

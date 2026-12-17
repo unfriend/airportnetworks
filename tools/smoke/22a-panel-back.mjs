@@ -1,3 +1,4 @@
+import { base, block, browser, errors, step } from './head.mjs';
 // panel back (plan row PB, 16 December 2026; the owner: "add a backside to it, can be single color, just so that we can
 // easily find it when its facing away"): a pretend headset at its seat in hello's explore mode, then pass's in German.
 // (a) in front of the panels (the head 1.2 m out along the group's front) both backs are hidden and no back is drawn in a
@@ -8,7 +9,7 @@
 // (d) cards in 3D (XR.cm 'fixed', the default) the backs depth-tested like their panel (depthTest, renderOrder -1), on top
 // ('face') drawn over everything (no depth test, renderOrder 50); (e) pass: after
 // setLang('de') the backs carry the German title; (f) before the page enters a headset no back is drawn (no canvas made)
-if (runs('panel back')) {
+block('panel back', async () => {
   await step('panel back: a plain back seen only from behind, never pointed at, following the panels (hello, pass in German)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [];
     lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
@@ -85,4 +86,4 @@ if (runs('panel back')) {
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'panel back: ' + o));
   });
-}
+});

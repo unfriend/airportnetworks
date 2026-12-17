@@ -1,3 +1,6 @@
+import { base, block, browser, errors, smokeStep, step } from './head.mjs';
+import { FPS_FAKE } from './fakes.mjs';
+import { PARAM_EVENTS } from './07-studio-groups-faces-tint-colour.mjs';
 // The room's live sound (v162, tools/output/SPEC.md "v162" 3b and 5), on a page of its own at the test scene, no relay: the
 // shell's hearing side fed Opus frames this test encodes (WebCodecs' AudioEncoder, a 440 Hz tone) through
 // HOST.collab.liveFx and liveIn, decoded and scheduled through the shell's context; then a studio sound item set to Live
@@ -5,7 +8,7 @@
 // nearer of two live items claims, its panner where it is, a move hands over, the record through state() and layout.json
 // with file '@live', no request for '@live', and the claim let go when the items go and on another story; (v299) the
 // emitters' places and the listener written with the clock standing still keep one automation event a param at most
-if (runs('studio live')) {
+block('studio live', async () => {
   const lp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const reqs = [];
   lp.on('request', r => { if (/@live/.test(r.url())) reqs.push(r.url()); });
@@ -161,7 +164,7 @@ if (runs('studio live')) {
     bad(out);
   });
   await lp.close();
-}
+});
 // Talk (v178; docs/agents/shared-rooms.md "Talk"): voice between the people in a room on a relay who are elsewhere, the
 // shell's alone. Each step a browser context of its own (one that turns Talk on turns it off again), its pages with the
 // usual test settings, getUserMedia counted (and refused: no microphone in a test) and the AudioContexts made counted.
@@ -173,7 +176,7 @@ if (runs('studio live')) {
 // effects' listener keep one automation event a param at most; (v299) the sound zone with the shell's context suspended
 // keeps one at most and costs no more after 6,000 calls. The relay's side is relay/test.mjs --talk, the microphone's end
 // to end tools/collab.mjs --talk
-if (runs('talk')) {
+block('talk', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const TALK_INIT = () => {
     try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('collabAskDefault', 'walk'); } catch (e) { /* storage blocked */ }
@@ -472,7 +475,7 @@ if (runs('talk')) {
     if (bad.length) errors.push(...bad.map(b => 'talk: ' + b));
   });
   for (const c of contexts) await c.close();
-}
+});
 // The studio's edit mode as fast as viewing (v136; the owner: "The edit mode still has worse framerates than not
 // editing, why?"; tools/studio/SPEC.md, "Editing without the cost"), on a page of its own at the test scene: what edit mode
 // no longer does every frame. The labels of what is pointed at and selected made once while their words stay (a hover and
@@ -483,7 +486,7 @@ if (runs('talk')) {
 // texture version kept), the canvas exactly a full redraw's and the GPU texture (which the menu's Story tab draws) the
 // same there, an Items card's whole background with its face; the tags and lines drawn together (a few draws); the page's
 // panes not built while a headset presents
-if (runs('studio edit speed')) {
+block('studio edit speed', async () => {
   const ep = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   ep.on('pageerror', e => errors.push('studio edit speed: ' + (e.stack || e.message)));
   ep.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio edit speed: ' + m.text()); });
@@ -800,7 +803,7 @@ if (runs('studio edit speed')) {
     bad(r);
     await ep.close();
   });
-}
+});
 // The studio's viewer (v125; tools/studio/SPEC.md, "The viewer"), on a page of its own at the test scene: a model over the
 // whole window from an Add card's Look, an Upload row's Preview (the test originals dropped, then a dense ball made in the
 // page) and Fewer triangles' Look closer on a placed model. Pixels read from the canvas as the viewer draws it (in the same
@@ -808,7 +811,7 @@ if (runs('studio edit speed')) {
 // wheel zooming, a double click framing it again; the slider making the lighter one again (its count); Wireframe,
 // Textures, As scanned; Close and Esc back as it was (the scene drawn again, nothing written, Undo unchanged), the share
 // back on the row or the card
-if (runs('studio viewer')) {
+block('studio viewer', async () => {
   const vp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   vp.on('pageerror', e => errors.push('studio viewer: ' + (e.stack || e.message)));
   vp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio viewer: ' + m.text()); });
@@ -990,4 +993,4 @@ if (runs('studio viewer')) {
     bad(out);
     await vp.close();
   });
-}
+});

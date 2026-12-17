@@ -23,7 +23,7 @@
 // with packages/order.json; no page read it): a page reads packages/index.json itself (HOST.packages), and a package's
 // change needs no run of this. STORY_LIST is empty since v187 (every story is a package).
 // --check also runs node tools/packages/scan.mjs --check (and the builds' checks below: home.js, engine.js and, since 16
-// December 2026, tools/paste.mjs --check: shared.js, index.html and tools/smoke.mjs as their parts paste them). index.html is
+// December 2026, tools/paste.mjs --check: shared.js and index.html as their parts paste them). index.html is
 // pasted from its parts (tools/shell/index/): the stamp goes into the parts that hold it, then index.html is pasted.
 // A write also runs node tools/engine/pack.mjs --keep (17 December 2026, the engine contract): the part names the stories'
 // main.js files take are added to tools/engine/kept-names.json, which a later engine.js must still answer (pack.mjs).
@@ -190,7 +190,7 @@ if (check) {
   if (fs.existsSync(path.join(root, 'tools/home/build.mjs'))) try { execFileSync(process.execPath, [path.join(root, 'tools/home/build.mjs'), '--check'], { stdio: 'inherit' }); } catch (e) { homeOk = false; }
   // (v276: engine.js, the engine in the shell packed from tools/engine/, likewise)
   if (fs.existsSync(path.join(root, 'tools/engine/pack.mjs'))) try { execFileSync(process.execPath, [path.join(root, 'tools/engine/pack.mjs'), '--check'], { stdio: 'inherit' }); } catch (e) { homeOk = false; }
-  // (16 December 2026: shared.js, index.html and tools/smoke.mjs pasted from their parts as they are now, tools/paste.mjs)
+  // (16 December 2026: shared.js and index.html pasted from their parts as they are now, tools/paste.mjs)
   if (pasted) try { execFileSync(process.execPath, [pasteTool, '--check', '--root', root], { stdio: 'inherit' }); } catch (e) { homeOk = false; }
   const ok = hadOut === out && stamped === index && scanOk && homeOk && !stateStale.length, ws = wstale(), swOk = swOut === swText;
   console.log(hadOut === out && stamped === index ? `version.json and index.html's stamp are current (${version}, shell ${n})` :
