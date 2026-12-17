@@ -1,61 +1,62 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 76: The font, the story list and the cards (7.7 KB)
-- 146: Starting a story: listeners and the renderer (8.5 KB)
-  - 166: What the shell reads of a story (the declared hook) (2.6 KB)
-  - 194: The headset's eyes are the shell's (v228) (4.7 KB)
-- 240: The shell's modules on demand (`HOST.mods`, v226) (8.0 KB)
-- 318: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 333: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
-  - 483: What a story states and what it hears (v277) (20.5 KB)
-- 686: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 731: Loading, and taking over a headset session (3.1 KB)
-- 763: The start screen and the address (26.2 KB)
-- 994: Repeat and the slideshow (3.6 KB)
-- 1032: Placement in the headset (8.1 KB)
-- 1107: Labels, cards, free moving and subtitles (3.9 KB)
-- 1144: The frame rate and the refresh rate (4.6 KB)
-- 1186: Automatic quality (10.9 KB)
-- 1287: Sharp text: the modes (4.0 KB)
-- 1327: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1386: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1412: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1467: Moving with the sticks (5.3 KB)
-- 1517: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1564: The sticks while carrying (v270) (6.8 KB)
-- 1626: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1713: Focus mode (3.4 KB)
-- 1745: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1804: Panels per story (4.2 KB)
-- 1850: Developer mode (`HOST.dev`) (9.3 KB)
-- 1934: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2015: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2130: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2179: The two sound switches and the narration switch (4.4 KB)
-- 2232: What plays when, and the background (2.3 KB)
-- 2265: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2298: Sounds inside the stories (phase 2) (4.5 KB)
-- 2339: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2398: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2462: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2521: The developer notebook (`HOST.notes`, `notes.js`) (23.9 KB)
-  - 2576: Run logs (*Record a run*) (16.1 KB)
-  - 2725: Reading notes in a headset (v148) (2.4 KB)
-- 2751: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2881: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
-  - 3168: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3243: Extras (`HOST.extras`, `extras/`, v373) (6.7 KB)
-- 3309: How modular things are (read from the code on 17 December 2026, not remeasured) (2.2 KB)
-- 3321: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3410: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3476: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3591: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3636: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3646: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3667: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3782: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3875: From CLAUDE.md (6.1 KB)
+- 77: The font, the story list and the cards (7.7 KB)
+- 147: Starting a story: listeners and the renderer (8.5 KB)
+  - 167: What the shell reads of a story (the declared hook) (2.6 KB)
+  - 195: The headset's eyes are the shell's (v228) (4.7 KB)
+- 241: The shell's modules on demand (`HOST.mods`, v226) (8.0 KB)
+- 319: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 334: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
+  - 484: What a story states and what it hears (v277) (20.5 KB)
+- 687: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 732: Loading, and taking over a headset session (3.1 KB)
+- 764: The start screen and the address (26.2 KB)
+- 995: Repeat and the slideshow (3.6 KB)
+- 1033: Placement in the headset (8.1 KB)
+- 1108: Settings (`HOST.settings`) (5.6 KB)
+- 1162: Labels, cards, free moving and subtitles (3.9 KB)
+- 1199: The frame rate and the refresh rate (4.6 KB)
+- 1241: Automatic quality (10.9 KB)
+- 1342: Sharp text: the modes (4.0 KB)
+- 1382: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1441: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1467: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1522: Moving with the sticks (5.3 KB)
+- 1572: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1619: The sticks while carrying (v270) (6.8 KB)
+- 1681: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1768: Focus mode (3.4 KB)
+- 1800: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1859: Panels per story (4.2 KB)
+- 1905: Developer mode (`HOST.dev`) (9.3 KB)
+- 1989: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2070: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2185: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2234: The two sound switches and the narration switch (4.4 KB)
+- 2287: What plays when, and the background (2.3 KB)
+- 2320: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2353: Sounds inside the stories (phase 2) (4.5 KB)
+- 2394: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2453: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2517: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2576: The developer notebook (`HOST.notes`, `notes.js`) (23.9 KB)
+  - 2631: Run logs (*Record a run*) (16.1 KB)
+  - 2780: Reading notes in a headset (v148) (2.4 KB)
+- 2806: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
+- 2936: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 3223: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3298: Extras (`HOST.extras`, `extras/`, v373) (6.7 KB)
+- 3364: How modular things are (read from the code on 17 December 2026, not remeasured) (2.2 KB)
+- 3376: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3465: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3531: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3646: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3691: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3701: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3722: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3837: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3930: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1103,6 +1104,60 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
     simply is not granted the optional depth sensing (occlusion's Debug line then says *no depth*, its state's `why` *not
     given by the browser*). Every other headset (a Pico, anything else) keeps the two strikes above; VR's ladder is the
     same everywhere.
+
+## Settings (`HOST.settings`)
+
+- One table of the shell's headset settings (the modularity and code review, plan row MR, row 9; the store in the sound
+  module, `tools/shell/index/04-sound.js`, before `HOST.audio`). Each true setting is declared once with
+  `HOST.settings.def({ key, store, def, kind, scope, link, get, set, ... })` beside its owner: `store` is its
+  `localStorage` key, the same key and words as before the table, so installed devices, the bench's raw borrow and
+  put-back and the tests' keys set before a page loads keep working. The storage keys named in the sections below are
+  these defs' `store`.
+- `kind`: `bool` (the words `on` and `off`; `null` for a removed key), `pick` (one of `values`), `num` (`min` to `max`,
+  `round`, `clamp`), `json`, `text`; `parse(word)` and `word(value)` where the owner has words of its own. `def` is a
+  value, or a function where it depends on the device (sharp text and its size, focus mode). `scope`: `device`, `room` (a
+  shared room's look or a station's panels may override it for everyone there) or `ownOverRoom` (this device's own over
+  the room's default: subtitles, narration). `link`: the address's word that sets it, or none.
+- The store: `load(key)` (the stored word decoded, or the default: a word the setting never writes reads as the
+  default), `save(key, v)`, `get(key)` and `set(key, v)` (the owner's getter and setter, whose names all stay),
+  `byDefault(key)`, `list()` (every def with its value now and its stored word: the reset's check, the tests, the Debug
+  tab), and `raw(store)` and `put(store, v, mem)` for remembered keys and test switches that are no settings, through the
+  same one try/catch (a blocked storage reads nothing and drops a write; `null` or `''` removes; `mem` keeps a copy for
+  this page, read first, as focus mode's and the phones' helper needs). A second def of the same key or store throws.
+- The owners keep their values in memory: `labels()`, `cards()` and their like are read a dozen times a frame and never
+  read storage or walk the table; only their read at boot (`load`) and their write on a change (`save`) go through the
+  store. The menu's signature has no store-wide revision (automatic quality writes `xrAqScale` mid-session; a repaint
+  would upload the whole card). The defs of `sfx.js` and `occlusion.js` are declared in the shell's table, so `list()` is
+  the same before those modules load; their getters and setters stay theirs.
+- The table (47 defs; store key, default, kind, scope where not `device`, link word): sound: `pageMute` `narrationMuted3`
+  on (1/0, `sound`), `xrMute` `xrMuted` off (1/0, `sound`), `engine` `soundEngine` auto, `volume` `sfxVolume` 0.75;
+  the look: `labels` `xrLabels2` face (room, `labels`), `cards` `xrCards` fixed (room, `cards`), `free` `xrFree` on
+  (room, `free`), `sfx` `sfxOn` on (room, `sfx`), `subs` `xrSubs` off (own over room, `subs`), `voice` `narrationOn` on
+  and `xvoice` `xrNarration` off (own over room, `voice`), `narrRoom` `xrNarrRoom` none (json, own over room); the
+  session: `fps` `xrFps` off (`fps`), `body` `xrBody` off (`body`), `hz` `xrHz` 90 (`hz`), `fov` `xrFov` auto (`fov`),
+  `scale` `xrScale` auto (`scale`), `auto` `xrAuto` on (`aq`), `rateStep` `xrRateStep` first, `walk` `xrWalk` off
+  (`walk`), `turn` `xrTurn` smooth (`turn`), `sharp` `xrSharp2` layer on Quest Browser, else off (`sharp`), `sharpSize`
+  `xrSharpSize` half on Quest Browser, else full (`sharpsize`), `occl` `xrOccl` depth (`occl`), `occlSmooth`
+  `xrOcclSmooth` on (`occlsmooth`), `anchor` `xrAnchor` off (1/0, `anchor`); the page: `repeat` `storyRepeat` off
+  (`repeat`), `slides` `slideshow` off (`slides`), `slidesPer` `slideshowStories` {} (json), `panels` `xrPanels` {}
+  (json, room, `panels`), `focus` `pageFocus` on for a phone or tablet, else off (`focus`), `dev` `devMode` off (`dev`),
+  `three` `threeRev` '' (developer mode's chooser writes it; the page's first read, before HOST exists, stays its own); the room: `menuShare`
+  `xrMenuShare` off (`circle` or removed), `people` `collabPeople` off (`all` or removed), `bodies` `collabBodies` on
+  (removed or `off`), `rings` `collabRings` off (`all` or removed), `trackers` `xrTrackers` off (`shown` or removed),
+  the preview camera's `pcamSpeed` normal, `pcamKeys` smooth, `pcamMouse` catch, `pcamLabels` and `pcamCards` shown
+  (`collabPcam*`), `talk` `talkOn` off, `talkMic` `talkMic` on, `talkRoom` `talkRoom` '', `live` `liveSound` auto.
+- Each def's store key is named in exactly one row of the room's reset (`SETTINGS_DEFAULTS` in `shared.js`) or in its
+  skip list (`SETTINGS_SKIP`: anchors and the copy of three.js only, each with its reason): every other setting goes back
+  to its default there (`shared-rooms.md`, "Everyone's settings back to the defaults").
+- Not in the table: the three.js chooser's own read, the stories' language keys, the studio's store, `output.js`, the
+  bench and the developer tools' own switches. The menu rows, the phone sheet and the dialog still word each setting
+  themselves (the page as data is a later row).
+- Tests: `node tools/shell/test-settings.mjs` (Node, no browser): the round trip, every def's `load` of every word the
+  old code wrote equal to the old getter's read and its `save` equal to the old setter's word (the old code's table typed
+  in the test), the device defaults on a Quest and a desktop, the three blocked-storage behaviours; and every def in
+  exactly one reset row or the skip list. The smoke block *headset settings* moves every def off its default through its
+  setter in airports and in the studio: `collab.state()` stays as it was and only a room-scope def changes the look; the
+  room's reset brings all back but the two skipped.
 
 ## Labels, cards, free moving and subtitles
 

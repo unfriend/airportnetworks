@@ -200,10 +200,9 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
   the fit never takes back what the hands did; gentle dims and size caps near the eye that hide nothing stay, a fade a
   story's own zoom needs is measured from the seat, and birds and fish steering round a head stay
   (`docs/agents/stories.md`, "A free head"). The life-size stories never move `GL.rig`; the grip moves only their panel.
-- The headset settings (labels, cards, free moving, subtitles, the two sound switches, panels, frame rate,
-  refresh rate, automatic quality, occlusion and its smooth edges, moving with the sticks, menu sharing, my
-  body, bodies, talk, the menu's level) are the shell's or the device's: never in a story's `state()` or
-  `collab.state()`.
+- A headset setting (labels, cards, sound, panels, frame rate, quality, occlusion, sticks, my body, talk ...) is the
+  shell's or the device's, one def in `HOST.settings` (key, default, scope; `shell.md`, "Settings"): never in a story's
+  `state()` or `collab.state()` (the smoke block *headset settings* holds it).
 - Real-world occlusion never pauses depth sensing in an AR session.
 - When a change touches the headset code, apply it to every story: their XR, panel and landing-screen code is
   meant to stay identical apart from story-specific panes (every story through `tools/engine/`).
