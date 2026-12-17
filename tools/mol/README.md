@@ -156,12 +156,17 @@ them as it reads build.py's. `build.py` stays the tool the shipped models are ma
 look right worn; nothing here replaces a shipped model (the tool refuses a story's own `models/` folder unless given
 `--into-package`, for the day the owner switches).
 
-**Setup (once).** Node 22 and npm. `node tools/mol/molstar.mjs --setup` fetches Mol* **5.14.0** with npm (scripts off,
-no development packages; 214 packages, about 170 MB, 11 s) into `MOLSTAR_DIR` (default `~/molstar-5.14.0`, refused
-inside the repository) and checks the registry's tarball against the pinned hash
-`sha512-ApmUlkulVo7Op2ZyIqxsZyoJTvi4xhS012E8g09VnbPJ7YfGsxO9vkzkoBAxm+4jEiobgtbjrFgLTcjYqEXfYg==` (`MOLSTAR` at the top of
-`molstar.mjs`; Mol*'s own dependencies are checked by npm against its lock file). A wrong version or hash: nothing is
-used. A build runs the setup by itself when Mol* is not there. Never a dependency of the repository (no package.json).
+**Setup (once).** Node 22 and npm. `node tools/mol/molstar.mjs --setup` installs Mol* **5.14.0** and everything it
+brings (214 packages, about 170 MB, ten seconds or so) into `MOLSTAR_DIR` (default `~/molstar-5.14.0`, refused inside
+the repository) with `npm ci` (scripts off, no development packages) from the committed lock file
+`tools/mol/molstar-lock.json`: every package at the version the lock names, each tarball checked by npm against the
+lock's hash. The lock file itself is pinned by its sha256 and Mol*'s tarball by
+`sha512-ApmUlkulVo7Op2ZyIqxsZyoJTvi4xhS012E8g09VnbPJ7YfGsxO9vkzkoBAxm+4jEiobgtbjrFgLTcjYqEXfYg==` (both in `MOLSTAR` at
+the top of `molstar.mjs`), so two machines bake with the same packages. Each build checks that `MOLSTAR_DIR` holds that
+lock file and every package in it at its version, and installs again when it does not; a wrong lock or Mol* hash:
+nothing is used. Never a dependency of the repository (no package.json). A new Mol* version: set `MOLSTAR.version`
+and `integrity`, run `node tools/mol/molstar.mjs --relock <empty folder outside the repository>` (it writes the new
+lock file and prints its sha256 for `MOLSTAR.lock`), then look at the lock's changes before committing them.
 
 **Use.** The same `models.json` as build.py's, the same cache of entries (`MOL_CACHE`):
 
@@ -170,8 +175,11 @@ node tools/mol/molstar.mjs packages/ppicell/src/models.json /tmp/mol-ms [--only 
 node tools/mol/compare.mjs packages/ppicell/models /tmp/mol-ms --names ubq,grb2,b2ar --shots /tmp/mol-shots --labels build.py,Mol*
 ```
 
-A model's `pdb` may also be a local `.bcif` (BinaryCIF). There is no `--check` and no incremental build yet: every
-model asked for is built (a few seconds for all of ppicell's twenty). `index.json` has build.py's shape (its `src`
+A model's `pdb` may also be a local `.bcif` (BinaryCIF); a PDB id must be four letters and digits (it goes into a path
+and an address). The out folder may not be a story's own models (any `packages/<key>/models`, the folder beside
+`models.json`, or a folder holding a `.mol` whose header has no `made` of `molstar.mjs`: build.py's), the paths compared
+with links followed, unless `--into-package` is given. There is no `--check` and no incremental build yet: every model
+asked for is built (under half a minute for all of ppicell's twenty). `index.json` has build.py's shape (its `src`
 hash also covers the Mol* version); the header gains `made` (`"tools/mol/molstar.mjs, Mol* 5.14.0"`), a key readers
 ignore.
 
@@ -181,36 +189,47 @@ the Gaussian density (`computeStructureGaussianDensity`) and its surface (`compu
 vertex's normal from the density's gradient and its atom, the one weighing most there), and the cartoon (its
 `CartoonRepresentationProvider`: polymer trace and nucleotide blocks; each vertex's residue from Mol*'s own picking,
 `getLoci`). `molstar.mjs` picks the atoms (build.py's rules, row by row, and cuts Mol*'s structure to those rows), the
-frame, the colours and domains, the bounds and quantisation; drops cavities and crumbs; cuts each level to build.py's
-budget with the vendored meshoptimizer simplifier (`tools/studio/vendor/meshopt_simplifier.js`: it keeps vertices
-where they are, so Mol*'s normals and atoms stay right); bakes the surface's occlusion (build.py's 48 rays through the
-density) and the cartoon's and balls' (how crowded it is); fits the coarse balls with the engine's own `molFit`; and
-writes the file. Its levels with `soft` take Mol*'s density with build.py's numbers (atoms 0.5 x soft bigger, sharpness
+frame, the colours and domains, the bounds and quantisation; drops cavities and crumbs; cuts each surface level to
+build.py's triangle budget with the vendored meshoptimizer simplifier (`tools/studio/vendor/meshopt_simplifier.js`:
+it keeps vertices where they are, so Mol*'s normals and atoms stay right); bakes the surface's occlusion (build.py's
+48 rays through the density) and the cartoon's and balls' (how crowded it is); fits the coarse balls with the
+engine's own `molFit`; and writes the file, keeping only the vertices a triangle uses (Mol*'s buffers carry spare
+vertices past the mesh's count, at the origin: a 16 December build kept one of them with a wrong residue). Its levels
+with `soft` take Mol*'s density with build.py's numbers (atoms 0.5 x soft bigger, sharpness
 / (1 + soft), a coarser grid). Mol* counts an atom only out to twice its radius: its Gaussian is made wide enough
 (smoothness at least 2, the radius grown to match, so the same curve) that what is cut off is under a thousandth, as
 in build.py, and the level is build.py's (`exp(-sharpness)`).
 
-**Against build.py** (`compare.mjs`, all twenty of ppicell's models, 16 December 2026): every file reads through the
-engine's `molParse` and `molGeo`; residue tables (chain, number, letter, kind, domain, colour, anchor) the same in all
-twenty; bounds, radius and quantisation the same; surface triangles per level within 6 of build.py's (meshoptimizer
-against fast-simplification), the levels' boxes within 1.3 A (most within 0.5; the most at the lowest levels),
-occlusion means within 0.04. Secondary structure the same in 18:
+**Against build.py** (`compare.mjs`; all twenty of ppicell's models against the shipped files, first on 16 December
+2026 and again after the review's fixes on 17 December, with the same results): every file reads through the engine's
+`molParse` and `molGeo`; residue tables (chain, number, letter, kind, domain, colour, anchor) the same in all twenty;
+bounds, radius and quantisation the same; surface triangles per level within 6 of build.py's (meshoptimizer against
+fast-simplification), the levels' boxes within 1.3 A (most within 0.5; the most at the lowest levels), occlusion means
+within 0.04; every face wound as its normals point (97% at the least, build.py's files the same), every vertex near its
+residue's anchor (the cartoon's within 2.9 A). Secondary structure the same in 18:
 1BIA (`bira`) has a helix record (H, 169 to 259) laid over its sheet, where build.py lets the helix win and Mol* the
 strands; 1IGT (`igg`) has residues 82A to 82C, which build.py's lookup by number puts in 82's strand. Neither draws a
 cartoon in ppicell. On ubiquitin with its records taken out, Mol*'s DSSP matches the records but for a few residues
 at the ends of each element (build.py's fallback is a rough guess from the alpha carbons). The cartoon is Mol*'s look:
 wider helix ribbons, thinner coils (`CARTOON_SIZE` 0.3; Mol*'s own is 0.2, build.py's coil 0.38 A across half), its
-own arrows. Three of them (triangles at LOD 0 / 1 / 2; file; time on this machine):
+own arrows. The coarse balls: ppicell's shipped files have none (built before build.py wrote them by default), so
+`compare.mjs` says so rather than compare them; rebuilt with build.py on 17 December (`ubq`, `grb2`, `b2ar`), its balls
+and `molFit`'s are the same, ball for ball. Three of them (triangles and vertices at LOD 0 / 1 / 2; file; the Mol*
+build's time on the cloud machine, 17 December, a second or two each and machine-dependent):
 
 | Model | build.py | Mol* (molstar.mjs) |
 | --- | --- | --- |
-| `ubq`, 1UBQ, surface (`soft` 0, 1, 2.5) | 1,200 / 498 / 220; 27 KB | 1,200 / 500 / 220; 27 KB; 0.2 s |
-| `grb2`, 1GRI, surface | 30,000 / 9,000 / 2,400; 531 KB | 30,000 / 9,000 / 2,400; 532 KB; 1.4 s |
-| `b2ar`, 3SN6 chain R, cartoon | 33,780 / 13,536 / 5,650; 682 KB | 34,060 / 13,808 / 6,948; 804 KB; 0.5 s |
+| `ubq`, 1UBQ, surface (`soft` 0, 1, 2.5) | 1,200 / 498 / 220 triangles; 27 KB | 1,200 / 500 / 220 triangles; 27 KB; 0.2 s |
+| `grb2`, 1GRI, surface | 30,000 / 9,000 / 2,400 triangles; 531 KB | 30,000 / 9,000 / 2,400 triangles; 532 KB; 2 s |
+| `b2ar`, 3SN6 chain R, cartoon | 33,780 / 13,536 / 5,650 triangles, 16,956 / 6,822 / 2,861 vertices; 682 KB | 34,060 / 13,808 / 6,948 triangles, 20,074 / 9,346 / 5,314 vertices; 804 KB; 0.6 s |
 
-The cartoon's levels are Mol*'s spline segments and points round (6 and 10, 3 and 8, 2 and 6: Mol* takes an even
-count round, so LOD 2 is a little heavier than build.py's 5). Looked at only headless (`compare.mjs --shots`); how they
-look worn is untested.
+The cartoon's levels are not cut to a budget, in either tool: each is what its spline segments and points round make
+(Mol*'s 6 and 10, 3 and 8, 2 and 6, against build.py's 5 at LOD 2: Mol* takes an even count round). So Mol*'s LOD 2 has
+about a quarter more triangles than build.py's, and its levels more vertices (a fifth more at LOD 0, nearly twice at
+LOD 2): Mol* builds the helices' ribbons and the sheets' arrows with hard edges, each corner's vertex once per face
+with that face's normal. Vertices are already kept once where position, normal and residue are the same; merging
+those that share only position and residue would round the edges off, so it is not done. Looked at only headless
+(`compare.mjs --shots`); how they look worn is untested.
 
 **Residue contacts, a next step.** Mol*'s `InteractionsProvider` (`mol-model-props/computed/interactions`) finds a
 structure's non-covalent contacts between atoms: hydrogen bonds (and weak ones), ionic, cation-pi, pi stacking,
@@ -225,7 +244,8 @@ Mol* leaves out; a story would draw them with the network parts (`NETK`, `NETV`)
 ## Files
 
 - `build.py` - the builder (`SPEC.md` for its input and output).
-- `molstar.mjs` - the same files baked with Mol* (above, "Baking with Mol*"); `compare.mjs` - two folders of models
+- `molstar.mjs` - the same files baked with Mol* (above, "Baking with Mol*"), `molstar-lock.json` the lock file that
+  pins the packages it installs; `compare.mjs` - two folders of models
   compared through the engine's own reader, with headless pictures.
 - `view.html` - the harness above.
 - `SPEC.md` - models.json, the `.mol` format, the runtime API.
