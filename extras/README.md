@@ -42,7 +42,7 @@ No other field is allowed: the scan leaves the folder out with a line saying why
 
 An extra with `dev: true` is a developer tool (the developer tools as folders, the modularity and code review, plan row
 MR, row 10: the notebook is here, `notebook/`, since its third step, the takes, `takes/`, and the performance run,
-`perfrun/`, since its fourth; the bench is to follow). Its file does not register: it sets
+`perfrun/`, since its fourth, and the headset bench, `bench/`, since its sixth, the last). Its file does not register: it sets
 `HOST.<global>`, as the shell's own modules do, and the shell finds it by that name: `HOST.mods.load('<global>')` (or
 `HOST.extras.tool('<global>')`) fetches it once from the app's root, checks it against the index's fingerprint and
 resolves to the member, so a call site never changes when a tool's file moves. A member `HOST` already has is never fetched
@@ -54,6 +54,11 @@ developer tools, which does not know `dev`, lists it refused instead of loading 
 install; once fetched it is kept by its fingerprint like any extra's file. Its fingerprint is in `HOST.extras.fps()`, which
 the bench's automatic plans compare. The shell offers a tool's buttons only while it is listed (`HOST.extras.listed(global)`):
 without its folder nothing offers it and nothing is thrown.
+
+The bench (`bench/`, `HOST.bench`, `global: "bench"`, `needs` 377, no link): the page's start keeps bench mode while the index
+or its file is slow or missing and asks again by itself (`HOST.mods.load('bench', true)`, which is `tool('bench', true)`:
+the index read anew, a 404 of its files forgotten), saying why (`HOST.extras.why('bench')`); `HOST.mods.loaded()` names
+it `bench@<its fingerprint>`, which `bench.mjs status` shows (`docs/agents/shell.md`, "The headset bench").
 
 The notebook (`notebook/`, `HOST.notes`, `global: "notes"`, `link: "notes"`, `needs` 377): its key is not `notes`, because
 `sw.js` never caches a path that holds `/notes/` (its fetch handler leaves the notes page, `notes/`, live). A device that

@@ -76,9 +76,10 @@ HOST.mods = (function () {
   // module whose HOW names others it comes after (bodies.js after ik.js) loads them first; one of them missing is its
   // failure too. A name not in this table is asked of the extras' slot: a developer tool, an extra that sets HOST.<name>
   // (HOST.extras.tool, the developer tools as folders, plan row MR, row 10), so HOST.mods.load('<name>') and
-  // HOST.<name> stay the one seam wherever its file lives)
+  // HOST.<name> stay the one seam wherever its file lives; now for such a tool: the slot's tool(name, fresh), its index read
+  // anew, the bench's start asking again)
   function load(name, now) {
-    if (!FILES[name]) return HOST.extras && HOST.extras.tool ? HOST.extras.tool(name) : Promise.resolve(null);
+    if (!FILES[name]) return HOST.extras && HOST.extras.tool ? HOST.extras.tool(name, !!now) : Promise.resolve(null);
     const r = M[name] || (M[name] = { p: null, done: false, failed: 0, refused: false });
     if (r.done || made(name)) { r.done = true; return Promise.resolve(made(name) || null); }   // (one already there, a test's stand-in among them: kept)
     if (r.p) return r.p;
@@ -108,8 +109,10 @@ HOST.mods = (function () {
     failed: name => !!(M[name] && M[name].failed && !M[name].refused && !M[name].done),
     // a headset session begins (HOST.session's setter) or is asked for (HOST.xr.request): what it uses
     xr: () => Promise.all([load('occlusion'), HOST.extras ? HOST.extras.xr() : null]),
-    // which have come (for tests and the Debug tab)
-    loaded: () => Object.keys(FILES).filter(k => M[k] && M[k].done),
+    // which have come (for tests and the Debug tab), then each developer tool the extras' slot gave as <global>@<its folder's
+    // fingerprint> (the developer tools as folders, plan row MR, row 10, step 6): the bench's report sends this list as mods,
+    // so node tools/bench/bench.mjs status shows which bench a headset runs (its bench column)
+    loaded: () => Object.keys(FILES).filter(k => M[k] && M[k].done).concat(HOST.extras ? HOST.extras.loaded().map(k => HOST.extras.meta(k)).filter(m => m && m.dev).map(m => m.global + '@' + m.fp) : []),
   };
 })();
 // The VR goggles' game (flight.js, v197; HOST.flight) by its old name: the built studio asks for it so (its goggles), and
@@ -149,8 +152,9 @@ HOST.extras = (function () {
   // seen, per controller; said: the console notes given (one an extra); logged: the hooks' throws put in the room's log;
   // gone: key -> the fingerprint of an entry whose files the server does not have (404: its folder deleted, the index
   // not scanned again), left out for this page
-  // own: the globals HOST already had when the index was first read (a developer tool naming one is refused)
-  const X = { all: [], tools: '', read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {}, own: new Set(), ownRead: false };
+  // own: the globals HOST already had when the index was first read (a developer tool naming one is refused); goneDev: key ->
+  // the global of a developer tool whose files were found gone (tool(name, fresh) forgets that, the bench's start)
+  const X = { all: [], tools: '', read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {}, goneDev: {}, own: new Set(), ownRead: false };
   // (a hook's throw, 'name failed: ...', also goes into the room's log, window.__collabLog, through shared.js's link: once
   // for each extra's key and hook, at most 64, so one that throws on every frame or message cannot fill its 1000 entries)
   const note = (key, why) => {
@@ -177,13 +181,19 @@ HOST.extras = (function () {
     if (o.api > API || (Number.isInteger(o.needs) && !!me.id && o.needs > me.n)) m.refused = true;
     return m;
   }
+  // (a fetch that gives up after ms, its body read included: a connection that stalls instead of failing ends as a
+  // failure like any other, so the bench's start, which asks again only once a load has ended, is never left waiting)
+  const timed = async (u, o, ms, body) => {
+    const c = typeof AbortController === 'function' ? new AbortController() : null, t = c ? setTimeout(() => c.abort(), ms) : 0;
+    try { const r = await fetch(u, c ? Object.assign({}, o, { signal: c.signal }) : o); return { r, b: r.ok ? await r[body]() : null }; } finally { clearTimeout(t); }
+  };
   // read extras/index.json (again): true when the list changed. One already registered here stays as it runs
   function read() {
     if (X.reading) return X.reading;
     if (location.protocol === 'file:') return Promise.resolve(false);
     return (X.reading = (async () => {
       let j = null;
-      try { const r = await fetch(HOST.appRoot() + 'extras/index.json', { cache: 'no-store' }); if (r.ok) j = await r.json(); } catch (e) { /* no extras here */ }
+      try { const { r, b } = await timed(HOST.appRoot() + 'extras/index.json', { cache: 'no-store' }, 20000, 'json'); if (r.ok) j = b; } catch (e) { /* no extras here, or no answer in 20 s */ }
       X.reading = null;
       X.fail = !(j && typeof j === 'object' && Array.isArray(j.extras));
       if (X.fail && X.read) return false;   // (offline, or a failed fetch: the list as last read)
@@ -226,17 +236,17 @@ HOST.extras = (function () {
     if (!m || m.refused) return Promise.resolve(null);
     if (X.made[key]) return Promise.resolve(X.made[key].api);
     if (m.dev && devMade(m)) return Promise.resolve(X.made[key].api);
-    const r = X.ld[key] || (X.ld[key] = { p: null, failed: 0 });
+    const r = X.ld[key] || (X.ld[key] = { p: null, failed: 0, why: '' });
     if (r.p) return r.p;
     if (r.failed && performance.now() - r.failed < AGAIN) return Promise.resolve(null);
-    const fail = why => { r.p = null; r.failed = performance.now(); note(key, why); return null; };
+    const fail = why => { r.p = null; r.failed = performance.now(); r.why = why; note(key, why); return null; };
     return (r.p = (async () => {
       for (const f of [m.sounds, m.entry].filter(Boolean)) {
         let txt;
         let st = 0;
-        try { const res = await fetch(url(key, f)); st = res.status; if (!res.ok) throw new Error(String(st)); txt = await res.text(); } catch (e) {
-          if (st === 404 || st === 410) { X.gone[key] = m.fp; X.all = X.all.filter(x => x !== m); toolsNow(); }
-          return fail('did not load (' + f + (st ? ', ' + st : '') + ')');
+        try { const { r: res, b } = await timed(url(key, f), {}, 60000, 'text'); st = res.status; if (!res.ok) throw new Error(String(st)); txt = b; } catch (e) {
+          if (st === 404 || st === 410) { X.gone[key] = m.fp; if (m.dev) X.goneDev[key] = m.global; X.all = X.all.filter(x => x !== m); toolsNow(); }
+          return fail('did not load (' + f + (st ? ', ' + st : e && e.name === 'AbortError' ? ', no answer in 60 s' : '') + ')');
         }
         if (X.made[key] || (m.dev && devMade(m))) break;   // (registered or set meanwhile: a test's stand-in)
         if (HOST.fingerprint(txt) !== m.files[f]) return fail('is not the one the index names (' + f + '): not run');
@@ -301,14 +311,28 @@ HOST.extras = (function () {
   }
   // a developer tool by its global (HOST.mods.load of a name not in its table): HOST.<name>, loaded first (once, from the
   // app's root, checked against the index's fingerprint) when it is not here; null when none is listed here or it did not
-  // load. A refused one gives the member HOST has (one there at the first read: never fetched over), else null
-  function tool(name) {
-    return (X.read ? Promise.resolve() : first.catch(() => false)).then(() => {
+  // load. A refused one gives the member HOST has (one there at the first read: never fetched over), else null.
+  // fresh (HOST.mods.load(name, true): the bench's start asking again while bench mode is wanted, the developer tools as
+  // folders, plan row MR, row 10, step 6): the index read anew, a 404 of this tool's files forgotten and the 30 s after a
+  // failed fetch passed by, so a tool that was slow, missing or half deployed comes as soon as the server has it
+  function tool(name, fresh) {
+    if (fresh) for (const k of Object.keys(X.goneDev)) if (X.goneDev[k] === name) { delete X.gone[k]; delete X.goneDev[k]; }
+    return (fresh ? read().catch(() => false) : X.read ? Promise.resolve() : first.catch(() => false)).then(() => {
       const m = X.all.find(x => x.dev && x.global === name);
       if (!m) return null;
       if (m.refused) return HOST[name] == null ? null : HOST[name];
+      if (fresh && X.ld[m.key] && !X.ld[m.key].p) X.ld[m.key].failed = 0;
       return load(m.key).then(api => (api == null ? null : HOST[m.global] || null));
     });
+  }
+  // why a developer tool is not here yet, in plain words ('' when HOST.<name> is): the bench's start says it while it waits
+  function why(name) {
+    if (HOST[name] != null) return '';
+    if (!X.read) return 'waiting for the list of extras (extras/index.json)';
+    const m = X.all.find(x => x.dev && x.global === name), k = m ? m.key : Object.keys(X.goneDev).find(x => X.goneDev[x] === name), r = k && X.ld[k];
+    if (!m) return k ? 'its file is not on the server (' + ((r && r.why) || '404').replace(/^did not load \(|\)$/g, '') + ')' : X.fail ? 'the list of extras (extras/index.json) did not load' : 'the list of extras does not name it';
+    if (m.refused) return 'the list of extras names one this page cannot take (for a newer release)';
+    return r && r.p ? 'loading its file (extras/' + m.key + '/' + m.entry + ')' : r && r.failed ? 'its file ' + (r.why || 'did not load') : 'not asked for yet';
   }
   // each extra here, in the index's order (the developer tools passed by: they have no hooks of the slot's)
   const each = fn => { for (const m of X.all) { const E = X.made[m.key]; if (E && !m.dev) fn(E.api, m); } };
@@ -385,7 +409,7 @@ HOST.extras = (function () {
     // the listed extras (a copy each), one's entry, the api of one registered here (null: not here)
     list: () => X.all.map(m => Object.assign({}, m)), meta: key => { const m = meta(key); return m ? Object.assign({}, m) : null; },
     get: key => (X.made[key] ? X.made[key].api : null),
-    load, xr, register, url, owner, press, tool,
+    load, xr, register, url, owner, press, tool, why,
     // is a developer tool with this global here to be loaded (listed and not refused), or is HOST.<name> already here (a
     // stand-in, or one a refused tool leaves as it is)? So the shell offers a tool only where it can come: developer mode's
     // cards and the headset menu's buttons offer the performance run only when it is listed (the developer tools as folders,

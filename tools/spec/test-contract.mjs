@@ -78,7 +78,9 @@ put('tools/engine/e1.js', 'HOST.collab.effect(); HOST.makeRenderer(); new THREE.
 put('tools/smoke.mjs', "page.evaluate(() => HOST.cur.peek('XR.on')); page.goto(url + '#one&dev&tab=x'); localStorage.setItem('runAuto', 'off'); $('#btnVR'); $('#benchBar'); HOST.xr.setHz(90);\n" +
   "c.peek('selectCity(2); let q = 1, junk = 2; NET_ALL.length + q + nowhere');\n");
 put('index.html', "<div id=\"panel\"></div><button id=\"btnVR\"></button>\n<script>\nconst hp = new URLSearchParams(''); hp.get('dev'); hp.has('bench');\nHOST.cur.dispose(); HOST.cur.collab.state(); localStorage.getItem('runAuto');\n  function entry(o) {\n    o.key; o.title;\n    return m;\n  }\n</script>\n");
-put('bench.js', "el.id = 'benchBar'; HOST.cur.peek('setCtl(X.scene, 1)'); HOST.bench.state(); R.state.bindTexture(0);\n");
+// the bench as a developer tool of the extras' slot (extras/bench/, dev: true), as it lives since it left the root
+put('extras/bench/extra.json', '{"key":"bench","api":1,"title":"Bench","entry":"bench.js","needs":377,"dev":true,"global":"bench"}');
+put('extras/bench/bench.js', "el.id = 'benchBar'; HOST.cur.peek('setCtl(X.scene, 1)'); HOST.bench.state(); R.state.bindTexture(0);\n");
 const all = S.scanAll(root), pg = S.scanPage(root);
 eq('scan: story-side members (vendor left out)', Object.keys(all.members), ['collab', 'makeRenderer', 'room']);
 eq('scan: forms', Object.keys(all.forms), ['collab.effect', 'room.away']);
@@ -92,7 +94,7 @@ eq('the highest needs', S.topNeeds(root), { n: 355, key: 'two' });
 eq('scan: the shell reads (bench.js too)', [all.curReads, all.collabReads], [['collab', 'dispose', 'peek'], ['state']]);
 eq('scan: peek roots (shell and tools)', Object.keys(all.peekRoots), ['NET_ALL', 'X', 'XR', 'nowhere', 'selectCity', 'setCtl']);
 eq('scan: switches the shell reads', all.switches, ['bench', 'dev']);
-eq('page: ids', pg.ids, { benchBar: { made: 'bench.js', by: 'tools' }, btnVR: { made: 'html', by: 'tools' }, panel: { made: 'html', by: 'stories' } });
+eq('page: ids', pg.ids, { benchBar: { made: 'extras/bench/bench.js', by: 'tools' }, btnVR: { made: 'html', by: 'tools' }, panel: { made: 'html', by: 'stories' } });
 eq('page: storage', pg.storage, { runAuto: ['tools/smoke.mjs'] });
 eq('page: the keys the shell and the stories keep', pg.settings, { passLang: ['packages/two/src/e7.js'], runAuto: ['index.html'] });
 eq('page: switches a story reads that the tools use', pg.storySwitches, ['tab']);
@@ -106,7 +108,7 @@ eq('globs: ** any folders, * one name', [S.globRe('packages/*/src/**').test('pac
   S.globRe('tools/engine/**/*.js').test('tools/engine/e1.js'), S.globRe('tools/engine/**/*.js').test('tools/engine/defaults/e7.js'), S.globRe('tools/engine/**/*.js').test('tools/engine/pack.mjs'),
   S.globRe('stories/studio*.js').test('stories/studio-edit.js'), S.globRe('sw.js').test('xsw.js')], [true, false, true, true, false, true, false]);
 const FM = { 'packages/*/src/**': 'story:<package>', 'tools/engine/**/*.js': 'story', 'tools/studio/engine/**': 'story:studio', 'index.html': 'skip',
-  'tools/shell/**': 'shell', 'bench.js': 'tools', 'tools/spec/**': 'skip', 'tools/**': 'tools' };
+  'tools/shell/**': 'shell', 'tools/spec/**': 'skip', 'tools/**': 'tools' };
 eq('audiences: the first glob that matches', ['packages/two/src/sets/b.js', 'tools/engine/e1.js', 'tools/studio/engine/e2.js', 'tools/shell/index/03.js', 'tools/smoke.mjs', 'tools/spec/x.mjs', 'nowhere.js']
   .map(f => { const a = S.audienceOf(f, FM); return a ? a.aud + ':' + a.key : null; }), ['story:two', 'story:', 'story:studio', 'shell:', 'tools:', 'skip:', null]);
 eq('audiences: the pass story\'s git-ignored copies of another story\'s sources are skipped, its own sources are its own', ['packages/pass/src/gen/airports.js', 'packages/pass/src/sets/a.js']
@@ -126,7 +128,9 @@ const gput = (f, t) => { fs.mkdirSync(path.dirname(path.join(gr, f)), { recursiv
 gput('packages/one/story.json', '{"key":"one"}');
 gput('index.html', '<script>const HOST = { list: [], cur: null, register(k, f) {}, get picking() { return 0; } };\nHOST.room = {}; HOST.cards = () => 1; HOST.notes = {}; HOST.flight = {};\n' +
   'HOST.collab = { effect() {}, press() {}, keypad() {}, internals() {}, idle() {} };</script>\n');
-gput('bench.js', "HOST.bench = { ab() {}, state() {} };\n");
+// (the bench as it lives since it left the root: a developer tool's folder, the tools' audience by the scan's rule, no line of FM's)
+gput('extras/bench/extra.json', '{"key":"bench","api":1,"title":"Bench","entry":"bench.js","needs":377,"dev":true,"global":"bench"}');
+gput('extras/bench/bench.js', "HOST.bench = { ab() {}, state() {} };\n");
 gput('tools/smoke.mjs', "page.evaluate(() => HOST.bench.state() + HOST.collab.internals() + HOST.cur);\n");
 gput('tools/spec/fixture.mjs', "'HOST.made.up';\n");
 const GOOD = { one: "HOST.register('one'); HOST.room.inRoom; HOST.collab.effect(); if (HOST.bench && HOST.bench.ab) HOST.bench.ab('x'); HOST.picking;\n",

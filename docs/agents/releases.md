@@ -1,13 +1,13 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 19: Releasing (4.6 KB)
-- 64: Built files (5.8 KB)
-- 102: Rebuilding dependants (3.6 KB)
-- 137: The logbook and the md files (1.5 KB)
-- 153: Vendoring: the three tiers (2.6 KB)
-- 182: Files a build rewrites (1.6 KB)
-- 200: Git steps (0.7 KB)
+- 19: Releasing (5.0 KB)
+- 68: Built files (5.8 KB)
+- 106: Rebuilding dependants (3.6 KB)
+- 141: The logbook and the md files (1.5 KB)
+- 157: Vendoring: the three tiers (2.6 KB)
+- 186: Files a build rewrites (1.6 KB)
+- 204: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -60,6 +60,10 @@ December 2026)" and "House rules and the owner's working words".
   sounds at install and dropping an unlisted one's files as it activates (`extras/README.md`, "The index"). The
   three.js move's contract keeps what each extra's folder alone brings apart (`extrasOwn`), so removing one needs no
   `contract.mjs --write`; adding one that uses a new `HOST` name does, as any new code.
+  The developer tools are extras too (the notebook, the takes, the performance run and the bench, plan row MR, row 10):
+  a change inside `extras/bench/` alone is no release, yet the bench headsets reload at idle and post their short run
+  on it (the extras' fingerprints are in their signature), and it has reached a headset when `bench.mjs status` shows
+  its fingerprint (`docs/agents/bench.md`, "After a push").
 
 ## Built files
 

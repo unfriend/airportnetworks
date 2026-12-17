@@ -250,6 +250,16 @@ try {
       /q2a: 38 C, CPU\/GPU 88 C \(thermal 0\), Wi-Fi -52 dBm, 41\.3 GB free, the bench page in front, proximity not reported/.test(st.out) && !/BenchNet/.test(st.all),
       'status: a line of each helper\'s heat (HOT from the thermal status 2 or more alone: 88 C CPU/GPU at status 0 shown, not flagged, SPEC 39.3), Wi-Fi, storage, the app in front and the proximity override, flagged; never a network\'s name (' + (st.out.match(/Fleet care[^\n]*/) || [''])[0] + ')');
   });
+  // (the developer tools as folders, plan row MR, row 10, step 6: the bench in extras/bench/; status's last column, bench, the
+  // bench each page runs, from its report's mods, HOST.mods.loaded(): <global>@<the folder's fingerprint>)
+  await step('status: the bench column, last, shows the bench each page runs (its folder\'s fingerprint), shell for a page from before the move', async () => {
+    await api('/api/bench/hello', { hs: 'pagea001', report: { model: 'Quest 3', phase: 'idle', release: 'networks-v381', mods: ['occlusion', 'notes@d2c7025589812cea', 'bench@82f19f40120955f6', 'perfRun@89e81d4c0fbefe0a'] } });
+    await api('/api/bench/hello', { hs: 'pagec003', report: { model: 'Quest 2', phase: 'idle', release: 'networks-v380', mods: ['occlusion', 'bench'] } });
+    await api('/api/bench/hello', { hs: 'pagef006', report: { model: 'Quest 3', phase: 'idle', release: 'networks-v381' } });
+    const st = tool(['status']), row = hs => (st.out.split('\n').find(l => l.startsWith('| ' + hs + ' |')) || ''), head = st.out.split('\n').find(l => /^\| headset \|/.test(l)) || '';
+    ok(/\| adb helper \| bench \|$/.test(head) && /\| networks-v381 \|/.test(row('pagea001')) && / 82f19f40 \|$/.test(row('pagea001')) && / shell \|$/.test(row('pagec003')) && / - \|$/.test(row('pagef006')),
+      'status: bench the last column, after adb helper (the others in their order); 82f19f40 for a page that runs extras/bench/, shell for one that runs the shell\'s bench.js, - for none (' + [head, row('pagea001'), row('pagec003'), row('pagef006')].join(' / ').slice(0, 900) + ')');
+  });
   // ---- records the test writes, read back as the tool reads a job's record
   await step('send --trace: the trace job posted for the page job\'s measure step, to the helper beside the page that took it', async () => {
     await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&wait=0', { headers: H });
@@ -709,15 +719,16 @@ try {
     const sr = tool(['send', 'measure', 'sec=0', '--no-wait']);
     ok(sr.code === 1 && /The relay would refuse the job: steps\[0\]\.sec: 1 to 600/.test(sr.err), 'send: refused before anything is asked (' + sr.err.trim().slice(0, 200) + ')');
     ok((await api('/api/bench/jobs?limit=1000')).j.jobs.length === before, 'nothing was posted');
-    // (the page's own cut of an automatic plan, bench.js's splitPics and shortSteps read out of the shell as they are: it has
-    // no step cap of its own (a shell change), so the shipped automatic plans, after.json and dev.json, whole and as the short
-    // run after an update of each story, are held to the relay's check here, as the page posts them)
-    const BJ = fs.readFileSync(path.join(REPO, 'bench.js'), 'utf8');
+    // (the page's own cut of an automatic plan, bench.js's splitPics and shortSteps read out of its file as they are: it has
+    // no step cap of its own (a change of the bench's file), so the shipped automatic plans, after.json and dev.json, whole
+    // and as the short run after an update of each story, are held to the relay's check here, as the page posts them; the
+    // file is in extras/bench/ since the developer tools as folders, plan row MR, row 10, step 6)
+    const BJ = fs.readFileSync(path.join(REPO, 'extras', 'bench', 'bench.js'), 'utf8');
     const fnSrc = name => (new RegExp('\\n  function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}\\n').exec(BJ) || [''])[0];
     const AO = +((/AUTO_OPENS = (\d+)/.exec(BJ) || [])[1]);
     let PG = null;
     try { PG = new Function('PICS', fnSrc('splitPics') + fnSrc('shortSteps') + 'return { splitPics, shortSteps };')(20); } catch (e) { /* below */ }
-    ok(PG && AO > 0, 'bench.js: the page\'s splitPics, shortSteps and AUTO_OPENS read out of the shell');
+    ok(PG && AO > 0, 'bench.js: the page\'s splitPics, shortSteps and AUTO_OPENS read out of extras/bench/bench.js');
     if (PG && AO > 0) {
       const auto = { from: 'auto', why: 'update: shell 999', hs: 'pagel001' }, no = [];
       for (const name of ['after', 'dev']) {
