@@ -57,11 +57,23 @@ import { PROGRAM_MOVED, storyFiles } from './story.mjs';
 import { reachSince } from './reach.mjs';
 import { proveReaders } from './readers.mjs';
 import { copiesOf, copyWarnings } from './copies.mjs';
+import { args as parseFlags } from '../lib/args.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
-const check = process.argv.includes('--check');
+// (the flags declared once, tools/lib/args.mjs, plan row MR: an unknown flag or --since without its commit exits 2 with the usage)
+const { values: OPT, positionals: files } = parseFlags({
+  tool: 'tools/engine/all.mjs', positionals: '[file ...]',
+  usage: 'node tools/engine/all.mjs [--check] [--since <commit>] [--no-readers] [file ...]',
+  about: 'Rebuilds every built story, home.js, engine.js, the studio, the miniatures and the index (files given: only the builds a change to them reaches).',
+  flags: {
+    check: { type: 'boolean', help: 'writes nothing; exits 1 if any build is out of date' },
+    since: { type: 'string', value: '<commit>', help: 'the commit the parts are compared with (default HEAD)' },
+    'no-readers': { type: 'boolean', help: 'with files of packages/: do not prove the stories that read them' },
+  },
+});
+const check = OPT.check;
 // (files given: only the builds a change to them reaches, from the who-takes-what table; a file outside packages/ means all)
-const SI = process.argv.indexOf('--since'), since = SI >= 0 ? process.argv[SI + 1] : 'HEAD';
-const changed = process.argv.slice(2).filter((a, i) => !a.startsWith('--') && !(SI >= 0 && i + 2 === SI + 1)).map(f => path.relative(root, path.resolve(f)).split(path.sep).join('/'));
+const since = OPT.since || 'HEAD';
+const changed = files.map(f => path.relative(root, path.resolve(f)).split(path.sep).join('/'));
 // (a file that is not there is refused before anything runs: a misspelt path or package key would otherwise reach no build
 // and pass for done; for a file you deleted, run all.mjs without files)
 const gone = changed.filter(f => !fs.existsSync(path.join(root, f)));
@@ -192,7 +204,7 @@ if (!check || !only) {
 if (check && !only) { const W = copyWarnings(root); for (const w of W) console.log(w); if (!W.length) console.log('copies by hand (tools/engine/copies.mjs): every original as its copy last saw it'); }
 // (a giver's readers, IR: each story that reads a file given, proved; not after a failed build, which says enough)
 let unproved = 0;
-if (readers.size && !process.argv.includes('--no-readers')) {
+if (readers.size && !OPT['no-readers']) {
   if (bad) console.log(`the readers (${[...readers].join(' ')}) are not proved: a build failed above`);
   else {
     console.log(`proving the stories that read the files given: ${[...readers].join(' ')}`);

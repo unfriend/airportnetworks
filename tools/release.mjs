@@ -39,10 +39,20 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import vm from 'vm';
 import { execFileSync } from 'child_process';
+import { args as parseFlags } from './lib/args.mjs';
 
-const args = process.argv.slice(2), check = args.includes('--check');
-const ri = args.indexOf('--root');
-const root = ri >= 0 ? path.resolve(args[ri + 1]) : path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+// (the flags declared once, tools/lib/args.mjs, plan row MR: an unknown flag or --root without its folder exits 2 with the
+// usage; a test that copies this file alone copies tools/lib/ with it)
+const flags = parseFlags({
+  tool: 'tools/release.mjs', usage: 'node tools/release.mjs [--check] [--root <dir>]',
+  about: 'Writes version.json, index.html\'s stamps, sw.js\'s story files, whatsnew/ and the state lines; --check writes nothing.',
+  flags: {
+    check: { type: 'boolean', help: 'exits 1 if one is not current, whatsnew.json names another release, or a package needs a newer shell' },
+    root: { type: 'string', value: '<dir>', help: 'another copy of the app (the live test\'s)' },
+  },
+}).values;
+const check = flags.check;
+const root = flags.root ? path.resolve(flags.root) : path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/^﻿/, '');
 function fingerprint(s) {
   let a = 0xdeadbeef, b = 0x41c6ce57;

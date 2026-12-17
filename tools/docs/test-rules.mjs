@@ -33,6 +33,7 @@ W('.claude/hooks/guard.mjs', '// judges against CLAUDE.md ("No approval prompts"
     .map(r => `  '${r}': 'x',`).join('\n') + '\n};\n');
 // (the pasted files: tools/paste.mjs and one part for each of its two built files, in step)
 W('tools/paste.mjs', fs.readFileSync(path.join(HERE, '..', 'paste.mjs'), 'utf8'));
+W('tools/lib/args.mjs', fs.readFileSync(path.join(HERE, '..', 'lib', 'args.mjs'), 'utf8'));   // (paste.mjs's flags, plan row MR)
 for (const [f, d, p, t] of [['shared.js', 'tools/shell/shared', '01-a.js', 'a\n'], ['index.html', 'tools/shell/index', '01-a.html', '<p>\n']]) { W(f, t); W(d + '/' + p, t); }
 spawnSync(process.execPath, [path.join(dir, 'tools/docs/toc.mjs')], { encoding: 'utf8' });
 

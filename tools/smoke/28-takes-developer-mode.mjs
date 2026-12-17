@@ -764,6 +764,8 @@ block('developer mode', async () => {
       for (const k of fs.readdirSync(path.join(here, 'packages'))) if (fs.existsSync(path.join(here, 'packages', k, 'story.json'))) { fs.mkdirSync(path.join(T, 'packages', k)); fs.copyFileSync(path.join(here, 'packages', k, 'story.json'), path.join(T, 'packages', k, 'story.json')); }
       fs.cpSync(path.join(here, 'whatsnew'), path.join(T, 'whatsnew'), { recursive: true });
       fs.mkdirSync(path.join(T, 'tools'), { recursive: true }); fs.copyFileSync(path.join(here, 'tools', 'release.mjs'), path.join(T, 'tools', 'release.mjs'));
+      // (tools/lib/ with it: release.mjs reads its flags through tools/lib/args.mjs, plan row MR)
+      fs.cpSync(path.join(here, 'tools', 'lib'), path.join(T, 'tools', 'lib'), { recursive: true });
       const run = (...a) => spawnSync(process.execPath, [path.join(T, 'tools', 'release.mjs'), ...a], { cwd: T, encoding: 'utf8' });
       const sw = fs.readFileSync(path.join(T, 'sw.js'), 'utf8'), cur = +/const VERSION = 'networks-v(\d+)'/.exec(sw)[1], nv = 'networks-v' + (cur + 1);
       fs.writeFileSync(path.join(T, 'sw.js'), sw.replace(/const VERSION = '[^']+'/, `const VERSION = '${nv}'`));
