@@ -384,7 +384,7 @@
    "index.html"
   ],
   "xrShipSteer": [
-   "ships.js"
+   "extras/ships/ships.js"
   ],
   "xrSubs": [
    "index.html"
@@ -468,7 +468,7 @@
   "STORY_EXTRA": "array",
   "__collabLog": "array"
  },
- "format": "networks-79",
+ "format": "networks-80",
  "shellFloor": 365,
  "three": "187",
  "entryFields": [

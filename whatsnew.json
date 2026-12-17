@@ -1,15 +1,17 @@
 {
-  "version": "networks-v372",
+  "version": "networks-v373",
   "date": "2026-12-17",
   "new": [
-    "Quantum network compression: on the blurred and random example networks, the slowest modes are now worked out until they settle, so the cut into cells there is the right one and no longer shifts with tiny rounding.",
-    "Under the hood: the shared parts the stories are put together from now keep every name a story uses, and a few new checks for the people building the stories. Nothing else you see changes."
+    "The spaceships now come as an extra: a separate add-on in its own folder, which a copy of the app can leave out or swap for another game without changing anything else. They fly as before: click the right stick twice, or use Spaceship on the Settings tab.",
+    "The right stick's double click and the A button are kept for extras. Without an extra they do nothing, and a story never uses them.",
+    "Studio: a pair of VR goggles can now start an extra instead of the flight through the cell. Choose it on the goggles' card, under They start; brought to your face, they start it and go back to their place.",
+    "Shared rooms: the spaceships now travel under the extras' own names, so a device on an older version cannot join a room with this one until it updates."
   ],
   "test": [
-    "The qubits story's own test checks its modes without a library, and they now agree with a full eigen-decomposition from a pinned library on all four example networks.",
-    "Every story was rebuilt from its sources, and the builds' own checks pass."
+    "The headless tests for the spaceships, the goggles, moving with the sticks, the headset and the shared rooms' spaceships pass, and pass over the spaceships cleanly in a copy without them.",
+    "A copy with the spaceships' folder swapped for the starter extra lists it and shows its button on the menu."
   ],
   "untested": [
-    "The qubits story on a headset: the new mode finder works in short steps between frames, but its frame time in a headset is not measured yet."
+    "Everything in a headset: the double click, A, the Spaceship button, the goggles starting an extra at your face and the ships in a shared room are not tried on a headset yet, and the sounds, now played from the extra's own file, are unheard."
   ]
 }
