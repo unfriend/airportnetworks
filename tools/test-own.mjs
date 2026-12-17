@@ -16,7 +16,10 @@
 //   tools/docs/test-rules.mjs                                                the docs' rules a script can check
 //   tools/three/test-compat.mjs                                              three-compat.js on both three.js copies (stage 1)
 //   tools/vendor/vendor.mjs --check                                          every vendored file against its record (plan row VL)
-// Those that need more than a plain run are known by name (KNOWN below): tools/engine/test-bake.mjs is given --app (this
+//   tools/test-paste.mjs, tools/test-checks.mjs, tools/test-args.mjs         paste.mjs's rules, the one check command, the
+//                                                                           tools' declared flags (plan row MR)
+// These and the lists below are in tools/lib/manifest.mjs, with the generators' checks (one table, plan row MR): the
+// extra tests (EXTRA_TESTS), those left out (LEFT_TESTS) and those known by name (knownTests): tools/engine/test-bake.mjs is given --app (this
 // checkout, or --app <dir>: hello needs release 312) and a relay of its own for a minute or two; test-draw, nets' test and
 // test-convert have a browser part (Playwright, headless Chromium in software), which --no-browser skips with their own
 // switch; test-bake and spatial's layout.mjs --check are browser runs only, so --no-browser leaves them out (said in the
@@ -36,75 +39,50 @@
 // (relay/test.mjs, tools/collab.mjs, tools/smoke.mjs and smoke-all.mjs, tools/audio.mjs, tools/live.mjs, tools/update.mjs,
 // tools/room-test.mjs, tools/output/test-page.mjs, tools/notes/test.mjs and the bench's tests: docs/agents/testing.md,
 // "Which suite after which change"), the checks that need an argument this run cannot give (tools/voice/check.mjs <key>,
-// tools/logbook/check.mjs <folder>, tools/packages/check.mjs <package> --load), and the builds' --check (node
-// tools/engine/all.mjs --check: the cheap checks of a push to dev, run by themselves).
+// tools/logbook/check.mjs <folder>, tools/packages/check.mjs <package> --load), and the builds' and docs' checks (node
+// tools/checks.mjs: the cheap checks of a push to dev, run by themselves).
 // --only: tests whose path holds one of these words (comma-separated). -j k: k at a time (default 1: the browser parts and
 // the builds the engine tests run share the machine's cores). --timeout: seconds a test may take, in place of its own
 // (300 by default, more for a few: KNOWN). --logs: each test's whole output written there (default: none; a failed test's
-// first error lines are printed). --list: what would run and what is left out, nothing run. --help: this.
+// first error lines are printed). --list: what would run and what is left out, nothing run. --help: the flags (declared
+// with tools/lib/args.mjs: an unknown flag or one without its value exits 2 with them).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { shellStamp } from './lib/shell.mjs';
+import { args as parseFlags } from './lib/args.mjs';
+import { knownTests, EXTRA_TESTS, LEFT_TESTS } from './lib/manifest.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const A = process.argv.slice(2);
-const val = (f, d) => { const i = A.indexOf(f); return i >= 0 && A[i + 1] !== undefined ? A[i + 1] : d; };
-if (A.includes('--help') || A.includes('-h')) {
-  const text = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
-  console.log(text.slice(0, text.findIndex(l => !l.startsWith('//'))).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
-  process.exit(0);
-}
-const NOBROWSER = A.includes('--no-browser'), J = Math.max(1, +val('-j', 1) || 1), CAP = +val('--timeout', 0) || 0;
-const ONLY = val('--only', '') ? val('--only', '').split(',').map(s => s.trim()).filter(Boolean) : null;
-const LOGS = val('--logs', '') ? path.resolve(val('--logs', '')) : null;
-const APP = path.resolve(val('--app', ROOT));
+// (the flags declared once, tools/lib/args.mjs, plan row MR: an unknown flag or one without its value exits 2 with the usage)
+const { values: OPT } = parseFlags({
+  tool: 'tools/test-own.mjs',
+  usage: 'node tools/test-own.mjs [--no-browser] [--only a,b] [-j 2] [--timeout s] [--logs dir] [--app dir] [--list]',
+  about: ['Every story\'s and tool\'s own cheap tests, each under its own timeout, a line each, then one table; exit 1 when one',
+    'failed or timed out. What runs and why some are left out: the comment at the top of tools/test-own.mjs, and --list.'],
+  flags: {
+    'no-browser': { type: 'boolean', help: 'skip the browser parts (the tests\' own switch) and the browser runs' },
+    only: { type: 'string', value: '<a,b>', help: 'tests whose path holds one of these words' },
+    j: { type: 'number', short: 'j', value: '<k>', help: 'k at a time (default 1)' },
+    timeout: { type: 'number', value: '<s>', help: 'seconds a test may take, in place of its own' },
+    logs: { type: 'string', value: '<dir>', help: 'each test\'s whole output written there' },
+    app: { type: 'string', value: '<dir>', help: 'the copy test-bake serves (default: this checkout)' },
+    list: { type: 'boolean', help: 'what would run and what is left out; nothing run' },
+  },
+});
+const NOBROWSER = OPT['no-browser'], J = Math.max(1, OPT.j || 1), CAP = OPT.timeout || 0;
+const ONLY = OPT.only ? OPT.only.split(',').map(s => s.trim()).filter(Boolean) : null;
+const LOGS = OPT.logs ? path.resolve(OPT.logs) : null;
+const APP = path.resolve(OPT.app || ROOT);
 const GROUP = process.platform !== 'win32';   // (a process group a test: not on Windows, where p.kill stops the test alone)
 
-// the shell's release of the app test-bake serves (HOST.shell.n, index.html's stamp; never sw.js's VERSION, which can be ahead
-// of it, as tools/release.mjs moves the stamp only when a shell file changes; tools/lib/shell.mjs): hello's timeline needs 312.
-// A copy never stamped (id '') holds no needs, as its page refuses none; a folder with no stamp at all is older than any of this
-const releaseOf = dir => { const s = shellStamp(dir); return !s ? 0 : s.id ? s.n : Infinity; };
-// the tests known by name: args, a longer timeout, a browser part (flag: the test's own switch that skips it; only: the
-// whole test is a browser run), a note for the table
-const KNOWN = {
-  'tools/engine/test-bake.mjs': { args: ['--app', APP], timeout: 590, browser: 'only', need: () => (releaseOf(APP) >= 312 ? '' : `--app ${APP} runs shell ${releaseOf(APP)}; hello's timeline needs 312 (give --app <a copy whose shell is 312 or later>)`) },
-  'tools/engine/test-draw.mjs': { timeout: 590, browser: '--no-browser' },
-  'tools/nets/test.mjs': { timeout: 590, browser: '--no-browser' },
-  'tools/nets/test-convert.mjs': { timeout: 590, browser: '--no-browser' },
-  'packages/spatial/src/layout.mjs': { args: ['--check'], timeout: 300, browser: 'only' },
-  'tools/engine/test-groups.mjs': { timeout: 590 },   // (every real story's build with its sets: a minute or two)
-  'packages/dive/src/test-dive.mjs': { timeout: 590 },
-  // (reads the cut-out originals in packages/pass/src/gen/, not committed, which a plain build of pass writes: built first
-  // when they are missing, and only when the build's --check says main.js is current, so no committed file changes)
-  'packages/pass/src/test-sets.mjs': { before: { missing: 'packages/pass/src/gen/airports.js', build: 'packages/pass/src/build.mjs' } },
-  'packages/crowds/src/test-cull.mjs': { timeout: 590 },
-  // (F1, 8 December 2026: check.mjs --load on a made-up package, a minute or two)
-  'tools/packages/test-check.mjs': { timeout: 590, browser: '--no-browser' },
-  'tools/packages/test-new.mjs': { timeout: 590, browser: '--no-browser' },
-  // (three.js stage 1: the compat file on both copies, a minute; its page part in headless Chromium)
-  'tools/three/test-compat.mjs': { timeout: 590, browser: '--no-browser' },
-  // (plan row VL: every vendored file's hash, the plain scripts in a vm; offline, a second)
-  'tools/vendor/vendor.mjs': { args: ['--check'], timeout: 120 },
-};
-const EXTRA = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'packages/spatial/src/layout.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/three/test-compat.mjs', 'tools/vendor/vendor.mjs'];
-const LEFT = [
-  ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],
-  ['tools/collab.mjs', 'shared rooms: about 50 minutes, relays and pages of its own'],
-  ['tools/smoke.mjs, tools/smoke-all.mjs', 'the whole app in headless Chromium: about 1.5 h (block by block: smoke-all.mjs --blocks <id>)'],
-  ['tools/audio.mjs, tools/live.mjs, tools/update.mjs', 'the app served and driven in a browser, minutes each'],
-  ['tools/room-test.mjs', 'a relay and a page of its own (the room and depth page)'],
-  ['tools/output/test-page.mjs', 'the output page in a browser'],
-  ['tools/notes/test.mjs', 'two relays of its own and a page'],
-  ['tools/bench/test.mjs, tools/bench/test-tool.mjs, tools/bench/adb/test.mjs, tools/bench/test-overview.mjs', 'the bench\'s tools and the headset overview\'s page: relays (and stand-in headsets) of their own'],
-  ['tools/voice/check.mjs', 'needs a story key and a browser (after a narration is rendered)'],
-  ['tools/logbook/check.mjs', 'needs the logbook\'s folder, pulled from the relay'],
-  ['tools/packages/check.mjs', 'needs a package and opens it in a browser (--load)'],
-  ['tools/engine/all.mjs --check', 'the builds\' checks: the cheap checks of a push to dev, run by themselves'],
-  ['tools/vendor/cross.mjs, tools/vendor/vendor.mjs --outdated and --sources', 'the network: pinned libraries fetched (an offline run says skipped, exit 3, never a pass)'],
-];
+// the tests known by name (tools/lib/manifest.mjs, with the generators' checks: one table, plan row MR): args, a longer
+// timeout, a browser part (flag: the test's own switch that skips it; only: the whole test is a browser run), a need()
+// guard (test-bake's: hello's timeline needs shell 312, read from the copy's stamp, tools/lib/shell.mjs), a build first
+const KNOWN = knownTests(APP);
+const EXTRA = EXTRA_TESTS;
+const LEFT = LEFT_TESTS;
 
 // ---- the tests, found afresh
 const ls = (d, re) => { try { return fs.readdirSync(path.join(ROOT, d)).filter(f => re.test(f)).sort().map(f => d + '/' + f); } catch (e) { return []; } };
@@ -123,7 +101,7 @@ const tests = found.filter(f => !ONLY || ONLY.some(w => f.includes(w))).map(f =>
 const heavy = f => !!(KNOWN[f] && KNOWN[f].browser);
 tests.sort((a, b) => heavy(a.file) - heavy(b.file));
 
-if (A.includes('--list')) {
+if (OPT.list) {
   console.log(`runs (${tests.length}; ${NOBROWSER ? 'no browser' : 'with their browser parts'}):`);
   for (const t of tests) console.log(`  ${t.file}${t.args.length ? ' ' + t.args.join(' ') : ''}  (${t.skip ? 'left out: ' + t.skip : t.timeout + ' s at most'})`);
   console.log('left out:');

@@ -23,16 +23,27 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { FPS_FAKE, OCCL_FAKE } from './smoke/fakes.mjs';
+import { args } from './lib/args.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ARGS = process.argv.slice(2);
-const opt = (name, def = '') => { const i = ARGS.indexOf(name); return i >= 0 ? ARGS[i + 1] || '' : def; };
-const flag = name => ARGS.includes(name);
-const valueOf = new Set(['--only', '--json', '--md', '--frames', '--from']);
-const POS = ARGS.filter((a, i) => !a.startsWith('--') && !(i && valueOf.has(ARGS[i - 1])));
-const ONLY = opt('--only').split(/[\s,]+/).filter(Boolean);
-const N = Math.max(10, parseInt(opt('--frames', '120'), 10) || 120);
-const JSON_OUT = opt('--json'), MD_OUT = opt('--md'), FROM = opt('--from');
+// (the flags declared once, tools/lib/args.mjs, plan row MR: an unknown flag or one without its value exits 2 with the usage)
+const { values: OPT, positionals: POS } = args({
+  tool: 'tools/perf.mjs', positionals: '[url]',
+  usage: ['node tools/perf.mjs [url] [--only <words>] [--json <file>] [--md <file>] [--frames N] [--list]', 'node tools/perf.mjs --from a.json,b.json --md report.md'],
+  about: 'What each scene costs per frame in a pretend headset (without a url: this folder served on a free port). Exits 0 after a run.',
+  flags: {
+    only: { type: 'string', value: '<words>', help: 'scenes whose id holds one of the words (comma or space separated)' },
+    json: { type: 'string', value: '<file>', help: 'the results as JSON' },
+    md: { type: 'string', value: '<file>', help: 'the report as Markdown' },
+    frames: { type: 'number', value: '<N>', default: 120, help: 'frames a scene (at least 10; default 120)' },
+    from: { type: 'string', value: '<a.json,b.json>', help: 'no run: merge these JSON files into the report' },
+    list: { type: 'boolean', help: 'the stories it would measure, then exit' },
+  },
+});
+const flag = name => !!OPT[name.replace(/^--/, '')];
+const ONLY = (OPT.only || '').split(/[\s,]+/).filter(Boolean);
+const N = Math.max(10, Math.round(OPT.frames) || 120);
+const JSON_OUT = OPT.json || '', MD_OUT = OPT.md || '', FROM = OPT.from || '';
 
 // ------------------------------------------------------------------------------------------------ the report --
 const f1 = v => (v == null || Number.isNaN(v) ? '-' : (Math.round(v * 10) / 10).toString());
