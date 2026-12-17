@@ -76,12 +76,11 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
   agent has been seen in its log.
 - `main` (stays at v362).
 
-**Left to clean up** (nothing is deleted without the owner's word): the worktrees under `.claude/worktrees/`: `wgpu`,
-`docs-split`, `spec-test`, `ovary-typed`, `probes`, `three` (branch `three-s1`), `three-fix`, `three-stories`,
-`three-studio`, `three-tags`, and since 17 December `qubits-modes`, `vendor`, `mol-bake` and `engine-contract`, every branch merged into `dev` and every worktree clean on 16 December, so a
-`git worktree remove` of each, then `git branch -d`, may go through; the untracked `out-r1-m.txt` and `out-r1-v.txt` in
-the checkout (not a session's); the r187 trial's throwaway copy in the scratchpad (`git worktree prune` clears its entry
-when the machine goes).
+**Left to clean up** (nothing is deleted without the owner's word): on 17 December the twelve merged, clean build worktrees of
+16 and 17 December and their branches were removed on the owner's word (`git worktree remove`, `git branch -d`); the older
+worktrees this record listed (`wgpu`, `docs-split`, `three-*` and others) are not on this machine. Left: five test copies
+under `.claude/worktrees/` (`pb-after`, `pb-before`, `pb-fix`, `story-lang-base`, `story-lang-test`, detached, four with
+files of their own, so a forced remove the owner does) and the session's scratch folders; both go when the machine goes.
 
 ## Steps
 
