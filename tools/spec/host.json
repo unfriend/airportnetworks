@@ -1,5 +1,5 @@
 {
- "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio, the shell's modules and the tools use, and what the page showed for them on the shell of networks-v379. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set. peekPaths: the members peek reads of a story's globals; peekElsewhere: roots none of the four stories has, with the files that declare them; threeTypes: each THREE.<name> the app uses in r187 (absent: named but not there); renderer: the r187 renderer's members the app uses; extrasOwn: the names only an extra's folder brings (extras/<key>/), left out of the checks in a copy without that folder.",
+ "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio, the shell's modules and the tools use, and what the page showed for them on the shell of networks-v380. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set. peekPaths: the members peek reads of a story's globals; peekElsewhere: roots none of the four stories has, with the files that declare them; threeTypes: each THREE.<name> the app uses in r187 (absent: named but not there); renderer: the r187 renderer's members the app uses; extrasOwn: the names only an extra's folder brings (extras/<key>/), left out of the checks in a copy without that folder.",
  "members": [
   "anchor",
   "arrange",
@@ -615,6 +615,7 @@
   "extras.lines",
   "extras.link",
   "extras.list",
+  "extras.listed",
   "extras.load",
   "extras.loaded",
   "extras.meta",
@@ -1574,9 +1575,9 @@
   "notes": "extras/notebook/notes.js",
   "occlusion": "occlusion.js",
   "out": "output.js",
-  "perfRun": "perfrun.js",
+  "perfRun": "extras/perfrun/perfrun.js",
   "swaps": "index.html",
-  "takes": "takes.js"
+  "takes": "extras/takes/takes.js"
  },
  "optional": [
   "globe"
@@ -1942,6 +1943,7 @@
   "extras.lines": "function",
   "extras.link": "function",
   "extras.list": "function",
+  "extras.listed": "function",
   "extras.load": "function",
   "extras.loaded": "function",
   "extras.meta": "function",
@@ -3754,9 +3756,24 @@
     "perfRun.hold"
    ]
   },
+  "perfrun": {
+   "toolForms": [
+    "notes.runEvent",
+    "notes.running"
+   ]
+  },
   "ships": {
    "toolForms": [
     "extras.register"
+   ]
+  },
+  "takes": {
+   "toolForms": [
+    "arrange.get",
+    "arrange.put",
+    "arrange.relayState",
+    "arrange.touch",
+    "bodies.size"
    ]
   }
  }

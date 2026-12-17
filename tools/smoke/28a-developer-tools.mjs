@@ -1,4 +1,5 @@
 import { SMOKE_ROOT, block, browser, errors, step } from './head.mjs';
+import { FPS_FAKE } from '../lib/fakexr.mjs';
 // Developer tools in the extras' slot (extra.json's dev: true; the developer tools as folders, the modularity and code
 // review, plan row MR, row 10, step 2; extras/README.md, docs/agents/shell.md "Extras"), tried with a throwaway tool that
 // lives only in this test's copies of the app, never under extras/: a copy is this checkout's files (each top-level entry a
@@ -10,8 +11,13 @@ import { SMOKE_ROOT, block, browser, errors, step } from './head.mjs';
 // HOST.mods.load('devLate') fetches nothing (and gives HOST's member once one is there); fps() changes when its file
 // changes (the scan run again, the index read again); a copy without the folders offers nothing and throws nothing; and,
 // with the service worker, the tool's file is not taken at install but kept once fetched, so an offline start loads it from
-// the cache, the developer notebook too (extras/notebook/, copied in where this checkout has it). (The fixture's globals are read as HOST['devTry'], so tools/spec/scan.mjs does not take them for HOST
-// members the tools use.)
+// the cache. (The fixture's globals are read as HOST['devTry'], so tools/spec/scan.mjs does not take them for HOST
+// members the tools use.) Since the developer tools as folders' third and fourth steps (the notebook, the takes and the
+// performance run moved to extras/notebook/, extras/takes/ and extras/perfrun/): the copy with the tools has every extra of
+// this checkout too, the one without has only those that are no developer tool; this checkout's tools are not fetched at a
+// session, each is HOST's member once loaded, and comes from the cache offline after one online load; and the copy without
+// them offers no performance run (developer mode's cards, the headset menu's buttons), #perfrun does nothing, the takes
+// never come, and nothing is thrown.
 block('developer tools', async () => {
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
   const { spawnSync } = await import('node:child_process');
@@ -25,9 +31,13 @@ block('developer tools', async () => {
     const M = fs.mkdtempSync(path.join(TMP, 'x-')), F = fs.mkdtempSync(path.join(TMP, 'f-'));
     for (const f of ['stories/list.js', 'tools/packages/SPEC.md', 'index.html', 'shared.js', 'home.js']) { fs.mkdirSync(path.dirname(path.join(M, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(M, f)); }
     fs.mkdirSync(path.join(M, 'extras'));
-    if (fs.existsSync(path.join(ROOT, 'extras', 'ships'))) fs.cpSync(path.join(ROOT, 'extras', 'ships'), path.join(M, 'extras', 'ships'), { recursive: true });
-    // (the developer notebook, the first real developer tool, step 3: in the copy with the tools, where this checkout has it)
-    if (dev && fs.existsSync(path.join(ROOT, 'extras', 'notebook'))) fs.cpSync(path.join(ROOT, 'extras', 'notebook'), path.join(M, 'extras', 'notebook'), { recursive: true });
+    // (this checkout's extras: all of them in the copy with the tools, the notebook, the takes and the performance run
+    // among them; only those that are no developer tool in the other)
+    const xd = path.join(ROOT, 'extras');
+    for (const k of fs.existsSync(xd) ? fs.readdirSync(xd, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name) : []) {
+      let j = null; try { j = JSON.parse(fs.readFileSync(path.join(xd, k, 'extra.json'), 'utf8')); } catch (e) { continue; }
+      if (dev || j.dev !== true) fs.cpSync(path.join(xd, k), path.join(M, 'extras', k), { recursive: true });
+    }
     const tool = (key, global, needs, code) => {
       fs.mkdirSync(path.join(M, 'extras', key));
       fs.writeFileSync(path.join(M, 'extras', key, 'extra.json'), JSON.stringify({ api: 1, title: 'Tool ' + key, desc: 'A throwaway developer tool of the smoke test.', entry: key + '.js', dev: true, global, link: 'shell', needs }, null, 2) + '\n');
@@ -63,8 +73,8 @@ block('developer tools', async () => {
     });
     await step('developer tools: not fetched at a headset session; no menu row, control, Debug line or hook of the slot\'s', async () => {
       await dp.evaluate(() => HOST.mods.xr());
-      const s = await dp.evaluate(() => ({ made: HOST['devTry'] !== undefined, loaded: HOST.extras.loaded(), rows: HOST.extras.rows().map(r => r.key), stick: HOST.extras.owner('stick2'), a: HOST.extras.owner('a'), lines: HOST.extras.lines() }));
-      if (s.made || s.loaded.includes('devtry') || asked.length) throw new Error('a tool fetched at a session: ' + JSON.stringify(s) + ' ' + asked.join(' '));
+      const s = await dp.evaluate(() => ({ made: HOST['devTry'] !== undefined, loaded: HOST.extras.loaded(), dev: HOST.extras.list().filter(m => m.dev).map(m => m.key), rows: HOST.extras.rows().map(r => r.key), stick: HOST.extras.owner('stick2'), a: HOST.extras.owner('a'), lines: HOST.extras.lines() }));
+      if (s.made || s.loaded.some(k => s.dev.includes(k)) || asked.length) throw new Error('a tool fetched at a session: ' + JSON.stringify(s) + ' ' + asked.join(' '));
       if (s.rows.includes('devtry') || s.stick === 'devtry' || s.a === 'devtry' || s.lines.some(l => /devtry/i.test(l))) throw new Error('a tool offered: ' + JSON.stringify(s));
     });
     await step('developer tools: HOST.mods.load fetches the tool once, from the root with its fingerprint, sets its global, linked; HOST.extras.tool gives it', async () => {
@@ -100,6 +110,40 @@ block('developer tools', async () => {
       await p0.close();
       if (r.load !== null || r.tool !== null || r.list.some(k => /^dev/.test(k)) || !r.fps || errs.length) throw new Error(JSON.stringify(r) + ' ' + errs.join(' | '));
     });
+    await step('developer tools: a copy without the takes and the performance run offers neither (cards, menu buttons), #perfrun does nothing, nothing thrown', async () => {
+      const xc = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), xp = await xc.newPage(), errs = [], got = [];
+      await xp.addInitScript(FPS_FAKE);
+      await xp.addInitScript(() => { try { localStorage.setItem('devMode', 'on'); } catch (e) { /* storage blocked */ } });
+      xp.on('pageerror', e => errs.push(e.stack || e.message));
+      xp.on('request', r => { if (/(takes|perfrun)\.js/.test(r.url())) got.push(r.url()); });
+      try {
+        // (#perfrun: the run's address switch; with no run listed nothing starts and no card shows)
+        await xp.goto(srv0.url + 'index.html#perfrun');
+        await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.extras && HOST.extras.state().read && HOST.dev && HOST.dev.on(), null, { timeout: 60000 });
+        await xp.waitForTimeout(1500);
+        const a = await xp.evaluate(async () => ({ pr: HOST.perfRun === undefined, card: !!document.getElementById('perfCard'), lp: HOST.extras.listed('perfRun'), lt: HOST.extras.listed('takes'),
+          mp: await HOST.mods.load('perfRun'), mt: await HOST.mods.load('takes'), list: HOST.extras.list().map(m => m.key) }));
+        if (!a.pr || a.card || a.lp || a.lt || a.mp !== null || a.mt !== null || a.list.includes('perfrun') || a.list.includes('takes')) throw new Error('#perfrun in the copy without them: ' + JSON.stringify(a));
+        // developer mode's cards on the Experiments set: the bench's, not the performance run's two
+        await xp.goto(srv0.url + 'index.html#experiments');
+        await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.picking && HOST.menu.at === 'experiments' && HOST.extras.state().read && document.querySelector('#picker .card[data-story="bench-card"]'), null, { timeout: 60000 });
+        await xp.waitForTimeout(1000);
+        const c = await xp.evaluate(() => ({ dom: [...document.querySelectorAll('#picker .card')].map(c => c.dataset.story), cards: HOST.menu.cards().map(c => c.key) }));
+        if (c.dom.concat(c.cards).some(k => k === 'perfrun-card' || k === 'handson-card') || !c.cards.includes('bench-card')) throw new Error('the cards: ' + JSON.stringify(c));
+        // the headset menu (a pretend headset in a story, developer mode on): Bench mode, no Performance run or Hands-on test;
+        // the takes, asked for by the story's copy in a session in developer mode, never come
+        await xp.goto(srv0.url + 'index.html#airports');
+        await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+        await xp.evaluate(() => HOST.cur.peek('xrStart("immersive-vr")'));
+        await xp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000 });
+        const m = await xp.evaluate(async () => { const F = window.__fp; await F.runUntil(null, 600); HOST.collab.panelOpen(true); HOST.collab.menuTab('debug'); await F.runUntil(null, 400);
+          const f = id => { const r = HOST.collab.menuFind(id); return r ? { x: r.x, label: r.label } : null; };
+          const o = { bench: f('bench'), perfrun: f('perfrun'), handson: f('handson'), takes: HOST.takes === undefined };
+          HOST.collab.panelOpen(false); await F.runUntil(null, 200); return o; });
+        if (!m.bench || m.perfrun || m.handson || !m.takes) throw new Error('the headset menu: ' + JSON.stringify(m));
+        if (got.length || errs.length) throw new Error('fetched: ' + got.join(' ') + '; thrown: ' + errs.join(' | '));
+      } finally { await xc.close(); }
+    });
     await step('developer tools: offline, a tool fetched once comes from the service worker\'s cache; none taken at install', async () => {
       const sctx = await browser.newContext({ viewport: { width: 640, height: 400 } });
       const sp = await sctx.newPage(), errs = [];
@@ -116,18 +160,22 @@ block('developer tools', async () => {
         const ships = ix().extras.find(m => m.key === 'ships');
         if (ships) await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), srv.url + 'extras/ships/' + ships.entry + '?v=' + ships.files[ships.entry], { timeout: 90000, polling: 1000 });
         if (await held()) throw new Error('the tool\'s file was taken at install');
-        // (the notebook likewise, where listed: not taken at install, kept once fetched; HOST.mods.load('notes') asks the slot)
-        const nb = ix().extras.find(m => m.key === 'notebook' && m.dev), nbu = nb ? srv.url + 'extras/notebook/' + nb.entry + '?v=' + nb.files[nb.entry] : '';
-        if (nb && await sp.evaluate(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), nbu)) throw new Error('the notebook was taken at install');
+        // (this checkout's own developer tools, the notebook, the takes and the performance run among them: none taken at
+        // install either; each loaded online is HOST's member, so HOST.mods.load('notes') asks the slot)
+        const mine = ix().extras.filter(m => m.dev && !/^dev(try|late)$/.test(m.key)), at = m => srv.url + 'extras/' + m.key + '/' + m.entry + '?v=' + m.files[m.entry];
+        const cached = u => sp.evaluate(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), u);
+        for (const m of mine) if (await cached(at(m))) throw new Error(m.key + '\'s file was taken at install');
         if (!await sp.evaluate(() => HOST.mods.load('devTry').then(t => !!t))) throw new Error('not loaded online');
+        for (const m of mine) if (!await sp.evaluate(g => HOST.mods.load(g).then(t => !!t && t === HOST[g]), m.global)) throw new Error(m.key + ' not loaded online');
         await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), srv.url + 'extras/devtry/devtry.js?v=' + fp, { timeout: 20000, polling: 500 });
-        if (nb && !await sp.evaluate(() => HOST.mods.load('notes').then(t => !!t && t === HOST.notes))) throw new Error('the notebook not loaded online');
-        if (nb) await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), nbu, { timeout: 20000, polling: 500 });
+        for (const m of mine) await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), at(m), { timeout: 20000, polling: 500 });
         await sctx.setOffline(true);
         await sp.reload();
         await sp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.extras && HOST.extras.state().read, null, { timeout: 60000 });
-        const r = await sp.evaluate(async () => ({ t: !!(await HOST.mods.load('devTry')), set: !!HOST['devTry'], list: HOST.extras.list().map(m => m.key), nb: !!(await HOST.mods.load('notes')) && !!HOST.notes }));
-        if (!r.t || !r.set || (nb && !r.nb)) throw new Error('offline: ' + JSON.stringify(r));
+        const r = await sp.evaluate(async () => ({ t: !!(await HOST.mods.load('devTry')), set: !!HOST['devTry'], list: HOST.extras.list().map(m => m.key) }));
+        if (!r.t || !r.set) throw new Error('offline: ' + JSON.stringify(r));
+        const off = await sp.evaluate(async gs => { const o = {}; for (const g of gs) o[g] = !!(await HOST.mods.load(g)) && HOST[g] != null; return o; }, mine.map(m => m.global));
+        if (mine.some(m => !off[m.global])) throw new Error('offline, this checkout\'s tools: ' + JSON.stringify(off) + ' (of ' + mine.map(m => m.key).join(', ') + ')');
         if (errs.length) throw new Error(errs.join(' | '));
       } finally { await sctx.close(); }
     });

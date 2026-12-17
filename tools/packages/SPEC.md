@@ -276,7 +276,7 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | `HOST.curKey` | only flock, pass |  |
 | `HOST.dev.on` | only crowds, exposome, nmd, studio |  |
 | `HOST.ended` | every story |  |
-| `HOST.extras` | every story | the slot's own members stay open to stories as before; tool() and fps() are the shell's (HOST.mods.load, the bench's signature) and the tools' |
+| `HOST.extras` | every story | the slot's own members stay open to stories as before; tool(), fps() and listed() are the shell's (HOST.mods.load, the bench's signature, the cards and menu offering a developer tool) and the tools' |
 | `HOST.flight` | only studio |  |
 | `HOST.flightLoad` | only studio |  |
 | `HOST.focus` | every story |  |

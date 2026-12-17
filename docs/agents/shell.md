@@ -5,58 +5,58 @@
 - 147: Starting a story: listeners and the renderer (8.5 KB)
   - 167: What the shell reads of a story (the declared hook) (2.6 KB)
   - 195: The headset's eyes are the shell's (v228) (4.7 KB)
-- 241: The shell's modules on demand (`HOST.mods`, v226) (9.0 KB)
-- 328: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 343: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
-  - 493: What a story states and what it hears (v277) (20.5 KB)
-- 696: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 741: Loading, and taking over a headset session (3.1 KB)
-- 773: The start screen and the address (26.2 KB)
-- 1004: Repeat and the slideshow (3.6 KB)
-- 1042: Placement in the headset (8.1 KB)
-- 1117: Settings (`HOST.settings`) (5.6 KB)
-- 1171: Labels, cards, free moving and subtitles (3.9 KB)
-- 1208: The frame rate and the refresh rate (4.6 KB)
-- 1250: Automatic quality (10.9 KB)
-- 1351: Sharp text: the modes (4.0 KB)
-- 1391: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1450: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1476: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1531: Moving with the sticks (5.3 KB)
-- 1581: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1628: The sticks while carrying (v270) (6.8 KB)
-- 1690: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1777: Focus mode (3.4 KB)
-- 1809: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1868: Panels per story (4.2 KB)
-- 1914: Developer mode (`HOST.dev`) (9.3 KB)
-- 1998: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2079: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2194: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2243: The two sound switches and the narration switch (4.4 KB)
-- 2296: What plays when, and the background (2.3 KB)
-- 2329: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2362: Sounds inside the stories (phase 2) (4.5 KB)
-- 2403: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2462: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2526: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2585: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2650: Run logs (*Record a run*) (16.1 KB)
-  - 2799: Reading notes in a headset (v148) (2.4 KB)
-- 2825: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2955: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
-  - 3242: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3317: Extras (`HOST.extras`, `extras/`, v373) (8.5 KB)
-- 3399: How modular things are (read from the code on 17 December 2026, not remeasured) (2.6 KB)
-- 3415: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3504: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3570: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3685: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3730: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3740: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3761: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3876: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3969: From CLAUDE.md (6.1 KB)
+- 241: The shell's modules on demand (`HOST.mods`, v226) (9.5 KB)
+- 332: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 347: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
+  - 497: What a story states and what it hears (v277) (20.5 KB)
+- 700: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 745: Loading, and taking over a headset session (3.1 KB)
+- 777: The start screen and the address (26.2 KB)
+- 1008: Repeat and the slideshow (3.6 KB)
+- 1046: Placement in the headset (8.1 KB)
+- 1121: Settings (`HOST.settings`) (5.6 KB)
+- 1175: Labels, cards, free moving and subtitles (3.9 KB)
+- 1212: The frame rate and the refresh rate (4.6 KB)
+- 1254: Automatic quality (10.9 KB)
+- 1355: Sharp text: the modes (4.0 KB)
+- 1395: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1454: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1480: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1535: Moving with the sticks (5.3 KB)
+- 1585: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1632: The sticks while carrying (v270) (6.8 KB)
+- 1694: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1781: Focus mode (3.4 KB)
+- 1813: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1872: Panels per story (4.2 KB)
+- 1918: Developer mode (`HOST.dev`) (9.3 KB)
+- 2002: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2083: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2198: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2247: The two sound switches and the narration switch (4.4 KB)
+- 2300: What plays when, and the background (2.3 KB)
+- 2333: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2366: Sounds inside the stories (phase 2) (4.5 KB)
+- 2407: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2466: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2530: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2589: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2654: Run logs (*Record a run*) (16.1 KB)
+  - 2803: Reading notes in a headset (v148) (2.4 KB)
+- 2829: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 2965: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 3252: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3327: Extras (`HOST.extras`, `extras/`, v373) (9.0 KB)
+- 3413: How modular things are (read from the code on 17 December 2026, not remeasured) (2.6 KB)
+- 3429: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3518: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3584: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3702: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3747: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3757: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3778: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3893: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3986: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -132,7 +132,7 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   moves `HOST.listRev` on, so the page's cards and every story's arch are made again as it is switched, no reload). Like
   the links they are `menu: 'link'` (the arch's button says *Open*; no story code changed) and no story: never in
   `HOST.stories()`, `HOST.list`, Arrange all, Repeat all, the slideshow, a room's Add or picks, the packages or the
-  performance run's own plan. `HOST.menu.link(key)` finds them too; `HOST.menu.go(key)` loads `perfrun.js` and calls
+  performance run's own plan. `HOST.menu.link(key)` finds them too; `HOST.menu.go(key)` loads `extras/perfrun/perfrun.js` and calls
   `HOST.perfRun.start({ part })` (`run` or `hands`), as `#perfrun` and `#handson` and the Debug tab's rows do: on a page
   the start card (*Enter VR*, *Enter AR*, *Run on this page*), in a headset session at once, in a shared room refused.
   Their length line (*About 75 minutes, by itself*, *About 4 minutes, with you*) is the run's own estimate,
@@ -280,7 +280,10 @@ small functions read when called, and `openStories(inStory)`, the one write (`to
 - A name not in the table (the developer tools as folders, plan row MR, row 10, its second step): `HOST.mods.load(name)`
   asks the extras' slot, `HOST.extras.tool(name)`, which loads the developer tool whose `global` is that name ("Extras"
   below), or resolves to `null`. So `HOST.mods.load('<name>')` and `HOST.<name>` stay the one seam, and no call site
-  changes when a module's file becomes an extra's folder.
+  changes when a module's file becomes an extra's folder. The takes (`takes`) and the performance run (`perfRun`) left
+  the table for `extras/takes/` and `extras/perfrun/` so (its fourth step), byte for byte; a page on an older shell still
+  asks for `takes.js` or `perfrun.js` at the root, which the server no longer has, until it reloads: a console warning, the
+  tool `null`, tried again 30 s on (developer devices only).
 - When each comes:
   - occlusion and the extras (`HOST.extras.xr()`): when a headset session is asked for (`HOST.xr.request`) and when `HOST.session` is
     set; before that, in idle time after the boot, on a device where `isSessionSupported('immersive-vr')` is true (a
@@ -292,7 +295,8 @@ small functions read when called, and `openStories(inStory)`, the one write (`to
   - the notebook when developer mode is on: at the boot (stored or `#dev=on`) and in `HOST.dev.set(true)`, and on every
     device in a room whose Record every device is switched on (`HOST.mods.load('notes')`, which asks the extras' slot:
     `extras/notebook/`). A note left in the outbox while developer mode is off waits until it is on again.
-  - the takes (`takes.js`, v304): from `HOST.arrange`'s tick where a copy plays, or in a headset session in developer mode
+  - the takes (`takes.js`, v304; a developer tool in `extras/takes/` since row 10's fourth step, asked for by the same
+    `HOST.mods.load('takes')`): from `HOST.arrange`'s tick where a copy plays, or in a headset session in developer mode
     on a story with `arrange`; linked with `HOST.shellLink`; the bench's probe loads it itself ("Takes: record and play").
   - the engine (`engine.js`, v276) and the globe's land (`globe-land.js`, 7 December 2026) as a story put together when it
     opens asks for them (`HOST.loadLate`, "Stories put together when they open"): the land only for a story whose text
@@ -2660,7 +2664,7 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   newest 60 such runs and none older than 14 days (`logsPrune`). The switch is this device's, `localStorage` `runAuto`
   (on unless `'off'`): pressed while a run records it stops and stays off on this device; pressed while off it records
   (a run by hand, never pruned) and later pages record by themselves again. No notice for a run by itself. Never while a
-  performance run is on (`perfrun.js` ends a run by itself and starts its own, which is never pruned) or the headset
+  performance run is on (`extras/perfrun/perfrun.js` ends a run by itself and starts its own, which is never pruned) or the headset
   bench is on (`HOST.bench.on()`: its measurements carry nothing extra). Where no relay takes logs (none found, 404, a
   401 for a password this device has not got: no password prompt for a run by itself) the run is let go without a word,
   its rows dropped, and tried again ten minutes later. Test pages set `runAuto` off. Cost, measured headless (SwiftShader,
@@ -2792,7 +2796,7 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
 - `HOST.notes.runEvent(ev, o)` (v228) adds an event of another part of the shell to a run being recorded (the performance
   run's `perfrun`, `seg`, `perfend` and, v231, its errors' `err`, `errn`, `errcap`: "The performance run" below); false
   when no run is on. Since v237 every run records errors and warnings (`notes.js` wraps `console.error` and
-  `console.warn` and listens to `error`, `unhandledrejection` and `webglcontextlost`, as `perfrun.js` does, with the
+  `console.warn` and listens to `error`, `unhandledrejection` and `webglcontextlost`, as `extras/perfrun/perfrun.js` does, with the
   same `err`, `errn`, `errcap` events and the same cleaning; plus `errcut` `{ n }`); while a performance run is on its
   own catching does it, so nothing is caught twice.
 
@@ -2822,18 +2826,24 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
 - Nothing of it in a room's keys or `collab.state()`. Tests: `HOST.collab.notesView()`, `HOST.collab.notesOpen()`.
   Untested on a headset: all of it (the stick, playing inside a session, the pictures' look in the menu).
 
-## The performance run (`HOST.perfRun`, `perfrun.js`, v228)
+## The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228)
 
 The owner, 28 November 2026: "A performance test run for running directly on the headsets, plays all stories and some
 studio scenes in order ... and records metrics, great if it can run fully autonomous but maybe two parts, one interactive
 on the headset, one that just runs through all the stories and a studio scene on the headsets?" How to use it, for the
 owner: `docs/setup-and-release.md`, "Measuring a headset".
 
-- **The file.** `perfrun.js`, loaded on demand by `HOST.mods` (name `perfRun`; in `SHELL`, `APP_FILES`, the shell's
-  fingerprint, `MODS_FP` and `--watch`'s shell files): by `#perfrun` or `#handson` in the address, a run kept from before a
+- **The file.** `extras/perfrun/perfrun.js`, a developer tool of the extras' slot (`dev: true`, `global: "perfRun"`; at the
+  root, a shell module in `SHELL`, `APP_FILES`, the shell's fingerprint and `MODS_FP`, until the developer tools as folders,
+  plan row MR, row 10, step 4, which moved it byte for byte), loaded on demand by `HOST.mods.load('perfRun')` (which asks
+  `HOST.extras.tool`; kept by the service worker by its fingerprint once fetched; a change to it needs no `VERSION`, and
+  the bench's automatic plans see it in `HOST.extras.fps()`): by `#perfrun` or `#handson` in the address, a run kept from before a
   reload (`localStorage` `perfRun`), developer mode's two cards on the Experiments set (v230, *Performance run* and
   *Hands-on test*: "The font, the story list and the cards"; they replaced the foot button `#btnPerf`) and the Debug tab's rows (*Performance run* or *Stop the run*, and *Hands-on test*; developer
-  mode, under *Record a run*; pressed, the menu closes so it is not measured). `index.html` keeps only hooks: the frame
+  mode, under *Record a run*; pressed, the menu closes so it is not measured). The cards and the Debug tab's two rows show
+  only while the extras' index lists it (`HOST.extras.listed('perfRun')`): a copy without `extras/perfrun/` offers neither
+  (Bench mode then stands first on its row), `#perfrun` does nothing, and nothing is thrown (the smoke block *developer
+  tools*). `index.html` keeps only hooks: the frame
   hook (`HOST.loading.wrap`, beside the notebook's: `HOST.perfRun.frame(t)`), `HOST.perf` measuring while it runs, and
   four holds while `HOST.perfRun.on()`: `HOST.audio`'s `muted()` (narration and effects quiet, never stored),
   `HOST.slides.on` (no slideshow stops), `HOST.ended` (no Repeat: a story's end opens explore mode), `HOST.live`'s
@@ -3388,8 +3398,12 @@ studio's feature, not an extra; they hold the controllers through the same slot.
   its file out of the install; once fetched it is kept by its fingerprint. `fps()` gives each listed extra's
   fingerprint, `{ key: fp }` (the refused left out, `null` before the index was read): the bench's automatic plans add
   it to the shell's id in their signature (`benchSig`), so a changed extra, a developer tool among them, posts the short
-  run. The smoke block *developer tools* tries it with a throwaway tool in a copy of the app, never under `extras/`. The
-  first real one is the notebook (`extras/notebook/`, step 3: "The developer notebook" above).
+  run. `listed(name)`: is a developer tool with that global listed here and not refused (or `HOST.<name>` already here)?
+  The shell offers a tool's cards and buttons only then (developer mode's performance run cards, the Debug tab's rows),
+  and the menu's signature carries the listed tools (`sig()`), so an open menu redraws as the index is read. The real
+  tools here: the notebook (`extras/notebook/`, step 3: "The developer notebook" above), the takes (`extras/takes/`) and
+  the performance run (`extras/perfrun/`), row 10's fourth step. The smoke block *developer tools* tries the slot with a
+  throwaway tool in a copy of the app, never under `extras/`, and a copy without the takes and the performance run.
 - **One root**: every extra's files, and the index, come from `HOST.appRoot()`, as the modules do, on a page under
   `s/<n>/` too (the same addresses `sw.js` keys its packages' cache on, from its scope).
 - For tests: `HOST.extras.state()` (read, failed, listed, loaded, holder, the console notes given, gone), `list()`, `meta(key)`,
@@ -3567,15 +3581,18 @@ engine's. The shell's side is `HOST.arrange` in `index.html` (before the boot):
   station there, its narration from the copy), and the story's side until its engine has `arrange` (the round then uses
   it instead of its stand-in).
 
-## Takes: record and play (`HOST.takes`, `takes.js`, v304)
+## Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304)
 
 Slice T1 of `docs/details-to-agree-2026-12-06.md` (section 5, where every decision is). The owner, 6 December 2026: a take
 is "record your head, hands and voice in the headset while a story plays; plays back in step as a mannequin standing where
 you stood, its body following your head and hands (the room's people's bodies)", and, while recording, "a mirror figure in
 front of you" shows it live.
 
-- **The module**: `takes.js`, a shell module on demand (`HOST.mods` `takes`, stamped in `MODS_FP` by `tools/release.mjs`;
-  `sw.js` `SHELL`, the relay's `APP_FILES`), loaded by `HOST.arrange`'s tick where a copy plays or, in a headset session in
+- **The module**: `extras/takes/takes.js`, a developer tool of the extras' slot (`dev: true`, `global: "takes"`,
+  `link: "shell"`; a shell module at the root until the developer tools as folders, plan row MR, row 10, step 4, moved it
+  byte for byte), asked for as before by `HOST.mods.load('takes')` (which asks `HOST.extras.tool`; plays anywhere a copy
+  with takes plays, developer mode or not; without the folder a copy plays without its takes and the menu shows no
+  takes' rows), loaded by `HOST.arrange`'s tick where a copy plays or, in a headset session in
   developer mode, on a story with `arrange`; linked to `shared.js` through `HOST.shellLink` (colour, name, the room's floor,
   notices, the log, the menu). Called from the session's frame hook after the extras and the goggles (`frame(s, t, f)`,
   inside a try), detached in `HOST.teardown` before a story is disposed, its own tick ten times a second. Every story

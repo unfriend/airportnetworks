@@ -1,0 +1,12 @@
+{
+  "key": "perfrun",
+  "api": 1,
+  "title": "Performance run",
+  "desc": "A developer tool: the performance run, every story and some studio scenes played by themselves and every frame measured, and the hands-on test. Its recorder is what the headset bench measures through.",
+  "entry": "perfrun.js",
+  "needs": 377,
+  "dev": true,
+  "global": "perfRun",
+  "version": "1",
+  "authors": "The app's own (from v228)"
+}

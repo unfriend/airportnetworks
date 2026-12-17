@@ -109,8 +109,9 @@ once from the code of networks-v376 (`node tools/spec/surface.mjs --seed` prints
 
 - `host` and `collab` put each `HOST` name and each `HOST.collab` member in a group, the lowest audience that may use it:
   `story` (a story's code and the engine's parts), `shell` (the shell's code, its Stories screen and modules, the
-  extras), `tools` (the bench, the developer modules `bench.js`, `perfrun.js`, `takes.js`, the developer tools in
-  `extras/` (`dev: true`: the tools' whatever the files map says, `devExtras` in `tools/spec/scan.mjs`), and the tests).
+  extras), `tools` (the bench, the developer module `bench.js`, the developer tools in `extras/` (`dev: true`: the
+  notebook, the takes and the performance run, `extras/notebook/`, `extras/takes/` and `extras/perfrun/`; the tools'
+  whatever the files map says, `devExtras` in `tools/spec/scan.mjs`), and the tests).
   The shell may use story names; the tools any.
 - `only: [keys]` narrows a story name to those stories: the seam for the older stories' leftovers (`HOST.curKey` for
   flock and pass, `HOST.notes` for drawlab, `HOST.globe` for airports ...; the studio's own names are `only: ["studio"]`).

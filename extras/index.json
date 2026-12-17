@@ -21,6 +21,24 @@
       }
     },
     {
+      "key": "perfrun",
+      "api": 1,
+      "title": "Performance run",
+      "desc": "A developer tool: the performance run, every story and some studio scenes played by themselves and every frame measured, and the hands-on test. Its recorder is what the headset bench measures through.",
+      "entry": "perfrun.js",
+      "needs": 377,
+      "dev": true,
+      "global": "perfRun",
+      "version": "1",
+      "authors": "The app's own (from v228)",
+      "fp": "89e81d4c0fbefe0a",
+      "bytes": 67288,
+      "files": {
+        "extra.json": "4fb5e26ae42d2fbb",
+        "perfrun.js": "bd435892ed97a663"
+      }
+    },
+    {
       "key": "ships",
       "api": 1,
       "title": "Spaceships",
@@ -46,6 +64,25 @@
         "extra.json": "2ee39b697ab177d4",
         "ships.js": "ba5ca29bb1e06bf5",
         "sounds.js": "668f1d3bad86bb7a"
+      }
+    },
+    {
+      "key": "takes",
+      "api": 1,
+      "title": "Takes",
+      "desc": "A developer tool: head, hands and voice recorded in a headset into a story's copy, and played back as figures wherever the copy plays. Loaded where a copy plays, or in a headset in developer mode.",
+      "entry": "takes.js",
+      "needs": 377,
+      "dev": true,
+      "global": "takes",
+      "link": "shell",
+      "version": "1",
+      "authors": "The app's own (from v304)",
+      "fp": "94598ef32deeb0bf",
+      "bytes": 84691,
+      "files": {
+        "extra.json": "7000e5ef5835649c",
+        "takes.js": "23639dd36d0997cb"
       }
     }
   ]

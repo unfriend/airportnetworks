@@ -188,7 +188,7 @@ export function rendererNames(src, { strip = true, short = true } = {}) {
 }
 
 // the address switches read by hp.get('x') and hp.has('x') (index.html's URLSearchParams of the hash, also handed to
-// shared.js, bench.js and perfrun.js as hp)
+// shared.js, bench.js and every extra's scripts as hp)
 export function switchReads(src) {
   return new Set([...src.matchAll(/\bhp\.(?:get|has)\(\s*['"]([\w-]+)['"]\s*\)/g)].map(m => m[1]));
 }
@@ -297,7 +297,7 @@ export const declFiles = root => fs.readdirSync(path.join(root, 'packages')).sor
 // story's closure)
 export const declNames = src => new Set([...src.matchAll(/\b(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
 // the files whose peek calls count: the shell's and the tools' (the developer tools in extras/ among them: devScripts)
-export const peekFiles = root => ['index.html', 'shared.js', 'bench.js', 'perfrun.js', 'takes.js'].filter(f => fs.existsSync(path.join(root, f)))
+export const peekFiles = root => ['index.html', 'shared.js', 'bench.js'].filter(f => fs.existsSync(path.join(root, f)))
   .concat(devScripts(root), toolSources(root));
 
 // the highest shell number a package's story.json needs, and which package
@@ -406,7 +406,7 @@ export const FILES_SEED = {
   'extras/*/*.js': 'shell',
   'stories/list.js': 'shell',
   'sw.js': 'shell', 'sfx.js': 'shell', 'occlusion.js': 'shell', 'ik.js': 'shell', 'bodies.js': 'shell', 'flight.js': 'shell', 'output.js': 'shell',
-  'bench.js': 'tools', 'perfrun.js': 'tools', 'takes.js': 'tools',
+  'bench.js': 'tools',
   'tools/spec/**': 'skip',
   'tools/**': 'tools',
 };

@@ -7262,10 +7262,12 @@
         const go = k => { menuOpen(false, 'perf'); HOST.mods.load('perfRun').then(M => { if (!M) return; if (k === 'stop') M.stop('stopped from the menu'); else M.start({ part: k }); }); };
         // (v330: three to the row, Bench mode beside them, so Record every device shares the next row with Record a run and
         // the tab grows no taller)
-        const Bn = HOST.bench, bon = !!(Bn && Bn.on()), b3 = (w - 32) / 3;
-        button(S, 'perfrun', x, y, b3, 56, pon ? 'Stop the run' : 'Performance run', () => go(pon ? 'stop' : 'run'), { px: 19, on: pon, tog: null });
-        button(S, 'handson', x + b3 + 16, y, b3, 56, 'Hands-on test', pon ? null : () => go('hands'), { px: 19, tog: null });
-        button(S, 'bench', x + 2 * (b3 + 16), y, b3, 56, 'Bench mode: ' + (bon ? 'on' : 'off'), () => HOST.mods.load('bench').then(M => { if (M) M.set(!M.on(), 'bench mode was switched off from the menu'); }), { px: 19, on: bon });
+        // (the developer tools as folders, plan row MR, row 10, step 4: the performance run's two only while the extras'
+        // index lists it, extras/perfrun/; without it Bench mode stands first and the line below names the run no more)
+        const Bn = HOST.bench, bon = !!(Bn && Bn.on()), b3 = (w - 32) / 3, prl = !!(HOST.extras && HOST.extras.listed && HOST.extras.listed('perfRun'));
+        if (prl) button(S, 'perfrun', x, y, b3, 56, pon ? 'Stop the run' : 'Performance run', () => go(pon ? 'stop' : 'run'), { px: 19, on: pon, tog: null });
+        if (prl) button(S, 'handson', x + b3 + 16, y, b3, 56, 'Hands-on test', pon ? null : () => go('hands'), { px: 19, tog: null });
+        button(S, 'bench', prl ? x + 2 * (b3 + 16) : x, y, b3, 56, 'Bench mode: ' + (bon ? 'on' : 'off'), () => HOST.mods.load('bench').then(M => { if (M) M.set(!M.on(), 'bench mode was switched off from the menu'); }), { px: 19, on: bon });
         y += 66;
         const RN = HOST.notes && HOST.notes.run ? HOST.notes : null, rs = RN ? RN.runState() : null, ron = !!(rs && rs.on), ro = recOn();
         if (RN) button(S, 'runlog', x, y, bw, 56, 'Record a run: ' + (ron ? (rs.rec ? 'the room\'s' : rs.auto ? 'by itself' : 'on') : 'off'), () => (RN.runSwitch ? RN.runSwitch() : RN.run(!ron)), { px: 21, on: ron });
@@ -7274,7 +7276,7 @@
         const runSay = !rs ? '' : ron ? (rs.err ? 'Run not sent yet: ' + rs.err : rs.id ? 'Run ' + rs.id + ', ' + rs.sent + (rs.sent === 1 ? ' part' : ' parts') + ' sent' : 'Starting the run on the relay...')
           : rs.ended ? (rs.queued ? 'Last run: ' + rs.queued + ' parts still to send' + (rs.err ? ' (' + rs.err + ')' : '') : 'Last run ' + (rs.id || '') + ' sent') : '';
         const dl = [ps && ps.line ? ps.line : '', ro ? recSay() : '', runSay, bon ? nz(() => Bn.line(), '') : ''].filter(Boolean).join(' · ') ||
-          'Performance run: every story by itself. Bench mode: tests from the cloud. Record every device: the room\'s run logs.';
+          (prl ? 'Performance run: every story by itself. ' : '') + 'Bench mode: tests from the cloud. Record every device: the room\'s run logs.';
         ctx.font = FONT(21); ctx.fillStyle = MUTED; ctx.fillText(fit(ctx, dl, w), x, y); y += 36;
         // the room for everyone (in a room): Everyone into one story (its page in place of the tab), Reset everyone's
         // settings (v328: two presses; every other headset in the room back to the defaults, developer mode off) and
