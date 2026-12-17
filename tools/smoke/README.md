@@ -9,10 +9,13 @@ until then they were pasted into one file):
   the first page on the start page, `STORY_KEYS`, `EXTRA`); `step`, `smokeStep`, `errors` and `progIn`. `page`,
   `browser`, `chromium`, `STORY_KEYS` and the rest that `setup()` makes are live bindings: read them inside a block,
   never at a file's top level, where they are still unset.
-- `fakes.mjs` - the pretend devices, plain functions run in the page (`XR_SEAT`, `XR_SEATS`, `FPS_FAKE`, `OCCL_FAKE`).
-  `tools/perf.mjs` and `tools/bench/test.mjs` import them too: rename none of them without those.
+- The test kit in `tools/lib/` (`docs/agents/testing.md`, "The test kit"): `browser.mjs` (the launch and the test pages'
+  settings, which `setup()` and the recorder's and takes' own browsers use), `seats.mjs` (`XR_SEATS`, the seat rule)
+  and `fakexr.mjs` (the shared pretend devices, plain functions run in the page: `XR_SEAT`, `XR_SEATS`, `FPS_FAKE`,
+  `OCCL_FAKE`; `tools/perf.mjs` and `tools/bench/test.mjs` import them too: rename none of them without those). A
+  pretend device only one block needs stays in that block.
 - `NN-words.mjs` - the blocks (two digits, then lower-case words, named for the blocks they hold; one put between 24
-  and 25 is `24a-words.mjs`). Each imports what it uses from `head.mjs`, `fakes.mjs` or an earlier block file (and
+  and 25 is `24a-words.mjs`). Each imports what it uses from `head.mjs`, `../lib/fakexr.mjs` or an earlier block file (and
   exports what a later one takes), and registers its blocks in its order:
   - `block('<id>', async () => { ... })` - runs when `runs(id)`: `--block` names it, `--only` matches it, or neither
     is given;

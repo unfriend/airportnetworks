@@ -1,5 +1,5 @@
 import { SMOKE_URL, base, block, browser, errors, page, smokeStep, step } from './head.mjs';
-import { FPS_FAKE } from './fakes.mjs';
+import { FPS_FAKE } from '../lib/fakexr.mjs';
 import { AIM_OK } from './20-studio-xp-tour-guide-repeat.mjs';
 // stated (v277; docs/agents/shell.md, "What a story states and what it hears"): airports, proteins and spatial replace no
 // part of the headset code; they state XR_NEAREST 1.9, XR_FARTHEST 6 and XR_DRAG_LAT, and hear 'enter' and 'end' through

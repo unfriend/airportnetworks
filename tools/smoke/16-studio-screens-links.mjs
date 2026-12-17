@@ -1,5 +1,5 @@
 import { SKIP_MISSING, SMOKE_URL, base, block, browser, errors, step } from './head.mjs';
-import { FPS_FAKE } from './fakes.mjs';
+import { FPS_FAKE } from '../lib/fakexr.mjs';
 block('studio screens', { timeout: 1200 }, async () => {
   const { spawnSync } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');

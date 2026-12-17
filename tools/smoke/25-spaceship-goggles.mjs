@@ -762,4 +762,4 @@ block('goggles', async () => {
 // hide changing nothing, a long one with the depth dead until resumed, depth dying with no sleep, a binding from before
 // that throws, the room's planes with no pose and given again, depth that never comes back (the tries' cap, the Debug
 // line, one notice), a changed textureType; the WebGL context lost and restored
-// (OCCL_FAKE: tools/smoke/fakes.mjs, which tools/perf.mjs and tools/bench/test.mjs import too)
+// (OCCL_FAKE: tools/lib/fakexr.mjs, which tools/perf.mjs and tools/bench/test.mjs import too)

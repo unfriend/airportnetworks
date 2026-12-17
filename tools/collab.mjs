@@ -188,6 +188,8 @@ import { fileURLToPath } from 'url';
 import { stories as storiesOf } from './stories.mjs';
 import { loadThree, routeThree, threeArg, threeRev } from './lib/three.mjs';
 import { args as parseFlags } from './lib/args.mjs';
+import { launch, launchArgs, setTestPage } from './lib/browser.mjs';
+import { SPOTS } from './lib/seats.mjs';
 // --list prints every flag and its round's purpose (FLAGS, below), --list --checks every check's name per round (read
 // from this file's text, as written, templates unfilled), --help the flags; each exits before any relay or browser starts
 const FLAGS = [
@@ -546,11 +548,10 @@ const NET_ONLY = OPT.net;   // (only the cell story's shared networks: netRound,
 const ALL_T = STORIES[PICK_STORY];   // (the All stories round's story: kept, as --quick drops it from STORIES)
 if (OPT.quick) for (const k of Object.keys(STORIES).slice(0, -1)) delete STORIES[k];
 const relayPort = OPT.port ? +OPT.port : 0;
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-// (peer to peer: host candidates as plain addresses, not mDNS names, and links between pages on this machine)
-// (the fake microphone, granted without asking: the studio's voice recorded with a movement, v125)
-const LAUNCH_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-features=WebRtcHideLocalIpsWithMdns', '--allow-loopback-in-peer-connection',
-  '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+// (the browser's launch: tools/lib/browser.mjs's rooms profile: software graphics; peer to peer, host candidates as plain
+// addresses, not mDNS names, and links between pages on this machine; the fake microphone, granted without asking: the
+// studio's voice recorded with a movement, v125)
+const LAUNCH_ARGS = launchArgs('rooms');
 // (let: a browser that died under a round, as one did on a machine running out of memory, is launched again for the
 // next round by round(), so one crash does not fail every round after it)
 let browser = null;
@@ -563,14 +564,15 @@ let browser = null;
 // pretend headset's view and its notices are as before (the notice The menu shows instead); installXR turns it on for a
 // session that asks ({ welcome: true }: the narration round's)
 async function launchBrowser() {
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: LAUNCH_ARGS });
+  browser = await launch('rooms');
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (o = {}) => {
     const { arc, ask, welcome, studioTex = 'img2', ...rest } = o, ctx = await newContext(rest);
     await routeThree(ctx, THREE_REV, root);
     // (and the studio's textures JPEG/PNG at most 2,048 px, as the rounds written before v151 expect: a page makes KTX2 by
     // default, which their plain GLTFLoader cannot read back)
-    await ctx.addInitScript(w => { try { if (!w.arc) localStorage.setItem('collabAutoAll', 'off'); if (!w.ask) localStorage.setItem('collabAskDefault', 'walk'); if (!w.welcome) localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); localStorage.setItem('xrTurn', 'steps'); if (w.tex) localStorage.setItem('studioTexKind', w.tex); } catch (e) { /* storage blocked */ } }, { arc: !!arc, ask: !!ask, welcome: !!welcome, tex: studioTex });
+    // (the test page's settings, tools/lib/browser.mjs; turning by steps)
+    await setTestPage(ctx, { collabAutoAll: arc ? null : 'off', collabAskDefault: ask ? null : 'walk', collabAutoWelcome: welcome ? null : 'off', xrTurn: 'steps', studioTexKind: studioTex || null });
     return ctx;
   };
 }
@@ -652,7 +654,8 @@ const TIP = 0.02;
 const frameFor = (P, uuid, by, at) => ({ uuid, o: unapply(SHARED, [P[0], P[1], P[2]]), x: rot(-SHARED[3], rot(P[3], [1, 0, 0])), by, at, src: 'marks' });
 // Every pretend headset stands away from its session's origin (the owner, 27 November 2026, after a headset fault the
 // tests could not see because a pretend head stood at the origin with no turn: "put the test headsets about 180 cm in
-// each direction around origin"). Each pretend device (a browser context) takes the next of SPOTS ([x, z, yaw]): its own
+// each direction around origin"; the rule and the table: tools/lib/seats.mjs). Each pretend device (a browser context)
+// takes the next of SPOTS ([x, z, yaw]): its own
 // spaces (local, local-floor, and a shared space that is only its own floor) are moved in the pretend room, by D, so that
 // at its first session's start its head stands in its local space 1.8 m off in x and in z, turned by a yaw that is no
 // multiple of 90 degrees, a different spot for each device. local keeps its height (WebXR's local space starts at the eyes
@@ -663,7 +666,6 @@ const frameFor = (P, uuid, by, at) => ({ uuid, o: unapply(SHARED, [P[0], P[1], P
 // coordinates takes its space through ownPose(page, P). { origin: true }: the spaces exactly as given (D none), only for a
 // check that truly needs a headset at its origin, saying why at the call. D stays the device's across its sessions, as a
 // headset's floor does.
-const SPOTS = [[1.8, 1.8, 0.6], [-1.8, 1.8, -2.3], [1.8, -1.8, 2.0], [-1.8, -1.8, -0.9]];
 const spotOf = new WeakMap();
 let spotN = 0, spotChecked = false;
 const compose = (A, B) => [...apply(A, B.slice(0, 3)), A[3] + B[3]];
@@ -10433,7 +10435,7 @@ async function studioRound(dir) {
 // offers none
 async function homeRound() {
   const SITE = 'stories.lbi-netmed.com', LAB = 'stories.lab.lbi-netmed.com', OFFER = 'https://main.lab.lbi-netmed.com';
-  const b2 = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: [...LAUNCH_ARGS, `--host-resolver-rules=MAP ${SITE} 127.0.0.1, MAP ${LAB} 127.0.0.1`] });
+  const b2 = await launch('rooms', { args: [...LAUNCH_ARGS, `--host-resolver-rules=MAP ${SITE} 127.0.0.1, MAP ${LAB} 127.0.0.1`] });
   // the page at host: { host, offer: homeRelay(), box: the dialog's offer shown, what: its words, sent: what it tried
   // to reach that was turned away (its own /api, any other address) }
   const look = async host => {

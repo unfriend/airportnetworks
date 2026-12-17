@@ -58,7 +58,7 @@ if (process.argv.includes('--list') || process.argv.includes('--help')) {
   }
   process.exit(0);
 }
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { launch, testPage } = await import('./lib/browser.mjs'), { XR_SEATS } = await import('./lib/seats.mjs');
 // the base url given, or this folder served here on a free port (a development server: no-cache, as python3 -m http.server)
 const urlArg = process.argv.slice(2).find(a => /^https?:\/\//.test(a));
 let srv = null;
@@ -68,16 +68,14 @@ if (!urlArg) {
   console.log('serving this folder at ' + srv.url);
 }
 const base = urlArg || srv.url;
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const browser = await launch('soft');
 const errors = [];
 // page.evaluate counts as a gesture for Chromium, so the imitated rule looks at real input events. The seed is put in
 // localStorage before each load (a key given null is left as it is); the sound turned on unless the seed says otherwise
 async function open(url, fault = '', seed = null) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  seed = Object.assign({ narrationMuted3: '0', xrNarration: 'on', collabAutoWelcome: 'off', collabMenus: 'full', tutorialHold: 'off', runAuto: 'off' }, seed || {});
+  // (the test page's settings, tools/lib/browser.mjs, but the room's: no room here, and its All stories and ask left as they were)
+  seed = Object.assign(testPage({ collabAutoAll: null, collabAskDefault: null, narrationMuted3: '0', xrNarration: 'on' }), seed || {});
   await page.addInitScript(([fault, seed]) => {
     for (const [k, v] of Object.entries(seed)) if (v !== null) localStorage.setItem(k, v);
     let tapAt = -1e9;
@@ -611,9 +609,9 @@ await step('sound effects: #sfx=on in a link, nothing before a tap', async () =>
   console.log('ok   #sfx=on turns them on; silent until a tap, then sounds');
 });
 // a pretend headset (as the smoke test's): the menu's row, and the listener following the head for sounds from places.
-// It stands off the origin, as the smoke test's do (its first seat, XR_SEATS in tools/smoke/fakes.mjs: 1.8 m out in x and z,
+// It stands off the origin, as the smoke test's do (its first seat, XR_SEATS in tools/lib/seats.mjs: 1.8 m out in x and z,
 // 1.6 m up, turned 37 degrees), never at 0, 0, 0 facing -z
-const SEAT = [1.8, 1.8, 37];
+const SEAT = XR_SEATS[0];
 await step('sound effects: the headset menu\'s row, sounds from places', async () => {
   await page.evaluate(seat => {
     const yaw = seat[2] * Math.PI / 180;

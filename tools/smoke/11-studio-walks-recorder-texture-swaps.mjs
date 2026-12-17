@@ -1,4 +1,5 @@
-import { SMOKE_ROOT, SMOKE_THREE, SMOKE_URL, base, block, browser, chromium, errors, routeThree, step } from './head.mjs';
+import { SMOKE_ROOT, SMOKE_THREE, SMOKE_URL, base, block, browser, errors, routeThree, step } from './head.mjs';
+import { launch, setTestPage } from '../lib/browser.mjs';
 // The studio's clip by distance, As it moves (v164; tools/studio/SPEC.md, "As it moves"), on a page of its own at the walks
 // test scene (tools/studio/test/scenes/walks, made by tools/studio/test/make.mjs: the neon walker's Walk in place, Idle and
 // Walk forward; Walker on a recorded path, Follower following it): norm's rules for anim 'move', idle and strideK, the state
@@ -234,11 +235,10 @@ block('studio recorder', async () => {
     });
     if (ok) RL = R; else if (R.proc.exitCode === null) R.proc.kill();
   }
-  const rb = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  const rb = await launch('mic');
   const rctx = await rb.newContext({ viewport: { width: 1280, height: 800 } });
   await routeThree(rctx, SMOKE_THREE, SMOKE_ROOT);
-  await rctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); } catch (e) { /* storage blocked */ } });
+  await setTestPage(rctx, { collabAutoAll: null, collabAskDefault: null, tutorialHold: null, runAuto: null });   // (only the welcome off and the full menu, as this step always had)
   const rp = await rctx.newPage();
   rp.on('pageerror', e => errors.push('studio recorder: ' + (e.stack || e.message)));
   rp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio recorder: ' + m.text()); });

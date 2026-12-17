@@ -1,5 +1,5 @@
 import { EXTRA, STORY_KEYS, base, block, browser, errors, page, progIn, smokeStep, step } from './head.mjs';
-import { FPS_FAKE } from './fakes.mjs';
+import { FPS_FAKE } from '../lib/fakexr.mjs';
 // Automatic quality (v145, --only 'auto quality'; the owner, 14 November 2026: "auto quality by default", and 72 Hz is
 // acceptable on a Quest 3S): a pretend Quest (FPS_FAKE, whose frame times the test sets) in a page of its own. Frames 22 ms
 // apart at 90 Hz are late: the picture steps down (fixed foveation 0.75, 1; the view's scale 0.9, 0.8, 0.7 where the views

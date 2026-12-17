@@ -5,12 +5,9 @@
 // PLAYWRIGHT_MODULE and CHROMIUM_PATH as in smoke.mjs.
 import fs from 'node:fs';
 import { stories } from './stories.mjs';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+import { launch } from './lib/browser.mjs';
 const [base = 'http://127.0.0.1:8123/', out = 'docs/narration.md'] = process.argv.slice(2);
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const browser = await launch('soft');
 const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
 await page.goto(base + 'index.html');
 await page.waitForFunction(() => typeof HOST !== 'undefined' && HOST.list && (!HOST.packages || HOST.packages.state().read), null, { timeout: 30000 });

@@ -357,13 +357,15 @@ code one of its rows names. `--three 128` (smoke, collab, same, xrsame, panelsam
 r128 (`testing.md`).
 
 - Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,
-  `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: keep that when adding a round.
-- Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`) stands about 1.8 m off its session's origin in x and
-  z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its controllers moving with it. Checks compute what
-  they expect from that pose (`window.__xrSeat`, `ownPose`), never from the origin; `{ origin: true }` only where a
-  check truly needs it, saying why.
-- Tests and tools take free ports (`tools/lib/serve.mjs`). Do not rename `FPS_FAKE` and `OCCL_FAKE` in
-  `tools/smoke/fakes.mjs`: `tools/perf.mjs` imports them.
+  `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: the test kit holds them
+  (`TEST_PAGE` in `tools/lib/browser.mjs`); a new tool or round takes them from there (`testing.md`, "The test kit").
+  Some older tools still leave some unset, each written as `null` at its call and listed in `testing.md`.
+- Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`: the rule and both tables in `tools/lib/seats.mjs`) stands
+  about 1.8 m off its session's origin in x and z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its
+  controllers moving with it. Checks compute what they expect from that pose (`window.__xrSeat`, `ownPose`), never
+  from the origin; `{ origin: true }` only where a check truly needs it, saying why.
+- Tests and tools take free ports (`tools/lib/serve.mjs`) and launch the browser through `tools/lib/browser.mjs`. Do
+  not rename `FPS_FAKE` and `OCCL_FAKE` in `tools/lib/fakexr.mjs`: `tools/perf.mjs` imports them.
 
 ## Working economically (token budget)
 

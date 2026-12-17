@@ -24,10 +24,9 @@ import { fileURLToPath } from 'node:url';
 import { stories } from './stories.mjs';
 import { serve, freePort, portArg } from './lib/serve.mjs';
 import { threeFiles } from './lib/three.mjs';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+import { launch, launchPersistent, setTestPage } from './lib/browser.mjs';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 let failed = false;
 const report = (what, ok, detail) => { if (!ok) failed = true; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${!ok && detail !== undefined ? ': ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 function fingerprint(s) {   // (index.html's HOST.fingerprint)
@@ -67,11 +66,15 @@ const pages = await serve(T, { port: portArg(process.argv) || 0, pages: true }),
 const RELAY_PORT = portArg(process.argv, '--relay-port') || await freePort(), DEV = `http://127.0.0.1:${RELAY_PORT}/`;
 
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'networks-live-prof-'));
-const ctx = await chromium.launchPersistentContext(prof, { executablePath: process.env.CHROMIUM_PATH || undefined, args: ARGS, viewport: { width: 1100, height: 700 } });
+const ctx = await launchPersistent(prof, 'sound', { viewport: { width: 1100, height: 700 } });
 // the sound on, as on a device that turned it on (since v109 it starts off: the story then runs on its own clock, which in
 // software rendering crawls, and a playing chapter would not reach its end within the checks' time)
-const soundOn = () => { try { if (localStorage.getItem('narrationMuted3') === null) localStorage.setItem('narrationMuted3', '0'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* no storage */ } };   // (and the tutorial's narration hold off, as on every test page)
+// (and the tutorial's narration hold off and no automatic run, as on every test page: tools/lib/browser.mjs; no room here,
+// the room's settings left as they were)
+const soundOn = () => { try { if (localStorage.getItem('narrationMuted3') === null) localStorage.setItem('narrationMuted3', '0'); } catch (e) { /* no storage */ } };
+const pageSettings = { collabAutoAll: null, collabAutoWelcome: null, collabAskDefault: null, collabMenus: null };
 await ctx.addInitScript(soundOn);
+await setTestPage(ctx, pageSettings);
 const page = ctx.pages()[0] || await ctx.newPage();
 const errors = [];
 const watchErrors = (p, tag) => {
@@ -250,9 +253,10 @@ const relay = spawn(process.execPath, [path.join(REPO, 'relay/server.mjs'), '--s
 let relayOut = '';
 relay.stdout.on('data', d => { relayOut += d; }); relay.stderr.on('data', d => { relayOut += d; });
 for (let i = 0; i < 50 && !/listening/.test(relayOut); i++) await wait(100);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ARGS });
+const browser = await launch('sound');
 const dev = await browser.newPage({ viewport: { width: 1100, height: 700 } });
 await dev.addInitScript(soundOn);
+await setTestPage(dev, pageSettings);
 watchErrors(dev, 'dev');
 try {
   await dev.goto(DEV + '#airports');
