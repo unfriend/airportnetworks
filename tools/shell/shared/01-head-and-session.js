@@ -27,10 +27,10 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  // the room's own format: bump when the room's keys, a shell circle's or the studio's records change shape. Since networks-79
-  // a story's state() is no longer in it (plan row SF): the room carries each story's state version (its COLLAB_V, the
-  // state's v; a station's view its sv) and a device whose copy of the story has another neither applies it nor sends over a
-  // newer one (svStep, "the story's hooks")
+  // the room's own format: bump when the room's keys, a shell circle's or the studio's records change shape, or the state of
+  // a story with no COLLAB_V (better: it adds one first). Since networks-79 a story's state() with a COLLAB_V is no longer in
+  // it (plan row SF): the room carries each story's state version (its COLLAB_V, the state's v; a station's view its sv) and
+  // a device whose copy of the story has another neither applies it nor sends over a newer one (svStep, "the story's hooks")
   const FORMAT = 'networks-79';
   // networks-79 (16 December 2026, RL): the room's key storylock ({ mode: 'all' | 'panels' | 'scenes' | '', by, at }; '' or
   // absent: off): one lock for every circle's scene and panel, the panels only or the scenes only, over each circle's own lock

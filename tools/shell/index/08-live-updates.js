@@ -139,7 +139,7 @@ HOST.live = (function () {
       format: 'A new version of the app is ready. Shared rooms need it: devices on different versions cannot share a room.',
       needs: `The ${title(key)} story needs a new version of the app.`,
       missing: `A station in this room has a story this device does not know yet (${key}): this device needs an update.`,
-      story: `The ${title(key)} story is newer in this room than on this device: what others change in it does not show here. Reload to update it.`,
+      story: `The ${title(key)} story is newer in this room than on this device, and this site does not have the newer copy yet: what others change in it does not show here. This device takes it by itself once the site has it.`,
       room: `Room ${key} has moved to a newer version of the app: reload to go back in.`,
     }[kind];
     if (L.ask && L.ask.text === text && !(again && L.ask.hidden)) return;
@@ -163,10 +163,10 @@ HOST.live = (function () {
   function show() {
     const bar = document.getElementById('livebar');
     if (!bar) return;
-    const q = L.ask && !L.ask.hidden, R = q ? roomR() : null;
+    const q = L.ask && !L.ask.hidden, told = q && L.ask.kind === 'story', R = q && !told ? roomR() : null;   // (story: no reload helps, older)
     bar.hidden = !q && !L.note;
     bar.querySelector('span').textContent = q ? L.ask.text + (L.cd ? ` Reloading by itself in ${Math.max(0, L.left)} s.` : '') : L.note;
-    bar.querySelector('[data-live="reload"]').hidden = !q;
+    bar.querySelector('[data-live="reload"]').hidden = !q || told;
     const rb = bar.querySelector('[data-live="room"]');
     if (rb) { rb.hidden = !R; rb.textContent = R && R.armed() ? 'Reload every device? Press again' : 'Reload every device'; rb.classList.toggle('armed', !!(R && R.armed())); }
     bar.querySelector('[data-live="later"]').textContent = q ? (L.cd || (L.ask.kind === 'format' && inRoom()) ? 'Not now' : 'Later') : 'Close';
@@ -245,22 +245,25 @@ HOST.live = (function () {
 
   // (plan row SF) a station's story state from a newer copy of the story than this device's (shared.js: svStep): the
   // packages' index read again, and the newer copy swapped in at once where the site has it (a pending swap made urgent:
-  // nothing of this copy reaches the room meanwhile, so no quiet moment is waited for); otherwise asked (Reload), not again
-  // after Later for the same story. At most once a minute per story
-  function older(key) {
+  // nothing of this copy reaches the room meanwhile, so no quiet moment is waited for); otherwise told (no Reload: the
+  // site has nothing newer, and the next look, a minute later while the station stays newer, swaps it in), not again after
+  // Later for the same story; nothing where still() says the station is no longer newer (left meanwhile)
+  function older(key, still) {
     if (!KEY.test(key)) return;
     const t = performance.now();
     if (L.older[key] && t - L.older[key] < 60000) return;
     L.older[key] = t;
     (L.watching ? reread() : check('story')).then(() => {
+      if (still && !still()) return;
       if (L.pending === key && key === HOST.curKey) { L.urgent = true; tick(); }
       else ask('story', key);
     });
   }
-  // the station's story state is this copy's again: its question goes
-  function settle(kind) {
-    if (!L.ask || L.ask.kind !== kind) return;
-    if (L.later === L.ask.text) L.later = '';
+  // the station's story state is this copy's again (or, left: the station left behind): the question asked for that story
+  // goes; a Later given it holds only when it was left
+  function settle(kind, key, left) {
+    if (!L.ask || L.ask.kind !== kind || (key && L.ask.key !== key)) return;
+    if (!left && L.later === L.ask.text) L.later = '';
     L.ask = null; show();
   }
 
@@ -291,8 +294,8 @@ HOST.live = (function () {
     }
     c.fillText(line.trim(), 44, y);
     // (in a shared room a third: Reload every device, Update the room's two presses)
-    const R = roomR();
-    XQ.btn = R ? [{ id: 'reload', label: 'Reload now', x: 44, w: 260, fn: () => reload('asked') }, { id: 'room', label: R.armed() ? 'Every device? Press again' : 'Reload every device', x: 328, w: 400, fn: roomPress, arm: R.armed() },
+    const R = L.ask.kind === 'story' ? null : roomR();   // (story: Later alone, as on the bar)
+    XQ.btn = L.ask.kind === 'story' ? [{ id: 'later', label: 'Later', x: 532, w: 448, fn: later }] : R ? [{ id: 'reload', label: 'Reload now', x: 44, w: 260, fn: () => reload('asked') }, { id: 'room', label: R.armed() ? 'Every device? Press again' : 'Reload every device', x: 328, w: 400, fn: roomPress, arm: R.armed() },
       { id: 'later', label: 'Later', x: 752, w: 228, fn: later }] : [{ id: 'reload', label: 'Reload now', x: 44, w: 448, fn: () => reload('asked') }, { id: 'later', label: 'Later', x: 532, w: 448, fn: later }];
     for (const b of XQ.btn) {
       Object.assign(b, { y: H - 128, h: 88 });

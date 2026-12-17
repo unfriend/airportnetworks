@@ -1105,10 +1105,11 @@ The rules:
   sound effects quiet.)
 - `v`: your state's shape. Change the shape only together with `COLLAB_V`. The shell compares it (since `FORMAT`
   networks-79): a device whose copy has another `v` than the station's state neither applies that state nor sends its own
-  over a newer one, and is asked to reload (or takes the newer copy at once where the site has it); a newer copy writes over
-  an older copy's state. `FORMAT` in `shared.js` is the app's and never changes for your package. A story whose state has
-  no `v` (soil) is version 0: add `COLLAB_V` 1 with its first change of shape (the paragraph before "How a change reaches
-  the room"). The build holds a
+  over a newer one, and takes the newer copy at once where the site has it (else it is told the site lacks it yet); a
+  newer copy writes over an older copy's state. `FORMAT` in `shared.js` is the app's and never changes for your package.
+  A story whose state has no `v` (soil) is version 0: add `COLLAB_V` 1 with its first change of shape (the paragraph
+  before "How a change reaches the room"); `check.mjs` warns on a top-level `v` in `collabState` that is not `COLLAB_V`.
+  The build holds a
   story with `XDEF` to it: it reads the shape (XDEF's fields and kinds, each scene's control keys) and keeps it in
   `src/shape.json` (commit it; it is not part of the package's fingerprint, so it reaches no device). A build or
   `--check` whose shape differs from the record while `COLLAB_V` is the same fails and says *raise COLLAB_V*; with
