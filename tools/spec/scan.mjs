@@ -188,7 +188,7 @@ export function rendererNames(src, { strip = true, short = true } = {}) {
 }
 
 // the address switches read by hp.get('x') and hp.has('x') (index.html's URLSearchParams of the hash, also handed to
-// shared.js, bench.js and the extras' scripts, the performance run's among them, as hp)
+// shared.js, bench.js and every extra's scripts as hp)
 export function switchReads(src) {
   return new Set([...src.matchAll(/\bhp\.(?:get|has)\(\s*['"]([\w-]+)['"]\s*\)/g)].map(m => m[1]));
 }

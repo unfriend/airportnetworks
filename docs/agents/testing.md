@@ -694,7 +694,7 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
 - `node tools/bench/test.mjs --only overlay|ab|budget|replay|wake` are the page's five new rounds (the whole test runs
   them after the studio section, about 29 minutes in all); Chromium runs with a fake microphone
   (`--use-fake-ui-for-media-stream`, `--use-fake-device-for-media-stream`) for the replay round's note. After touching
-  `bench.js`, `perfrun.js`'s counts or `HOST.xr.benchShift`.
+  `bench.js`, `extras/perfrun/perfrun.js`'s counts or `HOST.xr.benchShift`.
 - `node tools/bench/test.mjs --only rooms` (v293, about 4 minutes, a relay of its own with `--bench` and `--bench-expire
   20`; only with `--only`, the whole test does not run it): a bench room on a pretend Quest in AR, `bench/plans/rooms.json`
   as shipped through `bench.mjs run` (every step run, its soft failures listed; since v294, R2, job 2's steps 2 and 11

@@ -43,14 +43,14 @@
 - 2589: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
   - 2654: Run logs (*Record a run*) (16.1 KB)
   - 2803: Reading notes in a headset (v148) (2.4 KB)
-- 2829: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (15.2 KB)
+- 2829: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
 - 2965: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
   - 3252: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
 - 3327: Extras (`HOST.extras`, `extras/`, v373) (9.0 KB)
 - 3413: How modular things are (read from the code on 17 December 2026, not remeasured) (2.6 KB)
 - 3429: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
 - 3518: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3584: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.9 KB)
+- 3584: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
 - 3702: Links out of the app (`HOST.link`, v297) (4.5 KB)
 - 3747: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
 - 3757: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
@@ -132,7 +132,7 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   moves `HOST.listRev` on, so the page's cards and every story's arch are made again as it is switched, no reload). Like
   the links they are `menu: 'link'` (the arch's button says *Open*; no story code changed) and no story: never in
   `HOST.stories()`, `HOST.list`, Arrange all, Repeat all, the slideshow, a room's Add or picks, the packages or the
-  performance run's own plan. `HOST.menu.link(key)` finds them too; `HOST.menu.go(key)` loads `perfrun.js` and calls
+  performance run's own plan. `HOST.menu.link(key)` finds them too; `HOST.menu.go(key)` loads `extras/perfrun/perfrun.js` and calls
   `HOST.perfRun.start({ part })` (`run` or `hands`), as `#perfrun` and `#handson` and the Debug tab's rows do: on a page
   the start card (*Enter VR*, *Enter AR*, *Run on this page*), in a headset session at once, in a shared room refused.
   Their length line (*About 75 minutes, by itself*, *About 4 minutes, with you*) is the run's own estimate,
@@ -2664,7 +2664,7 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   newest 60 such runs and none older than 14 days (`logsPrune`). The switch is this device's, `localStorage` `runAuto`
   (on unless `'off'`): pressed while a run records it stops and stays off on this device; pressed while off it records
   (a run by hand, never pruned) and later pages record by themselves again. No notice for a run by itself. Never while a
-  performance run is on (`perfrun.js` ends a run by itself and starts its own, which is never pruned) or the headset
+  performance run is on (`extras/perfrun/perfrun.js` ends a run by itself and starts its own, which is never pruned) or the headset
   bench is on (`HOST.bench.on()`: its measurements carry nothing extra). Where no relay takes logs (none found, 404, a
   401 for a password this device has not got: no password prompt for a run by itself) the run is let go without a word,
   its rows dropped, and tried again ten minutes later. Test pages set `runAuto` off. Cost, measured headless (SwiftShader,
@@ -2796,7 +2796,7 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
 - `HOST.notes.runEvent(ev, o)` (v228) adds an event of another part of the shell to a run being recorded (the performance
   run's `perfrun`, `seg`, `perfend` and, v231, its errors' `err`, `errn`, `errcap`: "The performance run" below); false
   when no run is on. Since v237 every run records errors and warnings (`notes.js` wraps `console.error` and
-  `console.warn` and listens to `error`, `unhandledrejection` and `webglcontextlost`, as `perfrun.js` does, with the
+  `console.warn` and listens to `error`, `unhandledrejection` and `webglcontextlost`, as `extras/perfrun/perfrun.js` does, with the
   same `err`, `errn`, `errcap` events and the same cleaning; plus `errcut` `{ n }`); while a performance run is on its
   own catching does it, so nothing is caught twice.
 
@@ -2826,7 +2826,7 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
 - Nothing of it in a room's keys or `collab.state()`. Tests: `HOST.collab.notesView()`, `HOST.collab.notesOpen()`.
   Untested on a headset: all of it (the stick, playing inside a session, the pictures' look in the menu).
 
-## The performance run (`HOST.perfRun`, `perfrun.js`, v228)
+## The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228)
 
 The owner, 28 November 2026: "A performance test run for running directly on the headsets, plays all stories and some
 studio scenes in order ... and records metrics, great if it can run fully autonomous but maybe two parts, one interactive
@@ -3581,7 +3581,7 @@ engine's. The shell's side is `HOST.arrange` in `index.html` (before the boot):
   station there, its narration from the copy), and the story's side until its engine has `arrange` (the round then uses
   it instead of its stand-in).
 
-## Takes: record and play (`HOST.takes`, `takes.js`, v304)
+## Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304)
 
 Slice T1 of `docs/details-to-agree-2026-12-06.md` (section 5, where every decision is). The owner, 6 December 2026: a take
 is "record your head, hands and voice in the headset while a story plays; plays back in step as a mannequin standing where

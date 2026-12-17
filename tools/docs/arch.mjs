@@ -252,7 +252,7 @@ const TILES = [
   ['Shared rooms', 'circles, people, talk', 'shared.js'],
   ['Story assembly', 'joins parts at opening', 'engine.js · globe-land'],
   ['Occlusion, extras', 'real walls, spaceships', 'occlusion · extras/'],
-  ['Developer tools', 'notebook, bench, takes', 'notes · bench · takes'],
+  ['Developer tools', 'notes, takes, runs, bench', 'extras/ · bench'],
 ];
 function figDevice() {
   const tiles = TILES.map((t, i) => {

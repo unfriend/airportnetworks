@@ -41,7 +41,7 @@ bench's own (R1: builder A the relay and the cloud, builder B the page).
 5. **No room key, no `FORMAT` change, nothing in `state()`.** Bench mode is this device's own, like developer mode
    and the performance run. A job that would change what a room sends is impossible because bench mode is refused in
    a room (section 3).
-6. **Reuse, do not copy.** Segments are measured by `perfrun.js`'s own recorder (section 6), pictures read back as
+6. **Reuse, do not copy.** Segments are measured by `extras/perfrun/perfrun.js`'s own recorder (section 6), pictures read back as
    the developer notebook reads them (`notes.js` `grabXR`), pretend rays go through the controllers three.js already
    owns (section 7). The bench adds no second measuring or picture path.
 7. **Pictures are read back, not rendered again.** The eye picture is the left eye's viewport of the XR layer's
@@ -105,7 +105,7 @@ kept on the device is not marked left), and while it is on the page joins no roo
 room` is left only as the fallback for the moment before leaving; joining a room while a job runs fails the job (`why:
 'a shared room was joined'`) and the room is left as the job ends; the room is never told anything. The performance run and the bench never run
 at once: a job refuses while `HOST.perfRun.on()` (`error: 'the performance run is on'`), and the bench does not ask
-for jobs while it runs; the other way, `perfrun.js`'s `start()` (and a run waiting on its card for a session) refuses
+for jobs while it runs; the other way, `extras/perfrun/perfrun.js`'s `start()` (and a run waiting on its card for a session) refuses
 while `HOST.bench.hold()`, with the shell's notice *The performance run waits while a bench job runs*.
 
 **Holds while a job runs** (`HOST.bench.hold()`, true only while `busy`), beside the performance run's in
@@ -280,11 +280,11 @@ room left), depth (HO, 41.2:
 with a valid view so far, occlusion's `valid`; ago the ms since the last depth frame, in ms, where occlusion's own log line
 says seconds), else `{ s: 'less' }` or `{ s: 'none' }`; read from `HOST.occlusion.state()` alone, which starts and pauses
 nothing) }`. Built from
-`perfrun.js`'s `info()` (exposed, section 6) and the bench's own reads.
+`extras/perfrun/perfrun.js`'s `info()` (exposed, section 6) and the bench's own reads.
 
 ## 6. Measuring, and borrowed settings
 
-**6.1 The recorder.** `perfrun.js` exposes `HOST.perfRun.rec`: `{ open(kind, story, key), close(why) → segment,
+**6.1 The recorder.** `extras/perfrun/perfrun.js` exposes `HOST.perfRun.rec`: `{ open(kind, story, key), close(why) → segment,
 on() , info(), errors(on) → { list } }`, the same `segOpen`, `segClose`, `info`, and the v231 error catching it uses,
 able to record while no run is on: its `frame()` measures while `R.on` or a recorder segment is open. A bench segment
 is not sent as a run log event and not kept in `perfRun`; `close` returns it. The error catching runs while a bench
@@ -571,7 +571,7 @@ expressions) and `bench/probes/scene.js` (the scene's object, mesh and material 
 **The takes probe** (v304, `bench/probes/takes.js`; takes: `docs/agents/shell.md`, "Takes: record and play"): plays a
 synthetic take, `bench/takes/walk.json` (written by `tools/takes/make.mjs`, `--check`; 20 s of a figure standing 1 m left
 of and 0.6 m ahead of where the head was as the scene was placed, swaying, looking about, its hands circling), in the story
-on show through `HOST.takes.inject` (this device only, nothing written; `takes.js` loaded by the probe if it has not come),
+on show through `HOST.takes.inject` (this device only, nothing written; `extras/takes/takes.js` loaded by the probe if it has not come),
 from the story's moment as it starts. It needs a headset session in story mode, the story playing (a plan's `open`, then
 `seek` with `play`). `args`: `{ sec, takes, rec }` (`sec` 1 to 10, 5; `takes` 1 to 4 copies side by side, 0.8 m apart, 1;
 `rec` true). Its segments, in order: `before` (no take), `during` (once every copy's figure shows), `seek` (the first 2 s
@@ -857,7 +857,7 @@ ceiling and one on its side would see the story on its side.
   it 3.59 m and 4.04 m under the head. **Every studio baseline on the bench moves once**: the memes, datanet and
   memes-top plans, the studio's scene in the dev, after and ghost plans (`bliss-xp`) and studio-edit; the scene now
   stands nearer (1.6 m in place of 3.6 to 4.2 m), so a look that fills more of the view may cost more than its old
-  baseline. The performance run (`perfrun.js`) places no fixed view (the bench holds while it runs), so its studio
+  baseline. The performance run (`extras/perfrun/perfrun.js`) places no fixed view (the bench holds while it runs), so its studio
   examples stand on the real floor as before. The test: `node tools/bench/test.mjs --only floor`
   (`docs/agents/testing.md`).
 - **The test** (`tools/bench/test.mjs`, after the first headset's page has closed): a standing pretend headset (1.6 m, turned 37 degrees) and a second one lying near the floor (0.45 m,
@@ -1417,7 +1417,7 @@ their smaller first step.
 | Builder | Owns (no one else edits these) | Builds |
 | --- | --- | --- |
 | **R**, relay and the cloud's tool | `relay/server.mjs`, `relay/bench.mjs`, `relay/notes.mjs`, `relay/overlay.mjs` (new), `relay/test.mjs`, `relay/README.md`, `relay/docs/operations.md`, `tools/bench/bench.mjs` (and any `tools/bench/cmd/*.mjs` it splits off), `tools/bench/test-tool.mjs` (new), `tools/bench/budgets/` | 22 whole but the page's part; every route, field and limit of 23 to 29; every tool command |
-| **P**, the page's bench | `bench.js`, `index.html`, `perfrun.js`, `packages/hello/` (its `src/` and built files), `packages/index.json` (the scan's output only: P runs `node packages/hello/src/build.mjs`, then `node tools/packages/scan.mjs`, before its rounds), `bench/plans/`, `bench/probes/`, `tools/bench/test.mjs`, `tools/smoke.mjs`'s `bench` block if it needs it | 22.3, 23.2, the replay step (24.4), 25.2, the phone's wake lock (26.5) |
+| **P**, the page's bench | `bench.js`, `index.html`, `extras/perfrun/perfrun.js`, `packages/hello/` (its `src/` and built files), `packages/index.json` (the scan's output only: P runs `node packages/hello/src/build.mjs`, then `node tools/packages/scan.mjs`, before its rounds), `bench/plans/`, `bench/probes/`, `tools/bench/test.mjs`, `tools/smoke.mjs`'s `bench` block if it needs it | 22.3, 23.2, the replay step (24.4), 25.2, the phone's wake lock (26.5) |
 | **N**, the notebook and the menu | `extras/notebook/notes.js`, `shared.js`, `notes/index.html`, `tools/notes/test.mjs` (new) | the replay snapshot (24.2), the test list (28.2, 28.4) |
 | **A**, the adb helper | `tools/bench/adb/` (`adb.mjs`, `test.mjs`, `shim/`, `README.md`) | 26, 27, 29 helper side |
 
@@ -3470,7 +3470,7 @@ nor `all`. Kept in the helper's own config (`configFile()`, outside the reposito
   The others are served; the exit is 3.
 - The model in words (`modelName`): adb's `model:` with `_` as a space (`Quest_3`, `Quest_2`, `Quest_3S`, `Quest_Pro`), else
   the product's code: `eureka` Quest 3, `panther` Quest 3S, `hollywood` Quest 2, `seacliff` Quest Pro, `monterey` Quest
-  (`isQuest` takes `monterey` too). The bench page's own report already names a Quest 2 from its user agent (`perfrun.js`'s
+  (`isQuest` takes `monterey` too). The bench page's own report already names a Quest 2 from its user agent (`extras/perfrun/perfrun.js`'s
   `/Quest\s?(3S|3|Pro|2)/`), so `status`'s device column needed nothing.
 
 **36.3 What fleet reads and does in a page.** Quest Browser's DevTools only (`/json/version`'s `Android-Package` is
