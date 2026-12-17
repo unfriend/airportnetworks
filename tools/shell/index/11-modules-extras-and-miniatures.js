@@ -59,7 +59,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"8a94a3e063635ffa","notes":"233e525c6b22a6df","perfRun":"bd435892ed97a663","bench":"f7ea60f386288ce2","engine":"1da1b9097de5b254","globeLand":"84e279caa44e43c0","takes":"23639dd36d0997cb","flight":"591610af20dee0c3","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","notes":"233e525c6b22a6df","perfRun":"bd435892ed97a663","bench":"f7ea60f386288ce2","engine":"1da1b9097de5b254","globeLand":"84e279caa44e43c0","takes":"23639dd36d0997cb","flight":"591610af20dee0c3","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   // (a module handed a link, HOW's link: the notebook HOST.notesLink, the takes HOST.shellLink)
   function linked(name) {
     const m = made(name), l = HOW[name] && HOW[name].link;
