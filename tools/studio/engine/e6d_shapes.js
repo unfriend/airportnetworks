@@ -145,6 +145,9 @@ Object.assign(ITEM_ACT, {
   shape: (it, v) => { if (it.kind === 'p' && SHAPE_PRIMS.includes(v) && it.rec.shape !== 'goggles') setRec(it.id, { shape: v }); },
   colour: (it, v) => { if (it.kind === 'p' && /^#[0-9a-f]{6}$/.test(v)) setRec(it.id, { colour: v }); },
   look: (it, v) => { if (it.kind === 'p' && (v === 'colour' || v === 'hide')) setRec(it.id, { look: v }); },
+  // (v373) the goggles' game: '' the shell's flight, else an extra's key (HOST.extras: one listed here, or the one they
+  // already name)
+  game: (it, v) => { if (isGoggles(it) && (v === '' || (typeof v === 'string' && /^[a-z][a-z0-9-]{1,30}$/.test(v) && v !== 'flight'))) setRec(it.id, { game: v || undefined }); },
   // a shape's size: 10 cm more or less on one side (a cube's foot stays on its height), or every side by a factor (its
   // middle stays)
   pgrow: (it, v) => {

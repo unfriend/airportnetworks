@@ -266,9 +266,15 @@ export function toolSources(root) {
   return files.map(f => rel(root, f)).sort();
 }
 // The shell's own files (the app outside the packages)
-export const SHELL_FILES = ['index.html', 'shared.js', 'home.js', 'engine.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js',
+export const SHELL_FILES = ['index.html', 'shared.js', 'home.js', 'engine.js', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js',
   'takes.js', 'bodies.js', 'ik.js', 'flight.js', 'output.js', 'stories/studio.js', 'stories/studio-edit.js', 'stories/studio-convert.js', 'stories/list.js', 'sw.js'];
-export const shellFiles = root => SHELL_FILES.filter(f => fs.existsSync(path.join(root, f)));
+// (v373: and the extras' scripts, extras/<key>/*.js: the shell's modules in all but where they live and how they come; none
+// in a copy without them)
+const extraScripts = root => {
+  const d = path.join(root, 'extras');
+  try { return fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory()).flatMap(e => fs.readdirSync(path.join(d, e.name)).filter(f => f.endsWith('.js')).map(f => 'extras/' + e.name + '/' + f)).sort(); } catch (e) { return []; }
+};
+export const shellFiles = root => SHELL_FILES.filter(f => fs.existsSync(path.join(root, f))).concat(extraScripts(root));
 // the shell's modules: its files but the page itself, the stories' built files and the service worker (their HOST.a.b
 // forms are pinned with the tools')
 export const moduleFiles = root => shellFiles(root).filter(f => !/^stories\//.test(f) && !['index.html', 'engine.js', 'sw.js'].includes(f));

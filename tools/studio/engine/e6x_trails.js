@@ -8,7 +8,8 @@
 // carries, trackers), and from the hands of the people in a headset at this circle (the shell's persons(), smoothed
 // presence) and this device's own controllers. One batched draw: a ribbon facing the camera (two vertices a sample, opened
 // in view space in the vertex shader, so each eye of a headset sees it face on), fading to black with age and blended in
-// the ships' way (colour One/One, alpha Zero/One: it adds light, never darkens, and leaves the layer's alpha alone in AR),
+// the shell's additive way, as the extras' spaceships draw (colour One/One, alpha Zero/One: it adds light, never darkens,
+// and leaves the layer's alpha alone in AR),
 // depth-tested, writing no depth. At most 16,384 vertices a frame: past it, the oldest samples of the longest trails go
 // first (counted). A trail jumps (no line across) where its item jumps more than 1 m in a frame or is hidden.
 const TRAIL_MAX = 16384, TRAIL_DT = 1 / 60, TRAIL_STEP = 0.02, TRAIL_JUMP = 1, TRAIL_KINDS = ['o', 'p', 'e', 's'];

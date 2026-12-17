@@ -151,7 +151,7 @@ const HOSTUSE = (() => {
   return Object.entries(c).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
 })();
 const GLOSS = { room: 'the shared room', xr: 'the headset session', collab: 'room publishing', sfx: 'sound effects', anchor: 'placement', slides: 'the slideshow',
-  arrange: 'arrangements', bench: 'the headset bench', home: 'the Stories screen', panels: 'panels mode', ships: 'spaceships', menu: 'page cards', audio: 'narration',
+  arrange: 'arrangements', bench: 'the headset bench', home: 'the Stories screen', panels: 'panels mode', extras: 'the extras (spaceships)', menu: 'page cards', audio: 'narration',
   progress: 'the loading card', session: 'VR or AR', picking: 'cards shown', landingVR: 'cards in a headset', focus: 'focus mode', mode: 'VR or AR',
   list: 'the stories', listRev: 'the list changed', go: 'switching story', ended: 'the story\'s end', makeRenderer: 'the one renderer' };
 
@@ -184,7 +184,6 @@ const ROLE = {
   'engine.js': ['the shared parts and the kit; puts a story together when it opens (<code>HOST.engine</code>)', 'when a story opens'],
   'globe-land.js': ['the globe\'s land, kept out of <code>engine.js</code> (<code>HOST.globeLand</code>)', 'beside <code>engine.js</code>, only for a story whose parts name it'],
   'occlusion.js': ['real walls hiding the scene in AR (<code>HOST.occlusion</code>)', 'when a headset session is asked for'],
-  'ships.js': ['spaceships (<code>HOST.ships</code>)', 'when a headset session is asked for, or a ship is seen in a room'],
   'notes.js': ['the developer notebook (<code>HOST.notes</code>)', 'in developer mode'],
   'perfrun.js': ['the performance run and the hands-on test (<code>HOST.perfRun</code>)', 'in developer mode'],
   'bench.js': ['the headset bench: jobs from the test relay (<code>HOST.bench</code>)', 'in developer mode, bench on'],
@@ -278,7 +277,7 @@ const TILES = [
   ['Menu and settings', 'subtitles, placement', 'index.html'],
   ['Shared rooms', 'circles, people, talk', 'shared.js'],
   ['Story assembly', 'joins parts at opening', 'engine.js · globe-land'],
-  ['Occlusion, ships', 'real walls, spaceships', 'occlusion · ships'],
+  ['Occlusion, extras', 'real walls, spaceships', 'occlusion · extras/'],
   ['Developer tools', 'notebook, bench, takes', 'notes · bench · takes'],
 ];
 function figDevice() {
@@ -315,7 +314,7 @@ ${T(894, 572, 'Node, no packages.', 'q')}${T(894, 590, 'A story plays alone', 'q
 <line class="a" x1="790" y1="226" x2="888" y2="226" marker-start="url(#ar-device)" marker-end="url(#ar-device)"/>${T(843, 218, 'room keys', 'lb', ' text-anchor="middle"')}
 <line class="a" x1="790" y1="340" x2="888" y2="340" marker-start="url(#ar-device)" marker-end="url(#ar-device)"/>${T(843, 332, 'jobs, logs', 'lb', ' text-anchor="middle"')}
 <line class="a" x1="778" y1="492" x2="888" y2="492" marker-start="url(#ar-device)" marker-end="url(#ar-device)"/>${T(843, 484, 'scenes', 'lb', ' text-anchor="middle"')}`;
-  return { name: 'device', w: 1120, h: 640, body, label: `The shell, loaded first, provides nine things: renderer and VR/AR, loading stories, the Stories screens, sound, the menu and settings, shared rooms, story assembly, occlusion and spaceships, developer tools. Below it a slot runs one story (${PK.length} packages) or the studio. The relay beside it holds rooms, scenes, bench jobs and serves the test place's files.` };
+  return { name: 'device', w: 1120, h: 640, body, label: `The shell, loaded first, provides nine things: renderer and VR/AR, loading stories, the Stories screens, sound, the menu and settings, shared rooms, story assembly, occlusion and the extras (spaceships, from extras/), developer tools. Below it a slot runs one story (${PK.length} packages) or the studio. The relay beside it holds rooms, scenes, bench jobs and serves the test place's files.` };
 }
 
 // 2. built once, or put together when it opens

@@ -11,6 +11,17 @@
 const GOG_CARD = 'VR goggles: in a headset, with editing off, take them with the grip and bring them to your face to fly through the cell. Grip near your face and pull away to take them off. Each person\'s own.';
 const GOG_ADD = 'A pair of goggles to put on in a headset: they fly you through the cell of Back into the cell, a game for one, sitting or standing still.';
 const GOG = { asked: false, hid: false, last: '' };
+// (v373) what goggles start: the shell's flight (no game in their record), or the extra they name (HOST.extras:
+// extras/<key>/); the item's card offers the flight and every extra listed on this device, and says when the one they
+// name is not here (they then start nothing)
+const gogExtras = () => (HOST.extras && HOST.extras.list ? HOST.extras.list().filter(m => !m.refused) : []);
+function gogBlocks(r, dis) {
+  const xs = gogExtras(), g = r.game || '', m = g ? xs.find(e => e.key === g) : null;
+  const row = [{ id: 'gog:flight', label: 'The flight', act: 'i:game', v: '', on: !g, dis }].concat(xs.map(e => ({ id: 'gog:' + e.key, label: e.title, act: 'i:game', v: e.key, on: g === e.key, dis })));
+  if (g && !m) row.push({ id: 'gog:' + g, label: g + ' (not here)', act: 'i:game', v: g, on: true, dis });
+  return [{ p: g ? 'VR goggles: in a headset, with editing off, take them with the grip and bring them to your face to start ' + (m ? m.title : g) + '. Each person\'s own.' : GOG_CARD, c: 'faint' },
+    { label: 'They start', row }].concat(g && !m ? [{ p: 'They name ' + g + ', which is not on this device: here they start nothing.', c: 'faint' }] : []);
+}
 const isGoggles = it => !!(it && it.kind === 'p' && it.rec && it.rec.shape === 'goggles');
 // what a headset may put on here: goggles shown to you, editing off, the scene's own (a locked pair too: nothing moves)
 const wearable = it => isGoggles(it) && XR.on && !editOn() && !!STU.scene && !!it.shown && !it.notHere && !it.hid;
@@ -20,6 +31,7 @@ const gogOn = () => !!(HOST.flight && HOST.flight.on && HOST.flight.on() && HOST
 const gogHide = () => gogOn() && !!HOST.flight.shown();
 // taken by the grip: the shell's game and its data fetched now, so they are ready at the face
 function gogTaken(it) {
+  if (it.rec.game) { if (HOST.extras && HOST.extras.load && HOST.extras.meta(it.rec.game)) HOST.extras.load(it.rec.game); plog('goggles taken', { id: it.id, game: it.rec.game }); return; }   // (an extra's: fetched now, if it is listed)
   if (HOST.flight) HOST.flight.prepare();
   else if (HOST.flightLoad) HOST.flightLoad().then(F => { if (F) F.prepare(); });
   plog('goggles taken', { id: it.id });
@@ -27,10 +39,24 @@ function gogTaken(it) {
 // carried (e8_xr.js carryItem, each frame): within the shell's reach of the head they go on
 const _gg = new THREE.Vector3();
 function gogCarry(c, it) {
-  const F = HOST.flight;
-  if (!F) return;
+  const F = HOST.flight, game = it.rec.game || '';
+  if (!F && !game) return;
   it.holder.getWorldPosition(_gg);
-  if (_gg.distanceTo(XR.head) > F.WEAR.on) return;
+  if (_gg.distanceTo(XR.head) > (F ? F.WEAR.on : 0.2)) return;
+  if (game) {
+    // (v373: goggles naming an extra start it, HOST.extras.start: they are back where they stand at once; one not on this
+    // device, or refused here, says so (the shell's notice) once a carry and they stay in the hand)
+    if (c.grab.said) return;
+    c.grab.said = true;
+    const why = HOST.extras && HOST.extras.start ? HOST.extras.start(game, 'goggles') : 'none';
+    plog('goggles start', { id: it.id, game, why: why || '' });
+    if (why) return;
+    c.grab = null;
+    gogBack(it, true);
+    buzz(c, 0.6, 60);
+    if (!xrHeld()) endChange();
+    return;
+  }
   // (v198: refused here, camera mode, a phone or no right controller: they stay in the hand, said once a carry)
   const why = F.whyNot();
   if (why) { if (!c.grab.said) { c.grab.said = true; F.wear({ owner: 'studio', id: it.id }); } return; }
@@ -50,7 +76,7 @@ function gogBack(it, quiet) {
 function gogStep(dt) {
   try { gogScreens(performance.now()); } catch (e) { if (!GOGS.err) { GOGS.err = String(e.message || e); console.warn('the game screen:', e); } }
   let any = false;
-  for (const it of STU.items.values()) if (isGoggles(it)) { any = true; break; }
+  for (const it of STU.items.values()) if (isGoggles(it) && !it.rec.game) { any = true; break; }   // (goggles naming an extra need no flight)
   if (any && !HOST.flight && !GOG.asked && HOST.flightLoad) { GOG.asked = true; HOST.flightLoad().then(F => { if (!F) GOG.asked = false; }); }
   const F = HOST.flight;
   if (!F || F.owner() !== 'studio') { if (!XR.on && GOG.hid) { GOG.hid = false; GL.world.visible = true; } return; }

@@ -819,7 +819,7 @@ function stickWalk(c, gp, dt) {
     _gh.normalize();
     const v = 1.5 * dt * Math.min(1, (m - 0.15) / 0.85) / m, fx = -ay * v, sx = ax * v;   // (forward and to the side)
     XR.walk.x -= _gh.x * fx - _gh.z * sx; XR.walk.z -= _gh.z * fx + _gh.x * sx;
-  } else if (hand === 'right' && !shipFlying()) {
+  } else if (hand === 'right' && !extraHolds(c.src)) {
     let th = turnSmooth(ax, dt, -1);   // (v202: the shell's Turn setting, smooth by default)
     if (th === null) {
       if (Math.abs(ax) < 0.3) { XR.turnArm = true; return; }
@@ -858,8 +858,9 @@ function turnSmooth(ax, dt, sign) {
   return -sign * Math.sign(ax) * MOVE.rate * k * k * dt;
 }
 const xrSelfMove = () => !!(HOST.xr && HOST.xr.walkSelf && HOST.xr.walkSelf());
-// (a spaceship flying, the shell's ships.js: the right controller is the ship's, so its stick turns nothing here)
-const shipFlying = () => !!(HOST.ships && HOST.ships.flying && HOST.ships.flying());
+// (a controller the shell's slot gives to its holder, HOST.extras: an extra's spaceship flying holds the right one, so its
+// stick turns nothing here)
+const extraHolds = src => !!(HOST.extras && HOST.extras.claims && HOST.extras.claims(src));
 // once a frame for each controller, before any carry (xrBegin), so what a hand carries is placed on the scene as it now
 // stands: true when it moved the scene
 function stickMove(c, dt) {
@@ -879,7 +880,7 @@ function stickMove(c, dt) {
     XR.walk.x -= _gh.x * fx - _gh.z * sx; XR.walk.z -= _gh.z * fx + _gh.x * sx;
     return true;
   }
-  if (hand !== 'right' || shipFlying()) return false;
+  if (hand !== 'right' || extraHolds(c.src)) return false;
   let th = turnSmooth(ax, dt, -1);
   if (th === null) {
     if (Math.abs(ax) < MOVE.back) { c.moveArm = true; return false; }

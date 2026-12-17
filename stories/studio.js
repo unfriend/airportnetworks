@@ -11792,6 +11792,7 @@ function norm(kind, x, id) {
     if (x.press != null) { const pr = normPressRec(x.press); if (pr === null) return null; if (pr) r.press = pr; }
     if (x.stream != null) { const t = streamKeep(x.stream, kind); if (t === null) return null; if (t) r.stream = t; }
     if (x.trail != null) { const t = trailKeep(x.trail); if (t === null) return null; r.trail = t; }
+    if (x.game != null && x.game !== 'flight') { if (shape !== 'goggles' || typeof x.game !== 'string' || !/^[a-z][a-z0-9-]{1,30}$/.test(x.game)) return null; r.game = x.game; }
     return lockOf(x, showsOf(x, grabOf(x, r)));
   }
   if (kind === 'e') {
@@ -14450,6 +14451,7 @@ Object.assign(ITEM_ACT, {
   shape: (it, v) => { if (it.kind === 'p' && SHAPE_PRIMS.includes(v) && it.rec.shape !== 'goggles') setRec(it.id, { shape: v }); },
   colour: (it, v) => { if (it.kind === 'p' && /^#[0-9a-f]{6}$/.test(v)) setRec(it.id, { colour: v }); },
   look: (it, v) => { if (it.kind === 'p' && (v === 'colour' || v === 'hide')) setRec(it.id, { look: v }); },
+  game: (it, v) => { if (isGoggles(it) && (v === '' || (typeof v === 'string' && /^[a-z][a-z0-9-]{1,30}$/.test(v) && v !== 'flight'))) setRec(it.id, { game: v || undefined }); },
   pgrow: (it, v) => {
     const [ax, d] = String(v).split(':'), i = +ax;
     if (it.kind !== 'p' || !(i >= 0 && i < 3)) return;
@@ -21801,21 +21803,42 @@ function gaitState(id) {
 const GOG_CARD = 'VR goggles: in a headset, with editing off, take them with the grip and bring them to your face to fly through the cell. Grip near your face and pull away to take them off. Each person\'s own.';
 const GOG_ADD = 'A pair of goggles to put on in a headset: they fly you through the cell of Back into the cell, a game for one, sitting or standing still.';
 const GOG = { asked: false, hid: false, last: '' };
+const gogExtras = () => (HOST.extras && HOST.extras.list ? HOST.extras.list().filter(m => !m.refused) : []);
+function gogBlocks(r, dis) {
+  const xs = gogExtras(), g = r.game || '', m = g ? xs.find(e => e.key === g) : null;
+  const row = [{ id: 'gog:flight', label: 'The flight', act: 'i:game', v: '', on: !g, dis }].concat(xs.map(e => ({ id: 'gog:' + e.key, label: e.title, act: 'i:game', v: e.key, on: g === e.key, dis })));
+  if (g && !m) row.push({ id: 'gog:' + g, label: g + ' (not here)', act: 'i:game', v: g, on: true, dis });
+  return [{ p: g ? 'VR goggles: in a headset, with editing off, take them with the grip and bring them to your face to start ' + (m ? m.title : g) + '. Each person\'s own.' : GOG_CARD, c: 'faint' },
+    { label: 'They start', row }].concat(g && !m ? [{ p: 'They name ' + g + ', which is not on this device: here they start nothing.', c: 'faint' }] : []);
+}
 const isGoggles = it => !!(it && it.kind === 'p' && it.rec && it.rec.shape === 'goggles');
 const wearable = it => isGoggles(it) && XR.on && !editOn() && !!STU.scene && !!it.shown && !it.notHere && !it.hid;
 const gogOn = () => !!(HOST.flight && HOST.flight.on && HOST.flight.on() && HOST.flight.owner() === 'studio');
 const gogHide = () => gogOn() && !!HOST.flight.shown();
 function gogTaken(it) {
+  if (it.rec.game) { if (HOST.extras && HOST.extras.load && HOST.extras.meta(it.rec.game)) HOST.extras.load(it.rec.game); plog('goggles taken', { id: it.id, game: it.rec.game }); return; }
   if (HOST.flight) HOST.flight.prepare();
   else if (HOST.flightLoad) HOST.flightLoad().then(F => { if (F) F.prepare(); });
   plog('goggles taken', { id: it.id });
 }
 const _gg = new THREE.Vector3();
 function gogCarry(c, it) {
-  const F = HOST.flight;
-  if (!F) return;
+  const F = HOST.flight, game = it.rec.game || '';
+  if (!F && !game) return;
   it.holder.getWorldPosition(_gg);
-  if (_gg.distanceTo(XR.head) > F.WEAR.on) return;
+  if (_gg.distanceTo(XR.head) > (F ? F.WEAR.on : 0.2)) return;
+  if (game) {
+    if (c.grab.said) return;
+    c.grab.said = true;
+    const why = HOST.extras && HOST.extras.start ? HOST.extras.start(game, 'goggles') : 'none';
+    plog('goggles start', { id: it.id, game, why: why || '' });
+    if (why) return;
+    c.grab = null;
+    gogBack(it, true);
+    buzz(c, 0.6, 60);
+    if (!xrHeld()) endChange();
+    return;
+  }
   const why = F.whyNot();
   if (why) { if (!c.grab.said) { c.grab.said = true; F.wear({ owner: 'studio', id: it.id }); } return; }
   c.grab = null;
@@ -21831,7 +21854,7 @@ function gogBack(it, quiet) {
 function gogStep(dt) {
   try { gogScreens(performance.now()); } catch (e) { if (!GOGS.err) { GOGS.err = String(e.message || e); console.warn('the game screen:', e); } }
   let any = false;
-  for (const it of STU.items.values()) if (isGoggles(it)) { any = true; break; }
+  for (const it of STU.items.values()) if (isGoggles(it) && !it.rec.game) { any = true; break; }
   if (any && !HOST.flight && !GOG.asked && HOST.flightLoad) { GOG.asked = true; HOST.flightLoad().then(F => { if (!F) GOG.asked = false; }); }
   const F = HOST.flight;
   if (!F || F.owner() !== 'studio') { if (!XR.on && GOG.hid) { GOG.hid = false; GL.world.visible = true; } return; }
@@ -24940,7 +24963,7 @@ function itemBlocks(it, B, ed) {
   } else if (it.kind === 'p') {
     const hides = r.look === 'hide';
     B.push({ h: r.name, sub: 'Shape' + hiddenSub(it, it.shown) }, { kv: [['Shape', SHAPE_WORD[r.shape]], ['Size', r.size.map(metres).join(' × ') + ' (x, height, z)'], ['Look', hides ? 'hides what is behind it' : 'in its colour']] },
-      ...(r.shape === 'goggles' ? [{ p: GOG_CARD, c: 'faint' }] : [{ label: 'Shape', row: SHAPE_PRIMS.map(k => ({ id: 'pshape:' + k, label: SHAPE_WORD[k], act: 'i:shape', v: k, on: r.shape === k, dis })) }]),
+      ...(r.shape === 'goggles' ? gogBlocks(r, dis) : [{ label: 'Shape', row: SHAPE_PRIMS.map(k => ({ id: 'pshape:' + k, label: SHAPE_WORD[k], act: 'i:shape', v: k, on: r.shape === k, dis })) }]),
       { label: 'Look', row: [{ id: 'look:colour', label: 'Colour', act: 'i:look', v: 'colour', on: !hides, dis }, { id: 'look:hide', label: 'Hides things', act: 'i:look', v: 'hide', on: hides, dis }] },
       { p: hides ? 'Invisible: it hides the scene behind it (in AR your room shows through it; in VR the floor and sky). Seen only while editing, as a see-through fill.' : 'Drawn in its colour, lit as the objects are.', c: 'faint' },
       { label: 'Colour' + (hides ? ' (seen only while editing)' : ''), row: SHAPE_COLS.map(([c, n]) => ({ id: 'colour:' + c, label: n, act: 'i:colour', v: c, on: r.colour === c, sw: c, dis })) },
@@ -30316,7 +30339,7 @@ function stickWalk(c, gp, dt) {
     _gh.normalize();
     const v = 1.5 * dt * Math.min(1, (m - 0.15) / 0.85) / m, fx = -ay * v, sx = ax * v;
     XR.walk.x -= _gh.x * fx - _gh.z * sx; XR.walk.z -= _gh.z * fx + _gh.x * sx;
-  } else if (hand === 'right' && !shipFlying()) {
+  } else if (hand === 'right' && !extraHolds(c.src)) {
     let th = turnSmooth(ax, dt, -1);
     if (th === null) {
       if (Math.abs(ax) < 0.3) { XR.turnArm = true; return; }
@@ -30339,7 +30362,7 @@ function turnSmooth(ax, dt, sign) {
   return -sign * Math.sign(ax) * MOVE.rate * k * k * dt;
 }
 const xrSelfMove = () => !!(HOST.xr && HOST.xr.walkSelf && HOST.xr.walkSelf());
-const shipFlying = () => !!(HOST.ships && HOST.ships.flying && HOST.ships.flying());
+const extraHolds = src => !!(HOST.extras && HOST.extras.claims && HOST.extras.claims(src));
 function stickMove(c, dt) {
   const gp = c.src && c.g.visible && c.src.gamepad;
   if (!XR.clear || XR.stories || xrAway() || !xrSelfMove() || REC || gogOn() || !gp || !gp.axes || gp.axes.length < 4) { c.moveArm = false; return false; }
@@ -30356,7 +30379,7 @@ function stickMove(c, dt) {
     XR.walk.x -= _gh.x * fx - _gh.z * sx; XR.walk.z -= _gh.z * fx + _gh.x * sx;
     return true;
   }
-  if (hand !== 'right' || shipFlying()) return false;
+  if (hand !== 'right' || extraHolds(c.src)) return false;
   let th = turnSmooth(ax, dt, -1);
   if (th === null) {
     if (Math.abs(ax) < MOVE.back) { c.moveArm = true; return false; }
@@ -31932,7 +31955,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'fd728c8dbb8759db';
+const STUDIO_BUILD = '3dc57b9d764619a6';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

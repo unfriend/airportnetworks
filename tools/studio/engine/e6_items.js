@@ -170,6 +170,9 @@ function norm(kind, x, id) {
     if (x.press != null) { const pr = normPressRec(x.press); if (pr === null) return null; if (pr) r.press = pr; }   // (e6t_press.js)
     if (x.stream != null) { const t = streamKeep(x.stream, kind); if (t === null) return null; if (t) r.stream = t; }   // (its streams to the output page, v158: e6v_stream.js)
     if (x.trail != null) { const t = trailKeep(x.trail); if (t === null) return null; r.trail = t; }   // (a trail of light behind it, v158: e6x_trails.js)
+    // (v373, FORMAT networks-80: goggles may name the extra they start, HOST.extras, kept only when set; absent or 'flight':
+    // the shell's flight through the cell; anything else, or on another shape, makes it bad: e6z_goggles.js)
+    if (x.game != null && x.game !== 'flight') { if (shape !== 'goggles' || typeof x.game !== 'string' || !/^[a-z][a-z0-9-]{1,30}$/.test(x.game)) return null; r.game = x.game; }
     return lockOf(x, showsOf(x, grabOf(x, r)));
   }
   if (kind === 'e') {
