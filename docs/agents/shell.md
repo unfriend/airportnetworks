@@ -44,17 +44,17 @@
 - 2697: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
 - 2827: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
   - 3114: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3189: Extras (`HOST.extras`, `extras/`, v373) (6.6 KB)
-- 3254: How modular things are (read from the code on 17 December 2026, not remeasured) (1.5 KB)
-- 3264: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3353: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3419: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3534: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3579: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3589: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3610: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3725: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3818: From CLAUDE.md (6.1 KB)
+- 3189: Extras (`HOST.extras`, `extras/`, v373) (6.7 KB)
+- 3255: How modular things are (read from the code on 17 December 2026, not remeasured) (1.5 KB)
+- 3265: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3354: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3420: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3535: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3580: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3590: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3611: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3726: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3819: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3237,8 +3237,9 @@ studio's feature, not an extra; they hold the controllers through the same slot.
   `line()`, the Shared dialog's people list each one's `person(id)`, the station icons' eye cones `running()`.
 - **Rooms** (`room: true`): this headset's presence carries `x: { <key>: out() }` (shared.js's `presenceOut`; a camera's
   none), someone's presence goes to each extra's `presIn(id, part, ts)`, an effect on `x.<key>` to its `fxIn(v, by)`
-  (an extra's own throw is caught by `HOST.extras` and said once on the console; one in the room's call into
-  `HOST.extras` goes into `__collabLog` as `extra hook failed`, once for each key and hook);
+  (an extra's own throw in any hook, `frame` too, is caught by `HOST.extras`, said once on the console and put in
+  `__collabLog` through the link's `log` as `extra hook failed`; one in the room's call into `HOST.extras` goes there
+  under the same name; each once for each key and hook, at most 64);
   an extra sends with its link's `send(v)` (`LINK.xsend`). `FORMAT` networks-80. Presenter mode: on a headset that is not
   the presenter nothing starts (`press`, `act`, `start`), and as presenter mode begins every running extra stops.
 - **Start and stop by name** (`start(key, why)`, `stop(why)`): the studio's goggles naming an extra (their record's

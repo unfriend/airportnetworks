@@ -540,8 +540,8 @@
     return send({ t: 'fx', k, v });
   }
   // a throw in the room's calls into the extras (presIn, fxIn) goes into this log once for each extra's key and hook, so
-  // one that throws on every message cannot fill its 1000 entries (an extra's own hook that throws is caught and said
-  // by HOST.extras itself, index.html)
+  // one that throws on every message cannot fill its 1000 entries (an extra's own hook that throws is caught by
+  // HOST.extras itself, index.html, and put in this log through LINK.log under the same name, once a key and hook)
   const XFAIL = new Set();
   function extraFailed(hook, key, e) {
     const k = hook + ' ' + String(key || '').slice(0, 40);
