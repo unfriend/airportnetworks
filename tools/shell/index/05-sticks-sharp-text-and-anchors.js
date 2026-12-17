@@ -521,7 +521,10 @@ Object.assign(HOST.xr, (function () {
     for (const L of SH.L) {
       const P = L.which === 'menu' ? mn : sp && sp[L.which], m = P && P.mesh && P.mesh.material;
       const drawn = !!(m && P.cv && m.visible !== false && shown(P.mesh));
-      const on = drawn && want0 && !!space && P.cv.width === L.w && P.cv.height === L.h && (L.order === 'front') === front && (L.fail < 90 || now >= L.retry);
+      // (plan row PB: in front, a panel seen from behind, its plain back shown, puts its layer out of sight: the eye buffer
+      // under a layer in front could not show the back if the compositor drew a quad's back face, which the spec forbids
+      // but no headset has shown us; behind the scene the opaque back covers the layer whatever the compositor does)
+      const on = drawn && want0 && !(front && P.back && P.back.mesh && P.back.mesh.visible) && !!space && P.cv.width === L.w && P.cv.height === L.h && (L.order === 'front') === front && (L.fail < 90 || now >= L.retry);
       if (!on) {
         // (not drawn at all, a panel hidden or the menu closed: out of sight at once; drawn as ever again from the next
         // frame: out of sight a frame later, so the hole and the layer go together)

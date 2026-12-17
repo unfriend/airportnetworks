@@ -30502,6 +30502,8 @@ function xrUpdate(S) {
   GL.world.visible = !land && !away && !gogHide();
   if (land !== XR.landShown) { XR.landShown = land; HOST.setUrl(land); }
   GL.world.updateWorldMatrix(true, false);
+  XR.panelGroup.updateWorldMatrix(true, false);
+  panelBackTick(XR.panelGroup, XR.panels);
   XR.camLocal.copy(XR.head);
   GL.world.worldToLocal(XR.camLocal);
   XR.signL.copy(GL.world.quaternion).invert();
@@ -30682,6 +30684,7 @@ function xrSetup() {
   XR.foot.mesh.position.set(0, -(mw * 1200 / 1024) / 2 - 0.012 - (mw * 176 / 1024) / 2, 0);
   for (const P of [XR.main, XR.foot]) { XR.panelGroup.add(P.mesh); XR.panels.push(P); }
   XR.panelMeshes = XR.panels.map(P => P.mesh);
+  panelBack(XR.main); panelBack(XR.foot);
   XR.solid = GL.sets.stage.solid;
   xrOn('enter', tcAttach);
   for (let i = 0; i < 2; i++) xrController(i);
@@ -30921,6 +30924,43 @@ function panelDepth(P, inScene) {
   P.inScene = m.depthTest = m.depthWrite = inScene;
   m.alphaTest = inScene ? 0.1 : 0; m.needsUpdate = true;
   P.mesh.renderOrder = inScene ? -1 : 50;
+}
+function panelBack(P) {
+  const B = makePanel(P.w >> 2, P.h >> 2, P.mesh.geometry.parameters.width, (ctx, B) => {
+    const m = HOST.meta && HOST.meta(XR_HERE), col = (m && m.col) || VC.cyan, w = B.w, h = B.h;
+    const c = /^#([0-9a-f]{6})$/i.exec(col), n = c ? parseInt(c[1], 16) : 0xffffff;
+    ctx.clearRect(0, 0, w, h); rr(ctx, 0, 0, w, h, 7); ctx.fillStyle = col; ctx.fill();
+    ctx.fillStyle = (0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255 > 0.45 ? '#04131c' : '#ffffff';
+    let s = Math.min(40, Math.floor(h * 0.6));
+    for (; s > 14; s--) { ctx.font = `700 ${s}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`; if (ctx.measureText(B.t).width <= w - 24) break; }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(B.t, w / 2, h / 2, w - 24);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  });
+  B.mesh.rotation.y = Math.PI; B.mesh.position.z = -0.001;
+  P.mesh.add(B.mesh); P.back = B; B.t = undefined; B.n = 0;
+  return B;
+}
+function panelBackDraw(B, first) {
+  B.t = panelBackTitle(); B.draw(B.ctx, B); B.tex.needsUpdate = true;
+  if (first) try { GL.renderer.initTexture(B.tex); } catch (e) {   }
+}
+function panelBackTitle() {
+  try { return String(typeof xrTitle === 'function' ? xrTitle() : typeof XR_TITLE === 'string' ? XR_TITLE : XR_HERE); } catch (e) { return ''; }
+}
+function panelBackTick(g, Ps) {
+  const e = g.matrixWorld.elements, h = XR.head;
+  const behind = (h.x - e[12]) * e[8] + (h.y - e[13]) * e[9] + (h.z - e[14]) * e[10] < 0;
+  for (let i = 0; i < Ps.length; i++) {
+    const P = Ps[i], B = P.back;
+    if (!B) continue;
+    if (B.t === undefined) panelBackDraw(B, true);
+    const was = B.mesh.visible;
+    B.mesh.visible = behind && P.mesh.visible;
+    if (!B.mesh.visible) continue;
+    panelDepth(B, P.inScene);
+    if ((was && (++B.n & 31)) || panelBackTitle() === B.t) continue;
+    panelBackDraw(B, false);
+  }
 }
 const PANEL_SIG_FIRST = 1, HOVER_PATCH = 1, HOVER_OWN = 1;
 function panelTick(P, now, force) {
@@ -31892,7 +31932,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '548e59475b403afa';
+const STUDIO_BUILD = 'fd728c8dbb8759db';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

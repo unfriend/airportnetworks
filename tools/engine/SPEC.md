@@ -473,6 +473,14 @@ adds them itself where the file is not the story's own whole copy (`tools/engine
   keeping the story's own), and every real story's build clean with its real sets and the kit (`--full -`, which writes no
   file). Run it after changing `groups.mjs`, a group or `tools/engine/defaults/`, then `node tools/engine/all.mjs --check`.
 
+A part may declare more than one name when the new ones go only where the part goes (no story declares them; the check
+above refuses a clash): the part `panelDepth` (`e6_panels.js`) also declares `panelBack`, `panelBackDraw`,
+`panelBackTitle` and `panelBackTick`, the panels' plain backs (plan row PB, 16 December 2026; `docs/agents/shell.md`, "Panels per story"),
+which the shared `xrSetup` and `xrUpdate` (`e5_xr.js`) and the studio's own call. Every story and the studio take
+`panelDepth`, so no `//#use` list changed and no `PART_FLOOR` was needed: a story's program is put together from the
+shell's `engine.js` as it opens, so the new names come with the `xrSetup` that calls them (a shell release; the studio's
+`stories/studio.js` is built whole).
+
 ### Who takes what, written from the builds (`tools/engine/takenby.mjs`, 7 December 2026)
 
 The tables in this file that say who takes a group, a part, a default or another story's file are written by
