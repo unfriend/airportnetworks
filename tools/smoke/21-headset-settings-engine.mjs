@@ -671,6 +671,16 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     if (!await press('lim:lang:de') || await sx('LANG') !== 'de' || await sp.evaluate(() => localStorage.getItem('passLang')) !== 'de') bad.push('pass: Deutsch pressed, the story in ' + await sx('LANG'));
     if (await sx('JSON.stringify(collabState())') !== st0) bad.push('pass: the language reached collab.state()');
     if (!await press('lim:lang:en') || await sx('LANG') !== 'en') bad.push('pass: English pressed, the story in ' + await sx('LANG'));
+    // (the review of plan row PL) a story with many languages: three a row above four, at most nine with the one on show
+    // among them (here the eleventh): three rows of buttons, 76 px apart, so the rows below stay on the panel; the hook
+    // stood in for a moment on pass, its own put back
+    const many = await sp.evaluate(() => {
+      const C = HOST.collab, cur = HOST.cur, own = cur.langs, ls = ['en', 'de', 'fr', 'it', 'es', 'nl', 'pt', 'sv', 'da', 'fi', 'pl'];
+      cur.langs = () => ({ list: ls, on: 'pl', set: () => {} });
+      try { window.__tick(3); const ids = C.menuIds().filter(i => /^lim:lang:/.test(i)), rs = ids.map(i => C.menuFind(i));
+        return { n: ids.length, pl: ids.includes('lim:lang:pl'), cols: new Set(rs.slice(0, 3).map(r => r.x)).size, rows: [...new Set(rs.map(r => r.y))].map(y => y - rs[0].y).join() }; } finally { cur.langs = own; window.__tick(3); }
+    });
+    if (many.n !== 9 || !many.pl || many.cols !== 3 || many.rows !== '0,76,152') bad.push('eleven languages: ' + JSON.stringify(many) + ' (9 shown, the one on show among them, three a row, three rows 76 px apart)');
     await done();
     for (const k of ['airports', 'flock']) {
       await openXR(k);

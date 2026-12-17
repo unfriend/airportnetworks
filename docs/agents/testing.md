@@ -8,7 +8,7 @@
 - 178: Listing the tests and the docs' tools (4.9 KB)
 - 232: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
 - 278: The smoke test (`tools/smoke.mjs`) (80.0 KB)
-  - 330: Smoke blocks (45.4 KB)
+  - 330: Smoke blocks (45.5 KB)
   - 413: `--only <words>` and `--block <id>` (2.0 KB)
   - 435: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 445: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
@@ -335,7 +335,7 @@ names the groups of the main page's steps: `start page` (the landing page, no st
 (load, scrub, slideshow, cues, explore, draw hooks, its own steps, its load in steps and its anchored placement),
 `switch while loading`, `parked` (the design room), `repeat` (Repeat one and Repeat all), `headset settings` (its own
 page: labels, cards, free moving, subtitles, panels, the frame-rate read-out, the keypad, the limited menu's language
-buttons: pass's two, none for airports or the flock, plan row PL), `focus mode` (with phones,
+buttons: pass's two, eleven stood in on pass shown as nine three a row, none for airports or the flock, plan row PL), `focus mode` (with phones,
 tablets, iPhone) and `old links`.
 
 | Block (`--only ...`) | Page and time | What it protects; traps |

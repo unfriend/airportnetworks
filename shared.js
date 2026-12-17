@@ -6608,10 +6608,13 @@
     button(S, 'subs', x, y, bw, 60, su ? 'Subtitles: on' : 'Subtitles: off', () => HOST.xr.setSubs(!su), { on: su, px: 23 });
     note('The spoken words, low in your view. This headset only', y);
     y += 76;
-    // the story's languages (langButtons: a story that states two or more), two a row, each named in itself; this headset only
-    const lg = langButtons();
-    for (let i = 0; i < lg.length; i += 2) {
-      for (let j = 0; j < 2 && i + j < lg.length; j++) { const o = lg[i + j]; button(S, 'lim:lang:' + o.l, x + j * (bw + 16), y, bw, 60, o.name, o.fn, { on: o.on, tog: null, px: 23 }); }
+    // the story's languages (langButtons: a story that states two or more), each named in itself; this headset only. Two a
+    // row up to four, three a row above that, and at most nine (three rows), the one on show always among them, so a story
+    // with many languages never pushes the rows below off the panel
+    const lgAll = langButtons(), lg = lgAll.slice(0, 9), lc = lg.length > 4 ? 3 : 2, lw = (w - 16 * (lc - 1)) / lc;
+    if (lgAll.length > 9 && !lg.some(o => o.on)) { const on = lgAll.find(o => o.on); if (on) lg[8] = on; }
+    for (let i = 0; i < lg.length; i += lc) {
+      for (let j = 0; j < lc && i + j < lg.length; j++) { const o = lg[i + j]; button(S, 'lim:lang:' + o.l, x + j * (lw + 16), y, lw, 60, o.name, o.fn, { on: o.on, tog: null, px: lc === 3 ? 21 : 23 }); }
       y += 76;
     }
     // the pages HOST.menuPage added (V2: the network viewer's card of your own), two a row, each opening its page here
