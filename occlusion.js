@@ -6,7 +6,8 @@
 // itself (no reprojection), written as each eye's depth in a full-view pass drawn first (1.7 ms of an 11 ms frame); the
 // room drawn depth-only (3 ms for 31,299 triangles), built again only when its shape really changes.
 // Nothing is drawn in colour: things are only hidden. Never hidden: what is drawn over everything (the menu, the
-// notices, the subtitles, the frame-rate read-out, labels and cards set on top); hidden as real things would be: the
+// notices, the subtitles, the frame-rate read-out, labels and cards set on top), and story panels with Sharp text on (a
+// layer of their own, composited over the scene's: index.html); hidden as real things would be: the
 // scenes, cards in 3D, the circles' rings and icons. This headset's own setting (xrOccl, #occl=): 'depth' (the default
 // since v195: what the headset sees, people, hands, furniture), 'both' (with the room scan), 'room' or 'off'; a story may
 // ask for its own (scene(mode); the studio, for a scene that says so), cleared when the story changes. Smooth edges
@@ -26,8 +27,10 @@ HOST.occlusion = (HOST.quietly || (fn => fn()))(function () {
   // world, not only people; the stored keys are as before, so nothing is migrated)
   const MODES = ['both', 'room', 'depth', 'off'], NEXT = { depth: 'both', both: 'room', room: 'off', off: 'depth' };
   const SAY = { depth: 'yes', both: 'yes, with the room scan', room: 'room scan only', off: 'nothing' };
-  const NOTE = { depth: 'Real things in front of a scene hide it, as in the room.', both: 'Real things and the room scan\'s walls and furniture hide a scene.',
-    room: 'Only the room scan\'s walls and furniture hide a scene.', off: 'Nothing real hides a scene.' };
+  // (plan row OL, 16 December 2026: each note says what is never hidden, drawn over everything: the menu, panels with
+  // Sharp text on (a layer of their own) and labels on top; two lines in the headset menu with "This headset's own.")
+  const NOTE = { depth: 'Real things hide a scene; never menus, Sharp-text panels or labels on top.', both: 'Real things and the room scan hide a scene; never menus, Sharp-text panels or labels on top.',
+    room: 'Only the room scan hides a scene; never menus, Sharp-text panels or labels on top.', off: 'Nothing real hides a scene.' };
   // (v327) while AR's ladder (index.html, HOST.xr) asks for less, no depth and no room scan are asked for, whatever the
   // mode: the note says so first (not while the mode in use hides nothing), and the menu's row asks for everything again
   // (HOST.xr.arAgain), keeping its mode; in the session that was asked for less, the note then says to enter AR again
@@ -42,18 +45,43 @@ HOST.occlusion = (HOST.quietly || (fn => fn()))(function () {
   // system menu); no depth for this long while it had come; no part of the room posed for this long; the watchdog's
   // first try at least this long after the last ask, each next one twice as long, at most cap tries after the session's
   // start, a sleep or the depth (the room) back steadily for calm; the depth's calls throwing on this many frames in a row
-  const T0 = { wake: 10000, lost: 1500, room: 2000, every: 10000, cap: 6, throws: 30, calm: 10000 }, T = Object.assign({}, T0);
+  // (look: how often the Debug line's state is looked at for the run log, only while a run records)
+  const T0 = { wake: 10000, lost: 1500, room: 2000, every: 10000, cap: 6, throws: 30, calm: 10000, look: 250 }, T = Object.assign({}, T0);
   let own = 'depth', smooth = true;
   try { const v = localStorage.getItem('xrOccl'); if (MODES.includes(v)) own = v; } catch (e) { /* storage blocked */ }
   // (Smooth edges on by default since v196; the owner, 24 November 2026: "my defaults would be Real world hides: yes,
   // and Smooth edges on": a stored 'off' stays off, and nothing is written until a person chooses)
   try { smooth = localStorage.getItem('xrOcclSmooth') !== 'off'; } catch (e) { /* storage blocked */ }
-  const O = { over: null, root: null, quad: null, room: null, mats: {}, roomMat: null, warned: {}, lost: false, restored: 0 };
+  const O = { over: null, root: null, quad: null, room: null, mats: {}, roomMat: null, warned: {}, lost: false, restored: 0, by: '', rn: 0, rs: 0, rk: 0, st: '', stAt: 0 };
   let S = null;   // per session: what it was given, the depth this frame, the room's parts
   const msg = e => String((e && e.message) || e).slice(0, 160);
   const warn = (k, e) => { if (!O.warned[k]) { O.warned[k] = true; console.warn('Occlusion: ' + k + (e ? ': ' + msg(e) : '')); } };
   // the shell's log (shared.js: it goes to the relay with a headset's alignment samples), when it is there
-  const clog = (ev, data) => { try { if (HOST.collab && HOST.collab.log) HOST.collab.log(ev, data); } catch (e) { /* no log */ } };
+  const clog = (ev, data) => { try { if (HOST.collab && HOST.collab.log) HOST.collab.log(ev, data); } catch (e) { /* no log */ } rlog(ev.replace(/^occlusion /, ''), data); };
+  // (plan row OL, 16 December 2026: the owner, "Occlusion still not working sometimes, why?") the same events, the mode's
+  // changes and the Debug line's state also go into the automatic run log (notes.js, HOST.notes.runEvent: one event, occl,
+  // what first), so a worn headset's log says what occlusion did without a room; at most RCAP.all a session, the last of
+  // them one 'cap' event, the shape's renews (every 2 s while it changes) at most RCAP.shape of them; past the cap a reserve
+  // of RCAP.keep for the events that say the most (RKEEP: a new session, gave up, back), so a fault late in a long session
+  // still shows (the review of plan row OL)
+  const RCAP = { all: 300, shape: 50, keep: 20 }, RKEEP = ['session', 'gave up', 'back'];
+  function rlog(what, data) {
+    try {
+      const N = HOST.notes;
+      if (!N || !N.runEvent || !(N.running && N.running())) return;
+      if (what === 'renew' && data && data.why === 'shape' && ++O.rs > RCAP.shape) return;
+      if (O.rn < RCAP.all - 1) O.rn++;
+      else {
+        if (O.rn === RCAP.all - 1) { O.rn++; N.runEvent('occl', { what: 'cap', n: RCAP.all, keep: RKEEP.join(', ') }); }
+        if (!RKEEP.includes(what) || O.rk >= RCAP.keep) return;
+        O.rk++;
+      }
+      // (the shell log's own what, depth or room, goes as of: back, steady and gave up carry it)
+      const x = Object.assign({ what }, data);
+      if (data && 'what' in data) { x.what = what; x.of = data.what; }
+      N.runEvent('occl', x);
+    } catch (e) { /* never in the way */ }
+  }
   const get = (o, k) => { try { return o[k] === undefined ? null : o[k]; } catch (e) { return null; } };
   const depthActive = () => { const v = S ? get(S.session, 'depthActive') : null; return v === true || v === false ? v : null; };
   const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -62,6 +90,41 @@ HOST.occlusion = (HOST.quietly || (fn => fn()))(function () {
   // (v327) the Real world hides row's line: LESS while AR's ladder asks for less, AGAIN in a session asked for less once
   // the ladder is back at its start, '' else and while the mode in use hides nothing
   const lessLine = () => (mode() === 'off' ? '' : lessWhy() ? LESS : S && S.less ? AGAIN : '');
+  // (plan row OL) the Debug line's state in a word, and why where it says: 'none' (not in AR), 'granted' (depth this frame,
+  // or within the last second), 'waiting', 'stopped' (depth that had come, none for over a second), 'gave up' (the
+  // watchdog's cap: why 'depth' or 'room'), 'no depth' (why: what the session said), 'not used' (the mode uses no depth)
+  function status() {
+    if (!S) return { st: 'none', why: '' };
+    const Q = S.depth, D = S.D, m = mode(), t = performance.now();
+    if (S.td.gave) return { st: 'gave up', why: S.everDepth ? 'depth' : 'no depth came: ' + (Q.why || 'none given') };
+    if (S.tr.gave) return { st: 'gave up', why: 'room' };
+    if (!Q.enabled) return { st: 'no depth', why: S.less ? 'AR asks for less: ' + S.less : Q.why || '' };
+    if (!(m === 'both' || m === 'depth')) return { st: 'not used', why: m };
+    if ((D && D.eyes.find(Boolean)) || (S.lastDepthAt && t - S.lastDepthAt < 1000)) return { st: 'granted', why: D ? (D.eyes.some(E => E && E.cpu) ? 'CPU' : 'GPU') + ' ' + (D.used || '?') : '' };
+    if (S.everDepth && S.missSince && t - S.missSince > 1000) return { st: 'stopped', why: '' };
+    return { st: 'waiting', why: '' };
+  }
+  // the state into the run log as it changes (looked at every T.look while a run records; 'none' as the session ends)
+  function stLook(t, force) {
+    if (!force && t - O.stAt < T.look) return;
+    O.stAt = t;
+    const N = HOST.notes;
+    if (!N || !N.running || !N.running()) { O.st = ''; return; }
+    const x = status(), k = x.st + '|' + x.why;
+    if (k === O.st) return;
+    if (!O.st && x.st === 'none') { O.st = k; return; }
+    O.st = k;
+    rlog('state', { st: x.st, why: String(x.why).slice(0, 120), mode: mode(), ago: S && S.lastDepthAt ? Math.round(t - S.lastDepthAt) : -1, tries: S ? S.td.n : 0, renews: S ? S.renews : 0 });
+  }
+  // a change of the mode in use, with what changed it (by: 'menu', 'link', 'scene' (a studio scene), 'story change' (a
+  // story's own forgotten), 'room defaults' (developer mode's settings back to the defaults))
+  function modeSaid(was, by) {
+    const m = mode(), k = m + (smooth ? 's' : '');
+    O.by = by;
+    if (k === was) return;
+    rlog('mode', { mode: m, was: was.replace(/s$/, ''), sm: smooth ? 1 : 0, by, own, over: O.over || '', ar: ar() });
+  }
+  const modeKey = () => mode() + (smooth ? 's' : '');
 
   // ---------------------------------------------------------------------------------------------- the shaders
   // The room test's own (room-test/index.html), less what only it needs (the picture, the depth's own view). Values are
@@ -269,6 +332,8 @@ void main() {
     S.less = lessWhy();   // (why this session was asked for less, v327: the Debug line says it)
     if (!Q.enabled) Q.why = S.less ? 'not asked for: AR asks for less' : 'not given by the browser';
     else if (Q.usage !== 'cpu-optimized' && !bind()) Q.enabled = false;
+    O.rn = 0; O.rs = 0; O.rk = 0; O.st = '';
+    rlog('session', { mode: mode(), sm: smooth ? 1 : 0, by: O.by, depth: Q.enabled, usage: Q.usage || '', format: Q.format || '', why: Q.why || '', planes: S.planesOn, meshes: S.meshesOn, less: S.less || '' });
     // a sleep: the session hidden, then visible again (a short glance at the system menu is no sleep); answered on the
     // next frame (step)
     const me = S, vis = () => {
@@ -313,6 +378,7 @@ void main() {
     dropDepth();
     S = null;
     hide();
+    if (O.st) stLook(performance.now(), true);
   }
   // Ask again for what the session gave (v131). After a long sleep a Quest's runtime may stop, or start again, its depth
   // and its room scan, and nothing asked again (as with anchors not tracked after standby): the depth as at the start (a
@@ -763,7 +829,7 @@ void main() {
     if (t - (S.stepAt || t) > 5000) { S.missSince = 0; S.unposedSince = 0; S.throwRun = 0; }
     S.stepAt = t;
     const sc = storyScene();
-    if (!sc) { hide(); S.missSince = 0; S.unposedSince = 0; S.throwRun = 0; return; }
+    if (!sc) { hide(); S.missSince = 0; S.unposedSince = 0; S.throwRun = 0; stLook(t); return; }
     make();
     if (O.root.parent !== sc) sc.add(O.root);
     const m = mode(), wantD = m === 'both' || m === 'depth', wantR = m === 'both' || m === 'room';
@@ -790,6 +856,7 @@ void main() {
     // (a give-up of what the mode no longer uses says nothing more: the Debug line asks to leave AR only for what is wanted)
     if (!wantD && (S.td.gave || S.back.depth)) { S.td.gave = 0; S.back.depth = false; }
     if (!wantR && (S.tr.gave || S.back.room)) { S.tr.gave = 0; S.back.room = false; }
+    stLook(t);
   }
   // depth that had come and is wanted, the views there, but none for T.lost; or its calls throwing on T.throws frames in
   // a row (from the start too)
@@ -838,20 +905,21 @@ void main() {
     // the ladder's start): the headset menu shows it alone (its two lines), a press only asks again while it is LESS
     less: lessLine,
     // (written only when a person (or a link) chooses: a headset that never chose follows the default)
-    set(m) { if (!MODES.includes(m)) return; own = m; try { localStorage.setItem('xrOccl', m); } catch (e) { /* storage blocked */ } },
+    // (by, plan row OL: what changed it, for the run log: 'menu' unless said, 'link' from #occl=)
+    set(m, by) { if (!MODES.includes(m)) return; const was = modeKey(); own = m; try { localStorage.setItem('xrOccl', m); } catch (e) { /* storage blocked */ } modeSaid(was, by || 'menu'); },
     // Smooth edges (v195): this headset's own, on by default since v196 (it costs four reads a pixel in place of one)
     smooth: () => smooth,
-    setSmooth(on) { smooth = !!on; try { localStorage.setItem('xrOcclSmooth', smooth ? 'on' : 'off'); } catch (e) { /* storage blocked */ } },
+    setSmooth(on, by) { const was = modeKey(); smooth = !!on; try { localStorage.setItem('xrOcclSmooth', smooth ? 'on' : 'off'); } catch (e) { /* storage blocked */ } modeSaid(was, by || 'menu'); },
     // (v328, the room's settings reset: shared.js) both back to their defaults, nothing kept (as before a person chose)
-    defaults() { own = 'depth'; smooth = true; try { localStorage.removeItem('xrOccl'); localStorage.removeItem('xrOcclSmooth'); } catch (e) { /* storage blocked */ } },
+    defaults() { const was = modeKey(); own = 'depth'; smooth = true; try { localStorage.removeItem('xrOccl'); localStorage.removeItem('xrOcclSmooth'); } catch (e) { /* storage blocked */ } modeSaid(was, 'room defaults'); },
     // a story's own (the studio's scene: true is 'depth' since v195, as the default, 'both' only when asked by name;
     // false 'off', null this headset's own again); cleared when the story changes (detach)
-    scene(m) { O.over = m === true ? 'depth' : m === false ? 'off' : MODES.includes(m) ? m : null; return O.over; },
+    scene(m) { const was = modeKey(); O.over = m === true ? 'depth' : m === false ? 'off' : MODES.includes(m) ? m : null; modeSaid(was, 'scene'); return O.over; },
     sig: () => mode() + (O.over ? '!' : '') + (ar() ? 'a' : '') + (smooth ? 's' : '') + (S && (S.td.gave || S.tr.gave) ? 'x' : '') + (l => (l === LESS ? 'l' : l ? 'g' : ''))(lessLine()),
     ar, wrap,
     // the shell, before a story is disposed: out of its scene (hung in the next one's on its first frame) and its own
     // choice forgotten
-    detach() { O.over = null; if (O.root && O.root.parent) O.root.parent.remove(O.root); },
+    detach() { const was = modeKey(), had = !!O.over; O.over = null; if (had) modeSaid(was, 'story change'); if (O.root && O.root.parent) O.root.parent.remove(O.root); },
     // the WebGL context lost and restored (index.html's makeRenderer): nothing drawn meanwhile; restored, our own GL
     // objects (the probe's program, its quad and framebuffer, the zero textures) belong to the lost context, so they are
     // forgotten and the session's part begins anew on the next frame (three.js makes its own again; the headset's layer
@@ -863,6 +931,10 @@ void main() {
       if (S && S.D) { S.D.zero = {}; S.D.cpuTex = []; S.D.cpuZero = null; }
       end();
     },
+    // (plan row OL) the Debug line's state in a word ({ st, why }: status() above), the depth's age for the run log's rows
+    // (ms since the last frame with depth; -1 none yet this session; null not in AR, or no depth wanted: the session gave
+    // none, or the mode in use is room or off, so a run without depth reads as no alarm) and what last changed the mode
+    status, age: () => (S && S.depth.enabled && (mode() === 'both' || mode() === 'depth') ? (S.lastDepthAt ? Math.round(performance.now() - S.lastDepthAt) : -1) : null), by: () => O.by,
     // the Debug tab's line
     line() {
       const m = mode(), what = SAY[m] + (O.over ? ' (the scene\'s)' : '');
@@ -881,7 +953,7 @@ void main() {
       return { m: mode(), sm: smooth ? 1 : 0, u: Q.usage || '', f: Q.format || '', k: D && D.kind ? kindKey(D.kind) : '', r: D ? D.used : '', a: depthActive(), n: S.frames, v: S.valid,
         ago: S.lastDepthAt ? Math.round(performance.now() - S.lastDepthAt) : -1, e: Q.errors, pl: S.planes.size, me: S.meshes.size, po: S.posed, rn: S.renews, rr: S.roomRenews };
     },
-    // for tests: the times above shortened ({ wake, lost, room, every, cap, throws, calm }, in ms; null the defaults again)
+    // for tests: the times above shortened ({ wake, lost, room, every, cap, throws, calm, look }, in ms; null the defaults again)
     times(o) {
       if (o === null) Object.assign(T, T0);
       else if (o) for (const k of Object.keys(T)) if (typeof o[k] === 'number' && o[k] >= 0) T[k] = o[k];
@@ -897,7 +969,7 @@ void main() {
         room: S ? { planes: S.planes.size, meshes: S.meshes.size, built: S.built, merges: S.merges, verts: S.mverts, on: [S.planesOn, S.meshesOn], parts: S.parts } : null,
         lastDepthAt: S ? S.lastDepthAt : 0, hiddenAt: S ? S.hiddenAt : 0, hidLast: S ? S.hidLast : 0, renews: S ? S.renews : 0, roomRenews: S ? S.roomRenews : 0,
         redecides: S ? S.redecides : 0, resumes: S ? S.resumes : 0, bindings: S ? S.bindings : 0, posed: S ? S.posed : 0, depthActive: depthActive(),
-        tries: S ? { depth: S.td.n, room: S.tr.n } : null, gaveUp: S ? { depth: !!S.td.gave, room: !!S.tr.gave } : null, told: !!(S && S.told) };
+        tries: S ? { depth: S.td.n, room: S.tr.n } : null, gaveUp: S ? { depth: !!S.td.gave, room: !!S.tr.gave } : null, told: !!(S && S.told), by: O.by, status: status() };
     },
     parts: () => ({ root: O.root, quad: O.quad, room: O.room }),
   };

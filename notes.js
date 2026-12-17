@@ -603,7 +603,10 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   // Developer mode only, this device's own, never in a room's keys or collab.state(). While on: every frame's interval
   // (the frame hook's time: the XR frame's in a session) and HOST.perf's counts of the story's frame, a row a second
   // (RUN_COLS), and events as they happen; sent to the relay in parts every 30 s, on stop and as the page is hidden.
-  const RUN_COLS = ['w', 'story', 'mode', 't', 'ch', 'sets', 'n', 'avg', 'p95', 'max', 'over', 'tri', 'calls', 'pts', 'js', 'hz', 'q', 'xr'];
+  // (plan row OL, 16 December 2026: dage, the depth's age in AR, ms since real-world occlusion's last frame with depth: -1
+  // none yet this session, null outside AR, occlusion not loaded or no depth wanted (HOST.occlusion.age()); occlusion.js adds
+  // its own events, occl. 19 columns of the relay's 40, relay/notes.mjs)
+  const RUN_COLS = ['w', 'story', 'mode', 't', 'ch', 'sets', 'n', 'avg', 'p95', 'max', 'over', 'tri', 'calls', 'pts', 'js', 'hz', 'q', 'xr', 'dage'];
   // (v330: recMax, a run the room's switch started, Record every device, at most 30 minutes; hands, the hand lines every 10 s)
   const RUNT = { part: 30000, max: 2 * 3600 * 1000, recMax: 30 * 60 * 1000, hands: 10000, keep: 7200, hzs: [30, 45, 48, 50, 60, 72, 75, 80, 90, 100, 120, 144, 165, 240] };
   const R = { on: false, auto: false, rec: null, recLast: null, id: '', nonce: '', at: 0, p0: 0, seq: 0, rows: [], queue: [], keep: [], sending: false, err: '', sent: 0, rowsN: 0, lastPart: 0,
@@ -665,7 +668,8 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     const sets = G(() => HOST.cur.peek("typeof GL !== 'undefined' && GL.sets ? Object.keys(GL.sets).filter(k => GL.sets[k].group && GL.sets[k].group.visible).join('+') : ''"), '') || '';
     const jn = S.jsN;
     R.rows.push([S.w0, R.key || '', R.mode || '', A ? +(+A.t || 0).toFixed(2) : null, ch, String(sets).slice(0, 120), n, r1(sum / n), r1(d[Math.min(n - 1, Math.ceil(n * 0.95) - 1)]), r1(d[n - 1]), over,
-      jn ? Math.round(S.tri / jn) : null, jn ? Math.round(S.calls / jn) : null, jn ? Math.round(S.pts / jn) : null, jn ? +(S.js / jn).toFixed(2) : null, hz, q, R.xr || '']);
+      jn ? Math.round(S.tri / jn) : null, jn ? Math.round(S.calls / jn) : null, jn ? Math.round(S.pts / jn) : null, jn ? +(S.js / jn).toFixed(2) : null, hz, q, R.xr || '',
+      R.xr === 'ar' ? G(() => (HOST.occlusion && HOST.occlusion.age ? HOST.occlusion.age() : null), null) : null]);
     R.rowsN++;
   }
   // the run's context as it begins: never a room's names or a story's state (a run is frame times)

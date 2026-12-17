@@ -313,6 +313,37 @@ if (cmd === 'list') {
     L.push(mmss(((r.w || t0) - t0) / 1000) + '  ' + (r.ev === 'room relay' ? pad(String(r.what || '?'), 10, true) : pad(r.ev, 10, true)) + '  ' + keys.map(k => k + '=' + r[k]).join(' '));
   }
   console.log(L.join('\n'));
+} else if (cmd === 'occl' && target) {
+  // (plan row OL, 16 December 2026: real-world occlusion in a run log: its occl events { what, ... } (session, mode, state,
+  // renew, back, steady, gave up, room, cap) beside the session's xr, hidden, shown, story and start and stop events, a line
+  // each; then the stretches of AR seconds whose rows say the depth was over a second old (dage); docs/agents/shell.md, "Run logs")
+  let g;
+  if (existsSync(target)) { try { g = JSON.parse(readFileSync(target, 'utf8')); } catch (e) { die(target + ': not JSON'); } } else g = await getLog(target);
+  const evs = (g.rows || []).filter(r => !Array.isArray(r) && ['occl', 'xr', 'hidden', 'shown', 'story', 'start', 'stop'].includes(r.ev));
+  const t0 = g.first || g.at || 0, at = w => mmss(((w || t0) - t0) / 1000), L = ['Run ' + g.id + ': ' + evs.filter(r => r.ev === 'occl').length + ' occlusion events'];
+  for (const r of evs) {
+    const keys = Object.keys(r).filter(k => k !== 'w' && k !== 'ev' && k !== 'what');
+    L.push(at(r.w) + '  ' + pad(r.ev === 'occl' ? String(r.what || '?') : '(' + r.ev + ')', 10, true) + '  ' + keys.map(k => k + '=' + r[k]).join(' '));
+  }
+  const di = (g.cols || []).indexOf('dage'), wi = (g.cols || []).indexOf('w');
+  if (di < 0) L.push('', '(no dage column: a run from before plan row OL)');
+  else {
+    const rows = (g.rows || []).filter(r => Array.isArray(r) && r[di] !== null && r[di] !== undefined);
+    let run = null; const out = [];
+    for (const r of rows) {
+      const old = r[di] > 1000 || r[di] < 0;
+      if (old) { if (!run) run = { a: r[wi], b: r[wi], worst: r[di], n: 0 }; run.b = r[wi]; run.n++; run.worst = Math.max(run.worst, r[di]); }
+      else if (run) { out.push(run); run = null; }
+    }
+    if (run) out.push(run);
+    // (each stretch with the mode and state of the last occl state or mode event before its end, so a stretch while depth
+    // was waiting or had stopped is told from one where the mode changed; rows where no depth was wanted carry null: skipped)
+    const sts = evs.filter(r => r.ev === 'occl' && (r.what === 'state' || r.what === 'mode' || r.what === 'session'));
+    const near = w => { let m = '', st = ''; for (const r of sts) { if (r.w > w) break; if (r.mode) m = r.mode; if (r.what === 'state') st = r.st + (r.why ? ' (' + r.why + ')' : ''); } return (m ? 'mode ' + m : '') + (st ? (m ? ', ' : '') + 'state ' + st : ''); };
+    L.push('', rows.length + ' seconds in AR with depth wanted; ' + (out.length ? out.length + ' stretches with none for over a second (or none yet):' : 'the depth never over a second old.'));
+    for (const x of out) { const n = near(x.b); L.push('  ' + at(x.a) + ' to ' + at(x.b) + '  ' + x.n + ' s, ' + (x.worst < 0 ? 'none yet' : 'up to ' + Math.round(x.worst / 100) / 10 + ' s old') + (n ? '; ' + n : '')); }
+  }
+  console.log(L.join('\n'));
 } else if (cmd === 'pull' && target) {
   for (const id of await ids(target)) { const r = await pull(id, out); console.log(join(r.dir, r.log ? 'perf.txt' : 'note.md')); }
 } else if (cmd === 'transcribe' && target) {
@@ -336,5 +367,5 @@ if (cmd === 'list') {
   await call('/api/notes/' + encodeURIComponent(target), { status: 'done' });
   console.log(target + ' marked done');
 } else {
-  die('Usage: node tools/notes/notes.mjs list [--all] | pull <id|new> [--out dir] | transcribe <id|new> [--model small] | done <id> | perf <run id|log.json> | hands <run id|log.json> [--who name] | rooms <run id|log.json> | perfrun <run id|result.json> [<run id|result.json>] [--md out.md]\nEnvironment: NOTES_RELAY, NOTES_TOKEN');
+  die('Usage: node tools/notes/notes.mjs list [--all] | pull <id|new> [--out dir] | transcribe <id|new> [--model small] | done <id> | perf <run id|log.json> | hands <run id|log.json> [--who name] | rooms <run id|log.json> | occl <run id|log.json> | perfrun <run id|result.json> [<run id|result.json>] [--md out.md]\nEnvironment: NOTES_RELAY, NOTES_TOKEN');
 }

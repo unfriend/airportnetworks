@@ -167,12 +167,21 @@ async function careReply(a, D, S, save) {
     const pr = S.proxBoot === boot ? S.prox || 'FAR' : 'FAR';
     return done('VR POWER MANAGER (dumpsys vrpowermanager)\n  mHeadsetMounted=false\n  Virtual proximity state: ' + pr + '\n  mSleepTimeoutMs=900000\n');
   }
+  // (plan row OL, the sleep step: sleepBy in care says what lets this headset sleep: open (default: prox_open, an older
+  // build), disable (automation_disable alone, its sensor uncovered: a build that ignores prox_open), key (the sleep key
+  // alone), never (nothing); asleep until the wake-up key, as dumpsys power says)
+  const by = D.sleepBy || 'open', nap = async () => { S.slept = boot; await save(); };
   if (a[1] === 'am' && a[2] === 'broadcast') {
     const act = a[4] || '';
     if (!D.noprox && !D.proxStuck && act === 'com.oculus.vrpowermanager.prox_close') { S.prox = 'CLOSE'; S.proxBoot = boot; await save(); }
-    if (!D.noprox && act === 'com.oculus.vrpowermanager.automation_disable') { S.prox = 'DISABLED'; S.proxBoot = boot; await save(); }
+    if (!D.noprox && act === 'com.oculus.vrpowermanager.automation_disable') { S.prox = 'DISABLED'; S.proxBoot = boot; await save(); if (by === 'disable') await nap(); }
+    // (plan row OL: the sleep step lets the hold go as the headset taken off)
+    if (!D.noprox && by !== 'disable' && act === 'com.oculus.vrpowermanager.prox_open') { S.prox = 'OPEN'; S.proxBoot = boot; await save(); if (by === 'open') await nap(); }
     return done('Broadcasting: Intent { act=' + act + ' flg=0x400000 }\nBroadcast completed: result=0\n');
   }
+  if (c === 'shell input keyevent KEYCODE_SLEEP') { if (by !== 'never') await nap(); return done(''); }
+  if (c === 'shell input keyevent KEYCODE_WAKEUP' && S.slept) { S.slept = ''; await save(); }   // (then answered below as before)
+  if (c === 'shell dumpsys power' && S.slept === boot) return done('POWER MANAGER (dumpsys power)\n\nPower Manager State:\n  mWakefulness=Asleep\n  mWakefulnessChanging=false\n\nDisplay Power: state=OFF\n');
   const W = v('wifi') || { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 };   // (EV: S.wifi, a network joined by fleet setup)
   if (c === 'shell cmd wifi status') {
     if (D.old) return done('Unknown command: status\n', 255);

@@ -1,0 +1,16 @@
+{ "v": 1,
+ "label": "occlusion across a sleep: before, then 1, 10 and 60 s after waking (plan row OL; run with --sleep 60)",
+ "need": "xr",
+ "limit": 1500,
+ "ttl": 1800,
+ "adb": false,
+ "with": {"occl": "depth", "auto": false, "hz": 120, "fps": false, "fov": "story"},
+ "steps": [
+  {"cmd": "report"},
+  {"cmd": "open", "story": "airports"},
+  {"cmd": "wait", "sec": 8},
+  {"cmd": "probe", "name": "occlsleep", "args": {"wait": 120, "back": 900, "at": [1, 10, 60]}, "label": "occlusion before the sleep, then 1, 10 and 60 s after waking"},
+  {"cmd": "pic", "w": 640, "soft": true},
+  {"cmd": "report"}
+ ]
+}

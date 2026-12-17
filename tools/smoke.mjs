@@ -22370,8 +22370,12 @@ if (runs('occlusion')) {
   const logN = () => op.evaluate(() => (window.__collabLog || []).reduce((m, e) => (e.ev === 'frame times' ? m : Math.max(m, e.n)), 0));
   const logSince = n => op.evaluate(n => (window.__collabLog || []).filter(e => e.n > n && /^(occlusion|webgl)/.test(e.ev)), n);
   const fake = () => op.evaluate(() => { const F = window.__occl; return { pauses: F.pauses, resumes: F.resumes, bindings: F.bindings }; });
+  // (plan row OL, 16 December 2026: occlusion's events in the run log, notes.js's runEvent, each { ev: 'occl', what, ... }: a
+  // run recording stood in for from here to the context's loss (HOST.notes's running and runEvent alone, the rest its own))
+  const runEvs = (what) => op.evaluate(w => (window.__occlRun || []).filter(e => !w || e.what === w), what);
+  await op.evaluate(() => { const real = HOST.notes; window.__occlRun = []; window.__occlNotes = real; HOST.notes = Object.assign(real ? Object.create(real) : {}, { running: () => true, runEvent: (ev, o) => { if (ev === 'occl') window.__occlRun.push(Object.assign({ ev }, o)); return true; } }); });
   await step('occlusion: a short hide changes nothing (v131: no renew, no resume, no new binding)', async () => {
-    await op.evaluate(() => { HOST.occlusion.times({ wake: 600, lost: 400, room: 400, every: 300, calm: 1e9 }); HOST.occlusion.set('depth'); const F = window.__occl; F.near = 0.5; F.far = 4; });
+    await op.evaluate(() => { HOST.occlusion.times({ wake: 600, lost: 400, room: 400, every: 300, calm: 1e9, look: 50 }); HOST.occlusion.set('depth'); const F = window.__occl; F.near = 0.5; F.far = 4; });
     await shows('before any sleep', '0101');
     const s0 = await st();
     if (s0.renews || s0.roomRenews || s0.resumes || s0.redecides || s0.bindings !== 1 || s0.depthActive !== true || !(s0.lastDepthAt > 0) || s0.hiddenAt)
@@ -22392,6 +22396,10 @@ if (runs('occlusion')) {
     if (s.renews !== 1 || s.resumes !== 1 || F.resumes !== 1 || F.pauses || s.bindings !== 2 || s.depthActive !== true || s.depth.eyes.join() !== 'true,true' || s.tries.depth !== 0
       || !rn || rn.why !== 'wake' || !(rn.hidden >= 790) || rn.depthActive !== false || rn.room || !bk || bk.why !== 'wake')
       errors.push('occlusion: after a long sleep ' + JSON.stringify({ s, L, F }));
+    // (the run log has them too, and the Debug line's state granted again, with the depth's age)
+    const R = await runEvs(), rr = R.find(e => e.what === 'renew' && e.why === 'wake'), rb = R.find(e => e.what === 'back' && e.of === 'depth' && e.why === 'wake'), rs = R.filter(e => e.what === 'state');
+    if (!rr || !(rr.hidden >= 790) || !rb || !rs.length || rs[rs.length - 1].st !== 'granted' || !(rs[rs.length - 1].ago >= 0) || s.status.st !== 'granted')
+      errors.push('occlusion: a long sleep in the run log ' + JSON.stringify({ R, status: s.status }));
   });
   await step('occlusion: the depth dies with no sleep: the watchdog asks again (a new binding), the plane hidden again', async () => {
     const n0 = await logN();
@@ -22446,6 +22454,9 @@ if (runs('occlusion')) {
     const s = await st(), line = await op.evaluate(() => HOST.occlusion.line());
     await op.evaluate(() => window.__occl.run(800));
     const s2 = await st(), L = await logSince(n0), told = await op.evaluate(() => HOST.collab.notes().filter(x => x.title === 'The real world no longer hides things').length);
+    const RG = await runEvs();
+    if (RG.filter(e => e.what === 'gave up' && e.of === 'depth').length !== 1 || !RG.some(e => e.what === 'state' && e.st === 'gave up' && e.why === 'depth') || !RG.some(e => e.what === 'state' && e.st === 'stopped') || s.status.st !== 'gave up')
+      errors.push('occlusion: gave up in the run log ' + JSON.stringify({ RG: RG.slice(-14), status: s.status }));
     if (!s.gaveUp.depth || s.tries.depth !== 6 || !s.told || s2.renews !== s.renews || s2.tries.depth !== 6 || !/depth stopped \d+ s ago: leave AR and enter again/.test(line) || told !== 1
       || L.filter(e => e.ev === 'occlusion gave up').length !== 1 || L.filter(e => e.ev === 'occlusion renew').length !== 6)
       errors.push('occlusion: never back ' + JSON.stringify({ s, s2, line, told, L: L.map(e => e.ev + ':' + (e.why || e.what || '')) }));
@@ -22495,12 +22506,19 @@ if (runs('occlusion')) {
     await op.evaluate(() => HOST.occlusion.scene('both'));
     if ((await st()).mode !== 'both') errors.push('occlusion: scene(\'both\') is not the depth and the room');
     await op.evaluate(() => HOST.occlusion.scene(null));
+    // (the mode's changes in the run log, with what changed them: the scene's own, the story change that forgot it, the menu)
+    await op.evaluate(() => { HOST.occlusion.set('room'); HOST.occlusion.set('both'); });
+    const M = (await runEvs('mode')).map(e => e.by + ':' + e.was + '>' + e.mode);
+    const want = ['scene:both>off', 'story change:off>both', 'scene:both>depth', 'scene:depth>both', 'menu:both>room', 'menu:room>both'];
+    if (want.some(w => !M.includes(w)) || M.includes('scene:both>both')) errors.push('occlusion: the mode\'s changes in the run log ' + JSON.stringify(M));
   });
   await step('occlusion: the session ends: nothing of it drawn on the page', async () => {
     await op.evaluate(() => window.__occl.session.end());
     await op.waitForTimeout(300);
     const s = await st();
     if (s.session || s.root || s.quad) errors.push('occlusion: after the session ' + JSON.stringify(s));
+    const R = await runEvs('state');
+    if (!R.length || R[R.length - 1].st !== 'none') errors.push('occlusion: the session\'s end in the run log ' + JSON.stringify(R.slice(-3)));
   });
   await step('occlusion: the WebGL context lost and restored (v131): logged, occlusion\'s own GL objects forgotten; a new session\'s depth hides the plane after it', async () => {
     const n0 = await logN();
@@ -22529,6 +22547,10 @@ if (runs('occlusion')) {
     await shows('a session after the context came back', '0101');
     const s = await st();
     if (!s.gl.vao || !s.gl.probe || !s.depth || !s.depth.decided || s.renews) errors.push('occlusion: a session after the context came back ' + JSON.stringify(s));
+    // (a session's start in the run log: the mode, what it was given; then the stand-in run ends)
+    const SE = await runEvs('session'), se = SE[SE.length - 1];
+    if (!se || se.mode !== 'depth' || se.depth !== true || se.usage !== 'gpu-optimized' || se.by !== 'menu') errors.push('occlusion: the session\'s start in the run log ' + JSON.stringify(SE));
+    await op.evaluate(() => { HOST.notes = window.__occlNotes; HOST.occlusion.times({ look: 250 }); });
     // (ended as the page's own, at any age: a fraction of a second old, a plain end would be a strike on AR's ladder, v249;
     // two in a row step it down, v327)
     await op.evaluate(() => { HOST.occlusion.set('both'); return HOST.xr.endOwn(window.__occl.session); });

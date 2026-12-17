@@ -593,6 +593,26 @@ async function postTrace(id, steps, cmd = 'trace') {
     await sleep(500);
   }
 }
+// (plan row OL, 16 December 2026; SPEC 45) --sleep <sec> on run: the adb helper beside the headset lets it sleep as if taken off
+// for sec seconds from the page job's first occlsleep probe step, then wakes it. Posted once the page job runs, so it goes to
+// the helper of the headset that took it; the helper waits for the step itself (waitForStep), 5 s into it
+const SLEPT = s => !!s && s.cmd === 'probe' && s.name === 'occlsleep';
+async function postSleep(id, steps, sec) {
+  const i = steps.findIndex(SLEPT);
+  if (i < 0) die('--sleep: the job has no occlsleep probe step');
+  for (;;) {
+    const r = await call('/api/bench/jobs/' + id);
+    if (ENDED.includes(r.state)) { console.error(`--sleep: job ${id} ended (${r.state}) before it ran: no sleep`); return ''; }
+    if (r.state === 'running') {
+      const s = await heads(), t = { v: 1, to: 'adb', label: ('sleep ' + sec + ' s in job ' + id).slice(0, 80), limit: Math.min(3600, sec + 600), steps: [{ cmd: 'sleep', sec, job: id, step: i, after: 5 }] };
+      if (helping(s, r.hs).length) t.hs = r.hs; else if (O.hs) t.hs = O.hs;
+      const tid = await postJob(t, Object.assign({}, O, { hs: t.hs }));
+      console.error(`Sleep job ${tid} queued (${sec} s from step ${i + 1} of job ${id}, step=${i}${t.hs ? ', for ' + t.hs + '\'s helper' : ''}).`);
+      return tid;
+    }
+    await sleep(1000);
+  }
+}
 async function sayOverlay() { const l = await overlayLine(); if (l) console.error(l); }
 // a page job posted, waited for and shown (ab, budget, replay): fair settings, expect, the options every job takes
 function pageJob(job, steps) {
@@ -871,7 +891,7 @@ async function threeAbCmd() {
 const argv = process.argv.slice(2), cmd = argv[0];
 const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--systrace', '--stale', '--no-measure', '--build', '--why']);
 const withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against', '--three', '--pics',
-  '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters', '--hold', '--step']);
+  '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters', '--hold', '--step', '--sleep']);
 const O = {}, pos = [];
 for (let i = 1; i < argv.length; i++) {
   const a = argv[i];
@@ -885,6 +905,7 @@ if (O.three !== undefined && !(REVS.includes(O.three) && ['whole', 'budget', 'ru
 if (O.pics !== undefined && !['whole', 'three-ab'].includes(cmd)) die('Usage: --pics is for whole and three-ab whole:... (SPEC 44.5)');
 if (O.wait !== undefined && !(+O.wait > 0)) die('Usage: --wait <seconds>');
 if (O.hold !== undefined && !(+O.hold >= 10 && +O.hold <= 1800)) die('Usage: --hold <seconds> (10 to 1800)');
+if (O.sleep !== undefined && !(cmd === 'run' && +O.sleep >= 5 && +O.sleep <= 1800)) die('Usage: run <plan> --sleep <seconds> (5 to 1800; SPEC 45)');
 // (L4, SPEC 37: run of a plan with a group takes two to four headsets, ids or their helpers' names, the first the one that acts)
 if (O.hs !== undefined && O.hs.includes(',')) {
   const list = O.hs.split(',').map(x => x.trim()).filter(Boolean);
@@ -923,6 +944,8 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             vrapi [sec=30 | from=<ms> to=<ms>] [job=<id>]: the headset's statistics of the last
                                             sec seconds (default 30) or of from..to (ms on the headset's clock), onto that job;
                                             trace [sec=10] [job=<id> step=<i>]: where the browser's time goes;
+                                            sleep [sec=60] [how=prox|key] [job=<id> step=<i> after=5]: the headset let
+                                            sleep as if taken off, then woken (SPEC 45);
                                             systrace [sec=10] [job=<id> step=<i>]: the whole headset's (atrace and the GPU's
                                             kgsl files: each process's and thread's CPU time, clocks and GPU busy a 10 ms
                                             window, frames over 20 ms and what ran in them; SPEC 38, first run 9 December
@@ -954,7 +977,9 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             the job after it is sent only once the one before is done and its headset, reloaded,
                                             asks again (--hold: how long to wait for that, 300 s; no --no-wait); a plan with
                                             room or peer steps (rooms: a bench room, SPEC 32) is cut only there; --dry: say so,
-                                            post nothing; waits as long as each job's ttl and limit unless --wait says)
+                                            post nothing; waits as long as each job's ttl and limit unless --wait says;
+                                            --sleep <s>: the helper lets the headset sleep s seconds from the plan's occlsleep
+                                            probe step, then wakes it: run occl-sleep --sleep 60, SPEC 45)
   whole <key ...|all> [--cap 1500] [--pics n] [--three 128|187|default] [--no-wait] [--dry] [--need xr|page] [--view ...] [--hs id] [--wait s]
                                             --pics: a picture in the middle of each of n chapters spread over the story (at most
                                             19); --three (also on budget and run): the headset's three.js switched first (as
@@ -1118,6 +1143,8 @@ if (cmd === 'status') {
   const wl = () => (plan.with && Object.keys(plan.with).length ? Object.entries(plan.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing');
   if (O.dry) { process.stdout.write(threeDry()); console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map(({ body: { steps: p }, after }, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}` + (held || O.trace || O.systrace ? `\n  steps: ${p.map(s => s.cmd + (s.do ? ' ' + s.do : '') + (s.label === GATED ? ' (the trace gate)' : '')).join(', ')}` : '') + (after ? `\n  held: sent once job ${k} is done and its headset, reloaded, asks again (its ttl from then)` : '')).join('\n')); console.error('Every job passes the relay\'s own check (relay/bench.mjs parseJob).'); process.exit(0); }
   if ((O.trace || O.systrace) && O['no-wait']) die(`Usage: ${O.trace ? '--trace' : '--systrace'} waits for the jobs (no --no-wait)`);
+  if (O.sleep !== undefined && (O['no-wait'] || O.trace || O.systrace)) die('Usage: --sleep waits for the jobs, and goes without --trace or --systrace (no --no-wait)');
+  if (O.sleep !== undefined && !pj.jobs.some(j => !j.page && (j.body.steps || []).some(SLEPT))) die('--sleep: the plan has no occlsleep probe step');
   if (held && O['no-wait']) die('Usage: this plan is cut at a reload and waits for each job before it sends the next (no --no-wait)');
   // (the jobs sent at once: those before the first held part)
   const first = pj.jobs.findIndex(j => j.after);
@@ -1143,6 +1170,7 @@ if (cmd === 'status') {
   if (O['no-wait']) { console.log(ids.join('\n')); process.exit(0); }
   // (--trace: the first job of the plan that has a measured step)
   if (O.trace || O.systrace) { const f = O.trace ? 'trace' : 'systrace', tj = ids.find(id => stepsOf[id].some(TRACED)); if (!tj) die(`--${f}: no job of the plan has a measure, measured rays or ab step`); const tid = await postTrace(tj, stepsOf[tj], f); if (tid) ids.push(tid); }
+  if (O.sleep !== undefined) { const sj = ids.find(id => stepsOf[id].some(SLEPT)); const tid = sj ? await postSleep(sj, stepsOf[sj], Math.round(+O.sleep)) : ''; if (tid) ids.push(tid); }
   let code = unsent ? 1 : 0;
   for (const id of ids) { const r = await waitFor(id, WAIT, O.hs, true); code = Math.max(code, finish(r, ids.length > 1 && O.md ? Object.assign({}, O, { md: O.md.replace(/(\.md)?$/, '-' + id + '.md') }) : O)); }
   if (unsent) console.error(unsent);
