@@ -3420,10 +3420,10 @@
     ['xrAnchor', 'Anchors: anchored placement holds the scene where this headset placed it in its room, and a reset must not move it'],
     ['threeRev', 'The copy of three.js: read before the shell exists and taken only at a reload; with developer mode off a device loads the default anyway'],
   ];
-  // this headset back to the defaults (why: 'reset', 'join', 'link'), saying so
+  // this device back to the defaults (why: 'reset', 'join', 'link'), saying so
   function settingsDefaults(why) {
     const held = defHeld();
-    if (held) { DEF.held = { why, held, at: Date.now() }; log('settings defaults: not on this headset', { why, held }); return false; }
+    if (held) { DEF.held = { why, held, at: Date.now() }; log('settings defaults: not on this device', { why, held }); return false; }
     let n = 0;
     for (const [what, , fn] of SETTINGS_DEFAULTS) try { fn(); n++; } catch (e) { log('settings defaults: a slip', { what: what.slice(0, 40), err: String(e && e.message || e).slice(0, 120) }); }
     DEF.last = { why, at: Date.now(), n, code: C.code };
@@ -3471,7 +3471,7 @@
     if (!C.code || !devOn()) return false;
     publish([['reset', { at: Math.round(now()), by: C.id }]], true);
     log('settings reset sent', { why: why || 'api' });
-    const t = 'Every other headset in this room is back to the defaults, developer mode off. This device keeps its own.';
+    const t = 'Every other device in this room is back to the defaults, developer mode off. Anchors and the copy of three.js stay. This device keeps its own.';
     if (HOST.session && !CAM.on) notice('Everyone\'s settings reset', t, 4000); else toastSay(t, 4000, 'Everyone\'s settings reset');
     changed();
     return true;
@@ -3489,9 +3489,9 @@
   // the line beside the switch (the menu: short) and in the dialog's row (long)
   function defSay(long) {
     const f = freshKey(), by = f && (freshMine(f) ? 'you' : (member(f.by) || {}).name || 'someone');
-    if (!long) return !C.code ? 'In a room: the other headsets to the defaults, the join sounds' : f ? `Joining: from the defaults (${by})` : 'Reset: every other headset now';   // (v329: one line with hushSay's)
-    return f ? `On, set by ${by}: every headset that joins starts from the defaults, developer mode off; never the device that switched it on` :
-      'Developer mode: Reset puts every other headset in this room back to the app\'s defaults, developer mode off (laptops, phones and this device keep their own); Defaults on joining does the same for each headset that joins';
+    if (!long) return !C.code ? 'In a room: the other devices to the defaults, the join sounds' : f ? `Joining: from the defaults (${by})` : 'Reset: every other device now';   // (v329: one line with hushSay's)
+    return f ? `On, set by ${by}: every device that joins starts from the defaults, developer mode off; never the device that switched it on` :
+      'Developer mode: Reset puts every other device in this room back to the app\'s defaults, developer mode off (anchors, the copy of three.js and this device keep their own; the output page is left out); Defaults on joining does the same for each device that joins';
   }
   // ===================================================== the join and leave sounds, for everyone in the room ==
   // (v329, FORMAT networks-71; the owner, 8 December 2026, on headset Barbara: "Sometimes I hear a beep when I or someone else
