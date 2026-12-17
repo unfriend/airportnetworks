@@ -188,6 +188,7 @@ import { fileURLToPath } from 'url';
 import { stories as storiesOf } from './stories.mjs';
 import { loadThree, routeThree, threeArg, threeRev } from './lib/three.mjs';
 import { launch, launchArgs, setTestPage } from './lib/browser.mjs';
+import { SPOTS } from './lib/seats.mjs';
 // --list prints every flag and its round's purpose (FLAGS, below), --list --checks every check's name per round (read
 // from this file's text, as written, templates unfilled), --help the flags; each exits before any relay or browser starts
 const FLAGS = [
@@ -644,7 +645,8 @@ const TIP = 0.02;
 const frameFor = (P, uuid, by, at) => ({ uuid, o: unapply(SHARED, [P[0], P[1], P[2]]), x: rot(-SHARED[3], rot(P[3], [1, 0, 0])), by, at, src: 'marks' });
 // Every pretend headset stands away from its session's origin (the owner, 27 November 2026, after a headset fault the
 // tests could not see because a pretend head stood at the origin with no turn: "put the test headsets about 180 cm in
-// each direction around origin"). Each pretend device (a browser context) takes the next of SPOTS ([x, z, yaw]): its own
+// each direction around origin"; the rule and the table: tools/lib/seats.mjs). Each pretend device (a browser context)
+// takes the next of SPOTS ([x, z, yaw]): its own
 // spaces (local, local-floor, and a shared space that is only its own floor) are moved in the pretend room, by D, so that
 // at its first session's start its head stands in its local space 1.8 m off in x and in z, turned by a yaw that is no
 // multiple of 90 degrees, a different spot for each device. local keeps its height (WebXR's local space starts at the eyes
@@ -655,7 +657,6 @@ const frameFor = (P, uuid, by, at) => ({ uuid, o: unapply(SHARED, [P[0], P[1], P
 // coordinates takes its space through ownPose(page, P). { origin: true }: the spaces exactly as given (D none), only for a
 // check that truly needs a headset at its origin, saying why at the call. D stays the device's across its sessions, as a
 // headset's floor does.
-const SPOTS = [[1.8, 1.8, 0.6], [-1.8, 1.8, -2.3], [1.8, -1.8, 2.0], [-1.8, -1.8, -0.9]];
 const spotOf = new WeakMap();
 let spotN = 0, spotChecked = false;
 const compose = (A, B) => [...apply(A, B.slice(0, 3)), A[3] + B[3]];
