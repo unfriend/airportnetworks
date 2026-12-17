@@ -1,0 +1,11 @@
+{
+  "about": "Files of this story adapted by hand from another story's file, which no build reads (tools/engine/copies.mjs): seen is the original's fingerprint (comments and spaces aside) when the copy last looked at it. When the original changes, tools/engine/all.mjs and publish.mjs warn until someone has looked whether the change belongs here too and run node tools/engine/copies.mjs --seen <key>.",
+  "copies": [
+    {
+      "file": "sets/net.js",
+      "from": "packages/soil/src/sets/net.js",
+      "seen": "91c76ab213a7e68a",
+      "what": "the soil story's net set: its point shader, glow, twinkle, depth cue, picking, labels and links with per-vertex colour, rebuilt round CDATA"
+    }
+  ]
+}

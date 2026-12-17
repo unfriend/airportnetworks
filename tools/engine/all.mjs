@@ -38,6 +38,12 @@
 // names a part whose code differs from engine.js at HEAD (tools/engine/reach.mjs; --since <commit> compares with another),
 // besides those whose own text changed.
 // [--since <commit>]: the commit the parts are compared with (default HEAD).
+// 17 December 2026 (plan row IR), a giver's readers tested: with files of packages/ given, after the builds each story that
+// reads one of them (its takers, not the file's own story) is proved too: its own tests (src/test-*.mjs) run and, where
+// Playwright with Chromium is installed, it is opened headless (tools/packages/check.mjs --load); the readers with no test
+// of their own are named (tools/engine/readers.mjs; --no-readers skips this). The stories that hold a copy by hand of a
+// file given are named as a warning (tools/engine/copies.mjs); --check without files prints every copy whose original
+// moved since it was seen. Neither copy line ever fails.
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -49,6 +55,8 @@ import { engineFile, hasEngine, GROUPS, groupNames } from './groups.mjs';
 import { usesTable, reaches } from './uses.mjs';
 import { PROGRAM_MOVED, storyFiles } from './story.mjs';
 import { reachSince } from './reach.mjs';
+import { proveReaders } from './readers.mjs';
+import { copiesOf, copyWarnings } from './copies.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
 // (files given: only the builds a change to them reaches, from the who-takes-what table; a file outside packages/ means all)
@@ -59,12 +67,18 @@ const changed = process.argv.slice(2).filter((a, i) => !a.startsWith('--') && !(
 const gone = changed.filter(f => !fs.existsSync(path.join(root, f)));
 if (gone.length) { for (const f of gone) console.log(`${f}: no such file (a misspelt path or package key? for a file deleted, run node tools/engine/all.mjs without files)`); process.exit(1); }
 let only = null;
+const readers = new Set();
 if (changed.length && changed.every(f => f.startsWith('packages/'))) {
   const { table, errors } = await usesTable(root);
   for (const e of errors) console.log(`packages/${e.key}/src/build.mjs --uses failed: ${e.error}`);
   if (errors.length) process.exit(1);
   only = new Set();
-  for (const f of changed) { const r = reaches(table, f); r.forEach(k => only.add(k)); console.log(`${f}: ${r.length ? r.join(' ') : 'no story\'s build reads it'}`); }
+  for (const f of changed) {
+    const r = reaches(table, f), own = (/^packages\/([^/]+)\//.exec(f) || [])[1];
+    r.forEach(k => { only.add(k); if (k !== own) readers.add(k); });
+    console.log(`${f}: ${r.length ? r.join(' ') : 'no story\'s build reads it'}`);
+    for (const c of copiesOf(f, root)) console.log(`warn: ${c.file} is a copy by hand of ${f} (tools/engine/copies.mjs; no build reads it): look whether the change belongs there too, then node tools/engine/copies.mjs --seen ${c.key}`);
+  }
 }
 // (a build that ends with tools/engine/story.mjs's build() uses the parts through it)
 const uses = f => { const t = fs.readFileSync(f, 'utf8'); return ['parts.mjs', 'story.mjs'].some(m => t.includes(`'../engine/${m}'`) || t.includes(`/tools/engine/${m}'`) || t.includes(`'tools', 'engine', '${m}'`)); };
@@ -174,5 +188,19 @@ if (!check || !only) {
   try { console.log(`${name}: ` + execFileSync(process.execPath, [path.join(here, 'takenby.mjs'), ...how], { cwd: root, stdio: 'pipe' }).toString().trim()); }
   catch (e) { bad++; console.log(String(e.stdout || e.message).trim() || `${name} failed`); }
 }
+// (copies by hand whose original moved since seen: a warning, never a failure)
+if (check && !only) { const W = copyWarnings(root); for (const w of W) console.log(w); if (!W.length) console.log('copies by hand (tools/engine/copies.mjs): every original as its copy last saw it'); }
+// (a giver's readers, IR: each story that reads a file given, proved; not after a failed build, which says enough)
+let unproved = 0;
+if (readers.size && !process.argv.includes('--no-readers')) {
+  if (bad) console.log(`the readers (${[...readers].join(' ')}) are not proved: a build failed above`);
+  else {
+    console.log(`proving the stories that read the files given: ${[...readers].join(' ')}`);
+    const r = await proveReaders([...readers], { root });
+    unproved = r.failed.length;
+    console.log(unproved ? `${unproved} of the readers' proofs failed (above)` : `the readers proved (${r.loaded ? 'their own tests, and each opened headless' : 'their own tests'})`);
+  }
+}
 console.log(`${builds.length} builds ${check ? 'checked' : 'run'}${bad ? `, ${bad} ${check ? 'out of date' : 'failed'}` : ''}`);
+if (unproved) process.exit(1);
 process.exit(bad ? 1 : 0);

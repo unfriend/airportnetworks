@@ -13,6 +13,7 @@
 //                                   node tools/engine/uses.mjs --of <file> ... -> the stories whose build a change to each
 //                                                                            file reaches (its own package's, and its takers);
 //                                                                            exits 1 for a file that is not there
+//                                   (the table ends with the copies by hand: tools/engine/copies.mjs)
 //                                   node tools/engine/uses.mjs --check    -> exits 1 when a build's --uses fails, or a build
 //                                                                            (or a module of its own it imports) names
 //                                                                            another story's file by hand, not by use()
@@ -22,6 +23,7 @@ import path from 'path';
 import { execFile } from 'child_process';
 import { fileURLToPath } from 'url';
 import { norm } from './hooks.mjs';
+import { copiesList } from './copies.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 // a build that ends with story.mjs's build() (or pastes the parts itself), as all.mjs reads it
 const endsWithStory = t => ['parts.mjs', 'story.mjs'].some(m => t.includes(`'../engine/${m}'`) || t.includes(`/tools/engine/${m}'`) || t.includes(`'tools', 'engine', '${m}'`));
@@ -107,6 +109,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   console.log('each file taken, and the builds a change to it reaches besides its own story\'s:');
   const fw = Math.max(...[...by.keys()].map(f => f.length)) + 1;
   for (const f of [...by.keys()].sort()) console.log(`  ${f.padEnd(fw)}${by.get(f).sort().join(' ')}`);
+  // (and the copies by hand, which no build reads: tools/engine/copies.mjs, the copying story's src/copies.json)
+  const C = copiesList(ROOT);
+  if (C.length) console.log(`copies by hand (tools/engine/copies.mjs: no build reads them; a change to the original warns):\n${C.map(c => `  ${c.file} <- ${c.from}${c.moved ? ' (the original changed since seen)' : ''}`).join('\n')}`);
   console.log(`${takers.length} of ${Object.keys(table).length} built stories take ${by.size} files of ${new Set([...by.keys()].map(f => f.split('/')[1])).size} others`);
   if (ARGS.includes('--check')) {
     const hand = handReads(ROOT);
