@@ -252,7 +252,11 @@ file of the package (`src/**/*.js`, not the program the engine's parts go into) 
 no group, or a name whose `only` list leaves the story out; `node tools/spec/contract.mjs --only groups` checks every
 file, the engine's parts and the shell's too. `only` is the older stories' seam: those stories may still use the name, a
 moved story may not, and the list only shrinks. A name a story needs that is not in the story group is the shell's to
-offer: ask for it (a line in `surface.json`, and the name in the shell), never reach past it.
+offer: ask for it (a line in `surface.json`, and the name in the shell), never reach past it. A use is written out as
+`HOST.name` or `HOST.name.member` (an alias of one name, `const Co = HOST.collab`, is read): both checks fail a story's
+code that reaches `HOST` in a form the groups cannot read, a whole-object alias (`const H = HOST`), destructuring
+(`const { collab } = HOST`), `HOST` passed as a value (`f(HOST)`), `HOST?.a`, `HOST[name]` or `window.HOST` (`self.`,
+`globalThis.`); `typeof HOST`, a test of it (`HOST && HOST.a`) and a parameter named `HOST` pass.
 
 The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a name not here is not a story's):
 

@@ -327,12 +327,14 @@ async function hostGroups() {
   const files = all.filter(r => /^src\/.*\.js$/.test(r));
   if (!files.length) return;
   if (!SURFACE) { console.log(`note ${show}: no tools/spec/surface.json here, so HOST's groups are not checked`); return; }
-  const { useBreaks, audienceOf } = await import('../spec/scan.mjs');
+  const { useBreaks, audienceOf, hostEscapes, ESCAPE_FIX } = await import('../spec/scan.mjs');
   for (const r of files) {
     // (a file the groups skip, as the pass story's git-ignored copies of another story's sources in src/gen/)
     const a = audienceOf(`packages/${name}/${r}`, SURFACE.files);
     if (a && a.aud === 'skip') continue;
     const text = fs.readFileSync(path.join(base, r), 'utf8');
+    // (a form the groups cannot read, as const H = HOST or HOST[name]: refused, so no use slips past its group)
+    for (const x of hostEscapes(text)) fail(`${show}/${r}${x.at >= 0 ? ':' + text.slice(0, x.at).split('\n').length : ''}`, `reaches HOST as ${x.form}, which HOST's groups cannot read: ${ESCAPE_FIX} (tools/packages/SPEC.md, "What a story may use of HOST")`);
     for (const b of useBreaks(SURFACE, 'story', name, text)) {
       const ln = b.at >= 0 ? ':' + text.slice(0, b.at).split('\n').length : '';
       const e = b.entry, why = !e ? 'which is in no group of tools/spec/surface.json'

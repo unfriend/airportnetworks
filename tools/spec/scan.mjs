@@ -455,6 +455,33 @@ export function hostForms(src) {
   return { one, two, bare };
 }
 
+// The ways of reaching HOST that hostForms cannot read, as [{ form, at }] (at: the index of its first use on a line that is
+// no comment, in the text as it is; -1 when none is found): a whole-object alias (const H = HOST), destructuring
+// (const { collab } = HOST), HOST passed as a value (f(HOST)), HOST?.a, HOST[name] and window.HOST (self., globalThis.).
+// A story's code is refused them, so a use cannot slip past its group; typeof HOST, a parameter named HOST
+// (function (HOST)) and a test of it (HOST && HOST.a) stay
+const ESCAPES = [
+  ['window.HOST', /(?<![\w$.])(?:window|self|globalThis)\s*\.\s*HOST(?![\w$])/g],
+  ['HOST?.', /(?<![\w$.])HOST\s*\?\./g],
+  ['HOST[', /(?<![\w$.])HOST\s*\[/g],
+  ['} = HOST', /\}\s*=\s*HOST(?![\w$])(?!\s*(?:\??\.|\[))/g],
+  ['= HOST', /(?<![=!<>}\s])\s*=\s*HOST(?![\w$])(?!\s*(?:\??\.|\[|=))/g],
+  ['f(HOST)', /(?<!\bfunction\s*(?:[A-Za-z_$][\w$]*\s*)?)(?:\(|,)\s*HOST\s*(?=[,)])/g],
+];
+export function hostEscapes(src) {
+  const t = stripComments(src), out = [];
+  for (const [form, re] of ESCAPES) {
+    if (!(re.lastIndex = 0, re.test(t))) continue;
+    let at = -1;
+    for (const m of src.matchAll(new RegExp(re.source, 'g'))) {
+      const line = src.slice(src.lastIndexOf('\n', m.index) + 1, m.index);
+      if (!/^\s*(\/\/|\/?\*)/.test(line) && !line.includes('//')) { at = m.index; break; }
+    }
+    out.push({ form, at });
+  }
+  return out;
+}
+
 // the keys of an object literal whose head a pattern finds (const HOST = {, HOST.collab = {): its own keys, getters and
 // methods, not those of objects inside it; null when the head is not in the text
 export function literalKeys(src, head) {
@@ -486,10 +513,11 @@ export function literalKeys(src, head) {
 }
 
 // What the code reads and sets, for the groups: uses (name -> Map file -> { aud, key, one, bare, two: Map b -> count }),
-// collabUses (member -> Map file -> { aud, key }), nowhere (the files that use HOST in no audience), set (name -> the files
+// collabUses (member -> Map file -> { aud, key }), nowhere (the files that use HOST in no audience), escapes (a story's
+// file reaching HOST in a form the groups cannot read: { file, key, form }), set (name -> the files
 // that set it: HOST's literal, HOST.a = in the app's files), collabSet (the members of HOST.collab's literal) and files.
 export function groupUses(root, files) {
-  const list = audienceFiles(root, files), uses = new Map(), collabUses = new Map(), set = new Map(), nowhere = [];
+  const list = audienceFiles(root, files), uses = new Map(), collabUses = new Map(), set = new Map(), nowhere = [], escapes = [];
   let collabSet = null;
   const read = f => fs.readFileSync(path.join(root, f), 'utf8');
   for (const e of list) {
@@ -503,6 +531,7 @@ export function groupUses(root, files) {
       if (!collabSet && /\bHOST\.collab = \{/.test(st)) collabSet = literalKeys(text, /\bHOST\.collab = \{/);
     }
     if (e.aud === 'skip') continue;
+    if (e.aud === 'story') for (const x of hostEscapes(text)) escapes.push({ file: e.file, key: e.key, form: x.form });
     const u = hostForms(text);
     if (!u.one.size && !u.two.size) continue;
     if (!e.aud) { nowhere.push(e.file); continue; }
@@ -517,7 +546,7 @@ export function groupUses(root, files) {
       if (a === 'collab') { const cm = collabUses.get(b) || collabUses.set(b, new Map()).get(b); cm.set(e.file, { aud: e.aud, key: e.key }); }
     }
   }
-  return { uses, collabUses, set, collabSet: collabSet || [], nowhere, files: list };
+  return { uses, collabUses, set, collabSet: collabSet || [], nowhere, escapes, files: list };
 }
 
 // may an audience (aud, key) use an entry ({ g, only })? tools any; shell story and shell; a story (key '' every story, as
@@ -533,6 +562,7 @@ export function allowed(entry, aud, key) {
 const formEntry = (e, b) => { const f = e && e.forms && b !== undefined ? e.forms[b] : undefined; return f === undefined ? e : typeof f === 'string' ? { g: f } : f; };
 const said = e => e.g + (e.only ? ` (only ${e.only.join(', ')})` : '');
 const PLACE = 'tools/spec/surface.json';
+export const ESCAPE_FIX = 'write each use out as HOST.name or HOST.name.member (an alias of one name, const Co = HOST.collab, is read; typeof HOST and a test of HOST stay)';
 
 // What breaks the groups, as sentences: a file using HOST in no audience, a name or member used or set in no group, a use
 // its audience may not make, an only name in code every story runs, an entry that is malformed or names nothing. surface:
@@ -542,6 +572,7 @@ export function groupBreaks(surface, G, page = {}) {
   const S = surface || {}, H = S.host || {}, C = S.collab || {}, U = S.unused || {}, unusedH = new Set(U.host || []), unusedC = new Set(U.collab || []);
   const breaks = [], say = l => breaks.push(l);
   const firstOf = by => { const fs2 = [...by.keys()]; return fs2[0] + (fs2.length > 1 ? ` and ${fs2.length - 1} more` : ''); };
+  for (const x of G.escapes || []) say(`${x.file} (${x.key ? 'the story ' + x.key : 'code every story runs (the engine\'s parts)'}) reaches HOST as ${x.form}, which the groups cannot read: ${ESCAPE_FIX}`);
   for (const f of G.nowhere) say(`${f} uses HOST but is in no audience: add a glob for it to ${PLACE}'s files (story, story:<key>, shell, tools or skip)`);
   // the entries themselves
   const entryBad = (where, e, form) => {

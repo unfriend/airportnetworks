@@ -4,7 +4,7 @@
 - 30: When the suites run (3.3 KB)
 - 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
 - 117: Which suite after which change (23.1 KB)
-- 187: The contract test (three.js stage 1) (2.6 KB)
+- 187: The contract test (three.js stage 1) (2.8 KB)
 - 212: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
 - 256: Cross-checks with pinned libraries (2.4 KB)
 - 276: Listing the tests and the docs' tools (6.3 KB)
@@ -201,9 +201,9 @@ r128 add-ons and the r128 names only r128 arms write; 58 renderer members) and `
 which accepts the names only one copy's code uses (`R187_ONLY`, `R128_ONLY` in `contract.mjs`, each with its file and
 pattern). It waits for the studio's `LOAD.done` before reading it. Its first look at r187 (an IIFE build, 14 December)
 named four dropped three.js names, two renderer members and two page errors in hello (`docs/spec/README.md`). A deliberate change is `--write` plus a commit of the two files. Its own test is
-`tools/spec/test-contract.mjs` (79 checks), which `tools/test-own.mjs` runs. `groups` (the modularity and code review,
+`tools/spec/test-contract.mjs` (87 checks), which `tools/test-own.mjs` runs. `groups` (the modularity and code review,
 plan row MR, row 8) opens no page: each file uses only what its audience may of `tools/spec/surface.json`, which nothing
-rewrites (`docs/spec/README.md`, "HOST's groups"); it is one of `node tools/checks.mjs`'s cheap checks. Six peek roots are read but declared nowhere
+rewrites, and a story's code reaching `HOST` in a form it cannot read (`const H = HOST`, `HOST[name]` ...) is refused (`docs/spec/README.md`, "HOST's groups"); it is one of `node tools/checks.mjs`'s cheap checks. Six peek roots are read but declared nowhere
 (`applyUniforms`, `lang`, `pfman`, `pfsave`, `xrPlaceGlobe`, `xrPrep`; read behind guards) and `HOST.globe` is read but
 never set: named in its result line, not pinned. The keep list (`docs/spec/keep.md`: 45 behaviours learned the hard way,
 30 pinned by a test, 7 partly, 8 by hand) and the worn list (`docs/spec/worn.md`: ten steps on a worn Quest, W1 to W10, at

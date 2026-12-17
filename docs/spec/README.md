@@ -96,7 +96,7 @@ studio, `LuminanceFormat` in the engine) and two renderer members (`outputEncodi
 page logged `Cannot read properties of undefined (reading 'count')` twice. Names only, in software graphics: nothing
 about drawing.
 
-Its own parsing has a test, `node tools/spec/test-contract.mjs` (79 checks, the groups' refusals among them, no browser, a made-up checkout left in
+Its own parsing has a test, `node tools/spec/test-contract.mjs` (87 checks, the groups' refusals among them, no browser, a made-up checkout left in
 `SPEC_TMP` or the system's temporary folder, nothing deleted). Run it after any edit to `scan.mjs` or `contract.mjs`;
 `node tools/test-own.mjs` runs it with the others.
 
@@ -129,8 +129,12 @@ once from the code of networks-v376 (`node tools/spec/surface.mjs --seed` prints
 - `HOST.cur`'s `info` and `openStories` are a story object's members, not `HOST` names: the declared hook is its own
   contract (`tools/engine/SPEC.md`, `storyReturn`; `tools/packages/check.mjs`), so the list holds `cur` (shell) and no
   more. `HOST.appRoot` and `HOST.appGen` (the one loader) are the shell's.
-- A use through an alias (`const Co = HOST.collab`) is read to the end of the alias's block; a use built from a string
-  (`HOST[name]`) is not read.
+- A use through an alias of one name (`const Co = HOST.collab`) is read to the end of the alias's block. The forms the
+  scan cannot read (`hostEscapes` in `scan.mjs`), a whole-object alias (`const H = HOST`), destructuring
+  (`const { collab } = HOST`), `HOST` passed as a value (`f(HOST)`), `HOST?.a`, `HOST[name]` and `window.HOST` (`self.`,
+  `globalThis.`), are refused in a story's code and the engine's parts, by this check and the package check, so no use
+  slips past its group; `typeof HOST`, a test of it and a parameter named `HOST` pass. The shell and the tools may write
+  them (the shell's module loader reads `HOST[name]`), and what they reach that way is not read.
 
 The checks: `node tools/spec/contract.mjs --only groups` (every file; half a second, one of `node tools/checks.mjs`'s),
 `node tools/packages/check.mjs packages/<key>` (a package's own `src/`, so an author meets the rule;

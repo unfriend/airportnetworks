@@ -257,6 +257,13 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   grp(gx, 'HOST.room.inRoom(); HOST' + '.made.up();\n');   // (written apart, so the groups check of this file does not read a name in no group)
   r = runIn(gx);
   ok(r.code === 1 && /uses HOST\.made, which is in no group of tools\/spec\/surface\.json/.test(r.out), 'check.mjs: a name in no group fails', r.out);
+  // (the review's first finding) a form the groups cannot read fails with its line: a whole-object alias, destructuring,
+  // HOST[name]; typeof HOST, a test of it and a one-name alias pass
+  grp(gx, "if (typeof HOST !== 'undefined' && HOST && HOST.room) HOST.room.inRoom();\nconst Co = HOST.collab;\nconst H = HO" + "ST;\nconst { cards } = HO" + "ST;\nHO" + "ST['cards']();\n");
+  r = runIn(gx);
+  ok(r.code === 1 && /^FAIL \S*grpx\/src\/sets\/a\.js:3: reaches HOST as = HOST, which HOST's groups cannot read: write each use out as HOST\.name/m.test(r.out)
+    && /^FAIL \S*grpx\/src\/sets\/a\.js:4: reaches HOST as \} = HOST/m.test(r.out) && /^FAIL \S*grpx\/src\/sets\/a\.js:5: reaches HOST as HOST\[/m.test(r.out)
+    && !/a\.js:[12]: reaches/.test(r.out), 'check.mjs: a whole-object alias, destructuring and HOST[name] fail with their lines; typeof HOST, a test of it and a one-name alias pass', r.out);
   grp(dl, "if (HOST.notes) HOST.notes.runEvent('x');\n");
   r = runIn(dl);
   ok(!/story group/.test(r.out), 'check.mjs: an only name in the story its list names passes', r.out);

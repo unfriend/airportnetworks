@@ -149,6 +149,14 @@ refused('an only name in code every story runs', 'tools/engine/e1.js', GOOD.engi
 refused('a studio-only member in a story, through an alias too', 'packages/one/src/a.js', GOOD.one + 'function f() { const Co = HOST.collab; Co.keypad(); }\n', /uses HOST\.collab\.keypad, which is only for studio/);
 refused('a name in no group', 'packages/one/src/a.js', GOOD.one + 'HOST.mystery();\n', /^HOST\.mystery, used by packages\/one\/src\/a\.js, is in no group: add "mystery": \{ "g": "story" \} to tools\/spec\/surface\.json's host/);
 refused('a member in no group', 'tools/smoke.mjs', 'HOST.collab.brandNew();\n', /^HOST\.collab\.brandNew, used by tools\/smoke\.mjs, is in no group: add "brandNew"/);
+for (const [what, text, form] of [['a whole-object alias', 'const H = HOST;\n', '= HOST'], ['destructuring', 'const { room } = HOST;\n', '} = HOST'], ['HOST passed as a value', 'f(1, HOST);\n', 'f(HOST)'],
+  ['HOST?.', 'HOST?.room;\n', 'HOST?.'], ['HOST[name]', "HOST['room'];\n", 'HOST['], ['window.HOST', 'window.HOST.room;\n', 'window.HOST']])
+  refused(`a story reaching HOST by ${what}`, 'packages/one/src/a.js', GOOD.one + text, new RegExp('^packages/one/src/a\\.js \\(the story one\\) reaches HOST as ' + form.replace(/[.?[\]()$]/g, '\\$&') + ', which the groups cannot read: write each use out as HOST\\.name'));
+refused('the engine\'s parts reaching HOST by a whole-object alias', 'tools/engine/e1.js', GOOD.engine + 'const H = HOST;\n', /^tools\/engine\/e1\.js \(code every story runs \(the engine's parts\)\) reaches HOST as = HOST/);
+base();
+gput('packages/one/src/a.js', GOOD.one + "if (typeof HOST === 'undefined' || !HOST) throw 1;\nHOST.register('one', function (HOST) { return HOST.list; });\n");
+gput('tools/shell/index/03.js', GOOD.shell + 'const L = HOST[name];\n');
+eq('groups: typeof HOST, a test of it and a parameter named HOST pass in a story; the shell may write HOST[name]', breaks(), []);
 refused('a file in no audience', 'newmod.js', 'HOST.list;\n', /^newmod\.js uses HOST but is in no audience: add a glob for it to tools\/spec\/surface\.json's files/);
 refused('a name set and in no group', 'tools/shell/index/03.js', GOOD.shell + 'HOST.fresh = 1;\n', /^HOST\.fresh is set by tools\/shell\/index\/03\.js but is in no group/);
 refused('the shell using a tools name', 'tools/shell/index/03.js', GOOD.shell + 'HOST.collab.internals();\n', /\(the shell\) uses HOST\.collab\.internals, which is tools: the shell uses only story and shell names/);
