@@ -539,6 +539,16 @@
     if (CAM.on && k !== 'p.' + C.id) { camQuiet([k]); return false; }   // (a camera sends its presence only: camera mode)
     return send({ t: 'fx', k, v });
   }
+  // a throw in the room's calls into the extras (presIn, fxIn) goes into this log once for each extra's key and hook, so
+  // one that throws on every message cannot fill its 1000 entries (an extra's own hook that throws is caught and said
+  // by HOST.extras itself, index.html)
+  const XFAIL = new Set();
+  function extraFailed(hook, key, e) {
+    const k = hook + ' ' + String(key || '').slice(0, 40);
+    if (XFAIL.has(k) || XFAIL.size >= 64) return;
+    XFAIL.add(k);
+    log('extra hook failed', { hook, key: String(key || '').slice(0, 40), e: e && e.message });
+  }
   function onFx(m) {
     if (typeof m.k !== 'string') return;
     if (m.k.startsWith('p.')) {
@@ -590,8 +600,8 @@
       }
       // (their extras' part, x: { <key>: ... }, a spaceship flying among them; a presence without one has landed; a camera
       // flies none. An extra heard but not here is fetched: their presences come again, HOST.extras)
-      if (HOST.extras && !P.cam) { try { HOST.extras.presIn(id, v.x, v.ts); } catch (e) { /* a bad one */ } }
-    } else if (m.k.startsWith('x.')) { if (HOST.extras && m.by) { try { HOST.extras.fxIn(m.k.slice(2), m.v, m.by); } catch (e) { /* a bad one */ } }   // (an extra's effects, the spaceships' bolts, hits and pickups among them: the shell's, never a story's)
+      if (HOST.extras && !P.cam) { try { HOST.extras.presIn(id, v.x, v.ts); } catch (e) { extraFailed('presIn', '', e); } }
+    } else if (m.k.startsWith('x.')) { if (HOST.extras && m.by) { try { HOST.extras.fxIn(m.k.slice(2), m.v, m.by); } catch (e) { extraFailed('fxIn', m.k.slice(2), e); } }   // (an extra's effects, the spaceships' bolts, hits and pickups among them: the shell's, never a story's)
     } else if (m.k === '@osc') { if (!m.by && OUT.on && HOST.out && HOST.out.oscFx) { try { HOST.out.oscFx(m.v); } catch (e) { log('osc in failed', { e: e && e.message }); } }   // (the relay's OSC in and its status: the shell's, never a story's, only the output page's)
     } else if (m.k === '@snd') {   // (the room's live sound, the relay's own (v162): its status for the output page, else a stream announced or stopped)
       if (!m.by && m.v && typeof m.v === 'object') {
