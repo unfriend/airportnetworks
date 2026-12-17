@@ -3,13 +3,14 @@ import { SMOKE_ROOT, block, browser, errors, step } from './head.mjs';
 // review, plan row MR, row 10, step 2; extras/README.md, docs/agents/shell.md "Extras"), tried with a throwaway tool that
 // lives only in this test's copies of the app, never under extras/: a copy is this checkout's files (each top-level entry a
 // link) with an extras/ of its own, scanned by tools/packages/scan.mjs --root (the spaceships copied in where this checkout
-// has them, devtry: a tool that sets HOST.devTry and is handed the shell's link, devlate: one that needs a shell newer than
+// has them, devtry: a tool that sets its global devTry and is handed the shell's link, devlate: one that needs a shell newer than
 // this one, as an older shell sees every tool). Checked: both listed, devlate refused; nothing of them fetched at a headset
 // session (HOST.mods.xr); no menu row, no control, no Debug line, frame or session hook called; HOST.mods.load('devTry')
-// fetches its file once, from the app's root with its fingerprint, and sets HOST.devTry, linked; HOST.extras.tool gives it;
+// fetches its file once, from the app's root with its fingerprint, and sets its global, linked; HOST.extras.tool gives it;
 // HOST.mods.load('devLate') fetches nothing; fps() changes when its file changes (the scan run again, the index read
 // again); a copy without the folders offers nothing and throws nothing; and, with the service worker, the tool's file is not
-// taken at install but kept once fetched, so an offline start loads it from the cache.
+// taken at install but kept once fetched, so an offline start loads it from the cache. (The fixture's globals are read as
+// HOST['devTry'], so tools/spec/scan.mjs does not take them for HOST members the tools use.)
 block('developer tools', async () => {
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
   const { spawnSync } = await import('node:child_process');
@@ -29,8 +30,8 @@ block('developer tools', async () => {
     };
     if (dev) {
       // (every hook name the slot calls on an extra, each counting its calls: a developer tool must hear none of them)
-      tool('devtry', 'devTry', N, "self.__devTry = (self.__devTry || 0) + 1;\nHOST.devTry = { L: null, heard: [], link(L) { this.L = L; } };\nfor (const h of ['session', 'frame', 'input', 'menu', 'toggle', 'whyNot', 'start', 'stop', 'running', 'out', 'presIn', 'fxIn', 'detach', 'line', 'person']) HOST.devTry[h] = function () { this.heard.push(h); return h === 'line' || h === 'person' ? 'devtry' : h === 'menu' ? { label: 'Dev', on: true } : true; };\n");
-      tool('devlate', 'devLate', N + 1, 'HOST.devLate = { late: true };\n');
+      tool('devtry', 'devTry', N, "self.__devTry = (self.__devTry || 0) + 1;\nHOST['devTry'] = { L: null, heard: [], link(L) { this.L = L; } };\nfor (const h of ['session', 'frame', 'input', 'menu', 'toggle', 'whyNot', 'start', 'stop', 'running', 'out', 'presIn', 'fxIn', 'detach', 'line', 'person']) HOST['devTry'][h] = function () { this.heard.push(h); return h === 'line' || h === 'person' ? 'devtry' : h === 'menu' ? { label: 'Dev', on: true } : true; };\n");
+      tool('devlate', 'devLate', N + 1, "HOST['devLate'] = { late: true };\n");
     }
     const r = scan(M);
     for (const e of fs.readdirSync(ROOT)) if (!e.startsWith('.') && e !== 'extras' && e !== 'node_modules') fs.symlinkSync(path.join(ROOT, e), path.join(F, e));
@@ -57,23 +58,23 @@ block('developer tools', async () => {
     });
     await step('developer tools: not fetched at a headset session; no menu row, control, Debug line or hook of the slot\'s', async () => {
       await dp.evaluate(() => HOST.mods.xr());
-      const s = await dp.evaluate(() => ({ made: HOST.devTry !== undefined, loaded: HOST.extras.loaded(), rows: HOST.extras.rows().map(r => r.key), stick: HOST.extras.owner('stick2'), a: HOST.extras.owner('a'), lines: HOST.extras.lines() }));
+      const s = await dp.evaluate(() => ({ made: HOST['devTry'] !== undefined, loaded: HOST.extras.loaded(), rows: HOST.extras.rows().map(r => r.key), stick: HOST.extras.owner('stick2'), a: HOST.extras.owner('a'), lines: HOST.extras.lines() }));
       if (s.made || s.loaded.includes('devtry') || asked.length) throw new Error('a tool fetched at a session: ' + JSON.stringify(s) + ' ' + asked.join(' '));
       if (s.rows.includes('devtry') || s.stick === 'devtry' || s.a === 'devtry' || s.lines.some(l => /devtry/i.test(l))) throw new Error('a tool offered: ' + JSON.stringify(s));
     });
     await step('developer tools: HOST.mods.load fetches the tool once, from the root with its fingerprint, sets its global, linked; HOST.extras.tool gives it', async () => {
       const fp = ix().extras.find(m => m.key === 'devtry').files['devtry.js'];
       const r = await dp.evaluate(async () => { const a = await HOST.mods.load('devTry'), b = await HOST.mods.load('devTry'), c = await HOST.extras.tool('devTry');
-        return { same: !!a && a === b && b === c && a === HOST.devTry && HOST.extras.get('devtry') === a, runs: self.__devTry, linked: !!a && a.L === HOST.shellLink && !!HOST.shellLink, root: HOST.appRoot() }; });
+        return { same: !!a && a === b && b === c && a === HOST['devTry'] && HOST.extras.get('devtry') === a, runs: self.__devTry, linked: !!a && a.L === HOST.shellLink && !!HOST.shellLink, root: HOST.appRoot() }; });
       if (!r.same || r.runs !== 1 || !r.linked) throw new Error(JSON.stringify(r));
       if (asked.length !== 1 || asked[0] !== r.root + 'extras/devtry/devtry.js?v=' + fp) throw new Error('fetched: ' + asked.join(' ') + ' (wanted ' + r.root + 'extras/devtry/devtry.js?v=' + fp + ')');
       // (the slot's hooks pass it by: a session, a frame, the menu, the Debug tab, the people list, presence, effects, a stop)
       const heard = await dp.evaluate(() => { const X = HOST.extras; X.frame(null, 0, null); X.rows(); X.lines(); X.person('x'); X.out(); X.presIn('x', { devtry: 1 }, 0); X.fxIn('devtry', 1, 'x'); X.stop('test'); X.detach();
-        return { heard: HOST.devTry.heard.slice(), running: X.running(), start: X.start('devtry', 'goggles') }; });
+        return { heard: HOST['devTry'].heard.slice(), running: X.running(), start: X.start('devtry', 'goggles') }; });
       if (heard.heard.length || heard.running === 'devtry' || heard.start !== 'a developer tool') throw new Error('the slot called a tool\'s hooks: ' + JSON.stringify(heard));
     });
     await step('developer tools: one needing a newer shell is not fetched; an unknown name gives null', async () => {
-      const r = await dp.evaluate(async () => ({ late: await HOST.mods.load('devLate'), tool: await HOST.extras.tool('devLate'), none: await HOST.mods.load('noSuchTool'), set: HOST.devLate !== undefined }));
+      const r = await dp.evaluate(async () => ({ late: await HOST.mods.load('devLate'), tool: await HOST.extras.tool('devLate'), none: await HOST.mods.load('noSuchTool'), set: HOST['devLate'] !== undefined }));
       if (r.late !== null || r.tool !== null || r.none !== null || r.set || asked.some(u => /devlate/.test(u))) throw new Error(JSON.stringify(r) + ' ' + asked.join(' '));
     });
     await step('developer tools: fps() changes when the tool\'s file changes (the scan run again, the index read again)', async () => {
@@ -112,7 +113,7 @@ block('developer tools', async () => {
         await sctx.setOffline(true);
         await sp.reload();
         await sp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.extras && HOST.extras.state().read, null, { timeout: 60000 });
-        const r = await sp.evaluate(async () => ({ t: !!(await HOST.mods.load('devTry')), set: !!HOST.devTry, list: HOST.extras.list().map(m => m.key) }));
+        const r = await sp.evaluate(async () => ({ t: !!(await HOST.mods.load('devTry')), set: !!HOST['devTry'], list: HOST.extras.list().map(m => m.key) }));
         if (!r.t || !r.set) throw new Error('offline: ' + JSON.stringify(r));
         if (errs.length) throw new Error(errs.join(' | '));
       } finally { await sctx.close(); }
