@@ -1090,7 +1090,9 @@ owner agreed to this change ("yes do it that way").
   folder.
 
 **The automatic plan after an update.** `benchSig` now keeps `{ shell, pk, fps }` (`fps`: each listed package's
-fingerprint as the page's index last read it; `HOST.live.sig()` gives the first two). When it differs from what the page
+fingerprint as the page's index last read it; `HOST.live.sig()` gives the first two; since the developer tools as
+folders, plan row MR, row 10, `shell` is the shell's id with ` x<fingerprint of HOST.extras.fps()>` added when any extra
+is listed, so a changed extra, a developer tool among them, counts as a new shell). When it differs from what the page
 runs, what is wanted is kept in `benchWant` (`{ shell, all, keys }`, so a reload keeps it) and `benchSig` is written:
 
 - a new shell (or a signature from before v240, which has no fingerprints): the whole plan `bench/plans/<benchPlan>.json`

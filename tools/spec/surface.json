@@ -57,7 +57,7 @@
   "dev": {"g":"shell","forms":{"on":{"g":"story","only":["crowds","exposome","nmd","studio"]}},"why":"developer mode is the shell's; on is read by four older stories"},
   "ended": {"g":"story"},
   "engine": {"g":"shell"},
-  "extras": {"g":"story"},
+  "extras": {"g":"story","forms":{"tool":"shell","fps":"shell"},"why":"the slot's own members stay open to stories as before; tool() and fps() are the shell's (HOST.mods.load, the bench's signature) and the tools'"},
   "factories": {"g":"shell"},
   "fingerprint": {"g":"shell"},
   "flight": {"g":"story","only":["studio"]},

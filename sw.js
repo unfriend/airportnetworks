@@ -3,7 +3,8 @@
 // to one package's files alone needs none: its fingerprint in packages/index.json reaches the pages, v193). Every listed
 // story's main.js and miniatures are taken at install too (takeMains), its other files as it is first opened. The
 // extras (extras/<key>/, v373: the spaceships) live in the same cache (PKG) by their own index, extras/index.json, so an
-// extra changes without a release as a package does; each listed one's code and sounds are taken at install too.
+// extra changes without a release as a package does; each listed one's code and sounds are taken at install too (a
+// developer tool's, dev: true, as it is first asked for).
 const VERSION = 'networks-v376';
 // (the studio's two parts loaded on demand, stories/studio-convert.js and studio-edit.js, v226: tools/studio/build.mjs, stand
 // apart from the run of story files that tools/release.mjs writes, after output.js, so it leaves them as they are. Since
@@ -120,8 +121,10 @@ function takeMains(keep) {
   return (MAINS = (async () => {
     const c = await caches.open(PKG), j = await pkgIndex(), want = [];
     for (const m of listedPkgs(j, true).filter(m => m.list !== 'hidden')) for (const f of ['main.js', m.minis]) if (typeof f === 'string' && m.files[f]) want.push({ m, f, u: pkgAddr(m, f) });
-    // (v373: every listed extra's sounds and code, so the installed app runs them offline; none listed, none taken)
-    for (const m of listedX(await pkgIndex('extras/index.json'))) for (const f of [m.sounds, m.entry]) if (typeof f === 'string' && m.files[f]) want.push({ m, f, u: xAddr(m, f) });
+    // (v373: every listed extra's sounds and code, so the installed app runs them offline; none listed, none taken. A
+    // developer tool's (dev: true) only as it is first asked for, then kept by its fingerprint as any extra's file: most
+    // devices never use one)
+    for (const m of listedX(await pkgIndex('extras/index.json')).filter(m => m.dev !== true)) for (const f of [m.sounds, m.entry]) if (typeof f === 'string' && m.files[f]) want.push({ m, f, u: xAddr(m, f) });
     let i = 0;
     const lane = async () => {
       while (i < want.length) {

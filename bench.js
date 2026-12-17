@@ -503,7 +503,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!s || !s.shell) return null;
     const fps = {};
     for (const m of HOST.packages.all()) if (m && m.key && m.list !== 'hidden') fps[m.key] = (B.ovMap[m.key] && B.ovMap[m.key][m.fp]) || m.fp;
-    return { shell: s.shell, pk: HOST.fingerprint(Object.keys(fps).sort().map(k => k + ' ' + fps[k]).join('\n')), fps };
+    // (the extras' fingerprints join the shell's id, HOST.extras.fps: a changed extra, a developer tool among them, posts the short run)
+    const xf = G(() => HOST.extras.fps(), {});
+    if (!xf) return null;
+    return { shell: s.shell + (Object.keys(xf).length ? ' x' + HOST.fingerprint(JSON.stringify(xf)) : ''), pk: HOST.fingerprint(Object.keys(fps).sort().map(k => k + ' ' + fps[k]).join('\n')), fps };
   }, null);
   // after an update (benchSig against what this page runs now): after a new shell the short run, bench/plans/after.json
   // whole (SPEC 34: every story opened, explore measured briefly), and the long run, bench/plans/<benchPlan>.json, armed for

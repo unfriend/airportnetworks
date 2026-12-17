@@ -21803,7 +21803,7 @@ function gaitState(id) {
 const GOG_CARD = 'VR goggles: in a headset, with editing off, take them with the grip and bring them to your face to fly through the cell. Grip near your face and pull away to take them off. Each person\'s own.';
 const GOG_ADD = 'A pair of goggles to put on in a headset: they fly you through the cell of Back into the cell, a game for one, sitting or standing still.';
 const GOG = { asked: false, hid: false, last: '' };
-const gogExtras = () => (HOST.extras && HOST.extras.list ? HOST.extras.list().filter(m => !m.refused) : []);
+const gogExtras = () => (HOST.extras && HOST.extras.list ? HOST.extras.list().filter(m => !m.refused && !m.dev) : []);
 function gogBlocks(r, dis) {
   const xs = gogExtras(), g = r.game || '', m = g ? xs.find(e => e.key === g) : null;
   const row = [{ id: 'gog:flight', label: 'The flight', act: 'i:game', v: '', on: !g, dis }].concat(xs.map(e => ({ id: 'gog:' + e.key, label: e.title, act: 'i:game', v: e.key, on: g === e.key, dis })));
@@ -21816,7 +21816,7 @@ const wearable = it => isGoggles(it) && XR.on && !editOn() && !!STU.scene && !!i
 const gogOn = () => !!(HOST.flight && HOST.flight.on && HOST.flight.on() && HOST.flight.owner() === 'studio');
 const gogHide = () => gogOn() && !!HOST.flight.shown();
 function gogTaken(it) {
-  if (it.rec.game) { if (HOST.extras && HOST.extras.load && HOST.extras.meta(it.rec.game)) HOST.extras.load(it.rec.game); plog('goggles taken', { id: it.id, game: it.rec.game }); return; }
+  if (it.rec.game) { const xm = HOST.extras && HOST.extras.load ? HOST.extras.meta(it.rec.game) : null; if (xm && !xm.dev) HOST.extras.load(it.rec.game); plog('goggles taken', { id: it.id, game: it.rec.game }); return; }
   if (HOST.flight) HOST.flight.prepare();
   else if (HOST.flightLoad) HOST.flightLoad().then(F => { if (F) F.prepare(); });
   plog('goggles taken', { id: it.id });
@@ -31956,7 +31956,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'da0acd503f9734bc';
+const STUDIO_BUILD = 'd90833d3d221a967';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

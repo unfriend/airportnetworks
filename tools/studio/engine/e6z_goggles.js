@@ -13,8 +13,8 @@ const GOG_ADD = 'A pair of goggles to put on in a headset: they fly you through 
 const GOG = { asked: false, hid: false, last: '' };
 // (v373) what goggles start: the shell's flight (no game in their record), or the extra they name (HOST.extras:
 // extras/<key>/); the item's card offers the flight and every extra listed on this device, and says when the one they
-// name is not here (they then start nothing)
-const gogExtras = () => (HOST.extras && HOST.extras.list ? HOST.extras.list().filter(m => !m.refused) : []);
+// name is not here (they then start nothing); never a developer tool (dev: the developer tools as folders, plan row MR, row 10)
+const gogExtras = () => (HOST.extras && HOST.extras.list ? HOST.extras.list().filter(m => !m.refused && !m.dev) : []);
 function gogBlocks(r, dis) {
   const xs = gogExtras(), g = r.game || '', m = g ? xs.find(e => e.key === g) : null;
   const row = [{ id: 'gog:flight', label: 'The flight', act: 'i:game', v: '', on: !g, dis }].concat(xs.map(e => ({ id: 'gog:' + e.key, label: e.title, act: 'i:game', v: e.key, on: g === e.key, dis })));
@@ -31,7 +31,7 @@ const gogOn = () => !!(HOST.flight && HOST.flight.on && HOST.flight.on() && HOST
 const gogHide = () => gogOn() && !!HOST.flight.shown();
 // taken by the grip: the shell's game and its data fetched now, so they are ready at the face
 function gogTaken(it) {
-  if (it.rec.game) { if (HOST.extras && HOST.extras.load && HOST.extras.meta(it.rec.game)) HOST.extras.load(it.rec.game); plog('goggles taken', { id: it.id, game: it.rec.game }); return; }   // (an extra's: fetched now, if it is listed)
+  if (it.rec.game) { const xm = HOST.extras && HOST.extras.load ? HOST.extras.meta(it.rec.game) : null; if (xm && !xm.dev) HOST.extras.load(it.rec.game); plog('goggles taken', { id: it.id, game: it.rec.game }); return; }   // (an extra's: fetched now, if it is listed)
   if (HOST.flight) HOST.flight.prepare();
   else if (HOST.flightLoad) HOST.flightLoad().then(F => { if (F) F.prepare(); });
   plog('goggles taken', { id: it.id });
