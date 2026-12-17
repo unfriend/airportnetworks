@@ -97,6 +97,11 @@ export const CHECKS = [
   { name: 'contract', what: 'the names the stories and tools rely on, on the page as served', writes: ['tools/spec/host.json', 'tools/spec/page.json'], reads: ['the app as served'],
     build: 'node tools/spec/contract.mjs --write', check: ['tools/spec/contract.mjs'], browser: true, s: 10,
     doc: ['`tools/spec/host.json`, `page.json`', 'the app as served (three.js move\'s contract)', '`node tools/spec/contract.mjs --write`, after a deliberate change (the check: without flags)'] },
+  // (the modularity and code review, plan row MR, row 8) HOST's groups: no page, so one of the cheap checks
+  { name: 'groups', what: 'HOST\'s groups (tools/spec/surface.json): each file uses only what its audience may, each name in a group', build: null, check: ['tools/spec/contract.mjs', '--only', 'groups'], s: 0.5 },
+  { name: 'surface', what: 'HOST\'s groups as tables: the story group in tools/packages/SPEC.md, HOST.collab\'s in docs/agents/shared-rooms.md', writes: ['tools/packages/SPEC.md (its story group table)', 'docs/agents/shared-rooms.md (its HOST.collab table)'],
+    reads: ['tools/spec/surface.json'], build: 'node tools/spec/surface.mjs', check: ['tools/spec/surface.mjs', '--check'], s: 0.1,
+    doc: ['the tables of HOST\'s groups in `tools/packages/SPEC.md` ("What a story may use of HOST") and `docs/agents/shared-rooms.md` ("Which `HOST.collab` members a story may use")', '`tools/spec/surface.json` (edited by hand)', '`node tools/spec/surface.mjs` (`--check`), then `node tools/docs/toc.mjs`'] },
   { name: 'toc', what: 'the docs/agents files\' tables of contents', writes: ['docs/agents/*.md (their tables)'], reads: ['docs/agents/*.md'],
     build: 'node tools/docs/toc.mjs', check: ['tools/docs/toc.mjs', '--check'], s: 0.1,
     doc: ['the tables of contents of `docs/agents/*.md`', 'their headings', '`node tools/docs/toc.mjs` (`--check`), after editing one'] },
