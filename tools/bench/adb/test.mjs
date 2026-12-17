@@ -4285,11 +4285,25 @@ try {
     for (const t of ['node 22.1.0\nfile ../x', 'node 22.1.0\nfile /etc/passwd', 'node 20.1.0\nfile a', 'file a', 'node 22.1.0\nfile a\nfile a', 'node 22.1.0\nfile a\\b']) { try { K.parseManifest(t); } catch { badMan++; } }
     ok(badMan === 6, 'the manifest: a path up or absolute, another Node, no node line, a file twice, a backslash: each refused');
     // (EV kit review, findings 2 and 3) one commit for the whole run; Node unpacked beside and renamed into place
-    const FAKE = 'c0ffee'.repeat(6) + 'c0ff', GHAPI = 'https://api.github.com/repos/unfriend/airportnetworks/commits/dev';
-    ok(K.atCommit(K.DEFAULT_BASE, FAKE) === K.DEFAULT_BASE.replace(/dev\/$/, FAKE + '/') && K.atCommit('https://example.org/files/', FAKE) === 'https://example.org/files/' && K.atCommit(K.DEFAULT_BASE, 'main') === K.DEFAULT_BASE &&
-      SH.includes(GHAPI) && PS.includes(GHAPI) && /--commit "\$COMMIT"/.test(SH) && /\$a \+= @\('--commit', \$commit\)/.test(PS) && SH.includes('FROM=${BASE%dev/}$c/') &&
+    // (the owner, 17 December 2026: the kit from "The main branch"; dev's raw files only through EVENT_KIT_BASE, for a trial)
+    const FAKE = 'c0ffee'.repeat(6) + 'c0ff', GHAPI = 'https://api.github.com/repos/unfriend/airportnetworks/commits/';
+    const code = (t) => t.split('\n').filter((l) => !/^\s*(#|rem\b)/.test(l)).join('\n');
+    ok(K.DEFAULT_BASE === 'https://raw.githubusercontent.com/unfriend/airportnetworks/main/' && K.DEV_BASE === 'https://raw.githubusercontent.com/unfriend/airportnetworks/dev/' &&
+      K.atCommit(K.DEFAULT_BASE, FAKE) === K.DEFAULT_BASE.replace(/main\/$/, FAKE + '/') && K.atCommit(K.DEV_BASE, FAKE) === K.DEV_BASE.replace(/dev\/$/, FAKE + '/') && K.atCommit('https://example.org/files/', FAKE) === 'https://example.org/files/' && K.atCommit(K.DEFAULT_BASE, 'main') === K.DEFAULT_BASE &&
+      K.branchOf(K.DEFAULT_BASE) === 'main' && K.branchOf(K.DEV_BASE) === 'dev' && K.branchOf('https://example.org/files/') === '' &&
+      ![SH, PS, CMD].some((t) => /airportnetworks\/dev\b/.test(code(t))) && SH.includes('sh -c "$(curl -fsSL ' + K.DEFAULT_BASE + 'tools/bench/adb/kit/event-kit.sh)"') && PS.includes('irm -UseBasicParsing ' + K.DEFAULT_BASE + 'tools/bench/adb/kit/event-kit.ps1 | iex') &&
+      SH.includes('sha_of_branch "' + GHAPI + '$BR"') && SH.includes('case $BASE in "$DEFAULT") BR=main ;; "${DEFAULT%main/}dev/") BR=dev ;; esac') && SH.includes('FROM=${BASE%"$BR"/}$c/') &&
+      PS.includes("-Uri ('" + GHAPI + "' + $br)") && PS.includes("if ($base -eq $default) { $br = 'main' } elseif ($base -eq ($default.Substring(0, $default.Length - 5) + 'dev/')) { $br = 'dev' }") &&
+      /--commit "\$COMMIT"/.test(SH) && /\$a \+= @\('--commit', \$commit\)/.test(PS) &&
       /-C "\$UN"/.test(SH) && /mv "\$UN\/node-v/.test(SH) && /! "\$NODE" -v/.test(SH) && /-C \$un;/.test(PS) && /Move-Item -Path \(Join-Path \$un/.test(PS),
-      'one commit for the whole run: the launchers ask GitHub which commit dev is at and fetch the manifest and kit.mjs from it, kit.mjs takes it as --commit (only on the dev branch\'s base); Node unpacked beside and renamed into place, one that does not answer fetched again');
+      'one commit for the whole run: the launchers ask GitHub which commit main is at (dev when EVENT_KIT_BASE names dev\'s raw files, a trial) and fetch the manifest and kit.mjs from it, kit.mjs takes it as --commit (only on a main or dev base); no launcher\'s code names dev\'s files; Node unpacked beside and renamed into place, one that does not answer fetched again');
+    // (a shortcut never keeps dev's base: a trial is the line each time, and a laptop set up while the default was dev goes over to main)
+    const SCK = path.join(RUN, 'kitsc'), xdg0 = process.env.XDG_DATA_HOME, scRead = (b) => K.shortcuts(SCK, { base: b, desktop: path.join(RUN, 'kitscdesk'), defaultKit: SCK }).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+    let scDev = '', scMain = '', scOther = '';
+    process.env.XDG_DATA_HOME = path.join(RUN, 'kitscdata');
+    try { fs.mkdirSync(SCK, { recursive: true }); scDev = scRead(K.DEV_BASE); scMain = scRead(K.DEFAULT_BASE); scOther = scRead('https://example.org/kit/'); } finally { if (xdg0 === undefined) delete process.env.XDG_DATA_HOME; else process.env.XDG_DATA_HOME = xdg0; }
+    ok(scDev && !scDev.includes('EVENT_KIT_BASE') && scMain && !scMain.includes('EVENT_KIT_BASE') && scOther.includes('EVENT_KIT_BASE') && scOther.includes('https://example.org/kit/'),
+      'the shortcut: dev\'s base and main\'s never kept in it (it takes main), another base kept', JSON.stringify({ scDev, scOther }));
     const pwsh = (() => { for (const p of [process.env.PWSH || '', 'pwsh']) { if (!p) continue; try { execFileSync(p, ['-NoProfile', '-Command', '1'], { stdio: 'pipe', env: Object.assign({}, process.env, { DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1' }) }); return p; } catch {} } return ''; })();
     if (pwsh) {
       const r = execFileSync(pwsh, ['-NoProfile', '-Command', "$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + path.join(KITD, 'event-kit.ps1').replace(/'/g, "''") + "', [ref]$t, [ref]$e); $e.Count"], { encoding: 'utf8', env: Object.assign({}, process.env, { DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1' }) }).trim();
@@ -4332,7 +4346,7 @@ try {
     const r0 = K.pwReport(K.PW_TEMPLATE, FLM.pwFileParse), r1 = K.pwReport(K.PW_TEMPLATE.replace('wifi:', 'wifi: Venue').replace('wifi-password:', 'wifi-password: ' + SECRET).replace('relay-password:', 'relay-password: ' + SECRET + 'r'), FLM.pwFileParse);
     ok(!r0.ok && r0.lines.filter((l) => /EMPTY/.test(l)).length === 3 && r0.lines[r0.lines.length - 1] === 'Until every line above is fixed, the tools take nothing from this file, its filled lines neither.' && r1.ok && r1.lines.join() === 'wifi: filled,wifi-password: filled,relay-password: filled' && !JSON.stringify(r1).includes(SECRET) && !/[^\x09\x0a\x0d\x20-\x7e]/.test(K.PW_TEMPLATE),
       'the passwords file made with its labels alone: each said EMPTY, and that nothing in it is taken until each is fixed; filled: each said filled, no value anywhere in the report', JSON.stringify([r0, r1]));
-    // (5) a whole run from stand-ins: the files from a local server (as the dev branch would serve them), Google's list and a
+    // (5) a whole run from stand-ins: the files from a local server (as the main branch would serve them), Google's list and a
     // platform-tools zip of the test's, a home of the run's; no terminal, so nothing is asked and no editor opened
     const KH = path.join(RUN, 'kithome'), KK = path.join(KH, 'kit'), SDKZ = zipOf([{ name: 'platform-tools/', mode: 0o40755 }, { name: 'platform-tools/adb', data: '#!/bin/sh\necho "Android Debug Bridge (stand-in)"\n', mode: 0o100755 }, { name: 'platform-tools/source.properties', data: 'Pkg.Revision=37.0.3\n' }]);
     const SDKSHA = crypto.createHash('sha1').update(SDKZ).digest('hex'), served = [];
@@ -4341,7 +4355,7 @@ try {
       if (u === '/sdk/repository2-1.xml') { res.writeHead(200); return res.end(XML([['channel-0', [37, 0, 3], { darwin: 'macosx', win32: 'windows' }[process.platform] || 'linux', SDKSHA]]).replace('<size>123</size>', '<size>' + SDKZ.length + '</size>')); }
       if (/^\/sdk\/platform-tools_r37\.0\.3-\w+\.zip$/.test(u)) { res.writeHead(200); return res.end(SDKZ); }
       const f = path.join(ROOTD, ...u.replace(/^\/[^/]+\//, '').split('/'));
-      const pre = u.startsWith('/dev/') ? '/dev/' : u.startsWith('/' + FAKE + '/') ? '/' + FAKE + '/' : '';
+      const pre = u.startsWith('/main/') ? '/main/' : u.startsWith('/' + FAKE + '/') ? '/' + FAKE + '/' : '';
       if (!pre || !man.files.includes(u.slice(pre.length)) || !fs.existsSync(path.join(ROOTD, ...u.slice(pre.length).split('/')))) { res.writeHead(404); return res.end(); }
       res.writeHead(200); res.end(fs.readFileSync(f));
     });
@@ -4350,7 +4364,7 @@ try {
     fs.mkdirSync(KK, { recursive: true });
     fs.copyFileSync(path.join(KITD, 'manifest.txt'), path.join(KK, 'manifest.txt'));
     const kitRun = (more = [], env = {}) => new Promise((res) => {
-      const ch = spawn(process.execPath, [path.join(KITD, 'kit.mjs'), '--kit', KK, '--base', KB + 'dev/', '--no-console'].concat(more), { stdio: ['ignore', 'pipe', 'pipe'],
+      const ch = spawn(process.execPath, [path.join(KITD, 'kit.mjs'), '--kit', KK, '--base', KB + 'main/', '--no-console'].concat(more), { stdio: ['ignore', 'pipe', 'pipe'],
         env: Object.assign({}, process.env, { HOME: KH, USERPROFILE: KH, XDG_DATA_HOME: '', XDG_CONFIG_HOME: '', APPDATA: path.join(KH, 'AppData'), LOCALAPPDATA: path.join(KH, 'Local'), FLEET_PASSWORD_FILE: '', EVENT_KIT_SDK: KB + 'sdk/' }, env) });
       let out = ''; ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { out += d; });
       ch.on('exit', (code) => { outputs.push(out); res({ code, out }); });
@@ -4379,13 +4393,13 @@ try {
       fs.writeFileSync(PWF, K.PW_TEMPLATE.replace('wifi:', 'wifi: Venue').replace('wifi-password:', 'wifi-password: ' + SECRET).replace('relay-password:', 'relay-password: ' + SECRET + 'r'));
       fs.chmodSync(PWF, 0o644);
       const k5 = await kitRun(['--offline']);
-      ok(k2.code === 0 && /\d+ files, up to date \(the dev branch at c0ffeec0ffee\)\./.test(k2.out) && s2f.length === man.files.length && s2f.every((u) => u.startsWith('/' + FAKE + '/')) && kBad.code === 1 && /--commit is a commit's 40 hexadecimal digits/.test(kBad.out) && /37\.0\.3, up to date\./.test(k2.out) && !/Made with its labels/.test(k2.out) &&
+      ok(k2.code === 0 && /\d+ files, up to date \(the main branch at c0ffeec0ffee\)\./.test(k2.out) && s2f.length === man.files.length && s2f.every((u) => u.startsWith('/' + FAKE + '/')) && kBad.code === 1 && /--commit is a commit's 40 hexadecimal digits/.test(kBad.out) && /37\.0\.3, up to date\./.test(k2.out) && !/Made with its labels/.test(k2.out) &&
         k3.code === 0 && /does not match Google's list \(size or SHA-1\): not used/.test(k3.out) && fs.existsSync(adbx) &&
         k4.code === 0 && /kept \(Google's list of SDK packages could not be downloaded/.test(k4.out) &&
         k5.code === 0 && /Offline: the tools as they were/.test(k5.out) && /wifi: filled/.test(k5.out) && /relay-password: filled/.test(k5.out) && (process.platform === 'win32' || (fs.statSync(PWF).mode & 0o777) === 0o600) &&
         !outputs.some((o) => o.includes(SECRET)),
         'run again with --commit: every file from that commit, up to date (a --commit that is no commit refused); a platform-tools archive that does not match the list refused, adb kept; Google not reached: adb kept; offline: the tools as they were, the filled file said by label alone and made yours alone again; no value in any output',
-        JSON.stringify([k2.code, /\d+ files, up to date \(the dev branch at c0ffeec0ffee\)\./.test(k2.out), s2f.length, s2f.every((u) => u.startsWith('/' + FAKE + '/')), kBad.code, /37\.0\.3, up to date\./.test(k2.out), k3.code, /does not match Google's list \(size or SHA-1\): not used/.test(k3.out), k4.code, /kept \(Google's list of SDK packages could not be downloaded/.test(k4.out),
+        JSON.stringify([k2.code, /\d+ files, up to date \(the main branch at c0ffeec0ffee\)\./.test(k2.out), s2f.length, s2f.every((u) => u.startsWith('/' + FAKE + '/')), kBad.code, /37\.0\.3, up to date\./.test(k2.out), k3.code, /does not match Google's list \(size or SHA-1\): not used/.test(k3.out), k4.code, /kept \(Google's list of SDK packages could not be downloaded/.test(k4.out),
           k5.code, /Offline: the tools as they were/.test(k5.out), /wifi: filled/.test(k5.out), /relay-password: filled/.test(k5.out), !outputs.some((o) => o.includes(SECRET))]) + '\n' + [k2.out, k3.out, k4.out, k5.out].map((x) => x.split('3/5')[0].slice(-500)).join('\n----\n'));
     } finally { ksrv.closeAllConnections(); ksrv.close(); }
 

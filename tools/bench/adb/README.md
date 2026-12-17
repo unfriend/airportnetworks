@@ -170,6 +170,12 @@ of the user's, makes `~/fleet-passwords.txt` with its labels alone when there is
 shortcut, offers `fleet setup` while no headset is named, then starts `fleet console --open-browser`. Run again, it updates
 everything. `kit.mjs` does the work in Node on every system; `event-kit.sh` and `event-kit.ps1` only fetch Node and it.
 scrcpy is not fetched: put it in `<kit>/scrcpy/` or install it as below. Round `kit` of `test.mjs` tests it.
+The line and every file come from the `main` branch (the owner, 17 December 2026), pinned to the one commit GitHub names for it:
+`main` moves only when the owner says, so a change to the kit reaches event laptops only once `main` moves (on 17 December 2026
+`main` did not hold the kit yet). To try a change before then, `EVENT_KIT_BASE` set to `dev`'s raw files with `dev`'s launcher, on
+macOS or Linux
+`EVENT_KIT_BASE=https://raw.githubusercontent.com/unfriend/airportnetworks/dev/ sh -c "$(curl -fsSL https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.sh)"`;
+the PowerShell and cmd lines: SPEC 42.15, *Trying a change to the kit*. The shortcut never keeps `dev`'s base.
 
 The old way, a fresh Mac: `tools/bench/adb/mac-setup.sh` installs what these tools need (Homebrew, git, Node 22, adb, scrcpy), clones
 this repository on `dev`, makes `~/fleet-passwords.txt` with its labels and opens it in nano (it never writes a password),

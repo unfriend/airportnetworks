@@ -1,14 +1,14 @@
 # The event kit's launcher for Windows (tools/bench/SPEC.md 42.15; docs/event-runbook.md, "The launcher"). One line, pasted into
 # PowerShell (Start menu, PowerShell), the first time and whenever the shortcut is not there:
 #
-#   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; irm -UseBasicParsing https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.ps1 | iex
+#   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; irm -UseBasicParsing https://raw.githubusercontent.com/unfriend/airportnetworks/main/tools/bench/adb/kit/event-kit.ps1 | iex
 #
 # In cmd: event-kit.cmd beside this file (double-click it once downloaded), or the line it holds. The first part of the line
 # turns on TLS 1.2 for Windows PowerShell 5.1 on an older Windows 10 (GitHub refuses anything older); irm ... | iex runs the
 # script as text, so no execution policy stands in the way and nothing needs an administrator.
 # Into one folder of yours (%LOCALAPPDATA%\networks-event-kit; EVENT_KIT_HOME names another), no admin, no git, no profile
 # touched:
-#   1. the manifest (tools/bench/adb/kit/manifest.txt) from the dev branch, at the one commit GitHub names for it now (so the
+#   1. the manifest (tools/bench/adb/kit/manifest.txt) from the main branch, at the one commit GitHub names for it now (so the
 #      manifest, kit.mjs and every tool are of one push); offline, the kit as it was
 #   2. Node (the manifest's version, the official Windows build for x64 or arm64 from nodejs.org), its SHA-256 checked against
 #      nodejs.org's SHASUMS256.txt for that version; kept until the manifest names another
@@ -16,6 +16,8 @@
 #      yours alone, opened in Notepad), Event console on the Desktop for later days, the cable setup while no headset is named,
 #      and the console, opened in the default browser
 # Run again (the Desktop shortcut does), it brings everything up to date. EVENT_KIT_BASE names another place for the files.
+# main moves only when the owner says (the owner, 17 December 2026: "The main branch"); to try a change to the kit before then:
+#   $env:EVENT_KIT_BASE = 'https://raw.githubusercontent.com/unfriend/airportnetworks/dev/'; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; irm -UseBasicParsing https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.ps1 | iex
 # Plain ASCII on purpose (Windows PowerShell 5.1 reads a download without a charset as Latin-1), and no exit anywhere: run by
 # iex, an exit would close the window.
 & {
@@ -26,7 +28,7 @@
   function Stop-Kit([string]$m) { Write-Host ''; Write-Host ('Stopped: ' + $m) -ForegroundColor Red }
   function Get-File([string]$url, [string]$to) { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $to }
 
-  $default = 'https://raw.githubusercontent.com/unfriend/airportnetworks/dev/'
+  $default = 'https://raw.githubusercontent.com/unfriend/airportnetworks/main/'
   $base = $default
   if ($env:EVENT_KIT_BASE) { $base = $env:EVENT_KIT_BASE }
   if (-not $base.EndsWith('/')) { $base = $base + '/' }
@@ -41,15 +43,17 @@
   New-Item -ItemType Directory -Force -Path $kit | Out-Null
 
   Bold ('The event kit, into ' + $kit)
-  # (one commit for the whole run: GitHub asked which commit dev is at, then every file from that commit's raw files, never a
-  # mix of two pushes as raw.githubusercontent.com's cache can serve; GitHub's API not reached, dev's files as they come)
-  $commit = $null; $from = $base
-  if ($base -eq $default) {
+  # (one commit for the whole run: GitHub asked which commit the branch is at, then every file from that commit's raw files, never
+  # a mix of two pushes as raw.githubusercontent.com's cache can serve; GitHub's API not reached, the branch's files as they come.
+  # The branch: main, the default; dev when EVENT_KIT_BASE names dev's raw files, a trial pinned as main would be)
+  $commit = $null; $from = $base; $br = $null
+  if ($base -eq $default) { $br = 'main' } elseif ($base -eq ($default.Substring(0, $default.Length - 5) + 'dev/')) { $br = 'dev' }
+  if ($br) {
     try {
-      $c = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Headers @{ Accept = 'application/vnd.github.sha' } -Uri 'https://api.github.com/repos/unfriend/airportnetworks/commits/dev').Content
+      $c = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Headers @{ Accept = 'application/vnd.github.sha' } -Uri ('https://api.github.com/repos/unfriend/airportnetworks/commits/' + $br)).Content
       if ($c -is [byte[]]) { $c = [Text.Encoding]::ASCII.GetString($c) }
       $c = ([string]$c).Trim()
-      if ($c -cmatch '^[0-9a-f]{40}$') { $commit = $c; $from = $base.Substring(0, $base.Length - 4) + $c + '/'; Write-Host ('  The dev branch at ' + $c.Substring(0, 12) + '.') }
+      if ($c -cmatch '^[0-9a-f]{40}$') { $commit = $c; $from = $base.Substring(0, $base.Length - $br.Length - 1) + $c + '/'; Write-Host ('  The ' + $br + ' branch at ' + $c.Substring(0, 12) + '.') }
     } catch { }
   }
   $offline = $false

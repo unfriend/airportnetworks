@@ -107,16 +107,16 @@ there, paste one line; it needs no administrator, Homebrew, git or Xcode tools, 
 your passwords file and the shortcut:
 
 - **Mac or Linux**: open Terminal (Mac: Spotlight, *Terminal*) and paste
-  `sh -c "$(curl -fsSL https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.sh)"`
+  `sh -c "$(curl -fsSL https://raw.githubusercontent.com/unfriend/airportnetworks/main/tools/bench/adb/kit/event-kit.sh)"`
 - **Windows**: open PowerShell (Start menu, *PowerShell*) and paste
-  `[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; irm -UseBasicParsing https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.ps1 | iex`
+  `[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; irm -UseBasicParsing https://raw.githubusercontent.com/unfriend/airportnetworks/main/tools/bench/adb/kit/event-kit.ps1 | iex`
   (from cmd instead: download `tools/bench/adb/kit/event-kit.cmd`, keep its name ending `.cmd`, not `.cmd.txt`, and
   double-click it; Windows may then say *Windows protected your PC*: **More info**, **Run anyway**. The PowerShell line above
   asks nothing of the kind, so prefer it).
 
 It says each of its five steps as it goes:
 
-1. **The tools** from the `dev` branch (all from the one commit GitHub names for it at that moment), and Node 22 from nodejs.org (its checksum checked), into a folder of yours
+1. **The tools** from the `main` branch (all from the one commit GitHub names for it at that moment), and Node 22 from nodejs.org (its checksum checked), into a folder of yours
    (Mac `~/Library/Application Support/networks-event-kit`, Linux `~/.local/share/networks-event-kit`, Windows
    `%LOCALAPPDATA%\networks-event-kit`).
 2. **adb** from Google: the first time it names Google's terms and asks (Enter is yes).
@@ -137,6 +137,22 @@ reads the passwords file again and opens the console in the browser. Offline, it
 tick the headsets, **Open**. At the end of the day: **End of day** (section 6). Mirror needs scrcpy, which the launcher does
 not fetch (*What the laptop needs*, section 5). For the runbook's `fleet` commands, use the kit's own: the launcher prints
 its path (`<kit folder>/fleet`, on Windows `fleet.cmd`).
+
+**Where the kit comes from** (the owner, 17 December 2026: "The main branch"). The line, the shortcut and every tool come from
+the `main` branch, which moves only when the owner says: a change to the kit reaches the laptops only once `main` moves. On 17
+December 2026 `main` did not hold the kit yet: until the owner moves it, the line fails with a 404 (*Not Found*).
+To try a change to the kit before `main` moves (a developer's laptop, never an event laptop on the day), run `dev`'s kit once by
+setting `EVENT_KIT_BASE` to `dev`'s files:
+
+- **Mac or Linux**, in Terminal:
+  `EVENT_KIT_BASE=https://raw.githubusercontent.com/unfriend/airportnetworks/dev/ sh -c "$(curl -fsSL https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.sh)"`
+- **Windows**, in PowerShell (close the window afterwards: the setting stays in it):
+  `$env:EVENT_KIT_BASE = 'https://raw.githubusercontent.com/unfriend/airportnetworks/dev/'; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; irm -UseBasicParsing https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.ps1 | iex`
+- **Windows**, in cmd (close the window afterwards):
+  `set "EVENT_KIT_BASE=https://raw.githubusercontent.com/unfriend/airportnetworks/dev/" & powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; irm -UseBasicParsing https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.ps1 | iex"`
+
+It says *The dev branch at ...* as it starts. The **Event console** shortcut always takes `main`: the next run from it, or from
+the usual one line, puts `main`'s kit back (`tools/bench/SPEC.md` 42.15, *Trying a change to the kit*).
 
 The ways below (the repository on `dev`, `mac-setup.sh`, `node tools/bench/adb/adb.mjs fleet ...`) still work as before,
 as a fallback.

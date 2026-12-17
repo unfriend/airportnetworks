@@ -2,13 +2,13 @@
 # The event kit's launcher for macOS and Linux (tools/bench/SPEC.md 42.15; docs/event-runbook.md, "The launcher"). One line,
 # pasted into Terminal (macOS) or a terminal (Linux), the first time and whenever the shortcut is not there:
 #
-#   sh -c "$(curl -fsSL https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.sh)"
+#   sh -c "$(curl -fsSL https://raw.githubusercontent.com/unfriend/airportnetworks/main/tools/bench/adb/kit/event-kit.sh)"
 #
 # (sh -c "$(curl ...)" rather than curl ... | sh: the script is downloaded whole before it starts, and the terminal stays its
 # input, so nano and the questions work as in any command; a download that fails runs nothing.)
 # Into one folder of yours (macOS: ~/Library/Application Support/networks-event-kit; Linux: ~/.local/share/networks-event-kit;
 # EVENT_KIT_HOME names another), no admin password, no Homebrew, no git, no Xcode tools, no shell profile touched:
-#   1. the manifest (tools/bench/adb/kit/manifest.txt) from the dev branch, at the one commit GitHub names for it now (so the
+#   1. the manifest (tools/bench/adb/kit/manifest.txt) from the main branch, at the one commit GitHub names for it now (so the
 #      manifest, kit.mjs and every tool are of one push); offline, the kit as it was
 #   2. Node (the manifest's version, the official build for this system and processor from nodejs.org), its SHA-256 checked
 #      against nodejs.org's SHASUMS256.txt for that version; kept until the manifest names another
@@ -16,17 +16,19 @@
 #      shortcut for later days (macOS: Event console on the Desktop; Linux: Event console in the applications menu), the cable
 #      setup while no headset is named, and the console, opened in the default browser
 # Run again (the shortcut does), it brings everything up to date. EVENT_KIT_BASE names another place for the files (a test's).
+# main moves only when the owner says (the owner, 17 December 2026: "The main branch"); to try a change to the kit before then:
+#   EVENT_KIT_BASE=https://raw.githubusercontent.com/unfriend/airportnetworks/dev/ sh -c "$(curl -fsSL https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/kit/event-kit.sh)"
 # The whole script is one function, called on its last line, so a download cut short runs nothing.
 event_kit_main() {
   set -u
-  DEFAULT=https://raw.githubusercontent.com/unfriend/airportnetworks/dev/
+  DEFAULT=https://raw.githubusercontent.com/unfriend/airportnetworks/main/
   BASE=${EVENT_KIT_BASE:-$DEFAULT}
   case $BASE in */) ;; *) BASE=$BASE/ ;; esac
   case $BASE in https://*|http://127.0.0.1[:/]*|http://localhost[:/]*) ;; *) printf 'Stopped: EVENT_KIT_BASE is an https address.\n' >&2; return 1 ;; esac
   bold() { if [ -t 1 ]; then printf '\n\033[1m%s\033[0m\n' "$*"; else printf '\n%s\n' "$*"; fi; }
   stop() { printf '\nStopped: %s\n' "$*" >&2; }
-  if command -v curl >/dev/null 2>&1; then fetch() { curl -fsSL --retry 2 --connect-timeout 20 -o "$2" "$1"; }; sha_of_dev() { curl -fsSL --connect-timeout 10 --max-time 20 -H 'Accept: application/vnd.github.sha' "$1"; }
-  elif command -v wget >/dev/null 2>&1; then fetch() { wget -q -O "$2" "$1"; }; sha_of_dev() { wget -q -T 20 --header='Accept: application/vnd.github.sha' -O - "$1"; }
+  if command -v curl >/dev/null 2>&1; then fetch() { curl -fsSL --retry 2 --connect-timeout 20 -o "$2" "$1"; }; sha_of_branch() { curl -fsSL --connect-timeout 10 --max-time 20 -H 'Accept: application/vnd.github.sha' "$1"; }
+  elif command -v wget >/dev/null 2>&1; then fetch() { wget -q -O "$2" "$1"; }; sha_of_branch() { wget -q -T 20 --header='Accept: application/vnd.github.sha' -O - "$1"; }
   else stop "neither curl nor wget is here to download with."; return 1; fi
 
   os=; arch=; m=$(uname -m)
@@ -42,12 +44,14 @@ event_kit_main() {
   mkdir -p "$KIT" || { stop "could not make $KIT."; return 1; }
 
   bold "The event kit, into $KIT"
-  # (one commit for the whole run: GitHub asked which commit dev is at, then every file from that commit's raw files, never a
-  # mix of two pushes as raw.githubusercontent.com's cache can serve; GitHub's API not reached, dev's files as they come)
-  COMMIT=; FROM=$BASE
-  if [ "$BASE" = "$DEFAULT" ]; then
-    c=$(sha_of_dev https://api.github.com/repos/unfriend/airportnetworks/commits/dev 2>/dev/null) || c=
-    if printf '%s' "$c" | grep -Eq '^[0-9a-f]{40}$'; then COMMIT=$c; FROM=${BASE%dev/}$c/; printf '  The dev branch at %s.\n' "$(printf '%s' "$c" | cut -c1-12)"; fi
+  # (one commit for the whole run: GitHub asked which commit the branch is at, then every file from that commit's raw files, never
+  # a mix of two pushes as raw.githubusercontent.com's cache can serve; GitHub's API not reached, the branch's files as they come.
+  # The branch: main, the default; dev when EVENT_KIT_BASE names dev's raw files, a trial pinned as main would be)
+  COMMIT=; FROM=$BASE; BR=
+  case $BASE in "$DEFAULT") BR=main ;; "${DEFAULT%main/}dev/") BR=dev ;; esac
+  if [ -n "$BR" ]; then
+    c=$(sha_of_branch "https://api.github.com/repos/unfriend/airportnetworks/commits/$BR" 2>/dev/null) || c=
+    if printf '%s' "$c" | grep -Eq '^[0-9a-f]{40}$'; then COMMIT=$c; FROM=${BASE%"$BR"/}$c/; printf '  The %s branch at %s.\n' "$BR" "$(printf '%s' "$c" | cut -c1-12)"; fi
   fi
   offline=
   if fetch "${FROM}tools/bench/adb/kit/manifest.txt" "$KIT/manifest.new"; then mv -f "$KIT/manifest.new" "$KIT/manifest.txt"

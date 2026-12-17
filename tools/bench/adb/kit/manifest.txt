@@ -1,5 +1,5 @@
 # The event kit's manifest (tools/bench/SPEC.md 42.15): what the launchers put in a folder of this computer's user, from the
-# repository's dev branch. event-kit.sh and event-kit.ps1 read the node line; kit.mjs fetches every file line into <kit>/app,
+# repository's main branch. event-kit.sh and event-kit.ps1 read the node line; kit.mjs fetches every file line into <kit>/app,
 # laid out as in the repository. tools/bench/adb/test.mjs (round kit) checks this list against what the tools import and serve.
 # Node 22 LTS, the official build for this computer's system and processor, its SHA-256 checked against nodejs.org's SHASUMS256.txt
 node 22.24.0

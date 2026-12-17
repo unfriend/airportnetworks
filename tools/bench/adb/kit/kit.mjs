@@ -3,7 +3,7 @@
 // maybe one command then it opens a webpage and the rest can be done from there ... preferably a launcher or something so noobs
 // can handle it". Everything goes into one folder of this user's (no admin, no Homebrew, no git, no shell profile touched):
 //   <kit>/node-v<version>-<os>-<arch>/   Node, put there by the launcher (its SHA-256 checked against nodejs.org's SHASUMS256.txt)
-//   <kit>/app/                           the tools, as the manifest lists them, from the dev branch (laid out as in the repository)
+//   <kit>/app/                           the tools, as the manifest lists them, from the main branch (laid out as in the repository)
 //   <kit>/platform-tools/                adb, Google's Android SDK Platform-Tools (its SHA-1 checked against Google's own list)
 //   <kit>/fleet, <kit>/fleet.cmd         the runbook's fleet commands for this kit (fleet ready, fleet setup ...)
 // Then: ~/fleet-passwords.txt made when missing (labels only, never a value; yours alone) and opened in a plain editor, a
@@ -11,7 +11,7 @@
 // cable setup offered while no headset is named, and the console started with --open-browser (the default browser opened at
 // its one-time address). Run again (the shortcut does), it brings each part up to date; offline it starts what it has.
 //   node kit.mjs --kit <dir> [--base <url>] [--commit <sha>] [--desktop <dir>] [--offline] [--no-console] [--no-shortcut] [--site <url>]
-// --base: where the manifest and the tools come from (the dev branch's raw files by default; EVENT_KIT_BASE in the launchers).
+// --base: where the manifest and the tools come from (the main branch's raw files by default; EVENT_KIT_BASE in the launchers).
 // Nothing here reads, prints or writes a password: the passwords file is made with its labels alone and read by fleet.mjs's
 // parser for which lines hold a value.
 import fs from 'node:fs';
@@ -23,15 +23,21 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const DEFAULT_BASE = 'https://raw.githubusercontent.com/unfriend/airportnetworks/dev/';
+// (the owner, 17 December 2026, asked where the one line should point: "The main branch"; main moves only when the owner says)
+export const DEFAULT_BASE = 'https://raw.githubusercontent.com/unfriend/airportnetworks/main/';
+// (dev's raw files: EVENT_KIT_BASE set to it tries a change to the kit before main moves; a shortcut never keeps it, below)
+export const DEV_BASE = DEFAULT_BASE.replace(/main\/$/, 'dev/');
 export const EVENT_SITE = 'https://stories.lbi-netmed.com/';
 export const MANIFEST = 'tools/bench/adb/kit/manifest.txt';
-// (EV kit review, finding 2) the run's files from one commit: the launchers ask GitHub which commit the dev branch is at
+// (EV kit review, finding 2) the run's files from one commit: the launchers ask GitHub which commit the main branch is at
 // (api.github.com, one request) and give it as --commit; the manifest, kit.mjs and every tool then come from that commit's raw
 // files, never a mix of two pushes (raw.githubusercontent.com's cache can serve a file of the push before for a few minutes).
-// What it does not do: say whether that commit is good. Whoever can push to dev runs code on every event laptop at its next
-// launch (SPEC 42.15, "Whose code it runs").
-export const atCommit = (base, sha) => (/^[0-9a-f]{40}$/.test(sha || '') && /\/dev\/$/.test(base) ? base.replace(/\/dev\/$/, '/' + sha + '/') : base);
+// A base ending in /dev/ is pinned the same way, so EVENT_KIT_BASE pointed at dev's raw files for a trial runs as main will.
+// What it does not do: say whether that commit is good. Whoever can push to main runs code on every event laptop at its next
+// launch; main moves only when the owner says (SPEC 42.15, "Whose code it runs").
+const BRANCH = /\/(main|dev)\/$/;
+export const branchOf = (base) => (BRANCH.exec(base) || [])[1] || '';
+export const atCommit = (base, sha) => (/^[0-9a-f]{40}$/.test(sha || '') && BRANCH.test(base) ? base.replace(BRANCH, '/' + sha + '/') : base);
 // (EVENT_KIT_SDK: another place for Google's list and its archives, http on this computer alone: the test's stand-in)
 const SDK = /^http:\/\/127\.0\.0\.1:\d+\/([\w-]+\/)*$/.test(process.env.EVENT_KIT_SDK || '') ? process.env.EVENT_KIT_SDK : 'https://dl.google.com/android/repository/';
 const REPO_XML = SDK + 'repository2-1.xml', REPO_DL = SDK;
@@ -247,13 +253,16 @@ function writeIfNew(file, text, mode) {
 }
 export function shortcuts(kit, { base, desktop, defaultKit }) {
   const app = path.join(kit, 'app', 'tools', 'bench', 'adb'), out = [];
-  const env = (kit !== defaultKit ? 'EVENT_KIT_HOME=' + shq(kit) + ' ' : '') + (base !== DEFAULT_BASE ? 'EVENT_KIT_BASE=' + shq(base) + ' ' : '');
+  // (another base is kept in the shortcut, but never dev's: a trial on dev is the line each time, and a laptop set up while the
+  // kit's default was dev, whose launcher still gives dev's base, goes over to main at its next launch rather than stay on dev)
+  const keepBase = base !== DEFAULT_BASE && base !== DEV_BASE;
+  const env = (kit !== defaultKit ? 'EVENT_KIT_HOME=' + shq(kit) + ' ' : '') + (keepBase ? 'EVENT_KIT_BASE=' + shq(base) + ' ' : '');
   if (WIN) {
     const ps1 = path.join(app, 'kit', 'event-kit.ps1'), local = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'networks-event-kit') : '';
     const at = kit === local ? '%LOCALAPPDATA%\\networks-event-kit\\app\\tools\\bench\\adb\\kit\\event-kit.ps1' : ps1;
     const lines = ['@echo off', 'rem The event console (made by the event kit, tools/bench/SPEC.md 42.15): the tools brought up to date, then the console.'];
     if (kit !== defaultKit) lines.push('set "EVENT_KIT_HOME=' + kit + '"');
-    if (base !== DEFAULT_BASE) lines.push('set "EVENT_KIT_BASE=' + base + '"');
+    if (keepBase) lines.push('set "EVENT_KIT_BASE=' + base + '"');
     lines.push('powershell -NoProfile -ExecutionPolicy Bypass -File "' + at + '"', 'pause', '');
     const f = path.join(desktop || path.join(os.homedir(), 'Desktop'), 'Event console.cmd');
     writeIfNew(f, lines.join('\r\n')); out.push(f);
@@ -340,7 +349,7 @@ async function main(argv) {
       for (const f of man.files) got.push([f, await get(FROM + f, { what: f, ms: 60000 })]);
       for (const [f, b] of got) { const to = path.join(fresh, ...f.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, b); }
       swapIn(fresh, APP);
-      say('  ' + man.files.length + ' files, up to date' + (FROM !== O.base ? ' (the dev branch at ' + O.commit.slice(0, 12) + ')' : '') + '.');
+      say('  ' + man.files.length + ' files, up to date' + (FROM !== O.base ? ' (the ' + branchOf(O.base) + ' branch at ' + O.commit.slice(0, 12) + ')' : '') + '.');
     } catch (e) {
       fs.rmSync(fresh, { recursive: true, force: true });
       if (!fs.existsSync(path.join(APP, 'tools', 'bench', 'adb', 'adb.mjs'))) throw e;
