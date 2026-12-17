@@ -593,6 +593,33 @@ export function groupBreaks(surface, G, page = {}) {
     forms: Object.values(H).filter(e => e && e.forms).length, collab: Object.keys(C).length, unusedHost: unusedH.size, unusedCollab: unusedC.size,
     files: G.files.filter(f => f.aud && f.aud !== 'skip').length } };
 }
+// One file's uses its audience may not make, as [{ what, entry, at }] (entry null: a name or member in no group; at: the
+// index of its first use in the text that is not in a comment, -1 when none is found, as through an alias), for
+// tools/packages/check.mjs: a story's own sources, read alone
+export function useBreaks(surface, aud, key, text) {
+  const H = (surface && surface.host) || {}, C = (surface && surface.collab) || {}, u = hostForms(text), out = [];
+  // (the first use on a line that is no comment, in the text as it is: its line number is the file's)
+  const at = what => {
+    for (const m of text.matchAll(new RegExp('(?<![\\w$.])' + what.replace(/[.$]/g, '\\$&') + '(?![\\w$])', 'g'))) {
+      const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
+      if (!/^\s*(\/\/|\/?\*)/.test(line) && !line.includes('//')) return m.index;
+    }
+    return -1;
+  };
+  for (const n of u.one.keys()) {
+    const e = H[n];
+    if (!e) out.push({ what: 'HOST.' + n, entry: null });
+    else if (u.bare.get(n) && !allowed(e, aud, key) && !Object.keys(e.forms || {}).some(b => allowed(formEntry(e, b), aud, key))) out.push({ what: 'HOST.' + n, entry: e });
+  }
+  for (const ab of u.two.keys()) {
+    const [a, b] = ab.split('.'), e = H[a];
+    if (!e) continue;   // (said above)
+    const fe = a === 'collab' ? C[b] || null : formEntry(e, b);
+    if (!fe || !allowed(fe, aud, key)) out.push({ what: 'HOST.' + ab, entry: fe });
+  }
+  for (const o of out) o.at = at(o.what);
+  return out;
+}
 // the sentence for a use its audience may not make
 function useBad(file, u, what, e) {
   const who = u.aud === 'story' ? (u.key ? `the story ${u.key}` : 'code every story runs (the engine\'s parts)') : `the ${u.aud}`;
