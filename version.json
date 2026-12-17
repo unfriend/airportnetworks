@@ -1,17 +1,17 @@
 {
   "app": "networks",
-  "version": "networks-v370",
-  "format": "networks-78",
+  "version": "networks-v371",
+  "format": "networks-79",
   "shell": {
-    "n": 370,
-    "id": "c6bdfd8af3a675fa"
+    "n": 371,
+    "id": "b45d5ca08b8df2ee"
   },
   "list": "d095202279b28c9e",
   "stories": {
     "studio": {
-      "fp": "1a19d28304e01f54",
-      "needs": 366,
-      "build": "548e59475b403afa"
+      "fp": "325b60bef1c4cfe1",
+      "needs": 371,
+      "build": "fd728c8dbb8759db"
     }
   }
 }

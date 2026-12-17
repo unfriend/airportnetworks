@@ -161,7 +161,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"aa3023bb55d5c139","ships":"f7052a61f8abfaf7","notes":"09557ff93321531f","perfRun":"bd435892ed97a663","bench":"0460490a3617b286","engine":"26f050070b9fac97","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"8a94a3e063635ffa","ships":"f7052a61f8abfaf7","notes":"233e525c6b22a6df","perfRun":"bd435892ed97a663","bench":"0460490a3617b286","engine":"b9d3b7e992324d34","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {

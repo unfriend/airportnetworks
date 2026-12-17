@@ -1,0 +1,20 @@
+{
+  "version": "networks-v371",
+  "date": "2026-12-17",
+  "new": [
+    "In a shared room, one switch now locks every story for the whole room, with three choices: Everything (nobody can move the scenes or the panels), Panels only (the panels stay put, the scenes can still be carried, sized and turned) and Scenes only (the scenes stay put, the panels can still be carried). It is in the menu's Circles tab and in the page's Shared dialog; while it holds, a circle's own lock button reads Room lock holds.",
+    "The story panels and the studio's panel now have a plain back: walk round a panel and you see the story's name instead of mirrored text or nothing.",
+    "A story that speaks more than one language now has a button for each in the headset's menu, after Subtitles. Today that is Networks for everyone, in English and Deutsch; the choice stays on this headset.",
+    "If two headsets in a room hold different copies of a story, the older one no longer mixes its state into the room: it waits, says the room has a newer copy, and takes it as soon as the site has it.",
+    "Record a run now also writes occlusion's events (sessions, mode changes, the depth's age, when it gives up and comes back), so a fault in real-world occlusion can be read afterwards."
+  ],
+  "test": [
+    "The smoke blocks for occlusion, the panel backs, sharp text, the headset settings and the room's update, and the shared rooms' rounds for the locks and for a story's state version, passed before this release.",
+    "The panel backs and the language buttons left every story's headset and panel output the same, compared value by value against the release before."
+  ],
+  "untested": [
+    "Everything only a headset shows: how the panel backs look from behind and at an angle, the language buttons pressed in a headset, the room lock's grips and hints with real controllers.",
+    "Occlusion's events in a real session on a Quest 3, and the bench's new sleep test, which runs on the test headset next.",
+    "The question about a newer copy of a story on a real headset in a room."
+  ]
+}
