@@ -4310,6 +4310,21 @@ async function outputRound(dir) {
     const sb = `http://127.0.0.1:${R.port}/`, ping = await (await fetch(sb + 'api/ping')).json();
     check('output: the relay with --osc-out, --osc-in and --trackers says so (its ping: osc { out: 1, in: its port, trk: true }, no target\'s address)',
       trkUdp > 0 && inUdp > 0 && !!ping.osc && ping.osc.out === 1 && ping.osc.in === inUdp && ping.osc.trk === true && !J(ping).includes(String(lport)), J({ trkUdp, inUdp, ping }));
+    // (the one loader, 17 December 2026, plan row MR, row 10) a page under s/<n>/ (a room's fresh shared space) loads the
+    // output page's library through HOST.mods from the app's root, as the page at the root does: output.js once, at the
+    // root with this release's fingerprint (?v=, the page's MODS_FP), never under s/<n>/; then the page is closed
+    {
+      const G = await sopen(sb + 's/5/index.html#stories', 'Gina', { width: 640, height: 400 }), asked = [];
+      G.on('request', r => { if (/\/(output|ik|bodies|flight)\.js(\?|$)/.test(r.url())) asked.push(r.url()); });
+      const g = await G.evaluate(async () => {
+        const O = await HOST.mods.load('out'), again = await HOST.mods.load('out');
+        return { out: !!(O && O.start) && O === HOST.out && again === O, loaded: HOST.mods.loaded(), gen: HOST.collab.gen };
+      });
+      g.fp = (await import(new URL('lib/fingerprint.mjs', import.meta.url).href)).fingerprint(fs.readFileSync(path.join(root, 'output.js'), 'utf8'));
+      check('output: a page under s/5/ (a fresh shared space) loads output.js through HOST.mods once, from the app\'s root with this release\'s fingerprint, and has HOST.out (the one loader, plan row MR, row 10)',
+        g.gen === 5 && g.out && !!g.fp && asked.length === 1 && asked[0] === sb + 'output.js?v=' + g.fp && g.loaded.includes('out'), J({ g, asked }));
+      pages.splice(pages.indexOf(G), 1); await G.context().close().catch(() => {});
+    }
     const A = await sopen(sb + 'index.html#stories', 'Anna', { width: 1000, height: 640 });
     await A.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
     await until(A, () => HOST.collab.status === 'open', null, 10000);

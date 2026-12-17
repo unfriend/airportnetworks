@@ -14,7 +14,7 @@
   - 533: `--only <words>` and `--block <id>` (2.0 KB)
   - 555: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 565: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 809: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
+- 809: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.3 KB)
 - 907: Other tools (54.0 KB)
 - 980: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
 - 992: Known red results on this machine (31.4 KB)
@@ -894,7 +894,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--smallworld` | `smallWorldRound` (main), under 1 min | the studio's networks (Small World, v259): two pretend headsets and a page at a studio circle name the same referee (the lower member id of the headsets; a page never) and nodes; a thread only the referee writes; the page's stone press gives game 1 everywhere, the same phase and board words at the same room moments, the thread again exactly a hold after the weave began; the referee leaves the room and the other headset takes over and writes; a late page sees the same outcome and words; Forget from the page clears the threads everywhere; the outcome only in the station's state (`nr.<id>`) |
 | `--datanet` | `dnetRound` (main), under 1 min, a relay of its own with `--scenes` (the test scene `datanet`, read only) | the studio's data networks shared (slice N2): three pages at a studio circle, two with the same pack and the third with another (its `net.bin` routed to the small tables packed); A's selection reaches B (its lit nodes and card), C keeps it unselected and says *the network changed*; the room holds `wr.<id>` with `fp`, `n` and `at` only; B's Clear reaches A and takes C's card away; a fourth page joining after a selection sees it at once; Each person: B sees nothing of A's, A's own selection never in the room, B's own press stays on B, a selection A holds for the room meanwhile never in its state or the room; back to everyone, what A shows becomes the circle's; NA (networks-73): node size and link thickness set on A reach B and C, each drawing them in place on the same network (links thick), and ×1 again reaches B; V2 (networks-75): B with editing off carries the network and changes its view, each reaching A and C; B's hand carries the card 0.2 m up (`h: 1` while held, then `ts` and no `h`, never drawn again), the place reaching A (drawn there) and C; Back on A reaches B; *Only while editing* set on A refuses B's view change (B may still move it); the card of your own: B's press is the room's selection on A, each device's own its own last press, C none, never in a state or the room |
 | `--trackers` | `trackersRound` (main), 3-5 min | the PC's Vive trackers: bridge, shell and studio through a relay; relays on free ports |
-| `--output` | `outputRound` (main), 4-5 min | the output page, MIDI and OSC, to a UDP listener |
+| `--output` | `outputRound` (main), 4-5 min | the output page, MIDI and OSC, to a UDP listener; first, a page under `s/5/` loads `output.js` through `HOST.mods` once, from the app's root with its fingerprint (the one loader, plan row MR, row 10) |
 | `--home` | `homeRound` (main), under 1 min | the relay the main site offers (the site's names resolved to this machine) |
 | `--token` | `tokenRound` (not in the main run) | the relay's password: the dialog's field, a wrong one refused, nothing in a log |
 | `--arr` | `arrRound` (not in the main run) | a story's copy on the relay (*Copy to relay*, the editor) |
