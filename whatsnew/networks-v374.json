@@ -1,0 +1,18 @@
+{
+  "version": "networks-v374",
+  "date": "2026-12-17",
+  "new": [
+    "Studio: the studio now tells a shared room itself when an upload, a conversion, a save or a recording is under way, so an update of the room waits for it.",
+    "Shared rooms: a fault in the spaceships or another extra is now written once into the room's log instead of being hidden.",
+    "The relay hides a password in every line of its log, and starts afresh after an unexpected fault.",
+    "Nothing else changes in the app. The rest of this release tidies the tools behind it: the smoke test is plain files again, and the page's source is cut into parts named for what they hold."
+  ],
+  "test": [
+    "The relay's own test passes with two new checks: a log line that carried a password shows none, and an unexpected fault ends the relay so that it starts afresh.",
+    "The studio's answer was read in a headless page while it uploaded, converted and saved.",
+    "The package check now refuses a new story that shares its state without a version number, and passes all the stories there are."
+  ],
+  "untested": [
+    "The wait for a busy studio and the extras' line in the room's log need two devices in a room. Nothing was tried on a headset."
+  ]
+}
