@@ -388,14 +388,24 @@
   // its own settings (this device's, kept in localStorage, never in the room or a story's state): Speed, Keys (smooth or
   // steps), Mouse (a click catches it, or drag only: a click on a TV's picture then never takes the mouse), Labels and
   // Cards (shown or hidden)
-  (function pcOptLoad() {
-    const sp = get('collabPcamSpeed'), ky = get('collabPcamKeys'), ms = get('collabPcamMouse');
-    if (PC_SPEEDS.includes(sp)) PC.opt.speed = sp;
-    if (ky === 'smooth' || ky === 'steps') PC.opt.keys = ky;
-    if (ms === 'catch' || ms === 'drag') PC.opt.mouse = ms;
-    PC.opt.labels = get('collabPcamLabels') !== 'hidden'; PC.opt.cards = get('collabPcamCards') !== 'hidden';
-  })();
-  const pcOptPut = () => { put('collabPcamSpeed', PC.opt.speed); put('collabPcamKeys', PC.opt.keys); put('collabPcamMouse', PC.opt.mouse); put('collabPcamLabels', PC.opt.labels ? 'shown' : 'hidden'); put('collabPcamCards', PC.opt.cards ? 'shown' : 'hidden'); };
+  // (each a def: set through pcOpt, as the dialog's rows set them)
+  HOST.settings.def({ key: 'pcamSpeed', store: 'collabPcamSpeed', def: 'normal', kind: 'pick', values: ['slow', 'normal', 'fast'], get: () => PC.opt.speed, set: v => pcOpt('speed', v) });
+  HOST.settings.def({ key: 'pcamKeys', store: 'collabPcamKeys', def: 'smooth', kind: 'pick', values: ['smooth', 'steps'], get: () => PC.opt.keys, set: v => pcOpt('keys', v) });
+  HOST.settings.def({ key: 'pcamMouse', store: 'collabPcamMouse', def: 'catch', kind: 'pick', values: ['catch', 'drag'], get: () => PC.opt.mouse, set: v => pcOpt('mouse', v) });
+  HOST.settings.def({ key: 'pcamLabels', store: 'collabPcamLabels', def: true, kind: 'bool', on: 'shown', off: 'hidden', get: () => PC.opt.labels, set: v => pcOpt('labels', v) });
+  HOST.settings.def({ key: 'pcamCards', store: 'collabPcamCards', def: true, kind: 'bool', on: 'shown', off: 'hidden', get: () => PC.opt.cards, set: v => pcOpt('cards', v) });
+  for (const [k, d] of [['speed', 'pcamSpeed'], ['keys', 'pcamKeys'], ['mouse', 'pcamMouse'], ['labels', 'pcamLabels'], ['cards', 'pcamCards']]) PC.opt[k] = HOST.settings.load(d);
+  // one of its settings as such (the table's set; the reset): as a press of its row would leave it
+  function pcOpt(k, v) {
+    const ok = { speed: PC_SPEEDS, keys: ['smooth', 'steps'], mouse: ['catch', 'drag'] }[k];
+    if (ok ? !ok.includes(v) : typeof v !== 'boolean') return;
+    if (PC.opt[k] === v) return;
+    if (k === 'keys') pcHalt('keys');
+    PC.opt[k] = v; pcOptPut();
+    if (k === 'mouse' && v === 'drag') pcUnlock();
+    pcRender();
+  }
+  const pcOptPut = () => { for (const [k, d] of [['speed', 'pcamSpeed'], ['keys', 'pcamKeys'], ['mouse', 'pcamMouse'], ['labels', 'pcamLabels'], ['cards', 'pcamCards']]) HOST.settings.save(d, PC.opt[k]); };
   // a mode as the camera shows it: hidden by its own switch, else the room's (the headsets'), or d where the room hides it
   function pcShown(on, m, d) { return !on ? 'hidden' : m === 'hidden' ? d : m; }
   // the labels inside the scenes (the stories read HOST.xr.labels() every frame, and HOST.xr.sig() in their panels'

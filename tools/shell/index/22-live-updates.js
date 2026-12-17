@@ -25,7 +25,7 @@ HOST.live = (function () {
     cd: 0, hold: 0, left: -1, cdMs: 20000, holdMs: 300000, cdOff: false,
   };
   // (tests that do not look at the countdown turn it off before the page loads: localStorage liveCountdown = off)
-  try { L.cdOff = localStorage.getItem('liveCountdown') === 'off'; } catch (e) { /* storage blocked */ }
+  L.cdOff = HOST.settings.raw('liveCountdown') === 'off';
   const ses = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
     put: (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* storage blocked */ } } };
   const quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };

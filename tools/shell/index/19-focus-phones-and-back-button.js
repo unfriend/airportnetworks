@@ -16,11 +16,13 @@
 // the page less the top bar, 48 px, and the foot bar, 56 px, with the safe-area insets; the subtitles over its foot); the
 // shell sends a resize event whenever it changes.
 HOST.focus = (function () {
-  const KEY = 'pageFocus', el = id => document.getElementById(id), body = document.body;
+  const el = id => document.getElementById(id), body = document.body;
   const F = { on: false, text: false, drawer: false, val: null, mode: '', cur: null, ch: null, chK: '', pick: true, title: 0, ta: -1, snd: null, t: 0, raf: 0,
     sub: { shown: '', id: '', a: 0, o: '' } };
-  try { F.on = !/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 1100; } catch (e) { /* no media queries */ }
-  try { const v = localStorage.getItem(KEY); if (v === 'on' || v === 'off') F.on = v === 'on'; } catch (e) { /* storage blocked */ }
+  // (on by default on a phone or tablet: a coarse pointer, the smaller side at most 1100 px, not a headset's browser)
+  HOST.settings.def({ key: 'focus', store: 'pageFocus', def: () => !/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 1100,
+    kind: 'bool', on: 'on', off: 'off', link: 'focus', get: () => F.on, set: v => set(v) });
+  F.on = !!HOST.settings.load('focus');
   const exploring = () => body.classList.contains('exploring');
   const inXR = () => !!HOST.session || !!(HOST.renderer && HOST.renderer.xr && HOST.renderer.xr.isPresenting);
   const value = () => F.on && !inXR() && !!HOST.curKey && !HOST.picking && !(exploring() ? F.drawer : F.text);
@@ -69,7 +71,7 @@ HOST.focus = (function () {
   function loop() { if (!F.raf && looping()) { F.t = 0; F.raf = requestAnimationFrame(frame); } }
   function set(on) {
     F.on = !!on;
-    try { localStorage.setItem(KEY, F.on ? 'on' : 'off'); } catch (e) { /* storage blocked */ }
+    HOST.settings.save('focus', F.on);
     F.text = F.drawer = false; F.title = 0; F.chK = ''; F.pick = true;
     caption('', ''); F.sub.a = 0;
     check();
@@ -261,8 +263,7 @@ HOST.handheld = (function () {
   let hand = false, small = false;
   try { const m = Math.min(screen.width, screen.height); hand = !headset && matchMedia('(pointer: coarse)').matches && m <= 1100; small = m < 600; } catch (e) { /* no media queries */ }
   const H = { ar: false, xrAt: -1e9, asks: 0, card: '', ready: 0, wait: 3500, t: 0, mem: {} };
-  const get = k => { if (H.mem[k]) return H.mem[k]; try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const put = (k, v) => { H.mem[k] = v; try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: this page only */ } };
+  const get = k => HOST.settings.raw(k), put = (k, v) => HOST.settings.put(k, v, true);   // (remembered, a copy kept for this page)
   const standalone = () => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || (!fsOn() && matchMedia('(display-mode: fullscreen)').matches); } catch (e) { return false; } };
   const xrBusy = () => !!HOST.session || !!(HOST.renderer && HOST.renderer.xr && HOST.renderer.xr.isPresenting) || performance.now() - H.xrAt < 8000;
 

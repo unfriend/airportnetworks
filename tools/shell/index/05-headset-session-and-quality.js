@@ -32,9 +32,9 @@ HOST.xr = (function () {
   const KEY = 'xrSteps', ua = navigator.userAgent, SOON = 10000, BLUR = 500, quest = /OculusBrowser|Quest/.test(ua);
   const fresh = () => ({ ua, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, ar: 0, arOpen: 0, arNote: '', arFail: 0, arHid: 0, av: 2 });
   let X = fresh(), asked = '', plain = false, cur = null, last = null, reqErr = null, endMine = null;   // (endMine: a session the page ends itself whenever it ends, HOST.xr.endOwn)
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(X)); } catch (e) { /* private window */ } };
+  const save = () => HOST.settings.put(KEY, JSON.stringify(X));   // (remembered, not a setting: HOST.settings's raw store)
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const v = JSON.parse(HOST.settings.raw(KEY) || 'null');
     if (v && v.ua === ua) {
       X = Object.assign(fresh(), v);
       // (v202: a drop of the layers stored before is forgotten once: one close was enough then, and AR lost them too)
@@ -150,30 +150,35 @@ HOST.xr = (function () {
   // Narration for everyone: the menu's On for all / Off for all, the page's Shared dialog), when this headset goes to Back
   // to the lobby (voiceDrop, from shared.js) and when it leaves the room. Pages keep narrationOn and, in a room, the room's
   // (OWN0: the defaults, also what the room's settings reset puts back: defaults() below, v328)
-  const LABELS = ['face', 'fixed', 'hidden'], OWN0 = { labels: 'face', cards: 'fixed', free: true, subs: false, sfx: true, voice: true, xvoice: false }, own = Object.assign({}, OWN0);
-  let ovr = null;
-  try {
-    const l = localStorage.getItem('xrLabels2'), c = localStorage.getItem('xrCards'), f = localStorage.getItem('xrFree'), u = localStorage.getItem('xrSubs');
-    if (LABELS.includes(l)) own.labels = l;
-    if (LABELS.includes(c)) own.cards = c;
-    if (f === 'on' || f === 'off') own.free = f === 'on';
-    if (u === 'on' || u === 'off') own.subs = u === 'on';
-    // (on by default: only a device that turned them off keeps them off)
-    own.sfx = localStorage.getItem('sfxOn') !== 'off'; own.voice = localStorage.getItem('narrationOn') !== 'off';
-    own.xvoice = localStorage.getItem('xrNarration') === 'on';   // (off by default: only a headset that turned it on keeps it on)
-    const o = JSON.parse(localStorage.getItem('xrNarrRoom') || 'null');
-    if (o && typeof o.code === 'string' && typeof o.on === 'boolean' && Number.isFinite(o.vg)) ovr = { code: o.code, vg: o.vg, on: o.on };
-  } catch (e) { /* storage blocked, or a broken value */ }
+  // (the defs: this device's own values; in a room the room's look shows over labels, cards, free moving and the sound
+  // effects, and its default over the subtitles and the narration; the sound switches on by default, only a device that
+  // turned them off keeps them off; a headset's narration off by default, only a headset that turned it on keeps it on)
+  const S = HOST.settings, LABELS = ['face', 'fixed', 'hidden'];
+  const ownSet = (k, ok) => v => { if (!ok(v)) return; own[k] = v; keepOwn(); }, isL = v => LABELS.includes(v), isB = v => typeof v === 'boolean';
+  S.def({ key: 'labels', store: 'xrLabels2', def: 'face', kind: 'pick', values: ['face', 'fixed', 'hidden'], scope: 'room', link: 'labels', get: () => own.labels, set: ownSet('labels', isL) });
+  S.def({ key: 'cards', store: 'xrCards', def: 'fixed', kind: 'pick', values: ['face', 'fixed', 'hidden'], scope: 'room', link: 'cards', get: () => own.cards, set: ownSet('cards', isL) });
+  S.def({ key: 'free', store: 'xrFree', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'room', link: 'free', get: () => own.free, set: ownSet('free', isB) });
+  S.def({ key: 'subs', store: 'xrSubs', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'subs', get: () => own.subs, set: ownSet('subs', isB) });
+  S.def({ key: 'sfx', store: 'sfxOn', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'room', link: 'sfx', get: () => own.sfx, set: ownSet('sfx', isB) });
+  S.def({ key: 'voice', store: 'narrationOn', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.voice, set: ownSet('voice', isB) });
+  S.def({ key: 'xvoice', store: 'xrNarration', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.xvoice, set: ownSet('xvoice', isB) });
+  // (this headset's narration chosen in a room, { code, vg, on }: kept until the room's vg moves on or it leaves)
+  S.def({ key: 'narrRoom', store: 'xrNarrRoom', def: null, kind: 'json', scope: 'ownOverRoom',
+    parse: w => { const o = JSON.parse(w); return o && typeof o.code === 'string' && typeof o.on === 'boolean' && Number.isFinite(o.vg) ? { code: o.code, vg: o.vg, on: o.on } : null; },
+    get: () => (ovr ? Object.assign({}, ovr) : null), set: v => { ovr = v && typeof v.code === 'string' && typeof v.on === 'boolean' && Number.isFinite(v.vg) ? { code: v.code, vg: v.vg, on: v.on } : null; keepOvr(); } });
+  const OWN0 = {}, own = {};
+  for (const k of ['labels', 'cards', 'free', 'subs', 'sfx', 'voice', 'xvoice']) { OWN0[k] = S.byDefault(k); own[k] = S.load(k); }
+  let ovr = S.load('narrRoom');
   // The frame-rate read-out (the menu's Frame rate row; the owner, 5 November 2026): this headset's own, never a room's,
   // off by default, kept as xrFps; #fps=on|off in a link. While on, in a headset session, the shell draws a small read-out
   // low in the view (shared.js, drawFps) with the frame rate and HOST.perf's counts of the story's frame
-  let fps = false;
-  try { fps = localStorage.getItem('xrFps') === 'on'; } catch (e) { /* storage blocked */ }
+  S.def({ key: 'fps', store: 'xrFps', def: false, kind: 'bool', on: 'on', off: 'off', link: 'fps', get: () => fps, set: v => HOST.xr.setFps(v) });
+  let fps = S.load('fps');
   // My body (v164; the owner, 18 November 2026: your own legs when you look down, "off by default"): your own body drawn
   // from your head and controllers in VR (shared.js's people's bodies, bodies.js), never sent. This headset's own, never a
   // room's and not in sig(): xrBody, off by default, #body=on|off in a link
-  let body = false;
-  try { body = localStorage.getItem('xrBody') === 'on'; } catch (e) { /* storage blocked */ }
+  S.def({ key: 'body', store: 'xrBody', def: false, kind: 'bool', on: 'on', off: 'off', link: 'body', get: () => body, set: v => HOST.xr.setBody(v) });
+  let body = S.load('body');
   // The refresh rate (v136; the owner, 11 November 2026: "make sure that we get a good framerate everywhere, even in the
   // lobby with only the stations visible i could not reach 90fps"): Quest Browser runs a WebXR session at 72 Hz unless the
   // page asks for more (Meta's docs; Browser 16.4 and later have session.supportedFrameRates and updateTargetFrameRate),
@@ -182,8 +187,8 @@ HOST.xr = (function () {
   // for (else the lowest listed), logged as 'frame rate' { want, list, asked, got }, and the session's frameratechange
   // logged too. hz() the rate wanted, setHz(n), hzState() { want, list, asked, got, err, api } for tests and the menu's
   // Debug tab (shared.js: Refresh rate, each press the next listed rate)
-  const HZ = { want: 90, list: null, asked: 0, got: 0, err: '', api: null, s: null };
-  try { const v = Math.round(+localStorage.getItem('xrHz')); if (v >= 30 && v <= 240) HZ.want = v; } catch (e) { /* storage blocked */ }
+  S.def({ key: 'hz', store: 'xrHz', def: 90, kind: 'num', min: 30, max: 240, round: true, link: 'hz', get: () => HZ.want, set: v => HOST.xr.setHz(v) });
+  const HZ = { want: S.load('hz'), list: null, asked: 0, got: 0, err: '', api: null, s: null };
   const hzLog = (ev, o) => { try { if (HOST.collab && HOST.collab.log) HOST.collab.log(ev, o); } catch (e) { /* no log */ } };
   const hzPick = (list, want) => { const lo = list.filter(r => r <= want + 0.5); return lo.length ? lo[lo.length - 1] : list[0]; };
   const hzNow = s => { try { const v = Number(s && s.frameRate); return Number.isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : 0; } catch (e) { return 0; } };
@@ -219,12 +224,13 @@ HOST.xr = (function () {
   const FV = { v: 'auto', layer: null, orig: null, set: null, seen: null }, SC = { v: 'auto', cur: 1, next: 1 };
   const fovOf = v => (v === 'story' || v === 'auto' ? v : FOVS.find(x => typeof x === 'number' && Math.abs(x - +v) < 1e-6));
   const scaleOf = v => { if (v === 'auto') return 'auto'; let n = +v; if (n > 2) n /= 100; return SCALES.find(x => typeof x === 'number' && Math.abs(x - n) < 1e-6); };
-  try {
-    const f = localStorage.getItem('xrFov'), c = localStorage.getItem('xrScale');
-    if (f !== null && fovOf(f) !== undefined) FV.v = fovOf(f);
-    if (c !== null && scaleOf(c) !== undefined) SC.v = scaleOf(c);
-    if (localStorage.getItem('xrAqScale') === '0.9') SC.next = 0.9;
-  } catch (e) { /* storage blocked */ }
+  // (the words as fovOf and scaleOf read them; xrAqScale is automatic quality's own memory, no setting)
+  S.def({ key: 'fov', store: 'xrFov', def: 'auto', kind: 'pick', values: ['auto', 'story', 0, 0.5, 1], link: 'fov', get: () => FV.v, set: v => HOST.xr.setFov(v),
+    parse: w => (w === 'story' || w === 'auto' ? w : [0, 0.5, 1].find(x => Math.abs(x - +w) < 1e-6)) });
+  S.def({ key: 'scale', store: 'xrScale', def: 'auto', kind: 'pick', values: ['auto', 1, 0.9, 0.8], link: 'scale', get: () => SC.v, set: v => HOST.xr.setScale(v),
+    parse: w => { if (w === 'auto') return 'auto'; let x = +w; if (x > 2) x /= 100; return [1, 0.9, 0.8].find(y => Math.abs(y - x) < 1e-6); } });
+  FV.v = S.load('fov'); SC.v = S.load('scale');
+  if (S.raw('xrAqScale') === '0.9') SC.next = 0.9;
   const presenting = () => { try { return !!(HOST.renderer && HOST.renderer.xr.isPresenting); } catch (e) { return false; } };
   function scaleSet() {
     const r = HOST.renderer;
@@ -318,11 +324,10 @@ HOST.xr = (function () {
   // a Quest 3S by what Quest Browser says about itself ('Quest 3S'; a 'Quest 3' is not one)
   const rate3S = ua => /\bQuest\s?3S\b/i.test(String(ua === undefined ? (navigator.userAgent || '') : ua));
   const RSTEPS = ['first', 'last', 'never'];
-  try {
-    AQ.auto = localStorage.getItem('xrAuto') !== 'off';
-    const r = localStorage.getItem('xrRateStep');
-    AQ.rs = RSTEPS.includes(r) ? r : 'first';   // (72 Hz first on every headset, v151; rate3S stays for the logs and tests)
-  } catch (e) { AQ.rs = 'first'; }
+  S.def({ key: 'auto', store: 'xrAuto', def: true, kind: 'bool', on: 'on', off: 'off', link: 'aq', get: () => AQ.auto, set: v => HOST.xr.setAuto(v) });
+  // (72 Hz first on every headset, v151; rate3S stays for the logs and tests)
+  S.def({ key: 'rateStep', store: 'xrRateStep', def: 'first', kind: 'pick', values: ['first', 'last', 'never'], get: () => AQ.rs, set: v => HOST.xr.setRateStep(v) });
+  AQ.auto = S.load('auto'); AQ.rs = S.load('rateStep');
   const fovEff = () => (FV.v === 'auto' ? (AQ.auto ? LV[AQ.lv].fov : 'story') : FV.v);
   const rateCan = () => !!(HZ.api && HZ.list && HZ.list.includes(AQ.lowHz) && HZ.want > AQ.lowHz);
   // the steps, lightest first: { lv, low }
@@ -453,8 +458,8 @@ HOST.xr = (function () {
     // time at the deep and light ends, for the next session's framebuffer
     if (AQ.lv >= 4) { AQ.deep += AQT.win; AQ.light = 0; } else if (AQ.lv <= 1 && !AQ.low) { AQ.light += AQT.win; AQ.deep = 0; } else AQ.deep = AQ.light = 0;
     if (SC.v === 'auto') {
-      if (AQ.deep >= AQT.deep && SC.next !== 0.9) { SC.next = 0.9; try { localStorage.setItem('xrAqScale', '0.9'); } catch (e) { /* storage blocked */ } aqLog('scale', { next: 0.9, why: 'L4 or deeper for ' + Math.round(AQ.deep / 1000) + ' s: the next session is drawn at 0.9' }); }
-      else if (AQ.light >= AQT.light && SC.next !== 1) { SC.next = 1; try { localStorage.removeItem('xrAqScale'); } catch (e) { /* storage blocked */ } aqLog('scale', { next: 1, why: 'light for ' + Math.round(AQ.light / 1000) + ' s' }); }
+      if (AQ.deep >= AQT.deep && SC.next !== 0.9) { SC.next = 0.9; S.put('xrAqScale', '0.9'); aqLog('scale', { next: 0.9, why: 'L4 or deeper for ' + Math.round(AQ.deep / 1000) + ' s: the next session is drawn at 0.9' }); }
+      else if (AQ.light >= AQT.light && SC.next !== 1) { SC.next = 1; S.put('xrAqScale', null); aqLog('scale', { next: 1, why: 'light for ' + Math.round(AQ.light / 1000) + ' s' }); }
     }
     if (hitch) {
       AQ.hitches++; AQ.hitchN++;
@@ -543,14 +548,8 @@ HOST.xr = (function () {
       // story's last moment and how long ago (ms), and how long frames are not judged yet (ms)
       soft: AQ.soft, hitches: AQ.hitches, recent: bits(AQ.hm), moment: AQ.moWhy, ago: AQ.mo > -1e8 ? Math.round(AQ.t - AQ.mo) : null, quiet: AQ.skipUntil > AQ.t ? Math.round(AQ.skipUntil - AQ.t) : 0 };
   }
-  const keepOwn = () => {
-    try {
-      localStorage.setItem('xrLabels2', own.labels); localStorage.setItem('xrCards', own.cards); localStorage.setItem('xrFree', own.free ? 'on' : 'off'); localStorage.setItem('xrSubs', own.subs ? 'on' : 'off');
-      localStorage.setItem('sfxOn', own.sfx ? 'on' : 'off'); localStorage.setItem('narrationOn', own.voice ? 'on' : 'off');
-      localStorage.setItem('xrNarration', own.xvoice ? 'on' : 'off');
-    } catch (e) { /* storage blocked */ }
-  };
-  const keepOvr = () => { try { if (ovr) localStorage.setItem('xrNarrRoom', JSON.stringify(ovr)); else localStorage.removeItem('xrNarrRoom'); } catch (e) { /* storage blocked */ } };
+  const keepOwn = () => { for (const k of Object.keys(OWN0)) S.save(k, own[k]); };
+  const keepOvr = () => S.save('narrRoom', ovr);
   // in a shared room the room's ({ labels, cards, free, subs, sfx, voice }), else null
   const room = () => (HOST.collab && HOST.collab.lookKept ? HOST.collab.lookKept() : HOST.collab && HOST.collab.look ? HOST.collab.look() : null);   // (as last known while the room is away a moment)
   // subtitles now: outside a room this device's own; in a room this headset's own choice there, else the room's default
@@ -693,9 +692,9 @@ HOST.xr = (function () {
     voiceDrop(why) { if (ovr) { ovr = null; keepOvr(); if (HOST.collab && HOST.collab.log) HOST.collab.log('narration own dropped', { why }); } },
     sig: () => { const L = look(); return L.labels + '/' + L.cards + (L.free ? '+' : '-') + (subsNow() ? 's' : ''); },
     fps: () => fps,
-    setFps(on) { fps = !!on; try { localStorage.setItem('xrFps', fps ? 'on' : 'off'); } catch (e) { /* storage blocked */ } },
+    setFps(on) { fps = !!on; S.save('fps', fps); },
     body: () => body,
-    setBody(on) { body = !!on; try { localStorage.setItem('xrBody', body ? 'on' : 'off'); } catch (e) { /* storage blocked */ } },
+    setBody(on) { body = !!on; S.save('body', body); },
     // the refresh rate this headset asks for (v136): the rate wanted, set (kept, and asked for again in a running
     // session), and what the session said ({ want, list, asked, got, err, api }: got its frameRate now; api null before a
     // session has been seen, false for a browser without the frame-rate API)
@@ -704,7 +703,7 @@ HOST.xr = (function () {
       n = Math.round(+n);
       if (!(n >= 30 && n <= 240)) return;
       HZ.want = n;
-      try { localStorage.setItem('xrHz', String(n)); } catch (e) { /* storage blocked */ }
+      S.save('hz', n);
       if (HOST.session && HOST.session === cur) hzAsk(HOST.session, 'setting');
     },
     hzState: () => ({ want: HZ.want, list: HZ.list ? HZ.list.slice() : null, asked: HZ.asked, got: HOST.session && HOST.session === HZ.s ? hzNow(HZ.s) || HZ.got : HZ.got, err: HZ.err, api: HZ.api }),
@@ -716,7 +715,7 @@ HOST.xr = (function () {
       const f = fovOf(v);
       if (f === undefined) return;
       FV.v = f;
-      try { localStorage.setItem('xrFov', String(f)); } catch (e) { /* storage blocked */ }
+      S.save('fov', f);
     },
     // automatic quality (v145): on by default (xrAuto, #aq=on|off); aq() { level, fov, vs, why, auto, rate, rateStep, ... };
     // the refresh rate as a step of it ('first' by default, v151; 'last' or 'never': xrRateStep); frameTimes() the last
@@ -725,7 +724,7 @@ HOST.xr = (function () {
     auto: () => AQ.auto,
     setAuto(on) {
       AQ.auto = !!on;
-      try { localStorage.setItem('xrAuto', AQ.auto ? 'on' : 'off'); } catch (e) { /* storage blocked */ }
+      S.save('auto', AQ.auto);
       aqApply(AQ.auto ? 'turned on' : 'turned off', AQ.t);
     },
     aq, frameTimes, aqFrame, aqView, aqStory, aqDress,
@@ -733,7 +732,7 @@ HOST.xr = (function () {
     setRateStep(v) {
       if (!RSTEPS.includes(v)) return;
       AQ.rs = v;
-      try { localStorage.setItem('xrRateStep', v); } catch (e) { /* storage blocked */ }
+      S.save('rateStep', v);
       aqApply('rate step ' + v, AQ.t);
     },
     aqTest(o) {
@@ -754,11 +753,11 @@ HOST.xr = (function () {
       const c = scaleOf(v);
       if (c === undefined) return;
       SC.v = c;
-      try { localStorage.setItem('xrScale', String(c)); } catch (e) { /* storage blocked */ }
+      S.save('scale', c);
       scaleSet();
     },
     // (v328, the room's settings reset: shared.js) automatic quality's learned 0.9 for the next session forgotten
-    scaleNextForget() { SC.next = 1; try { localStorage.removeItem('xrAqScale'); } catch (e) { /* storage blocked */ } scaleSet(); },
+    scaleNextForget() { SC.next = 1; S.put('xrAqScale', null); scaleSet(); },
     layerStep,
     // this device's own value (shared.js: a sound switch a room never wrote stays each device's)
     mine: k => own[k],

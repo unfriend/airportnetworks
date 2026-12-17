@@ -241,27 +241,33 @@
   // 2026: "what i wanted was one toggle in the developer menu where i can reset all settings of all joined headsets to their
   // defaults, like sometimes one is in developer mode etc, for some rooms i would even like it if joining them just sets
   // everything to default"). Developer mode, in a room (the Debug tab, the Shared dialog): Reset everyone's settings (two
-  // presses within 3 s) writes the room's one-shot key reset { at, by }: every OTHER headset in the room (headsetDev) resets
-  // once for each new stamp it sees while in the room; a stamp that was there when it joined (a later joiner, a reload) or is
-  // older than DEF_STALE (met after a reconnect) never; the presser, pages, phones, cameras and the output page never.
-  // Defaults on joining writes fresh { on, by, at }, kept by the room: a headset whose page joins the room while it is on (once
-  // a page load and room; a socket's reconnect is no join) resets once, as it joins (or, joined before it was a headset, as
-  // its headset session starts); never the device that switched it on, also after its reloads (freshMine: this device's
-  // list of rooms it switched on, localStorage roomFreshMine). The address's word &fresh (#s=XYZ&fresh, boot) does the same
-  // for the headset that opens that link, the switch on or not; the dialog's Copy link carries it while the switch is on.
-  // What is reset is SETTINGS_DEFAULTS, one list (the docs name the same); never the relay's password, the bench, the
-  // packages' caches, the name and colour, anchors, places, the room's alignment and calibration, the test switches.
-  // A headset in bench mode or on a performance run is never reset (bench mode needs developer mode: defHeld). Each page
+  // presses within 3 s) writes the room's one-shot key reset { at, by }: every OTHER device in the room (resetDev: headsets,
+  // pages, phones, cameras and the preview camera; since row 9 of the modularity and code review, plan row MR, the owner's
+  // *Every true setting*, 17 December 2026; v328 to then headsets only) resets once for each new stamp it sees while in the
+  // room; a stamp that was there when it joined (a later joiner, a reload) or is older than DEF_STALE (met after a
+  // reconnect) never; the presser and the output page never. Defaults on joining writes fresh { on, by, at }, kept by the
+  // room: a device whose page joins the room while it is on (once a page load and room; a socket's reconnect is no join)
+  // resets once, as it joins; never the device that switched it on, also after its reloads (freshMine: this device's list of
+  // rooms it switched on, localStorage roomFreshMine). The address's word &fresh (#s=XYZ&fresh, boot) does the same for the
+  // device that opens that link, the switch on or not; the dialog's Copy link carries it while the switch is on. What is
+  // reset is SETTINGS_DEFAULTS, one list (the docs name the same): every def of HOST.settings is named in one of its rows or
+  // in SETTINGS_SKIP (anchors, the copy of three.js; tools/shell/test-settings.mjs checks it); never what is no setting: the
+  // relay's password, the bench, the packages' caches, the name and colour, places, the room's alignment and calibration,
+  // the menu's place and tab, the test switches. A device in bench mode or on a performance run is never reset (bench mode
+  // needs developer mode: defHeld). Each page
   // remembers the newest stamp it has seen in each room (DEF.top): an older or the same stamp coming back (a relay's
   // restart: pages publish again what the room lacks) is never acted on again
   const DEF = { arm: 0, join: -1, base: 0, joined: new Set(), link: '', due: '', last: null, held: null, top: new Map(), fat: null };
   const DEF_STALE = 120000, DEF_T = 'Settings back to the defaults';
-  const DEF_X = { reset: 'The room\'s reset: this headset\'s settings are the defaults again, and developer mode is off.',
-    join: 'This room starts every headset from the defaults: this headset\'s settings are the defaults again, and developer mode is off.',
-    link: 'The room\'s link starts a headset from the defaults: this headset\'s settings are the defaults again, and developer mode is off.' };
+  const DEF_X = { reset: 'The room\'s reset: this device\'s settings are the defaults again, and developer mode is off.',
+    join: 'This room starts every device from the defaults: this device\'s settings are the defaults again, and developer mode is off.',
+    link: 'The room\'s link starts a device from the defaults: this device\'s settings are the defaults again, and developer mode is off.' };
   // a headset (what the reset reaches): a headset's browser by its user agent (IS_HEADSET: a Quest's flat page too), or any
   // device in a headset session now (a PC's VR; the tests' pretend headsets); never a phone, a camera or the output page
   const headsetDev = () => !OUT.on && !CAM.on && (IS_HEADSET || (!!HOST.session && !phoneDev()));
+  // what the reset reaches (the owner, 17 December 2026: *Every true setting*, on pages and preview cameras too): every
+  // device in the room but the output page (it plays the room's picture and sound for everyone)
+  const resetDev = () => !OUT.on;
   function resetKey() { const v = val('reset'); return v && typeof v === 'object' && Number.isFinite(v.at) && typeof v.by === 'string' ? v : null; }
   function freshKey() { const v = val('fresh'); return v && typeof v === 'object' && v.on === true && typeof v.by === 'string' ? v : null; }
   const freshOn = () => !!(C.code && freshKey());
@@ -276,14 +282,17 @@
   // performance run (it sends its results in developer mode only)
   const defHeld = () => { const B = HOST.bench, P = HOST.perfRun;
     try { return HOST.benchSoon || (B && B.on && B.on()) || (B && B.hold && B.hold()) ? 'bench mode' : P && P.on && (P.on() || (P.state && P.state().want)) ? 'a performance run' : ''; } catch (e) { return ''; } };
-  // Every setting a headset's menu shows (its Settings tab and this headset's own rows on the Debug tab) and developer mode,
-  // back to the app's defaults, live, through the same setters the menu uses: [what (the docs say the same), its keys on
-  // this device, the reset]. A room's own values (look's labels, cards, free moving, sound effects; a station's panels) stay
-  // the room's and keep showing there: only this headset's own go back
+  // Every true setting (each a def of HOST.settings, index.html) back to the app's defaults, live, through the same setters
+  // a person's change goes through: [what (the docs say the same), its keys on this device, the reset]. A room's own values
+  // (look's labels, cards, free moving, sound effects; a station's panels) stay the room's and keep showing there: only this
+  // device's own go back. back(key): a def to its default (its device's default where it has one) through its owner's
+  // setter, when it is not there already
+  const back = k => { const S = HOST.settings, d = S.byDefault(k); if (JSON.stringify(S.get(k)) !== JSON.stringify(d)) S.set(k, d); };
   const SETTINGS_DEFAULTS = [
     ['Labels on top, cards in 3D, moving free, subtitles off, sound effects on, narration off in a headset (this headset\'s own, and its narration and subtitles chosen for a room)',
       'xrLabels2 xrCards xrFree xrSubs sfxOn narrationOn xrNarration xrNarrRoom', () => { if (HOST.xr.ownDefaults) HOST.xr.ownDefaults(); subsForget('defaults'); }],
-    ['Sound on in a headset session', 'xrMuted', () => { if (HOST.audio.xrDefault) HOST.audio.xrDefault(); }],
+    ['Sound on in a headset session, off on a page until it is turned on there, the sound engine automatic', 'xrMuted narrationMuted3 soundEngine',
+      () => { if (HOST.audio.xrDefault) HOST.audio.xrDefault(); back('pageMute'); back('engine'); }],
     ['Effects volume 75 %', 'sfxVolume', () => { if (HOST.sfx && HOST.sfx.setVolume) HOST.sfx.setVolume(0.75); else put('sfxVolume', null); }],
     ['Frame rate read-out off', 'xrFps', () => HOST.xr.setFps && HOST.xr.setFps(false)],
     ['My body off', 'xrBody', () => HOST.xr.setBody && HOST.xr.setBody(false)],
@@ -296,11 +305,19 @@
     ['The room\'s live sound: auto', 'liveSound', () => setLiveMode('auto')],
     ['Talk off, its microphone on when next turned on', 'talkOn talkMic talkRoom', () => { setTalk(false, 'defaults'); TK.mic = true; TK.room = ''; talkSave(); }],
     ['The menu: a room\'s limited one again (a staff unlock ends)', '', () => menuLock('defaults')],
-    ['People: same circle, bodies on, trackers hidden', 'collabPeople collabBodies xrTrackers', () => { setPeopleAll(false); setBodiesOn(true); trkShow(false); }],
+    ['People: same circle, bodies on, trackers hidden; all rings shown off', 'collabPeople collabBodies collabRings xrTrackers', () => { setPeopleAll(false); setBodiesOn(true); setRingsAll(false); trkShow(false); }],
+    ['Focus mode as this device has it by default (on a phone or tablet on, else off)', 'pageFocus', () => back('focus')],
+    ['The preview camera: speed normal, keys smooth, the mouse caught by a click, labels and cards shown', 'collabPcamSpeed collabPcamKeys collabPcamMouse collabPcamLabels collabPcamCards',
+      () => { for (const k of ['pcamSpeed', 'pcamKeys', 'pcamMouse', 'pcamLabels', 'pcamCards']) back(k); }],
     ['Refresh rate 90 Hz', 'xrHz', () => HOST.xr.setHz && HOST.xr.setHz(90)],
     ['Foveation auto, resolution auto, automatic quality on (its rate step: first; the next session\'s learned 0.9 forgotten)', 'xrFov xrScale xrAuto xrRateStep xrAqScale',
       () => { if (HOST.xr.setFov) HOST.xr.setFov('auto'); if (HOST.xr.setScale) HOST.xr.setScale('auto'); if (HOST.xr.setRateStep) HOST.xr.setRateStep('first'); if (HOST.xr.setAuto) HOST.xr.setAuto(true); if (HOST.xr.scaleNextForget) HOST.xr.scaleNextForget(); else put('xrAqScale', null); }],
     ['Developer mode off', 'devMode', () => HOST.dev && HOST.dev.set && HOST.dev.set(false)],
+  ];
+  // the two settings the reset never reaches: [key, why]
+  const SETTINGS_SKIP = [
+    ['xrAnchor', 'Anchors: anchored placement holds the scene where this headset placed it in its room, and a reset must not move it'],
+    ['threeRev', 'The copy of three.js: read before the shell exists and taken only at a reload; with developer mode off a device loads the default anyway'],
   ];
   // this headset back to the defaults (why: 'reset', 'join', 'link'), saying so
   function settingsDefaults(why) {
@@ -336,11 +353,11 @@
       if (r && at <= top) log('settings reset: seen before', { age: Math.round(now() - at) });   // (brought back after a relay's restart)
       else if (r) DEF.top.set(C.code, at);
       if (r && at > top && r.by !== C.id) {
-        if (headsetDev() && Math.abs(now() - at) < DEF_STALE) settingsDefaults('reset');
-        else log('settings reset: not here', { headset: headsetDev(), age: Math.round(now() - at) });
+        if (resetDev() && Math.abs(now() - at) < DEF_STALE) settingsDefaults('reset');
+        else log('settings reset: not here', { reached: resetDev(), age: Math.round(now() - at) });
       }
     }
-    if (DEF.due) { const [c, why] = DEF.due.split('|'); if (c !== C.code) DEF.due = ''; else if (headsetDev()) { DEF.due = ''; settingsDefaults(why); } }
+    if (DEF.due) { const [c, why] = DEF.due.split('|'); if (c !== C.code) DEF.due = ''; else if (resetDev()) { DEF.due = ''; settingsDefaults(why); } }
   }
   // Reset everyone's settings: the first press arms it (3 s), the second writes the stamp
   function resetAsk(why) {

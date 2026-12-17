@@ -124,7 +124,7 @@ else {
   // every def's object, from the sources: its data are plain words, its functions run only when called (unknown names
   // a harmless stub)
   const stub = new Proxy(function () { return stub; }, { get: (t, p) => (p === Symbol.toPrimitive ? () => '' : stub) });
-  const scope = new Proxy({}, { has: (t, p) => typeof p === 'string' && !(p in ctx) && !['undefined', 'Math', 'JSON', 'Number', 'String', 'Array', 'Object', 'isFinite', 'parseFloat'].includes(p), get: () => stub });
+  const scope = new Proxy({}, { has: (t, p) => typeof p === 'string' && !(p in ctx) && !['undefined', 'Math', 'JSON', 'Number', 'String', 'Array', 'Object', 'isFinite', 'parseFloat'].includes(p), get: (t, p) => (p === Symbol.unscopables ? undefined : stub) });
   ctx.__scope = scope;
   for (const s of SRC) {
     const re = /\b(?:S|HOST\.settings)\.def\(\{/g; let m;

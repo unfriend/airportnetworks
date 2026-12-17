@@ -50,8 +50,9 @@ Object.assign(HOST.xr, (function () {
     bv: null, bvWant: null,   // (bv: the bench's fixed view, { p, q } of its space's origin in three.js's own; bvWant: a placement asked for)
     bvShift: null,   // (v238: the head moved in the fixed view, { x, y, z } metres in its space: the near and inside views, bench.js; q, its turn: the replay)
     mv: { on: false, fixed: false, has: false, r: [0, 0, 0, 0, 0, 0, 1], m: 0, deg: 0, n: 0 } };   // (mv: the bench's watch on the head during a measured stretch, v234)
-  W.turn = 'smooth';
-  try { W.on = localStorage.getItem('xrWalk') === 'on'; const t = localStorage.getItem('xrTurn'); if (TURNS.includes(t)) W.turn = t; } catch (e) { /* storage blocked */ }
+  HOST.settings.def({ key: 'walk', store: 'xrWalk', def: false, kind: 'bool', on: 'on', off: 'off', link: 'walk', get: () => W.on, set: v => HOST.xr.setWalk(v) });
+  HOST.settings.def({ key: 'turn', store: 'xrTurn', def: 'smooth', kind: 'pick', values: ['smooth', 'steps'], link: 'turn', get: () => W.turn, set: v => HOST.xr.setTurn(v) });
+  W.on = HOST.settings.load('walk'); W.turn = HOST.settings.load('turn');
   const HOOKED = new WeakSet(), DRESSED = new WeakSet(), RAW = new WeakMap(), _q = new THREE.Quaternion(), _f = new THREE.Vector3(), _r = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);
   const ref = () => { try { return HOST.renderer ? HOST.renderer.xr.getReferenceSpace() : null; } catch (e) { return null; } };
   const inRoom = () => !!(HOST.collab && HOST.collab.joined);
@@ -302,10 +303,10 @@ Object.assign(HOST.xr, (function () {
   return {
     watch(s) { hook(s); return watch0(s); },
     walk: () => W.on,
-    setWalk(on) { W.on = !!on; try { localStorage.setItem('xrWalk', W.on ? 'on' : 'off'); } catch (e) { /* storage blocked */ } },
+    setWalk(on) { W.on = !!on; HOST.settings.save('walk', W.on); },
     // how the right stick turns you (v202): 'smooth' (the default) or 'steps' (30 degrees a flick); this headset's own
     turn: () => W.turn,
-    setTurn(m) { if (!TURNS.includes(m)) return; W.turn = m; try { localStorage.setItem('xrTurn', m); } catch (e) { /* storage blocked */ } },
+    setTurn(m) { if (!TURNS.includes(m)) return; W.turn = m; HOST.settings.save('turn', m); },
     walking, walkWhy: why, walkSelf: self, toReal, travelShift: shift,
     // for tests: where the sticks have moved you ({ x, z, yaw }: three.js's space from the real one), and back to none
     travel: () => Object.assign({ space: !!W.space }, W.M),

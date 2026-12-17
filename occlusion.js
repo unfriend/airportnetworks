@@ -47,11 +47,11 @@ HOST.occlusion = (HOST.quietly || (fn => fn()))(function () {
   // start, a sleep or the depth (the room) back steadily for calm; the depth's calls throwing on this many frames in a row
   // (look: how often the Debug line's state is looked at for the run log, only while a run records)
   const T0 = { wake: 10000, lost: 1500, room: 2000, every: 10000, cap: 6, throws: 30, calm: 10000, look: 250 }, T = Object.assign({}, T0);
-  let own = 'depth', smooth = true;
-  try { const v = localStorage.getItem('xrOccl'); if (MODES.includes(v)) own = v; } catch (e) { /* storage blocked */ }
+  // (both defs of HOST.settings, declared in the shell's table so its list is the same before this file loads)
+  let own = HOST.settings.load('occl'), smooth = true;
   // (Smooth edges on by default since v196; the owner, 24 November 2026: "my defaults would be Real world hides: yes,
   // and Smooth edges on": a stored 'off' stays off, and nothing is written until a person chooses)
-  try { smooth = localStorage.getItem('xrOcclSmooth') !== 'off'; } catch (e) { /* storage blocked */ }
+  smooth = HOST.settings.load('occlSmooth');
   const O = { over: null, root: null, quad: null, room: null, mats: {}, roomMat: null, warned: {}, lost: false, restored: 0, by: '', rn: 0, rs: 0, rk: 0, st: '', stAt: 0 };
   let S = null;   // per session: what it was given, the depth this frame, the room's parts
   const msg = e => String((e && e.message) || e).slice(0, 160);
@@ -906,12 +906,12 @@ void main() {
     less: lessLine,
     // (written only when a person (or a link) chooses: a headset that never chose follows the default)
     // (by, plan row OL: what changed it, for the run log: 'menu' unless said, 'link' from #occl=)
-    set(m, by) { if (!MODES.includes(m)) return; const was = modeKey(); own = m; try { localStorage.setItem('xrOccl', m); } catch (e) { /* storage blocked */ } modeSaid(was, by || 'menu'); },
+    set(m, by) { if (!MODES.includes(m)) return; const was = modeKey(); own = m; HOST.settings.save('occl', m); modeSaid(was, by || 'menu'); },
     // Smooth edges (v195): this headset's own, on by default since v196 (it costs four reads a pixel in place of one)
     smooth: () => smooth,
-    setSmooth(on, by) { const was = modeKey(); smooth = !!on; try { localStorage.setItem('xrOcclSmooth', smooth ? 'on' : 'off'); } catch (e) { /* storage blocked */ } modeSaid(was, by || 'menu'); },
+    setSmooth(on, by) { const was = modeKey(); smooth = !!on; HOST.settings.save('occlSmooth', smooth); modeSaid(was, by || 'menu'); },
     // (v328, the room's settings reset: shared.js) both back to their defaults, nothing kept (as before a person chose)
-    defaults() { const was = modeKey(); own = 'depth'; smooth = true; try { localStorage.removeItem('xrOccl'); localStorage.removeItem('xrOcclSmooth'); } catch (e) { /* storage blocked */ } modeSaid(was, 'room defaults'); },
+    defaults() { const was = modeKey(); own = HOST.settings.byDefault('occl'); smooth = HOST.settings.byDefault('occlSmooth'); HOST.settings.save('occl', null); HOST.settings.save('occlSmooth', null); modeSaid(was, 'room defaults'); },
     // a story's own (the studio's scene: true is 'depth' since v195, as the default, 'both' only when asked by name;
     // false 'off', null this headset's own again); cleared when the story changes (detach)
     scene(m) { const was = modeKey(); O.over = m === true ? 'depth' : m === false ? 'off' : MODES.includes(m) ? m : null; modeSaid(was, 'scene'); return O.over; },
