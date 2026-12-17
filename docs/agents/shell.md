@@ -26,36 +26,36 @@
 - 1574: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
 - 1661: Focus mode (3.4 KB)
 - 1693: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1752: Panels per story (1.4 KB)
-- 1773: Developer mode (`HOST.dev`) (9.3 KB)
-- 1857: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 1938: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2053: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 2098: The two sound switches and the narration switch (4.4 KB)
-- 2151: What plays when, and the background (2.3 KB)
-- 2184: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2217: Sounds inside the stories (phase 2) (4.5 KB)
-- 2259: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2318: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2381: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2415: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
-  - 2470: Run logs (*Record a run*) (15.8 KB)
-  - 2616: Reading notes in a headset (v148) (2.4 KB)
-- 2642: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2772: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
-  - 3059: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3134: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3178: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3243: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3287: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3374: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3440: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3555: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3600: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3610: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3631: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3746: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3839: From CLAUDE.md (6.1 KB)
+- 1752: Panels per story (4.2 KB)
+- 1798: Developer mode (`HOST.dev`) (9.3 KB)
+- 1882: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 1963: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2078: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 2123: The two sound switches and the narration switch (4.4 KB)
+- 2176: What plays when, and the background (2.3 KB)
+- 2209: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2242: Sounds inside the stories (phase 2) (4.5 KB)
+- 2284: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2343: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2407: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2466: The developer notebook (`HOST.notes`, `notes.js`) (23.9 KB)
+  - 2521: Run logs (*Record a run*) (16.1 KB)
+  - 2670: Reading notes in a headset (v148) (2.4 KB)
+- 2696: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
+- 2826: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 3113: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3188: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3232: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3297: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3341: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3428: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3494: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3609: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3654: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3664: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3685: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3800: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3893: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1769,6 +1769,31 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   (the two are independent; labels hidden hides neither), and the Stories
   screen never changes with it.
   Not in a story's `state()`. How it feels on a headset is untested.
+- The panels' backs (plan row PB, 16 December 2026; the owner: "add a backside to it, can be single color, just so
+  that we can easily find it when its facing away", and chose *Plain back with title*). A panel's front is a canvas
+  on a `FrontSide` plane (and with sharp text a quad layer, whose back is never drawn), so from behind a panel was
+  invisible. Now `xrSetup` (the stories' and the studio's) gives `XR.main` and `XR.foot` each a plain back
+  (`panelBack(P)`, in the part `panelDepth` of `tools/engine/e6_panels.js`, so no story's `//#use` list changed): a
+  `makePanel` mesh with a quarter of its panel's pixels, filled with the story's card colour (`HOST.meta(XR_HERE).col`,
+  story.json's `col`; the studio's `STORY_EXTRA` one) and the story's name in dark ink (white on a dark colour), drawn
+  and sent to the card (`initTexture`) at the story's first headset frame, not as it opens (a page that never enters a
+  headset makes no canvas, as v226 has it for the panels; drawn before any turn round, so turning round sends nothing),
+  and again only when the name changes (`xrTitle()`: pass's language, the studio's scene; else `XR_TITLE`), looked at
+  as a back comes into view and every 32nd frame it is shown. Each back is a child of its panel's mesh (hidden with it:
+  Panels shown, controls only, hidden, cards hidden, the Stories screen, away), turned half round 1 mm behind. One a
+  panel rather than one for both: *controls only* shows the bar's back alone, and a back that changed its size would
+  stretch its title. Every frame `xrUpdate` calls `panelBackTick(XR.panelGroup, XR.panels)` after the panels' own
+  visibility (the studio brings the group's matrix up to date first, `updateWorldMatrix(true, false)`, as the stories'
+  `GL.rig.updateMatrixWorld(true)` does): a back shows only while the head (`XR.head`, the viewer pose, so a camera-mode phone's and the preview
+  camera's too) is behind the group's plane, so the front view draws nothing more (no draw call: the mesh is not
+  visible); shown, it follows its panel's depth (`panelDepth`: in 3D depth-tested at `renderOrder` -1, on top over
+  everything at 50). Never in `XR.panels` or `XR.panelMeshes`: no ray meets it and nothing is pressed from behind (the
+  panel's own `FrontSide` plane is not hit from behind either). With Sharp text behind the scene (*layer*, *for text*)
+  the back, opaque in the eye buffer, covers the panel's layer from behind whatever the compositor does with a quad's
+  back face (and the panel's `FrontSide` hole is not drawn from behind); *in front* (the fallback) a panel whose back is
+  shown puts its layer out of sight (`sharpStep`), so the back shows even if a compositor drew a quad's back face, which
+  the spec forbids. Smoke block `panel back`. How it looks and how easy it
+  is to find on a headset is untested.
 
 ## Developer mode (`HOST.dev`)
 
@@ -2368,7 +2393,8 @@ probe, `roomSync` and `shapeSig` it reuses.
   `wake`, `depth lost`, `depth throws`, `room` or `shape`; `depthActive`, frames asked and with depth, errors and the
   last one, ms since the last depth, how long it was hidden, the tries so far, the room's parts and those posed),
   `occlusion back` (the depth or the room back after it, and how long that took), `occlusion room` (the parts posed going
-  to or from none), `occlusion steady` (back steadily, its tries started afresh: how many there were), `occlusion gave up`, and the shell's `webgl context lost` and `webgl context restored`. Every
+  to or from none), `occlusion steady` (back steadily, its tries started afresh: how many there were), `occlusion gave up`, and the shell's `webgl context lost` and `webgl context restored`. The same
+  occlusion events also go into the run log (plan row OL: "Real-world occlusion: bias, what it hides, tests" below). Every
   alignment sample (`sample()` in `shared.js`, every 5 s in a room) carries `occl`: `{ m, sm, u, f, k, r, a, n, v, ago, e,
   pl, me, po, rn, rr }` (the mode, Smooth edges (1 on), the depth's usage, format, kind and reading, `depthActive`, frames asked and with
   depth, ms since the last depth (-1 none yet), errors, planes, meshes, parts posed, renews of the depth and of the
@@ -2380,17 +2406,42 @@ probe, `roomSync` and `shapeSig` it reuses.
 
 ## Real-world occlusion: bias, what it hides, tests
 
+- **In the run log** (plan row OL, 16 December 2026; the owner: "Occlusion still not working sometimes, why?", "Log it,
+  test sleep"). While a run records (`notes.js`, "Run logs" below: by itself in developer mode, by hand, the room's),
+  occlusion writes one event, `occl`, through `HOST.notes.runEvent`, `what` first (`rlog`; at most 300 a session, the
+  last of them one `cap`, the shape's renews at most 50 of them; past the cap a reserve of 20 for `session`, `gave up` and
+  `back`): `session` as an AR session begins (`mode`, `sm`, `by`, `depth` given, `usage`, `format`, `why` none,
+  `planes`, `meshes`, `less`); `mode` as the mode in use or Smooth edges changes (`mode`, `was`, `sm`, `by`, `own`,
+  `over`, `ar`; `by` what changed it: `menu` (the headset menu's row, the phone's sheet, a test), `link` (`#occl=`,
+  `#occlsmooth=`), `scene` (a studio scene's own), `story change` (a story's own forgotten), `room defaults` (developer
+  mode's settings back to the defaults); `set(m, by)`, `setSmooth(on, by)`); `state` as the Debug line's state changes,
+  looked at every 250 ms while a run records (`T.look`; `st`, `why`, `mode`, `ago` ms since the last depth, `tries`,
+  `renews`): `granted` (depth this frame or within the second, `why` `GPU window` and the like), `waiting`, `stopped`
+  (depth that had come, none for over a second), `gave up` (`why` `depth`, `room` or *no depth came: ...*), `no depth`
+  (`why` what the session said: *not given by the browser*, *AR asks for less: ...*), `not used` (the mode uses no depth),
+  `none` as the session ends; and every `HOST.collab.log` event above as `renew`, `back`, `room`, `steady`, `gave up` (the
+  shell log's own `what`, depth or room, as `of`). The run's rows carry the depth's age (`dage`). `HOST.occlusion.status()`
+  (`{ st, why }`), `age()` (ms, -1 none yet; null not in AR or no depth wanted: the
+  session gave none, or the mode is `room` or `off`), `by()`; `state()` adds `by` and `status`. Read with `node
+  tools/notes/notes.mjs occl <run id>` (the events by time beside `xr`, `hidden` and `shown`, then the stretches of AR
+  seconds with no depth for over a second, each with the mode and state of the
+  `state` event before it). No run records while the bench or the performance run is on. The
+  sleep-and-wake test on the bench: `tools/bench/SPEC.md` 45. Tested with a stand-in run in the smoke `occlusion` block;
+  untested on a headset.
+
 - **A little behind.** A thing must be a little further than a real surface to be hidden by it (`BIAS`: 4 cm for the
   depth, which is noisier, 2 cm for the room, each along the view), so a robot's trail on the floor, a line along a
   wall's foot, a studio model standing on the floor or a button under a fingertip is not hidden by what it stands on.
-- **What it hides.** Everything depth-tested drawn after it: the scenes, cards in 3D (the story panels, station cards,
-  name tags), the circles' rings and icons. Never: what is drawn over everything (`depthTest` false: the menu, the
-  notices, the subtitles, the frame-rate read-out, labels and cards set on top, the loading card, the calibration
-  crosses).
+- **What it hides.** Everything depth-tested drawn after it: the scenes, cards in 3D (the story panels with Sharp text
+  off, station cards, name tags), the circles' rings and icons. Never: what is drawn over everything (`depthTest` false:
+  the menu, the notices, the subtitles, the frame-rate read-out, labels and cards set on top, the loading card, the
+  calibration crosses), and the story panels and menu with Sharp text on (the default: WebXR layers the compositor puts
+  over the scene, "Sharp text" above; v177, the owner: "it is ok that it does not hide in that case"). The row's note says
+  so (plan row OL).
 - For tests and the Debug tab: `HOST.occlusion.state()` (the mode, the session's depth: usage, format, kind, shape,
   reading, eyes, the probe; the room's parts; `lastDepthAt`, `hiddenAt`, `hidLast`, `renews`, `roomRenews`,
   `redecides`, `resumes`, `bindings`, `posed`, `depthActive`, `tries`, `gaveUp`, `told`, `lost`, `restored` and `gl`, our own GL objects), `line()` (the Debug tab's *Real world* line), `sample()` (the samples' `occl`),
-  `times({ wake, lost, room, every, cap, throws })` (the times above shortened for tests, as `eyeTimes` and `guideTimes`;
+  `times({ wake, lost, room, every, cap, throws, calm, look })` (the times above shortened for tests, as `eyeTimes` and `guideTimes`;
   `null` the defaults), `lost()` and `restored()` (the shell's), `parts()`, `sig()`.
 - **Merged room**: the room's planes and meshes are drawn as ONE depth-only mesh in reference-space coordinates (a scan of
   40 planes was 80 draws and 40 uniform sets a frame), each part's geometry kept in its own space and transformed by its pose
@@ -2602,7 +2653,10 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   start and stop. Untested on a headset and on the real relays.
 - While on, `HOST.notes.frame(t)` takes every frame's interval and `HOST.perf.last()` (the story's script ms, triangles,
   draw calls, points; `HOST.perf` measures while a run is on, on a page too, and calls `aqStory` only in a session); a
-  row a second (`RUN_COLS`), events for the story, mode, chapter, quality, session, visibility; parts to the relay's
+  row a second (`RUN_COLS`; since plan row OL, 16 December 2026, its last column `dage`, the depth's age in AR from
+  `HOST.occlusion.age()`, null elsewhere and where no depth is wanted; 19 columns of the
+  relay's 40), events for the story, mode, chapter, quality, session, visibility, and
+  occlusion's own `occl` ("Real-world occlusion: bias, what it hides, tests", *In the run log*); parts to the relay's
   `/api/logs` every 30 s, on hidden and on stop. Its listeners are the shell's (`quiet`); nothing in `collab.state()`.
 - The contract, the format and the endpoints: `tools/notes/SPEC.md`, "Run logs"; `node tools/notes/notes.mjs perf <id>`
   reads one. Tests: `node relay/test.mjs --logs`. Untested on a headset: all of it.
