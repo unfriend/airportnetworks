@@ -58,7 +58,7 @@ written by default since then, absent from every file built before): `[[x, y, z,
 `centre` in the model frame: the residues' anchors (float32, as in `res.pos`) grouped by k-means (the starting middles
 every (n / k)th anchor, 30 rounds, each anchor to its nearest middle, ties to the lower, an empty group's middle kept),
 each ball at its group's mean, its radius the group's root-mean-square distance plus 2.4 Å (as ppicell's
-`gen_structs.py` fitted `PPI_STRUCTS`). A reader ignores header keys it does not know (`tools/engine/test-draw.mjs`
+`gen_structs.py` fitted `PPI_STRUCTS`). Optional `made` (`tools/mol/molstar.mjs` only): what wrote the file (`"tools/mol/molstar.mjs, Mol* 5.14.0"`). A reader ignores header keys it does not know (`tools/engine/test-draw.mjs`
 proves `molParse` does), so an older app reads a newer file.
 
 `res` (n residues, in chain order, then file order): `chain` uint8, `num` int32 (author number), `one` uint8 (the
