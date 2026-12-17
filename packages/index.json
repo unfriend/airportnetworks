@@ -262,11 +262,11 @@
       "icon": "qubits.cube",
       "needs": 365,
       "engine": 1,
-      "fp": "09b8fabe8ab5d49b",
-      "bytes": 4491653,
+      "fp": "983fdd20be380e0e",
+      "bytes": 4491939,
       "files": {
         "audio/narration.mp3": "d22fa71e0e837e63",
-        "main.js": "e95987a90aaa31d6",
+        "main.js": "04609562499a8594",
         "minis.js": "058bf3568393f1d4",
         "story.json": "ebdcb38e6953c7bc"
       }

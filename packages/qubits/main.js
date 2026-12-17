@@ -162,10 +162,11 @@ const QMATH = (() => {
     return { val: ord.map(j => A[j * b + j]), vec: ord.map(j => Float64Array.from({ length: b }, (_, i) => V[i * b + j])) };
   }
   // o: tol (1e-6), max (block multiplications, 400), extra (vectors beyond k, 4), degree (8), seed (5), info (an object
-  // given the steps taken, the largest residual left and the k Ritz values)
+  // given the steps taken, the largest residual left, the k Ritz values and converged: false when max stopped it first,
+  // the modes then orthonormal but not yet settled)
   function* modesG(net, k, o = {}) {
     const { n, off, adj, deg } = net, b = Math.min(n, k + (o.extra === undefined ? 4 : o.extra)), m = o.degree || 8;
-    const tol = o.tol || 1e-6, max = o.max || 400, r = rng(o.seed || 5), isd = new Float64Array(n);
+    const tol = o.tol === undefined ? 1e-6 : o.tol, max = o.max || 400, r = rng(o.seed || 5), isd = new Float64Array(n);
     for (let i = 0; i < n; i++) isd[i] = deg[i] ? 1 / Math.sqrt(deg[i]) : 0;
     const col = (M, c) => M.subarray(c * n, c * n + n);
     const dot = (u, v) => { let s = 0; for (let i = 0; i < n; i++) s += u[i] * v[i]; return s; };
@@ -188,13 +189,16 @@ const QMATH = (() => {
     let Q = new Float64Array(n * b).map(() => r() - 0.5), W = new Float64Array(n * b), T = new Float64Array(n * b), U = new Float64Array(n * b);
     const H = new Float64Array(b * b);
     orth(Q);
+    yield;   // (each stretch of block work its own slice: a headset is 3 to 5 times slower than a laptop)
     let steps = 0, res = Infinity, val = null;
     for (;;) {
       // Rayleigh-Ritz: H = Q^T N Q; Q and W = N Q turned by H's eigenvectors
       mul(Q, W); steps++;
       for (let a = 0; a < b; a++) for (let c = a; c < b; c++) H[a * b + c] = H[c * b + a] = (dot(col(Q, a), col(W, c)) + dot(col(Q, c), col(W, a))) / 2;
       const E = jacobi(H, b); val = E.val;
+      yield;
       rot(Q, T, E.vec); [Q, T] = [T, Q];
+      yield;
       rot(W, U, E.vec); [W, U] = [U, W];
       res = 0;
       for (let c = 0; c < k; c++) { const q = col(Q, c), w = col(W, c); let s = 0; for (let i = 0; i < n; i++) { const d = w[i] - val[c] * q[i]; s += d * d; } res = Math.max(res, Math.sqrt(s)); }
@@ -212,8 +216,9 @@ const QMATH = (() => {
       }
       Q = Y1; T = Y0;
       orth(Q);
+      yield;
     }
-    if (o.info) Object.assign(o.info, { steps, residual: res, values: val.slice(0, k) });
+    if (o.info) Object.assign(o.info, { steps, residual: res, values: val.slice(0, k), converged: res < tol });
     return Q.slice(0, n * k);
   }
   const modes = (net, k, o) => run(modesG(net, k, o));

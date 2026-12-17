@@ -57,7 +57,9 @@ for (const L of [1, 2, 3, 4, 5]) {
 // are orthonormal, each N v - theta v is tiny, and a Sturm count on N (made tridiagonal by Householder reflections) finds
 // exactly k eigenvalues above the smallest Ritz value; the gap to the next eigenvalue then bounds the angle between the
 // modes found and the true ones (Davis-Kahan: sin <= |N V - V Theta| / gap). (Plan row QC, 16 December 2026: 100 rounds
-// of plain subspace iteration left the strong-mixing and random networks' modes up to 63 % off.)
+// of plain subspace iteration left the strong-mixing and random networks' modes up to 63 % off.) The 1e-3 bound on the
+// angle rests on the gap between the 8th and 9th eigenvalues (only about 0.004 on the random network): a new seed or size
+// with a smaller gap could fail it while the modes are still sound; then look at the residual and the count first.
 function tridiag(A, n) {   // the diagonal d and off-diagonal e (e[i] couples i - 1 and i) of a symmetric matrix (A is used up)
   const d = new Float64Array(n), e = new Float64Array(n);
   for (let i = n - 1; i > 0; i--) {
@@ -118,11 +120,22 @@ for (const s of Q.NETS) {
     `eighth eigenvalue ${low.toFixed(4)}, ninth ${lo.toFixed(4)}, angle at most ${sin.toExponential(1)}`);
   ok(orth < 1e-12 && th.every((t, j) => j === 0 || t <= th[j - 1] + 1e-12) && th.every((t, j) => Math.abs(t - info.values[j]) < 1e-12),
     `  ${s.key}: the modes are orthonormal, in order, with the Ritz values reported`);
-  ok(info.residual < 1e-6 && R < 1e-5, `  ${s.key}: each mode's residual |N v - theta v| is below 1e-6`);
+  ok(info.converged === true && info.residual < 1e-6 && R < 1e-5, `  ${s.key}: each mode's residual |N v - theta v| is below 1e-6`);
   ok(above(low - R) === k && sin < 1e-3, `  ${s.key}: they span the ${k} leading eigenvectors (no other eigenvalue above the eighth; angle below 1e-3)`);
   // and the cut no longer moves when the modes are worked out more closely
   const tight = Q.cut(net, 3, { tol: 1e-11, max: 4000 }), code = Q.cut(net, 3);
   ok(tight.every((c, i) => c === code[i]), `  ${s.key}: the cut is the same with the modes worked out to 1e-11`);
+}
+
+// the cap: stopped after 8 block multiplications, the modes are not settled yet, and info says so; they are still finite
+// and orthonormal, and the cut still works on them
+{
+  const net = Q.network('blurred'), { n } = net, info = {}, V = Q.modes(net, 8, { max: 8, info });
+  let orth = 0;
+  for (let a = 0; a < 8; a++) for (let b = 0; b <= a; b++) { let d = 0; for (let i = 0; i < n; i++) d += V[a * n + i] * V[b * n + i]; orth = Math.max(orth, Math.abs(d - (a === b ? 1 : 0))); }
+  const c = Q.cut(net, 3, { max: 8 });
+  ok(info.converged === false && info.steps <= 9 && info.residual >= 1e-6 && V.every(Number.isFinite) && orth < 1e-12 &&
+    c.length === n && c.every(x => x >= 0 && x < 8), 'the modes stopped at the cap: reported unsettled, still orthonormal, and the cut still works');
 }
 
 // 3. The example networks: the planted cells are found

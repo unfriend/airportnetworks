@@ -96,7 +96,8 @@ Pauli strings are indices `k = (x << L) | z` (bit q of x: an X on qubit q; of z:
 - **The cut** (a stand-in for the authors' beam search, deterministic): `cut(net, L = 3)` -> codes (Uint8Array). The
   network's slowest modes (the 2^L leading eigenvectors of D^−½ A D^−½, `modes(net, k, o)`: Chebyshev-filtered subspace
   iteration on a block of 2^L + 4 vectors from a seeded start with Rayleigh-Ritz, until every Ritz pair's residual is
-  below 1e-6, at most 400 block multiplications; the trivial one dropped, rows normalized) are grouped into 2^L equal
+  below 1e-6, at most 400 block multiplications, `info.converged` false if the cap came first; a yield after every
+  multiplication, orthonormalisation, Ritz step and rotation; the trivial one dropped, rows normalized) are grouped into 2^L equal
   cells (k-means from a farthest-point start at gene 0, then a balanced assignment); then every way of giving the cells
   the codes is tried (first cell at 000: 7! = 5,040), keeping the one with the most links on one-bit hops (cube edges),
   then the fewest across the first bisection, then the second. Bisection q is bit q of the code; the first bisection is
