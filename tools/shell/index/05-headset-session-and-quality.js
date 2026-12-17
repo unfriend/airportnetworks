@@ -230,7 +230,7 @@ HOST.xr = (function () {
   S.def({ key: 'scale', store: 'xrScale', def: 'auto', kind: 'pick', values: ['auto', 1, 0.9, 0.8], link: 'scale', get: () => SC.v, set: v => HOST.xr.setScale(v),
     parse: w => { if (w === 'auto') return 'auto'; let x = +w; if (x > 2) x /= 100; return [1, 0.9, 0.8].find(y => Math.abs(y - x) < 1e-6); } });
   FV.v = S.load('fov'); SC.v = S.load('scale');
-  if (S.raw('xrAqScale') === '0.9') SC.next = 0.9;
+  if (HOST.settings.raw('xrAqScale') === '0.9') SC.next = 0.9;
   const presenting = () => { try { return !!(HOST.renderer && HOST.renderer.xr.isPresenting); } catch (e) { return false; } };
   function scaleSet() {
     const r = HOST.renderer;
@@ -458,8 +458,8 @@ HOST.xr = (function () {
     // time at the deep and light ends, for the next session's framebuffer
     if (AQ.lv >= 4) { AQ.deep += AQT.win; AQ.light = 0; } else if (AQ.lv <= 1 && !AQ.low) { AQ.light += AQT.win; AQ.deep = 0; } else AQ.deep = AQ.light = 0;
     if (SC.v === 'auto') {
-      if (AQ.deep >= AQT.deep && SC.next !== 0.9) { SC.next = 0.9; S.put('xrAqScale', '0.9'); aqLog('scale', { next: 0.9, why: 'L4 or deeper for ' + Math.round(AQ.deep / 1000) + ' s: the next session is drawn at 0.9' }); }
-      else if (AQ.light >= AQT.light && SC.next !== 1) { SC.next = 1; S.put('xrAqScale', null); aqLog('scale', { next: 1, why: 'light for ' + Math.round(AQ.light / 1000) + ' s' }); }
+      if (AQ.deep >= AQT.deep && SC.next !== 0.9) { SC.next = 0.9; HOST.settings.put('xrAqScale', '0.9'); aqLog('scale', { next: 0.9, why: 'L4 or deeper for ' + Math.round(AQ.deep / 1000) + ' s: the next session is drawn at 0.9' }); }
+      else if (AQ.light >= AQT.light && SC.next !== 1) { SC.next = 1; HOST.settings.put('xrAqScale', null); aqLog('scale', { next: 1, why: 'light for ' + Math.round(AQ.light / 1000) + ' s' }); }
     }
     if (hitch) {
       AQ.hitches++; AQ.hitchN++;
@@ -757,7 +757,7 @@ HOST.xr = (function () {
       scaleSet();
     },
     // (v328, the room's settings reset: shared.js) automatic quality's learned 0.9 for the next session forgotten
-    scaleNextForget() { SC.next = 1; S.put('xrAqScale', null); scaleSet(); },
+    scaleNextForget() { SC.next = 1; HOST.settings.put('xrAqScale', null); scaleSet(); },
     layerStep,
     // this device's own value (shared.js: a sound switch a room never wrote stays each device's)
     mine: k => own[k],

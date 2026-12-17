@@ -117,7 +117,7 @@ HOST.audio = (function () {
     shown: '', on: 0, checkAt: 0, ct: null, rate: null, stalls: 0, errors: 0, cycling: false, mt: null, mrate: null, mStalls: 0,
     log: [], t0: performance.now(), beep: '', zone: null, pan: null,
   };
-  S.put('narrationMuted', null); S.put('narrationMuted2', null);
+  HOST.settings.put('narrationMuted', null); HOST.settings.put('narrationMuted2', null);   // (the old mutes, v109 and before)
   // iPhones: play even when the ring switch is on silent
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
   // a short log for Sound check, in seconds since the page opened
