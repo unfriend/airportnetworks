@@ -187,6 +187,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { stories as storiesOf } from './stories.mjs';
 import { loadThree, routeThree, threeArg, threeRev } from './lib/three.mjs';
+import { args as parseFlags } from './lib/args.mjs';
 // --list prints every flag and its round's purpose (FLAGS, below), --list --checks every check's name per round (read
 // from this file's text, as written, templates unfilled), --help the flags; each exits before any relay or browser starts
 const FLAGS = [
@@ -244,9 +245,17 @@ const FLAGS = [
   ['--list [--checks]', 'print the flags (with --checks: every check\'s name per round) and exit'],
   ['--help', 'print the flags and exit'],
 ];
-if (process.argv.includes('--list') || process.argv.includes('--help')) {
+// (plan row MR, row 3: FLAGS is the one declaration, read by tools/lib/args.mjs: each --word in its first column a flag,
+// a string where <...> follows it; an unknown flag or one without its value prints one line and the usage, exit 2.
+// --design is taken only to say the round is gone)
+const OPT = parseFlags({
+  tool: 'tools/collab.mjs', usage: 'node tools/collab.mjs [flags] (--list: every flag and its round)',
+  flags: Object.assign(Object.fromEntries(FLAGS.flatMap(([f, what]) => [...f.matchAll(/--([\w-]+)( <[^>]+>)?/g)].map(m => [m[1], m[2] ? { type: 'string', value: m[2].trim(), help: what } : { type: 'boolean', help: what }]))),
+    { design: { type: 'boolean', hidden: true } }),
+}).values;
+if (OPT.list || OPT.help) {
   const w = Math.max(...FLAGS.map(f => f[0].length));
-  if (!process.argv.includes('--checks')) for (const [f, what] of FLAGS) console.log(f.padEnd(w + 2) + what);
+  if (!OPT.checks) for (const [f, what] of FLAGS) console.log(f.padEnd(w + 2) + what);
   else {
     // (a top-level function starts a group, the main block another; a check's name is its first argument as written)
     const text = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8'), q = /\bcheck\((['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
@@ -258,9 +267,9 @@ if (process.argv.includes('--list') || process.argv.includes('--help')) {
     }
     console.log(n + ' checks');
   }
-  // (every flag the code reads is in FLAGS)
-  const text = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8'), named = FLAGS.map(f => f[0].split(' ')[0]);
-  for (const m of text.matchAll(/argv\.includes\('(--[\w-]+)'\)/g)) if (!['--design', '--list', '--checks', '--help'].includes(m[1]) && !named.includes(m[1])) console.log('note: ' + m[1] + ' is read but not in FLAGS');
+  // (every flag the code reads is in FLAGS: OPT.<name> or OPT['<name>'])
+  const text = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8'), named = Object.keys(OPT);
+  for (const m of text.matchAll(/\bOPT(?:\.(\w+)|\['([\w-]+)'\])/g)) if (!named.includes(m[1] || m[2])) console.log('note: --' + (m[1] || m[2]) + ' is read but not in FLAGS');
   process.exit(0);
 }
 
@@ -481,62 +490,62 @@ const STORIES = {
 const HEADSET_STORY = 'flock', OTHER_STORY = 'spatial', PICK_STORY = 'proteins', MOVE_STORY = 'nmd';   // (PICK_STORY: its card is pointed at)
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const argv = process.argv.slice(2), shots = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : '';
+const argv = process.argv.slice(2), shots = OPT.shots || '';
 // (three.js stage 1, plan row TJ) --three 128: every page's /three.min.js answered with r128 (three-r128.min.js) and
 // three-compat.js, and the performer's three.js in Node the same copy (THREE_REV likewise; 187, the default since the flip,
 // routes nothing)
 const THREE_REV = threeArg(argv) ?? threeRev();
 // (peer to peer: the station followed there, one Arrange all places: a story of the main set; proteins, its story until
 // v226, went to the Experiments set in v188, so it had no station there and the part stopped at its Follow)
-const P2P = argv.includes('--p2p'), P2P_KEY = 'spatial', P2P_T = STORIES[P2P_KEY];
-const NAMES_ONLY = argv.includes('--names');   // (only room names: namesRound, a relay of its own with --proxy)
-const NEAR_ONLY = argv.includes('--near');   // (only rooms on this network)
+const P2P = OPT.p2p, P2P_KEY = 'spatial', P2P_T = STORIES[P2P_KEY];
+const NAMES_ONLY = OPT.names;   // (only room names: namesRound, a relay of its own with --proxy)
+const NEAR_ONLY = OPT.near;   // (only rooms on this network)
 // (--design ran the design room in a room until v217: the design room was parked then and deleted on 7 December 2026)
-if (argv.includes('--design')) { console.error('--design: the design room was parked at v217 and deleted on 7 December 2026: there is no such round'); process.exit(2); }
-const FOLLOW_ONLY = argv.includes('--follow');   // (only following a person: personFollow, in a room of its own)
-const CIRCLES_ONLY = argv.includes('--circles');   // (only the ten-headset round: headsetRound, in a room of its own)
-const SMOOTH_ONLY = argv.includes('--smooth');   // (only others' moves drawn smoothly: smoothRound, in a room of its own)
-const HANDS_ONLY = argv.includes('--hands');   // (only others' rays left hanging: handsRound, in a room of its own)
-const CODE_ONLY = argv.includes('--code');   // (only a room joined by its code from a headset's menu: codeRound)
-const ALL_ONLY = argv.includes('--all');   // (only the All stories and Back to the lobby circles: allRound, in a room of its own)
-const SAME_ONLY = argv.includes('--same');   // (only Everyone into one story: sameRound, in a room of its own)
-const PRES_ONLY = argv.includes('--presenter');   // (only presenter mode, PR: presRound, in a room of its own)
-const ARCOFF_ONLY = argv.includes('--arcoff');   // (only the stories switched off at the circles, AC: arcoffRound, in a room of its own)
-const RESET_ONLY = argv.includes('--reset');   // (only everyone's settings back to the defaults: resetRound, in a room of its own)
-const HUSH_ONLY = argv.includes('--hush');   // (only the room's join and leave sounds: hushRound, in a room of its own)
-const STORYV_ONLY = argv.includes('--storyv');   // (only a story's state version: storyvRound, in a room of its own)
-const RECALL_ONLY = argv.includes('--recall');   // (only Record every device and the hand logs: recallRound, a relay of its own with --notes)
-const HOLD_ONLY = argv.includes('--hold');   // (only a pick's clock held for the presser, and the studio at an All stories circle: holdRound)
-const GUIDE_ONLY = argv.includes('--guide');   // (only the room setup guide and Touch the spot: guideRound, in a room of its own)
-const STAFF_ONLY = argv.includes('--staff');   // (only a headset asked from the laptop: staffRound, in a room of its own)
-const TOKEN_ONLY = argv.includes('--token');   // (only the relay's password: tokenRound, a relay of its own with COLLAB_TOKEN; not in the main run)
-const STUDIO_ONLY = argv.includes('--studio');   // (only the studio in a room: studioRound, relays of its own with --scenes)
-const ASK_ONLY = argv.includes('--ask');   // (only the circles asked first: askRound, in a room of its own)
-const ARR_ONLY = argv.includes('--arr');   // (only a story's copy on the relay: arrRound, a relay of its own with --scenes; not in the main run)
-const SCENES_ONLY = argv.includes('--studio-scenes');   // (only the studio's scenes as circles: scenesRound, a relay of its own with --scenes)
-const HOME_ONLY = argv.includes('--home');   // (only the relay the main site offers: homeRound, a browser of its own that takes the site's names for this machine)
-const MENUS_ONLY = argv.includes('--menus');   // (only your menu shown to your circle: menusRound, in a room of its own)
-const BEHAVE_ONLY = argv.includes('--behave');   // (only the studio's behaviours shared: behaveRound, a relay of its own with --scenes)
-const DATANET_ONLY = argv.includes('--datanet');   // (only the studio's data networks shared: dnetRound, a relay of its own with --scenes)
-const SMALLWORLD_ONLY = argv.includes('--smallworld');   // (only the studio's networks shared, Small World: smallWorldRound, a relay of its own with --scenes)
-const NARR_ONLY = argv.includes('--narration');   // (only the narration in headsets and the welcome: narrationRound, in a room of its own)
-const CAMERA_ONLY = argv.includes('--camera');   // (only camera mode: cameraRound, in a room of its own)
-const PREVIEW_ONLY = argv.includes('--preview');   // (only the desktop preview camera: previewRound, in a room of its own)
-const STANDBY_ONLY = argv.includes('--standby');   // (only the pretend headset's standby with the shared space in use: standbyRound, in a room of its own)
-const SHIPS_ONLY = argv.includes('--ships');   // (only the spaceships in a shared room: shipsRound, in a room of its own)
-const WALK_ONLY = argv.includes('--walk');   // (only moving with the sticks for a VR headset elsewhere in a room: walkRound, in a room of its own)
-const CALIB_ONLY = argv.includes('--calib');   // (only the owner's calibration steps alone in a fresh room in AR: calibRound, rooms of their own; not in the main run)
-const PLACES_ONLY = argv.includes('--places');   // (only places, a calibration kept per room: placesRound, rooms of their own)
-const AUTOJOIN_ONLY = argv.includes('--autojoin');   // (only a room joined by itself that never arrives: autoJoinRound, a relay of its own)
-const AREAS_ONLY = argv.includes('--areas');   // (only areas, more tape crosses in one room: areasRound, a room of its own)
-const TRACKERS_ONLY = argv.includes('--trackers');   // (only the PC's Vive trackers end to end: trackersRound, a relay of its own with --trackers and --scenes, and the fake bridge)
-const STORIES_ONLY = argv.includes('--stories');   // (the main run's own part, then peer to peer, nearby and names: none of the named rounds between)
-const OUTPUT_ONLY = argv.includes('--output');   // (only the output page, MIDI and OSC, end to end: outputRound, a relay of its own with --osc-out, --osc-in, --trackers and --scenes, the fake bridge)
-const TALK_ONLY = argv.includes('--talk');   // (only Talk end to end: talkRound, a room of its own; not in the main run)
-const NET_ONLY = argv.includes('--net');   // (only the cell story's shared networks: netRound, relays of its own with --scenes and --no-nets; not in the main run)
+if (OPT.design) { console.error('--design: the design room was parked at v217 and deleted on 7 December 2026: there is no such round'); process.exit(2); }
+const FOLLOW_ONLY = OPT.follow;   // (only following a person: personFollow, in a room of its own)
+const CIRCLES_ONLY = OPT.circles;   // (only the ten-headset round: headsetRound, in a room of its own)
+const SMOOTH_ONLY = OPT.smooth;   // (only others' moves drawn smoothly: smoothRound, in a room of its own)
+const HANDS_ONLY = OPT.hands;   // (only others' rays left hanging: handsRound, in a room of its own)
+const CODE_ONLY = OPT.code;   // (only a room joined by its code from a headset's menu: codeRound)
+const ALL_ONLY = OPT.all;   // (only the All stories and Back to the lobby circles: allRound, in a room of its own)
+const SAME_ONLY = OPT.same;   // (only Everyone into one story: sameRound, in a room of its own)
+const PRES_ONLY = OPT.presenter;   // (only presenter mode, PR: presRound, in a room of its own)
+const ARCOFF_ONLY = OPT.arcoff;   // (only the stories switched off at the circles, AC: arcoffRound, in a room of its own)
+const RESET_ONLY = OPT.reset;   // (only everyone's settings back to the defaults: resetRound, in a room of its own)
+const HUSH_ONLY = OPT.hush;   // (only the room's join and leave sounds: hushRound, in a room of its own)
+const STORYV_ONLY = OPT.storyv;   // (only a story's state version: storyvRound, in a room of its own)
+const RECALL_ONLY = OPT.recall;   // (only Record every device and the hand logs: recallRound, a relay of its own with --notes)
+const HOLD_ONLY = OPT.hold;   // (only a pick's clock held for the presser, and the studio at an All stories circle: holdRound)
+const GUIDE_ONLY = OPT.guide;   // (only the room setup guide and Touch the spot: guideRound, in a room of its own)
+const STAFF_ONLY = OPT.staff;   // (only a headset asked from the laptop: staffRound, in a room of its own)
+const TOKEN_ONLY = OPT.token;   // (only the relay's password: tokenRound, a relay of its own with COLLAB_TOKEN; not in the main run)
+const STUDIO_ONLY = OPT.studio;   // (only the studio in a room: studioRound, relays of its own with --scenes)
+const ASK_ONLY = OPT.ask;   // (only the circles asked first: askRound, in a room of its own)
+const ARR_ONLY = OPT.arr;   // (only a story's copy on the relay: arrRound, a relay of its own with --scenes; not in the main run)
+const SCENES_ONLY = OPT['studio-scenes'];   // (only the studio's scenes as circles: scenesRound, a relay of its own with --scenes)
+const HOME_ONLY = OPT.home;   // (only the relay the main site offers: homeRound, a browser of its own that takes the site's names for this machine)
+const MENUS_ONLY = OPT.menus;   // (only your menu shown to your circle: menusRound, in a room of its own)
+const BEHAVE_ONLY = OPT.behave;   // (only the studio's behaviours shared: behaveRound, a relay of its own with --scenes)
+const DATANET_ONLY = OPT.datanet;   // (only the studio's data networks shared: dnetRound, a relay of its own with --scenes)
+const SMALLWORLD_ONLY = OPT.smallworld;   // (only the studio's networks shared, Small World: smallWorldRound, a relay of its own with --scenes)
+const NARR_ONLY = OPT.narration;   // (only the narration in headsets and the welcome: narrationRound, in a room of its own)
+const CAMERA_ONLY = OPT.camera;   // (only camera mode: cameraRound, in a room of its own)
+const PREVIEW_ONLY = OPT.preview;   // (only the desktop preview camera: previewRound, in a room of its own)
+const STANDBY_ONLY = OPT.standby;   // (only the pretend headset's standby with the shared space in use: standbyRound, in a room of its own)
+const SHIPS_ONLY = OPT.ships;   // (only the spaceships in a shared room: shipsRound, in a room of its own)
+const WALK_ONLY = OPT.walk;   // (only moving with the sticks for a VR headset elsewhere in a room: walkRound, in a room of its own)
+const CALIB_ONLY = OPT.calib;   // (only the owner's calibration steps alone in a fresh room in AR: calibRound, rooms of their own; not in the main run)
+const PLACES_ONLY = OPT.places;   // (only places, a calibration kept per room: placesRound, rooms of their own)
+const AUTOJOIN_ONLY = OPT.autojoin;   // (only a room joined by itself that never arrives: autoJoinRound, a relay of its own)
+const AREAS_ONLY = OPT.areas;   // (only areas, more tape crosses in one room: areasRound, a room of its own)
+const TRACKERS_ONLY = OPT.trackers;   // (only the PC's Vive trackers end to end: trackersRound, a relay of its own with --trackers and --scenes, and the fake bridge)
+const STORIES_ONLY = OPT.stories;   // (the main run's own part, then peer to peer, nearby and names: none of the named rounds between)
+const OUTPUT_ONLY = OPT.output;   // (only the output page, MIDI and OSC, end to end: outputRound, a relay of its own with --osc-out, --osc-in, --trackers and --scenes, the fake bridge)
+const TALK_ONLY = OPT.talk;   // (only Talk end to end: talkRound, a room of its own; not in the main run)
+const NET_ONLY = OPT.net;   // (only the cell story's shared networks: netRound, relays of its own with --scenes and --no-nets; not in the main run)
 const ALL_T = STORIES[PICK_STORY];   // (the All stories round's story: kept, as --quick drops it from STORIES)
-if (argv.includes('--quick')) for (const k of Object.keys(STORIES).slice(0, -1)) delete STORIES[k];
-const relayPort = argv.includes('--port') ? +argv[argv.indexOf('--port') + 1] : 0;
+if (OPT.quick) for (const k of Object.keys(STORIES).slice(0, -1)) delete STORIES[k];
+const relayPort = OPT.port ? +OPT.port : 0;
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 // (peer to peer: host candidates as plain addresses, not mDNS names, and links between pages on this machine)
 // (the fake microphone, granted without asking: the studio's voice recorded with a movement, v125)
@@ -11282,7 +11291,7 @@ async function talkRound() {
 //     (the welcome's mirror called off) and, the old page gone and the relay restarted, brings the room back from that copy,
 //     not the refused room's keys; a camera (the preview camera) alone in a lost room never brings it back: it waits until a
 //     page with a copy has, then is in it again
-const RELOAD_ONLY = argv.includes('--reload');
+const RELOAD_ONLY = OPT.reload;
 async function reloadRound() {
   const fmtN = v => +((/^networks-(\d+)$/.exec(v || '') || [])[1] || 0), J = v => JSON.stringify(v);
   // (RP: the relay's one port, restarted on it as a deploy: a free one the system gives at the start, not 8712 as before)
@@ -11344,7 +11353,7 @@ async function reloadRound() {
   const deploy = async dir => { await unserve(); await sleep(400); await serve(dir); };
   const serving = async dir => { if (!RLY || RLY.dir !== dir) await deploy(dir); };
   // (--cases 2,5: only those cases, for a builder's own runs)
-  const CASES = argv.includes('--cases') ? String(argv[argv.indexOf('--cases') + 1] || '').split(',') : null, want = k => !CASES || CASES.includes(String(k));
+  const CASES = OPT.cases ? String(OPT.cases).split(',') : null, want = k => !CASES || CASES.includes(String(k));
   const info = async c => { try { const r = await fetch(`http://127.0.0.1:${RP}/api/rooms/${c}`); return r.ok ? r.json() : { status: r.status }; } catch (e) { return null; } };
   // ---- pages (each a device; its loads counted in its tab, sessionStorage __loads)
   const ctxs = [];
