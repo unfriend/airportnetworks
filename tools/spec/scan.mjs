@@ -220,6 +220,8 @@ export function idRefs(src) {
 export function storageKeys(src) {
   const out = new Set();
   for (const m of src.matchAll(/(?:(?:localStorage|sessionStorage|\bls|\bLS)\.(?:getItem|setItem|removeItem)|\bses\.(?:get|put)|\b(?:getJ|setJ))\(\s*['"`]([A-Za-z][\w.-]*)['"`]/g)) out.add(m[1]);
+  // (the shell's settings, one table: a def's store key, and HOST.settings's raw store by name)
+  for (const m of src.matchAll(/(?:\bstore:\s*|\bsettings\.(?:raw|put)\(\s*)['"`]([A-Za-z][\w.-]*)['"`]/g)) out.add(m[1]);
   return out;
 }
 // the address switches a text names in an address: #x, &x, ?x followed by = & or the end of the string
@@ -368,4 +370,310 @@ export function scanPage(root) {
   return { ids, storage: tk, settings: sk, switches: [...shellSw].filter(x => toolSw.has(x)).sort(), shellSwitches: [...shellSw].sort(),
     storySwitches: [...storySw].filter(x => toolSw.has(x) && !shellSw.has(x)).sort(),
     entryFields: entryFields(html), storyFields: [...fields].sort() };
+}
+
+// ---- HOST's groups (the modularity and code review, plan row MR, row 8; docs/spec/README.md, "HOST's groups")
+// tools/spec/surface.json puts every HOST name, and every HOST.collab member, in one of three groups: story (a story's
+// code and the engine's parts may use it), shell (the shell's own code, its Stories screen, its modules, the extras) and
+// tools (the bench, the developer modules, the tests). A group is the lowest audience allowed: the shell may use story
+// names, the tools any. only: [keys] narrows a story name to those stories (the older stories' seam; the studio is the key
+// studio); forms splits a name by its second name (HOST.bench.ab story, the rest of HOST.bench tools). Its files map says
+// which audience each file speaks for. These functions are pure but for the file walks; contract.mjs's groups check and
+// tools/packages/check.mjs call them.
+export const GROUPS = ['story', 'shell', 'tools'];
+const RANK = { story: 0, shell: 1, tools: 2 };
+// the default files map (seedSurface writes it; surface.json is edited by hand from then on). The first glob that matches
+// a file is its audience: story (every story: what the engine runs reaches them all), story:<key> (that story alone;
+// story:<package> is the package the path names), shell, tools, or skip (a built file whose sources are read, or a file
+// whose text only names HOST). ** is any folders, * any name within one
+export const FILES_SEED = {
+  'packages/pass/src/gen/**': 'skip',   // (another story's sources copied in by the pass story's build, git-ignored)
+  'packages/*/src/**': 'story:<package>',
+  'tools/engine/**/*.js': 'story',
+  'tools/packages/template*/engine/**': 'story', 'tools/packages/template*/sets/**': 'story',
+  'tools/studio/engine/**': 'story:studio',
+  'tools/studio/sets/**': 'story:studio',
+  'index.html': 'skip', 'shared.js': 'skip', 'home.js': 'skip', 'engine.js': 'skip', 'globe-land.js': 'skip', 'stories/studio*.js': 'skip',
+  'architecture.html': 'skip',
+  'tools/shell/**': 'shell',
+  'tools/home/*.js': 'shell',
+  'tools/extras/template/**': 'shell',
+  'extras/*/*.js': 'shell',
+  'stories/list.js': 'shell',
+  'sw.js': 'shell', 'sfx.js': 'shell', 'occlusion.js': 'shell', 'ik.js': 'shell', 'bodies.js': 'shell', 'flight.js': 'shell', 'output.js': 'shell',
+  'bench.js': 'tools', 'notes.js': 'tools', 'perfrun.js': 'tools', 'takes.js': 'tools',
+  'tools/spec/**': 'skip',
+  'tools/**': 'tools',
+};
+
+// a glob of the files map as a pattern: ** any folders (and the files in them), * any name within one folder
+export const globRe = g => new RegExp('^' + g.split(/(\*\*\/?|\*)/).map(p => (p === '**/' ? '(?:.*/)?' : p === '**' ? '.*' : p === '*' ? '[^/]*'
+  : p.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))).join('') + '$');
+
+// the audience a file speaks for, by the first glob of the files map that matches its path: { aud, key, glob } (aud story,
+// shell, tools or skip; key the one story it speaks for, '' every story), or null when no glob matches
+export function audienceOf(file, files) {
+  for (const [g, v] of Object.entries(files || {})) {
+    if (!globRe(g).test(file)) continue;
+    const [aud, key = ''] = String(v).split(':');
+    return { aud, key: key === '<package>' ? file.split('/')[1] || '' : key, glob: g };
+  }
+  return null;
+}
+
+// the files the groups are read in: the app's own (row 1's list, tools/app-files.mjs, with the extras' scripts), every
+// other top-level script and page of the app, the story files, every package's src/ and every tool (vendor, node_modules,
+// local and test folders left out), each with its audience ({ file, aud, key, glob }; aud null when no glob matches)
+export function audienceFiles(root, files) {
+  const out = new Set(shellFiles(root));
+  for (const e of fs.readdirSync(root, { withFileTypes: true })) if (e.isFile() && /\.(js|html)$/.test(e.name)) out.add(e.name);
+  for (const d of ['stories', 'extras', 'packages', 'tools']) {
+    const re = d === 'tools' ? /\.(m?js|html)$/ : /\.js$/;
+    for (const f of walk(path.join(root, d), re)) { const r = rel(root, f); if (d !== 'packages' || /^packages\/[^/]+\/src\//.test(r)) out.add(r); }
+  }
+  return [...out].sort().map(f => { const a = audienceOf(f, files); return { file: f, aud: a ? a.aud : null, key: a ? a.key : '', glob: a ? a.glob : '' }; });
+}
+
+// HOST names in a text as the groups read them (comments out first): one: Map a -> count of HOST.a; two: Map 'a.b' ->
+// count of HOST.a.b; bare: Map a -> count of HOST.a with no second name (a read of the whole: if (HOST.bench), const Co =
+// HOST.collab). An alias (const Co = HOST.collab) counts each Co.<b> of the file as HOST.collab.<b>. A write HOST.a = ...
+// (the shell setting its own member) is no use; nor is a template's HOST.${...}
+export function hostForms(src) {
+  const t = stripComments(src), one = new Map(), two = new Map(), bare = new Map(), inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for (const m of t.matchAll(/(?<![\w$.])HOST\.([A-Za-z_$][\w$]*)(?:\s*\??\.\s*([A-Za-z_$][\w$]*))?/g)) {
+    const after = t.slice(m.index + m[0].length, m.index + m[0].length + 3);
+    if (m[1].endsWith('$') && after[0] === '{') continue;
+    if (!m[2] && /^\s*=(?!=)/.test(after + t.slice(m.index + m[0].length + 3, m.index + m[0].length + 6))) continue;
+    inc(one, m[1]);
+    if (m[2]) inc(two, m[1] + '.' + m[2]); else inc(bare, m[1]);
+  }
+  // (an alias's reach: from its declaration to the end of the block it is declared in, braces counted)
+  for (const a of t.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*HOST\.([A-Za-z_$][\w$]*)\s*[;,\n]/g)) {
+    let end = a.index + a[0].length, depth = 0;
+    for (; end < t.length; end++) { const c = t[end]; if (c === '{') depth++; else if (c === '}' && --depth < 0) break; }
+    const re = new RegExp('(?<![\\w$.])' + a[1].replace(/\$/g, '\\$') + '\\s*\\??\\.\\s*([A-Za-z_$][\\w$]*)', 'g');
+    for (const m of t.slice(a.index + a[0].length, end).matchAll(re)) inc(two, a[2] + '.' + m[1]);
+  }
+  return { one, two, bare };
+}
+
+// The ways of reaching HOST that hostForms cannot read, as [{ form, at }] (at: the index of its first use on a line that is
+// no comment, in the text as it is; -1 when none is found): a whole-object alias (const H = HOST), destructuring
+// (const { collab } = HOST), HOST passed as a value (f(HOST)), HOST?.a, HOST[name] and window.HOST (self., globalThis.).
+// A story's code is refused them, so a use cannot slip past its group; typeof HOST, a parameter named HOST
+// (function (HOST)) and a test of it (HOST && HOST.a) stay
+const ESCAPES = [
+  ['window.HOST', /(?<![\w$.])(?:window|self|globalThis)\s*\.\s*HOST(?![\w$])/g],
+  ['HOST?.', /(?<![\w$.])HOST\s*\?\./g],
+  ['HOST[', /(?<![\w$.])HOST\s*\[/g],
+  ['} = HOST', /\}\s*=\s*HOST(?![\w$])(?!\s*(?:\??\.|\[))/g],
+  ['= HOST', /(?<![=!<>}\s])\s*=\s*HOST(?![\w$])(?!\s*(?:\??\.|\[|=))/g],
+  ['f(HOST)', /(?<!\bfunction\s*(?:[A-Za-z_$][\w$]*\s*)?)(?:\(|,)\s*HOST\s*(?=[,)])/g],
+];
+export function hostEscapes(src) {
+  const t = stripComments(src), out = [];
+  for (const [form, re] of ESCAPES) {
+    if (!(re.lastIndex = 0, re.test(t))) continue;
+    let at = -1;
+    for (const m of src.matchAll(new RegExp(re.source, 'g'))) {
+      const line = src.slice(src.lastIndexOf('\n', m.index) + 1, m.index);
+      if (!/^\s*(\/\/|\/?\*)/.test(line) && !line.includes('//')) { at = m.index; break; }
+    }
+    out.push({ form, at });
+  }
+  return out;
+}
+
+// the keys of an object literal whose head a pattern finds (const HOST = {, HOST.collab = {): its own keys, getters and
+// methods, not those of objects inside it; null when the head is not in the text
+export function literalKeys(src, head) {
+  const t = stripComments(src), a = t.search(head);
+  if (a < 0) return null;
+  const n = t.length, out = [];
+  let i = t.indexOf('{', a), depth = 0, expect = false;
+  for (; i < n; i++) {
+    const c = t[i];
+    if (c === '\'' || c === '"' || c === '`') { let j = i + 1; while (j < n && t[j] !== c) { if (t[j] === '\\') j++; j++; } i = j; expect = false; continue; }
+    if (c === '/') {   // (a regular expression: skipped whole, so a brace in it is not counted)
+      const before = t.slice(Math.max(0, i - 12), i).replace(/\s+$/, '');
+      if (/[(,=:[!&|?{};]$/.test(before) || /\breturn$/.test(before)) {
+        let j = i + 1, cls = false;
+        while (j < n && t[j] !== '\n') { if (t[j] === '\\') { j += 2; continue; } if (t[j] === '[') cls = true; else if (t[j] === ']') cls = false; else if (t[j] === '/' && !cls) break; j++; }
+        if (t[j] === '/') { i = j; continue; }
+      }
+    }
+    if (c === '{' || c === '(' || c === '[') { depth++; if (depth === 1) expect = true; continue; }
+    if (c === '}' || c === ')' || c === ']') { if (--depth === 0) return out; continue; }
+    if (depth === 1 && c === ',') { expect = true; continue; }
+    if (depth === 1 && expect && /\S/.test(c)) {
+      const m = /^(?:(?:get|set|async)\s+(?=[A-Za-z_$*]))?\*?\s*([A-Za-z_$][\w$]*)\s*[:(,}]/.exec(t.slice(i, i + 200));
+      if (m) out.push(m[1]);
+      expect = false;
+    }
+  }
+  return out;
+}
+
+// What the code reads and sets, for the groups: uses (name -> Map file -> { aud, key, one, bare, two: Map b -> count }),
+// collabUses (member -> Map file -> { aud, key }), nowhere (the files that use HOST in no audience), escapes (a story's
+// file reaching HOST in a form the groups cannot read: { file, key, form }), set (name -> the files
+// that set it: HOST's literal, HOST.a = in the app's files), collabSet (the members of HOST.collab's literal) and files.
+export function groupUses(root, files) {
+  const list = audienceFiles(root, files), uses = new Map(), collabUses = new Map(), set = new Map(), nowhere = [], escapes = [];
+  let collabSet = null;
+  const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+  for (const e of list) {
+    const text = read(e.file);
+    if (!/(?<![\w$.])HOST\b/.test(text)) continue;
+    // (what the app sets: its own files, the parts they are pasted from and the built files skipped below)
+    if (!/^(tools|packages)\//.test(e.file) || /^tools\/shell\//.test(e.file)) {
+      const st = stripComments(text);
+      for (const m of st.matchAll(/(?<![\w$.])HOST\.([A-Za-z_$][\w$]*)\s*=(?![=>])/g)) (set.get(m[1]) || set.set(m[1], new Set()).get(m[1])).add(e.file);
+      if (/\bconst HOST = \{/.test(st)) for (const k of literalKeys(text, /\bconst HOST = \{/) || []) (set.get(k) || set.set(k, new Set()).get(k)).add(e.file);
+      if (!collabSet && /\bHOST\.collab = \{/.test(st)) collabSet = literalKeys(text, /\bHOST\.collab = \{/);
+    }
+    if (e.aud === 'skip') continue;
+    if (e.aud === 'story') for (const x of hostEscapes(text)) escapes.push({ file: e.file, key: e.key, form: x.form });
+    const u = hostForms(text);
+    if (!u.one.size && !u.two.size) continue;
+    if (!e.aud) { nowhere.push(e.file); continue; }
+    for (const [a, c] of u.one) {
+      const by = uses.get(a) || uses.set(a, new Map()).get(a);
+      by.set(e.file, { aud: e.aud, key: e.key, one: c, bare: u.bare.get(a) || 0, two: new Map() });
+    }
+    for (const [ab, c] of u.two) {
+      const [a, b] = ab.split('.'), by = uses.get(a) || uses.set(a, new Map()).get(a);
+      if (!by.has(e.file)) by.set(e.file, { aud: e.aud, key: e.key, one: 0, bare: 0, two: new Map() });
+      by.get(e.file).two.set(b, c);
+      if (a === 'collab') { const cm = collabUses.get(b) || collabUses.set(b, new Map()).get(b); cm.set(e.file, { aud: e.aud, key: e.key }); }
+    }
+  }
+  return { uses, collabUses, set, collabSet: collabSet || [], nowhere, escapes, files: list };
+}
+
+// may an audience (aud, key) use an entry ({ g, only })? tools any; shell story and shell; a story (key '' every story, as
+// the engine's parts) only story entries, and one with only: [keys] only where its key is listed
+export function allowed(entry, aud, key) {
+  if (!entry || !(entry.g in RANK)) return false;
+  if (aud === 'tools') return true;
+  if (aud === 'shell') return RANK[entry.g] <= 1;
+  if (aud !== 'story' || entry.g !== 'story') return false;
+  return !entry.only || (!!key && entry.only.includes(key));
+}
+// a name's entry for a second name: its forms' entry where it has one (a group, or { g, only }), else its own
+const formEntry = (e, b) => { const f = e && e.forms && b !== undefined ? e.forms[b] : undefined; return f === undefined ? e : typeof f === 'string' ? { g: f } : f; };
+const said = e => e.g + (e.only ? ` (only ${e.only.join(', ')})` : '');
+const PLACE = 'tools/spec/surface.json';
+export const ESCAPE_FIX = 'write each use out as HOST.name or HOST.name.member (an alias of one name, const Co = HOST.collab, is read; typeof HOST and a test of HOST stay)';
+
+// What breaks the groups, as sentences: a file using HOST in no audience, a name or member used or set in no group, a use
+// its audience may not make, an only name in code every story runs, an entry that is malformed or names nothing. surface:
+// the parsed surface.json; G: groupUses(root, surface.files); page: host.json's types (the page's second look: a name it
+// showed counts as set). Returns { breaks, counts }
+export function groupBreaks(surface, G, page = {}) {
+  const S = surface || {}, H = S.host || {}, C = S.collab || {}, U = S.unused || {}, unusedH = new Set(U.host || []), unusedC = new Set(U.collab || []);
+  const breaks = [], say = l => breaks.push(l);
+  const firstOf = by => { const fs2 = [...by.keys()]; return fs2[0] + (fs2.length > 1 ? ` and ${fs2.length - 1} more` : ''); };
+  for (const x of G.escapes || []) say(`${x.file} (${x.key ? 'the story ' + x.key : 'code every story runs (the engine\'s parts)'}) reaches HOST as ${x.form}, which the groups cannot read: ${ESCAPE_FIX}`);
+  for (const f of G.nowhere) say(`${f} uses HOST but is in no audience: add a glob for it to ${PLACE}'s files (story, story:<key>, shell, tools or skip)`);
+  // the entries themselves
+  const entryBad = (where, e, form) => {
+    if (!e || typeof e !== 'object') return `${where} is no entry: write { "g": "story" }, "shell" or "tools" as g`;
+    if (!(e.g in RANK)) return `${where} has g ${JSON.stringify(e.g)}: one of story, shell, tools`;
+    if (e.only !== undefined && (!Array.isArray(e.only) || !e.only.length || e.only.some(k => typeof k !== 'string'))) return `${where}'s only is no list of story keys`;
+    if (e.only && e.g !== 'story') return `${where} has only but is ${e.g}: only narrows a story name`;
+    if (!form && e.forms !== undefined) {
+      if (!e.forms || typeof e.forms !== 'object') return `${where}'s forms is no object`;
+      for (const [b, f] of Object.entries(e.forms)) { const x = entryBad(`${where}.forms.${b}`, typeof f === 'string' ? { g: f } : f, true); if (x) return x; }
+    }
+    return '';
+  };
+  for (const [n, e] of Object.entries(H)) { const x = entryBad(`HOST.${n}`, e); if (x) say(x); }
+  for (const [n, e] of Object.entries(C)) { const x = entryBad(`HOST.collab.${n}`, e, true); if (x) say(x); }
+  // HOST names: each used one in a group, each use allowed
+  const pageHas = n => page[n] && page[n] !== 'optional';
+  for (const [n, by] of [...G.uses].sort()) {
+    const e = H[n];
+    if (!e) { say(`HOST.${n}, used by ${firstOf(by)}, is in no group: add "${n}": { "g": "story" } to ${PLACE}'s host (or "shell", "tools": the lowest audience that may use it; story only if a story or the engine's parts may)` + (unusedH.has(n) ? ', and take it out of unused' : '')); continue; }
+    if (unusedH.has(n)) say(`HOST.${n} is listed as unused, but ${firstOf(by)} uses it: take it out of ${PLACE}'s unused`);
+    if (n === 'collab') continue;   // (its members: below)
+    for (const [f, u] of by) {
+      const bad = [];
+      if (u.bare && !allowed(e, u.aud, u.key) && !Object.keys(e.forms || {}).some(b => allowed(formEntry(e, b), u.aud, u.key))) bad.push([`HOST.${n}`, e]);
+      for (const b of u.two.keys()) { const fe = formEntry(e, b); if (!allowed(fe, u.aud, u.key)) bad.push([`HOST.${n}.${b}`, fe]); }
+      for (const [what, fe] of bad) say(useBad(f, u, what, fe));
+    }
+  }
+  // HOST.collab's members, the same way
+  if (H.collab) {
+    for (const [m, by] of [...G.collabUses].sort()) {
+      const e = C[m];
+      if (!e) { say(`HOST.collab.${m}, used by ${firstOf(by)}, is in no group: add "${m}": { "g": "story" } to ${PLACE}'s collab (or "shell", "tools")` + (unusedC.has(m) ? ', and take it out of unused' : '')); continue; }
+      if (unusedC.has(m)) say(`HOST.collab.${m} is listed as unused, but ${firstOf(by)} uses it: take it out of ${PLACE}'s unused`);
+      for (const [f, u] of by) if (!allowed(e, u.aud, u.key)) say(useBad(f, u, `HOST.collab.${m}`, e));
+    }
+  }
+  // what is set: each in a group or listed as unused; each entry names something set or used
+  const setNames = new Set([...G.set.keys(), ...Object.keys(page).filter(pageHas)]);
+  for (const n of [...setNames].sort()) if (!H[n] && !unusedH.has(n) && !G.uses.has(n)) say(`HOST.${n} is set by ${[...(G.set.get(n) || ['the page (host.json)'])].join(', ')} but is in no group: add it to ${PLACE}'s host ({ "g": ... }) or, with no caller, to unused.host`);
+  for (const n of Object.keys(H)) if (!setNames.has(n) && !G.uses.has(n)) say(`HOST.${n} is in ${PLACE} but nothing sets or uses it: take it out`);
+  for (const n of unusedH) if (!setNames.has(n)) say(`HOST.${n} is in ${PLACE}'s unused but nothing sets it: take it out`);
+  const cset = new Set(G.collabSet);
+  for (const m of [...cset].sort()) if (!C[m] && !unusedC.has(m) && !G.collabUses.has(m)) say(`HOST.collab.${m} is a member of HOST.collab but is in no group: add it to ${PLACE}'s collab ({ "g": ... }) or, with no caller, to unused.collab`);
+  for (const m of Object.keys(C)) if (!cset.has(m) && !G.collabUses.has(m)) say(`HOST.collab.${m} is in ${PLACE} but HOST.collab has no such member and nothing uses it: take it out`);
+  for (const m of unusedC) if (!cset.has(m)) say(`HOST.collab.${m} is in ${PLACE}'s unused but HOST.collab has no such member: take it out`);
+  const by = g => Object.values(H).filter(e => e && e.g === g).length;
+  return { breaks, counts: { story: by('story'), shell: by('shell'), tools: by('tools'), only: Object.values(H).filter(e => e && e.only).length,
+    forms: Object.values(H).filter(e => e && e.forms).length, collab: Object.keys(C).length, unusedHost: unusedH.size, unusedCollab: unusedC.size,
+    files: G.files.filter(f => f.aud && f.aud !== 'skip').length } };
+}
+// One file's uses its audience may not make, as [{ what, entry, at }] (entry null: a name or member in no group; at: the
+// index of its first use in the text that is not in a comment, -1 when none is found, as through an alias), for
+// tools/packages/check.mjs: a story's own sources, read alone
+export function useBreaks(surface, aud, key, text) {
+  const H = (surface && surface.host) || {}, C = (surface && surface.collab) || {}, u = hostForms(text), out = [];
+  // (the first use on a line that is no comment, in the text as it is: its line number is the file's)
+  const at = what => {
+    for (const m of text.matchAll(new RegExp('(?<![\\w$.])' + what.replace(/[.$]/g, '\\$&') + '(?![\\w$])', 'g'))) {
+      const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
+      if (!/^\s*(\/\/|\/?\*)/.test(line) && !line.includes('//')) return m.index;
+    }
+    return -1;
+  };
+  for (const n of u.one.keys()) {
+    const e = H[n];
+    if (!e) out.push({ what: 'HOST.' + n, entry: null });
+    else if (u.bare.get(n) && !allowed(e, aud, key) && !Object.keys(e.forms || {}).some(b => allowed(formEntry(e, b), aud, key))) out.push({ what: 'HOST.' + n, entry: e });
+  }
+  for (const ab of u.two.keys()) {
+    const [a, b] = ab.split('.'), e = H[a];
+    if (!e) continue;   // (said above)
+    const fe = a === 'collab' ? C[b] || null : formEntry(e, b);
+    if (!fe || !allowed(fe, aud, key)) out.push({ what: 'HOST.' + ab, entry: fe });
+  }
+  for (const o of out) o.at = at(o.what);
+  return out;
+}
+// the sentence for a use its audience may not make
+function useBad(file, u, what, e) {
+  const who = u.aud === 'story' ? (u.key ? `the story ${u.key}` : 'code every story runs (the engine\'s parts)') : `the ${u.aud}`;
+  if (u.aud === 'story' && e.g === 'story' && e.only && !u.key) return `${file} (${who}) uses ${what}, which is only for ${e.only.join(', ')}: an only name may not be used where every story runs it; make it plain story in ${PLACE} (take only out) or move the use`;
+  if (u.aud === 'story' && e.g === 'story' && e.only) return `${file} (${who}) uses ${what}, which is only for ${e.only.join(', ')}: use what the story group offers instead (${PLACE})`;
+  return `${file} (${who}) uses ${what}, which is ${said(e)}: ${u.aud === 'story' ? 'a story uses only the story group' : 'the shell uses only story and shell names'} (${PLACE}; move the use, or the name to a lower group if it is meant for ${u.aud === 'story' ? 'stories' : 'the shell'})`;
+}
+
+// A first surface.json from the code as it is (the plan: seeded once, then edited by hand; nothing rewrites it): each name
+// and member used in the group of the lowest audience that uses it; a story name used by no code every story runs gets
+// only: the stories that use it; what is set but used nowhere is listed as unused. files: the files map (FILES_SEED)
+export function seedSurface(G, files = FILES_SEED, page = {}) {
+  const lowest = by => {
+    const us = [...by.values()], st = us.filter(u => u.aud === 'story');
+    if (st.length) { const keys = [...new Set(st.map(u => u.key))]; return keys.includes('') ? { g: 'story' } : { g: 'story', only: keys.sort() }; }
+    return { g: us.some(u => u.aud === 'shell') ? 'shell' : 'tools' };
+  };
+  const host = {}, collab = {};
+  for (const [n, by] of [...G.uses].sort()) host[n] = lowest(by);
+  for (const [m, by] of [...G.collabUses].sort()) collab[m] = lowest(by);
+  const set = new Set([...G.set.keys(), ...Object.keys(page).filter(n => page[n] !== 'optional')]);
+  return { files, host, collab, unused: { host: [...set].filter(n => !G.uses.has(n)).sort(), collab: G.collabSet.filter(m => !G.collabUses.has(m)).sort() } };
 }

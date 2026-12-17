@@ -112,6 +112,9 @@ const INFO_TODO = ['crowds', 'dive', 'drawlab', 'exposome', 'flock', 'pass', 'pp
 // the names info's members and the seam's strings read in the story's program (PRIME and xrHomeOK too, but with typeof in
 // both: a story that primes nothing to the card has no PRIME)
 const INFO_NAMES = ['CH', 'T_END', 'narrT', 'GL', 'XR'];
+// (the modularity and code review, plan row MR, row 8) HOST's groups, tools/spec/surface.json: a story's own sources use only
+// its story group (an only name where its list names this story); null in a copy without the file, which then says so
+const SURFACE = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, 'tools/spec/surface.json'), 'utf8')); } catch (e) { return null; } })();
 // the shell's release of the app this package is checked in and served with (HOST.shell.n): index.html's stamp, written by
 // tools/release.mjs (tools/lib/shell.mjs); null in a copy never stamped (id ''), which the shell holds no package's needs against
 const SHELL = shellRelease(root);
@@ -317,6 +320,29 @@ function infoHook(where, code) {
   const undecl = INFO_NAMES.filter(k => !new RegExp(`\\b(?:const|let|var|function)\\s+${k}\\b`).test(code));
   if (undecl.length) fail(where, `does not declare ${undecl.join(', ')}, which the story's info (or the shell's seam, legacyInfo) reads`);
 }
+// (the modularity and code review, plan row MR, row 8) the story's own sources, src/**/*.js (not the program the engine's
+// parts go into: those are checked once, by node tools/spec/contract.mjs --only groups), use only HOST's story group: a
+// shell or tools name, a member in no group, or an only name whose list leaves this story out, fails
+async function hostGroups() {
+  const files = all.filter(r => /^src\/.*\.js$/.test(r));
+  if (!files.length) return;
+  if (!SURFACE) { console.log(`note ${show}: no tools/spec/surface.json here, so HOST's groups are not checked`); return; }
+  const { useBreaks, audienceOf, hostEscapes, ESCAPE_FIX } = await import('../spec/scan.mjs');
+  for (const r of files) {
+    // (a file the groups skip, as the pass story's git-ignored copies of another story's sources in src/gen/)
+    const a = audienceOf(`packages/${name}/${r}`, SURFACE.files);
+    if (a && a.aud === 'skip') continue;
+    const text = fs.readFileSync(path.join(base, r), 'utf8');
+    // (a form the groups cannot read, as const H = HOST or HOST[name]: refused, so no use slips past its group)
+    for (const x of hostEscapes(text)) fail(`${show}/${r}${x.at >= 0 ? ':' + text.slice(0, x.at).split('\n').length : ''}`, `reaches HOST as ${x.form}, which HOST's groups cannot read: ${ESCAPE_FIX} (tools/packages/SPEC.md, "What a story may use of HOST")`);
+    for (const b of useBreaks(SURFACE, 'story', name, text)) {
+      const ln = b.at >= 0 ? ':' + text.slice(0, b.at).split('\n').length : '';
+      const e = b.entry, why = !e ? 'which is in no group of tools/spec/surface.json'
+        : e.g !== 'story' ? `which is in the ${e.g} group, not the story group` : `which is only for ${e.only.join(', ')}`;
+      fail(`${show}/${r}${ln}`, `uses ${b.what}, ${why}: a story's own code uses only HOST's story group (tools/packages/SPEC.md, "What a story may use of HOST"; a name meant for stories is placed there by the shell's side, in tools/spec/surface.json)`);
+    }
+  }
+}
 // ------------------------------------------------------ the story's own code --
 // (tools/packages/lint.mjs) warnings, never failures, for the story rules nothing else checks but the story's own code can
 // show: dice or a clock in a set's update, an allocation or a walk of every object in per-frame code, a timer dispose()
@@ -363,6 +389,8 @@ if (ARGS.includes('--build') && fs.existsSync(path.join(base, 'src', 'build.mjs'
   try { execFileSync(process.execPath, [path.join(base, 'src', 'build.mjs'), '--check', '--root', root], { stdio: 'pipe' }); }
   catch (e) { warn(`${show}/main.js`, `not what src/build.mjs makes: build it again (${String(e.stdout || e.message).trim().split('\n').pop()})`); }
 }
+
+await hostGroups();
 
 // a built story's replacements of the shared headset and panel parts (tools/engine/hooks.mjs): a note, never a failure
 if (path.resolve(base, '..') === path.join(root, 'packages') && fs.existsSync(path.join(base, 'src', 'engine'))) {

@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (3.0 KB)
-- 60: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 114: Which suite after which change (23.4 KB)
-- 185: The contract test (three.js stage 1) (2.4 KB)
-- 208: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 252: Cross-checks with pinned libraries (2.4 KB)
-- 272: Listing the tests and the docs' tools (6.3 KB)
-- 339: Every own test in one run (`tools/test-own.mjs`) (5.4 KB)
-- 389: The smoke test (`tools/smoke.mjs`) (84.4 KB)
-  - 452: Smoke blocks (48.7 KB)
-  - 536: `--only <words>` and `--block <id>` (2.0 KB)
-  - 558: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 568: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 812: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
-- 910: Other tools (54.0 KB)
-- 983: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 995: Known red results on this machine (31.4 KB)
-- 1058: Traps for a test writer (12.1 KB)
-- 1171: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (3.3 KB)
+- 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 117: Which suite after which change (23.4 KB)
+- 188: The contract test (three.js stage 1) (2.8 KB)
+- 213: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
+- 257: Cross-checks with pinned libraries (2.4 KB)
+- 277: Listing the tests and the docs' tools (6.3 KB)
+- 344: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 395: The smoke test (`tools/smoke.mjs`) (85.1 KB)
+  - 458: Smoke blocks (49.4 KB)
+  - 543: `--only <words>` and `--block <id>` (2.0 KB)
+  - 565: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 575: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 819: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
+- 917: Other tools (54.0 KB)
+- 990: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1002: Known red results on this machine (31.4 KB)
+- 1065: Traps for a test writer (12.1 KB)
+- 1178: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -38,9 +38,12 @@ with a `src/build.mjs`, the ones without an `order` included, home.js, engine.js
 the uses, takenby and ends with the scan's `--check`: the story packages' index is current and no folder in `packages/`
 is left out, `docs/agents/packages.md`), `node tools/release.mjs --check`, the architecture page, the vendored files, the
 studio's test scenes and the examples that need no browser, the Cardinal patch, the bench's take, the draw lab's plans,
-the docs' tables of contents and rules (`docs/now.md`'s old step lines only warn), `node --check` on the scripts changed
-since `origin/dev` (`syntax`; `--since <commit>`; a changed part of `shared.js` is checked as the pasted
-`shared.js`, since its first and last parts never parse alone) and `docs/agents/releases.md`'s "Built files" table against the
+`HOST`'s groups (`groups`: `node tools/spec/contract.mjs --only groups`, no page, and `surface`: their tables' `--check`;
+plan row MR, row 8, `docs/spec/README.md`, "HOST's groups"), the docs' tables of contents and rules (`docs/now.md`'s old
+step lines only warn), `node --check` on the scripts changed since `origin/dev` (`syntax`; `--since <commit>`; a part
+that never parses alone is parsed as what it goes into: a part of `shared.js` as the pasted `shared.js`, a studio part
+as `stories/studio.js`, an engine part or default as every story put together with the parts as they are, a story's own
+engine file as its story put together; `index.html`'s parts each parse alone) and `docs/agents/releases.md`'s "Built files" table against the
 generators' table (`built-files`). `--all` adds the checks that need a browser or take long (the examples made in a
 page, the spatial layout, the contract test, the draw lab's page: on this machine the tour, Small World and the tracker
 guide fail for want of the DejaVu fonts). A red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
@@ -184,8 +187,8 @@ it as untested, and how sounds sound as unheard.
 
 ## The contract test (three.js stage 1)
 
-`node tools/spec/contract.mjs` (14 December 2026, plan row TJ; `docs/spec/README.md`): 11 checks (scan, host, factory,
-peek, globals, ids, storage, switches, format, storyjson, three) of the names the stories, tools and shell modules rely
+`node tools/spec/contract.mjs` (14 December 2026, plan row TJ; `docs/spec/README.md`): 12 checks (scan, host, factory,
+peek, globals, ids, groups, storage, switches, format, storyjson, three) of the names the stories, tools and shell modules rely
 on: `HOST` members and their forms, the factory's return (`info` and `openStories` among the names every story keeps,
 the declared hook, row 7 of the modularity review) and its `collab`, peek's roots and the members one and two levels
 below them, element ids, storage and settings keys, address switches, `FORMAT`, the `story.json` fields, every `THREE`
@@ -199,7 +202,9 @@ r128 add-ons and the r128 names only r128 arms write; 58 renderer members) and `
 which accepts the names only one copy's code uses (`R187_ONLY`, `R128_ONLY` in `contract.mjs`, each with its file and
 pattern). It waits for the studio's `LOAD.done` before reading it. Its first look at r187 (an IIFE build, 14 December)
 named four dropped three.js names, two renderer members and two page errors in hello (`docs/spec/README.md`). A deliberate change is `--write` plus a commit of the two files. Its own test is
-`tools/spec/test-contract.mjs` (55 checks), which `tools/test-own.mjs` runs. Six peek roots are read but declared nowhere
+`tools/spec/test-contract.mjs` (87 checks), which `tools/test-own.mjs` runs. `groups` (the modularity and code review,
+plan row MR, row 8) opens no page: each file uses only what its audience may of `tools/spec/surface.json`, which nothing
+rewrites, and a story's code reaching `HOST` in a form it cannot read (`const H = HOST`, `HOST[name]` ...) is refused (`docs/spec/README.md`, "HOST's groups"); it is one of `node tools/checks.mjs`'s cheap checks. Six peek roots are read but declared nowhere
 (`applyUniforms`, `lang`, `pfman`, `pfsave`, `xrPlaceGlobe`, `xrPrep`; read behind guards) and `HOST.globe` is read but
 never set: named in its result line, not pinned. The keep list (`docs/spec/keep.md`: 45 behaviours learned the hard way,
 30 pinned by a test, 7 partly, 8 by hand) and the worn list (`docs/spec/worn.md`: ten steps on a worn Quest, W1 to W10, at
@@ -355,7 +360,8 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
   *skipped* without its sample folder), `node packages/spatial/src/layout.mjs --check`, `tools/test-paste.mjs`
   (paste.mjs's rules on a tree of its own: a part between two, a missing newline, a built file's edit taken into its
   parts, a change across parts refused, `rewrite()`, `--where`), `tools/test-checks.mjs` (the one check command on
-  made-up tables: green, red, warnings, the rows run inside another's, the "Built files" table) and
+  made-up tables: green, red, warnings, the rows run inside another's, the "Built files" table, the syntax check's parts
+parsed as what they go into) and
   `tools/test-args.mjs`. Known by name (`knownTests` in `tools/lib/manifest.mjs`, since plan row MR): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
   the longer timeouts, and pass's `test-sets.mjs`, which reads the cut-out originals a plain build of pass writes into
   `packages/pass/src/gen/` (git-ignored): when they are missing the runner builds pass first, only after the build's
@@ -485,6 +491,7 @@ tablets, iPhone) and `old links`.
 | `perf run` | three own pages, 640 x 400, about 4 min | the performance run (`perfrun.js`) much shortened: on a page three stories (proteins refused by a stubbed `HOST.load`), one chapter, a second or two a segment, the test example `tiny`; the result's shape, the failure passed over, automatic quality pinned off and put back, a reload in the middle picked up (flock recorded as cut by it); then in a pretend Quest (`FPS_FAKE`) the run in the session (its read-out, its results card's regions) and the hands-on part (one step done, one skipped, the AR step passed over in VR); v230: developer mode's two cards on the Experiments set (`perfrun-card`, `handson-card`; a third page): absent with it off, after the Tracker guide and before the card back with it on, their pictures, their lengths from `HOST.perfRun.minutes()`, `HOST.listRev` moving on as it is switched, a page press opening the start card (nothing started), `HOST.stories()` unchanged, and in a pretend Quest the arch's cards added and gone as it is switched, the card's region pressed starting the run-through at once. Like the rest of the block, the cards' lengths need `perfrun.js` to match `MODS_FP` (a released checkout, or a scratch copy stamped by `tools/release.mjs`). `notes.js` stays unloaded until `tools/release.mjs` stamps its fingerprint, so the run log's part is checked by hand (`docs/agents/shell.md`, "The performance run") |
 | `takes` | a browser of its own (Chromium's fake microphone), its own relay with `--scenes` and ffmpeg, 640 x 400, under a minute | (v304) takes (`takes.js`): in hello in a pretend headset off the origin whose frames follow the page's clock, a take recorded with the voice (a real `MediaRecorder` file made an MP3 by the relay's ffmpeg), the live mirror 1.5 m ahead while recording (its left hand your right one reflected, out of the scene and panel) and gone after, a pause written as a second pair (a dozen pairs at most, in take time's order), kept into a new copy (the files on disk); played from 1.5 m away: the figure within 2 cm of the recorded head, its drawn visor (`visor(n)`, from the solved bones) within 0.12 m of it, the voice within 0.15 s of the take's clock (`vox[].off`), the listener at the viewer's head while it plays (its position within 1 cm of the session frame's head), the narration quiet for a take recorded with it off, paused with the story, planted again at a seek, nothing drawn or heard in explore mode; `tools/takes/make.mjs --copy`'s two takes read and drawn where their poses say, the one with a voice recorded with the narration on (the narration stays), a take switched off and on, *Delete* at its second press (the list on disk), a take's poses parsed on the main thread (`parseTest(blob, true)`, as where no worker starts) giving what the worker gives; recordings stopped by a seek, by explore mode, by the rig moved 0.3 m (`moved`) and by the pretend session's `visibilityState` hidden (`hidden`), one kept on through a nudge of 2 cm and a degree, one begun without the voice after 5 s when `getUserMedia` never answers; five takes given at once (`inject` with `count`) of which four play and are drawn; after the session's end the listener back at the origin. Not covered: the 30-a-copy and 10-minute limits, a take from an older version of the story, a worker that never answers (its 10 s), the document hidden, two headsets keeping at once, the voice's audio content against its pairs (only the element's clock is compared), and the menu's rows as drawn. Needs ffmpeg and ffprobe on the `PATH`. Traps: the story clock in `FPS_FAKE` runs faster than real time unless `F.time` follows `performance.now()` (the block's `__rt`); the take's `vox[].at` is the last tick's, up to 100 ms old: compare `off`; developer mode's What is new opens the menu (which stops a take) unless `HOST.dev.seen` is stubbed; a take stopped by anything but the menu opens the menu, which keeps the next take armed until it is closed (`panelOpen(false)` and `menu(false)`); the pairs may be more than two where the page's clocks part by over 0.15 s |
 | `developer mode` | own page, a few minutes | the version card, What is new, Got it/Later, the release step; the architecture page's link (`#devArch`, 8 December 2026): hidden with developer mode off, shown with it on at the Stories screen's foot and last in More, `architecture.html` beside the app in a new tab (a click and a middle click), held on the bench (a click, a middle click, Ctrl or Cmd), the page answering 200; HOST.dev holds every release the What is new index names (`HOST.dev.versions()`, M1). Its two *Older and Newer* steps need v142 to be served |
+| `developer tools` | own pages, about 1 min | the extras' developer tools (`dev: true`, the developer tools as folders, plan row MR, row 10): a throwaway tool in a copy of the app (each top-level entry a link, `extras/` its own, scanned with `--root`), never under `extras/`; listed, one needing a newer shell refused; nothing of it fetched at a headset session, no menu row, control, Debug line or slot hook; `HOST.mods.load('<global>')` fetches it once from the root with its fingerprint, sets its global, links it, `HOST.extras.tool` gives it; `fps()` changes when its file does; a copy without tools offers none and throws nothing; with the service worker, not taken at install, and offline from the cache once fetched |
 | `update the room` | own page in a room on this device, 1-2 min | the Shared dialog's Reload this device, armed by a first press; the order reaches the other tabs; the Circles tab's Lock every story row (RL) |
 | `phone ar` | three own pages, 1-2 min | a pretend Android phone's AR through `dom-overlay`, the round button, screen taps as Chrome makes them; while AR asks for less (v327), the sheet's Real world hides row saying so and its press keeping the mode |
 | `controllers after standby` | own page, 1-2 min | `HOST.inputsGuard`: controllers back after a standby, before the story's frame |

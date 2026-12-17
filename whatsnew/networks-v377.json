@@ -1,0 +1,17 @@
+{
+  "version": "networks-v377",
+  "date": "2026-12-17",
+  "new": [
+    "Nothing should look or behave differently. Behind the scenes, the app's slot for extras (the spaceships are one) has learned a second kind: a developer tool, a folder the app loads only when it is asked for by name, never by itself in a headset session.",
+    "No tool has moved yet. The notebook, the takes, the performance run and the bench follow one at a time in the next releases.",
+    "Every extra is now fetched from the app's own address, on a page in a fresh shared space too."
+  ],
+  "test": [
+    "The spaceships, the studio's goggles and developer mode pass their checks in pretend headsets as before.",
+    "A throwaway developer tool in a copy of the app is listed, is not started in a headset session, has no menu row and no controls, loads once when asked for by name, and comes from the cache when the device is offline. An older app refuses it."
+  ],
+  "untested": [
+    "Nothing was tried on a headset before the release; the short run on a Quest 3 follows. The headset bench's automatic runs now also notice a changed extra: seen only in the bench's headless test.",
+    "A page in a fresh shared space fetching an extra from the app's own address was reasoned from the code, not run."
+  ]
+}

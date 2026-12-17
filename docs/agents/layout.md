@@ -354,7 +354,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/spec/` and `docs/spec/` - the three.js move's spec (14 December 2026, plan row TJ, stage 1): `contract.mjs` (the
   contract test: the names the stories, tools and shell modules rely on, checked on the page; `--three <file>`, `--write`),
   `scan.mjs` (its parsing, pure functions), `host.json` and `page.json` (the names it pins, written by `--write`),
-  `test-contract.mjs` (its own test, in `tools/test-own.mjs`); `docs/spec/README.md` (the four parts and when each runs),
+  `test-contract.mjs` (its own test, in `tools/test-own.mjs`), `surface.json` (`HOST`'s groups: who may use each name,
+  edited by hand; plan row MR, row 8) and `surface.mjs` (its tables in `tools/packages/SPEC.md` and
+  `docs/agents/shared-rooms.md`); `docs/spec/README.md` (the four parts and when each runs, and "HOST's groups"),
   `keep.md` (45 behaviours learned the hard way, each with its file and line, its test or none, and whether a headset
   first showed it) and `worn.md` (ten steps on a worn Quest at each gate of the move). `docs/agents/testing.md`, "The
   contract test".

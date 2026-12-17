@@ -220,8 +220,8 @@ import of anything not on the app's own origin (`http://`, `https://`, `//` addr
 state in a room (`collabState`, its own or the shared one by `//#use`) with no `COLLAB_V` (the small faults, plan row MR,
 row 6: except the 16 at version 0 by design since v371, `STATE_V0` in `check.mjs`, a list that only shrinks; a listed story
 that has a `COLLAB_V` now gets a warning that its entry is stale, so its own branch still publishes and the entry goes at
-the next release; `docs/agents/shared-rooms.md`, "A story's state version"); a file over 16 MB, or the
-folder over 64 MB. It warns on a `main.js` over 4 MB and on a folder without `README.md`, and (7 December 2026,
+the next release; `docs/agents/shared-rooms.md`, "A story's state version"); a source file that uses a `HOST` name outside the story
+group ("What a story may use of HOST" below); a file over 16 MB, or the folder over 64 MB. It warns on a `main.js` over 4 MB and on a folder without `README.md`, and (7 December 2026,
 `tools/packages/lint.mjs`, tested by `node tools/packages/test-check.mjs`) on what the story's own code shows of the rules
 nothing else checks, each a `warn` line with its line in `main.js` and in the source file it came from, never a failure:
 `random` (`Math.random` in a set's update or a frame function, or a clock that times a motion there; the flock, the robots
@@ -242,6 +242,107 @@ no panel to paint (no `XR.main` or no `panelTick`) fails a story the engine puts
 one), once a page, and is a warning for any other.
 A Playwright it cannot load is a failure that says how to get one (the checkout's `node_modules` link,
 `PLAYWRIGHT_MODULE`). A `story.json` field that still says *FILL IN* (`tools/packages/new.mjs`'s placeholders) is warned.
+
+## What a story may use of HOST
+
+The modularity and code review, plan row MR, row 8 (17 December 2026). `tools/spec/surface.json` puts every `HOST` name
+and every `HOST.collab` member in a group: story, shell or tools (`docs/spec/README.md`, "HOST's groups"). A story's own
+code and the engine's parts use only the story group. `node tools/packages/check.mjs packages/<key>` fails on a source
+file of the package (`src/**/*.js`, not the program the engine's parts go into) that uses a shell or tools name, a name in
+no group, or a name whose `only` list leaves the story out; `node tools/spec/contract.mjs --only groups` checks every
+file, the engine's parts and the shell's too. `only` is the older stories' seam: those stories may still use the name, a
+moved story may not, and the list only shrinks. A name a story needs that is not in the story group is the shell's to
+offer: ask for it (a line in `surface.json`, and the name in the shell), never reach past it. A use is written out as
+`HOST.name` or `HOST.name.member` (an alias of one name, `const Co = HOST.collab`, is read): both checks fail a story's
+code that reaches `HOST` in a form the groups cannot read, a whole-object alias (`const H = HOST`), destructuring
+(`const { collab } = HOST`), `HOST` passed as a value (`f(HOST)`), `HOST?.a`, `HOST[name]` or `window.HOST` (`self.`,
+`globalThis.`); `typeof HOST`, a test of it (`HOST && HOST.a`) and a parameter named `HOST` pass.
+
+The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a name not here is not a story's):
+
+<!-- surface (tools/spec/surface.mjs: written from tools/spec/surface.json, never by hand) -->
+| Name | Who may use it | Why |
+| --- | --- | --- |
+| `HOST.anchor` | every story |  |
+| `HOST.arrange` | every story |  |
+| `HOST.audio` | every story |  |
+| `HOST.bench.ab` | every story |  |
+| `HOST.bench.dry` | only studio |  |
+| `HOST.bench.hold` | only drawlab |  |
+| `HOST.bench.on` | only crowds, exposome, nmd, studio |  |
+| `HOST.bodies` | only tutorial |  |
+| `HOST.closePicker` | every story |  |
+| `HOST.collab` | every story |  |
+| `HOST.curKey` | only flock, pass |  |
+| `HOST.dev.on` | only crowds, exposome, nmd, studio |  |
+| `HOST.ended` | every story |  |
+| `HOST.extras` | every story | the slot's own members stay open to stories as before; tool() and fps() are the shell's (HOST.mods.load, the bench's signature) and the tools' |
+| `HOST.flight` | only studio |  |
+| `HOST.flightLoad` | only studio |  |
+| `HOST.focus` | every story |  |
+| `HOST.globe` | only airports | read behind a guard, never set (host.json: optional): airports' leftover |
+| `HOST.go` | every story |  |
+| `HOST.home` | every story |  |
+| `HOST.inputs` | every story |  |
+| `HOST.landingVR` | every story |  |
+| `HOST.link` | every story |  |
+| `HOST.list` | every story |  |
+| `HOST.listRev` | every story |  |
+| `HOST.makeRenderer` | every story |  |
+| `HOST.menu` | every story |  |
+| `HOST.menuPage` | every story |  |
+| `HOST.meta` | every story |  |
+| `HOST.mode` | every story |  |
+| `HOST.needBodies` | every story | a story asks for people's bodies (tools/engine/SPEC.md) |
+| `HOST.notes` | only drawlab |  |
+| `HOST.occlusion` | only studio |  |
+| `HOST.openPicker` | every story |  |
+| `HOST.packages` | every story |  |
+| `HOST.panels` | every story |  |
+| `HOST.picking` | every story |  |
+| `HOST.pkgUrl` | every story |  |
+| `HOST.progress` | every story |  |
+| `HOST.register` | every story |  |
+| `HOST.room` | every story |  |
+| `HOST.session` | every story |  |
+| `HOST.setUrl` | every story |  |
+| `HOST.sfx` | every story |  |
+| `HOST.slides` | every story |  |
+| `HOST.xr` | every story |  |
+| `HOST.xrEyes` | every story |  |
+| `HOST.xrPose` | every story |  |
+| `HOST.collab.body` | only studio |  |
+| `HOST.collab.cameraMode` | only studio |  |
+| `HOST.collab.code` | only ppicell |  |
+| `HOST.collab.color` | only pass, studio |  |
+| `HOST.collab.effect` | every story | a story's one write to the room (tools/packages/AUTHORING.md) |
+| `HOST.collab.heads` | only studio |  |
+| `HOST.collab.hideOthers` | only studio |  |
+| `HOST.collab.id` | only flock, pass, studio |  |
+| `HOST.collab.joined` | only flock, pass, studio |  |
+| `HOST.collab.keypad` | only cdk5, exposome, studio |  |
+| `HOST.collab.live` | every story |  |
+| `HOST.collab.liveClaim` | only studio |  |
+| `HOST.collab.liveNode` | only studio |  |
+| `HOST.collab.liveRelease` | only studio |  |
+| `HOST.collab.liveSound` | only studio |  |
+| `HOST.collab.log` | only drawlab, studio |  |
+| `HOST.collab.members` | only studio |  |
+| `HOST.collab.menu` | only tutorial |  |
+| `HOST.collab.mine` | every story |  |
+| `HOST.collab.mirroring` | every story |  |
+| `HOST.collab.name` | only studio |  |
+| `HOST.collab.now` | only dive, flock, pass, studio |  |
+| `HOST.collab.outOn` | only studio |  |
+| `HOST.collab.persons` | only studio |  |
+| `HOST.collab.press` | every story |  |
+| `HOST.collab.ray` | every story |  |
+| `HOST.collab.relayFind` | only ppicell, studio |  |
+| `HOST.collab.relaySaw` | only ppicell, studio |  |
+| `HOST.collab.stationLock` | only studio |  |
+| `HOST.collab.trackers` | only studio |  |
+| `HOST.collab.via` | only ppicell |  |
+<!-- /surface -->
 
 ## Frame time in a headset: a checklist (details: `docs/agents/stories.md`, "Frame time in a headset")
 

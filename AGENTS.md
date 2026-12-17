@@ -81,7 +81,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
   (`DRAWING.md`), `scan.mjs`, `check.mjs`, `publish.mjs`, `new.mjs`, the starters.
 - `tools/bench/` - the headset bench (`bench.mjs`, `SPEC.md`, the adb helper and the fleet tools in `adb/`).
 - `tools/docs/` - `toc.mjs`, `kept.mjs`, `now.mjs`, `arch.mjs`, `rules.mjs`.
-- `tools/spec/`, `docs/spec/` - the three.js move's spec: contract test, keep list, worn-headset list.
+- `tools/spec/`, `docs/spec/` - the three.js move's spec (contract test, keep list, worn-headset list) and `HOST`'s groups.
 - `tools/` - the tests (`smoke.mjs`, the runner of the blocks in `tools/smoke/`; `smoke-all.mjs`, `collab.mjs`, `audio.mjs`, `live.mjs`,
   `update.mjs`; their free-port server `lib/serve.mjs`), `release.mjs`, `paste.mjs`, the voice, notes, logbook, trackers
   and output tools.
@@ -140,17 +140,15 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
 - Two copies of three.js, r128 a developer-mode device's choice (`HOST.dev.three`, `three-compat.js`): `shell.md`,
   "Two copies of three.js".
 - The headset bench (`bench.js`, `HOST.bench`; `node tools/bench/bench.mjs`): `docs/agents/bench.md`,
-  `tools/bench/SPEC.md`, `docs/agents/testing.md`. The headset overview `headsets.html` (SPEC 41); the event's laptop tools for the fleet,
-  `node tools/bench/adb/adb.mjs fleet ...` (SPEC 42, `docs/event-runbook.md`).
+  `tools/bench/SPEC.md`, `testing.md`; the headset overview `headsets.html` and the event's fleet tools (`adb.mjs
+  fleet`): SPEC 41, 42, `docs/event-runbook.md`.
 - The developer logbook: `logbook.html` (`.js`, `.css`), behind the relay's password, its content never in
   the repository (`tools/logbook/README.md`).
 - Networks of up to 100,000 nodes and the shared network viewer (`NETK`, `NETG`, `NETD`, `DRAW`, `NETVS`, `NETV`):
   `tools/nets/SPEC.md`, `tools/engine/SPEC.md`, `studio.md`.
-- The framework every built story stands on (`tools/engine/SPEC.md`, `tools/packages/AUTHORING.md`; each part's
-  floor there): drawing parts (`BALLD`, `MOLC`, `LABELD`, `molCoarse`, `MATHS`, `SLICE`), blocks (`@chapters`,
-  `@init`), `PANES`, `XDEF`, the timeline as data (`src/timeline.json`, `bake.mjs`), `tlNarration`, the standard story
-  (`@story-std`, `@story-end`, `@explore-std`), `src/text.json` and `T()`, `//#extend`, and the checks
-  (`src/program.json`, `node tools/test-own.mjs`).
+- The framework every built story stands on (drawing parts, blocks, `PANES`, `XDEF`, the timeline as data, the standard
+  story, `src/text.json` and `T()`, `//#extend`, the checks): `tools/engine/SPEC.md`, `tools/packages/AUTHORING.md`,
+  each part's floor there.
 - A new story: `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data]`
   writes one from a starter (`AUTHORING.md`, "Quick start" and 13 to 20, with the parts behind them).
 - The studio's prefabs (`studio.md`; `tools/studio/engine/prefab.js`) and takes (`takes.js`, `HOST.takes`: developer
@@ -167,6 +165,8 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
 ### The shell and stories
 
 - Stories create the renderer only with `HOST.makeRenderer(...)`, never `new THREE.WebGLRenderer`.
+- A story's own code and the engine's parts use only `HOST`'s story group (`tools/spec/surface.json`); a new `HOST`
+  name or `HOST.collab` member goes into a group when first used (`docs/spec/README.md`).
 - Stories never navigate the page. From inside a story switch with `HOST.go(key)` (deferred), not `HOST.start`:
   several handlers run inside the old story's call stack when switching.
 - The shell reads a story only through `HOST.cur.info` and its named hooks (`openStories`), never by a peek string;

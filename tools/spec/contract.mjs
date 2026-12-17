@@ -73,6 +73,7 @@ const CHECKS = [
   ['peek', true, 'the story globals peek reads (XR, APP, GL, LOAD, X, CH ...) and the members it reads of them (APP.seek, XR.session.visibilityState ...) are there in each of the four stories with their type'],
   ['globals', true, 'the page globals: ' + GLOBALS.join(', ')],
   ['ids', true, 'the shell\'s element ids the stories and tools look up: in the page at start (markup) or still made by their script'],
+  ['groups', false, 'each HOST name and HOST.collab member the code uses or sets is in a group of tools/spec/surface.json (story, shell, tools), and each file uses only what its audience may: a story and the engine\'s parts the story group (an only name only in the stories it lists), the shell story and shell names'],
   ['storage', false, 'the storage keys the tools set or read are still named by the shell; every key the shell and the stories keep a setting under is still named'],
   ['switches', true, 'the address switches the tools use are still read by the shell or the stories; #hello opens the example story, &t= puts it at that moment'],
   ['format', true, 'FORMAT (shared.js), the stamp in index.html, version.json and sw.js VERSION agree; the page\'s HOST.shell says the same; no story needs a newer shell'],
@@ -102,7 +103,9 @@ const say = t => A[t] || t;
 const sayAll = t => { const p = String(t).split('|'); return p.length === 1 ? say(p[0]) : p.slice(0, -1).map(say).join(', ') + ' or ' + say(p[p.length - 1]) + ' (by state)'; };
 
 // ---- the sources (static)
-const scan = S.scanAll(ROOT), pageScan = S.scanPage(ROOT);
+// (read only where a check needs them: --only groups, one of the cheap checks, reads neither)
+const needScan = WRITE || needPage || on('scan') || on('storage');
+const scan = needScan ? S.scanAll(ROOT) : null, pageScan = needScan ? S.scanPage(ROOT) : null;
 const shellNames = S.shellFiles(ROOT);
 const shellText = Object.fromEntries(shellNames.map(f => [f, read(f)]));
 // the shell file that sets HOST.<name> (a module's member: bench.js sets HOST.bench), or ''
@@ -153,6 +156,21 @@ if (on('scan') && !WRITE) {
     `${scan.curReads.length} story names the shell reads, ${Object.keys(scan.peekRoots).length} peek roots (${real.length} names of the app, ` +
     `${Object.keys(H.peekElsewhere || {}).length} of them declared only in stories not opened; ${unknown.length} declared nowhere: ${unknown.join(', ') || 'none'}), ` +
     `${scan.three.length} three.js names${goneSaid()}`]);
+}
+
+// (the modularity and code review, plan row MR, row 8) HOST's groups: tools/spec/surface.json, edited by hand and never by
+// --write, says which audience may use each name; the static scan of what the code sets (HOST's literal, HOST.a = ...) is
+// the list of what exists, host.json's types (what the page showed) a second, partial look
+if (on('groups') && !WRITE) {
+  const SURF = path.join(HERE, 'surface.json'), surf = readJSON(SURF);
+  if (!surf) fail('groups', 'tools/spec/surface.json is missing or not JSON (docs/spec/README.md, "HOST\'s groups")');
+  else {
+    const G = S.groupUses(ROOT, surf.files), r = S.groupBreaks(surf, G, H.types || {});
+    for (const l of r.breaks) fail('groups', l);
+    const c = r.counts, pageOnly = Object.keys(H.types || {}).filter(n => H.types[n] !== 'optional' && !G.set.has(n));
+    results.push(['groups', `${c.story + c.shell + c.tools} HOST names (${c.story} story, ${c.shell} shell, ${c.tools} tools; ${c.only} with only, ${c.forms} split by forms), ` +
+      `${c.collab} HOST.collab members grouped, unused ${c.unusedHost} and ${c.unusedCollab}, in ${c.files} files; the page showed ${pageOnly.length} the static scan finds nobody set${pageOnly.length ? ': ' + pageOnly.join(', ') : ''}`]);
+  }
 }
 
 if (on('storage') && !WRITE) {

@@ -1,7 +1,8 @@
 // tools/checks.mjs on made-up tables (plan row MR, row 3): green when every check is, red (exit 1) when one is, a warning
 // that never fails, the rows another row's check runs said after it (and run alone, to name the fault, when it is red),
 // the browser and slow rows left out without --all, a name that is no row (exit 2), and the "Built files" table printed
-// from the rows: a row that writes files with no row of the table refused. Nothing in the repository is changed: the
+// from the rows: a row that writes files with no row of the table refused; the syntax check's parts parsed as what they go
+// into (the modularity and code review's row 8). Nothing in the repository is changed: the
 // made-up tables are written into the system's temporary folder and given with --table.
 //   node tools/test-checks.mjs        (Node only, a few seconds; tools/test-own.mjs runs it)
 import fs from 'node:fs';
@@ -9,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { docTable, pick, runAll } from './checks.mjs';
+import { docTable, pick, runAll, syntaxTargets, storiesParse, engineParts } from './checks.mjs';
 import { CHECKS, LEFT_OUT } from './lib/manifest.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), TOOL = path.join(HERE, 'checks.mjs');
@@ -109,6 +110,20 @@ ok(new Set(names).size === names.length && CHECKS.every(c => (c.after || []).eve
 ok(CHECKS.every(c => !c.by || names.includes(c.by)), 'each by names a row');
 const gone = LEFT_OUT.map(([f]) => f).filter(f => !f.includes('*') && !fs.existsSync(path.join(HERE, '..', f)));
 ok(LEFT_OUT.length && !gone.length, 'the generators left out of the table (LEFT_OUT) are there', gone.join(', '));
+
+// ---- the syntax check (the modularity and code review, plan row MR, row 8): a part that never parses alone is parsed as
+// what it goes into; the engine's parts as every story put together with them, a story's own engine file as its story
+const tg = syntaxTargets(['tools/shell/shared/04-x.js', 'tools/studio/engine/e10_app.js', 'tools/studio/engine/convert.js', 'tools/shell/index/03-host-and-renderer.js', 'packages/hello/src/engine/e7_app.js', 'packages/hello/src/sets/a.js', 'tools/checks.mjs']);
+ok(JSON.stringify(tg) === JSON.stringify({ files: ['shared.js', 'stories/studio.js', 'tools/studio/engine/convert.js', 'tools/shell/index/03-host-and-renderer.js', 'packages/hello/src/sets/a.js', 'tools/checks.mjs'], stories: ['hello'] }),
+  'syntax: a part of shared.js or the studio as the built file, a story\'s engine file as its story, the rest (an index.html part too) as they are', JSON.stringify(tg));
+ok(syntaxTargets(['tools/engine/e7_app.js', 'packages/hello/src/engine/e7_app.js']).stories === '*' && syntaxTargets(['tools/engine/defaults/e1_head.js']).stories === '*' && syntaxTargets(['tools/engine/pack.mjs']).stories.length === 0,
+  'syntax: an engine part or default (not a tool of tools/engine) means every story put together');
+const ROOT = path.join(HERE, '..'), sp = storiesParse(ROOT, ['hello', 'airports']);
+ok(!sp.bad.length && sp.n === 2, 'syntax: hello and airports put together with the engine\'s parts as they are: each parses', sp.bad.join(' | '));
+const P = engineParts(ROOT), first = Object.keys(P.parts.e7_app)[0];
+P.parts.e7_app[first] += '\n}}';
+const sb = storiesParse(ROOT, ['hello'], P);
+ok(sb.bad.length === 1 && /^packages\/hello\/main\.js put together with the engine's parts: .+ \(line \d+\)$/.test(sb.bad[0]), 'syntax: an engine part that breaks the story it goes into is named', sb.bad.join(' | '));
 
 // ---- --list: every row, whole into a pipe
 r = run('--list');

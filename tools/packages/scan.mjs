@@ -20,6 +20,7 @@ import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { fingerprint } from '../lib/fingerprint.mjs';
+import { MODULES } from '../app-files.mjs';
 
 const args = process.argv.slice(2), check = args.includes('--check');
 const ri = args.indexOf('--root');
@@ -123,7 +124,16 @@ const list = entries.map(e => e.key + (e.list === 'hidden' || e.list === 'experi
 // folder at all (an older tree, a test's copy): nothing written or checked. A folder is left out, with a line saying why,
 // when its extra.json is missing or wrong, its key is reserved or differs from the folder's name, a file it names is not
 // there, or a control it claims is another's (the first by key keeps it). --check also names an entry whose folder is gone.
+// A developer tool (dev: true, the developer tools as folders, plan row MR, row 10) names the HOST member its file sets
+// (global) and may name the link it is handed (link); its needs is required, and at least DEV_SINCE, the first shell
+// release that knows dev (a shell from before developer tools then lists it refused, instead of loading it as a game at a
+// headset session; a lower needs would let such a shell load it), and it may not claim controls, a menu row, the room or
+// load: 'xr'. Its global is left out when the shell sets that member itself (shellSets below) or an earlier extra (by
+// key) names it.
 const xdir = path.join(root, 'extras'), xout = path.join(xdir, 'index.json'), XAPI = 1, xleft = [], xentries = [];
+// (DEV_SINCE: the release that brings developer tools into the extras' slot; if it is released under another number,
+// set it to that one)
+const DEV_SINCE = 377;
 const SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a'], XRESERVED = new Set(['flight', 'index', 'shell', 'story', 'stories', 'none']);
 const XFIELDS = {
   key: str, api: v => Number.isInteger(v) && v >= 1, title: v => full(v) && v.length <= 60, desc: full, entry: v => str(v) && SCRIPT.test(v),
@@ -131,7 +141,18 @@ const XFIELDS = {
   controls: opt(v => Array.isArray(v) && v.every(c => CONTROLS.includes(c)) && new Set(v).size === v.length),
   menu: opt(v => !!v && typeof v === 'object' && !Array.isArray(v) && full(v.label) && v.label.length <= 40 && opt(full)(v.note) && Object.keys(v).every(k => k === 'label' || k === 'note')),
   room: opt(v => v === true), version: opt(str), authors: opt(str),
+  dev: opt(v => v === true), global: opt(v => str(v) && /^[A-Za-z_$][\w$]{0,40}$/.test(v)), link: opt(v => v === 'shell' || v === 'notes'),
 };
+// the HOST members the shell sets itself, which no developer tool's global may name: the modules of HOST.mods's table
+// (tools/app-files.mjs's MODULES, and the globals they make), each HOST.<name> = in the page and shared.js and home.js, and
+// the keys of the page's HOST object at its top level (a copy without those files: the modules alone)
+const shellSets = (() => {
+  const out = new Set(MODULES.flatMap(m => [m.key, m.makes].filter(Boolean)));
+  for (const f of ['index.html', 'shared.js', 'home.js']) for (const x of readText(path.join(root, f)).matchAll(/\bHOST\.([A-Za-z_$][\w$]*)\s*=(?![=>])/g)) out.add(x[1]);
+  const lit = /\nconst HOST = \{\n([^]*?)\n\};/.exec(readText(path.join(root, 'index.html')));
+  if (lit) for (const x of lit[1].matchAll(/^ {2}(?:get |set |async )?([A-Za-z_$][\w$]*)\s*[:(]/gm)) out.add(x[1]);
+  return out;
+})();
 // (key may be left out: the folder's name, so a copied folder is an extra as it is: tools/extras/template/)
 const XNEED = ['api', 'title', 'desc', 'entry'];
 // (an extra's tests and sources, test/ and src/, are left out of its files as a package's src/ is: served, never run)
@@ -142,7 +163,7 @@ function xfiles(base) {
 }
 const hasX = fs.existsSync(xdir) && fs.statSync(xdir).isDirectory();
 const xdirs = hasX ? fs.readdirSync(xdir, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : [];
-const claimed = {};
+const claimed = {}, globals = {};
 for (const name of xdirs) {
   const base = path.join(xdir, name), why = w => xleft.push(`left out extras/${name}/: ${w}`);
   if (!KEY.test(name)) { why('a key is a lower-case letter, then 1 to 30 lower-case letters, digits or -'); continue; }
@@ -154,11 +175,20 @@ for (const name of xdirs) {
   if (miss.length) { why(`extra.json lacks ${miss.join(', ')}`); continue; }
   if (bad.length) { why(`extra.json: ${bad.map(k => (XFIELDS[k] ? `${k} is wrong` : `${k} is not a field`)).join('; ')}`); continue; }
   if (xj.key !== undefined && xj.key !== name) { why(`extra.json's key is ${JSON.stringify(xj.key)}, not the folder's name`); continue; }
+  if (xj.dev) {
+    const no = ['controls', 'menu', 'room'].filter(k => xj[k] !== undefined).concat(xj.load === 'xr' ? ['load'] : []);
+    if (no.length) { why(`a developer tool (dev: true) has no ${no.join(', ')}`); continue; }
+    if (xj.global === undefined || xj.needs === undefined) { why(`a developer tool (dev: true) needs ${[xj.global === undefined && 'global', xj.needs === undefined && 'needs'].filter(Boolean).join(' and ')}`); continue; }
+    if (xj.needs < DEV_SINCE) { why(`a developer tool (dev: true) needs a needs of ${DEV_SINCE} or more (an older shell does not know dev and would load it as a game)`); continue; }
+    if (shellSets.has(xj.global)) { why(`global ${xj.global} is a HOST member the shell sets itself`); continue; }
+    if (globals[xj.global]) { why(`global ${xj.global} is ${globals[xj.global]}'s (one extra a global: the first by key keeps it)`); continue; }
+  } else if (xj.global !== undefined || xj.link !== undefined) { why('global and link are only for a developer tool (dev: true)'); continue; }
   const gone = [xj.entry, xj.sounds].filter(f => f && !fs.existsSync(path.join(base, f)));
   if (gone.length) { why(`extra.json names ${gone.join(' and ')}, not in the folder`); continue; }
   const taken2 = (xj.controls || []).filter(c => claimed[c]);
   if (taken2.length) { why(`${taken2.map(c => `${c} is ${claimed[c]}'s`).join('; ')} (one extra a control: the first by key keeps it)`); continue; }
   for (const c of xj.controls || []) claimed[c] = name;
+  if (xj.dev) globals[xj.global] = name;
   const f = xfiles(base);
   for (const r of f.deep) console.log(`extras/${name}/${r} is not listed: at most 4 folders deep`);
   const fp = fingerprint(Object.entries(f.all).map(([p, v]) => p + ' ' + v).join('\n'));
