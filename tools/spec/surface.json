@@ -1,6 +1,7 @@
 {
  "about": "HOST's groups (the modularity and code review, plan row MR, row 8; docs/spec/README.md, \"HOST's groups\"). Edited by hand: nothing rewrites it. host and collab put each HOST name and HOST.collab member in a group, the lowest audience that may use it: story (a story's code and the engine's parts), shell (the shell's own code, its Stories screen and modules, the extras), tools (the bench, the developer modules, the tests). only narrows a story name to the stories listed (the older stories' seam; the studio is studio): it only shrinks, and a name the engine's parts use may have none. forms splits a name by its second name. files: each file's audience, by the first glob that matches (story every story, story:<key> one, story:<package> the package of the path, shell, tools, skip). unused: set but called nowhere (reported, not refused). A new name or member goes into a group when it is first used (node tools/spec/contract.mjs --only groups says where).",
  "files": {
+  "packages/pass/src/gen/**": "skip",
   "packages/*/src/**": "story:<package>",
   "tools/engine/**/*.js": "story",
   "tools/packages/template*/engine/**": "story",

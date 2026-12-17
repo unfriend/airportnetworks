@@ -96,7 +96,7 @@ studio, `LuminanceFormat` in the engine) and two renderer members (`outputEncodi
 page logged `Cannot read properties of undefined (reading 'count')` twice. Names only, in software graphics: nothing
 about drawing.
 
-Its own parsing has a test, `node tools/spec/test-contract.mjs` (78 checks, the groups' refusals among them, no browser, a made-up checkout left in
+Its own parsing has a test, `node tools/spec/test-contract.mjs` (79 checks, the groups' refusals among them, no browser, a made-up checkout left in
 `SPEC_TMP` or the system's temporary folder, nothing deleted). Run it after any edit to `scan.mjs` or `contract.mjs`;
 `node tools/test-own.mjs` runs it with the others.
 
@@ -118,7 +118,8 @@ once from the code of networks-v376 (`node tools/spec/surface.mjs --seed` prints
 - `forms` splits a name by its second name: `HOST.bench` is the tools', `HOST.bench.ab` (the bench's switch a story
   reads) story; `HOST.dev` is the shell's, `HOST.dev.on` story for four older stories.
 - `files` maps globs to audiences (the first that matches: `story`, `story:<key>`, `story:<package>`, `shell`, `tools`
-  or `skip` for a built file whose sources are read); the files read are row 1's list of the app's files
+  or `skip` for a built file whose sources are read, and for the pass story's git-ignored `src/gen/`, its build's copies
+  of another story's sources); the files read are row 1's list of the app's files
   (`tools/app-files.mjs`) with every top-level script, the story files, every package's `src/` and every tool, so a new
   module in no glob fails the check instead of falling through.
 - `unused`: what is set but called by nobody (reported, never refused).

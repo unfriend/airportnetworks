@@ -109,6 +109,8 @@ const FM = { 'packages/*/src/**': 'story:<package>', 'tools/engine/**/*.js': 'st
   'tools/shell/**': 'shell', 'bench.js': 'tools', 'tools/spec/**': 'skip', 'tools/**': 'tools' };
 eq('audiences: the first glob that matches', ['packages/two/src/sets/b.js', 'tools/engine/e1.js', 'tools/studio/engine/e2.js', 'tools/shell/index/03.js', 'tools/smoke.mjs', 'tools/spec/x.mjs', 'nowhere.js']
   .map(f => { const a = S.audienceOf(f, FM); return a ? a.aud + ':' + a.key : null; }), ['story:two', 'story:', 'story:studio', 'shell:', 'tools:', 'skip:', null]);
+eq('audiences: the pass story\'s git-ignored copies of another story\'s sources are skipped, its own sources are its own', ['packages/pass/src/gen/airports.js', 'packages/pass/src/sets/a.js']
+  .map(f => S.audienceOf(f, S.FILES_SEED).aud + ':' + S.audienceOf(f, S.FILES_SEED).key), ['skip:', 'story:pass']);
 const hf = S.hostForms("if (HOST.bench) HOST.bench.ab('x'); HOST.room = {}; HOST.go?.(1); x = `HOST.${n}`; function f() { const Co = HOST.collab; Co.keypad(); Co?.now(); }\nCo.notHere(); // HOST.gone");
 eq('hostForms: uses, bare reads, an alias in its block, no write and no template', [hf.one, hf.two, hf.bare].map(m => Object.fromEntries([...m].sort())),
   [{ bench: 2, collab: 1, go: 1 }, { 'bench.ab': 1, 'collab.keypad': 1, 'collab.now': 1 }, { bench: 1, collab: 1, go: 1 }]);

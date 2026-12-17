@@ -327,8 +327,11 @@ async function hostGroups() {
   const files = all.filter(r => /^src\/.*\.js$/.test(r));
   if (!files.length) return;
   if (!SURFACE) { console.log(`note ${show}: no tools/spec/surface.json here, so HOST's groups are not checked`); return; }
-  const { useBreaks } = await import('../spec/scan.mjs');
+  const { useBreaks, audienceOf } = await import('../spec/scan.mjs');
   for (const r of files) {
+    // (a file the groups skip, as the pass story's git-ignored copies of another story's sources in src/gen/)
+    const a = audienceOf(`packages/${name}/${r}`, SURFACE.files);
+    if (a && a.aud === 'skip') continue;
     const text = fs.readFileSync(path.join(base, r), 'utf8');
     for (const b of useBreaks(SURFACE, 'story', name, text)) {
       const ln = b.at >= 0 ? ':' + text.slice(0, b.at).split('\n').length : '';

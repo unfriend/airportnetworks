@@ -385,6 +385,7 @@ const RANK = { story: 0, shell: 1, tools: 2 };
 // story:<package> is the package the path names), shell, tools, or skip (a built file whose sources are read, or a file
 // whose text only names HOST). ** is any folders, * any name within one
 export const FILES_SEED = {
+  'packages/pass/src/gen/**': 'skip',   // (another story's sources copied in by the pass story's build, git-ignored)
   'packages/*/src/**': 'story:<package>',
   'tools/engine/**/*.js': 'story',
   'tools/packages/template*/engine/**': 'story', 'tools/packages/template*/sets/**': 'story',
