@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 91**.
+**the next part is 92**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 91 measures the baselines for group B of the modularity and code review (plan row MR, networks-v374) on q3x (17 December, UTC): the whole airports story twice (mean 8.39 and 8.38 ms, missed 0.78 and 0.63 a second, GPU 76 % both), the whole ppicell story twice (8.41 and 8.41 ms, 1.18 and 1.17 a second, GPU 70 %) and `run dev` twice (67 measured rows, mean 8.39 ms both, p95 9.22 ms both); the spread between each pair is in the part.
 Part 90 measures v373 on q3x (plan row XM, extras as modules; 17 December, UTC): the whole pass story twice against v371's run of the same morning and v368's, within every mark (mean 8.40 and 8.39 ms against 8.40 and 8.42, missed 0.84 and 0.70 a second against 0.78 and 1.12, script time within 0.1 ms in every chapter); the first run's 6 frames over 25 ms came to 3 in the second, as v368's, so chance; a read-only probe found the spaceships extra listed and loaded in the headset session, owning the right stick's double click and A, not flying; flying, the controls, the sounds and the goggles starting an extra are untested on a headset.
 Part 89 measures v371 and v372 on q3x (plan rows PB, RL, PL, OL and QC; 17 December, UTC): the whole pass story on v371 and the whole qubits story on v372 are within every mark against v368's r187 runs (pass mean 8.40 ms against 8.41, missed 0.78 a second against 0.95; qubits mean 8.37 against 8.39 and 8.37, missed 0.49 against 0.76 and 0.46; script time 0.1 to 0.25 ms lower in each pass chapter, qubits chapter 4 +0.28 ms is the mode finder's work); occlusion on q3x came back granted after a sleep of about 45 s and of about 375 s (the sleep key put it to sleep; the broadcasts did not), renewed, 0 errors, never gave up, so the owner's occlusion failures are not explained by waking from sleep; the panel back and its first-frame upload are untested on a headset.
 Part 88 reads QR codes from q3u's passthrough camera in AR (plan row QR, networks-v370, no release; 16 December, UTC): `BarcodeDetector` is present but has no QR service, so jsQR in a Worker; 38 ms from capture to answer at 640 px (jsQR 14 ms), 144 ms at 1,280; five reads a second cost the AR view about +0.2 to 0.3 ms a frame and 3 to 4 more missed frames a second; `captureTime` is on the XR clock; no lens or pose data; a print page and `qr-range.js` wait for the owner's range test.
@@ -37,6 +38,151 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 91. Baselines on v374, q3x, for group B of the modularity and code review (networks-v374, q3x, plan row MR)
+
+**Why.** Group B of the modularity and code review (plan row MR, "Group B's plans") sends several shell releases today. Each is
+judged on q3x against numbers taken before the first of them, so these are those numbers: the whole airports story, the
+whole ppicell story and the `dev` plan, each twice, on v374 (pushed; q3x showed `| networks-v374 |` before the first job).
+Nothing else was changed or run between the jobs.
+
+**When and what ran.** q3x only, 17 December UTC, 17:11 to 18:44; status before the first job: q3x idle in bench mode,
+`networks-v374`, r187 (0 repairs), nothing queued, 83+ % battery, 62 C. One job at a time. No headset was woken, opened or
+reloaded; no job was cancelled; none of the headset's own automatic parts was queued or running at the start (`jobs`: 0 queued, 0 running). q3u, q2s and q2c were left alone. Job ids (prefix `20261217-`):
+
+| Job | What | Ran (UTC) |
+|---|---|---|
+| 171136-7rx4 | whole airports, run 1 | 17:11 to 17:15 |
+| 171708-zc1j | whole airports, run 2 | 17:17 to 17:21 |
+| 172123-s6zk | whole ppicell, run 1 | 17:21 to 17:37 |
+| 173936-v6rm | whole ppicell, run 2 | 17:39 to 17:55 |
+| 175528-ibzp, 175529-rnvb, 175529-ofu6 | `run dev`, run 1 (page part, 1 of 2, 2 of 2) | 17:55 to 18:21 |
+| 182137-017h, 182138-11ko, 182138-iuo4 | `run dev`, run 2 (the same three parts) | 18:21 to 18:44 |
+
+Every job ended done and every step ok; every job's page said `networks-v374` (served `networks-v374`) and three.js r187 (0
+repairs). Settings the jobs borrowed: occlusion off, automatic quality off, 120 Hz, fov per story, view fixed; q3x came to
+each job at 90 Hz and went back (the report row says AR 120 Hz inside the job).
+
+**The plan.** The docs call it `bench.mjs run dev` (`bench/plans/dev.json`, label *dev: every story, a chapter (after 2 s)
+and its start played through, explore with rays, a picture*): not the short run (`after.json`, six jobs of four stories,
+posted by the headset after a release) but the long run's plan, which `bench.md` says `run dev` from the cloud queues as
+3 jobs (about 20 minutes). Per story it measures chapter 2 after 2 s (10 s), the start of chapter 2 played through (10 s),
+the explore rays (10 s), and for airports an occlusion-on slice (5 s); the studio gets a bliss-xp measure and two edit
+measures. So six jobs of this kind in all, not two: 3 jobs a run, 2 runs. The "short run of developer checks" of the brief is this plan; no plan of another name was needed.
+
+**1. The whole airports story** (twice; job ids above):
+
+| | run 1 | run 2 | spread |
+|---|---|---|---|
+| played / measured s | 233 / 190 | 234 / 190 | 1 s |
+| mean ms | 8.39 | 8.38 | 0.01 |
+| missed frames a second | 0.78 | 0.63 | 0.15 |
+| longest frame ms | 48 | 29 | 19 |
+| frames over 25 ms | 2 | 1 | 1 |
+| GPU busy (adb VrApi) | 76 % | 76 % | 0 |
+| weakest chapter | 6: 8.43 ms, 1.24 missed/s, GPU 88 % | 5: 8.41 ms, 1.2 missed/s, GPU 82 % | |
+| ended | mode explore | mode explore | |
+
+Per chapter (mean ms / p95 ms / missed a second / script ms), run 1 then run 2:
+
+| Chapter | run 1 | run 2 |
+|---|---|---|
+| 1 | 8.37 / 9.02 / 0.53 / 1.23 | 8.35 / 9.01 / 0.07 / 1.12 |
+| 2 | 8.36 / 9.11 / 0.40 / 1.11 | 8.34 / 8.99 / 0.13 / 1.12 |
+| 3 | 8.37 / 9.3 / 0.65 / 1.3 | 8.38 / 9.31 / 0.65 / 1.26 |
+| 4 | 8.41 / 9.36 / 1.00 / 1.42 | 8.39 / 9.46 / 0.67 / 1.37 |
+| 5 | 8.43 / 10.13 / 1.20 / 1.32 | 8.41 / 9.96 / 1.20 / 1.32 |
+| 6 | 8.43 / 10.99 / 1.24 / 1.58 | 8.43 / 10.49 / 1.12 / 1.54 |
+| 7 | 8.37 / 9.48 / 0.48 / 1.34 | 8.37 / 9.34 / 0.60 / 1.29 |
+| 8 | 8.42 / 9.53 / 1.10 / 1.17 | 8.36 / 9.34 / 0.40 / 1.16 |
+| 9 | 8.38 / 9.71 / 0.70 / 1.17 | 8.37 / 9.38 / 0.56 / 1.15 |
+| 10 | 8.37 / 9.26 / 0.53 / 1.15 | 8.35 / 9.35 / 0.33 / 1.15 |
+
+Script time agrees within 0.11 ms in every chapter (largest in chapter 1, 1.23 against 1.12); chapter means within 0.06 ms.
+
+**2. The whole ppicell story** (twice):
+
+| | run 1 | run 2 | spread |
+|---|---|---|---|
+| played / measured s | 910 / 740 | 910 / 740 | 0 |
+| mean ms | 8.41 | 8.41 | 0.00 |
+| missed frames a second | 1.18 | 1.17 | 0.01 |
+| longest frame ms | 50 | 50 | 0 |
+| frames over 25 ms | 12 | 6 | 6 |
+| GPU busy (adb VrApi) | 70 % | 70 % | 0 |
+| weakest chapter | 3: 8.44 ms, 1.93 missed/s, GPU 78 % | 3: 8.44 ms, 1.87 missed/s, GPU 78 % | |
+| ended | mode explore | mode explore | |
+
+Per chapter (mean ms / p95 ms / missed a second / script ms), run 1 then run 2:
+
+| Chapter | run 1 | run 2 |
+|---|---|---|
+| 1 | 8.39 / 10.03 / 0.91 / 2.33 | 8.37 / 9.28 / 0.60 / 1.79 |
+| 2 | 8.41 / 9.62 / 1.14 / 1.91 | 8.4 / 9.62 / 1.02 / 2.01 |
+| 3 | 8.44 / 12.3 / 1.92 / 2.68 | 8.44 / 11.38 / 1.86 / 2.79 |
+| 4 | 8.39 / 9.83 / 0.81 / 1.95 | 8.39 / 9.64 / 0.74 / 2.05 |
+| 5 | 8.38 / 9.6 / 0.65 / 1.97 | 8.42 / 9.71 / 1.20 / 2.02 |
+| 6 | 8.43 / 10.11 / 1.38 / 2.12 | 8.42 / 10.15 / 1.23 / 2.2 |
+| 7 | 8.42 / 11.18 / 1.46 / 2.82 | 8.43 / 11.14 / 1.57 / 2.81 |
+| 8 | 8.38 / 9.51 / 0.70 / 2.05 | 8.37 / 9.45 / 0.54 / 2.04 |
+| 9 | 8.4 / 9.69 / 1.01 / 2.23 | 8.4 / 9.85 / 0.97 / 2.27 |
+
+Chapter 3 and chapter 7 are this story's slow ones in both runs (p95 11 to 12 ms, script 2.7 to 2.8 ms). The whole-story
+rows carry no draws, triangles or textures; the dev plan's below do.
+
+**3. The `dev` plan, twice** (the per-row figures of every story, both runs, are in the jobs; `show <id>`, "Measured").
+Per story, the mean over its measured rows (mean ms, script ms), the worst p95 and the missed frames summed over its
+rows, run 1 / run 2:
+
+| Story | rows | mean ms | worst p95 ms | missed (sum) | script ms |
+|---|---|---|---|---|---|
+| airports | 4 | 8.35 / 8.39 | 9.28 / 9.41 | 11 / 28 | 1.33 / 1.37 |
+| lbi | 3 | 8.38 / 8.39 | 9.57 / 9.4 | 25 / 25 | 2.37 / 2.33 |
+| nmd | 3 | 8.37 / 8.39 | 9.15 / 9.23 | 17 / 19 | 1.94 / 1.88 |
+| endo | 3 | 8.40 / 8.40 | 9.56 / 9.45 | 29 / 30 | 2.14 / 2.12 |
+| pet | 3 | 8.38 / 8.38 | 9.06 / 9.17 | 20 / 18 | 1.25 / 1.26 |
+| micro | 3 | 8.37 / 8.39 | 9.46 / 9.42 | 14 / 27 | 1.56 / 1.58 |
+| ovary | 3 | 8.36 / 8.37 | 9.13 / 9.17 | 12 / 15 | 1.37 / 1.42 |
+| qubits | 3 | 8.36 / 8.38 | 9.05 / 9.01 | 13 / 20 | 1.39 / 1.45 |
+| mutation | 3 | 8.36 / 8.37 | 9.19 / 9.21 | 13 / 18 | 1.58 / 1.62 |
+| topo | 3 | 8.37 / 8.37 | 9.01 / 9.1 | 16 / 19 | 1.37 / 1.42 |
+| pass | 3 | 8.36 / 8.37 | 9.34 / 9.66 | 13 / 14 | 1.52 / 1.57 |
+| soil | 3 | 8.38 / 8.41 | 9.18 / 9.4 | 21 / 29 | 1.74 / 1.74 |
+| cdk5 | 3 | 8.37 / 8.39 | 9.13 / 9.19 | 17 / 24 | 1.69 / 1.80 |
+| exposome | 4 | 8.40 / 8.37 | 9.39 / 9.35 | 42 / 27 | 1.59 / 1.63 |
+| proteins | 3 | 8.35 / 8.37 | 9.07 / 9.03 | 8 / 17 | 1.13 / 1.16 |
+| spatial | 3 | 8.37 / 8.39 | 9.05 / 9.11 | 15 / 26 | 1.63 / 1.66 |
+| ppicell | 3 | 8.47 / 8.45 | 12.08 / 11.23 | 69 / 62 | 2.15 / 2.23 |
+| flock | 3 | 8.36 / 8.36 | 9.26 / 9.14 | 10 / 10 | 1.20 / 1.22 |
+| robots | 3 | 8.38 / 8.38 | 9.23 / 9.16 | 21 / 20 | 1.54 / 1.52 |
+| tutorial | 3 | 8.37 / 8.35 | 9.19 / 9.22 | 13 / 8 | 1.78 / 1.88 |
+| crowds | 2 | 8.36 / 8.38 | 9.01 / 9.12 | 9 / 12 | 1.27 / 1.29 |
+| studio | 3 | 8.75 / 8.75 | 10.67 / 10.6 | 53 / 51 | 3.96 / 4.00 |
+
+Over all 67 measured rows: mean of the means 8.393 and 8.399 ms; mean p95 9.224 and 9.221 ms; the same row differs by 0.021
+ms on average in the mean (largest 0.11), 0.092 ms in p95 (largest 0.85, ppicell's rays 12.08 against 11.23), and by 2.96
+missed frames on average (largest 11, airports chapter 2 with 3 against 12). The adb frame statistics of the long part: 117.9
+fps average, GPU 57 % both runs; the airports occlusion-on row (the bench marks it NOT COMPARABLE, since the occlusion
+switch is not the plan's own setting) 8.36 and 8.47 ms. The studio rows (bliss-xp 8.43 and 8.44 ms, edit idle 8.70 and 8.64,
+edit move 9.13 and 9.18) are the slowest, as in earlier parts; the draws, triangles and textures of each row are in the
+jobs' tables (airports chapter 2: 7 calls, 44 k triangles, 32 textures; ppicell rays: 20.7 calls, 108 k, 35; studio edit
+idle: 47.6, 33 k, 83).
+
+**Spread, for judging later releases** (two runs a kind, so a rough spread):
+
+| Kind | mean ms | missed a second | over 25 ms | longest ms | GPU % |
+|---|---|---|---|---|---|
+| airports whole | 0.01 | 0.15 | 1 | 19 | 0 |
+| ppicell whole | 0.00 | 0.01 | 6 | 0 | 0 |
+| dev plan, per row (average) | 0.02 | about 3 frames a row of 10 s | not counted | not counted | about 0 |
+
+**Odd or left out.** Each missed-frame count and over-25-ms count is a handful of frames and moves by 2 to 6 from run to
+run, so the later judging should use the spread above, not one run. The `dev` plan's job 1 of 2 has a low fps minimum in its
+VrApi row (5 and 8 fps at the openings of a story, such as lbi's: the page loading), not in any measure
+row. The verdicts the bench itself gave: no job over or failed; the single mark NOT COMPARABLE is the airports occlusion-on
+row. Not run: the headset's own short run (`after.json`, it posted none during these jobs), any room plan, the Quest 3 q3u
+and the Quest 2s; no pictures were read. Frame time is measured at 120 Hz with occlusion off, automatic quality off,
+so it does not say how a worn headset with its own settings feels; how it looks and feels is untested.
 
 ## 90. v373 on q3x: the whole pass story twice, and the extras' slot in a headset session (networks-v373, q3x, plan row XM)
 
