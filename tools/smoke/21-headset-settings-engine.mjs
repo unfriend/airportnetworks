@@ -721,7 +721,11 @@ group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY
 // said as not run. (7 December 2026) The globe's land is a file of its own, globe-land.js (tools/engine/pack.mjs's AWAY):
 // the start page fetches it not, airports fetches it once beside engine.js, the page finds the same stories needing it as
 // Node does (pack.mjs's awayFor, every story), an engine story without the globe (the tutorial) never fetches it, and one
-// that did not come is said as a failed load of the globe story and asked for again at once
+// that did not come is said as a failed load of the globe story and asked for again at once. (The declared hook, the
+// modularity review's row 7) airports' info is the engine's (v 1), ppicell's the shell's seam (legacyInfo, v 0); on each
+// building() is false once loaded and follows GL.jobPend set and put back by hand (PRIME's queue likewise on endo and
+// drawlab, the stories of each path that take PRIME), every member is the peek it stands
+// for, and openStories gives the Stories screen the old string gave (its answer xrHomeOK()), the same on both paths
 block('engine', async () => {
   await step('engine: airports put together by the shell when it opens, the same program as its build writes, every other story in the form put together as its build, no engine.js for a story without engine, an engine too old refused', async () => {
     const { execFileSync } = await import('node:child_process'), path = await import('node:path'), fs = await import('node:fs');
@@ -867,6 +871,87 @@ block('engine', async () => {
       await p6.evaluate(() => HOST.start('airports'));
       await p6.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 180000 }).catch(() => out.push('6. airports did not open at once once globe-land.js came back'));
       console.log(`  engine: the tutorial fetched globe-land.js ${sixN} times; globe-land.js a 404: ${JSON.stringify(sixB.line)}; the stories that take the land: ${globes.concat('airports').join(', ')}`);
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'engine: ' + o));
+  });
+  // (the declared hook, the modularity review's row 7) what the shell reads of a story: airports through the engine's
+  // storyReturn (info.v 1), ppicell through the shell's seam, legacyInfo (v 0); on each, building() seen true while its
+  // sets build and false once loaded, every member the same as the peek it stands for, and openStories giving the same
+  // Stories screen (its answer, XR.stories and XR.inStory) as the string the shell ran before, on both paths alike
+  await step('engine: the declared hook, info and openStories, on the engine\'s path (airports) and the seam\'s (ppicell)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), hp = await ctx.newPage(), out = [];
+    hp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
+    try {
+      await hp.goto(base + 'index.html?nosw');
+      await hp.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports') && HOST.packages.get('ppicell')), null, { timeout: 60000 });
+      const seen = {};
+      for (const k of ['airports', 'ppicell']) {
+        // building() each frame from the moment the story's object is made until 30 frames after it is loaded and building
+        // no more (its sets built between frames, GL.jobPend, or waiting for the card, PRIME's queue: a fast desktop may
+        // build them all within its load steps, so the frames that saw it are counted, not asked for); then a set made to
+        // build by hand (GL.jobPend set, as buildTurn sets it) is seen at once, and gone once it is put back: the member
+        // reads the story's live state on both paths (the seam keeps GL, never its value)
+        seen[k] = await hp.evaluate(async k => {
+          const was = HOST.cur, r = { key: k, on: 0, off: 0, doneOff: 0 }, t0 = performance.now();
+          const started = HOST.start(k);
+          await new Promise(res => { const tick = () => {
+            const c = HOST.cur !== was && HOST.curKey === k ? HOST.cur : null;
+            if (c && c.info) {
+              const b = c.info.building(), done = !!c.peek('LOAD.done');
+              if (b) r.on++; else r.off++;
+              if (done && !b) r.doneOff++; else r.doneOff = 0;
+            }
+            if (r.doneOff >= 30 || performance.now() - t0 > 120000) res(); else requestAnimationFrame(tick); };
+            tick(); });
+          await started;
+          const c = HOST.cur;
+          r.v = c.info && c.info.v;
+          r.endBuilding = c.info.building();
+          const jp = c.peek('GL.jobPend');
+          c.peek('GL.jobPend = true'); r.forced = c.info.building();
+          c.peek('GL.jobPend = ' + JSON.stringify(jp)); r.after = c.info.building();
+          const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+          r.members = { chapters: c.info.chapters() === c.peek('CH'), end: c.info.end() === c.peek('T_END'), chapterEnds: same(c.info.chapterEnds(), c.peek('CH.map(c => narrT(c.b))')),
+            camera: c.info.camera() === c.peek('GL.camera'), inXR: c.info.inXR() === !!c.peek('XR.on'), stories: c.info.stories() === !!c.peek('XR.stories'), inStory: c.info.inStory() === !!c.peek('XR.inStory') };
+          // openStories against the string the shell ran before (HOST.putPlace), from a closed Stories screen, each way
+          const OLD = b => '{ const k = typeof xrHomeOK !== \'function\' || xrHomeOK(); XR.stories = k; XR.inStory = !k || ' + b + '; } XR.stories';
+          const shut = () => c.peek('XR.stories = false, XR.inStory = false');
+          r.open = [];
+          for (const b of [false, true]) {
+            shut(); const a = c.openStories(b), as = c.peek('[XR.stories, XR.inStory]');
+            shut(); const o = !!c.peek(OLD(b)), os = c.peek('[XR.stories, XR.inStory]');
+            r.open.push({ b, a, as, o, os });
+          }
+          shut();
+          r.homeOK = !!c.peek('xrHomeOK()');   // (the shell's Stories screen hosted: openStories opens it, else the story's own panel)
+          return r;
+        }, k);
+      }
+      const A = seen.airports, P = seen.ppicell;
+      if (A.v !== 1) out.push(`airports' info.v is ${A.v} (want 1: the engine's storyReturn)`);
+      if (P.v !== 0) out.push(`ppicell's info.v is ${P.v} (want 0: the shell's seam, legacyInfo)`);
+      for (const r of [A, P]) {
+        if (!r.forced || r.after) out.push(`${r.key}: building() with a set made to build ${r.forced}, a frame later ${r.after} (want true, then false once put back)`);
+        if (r.doneOff < 30 || r.endBuilding) out.push(`${r.key}: building() not false once loaded (${JSON.stringify({ doneOff: r.doneOff, end: r.endBuilding })})`);
+        const bad = Object.keys(r.members).filter(m => !r.members[m]);
+        if (bad.length) out.push(`${r.key}: info.${bad.join(', info.')} not the same as the peek it stands for`);
+        for (const o of r.open) if (o.a !== r.homeOK) out.push(`${r.key}: openStories(${o.b}) answered ${o.a}, xrHomeOK() is ${r.homeOK}`);
+        for (const o of r.open) if (o.a !== o.o || JSON.stringify(o.as) !== JSON.stringify(o.os)) out.push(`${r.key}: openStories(${o.b}) gave ${o.a} ${JSON.stringify(o.as)}, the old string ${o.o} ${JSON.stringify(o.os)}`);
+      }
+      if (JSON.stringify(A.open) !== JSON.stringify(P.open)) out.push(`openStories on the two paths differs: airports ${JSON.stringify(A.open)}, ppicell ${JSON.stringify(P.open)}`);
+      // airports and ppicell take no PRIME: its queue is asked of one story on each path that does (endo through info,
+      // drawlab through the seam), an entry pushed and taken off within one task, so no frame primes it
+      const pq = {};
+      for (const k of ['endo', 'drawlab']) pq[k] = await hp.evaluate(async k => {
+        await HOST.start(k); const c = HOST.cur, r = { v: c.info && c.info.v, has: !!c.peek('typeof PRIME !== \'undefined\'') };
+        // (GL.jobPend and the queue emptied for the read and put back as they were, all within one task)
+        if (r.has) { c.peek('window.__pq = [GL.jobPend, PRIME.q.splice(0)], GL.jobPend = false');
+          r.none = c.info.building(); c.peek('PRIME.q.push({ smoke: 1 })'); r.on = c.info.building();
+          c.peek('PRIME.q.length = 0, PRIME.q.push(...window.__pq[1]), GL.jobPend = window.__pq[0], delete window.__pq'); }
+        return r; }, k);
+      for (const [k, want] of [['endo', 1], ['drawlab', 0]]) { const r = pq[k];
+        if (r.v !== want || !r.has || r.none || !r.on) out.push(`${k}: building() with an entry in PRIME's queue: ${JSON.stringify(r)} (want v ${want}, PRIME there, false with the queue empty, true with an entry)`); }
+      console.log(`  engine: the declared hook: airports v ${A.v}, building ${A.on} frames (of ${A.on + A.off}) then false, a set made to build ${A.forced}, put back ${A.after}; ppicell v ${P.v}, building ${P.on} frames (of ${P.on + P.off}) then false, ${P.forced} then ${P.after}; openStories ${JSON.stringify(A.open.map(o => [o.a, o.as]))} on both; PRIME's queue: endo (v ${pq.endo.v}) ${pq.endo.none} then ${pq.endo.on}, drawlab (v ${pq.drawlab.v}) ${pq.drawlab.none} then ${pq.drawlab.on}`);
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
   });

@@ -29,7 +29,7 @@ HOST.focus = (function () {
   const pressed = (b, on) => { const v = on ? 'true' : 'false'; if (b && b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); };
   // the story's chapters (its CH: key, name, and na and nb on the clock; the pass story's names in the device's language)
   function chapters() {
-    if (F.cur !== HOST.cur) { F.cur = HOST.cur; F.ch = null; try { const c = HOST.cur && HOST.cur.peek('CH'); if (Array.isArray(c) && c.length) F.ch = c; } catch (e) { /* none */ } }
+    if (F.cur !== HOST.cur) { F.cur = HOST.cur; F.ch = null; try { const c = HOST.cur && HOST.cur.info.chapters(); if (Array.isArray(c) && c.length) F.ch = c; } catch (e) { /* none */ } }
     return F.ch;
   }
   const chAt = (ch, t) => { let i = 0; for (let k = 1; k < ch.length; k++) if (t >= ch[k].na) i = k; return i; };
@@ -40,7 +40,7 @@ HOST.focus = (function () {
     if (!A || !ch || A.mode !== 'story') return;
     const t = +A.t || 0, i = chAt(ch, t);
     let end = Infinity;
-    try { end = +HOST.cur.peek('T_END'); } catch (e) { /* none */ }
+    try { end = +HOST.cur.info.end(); } catch (e) { /* none */ }
     if (dir < 0) A.seek(t > ch[i].na + 2 || i === 0 ? ch[i].na : ch[i - 1].na);
     else A.seek(i < ch.length - 1 ? ch[i + 1].na : Math.max(ch[i].na, end - 0.01));
   }

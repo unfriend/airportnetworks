@@ -105,6 +105,13 @@ const warn = (where, m) => { warns++; console.log(`warn ${where}: ${m}`); };
 // the 16 stories whose shared state has no COLLAB_V, at version 0 by design since v371 (the review of 17 December 2026
 // counted 15: soil's source names COLLAB_V in a comment only; stateV below): a list that only ever shrinks
 const STATE_V0 = ['endo', 'flock', 'lbi', 'micro', 'mutation', 'nmd', 'ovary', 'pass', 'pet', 'proteins', 'qubits', 'robots', 'soil', 'spatial', 'topo', 'tutorial'];
+// (the declared hook, the modularity review's row 7) the stories whose returned object is their own copy and does not yet
+// carry info and openStories (the engine's storyReturn part does): the shell gives them both through its seam, legacyInfo
+// (docs/agents/shell.md, "What the shell reads of a story"). The owner moves all twelve in one batch; a list that only shrinks
+const INFO_TODO = ['crowds', 'dive', 'drawlab', 'exposome', 'flock', 'pass', 'ppicell', 'proteins', 'robots', 'spatial', 'tutorial', 'zoom'];
+// the names info's members and the seam's strings read in the story's program (PRIME and xrHomeOK too, but with typeof in
+// both: a story that primes nothing to the card has no PRIME)
+const INFO_NAMES = ['CH', 'T_END', 'narrT', 'GL', 'XR'];
 // the shell's release of the app this package is checked in and served with (HOST.shell.n): index.html's stamp, written by
 // tools/release.mjs (tools/lib/shell.mjs); null in a copy never stamped (id ''), which the shell holds no package's needs against
 const SHELL = shellRelease(root);
@@ -274,6 +281,7 @@ for (const r of served.filter(r => /\.m?js$/i.test(r))) {
     for (const k of regs) if (k !== name) fail(where, `registers ${JSON.stringify(k)}, not its own key ${name}`);
     if (src.length > 4 * MB) warn(where, `${(src.length / MB).toFixed(1)} MB: over 4 MB loads slowly in a headset`);
     stateV(where, src);
+    if (late) infoHook(where, src);
     storyCode(where, raw, src);
   }
 }
@@ -298,6 +306,16 @@ function stateV(where, code) {
       const ln = at(f.index + h.index + 1);
       if (!allowed(ln)) warn(`${where}:${ln}`, `collabState gives v = ${h[1].trim() || '?'}: a state's top-level v is its version, COLLAB_V, and nothing else (a shared room takes any other as another copy's state)`);
     }
+}
+// (the declared hook, the modularity review's row 7) a story the engine puts together returns info and openStories (the
+// storyReturn part, or its own copy with the same lines), and declares every name they and the shell's seam read; one in
+// INFO_TODO does not carry them yet (the seam serves it): one that does is said stale, as STATE_V0's entries are
+function infoHook(where, code) {
+  const has = /\binfo\s*:\s*\{\s*v\s*:/.test(code) && /\bopenStories\s*\(/.test(code);
+  if (INFO_TODO.includes(name)) { if (has) warn(where, `${name} returns info and openStories now: its entry in tools/packages/check.mjs's INFO_TODO is stale (take it out: the list only shrinks)`); }
+  else if (!has) fail(where, `returns no info and openStories: the shell reads a story only through them (take //#use storyReturn, or carry its info and openStories lines: tools/engine/SPEC.md, "storyReturn")`);
+  const undecl = INFO_NAMES.filter(k => !new RegExp(`\\b(?:const|let|var|function)\\s+${k}\\b`).test(code));
+  if (undecl.length) fail(where, `does not declare ${undecl.join(', ')}, which the story's info (or the shell's seam, legacyInfo) reads`);
 }
 // ------------------------------------------------------ the story's own code --
 // (tools/packages/lint.mjs) warnings, never failures, for the story rules nothing else checks but the story's own code can

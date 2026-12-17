@@ -138,7 +138,8 @@ How it runs. The shell (`index.html`) owns the page, the one WebGL renderer, sou
 `main.js`, which calls `HOST.register('<key>', function (HOST) { ... })`. The function builds the story in short steps
 (`LOAD`: the scene, each set, the story, explore mode, the headset panels), then plays the story part, then opens
 explore mode. It returns an object the shell talks to: `{ inputs, caption, recenter, panels, xrPose, collab, arrange,
-peek, dispose }`. You do not write that object: the default `engine/e7_app.js` (`tools/engine/defaults/`, section 2)
+info, openStories, peek, dispose }` (`info`: what the shell reads of the story, small functions; `openStories`: the
+headset's Stories screen opened; `peek`: for tests and the console only). You do not write that object: the default `engine/e7_app.js` (`tools/engine/defaults/`, section 2)
 takes it whole, the part `storyReturn` (section 4, "What the parts write for you").
 
 Parts. Most of a story is shared code: the engine's 401 parts in `tools/engine/e1_head.js` to `e7_app.js`, and the kit
@@ -703,7 +704,8 @@ the template's plumbing: `//#use @story-std`, `//#use @story-end` and `//#use @e
 lines in place of the `//#use` line, or drop one block of a group: `//#use @init -initKeys` and then your own `keydown`
 listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A key that focuses the search needs no listener of your own: `const
 SEARCH_KEY = '/'` and the shared `initKeys` takes it (`needs` 320; airports). A story with effects in a room or more to
-dispose writes the whole returned object itself (the flock, the robots, crowds). `@init`, `initGo` and `storyReturn` are
+dispose writes the whole returned object itself (the flock, the robots, crowds), with `storyReturn`'s `info` and
+`openStories` lines as they are (`tools/packages/check.mjs` refuses one without them). `@init`, `initGo` and `storyReturn` are
 in the default `e7_app.js`: to change one, take your own copy (section 2, "Your own engine file"). A set's small helpers
 `smin`, `smax` and `perp` are parts of `e1_head` too: take them in an `engine/e1_head.js` of `//#extend` and `//#use smin
 smax` (section 2), or on the `//#use` line of your own copy; the shared set harness (section 10) has them, a story's own

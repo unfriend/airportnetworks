@@ -18,6 +18,9 @@
 //   warnings"); a main.js built whole (the kit in it) not read, a note said;
 // - check.mjs on a made-up package sharing its state: refused with no COLLAB_V, passed with one; one named as a story at
 //   version 0 (STATE_V0) with a COLLAB_V: its entry said stale (the small faults, plan row MR, row 6);
+// - (the declared hook, the modularity review's row 7) check.mjs on a made-up story the engine puts together: refused
+//   without info and openStories, and without the names they read (CH, T_END, narrT, GL, XR); passed with both; one
+//   named in INFO_TODO with them: its entry said stale, without them: nothing said; a story not put together: not asked;
 // - check.mjs --engine on the engine's own parts: exit 0, its summary, each warning naming its file, its line and the part
 //   that holds that line;
 // - (F1, 8 December 2026; F2; F4) the build on a made-up package from the template with its slider (since F4 XDEF's size,
@@ -206,6 +209,37 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   fs.writeFileSync(path.join(flock, 'main.js'), shared(false));
   const rg = spawnSync(process.execPath, [path.join(here, 'check.mjs'), flock], { cwd: ROOT, encoding: 'utf8' }), go = (rg.stdout || '') + (rg.stderr || '');
   ok(!/COLLAB_V/.test(go), 'check.mjs: a listed story without one: nothing said', go);
+  // (the declared hook, the modularity review's row 7) a story the engine puts together returns info and openStories and
+  // declares what they read; one of INFO_TODO that does is said stale; a story built whole is not asked
+  const decl = 'const CH = [];\nconst GL = {};\nconst XR = {};\nlet T_END = 1;\nfunction narrT(t) { return t; }';
+  const hooked = (info, names = true) => story('    cur = S.a_a;', { after: names ? decl : '', ret: (info ? 'info: { v: 1, chapters: () => CH },\n  openStories(inStory) { return !!inStory; },\n  ' : '') + 'dispose() { clearTimeout(LOAD.t); }' });
+  const eng = d => fs.writeFileSync(path.join(d, 'story.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8')), key: path.basename(d), engine: 1 }) + '\n');
+  const hk = path.join(TMP, 'hookx');
+  fs.mkdirSync(hk);
+  fs.copyFileSync(path.join(pkg, 'README.md'), path.join(hk, 'README.md'));
+  eng(hk);
+  const runIn = d => { const x = spawnSync(process.execPath, [path.join(here, 'check.mjs'), d], { cwd: ROOT, encoding: 'utf8' }); return { code: x.status, out: (x.stdout || '') + (x.stderr || '') }; };
+  fs.writeFileSync(path.join(hk, 'main.js'), hooked(false).replace("'lintx'", "'hookx'"));
+  r = runIn(hk);
+  ok(r.code === 1 && /^FAIL \S*hookx\/main\.js: returns no info and openStories/m.test(r.out), 'check.mjs: an engine story without info and openStories fails', r.out);
+  fs.writeFileSync(path.join(hk, 'main.js'), hooked(true).replace("'lintx'", "'hookx'"));
+  r = runIn(hk);
+  ok(r.code === 0 && !/info and openStories|does not declare/.test(r.out), 'check.mjs: with info and openStories, and every name declared, it passes', r.out);
+  fs.writeFileSync(path.join(hk, 'main.js'), hooked(true, false).replace("'lintx'", "'hookx'"));
+  r = runIn(hk);
+  ok(r.code === 1 && /^FAIL \S*hookx\/main\.js: does not declare CH, T_END, narrT, GL, XR\b/m.test(r.out), 'check.mjs: the names info and the seam read, not declared: it fails naming them', r.out);
+  const zm = path.join(TMP, 'zoom');
+  fs.mkdirSync(zm);
+  fs.copyFileSync(path.join(pkg, 'README.md'), path.join(zm, 'README.md'));
+  eng(zm);
+  fs.writeFileSync(path.join(zm, 'main.js'), hooked(true).replace("'lintx'", "'zoom'"));
+  r = runIn(zm);
+  ok(r.code === 0 && /^warn \S*zoom\/main\.js: zoom returns info and openStories now: its entry in tools\/packages\/check\.mjs's INFO_TODO is stale/m.test(r.out), 'check.mjs: a story of INFO_TODO with info: its entry said stale', r.out);
+  fs.writeFileSync(path.join(zm, 'main.js'), hooked(false).replace("'lintx'", "'zoom'"));
+  r = runIn(zm);
+  ok(r.code === 0 && !/info and openStories/.test(r.out), 'check.mjs: a story of INFO_TODO without info: nothing said (the shell\'s seam serves it)', r.out);
+  r = run();
+  ok(!/info and openStories|does not declare/.test(r.out), 'check.mjs: a story not put together by the engine is not asked for info', r.out);
 }
 
 // ---- check.mjs --engine: the engine's shared parts, each by itself
