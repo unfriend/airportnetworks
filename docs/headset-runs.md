@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 97**.
+**the next part is 98**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 97 measures v380, the takes and the performance run moved into their own folders among the extras (`extras/takes/`, `extras/perfrun/`), on q3x (plan row MR; 17 December, UTC): the headset came by itself 6 min 11 s after the push (once the routine part that began after the push had ended), the short run posted once and has no step beyond part 91's spread (nmd's 39.65 ms frame of v379 gone; studio 95th percentile +0.54 ms), the tools read on the real headset as designed (listed, dev, loaded, one cached fetch each of the new addresses, the old addresses 404, `HOST.perfRun.rec` present), and the developer plan twice and the whole airports story twice equal part 91's baselines in verdicts (205 of 205 steps ok) and rows (67), within the spread in frame time (the studio's rows about 0.1 ms slower with 0.1 to 0.2 ms more script) and in draws and triangles, with 3 fewer textures and programs alive in every row: the bench measures the same through the recorder in its new place.
 
 Part 96 measures v379, the developer notebook moved into its own folder among the extras (`extras/notebook/notes.js`), on q3x (plan row MR; 17 December, UTC): the headset came to the release by itself 3 min 53 s after the push, after its routine long run (cjnn) had finished all 40 steps, nothing sent, and posted its short run at once, once, which is v378's within the spread (no 95th percentile change beyond 0.52 ms, the studio's scene step down to 9.71 ms; nmd +0.12 ms in the mean with one 39.65 ms frame; proteins back to 0 missed frames and a 10.1 ms worst frame); the notebook reads as designed on the real headset: listed, `dev`, loaded (fingerprint d2c7025589812cea), `HOST.notes` the same object by `mods.load` and `extras.tool`, one cached fetch of `extras/notebook/notes.js?v=233e525c6b22a6df`, the old root address 404, no run log running on the bench page (the spec's rule), and no automatic run log on the relay that began after the push.
 
@@ -44,6 +46,314 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 97. v380 on q3x: the headset came to the release by itself, the short run, the takes and the performance run read on the real headset, the developer plan and the whole airports story twice against the v374 baselines (networks-v380, q3x, plan row MR)
+
+**Why.** v380 (pushed 17 December 22:09:22 UTC) moves two more developer tools, byte for byte, from the app's root into
+folders among the extras: `takes.js` into `extras/takes/` and `perfrun.js` into `extras/perfrun/` (the notebook moved the
+release before). `HOST.mods.load('takes')`, `HOST.mods.load('perfRun')`, `HOST.takes` and `HOST.perfRun` are unchanged as the
+way in; the loader now asks the extras' slot for them. What matters most: **the headset bench measures through the
+performance run's recorder** (`HOST.perfRun.rec`), which it loads by name at its start and for each job; `bench.js` itself did
+not change a byte. So this release has to show that the bench measures exactly as before with the recorder loaded from its new
+place. The plan wants this before the next and last release moves `bench.js` itself: "two runs of the same plan (`run dev` and
+`whole airports`): the same verdicts, each story's median frame time within the spread of the baselines, equal draws,
+triangles and textures". The baselines are part 91's (v374, the same headset, this evening: the developer plan twice, 67
+measured rows a run, and the whole airports story twice).
+
+**When and what ran.** q3x only (every job `--hs q3x`), 17 December UTC, 22:09 to 23:21. No other headset was used. Nothing was
+sent to the headset between the push and the arrival; no job was cancelled; one job at a time of ours. Working files:
+`/tmp/claude-0/s/554467395500/scratchpad/v380-q3x/` (`timeline.txt`, `notes.txt`, the scripts `tools.js` and `replay.js`, the
+comparison scripts `cmp.mjs` and `devcmp.mjs`).
+
+**1. How the release arrived: by itself, 6 min 11 s after the push, once the running job had ended.** From the push, every 20
+s: `status`, q3x's row, the helper's and the fleet-care line, in `timeline.txt`.
+
+| UTC | q3x's row | helper, care line |
+|---|---|---|
+| 22:09:22 | the push of v380; job 20261217-220537-x3y1 (the long run's part 4 of 6, asked 22:05:37, shell v379) running | |
+| 22:10:05 | idle, AR, story soil (explore), `networks-v379`, job x3y1 | helper 2 s ago; 62 C, CPU/GPU 64 C (thermal 0), Wi-Fi -57 dBm, **bench page in front, proximity held** |
+| 22:10:26 | idle, `networks-v379`, no job (x3y1 had ended: done, 45 steps, ended after 279.8 s, about 22:10:17) | same |
+| 22:10:47 | idle, `networks-v379`, job 20261217-221038-1uei (the long run's next part, 5 of 6, asked 22:10:38) | helper 3 s ago; same |
+| 22:12:07 | `status` timed out once under its `timeout 60` (exit 124) | |
+| 22:12:27 to 22:15:13 | the row with no phase, story or release (session `page`, all dashes), job column 1uei, seen 0 to 6 s (14 looks) | helper 0 to 5 s ago; same care line |
+| 22:15:33 | seen 1 s, phase `enter`, story tutorial, **`networks-v380`**, wake **held**, job - (the first match) | helper 1 s ago; same |
+| 22:15:54 | idle, AR, tutorial explore, `networks-v380`, job 20261217-221542-7073 (the short run's first part) (match 2) | helper 2 s ago; same |
+| 22:16:14, 22:16:35 | `networks-v380` (matches 3 and 4: **reached**) | helper 2 and 3 s ago; same |
+
+**The routine job was not disturbed, and the one after it ran on the old shell to its end.** Job x3y1 ended done with every
+step ok (45 steps) a minute after the push and was not touched. The headset then asked for the long run's next part, 1uei
+(40 steps, ok), at 22:10:38, which started on the v379 page: its steps 11 and 21 say *stale shell: runs networks-v379, the site
+serves networks-v380* and every step is ok. It ended after 282.5 s (about 22:15:21) and the page reloaded 12 s later onto
+v380 with the bench page in front. Nothing was cancelled or sent. So the arrival waited for a routine part that began after
+the push, as v379's did for its running part. The long run's part 6 for v379 did not run (the release took over; the long
+run for v380 was still waiting for its 15 quiet minutes at 23:20: *dev after shell 380, not begun*). The care lines never
+changed through the update: page in front at every look, proximity held, 62 C.
+
+**2. The short run posted by itself, once.** Six parts, `why: update: shell 380`, asked 22:15:42 to 22:15:45, within 9 s of
+the first v380 row; part 1 taken 2.8 s later, part 6 taken 337.3 s later; the last ended at about 22:22:36. Afterwards the job
+list held exactly those six `from auto` jobs for v380 and nothing queued or running (`jobs.log`). Jobs (prefix
+`20261217-`): 221542-7073, 221543-8si1, 221543-2eh7, 221544-j1cr, 221544-oojy, 221545-dnfs (all done, every step ok);
+v379's: 212847-9x0u, 212848-wtta, 212848-mjp9, 212849-qpp0, 212849-qepx, 212850-dyw6 (part 96). Settings before each job: fps
+false, hz 90, auto true, occl depth, free true, subs false (as part 96's). 24 measured steps, about 600 frames each. Mean ms /
+95th percentile ms / missed frames in 5 s:
+
+| step (story) | v379 mean | v380 mean | d | v379 p95 | v380 p95 | d | v379 missed | v380 missed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| airports | 8.33 | 8.43 | +0.10 | 9.26 | 9.33 | +0.07 | 0 | 8 |
+| lbi | 8.35 | 8.33 | -0.02 | 8.88 | 8.9 | +0.02 | 1 | 0 |
+| nmd | 8.45 | 8.35 | -0.10 | 9.09 | 9.02 | -0.07 | 9 | 1 |
+| endo | 8.42 | 8.35 | -0.07 | 8.96 | 8.94 | -0.02 | 6 | 1 |
+| pet | 8.33 | 8.33 | +0.00 | 9.03 | 9.08 | +0.05 | 0 | 0 |
+| micro | 8.33 | 8.33 | +0.00 | 9 | 9.01 | +0.01 | 0 | 0 |
+| ovary | 8.33 | 8.35 | +0.02 | 8.88 | 8.97 | +0.09 | 0 | 1 |
+| qubits | 8.33 | 8.33 | +0.00 | 9 | 8.91 | -0.09 | 1 | 0 |
+| mutation | 8.33 | 8.33 | +0.00 | 8.89 | 8.94 | +0.05 | 0 | 0 |
+| topo | 8.33 | 8.33 | +0.00 | 9.07 | 9.07 | +0.00 | 0 | 0 |
+| pass | 8.33 | 8.35 | +0.02 | 9.27 | 9.27 | +0.00 | 0 | 1 |
+| soil | 8.33 | 8.34 | +0.01 | 8.9 | 8.91 | +0.01 | 0 | 0 |
+| cdk5 | 8.35 | 8.33 | -0.02 | 8.95 | 9.02 | +0.07 | 1 | 0 |
+| exposome | 8.39 | 8.33 | -0.06 | 9.01 | 8.97 | -0.04 | 5 | 0 |
+| proteins | 8.33 | 8.33 | +0.00 | 8.9 | 8.89 | -0.01 | 0 | 0 |
+| spatial | 8.37 | 8.33 | -0.04 | 9.1 | 8.93 | -0.17 | 4 | 0 |
+| ppicell | 8.34 | 8.33 | -0.01 | 8.99 | 8.97 | -0.02 | 1 | 0 |
+| flock | 8.33 | 8.33 | +0.00 | 9.23 | 9.07 | -0.16 | 0 | 0 |
+| robots | 8.33 | 8.33 | +0.00 | 9.07 | 8.98 | -0.09 | 0 | 1 |
+| tutorial | 8.33 | 8.33 | +0.00 | 9.05 | 9.06 | +0.01 | 0 | 0 |
+| crowds | 8.33 | 8.33 | +0.00 | 9.05 | 8.93 | -0.12 | 0 | 1 |
+| zoom | 8.33 | 8.36 | +0.03 | 9.1 | 9.12 | +0.02 | 0 | 2 |
+| dive | 8.33 | 8.33 | +0.00 | 8.85 | 9.01 | +0.16 | 0 | 0 |
+| studio | 8.43 | 8.49 | +0.06 | 9.71 | 10.25 | +0.54 | 9 | 11 |
+
+Over the 24 steps the mean of the means is 8.349 ms (v379) and 8.346 (v380); the 95th percentile 9.052 and 9.065 ms; the
+missed frames 37 and 27 in all. The steps differ by 0.023 ms on average in the mean and 0.079 ms in the 95th percentile
+(part 96: 0.029 and 0.090); the 95th percentile is higher in 12 steps and lower in 10 (two equal).
+
+**Against the largest spread of part 91** (0.11 ms in the mean, 0.85 ms in the 95th percentile): **no step is beyond it**, in
+the mean or in the 95th percentile. The largest changes, named:
+
+- **nmd**: mean 8.35 against 8.45 (-0.10), 95th percentile 9.02 (-0.07), 1 missed frame against 9, **worst frame 16.13 ms
+  against 39.65**: the one 39.65 ms frame of v379 is not there; level, as before v379. Likewise endo: 1 missed, worst 17.04
+  ms (34.21 at v379).
+- **airports**: mean 8.43 against 8.33 (+0.10, the largest in the mean, inside 0.11), 95th percentile 9.33 (+0.07), 8 missed
+  against 0, **worst frame 37.82 ms** against 11.57: one stall in the 5 s (the p99 is 10.89 against 10.26), the one-off hitch
+  that other steps also showed in earlier runs (nmd 39.65 ms at v379, 37 ms at v377); the step is the first the headset
+  measures after the page loads, which is where such hitches have turned up before. Not a steady change.
+- 95th percentile, the largest: **studio +0.54** (below), spatial -0.17, dive +0.16, flock -0.16, crowds -0.12. Nothing near
+  0.85.
+- **The studio's scene step**: 10.25 ms in the 95th percentile (9.71 at v379, 10.23 at v378, 10.41 at v377, 10.57 at v376),
+  mean 8.49 (8.43), missed frames 11 (9), worst frame 16.32 ms (15.56). Inside part 91's spread and inside the range of the
+  last four runs (9.71 to 10.57); the 9.71 of v379 was the low end of that range, not a repair.
+
+So the short run says what was expected: moving the takes and the performance run into folders cost no frame time.
+
+**3. The tools on the real headset, read-only** (job 20261217-222346-xe3p: `node tools/bench/bench.mjs script
+/tmp/claude-0/s/554467395500/scratchpad/v380-q3x/tools.js --hs q3x --need any --limit 60 --with asis --view asis --json`; it
+reads lists, states and resource timing, calls `HOST.mods.load` for the two names, fetches the two old addresses for their
+status; no setting, storage, run or take). The page: the studio in AR, bench mode, `networks-v380`, 22:23 UTC, developer mode
+on (`HOST.dev.on()` true), about 8 minutes after the reload.
+
+| what | expected | seen |
+|---|---|---|
+| `HOST.extras.list()` keys | notebook, perfrun, ships, takes | `["notebook","perfrun","ships","takes"]` |
+| `takes`' entry | listed, developer tool, not refused | title "Takes", **`dev` true, `refused` false**, `global` "takes", `link` "shell", `needs` not in the listed entry (extra.json says 377), entry `takes.js`, fingerprint **`94598ef32deeb0bf`**, files `extra.json` 7000e5ef5835649c, **`takes.js` 23639dd36d0997cb** |
+| `perfrun`'s entry | the same | title "Performance run", **`dev` true, `refused` false**, `global` "perfRun", no `link`, entry `perfrun.js`, fingerprint **`89e81d4c0fbefe0a`**, files `extra.json` 4fb5e26ae42d2fbb, **`perfrun.js` bd435892ed97a663** |
+| `notebook`'s entry (unchanged) | as part 96 | `dev` true, `refused` false, `global` "notes", fingerprint `d2c7025589812cea` (part 96's) |
+| `ships`' entry (unchanged) | an extra, not a developer tool | `dev` false, `refused` false, fingerprint `92e3269b78495212` (part 96's) |
+| `HOST.extras.loaded()` | all four | `["notebook","perfrun","ships","takes"]`; `fps()` the four fingerprints above, the same again at the end |
+| `typeof HOST.perfRun` | object | `object`, **19 members**: start, offer, stop, boot, frame, view, press, rec, minutes, on, hush, hold, state, sig, result, plan, opts, hands, test |
+| `HOST.perfRun.rec` | the recorder, an object | `object`, **5 members: open, close, on, info, errors**. (`segStats`, which the brief named, is not a member: it is a function inside `perfrun.js` that the recorder's `close` calls; the bench's jobs below measured through the recorder and returned `info`, so the recorder works.) |
+| `typeof HOST.takes` | object | `object`, **23 members**: link, frame, detach, tick, record, stop, keep, drop, del, menu, rows, sig, state, inject, hush, reload, poseAt, visor, live, figAdd, MIRROR_SLOT, signs, parseTest |
+| `await HOST.mods.load('perfRun') === HOST.perfRun` | true, no new fetch | **true**, 0 ms |
+| `await HOST.mods.load('takes') === HOST.takes` | true, no new fetch | **true**, 0 ms; the resource buffer held 250 entries before and after both calls |
+| `HOST.extras.listed('perfRun')`, `listed('takes')` | true, true | **true, true** (`listed('nosuchtool')` false) |
+| `HOST.extras.url('perfrun','perfrun.js')`, `('takes','takes.js')` | under `HOST.appRoot()`, with `?v=` | `https://stories.lab.lbi-netmed.com/extras/perfrun/perfrun.js?v=bd435892ed97a663` and `.../extras/takes/takes.js?v=23639dd36d0997cb`: each equal to the one entry below |
+| resource entries holding `perfrun.js` or `takes.js` | one each, in the folders, with `?v=`, from the cache | **one each**: `extras/perfrun/perfrun.js?v=bd435892ed97a663`, type `fetch`, **transfer size 0**, encoded 66,870 bytes (the file's size on disk, 66,870), started 788 ms into the page (so at the page's start: the bench loads it first), 53 ms; `extras/takes/takes.js?v=23639dd36d0997cb`, `fetch`, **transfer size 0**, encoded 84,274 (on disk 84,274), started 18,554 ms into the page, 88 ms. Unchanged after the script's own fetches |
+| an entry for a root `perfrun.js` or `takes.js` | none | **none** (`rootEntries` empty) |
+| fetch of `HOST.appRoot()+'perfrun.js'` and `+'takes.js'` | 404 | **404 and 404** |
+| `HOST.mods.loaded()` | no `perfRun` or `takes` in the loader's own list | `["occlusion","bench","engine","globeLand","ik","bodies"]` (part 96: `occlusion, perfRun, bench, engine, globeLand, takes, ik, bodies`): the two are served by the slot now |
+| `HOST.extras.fps()` | the four | the four, as `loaded()` (above) |
+
+**The resource buffer was full** (250 entries), so the script's two 404 fetches left no entries of their own, and a root
+entry fetched late could not have shown. Replay as part 93 did (job 20261217-222410-1jis, `replay.js`: a page diagnostic that
+clears the resource timing buffer, then fetches the four addresses and reads the entries; no setting or storage): the buffer
+held 250 before and 0 after the clear; the old `/perfrun.js` and `/takes.js` answered **404** (a 10-byte body, through the
+service worker, 24 and 22 ms), the two new addresses answered **200** (`transfer` 0, encoded 66,870 and 84,274, 3 and 2 ms,
+the service worker's cache), and the buffer held exactly those four entries afterwards. This is a replay by the script, not the
+loader's own request; the loader's own entries (one fetch each, from the cache) are in the table above, from the first read.
+
+So the two tools came through the slot as designed: listed as developer tools, loaded, the same objects by both ways in, one
+fetch each of the new addresses answered from the cache, nothing asked for the old addresses, and the server answers 404
+there.
+
+**4. The developer plan, twice** (`node tools/bench/bench.mjs run dev --hs q3x --no-wait`, three jobs a run, each run
+started after the one before ended; q3x came to each job at 72 or 90 Hz and measured at 120 Hz, as in part 91):
+
+| Job | What | Ran (UTC) |
+|---|---|---|
+| 222425-mjdd, 222425-m68o, 222426-kr8d | `run dev`, run 1 (page part, 1 of 2, 2 of 2) | 22:24 to 22:47 |
+| 224805-4fz2, 224805-lf75, 224806-xjja | `run dev`, run 2 (the same three parts) | 22:48 to 23:11 |
+
+Every job ended done, every step ok (**205 of 205 steps in each run**, as in both baseline runs), every job's page said
+`networks-v380` (served `networks-v380`) and three.js r187; none of the headset's own parts ran between them (the long run
+for v380 had not begun; the jobs went first by themselves).
+
+**(a) Verdicts: equal.** The bench's own verdicts for this plan are each step's `ok`, the job's state, the `errs` column of
+every measured row and the one mark *NOT COMPARABLE* (the airports occlusion-on row, since occlusion is not the plan's own
+setting). In all four runs (two baseline, two v380): every job done, every step ok, **errs 0 in all 67 rows**, the same single
+mark on the same row, and the same 67 rows in the same order (the labels match row for row). No row's verdict differs.
+
+**(d) Rows: equal.** 67 measured rows in each of the four runs, 205 steps ok in each.
+
+**(b) Frame times: within the spread, with one small exception.** Per story, the mean over its measured rows (mean ms), the
+worst 95th percentile (ms) and the missed frames summed over its rows, then the script ms, base run 1 / base run 2 / v380 run
+1 / v380 run 2 (the story table of part 91, extended):
+
+| Story | rows | mean ms | worst p95 ms | missed (sum) | script ms |
+|---|---|---|---|---|---|
+| airports | 4 | 8.35 / 8.39 / 8.37 / 8.36 | 9.28 / 9.41 / 9.16 / 9.30 | 11 / 28 / 22 / 15 | 1.33 / 1.37 / 1.37 / 1.31 |
+| lbi | 3 | 8.38 / 8.39 / 8.39 / 8.41 | 9.57 / 9.40 / 9.39 / 9.64 | 25 / 25 / 27 / 31 | 2.37 / 2.33 / 2.39 / 2.48 |
+| nmd | 3 | 8.37 / 8.39 / 8.38 / 8.40 | 9.15 / 9.23 / 9.14 / 9.09 | 17 / 19 / 19 / 27 | 1.94 / 1.88 / 1.95 / 1.98 |
+| endo | 3 | 8.40 / 8.40 / 8.39 / 8.38 | 9.56 / 9.45 / 9.47 / 9.41 | 29 / 30 / 25 / 24 | 2.14 / 2.12 / 2.06 / 2.12 |
+| pet | 3 | 8.38 / 8.38 / 8.36 / 8.35 | 9.06 / 9.17 / 9.04 / 9.04 | 20 / 18 / 11 / 6 | 1.25 / 1.26 / 1.31 / 1.28 |
+| micro | 3 | 8.37 / 8.39 / 8.39 / 8.38 | 9.46 / 9.42 / 9.48 / 9.43 | 14 / 27 / 23 / 20 | 1.56 / 1.58 / 1.55 / 1.61 |
+| ovary | 3 | 8.36 / 8.37 / 8.37 / 8.37 | 9.13 / 9.17 / 9.10 / 9.08 | 12 / 15 / 18 / 16 | 1.37 / 1.42 / 1.39 / 1.38 |
+| qubits | 3 | 8.36 / 8.38 / 8.36 / 8.38 | 9.05 / 9.01 / 8.95 / 9.10 | 13 / 20 / 12 / 20 | 1.39 / 1.45 / 1.45 / 1.52 |
+| mutation | 3 | 8.36 / 8.37 / 8.37 / 8.36 | 9.19 / 9.21 / 9.11 / 9.19 | 13 / 18 / 16 / 15 | 1.58 / 1.62 / 1.60 / 1.65 |
+| topo | 3 | 8.37 / 8.37 / 8.35 / 8.37 | 9.01 / 9.10 / 9.07 / 9.02 | 16 / 19 / 9 / 20 | 1.37 / 1.42 / 1.44 / 1.44 |
+| pass | 3 | 8.36 / 8.37 / 8.37 / 8.36 | 9.34 / 9.66 / 9.64 / 9.37 | 13 / 14 / 13 / 16 | 1.52 / 1.57 / 1.58 / 1.55 |
+| soil | 3 | 8.38 / 8.41 / 8.36 / 8.39 | 9.18 / 9.40 / 9.08 / 9.28 | 21 / 29 / 13 / 21 | 1.74 / 1.74 / 1.80 / 1.72 |
+| cdk5 | 3 | 8.37 / 8.39 / 8.38 / 8.37 | 9.13 / 9.19 / 9.26 / 9.13 | 17 / 24 / 21 / 20 | 1.69 / 1.80 / 1.76 / 1.74 |
+| exposome | 4 | 8.40 / 8.37 / 8.38 / 8.38 | 9.39 / 9.35 / 9.26 / 9.21 | 42 / 27 / 28 / 25 | 1.59 / 1.63 / 1.65 / 1.59 |
+| proteins | 3 | 8.35 / 8.37 / 8.35 / 8.36 | 9.07 / 9.03 / 9.04 / 8.95 | 8 / 17 / 5 / 13 | 1.13 / 1.16 / 1.20 / 1.15 |
+| spatial | 3 | 8.37 / 8.39 / 8.39 / 8.40 | 9.05 / 9.11 / 9.28 / 9.06 | 15 / 26 / 25 / 28 | 1.63 / 1.66 / 1.66 / 1.72 |
+| ppicell | 3 | 8.47 / 8.45 / 8.47 / 8.47 | 12.08 / 11.23 / 11.40 / 12.00 | 69 / 62 / 66 / 69 | 2.15 / 2.23 / 2.10 / 2.17 |
+| flock | 3 | 8.36 / 8.36 / 8.35 / 8.35 | 9.26 / 9.14 / 9.20 / 9.16 | 10 / 10 / 8 / 7 | 1.20 / 1.22 / 1.21 / 1.18 |
+| robots | 3 | 8.38 / 8.38 / 8.36 / 8.35 | 9.23 / 9.16 / 9.17 / 9.18 | 21 / 20 / 12 / 8 | 1.54 / 1.52 / 1.52 / 1.52 |
+| tutorial | 3 | 8.37 / 8.35 / 8.37 / 8.35 | 9.19 / 9.22 / 9.23 / 9.16 | 13 / 8 / 15 / 10 | 1.78 / 1.88 / 1.90 / 1.83 |
+| crowds | 2 | 8.36 / 8.38 / 8.38 / 8.37 | 9.01 / 9.12 / 9.15 / 9.23 | 9 / 12 / 19 / 13 | 1.27 / 1.29 / 1.29 / 1.29 |
+| studio | 3 | 8.75 / 8.75 / 8.87 / 8.83 | 10.67 / 10.60 / 10.83 / 10.71 | 53 / 51 / 46 / 46 | 3.96 / 4.00 / 4.13 / 4.10 |
+|||||||
+
+Over all 67 measured rows: mean of the means 8.393, 8.399 (baselines) and **8.397, 8.397** ms (v380); mean p95 9.224, 9.221
+and **9.199, 9.207** ms; missed frames in all 461, 519 and **453, 470**; script ms 1.704, 1.734 and **1.742, 1.741**. The same
+row differs between the two baseline runs by 0.021 ms on average in the mean (largest 0.11), 0.092 in the 95th percentile
+(largest 0.85) and 2.96 missed frames (largest 11); between the two v380 runs by 0.021 (largest 0.09), 0.088 (largest 0.60)
+and 3.06 (largest 14); between a baseline run and a v380 run by 0.021 to 0.027 (largest 0.19), 0.069 to 0.096 (largest 0.77)
+and 3.0 to 3.4 (largest 16). Row by row, a v380 value outside the range the two baselines gave for that row by more than the
+largest spread of part 91 (0.11 in the mean, 0.85 in the 95th percentile): **in the 95th percentile none** (the largest
+excursion outside a row's baseline range is 0.24 ms); **in the mean two, both the same row**:
+
+| row | mean ms, base run 1 / 2 | v380 run 1 / 2 | beyond the baselines' range by |
+|---|---|---|---|
+| studio edit move | 9.13 / 9.18 | 9.32 / 9.31 | 0.14 and 0.13 (script ms 4.53 / 4.60, then 4.76 / 4.73) |
+
+Per story, the means are within the spread of the baselines (the largest spread of part 91, 0.11) in all 22 stories but one:
+**studio** is 8.87 / 8.83 against 8.75 / 8.75 (+0.12 and +0.08; the baselines agreed to 0.00), script 4.13 / 4.10 against
+3.96 / 4.00. Its three rows, base run 1 / 2 then v380 run 1 / 2: bliss-xp 8.43 / 8.44 then 8.54 / 8.50 (95th percentile 10.31 /
+10.16 then 10.43 / 10.55), edit idle 8.70 / 8.64 then 8.74 / 8.67 (10.16 / 10.03 then 10.07 / 9.93), edit move 9.13 / 9.18
+then 9.32 / 9.31 (10.67 / 10.60 then 10.83 / 10.71); script ms +0.1 to +0.2 in each. The two v380 runs agree with each
+other, so it is not noise of one run; it is 0.1 to 0.2 ms of 8.33, in the studio only (the short run's studio scene shows +0.06
+in the mean against v379, v379's was equal to v378's), and the 95th percentile is inside the spread. It is the one thing in
+this part that is not simply equal. v375 to v380 all lie between the baselines and these runs and no `run dev` was taken
+between, so this part cannot say which of them it is; the studio does load the takes in developer mode (the `takes.js` fetch
+above, 18.5 s into the page), but nothing here shows the takes' file or its place to be the cause. Worth one A/B round before
+the bench's own move if the studio's script time matters; a worn headset's feel is untested. No other story's mean, worst 95th
+percentile or missed frames (summed over its rows, which move by about 3 a row from run to run) leaves the baselines' spread;
+ppicell's rays (the slowest non-studio row) 12.08 / 11.23 then 11.40 / 12.00 ms in the 95th percentile.
+
+**(c) Draws, triangles and textures: draws and triangles equal within the jitter the baselines show themselves; textures and
+programs not equal.**
+
+- *Draws (calls an eye) and triangles (k).* Of the 67 rows, 51 are equal in all four runs in both figures (calls are averaged
+  over 10 s of moving content, so a few rows move in the first decimal between the two baseline runs as well). The 16 rows where the
+  four runs are not all equal (the two baselines already differ in 9 of them; in 9 a v380 value is outside both baseline
+  values), baselines first then v380: lbi chapter 2 calls 28.3 / 28.6 then 29.8 / 28.4 and
+  triangles 85 / 86 then 89 / 85; lbi into chapter 2 calls 21.2 / 21.2 then 21.3 / 21.3; endo chapter 2 calls 15.7 / 15.8 then
+  15.8 / 15.8, triangles 165 / 169 then 167 / 168; endo into chapter 2 calls 15.5 / 15.5 then 15.5 / 15.4; nmd into chapter
+  2 triangles 92 / 93 then 93 / 93; ovary into chapter 2 calls 9.3 / 9.4 then 9.4 / 9.4; qubits into chapter 2 triangles 17 / 18
+  then 17 / 17; mutation chapter 2 calls 9.1 / 9.2 then 9.1 / 9.1, into chapter 2 triangles 22 / 22 then 21 / 22; soil chapter 2
+  calls 12.8 / 12.8 then 12.7 / 12.8; exposome chapter 2 calls 8.1 / 8.3 then 8.1 / 8.1; spatial chapter 2 calls 20.4 / 20.4
+  then 20.5 / 20.5, rays 22.6 / 22.5 then 22.6 / 22.6; tutorial chapter 2 calls 9.7 / 9.7 then 9.8 / 9.7, rays 18.6 / 18.5
+  then 18.6 / 18.6; studio edit idle triangles 33 / 33 then 33 / 32. Each is a tenth of a draw or a few thousand triangles of
+  a moving scene (the largest, lbi chapter 2, +1.5 draws and +4 k in one run, back to 28.4 and 85 in the other); none is a
+  step.
+- *Textures and programs alive at the end of each step: not equal, in all 67 rows.* In every row **v380 has 3 textures and 3
+  programs fewer than v374**: airports chapter 2 textures 32 / 34 then 29 / 31 and programs 31 / 31 then 28 / 28; lbi 39 / 41
+  then 36 / 38 textures and 91 then 88 programs; studio bliss-xp 83 / 85 then 80 / 82 textures and 41 then 38 programs. Run
+  2 holds 2 textures more than run 1 in both pairs (32 against 34, 29 against 31), and the programs are equal inside each
+  pair. The geometry count is equal in all 67 rows. The same counts moved between earlier releases without a word (the short
+  runs' airports row: textures 25, 25, 25, 24, 24 and programs 22, 18, 17, 19, 19 for v376 to v380; v379 to v380 changed
+  textures and geometries by 1 in some rows and programs in none). These are counts of what is alive when the step ends, which
+  depend on what the page did before (the shell's own textures and programs, the order of the stories), and they came with
+  draws and triangles equal: they are listed as not equal, as the plan asked, and read as the page's housekeeping, not as
+  drawing differently. Which of v375 to v380 moved them is not shown (no `run dev` between).
+
+**(e) The whole airports story, twice** (jobs 20261217-231141-djp5 and 231610-zylh; the baselines 171136-7rx4 and 171708-zc1j):
+
+| | base run 1 | base run 2 | v380 run 1 | v380 run 2 |
+|---|---|---|---|---|
+| played / measured s | 233 / 190 | 234 / 190 | 233 / 190 | 233 / 190 |
+| mean ms | 8.39 | 8.38 | 8.38 | 8.38 |
+| missed frames a second | 0.78 | 0.63 | 0.66 | 0.57 |
+| longest frame ms | 48 | 29 | 50 | 33 |
+| frames over 25 ms | 2 | 1 | 2 | 1 |
+| GPU busy (adb VrApi) | 76 % | 76 % | 76 % | 76 % |
+| weakest chapter | 6: 8.43 ms, 1.24 missed/s, GPU 88 % | 5: 8.41 ms, 1.2 missed/s, GPU 82 % | 5: 8.42 ms, 1.25 missed/s, GPU 81 % | 6: 8.44 ms, 1.16 missed/s, GPU 88 % |
+| ended | mode explore | mode explore | mode explore | mode explore |
+
+Per chapter (mean ms / p95 ms / missed a second / script ms), base run 1, base run 2, v380 run 1, v380 run 2:
+
+| Chapter | base 1 | base 2 | v380 1 | v380 2 |
+|---|---|---|---|---|
+| 1 | 8.37 / 9.02 / 0.53 / 1.23 | 8.35 / 9.01 / 0.07 / 1.12 | 8.33 / 9 / 0.00 / 1.23 | 8.34 / 9.1 / 0.13 / 1.21 |
+| 2 | 8.36 / 9.11 / 0.40 / 1.11 | 8.34 / 8.99 / 0.13 / 1.12 | 8.37 / 9.06 / 0.60 / 1.12 | 8.35 / 8.96 / 0.20 / 1.14 |
+| 3 | 8.37 / 9.3 / 0.65 / 1.3 | 8.38 / 9.31 / 0.65 / 1.26 | 8.37 / 9.21 / 0.70 / 1.33 | 8.34 / 9.13 / 0.15 / 1.3 |
+| 4 | 8.41 / 9.36 / 1.00 / 1.42 | 8.39 / 9.46 / 0.67 / 1.37 | 8.37 / 9.3 / 0.73 / 1.41 | 8.4 / 9.35 / 1.00 / 1.41 |
+| 5 | 8.43 / 10.13 / 1.20 / 1.32 | 8.41 / 9.96 / 1.20 / 1.32 | 8.42 / 9.98 / 1.25 / 1.39 | 8.42 / 9.96 / 1.15 / 1.33 |
+| 6 | 8.43 / 10.99 / 1.24 / 1.58 | 8.43 / 10.49 / 1.12 / 1.54 | 8.43 / 10.97 / 1.16 / 1.62 | 8.44 / 11.03 / 1.15 / 1.57 |
+| 7 | 8.37 / 9.48 / 0.48 / 1.34 | 8.37 / 9.34 / 0.60 / 1.29 | 8.37 / 9.29 / 0.48 / 1.34 | 8.37 / 9.31 / 0.60 / 1.35 |
+| 8 | 8.42 / 9.53 / 1.10 / 1.17 | 8.36 / 9.34 / 0.40 / 1.16 | 8.37 / 9.26 / 0.60 / 1.21 | 8.35 / 9.19 / 0.50 / 1.19 |
+| 9 | 8.38 / 9.71 / 0.70 / 1.17 | 8.37 / 9.38 / 0.56 / 1.15 | 8.37 / 9.39 / 0.50 / 1.21 | 8.37 / 9.32 / 0.40 / 1.17 |
+| 10 | 8.37 / 9.26 / 0.53 / 1.15 | 8.35 / 9.35 / 0.33 / 1.15 | 8.36 / 9.35 / 0.33 / 1.2 | 8.34 / 9.25 / 0.07 / 1.18 |
+
+**(e) is within the spread.** Mean 8.38 and 8.38 against 8.39 and 8.38 (the baselines' spread 0.01); missed a second 0.66 and
+0.57 against 0.78 and 0.63 (baseline spread 0.15; the v380 runs lie inside it or below); frames over 25 ms 2 and 1 (the same
+two numbers as the baselines); GPU 76 % in all four; the longest frame 50 and 33 ms against 48 and 29 (baseline spread 19 ms;
+50 is 2 ms over the baselines' larger, inside the spread). Per chapter, no mean differs from the baselines' range by more than
+0.03 ms, no 95th percentile is higher than the baselines' range by more than 0.08 ms (chapter 1 of run 2, 9.1 against 9.02;
+chapter 6, the slow one, 10.97 and 11.03 against 10.99 and 10.49), the script ms differ by at most 0.07 (chapter 5, 1.39 against
+1.32), and the missed frames a second by at most 0.20 above the range (chapter 2 of run 1, 0.60 against 0.13 to 0.40;
+below it elsewhere). Chapters 5 and 6 are the story's slow ones in all four runs (95th percentile 10 to 11 ms, GPU 81 to 88 %).
+
+**Chart.** `/tmp/claude-0/s/554467395500/scratchpad/v380-q3x/charts/dev-part2-v374-v380.png` (the plan's last part, 2 of 2:
+tutorial, crowds and the studio's scenes, base run 1 beside v380 run 1: the mean, the 95th percentile, the worst frame and
+the missed frames a step) and `/tmp/claude-0/s/554467395500/scratchpad/v380-q3x/charts/airports-whole-v374-v380.png` (the whole
+airports story, base run 1 beside v380 run 1, over story time).
+
+**Odd.** (1) The first short-run step, airports, held one 37.82 ms frame (8 missed); nmd's 39.65 ms frame of v379 is gone. (2)
+`status` timed out once at 22:12:07 and answered at the next look. (3) The long run's part 5 started on the v379 page after the
+push and read *stale shell* in two of its steps, harmlessly; its part 6 never ran for v379. (4) `HOST.perfRun.rec` has five
+members and not `segStats` (an inner function). (5) The studio's rows run 0.1 to 0.2 ms slower in the mean and in script time
+than at v374 (above). (6) Textures and programs alive at the end of a step are 3 fewer than at v374 in every row (above).
+
+**Not tested.** Nothing only a worn headset can show: the Debug tab's *Performance run* buttons (starting a run by hand, its
+cards and menu offer while listed), a take recorded and played (`HOST.takes.record`, the visor, the figures), sound and
+voices (unheard); no offline copy (an installed copy takes a developer tool's file at its first ask, not tried); no run
+log read; q3u, q2s and q2c were not used. The old addresses' 404 were read for status only. The measurement is q3x's at 120
+Hz with occlusion off and automatic quality off; how a worn headset feels is untested.
+
+**Verdict.** **Yes: the bench measures the same with the recorder loaded from `extras/perfrun/`.** The release came to q3x by
+itself 6 min 11 s after the push (once the routine part that began after the push had ended, nothing sent); the short run
+posted at once, once, and has no step beyond part 91's spread (largest: studio's 95th percentile +0.54, airports' mean +0.10,
+nmd's -0.10 with its 39.65 ms frame gone); the performance run and the takes read on the real Quest 3 as designed (listed,
+`dev`, loaded, `HOST.perfRun.rec` and `HOST.takes` the same objects by both ways in, one cached fetch each of the new
+addresses, the old root addresses 404). Both developer-plan runs equal the baselines in verdicts (205 of 205 steps ok, errs
+0, the same one mark) and in the count of measured rows (67), are within the spread in every story's frame time but the
+studio's (+0.1 ms in the mean, 0.1 to 0.2 ms more script, two rows beyond 0.11 by 0.03), have equal draws and triangles to
+within the jitter the baselines show, and differ from v374 in textures and programs alive (3 fewer each, in every row, with
+equal geometry); the whole airports story twice is within every mark. So the bench itself is unchanged by the move; the one
+thing to look at before the bench's own move is the studio's small script-time rise, which this part cannot place in a
+release.
 
 ## 96. v379 on q3x: the headset came to the release by itself, the short run, and the notebook read on the real headset (networks-v379, q3x, plan row MR)
 
