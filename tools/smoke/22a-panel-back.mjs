@@ -7,7 +7,7 @@
 // of the panels (not a panel, nothing pressed); (c) Panels: controls only shows the bar's back alone, hidden neither;
 // (d) cards in 3D (XR.cm 'fixed', the default) the backs depth-tested like their panel (depthTest, renderOrder -1), on top
 // ('face') drawn over everything (no depth test, renderOrder 50); (e) pass: after
-// setLang('de') the backs carry the German title, drawn again from behind
+// setLang('de') the backs carry the German title; (f) before the page enters a headset no back is drawn (no canvas made)
 if (runs('panel back')) {
   await step('panel back: a plain back seen only from behind, never pointed at, following the panels (hello, pass in German)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [];
@@ -17,6 +17,8 @@ if (runs('panel back')) {
     // one pass in the story's scope: window.__pb = { k, lang } chooses; returns what it saw
     const probe = () => lp.evaluate(() => HOST.cur.peek(`(() => {
       const S0 = window.__xrSeat, o = window.__pb, r = { seatOrigin: S0.origin };
+      // (a page that has not entered a headset has drawn no back: no canvas made, nothing sent; v226's rule for the panels)
+      r.pre = XR.session ? null : [XR.main, XR.foot].map(P => !!P.back && P.back.cx === null && P.back.t === undefined);
       if (!XR.session) { XR.session = { environmentBlendMode: 'opaque', renderState: {}, addEventListener() {}, removeEventListener() {} }; XR.mode = 'immersive-vr'; xrEnterScene(); }
       XR.stories = false; if (APP.mode !== 'explore') APP.enterExplore();
       if (o.lang) setLang(o.lang, false);
@@ -62,6 +64,7 @@ if (runs('panel back')) {
         const r = JSON.parse(await probe()), say = s => out.push(`${k}: ${s}`);
         const hex = r.col && /^#([0-9a-f]{6})$/i.exec(r.col), want = hex ? [0, 8, 16].map(s => parseInt(hex[1], 16) >> (16 - s) & 255) : null;
         if (r.seatOrigin) say('the pretend headset stands at the origin');
+        if (r.pre && !r.pre.every(Boolean)) say(`a back was drawn before the page entered a headset: ${JSON.stringify(r.pre)}`);
         if (r.front.vis.some(Boolean) || r.front.drawn.some(Boolean)) say(`in front a back shows or is drawn: ${JSON.stringify(r.front)}`);
         if (r.frontAgain.vis.some(Boolean) || r.frontAgain.drawn.some(Boolean)) say(`in front again a back shows: ${JSON.stringify(r.frontAgain)}`);
         if (r.frontRay !== 'panel:main') say(`the ray from in front points at ${r.frontRay}, not the main panel (the aim is wrong)`);

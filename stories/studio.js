@@ -30502,6 +30502,7 @@ function xrUpdate(S) {
   GL.world.visible = !land && !away && !gogHide();
   if (land !== XR.landShown) { XR.landShown = land; HOST.setUrl(land); }
   GL.world.updateWorldMatrix(true, false);
+  XR.panelGroup.updateWorldMatrix(true, false);
   panelBackTick(XR.panelGroup, XR.panels);
   XR.camLocal.copy(XR.head);
   GL.world.worldToLocal(XR.camLocal);
@@ -30936,10 +30937,12 @@ function panelBack(P) {
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   });
   B.mesh.rotation.y = Math.PI; B.mesh.position.z = -0.001;
-  P.mesh.add(B.mesh); P.back = B;
-  B.t = panelBackTitle(); B.draw(B.ctx, B); B.tex.needsUpdate = true;
-  try { GL.renderer.initTexture(B.tex); } catch (e) {   }
+  P.mesh.add(B.mesh); P.back = B; B.t = undefined; B.n = 0;
   return B;
+}
+function panelBackDraw(B, first) {
+  B.t = panelBackTitle(); B.draw(B.ctx, B); B.tex.needsUpdate = true;
+  if (first) try { GL.renderer.initTexture(B.tex); } catch (e) {   }
 }
 function panelBackTitle() {
   try { return String(typeof xrTitle === 'function' ? xrTitle() : typeof XR_TITLE === 'string' ? XR_TITLE : XR_HERE); } catch (e) { return ''; }
@@ -30950,11 +30953,13 @@ function panelBackTick(g, Ps) {
   for (let i = 0; i < Ps.length; i++) {
     const P = Ps[i], B = P.back;
     if (!B) continue;
+    if (B.t === undefined) panelBackDraw(B, true);
+    const was = B.mesh.visible;
     B.mesh.visible = behind && P.mesh.visible;
     if (!B.mesh.visible) continue;
     panelDepth(B, P.inScene);
-    const t = panelBackTitle();
-    if (t !== B.t) { B.t = t; B.draw(B.ctx, B); B.tex.needsUpdate = true; }
+    if ((was && (++B.n & 31)) || panelBackTitle() === B.t) continue;
+    panelBackDraw(B, false);
   }
 }
 const PANEL_SIG_FIRST = 1, HOVER_PATCH = 1, HOVER_OWN = 1;
@@ -31927,7 +31932,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '77f90f6fa96e61d3';
+const STUDIO_BUILD = 'fd728c8dbb8759db';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

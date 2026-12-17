@@ -19249,7 +19249,7 @@ if (runs('bodies')) {
 // of the panels (not a panel, nothing pressed); (c) Panels: controls only shows the bar's back alone, hidden neither;
 // (d) cards in 3D (XR.cm 'fixed', the default) the backs depth-tested like their panel (depthTest, renderOrder -1), on top
 // ('face') drawn over everything (no depth test, renderOrder 50); (e) pass: after
-// setLang('de') the backs carry the German title, drawn again from behind
+// setLang('de') the backs carry the German title; (f) before the page enters a headset no back is drawn (no canvas made)
 if (runs('panel back')) {
   await step('panel back: a plain back seen only from behind, never pointed at, following the panels (hello, pass in German)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [];
@@ -19259,6 +19259,8 @@ if (runs('panel back')) {
     // one pass in the story's scope: window.__pb = { k, lang } chooses; returns what it saw
     const probe = () => lp.evaluate(() => HOST.cur.peek(`(() => {
       const S0 = window.__xrSeat, o = window.__pb, r = { seatOrigin: S0.origin };
+      // (a page that has not entered a headset has drawn no back: no canvas made, nothing sent; v226's rule for the panels)
+      r.pre = XR.session ? null : [XR.main, XR.foot].map(P => !!P.back && P.back.cx === null && P.back.t === undefined);
       if (!XR.session) { XR.session = { environmentBlendMode: 'opaque', renderState: {}, addEventListener() {}, removeEventListener() {} }; XR.mode = 'immersive-vr'; xrEnterScene(); }
       XR.stories = false; if (APP.mode !== 'explore') APP.enterExplore();
       if (o.lang) setLang(o.lang, false);
@@ -19304,6 +19306,7 @@ if (runs('panel back')) {
         const r = JSON.parse(await probe()), say = s => out.push(`${k}: ${s}`);
         const hex = r.col && /^#([0-9a-f]{6})$/i.exec(r.col), want = hex ? [0, 8, 16].map(s => parseInt(hex[1], 16) >> (16 - s) & 255) : null;
         if (r.seatOrigin) say('the pretend headset stands at the origin');
+        if (r.pre && !r.pre.every(Boolean)) say(`a back was drawn before the page entered a headset: ${JSON.stringify(r.pre)}`);
         if (r.front.vis.some(Boolean) || r.front.drawn.some(Boolean)) say(`in front a back shows or is drawn: ${JSON.stringify(r.front)}`);
         if (r.frontAgain.vis.some(Boolean) || r.frontAgain.drawn.some(Boolean)) say(`in front again a back shows: ${JSON.stringify(r.frontAgain)}`);
         if (r.frontRay !== 'panel:main') say(`the ray from in front points at ${r.frontRay}, not the main panel (the aim is wrong)`);
@@ -19930,6 +19933,16 @@ if (runs('sharp text')) {
     if (r.urs[0] !== 'layers' || r.raw !== 3 || r.order !== 'gl,1200,176' || !r.shimGl || r.layers.length !== 2) bad.push('the session\'s layers (three.js\'s, main, foot; no menu in front): ' + JSON.stringify([r.urs, r.raw, r.order, r.shimGl, r.layers.length]));
     if (r.st.order !== 'front' || r.st.shown !== 2 || r.blend.some(b => b[0] !== 5 || b[2] !== 201)) bad.push('in front: ' + JSON.stringify([r.st, r.blend]));
     if (!near(r.layers[0].p, r.mesh)) bad.push('placed: ' + JSON.stringify([r.layers[0].p, r.mesh]));
+    // (plan row PB) seen from behind (the panels turned half round), their plain backs shown, the layers in front go out
+    // of sight, so a compositor that drew a quad's back face could not cover the backs; turned back, they are on again
+    const turn = () => fp.evaluate(() => HOST.cur.peek('(XR.panelGroup.rotateY(Math.PI), 1)'));
+    await turn();
+    r = await until(() => HOST.xr.sharpState().shown === 0);
+    const bk = await fp.evaluate(() => HOST.cur.peek('[XR.main.back.mesh.visible, XR.foot.back.mesh.visible].join()'));
+    if (r.st.shown !== 0 || bk !== 'true,true') bad.push('in front, seen from behind (the backs shown, the layers out of sight): ' + JSON.stringify([r.st.shown, bk]));
+    await turn();
+    r = await until(() => HOST.xr.sharpState().shown === 2);
+    if (r.st.shown !== 2) bad.push('in front, facing you again (both layers on): ' + JSON.stringify(r.st));
     r = await until(() => true);
     if (await fp.evaluate(() => window.__sh.holes()) > 600) bad.push('a hole in front');
     await fp.evaluate(() => HOST.xr.setSharp('layer'));

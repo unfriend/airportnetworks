@@ -26,35 +26,35 @@
 - 1573: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
 - 1660: Focus mode (3.4 KB)
 - 1692: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1751: Panels per story (3.4 KB)
-- 1790: Developer mode (`HOST.dev`) (9.3 KB)
-- 1874: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 1955: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2070: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 2115: The two sound switches and the narration switch (4.4 KB)
-- 2168: What plays when, and the background (2.3 KB)
-- 2201: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2234: Sounds inside the stories (phase 2) (4.5 KB)
-- 2276: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2335: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2398: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2432: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
-  - 2487: Run logs (*Record a run*) (15.8 KB)
-  - 2633: Reading notes in a headset (v148) (2.4 KB)
-- 2659: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2789: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
-  - 3076: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3151: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3195: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3260: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3304: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3391: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3457: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3572: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3617: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3627: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3735: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3828: From CLAUDE.md (6.1 KB)
+- 1751: Panels per story (4.2 KB)
+- 1797: Developer mode (`HOST.dev`) (9.3 KB)
+- 1881: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 1962: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2077: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 2122: The two sound switches and the narration switch (4.4 KB)
+- 2175: What plays when, and the background (2.3 KB)
+- 2208: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2241: Sounds inside the stories (phase 2) (4.5 KB)
+- 2283: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2342: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2405: Real-world occlusion: bias, what it hides, tests (3.5 KB)
+- 2439: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
+  - 2494: Run logs (*Record a run*) (15.8 KB)
+  - 2640: Reading notes in a headset (v148) (2.4 KB)
+- 2666: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
+- 2796: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 3083: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3158: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3202: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3267: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3311: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3398: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3464: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3579: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3624: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3634: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3742: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3835: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1775,16 +1775,23 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   (`panelBack(P)`, in the part `panelDepth` of `tools/engine/e6_panels.js`, so no story's `//#use` list changed): a
   `makePanel` mesh with a quarter of its panel's pixels, filled with the story's card colour (`HOST.meta(XR_HERE).col`,
   story.json's `col`; the studio's `STORY_EXTRA` one) and the story's name in dark ink (white on a dark colour), drawn
-  and sent to the card once as the story opens (`initTexture`) and again only when the name changes (`xrTitle()`:
-  pass's language, the studio's scene; else `XR_TITLE`). Each back is a child of its panel's mesh (hidden with it:
+  and sent to the card (`initTexture`) at the story's first headset frame, not as it opens (a page that never enters a
+  headset makes no canvas, as v226 has it for the panels; drawn before any turn round, so turning round sends nothing),
+  and again only when the name changes (`xrTitle()`: pass's language, the studio's scene; else `XR_TITLE`), looked at
+  as a back comes into view and every 32nd frame it is shown. Each back is a child of its panel's mesh (hidden with it:
   Panels shown, controls only, hidden, cards hidden, the Stories screen, away), turned half round 1 mm behind. One a
   panel rather than one for both: *controls only* shows the bar's back alone, and a back that changed its size would
   stretch its title. Every frame `xrUpdate` calls `panelBackTick(XR.panelGroup, XR.panels)` after the panels' own
-  visibility: a back shows only while the head (`XR.head`, the viewer pose, so a camera-mode phone's and the preview
+  visibility (the studio brings the group's matrix up to date first, `updateWorldMatrix(true, false)`, as the stories'
+  `GL.rig.updateMatrixWorld(true)` does): a back shows only while the head (`XR.head`, the viewer pose, so a camera-mode phone's and the preview
   camera's too) is behind the group's plane, so the front view draws nothing more (no draw call: the mesh is not
   visible); shown, it follows its panel's depth (`panelDepth`: in 3D depth-tested at `renderOrder` -1, on top over
   everything at 50). Never in `XR.panels` or `XR.panelMeshes`: no ray meets it and nothing is pressed from behind (the
-  panel's own `FrontSide` plane is not hit from behind either). Smoke block `panel back`. How it looks and how easy it
+  panel's own `FrontSide` plane is not hit from behind either). With Sharp text behind the scene (*layer*, *for text*)
+  the back, opaque in the eye buffer, covers the panel's layer from behind whatever the compositor does with a quad's
+  back face (and the panel's `FrontSide` hole is not drawn from behind); *in front* (the fallback) a panel whose back is
+  shown puts its layer out of sight (`sharpStep`), so the back shows even if a compositor drew a quad's back face, which
+  the spec forbids. Smoke block `panel back`. How it looks and how easy it
   is to find on a headset is untested.
 
 ## Developer mode (`HOST.dev`)

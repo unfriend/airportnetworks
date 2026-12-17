@@ -603,6 +603,16 @@ if (runs('sharp text')) {
     if (r.urs[0] !== 'layers' || r.raw !== 3 || r.order !== 'gl,1200,176' || !r.shimGl || r.layers.length !== 2) bad.push('the session\'s layers (three.js\'s, main, foot; no menu in front): ' + JSON.stringify([r.urs, r.raw, r.order, r.shimGl, r.layers.length]));
     if (r.st.order !== 'front' || r.st.shown !== 2 || r.blend.some(b => b[0] !== 5 || b[2] !== 201)) bad.push('in front: ' + JSON.stringify([r.st, r.blend]));
     if (!near(r.layers[0].p, r.mesh)) bad.push('placed: ' + JSON.stringify([r.layers[0].p, r.mesh]));
+    // (plan row PB) seen from behind (the panels turned half round), their plain backs shown, the layers in front go out
+    // of sight, so a compositor that drew a quad's back face could not cover the backs; turned back, they are on again
+    const turn = () => fp.evaluate(() => HOST.cur.peek('(XR.panelGroup.rotateY(Math.PI), 1)'));
+    await turn();
+    r = await until(() => HOST.xr.sharpState().shown === 0);
+    const bk = await fp.evaluate(() => HOST.cur.peek('[XR.main.back.mesh.visible, XR.foot.back.mesh.visible].join()'));
+    if (r.st.shown !== 0 || bk !== 'true,true') bad.push('in front, seen from behind (the backs shown, the layers out of sight): ' + JSON.stringify([r.st.shown, bk]));
+    await turn();
+    r = await until(() => HOST.xr.sharpState().shown === 2);
+    if (r.st.shown !== 2) bad.push('in front, facing you again (both layers on): ' + JSON.stringify(r.st));
     r = await until(() => true);
     if (await fp.evaluate(() => window.__sh.holes()) > 600) bad.push('a hole in front');
     await fp.evaluate(() => HOST.xr.setSharp('layer'));

@@ -291,9 +291,12 @@ function panelDepth(P, inScene) {
 // it when its facing away", "Plain back with title") a plain back for a story panel P (xrSetup: the main panel and the
 // foot bar, each its own, so 'controls only' shows the bar's alone): a panel's own kind of mesh (makePanel), a quarter of
 // its pixels, in the story's card colour (story.json's col; the studio's STORY_EXTRA col) with the story's name, drawn and
-// sent to the card once here and again only when the name changes (panelBackTick: pass's language, the studio's scene).
+// sent to the card at the headset's first frame of the story (panelBackTick: a page that never enters a headset makes
+// no canvas and sends nothing, as v226 has it for the panels; drawn before any turn round, so turning round sends
+// nothing) and again only when the name changes (pass's language, the studio's scene).
 // A child of P's mesh (hidden with it: Panels shown, controls only, hidden, cards hidden), turned half round a millimetre
-// behind, never in XR.panels (no ray ever meets it, nothing pressed from behind; never ticked)
+// behind, never in XR.panels (no ray ever meets it, nothing pressed from behind; never ticked). Its texture and mesh go
+// with the story's scene (the story's dispose walks GL.scene)
 function panelBack(P) {
   const B = makePanel(P.w >> 2, P.h >> 2, P.mesh.geometry.parameters.width, (ctx, B) => {
     const m = HOST.meta && HOST.meta(XR_HERE), col = (m && m.col) || VC.cyan, w = B.w, h = B.h;
@@ -306,29 +309,36 @@ function panelBack(P) {
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   });
   B.mesh.rotation.y = Math.PI; B.mesh.position.z = -0.001;
-  P.mesh.add(B.mesh); P.back = B;
-  B.t = panelBackTitle(); B.draw(B.ctx, B); B.tex.needsUpdate = true;
-  try { GL.renderer.initTexture(B.tex); } catch (e) { /* sent at its first showing instead */ }
+  P.mesh.add(B.mesh); P.back = B; B.t = undefined; B.n = 0;
   return B;
+}
+// the back's name drawn on its canvas (first: sent to the card now, initTexture, rather than at its first showing)
+function panelBackDraw(B, first) {
+  B.t = panelBackTitle(); B.draw(B.ctx, B); B.tex.needsUpdate = true;
+  if (first) try { GL.renderer.initTexture(B.tex); } catch (e) { /* sent at its first showing instead */ }
 }
 // the name on the backs: the story's xrTitle() where it states one (pass, the studio), else story.json's title
 function panelBackTitle() {
   try { return String(typeof xrTitle === 'function' ? xrTitle() : typeof XR_TITLE === 'string' ? XR_TITLE : XR_HERE); } catch (e) { return ''; }
 }
-// each frame (xrUpdate, after the panels' visibility and depth): the backs of the panels Ps, hung on the group g, shown
-// only while the head (XR.head, the viewer: a camera mode phone's or the preview camera's too) is behind g's plane, so
-// the front view draws nothing more; in 3D or on top as their panel (panelDepth); a changed name drawn again
+// each frame (xrUpdate, after the panels' visibility and depth, g's matrix current): the backs of the panels Ps, hung on
+// the group g, shown only while the head (XR.head, the viewer: a camera mode phone's or the preview camera's too) is
+// behind g's plane, so the front view draws nothing more; in 3D or on top as their panel (panelDepth). Drawn at the first
+// frame (panelBack); the name looked at again as a back comes into view and every 32nd frame it is shown, not every
+// frame, and drawn again only when it changed
 function panelBackTick(g, Ps) {
   const e = g.matrixWorld.elements, h = XR.head;
   const behind = (h.x - e[12]) * e[8] + (h.y - e[13]) * e[9] + (h.z - e[14]) * e[10] < 0;
   for (let i = 0; i < Ps.length; i++) {
     const P = Ps[i], B = P.back;
     if (!B) continue;
+    if (B.t === undefined) panelBackDraw(B, true);
+    const was = B.mesh.visible;
     B.mesh.visible = behind && P.mesh.visible;
     if (!B.mesh.visible) continue;
     panelDepth(B, P.inScene);
-    const t = panelBackTitle();
-    if (t !== B.t) { B.t = t; B.draw(B.ctx, B); B.tex.needsUpdate = true; }
+    if ((was && (++B.n & 31)) || panelBackTitle() === B.t) continue;
+    panelBackDraw(B, false);
   }
 }
 //#part panelTick

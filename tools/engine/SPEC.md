@@ -474,8 +474,8 @@ adds them itself where the file is not the story's own whole copy (`tools/engine
   file). Run it after changing `groups.mjs`, a group or `tools/engine/defaults/`, then `node tools/engine/all.mjs --check`.
 
 A part may declare more than one name when the new ones go only where the part goes (no story declares them; the check
-above refuses a clash): the part `panelDepth` (`e6_panels.js`) also declares `panelBack`, `panelBackTitle` and
-`panelBackTick`, the panels' plain backs (plan row PB, 16 December 2026; `docs/agents/shell.md`, "Panels per story"),
+above refuses a clash): the part `panelDepth` (`e6_panels.js`) also declares `panelBack`, `panelBackDraw`,
+`panelBackTitle` and `panelBackTick`, the panels' plain backs (plan row PB, 16 December 2026; `docs/agents/shell.md`, "Panels per story"),
 which the shared `xrSetup` and `xrUpdate` (`e5_xr.js`) and the studio's own call. Every story and the studio take
 `panelDepth`, so no `//#use` list changed and no `PART_FLOOR` was needed: a story's program is put together from the
 shell's `engine.js` as it opens, so the new names come with the `xrSetup` that calls them (a shell release; the studio's

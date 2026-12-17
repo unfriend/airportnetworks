@@ -1065,7 +1065,8 @@ function xrUpdate(S) {
   // (the rig's and the scene's own frames, for the two worldToLocal below: not the whole scene again, which xrBegin and
   // frame() have walked this frame and render walks once more; v223, audit row E)
   GL.world.updateWorldMatrix(true, false);
-  panelBackTick(XR.panelGroup, XR.panels);   // (plan row PB: the panels' backs, only while your head is behind them; the group's frame as last drawn)
+  XR.panelGroup.updateWorldMatrix(true, false);   // (the group's frame as it is now, not as last drawn: a grabbed or turned panel's back changes over in the same frame; up two parents)
+  panelBackTick(XR.panelGroup, XR.panels);   // (plan row PB: the panels' backs, only while your head is behind them)
   XR.camLocal.copy(XR.head);
   GL.world.worldToLocal(XR.camLocal);
   // labels in 3D: each sign turns to you (placeLabelXR) from the world's frame back to the rig's, where your head is
