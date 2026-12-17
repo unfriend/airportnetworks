@@ -1,16 +1,17 @@
 {
-  "version": "networks-v376",
+  "version": "networks-v377",
   "date": "2026-12-17",
   "new": [
-    "The goggles' flight, people's bodies and the output page now load through the app's one loader: each file is checked as this release's before it runs, and always fetched from the app's own address, on a page in a fresh shared space too.",
-    "If one of these files fails to load, it is asked for again after half a minute, as the other parts of the app are. Before, it was asked for again at the next try.",
-    "Nothing else should look or behave differently."
+    "Nothing should look or behave differently. Behind the scenes, the app's slot for extras (the spaceships are one) has learned a second kind: a developer tool, a folder the app loads only when it is asked for by name, never by itself in a headset session.",
+    "No tool has moved yet. The notebook, the takes, the performance run and the bench follow one at a time in the next releases.",
+    "Every extra is now fetched from the app's own address, on a page in a fresh shared space too."
   ],
   "test": [
-    "A page in a fresh shared space loads the output page's library once, from the app's own address, and bodies loaded after their joints; a file from another release is refused. Checked in headless pages and pretend headsets.",
-    "The smoke blocks for bodies, the goggles, the headset and the start page's headset pass, and the relay's own test."
+    "The spaceships, the studio's goggles and developer mode pass their checks in pretend headsets as before.",
+    "A throwaway developer tool in a copy of the app is listed, is not started in a headset session, has no menu row and no controls, loads once when asked for by name, and comes from the cache when the device is offline. An older app refuses it."
   ],
   "untested": [
-    "The goggles' flight in a worn headset, people's bodies in a room of two or more headsets, the output page with real MIDI or OSC hardware, and these files offline. The release's short run on a Quest 3 follows."
+    "Nothing was tried on a headset before the release; the short run on a Quest 3 follows. The headset bench's automatic runs now also notice a changed extra: seen only in the bench's headless test.",
+    "A page in a fresh shared space fetching an extra from the app's own address was reasoned from the code, not run."
   ]
 }
