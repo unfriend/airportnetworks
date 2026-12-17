@@ -289,9 +289,10 @@ export const declFiles = root => fs.readdirSync(path.join(root, 'packages')).sor
 // the names a file declares (function, const, let, var or class at any depth: a candidate list, as peek reaches a
 // story's closure)
 export const declNames = src => new Set([...src.matchAll(/\b(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
-// the files whose peek calls count: the shell's and the tools'
-export const peekFiles = root => ['index.html', 'shared.js', 'bench.js', 'perfrun.js', 'notes.js', 'takes.js'].filter(f => fs.existsSync(path.join(root, f)))
-  .concat(toolSources(root));
+// the files whose peek calls count: the shell's and the tools' (and the extras' scripts: the developer tools moved there,
+// the developer tools as folders, plan row MR, row 10)
+export const peekFiles = root => ['index.html', 'shared.js', 'bench.js', 'notes.js'].filter(f => fs.existsSync(path.join(root, f)))
+  .concat(extraScripts(root), toolSources(root));
 
 // the highest shell number a package's story.json needs, and which package
 export function topNeeds(root) {
@@ -396,10 +397,11 @@ export const FILES_SEED = {
   'tools/shell/**': 'shell',
   'tools/home/*.js': 'shell',
   'tools/extras/template/**': 'shell',
+  'extras/takes/*.js': 'tools', 'extras/perfrun/*.js': 'tools',
   'extras/*/*.js': 'shell',
   'stories/list.js': 'shell',
   'sw.js': 'shell', 'sfx.js': 'shell', 'occlusion.js': 'shell', 'ik.js': 'shell', 'bodies.js': 'shell', 'flight.js': 'shell', 'output.js': 'shell',
-  'bench.js': 'tools', 'notes.js': 'tools', 'perfrun.js': 'tools', 'takes.js': 'tools',
+  'bench.js': 'tools', 'notes.js': 'tools',
   'tools/spec/**': 'skip',
   'tools/**': 'tools',
 };

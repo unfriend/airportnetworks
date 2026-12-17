@@ -66,7 +66,7 @@
   "out": "output.js",
   "panel": "html",
   "pcam": "shared.js",
-  "perfCard": "perfrun.js",
+  "perfCard": "extras/perfrun/perfrun.js",
   "pickTitle": "html",
   "picker": "html",
   "play": "html",
@@ -88,13 +88,13 @@
   "slides": "html",
   "sndcheck": "html",
   "story": "html",
-  "studio": "perfrun.js",
+  "studio": "extras/perfrun/perfrun.js",
   "subs": "html",
   "tip": "html",
   "top": "html",
   "track": "html",
   "viewctl": "html",
-  "walk": "perfrun.js",
+  "walk": "extras/perfrun/perfrun.js",
   "xrPhone": "shared.js",
   "xrgo": "html",
   "xrmsg": "html"
@@ -221,7 +221,7 @@
    "index.html"
   ],
   "collabBodies": [
-   "perfrun.js"
+   "extras/perfrun/perfrun.js"
   ],
   "collabFresh": [
    "shared.js"
@@ -305,10 +305,10 @@
    "index.html"
   ],
   "takesOff": [
-   "takes.js"
+   "extras/takes/takes.js"
   ],
   "takesVoice": [
-   "takes.js"
+   "extras/takes/takes.js"
   ],
   "talkMic": [
    "shared.js"
@@ -501,12 +501,26 @@
   "order": "tools/packages/scan.mjs (the Stories screen's order, written into packages/index.json)"
  },
  "extrasOwn": {
+  "perfrun": {
+   "storage": [
+    "perfRunLast"
+   ],
+   "settings": [
+    "collabBodies"
+   ]
+  },
   "ships": {
    "storage": [
     "xrShipSteer"
    ],
    "settings": [
     "xrShipSteer"
+   ]
+  },
+  "takes": {
+   "settings": [
+    "takesOff",
+    "takesVoice"
    ]
   }
  }

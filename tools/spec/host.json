@@ -612,6 +612,7 @@
   "extras.lines",
   "extras.link",
   "extras.list",
+  "extras.listed",
   "extras.load",
   "extras.loaded",
   "extras.meta",
@@ -1563,9 +1564,9 @@
   "notes": "notes.js",
   "occlusion": "occlusion.js",
   "out": "output.js",
-  "perfRun": "perfrun.js",
+  "perfRun": "extras/perfrun/perfrun.js",
   "swaps": "index.html",
-  "takes": "takes.js"
+  "takes": "extras/takes/takes.js"
  },
  "optional": [
   "globe"
@@ -1929,6 +1930,7 @@
   "extras.lines": "function",
   "extras.link": "function",
   "extras.list": "function",
+  "extras.listed": "function",
   "extras.load": "function",
   "extras.loaded": "function",
   "extras.meta": "function",
@@ -3727,9 +3729,24 @@
   "xr.setSession": "function"
  },
  "extrasOwn": {
+  "perfrun": {
+   "toolForms": [
+    "notes.runEvent",
+    "notes.running"
+   ]
+  },
   "ships": {
    "toolForms": [
     "extras.register"
+   ]
+  },
+  "takes": {
+   "toolForms": [
+    "arrange.get",
+    "arrange.put",
+    "arrange.relayState",
+    "arrange.touch",
+    "bodies.size"
    ]
   }
  }
