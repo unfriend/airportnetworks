@@ -1,5 +1,6 @@
-import { SMOKE_ROOT, SMOKE_THREE, SMOKE_URL, base, block, browser, chromium, errors, routeThree, smokeStep, step } from './head.mjs';
-import { FPS_FAKE, XR_SEAT, XR_SEATS } from './fakes.mjs';
+import { SMOKE_ROOT, SMOKE_THREE, SMOKE_URL, base, block, browser, errors, routeThree, smokeStep, step } from './head.mjs';
+import { launch, setTestPage } from '../lib/browser.mjs';
+import { FPS_FAKE, XR_SEAT, XR_SEATS } from '../lib/fakexr.mjs';
 // takes (takes.js, HOST.takes, v304; docs/agents/shell.md, "Takes"): in a browser of its own with Chromium's fake
 // microphone, a relay of its own (--static . --scenes <a temporary folder>, its ffmpeg) and a pretend headset off the
 // origin (FPS_FAKE, XR_SEATS[0]) whose frames follow the page's clock (so the story's clock keeps to real time and the
@@ -32,11 +33,10 @@ block('takes', async () => {
     });
     if (ok) RL = R; else if (R.proc.exitCode === null) R.proc.kill();
   }
-  const tb = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const tb = await launch('takes');
   const ctx = await tb.newContext({ viewport: { width: 640, height: 400 } });
   await routeThree(ctx, SMOKE_THREE, SMOKE_ROOT);
-  await ctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* storage blocked */ } });
+  await setTestPage(ctx, { collabAutoAll: null, collabAskDefault: null });
   await ctx.addInitScript(XR_SEAT, XR_SEATS[0]);
   await ctx.addInitScript(FPS_FAKE);
   const tp = await ctx.newPage(), said = [];
@@ -754,8 +754,10 @@ block('developer mode', async () => {
     const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
     const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
-      // (takes.js: part of the shell since v304, which release.mjs reads; without it the copy's release threw before a word)
-      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      // (the app's own files, from tools/app-files.mjs, whose --check wants each there; the stories, icons and fonts below)
+      const AF = await import(path.join(here, 'tools', 'lib', 'app-files.mjs'));
+      for (const f of AF.appFiles()) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      for (const d of ['icons', 'fonts']) fs.cpSync(path.join(here, d), path.join(T, d), { recursive: true });
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
       // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
       // December 2026, when version.json lost its packages block)
@@ -763,7 +765,12 @@ block('developer mode', async () => {
       for (const f of ['index.json']) fs.copyFileSync(path.join(here, 'packages', f), path.join(T, 'packages', f));
       for (const k of fs.readdirSync(path.join(here, 'packages'))) if (fs.existsSync(path.join(here, 'packages', k, 'story.json'))) { fs.mkdirSync(path.join(T, 'packages', k)); fs.copyFileSync(path.join(here, 'packages', k, 'story.json'), path.join(T, 'packages', k, 'story.json')); }
       fs.cpSync(path.join(here, 'whatsnew'), path.join(T, 'whatsnew'), { recursive: true });
-      fs.mkdirSync(path.join(T, 'tools'), { recursive: true }); fs.copyFileSync(path.join(here, 'tools', 'release.mjs'), path.join(T, 'tools', 'release.mjs'));
+      fs.mkdirSync(path.join(T, 'tools'), { recursive: true });
+      // (release.mjs and what it imports: the list of the app's files, tools/app-files.mjs, and the whole of tools/lib/:
+      // its flags through args.mjs, the list's code in app-files.mjs, the fingerprint in fingerprint.mjs; plan row MR)
+      fs.copyFileSync(path.join(here, 'tools', 'release.mjs'), path.join(T, 'tools', 'release.mjs'));
+      fs.copyFileSync(path.join(here, 'tools', 'app-files.mjs'), path.join(T, 'tools', 'app-files.mjs'));
+      fs.cpSync(path.join(here, 'tools', 'lib'), path.join(T, 'tools', 'lib'), { recursive: true });
       const run = (...a) => spawnSync(process.execPath, [path.join(T, 'tools', 'release.mjs'), ...a], { cwd: T, encoding: 'utf8' });
       const sw = fs.readFileSync(path.join(T, 'sw.js'), 'utf8'), cur = +/const VERSION = 'networks-v(\d+)'/.exec(sw)[1], nv = 'networks-v' + (cur + 1);
       fs.writeFileSync(path.join(T, 'sw.js'), sw.replace(/const VERSION = '[^']+'/, `const VERSION = '${nv}'`));

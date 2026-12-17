@@ -1,24 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 29: When the suites run (1.8 KB)
-- 46: Which suite after which change (23.1 KB)
-- 116: The contract test (three.js stage 1) (2.3 KB)
-- 138: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 182: Cross-checks with pinned libraries (2.4 KB)
-- 202: Listing the tests and the docs' tools (5.3 KB)
-- 259: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 305: The smoke test (`tools/smoke.mjs`) (83.1 KB)
-  - 368: Smoke blocks (47.3 KB)
-  - 452: `--only <words>` and `--block <id>` (2.0 KB)
-  - 474: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 484: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 728: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
-- 826: Other tools (53.5 KB)
-- 898: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 910: Known red results on this machine (31.4 KB)
-- 973: Traps for a test writer (12.1 KB)
-- 1086: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (2.8 KB)
+- 59: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 113: Which suite after which change (23.1 KB)
+- 183: The contract test (three.js stage 1) (2.3 KB)
+- 205: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
+- 249: Cross-checks with pinned libraries (2.4 KB)
+- 269: Listing the tests and the docs' tools (6.3 KB)
+- 336: Every own test in one run (`tools/test-own.mjs`) (5.4 KB)
+- 386: The smoke test (`tools/smoke.mjs`) (83.1 KB)
+  - 449: Smoke blocks (47.3 KB)
+  - 533: `--only <words>` and `--block <id>` (2.0 KB)
+  - 555: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 565: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 809: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
+- 907: Other tools (54.0 KB)
+- 980: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 992: Known red results on this machine (31.4 KB)
+- 1055: Traps for a test writer (12.1 KB)
+- 1168: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -29,19 +30,85 @@ heading per block, the full old retelling).
 ## When the suites run
 
 There is no unit-test suite. When the suites run (the owner's rule, 7 November 2026: the full suites only before `main` moves): every suite below that a change touches runs before `main` moves, the smoke test always; a push to
-`dev` gets only `node --check` on the changed files, the builds' `--check` (`node tools/engine/all.mjs --check` covers every package with a `src/build.mjs`, the ones without an `order` included, and ends with the scan's `--check`), `node tools/packages/scan.mjs --check` (the story packages' index is current and no folder in `packages/` is left out: `docs/agents/packages.md`), `node tools/paste.mjs --check` (`shared.js` and `index.html` in step with their parts) and `node tools/release.mjs --check` (which runs it too), and a
-red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
+`dev` gets only the cheap checks, one command since 17 December 2026 (plan row MR): `node tools/checks.mjs`, a line a
+check and a total, exit 1 when one is red (about 30 s). It runs, in the order of the generators' table
+(`tools/lib/manifest.mjs`; `--list` prints it, `<name>` runs one): `node tools/paste.mjs --check` (`shared.js` and
+`index.html` in step with their parts), the builds' `--check` (`node tools/engine/all.mjs --check` covers every package
+with a `src/build.mjs`, the ones without an `order` included, home.js, engine.js, the studio, the miniatures, the hooks,
+the uses, takenby and ends with the scan's `--check`: the story packages' index is current and no folder in `packages/`
+is left out, `docs/agents/packages.md`), `node tools/release.mjs --check`, the architecture page, the vendored files, the
+studio's test scenes and the examples that need no browser, the Cardinal patch, the bench's take, the draw lab's plans,
+the docs' tables of contents and rules (`docs/now.md`'s old step lines only warn), `node --check` on the scripts changed
+since `origin/dev` (`syntax`; `--since <commit>`) and `docs/agents/releases.md`'s "Built files" table against the
+generators' table (`built-files`). `--all` adds the checks that need a browser or take long (the examples made in a
+page, the spatial layout, the contract test, the draw lab's page: on this machine the tour, Small World and the tracker
+guide fail for want of the DejaVu fonts). A red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
 
 Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and (v237) `runAuto` to `off`,
 `collabAskDefault` to `walk` and (v214) `collabMenus` to `full` (the headsets' full menu in a shared room, which the rounds
 use) before the page loads, unless its round asks otherwise; keep that when adding a round. (`runAuto` off: a page in
-developer mode served by a relay that keeps logs would otherwise record a run by itself and post it there.)
+developer mode served by a relay that keeps logs would otherwise record a run by itself and post it there.) The test kit
+holds them (`TEST_PAGE` in `tools/lib/browser.mjs`, next section): a new tool or round takes them from there.
 
 Every test and tool finds a story through `tools/stories.mjs` (v185: its file, sources, build and narrations, moved into
 a story package or not) or, in a page, `HOST.list` and `HOST.meta(k)` (`m.pkg ? m.base + 'main.js' : 'stories/<k>.js'`):
 smoke's `STORY_KEYS` are `HOST.list`'s stories (the app's own packages included, others' left out), collab's `STORIES`
 are checked against `tools/stories.mjs`, so a story that moves stays in every check. `tools/engine/all.mjs --check`
 covers the app's packages too.
+
+## The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`)
+
+The modularity review (17 December 2026, plan row MR, row 2; its finding tools-1) found the browser's launch copied in
+ten tools and the pretend headset rewritten in several. Three files under `tools/lib/` now hold what was the same:
+
+- `browser.mjs`: the Playwright import (`PLAYWRIGHT_MODULE`, a path when it is installed globally, and `CHROMIUM_PATH`,
+  a Chromium build of your own), the launch arguments by named profile, and the test pages' settings. `launch(profile,
+  options)` and `launchPersistent(dir, profile, options)` launch; `setTestPage(contextOrPage, changes)` adds the init
+  script that writes `TEST_PAGE` (the settings above) before each load, with a tool's changes: a key given `null` is
+  left unset. A tool that leaves one unset says so at the call, so a difference is written down where it is.
+- `seats.mjs`: the seat rule (AGENTS.md, "Testing") and both tables, the smoke test's `XR_SEATS` (yaw in degrees) and
+  collab's `SPOTS` (yaw in radians). Their numbers differ; each suite's checks were written against its own, so they
+  stay two tables until someone runs both suites on one.
+- `fakexr.mjs`: the pretend devices shared by the smoke test, `tools/perf.mjs` and `tools/bench/test.mjs`: `XR_SEAT`
+  (`window.__xrSeat`, the one place a fake's head comes from), `FPS_FAKE` (a pretend Quest) and `OCCL_FAKE` (a pretend
+  AR headset with depth and a room scan). Until 17 December 2026 they were the smoke test's fakes.mjs.
+
+| Profile | Arguments (after software graphics: `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`) | Used by |
+| --- | --- | --- |
+| `soft` | none | the smoke test, `audio`, `narration`, `pace`, `sfx-cues`, `room-test`, `update` |
+| `rooms` | peer to peer between pages on this machine (`--disable-features=WebRtcHideLocalIpsWithMdns --allow-loopback-in-peer-connection`), a fake microphone (`--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`) | `collab` (its `homeRound` adds its host rules) |
+| `mic` | the fake microphone | the smoke test's studio recorder (`studio recorder`) |
+| `takes` | the fake microphone, sound without a tap (`--autoplay-policy=no-user-gesture-required`) | the smoke test's `takes developer mode` |
+| `sound` | sound without a tap | `live` |
+| `perf` | `--js-flags=--expose-gc --enable-precise-memory-info` | `perf` |
+
+Which settings each tool's pages get (`TEST_PAGE` unless the row says otherwise; kept as they were when the kit came, so
+nothing a test sees changed):
+
+| Tool | Left unset | Added |
+| --- | --- | --- |
+| `collab` | `collabAutoAll` with `{ arc: true }`, `collabAskDefault` with `{ ask: true }`, `collabAutoWelcome` with `{ welcome: true }` | `xrTurn` `steps`; `studioTexKind` (`img2` unless the context asks for none) |
+| the smoke test's contexts | `collabAutoAll`, `collabAskDefault` | `studioTexKind` as collab's |
+| smoke's takes | `collabAutoAll`, `collabAskDefault` | |
+| smoke's studio recorder | `collabAutoAll`, `collabAskDefault`, `tutorialHold`, `runAuto` | |
+| `perf` | `collabAskDefault` | |
+| `audio` | `collabAutoAll`, `collabAskDefault` | `narrationMuted3` `0`, `xrNarration` `on` (a step's seed changes them) |
+| `live`, `update` | all but `tutorialHold` and `runAuto` | `live`: `narrationMuted3` `0` when unset (its own script) |
+| `narration`, `pace`, `sfx-cues`, `room-test` | all (no settings) | |
+
+The pretend headsets that stay in their own tests, since joining them would change what a test sees: the smoke test's
+`PHONE_FAKE` (a phone's AR session: screen taps, refusals, the DOM overlay; block `phone ar`), `CTRL_FAKE` (controllers
+after standby: visibility and button events; block `controllers after standby`), the phone pages' `fakeXR` string
+(`isSessionSupported` only) and `homeContext`'s wrapper over `FPS_FAKE` (late controllers, frames on a timer) in
+`02-start-page-and-headset.mjs`; collab's `installXR` (spaces moved by each device's spot, shared spaces, anchors) and
+`openDevice`'s `navigator.xr` (records each request, hands back `installXR`'s session); `tools/room-test.mjs`'s `FAKE`
+(the room test page's depth variants); `tools/bench/test.mjs`'s `XR_LYING` and `XR_OFFSETS`. Shared pose code: `PHONE_FAKE` and `CTRL_FAKE` take their head from `window.__xrSeat` (`XR_SEAT`'s), and
+`room-test`'s `FAKE` has no seat. Collab's `installXR` shares none: it builds its poses with the page's three.js matrices
+from `SPOTS` (yaw in radians) and its own `M` and `pose`, so joining it would mean one seat table first. The one copy is
+`XR_LYING`, which repeats `XR_SEAT`'s `mul` and `quat` (an init script holds no outside name); the next step, if
+wanted, is an `XR_SEAT` option for a tilted seat in `fakexr.mjs`, proven by `tools/bench/test.mjs` on a headset-free run. Other tools that launch
+Chromium (`tools/engine/*same.mjs`, `tools/bench/test.mjs`, `tools/spec/contract.mjs` and more) still launch it
+themselves.
 
 ## Which suite after which change
 
@@ -55,7 +122,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
   missing narration MP3 is expected; any other console error fails it.
 - Tests and tools take free ports (`tools/lib/serve.mjs`); `--port` fixes one.
 - `tools/perf.mjs` is a measuring tool, not a test; it imports `FPS_FAKE` and `OCCL_FAKE` from
-  `tools/smoke/fakes.mjs`, so do not rename them.
+  `tools/lib/fakexr.mjs`, so do not rename them.
 
 | Touched | Run before `main` moves |
 | --- | --- |
@@ -214,8 +281,18 @@ The three big tests say what they hold without running (nothing starts: no serve
 - `node tools/live.mjs --help`, `node tools/update.mjs --help` - their usage (nothing runs).
 - `node tools/collab.mjs --list` - every flag with the round it runs and whether that round is in the main run
   (`(main)`) or not; `--list --checks` - every `check(...)` name under the round (function) that holds it, as written,
-  and the count; `--help` - the flags, as `--list`. A flag the code reads but `FLAGS` does not name is printed as a
-  `note:`.
+  and the count; `--help` - the flags, as `--list`. A flag the code reads (`OPT.<name>`) but `FLAGS` does not name is
+  printed as a `note:`. `FLAGS` is also the declaration the flags are parsed by (below).
+- `node tools/checks.mjs --list` - every generator and check of `tools/lib/manifest.mjs` in the order they run: its
+  command, what it builds, what must run first, `[b]` for a browser, `[s]` for over about 20 s, `[w]` for a warning.
+
+Declared flags (17 December 2026, plan row MR): `tools/collab.mjs`, `release.mjs`, `paste.mjs`, `engine/all.mjs`,
+`test-own.mjs`, `perf.mjs` and `checks.mjs` declare their flags once through `tools/lib/args.mjs` (over Node's
+`parseArgs`): an unknown flag, a flag without its value, a value for a flag that takes none or a number that is none
+prints one line (*tools/paste.mjs: unknown flag --chek*) and the usage, exit 2; `--help` prints the usage from the same
+declaration (collab's prints its `--list`). Valid calls behave as before. `tools/smoke.mjs` and `smoke-all.mjs` refuse
+by their own code (`tools/smoke/head.mjs`), left as they are. `node tools/test-args.mjs` tests the parser and each
+tool's refusal.
 - `node tools/audio.mjs --list` - every step; `--list --checks` - under each step the `ok   ...` lines it prints when
   its checks pass; `--help` - its usage (exit 0, runs nothing).
 
@@ -272,8 +349,11 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
   and `packages/<key>/src/data/test-*.mjs` (ppicell's five), `tools/engine/test-*.mjs`, `tools/studio/test-*.mjs`,
   `tools/packages/test-*.mjs` (`test-check.mjs`, the story rules' warnings, since 8 December 2026), and by name
   `relay/test-r2.mjs`, `tools/nets/test.mjs`, `tools/nets/test-convert.mjs`, `tools/nets/memes/test.mjs` (it passes as
-  *skipped* without its sample folder) and `node packages/spatial/src/layout.mjs --check`. Known by name
-  (`KNOWN` in the file): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
+  *skipped* without its sample folder), `node packages/spatial/src/layout.mjs --check`, `tools/test-paste.mjs`
+  (paste.mjs's rules on a tree of its own: a part between two, a missing newline, a built file's edit taken into its
+  parts, a change across parts refused, `rewrite()`, `--where`), `tools/test-checks.mjs` (the one check command on
+  made-up tables: green, red, warnings, the rows run inside another's, the "Built files" table) and
+  `tools/test-args.mjs`. Known by name (`knownTests` in `tools/lib/manifest.mjs`, since plan row MR): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
   the longer timeouts, and pass's `test-sets.mjs`, which reads the cut-out originals a plain build of pass writes into
   `packages/pass/src/gen/` (git-ignored): when they are missing the runner builds pass first, only after the build's
   `--check` passes, so no committed file changes, and says so in a line; the two within the test's own timeout (a build
@@ -290,8 +370,9 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
   `tools/audio.mjs`, `live.mjs`, `update.mjs`, `tools/room-test.mjs`, `tools/output/test-page.mjs`, `tools/notes/test.mjs`
   and the bench's tests (relays or pages of their own, minutes to hours: the table above says when each runs);
   `tools/voice/check.mjs`, `tools/logbook/check.mjs` and `tools/packages/check.mjs --load` (each needs an argument this
-  run cannot give); the builds' `--check` (`node tools/engine/all.mjs --check`, the cheap checks of a push to `dev`, run
-  by themselves).
+  run cannot give); the builds' and docs' checks (`node tools/checks.mjs`, the cheap checks of a push to `dev`, run by
+  themselves). The tests known by name, the extra ones and those left out are in `tools/lib/manifest.mjs` with the
+  generators' table (one table, plan row MR).
 - Its first run (7 December 2026, `dev` at networks-v320, `-j 2`): 35 tests, about 230 s of test time (two and a half
   minutes with `-j 2`; the nets' browser tests 61 and 84 s, everything else under 15 s); 33 passed. pass's `test-sets.mjs`
   failed for want of `src/gen/` (*ENOENT ... gen/airports.js*), which the runner now builds first (it then passes; the
@@ -308,7 +389,7 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
 `tools/smoke.mjs` is a small runner, and the blocks are plain ES modules in `tools/smoke/`: `NN-words.mjs` (whole
 blocks, named for them), loaded in the order of their names. Each imports what it uses from `head.mjs` (the command
 line, the registry, `setup()`, `step`, `errors`, and `page`, `browser`, `STORY_KEYS` as live bindings set by `setup()`),
-`fakes.mjs` (`XR_SEAT`, `XR_SEATS`, `FPS_FAKE`, `OCCL_FAKE`: plain functions run in the page) or an earlier block file,
+`../lib/fakexr.mjs` (`XR_SEAT`, `XR_SEATS`, `FPS_FAKE`, `OCCL_FAKE`: plain functions run in the page) or an earlier block file,
 and registers its blocks: `block('<id>', fn)` runs when `runs(id)`, `group('<id>', fn)` when `inGroup(id)`, `code(fn)`
 always (the stories' blocks, which choose their own steps). A block that needs more than smoke-all's 900 s says so
 with itself: `block('<id>', { timeout: 1200 }, fn)`. `--list` and `--blocks` come from the registry (the step names
@@ -338,7 +419,7 @@ TIMEOUT, seconds, steps); each block's output in `--logs <dir>` with `results.js
 
 **The pretend headsets' seats** (the owner, 27 November 2026, after a headset fault the tests could not see: "put the
 test headsets about 180 cm in each direction around origin so that we catch things like this in future runs"): every
-browser context is one pretend headset at its own seat, `XR_SEATS` in `tools/smoke/fakes.mjs` ((1.8, 1.8) turned 37 degrees,
+browser context is one pretend headset at its own seat, `XR_SEATS` in `tools/lib/seats.mjs` ((1.8, 1.8) turned 37 degrees,
 (-1.8, 1.8) -128, (1.8, -1.8) 143, (-1.8, -1.8) -52, in turn), its head 1.6 m up. `XR_SEAT` puts `window.__xrSeat` in
 the page before anything else: the one place a fake's head, eyes and controllers come from (`m(mat, lift)`, `p`, `q`,
 `pose`; the controllers in the head's frame, so they move with it). `FPS_FAKE`, `OCCL_FAKE`, `PHONE_FAKE`, `CTRL_FAKE`
@@ -530,7 +611,7 @@ run `whole <key>` and `run dev` for a baseline before the push and keep the job 
 
 `node tools/bench/test.mjs [--shots dir]` (about 6 min) is the bench's own test in headless Chromium: its own relay
 (`--bench`, a random password, a free port), the smoke test's pretend AR headset (`XR_SEAT`, `FPS_FAKE` imported from
-`tools/smoke/fakes.mjs`, its frames on the page's clock), and only `tools/bench/bench.mjs` to drive it (script jobs on a second
+`tools/lib/fakexr.mjs`, its frames on the page's clock), and only `tools/bench/bench.mjs` to drive it (script jobs on a second
 relay with `--bench-scripts`, on a page without a session; the fixed view, v233, on a second pretend headset lying
 pitched and rolled near the floor, `XR_LYING`, with offset spaces the smoke fake lacks, `XR_OFFSETS`); `node relay/test.mjs
 --bench` is the relay's part (seconds). Run both after touching `bench.js`, `relay/bench.mjs`, the bench's routes or
@@ -841,7 +922,7 @@ One row a tool; each is a Node script run from the repository's root.
 | `node tools/bench/test.mjs [--shots dir]`, `node relay/test.mjs --bench` | `bench.js`, `relay/bench.mjs`, `tools/bench/bench.mjs` | the headset bench (above, "The headset bench"); the cloud's tool on the real headset is `tools/bench/bench.mjs` |
 | `node tools/bench/test-tool.mjs`, `node tools/notes/test.mjs` | `tools/bench/bench.mjs` and `tools/bench/cmd/`; `notes.js`, `notes/index.html` | the cloud tool's commands; the replay snapshot and the test list (above, "The shorter loop") |
 | `node tools/notes/notes.mjs perfrun <a> [<b>] [--md f]` | (reading, not a test) | the performance run's results as a Markdown table, or two compared segment by segment; each a run log's id on the relay (`NOTES_RELAY`, `NOTES_TOKEN`), its pulled `log.json` or a page's *Download JSON* file. Headless numbers are software drawing: they mean nothing for a headset |
-| `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; imports `FPS_FAKE` and `OCCL_FAKE` from `tools/smoke/fakes.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |
+| `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; imports `FPS_FAKE` and `OCCL_FAKE` from `tools/lib/fakexr.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |
 | `node tools/engine/shot.mjs <key> <set>[,<set>] [--t s] [--cam view] [--params json] [--size WxH] [--out f.png] [--build finish\|slices\|none] [--sim s]`, `<key> --list` | any built story's set (slice P1-4) | a few seconds a picture: the story's build writes its set program (`--sets`), `tools/engine/harness.html` draws the set by itself in headless Chromium (software graphics, 640 x 400), the numbers printed, exit 1 on a page error; a wrong switch, number, set, view or param name is refused in words with no picture; `--list` reads the build alone (no browser). The time stands still unless `--anim`: one command, one picture. Matched soil's and 13 other stories' own harnesses (zoom's with the HTML labels hidden) and hello's story pixel for pixel; not the live simulations' own harnesses (wall-clock steps), the tutorial's guide (its clock adds up `dt`) or the dive (its chain); cannot draw airports', proteins' and spatial's sets (`AM`, `CM` are their engine's own) (`tools/engine/SPEC.md`, "The set harness") |
 | `packages/<key>/src/sweep.mjs`, `test-*.mjs` (and `shot.mjs` for dive, flock, pass, tutorial and zoom; the other stories' were deleted on 7 December 2026: `tools/engine/shot.mjs`) | a story's maths, data or sets | a set harness first (cheap), then the story at a few seconds, then the smoke test; plain Node data tests of a second or two. Each story's own list: its `README.md` |
 | `node tools/studio/scan.mjs <folder> [--check]` | the test scene | writes `index.json` and `files.json` as the relay's API answers them |
@@ -890,6 +971,7 @@ refused at 337, for `buildExplore`, and taken at 338; 80 at F4, refused at 338 f
 | `node tools/engine/test-zoom.mjs` | the zoom across scales (S4, 9 December 2026: `ZOOMK` in `e1_head.js` and `zoomk.mjs`, `zoomKit`, `zoomDraw`, `zoomPrep`, `zoomMake` and `zoomSet` in `e2_scene.js`, `@zoom-pane` in `e4_explore.js`; `tools/engine/SPEC.md`, "The zoom across scales (S4)") | no browser, about 3 s, 75 checks: the three groups and `zoomk.mjs` the part's own text, `words` and the 54 round lengths, `bar` over 17 decades, the chain and its fifteen refusals (a slider's end under what the bar names among them), at most two levels at every view on a page and in a headset (a headset's levels going sooner, a globe keeping its own window), each weight continuous, the canvas only between, a point the same in either level, the focus at the middle and the pan under 1 % of the view a hundredth of a decade, `home`, `tilt`, `pace` and `glide`, `zoomPrep` a step at a time, `zoomSet` on made-up levels (its params, seeks in any order, a hidden level not updated, labels, the bar and canvas switches, `explore()` one kept answer, the glide, a unit as a function, `zoomv`'s pick, words, place and memo key, refusals, `dispose` freeing the bar's labels), the build turns (one slice a frame, none beside another set building, the zoom's `idle`, every hidden level to the card once, no `primeStep` of its own), the real levels (`bodySet`, `cellSet`, two `protSet`s: a ray names each one's thing, the tab's words for the thing selected the pick's), the zoom's own draws (960 and 2 triangles), `zoomOk`, `zoomSelP`, `zoomPress`, `zoomRows`, `zoomTick` and `zoomPanelSig`, the four picks and `pickSig`, the template's facts, levels, timeline, explore start, its last level against its protein's file and its labels against its data. What it cannot see: frame time on a Quest (not measured for S4 yet), a level's own drawing (each level's own test) |
 | `node tools/engine/test-protein.mjs` | the shared proteins (S2, 9 December 2026: `PROTK` in `e1_head.js` and `protk.mjs`, `protPrep` and `protSet` in `e2_scene.js`, `@prot-pane` in `e4_explore.js`; `tools/engine/SPEC.md`, "Proteins (S2)") | no browser, a few seconds, 66 checks at v352: the template's lines read and refused, ppicell's own cube packed again to the last bit, sliced packing equal to one go, no overlap, the set's ten params, seeking in any order, the looks' fade bytes, anchors, `keepClear`, the pick and the selection ring. What it cannot see: frame time on a Quest (the S2 headset run on q3x measures that) |
 | `node tools/engine/pagesearch.mjs <before dir> <after dir> [--keys endo,nmd,lbi]` | the page's search box of endo, nmd and lbi (step 15: `searchBox`, `attachSuggest`, a story's `matches`, `searchItem`, `searchSkip`) between two copies | Playwright, a few minutes (each story opened twice): in each copy the story in explore mode on its search tab, the same steps (focus, a query typed, the arrows, Enter on a marked suggestion and with none, a suggestion clicked, cleared, Escape, no match, a blur; lbi's route typed and entered, its From and To fields picked, Find route), and after each the box's HTML, `#q`'s value, `aria-expanded`, the list, the info pane, the address, the focus and lbi's route fields compared, and the page errors; exits 1 when a step differs. A scratch test of step 15's builder, kept since its fix round. What it cannot see: the headset's keyboard (`panelsame`'s `KQ` moments), a `PANES` search row (`test-panes.mjs`, no real story has one yet) |
+| `node tools/checks.mjs` (`--all`, `--list`, `<name>`, `--write-doc`) | every push to `dev` | every cheap check of the generators' table (`tools/lib/manifest.mjs`) in its order, a line each and a total, exit 1 when one is red, about 30 s; the rows `tools/engine/all.mjs --check` already runs are said after it (*in stories*), run alone only when it is red; `--all` adds the browser and slow ones; a new generator is a row there, then `--write-doc` (the `built-files` check fails while `docs/agents/releases.md`'s table differs); `node tools/test-checks.mjs` proves it on made-up tables |
 | `node tools/packages/scan.mjs --check` | every push to `dev` | `packages/index.json` is current and no folder in `packages/` is left out |
 | `node tools/packages/check.mjs packages/<key> [--build] [--load] [--phone]` | a package or the template | the package rules of `tools/packages/SPEC.md`, one line a finding (`FAIL` or `warn`); since 7 December 2026 also the story rules' warnings read off the story's own code (`random`, `alloc`, `traverse`, `timer`, `sig`: `tools/packages/lint.mjs`, `AUTHORING.md` section 8, `docs/agents/packages.md` "Checking one"; never a failure; `// check: allow <kind>` keeps a meant case; tested by `node tools/packages/test-check.mjs`; `check.mjs --engine` gives the same warnings for the engine's shared parts, `tools/engine/e*.js` part by part and `kit.js`, and exits 0); `--load` runs the package's code in a page (read it first), `--build` its build script; a `needs` above the shell's release (`index.html`'s stamp, `HOST.shell.n`, which can be below `sw.js`'s `VERSION`) is a warning, and under `--load` a failure at once, as is a package the page refuses (9 December 2026: it waited out 180 s before). The example `packages/hello` passes with `--load --phone`; a hidden package the shell refuses to start (landing, v270) is a note under `--load`, not a failure (v283); every hidden package failed `--load` until v301 (the check's page then had no card, and `HOST.openPicker`'s focus in `index.html` threw *Cannot read properties of null (reading 'focus')*; v301 skips the focus when there is no card) |
 | `node tools/packages/test-check.mjs` | `tools/packages/check.mjs`, `tools/packages/lint.mjs` | no browser, under a second, 64 checks (7 December 2026; 89 with F1's slider package and its `check.mjs --load` in a browser; since F3 its slider goes into the new template, its lines before `//#use @explore-std` and its row before `...sceneRows()`, and its floor is 338, so the browser part needs a shell of 338 or later; since F4 93 without the browser, 96 with it: the slider is the template's own, `XDEF`'s `size` with its `num` placed by a field row, the build's refusals of a slider without the part `NUM`, a toggle on a number, a field row whose field gives no control and a toggle row whose field gives no toggle, its warning on a switch named *Subtitles*, a nested `field` key asking for nothing; the builds state the controls' floor, 341, and the browser part needs a shell of 341 or later; since 9 December 2026 96 without the browser, 99 with it: the shell is `index.html`'s stamp, `HOST.shell.n`, read by `tools/lib/shell.mjs` alone and checked against `version.json`'s shell, never `sw.js`'s `VERSION`, which ran ahead of it on networks-v344, and `check.mjs` on a `needs` above the shell warns, and with `--load` fails at once naming it, before Chromium starts; in a copy never stamped those two are said left out): for each warning kind a made-up story that warns and one that does not (a guard, a branch, a function only defined, a timer that stops on `LOAD.gone`, a search box's short blur timer, a `dispose` written with its `return {` indented, `// check: allow`, a live simulation's key), several on one line said once, one run of `check.mjs` on a made-up package in the system's temporary folder (exit 0, the `warn` lines with their line numbers, `ok, 3 warnings`; a `main.js` built whole gets a note), and one of `check.mjs --engine` (exit 0, each warning naming its file, its line and the part that holds it) |

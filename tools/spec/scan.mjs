@@ -3,6 +3,7 @@
 // without a page; the file walks are at the end.
 import fs from 'node:fs';
 import path from 'node:path';
+import { scanFiles } from '../lib/app-files.mjs';
 
 // A source's text with its comments taken out and everything else kept (strings, template literals and regular
 // expressions stay as they are, so '//' in an address or a pattern is no comment). A regular expression is told from a
@@ -265,9 +266,7 @@ export function toolSources(root) {
     'tools/narration.mjs', 'tools/packages/check.mjs', 'tools/engine/test-bake.mjs']) walk(path.join(root, f), /\.(mjs|js)$/, files);
   return files.map(f => rel(root, f)).sort();
 }
-// The shell's own files (the app outside the packages)
-export const SHELL_FILES = ['index.html', 'shared.js', 'home.js', 'engine.js', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js',
-  'takes.js', 'bodies.js', 'ik.js', 'flight.js', 'output.js', 'stories/studio.js', 'stories/studio-edit.js', 'stories/studio-convert.js', 'stories/list.js', 'sw.js'];
+// The shell's own files (the app outside the packages): those tools/app-files.mjs marks scan, the story files in their place
 // (v373: and the extras' scripts, extras/<key>/*.js: the shell's modules in all but where they live and how they come; none
 // in a copy without them). extrasHere: the extras' folders that hold a script; leaveExtras(keys): the scans that follow
 // read as if those folders were gone (contract.mjs --write: what each extra alone brings, so a copy without it is not
@@ -279,7 +278,7 @@ export const extrasHere = root => {
   try { return fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && fs.readdirSync(path.join(d, e.name)).some(f => f.endsWith('.js'))).map(e => e.name).sort(); } catch (e) { return []; }
 };
 const extraScripts = root => extrasHere(root).filter(k => !LEAVE.has(k)).flatMap(k => fs.readdirSync(path.join(root, 'extras', k)).filter(f => f.endsWith('.js')).map(f => 'extras/' + k + '/' + f)).sort();
-export const shellFiles = root => SHELL_FILES.filter(f => fs.existsSync(path.join(root, f))).concat(extraScripts(root));
+export const shellFiles = root => scanFiles(root).filter(f => fs.existsSync(path.join(root, f))).concat(extraScripts(root));
 // the shell's modules: its files but the page itself, the stories' built files and the service worker (their HOST.a.b
 // forms are pinned with the tools')
 export const moduleFiles = root => shellFiles(root).filter(f => !/^stories\//.test(f) && !['index.html', 'engine.js', 'sw.js'].includes(f));

@@ -1,5 +1,5 @@
 import { SMOKE_URL, base, block, browser, errors, step } from './head.mjs';
-import { FPS_FAKE } from './fakes.mjs';
+import { FPS_FAKE } from '../lib/fakexr.mjs';
 // Prefabs (slices P1 and P2, 7 December 2026; docs/agents/studio.md, "Prefabs"): a relay of its own over a temporary copy
 // of the test scene and a second scene, atelier (a box.glb of other content, the same tone.wav and figure, a prefab Crate):
 // Save as prefab... on a group's card (a page's field, the left-out words, Save it again replaces) and on an item's; the

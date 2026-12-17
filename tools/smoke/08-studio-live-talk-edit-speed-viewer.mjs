@@ -1,5 +1,5 @@
 import { base, block, browser, errors, smokeStep, step } from './head.mjs';
-import { FPS_FAKE } from './fakes.mjs';
+import { FPS_FAKE } from '../lib/fakexr.mjs';
 import { PARAM_EVENTS } from './07-studio-groups-faces-tint-colour.mjs';
 // The room's live sound (v162, tools/output/SPEC.md "v162" 3b and 5), on a page of its own at the test scene, no relay: the
 // shell's hearing side fed Opus frames this test encodes (WebCodecs' AudioEncoder, a 440 Hz tone) through

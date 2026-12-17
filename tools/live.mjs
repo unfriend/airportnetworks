@@ -23,28 +23,20 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stories } from './stories.mjs';
 import { serve, freePort, portArg } from './lib/serve.mjs';
-import { threeFiles } from './lib/three.mjs';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+import { launch, launchPersistent, setTestPage } from './lib/browser.mjs';
+import { fingerprint } from './lib/fingerprint.mjs';
+import { appFiles } from './lib/app-files.mjs';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 let failed = false;
 const report = (what, ok, detail) => { if (!ok) failed = true; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${!ok && detail !== undefined ? ': ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
-function fingerprint(s) {   // (index.html's HOST.fingerprint)
-  let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
-}
 
 // ---- a copy of the app (and, for --build, the flock's sources (a package: packages/flock/src/), tools/engine/: the
 // shared engine parts and the kit, and tools/packages/ (the index the relay writes again after a package's build))
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'networks-live-'));
-for (const f of ['index.html', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'home.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'manifest.webmanifest', ...new Set([...threeFiles(128), ...threeFiles(187), 'three-r187.min.js']), 'peerjs.min.js', 'lowpoly.js', 'output.js', 'proteins.html', 'spatial.html']) fs.copyFileSync(path.join(REPO, f), path.join(T, f));
-// (takes.js: part of the shell since v304, which tools/release.mjs reads; without it the first release threw. A line of its
-// own, so the list above stays as other changes write it)
-fs.copyFileSync(path.join(REPO, 'takes.js'), path.join(T, 'takes.js'));
+// (the app's own files at the top, tools/app-files.mjs: the shell's, the service worker, both copies of three.js, the old
+// links' pages; not version.json, which the release below writes, nor whatsnew.json, which the copy needs not)
+for (const f of appFiles().filter(f => !['version.json', 'whatsnew.json'].includes(f))) fs.copyFileSync(path.join(REPO, f), path.join(T, f));
 for (const d of ['stories', 'packages', 'extras', 'icons', 'fonts', 'audio', 'tools/engine', 'tools/packages']) if (fs.existsSync(path.join(REPO, d))) fs.cpSync(path.join(REPO, d), path.join(T, d), { recursive: true });   // (audio/: gone since v190; fonts/: in sw.js SHELL since v213, without it the worker's install fails)
 const file = f => path.join(T, f);
 const read = f => fs.readFileSync(file(f), 'utf8');
@@ -67,11 +59,15 @@ const pages = await serve(T, { port: portArg(process.argv) || 0, pages: true }),
 const RELAY_PORT = portArg(process.argv, '--relay-port') || await freePort(), DEV = `http://127.0.0.1:${RELAY_PORT}/`;
 
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'networks-live-prof-'));
-const ctx = await chromium.launchPersistentContext(prof, { executablePath: process.env.CHROMIUM_PATH || undefined, args: ARGS, viewport: { width: 1100, height: 700 } });
+const ctx = await launchPersistent(prof, 'sound', { viewport: { width: 1100, height: 700 } });
 // the sound on, as on a device that turned it on (since v109 it starts off: the story then runs on its own clock, which in
 // software rendering crawls, and a playing chapter would not reach its end within the checks' time)
-const soundOn = () => { try { if (localStorage.getItem('narrationMuted3') === null) localStorage.setItem('narrationMuted3', '0'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* no storage */ } };   // (and the tutorial's narration hold off, as on every test page)
+// (and the tutorial's narration hold off and no automatic run, as on every test page: tools/lib/browser.mjs; no room here,
+// the room's settings left as they were)
+const soundOn = () => { try { if (localStorage.getItem('narrationMuted3') === null) localStorage.setItem('narrationMuted3', '0'); } catch (e) { /* no storage */ } };
+const pageSettings = { collabAutoAll: null, collabAutoWelcome: null, collabAskDefault: null, collabMenus: null };
 await ctx.addInitScript(soundOn);
+await setTestPage(ctx, pageSettings);
 const page = ctx.pages()[0] || await ctx.newPage();
 const errors = [];
 const watchErrors = (p, tag) => {
@@ -250,9 +246,10 @@ const relay = spawn(process.execPath, [path.join(REPO, 'relay/server.mjs'), '--s
 let relayOut = '';
 relay.stdout.on('data', d => { relayOut += d; }); relay.stderr.on('data', d => { relayOut += d; });
 for (let i = 0; i < 50 && !/listening/.test(relayOut); i++) await wait(100);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ARGS });
+const browser = await launch('sound');
 const dev = await browser.newPage({ viewport: { width: 1100, height: 700 } });
 await dev.addInitScript(soundOn);
+await setTestPage(dev, pageSettings);
 watchErrors(dev, 'dev');
 try {
   await dev.goto(DEV + '#airports');

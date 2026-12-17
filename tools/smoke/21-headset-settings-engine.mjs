@@ -706,7 +706,7 @@ group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY
 // is known; the menu: the Debug tab's read-outs sent line by
 // line (the whole menu not sent as the frame rate changes; the row on the GPU the canvas's), the people's stations in
 // the signature only on Circles; the Foveation and Resolution rows
-// (FPS_FAKE: tools/smoke/fakes.mjs, which tools/perf.mjs and tools/bench/test.mjs import too)
+// (FPS_FAKE: tools/lib/fakexr.mjs, which tools/perf.mjs and tools/bench/test.mjs import too)
 // engine (v276; docs/agents/shell.md, "Stories put together when they open"): airports' main.js is its own code and the
 // shell puts the program together with engine.js when it opens. In a page of its own: a story without engine (the first
 // the index lists with none, lbi since every other built story took the form) opened first never loads engine.js;
@@ -727,9 +727,7 @@ block('engine', async () => {
     const { execFileSync } = await import('node:child_process'), path = await import('node:path'), fs = await import('node:fs');
     const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL)), '..');
     const whole = execFileSync(process.execPath, [path.join(ROOT, 'packages', 'airports', 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 });
-    const fpOf = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-      a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-      return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0'); };
+    const { fingerprint: fpOf } = await import(path.join(ROOT, 'tools', 'lib', 'fingerprint.mjs'));
     const want = fpOf(whole);
     const { awayFor } = await import(path.join(ROOT, 'tools', 'engine', 'pack.mjs'));
     const IDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8'));

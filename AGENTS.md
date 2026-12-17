@@ -248,8 +248,9 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 - Bump `VERSION` in `sw.js` whenever an app file outside a package changes, or installed copies (and headsets)
   keep serving the old cache; then run `node tools/release.mjs`, commit what it writes and rewrite `whatsnew.json`.
-- A new file the app needs goes into `sw.js` `SHELL` and into `relay/server.mjs` `APP_FILES` or `APP_DIRS`
-  (a package's files are its own); `node relay/test.mjs` checks every file `SHELL` names.
+- A new file the app needs goes into `tools/app-files.mjs` (a package's files are its own); `node tools/release.mjs`
+  stamps `sw.js` `SHELL`, the page's `HOST.mods` table and the relay's lists from it, and its `--check` says when one is
+  out of step (`docs/agents/releases.md`, "The app's files").
 - A story's branch touches only `packages/<key>/` and `packages/index.json` (written by the scan; a conflict in it is
   settled by running `node tools/packages/scan.mjs` again, never by hand). The story table here, `README.txt`,
   `docs/agents/*` and `docs/narration-timings.txt` are brought up to date at a release, never in a story's branch; a
@@ -346,8 +347,8 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 ## Testing
 
 There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
-`dev` gets only the cheap checks (`node --check` on the changed files, the builds' `--check`, `node
-tools/packages/scan.mjs --check`, `node tools/release.mjs --check`, `node tools/paste.mjs --check`), and a red result
+`dev` gets only the cheap checks, one command: `node tools/checks.mjs` (the builds', the release's and the docs'
+`--check`, `node --check` on the changed files; the table: `tools/lib/manifest.mjs`, `--list`), and a red result
 there is not chased. A builder may run its own block or round once (`--only`). Which suite after which change, how to
 run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a
@@ -356,13 +357,15 @@ code one of its rows names. `--three 128` (smoke, collab, same, xrsame, panelsam
 r128 (`testing.md`).
 
 - Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,
-  `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: keep that when adding a round.
-- Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`) stands about 1.8 m off its session's origin in x and
-  z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its controllers moving with it. Checks compute what
-  they expect from that pose (`window.__xrSeat`, `ownPose`), never from the origin; `{ origin: true }` only where a
-  check truly needs it, saying why.
-- Tests and tools take free ports (`tools/lib/serve.mjs`). Do not rename `FPS_FAKE` and `OCCL_FAKE` in
-  `tools/smoke/fakes.mjs`: `tools/perf.mjs` imports them.
+  `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: the test kit holds them
+  (`TEST_PAGE` in `tools/lib/browser.mjs`); a new tool or round takes them from there (`testing.md`, "The test kit").
+  Some older tools still leave some unset, each written as `null` at its call and listed in `testing.md`.
+- Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`: the rule and both tables in `tools/lib/seats.mjs`) stands
+  about 1.8 m off its session's origin in x and z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its
+  controllers moving with it. Checks compute what they expect from that pose (`window.__xrSeat`, `ownPose`), never
+  from the origin; `{ origin: true }` only where a check truly needs it, saying why.
+- Tests and tools take free ports (`tools/lib/serve.mjs`) and launch the browser through `tools/lib/browser.mjs`. Do
+  not rename `FPS_FAKE` and `OCCL_FAKE` in `tools/lib/fakexr.mjs`: `tools/perf.mjs` imports them.
 
 ## Working economically (token budget)
 

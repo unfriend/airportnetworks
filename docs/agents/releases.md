@@ -1,13 +1,13 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 19: Releasing (1.9 KB)
-- 40: Built files (2.8 KB)
-- 63: Rebuilding dependants (3.5 KB)
-- 98: The logbook and the md files (1.5 KB)
-- 114: Vendoring: the three tiers (2.6 KB)
-- 143: Files a build rewrites (1.6 KB)
-- 161: Git steps (0.7 KB)
+- 19: Releasing (4.2 KB)
+- 60: Built files (5.5 KB)
+- 97: Rebuilding dependants (3.6 KB)
+- 132: The logbook and the md files (1.5 KB)
+- 148: Vendoring: the three tiers (2.6 KB)
+- 177: Files a build rewrites (1.6 KB)
+- 195: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -20,10 +20,30 @@ December 2026)" and "House rules and the owner's working words".
 
 - Bump `VERSION` in `sw.js` whenever an app file outside a package changes, or installed copies (and headsets)
   keep serving the old cache. Then run `node tools/release.mjs` (it writes `version.json`, stamps the shell's
-  release into `index.html` and writes `sw.js`'s story entries; commit them; `--check` says whether they are
-  current; a write also adds the part names the stories take to the engine's kept list, `tools/engine/kept-names.json`:
+  release into `index.html` and writes the lists stamped from `tools/app-files.mjs`, below; commit them; `--check` says
+  whether they are current; a write also adds the part names the stories take to the engine's kept list, `tools/engine/kept-names.json`:
   commit it) and rewrite `whatsnew.json` by hand for the release (`version`, `date`, a handful of short sentences
   each under `new`, `test`, `untested`); `--check` fails while it names another release.
+- **The app's files** (17 December 2026, the modularity and code review, plan row MR, row 1): `tools/app-files.mjs` is
+  the one list a person edits: each file outside the packages with whether the service worker caches it or only the relay
+  serves it (and why), its place in the shell's fingerprint, its role on the architecture page; the modules `HOST.mods`
+  loads (key, file, the link it is handed, developer-only, what it needs first); the folders the relay serves. The Node
+  tools import it through `tools/lib/app-files.mjs` (`release.mjs`, `live.mjs`, `tools/spec/scan.mjs`,
+  `tools/docs/arch.mjs`, the bench's overlay, smoke's release step). What cannot import it is stamped from it by
+  `node tools/release.mjs`: `sw.js` `SHELL` (the story files in their place, from `stories/list.js`), the page's
+  `HOST.mods` `FILES` and `MODS_FP`, and the relay's `APP_FILES`, `APP_DIRS` with `APP_DEEP` and `SHELL_FILES` (the
+  relay's image holds no `tools/`: `.dockerignore`). `--check` is red when a stamp is out of step, when an app file the
+  list names is not there, or when the page's `linked()` hands a module a link the list does not name (or misses one).
+  A new file the app needs: its entry, `node tools/release.mjs`, a new `VERSION`. A new module: its file's entry and its
+  line in `MODULES`, the release, and the call site (`HOST.mods.load('<key>')`; one handed a link also its line in
+  `linked()`, until the loaders' row makes that a table). `node relay/test.mjs` still checks every file `SHELL` names
+  is served. Never edit `SHELL`, the page's `FILES` or the relay's lists by hand: the next release writes over them, and
+  `sw.js` and the page do not yet say so in a comment (it waits for a release that changes those files anyway). Lists
+  left by hand on purpose: `tools/spec/scan.mjs`'s `peekFiles` (the files that read `peek`, not the app's files) and
+  `tools/collab.mjs`'s reload round `FILES` (what old releases held).
+- **One fingerprint**: `tools/lib/fingerprint.mjs`, imported by every Node tool and test. The three copies that run where
+  no tool is (the page's `HOST.fingerprint`, `sw.js`'s and the relay's) stay text; `release.mjs --check` evaluates each on
+  a few sample texts (empty, ASCII, non-ASCII, 1 MB) and is red when one answers otherwise or cannot be found.
 - The main site is GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the
   owner's Coolify (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work
   goes to `dev` first, then `main` once the owner has tried it.
@@ -40,25 +60,39 @@ December 2026)" and "House rules and the owner's working words".
 ## Built files
 
 Never edit a built file by hand: edit its sources and rebuild, and commit both (`--check` says when they are out
-of step).
+of step). Every generator and its check is one row of `tools/lib/manifest.mjs` (17 December 2026, plan row MR): what it
+reads and writes, its build and check commands, what must run first, whether it needs a browser, about how long. `node
+tools/checks.mjs` runs every cheap check in that order (`--all` the browser and slow ones too, `--list` the table, a
+name one row); the table below is printed from it (`node tools/checks.mjs --write-doc`, then `node tools/docs/toc.mjs`),
+and its check `built-files` fails while the two differ. A new generator is a row there, then `--write-doc`. The
+generators with a `--check` that have no row (`tools/nets/pack.mjs`, `tools/engine/bake.mjs`, the starters' `build.mjs`,
+the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_OUT`.
 
-| Built file | Source | Build |
-| --- | --- | --- |
-| `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) |
-| `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
-| `packages/index.json` | `packages/*/` (the order: each `story.json`'s `order`) | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it) |
-| `extras/index.json` (v373) | `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs`, the same run (`--check` names an entry whose folder is gone) |
-| `shared.js`, `index.html` (16 December 2026) | their parts: `tools/shell/shared/`, `tools/shell/index/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file) | `node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line's part) |
-| `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
-| `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
-| `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) |
-| `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/`, `smallworld/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) |
-| `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` |
-| `tools/output/cardinal/dub-techno.vcv` | `tools/output/cardinal/make.mjs` | the same (`--check`) |
-| `version.json`, `whatsnew/` | `sw.js` `VERSION`, `whatsnew.json` | `node tools/release.mjs` |
-| `three.min.js`, `three-r187.min.js`, `tools/studio/vendor-r187/*.js` (vendored, built) | npm's `three@0.187.0` (`tools/vendor/manifest.json`) | `node tools/vendor/three.mjs core 0.187.0`, `addons 0.187.0` (never for an update without the owner's word; `tools/vendor/vendor.mjs --check`) |
-| `docs/narration.md` | the running stories | `node tools/narration.mjs` |
-| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `sw.js`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release |
+<!-- built (node tools/checks.mjs --write-doc) -->
+| Built file | Source | Build | Check (`node tools/checks.mjs <name>`) |
+| --- | --- | --- | --- |
+| `shared.js`, `index.html` (16 December 2026) | their parts: `tools/shell/shared/`, `tools/shell/index/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file) | `node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line's part) | `paste` |
+| `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) | `pack` |
+| `packages/spatial/src/sets/model.js`'s `LAYOUT_DATA` | its lists, its cell and `solveLayout()` | `node packages/spatial/src/layout.mjs` (`--check`; a browser), then spatial's build and the pass build | `spatial-layout` |
+| `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` (all of them, the shared parts' dependants: `node tools/engine/all.mjs`) | `stories` |
+| `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) | `home` |
+| `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) | `studio` |
+| `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) | `lowpoly` |
+| the who-takes-what tables in `tools/engine/SPEC.md` | the stories' engine files | `node tools/engine/takenby.mjs` (`--check`; `tools/engine/all.mjs` runs it) | `takenby` |
+| `packages/index.json`; `extras/index.json` (v373) | `packages/*/` (the order: each `story.json`'s `order`); `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it; `--check` names an extra whose folder is gone) | `scan` |
+| `version.json`, `whatsnew/`, `index.html`'s stamps, `tools/engine/kept-names.json`; the lists stamped from the app's files (text in files edited by hand): `sw.js` `SHELL`, `index.html`'s `HOST.mods` `FILES` and `MODS_FP`, `relay/server.mjs`'s `APP_FILES`, `APP_DIRS`, `APP_DEEP` and `SHELL_FILES` | `sw.js` `VERSION`, `whatsnew.json`, the shell's files; `tools/app-files.mjs` (and `stories/list.js` for `SHELL`'s story files) | `node tools/release.mjs` (`--check`) | `release` |
+| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `tools/app-files.mjs`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release | `arch` |
+| `three.min.js`, `three-r187.min.js`, `tools/studio/vendor-r187/*.js` (vendored, built) | npm's `three@0.187.0` (`tools/vendor/manifest.json`) | `node tools/vendor/three.mjs core 0.187.0`, `addons 0.187.0` (never for an update without the owner's word; `tools/vendor/vendor.mjs --check`) | `vendor` |
+| `docs/narration.md` | the running stories | `node tools/narration.mjs` (a browser on a served copy; no `--check`) | none |
+| `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` | `test-scenes`, `test-scenes-index` |
+| `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/`, `smallworld/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) | `xp`, `tour`, `dub`, `smallworld-voice`, `smallworld`, `tracker-guide-voice`, `tracker-guide`, `examples-index` |
+| `tools/output/cardinal/dub-techno.vcv` | `tools/output/cardinal/make.mjs` | the same (`--check`) | `cardinal` |
+| `bench/takes/walk.json` | `tools/takes/make.mjs` | the same (`--check`) | `takes` |
+| `bench/plans/drawlab.json`, `drawlab-ab.json`, `molc-ab.json`, `hidden.json` | `packages/drawlab/src/sets/lab.js` (its ladders and ways) | `node packages/drawlab/src/plan.mjs` (`--check`) | `drawlab-plans` |
+| `packages/drawlab/data/page.ktx2` | `packages/drawlab/src/page.mjs` (a seed, the encoder the app ships) | the same (`--check`, about 40 s) | `drawlab-page` |
+| `tools/spec/host.json`, `page.json` | the app as served (three.js move's contract) | `node tools/spec/contract.mjs --write`, after a deliberate change (the check: without flags) | `contract` |
+| the tables of contents of `docs/agents/*.md` | their headings | `node tools/docs/toc.mjs` (`--check`), after editing one | `toc` |
+<!-- /built -->
 
 ## Rebuilding dependants
 
@@ -93,7 +127,7 @@ of step).
   rebuilds just the builds a change to that file reaches (after a change to drawlab's ladders or ways in `sets/lab.js`,
   `node packages/drawlab/src/plan.mjs`). `all.mjs` builds every package with a `src/build.mjs` (those with an `order`
   first, then the rest: crowds, cellstress, hello, zoom, dive), then home.js, the studio, the miniatures and, last, the
-  scan.
+  scan. After it, `node tools/checks.mjs` checks the lot (the order of every generator: `tools/lib/manifest.mjs`).
 
 ## The logbook and the md files
 
@@ -120,7 +154,7 @@ The owner's choice of 16 December 2026 (plan row VL; why: `docs/history.md`, "Ve
   came from, its licence and licence file, every file's sha256, who loads it) and loaded only where used (PeerJS only for
   a peer-to-peer room, the studio's add-ons inside its parts, Basis Universal in workers). A new one: copy it unchanged
   (or build it with a tool that records it, as `tools/vendor/three.mjs`), add its record, `node tools/vendor/vendor.mjs
-  record <file>`, a `NOTICE.md` line, and into `sw.js` `SHELL` or the relay's `APP_FILES` only if the app needs it there.
+  record <file>`, a `NOTICE.md` line, and into `tools/app-files.mjs` (so `sw.js` `SHELL` or the relay's `APP_FILES`) only if the app needs it there.
 - **Build tools**: pinned npm packages installed outside the tree against a committed lock, never a dependency of the
   repository: `three.mjs`'s esbuild (`ESBUILD`, `tools/vendor/esbuild-lock.json`, esbuild and its platform packages
   with their sha512 integrity; `npm ci --ignore-scripts` into the run's temporary folder checks each; after changing

@@ -19,15 +19,12 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { stories } from './stories.mjs';
 import { read as readTimeline, narrationWrite } from './engine/timeline.mjs';
+import { launch } from './lib/browser.mjs';
 const args = process.argv.slice(2), write = args.includes('--write');
 const base = args.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8123/';
 const only = args.filter(a => !a.startsWith('-') && !/^https?:/.test(a));
 const PACE = 2.1, SLOW = 1.1, FADE = 0.6; // the airports' words a second; the least a stretch slows down; a line's fade-in
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const browser = await launch('soft');
 const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
 await page.goto(base + 'index.html');
 await page.waitForFunction(() => typeof HOST !== 'undefined' && HOST.list && (!HOST.packages || HOST.packages.state().read), null, { timeout: 30000 });

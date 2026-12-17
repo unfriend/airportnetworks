@@ -165,14 +165,27 @@ export function rewrite(root, target, fn) {
 
 // ---------------------------------------------------------------- the command --
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const A = process.argv.slice(2), val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : undefined; };
-  const root = path.resolve(val('--root') || path.join(here, '..'));
-  const modes = ['--check', '--adopt', '--from-parts', '--list', '--where'].filter(m => A.includes(m));
+  // (the flags declared once, tools/lib/args.mjs: an unknown flag or --root without its folder exits 2 with the usage)
+  const { args: parseFlags } = await import('./lib/args.mjs');
+  const { values: O, positionals: args } = parseFlags({
+    tool: 'tools/paste.mjs', positionals: '[file ...]',
+    usage: ['node tools/paste.mjs [--check | --adopt | --from-parts | --list] [file ...]', 'node tools/paste.mjs --where <file>:<line> ...'],
+    about: `file: ${Object.keys(TARGETS).join(' or ')}; none: both. Without a flag: brings each built file and its parts into step.`,
+    flags: {
+      check: { type: 'boolean', help: 'exits 1 if one is out of step with its parts' },
+      adopt: { type: 'boolean', help: 'the built file wins: its differences go into the parts' },
+      'from-parts': { type: 'boolean', help: 'the parts win: the built file written from them' },
+      list: { type: 'boolean', help: 'each part with the built file\'s lines it holds' },
+      where: { type: 'boolean', help: 'the part and its line for a built line (<file>:<line>, a browser\'s stack trace)' },
+      root: { type: 'string', value: '<dir>', help: 'another copy of the app (default: this file\'s, one folder up)' },
+    },
+  });
+  const root = path.resolve(O.root || path.join(here, '..'));
+  const modes = ['check', 'adopt', 'from-parts', 'list', 'where'].filter(m => O[m]).map(m => '--' + m);
   if (modes.length > 1) { console.log(`tools/paste.mjs: one of ${modes.join(', ')} at a time`); process.exit(2); }
   const mode = modes[0] || '';
   const name = a => a.replace(/\\/g, '/').replace(/^\.\//, '').replace(/:\d+$/, '');
   const known = a => (has(TARGETS, name(a)) ? name(a) : null);
-  const args = A.filter((a, i) => !a.startsWith('--') && A[i - 1] !== '--root');
   for (const a of args) if (!known(a)) { console.log(`tools/paste.mjs: ${a} is no built file (${Object.keys(TARGETS).join(', ')})`); process.exit(2); }
   let fail = 0;
   if (mode === '--where') {

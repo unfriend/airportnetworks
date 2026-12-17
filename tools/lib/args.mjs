@@ -1,0 +1,84 @@
+// Declared arguments for the tools (plan row MR, row 3; the review's tools-6): each tool says once which flags it takes,
+// with their types, and this parses them over node:util's parseArgs. An unknown flag, a flag without its value (at the
+// end, before another flag, or empty as --x=), a value given to a flag that takes none, a value that is no number for a
+// number, or an argument where the tool takes none prints one line and the usage, and exits 2. --help (and -h) prints the
+// usage from the same declaration and exits 0, unless the tool declares help itself (tools/collab.mjs prints its rounds).
+//   import { args } from './lib/args.mjs';
+//   const { values: V, positionals } = args({
+//     tool: 'tools/paste.mjs',                      // the name in the one line
+//     usage: 'node tools/paste.mjs [--check] [file ...]',   // one or more lines
+//     about: 'what it does, in a line or two',      // optional
+//     flags: {
+//       check: { type: 'boolean', help: 'exits 1 when one is out of step' },
+//       root: { type: 'string', value: '<dir>', help: 'another copy of the app' },
+//       j: { type: 'number', short: 'j', value: '<k>', default: 1, help: 'k at a time' },
+//       design: { type: 'boolean', hidden: true },  // taken, never listed (the tool says why itself)
+//     },
+//     positionals: '<file> ...',                    // or false (the default): no positional arguments
+//   });
+// Types: boolean, string, number (a string turned into a number; not a number: refused). A flag given twice keeps the
+// last, as parseArgs does. Exit codes: 0 for --help, 2 for a usage error; the tool keeps its own for everything else (1:
+// a check failed). The text is written synchronously before the exit, so a pipe (| wc -l) gets every line.
+// Node built-ins only; tools that copy a tool alone into a temporary tree copy this file with it (tools/docs/test-rules.mjs,
+// the smoke test's release round).
+import fs from 'node:fs';
+import { parseArgs } from 'node:util';
+
+// write the whole text to stdout or stderr before going on (a pipe that is full answers EAGAIN: try again)
+export function say(text, fd = 1) {
+  const b = Buffer.from(text.endsWith('\n') ? text : text + '\n');
+  for (let at = 0; at < b.length;) {
+    try { at += fs.writeSync(fd, b, at, b.length - at); } catch (e) { if (e.code !== 'EAGAIN') throw e; }
+  }
+}
+export const flagName = (k, f) => (f.short && f.short === k ? '-' + k : '--' + k);
+// the usage: its lines, then the flags, each with its value and its help
+export function usageOf(spec) {
+  const F = Object.entries(spec.flags || {}).filter(([, f]) => !f.hidden);
+  const name = ([k, f]) => `${flagName(k, f)}${f.short && f.short !== k ? `, -${f.short}` : ''}${f.type !== 'boolean' ? ' ' + (f.value || '<value>') : ''}`;
+  const w = Math.max(0, ...F.map(e => name(e).length));
+  const L = [].concat(spec.usage || `node ${spec.tool}`).map((l, i) => (i ? '       ' : 'usage: ') + l);
+  if (spec.about) L.push(...[].concat(spec.about));
+  if (F.length) { L.push('flags:'); for (const e of F) L.push(`  ${name(e).padEnd(w)}  ${e[1].help || ''}`.trimEnd()); }
+  return L.join('\n');
+}
+// the one line for a parseArgs error, in the tool's own words
+function lineOf(e, spec) {
+  const m = /'(-[^' ,]+)(?:, (--[^' ]+))?/.exec(e.message || ''), flag = m ? m[1] : '', F = spec.flags || {};
+  const key = flag.replace(/^--?/, ''), f = F[key] || Object.values(F).find(x => x.short === key);
+  if (e.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') return `unknown flag ${flag}`;
+  if (e.code === 'ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL') return `${(/'([^']*)'/.exec(e.message) || [])[1] || 'an argument'}: this tool takes no such argument`;
+  if (e.code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
+    if (/does not take an argument/.test(e.message)) return `${flag} takes no value`;
+    return `${flag} needs a value${f && f.value ? ' ' + f.value : ''}`;
+  }
+  return String(e.message || e).split('\n')[0];
+}
+// parse; on a usage error throws { usage: true, line } when spec.throw is set (the tests), else prints and exits 2
+export function args(spec, argv = process.argv.slice(2)) {
+  const F = spec.flags || {}, own = Object.prototype.hasOwnProperty.call(F, 'help');
+  const options = {};
+  for (const [k, f] of Object.entries(F)) options[k] = Object.assign({ type: f.type === 'boolean' ? 'boolean' : 'string' }, f.short ? { short: f.short } : {});
+  if (!own) options.help = { type: 'boolean', short: 'h' };
+  const refuse = line => {
+    if (spec.throw) throw Object.assign(new Error(line), { usage: true, line });
+    say(`${spec.tool}: ${line}\n${usageOf(spec)}`);
+    process.exit(2);
+  };
+  let r;
+  try { r = parseArgs({ args: argv, options, strict: true, allowPositionals: !!spec.positionals }); }
+  catch (e) { if (!/^ERR_PARSE_ARGS_/.test(e.code || '')) throw e; return refuse(lineOf(e, spec)); }
+  const values = {};
+  for (const [k, f] of Object.entries(F)) {
+    let v = r.values[k];
+    if (v === '' && f.type !== 'boolean') return refuse(`${flagName(k, f)} needs a value${f.value ? ' ' + f.value : ''}`);
+    if (v !== undefined && f.type === 'number') { const n = Number(v); if (!Number.isFinite(n)) return refuse(`${flagName(k, f)} needs a number, not ${v}`); v = n; }
+    values[k] = v !== undefined ? v : 'default' in f ? f.default : f.type === 'boolean' ? false : undefined;
+  }
+  if (!own && r.values.help) {
+    if (spec.throw) return { values, positionals: r.positionals, help: true };
+    say(usageOf(spec));
+    process.exit(0);
+  }
+  return { values, positionals: r.positionals };
+}

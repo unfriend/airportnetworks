@@ -6,14 +6,14 @@
 //   writes the page and the figures from the repository as it is. --check writes nothing and exits 1 when one of them is
 //   not what this would write: the page is stale (run it after each release, docs/setup-and-release.md, step 6).
 // Every number and list is read, never copied by hand: the release (sw.js VERSION, whatsnew.json's date); the shell's
-// files (sw.js SHELL, index.html's script tags and HOST.mods FILES, relay/server.mjs APP_FILES and APP_DIRS) and their
+// files (tools/app-files.mjs, with each one's role; index.html's script tags) and their
 // sizes (bytes, and gzip by node:zlib at level 6; KB = 1,000 bytes); the packages (packages/index.json, each story.json);
 // what each story's program is made of (its main.js put together with the shared parts as the shell does,
 // tools/engine/late.mjs and pack.mjs; the other stories' files its src/program.json says it takes, found in its main.js
 // in runs of at least three lines); the framework's features (the parts each src/program.json names, FEATURES); the HOST
 // members the shared story code names (tools/engine/e*.js, kit.js); the parts pasted into the studio
 // (tools/studio/taken.txt) and into home.js (the //#use lines of tools/home/*.js); what is left (docs/plan.md,
-// "Left for later", its bullets; the plan rewritten in place since 14 December 2026, plan row RP). Only the one-line roles of things are text here (ROLE, TILES, GLOSS, FEATURES).
+// "Left for later", its bullets; the plan rewritten in place since 14 December 2026, plan row RP). Only the one-line roles of things are text here (TILES, GLOSS, FEATURES; the files' roles are tools/app-files.mjs's).
 // The page is static: no script (the relay's policy allows none), its font B612 from fonts/, code in the system's
 // monospace, light and dark by the system's setting. The developer logbook is internal and never named here.
 import fs from 'fs';
@@ -24,6 +24,7 @@ import { packed, AWAY } from '../engine/pack.mjs';
 import { assemble } from '../engine/late.mjs';
 import { groupNames } from '../engine/groups.mjs';
 import { useFile } from '../engine/story.mjs';
+import { swShell, relayFiles, RELAY_DIRS, MODULES, roles } from '../lib/app-files.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const check = process.argv.includes('--check');
@@ -58,15 +59,17 @@ const REL = (() => {
   return { n: +v[1], name: `networks-v${v[1]}`, date: `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` };
 })();
 const strings = t => [...t.replace(/\/\/[^\n]*/g, '').matchAll(/'([^']+)'/g)].map(x => x[1]);
-const SHELL = strings((/const SHELL = \[([\s\S]*?)\];/.exec(sw) || fail('sw.js has no SHELL'))[1]).map(s => s.replace(/^\.\//, '')).filter(Boolean);
-const APP_FILES = strings((/const APP_FILES = new Set\(\[([\s\S]*?)\]\)/.exec(server) || fail('relay/server.mjs has no APP_FILES'))[1]);
-const APP_DIRS = strings((/const APP_DIRS = new Set\(\[([\s\S]*?)\]\)/.exec(server) || fail('relay/server.mjs has no APP_DIRS'))[1]);
+// (17 December 2026: the app's files from tools/app-files.mjs, the one list, which release.mjs --check holds sw.js's SHELL,
+// the page's HOST.mods FILES and the relay's lists to)
+const SHELL = swShell(root).filter(Boolean);
+const APP_FILES = relayFiles();
+const APP_DIRS = RELAY_DIRS;
 const AT_START = (() => {
   // (three.min.js keeps its plain tag since v364, plan row TJ: the chooser writes another copy before it where developer
   // mode asks for one, and hides it: three-r187.min.js until the flip, three-r128.min.js since, step 10)
   return [...index.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(x => x[1]);
 })();
-const MODS = [...((/const FILES = \{([^}]*)\}/.exec(index) || fail('index.html\'s HOST.mods has no FILES'))[1]).matchAll(/(\w+): '([^']+)'/g)].map(x => ({ name: x[1], file: x[2] }));
+const MODS = MODULES.map(m => ({ name: m.key, file: m.file }));
 const INTERNAL = f => /^logbook\./.test(f) || f === PAGE;   // (the relay's own pages, not the app's: the logbook is internal, never named here)
 
 const IX = JSON.parse(read('packages/index.json'));
@@ -169,42 +172,8 @@ const NARRATION = PK.reduce((a, p) => {
 }, 0);
 
 // the shell's files by when they load; every file of SHELL in one group (a file this does not know goes to the last, and
-// the run says so: give it a ROLE)
-const ROLE = {
-  'index.html': ['the page: <code>HOST</code>, the one renderer and any VR or AR session, loading and swapping stories, the menu, settings, sound, live updates', 'the page itself'],
-  'sw.js': ['the service worker: the offline copy (<code>VERSION</code>, <code>SHELL</code>)', 'registered by the page'],
-  'stories/list.js': ['<code>STORY_EXTRA</code>: the pages that are not stories (the studio)', 'at start'],
-  'three.min.js': ['three.js r187, vendored: the copy every device loads (since the flip; r128 until then) unless developer mode asks for r128', 'at start, unless the chooser in the page takes r128 instead'],
-  'three-r128.min.js': ['three.js r128, vendored: the copy every device ran until the flip, kept beside r187 until the owner says it goes', 'at start instead of <code>three.min.js</code>, only where developer mode asks for it; not in the offline copy'],
-  'three-compat.js': ['the bridge between the two copies of three.js (<code>THREE.COMPAT</code>): r128 learns the newer names, r187 keeps r128\'s look', 'at start, after three.js'],
-  'three-r187.min.js': ['three.js r187 again, the same bytes as <code>three.min.js</code>: kept for the pages from before the flip', 'only by a page from before the flip whose device asked for r187; not in the offline copy'],
-  'sfx.js': ['the sound effects (<code>HOST.sfx</code>, played by <code>HOST.audio.fx</code>)', 'at start'],
-  'shared.js': ['shared rooms and the headset menu (<code>HOST.room</code>, <code>HOST.collab</code>, <code>FORMAT</code>)', 'at start'],
-  'home.js': ['the headset Stories screen (<code>HOST.home</code>), built from <code>tools/home/</code>', 'at start'],
-  'engine.js': ['the shared parts and the kit; puts a story together when it opens (<code>HOST.engine</code>)', 'when a story opens'],
-  'globe-land.js': ['the globe\'s land, kept out of <code>engine.js</code> (<code>HOST.globeLand</code>)', 'beside <code>engine.js</code>, only for a story whose parts name it'],
-  'occlusion.js': ['real walls hiding the scene in AR (<code>HOST.occlusion</code>)', 'when a headset session is asked for'],
-  'notes.js': ['the developer notebook (<code>HOST.notes</code>)', 'in developer mode'],
-  'perfrun.js': ['the performance run and the hands-on test (<code>HOST.perfRun</code>)', 'in developer mode'],
-  'bench.js': ['the headset bench: jobs from the test relay (<code>HOST.bench</code>)', 'in developer mode, bench on'],
-  'takes.js': ['takes: head, hands and voice recorded into a story\'s copy (<code>HOST.takes</code>)', 'in developer mode, in a headset, on a relay'],
-  'ik.js': ['the mannequin\'s arms and legs (<code>makeIK</code>)', 'by <code>shared.js</code>, when people\'s bodies are shown'],
-  'bodies.js': ['people\'s bodies in a room (<code>HOST.bodies</code>)', 'by <code>shared.js</code>, after <code>ik.js</code>'],
-  'output.js': ['the output page: a room\'s stage output (<code>HOST.out</code>)', 'by <code>shared.js</code>, when output starts'],
-  'peerjs.min.js': ['PeerJS 1.5.5, vendored', 'by <code>shared.js</code>, only for a peer-to-peer room'],
-  'flight.js': ['the VR goggles\' game (<code>HOST.flight</code>)', 'by a page that offers the goggles (the studio)'],
-  'lowpoly.js': ['the shell\'s own miniatures (<code>LOWPOLY_MODELS</code>)', 'when cards are drawn'],
-  'stories/studio.js': ['the studio (<code>HOST.register(\'studio\')</code>)', 'when <code>#studio</code> opens'],
-  'stories/studio-convert.js': ['the studio\'s converter on r128: model loaders, GLB export', 'when converting on a page on r128'],
-  'stories/studio-edit.js': ['the studio\'s arrows for moving things on a page, on r128', 'when editing on a page on r128'],
-  'stories/studio-core187.js': ['r187\'s own model loaders for the studio (three.js stage 1)', 'when <code>#studio</code> opens'],
-  'stories/studio-convert187.js': ['the studio\'s converter: model loaders, GLB export', 'when converting on a page'],
-  'stories/studio-edit187.js': ['the studio\'s arrows for moving things on a page', 'when editing on a page'],
-  'manifest.webmanifest': ['the install manifest', 'with the page'],
-  'icons/': ['the app\'s icons', 'with the page'],
-  'fonts/': ['B612, the app\'s font', 'with the page'],
-  'proteins.html': ['old links: a redirect to the story', 'only by an old link'],
-};
+// the run says so: give it a role in tools/app-files.mjs)
+const ROLE = roles();   // (each file's role is in tools/app-files.mjs)
 const SHELLGROUPS = (() => {
   const seen = new Set(), row = (files, key = files[0]) => { files.forEach(f => seen.add(f)); const r = ROLE[key] || ['', '']; return { label: key.endsWith('/') ? key : files.join(', '), dir: key.endsWith('/'), files, bytes: files.reduce((a, f) => a + bytes(f), 0), gz: files.reduce((a, f) => a + gzip(f), 0), gives: r[0], when: r[1] }; };
   const inShell = f => SHELL.includes(f);
@@ -222,8 +191,8 @@ const SHELLGROUPS = (() => {
   G.push({ name: 'The studio', rows: left.filter(f => f.startsWith('stories/studio')).map(f => row([f])) });
   G.push({ name: 'Old links', rows: [row(left.filter(f => /^(proteins|spatial)\.html$/.test(f)), 'proteins.html')] });
   const rest = SHELL.filter(f => !seen.has(f));
-  if (rest.length) { G.push({ name: 'Not sorted yet', rows: rest.map(f => row([f])) }); warn.push(`SHELL files with no group here: ${rest.join(' ')} (give each a ROLE in tools/docs/arch.mjs)`); }
-  for (const g of G) for (const r of g.rows) if (!r.gives) warn.push(`no ROLE for ${r.label} (tools/docs/arch.mjs)`);
+  if (rest.length) { G.push({ name: 'Not sorted yet', rows: rest.map(f => row([f])) }); warn.push(`SHELL files with no group here: ${rest.join(' ')} (give each a role in tools/app-files.mjs)`); }
+  for (const g of G) for (const r of g.rows) if (!r.gives) warn.push(`no role for ${r.label} (tools/app-files.mjs)`);
   for (const g of G) { g.bytes = g.rows.reduce((a, r) => a + r.bytes, 0); g.gz = g.rows.reduce((a, r) => a + r.gz, 0); }
   return G.filter(g => g.rows.length && g.rows.every(r => r.files.length));
 })();

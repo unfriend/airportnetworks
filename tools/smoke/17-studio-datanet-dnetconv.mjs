@@ -1,5 +1,5 @@
 import { SMOKE_URL, base, block, browser, errors, step } from './head.mjs';
-import { FPS_FAKE } from './fakes.mjs';
+import { FPS_FAKE } from '../lib/fakexr.mjs';
 // The studio's data networks (kind w, slice N2, e6zp_dnet.js; docs/agents/studio.md "Data networks"; tools/nets/SPEC.md):
 // the generated test scene's datanet (a 2,000-node pack with two picture pages and a bundle of 512-pixel pictures, and a
 // 300-node tables folder under originals/): its record, layout.json's datanets and the limit of 4; the pack loaded (its

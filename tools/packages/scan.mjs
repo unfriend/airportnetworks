@@ -19,18 +19,12 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
+import { fingerprint } from '../lib/fingerprint.mjs';
 
 const args = process.argv.slice(2), check = args.includes('--check');
 const ri = args.indexOf('--root');
 const root = ri >= 0 ? path.resolve(args[ri + 1]) : path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dir = path.join(root, 'packages'), out = path.join(dir, 'index.json'), API = 1;
-function fingerprint(s) {
-  let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
-}
 // (text as the browser reads it, so main.js's fingerprint is the one HOST.load computes; the rest byte for byte)
 const TEXT = /\.(js|mjs|json|md|txt|css|html|svg|csv|tsv|xml|gltf|obj|mtl|glsl|vert|frag|ya?ml)$/i;
 const fileFp = f => { const b = fs.readFileSync(f); return fingerprint(TEXT.test(f) ? b.toString('utf8').replace(/^﻿/, '') : b.toString('latin1')); };
