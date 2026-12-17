@@ -10,7 +10,7 @@ import { SMOKE_ROOT, block, browser, errors, step } from './head.mjs';
 // HOST.mods.load('devLate') fetches nothing (and gives HOST's member once one is there); fps() changes when its file
 // changes (the scan run again, the index read again); a copy without the folders offers nothing and throws nothing; and,
 // with the service worker, the tool's file is not taken at install but kept once fetched, so an offline start loads it from
-// the cache. (The fixture's globals are read as HOST['devTry'], so tools/spec/scan.mjs does not take them for HOST
+// the cache, the developer notebook too (extras/notebook/, copied in where this checkout has it). (The fixture's globals are read as HOST['devTry'], so tools/spec/scan.mjs does not take them for HOST
 // members the tools use.)
 block('developer tools', async () => {
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
@@ -26,6 +26,8 @@ block('developer tools', async () => {
     for (const f of ['stories/list.js', 'tools/packages/SPEC.md', 'index.html', 'shared.js', 'home.js']) { fs.mkdirSync(path.dirname(path.join(M, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(M, f)); }
     fs.mkdirSync(path.join(M, 'extras'));
     if (fs.existsSync(path.join(ROOT, 'extras', 'ships'))) fs.cpSync(path.join(ROOT, 'extras', 'ships'), path.join(M, 'extras', 'ships'), { recursive: true });
+    // (the developer notebook, the first real developer tool, step 3: in the copy with the tools, where this checkout has it)
+    if (dev && fs.existsSync(path.join(ROOT, 'extras', 'notebook'))) fs.cpSync(path.join(ROOT, 'extras', 'notebook'), path.join(M, 'extras', 'notebook'), { recursive: true });
     const tool = (key, global, needs, code) => {
       fs.mkdirSync(path.join(M, 'extras', key));
       fs.writeFileSync(path.join(M, 'extras', key, 'extra.json'), JSON.stringify({ api: 1, title: 'Tool ' + key, desc: 'A throwaway developer tool of the smoke test.', entry: key + '.js', dev: true, global, link: 'shell', needs }, null, 2) + '\n');
@@ -114,13 +116,18 @@ block('developer tools', async () => {
         const ships = ix().extras.find(m => m.key === 'ships');
         if (ships) await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), srv.url + 'extras/ships/' + ships.entry + '?v=' + ships.files[ships.entry], { timeout: 90000, polling: 1000 });
         if (await held()) throw new Error('the tool\'s file was taken at install');
+        // (the notebook likewise, where listed: not taken at install, kept once fetched; HOST.mods.load('notes') asks the slot)
+        const nb = ix().extras.find(m => m.key === 'notebook' && m.dev), nbu = nb ? srv.url + 'extras/notebook/' + nb.entry + '?v=' + nb.files[nb.entry] : '';
+        if (nb && await sp.evaluate(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), nbu)) throw new Error('the notebook was taken at install');
         if (!await sp.evaluate(() => HOST.mods.load('devTry').then(t => !!t))) throw new Error('not loaded online');
         await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), srv.url + 'extras/devtry/devtry.js?v=' + fp, { timeout: 20000, polling: 500 });
+        if (nb && !await sp.evaluate(() => HOST.mods.load('notes').then(t => !!t && t === HOST.notes))) throw new Error('the notebook not loaded online');
+        if (nb) await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), nbu, { timeout: 20000, polling: 500 });
         await sctx.setOffline(true);
         await sp.reload();
         await sp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.extras && HOST.extras.state().read, null, { timeout: 60000 });
-        const r = await sp.evaluate(async () => ({ t: !!(await HOST.mods.load('devTry')), set: !!HOST['devTry'], list: HOST.extras.list().map(m => m.key) }));
-        if (!r.t || !r.set) throw new Error('offline: ' + JSON.stringify(r));
+        const r = await sp.evaluate(async () => ({ t: !!(await HOST.mods.load('devTry')), set: !!HOST['devTry'], list: HOST.extras.list().map(m => m.key), nb: !!(await HOST.mods.load('notes')) && !!HOST.notes }));
+        if (!r.t || !r.set || (nb && !r.nb)) throw new Error('offline: ' + JSON.stringify(r));
         if (errs.length) throw new Error(errs.join(' | '));
       } finally { await sctx.close(); }
     });
