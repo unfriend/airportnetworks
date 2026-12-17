@@ -41,8 +41,9 @@ const OPEN_S = 30, STORY_S = 30;
 const STORIES = ['airports', 'ppicell', 'hello', 'studio'];
 // the page's own globals the tools and the bench read (HOST and THREE are plain script globals: page.evaluate reaches them)
 const GLOBALS = ['HOST', 'THREE', 'STORY_EXTRA', '__collabLog'];
-// the factory's return every story keeps (AGENTS.md, Layout)
-const FACTORY = ['inputs', 'caption', 'recenter', 'panels', 'xrPose', 'collab', 'peek', 'dispose'];
+// the factory's return every story keeps (AGENTS.md, Layout); info and openStories, the declared hook (the modularity
+// review's row 7), as the story is on show: the engine's storyReturn, or the shell's seam (legacyInfo) for an older one
+const FACTORY = ['inputs', 'caption', 'recenter', 'panels', 'xrPose', 'collab', 'info', 'openStories', 'peek', 'dispose'];
 // an address switch a story reads, at work: the example story opened at a moment, paused there
 const AT = { key: 'hello', t: 30 };
 

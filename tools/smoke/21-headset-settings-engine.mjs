@@ -870,4 +870,61 @@ block('engine', async () => {
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
   });
+  // (the declared hook, the modularity review's row 7) what the shell reads of a story: airports through the engine's
+  // storyReturn (info.v 1), ppicell through the shell's seam, legacyInfo (v 0); on each, building() seen true while its
+  // sets build and false once loaded, every member the same as the peek it stands for, and openStories giving the same
+  // Stories screen (its answer, XR.stories and XR.inStory) as the string the shell ran before, on both paths alike
+  await step('engine: the declared hook, info and openStories, on the engine\'s path (airports) and the seam\'s (ppicell)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), hp = await ctx.newPage(), out = [];
+    hp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
+    try {
+      await hp.goto(base + 'index.html?nosw');
+      await hp.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports') && HOST.packages.get('ppicell')), null, { timeout: 60000 });
+      const seen = {};
+      for (const k of ['airports', 'ppicell']) {
+        // building() each frame from the story's start until 30 frames after it is loaded and building no more
+        seen[k] = await hp.evaluate(async k => {
+          await HOST.start(k);
+          const c = HOST.cur, r = { key: HOST.curKey, v: c.info && c.info.v, on: 0, off: 0, doneOff: 0 };
+          const t0 = performance.now();
+          await new Promise(res => { const tick = () => {
+            const b = c.info.building(), done = !!c.peek('LOAD.done');
+            if (b) r.on++; else r.off++;
+            if (done && !b) r.doneOff++; else r.doneOff = 0;
+            if (r.doneOff >= 30 || performance.now() - t0 > 120000) res(); else requestAnimationFrame(tick); };
+            tick(); });
+          r.endBuilding = c.info.building();
+          const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+          r.members = { chapters: c.info.chapters() === c.peek('CH'), end: c.info.end() === c.peek('T_END'), chapterEnds: same(c.info.chapterEnds(), c.peek('CH.map(c => narrT(c.b))')),
+            camera: c.info.camera() === c.peek('GL.camera'), inXR: c.info.inXR() === !!c.peek('XR.on'), stories: c.info.stories() === !!c.peek('XR.stories'), inStory: c.info.inStory() === !!c.peek('XR.inStory') };
+          // openStories against the string the shell ran before (HOST.putPlace), from a closed Stories screen, each way
+          const OLD = b => '{ const k = typeof xrHomeOK !== \'function\' || xrHomeOK(); XR.stories = k; XR.inStory = !k || ' + b + '; } XR.stories';
+          const shut = () => c.peek('XR.stories = false, XR.inStory = false');
+          r.open = [];
+          for (const b of [false, true]) {
+            shut(); const a = c.openStories(b), as = c.peek('[XR.stories, XR.inStory]');
+            shut(); const o = !!c.peek(OLD(b)), os = c.peek('[XR.stories, XR.inStory]');
+            r.open.push({ b, a, as, o, os });
+          }
+          shut();
+          r.homeOK = !!c.peek('xrHomeOK()');   // (the shell's Stories screen hosted: openStories opens it, else the story's own panel)
+          return r;
+        }, k);
+      }
+      const A = seen.airports, P = seen.ppicell;
+      if (A.v !== 1) out.push(`airports' info.v is ${A.v} (want 1: the engine's storyReturn)`);
+      if (P.v !== 0) out.push(`ppicell's info.v is ${P.v} (want 0: the shell's seam, legacyInfo)`);
+      for (const r of [A, P]) {
+        if (!r.on) out.push(`${r.key}: building() never true while its sets built (${r.off} frames false)`);
+        if (r.doneOff < 30 || r.endBuilding) out.push(`${r.key}: building() not false once loaded (${JSON.stringify({ doneOff: r.doneOff, end: r.endBuilding })})`);
+        const bad = Object.keys(r.members).filter(m => !r.members[m]);
+        if (bad.length) out.push(`${r.key}: info.${bad.join(', info.')} not the same as the peek it stands for`);
+        for (const o of r.open) if (o.a !== r.homeOK) out.push(`${r.key}: openStories(${o.b}) answered ${o.a}, xrHomeOK() is ${r.homeOK}`);
+        for (const o of r.open) if (o.a !== o.o || JSON.stringify(o.as) !== JSON.stringify(o.os)) out.push(`${r.key}: openStories(${o.b}) gave ${o.a} ${JSON.stringify(o.as)}, the old string ${o.o} ${JSON.stringify(o.os)}`);
+      }
+      if (JSON.stringify(A.open) !== JSON.stringify(P.open)) out.push(`openStories on the two paths differs: airports ${JSON.stringify(A.open)}, ppicell ${JSON.stringify(P.open)}`);
+      console.log(`  engine: the declared hook: airports v ${A.v}, building ${A.on} frames then false; ppicell v ${P.v}, building ${P.on} frames then false; openStories ${JSON.stringify(A.open.map(o => [o.a, o.as]))} on both`);
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'engine: ' + o));
+  });
 });
