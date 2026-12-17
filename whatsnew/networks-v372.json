@@ -1,0 +1,15 @@
+{
+  "version": "networks-v372",
+  "date": "2026-12-17",
+  "new": [
+    "Quantum network compression: on the blurred and random example networks, the slowest modes are now worked out until they settle, so the cut into cells there is the right one and no longer shifts with tiny rounding.",
+    "Under the hood: the shared parts the stories are put together from now keep every name a story uses, and a few new checks for the people building the stories. Nothing else you see changes."
+  ],
+  "test": [
+    "The qubits story's own test checks its modes without a library, and they now agree with a full eigen-decomposition from a pinned library on all four example networks.",
+    "Every story was rebuilt from its sources, and the builds' own checks pass."
+  ],
+  "untested": [
+    "The qubits story on a headset: the new mode finder works in short steps between frames, but its frame time in a headset is not measured yet."
+  ]
+}
