@@ -314,9 +314,10 @@ names a path ending `kit.js`, the studio's too (and the design room's, until its
   the globe's land were counted in and out), packed by `node tools/engine/pack.mjs`, `--check`; never edited by
   hand): `HOST.engine = { api: 1, parts: { <area>: { <name>: <text> } }, kit, assemble }`, every part of every
   `tools/engine/e*.js` (all variants) and the kit. Nothing runs at load but setting `HOST.engine`: no listener, no
-  timer. Loaded on demand through `HOST.mods` (`engine`, its fingerprint in `MODS_FP`); in `sw.js` `SHELL`, the relay's
-  `APP_FILES` and `SHELL_FILES`, the shell's id, `tools/live.mjs`'s and the smoke's release-step copies, the overlay's
-  `APP_TOP`; `tools/engine/all.mjs` packs it. So a change to a part or the kit is a shell release (bump `VERSION`),
+  timer. Loaded on demand through `HOST.mods` (`engine`, its fingerprint in `MODS_FP`); named once, in
+  `tools/app-files.mjs` (`FILES` and `MODULES`), from which `node tools/release.mjs` stamps `sw.js` `SHELL`, the page's
+  table and the relay's lists, and which the shell's id, the overlay, `tools/live.mjs` and the smoke's release-step copy
+  read; `tools/engine/all.mjs` packs it. So a change to a part or the kit is a shell release (bump `VERSION`),
   and reaches airports at its next opening with no change to any file of the story.
   Floors (since v308): a part is new at the release that brought it, `PART_FLOOR` in `tools/engine/story.mjs`, and a story that
   takes it needs that release in its `story.json` `needs` (the build refuses a lower one, `tools/release.mjs --check` one above
@@ -330,9 +331,8 @@ names a path ending `kit.js`, the studio's too (and the design room's, until its
   `pack.mjs`'s, and its test of a line, `esc` and `named`, the same two lines word for word: `pack.mjs` checks both),
   and `HOST.mods.join()` adds the parts of those that came to `HOST.engine.parts`. The
   programs put together are unchanged byte for byte; `engine.js` went from 750,667 to 616,728 bytes (gzip 270 to 204 KB),
-  so every story's opening loads and parses less (`tools/engine/SPEC.md`, "The land, a file of its own"). In `sw.js`
-  `SHELL`, the relay's `APP_FILES` and `SHELL_FILES`, `release.mjs`'s `MODS` and the shell's id, the overlay's `APP_TOP`,
-  `tools/live.mjs`'s and the smoke's release-step copies.
+  so every story's opening loads and parses less (`tools/engine/SPEC.md`, "The land, a file of its own"). Named once, in
+  `tools/app-files.mjs`, as `engine.js` is.
 - The loader (`index.html`): `HOST.load` takes `HOST.loadLate` for a package whose index entry has `engine` (the scan
   copies it from `story.json`; the shell takes a whole number of 1 or more, any other value is refused as a story too
   new). It fetches `main.js` as text at the usual address (`main.js?v=<fp>`, which the service worker answers; fresh:

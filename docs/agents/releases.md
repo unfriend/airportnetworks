@@ -1,13 +1,13 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 19: Releasing (3.8 KB)
-- 57: Built files (3.1 KB)
-- 81: Rebuilding dependants (3.5 KB)
-- 116: The logbook and the md files (1.5 KB)
-- 132: Vendoring: the three tiers (2.6 KB)
-- 161: Files a build rewrites (1.6 KB)
-- 179: Git steps (0.7 KB)
+- 19: Releasing (4.2 KB)
+- 60: Built files (3.1 KB)
+- 84: Rebuilding dependants (3.5 KB)
+- 119: The logbook and the md files (1.5 KB)
+- 135: Vendoring: the three tiers (2.6 KB)
+- 164: Files a build rewrites (1.6 KB)
+- 182: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -37,7 +37,10 @@ December 2026)" and "House rules and the owner's working words".
   A new file the app needs: its entry, `node tools/release.mjs`, a new `VERSION`. A new module: its file's entry and its
   line in `MODULES`, the release, and the call site (`HOST.mods.load('<key>')`; one handed a link also its line in
   `linked()`, until the loaders' row makes that a table). `node relay/test.mjs` still checks every file `SHELL` names
-  is served.
+  is served. Never edit `SHELL`, the page's `FILES` or the relay's lists by hand: the next release writes over them, and
+  `sw.js` and the page do not yet say so in a comment (it waits for a release that changes those files anyway). Lists
+  left by hand on purpose: `tools/spec/scan.mjs`'s `peekFiles` (the files that read `peek`, not the app's files) and
+  `tools/collab.mjs`'s reload round `FILES` (what old releases held).
 - **One fingerprint**: `tools/lib/fingerprint.mjs`, imported by every Node tool and test. The three copies that run where
   no tool is (the page's `HOST.fingerprint`, `sw.js`'s and the relay's) stay text; `release.mjs --check` evaluates each on
   a few sample texts (empty, ASCII, non-ASCII, 1 MB) and is red when one answers otherwise or cannot be found.
