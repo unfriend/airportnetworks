@@ -608,7 +608,7 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
   the test switches (`collabAuto*`, `collabAskDefault`, `collabMenus`, `tutorialHold`, `runAuto` ...), and the output
   page.
 - A headset in bench mode (also while it comes on, `HOST.benchSoon`, or a job holds it) or on a performance run is never
-  reset at all (`defHeld`): bench mode needs developer mode and ends without it (`bench.js`), and a performance run sends
+  reset at all (`defHeld`): bench mode needs developer mode and ends without it (`extras/bench/bench.js`), and a performance run sends
   its results only in developer mode. It logs `settings defaults: not on this headset` `{ why, held }`
   (`defaultsState().held`).
 - Each device reset says so: the notice *Settings back to the defaults* in a headset session (the page's toast on a

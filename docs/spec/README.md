@@ -21,14 +21,14 @@ part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs so
 
 - `scan`: the `HOST` members and `HOST.a.b` forms the stories, the shared engine, the Stories screen and the studio use
   (52 and 113), the members and forms the tools and the shell's modules use (80 and 700, in 47 tool files and 13
-  modules: `shared.js`, `bench.js`, `notes.js` ...), the names the shell reads of a story's factory (13) and of its
+  modules: `shared.js`, `extras/bench/bench.js`, `extras/notebook/notes.js` ...), the names the shell reads of a story's factory (13) and of its
   `collab` (4), the roots `peek` reads in the shell, the bench and the tests, and every `THREE.<name>` the app uses (173),
   against `tools/spec/host.json`. A new use shows up as a new name. Of the 194 roots `peek` reads, 188 are names of the
   app: seen in one of the four stories, or declared in a story's or the shell's file; for the 68 that only stories not
   opened declare (`selectCity`, `NET_ALL`, `CDATA` ...) the check is that those files still declare them. The other 6
   are declared nowhere (guarded reads such as `typeof xrPlaceGlobe === 'function'`, or text in a pattern the parser took
   for a name); the result line names them and nothing pins them.
-- `host`: each of those members (84) and forms (564) exists on the page with the type it had; one a module sets (bench.js
+- `host`: each of those members (84) and forms (564) exists on the page with the type it had; one a module sets (`extras/bench/bench.js`
   sets `HOST.bench`) is still set by its file; one read behind a guard and never set (`HOST.globe`) stays unset. 145 forms
   hang on a module's member that is not loaded here (`HOST.bench.state` ...): not read.
 - `factory`: the factory's return (`inputs, caption, recenter, panels, xrPose, collab, info, openStories, peek, dispose`:
@@ -43,7 +43,7 @@ part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs so
   read). A rename inside the engine breaks the bench, the notes and the tests.
 - `globals`: `HOST`, `THREE`, `STORY_EXTRA` and `__collabLog` on the page.
 - `ids`: 96 element ids the stories and tools look up, 80 in the page's markup at start, the rest still made by the
-  shell file that makes them (bench.js's `benchBar` ...).
+  shell file that makes them (`extras/bench/bench.js`'s `benchBar` ...).
 - `groups` (the modularity and code review, plan row MR, row 8; no page): every `HOST` name and `HOST.collab` member the
   code uses or sets is in a group of `tools/spec/surface.json`, and each file uses only what its audience may ("HOST's
   groups" below).
@@ -109,8 +109,8 @@ once from the code of networks-v376 (`node tools/spec/surface.mjs --seed` prints
 
 - `host` and `collab` put each `HOST` name and each `HOST.collab` member in a group, the lowest audience that may use it:
   `story` (a story's code and the engine's parts), `shell` (the shell's code, its Stories screen and modules, the
-  extras), `tools` (the bench, the developer module `bench.js`, the developer tools in `extras/` (`dev: true`: the
-  notebook, the takes and the performance run, `extras/notebook/`, `extras/takes/` and `extras/perfrun/`; the tools'
+  extras), `tools` (the bench, the developer tools in `extras/` (`dev: true`: the notebook, the takes, the performance
+  run and the bench, `extras/notebook/`, `extras/takes/`, `extras/perfrun/` and `extras/bench/`; the tools'
   whatever the files map says, `devExtras` in `tools/spec/scan.mjs`), and the tests).
   The shell may use story names; the tools any.
 - `only: [keys]` narrows a story name to those stories: the seam for the older stories' leftovers (`HOST.curKey` for

@@ -9,17 +9,17 @@
 - 260: Cross-checks with pinned libraries (2.4 KB)
 - 280: Listing the tests and the docs' tools (6.3 KB)
 - 347: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 398: The smoke test (`tools/smoke.mjs`) (85.7 KB)
+- 398: The smoke test (`tools/smoke.mjs`) (87.1 KB)
   - 461: Smoke blocks (49.9 KB)
   - 546: `--only <words>` and `--block <id>` (2.1 KB)
   - 568: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 578: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 822: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
-- 920: Other tools (54.0 KB)
-- 993: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1005: Known red results on this machine (31.4 KB)
-- 1068: Traps for a test writer (12.1 KB)
-- 1181: Useful URL hashes and the console (4.8 KB)
+  - 578: The headset bench: testing on the real Quest from the cloud (v232) (28.2 KB)
+- 835: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
+- 933: Other tools (54.1 KB)
+- 1006: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1018: Known red results on this machine (31.4 KB)
+- 1081: Traps for a test writer (12.1 KB)
+- 1194: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -627,7 +627,7 @@ run `whole <key>` and `run dev` for a baseline before the push and keep the job 
 `tools/lib/fakexr.mjs`, its frames on the page's clock), and only `tools/bench/bench.mjs` to drive it (script jobs on a second
 relay with `--bench-scripts`, on a page without a session; the fixed view, v233, on a second pretend headset lying
 pitched and rolled near the floor, `XR_LYING`, with offset spaces the smoke fake lacks, `XR_OFFSETS`); `node relay/test.mjs
---bench` is the relay's part (seconds). Run both after touching `bench.js`, `relay/bench.mjs`, the bench's routes or
+--bench` is the relay's part (seconds). Run both after touching `extras/bench/bench.js`, `relay/bench.mjs`, the bench's routes or
 `tools/bench/bench.mjs` (`--only whole`, about 30 s: the whole-story run's command, step and table; `--only studio`;
 `--only floor`, about 30 s: the studio's floor in the fixed view, V1c, below).
 Its main section, after the probes, checks the ghost hands (7 December 2026, `tools/bench/SPEC.md` 35): a job hides both
@@ -746,8 +746,10 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   group picks a scene the relay does not have: `run` says so before posting, `room wait until studio` fails in under a minute
   naming it, and a sync point wanting `state` says why the actor has none (SPEC 37.8). Its `bliss-xp` is the repository's;
   the test relay's own is an older copy, so the move on that one is proved only on the headsets. Before
-  a release add `--unreleased` (any round): `index.html` is served with an empty `MODS_FP` so the working tree's `bench.js`
-  runs (otherwise the page refuses a `bench.js` of another release and never reaches phase *enter*), and Chromium's local
+  a release add `--unreleased` (any round): `index.html` is served with an empty `MODS_FP` so the working tree's modules
+  run (the bench itself, `extras/bench/bench.js` since the developer tools as folders, row 10, step 6, is checked against
+  `extras/index.json` instead, which a scan keeps current: a branch that changes a shell file runs the test in a stamped
+  copy, `releases.md`), and Chromium's local
   network checks are off (a routed page has no address space, and its socket to the relay was blocked). What it cannot
   prove: two real devices, a physical shared space (each page lines up by its own pretend hand in memory), Wi-Fi, a worn
   headset. After touching `bench.js`'s group steps, `relay/server.mjs`'s groups or `tools/bench/cmd/group.mjs`.
@@ -757,6 +759,17 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   after the review's fixes, on three pretend Quests in a scratch copy of `togetherRound`'s set-up (about 90 and 100 s,
   every step ok, the soft ones too).
   Its checks are the probe `bench/probes/presenter.js` (a script step never runs in a room).
+- `node tools/bench/test.mjs --only start` (the developer tools as folders, plan row MR, row 10, step 6, about a minute;
+  the whole test runs it too; `tools/bench/SPEC.md` 46): the bench's start from `extras/bench/`, on pages seeded as a
+  bench headset (its id, bench mode kept): the extras' index served 8 s late, the index 404 then 200 (with a bench room's
+  marker), the bench's file 404 then 200 and 503 twice then 200, every `extras/` request failing as with no network and
+  back: in each bench mode, the marker (while it waits) and the id are kept, the bar and `HOST.benchWait()` say why in
+  plain words, and the bench comes by itself; three pages not in bench mode ask the relay nothing; under a service worker
+  a bench loaded once starts again offline, and a newer bench the index names is taken over the cached one.
+  `--only folder` (about 1 minute; the whole test too): a copy of the app under a relay of its own with `--watch`, a
+  comment added to its `extras/bench/bench.js` and the scan run there: the idle bench page reloads once, posts its short
+  run (a stand-in `after.json`) exactly once, and status's `bench` column moves to the new fingerprint. After touching the
+  boot's bench block (`tools/shell/index/26-boot-and-offline.html`) or the slot's `tool`, `why` or `load`.
 - `node tools/bench/test.mjs --only short` (step 1c, about 4 minutes, a relay of its own; the whole test runs it too): the
   automatic plans after a release on a page with no session, the plans stand-ins and the waits shortened
   (`tools/bench/SPEC.md` 34.4): the real `after.json` cut into six jobs; a new shell posts the short run, not the long
@@ -932,7 +945,7 @@ One row a tool; each is a Node script run from the repository's root.
 | `tools/lib/slow.mjs` | (the tests' kit) | a Playwright whose pages run their scripts slowed (Chromium's own CPU throttling): `PLAYWRIGHT_MODULE=$PWD/tools/lib/slow.mjs SLOW_RATE=6 node tools/collab.mjs --net` (every test that reads `PLAYWRIGHT_MODULE`); `SLOW_RATE` how many times slower (4 by default); a page's drawing (SwiftShader) and the relay keep their speed. For a check red only under load, caught alone without loading a shared machine |
 | `node tools/room-test.mjs [--port n]` | `room-test/` | about 1 min; its own relay on a free port (8131 before row K); a pretend headset with a real depth texture array; it still stands at the origin (no seat, not moved off it as smoke's and collab's were), so it cannot catch an origin-only fault |
 | `node tools/output/test-page.mjs` | `output.js` | the output page's MIDI, OSC and clock |
-| `node tools/bench/test.mjs [--shots dir]`, `node relay/test.mjs --bench` | `bench.js`, `relay/bench.mjs`, `tools/bench/bench.mjs` | the headset bench (above, "The headset bench"); the cloud's tool on the real headset is `tools/bench/bench.mjs` |
+| `node tools/bench/test.mjs [--shots dir]`, `node relay/test.mjs --bench` | `extras/bench/bench.js`, the boot's bench block, `relay/bench.mjs`, `tools/bench/bench.mjs` | the headset bench (above, "The headset bench"); the cloud's tool on the real headset is `tools/bench/bench.mjs` |
 | `node tools/bench/test-tool.mjs`, `node tools/notes/test.mjs` | `tools/bench/bench.mjs` and `tools/bench/cmd/`; `notes.js`, `notes/index.html` | the cloud tool's commands; the replay snapshot and the test list (above, "The shorter loop") |
 | `node tools/notes/notes.mjs perfrun <a> [<b>] [--md f]` | (reading, not a test) | the performance run's results as a Markdown table, or two compared segment by segment; each a run log's id on the relay (`NOTES_RELAY`, `NOTES_TOKEN`), its pulled `log.json` or a page's *Download JSON* file. Headless numbers are software drawing: they mean nothing for a headset |
 | `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; imports `FPS_FAKE` and `OCCL_FAKE` from `tools/lib/fakexr.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |

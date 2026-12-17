@@ -160,9 +160,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   *Performance run*, offered only while the index lists it). Its card and
   read-out in a headset are drawn by `shared.js` (`drawPerf`); its results go to the notebook's run log and are read by
   `node tools/notes/notes.mjs perfrun` ("The performance run" in shell.md).
-- `bench.js` - the headset bench (`HOST.bench`, v232): bench mode (developer mode, `#dev=on&bench=on`) takes jobs from the
-  relay's `--bench` and runs them (open, seek, explore, measure with perfrun's recorder, pretend rays, the eye's picture,
-  borrowed settings, probes); loaded on demand (`HOST.mods`). Its line in a headset is drawn by `shared.js`
+- `extras/bench/bench.js` (at the root until the developer tools as folders, plan row MR, row 10, step 6; a developer tool
+  since, with its `extra.json` and `README.md`) - the headset bench (`HOST.bench`, v232): bench mode (developer mode,
+  `#dev=on&bench=on`) takes jobs from the relay's `--bench` and runs them (open, seek, explore, measure with perfrun's
+  recorder, pretend rays, the eye's picture, borrowed settings, probes); loaded on demand (`HOST.mods.load('bench')`,
+  which asks the extras' slot; the page's start asks again while bench mode is wanted, shell.md "The headset bench"). Its line in a headset is drawn by `shared.js`
   (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads; datanet, slice N2: the studio's data network loaded, a node picked and selected by the pretend hand; takes, v304: a synthetic take's cost and place, `bench/takes/walk.json`; inputs, v305: the input sources the headset reports and what is drawn mid-eye) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, drawlab, the draw lab's ladders, datanet, slice N2: the studio's test scene `datanet` from the relay at the fixed and near views, memes, slice N3: the same for the owner's meme set converted into the relay's scene `memes`, written, not run, takes, v304, the takes probe in hello and lbi, ghost, v305, the inputs probe in hello and the studio, drawlab-ab, step 10: the draw lab's A/B of the shared drawing parts, and memes-top, V1b: the meme set's top look with the scene's root 3.59 and 4.04 m under the head, a script step; `hover-ab`, v291: the A/B of `engine.hover`, pointing at the panels in explore in airports and lbi, with its script step `hover-ab.js`, read by `tools/bench/hover-read.mjs`; `molc-ab`, step 10: the draw lab's middle level of `MOLC` with controls; `netballs`, V3 (the network story starter): a small data network drawn as real spheres, fixed and near, a pick, a glide and the budget; `studio-edit`, v241: bliss-xp viewed, edited with a pretend hand, viewed again, SPEC 19) are
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
@@ -692,10 +694,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   entry script, an optional sounds script, its `README.md`) that nothing outside it names, and `extras/index.json`
   (written by `tools/packages/scan.mjs` beside `packages/index.json`, never by hand). `extras/ships/` - the spaceships
   (v132, the shell's `ships.js` until v373): `ships.js` (the game), `sounds.js` (its eleven sounds), `README.md` (how it
-  plays, the shared set, its tests). `extras/notebook/`, `extras/takes/` and `extras/perfrun/` - developer tools
-  (`dev: true`, since the developer tools as folders, plan row MR, row 10, steps 3 and 4): the developer notebook
+  plays, the shared set, its tests). `extras/notebook/`, `extras/takes/`, `extras/perfrun/` and `extras/bench/` - developer
+  tools (`dev: true`, since the developer tools as folders, plan row MR, row 10, steps 3, 4 and 6): the developer notebook
   (`global: "notes"`; its key is not `notes`, since `sw.js` never caches a path holding `/notes/`, the notes page's), the
-  takes and the performance run, listed above. Kept like the packages: the service worker's `networks-packages` cache (each listed
+  takes, the performance run and the headset bench, listed above. Kept like the packages: the service worker's `networks-packages` cache (each listed
   extra's code and sounds taken at install, a developer tool's once first fetched), the relay serving it deep (`APP_DIRS`, `APP_DEEP`), no `VERSION` for a change
   inside one.
 - `tools/extras/template/` - a starter extra to copy to `extras/<name>/` (`extra.json` without a key, `main.js`: a menu

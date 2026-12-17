@@ -6,10 +6,10 @@
 - 54: What the bench cannot show (1.6 KB)
 - 73: The plans run by hand: rooms, crowd, together, presenter (2.6 KB)
 - 98: The shorter loop (0.5 KB)
-- 105: After a push (4.2 KB)
-- 143: Pushes and measurements (1.2 KB)
-- 157: A headset picture hunt (0.5 KB)
-- 164: Charts for the logbook (0.3 KB)
+- 105: After a push (4.9 KB)
+- 149: Pushes and measurements (1.2 KB)
+- 163: A headset picture hunt (0.5 KB)
+- 170: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -129,7 +129,13 @@ asks again after a push keeps even the short run away; the gate after a push ope
 Waiting for a release to reach the headset: grep the status row as `| networks-vN |`, not `networks-vN`, because a page
 that has not reloaded reads *(the site serves networks-vN: not reloaded yet)* and a plain grep takes that for the new
 release (v275); after the first match check three times in a row before measuring or telling the owner (v278: the first
-match came while another fetch still showed v277, a rollover moment). If the headset page stays on the old shell (*stale
+match came while another fetch still showed v277, a rollover moment). A change inside `extras/bench/` alone (the bench is
+a developer tool there since the developer tools as folders, plan row MR, row 10, step 6) is no release: no new
+`VERSION`, so the release column stays; the headset reloads at idle on the extras' new index and posts its short run as
+after a new shell (why *update: shell N*). It has reached the headset when status's last column, `bench`, shows the first 8
+characters of `extras/index.json`'s `fp` for `bench` (`shell` for a page from before the move), again three times in a row.
+A headset whose page cannot load the bench stays in bench mode and asks again by itself, saying why in a bar on the page
+(it sends no hello meanwhile, so status loses it after ten minutes; `tools/bench/SPEC.md` 46). If the headset page stays on the old shell (*stale
 shell: runs networks-v280, the site serves networks-v282*, stories in the new form *did not start within 90 s*):
 `node tools/bench/bench.mjs send reload --hs <id> --need any --wait 90`; the short run then queues (about 8 minutes; a measuring job
 of ours goes before its queued parts, which are not cancelled). If `status` says *No headset seen in the last ten minutes* while the adb helper is alive,
