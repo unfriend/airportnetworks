@@ -1,23 +1,24 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 28: When the suites run (1.8 KB)
-- 45: Which suite after which change (22.7 KB)
-- 113: The contract test (three.js stage 1) (2.3 KB)
-- 135: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 179: Listing the tests and the docs' tools (4.9 KB)
-- 233: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 279: The smoke test (`tools/smoke.mjs`) (81.4 KB)
-  - 331: Smoke blocks (46.9 KB)
-  - 415: `--only <words>` and `--block <id>` (2.0 KB)
-  - 437: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 447: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 691: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.0 KB)
-- 789: Other tools (53.2 KB)
-- 861: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 873: Known red results on this machine (31.4 KB)
-- 936: Traps for a test writer (12.1 KB)
-- 1049: Useful URL hashes and the console (4.8 KB)
+- 29: When the suites run (1.8 KB)
+- 46: Which suite after which change (23.1 KB)
+- 116: The contract test (three.js stage 1) (2.3 KB)
+- 138: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
+- 182: Cross-checks with pinned libraries (2.3 KB)
+- 202: Listing the tests and the docs' tools (4.9 KB)
+- 256: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 302: The smoke test (`tools/smoke.mjs`) (81.4 KB)
+  - 354: Smoke blocks (46.9 KB)
+  - 438: `--only <words>` and `--block <id>` (2.0 KB)
+  - 460: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 470: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 714: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.0 KB)
+- 812: Other tools (53.2 KB)
+- 884: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 896: Known red results on this machine (31.4 KB)
+- 959: Traps for a test writer (12.1 KB)
+- 1072: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -60,6 +61,8 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | --- | --- |
 | anything | `node tools/smoke.mjs <url>`, or block by block `node tools/smoke-all.mjs [url]` (row K; two at a time, one table; `node tools/smoke.mjs --block <id>` runs one block, `node tools/smoke.mjs --blocks` and `node tools/smoke-all.mjs --list` print the ids and run nothing; `smoke-all.mjs --blocks <id,id>` takes ids, and a bare `--blocks` starts the whole suite) |
 | sound | `node tools/audio.mjs <url>` |
+| a vendored file, `tools/vendor/` | `node tools/vendor/vendor.mjs --check` (in `test-own.mjs`); a copy or a new version: `--sources` (network) |
+| the science maths a cross-check reads (airports' `NET_B64` or `NETG`, mutation's `mmath.js`, qubits' `qmath.js`) | `node tools/vendor/cross.mjs --only <airports\|mutation\|qubits>` (network once; "Cross-checks with pinned libraries") |
 | a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |
 | `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
 | `tools/engine/late.mjs`, `pack.mjs`, `story.mjs`, `HOST.loadLate` (a story put together when it opens, v276) | the smoke block `engine`, each story's `node packages/<key>/src/build.mjs --check` (`tools/engine/all.mjs --check` runs them all), `node tools/engine/xrsame.mjs <old> . --keys airports` |
@@ -175,6 +178,26 @@ Since the flip (step 10, v370) r187 is the default (`three.min.js`) and r128 the
 - **smoke `perf run` is flaky in headless Chromium:** it stops firing `requestAnimationFrame` for more than a second, so
   the cards step fails (*no length from perfrun.js on the card*) or a page times out after 60 s. It failed 5 in 6 on the
   changed tree and 1 in 3 on a byte-identical copy of the old one: the machine's, not a regression; run it again.
+
+## Cross-checks with pinned libraries
+
+Since 16 December 2026 (plan row VL, the owner's three tiers: `releases.md`, "Vendoring: the three tiers") our
+hand-written science maths is checked against pinned libraries that are never part of the repository:
+`node tools/vendor/cross.mjs [--only airports,mutation,qubits]`. One tool, not each story's own test, because the
+libraries come from the network: `npm ci` installs exactly `tools/vendor/cross-lock.json` (27 packages, every sha512
+checked) into `<tmp>/networks-cross-<hash>` once a lock, then about 8 s a run. Offline it prints *SKIPPED* and exits 3:
+never a pass; so it is not in `tools/test-own.mjs` (listed there as left out). A failed check exits 1.
+
+| Story | Ours | Against | Agrees to (16 December 2026) |
+| --- | --- | --- | --- |
+| airports | the stored betweenness and degrees in `NET_B64`, decoded as `model.js` does | `graphology-metrics` betweenness (normalised) on the same routes | both scaled by their largest: within 5.4e-8 (float32); the top ten the same, in order; every degree |
+| airports | `NETG` (`bfs`, `path`, `best`, `components`, `joined`; through `tools/nets/netk.mjs`) | `graphology-shortest-path`, `graphology-components`, a graphology copy without the fifty largest hubs | every distance from 20 airports, 100 paths' lengths and steps, 7 parts; 241 parts with the hubs closed, `joined`'s shares and lost routes exactly |
+| mutation | `MMATH.P(t)` and the pair model's `Ppair(t)` (eigen-decomposition) | `mathjs` `expm` | 5.9e-15 and 3.5e-14 (asked: 1e-12) |
+| qubits | `QMATH.modes` (subspace iteration, eight modes) | `ml-matrix` full eigen-decomposition | clear 1.0000 and mixed 0.9978 of each mode inside the leading span (asked: 0.99); blurred 0.62 and random 0.37 do not (eigen gaps 0.003 and 0.002): `KNOWN` in `cross.mjs`, printed *known*, not failed; plan row QC fixes it; a `KNOWN` check that agrees counts as agreeing and fails the run (*FAIL stale KNOWN*) until its entry is taken out |
+
+Not a check: Louvain against the stored communities (graphology's finds 35 against the stored 10: another algorithm).
+A new cross-check: its library pinned in `PINS` in `cross.mjs`, then `node tools/vendor/cross.mjs --lock` (rewrites the
+lock) and a block in the same file; `node tools/vendor/vendor.mjs --outdated` lists the pins with the vendored libraries.
 
 ## Listing the tests and the docs' tools
 

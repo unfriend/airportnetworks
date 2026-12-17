@@ -1,0 +1,353 @@
+{
+  "about": "Every third-party file vendored into this repository: its library and version, where its bytes came from, its licence, its sha256. Read and written by tools/vendor/ (README.md); a hash is written by the tool that writes the file (three.mjs) or by `node tools/vendor/vendor.mjs record <file>` after a copy, never by hand. --check: every file against its hash, every file under the roots (the vendored folders) recorded, and the plain scripts loaded in a Node vm. A library with no npm package or git commit names its origin (the fonts).",
+  "roots": [
+    "basis",
+    "bench/exp/multiview/three-r187",
+    "fonts",
+    "tools/studio/vendor",
+    "tools/studio/vendor-r187",
+    "tools/studio/xp/fonts"
+  ],
+  "libraries": [
+    {
+      "id": "three-r187",
+      "name": "three.js r187",
+      "package": "three",
+      "version": "0.187.0",
+      "integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+      "source": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
+      "licence": "MIT",
+      "licenceFile": "three.LICENSE.txt",
+      "licenceNote": "the bundle keeps three.module.js's own @license banner at its top",
+      "made": "three@0.187.0, esbuild@0.25.12",
+      "how": "node tools/vendor/three.mjs core 0.187.0 (build/three.module.js bundled into a plain script that sets the global THREE)",
+      "usedBy": "three.min.js: every page and tool (the default since the flip, v370); three-r187.min.js: the shells from before the flip, and a stale cache's mend",
+      "load": {
+        "how": "three",
+        "why": "tools/vendor/three.mjs --check: REVISION 187, writable data properties, require() returns THREE, three.min.js the same bytes"
+      },
+      "files": [
+        { "path": "three-r187.min.js", "sha256": "59cb383bd16b3d562bc7f0adf9a88f8abcc6c87d670a75754c1cdf0c28b6a6f1", "from": "build/three.module.js", "change": "bundled" },
+        { "path": "three.min.js", "sha256": "59cb383bd16b3d562bc7f0adf9a88f8abcc6c87d670a75754c1cdf0c28b6a6f1", "from": "build/three.module.js", "change": "bundled (the same bytes as three-r187.min.js)" }
+      ]
+    },
+    {
+      "id": "three-r128",
+      "name": "three.js r128",
+      "package": "three",
+      "version": "0.128.0",
+      "integrity": "sha512-i0ap/E+OaSfzw7bD1TtYnPo3VEplkl70WX5fZqZnfZsE3k3aSFudqrrC9ldFZfYFkn1zwDmBcdGfiIm/hnbyZA==",
+      "source": "https://registry.npmjs.org/three/-/three-0.128.0.tgz",
+      "licence": "MIT",
+      "licenceFile": "three.LICENSE.txt",
+      "how": "copied unchanged; three.min.js until the flip (three.js stage 1, step 10), goes at step 11 on the owner's word",
+      "usedBy": "a developer-mode device that chose r128 (HOST.dev.three), the tools' --three 128; in the relay's APP_FILES, not in sw.js SHELL",
+      "load": {
+        "how": "script",
+        "expect": "THREE.REVISION === '128'"
+      },
+      "files": [
+        { "path": "three-r128.min.js", "sha256": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2", "from": "build/three.min.js" },
+        { "path": "three.LICENSE.txt", "sha256": "7dddf7c5b8fd10ee654db8857d75d104b5557889aa5a91fc4ca545ea7c07062f", "from": "LICENSE" }
+      ]
+    },
+    {
+      "id": "three-r187-addons",
+      "name": "three.js r187's add-ons for the studio",
+      "package": "three",
+      "version": "0.187.0",
+      "integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+      "source": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
+      "licence": "MIT (and, bundled inside KTX2Loader.js, ktx-parse MIT and zstddec MIT with Zstandard BSD)",
+      "licenceFile": "tools/studio/vendor-r187/README.md",
+      "dir": "tools/studio/vendor-r187",
+      "made": "three@0.187.0, esbuild@0.25.12",
+      "how": "node tools/vendor/three.mjs addons 0.187.0 (examples/jsm, each bundled into the plain script shape tools/studio/build.mjs pastes; two patches to the FBX loader)",
+      "readme": "tools/studio/vendor-r187/README.md",
+      "usedBy": "the studio on r187 (stories/studio-core187.js, studio-convert187.js, studio-edit187.js)",
+      "load": {
+        "how": "three",
+        "why": "tools/vendor/three.mjs --check: each in build.mjs's shape, all defined in a vm on three-r187.min.js in their order"
+      },
+      "files": [
+        { "path": "tools/studio/vendor-r187/SkeletonUtils.js", "sha256": "738b95efd27b948235de9bfc0c353cd0ea4672d29a26850a34c9749e5e9202a8", "from": "examples/jsm/utils/SkeletonUtils.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/GLTFLoader.js", "sha256": "d6a12dd99927b0571799dd5adb6910af03fe0702339cb31e555973aa25ae58e8", "from": "examples/jsm/loaders/GLTFLoader.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/WorkerPool.js", "sha256": "0d6d7c5286606b7b32c877be5f05ef009e9ce7083724a8d8ab55dfeef476d641", "from": "examples/jsm/utils/WorkerPool.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/KTX2Loader.js", "sha256": "0b5148cc6894ffb303343765d962b2e9ca2003e92b957189ed90625175527c9d", "from": "examples/jsm/loaders/KTX2Loader.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/NURBSUtils.js", "sha256": "d31e31a205d9659912bf920fd791d8ae2ee3932207387ab9972c7ff10b75855c", "from": "examples/jsm/curves/NURBSUtils.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/NURBSCurve.js", "sha256": "0dbf221a142e900e3aab67dc85064b12c7b941e94f4657d2cd27add40124694e", "from": "examples/jsm/curves/NURBSCurve.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/TGALoader.js", "sha256": "67a6afa149d451e99c85c19b5c0561ec93cd6062dc63b24083d724351db819ce", "from": "examples/jsm/loaders/TGALoader.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/FBXLoader.js", "sha256": "c3cce922249320735ea0a3a42693a5dcd4c531a36c176d0b200495c861cc8d35", "from": "examples/jsm/loaders/FBXLoader.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/OBJLoader.js", "sha256": "48d9ba5980ffaa6eacd8bce20954a842a799bc710c8b0afcc43daf5e1cc9e97f", "from": "examples/jsm/loaders/OBJLoader.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/MTLLoader.js", "sha256": "be1d2674b12878225c9f4e356dee711badb59d500995bdf21f1e066e6dbeae65", "from": "examples/jsm/loaders/MTLLoader.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/PLYLoader.js", "sha256": "be933bd1d4a2559a5d2a90c902d6d1980807a21a715a69340946ac04eccb3b39", "from": "examples/jsm/loaders/PLYLoader.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/STLLoader.js", "sha256": "24794ff4f40395ba1457b8331dbd957d46b6ecad4b1f1ce17316d5a131da22eb", "from": "examples/jsm/loaders/STLLoader.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/GLTFExporter.js", "sha256": "f01e9029bcf8ceb6a37e2d451990a1751c07d52bc55b96271df886cb78e0b2d8", "from": "examples/jsm/exporters/GLTFExporter.js", "change": "bundled" },
+        { "path": "tools/studio/vendor-r187/TransformControls.js", "sha256": "9d71249a61ce6855b5f291e288a45cef6e2d6557de6a29d46676c7e2f4e94db5", "from": "examples/jsm/controls/TransformControls.js", "change": "bundled" }
+      ]
+    },
+    {
+      "id": "three-r128-addons",
+      "name": "three.js r128's add-ons for the studio",
+      "package": "three",
+      "version": "0.128.0",
+      "integrity": "sha512-i0ap/E+OaSfzw7bD1TtYnPo3VEplkl70WX5fZqZnfZsE3k3aSFudqrrC9ldFZfYFkn1zwDmBcdGfiIm/hnbyZA==",
+      "source": "https://registry.npmjs.org/three/-/three-0.128.0.tgz",
+      "licence": "MIT",
+      "licenceFile": "three.LICENSE.txt",
+      "readme": "tools/studio/vendor/README.md",
+      "how": "copied unchanged; kept until r128 goes (three.js stage 1, step 11)",
+      "usedBy": "the studio on r128 (pasted into stories/studio.js, studio-convert.js, studio-edit.js)",
+      "load": {
+        "how": "script",
+        "after": [
+          "three-r128.min.js"
+        ],
+        "expect": "typeof THREE.NURBSUtils === 'function' && typeof THREE.NURBSCurve === 'function' && typeof THREE.TGALoader === 'function' && typeof THREE.GLTFLoader === 'function' && typeof THREE.FBXLoader === 'function' && typeof THREE.OBJLoader === 'function' && typeof THREE.MTLLoader === 'function' && typeof THREE.PLYLoader === 'function' && typeof THREE.STLLoader === 'function' && typeof THREE.SkeletonUtils === 'function' && typeof THREE.TransformControls === 'function' && typeof THREE.GLTFExporter === 'function'"
+      },
+      "files": [
+        { "path": "tools/studio/vendor/NURBSUtils.js", "sha256": "775f543054208238176c9471c67015b68e24c45c2e60de9d2c59e3eadb5c47ee", "from": "examples/js/curves/NURBSUtils.js" },
+        { "path": "tools/studio/vendor/NURBSCurve.js", "sha256": "6bea9d35591160847730a5c799716b87f49ba012ebd9dc5d355bc7c7fe1abeb3", "from": "examples/js/curves/NURBSCurve.js" },
+        { "path": "tools/studio/vendor/TGALoader.js", "sha256": "919899fb923e9c2f09e0bada9a5d9d0de1f4fffdedd91ca3d981abfeeaab1d1c", "from": "examples/js/loaders/TGALoader.js" },
+        { "path": "tools/studio/vendor/GLTFLoader.js", "sha256": "5c15967ba830918a9caea6338712c994c354bccd4edc4569bde411c3ec06a3e6", "from": "examples/js/loaders/GLTFLoader.js" },
+        { "path": "tools/studio/vendor/FBXLoader.js", "sha256": "a5732b0dcdf530ecfd5ff21eb96e9343fc8e40dd75e548730352e6cfb79342b1", "from": "examples/js/loaders/FBXLoader.js" },
+        { "path": "tools/studio/vendor/OBJLoader.js", "sha256": "e3c4cf3a6b061b6956e8e8d5cc360cf95da456dcced32961f859c8be6849a579", "from": "examples/js/loaders/OBJLoader.js" },
+        { "path": "tools/studio/vendor/MTLLoader.js", "sha256": "cc11c50f0a3c2a9d92b0447378718819b6d6d8ab92a872062d9e6926e94c648f", "from": "examples/js/loaders/MTLLoader.js" },
+        { "path": "tools/studio/vendor/PLYLoader.js", "sha256": "0a75d83753f655fb8c1ab50ef2eacb1e31cd685aadfce31a9c5f6dc60a275961", "from": "examples/js/loaders/PLYLoader.js" },
+        { "path": "tools/studio/vendor/STLLoader.js", "sha256": "c392b93d1331e64082cbd76deb850fe5de11385472a3f4c5b7fe82ba216cb49e", "from": "examples/js/loaders/STLLoader.js" },
+        { "path": "tools/studio/vendor/SkeletonUtils.js", "sha256": "cc2e2e1a3183ab55169d185565f86f43f80c6dfafe73610d991e741ea990ac1a", "from": "examples/js/utils/SkeletonUtils.js" },
+        { "path": "tools/studio/vendor/TransformControls.js", "sha256": "67bdcd71fb398e746fe83491ad43b15af06c3754bd7d6eb0b036594132d7bcda", "from": "examples/js/controls/TransformControls.js" },
+        { "path": "tools/studio/vendor/GLTFExporter.js", "sha256": "a228cae09518e5034600a1aec65c3b3453f706f8943e542721c63c5e5727499c", "from": "examples/js/exporters/GLTFExporter.js" }
+      ]
+    },
+    {
+      "id": "three-r133-ktx2",
+      "name": "three.js r133's KTX2Loader and WorkerPool",
+      "package": "three",
+      "version": "0.133.0",
+      "integrity": "sha512-1p8xTXnJD4hMM2Ktm7+FqOOBoImBoftKnKtAZT/b9AQeL3LhRkVu/HnIJhWA69qIMvUYpjfnunNsO4WdObw1ZQ==",
+      "source": "https://registry.npmjs.org/three/-/three-0.133.0.tgz",
+      "licence": "MIT",
+      "licenceFile": "three.LICENSE.txt",
+      "readme": "tools/studio/vendor/README.md",
+      "how": "copied unchanged: the last plain-script KTX2Loader that needs nothing r128 lacks",
+      "usedBy": "the studio on r128 (a GLB's KTX2 textures)",
+      "load": {
+        "how": "script",
+        "after": [
+          "three-r128.min.js"
+        ],
+        "expect": "typeof THREE.WorkerPool === 'function' && typeof THREE.KTX2Loader === 'function'"
+      },
+      "files": [
+        { "path": "tools/studio/vendor/WorkerPool.js", "sha256": "7bd2a4ab09e0c1b4ea4e1d5b1408076b0b04d8e8e0d2683c108658b292716ae8", "from": "examples/js/utils/WorkerPool.js" },
+        { "path": "tools/studio/vendor/KTX2Loader.js", "sha256": "233a8e23ca5111717077e828056d34881221d351e317835a63cbc5a7942468c0", "from": "examples/js/loaders/KTX2Loader.js" }
+      ]
+    },
+    {
+      "id": "fflate",
+      "name": "fflate 0.6.9",
+      "package": "fflate",
+      "version": "0.6.9",
+      "fromPackage": "three@0.128.0",
+      "integrity": "sha512-i0ap/E+OaSfzw7bD1TtYnPo3VEplkl70WX5fZqZnfZsE3k3aSFudqrrC9ldFZfYFkn1zwDmBcdGfiIm/hnbyZA==",
+      "source": "https://registry.npmjs.org/three/-/three-0.128.0.tgz",
+      "licence": "MIT",
+      "licenceNote": "its licence line at its top",
+      "how": "copied unchanged: the copy three.js r128 ships",
+      "usedBy": "the studio's FBX loaders (compressed binary FBX arrays), on both copies of three.js",
+      "load": {
+        "how": "script",
+        "globals": {
+          "self": {}
+        },
+        "expect": "typeof self.fflate.unzlibSync === 'function'"
+      },
+      "files": [
+        { "path": "tools/studio/vendor/fflate.min.js", "sha256": "798b397d482f2ff743452362e880f1be4b683c43d7b2db3e8751f7412e7d5f4b", "from": "examples/js/libs/fflate.min.js" }
+      ]
+    },
+    {
+      "id": "meshoptimizer",
+      "name": "meshoptimizer 1.3.0 (its simplifier)",
+      "package": "meshoptimizer",
+      "version": "1.3.0",
+      "integrity": "sha512-2oZqMAcEEiCtXWUjIGtZ71oPx1B0ZxYGTqIKsXB1wzWFhleNsCFxQuUJzgCV706bRcwPWtMGf1odmQvAcqKkIw==",
+      "source": "https://registry.npmjs.org/meshoptimizer/-/meshoptimizer-1.3.0.tgz",
+      "licence": "MIT",
+      "licenceNote": "its licence line at its top",
+      "how": "copied unchanged",
+      "usedBy": "the studio's Fewer triangles (pasted into stories/studio-convert*.js, its export line left out), tools/studio/convert.mjs",
+      "load": {
+        "how": "script",
+        "strip": "export { MeshoptSimplifier };",
+        "expect": "typeof MeshoptSimplifier === 'object' && typeof MeshoptSimplifier.simplify === 'function'"
+      },
+      "files": [
+        { "path": "tools/studio/vendor/meshopt_simplifier.js", "sha256": "c3098ee4cb4fc242b84f064c88898e76e44bf58b0e1f693507f323c08cdbb5ed", "from": "meshopt_simplifier.js" }
+      ]
+    },
+    {
+      "id": "peerjs",
+      "name": "PeerJS 1.5.5",
+      "package": "peerjs",
+      "version": "1.5.5",
+      "integrity": "sha512-viMUCPDL6CSfOu0ZqVcFqbWRXNHIbv2lPqNbrBIjbFYrflebOjItJ4hPfhjnuUCstqciHVu9vVJ7jFqqKi/EuQ==",
+      "source": "https://registry.npmjs.org/peerjs/-/peerjs-1.5.5.tgz",
+      "licence": "MIT",
+      "licenceFile": "PEERJS-LICENSE.txt",
+      "how": "copied from dist/peerjs.min.js, its last line (the source map's address) left out",
+      "usedBy": "shared.js, only for a peer-to-peer room",
+      "load": {
+        "how": "script",
+        "globals": {
+          "window": "self"
+        },
+        "expect": "typeof window.peerjs.Peer === 'function'"
+      },
+      "files": [
+        { "path": "peerjs.min.js", "sha256": "95f57b9e94e1b96c829145b3f3ef0d04b332c9bda0567e144bed70d13712e3d0", "from": "dist/peerjs.min.js", "change": "no-source-map" },
+        { "path": "PEERJS-LICENSE.txt", "sha256": "9407807dba7f47a79bfb3ac55759d63d77c9371ebd0616d5a093e97d3e810397", "from": "LICENSE" }
+      ]
+    },
+    {
+      "id": "basis-encoder",
+      "name": "Basis Universal's encoder",
+      "package": null,
+      "version": "073eb6a0a34a23d77e75e54f41dcd9653a52da83",
+      "git": "https://github.com/BinomialLLC/basis_universal",
+      "source": "https://raw.githubusercontent.com/BinomialLLC/basis_universal/073eb6a0a34a23d77e75e54f41dcd9653a52da83/",
+      "licence": "Apache-2.0",
+      "licenceFile": "basis/LICENSE.txt",
+      "readme": "basis/README.md",
+      "how": "copied unchanged from the commit",
+      "usedBy": "the studio's own workers on a laptop or desktop page (KTX2 pictures written); never in a headset",
+      "load": {
+        "how": "script",
+        "expect": "typeof BASIS === 'function'"
+      },
+      "files": [
+        { "path": "basis/basis_encoder.js", "sha256": "9244d4b6b277ab4f2b4a411e6b19e9e6fdf15a1df0b0da171c4b4b542019d888", "from": "https://raw.githubusercontent.com/BinomialLLC/basis_universal/073eb6a0a34a23d77e75e54f41dcd9653a52da83/webgl/encoder/build/basis_encoder.js" },
+        { "path": "basis/basis_encoder.wasm", "sha256": "360b23bb28f9fe08e7078dfaaed7a3eaef3966e659942bab7137d99fa5291cc5", "from": "https://raw.githubusercontent.com/BinomialLLC/basis_universal/073eb6a0a34a23d77e75e54f41dcd9653a52da83/webgl/encoder/build/basis_encoder.wasm" },
+        { "path": "basis/LICENSE.txt", "sha256": "065fcf48d6af21c0b75e23be5ed5753aee75c892e1c2cf178fa6736305614a5c", "from": "https://raw.githubusercontent.com/BinomialLLC/basis_universal/073eb6a0a34a23d77e75e54f41dcd9653a52da83/LICENSE" }
+      ]
+    },
+    {
+      "id": "basis-transcoder",
+      "name": "Basis Universal's transcoder, as three.js r133 ships it",
+      "package": "three",
+      "version": "0.133.0",
+      "integrity": "sha512-1p8xTXnJD4hMM2Ktm7+FqOOBoImBoftKnKtAZT/b9AQeL3LhRkVu/HnIJhWA69qIMvUYpjfnunNsO4WdObw1ZQ==",
+      "source": "https://registry.npmjs.org/three/-/three-0.133.0.tgz",
+      "licence": "Apache-2.0",
+      "licenceFile": "basis/LICENSE.txt",
+      "readme": "basis/README.md",
+      "how": "copied unchanged (the same files in r133 and r143)",
+      "usedBy": "the KTX2Loader's workers (both copies of three.js) and tools/studio/engine/ktx2.js's reader worker",
+      "load": {
+        "how": "script",
+        "expect": "typeof BASIS === 'function'"
+      },
+      "files": [
+        { "path": "basis/basis_transcoder.js", "sha256": "48a0ef319a28bf0224ee88ded34f74eaf97c175bba9eb18b47fb9720510ad6c4", "from": "examples/js/libs/basis/basis_transcoder.js" },
+        { "path": "basis/basis_transcoder.wasm", "sha256": "79ae97d781e10a566659c689b7bb1de91726453f55f9f5e3bcc07a4e3904070f", "from": "examples/js/libs/basis/basis_transcoder.wasm" }
+      ]
+    },
+    {
+      "id": "multiview-three",
+      "name": "three.js r187 for the multiview experiment",
+      "package": "three",
+      "version": "0.187.0",
+      "integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+      "source": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
+      "licence": "MIT",
+      "licenceFile": "bench/exp/multiview/three-r187/LICENSE.txt",
+      "readme": "bench/exp/multiview/README.md",
+      "how": "copied unchanged",
+      "usedBy": "bench/exp/multiview/ only (a bench experiment, not part of the app; kept until the owner says)",
+      "load": {
+        "how": "none",
+        "why": "ES modules that import each other, for a page"
+      },
+      "files": [
+        { "path": "bench/exp/multiview/three-r187/three.core.js", "sha256": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578", "from": "build/three.core.js" },
+        { "path": "bench/exp/multiview/three-r187/three.module.js", "sha256": "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341", "from": "build/three.module.js" },
+        { "path": "bench/exp/multiview/three-r187/three.tsl.js", "sha256": "d8f3cdb8b85b799a5631bd9a8d77e185d88ce1eb1bb051f48b332728a5423e3f", "from": "build/three.tsl.js" },
+        { "path": "bench/exp/multiview/three-r187/three.webgpu.js", "sha256": "eafead3154ec06093f3108bddceab360f048a6fcebd7c085d5aae0ab5404bd25", "from": "build/three.webgpu.js" },
+        { "path": "bench/exp/multiview/three-r187/LICENSE.txt", "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc", "from": "LICENSE" }
+      ]
+    },
+    {
+      "id": "b612-font",
+      "name": "The B612 font (regular, bold, italic)",
+      "version": "v13 (Google Fonts)",
+      "origin": "Google Fonts, its Latin subset as served",
+      "source": "https://fonts.google.com/specimen/B612 (upstream https://github.com/polarsys/b612)",
+      "licence": "OFL-1.1",
+      "licenceFile": "fonts/OFL.txt",
+      "readme": "fonts/README.md",
+      "how": "copied unchanged as served",
+      "usedBy": "the app's own font (index.html's @font-face, sw.js SHELL), since v213",
+      "load": {
+        "how": "none",
+        "why": "font files, not scripts: nothing to run"
+      },
+      "files": [
+        { "path": "fonts/B612-Regular.woff2", "sha256": "a96e47feaec40f5b53b6c8e941e87ba7732d7935d47f2a554223585f36c6785d", "from": "Google Fonts v13, B612 Regular, Latin" },
+        { "path": "fonts/B612-Bold.woff2", "sha256": "95f39db174588831100e7e32a0329d4f91952a6c28f2fd91f207951e3a8c6788", "from": "Google Fonts v13, B612 Bold, Latin" },
+        { "path": "fonts/B612-Italic.woff2", "sha256": "47ec3f57f35c10d9282edbaee999b05b9eb6d49d253814625f81c6ea3622b604", "from": "Google Fonts v13, B612 Italic, Latin" },
+        { "path": "fonts/OFL.txt", "sha256": "41eb0cf56ee1bae213d4a5c650fe60d936bdeda605d3cc6abd7a1720f6083e62", "from": "the SIL Open Font License 1.1" }
+      ]
+    },
+    {
+      "id": "liberation-fonts",
+      "name": "Liberation Sans and Serif (four faces) for the Bliss XP room",
+      "version": "2.1.5",
+      "origin": "Debian's package fonts-liberation 1:2.1.5-3 (tools/studio/xp/fonts/README.md)",
+      "source": "https://github.com/liberationfonts",
+      "licence": "OFL-1.1",
+      "licenceFile": "tools/studio/xp/fonts/LICENSE-Liberation.txt",
+      "readme": "tools/studio/xp/fonts/README.md",
+      "how": "copied unchanged from the Debian package",
+      "usedBy": "tools/studio/xp/make.mjs only (the 3D letters and the pictures' text); never in the app",
+      "load": {
+        "how": "none",
+        "why": "font files, not scripts: nothing to run"
+      },
+      "files": [
+        { "path": "tools/studio/xp/fonts/LiberationSans-BoldItalic.ttf", "sha256": "c80fa7f2ffa0e01d4d8dcd6a6d1e43eda665222d1b4db597dde1174c456006cf", "from": "fonts-liberation 1:2.1.5-3" },
+        { "path": "tools/studio/xp/fonts/LiberationSans-Bold.ttf", "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582", "from": "fonts-liberation 1:2.1.5-3" },
+        { "path": "tools/studio/xp/fonts/LiberationSerif-Bold.ttf", "sha256": "9e66c25e20868756bf12eb24a520a4552727c9cd108f577f7ae33e3c0110e39c", "from": "fonts-liberation 1:2.1.5-3" },
+        { "path": "tools/studio/xp/fonts/LICENSE-Liberation.txt", "sha256": "6a7cb0ddb78fd8ab7d6991261b9686d649556ac4c74a50ebed14837ed0943fdd", "from": "the licence section of Debian's copyright file" }
+      ]
+    },
+    {
+      "id": "dejavu-fonts",
+      "name": "DejaVu Sans and Sans Mono (four faces) for the Bliss XP room",
+      "version": "2.37",
+      "origin": "Debian's packages fonts-dejavu-core and fonts-dejavu-mono 2.37-8 (tools/studio/xp/fonts/README.md)",
+      "source": "https://dejavu-fonts.github.io/",
+      "licence": "Bitstream Vera and Arev (DejaVu changes public domain)",
+      "licenceFile": "tools/studio/xp/fonts/LICENSE-DejaVu.txt",
+      "readme": "tools/studio/xp/fonts/README.md",
+      "how": "copied unchanged from the Debian packages",
+      "usedBy": "tools/studio/xp/make.mjs only (the 3D letters and the pictures' text); never in the app",
+      "load": {
+        "how": "none",
+        "why": "font files, not scripts: nothing to run"
+      },
+      "files": [
+        { "path": "tools/studio/xp/fonts/DejaVuSans-Bold.ttf", "sha256": "5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895", "from": "fonts-dejavu-core 2.37-8" },
+        { "path": "tools/studio/xp/fonts/DejaVuSans.ttf", "sha256": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280", "from": "fonts-dejavu-core 2.37-8" },
+        { "path": "tools/studio/xp/fonts/DejaVuSansMono.ttf", "sha256": "c805f9436dbc268644c1d9584f01a601a653e028e08fd74b9b949f6cf8304d88", "from": "fonts-dejavu-mono 2.37-8" },
+        { "path": "tools/studio/xp/fonts/DejaVuSansMono-Bold.ttf", "sha256": "3a3c502eeff669a231549e80df9f7c49de109bafe303170409e905d0b31a38fe", "from": "fonts-dejavu-mono 2.37-8" },
+        { "path": "tools/studio/xp/fonts/LICENSE-DejaVu.txt", "sha256": "5fe93f9ee914fc7c4f0cfc73b7b0e972167f1b8f89ba57f9ad55d6013eb8a8ac", "from": "the fonts' own licence text, with the Arev section" }
+      ]
+    }
+  ],
+  "packs": {
+    "ktx-parse@1.1.0": "sha512-mKp3y+FaYgR7mXWAbyyzpa/r1zDWeaunH+INJO4fou3hb45XuNSwar+7llrRyvpMWafxSIi99RNFJ05MHedaJQ==",
+    "zstddec@0.2.0": "sha512-oyPnDa1X5c13+Y7mA/FDMNJrn4S8UNBe0KCqtDmor40Re7ALrPN6npFwyYVRRh+PqozZQdeg23QtbcamZnG5rA==",
+    "fflate@0.6.9": "sha512-hmAdxNHub7fw36hX7BHiuAO0uekp6ufY2sjxBXWxIf0sw5p7tnS9GVrdM4D12SDYQUHVpiC50fPBYPTjOzRU2Q=="
+  }
+}

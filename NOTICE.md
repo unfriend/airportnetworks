@@ -40,16 +40,23 @@ The authors' source files are not in the repository, only numbers derived from t
 
 ## Parts written by others: their own licences
 
+Every vendored file, its version, source, licence and hash: `tools/vendor/manifest.json` (`tools/vendor/README.md`).
+
 | Part | Where | Licence |
 | --- | --- | --- |
-| three.js r128 | `three.min.js` | MIT, [three.LICENSE.txt](three.LICENSE.txt) |
-| three.js r128's loaders and exporter | `tools/studio/vendor/`, pasted into `stories/studio.js` | MIT, as three.js |
+| three.js r187 | `three.min.js`, `three-r187.min.js` (since v370; its `@license` line at the top) | MIT, [three.LICENSE.txt](three.LICENSE.txt) |
+| three.js r128 | `three-r128.min.js` (developer mode only, until it goes) | MIT, [three.LICENSE.txt](three.LICENSE.txt) |
+| three.js r128's loaders and exporter, r133's KTX2 loader | `tools/studio/vendor/`, pasted into `stories/studio.js` and its parts | MIT, as three.js |
+| three.js r187's add-ons, with ktx-parse and zstddec (Zstandard) inside the KTX2 loader | `tools/studio/vendor-r187/`, pasted into `stories/studio-*187.js` | MIT (Zstandard: BSD); the texts in [tools/studio/vendor-r187/README.md](tools/studio/vendor-r187/README.md) |
+| three.js r187 (ES modules, a bench experiment, not the app) | `bench/exp/multiview/three-r187/` | MIT, [its LICENSE.txt](bench/exp/multiview/three-r187/LICENSE.txt) |
 | PeerJS 1.5.5 | `peerjs.min.js` | MIT, [PEERJS-LICENSE.txt](PEERJS-LICENSE.txt) |
-| meshoptimizer 1.3.0 (its simplifier) | `tools/studio/vendor/`, pasted into `stories/studio.js` | MIT |
-| fflate | `tools/studio/vendor/`, pasted into `stories/studio.js` | MIT |
+| meshoptimizer 1.3.0 (its simplifier) | `tools/studio/vendor/`, pasted into `stories/studio-convert*.js` | MIT |
+| fflate 0.6.9 | `tools/studio/vendor/`, pasted into `stories/studio.js` and its parts | MIT |
 | Basis Universal (KTX2 encoder and transcoder) | `basis/` | Apache License 2.0, [basis/LICENSE.txt](basis/LICENSE.txt) |
 | The B612 font (regular, bold, italic), by the B612 Project Authors | `fonts/` (served with the app since v213, copied unchanged) | SIL Open Font License 1.1, [fonts/OFL.txt](fonts/OFL.txt) |
 | Kokoro-82M v1.0 (hexgrad), voice `af_heart` | made the English synthetic narrations (not shipped) | Apache License 2.0; the recordings it made are the project's (CC BY 4.0, above) |
 | Piper's German voice Thorsten (`de_DE-thorsten-high`) | made the pass story's German narration (not shipped) | its data CC0 (Thorsten-Voice); fine-tuned from Piper's English lessac voice, whose data is under a research licence: see docs/data-and-permissions.md |
 | EndotypY | used offline to make the endotype story's data (not shipped) | MIT |
+| esbuild 0.25.12 | bundles three.js r187 and its add-ons (`tools/vendor/three.mjs`; not shipped, not in the repository) | MIT |
+| graphology, graphology-metrics, graphology-shortest-path, graphology-components; mathjs; ml-matrix | fetched pinned by the tests' cross-checks (`tools/vendor/cross.mjs`; not shipped, not in the repository) | MIT; mathjs Apache License 2.0 |
 | topocyte | run offline to make the tissue topology story's numbers (not shipped) | GPL-3.0 |
