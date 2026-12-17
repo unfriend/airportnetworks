@@ -18,27 +18,27 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`; wh
 
 | Key | Title | Notes |
 | --- | --- | --- |
-| `airports` | Network theory | the globe stories' template; pass and the exposome take its globe |
-| `lbi` | LBI Network Medicine tour | its body, tissue and web sets are read by other stories |
-| `nmd` | Rare muscle diseases | the authors' data stays out of the repository |
+| `airports` | Network theory | the globe stories' template; pass and proteins take its sets |
+| `lbi` | LBI Network Medicine tour | other stories read four of its sets |
+| `nmd` | Rare muscle diseases | the authors' data stays out of the repository; endo reads it |
 | `endo` | Disease endotypes | reads nmd |
 | `pet` | Whole-body PET | |
 | `micro` | Tissue microanatomy | its `organs.js` is read by other stories |
 | `ovary` | Ovarian aging | American spelling |
 | `qubits` | Quantum network compression | American spelling; example networks only (`QMATH`) |
 | `mutation` | Quantum phylogenetics | |
-| `topo` | Tissue topology | looks numbers up (`TDATA`) |
+| `topo` | Tissue topology | looks numbers up (`TDATA`); cdk5 and soil take its look |
 | `pass` | Networks for everyone | English and German |
-| `soil` | Soil microbes | looks numbers up (`SDATA`) |
+| `soil` | Soil microbes | looks numbers up (`SDATA`); cdk5 copies its net |
 | `cdk5` | Brain kinase | Experiments; `CDATA`, the authors' layouts |
-| `exposome` | Invisible threads | Experiments |
+| `exposome` | Invisible threads | Experiments; takes ppicell's cell |
 | `proteins` | Network medicine | Experiments |
-| `spatial` | Spatial interactome | its cell is pasted by pass too |
-| `ppicell` | Back into the cell | |
+| `spatial` | Spatial interactome | pass takes its model; cellstress copies its cell |
+| `ppicell` | Back into the cell | five stories read its sets |
 | `flock`, `robots` | Flock, Robot gang | Experiments; live simulations |
 | `tutorial` | Tutorial | an introduction (`intro: true`), last in the list |
-| `crowds` | Protein crowds | Experiments |
-| `zoom`, `dive` | One thread, All the way in | Experiments; zooms from the Earth inwards |
+| `crowds` | Protein crowds | Experiments; drawlab takes two sets |
+| `zoom`, `dive` | One thread, All the way in | Experiments; Earth inwards; dive takes zoom's nucleus |
 | `drawlab` | Draw lab: hidden balls | Experiments; plan row HB (`packages/drawlab/src/README.md`) |
 | `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Experiments; one example from each starter (`tools/packages/template-*/`) |
 | `cellstress`, `hello` | Cell stress test, the example package | Experiments |
