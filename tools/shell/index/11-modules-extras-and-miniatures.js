@@ -1,0 +1,428 @@
+// a file of a package: packages/<key>/<path>?v=<its fingerprint> (plain, for a file the index does not list), so a
+// changed file is fetched anew and an unchanged one comes from the cache
+// The VR goggles' game (flight.js, v197; HOST.flight): loaded once, on demand, by a page that offers goggles (the studio);
+// a failed load is tried again next time. Its onload is a property, not a listener: nothing for a story change to take
+HOST.flightLoad = function () {
+  if (this.flight) return Promise.resolve(this.flight);
+  if (this.flightP) return this.flightP;
+  return (this.flightP = new Promise(res => {
+    const s = document.createElement('script');
+    s.src = 'flight.js'; s.async = true;
+    s.onload = () => res(HOST.flight || null);
+    s.onerror = () => { HOST.flightP = null; console.warn('flight.js did not load'); res(null); };
+    document.head.appendChild(s);
+  }));
+};
+// The shell's modules loaded on demand (v226; docs/agents/shell.md, "The shell's modules on demand"): real-world
+// occlusion (occlusion.js) at a headset session's start, or before it where a headset can enter VR (in idle time after
+// the boot, so a press in the session never waits for the file), with the extras (HOST.extras below: the spaceships among
+// them since v373, extras/ships/); the developer notebook (notes.js) once developer mode is on. Each is in sw.js's
+// SHELL, so it is there offline. Until it has come HOST.<name> is unset, and every call site already asks for it first.
+// Each file runs inside HOST.quietly (its listeners are the shell's) and is linked in to shared.js as it comes
+// (HOST.shellLink, HOST.notesLink). load(name) resolves to the module or null. Review of v226: each is fetched as
+// <file>?v=<its fingerprint>, stamped below by tools/release.mjs as stories/list.js's is, hashed as HOST.load hashes a
+// story and run as inline script only when it is this release's: the service worker serves these files network first and
+// a new one takes over at once, so a page that asks late (a headset entering VR an hour on) would otherwise run the next
+// release's file against this release's shell; one of another release is refused for the page's life (HOST.live offers
+// the reload). A failed fetch, or a file that ran and made no HOST.<name>, is tried again 30 s on at the earliest (so a
+// room's presences do not fetch it at every message)
+HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
+HOST.mods = (function () {
+  const FILES = { occlusion: 'occlusion.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', globeLand: 'globe-land.js', takes: 'takes.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; engine: the engine in the shell, v276: HOST.load puts a story whose index entry says engine together with it; globeLand: the globe's land, parts kept out of engine.js, AWAY below)
+  // (7 December 2026) Parts engine.js keeps in files of their own, by the module that holds them (tools/engine/pack.mjs's
+  // AWAY, which checks this line): the globe's land, 133 KB that only the globe stories draw. HOST.loadLate fetches such a
+  // file beside engine.js, not after it, only for a story whose //#use lines name one of its parts; its parts then join
+  // engine.js's (join), so HOST.engine.assemble puts that story together as its build's whole program
+  const AWAY = {"globeLand":["GLOBE_LAND"]};
+  // (a part's name escaped, and the test of a //#use line naming it: these two lines are pack.mjs's word for word, which
+  // it checks)
+  const esc = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const named = n => new RegExp('^//#use\\b[^\\n]*[ \\t]' + esc(n) + '(?=[ \\t]|$)', 'm');
+  // the modules of AWAY whose parts a story's text names on a //#use line
+  const away = txt => Object.keys(AWAY).filter(m => AWAY[m].some(n => named(n).test(txt)));
+  // the parts of each module of AWAY that has come, added to engine.js's (HOST.engine.parts): as engine.js or such a file
+  // comes, and from HOST.loadLate (a test's stand-in comes by no load)
+  function join() {
+    const E = HOST.engine;
+    if (!E || !E.parts) return;
+    for (const m of Object.keys(AWAY)) {
+      const L = HOST[m];
+      if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
+    }
+  }
+  const MODS_FP = {"occlusion":"8a94a3e063635ffa","notes":"233e525c6b22a6df","perfRun":"bd435892ed97a663","bench":"0460490a3617b286","engine":"94b48006b2369b15","globeLand":"84e279caa44e43c0","takes":"23639dd36d0997cb"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  function linked(name) {
+    const m = HOST[name];
+    try {
+      if (name === 'notes' && m && m.link && HOST.notesLink) m.link(HOST.notesLink);
+      if (name === 'takes' && m && m.link && HOST.shellLink) m.link(HOST.shellLink);
+      if (name === 'engine' || AWAY[name]) join();
+    } catch (e) { console.warn(FILES[name] + ' was not linked in:', e); }
+    return m || null;
+  }
+  // (now: a file that failed is asked for again at once, not after AGAIN: HOST.loadLate's engine, as a story opens)
+  function load(name, now) {
+    if (!FILES[name]) return Promise.resolve(null);
+    const r = M[name] || (M[name] = { p: null, done: false, failed: 0, refused: false });
+    if (r.done || HOST[name]) { r.done = true; return Promise.resolve(HOST[name] || null); }   // (one already there, a test's stand-in among them: kept)
+    if (r.p) return r.p;
+    if (r.refused || (r.failed && !now && performance.now() - r.failed < AGAIN)) return Promise.resolve(null);
+    const fp = MODS_FP[name] || '', fail = why => { r.p = null; r.failed = performance.now(); console.warn(FILES[name] + ' ' + why); return null; };
+    return (r.p = (async () => {
+      let txt;
+      try {
+        const res = await fetch(FILES[name] + (fp ? '?v=' + fp : ''));
+        if (!res.ok) throw new Error(String(res.status));
+        txt = await res.text();
+      } catch (e) { return fail('did not load'); }
+      if (HOST[name]) { r.p = null; r.done = true; return linked(name); }   // (a stand-in set meanwhile)
+      if (fp && HOST.fingerprint(txt) !== fp) { r.p = null; r.refused = true; console.warn(FILES[name] + ' on the server is of another release than this page: not run (reload the page)'); return null; }
+      const s = document.createElement('script');
+      s.textContent = txt + '\n//# sourceURL=' + new URL(FILES[name], location.href).href;
+      document.head.appendChild(s); s.remove();
+      if (!HOST[name]) return fail('ran but made no HOST.' + name);
+      r.p = null; r.done = true;
+      return linked(name);
+    })());
+  }
+  return {
+    load, away, join,
+    // did the last try fetch nothing (offline, a 404), as against a file refused as another release's?
+    failed: name => !!(M[name] && M[name].failed && !M[name].refused && !M[name].done),
+    // a headset session begins (HOST.session's setter) or is asked for (HOST.xr.request): what it uses
+    xr: () => Promise.all([load('occlusion'), HOST.extras ? HOST.extras.xr() : null]),
+    // which have come (for tests and the Debug tab)
+    loaded: () => Object.keys(FILES).filter(k => M[k] && M[k].done),
+  };
+})();
+// ---------------------------------------------------------- extras --
+// Extras (the owner, 17 December 2026: "i want the planes functionality to be independent modules, like the stories they
+// should be easy to remove or swap out without a lot of code changes, just removing or replacing the file should be
+// enough"; the folder "extras/<name> since it can be anything not just a game"): things the shell offers beside the
+// stories, each a folder of its own, extras/<key>/ (its extra.json, its scripts, sounds, tests and README; the contract:
+// extras/README.md; docs/agents/shell.md, "Extras"), listed in extras/index.json by tools/packages/scan.mjs with
+// fingerprints, so a change inside an extra's folder needs no new shell VERSION (sw.js keeps its files in the packages'
+// cache). The spaceships were the first (extras/ships/). HOST.extras is the shell's one slot for them: it reads the index
+// at the boot (a missing or bad file, or entry, means no extra, quietly), loads an extra on demand (as a headset session
+// starts, or someone's is heard in a room) as HOST.mods loads its modules (fetched at <file>?v=<its fingerprint>, hashed,
+// run as inline script only when it is the index's), and gives it: the two controls kept for extras (the right stick
+// clicked twice, 'stick2', and A, 'a': each to the one extra that claims it; nothing without one), the one holder of the
+// controllers (an extra flying, or the VR goggles' flight: its presses stopped before three.js and the shell, its ray the
+// shell's, its stick no story's), a row in the headset menu, presence and quiet effects under its own key (x.<key>),
+// presenter mode's stop, the Debug tab's line, the people list's words and start and stop by name (the studio's
+// goggles). The shell, the engine and the studio ask only this slot, never a named extra: with extras/ empty, or an
+// extra's folder gone (its entry still listed: left out, one console note), nothing is offered and nothing fails.
+HOST.extras = (function () {
+  const API = 1, AGAIN = 30000, KEY = /^[a-z][a-z0-9-]{1,30}$/, HEX = /^[0-9a-f]{16}$/, SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a'];
+  // all: the index's entries; made: the extras registered here, key -> { m, api }; ld: each load; hold: the controllers'
+  // holder; L: shared.js's link (HOST.extras.link); wait: a control's press waiting for its extra to come; aWas: A as last
+  // seen, per controller; said: the console notes given (one an extra); gone: key -> the fingerprint of an entry whose
+  // files the server does not have (404: its folder deleted, the index not scanned again), left out for this page
+  const X = { all: [], read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, cur: '', gone: {} };
+  const note = (key, why) => { if (X.said[key + why]) return; X.said[key + why] = true; console.warn('The extra ' + key + ' ' + why); };
+  const str = (v, n, d) => (typeof v === 'string' && v.trim() ? v.slice(0, n) : d);
+  // an index entry as kept here, or null when it is not one (an extra for a newer slot or shell is kept, refused)
+  function entry(o) {
+    if (!o || typeof o !== 'object' || !KEY.test(o.key) || o.key === 'flight' || !HEX.test(o.fp) || !Number.isInteger(o.api) || !str(o.title, 60) || !SCRIPT.test(o.entry || '')) return null;
+    const files = o.files && typeof o.files === 'object' && !Array.isArray(o.files) ? o.files : {};
+    if (!HEX.test(files[o.entry] || '') || (o.sounds !== undefined && !(SCRIPT.test(o.sounds || '') && HEX.test(files[o.sounds] || '')))) return null;
+    const me = HOST.shell, mu = o.menu && typeof o.menu === 'object' ? o.menu : null;
+    const m = { key: o.key, title: str(o.title, 60), desc: str(o.desc, 600, ''), entry: o.entry, sounds: o.sounds || '', fp: o.fp, files, api: o.api,
+      controls: Array.isArray(o.controls) ? o.controls.filter(c => CONTROLS.includes(c)) : [], room: o.room === true,
+      menu: mu && str(mu.label, 40) ? { label: str(mu.label, 40), note: str(mu.note, 300, '') } : null };
+    if (o.api > API || (Number.isInteger(o.needs) && !!me.id && o.needs > me.n)) m.refused = true;
+    return m;
+  }
+  // read extras/index.json (again): true when the list changed. One already registered here stays as it runs
+  function read() {
+    if (X.reading) return X.reading;
+    if (location.protocol === 'file:') return Promise.resolve(false);
+    return (X.reading = (async () => {
+      let j = null;
+      try { const r = await fetch('extras/index.json', { cache: 'no-store' }); if (r.ok) j = await r.json(); } catch (e) { /* no extras here */ }
+      X.reading = null;
+      X.fail = !(j && typeof j === 'object' && Array.isArray(j.extras));
+      if (X.fail && X.read) return false;   // (offline, or a failed fetch: the list as last read)
+      const all = [], seen = {};
+      if (!X.fail) for (const o of j.extras) { const m = entry(o); if (m && X.gone[m.key] !== m.fp && !all.some(x => x.key === m.key)) all.push(m); }
+      // (a control claimed twice: the first listed keeps it, as the scan says)
+      for (const m of all) m.controls = m.controls.filter(c => !seen[c] && (seen[c] = m.key));
+      const was = JSON.stringify(X.all);
+      X.all = all; X.read = true;
+      return was !== JSON.stringify(all);
+    })());
+  }
+  const first = read();
+  const meta = key => X.all.find(m => m.key === key) || null;
+  const url = (key, f) => { const m = meta(key), fp = m && m.files[f]; return 'extras/' + key + '/' + f + (fp ? '?v=' + fp : ''); };
+  // the extra that claims a control ('stick2', 'a'), listed and not refused here, or ''
+  const owner = c => { const m = X.all.find(x => !x.refused && x.controls.includes(c)); return m ? m.key : ''; };
+  // load an extra (its sounds' file first, then its entry, which registers it): resolves to its api, or null. A file
+  // that did not come, is not the one the index names (a deploy half done) or ran and registered nothing is tried
+  // again AGAIN on at the earliest, with one console note. One the server does not have (404 or 410: its folder gone,
+  // the index not scanned again) is left out for this page, as if not listed (an index scanned again with it brings it
+  // back): one console note, no notice, nothing else
+  function load(key) {
+    const m = meta(key);
+    if (!m || m.refused) return Promise.resolve(null);
+    if (X.made[key]) return Promise.resolve(X.made[key].api);
+    const r = X.ld[key] || (X.ld[key] = { p: null, failed: 0 });
+    if (r.p) return r.p;
+    if (r.failed && performance.now() - r.failed < AGAIN) return Promise.resolve(null);
+    const fail = why => { r.p = null; r.failed = performance.now(); note(key, why); return null; };
+    return (r.p = (async () => {
+      for (const f of [m.sounds, m.entry].filter(Boolean)) {
+        let txt;
+        let st = 0;
+        try { const res = await fetch(url(key, f)); st = res.status; if (!res.ok) throw new Error(String(st)); txt = await res.text(); } catch (e) {
+          if (st === 404 || st === 410) { X.gone[key] = m.fp; X.all = X.all.filter(x => x !== m); }
+          return fail('did not load (' + f + (st ? ', ' + st : '') + ')');
+        }
+        if (X.made[key]) break;   // (registered meanwhile: a test's stand-in)
+        if (HOST.fingerprint(txt) !== m.files[f]) return fail('is not the one the index names (' + f + '): not run');
+        const s = document.createElement('script');
+        s.textContent = txt + '\n//# sourceURL=' + new URL(url(key, f), location.href).href;
+        X.cur = key;   // (an entry that registers without its key is the one running now: register(factory))
+        try { document.head.appendChild(s); } finally { X.cur = ''; }
+        s.remove();
+      }
+      if (!X.made[key]) return fail('ran but did not register');
+      r.p = null;
+      return X.made[key].api;
+    })());
+  }
+  // a headset session begins or is asked for (HOST.mods.xr): every listed extra, after the index
+  const xr = () => first.then(() => Promise.all(X.all.filter(m => !m.refused).map(m => load(m.key))));
+  // the link an extra is given (its link hook): shared.js's (now, rt, id, name, colour, member, room, roomM, code,
+  // notice, log, camera, phone, changed), with send(v) for its own effects' key
+  function linkFor(key) {
+    const L = X.L;
+    if (!L) return null;
+    return Object.assign(Object.create(L), { send: v => (L.xsend ? L.xsend(key, v) : false) });
+  }
+  // the context an extra's factory gets (extras/README.md, "The API")
+  function context(m) {
+    const key = m.key;
+    return {
+      key, title: m.title, api: API, meta: () => Object.assign({}, m),
+      url: f => url(key, String(f || '').replace(/^\.?\/+/, '')),
+      hold: h => hold(key, h), release: () => release(key),
+      busy: () => (X.hold && X.hold.key !== key ? X.hold.why || 'Not while something else has your controllers.' : ''),
+      quietly: fn => HOST.quietly(fn),
+    };
+  }
+  // an extra's entry file calls this: its factory runs once, with HOST.quiet set (its listeners are the shell's). Its key
+  // may be left out (register(factory): the extra whose file runs now, so a copied folder needs no edit)
+  function register(key, factory) {
+    if (typeof key === 'function') { factory = key; key = X.cur; }
+    const m = meta(key);
+    if (!m || m.refused || typeof factory !== 'function') { note(key, 'registered but the index does not list it here'); return null; }
+    if (X.made[key]) return X.made[key].api;
+    let api = null;
+    try { api = HOST.quietly(() => factory(context(m))); } catch (e) { console.warn('The extra ' + key + ' did not start:', e); return null; }
+    if (!api || typeof api !== 'object') { note(key, 'gave the shell nothing'); return null; }
+    X.made[key] = { m, api };
+    if (X.L && typeof api.link === 'function') try { api.link(linkFor(key)); } catch (e) { console.warn('The extra ' + key + ' was not linked in:', e); }
+    return api;
+  }
+  // each extra here, in the index's order
+  const each = fn => { for (const m of X.all) { const E = X.made[m.key]; if (E) fn(E.api, m); } };
+  // (a hook of one, its throw noted once and never in the way; nothing made a call: the frame's hooks go through it)
+  const NONE = [], call = (api, name, args, key) => { if (typeof api[name] !== 'function') return undefined; try { return api[name].apply(api, args || NONE); } catch (e) { note(key, name + ' failed: ' + (e && e.message)); return undefined; } };
+  const runs = key => { const E = X.made[key]; return !!(E && call(E.api, 'running', NONE, key)); };
+  // ---- the controllers' holder: one at a time (an extra flying, the flight's goggles). h: { claims(src, kind), steers(src),
+  // why (said to an extra that asks while this one holds them), let(by) (another took them, or the shell stops it) }
+  function hold(key, h) {
+    const was = X.hold;
+    X.hold = Object.assign({}, h || {}, { key });
+    if (was && was.key !== key && typeof was.let === 'function') try { was.let(key); } catch (e) { /* never in the way */ }
+    return true;
+  }
+  function release(key) { if (X.hold && X.hold.key === key) X.hold = null; }
+  const claims = (src, kind) => { const H = X.hold; try { return !!(H && src && typeof H.claims === 'function' && H.claims(src, kind)); } catch (e) { return false; } };
+  const steers = src => { const H = X.hold; try { return !!(H && src && (typeof H.steers === 'function' ? H.steers(src) : claims(src))); } catch (e) { return false; } };
+  // a gamepad's thumbstick: xr-standard's axes 2 and 3, a pad with only two its 0 and 1; missing or not finite, 0
+  function axes(gp) {
+    const a = gp && gp.axes;
+    if (!a || !a.length) return [0, 0];
+    const i = a.length >= 4 ? 2 : 0, f = v => (Number.isFinite(v) ? v : 0);
+    return [f(a[i]), f(a[i + 1])];
+  }
+  // ---- the two controls: a press goes to the extra that claims it (fetched first if it is not here: the press answered
+  // as it comes, if the session still runs; presses meanwhile are that one press; one that cannot come says so, unless
+  // its files are gone from the server: then nothing). In presenter mode a headset that is not the presenter starts
+  // nothing (one running may stop). A ('a') is pressed for many things and an extra may want it only while it runs (the
+  // spaceship's boost): its press is quiet (no notice, no log line, no menu redraw) unless the extra's input says it
+  // acted (returns true)
+  function press(control, why) {
+    const key = owner(control), m = key && meta(key);
+    if (!m) return false;
+    const L = X.L, quiet = control === 'a';
+    if (L && L.pres && L.pres() && !runs(key)) { if (!quiet && L.presSay) L.presSay(); return true; }
+    if (!X.made[key]) {
+      if (X.wait[key]) return true;
+      const s = HOST.session;
+      X.wait[key] = true;
+      load(key).then(api => {
+        X.wait[key] = false;
+        if (!(HOST.session === s && s)) return;
+        if (api) press(control, why);
+        else if (!quiet && X.gone[key] !== m.fp && L && L.notice) L.notice(m.title, m.title + ' did not load: check the connection, or reload the page.', 3500);
+      });
+      return true;
+    }
+    const r = call(X.made[key].api, 'input', [control, why || ''], key);
+    if (quiet && r !== true) return true;
+    if (L && L.log) L.log('extra ' + control, { key, by: why || '' });
+    if (L && L.changed) L.changed();
+    return true;
+  }
+  // A (the right controller's buttons[4]) pressed, once a frame: its rising edge to the extra that claims it (a button
+  // held as its controller appears counts nothing), never while another holds the controllers
+  function aStep(s) {
+    const key = owner('a');
+    if (!key) return;
+    let list = null;
+    try { list = s && s.inputSources; } catch (e) { /* gone */ }
+    if (!list) return;
+    for (let i = 0; i < list.length; i++) {
+      const x = list[i], b = x && !x.hand && x.handedness === 'right' && x.gamepad && x.gamepad.buttons;
+      if (!b) continue;
+      const on = !!(b[4] && b[4].pressed), was = X.aWas.get(x);
+      X.aWas.set(x, on);
+      if (on && was === false && !(X.hold && X.hold.key !== key)) press('a', 'button');
+    }
+  }
+  // a headset session begins or ends (HOST.session set): each extra here hears it (its session hook)
+  if (HOST.xr && HOST.xr.watch) { const w0 = HOST.xr.watch; HOST.xr.watch = function (v) { each((api, m) => call(api, 'session', [v], m.key)); return w0.apply(this, arguments); }; }
+  return {
+    api: API, read, ready: ms => Promise.race([first.catch(() => false), new Promise(r => setTimeout(r, ms))]),
+    // the listed extras (a copy each), one's entry, the api of one registered here (null: not here)
+    list: () => X.all.map(m => Object.assign({}, m)), meta: key => { const m = meta(key); return m ? Object.assign({}, m) : null; },
+    get: key => (X.made[key] ? X.made[key].api : null),
+    load, xr, register, url, owner, press,
+    loaded: () => Object.keys(X.made),
+    // the holder of the controllers (its key, '' none), and what it claims: a source's presses (kind 'select' or
+    // 'squeeze', or any), its ray and stick (HOST.inputsGuard, shared.js's ray and sticks, the engine, the studio)
+    hold, release, holder: () => (X.hold ? X.hold.key : ''), claims, steers, axes,
+    // the extra running here (flying), '' none
+    running: () => { for (let i = 0; i < X.all.length; i++) { const k = X.all[i].key; if (X.made[k] && runs(k)) return k; } return ''; },
+    // start or stop one by name (the studio's goggles: '' it started, else why not, said as a notice); stop every one
+    // that runs (presenter mode)
+    start(key, why) {
+      const m = meta(key), L = X.L, say = (t, x) => { if (L && L.notice) L.notice(t, x, 4000); return x; };
+      if (!m) return say('Not on this device', 'This headset has no extra called ' + key + '.');
+      if (m.refused) return say(m.title, m.title + ' needs a newer version of the app.');
+      if (L && L.pres && L.pres()) { if (L.presSay) L.presSay(); return 'presenter'; }
+      if (!X.made[key]) { load(key).then(api => { if (api) HOST.extras.start(key, why); else if (X.gone[key] === m.fp) say('Not on this device', 'This headset has no extra called ' + key + '.'); else say(m.title, m.title + ' did not load: check the connection, or reload the page.'); }); return ''; }
+      const r = call(X.made[key].api, 'start', [why || ''], key);
+      if (L && L.changed) L.changed();
+      return typeof r === 'string' ? r : '';
+    },
+    stop(why) { each((api, m) => { if (runs(m.key)) call(api, 'stop', [why || ''], m.key); }); },
+    // once a frame of a headset session (index.html's moving with the sticks, with the frame dressed), before any callback draws
+    frame(s, t, f) {
+      aStep(s);
+      for (let i = 0; i < X.all.length; i++) {
+        const E = X.made[X.all[i].key];
+        if (E && typeof E.api.frame === 'function') try { E.api.frame(s, t, f); } catch (e) { note(E.m.key, 'frame failed: ' + (e && e.message)); }
+      }
+    },
+    // before a story is disposed (HOST.teardown) and as the shell's Stories screen ends (home.js): their objects out of its scene
+    detach() { each((api, m) => call(api, 'detach', [], m.key)); },
+    // this headset's presence: { <key>: what each puts in it } (shared.js's x), or null
+    out() { let o = null; each((api, m) => { if (!m.room) return; const v = call(api, 'out', [], m.key); if (v != null) (o || (o = {}))[m.key] = v; }); return o; },
+    // someone's presence (x: their extras', or none: each extra hears undefined, landed) and an effect on x.<key>; an extra
+    // heard but not here is fetched (their presences come again; an effect then is stale, not kept)
+    presIn(id, x, ts) {
+      const v = x && typeof x === 'object' && !Array.isArray(x) ? x : null;
+      for (const m of X.all) {
+        if (!m.room) continue;
+        const E = X.made[m.key];
+        if (E) call(E.api, 'presIn', [id, v ? v[m.key] : undefined, ts], m.key);
+        else if (v && v[m.key] !== undefined && !m.refused) load(m.key);
+      }
+    },
+    fxIn(key, v, by) {
+      const m = meta(key);
+      if (!m || !m.room || !by) return;
+      if (X.made[key]) call(X.made[key].api, 'fxIn', [v, by], key); else if (!m.refused) load(key);
+    },
+    // the headset menu's rows (Settings): { key, label, on, note, why } for each extra here with a menu entry; act(key)
+    // its press (the menu's row)
+    rows() {
+      const out = [], L = X.L;
+      each((api, m) => {
+        if (!m.menu) return;
+        const w = call(api, 'menu', [], m.key) || {}, on = !!w.on, pres = !on && !!(L && L.pres && L.pres());
+        const why = on ? '' : pres ? 'Not while presenter mode is on: only the presenter acts in the scene.' : str(call(api, 'whyNot', [], m.key), 300, '');
+        out.push({ key: m.key, label: str(w.label, 60, m.menu.label), on, note: str(w.note, 300, m.menu.note), why });
+      });
+      return out;
+    },
+    act(key, why) {
+      const E = X.made[key], L = X.L;
+      if (!E) return false;
+      if (L && L.pres && L.pres() && !runs(key)) { if (L.presSay) L.presSay(); return true; }
+      call(E.api, 'toggle', [why || 'menu'], key);
+      if (L && L.changed) L.changed();
+      return true;
+    },
+    // the Debug tab's lines, the Shared dialog's people list (what each extra says of someone), the menu's signature part
+    lines: () => { const out = []; each((api, m) => { const l = call(api, 'line', [], m.key); if (typeof l === 'string' && l) out.push(m.title + ': ' + l); }); return out; },
+    person: id => { const out = []; each((api, m) => { const p = call(api, 'person', [id], m.key); if (typeof p === 'string' && p) out.push(p); }); return out.join(' · '); },
+    sig: () => Object.keys(X.made).join(',') + '|' + (X.hold ? X.hold.key : ''),
+    // shared.js links itself in at its end (its link: xsend, pres, presSay besides the shell link's own)
+    link(L) { X.L = L || null; each((api, m) => { if (typeof api.link === 'function') call(api, 'link', [linkFor(m.key)], m.key); }); },
+    state: () => ({ read: X.read, fail: X.fail, list: X.all.map(m => m.key), loaded: Object.keys(X.made), holder: X.hold ? X.hold.key : '', said: Object.keys(X.said), gone: Object.keys(X.gone) }),   // (for tests)
+  };
+})();
+HOST.pkgUrl = function (key, file) {
+  const m = this.packages.get(key), f = String(file || '').replace(/^\.?\/+/, ''), fp = m && m.files[f];
+  return 'packages/' + key + '/' + f + (fp ? '?v=' + fp : '');
+};
+// The low-poly miniatures (tools/packages/SPEC.md, "Miniatures"): the shell's own in lowpoly.js (built by
+// tools/lowpoly/build.mjs: the studio's and the shell's circles' icons), a story package's in its own
+// file (story.json's minis, packages/<key>/minis.js), each loaded once, when a miniature in it is first asked for (a
+// station's icon), never with the story's main.js. Their load listeners are the shell's (added
+// with HOST.quiet set: a story change removes the listeners a story adds), so they survive a change of story. Each
+// resolves to LOWPOLY_MODELS (the global every file adds to); a failed load is asked again next time.
+// HOST.lowpoly(): lowpoly.js; HOST.lowpoly('<key>.<set>' or '<key>'): the file that holds it (a listed package's own;
+// lowpoly.js for the shell's; for a key this device does not list, packages/<key>/minis.js on the chance it is there: a
+// station's icon of a story not on this device); HOST.lowpoly('*'): lowpoly.js and every listed package's (not the
+// hidden ones), each failure soft.
+HOST.lowpoly = function (name) {
+  const L = this.lowpolyL || (this.lowpolyL = new Map());
+  const load = url => {
+    if (L.has(url)) return L.get(url);
+    const p = new Promise((res, rej) => {
+      const s = document.createElement('script'), q = this.quiet;
+      s.src = url;
+      this.quiet = true;
+      try {
+        s.addEventListener('load', () => (self.LOWPOLY_MODELS ? res(self.LOWPOLY_MODELS) : rej(new Error(url + ' registered no miniatures'))));
+        s.addEventListener('error', () => { s.remove(); rej(new Error('Could not load the miniatures (' + url + ')')); });
+      } finally { this.quiet = q; }
+      document.head.appendChild(s);
+    });
+    L.set(url, p);
+    p.catch(() => { if (L.get(url) === p) L.delete(url); });
+    return p;
+  };
+  if (name === '*') {
+    const soft = p => p.catch(e => console.warn(e && e.message));
+    return (this.packages ? this.packages.ready(5000) : Promise.resolve()).then(() => Promise.all([soft(load('lowpoly.js'))].concat(this.packages ? this.packages.all()
+      .filter(m => m.minis && m.list !== 'hidden').map(m => soft(load(this.pkgUrl(m.key, m.minis)))) : [])))
+      .then(() => { const M = self.LOWPOLY_MODELS; if (!M || !Object.keys(M).length) throw new Error('Could not load the miniatures'); return M; });
+  }
+  const url = this.lowpolyUrl(name);
+  return url ? load(url) : Promise.reject(new Error('No miniatures for ' + name));
+};
+// the file a miniature's name points to ('' none: a listed package without miniatures)
+HOST.lowpolyUrl = function (name) {
+  const k = String(name || '').split('.')[0];
+  if (!k || ['studio', 'all'].includes(k) || (self.STORY_EXTRA || []).some(m => m && m.key === k)) return 'lowpoly.js';
+  const m = this.packages && this.packages.get(k);
+  if (m) return m.minis ? this.pkgUrl(k, m.minis) : '';
+  return /^[a-z][a-z0-9-]{1,30}$/.test(k) ? 'packages/' + k + '/minis.js' : '';
+};

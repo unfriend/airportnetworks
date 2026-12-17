@@ -1,3 +1,359 @@
+// ------------------------------------------------------------------ a story's copy --
+// Arrangements (v170; tools/engine/SPEC.md; the owner, 18 and 19 November 2026: "a copy button to copy them to the relay
+// and then edit in case this is wanted", "rearranging and timing etc, no logic"). A copy of a story is a scene on the
+// relay (the scenes API: its folder, layout.json { studio: 1, story: <arrangement> }, its sounds/), named <key>-copy[-n];
+// the arrangement is plain data the story lays over its own timeline (HOST.cur.arrange: model, apply, get). This page
+// plays a copy when its address says #<key>&arr=<name> (&edit opens the editor too), or when it runs a shared room's
+// station whose key st.<id>.arr names one (shared.js: every device there reads it and plays it). The relay is the one the
+// page knows (HOST.collab.relayFind) with its password as a header, never in an address; a 401 brings up the shell's
+// prompts (relaySaw). Without a relay, or a copy that cannot be read, the story plays as its own and the bar says so.
+// The editor is a drawer over the timeline, on a page only (a headset plays a copy but never edits it).
+HOST.arrange = (function () {
+  const OK = n => typeof n === 'string' && /^[A-Za-z0-9_][A-Za-z0-9 _.-]{0,63}$/.test(n);
+  const copyLike = n => typeof n === 'string' && /^[a-z][a-z0-9-]{1,30}-copy(-\d+)?$/.test(n);
+  const enc = encodeURIComponent, encPath = p => String(p).split('/').map(enc).join('/');
+  const quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const clone = o => (o == null ? o : JSON.parse(JSON.stringify(o)));
+  const S = {
+    addr: null,            // the address's copy, this page's own: { key, name }
+    edit: false,           // &edit in the link: Copy to relay shows without developer mode (never with &visit)
+    visit: false,          // &visit in the link: a visitor's page, never offered Copy to relay or the editor
+    wantEd: false,         // the editor to open once the copy is read (Copy to relay, Edit, &arr with &edit)
+    cache: new Map(),      // name -> { A, at, rev, err, status, busy, errAt }: copies read (at: the station's at it was read for)
+    layouts: new Map(),    // name -> its layout.json as read (Save keeps its other fields)
+    applied: { cur: null, name: '', rev: 0 },
+    dropped: [], note: '', busy: '', sig: '',
+    relay: { base: '', token: '', ok: false, save: false, ffmpeg: false, at: -1e9, busy: null, why: '' },
+    copies: { list: null, at: -1e9, busy: null },
+    blobs: new Map(),
+  };
+  const err = (msg, status) => Object.assign(new Error(msg), { status: status || 0 });
+
+  // ---- the relay: the one this page knows, its scenes API asked once every 30 s at most (again: at once)
+  function relay(again) {
+    const R = S.relay;
+    if (R.busy) return R.busy;
+    if (!again && performance.now() - R.at < 30000) return Promise.resolve(R.ok ? R : null);
+    R.busy = (async () => {
+      let f = null;
+      try { f = HOST.collab && HOST.collab.relayFind ? await HOST.collab.relayFind() : null; } catch (e) { f = null; }
+      if (!f || !f.base) { Object.assign(R, { base: '', token: '', ok: false, why: 'none' }); return null; }
+      Object.assign(R, { base: String(f.base).replace(/\/+$/, ''), token: f.token || '' });
+      try {
+        const j = await (await call('/api/scenes')).json();
+        Object.assign(R, { ok: true, save: !!(j && j.save), ffmpeg: !!(j && j.ffmpeg), why: '' });
+      } catch (e) { Object.assign(R, { ok: false, why: e.status === 401 ? 'auth' : e.status === 404 ? 'scenes' : 'away' }); }
+      return R.ok ? R : null;
+    })().finally(() => { R.at = performance.now(); R.busy = null; });
+    return R.busy;
+  }
+  // a call to it: the password as a header (never in the address), what it answered told to the shell (a 401 brings up
+  // its password prompts, an answer with it accepted keeps it)
+  async function call(path, o) {
+    o = o || {};
+    const R = S.relay, headers = Object.assign({}, o.headers || {});
+    if (R.token) headers.Authorization = 'Bearer ' + R.token;
+    let r;
+    try { r = await fetch(R.base + path, { method: o.method || 'GET', headers, body: o.body, cache: 'no-store' }); } catch (e) { throw err('the relay could not be reached'); }
+    let j = null;
+    if (!r.ok) try { j = await r.clone().json(); } catch (e) { /* not JSON */ }
+    try { if (HOST.collab && HOST.collab.relaySaw) HOST.collab.relaySaw(R.base, r.status, R.token, j); } catch (e) { /* an older shared.js */ }
+    if (!r.ok) throw err(r.status === 401 ? 'the relay wants its password (under Shared)' : (j && j.error) || 'HTTP ' + r.status, r.status);
+    return r;
+  }
+  // (no relay, or one without scenes: the copy is not there, 404; one that wants its password: 401)
+  const need = async () => { if (!(await relay())) throw S.relay.why === 'auth' ? err('the relay wants its password (under Shared)', 401) : S.relay.why === 'away' ? err('the relay did not answer') : err('no relay with scenes', 404); };
+  // an arrangement as read: plain data of version 1 for a story (anything else is not one)
+  const shape = A => (A && typeof A === 'object' && !Array.isArray(A) && A.v === 1 && typeof A.key === 'string' && A.key ? clone(A) : null);
+
+  // ---- the API (tools/engine/SPEC.md, "The shell's side")
+  async function read(name) {
+    if (!OK(name)) throw err('not a copy\'s name', 400);
+    await need();
+    const j = await (await call('/api/scenes/' + enc(name))).json(), L = j && j.layout, A = shape(L && L.story);
+    if (!A) throw err('not a copy of a story', 404);
+    S.layouts.set(name, L);
+    return A;
+  }
+  async function save(name, A) {
+    if (!OK(name) || !shape(A)) throw err('nothing to save', 400);
+    await need();
+    const L = Object.assign({}, S.layouts.get(name) || {}, { studio: 1, scene: name, story: clone(A), saved: new Date().toISOString() });
+    const by = HOST.collab && HOST.collab.joined && HOST.collab.name;
+    if (by) L.by = String(by).slice(0, 40);
+    await call('/api/scenes/' + enc(name) + '/layout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(L) });
+    S.layouts.set(name, L);
+    touch(name);
+    return true;
+  }
+  // (at a station running it: its key written again, so every device there reads it again: a save, a take kept or deleted)
+  function touch(name) {
+    const st = station(), a = st && HOST.collab.arrOf ? HOST.collab.arrOf(st.id) : null;
+    if (!(a && a.v === name)) return false;
+    HOST.collab.setArr(st.id, name);
+    // (our own save: not read back as one made elsewhere)
+    const a2 = HOST.collab.arrOf(st.id), c = S.cache.get(name);
+    if (a2 && c && !c.busy) c.at = Math.max(c.at, a2.at);
+    return true;
+  }
+  async function copy(key) {
+    const m = HOST.meta(key);
+    if (!m) throw err('no such story', 400);
+    if (!(await relay(true))) await need();
+    const j = await (await call('/api/scenes')).json(), have = new Set((j && Array.isArray(j.scenes) ? j.scenes : []).map(s => s && s.name));
+    for (let i = 1; i < 100; i++) {
+      const name = key + '-copy' + (i > 1 ? '-' + i : '');
+      if (have.has(name) || !OK(name)) continue;
+      try { await call('/api/scenes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }); } catch (e) { if (e.status === 409) continue; throw e; }
+      const A = { v: 1, key, made: new Date().toISOString().slice(0, 10), from: HOST.fp[key] || '' };
+      S.layouts.set(name, { studio: 1, scene: name });
+      await save(name, A);
+      S.copies.at = -1e9;
+      return name;
+    }
+    throw err('no free name for a copy', 409);
+  }
+  // the relay's copies: scenes whose layout holds a story (only names like <key>-copy[-n] are read), 10 s kept
+  function list(fresh) {
+    const P = S.copies;
+    if (P.busy) return P.busy;
+    if (!fresh && P.list && performance.now() - P.at < 10000) return Promise.resolve(P.list);
+    P.busy = (async () => {
+      if (!(await relay())) return [];
+      const j = await (await call('/api/scenes')).json();
+      const names = (j && Array.isArray(j.scenes) ? j.scenes : []).map(s => s && s.name).filter(copyLike).slice(0, 60);
+      const got = await Promise.all(names.map(n => call('/api/scenes/' + enc(n)).then(r => r.json()).then(k => {
+        const A = shape(k && k.layout && k.layout.story);
+        if (!A) return null;
+        S.layouts.set(n, k.layout);
+        const m = HOST.meta(A.key);
+        return { name: n, key: A.key, title: m ? m.title : A.key, made: typeof A.made === 'string' ? A.made : '' };
+      }).catch(() => null)));
+      return got.filter(Boolean);
+    })().then(l => { P.list = l; return l; }, () => (P.list = P.list || [])).finally(() => { P.at = performance.now(); P.busy = null; });
+    return P.busy;
+  }
+  // a recording into the copy's sounds/: an MP3 as it is; anything else made an MP3 by the relay's ffmpeg
+  async function upload(name, file) {
+    if (!OK(name) || !file) throw err('nothing to upload', 400);
+    await need();
+    const mp3 = /\.mp3$/i.test(file.name || '') || file.type === 'audio/mpeg';
+    if (!mp3 && !S.relay.ffmpeg) throw err('this relay has no ffmpeg: upload an MP3', 400);
+    const stem = String(file.name || 'recording').replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'recording';
+    const p0 = 'sounds/' + stem + '.mp3';
+    const r = await call(`/api/scenes/${enc(name)}/${mp3 ? 'file' : 'sound'}?path=${enc(p0)}&replace=1`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+    // (v304: the path as the relay stored it, read back from its answer: the relay's rules may write another name)
+    const p = await stored(r, p0), k = name + '/' + p;
+    if (S.blobs.has(k)) { URL.revokeObjectURL(S.blobs.get(k)); S.blobs.delete(k); }
+    LST.delete(name);
+    return p;
+  }
+  const stored = async (r, p0) => { let j = null; try { j = await r.json(); } catch (e) { /* an answer without JSON */ } return j && typeof j.path === 'string' && j.path ? j.path : p0; };
+  // (v304, takes.js) a JSON file of the copy under recordings/ (a take's poses, the list of its takes), written whole through
+  // the relay's /file, replacing what was there; gives the path the relay stored. Never the layout: the copy's editor keeps it
+  async function put(name, p, obj) {
+    if (!OK(name) || typeof p !== 'string' || !/^recordings\/[A-Za-z0-9_-]{1,60}\.json$/.test(p)) throw err('not a file of a copy', 400);
+    await need();
+    const r = await call(`/api/scenes/${enc(name)}/file?path=${enc(p)}&replace=1`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+    const got = await stored(r, p), k = name + '/' + got;
+    if (S.blobs.has(k)) { URL.revokeObjectURL(S.blobs.get(k)); S.blobs.delete(k); }
+    LST.delete(name);
+    return got;
+  }
+  // (v304) a file of the copy as it is now, fetched afresh (no blob: address kept): its Response, or null when the copy's
+  // listing has no such file. On R2 from the signed link the listing gives, on a folder's relay from /scenes/... as url() does.
+  // The copy's listing is kept 5 s (LST: takes.js reads a take's poses and its voice, two files, as it comes near), asked
+  // again when fresh (a take kept or deleted reads the list so) and after a write from this page. A listing on its way is
+  // shared by every caller meanwhile (up to six takes' poses and voices are asked for in one tick: one request, not twelve);
+  // the last four copies used are kept (a use puts its copy last)
+  const LST = new Map();
+  function listing(name, fresh) {
+    const c = LST.get(name), now = performance.now();
+    if (!fresh && c && (c.busy || now - c.at < 5000)) { LST.delete(name); LST.set(name, c); return c.p; }
+    const e = { p: null, at: now, busy: true };
+    e.p = call('/api/scenes/' + enc(name)).then(r => r.json()).then(j => { e.at = performance.now(); e.busy = false; return j; },
+      x => { if (LST.get(name) === e) LST.delete(name); throw x; });
+    LST.delete(name); LST.set(name, e);
+    while (LST.size > 4) LST.delete(LST.keys().next().value);
+    return e.p;
+  }
+  async function fileOf(name, p, fresh) {
+    if (!OK(name) || typeof p !== 'string' || !p || /(^|\/)\.\.(\/|$)/.test(p) || /^\//.test(p)) throw err('not a file of a copy', 400);
+    await need();
+    const find = j => (j && Array.isArray(j.files) ? j.files : []).find(x => x && x.path === p);
+    let f = find(await listing(name, fresh));
+    if (!f && !fresh) f = find(await listing(name, true));   // (a file newer than the listing kept)
+    const link = f && typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? f.url : '';
+    if (!f) return null;
+    if (!link) return call('/scenes/' + enc(name) + '/' + encPath(p));
+    let r = null;
+    try { r = await fetch(link, { credentials: 'omit', cache: 'no-store' }); } catch (e) { throw err('the file could not be fetched from the relay\'s store'); }
+    if (!r.ok) throw err('the relay\'s store answered HTTP ' + r.status, r.status);
+    return r;
+  }
+  // its JSON (null: no such file), and its bytes as a Blob (null likewise): takes.js reads a copy's takes and their voices so
+  const get = async (name, p, fresh) => { const r = await fileOf(name, p, fresh); return r ? r.json() : null; };
+  const blob = async (name, p, fresh) => { const r = await fileOf(name, p, fresh); return r ? r.blob() : null; };
+  // (v304) the relay as this page knows it, asked again when again (or 30 s on): { ok, save, ffmpeg, why } for takes.js's rows
+  const relayState = again => relay(again).then(() => ({ ok: S.relay.ok, save: S.relay.save, ffmpeg: S.relay.ffmpeg, why: S.relay.why }), () => ({ ok: false, save: false, ffmpeg: false, why: 'away' }));
+  // a file of the copy (its recording) as a blob: address; the last four kept. A relay on R2 lists each file with its
+  // signed link, fetched as it is (no header: /scenes/... would answer with a redirect to the bucket, which drops the
+  // header and sends Origin: null); a folder's file comes from /scenes/... with the password as a header
+  async function url(name, p) {
+    if (!OK(name) || typeof p !== 'string' || !p || /(^|\/)\.\.(\/|$)/.test(p) || /^\//.test(p)) throw err('not a file of a copy', 400);
+    const k = name + '/' + p;
+    if (S.blobs.has(k)) return S.blobs.get(k);
+    await need();
+    const j = await (await call('/api/scenes/' + enc(name))).json();
+    const f = (j && Array.isArray(j.files) ? j.files : []).find(x => x && x.path === p), link = f && typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? f.url : '';
+    let r = null;
+    if (link) {
+      try { r = await fetch(link, { credentials: 'omit' }); } catch (e) { throw err('the recording could not be fetched from the relay\'s store'); }
+      if (!r.ok) throw err('the relay\'s store answered HTTP ' + r.status, r.status);
+    } else r = await call('/scenes/' + enc(name) + '/' + encPath(p));
+    const b = await r.blob(), u = URL.createObjectURL(b);
+    S.blobs.set(k, u);
+    while (S.blobs.size > 4) { const [k0, u0] = S.blobs.entries().next().value; S.blobs.delete(k0); URL.revokeObjectURL(u0); }
+    return u;
+  }
+
+  // ---- which copy this page plays: its station's (a shared room, the station it runs or follows shows this story) or
+  // the address's; at: the station key's time (a save there moves it on: read again)
+  function station() {
+    try { const C = HOST.collab; return C && C.joined && C.live ? C.live() : null; } catch (e) { return null; }
+  }
+  function want(key) {
+    if (!key) return null;
+    const st = station();
+    if (st && !st.kind && st.story === key) {
+      const a = HOST.collab.arrOf ? HOST.collab.arrOf(st.id) : null;
+      return a ? { name: a.v, at: a.at || 0, st: st.id } : null;
+    }
+    return S.addr && S.addr.key === key ? { name: S.addr.name, at: 0, st: '' } : null;
+  }
+  // the story's arrangement now: { name, A } (A null while it is read, or when it could not be), or null (its own)
+  function current(key) {
+    const w = want(key || HOST.curKey);
+    if (!w) return null;
+    const c = S.cache.get(w.name);
+    return { name: w.name, A: c && c.A ? clone(c.A) : null, at: w.at || 0 };   // (at, v304: the station's time of it, which takes.js follows)
+  }
+  // (the copy open in the editor read again, a save made elsewhere: a clean editor follows it, a dirty one keeps its edits,
+  // laid over the story as they are, and says so)
+  function fetchCopy(w) {
+    const c = S.cache.get(w.name) || { A: null, at: 0, rev: 0, err: '', status: 0, busy: false, errAt: 0 };
+    S.cache.set(w.name, c);
+    if (c.busy) return;
+    c.busy = true; c.at = w.at;
+    read(w.name).then(A => {
+      const s = sigOf(A), mine = ED.on && ED.name === w.name;
+      c.err = ''; c.status = 0;
+      if (mine && edDirty()) { if (s !== ED.saved) edNewer(w.at); return; }
+      c.A = A; c.saved = s; c.rev++;
+      if (mine && s !== ED.saved) edFollow(A, s);
+    }, e => { c.err = e.message; c.status = e.status || 0; c.errAt = performance.now(); })
+      .finally(() => { c.busy = false; tick(); });
+  }
+  const built = () => !HOST.loading || !HOST.loading.built || HOST.loading.built();
+  // lay it over the story (a copy of it: the story never changes ours); dropped: the edits whose story changed since
+  function applyNow(cur, name, c) {
+    const A = c && c.A ? c.A : null;
+    S.applied = { cur, name: A ? name : '', rev: A ? c.rev : 0 };
+    try {
+      const r = cur.arrange.apply(A ? clone(A) : null, A ? name : '');   // (the name: the story fetches the copy's recording by it)
+      S.dropped = A && r && Array.isArray(r.dropped) ? r.dropped.filter(x => typeof x === 'string').slice(0, 200) : [];
+    } catch (e) { console.warn('The copy was not laid over the story:', e); S.dropped = []; }
+    dropSync(true);
+  }
+  // the edits dropped by the story's last apply, whoever asked for it (the load's, the pass story's change of language:
+  // arrange.dropped()); the editor's line follows
+  function dropSync(show) {
+    const cur = HOST.cur, ar = cur && cur.arrange;
+    if (ar && typeof ar.dropped === 'function' && S.applied.cur === cur) {
+      let d = [];
+      try { d = S.applied.name ? (ar.dropped() || []).filter(x => typeof x === 'string').slice(0, 200) : []; } catch (e) { d = S.dropped; }
+      if (d.join('|') !== S.dropped.join('|')) { S.dropped = d; show = true; }
+    }
+    if (show && ED.on) edDrop();
+  }
+  // every 300 ms, and after a copy is read: the copy wanted, read when it is not yet (again 15 s after a failure, or a
+  // station's newer save), laid over the story once it is built; the bar and the editor follow
+  function tick() {
+    const cur = HOST.cur, key = HOST.curKey, w = cur ? want(key) : null;
+    let c = w ? S.cache.get(w.name) : null;
+    if (w && (!c || (!c.busy && ((c.err && performance.now() - c.errAt > 15000) || (w.at > c.at && !(ED.on && ED.name === w.name && edDirty())))))) { fetchCopy(w); c = S.cache.get(w.name); }
+    else if (w && c && !c.busy && w.at > c.at && ED.on && ED.name === w.name) edNewer(w.at);   // (dirty: kept, and said)
+    const ar = cur && cur.arrange;
+    if (ar && typeof ar.apply === 'function' && built()) {
+      const name = w && c && c.A ? w.name : '', rev = name ? c.rev : 0, P = S.applied;
+      if (P.cur !== cur || P.name !== name || P.rev !== rev) applyNow(cur, w ? w.name : '', c); else dropSync();
+    }
+    // the relay looked for when Copy to relay could show (developer mode, or &edit) or a copy is wanted
+    if (cur && !HOST.session && (w || (ar && (S.edit || (HOST.dev && HOST.dev.on()))))) relay();
+    // (v304: takes.js, loaded on demand, where a copy plays (its takes play with it) or a headset in developer mode may record one)
+    if (!HOST.takes && HOST.mods && ar && (w || (HOST.session && HOST.dev && HOST.dev.on()))) HOST.mods.load('takes');
+    // (the story swapped in place, a hot reload: the editor opens again on the same copy, its unsaved changes kept)
+    if (ED.on && (ED.cur !== cur || !w || ED.name !== w.name)) { const again = !!(w && ED.name === w.name && cur); edClose(true); if (again) S.wantEd = true; }
+    if (S.visit) S.wantEd = false;   // (never the editor for a visitor, &visit)
+    if (!ED.on && S.wantEd && w && c && c.A && ar && built() && !HOST.session) { S.wantEd = false; edOpen(w.name); }
+    if (ED.on) edFrame();
+    bar();
+  }
+
+  // ---- the bar: the copy playing (Edit, Own story) or Copy to relay
+  function bar() {
+    const el = document.getElementById('arrBar');
+    if (!el) return;
+    const cur = HOST.cur, key = HOST.curKey, w = cur ? want(key) : null, c = w ? S.cache.get(w.name) : null, ar = cur && cur.arrange;
+    const dev = !S.visit && (S.edit || !!(HOST.dev && HOST.dev.on())), R = S.relay;
+    let h = '';
+    if (w) {
+      const bad = c && !c.A && c.err ? (c.status === 404 ? 'Copy not found' : 'Copy not read: ' + c.err) : '';
+      h = `<span class="tag" title="This story plays the copy ${esc(w.name)} on the relay: its own timing and places">Copy: ${esc(w.name)}</span>` +
+        (bad ? `<span class="warn">${esc(bad)}</span>` : !c || c.busy ? '<span class="warn">Reading the copy...</span>' : '') +
+        (ar && c && c.A && !ED.on && !HOST.session && !S.visit ? '<button class="btn" type="button" data-arr="edit" title="Retime and rearrange this copy">Edit</button>' : '') +
+        `<button class="btn" type="button" data-arr="own" title="${w.st ? 'This station plays the story as its own again, for everyone here' : 'Play the story as its own'}">Own story</button>`;
+    } else if (ar && dev && R.ok && R.save && !HOST.session) {
+      h = `<button class="btn" type="button" data-arr="copy" ${S.busy ? 'disabled' : ''} title="A copy of this story on the relay, to retime and rearrange (the story itself stays as it is)">${S.busy ? 'Copying...' : 'Copy to relay'}</button>`;
+    }
+    if (S.note) h += `<span class="warn">${esc(S.note)}</span>`;
+    if (h !== S.sig) { S.sig = h; el.innerHTML = h; el.hidden = !h; }
+  }
+  async function copyHere() {
+    const key = HOST.curKey;
+    if (S.busy || !key || S.visit) return;
+    S.busy = 'copy'; S.note = ''; bar();
+    try { const name = await copy(key); open(key, name, true); } catch (e) { S.note = 'Not copied: ' + e.message; } finally { S.busy = ''; S.sig = ''; bar(); }
+  }
+  // play a copy (the studio's Open, Copy to relay): at a station of that story the station's, for everyone there; else
+  // this page's own (its address); edit: the editor opens once it is read (a page)
+  function open(key, name, edit) {
+    if (!OK(name) || !HOST.meta(key)) return false;
+    const st = station();
+    if (st && !st.kind && st.story === key && HOST.collab.setArr) HOST.collab.setArr(st.id, name);
+    else S.addr = { key, name };
+    if (edit && !S.visit) S.wantEd = true;
+    S.note = '';
+    if (HOST.curKey !== key || !HOST.cur) HOST.go(key); else hash();
+    setTimeout(tick, 0);
+    return true;
+  }
+  // back to the story's own (the station's too, for everyone there)
+  function own() {
+    const st = station(), a = st && HOST.collab.arrOf ? HOST.collab.arrOf(st.id) : null;
+    if (a && st.story === HOST.curKey) HOST.collab.setArr(st.id, null);
+    S.addr = null; S.wantEd = false;
+    if (ED.on) edClose(true);
+    hash(); tick();
+  }
+  // the address while a copy plays here by the address: #<key>&arr=<name> (and &edit while it is edited, or the link had it)
+  const tail = key => (S.addr && S.addr.key === key ? '&arr=' + enc(S.addr.name) + (S.visit ? '&visit' : S.edit || ED.on ? '&edit' : '') : '');
+  function hash() {
+    if (!HOST.curKey || HOST.picking || (HOST.collab && HOST.collab.hash && HOST.collab.hash())) return;
+    HOST.hist.replace('#' + HOST.curKey + tail(HOST.curKey));
+  }
+
   // ================================================================ the editor ==
   // A drawer over the timeline (a page only). Every time in the arrangement is the story's own seconds; the lanes show
   // the story as arranged (chapters stretched or squeezed), so a dot is drawn at its arranged time and a drag is read
@@ -497,440 +853,3 @@
       editing: ED.on ? ED.name : '', dirty: edDirty(), note: S.note }),
   };
 })();
-// The start page runs no story (v219; the owner, 26 November 2026: "the start page should load nothing in the
-// background, just have the cards there"). Enter VR or AR with no story started asks for the session here, within the
-// tap (a request needs it), and gives it to the renderer made with the stories' own settings (every story asks
-// makeRenderer for the same). (v268, the owner, 3 December 2026: "do the shell owning the headset layer") The shell then
-// draws the headset's Stories screen itself, with no story loaded: HOST.home (home.js, built from tools/home/), 'bare'.
-// (v294, R2; the owner, 6 December 2026: "Should a shared room use the Stories screen why not?") In a joined shared room
-// too, where until v293 the first story loaded as a hidden carrier: the cards hide away from every station and show at an
-// All stories circle (the home's loop), and walking into a circle loads its story (shared.js goTo, HOST.go), handed over
-// as from a card. A card pressed there starts its story, which takes the session over as after any change of story
-// (HOST.run hands it over: HOST.home.leave, then xrAdopt with the place and the controllers from HOST.xrPose and
-// HOST.inputs); a story that fails or is refused leaves the cards up, the reason on their header (failed). When the session
-// ends on the home the start page shows again with no story (leave), in a room as outside one (still joined). Where the
-// home cannot be used (home.js missing or of another release, useHome) the first story opens, playing, with no Stories
-// button (v270, D6). Once a story has started, its own buttons do it, and this
-// stands aside: a story's Stories button shows the home's cards hosted in its frame (HOST.home.hosted), and HOST.teardown
-// takes them off its rig (HOST.home.detach). (v292: the landing, the hidden package that drew this screen before the
-// home, removed; unused since v270)
-HOST.bare = (function () {
-  const B = { busy: false };
-  const el = id => document.getElementById(id);
-  // the start page's own words where HOST.run puts a story's (leave puts them back)
-  const PAGE = { ar: el('btnAR').title, gl: el('gl').getAttribute('aria-label'), nogl: el('nogl').textContent };
-  const first = () => { const f = HOST.list.find(s => !s.intro) || HOST.list[0]; return f ? f.key : ''; };
-  // (v268) the shell's own Stories screen: home.js here, run, of an api this shell knows, with every member it calls; in a
-  // joined room too since v294 (R2) (home.js, like shared.js, is a plain tag: a cache could answer it from another release, D1b)
-  const useHome = () => !!(HOST.home && HOST.home.ok && HOST.home.api >= 1 && ['enterBare', 'leave', 'exit', 'xrPose', 'say'].every(k => typeof HOST.home[k] === 'function'));
-  // the session ended on the home with no story (or while a story picked there loaded, HOST.start)
-  const homeBare = () => !!(!HOST.curKey && HOST.home && HOST.home.mode === 'bare');
-  const ends = () => !HOST.session && homeBare();
-  // the buttons, as a story shows them: VR where a headset can, AR only beside it (a phone's AR is its own card)
-  function offer() {
-    if (!navigator.xr || HOST.curKey) return;
-    navigator.xr.isSessionSupported('immersive-vr').then(vr => {
-      if (vr && !HOST.curKey) el('btnVR').hidden = false;
-      return navigator.xr.isSessionSupported('immersive-ar').then(ar => { if (ar && vr && !HOST.curKey) el('btnAR').hidden = false; });
-    }).catch(() => {});
-  }
-  function say(t) { const m = el('xrmsg'); m.textContent = t; m.style.display = 'block'; clearTimeout(B.t); B.t = setTimeout(() => { m.style.display = 'none'; }, 6000); }
-  async function enter(mode) {
-    if (HOST.curKey || HOST.busy || HOST.session || B.busy || !navigator.xr) return;
-    const home = useHome(), key = home ? '' : first();   // (the first story when the home cannot be used, v270)
-    if (!home && !key) return;
-    B.busy = true;
-    let s = null;
-    try {
-      const r = HOST.makeRenderer({ canvas: el('gl'), antialias: true, alpha: true, powerPreference: 'high-performance' });
-      s = await HOST.xr.request(mode);
-      HOST.mode = mode; HOST.landingVR = !(HOST.collab && HOST.collab.joined);   // (the no-home path only, the first story: in a shared room the stations, as #top's click says; the home clears it)
-      HOST.session = s;
-      r.xr.setReferenceSpaceType('local');
-      // (v220: three.js r128 hands a select or squeeze only to a controller it mapped on inputsourceschange, and maps only
-      // the controllers it has; Quest announces the controllers a moment after the session starts, long before the first
-      // story makes its controllers (getController), so the trigger reached nothing until the next change of controllers:
-      // no menu, no calibration marks. Made here first, as a story change finds them; the story takes the same ones)
-      for (let i = 0; i < 2; i++) r.xr.getController(i);
-      // (a session that ends inside setSession's await never reaches the end listener below: the failure's way out instead)
-      let gone = false;
-      { const q0 = HOST.quiet; HOST.quiet = true; try { s.addEventListener('end', () => { gone = true; }, { once: true }); } finally { HOST.quiet = q0; } }
-      await r.xr.setSession(s);
-      if (gone) throw new Error('the session ended as it started');
-      // (the controllers that come before the story listens: handed over as a story change hands them, HOST.inputs)
-      const take = () => { if (!HOST.curKey && HOST.session === s) HOST.inputs = Array.from(s.inputSources || []).slice(0, 2); };
-      const q = HOST.quiet; HOST.quiet = true;
-      try {
-        s.addEventListener('inputsourceschange', take);
-        // (left before the story took it over: nobody else ends it; a story that took it ends it itself, xrEnded)
-        s.addEventListener('end', () => {
-          if (HOST.session === s) { HOST.session = null; HOST.mode = null; HOST.landingVR = false; HOST.inputs = []; }
-          setTimeout(leave, 0);   // (ended on the home: the start page again; a story that took the session over stays)
-        });
-      } finally { HOST.quiet = q; }
-      take();
-      // (v268: the shell's own Stories screen in this session, no story loaded; else the loading scene until the first story
-      // takes it over)
-      // (v294, R2: a story that ran while the session was asked for, in a room a station's through goTo, never saw the
-      // session (a story takes one over only as it runs, xrAdopt): it runs again, here, and takes it over, the loading scene
-      // until then, instead of the home refusing it and the session ending. One still loading needs nothing: its run hands
-      // the home over as a card's. One already run while another loads, both set, still ends the session below; R2 review:
-      // a run again that does not run, or throws, puts the cards up, or with its key left ends the session, never the
-      // loading scene left on)
-      const ran = home && !!HOST.cur && !!HOST.curKey && !HOST.busy && HOST.meta(HOST.curKey);
-      if (ran) {
-        r.setAnimationLoop(HOST.loading.start(true));
-        const back = why => { if (HOST.session !== s || HOST.cur || HOST.busy || HOST.home.mode === 'bare') return; if (!HOST.curKey && HOST.home.enterBare(s)) return; failed(ran, why); };
-        HOST.rerun(ran).then(ok => { if (!ok) back(''); }, e => { console.warn(e); back(e && e.message); });
-      }
-      else if (home) { HOST.landingVR = false; if (!HOST.home.enterBare(s)) throw new Error('the Stories screen did not open'); }
-      else r.setAnimationLoop(HOST.loading.start(true));
-    } catch (e) {
-      HOST.landingVR = false;
-      if (s && HOST.session === s) { HOST.session = null; HOST.mode = null; try { await s.end(); } catch (e2) { /* ended */ } }
-      say(`Could not start ${mode === 'immersive-ar' ? 'AR' : 'VR'}: ${e && e.message ? e.message : e}`);
-      B.busy = false;
-      return;
-    }
-    B.busy = false;
-    // (v270 review: that first story, outside a room, goes when the session ends while it loads, the start page again: took;
-    // marked only once the session is on, and unmarked however start ends, so a refused try leaves no mark on the page)
-    if (!home) {
-      B.first = (HOST.collab && HOST.collab.joined) ? '' : key;
-      const done = () => { B.first = ''; };
-      Promise.resolve(HOST.start(key)).then(done, done);
-    }
-  }
-  // HOST.start: a story did not load inside a session: on the shell's Stories screen the reason on its cards; the first
-  // story enter asked for with no home: the session ends, the start page says why
-  function failed(meta, why) {
-    const s = HOST.session;
-    if (!s) return;
-    // (v268: a card on the shell's own Stories screen whose story did not load or was refused: the cards stay, the session
-    // too, the reason on their header for a while; v270 review: so in a story, hosted, the story behind it staying)
-    const home = homeBare() || !!(HOST.cur && HOST.home && HOST.home.mode === 'hosted');
-    if (home && typeof HOST.home.say === 'function') { HOST.home.say(String(why || `Could not load the ${meta ? meta.title : ''} story`).replace(/\.$/, '') + '.'); return; }
-    if (HOST.cur) return;
-    HOST.session = null; HOST.mode = null; HOST.landingVR = false; HOST.inputs = [];
-    if (HOST.renderer) HOST.renderer.setAnimationLoop(null);
-    s.end().catch(() => {});
-    if (!HOST.picking) HOST.openPicker();
-    say(`${why || `Could not load the ${meta.title} story`}. The headset view ended: try again.`);
-  }
-  const q = HOST.quiet; HOST.quiet = true;
-  try {
-    el('btnVR').addEventListener('click', () => enter('immersive-vr'));
-    el('btnAR').addEventListener('click', () => enter('immersive-ar'));
-  } finally { HOST.quiet = q; }
-  // the session ended on the home (or while a story picked there loaded: HOST.start), or the first story enter asked for
-  // goes (took): unloaded, and the start page with no story, as at the boot (v219); deferred by the callers
-  function leave(k) {
-    const home = homeBare();
-    if (!(home || (!!k && k === HOST.curKey)) || HOST.session || HOST.busy) return;
-    if (home && typeof HOST.home.exit === 'function') HOST.home.exit();   // (v268: the shell's own Stories screen let go: its listeners, the overlay, the cards)
-    const m = el('xrmsg'), said = m.style.display === 'block';   // (a reason just said, 'Could not start VR: ...', stays over the teardown)
-    HOST.teardown();
-    if (said) m.style.display = 'block';
-    const r = HOST.renderer;
-    if (r) { r.setAnimationLoop(null); try { r.setRenderTarget(null); r.clear(); } catch (e) { /* nothing drawn */ } }   // (the page's canvas shows no stars left behind)
-    HOST.curKey = ''; HOST.inputs = []; HOST.xrPose = null; HOST.landingVR = false;
-    el('btnAR').title = PAGE.ar; el('gl').setAttribute('aria-label', PAGE.gl); el('nogl').textContent = PAGE.nogl;
-    el('loading').classList.add('gone');
-    document.querySelectorAll('#picker .card.here').forEach(c => c.classList.remove('here'));
-    if (el('picker').hidden) HOST.openPicker(); else HOST.setUrl(true);
-    HOST.chrome(true);
-    offer();
-  }
-  // HOST.run, HOST.start: a story ran (or did not load, ''); true when it is the first story enter asked for with no home
-  // and its session ended while it loaded: it goes (leave(key)), the start page again
-  function took(key) { const f = B.first; B.first = ''; return !!key && key === f && !HOST.session; }
-  return { offer, enter, failed, leave, took, ends, useHome, state: () => ({ busy: B.busy }) };
-})();
-(function boot() {
-  const pk = document.getElementById('picker');
-  HOST.cards();
-  HOST.chrome(true);
-  pk.addEventListener('click', ev => {
-    if (ev.target.closest('[data-open-shared]')) { HOST.collab.dialog(true); return; }
-    const r = ev.target.closest('[data-repeat]');
-    if (r) { HOST.toggleRepeat(r.dataset.repeat); return; }
-    if (ev.target.closest('#btnSlidesAll')) { HOST.slides.setGlobal(!HOST.slides.global()); return; }
-    if (ev.target.closest('#btnFocus')) { HOST.focus.set(!HOST.focus.on()); return; }
-    if (ev.target.closest('#btnSndCheck')) { HOST.soundCheck(document.getElementById('sndcheck').hidden); return; }
-    const sc = ev.target.closest('[data-snd]');
-    if (sc) {
-      const v = sc.dataset.snd;
-      if (v === 'sfx') HOST.sfx.set(!HOST.sfx.on());   // (turned on, the click's own sound says so)
-      else if (v === 'voice') HOST.xr.setVoice(!HOST.xr.voice());
-      else if (v === 'sfx:try') HOST.sfx.demo();
-      else if (v.startsWith('beep:')) HOST.audio.beep(v.slice(5)); else if (v === 'reset') HOST.audio.reset(); else HOST.audio.setEngine(v);
-      HOST.soundCheckShown();
-      return;
-    }
-    const c = ev.target.closest('[data-story]');
-    if (!c) return;
-    HOST.handheld.storyTap();   // (a phone or tablet: full screen, asked for within the tap)
-    if (HOST.menu.link(c.dataset.story)) { HOST.menu.go(c.dataset.story); return; }   // (a card that opens a page at an address: the studio)
-    if (HOST.menu.is(c.dataset.story)) { HOST.menu.open(c.dataset.story); return; }   // (Experiments, or back: the other set of cards)
-    if (HOST.collab && HOST.collab.allPick && HOST.collab.allPick(c.dataset.story)) return;   // (following an All stories circle: its pick)
-    if (c.dataset.story === HOST.curKey) { HOST.closePicker(); window.dispatchEvent(new Event('storyrestart')); } else HOST.start(c.dataset.story);
-  });
-  // the sound effects' volume: as it moves, and a click at the new volume once let go
-  const sv = document.getElementById('sfxVol');
-  sv.addEventListener('input', () => HOST.sfx.setVolume(sv.value / 100));
-  sv.addEventListener('change', () => { HOST.sfx.setVolume(sv.value / 100); HOST.sfx.play('click', { force: true }); HOST.soundCheckShown(); });
-  document.getElementById('btnOther').addEventListener('click', () => HOST.openPicker());
-  // top-bar buttons close the start screen; Enter VR/AR leaves it to the headset, which then shows the Stories menu
-  document.getElementById('top').addEventListener('click', ev => {
-    if (ev.target.closest('#fcMore, #fcMenu')) return;   // (More and its menu: an item passes the click on to its button)
-    // in a shared room the headset goes straight to the stations, not to the Stories menu
-    // (with no story only when the start page's own enter went ahead, HOST.bare: never when it bailed)
-    if (ev.target.closest('#btnVR, #btnAR')) { if (HOST.picking && (HOST.curKey || HOST.bare.state().busy)) { if (HOST.collab.joined) HOST.closePicker(); else HOST.landingVR = true; } return; }
-    if (ev.target.closest('[data-open-shared]')) { HOST.collab.dialog(true); return; }
-    if (ev.target.closest('button') && !ev.target.closest('#btnOther')) HOST.closePicker();
-  });
-  document.addEventListener('keydown', ev => {
-    if (ev.key !== 'Escape') return;
-    // (what is new (HOST.dev), the card of HOST.handheld, More, and in focus mode the story's text or explore's drawer close first)
-    if (!document.getElementById('shared').hidden) HOST.collab.dialog(false); else if (!HOST.dev.close() && !HOST.handheld.close() && !HOST.focus.close() && HOST.picking) HOST.closePicker();
-  });
-  // which story to load first: #<key> (old links to proteins.html and spatial.html forward here)
-  const hp = new URLSearchParams(location.hash.slice(1));
-  HOST.setRepeat(hp.get('repeat') || HOST.repeat);
-  if (hp.has('slides')) HOST.slides.setGlobal(hp.get('slides') !== 'off');
-  if (hp.has('anchor')) HOST.anchor.set(hp.get('anchor') !== 'off');
-  if (hp.has('labels')) HOST.xr.setLabels(hp.get('labels'));
-  if (hp.has('cards')) HOST.xr.setCards(hp.get('cards'));
-  if (hp.has('free')) HOST.xr.setFree(hp.get('free') !== 'off');
-  if (hp.has('subs')) HOST.xr.setSubsDevice(hp.get('subs') !== 'off');   // (v215: this device's own, for outside rooms)
-  if (hp.has('fps')) HOST.xr.setFps(hp.get('fps') !== 'off');   // (the frame-rate read-out: this device's own)
-  if (hp.has('body')) HOST.xr.setBody(hp.get('body') !== 'off');   // (My body: this headset's own)
-  if (hp.has('hz')) HOST.xr.setHz(hp.get('hz'));   // (the refresh rate a headset session asks for: this headset's own)
-  if (hp.has('fov')) HOST.xr.setFov(hp.get('fov'));   // (fixed foveation and resolution, developer experiments: this headset's own)
-  if (hp.has('scale')) HOST.xr.setScale(hp.get('scale'));
-  if (hp.has('aq')) { const v = hp.get('aq'); if (v === 'on' || v === 'off') HOST.xr.setAuto(v === 'on'); }   // (the automatic quality, v145: this headset's own)
-  if (hp.has('sharp')) HOST.xr.setSharp(hp.get('sharp'));   // (Sharp text, v174, on by default v175: layer, text, front or off; this headset's own)
-  if (hp.has('sharpsize')) HOST.xr.setSharpSize(hp.get('sharpsize'));   // (its layers' sizes as half extents, or full ones: #sharpsize=full)
-  if (hp.has('walk')) HOST.xr.setWalk(hp.get('walk') !== 'off');   // (moving with the sticks in VR: this headset's own)
-  if (hp.has('turn')) HOST.xr.setTurn(hp.get('turn'));   // (v202: smooth or steps)
-  // (real-world occlusion in AR: this device's own; and its Smooth edges, v195: likewise. occlusion.js fetched for it: v226)
-  if (hp.has('occl') || hp.has('occlsmooth')) HOST.mods.load('occlusion').then(O => {
-    if (!O) return;
-    if (hp.has('occl') && O.set) O.set(hp.get('occl'), 'link');   // (plan row OL: the run log says what changed it)
-    if (hp.has('occlsmooth') && O.setSmooth) O.setSmooth(hp.get('occlsmooth') !== 'off', 'link');
-  });
-  if (hp.has('sfx')) HOST.sfx.set(hp.get('sfx') !== 'off');
-  if (hp.has('voice')) HOST.xr.setVoiceOwn(hp.get('voice') !== 'off');   // (both this device's own: the page's and a headset session's)
-  if (hp.has('sound')) HOST.audio.mute(hp.get('sound') === 'off');   // (this device's mute: the Sound button)
-  if (hp.has('focus')) HOST.focus.set(hp.get('focus') !== 'off');
-  if (hp.has('dev')) HOST.dev.set(hp.get('dev') !== 'off');   // (developer mode: this device's own)
-  if (HOST.dev.on()) HOST.mods.load('notes');   // (the developer notebook, notes.js: with developer mode only, v226)
-  // (the performance run, perfrun.js, v228: #perfrun or #handson in the address, or a run kept from before a reload)
-  { let kept = null; try { kept = localStorage.getItem('perfRun'); } catch (e) { /* storage blocked */ }
-    if (hp.has('perfrun') || hp.has('handson') || kept) HOST.mods.load('perfRun').then(P => { if (P && P.boot) P.boot(hp); }); }
-  // (the headset bench, bench.js, v232: #bench=on (developer mode), or bench mode kept from before a reload, or a job's
-  // borrowed settings to put back)
-  // (v239: HOST.benchSoon, bench mode about to come on, until bench.js has booted: shared.js joins no room by itself
-  // meanwhile, not even the room the address names; never on the main site, where bench mode does nothing)
-  { let kept = null, on = null; try { kept = localStorage.getItem('benchOn') || localStorage.getItem('benchBorrow') || localStorage.getItem('benchJob'); on = JSON.parse(localStorage.getItem('benchOn') || 'null'); } catch (e) { /* storage blocked */ }
-    HOST.benchSoon = HOST.dev.on() && location.hostname !== 'stories.lbi-netmed.com' && (hp.has('bench') ? hp.get('bench') !== 'off' : !!(on && +on.until > Date.now()));
-    // (R1, tools/bench/SPEC.md 32.3: a bench job's room keep wrote the marker benchRoom just before its reload. While bench mode
-    // is on its way the boot's rejoin of that room alone is let through (HOST.benchRoomSoon), the first headset's All arc off
-    // for it in memory (the stored default untouched), and the room is left and forgotten at the marker's end by this page
-    // itself, bench.js or not; bench.js failing to load lets nothing through and forgets it at once)
-    let bm = null; try { bm = JSON.parse(localStorage.getItem('benchRoom') || 'null'); } catch (e) { /* storage blocked */ }
-    const bOk = !!(HOST.benchSoon && bm && typeof bm === 'object' && /^[A-Z]{3}$/.test(bm.code) && +bm.until > Date.now() && +bm.until - Date.now() <= 610000 && location.hostname !== 'main.lab.lbi-netmed.com');
-    HOST.benchRoomSoon = bOk ? bm.code : '';
-    // (the first headset's arc back to the stored default wherever the room is forgotten here: the marker turned it off in memory)
-    const bAll = () => { try { HOST.collab.autoAll(localStorage.getItem('collabAutoAll') !== 'off'); } catch (e) { /* storage blocked */ } };
-    const bOff = () => { const c = HOST.benchRoomSoon; HOST.benchRoomSoon = ''; try { localStorage.removeItem('benchRoom'); } catch (e) { /* storage blocked */ } if (c && HOST.collab.bench.forget) { HOST.collab.bench.forget(c, 'bench.js did not load'); bAll(); } };
-    if (bOk) {
-      if (bm.autoAll === false) HOST.collab.autoAll(false);
-      setTimeout(() => { let n = null; try { n = JSON.parse(localStorage.getItem('benchRoom') || 'null'); } catch (e) { /* storage blocked */ } if (n && n.code === bm.code && n.until === bm.until && HOST.collab.bench.forget) { HOST.collab.bench.forget(bm.code, 'the bench marker ran out'); bAll(); } }, +bm.until - Date.now() + 500);
-    }
-    if (hp.has('bench') || kept) HOST.mods.load('bench').then(Bn => { try { if (Bn && Bn.boot) Bn.boot(hp); else bOff(); } finally { HOST.benchSoon = false; } }, () => { HOST.benchSoon = false; bOff(); }); }   // (v246: cleared even when the boot throws)
-  // (a device that can enter VR: occlusion.js and the extras fetched in idle time now, so a press in its first session
-  // never waits for them; a phone's AR fetches them as its session is asked for)
-  if (navigator.xr && navigator.xr.isSessionSupported) {
-    try {
-      navigator.xr.isSessionSupported('immersive-vr').then(ok => {
-        if (!ok) return;
-        const go = () => HOST.mods.xr();
-        if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
-      }, () => {});
-    } catch (e) { /* no XR here */ }
-  }
-  if (hp.has('soundcheck')) HOST.soundCheck(true);
-  HOST.collab.boot(hp); // #s=XYZ joins a shared room
-  HOST.live.init();
-  // the story packages' index first: when the address names something that is not one of the app's own (#<key> of a
-  // package), waited for 4 s at most; a start with no story named (the Stories screen, whose cards and first story may
-  // be packages since v185) 1.5 s at most; a start of one of the app's own never waits, and a
-  // package that comes later still gets its card (HOST.packages)
-  const appKeys = (self.STORY_LIST || []).concat(self.STORY_EXTRA || []).map(s => s && s.key);
-  const named = [...hp.keys()].some(k => /^[a-z][a-z0-9-]{1,30}$/.test(k) && !hp.get(k) && !appKeys.includes(k));
-  // (every story a package since v187, STORY_LIST empty: with no card yet after that wait, the index is waited for longer,
-  // and with none at all the first page that is not a story, the studio, opens behind the Stories screen rather than nothing)
-  HOST.packages.ready(appKeys.some(k => hp.has(k)) ? 0 : named ? 4000 : 1500).then(() => (HOST.list.length ? true : HOST.packages.ready(30000))).then(() => {
-    // a place kept across a reload (HOST.live: an update, or a shell file changed while developing) wins over the address
-    // (v268: the shell's own Stories screen kept across a reload, back.home, is the start page, its headset button offered
-    // again as Enter VR to continue, going to HOST.bare and so to the home again)
-    let back = HOST.live.restoring();
-    const land = back && back.home ? back : null;
-    if (land) back = null;
-    const keys = HOST.list.concat(self.STORY_EXTRA || [], HOST.packages.experiments(), HOST.packages.hidden()).map(s => s.key);   // (#studio opens the studio; #design, the design room's until v217 (deleted on 7 December 2026), is a key like any unknown one)
-    const first = HOST.list.find(s => !s.intro) || HOST.list[0];   // (not an introduction: the tutorial is built only when asked for)
-    // (v219, the owner, 26 November 2026: "the start page should load nothing in the background, just have the cards
-    // there": with no story named, no place kept and no shared room, the Stories screen shows over the page's plain
-    // background and nothing is started, built or fetched until a card is picked; a deep link's #t= or &explore, or
-    // &arr=, still plays the first story, and in a room the room's station decides as before)
-    if (!back && !keys.some(k => hp.has(k)) && !['t', 'explore', 's', 'arr'].some(k => hp.has(k)) && (first || HOST.list.length)) {
-      HOST.arrange.boot(hp, '');
-      document.getElementById('loading').classList.add('gone');
-      if (hp.has('experiments')) HOST.menu.open('experiments');
-      HOST.openPicker();
-      HOST.bare.offer();
-      HOST.live.restored(land && land.xr ? { xr: land.xr } : null);
-      HOST.dev.boot();
-      return;
-    }
-    const key = (back && back.key) || keys.find(k => hp.has(k)) || (first ? first.key : ((self.STORY_EXTRA || [])[0] || { key: 'studio' }).key);
-    if (hp.has('panels')) HOST.panels.set(key, hp.get('panels'));   // (for the story the link opens)
-    HOST.arrange.boot(hp, key);   // (#<key>&arr=<name>: the story plays that copy on the relay; &edit edits it)
-    // (a shared room's address naming no story: the room's station decides, and this first story only shows until it does.
-    // It is no one's pick: a station followed while it loads stays followed, an All stories circle's arc is not picked for
-    // everyone, and once the room has chosen it is not started at all; shared.js's booting)
-    const inRoom = !back && hp.has('s') && !keys.some(k => hp.has(k));
-    if (inRoom && HOST.collab.booting) HOST.collab.booting(key);
-    // the Stories screen is the landing page (no address, or #stories); a shared story link opens that story
-    // (in a room the boot's start is over, run, dropped, refused or thrown, so a later start of the same story is a
-    // person's again: finally, before the lines below)
-    HOST.start(key, true, back).finally(() => { if (inRoom && HOST.collab.booting) HOST.collab.booting(''); }).then(() => {
-      if (hp.has('experiments') && !back) HOST.menu.open('experiments');   // (#experiments: the Stories screen on its Experiments set)
-      // (in a room, not over the story of the station the room gave this page meanwhile)
-      const L = inRoom && HOST.collab.live(), atSt = !!L && L.story === HOST.curKey;
-      if (back ? back.picking : !keys.some(k => hp.has(k)) && !hp.has('t') && !hp.has('explore') && !atSt) HOST.openPicker();
-      HOST.live.restored(back);
-      HOST.dev.boot();   // (developer mode: what is new, over the Stories screen or the story the link opened)
-    });
-  });
-})();
-
-// ------------------------------------------------------------ installable app --
-// The service worker caches the app for offline use; browsers that support it
-// (Chrome, Edge, Meta Quest Browser, Android) then offer to install it.
-if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
-  // (no worker will come, v265: the registration refused, or a first install thrown away with none active; HOST.offline's
-  // take asks no longer then, as serviceWorker.ready would wait for good)
-  let swFail;
-  HOST.swFailed = new Promise(r => { swFail = r; });
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
-    const w = reg.installing || reg.waiting;
-    if (!reg.active && w) w.addEventListener('statechange', () => { if (w.state === 'redundant' && !reg.active) swFail('install'); });
-  }).catch(err => { console.warn('Service worker not registered:', err); swFail('register'); }));
-  // An update took over while this page runs: the stories already loaded may be from the old
-  // version. Reload at the next quiet moment (the Stories screen, not in a headset) so the page
-  // and its stories match. Not on a first visit, when the worker simply starts looking after the page.
-  // (Whatever came with the new version is HOST.live's to judge: it asks for version.json at once.)
-  let hadWorker = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadWorker) { hadWorker = true; return; }
-    HOST.updated = true;
-    HOST.live.check('worker').then(() => HOST.reloadIfUpdated());
-  });
-}
-// a new shell waiting (HOST.live asked about it): taken on the Stories screen by itself, outside a headset
-HOST.reloadIfUpdated = function () {
-  if (this.live.waiting() && this.picking && !this.session && !this.landingVR && !this.busy && !(this.perfRun && this.perfRun.hold && this.perfRun.hold()) && !(this.bench && this.bench.hold && this.bench.hold())) this.live.reload('quiet');
-};
-// ------------------------------------------------------------ all stories offline --
-// Take all stories (v185, docs/agents/packages.md "The service worker", "Take all stories"; sw.js takeAll): the service worker fetches every
-// listed story package's files (its narration included) and the narrations still in audio/, in the background,
-// resumable, never in the way of the story on show. Automatic on an installed app (standalone display, or as it is
-// installed) and on a device that took them once by hand (localStorage pkgAll, this device's own: asked again at each
-// start and whenever the packages' index changes, so only new files come); by hand with the Stories screen's Take all
-// stories, which shows the progress, and since v263 the headset menu's Settings tab (shared.js, takeRow: can, state). The browser is asked to keep it (navigator.storage.persist); the worker checks
-// the room first (estimate) and says when there is too little. Untested on a headset: Quest Browser's storage
-HOST.offline = (function () {
-  const O = { msg: null, at: 0, want: false, none: 0 };
-  const SW = 'serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:' ? navigator.serviceWorker : null;
-  const on = () => { try { return localStorage.getItem('pkgAll') === 'on'; } catch (e) { return false; } };
-  const installed = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
-  const mb = b => Math.max(1, Math.round((+b || 0) / 1048576));
-  // what the button says
-  function label() {
-    const m = O.msg;
-    if (!m || m.state === 'idle') return O.want ? 'Taking all stories…' : 'Take all stories';
-    if (m.state === 'run') return `Taking all stories: ${m.done} of ${m.total} files (${mb(m.bytes)} of about ${mb(m.need)} MB)`;
-    if (m.state === 'full') return `Too little room for all stories (about ${mb(m.need)} MB)`;
-    if (m.state === 'off') return 'Take all stories (offline now)';
-    return m.failed ? `All but ${m.failed} files on this device: take again` : 'All stories on this device';
-  }
-  function show() {
-    const b = document.getElementById('btnTakeAll');
-    if (!b) return;
-    b.hidden = !SW;
-    b.textContent = label();
-    b.setAttribute('aria-pressed', String(!!(O.msg && O.msg.state === 'done' && !O.msg.failed)));
-  }
-  async function post() {
-    if (!SW) return false;
-    // (ready, or the registration's failure: ready never rejects, and waits for good when no worker will come; a first
-    // visit's worker still installing is waited for)
-    const r = await Promise.race([SW.ready, HOST.swFailed ? HOST.swFailed.then(() => null) : new Promise(() => {})]).catch(() => null), w = (r && r.active) || SW.controller;
-    if (!w) return false;
-    w.postMessage({ type: 'take', hidden: !!(HOST.dev && HOST.dev.on && HOST.dev.on()) });
-    return true;
-  }
-  // byHand: remembered on this device (taken again at each start), and the browser asked to keep it
-  async function take(byHand) {
-    if (!SW) return false;
-    if (byHand) {
-      try { localStorage.setItem('pkgAll', 'on'); } catch (e) { /* storage blocked: this time only */ }
-      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* not offered here */ }
-    }
-    O.want = true; O.at = Date.now();
-    show();
-    // (no worker to ask, v264: the take never starts, so the button is not left on Taking all, and a press works again)
-    const ok = await post().catch(() => false);
-    if (!ok) { O.want = false; O.none = Date.now(); show(); }
-    else O.none = 0;
-    return ok;
-  }
-  if (SW) {
-    SW.addEventListener('message', ev => { const d = ev.data; if (d && d.type === 'take') { O.msg = d; O.at = Date.now(); show(); } });
-    window.addEventListener('appinstalled', () => setTimeout(() => take(true), 3000));
-    document.getElementById('btnTakeAll').addEventListener('click', () => { if (!(O.msg && O.msg.state === 'run')) take(true); });
-    // automatic: an installed app, or a device that took them once; a while after the start, never in the first story's way
-    setTimeout(() => { if (on() || installed()) take(true); }, 20000);
-    // (a take the browser broke off, its worker stopped: asked again, and it carries on where it was)
-    setInterval(() => { if (O.want && O.msg && O.msg.state === 'run' && Date.now() - O.at > 45000) take(); }, 15000);
-    // (every listed story's main.js and miniatures come with the worker's install, sw.js takeMains, v220: the page asks
-    // for nothing itself; v219 asked from the start page after half a minute)
-    show();
-  }
-  // a package changed while the page ran (HOST.packages): all stories taken here, its new files; else its new main.js and
-  // miniatures, as an install would take them (only what changed)
-  function again() {
-    if (on() && O.want) { take(); return; }
-    if (SW) SW.ready.then(r => { const w = (r && r.active) || SW.controller; if (w) w.postMessage({ type: 'mains' }); }).catch(() => {});
-  }
-  return { take, on, installed, label, again, can: () => !!SW, state: () => O };
-})();
-let installPrompt = null;
-window.addEventListener('beforeinstallprompt', ev => {
-  ev.preventDefault();
-  installPrompt = ev;
-  document.getElementById('btnInstall').hidden = false;
-});
-window.addEventListener('appinstalled', () => { installPrompt = null; document.getElementById('btnInstall').hidden = true; });
-document.getElementById('btnInstall').addEventListener('click', async () => {
-  if (!installPrompt) return;
-  installPrompt.prompt();
-  await installPrompt.userChoice.catch(() => null);
-  installPrompt = null;
-  document.getElementById('btnInstall').hidden = true;
-});
-</script>
-</body>
-</html>

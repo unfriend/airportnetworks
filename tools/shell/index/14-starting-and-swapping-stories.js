@@ -1,0 +1,206 @@
+HOST.teardown = function () {
+  const r = this.renderer;
+  this.audio.drop();
+  this.built = null;
+  if (this.live) this.live.detach();   // (its headset panel leaves the old scene before it is disposed)
+  if (this.cur) {
+    // (a story still building never took the headset: the controllers and the place from the story before stay)
+    if (this.loading.ran) {
+      try { this.inputs = this.cur.inputs(); } catch (e) { this.inputs = []; }
+      try { this.xrPose = this.cur.xrPose(); } catch (e) { this.xrPose = null; }
+    }
+    if (this.collab) this.collab.detach(); // the shared room's overlay leaves the old scene before it is disposed
+    if (this.occlusion && this.occlusion.detach) this.occlusion.detach();   // (so does real-world occlusion's, and the story's own choice of it goes)
+    if (this.extras) this.extras.detach();   // (and the extras': hung in the next story's scene, a spaceship flying on)
+    if (this.takes && this.takes.detach) this.takes.detach();   // (and the takes' figures: hung in the next story's scene, v304)
+    if (this.flight) this.flight.detach();   // (and the VR goggles': taken off, their view out of the scene before it is disposed; flight.js)
+    // (v270: and the shell's own Stories screen hosted in its frame, HOST.home: the cards off its rig, kept for the next story)
+    if (this.home && this.home.api >= 2 && typeof this.home.detach === 'function') try { this.home.detach(); } catch (e) { console.warn(e); }
+    try { this.cur.dispose(); } catch (e) { console.warn(e); }
+  }
+  for (const [t, type, fn, opts] of HOST_REC.splice(0)) t.removeEventListener(type, fn, opts);
+  if (r) {
+    // keep a running headset session alive while the next story builds: the shell's loading scene (HOST.loading)
+    r.setAnimationLoop(this.loading.start(r.xr.isPresenting));
+    for (let i = 0; i < 2; i++) { const g = r.xr.getController(i); if (g.parent) g.parent.remove(g); g.clear(); }
+  } else this.loading.start(false);
+  for (const id of ['labels', 'story', 'explore', 'viewctl', 'track']) document.getElementById(id).innerHTML = '';
+  document.body.classList.remove('exploring');
+  document.getElementById('tip').style.opacity = 0;
+  document.getElementById('xrmsg').style.display = 'none';
+  this.cur = null;
+};
+// a key's entry: one of the stories (HOST.list), or a page that is not one of them (self.STORY_EXTRA in
+// stories/list.js: the studio; the design room until v217, parked), started, loaded, swapped and titled the same way but not one of them (the Stories
+// screens, Arrange all, Repeat's next story see only HOST.list; a shared room's station picker lists it last),
+// or a story package of the Experiments set or a hidden one (HOST.packages)
+// every story: the main set's (HOST.list) and the Experiments' (HOST.menu, v188). What a shared room may run as a story
+// (a station from Add, an All stories circle's pick, a story's clock); Arrange all, Repeat all and the main Stories
+// screen see only HOST.list
+HOST.stories = function () { const L = this.list; return L.concat(this.packages ? this.packages.experiments().filter(m => !L.some(x => x.key === m.key)) : []); };
+// (v268) the scene the shell's own things hang in, in a headset: the story's once it is built (its collab hook gives it then),
+// else with no story the shell's own Stories screen's (HOST.home, bare); null while a story builds and on the page with no
+// story. The menu's overlay (shared.js), the extras (HOST.extras: the spaceships) and the Update question (HOST.live) follow it. Never throws
+HOST.stage = function () {
+  const c = this.cur && this.cur.collab;
+  if (c && typeof c.scene === 'function') { try { const s = c.scene(); if (s) return s; } catch (e) { /* not built */ } }
+  return !this.cur && this.home && this.home.mode === 'bare' ? this.home.scene || null : null;
+};
+HOST.meta = function (key) { return this.list.find(s => s.key === key) || (self.STORY_EXTRA || []).find(s => s && s.key === key) || (this.packages && this.packages.get(key)); };
+// place: a place to put back once the story is built (a swap, a reload: HOST.live); keepHash a string: the address to
+// give the page just before it starts (HOST.menu's link cards: the page reads its words as it starts)
+HOST.start = async function (key, keepHash, place) {
+  // at an All stories circle in a shared room a person's story is the circle's pick, for everyone there: the room then
+  // switches this device too (shared.js)
+  if (this.collab && this.collab.allPick && this.collab.allPick(key)) return;
+  // a story still loading: in a shared room the last story asked for meanwhile follows (the room's switches
+  // must not get lost); outside a room the request is dropped as before
+  if (this.busy) { if (this.collab && this.collab.joined) this.queued = key; return; }
+  const meta = this.meta(key);
+  // a story this device does not know (a shared room's station, from a newer copy of the app): it says so, and offers
+  // the update (HOST.live)
+  if (!meta) { if (key) this.live.missing(key); return; }
+  this.menu.follow(meta.key);   // (the Stories screen opens on this story's set of cards next time: HOST.menu)
+  if (this.curKey === meta.key && this.cur) { this.closePicker(); return; }
+  // (v297) a link's kept place (HOST.link) is let go when another story opens outside a shared room: no Enter AR to continue
+  // into it, no reload that brings the old story back; in a room the room's station decides, the button only enters
+  { const k = this.live.kept && this.live.kept(); if (k && k.why === 'link' && k.key !== meta.key && !(this.collab && this.collab.code)) this.live.unkeep('link'); }
+  // (v220 review: the first story asked for by Enter VR or AR on the start page, refused here, ends that session too)
+  const newer = () => { if (this.session) this.bare.failed(meta, `The ${meta.title} story needs a newer version of the app`); };
+  if (!this.live.allowed(meta.key)) { newer(); return; }   // it needs a newer shell: asked first (HOST.live)
+  // a story package written for a newer app (its Story API or the shell it needs): never loaded, said on the bar
+  if (meta.refused) { this.live.note(`The ${meta.title} story needs a newer version of the app.`); if (!this.cur && !this.session) this.openPicker(); newer(); return; }
+  this.busy = true;
+  this.loading.begin(meta);
+  try { await this.load(meta.key, this.live.stale(meta.key)); } catch (e) {
+    this.loading.fail(e.message); this.busy = false; this.queued = ''; if (this.bare && this.bare.took) this.bare.took('');
+    // (v219: from the start page there is no story behind the loading line: it says why for a while, then the cards again)
+    if (!this.curKey) setTimeout(() => { if (!this.curKey && !this.busy) document.getElementById('loading').classList.add('gone'); }, 4000);
+    // (v220: the first story asked for by Enter VR or AR on the start page, HOST.bare: no story will take the session
+    // over, so it ends here, not left on the loading card; the start page shows again and says why)
+    if (this.session) this.bare.failed(meta, e.message);   // (v270: in a story too, for the shell's Stories screen on it)
+    // (v268: a story picked on the shell's own Stories screen that failed after its session ended: the home goes, the start
+    // page; HOST.bare)
+    if (this.bare.ends()) setTimeout(() => this.bare.leave(), 0);
+    return;
+  }
+  if (typeof keepHash === 'string') this.hist.replace(keepHash);
+  this.run(meta, keepHash, place);
+  this.closePicker();
+  this.next();
+};
+// the story's factory runs (the old story torn down first); a place given goes back once the story is built
+HOST.run = function (meta, keepHash, place) {
+  // (v268: from the shell's own Stories screen with no story, HOST.home: it hands the session over first, the place and the
+  // controllers, as a story change hands them; every way into a story passes here: a card, a room's station, the bench...)
+  if (this.home && this.home.mode === 'bare' && typeof this.home.leave === 'function') this.home.leave();
+  this.loading.meta = meta;   // (the headset's loading scene names it)
+  this.teardown();
+  // in a shared room, a story started at your station takes the station's place in the headset
+  const at = this.collab && this.collab.starting(meta.key);
+  if (at) this.xrPose = at;
+  // (the address says the story at once, except over the Stories screen, which closes next: closePicker gives the story
+  // a history entry of its own there, HOST.hist)
+  if (this.arrange) this.arrange.started(meta.key);   // (another story: the address's copy goes)
+  if (!keepHash && !this.picking) this.hist.replace((this.collab && this.collab.hash()) || '#' + meta.key + (this.arrange ? this.arrange.tail(meta.key) : ''));
+  document.getElementById('gl').setAttribute('aria-label', meta.aria);
+  document.getElementById('btnAR').title = `Mixed reality: the ${meta.thing} floats in your room`;
+  document.getElementById('nogl').textContent = `This ${meta.thing} needs WebGL, which this browser has turned off.`;
+  document.querySelectorAll('#picker .card').forEach(c => c.classList.toggle('here', c.dataset.story === meta.key));
+  this.curKey = meta.key;
+  this.chrome(this.picking);
+  if (this.focus && this.focus.check) this.focus.check();   // (a story to show: focus mode's frames, if it is on)
+  this.built = place ? () => this.putPlace(place) : null;
+  this.cur = this.factories[meta.key](this);
+  this.busy = false;
+  // (v145: the code of a story is kept for the one on show and the last two; the others' factories go, and with them
+  // everything their closures hold (the studio's is megabytes). HOST.fp stays, so a live update still knows a story was
+  // loaded here and fetches it fresh when it is opened again)
+  const rc = this.recent = [meta.key, ...(this.recent || []).filter(k => k !== meta.key)].slice(0, 3);
+  for (const k of Object.keys(this.factories)) if (!rc.includes(k) && !(this.live && this.live.pinned && this.live.pinned(k))) { delete this.factories[k]; delete this.loaded[k]; }
+  // (the first story Enter VR or AR asked for with no home, whose session ended while it loaded: it goes, the start page;
+  // HOST.bare.took)
+  if (this.bare && this.bare.took && this.bare.took(meta.key)) setTimeout(() => this.bare.leave(meta.key), 0);
+};
+// a story asked for while another was loading
+HOST.next = function () {
+  const q = this.queued;
+  this.queued = '';
+  if (q && q !== this.curKey) this.go(q);
+};
+// The story on show, swapped in place for its file as it is now (hot reload, live updates: HOST.live). This device's
+// place stays (HOST.place: mode, clock, explore state and view, the slideshow; the headset's placement as for any
+// story change, and its Stories screen). At a station in a shared room the room's clock, state and view apply as the
+// new story attaches, as for any story there; the swap writes nothing to the room (the shell publishes a person's
+// play, pause, jumps and mode changes, and none happens here). A file that does not run keeps the story before it.
+// Resolves true once swapped.
+HOST.swap = async function (key) {
+  if (this.busy || !this.cur || this.curKey !== key) return false;
+  const meta = this.meta(key);
+  if (!meta) return false;
+  this.busy = true;
+  let fresh = false;
+  try { fresh = await this.load(key, true); } catch (e) { this.busy = false; this.live.note(e.message); this.next(); return false; }
+  if (!fresh || this.curKey !== key || !this.cur) { this.busy = false; this.next(); return false; }
+  const place = this.place();
+  // (the address as it is, without a deep link's &t= or &explore, which the story would take at its start)
+  this.hist.replace((this.collab && this.collab.hash()) || (this.picking || place.landing ? '#stories' : '#' + key + (this.arrange ? this.arrange.tail(key) : '')));
+  this.run(meta, true, place);
+  this.swaps = (this.swaps || 0) + 1;
+  console.info('Swapped in place: ' + (meta.pkg ? meta.base + 'main.js' : 'stories/' + key + '.js'));
+  this.next();
+  return true;
+};
+// (v246) the story on show started again with a new address (a link card's page; the headset bench's scene): its file
+// fetched fresh first when a newer one is known (HOST.live.due), so starting it again never runs once more a file older
+// than the site's (the bench's studio ran v244's file on a v245 page: its swap waited for a quiet moment that a bench job
+// never gives, and the studio started again with each scene). Resolves true once it runs
+// (v247) offline, the fresh fetch failing, or the page busy (another load under way): the file already loaded runs as
+// before v246 (the note said once), so a link card never goes dead
+HOST.rerun = async function (meta, hash) {
+  if (this.curKey !== meta.key || !this.cur) return false;
+  if (!this.busy && this.live.due(meta.key)) {
+    this.busy = true;
+    let ok = true;
+    try { await this.load(meta.key, true); } catch (e) { ok = false; if (this.rerunNote !== e.message) { this.rerunNote = e.message; this.live.note(e.message); } }
+    this.busy = false;
+    if (ok) this.live.taken(meta.key);
+    if (this.curKey !== meta.key || !this.cur) { this.next(); return false; }
+    this.next();
+  }
+  if (hash) this.hist.replace(hash);
+  this.run(meta, true);
+  return true;
+};
+// where this device is in the story on show: its mode, clock (playing or not), explore state and view (the story's
+// shared-room hooks: state() and apply() give the same state back), whether its headset Stories screen is open, the
+// Stories screen on the page and the station it follows in a shared room
+HOST.place = function () {
+  const c = this.cur && this.cur.collab, A = c && c.APP;
+  if (!A) return null;
+  const P = { key: this.curKey, mode: A.mode, t: +A.t || 0, playing: !!A.playing, state: null, view: null, picking: this.picking,
+    landing: false, inStory: true, follow: (this.collab && this.collab.following && this.collab.following()) || '',
+    who: (this.collab && this.collab.followingWho && this.collab.followingWho()) || '' };
+  try { P.state = c.state ? JSON.parse(JSON.stringify(c.state())) : null; } catch (e) { /* not ready */ }
+  try { P.view = c.view ? JSON.parse(JSON.stringify(c.view())) : null; } catch (e) { /* not ready */ }
+  try { P.landing = !!this.cur.peek('XR.on && XR.stories'); P.inStory = !!this.cur.peek('XR.inStory'); } catch (e) { /* no headset code */ }
+  return P;
+};
+// put a place back (HOST.place) once the story is built: its mode and clock, then its explore state and view; at a
+// station in a shared room nothing (the room's clock, state and view apply as the story attaches)
+HOST.putPlace = function (P) {
+  const c = this.cur && this.cur.collab, A = c && c.APP;
+  if (!A || !P) return;
+  // (v270: a story of this release opens its Stories screen only with the shell's own, HOST.home api 2 (xrHomeOK); with a
+  // broken home it opens on the story, playing, D6; a story of an older release has its own cards)
+  let land = !!P.landing;
+  if (land && this.session) try { land = !!this.cur.peek('{ const k = typeof xrHomeOK !== \'function\' || xrHomeOK(); XR.stories = k; XR.inStory = !k || ' + !!P.inStory + '; } XR.stories'); } catch (e) { /* no headset code */ }
+  const st = this.collab && this.collab.live && this.collab.live();
+  if (st && st.story === this.curKey) return;
+  if (P.mode === 'explore') { A.t = P.t; if (A.mode !== 'explore') A.enterExplore(); } else A.enterStory(P.t);
+  A.playing = P.mode === 'story' && P.playing && !this.picking && !land;
+  if (P.state != null && c.apply) try { c.apply(P.state); } catch (e) { console.warn('The story did not take its explore state back:', e); }
+  if (P.view != null && c.setView) try { c.setView(P.view); } catch (e) { /* no view to take */ }
+};
+// from the headset menu: change story after the click that asked for it has finished
+HOST.go = key => setTimeout(() => (HOST.menu.link(key) ? HOST.menu.go(key) : HOST.menu.is(key) ? HOST.menu.open(key) : HOST.start(key)), 0);   // (a card of HOST.menu: its screen, or the address it opens)
