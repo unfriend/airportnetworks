@@ -723,7 +723,8 @@ group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY
 // Node does (pack.mjs's awayFor, every story), an engine story without the globe (the tutorial) never fetches it, and one
 // that did not come is said as a failed load of the globe story and asked for again at once. (The declared hook, the
 // modularity review's row 7) airports' info is the engine's (v 1), ppicell's the shell's seam (legacyInfo, v 0); on each
-// building() is false once loaded and follows GL.jobPend set and put back by hand, every member is the peek it stands
+// building() is false once loaded and follows GL.jobPend set and put back by hand (PRIME's queue likewise on endo and
+// drawlab, the stories of each path that take PRIME), every member is the peek it stands
 // for, and openStories gives the Stories screen the old string gave (its answer xrHomeOK()), the same on both paths
 block('engine', async () => {
   await step('engine: airports put together by the shell when it opens, the same program as its build writes, every other story in the form put together as its build, no engine.js for a story without engine, an engine too old refused', async () => {
@@ -938,7 +939,19 @@ block('engine', async () => {
         for (const o of r.open) if (o.a !== o.o || JSON.stringify(o.as) !== JSON.stringify(o.os)) out.push(`${r.key}: openStories(${o.b}) gave ${o.a} ${JSON.stringify(o.as)}, the old string ${o.o} ${JSON.stringify(o.os)}`);
       }
       if (JSON.stringify(A.open) !== JSON.stringify(P.open)) out.push(`openStories on the two paths differs: airports ${JSON.stringify(A.open)}, ppicell ${JSON.stringify(P.open)}`);
-      console.log(`  engine: the declared hook: airports v ${A.v}, building ${A.on} frames (of ${A.on + A.off}) then false, a set made to build ${A.forced}, put back ${A.after}; ppicell v ${P.v}, building ${P.on} frames (of ${P.on + P.off}) then false, ${P.forced} then ${P.after}; openStories ${JSON.stringify(A.open.map(o => [o.a, o.as]))} on both`);
+      // airports and ppicell take no PRIME: its queue is asked of one story on each path that does (endo through info,
+      // drawlab through the seam), an entry pushed and taken off within one task, so no frame primes it
+      const pq = {};
+      for (const k of ['endo', 'drawlab']) pq[k] = await hp.evaluate(async k => {
+        await HOST.start(k); const c = HOST.cur, r = { v: c.info && c.info.v, has: !!c.peek('typeof PRIME !== \'undefined\'') };
+        // (GL.jobPend and the queue emptied for the read and put back as they were, all within one task)
+        if (r.has) { c.peek('window.__pq = [GL.jobPend, PRIME.q.splice(0)], GL.jobPend = false');
+          r.none = c.info.building(); c.peek('PRIME.q.push({ smoke: 1 })'); r.on = c.info.building();
+          c.peek('PRIME.q.length = 0, PRIME.q.push(...window.__pq[1]), GL.jobPend = window.__pq[0], delete window.__pq'); }
+        return r; }, k);
+      for (const [k, want] of [['endo', 1], ['drawlab', 0]]) { const r = pq[k];
+        if (r.v !== want || !r.has || r.none || !r.on) out.push(`${k}: building() with an entry in PRIME's queue: ${JSON.stringify(r)} (want v ${want}, PRIME there, false with the queue empty, true with an entry)`); }
+      console.log(`  engine: the declared hook: airports v ${A.v}, building ${A.on} frames (of ${A.on + A.off}) then false, a set made to build ${A.forced}, put back ${A.after}; ppicell v ${P.v}, building ${P.on} frames (of ${P.on + P.off}) then false, ${P.forced} then ${P.after}; openStories ${JSON.stringify(A.open.map(o => [o.a, o.as]))} on both; PRIME's queue: endo (v ${pq.endo.v}) ${pq.endo.none} then ${pq.endo.on}, drawlab (v ${pq.drawlab.v}) ${pq.drawlab.none} then ${pq.drawlab.on}`);
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
   });
