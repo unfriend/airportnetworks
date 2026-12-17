@@ -379,9 +379,9 @@
   // A fresh shared space (key sg, { n, by, at }): Quest Browser keeps one shared space per page address, and two
   // Quest 3s each kept their own copy of one (2.6 to 3.4 m apart by the tape, session after session). The relay
   // also serves the app under s/<n>/, so a room can move every page to a new address, where the headsets make a new
-  // space together. SG: this page's generation (0: the app's own address); appRoot: that address
-  const SG = (() => { const m = /\/s\/(\d{1,4})\/(?:index\.html)?$/.exec(location.pathname); return m ? +m[1] : 0; })();
-  const appRoot = () => new URL(SG ? '../../' : './', location.href).href;
+  // space together. SG: this page's generation (0: the app's own address); appRoot: that address. Both are the page's
+  // (HOST.appGen, HOST.appRoot: the one test, which HOST.mods fetches the shell's modules by, 17 December 2026)
+  const SG = HOST.appGen, appRoot = HOST.appRoot;
   // this page has just moved to a fresh shared space (spaceMove): said once on the page and once in the headset
   const FRESH = { page: false, xr: false };
   try { FRESH.page = FRESH.xr = sessionStorage.getItem('collabFresh') === String(SG); sessionStorage.removeItem('collabFresh'); } catch (e) { /* storage blocked */ }
@@ -5522,7 +5522,8 @@
   // 'head' setup from the head and the grips), all of them in one draw and their glows in one more. Bodies: on / off in
   // the menu's This headset row (this headset's own, collabBodies, on by default, never in the room): off, heads and hands
   // as before. bodies.js and ik.js are loaded the first time a body is wanted (heads and hands meanwhile, and for good
-  // where the renderer cannot read floats in a vertex shader: WebGL1 without float textures). My body (HOST.xr.body(),
+  // where the renderer cannot read floats in a vertex shader: WebGL1 without float textures), by HOST.mods since the one
+  // loader (17 December 2026: ik.js first, then bodies.js, each this release's, from the app's root). My body (HOST.xr.body(),
   // index.html: this headset's own, off by default): your own, in VR, from your head and controllers as this frame gives
   // them, the head and neck folded away; in a room or not, never sent
   const BODIES = { on: get('collabBodies') !== 'off' }, bodiesOn = () => BODIES.on;
@@ -5532,22 +5533,14 @@
   // (float textures read in a vertex shader: WebGL2, or WebGL1 with OES_texture_float and vertex texture units;
   // floatVertexTextures is r128's flag, gone in r163, where WebGL2 always has them: no flag is a yes. bodies.js's can())
   const bodiesCan = () => { if (BOD.can === null && HOST.renderer) { try { const c = HOST.renderer.capabilities; BOD.can = !!(c.floatVertexTextures !== false && c.maxVertexTextures > 0); } catch (e) { BOD.can = false; } } return !!BOD.can; };
-  function bodyScript(f) {
-    return new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = appRoot() + f; s.async = true;
-      s.onload = () => res(); s.onerror = () => rej(new Error(f + ' did not load'));
-      document.head.appendChild(s);
-    });
-  }
   // bodies.js ready to draw (true), or on its way: loaded once (ik.js first: it poses them), tried again a minute after
   // a failure
   function bodiesReady() {
     if (BOD.ready) return true;
     if (BOD.lib || !bodiesCan() || performance.now() < BOD.retry) return false;
     log('bodies load', {});
-    BOD.lib = (typeof makeIK === 'function' ? Promise.resolve() : bodyScript('ik.js')).then(() => (HOST.bodies ? null : bodyScript('bodies.js'))).then(() => {
-      if (!HOST.bodies || !HOST.bodies.person) throw new Error('bodies.js gave nothing');
+    BOD.lib = HOST.mods.load('bodies').then(() => {
+      if (!HOST.bodies || !HOST.bodies.person) throw new Error('bodies.js did not load or gave nothing');
       try { if (HOST.bodies.warm) HOST.bodies.warm(HOST.renderer); } catch (e) { log('bodies warm', { err: String(e && e.message || e) }); }
       BOD.ready = true; BOD.err = ''; log('bodies ready', HOST.bodies.stats());
     }, e => { BOD.err = String(e && e.message || e); BOD.retry = performance.now() + 60000; log('bodies failed', { err: BOD.err }); }).finally(() => { BOD.lib = null; });
@@ -15495,20 +15488,15 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
   // (relay/server.mjs --osc-out, --osc-in), and takes MIDI and OSC back in as the room's actions. Its code is output.js,
   // loaded the first time it starts (as peerjs.min.js is): HOST.out. Here only what the shell keeps: offered, started
   // (the Shared dialog's button, a link with &output, a reload while it ran: its address has &output, v161), its hello and
-  // presence (out: 1, never a person), the relay's @osc handed to it, and its socket's osc and osc-cfg messages. Not a
+  // presence (out: 1, never a person), the relay's @osc handed to it, and its socket's osc and osc-cfg messages. output.js
+  // comes by HOST.mods (17 December 2026, the one loader: this release's file, from the app's root). Not a
   // camera: it writes the studio's state as any page following a station does
   const outOffered = () => !!(DEV === 'screen' && C.code && !C.local && !CAM.on);
   let OUTLIB = null;
   function outLib() {
     if (HOST.out && HOST.out.start) return Promise.resolve(HOST.out);
     if (OUTLIB) return OUTLIB;
-    return (OUTLIB = new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = appRoot() + 'output.js'; s.async = true;
-      s.onload = () => (HOST.out && HOST.out.start ? res(HOST.out) : rej(new Error('output.js did not load')));
-      s.onerror = () => rej(new Error('output.js did not load'));
-      document.head.appendChild(s);
-    }).catch(e => { OUTLIB = null; throw e; }));
+    return (OUTLIB = HOST.mods.load('out').then(O => { if (O && O.start) return O; throw new Error('output.js did not load'); }).catch(e => { OUTLIB = null; throw e; }));
   }
   // started: a computer's page in a room (a room on this device too, by the link: MIDI only), not a camera, not in a session
   function outStart(why) {

@@ -1,23 +1,22 @@
 // a file of a package: packages/<key>/<path>?v=<its fingerprint> (plain, for a file the index does not list), so a
 // changed file is fetched anew and an unchanged one comes from the cache
-// The VR goggles' game (flight.js, v197; HOST.flight): loaded once, on demand, by a page that offers goggles (the studio);
-// a failed load is tried again next time. Its onload is a property, not a listener: nothing for a story change to take
-HOST.flightLoad = function () {
-  if (this.flight) return Promise.resolve(this.flight);
-  if (this.flightP) return this.flightP;
-  return (this.flightP = new Promise(res => {
-    const s = document.createElement('script');
-    s.src = 'flight.js'; s.async = true;
-    s.onload = () => res(HOST.flight || null);
-    s.onerror = () => { HOST.flightP = null; console.warn('flight.js did not load'); res(null); };
-    document.head.appendChild(s);
-  }));
-};
+// The app's root, where its files are (17 December 2026, the one loader, plan row MR, row 10): the relay serves the app
+// under s/<n>/ too (a room's fresh shared space: Quest Browser keeps one shared space per page address), so a page there
+// is two folders down. The one test of it: HOST.mods fetches from it, and shared.js reads it (SG, appRoot) for
+// version.json, peerjs.min.js and the relay's address, so a file has one address whichever page asks.
+// HOST.appGen: this page's generation (0 at the app's own address); HOST.appRoot(): the app's address
+HOST.appGen = (() => { const m = /\/s\/(\d{1,4})\/(?:index\.html)?$/.exec(location.pathname); return m ? +m[1] : 0; })();
+HOST.appRoot = () => new URL(HOST.appGen ? '../../' : './', location.href).href;
 // The shell's modules loaded on demand (v226; docs/agents/shell.md, "The shell's modules on demand"): real-world
 // occlusion (occlusion.js) at a headset session's start, or before it where a headset can enter VR (in idle time after
 // the boot, so a press in the session never waits for the file), with the extras (HOST.extras below: the spaceships among
-// them since v373, extras/ships/); the developer notebook (notes.js) once developer mode is on. Each is in sw.js's
-// SHELL, so it is there offline. Until it has come HOST.<name> is unset, and every call site already asks for it first.
+// them since v373, extras/ships/); the developer notebook (notes.js) once developer mode is on; since the one loader (17
+// December 2026, plan row MR, row 10) also the VR goggles' game (flight.js, HOST.flight, for a page that offers goggles:
+// the studio, through HOST.flightLoad), people's bodies (bodies.js, HOST.bodies, after ik.js, whose makeIK poses them:
+// shared.js, as a body is first wanted) and the output page (output.js, HOST.out: shared.js, as output starts), which
+// had loaders of their own. Each is in sw.js's SHELL, so it is there offline, and is fetched from the app's root
+// (HOST.appRoot), on a page under s/<n>/ too. Until it has come HOST.<name> is unset, and every call site already asks
+// for it first.
 // Each file runs inside HOST.quietly (its listeners are the shell's) and is linked in to shared.js as it comes
 // (HOST.shellLink, HOST.notesLink). load(name) resolves to the module or null. Review of v226: each is fetched as
 // <file>?v=<its fingerprint>, stamped below by tools/release.mjs as stories/list.js's is, hashed as HOST.load hashes a
@@ -28,7 +27,15 @@ HOST.flightLoad = function () {
 // room's presences do not fetch it at every message)
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
-  const FILES = { occlusion: 'occlusion.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', globeLand: 'globe-land.js', takes: 'takes.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; engine: the engine in the shell, v276: HOST.load puts a story whose index entry says engine together with it; globeLand: the globe's land, parts kept out of engine.js, AWAY below)
+  // (stamped from tools/app-files.mjs by node tools/release.mjs: never edited by hand)
+  const FILES = { occlusion: 'occlusion.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', globeLand: 'globe-land.js', takes: 'takes.js', flight: 'flight.js', ik: 'ik.js', bodies: 'bodies.js', out: 'output.js' };
+  const HOW = {"notes":{"link":"notesLink"},"takes":{"link":"shellLink"},"ik":{"makes":"makeIK"},"bodies":{"after":["ik"]}};
+  // (FILES: each module's file, by its name; HOW: what one needs loaded first (after), the global it makes in place of
+  // HOST.<name> (makes: ik.js's makeIK) and the HOST.<link> it is handed as it comes (link, linked() below); what each is
+  // and when it loads: tools/app-files.mjs's MODULES)
+  const M = {}, AGAIN = 30000;
+  // what a module made: HOST.<name>, or the global its HOW names (makes)
+  const made = name => (HOW[name] && HOW[name].makes ? self[HOW[name].makes] : HOST[name]);
   // (7 December 2026) Parts engine.js keeps in files of their own, by the module that holds them (tools/engine/pack.mjs's
   // AWAY, which checks this line): the globe's land, 133 KB that only the globe stories draw. HOST.loadLate fetches such a
   // file beside engine.js, not after it, only for a story whose //#use lines name one of its parts; its parts then join
@@ -50,37 +57,40 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"8a94a3e063635ffa","notes":"233e525c6b22a6df","perfRun":"bd435892ed97a663","bench":"0460490a3617b286","engine":"94b48006b2369b15","globeLand":"84e279caa44e43c0","takes":"23639dd36d0997cb"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"8a94a3e063635ffa","notes":"233e525c6b22a6df","perfRun":"bd435892ed97a663","bench":"0460490a3617b286","engine":"94b48006b2369b15","globeLand":"84e279caa44e43c0","takes":"23639dd36d0997cb","flight":"591610af20dee0c3","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  // (a module handed a link, HOW's link: the notebook HOST.notesLink, the takes HOST.shellLink)
   function linked(name) {
-    const m = HOST[name];
+    const m = made(name), l = HOW[name] && HOW[name].link;
     try {
-      if (name === 'notes' && m && m.link && HOST.notesLink) m.link(HOST.notesLink);
-      if (name === 'takes' && m && m.link && HOST.shellLink) m.link(HOST.shellLink);
+      if (l && m && m.link && HOST[l]) m.link(HOST[l]);
       if (name === 'engine' || AWAY[name]) join();
     } catch (e) { console.warn(FILES[name] + ' was not linked in:', e); }
     return m || null;
   }
-  // (now: a file that failed is asked for again at once, not after AGAIN: HOST.loadLate's engine, as a story opens)
+  // (now: a file that failed is asked for again at once, not after AGAIN: HOST.loadLate's engine, as a story opens. A
+  // module whose HOW names others it comes after (bodies.js after ik.js) loads them first; one of them missing is its
+  // failure too)
   function load(name, now) {
     if (!FILES[name]) return Promise.resolve(null);
     const r = M[name] || (M[name] = { p: null, done: false, failed: 0, refused: false });
-    if (r.done || HOST[name]) { r.done = true; return Promise.resolve(HOST[name] || null); }   // (one already there, a test's stand-in among them: kept)
+    if (r.done || made(name)) { r.done = true; return Promise.resolve(made(name) || null); }   // (one already there, a test's stand-in among them: kept)
     if (r.p) return r.p;
     if (r.refused || (r.failed && !now && performance.now() - r.failed < AGAIN)) return Promise.resolve(null);
     const fp = MODS_FP[name] || '', fail = why => { r.p = null; r.failed = performance.now(); console.warn(FILES[name] + ' ' + why); return null; };
     return (r.p = (async () => {
+      for (const a of (HOW[name] && HOW[name].after) || []) if (!(await load(a, now))) return fail('did not load: ' + FILES[a] + ', which it needs first, did not');
       let txt;
       try {
-        const res = await fetch(FILES[name] + (fp ? '?v=' + fp : ''));
+        const res = await fetch(HOST.appRoot() + FILES[name] + (fp ? '?v=' + fp : ''));
         if (!res.ok) throw new Error(String(res.status));
         txt = await res.text();
       } catch (e) { return fail('did not load'); }
-      if (HOST[name]) { r.p = null; r.done = true; return linked(name); }   // (a stand-in set meanwhile)
+      if (made(name)) { r.p = null; r.done = true; return linked(name); }   // (a stand-in set meanwhile)
       if (fp && HOST.fingerprint(txt) !== fp) { r.p = null; r.refused = true; console.warn(FILES[name] + ' on the server is of another release than this page: not run (reload the page)'); return null; }
       const s = document.createElement('script');
-      s.textContent = txt + '\n//# sourceURL=' + new URL(FILES[name], location.href).href;
+      s.textContent = txt + '\n//# sourceURL=' + new URL(FILES[name], HOST.appRoot()).href;
       document.head.appendChild(s); s.remove();
-      if (!HOST[name]) return fail('ran but made no HOST.' + name);
+      if (!made(name)) return fail('ran but made no ' + (HOW[name] && HOW[name].makes ? HOW[name].makes : 'HOST.' + name));
       r.p = null; r.done = true;
       return linked(name);
     })());
@@ -95,6 +105,9 @@ HOST.mods = (function () {
     loaded: () => Object.keys(FILES).filter(k => M[k] && M[k].done),
   };
 })();
+// The VR goggles' game (flight.js, v197; HOST.flight) by its old name: the built studio asks for it so (its goggles), and
+// needs no rebuild for the one loader
+HOST.flightLoad = () => HOST.mods.load('flight');
 // ---------------------------------------------------------- extras --
 // Extras (the owner, 17 December 2026: "i want the planes functionality to be independent modules, like the stories they
 // should be easy to remove or swap out without a lot of code changes, just removing or replacing the file should be

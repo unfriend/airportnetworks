@@ -379,9 +379,9 @@
   // A fresh shared space (key sg, { n, by, at }): Quest Browser keeps one shared space per page address, and two
   // Quest 3s each kept their own copy of one (2.6 to 3.4 m apart by the tape, session after session). The relay
   // also serves the app under s/<n>/, so a room can move every page to a new address, where the headsets make a new
-  // space together. SG: this page's generation (0: the app's own address); appRoot: that address
-  const SG = (() => { const m = /\/s\/(\d{1,4})\/(?:index\.html)?$/.exec(location.pathname); return m ? +m[1] : 0; })();
-  const appRoot = () => new URL(SG ? '../../' : './', location.href).href;
+  // space together. SG: this page's generation (0: the app's own address); appRoot: that address. Both are the page's
+  // (HOST.appGen, HOST.appRoot: the one test, which HOST.mods fetches the shell's modules by, 17 December 2026)
+  const SG = HOST.appGen, appRoot = HOST.appRoot;
   // this page has just moved to a fresh shared space (spaceMove): said once on the page and once in the headset
   const FRESH = { page: false, xr: false };
   try { FRESH.page = FRESH.xr = sessionStorage.getItem('collabFresh') === String(SG); sessionStorage.removeItem('collabFresh'); } catch (e) { /* storage blocked */ }

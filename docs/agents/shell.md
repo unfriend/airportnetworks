@@ -4,57 +4,57 @@
 - 75: The font, the story list and the cards (7.7 KB)
 - 145: Starting a story: listeners and the renderer (5.9 KB)
   - 165: The headset's eyes are the shell's (v228) (4.7 KB)
-- 211: The shell's modules on demand (`HOST.mods`, v226) (6.1 KB)
-- 271: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 286: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
-  - 436: What a story states and what it hears (v277) (20.5 KB)
-- 639: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 684: Loading, and taking over a headset session (3.1 KB)
-- 716: The start screen and the address (26.2 KB)
-- 947: Repeat and the slideshow (3.6 KB)
-- 985: Placement in the headset (8.1 KB)
-- 1060: Labels, cards, free moving and subtitles (3.9 KB)
-- 1097: The frame rate and the refresh rate (4.6 KB)
-- 1139: Automatic quality (10.9 KB)
-- 1240: Sharp text: the modes (4.0 KB)
-- 1280: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1339: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1365: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1420: Moving with the sticks (5.3 KB)
-- 1470: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1517: The sticks while carrying (v270) (6.8 KB)
-- 1579: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1666: Focus mode (3.4 KB)
-- 1698: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1757: Panels per story (4.2 KB)
-- 1803: Developer mode (`HOST.dev`) (9.3 KB)
-- 1887: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 1968: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2083: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2132: The two sound switches and the narration switch (4.4 KB)
-- 2185: What plays when, and the background (2.3 KB)
-- 2218: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2251: Sounds inside the stories (phase 2) (4.5 KB)
-- 2292: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2351: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2415: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2474: The developer notebook (`HOST.notes`, `notes.js`) (23.9 KB)
-  - 2529: Run logs (*Record a run*) (16.1 KB)
-  - 2678: Reading notes in a headset (v148) (2.4 KB)
-- 2704: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2834: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
-  - 3121: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3196: Extras (`HOST.extras`, `extras/`, v373) (6.7 KB)
-- 3262: How modular things are (read from the code on 17 December 2026, not remeasured) (1.9 KB)
-- 3272: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3361: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3427: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3542: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3587: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3597: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3618: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3733: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3826: From CLAUDE.md (6.1 KB)
+- 211: The shell's modules on demand (`HOST.mods`, v226) (7.7 KB)
+- 286: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 301: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
+  - 451: What a story states and what it hears (v277) (20.5 KB)
+- 654: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 699: Loading, and taking over a headset session (3.1 KB)
+- 731: The start screen and the address (26.2 KB)
+- 962: Repeat and the slideshow (3.6 KB)
+- 1000: Placement in the headset (8.1 KB)
+- 1075: Labels, cards, free moving and subtitles (3.9 KB)
+- 1112: The frame rate and the refresh rate (4.6 KB)
+- 1154: Automatic quality (10.9 KB)
+- 1255: Sharp text: the modes (4.0 KB)
+- 1295: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1354: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1380: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1435: Moving with the sticks (5.3 KB)
+- 1485: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1532: The sticks while carrying (v270) (6.8 KB)
+- 1594: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1681: Focus mode (3.4 KB)
+- 1713: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1772: Panels per story (4.2 KB)
+- 1818: Developer mode (`HOST.dev`) (9.3 KB)
+- 1902: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 1983: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2098: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2147: The two sound switches and the narration switch (4.4 KB)
+- 2200: What plays when, and the background (2.3 KB)
+- 2233: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2266: Sounds inside the stories (phase 2) (4.5 KB)
+- 2307: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2366: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2430: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2489: The developer notebook (`HOST.notes`, `notes.js`) (23.9 KB)
+  - 2544: Run logs (*Record a run*) (16.1 KB)
+  - 2693: Reading notes in a headset (v148) (2.4 KB)
+- 2719: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
+- 2849: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 3136: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3211: Extras (`HOST.extras`, `extras/`, v373) (6.7 KB)
+- 3277: How modular things are (read from the code on 17 December 2026, not remeasured) (2.0 KB)
+- 3288: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3377: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3443: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3558: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3603: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3613: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3634: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3749: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3842: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -211,8 +211,8 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
 ## The shell's modules on demand (`HOST.mods`, v226)
 
 - `occlusion.js` and `notes.js` are no longer `<script>` tags in `index.html` (nor `ships.js`, a module until v373: the
-  spaceships are an extra now, "Extras" below). `HOST.mods.load(name)`
-  (`index.html`, next to `HOST.flightLoad`) fetches the file once and resolves to the module (or `null`).
+  spaceships are an extra now, "Extras" below). `HOST.mods.load(name)` (`index.html`'s module "modules, extras and
+  miniatures") fetches the file once and resolves to the module (or `null`).
   `HOST.mods.xr()` asks for occlusion and the extras together; `HOST.mods.loaded()` names the ones that came (tests).
 - Of this release only (v226's review): `tools/release.mjs` stamps each file's fingerprint into `index.html`'s
   `MODS_FP` (as `stories/list.js?v=`; `--check` says when it is stale, and the stamp is not part of the shell's id: the
@@ -223,11 +223,26 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   failed fetch, or a file that ran and made no `HOST.<name>`, is tried again 30 s on at the earliest, so a room's
   presences do not fetch it at every message. After editing one of the files, run `node tools/release.mjs`, or
   the page refuses it.
+- One loader (17 December 2026, the modularity and code review, plan row MR, row 10, its first step): the goggles'
+  flight (`flight`, `flight.js`), the mannequin's solver (`ik`, `ik.js`), people's bodies (`bodies`, `bodies.js`) and the
+  output page's library (`out`, `output.js`) had loaders of their own (a `<script src>` each, unchecked) and are
+  entries of the table now, fingerprinted and refused when of another release as the others are. `HOST.flightLoad()`
+  stays as a one-line alias of `HOST.mods.load('flight')`, so the built studio needs no rebuild; `shared.js` asks
+  `HOST.mods.load('bodies')` (which loads `ik` first: its `after`) and `HOST.mods.load('out')`. `ik.js` makes no
+  `HOST` member but the global `makeIK` (its `makes`), which is what `load('ik')` waits for and resolves to.
+- One root: every module is fetched from the app's root, `HOST.appRoot()`, not from the page's folder. The relay serves
+  the app under `s/<n>/` too (a room's fresh shared space), where the root is `../../`; `HOST.appGen` is that `<n>` (0 at
+  the app's own address). It is the one test of it: `shared.js`'s `SG` and `appRoot` read it, so `version.json`,
+  `peerjs.min.js`, the relay's address and the modules all come from one address. (Live updates still hold a copy of
+  the test, `root()` in the module "live updates", to be moved onto it; the packages and the extras are fetched relative
+  to the page, which the relay serves under `s/<n>/` too.)
 - The table of modules is `MODULES` in `tools/app-files.mjs` (17 December 2026, the modularity and code review, plan row
-  MR, row 1): key, file, the link it is handed (`linked()`), developer-only, what it needs first. `tools/release.mjs`
-  stamps the page's `FILES` and `MODS_FP` from it, and its `--check` is red when the page's `linked()` lines and the
-  table's links differ. A new module: its file's entry in `FILES` there (cached), its line in `MODULES`, `node
-  tools/release.mjs`, and the call site (one handed a link also its line in `linked()`); `releases.md`, "The app's files".
+  MR, row 1): key, file, the link it is handed (`link`), developer-only, what it needs beside it (`needs`), what it
+  needs first (`after`) and the global it makes in place of `HOST.<key>` (`makes`). `tools/release.mjs` stamps the
+  page's `FILES`, `HOW` (each module's `after`, `makes` and `link`) and `MODS_FP` from it, with a comment above saying so;
+  `linked()` hands each module the `HOST.<link>` its `HOW` names, and `--check` is red when that line is missing. A new
+  module: its file's entry in `FILES` there (cached), its line in `MODULES`, `node tools/release.mjs`, and the call
+  site; `releases.md`, "The app's files".
 - When each comes:
   - occlusion and the extras (`HOST.extras.xr()`): when a headset session is asked for (`HOST.xr.request`) and when `HOST.session` is
     set; before that, in idle time after the boot, on a device where `isSessionSupported('immersive-vr')` is true (a
@@ -3266,14 +3281,15 @@ A snapshot the owner asked for before the extras (plan row XM; no trials, `wf_05
 - The shell names no story but the studio. The spaceships were one file loaded on demand and are the extra `extras/ships/` since v373; the goggles' flight (`flight.js`) stays one file loaded on demand, the studio's.
 - Left: the shell reads about 60 engine names by `.peek(`, but they are not unchecked: `tools/spec/contract.mjs` checks their roots and members in four stories (`tools/spec/scan.mjs`, `peekFiles`), not in all 32; recounted that day by lines: `bench.js` 27, `notes.js` 11, `index.html` 9 (11 sites in its parts), `perfrun.js` 8, `takes.js` 3; the 16 stories without `COLLAB_V` (soil too; `tools/packages/check.mjs` lists them in `STATE_V0` since v374) are at version 0 by design since v371 (the room compares the versions itself); 14 of the 32 stories copy parts from 9 givers (`node tools/engine/uses.mjs`); five reader stories had no test (endo, micro, ovary, pet, zoom; `readers.mjs` names them); the studio is built into the shell.
 - Loaders other than `HOST.mods`: `flight.js`, `bodies.js` and `ik.js`, `output.js`, and, since v373, `HOST.extras`.
+  (The one loader, plan row MR, row 10, put the first four on `HOST.mods`'s table the same day.)
 - The ship-line counts of that read (about 70 in `shared.js`) are out of date: v373 moved the ships out.
 - A fuller review the same day (plan row MR in `docs/plan.md`, the print-out `docs/history/review-2026-12-17/`) ranks what is left, 21 rows, and says what it found right as it is. Rows 4, 5 and 6 of that review were built the same day (v374): the smoke test is plain files, `index.html`'s parts are 26 named by module, and the studio answers `busy()` itself. The same day rows 2, 3 and 1 followed with no release (the tests' kit in `tools/lib/`, `node tools/checks.mjs`, and `tools/app-files.mjs`, from which the lists in `sw.js`, the page and the relay are stamped).
 
 ## VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197)
 
 The shell's own game behind the studio's VR goggles (a shape of kind `goggles`, `docs/agents/studio.md`), loaded on
-demand (`HOST.flightLoad()` in `index.html`: once, as the studio finds goggles in its scene; its `onload` a property,
-not a listener). The owner's decisions (24 November 2026): one player in a headset, sitting or standing still; the game
+demand (`HOST.mods`, name `flight`, which the studio asks for by its old name `HOST.flightLoad()`: once, as it finds
+goggles in its scene). The owner's decisions (24 November 2026): one player in a headset, sitting or standing still; the game
 drawn opaque over everything, in the same AR or VR session; the cell of *Back into the cell* with its real proteins.
 
 - **Wearing.** `wear({ owner, id })` (the studio calls it when its goggles come within `WEAR.on`, 0.2 m, of the head)

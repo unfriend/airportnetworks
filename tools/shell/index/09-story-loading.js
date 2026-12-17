@@ -1,5 +1,5 @@
-// a file's fingerprint (a 64-bit hash of its text, as hex): the same function in tools/release.mjs (version.json) and
-// relay/server.mjs (--watch), so the three agree on what a story file is
+// a file's fingerprint (a 64-bit hash of its text, as hex): a copy of tools/lib/fingerprint.mjs, the one source, which
+// tools/release.mjs --check holds this copy, sw.js's and relay/server.mjs's to, so they agree on what a file is
 HOST.fingerprint = function (s) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }

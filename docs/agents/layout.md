@@ -193,18 +193,19 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   synthetic takes: `bench/takes/walk.json` (`--check`), the take `bench/probes/takes.js` plays on the headset, and with
   `--copy <scenes folder>` a copy with two takes for a test relay.
 - `flight.js` - the VR goggles' game (`HOST.flight`, v197): a flight through the cell of *Back into the cell*, the
-  shell's own, loaded on demand by `HOST.flightLoad()` (the studio, for its goggles); "VR goggles" in
+  shell's own, loaded on demand by `HOST.mods` (`flight`; the studio asks by its old name, `HOST.flightLoad()`, for its
+  goggles); "VR goggles" in
   `docs/agents/shell.md`.
 - `bodies.js` - people's bodies (`HOST.bodies`, v164; "People's bodies" in `docs/agents/shared-rooms.md`): the mannequin
   'street armour' made in code, its poser (ik.js's `'head'` setup from a headset and two controllers, sized by a person's
   standing eye height) and an instanced draw of every body in one draw call (their glows in one more), each person's
-  bones in a row of a float texture. Loaded by `shared.js` the first time a body is wanted, after `ik.js`, as
-  `output.js` is (in `SHELL`, `APP_FILES`, the release's shell fingerprint and `--watch`'s shell files); heads and hands
+  bones in a row of a float texture. Loaded by `HOST.mods` (`bodies`, after `ik`) when `shared.js` first wants a body
+  (in `SHELL`, `APP_FILES`, `MODS_FP`, the release's shell fingerprint and `--watch`'s shell files); heads and hands
   meanwhile, and for good where the renderer cannot read floats in a vertex shader (WebGL1 without float textures).
 - `ik.js` - the trackers' solver (`makeIK`; v125, at the repository's root since v164): a plain module of one function of
   THREE, no DOM. `tools/studio/build.mjs` pastes it into `stories/studio.js` (the studio's puppet, a Mixamo character worn
-  with trackers: "The solver (ik.js)" in `tools/trackers/SPEC.md`) and `shared.js` loads it for `bodies.js` (people's
-  bodies pose by its `'head'` setup); `tools/studio/test-ik.mjs` checks it in Node.
+  with trackers: "The solver (ik.js)" in `tools/trackers/SPEC.md`) and `HOST.mods` loads it before `bodies.js` (`ik`,
+  which makes the global `makeIK`; people's bodies pose by its `'head'` setup); `tools/studio/test-ik.mjs` checks it in Node.
 - `three.min.js` - three.js r187 since the flip (v370, plan row TJ stage 1, step 10), what every page loads (in `SHELL`
   and `APP_FILES`); r128 until then. `three-r187.min.js` (three.js r187, v364; `tools/vendor/three.mjs` writes both and
   `tools/vendor/manifest.json` records their sha256) - the same bytes, kept for the shells from before the flip and loaded by the chooser where
@@ -252,8 +253,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `output.js` - the output page (v157; `HOST.out`; "The output page (MIDI and OSC)" in `docs/agents/shared-rooms.md`): a
   computer's page in a room (`&output`, or the Shared dialog's *Output page (MIDI and OSC)*) that follows a studio circle
   and sends what happens there as MIDI (Web MIDI) and OSC (through the relay), and takes MIDI and OSC back in as the
-  room's actions; loaded by `shared.js` the first time it starts, as `peerjs.min.js` is (in `SHELL`, `APP_FILES`, the
-  release's shell fingerprint and `--watch`'s shell files). `tools/output/` - its `SPEC.md` (the plan and the contracts
+  room's actions; loaded by `HOST.mods` (`out`) the first time `shared.js` starts it (in `SHELL`, `APP_FILES`,
+  `MODS_FP`, the release's shell fingerprint and `--watch`'s shell files). `tools/output/` - its `SPEC.md` (the plan and the contracts
   between the lanes: the room's keys, the studio's `HOST.cur.out`, the relay's messages, the OSC addresses, MIDI),
   `README.md` (setting it up: loopMIDI, the IAC Driver, ALSA, Cardinal, the relay's flags) and `test-page.mjs` (its own
   test, Web MIDI and the studio stubbed).

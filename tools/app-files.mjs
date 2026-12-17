@@ -1,6 +1,6 @@
 // The app's files: the one list a person edits (17 December 2026, the modularity and code review, plan row MR, row 1).
 // Every other list of them comes from here:
-//   sw.js SHELL (the offline copy), index.html's HOST.mods FILES and MODS_FP, and relay/server.mjs's APP_FILES, APP_DIRS
+//   sw.js SHELL (the offline copy), index.html's HOST.mods FILES, HOW and MODS_FP, and relay/server.mjs's APP_FILES, APP_DIRS
 //   and APP_DEEP and its --watch list SHELL_FILES are text stamped from this by node tools/release.mjs (a page, the service
 //   worker and the relay's image cannot import it: no build step, and the image holds no tools/), and its --check fails
 //   when one is out of step;
@@ -10,9 +10,9 @@
 // A module here, not JSON, so each entry can say why in a comment; it is data only.
 //
 // Adding a file the app needs: its entry in FILES (cache: true for the offline copy), then node tools/release.mjs.
-// Adding a module HOST.mods loads: its file in FILES and its line in MODULES, node tools/release.mjs, and the call site
-// (HOST.mods.load('<key>')); a module handed a link also needs its line in linked() (tools/shell/index/11-...), which
-// release.mjs --check holds to MODULES' link. A new file then needs a new VERSION in sw.js, as every shell change does.
+// Adding a module HOST.mods loads: its file in FILES and its line in MODULES (its link, after and makes there too, which
+// the page's HOW table is stamped from), node tools/release.mjs, and the call site (HOST.mods.load('<key>')). A new file
+// then needs a new VERSION in sw.js, as every shell change does.
 
 // FILES, in sw.js SHELL's order (the entries cached, then the ones only the relay serves). Each entry:
 //   file     the path from the app's root: '' is the app's own address ('./'); 'icons/' a folder whose files (files) are
@@ -92,7 +92,9 @@ export const FILES = [
 // The shell's modules loaded on demand (HOST.mods, tools/shell/index/11-modules-extras-and-miniatures.js), in the order of
 // the page's FILES table. Each: key (HOST.<key>, and HOST.mods.load('<key>')), file (in FILES above, cached), link (the
 // HOST.<link> it is handed as it comes, linked()), dev (only developer mode loads it), needs (the modules it comes
-// beside or after)
+// beside: engine.js's parts kept apart, fetched with it by HOST.loadLate), after (the modules HOST.mods loads first),
+// makes (the global the file makes, where it makes no HOST.<key>). link, after and makes are stamped into the page's
+// HOW table; the one loader (17 December 2026, plan row MR, row 10) took the last four in, each had a loader of its own
 export const MODULES = [
   { key: 'occlusion', file: 'occlusion.js', dev: false },   // (when a headset session is asked for)
   { key: 'notes', file: 'notes.js', link: 'notesLink', dev: true },
@@ -101,6 +103,10 @@ export const MODULES = [
   { key: 'engine', file: 'engine.js', dev: false },   // (the engine in the shell, v276: a story whose index entry says engine)
   { key: 'globeLand', file: 'globe-land.js', dev: false, needs: ['engine'] },   // (parts kept out of engine.js: fetched beside it, joined to its parts)
   { key: 'takes', file: 'takes.js', link: 'shellLink', dev: true },
+  { key: 'flight', file: 'flight.js', dev: false },   // (the VR goggles' game, v197: a page that offers goggles, the studio, by HOST.flightLoad)
+  { key: 'ik', file: 'ik.js', makes: 'makeIK', dev: false },   // (the mannequin's arms and legs: a global function, not a HOST member)
+  { key: 'bodies', file: 'bodies.js', after: ['ik'], dev: false },   // (people's bodies, v164: shared.js, as a body is first wanted, or a story's HOST.needBodies)
+  { key: 'out', file: 'output.js', dev: false },   // (the output page, v161: shared.js, as output starts)
 ];
 
 // The folders the relay serves (APP_DIRS: the files directly inside; deep: up to five folders further, APP_DEEP), in the

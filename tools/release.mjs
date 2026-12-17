@@ -22,7 +22,7 @@
 // The fingerprint is tools/lib/fingerprint.mjs, whose copies in index.html (HOST.fingerprint), sw.js and relay/server.mjs
 // --check holds to it, so they agree.
 // The app's files (17 December 2026, the modularity and code review, plan row MR, row 1): tools/app-files.mjs is the one
-// list; sw.js's SHELL, index.html's HOST.mods FILES and MODS_FP and relay/server.mjs's APP_FILES, APP_DIRS and SHELL_FILES
+// list; sw.js's SHELL, index.html's HOST.mods FILES, HOW and MODS_FP and relay/server.mjs's APP_FILES, APP_DIRS and SHELL_FILES
 // are stamped from it here (tools/lib/app-files.mjs's STAMPS), and --check fails when one is out of step or the list
 // names a file that is not there.
 // The story packages are not in it (4 December 2026: its packages block, the fp and needs of each of the app's own, went
@@ -86,7 +86,7 @@ const HOMETAG = /<script src="home\.js(\?v=[0-9a-f]*)?"><\/script>/;
 if (!HOMETAG.test(index)) fail('index.html does not load home.js as <script src="home.js?v=0"></script>');
 // (the shell's modules loaded on demand, HOST.mods, v226 review: their fingerprints stamped into index.html's MODS_FP, so a
 // page fetches <file>?v=<fp> and refuses a file of another release. Not part of the shell's id: the files themselves are)
-// (17 December 2026: the modules are tools/app-files.mjs's MODULES, which also stamps the page's FILES, below)
+// (17 December 2026: the modules are tools/app-files.mjs's MODULES, which also stamps the page's FILES and HOW, below)
 const MODSTAMP = /const MODS_FP = \{[^}\n]*\};/;
 if (!MODSTAMP.test(index)) fail('index.html has no MODS_FP stamp (const MODS_FP = {};, in HOST.mods)');
 // (index.html as it will be once the page's HOST.mods FILES is stamped from tools/app-files.mjs, so a run that writes that
