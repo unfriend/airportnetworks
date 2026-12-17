@@ -186,7 +186,7 @@ if (DEFS.length) {
   const t = SRC.find(s => s.f.endsWith('05-presenter-and-room-tools.js')).t;
   const a = t.indexOf('const SETTINGS_DEFAULTS = ['), b = t.indexOf('\n  ];', a);
   ok(a > 0 && b > a, 'SETTINGS_DEFAULTS is found');
-  const rows = [], rre = /\[\s*'((?:[^'\\]|\\.)*)'\s*,\s*'([^']*)'/g; let m;
+  const rows = [], rre = /^ {4}\[\s*'((?:[^'\\]|\\.)*)'\s*,\s*'([^']*)'/gm; let m;   // (a row starts its line)
   const body = t.slice(a, b);
   while ((m = rre.exec(body))) rows.push({ what: m[1], keys: m[2].split(' ').filter(Boolean) });
   const sa = t.indexOf('const SETTINGS_SKIP = ['), sb = t.indexOf('];', sa);
