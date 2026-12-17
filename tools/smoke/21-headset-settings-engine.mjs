@@ -721,7 +721,10 @@ group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY
 // said as not run. (7 December 2026) The globe's land is a file of its own, globe-land.js (tools/engine/pack.mjs's AWAY):
 // the start page fetches it not, airports fetches it once beside engine.js, the page finds the same stories needing it as
 // Node does (pack.mjs's awayFor, every story), an engine story without the globe (the tutorial) never fetches it, and one
-// that did not come is said as a failed load of the globe story and asked for again at once
+// that did not come is said as a failed load of the globe story and asked for again at once. (The declared hook, the
+// modularity review's row 7) airports' info is the engine's (v 1), ppicell's the shell's seam (legacyInfo, v 0); on each
+// building() is false once loaded and follows GL.jobPend set and put back by hand, every member is the peek it stands
+// for, and openStories gives the Stories screen the old string gave (its answer xrHomeOK()), the same on both paths
 block('engine', async () => {
   await step('engine: airports put together by the shell when it opens, the same program as its build writes, every other story in the form put together as its build, no engine.js for a story without engine, an engine too old refused', async () => {
     const { execFileSync } = await import('node:child_process'), path = await import('node:path'), fs = await import('node:fs');
@@ -882,18 +885,30 @@ block('engine', async () => {
       await hp.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports') && HOST.packages.get('ppicell')), null, { timeout: 60000 });
       const seen = {};
       for (const k of ['airports', 'ppicell']) {
-        // building() each frame from the story's start until 30 frames after it is loaded and building no more
+        // building() each frame from the moment the story's object is made until 30 frames after it is loaded and building
+        // no more (its sets built between frames, GL.jobPend, or waiting for the card, PRIME's queue: a fast desktop may
+        // build them all within its load steps, so the frames that saw it are counted, not asked for); then a set made to
+        // build by hand (GL.jobPend set, as buildTurn sets it) is seen at once, and gone once it is put back: the member
+        // reads the story's live state on both paths (the seam keeps GL, never its value)
         seen[k] = await hp.evaluate(async k => {
-          await HOST.start(k);
-          const c = HOST.cur, r = { key: HOST.curKey, v: c.info && c.info.v, on: 0, off: 0, doneOff: 0 };
-          const t0 = performance.now();
+          const was = HOST.cur, r = { key: k, on: 0, off: 0, doneOff: 0 }, t0 = performance.now();
+          const started = HOST.start(k);
           await new Promise(res => { const tick = () => {
-            const b = c.info.building(), done = !!c.peek('LOAD.done');
-            if (b) r.on++; else r.off++;
-            if (done && !b) r.doneOff++; else r.doneOff = 0;
+            const c = HOST.cur !== was && HOST.curKey === k ? HOST.cur : null;
+            if (c && c.info) {
+              const b = c.info.building(), done = !!c.peek('LOAD.done');
+              if (b) r.on++; else r.off++;
+              if (done && !b) r.doneOff++; else r.doneOff = 0;
+            }
             if (r.doneOff >= 30 || performance.now() - t0 > 120000) res(); else requestAnimationFrame(tick); };
             tick(); });
+          await started;
+          const c = HOST.cur;
+          r.v = c.info && c.info.v;
           r.endBuilding = c.info.building();
+          const jp = c.peek('GL.jobPend');
+          c.peek('GL.jobPend = true'); r.forced = c.info.building();
+          c.peek('GL.jobPend = ' + JSON.stringify(jp)); r.after = c.info.building();
           const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           r.members = { chapters: c.info.chapters() === c.peek('CH'), end: c.info.end() === c.peek('T_END'), chapterEnds: same(c.info.chapterEnds(), c.peek('CH.map(c => narrT(c.b))')),
             camera: c.info.camera() === c.peek('GL.camera'), inXR: c.info.inXR() === !!c.peek('XR.on'), stories: c.info.stories() === !!c.peek('XR.stories'), inStory: c.info.inStory() === !!c.peek('XR.inStory') };
@@ -915,7 +930,7 @@ block('engine', async () => {
       if (A.v !== 1) out.push(`airports' info.v is ${A.v} (want 1: the engine's storyReturn)`);
       if (P.v !== 0) out.push(`ppicell's info.v is ${P.v} (want 0: the shell's seam, legacyInfo)`);
       for (const r of [A, P]) {
-        if (!r.on) out.push(`${r.key}: building() never true while its sets built (${r.off} frames false)`);
+        if (!r.forced || r.after) out.push(`${r.key}: building() with a set made to build ${r.forced}, a frame later ${r.after} (want true, then false once put back)`);
         if (r.doneOff < 30 || r.endBuilding) out.push(`${r.key}: building() not false once loaded (${JSON.stringify({ doneOff: r.doneOff, end: r.endBuilding })})`);
         const bad = Object.keys(r.members).filter(m => !r.members[m]);
         if (bad.length) out.push(`${r.key}: info.${bad.join(', info.')} not the same as the peek it stands for`);
@@ -923,7 +938,7 @@ block('engine', async () => {
         for (const o of r.open) if (o.a !== o.o || JSON.stringify(o.as) !== JSON.stringify(o.os)) out.push(`${r.key}: openStories(${o.b}) gave ${o.a} ${JSON.stringify(o.as)}, the old string ${o.o} ${JSON.stringify(o.os)}`);
       }
       if (JSON.stringify(A.open) !== JSON.stringify(P.open)) out.push(`openStories on the two paths differs: airports ${JSON.stringify(A.open)}, ppicell ${JSON.stringify(P.open)}`);
-      console.log(`  engine: the declared hook: airports v ${A.v}, building ${A.on} frames then false; ppicell v ${P.v}, building ${P.on} frames then false; openStories ${JSON.stringify(A.open.map(o => [o.a, o.as]))} on both`);
+      console.log(`  engine: the declared hook: airports v ${A.v}, building ${A.on} frames (of ${A.on + A.off}) then false, a set made to build ${A.forced}, put back ${A.after}; ppicell v ${P.v}, building ${P.on} frames (of ${P.on + P.off}) then false, ${P.forced} then ${P.after}; openStories ${JSON.stringify(A.open.map(o => [o.a, o.as]))} on both`);
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
   });
