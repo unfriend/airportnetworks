@@ -45,7 +45,7 @@ is all good from my side, was just an idea a friend had"). The older pages, `doc
 | QR | **QR codes for anchors, a cheap trial first** (the owner, 16 December: "if its cheap lets try and test"). Quest Browser gives a page both passthrough cameras (part 58) but no lens data, no camera pose and no WebXR `camera-access`. Bench scripts on q3u: `BarcodeDetector`, decode time (jsQR in a Worker, never added to the app), frame time while decoding, capture timing; a print page for the owner's range test later. Anchors from codes are decided after the numbers. **Trial done** (headset runs part 88, 16 December): codes can be read only with our own decoder (`BarcodeDetector` is present but has no QR service), jsQR at 640 px costs about 0.2 ms a frame while reading 5 times a second, capture times are on the XR clock (each read can be paired with a head pose), no lens or pose data. **Next, the owner's range test**: the print page (three codes, 160, 108 and 71 mm) stood in front of q3u at 0.5, 1, 2 and 3 m, then `qr-range.js` (`tools/bench/camera/README.md`, "The QR trial"). Anchors from codes are decided after it. | `qr-trial` | 0.5 to 1M |
 | XM | **Extras as modules: the spaceships first** (the owner, 17 December: "i want the planes functionality to be independent modules, like the stories they should be easy to remove or swap out without a lot of code changes, just removing or replacing the file should be enough"; chose *extras/<name>* "since it can be anything not just a game", the right stick's double click and A *stay for games* (stories never read them), the goggles start *any game they name*, and "spaceships need to be modular, not sure about the flight since that is a studio feature to me"). Each extra a folder `extras/<key>/` (its `extra.json`, code, sounds, tests, README), listed in `extras/index.json` by the scan with fingerprints, cached like a package, so a change to one needs no new `VERSION`; the shell's generic slot `HOST.extras` (load on demand, the two controls, the controllers held by one at a time, a menu entry, presence and effects under the extra's key, presenter mode, the debug line) replaces every `HOST.ships` line in the shell, the engine and the studio; deleting the folder leaves the shell offering nothing, without errors. The flight stays the studio's, its ties to the ships made generic; a goggles item may name an extra to start (the flight by default). `FORMAT` bump (presence, effects, the goggles record). Proof: a copy without `extras/ships/` passes every cheap check, the scan and a headset smoke block. **Released in v373** (17 December, `wf_a292fea0-225`, 0.6M tokens as the run counted them; `FORMAT` networks-80): the slot, the index, the ships moved with their sounds, the goggles' optional `game`, the three copies proven headless (without the folder, a stale index, the starter swapped in). Measured on q3x (headset runs part 90: the whole pass story within every mark; the extra loads in a headset session). Next: the owner's try in a headset (controls, the Spaceship row, goggles starting an extra, a shared room). | `extras` | 4 to 6M |
 | OL | **Occlusion: find out first** (the owner, 16 December: "Occlusion still not working sometimes, why?"; chose *Log it, test sleep*; "i will check with r187 first and then we discuss again"). Occlusion's state, renews and gives-up into the automatic run logs; a sleep-and-wake bench job on q3x; W5's expected result in `docs/spec/worn.md` corrected (a Sharp-text panel is never hidden by a hand); the setting's note says what is never hidden. Fixes after the owner's worn check on r187. **Logging released** (v371, 17 December: occlusion's events and the depth's age in the run logs, the setting's note, W5 corrected, the bench's sleep step and plan `occl-sleep`); **Sleep job done on q3x** (17 December, headset runs part 89): occlusion came back granted and renewed after both a 60 s and a 300 s sleep, 0 errors, so waking from sleep does not explain the failures. Next the owner's worn check on r187, then the discussion. | - | 1 to 1.5M |
-| MR | **The modularity and code review** (the owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want to reach first"). **Read and ranked on 17 December**, read only (`wf_cf55ba85-a02`, `wf_50e3616a-cae`): 82 findings with a checker's verdict each (`docs/history/review-2026-12-17/`), a ranked list of 21 rows in five groups, what we want to reach and the standing choices discussed; its section is below. Nothing is built: **the owner chooses the rows** (*Ranked list, then you choose*). | none yet | the review 1.77M (3 to 4M said); each row's size in its section |
+| MR | **The modularity and code review** (the owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want to reach first"). **Read and ranked on 17 December**, read only (`wf_cf55ba85-a02`, `wf_50e3616a-cae`): 82 findings with a checker's verdict each (`docs/history/review-2026-12-17/`), a ranked list of 21 rows in five groups, what we want to reach and the standing choices discussed; its section is below. **Chosen on 17 December** (multiple choice): groups A and B (rows 1 to 10) go into the plan, C and D are noted for later ("note c and d down for now, we might do them later"), the smoke test loses its pasted copy, a change to the framework is tried on airports first. Building started the same day with rows 4, 5 and 6. | `smoke-files`, `shell-parts`, `small-faults` (the first three) | the review 1.77M (3 to 4M said); each row's size in its section |
 
 TJ was paused at 20:15 on 14 December 2026 by the late handover's clock ("i need some time to rethink the whole three js
 move plan"); that evening the owner chose two stages, and stage 1 (the spec test) started at about 21:20. Its section
@@ -1290,7 +1290,7 @@ Asked later, each at its own point:
 
 The evidence: `/tmp/claude-0/s/752934113924/scratchpad/threejs/` (scratch, lost when the machine is reclaimed; workflow `wf_3f113a11-499`, 2.13M tokens). The estimate of 10 December it replaces is in git history (`docs/plan-2026-12-08.md` before 14 December).
 
-## The modularity and code review (MR): read on 17 December 2026; the owner chooses the rows
+## The modularity and code review (MR): read on 17 December 2026; groups A and B chosen, C and D noted for later
 
 The owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want
 to reach first, start now, make sure git is current".
@@ -1480,10 +1480,25 @@ Also noted, small: 12 stories have no test of their own (stories-8); `sweep.mjs`
 - The names the shell reads by `.peek(` are checked by `tools/spec/contract.mjs`, in four stories: the read of
   17 December called them unchecked.
 
-### Waiting for the owner
+### The owner's choices (17 December 2026, about 15:20 UTC, multiple choice)
 
-Which rows go into the plan, and the three calls named above: the smoke test without its pasted copy (row 4), the
-older stories (row 17), whether more item kinds are coming in the studio (row 12).
+- **Groups A and B go into the plan now** (rows 1 to 10). **C and D are noted down**: "note c and d down for now, we
+  might do them later". Group E waits on the owner's word for r128, as before.
+- **The smoke test without its pasted copy** (row 4): *Yes, plain files*. `index.html` and `shared.js` stay pasted.
+- **The older stories** (row 17): "if its costly to have two sets of rules we can rethink that but i would rather not
+  move all stories for every step but only move airports for example and then move the others once we have something
+  stable to move to". So a change to the framework is tried on airports (and the starters, which already stand on
+  it); the other stories move once, when there is something stable to move to, and none is moved for each step.
+- **The studio** (row 12): *Yes: records and kinds*, both steps, when group C is taken up.
+
+**How A and B are built**: in the house way (an Opus builder in a worktree of its own, a Sonnet review, an Opus fix
+round given every finding; the main conversation merges and releases), on two tracks that touch different files. The
+tools and tests: row 4 (branch `smoke-files`), then row 2, then row 3. The shell: row 5 (`shell-parts`, the pasted
+bytes unchanged) and row 6 (`small-faults`, one shell release), then row 1, then B's rows 7 to 10, each of B's with a
+design step first. Said before the start: about 4M tokens for the first three, 16 to 18M for A and B together.
+
+**Still the owner's call**: row 10 (the developer tools through `HOST.mods`, or as extras with a `dev` mark), and how
+far the building goes in one run.
 
 ## Left for later
 
