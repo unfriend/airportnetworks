@@ -52,7 +52,7 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
 
 **In flight**
 
-- Nothing of the modularity and code review (plan row MR) is building: group A (rows 1 to 6) is done and on `dev`; group B waits for the owner's go (`docs/plan.md`, "Built so far").
+- The modularity and code review's group B (plan row MR, rows 7 to 10; the owner, 17 December: *All of group B*): building in the house way, a shell release at a time, each measured on q3x where it touches the shell. First, side by side in worktrees of their own: the declared hook (row 7, branch `story-hook`) and the one loader (row 10's first step, branch `one-loader`); released one after the other. Then the written list of `HOST`'s groups (row 8), the settings table (row 9), the extras' slot for developer tools, the three developer tools as folders, a proof run on q3x and the bench last. The plans: `docs/plan.md`, "Group B's plans". Branches live in `.claude/worktrees/` on this machine only until merged.
 - Nothing of three.js stage 1 is in flight: the flip is released and measured; step 11 waits for the owner.
 - The post-event discussion's first run (`wf_3ed32371-c4b`): the big files split and the QR trial are merged into `dev`;
   the event kit's step 1 is merged too (plan row EK). The room lock (RL), the panel back (PB),
@@ -69,9 +69,7 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
 
 **Waiting for the owner**
 
-- The go for building group B of the modularity and code review (plan row MR, rows 7 to 10; 13 to 20M tokens said): asked on 17 December at about 17:00 UTC, with group A done; not answered yet. Its four design questions are answered (`docs/plan.md`, "The questions asked, and the owner's answers").
 - `AGENTS.md` and `CLAUDE.md` are 41 bytes under the 46 KB at which the rules check warns (`node tools/docs/rules.mjs`); the next rule line needs something moved out to `docs/agents/` first.
-- The guard hook's reason text for a bare `--blocks` (`.claude/hooks/guard.mjs`, about line 392) is untrue since row 4: the owner rewords it or narrows the rule.
 - v374's checks that need two devices in a room: the wait for a busy studio and the extras' line (`extra hook failed`) in the room's log.
 - Occlusion (plan row OL): the logging is out (v371) and the sleep job on q3x is done (part 89: occlusion back after both sleeps); the owner checks it worn on r187 first ("i will check with r187 first and then we discuss
   again"); the fixes are discussed after.
@@ -96,7 +94,7 @@ owner's word ("remove the extras worktree and the five test copies"), the merged
 detached test copies went too: `story-lang-base` clean; `pb-after`, `pb-before`, `pb-fix` and `story-lang-test` each first
 had its leftover test edits (release stamps, a smoke block) kept as a commit on no branch (`4a6ac347`, `e0dfbfa1`,
 `0cf71640`, `bf2bba2e`, until git's clean-up), so no forced remove. No worktree is left; the session's scratch folders go
-when the machine goes. The seven merged, clean worktrees and branches of 17 December (`smoke-files`, `shell-parts`, `small-faults`, `test-kit`, `check-all`, `app-files`, `group-a-merge`) wait for the owner's word; a git-ignored `node_modules` link stays in the main checkout.
+when the machine goes. The seven merged, clean worktrees and branches of 17 December's group A (`smoke-files`, `shell-parts`, `small-faults`, `test-kit`, `check-all`, `app-files`, `group-a-merge`) were removed on the owner's word that evening (*Remove all seven*; `git worktree remove`, `git branch -d`); a git-ignored `node_modules` link stays in the main checkout.
 
 ## Steps
 
@@ -104,6 +102,7 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-17 17:08 UTC** The owner's go for group B of the modularity and code review (plan row MR, multiple choice): *All of group B* (13 to 20M tokens said), built a shell release at a time; the declared hook (row 7) and the one loader (row 10's first step) start first, side by side. In the same dialog: the seven merged worktrees and branches of group A removed (*Remove all seven*), and the guard hook's reason for a bare `--blocks` reworded (*Reword its reason*: the tool refuses it itself now, the rule stays as a second net; `node .claude/hooks/test-guard.mjs` 1,510 of 1,510).
 - **2026-12-17 16:59 UTC** The owner's go for group B of the modularity and code review asked (plan row MR, rows 7 to 10; 13 to 20M tokens said; not answered yet), and the docs brought up to date after group A: `docs/plan.md` (the row, "Built so far", "Left for later"), this page, `docs/agents/shell.md`. Detail: `docs/plan.md`, "Built so far".
 - **2026-12-17 16:57 UTC** Group A of the modularity and code review done: rows 2, 3 and 1 merged into `dev` (`ba51dbc`, pushed; plan row MR): the tests' kit in `tools/lib/` (row 2), `node tools/checks.mjs` with declared flags (row 3: 27 checks, about 30 s) and `tools/app-files.mjs` with one fingerprint (row 1: the lists in `sw.js`, the page and the relay stamped from it). No release: `sw.js` and `index.html` are byte for byte as in v374, so `dev` stays at v374; `relay/server.mjs` changed (stamped lists, same names), so the test place's relay takes it at its next deploy. Proofs: `node tools/checks.mjs` 27 of 27, the contract test all kept, `collab.mjs --hands` 14 ok, `live.mjs` 25 ok, three smoke blocks, the relay's test 1,946 checks, `test-own.mjs` 62 passed; not run: `tools/bench/test.mjs`, the whole smoke test, the whole of `collab.mjs`; nothing tried on a headset. Cost: `wf_39819b70-125` 1.52M, `wf_6fa00e49-48b` (the merge) 0.25M tokens; group A in all 2.98M against the 8 to 9M said, the day's agents about 6.4M. Seven merged worktrees wait for the owner's word. Detail: `docs/plan.md`, "Built so far".
 - **2026-12-17 16:39 UTC** Rows 2, 3 and 1 of the modularity and code review built, reviewed and fixed, each on its branch (plan row MR; `wf_39819b70-125`: three Opus builders, three Sonnet reviews, three Opus fix rounds, 1.52M tokens): the tests' kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`; ten tools launch through it, every launch and setting proved unchanged), one command for every cheap check (`node tools/checks.mjs` over `tools/lib/manifest.mjs`, 36 rows) with declared arguments that refuse (`tools/lib/args.mjs`), and one list of the app's files (`tools/app-files.mjs`, from which `release.mjs` stamps `sw.js`'s `SHELL`, the page's module table and the relay's lists) with one fingerprint function. Not merged yet: the three share eleven files, so an integrator joins them on `group-a-merge` (`wf_6fa00e49-48b`).

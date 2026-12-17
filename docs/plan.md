@@ -1973,7 +1973,7 @@ release; it has reached the headset when status shows its fingerprint. `docs/age
 - How far the one loader takes the goggles' flight game (row 10): *Onto the one loader*. A folder of its own stays a
   later step.
 
-**Asked, not answered yet**: the owner's go for building group B (13 to 20M tokens said). It was asked on 17 December at about 17:00 UTC, with group A done (the owner, 17 December: *All of A, then B as plans*); no answer yet.
+**The owner's go** (17 December 2026, about 17:08 UTC, multiple choice): *All of group B*. Rows 7 to 10 are built in the house way, a shell release at a time, each measured on q3x where it touches the shell: the declared hook (row 7) and the one loader (row 10, its first step) first, built side by side and released one after the other; then the written list of `HOST`'s groups (row 8, no release), the settings table (row 9) and the extras' slot for developer tools; then the notebook, the takes and the performance run as folders, a proof run on q3x, and the bench last. Said: 13 to 20M tokens. The same dialog: the seven merged worktrees and branches of the day *Remove all seven* (done), and the guard hook's reason for a bare `--blocks` *Reword its reason* (done; the hook's test passes 1,510 of 1,510).
 
 ## Left for later
 

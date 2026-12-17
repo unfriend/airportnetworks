@@ -389,7 +389,7 @@ const WHY = {
   'checkout-force': 'git checkout -f / git switch --discard-changes would throw away uncommitted changes in this checkout: commit them first or leave them.',
   'checkout-unknown': 'The guard could not read git status for this checkout / restore: make sure it throws no uncommitted work away.',
   'bench-cancel': 'bench.mjs cancel is refused (Auto mode refused it on 7 December 2026): queue send reload and let the plan fail or run out; a measuring job goes before the long run by itself.',
-  'smoke-blocks': 'smoke-all.mjs takes --blocks <id,id>: a bare --blocks starts the whole suite, and --block reads the id as the address.',
+  'smoke-blocks': 'smoke-all.mjs takes --blocks <id,id>: since 17 December 2026 the tool itself refuses a bare --blocks and an unknown flag such as --block with exit 2 (a bare --blocks once started the whole suite); this rule stays as a second net.',
   'grep-root': 'A recursive search over the whole repository does not end in two minutes here (worktrees, lines of hundreds of kilobytes): name the folders or files.',
   'pipe-chain': 'A pipe on a step of an && chain before git push or git merge hides that step\'s failure (the status is the last command\'s): run the step bare or with set -o pipefail.',
   'revparse-two': 'git rev-parse --short A B fails here ("Needed a single revision"): one rev-parse a revision.',
