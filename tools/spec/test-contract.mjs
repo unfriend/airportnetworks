@@ -78,7 +78,9 @@ put('tools/engine/e1.js', 'HOST.collab.effect(); HOST.makeRenderer(); new THREE.
 put('tools/smoke.mjs', "page.evaluate(() => HOST.cur.peek('XR.on')); page.goto(url + '#one&dev&tab=x'); localStorage.setItem('runAuto', 'off'); $('#btnVR'); $('#benchBar'); HOST.xr.setHz(90);\n" +
   "c.peek('selectCity(2); let q = 1, junk = 2; NET_ALL.length + q + nowhere');\n");
 put('index.html', "<div id=\"panel\"></div><button id=\"btnVR\"></button>\n<script>\nconst hp = new URLSearchParams(''); hp.get('dev'); hp.has('bench');\nHOST.cur.dispose(); HOST.cur.collab.state(); localStorage.getItem('runAuto');\n  function entry(o) {\n    o.key; o.title;\n    return m;\n  }\n</script>\n");
-put('bench.js', "el.id = 'benchBar'; HOST.cur.peek('setCtl(X.scene, 1)'); HOST.bench.state(); R.state.bindTexture(0);\n");
+// the bench as a developer tool of the extras' slot (extras/bench/, dev: true), as it lives since it left the root
+put('extras/bench/extra.json', '{"key":"bench","api":1,"title":"Bench","entry":"bench.js","needs":377,"dev":true,"global":"bench"}');
+put('extras/bench/bench.js', "el.id = 'benchBar'; HOST.cur.peek('setCtl(X.scene, 1)'); HOST.bench.state(); R.state.bindTexture(0);\n");
 const all = S.scanAll(root), pg = S.scanPage(root);
 eq('scan: story-side members (vendor left out)', Object.keys(all.members), ['collab', 'makeRenderer', 'room']);
 eq('scan: forms', Object.keys(all.forms), ['collab.effect', 'room.away']);
@@ -92,7 +94,7 @@ eq('the highest needs', S.topNeeds(root), { n: 355, key: 'two' });
 eq('scan: the shell reads (bench.js too)', [all.curReads, all.collabReads], [['collab', 'dispose', 'peek'], ['state']]);
 eq('scan: peek roots (shell and tools)', Object.keys(all.peekRoots), ['NET_ALL', 'X', 'XR', 'nowhere', 'selectCity', 'setCtl']);
 eq('scan: switches the shell reads', all.switches, ['bench', 'dev']);
-eq('page: ids', pg.ids, { benchBar: { made: 'bench.js', by: 'tools' }, btnVR: { made: 'html', by: 'tools' }, panel: { made: 'html', by: 'stories' } });
+eq('page: ids', pg.ids, { benchBar: { made: 'extras/bench/bench.js', by: 'tools' }, btnVR: { made: 'html', by: 'tools' }, panel: { made: 'html', by: 'stories' } });
 eq('page: storage', pg.storage, { runAuto: ['tools/smoke.mjs'] });
 eq('page: the keys the shell and the stories keep', pg.settings, { passLang: ['packages/two/src/e7.js'], runAuto: ['index.html'] });
 eq('page: switches a story reads that the tools use', pg.storySwitches, ['tab']);
