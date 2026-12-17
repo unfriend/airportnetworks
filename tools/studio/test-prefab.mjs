@@ -245,7 +245,7 @@ const NOT_IDS = {
   '*': { name: 'its name' },
   o: { clip: 'a clip of its model', idle: 'its standing clip (As it moves)', 'trk.id': 'a tracker\'s serial', 'puppet.by': 'the member wearing it (a person, not an item)',
     'puppet.map.*': 'trackers\' serials, or the wearer\'s own head and hands', 'press.do[].clip': 'a clip\'s name', 'press.hover[].clip': 'a clip\'s name' },
-  p: { 'trk.id': 'a tracker\'s serial', 'press.do[].clip': 'a clip\'s name', 'press.hover[].clip': 'a clip\'s name' },
+  p: { 'trk.id': 'a tracker\'s serial', 'press.do[].clip': 'a clip\'s name', 'press.hover[].clip': 'a clip\'s name', game: 'the extra a pair of goggles starts (an extra\'s key, extras/<key>/: v373)' },
   e: { 'trk.id': 'a tracker\'s serial' },
   c: { 'plays[].clip': 'a clip\'s name' },
   g: { 'pf.pids[]': 'a linked copy\'s prefab\'s own ids (the records in its file, not this scene\'s items: P5)', 'pf.scene': 'the scene its prefab is in', 'pf.name': 'its prefab\'s name' },

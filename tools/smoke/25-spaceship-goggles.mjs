@@ -6,7 +6,8 @@
 // here: SHIP.testClock), two controllers with gamepads whose grips the test turns. A copy without the extra (its folder
 // gone, or not listed in extras/index.json) passes this block over with one line saying so. --only spaceship
 const SHIPS_HERE = runs('spaceship') || runs('goggles') ? await fetch(base + 'extras/index.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(j => !!(j && Array.isArray(j.extras) && j.extras.some(m => m && m.key === 'ships')), () => false) : false;
-if (runs('spaceship') && !SHIPS_HERE) console.log('  spaceship: passed over: no spaceship extra in this copy (extras/ships/ is not listed in extras/index.json)');
+// (passed over, the block counts as run and its line starts 'skip ', which tools/smoke-all.mjs reads as skipped, not EMPTY)
+if (runs('spaceship') && !SHIPS_HERE) { stepsRun++; console.log('skip spaceship: no spaceship extra in this copy (extras/ships/ is not listed in extras/index.json)'); }
 if (runs('spaceship') && SHIPS_HERE) {
   const sp = await browser.newPage({ viewport: { width: 640, height: 400 } });
   sp.on('pageerror', e => errors.push('spaceship: ' + (e.stack || e.message)));
