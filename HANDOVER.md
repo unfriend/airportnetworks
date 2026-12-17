@@ -469,8 +469,8 @@ Before handing over (or making anything more public), someone has to decide thes
 
 ## How work is done
 
-- One working branch, pushed to `dev` first (a fast-forward) after the cheap checks only: `node --check` on the
-  changed files, the builds' `--check` and `node tools/release.mjs --check`. A push to `dev` redeploys the test place,
+- One working branch, pushed to `dev` first (a fast-forward) after the cheap checks only: `node tools/checks.mjs` (the one
+  command that runs them all; the same as `node --check` on the changed files, the builds' `--check` and `node tools/release.mjs --check`). A push to `dev` redeploys the test place,
   https://stories.lab.lbi-netmed.com/. The owner tries it there; then the full suites run, and only when they pass does
   `main` move (`git push origin HEAD:main`, a fast-forward; the owner, 7 November 2026: "only running when pushing
   to main makes sense for now"). `main` is what visitors get (GitHub Pages) and also redeploys the main site's relay.

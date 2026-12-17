@@ -45,7 +45,7 @@
 - 2834: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
   - 3121: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
 - 3196: Extras (`HOST.extras`, `extras/`, v373) (6.7 KB)
-- 3262: How modular things are (read from the code on 17 December 2026, not remeasured) (1.7 KB)
+- 3262: How modular things are (read from the code on 17 December 2026, not remeasured) (1.9 KB)
 - 3272: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
 - 3361: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
 - 3427: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
@@ -3267,7 +3267,7 @@ A snapshot the owner asked for before the extras (plan row XM; no trials, `wf_05
 - Left: the shell reads about 60 engine names by `.peek(`, but they are not unchecked: `tools/spec/contract.mjs` checks their roots and members in four stories (`tools/spec/scan.mjs`, `peekFiles`), not in all 32; recounted that day by lines: `bench.js` 27, `notes.js` 11, `index.html` 9 (11 sites in its parts), `perfrun.js` 8, `takes.js` 3; the 16 stories without `COLLAB_V` (soil too; `tools/packages/check.mjs` lists them in `STATE_V0` since v374) are at version 0 by design since v371 (the room compares the versions itself); 14 of the 32 stories copy parts from 9 givers (`node tools/engine/uses.mjs`); five reader stories had no test (endo, micro, ovary, pet, zoom; `readers.mjs` names them); the studio is built into the shell.
 - Loaders other than `HOST.mods`: `flight.js`, `bodies.js` and `ik.js`, `output.js`, and, since v373, `HOST.extras`.
 - The ship-line counts of that read (about 70 in `shared.js`) are out of date: v373 moved the ships out.
-- A fuller review the same day (plan row MR in `docs/plan.md`, the print-out `docs/history/review-2026-12-17/`) ranks what is left, 21 rows, and says what it found right as it is. Rows 4, 5 and 6 of that review were built the same day (v374): the smoke test is plain files, `index.html`'s parts are 26 named by module, and the studio answers `busy()` itself.
+- A fuller review the same day (plan row MR in `docs/plan.md`, the print-out `docs/history/review-2026-12-17/`) ranks what is left, 21 rows, and says what it found right as it is. Rows 4, 5 and 6 of that review were built the same day (v374): the smoke test is plain files, `index.html`'s parts are 26 named by module, and the studio answers `busy()` itself. The same day rows 2, 3 and 1 followed with no release (the tests' kit in `tools/lib/`, `node tools/checks.mjs`, and `tools/app-files.mjs`, from which the lists in `sw.js`, the page and the relay are stamped).
 
 ## VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197)
 
