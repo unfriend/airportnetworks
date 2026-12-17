@@ -64,7 +64,7 @@ const R187_ONLY = {
   'THREE.ColorManagement': ['tools/engine/e6_panels.js', /const cm = THREE\.ColorManagement, own = /, 'a panel part\'s upload by renderer.state.pixelStorei, r187\'s branch only: r128\'s state has no pixelStorei, so the raw gl.pixelStorei lines before it run and it is never read (shared.js, home.js and the studio\'s e8_xr.js: the same lines)'],
   'THREE.Source': ['tools/studio/engine/e7d_lite.js', /if \(R187\) c\.source = new THREE\.Source\(f\.canvas\)/, 'the studio\'s lighter textures\' r187 arm (R187 ? source : image), never reached on r128 (e7f_viewer.js the same)'],
   'HOST.renderer.state.pixelStorei': ['tools/engine/e6_panels.js', /if \(S\.pixelStorei\) \{/, 'asked for before it is used: on r128 the raw gl.pixelStorei branch runs (shared.js, home.js, e8_xr.js the same)'],
-  'HOST.renderer.xr.hasDepthSensing': ['bench.js', /r\.xr\.hasDepthSensing \? !!r\.xr\.hasDepthSensing\(\) : null/, 'the bench\'s measured stretch reads it only where it is there (null on r128)'],
+  'HOST.renderer.xr.hasDepthSensing': ['extras/bench/bench.js', /r\.xr\.hasDepthSensing \? !!r\.xr\.hasDepthSensing\(\) : null/, 'the bench\'s measured stretch reads it only where it is there (null on r128)'],
 };
 const CHECKS = [
   ['scan', false, 'the HOST names the stories, the engine, the studio and the tools use, the names the shell reads of a story, the roots peek reads (and where the ones no checked story has are declared), the three.js names the app uses, against host.json'],
@@ -108,7 +108,7 @@ const needScan = WRITE || needPage || on('scan') || on('storage');
 const scan = needScan ? S.scanAll(ROOT) : null, pageScan = needScan ? S.scanPage(ROOT) : null;
 const shellNames = S.shellFiles(ROOT);
 const shellText = Object.fromEntries(shellNames.map(f => [f, read(f)]));
-// the shell file that sets HOST.<name> (a module's member: bench.js sets HOST.bench), or ''
+// the shell file that sets HOST.<name> (a module's or a developer tool's member: extras/bench/bench.js sets HOST.bench), or ''
 // (index.html's HOST methods set some as this.<name>: HOST.swaps after the first swap)
 const setBy = name => shellNames.find(f => !/^stories\//.test(f) && new RegExp('(?<![\\w$.])' + (f === 'index.html' ? '(?:HOST|this)' : 'HOST') + '\\.' + name.replace(/\$/g, '\\$') + '\\s*=(?!=)').test(shellText[f])) || '';
 

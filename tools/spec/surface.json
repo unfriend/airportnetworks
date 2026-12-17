@@ -27,7 +27,6 @@
   "bodies.js": "shell",
   "flight.js": "shell",
   "output.js": "shell",
-  "bench.js": "tools",
   "tools/spec/**": "skip",
   "tools/**": "tools"
  },

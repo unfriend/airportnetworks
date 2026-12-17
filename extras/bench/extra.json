@@ -1,0 +1,12 @@
+{
+  "key": "bench",
+  "api": 1,
+  "title": "Headset bench",
+  "desc": "A developer tool: bench mode, in which a headset asks the test relay for jobs by itself and runs them (open stories, measure every frame, take pictures), and after an update posts its own short run. On only with developer mode and #bench=on, or kept from before a reload; never in a shared room, never on the main site.",
+  "entry": "bench.js",
+  "needs": 377,
+  "dev": true,
+  "global": "bench",
+  "version": "1",
+  "authors": "The app's own (from v232)"
+}

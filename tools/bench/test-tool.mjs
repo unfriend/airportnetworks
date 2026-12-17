@@ -709,15 +709,16 @@ try {
     const sr = tool(['send', 'measure', 'sec=0', '--no-wait']);
     ok(sr.code === 1 && /The relay would refuse the job: steps\[0\]\.sec: 1 to 600/.test(sr.err), 'send: refused before anything is asked (' + sr.err.trim().slice(0, 200) + ')');
     ok((await api('/api/bench/jobs?limit=1000')).j.jobs.length === before, 'nothing was posted');
-    // (the page's own cut of an automatic plan, bench.js's splitPics and shortSteps read out of the shell as they are: it has
-    // no step cap of its own (a shell change), so the shipped automatic plans, after.json and dev.json, whole and as the short
-    // run after an update of each story, are held to the relay's check here, as the page posts them)
-    const BJ = fs.readFileSync(path.join(REPO, 'bench.js'), 'utf8');
+    // (the page's own cut of an automatic plan, bench.js's splitPics and shortSteps read out of its file as they are: it has
+    // no step cap of its own (a change of the bench's file), so the shipped automatic plans, after.json and dev.json, whole
+    // and as the short run after an update of each story, are held to the relay's check here, as the page posts them; the
+    // file is in extras/bench/ since the developer tools as folders, plan row MR, row 10, step 6)
+    const BJ = fs.readFileSync(path.join(REPO, 'extras', 'bench', 'bench.js'), 'utf8');
     const fnSrc = name => (new RegExp('\\n  function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}\\n').exec(BJ) || [''])[0];
     const AO = +((/AUTO_OPENS = (\d+)/.exec(BJ) || [])[1]);
     let PG = null;
     try { PG = new Function('PICS', fnSrc('splitPics') + fnSrc('shortSteps') + 'return { splitPics, shortSteps };')(20); } catch (e) { /* below */ }
-    ok(PG && AO > 0, 'bench.js: the page\'s splitPics, shortSteps and AUTO_OPENS read out of the shell');
+    ok(PG && AO > 0, 'bench.js: the page\'s splitPics, shortSteps and AUTO_OPENS read out of extras/bench/bench.js');
     if (PG && AO > 0) {
       const auto = { from: 'auto', why: 'update: shell 999', hs: 'pagel001' }, no = [];
       for (const name of ['after', 'dev']) {

@@ -1,0 +1,20 @@
+# The headset bench (a developer tool: `extras/bench/`)
+
+Bench mode (`HOST.bench`, since v232): a headset in developer mode asks the test relay for jobs by itself and runs them,
+and after an update posts its own short run. How it works and how to use it: `docs/agents/bench.md` and
+`tools/bench/SPEC.md`. Until 17 December 2026 the shell's module `bench.js` at the app's root; since the developer tools as
+folders (the modularity and code review, plan row MR, row 10, step 6, the last) a developer tool of the extras' slot
+(`extra.json`: `dev: true`, `global: "bench"`, no link), its file moved byte for byte, so its measurements on the headsets
+compare with the baselines taken before. The shell still asks for it as `HOST.mods.load('bench')`, which asks
+`HOST.extras.tool('bench')`; stories read only `HOST.bench.ab`, `.on` and `.hold`, each guarded.
+
+The page's start keeps bench mode while the extras' index or this file is slow or missing: it keeps the stored bench
+mode, the bench room's marker and the headset's id, says what it waits for (a bar at the top of the page, and the headset
+menu's Debug tab), and asks again by itself (`docs/agents/shell.md`, "The headset bench's start").
+
+A change inside this folder alone is no release: it changes the extras' signature, so a bench headset reloads at idle and
+posts its short run, and `node tools/bench/bench.mjs status` shows the new fingerprint in its `bench` column. Deleting this
+folder and running `node tools/packages/scan.mjs` takes the bench away: developer mode's Headset bench card then does
+nothing, and a headset in bench mode waits for it, saying so.
+
+Its tests: `node tools/bench/test.mjs` (by its parts), the smoke block *bench*.
