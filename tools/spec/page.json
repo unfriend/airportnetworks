@@ -25,7 +25,7 @@
   "btnTakeAll": "html",
   "btnVR": "html",
   "camera": "shared.js",
-  "checksCard": "notes.js",
+  "checksCard": "extras/notebook/notes.js",
   "chtitle": "html",
   "clock": "html",
   "devArch": "html",
@@ -62,7 +62,7 @@
   "livebar": "html",
   "loading": "html",
   "nogl": "html",
-  "noteBtn": "notes.js",
+  "noteBtn": "extras/notebook/notes.js",
   "out": "output.js",
   "panel": "html",
   "pcam": "shared.js",
@@ -239,13 +239,13 @@
    "bench.js"
   ],
   "devChecks": [
-   "notes.js"
+   "extras/notebook/notes.js"
   ],
   "devMode": [
    "index.html"
   ],
   "devReplay": [
-   "notes.js"
+   "extras/notebook/notes.js"
   ],
   "linkEnd": [
    "index.html"
@@ -286,11 +286,11 @@
    "index.html"
   ],
   "relayTokens": [
-   "index.html",
-   "notes.js"
+   "extras/notebook/notes.js",
+   "index.html"
   ],
   "runAuto": [
-   "notes.js"
+   "extras/notebook/notes.js"
   ],
   "sfxOn": [
    "index.html"
@@ -501,6 +501,17 @@
   "order": "tools/packages/scan.mjs (the Stories screen's order, written into packages/index.json)"
  },
  "extrasOwn": {
+  "notebook": {
+   "storage": [
+    "devReplay",
+    "runAuto"
+   ],
+   "settings": [
+    "devChecks",
+    "devReplay",
+    "runAuto"
+   ]
+  },
   "ships": {
    "storage": [
     "xrShipSteer"

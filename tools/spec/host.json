@@ -731,7 +731,6 @@
   "notes.flush",
   "notes.grab",
   "notes.hold",
-  "notes.link",
   "notes.outbox",
   "notes.pin",
   "notes.replay",
@@ -1560,7 +1559,7 @@
   "bodies": "bodies.js",
   "flight": "flight.js",
   "landingVR": "index.html",
-  "notes": "notes.js",
+  "notes": "extras/notebook/notes.js",
   "occlusion": "occlusion.js",
   "out": "output.js",
   "perfRun": "perfrun.js",
@@ -2051,7 +2050,6 @@
   "notes.flush": "lazy",
   "notes.grab": "lazy",
   "notes.hold": "lazy",
-  "notes.link": "lazy",
   "notes.outbox": "lazy",
   "notes.pin": "lazy",
   "notes.replay": "lazy",
@@ -3727,6 +3725,13 @@
   "xr.setSession": "function"
  },
  "extrasOwn": {
+  "notebook": {
+   "toolForms": [
+    "collab.joins",
+    "occlusion.age",
+    "perfRun.hold"
+   ]
+  },
   "ships": {
    "toolForms": [
     "extras.register"
