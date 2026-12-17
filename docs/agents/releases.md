@@ -1,13 +1,13 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 19: Releasing (1.7 KB)
-- 38: Built files (2.8 KB)
-- 61: Rebuilding dependants (3.5 KB)
-- 96: The logbook and the md files (1.5 KB)
-- 112: Vendoring: the three tiers (2.6 KB)
-- 141: Files a build rewrites (1.2 KB)
-- 155: Git steps (0.7 KB)
+- 19: Releasing (1.9 KB)
+- 40: Built files (2.8 KB)
+- 63: Rebuilding dependants (3.5 KB)
+- 98: The logbook and the md files (1.5 KB)
+- 114: Vendoring: the three tiers (2.6 KB)
+- 143: Files a build rewrites (1.2 KB)
+- 157: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -33,7 +33,9 @@ December 2026)" and "House rules and the owner's working words".
   `node tools/packages/scan.mjs` and commit `extras/index.json` with it. Its files are not shell files (not in `SHELL`,
   `APP_FILES`, `MODS_FP` or the shell's id): the page reads the index each time it starts, fetches each file at its
   fingerprint's address, and the service worker keeps them in the packages' cache, taking each listed one's code and
-  sounds at install (`extras/README.md`, "The index").
+  sounds at install and dropping an unlisted one's files as it activates (`extras/README.md`, "The index"). The
+  three.js move's contract keeps what each extra's folder alone brings apart (`extrasOwn`), so removing one needs no
+  `contract.mjs --write`; adding one that uses a new `HOST` name does, as any new code.
 
 ## Built files
 

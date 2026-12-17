@@ -9,7 +9,8 @@
   ],
   "test": [
     "The headless tests for the spaceships, the goggles, moving with the sticks, the headset and the shared rooms' spaceships pass, and pass over the spaceships cleanly in a copy without them.",
-    "A copy with the spaceships' folder swapped for the starter extra lists it and shows its button on the menu."
+    "A copy with the spaceships' folder swapped for the starter extra lists it and shows its button on the menu.",
+    "A copy whose list still names the spaceships after their folder is deleted leaves them out without a message."
   ],
   "untested": [
     "Everything in a headset: the double click, A, the Spaceship button, the goggles starting an extra at your face and the ships in a shared room are not tried on a headset yet, and the sounds, now played from the extra's own file, are unheard."

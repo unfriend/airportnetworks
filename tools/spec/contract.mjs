@@ -116,7 +116,7 @@ const xHere = S.extrasHere(ROOT);
 const goneX = WRITE ? [] : [...new Set([...Object.keys((H && H.extrasOwn) || {}), ...Object.keys((P && P.extrasOwn) || {})])].filter(k => !xHere.includes(k)).sort();
 const ownOf = (J, field) => new Set(goneX.flatMap(k => ((J && J.extrasOwn && J.extrasOwn[k]) || {})[field] || []));
 const less = (list, J, field) => { const o = ownOf(J, field); return (list || []).filter(n => !o.has(n)); };
-const goneSaid = () => (goneX.length ? `; left out with their folders: the extras ${goneX.join(', ')}` : '');
+const goneSaid = () => (goneX.length ? `; left out: the names only ${goneX.map(k => 'extras/' + k + '/').join(', ')} brought (folder gone)` : '');
 
 // two lists the same, or a line per name that came or went
 const sameList = (check, what, want, got, hint) => {
