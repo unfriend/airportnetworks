@@ -163,8 +163,9 @@
   const kPlay = id => 'st.' + id + '.play', kX = id => 'st.' + id + '.x', kPanel = id => 'st.' + id + '.panel', kView = id => 'st.' + id + '.view';
   const kPlace = id => 'st.' + id + '.place';   // where the station's scene floats ({ x, y, z } from where the story puts it) and its size (s)
 
-  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const put = (k, v) => { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
+  // (this device's remembered keys and test switches, through the shell's one store: nothing or '' removes a key; the
+  // settings themselves are each a def of HOST.settings, beside their owners below)
+  const get = k => HOST.settings.raw(k), put = (k, v) => HOST.settings.put(k, v);
   // A copy of the app that offers a relay of its own (v116): on a host listed here, while no relay is in use, the Shared
   // dialog and the headset menu offer it (homeOffer), and the studio asks it for its scenes (relayFind); its password
   // entered and accepted (there, or where a 401 of its asked for it), this device keeps it and uses that relay from then
@@ -2454,13 +2455,15 @@
   // ('want', at most every MSH.ask) and gets the last one made without its being made again (also when a newer one did
   // not fit). Only a headset at that station keeps a picture (the others ask once they come). Drawn by drawMenus; pages
   // draw nothing (the Shared dialog's people list says who shows their menu)
-  const MSH = { type: '@menu', on: get('xrMenuShare') === 'circle', max: 48 * 1024 - 1024, picMs: 1500, hovMs: 4000, poseMs: 200, beat: 1000, gone: 3000, ask: 1500, order: 49.5,
+  const MSH = { type: '@menu', on: false, max: 48 * 1024 - 1024, picMs: 1500, hovMs: 4000, poseMs: 200, beat: 1000, gone: 3000, ask: 1500, order: 49.5,
     steps: [[540, 0.75], [480, 0.66], [420, 0.58], [360, 0.5], [300, 0.42], [240, 0.35], [180, 0.3]],
     st: '', sig: '', full: '', picAt: 0, busy: false, n: 0, img: '', step: 0, want: false, poseAt: 0, last: null, moving: false, master: null, cv: null, failed: '', bad: 0, how: '',
     sent: { pics: 0, poses: 0, closed: 0, most: 0, bytes: 0, at: [], ns: [], cv: [] }, got: 0 };   // (got: pictures taken from others, for tests; at, ns and cv: when each picture went, its number, a want's answer an old one, and the menu's cver it shows)
+  HOST.settings.def({ key: 'menuShare', store: 'xrMenuShare', def: false, kind: 'bool', on: 'circle', off: null, get: () => MSH.on, set: v => setMenuShare(v) });
+  MSH.on = HOST.settings.load('menuShare');
   const MENUS = new Map();   // others' menus shown to their circle, by member: { code, st, at, n, nWant, img, dec, buf, pose, o, ... }
   const menuShareOn = () => MSH.on;
-  function setMenuShare(on) { MSH.on = !!on; put('xrMenuShare', MSH.on ? 'circle' : null); log('menu share', { on: MSH.on }); changed(); }
+  function setMenuShare(on) { MSH.on = !!on; HOST.settings.save('menuShare', MSH.on); log('menu share', { on: MSH.on }); changed(); }
   // where this headset's menu goes: its live station's id, or '' (off, closed, no room, not lined up, no station; and while
   // the relay's password page is open, which shows the password as it is typed: closed for the others meanwhile)
   function menuShareTo() {
@@ -3339,27 +3342,33 @@
   // 2026: "what i wanted was one toggle in the developer menu where i can reset all settings of all joined headsets to their
   // defaults, like sometimes one is in developer mode etc, for some rooms i would even like it if joining them just sets
   // everything to default"). Developer mode, in a room (the Debug tab, the Shared dialog): Reset everyone's settings (two
-  // presses within 3 s) writes the room's one-shot key reset { at, by }: every OTHER headset in the room (headsetDev) resets
-  // once for each new stamp it sees while in the room; a stamp that was there when it joined (a later joiner, a reload) or is
-  // older than DEF_STALE (met after a reconnect) never; the presser, pages, phones, cameras and the output page never.
-  // Defaults on joining writes fresh { on, by, at }, kept by the room: a headset whose page joins the room while it is on (once
-  // a page load and room; a socket's reconnect is no join) resets once, as it joins (or, joined before it was a headset, as
-  // its headset session starts); never the device that switched it on, also after its reloads (freshMine: this device's
-  // list of rooms it switched on, localStorage roomFreshMine). The address's word &fresh (#s=XYZ&fresh, boot) does the same
-  // for the headset that opens that link, the switch on or not; the dialog's Copy link carries it while the switch is on.
-  // What is reset is SETTINGS_DEFAULTS, one list (the docs name the same); never the relay's password, the bench, the
-  // packages' caches, the name and colour, anchors, places, the room's alignment and calibration, the test switches.
-  // A headset in bench mode or on a performance run is never reset (bench mode needs developer mode: defHeld). Each page
+  // presses within 3 s) writes the room's one-shot key reset { at, by }: every OTHER device in the room (resetDev: headsets,
+  // pages, phones, cameras and the preview camera; since row 9 of the modularity and code review, plan row MR, the owner's
+  // *Every true setting*, 17 December 2026; v328 to then headsets only) resets once for each new stamp it sees while in the
+  // room; a stamp that was there when it joined (a later joiner, a reload) or is older than DEF_STALE (met after a
+  // reconnect) never; the presser and the output page never. Defaults on joining writes fresh { on, by, at }, kept by the
+  // room: a device whose page joins the room while it is on (once a page load and room; a socket's reconnect is no join)
+  // resets once, as it joins; never the device that switched it on, also after its reloads (freshMine: this device's list of
+  // rooms it switched on, localStorage roomFreshMine). The address's word &fresh (#s=XYZ&fresh, boot) does the same for the
+  // device that opens that link, the switch on or not; the dialog's Copy link carries it while the switch is on. What is
+  // reset is SETTINGS_DEFAULTS, one list (the docs name the same): every def of HOST.settings is named in one of its rows or
+  // in SETTINGS_SKIP (anchors, the copy of three.js; tools/shell/test-settings.mjs checks it); never what is no setting: the
+  // relay's password, the bench, the packages' caches, the name and colour, places, the room's alignment and calibration,
+  // the menu's place and tab, the test switches. A device in bench mode or on a performance run is never reset (bench mode
+  // needs developer mode: defHeld). Each page
   // remembers the newest stamp it has seen in each room (DEF.top): an older or the same stamp coming back (a relay's
   // restart: pages publish again what the room lacks) is never acted on again
   const DEF = { arm: 0, join: -1, base: 0, joined: new Set(), link: '', due: '', last: null, held: null, top: new Map(), fat: null };
   const DEF_STALE = 120000, DEF_T = 'Settings back to the defaults';
-  const DEF_X = { reset: 'The room\'s reset: this headset\'s settings are the defaults again, and developer mode is off.',
-    join: 'This room starts every headset from the defaults: this headset\'s settings are the defaults again, and developer mode is off.',
-    link: 'The room\'s link starts a headset from the defaults: this headset\'s settings are the defaults again, and developer mode is off.' };
-  // a headset (what the reset reaches): a headset's browser by its user agent (IS_HEADSET: a Quest's flat page too), or any
+  const DEF_X = { reset: 'The room\'s reset: this device\'s settings are the defaults again, and developer mode is off.',
+    join: 'This room starts every device from the defaults: this device\'s settings are the defaults again, and developer mode is off.',
+    link: 'The room\'s link starts a device from the defaults: this device\'s settings are the defaults again, and developer mode is off.' };
+  // a headset (what the reset reached until the settings' table; now the asking's and the tests' word): a headset's browser by its user agent (IS_HEADSET: a Quest's flat page too), or any
   // device in a headset session now (a PC's VR; the tests' pretend headsets); never a phone, a camera or the output page
   const headsetDev = () => !OUT.on && !CAM.on && (IS_HEADSET || (!!HOST.session && !phoneDev()));
+  // what the reset reaches (the owner, 17 December 2026: *Every true setting*, on pages and preview cameras too): every
+  // device in the room but the output page (it plays the room's picture and sound for everyone)
+  const resetDev = () => !OUT.on;
   function resetKey() { const v = val('reset'); return v && typeof v === 'object' && Number.isFinite(v.at) && typeof v.by === 'string' ? v : null; }
   function freshKey() { const v = val('fresh'); return v && typeof v === 'object' && v.on === true && typeof v.by === 'string' ? v : null; }
   const freshOn = () => !!(C.code && freshKey());
@@ -3374,14 +3383,17 @@
   // performance run (it sends its results in developer mode only)
   const defHeld = () => { const B = HOST.bench, P = HOST.perfRun;
     try { return HOST.benchSoon || (B && B.on && B.on()) || (B && B.hold && B.hold()) ? 'bench mode' : P && P.on && (P.on() || (P.state && P.state().want)) ? 'a performance run' : ''; } catch (e) { return ''; } };
-  // Every setting a headset's menu shows (its Settings tab and this headset's own rows on the Debug tab) and developer mode,
-  // back to the app's defaults, live, through the same setters the menu uses: [what (the docs say the same), its keys on
-  // this device, the reset]. A room's own values (look's labels, cards, free moving, sound effects; a station's panels) stay
-  // the room's and keep showing there: only this headset's own go back
+  // Every true setting (each a def of HOST.settings, index.html) back to the app's defaults, live, through the same setters
+  // a person's change goes through: [what (the docs say the same), its keys on this device, the reset]. A room's own values
+  // (look's labels, cards, free moving, sound effects; a station's panels) stay the room's and keep showing there: only this
+  // device's own go back. back(key): a def to its default (its device's default where it has one) through its owner's
+  // setter, when it is not there already
+  const back = k => { const S = HOST.settings, d = S.byDefault(k); if (JSON.stringify(S.get(k)) !== JSON.stringify(d)) S.set(k, d); };
   const SETTINGS_DEFAULTS = [
     ['Labels on top, cards in 3D, moving free, subtitles off, sound effects on, narration off in a headset (this headset\'s own, and its narration and subtitles chosen for a room)',
       'xrLabels2 xrCards xrFree xrSubs sfxOn narrationOn xrNarration xrNarrRoom', () => { if (HOST.xr.ownDefaults) HOST.xr.ownDefaults(); subsForget('defaults'); }],
-    ['Sound on in a headset session', 'xrMuted', () => { if (HOST.audio.xrDefault) HOST.audio.xrDefault(); }],
+    ['Sound on in a headset session, off on a page until it is turned on there, the sound engine automatic', 'xrMuted narrationMuted3 soundEngine',
+      () => { if (HOST.audio.xrDefault) HOST.audio.xrDefault(); back('pageMute'); back('engine'); }],
     ['Effects volume 75 %', 'sfxVolume', () => { if (HOST.sfx && HOST.sfx.setVolume) HOST.sfx.setVolume(0.75); else put('sfxVolume', null); }],
     ['Frame rate read-out off', 'xrFps', () => HOST.xr.setFps && HOST.xr.setFps(false)],
     ['My body off', 'xrBody', () => HOST.xr.setBody && HOST.xr.setBody(false)],
@@ -3394,16 +3406,24 @@
     ['The room\'s live sound: auto', 'liveSound', () => setLiveMode('auto')],
     ['Talk off, its microphone on when next turned on', 'talkOn talkMic talkRoom', () => { setTalk(false, 'defaults'); TK.mic = true; TK.room = ''; talkSave(); }],
     ['The menu: a room\'s limited one again (a staff unlock ends)', '', () => menuLock('defaults')],
-    ['People: same circle, bodies on, trackers hidden', 'collabPeople collabBodies xrTrackers', () => { setPeopleAll(false); setBodiesOn(true); trkShow(false); }],
+    ['People: same circle, bodies on, trackers hidden; all rings shown off', 'collabPeople collabBodies collabRings xrTrackers', () => { setPeopleAll(false); setBodiesOn(true); setRingsAll(false); trkShow(false); }],
+    ['Focus mode as this device has it by default (on a phone or tablet on, else off)', 'pageFocus', () => back('focus')],
+    ['The preview camera: speed normal, keys smooth, the mouse caught by a click, labels and cards shown', 'collabPcamSpeed collabPcamKeys collabPcamMouse collabPcamLabels collabPcamCards',
+      () => { for (const k of ['pcamSpeed', 'pcamKeys', 'pcamMouse', 'pcamLabels', 'pcamCards']) back(k); }],
     ['Refresh rate 90 Hz', 'xrHz', () => HOST.xr.setHz && HOST.xr.setHz(90)],
     ['Foveation auto, resolution auto, automatic quality on (its rate step: first; the next session\'s learned 0.9 forgotten)', 'xrFov xrScale xrAuto xrRateStep xrAqScale',
       () => { if (HOST.xr.setFov) HOST.xr.setFov('auto'); if (HOST.xr.setScale) HOST.xr.setScale('auto'); if (HOST.xr.setRateStep) HOST.xr.setRateStep('first'); if (HOST.xr.setAuto) HOST.xr.setAuto(true); if (HOST.xr.scaleNextForget) HOST.xr.scaleNextForget(); else put('xrAqScale', null); }],
     ['Developer mode off', 'devMode', () => HOST.dev && HOST.dev.set && HOST.dev.set(false)],
   ];
-  // this headset back to the defaults (why: 'reset', 'join', 'link'), saying so
+  // the two settings the reset never reaches: [key, why]
+  const SETTINGS_SKIP = [
+    ['xrAnchor', 'Anchors: anchored placement holds the scene where this headset placed it in its room, and a reset must not move it'],
+    ['threeRev', 'The copy of three.js: read before the shell exists and taken only at a reload; with developer mode off a device loads the default anyway'],
+  ];
+  // this device back to the defaults (why: 'reset', 'join', 'link'), saying so
   function settingsDefaults(why) {
     const held = defHeld();
-    if (held) { DEF.held = { why, held, at: Date.now() }; log('settings defaults: not on this headset', { why, held }); return false; }
+    if (held) { DEF.held = { why, held, at: Date.now() }; log('settings defaults: not on this device', { why, held }); return false; }
     let n = 0;
     for (const [what, , fn] of SETTINGS_DEFAULTS) try { fn(); n++; } catch (e) { log('settings defaults: a slip', { what: what.slice(0, 40), err: String(e && e.message || e).slice(0, 120) }); }
     DEF.last = { why, at: Date.now(), n, code: C.code };
@@ -3434,11 +3454,11 @@
       if (r && at <= top) log('settings reset: seen before', { age: Math.round(now() - at) });   // (brought back after a relay's restart)
       else if (r) DEF.top.set(C.code, at);
       if (r && at > top && r.by !== C.id) {
-        if (headsetDev() && Math.abs(now() - at) < DEF_STALE) settingsDefaults('reset');
-        else log('settings reset: not here', { headset: headsetDev(), age: Math.round(now() - at) });
+        if (resetDev() && Math.abs(now() - at) < DEF_STALE) settingsDefaults('reset');
+        else log('settings reset: not here', { reached: resetDev(), age: Math.round(now() - at) });
       }
     }
-    if (DEF.due) { const [c, why] = DEF.due.split('|'); if (c !== C.code) DEF.due = ''; else if (headsetDev()) { DEF.due = ''; settingsDefaults(why); } }
+    if (DEF.due) { const [c, why] = DEF.due.split('|'); if (c !== C.code) DEF.due = ''; else if (resetDev()) { DEF.due = ''; settingsDefaults(why); } }
   }
   // Reset everyone's settings: the first press arms it (3 s), the second writes the stamp
   function resetAsk(why) {
@@ -3451,7 +3471,7 @@
     if (!C.code || !devOn()) return false;
     publish([['reset', { at: Math.round(now()), by: C.id }]], true);
     log('settings reset sent', { why: why || 'api' });
-    const t = 'Every other headset in this room is back to the defaults, developer mode off. This device keeps its own.';
+    const t = 'Every other device in this room is back to the defaults, developer mode off. Anchors and the copy of three.js stay. This device keeps its own.';
     if (HOST.session && !CAM.on) notice('Everyone\'s settings reset', t, 4000); else toastSay(t, 4000, 'Everyone\'s settings reset');
     changed();
     return true;
@@ -3469,9 +3489,9 @@
   // the line beside the switch (the menu: short) and in the dialog's row (long)
   function defSay(long) {
     const f = freshKey(), by = f && (freshMine(f) ? 'you' : (member(f.by) || {}).name || 'someone');
-    if (!long) return !C.code ? 'In a room: the other headsets to the defaults, the join sounds' : f ? `Joining: from the defaults (${by})` : 'Reset: every other headset now';   // (v329: one line with hushSay's)
-    return f ? `On, set by ${by}: every headset that joins starts from the defaults, developer mode off; never the device that switched it on` :
-      'Developer mode: Reset puts every other headset in this room back to the app\'s defaults, developer mode off (laptops, phones and this device keep their own); Defaults on joining does the same for each headset that joins';
+    if (!long) return !C.code ? 'In a room: the other devices to the defaults, the join sounds' : f ? `Joining: from the defaults (${by})` : 'Reset: every other device now';   // (v329: one line with hushSay's)
+    return f ? `On, set by ${by}: every device that joins starts from the defaults, developer mode off; never the device that switched it on` :
+      'Developer mode: Reset puts every other device in this room back to the app\'s defaults, developer mode off (anchors, the copy of three.js and this device keep their own; the output page is left out); Defaults on joining does the same for each device that joins';
   }
   // ===================================================== the join and leave sounds, for everyone in the room ==
   // (v329, FORMAT networks-71; the owner, 8 December 2026, on headset Barbara: "Sometimes I hear a beep when I or someone else
@@ -5515,8 +5535,9 @@
   // for the people at your circle (their presence's station is your live one: the owner, 29 October 2026, with ten
   // headsets in a room), or for everyone before you have walked into a circle; People: everyone in the menu draws them
   // all (this headset's own setting, kept here and never in the room: for debugging). Pages' room maps show everyone
-  const PEOPLE = { all: get('collabPeople') === 'all' }, peopleAll = () => PEOPLE.all;
-  function setPeopleAll(on) { PEOPLE.all = !!on; put('collabPeople', on ? 'all' : null); log('people', { all: !!on }); changed(); }
+  HOST.settings.def({ key: 'people', store: 'collabPeople', def: false, kind: 'bool', on: 'all', off: null, get: () => PEOPLE.all, set: v => setPeopleAll(v) });
+  const PEOPLE = { all: HOST.settings.load('people') }, peopleAll = () => PEOPLE.all;
+  function setPeopleAll(on) { PEOPLE.all = !!on; HOST.settings.save('people', PEOPLE.all); log('people', { all: !!on }); changed(); }
   // People's bodies (v164; the owner, 18 November 2026: "body with feet possible for everyone even just headset and
   // controllers"): where a head would be drawn, a whole body (bodies.js: the mannequin 'street armour', posed by ik.js's
   // 'head' setup from the head and the grips), all of them in one draw and their glows in one more. Bodies: on / off in
@@ -5526,8 +5547,9 @@
   // loader (17 December 2026: ik.js first, then bodies.js, each this release's, from the app's root). My body (HOST.xr.body(),
   // index.html: this headset's own, off by default): your own, in VR, from your head and controllers as this frame gives
   // them, the head and neck folded away; in a room or not, never sent
-  const BODIES = { on: get('collabBodies') !== 'off' }, bodiesOn = () => BODIES.on;
-  function setBodiesOn(on) { BODIES.on = !!on; put('collabBodies', on ? null : 'off'); log('bodies', { on: !!on }); changed(); }
+  HOST.settings.def({ key: 'bodies', store: 'collabBodies', def: true, kind: 'bool', on: null, off: 'off', get: () => BODIES.on, set: v => setBodiesOn(v) });
+  const BODIES = { on: HOST.settings.load('bodies') }, bodiesOn = () => BODIES.on;
+  function setBodiesOn(on) { BODIES.on = !!on; HOST.settings.save('bodies', BODIES.on); log('bodies', { on: !!on }); changed(); }
   const BOD = { lib: null, ready: false, err: '', retry: 0, can: null, drawing: false };
   const myBody = () => !!(HOST.xr && HOST.xr.body && HOST.xr.body());
   // (float textures read in a vertex shader: WebGL2, or WebGL1 with OES_texture_float and vertex texture units;
@@ -5958,8 +5980,9 @@
   // With the circles asked first (the room's setting) no ring is drawn at all, the lobby's and your own too, unless Show all
   // rings is on (the owner, 6 November 2026: "Circles should not show at all when not in all circles on mode since entering
   // them is now done via selection by clicking the card and accepting"): the cards and icons stay, they are what you press
-  const RINGS = { all: get('collabRings') === 'all' }, ringsAll = () => RINGS.all;
-  function setRingsAll(on) { RINGS.all = !!on; put('collabRings', on ? 'all' : null); log('rings', { all: !!on }); changed(); }
+  HOST.settings.def({ key: 'rings', store: 'collabRings', def: false, kind: 'bool', on: 'all', off: null, get: () => RINGS.all, set: v => setRingsAll(v) });
+  const RINGS = { all: HOST.settings.load('rings') }, ringsAll = () => RINGS.all;
+  function setRingsAll(on) { RINGS.all = !!on; HOST.settings.save('rings', RINGS.all); log('rings', { all: !!on }); changed(); }
   // The other circles hidden (HOST.collab.hideOthers, for the studio: a scene of its own in the room): while on and this
   // headset is at a studio station, every other station's ring, card and icon is neither drawn nor pointable (people stay
   // as they are); it lapses when the live station or its story changes (sig: what it was asked for). Pages are as ever
@@ -9400,9 +9423,11 @@
     relay: { on: false, seen: 0, at: 0, asked: 0, busy: false },   // what the relay's /api/ping says: trackers: true, trackersSeen
     raw: [], rawAt: 0, rawBusy: false, rawErr: '', prev: new Map(), lit: new Map(),   // the dialog's list (GET /api/trackers, raw) and when each row last moved
     pick: '', pk: '', spot: { a: null, busy: '', note: '', bad: false },   // lining up by hand: the tracker picked, spot A taken, a question on its way ('a' or 'b'), what it says
-    show: get('xrTrackers') === 'shown', grp: null, pucks: new Map(),   // the headset's pucks (the Debug tab's Trackers row)
+    show: false, grp: null, pucks: new Map(),   // the headset's pucks (the Debug tab's Trackers row)
     hold: null, t: 0, tp: 0,   // (tests: the relay's time held for them, null live; the time they are drawn at, eased)
     fr: { hist: [], est: [], last: 0 } };   // the Index's frame: its head in local-floor by the relay's clock, the estimates, the newest sample used
+  HOST.settings.def({ key: 'trackers', store: 'xrTrackers', def: false, kind: 'bool', on: 'shown', off: null, get: () => TRK.show, set: v => trkShow(v) });
+  TRK.show = HOST.settings.load('trackers');
   const TRK_KINDS = ['t', 'h', 'l', 'r'];
   // the Index's frame from the trackers: estimates from a head held fairly still (at most speed m/s and turn rad/s, as the
   // trackers and as this page see it: a pose WebXR predicts for the display and one the bridge read a moment before differ
@@ -9619,7 +9644,7 @@
     const n = [...TRK.list.values()].filter(E => E.kind === 't').length;
     return `${n} ${n === 1 ? 'tracker' : 'trackers'}, lined up by hand`;
   }
-  function trkShow(on) { TRK.show = !!on; put('xrTrackers', on ? 'shown' : null); log('trackers shown', { on: TRK.show }); changed(); }
+  function trkShow(on) { TRK.show = !!on; HOST.settings.save('trackers', TRK.show); log('trackers shown', { on: TRK.show }); changed(); }
   const TRK_WORD = x => (x.k === 'trk' ? 'tracker' : x.k === 'hmd' ? 'the Index' : `the Index's ${x.h === 'l' ? 'left' : x.h === 'r' ? 'right' : ''} controller`.replace('  ', ' '));
   // the dialog's Trackers section (shown while the relay has them): the room's switch, its status, lining up by hand and
   // the trackers (each row's name typed here into trk.names; a row lights while its tracker moves). Its list is built again
@@ -13804,14 +13829,24 @@
   // its own settings (this device's, kept in localStorage, never in the room or a story's state): Speed, Keys (smooth or
   // steps), Mouse (a click catches it, or drag only: a click on a TV's picture then never takes the mouse), Labels and
   // Cards (shown or hidden)
-  (function pcOptLoad() {
-    const sp = get('collabPcamSpeed'), ky = get('collabPcamKeys'), ms = get('collabPcamMouse');
-    if (PC_SPEEDS.includes(sp)) PC.opt.speed = sp;
-    if (ky === 'smooth' || ky === 'steps') PC.opt.keys = ky;
-    if (ms === 'catch' || ms === 'drag') PC.opt.mouse = ms;
-    PC.opt.labels = get('collabPcamLabels') !== 'hidden'; PC.opt.cards = get('collabPcamCards') !== 'hidden';
-  })();
-  const pcOptPut = () => { put('collabPcamSpeed', PC.opt.speed); put('collabPcamKeys', PC.opt.keys); put('collabPcamMouse', PC.opt.mouse); put('collabPcamLabels', PC.opt.labels ? 'shown' : 'hidden'); put('collabPcamCards', PC.opt.cards ? 'shown' : 'hidden'); };
+  // (each a def: set through pcOpt, as the dialog's rows set them)
+  HOST.settings.def({ key: 'pcamSpeed', store: 'collabPcamSpeed', def: 'normal', kind: 'pick', values: ['slow', 'normal', 'fast'], get: () => PC.opt.speed, set: v => pcOpt('speed', v) });
+  HOST.settings.def({ key: 'pcamKeys', store: 'collabPcamKeys', def: 'smooth', kind: 'pick', values: ['smooth', 'steps'], get: () => PC.opt.keys, set: v => pcOpt('keys', v) });
+  HOST.settings.def({ key: 'pcamMouse', store: 'collabPcamMouse', def: 'catch', kind: 'pick', values: ['catch', 'drag'], get: () => PC.opt.mouse, set: v => pcOpt('mouse', v) });
+  HOST.settings.def({ key: 'pcamLabels', store: 'collabPcamLabels', def: true, kind: 'bool', on: 'shown', off: 'hidden', get: () => PC.opt.labels, set: v => pcOpt('labels', v) });
+  HOST.settings.def({ key: 'pcamCards', store: 'collabPcamCards', def: true, kind: 'bool', on: 'shown', off: 'hidden', get: () => PC.opt.cards, set: v => pcOpt('cards', v) });
+  for (const [k, d] of [['speed', 'pcamSpeed'], ['keys', 'pcamKeys'], ['mouse', 'pcamMouse'], ['labels', 'pcamLabels'], ['cards', 'pcamCards']]) PC.opt[k] = HOST.settings.load(d);
+  // one of its settings as such (the table's set; the reset): as a press of its row would leave it
+  function pcOpt(k, v) {
+    const ok = { speed: PC_SPEEDS, keys: ['smooth', 'steps'], mouse: ['catch', 'drag'] }[k];
+    if (ok ? !ok.includes(v) : typeof v !== 'boolean') return;
+    if (PC.opt[k] === v) return;
+    if (k === 'keys') pcHalt('keys');
+    PC.opt[k] = v; pcOptPut();
+    if (k === 'mouse' && v === 'drag') pcUnlock();
+    pcRender();
+  }
+  const pcOptPut = () => { for (const [k, d] of [['speed', 'pcamSpeed'], ['keys', 'pcamKeys'], ['mouse', 'pcamMouse'], ['labels', 'pcamLabels'], ['cards', 'pcamCards']]) HOST.settings.save(d, PC.opt[k]); };
   // a mode as the camera shows it: hidden by its own switch, else the room's (the headsets'), or d where the room hides it
   function pcShown(on, m, d) { return !on ? 'hidden' : m === 'hidden' ? d : m; }
   // the labels inside the scenes (the stories read HOST.xr.labels() every frame, and HOST.xr.sig() in their panels'
@@ -15574,10 +15609,12 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
   const TALK_RATES = [8000, 12000, 16000, 24000, 48000], TALK_HANG = 300;
   const TK = { on: false, mic: true, room: '', held: '', phase: 'off', err: '', full: false, max: 8, askAt: 0, started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 };
   const TKH = { open: null, step: null, halt: null, st: null };   // ("talk: sending": open(why), step(), halt(why), st(st))
-  try { TK.on = localStorage.getItem('talkOn') === '1'; TK.mic = localStorage.getItem('talkMic') !== '0'; TK.room = localStorage.getItem('talkRoom') || ''; } catch (e) { /* storage blocked: off */ }
-  function talkSave() {
-    try { localStorage.setItem('talkOn', TK.on ? '1' : '0'); localStorage.setItem('talkMic', TK.mic ? '1' : '0'); localStorage.setItem('talkRoom', TK.room); } catch (e) { /* storage blocked */ }
-  }
+  // (the room Talk was turned on for: '' none)
+  HOST.settings.def({ key: 'talk', store: 'talkOn', def: false, kind: 'bool', on: '1', off: '0', get: () => TK.on, set: v => setTalk(!!v, 'settings') });
+  HOST.settings.def({ key: 'talkMic', store: 'talkMic', def: true, kind: 'bool', on: '1', off: '0', get: () => TK.mic, set: v => { if (TK.on) setTalkMic(!!v, 'settings'); else { TK.mic = !!v; talkSave(); } } });
+  HOST.settings.def({ key: 'talkRoom', store: 'talkRoom', def: '', kind: 'text', get: () => TK.room, set: v => { TK.room = typeof v === 'string' ? v : ''; talkSave(); } });
+  TK.on = HOST.settings.load('talk'); TK.mic = HOST.settings.load('talkMic'); TK.room = HOST.settings.load('talkRoom');
+  function talkSave() { HOST.settings.save('talk', TK.on); HOST.settings.save('talkMic', TK.mic); HOST.settings.save('talkRoom', TK.room); }
   // what this browser lacks for Talk, by name: the first three to talk, AudioDecoder to hear
   function talkLacks() {
     const out = [];
@@ -15883,7 +15920,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
   const LIVE_LEVEL = 0.8, LIVE_AHEAD = 0.25, LIVE_MIN = 0.03, LIVE_MAX = 0.6, LIVE_MODES = ['auto', 'on', 'off'];
   const LV = { mode: 'auto', sub: false, subWs: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, dec: null, gen: 0, ctx: null, out: null, gt: -1, claim: '', claimKey: '', next: 0, anchor: null,
     seq: -1, ats: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '', cant: '', sig: '', fails: [] };
-  try { const m = localStorage.getItem('liveSound'); if (LIVE_MODES.includes(m)) LV.mode = m; } catch (e) { /* storage blocked: auto */ }
+  HOST.settings.def({ key: 'live', store: 'liveSound', def: 'auto', kind: 'pick', values: ['auto', 'on', 'off'], get: () => LV.mode, set: v => setLiveMode(v) });
+  LV.mode = HOST.settings.load('live');
   const LIVE_CANT = 'This browser cannot play the room\'s live sound.';
   // (a room on a relay that knows live sound: never peer to peer, on this device or an old relay)
   const liveAvail = () => !!(C.code && C.via === 'relay' && C.snd);
@@ -16054,7 +16092,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
   function setLiveMode(m) {
     if (!LIVE_MODES.includes(m) || m === LV.mode) return;
     LV.mode = m;
-    try { localStorage.setItem('liveSound', m); } catch (e) { /* storage blocked */ }
+    HOST.settings.save('live', m);
     liveStep(); changed();
   }
   // the settings rows' words (the Shared dialog, the headset menu, the phone sheet)
@@ -16664,8 +16702,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // everyone's settings back to the defaults (v328, developer mode, in a room): resetAsk() as the Debug tab's and the
     // dialog's button (the first press arms it: 'armed'; false without developer mode or a room), resetAll() at once,
     // freshSet(on) Defaults on joining, fresh() the room's switch (or null), defaults() this device back to the defaults
-    // now (as a headset that the reset reaches), defaultsList() what is reset ([{ what, keys }]: the docs say the same),
-    // defaultsState() for tests ({ headset, last, due, base, armed, mine, link })
+    // now (as a device that the reset reaches), defaultsList() what is reset ([{ what, keys }]: the docs say the same),
+    // defaultsSkip() the two settings it never reaches ([{ key, why }]), defaultsState() for tests ({ headset, reached: the
+    // reset reaches this device, last, due, base, armed, mine, link })
     // the room's join and leave sounds (v329, developer mode, in a room): hush() the room's key while they are off (or null),
     // hushSet(on) on: off for everyone (hushed), hushed() whether this device plays none now
     // a pick's clock held until the presser's copy has loaded (v329): held(id) its hold { by, at } or null; holdMs(ms, any)
@@ -16679,8 +16718,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     recGap: ms => { if (Number.isFinite(ms) && ms >= 0) RECD.gap = ms; return RECD.gap; }, handLog: arg => handLog(arg),
     resetAsk: why => resetAsk(why || 'api'), resetAll: why => resetAll(why || 'api'), freshSet: (on, why) => freshSet(on, why || 'api'), fresh: () => freshKey(),
     defaults: why => settingsDefaults(why || 'reset'), defaultsList: () => SETTINGS_DEFAULTS.map(([what, keys]) => ({ what, keys: keys ? keys.split(' ') : [] })),
+    defaultsSkip: () => SETTINGS_SKIP.map(([key, why]) => ({ key, why })),
     roomLink: () => link(),   // (the Shared dialog's Copy link)
-    defaultsState: () => ({ headset: headsetDev(), last: DEF.last, due: DEF.due, base: DEF.base, armed: resetArmed(), mine: freshMine(freshKey()), link: DEF.link, held: DEF.held, top: DEF.top.get(C.code) || 0, now: Math.round(now()) }),
+    defaultsState: () => ({ headset: headsetDev(), reached: resetDev(), last: DEF.last, due: DEF.due, base: DEF.base, armed: resetArmed(), mine: freshMine(freshKey()), link: DEF.link, held: DEF.held, top: DEF.top.get(C.code) || 0, now: Math.round(now()) }),
     debug(on) { DEBUG = !!on; put('collabDebug', on ? '1' : null); },
     // links: #s=XYZ joins room XYZ (&relay=wss://host:port when the relay is elsewhere; &peer=host[:port][/path] another
     // introduction server for peer to peer, &peer=off none); #net=<word> pretends a network (tests, no relay); #debug logs to
@@ -16759,14 +16799,14 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // and the sheet opened or closed as the button does (tests)
     phone: () => phState(), phoneSheet: on => { PH.open = !!on && phShown(); PH.sig = ''; phStep(); return PH.open; },
   };
-  // the developer notebook (notes.js, loaded on demand with developer mode since v226: HOST.mods links it in as it comes) is
-  // linked in: the relay, notices, sounds, the log, the room and what a press hit
+  // the developer notebook's link (extras/notebook/notes.js, a developer tool of the extras' slot since the developer tools as
+  // folders, plan row MR, row 10: extra.json's link 'notes'): the relay, notices, sounds, the log, the room and what a press
+  // hit. The slot hands it over, once: as the notebook comes when this link is here, else in HOST.extras.link below
   HOST.notesLink = {
     relayFind: () => relayFind(), relaySaw: (b, st, sent, j) => relaySaw(b, st, sent, j), notice: (t, x, ms) => notice(t, x, ms), sfx: n => sfx(n, null),
     log: (e, o) => log(e, o), name: () => C.name, room: () => noteRoom(), pinHit: i => recHit(i), fps: () => FPS.v || 0,
     pulse: (src, v, ms) => pulse(src, v, ms),
   };
-  if (HOST.notes && HOST.notes.link) HOST.notes.link(HOST.notesLink);
   // the extras (HOST.extras: each gets this link with send for its own effects' key, x.<key>) and the shell's modules are
   // linked in: the relay's clock and render time, who we are, the room's frame (room coordinates -> the renderer's space,
   // while a headset here is lined up), notices, presenter mode's hold on this headset

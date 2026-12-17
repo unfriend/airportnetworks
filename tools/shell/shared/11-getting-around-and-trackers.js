@@ -504,9 +504,11 @@
     relay: { on: false, seen: 0, at: 0, asked: 0, busy: false },   // what the relay's /api/ping says: trackers: true, trackersSeen
     raw: [], rawAt: 0, rawBusy: false, rawErr: '', prev: new Map(), lit: new Map(),   // the dialog's list (GET /api/trackers, raw) and when each row last moved
     pick: '', pk: '', spot: { a: null, busy: '', note: '', bad: false },   // lining up by hand: the tracker picked, spot A taken, a question on its way ('a' or 'b'), what it says
-    show: get('xrTrackers') === 'shown', grp: null, pucks: new Map(),   // the headset's pucks (the Debug tab's Trackers row)
+    show: false, grp: null, pucks: new Map(),   // the headset's pucks (the Debug tab's Trackers row)
     hold: null, t: 0, tp: 0,   // (tests: the relay's time held for them, null live; the time they are drawn at, eased)
     fr: { hist: [], est: [], last: 0 } };   // the Index's frame: its head in local-floor by the relay's clock, the estimates, the newest sample used
+  HOST.settings.def({ key: 'trackers', store: 'xrTrackers', def: false, kind: 'bool', on: 'shown', off: null, get: () => TRK.show, set: v => trkShow(v) });
+  TRK.show = HOST.settings.load('trackers');
   const TRK_KINDS = ['t', 'h', 'l', 'r'];
   // the Index's frame from the trackers: estimates from a head held fairly still (at most speed m/s and turn rad/s, as the
   // trackers and as this page see it: a pose WebXR predicts for the display and one the bridge read a moment before differ
@@ -723,7 +725,7 @@
     const n = [...TRK.list.values()].filter(E => E.kind === 't').length;
     return `${n} ${n === 1 ? 'tracker' : 'trackers'}, lined up by hand`;
   }
-  function trkShow(on) { TRK.show = !!on; put('xrTrackers', on ? 'shown' : null); log('trackers shown', { on: TRK.show }); changed(); }
+  function trkShow(on) { TRK.show = !!on; HOST.settings.save('trackers', TRK.show); log('trackers shown', { on: TRK.show }); changed(); }
   const TRK_WORD = x => (x.k === 'trk' ? 'tracker' : x.k === 'hmd' ? 'the Index' : `the Index's ${x.h === 'l' ? 'left' : x.h === 'r' ? 'right' : ''} controller`.replace('  ', ' '));
   // the dialog's Trackers section (shown while the relay has them): the room's switch, its status, lining up by hand and
   // the trackers (each row's name typed here into trk.names; a row lights while its tracker moves). Its list is built again

@@ -21,7 +21,8 @@
 //   kind     'app' (the app's own), 'release' (the release's notes the page reads), 'notice' (licences and notes that go
 //            with every copy), 'page' (a page beside the app, not part of it)
 //   shell    its place in the shell's fingerprint (tools/release.mjs: version.json's shell id; never reorder these, or
-//            the id changes and every page is asked to reload); the relay's --watch tells a change to it as the shell's
+//            the id changes and every page is asked to reload; a file that leaves leaves a gap, never renumbered); the
+//            relay's --watch tells a change to it as the shell's
 //   watch    the relay's --watch tells a change to it as the shell's though it is not in the fingerprint (sw.js)
 //   scan     read by the three.js spec's scan (tools/spec/scan.mjs SHELL_FILES: the shell's own code)
 //   role     [what it gives, when it loads] on the architecture page (tools/docs/arch.mjs; HTML)
@@ -32,15 +33,14 @@ export const FILES = [
   { file: 'index.html', cache: true, kind: 'app', shell: 1, scan: true, role: ['the page: <code>HOST</code>, the one renderer and any VR or AR session, loading and swapping stories, the menu, settings, sound, live updates', 'the page itself'] },
   { file: 'sfx.js', cache: true, kind: 'app', shell: 10, scan: true, role: ['the sound effects (<code>HOST.sfx</code>, played by <code>HOST.audio.fx</code>)', 'at start'] },
   { file: 'occlusion.js', cache: true, kind: 'app', shell: 11, scan: true, role: ['real walls hiding the scene in AR (<code>HOST.occlusion</code>)', 'when a headset session is asked for'] },
-  { file: 'notes.js', cache: true, kind: 'app', shell: 12, scan: true, role: ['the developer notebook (<code>HOST.notes</code>)', 'in developer mode'] },
-  { file: 'bench.js', cache: true, kind: 'app', shell: 13, scan: true, role: ['the headset bench: jobs from the test relay (<code>HOST.bench</code>)', 'in developer mode, bench on'] },
+  { file: 'bench.js', cache: true, kind: 'app', shell: 14, scan: true, role: ['the headset bench: jobs from the test relay (<code>HOST.bench</code>)', 'in developer mode, bench on'] },
   { file: 'shared.js', cache: true, kind: 'app', shell: 2, scan: true, role: ['shared rooms and the headset menu (<code>HOST.room</code>, <code>HOST.collab</code>, <code>FORMAT</code>)', 'at start'] },
   { file: 'home.js', cache: true, kind: 'app', shell: 3, scan: true, role: ['the headset Stories screen (<code>HOST.home</code>), built from <code>tools/home/</code>', 'at start'] },
-  { file: 'engine.js', cache: true, kind: 'app', shell: 14, scan: true, role: ['the shared parts and the kit; puts a story together when it opens (<code>HOST.engine</code>)', 'when a story opens'] },
-  { file: 'globe-land.js', cache: true, kind: 'app', shell: 15, role: ['the globe\'s land, kept out of <code>engine.js</code> (<code>HOST.globeLand</code>)', 'beside <code>engine.js</code>, only for a story whose parts name it'] },
-  { file: 'ik.js', cache: true, kind: 'app', shell: 16, scan: true, role: ['the mannequin\'s arms and legs (<code>makeIK</code>)', 'by <code>shared.js</code>, when people\'s bodies are shown'] },
-  { file: 'bodies.js', cache: true, kind: 'app', shell: 17, scan: true, role: ['people\'s bodies in a room (<code>HOST.bodies</code>)', 'by <code>shared.js</code>, after <code>ik.js</code>'] },
-  { file: 'flight.js', cache: true, kind: 'app', shell: 18, scan: true, role: ['the VR goggles\' game (<code>HOST.flight</code>)', 'by a page that offers the goggles (the studio)'] },
+  { file: 'engine.js', cache: true, kind: 'app', shell: 15, scan: true, role: ['the shared parts and the kit; puts a story together when it opens (<code>HOST.engine</code>)', 'when a story opens'] },
+  { file: 'globe-land.js', cache: true, kind: 'app', shell: 16, role: ['the globe\'s land, kept out of <code>engine.js</code> (<code>HOST.globeLand</code>)', 'beside <code>engine.js</code>, only for a story whose parts name it'] },
+  { file: 'ik.js', cache: true, kind: 'app', shell: 18, scan: true, role: ['the mannequin\'s arms and legs (<code>makeIK</code>)', 'by <code>shared.js</code>, when people\'s bodies are shown'] },
+  { file: 'bodies.js', cache: true, kind: 'app', shell: 19, scan: true, role: ['people\'s bodies in a room (<code>HOST.bodies</code>)', 'by <code>shared.js</code>, after <code>ik.js</code>'] },
+  { file: 'flight.js', cache: true, kind: 'app', shell: 20, scan: true, role: ['the VR goggles\' game (<code>HOST.flight</code>)', 'by a page that offers the goggles (the studio)'] },
   { file: 'proteins.html', cache: true, kind: 'app', role: ['old links: a redirect to the story', 'only by an old link'] },   // (with spatial.html: one row on the architecture page)
   { file: 'spatial.html', cache: true, kind: 'app' },
   { stories: true, cache: true, kind: 'app', scan: true, roles: {
@@ -95,7 +95,6 @@ export const FILES = [
 // HOW table; the one loader (17 December 2026, plan row MR, row 10) took the last four in, each had a loader of its own
 export const MODULES = [
   { key: 'occlusion', file: 'occlusion.js', dev: false },   // (when a headset session is asked for)
-  { key: 'notes', file: 'notes.js', link: 'notesLink', dev: true },
   { key: 'bench', file: 'bench.js', dev: true },   // (the headset bench, v232, developer mode's #bench=on)
   { key: 'engine', file: 'engine.js', dev: false },   // (the engine in the shell, v276: a story whose index entry says engine)
   { key: 'globeLand', file: 'globe-land.js', dev: false, needs: ['engine'] },   // (parts kept out of engine.js: fetched beside it, joined to its parts)
@@ -103,8 +102,9 @@ export const MODULES = [
   { key: 'ik', file: 'ik.js', makes: 'makeIK', dev: false },   // (the mannequin's arms and legs: a global function, not a HOST member)
   { key: 'bodies', file: 'bodies.js', after: ['ik'], dev: false },   // (people's bodies, v164: shared.js, as a body is first wanted, or a story's HOST.needBodies)
   { key: 'out', file: 'output.js', dev: false },   // (the output page, v161: shared.js, as output starts)
-  // (the takes and the performance run left this table and FILES for extras/takes/ and extras/perfrun/, developer tools
-  // of the extras' slot, plan row MR, row 10, step 4: HOST.mods.load('takes') and ('perfRun') ask HOST.extras.tool)
+  // (the notebook, the takes and the performance run left this table and FILES for extras/notebook/, extras/takes/ and
+  // extras/perfrun/, developer tools of the extras' slot, plan row MR, row 10, steps 3 and 4: HOST.mods.load('notes'),
+  // ('takes') and ('perfRun') ask HOST.extras.tool; their places in the shell's fingerprint stay empty)
 ];
 
 // The folders the relay serves (APP_DIRS: the files directly inside; deep: up to five folders further, APP_DEEP), in the

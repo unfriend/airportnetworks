@@ -55,7 +55,7 @@ bench's own (R1: builder A the relay and the cloud, builder B the page).
 | File | Owner | What |
 | --- | --- | --- |
 | `bench.js` (app root) | ONE | the module, loaded on demand by `HOST.mods` (name `bench`), stamped in `MODS_FP`, in `sw.js` `SHELL`, the relay's `APP_FILES`, the shell's fingerprint and `--watch`'s shell files, as `perfrun.js` was until it became the developer tool `extras/perfrun/` (the developer tools as folders, plan row MR, row 10, step 4) |
-| `index.html`, `shared.js`, `extras/perfrun/perfrun.js`, `notes.js`, `sw.js` | ONE | hooks only (sections 3, 6, 7) |
+| `index.html`, `shared.js`, `extras/perfrun/perfrun.js`, `extras/notebook/notes.js`, `sw.js` | ONE | hooks only (sections 3, 6, 7) |
 | `bench/probes/<name>.js`, `bench/plans/<name>.json` | ONE | served by the site (section 10) |
 | `relay/server.mjs`, `relay/bench.mjs`, `relay/test.mjs`, `relay/README.md` | ONE | section 4 |
 | `tools/bench/bench.mjs`, `tools/bench/test.mjs` | ONE | section 8; the page and relay test |
@@ -1418,7 +1418,7 @@ their smaller first step.
 | --- | --- | --- |
 | **R**, relay and the cloud's tool | `relay/server.mjs`, `relay/bench.mjs`, `relay/notes.mjs`, `relay/overlay.mjs` (new), `relay/test.mjs`, `relay/README.md`, `relay/docs/operations.md`, `tools/bench/bench.mjs` (and any `tools/bench/cmd/*.mjs` it splits off), `tools/bench/test-tool.mjs` (new), `tools/bench/budgets/` | 22 whole but the page's part; every route, field and limit of 23 to 29; every tool command |
 | **P**, the page's bench | `bench.js`, `index.html`, `perfrun.js`, `packages/hello/` (its `src/` and built files), `packages/index.json` (the scan's output only: P runs `node packages/hello/src/build.mjs`, then `node tools/packages/scan.mjs`, before its rounds), `bench/plans/`, `bench/probes/`, `tools/bench/test.mjs`, `tools/smoke.mjs`'s `bench` block if it needs it | 22.3, 23.2, the replay step (24.4), 25.2, the phone's wake lock (26.5) |
-| **N**, the notebook and the menu | `notes.js`, `shared.js`, `notes/index.html`, `tools/notes/test.mjs` (new) | the replay snapshot (24.2), the test list (28.2, 28.4) |
+| **N**, the notebook and the menu | `extras/notebook/notes.js`, `shared.js`, `notes/index.html`, `tools/notes/test.mjs` (new) | the replay snapshot (24.2), the test list (28.2, 28.4) |
 | **A**, the adb helper | `tools/bench/adb/` (`adb.mjs`, `test.mjs`, `shim/`, `README.md`) | 26, 27, 29 helper side |
 
 **Order.** R's first milestone is committed on R's branch before the rest: every route, `PAGE_CMDS`, `ADB_CMDS`,

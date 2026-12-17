@@ -691,6 +691,59 @@ group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY
     }
     if (bad.length) errors.push(...bad.map(b => 'language buttons: ' + b));
   });
+  // The shell's settings as one table (HOST.settings; the modularity and code review, plan row MR, row 9): every def is
+  // named in one row of the room's reset or in its skip list (anchors and the copy of three.js only); each def moved off its
+  // default through its owner's setter leaves airports' and the studio's collab.state() as they were, and only a def of the
+  // room's scope changes the look; the reset (HOST.collab.defaults, as a device the room's reset reaches) brings every def
+  // back to its default but the two skipped, which it leaves as they were (the owner, 17 December 2026: *Every true
+  // setting*). Talk is not turned on here (no microphone in a test): its row is the collab round's
+  await step('the settings\' table: every def in one reset row or skipped; each moved, collab.state() unchanged and only the room\'s look moves the look; the reset brings back all but anchors and three.js', async () => {
+    const bad = [];
+    const move = () => sp.evaluate(() => {
+      const S = HOST.settings, J = JSON.stringify, out = [], moved = [];
+      const ALT = { hz: 120, volume: 0.25, narrRoom: { code: 'ZZZ', vg: 0, on: true }, slidesPer: { qubits: true }, panels: { qubits: 'hidden' }, talkRoom: 'ZZZ' };
+      const st = () => J(HOST.cur.collab.state()), look = () => J([HOST.xr.labels(), HOST.xr.cards(), HOST.xr.free(), HOST.xr.sfx()]);
+      for (const d of S.list()) {
+        if (d.key === 'talk') continue;
+        const alt = d.key in ALT ? ALT[d.key] : d.kind === 'bool' ? !d.def : d.values ? d.values.find(v => J(v) !== J(d.def)) : undefined;
+        if (alt === undefined) { out.push(d.key + ': no value off its default'); continue; }
+        const s0 = st(), l0 = look();
+        try { S.set(d.key, alt); } catch (e) { out.push(d.key + ': its setter threw ' + e.message); continue; }
+        const v = S.get(d.key);
+        if (J(v) !== J(alt)) out.push(d.key + ': set to ' + J(alt) + ', reads ' + J(v));
+        else moved.push(d.key);
+        if (st() !== s0) out.push(d.key + ': collab.state() changed');
+        if (look() !== l0 && d.scope !== 'room') out.push(d.key + ' (scope ' + d.scope + '): the look changed');
+        if (S.raw(d.store) === null) out.push(d.key + ': nothing stored');
+      }
+      return { out, moved, n: S.list().length };
+    });
+    // airports: every def through its setter, then the room's reset as this device takes it
+    await openXR('airports');
+    const a = await move();
+    if (a.out.length) bad.push('airports: ' + a.out.join('; '));
+    if (a.moved.length !== a.n - 1) bad.push('airports: moved ' + a.moved.length + ' of ' + (a.n - 1) + ' (all but Talk)');
+    const r = await sp.evaluate(() => {
+      const S = HOST.settings, J = JSON.stringify, rows = HOST.collab.defaultsList(), skip = HOST.collab.defaultsSkip().map(s => s.key), out = [];
+      for (const d of S.list()) { const n = rows.filter(r => r.keys.includes(d.store)).length + (skip.includes(d.store) ? 1 : 0); if (n !== 1) out.push(d.store + ' in ' + n + ' rows or the skip list'); }
+      if (J(skip.slice().sort()) !== J(['threeRev', 'xrAnchor'])) out.push('the skip list: ' + J(skip));
+      const ok = HOST.collab.defaults('reset');
+      for (const d of S.list()) {
+        const at = J(d.value) === J(d.def);
+        if (skip.includes(d.store) ? at : !at) out.push(d.key + (skip.includes(d.store) ? ' (skipped) went back to its default' : ' not back: ' + J(d.value) + ', its default ' + J(d.def)));
+      }
+      S.set('anchor', false); S.put('threeRev', null);   // (the two skipped: put back by hand)
+      return { ok, out, rows: rows.length, notice: (HOST.collab.defaultsState().last || {}).why };
+    });
+    if (!r.ok || r.out.length || r.notice !== 'reset') bad.push('the reset: ' + JSON.stringify(r));
+    // the studio: every def again, its collab.state() unchanged
+    await sp.goto('about:blank'); await sp.goto(base + 'index.html#studio');
+    await sp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab && HOST.loading && HOST.loading.ran, null, { timeout: 60000 });
+    const s = await move();
+    if (s.out.length) bad.push('the studio: ' + s.out.join('; '));
+    await sp.evaluate(() => { HOST.collab.defaults('reset'); HOST.settings.set('anchor', false); HOST.settings.put('threeRev', null); });
+    if (bad.length) errors.push(...bad.map(b => 'settings table: ' + b));
+  });
   await sp.close();
 });
 // The frame rate (v136; the owner, 11 November 2026: "make sure that we get a good framerate everywhere, even in the

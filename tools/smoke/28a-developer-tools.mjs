@@ -12,11 +12,12 @@ import { FPS_FAKE } from '../lib/fakexr.mjs';
 // changes (the scan run again, the index read again); a copy without the folders offers nothing and throws nothing; and,
 // with the service worker, the tool's file is not taken at install but kept once fetched, so an offline start loads it from
 // the cache. (The fixture's globals are read as HOST['devTry'], so tools/spec/scan.mjs does not take them for HOST
-// members the tools use.) Since the developer tools as folders' fourth step (the takes and the performance run moved to
-// extras/takes/ and extras/perfrun/): the copy with the tools has every extra of this checkout too, the one without has only
-// those that are no developer tool; this checkout's tools are not fetched at a session, and come from the cache offline
-// after one online load; and the copy without them offers no performance run (developer mode's cards, the headset menu's
-// buttons), #perfrun does nothing, the takes never come, and nothing is thrown.
+// members the tools use.) Since the developer tools as folders' third and fourth steps (the notebook, the takes and the
+// performance run moved to extras/notebook/, extras/takes/ and extras/perfrun/): the copy with the tools has every extra of
+// this checkout too, the one without has only those that are no developer tool; this checkout's tools are not fetched at a
+// session, each is HOST's member once loaded, and comes from the cache offline after one online load; and the copy without
+// them offers no performance run (developer mode's cards, the headset menu's buttons), #perfrun does nothing, the takes
+// never come, and nothing is thrown.
 block('developer tools', async () => {
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
   const { spawnSync } = await import('node:child_process');
@@ -30,7 +31,8 @@ block('developer tools', async () => {
     const M = fs.mkdtempSync(path.join(TMP, 'x-')), F = fs.mkdtempSync(path.join(TMP, 'f-'));
     for (const f of ['stories/list.js', 'tools/packages/SPEC.md', 'index.html', 'shared.js', 'home.js']) { fs.mkdirSync(path.dirname(path.join(M, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(M, f)); }
     fs.mkdirSync(path.join(M, 'extras'));
-    // (this checkout's extras: all of them in the copy with the tools, only those that are no developer tool in the other)
+    // (this checkout's extras: all of them in the copy with the tools, the notebook, the takes and the performance run
+    // among them; only those that are no developer tool in the other)
     const xd = path.join(ROOT, 'extras');
     for (const k of fs.existsSync(xd) ? fs.readdirSync(xd, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name) : []) {
       let j = null; try { j = JSON.parse(fs.readFileSync(path.join(xd, k, 'extra.json'), 'utf8')); } catch (e) { continue; }
@@ -158,12 +160,13 @@ block('developer tools', async () => {
         const ships = ix().extras.find(m => m.key === 'ships');
         if (ships) await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), srv.url + 'extras/ships/' + ships.entry + '?v=' + ships.files[ships.entry], { timeout: 90000, polling: 1000 });
         if (await held()) throw new Error('the tool\'s file was taken at install');
-        // (this checkout's own developer tools, the takes and the performance run among them: none taken at install either)
+        // (this checkout's own developer tools, the notebook, the takes and the performance run among them: none taken at
+        // install either; each loaded online is HOST's member, so HOST.mods.load('notes') asks the slot)
         const mine = ix().extras.filter(m => m.dev && !/^dev(try|late)$/.test(m.key)), at = m => srv.url + 'extras/' + m.key + '/' + m.entry + '?v=' + m.files[m.entry];
         const cached = u => sp.evaluate(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), u);
         for (const m of mine) if (await cached(at(m))) throw new Error(m.key + '\'s file was taken at install');
         if (!await sp.evaluate(() => HOST.mods.load('devTry').then(t => !!t))) throw new Error('not loaded online');
-        for (const m of mine) if (!await sp.evaluate(g => HOST.mods.load(g).then(t => !!t), m.global)) throw new Error(m.key + ' not loaded online');
+        for (const m of mine) if (!await sp.evaluate(g => HOST.mods.load(g).then(t => !!t && t === HOST[g]), m.global)) throw new Error(m.key + ' not loaded online');
         await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), srv.url + 'extras/devtry/devtry.js?v=' + fp, { timeout: 20000, polling: 500 });
         for (const m of mine) await sp.waitForFunction(u => caches.open('networks-packages').then(c => c.match(u)).then(h => !!h), at(m), { timeout: 20000, polling: 500 });
         await sctx.setOffline(true);

@@ -1,13 +1,13 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 19: Releasing (4.2 KB)
-- 61: Built files (5.8 KB)
-- 99: Rebuilding dependants (3.6 KB)
-- 134: The logbook and the md files (1.5 KB)
-- 150: Vendoring: the three tiers (2.6 KB)
-- 179: Files a build rewrites (1.6 KB)
-- 197: Git steps (0.7 KB)
+- 19: Releasing (4.6 KB)
+- 64: Built files (5.8 KB)
+- 102: Rebuilding dependants (3.6 KB)
+- 137: The logbook and the md files (1.5 KB)
+- 153: Vendoring: the three tiers (2.6 KB)
+- 182: Files a build rewrites (1.6 KB)
+- 200: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -37,10 +37,13 @@ December 2026)" and "House rules and the owner's working words".
   list names is not there, or when the page's `linked()` no longer hands a module the link its `HOW` names (since the one
   loader, plan row MR, row 10, `linked()` reads the stamped table: a module handed a link needs no line of its own).
   A new file the app needs: its entry, `node tools/release.mjs`, a new `VERSION`. A new module: its file's entry and its
-  line in `MODULES`, the release, and the call site (`HOST.mods.load('<key>')`). `node relay/test.mjs` still checks
+  line in `MODULES`, the release, and the call site (`HOST.mods.load('<key>')`). A module that becomes a developer tool
+  in `extras/` (the notebook first, plan row MR, row 10, step 3) leaves both lists; its place in the shell's fingerprint
+  stays a gap (the places are never renumbered), and its folder's files are the extras index's from then on. `node relay/test.mjs` still checks
   every file `SHELL` names is served. Never edit `SHELL`, the page's `FILES` and `HOW` or the relay's lists by hand: the
   next release writes over them, as the comment the stamp writes above `SHELL` and the page's table says. Lists
-  left by hand on purpose: `tools/spec/scan.mjs`'s `peekFiles` (the files that read `peek`, not the app's files) and
+  left by hand on purpose: `tools/spec/scan.mjs`'s `peekFiles` (the files that read `peek`, not the app's files; the
+  developer tools in `extras/` join it by their `extra.json`'s `dev: true`) and
   `tools/collab.mjs`'s reload round `FILES` (what old releases held).
 - **One fingerprint**: `tools/lib/fingerprint.mjs`, imported by every Node tool and test. The three copies that run where
   no tool is (the page's `HOST.fingerprint`, `sw.js`'s and the relay's) stay text; `release.mjs --check` evaluates each on

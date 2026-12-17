@@ -25,7 +25,7 @@
   "btnTakeAll": "html",
   "btnVR": "html",
   "camera": "shared.js",
-  "checksCard": "notes.js",
+  "checksCard": "extras/notebook/notes.js",
   "chtitle": "html",
   "clock": "html",
   "devArch": "html",
@@ -62,7 +62,7 @@
   "livebar": "html",
   "loading": "html",
   "nogl": "html",
-  "noteBtn": "notes.js",
+  "noteBtn": "extras/notebook/notes.js",
   "out": "output.js",
   "panel": "html",
   "pcam": "shared.js",
@@ -221,7 +221,8 @@
    "index.html"
   ],
   "collabBodies": [
-   "extras/perfrun/perfrun.js"
+   "extras/perfrun/perfrun.js",
+   "shared.js"
   ],
   "collabFresh": [
    "shared.js"
@@ -232,20 +233,41 @@
   "collabNet": [
    "shared.js"
   ],
+  "collabPcamCards": [
+   "shared.js"
+  ],
+  "collabPcamKeys": [
+   "shared.js"
+  ],
+  "collabPcamLabels": [
+   "shared.js"
+  ],
+  "collabPcamMouse": [
+   "shared.js"
+  ],
+  "collabPcamSpeed": [
+   "shared.js"
+  ],
+  "collabPeople": [
+   "shared.js"
+  ],
   "collabPresMine": [
+   "shared.js"
+  ],
+  "collabRings": [
    "shared.js"
   ],
   "collabRoom.": [
    "bench.js"
   ],
   "devChecks": [
-   "notes.js"
+   "extras/notebook/notes.js"
   ],
   "devMode": [
    "index.html"
   ],
   "devReplay": [
-   "notes.js"
+   "extras/notebook/notes.js"
   ],
   "linkEnd": [
    "index.html"
@@ -269,7 +291,13 @@
   "narrationMuted2": [
    "index.html"
   ],
+  "narrationMuted3": [
+   "index.html"
+  ],
   "narrationOn": [
+   "index.html"
+  ],
+  "pageFocus": [
    "index.html"
   ],
   "passLang": [
@@ -286,19 +314,25 @@
    "index.html"
   ],
   "relayTokens": [
-   "index.html",
-   "notes.js"
+   "extras/notebook/notes.js",
+   "index.html"
   ],
   "runAuto": [
-   "notes.js"
+   "extras/notebook/notes.js"
   ],
   "sfxOn": [
+   "index.html"
+  ],
+  "sfxVolume": [
    "index.html"
   ],
   "slideshow": [
    "index.html"
   ],
   "slideshowStories": [
+   "index.html"
+  ],
+  "soundEngine": [
    "index.html"
   ],
   "storyRepeat": [
@@ -356,6 +390,12 @@
   "xrLabels2": [
    "index.html"
   ],
+  "xrMenuShare": [
+   "shared.js"
+  ],
+  "xrMuted": [
+   "index.html"
+  ],
   "xrNarrRoom": [
    "index.html"
   ],
@@ -363,10 +403,13 @@
    "index.html"
   ],
   "xrOccl": [
-   "occlusion.js"
+   "index.html"
   ],
   "xrOcclSmooth": [
-   "occlusion.js"
+   "index.html"
+  ],
+  "xrPanels": [
+   "index.html"
   ],
   "xrPlace": [
    "index.html"
@@ -388,6 +431,9 @@
   ],
   "xrSubs": [
    "index.html"
+  ],
+  "xrTrackers": [
+   "shared.js"
   ],
   "xrTurn": [
    "index.html"
@@ -501,12 +547,20 @@
   "order": "tools/packages/scan.mjs (the Stories screen's order, written into packages/index.json)"
  },
  "extrasOwn": {
+  "notebook": {
+   "storage": [
+    "devReplay",
+    "runAuto"
+   ],
+   "settings": [
+    "devChecks",
+    "devReplay",
+    "runAuto"
+   ]
+  },
   "perfrun": {
    "storage": [
     "perfRunLast"
-   ],
-   "settings": [
-    "collabBodies"
    ]
   },
   "ships": {

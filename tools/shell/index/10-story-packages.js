@@ -86,8 +86,8 @@ HOST.packages = (function () {
       if (changed && reread && HOST.offline) HOST.offline.again();
       if (!reread && j && HOST.offline) {
         const sig = all.filter(m => m.list !== 'hidden').map(m => m.key + ' ' + m.fp + ' ' + (m.minis ? m.files[m.minis] : '')).join('\n');
-        let had = null;
-        try { had = localStorage.getItem('pkgMains'); localStorage.setItem('pkgMains', sig); } catch (e) { /* storage blocked: nothing asked */ }
+        const had = HOST.settings.raw('pkgMains');   // (storage blocked: nothing asked)
+        HOST.settings.put('pkgMains', sig);
         if (had && had !== sig) HOST.offline.again();
       }
       return changed;

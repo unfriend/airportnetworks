@@ -6051,16 +6051,21 @@ async function arcoffRound(dir) {
 
 // Everyone's settings back to the defaults (v328, FORMAT networks-70; developer mode, in a room): a pretend headset in a
 // session presses Reset everyone's settings twice on its Debug tab; another headset (a Quest's page, a headset by its user
-// agent) in developer mode with its settings changed comes back to the defaults, developer mode off, its bench and other
-// kept keys untouched; the presser and a page keep their own; a headset that joins after the stamp is not reset by it.
-// Defaults on joining (switched on from a headset's Shared dialog): a headset that joins resets, the one that switched it on
-// does not, even after a reload; a link with &fresh resets the headset that opens it (the switch off). dir: pictures
+// agent) and a page, each in developer mode with its settings changed, come back to the defaults (every true setting, each a
+// def of HOST.settings, but anchors and the copy of three.js: the modularity and code review, plan row MR, row 9, the
+// owner's *Every true setting*), developer mode off, their bench and other kept keys and their anchors untouched; the
+// presser keeps its own; a headset that joins after the stamp is not reset by it. Defaults on joining (switched on from a
+// headset's Shared dialog): a headset that joins resets, the one that switched it on does not, even after a reload; a link
+// with &fresh resets the headset, or the page, that opens it (the switch off for the headset). dir: pictures
 // (reset-*.png). The Debug tab's height (S.need) in developer mode in a room with the new rows: within 1,920 px
 async function resetRound(dir) {
   const quest = hash => openDevice(hash, { width: 320, height: 200 }, QUEST_UA, false);
   // (each page: one value in every row of HOST.collab.defaultsList() moved off its default, through the setters the menu
   // uses where a page has them, else as the row's stored key; and a few kept keys written)
-  const ROWS = 18;   // (the rows this round moves: a new row in SETTINGS_DEFAULTS needs its line in mess, snap and the checks)
+  const ROWS = 20;   // (the rows this round moves: a new row in SETTINGS_DEFAULTS needs its line in mess, snap and the checks)
+  // (row 9: the defs moved besides the old rows' lines, through the table's setters; anchors moved too, to see them kept;
+  // Talk is never turned on here: no microphone in a test)
+  const NEW = ['pageMute', 'engine', 'focus', 'rings', 'pcamSpeed', 'pcamKeys', 'pcamMouse', 'pcamLabels', 'pcamCards', 'anchor'];
   const mess = page => page.evaluate(() => {
     HOST.dev.set(true); HOST.xr.setFps(true); HOST.xr.setBody(true); HOST.xr.setWalk(true); HOST.xr.setTurn('steps'); HOST.xr.setHz(120);
     HOST.xr.setFov(1); HOST.xr.setAuto(false); HOST.xr.setScale(0.8); HOST.xr.setRateStep('never'); HOST.xr.aqTest({ next: 0.9 }); localStorage.setItem('xrAqScale', '0.9');
@@ -6076,6 +6081,9 @@ async function resetRound(dir) {
     HOST.collab.menuLevel({ unlock: true });
     localStorage.setItem('collabPeople', 'all'); localStorage.setItem('xrTrackers', 'shown'); HOST.collab.bodies(false);
     for (const k of ['benchJob', 'benchBorrow', 'perfRunKeep']) localStorage.setItem(k, 'kept-' + k);
+    const S = HOST.settings;
+    S.set('pageMute', !S.byDefault('pageMute')); S.set('engine', 'media'); S.set('focus', !S.byDefault('focus')); S.set('rings', true);
+    S.set('pcamSpeed', 'fast'); S.set('pcamKeys', 'steps'); S.set('pcamMouse', 'drag'); S.set('pcamLabels', false); S.set('pcamCards', false); S.set('anchor', true);
     return true;
   });
   const snap = page => page.evaluate(() => { const L = k => localStorage.getItem(k), M = HOST.xr.mine;
@@ -6086,18 +6094,20 @@ async function resetRound(dir) {
       occl: [L('xrOccl'), L('xrOcclSmooth')].join(), panels: HOST.panels.own('qubits'), slides: HOST.slides.global(), repeat: HOST.repeat,
       share: HOST.collab.menuShare(), live: HOST.collab.liveMode(), talk: [L('talkMic'), L('talkRoom')].join(), menuFull: HOST.collab.menuLevel().full,
       people: L('collabPeople'), trk: L('xrTrackers'), bodies: HOST.collab.bodies(), kept: ['benchJob', 'benchBorrow', 'perfRunKeep'].map(L),
-      turnKey: L('xrTurn'), devKey: L('devMode'), rows: HOST.collab.defaultsList().length, state: HOST.collab.defaultsState() }; });
+      turnKey: L('xrTurn'), devKey: L('devMode'), rows: HOST.collab.defaultsList().length, state: HOST.collab.defaultsState(),
+      off: HOST.settings.list().filter(d => JSON.stringify(d.value) !== JSON.stringify(d.def)).map(d => d.key) }; });
   // (every row back; the menu's staff unlock ends; the volume 0.75 as sfx.js keeps it, or no key where sfx.js is not loaded)
   const isDefault = s => !s.dev && !s.fps && !s.body && !s.walk && s.turn === 'smooth' && s.hz === 90 && s.fov === 'auto' && s.auto && s.scale === 'auto' && s.rs === 'first' && s.aqNext === 1 && s.aqKey === null &&
     s.own === 'face,fixed,true,false,true,true,false' && s.narrRoom === null && s.sharp === s.sharpDef && !s.xmuted && (s.vol === '0.75' || s.vol === null) && s.occl === ',' && s.panels === 'shown' &&
-    !s.slides && s.repeat === 'off' && !s.share && s.live === 'auto' && s.talk === '1,' && !s.menuFull && s.people === null && s.trk === null && s.bodies && s.devKey === 'off';
+    !s.slides && s.repeat === 'off' && !s.share && s.live === 'auto' && s.talk === '1,' && !s.menuFull && s.people === null && s.trk === null && s.bodies && s.devKey === 'off' &&
+    s.off.join() === 'anchor';   // (every def at its default but anchors, kept)
   // (every row still moved; the staff unlock is in memory only, so a reload ends it: checked where no reload came between;
   // a room's look is kept as a device's own labels, cards and moving as it joins (HOST.xr.keep), so after a join only the
   // subtitles and the headset's narration of the first row are its own still: OWN_MESSED where no join came between)
   const OWN_MESSED = 'hidden,face,false,true,false,false,true';
   const isMessed = s => s.dev && s.fps && s.body && s.walk && s.turn === 'steps' && s.hz === 120 && s.fov === 1 && !s.auto && s.scale === 0.8 && s.rs === 'never' && s.aqNext === 0.9 && s.aqKey === '0.9' &&
     (o => o[3] === 'true' && o[6] === 'true')(s.own.split(',')) && !!s.narrRoom && s.sharp !== s.sharpDef && s.xmuted && s.vol === '0.25' && s.occl === 'off,off' && s.panels === 'hidden' &&
-    s.slides && s.repeat === 'all' && s.share && s.live === 'off' && s.talk === '0,ZZZ' && s.people === 'all' && s.trk === 'shown' && !s.bodies;
+    s.slides && s.repeat === 'all' && s.share && s.live === 'off' && s.talk === '0,ZZZ' && s.people === 'all' && s.trk === 'shown' && !s.bodies && NEW.every(k => s.off.includes(k));
   const keptOk = s => s.kept.join() === 'kept-benchJob,kept-benchBorrow,kept-perfRunKeep';
   const P = await open('#stories');
   await P.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
@@ -6118,8 +6128,8 @@ async function resetRound(dir) {
   await mess(H1);
   await frames(H0, 300);
   const s0 = await Promise.all([P, H0, H1].map(snap));
-  check('defaults: a page, a pretend headset in a session and a Quest\'s page in one room, each in developer mode with one value in every row of what is reset changed (the round knows every row); the two headsets count as headsets, the page not',
-    s0.every(isMessed) && s0.every(s => s.menuFull && s.own === OWN_MESSED && s.rows === ROWS) && !s0[0].state.headset && s0[1].state.headset && s0[2].state.headset, JSON.stringify(s0.map(s => [isMessed(s), s.menuFull, s.rows, s.state.headset, s])));
+  check('defaults: a page, a pretend headset in a session and a Quest\'s page in one room, each in developer mode with one value in every row of what is reset changed (the round knows every row); the two headsets count as headsets, the page not; the reset reaches all three',
+    s0.every(isMessed) && s0.every(s => s.menuFull && s.own === OWN_MESSED && s.rows === ROWS && s.state.reached) && !s0[0].state.headset && s0[1].state.headset && s0[2].state.headset, JSON.stringify(s0.map(s => [isMessed(s), s.menuFull, s.rows, s.state.headset, s])));
   // a stamp older than two minutes (DEF_STALE: as one met after a long time away) that changes while the headset is in the
   // room: not acted on
   const pn = await P.evaluate(() => HOST.collab.defaultsState().now), stale = pn - 150000;
@@ -6143,14 +6153,16 @@ async function resetRound(dir) {
   console.log(`note: the Debug tab here (a room, VR, developer mode) wants ${dbg.need} px of ${dbg.h}`);
   check('defaults: the Debug tab in developer mode has Reset everyone\'s settings and Defaults on joining (Places and areas a page of its own); the first press asks again, the second writes the room\'s stamp; the tab fits its canvas, a room\'s note one line on it',
     dbg.l1 === 'Reset everyone\'s settings' && dbg.l2 === 'Sure? Press again' && dbg.armed && stamp && dbg.fj && dbg.places && dbg.need > 0 && dbg.need <= dbg.h && dbg.noteNeed - dbg.need <= 45 && !dbg.tall.length, JSON.stringify(dbg));
-  // the other headset back to the defaults at once, developer mode off, its kept keys untouched, a notice or toast saying
-  // so; the presser and the page keep theirs
-  const back = await until(H1, () => !HOST.dev.on() && !!HOST.collab.defaultsState().last, null, 10000);
+  // the other headset and the page back to the defaults at once, developer mode off, their kept keys and anchors untouched, a
+  // notice or toast saying so; the presser keeps its own
+  const back = await until(H1, () => !HOST.dev.on() && !!HOST.collab.defaultsState().last, null, 10000) && await until(P, () => !HOST.dev.on() && !!HOST.collab.defaultsState().last, null, 10000);
   await frames(H0, 600);
   const s1 = await Promise.all([P, H0, H1].map(snap));
-  check('defaults: the other headset (a Quest\'s page) is back to the defaults and out of developer mode, its bench and other kept keys untouched; the presser (a headset) and the page keep their own',
-    back && isDefault(s1[2]) && keptOk(s1[2]) && s1[2].state.last && s1[2].state.last.why === 'reset' && isMessed(s1[0]) && isMessed(s1[1]) && s1[0].menuFull && s1[1].menuFull && s1[0].own === OWN_MESSED && s1[1].own === OWN_MESSED && !s1[0].state.last && !s1[1].state.last,
+  check('defaults: the other headset (a Quest\'s page) and the page are back to the defaults (every setting but anchors) and out of developer mode, their bench and other kept keys untouched; the presser (a headset) keeps its own',
+    back && isDefault(s1[2]) && keptOk(s1[2]) && s1[2].state.last && s1[2].state.last.why === 'reset' && isDefault(s1[0]) && keptOk(s1[0]) && s1[0].state.last && s1[0].state.last.why === 'reset' &&
+    isMessed(s1[1]) && s1[1].menuFull && s1[1].own === OWN_MESSED && !s1[1].state.last,
     JSON.stringify({ back, s1 }));
+  await mess(P);   // (the page in developer mode again: it presses and switches below)
   // a headset that joins after the stamp: not reset by it
   const H2 = await quest('#stories');
   await mess(H2);
@@ -6201,7 +6213,8 @@ async function resetRound(dir) {
   check('defaults: a headset opening the room\'s link with &fresh (the switch off) starts from the defaults as it joins', j4 && !fr5 && isDefault(s5) && keptOk(s5) && s5.state.last.why === 'link', JSON.stringify(s5));
   // nobody else was reset meanwhile
   const s6 = await Promise.all([P, H0, H2].map(snap));
-  check('defaults: meanwhile nobody else was reset (the page, the presser, the late joiner)', s6.every(isMessed) && s6.every(s => !s.state.last), JSON.stringify(s6.map(s => [isMessed(s), s.state.last])));
+  check('defaults: meanwhile nobody else was reset (the page again, since its reset by the stamp; the presser, the late joiner)', s6.every(isMessed) && s6[0].state.last && s6[0].state.last.at === s1[0].state.last.at && !s6[1].state.last && !s6[2].state.last,
+    JSON.stringify(s6.map(s => [isMessed(s), s.state.last])));
   // a headset in bench mode (here: bench mode coming on, HOST.benchSoon) is never reset: the page presses, the switcher
   // (a headset by its user agent, messed again) is reset (and the first presser, a headset too), the late joiner holding
   // bench mode is not
@@ -6226,7 +6239,7 @@ async function resetRound(dir) {
   check('defaults: a stamp older than the newest one seen, then that one brought back (as pages publish again what a restarted relay lacks), is not acted on again',
     gone && again && s8[0].state.last.at === at1 && isMessed(s8[1]) && !s8[1].state.last, JSON.stringify({ gone, again, s8 }));
   // with the switch on: a socket's reconnect is no join (the late joiner, closed and back, keeps its own); a page that joins
-  // with it on, by the room's link with &fresh, keeps its own (pages are never reset)
+  // with it on, by the room's link with &fresh, starts from the defaults (since row 9 the reset reaches pages too)
   const fon = await P.evaluate(() => HOST.collab.freshSet(true));   // (the page: the presser, a headset, was reset by the page's press)
   await until(H2, () => !!HOST.collab.fresh(), null, 5000);
   await H2.evaluate(() => HOST.collab.internals().ws.close());
@@ -6236,8 +6249,8 @@ async function resetRound(dir) {
   const j6 = await until(P2, () => HOST.collab.status === 'open' && !!HOST.collab.fresh(), null, 20000);
   await sleep(2000);
   const s9 = await snap(H2), p2 = await P2.evaluate(() => HOST.collab.defaultsState());
-  check('defaults: with Defaults on joining on, a headset\'s socket reconnect is no join (not reset); a page joining by the link with &fresh is not reset (pages never are)',
-    fon && rec && isMessed(s9) && !s9.state.last && j6 && !p2.headset && !p2.last, JSON.stringify({ fon, rec, s9, j6, p2 }));
+  check('defaults: with Defaults on joining on, a headset\'s socket reconnect is no join (not reset); a page joining by the link with &fresh starts from the defaults',
+    fon && rec && isMessed(s9) && !s9.state.last && j6 && !p2.headset && p2.reached && !!p2.last && p2.last.why === 'link', JSON.stringify({ fon, rec, s9, j6, p2 }));
   await P2.context().close().catch(() => {});
   // the first press's question ends by itself after 3 s, nothing written
   const v1 = await P.evaluate(() => JSON.stringify(HOST.collab.val('reset'))), a1 = await P.evaluate(() => HOST.collab.resetAsk('test'));
@@ -11314,6 +11327,8 @@ async function reloadRound() {
   // (RP: the relay's one port, restarted on it as a deploy: a free one the system gives at the start, not 8712 as before)
   const F = FORMAT, G = 'networks-' + (fmtN(F) + 1), RP = await freePort();
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'collab-reload-'));
+  // (FILES also names root files older releases had, such as ships.js and notes.js, for the copy from git below, v135's;
+  // perfrun.js and takes.js are not named: they came later than v135, v228 and after, so that copy never had them)
   const FILES = ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'bench.js', 'shared.js', 'home.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'lowpoly.js', 'version.json', 'whatsnew.json'];
   const copy = (name, format, v, git) => {
     const d = path.join(T, name);

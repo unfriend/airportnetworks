@@ -18,8 +18,6 @@
   "tools/shell/**": "shell",
   "tools/home/*.js": "shell",
   "tools/extras/template/**": "shell",
-  "extras/takes/*.js": "tools",
-  "extras/perfrun/*.js": "tools",
   "extras/*/*.js": "shell",
   "stories/list.js": "shell",
   "sw.js": "shell",
@@ -30,7 +28,6 @@
   "flight.js": "shell",
   "output.js": "shell",
   "bench.js": "tools",
-  "notes.js": "tools",
   "tools/spec/**": "skip",
   "tools/**": "tools"
  },
@@ -119,6 +116,7 @@
   "session": {"g":"story"},
   "setRepeat": {"g":"shell"},
   "setUrl": {"g":"story"},
+  "settings": {"g":"shell","why":"the table of the shell's headset settings (row 9 of the modularity review); stories keep the getters they already use"},
   "sfx": {"g":"story"},
   "shell": {"g":"shell"},
   "shellLink": {"g":"shell"},
@@ -187,7 +185,9 @@
   "code": {"g":"story","only":["ppicell"]},
   "color": {"g":"story","only":["pass","studio"]},
   "create": {"g":"tools"},
+  "defaults": {"g":"tools"},
   "defaultsList": {"g":"tools"},
+  "defaultsSkip": {"g":"tools"},
   "defaultsState": {"g":"tools"},
   "detach": {"g":"shell"},
   "detect": {"g":"tools"},
@@ -401,6 +401,6 @@
  },
  "unused": {
   "host": ["count","loadLate","loadSrc","lowpolyUrl","next"],
-  "collab": ["areaForget","areaStop","areaWrite","askMs","askUnchecked","authForget","authTry","checksOpen","debug","defaults","devOpen","fx","gpuInfo","held","list","menuShot","netAgain","notesView","oscCfg","oscPing","outMark","outStart","outStop","pcam","pcamPlace","peer","pick","presOpen","pretendNet","prf","rejoinable","reloadState","remove","roomNameClean","roomSay","sameOpen","scenes","setAllSync","sndStop","starting","subsDefault","talkSend"]
+  "collab": ["areaForget","areaStop","areaWrite","askMs","askUnchecked","authForget","authTry","checksOpen","debug","devOpen","fx","gpuInfo","held","list","menuShot","netAgain","notesView","oscCfg","oscPing","outMark","outStart","outStop","pcam","pcamPlace","peer","pick","presOpen","pretendNet","prf","rejoinable","reloadState","remove","roomNameClean","roomSay","sameOpen","scenes","setAllSync","sndStop","starting","subsDefault","talkSend"]
  }
 }

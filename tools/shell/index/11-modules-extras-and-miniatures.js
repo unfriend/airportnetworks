@@ -10,11 +10,13 @@ HOST.appRoot = () => new URL(HOST.appGen ? '../../' : './', location.href).href;
 // The shell's modules loaded on demand (v226; docs/agents/shell.md, "The shell's modules on demand"): real-world
 // occlusion (occlusion.js) at a headset session's start, or before it where a headset can enter VR (in idle time after
 // the boot, so a press in the session never waits for the file), with the extras (HOST.extras below: the spaceships among
-// them since v373, extras/ships/); the developer notebook (notes.js) once developer mode is on; since the one loader (17
+// them since v373, extras/ships/); since the one loader (17
 // December 2026, plan row MR, row 10) also the VR goggles' game (flight.js, HOST.flight, for a page that offers goggles:
 // the studio, through HOST.flightLoad), people's bodies (bodies.js, HOST.bodies, after ik.js, whose makeIK poses them:
 // shared.js, as a body is first wanted) and the output page (output.js, HOST.out: shared.js, as output starts), which
-// had loaders of their own. Each is in sw.js's SHELL, so it is there offline, and is fetched from the app's root
+// had loaders of their own (the developer notebook, notes.js, a module here until the developer tools as folders, plan row
+// MR, row 10, step 3, is a developer tool in extras/notebook/ since: HOST.mods.load('notes') asks the extras' slot below).
+// Each is in sw.js's SHELL, so it is there offline, and is fetched from the app's root
 // (HOST.appRoot), on a page under s/<n>/ too. Until it has come HOST.<name> is unset, and every call site already asks
 // for it first.
 // Each file runs as inline script, not inside HOST.quietly (a module sets HOST.quiet itself around the listeners that
@@ -30,8 +32,8 @@ HOST.appRoot = () => new URL(HOST.appGen ? '../../' : './', location.href).href;
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
   // (stamped from tools/app-files.mjs by node tools/release.mjs: never edited by hand)
-  const FILES = { occlusion: 'occlusion.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', globeLand: 'globe-land.js', takes: 'takes.js', flight: 'flight.js', ik: 'ik.js', bodies: 'bodies.js', out: 'output.js' };
-  const HOW = {"notes":{"link":"notesLink"},"takes":{"link":"shellLink"},"ik":{"makes":"makeIK"},"bodies":{"after":["ik"]}};
+  const FILES = { occlusion: 'occlusion.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', globeLand: 'globe-land.js', takes: 'takes.js', flight: 'flight.js', ik: 'ik.js', bodies: 'bodies.js', out: 'output.js' };
+  const HOW = {"takes":{"link":"shellLink"},"ik":{"makes":"makeIK"},"bodies":{"after":["ik"]}};
   // (FILES: each module's file, by its name; HOW: what one needs loaded first (after), the global it makes in place of
   // HOST.<name> (makes: ik.js's makeIK) and the HOST.<link> it is handed as it comes (link, linked() below); what each is
   // and when it loads: tools/app-files.mjs's MODULES)
@@ -59,8 +61,9 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"8a94a3e063635ffa","notes":"233e525c6b22a6df","perfRun":"bd435892ed97a663","bench":"f7ea60f386288ce2","engine":"1da1b9097de5b254","globeLand":"84e279caa44e43c0","takes":"23639dd36d0997cb","flight":"591610af20dee0c3","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
-  // (a module handed a link, HOW's link: the notebook HOST.notesLink, the takes HOST.shellLink)
+  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","perfRun":"bd435892ed97a663","bench":"f7ea60f386288ce2","engine":"1da1b9097de5b254","globeLand":"84e279caa44e43c0","takes":"23639dd36d0997cb","flight":"591610af20dee0c3","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  // (a module handed a link, HOW's link: the takes HOST.shellLink; the notebook, HOST.notesLink, is handed its link by the
+  // extras' slot, devLink)
   function linked(name) {
     const m = made(name), l = HOW[name] && HOW[name].link;
     try {

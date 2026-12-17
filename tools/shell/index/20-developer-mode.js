@@ -12,9 +12,12 @@
 // release); a headset session that starts closes the card, as Later (HOST.session's setter)
 HOST.dev = (function () {
   const el = id => document.getElementById(id);
-  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
-  const D = { on: get('devMode') === 'on', data: null, err: '', busy: null, at: 0, later: false, open: false, why: '', n: 0,
+  const get = k => HOST.settings.raw(k), put = (k, v) => HOST.settings.put(k, v);   // (devSeen: remembered)
+  HOST.settings.def({ key: 'dev', store: 'devMode', def: false, kind: 'bool', on: 'on', off: 'off', link: 'dev', get: () => D.on, set: v => set(v) });
+  // (the copy of three.js this device loads from its next page load: read by the chooser before HOST exists, its own lines;
+  // the room's reset never reaches it, nor anchors; '' the default, r187)
+  HOST.settings.def({ key: 'three', store: 'threeRev', def: '', kind: 'pick', values: ['', '128', '187', '187-fallback', '187-failed'], get: () => HOST.settings.load('three'), set: v => set3(v) });
+  const D = { on: HOST.settings.load('dev'), data: null, err: '', busy: null, at: 0, later: false, open: false, why: '', n: 0,
     versions: [], view: '', hist: {}, hbusy: '', herr: '' };   // (the history, v144: the releases newest first, the one shown ('' the newest), earlier ones fetched, one being fetched, its error)
   const short = v => String(v || '').replace(/^networks-/, '');
   // the file's lists as plain strings (at most 40 a list, 500 characters each); null when it is not such a file
@@ -136,12 +139,12 @@ HOST.dev = (function () {
   // within 3 s. This device's own: never a room's
   const T3 = { arm: 0 };
   function three() {
-    const running = typeof THREE === 'object' && THREE ? String(THREE.REVISION) : '', chosen = get('threeRev') || '';
+    const running = typeof THREE === 'object' && THREE ? String(THREE.REVISION) : '', chosen = HOST.settings.raw('threeRev') || '';
     const next = (chosen === '128' || chosen === '187-fallback') && D.on && location.hostname !== 'stories.lbi-netmed.com' ? '128' : '187';
     return { running, chosen, next, fell: chosen === '187-fallback' || chosen === '187-failed', pending: next !== running, armed: performance.now() < T3.arm,
       repairs: typeof THREE === 'object' && THREE && THREE.COMPAT ? THREE.COMPAT.repairs.length : null };
   }
-  function set3(v) { if (v !== '128' && v !== '187') return false; put('threeRev', v); T3.arm = 0; D.n++; sync3(); return true; }
+  function set3(v) { if (v !== '128' && v !== '187') return false; HOST.settings.save('three', v); T3.arm = 0; D.n++; sync3(); return true; }
   // (first press: armed for 3 s, the label asks again; the second reloads, the place kept as Reload now keeps it)
   function reload3() {
     if (performance.now() < T3.arm) { T3.arm = 0; if (HOST.live && HOST.live.reload) HOST.live.reload('asked'); else location.reload(); return true; }
@@ -179,7 +182,7 @@ HOST.dev = (function () {
   // relay, behind the room's password, so the main site and a local server link there too; no public page names it
   el('devLog').addEventListener('click', ev => HOST.link.hold(ev));
   el('devLog').addEventListener('auxclick', ev => { if (ev.button === 1) HOST.link.hold(ev); });
-  function set(on) { D.on = !!on; put('devMode', D.on ? 'on' : 'off'); sync(); HOST.listRev++; if (HOST.cards) HOST.cards(); if (D.on && HOST.mods) HOST.mods.load('notes'); }   // (the hidden story packages' cards; v230: the Experiments set's performance run cards, every card arch built again, HOST.listRev)
+  function set(on) { D.on = !!on; HOST.settings.save('dev', D.on); sync(); HOST.listRev++; if (HOST.cards) HOST.cards(); if (D.on && HOST.mods) HOST.mods.load('notes'); }   // (the hidden story packages' cards; v230: the Experiments set's performance run cards, every card arch built again, HOST.listRev)
   el('devGot').addEventListener('click', () => { gotIt(); D.later = true; card(false); });
   el('devLater').addEventListener('click', () => { D.later = true; card(false); });
   // (the release's test lines, marked on this device: the notebook's dialog #checksCard, notes.js; tools/bench/SPEC.md 28.4)

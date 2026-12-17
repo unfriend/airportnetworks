@@ -28,11 +28,11 @@ HOST.soundCheckShown = function () {
 // Repeat (Stories screen, page and headset): 'all' starts the next story when one ends (after
 // the last, the first), 'one' starts the same story again; 'off' opens explore mode as usual.
 // Remembered on this device, so a kiosk stays set up; #repeat=all or #repeat=one in a link sets it.
-HOST.repeat = 'off';
-try { HOST.repeat = localStorage.getItem('storyRepeat') || 'off'; } catch (e) { /* storage blocked */ }
+HOST.settings.def({ key: 'repeat', store: 'storyRepeat', def: 'off', kind: 'pick', values: ['off', 'all', 'one'], link: 'repeat', get: () => HOST.repeat, set: v => HOST.setRepeat(v) });
+HOST.repeat = HOST.settings.load('repeat');
 HOST.setRepeat = function (mode) {
   this.repeat = /^(all|one)$/.test(mode) ? mode : 'off';
-  try { localStorage.setItem('storyRepeat', this.repeat); } catch (e) { /* storage blocked */ }
+  HOST.settings.save('repeat', this.repeat);
   document.querySelectorAll('#picker [data-repeat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.repeat === this.repeat ? 'true' : 'false'));
   document.querySelector('#picker .repeat .hint').textContent = {
     off: 'Repeat all plays the stories one after another, without end. Repeat one plays the story you pick again and again.',

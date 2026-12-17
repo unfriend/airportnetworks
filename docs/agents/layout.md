@@ -146,8 +146,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `occlusion.js` - real-world occlusion in AR (`HOST.occlusion`), loaded on demand since v226 (`HOST.mods`: as a headset
   session is asked for, or earlier on a headset; docs/agents/shell.md, "The shell's modules on demand"; see
   "Real-world occlusion" below).
-- `notes.js` - the developer notebook (`HOST.notes`, v142), loaded on demand since v226 once developer mode is on
-  (`HOST.mods`), and linked in to `shared.js` as it comes (`HOST.notesLink`): spoken notes with pictures, pins and the app's context, sent to the
+- `extras/notebook/notes.js` - the developer notebook (`HOST.notes`, v142; at the app's root until the developer tools as
+  folders, plan row MR, row 10, step 3; `extras/` below), loaded on demand once developer mode is on (`HOST.mods.load('notes')`,
+  which asks the extras' slot), and linked in to `shared.js` as it comes (`HOST.notesLink`): spoken notes with pictures, pins and the app's context, sent to the
   relay ("The developer notebook" below). `notes/` - its notes page (served as an app folder, never cached by the
   service worker). `tools/notes/` - its contract (`SPEC.md`), `notes.mjs` (list, pull, transcribe, done) and
   `transcribe.py` (faster-whisper), and `test.mjs` (v250: the replay snapshot and the test list, `tools/bench/SPEC.md`
@@ -401,6 +402,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   a built file (`tools/release.mjs`'s stamps). Not named `build.mjs`: the relay's `--build` would take it for a story's.
   Its test `tools/test-paste.mjs` (a tree of its own: the parts' order, whole lines, an edit adopted, a change across
   parts refused).
+- `tools/shell/test-settings.mjs` (17 December 2026) - the shell's settings' table (`HOST.settings`): the round trip of
+  every def against the old code's words, and every def in one row of the room's reset or its skip list (`shell.md`,
+  "Settings (`HOST.settings`)"). Node only, under a second.
 - `tools/smoke.mjs` - headless smoke test, a small runner (`--block <id>` runs one block, `--blocks` lists the ids,
   `--block-times` their timeouts; an unknown option refused) of the blocks in `tools/smoke/`: plain ES modules
   `NN-words.mjs` that register their blocks and `head.mjs` (the command line, the registry, `setup()`, `step`); the
@@ -688,9 +692,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   entry script, an optional sounds script, its `README.md`) that nothing outside it names, and `extras/index.json`
   (written by `tools/packages/scan.mjs` beside `packages/index.json`, never by hand). `extras/ships/` - the spaceships
   (v132, the shell's `ships.js` until v373): `ships.js` (the game), `sounds.js` (its eleven sounds), `README.md` (how it
-  plays, the shared set, its tests). `extras/takes/` and `extras/perfrun/` - developer tools (`dev: true`, since the
-  developer tools as folders, plan row MR, row 10, step 4): the takes and the performance run, listed above. Kept like the packages: the service worker's `networks-packages` cache (each listed
-  extra's code and sounds taken at install, a developer tool's once first asked for), the relay serving it deep (`APP_DIRS`, `APP_DEEP`), no `VERSION` for a change
+  plays, the shared set, its tests). `extras/notebook/`, `extras/takes/` and `extras/perfrun/` - developer tools
+  (`dev: true`, since the developer tools as folders, plan row MR, row 10, steps 3 and 4): the developer notebook
+  (`global: "notes"`; its key is not `notes`, since `sw.js` never caches a path holding `/notes/`, the notes page's), the
+  takes and the performance run, listed above. Kept like the packages: the service worker's `networks-packages` cache (each listed
+  extra's code and sounds taken at install, a developer tool's once first fetched), the relay serving it deep (`APP_DIRS`, `APP_DEEP`), no `VERSION` for a change
   inside one.
 - `tools/extras/template/` - a starter extra to copy to `extras/<name>/` (`extra.json` without a key, `main.js`: a menu
   row turning a small ball in front of you on and off, `README.md`); not an extra itself, never served as one.

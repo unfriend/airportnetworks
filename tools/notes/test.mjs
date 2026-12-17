@@ -1,8 +1,8 @@
 // The notebook's test (tools/bench/SPEC.md 30.1): node tools/notes/test.mjs [--shots <dir>]
 // The replay snapshot (SPEC 24.2) and the test list (SPEC 28.2, 28.4). Starts two relays of its own (relay/server.mjs on
 // free ports, loopback only, --static . --notes <a temporary folder> --token <random>): one with --bench, one without.
-// Opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT and FPS_FAKE, read out
-// of it as tools/bench/test.mjs reads them; its frames driven by a timer) at #hello&dev=on, the microphone Chromium's fake
+// Opens the app in headless Chromium as the smoke test's pretend Quest (XR_SEAT and FPS_FAKE from tools/lib/fakexr.mjs,
+// as tools/bench/test.mjs takes them; its frames driven by a timer) at #hello&dev=on, the microphone Chromium's fake
 // one. Checks: the snapshot's fields and its head relative to GL.rig; null with developer mode off, in a room (a stand-in:
 // HOST.collab's code), on the main site's host (mapped to this machine), while a bench job runs (a stand-in for
 // HOST.bench.hold), with devReplay off, and on a relay whose ping lacks bench; a note recorded in the session carries it,
@@ -54,11 +54,12 @@ async function api(base, p, body) {
 }
 
 // ---- the pretend headset: smoke.mjs's own fakes
-const SMOKE = fs.readFileSync(path.join(ROOT, 'tools', 'smoke.mjs'), 'utf8');
-const fnText = name => { const at = SMOKE.indexOf('function ' + name + '('); if (at < 0) throw new Error('smoke.mjs has no ' + name); return SMOKE.slice(at, SMOKE.indexOf('\n}\n', at) + 2); };
-const SEAT = fnText('XR_SEAT'), FAKE = fnText('FPS_FAKE');
+// (since the smoke test became plain files its fakes are tools/lib/fakexr.mjs's, imported as tools/bench/test.mjs does)
+const { XR_SEAT, FPS_FAKE } = await import('../lib/fakexr.mjs');
+const SEAT = String(XR_SEAT), FAKE = String(FPS_FAKE);
 
-const NOTES_FP = fingerprint(fs.readFileSync(path.join(ROOT, 'notes.js'), 'utf8').replace(/^\uFEFF/, ''));
+// (the notebook's file: extras/notebook/notes.js since it became a developer tool of the extras' slot, plan row MR, row 10)
+const NOTES_FP = fingerprint(fs.readFileSync(path.join(ROOT, 'extras', 'notebook', 'notes.js'), 'utf8').replace(/^\uFEFF/, ''));
 const errors = [];
 let browser = null;
 try {
@@ -88,7 +89,8 @@ try {
       await ctx.addInitScript(() => { setInterval(() => { const F = window.__fp; if (F && F.session && !F.session.ended && F.session.cbs.size) { F.time = performance.now() - 1000 / 72; F.step(1); } }, 15); });
     }
     // (until the integrator runs tools/release.mjs, index.html's MODS_FP names the last release's notes.js, and the shell
-    // refuses this one: the page is handed the checkout's fingerprint, a no-op once released)
+    // refuses this one: the page is handed the checkout's fingerprint, a no-op once released, and since the notebook is an
+    // extra (fetched by the extras' index's fingerprint, MODS_FP naming it no more) a no-op always)
     await ctx.route(u => new URL(u).pathname === '/index.html', async r => {
       const u = new URL(r.request().url()); u.hostname = '127.0.0.1';   // (the main site's host is this machine only inside the browser)
       const res = await r.fetch({ url: u.href }), b = (await res.text()).replace(/("notes":")[0-9a-f]{16}(")/, '$1' + NOTES_FP + '$2');

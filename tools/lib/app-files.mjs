@@ -94,7 +94,9 @@ export function problems(root, index) {
     // beside the app that a copy leaves out is only a 404)
     if (e.kind === 'app') for (const f of e.files ? e.files.map(x => e.file + x) : e.stories || !e.file ? [] : [e.file]) if (root && !fs.existsSync(path.join(root, f))) out.push(`tools/app-files.mjs names ${f}, which is not there`);
   }
-  if (ids.size && [...ids].sort((a, b) => a - b).some((n, i) => n !== i + 1)) out.push('tools/app-files.mjs: the places in the shell\'s fingerprint are not 1, 2, 3 ... without a gap');
+  // (a gap is allowed: a file that leaves the shell, as the developer tools did for extras/ (the developer tools as folders,
+  // plan row MR, row 10), leaves its place empty, and the others keep theirs, so two such moves never renumber each other)
+  if ([...ids].some(n => n < 1)) out.push('tools/app-files.mjs: a place in the shell\'s fingerprint is below 1');
   const keys = new Set();
   for (const m of MODULES) {
     if (keys.has(m.key)) out.push(`tools/app-files.mjs: the module ${m.key} is named twice`);

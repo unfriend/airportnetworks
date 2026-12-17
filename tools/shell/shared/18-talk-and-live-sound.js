@@ -7,10 +7,12 @@
   const TALK_RATES = [8000, 12000, 16000, 24000, 48000], TALK_HANG = 300;
   const TK = { on: false, mic: true, room: '', held: '', phase: 'off', err: '', full: false, max: 8, askAt: 0, started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 };
   const TKH = { open: null, step: null, halt: null, st: null };   // ("talk: sending": open(why), step(), halt(why), st(st))
-  try { TK.on = localStorage.getItem('talkOn') === '1'; TK.mic = localStorage.getItem('talkMic') !== '0'; TK.room = localStorage.getItem('talkRoom') || ''; } catch (e) { /* storage blocked: off */ }
-  function talkSave() {
-    try { localStorage.setItem('talkOn', TK.on ? '1' : '0'); localStorage.setItem('talkMic', TK.mic ? '1' : '0'); localStorage.setItem('talkRoom', TK.room); } catch (e) { /* storage blocked */ }
-  }
+  // (the room Talk was turned on for: '' none)
+  HOST.settings.def({ key: 'talk', store: 'talkOn', def: false, kind: 'bool', on: '1', off: '0', get: () => TK.on, set: v => setTalk(!!v, 'settings') });
+  HOST.settings.def({ key: 'talkMic', store: 'talkMic', def: true, kind: 'bool', on: '1', off: '0', get: () => TK.mic, set: v => { if (TK.on) setTalkMic(!!v, 'settings'); else { TK.mic = !!v; talkSave(); } } });
+  HOST.settings.def({ key: 'talkRoom', store: 'talkRoom', def: '', kind: 'text', get: () => TK.room, set: v => { TK.room = typeof v === 'string' ? v : ''; talkSave(); } });
+  TK.on = HOST.settings.load('talk'); TK.mic = HOST.settings.load('talkMic'); TK.room = HOST.settings.load('talkRoom');
+  function talkSave() { HOST.settings.save('talk', TK.on); HOST.settings.save('talkMic', TK.mic); HOST.settings.save('talkRoom', TK.room); }
   // what this browser lacks for Talk, by name: the first three to talk, AudioDecoder to hear
   function talkLacks() {
     const out = [];
@@ -316,7 +318,8 @@
   const LIVE_LEVEL = 0.8, LIVE_AHEAD = 0.25, LIVE_MIN = 0.03, LIVE_MAX = 0.6, LIVE_MODES = ['auto', 'on', 'off'];
   const LV = { mode: 'auto', sub: false, subWs: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, dec: null, gen: 0, ctx: null, out: null, gt: -1, claim: '', claimKey: '', next: 0, anchor: null,
     seq: -1, ats: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '', cant: '', sig: '', fails: [] };
-  try { const m = localStorage.getItem('liveSound'); if (LIVE_MODES.includes(m)) LV.mode = m; } catch (e) { /* storage blocked: auto */ }
+  HOST.settings.def({ key: 'live', store: 'liveSound', def: 'auto', kind: 'pick', values: ['auto', 'on', 'off'], get: () => LV.mode, set: v => setLiveMode(v) });
+  LV.mode = HOST.settings.load('live');
   const LIVE_CANT = 'This browser cannot play the room\'s live sound.';
   // (a room on a relay that knows live sound: never peer to peer, on this device or an old relay)
   const liveAvail = () => !!(C.code && C.via === 'relay' && C.snd);
@@ -487,7 +490,7 @@
   function setLiveMode(m) {
     if (!LIVE_MODES.includes(m) || m === LV.mode) return;
     LV.mode = m;
-    try { localStorage.setItem('liveSound', m); } catch (e) { /* storage blocked */ }
+    HOST.settings.save('live', m);
     liveStep(); changed();
   }
   // the settings rows' words (the Shared dialog, the headset menu, the phone sheet)
@@ -1097,8 +1100,9 @@
     // everyone's settings back to the defaults (v328, developer mode, in a room): resetAsk() as the Debug tab's and the
     // dialog's button (the first press arms it: 'armed'; false without developer mode or a room), resetAll() at once,
     // freshSet(on) Defaults on joining, fresh() the room's switch (or null), defaults() this device back to the defaults
-    // now (as a headset that the reset reaches), defaultsList() what is reset ([{ what, keys }]: the docs say the same),
-    // defaultsState() for tests ({ headset, last, due, base, armed, mine, link })
+    // now (as a device that the reset reaches), defaultsList() what is reset ([{ what, keys }]: the docs say the same),
+    // defaultsSkip() the two settings it never reaches ([{ key, why }]), defaultsState() for tests ({ headset, reached: the
+    // reset reaches this device, last, due, base, armed, mine, link })
     // the room's join and leave sounds (v329, developer mode, in a room): hush() the room's key while they are off (or null),
     // hushSet(on) on: off for everyone (hushed), hushed() whether this device plays none now
     // a pick's clock held until the presser's copy has loaded (v329): held(id) its hold { by, at } or null; holdMs(ms, any)
@@ -1112,8 +1116,9 @@
     recGap: ms => { if (Number.isFinite(ms) && ms >= 0) RECD.gap = ms; return RECD.gap; }, handLog: arg => handLog(arg),
     resetAsk: why => resetAsk(why || 'api'), resetAll: why => resetAll(why || 'api'), freshSet: (on, why) => freshSet(on, why || 'api'), fresh: () => freshKey(),
     defaults: why => settingsDefaults(why || 'reset'), defaultsList: () => SETTINGS_DEFAULTS.map(([what, keys]) => ({ what, keys: keys ? keys.split(' ') : [] })),
+    defaultsSkip: () => SETTINGS_SKIP.map(([key, why]) => ({ key, why })),
     roomLink: () => link(),   // (the Shared dialog's Copy link)
-    defaultsState: () => ({ headset: headsetDev(), last: DEF.last, due: DEF.due, base: DEF.base, armed: resetArmed(), mine: freshMine(freshKey()), link: DEF.link, held: DEF.held, top: DEF.top.get(C.code) || 0, now: Math.round(now()) }),
+    defaultsState: () => ({ headset: headsetDev(), reached: resetDev(), last: DEF.last, due: DEF.due, base: DEF.base, armed: resetArmed(), mine: freshMine(freshKey()), link: DEF.link, held: DEF.held, top: DEF.top.get(C.code) || 0, now: Math.round(now()) }),
     debug(on) { DEBUG = !!on; put('collabDebug', on ? '1' : null); },
     // links: #s=XYZ joins room XYZ (&relay=wss://host:port when the relay is elsewhere; &peer=host[:port][/path] another
     // introduction server for peer to peer, &peer=off none); #net=<word> pretends a network (tests, no relay); #debug logs to
@@ -1192,14 +1197,14 @@
     // and the sheet opened or closed as the button does (tests)
     phone: () => phState(), phoneSheet: on => { PH.open = !!on && phShown(); PH.sig = ''; phStep(); return PH.open; },
   };
-  // the developer notebook (notes.js, loaded on demand with developer mode since v226: HOST.mods links it in as it comes) is
-  // linked in: the relay, notices, sounds, the log, the room and what a press hit
+  // the developer notebook's link (extras/notebook/notes.js, a developer tool of the extras' slot since the developer tools as
+  // folders, plan row MR, row 10: extra.json's link 'notes'): the relay, notices, sounds, the log, the room and what a press
+  // hit. The slot hands it over, once: as the notebook comes when this link is here, else in HOST.extras.link below
   HOST.notesLink = {
     relayFind: () => relayFind(), relaySaw: (b, st, sent, j) => relaySaw(b, st, sent, j), notice: (t, x, ms) => notice(t, x, ms), sfx: n => sfx(n, null),
     log: (e, o) => log(e, o), name: () => C.name, room: () => noteRoom(), pinHit: i => recHit(i), fps: () => FPS.v || 0,
     pulse: (src, v, ms) => pulse(src, v, ms),
   };
-  if (HOST.notes && HOST.notes.link) HOST.notes.link(HOST.notesLink);
   // the extras (HOST.extras: each gets this link with send for its own effects' key, x.<key>) and the shell's modules are
   // linked in: the relay's clock and render time, who we are, the room's frame (room coordinates -> the renderer's space,
   // while a headset here is lined up), notices, presenter mode's hold on this headset

@@ -163,8 +163,9 @@
   const kPlay = id => 'st.' + id + '.play', kX = id => 'st.' + id + '.x', kPanel = id => 'st.' + id + '.panel', kView = id => 'st.' + id + '.view';
   const kPlace = id => 'st.' + id + '.place';   // where the station's scene floats ({ x, y, z } from where the story puts it) and its size (s)
 
-  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const put = (k, v) => { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
+  // (this device's remembered keys and test switches, through the shell's one store: nothing or '' removes a key; the
+  // settings themselves are each a def of HOST.settings, beside their owners below)
+  const get = k => HOST.settings.raw(k), put = (k, v) => HOST.settings.put(k, v);
   // A copy of the app that offers a relay of its own (v116): on a host listed here, while no relay is in use, the Shared
   // dialog and the headset menu offer it (homeOffer), and the studio asks it for its scenes (relayFind); its password
   // entered and accepted (there, or where a 401 of its asked for it), this device keeps it and uses that relay from then
