@@ -611,7 +611,7 @@ await step('sound effects: #sfx=on in a link, nothing before a tap', async () =>
   console.log('ok   #sfx=on turns them on; silent until a tap, then sounds');
 });
 // a pretend headset (as the smoke test's): the menu's row, and the listener following the head for sounds from places.
-// It stands off the origin, as the smoke test's do (its first seat, XR_SEATS in tools/smoke.mjs: 1.8 m out in x and z,
+// It stands off the origin, as the smoke test's do (its first seat, XR_SEATS in tools/smoke/fakes.mjs: 1.8 m out in x and z,
 // 1.6 m up, turned 37 degrees), never at 0, 0, 0 facing -z
 const SEAT = [1.8, 1.8, 37];
 await step('sound effects: the headset menu\'s row, sounds from places', async () => {

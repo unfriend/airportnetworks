@@ -6,7 +6,7 @@
 // words (comma or space separated), e.g. --only studio,room or --only story:qubits.
 // Needs Playwright (PLAYWRIGHT_MODULE, CHROMIUM_PATH as tools/smoke.mjs). It reuses smoke.mjs's pretend Quest (FPS_FAKE: three.js
 // r128's own WebXR path, a layer with a framebuffer of its own, two controllers) and pretend AR headset (OCCL_FAKE: depth
-// texture and room planes), read out of that file's text with the frame clock set to 90 Hz. Each frame is driven by the test.
+// texture and room planes), imported from tools/smoke/fakes.mjs, with the frame clock set to 90 Hz. Each frame is driven by the test.
 // This machine draws WebGL in software, so GPU time is not measured: per frame it records script ms (the frame function and
 // everything it calls less the time inside renderer.render, which is reported apart as render submit ms), draw calls and
 // triangles (renderer.info, both eyes as three.js counts them), WebGL calls by wrapping the context (texture and buffer upload
@@ -22,6 +22,7 @@ import http from 'node:http';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { FPS_FAKE, OCCL_FAKE } from './smoke/fakes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARGS = process.argv.slice(2);
@@ -87,16 +88,9 @@ if (FROM) {
   process.exit(0);
 }
 
-// ------------------------------------------------------------------------ the fakes, read out of smoke.mjs --
-const SMOKE = fs.readFileSync(path.join(ROOT, 'tools/smoke.mjs'), 'utf8');
-function fnText(name) {
-  const at = SMOKE.indexOf('function ' + name + '() {');
-  if (at < 0) throw new Error('smoke.mjs has no ' + name);
-  const end = SMOKE.indexOf('\n}\n', at);
-  return SMOKE.slice(at, end + 2);
-}
-const FPS_SRC = fnText('FPS_FAKE').replace('1000 / 72', '1000 / 90');
-const OCC_SRC = fnText('OCCL_FAKE');
+// ------------------------------------------------------- the fakes, the smoke test's own (tools/smoke/fakes.mjs) --
+const FPS_SRC = String(FPS_FAKE).replace('1000 / 72', '1000 / 90');
+const OCC_SRC = String(OCCL_FAKE);
 
 // ------------------------------------------------- the page's side: counters and the measuring (an init script) --
 function PERF_LIB() {

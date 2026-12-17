@@ -1,13 +1,14 @@
-// The three big hand-edited files pasted from their parts (the owner, 16 December 2026: "Break up the big files. Use the
-// existing paste-parts build for shared.js, index.html and the smoke test."):
+// The two big hand-edited files of the app pasted from their parts (the owner, 16 December 2026: "Break up the big files.
+// Use the existing paste-parts build for shared.js, index.html and the smoke test."):
 //   shared.js        from tools/shell/shared/   (the shared-room client and the headset menu, cut at its sections)
 //   index.html       from tools/shell/index/    (the shell: its head and style, the page, the script cut at its sections)
-//   tools/smoke.mjs  from tools/smoke/          (the smoke test, cut at its blocks)
+// (The smoke test was pasted too until the owner took that back on 17 December 2026, "Yes, plain files": its blocks are
+// plain ES modules in tools/smoke/ that tools/smoke.mjs loads, nothing pasted.)
 // A built file is its parts joined in the order of their names, byte for byte: no header and nothing between them, so the
 // built files are what they were before the split and stay committed (GitHub Pages serves the folder with no build step;
 // nothing changes at run time). A part is whole lines, each ending in a newline, named NN-words.ext (two digits, then
 // lower-case words; a part put between 04 and 05 is 04a-words.ext); its extension says what it holds (.js script alone,
-// .html anything with a tag line, .mjs the smoke test). Any other file in a parts folder (README.md) is not pasted.
+// .html anything with a tag line). Any other file in a parts folder (README.md) is not pasted.
 // Edit the parts, never the built file, then run this (docs/agents/releases.md, "Built files").
 // usage (from anywhere): node tools/paste.mjs [file ...]          -> brings each built file and its parts into step (below)
 //                        node tools/paste.mjs --check [file ...]  -> exits 1 if one is out of step with its parts
@@ -15,9 +16,9 @@
 //                        node tools/paste.mjs --from-parts [...]  -> the parts win: the built file written from them
 //                        node tools/paste.mjs --list [file ...]   -> each part with the built file's lines it holds
 //                        node tools/paste.mjs --where shared.js:12345 [...]  -> the part and its line for a built line
-//                                                                    (a browser's stack trace, a failing smoke line)
+//                                                                    (a browser's stack trace)
 //                        --root <dir>: another copy of the app (default: this file's, one folder up)
-// (file: shared.js, index.html or tools/smoke.mjs; none: all three.) Not named build.mjs: the relay's --build takes every
+// (file: shared.js or index.html; none: both.) Not named build.mjs: the relay's --build takes every
 // tools/<dir>/build.mjs for a story's (tools/engine/pack.mjs).
 // Bringing into step without --adopt or --from-parts: a built file the same as its parts is left alone. Otherwise the last
 // commit (git's HEAD, where the two were in step) says which side was edited: the parts alone (the normal way) -> the built
@@ -38,8 +39,8 @@ import { fileURLToPath } from 'url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // the built files and their parts' folders, relative to the app's root (forward slashes)
-export const TARGETS = { 'shared.js': 'tools/shell/shared', 'index.html': 'tools/shell/index', 'tools/smoke.mjs': 'tools/smoke' };
-const PART = /^\d\d[a-z]?-[a-z0-9]+(?:-[a-z0-9]+)*\.(?:js|mjs|html)$/;
+export const TARGETS = { 'shared.js': 'tools/shell/shared', 'index.html': 'tools/shell/index' };
+const PART = /^\d\d[a-z]?-[a-z0-9]+(?:-[a-z0-9]+)*\.(?:js|html)$/;
 const lines = t => (t === '' ? [] : t.split(/(?<=\n)/));
 const abs = (root, rel) => path.join(root, ...rel.split('/'));
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -170,7 +171,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (modes.length > 1) { console.log(`tools/paste.mjs: one of ${modes.join(', ')} at a time`); process.exit(2); }
   const mode = modes[0] || '';
   const name = a => a.replace(/\\/g, '/').replace(/^\.\//, '').replace(/:\d+$/, '');
-  const known = a => has(TARGETS, name(a)) ? name(a) : has(TARGETS, 'tools/' + name(a)) ? 'tools/' + name(a) : null;
+  const known = a => (has(TARGETS, name(a)) ? name(a) : null);
   const args = A.filter((a, i) => !a.startsWith('--') && A[i - 1] !== '--root');
   for (const a of args) if (!known(a)) { console.log(`tools/paste.mjs: ${a} is no built file (${Object.keys(TARGETS).join(', ')})`); process.exit(2); }
   let fail = 0;
@@ -188,7 +189,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   for (const t of targets) {
     const P = partsOf(root, t), file = abs(root, t);
     if (!P || !P.length) { console.log(`${t}: no parts in ${TARGETS[t]}/`); fail = 1; continue; }
-    const bad = shapeOf(P).concat(P.strays.map(n => `${TARGETS[t]}/${n} is neither a part (NN-words.js, .mjs or .html) nor README.md: rename it or move it out`));
+    const bad = shapeOf(P).concat(P.strays.map(n => `${TARGETS[t]}/${n} is neither a part (NN-words.js or .html) nor README.md: rename it or move it out`));
     if (bad.length) { for (const b of bad) console.log(b); fail = 1; continue; }
     const B = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '', T = paste(P);
     if (mode === '--list') {
