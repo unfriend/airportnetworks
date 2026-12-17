@@ -475,7 +475,9 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   ok(r.code === 1 && r.keys && !r.keys.length && /left out extras\/devtry\/: a developer tool \(dev: true\) needs a needs of 377 or more/.test(r.out), 'scan: a developer tool whose needs is below the first shell that knows dev left out', r.out);
   r = scanX({ devtry: tool({ global: undefined }) });
   ok(r.code === 1 && r.keys && !r.keys.length && /needs global/.test(r.out), 'scan: a developer tool without global left out', r.out);
-  for (const g of ['notes', 'makeIK', 'collab', 'shell', 'extras']) {
+  // (a module of HOST.mods's table, the global one makes, and members the page and shared.js set: occlusion, not notes, since
+  // the notebook became a developer tool itself, plan row MR, row 10, step 3)
+  for (const g of ['occlusion', 'makeIK', 'collab', 'shell', 'extras']) {
     r = scanX({ devtry: tool({ global: g }) });
     ok(r.code === 1 && r.keys && !r.keys.length && new RegExp(`global ${g} is a HOST member the shell sets itself`).test(r.out), `scan: a developer tool whose global is the shell's (${g}) left out`, r.out);
   }
