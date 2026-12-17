@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 96**.
+**the next part is 97**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 96 measures v379, the developer notebook moved into its own folder among the extras (`extras/notebook/notes.js`), on q3x (plan row MR; 17 December, UTC): the headset came to the release by itself 3 min 53 s after the push, after its routine long run (cjnn) had finished all 40 steps, nothing sent, and posted its short run at once, once, which is v378's within the spread (no 95th percentile change beyond 0.52 ms, the studio's scene step down to 9.71 ms; nmd +0.12 ms in the mean with one 39.65 ms frame; proteins back to 0 missed frames and a 10.1 ms worst frame); the notebook reads as designed on the real headset: listed, `dev`, loaded (fingerprint d2c7025589812cea), `HOST.notes` the same object by `mods.load` and `extras.tool`, one cached fetch of `extras/notebook/notes.js?v=233e525c6b22a6df`, the old root address 404, no run log running on the bench page (the spec's rule), and no automatic run log on the relay that began after the push.
 
 Part 95 measures v378, the settings table (`HOST.settings`), on q3x (plan row MR; 17 December, UTC): the headset came to the release by itself 2 min 40 s after the push (the bench page in front throughout, nothing sent), posted its short run at once, once, which is v377's within the spread (largest 95th percentile change cdk5 -0.41 ms; one step beyond 0.11 ms in the mean, proteins +0.16 ms, a single 67.9 ms frame; the studio's scene step 10.23 ms against 10.41); the table read right on the real headset: 47 rows, the device defaults, 20 reset rows, the three moves restoring their words, developer mode on kept; the one `disagree` entry (`voice`) is the script pairing it with the headset's own narration getter.
 Part 94 measures v377, the extras' slot learning developer tools, on q3x (plan row MR; 17 December, UTC): the headset's own short run for v377 posted by itself, once (after the page, silent since 20:05, was brought back by one adb open), beside v376's (24 steps; no step beyond part 91's spread in the 95th percentile, largest +0.31 ms cdk5; the studio's scene step 10.41 ms against 10.57, the same as v376), the extras read on the real headset (the ships listed, loaded from the app's root as `?v=<fingerprint>` through the service worker's cache, holding the right stick and A, not flying; `fps()` an object; `tool()` and `HOST.mods.load()` give `null` for an unknown name), and `info.building()` seen true after seeks in endo, micro, ovary (info.v 1) and drawlab (info.v 0), always agreeing with the old expression in 13,358 frames.
@@ -42,6 +44,151 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 96. v379 on q3x: the headset came to the release by itself, the short run, and the notebook read on the real headset (networks-v379, q3x, plan row MR)
+
+**Why.** v379 (pushed 17 December 21:24:34 UTC) moves the developer notebook's file, byte for byte (checked against the commit
+before: identical), from the app's root (`notes.js`) into its own folder among the extras, `extras/notebook/notes.js`, the first
+developer tool of the extras' slot (`extras/README.md`, "Developer tools"; `shell.md`, "Extras"). It is no longer in the shell's
+list of files or the loader's own table: `HOST.mods.load('notes')` asks the slot (`HOST.extras.tool('notes')`), which fetches the
+file from the app's root with its fingerprint and links it once (`HOST.notesLink`). `HOST.notes` is the same object as before. No
+per-frame code changed, so frame times should not move. Questions: does the headset come by itself (v377 did not, v378 did);
+is the short run v378's; and what does the real headset say of the notebook in its new place.
+
+**When and what ran.** q3x only (every job `--hs q3x`), 17 December UTC, 21:25 to 21:40. Nothing was sent to the headset between
+the push and the arrival. At the push the headset was running its own long run (job 20261217-212317-cjnn, "5 of 6", asked 21:23:17).
+
+**1. How the release arrived: by itself, 3 min 53 s after the push, once the running job had ended.** From the push every 20 s:
+`status`, q3x's row, the helper's and the fleet care line, in `/tmp/claude-0/s/554467395500/scratchpad/v379-q3x/timeline.txt`.
+
+| UTC | q3x's row | helper, care line |
+|---|---|---|
+| 21:24:34 | the push of v379; job cjnn (the long run, v378's shell) running | |
+| 21:25:13 to 21:26:16 | idle, AR, story spatial (explore), `networks-v378`, job column cjnn, seen 1 to 17 s | helper 1 to 13 s ago; 62 C, CPU/GPU 64 C (thermal 0), Wi-Fi -58 dBm, **bench page in front, proximity held** |
+| 21:27:25 | `status` exit 3 (nothing listening) once | |
+| 21:27:46, 21:28:07 | the row with no phase, story or release (session `page`, all dashes), job cjnn | helper 1 s ago; same care line |
+| 21:28:27 | seen 0 s, phase `enter`, story tutorial, **`networks-v379`**, wake **held**, job - (the first match) | helper 2 s ago; same |
+| 21:28:48 | seen 1 s, idle, AR, tutorial explore, `networks-v379`, wake none (match 2) | helper 0 s ago; same |
+| 21:29:09 | `networks-v379`, job 20261217-212847-9x0u (the short run's first part, asked 21:28:47) (match 3) | helper 3 s ago |
+| 21:29:29 | `networks-v379` (match 4: reached) | helper 4 s ago; 62 C, same |
+
+**The routine job was not disturbed.** The long run's part cjnn is `done`, ok, 40 steps (ppicell, flock, robots, tutorial), taken
+0.6 s after it was asked and ended after 307.7 s, that is at about 21:28:25: the headset came to v379 about two seconds later.
+Its step 31 says it itself: *tutorial ... stale shell: runs networks-v378, the site serves networks-v379*, and every step is
+ok. So the page took v379 only after the job had ended, and reloaded; what the 21:27 to 21:28 rows without a phase were (the job's last minute, a page already swapping) is not shown by the rows themselves. Nothing was cancelled. Settings before it were the usual
+ones (fps false, hz 90, auto true, occl depth, free true, subs false). The care lines never changed through the update: page in
+front at every look, proximity held, 62 C. The row's `wake held` at the first v379 look is the page's `enter` phase.
+
+**2. The short run posted by itself, once.** Six parts, `why: update: shell 379`, asked 21:28:47 to 21:28:50, within 20 s of the
+first v379 row; part 1 taken 2.9 s later, part 6 taken 337 s later; the last ended at about 21:35:40. At 21:36 the job list
+held exactly those six `from auto` jobs for v379 and nothing queued or running. Jobs (prefix `20261217-`): 212847-9x0u, 212848-wtta,
+212848-mjp9, 212849-qpp0, 212849-qepx, 212850-dyw6 (all done, every step ok); v378's: 204010-2dkd, 204011-zr8z, 204011-d5q1,
+204012-xvf1, 204012-abcb, 204013-v63b (part 95). Settings before each job were the same as part 95's. 24 measured steps, about
+600 frames each. Mean ms / 95th percentile ms / missed frames in 5 s:
+
+| step (story) | v378 mean | v379 mean | d | v378 p95 | v379 p95 | d | v378 missed | v379 missed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| airports | 8.35 | 8.33 | -0.02 | 9.09 | 9.26 | +0.17 | 2 | 0 |
+| lbi | 8.33 | 8.35 | +0.02 | 8.95 | 8.88 | -0.07 | 0 | 1 |
+| nmd | 8.33 | 8.45 | +0.12 | 8.99 | 9.09 | +0.10 | 0 | 9 |
+| endo | 8.37 | 8.42 | +0.05 | 9.08 | 8.96 | -0.12 | 2 | 6 |
+| pet | 8.33 | 8.33 | +0.00 | 9.12 | 9.03 | -0.09 | 0 | 0 |
+| micro | 8.33 | 8.33 | +0.00 | 9.04 | 9 | -0.04 | 0 | 0 |
+| ovary | 8.33 | 8.33 | +0.00 | 8.91 | 8.88 | -0.03 | 0 | 0 |
+| qubits | 8.33 | 8.33 | +0.00 | 8.96 | 9 | +0.04 | 0 | 1 |
+| mutation | 8.39 | 8.33 | -0.06 | 8.99 | 8.89 | -0.10 | 5 | 0 |
+| topo | 8.35 | 8.33 | -0.02 | 9.04 | 9.07 | +0.03 | 2 | 0 |
+| pass | 8.37 | 8.33 | -0.04 | 9.35 | 9.27 | -0.08 | 3 | 0 |
+| soil | 8.33 | 8.33 | +0.00 | 8.87 | 8.9 | +0.03 | 0 | 0 |
+| cdk5 | 8.35 | 8.35 | +0.00 | 8.94 | 8.95 | +0.01 | 1 | 1 |
+| exposome | 8.39 | 8.39 | +0.00 | 9.05 | 9.01 | -0.04 | 5 | 5 |
+| proteins | 8.49 | 8.33 | -0.16 | 9.05 | 8.9 | -0.15 | 12 | 0 |
+| spatial | 8.33 | 8.37 | +0.04 | 8.99 | 9.1 | +0.11 | 0 | 4 |
+| ppicell | 8.35 | 8.34 | -0.01 | 8.98 | 8.99 | +0.01 | 1 | 1 |
+| flock | 8.4 | 8.33 | -0.07 | 9.22 | 9.23 | +0.01 | 4 | 0 |
+| robots | 8.34 | 8.33 | -0.01 | 8.96 | 9.07 | +0.11 | 0 | 0 |
+| tutorial | 8.37 | 8.33 | -0.04 | 9.09 | 9.05 | -0.04 | 3 | 0 |
+| crowds | 8.33 | 8.33 | +0.00 | 9.08 | 9.05 | -0.03 | 0 | 0 |
+| zoom | 8.36 | 8.33 | -0.03 | 9.15 | 9.1 | -0.05 | 2 | 0 |
+| dive | 8.34 | 8.33 | -0.01 | 9.02 | 8.85 | -0.17 | 0 | 0 |
+| studio | 8.43 | 8.43 | +0.00 | 10.23 | 9.71 | -0.52 | 9 | 9 |
+
+Over the 24 steps the mean of the means is 8.359 ms (v378) and 8.349 (v379); the 95th percentile 9.090 and 9.052 ms; the missed
+frames 51 and 37 in all. The steps differ by 0.029 ms on average in the mean and 0.090 ms in the 95th percentile (part 95: 0.031
+and 0.096); the 95th percentile is higher in 10 steps and lower in 14.
+
+**Against the largest spread of part 91** (0.11 ms in the mean, 0.85 ms in the 95th percentile): two steps are beyond it in the
+mean, none in the 95th percentile.
+
+- **nmd**: mean 8.45 against 8.33 (+0.12), 95th percentile 9.09 (+0.10), 9 missed frames against 0, **worst frame 39.65 ms**
+  against 10.01. One stall in the 5 s, level elsewhere: the one-off hitch the other stories also showed before (nmd 37 ms at
+  v377), not a steady change. Likewise endo: 6 missed, worst 34.21 ms (18.77 before), mean +0.05.
+- **proteins**: mean 8.33 against 8.49 (-0.16), 95th percentile 8.90 (9.05), **0 missed frames against 12, worst frame 10.10
+  ms against 67.91**. The step that held a single 67.9 ms frame at v378 is back to normal: it was a one-off, as part 95 said.
+- 95th percentile, the largest: **studio -0.52** (below), dive -0.17, airports +0.17, proteins -0.15, mutation -0.10, spatial
+  +0.11, robots +0.11. Nothing near 0.85.
+- **The studio's scene step**: 9.71 ms in the 95th percentile (10.23 at v378, 10.41 at v377, 10.57 at v376), mean 8.43 (8.43),
+  missed frames 9 (9), worst frame 15.56 ms (16.91). Lower than any of the last three runs, though it is still the step with the
+  highest 95th percentile (about 0.7 ms above the explore steps); one 5 s sample does not call it a fault or a repair.
+
+So the short run says what was expected: moving the notebook's file cost no frame time.
+
+**3. The notebook on the real headset** (job 20261217-213638-fpo7: `node tools/bench/bench.mjs script
+/tmp/claude-0/s/554467395500/scratchpad/v379-q3x/notebook.js --hs q3x --need any --limit 60 --with asis --view asis --json`;
+read-only: it reads lists, states and resource timing, calls `HOST.mods.load('notes')` and `HOST.extras.tool('notes')` (which
+resolve at once), and fetches two addresses for their status; no setting, storage, recording or note). The page: the studio page
+in AR, bench mode, `networks-v379`, 21:36 UTC, developer mode on (`HOST.dev.on()` true).
+
+| what | expected | seen |
+|---|---|---|
+| `HOST.extras.list()` keys | notebook, ships | `["notebook","ships"]` |
+| the notebook's entry | listed, `dev` true, not refused | key `notebook`, title "Developer notebook", **`dev` true, `refused` false**, `global` "notes", `link` "notes", `needs` not in the listed entry (the extra.json file says 377), entry `notes.js` |
+| its fingerprint | the index's | **`d2c7025589812cea`**; files: `extra.json` e670eb2977bfff4d, **`notes.js` 233e525c6b22a6df** |
+| `HOST.extras.loaded()` | notebook (and ships) | `["notebook","ships"]`: loaded |
+| `HOST.extras.fps()` | both | `{"notebook":"d2c7025589812cea","ships":"92e3269b78495212"}`, the same again at the end |
+| `typeof HOST.notes` | object | `object`, **27 members**: link, grab, state, can, hold, pin, start, stop, frame, context, outbox, flush, running, run, runState, runSwitch, runSig, runEvent, roomLine, runRows, runCols, runTest, roomRun, view, test, replay, checks (the object the file's own `return {...}` gives: the notebook) |
+| `HOST.notesLink` | the link handed to it | `object`: relayFind, relaySaw, notice, sfx, log, name, room, pinHit, fps, pulse |
+| `HOST.mods.loaded()` | no `notes` any more | `["occlusion","perfRun","bench","engine","globeLand","takes","ik","bodies"]`: the notebook is not in the loader's own list |
+| `await HOST.mods.load('notes') === HOST.notes` | true, no new fetch | **true**, 0 ms |
+| `await HOST.extras.tool('notes') === HOST.notes` | true | **true** |
+| resource entries holding `notes.js` | one, under the app root, in `extras/notebook/`, with `?v=` | **one**: `https://stories.lab.lbi-netmed.com/extras/notebook/notes.js?v=233e525c6b22a6df`, type `fetch`, **transfer size 0 (the cache answered)**, encoded body 102832 bytes (the file's size on disk, 102832), started 518 ms into the page, 54 ms. The buffer held 250 entries, not full; the same single entry after the two fetches below |
+| `HOST.extras.url('notebook','notes.js')` | that address | equal to the entry's URL |
+| a root `notes.js` entry | none | **none** |
+| fetch of `HOST.appRoot()+'notes.js'` (old address, `no-store`) | 404 | **404** |
+| fetch of the new address (HEAD) | 200 | **200** (`content-length` 33923: the compressed length the server sends) |
+| `HOST.notes.state()` | idle | `rec` false, pins 0, outbox 0, sent 0, `mic` off, `asking` false, `voice` "" |
+| `HOST.notes.running()`, `runState()` | see 4 | **false**; `on` false, `auto` false, `want` false, `id` "", rows 0, `err` "", `ended` null |
+
+So the notebook came through the slot as designed: listed as a developer tool, loaded, the same object by both ways in, one fetch
+of the new address answered from the cache (the page had it from earlier in this load), nothing asked for the old address, and
+the server answers 404 there.
+
+**4. The automatic run log.** `node tools/notes/notes.mjs list --all` lists logs by id (the start time), duration, rows, kind
+(`headset`), the story last shown, and `auto`; it names neither the headset nor the release. For 17 December it lists, besides
+the many finished two-hour logs of the day (60 s to 121 min, the last finished one 20261217-182618-3k4a), three that are
+**not ended**: 20261217-200124-b53u (95:41 and growing at 21:37), 20261217-200402-0h3h (93:08) and 20261217-202619-1ae4 (70:48),
+all `auto`, all ending on "studio". **None starts after 21:24 UTC**, checked at about 21:30, 21:37 and 21:38 (the short run had been over since about 21:36). Whether any of the three is q3x's cannot be told from the list. What the headset says itself
+is that **its page has no run log running** (`running()` false, `want` false, 0 rows): this is the rule of `tools/notes/SPEC.md`,
+"Recorded by itself": a run by itself is never recorded while the headset bench is on, and this page is in bench mode, so
+the arrival of v379 starts none here; the notebook's own run log did not start by itself on v379's page, and the list shows none
+that began on v379. What the list shows is the logs of the other devices. Nothing was pulled or changed.
+
+**Chart.** `/tmp/claude-0/s/554467395500/scratchpad/v379-q3x/charts/short-run-part1.png` (airports, lbi, nmd and endo of the
+first part, v378 beside v379: the mean, the 95th percentile, the worst frame and the missed frames a step).
+
+**Not tested.** Nothing only a worn headset can show: a note spoken (the recording, its microphone question, the two
+pictures), pins, the menu's Notes page, B or Y held for 0.45 s, the run log's own start and stop by hand (the read-out of
+`Record a run`), sound and voices (unheard). No offline copy: an installed copy takes a developer tool's file at its first ask
+(`extras/README.md`), not tried. q3u, q2s and q2c were not used. The root file's 404 was read for status only.
+
+**Verdict.** v379 came to q3x by itself, 3 min 53 s after the push, waiting for the routine long run's part (cjnn) to finish
+all 40 steps first (about 21:28:25) and then reloading, with the bench page in front and nothing sent; the short run was
+posted at once, once. It is v378's: no step beyond part 91's spread in the 95th percentile (largest studio -0.52, an
+improvement: 9.71 ms), two in the mean (nmd +0.12 with one 39.65 ms frame, proteins -0.16), proteins back to 0 missed frames
+and a 10.1 ms worst frame. The notebook in its own folder reads as designed on the real Quest 3: listed, `dev`, loaded,
+fingerprint d2c7025589812cea, `HOST.notes` the notebook's 27 members and the same object by `mods.load` and `extras.tool`,
+one fetch of `extras/notebook/notes.js?v=...` from the cache, the old root address 404, and no run log running on the bench
+page (by the spec's rule).
 
 ## 95. v378 on q3x: the headset came to the release by itself, the short run, and the settings table read on the real headset (networks-v378, q3x, plan row MR)
 
