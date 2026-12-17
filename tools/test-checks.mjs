@@ -10,7 +10,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { docTable, pick, runAll } from './checks.mjs';
-import { CHECKS } from './lib/manifest.mjs';
+import { CHECKS, LEFT_OUT } from './lib/manifest.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), TOOL = path.join(HERE, 'checks.mjs');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'test-checks-'));
@@ -56,6 +56,8 @@ r = run('--table', red, 'broken');
 ok(r.status === 1 && /^FAIL broken/m.test(r.stdout), 'a red check by name: exit 1', r.stdout);
 r = run('--table', red, 'nope');
 ok(r.status === 2 && /no check named nope/.test(r.stdout), 'a name that is no row: exit 2', r.stdout);
+r = run('--table', green, 'none');
+ok(r.status === 2 && /^tools\/checks\.mjs: none has no check$/m.test(r.stdout) && !r.stderr, 'a row with no check, by name: one line, exit 2', r.stdout + r.stderr);
 r = run('--table', red, '--bogus');
 ok(r.status === 2 && /unknown flag --bogus/.test(r.stdout) && /usage: node tools\/checks\.mjs/.test(r.stdout), 'an unknown flag: exit 2 with the usage', r.stdout);
 r = run('--table');
@@ -105,6 +107,8 @@ ok(!missing.length, 'every check\'s file is there', missing.join(', '));
 const names = CHECKS.map(c => c.name);
 ok(new Set(names).size === names.length && CHECKS.every(c => (c.after || []).every(a => names.indexOf(a) >= 0 && names.indexOf(a) < names.indexOf(c.name))), 'names are unique, and each row\'s after names an earlier row');
 ok(CHECKS.every(c => !c.by || names.includes(c.by)), 'each by names a row');
+const gone = LEFT_OUT.map(([f]) => f).filter(f => !f.includes('*') && !fs.existsSync(path.join(HERE, '..', f)));
+ok(LEFT_OUT.length && !gone.length, 'the generators left out of the table (LEFT_OUT) are there', gone.join(', '));
 
 // ---- --list: every row, whole into a pipe
 r = run('--list');

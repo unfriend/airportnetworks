@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (1.9 KB)
-- 40: Built files (5.0 KB)
-- 75: Rebuilding dependants (3.6 KB)
-- 110: The logbook and the md files (1.5 KB)
-- 126: Vendoring: the three tiers (2.6 KB)
-- 155: Files a build rewrites (1.6 KB)
-- 173: Git steps (0.7 KB)
+- 40: Built files (5.2 KB)
+- 77: Rebuilding dependants (3.6 KB)
+- 112: The logbook and the md files (1.5 KB)
+- 128: Vendoring: the three tiers (2.6 KB)
+- 157: Files a build rewrites (1.6 KB)
+- 175: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -44,7 +44,9 @@ of step). Every generator and its check is one row of `tools/lib/manifest.mjs` (
 reads and writes, its build and check commands, what must run first, whether it needs a browser, about how long. `node
 tools/checks.mjs` runs every cheap check in that order (`--all` the browser and slow ones too, `--list` the table, a
 name one row); the table below is printed from it (`node tools/checks.mjs --write-doc`, then `node tools/docs/toc.mjs`),
-and its check `built-files` fails while the two differ. A new generator is a row there, then `--write-doc`.
+and its check `built-files` fails while the two differ. A new generator is a row there, then `--write-doc`. The
+generators with a `--check` that have no row (`tools/nets/pack.mjs`, `tools/engine/bake.mjs`, the starters' `build.mjs`,
+the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_OUT`.
 
 <!-- built (node tools/checks.mjs --write-doc) -->
 | Built file | Source | Build | Check (`node tools/checks.mjs <name>`) |

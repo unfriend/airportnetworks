@@ -146,7 +146,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const rows = (await import(O.table ? pathToFileURL(path.resolve(O.table)).href : './lib/manifest.mjs')).CHECKS;
   const print = l => console.log(l);
   const unknown = names.filter(n => !rows.some(r => r.name === n));
+  const none = rows.filter(r => names.includes(r.name) && !r.check);
   if (unknown.length) { console.log(`tools/checks.mjs: no check named ${unknown.join(', ')} (node tools/checks.mjs --list)`); process.exitCode = 2; }
+  else if (none.length) { for (const r of none) console.log(`tools/checks.mjs: ${r.name} has no check${r.build ? ` (build: ${r.build})` : ''}`); process.exitCode = 2; }
   else if (O.list) {
     const w = Math.max(...rows.map(r => r.name.length));
     print(`${rows.length} rows (tools/lib/manifest.mjs), in the order they run; [b] needs a browser, [s] over about 20 s (both only with --all), [w] only warns:`);

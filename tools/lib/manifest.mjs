@@ -106,6 +106,15 @@ export const CHECKS = [
   { name: 'built-files', what: 'docs/agents/releases.md\'s "Built files" table as this table prints it', build: 'node tools/checks.mjs --write-doc', check: 'built-files', s: 0.1 },
 ];
 
+// the generators with a --check that have no row above, and why (the built-files check cannot see them: keep this list
+// with the table)
+export const LEFT_OUT = [
+  ['tools/nets/pack.mjs', 'needs a folder as its argument and writes nothing committed'],
+  ['tools/engine/bake.mjs', 'one story at a time, from its build; its rules are tools/engine/test-bake.mjs\'s, its outputs the row stories\''],
+  ['tools/packages/template-*/build.mjs', 'the starters\' build, run as packages/<key>/src/build.mjs: the row stories'],
+  ['packages/*/src/data/gen_*', 'a story\'s data from the authors\' files, which are not in the repository'],
+];
+
 // ---- the own tests (tools/test-own.mjs): those known by name, those outside its folders, those left out
 // the shell's release of a copy (HOST.shell.n, index.html's stamp; tools/lib/shell.mjs): a copy never stamped holds no needs
 export const releaseOf = dir => { const s = shellStamp(dir); return !s ? 0 : s.id ? s.n : Infinity; };
