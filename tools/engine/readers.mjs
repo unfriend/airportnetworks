@@ -38,8 +38,11 @@ export async function proveReaders(keys, { root = ROOT, load = true, say = s => 
     say(`  ok   ${what}: ${out.trim().split('\n').pop().slice(0, 160)}`);
     return true;
   };
-  for (const k of K) {
+  // (a line before each reader, with the time so far: a run cut off by a caller's limit shows where it stood)
+  const t0 = Date.now();
+  for (const [i, k] of K.entries()) {
     const T = testsOf(k, root);
+    say(`proving ${k} (${i + 1} of ${K.length}; ${Math.round((Date.now() - t0) / 1000)} s so far)`);
     if (!T.length) noTest.push(k);
     for (const t of T) run(t, [], `${k}'s own test ${path.basename(t)}`);
     if (pw) run('tools/packages/check.mjs', [`packages/${k}`, '--load'], `${k} opened headless (tools/packages/check.mjs --load)`);

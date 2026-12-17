@@ -86,9 +86,19 @@ export function contract(P = packed(), dir = root, K = kept()) {
   const has = (a, n) => !!parts[a] && Object.prototype.hasOwnProperty.call(parts[a], n);
   const finds = (a, n) => has(a, n) || (!!alias[a] && Object.prototype.hasOwnProperty.call(alias[a], n) && has(a, alias[a][n]));
   const how = (a, n) => `put the part back, or map ${n} to the part it became in tools/engine/pack.mjs's ALIAS (${a}: { ${n}: '<part>' }; tools/engine/SPEC.md, "The engine contract")`;
-  const lost = new Map();
-  for (const u of storyNames(dir)) if (!finds(u.area, u.name)) { const id = u.area + ' ' + u.name; if (!lost.has(id)) lost.set(id, []); lost.get(id).push(u.key); }
+  const lost = new Map(), SN = storyNames(dir);
+  for (const u of SN) if (!finds(u.area, u.name)) { const id = u.area + ' ' + u.name; if (!lost.has(id)) lost.set(id, []); lost.get(id).push(u.key); }
   for (const [id, ks] of lost) { const [a, n] = id.split(' '); bad.push(`${ks.map(k => `packages/${k}/main.js`).join(', ')} take${ks.length > 1 ? '' : 's'} ${n} from ${a}, which tools/engine/${a}.js no longer has: ${how(a, n)}`); }
+  // (a main.js naming both an old name and the part it is aliased to, or two old names of one part, in one parts file:
+  // assemble() would paste the part twice, a declaration twice when the program runs)
+  const twice = new Map();
+  for (const u of SN) {
+    const to = has(u.area, u.name) ? u.name : finds(u.area, u.name) ? alias[u.area][u.name] : null, id = `${u.key} ${u.area} ${to}`;
+    if (to === null) continue;
+    if (!twice.has(id)) twice.set(id, new Set());
+    twice.get(id).add(u.name);
+  }
+  for (const [id, ns] of twice) if (ns.size > 1) { const [k, a, to] = id.split(' '); bad.push(`packages/${k}/main.js takes ${[...ns].join(' and ')} from ${a}, which ALIAS makes one part (${to}): it would be pasted twice; take ${to} once`); }
   for (const [a, ns] of Object.entries(K)) for (const n of ns) if (!finds(a, n) && !lost.has(a + ' ' + n)) bad.push(`a released story took ${n} from ${a} (tools/engine/kept-names.json), which tools/engine/${a}.js no longer has: ${how(a, n)}`);
   for (const [a, A] of Object.entries(alias)) for (const [o, to] of Object.entries(A)) {
     if (!parts[a]) bad.push(`ALIAS names the parts file ${a}, which tools/engine/ does not have`);

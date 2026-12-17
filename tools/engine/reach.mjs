@@ -45,15 +45,19 @@ export function partsChanged(before, after) {
   return { parts: out, kit: norm(before.kit) !== norm(after.kit) };
 }
 // the stories whose record (src/program.json's parts) names one of the given parts: Map <key> -> ['<area> <name>', ...]
+// (a record names a part as the story's main.js does: an old name pack.mjs's ALIAS maps to a changed part reaches its
+// takers too, listed '<area> <old> (now <part>)')
 export function takers(changed, kit, after, root = ROOT) {
-  const want = new Set(changed.map(c => c.area + ' ' + c.name)), out = new Map(), P = path.join(root, 'packages');
+  const want = new Set(changed.map(c => c.area + ' ' + c.name)), out = new Map(), P = path.join(root, 'packages'), via = new Map();
   // (the kit comes with the part whose text holds the //@@KIT@@ line)
   if (kit) for (const [a, X] of Object.entries(after.parts)) for (const [n, t] of Object.entries(X)) if (t.includes('//@@KIT@@')) want.add(a + ' ' + n);
+  for (const [a, A] of Object.entries(after.alias || {})) for (const [o, to] of Object.entries(A)) if (want.has(a + ' ' + to)) via.set(a + ' ' + o, to);
+  for (const id of via.keys()) want.add(id);
   for (const k of fs.readdirSync(P).sort()) {
     let rec;
     try { rec = JSON.parse(fs.readFileSync(path.join(P, k, 'src', 'program.json'), 'utf8')); } catch (e) { continue; }
     const hit = [];
-    for (const [a, ns] of Object.entries(rec.parts || {})) for (const n of ns) if (want.has(a + ' ' + n)) hit.push(a + ' ' + n);
+    for (const [a, ns] of Object.entries(rec.parts || {})) for (const n of ns) if (want.has(a + ' ' + n)) hit.push(a + ' ' + n + (via.has(a + ' ' + n) ? ` (now ${via.get(a + ' ' + n)})` : ''));
     if (hit.length) out.set(k, hit);
   }
   return out;

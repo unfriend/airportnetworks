@@ -3,10 +3,10 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 18: Releasing (1.1 KB)
 - 32: Built files (2.4 KB)
-- 53: Rebuilding dependants (3.1 KB)
-- 85: The logbook and the md files (1.5 KB)
-- 101: Files a build rewrites (1.2 KB)
-- 115: Git steps (0.7 KB)
+- 53: Rebuilding dependants (3.5 KB)
+- 88: The logbook and the md files (1.5 KB)
+- 104: Files a build rewrites (1.2 KB)
+- 118: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -59,7 +59,8 @@ of step).
   endo), crowds (cull and crowds, to drawlab) and zoom (nucleus, to dive). The exposome takes the shared globe parts, not
   airports' model. After editing a giver's file, `node tools/engine/all.mjs <file>` rebuilds the readers and proves them
   (their own tests, each opened headless; the readers with no test, endo, micro, ovary, pet and zoom, named; `tools/engine/
-  SPEC.md`, "A giver's readers tested"). Two stories hold a copy by hand that no build reads, cellstress's cell (from
+  SPEC.md`, "A giver's readers tested"); with many readers (lbi's body, ppicell's sets) that passes 590 s, so run
+  `all.mjs <file> --no-readers`, then `node tools/engine/readers.mjs <keys>` in two or three calls. Two stories hold a copy by hand that no build reads, cellstress's cell (from
   spatial's model) and cdk5's net (from soil's): a change to the original only warns (`tools/engine/copies.mjs`; record
   the look with `--seen <key>`). spatial's cell is `packages/spatial/src/sets/model.js`, its
   layout stored there (`LAYOUT_DATA`): after editing its lists, its cell or `solveLayout()`, run
@@ -68,7 +69,9 @@ of step).
   renames a part any story's `main.js` names, or a released story named (`tools/engine/kept-names.json`, added to at each
   `node tools/release.mjs`), unless `ALIAS` in `pack.mjs` maps the old name to a part (`tools/engine/SPEC.md`, "The engine
   contract"). A change to a part's text alone rewrites no story's `src/program.json`: `all.mjs` and `node
-  tools/engine/reach.mjs [--since <commit>]` name the stories it reaches and the proofs to run.
+  tools/engine/reach.mjs [--since <commit>]` name the stories it reaches (through an alias too) and the proofs to run.
+  A default (`tools/engine/defaults/`) is the stories' own text: an edit to one still rewrites `main.js` and
+  `program.json` of every story that takes it, so it is an integrator's step on `dev`, never in a story's branch.
 - Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):
   `tools/engine/e5_xr.js` and `e6_panels.js` parts named in `tools/home/e5.js` and `e6.js` also go into `home.js`, a shell
   file: rebuild it and bump `VERSION`;

@@ -34,7 +34,7 @@ put('packages/bare/src/sets/x.js', '// nothing\n');
 const lines = [];
 const r = await proveReaders(['good', 'bad', 'bare'], { root: T, load: false, say: s => lines.push(s) });
 ok(r.failed.length === 1 && /^bad's own test test-a\.mjs/.test(r.failed[0]) && r.noTest.join(' ') === 'bare' && !r.loaded, 'proveReaders: the failing test named, the story with none named, nothing loaded', JSON.stringify(r));
-ok(lines.some(l => /^  ok   good's own test test-a\.mjs: 2 of 2 checks passed/.test(l)) && lines.some(l => /readers with no test of their own .*: bare/.test(l)), 'its lines say each', lines.join('\n'));
+ok(lines.some(l => /^  ok   good's own test test-a\.mjs: 2 of 2 checks passed/.test(l)) && lines.some(l => /readers with no test of their own .*: bare/.test(l)) && lines.some(l => /^proving bad \(1 of 3; \d+ s so far\)$/.test(l)), 'its lines say each, and which reader it is on', lines.join('\n'));
 
 // ---- the copies in the checkout
 const C = copiesList(root);

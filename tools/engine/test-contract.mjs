@@ -2,15 +2,18 @@
 // "The part-reach record"), on made-up changes to the packed parts, nothing written:
 // - contract() (tools/engine/pack.mjs) passes on the sources as they are; a part a story's main.js takes, taken out of the
 //   packed parts, is refused with the stories named; ALIAS mapping it to a part lets it through; a kept name gone is
-//   refused; an alias whose old name is a part again, whose part is gone or is kept apart (AWAY) is refused;
+//   refused; an alias whose old name is a part again, whose part is gone or is kept apart (AWAY) is refused, and a main.js
+//   naming both an old name and its alias's part (pasted twice);
 // - assemble() (late.mjs) reads an alias as its part, and refuses a name that is neither; engine.js's HOST.engine carries
 //   ALIAS and its assemble uses it when the shell passes none;
 // - the reach (tools/engine/reach.mjs): engine.js on disk against the sources is no change; a part's code changed names
-//   the stories whose record takes it, a comment changed names none, the kit changed names every story that takes K.
+//   the stories whose record takes it (an aliased part changed: those that name its old name), a comment changed names
+//   none, the kit changed names every story that takes K.
 // usage: node tools/engine/test-contract.mjs   (about two seconds)
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import os from 'os';
 import { fileURLToPath } from 'url';
 import { packed, contract, storyNames, kept, ALIAS, engineText, AWAY } from './pack.mjs';
 import { assemble } from './late.mjs';
@@ -58,6 +61,16 @@ ok(who.length > 20, `xrPlace taken by ${who.length} stories`);
   const [m] = Object.keys(AWAY), [area] = Object.keys(AWAY[m].parts), away = AWAY[m].parts[area][0];
   Q.alias = { [area]: { zzOldLand: away } };
   ok(contract(Q, root, {}).some(b => /kept out of engine\.js/.test(b)), 'an alias to a part kept apart (AWAY): refused');
+  // (a main.js naming both an old name and the part it is aliased to: pasted twice, refused)
+  const Q2 = clone(P); Q2.parts.e5_xr.xrPlace2 = Q2.parts.e5_xr.xrPlace; delete Q2.parts.e5_xr.xrPlace; Q2.alias = { e5_xr: { xrPlace: 'xrPlace2' } };
+  const td = fs.mkdtempSync(path.join(os.tmpdir(), 'contract-test-'));
+  process.on('exit', () => fs.rmSync(td, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(td, 'packages', 'zz'), { recursive: true });
+  fs.writeFileSync(path.join(td, 'packages', 'zz', 'main.js'), '//#from e5_xr\n//#use xrPlace xrPlace2\n');
+  const tw = contract(Q2, td, {});
+  ok(tw.length === 1 && /packages\/zz\/main\.js takes xrPlace and xrPlace2 from e5_xr, which ALIAS makes one part \(xrPlace2\)/.test(tw[0]), 'a main.js naming an old name and its alias\'s part: refused (pasted twice)', tw.join('\n'));
+  fs.writeFileSync(path.join(td, 'packages', 'zz', 'main.js'), '//#from e5_xr\n//#use xrPlace\n');
+  ok(contract(Q2, td, {}).length === 0, 'the old name alone: through');
   Q.alias = { e9_none: { a: 'b' } };
   ok(contract(Q, root, {}).some(b => /parts file e9_none/.test(b)), 'an alias in no parts file: refused');
 }
@@ -87,6 +100,12 @@ ok(who.length > 20, `xrPlace taken by ${who.length} stories`);
   const Kt = clone(P); Kt.kit = Kt.kit + '\nconst zzKit = 1;\n';
   const ck = partsChanged(base, Kt), TK = takers(ck.parts, ck.kit, Kt, root);
   ok(ck.kit && TK.size === fs.readdirSync(path.join(root, 'packages')).filter(k => fs.existsSync(path.join(root, 'packages', k, 'src', 'program.json'))).length, `the kit changed: every story with a record (${TK.size}) reached through the part that brings it`);
+  // (a part renamed with an alias, then changed: the records still say the old name, and reach the same stories)
+  const R = clone(P); R.parts.e2_scene[pn + 'X'] = R.parts.e2_scene[pn]; delete R.parts.e2_scene[pn]; R.alias = { e2_scene: { [pn]: pn + 'X' } };
+  const R2 = clone(R); R2.parts.e2_scene[pn + 'X'] = R2.parts.e2_scene[pn + 'X'] + '\nconst zzReach = 1;';
+  const cr = partsChanged(R, R2), TR = takers(cr.parts, cr.kit, R2, root);
+  ok(cr.parts.length === 1 && cr.parts[0].name === pn + 'X' && JSON.stringify([...TR.keys()].sort()) === JSON.stringify([...ks].sort())
+    && [...TR.values()].every(h => h.includes(`e2_scene ${pn} (now ${pn}X)`)), `a part aliased (${pn} to ${pn}X), then changed: the stories that name ${pn} reached`, JSON.stringify([...TR]));
   const G = clone(P); delete G.parts.e5_xr.xrPlace;
   ok(partsChanged(base, G).parts.some(p => p.name === 'xrPlace' && p.how === 'gone'), 'a part taken out: named as gone');
 }
