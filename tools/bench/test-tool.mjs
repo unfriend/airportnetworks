@@ -18,7 +18,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { threeFiles } from '../lib/three.mjs';
+import { appFiles } from '../lib/app-files.mjs';
 import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS, gunzipTo, SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
 import { groupBody, groupRefusal, pickScenes, sceneNote } from './cmd/group.mjs';
@@ -147,9 +147,10 @@ try {
     // missing from it until 8 December 2026, so a changed takes.js was overlaid over without a word. takes.js is a developer
     // tool in extras/takes/ since the developer tools as folders, plan row MR, row 10, step 4: this tries occlusion.js)
     const set = (file, name) => { const m = new RegExp('const ' + name + ' = new Set\\(\\[([\\s\\S]*?)\\]\\)').exec(fs.readFileSync(path.join(REPO, file), 'utf8')); return new Set(m ? [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/'([^']+)'/g)].map(x => x[1]) : []); };
-    const top = set('tools/bench/cmd/overlay.mjs', 'APP_TOP'), files = set('relay/server.mjs', 'APP_FILES');
-    // (APP_TOP takes the three.js copies as ...threeFiles(128) and ...threeFiles(187), which the text read above cannot see)
-    for (const m of fs.readFileSync(path.join(REPO, 'tools/bench/cmd/overlay.mjs'), 'utf8').matchAll(/\.\.\.threeFiles\((\d+)\)/g)) for (const f of threeFiles(+m[1])) top.add(f);
+    // (since the app's one list of files, 17 December 2026, overlay.mjs's APP_TOP is new Set(appFiles()) from
+    // tools/lib/app-files.mjs, which the text read of it found empty: the list itself is compared with the relay's text)
+    const top = new Set(appFiles()), files = set('relay/server.mjs', 'APP_FILES');
+    if (!/const APP_TOP = new Set\(appFiles\(\)\)/.test(fs.readFileSync(path.join(REPO, 'tools/bench/cmd/overlay.mjs'), 'utf8'))) top.clear();   // (overlay.mjs no longer from the list: said below as everything missing)
     const NOT = new Set(['three.LICENSE.txt', 'PEERJS-LICENSE.txt', 'LICENSE', 'NOTICE.md', 'README.txt', 'logbook.html', 'logbook.js', 'logbook.css', 'architecture.html', 'headsets.html', 'headsets.js', 'headsets.css']);   // (architecture.html: a public page beside the app since v334, no story's page loads it; headsets.*: the headset overview's page, networks-v361, neither)
     const missing = [...files].filter(f => !top.has(f) && !NOT.has(f)), extra = [...top].filter(f => !files.has(f));
     ok(top.size > 10 && files.size > 10 && !missing.length && !extra.length, 'APP_TOP is the relay\'s APP_FILES less the licences, README.txt and the logbook\'s page (missing: ' + (missing.join(', ') || 'none') + '; not the relay\'s: ' + (extra.join(', ') || 'none') + ')');
