@@ -5831,8 +5831,9 @@ stopped mid-sleep wakes the headset before anything else. `out`: `{ how, sec, af
 before (the proximity state), sent: [{ what, ok }] (each broadcast or key; ok only says the headset gave no error, not that
 it did anything), slept (true, false or null: not read), by ('prox': the broadcasts, 'key': the sleep key), asleep: { prox,
 power } (the proximity state and the last power reading of the look), woke: { ok, tries }, after2: { prox, power } (2 s
-after waking) }`. Refused on a phone. `bench.mjs send sleep sec=60 --to adb --hs <hs>` sends it alone. Which of the three
-lets q3x sleep is to be written here once tried (`by` and `sent` in the step's `out` say it).
+after waking) }`. Refused on a phone. `bench.mjs send sleep sec=60 --to adb --hs <hs>` sends it alone. On q3x (17 December, headset runs
+part 89) the sleep key put it to sleep (`by` "key", `slept` true) and woke first try after 60 s; neither broadcast (`automation_disable`,
+`prox_open`) made it sleep. After a 300 s sleep the helper's wake check over Wi-Fi failed (12 tries) because adb came back later; the page woke anyway.
 
 **45.2 The probe `occlsleep`** (`bench/probes/occlsleep.js`): reads occlusion's state (`HOST.occlusion.state()`, its
 `status`, `line()`) and the report's depth (`HOST.bench.depth()`) before; waits up to `wait` s (120: the helper lets it
@@ -5858,7 +5859,7 @@ helper's `sleep` step for the headset that took it (`job` and `step` the plan's 
 it sleep 5 s into the probe and wakes it `s` seconds later; `show <id>` prints the probe's `out`. A run log does not
 record while the bench is on, so the probe's readings are the record (and the relay's room logs if in a room: never here).
 
-**45.4 Untested** (only q3x can show it): whether `automation_disable` or `prox_open` makes a Quest 3 hide the session
+**45.4 Untested** (only q3x can show it; the first question answered on q3x, 17 December, 45.1: neither does): whether `automation_disable` or `prox_open` makes a Quest 3 hide the session
 (its display off) as taking it off does, and whether its sleep setting (the owner's: four hours) delays that, and whether a headset whose real sensor is covered then sleeps; whether `KEYCODE_SLEEP` puts it into a deeper
 sleep and whether adb over Wi-Fi survives that (the helper asks again for a minute; else put it on or press its power
 button); whether the page's timers run while hidden (the probe's `events` carry the session's own times); whether the

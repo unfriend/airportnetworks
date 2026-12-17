@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 89**.
+**the next part is 90**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 89 measures v371 and v372 on q3x (plan rows PB, RL, PL, OL and QC; 17 December, UTC): the whole pass story on v371 and the whole qubits story on v372 are within every mark against v368's r187 runs (pass mean 8.40 ms against 8.41, missed 0.78 a second against 0.95; qubits mean 8.37 against 8.39 and 8.37, missed 0.49 against 0.76 and 0.46; script time 0.1 to 0.25 ms lower in each pass chapter, qubits chapter 4 +0.28 ms is the mode finder's work); occlusion on q3x came back granted after a sleep of about 45 s and of about 375 s (the sleep key put it to sleep; the broadcasts did not), renewed, 0 errors, never gave up, so the owner's occlusion failures are not explained by waking from sleep; the panel back and its first-frame upload are untested on a headset.
 Part 88 reads QR codes from q3u's passthrough camera in AR (plan row QR, networks-v370, no release; 16 December, UTC): `BarcodeDetector` is present but has no QR service, so jsQR in a Worker; 38 ms from capture to answer at 640 px (jsQR 14 ms), 144 ms at 1,280; five reads a second cost the AR view about +0.2 to 0.3 ms a frame and 3 to 4 more missed frames a second; `captureTime` is on the XR clock; no lens or pose data; a print page and `qr-range.js` wait for the owner's range test.
 Part 87 measures the flip, v370 (plan row TJ, stage 1, step 10, networks-v370) on q3x, with q3u's own short run (16 December, UTC): both Quest 3s came up on r187 with no switch set, every report rev 187 with GL errors 0 and no fallback, pictures as v365's r187 look (8 VR and 5 AR pairs), airports and tutorial whole within gate 2's marks (missed frames a second +0.15 to +0.34), dive chapter 7 +0.41 ms as listed, the switch back to r128 works; q3x's short run part 4 failed on our own reload.
 Part 86 measures v369 (plan row TJ, stage 1, step 9, networks-v369) on q3x and q3u (16 December, UTC): programs built after a story opens are at most r128's in every story on r187 (endo, starter-protein, zoom, tutorial 0; no OVER), starter-protein draws r128's crowd (chapter 3 11 draws and 383.4k triangles, uploads +0.2 %), every frame-time row is within the marks on both headsets (dive +0.79 missed frames a second on q3x, listed as the owner chose), pictures alike.
@@ -35,6 +36,85 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 89. v371 and v372 on q3x: the whole pass and qubits stories, and occlusion across a sleep (networks-v371 and v372, q3x, plan rows PB, RL, PL, OL and QC)
+
+**Why.** v371 (17 December, about 06:30 UTC) brought the room's story lock (RL), plain panel backs (PB), a story's languages
+in the headset menu (PL), a story's own state version (SF) and occlusion's logging with the bench's sleep step (OL).
+v372 (about 07:00) brought the qubits mode finder (QC) and the tools-only steps. This part reads their frame time on q3x
+against v368's r187 runs (part 85), and the sleep job the owner chose on 16 December ("Occlusion still not working
+sometimes, why?"; *Log it, test sleep*): does occlusion survive the headset sleeping and waking?
+
+**When and what ran.** q3x only, 17 December UTC, about 06:32 to 07:10. The whole-story jobs ran on
+v371 (pass) and v372 (qubits) as pushed. The sleep jobs ran after the owner restarted the adb helpers with the new sleep
+step (`tools/bench/SPEC.md` 45), airports in AR, plan `bench/plans/occl-sleep.json`. The automatic short runs after each
+release ran on both Quest 3s by themselves and were not read here. Nothing was cancelled. Job ids (prefix `20261217-`):
+
+| Job | What |
+|---|---|
+| 063151-40i6 | whole pass story, v371 (against v368's r187 run `20261216-032220-zmyr`, part 85) |
+| 070231-v36l | whole qubits story, v372 (against v368's `20261216-032218-yxjg` and `20261216-052729-5e0y`) |
+| 064632-me54, 064633-h7ki | occlusion probe and sleep, `--sleep 60` |
+| 064936-wn5a, 064937-wilm | occlusion probe and sleep, `--sleep 300` |
+
+**1. The whole pass story, v371** (mean ms / p95 ms / missed frames a second / script ms; v368 then v371):
+
+| Chapter | v368 | v371 |
+|---|---|---|
+| 1 | 8.39 / 9.8 / 0.87 / 1.67 | 8.38 / 9.51 / 0.60 / 1.58 |
+| 2 | 8.39 / 9.74 / 0.89 / 1.75 | 8.37 / 9.58 / 0.51 / 1.61 |
+| 3 | 8.35 / 9.53 / 0.31 / 1.6 | 8.35 / 9.64 / 0.29 / 1.46 |
+| 4 | 8.49 / 10.97 / 1.72 / 1.75 | 8.46 / 10.37 / 1.23 / 1.56 |
+| 5 | 8.42 / 9.71 / 1.23 / 2.13 | 8.4 / 9.57 / 0.91 / 1.88 |
+| 6 | 8.41 / 9.74 / 1.08 / 2.11 | 8.39 / 9.65 / 0.75 / 1.86 |
+
+Whole run: mean 8.40 ms (v368 8.41), missed 0.78 a second (0.95), GPU 61 % (60), longest frame 52 ms, 1 frame over 25 ms,
+r187 with 0 repairs, ended in explore. Script time is 0.1 to 0.25 ms lower in every chapter.
+
+**2. The whole qubits story, v372** (same columns; v368's run `yxjg`, then v372):
+
+| Chapter | v368 | v372 |
+|---|---|---|
+| 1 | 8.38 / 9.35 / 0.68 / 1.38 | 8.37 / 9.2 / 0.60 / 1.32 |
+| 2 | 8.37 / 9.13 / 0.51 / 1.45 | 8.37 / 9.2 / 0.51 / 1.42 |
+| 3 | 8.4 / 9.84 / 1.00 / 1.92 | 8.36 / 9.46 / 0.43 / 1.76 |
+| 4 | 8.38 / 10.14 / 0.65 / 1.55 | 8.37 / 9.47 / 0.55 / 1.83 |
+| 5 | 8.39 / 9.39 / 0.73 / 1.67 | 8.36 / 9.23 / 0.36 / 1.66 |
+| 6 | 8.4 / 9.6 / 0.97 / 1.86 | 8.36 / 9.28 / 0.45 / 1.85 |
+| 7 | 8.39 / 9.62 / 0.77 / 1.91 | 8.36 / 9.37 / 0.39 / 1.85 |
+| 8 | 8.38 / 9.63 / 0.67 / 1.8 | 8.39 / 9.37 / 0.80 / 1.78 |
+
+Whole run: mean 8.37 ms (v368's two runs 8.39 and 8.37), missed 0.49 a second (0.76 and 0.46), GPU 52 % (52, 51), longest
+frame 48 ms, 3 frames over 25 ms, 0 repairs, ended in explore. Chapter 4's script time is +0.28 ms: the mode finder's
+work, below the 1 ms mark.
+
+**3. Occlusion across a sleep** (airports in AR, q3x, v371):
+
+| | `--sleep 60` | `--sleep 300` |
+|---|---|---|
+| What made it sleep | the sleep key (`by` "key", `slept` true; asleep: proximity DISABLED, power Asleep) | the sleep key again |
+| Woke | first try | the page woke; the helper's wake check over Wi-Fi failed (`woke.ok` false after 12 tries; adb came back later) |
+| Page hidden / visible | 20.3 s / 65.1 s (asleep about 45 s) | 20 s / 395 s (asleep about 375 s) |
+| Same XR session | yes | yes |
+| Before | granted, depth GPU in metres, 12,236 frames all valid, 0 errors | granted, depth GPU in metres (renewed once, from run 1), 27,521 frames, one invalid, 0 errors |
+| After 1, 10 and 60 s | granted, renewed once, depth frames 14,720 / 15,799 / 21,794 (one invalid), 0 errors, never gave up | granted, renewed twice, 0 errors, never gave up |
+| Verdict | back | back |
+
+**What they found.**
+
+- v371 and v372 are within every mark on q3x (a finding is over 1 ms). Pass is lighter in script time in every chapter;
+  qubits' mode finder costs 0.28 ms in chapter 4 and nothing elsewhere.
+- Which of the three ways puts q3x to sleep: the sleep key does; the proximity broadcasts (given back, let go as taken
+  off) did not. Written into `tools/bench/SPEC.md` 45.1.
+- On q3x a sleep of about 45 s or about six minutes does not lose occlusion: it is granted again, renewed, with no
+  errors. The failures the owner saw are not explained by waking from sleep. Next is the owner's worn check on r187, then
+  the discussion.
+- After the 300 s sleep, adb over Wi-Fi took longer than the helper's 12 tries to answer. The page woke regardless.
+
+**Untested.** The panel back is drawn only from behind and the bench sits in front, so its look and its first-frame upload
+(about 0.35 MB) are untested on a headset. Worn occlusion (hands, a Sharp-text panel, r187's own depth), the room's story
+lock with real people, the languages buttons in the headset menu and the qubits mode finder's feel are untested. q3u and
+the Quest 2s were not measured by hand.
 
 ## 88. QR codes from the passthrough camera: what Quest Browser offers and what reading costs (networks-v370, q3u, plan row QR)
 
