@@ -40,7 +40,7 @@
   - 1530: Faces (0.9 KB)
   - 1540: Tint and brightness (1.4 KB)
   - 1555: The colour picker (1.6 KB)
-- 1562: Sequences, pressing, sends to the output page, streams (18.7 KB)
+- 1562: Sequences, pressing, sends to the output page, streams (18.8 KB)
   - 1564: Sequences (3.8 KB)
   - 1579: A story's timing in the lane view (6.5 KB)
   - 1588: Press and hover (2.2 KB)
@@ -57,44 +57,44 @@
   - 2053: Data networks (V2): outside editing (7.0 KB)
   - 2118: Data networks (V1b): every move the viewer makes told to the walk (6.5 KB)
   - 2177: Data networks (V3): small networks as spheres (2.4 KB)
-- 2201: Shapes, locks, goggles and behaviours (17.4 KB)
+- 2201: Shapes, locks, goggles and behaviours (18.8 KB)
   - 2203: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 2261: VR goggles (2.3 KB)
-  - 2282: Behaviours (5.0 KB)
-  - 2325: Things on walls (3.7 KB)
-- 2358: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2360: Motions (3.7 KB)
-  - 2395: Recorded paths (13.7 KB)
-  - 2513: The ghost, Pause and placing what moves (5.4 KB)
-  - 2562: A model's timeline (4.0 KB)
-  - 2600: As it moves: clip by distance (3.8 KB)
-- 2632: Editing, performance and saving (76.9 KB)
-  - 2634: Nothing see-through while editing (3.1 KB)
-  - 2664: Performance (4.6 KB)
-  - 2706: Editing without the cost (2.7 KB)
-  - 2732: Frame time while editing (v242) (48.8 KB)
-  - 3192: Editing (11.3 KB)
-  - 3293: The panes (5.3 KB)
-  - 3342: Saving (1.1 KB)
-- 3355: Example scenes, placement, shared rooms and trackers (23.2 KB)
-  - 3357: Example scenes (4.2 KB)
-  - 3395: Placement in a headset (5.4 KB)
-  - 3445: Shared rooms (0.7 KB)
-  - 3455: Trackers (0.5 KB)
-  - 3463: The Bliss XP room (example scene) (4.1 KB)
-  - 3498: The studio tour (example scene) (2.2 KB)
-  - 3521: Game screens (0.9 KB)
-  - 3532: The tracker guide (example scene) (2.9 KB)
-  - 3559: Untested on a headset (2.2 KB)
-- 3581: Live sound (v162) (0.9 KB)
-- 3592: Props on trackers and a character worn with them (6.5 KB)
-  - 3594: The trackers here (0.5 KB)
-  - 3601: Props (0.9 KB)
-  - 3612: A character worn with trackers (3.0 KB)
-  - 3641: Takes (0.6 KB)
-  - 3650: Mirror the visitor (1.5 KB)
-- 3667: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3723: From CLAUDE.md (1.9 KB)
+  - 2261: VR goggles (3.7 KB)
+  - 2294: Behaviours (5.0 KB)
+  - 2337: Things on walls (3.7 KB)
+- 2370: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2372: Motions (3.7 KB)
+  - 2407: Recorded paths (13.7 KB)
+  - 2525: The ghost, Pause and placing what moves (5.4 KB)
+  - 2574: A model's timeline (4.0 KB)
+  - 2612: As it moves: clip by distance (3.8 KB)
+- 2644: Editing, performance and saving (76.9 KB)
+  - 2646: Nothing see-through while editing (3.1 KB)
+  - 2676: Performance (4.6 KB)
+  - 2718: Editing without the cost (2.7 KB)
+  - 2744: Frame time while editing (v242) (48.8 KB)
+  - 3204: Editing (11.3 KB)
+  - 3305: The panes (5.3 KB)
+  - 3354: Saving (1.1 KB)
+- 3367: Example scenes, placement, shared rooms and trackers (23.2 KB)
+  - 3369: Example scenes (4.2 KB)
+  - 3407: Placement in a headset (5.4 KB)
+  - 3457: Shared rooms (0.7 KB)
+  - 3467: Trackers (0.5 KB)
+  - 3475: The Bliss XP room (example scene) (4.1 KB)
+  - 3510: The studio tour (example scene) (2.2 KB)
+  - 3533: Game screens (0.9 KB)
+  - 3544: The tracker guide (example scene) (2.9 KB)
+  - 3571: Untested on a headset (2.2 KB)
+- 3593: Live sound (v162) (0.9 KB)
+- 3604: Props on trackers and a character worn with them (6.5 KB)
+  - 3606: The trackers here (0.5 KB)
+  - 3613: Props (0.9 KB)
+  - 3624: A character worn with trackers (3.0 KB)
+  - 3653: Takes (0.6 KB)
+  - 3662: Mirror the visitor (1.5 KB)
+- 3679: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3735: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1620,8 +1620,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   pitch roll, speed, vx vy vz, acc, spin; size, shown, clip, path, motion phase; near: the nearest head; a cube's count of
   heads inside) mapped from a range (*Range from its movement*: 5 s watched) to a CC (14-bit with `wide`), a threshold
   note or OSC, which the output page sends; *Try* sweeps it. *Trail* on an object, shape, empty or sound (`trail { len, w,
-  col }`) and the scene's *Hand trails* (`settings.hands`): one batched additive ribbon (`engine/e6x_trails.js`, the ships'
-  blending), drawn by every device at the circle from what it draws, nothing sent; `STUDIO.trails()`. Loops on the beat
+  col }`) and the scene's *Hand trails* (`settings.hands`): one batched additive ribbon (`engine/e6x_trails.js`, the
+  blending the spaceship extra's glows use), drawn by every device at the circle from what it draws, nothing sent; `STUDIO.trails()`. Loops on the beat
   (`engine/e6w_loops.js`): a recorded path's `sync: 'beat'` and `beats` lock it to the room's beat `bt` (stretching with
   the tempo; *On the beat* on its card, *Record on the beat* 1/2/4/8 bars with a count-in to the next downbeat, stopping
   itself at the end one); a sequence's `beats` likewise, with *Record events* (1/2/4/8 bars, grid, overdub): shared
@@ -2278,6 +2278,18 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   scene with goggles loads `flight.js` (`gogStep`, once); a grip on them fetches the cell's data (`gogTaken`). Wearing is
   each person's own: never in `state()` or `layout.json`. `STUDIO.goggles()`; `node tools/smoke.mjs --only goggles`.
   Untested on a headset: the grab to the face, the gesture off, the game itself (see the shell's section).
+- **Goggles naming an extra** (v373, FORMAT `networks-80`; the owner, 17 December 2026: the goggles start "any game they
+  name"). The record's optional `game`: an extra's key (`extras/<key>/`, the shell's slot `HOST.extras`: "Extras" in
+  `docs/agents/shell.md`), kept only on goggles and only when set (absent, or `'flight'`: the shell's flight as before; a
+  bad key, or `game` on another shape, makes the record bad: an older device takes such goggles as bad, hence the FORMAT).
+  The card's *They start* row offers *The flight* and every extra listed on this device by its title (`gogBlocks`,
+  `HOST.extras.list()`; the act `i:game`, one Undo step), and the line above says what they start; goggles naming an
+  extra not on this device show it as *<key> (not here)* with a line saying they start nothing here. In a headset, brought
+  to the face (the same 0.2 m), they start it (`HOST.extras.start(key, 'goggles')`, fetched first if it is not here) and
+  are back where they stand at once; refused (not on this device, a newer version needed, presenter mode, another holding
+  the controllers) the shell's notice says why once a carry and they stay in the hand. A scene whose goggles all name an
+  extra does not load `flight.js`. What the extra then does is its own (the spaceships launch). Tests: the goggles block's
+  *a pair naming an extra* step. Untested on a headset: the start at the face.
 
 ### Behaviours
 

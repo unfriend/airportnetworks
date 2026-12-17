@@ -192,9 +192,6 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   (`HOST.shellLink`), called from the session's frame hook ("Takes: record and play" in shell.md). `tools/takes/make.mjs` -
   synthetic takes: `bench/takes/walk.json` (`--check`), the take `bench/probes/takes.js` plays on the headset, and with
   `--copy <scenes folder>` a copy with two takes for a test relay.
-- `ships.js` - the spaceships (`HOST.ships`, v132), the shell's own mini-game in headsets, loaded on demand since v226
-  (`HOST.mods`: with occlusion, or when someone's ship is first heard) and linked in to `shared.js` as it comes
-  (`HOST.shellLink`; see "Spaceships" below).
 - `flight.js` - the VR goggles' game (`HOST.flight`, v197): a flight through the cell of *Back into the cell*, the
   shell's own, loaded on demand by `HOST.flightLoad()` (the studio, for its goggles); "VR goggles" in
   `docs/agents/shell.md`.
@@ -389,7 +386,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/sfx-cues.mjs` - the stories' sound cues checked without listening (see "Sound effects");
   `tools/update.mjs` - update test for the service worker; `tools/live.mjs` -
   hot reload and live updates test; `tools/release.mjs` - writes `version.json`
-  (a release step), stamps `index.html`'s `MODS_FP` (the fingerprints of `occlusion.js`, `ships.js`, `notes.js`, `perfrun.js`, `bench.js`, `engine.js`, `globe-land.js` and `takes.js`; it refuses to run without the stamp, `--check` fails while it is stale; "The shell's modules on demand" in shell.md), and `sw.js`'s story files (`SHELL`: the studio, from `stories/list.js`; the design room's until v217) and narrations (`AUDIO`:
+  (a release step), stamps `index.html`'s `MODS_FP` (the fingerprints of `occlusion.js`, `notes.js`, `perfrun.js`, `bench.js`, `engine.js`, `globe-land.js` and `takes.js`; it refuses to run without the stamp, `--check` fails while it is stale; "The shell's modules on demand" in shell.md), and `sw.js`'s story files (`SHELL`: the studio, from `stories/list.js`; the design room's until v217) and narrations (`AUDIO`:
   empty since v187, there is no `audio/` folder; each story's narration is in its package); `tools/collab.mjs` -
   shared rooms test (see Testing); `tools/narration.mjs` - writes
   `docs/narration.md` from the running stories; `tools/pace.mjs` - writes the
@@ -657,6 +654,16 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/packages/scan.mjs`, never by hand; committed, `{ "api": 1, "packages": [] }` with none). Not in `SHELL`: the
   service worker keeps what a device opened in a cache of its own (`networks-packages`, kept across releases); the relay
   serves it deep (`APP_DIRS`, `APP_DEEP`) and never writes there.
+- `extras/` - the extras (v373; the contract `extras/README.md`; the shell's slot `HOST.extras`: "Extras" in
+  `docs/agents/shell.md`): things the shell offers beside the stories, each a folder `extras/<key>/` (`extra.json`, its
+  entry script, an optional sounds script, its `README.md`) that nothing outside it names, and `extras/index.json`
+  (written by `tools/packages/scan.mjs` beside `packages/index.json`, never by hand). `extras/ships/` - the spaceships
+  (v132, the shell's `ships.js` until v373): `ships.js` (the game), `sounds.js` (its eleven sounds), `README.md` (how it
+  plays, the shared set, its tests). Kept like the packages: the service worker's `networks-packages` cache (each listed
+  extra's code and sounds taken at install), the relay serving it deep (`APP_DIRS`, `APP_DEEP`), no `VERSION` for a change
+  inside one.
+- `tools/extras/template/` - a starter extra to copy to `extras/<name>/` (`extra.json` without a key, `main.js`: a menu
+  row turning a small ball in front of you on and off, `README.md`); not an extra itself, never served as one.
 - `tools/packages/` - the story packages' tools: `SPEC.md` (the contract: the folder, `story.json`, the index, the shell,
   the service worker, the relay, shared rooms, the rules, the reserved keys the scan reads), `scan.mjs` (writes
   `packages/index.json`; `--check`, `--root`), `check.mjs` (a package's rules, and with `--load` opened headless;

@@ -2,21 +2,21 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 31: The folder (1.9 KB)
-- 53: The index: `tools/packages/scan.mjs` (1.6 KB)
-- 70: The shell (`index.html`, `HOST.packages`) (7.7 KB)
-- 135: The service worker (`sw.js`) (8.0 KB)
-- 211: The relay (`relay/server.mjs`) (0.8 KB)
-- 222: Shared rooms (1.2 KB)
-- 236: Miniatures (v190) (1.3 KB)
-- 250: The rules a package keeps (0.5 KB)
-- 258: The app's own stories as packages (v185) (3.9 KB)
-- 296: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 378: Writing one (21.1 KB)
-  - 389: The template (`tools/packages/template/`) (7.9 KB)
-  - 447: The example (`packages/hello/`) (3.1 KB)
-  - 480: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 503: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 533: Checking one (`tools/packages/check.mjs`) (3.7 KB)
+- 53: The index: `tools/packages/scan.mjs` (1.8 KB)
+- 74: The shell (`index.html`, `HOST.packages`) (7.7 KB)
+- 139: The service worker (`sw.js`) (8.0 KB)
+- 215: The relay (`relay/server.mjs`) (0.8 KB)
+- 226: Shared rooms (1.2 KB)
+- 240: Miniatures (v190) (1.3 KB)
+- 254: The rules a package keeps (0.5 KB)
+- 262: The app's own stories as packages (v185) (3.9 KB)
+- 300: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
+- 382: Writing one (21.1 KB)
+  - 393: The template (`tools/packages/template/`) (7.9 KB)
+  - 451: The example (`packages/hello/`) (3.1 KB)
+  - 484: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 507: Back into the cell (`packages/ppicell/`) (2.9 KB)
+  - 537: Checking one (`tools/packages/check.mjs`) (3.7 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -62,6 +62,10 @@ deep (the relay serves no deeper). A folder is left out, with a line saying why,
 JSON, lacks a field or has a wrong one, its key differs from the folder's name, is taken or reserved, or it has no
 `main.js`. The scan's `--check` is no test of stale builds (it fingerprints whatever `main.js` is on disk): after a merge
 `node tools/engine/all.mjs --check` says that. With no packages the index is `{ "api": 1, "packages": [] }`, committed, so the app's fetch always finds it.
+
+Since v373 the same run writes `extras/index.json` too, the extras' index (`extras/<key>/extra.json`, the same
+fingerprints, `test/` left out besides; `--check` names an entry whose folder is gone): `docs/agents/shell.md`, "Extras",
+and `extras/README.md`.
 
 Run it after adding, changing or removing anything in a package (a package's author does, and commits the index with
 the folder). `node tools/packages/check.mjs packages/<key>` checks a package's rules (`SPEC.md`, "The rules a package

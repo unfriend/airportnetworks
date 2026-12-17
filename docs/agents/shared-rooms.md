@@ -13,95 +13,95 @@
   - 626: The join and leave sounds (developer mode) (2.2 KB)
   - 650: Record every device (developer mode) (4.1 KB)
   - 688: A pick waits for the presser's copy (3.2 KB)
-- 719: Joining a room: the client, peer to peer, rooms on this network (22.9 KB)
-  - 733: Peer to peer (4.6 KB)
-  - 780: A room on this device (1.8 KB)
-  - 800: Room names (2.4 KB)
-  - 827: Rooms on this network (7.4 KB)
-  - 898: Bench rooms (v293, `tools/bench/SPEC.md` 32) (3.5 KB)
-  - 935: A fresh shared space (1.4 KB)
-  - 955: Re-align (0.6 KB)
-- 966: The room setup guide and Touch the spot (21.9 KB)
-  - 1010: The startup flow (2.3 KB)
-  - 1036: The check by eye (4.5 KB)
-  - 1081: Asking a headset from the laptop (5.4 KB)
-  - 1135: A check on its own (1.3 KB)
-  - 1150: Touch the spot (1.8 KB)
-  - 1169: Presence carries `lu` (2.2 KB)
-- 1193: Walking into circles, rings, cards and icons (14.8 KB)
-  - 1224: Circles asked first (5.7 KB)
-  - 1278: A station in a headset: ring and card (3.0 KB)
-  - 1310: In a circle, icons only (1.4 KB)
-  - 1327: Follow a person (pages only) (1.5 KB)
-- 1345: Cameras for people outside the headsets (25.6 KB)
-  - 1416: The desktop preview camera (18.1 KB)
-    - 1438: The pretend session and its place in the room (4.2 KB)
-    - 1480: Placing and fine-tuning on a computer (2.6 KB)
-    - 1506: Keys and the mouse (5.2 KB)
-    - 1556: From a headset, stopping, tests (4.0 KB)
-- 1594: The output page (MIDI and OSC) (9.1 KB)
-  - 1632: The page, its sends and its limits (5.4 KB)
-- 1683: Arranging stations and station icons (5.9 KB)
-  - 1695: Station icons and halos (0.7 KB)
-  - 1704: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1745: Pages that are not stories, in a room (6.9 KB)
-  - 1759: The studio in a room (5.5 KB)
-- 1814: Moving a station by hand, and the two locks (5.2 KB)
-  - 1833: Two locks (3.6 KB)
-- 1875: The headset's menu (34.5 KB)
-  - 1883: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
-  - 1961: The menu: Story tab (1.2 KB)
-  - 1975: The menu: Settings tab (4.2 KB)
-  - 2014: The menu: Circles tab and the keypad (2.7 KB)
-  - 2041: The menu: Debug tab (6.6 KB)
-  - 2100: The menu: pages a story adds (3.0 KB)
-  - 2129: Limited and full menus (8.2 KB)
-- 2209: Drawing people, and the room's running costs (18.1 KB)
-  - 2227: A room's running costs cut (v222) (7.9 KB)
-  - 2302: The headset tick and its profile (v252) (1.5 KB)
-  - 2319: The menu's hover (0.8 KB)
-  - 2329: People's names (1.3 KB)
-  - 2342: Other people in a headset (5.0 KB)
-- 2393: People's bodies (13.0 KB)
-  - 2487: A story's own figures (3.2 KB)
-- 2519: At a station: the scene, the panel and the first question (6.0 KB)
-  - 2564: No Stories screen in a shared room (1.2 KB)
-  - 2580: The question the menu asks in VR (0.3 KB)
-- 2586: The room's floor, the shared space and calibration (34.7 KB)
-  - 2613: Floor spots (4.1 KB)
-  - 2657: The shared space (3.3 KB)
-  - 2692: Standby with the shared space in use (2.0 KB)
-  - 2712: Off and on again (2.6 KB)
-  - 2740: The browser's store of saved anchors can be full (0.9 KB)
-  - 2755: Calibrating (1.5 KB)
-  - 2773: Areas: more tape crosses in one room (7.2 KB)
-  - 2841: Places: a calibration kept per room (10.6 KB)
-- 2945: The explore view and others' moves (4.1 KB)
-  - 2956: Others' moves, smooth (3.1 KB)
-- 2989: The relay (28.9 KB)
-  - 3027: Updating a room (12.5 KB)
-  - 3146: The relay's password (2.8 KB)
-  - 3176: The studio's scenes on the relay (4.7 KB)
-  - 3223: The studio's scenes in R2 (5.1 KB)
-- 3274: How a story hooks into the room (16.9 KB)
-  - 3296: A story's state version (2.0 KB)
-  - 3319: The hooks every story keeps (6.3 KB)
-  - 3388: The pointer, grab, begin and update lines (2.3 KB)
-  - 3420: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3469: What stories share (17.3 KB)
-  - 3474: What each story shares (12.6 KB)
-  - 3504: The cell story's shared networks (1.7 KB)
-  - 3522: Rules that matter most (1.6 KB)
-  - 3550: Testing and what is not confirmed on headsets (1.3 KB)
-- 3565: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3602: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3618: The wire and who hears whom (3.3 KB)
-  - 3652: Sending, hearing and voices (4.0 KB)
-  - 3693: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3749: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3757: The bridge and the relay (v126) (3.6 KB)
-  - 3792: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3866: From CLAUDE.md (2.0 KB)
+- 719: Joining a room: the client, peer to peer, rooms on this network (23.3 KB)
+  - 736: Peer to peer (4.6 KB)
+  - 783: A room on this device (1.8 KB)
+  - 803: Room names (2.4 KB)
+  - 830: Rooms on this network (7.4 KB)
+  - 901: Bench rooms (v293, `tools/bench/SPEC.md` 32) (3.5 KB)
+  - 938: A fresh shared space (1.4 KB)
+  - 958: Re-align (0.6 KB)
+- 969: The room setup guide and Touch the spot (21.9 KB)
+  - 1013: The startup flow (2.3 KB)
+  - 1039: The check by eye (4.5 KB)
+  - 1084: Asking a headset from the laptop (5.4 KB)
+  - 1138: A check on its own (1.3 KB)
+  - 1153: Touch the spot (1.8 KB)
+  - 1172: Presence carries `lu` (2.2 KB)
+- 1196: Walking into circles, rings, cards and icons (14.8 KB)
+  - 1227: Circles asked first (5.7 KB)
+  - 1281: A station in a headset: ring and card (3.0 KB)
+  - 1313: In a circle, icons only (1.4 KB)
+  - 1330: Follow a person (pages only) (1.5 KB)
+- 1348: Cameras for people outside the headsets (25.6 KB)
+  - 1419: The desktop preview camera (18.1 KB)
+    - 1441: The pretend session and its place in the room (4.2 KB)
+    - 1483: Placing and fine-tuning on a computer (2.6 KB)
+    - 1509: Keys and the mouse (5.2 KB)
+    - 1559: From a headset, stopping, tests (4.0 KB)
+- 1597: The output page (MIDI and OSC) (9.1 KB)
+  - 1635: The page, its sends and its limits (5.4 KB)
+- 1686: Arranging stations and station icons (5.9 KB)
+  - 1698: Station icons and halos (0.7 KB)
+  - 1707: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
+- 1748: Pages that are not stories, in a room (6.9 KB)
+  - 1762: The studio in a room (5.5 KB)
+- 1817: Moving a station by hand, and the two locks (5.2 KB)
+  - 1836: Two locks (3.6 KB)
+- 1878: The headset's menu (34.8 KB)
+  - 1886: Getting around: how the menu opens, floats and is grabbed (8.2 KB)
+  - 1965: The menu: Story tab (1.2 KB)
+  - 1979: The menu: Settings tab (4.3 KB)
+  - 2019: The menu: Circles tab and the keypad (2.7 KB)
+  - 2046: The menu: Debug tab (6.6 KB)
+  - 2105: The menu: pages a story adds (3.0 KB)
+  - 2134: Limited and full menus (8.2 KB)
+- 2214: Drawing people, and the room's running costs (18.1 KB)
+  - 2232: A room's running costs cut (v222) (7.9 KB)
+  - 2307: The headset tick and its profile (v252) (1.5 KB)
+  - 2324: The menu's hover (0.8 KB)
+  - 2334: People's names (1.3 KB)
+  - 2347: Other people in a headset (5.0 KB)
+- 2398: People's bodies (13.0 KB)
+  - 2492: A story's own figures (3.2 KB)
+- 2524: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2569: No Stories screen in a shared room (1.2 KB)
+  - 2585: The question the menu asks in VR (0.3 KB)
+- 2591: The room's floor, the shared space and calibration (34.7 KB)
+  - 2618: Floor spots (4.1 KB)
+  - 2662: The shared space (3.3 KB)
+  - 2697: Standby with the shared space in use (2.0 KB)
+  - 2717: Off and on again (2.6 KB)
+  - 2745: The browser's store of saved anchors can be full (0.9 KB)
+  - 2760: Calibrating (1.5 KB)
+  - 2778: Areas: more tape crosses in one room (7.2 KB)
+  - 2846: Places: a calibration kept per room (10.6 KB)
+- 2950: The explore view and others' moves (4.1 KB)
+  - 2961: Others' moves, smooth (3.1 KB)
+- 2994: The relay (28.9 KB)
+  - 3032: Updating a room (12.5 KB)
+  - 3151: The relay's password (2.8 KB)
+  - 3181: The studio's scenes on the relay (4.7 KB)
+  - 3228: The studio's scenes in R2 (5.1 KB)
+- 3279: How a story hooks into the room (17.1 KB)
+  - 3301: A story's state version (2.0 KB)
+  - 3324: The hooks every story keeps (6.5 KB)
+  - 3394: The pointer, grab, begin and update lines (2.3 KB)
+  - 3426: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3475: What stories share (17.3 KB)
+  - 3480: What each story shares (12.6 KB)
+  - 3510: The cell story's shared networks (1.7 KB)
+  - 3528: Rules that matter most (1.6 KB)
+  - 3556: Testing and what is not confirmed on headsets (1.3 KB)
+- 3571: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3608: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3624: The wire and who hears whom (3.3 KB)
+  - 3658: Sending, hearing and voices (4.0 KB)
+  - 3699: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3755: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3763: The bridge and the relay (v126) (3.6 KB)
+  - 3798: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3872: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -725,7 +725,10 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
   still pending is not sent again: on one socket every set is acknowledged or refused, and a new socket's welcome clears
   `C.pending`, so a re-send could deliver nothing new, and on a slow page re-sends with fresh `cid`s never ended and a
   late copy started a merge war over a station's explore state), members, the relay's clock (ping/pong), presence
-  (`p.<member>` at 15 Hz, with `ts`) and effects (`e.<station>`); it reconnects with backoff and brings the
+  (`p.<member>` at 15 Hz, with `ts`) and effects (`e.<station>`); since v373 (`FORMAT` networks-80) a presence also
+  carries `x: { <key>: ... }`, each extra's part (`HOST.extras.out()`: the spaceships' ship and shared set, until then the
+  field `sh`), and an extra's effects go on its own room-wide key `x.<key>` (until then the spaceships' `ships`), handed to
+  `HOST.extras.presIn` and `fxIn`, never to a story's hook (`docs/agents/shell.md`, "Extras"; `extras/README.md`); it reconnects with backoff and brings the
   room back after a relay restart; its pump runs from a timer and from
   animation frames (long frames starve timers). Log: `window.__collabLog` (and
   `#debug`).
@@ -1909,8 +1912,9 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
   - The menu opens and closes with a click of either stick (`sticks`: `buttons[3]`, rising edge, per input source; a
     stick held down as its controller appears is no click; no story uses it: they use the stick's axes; it opens or
     closes once 0.4 s have passed with no second click of that stick, `CLK`: the left stick clicked twice turns moving
-    with the sticks on or off (the right stick clicked twice launches or lands a spaceship; while one flies, a press
-    of the right stick pushed past 0.5 from its middle counts for nothing) and never the menu, the other stick clicked
+    with the sticks on or off (the right stick clicked twice is kept for the extras, `HOST.extras.press('stick2')`: it
+    launches or lands a spaceship where that extra is here, and does nothing without one; while the controllers' holder
+    steers with it, a press of the right stick pushed past 0.5 from its middle counts for nothing) and never the menu, the other stick clicked
     meanwhile counts as the same click, so both at once still toggle it once; "Moving with the sticks" under "Four
     headset settings"; `buttons[4]`, A and X, plays and pauses nothing), or with tracked hands two pinches of the left
     hand within 0.4 s while its ray points at none of the panels (`pinched`, from the session's `selectstart`: not at
@@ -1986,8 +1990,9 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
     `HOST.xr`; in a room the first three the room's, *Subtitles* this headset's own choice over the room's default
     since v215), *Moving with the sticks: on/off* (v125, this headset's own, the whole width with a note under it,
     greyed with the reason in AR, in a shared room and in the studio: "Moving with the sticks" under "Four headset
-    settings"), *Spaceship: launch* / *Spaceship: land* (v132, the whole width with a note under it that the right
-    stick clicked twice does the same, greyed with the reason where no ship can fly: "Spaceships"), *Frame rate:
+    settings"), a row for each extra here with a menu entry (v373, `HOST.extras.rows()`, id `extra:<key>`: the spaceships'
+    *Spaceship: launch* / *Spaceship: land*, v132, the whole width with a note under it that the right
+    stick clicked twice does the same, greyed with the reason where no ship can fly; none without an extra: `docs/agents/shell.md`, "Extras"), *Frame rate:
     on/off* (the frame-rate read-out, this headset's own: "Four headset settings") and beside it *Take all stories* (v263,
     `takeall`, `takeRow`: the Stories screen's row on a page, `HOST.offline.take(true)`, every story's files and narration
     on this headset for use offline; the button carries the progress: *Taking all: n%* in steps of 5 (v264: `takeSig`
@@ -3349,11 +3354,12 @@ reference, `packages/flock/src/engine/`):
 - Moving with the sticks (v125), the line after `xrSig`:
   `const xrWalking = () => !!(HOST.xr && HOST.xr.walking && HOST.xr.walking());` (the shell moves this headset with the
   sticks in VR: "Moving with the sticks" under "Four headset settings"); in `xrPoint` the explore view's spin and zoom by
-  the stick waits on it, and since v132 on a spaceship flying with that controller,
-  `if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.ships && HOST.ships.claims(c.src)))`, while a carried scene's
+  the stick waits on it, and since v132 on a spaceship flying with that controller (since v373 on any holder of it, the
+  shell's slot: an extra's spaceship),
+  `if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.extras && HOST.extras.claims && HOST.extras.claims(c.src)))`, while a carried scene's
   reach by its stick in `carry` does not (its grip is held, so the shell leaves that stick to the story). The studio
   switches its own sticks with it and moves you itself while it is on (`sticks: { say(on), note }` in its returned
-  object: "The studio's two stick modes"). No story reads A or X (`buttons[4]`) since v125.
+  object: "The studio's two stick modes"). No story reads A or X (`buttons[4]`) since v125, nor the right stick's double click: both are kept for the extras (v373).
 - The All stories circle's lines (v104), after `xrAway`: `const xrCards = () => !!(HOST.room && HOST.room.cards &&
   HOST.room.cards());` and `const xrAllHere = () => !!(HOST.room && HOST.room.allHere && HOST.room.allHere());`;
   `xrSig` ends with `+ (xrAllHere() ? 'A' : '')` (the panel redraws with its Stories button); in `xrBegin`, before the

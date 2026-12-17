@@ -24,7 +24,7 @@
 //   buttons (the ray taken: the shell's hover a 'panel', the story's ray drawn to it), then down at the floor (held: the
 //   short 0.6 m ray to nothing). Then the full menu for a moment (the test override, put back) and its Spaceship button:
 //   no button to press on a held headset; on a free one a button. Judged only where the ship could fly here
-//   (HOST.ships.whyNot() empty: a right controller connected); otherwise the button is greyed for that reason too, and the
+//   (the ships' whyNot() empty, HOST.extras.get('ships'): a right controller connected); otherwise the button is greyed for that reason too, and the
 //   step says 'Spaceship not judged' (ship.judged false). Nothing on the menu is pressed.
 // - 'beam' (a held headset while the presenter sweeps its pretend ray): the presenter's ray drawn here (peopleDrawn().rays,
 //   drawn within 2 s), this headset's own connected controllers' rays drawn 0 long (ownJudged false where none is
@@ -170,12 +170,16 @@ HOST.bench.probe('presenter', async (api, args) => {
       for (let k = 0; k < 4; k++) { await api.frames(1); offS.push((peek(HAND, null) || {}).ray || 0); }
       await run;
       out.on = onS; out.off = offS;
-      // the Spaceship button, on the full menu for a moment (the test override, put back below)
-      if (!HOST.ships && HOST.mods) await HOST.mods.load('ships');
+      // the Spaceship button, on the full menu for a moment (the test override, put back below); since v373 the ships are
+      // an extra (HOST.extras, extras/ships/, its menu row 'extra:ships'), before it the shell's module HOST.ships ('ship')
+      const XS = HOST.extras;
+      if (XS) { try { if (XS.ready) await XS.ready(3000); await XS.load('ships'); } catch (e) { /* not here: said below */ } }
+      else if (!HOST.ships && HOST.mods) await HOST.mods.load('ships');
+      const SH = XS ? G(() => XS.get('ships'), null) : HOST.ships;
       C.menuLevel({ force: true });
       await api.frames(2);
-      const sr = G(() => C.menuFind('ship'), null);
-      out.ship = { has: !!sr, fn: !!(sr && sr.fn), whyNot: HOST.ships && HOST.ships.whyNot ? String(G(() => HOST.ships.whyNot(), '') || '').slice(0, 80) : 'no ships module' };
+      const sr = G(() => C.menuFind(XS ? 'extra:ships' : 'ship'), null);
+      out.ship = { has: !!sr, fn: !!(sr && sr.fn), whyNot: SH && SH.whyNot ? String(G(() => SH.whyNot(), '') || '').slice(0, 80) : 'no spaceship extra here' };
       out.ship.judged = !out.ship.whyNot;   // (where the ship could not fly anyway the button is greyed for that too: nothing proven)
     } finally {
       G(() => C.panelOpen(false));

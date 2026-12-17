@@ -1,13 +1,13 @@
 # Releases, pushes and the md files
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 19: Releasing (1.1 KB)
-- 33: Built files (2.6 KB)
-- 55: Rebuilding dependants (3.5 KB)
-- 90: The logbook and the md files (1.5 KB)
-- 106: Vendoring: the three tiers (2.6 KB)
-- 135: Files a build rewrites (1.2 KB)
-- 149: Git steps (0.7 KB)
+- 19: Releasing (1.7 KB)
+- 38: Built files (2.8 KB)
+- 61: Rebuilding dependants (3.5 KB)
+- 96: The logbook and the md files (1.5 KB)
+- 112: Vendoring: the three tiers (2.6 KB)
+- 141: Files a build rewrites (1.2 KB)
+- 155: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -29,6 +29,11 @@ December 2026)" and "House rules and the owner's working words".
   goes to `dev` first, then `main` once the owner has tried it.
 - A change to one package's files alone needs no new `VERSION` (`AGENTS.md`, "The app in brief"); an author publishes
   with `node tools/packages/publish.mjs <key> "<what changed>"` (`docs/working-on-a-story.md`).
+- Nor does a change inside an extra's folder (`extras/<key>/`, v373: the spaceships), or adding or removing one: run
+  `node tools/packages/scan.mjs` and commit `extras/index.json` with it. Its files are not shell files (not in `SHELL`,
+  `APP_FILES`, `MODS_FP` or the shell's id): the page reads the index each time it starts, fetches each file at its
+  fingerprint's address, and the service worker keeps them in the packages' cache, taking each listed one's code and
+  sounds at install (`extras/README.md`, "The index").
 
 ## Built files
 
@@ -40,6 +45,7 @@ of step).
 | `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) |
 | `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
 | `packages/index.json` | `packages/*/` (the order: each `story.json`'s `order`) | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it) |
+| `extras/index.json` (v373) | `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs`, the same run (`--check` names an entry whose folder is gone) |
 | `shared.js`, `index.html`, `tools/smoke.mjs` (16 December 2026) | their parts: `tools/shell/shared/`, `tools/shell/index/`, `tools/smoke/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file) | `node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line's part) |
 | `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
 | `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |

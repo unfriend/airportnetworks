@@ -11302,6 +11302,8 @@ async function reloadRound() {
       const shell = [...((/const SHELL = \[([^\]]*)\]/.exec(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) || [])[1] || '').matchAll(/'\.\/([^']+)'/g)].map(m => m[1]);
       for (const f of new Set([...FILES, ...shell])) if (fs.existsSync(path.join(root, f))) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.copyFileSync(path.join(root, f), path.join(d, f)); }
       for (const x of ['stories', 'icons']) fs.cpSync(path.join(root, x), path.join(d, x), { recursive: true });
+      // (the extras, v373: their folders and index, as the relay serves them; a copy without them runs with none)
+      if (fs.existsSync(path.join(root, 'extras'))) fs.cpSync(path.join(root, 'extras'), path.join(d, 'extras'), { recursive: true });
       fs.cpSync(path.join(root, 'packages'), path.join(d, 'packages'), { recursive: true, filter: f => !/[\\/]packages[\\/][^\\/]+[\\/](src|audio)$/.test(f) });
     }
     const ed = (f, re, to) => fs.writeFileSync(path.join(d, f), fs.readFileSync(path.join(d, f), 'utf8').replace(re, to));

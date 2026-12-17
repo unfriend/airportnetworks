@@ -8,12 +8,12 @@
 - 182: Cross-checks with pinned libraries (2.4 KB)
 - 202: Listing the tests and the docs' tools (4.9 KB)
 - 256: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 302: The smoke test (`tools/smoke.mjs`) (81.4 KB)
-  - 354: Smoke blocks (46.9 KB)
+- 302: The smoke test (`tools/smoke.mjs`) (81.8 KB)
+  - 354: Smoke blocks (47.3 KB)
   - 438: `--only <words>` and `--block <id>` (2.0 KB)
   - 460: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 470: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 714: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.0 KB)
+- 714: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
 - 812: Other tools (53.5 KB)
 - 884: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
 - 896: Known red results on this machine (31.4 KB)
@@ -377,8 +377,8 @@ tablets, iPhone) and `old links`.
 | `away idle` | own page, 1-2 min | the away lines (`xrIdle`) in every story and page; what the airports, qubits and flock do at a station and away; since v270 the cards are read through `HOST.home.cards()` and `parts().land` (mode `hosted`), and the studio has its own expected lines 4, 6 and 8 (`OWN.studio`: `walkTop`, `LOOKS.unhide`, `pT`), the block having been red on them before |
 | `uploads` | own page, 1-2 min | a paused story sends no buffer to the graphics card; the robots' floor goes as trail boxes |
 | `stick moving` | own page, 1-2 min, 12 steps | moving with the sticks, smooth turning, the menu on a stick click, an anchor not moving with you; and since v270 the sticks while a grip carries (airports and flock, by numbers with the hands at the seat, never the origin: spin at two elevations with the pole check, tilt, size by 2^(1/3) a step and its clamps at 4 and 0.25, push by e^0.75, the trigger swap, `trigFree`, the other controller's explore stick untouched, a ship's claim reading nothing, no allocation inside `carry`, Free moving off as a pure yaw kept after release and no jump when switched mid-carry, the panel's push and spin and never a size, the flock's scene never carried; the dive's carry outside Around you; moving with the sticks on: only the carrying controller steers) and the hint fit: seven stories' `xrHint` at most 2 lines at 22 px, the pass story's `xr.hint*` in both languages at most 3 lines at 21 px, `gripHint`'s words in shared.js. Its last step reads every story's program as the shell puts it together (v283: `HOST.engine.assemble` of a main.js in the form), and a made-up program without the `xrWalking` line must be named |
-| `spaceship` | own page, a few minutes | launch, steering, boost, shield and health, drones, pickups, relay time. Timing-sensitive: its steps wait past the first second (test fix at 8c59e50) |
-| `goggles` | own page, 640 x 400, about 1 min | the studio's VR goggles: taken by the grip, on at the face, nothing written; `flight.js` loaded |
+| `spaceship` | own page, about 30 s | the spaceship extra (`extras/ships/`, v373; the test reaches it as `SHIP`, `HOST.extras.get('ships')`): launch, steering, boost, shield and health, drones, pickups, relay time, its menu row `extra:ships`. Passed over with one line when `extras/index.json` does not list it (a copy without the folder). Timing-sensitive: its steps wait past the first second (test fix at 8c59e50) |
+| `goggles` | own page, 640 x 400, about 1 min | the studio's VR goggles: taken by the grip, on at the face, nothing written, the controllers the shell's holder's (`flight`; the spaceship refused where it is here); `flight.js` loaded; (v373) goggles naming an extra: the record's `game`, the card's *They start* row, one not here said so |
 | `occlusion` | own page | real-world occlusion with a pretend AR depth layer: hidden where nearer, both eyes, smooth edges, sleep and wake, watchdog, context loss; while AR's ladder asks for less (v327) no depth asked for, the Debug line and the row's note saying why (none while the mode hides nothing), the row's press asking for everything again and keeping the mode, then saying to enter AR again; the room scan with nothing in it at its first merge (v327's fix: no *Occlusion: the room* warning, the merge counted, the wall merged once it comes). Depth is never paused. Since plan row OL (16 December 2026) its `occl` events in the run log, through a stand-in run (`HOST.notes`'s `running` and `runEvent` alone) from the short hide to the context's loss: the wake's `renew` and `back`, the Debug line's `state` (granted, stopped, gave up, none at the session's end), the one `gave up`, each `mode` with what changed it (`scene`, `story change`, `menu`) and the new session's `session`. Like the rest of the block, it needs `occlusion.js` to match `MODS_FP` |
 | `eye lock` | own page | (v228) the shell's lock on a headset's eye cameras: a draw hook calling `getWorldDirection` ... `updateWorldMatrix` on them leaves them where three.js put them (VR, after a change of story, AR), and a frame left drawing elsewhere is put back (see the paragraph above the table) |
 | `frame rate` | own page, about 5 min | `FPS_FAKE` pretend Quest: refresh-rate ladder, foveation, the read-out and double B. Do not rename `FPS_FAKE` (perf reads it) |
@@ -790,7 +790,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--standby` | `standbyRound` (main) | the pretend headset's standby with the shared space in use |
 | `--narration` | `narrationRound` (main) | narration in headsets and the welcome (pointable since v182) |
 | `--walk` | `walkRound` (main) | moving with the sticks for a VR headset elsewhere in a room. Its `headAt` crash is fixed (row K): it was the room-on-this-device block walking to an Experiment's station |
-| `--ships` | `shipsRound` (main) | spaceships in a shared room: launch, pilots, pickups, drones |
+| `--ships` | `shipsRound` (main) | spaceships in a shared room: launch, pilots, pickups, drones (the extra's presence part `x.ships` and effects key `x.ships`, v373). Passed over with one line when the relay's `extras/index.json` does not list it; `--presenter`'s check of the menu's Spaceship row likewise |
 | `--camera` | `cameraRound` (main) | camera mode with a pretend Quest and a pretend Android phone |
 | `--preview` | `previewRound` (main), about 4 min | the desktop preview camera |
 | `--studio` | `studioRound` (main), about 3 min (133 s on 8 December 2026) | the studio in a room: Studio here, the scene's frame the room's; *Move the scene to this circle* from a page (refused while an item is locked, then every item through the circle's spot on every page and the headset, one Undo step, Undo back everywhere), since row SM with a screen, a link card and a data network (its card left beside it) among them: their turns turned with it, the card moved and turned as its network, its moment kept, Undo putting it back exactly; the three deleted again after |

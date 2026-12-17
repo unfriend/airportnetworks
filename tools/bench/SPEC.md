@@ -5608,7 +5608,7 @@ marked NO, the hard ones end the group):
   less than 6 s before, the refusal is not judged (`judged: false`, said on the row) and the rest still is. `menu held` (a
   seer): the headset menu takes its ray, a 0.6 m ray off it, the Spaceship button greyed (no region); `menu free` (the
   actor): the menu takes its ray, Spaceship pressable. The Spaceship button is judged only where a ship could fly
-  (`HOST.ships.whyNot()` empty: a right controller connected); elsewhere it is greyed for that reason too and the row says
+  (the ships' `whyNot()` empty, `HOST.extras.get('ships')` since v373: a right controller connected); elsewhere it is greyed for that reason too and the row says
   *Spaceship not judged* (`ship.judged` false). Nothing on the menu is pressed. While the actor sweeps its pretend ray (16 s)
   a seer draws it (`beam`, `peopleDrawn().rays`; its own rays 0 long, `ownJudged` false where no controller of its own is
   connected and shown) and takes a picture; while the seers sweep theirs the actor draws none of them (`hidden`,

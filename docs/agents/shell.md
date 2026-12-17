@@ -1,40 +1,40 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 74: The font, the story list and the cards (7.7 KB)
-- 144: Starting a story: listeners and the renderer (5.9 KB)
-  - 164: The headset's eyes are the shell's (v228) (4.7 KB)
-- 210: The shell's modules on demand (`HOST.mods`, v226) (5.7 KB)
-- 266: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 281: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
-  - 431: What a story states and what it hears (v277) (20.5 KB)
-- 634: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 679: Loading, and taking over a headset session (3.1 KB)
-- 711: The start screen and the address (26.2 KB)
-- 942: Repeat and the slideshow (3.6 KB)
-- 980: Placement in the headset (8.1 KB)
-- 1055: Labels, cards, free moving and subtitles (3.9 KB)
-- 1092: The frame rate and the refresh rate (4.6 KB)
-- 1134: Automatic quality (10.9 KB)
-- 1235: Sharp text: the modes (4.0 KB)
-- 1275: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1334: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1360: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1415: Moving with the sticks (5.3 KB)
-- 1465: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1512: The sticks while carrying (v270) (6.7 KB)
-- 1574: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1661: Focus mode (3.4 KB)
-- 1693: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1752: Panels per story (4.2 KB)
-- 1798: Developer mode (`HOST.dev`) (9.3 KB)
-- 1882: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 1963: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2078: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 2123: The two sound switches and the narration switch (4.4 KB)
-- 2176: What plays when, and the background (2.3 KB)
-- 2209: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2242: Sounds inside the stories (phase 2) (4.5 KB)
+- 72: The font, the story list and the cards (7.7 KB)
+- 142: Starting a story: listeners and the renderer (5.9 KB)
+  - 162: The headset's eyes are the shell's (v228) (4.7 KB)
+- 208: The shell's modules on demand (`HOST.mods`, v226) (5.5 KB)
+- 263: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 278: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
+  - 428: What a story states and what it hears (v277) (20.5 KB)
+- 631: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 676: Loading, and taking over a headset session (3.1 KB)
+- 708: The start screen and the address (26.2 KB)
+- 939: Repeat and the slideshow (3.6 KB)
+- 977: Placement in the headset (8.1 KB)
+- 1052: Labels, cards, free moving and subtitles (3.9 KB)
+- 1089: The frame rate and the refresh rate (4.6 KB)
+- 1131: Automatic quality (10.9 KB)
+- 1232: Sharp text: the modes (4.0 KB)
+- 1272: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1331: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1357: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1412: Moving with the sticks (5.3 KB)
+- 1462: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1509: The sticks while carrying (v270) (6.8 KB)
+- 1571: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1658: Focus mode (3.4 KB)
+- 1690: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1749: Panels per story (4.2 KB)
+- 1795: Developer mode (`HOST.dev`) (9.3 KB)
+- 1879: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 1960: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2075: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2124: The two sound switches and the narration switch (4.4 KB)
+- 2177: What plays when, and the background (2.3 KB)
+- 2210: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2243: Sounds inside the stories (phase 2) (4.5 KB)
 - 2284: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
 - 2343: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
 - 2407: Real-world occlusion: bias, what it hides, tests (6.1 KB)
@@ -44,18 +44,16 @@
 - 2696: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
 - 2826: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
   - 3113: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3188: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 3232: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3297: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3341: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3428: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3494: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3609: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3654: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3664: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3685: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3800: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3893: From CLAUDE.md (6.1 KB)
+- 3188: Extras (`HOST.extras`, `extras/`, v373) (5.8 KB)
+- 3246: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3335: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3401: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3516: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3561: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3571: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3592: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3707: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3800: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -209,9 +207,10 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
 
 ## The shell's modules on demand (`HOST.mods`, v226)
 
-- `occlusion.js`, `ships.js` and `notes.js` are no longer `<script>` tags in `index.html`. `HOST.mods.load(name)`
+- `occlusion.js` and `notes.js` are no longer `<script>` tags in `index.html` (nor `ships.js`, a module until v373: the
+  spaceships are an extra now, "Extras" below). `HOST.mods.load(name)`
   (`index.html`, next to `HOST.flightLoad`) fetches the file once and resolves to the module (or `null`).
-  `HOST.mods.xr()` asks for occlusion and the spaceships together; `HOST.mods.loaded()` names the ones that came (tests).
+  `HOST.mods.xr()` asks for occlusion and the extras together; `HOST.mods.loaded()` names the ones that came (tests).
 - Of this release only (v226's review): `tools/release.mjs` stamps each file's fingerprint into `index.html`'s
   `MODS_FP` (as `stories/list.js?v=`; `--check` says when it is stale, and the stamp is not part of the shell's id: the
   files are). `HOST.mods` fetches `<file>?v=<fp>`, hashes the text with `HOST.fingerprint` and runs it as inline script
@@ -222,16 +221,13 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   presences do not fetch it at every message. After editing one of the three files, run `node tools/release.mjs`, or
   the page refuses it.
 - When each comes:
-  - occlusion and the spaceships: when a headset session is asked for (`HOST.xr.request`) and when `HOST.session` is
+  - occlusion and the extras (`HOST.extras.xr()`): when a headset session is asked for (`HOST.xr.request`) and when `HOST.session` is
     set; before that, in idle time after the boot, on a device where `isSessionSupported('immersive-vr')` is true (a
     headset), so a press in its first session never waits for a file. A phone's AR fetches them as its session is asked
     for. A link with `#occl=` or `#occlsmooth=` fetches occlusion to store the setting.
-  - the spaceships also on a page that hears someone's ship first (a presence with `sh`, or a `ships` effect:
-    `shared.js` `onFx`); presences repeat, so nothing is lost. The right stick's double click before the file is here
-    fetches it and answers the click as it comes (`shipPress`); further clicks while it comes are ignored (one launch,
-    not a launch and a landing), and one that cannot come says so in a notice. A `ships` effect (a bolt, a hit) that
-    arrives while the file is coming is not kept: effects are ephemeral and would be stale by then. The menu's
-    signature holds `!!HOST.ships` and `!!HOST.notes`, so an open menu redraws as either comes.
+  - an extra also on a page that hears it first (a presence with its part, or an effect on `x.<key>`), and on a control's
+    press before it has come ("Extras" below: the slot's loading, its one console line and its notice).
+    The menu's signature holds the extras here (`HOST.extras.sig()`) and `!!HOST.notes`, so an open menu redraws as one comes.
   - the notebook when developer mode is on: at the boot (stored or `#dev=on`) and in `HOST.dev.set(true)`. A note left in
     the outbox while developer mode is off waits until it is on again.
   - the takes (`takes.js`, v304): from `HOST.arrange`'s tick where a copy plays, or in a headset session in developer mode
@@ -239,19 +235,20 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   - the engine (`engine.js`, v276) and the globe's land (`globe-land.js`, 7 December 2026) as a story put together when it
     opens asks for them (`HOST.loadLate`, "Stories put together when they open"): the land only for a story whose text
     names it, fetched beside `engine.js`.
-- Until a module has come `HOST.occlusion`, `HOST.ships` or `HOST.notes` is unset: every call site asks for it first
-  (`HOST.ships && ...`), as before. Three things are bound late so a module that comes after the story's frame loop is
+- Until a module has come `HOST.occlusion` or `HOST.notes` is unset: every call site asks for it first
+  (`HOST.notes && ...`), as before. Three things are bound late so a module that comes after the story's frame loop is
   given still works: the loading wrap (`HOST.loading.wrap`) asks for `HOST.occlusion.wrap` each frame and wraps the story's
   frame with it once it is there, and calls `HOST.notes.frame` the same way; the studio tells the shell its scene's
   occlusion only once `HOST.occlusion` is there (`settingsStep`, `tools/studio/engine/e6d_shapes.js`), and asks again
   each step until then. A module already present (a test's stand-in) is kept, never fetched over.
 - `HOST.quietly(fn)` runs `fn` with `HOST.quiet` set and restores the previous value afterwards, even on a throw; use it rather than setting `HOST.quiet` by hand, so the listeners the shell adds inside it are not removed by a story change.
 - Each file runs inside `HOST.quietly(...)` (its listeners are the shell's: a story change never takes them), and is
-  linked in as it comes: the spaceships with `HOST.shellLink`, the notebook with `HOST.notesLink` (both made at the end of
-  `shared.js`).
+  linked in as it comes: the extras through `HOST.extras.link` (each its own link with `send`), the notebook with
+  `HOST.notesLink` (both made at the end of `shared.js`).
 - Depth sensing is unchanged: `HOST.xr.request` asks for it in every AR session whether occlusion has come or not, and
   occlusion starts on its first AR frame (a few frames late at worst), so it never pauses depth sensing.
-- The three files stay in `sw.js` `SHELL` and the relay's `APP_FILES`, so an installed copy has them offline.
+- The files stay in `sw.js` `SHELL` and the relay's `APP_FILES`, so an installed copy has them offline (the extras: the
+  packages' cache, taken at install).
 - Not on demand: the arrangement editor (`HOST.arrange`, "A story's copy"). Its editor (about 35 KB of its 55 KB) shares
   its state and some fifteen helpers with the copy's runtime, which every device at a station needs as a story loads
   (`HOST.arrange.current`, called at once by every built story).
@@ -260,8 +257,8 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   notices, the subtitles, the welcome ...: `sheet()`) get their 2D context, and so their memory, at their first draw
   (`P.ctx` is a getter). The meshes and textures are made as before; a page that never enters a headset draws none
   (airports on a desktop: 27 canvases, 51 MB, before; one empty canvas after).
-- The spaceships follow the stage (v268): `ships.js`'s `storyScene()` returns `HOST.stage()` (in a try), so a ship can be
-  flown on the shell's own Stories screen with no story loaded; `MODS_FP` was restamped for it.
+- The spaceships follow the stage (v268): their `storyScene()` returns `HOST.stage()` (in a try), so a ship can be
+  flown on the shell's own Stories screen with no story loaded (`extras/ships/`).
 
 ## The layer (tried and superseded, v275 to v277)
 
@@ -701,7 +698,7 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
   statement is `if (this.home && this.home.mode === 'bare' && typeof this.home.leave === 'function') this.home.leave();`.
   `leave()` writes `HOST.xrPose` from the rig (a story's `xrAdopt` reads it), sets `HOST.inputs` to the sources the
   controller groups last announced (the bench's too), `HOST.landingVR` false, removes the session listeners, calls
-  `HOST.collab.detach()` and `HOST.ships.detach()`, hides the rays, frees the cards (texture, geometry, material, canvas
+  `HOST.collab.detach()` and `HOST.extras.detach()`, hides the rays, frees the cards (texture, geometry, material, canvas
   width 0) and sets mode `'off'`; then `teardown()` (cur is null, so it skips the story branch) gives the loop to the
   loading scene. The home's frame loop is marked `fn.shell = true`: `HOST.loading.wrap` returns right after the notes and
   perfRun wrapper for it, so no chime, `L.ran` stays false and nothing fades. `HOST.picking` is false by the time the
@@ -758,7 +755,7 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
       12 s, e.g. why a story could not open) and the cards; two rays, 2.5 m long when they hit nothing, with a small tip
       dot at the hand. Its frame loop is marked `fn.shell = true` (see "Loading, and taking over a headset session"). It
       sets fixed foveation 0.5 once per session, as a story does.
-    - Pointing has no route of its own: `shared.js`'s `ray` asks `HOST.home.ray(i, o, d)` after the ships and the
+    - Pointing has no route of its own: `shared.js`'s `ray` asks `HOST.home.ray(i, o, d)` after the controllers' holder (`HOST.extras`) and the
       record and camera steps (never while calibrating) and returns kind `'shell'` for a card, target `{kind:'home'}`; the
       home's loop keeps a card's hover only when the answer's `point` is the hand's own vector, so the menu or the Update
       question in front of a card unlights it at once. A press goes to `HOST.home.press(i)` (arms), `selectend` runs
@@ -769,7 +766,7 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
       `HOST.anchor.saved()`).
     - A card that fails, or is refused, keeps the session: `HOST.bare.failed` says the reason on the header (a trailing
       `.` is stripped before one is added) and the cards stay pressable. The session ending on the home calls
-      `HOST.bare.leave`, which calls `HOST.home.exit()` (listeners removed, `collab` and ships detached, cards freed) and
+      `HOST.bare.leave`, which calls `HOST.home.exit()` (listeners removed, `collab` and the extras detached, cards freed) and
       shows the start page; `HOST.bare.ends()` (the session is gone and the load failed on a bare page) is also
       used by `HOST.start`'s catch and `openPicker`.
     - A reload on the home (`HOST.live.reload`, a `--watch` shell change, a room's reload) keeps
@@ -1417,8 +1414,8 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
 - Moving with the sticks (`index.html`, after `HOST.xr`): an eighth setting, each headset's own, never the room's and
   never in `collab.state()` (`HOST.xr.walk()`, `setWalk(on)`, `xrWalk` in `localStorage`, off by default, `#walk=on|off`
   in a link; not in `HOST.xr.sig()`). Turned on and off by the left stick clicked twice within 0.4 s (`sticks` in
-  `shared.js`, a notice *Moving with the sticks: on* / *off*; the right stick clicked twice launches or lands a
-  spaceship, and while one flies the right stick's press counts only at its middle: "Spaceships" below) or by the menu's
+  `shared.js`, a notice *Moving with the sticks: on* / *off*; the right stick clicked twice is kept for the extras,
+  launching or landing a spaceship where it is here, and while one flies the right stick's press counts only at its middle: "Extras" below) or by the menu's
   *Moving with the sticks* row (Settings, under Moving and Subtitles). Both clicks must be on the same stick: a click of
   each within 0.4 s (or both at once) counts as one click, which opens or closes the menu; a single click acts only once
   0.4 s have passed with no second click of that stick. While a spaceship flies the right stick's 30 degree turn rests
@@ -1554,7 +1551,7 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
 - **Who counts.** The other hand's stick counts only while that hand carries nothing else; a hand carrying the other
   target (the panel while the other carries the scene) has only its own stick, in its side's role, swapped by its own
   trigger. While Moving with the sticks is on (`xrWalking()`) only the carrying controller's own stick counts, and the other
-  one moves you as before. A ship's claim reads nothing (`HOST.ships.claims`). Two hands holding (`xrResize`) read no
+  one moves you as before. A controller the shell's holder claims reads nothing (`HOST.extras.claims`: a spaceship flying, "Extras"). Two hands holding (`xrResize`) read no
   sticks; the re-grip after it takes the carry afresh. An anchored or locked place is never carried.
 - **Unaffected.** The life-size stories (the flock, the robots, the tutorial) never carry a scene (`xrGrabScene` false), so only
   their panel gets the sticks. The pass story's sea (`carrySea`) gets none. Explore mode's own stick (spin and zoom) waits
@@ -2079,7 +2076,11 @@ measurable and switchable, then the default. Full list of what compat does: `too
 
 - Sound effects (`HOST.sfx`, `sfx.js`). Phase 1: the shell's own sounds and a background. Phase 2: sounds inside the stories (cues on their timelines, explore and headset actions, the live simulations' own) and continuous sounds, below ("Sounds inside the stories"). **On by default** (a device that saved them off keeps them off). Only the flock and the pass story keep a background, and the robots' `vacuum` is the only continuous sound (the owner's rule: no other backgrounds or hums, never brought back unasked); and the two switches below ("The two sound switches"). The rules:
 - Everything is made in `sfx.js` from Web Audio nodes and short generated
-  buffers (seeded noise, smooth random drifts, a small reverb): no files.
+  buffers (seeded noise, smooth random drifts, a small reverb): no files. An extra brings its own sounds (v373): its
+  sounds file calls `SFX_LIB.define({ name: { kind, gap, level, desc, make(x) } })` with the recipes' parts in
+  `SFX_LIB.parts` (`N`, `PENTA`, `clamp`, `tone`, `hiss`, `thud`, `tap`, `swish`, `blip`, `bell`, `mallet`); a name the
+  shell has already stays the shell's, the names it adds go into `ORDER_EXTRA`, and they play through `HOST.sfx.play` on
+  the same context as every other (`extras/README.md`, "Sounds").
 - It plays through HOST.audio's one context (`HOST.audio.fx()`: the context
   while Web Audio runs after a tap, the page or headset is in view, Web Audio
   is not out or set aside for the `<audio>` element in Sound check and not
@@ -2274,10 +2275,9 @@ measurable and switchable, then the default. Full list of what compat does: `too
     sweeping up or down: flights, scene changes), `bubble`, `pick`, `ping` (a result: two notes up a fifth), `step` (one
     step of a sequence), `rise` (a reveal: a chord swelling and rising a fourth), `knock` (a closure, a knockout; a
     robot's bump), `heart`, `flutter` (wings), `rush` (water, flows), `patter` (many small things landing), `spark` (an
-    impulse), `pulse` (a signal spreading), `clink` (glass), `ratchet` (a mechanism turning); the spaceships' (kind
-    `game`, at the shell's levels, in `ORDER` after the room's: `zap`, `zapLow` (a drone's), `shieldHit`, `hullHit`,
-    `boost`, `boom`, `bump`, `launch`, `land`, `respawn`, `pickup`, `pickupEnd`; no engine sound: the owner's rule, no
-    hums unless asked); continuous `vacuum` (a robot vacuum, its pitch its speed; the only one since the machines' hum
+    impulse), `pulse` (a signal spreading), `clink` (glass), `ratchet` (a mechanism turning); `bump` (kind `game`, the
+    flight's; the spaceships' eleven came with them as an extra in v373, `extras/ships/sounds.js`, defined through
+    `SFX_LIB.define`, `ORDER_EXTRA`; no engine sound: the owner's rule, no hums unless asked); continuous `vacuum` (a robot vacuum, its pitch its speed; the only one since the machines' hum
     went). How they sound in a story, on a Quest's speakers, through HRTF, and with ten headsets at one station
     (open-ear speakers may let neighbours hear a slight flam) is unheard and untested until tried.
 
@@ -3185,158 +3185,63 @@ out of every room, so no room was ever seen on the bench.
   every check through the probe `bench/probes/presenter.js` (a script step never runs in a room). Untested on real headsets
   until it runs there.
 
-## Spaceships (`HOST.ships`, `ships.js`)
+## Extras (`HOST.extras`, `extras/`, v373)
 
-A spaceship mini-game in headsets, the shell's own, not a story: it flies over every story and every circle, alone or in a shared room. The game is our own (no existing game's names,
-ships or look).
+Things the shell offers beside the stories, each a folder `extras/<key>/` that nothing outside it names, so deleting or
+copying the folder (and running `node tools/packages/scan.mjs`) is the whole change (the owner, 17 December 2026: "i want
+the planes functionality to be independent modules, like the stories they should be easy to remove or swap out without a
+lot of code changes, just removing or replacing the file should be enough"; the folder "extras/<name> since it can be
+anything not just a game"). The first is the spaceships (`extras/ships/`, its `README.md`: the game, the shared set, its
+tests), the shell's module `ships.js` until v373. The contract an extra keeps (`extra.json`, its hooks, sounds, rooms):
+`extras/README.md`; a starter to copy: `tools/extras/template/`. The studio's VR goggles (`flight.js`, below) stay the
+studio's feature, not an extra; they hold the controllers through the same slot.
 
-- **Launch and land.** The right stick clicked twice within 0.4 s (`sticks` in `shared.js`, `shipPress`; the left stick's
-  double click is moving with the sticks, a single click of either and both at once the menu as before), or the menu's
-  *Spaceship: launch* / *land* row (Settings, under Moving with the sticks); landed again the same way, by the menu's
-  Exit and by the session's end. Only in an immersive session (VR or AR) with a tracked controller with a gamepad as the
-  right input source; never in camera mode or a phone's AR (`whyNot`: a tracked hand there is told *It needs a controller
-  in your right hand*, the row greyed with the reason). The notices say what happens (launch: the controls in a line).
-  It acts at the ship's next frame (`toggle`, `S.want`). A story change keeps it flying: its objects hang in the story's
-  scene and are taken out before a story is disposed (`HOST.teardown`, `HOST.ships.detach`), as occlusion's are. While a ship flies its right stick steers and is pushed hard, so a press of it counts as a click (the menu's, both at
-  once, the double click that lands) only with the stick within 0.5 of its middle as it goes down (`SHIPCLK` in
-  `sticks`); pushed further it is a steer that clicked and counts for nothing (log `ship stick click ignored`, at most once
-  a second), leaving nothing half counted. Not flying, while it is down (`HOST.ships.down()`: destroyed, the new ship to
-  come) and the left stick always, as before.
-- **Each frame.** `index.html`'s moving with the sticks hooks the session's own `requestAnimationFrame`; once a frame,
-  after it has dressed the frame (so the poses are three.js's), it calls `HOST.ships.frame(s, t, f)`, before any callback
-  draws. The ship's clocks are that frame's time (ms) and the relay's (`now()`; for tests the frame's: `testClock`).
-- **Steering: the right thumbstick** (`stick(x, y)`, `axes(gp)`, its numbers `STICK` and `STEER`, to be tuned on a Quest): the right
-  controller's stick (xr-standard's `axes[2]` and `axes[3]`, a pad with two axes its 0 and 1), each axis on its own: a
-  dead zone of 0.15, past it the push's share to the power 1.5 (fine near the middle, full at the edge). Pushed right it
-  turns right about the vertical (full: 140 degrees a second, round as often as you like), pushed forward (away from you,
-  `axes[3]` -1) it dives and pulled back it climbs (full: 60 degrees, the flight pitch eased with 0.25 s; no loops: the owner's rule), as a flight simulator's stick; released, level flight. The ship banks into its turns (up to 50 degrees, eased), which does not change its path. How the controller is held, tilted or pointed counts for nothing (an old Steering setting, `xrShipSteer`, is removed from `localStorage` as `ships.js` loads).
-  The launch notice and the Spaceship row's note say how (`steerWords()`).
-- **Speed** (`FLY`): always forward at 1.2 m/s; the right grip (`buttons[1].value`) brakes, below 0.9 to 1.2 x (1 - 0.8 g),
-  from 0.9 slowly backwards (-0.5 m/s); at most 2.5 m/s2. A (`buttons[4]`, its rising edge; nothing else of the shell or
-  any story reads it) boosts when its meter is full: 3.2 m/s at once for 0.8 s, then it recharges for 4 s; braking ends
-  a boost.
-- **The arena** (`ARENA`): no edge along the floor (the owner's: unlimited range, enemies following; real walls never block): a ship flies anywhere, from 0.15 to 3 m above the floor (in a room the room's
-  floor, room coordinates; outside a room the session's own `local-floor`, else the head's height less 1.6 m, taken at
-  launch), and at that floor and ceiling it is held, level, until steered away. Nothing real stops it: in AR the room scan's planes do not bounce it (the `bump` sound stays in `sfx.js`, unused). Ships pass
-  through each other and through people. A new ship stands 0.5 m ahead of the right controller along the head's level
-  forward, at its height (held between the floor and the ceiling), flying where the head faces, level.
-- **Shooting** (`GUN`): the right trigger held fires bolts from the nose along its heading, at most 5 a second (exactly:
-  each an interval after the last), at 8 m/s plus the ship's speed, each living 1.25 s, damage 20; small bright elongated
-  bolts in the shooter's colour (drones' red), all in one instanced draw.
-- **Shield and health** (`HP`): every ship 100 of each. Damage takes the shield first, what is left the health. The shield
-  refills from 2 s after the last hit at 25 a second; health never does. At 0 health it explodes (a burst for about 0.8 s
-  and a boom); its pilot sees *Destroyed by <name>* (or *by a drone*) and a countdown on its strip; 5 s later a new ship
-  at the controller, full. A hit flashes a ring round it (the shield) or sparks (the hull) and
-  buzzes the right controller (0.4, 60 ms).
-
-## Spaceships: targets, the leader and the shared set
-
-- **Targets, drones and pickups: one shared set, fought together.** 3 targets (slowly drifting glowing crystals, health 40,
-  no shield) and drones (another, darker, angular design with red edges and eye; shield 30, health 60): 2 while one pilot
-  flies, one more for each further pilot, at most 5. Drones wander at 0.9 m/s, now and then turn towards the nearest
-  pilot's ship, and fire a bolt (6 m/s, damage 10) every 1.5 s while a ship is within 4 m and within 20 degrees ahead.
-  A destroyed one comes back 8 s later at the set's edge. They stay when more pilots join: everyone shoots the same
-  ones, and a destruction is credited to the pilot whose bolt did it. They live within 5 m of the set's middle (`w.c`,
-  carried with the set), which follows the flying ships: the leader eases it towards their mean place along the
-  floor (a time constant of 1.5 s, at most 3.5 m/s, `ARENA.follow` and `move`; not while frozen for tests), so the
-  targets, drones and pickups come along wherever the pilots fly. The targets turn back at its edge and, left behind past
-  it, are pulled after it (up to 3.5 m/s); the drones head back to it there and fly faster the further out they are (up to
-  3.5 m/s); a new drone or target comes at its edge and a pickup within it. Pickups: one every 15 to 30 s (at random) at a free spot, at most 2 at once, each there
-  for 25 s and then gone (shrinking over its last 2 s); a small opaque token turning slowly, each kind its own shape and
-  colour: *boost* (an amber chevron: for 15 s the boost recharges in 1 s and lasts 1.2 s), *rapid fire* (a red double
-  pyramid: for 12 s 10 shots a second, the same damage), *reinforced shield* (a blue hexagon: +50 on top of the shield, up
-  to 150, used first, never refilled, until used up). Taken by flying through it (within 0.25 m of the ship's middle);
-  a chime as it is taken and another as it runs out; one of a kind again starts its time again, never piling up. The
-  strip says what is on and its time left.
-- **The leader.** One per room among the pilots flying (alone or outside a room: this headset): the one flying longest
-  (its launch time, as its presence says, the relay's; ties by member id), the same on every device (`pilots`, `leadStep`).
-  The leader's headset moves the targets, drones and pickups, fires the drones' bolts, decides every hit on a target or
-  drone (anyone's bolts may hit them) and who takes a pickup, and sends the set in its presence. When it lands, leaves or
-  is silent for 2 s, the next by the same rule takes over from what it has been drawing (`takeOver`: their places,
-  headings, shield and health, the pickups and their times, absolute in the relay's time), so nothing jumps or is born
-  again; with nobody flying the set goes, and starts afresh with the next launch. A pickup: the pilot's own headset sees
-  its exact ship touch it and sends a claim; the leader gives it to the first claim it receives (its own included) and
-  says so to everyone; it goes for everyone and the winner's headset starts it. While a claim waits it is hidden for that
-  pilot alone, and shows again after 1 s if it is still there.
-- **Shared, and who decides.** The owner decides: each headset its own ship, the leader the shared set.
-  - Poses: the ship (and, from the leader, the set: targets, drones, pickups with their times) ride in this headset's
-    presence as one field, `sh` (`out()`: `{ lt, p, q, v, s, x, h, b, dn, w }`, positions to the mm, turns to 4 decimals,
-    shield, extra and health as integers, the boost meter, `dn` the relay's time it was destroyed; `w` the leader's set),
-    15 a second with presence's `ts`, so no extra messages; a presence without it has landed. Every other device draws
-    them by snapshot interpolation as people's heads are (`SMOOTH.DELAY`, 120 ms, behind the relay's time, between
-    samples, at most 100 ms carried on past the last; gone 2 s after the last). A camera's presence carries none.
-  - Bolts, hits, destructions, claims and gifts: quiet effects on one room-wide key the shell keeps for itself, `ships`
-    (the relay's `KEY` rule; `shared.js`'s `onFx` hands it to `HOST.ships.fxIn` with the relay's `by`; older shells drop
-    a key they do not know, and only `e.<station>` ever reaches a story's effect hook), batched at most 20 a second
-    (`NET.flush`, 50 ms: with presence's 15 a member sends at most 35 a second, under the relay's 60, the leader with five
-    drones and rapid fire too). A bolt's data is its start, direction, speed, the relay's time and its number (a drone's
-    its id), so every device draws it along the same line. Each frame a headset sweeps every live bolt between last
-    frame's and this frame's places against its own ship (exact, a sphere of 0.18 m; one heard late swept from its start
-    against where the ship was meanwhile, its last 0.6 s kept); the leader also against the targets and drones. A ship's
-    own bolts never hit it; drones' hit ships only. A hit goes out (what, by whom, the bolt, the new shield and health),
-    and so does a destruction; every device shows the flash and the bars from it. A hit marks its bolt spent everywhere,
-    but a hit on a drone or a target only from the leader (or a hit on a ship): a device that missed the leader's presence
-    for 2 s (Wi-Fi, the system menu) leads its own copy for that moment and says its hits, and the leader, which never
-    takes them, still sweeps that bolt itself, so it counts there. A pickup given goes
-    from whatever set a headset holds, its own copy of that moment too. A
-    pilot heard is stamped with the page's clock, not the frame's, so a headset whose frames paused (its system menu) does not take everyone for gone on its first frame back.
-  - Kills: each device counts, from the destructions it hears, per member the ships and the drones and targets destroyed
-    since it joined.
-  - Nothing stored: no room key, no `FORMAT` change. Peer to peer and a room on this device the same (the Hub passes
-    presence and effects).
-  - Who sees: every headset in the room every ship, drone, target and bolt, at any circle and whatever its People setting
-    (ships are not people), a camera too; pages draw nothing in 3D, and the Shared dialog's people list says *flying a
-    ship (shield 80, health 100)* and what each destroyed (redrawn at once when a ship goes down, at most once a second
-    for its bars, which the shield's refill changes in nearly every presence). In a room everything is in room
-    coordinates (the root hangs at the room's matrix); a headset elsewhere flies in the same room coordinates as its
-    avatar; outside a room the renderer's space moved down to the floor. A headset in a room that is not lined up yet
-    plays alone in its own frame and takes no one's ships or effects (`offRoom`: they are in room coordinates) until it
-    is; a page keeps the ships for its people list (gone 2 s after their last presence, by a timer: a page has no
-    frames), but no bolts, and plays none of the game's sounds.
-
-## Spaceships: the controller, the look, sounds and tests
-
-- **The right controller while flying** belongs to the ship. `HOST.inputsGuard.claim(fn)` (`index.html`): the guard's
-  listeners, the first on the session, hear its select and squeeze events as ever (so none counts as missed) and stop
-  them, so they reach neither three.js (the story) nor the shell's other listeners (the menu, a station's grip); nothing
-  is given again for it; but a press whose start reached three.js and the shell before the claim (the trigger or grip
-  that launched the ship) gets its end through (`pass`), so the story's controller is not left pressed or holding.
-  `HOST.collab.ray` answers for its ray as the shell's, at the controller with nothing to press and
-  a distance of 0 (as a camera's), so the story draws no line and it is not sent to the others. The right stick's turn of
-  moving with the sticks rests (`index.html`; and the studio's own right stick), and so does the stories' explore
-  spin and zoom on that stick (the same line in every story's `xrPoint`, `!(HOST.ships && HOST.ships.claims(c.src))`
-  beside `xrWalking()`); the left stick still moves you in VR.
-  The left hand is unchanged (the menu, panels, its stick).
-- **The look.** Nothing large and see-through (for the frame rate): one lit shader in view space (opaque, the
-  same in every story whatever its lights), instanced meshes a kind (ships in their pilots' colours, drones, targets, each
-  pickup's kind, bolts, the bars), small additive glows (`Points`: engines, drones' eyes, crystals, pickups) and bursts, and the shield's flashing ring:
-  each adds its colour and leaves the layer's alpha alone (`ADD`: `CustomBlending`, colour One and One, alpha Zero and One; never three.js's `AdditiveBlending`, which also adds the glow's alpha, so its whole square, black at the corners, goes opaque over the passthrough: a black halo in AR). The
-  ship: a low-poly fighter built in code (a pointed hexagonal body, swept wings, two fins leaning out, a dark cockpit, an
-  engine glowing at the back), about 0.2 m long, under 300 triangles, its white parts in its pilot's colour. Over every
-  ship two thin bars (shield, with the extra lighter over it, and health) and its pilot's name (others'), over drones the
-  same bars, over targets their health; small, opaque, turned to you. The pilot's own strip above the right controller
-  (shield, hull, boost meter, kills, what is on; the countdown while down), drawn over everything, and when the ship is
-  more than 34 degrees from where you look a small arrow near the edge of the view pointing to it (fixed to the head, as
-  the frame-rate read-out is). The Debug tab has a *Spaceships* line.
-- **Sounds** (`sfx.js`, kind `game`, at the shell's levels, from where they happen through `HOST.sfx.play`'s `at`):
-  `zap`, `zapLow` (a drone's), `shieldHit`, `hullHit`, `boost`, `boom`, `bump`, `launch`, `land`, `respawn`, `pickup`,
-  `pickupEnd`. No engine sound (the owner's rule: no hums unless asked).
-- For tests: `HOST.ships.state()` (flying, down, the frame, the ship's pose, speed, turn, the stick (`stick`), shield, extra, health,
-  boost, pickups on, the leader, the drones, targets and pickups as drawn here, live bolts, kills, others' ships, what is
-  drawn, `rt` the time drawn at, `setC` the shared set's middle), `launch(on)`, `times({...})` (`null` the defaults), `testClock(on)`, `stick`, `axes`,
-  `person(id)`, `line()`, and `debug` (`place`, `freeze`, `drone`, `target`, `pickup`, `next`, `clearPicks`, `hurt`,
-  `bolt`, `claim`, `track`, `materials`).
-- Performance: while nothing flies the groups are hidden and the frame sends nothing to the GPU (one last pass empties
-  every count and clears the tags); instanced meshes send only their used range, and nothing when empty. `sfx.js` makes a long
-  texture's grains and a bed's chirps in the engine's 100 ms step (`o.defer`, `later`, at most about 30 nodes a task) instead
-  of all at once (70 to 200 nodes in one task); the random numbers are drawn first, in the same order, so a sound is the
-  same; a render or a dry run, with no scheduler, makes them at once (`tools/sfx-render.mjs` unchanged).
-- Tests: the smoke test's *spaceship* steps and `tools/collab.mjs --ships` ("Testing").
-- **Untested on a headset**: how the stick feels and its numbers (its dead zone and curve, 140 degrees a second, 60
-  degrees of climb, forward to dive), the glows over a real passthrough, the speeds, the boost, the damage and the times, how the ships, bars, strip and arrow
-  read, how smooth others' ships look over Wi-Fi (120 ms behind), how the set following the pilots feels, the buzz, the
-  frame cost with eight pilots and five drones (under 1 ms of script a frame is the aim), the sounds (unheard: rendered
-  only, `node tools/sfx-render.mjs`).
+- **The index.** `extras/index.json`, written by the scan beside `packages/index.json` (each `extra.json` with its key,
+  fingerprint, bytes and files; `--check` names an entry whose folder is gone). `HOST.extras` reads it as the page starts
+  (no-store; offline the service worker's copy); an entry for a newer slot (`api`) or shell (`needs`) is listed, refused.
+  No `extras/` folder or index: no extras, no error.
+- **Loading** (`load(key)`): its `sounds` file, then its `entry`, each fetched as `extras/<key>/<file>?v=<fp>`, hashed with
+  `HOST.fingerprint` and run as inline script (`//# sourceURL=`) only when it is the file the index names; the entry calls
+  `HOST.extras.register(key, factory)` (or `register(factory)`), whose factory runs once in `HOST.quietly`. A file that did
+  not come, is another's, or ran and registered nothing is tried again 30 s on at the earliest, with one console line (no
+  notice: a listed extra whose folder is gone fails quietly). When: `HOST.mods.xr()` (a headset session asked for or
+  begun, and in idle time on a headset) loads every listed extra; a control's press, the menu, the studio's goggles or
+  someone's presence or effect loads the one it names.
+- **The two controls kept for extras**: the right stick clicked twice (`stick2`, `shared.js`'s `sticks`: `extraPress`) and
+  A on the right controller (`a`, its rising edge, read once a frame by the slot, never while another holds the
+  controllers). Each goes to the extra whose `extra.json` claims it (`owner(control)`; one extra a control, the first by key),
+  fetched first if it is not here (the press answered as it comes, if the session still runs; one that cannot come says
+  so in a notice); with no extra claiming one it does nothing. No story reads either (`AGENTS.md`). The left stick's double
+  click stays moving with the sticks.
+- **One holder of the controllers** (`hold(key, h)`, `release(key)`, `holder()`, `claims(src, kind)`, `steers(src)`): an
+  extra flying (the spaceship) or the goggles' flight (`flight.js`, key `'flight'`, reserved). Taking them calls the
+  previous holder's `let` (a spaceship lands as the goggles go on); an extra asks `X.busy()` before it starts (*Not while
+  you wear the VR goggles.*). What the holder claims: `HOST.inputsGuard` stops that controller's presses (its one claim
+  asks the slot), `shared.js`'s `ray` answers for its ray at the controller (nothing pointed at, nothing sent), the
+  shell's moving with the sticks, the stories' carry and explore stick (`tools/engine/e5_xr.js`, the dive story's depth)
+  and the studio's sticks (`e8_xr.js`) leave it, and a click of the stick it steers with counts only within 0.5 of its
+  middle (`STEERCLK`, log `steer stick click ignored`). A story built since v373 guards `HOST.extras`: on an older shell
+  it does not hold off for that shell's ship.
+- **Each frame** of a headset session `index.html`'s moving with the sticks calls `HOST.extras.frame(s, t, f)` after it
+  has dressed the frame, before any callback draws: A's edge, then each extra's `frame`. No allocation (its loops take no
+  arrays or closures). `HOST.teardown` and the shell's Stories screen's end call `detach()`; each extra's `session(s)` hears
+  a session begin and end.
+- **The menu**: each extra here with a `menu` gets a row on Settings (`rows()`: id `extra:<key>`, its `menu()`'s label,
+  on and note; greyed with presenter mode's words or its `whyNot()`); pressed, `act(key)` calls its `toggle`. The menu's
+  signature holds `sig()` (the extras here and the holder), so it redraws as one comes. The Debug tab has each one's
+  `line()`, the Shared dialog's people list each one's `person(id)`, the station icons' eye cones `running()`.
+- **Rooms** (`room: true`): this headset's presence carries `x: { <key>: out() }` (shared.js's `presenceOut`; a camera's
+  none), someone's presence goes to each extra's `presIn(id, part, ts)`, an effect on `x.<key>` to its `fxIn(v, by)`;
+  an extra sends with its link's `send(v)` (`LINK.xsend`). `FORMAT` networks-80. Presenter mode: on a headset that is not
+  the presenter nothing starts (`press`, `act`, `start`), and as presenter mode begins every running extra stops.
+- **Start and stop by name** (`start(key, why)`, `stop(why)`): the studio's goggles naming an extra (their record's
+  `game`, `docs/agents/studio.md`); `start` says why not as a notice (*Not on this device*, a newer version needed,
+  presenter mode) and returns it, `''` when it starts (fetched first if need be).
+- **Sounds**: an extra's own, defined by its sounds file with `SFX_LIB.define` (`sfx.js`, "Sound effects" above) and played
+  through `HOST.sfx.play` like the shell's: no context of its own.
+- For tests: `HOST.extras.state()` (read, failed, listed, loaded, holder, the console notes given), `list()`, `meta(key)`,
+  `get(key)` (an extra's api, `null` until it has come), `loaded()`, `ready(ms)`, `running()`.
+- What only a headset shows (the controls' feel, A, the menu row, sounds) is untested until tried there.
 
 ## VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197)
 
@@ -3369,7 +3274,7 @@ drawn opaque over everything, in the same AR or VR session; the cell of *Back in
   the seat as it is. The
   fade: the cover's alpha (in AR the passthrough shows through), the glows' colour, a fixed screen-door on the opaque
   parts (they stay opaque and sorted).
-- **Controls** (the spaceship's stick: `HOST.ships.STICK`, its dead zone and curve). v203 (the owner: "The auto drive in
+- **Controls** (the spaceship's stick's numbers, `STICK`, a copy of its own since v373: its dead zone and curve). v203 (the owner: "The auto drive in
   the game is weird, so let's use the grip on both hands for throttle control"): no drive of its own (a game starts at
   rest). Each controller's grip is a throttle (analog): the thrust is their sum, each fully squeezed half of `FLY.top`
   (2 m/s), both the whole; with only one controller its grip alone gives the whole. Speeding up at most `FLY.accel`
@@ -3377,11 +3282,13 @@ drawn opaque over everything, in the same AR or VR session; the cell of *Back in
   turns right (at most `FLY.turn`, 50 degrees a second, eased), forward dives and back climbs (at most `FLY.climb`,
   1.4 m/s); the view stays level (no pitch, no roll, no loops: the spaceships' rule). The grip that carried them to the
   face is no throttle until it is let go (v198). The right trigger scans. Nothing reads A or X (`buttons[4]`): the
-  spaceship cannot launch while they are on (`HOST.ships.whyNot`), and one flying lands as they go on. The right
-  controller is the game's and, v203, the left one's grip (`HOST.inputsGuard.claim(fn(x, kind))`: a claim may name one
-  button, `'select'` or `'squeeze'`; chained with the spaceship's claim), so a grip grabs nothing, moves no panel, circle
-  or menu while they are on; `HOST.collab.ray` answers for the right ray as for a ship's (a stick click while it steers
-  counts only near the middle, as a ship's). The left trigger and ray keep the menu. Moving with the sticks rests while
+  game holds the controllers through the shell's slot (`HOST.extras.hold('flight', ...)` as they go on, `release` as they
+  come off: "Extras"), so an extra (the spaceship) cannot start while they are on (`X.busy()`: *Not while you wear the
+  VR goggles.*), and one flying lands as they go on (its `let`). The right
+  controller is the game's and, v203, the left one's grip (the hold's `claims(x, kind)`: a claim may name one
+  button, `'select'` or `'squeeze'`), so a grip grabs nothing, moves no panel, circle
+  or menu while they are on; `HOST.collab.ray` answers for the right ray as for any holder's (a stick click while it steers
+  counts only near the middle). The left trigger and ray keep the menu. Moving with the sticks rests while
   they are on (`index.html`'s travel, the studio's own moving and, v203, its stick walk and turn). Tracked hands alone
   cannot wear them (a right controller is needed, as before: `whyNot`). The take-off gesture (a grip at the face pulled
   away) is unchanged: a throttle squeezed away from the face never counts as it.
@@ -3501,7 +3408,7 @@ front of you" shows it live.
 - **The module**: `takes.js`, a shell module on demand (`HOST.mods` `takes`, stamped in `MODS_FP` by `tools/release.mjs`;
   `sw.js` `SHELL`, the relay's `APP_FILES`), loaded by `HOST.arrange`'s tick where a copy plays or, in a headset session in
   developer mode, on a story with `arrange`; linked to `shared.js` through `HOST.shellLink` (colour, name, the room's floor,
-  notices, the log, the menu). Called from the session's frame hook after the spaceships and the goggles (`frame(s, t, f)`,
+  notices, the log, the menu). Called from the session's frame hook after the extras and the goggles (`frame(s, t, f)`,
   inside a try), detached in `HOST.teardown` before a story is disposed, its own tick ten times a second. Every story
   with `arrange` gets takes; no story file and no `engine.js` change; nothing of a take is in a room's keys, `state()` or
   `collab.state()` (no `FORMAT` change): a station already names its copy, and a kept or deleted take writes that key
@@ -3720,7 +3627,7 @@ the same path through their index, read again at every check: `docs/agents/packa
   `shell`, `build`; protocol in `relay/README.md`). A story file changed swaps
   in place at once on every page showing it (also mid-chapter) and is fetched
   fresh next time on the others; the list is read again (cards appear or change,
-  no reload); a shell file (`index.html`, `sfx.js`, `occlusion.js`, `ships.js`, `shared.js`, `sw.js`, `three.min.js`,
+  no reload); a shell file (`index.html`, `sfx.js`, `occlusion.js`, `shared.js`, `sw.js`, `three.min.js`,
   `peerjs.min.js`, `output.js`) reloads the page with its place kept. `--build` also runs a
   built story's build (`packages/<key>/src/build.mjs`, `tools/<key>/build.mjs` for the studio; a page no longer in `stories/list.js`, as the design room since v217, is not built)
   when its sources change (its own folder, the folders its build names, `tools/engine/`, another story's

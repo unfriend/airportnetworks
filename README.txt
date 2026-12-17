@@ -838,7 +838,10 @@ turn, steer what you carry) and moving you, also while you carry something
 others still see you where you really stand). Turned off,
 you stay where you moved to; a new session starts where you stand. A and X play
 and pause nothing (play and pause are on the story's panels and the menu's Story
-tab), but A boosts a spaceship. Spaceships (v132, a small game over every story,
+tab); A and the right stick's double click are kept for extras (v373: modules such
+as games, each a folder in extras/ that can be left out or swapped; they do
+nothing without one), and A boosts a spaceship. Spaceships (v132, an extra since
+v373 in extras/ships/, a small game over every story,
 VR or AR with a controller in your right hand): click the right stick twice (or
 Spaceship: launch on the Settings tab) and a little ship flies from your right
 controller. Steer it with the right stick (v133): right and left turn, forward
@@ -866,7 +869,9 @@ trigger: scan the protein in your sights, then fly to the green light to follow
 its link to a partner. Sit or stand still: moved more than about 40 cm from where
 you put them on, the game fades to the room and waits. Grip near your face and
 pull away (or the menu's Goggles off) to take them off; the spaceship waits
-meanwhile. My menu
+meanwhile. Since v373 a pair may name an extra instead (its card's They start
+row): brought to your face it starts that extra, the spaceships for one, and goes
+back to its place. My menu
 (this headset's own, never the room's): only me (the default) or my circle. With
 my circle, in a shared room the other headsets at your circle see your menu while
 it is open, as a picture where it floats with your name over it, so you can show
@@ -1190,7 +1195,7 @@ together with when it opens; packed by node tools/engine/pack.mjs, never edited 
 home.js (the headset's Stories screen, v268, built by node tools/home/build.mjs), proteins.html and
 spatial.html (forward to the app), architecture.html (how the app fits together, drawn: a page beside the app, written
 with its figures in docs/architecture/ by node tools/docs/arch.mjs after each release), manifest.webmanifest, sw.js (offline cache), audio/,
-shared.js (shared rooms), sfx.js (sound effects; tools/sfx.html is its sound board), occlusion.js (real-world occlusion in AR) and ships.js (the spaceships), both loaded when a headset session starts, flight.js (the VR goggles' flight through the cell, loaded on demand by the studio), notes.js and notes/ (the developer notebook, loaded with developer mode, and its notes page), perfrun.js (the performance run: every story and some studio scenes played and measured by themselves, and a short hands-on test; developer mode or #perfrun), peerjs.min.js (PeerJS, MIT: peer-to-peer rooms), p2p/ (a test page: do devices link
+shared.js (shared rooms), sfx.js (sound effects; tools/sfx.html is its sound board), occlusion.js (real-world occlusion in AR), loaded when a headset session starts, extras/ (v373: modules such as games, each a folder with its extra.json, listed in extras/index.json by node tools/packages/scan.mjs and loaded when a headset session starts; extras/ships/ the spaceships; extras/README.md the contract, tools/extras/template/ a starter), flight.js (the VR goggles' flight through the cell, loaded on demand by the studio), notes.js and notes/ (the developer notebook, loaded with developer mode, and its notes page), perfrun.js (the performance run: every story and some studio scenes played and measured by themselves, and a short hands-on test; developer mode or #perfrun), peerjs.min.js (PeerJS, MIT: peer-to-peer rooms), p2p/ (a test page: do devices link
 directly? Two laptops on a local network did, 29 October 2026), bench.js and bench/ (the headset bench: developer mode's bench mode runs tests the cloud sends; tools/bench/bench.mjs sends them, tools/bench/SPEC.md), relay/ (the shared rooms' server; with --scenes it also serves and saves the studio's scenes; with --trackers it takes the PC's Vive trackers), tools/trackers/ (the trackers' bridge for SteamVR, a fake one for tests, and the plan), docs/ (the shared rooms' plan, the handover notes; since 14 December 2026 where the work stands in docs/now.md, the plan in docs/plan.md and the headset measurements in docs/headset-runs.md, the dated pages before them frozen), HANDOVER.md (start here when taking the project over),
 AGENTS.md and CLAUDE.md (notes for AI coding agents), tools/smoke.mjs (headless test),
 tools/collab.mjs (headless test of shared rooms, peer to peer too; node relay/test.mjs tests the relay),
