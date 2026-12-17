@@ -71,6 +71,8 @@ const OLD = {
   // (the list's filter, HOST.list, stays the owner's)
   slideshowStories: { values: [{}, { qubits: true, pass: false }], write: v => J(v),
     read: w => tryJ(w || '{}', p => { const o = {}; if (p) for (const k of Object.keys(p)) if (typeof p[k] === 'boolean') o[k] = p[k]; return o; }, {}) },
+  // (two empty words, both the old code's and both read back as {}: a story set back to shown last writes '{}' (panels.set),
+  // the reset and the def's own setter remove the key (the old defaults())
   xrPanels: { values: [{}, { qubits: 'hidden', pass: 'controls' }], write: v => J(v),
     read: w => tryJ(w || '{}', p => { const o = {}; if (p && typeof p === 'object') for (const k of Object.keys(p)) if (['shown', 'controls', 'hidden'].includes(p[k])) o[k] = p[k]; return o; }, {}) },
   // (on by default on phones and tablets: a desktop and a Quest here, both off)
