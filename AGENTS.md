@@ -223,8 +223,8 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
 
 ### Shared rooms
 
-- Bump `FORMAT` in `shared.js` whenever the room's keys or any story's `collab.state()` change shape; a room
-  refuses another format.
+- Bump `FORMAT` in `shared.js` whenever the room's own keys change shape; a room refuses another format. A story's
+  `collab.state()` changes shape only with a new `COLLAB_V` (`shared-rooms.md`, "A story's state version").
 - `state()` is plain JSON of outcomes only: never the camera, hover, open menus, typed text, timers, page
   layout, anything random or per device (the pass story's language, slideshow, panels mode among them).
 - `apply(state())` gives the same `state()` back (echoes are suppressed by value); `apply()` checks every

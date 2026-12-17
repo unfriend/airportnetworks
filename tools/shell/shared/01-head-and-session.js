@@ -27,10 +27,16 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-79';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // the room's own format: bump when the room's keys, a shell circle's or the studio's records change shape. Since networks-79
+  // a story's state() is no longer in it (plan row SF): the room carries each story's state version (its COLLAB_V, the
+  // state's v; a station's view its sv) and a device whose copy of the story has another neither applies it nor sends over a
+  // newer one (svStep, "the story's hooks")
+  const FORMAT = 'networks-79';
   // networks-79 (16 December 2026, RL): the room's key storylock ({ mode: 'all' | 'panels' | 'scenes' | '', by, at }; '' or
   // absent: off): one lock for every circle's scene and panel, the panels only or the scenes only, over each circle's own lock
-  // (an older device, which would let its grip move what the room locked, is refused by the room)
+  // (an older device, which would let its grip move what the room locked, is refused by the room); and (SF) a station's view
+  // gains sv, and the shell compares each story's state version itself: the last bump a story's state() needs (an older
+  // device would apply a newer copy's state and write its own over it)
   // networks-78 (12 December 2026, PR): the room's key pres ({ on, id, nm, by, at }: presenter mode, written from a device in
   // developer mode while Everyone into one story holds; id the presenter's device, nm its name as written): every headset
   // but the presenter's points at nothing but its own menu (an older device, which would ignore it, is refused by the room);

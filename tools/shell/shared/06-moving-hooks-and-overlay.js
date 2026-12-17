@@ -599,11 +599,52 @@
   // stay, and the merged state goes out, so two people changing different controls at once both keep theirs.
   // Otherwise (a station chosen, a story attached, a mode change) the room's value is shown as it is.
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  // A story's state version (plan row SF, FORMAT networks-79; the owner, 16 December 2026, "Story state without FORMAT";
+  // docs/agents/shared-rooms.md "A story's state version"): the state's own v, the story's COLLAB_V, which every story that
+  // states one already sends (the XDEF parts and its own functions alike); 0 for a story that states none (soil, the
+  // flock, the studio: COLLAB_V starts at 1, so adding one tells the copies apart). A story package can change on its own,
+  // so two devices on one shell may hold two copies of a story: where the room's state at a station is of another version
+  // than this copy's, this device never applies it and never merges with it. Older here: nothing goes out over it either
+  // (the room's newer state stays), the story is fetched again (HOST.live.older: swapped in at once when the site has the
+  // newer copy, else asked, Reload) and the view is not shared. Newer here: this copy's state goes out over it, as at a
+  // station with no state yet (versions only rise, so a station whose state came from an older copy is never left with
+  // nobody able to write it once every device has updated); the older copies there then say so in their turn.
+  const svOf = s => (isObj(s) && Number.isFinite(s.v) ? s.v : 0);
+  const STV = { v: null, st: '', d: '', said: '' };   // (v: this copy's, from its last state(); d: the station's last comparison)
+  const svMine = s => (STV.v = svOf(s));
+  // '' the same (or no state there yet, or this copy's not to be had), 'older' this copy is older than the room's, 'newer'
+  function svCmp(L, room) {
+    if (room === undefined || room === null || STV.v === null) return '';
+    const r = svOf(room);
+    return r === STV.v ? '' : STV.v < r ? 'older' : 'newer';
+  }
+  // the comparison at the station now (from the shell's poll and the room's changes), said once per station and versions;
+  // an older copy that matches again shows the room's state at once (its own was never sent): true then
+  function svStep(L, d, room, applying) {
+    const was = STV.st === L.id ? STV.d : '';
+    STV.st = L.id; STV.d = d;
+    if (d) {
+      const said = L.id + '|' + svOf(room) + '|' + STV.v;
+      if (STV.said !== said) { STV.said = said; log('story state: another copy', { st: L.id, story: L.story, was: d, room: svOf(room), mine: STV.v }); }
+      if (d === 'older') try { if (HOST.live && HOST.live.older) HOST.live.older(L.story); } catch (e) { /* no live updates */ }
+    } else if (was) {
+      STV.said = '';
+      if (was !== 'older') return false;   // (a newer copy's own state now the room's: as it should be)
+      log('story state: the same copy again', { st: L.id, story: L.story });
+      try { if (HOST.live && HOST.live.settle) HOST.live.settle('story'); } catch (e) { /* no live updates */ }
+      if (!applying) { stateApply(); return true; }
+    }
+    return false;
+  }
   function stateApply(remote) {
     const L = sesSt();
     if (!synced(L) || !C.hook.apply) return;
     const k = kX(L.id), e = C.keys.get(k), v = remote ? (e ? e.v : undefined) : val(k);
     if (v === undefined || v === null) return;
+    if (C.hook.state) { try { svMine(C.hook.state()); } catch (err) { STV.v = null; } }   // (this copy's, as it is now: a story swapped in meanwhile)
+    const d = svCmp(L, v);
+    if (d) { C.xb = null; svStep(L, d, v); return; }   // (another copy's state: never applied, never merged)
+    if (STV.st === L.id && STV.d) svStep(L, '', v, true);
     let M = v, mine = [];
     const pb = presBlocked();   // (presenter mode: a held headset keeps nothing of its own; the room's value as it is)
     if (remote && !pb && C.xb && C.xb.id === L.id && isObj(v) && isObj(C.xb.v) && C.hook.state) {
@@ -632,6 +673,11 @@
     try { s = C.hook.state(); } catch (e) { return; }
     if (s === undefined) return;
     const k = kX(L.id), t = clock();
+    svMine(s);
+    // (plan row SF: an older copy than the room's state here sends nothing over it, a newer one sends its own as ever)
+    const room = val(k), d = svCmp(L, room);
+    if ((d || (STV.st === L.id && STV.d)) && svStep(L, d, room)) return;
+    if (d === 'older' || (d && presBlocked())) return;
     if (s !== SPOLL.v || !(s && typeof s === 'object') || t - SPOLL.at > 1000) { SPOLL.v = s; SPOLL.s = sig(k, s); SPOLL.at = t; }
     // (presenter mode, PR: a headset that is not the presenter changes nothing of the story for the room, by whatever way
     // its own copy changed (a key, a story's own control the shell does not see): nothing goes out, and its copy is put back
@@ -688,8 +734,10 @@
   const roomQ = v => (validQ(v.q) && (freeNow() || yawOnly(v.q)) ? v.q.slice() : null);
   const roomPanel = L => { const v = val(kPanel(L.id)); return validPanel(v, L) ? { x: v.x, y: v.y, z: v.z, yaw: v.yaw, q: roomQ(v) } : panelHome(); };
   const roomPlace = L => { const v = val(kPlace(L.id)); return validPlace(v, L) ? { x: v.x, y: v.y, z: v.z, s: clampS(v.s), q: roomQ(v) } : PLACE0; };
-  // the room's explore view at a station: { v: [...], story } (an array alone, or one written for another story: none)
-  const viewOf = (raw, L) => { const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? (ofStory(raw, L) ? raw.v : null) : raw; return Array.isArray(v) && v.length && v.every(Number.isFinite) ? v : null; };
+  // the room's explore view at a station: { v: [...], story, sv } (an array alone, or one written for another story: none;
+  // plan row SF: sv, the story's state version where it states one, as its state's v; one of another version: none)
+  const viewOf = (raw, L) => { const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? (ofStory(raw, L) && (+raw.sv || 0) === (STV.v || 0) ? raw.v : null) : raw; return Array.isArray(v) && v.length && v.every(Number.isFinite) ? v : null; };
+  const viewOut = (o, L) => Object.assign({ v: o, story: L.story }, STV.v ? { sv: STV.v } : {});
 
   // ------------------------------------------------------- others' moves, smooth --
   // Snapshot interpolation (the owner, 30 October 2026: "my colleague spun that and it was a bit jerky on my side"). What
@@ -801,7 +849,7 @@
     const m = SM_RE.exec(k), w = m && (m[2] || 'station');
     if (!w) return;
     const p = v && typeof v === 'object' && Number.isFinite(v.ts) ? SAMPLE[w](v) : null;
-    if (!p) { BUF.delete(k); return; }
+    if (!p || (w === 'view' && (+v.sv || 0) !== (STV.v || 0))) { BUF.delete(k); return; }   // (plan row SF: a view of another copy's: none)
     let B = BUF.get(k);
     if (!B || B.story !== v.story) BUF.set(k, (B = { s: [], seed: false, story: v.story }));   // (another story: anew)
     bufPush(B, v.ts, p, v.h === 1);
@@ -891,6 +939,7 @@
   function viewSync(t) {
     const L = sesSt();
     if (!synced(L) || !R.placing() || HOST.picking || !C.hook.view || !C.hook.setView) { VW.id = ''; return; }
+    if (STV.st === L.id && STV.d === 'older') { VW.id = ''; return; }   // (plan row SF: an older copy than the room's turns no view for it)
     const k = kView(L.id), room = viewOf(val(k), L);
     const set = (v, at) => { if (!at) VW.glide = J(v); guarded(() => { try { C.hook.setView(v, at); } catch (e) { log('view failed', { e: e.message }); } }); };
     if (VW.id !== L.id) { Object.assign(VW, { id: L.id, seen: '', at: 0, moving: false, gap: true, here: '', none: true, glide: '', home: null }); BUF.delete(k); }   // a station reached: as the room has it
@@ -925,12 +974,12 @@
     const moved = jc !== jr && jc !== VW.here;
     if (VW.gap) {   // (after a flight, or the first here: plain, the others glide to it)
       VW.gap = false; VW.moving = false;
-      if (moved) { VW.at = t; VW.here = ''; publish([[k, { v: cur, story: L.story }]]); VW.seen = k + jc; }
+      if (moved) { VW.at = t; VW.here = ''; publish([[k, viewOut(cur, L)]]); VW.seen = k + jc; }
       return;
     }
     if (!moved && !VW.moving) return;
     VW.at = t; VW.moving = moved; VW.here = '';
-    publish([[k, Object.assign({ v: cur, story: L.story, ts: Math.round(now()) }, moved ? { h: 1 } : {})]], true);
+    publish([[k, Object.assign(viewOut(cur, L), { ts: Math.round(now()) }, moved ? { h: 1 } : {})]], true);
     VW.seen = k + jc;
   }
 

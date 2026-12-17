@@ -210,6 +210,7 @@ const FLAGS = [
   ['--arcoff', 'only the stories switched off at a room\'s All stories circles (developer mode): arcoffRound, in a room of its own (main)'],
   ['--reset', 'only everyone\'s settings back to the defaults (developer mode): resetRound, in a room of its own (main)'],
   ['--hush', 'only the room\'s join and leave sounds on and off (developer mode): hushRound, in a room of its own (main)'],
+  ['--storyv', 'only a story\'s state version (plan row SF): two pages on one story, one a pretend older then newer copy; storyvRound, in a room of its own (main)'],
   ['--recall', 'only Record every device and the hand logs (developer mode): recallRound, a relay of its own with --notes (main)'],
   ['--hold', 'only a pick\'s clock held until the presser\'s copy has loaded, its timeout, and the Studio card at an All stories circle: holdRound, in a room of its own (main)'],
   ['--guide', 'only the room setup guide and Touch the spot: guideRound, in a room of its own (main)'],
@@ -503,6 +504,7 @@ const PRES_ONLY = argv.includes('--presenter');   // (only presenter mode, PR: p
 const ARCOFF_ONLY = argv.includes('--arcoff');   // (only the stories switched off at the circles, AC: arcoffRound, in a room of its own)
 const RESET_ONLY = argv.includes('--reset');   // (only everyone's settings back to the defaults: resetRound, in a room of its own)
 const HUSH_ONLY = argv.includes('--hush');   // (only the room's join and leave sounds: hushRound, in a room of its own)
+const STORYV_ONLY = argv.includes('--storyv');   // (only a story's state version: storyvRound, in a room of its own)
 const RECALL_ONLY = argv.includes('--recall');   // (only Record every device and the hand logs: recallRound, a relay of its own with --notes)
 const HOLD_ONLY = argv.includes('--hold');   // (only a pick's clock held for the presser, and the studio at an All stories circle: holdRound)
 const GUIDE_ONLY = argv.includes('--guide');   // (only the room setup guide and Touch the spot: guideRound, in a room of its own)
@@ -6288,6 +6290,71 @@ async function hushRound() {
   for (const p of [A, B, H]) await p.context().close().catch(() => {});
 }
 
+// ---- A story's state version (plan row SF, FORMAT networks-79; --storyv runs only this; the owner, 16 December 2026, chose
+// "Story state without FORMAT"): a story package changes on its own, so two devices on one shell may hold two copies of a
+// story. Two pages follow one airports station in explore mode; B then stands for another copy of the story by its hooks
+// (its state()'s v, as COLLAB_V would give it, and an apply that only counts). An older copy (no v: a story before COLLAB_V,
+// as soil) never applies the room's newer state, sends nothing over it (its own change stays its own), is asked to reload
+// (HOST.live's question) and says so in its log; back to the room's copy it shows the room's state at once and the question
+// goes. A newer copy (v 2) sends its own over the room's older state; the page on the older copy then applies nothing of it
+// and sends nothing over it in its turn.
+async function storyvRound() {
+  const K = 'airports', T = STORIES[K];
+  const A = await open('#stories');
+  await A.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
+  await until(A, () => HOST.collab.status === 'open', null, 10000);
+  const rc = await A.evaluate(() => HOST.collab.code), sid = await A.evaluate(k => HOST.collab.add(k, { x: 0, z: -2, yaw: 0 }), K);
+  const B = await open('#s=' + rc);
+  await until(B, id => HOST.collab.status === 'open' && !!HOST.collab.station(id), sid, 20000);
+  for (const p of [A, B]) await p.evaluate(i => HOST.collab.follow(i), sid);
+  const rd = await ready(A, K, 120000) && await ready(B, K, 120000);
+  await peek(A, 'APP.enterExplore()');
+  const ex = await until(B, () => HOST.cur.peek('APP.mode') === 'explore', null, 8000);
+  await sleep(800);
+  const same = (p, s) => until(p, s => JSON.stringify(HOST.cur.collab.state()) === s, s, 6000);
+  const roomX = p => p.evaluate(id => JSON.stringify(HOST.collab.val('st.' + id + '.x')), sid);
+  const logOf = (p, ev) => p.evaluate(ev => window.__collabLog.filter(e => e.ev === ev), ev);
+  const question = p => p.evaluate(() => HOST.live.question);
+  await peek(A, T.change);
+  const s1 = await stateOf(A), base = await same(B, s1);
+  check('story state version: two pages on one copy share the explore state (the baseline)', rd && ex && base && JSON.parse(s1).v === 1, `${s1} / B ${await stateOf(B)}`);
+  // B an older copy: its state without v (a story that states no COLLAB_V), its apply only counted
+  await B.evaluate(() => { const h = HOST.cur.collab, st = h.state, ap = h.apply; window.__sv = { st, ap, applied: 0 };
+    h.state = () => { const s = Object.assign({}, st()); delete s.v; return s; };
+    h.apply = () => { window.__sv.applied++; }; });
+  await peek(A, T.back);
+  const s2 = await stateOf(A);
+  await sleep(2500);
+  const bOld = { applied: await B.evaluate(() => window.__sv.applied), log: (await logOf(B, 'story state: another copy')).map(e => e.was + ' ' + e.room + ' ' + e.mine), q: await question(B), room: await roomX(B) };
+  check('story state version: a page on an older copy (no v) applies nothing of the room\'s newer state, says so in its log and is asked to reload',
+    s2 !== s1 && bOld.applied === 0 && bOld.log.includes('older 1 0') && /newer in this room than on this device/.test(bOld.q) && bOld.room === s2, JSON.stringify(bOld));
+  // its own change stays its own
+  await peek(B, T.change);
+  await sleep(2000);
+  const bSent = { room: await roomX(A), a: await stateOf(A), b: await B.evaluate(() => JSON.stringify(HOST.cur.collab.state())) };
+  check('story state version: the older copy\'s own change sends nothing over the room\'s state', bSent.room === s2 && bSent.a === s2 && bSent.b !== s2, JSON.stringify(bSent));
+  // back to the room's copy: the room's state shown at once, the question gone
+  await B.evaluate(() => { const h = HOST.cur.collab; h.state = window.__sv.st; h.apply = window.__sv.ap; });
+  const back = await same(B, s2);
+  const bBack = { q: await question(B), log: (await logOf(B, 'story state: the same copy again')).length, room: await roomX(A) };
+  check('story state version: the same copy again, the page shows the room\'s state at once and its question goes',
+    back && bBack.q === '' && bBack.log >= 1 && bBack.room === s2, JSON.stringify(Object.assign(bBack, { b: await stateOf(B) })));
+  // B a newer copy (v 2): its state goes out over the room's older one; A, now the older copy, applies none of it
+  await B.evaluate(() => { const h = HOST.cur.collab, st = window.__sv.st; window.__sv.applied = 0;
+    h.state = () => Object.assign({}, st(), { v: 2 });
+    h.apply = () => { window.__sv.applied++; }; });
+  const took = await until(A, id => { const v = HOST.collab.val('st.' + id + '.x'); return !!v && v.v === 2; }, sid, 6000);
+  await sleep(1500);
+  const aOld = { a: await stateOf(A), log: (await logOf(A, 'story state: another copy')).map(e => e.was + ' ' + e.room + ' ' + e.mine), q: await question(A), bLog: (await logOf(B, 'story state: another copy')).map(e => e.was + ' ' + e.room + ' ' + e.mine) };
+  check('story state version: a newer copy (v 2) sends its own state over the room\'s older one; the page on the older copy applies none of it and is asked to reload',
+    took && aOld.a === s2 && aOld.log.includes('older 2 1') && /newer in this room/.test(aOld.q) && aOld.bLog.includes('newer 1 2'), JSON.stringify(aOld));
+  await peek(A, T.change);
+  await sleep(2000);
+  const aSent = JSON.parse(await roomX(B));
+  check('story state version: the older copy\'s change then sends nothing over the newer state', aSent && aSent.v === 2 && JSON.stringify(aSent) !== await stateOf(A), JSON.stringify(aSent));
+  for (const p of [A, B]) await p.context().close().catch(() => {});
+}
+
 // ---- Record every device and the hand logs (v330, FORMAT networks-72, --recall runs only this; the owner, 8 December 2026,
 // after main v329 with several Quest 3 headsets in one room: "from what i see here its just stuck hands of headsets that are
 // still in the room but noone is waering them or moving their controllers", then "add hand logs and a switch so that i can
@@ -11508,6 +11575,7 @@ try {
   if (ARCOFF_ONLY) { await round('arcoffRound', () => arcoffRound(shots)); break main; }
   if (RESET_ONLY) { await round('resetRound', () => resetRound(shots)); break main; }
   if (HUSH_ONLY) { await round('hushRound', () => hushRound()); break main; }
+  if (STORYV_ONLY) { await round('storyvRound', () => storyvRound()); break main; }
   if (HOLD_ONLY) { await round('holdRound', () => holdRound()); break main; }
   if (RECALL_ONLY) { await round('recallRound', () => recallRound()); break main; }
   if (GUIDE_ONLY) { await round('guideRound', () => guideRound()); break main; }
@@ -14012,6 +14080,8 @@ try {
   await round('resetRound', () => resetRound(shots));
   // --------------------------------------- the room's join and leave sounds (a room of its own) --
   await round('hushRound', () => hushRound());
+  // ------------------------------------------------- a story's state version (a room of its own) --
+  await round('storyvRound', () => storyvRound());
   // ------------------ a pick's clock held for the presser's copy, the studio at All stories (a room of its own) --
   await round('holdRound', () => holdRound());
   // ----------------------------- Record every device and the hand logs (a relay of its own with --notes) --
@@ -14048,8 +14118,8 @@ try {
   await round('outputRound', () => outputRound(shots));
 
   }   // (main)
-  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
-  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
+  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
+  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
 } catch (e) {
   // (only the relay's start, outside every round, ends up here)
   console.log('FAIL ' + (e.stack || e.message));

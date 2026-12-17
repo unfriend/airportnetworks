@@ -52,9 +52,9 @@
 - 3439: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
 - 3554: Links out of the app (`HOST.link`, v297) (4.5 KB)
 - 3599: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3609: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3717: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3810: From CLAUDE.md (6.1 KB)
+- 3609: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.1 KB)
+- 3722: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3815: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3705,6 +3705,11 @@ the same path through their index, read again at every check: `docs/agents/packa
   run here (`HOST.start` asks instead), and the question offers the update;
   Arrange all on such a device leaves that station where it is. So a new story
   no longer needs a new `FORMAT`, nor does a new page in `STORY_EXTRA` (the studio came without one). `HOST.live` knows a key by `HOST.meta` (`known`: a story, or a page in `STORY_EXTRA`, the studio; the design room until v217), never the stories alone (else a station of the design room asks every page and headset to update, and a page on its Stories screen reloads itself).
+- **A station's story state from a newer copy** (plan row SF, FORMAT networks-79; `shared-rooms.md`, "A story's state
+  version"): `shared.js` calls `HOST.live.older(key)` (at most once a minute per story): the packages' index is read again
+  and a swap of that story now pending is made urgent (swapped at once, no quiet moment waited for); else the question
+  `story` (*The <title> story is newer in this room than on this device: ... Reload to update it.*, ranked with `missing`,
+  never taken by itself on the Stories screen). `HOST.live.settle('story')` takes it away once the versions match.
 - Untested on a headset: a swap in place in a session (the story's `xrAdopt` as
   for a story change), the question's panel and its buttons, *Enter VR to
   continue*, `EventSource` in Quest Browser.
