@@ -3254,7 +3254,7 @@ studio's feature, not an extra; they hold the controllers through the same slot.
 A snapshot the owner asked for before the extras (plan row XM; no trials, `wf_05d65792-c00`). Counts are as read then and drift.
 
 - The shell names no story but the studio. The spaceships were one file loaded on demand and are the extra `extras/ships/` since v373; the goggles' flight (`flight.js`) stays one file loaded on demand, the studio's.
-- Left: the shell reads about 60 engine names by name, unchecked; 15 stories have no `COLLAB_V`; about 60 `.peek(` sites; 14 of the 32 stories copy parts from 9 givers (`node tools/engine/uses.mjs`); five reader stories had no test (endo, micro, ovary, pet, zoom; `readers.mjs` names them); the studio is built into the shell.
+- Left: the shell reads about 60 engine names by name, unchecked (its `.peek(` sites: `bench.js` about 25, `notes.js` and `index.html` about 10 each, `perfrun.js` 8, `takes.js` 3); 15 stories have no `COLLAB_V`; 14 of the 32 stories copy parts from 9 givers (`node tools/engine/uses.mjs`); five reader stories had no test (endo, micro, ovary, pet, zoom; `readers.mjs` names them); the studio is built into the shell.
 - Loaders other than `HOST.mods`: `flight.js`, `bodies.js` and `ik.js`, `output.js`, and, since v373, `HOST.extras`.
 - The ship-line counts of that read (about 70 in `shared.js`) are out of date: v373 moved the ships out.
 

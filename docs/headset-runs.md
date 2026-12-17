@@ -40,7 +40,7 @@ Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 1
 
 ## 90. v373 on q3x: the whole pass story twice, and the extras' slot in a headset session (networks-v373, q3x, plan row XM)
 
-**Why.** v373 (17 December, about 14:05 UTC) moved the spaceships out of the shell into `extras/ships/`, behind the
+**Why.** v373 (17 December, about 14:00 UTC) moved the spaceships out of the shell into `extras/ships/`, behind the
 shell's general slot `HOST.extras` (plan row XM): the extra now loads from `extras/index.json` when a headset session
 starts, the shell hands it the right stick's double click and A, and the engine's ray claim asks the slot. This part reads
 the frame time of a whole story against v371's run of the same morning (part 89) and v368's r187 run (part 85), and asks
