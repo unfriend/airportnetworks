@@ -5,7 +5,7 @@
 - 46: Which suite after which change (23.1 KB)
 - 116: The contract test (three.js stage 1) (2.3 KB)
 - 138: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 182: Cross-checks with pinned libraries (2.3 KB)
+- 182: Cross-checks with pinned libraries (2.4 KB)
 - 202: Listing the tests and the docs' tools (4.9 KB)
 - 256: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
 - 302: The smoke test (`tools/smoke.mjs`) (81.4 KB)
@@ -193,7 +193,7 @@ never a pass; so it is not in `tools/test-own.mjs` (listed there as left out). A
 | airports | the stored betweenness and degrees in `NET_B64`, decoded as `model.js` does | `graphology-metrics` betweenness (normalised) on the same routes | both scaled by their largest: within 5.4e-8 (float32); the top ten the same, in order; every degree |
 | airports | `NETG` (`bfs`, `path`, `best`, `components`, `joined`; through `tools/nets/netk.mjs`) | `graphology-shortest-path`, `graphology-components`, a graphology copy without the fifty largest hubs | every distance from 20 airports, 100 paths' lengths and steps, 7 parts; 241 parts with the hubs closed, `joined`'s shares and lost routes exactly |
 | mutation | `MMATH.P(t)` and the pair model's `Ppair(t)` (eigen-decomposition) | `mathjs` `expm` | 5.9e-15 and 3.5e-14 (asked: 1e-12) |
-| qubits | `QMATH.modes` (subspace iteration, eight modes) | `ml-matrix` full eigen-decomposition | clear 1.0000 and mixed 0.9978 of each mode inside the leading span (asked: 0.99); blurred 0.62 and random 0.37 do not (eigen gaps 0.003 and 0.002): `KNOWN` in `cross.mjs`, printed *known*, not failed; plan row QC fixes it; a `KNOWN` check that agrees counts as agreeing and fails the run (*FAIL stale KNOWN*) until its entry is taken out |
+| qubits | `QMATH.modes` (Chebyshev-filtered subspace iteration, eight modes) | `ml-matrix` full eigen-decomposition | all four networks 1.0000 of each mode inside the leading span (asked: 0.99) since v372 (17 December, plan row QC); before it blurred 0.62 and random 0.37 did not (eigen gaps 0.003 and 0.002). `KNOWN` in `cross.mjs` (empty now) holds a known disagreement: printed *known*, not failed; a `KNOWN` check that agrees counts as agreeing and fails the run (*FAIL stale KNOWN*) until its entry is taken out |
 
 Not a check: Louvain against the stored communities (graphology's finds 35 against the stored 10: another algorithm).
 A new cross-check: its library pinned in `PINS` in `cross.mjs`, then `node tools/vendor/cross.mjs --lock` (rewrites the

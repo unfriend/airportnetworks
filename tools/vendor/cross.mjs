@@ -19,10 +19,10 @@
 //             algorithm, not a check)
 //   mutation  MMATH.P(t) (packages/mutation/src/sets/mmath.js, e^(Qt) from the symmetric eigen-decomposition) against
 //             mathjs' expm for every model at seven times, and the 16-state pair model's Ppair likewise: within 1e-12
-//   qubits    QMATH.modes (packages/qubits/src/sets/qmath.js, subspace iteration) against ml-matrix's full eigen-
-//             decomposition of (I + D^-1/2 A D^-1/2) / 2: each of the eight modes' share inside the library's eight
-//             leading eigenvectors' span at least 0.99. Clear and mixed agree; blurred and random do not (eigen gaps
-//             0.003 and 0.002: 100 rounds of iteration do not settle): KNOWN, plan row QC fixes it
+//   qubits    QMATH.modes (packages/qubits/src/sets/qmath.js, Chebyshev-filtered subspace iteration) against ml-matrix's
+//             full eigen-decomposition of (I + D^-1/2 A D^-1/2) / 2: each of the eight modes' share inside the library's
+//             eight leading eigenvectors' span at least 0.99. All four networks agree since plan row QC (v372: the modes
+//             worked out to convergence); before it blurred and random did not (eigen gaps 0.003 and 0.002)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,7 +32,7 @@ import { ROOT, sha256, lockDeps, writeLock, installLock } from './manifest.mjs';
 
 const PINS = { graphology: '0.26.0', 'graphology-metrics': '2.4.2', 'graphology-shortest-path': '2.1.0', 'graphology-components': '1.5.4', mathjs: '15.3.0', 'ml-matrix': '6.15.1' };
 // (the known disagreements: name -> why; a check named here that agrees fails the run until its entry is taken out)
-const KNOWN = { 'qubits blurred': 'plan row QC: QMATH.modes does not settle where the eigen gap is small', 'qubits random': 'plan row QC: likewise' };
+const KNOWN = {}; // (empty since v372: the qubits mode finder's fix, plan row QC, settled blurred and random)
 const LOCK = path.join(ROOT, 'tools', 'vendor', 'cross-lock.json');
 const A = process.argv.slice(2);
 const val = (f, d) => { const i = A.indexOf(f); return i >= 0 && A[i + 1] !== undefined ? A[i + 1] : d; };
