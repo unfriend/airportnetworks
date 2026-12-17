@@ -58,7 +58,7 @@ if (process.argv.includes('--list') || process.argv.includes('--help')) {
   }
   process.exit(0);
 }
-const { launch, testPage } = await import('./lib/browser.mjs');
+const { launch, testPage } = await import('./lib/browser.mjs'), { XR_SEATS } = await import('./lib/seats.mjs');
 // the base url given, or this folder served here on a free port (a development server: no-cache, as python3 -m http.server)
 const urlArg = process.argv.slice(2).find(a => /^https?:\/\//.test(a));
 let srv = null;
@@ -611,7 +611,7 @@ await step('sound effects: #sfx=on in a link, nothing before a tap', async () =>
 // a pretend headset (as the smoke test's): the menu's row, and the listener following the head for sounds from places.
 // It stands off the origin, as the smoke test's do (its first seat, XR_SEATS in tools/lib/seats.mjs: 1.8 m out in x and z,
 // 1.6 m up, turned 37 degrees), never at 0, 0, 0 facing -z
-const SEAT = (await import('./lib/seats.mjs')).XR_SEATS[0];
+const SEAT = XR_SEATS[0];
 await step('sound effects: the headset menu\'s row, sounds from places', async () => {
   await page.evaluate(seat => {
     const yaw = seat[2] * Math.PI / 180;

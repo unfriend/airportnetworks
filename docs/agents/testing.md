@@ -2,24 +2,24 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (1.9 KB)
-- 48: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.3 KB)
-- 98: Which suite after which change (23.1 KB)
-- 168: The contract test (three.js stage 1) (2.3 KB)
-- 190: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 234: Cross-checks with pinned libraries (2.4 KB)
-- 254: Listing the tests and the docs' tools (5.3 KB)
-- 311: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 357: The smoke test (`tools/smoke.mjs`) (83.1 KB)
-  - 420: Smoke blocks (47.3 KB)
-  - 504: `--only <words>` and `--block <id>` (2.0 KB)
-  - 526: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 536: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 780: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
-- 878: Other tools (53.5 KB)
-- 950: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 962: Known red results on this machine (31.4 KB)
-- 1025: Traps for a test writer (12.1 KB)
-- 1138: Useful URL hashes and the console (4.8 KB)
+- 48: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 102: Which suite after which change (23.1 KB)
+- 172: The contract test (three.js stage 1) (2.3 KB)
+- 194: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
+- 238: Cross-checks with pinned libraries (2.4 KB)
+- 258: Listing the tests and the docs' tools (5.3 KB)
+- 315: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 361: The smoke test (`tools/smoke.mjs`) (83.1 KB)
+  - 424: Smoke blocks (47.3 KB)
+  - 508: `--only <words>` and `--block <id>` (2.0 KB)
+  - 530: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 540: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 784: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
+- 882: Other tools (53.5 KB)
+- 954: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 966: Known red results on this machine (31.4 KB)
+- 1029: Traps for a test writer (12.1 KB)
+- 1142: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -91,7 +91,11 @@ after standby: visibility and button events; block `controllers after standby`),
 (`isSessionSupported` only) and `homeContext`'s wrapper over `FPS_FAKE` (late controllers, frames on a timer) in
 `02-start-page-and-headset.mjs`; collab's `installXR` (spaces moved by each device's spot, shared spaces, anchors) and
 `openDevice`'s `navigator.xr` (records each request, hands back `installXR`'s session); `tools/room-test.mjs`'s `FAKE`
-(the room test page's depth variants); `tools/bench/test.mjs`'s `XR_LYING` and `XR_OFFSETS`. Other tools that launch
+(the room test page's depth variants); `tools/bench/test.mjs`'s `XR_LYING` and `XR_OFFSETS`. Shared pose code: `PHONE_FAKE` and `CTRL_FAKE` take their head from `window.__xrSeat` (`XR_SEAT`'s), and
+`room-test`'s `FAKE` has no seat. Collab's `installXR` shares none: it builds its poses with the page's three.js matrices
+from `SPOTS` (yaw in radians) and its own `M` and `pose`, so joining it would mean one seat table first. The one copy is
+`XR_LYING`, which repeats `XR_SEAT`'s `mul` and `quat` (an init script holds no outside name); the next step, if
+wanted, is an `XR_SEAT` option for a tilted seat in `fakexr.mjs`, proven by `tools/bench/test.mjs` on a headset-free run. Other tools that launch
 Chromium (`tools/engine/*same.mjs`, `tools/bench/test.mjs`, `tools/spec/contract.mjs` and more) still launch it
 themselves.
 
