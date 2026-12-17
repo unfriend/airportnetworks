@@ -1,24 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 29: When the suites run (1.8 KB)
-- 46: Which suite after which change (23.1 KB)
-- 116: The contract test (three.js stage 1) (2.3 KB)
-- 138: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 182: Cross-checks with pinned libraries (2.4 KB)
-- 202: Listing the tests and the docs' tools (5.3 KB)
-- 259: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 305: The smoke test (`tools/smoke.mjs`) (83.1 KB)
-  - 368: Smoke blocks (47.3 KB)
-  - 452: `--only <words>` and `--block <id>` (2.0 KB)
-  - 474: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 484: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 728: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
-- 826: Other tools (53.5 KB)
-- 898: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 910: Known red results on this machine (31.4 KB)
-- 973: Traps for a test writer (12.1 KB)
-- 1086: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (1.9 KB)
+- 48: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.3 KB)
+- 98: Which suite after which change (23.1 KB)
+- 168: The contract test (three.js stage 1) (2.3 KB)
+- 190: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
+- 234: Cross-checks with pinned libraries (2.4 KB)
+- 254: Listing the tests and the docs' tools (5.3 KB)
+- 311: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 357: The smoke test (`tools/smoke.mjs`) (83.1 KB)
+  - 420: Smoke blocks (47.3 KB)
+  - 504: `--only <words>` and `--block <id>` (2.0 KB)
+  - 526: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 536: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 780: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
+- 878: Other tools (53.5 KB)
+- 950: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 962: Known red results on this machine (31.4 KB)
+- 1025: Traps for a test writer (12.1 KB)
+- 1138: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -35,13 +36,64 @@ red result there is not chased. The table under "Which suite after which change"
 Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and (v237) `runAuto` to `off`,
 `collabAskDefault` to `walk` and (v214) `collabMenus` to `full` (the headsets' full menu in a shared room, which the rounds
 use) before the page loads, unless its round asks otherwise; keep that when adding a round. (`runAuto` off: a page in
-developer mode served by a relay that keeps logs would otherwise record a run by itself and post it there.)
+developer mode served by a relay that keeps logs would otherwise record a run by itself and post it there.) The test kit
+holds them (`TEST_PAGE` in `tools/lib/browser.mjs`, next section): a new tool or round takes them from there.
 
 Every test and tool finds a story through `tools/stories.mjs` (v185: its file, sources, build and narrations, moved into
 a story package or not) or, in a page, `HOST.list` and `HOST.meta(k)` (`m.pkg ? m.base + 'main.js' : 'stories/<k>.js'`):
 smoke's `STORY_KEYS` are `HOST.list`'s stories (the app's own packages included, others' left out), collab's `STORIES`
 are checked against `tools/stories.mjs`, so a story that moves stays in every check. `tools/engine/all.mjs --check`
 covers the app's packages too.
+
+## The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`)
+
+The modularity review (17 December 2026, plan row MR, row 2; its finding tools-1) found the browser's launch copied in
+ten tools and the pretend headset rewritten in several. Three files under `tools/lib/` now hold what was the same:
+
+- `browser.mjs`: the Playwright import (`PLAYWRIGHT_MODULE`, a path when it is installed globally, and `CHROMIUM_PATH`,
+  a Chromium build of your own), the launch arguments by named profile, and the test pages' settings. `launch(profile,
+  options)` and `launchPersistent(dir, profile, options)` launch; `setTestPage(contextOrPage, changes)` adds the init
+  script that writes `TEST_PAGE` (the settings above) before each load, with a tool's changes: a key given `null` is
+  left unset. A tool that leaves one unset says so at the call, so a difference is written down where it is.
+- `seats.mjs`: the seat rule (AGENTS.md, "Testing") and both tables, the smoke test's `XR_SEATS` (yaw in degrees) and
+  collab's `SPOTS` (yaw in radians). Their numbers differ; each suite's checks were written against its own, so they
+  stay two tables until someone runs both suites on one.
+- `fakexr.mjs`: the pretend devices shared by the smoke test, `tools/perf.mjs` and `tools/bench/test.mjs`: `XR_SEAT`
+  (`window.__xrSeat`, the one place a fake's head comes from), `FPS_FAKE` (a pretend Quest) and `OCCL_FAKE` (a pretend
+  AR headset with depth and a room scan). Until 17 December 2026 they were the smoke test's fakes.mjs.
+
+| Profile | Arguments (after software graphics: `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`) | Used by |
+| --- | --- | --- |
+| `soft` | none | the smoke test, `audio`, `narration`, `pace`, `sfx-cues`, `room-test`, `update` |
+| `rooms` | peer to peer between pages on this machine (`--disable-features=WebRtcHideLocalIpsWithMdns --allow-loopback-in-peer-connection`), a fake microphone (`--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`) | `collab` (its `homeRound` adds its host rules) |
+| `mic` | the fake microphone | the smoke test's studio recorder (`studio recorder`) |
+| `takes` | the fake microphone, sound without a tap (`--autoplay-policy=no-user-gesture-required`) | the smoke test's `takes developer mode` |
+| `sound` | sound without a tap | `live` |
+| `perf` | `--js-flags=--expose-gc --enable-precise-memory-info` | `perf` |
+
+Which settings each tool's pages get (`TEST_PAGE` unless the row says otherwise; kept as they were when the kit came, so
+nothing a test sees changed):
+
+| Tool | Left unset | Added |
+| --- | --- | --- |
+| `collab` | `collabAutoAll` with `{ arc: true }`, `collabAskDefault` with `{ ask: true }`, `collabAutoWelcome` with `{ welcome: true }` | `xrTurn` `steps`; `studioTexKind` (`img2` unless the context asks for none) |
+| the smoke test's contexts | `collabAutoAll`, `collabAskDefault` | `studioTexKind` as collab's |
+| smoke's takes | `collabAutoAll`, `collabAskDefault` | |
+| smoke's studio recorder | `collabAutoAll`, `collabAskDefault`, `tutorialHold`, `runAuto` | |
+| `perf` | `collabAskDefault` | |
+| `audio` | `collabAutoAll`, `collabAskDefault` | `narrationMuted3` `0`, `xrNarration` `on` (a step's seed changes them) |
+| `live`, `update` | all but `tutorialHold` and `runAuto` | `live`: `narrationMuted3` `0` when unset (its own script) |
+| `narration`, `pace`, `sfx-cues`, `room-test` | all (no settings) | |
+
+The pretend headsets that stay in their own tests, since joining them would change what a test sees: the smoke test's
+`PHONE_FAKE` (a phone's AR session: screen taps, refusals, the DOM overlay; block `phone ar`), `CTRL_FAKE` (controllers
+after standby: visibility and button events; block `controllers after standby`), the phone pages' `fakeXR` string
+(`isSessionSupported` only) and `homeContext`'s wrapper over `FPS_FAKE` (late controllers, frames on a timer) in
+`02-start-page-and-headset.mjs`; collab's `installXR` (spaces moved by each device's spot, shared spaces, anchors) and
+`openDevice`'s `navigator.xr` (records each request, hands back `installXR`'s session); `tools/room-test.mjs`'s `FAKE`
+(the room test page's depth variants); `tools/bench/test.mjs`'s `XR_LYING` and `XR_OFFSETS`. Other tools that launch
+Chromium (`tools/engine/*same.mjs`, `tools/bench/test.mjs`, `tools/spec/contract.mjs` and more) still launch it
+themselves.
 
 ## Which suite after which change
 
@@ -55,7 +107,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
   missing narration MP3 is expected; any other console error fails it.
 - Tests and tools take free ports (`tools/lib/serve.mjs`); `--port` fixes one.
 - `tools/perf.mjs` is a measuring tool, not a test; it imports `FPS_FAKE` and `OCCL_FAKE` from
-  `tools/smoke/fakes.mjs`, so do not rename them.
+  `tools/lib/fakexr.mjs`, so do not rename them.
 
 | Touched | Run before `main` moves |
 | --- | --- |
@@ -308,7 +360,7 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
 `tools/smoke.mjs` is a small runner, and the blocks are plain ES modules in `tools/smoke/`: `NN-words.mjs` (whole
 blocks, named for them), loaded in the order of their names. Each imports what it uses from `head.mjs` (the command
 line, the registry, `setup()`, `step`, `errors`, and `page`, `browser`, `STORY_KEYS` as live bindings set by `setup()`),
-`fakes.mjs` (`XR_SEAT`, `XR_SEATS`, `FPS_FAKE`, `OCCL_FAKE`: plain functions run in the page) or an earlier block file,
+`../lib/fakexr.mjs` (`XR_SEAT`, `XR_SEATS`, `FPS_FAKE`, `OCCL_FAKE`: plain functions run in the page) or an earlier block file,
 and registers its blocks: `block('<id>', fn)` runs when `runs(id)`, `group('<id>', fn)` when `inGroup(id)`, `code(fn)`
 always (the stories' blocks, which choose their own steps). A block that needs more than smoke-all's 900 s says so
 with itself: `block('<id>', { timeout: 1200 }, fn)`. `--list` and `--blocks` come from the registry (the step names
@@ -338,7 +390,7 @@ TIMEOUT, seconds, steps); each block's output in `--logs <dir>` with `results.js
 
 **The pretend headsets' seats** (the owner, 27 November 2026, after a headset fault the tests could not see: "put the
 test headsets about 180 cm in each direction around origin so that we catch things like this in future runs"): every
-browser context is one pretend headset at its own seat, `XR_SEATS` in `tools/smoke/fakes.mjs` ((1.8, 1.8) turned 37 degrees,
+browser context is one pretend headset at its own seat, `XR_SEATS` in `tools/lib/seats.mjs` ((1.8, 1.8) turned 37 degrees,
 (-1.8, 1.8) -128, (1.8, -1.8) 143, (-1.8, -1.8) -52, in turn), its head 1.6 m up. `XR_SEAT` puts `window.__xrSeat` in
 the page before anything else: the one place a fake's head, eyes and controllers come from (`m(mat, lift)`, `p`, `q`,
 `pose`; the controllers in the head's frame, so they move with it). `FPS_FAKE`, `OCCL_FAKE`, `PHONE_FAKE`, `CTRL_FAKE`
@@ -530,7 +582,7 @@ run `whole <key>` and `run dev` for a baseline before the push and keep the job 
 
 `node tools/bench/test.mjs [--shots dir]` (about 6 min) is the bench's own test in headless Chromium: its own relay
 (`--bench`, a random password, a free port), the smoke test's pretend AR headset (`XR_SEAT`, `FPS_FAKE` imported from
-`tools/smoke/fakes.mjs`, its frames on the page's clock), and only `tools/bench/bench.mjs` to drive it (script jobs on a second
+`tools/lib/fakexr.mjs`, its frames on the page's clock), and only `tools/bench/bench.mjs` to drive it (script jobs on a second
 relay with `--bench-scripts`, on a page without a session; the fixed view, v233, on a second pretend headset lying
 pitched and rolled near the floor, `XR_LYING`, with offset spaces the smoke fake lacks, `XR_OFFSETS`); `node relay/test.mjs
 --bench` is the relay's part (seconds). Run both after touching `bench.js`, `relay/bench.mjs`, the bench's routes or
@@ -841,7 +893,7 @@ One row a tool; each is a Node script run from the repository's root.
 | `node tools/bench/test.mjs [--shots dir]`, `node relay/test.mjs --bench` | `bench.js`, `relay/bench.mjs`, `tools/bench/bench.mjs` | the headset bench (above, "The headset bench"); the cloud's tool on the real headset is `tools/bench/bench.mjs` |
 | `node tools/bench/test-tool.mjs`, `node tools/notes/test.mjs` | `tools/bench/bench.mjs` and `tools/bench/cmd/`; `notes.js`, `notes/index.html` | the cloud tool's commands; the replay snapshot and the test list (above, "The shorter loop") |
 | `node tools/notes/notes.mjs perfrun <a> [<b>] [--md f]` | (reading, not a test) | the performance run's results as a Markdown table, or two compared segment by segment; each a run log's id on the relay (`NOTES_RELAY`, `NOTES_TOKEN`), its pulled `log.json` or a page's *Download JSON* file. Headless numbers are software drawing: they mean nothing for a headset |
-| `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; imports `FPS_FAKE` and `OCCL_FAKE` from `tools/smoke/fakes.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |
+| `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; imports `FPS_FAKE` and `OCCL_FAKE` from `tools/lib/fakexr.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |
 | `node tools/engine/shot.mjs <key> <set>[,<set>] [--t s] [--cam view] [--params json] [--size WxH] [--out f.png] [--build finish\|slices\|none] [--sim s]`, `<key> --list` | any built story's set (slice P1-4) | a few seconds a picture: the story's build writes its set program (`--sets`), `tools/engine/harness.html` draws the set by itself in headless Chromium (software graphics, 640 x 400), the numbers printed, exit 1 on a page error; a wrong switch, number, set, view or param name is refused in words with no picture; `--list` reads the build alone (no browser). The time stands still unless `--anim`: one command, one picture. Matched soil's and 13 other stories' own harnesses (zoom's with the HTML labels hidden) and hello's story pixel for pixel; not the live simulations' own harnesses (wall-clock steps), the tutorial's guide (its clock adds up `dt`) or the dive (its chain); cannot draw airports', proteins' and spatial's sets (`AM`, `CM` are their engine's own) (`tools/engine/SPEC.md`, "The set harness") |
 | `packages/<key>/src/sweep.mjs`, `test-*.mjs` (and `shot.mjs` for dive, flock, pass, tutorial and zoom; the other stories' were deleted on 7 December 2026: `tools/engine/shot.mjs`) | a story's maths, data or sets | a set harness first (cheap), then the story at a few seconds, then the smoke test; plain Node data tests of a second or two. Each story's own list: its `README.md` |
 | `node tools/studio/scan.mjs <folder> [--check]` | the test scene | writes `index.json` and `files.json` as the relay's API answers them |

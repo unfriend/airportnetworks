@@ -382,8 +382,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   a built file (`tools/release.mjs`'s stamps). Not named `build.mjs`: the relay's `--build` would take it for a story's.
 - `tools/smoke.mjs` - headless smoke test, a small runner (`--block <id>` runs one block, `--blocks` lists the ids,
   `--block-times` their timeouts; an unknown option refused) of the blocks in `tools/smoke/`: plain ES modules
-  `NN-words.mjs` that register their blocks, `head.mjs` (the command line, the registry, `setup()`, `step`) and
-  `fakes.mjs` (the pretend devices, which `tools/perf.mjs` and `tools/bench/test.mjs` import too);
+  `NN-words.mjs` that register their blocks and `head.mjs` (the command line, the registry, `setup()`, `step`); the
+  test kit beside it in `tools/lib/`: `browser.mjs` (the Playwright import, the launch arguments by profile, the test
+  pages' settings: every tool that opens the app in a browser for a test), `seats.mjs` (the pretend headsets' seats,
+  smoke's and collab's) and `fakexr.mjs` (the shared pretend devices, which `tools/perf.mjs` and
+  `tools/bench/test.mjs` import too; Testing, "The test kit");
   `tools/smoke/README.md` says how; `tools/smoke-all.mjs` - the smoke test block by block, two at a time, one table (`-j`, `--shard i/n`, `--blocks`, `--from`, `--timeout`, `--logs`, `--list`; a block that runs no step is EMPTY); `tools/lib/slow.mjs` - a Playwright whose pages run slowed, for a check red only under load (`PLAYWRIGHT_MODULE`, `SLOW_RATE`; `testing.md`); `tools/lib/serve.mjs` - the tests' kit (`serve`, `freePort`, `portArg`; Node built-ins only), used by smoke-all, live, update and audio; `tools/lib/shell.mjs` - the shell's release an app folder runs, index.html's stamp (`shellStamp`, `shellRelease`; never `sw.js`'s `VERSION`, which can be ahead of it), read by `tools/packages/check.mjs`, `new.mjs`, `test-check.mjs`, `test-new.mjs` and `tools/test-own.mjs`; `tools/audio.mjs` - narration and sound effects test (the three big tests
   print what they hold with `--list` and exit: "Listing the tests and the docs' tools" in Testing);
   `tools/sfx-cues.mjs` - the stories' sound cues checked without listening (see "Sound effects");
