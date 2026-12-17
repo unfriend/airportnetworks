@@ -815,7 +815,9 @@ block('perf run', async () => {
 // Later until the next page load. In a headset session the menu opens by itself at its page (the Debug tab's) after the
 // welcome, Got it or Later closing it again; Got it for that version: not again; off: never. The menu's Settings row and
 // the Debug tab's What is new. In a page of its own (its own storage, as a new device)
-// the headset bench (bench.js, v232; tools/bench/SPEC.md): with developer mode, #bench=on loads the module and shows its bar;
+// the headset bench (bench.js, v232; tools/bench/SPEC.md; a developer tool in extras/bench/ since the developer tools as
+// folders, plan row MR, row 10, step 6: HOST.mods.loaded() names it bench@<its folder's fingerprint>): with developer mode,
+// #bench=on loads it and shows its bar;
 // on a plain server (no relay) it is held saying so; its seam in the frame wrapper is idle (no pretend rays, no job);
 // the bar's Switch off ends it and keeps nothing. Its jobs are tools/bench/test.mjs's
 block('bench', async () => {
@@ -833,7 +835,7 @@ block('bench', async () => {
         document.getElementById('benchOff').click();
         return { s, bar: shown, line, idle, mods: HOST.mods.loaded(), off: HOST.bench.state(), kept: localStorage.getItem('benchOn'), barAfter: bar && bar.hidden };
       });
-      if (!r.s.on || !/^(no relay|the relay has no bench)$/.test(r.s.why) || !r.bar || !/waiting/.test(r.line) || !r.idle || !r.mods.includes('bench')) bad.push('on: ' + JSON.stringify(r));
+      if (!r.s.on || !/^(no relay|the relay has no bench)$/.test(r.s.why) || !r.bar || !/waiting/.test(r.line) || !r.idle || !r.mods.some(m => /^bench@[0-9a-f]{16}$/.test(m))) bad.push('on: ' + JSON.stringify(r));
       if (r.off.on || r.off.phase !== 'off' || r.kept || !r.barAfter) bad.push('off: ' + JSON.stringify(r.off));
     } finally { await ctx.close(); }
     if (bad.length) errors.push(...bad.map(b => 'bench: ' + b));

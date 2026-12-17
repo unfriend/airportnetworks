@@ -84,23 +84,63 @@
   // borrowed settings to put back)
   // (v239: HOST.benchSoon, bench mode about to come on, until bench.js has booted: shared.js joins no room by itself
   // meanwhile, not even the room the address names; never on the main site, where bench mode does nothing)
-  { let kept = null, on = null; try { kept = localStorage.getItem('benchOn') || localStorage.getItem('benchBorrow') || localStorage.getItem('benchJob'); on = JSON.parse(localStorage.getItem('benchOn') || 'null'); } catch (e) { /* storage blocked */ }
-    HOST.benchSoon = HOST.dev.on() && location.hostname !== 'stories.lbi-netmed.com' && (hp.has('bench') ? hp.get('bench') !== 'off' : !!(on && +on.until > Date.now()));
+  // (since the developer tools as folders, plan row MR, row 10, step 6, the bench is a developer tool in extras/bench/: one
+  // more fetch, through the extras' index, where it was a shell file. A bench headset whose page could not load it would ask
+  // for no job until someone opened the page again, so while bench mode is wanted (bWant: the address's #bench=on, or bench
+  // mode kept and not run out, developer mode on) a failed load forgets nothing: the stored bench mode (benchOn), the bench
+  // room's marker (benchRoom, still let go at its own end below) and the headset's id (benchId) stay, HOST.benchSoon stays
+  // (no room joined by itself), the page says what it waits for (HOST.benchWait(): a bar at the top of the page after 2 s,
+  // and the headset menu's Debug tab) and asks again by itself, 3 s on and doubling to every 30 s, with the index read anew
+  // and a 404 of the bench's files forgotten each time (HOST.mods.load('bench', true)). A page not in bench mode never
+  // starts asking: a load for borrowed settings alone (benchBorrow, benchJob) is asked again quietly until they are back)
+  const bWant = () => { let o = null; try { o = JSON.parse(localStorage.getItem('benchOn') || 'null'); } catch (e) { /* storage blocked */ }
+    return HOST.dev.on() && location.hostname !== 'stories.lbi-netmed.com' && (hp.has('bench') ? hp.get('bench') !== 'off' : !!(o && +o.until > Date.now())); };
+  { let kept = null; try { kept = localStorage.getItem('benchOn') || localStorage.getItem('benchBorrow') || localStorage.getItem('benchJob'); } catch (e) { /* storage blocked */ }
+    HOST.benchSoon = bWant();
     // (R1, tools/bench/SPEC.md 32.3: a bench job's room keep wrote the marker benchRoom just before its reload. While bench mode
     // is on its way the boot's rejoin of that room alone is let through (HOST.benchRoomSoon), the first headset's All arc off
     // for it in memory (the stored default untouched), and the room is left and forgotten at the marker's end by this page
-    // itself, bench.js or not; bench.js failing to load lets nothing through and forgets it at once)
+    // itself, bench.js or not; bench mode no longer wanted lets nothing through and forgets it at once, bench.js failing to
+    // load keeps it while the page asks again, below)
     let bm = null; try { bm = JSON.parse(localStorage.getItem('benchRoom') || 'null'); } catch (e) { /* storage blocked */ }
     const bOk = !!(HOST.benchSoon && bm && typeof bm === 'object' && /^[A-Z]{3}$/.test(bm.code) && +bm.until > Date.now() && +bm.until - Date.now() <= 610000 && location.hostname !== 'main.lab.lbi-netmed.com');
     HOST.benchRoomSoon = bOk ? bm.code : '';
     // (the first headset's arc back to the stored default wherever the room is forgotten here: the marker turned it off in memory)
     const bAll = () => { try { HOST.collab.autoAll(localStorage.getItem('collabAutoAll') !== 'off'); } catch (e) { /* storage blocked */ } };
-    const bOff = () => { const c = HOST.benchRoomSoon; HOST.benchRoomSoon = ''; try { localStorage.removeItem('benchRoom'); } catch (e) { /* storage blocked */ } if (c && HOST.collab.bench.forget) { HOST.collab.bench.forget(c, 'bench.js did not load'); bAll(); } };
+    const bOff = () => { const c = HOST.benchRoomSoon; HOST.benchRoomSoon = ''; try { localStorage.removeItem('benchRoom'); } catch (e) { /* storage blocked */ } if (c && HOST.collab.bench.forget) { HOST.collab.bench.forget(c, 'bench mode is no longer wanted'); bAll(); } };
     if (bOk) {
       if (bm.autoAll === false) HOST.collab.autoAll(false);
       setTimeout(() => { let n = null; try { n = JSON.parse(localStorage.getItem('benchRoom') || 'null'); } catch (e) { /* storage blocked */ } if (n && n.code === bm.code && n.until === bm.until && HOST.collab.bench.forget) { HOST.collab.bench.forget(bm.code, 'the bench marker ran out'); bAll(); } }, +bm.until - Date.now() + 500);
     }
-    if (hp.has('bench') || kept) HOST.mods.load('bench').then(Bn => { try { if (Bn && Bn.boot) Bn.boot(hp); else bOff(); } finally { HOST.benchSoon = false; } }, () => { HOST.benchSoon = false; bOff(); }); }   // (v246: cleared even when the boot throws)
+    // (W: the wait, tries so far, when the next is due, its timer and the bar's; bGive: a borrow or a job's settings to put back)
+    const W = { n: 0, at: 0, t: 0, bar: null, tick: 0 };
+    const bGive = () => { try { return !!(localStorage.getItem('benchBorrow') || localStorage.getItem('benchJob')); } catch (e) { return false; } };
+    HOST.benchWait = () => { if (!W.n && !W.t || HOST.bench || !HOST.benchSoon) return ''; const why = HOST.extras && HOST.extras.why ? HOST.extras.why('bench') : '', s = Math.ceil((W.at - Date.now()) / 1000);
+      return 'Bench mode waits for the bench: ' + (why || 'not loaded') + (W.at && s > 0 ? '; asking again in ' + s + ' s' : '') + (W.n ? ' (' + W.n + (W.n === 1 ? ' try' : ' tries') + ')' : '') + '.'; };
+    const bBar = on => {
+      if (on && !W.bar) HOST.quietly(() => { const d = W.bar = document.createElement('div'); d.id = 'benchWait'; d.setAttribute('role', 'status');
+        d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:60;padding:6px 16px;min-height:30px;box-sizing:border-box;background:#4a2a00;color:#ffe2b0;font:13px/1.3 B612,system-ui,sans-serif;border-bottom:2px solid #ffb43b;overflow-wrap:anywhere'; document.body.appendChild(d); });
+      if (W.bar) { W.bar.hidden = !on; if (on) W.bar.textContent = HOST.benchWait(); }
+      if (on && !W.tick) W.tick = setInterval(() => bBar(!!HOST.benchWait()), 1000);   // (its count down; hidden as the bench comes)
+      if (!on && W.tick) { clearInterval(W.tick); W.tick = 0; }
+    };
+    const bTry = () => {
+      W.t = 0; W.n++;
+      const s0 = setTimeout(() => { if (!HOST.bench && HOST.benchSoon) bBar(true); }, 2000);
+      HOST.mods.load('bench', W.n > 1).then(Bn => {
+        clearTimeout(s0);
+        if (Bn && Bn.boot) { bBar(false); try { Bn.boot(hp); } finally { HOST.benchSoon = false; } return; }   // (v246: cleared even when the boot throws)
+        if (Bn) { bBar(false); HOST.benchSoon = false; bOff(); return; }
+        const mode = HOST.benchSoon && bWant();
+        if (!mode && !bGive()) { bBar(false); HOST.benchSoon = false; bOff(); return; }   // (no longer wanted: as before this step)
+        if (!mode) { HOST.benchSoon = false; bOff(); }   // (settings to put back only: asked again quietly)
+        const ms = Math.min(30000, 3000 * 2 ** Math.min(4, W.n - 1));
+        W.at = Date.now() + ms; W.t = setTimeout(bTry, ms);
+        console.warn('The bench did not come (' + (HOST.extras && HOST.extras.why ? HOST.extras.why('bench') : '') + '): asked again in ' + ms / 1000 + ' s; bench mode, its room and this headset\'s id are kept');
+        if (mode) bBar(true);
+      }, e => { clearTimeout(s0); console.warn('The bench did not start:', e); HOST.benchSoon = false; });
+    };
+    if (hp.has('bench') || kept) bTry(); }
   // (a device that can enter VR: occlusion.js and the extras fetched in idle time now, so a press in its first session
   // never waits for them; a phone's AR fetches them as its session is asked for)
   if (navigator.xr && navigator.xr.isSessionSupported) {

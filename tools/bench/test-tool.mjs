@@ -250,6 +250,16 @@ try {
       /q2a: 38 C, CPU\/GPU 88 C \(thermal 0\), Wi-Fi -52 dBm, 41\.3 GB free, the bench page in front, proximity not reported/.test(st.out) && !/BenchNet/.test(st.all),
       'status: a line of each helper\'s heat (HOT from the thermal status 2 or more alone: 88 C CPU/GPU at status 0 shown, not flagged, SPEC 39.3), Wi-Fi, storage, the app in front and the proximity override, flagged; never a network\'s name (' + (st.out.match(/Fleet care[^\n]*/) || [''])[0] + ')');
   });
+  // (the developer tools as folders, plan row MR, row 10, step 6: the bench in extras/bench/; status's last column, bench, the
+  // bench each page runs, from its report's mods, HOST.mods.loaded(): <global>@<the folder's fingerprint>)
+  await step('status: the bench column, last, shows the bench each page runs (its folder\'s fingerprint), shell for a page from before the move', async () => {
+    await api('/api/bench/hello', { hs: 'pagea001', report: { model: 'Quest 3', phase: 'idle', release: 'networks-v381', mods: ['occlusion', 'notes@d2c7025589812cea', 'bench@82f19f40120955f6', 'perfRun@89e81d4c0fbefe0a'] } });
+    await api('/api/bench/hello', { hs: 'pagec003', report: { model: 'Quest 2', phase: 'idle', release: 'networks-v380', mods: ['occlusion', 'bench'] } });
+    await api('/api/bench/hello', { hs: 'pagef006', report: { model: 'Quest 3', phase: 'idle', release: 'networks-v381' } });
+    const st = tool(['status']), row = hs => (st.out.split('\n').find(l => l.startsWith('| ' + hs + ' |')) || ''), head = st.out.split('\n').find(l => /^\| headset \|/.test(l)) || '';
+    ok(/\| adb helper \| bench \|$/.test(head) && /\| networks-v381 \|/.test(row('pagea001')) && / 82f19f40 \|$/.test(row('pagea001')) && / shell \|$/.test(row('pagec003')) && / - \|$/.test(row('pagef006')),
+      'status: bench the last column, after adb helper (the others in their order); 82f19f40 for a page that runs extras/bench/, shell for one that runs the shell\'s bench.js, - for none (' + [head, row('pagea001'), row('pagec003'), row('pagef006')].join(' / ').slice(0, 900) + ')');
+  });
   // ---- records the test writes, read back as the tool reads a job's record
   await step('send --trace: the trace job posted for the page job\'s measure step, to the helper beside the page that took it', async () => {
     await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&wait=0', { headers: H });

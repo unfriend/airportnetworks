@@ -48,8 +48,9 @@ function statusMd(s) {
   // (SPEC 26.3: each helper's kind, quest or phone; SPEC 26.5: the page's wake lock when it says)
   // (L3, SPEC 36.4: the name its own helper goes by, which --hs also takes; '-' none)
   // (SPEC 44.1, v364: three, the three.js the page runs and its repairs, and what it asks for from its next load when that differs)
-  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), threeCell(R.three), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + adbWords(h.adb) : '-']; });
-  L.push(rows.length ? table(['headset', 'name', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'three', 'battery', 'wake', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
+  // (the developer tools as folders, plan row MR, row 10, step 6: bench, last, the bench the page runs, benchCell)
+  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), threeCell(R.three), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + adbWords(h.adb) : '-', benchCell(R.mods)]; });
+  L.push(rows.length ? table(['headset', 'name', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'three', 'battery', 'wake', 'job', 'adb helper', 'bench'], rows) : 'No headset seen in the last ten minutes.');
   // (SPEC 34: each headset's long run after a release, as its last report said it)
   const lr = s.headsets.map(h => [h.hs, h.report && h.report.long]).filter(([, g]) => g && typeof g === 'object' && g.n !== undefined).map(([hs, g]) => `${hs}: ${clean(String(g.plan || ''))} after shell ${clean(String(g.n || '?'))}, ` +
     (g.done ? (g.why ? 'stopped (' + clean(String(g.why)) + ')' : `all ${cell(g.of)} parts posted`) : (+g.k ? `${cell(g.k)} of ${cell(g.of)} parts posted, ` : 'not begun, ') + (+g.left > 0 ? `waits ${Math.ceil(+g.left / 60)} more min of quiet` : g.session ? `waits for a ${clean(String(g.session))} session` : 'next part when idle')));
@@ -75,6 +76,15 @@ function threeCell(t) {
   if (!t || typeof t !== 'object' || !t.rev) return '-';
   const rev = clean(String(t.rev)).slice(0, 8), want = clean(String(t.want || '')).slice(0, 16);
   return `r${rev}` + (t.repairs != null ? ` (${cell(t.repairs)} repairs)` : '') + (/^(128|187)-fa/.test(want) ? (want.slice(0, 3) !== rev ? '' : `, r${rev === '187' ? 128 : 187} did not load` + (/-failed$/.test(want) ? ' twice' : ' (tried again next load)')) : want && want !== rev ? `, asks r${want}` : '');
+}
+// (the developer tools as folders, plan row MR, row 10, step 6) the status table's bench column: which bench the page runs,
+// from its report's mods (HOST.mods.loaded(): a developer tool the extras' slot gave as <global>@<its folder's fingerprint>):
+// the first 8 characters of extras/bench/'s fp in extras/index.json, so a change inside extras/bench/ alone (no release) is
+// seen to have reached the headset; 'shell' for a page from before the move (bench.js a shell module), '-' none said
+function benchCell(mods) {
+  if (!Array.isArray(mods)) return '-';
+  const m = mods.map(x => /^bench@([0-9a-f]{16})$/.exec(String(x))).find(Boolean);
+  return m ? m[1].slice(0, 8) : mods.includes('bench') ? 'shell' : '-';
 }
 // (HO fix round, SPEC 41.5: a helper's held counts only while it was heard within 30 s, the overview's limit (headsets.js
 // SEEN_OK), so status, --hs and the overview say held of the same helpers; a helper gone quiet holds nothing any more)

@@ -1006,7 +1006,9 @@
       'Room: ' + (C.code ? C.code + ' · ' + via + ' · ' + connLine() + (C.rtt > 0 ? ' · ' + Math.round(C.rtt) + ' ms' : '') : 'none · ' + via),
       'Browser: ' + (BROWSER ? 'Quest Browser ' + BROWSER : ua || 'unknown') + (gpuInfo().short ? ' · ' + gpuInfo().short : ''),
       'Frame rate: ' + (FPS.v ? FPS.v + (FPS.v === 1 ? ' frame' : ' frames') + ' a second' : 'measuring...') + (hzTarget() ? ' · the headset at ' + hzTarget() + ' Hz' : ''),
-    ].concat(gpuInfo().lines, HOST.occlusion && HOST.occlusion.line ? ['Real world: ' + HOST.occlusion.line()] : [], HOST.extras ? HOST.extras.lines() : []);
+    ].concat(gpuInfo().lines, HOST.occlusion && HOST.occlusion.line ? ['Real world: ' + HOST.occlusion.line()] : [], HOST.extras ? HOST.extras.lines() : [],
+      // (the bench's start waiting for its file, index.html's HOST.benchWait: the developer tools as folders, row 10, step 6)
+      HOST.benchWait && HOST.benchWait() ? [HOST.benchWait()] : []);
   }
   // Sound check in the menu, as the stories have it on their Stories screen (which a shared room never shows): a beep
   // through each engine, the engine choice and what the sound system is doing (HOST.audio.report(), redrawn twice a
