@@ -12,7 +12,7 @@
 // angles), and each suite's checks were written against its own.
 
 // The smoke test's seats: [x, z, yaw in degrees] of the head in the session's 'local' space. A browser context takes the
-// next one in turn (browser.newContext in tools/smoke/head.mjs; XR_SEAT in tools/smoke/fakes.mjs puts it in the page);
+// next one in turn (browser.newContext in tools/smoke/head.mjs; XR_SEAT in tools/lib/fakexr.mjs puts it in the page);
 // tools/audio.mjs's pretend headset stands at the first
 export const XR_SEATS = [[1.8, 1.8, 37], [-1.8, 1.8, -128], [1.8, -1.8, 143], [-1.8, -1.8, -52]];
 // tools/collab.mjs's spots: [x, z, yaw in radians] of the head in its first session's 'local' space. Each pretend device (a

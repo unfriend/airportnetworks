@@ -1,12 +1,14 @@
-// The smoke test's pretend devices, plain functions that run in the page (an init script: addInitScript(FN) or
-// FN.toString()), so they hold no name from outside themselves. tools/smoke/head.mjs and the blocks import them, and so do
-// tools/perf.mjs (FPS_FAKE, OCCL_FAKE) and tools/bench/test.mjs (XR_SEAT, FPS_FAKE): rename none of them without those.
+// The pretend devices the tests share (tools/smoke/fakes.mjs until the modularity review's tools-1, plan row MR, row 2),
+// plain functions that run in the page (an init script: addInitScript(FN) or FN.toString()), so they hold no name from
+// outside themselves. tools/smoke/head.mjs and the smoke test's blocks import them, and so do tools/perf.mjs (FPS_FAKE,
+// OCCL_FAKE) and tools/bench/test.mjs (XR_SEAT, FPS_FAKE): rename none of them without those. The pretend headsets that
+// stay in their own tests, and why: docs/agents/testing.md, "The test kit".
 // The blocks that use each say what it pretends (FPS_FAKE: the frame rate's block in 21-headset-settings-engine.mjs;
 // OCCL_FAKE: the occlusion's in 25-spaceship-goggles.mjs).
 // The pretend headsets' seats, XR_SEATS ([x, z, yaw in degrees] of the head in the session's 'local' space): with the
 // seat rule in tools/lib/seats.mjs, beside collab's SPOTS. A context takes the next one in turn (browser.newContext in
 // head.mjs), so two headsets in one block stand apart.
-export { XR_SEATS } from '../lib/seats.mjs';
+export { XR_SEATS } from './seats.mjs';
 // In the page (an init script, before any fake): window.__xrSeat, the one place a pretend headset's head comes from.
 // Every fake below takes its head, eyes and controllers through it, so the controllers move with the head:
 //   m(mat, lift): a column-major 4x4 held by the head (viewer, eye, grip, ray; in the head's frame, lift added to its

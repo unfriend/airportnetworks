@@ -39,7 +39,7 @@
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
 // The runner: the blocks are the files of tools/smoke/ (NN-words.mjs, each importing what it uses from tools/smoke/head.mjs,
-// fakes.mjs or another block file), loaded in the order of their names; each registers its blocks (head.mjs: block,
+// tools/lib/fakexr.mjs or another block file), loaded in the order of their names; each registers its blocks (head.mjs: block,
 // group, code) and this runs those the command line chooses, in that order. A failing check's stack names its own file
 // and line there. --list and --blocks come from the registered blocks, not from any file's text; a block's longer
 // timeout is declared with it (block(id, { timeout }, fn)), and --block-times gives them to tools/smoke-all.mjs.

@@ -1,5 +1,5 @@
 import { EXTRA, STORY_KEYS, base, block, browser, errors, progIn, smokeStep } from './head.mjs';
-import { OCCL_FAKE } from './fakes.mjs';
+import { OCCL_FAKE } from '../lib/fakexr.mjs';
 block('occlusion', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } });

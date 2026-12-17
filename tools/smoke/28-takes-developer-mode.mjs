@@ -1,6 +1,6 @@
 import { SMOKE_ROOT, SMOKE_THREE, SMOKE_URL, base, block, browser, errors, routeThree, smokeStep, step } from './head.mjs';
 import { launch, setTestPage } from '../lib/browser.mjs';
-import { FPS_FAKE, XR_SEAT, XR_SEATS } from './fakes.mjs';
+import { FPS_FAKE, XR_SEAT, XR_SEATS } from '../lib/fakexr.mjs';
 // takes (takes.js, HOST.takes, v304; docs/agents/shell.md, "Takes"): in a browser of its own with Chromium's fake
 // microphone, a relay of its own (--static . --scenes <a temporary folder>, its ffmpeg) and a pretend headset off the
 // origin (FPS_FAKE, XR_SEATS[0]) whose frames follow the page's clock (so the story's clock keeps to real time and the

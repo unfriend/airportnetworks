@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { routeThree, threeArg } from '../lib/three.mjs';
 import { chromium as kitChromium, launch, setTestPage } from '../lib/browser.mjs';
-import { XR_SEAT, XR_SEATS } from './fakes.mjs';
+import { XR_SEAT, XR_SEATS } from '../lib/fakexr.mjs';
 
 export { routeThree };
 // The address of tools/smoke.mjs: what import.meta.url was in the blocks while they were pasted into it, so a block's
@@ -100,7 +100,7 @@ export async function setup() {
   // through browser.newContext, so this covers both. And with the studio's textures JPEG/PNG at most 2,048 px (v151: a page
   // makes KTX2 by default, which a plain GLTFLoader cannot read back), as the steps written before it expect; the KTX2
   // steps' pages ask for none ({ studioTex: null }: the default, KTX2 up to 8k)
-  // Every context is one pretend headset standing at its own seat (XR_SEAT, fakes.mjs): the next of XR_SEATS in turn, or the
+  // Every context is one pretend headset standing at its own seat (XR_SEAT, tools/lib/fakexr.mjs): the next of XR_SEATS in turn, or the
   // origin with { xrSeat: 'origin' } for a check that truly needs it (say why where it is asked)
   const newContext = browser.newContext.bind(browser);
   let seatN = 0;

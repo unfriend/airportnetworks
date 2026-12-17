@@ -1,5 +1,5 @@
 import { BLOCK, base, block, browser, errors, group, runs, smokeStep, step } from './head.mjs';
-import { FPS_FAKE } from './fakes.mjs';
+import { FPS_FAKE } from '../lib/fakexr.mjs';
 // Focus mode (HOST.focus): on by default on a phone and an iPad (touch), the 3D on its own between two slim bars (nothing
 // overlapping, also on a 360 px phone), the subtitles the shell's own captions changing with the clock, a chapter's title
 // as it starts, the chapter arrows, Next at a slideshow stop, Text opening the panel (HOST.focus() false, a resize sent)
