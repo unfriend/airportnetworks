@@ -31,6 +31,8 @@ is all good from my side, was just an idea a friend had"). The older pages, `doc
 - After the event, one discussion with the owner about the docs as a whole, three.js and improvements of this kind (10
   December, about 09:40: "after the event we start a discussion about upgrading all docs, the three.js update and this
   kind of improvements"). Held on 16 December (eight points: rows BF to QC, the open ones below, VL, MB and QC done in v372; the research `wf_1c492d5a-02b`, 2.2M tokens). Its standing answer on the bench: "Keep it exactly as it is" (every job in front of a pretend standing head, occlusion off, its own floor, since 28 November).
+- A change to the framework is tried on airports (and the starters, which stand on it) first; the other stories move once there is something stable to move to (the owner, 17 December 2026: "i would rather not move all stories for every step but only move airports for example and then move the others once we have something stable to move to").
+- Risk in a headset for a clean-up: a small risk is fine (the owner, 17 December 2026: "small risk is fine to iterate faster then we can still try to reach at least very similar output").
 
 ## The open rows
 
@@ -45,7 +47,7 @@ is all good from my side, was just an idea a friend had"). The older pages, `doc
 | QR | **QR codes for anchors, a cheap trial first** (the owner, 16 December: "if its cheap lets try and test"). Quest Browser gives a page both passthrough cameras (part 58) but no lens data, no camera pose and no WebXR `camera-access`. Bench scripts on q3u: `BarcodeDetector`, decode time (jsQR in a Worker, never added to the app), frame time while decoding, capture timing; a print page for the owner's range test later. Anchors from codes are decided after the numbers. **Trial done** (headset runs part 88, 16 December): codes can be read only with our own decoder (`BarcodeDetector` is present but has no QR service), jsQR at 640 px costs about 0.2 ms a frame while reading 5 times a second, capture times are on the XR clock (each read can be paired with a head pose), no lens or pose data. **Next, the owner's range test**: the print page (three codes, 160, 108 and 71 mm) stood in front of q3u at 0.5, 1, 2 and 3 m, then `qr-range.js` (`tools/bench/camera/README.md`, "The QR trial"). Anchors from codes are decided after it. | `qr-trial` | 0.5 to 1M |
 | XM | **Extras as modules: the spaceships first** (the owner, 17 December: "i want the planes functionality to be independent modules, like the stories they should be easy to remove or swap out without a lot of code changes, just removing or replacing the file should be enough"; chose *extras/<name>* "since it can be anything not just a game", the right stick's double click and A *stay for games* (stories never read them), the goggles start *any game they name*, and "spaceships need to be modular, not sure about the flight since that is a studio feature to me"). Each extra a folder `extras/<key>/` (its `extra.json`, code, sounds, tests, README), listed in `extras/index.json` by the scan with fingerprints, cached like a package, so a change to one needs no new `VERSION`; the shell's generic slot `HOST.extras` (load on demand, the two controls, the controllers held by one at a time, a menu entry, presence and effects under the extra's key, presenter mode, the debug line) replaces every `HOST.ships` line in the shell, the engine and the studio; deleting the folder leaves the shell offering nothing, without errors. The flight stays the studio's, its ties to the ships made generic; a goggles item may name an extra to start (the flight by default). `FORMAT` bump (presence, effects, the goggles record). Proof: a copy without `extras/ships/` passes every cheap check, the scan and a headset smoke block. **Released in v373** (17 December, `wf_a292fea0-225`, 0.6M tokens as the run counted them; `FORMAT` networks-80): the slot, the index, the ships moved with their sounds, the goggles' optional `game`, the three copies proven headless (without the folder, a stale index, the starter swapped in). Measured on q3x (headset runs part 90: the whole pass story within every mark; the extra loads in a headset session). Next: the owner's try in a headset (controls, the Spaceship row, goggles starting an extra, a shared room). | `extras` | 4 to 6M |
 | OL | **Occlusion: find out first** (the owner, 16 December: "Occlusion still not working sometimes, why?"; chose *Log it, test sleep*; "i will check with r187 first and then we discuss again"). Occlusion's state, renews and gives-up into the automatic run logs; a sleep-and-wake bench job on q3x; W5's expected result in `docs/spec/worn.md` corrected (a Sharp-text panel is never hidden by a hand); the setting's note says what is never hidden. Fixes after the owner's worn check on r187. **Logging released** (v371, 17 December: occlusion's events and the depth's age in the run logs, the setting's note, W5 corrected, the bench's sleep step and plan `occl-sleep`); **Sleep job done on q3x** (17 December, headset runs part 89): occlusion came back granted and renewed after both a 60 s and a 300 s sleep, 0 errors, so waking from sleep does not explain the failures. Next the owner's worn check on r187, then the discussion. | - | 1 to 1.5M |
-| MR | **The modularity and code review** (the owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want to reach first"). **Read and ranked on 17 December**, read only (`wf_cf55ba85-a02`, `wf_50e3616a-cae`): 82 findings with a checker's verdict each (`docs/history/review-2026-12-17/`), a ranked list of 21 rows in five groups, what we want to reach and the standing choices discussed; its section is below. **Chosen on 17 December** (multiple choice): groups A and B (rows 1 to 10) go into the plan, C and D are noted for later ("note c and d down for now, we might do them later"), the smoke test loses its pasted copy, a change to the framework is tried on airports first. Building started the same day with rows 4, 5 and 6. | `smoke-files`, `shell-parts`, `small-faults` (the first three) | the review 1.77M (3 to 4M said); each row's size in its section |
+| MR | **The modularity and code review** (the owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want to reach first"). **Read and ranked on 17 December**, read only (`wf_cf55ba85-a02`, `wf_50e3616a-cae`): 82 findings with a checker's verdict each (`docs/history/review-2026-12-17/`), a ranked list of 21 rows in five groups, what we want to reach and the standing choices discussed; its section is below. **Chosen on 17 December** (multiple choice): groups A and B (rows 1 to 10) go into the plan, C and D are noted for later ("note c and d down for now, we might do them later"), the smoke test loses its pasted copy, a change to the framework is tried on airports first. Rows 4, 5 and 6 are built, merged and released as v374 (17 December); rows 2, 3 and 1 are building (`wf_39819b70-125`); group B's plans are written and wait for the owner. | rows 4, 5, 6 merged (`smoke-files`, `shell-parts`, `small-faults`); building: `test-kit`, `check-all`, `app-files` | the review 1.77M (3 to 4M said); each row's size in its section |
 
 TJ was paused at 20:15 on 14 December 2026 by the late handover's clock ("i need some time to rethink the whole three js
 move plan"); that evening the owner chose two stages, and stage 1 (the spec test) started at about 21:20. Its section
@@ -1472,7 +1474,7 @@ Also noted, small: 12 stories have no test of their own (stories-8); `sweep.mjs`
 
 - The empty `MIGRATE` in `shared.js` is a seam that is reached, not dead code: it stays.
 - The relay keeps no second table of room keys.
-- The 15 stories without `COLLAB_V` are at version 0 by design since v371 (the room compares the versions itself); no
+- The 16 stories without `COLLAB_V` (soil has none either; counted when row 6 was built) are at version 0 by design since v371 (the room compares the versions itself); no
   bump for all of them, only the warning in row 6.
 - `engine.js` as one shell file (a part's change is a shell release) is the price of putting stories together when
   they open; the kept names only ever grow on purpose.
@@ -1506,6 +1508,458 @@ design step first. Said before the start: about 4M tokens for the first three, 1
   bench moves last, once a run on q3x shows the same numbers.
 
 The first three builds run as `wf_1c6deb98-521` (rows 4, 5 and 6).
+
+### Built so far
+
+- **Row 4, the smoke test as plain files** (branch `smoke-files`): `tools/smoke.mjs` is a 103-line runner; the blocks are ES modules in `tools/smoke/` (`head.mjs`, `fakes.mjs`, the `NN-words.mjs` files; parts 04 and 05 joined, since the studio block ran across both), converted by a script with the TypeScript parser, block bodies unchanged. `--list` (573 lines) and `--blocks` (99 ids) give the same output line for line; each block's longer timeout is declared with the block and `smoke-all.mjs` reads it (its `LONG` map is gone). Both tools refuse an unknown flag or a flag without its value with exit 2, so `smoke-all.mjs --blocks` with nothing after it no longer starts the suite. `tools/perf.mjs` and `tools/bench/test.mjs` import `FPS_FAKE`, `OCCL_FAKE` and the seats from `tools/smoke/fakes.mjs`; `tools/paste.mjs` pastes only `shared.js` and `index.html`. Proof: three blocks before and after (panel back, eye lock, switch while loading) and `node tools/test-own.mjs` (59 of 59); the whole suite was not run. The review had two low findings; the fix round also found that the new runner cut `--list` short at 64 kB into a pipe (314 lines of 573) and fixed it, and a step whose name `--list` cannot read now says so when it runs. Left open: the guard hook's reason text for a bare `--blocks` (`.claude/hooks/guard.mjs`, about line 392) is untrue now; the owner rewords it or narrows the rule.
+- **Row 5, the shell's parts named and cut by module** (branch `shell-parts`): the ten parts of `index.html` are 26, cut where one `HOST.<module>` ends and the next begins. `index.html` is byte for byte the same (cksum 3604953459 571921 before and after), so it had no release of its own; `tools/shell/index/README.md` lists the parts and maps every old part's lines to its new part. The review found nothing.
+- **Row 6, the small faults** (branch `small-faults`): the studio's returned object has `busy()` (uploading, converting, saving, recording) and the room code calls it instead of a string run inside the studio; a throw in an extra's hook or in the room's calls into the extras goes once for each key and hook (at most 64) into the room's log as `extra hook failed`; the relay's `log()` scrubs every line itself and an uncaught exception ends the relay with exit 1 (its test: 1,946 checks, two new); `tools/packages/check.mjs` refuses a story that shares state without `COLLAB_V`, except a shrink-only list `STATE_V0` of the stories at version 0. That list has 16 stories, not the 15 the review counted: soil has none either. Four review findings (one medium), all handled. Untested: the wait for a busy studio and the extras' log line need two devices in a room; nothing was tried on a headset. The relay's container takes the change at its next deploy.
+- **The merges and the release.** `shell-parts` and `smoke-files` were merged first; in merging `small-faults` the old part `06-packages-and-loading.js` (cut by row 5, edited by row 6) was kept deleted and `node tools/paste.mjs` took the merged edit of `index.html` into the new part `11-modules-extras-and-miniatures.js`; the contents table of `docs/agents/shell.md` was settled by `toc.mjs`. Release **networks-v374** (`FORMAT` networks-80 unchanged, shell 374), commit `0d25e1e`, pushed to `dev` on 17 December at about 16:35 UTC: rows 4, 5 and 6. The release, paste, studio build, scan, toc, rules, now and arch checks are green; `node tools/spec/contract.mjs` kept everything (7.3 s). No measuring job of ours, since nothing in it changes a frame or how anything looks. The logbook post for v374 is not in yet.
+- **Cost.** `wf_1c6deb98-521`: 8 agents (three Opus builders, three Sonnet reviews, two Opus fix rounds), 1.21M tokens against about 4M said.
+- **Rows 2, 3 and 1** started at about 16:40 UTC as `wf_39819b70-125` (branches `test-kit`, `check-all`, `app-files`) and are building.
+
+### Group B's plans (rows 7 to 10), written on 17 December 2026; the owner chooses
+
+Written read only as `wf_67a3aef0-2ff` (9 agents: four Opus planners, four Sonnet critics, one Opus integration; 1.38M tokens), final wording below; said for group B: 13 to 20M tokens. One thing these plans leave with the main conversation: once the notebook, the takes and the performance run leave `sw.js` `SHELL`, a developer device that never fetched them online has none offline; the bench headsets are always online.
+
+**Order.** Group A first, as being built: rows 4, 5, 6, then 2, 3, 1. Group B then:
+
+1. **Row 8 (the groups, tools only)** starts as soon as row 1 has merged: it builds on row 1's file list and edits
+   `scan.mjs` and `contract.mjs`, which rows 4, 3 and 1 also edit. It cuts no release, so it can be built side by
+   side with any shell row. Merge it after row 7, so its seed sees `info` and `openStories`, and add its check to
+   row 3's one command.
+2. **Row 7 (the declared hook)** is the first shell release of group B: small, and it moves the shell's own readers
+   before rows 9 and 10 reshape the same modules. It needs row 5's module names. Its later steps (the 12 stories,
+   package only) run whenever the owner calls airports stable and need no shell slot.
+3. **Row 10, step 1 (one loader)** next: it needs row 1's list and fixes a real page-and-file skew.
+4. **Row 9 (the settings table)** after that: it edits the same boot code and `shared.js` parts as row 10's first
+   step, so one after the other.
+5. **Row 10, steps 2 to 6** last, one release at a time, the bench after the q3x proof.
+
+Side by side: row 8 with any one shell row; row 7's later package-only step with anything. Rows 7, 9 and 10 each
+cut shell releases and go one after the other, built in separate worktrees but merged and released in turn.
+
+Row 7: M, release 1 one builder, one review, one fix round, about 2.3 to 3.8M tokens; the 12 stories later 0.7 to 1.2M; the seam's removal 0.3 to 0.6M.
+Row 8: S to M, three agents, about 1.4 to 2M (up to 3M by the record); no release.
+Row 9: M, four agents (with one q3x check), about 1.8 to 3M; one shell release.
+Row 10: L, about 17 agents over five shell releases and one proof run, about 7 to 10M.
+Group B in all: about 13 to 20M tokens; read the upper end, since estimates here run two to three times low.
+
+### Row 7: A declared hook instead of strings run inside a story
+
+**The design.** Every story's returned object gains two members, written once in the engine's part that builds
+that object (the storyReturn part, `tools/engine/e7_app.js:916`, beside `peek` at 944). The first, `info`, is a
+fixed object of small read-only functions: what the shell reads of a story today. The second,
+`openStories(inStory)`, is the one write: it opens the headset's Stories screen where the shell hosts it, as the
+string in `HOST.putPlace` does now. Twenty programs take that part from `engine.js` when they open (14 stories by
+their own `e7_app.js`, the 6 starters by `tools/engine/defaults/e7_app.js:93`), so one shell release reaches them
+with no story rebuilt and no package fingerprint changed. Twelve stories carry a returned object of their own
+(crowds, dive, drawlab, exposome, flock, pass, ppicell, proteins, robots, spatial, tutorial, zoom), and so does the
+studio. They are served through one seam: in `HOST.start`, right after the line that makes the story, a shell
+function `legacyInfo(cur)` gives any story object without `info` the same members, built from its `peek` with
+today's exact strings. After that every reader reads `HOST.cur.info.x()` alone. `peek` stays for the console, the
+bench, the performance run, the developer notebook, the takes and every test.
+
+**The interface.** Inline in the storyReturn part (no new part, so no part floor and no `needs` change):
+
+```
+info: {
+  v: 1,                                            // the seam's copy says v: 0
+  chapters: () => CH,
+  end: () => T_END,                                // a let (e3_story.js:26): read when called
+  chapterEnds: () => CH.map(c => narrT(c.b)),
+  camera: () => GL.camera,
+  building: () => !!(GL.jobPend || (typeof PRIME !== 'undefined' && PRIME.q.length)),
+  inXR: () => !!XR.on,
+  stories: () => !!XR.stories,                     // the raw flag, as live updates and takes read it
+  inStory: () => !!XR.inStory,
+},
+openStories(inStory) { const k = typeof xrHomeOK !== 'function' || xrHomeOK(); XR.stories = k;
+  XR.inStory = !k || !!inStory; return !!XR.stories; },
+```
+
+- Functions, not values: `T_END` is a `let` and `building` changes every frame.
+- Not `info()` returning a fresh object: automatic quality reads `building` once a frame, and a fresh object a frame
+  is garbage in the headset's frame.
+- `stories` and `inXR` are two members, so `HOST.place` reads `inXR() && stories()` (today's `XR.on &&
+  XR.stories`) and live updates read `stories()` (today's bare `XR.stories`): every read stays exactly as it is.
+- `openStories` matches today's write at the loading code's line 1164, which only ever opens: no `open` argument.
+- The seam, in the loading code's `HOST.start` (`06:1081` today; row 5 renames the part):
+  `if (this.cur && !this.cur.info && typeof this.cur.peek === 'function') legacyInfo(this.cur);`
+  `legacyInfo` builds `info` (v: 0) and `openStories` from `cur.peek` with the strings the shell runs today. It
+  reads `GL` and `PRIME` once and keeps them, caching only an object that came back (a `null` from a peek that
+  threw is read again next time).
+
+Rejected: getters (reads that look like fields but hide calls); a new engine part (a part cannot pull in another,
+so the 20 would need a rebuild); `HOST.storyInfo()` (a new HOST member every module would need); reading `info` or
+`peek` at each of about 12 sites (two rule sets); rebuilding the 12 now (against moving airports first); removing
+`peek` (the bench and the tests read hundreds of names through it).
+
+**The facts.**
+- `peek` is defined once in the engine: `tools/engine/e7_app.js:944` `peek: src => eval(src)`.
+- 20 built `main.js` files keep `//#use storyReturn`; the 12 named above each have their own `^return {` in
+  `src/engine/e7_app.js`; the studio has its own peek (`stories/studio.js`).
+- A part's change reaches the stories that take it by a shell release alone: `docs/agents/shell.md` 279-330.
+- Only one line sets `HOST.cur` to a story: `06:1081`; `06:998` sets it to null.
+- The shell reads a story through peek at 12 expressions in 10 sites: automatic quality (`04:374-376`, three
+  names, read once a frame by `aqBuilding` at 391), the fade (`06:688`), `HOST.place` (`06:1153`), `HOST.putPlace`
+  (`06:1164`, the write), focus mode (`07:32`, `07:43`), live updates (`08:124`, `08:129`, `08:333`).
+- One shell module the planner missed: the Stories screen's `storyBusy` (`tools/home/home.src.js:500`) peeks
+  `GL.jobPend` and `PRIME.q`, the same read as `building()`.
+- The developer modules: `bench.js` 27 peeks, `notes.js` 11, `perfrun.js` 8, `takes.js` 3 (`grep -o '.peek('`).
+- The contract test's peek scan (`tools/spec/scan.mjs:71`) sees only the literal `.peek('...')`: the seam's
+  strings and automatic quality's local `peek('CH')` wrapper are invisible to it today.
+- `tools/packages/check.mjs:243-249` already assembles a package's program in Node with the engine's parts.
+
+**The steps.** One shell release first; FORMAT and every COLLAB_V stay.
+
+1. The engine part: `info` and `openStories` inline in storyReturn. Builds: `node tools/engine/pack.mjs`,
+   `node tools/engine/all.mjs --check`, `node tools/engine/reach.mjs` (it must name the 20). Proof: no file under
+   `packages/` changes; `node tools/packages/check.mjs` on airports and hello.
+2. The seam `legacyInfo` in the loading code. Build: `node tools/paste.mjs`.
+3. The readers: automatic quality, the fade, `HOST.place`, `HOST.putPlace` (`this.cur.openStories(P.inStory)`),
+   focus mode, live updates, and the Stories screen's `storyBusy` (built `home.js`, its own fingerprint). Each read
+   keeps its try/catch. The notebook, the takes, the performance run and the bench stay on peek in this release.
+   Proof: exactly one `.peek(` left in `tools/shell/index/`, inside `legacyInfo`; the home build's `--check`.
+4. The checks and the release. `tools/spec/contract.mjs` FACTORY gains `info` and `openStories`. A check in
+   `tools/packages/check.mjs` (it already assembles): a program outside a shrink-only list `INFO_TODO` (the 12
+   keys) must carry `info:` and `openStories`; one inside it must not yet; and every name the members or the seam
+   read must be declared (`CH`, `T_END`, `narrT`, `GL`, `PRIME`, `XR`). `contract.mjs --write`: read the whole
+   `host.json` diff (peek roots and chains shrink, not only two names) and see that no root a test still peeks
+   has dropped out. The smoke `engine` block gains: `info.v` is 1 in airports and 0 in ppicell; `building()` is
+   true while a set builds and false after load, on one story of each path; `openStories` on both paths gives
+   the same Stories screen. Bump VERSION, `node tools/release.mjs`, `whatsnew.json` (nothing a visitor sees).
+   Proofs: `contract.mjs`, `test-contract.mjs`, `node tools/test-own.mjs --only tools/spec/`, the identity tools
+   `same.mjs` and `xrsame.mjs` before and after on airports, hello and ppicell; smoke blocks one at a time:
+   engine, home, auto quality, away idle, developer mode; `node tools/live.mjs` once.
+   On q3x after the push: `bench.mjs whole airports --hs q3x` and the same for ppicell (one story through `info`,
+   one through the seam); compare frame time and automatic quality's step and moment lines with each story's
+   last q3x baseline.
+
+Later, package only, no VERSION: the 12 move, each by taking `//#use storyReturn` where its object differs only in
+its effects or comments, or by carrying the same lines; one publish each; `INFO_TODO` loses the key. Proofs:
+`check.mjs`, `xrsame.mjs` before and after, smoke `engine`, one q3x whole run for pass and ppicell.
+Last, a small shell release: the seam and `INFO_TODO` go; `check.mjs` refuses a program without `info`.
+
+**The older stories.** The one seam is `legacyInfo` at the only line that sets `HOST.cur` to a story. The 12
+own-copy stories and the studio are read through it exactly as today; airports, the starters and the other
+storReturn stories are on the new path from the first release with no rebuild. `INFO_TODO` names who still leans
+on the seam and only shrinks. "Moved" means: the program returns `info` with v: 1 and `openStories`, it is out of
+`INFO_TODO`, and its peek is used only by the console, the bench, the developer modules and the tests.
+
+**The risks.**
+- A wrong `building()` lets automatic quality judge while sets build (always false) or never judge (always true),
+  and changes when the Stories screen says it is building. The smoke assertion and the q3x runs guard it.
+- A peek once a frame in the seam would cost time in every unmoved story: the cache is a review point.
+- A typo in the part breaks all 20 stories at opening; pack, all.mjs, check.mjs and the contract catch it first.
+- Untested until worn: the Stories button and cards after a story change and after a live swap in a headset.
+- Two devices in a room: nothing changes (no `state()`, effect or room key is touched).
+
+**The size.** M. Release 1: one Opus builder (1.5 to 3M tokens), one Sonnet review (0.3M), one Opus fix round
+(0.5M): about 2.3 to 3.8M, plus the q3x runs. The 12 stories later: S (about 0.7 to 1.2M). The seam's removal:
+S (0.3 to 0.6M). Three releases: the shell; the 12 by package; the seam removed.
+
+**The rules that change.** AGENTS.md's layout line on `packages/<key>/` lists `info, openStories` in the returned
+object. A new rule under "The shell and stories": the shell reads a story only through `HOST.cur.info` and its named
+hooks, never by a peek string; the bench, the developer modules and the tests may peek. `docs/agents/shell.md`
+(automatic quality's moments, the note on the shell's peek names, a short section "What the shell reads of a
+story" with the seam and `INFO_TODO`), `tools/engine/SPEC.md` (the storyReturn part), `tools/packages/AUTHORING.md`
+and `SPEC.md` (the factory's members), `docs/agents/testing.md` (the contract and the engine block). The rule that
+keeps the shared hooks identical in every story stays until the 12 have moved.
+
+### Row 8: HOST written down in groups, and the checks refusing a story that leaves its group
+
+**The design.** The groups are written once as data the page never loads: a new file `tools/spec/surface.json`
+puts every HOST name, and later every `HOST.collab` member, in one of three groups: story (what a story's code and
+the engine parts may use), shell (the shell's own code, the Stories screen, the shell's modules, the extras) and
+tools (the bench, the developer modules, the tests). The studio has its own audience below story: a name only the
+studio uses is marked `only: ["studio"]`, so it is not open to every story. One field, `only: [keys]`, is the one
+seam for the older stories: it lists the packages that may still use a story name the moved stories may not. The
+first file is seeded from today's scan, so today's code passes; after that a person edits it and `--write` never
+touches it. Not a byte of `index.html`, `shared.js`, `engine.js` or any story changes: no release, no VERSION,
+FORMAT or COLLAB_V. Grouping `HOST.collab` on the page itself (`HOST.collab.story` and so on) is not done now: it
+would mean a shell release, ten packages renamed and the flat names kept beside them.
+
+**The interface.**
+- `tools/spec/surface.json`: `{ about, files, host: { <name>: { g, only?, forms?, why? } }, collab: {...},
+  unused: { host: [], collab: [] } }`. `g` is `story`, `shell` or `tools`, the lowest audience allowed. `only`
+  narrows a story name to the keys listed and may only shrink. `forms` splits a member by its second name
+  (`HOST.bench.ab` story, the rest of `HOST.bench` tools). `files` maps folders and globs to audiences, so a new
+  module that matches none fails the check instead of falling through.
+- `only` is legal only for a name no engine part uses (an engine part reaches every story); the check refuses an
+  `only` name used in `tools/engine/`. So `HOST.focus`, which the engine uses, is plain story.
+- `tools/spec/scan.mjs`: `audienceFiles`, `allowed`, `groupBreaks`, `seedSurface` (pure functions). They build on
+  the file list row 1 exports, not on the hand lists `storySources`, `toolSources` and `SHELL_FILES`.
+- `tools/spec/contract.mjs`: a static check `groups` (no page): each audience uses only what it may, and every
+  name used is in a group. The static scan of names assigned as `HOST.x =` is the list of what exists; the page
+  snapshot's `Object.keys(HOST)` is a second, partial look (modules set their members only when they load, and
+  `HOST.globe` is never set).
+- `tools/packages/check.mjs`: refuses a package whose own source files (`packages/<key>/src/`, not the assembled
+  program with the engine in it) use a name outside the story group or an `only` name not listed for its key.
+  `publish.mjs` runs `check.mjs` (`tools/packages/publish.mjs:178`), so authors meet the rule too.
+
+Rejected: a frozen `HOST.api` in the page (bytes, a release, and nothing enforced without a Proxy, which costs
+frame time); real sub-objects of `HOST.collab` now (two sets of names); the groups inside `host.json` (rewritten
+by `--write`); a warning in `lint.mjs` (it never fails).
+
+**The facts.**
+- The story side's code reaches `HOST.collab` by direct calls only, with one alias in the studio
+  (`tools/studio/engine/e6_items.js:1559` `const Co = HOST.collab`); no optional chaining or brackets (grep).
+- The stories' own code calls `HOST.collab` in 10 packages; `ray` and `press` reach every story through the engine
+  (`tools/engine/e5_xr.js:1288`).
+- `HOST.bench.ab`, `hold` and `on` are a story-facing hook read by the engine (`e2_scene.js:2215`,
+  `e5_xr.js:330`, `e6_panels.js:370`, `383`).
+- Older-story names: `HOST.notes` (drawlab), `HOST.curKey` (flock, pass), `HOST.dev.on` (crowds, exposome, nmd),
+  `HOST.globe` (airports, `packages/airports/src/sets/model.js:383`, a name the page never sets).
+- `HOST.collab` is one literal at `tools/shell/shared/18-talk-and-live-sound.js:791`. The planner's counts of its
+  members by audience (294 in all, about 55 with no caller found) come from a scratch scan not rerun; the builder
+  recounts them.
+- The contract's static checks open no page (`contract.mjs:87`).
+
+**The steps.** No release; one merge to dev, pushed with the md files.
+
+1. HOST names only. The four scan functions; `surface.json` seeded for HOST names (about 109), then the `only`
+   lists and split forms edited by hand; the `groups` check in `contract.mjs`. The refusal cases are fixtures in
+   `tools/spec/test-contract.mjs` on a fake root, not a hand edit: a story using a shell name, a tools name, an
+   `only` name from another key, an `only` name used by an engine file, a studio-only name in a story, a name in
+   no group, a file in no audience. Proofs: `test-contract.mjs` (those cases fail where they should),
+   `contract.mjs --only scan,groups` green on today's tree, and `git diff --stat dev -- index.html shared.js sw.js
+   engine.js packages` empty.
+2. The package check refuses, on source files: `tools/packages/check.mjs` and one case in `test-check.mjs`;
+   `check.mjs` green on airports, hello, drawlab and starter-net.
+3. `HOST.collab` members and the page's second look: the members grouped (those with no caller listed as
+   `unused`, reported not refused), the page snapshot compared, and `tools/spec/surface.mjs` writing the story
+   group's table into `tools/packages/SPEC.md` and the collab table into `docs/agents/shared-rooms.md` between
+   marks. Proofs: `surface.mjs --check`, then `node tools/docs/toc.mjs --check`, `rules.mjs`, `kept.mjs`.
+4. The `groups` check joins row 3's one command.
+
+**The older stories.** The one seam is `only`. The story group is seeded so today's code passes; no story is
+touched or rebuilt. "Moved" means a package's key is in no `only` list. When a list empties, the name either
+becomes plain story or leaves the story group. Airports' own leftover, the `HOST.globe` read, is a package change
+(and pass takes that file, so it is rebuilt too), done when airports is next touched.
+
+**The risks.** The seed records today's leaks as allowed; the `only` marks are a judgement read at review. A use
+through an alias escapes the form-level check (one today, in the studio). Nothing runs differently on a device:
+nothing for a worn headset or two devices in a room to show.
+
+**The size.** S to M. One Opus builder (0.8 to 1.2M), one Sonnet review (0.2M), one Opus fix round (0.4M): about
+1.4 to 2M, by this repository's record perhaps up to 3M. No release. If it splits, steps 1 and 2 first.
+
+**The rules that change.** AGENTS.md, "The shell and stories": a story's and an engine part's code uses only the
+story group of `tools/spec/surface.json`; a new HOST name or `HOST.collab` member is placed in a group when first
+used. `tools/packages/SPEC.md` (the rule and the generated table), `docs/spec/README.md` (host.json records,
+surface.json prescribes), `docs/agents/shell.md` ("How modular things are"), `shared-rooms.md`, `testing.md`,
+`layout.md`.
+
+### Row 9: One table of the shell's headset settings
+
+**The design.** A small registry, `HOST.settings`, goes in the module that holds `HOST.audio` (the part named
+"host and sound" today; row 5 names it by module), before `HOST.audio` and `HOST.xr` read their values at boot.
+Each true setting is declared once as data beside its owner: its name, its storage key, its default, the raw words
+it is stored as, its scope (this device, the room's look, or this device's own over the room's default), whether
+the room's reset reaches it, and its link word. One store owns `localStorage` and the try/catch. Behaviour stays
+the same: the owners keep their values in memory and every getter and setter name; only their read at boot and
+their write on set go through the store. The scope is the shell's headset settings, not every storage line: the
+three.js chooser (`tools/shell/index/02-body.html:188-214`, which reads `threeRev` and `devMode` before HOST
+exists), the stories' language keys (`tools/engine/e3_story.js:952-1040`), the studio's store, `output.js` and the
+bench keep their own. The menu rows, the phone sheet and the dialog are not drawn from the table in this row:
+they word the same setting differently, and the page as data is row 11's.
+
+**The interface.**
+
+```
+HOST.settings = {
+  def(spec)            // one setting; a second def of the same key throws
+  load(key)            // the decoded stored value, or the default
+  save(key, value)     // encoded and written; a value equal to an unset word removes the key
+  raw(store), put(store, rawOrNull)   // remembered state and test switches: the same one try/catch
+  get(key), set(key, v)               // the owner's getter and setter
+  list()               // every spec, for the reset check, the tests and the Debug tab
+}
+spec = { key, store, def /* a value, or a function where it depends on the device */,
+  kind: 'bool' | 'pick' | 'num' | 'json', on, off /* null: the key is removed */, values, min, max,
+  scope: 'device' | 'room' | 'ownOverRoom', reset: '<row words>' | false, link: '<word>' | false,
+  mem: false /* true: keep a page-only copy when storage is blocked, as focus mode's helper does */,
+  get, set }
+```
+
+- Store keys and raw words unchanged, so installed headsets, the bench's raw put-back (`bench.js:127-160`) and the
+  tests' keys set before load keep working.
+- Values stay in the owners' memory: `look()` and `labels()` are read a dozen times a frame.
+- The defs of sound effects and occlusion are declared in the shell's table, their getters stay in `sfx.js` and
+  `occlusion.js`, so `list()` is the same whether or not those modules have loaded.
+- Camera mode's wrappers of `HOST.xr.labels` and `sig` (`shared/16:401-407`) stay; `get` calls the owner's name.
+- No store-wide revision in the menu's signature: automatic quality writes `xrAqScale` mid-session (`04:455`), and
+  a repaint would upload the whole menu card (the v136 fault).
+
+Rejected: one JSON blob under one key (every headset's choices migrated, the bench's put-back broken); getters
+reading storage on each call (frame time); the table in `shared.js` (too late at boot); moving the room's
+resolution into the store (the look key and the narration rules); the reset rebuilt from the table (each row's
+reset is a hand-written closure of side effects, `shared/05:283-305`, so little is gained); the 22 link lines as one
+loop (each parses differently, `index/10:700-726`); the menu, phone sheet and dialog rows from the table (row 11).
+
+**The facts.**
+- The reset is 18 hand-written rows (`shared/05:283-305`); the collab test counts 18 (`tools/collab.mjs:6037`).
+- Four local storage helpers (`index/03:122-123`, `index/07:264-265` and `431-432`, `shared/01:166-167`); the one
+  in focus mode keeps a page-only memory when storage is blocked. The planner counts 84 literal keys and 67
+  "storage blocked" catches (a scratch count; the builder recounts).
+- The words differ by key: `on`/`off`, `1`/`0`, `circle` or removed, `all` or removed, `shown` or removed, `0.9`
+  or removed (`index/04:156-176`, `index/03:133`, `shared/18:10-12`, `shared/04:353`, `shared/07:450-461`,
+  `shared/11:507`, `index/04:455`).
+- Device defaults: sharp text by browser and its size half on a Quest (`index/05:399`), occlusion `depth`
+  (`occlusion.js:914`).
+- Stories read settings only through names that stay: `xrLabelMode`, `xrCardMode`, `xrFreeOn`, `xrSig` in the
+  engine (`tools/engine/e5_xr.js:145-151`, one copy in `engine.js`, none in any `main.js`); only the tutorial reads
+  `HOST.xr.voice` itself.
+
+**The steps.** One shell release; FORMAT and every COLLAB_V stay.
+
+1. A Node test written first, from the old code's words: a table typed from the old getters and setters, and each
+   old getter run against a storage seeded with every word it ever wrote, before and after. It covers the three
+   blocked-storage behaviours of today's helpers.
+2. The store and the defs: `HOST.settings` before `HOST.audio`; every true setting declared beside its owner; the
+   boot reads and set writes through `load` and `save`; remembered keys through `raw` and `put`; the four helpers
+   become thin aliases. Builds: `node tools/paste.mjs`, `node tools/release.mjs` (`sfx.js` and `occlusion.js`
+   stamped again).
+3. A check instead of a rebuilt reset: every def's store key is named in exactly one reset row or in an explicit
+   skip list (a Node check over `list()` and the reset table); and a smoke check that moving each def off its
+   default leaves airports' and the studio's `collab.state()` unchanged, and that only room-scope defs change the
+   look. Bump VERSION, `whatsnew.json`.
+
+Proofs: `node --check`, `paste.mjs --check`, `release.mjs --check`, `scan.mjs --check`, `contract.mjs` (a new HOST
+name: `--write` with the diff read); the round-trip test; smoke blocks one at a time: headset settings, frame rate,
+bodies, auto quality, sharp text, stick moving, occlusion, phone ar, focus mode, developer mode, bench (its borrow
+and put-back); collab `--reset` and `--narration`. On q3x after the release has reached it: a script job that
+prints `HOST.settings.list()` values beside the old getters (the device defaults: sharp text, its size, 90 Hz); a
+set and put-back of hz, fps and automatic quality; the routine short run against the last release's.
+
+**The older stories.** Nothing moves for any story, airports included: settings are the shell's and stories only
+read them through `HOST.xr.labels()`, `cards()`, `free()`, `subs()`, `sig()`, `voice()`, `HOST.panels` and
+`HOST.sfx`. Those names are the one seam and keep their behaviour. "Moved" will mean, later, the engine's
+`e5_xr` reading `HOST.settings.get(...)`, which reaches every story at once through `engine.js`; tried on airports
+and the starters first.
+
+**The risks.** A wrong word or default quietly resets a choice on every installed headset (the round-trip test
+and the q3x print guard it). A def placed after its reader throws at boot (every suite sees it). Two devices in a
+room: the look and the own subtitles and narration are untouched; collab rounds cover them headless.
+
+**The size.** M. One Opus builder (about 1M), one Sonnet review (0.2M), one Opus fix round (0.4M), one Sonnet q3x
+check (0.2M): about 1.8 to 3M. One shell release.
+
+**The rules that change.** AGENTS.md's rule listing the headset settings becomes: a headset setting is one def in
+`HOST.settings` (key, default, scope); none is ever in a story's `state()` or `collab.state()` (the smoke check
+holds it). `docs/agents/shell.md`: the storage-key sentences in the settings sections point to one new section
+"Settings (HOST.settings)" with the table; `shared-rooms.md`, the reset's paragraph (the key check). The review's
+cost "add a new headset setting: dear" becomes fair once row 11 lets the menu read rows.
+
+### Row 10: One loader, and the developer tools as folders, the bench last
+
+**The design.** One loader, `HOST.mods`, and the names the code already uses: `HOST.mods.load('<name>')` and
+`HOST.<name>`. That pair is the one seam, so no story, engine part or tool call site changes. First the three
+hand-written loaders (flight, the bodies with their joints, the output page's library) become entries of the
+loader's table, fingerprinted, fetched from the app's root. Then the extras slot learns developer tools: a
+`dev: true` extra registers by setting its HOST member, so its file moves byte for byte. For a name not in its own
+table, `HOST.mods.load` asks the slot. Then the tools move one release at a time by `git mv`: the notebook, the
+takes, the performance run, a proof run on q3x, the bench last. Removing a folder (and scanning again) removes the
+tool: every call site already checks `HOST.<name>` first.
+
+**The interface.**
+- The loader's table (module "packages and loading"), stamped from row 1's list with its fingerprints: `name ->
+  { file, fp, after?: [names], makes?: 'global' }`. New: flight; ik (`makes: 'makeIK'`, `ik.js:73`); bodies
+  (`after: ['ik']`); out. `HOST.flightLoad` stays as a one-line alias, so the built studio needs no rebuild.
+- One root for every entry and every extra: today `HOST.mods` fetches relative to the page (`06:185`), while the
+  bodies and output loaders use `appRoot()`, which gives `../../` on a `/s/<n>/` page
+  (`tools/shell/shared/01-head-and-session.js:384`). The loader takes the same test, shared by the page and
+  `shared.js`, so nothing is fetched from a new address. The table's `engine` and `globeLand` entries, which every
+  story takes at opening, keep their bytes.
+- `extra.json` gains `dev: true`, `global` (the HOST member the file sets, unique, not one the shell sets),
+  `link: 'shell' | 'notes'`, and `needs` required for a dev extra (older shells refuse it, `06:244`, instead of
+  loading it as a game at a headset session, `06:304-305`). The scan accepts the fields and refuses `controls`,
+  `menu`, `room` and `load: 'xr'` on a dev extra.
+- The slot: register by global; `each`, `xr`, the effect hooks, `frame`, `menu` and `line` skip dev extras (the
+  shell already calls `HOST.takes.frame` and `.menu`, `05:272`, `shared/08:85`); `link` links them (both tools'
+  `link` is plain assignment: `notes.js:1365`, `takes.js:1208`); new `tool(name)` and `fps()`. The studio's
+  goggles list filters `!m.dev` (a studio rebuild).
+- `sw.js` `takeMains` (line 122) skips dev extras; a dev file fetched once is kept by its fingerprint.
+- Reaching a running page: the relay already tells an extras index change as a shell file
+  (`relay/server.mjs:2046-2049`), and the page reloads on it (`08:409`), which the bench accepts as kind `shell`.
+  So no new reload kind; the static main site picks the change up at its next reload.
+- The bench's automatic plans compare the shell id and the packages' fingerprints (`bench.js:501-527`); once the
+  measuring tools leave the shell id, a change to them would post no short run. The extras' fingerprints
+  (`fps()`) join that signature, added while `bench.js` is still at the root; no measuring code changes.
+- Folder keys: `extras/notebook/` (not `notes`: `sw.js:288` never caches a path with `/notes/`), `extras/takes/`,
+  `extras/perfrun/`, `extras/bench/`.
+
+Rejected: a second folder `devtools/` (a second index, worker route and scan); the tools in the loader's table
+only (not removable by folder); wrapping each tool in a factory (bench.js would lose its byte-for-byte move);
+dev extras only in developer mode (a room's Record every device loads the notebook on every device,
+`shared/05:449`; a copy with takes plays anywhere, `09:326`); a new reload kind `extra` (the relay already pushes).
+
+**The facts.** The four tools are 490,277 bytes and flight, bodies, ik and output 307,130 (`wc -c`); all eight are
+in `sw.js` SHELL (line 15). `HOST.mods` knows seven names (`06:142`), `linked()` hard-codes two links
+(`06:165-173`). The bench and the performance run load other tools by name through `HOST.mods` (`bench.js:130`,
+`779`, `2023`, `2945`; `perfrun.js:619`). No story or engine part loads these tools; stories read only
+`HOST.bench.ab`, `on`, `hold`, `HOST.notes` (drawlab) and `HOST.needBodies` (tutorial), each guarded.
+
+**The inventory.** About 85 sites in about 35 files: the loading module (table, load, linked, loaded, the slot,
+the developer cards), `shared.js` (station icons, phone AR, menu buttons, the duplicate notes link at
+`shared/18:1202`, removed only once the slot links), `sw.js`, `relay/server.mjs` (two lists), `release.mjs`,
+`tools/live.mjs`, `tools/spec/scan.mjs`, `contract.mjs`, `test-contract.mjs`, `tools/docs/arch.mjs`,
+`tools/collab.mjs`, smoke parts 26, 27 and 28, `relay/test.mjs`, `tools/notes/test.mjs`, `tools/bench/test.mjs:247`,
+`test-tool.mjs`, `test-overview.mjs`, `cmd/overlay.mjs`, `tools/packages/scan.mjs`, the studio's goggles,
+`README.txt`, and the docs.
+
+**The steps.** Each a shell release; FORMAT and every COLLAB_V stay.
+
+1. One loader: flight, ik, bodies and out on the table with one root. Proofs: `paste`, `release`, `scan`
+   `--check`; `contract.mjs`; smoke blocks bodies, goggles, spaceship, headset, start page headset; collab
+   `--output`, shown to run on a `/s/<n>/` address (or a round added); `node tools/studio/test-ik.mjs`; q3x: the
+   short run against the last release's. Untested until worn: the goggles, people's bodies in a room.
+2. The slot learns developer tools, tried with a throwaway dev extra in a test fixture; no file moves. The scan,
+   `sw.js`, `fps()` in the bench's signature, the goggles filter. Proofs: `scan.mjs --check`, `check.mjs`,
+   `node tools/bench/test.mjs`, smoke developer mode, headset, spaceship (an ordinary extra unchanged).
+3. The notebook moves (`cksum` the same before and after). Proofs: `node relay/test.mjs`, `node tools/notes/test.mjs`,
+   collab `--recall` (the notebook on devices without developer mode) and `--reload`; a headless offline check
+   that the notebook comes from the cache after one online load.
+4. The takes and the performance run move; the developer cards and menu buttons offer the performance run only
+   when listed. Proofs: `cksum`; smoke takes, perf run, developer mode, focus mode, bench; collab `--reload`; q3x:
+   the short run, then `bench.mjs run dev` against two baseline runs taken before step 1.
+5. The proof before the bench moves (no release): on q3x, two runs of the same plan (`run dev` and `whole
+   airports`): the same verdicts, each story's median frame time within the spread of the baselines, equal draws,
+   triangles and textures. Written up in `docs/headset-runs.md`.
+6. The bench moves. Its boot keeps bench mode while the extras index or the file is slow or missing, retrying
+   instead of forgetting the bench room; a case in `tools/bench/test.mjs` serves the index late and then 404 and
+   checks it. Proofs: `cksum`, `test-tool.mjs`, `test-overview.mjs`, `contract.mjs`, smoke bench; q3x: the
+   release's short run starts by itself, status shows the bench's fingerprint, the step 5 plan compares equal;
+   then a comment-only change inside `extras/bench/` pushed: the headset reloads at idle and status shows it.
+
+**The older stories.** Nothing moves for any story: where a file lives is decided inside `HOST.mods` and the slot
+alone. "Moved" could mean, after row 8, a story reading its A/B switches through a declared hook instead of
+`HOST.bench`; that is row 8's.
+
+**The risks.** A bench headset whose boot cannot read the extras index loses bench mode (step 6's retry and test).
+A page on an older shell asks for root files the server no longer has until it reloads (developer devices only).
+A developer device that never fetched a tool online has none offline (bench headsets are always online). Only a
+worn headset shows: the goggles and bodies through the loader, the takes' rows, an offline developer headset. Only
+two devices in a room show: Record every device, people's bodies. No per-frame code changes; step 5 guards the
+recorder the bench measures through.
+
+**The size.** L. Five shell releases, each one Opus builder, one Sonnet review, one Opus fix round, plus two
+Sonnet measuring agents: about 7 to 10M tokens. Step 1 stands alone and is worth shipping even if the rest waits.
+
+**The rules that change.** AGENTS.md layout: the shell's modules on one table (sfx, occlusion, flight, ik, bodies,
+output); the notebook, takes, performance run and bench are developer tools under `extras/`. AGENTS.md releases: a
+change inside an extra's folder needs no VERSION. CLAUDE.md "The headsets": a change to `extras/bench/` is no
+release; it has reached the headset when status shows its fingerprint. `docs/agents/bench.md` ("After a push"),
+`shell.md` (modules on demand, extras), `extras/README.md` (the fields, why `notebook`), `testing.md`,
+`releases.md`, `layout.md`.
+
+**The questions asked** (multiple choice; not answered yet):
+
+- How the twelve older stories with their own returned object move onto the declared hook (row 7).
+- Whether the written list of `HOST`'s groups covers only the groups, or also the sub-objects on the page (row 8).
+- Which settings the room's reset covers (row 9).
+- How far the one loader takes the goggles' flight game (row 10).
 
 ## Left for later
 

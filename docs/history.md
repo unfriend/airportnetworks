@@ -1471,6 +1471,10 @@ incidents behind them, word for word as `CLAUDE.md` had them until 14 December 2
   and the harness moves the primary directory between the main checkout and a worktree during a session (3 to 6
   December 2026): start every command with `cd /home/user/airportnetworks &&`, or use `git -C <dir>` and absolute paths.
 
+### Built files
+
+- The smoke test was pasted from parts like `shared.js` and `index.html` (the owner, 16 December 2026: "Break up the big files. Use the existing paste-parts build for shared.js, index.html and the smoke test."). On 17 December the owner's choice *Yes, plain files* took that back for the smoke test alone: the modularity review found the pasting bought nothing for a Node tool no site serves (2.5 MB committed twice, blocks found by a regex over the file's own text). The blocks are ES modules in `tools/smoke/` since v374; `shared.js` and `index.html` stay pasted.
+
 ## The headset bench (moved out of CLAUDE.md, 14 December 2026)
 
 `CLAUDE.md` keeps the bench's rules ("The headsets") and `docs/agents/bench.md` the how-to (plan row RP, step 4). Here are
