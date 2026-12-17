@@ -1,8 +1,8 @@
 // The notebook's test (tools/bench/SPEC.md 30.1): node tools/notes/test.mjs [--shots <dir>]
 // The replay snapshot (SPEC 24.2) and the test list (SPEC 28.2, 28.4). Starts two relays of its own (relay/server.mjs on
 // free ports, loopback only, --static . --notes <a temporary folder> --token <random>): one with --bench, one without.
-// Opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT and FPS_FAKE, read out
-// of it as tools/bench/test.mjs reads them; its frames driven by a timer) at #hello&dev=on, the microphone Chromium's fake
+// Opens the app in headless Chromium as the smoke test's pretend Quest (XR_SEAT and FPS_FAKE from tools/lib/fakexr.mjs,
+// as tools/bench/test.mjs takes them; its frames driven by a timer) at #hello&dev=on, the microphone Chromium's fake
 // one. Checks: the snapshot's fields and its head relative to GL.rig; null with developer mode off, in a room (a stand-in:
 // HOST.collab's code), on the main site's host (mapped to this machine), while a bench job runs (a stand-in for
 // HOST.bench.hold), with devReplay off, and on a relay whose ping lacks bench; a note recorded in the session carries it,
@@ -54,9 +54,9 @@ async function api(base, p, body) {
 }
 
 // ---- the pretend headset: smoke.mjs's own fakes
-const SMOKE = fs.readFileSync(path.join(ROOT, 'tools', 'smoke.mjs'), 'utf8');
-const fnText = name => { const at = SMOKE.indexOf('function ' + name + '('); if (at < 0) throw new Error('smoke.mjs has no ' + name); return SMOKE.slice(at, SMOKE.indexOf('\n}\n', at) + 2); };
-const SEAT = fnText('XR_SEAT'), FAKE = fnText('FPS_FAKE');
+// (since the smoke test became plain files its fakes are tools/lib/fakexr.mjs's, imported as tools/bench/test.mjs does)
+const { XR_SEAT, FPS_FAKE } = await import('../lib/fakexr.mjs');
+const SEAT = String(XR_SEAT), FAKE = String(FPS_FAKE);
 
 // (the notebook's file: extras/notebook/notes.js since it became a developer tool of the extras' slot, plan row MR, row 10)
 const NOTES_FP = fingerprint(fs.readFileSync(path.join(ROOT, 'extras', 'notebook', 'notes.js'), 'utf8').replace(/^\uFEFF/, ''));
