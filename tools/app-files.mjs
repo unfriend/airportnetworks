@@ -33,9 +33,7 @@ export const FILES = [
   { file: 'sfx.js', cache: true, kind: 'app', shell: 10, scan: true, role: ['the sound effects (<code>HOST.sfx</code>, played by <code>HOST.audio.fx</code>)', 'at start'] },
   { file: 'occlusion.js', cache: true, kind: 'app', shell: 11, scan: true, role: ['real walls hiding the scene in AR (<code>HOST.occlusion</code>)', 'when a headset session is asked for'] },
   { file: 'notes.js', cache: true, kind: 'app', shell: 12, scan: true, role: ['the developer notebook (<code>HOST.notes</code>)', 'in developer mode'] },
-  { file: 'perfrun.js', cache: true, kind: 'app', shell: 13, scan: true, role: ['the performance run and the hands-on test (<code>HOST.perfRun</code>)', 'in developer mode'] },
   { file: 'bench.js', cache: true, kind: 'app', shell: 14, scan: true, role: ['the headset bench: jobs from the test relay (<code>HOST.bench</code>)', 'in developer mode, bench on'] },
-  { file: 'takes.js', cache: true, kind: 'app', shell: 17, scan: true, role: ['takes: head, hands and voice recorded into a story\'s copy (<code>HOST.takes</code>)', 'in developer mode, in a headset, on a relay'] },
   { file: 'shared.js', cache: true, kind: 'app', shell: 2, scan: true, role: ['shared rooms and the headset menu (<code>HOST.room</code>, <code>HOST.collab</code>, <code>FORMAT</code>)', 'at start'] },
   { file: 'home.js', cache: true, kind: 'app', shell: 3, scan: true, role: ['the headset Stories screen (<code>HOST.home</code>), built from <code>tools/home/</code>', 'at start'] },
   { file: 'engine.js', cache: true, kind: 'app', shell: 15, scan: true, role: ['the shared parts and the kit; puts a story together when it opens (<code>HOST.engine</code>)', 'when a story opens'] },
@@ -98,15 +96,15 @@ export const FILES = [
 export const MODULES = [
   { key: 'occlusion', file: 'occlusion.js', dev: false },   // (when a headset session is asked for)
   { key: 'notes', file: 'notes.js', link: 'notesLink', dev: true },
-  { key: 'perfRun', file: 'perfrun.js', dev: true },   // (the performance run, v228, from developer mode or #perfrun)
   { key: 'bench', file: 'bench.js', dev: true },   // (the headset bench, v232, developer mode's #bench=on)
   { key: 'engine', file: 'engine.js', dev: false },   // (the engine in the shell, v276: a story whose index entry says engine)
   { key: 'globeLand', file: 'globe-land.js', dev: false, needs: ['engine'] },   // (parts kept out of engine.js: fetched beside it, joined to its parts)
-  { key: 'takes', file: 'takes.js', link: 'shellLink', dev: true },
   { key: 'flight', file: 'flight.js', dev: false },   // (the VR goggles' game, v197: a page that offers goggles, the studio, by HOST.flightLoad)
   { key: 'ik', file: 'ik.js', makes: 'makeIK', dev: false },   // (the mannequin's arms and legs: a global function, not a HOST member)
   { key: 'bodies', file: 'bodies.js', after: ['ik'], dev: false },   // (people's bodies, v164: shared.js, as a body is first wanted, or a story's HOST.needBodies)
   { key: 'out', file: 'output.js', dev: false },   // (the output page, v161: shared.js, as output starts)
+  // (the takes and the performance run left this table and FILES for extras/takes/ and extras/perfrun/, developer tools
+  // of the extras' slot, plan row MR, row 10, step 4: HOST.mods.load('takes') and ('perfRun') ask HOST.extras.tool)
 ];
 
 // The folders the relay serves (APP_DIRS: the files directly inside; deep: up to five folders further, APP_DEEP), in the

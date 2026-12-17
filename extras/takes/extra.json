@@ -1,0 +1,13 @@
+{
+  "key": "takes",
+  "api": 1,
+  "title": "Takes",
+  "desc": "A developer tool: head, hands and voice recorded in a headset into a story's copy, and played back as figures wherever the copy plays. Loaded where a copy plays, or in a headset in developer mode.",
+  "entry": "takes.js",
+  "needs": 377,
+  "dev": true,
+  "global": "takes",
+  "link": "shell",
+  "version": "1",
+  "authors": "The app's own (from v304)"
+}
