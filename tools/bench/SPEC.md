@@ -1,4 +1,4 @@
-# The headset bench (`HOST.bench`, `bench.js`, v232)
+# The headset bench (`HOST.bench`, `bench.js`, v232; `extras/bench/bench.js` since section 46)
 
 The owner, 28 November 2026: a way for the cloud session to test things on the real Quest 3 by itself. "We just put the
 Quest into some mode, and then it accepts commands from you or from some JSON file from the relay so you can test
@@ -54,7 +54,7 @@ bench's own (R1: builder A the relay and the cloud, builder B the page).
 
 | File | Owner | What |
 | --- | --- | --- |
-| `bench.js` (app root) | ONE | the module, loaded on demand by `HOST.mods` (name `bench`), stamped in `MODS_FP`, in `sw.js` `SHELL`, the relay's `APP_FILES`, the shell's fingerprint and `--watch`'s shell files, as `perfrun.js` was until it became the developer tool `extras/perfrun/` (the developer tools as folders, plan row MR, row 10, step 4) |
+| `extras/bench/bench.js` | ONE | the module, a developer tool of the extras' slot since the developer tools as folders (the modularity and code review, plan row MR, row 10, step 6; section 46): `extra.json` `dev`, `global: "bench"`, `needs` 377, listed in `extras/index.json` with its fingerprint, loaded on demand by `HOST.mods.load('bench')`, which asks `HOST.extras.tool('bench')`. Until then `bench.js` at the app's root, stamped in `MODS_FP`, in `sw.js` `SHELL`, the relay's `APP_FILES`, the shell's fingerprint and `--watch`'s shell files; its file moved byte for byte |
 | `index.html`, `shared.js`, `extras/perfrun/perfrun.js`, `extras/notebook/notes.js`, `sw.js` | ONE | hooks only (sections 3, 6, 7) |
 | `bench/probes/<name>.js`, `bench/plans/<name>.json` | ONE | served by the site (section 10) |
 | `relay/server.mjs`, `relay/bench.mjs`, `relay/test.mjs`, `relay/README.md` | ONE | section 4 |
@@ -5869,3 +5869,54 @@ session survives the sleep or ends (`woke.same`); and what occlusion does after 
 part is tested with the stand-in adb (`tools/bench/adb/test.mjs --only sleep`: the order of the broadcasts and keys, held
 and not, a build that sleeps only by `automation_disable`, only by the key or never (the stand-in's `care.sleepBy`), from a page job's step, a page job that ended first, Ctrl+C mid-sleep); the probe and the plan are not run
 headless (the bench needs a headset session).
+
+## 46. The bench in its own folder, and its start (plan row MR, row 10, step 6, 17 December 2026)
+
+The last step of the developer tools as folders: `bench.js` moved by `git mv` to `extras/bench/bench.js`, byte for byte
+(cksum 2861192609 236590 before and after; its numbers on the headsets compare with baselines taken through these bytes),
+with an `extra.json` that makes it a developer tool (`dev: true`, `global: "bench"`, `needs` 377, no `link`: the bench was
+never handed one). It left `tools/app-files.mjs`'s `FILES` and `MODULES`; its place in the shell's fingerprint (14) stays
+empty. `HOST.mods.load('bench')` and `HOST.bench` are the one seam: no call site changed.
+
+**46.1 The start keeps bench mode.** As a shell file the bench was cached with the shell and always there; as an extra it
+needs the extras' index and one more fetch, and a bench headset that cannot load it asks for no job until a person or
+the cable helper opens the page again. So the page's start (`tools/shell/index/26-boot-and-offline.html`, `bWant`,
+`bTry`), while bench mode is wanted (`#bench=on` with developer mode, or bench mode kept and not run out):
+- forgets nothing because a load failed: the stored bench mode (`benchOn`), the bench room's marker (`benchRoom`, still let
+  go at its own end, and `HOST.benchRoomSoon` still letting its rejoin through) and the headset's id (`benchId`) stay, and
+  `HOST.benchSoon` stays true (no room joined by itself);
+- asks again by itself, 3 s on, then 6, 12, 24 and every 30 s, for as long as bench mode is wanted:
+  `HOST.mods.load('bench', true)`, which is the slot's `tool('bench', true)`: the index read anew (no-store), a 404 of the
+  bench's files forgotten (the slot otherwise leaves an extra whose files answered 404 out for the page's life) and the
+  slot's 30 s after a failed fetch passed by;
+- says what it waits for, in plain words (`HOST.benchWait()`, from `HOST.extras.why('bench')`): a bar at the top of the
+  page after 2 s (`#benchWait`, the bench bar's colours) and a line on the headset menu's Debug tab, such as *Bench mode
+  waits for the bench: its file did not load (bench.js, 503); asking again in 12 s (3 tries).*;
+- once the bench is there, boots it exactly as before (`Bn.boot(hp)`, `HOST.benchSoon` cleared).
+A page not in bench mode never starts asking; one with only a job's borrowed settings to put back asks again quietly
+(no bar). Bench mode no longer wanted (run out, developer mode off) stops the asking and forgets the bench room's marker,
+as a failed load did before.
+
+**46.2 Offline and the service worker.** `sw.js` keeps its rule for developer tools: not taken at install, kept by its
+fingerprint once fetched (`extras/bench/bench.js?v=<fp>` in the packages' cache). A bench page that loaded the bench once
+starts it again offline from that cache (the index from the cache too, as the worker answers it when the network is gone).
+When the worker holds an older bench and the index names a newer one, the newer one is fetched: the index is always fetched
+from the network (no-store; the cached copy only when the network fails), and the newer fingerprint is a new address.
+
+**46.3 A change inside `extras/bench/` alone** is no release: the scan gives the folder a new fingerprint, the relay tells
+the extras' index as a shell file (`relay/server.mjs`, `--watch`), the idle page reloads, and its automatic plan's signature
+(the shell's id and `HOST.extras.fps()`) has changed, so it posts its short run, once, as after a new shell.
+
+**46.4 Status shows which bench a headset runs.** `HOST.mods.loaded()` names each developer tool the extras' slot gave as
+`<global>@<its folder's fingerprint>` after the shell's modules (`bench@82f19f40120955f6`); the bench's report already
+sends that list as `mods`, and the relay keeps the report as it comes. `bench.mjs status` has a last column, `bench`: the
+first 8 characters of that fingerprint, which is `extras/index.json`'s `fp` for the key `bench`; `shell` for a page from
+before the move, `-` for none said. The other columns keep their order.
+
+**46.5 Tests.** `tools/bench/test.mjs --only start` (19 checks, about a minute): the index served 8 s late, the index 404
+then 200 (with a bench room's marker), the bench's file 404 then 200 and 503 twice then 200, the network gone at the start
+and back, three pages not in bench mode, offline from the worker's cache, a newer bench over the cached one.
+`--only folder`: a copy of the app under a relay of its own with `--watch`, a comment added to its bench and the scan run
+there: the idle page reloads once, posts its short run once, and status's bench column moves to the new fingerprint.
+`tools/bench/test-tool.mjs`: the status column. The smoke block *bench*: `HOST.mods.loaded()` names `bench@<fp>`.
+

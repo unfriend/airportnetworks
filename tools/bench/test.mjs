@@ -2115,7 +2115,7 @@ async function adbRows(hs) {
   for (let i = 0; i < 75 && !/\| desktop \|/.test(row); i++) { await sleep(1000); sa = bench(['status']); row = rowOf(sa.out, hs); }
   await fetch(BASE + '/api/bench/next?role=adb&wait=0', { headers: H });
   sa = bench(['status']); row = rowOf(sa.out, hs);
-  ok(sa.code === 0 && /\| desktop \|/.test(row) && /\| - \|$/.test(row.trim()) && /asking as adb \(it has not read the page's id\) \(quest\)/.test(sa.out),
+  ok(sa.code === 0 && /\| desktop \|/.test(row) && /\| - \| (?:-|shell|[0-9a-f]{8}) \|$/.test(row.trim()) && /asking as adb \(it has not read the page's id\) \(quest\)/.test(sa.out),
     'status: a helper asking as adb is listed so, and put beside no desktop page (v251) (' + row.trim() + ')');
   const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
   notesDirs.push(ND);
@@ -2125,11 +2125,11 @@ async function adbRows(hs) {
     body: JSON.stringify({ hs: QHS, report: { phase: 'enter', device: 'headset', model: 'Quest 3', release: 'networks-v999' } }) });
   await fetch(so.relay + '/api/bench/next?role=adb&kind=phone&wait=0', { headers: H });
   const sp = bench(['status'], so), rp = rowOf(sp.out, QHS);
-  ok(hi.status === 200 && sp.code === 0 && /\| - \|$/.test(rp.trim()) && /asking as adb \(it has not read the page's id\) \(phone\)/.test(sp.out),
+  ok(hi.status === 200 && sp.code === 0 && /\| - \| (?:-|shell|[0-9a-f]{8}) \|$/.test(rp.trim()) && /asking as adb \(it has not read the page's id\) \(phone\)/.test(sp.out),
     'status: a phone\'s helper asking as adb is put beside no Quest\'s page (v251) (' + rp.trim() + ')');
   await fetch(so.relay + '/api/bench/next?role=adb&wait=0', { headers: H });
   const sq = bench(['status'], so), rq = rowOf(sq.out, QHS);
-  ok(sq.code === 0 && /\| headset Quest 3 \|/.test(rq) && /\| \d+ s \(as adb\) \|$/.test(rq.trim()), 'status: a helper asking as adb is shown beside the one headset listening (' + rq.trim() + ')');
+  ok(sq.code === 0 && /\| headset Quest 3 \|/.test(rq) && /\| \d+ s \(as adb\) \| (?:-|shell|[0-9a-f]{8}) \|$/.test(rq.trim()), 'status: a helper asking as adb is shown beside the one headset listening (' + rq.trim() + ')');
 }
 async function ghostRound() {
   const G = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'ghost' });

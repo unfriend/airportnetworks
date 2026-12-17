@@ -11328,8 +11328,9 @@ async function reloadRound() {
   const F = FORMAT, G = 'networks-' + (fmtN(F) + 1), RP = await freePort();
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'collab-reload-'));
   // (FILES also names root files older releases had, such as ships.js and notes.js, for the copy from git below, v135's;
-  // perfrun.js and takes.js are not named: they came later than v135, v228 and after, so that copy never had them)
-  const FILES = ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'bench.js', 'shared.js', 'home.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'lowpoly.js', 'version.json', 'whatsnew.json'];
+  // perfrun.js, bench.js and takes.js are not named: they came later than v135, v228 and after, so that copy never had them;
+  // today's copy takes them from extras/)
+  const FILES = ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'shared.js', 'home.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'lowpoly.js', 'version.json', 'whatsnew.json'];
   const copy = (name, format, v, git) => {
     const d = path.join(T, name);
     fs.mkdirSync(d, { recursive: true });
