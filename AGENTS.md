@@ -347,10 +347,9 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 ## Testing
 
 There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
-`dev` gets only the cheap checks, one command: `node tools/checks.mjs` (`node --check` on the changed files, the builds'
-`--check`, `node tools/packages/scan.mjs --check`, `node tools/release.mjs --check`, `node tools/paste.mjs --check` and
-the docs' checks, in the order of `tools/lib/manifest.mjs`; `--list` prints them), and a red result there is not
-chased. A builder may run its own block or round once (`--only`). Which suite after which change, how to
+`dev` gets only the cheap checks, one command: `node tools/checks.mjs` (the builds', the release's and the docs'
+`--check`, `node --check` on the changed files; the table: `tools/lib/manifest.mjs`, `--list`), and a red result
+there is not chased. A builder may run its own block or round once (`--only`). Which suite after which change, how to
 run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a
 three.js step or a shell release, `node tools/spec/contract.mjs` (about 7 s); read `docs/spec/keep.md` before touching
