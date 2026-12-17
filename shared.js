@@ -3995,9 +3995,13 @@
   // story (its editing, items and sends are never the room lock's). Presenter mode: the presenter is held by it too.
   // Set from a full menu's Circles tab or a page's Shared dialog, by anyone, as Lock circles; never refused by either lock
   const SLM = ['all', 'panels', 'scenes'];
+  // (only mode is read: an unknown mode or a value that is no object reads as off; by and at are for the log and people)
   const roomLock = () => { const v = val('storylock'); return v && typeof v === 'object' && SLM.includes(v.mode) ? v.mode : ''; };
   const roomLockAt = s => (s && s.story !== STUDIO ? roomLock() : '');
-  // the lock that holds at a station for a grip on kind ('panel' the panel, any other the scene; none: either)
+  // the lock that holds at a station for a grip on kind ('panel' the panel, any other the scene). No kind: locked while
+  // either is, under every mode ('panels' and 'scenes' too): for a caller that cannot say what its grip moves (the API's
+  // stationLock, the studio's, whose circles the room lock never reaches). A story's grip always names its kind, or
+  // Panels only would hold its scene and Scenes only its panel
   function lockedAt(s, kind) {
     const m = roomLockAt(s);
     if (!m) return stLocked(s);

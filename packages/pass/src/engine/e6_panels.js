@@ -8,12 +8,13 @@ const XR_HERE = 'pass';
 //#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // the main panel is the engine's drawMain, with the story's name in its language (xrTitle); under the story or explore
 // mode its foot (drawMainFoot): a line, in the story the hint (the fish life size, the room, the anchor), and the
-// language switch
+// language switch (in a room, the fish's own hint only while both the sea and the panel move: else the room's, which says
+// what is locked, the room's story lock's Panels only among them)
 //#use drawMain
 function xrTitle() { return T('title'); }
 function drawMainFoot(ctx, P, story) {
   ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
-  if (story) textBlock(ctx, HOST.room && HOST.room.inRoom() ? (GL.lifeOn && !HOST.anchor.locked('sea') ? T('xr.hint.fish.room') : HOST.room.gripHint) : HOST.anchor.on ? T('xr.hint.anchor') : GL.lifeOn ? T(XR.free ? 'xr.hint.fish.free' : 'xr.hint.fish') : T(XR.free ? 'xr.hint.free' : 'xr.hint'), 44, P.h - 80, P.w - 88 - 320, 21, 28, VC.faint, 400, 3);
+  if (story) textBlock(ctx, HOST.room && HOST.room.inRoom() ? (GL.lifeOn && !HOST.anchor.locked('sea') && !HOST.anchor.locked('panel') ? T('xr.hint.fish.room') : HOST.room.gripHint) : HOST.anchor.on ? T('xr.hint.anchor') : GL.lifeOn ? T(XR.free ? 'xr.hint.fish.free' : 'xr.hint.fish') : T(XR.free ? 'xr.hint.free' : 'xr.hint'), 44, P.h - 80, P.w - 88 - 320, 21, 28, VC.faint, 400, 3);
   drawLang(ctx, P, P.w - 44, P.h - 82);
 }
 

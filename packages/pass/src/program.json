@@ -1,8 +1,8 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): program and own are fingerprints of the whole program and of the story's own text, comments and spaces left out. When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package's fingerprint.",
-  "program": "a873298f2b1b61ed",
+  "program": "55fbfb698fee74a4",
   "lines": 8190,
-  "own": "0414fbf589ca853e",
+  "own": "8664ca4a9b8cc2db",
   "defaults": [],
   "takes": ["airports/model","airports/graph","spatial/model"],
   "parts": {

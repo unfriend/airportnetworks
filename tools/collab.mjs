@@ -2156,17 +2156,17 @@ async function headsetRound(dir) {
     // (qubits, a scene story): each mode refuses the right grip and lets the other one carry
     await B.evaluate(id => HOST.collab.setStationLock(id, true), S1.id);
     await until(H, id => HOST.collab.stationLockOwn(id), S1.id, 5000);
-    const kinds = () => H.evaluate(() => { window.__xr.step(); return { panel: HOST.anchor.locked('panel'), globe: HOST.anchor.locked('globe'), hint: HOST.room.gripHint }; });
+    const kinds = () => H.evaluate(() => { window.__xr.step(); return { panel: HOST.anchor.locked('panel'), globe: HOST.anchor.locked('globe'), sea: HOST.anchor.locked('sea'), hint: HOST.room.gripHint }; });   // (sea: pass's own kind for its sea, a scene)
     const modeOn = async (p, m) => { await p.evaluate(m => HOST.collab.storyLock(m), m); return until(H, m => HOST.collab.storyLock() === m, m, 5000); };
     const rl = {};
     for (const m of ['panels', 'scenes', 'all']) {
       rl[m] = { seen: await modeOn(A, m), k: await kinds(), pg: await tryGrip('panel'), gg: await tryGrip('globe') };
       rl[m].pg = rl[m].pg.grabbed; rl[m].gg = rl[m].gg.grabbed;
     }
-    check('round: the room\'s story lock (A sets it): Panels only refuses the panel grip and carries the scene, Scenes only the other way round, Everything both; the hint says which',
-      rl.panels.seen && rl.panels.k.panel && !rl.panels.k.globe && !rl.panels.pg && rl.panels.gg && /Panels locked/.test(rl.panels.k.hint) &&
-      rl.scenes.seen && !rl.scenes.k.panel && rl.scenes.k.globe && rl.scenes.pg && !rl.scenes.gg && /Scenes locked/.test(rl.scenes.k.hint) &&
-      rl.all.seen && rl.all.k.panel && rl.all.k.globe && !rl.all.pg && !rl.all.gg && /locked for the room/.test(rl.all.k.hint), JSON.stringify(rl));
+    check('round: the room\'s story lock (A sets it): Panels only refuses the panel grip and carries the scene, Scenes only the other way round, Everything both (a story\'s own scene kind, pass\'s sea, as the scene); the hint says which',
+      rl.panels.seen && rl.panels.k.panel && !rl.panels.k.globe && !rl.panels.k.sea && !rl.panels.pg && rl.panels.gg && /Panels locked/.test(rl.panels.k.hint) &&
+      rl.scenes.seen && !rl.scenes.k.panel && rl.scenes.k.globe && rl.scenes.k.sea && rl.scenes.pg && !rl.scenes.gg && /Scenes locked/.test(rl.scenes.k.hint) &&
+      rl.all.seen && rl.all.k.panel && rl.all.k.globe && rl.all.k.sea && !rl.all.pg && !rl.all.gg && /locked for the room/.test(rl.all.k.hint), JSON.stringify(rl));
     // Recenter: refused by Everything (saying so), and under Panels only it brings back the scene alone (the panel stays)
     await A.evaluate(([id, k]) => HOST.collab.publish([['st.' + id + '.place', { x: 0.2, y: 0, z: 0.1, s: 1.2, story: k, ts: Date.now() }], ['st.' + id + '.panel', { x: 0.5, y: 0.1, z: -0.4, yaw: 0.3, story: k, ts: Date.now() }]]), [S1.id, K1]);
     await until(H, id => !!HOST.collab.val('st.' + id + '.place') && !!HOST.collab.val('st.' + id + '.panel'), S1.id, 5000);
@@ -2218,6 +2218,41 @@ async function headsetRound(dir) {
       later.studioLocked === false && later.newLocked === true && later.newOwn === false && later.before === true && later.picked === OTHER_STORY && later.pickLocked === true && later.pickOwn === false && later.mode === 'all' &&
       back && offd.own.join() === 'true,false' && offd.panels === 'controls' && hk.panel && hk.globe && /This story is locked/.test(hk.hint) && dl2 && dl2.join() === 'Story locked,false',
       JSON.stringify({ mn, dlg, later, back, offd, hk, dl2 }));
+    // a visitor's limited menu is never told to unlock anything in the menu (the hint and Recenter's notice; S1's own lock
+    // still on, then the room's Scenes only and Everything)
+    const said = () => H.evaluate(() => { window.__xr.step(); const ok = HOST.room.recenter(), n = HOST.collab.notes().slice(-1)[0] || {}; return { hint: HOST.room.gripHint, ok, note: n.title + ': ' + n.text }; });
+    await H.evaluate(() => HOST.collab.menuLevel({ limited: true }));
+    const lim = { level: await H.evaluate(() => HOST.collab.menuLevel().level), own: await said() };
+    for (const m of ['scenes', 'all']) { await modeOn(A, m); lim[m] = await said(); }
+    await H.evaluate(() => HOST.collab.menuLevel({ limited: false }));
+    const noMenu = o => !/menu|unlock/i.test(o.hint) && !/menu|unlock/i.test(o.note) && o.ok === false;
+    check('round: on a limited menu the locked hint and Recenter\'s notice never say to unlock anything in the menu (the circle\'s own lock, the room\'s Scenes only and Everything)',
+      lim.level === 'limited' && noMenu(lim.own) && /This story is locked/.test(lim.own.hint) && /^This story is locked: /.test(lim.own.note) &&
+      noMenu(lim.scenes) && /Scenes locked/.test(lim.scenes.hint) && /^Locked for the room: The scenes are locked/.test(lim.scenes.note) &&
+      noMenu(lim.all) && /locked for the room/.test(lim.all.hint) && /^Locked for the room: The stories are locked/.test(lim.all.note), JSON.stringify(lim));
+    // presenter mode (its two keys written as the dialog writes them; the circle the room's same names is none here, so
+    // nobody is pulled anywhere): the presenter is held by the room's lock too (Panels only: its panel refused, its scene
+    // carried), and a headset that is not the presenter is held by presenter mode whatever the room's lock says
+    const pk = (on, id) => ({ on, id, nm: 'x', by: aId, at: Date.now() });
+    await modeOn(A, 'panels');
+    await A.evaluate(([k, p]) => HOST.collab.publish([['same', { on: true, st: 'zz-none', story: k, by: p.by, at: p.at }], ['pres', p]]), [K1, pk(true, hId)]);
+    const pre = await until(H, id => { const v = HOST.collab.val('pres'); return !!v && v.on === true && v.id === id && !!HOST.collab.val('same') && !HOST.collab.presBlocked(); }, hId, 5000);
+    const pMe = await kinds();
+    await A.evaluate(p => HOST.collab.publish([['pres', p]]), pk(true, aId));
+    const pOther = await until(H, () => HOST.collab.presBlocked(), null, 5000) && await kinds();
+    await A.evaluate(([k, p]) => HOST.collab.publish([['pres', p], ['same', { on: false, st: 'zz-none', story: k, by: p.by, at: p.at }]]), [K1, pk(false, aId)]);
+    const pOff = await until(H, () => !HOST.collab.presBlocked() && !HOST.collab.same(), null, 5000);
+    check('round: presenter mode and the room\'s story lock: the presenter is held by it too (Panels only: its panel refused, its scene carried); a headset that is not the presenter holds nothing either way',
+      pre && pMe.panel && !pMe.globe && /Panels locked/.test(pMe.hint) && !!pOther && pOther.panel && pOther.globe && /Your menu still works/.test(pOther.hint) && pOff,
+      JSON.stringify({ pre, pMe, pOther, pOff }));
+    // Everyone's settings back to the defaults (developer mode, A): the headset reset, the room's story lock left as it is
+    await A.evaluate(() => HOST.dev.set(true));
+    const rs = await A.evaluate(() => HOST.collab.resetAll('test'));
+    const rsSeen = await until(H, () => { const d = HOST.collab.defaultsState(); return !!(d.last || d.held); }, null, 10000);
+    const rsAfter = { a: await A.evaluate(() => HOST.collab.storyLock()), h: await H.evaluate(() => HOST.collab.storyLock()), k: await kinds() };
+    await A.evaluate(() => { HOST.collab.storyLock(''); HOST.dev.set(false); });
+    check('round: Everyone\'s settings back to the defaults leaves the room\'s story lock as it is (the headset reset, still held by Panels only)',
+      rs === true && rsSeen && rsAfter.a === 'panels' && rsAfter.h === 'panels' && rsAfter.k.panel && !rsAfter.k.globe, JSON.stringify({ rs, rsSeen, rsAfter }));
     await B.evaluate(id => HOST.collab.setStationLock(id, false), S1.id);
   } finally {
     await H.evaluate(() => window.__xr.end()).catch(() => {});
