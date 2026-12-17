@@ -1,0 +1,16 @@
+{
+  "version": "networks-v379",
+  "date": "2026-12-17",
+  "new": [
+    "Nothing should look or behave differently. The developer notebook now lives in its own folder among the extras, beside the spaceships, instead of in the app's core files. It can be updated or removed without a new version of the app.",
+    "The app still loads the notebook only when it is needed: in developer mode, or when a room's Record every device asks every device to keep a run log."
+  ],
+  "test": [
+    "The file is the same, byte for byte. In headless pages the notebook is listed but not fetched without developer mode, loads once when asked for and is linked once, loads at start in developer mode, and comes from the cache when the device is offline.",
+    "Record every device in a pretend room still records on devices without developer mode. The relay's own test and the notebook's own test pass as before (the notebook's test had stopped at its start since this morning's change to the smoke test; it runs again)."
+  ],
+  "untested": [
+    "In a worn headset: holding B or Y to record a note, the read-out and pins, the menu's Notes and Test list pages. A developer headset that has never opened the notebook online has none offline.",
+    "The short run on a Quest 3 follows, with a look at whether its automatic run log still arrives."
+  ]
+}

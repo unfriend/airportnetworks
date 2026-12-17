@@ -5,7 +5,7 @@
 // extras (extras/<key>/, v373: the spaceships) live in the same cache (PKG) by their own index, extras/index.json, so an
 // extra changes without a release as a package does; each listed one's code and sounds are taken at install too (a
 // developer tool's, dev: true, as it is first asked for).
-const VERSION = 'networks-v378';
+const VERSION = 'networks-v379';
 // (the studio's two parts loaded on demand, stories/studio-convert.js and studio-edit.js, v226: tools/studio/build.mjs, stand
 // apart from the run of story files that tools/release.mjs writes, after output.js, so it leaves them as they are. Since
 // the flip (three.js stage 1, step 10) three.min.js is r187, so r187's three parts, stories/studio-core187.js (which the
@@ -14,7 +14,7 @@ const VERSION = 'networks-v378';
 // falls back to r187), nor three-r187.min.js (r187's bytes again, kept for the shells from before the flip); the r128
 // parts stay until r128 goes, step 11)
 // (stamped from tools/app-files.mjs by node tools/release.mjs: never edited by hand)
-const SHELL = ['./', './index.html', './sfx.js', './occlusion.js', './notes.js', './perfrun.js', './bench.js', './takes.js', './shared.js', './home.js', './engine.js', './globe-land.js', './ik.js', './bodies.js', './flight.js', './proteins.html', './spatial.html', './stories/list.js', './stories/studio.js', './lowpoly.js', './three.min.js', './three-compat.js', './peerjs.min.js', './output.js', './stories/studio-convert.js', './stories/studio-edit.js', './stories/studio-core187.js', './stories/studio-convert187.js', './stories/studio-edit187.js', './manifest.webmanifest',
+const SHELL = ['./', './index.html', './sfx.js', './occlusion.js', './perfrun.js', './bench.js', './takes.js', './shared.js', './home.js', './engine.js', './globe-land.js', './ik.js', './bodies.js', './flight.js', './proteins.html', './spatial.html', './stories/list.js', './stories/studio.js', './lowpoly.js', './three.min.js', './three-compat.js', './peerjs.min.js', './output.js', './stories/studio-convert.js', './stories/studio-edit.js', './stories/studio-core187.js', './stories/studio-convert187.js', './stories/studio-edit187.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   './fonts/B612-Regular.woff2', './fonts/B612-Bold.woff2', './fonts/B612-Italic.woff2'];
 
