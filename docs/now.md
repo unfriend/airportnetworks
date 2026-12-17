@@ -81,9 +81,12 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
 
 **Left to clean up** (nothing is deleted without the owner's word): on 17 December the twelve merged, clean build worktrees of
 16 and 17 December and their branches were removed on the owner's word (`git worktree remove`, `git branch -d`); the older
-worktrees this record listed (`wgpu`, `docs-split`, `three-*` and others) are not on this machine. Left: five test copies
-under `.claude/worktrees/` (`pb-after`, `pb-before`, `pb-fix`, `story-lang-base`, `story-lang-test`, detached, four with
-files of their own, so a forced remove the owner does) and the session's scratch folders; both go when the machine goes.
+worktrees this record listed (`wgpu`, `docs-split`, `three-*` and others) are not on this machine. Later that day, on the
+owner's word ("remove the extras worktree and the five test copies"), the merged `extras` worktree and branch and the five
+detached test copies went too: `story-lang-base` clean; `pb-after`, `pb-before`, `pb-fix` and `story-lang-test` each first
+had its leftover test edits (release stamps, a smoke block) kept as a commit on no branch (`4a6ac347`, `e0dfbfa1`,
+`0cf71640`, `bf2bba2e`, until git's clean-up), so no forced remove. No worktree is left; the session's scratch folders go
+when the machine goes.
 
 ## Steps
 
@@ -91,6 +94,7 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-17 14:40 UTC** Worktrees cleared on the owner's word: the merged `extras` worktree and branch, and the five detached test copies (four with leftover test edits kept first as commits on no branch, `4a6ac347`, `e0dfbfa1`, `0cf71640`, `bf2bba2e`); `git worktree list` shows only the main checkout.
 - **2026-12-17 14:25 UTC** v373 measured on q3x (headset runs part 90): the whole pass story twice within every mark against v371 and v368 (mean 8.40 and 8.39 ms, missed 0.84 and 0.70 a second, script within 0.1 ms; the first run's 6 frames over 25 ms were 3 in the second, chance); a read-only probe found the spaceships extra listed and loaded in the headset session, owning the double click and A. Flying, the controls, the goggles starting an extra and the sounds untested on a headset.
 - **2026-12-17 14:05 UTC** Release **v373** pushed to `dev` (`FORMAT` networks-80): extras as modules (plan row XM). An extra is a folder `extras/<key>/` (`extra.json`, its entry and sounds; contract `extras/README.md`, starter `tools/extras/template/`), listed in `extras/index.json` by `node tools/packages/scan.mjs` with fingerprints and cached by the service worker like a package, so a change inside it needs no new `VERSION`; the shell's slot `HOST.extras` (`tools/shell/index/06-packages-and-loading.js`) loads it in a headset session and gives it the right stick's double click and A, one holder of the controllers shared with the flight, a menu row `extra:<key>`, presence `x` and effects `x.<key>`, presenter stop, debug lines and start/stop by name. `ships.js` moved to `extras/ships/`, its eleven sounds to `extras/ships/sounds.js` as `ships-<name>` through `SFX_LIB.define`; no code outside `extras/` names the ships (comments, docs and pre-v373 test fallbacks only). The studio's goggles take an optional `game` (the card's *They start* row; the flight by default). Proven headless: a copy without the folder (empty index, the spaceship block skipped, headset, goggles and stick-moving blocks ok, relay test 1942 passed, the contract kept), a stale index (no notice, one console warning) and the starter swapped in (its menu row, start and stop). Untested in a headset; the sounds unheard.
 - **2026-12-17 11:05 UTC** Extras as modules decided (plan row XM, the owner's words there): the spaceships move into `extras/ships/` behind a generic slot in the shell (`HOST.extras`), removing the folder is enough; the flight stays the studio's; a goggles item may name an extra. Builder, review and fix round started on branch `extras`.
