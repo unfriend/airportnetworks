@@ -146,8 +146,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `occlusion.js` - real-world occlusion in AR (`HOST.occlusion`), loaded on demand since v226 (`HOST.mods`: as a headset
   session is asked for, or earlier on a headset; docs/agents/shell.md, "The shell's modules on demand"; see
   "Real-world occlusion" below).
-- `notes.js` - the developer notebook (`HOST.notes`, v142), loaded on demand since v226 once developer mode is on
-  (`HOST.mods`), and linked in to `shared.js` as it comes (`HOST.notesLink`): spoken notes with pictures, pins and the app's context, sent to the
+- `extras/notebook/notes.js` - the developer notebook (`HOST.notes`, v142; at the app's root until the developer tools as
+  folders, plan row MR, row 10, step 3; `extras/` below), loaded on demand once developer mode is on (`HOST.mods.load('notes')`,
+  which asks the extras' slot), and linked in to `shared.js` as it comes (`HOST.notesLink`): spoken notes with pictures, pins and the app's context, sent to the
   relay ("The developer notebook" below). `notes/` - its notes page (served as an app folder, never cached by the
   service worker). `tools/notes/` - its contract (`SPEC.md`), `notes.mjs` (list, pull, transcribe, done) and
   `transcribe.py` (faster-whisper), and `test.mjs` (v250: the replay snapshot and the test list, `tools/bench/SPEC.md`
@@ -684,8 +685,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   entry script, an optional sounds script, its `README.md`) that nothing outside it names, and `extras/index.json`
   (written by `tools/packages/scan.mjs` beside `packages/index.json`, never by hand). `extras/ships/` - the spaceships
   (v132, the shell's `ships.js` until v373): `ships.js` (the game), `sounds.js` (its eleven sounds), `README.md` (how it
-  plays, the shared set, its tests). Kept like the packages: the service worker's `networks-packages` cache (each listed
-  extra's code and sounds taken at install), the relay serving it deep (`APP_DIRS`, `APP_DEEP`), no `VERSION` for a change
+  plays, the shared set, its tests). `extras/notebook/` - the developer notebook (`extra.json` with `dev: true`, `global:
+  "notes"`; its key is not `notes`, since `sw.js` never caches a path holding `/notes/`, the notes page's). Kept like the packages: the service worker's `networks-packages` cache (each listed
+  extra's code and sounds taken at install, a developer tool's once first fetched), the relay serving it deep (`APP_DIRS`, `APP_DEEP`), no `VERSION` for a change
   inside one.
 - `tools/extras/template/` - a starter extra to copy to `extras/<name>/` (`extra.json` without a key, `main.js`: a menu
   row turning a small ball in front of you on and off, `README.md`); not an extra itself, never served as one.
