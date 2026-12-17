@@ -42,8 +42,10 @@ each entry is its `extra.json` with its key, `fp` (its files' fingerprint), `byt
 fingerprint). `--check` fails when it is out of date and names an entry whose folder is gone. A change inside an
 extra's folder needs no `VERSION`: the shell reads the index each time a page starts (no-store), fetches each file as
 `extras/<key>/<file>?v=<fp>`, and the service worker keeps them in the packages' cache (`networks-packages`), which
-outlives the releases; an installed copy takes each listed extra's code and sounds at install. A listed extra whose
-folder has gone (the index not scanned again) fails quietly: one console line, no notice, nothing else.
+outlives the releases; an installed copy takes each listed extra's code and sounds at install, and drops the files of
+an extra no longer listed as it activates. A listed extra whose folder has gone (the index not scanned again: the
+server answers 404) fails quietly: one console line, then it is left out for that page (no control, menu row or
+notice), as if it were not listed.
 
 ## The entry script
 
@@ -69,7 +71,7 @@ The hooks (each called by the slot in a try: a throw is noted once on the consol
 | `link(L)` | the shell links in (and again for each new link): `L` has `now()`, `rt()` (the relay's render time), `id()`, `name()`, `colour()`, `member(id)`, `code()`, `room()` (lined up in a room), `roomM()`, `notice(title, text, ms)`, `log(ev, o)`, `camera()`, `phone()`, `changed()` (the menu redrawn), and `send(v)`: an effect on its own key |
 | `session(s)` | a headset session begins (`s`) or ends (`null`) |
 | `frame(s, t, f)` | each frame of a headset session, after the frame is dressed (three.js's poses), before any callback draws. No allocation a frame, no picks or walks (the frame-time rules of `docs/agents/stories.md`) |
-| `input(control, why)` | a control it claims was used: `'stick2'` (the right stick clicked twice), `'a'` (A's rising edge, not while another holds the controllers) |
+| `input(control, why)` | a control it claims was used: `'stick2'` (the right stick clicked twice), `'a'` (A's rising edge, not while another holds the controllers). A is pressed for many things, so its press is quiet: no log line, no menu redraw and, in presenter mode, no notice, unless `input` returns `true` (it acted) |
 | `menu()` | its row: `{ label, on, note }` |
 | `toggle(why)` | its row pressed (`'menu'`) |
 | `whyNot()` | why it cannot start now (`''` it can): its row greyed with the words |
@@ -97,8 +99,12 @@ brought these keys (`docs/history.md`).
 Its `sounds` script defines them with the shell's own engine, never an audio context of its own:
 
 ```js
-SFX_LIB.define({ name: { kind: 'game', gap: 60, level: 0.3, desc: '...', make(x) { const { tone } = SFX_LIB.parts; tone(x, 880, 0, { peak: 0.05, d: 0.1 }); return x.t + 0.12; } } });
+SFX_LIB.define({ '<key>-ding': { kind: 'game', gap: 60, level: 0.3, desc: '...', make(x) { const { tone } = SFX_LIB.parts; tone(x, 880, 0, { peak: 0.05, d: 0.1 }); return x.t + 0.12; } } });
 ```
+
+Each name starts with the extra's key and a `-` (`ships-zap`): the sounds share one table with the shell's and every other
+extra's, and `define` never replaces a name already there (a different recipe under a taken name is left out with one
+console line).
 
 `SFX_LIB.parts` holds the recipes' parts (`N`, `PENTA`, `clamp`, `tone`, `hiss`, `thud`, `tap`, `swish`, `blip`, `bell`,
 `mallet`); a name the shell has already stays the shell's. It plays them with `HOST.sfx.play(name, { at: [x, y, z] })`,

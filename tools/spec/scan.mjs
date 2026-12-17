@@ -269,11 +269,16 @@ export function toolSources(root) {
 export const SHELL_FILES = ['index.html', 'shared.js', 'home.js', 'engine.js', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js',
   'takes.js', 'bodies.js', 'ik.js', 'flight.js', 'output.js', 'stories/studio.js', 'stories/studio-edit.js', 'stories/studio-convert.js', 'stories/list.js', 'sw.js'];
 // (v373: and the extras' scripts, extras/<key>/*.js: the shell's modules in all but where they live and how they come; none
-// in a copy without them)
-const extraScripts = root => {
+// in a copy without them). extrasHere: the extras' folders that hold a script; leaveExtras(keys): the scans that follow
+// read as if those folders were gone (contract.mjs --write: what each extra alone brings, so a copy without it is not
+// read as broken)
+let LEAVE = new Set();
+export const leaveExtras = keys => { LEAVE = new Set(keys || []); };
+export const extrasHere = root => {
   const d = path.join(root, 'extras');
-  try { return fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory()).flatMap(e => fs.readdirSync(path.join(d, e.name)).filter(f => f.endsWith('.js')).map(f => 'extras/' + e.name + '/' + f)).sort(); } catch (e) { return []; }
+  try { return fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && fs.readdirSync(path.join(d, e.name)).some(f => f.endsWith('.js'))).map(e => e.name).sort(); } catch (e) { return []; }
 };
+const extraScripts = root => extrasHere(root).filter(k => !LEAVE.has(k)).flatMap(k => fs.readdirSync(path.join(root, 'extras', k)).filter(f => f.endsWith('.js')).map(f => 'extras/' + k + '/' + f)).sort();
 export const shellFiles = root => SHELL_FILES.filter(f => fs.existsSync(path.join(root, f))).concat(extraScripts(root));
 // the shell's modules: its files but the page itself, the stories' built files and the service worker (their HOST.a.b
 // forms are pinned with the tools')

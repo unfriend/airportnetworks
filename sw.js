@@ -82,7 +82,7 @@ async function pkgKeep(u, res) {
   await pkgPut(c, u, res);
 }
 // at activate (v220): each package file's older versions a worker kept while it installed (pkgAdd), once the version
-// the index names is held
+// the index names is held; and an extra's files once it is no longer listed (v373)
 async function pkgPrune() {
   const c = await caches.open(PKG), j = await cachedIndex(c);
   const xj = await c.match(new URL('extras/index.json', self.registration.scope).href).then(h => (h ? h.json() : null)).catch(() => null);
@@ -91,6 +91,15 @@ async function pkgPrune() {
   for (const us of all) for (const u of us) {
     if (!(await c.match(u))) continue;
     for (const r of await c.keys(u, { ignoreSearch: true })) if (r.url !== u) await c.delete(r);
+  }
+  // (v373: the files of an extra the index held no longer lists, its folder deleted, go too; with no index held, none)
+  if (xj && Array.isArray(xj.extras)) {
+    const base = new URL('extras/', self.registration.scope).href, keep = new Set(listedX(xj).map(m => m.key));
+    for (const r of await c.keys()) {
+      if (!r.url.startsWith(base)) continue;
+      const rest = r.url.slice(base.length), k = rest.split(/[/?#]/)[0];
+      if (rest.length > k.length && rest[k.length] === '/' && !keep.has(k)) await c.delete(r);
+    }
   }
 }
 // Every listed package's main.js (the story itself) and its miniatures' file (story.json's minis: its stations' icon),

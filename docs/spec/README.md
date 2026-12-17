@@ -80,7 +80,10 @@ rewrites `tools/spec/host.json` and `tools/spec/page.json` from this checkout (n
 prints every name that came, went or changed type. The renderer's members are found by trying every `renderer.<a>`,
 `R.<a>` and `r.<a>` the sources name on the page's renderer (r187 since the flip), so a member newly used is pinned only
 at the next `--write`. The page checks wait for the studio's `LOAD.done` before reading it (without the wait, `--write`
-at the flip recorded studio `GL.*` members a later run often missed).
+at the flip recorded studio `GL.*` members a later run often missed). The extras' scripts (`extras/<key>/*.js`, v373)
+are read as the shell's modules; `--write` also scans the checkout once without each extra's folder and keeps what
+that folder alone brings apart (`extrasOwn` in both files), so a copy with an extra's folder deleted leaves those names
+out of the `scan` and `storage` checks (said on their lines) instead of reading them as gone.
 
 The first look at r187 (14 December 2026, that IIFE build, headless): every check but `three` held; `three` named four
 three.js names r187 has dropped (`DataTexture2DArray` in `occlusion.js`, `LinearEncoding` and `sRGBEncoding` in the

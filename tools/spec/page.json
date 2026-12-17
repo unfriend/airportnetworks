@@ -1,5 +1,5 @@
 {
- "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The page side of the contract: ids (where each is made: html = index.html's markup), the storage keys the tools use that the shell names, the keys the shell and the stories keep settings under (with the files that name them), the address switches the tools use that the shell or a story reads, the globals, FORMAT, the shell number every story needs at least (the highest needs), the three.js revision, and the story.json fields.",
+ "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The page side of the contract: ids (where each is made: html = index.html's markup), the storage keys the tools use that the shell names, the keys the shell and the stories keep settings under (with the files that name them), the address switches the tools use that the shell or a story reads, the globals, FORMAT, the shell number every story needs at least (the highest needs), the three.js revision, the story.json fields, and extrasOwn: the storage keys only an extra's folder names (extras/<key>/), left out of the checks in a copy without that folder.",
  "ids": {
   "arrBar": "html",
   "arrEd": "index.html",
@@ -499,5 +499,15 @@
  ],
  "storyFieldsElsewhere": {
   "order": "tools/packages/scan.mjs (the Stories screen's order, written into packages/index.json)"
+ },
+ "extrasOwn": {
+  "ships": {
+   "storage": [
+    "xrShipSteer"
+   ],
+   "settings": [
+    "xrShipSteer"
+   ]
+  }
  }
 }

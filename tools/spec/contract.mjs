@@ -108,6 +108,16 @@ const shellText = Object.fromEntries(shellNames.map(f => [f, read(f)]));
 // (index.html's HOST methods set some as this.<name>: HOST.swaps after the first swap)
 const setBy = name => shellNames.find(f => !/^stories\//.test(f) && new RegExp('(?<![\\w$.])' + (f === 'index.html' ? '(?:HOST|this)' : 'HOST') + '\\.' + name.replace(/\$/g, '\\$') + '\\s*=(?!=)').test(shellText[f])) || '';
 
+// (v373) the extras whose own names host.json and page.json keep apart (extrasOwn: what that extra's folder alone brings)
+// and whose folder is not here: those names are left out of the static checks, so deleting an extra's folder is the
+// whole change (the owner: "just removing or replacing the file should be enough"); less(list, J, field) is a list
+// without them
+const xHere = S.extrasHere(ROOT);
+const goneX = WRITE ? [] : [...new Set([...Object.keys((H && H.extrasOwn) || {}), ...Object.keys((P && P.extrasOwn) || {})])].filter(k => !xHere.includes(k)).sort();
+const ownOf = (J, field) => new Set(goneX.flatMap(k => ((J && J.extrasOwn && J.extrasOwn[k]) || {})[field] || []));
+const less = (list, J, field) => { const o = ownOf(J, field); return (list || []).filter(n => !o.has(n)); };
+const goneSaid = () => (goneX.length ? `; left out with their folders: the extras ${goneX.join(', ')}` : '');
+
 // two lists the same, or a line per name that came or went
 const sameList = (check, what, want, got, hint) => {
   const w = new Set(want || []), g = new Set(got || []);
@@ -122,12 +132,12 @@ const seenRoots = new Set(Object.values((H && H.peek) || {}).flatMap(o => Object
 const realRoots = (seen) => Object.keys(scan.peekRoots).filter(r => seen.has(r) || scan.peekDecl[r]);
 
 if (on('scan') && !WRITE) {
-  sameList('scan', 'HOST member the stories use', H.members, Object.keys(scan.members), HINT);
-  sameList('scan', 'HOST.a.b form the stories use', H.forms, Object.keys(scan.forms), HINT);
-  sameList('scan', 'HOST member the tools use', H.toolMembers, Object.keys(scan.toolMembers), HINT);
-  sameList('scan', 'HOST.a.b form the tools or the shell\'s modules use', H.toolForms, Object.keys(scan.toolForms), HINT);
-  sameList('scan', 'HOST.cur.<name> the shell reads', H.curReads, scan.curReads, HINT);
-  sameList('scan', 'HOST.cur.collab.<name> the shell reads', H.collabReads, scan.collabReads, HINT);
+  sameList('scan', 'HOST member the stories use', less(H.members, H, 'members'), Object.keys(scan.members), HINT);
+  sameList('scan', 'HOST.a.b form the stories use', less(H.forms, H, 'forms'), Object.keys(scan.forms), HINT);
+  sameList('scan', 'HOST member the tools use', less(H.toolMembers, H, 'toolMembers'), Object.keys(scan.toolMembers), HINT);
+  sameList('scan', 'HOST.a.b form the tools or the shell\'s modules use', less(H.toolForms, H, 'toolForms'), Object.keys(scan.toolForms), HINT);
+  sameList('scan', 'HOST.cur.<name> the shell reads', less(H.curReads, H, 'curReads'), scan.curReads, HINT);
+  sameList('scan', 'HOST.cur.collab.<name> the shell reads', less(H.collabReads, H, 'collabReads'), scan.collabReads, HINT);
   const real = realRoots(seenRoots);
   sameList('scan', 'a root peek reads', H.peekRoots, real, HINT);
   // a root none of the four stories has: still declared by one of the files that declared it
@@ -135,23 +145,23 @@ if (on('scan') && !WRITE) {
     if (!scan.peekRoots[r]) continue;   // (said above: no longer read)
     if (!files.some(f => (scan.peekDecl[r] || []).includes(f))) fail('scan', `${r}, which the tools peek, is no longer declared in ${files.join(', ')}${scan.peekDecl[r] ? ' (now in ' + scan.peekDecl[r].join(', ') + ')' : ''}`);
   }
-  sameList('scan', 'THREE.<name> the app uses', H.three, scan.three, HINT);
+  sameList('scan', 'THREE.<name> the app uses', less(H.three, H, 'three'), scan.three, HINT);
   const unknown = Object.keys(scan.peekRoots).filter(r => !real.includes(r));
   results.push(['scan', `${Object.keys(scan.members).length} members and ${Object.keys(scan.forms).length} forms in ${scan.files} story-side sources, ` +
     `${Object.keys(scan.toolMembers).length} members and ${Object.keys(scan.toolForms).length} forms in ${scan.toolFiles} tools and ${scan.moduleFiles} shell modules, ` +
     `${scan.curReads.length} story names the shell reads, ${Object.keys(scan.peekRoots).length} peek roots (${real.length} names of the app, ` +
     `${Object.keys(H.peekElsewhere || {}).length} of them declared only in stories not opened; ${unknown.length} declared nowhere: ${unknown.join(', ') || 'none'}), ` +
-    `${scan.three.length} three.js names`]);
+    `${scan.three.length} three.js names${goneSaid()}`]);
 }
 
 if (on('storage') && !WRITE) {
-  const want = P.storage || [];
+  const want = less(P.storage, P, 'storage'), ownSet = ownOf(P, 'settings');
   for (const k of want) if (!Object.values(shellText).some(t => S.quoted(t, k))) fail('storage', `the shell no longer names the storage key ${k}, which the tools set or read`);
   sameList('storage', 'storage key the tools use that the shell names', want, Object.keys(pageScan.storage), 'if meant, run --write and commit page.json');
   const settings = P.settings || {};
-  for (const [k, files] of Object.entries(settings)) if (!pageScan.settings[k]) fail('storage', `the storage key ${k} is no longer read or written by name (was in ${files.join(', ')}): a person's setting kept under it is lost at the release`);
+  for (const [k, files] of Object.entries(settings)) if (!ownSet.has(k) && !pageScan.settings[k]) fail('storage', `the storage key ${k} is no longer read or written by name (was in ${files.join(', ')}): a person's setting kept under it is lost at the release`);
   for (const k of Object.keys(pageScan.settings)) if (!settings[k]) fail('storage', `storage key the shell or a story keeps: ${k} is new (if meant, run --write and commit page.json)`);
-  results.push(['storage', `${want.length} keys the tools use, ${Object.keys(settings).length} keys the shell and the stories keep`]);
+  results.push(['storage', `${want.length} keys the tools use, ${Object.keys(settings).length - ownSet.size} keys the shell and the stories keep${goneSaid()}`]);
 }
 
 // ---- the page
@@ -467,19 +477,35 @@ if (WRITE) {
   }
   const threeTypes = Object.fromEntries(scan.three.map(n => [n, obs.threeNames[n]]));
   const H2 = {
-    about: 'Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio, the shell\'s modules and the tools use, and what the page showed for them on the shell of ' + (S.versionOf(read('sw.js')) || '?') + '. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set. peekPaths: the members peek reads of a story\'s globals; peekElsewhere: roots none of the four stories has, with the files that declare them; threeTypes: each THREE.<name> the app uses in r' + obs.three + ' (absent: named but not there); renderer: the r' + obs.three + ' renderer\'s members the app uses.',
+    about: 'Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio, the shell\'s modules and the tools use, and what the page showed for them on the shell of ' + (S.versionOf(read('sw.js')) || '?') + '. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set. peekPaths: the members peek reads of a story\'s globals; peekElsewhere: roots none of the four stories has, with the files that declare them; threeTypes: each THREE.<name> the app uses in r' + obs.three + ' (absent: named but not there); renderer: the r' + obs.three + ' renderer\'s members the app uses; extrasOwn: the names only an extra\'s folder brings (extras/<key>/), left out of the checks in a copy without that folder.',
     members: Object.keys(scan.members), forms: Object.keys(scan.forms), toolMembers: Object.keys(scan.toolMembers), toolForms: Object.keys(scan.toolForms),
     curReads: scan.curReads, curOptional: scan.curReads.filter(n => !returned.has(n)), collabReads: scan.collabReads, peekRoots: real, peekElsewhere,
     types, lazy, optional, formTypes, factory, peek, peekPaths, three: scan.three, threeTypes, renderer,
   };
+  // (v373) what each extra's folder alone brings (scanned again without it): kept apart, so a copy without that folder
+  // leaves those names out of the checks (goneX above)
+  const xOwnH = {}, xOwnP = {}, minus = (x, y) => x.filter(n => !y.includes(n)), some = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v.length));
+  for (const k of xHere) {
+    S.leaveExtras([k]);
+    const a = S.scanAll(ROOT), b = S.scanPage(ROOT);
+    S.leaveExtras([]);
+    const h = some({ members: minus(Object.keys(scan.members), Object.keys(a.members)), forms: minus(Object.keys(scan.forms), Object.keys(a.forms)),
+      toolMembers: minus(Object.keys(scan.toolMembers), Object.keys(a.toolMembers)), toolForms: minus(Object.keys(scan.toolForms), Object.keys(a.toolForms)),
+      curReads: minus(scan.curReads, a.curReads), collabReads: minus(scan.collabReads, a.collabReads), three: minus(scan.three, a.three) });
+    const g = some({ storage: minus(Object.keys(pageScan.storage), Object.keys(b.storage)), settings: minus(Object.keys(pageScan.settings), Object.keys(b.settings)) });
+    if (Object.keys(h).length) xOwnH[k] = h;
+    if (Object.keys(g).length) xOwnP[k] = g;
+  }
+  H2.extrasOwn = xOwnH;
   const top = S.topNeeds(ROOT);
   const P2 = {
-    about: 'Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The page side of the contract: ids (where each is made: html = index.html\'s markup), the storage keys the tools use that the shell names, the keys the shell and the stories keep settings under (with the files that name them), the address switches the tools use that the shell or a story reads, the globals, FORMAT, the shell number every story needs at least (the highest needs), the three.js revision, and the story.json fields.',
+    about: 'Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The page side of the contract: ids (where each is made: html = index.html\'s markup), the storage keys the tools use that the shell names, the keys the shell and the stories keep settings under (with the files that name them), the address switches the tools use that the shell or a story reads, the globals, FORMAT, the shell number every story needs at least (the highest needs), the three.js revision, the story.json fields, and extrasOwn: the storage keys only an extra\'s folder names (extras/<key>/), left out of the checks in a copy without that folder.',
     // (an id="x" in index.html that is not in the page at start is made by its script: written in a template)
     ids: Object.fromEntries(Object.entries(pageScan.ids).map(([k, v]) => [k, v.made === 'html' && !obs.ids[k] ? 'index.html' : v.made])),
     storage: Object.keys(pageScan.storage), settings: pageScan.settings, switches: pageScan.switches, storySwitches: pageScan.storySwitches,
     globals: obs.globals, format: S.formatOf(read('shared.js')), shellFloor: top.n, three: obs.three,
     entryFields: pageScan.entryFields, storyFieldsElsewhere: { order: 'tools/packages/scan.mjs (the Stories screen\'s order, written into packages/index.json)' },
+    extrasOwn: xOwnP,
   };
   if (obs.errors.length) console.log('note: the page logged ' + obs.errors.length + ' error(s): ' + obs.errors.slice(0, 3).join(' | ').slice(0, 300));
   if (obs.addressOpens !== AT.key || !obs.addressAt || Math.abs(obs.addressAt.t - AT.t) > 0.5) console.log(`note: #${AT.key}&t=${AT.t} did not open the story at that moment (${JSON.stringify(obs.addressAt || obs.addressOpens)})`);

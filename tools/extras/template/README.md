@@ -16,10 +16,12 @@ the scan.
 Its sounds come with it in a file of their own (`extra.json`'s `sounds`, run before `main.js`):
 
 ```js
-SFX_LIB.define({ ding: { kind: 'game', gap: 200, level: 0.4, desc: 'A ding.', make(x) { SFX_LIB.parts.bell(x, 880, 0, 0.05, 0.5, 0.2); return x.t + 0.6; } } });
+SFX_LIB.define({ '<name>-ding': { kind: 'game', gap: 200, level: 0.4, desc: 'A ding.', make(x) { SFX_LIB.parts.bell(x, 880, 0, 0.05, 0.5, 0.2); return x.t + 0.6; } } });
 ```
 
-and play with `HOST.sfx.play('ding', { at: [x, y, z] })` (never an audio context of its own).
+and play with `HOST.sfx.play('<name>-ding', { at: [x, y, z] })` (never an audio context of its own). Each sound's name
+starts with your extra's key and a `-`: the shell's sounds and every extra's share one table, and a name already taken
+stays the first one's.
 
 The two controls kept for extras, the right stick clicked twice (`stick2`) and A on the right controller (`a`), are
 claimed in `extra.json`'s `controls`, one extra each: the spaceships (`extras/ships/`) claim both, so a second extra

@@ -144,8 +144,9 @@ module `ships.js` (`HOST.ships`, `HOST.mods`) and its sounds were in `sfx.js`.
   more than 34 degrees from where you look a small arrow near the edge of the view pointing to it (fixed to the head, as
   the frame-rate read-out is). The Debug tab has a *Spaceships* line (its `line()`, through the slot).
 - **Sounds** (`sounds.js` here, `SFX_LIB.define` with `sfx.js`'s parts; kind `game`, at the shell's levels, from where they
-  happen through `HOST.sfx.play`'s `at`): `zap`, `zapLow` (a drone's), `shieldHit`, `hullHit`, `boost`, `boom`, `launch`,
-  `land`, `respawn`, `pickup`, `pickupEnd`, and the shell's `bump`. No engine sound (the owner's rule: no hums unless
+  happen through `HOST.sfx.play`'s `at`), each named with the extra's key first (`ships-zap`; `play(name)` in
+  `ships.js` adds it): `zap`, `zapLow` (a drone's), `shieldHit`, `hullHit`, `boost`, `boom`, `launch`, `land`,
+  `respawn`, `pickup`, `pickupEnd`. No engine sound (the owner's rule: no hums unless
   asked). The sound board lists them under *Extras' sounds*.
 - For tests: `HOST.extras.get('ships')` gives `state()` (flying, down, the frame, the ship's pose, speed, turn, the stick (`stick`), shield, extra, health,
   boost, pickups on, the leader, the drones, targets and pickups as drawn here, live bolts, kills, others' ships, what is

@@ -117,9 +117,10 @@ const HELP = `usage: node relay/server.mjs [options]
                    this machine's addresses (in relay/.lan/), the app served from the repository, and the headsets'
                    logs kept in relay/logs/
   --watch [<dir>]  while developing: watch the app's files (the --static folder, or <dir>, then also served); the
-                   pages it serves swap a changed story in place and reload, their place kept, when a shell file changes
+                   pages it serves swap a changed story in place and reload, their place kept, when a shell file or the
+                   extras' index changes
   --build          with --watch: run a built story's build (packages/<key>/src/build.mjs, then the packages' scan) when
-                   its sources change
+                   its sources change, and the scan when a file in an extra's folder (extras/<key>/) changes
   --scenes <dir>   the studio's scenes (or COLLAB_SCENES): each subfolder of <dir> is one scene (models, their textures,
                    sounds, layout.json), listed at /api/scenes, its files at /scenes/<name>/<file>, its layout saved
                    there by the studio (the old one kept in its .history/, the newest 20); with a password, they need it
@@ -2042,6 +2043,10 @@ async function sendBuf(req, res, buf, type, fp, extra = {}) {
 // (packages/index.json) as the list; with --build a package's sources (packages/<key>/src/, and the folders of tools/ its
 // build names) run packages/<key>/src/build.mjs, then tools/packages/scan.mjs (so the index has its new fingerprint);
 // its miniatures' source or cards (src/minis.js, src/props.json) run tools/lowpoly/build.mjs, then the scan.
+// The extras (extras/, v373): their index (extras/index.json) is told as a shell file (shell { file:
+// 'extras/index.json', fp }: the pages reload, and so fetch the extras it names afresh); with --build a change to a file
+// in an extra's folder runs tools/packages/scan.mjs, which writes that index (an extra's file runs only when the index
+// names its fingerprint).
 function fingerprint(s) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
@@ -2060,10 +2065,11 @@ const MAX_WATCHERS = 200;
 const sse = (res, event, data) => { try { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch { /* gone */ } };
 const tell = (event, data) => { for (const res of W.clients) sse(res, event, data); };
 const fpOf = f => { try { return fingerprint(fs.readFileSync(f, 'utf8').replace(/^﻿/, '')); } catch { return ''; } };
-const PKG_DIR = () => path.join(WATCH, 'packages');
+const PKG_DIR = () => path.join(WATCH, 'packages'), X_DIR = () => path.join(WATCH, 'extras'), X_INDEX = 'extras/index.json';
 function hello() {
   const shell = {}, stories = {};
   for (const f of SHELL_FILES) shell[f] = W.fps.get(path.join(WATCH, f)) || '';
+  shell[X_INDEX] = W.fps.get(path.join(WATCH, X_INDEX)) || '';
   for (const [f, fp] of W.fps) {
     const m = path.dirname(f) === path.join(WATCH, 'stories') && STORY_FILE.exec(path.basename(f));
     if (m && m[1] !== 'list') stories[m[1]] = fp;
@@ -2093,6 +2099,7 @@ function changedFile(f, kind) {
     const name = path.basename(f);
     if (kind === 'shell') { log(`watch: ${name} changed (pages reload)`); tell('shell', { file: name, fp }); return; }
     if (kind === 'index') { log('watch: packages/index.json changed'); tell('list', { fp }); return; }
+    if (kind === 'xindex') { log(`watch: ${X_INDEX} changed (pages reload)`); tell('shell', { file: X_INDEX, fp }); return; }
     if (kind === 'pkg') { const key = path.basename(path.dirname(f)); log(`watch: packages/${key}/main.js changed`); tell('story', { key, fp }); return; }
     const key = STORY_FILE.exec(name)[1];
     if (key === 'list') { log('watch: the list of stories changed'); tell('list', { fp }); }
@@ -2201,6 +2208,14 @@ function pkgSourceChanged(rel) {
   for (const k of takersOf(pr)) want(k);
   if (W.usesPending) W.usesLate.push({ pr, wanted });
 }
+// (--build) a file in an extra's folder changed: the scan writes extras/index.json again (its fingerprints), whose
+// change the watch then tells (the pages reload); a scan that fails is said in the relay's log
+function xScan(rel) {
+  execFile(process.execPath, [path.join(WATCH, 'tools', 'packages', 'scan.mjs')], { cwd: WATCH, timeout: 60000, maxBuffer: 4 << 20 }, (err, out, errOut) => {
+    const text = (String(out || '') + String(errOut || '')).trim();
+    log(`build: extras/${rel} changed, the scan ${err ? 'failed: ' + text.split('\n').slice(-1)[0] : 'done'}`);
+  });
+}
 function wantBuild(k) {
   W.queue.add(k);
   clearTimeout(W.buildT);
@@ -2244,6 +2259,17 @@ function startWatch() {
       else if (OPT.build && parts.length >= 2 && (parts[1] === 'src' || W.usesPending || W.taken.has('packages/' + parts.join('/')))) { clearTimeout(W.timers.get('p:' + rel)); W.timers.set('p:' + rel, setTimeout(() => { W.timers.delete('p:' + rel); pkgSourceChanged(rel); }, 150)); }
     }).on('error', lost);
   } catch (err) { if (fs.existsSync(PKG_DIR())) console.log('--watch cannot watch packages/ here (' + err.message + '): it needs Node 20 or newer on Linux'); }
+  // the extras: their index; with --build any file in an extra's folder runs the scan, which writes the index again
+  try {
+    const xi = path.join(WATCH, X_INDEX);
+    if (fs.existsSync(xi)) W.fps.set(xi, fpOf(xi));
+    fs.watch(X_DIR(), { recursive: true }, (ev, name) => {
+      if (!name) return;
+      const rel = String(name), parts = rel.split(/[\\/]/);
+      if (rel === 'index.json') changedFile(xi, 'xindex');
+      else if (OPT.build && parts.length >= 2 && !parts.some(x => x.startsWith('.'))) { clearTimeout(W.timers.get('x:scan')); W.timers.set('x:scan', setTimeout(() => { W.timers.delete('x:scan'); xScan(rel); }, 300)); }
+    }).on('error', lost);
+  } catch (err) { if (fs.existsSync(X_DIR())) console.log('--watch cannot watch extras/ here (' + err.message + '): it needs Node 20 or newer on Linux'); }
   if (OPT.build) {
     buildMap();
     try {

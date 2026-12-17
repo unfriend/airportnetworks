@@ -21,12 +21,12 @@
       "room": true,
       "version": "1",
       "authors": "The app's own (from v132)",
-      "fp": "33252a28567a75c8",
-      "bytes": 95174,
+      "fp": "bb10b5937a2f4a7b",
+      "bytes": 95396,
       "files": {
         "extra.json": "2ee39b697ab177d4",
-        "ships.js": "72d5a100bca161c2",
-        "sounds.js": "149412c13b4da2aa"
+        "ships.js": "cc6f38af264f8a64",
+        "sounds.js": "668f1d3bad86bb7a"
       }
     }
   ]

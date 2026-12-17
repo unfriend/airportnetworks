@@ -11792,7 +11792,7 @@ function norm(kind, x, id) {
     if (x.press != null) { const pr = normPressRec(x.press); if (pr === null) return null; if (pr) r.press = pr; }
     if (x.stream != null) { const t = streamKeep(x.stream, kind); if (t === null) return null; if (t) r.stream = t; }
     if (x.trail != null) { const t = trailKeep(x.trail); if (t === null) return null; r.trail = t; }
-    if (x.game != null && x.game !== 'flight') { if (shape !== 'goggles' || typeof x.game !== 'string' || !/^[a-z][a-z0-9-]{1,30}$/.test(x.game)) return null; r.game = x.game; }
+    if (x.game != null && x.game !== '' && x.game !== 'flight') { if (shape !== 'goggles' || typeof x.game !== 'string' || !/^[a-z][a-z0-9-]{1,30}$/.test(x.game)) return null; r.game = x.game; }
     return lockOf(x, showsOf(x, grabOf(x, r)));
   }
   if (kind === 'e') {
@@ -31955,7 +31955,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '3dc57b9d764619a6';
+const STUDIO_BUILD = 'f7f6aaf0814a6ff6';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

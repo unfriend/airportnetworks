@@ -1229,9 +1229,10 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     for (const [n, v, col] of on) { c.fillStyle = col; c.font = '700 20px B612, system-ui, sans-serif'; const s = n + ' ' + v; c.fillText(s, x, 108); x += c.measureText(s).width + 18; }
     G.hudTex.needsUpdate = true;
   }
+  // (its own sounds, sounds.js: named 'ships-<name>', an extra's key first, so no other extra's or the shell's take them)
   function play(name, gp, gain) {
     if (!HOST.sfx || !HOST.sfx.play || !immersive()) return;   // (pages draw nothing and play nothing of it)
-    try { toRef(gp, _hp); HOST.sfx.play(name, Object.assign({ at: [_hp.x, _hp.y, _hp.z] }, gain && gain !== 1 ? { gain } : {})); } catch (e) { /* no sound */ }
+    try { toRef(gp, _hp); HOST.sfx.play('ships-' + name, Object.assign({ at: [_hp.x, _hp.y, _hp.z] }, gain && gain !== 1 ? { gain } : {})); } catch (e) { /* no sound */ }
   }
 
   // ---------------------------------------------------------------------------------------------- the shell's side

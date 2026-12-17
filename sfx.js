@@ -1033,12 +1033,16 @@
 
   // an extra's sounds (v373: its sounds file, run before its code; extras/README.md, "Sounds"): name -> { kind, gap, level,
   // desc, make(x) }, made with the parts below as the shell's are, and played as the shell's are (HOST.sfx.play, on
-  // HOST.audio's context: none of its own). A name the shell has already is the shell's: never replaced. The names added
+  // HOST.audio's context: none of its own). A name the shell has already is the shell's: never replaced (an extra names
+  // its sounds '<key>-<name>', the spaceships' 'ships-zap', so none takes another's). The names added are returned, in
+  // ORDER_EXTRA too (the sound board's list)
   const KINDS = ['ui', 'room', 'story', 'game'];
   function define(defs) {
     const out = [];
     for (const [name, R] of Object.entries(defs && typeof defs === 'object' ? defs : {})) {
-      if (!/^[a-zA-Z][\w-]{0,40}$/.test(name) || SOUNDS[name] || !R || typeof R.make !== 'function') continue;
+      if (!/^[a-zA-Z][\w-]{0,40}$/.test(name) || !R || typeof R.make !== 'function') continue;
+      // (taken: the same recipe again, a sounds file run twice, says nothing; another's, one console line)
+      if (SOUNDS[name]) { if (String(SOUNDS[name].make) !== String(R.make) && typeof console !== 'undefined') console.warn('The sound ' + name + ' is taken already (the shell\'s or another extra\'s): kept as it was. An extra names its sounds <key>-<name>.'); continue; }
       SOUNDS[name] = { kind: KINDS.includes(R.kind) ? R.kind : 'game', gap: Number.isFinite(R.gap) ? Math.max(0, R.gap) : 60, level: Number.isFinite(R.level) ? clamp(R.level, 0, 1) : 0.5,
         desc: String(R.desc || name).slice(0, 300), make: R.make };
       ORDER_EXTRA.push(name); out.push(name);

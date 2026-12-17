@@ -1227,10 +1227,10 @@ Server-Sent Events (`text/event-stream`, `Cache-Control: no-store`, `retry: 2000
 
 | event | data | the page |
 | --- | --- | --- |
-| `hello` | `{ shell: { 'index.html': fp, 'sfx.js': fp, 'occlusion.js': fp, 'ships.js': fp, 'shared.js': fp, 'sw.js': fp, 'three.min.js': fp, 'peerjs.min.js': fp, 'output.js': fp }, stories: { <key>: fp }, list: fp, build }`, at once on every connection | the first: the shell as it is; after a lost connection (the relay restarted, the laptop slept): a shell file changed meanwhile reloads, a story changed meanwhile is swapped or marked, the list is read again |
+| `hello` | `{ shell: { 'index.html': fp, 'sfx.js': fp, 'occlusion.js': fp, 'shared.js': fp, 'sw.js': fp, 'three.min.js': fp, 'peerjs.min.js': fp, 'output.js': fp, 'extras/index.json': fp }, stories: { <key>: fp }, list: fp, build }`, at once on every connection | the first: the shell as it is; after a lost connection (the relay restarted, the laptop slept): a shell file changed meanwhile reloads, a story changed meanwhile is swapped or marked, the list is read again |
 | `story` | `{ key, fp }`: `stories/<key>.js` changed | swaps it in place at once where it is on show (its place kept: mode, time, explore state, view, the headset's placement; at a station the room's clock and state, nothing written to the room); fetched fresh next time elsewhere |
 | `list` | `{ fp }`: `stories/list.js` changed | reads the list again: new and changed cards, no reload |
-| `shell` | `{ file, fp }`: a shell file changed | reloads with its place kept (a headset session ends: the page shows Enter VR to continue) |
+| `shell` | `{ file, fp }`: a shell file changed, or the extras' index (`extras/index.json`, v373) | reloads with its place kept (a headset session ends: the page shows Enter VR to continue) |
 | `build` | `{ key, ok, ms, out }` (with `--build`): a built story's build ran (`out`: the end of its output) | a failed build shows in the page's bar |
 
 `fp` is a fingerprint of the file's text (index.html's `HOST.fingerprint`, the same in `tools/release.mjs`). A file is
@@ -1239,5 +1239,7 @@ under `tools/<dir>/` runs the build of every story whose `build.mjs` names that 
 like) or a story file it cuts from (the pass story and the exposome from `packages/airports/src/sets/model.js`, which their builds name as `packages/airports/src/`; the cell map's model cell it takes whole
 from its source, `packages/spatial/src/sets/model.js`, which the pass build names as `packages/spatial/src/`); files in
 `shots/`, `gen/` and `data/` are not sources. One build runs at a time, 300 ms after the last change; the story file it
-writes then goes out as `story`. Watching `tools/` needs Node 20 or newer on Linux (macOS and Windows: any). For
+writes then goes out as `story`. A change to a file in an extra's folder (`extras/<key>/`, v373) runs
+`tools/packages/scan.mjs`, which writes the extras' index again; that goes out as `shell` (the pages reload and fetch
+the extra afresh: its file runs only when the index names its fingerprint). Watching `tools/` needs Node 20 or newer on Linux (macOS and Windows: any). For
 development only: `--build` runs the build scripts of the folder it watches.

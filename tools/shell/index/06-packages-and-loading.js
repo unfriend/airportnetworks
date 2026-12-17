@@ -227,8 +227,9 @@ HOST.extras = (function () {
   const API = 1, AGAIN = 30000, KEY = /^[a-z][a-z0-9-]{1,30}$/, HEX = /^[0-9a-f]{16}$/, SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a'];
   // all: the index's entries; made: the extras registered here, key -> { m, api }; ld: each load; hold: the controllers'
   // holder; L: shared.js's link (HOST.extras.link); wait: a control's press waiting for its extra to come; aWas: A as last
-  // seen, per controller; said: the console notes given (one an extra)
-  const X = { all: [], read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, cur: '' };
+  // seen, per controller; said: the console notes given (one an extra); gone: key -> the fingerprint of an entry whose
+  // files the server does not have (404: its folder deleted, the index not scanned again), left out for this page
+  const X = { all: [], read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, cur: '', gone: {} };
   const note = (key, why) => { if (X.said[key + why]) return; X.said[key + why] = true; console.warn('The extra ' + key + ' ' + why); };
   const str = (v, n, d) => (typeof v === 'string' && v.trim() ? v.slice(0, n) : d);
   // an index entry as kept here, or null when it is not one (an extra for a newer slot or shell is kept, refused)
@@ -254,7 +255,7 @@ HOST.extras = (function () {
       X.fail = !(j && typeof j === 'object' && Array.isArray(j.extras));
       if (X.fail && X.read) return false;   // (offline, or a failed fetch: the list as last read)
       const all = [], seen = {};
-      if (!X.fail) for (const o of j.extras) { const m = entry(o); if (m && !all.some(x => x.key === m.key)) all.push(m); }
+      if (!X.fail) for (const o of j.extras) { const m = entry(o); if (m && X.gone[m.key] !== m.fp && !all.some(x => x.key === m.key)) all.push(m); }
       // (a control claimed twice: the first listed keeps it, as the scan says)
       for (const m of all) m.controls = m.controls.filter(c => !seen[c] && (seen[c] = m.key));
       const was = JSON.stringify(X.all);
@@ -269,7 +270,9 @@ HOST.extras = (function () {
   const owner = c => { const m = X.all.find(x => !x.refused && x.controls.includes(c)); return m ? m.key : ''; };
   // load an extra (its sounds' file first, then its entry, which registers it): resolves to its api, or null. A file
   // that did not come, is not the one the index names (a deploy half done) or ran and registered nothing is tried
-  // again AGAIN on at the earliest, with one console note
+  // again AGAIN on at the earliest, with one console note. One the server does not have (404 or 410: its folder gone,
+  // the index not scanned again) is left out for this page, as if not listed (an index scanned again with it brings it
+  // back): one console note, no notice, nothing else
   function load(key) {
     const m = meta(key);
     if (!m || m.refused) return Promise.resolve(null);
@@ -281,7 +284,11 @@ HOST.extras = (function () {
     return (r.p = (async () => {
       for (const f of [m.sounds, m.entry].filter(Boolean)) {
         let txt;
-        try { const res = await fetch(url(key, f)); if (!res.ok) throw new Error(String(res.status)); txt = await res.text(); } catch (e) { return fail('did not load (' + f + ')'); }
+        let st = 0;
+        try { const res = await fetch(url(key, f)); st = res.status; if (!res.ok) throw new Error(String(st)); txt = await res.text(); } catch (e) {
+          if (st === 404 || st === 410) { X.gone[key] = m.fp; X.all = X.all.filter(x => x !== m); }
+          return fail('did not load (' + f + (st ? ', ' + st : '') + ')');
+        }
         if (X.made[key]) break;   // (registered meanwhile: a test's stand-in)
         if (HOST.fingerprint(txt) !== m.files[f]) return fail('is not the one the index names (' + f + '): not run');
         const s = document.createElement('script');
@@ -353,13 +360,16 @@ HOST.extras = (function () {
     return [f(a[i]), f(a[i + 1])];
   }
   // ---- the two controls: a press goes to the extra that claims it (fetched first if it is not here: the press answered
-  // as it comes, if the session still runs; presses meanwhile are that one press; one that cannot come says so). In
-  // presenter mode a headset that is not the presenter starts nothing (one running may stop)
+  // as it comes, if the session still runs; presses meanwhile are that one press; one that cannot come says so, unless
+  // its files are gone from the server: then nothing). In presenter mode a headset that is not the presenter starts
+  // nothing (one running may stop). A ('a') is pressed for many things and an extra may want it only while it runs (the
+  // spaceship's boost): its press is quiet (no notice, no log line, no menu redraw) unless the extra's input says it
+  // acted (returns true)
   function press(control, why) {
     const key = owner(control), m = key && meta(key);
     if (!m) return false;
-    const L = X.L;
-    if (L && L.pres && L.pres() && !runs(key)) { if (L.presSay) L.presSay(); return true; }
+    const L = X.L, quiet = control === 'a';
+    if (L && L.pres && L.pres() && !runs(key)) { if (!quiet && L.presSay) L.presSay(); return true; }
     if (!X.made[key]) {
       if (X.wait[key]) return true;
       const s = HOST.session;
@@ -368,12 +378,13 @@ HOST.extras = (function () {
         X.wait[key] = false;
         if (!(HOST.session === s && s)) return;
         if (api) press(control, why);
-        else if (L && L.notice) L.notice(m.title, m.title + ' did not load: check the connection, or reload the page.', 3500);
+        else if (!quiet && X.gone[key] !== m.fp && L && L.notice) L.notice(m.title, m.title + ' did not load: check the connection, or reload the page.', 3500);
       });
       return true;
     }
+    const r = call(X.made[key].api, 'input', [control, why || ''], key);
+    if (quiet && r !== true) return true;
     if (L && L.log) L.log('extra ' + control, { key, by: why || '' });
-    call(X.made[key].api, 'input', [control, why || ''], key);
     if (L && L.changed) L.changed();
     return true;
   }
@@ -414,7 +425,7 @@ HOST.extras = (function () {
       if (!m) return say('Not on this device', 'This headset has no extra called ' + key + '.');
       if (m.refused) return say(m.title, m.title + ' needs a newer version of the app.');
       if (L && L.pres && L.pres()) { if (L.presSay) L.presSay(); return 'presenter'; }
-      if (!X.made[key]) { load(key).then(api => { if (api) HOST.extras.start(key, why); else say(m.title, m.title + ' did not load: check the connection, or reload the page.'); }); return ''; }
+      if (!X.made[key]) { load(key).then(api => { if (api) HOST.extras.start(key, why); else if (X.gone[key] === m.fp) say('Not on this device', 'This headset has no extra called ' + key + '.'); else say(m.title, m.title + ' did not load: check the connection, or reload the page.'); }); return ''; }
       const r = call(X.made[key].api, 'start', [why || ''], key);
       if (L && L.changed) L.changed();
       return typeof r === 'string' ? r : '';
@@ -474,7 +485,7 @@ HOST.extras = (function () {
     sig: () => Object.keys(X.made).join(',') + '|' + (X.hold ? X.hold.key : ''),
     // shared.js links itself in at its end (its link: xsend, pres, presSay besides the shell link's own)
     link(L) { X.L = L || null; each((api, m) => { if (typeof api.link === 'function') call(api, 'link', [linkFor(m.key)], m.key); }); },
-    state: () => ({ read: X.read, fail: X.fail, list: X.all.map(m => m.key), loaded: Object.keys(X.made), holder: X.hold ? X.hold.key : '', said: Object.keys(X.said) }),   // (for tests)
+    state: () => ({ read: X.read, fail: X.fail, list: X.all.map(m => m.key), loaded: Object.keys(X.made), holder: X.hold ? X.hold.key : '', said: Object.keys(X.said), gone: Object.keys(X.gone) }),   // (for tests)
   };
 })();
 HOST.pkgUrl = function (key, file) {

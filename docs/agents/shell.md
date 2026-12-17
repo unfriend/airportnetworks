@@ -44,16 +44,16 @@
 - 2696: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
 - 2826: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
   - 3113: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3188: Extras (`HOST.extras`, `extras/`, v373) (5.8 KB)
-- 3246: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3335: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3401: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3516: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3561: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3571: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3592: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3707: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3800: From CLAUDE.md (6.1 KB)
+- 3188: Extras (`HOST.extras`, `extras/`, v373) (6.4 KB)
+- 3251: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3340: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3406: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3521: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3566: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3576: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3597: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3712: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3805: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2276,8 +2276,8 @@ measurable and switchable, then the default. Full list of what compat does: `too
     step of a sequence), `rise` (a reveal: a chord swelling and rising a fourth), `knock` (a closure, a knockout; a
     robot's bump), `heart`, `flutter` (wings), `rush` (water, flows), `patter` (many small things landing), `spark` (an
     impulse), `pulse` (a signal spreading), `clink` (glass), `ratchet` (a mechanism turning); `bump` (kind `game`, the
-    flight's; the spaceships' eleven came with them as an extra in v373, `extras/ships/sounds.js`, defined through
-    `SFX_LIB.define`, `ORDER_EXTRA`; no engine sound: the owner's rule, no hums unless asked); continuous `vacuum` (a robot vacuum, its pitch its speed; the only one since the machines' hum
+    flight's; the spaceships' eleven went with them into an extra in v373, `extras/ships/sounds.js`, defined through
+    `SFX_LIB.define` as `ships-<name>`, `ORDER_EXTRA`; no engine sound: the owner's rule, no hums unless asked); continuous `vacuum` (a robot vacuum, its pitch its speed; the only one since the machines' hum
     went). How they sound in a story, on a Quest's speakers, through HRTF, and with ten headsets at one station
     (open-ear speakers may let neighbours hear a slight flam) is unheard and untested until tried.
 
@@ -3203,15 +3203,19 @@ studio's feature, not an extra; they hold the controllers through the same slot.
 - **Loading** (`load(key)`): its `sounds` file, then its `entry`, each fetched as `extras/<key>/<file>?v=<fp>`, hashed with
   `HOST.fingerprint` and run as inline script (`//# sourceURL=`) only when it is the file the index names; the entry calls
   `HOST.extras.register(key, factory)` (or `register(factory)`), whose factory runs once in `HOST.quietly`. A file that did
-  not come, is another's, or ran and registered nothing is tried again 30 s on at the earliest, with one console line (no
-  notice: a listed extra whose folder is gone fails quietly). When: `HOST.mods.xr()` (a headset session asked for or
+  not come, is another's, or ran and registered nothing is tried again 30 s on at the earliest, with one console line. A
+  file the server does not have (404 or 410: the folder deleted, the index not scanned again) leaves that extra out for
+  the page, as if not listed (no control, menu row or notice; `state().gone`; an index scanned again brings it back).
+  When: `HOST.mods.xr()` (a headset session asked for or
   begun, and in idle time on a headset) loads every listed extra; a control's press, the menu, the studio's goggles or
   someone's presence or effect loads the one it names.
 - **The two controls kept for extras**: the right stick clicked twice (`stick2`, `shared.js`'s `sticks`: `extraPress`) and
   A on the right controller (`a`, its rising edge, read once a frame by the slot, never while another holds the
   controllers). Each goes to the extra whose `extra.json` claims it (`owner(control)`; one extra a control, the first by key),
   fetched first if it is not here (the press answered as it comes, if the session still runs; one that cannot come says
-  so in a notice); with no extra claiming one it does nothing. No story reads either (`AGENTS.md`). The left stick's double
+  so in a notice, unless its files are gone); with no extra claiming one it does nothing. A's press is quiet (A is
+  pressed for many things; the spaceships want it only while one flies): no log line, no menu redraw, no presenter-mode
+  notice, unless the extra's `input('a')` returns `true`. No story reads either (`AGENTS.md`). The left stick's double
   click stays moving with the sticks.
 - **One holder of the controllers** (`hold(key, h)`, `release(key)`, `holder()`, `claims(src, kind)`, `steers(src)`): an
   extra flying (the spaceship) or the goggles' flight (`flight.js`, key `'flight'`, reserved). Taking them calls the
@@ -3238,8 +3242,9 @@ studio's feature, not an extra; they hold the controllers through the same slot.
   `game`, `docs/agents/studio.md`); `start` says why not as a notice (*Not on this device*, a newer version needed,
   presenter mode) and returns it, `''` when it starts (fetched first if need be).
 - **Sounds**: an extra's own, defined by its sounds file with `SFX_LIB.define` (`sfx.js`, "Sound effects" above) and played
-  through `HOST.sfx.play` like the shell's: no context of its own.
-- For tests: `HOST.extras.state()` (read, failed, listed, loaded, holder, the console notes given), `list()`, `meta(key)`,
+  through `HOST.sfx.play` like the shell's: no context of its own. Each named `<key>-<name>` (`ships-zap`): one table
+  for all, a name already taken keeps its first recipe (another's recipe under it: one console line).
+- For tests: `HOST.extras.state()` (read, failed, listed, loaded, holder, the console notes given, gone), `list()`, `meta(key)`,
   `get(key)` (an extra's api, `null` until it has come), `loaded()`, `ready(ms)`, `running()`.
 - What only a headset shows (the controls' feel, A, the menu row, sounds) is untested until tried there.
 
