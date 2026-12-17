@@ -14,7 +14,9 @@ transcript back. Nothing of a note is ever in the repository, a room's keys or `
 Three parts, each its own lane:
 
 - **The relay** (`relay/notes.mjs`, routes in `relay/server.mjs`): stores notes, a folder or R2.
-- **The shell** (`notes.js`, a shell module loaded on demand by `HOST.mods` (once developer mode is on; stamped in `MODS_FP`); hooks in
+- **The shell** (`extras/notebook/notes.js`, a developer tool of the extras' slot since the developer tools as folders,
+  plan row MR, row 10, loaded on demand by `HOST.mods.load('notes')` (once developer mode is on; checked against
+  `extras/index.json`'s fingerprint); hooks in
   `index.html` and `shared.js`): records, captures, uploads, keeps an outbox.
 - **The notes page and the tool** (`notes/index.html`, served as an app folder; `tools/notes/notes.mjs`,
   `tools/notes/transcribe.py`): listen, read, delete; pull and transcribe.

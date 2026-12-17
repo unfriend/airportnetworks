@@ -16797,14 +16797,14 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // and the sheet opened or closed as the button does (tests)
     phone: () => phState(), phoneSheet: on => { PH.open = !!on && phShown(); PH.sig = ''; phStep(); return PH.open; },
   };
-  // the developer notebook (notes.js, loaded on demand with developer mode since v226: HOST.mods links it in as it comes) is
-  // linked in: the relay, notices, sounds, the log, the room and what a press hit
+  // the developer notebook's link (extras/notebook/notes.js, a developer tool of the extras' slot since the developer tools as
+  // folders, plan row MR, row 10: extra.json's link 'notes'): the relay, notices, sounds, the log, the room and what a press
+  // hit. The slot hands it over, once: as the notebook comes when this link is here, else in HOST.extras.link below
   HOST.notesLink = {
     relayFind: () => relayFind(), relaySaw: (b, st, sent, j) => relaySaw(b, st, sent, j), notice: (t, x, ms) => notice(t, x, ms), sfx: n => sfx(n, null),
     log: (e, o) => log(e, o), name: () => C.name, room: () => noteRoom(), pinHit: i => recHit(i), fps: () => FPS.v || 0,
     pulse: (src, v, ms) => pulse(src, v, ms),
   };
-  if (HOST.notes && HOST.notes.link) HOST.notes.link(HOST.notesLink);
   // the extras (HOST.extras: each gets this link with send for its own effects' key, x.<key>) and the shell's modules are
   // linked in: the relay's clock and render time, who we are, the room's frame (room coordinates -> the renderer's space,
   // while a headset here is lined up), notices, presenter mode's hold on this headset

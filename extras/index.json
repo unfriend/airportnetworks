@@ -2,6 +2,25 @@
   "api": 1,
   "extras": [
     {
+      "key": "notebook",
+      "api": 1,
+      "title": "Developer notebook",
+      "desc": "Spoken notes with two pictures and pins, recorded in a headset (B or Y held) or on a page (the round button) in developer mode and sent to the relay's notes; the run logs, the room's Record every device, the release's test list and snapshots with notes. A developer tool: it sets HOST.notes and has no menu row of the slot's.",
+      "entry": "notes.js",
+      "needs": 377,
+      "dev": true,
+      "global": "notes",
+      "link": "notes",
+      "version": "1",
+      "authors": "The app's own (from v142)",
+      "fp": "d2c7025589812cea",
+      "bytes": 103394,
+      "files": {
+        "extra.json": "e670eb2977bfff4d",
+        "notes.js": "233e525c6b22a6df"
+      }
+    },
+    {
       "key": "ships",
       "api": 1,
       "title": "Spaceships",
