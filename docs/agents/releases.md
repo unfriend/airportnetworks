@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (4.2 KB)
-- 61: Built files (5.5 KB)
-- 98: Rebuilding dependants (3.6 KB)
-- 133: The logbook and the md files (1.5 KB)
-- 149: Vendoring: the three tiers (2.6 KB)
-- 178: Files a build rewrites (1.6 KB)
-- 196: Git steps (0.7 KB)
+- 61: Built files (5.8 KB)
+- 99: Rebuilding dependants (3.6 KB)
+- 134: The logbook and the md files (1.5 KB)
+- 150: Vendoring: the three tiers (2.6 KB)
+- 179: Files a build rewrites (1.6 KB)
+- 197: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -92,6 +92,7 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | `bench/plans/drawlab.json`, `drawlab-ab.json`, `molc-ab.json`, `hidden.json` | `packages/drawlab/src/sets/lab.js` (its ladders and ways) | `node packages/drawlab/src/plan.mjs` (`--check`) | `drawlab-plans` |
 | `packages/drawlab/data/page.ktx2` | `packages/drawlab/src/page.mjs` (a seed, the encoder the app ships) | the same (`--check`, about 40 s) | `drawlab-page` |
 | `tools/spec/host.json`, `page.json` | the app as served (three.js move's contract) | `node tools/spec/contract.mjs --write`, after a deliberate change (the check: without flags) | `contract` |
+| the tables of HOST's groups in `tools/packages/SPEC.md` ("What a story may use of HOST") and `docs/agents/shared-rooms.md` ("Which `HOST.collab` members a story may use") | `tools/spec/surface.json` (edited by hand) | `node tools/spec/surface.mjs` (`--check`), then `node tools/docs/toc.mjs` | `surface` |
 | the tables of contents of `docs/agents/*.md` | their headings | `node tools/docs/toc.mjs` (`--check`), after editing one | `toc` |
 <!-- /built -->
 

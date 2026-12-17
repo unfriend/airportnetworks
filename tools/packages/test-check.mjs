@@ -18,6 +18,9 @@
 //   warnings"); a main.js built whole (the kit in it) not read, a note said;
 // - check.mjs on a made-up package sharing its state: refused with no COLLAB_V, passed with one; one named as a story at
 //   version 0 (STATE_V0) with a COLLAB_V: its entry said stale (the small faults, plan row MR, row 6);
+// - (HOST's groups, the modularity and code review's row 8) check.mjs on a made-up package's own sources: a shell name, a
+//   tools member, another story's only name and a name in no group refused with their lines; the story group and an only
+//   name in the story its list names passed;
 // - (the declared hook, the modularity review's row 7) check.mjs on a made-up story the engine puts together: refused
 //   without info and openStories, and without the names they read (CH, T_END, narrT, GL, XR); passed with both; one
 //   named in INFO_TODO with them: its entry said stale, without them: nothing said; a story not put together: not asked;
@@ -240,6 +243,30 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   ok(r.code === 0 && !/info and openStories/.test(r.out), 'check.mjs: a story of INFO_TODO without info: nothing said (the shell\'s seam serves it)', r.out);
   r = run();
   ok(!/info and openStories|does not declare/.test(r.out), 'check.mjs: a story not put together by the engine is not asked for info', r.out);
+  // (the modularity and code review, plan row MR, row 8) HOST's groups on the story's own sources (src/): a shell name, a
+  // member in no group and another story's only name fail with their line; the story group passes; an only name passes
+  // in the story its list names (drawlab's HOST.notes)
+  const grp = (dir, text) => { fs.mkdirSync(path.join(dir, 'src', 'sets'), { recursive: true }); fs.writeFileSync(path.join(dir, 'src', 'sets', 'a.js'), text); };
+  const gx = path.join(TMP, 'grpx'), dl = path.join(TMP, 'drawlab');
+  for (const d of [gx, dl]) { fs.mkdirSync(d); fs.copyFileSync(path.join(pkg, 'README.md'), path.join(d, 'README.md')); fs.writeFileSync(path.join(d, 'story.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8')), key: path.basename(d) }) + '\n'); fs.writeFileSync(path.join(d, 'main.js'), story('    cur = S.a_a;').replace("'lintx'", `'${path.basename(d)}'`)); }
+  grp(gx, "// a set\nconst a = HOST.room.inRoom();\nHOST.cards();\nHOST.collab.internals();\nHOST.notes.runEvent('x');\n");
+  r = runIn(gx);
+  ok(r.code === 1 && /^FAIL \S*grpx\/src\/sets\/a\.js:3: uses HOST\.cards, which is in the shell group, not the story group: a story's own code uses only HOST's story group/m.test(r.out)
+    && /^FAIL \S*grpx\/src\/sets\/a\.js:4: uses HOST\.collab\.internals, which is in the tools group/m.test(r.out) && /^FAIL \S*grpx\/src\/sets\/a\.js:5: uses HOST\.notes\.runEvent, which is only for drawlab/m.test(r.out)
+    && !/HOST\.room/.test(r.out), 'check.mjs: a story\'s own source using a shell name, a tools member and another story\'s only name fails, each with its line; a story name passes', r.out);
+  grp(gx, 'HOST.room.inRoom(); HOST' + '.made.up();\n');   // (written apart, so the groups check of this file does not read a name in no group)
+  r = runIn(gx);
+  ok(r.code === 1 && /uses HOST\.made, which is in no group of tools\/spec\/surface\.json/.test(r.out), 'check.mjs: a name in no group fails', r.out);
+  // (the review's first finding) a form the groups cannot read fails with its line: a whole-object alias, destructuring,
+  // HOST[name]; typeof HOST, a test of it and a one-name alias pass
+  grp(gx, "if (typeof HOST !== 'undefined' && HOST && HOST.room) HOST.room.inRoom();\nconst Co = HOST.collab;\nconst H = HO" + "ST;\nconst { cards } = HO" + "ST;\nHO" + "ST['cards']();\n");
+  r = runIn(gx);
+  ok(r.code === 1 && /^FAIL \S*grpx\/src\/sets\/a\.js:3: reaches HOST as = HOST, which HOST's groups cannot read: write each use out as HOST\.name/m.test(r.out)
+    && /^FAIL \S*grpx\/src\/sets\/a\.js:4: reaches HOST as \} = HOST/m.test(r.out) && /^FAIL \S*grpx\/src\/sets\/a\.js:5: reaches HOST as HOST\[/m.test(r.out)
+    && !/a\.js:[12]: reaches/.test(r.out), 'check.mjs: a whole-object alias, destructuring and HOST[name] fail with their lines; typeof HOST, a test of it and a one-name alias pass', r.out);
+  grp(dl, "if (HOST.notes) HOST.notes.runEvent('x');\n");
+  r = runIn(dl);
+  ok(!/story group/.test(r.out), 'check.mjs: an only name in the story its list names passes', r.out);
 }
 
 // ---- check.mjs --engine: the engine's shared parts, each by itself

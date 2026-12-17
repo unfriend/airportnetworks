@@ -44,6 +44,9 @@ part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs so
 - `globals`: `HOST`, `THREE`, `STORY_EXTRA` and `__collabLog` on the page.
 - `ids`: 96 element ids the stories and tools look up, 80 in the page's markup at start, the rest still made by the
   shell file that makes them (bench.js's `benchBar` ...).
+- `groups` (the modularity and code review, plan row MR, row 8; no page): every `HOST` name and `HOST.collab` member the
+  code uses or sets is in a group of `tools/spec/surface.json`, and each file uses only what its audience may ("HOST's
+  groups" below).
 - `storage`: 83 `localStorage` and `sessionStorage` keys the tools set or read, each still named by the shell; and 65
   keys the shell and the stories keep settings under (`xrFree`, `slideshow`, `takesOff`, `passLang` ...), each still read
   or written by name, since a person's settings survive a release only under the same names.
@@ -93,9 +96,52 @@ studio, `LuminanceFormat` in the engine) and two renderer members (`outputEncodi
 page logged `Cannot read properties of undefined (reading 'count')` twice. Names only, in software graphics: nothing
 about drawing.
 
-Its own parsing has a test, `node tools/spec/test-contract.mjs` (55 checks, no browser, a made-up checkout left in
+Its own parsing has a test, `node tools/spec/test-contract.mjs` (87 checks, the groups' refusals among them, no browser, a made-up checkout left in
 `SPEC_TMP` or the system's temporary folder, nothing deleted). Run it after any edit to `scan.mjs` or `contract.mjs`;
 `node tools/test-own.mjs` runs it with the others.
+
+## HOST's groups
+
+The modularity and code review, plan row MR, row 8 (17 December 2026; the owner: *The written list only*, a file the
+checks read, no objects on the page, no release). `host.json` records what the code uses and what the page showed;
+`tools/spec/surface.json` prescribes who may use it. It is edited by hand (`--write` never touches it) and was seeded
+once from the code of networks-v376 (`node tools/spec/surface.mjs --seed` prints a seed again and writes nothing).
+
+- `host` and `collab` put each `HOST` name and each `HOST.collab` member in a group, the lowest audience that may use it:
+  `story` (a story's code and the engine's parts), `shell` (the shell's code, its Stories screen and modules, the
+  extras), `tools` (the bench, the developer modules `bench.js`, `notes.js`, `perfrun.js`, `takes.js`, and the tests).
+  The shell may use story names; the tools any.
+- `only: [keys]` narrows a story name to those stories: the seam for the older stories' leftovers (`HOST.curKey` for
+  flock and pass, `HOST.notes` for drawlab, `HOST.globe` for airports ...; the studio's own names are `only: ["studio"]`).
+  A story whose key is in no list is moved; a list only shrinks, and when it empties the name becomes plain story or
+  leaves the group. A name the engine's parts use reaches every story, so it may have no `only`.
+- `forms` splits a name by its second name: `HOST.bench` is the tools', `HOST.bench.ab` (the bench's switch a story
+  reads) story; `HOST.dev` is the shell's, `HOST.dev.on` story for four older stories.
+- `files` maps globs to audiences (the first that matches: `story`, `story:<key>`, `story:<package>`, `shell`, `tools`
+  or `skip` for a built file whose sources are read, and for the pass story's git-ignored `src/gen/`, its build's copies
+  of another story's sources); the files read are row 1's list of the app's files
+  (`tools/app-files.mjs`) with every top-level script, the story files, every package's `src/` and every tool, so a new
+  module in no glob fails the check instead of falling through.
+- `unused`: what is set but called by nobody (reported, never refused).
+- What exists is the static scan of what the code sets (`HOST`'s literal, `HOST.a = ...`, `HOST.collab`'s literal);
+  `host.json`'s types, what the page showed, are a second, partial look (names set as `this.a` in `HOST`'s methods or
+  `H.sfx` in `sfx.js`), counted on the check's line.
+- `HOST.cur`'s `info` and `openStories` are a story object's members, not `HOST` names: the declared hook is its own
+  contract (`tools/engine/SPEC.md`, `storyReturn`; `tools/packages/check.mjs`), so the list holds `cur` (shell) and no
+  more. `HOST.appRoot` and `HOST.appGen` (the one loader) are the shell's.
+- A use through an alias of one name (`const Co = HOST.collab`) is read to the end of the alias's block. The forms the
+  scan cannot read (`hostEscapes` in `scan.mjs`), a whole-object alias (`const H = HOST`), destructuring
+  (`const { collab } = HOST`), `HOST` passed as a value (`f(HOST)`), `HOST?.a`, `HOST[name]` and `window.HOST` (`self.`,
+  `globalThis.`), are refused in a story's code and the engine's parts, by this check and the package check, so no use
+  slips past its group; `typeof HOST`, a test of it and a parameter named `HOST` pass. The shell and the tools may write
+  them (the shell's module loader reads `HOST[name]`), and what they reach that way is not read.
+
+The checks: `node tools/spec/contract.mjs --only groups` (every file; half a second, one of `node tools/checks.mjs`'s),
+`node tools/packages/check.mjs packages/<key>` (a package's own `src/`, so an author meets the rule;
+`tools/packages/SPEC.md`, "What a story may use of HOST") and `node tools/spec/surface.mjs --check` (the story group's
+table in that file and `HOST.collab`'s in `docs/agents/shared-rooms.md`). A line of the check says what to do: a name in
+no group names the file and the line to add (`"name": { "g": "story" }`, or shell or tools); a file in no audience names
+the files map.
 
 ## The budgets as the frame-time pass mark
 
@@ -112,6 +158,8 @@ never a pass mark.
 - A name the contract test reports as new or gone is either a fault (put the name back) or a deliberate change: then run
   `node tools/spec/contract.mjs --write`, read what it prints, and commit `tools/spec/host.json` and `page.json` with the
   change that caused it, saying why in the commit.
+- A new `HOST` name or `HOST.collab` member goes into `surface.json` (a line of `host` or `collab`) with the change that
+  first uses it; `node tools/spec/surface.mjs` writes the tables again.
 - A check that is wrong (it names something the app does not need) is changed in `tools/spec/contract.mjs` or
   `scan.mjs`, with a line in `test-contract.mjs` when it is parsing.
 - A new fault that no test could have caught becomes a keep row (`keep.md`, "Changing this list"), and, if only a worn
