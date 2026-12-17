@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (1.9 KB)
-- 40: Built files (4.5 KB)
-- 71: Rebuilding dependants (3.5 KB)
-- 106: The logbook and the md files (1.5 KB)
-- 122: Vendoring: the three tiers (2.6 KB)
-- 151: Files a build rewrites (1.6 KB)
-- 169: Git steps (0.7 KB)
+- 40: Built files (5.0 KB)
+- 75: Rebuilding dependants (3.6 KB)
+- 110: The logbook and the md files (1.5 KB)
+- 126: Vendoring: the three tiers (2.6 KB)
+- 155: Files a build rewrites (1.6 KB)
+- 173: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -40,7 +40,11 @@ December 2026)" and "House rules and the owner's working words".
 ## Built files
 
 Never edit a built file by hand: edit its sources and rebuild, and commit both (`--check` says when they are out
-of step).
+of step). Every generator and its check is one row of `tools/lib/manifest.mjs` (17 December 2026, plan row MR): what it
+reads and writes, its build and check commands, what must run first, whether it needs a browser, about how long. `node
+tools/checks.mjs` runs every cheap check in that order (`--all` the browser and slow ones too, `--list` the table, a
+name one row); the table below is printed from it (`node tools/checks.mjs --write-doc`, then `node tools/docs/toc.mjs`),
+and its check `built-files` fails while the two differ. A new generator is a row there, then `--write-doc`.
 
 <!-- built (node tools/checks.mjs --write-doc) -->
 | Built file | Source | Build | Check (`node tools/checks.mjs <name>`) |
@@ -101,7 +105,7 @@ of step).
   rebuilds just the builds a change to that file reaches (after a change to drawlab's ladders or ways in `sets/lab.js`,
   `node packages/drawlab/src/plan.mjs`). `all.mjs` builds every package with a `src/build.mjs` (those with an `order`
   first, then the rest: crowds, cellstress, hello, zoom, dive), then home.js, the studio, the miniatures and, last, the
-  scan.
+  scan. After it, `node tools/checks.mjs` checks the lot (the order of every generator: `tools/lib/manifest.mjs`).
 
 ## The logbook and the md files
 
