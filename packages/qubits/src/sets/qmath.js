@@ -104,47 +104,108 @@ const QMATH = (() => {
   }
 
   // ------------------------------------------------------------------ the bisections
-  // The slowest modes: an orthonormal basis (n x k, column-major Float64Array) of the k leading eigenvectors of
-  // (I + D^-1/2 A D^-1/2) / 2, by subspace iteration from a seeded start (the shift keeps the bulk below the groups').
+  // The slowest modes: an orthonormal basis (n x k, column-major Float64Array) of the k leading eigenvectors of the
+  // normalized adjacency N = D^-1/2 A D^-1/2 (its eigenvalues lie in [-1, 1]; the first, 1, is the trivial mode), in
+  // order. Chebyshev-filtered subspace iteration (after Zhou and Saad, 2007): a block of k + 4 vectors from a seeded start
+  // is multiplied by a Chebyshev polynomial of N of degree 8 that stays within [-1, 1] on [-1, a] (a: the block's
+  // smallest Ritz value) and grows fast above it, then turned into Ritz vectors (Rayleigh-Ritz), until each of the k
+  // Ritz pairs has |N v - theta v| < tol, or after max multiplications of the block. (Plain subspace iteration needed
+  // thousands of rounds where the 8th and 9th eigenvalues lie close, as on the strong-mixing and random networks: plan
+  // row QC, 16 December 2026.) Only + - * / and square roots, in a fixed order: the same modes on every device.
   // (modes, cut and layout are generators that yield every couple of milliseconds of work, so the story can do them in idle
   // slices; the plain functions run them to the end, with the same results)
   const run = g => { let r; while (!(r = g.next()).done); return r.value; };
-  function* modesG(net, k, iters = 100, seed = 5) {
-    const { n, off, adj, deg } = net, r = rng(seed), isd = new Float64Array(n);
+  // the eigenvalues (largest first) and eigenvectors (V[i * b + j]: column j) of a small symmetric b x b matrix, by
+  // cyclic Jacobi rotations
+  function jacobi(H, b) {
+    const A = Float64Array.from(H), V = new Float64Array(b * b);
+    for (let i = 0; i < b; i++) V[i * b + i] = 1;
+    let all = 0; for (let i = 0; i < b * b; i++) all += A[i] * A[i];
+    for (let sweep = 0; sweep < 60; sweep++) {
+      let off = 0; for (let p = 0; p < b; p++) for (let q = p + 1; q < b; q++) off += A[p * b + q] * A[p * b + q];
+      if (off <= 1e-30 * all) break;
+      for (let p = 0; p < b; p++) for (let q = p + 1; q < b; q++) {
+        const apq = A[p * b + q];
+        if (apq === 0) continue;
+        const th = (A[q * b + q] - A[p * b + p]) / (2 * apq), t = (th < 0 ? -1 : 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+        const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let r = 0; r < b; r++) { const x = A[r * b + p], y = A[r * b + q]; A[r * b + p] = c * x - s * y; A[r * b + q] = s * x + c * y; }
+        for (let r = 0; r < b; r++) { const x = A[p * b + r], y = A[q * b + r]; A[p * b + r] = c * x - s * y; A[q * b + r] = s * x + c * y; }
+        for (let r = 0; r < b; r++) { const x = V[r * b + p], y = V[r * b + q]; V[r * b + p] = c * x - s * y; V[r * b + q] = s * x + c * y; }
+      }
+    }
+    const ord = [...Array(b).keys()].sort((x, y) => A[y * b + y] - A[x * b + x] || x - y);
+    return { val: ord.map(j => A[j * b + j]), vec: ord.map(j => Float64Array.from({ length: b }, (_, i) => V[i * b + j])) };
+  }
+  // o: tol (1e-6), max (block multiplications, 400), extra (vectors beyond k, 4), degree (8), seed (5), info (an object
+  // given the steps taken, the largest residual left, the k Ritz values and converged: false when max stopped it first,
+  // the modes then orthonormal but not yet settled)
+  function* modesG(net, k, o = {}) {
+    const { n, off, adj, deg } = net, b = Math.min(n, k + (o.extra === undefined ? 4 : o.extra)), m = o.degree || 8;
+    const tol = o.tol === undefined ? 1e-6 : o.tol, max = o.max || 400, r = rng(o.seed || 5), isd = new Float64Array(n);
     for (let i = 0; i < n; i++) isd[i] = deg[i] ? 1 / Math.sqrt(deg[i]) : 0;
-    let Q = new Float64Array(n * k).map(() => r() - 0.5);
-    let W = new Float64Array(n * k);
-    const orth = M => {   // modified Gram-Schmidt on the columns
-      for (let c = 0; c < k; c++) {
-        const v = M.subarray(c * n, c * n + n);
-        for (let p = 0; p < c; p++) { const u = M.subarray(p * n, p * n + n); let d = 0; for (let i = 0; i < n; i++) d += u[i] * v[i]; for (let i = 0; i < n; i++) v[i] -= d * u[i]; }
-        let s = 0; for (let i = 0; i < n; i++) s += v[i] * v[i];
-        s = Math.sqrt(s) || 1; for (let i = 0; i < n; i++) v[i] /= s;
+    const col = (M, c) => M.subarray(c * n, c * n + n);
+    const dot = (u, v) => { let s = 0; for (let i = 0; i < n; i++) s += u[i] * v[i]; return s; };
+    const mul = (V, W) => {   // W = N V, column by column
+      for (let c = 0; c < b; c++) {
+        const v = col(V, c), w = col(W, c);
+        for (let i = 0; i < n; i++) { let s = 0; for (let e = off[i]; e < off[i + 1]; e++) s += isd[adj[e]] * v[adj[e]]; w[i] = isd[i] * s; }
       }
     };
-    orth(Q);
-    for (let it = 0; it < iters; it++) {
-      for (let c = 0; c < k; c++) {
-        const v = Q.subarray(c * n, c * n + n), w = W.subarray(c * n, c * n + n);
-        for (let i = 0; i < n; i++) {
-          let s = 0;
-          for (let e = off[i]; e < off[i + 1]; e++) s += isd[adj[e]] * v[adj[e]];
-          w[i] = 0.5 * (v[i] + isd[i] * s);
-        }
+    const orth = M => {   // modified Gram-Schmidt on the columns, twice (the filter leaves them far from orthogonal)
+      for (let pass = 0; pass < 2; pass++) for (let c = 0; c < b; c++) {
+        const v = col(M, c);
+        for (let p = 0; p < c; p++) { const u = col(M, p), d = dot(u, v); for (let i = 0; i < n; i++) v[i] -= d * u[i]; }
+        const s = Math.sqrt(dot(v, v)) || 1; for (let i = 0; i < n; i++) v[i] /= s;
       }
-      orth(W); [Q, W] = [W, Q];
-      if (it % 2 === 1) yield;
+    };
+    const rot = (S, D, vec) => {   // D = S turned by the vectors vec (D's column c = sum over a of vec[c][a] S's column a)
+      for (let c = 0; c < b; c++) { const d = col(D, c), v = vec[c]; d.fill(0); for (let a = 0; a < b; a++) { const x = v[a]; if (x) { const s = col(S, a); for (let i = 0; i < n; i++) d[i] += x * s[i]; } } }
+    };
+    let Q = new Float64Array(n * b).map(() => r() - 0.5), W = new Float64Array(n * b), T = new Float64Array(n * b), U = new Float64Array(n * b);
+    const H = new Float64Array(b * b);
+    orth(Q);
+    yield;   // (each stretch of block work its own slice: a headset is 3 to 5 times slower than a laptop)
+    let steps = 0, res = Infinity, val = null;
+    for (;;) {
+      // Rayleigh-Ritz: H = Q^T N Q; Q and W = N Q turned by H's eigenvectors
+      mul(Q, W); steps++;
+      for (let a = 0; a < b; a++) for (let c = a; c < b; c++) H[a * b + c] = H[c * b + a] = (dot(col(Q, a), col(W, c)) + dot(col(Q, c), col(W, a))) / 2;
+      const E = jacobi(H, b); val = E.val;
+      yield;
+      rot(Q, T, E.vec); [Q, T] = [T, Q];
+      yield;
+      rot(W, U, E.vec); [W, U] = [U, W];
+      res = 0;
+      for (let c = 0; c < k; c++) { const q = col(Q, c), w = col(W, c); let s = 0; for (let i = 0; i < n; i++) { const d = w[i] - val[c] * q[i]; s += d * d; } res = Math.max(res, Math.sqrt(s)); }
+      yield;
+      if (res < tol || steps >= max) break;
+      // the filter: T_m((N - c0) / e) on [-1, a], by the three-term recurrence Y(j+1) = 2 (N Y(j) - c0 Y(j)) / e - Y(j-1)
+      const a = Math.max(val[b - 1], -0.9), e = (a + 1) / 2, c0 = (a - 1) / 2;
+      let Y0 = Q, Y1 = T;
+      for (let i = 0; i < n * b; i++) Y1[i] = (W[i] - c0 * Y0[i]) / e;
+      for (let j = 1; j < m; j++) {
+        mul(Y1, W); steps++;
+        for (let i = 0; i < n * b; i++) Y0[i] = 2 * (W[i] - c0 * Y1[i]) / e - Y0[i];
+        [Y0, Y1] = [Y1, Y0];
+        yield;
+      }
+      Q = Y1; T = Y0;
+      orth(Q);
+      yield;
     }
-    return Q;
+    if (o.info) Object.assign(o.info, { steps, residual: res, values: val.slice(0, k), converged: res < tol });
+    return Q.slice(0, n * k);
   }
-  const modes = (net, k, iters, seed) => run(modesG(net, k, iters, seed));
-  // k-means on the rows of X (n x d, row-major), farthest-point start from the longest row, then balanced cells
+  const modes = (net, k, o) => run(modesG(net, k, o));
+  // k-means on the rows of X (n x d, row-major), farthest-point start from row 0, then balanced cells
   // (cap genes each: the gene with the most to lose takes its nearest cell with room first), then Lloyd steps with the cap
   function* kmeansBalancedG(X, n, d, k, cap) {
     const C = new Float64Array(k * d), lab = new Int32Array(n).fill(-1);
     const dist = (i, c) => { let s = 0; for (let j = 0; j < d; j++) { const t = X[i * d + j] - C[c * d + j]; s += t * t; } return s; };
-    let first = 0, best = -1;
-    for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < d; j++) s += X[i * d + j] ** 2; if (s > best) { best = s; first = i; } }
+    // (the first center is gene 0, a seeded random gene: the rows all have length 1, so 'the longest row', as before, was
+    // picked by rounding, and the cells changed with the last digits of the modes)
+    const first = 0;
     for (let j = 0; j < d; j++) C[j] = X[first * d + j];
     const md = new Float64Array(n).fill(Infinity);
     for (let c = 1; c < k; c++) {
@@ -198,9 +259,9 @@ const QMATH = (() => {
   // ways are enough); the one kept puts the most links on one-bit hops (cube edges), then the fewest across
   // the first bisection, then the second (ties: the first found). Returns the codes (Uint8Array, L bits a gene; L up to 3).
   // This is a stand-in for the authors' beam search: like theirs, its result is an ordered list of global bisections.
-  function* cutG(net, L = 3) {
+  function* cutG(net, L = 3, mo) {   // (mo: options for the modes, for the tests)
     const k = 1 << L, n = net.n;
-    const Q = yield* modesG(net, k);
+    const Q = yield* modesG(net, k, mo);
     // drop the trivial mode (its direction is sqrt(degree)), keep the rest, rows normalized
     const v0 = new Float64Array(n); let s0 = 0;
     for (let i = 0; i < n; i++) { v0[i] = Math.sqrt(net.deg[i]); s0 += net.deg[i]; }
@@ -244,7 +305,7 @@ const QMATH = (() => {
     for (let i = 0; i < n; i++) code[i] = best[lab[i]];
     return code;
   }
-  const cut = (net, L) => run(cutG(net, L));
+  const cut = (net, L, mo) => run(cutG(net, L, mo));
   // random halvings: each bisection puts a random half of the genes on side 1 (the cells' sizes vary, as in the real
   // run's random baseline)
   function randomCut(net, L = 3, seed = 21) {
@@ -534,7 +595,7 @@ const QMATH = (() => {
   const CELL_COLORS = ['#46d9ff', '#3ee08f', '#ffd166', '#ff8fd8', '#b9a6ff', '#7df0c8', '#ff9e6b', '#8fb8ff'];
 
   return {
-    rng, pop, NETS, DEFAULT, network, planted, random, modes, cut, cutG, cut3G, layoutG, randomCut, prefix, purity, sizes, cut3,
+    rng, pop, NETS, DEFAULT, network, planted, random, modes, modesG, jacobi, cut, cutG, cut3G, layoutG, randomCut, prefix, purity, sizes, cut3,
     coarse, sinkhorn, cubeShare, wht, pauli, fromPauli, entry, name, parse, parts, kind, ys, anti,
     closure, generators, algebra, fit, order, rebuild, errors, trotter, analyze, layout, layoutKey, pairs, soDim, CELL_COLORS,
   };

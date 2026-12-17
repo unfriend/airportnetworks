@@ -20,7 +20,7 @@ HOST.register('qubits', function (HOST) {
 // story's lit tubes, rings, balls and halos) come first, then the sets: pairs, cube, chart.
 const SETS = {};
 // the load's two layouts, worked out by src/build.mjs (QMATH's layout() checks each key)
-const QLAY_STORED = {"a944e078:48622":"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","d91bebc4:41262":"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"};
+const QLAY_STORED = {"602984f4:48622":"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","d91bebc4:41262":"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"};
 
 // QMATH: the maths of the qubits story, computed live from small example networks (no real network data).
 // Plain script: in packages/qubits/main.js it is pasted inside the story's closure (the build drops the module line at the
@@ -128,47 +128,108 @@ const QMATH = (() => {
   }
 
   // ------------------------------------------------------------------ the bisections
-  // The slowest modes: an orthonormal basis (n x k, column-major Float64Array) of the k leading eigenvectors of
-  // (I + D^-1/2 A D^-1/2) / 2, by subspace iteration from a seeded start (the shift keeps the bulk below the groups').
+  // The slowest modes: an orthonormal basis (n x k, column-major Float64Array) of the k leading eigenvectors of the
+  // normalized adjacency N = D^-1/2 A D^-1/2 (its eigenvalues lie in [-1, 1]; the first, 1, is the trivial mode), in
+  // order. Chebyshev-filtered subspace iteration (after Zhou and Saad, 2007): a block of k + 4 vectors from a seeded start
+  // is multiplied by a Chebyshev polynomial of N of degree 8 that stays within [-1, 1] on [-1, a] (a: the block's
+  // smallest Ritz value) and grows fast above it, then turned into Ritz vectors (Rayleigh-Ritz), until each of the k
+  // Ritz pairs has |N v - theta v| < tol, or after max multiplications of the block. (Plain subspace iteration needed
+  // thousands of rounds where the 8th and 9th eigenvalues lie close, as on the strong-mixing and random networks: plan
+  // row QC, 16 December 2026.) Only + - * / and square roots, in a fixed order: the same modes on every device.
   // (modes, cut and layout are generators that yield every couple of milliseconds of work, so the story can do them in idle
   // slices; the plain functions run them to the end, with the same results)
   const run = g => { let r; while (!(r = g.next()).done); return r.value; };
-  function* modesG(net, k, iters = 100, seed = 5) {
-    const { n, off, adj, deg } = net, r = rng(seed), isd = new Float64Array(n);
+  // the eigenvalues (largest first) and eigenvectors (V[i * b + j]: column j) of a small symmetric b x b matrix, by
+  // cyclic Jacobi rotations
+  function jacobi(H, b) {
+    const A = Float64Array.from(H), V = new Float64Array(b * b);
+    for (let i = 0; i < b; i++) V[i * b + i] = 1;
+    let all = 0; for (let i = 0; i < b * b; i++) all += A[i] * A[i];
+    for (let sweep = 0; sweep < 60; sweep++) {
+      let off = 0; for (let p = 0; p < b; p++) for (let q = p + 1; q < b; q++) off += A[p * b + q] * A[p * b + q];
+      if (off <= 1e-30 * all) break;
+      for (let p = 0; p < b; p++) for (let q = p + 1; q < b; q++) {
+        const apq = A[p * b + q];
+        if (apq === 0) continue;
+        const th = (A[q * b + q] - A[p * b + p]) / (2 * apq), t = (th < 0 ? -1 : 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+        const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let r = 0; r < b; r++) { const x = A[r * b + p], y = A[r * b + q]; A[r * b + p] = c * x - s * y; A[r * b + q] = s * x + c * y; }
+        for (let r = 0; r < b; r++) { const x = A[p * b + r], y = A[q * b + r]; A[p * b + r] = c * x - s * y; A[q * b + r] = s * x + c * y; }
+        for (let r = 0; r < b; r++) { const x = V[r * b + p], y = V[r * b + q]; V[r * b + p] = c * x - s * y; V[r * b + q] = s * x + c * y; }
+      }
+    }
+    const ord = [...Array(b).keys()].sort((x, y) => A[y * b + y] - A[x * b + x] || x - y);
+    return { val: ord.map(j => A[j * b + j]), vec: ord.map(j => Float64Array.from({ length: b }, (_, i) => V[i * b + j])) };
+  }
+  // o: tol (1e-6), max (block multiplications, 400), extra (vectors beyond k, 4), degree (8), seed (5), info (an object
+  // given the steps taken, the largest residual left, the k Ritz values and converged: false when max stopped it first,
+  // the modes then orthonormal but not yet settled)
+  function* modesG(net, k, o = {}) {
+    const { n, off, adj, deg } = net, b = Math.min(n, k + (o.extra === undefined ? 4 : o.extra)), m = o.degree || 8;
+    const tol = o.tol === undefined ? 1e-6 : o.tol, max = o.max || 400, r = rng(o.seed || 5), isd = new Float64Array(n);
     for (let i = 0; i < n; i++) isd[i] = deg[i] ? 1 / Math.sqrt(deg[i]) : 0;
-    let Q = new Float64Array(n * k).map(() => r() - 0.5);
-    let W = new Float64Array(n * k);
-    const orth = M => {   // modified Gram-Schmidt on the columns
-      for (let c = 0; c < k; c++) {
-        const v = M.subarray(c * n, c * n + n);
-        for (let p = 0; p < c; p++) { const u = M.subarray(p * n, p * n + n); let d = 0; for (let i = 0; i < n; i++) d += u[i] * v[i]; for (let i = 0; i < n; i++) v[i] -= d * u[i]; }
-        let s = 0; for (let i = 0; i < n; i++) s += v[i] * v[i];
-        s = Math.sqrt(s) || 1; for (let i = 0; i < n; i++) v[i] /= s;
+    const col = (M, c) => M.subarray(c * n, c * n + n);
+    const dot = (u, v) => { let s = 0; for (let i = 0; i < n; i++) s += u[i] * v[i]; return s; };
+    const mul = (V, W) => {   // W = N V, column by column
+      for (let c = 0; c < b; c++) {
+        const v = col(V, c), w = col(W, c);
+        for (let i = 0; i < n; i++) { let s = 0; for (let e = off[i]; e < off[i + 1]; e++) s += isd[adj[e]] * v[adj[e]]; w[i] = isd[i] * s; }
       }
     };
-    orth(Q);
-    for (let it = 0; it < iters; it++) {
-      for (let c = 0; c < k; c++) {
-        const v = Q.subarray(c * n, c * n + n), w = W.subarray(c * n, c * n + n);
-        for (let i = 0; i < n; i++) {
-          let s = 0;
-          for (let e = off[i]; e < off[i + 1]; e++) s += isd[adj[e]] * v[adj[e]];
-          w[i] = 0.5 * (v[i] + isd[i] * s);
-        }
+    const orth = M => {   // modified Gram-Schmidt on the columns, twice (the filter leaves them far from orthogonal)
+      for (let pass = 0; pass < 2; pass++) for (let c = 0; c < b; c++) {
+        const v = col(M, c);
+        for (let p = 0; p < c; p++) { const u = col(M, p), d = dot(u, v); for (let i = 0; i < n; i++) v[i] -= d * u[i]; }
+        const s = Math.sqrt(dot(v, v)) || 1; for (let i = 0; i < n; i++) v[i] /= s;
       }
-      orth(W); [Q, W] = [W, Q];
-      if (it % 2 === 1) yield;
+    };
+    const rot = (S, D, vec) => {   // D = S turned by the vectors vec (D's column c = sum over a of vec[c][a] S's column a)
+      for (let c = 0; c < b; c++) { const d = col(D, c), v = vec[c]; d.fill(0); for (let a = 0; a < b; a++) { const x = v[a]; if (x) { const s = col(S, a); for (let i = 0; i < n; i++) d[i] += x * s[i]; } } }
+    };
+    let Q = new Float64Array(n * b).map(() => r() - 0.5), W = new Float64Array(n * b), T = new Float64Array(n * b), U = new Float64Array(n * b);
+    const H = new Float64Array(b * b);
+    orth(Q);
+    yield;   // (each stretch of block work its own slice: a headset is 3 to 5 times slower than a laptop)
+    let steps = 0, res = Infinity, val = null;
+    for (;;) {
+      // Rayleigh-Ritz: H = Q^T N Q; Q and W = N Q turned by H's eigenvectors
+      mul(Q, W); steps++;
+      for (let a = 0; a < b; a++) for (let c = a; c < b; c++) H[a * b + c] = H[c * b + a] = (dot(col(Q, a), col(W, c)) + dot(col(Q, c), col(W, a))) / 2;
+      const E = jacobi(H, b); val = E.val;
+      yield;
+      rot(Q, T, E.vec); [Q, T] = [T, Q];
+      yield;
+      rot(W, U, E.vec); [W, U] = [U, W];
+      res = 0;
+      for (let c = 0; c < k; c++) { const q = col(Q, c), w = col(W, c); let s = 0; for (let i = 0; i < n; i++) { const d = w[i] - val[c] * q[i]; s += d * d; } res = Math.max(res, Math.sqrt(s)); }
+      yield;
+      if (res < tol || steps >= max) break;
+      // the filter: T_m((N - c0) / e) on [-1, a], by the three-term recurrence Y(j+1) = 2 (N Y(j) - c0 Y(j)) / e - Y(j-1)
+      const a = Math.max(val[b - 1], -0.9), e = (a + 1) / 2, c0 = (a - 1) / 2;
+      let Y0 = Q, Y1 = T;
+      for (let i = 0; i < n * b; i++) Y1[i] = (W[i] - c0 * Y0[i]) / e;
+      for (let j = 1; j < m; j++) {
+        mul(Y1, W); steps++;
+        for (let i = 0; i < n * b; i++) Y0[i] = 2 * (W[i] - c0 * Y1[i]) / e - Y0[i];
+        [Y0, Y1] = [Y1, Y0];
+        yield;
+      }
+      Q = Y1; T = Y0;
+      orth(Q);
+      yield;
     }
-    return Q;
+    if (o.info) Object.assign(o.info, { steps, residual: res, values: val.slice(0, k), converged: res < tol });
+    return Q.slice(0, n * k);
   }
-  const modes = (net, k, iters, seed) => run(modesG(net, k, iters, seed));
-  // k-means on the rows of X (n x d, row-major), farthest-point start from the longest row, then balanced cells
+  const modes = (net, k, o) => run(modesG(net, k, o));
+  // k-means on the rows of X (n x d, row-major), farthest-point start from row 0, then balanced cells
   // (cap genes each: the gene with the most to lose takes its nearest cell with room first), then Lloyd steps with the cap
   function* kmeansBalancedG(X, n, d, k, cap) {
     const C = new Float64Array(k * d), lab = new Int32Array(n).fill(-1);
     const dist = (i, c) => { let s = 0; for (let j = 0; j < d; j++) { const t = X[i * d + j] - C[c * d + j]; s += t * t; } return s; };
-    let first = 0, best = -1;
-    for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < d; j++) s += X[i * d + j] ** 2; if (s > best) { best = s; first = i; } }
+    // (the first center is gene 0, a seeded random gene: the rows all have length 1, so 'the longest row', as before, was
+    // picked by rounding, and the cells changed with the last digits of the modes)
+    const first = 0;
     for (let j = 0; j < d; j++) C[j] = X[first * d + j];
     const md = new Float64Array(n).fill(Infinity);
     for (let c = 1; c < k; c++) {
@@ -222,9 +283,9 @@ const QMATH = (() => {
   // ways are enough); the one kept puts the most links on one-bit hops (cube edges), then the fewest across
   // the first bisection, then the second (ties: the first found). Returns the codes (Uint8Array, L bits a gene; L up to 3).
   // This is a stand-in for the authors' beam search: like theirs, its result is an ordered list of global bisections.
-  function* cutG(net, L = 3) {
+  function* cutG(net, L = 3, mo) {   // (mo: options for the modes, for the tests)
     const k = 1 << L, n = net.n;
-    const Q = yield* modesG(net, k);
+    const Q = yield* modesG(net, k, mo);
     // drop the trivial mode (its direction is sqrt(degree)), keep the rest, rows normalized
     const v0 = new Float64Array(n); let s0 = 0;
     for (let i = 0; i < n; i++) { v0[i] = Math.sqrt(net.deg[i]); s0 += net.deg[i]; }
@@ -268,7 +329,7 @@ const QMATH = (() => {
     for (let i = 0; i < n; i++) code[i] = best[lab[i]];
     return code;
   }
-  const cut = (net, L) => run(cutG(net, L));
+  const cut = (net, L, mo) => run(cutG(net, L, mo));
   // random halvings: each bisection puts a random half of the genes on side 1 (the cells' sizes vary, as in the real
   // run's random baseline)
   function randomCut(net, L = 3, seed = 21) {
@@ -558,7 +619,7 @@ const QMATH = (() => {
   const CELL_COLORS = ['#46d9ff', '#3ee08f', '#ffd166', '#ff8fd8', '#b9a6ff', '#7df0c8', '#ff9e6b', '#8fb8ff'];
 
   return {
-    rng, pop, NETS, DEFAULT, network, planted, random, modes, cut, cutG, cut3G, layoutG, randomCut, prefix, purity, sizes, cut3,
+    rng, pop, NETS, DEFAULT, network, planted, random, modes, modesG, jacobi, cut, cutG, cut3G, layoutG, randomCut, prefix, purity, sizes, cut3,
     coarse, sinkhorn, cubeShare, wht, pauli, fromPauli, entry, name, parse, parts, kind, ys, anti,
     closure, generators, algebra, fit, order, rebuild, errors, trotter, analyze, layout, layoutKey, pairs, soDim, CELL_COLORS,
   };

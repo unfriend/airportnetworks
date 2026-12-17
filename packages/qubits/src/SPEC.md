@@ -94,14 +94,16 @@ Pauli strings are indices `k = (x << L) | z` (bit q of x: an X on qubit q; of z:
   `network(key)` -> `{ key, name, note, n, m, edges (pairs), group (planted corner or null), deg, off, adj (CSR) }`;
   `planted(o)`, `random(o)` make others.
 - **The cut** (a stand-in for the authors' beam search, deterministic): `cut(net, L = 3)` -> codes (Uint8Array). The
-  network's slowest modes (the 2^L leading eigenvectors of (I + D^−½ A D^−½)/2 by subspace iteration from a seeded
-  start, the trivial one dropped, rows normalized) are grouped into 2^L equal cells (k-means from a farthest-point
-  start, then a balanced assignment); then every way of giving the cells the codes is tried (first cell at 000: 7! =
-  5,040), keeping the one with the most links on one-bit hops (cube edges), then the fewest across the first bisection,
-  then the second. Bisection q is bit q of the code; the first bisection is the top bit, so cells nest as prefixes
-  (`prefix(code, 3, L)`). On the planted networks it recovers every group with the cube's labelling (clear and uneven:
-  every gene; strong mixing: 98 %). `randomCut(net, L, seed)`: random halvings (cells of uneven size, as the real
-  run's random baseline). `purity(net, code, L)`, `sizes(code, L)`.
+  network's slowest modes (the 2^L leading eigenvectors of D^−½ A D^−½, `modes(net, k, o)`: Chebyshev-filtered subspace
+  iteration on a block of 2^L + 4 vectors from a seeded start with Rayleigh-Ritz, until every Ritz pair's residual is
+  below 1e-6, at most 400 block multiplications, `info.converged` false if the cap came first; a yield after every
+  multiplication, orthonormalisation, Ritz step and rotation; the trivial one dropped, rows normalized) are grouped into 2^L equal
+  cells (k-means from a farthest-point start at gene 0, then a balanced assignment); then every way of giving the cells
+  the codes is tried (first cell at 000: 7! = 5,040), keeping the one with the most links on one-bit hops (cube edges),
+  then the fewest across the first bisection, then the second. Bisection q is bit q of the code; the first bisection is
+  the top bit, so cells nest as prefixes (`prefix(code, 3, L)`). On the planted networks it recovers every group with
+  the cube's labelling (clear and uneven: every gene; strong mixing: 98 %). `randomCut(net, L, seed)`: random halvings
+  (cells of uneven size, as the real run's random baseline). `purity(net, code, L)`, `sizes(code, L)`.
 - **The coarse operator**: `coarse(net, code, L)` = P A Pᵀ (P[c][i] = 1/√|c|), `sinkhorn(A, N)` (symmetric:
   diag(x) A diag(x) with rows summing to 1), `cubeShare(B, N)` (share of the coupling between cells on cube edges).
 - **Pauli weights**: `pauli(M, L)` -> `{ re, im }` (4^L weights c_k = tr(σ_k M)/2^L, by a Walsh-Hadamard transform of
