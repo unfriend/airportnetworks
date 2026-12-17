@@ -952,7 +952,7 @@ return {
     end: () => T_END,
     chapterEnds: () => CH.map(c => narrT(c.b)),
     camera: () => GL.camera,
-    building: () => !!(GL.jobPend || (typeof PRIME !== 'undefined' && PRIME.q.length)),
+    building: () => !!(GL.jobPend === true || (typeof PRIME !== 'undefined' && PRIME.q.length)),
     inXR: () => !!XR.on,
     stories: () => !!XR.stories,
     inStory: () => !!XR.inStory,

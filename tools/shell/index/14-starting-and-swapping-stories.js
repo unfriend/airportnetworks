@@ -91,19 +91,21 @@ HOST.start = async function (key, keepHash, place) {
 };
 // (the declared hook, the modularity review's row 7) info and openStories, as the engine's storyReturn part declares them
 // (tools/engine/SPEC.md), for a story object without them, read through its peek with the strings the shell ran before
-// they were declared: v: 0. building, read once a frame by automatic quality, peeks GL and PRIME once and keeps what came
-// back (a peek that threw, read again next time), so an older story costs no peek a frame
+// they were declared: v: 0. building, read once a frame by automatic quality, peeks GL and PRIME until each gives an
+// object and keeps it (a peek that threw, and a GL not made yet, read again next time; a story without PRIME is kept as
+// one without it: a story's names never come later), so an older story costs no peek a frame once it is made
 function legacyInfo(cur) {
   const pk = src => cur.peek(src), K = {};
-  const kept = (k, src) => { if (!(k in K)) { let v; try { v = pk(src); } catch (e) { return null; } K[k] = v && typeof v === 'object' ? v : null; } return K[k]; };
+  const kept = (k, src, keepNone) => { if (!(k in K)) { let v; try { v = pk(src); } catch (e) { return null; }
+    v = v && typeof v === 'object' ? v : null; if (!v && !keepNone) return null; K[k] = v; } return K[k]; };
   cur.info = {
     v: 0,
     chapters: () => pk('CH'),
     end: () => pk('T_END'),
     chapterEnds: () => pk('CH.map(c => narrT(c.b))'),
     camera: () => pk('GL.camera'),
-    building: () => { const g = kept('gl', 'typeof GL !== \'undefined\' ? GL : null'), p = kept('pr', 'typeof PRIME !== \'undefined\' ? PRIME : null');
-      return !!((g && g.jobPend) || (p && Array.isArray(p.q) && p.q.length)); },
+    building: () => { const g = kept('gl', 'typeof GL !== \'undefined\' ? GL : null'), p = kept('pr', 'typeof PRIME !== \'undefined\' ? PRIME : null', true);
+      return !!((g && g.jobPend === true) || (p && Array.isArray(p.q) && p.q.length)); },
     inXR: () => !!pk('XR.on'),
     stories: () => !!pk('XR.stories'),
     inStory: () => !!pk('XR.inStory'),

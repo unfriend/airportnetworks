@@ -575,7 +575,7 @@ they did; `@init -initKeys` and its own `/` key (since 7 December 2026 `@init` w
 
 `storyReturn`'s declared hook (the modularity review's row 7, 17 December 2026): the object carries `info`, made once
 with the object, `{ v: 1, chapters: () => CH, end: () => T_END, chapterEnds: () => CH.map(c => narrT(c.b)), camera: ()
-=> GL.camera, building: () => !!(GL.jobPend || (typeof PRIME !== 'undefined' && PRIME.q.length)), inXR, stories,
+=> GL.camera, building: () => !!(GL.jobPend === true || (typeof PRIME !== 'undefined' && PRIME.q.length)), inXR, stories,
 inStory }` (the last three `XR.on`, `XR.stories`, `XR.inStory`), and `openStories(inStory)`, which opens the headset's
 Stories screen as `HOST.putPlace` does (`xrHomeOK()`, else the story's own panel) and says whether it is open. Functions,
 not values: `T_END` is a `let` and `building` changes every frame; nothing is made per read, since automatic quality
