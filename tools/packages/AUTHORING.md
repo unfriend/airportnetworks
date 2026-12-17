@@ -1108,7 +1108,8 @@ The rules:
   over a newer one, and takes the newer copy at once where the site has it (else it is told the site lacks it yet); a
   newer copy writes over an older copy's state. `FORMAT` in `shared.js` is the app's and never changes for your package.
   A story whose state has no `v` (soil) is version 0: add `COLLAB_V` 1 with its first change of shape (the paragraph
-  before "How a change reaches the room"); `check.mjs` warns on a top-level `v` in `collabState` that is not `COLLAB_V`.
+  before "How a change reaches the room"); `check.mjs` warns on a top-level `v` in `collabState` that is not `COLLAB_V`,
+  and fails a story that shares its state with no `COLLAB_V` (16 older stories, soil among them, are listed as version 0).
   The build holds a
   story with `XDEF` to it: it reads the shape (XDEF's fields and kinds, each scene's control keys) and keeps it in
   `src/shape.json` (commit it; it is not part of the package's fingerprint, so it reaches no device). A build or

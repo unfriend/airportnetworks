@@ -1953,8 +1953,9 @@
   // the orders seen here (this tab: their ids, the last 8) and when this device last obeyed one
   const seenGet = () => { try { const o = JSON.parse(sesGet('roomReloadSeen') || 'null'); return o && Array.isArray(o.seen) ? o : { seen: [], at: 0 }; } catch (e) { return { seen: [], at: 0 }; } };
   const seenPut = o => { o.seen = o.seen.slice(-8); sesPut('roomReloadSeen', J(o)); };
-  // a studio upload, conversion, save or recording under way: waited for before reloading (30 s at most)
-  const studioBusy = () => { try { return HOST.curKey === 'studio' && !!HOST.cur && !!HOST.cur.peek('!!((typeof UP !== "undefined" && UP.busy) || (typeof CV !== "undefined" && CV.busy) || (typeof REC !== "undefined" && REC) || (typeof FT !== "undefined" && FT.saving) || (typeof CT !== "undefined" && CT.saving))'); } catch (e) { return false; } };
+  // a studio upload, conversion, save or recording under way: waited for before reloading (30 s at most); the studio says
+  // so itself (its busy(), tools/studio/engine/e7b_upload.js), which no story has
+  const studioBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { return false; } };
   async function roomUpdate(why) {
     if (!reloadCan() || RL.busy) return false;
     const t = performance.now(), code = C.code;
@@ -2642,6 +2643,16 @@
     if (CAM.on && k !== 'p.' + C.id) { camQuiet([k]); return false; }   // (a camera sends its presence only: camera mode)
     return send({ t: 'fx', k, v });
   }
+  // a throw in the room's calls into the extras (presIn, fxIn) goes into this log once for each extra's key and hook, so
+  // one that throws on every message cannot fill its 1000 entries (an extra's own hook that throws is caught by
+  // HOST.extras itself, index.html, and put in this log through LINK.log under the same name, once a key and hook)
+  const XFAIL = new Set();
+  function extraFailed(hook, key, e) {
+    const k = hook + ' ' + String(key || '').slice(0, 40);
+    if (XFAIL.has(k) || XFAIL.size >= 64) return;
+    XFAIL.add(k);
+    log('extra hook failed', { hook, key: String(key || '').slice(0, 40), e: e && e.message });
+  }
   function onFx(m) {
     if (typeof m.k !== 'string') return;
     if (m.k.startsWith('p.')) {
@@ -2693,8 +2704,8 @@
       }
       // (their extras' part, x: { <key>: ... }, a spaceship flying among them; a presence without one has landed; a camera
       // flies none. An extra heard but not here is fetched: their presences come again, HOST.extras)
-      if (HOST.extras && !P.cam) { try { HOST.extras.presIn(id, v.x, v.ts); } catch (e) { /* a bad one */ } }
-    } else if (m.k.startsWith('x.')) { if (HOST.extras && m.by) { try { HOST.extras.fxIn(m.k.slice(2), m.v, m.by); } catch (e) { /* a bad one */ } }   // (an extra's effects, the spaceships' bolts, hits and pickups among them: the shell's, never a story's)
+      if (HOST.extras && !P.cam) { try { HOST.extras.presIn(id, v.x, v.ts); } catch (e) { extraFailed('presIn', '', e); } }
+    } else if (m.k.startsWith('x.')) { if (HOST.extras && m.by) { try { HOST.extras.fxIn(m.k.slice(2), m.v, m.by); } catch (e) { extraFailed('fxIn', m.k.slice(2), e); } }   // (an extra's effects, the spaceships' bolts, hits and pickups among them: the shell's, never a story's)
     } else if (m.k === '@osc') { if (!m.by && OUT.on && HOST.out && HOST.out.oscFx) { try { HOST.out.oscFx(m.v); } catch (e) { log('osc in failed', { e: e && e.message }); } }   // (the relay's OSC in and its status: the shell's, never a story's, only the output page's)
     } else if (m.k === '@snd') {   // (the room's live sound, the relay's own (v162): its status for the output page, else a stream announced or stopped)
       if (!m.by && m.v && typeof m.v === 'object') {

@@ -116,10 +116,18 @@ HOST.extras = (function () {
   const API = 1, AGAIN = 30000, KEY = /^[a-z][a-z0-9-]{1,30}$/, HEX = /^[0-9a-f]{16}$/, SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a'];
   // all: the index's entries; made: the extras registered here, key -> { m, api }; ld: each load; hold: the controllers'
   // holder; L: shared.js's link (HOST.extras.link); wait: a control's press waiting for its extra to come; aWas: A as last
-  // seen, per controller; said: the console notes given (one an extra); gone: key -> the fingerprint of an entry whose
-  // files the server does not have (404: its folder deleted, the index not scanned again), left out for this page
-  const X = { all: [], read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, cur: '', gone: {} };
-  const note = (key, why) => { if (X.said[key + why]) return; X.said[key + why] = true; console.warn('The extra ' + key + ' ' + why); };
+  // seen, per controller; said: the console notes given (one an extra); logged: the hooks' throws put in the room's log;
+  // gone: key -> the fingerprint of an entry whose files the server does not have (404: its folder deleted, the index
+  // not scanned again), left out for this page
+  const X = { all: [], read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {} };
+  // (a hook's throw, 'name failed: ...', also goes into the room's log, window.__collabLog, through shared.js's link: once
+  // for each extra's key and hook, at most 64, so one that throws on every frame or message cannot fill its 1000 entries)
+  const note = (key, why) => {
+    if (X.said[key + why]) return; X.said[key + why] = true; console.warn('The extra ' + key + ' ' + why);
+    const hm = /^(\w+) failed: /.exec(why), h = hm && key + ' ' + hm[1];
+    if (!h || X.logged.has(h) || X.logged.size >= 64 || !X.L || typeof X.L.log !== 'function') return;
+    X.logged.add(h); try { X.L.log('extra hook failed', { hook: hm[1], key, e: why.slice(hm[0].length, hm[0].length + 200) }); } catch (e) { /* never in the way */ }
+  };
   const str = (v, n, d) => (typeof v === 'string' && v.trim() ? v.slice(0, n) : d);
   // an index entry as kept here, or null when it is not one (an extra for a newer slot or shell is kept, refused)
   function entry(o) {

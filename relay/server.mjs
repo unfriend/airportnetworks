@@ -416,7 +416,12 @@ const KEY = /^[\w-]+(?:\.[\w:-]+)*$/, ID = /^[\w-]{1,64}$/, CODE = /^[A-Z]{3}$/;
 const STATION = /^st\.([\w-]{1,32})(?:\.|$)/;           // st.<id> and its state keys st.<id>.*
 const DELETABLE = /^(st|pose)\./;                       // the only keys that may be written as null
 const KINDS = ['ar', 'vr', 'desktop', 'cam'];   // (cam: a phone in camera mode, v124: never a headset)
-const say = (...a) => console.log(new Date().toISOString(), ...a);
+// every log line goes through scrub (below): a string, and a string inside an array or a plain object it prints, an error's
+// message and stack, so no line can carry a password (?token=, key=, /peerjs/<key>/) whoever wrote it
+const clean = (v, d = 0) => (typeof v === 'string' ? scrub(v) : v instanceof Error ? scrub(v.stack || v.message)
+  : d < 4 && v && typeof v === 'object' && (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null)
+    ? (Array.isArray(v) ? v.map(x => clean(x, d + 1)) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x, d + 1)]))) : v);
+const say = (...a) => console.log(new Date().toISOString(), ...a.map(x => clean(x)));
 // (a room's pending set line, setsNote, goes out before any other line, so the log keeps the order things happened in)
 const SETS = { rooms: new Set(), t: 0, ms: 1000, max: 200 };
 const log = (...a) => { if (OPT.quiet) return; if (SETS.rooms.size) setsFlush(); say(...a); };
@@ -1314,8 +1319,9 @@ function authOk(req, res, given) {
   json(res, 401, { error: TOKEN_TEXT });
   return false;
 }
-// a URL as a log line may show it: never a password (?token=, PeerJS's key, in its query or its path)
-const scrub = u => String(u).replace(/([?&](?:token|key)=)[^&#\s]*/gi, '$1***').replace(/^(\/peerjs\/)[^/?#]+(?=\/)/, '$1***');
+// a URL or a log line may show it: never a password (?token=, PeerJS's key, in its query or its path, at the start of the
+// text or after a space or a quote). Every log line goes through it (say, above: hoisted, as a line may be said before here)
+function scrub(u) { return String(u).replace(/([?&](?:token|key)=)[^&#\s'"]*/gi, '$1***').replace(/(^|[\s'"(])(\/peerjs\/)[^/?#\s]+(?=\/)/g, '$1$2***'); }
 
 // ---- which pages may connect (--origin, --public): the origins listed and the relay's own pages (an Origin whose host
 // is the one the request was sent to: Host, or with --proxy X-Forwarded-For's companion X-Forwarded-Host). A browser
@@ -4496,7 +4502,7 @@ function request(req, res) {
   const url = parseUrl(req);
   if (!url) return plain(res, 400, 'Bad request');
   if (SAVE && !UPLOADING.test(url.pathname)) reqLimit(req);
-  const fail = err => { log('error', scrub(req.url), err.message); if (!res.headersSent) plain(res, 500, 'Internal error'); else res.destroy(); };
+  const fail = err => { log('error', req.url, err.message); if (!res.headersSent) plain(res, 500, 'Internal error'); else res.destroy(); };   // (the URL scrubbed by log, as every line)
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) { try { return api(req, res, url); } catch (err) { return fail(err); } }
   if (PEER && (url.pathname === '/peerjs' || url.pathname.startsWith(PEER_PATH))) { try { return peerHttp(req, res, url); } catch (err) { return fail(err); } }
   if (SCENES_ON && url.pathname.startsWith('/scenes/')) return sceneFile(req, res, url).catch(fail);
@@ -4582,7 +4588,14 @@ server.listen(OPT.port, OPT.host, () => {
   if ((per.length || PUB) && !OPT.proxy) console.log('No --proxy: behind a reverse proxy (Coolify\'s) every device would seem to be the proxy, one address for all (add --proxy 1)');
 });
 // a promise that failed with nobody to hear it (a slip in the code): said, never the end of the relay and every room on it
-process.on('unhandledRejection', err => log('error', 'unhandled:', scrub(String((err && err.message) || err)).slice(0, 300)));
+process.on('unhandledRejection', err => log('error', 'unhandled:', String((err && err.message) || err).slice(0, 300)));
+// an exception nobody caught (a slip in the code): the process is in a state nobody planned for, so it is said (scrubbed,
+// as every line) and the relay ends with 1; the container starts it afresh (Coolify's restart policy; --keep brings the
+// rooms back as last written). Said even with --quiet, as the end of the relay must be
+process.on('uncaughtException', err => {
+  try { console.log(new Date().toISOString(), 'error', 'uncaught:', clean(String((err && (err.stack || err.message)) || err).slice(0, 2000))); } catch { /* the log closed */ }
+  process.exit(1);
+});
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {   // say goodbye, so clients reconnect at once (a container stop sends SIGTERM)
     keepWrite(true);   // (--keep: the rooms as they are now, each one's members counted as here until now)

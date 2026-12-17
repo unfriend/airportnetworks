@@ -662,8 +662,9 @@
   // the orders seen here (this tab: their ids, the last 8) and when this device last obeyed one
   const seenGet = () => { try { const o = JSON.parse(sesGet('roomReloadSeen') || 'null'); return o && Array.isArray(o.seen) ? o : { seen: [], at: 0 }; } catch (e) { return { seen: [], at: 0 }; } };
   const seenPut = o => { o.seen = o.seen.slice(-8); sesPut('roomReloadSeen', J(o)); };
-  // a studio upload, conversion, save or recording under way: waited for before reloading (30 s at most)
-  const studioBusy = () => { try { return HOST.curKey === 'studio' && !!HOST.cur && !!HOST.cur.peek('!!((typeof UP !== "undefined" && UP.busy) || (typeof CV !== "undefined" && CV.busy) || (typeof REC !== "undefined" && REC) || (typeof FT !== "undefined" && FT.saving) || (typeof CT !== "undefined" && CT.saving))'); } catch (e) { return false; } };
+  // a studio upload, conversion, save or recording under way: waited for before reloading (30 s at most); the studio says
+  // so itself (its busy(), tools/studio/engine/e7b_upload.js), which no story has
+  const studioBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { return false; } };
   async function roomUpdate(why) {
     if (!reloadCan() || RL.busy) return false;
     const t = performance.now(), code = C.code;

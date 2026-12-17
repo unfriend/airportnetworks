@@ -6403,6 +6403,27 @@ if (me === 'hang') setInterval(() => {}, 1000);
     for (const c of [W1, W2, W3]) c.ws.close();
   });
 
+  await step('the log scrubs every line: a password a member sends in its name (?token=, key=, /peerjs/<key>/) shows as ***', async () => {
+    const code = await newRoom(), L = await joined(code, 'lk1', { name: 'a?token=QLEAK1Q', kind: 'desktop', version: 'v1' });
+    const M = await joined(code, 'lk2', { name: 'b&key=QLEAK2Q', kind: 'desktop', version: 'v1' });
+    const N = await joined(code, 'lk3', { name: 'c /peerjs/QLEAK3Q/id', kind: 'desktop', version: 'v1' });
+    await sleep(200);
+    ok(relay.out.includes(code + ' hello lk1 "a?token=***"') && relay.out.includes(code + ' hello lk2 "b&key=***"') && relay.out.includes(code + ' hello lk3 "c /peerjs/***/id"'), 'each hello line says the name with *** in place of the password');
+    ok(!/QLEAK\dQ/.test(relay.out), 'none of the three in any log line');
+    for (const c of [L, M, N]) c.ws.close();
+  });
+
+  await step('an uncaught exception: said scrubbed, and the relay ends with 1 (so its container starts it afresh)', async () => {
+    // (the password made as it runs: the stack shows this source line, where it is not)
+    const boom = 'setTimeout(() => { throw new Error("boom /api/ws?room=AAA&token=" + "QLEAK" + "4Q") }, 400);';
+    const p = spawn(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(boom), path.join(HERE, 'server.mjs'), '--port', '0', '--host', '127.0.0.1', '--quiet'],
+      { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '' } });
+    let out = ''; p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
+    const code = await Promise.race([new Promise(r => p.on('exit', r)), sleep(5000).then(() => { p.kill(); return 'still running'; })]);
+    ok(code === 1, 'it ended with 1 (' + code + ')');
+    ok(/error uncaught: Error: boom \/api\/ws\?room=AAA&token=\*\*\*/.test(out) && !out.includes('QLEAK4Q'), 'the line says it, with *** in place of the password (with --quiet too)');
+  });
+
   await step('the log has a line per tick of writes and per refusal', async () => {
     // (v220: 'set #n by id: keys', or 'k sets #a..#b by id: keys; id: keys', said before any other line)
     ok(new RegExp(`${R} (set|\\d+ sets) #1\\b[^\\n]* by (?:[^\\n]*; )?a1: [^;\\n]*\\bst\\.s1 [^;\\n]*\\bst\\.s1\\.play\\b`).test(relay.out), 'a write');

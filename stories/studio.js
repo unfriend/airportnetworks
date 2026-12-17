@@ -26336,6 +26336,7 @@ function probeFile(file) {
   });
 }
 const UP = { convert: store.get('studioUpConvert') === 'on', vid: null, vidFor: '', keepAll: null, scene: '', newOpen: false, newName: '', making: false, newNote: '', entries: [], rows: [], left: [], quest: true, replace: false, busy: false, ran: false, note: '', gen: 0, have: null, haveFor: '', planning: false, rev: 0, blobs: [], sent: new Set(), given: new Map(), sets: [], cut: 0 };
+function studioBusy() { return !!(UP.busy || CV.busy || REC || FT.saving || CT.saving); }
 const SOUND_EXT = ['mp3', 'ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm', 'aif', 'aiff', 'aifc'];
 const VIDEO_EXT = ['mp4', 'm4v', 'mov', 'mkv'];
 const KEEP_AS_IS = ['mp3', 'm4a', 'aac', 'ogg', 'oga'];
@@ -31955,7 +31956,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'f7f6aaf0814a6ff6';
+const STUDIO_BUILD = 'da0acd503f9734bc';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
@@ -32118,6 +32119,7 @@ return {
   panels: () => (XR.main && XR.foot ? { main: XR.main, foot: XR.foot } : null),
   out: OUT_API,
   lobby: () => studioLobby(),
+  busy: () => studioBusy(),
   sticks: {
     say: on => (on ? ['Sticks: moving you', 'Left stick: move. Right stick: turn. Click the left stick twice for the studio\'s.']
       : ['Sticks: the studio\'s', 'Walk, turn, steer what you carry. Click the left stick twice to move with them.']),
