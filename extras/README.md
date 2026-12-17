@@ -41,7 +41,8 @@ No other field is allowed: the scan leaves the folder out with a line saying why
 ### Developer tools
 
 An extra with `dev: true` is a developer tool (notes, takes, the performance run and the bench are to move here, the
-developer tools as folders, the modularity and code review, plan row MR, row 10). Its file does not register: it sets
+developer tools as folders, the modularity and code review, plan row MR, row 10; the takes, `takes/`, and the performance
+run, `perfrun/`, are here since its fourth step). Its file does not register: it sets
 `HOST.<global>`, as the shell's own modules do, and the shell finds it by that name: `HOST.mods.load('<global>')` (or
 `HOST.extras.tool('<global>')`) fetches it once from the app's root, checks it against the index's fingerprint and
 resolves to the member, so a call site never changes when a tool's file moves. A member `HOST` already has is never fetched
@@ -51,7 +52,8 @@ fetched at a headset session, and the frame, the session, the menu, the Debug ta
 pass it by; the studio's goggles never list it. Its `needs` is required, and 377 or more (the first release that knows `dev`), so a shell from before
 developer tools, which does not know `dev`, lists it refused instead of loading it as a game. An installed copy does not take its file at
 install; once fetched it is kept by its fingerprint like any extra's file. Its fingerprint is in `HOST.extras.fps()`, which
-the bench's automatic plans compare.
+the bench's automatic plans compare. The shell offers a tool's buttons only while it is listed (`HOST.extras.listed(global)`):
+without its folder nothing offers it and nothing is thrown.
 
 ## The index
 

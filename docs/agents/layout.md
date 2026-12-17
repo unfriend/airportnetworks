@@ -152,9 +152,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   service worker). `tools/notes/` - its contract (`SPEC.md`), `notes.mjs` (list, pull, transcribe, done) and
   `transcribe.py` (faster-whisper), and `test.mjs` (v250: the replay snapshot and the test list, `tools/bench/SPEC.md`
   24, 28).
-- `perfrun.js` - the performance run (`HOST.perfRun`, v228): the run-through (every story's load, chapters and explore
+- `extras/perfrun/perfrun.js` (at the root until the developer tools as folders, plan row MR, row 10, step 4; a developer
+  tool since, with its `extra.json` and `README.md`) - the performance run (`HOST.perfRun`, v228): the run-through (every story's load, chapters and explore
   mode, then studio scenes, measured frame by frame) and the hands-on test, on a headset or a page; loaded on demand
-  (`HOST.mods`: `#perfrun`, `#handson`, a run kept from before a reload, developer mode's *Performance run*). Its card and
+  (`HOST.mods`, which asks the extras' slot: `#perfrun`, `#handson`, a run kept from before a reload, developer mode's
+  *Performance run*, offered only while the index lists it). Its card and
   read-out in a headset are drawn by `shared.js` (`drawPerf`); its results go to the notebook's run log and are read by
   `node tools/notes/notes.mjs perfrun` ("The performance run" in shell.md).
 - `bench.js` - the headset bench (`HOST.bench`, v232): bench mode (developer mode, `#dev=on&bench=on`) takes jobs from the
@@ -186,9 +188,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   L4, 8 December 2026 (SPEC 37): `bench/plans/together.json` (two to four headsets in one bench room, by hand only: `run
   together --hs a,b`) and `tools/bench/cmd/group.mjs` (the plan cut into one job a headset, the group's report); the
   groups themselves live in `relay/server.mjs` (`benchGroups`) and `relay/bench.mjs` (`parseGroup`, `parseArrive`).
-- `takes.js` - takes (`HOST.takes`, v304): your head, hands and voice recorded in a headset while a story plays, kept in
+- `extras/takes/takes.js` (at the root until the developer tools as folders, plan row MR, row 10, step 4; a developer tool
+  since, with its `extra.json` and `README.md`) - takes (`HOST.takes`, v304): your head, hands and voice recorded in a headset while a story plays, kept in
   the story's copy on the relay (`recordings/takes.json`, `recordings/take-<n>.json`, `sounds/take-<n>.mp3`) and played
-  back as the room's mannequin, with a live mirror while recording; loaded on demand (`HOST.mods`), linked to `shared.js`
+  back as the room's mannequin, with a live mirror while recording; loaded on demand (`HOST.mods`, which asks the extras'
+  slot), linked to `shared.js`
   (`HOST.shellLink`), called from the session's frame hook ("Takes: record and play" in shell.md). `tools/takes/make.mjs` -
   synthetic takes: `bench/takes/walk.json` (`--check`), the take `bench/probes/takes.js` plays on the headset, and with
   `--copy <scenes folder>` a copy with two takes for a test relay.
@@ -684,8 +688,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   entry script, an optional sounds script, its `README.md`) that nothing outside it names, and `extras/index.json`
   (written by `tools/packages/scan.mjs` beside `packages/index.json`, never by hand). `extras/ships/` - the spaceships
   (v132, the shell's `ships.js` until v373): `ships.js` (the game), `sounds.js` (its eleven sounds), `README.md` (how it
-  plays, the shared set, its tests). Kept like the packages: the service worker's `networks-packages` cache (each listed
-  extra's code and sounds taken at install), the relay serving it deep (`APP_DIRS`, `APP_DEEP`), no `VERSION` for a change
+  plays, the shared set, its tests). `extras/takes/` and `extras/perfrun/` - developer tools (`dev: true`, since the
+  developer tools as folders, plan row MR, row 10, step 4): the takes and the performance run, listed above. Kept like the packages: the service worker's `networks-packages` cache (each listed
+  extra's code and sounds taken at install, a developer tool's once first asked for), the relay serving it deep (`APP_DIRS`, `APP_DEEP`), no `VERSION` for a change
   inside one.
 - `tools/extras/template/` - a starter extra to copy to `extras/<name>/` (`extra.json` without a key, `main.js`: a menu
   row turning a small ball in front of you on and off, `README.md`); not an extra itself, never served as one.

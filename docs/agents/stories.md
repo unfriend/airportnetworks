@@ -23,7 +23,7 @@
 - 1544: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1598: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1625: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1698: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.8 KB)
+- 1698: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
 - 1750: The starters' examples (`packages/starter-*`, on the Experiments set) (3.8 KB)
 - 1785: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1838: A free head (v280 to v282) (6.7 KB)
@@ -1740,8 +1740,8 @@ bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`
 - What its listing brings: the service worker takes its `main.js` at install and *Take all stories* its 2.0 MB picture page
   too (hidden packages it left out); the performance run's run-through (`HOST.stories()`) and `bench.mjs whole all` now
   play it, and the six starters' examples (seven stories more), its explore stretch the hidden balls' first crowd (100,000,
-  cut *Before*). Leaving drawlab out of the run as `hello` is (`perfrun.js`, `k !== 'hello'`) is a shell change (`MODS_FP`,
-  a new `VERSION`), left for the owner to choose; `bench/plans/after.json` and `dev.json` name their stories by key and
+  cut *Before*). Leaving drawlab out of the run as `hello` is (`perfrun.js`, `k !== 'hello'`) was a shell change (`MODS_FP`,
+  a new `VERSION`; since `extras/perfrun/`, row 10's fourth step, a change to that extra alone), left for the owner to choose; `bench/plans/after.json` and `dev.json` name their stories by key and
   are unchanged. It has no `order`, as hello, cellstress and crowds, so its card stands after the ordered Experiments, by key.
   With one it would be one of the app's own (`app: true`), whose smoke block (by its key) asks what a narrated story has:
   tried on 10 December 2026 with `order` 210, the block `drawlab` failed *slideshow* (`AUD.pos()` of a null `AUD`: no

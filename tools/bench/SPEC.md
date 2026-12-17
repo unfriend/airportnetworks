@@ -54,8 +54,8 @@ bench's own (R1: builder A the relay and the cloud, builder B the page).
 
 | File | Owner | What |
 | --- | --- | --- |
-| `bench.js` (app root) | ONE | the module, loaded on demand by `HOST.mods` (name `bench`), stamped in `MODS_FP`, in `sw.js` `SHELL`, the relay's `APP_FILES`, the shell's fingerprint and `--watch`'s shell files, as `perfrun.js` is |
-| `index.html`, `shared.js`, `perfrun.js`, `notes.js`, `sw.js` | ONE | hooks only (sections 3, 6, 7) |
+| `bench.js` (app root) | ONE | the module, loaded on demand by `HOST.mods` (name `bench`), stamped in `MODS_FP`, in `sw.js` `SHELL`, the relay's `APP_FILES`, the shell's fingerprint and `--watch`'s shell files, as `perfrun.js` was until it became the developer tool `extras/perfrun/` (the developer tools as folders, plan row MR, row 10, step 4) |
+| `index.html`, `shared.js`, `extras/perfrun/perfrun.js`, `notes.js`, `sw.js` | ONE | hooks only (sections 3, 6, 7) |
 | `bench/probes/<name>.js`, `bench/plans/<name>.json` | ONE | served by the site (section 10) |
 | `relay/server.mjs`, `relay/bench.mjs`, `relay/test.mjs`, `relay/README.md` | ONE | section 4 |
 | `tools/bench/bench.mjs`, `tools/bench/test.mjs` | ONE | section 8; the page and relay test |
