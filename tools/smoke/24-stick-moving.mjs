@@ -384,17 +384,16 @@ if (runs('stick moving')) {
       const s4 = await snap();
       if (JSON.stringify(s1.orbit) !== JSON.stringify(s0.orbit)) bad.push('the other stick moved explore\'s view while one carried: ' + JSON.stringify([s0.orbit, s1.orbit]));
       if (Math.abs(s4.orbit[0] - s3.orbit[0]) < 1) bad.push('nothing carried, the stick did not spin explore\'s view: ' + JSON.stringify([s3.orbit, s4.orbit]));
-      // a controller a spaceship flies with: its stick steers nothing
+      // a controller the shell's holder claims (HOST.extras.hold, v373: an extra's spaceship flying with it, the goggles'
+      // game): its stick steers nothing. A holder of the test's own, so no extra need be here
       await sx('(XR.globeOff.set(0, 0, 0), XR.rot.identity(), XR.size = 1, 0)'); await tick(2);
       await grip(1, true); await squeeze('R', true); await tick(1);
-      await wp.evaluate(() => HOST.mods && HOST.mods.xr && HOST.mods.xr());   // (ships.js, loaded on demand as a session's start would)
-      await wp.waitForFunction(() => HOST.ships && typeof HOST.ships.claims === 'function', null, { timeout: 15000 }).catch(() => {});
-      const ships = await wp.evaluate(() => { const was = HOST.ships; window.__shipsWas = was; HOST.ships = Object.assign(Object.create(was || null), { claims: s => s === window.__w.R }); return !!was; });
+      const held = await wp.evaluate(() => !!(HOST.extras && HOST.extras.hold('test-hold', { claims: s => s === window.__w.R })));
       s0 = await snap();
       await run('R', 0.8, -1, 30);
       s1 = await snap(); a = await an(s0, s1);
-      await wp.evaluate(() => { HOST.ships = window.__shipsWas; });
-      if (a.ang > 1e-9 || s1.reach !== s0.reach || s1.size !== s0.size) bad.push('a ship\'s stick steered the carry: ' + JSON.stringify({ ang: a.ang, reach: [s0.reach, s1.reach], size: [s0.size, s1.size], ships }));
+      await wp.evaluate(() => HOST.extras && HOST.extras.release('test-hold'));
+      if (!held || a.ang > 1e-9 || s1.reach !== s0.reach || s1.size !== s0.size) bad.push('a held controller\'s stick steered the carry: ' + JSON.stringify({ ang: a.ang, reach: [s0.reach, s1.reach], size: [s0.size, s1.size], held }));
       // no allocation a frame: THREE's vectors, turns and matrices made inside carry over 60 carried frames, the sticks pushed
       // or not (carry wrapped for the count, then put back)
       const made = async push => {
@@ -1010,7 +1009,7 @@ if (runs('stick moving')) {
     const ids = () => wp.evaluate(() => HOST.collab.menuIds());
     // both sticks held down for ms, with frames every 0.1 s as a headset draws them (a gap of more than 0.5 s restarts it)
     const holdFor = async ms => { await both(true); const t0 = Date.now(); while (Date.now() - t0 < ms) { await wp.waitForTimeout(100); await tick(1); } };
-    const state = () => wp.evaluate(() => [HOST.collab.menu, HOST.xr.walk(), !!(HOST.ships && HOST.ships.flying && HOST.ships.flying())]);
+    const state = () => wp.evaluate(() => [HOST.collab.menu, HOST.xr.walk(), !!(HOST.extras && HOST.extras.running())]);   // (no extra started: a spaceship among them)
     const room = async () => {
       await wp.evaluate(() => { HOST.collab.autoAll(false); HOST.collab.autoGuide(false); HOST.collab.autoWelcome(false); HOST.collab.setPeer('off'); HOST.collab.create(); });
       await wp.waitForFunction(() => HOST.collab.code && HOST.collab.local && HOST.collab.internals().welcomed, null, { timeout: 20000 });

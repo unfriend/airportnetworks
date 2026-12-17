@@ -24,7 +24,7 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     await sp.goto('about:blank');
     await sp.goto(base + 'index.html#' + key + (hash || ''));
     await sp.waitForFunction(k => typeof HOST !== 'undefined' && HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof ST !== "undefined" && ST.items.length > 0 && !!XR.panelGroup'), key, { timeout: 30000 });
-    await sp.evaluate(() => HOST.mods.xr());   // (ships.js and occlusion.js, loaded on demand since v226, as a session's start would)
+    await sp.evaluate(() => HOST.mods.xr());   // (occlusion.js and the extras, loaded on demand since v226, as a session's start would)
     await sp.evaluate(() => {
       // (window.__head is in the seat's frame, window.__xrSeat: the steps move and turn it from there; __headW() is where the
       // headset has it, off the origin and turned)

@@ -698,11 +698,14 @@ const X_STICKS = async function (H) {
   const run = (n, f) => { for (let i = 0; i < n; i++) { H.fr(1); if (f) f(i); } return [js2(XR.walk), XR.turnArm, c.moveArm, d.moveArm]; };
   const js2 = w => [r(w.x), r(w.z), r(w.yaw)];
   const zero = () => { H.axes(0, [0, 0, 0, 0], false); H.axes(1, [0, 0, 0, 0], false); };
+  // the right controller held by the shell (HOST.extras.claims since v373: an extra's spaceship flying; an older tree read
+  // HOST.ships.flying, so a copy from before it is held its own way)
+  const held = () => { if (HOST.extras && HOST.extras.claims) swap(HOST.extras, 'claims', s => !!(s && s.handedness === 'right')); else swap(HOST, 'ships', { flying: () => true }); };
   await M('st:walk', () => { away(); H.axes(1, [0, 0, 0.3, -0.9]); const v = run(10); zero(); return v; });
   await M('st:walk:small', () => { away(); H.axes(1, [0, 0, 0.1, -0.1]); const v = run(3); zero(); return v; });
   await M('st:turn:steps', () => { away(); swap(HOST.xr, 'turn', () => 'steps'); H.axes(0, [0, 0, 0.9, 0]); const a = run(3); H.axes(0, [0, 0, 0.1, 0]); const b = run(1); H.axes(0, [0, 0, -0.9, 0]); const e = run(2); H.axes(0, [0, 0, 0.5, 0]); const f = run(1); zero(); return [a, b, e, f]; });
   await M('st:turn:smooth', () => { away(); swap(HOST.xr, 'turn', () => 'smooth'); H.axes(0, [0, 0, 0.7, 0]); const a = run(10); H.axes(0, [0, 0, 0.1, 0]); const b = run(1); zero(); return [a, b]; });
-  await M('st:turn:ship', () => { away(); swap(HOST, 'ships', { flying: () => true }); swap(HOST.xr, 'turn', () => 'steps'); H.axes(0, [0, 0, 0.9, 0]); const v = run(3); zero(); return v; });
+  await M('st:turn:ship', () => { away(); held(); swap(HOST.xr, 'turn', () => 'steps'); H.axes(0, [0, 0, 0.9, 0]); const v = run(3); zero(); return v; });
   await M('st:panel:turn', () => { swap(HOST.xr, 'turn', () => 'steps'); H.aimAt(0, H.panelPt(XR.main, null) || H.wc('box001')); H.axes(0, [0, 0, 0.5, 0]); const v = run(2); zero(); return v; });
   // (a tall pane: the box's card)
   await M('st:scroll', () => { select('box001'); X.tab = 'item'; dirty(); H.fr(6); H.aimAt(0, H.panelPt(XR.main, null) || H.wc('box001')); H.axes(0, [0, 0, 0, 0.8]); const v = run(20); zero(); return [v, X.scroll.item || 0, X.scrollMax.item || 0, r(c.scrollT)]; });
@@ -717,7 +720,7 @@ const X_STICKS = async function (H) {
   await M('mv:walk:small', () => { away(); moving(); H.axes(1, [0, 0, 0.1, -0.1]); const v = run(2); zero(); return v; });
   await M('mv:steps', () => { away(); moving(); swap(HOST.xr, 'turn', () => 'steps'); H.axes(0, [0, 0, 0.8, 0]); const a = run(3); H.axes(0, [0, 0, 0.1, 0]); const b = run(1); H.axes(0, [0, 0, -0.7, 0]); const e = run(2); zero(); return [a, b, e]; });
   await M('mv:smooth', () => { away(); moving(); swap(HOST.xr, 'turn', () => 'smooth'); H.axes(0, [0, 0, -0.6, 0]); const v = run(8); zero(); return v; });
-  await M('mv:ship', () => { away(); moving(); swap(HOST, 'ships', { flying: () => true }); H.axes(0, [0, 0, 0.8, 0]); const v = run(3); zero(); return v; });
+  await M('mv:ship', () => { away(); moving(); held(); H.axes(0, [0, 0, 0.8, 0]); const v = run(3); zero(); return v; });
   await M('mv:panel', () => { moving(); H.aimAt(0, H.panelPt(XR.main, null) || H.wc('box001')); H.axes(0, [0, 0, 0, 0.8]); const v = run(5); zero(); return [v, X.scroll[X.tab] || 0]; });
   await M('mv:ar', () => { away(); moving(); XR.clear = false; H.axes(1, [0, 0, 0.3, -0.9]); const v = run(3); zero(); XR.clear = true; return v; });
   await M('mv:away', () => { away(); moving(); H.room({ away: () => true, inRoom: () => true }); H.axes(1, [0, 0, 0.3, -0.9]); const v = run(2); zero(); XR.inRoom = false; return v; });

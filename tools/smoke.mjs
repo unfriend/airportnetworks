@@ -17482,7 +17482,7 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     await sp.goto('about:blank');
     await sp.goto(base + 'index.html#' + key + (hash || ''));
     await sp.waitForFunction(k => typeof HOST !== 'undefined' && HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof ST !== "undefined" && ST.items.length > 0 && !!XR.panelGroup'), key, { timeout: 30000 });
-    await sp.evaluate(() => HOST.mods.xr());   // (ships.js and occlusion.js, loaded on demand since v226, as a session's start would)
+    await sp.evaluate(() => HOST.mods.xr());   // (occlusion.js and the extras, loaded on demand since v226, as a session's start would)
     await sp.evaluate(() => {
       // (window.__head is in the seat's frame, window.__xrSeat: the steps move and turn it from there; __headW() is where the
       // headset has it, off the origin and turned)
@@ -20733,17 +20733,16 @@ if (runs('stick moving')) {
       const s4 = await snap();
       if (JSON.stringify(s1.orbit) !== JSON.stringify(s0.orbit)) bad.push('the other stick moved explore\'s view while one carried: ' + JSON.stringify([s0.orbit, s1.orbit]));
       if (Math.abs(s4.orbit[0] - s3.orbit[0]) < 1) bad.push('nothing carried, the stick did not spin explore\'s view: ' + JSON.stringify([s3.orbit, s4.orbit]));
-      // a controller a spaceship flies with: its stick steers nothing
+      // a controller the shell's holder claims (HOST.extras.hold, v373: an extra's spaceship flying with it, the goggles'
+      // game): its stick steers nothing. A holder of the test's own, so no extra need be here
       await sx('(XR.globeOff.set(0, 0, 0), XR.rot.identity(), XR.size = 1, 0)'); await tick(2);
       await grip(1, true); await squeeze('R', true); await tick(1);
-      await wp.evaluate(() => HOST.mods && HOST.mods.xr && HOST.mods.xr());   // (ships.js, loaded on demand as a session's start would)
-      await wp.waitForFunction(() => HOST.ships && typeof HOST.ships.claims === 'function', null, { timeout: 15000 }).catch(() => {});
-      const ships = await wp.evaluate(() => { const was = HOST.ships; window.__shipsWas = was; HOST.ships = Object.assign(Object.create(was || null), { claims: s => s === window.__w.R }); return !!was; });
+      const held = await wp.evaluate(() => !!(HOST.extras && HOST.extras.hold('test-hold', { claims: s => s === window.__w.R })));
       s0 = await snap();
       await run('R', 0.8, -1, 30);
       s1 = await snap(); a = await an(s0, s1);
-      await wp.evaluate(() => { HOST.ships = window.__shipsWas; });
-      if (a.ang > 1e-9 || s1.reach !== s0.reach || s1.size !== s0.size) bad.push('a ship\'s stick steered the carry: ' + JSON.stringify({ ang: a.ang, reach: [s0.reach, s1.reach], size: [s0.size, s1.size], ships }));
+      await wp.evaluate(() => HOST.extras && HOST.extras.release('test-hold'));
+      if (!held || a.ang > 1e-9 || s1.reach !== s0.reach || s1.size !== s0.size) bad.push('a held controller\'s stick steered the carry: ' + JSON.stringify({ ang: a.ang, reach: [s0.reach, s1.reach], size: [s0.size, s1.size], held }));
       // no allocation a frame: THREE's vectors, turns and matrices made inside carry over 60 carried frames, the sticks pushed
       // or not (carry wrapped for the count, then put back)
       const made = async push => {
@@ -21359,7 +21358,7 @@ if (runs('stick moving')) {
     const ids = () => wp.evaluate(() => HOST.collab.menuIds());
     // both sticks held down for ms, with frames every 0.1 s as a headset draws them (a gap of more than 0.5 s restarts it)
     const holdFor = async ms => { await both(true); const t0 = Date.now(); while (Date.now() - t0 < ms) { await wp.waitForTimeout(100); await tick(1); } };
-    const state = () => wp.evaluate(() => [HOST.collab.menu, HOST.xr.walk(), !!(HOST.ships && HOST.ships.flying && HOST.ships.flying())]);
+    const state = () => wp.evaluate(() => [HOST.collab.menu, HOST.xr.walk(), !!(HOST.extras && HOST.extras.running())]);   // (no extra started: a spaceship among them)
     const room = async () => {
       await wp.evaluate(() => { HOST.collab.autoAll(false); HOST.collab.autoGuide(false); HOST.collab.autoWelcome(false); HOST.collab.setPeer('off'); HOST.collab.create(); });
       await wp.waitForFunction(() => HOST.collab.code && HOST.collab.local && HOST.collab.internals().welcomed, null, { timeout: 20000 });
@@ -21485,12 +21484,16 @@ if (runs('stick moving')) {
   });
   await wp.close();
 }
-// The spaceships (v132, HOST.ships, ships.js; the owner, 10 November 2026: "if we double click the right stick in ar or vr
-// mode we get a little spaceship that we can control with the right controllers position in space"). In a page of its own
-// with the stick moving steps' pretend VR headset (its frames through the session's own requestAnimationFrame, so the
-// shell's hook steps the ship before the story's frame; 60 frames a second on the test's clock, which the ship's relay
-// time follows here: HOST.ships.testClock), two controllers with gamepads whose grips the test turns. --only spaceship
-if (runs('spaceship')) {
+// The spaceships (v132; since v373 an extra, extras/ships/, run by the shell's slot HOST.extras: SHIP below is its api,
+// HOST.extras.get('ships'); the owner, 10 November 2026: "if we double click the right stick in ar or vr mode we get a
+// little spaceship that we can control with the right controllers position in space"). In a page of its own with the
+// stick moving steps' pretend VR headset (its frames through the session's own requestAnimationFrame, so the shell's hook
+// steps the ship before the story's frame; 60 frames a second on the test's clock, which the ship's relay time follows
+// here: SHIP.testClock), two controllers with gamepads whose grips the test turns. A copy without the extra (its folder
+// gone, or not listed in extras/index.json) passes this block over with one line saying so. --only spaceship
+const SHIPS_HERE = runs('spaceship') || runs('goggles') ? await fetch(base + 'extras/index.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(j => !!(j && Array.isArray(j.extras) && j.extras.some(m => m && m.key === 'ships')), () => false) : false;
+if (runs('spaceship') && !SHIPS_HERE) console.log('  spaceship: passed over: no spaceship extra in this copy (extras/ships/ is not listed in extras/index.json)');
+if (runs('spaceship') && SHIPS_HERE) {
   const sp = await browser.newPage({ viewport: { width: 640, height: 400 } });
   sp.on('pageerror', e => errors.push('spaceship: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('spaceship: ' + m.text()); });
@@ -21500,7 +21503,10 @@ if (runs('spaceship')) {
     await sp.goto('about:blank');
     await sp.goto(base + 'index.html#' + key);
     await sp.waitForFunction(k => typeof HOST !== 'undefined' && HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof ST !== "undefined" && ST.items.length > 0 && !!XR.panelGroup'), key, { timeout: 60000 });
-    await sp.evaluate(() => HOST.mods.xr());   // (ships.js and occlusion.js, loaded on demand since v226, as a session's start would)
+    await sp.evaluate(() => HOST.mods.xr());   // (occlusion.js and the extras, loaded on demand since v226, as a session's start would)
+    // (SHIP: the spaceship extra's api, in the page)
+    await sp.evaluate(() => { if (!Object.getOwnPropertyDescriptor(window, 'SHIP')) Object.defineProperty(window, 'SHIP', { get: () => HOST.extras.get('ships'), configurable: true }); });
+    await sp.waitForFunction(() => !!SHIP, null, { timeout: 15000 });
     await sp.evaluate(() => {
       const V3 = THREE.Vector3, M4 = THREE.Matrix4, Q = THREE.Quaternion;
       const W = window.__w = { head: { p: [0, 1.6, 0], yaw: 0 }, t: 5000, raf: [], last: null, planes: null };
@@ -21536,7 +21542,7 @@ if (runs('spaceship')) {
       W.heard = [];
       for (const type of ['selectstart', 'select', 'selectend', 'squeezestart', 'squeeze', 'squeezeend']) W.s.addEventListener(type, e => W.heard.push([e.inputSource.handedness, type]));
       HOST.cur.peek('(XR.session = window.__w.s, XR.mode = "immersive-vr", xrEnterScene(), XR.stories = false, XR.inStory = true, APP.playing = false)');
-      HOST.ships.testClock(true);
+      SHIP.testClock(true);
       window.__wtick = (n = 1, ms = 1000 / 60) => {
         for (let i = 0; i < n; i++) {
           W.t += ms;
@@ -21556,7 +21562,7 @@ if (runs('spaceship')) {
       window.__wtick(3);
     });
   };
-  const st = () => sp.evaluate(() => HOST.ships.state());
+  const st = () => sp.evaluate(() => SHIP.state());
   const click = (hand, times) => sp.evaluate(([hand, times]) => { const b = window.__w[hand].gamepad.buttons[3];
     for (let k = 0; k < times; k++) { b.pressed = true; window.__wtick(1); b.pressed = false; window.__wtick(1); } }, [hand, times || 1]);
   const btn = (hand, i, v) => sp.evaluate(([hand, i, v]) => { const b = window.__w[hand].gamepad.buttons[i]; b.value = v; b.pressed = v > 0.5; }, [hand, i, v]);
@@ -21570,7 +21576,7 @@ if (runs('spaceship')) {
   const fresh = async key => {
     await openS(key || 'qubits');
     await hold('R', [0.2, 1.1, -0.3]);
-    await sp.evaluate(() => { HOST.ships.debug.freeze(true); HOST.ships.launch(true); });
+    await sp.evaluate(() => { SHIP.debug.freeze(true); SHIP.launch(true); });
     await tick(2);
   };
 
@@ -21595,14 +21601,14 @@ if (runs('spaceship')) {
     await click('L', 2); await tick(1);
     await sp.evaluate(() => { const l = window.__w.L.gamepad.buttons[3], r = window.__w.R.gamepad.buttons[3]; l.pressed = r.pressed = true; window.__wtick(1); l.pressed = r.pressed = false; window.__wtick(1); });
     await sp.waitForTimeout(500); await tick(2);
-    const both = await sp.evaluate(() => [HOST.collab.menu, HOST.ships.flying(), HOST.xr.walk()]);
+    const both = await sp.evaluate(() => [HOST.collab.menu, SHIP.flying(), HOST.xr.walk()]);
     if (!(both[0] && both[1] && !both[2])) bad.push('both sticks at once (the menu open, still flying, not moving): ' + JSON.stringify(both));
     await sp.evaluate(() => HOST.collab.panelOpen(false)); await sp.waitForTimeout(500); await tick(1);
     await click('R', 2); await tick(2);
     const s1 = await st(), n1 = await note();
     if (s1.flying || !/^Spaceship landed/.test(n1)) bad.push('the right stick twice again: flying ' + s1.flying + ', ' + n1);
     // a tracked hand as the right input source: refused, saying it needs a controller
-    await sp.evaluate(() => { const W = window.__w; W.s.inputSources[1] = { handedness: 'right', targetRayMode: 'tracked-pointer', hand: new Map(), targetRaySpace: W.R.targetRaySpace, gripSpace: W.R.gripSpace }; HOST.ships.launch(true); window.__wtick(2); });
+    await sp.evaluate(() => { const W = window.__w; W.s.inputSources[1] = { handedness: 'right', targetRayMode: 'tracked-pointer', hand: new Map(), targetRaySpace: W.R.targetRaySpace, gripSpace: W.R.gripSpace }; SHIP.launch(true); window.__wtick(2); });
     const s2 = await st(), n2 = await note();
     if (s2.flying || !/^Spaceship: It needs a controller in your right hand/.test(n2)) bad.push('a tracked right hand: flying ' + s2.flying + ', ' + n2);
     await sp.evaluate(() => { const W = window.__w; W.s.inputSources[1] = W.R; });
@@ -21615,14 +21621,14 @@ if (runs('spaceship')) {
     const bad = [];
     await fresh();
     for (const [name, yaw, pitch, roll] of [['rolled 40 degrees right', 0, 0, 40], ['rolled 40 degrees left', 0, 0, -40], ['nose up 40 degrees', 0, 40, 0], ['nose down 40 degrees', 0, -40, 0], ['turned 75 degrees about the vertical', 75, 0, 0]]) {
-      await sp.evaluate(() => HOST.ships.debug.place([0, 1.5, 0], 0, 0));
+      await sp.evaluate(() => SHIP.debug.place([0, 1.5, 0], 0, 0));
       await hold('R', [0.2, 1.1, -0.3], yaw, pitch, roll); await tick(20);
       const a = await st(); await secs(0.5); const b = await st();
       if (Math.abs(turnBy(a.yaw, b.yaw)) > 0.002 || Math.abs(b.pitch) > 0.01 || Math.abs(b.bank) > 0.01 || Math.abs(b.p[1] - a.p[1]) > 0.01) bad.push(name + ': the ship turned ' + (turnBy(a.yaw, b.yaw) * D).toFixed(2) + ' degrees, its pitch ' + (b.pitch * D).toFixed(1) + ', its bank ' + (b.bank * D).toFixed(1) + ', its height ' + a.p[1].toFixed(3) + ' then ' + b.p[1].toFixed(3));
     }
     await hold('R', [0.2, 1.1, -0.3]);
     // the stick full right: a full turn in about 2.6 s, round and back to where it began, banking into it
-    await sp.evaluate(() => HOST.ships.debug.place([0, 1.5, 0], 0, 0));
+    await sp.evaluate(() => SHIP.debug.place([0, 1.5, 0], 0, 0));
     await stk(1, 0); await tick(20);
     let turned = 0, last = (await st()).yaw;
     for (let k = 0; k < 14; k++) { await tick(12); const y = (await st()).yaw; turned += -turnBy(last, y); last = y; }
@@ -21630,7 +21636,7 @@ if (runs('spaceship')) {
     const bk = await st();
     if (Math.abs(bk.bank * D - 50) > 1) bad.push('its bank at full turn: ' + (bk.bank * D).toFixed(1) + ' degrees, not 50');
     // pulled back: it climbs at 60 degrees until its ceiling, held there; released, it flies level
-    await sp.evaluate(() => HOST.ships.debug.place([0, 0.5, 0], 0, 0));
+    await sp.evaluate(() => SHIP.debug.place([0, 0.5, 0], 0, 0));
     await stk(0, 1); await secs(1.2);
     const g = await st();
     if (Math.abs(g.pitch * D - 60) > 1) bad.push('pulled back: its pitch ' + (g.pitch * D).toFixed(1) + ', not 60');
@@ -21641,7 +21647,7 @@ if (runs('spaceship')) {
     const i1 = await st(); await secs(0.5); const i2 = await st();
     if (Math.abs(i2.pitch) > 0.01 || Math.abs(i2.p[1] - i1.p[1]) > 0.01) bad.push('released: pitch ' + (i2.pitch * D).toFixed(2) + ', height ' + i1.p[1].toFixed(3) + ' then ' + i2.p[1].toFixed(3));
     // nothing of the tilt left: no steering setting, no tilt in the API or the state
-    const gone = await sp.evaluate(() => { const S = HOST.ships, x = S.state(); return [typeof S.steer, typeof S.angles, typeof S.steering, typeof S.setSteering, 'neutral' in x, 'roll' in x.ctrl, 'steering' in x, localStorage.getItem('xrShipSteer'), S.steerWords()]; });
+    const gone = await sp.evaluate(() => { const S = SHIP, x = S.state(); return [typeof S.steer, typeof S.angles, typeof S.steering, typeof S.setSteering, 'neutral' in x, 'roll' in x.ctrl, 'steering' in x, localStorage.getItem('xrShipSteer'), S.steerWords()]; });
     if (JSON.stringify(gone) !== JSON.stringify(['undefined', 'undefined', 'undefined', 'undefined', false, false, false, null, 'Right stick: left and right turn, forward dives, back climbs.'])) bad.push('what is left of the tilt: ' + JSON.stringify(gone));
     if (bad.length) errors.push(...bad.map(b => 'spaceship: ' + b));
   });
@@ -21654,7 +21660,7 @@ if (runs('spaceship')) {
     await fresh();
     // the turn rate (degrees a second to the right) over a second from the middle of the arena, the bank settled first
     const rateOf = async x => {
-      await sp.evaluate(() => HOST.ships.debug.place([0, 1.5, 0], 0, 0));
+      await sp.evaluate(() => SHIP.debug.place([0, 1.5, 0], 0, 0));
       await stk(x, 0); await tick(20);
       const a = await st(); await secs(1); const b = await st();
       return -turnBy(a.yaw, b.yaw) * D;
@@ -21668,17 +21674,17 @@ if (runs('spaceship')) {
     const s0 = await st();
     if (!s0.stick || s0.stick.x !== 0.1 || s0.stick.k !== 0) bad.push('the state\'s stick: ' + JSON.stringify(s0.stick));
     // pulled back (+1) climbs to 60 degrees; pushed forward (-1) dives, as a flight simulator's stick; released, level again
-    await sp.evaluate(() => HOST.ships.debug.place([0, 0.6, 0], 0, 0)); await stk(0, 1); await secs(1.2);
+    await sp.evaluate(() => SHIP.debug.place([0, 0.6, 0], 0, 0)); await stk(0, 1); await secs(1.2);
     const u = await st();
     if (Math.abs(u.pitch * D - 60) > 1 || !(u.p[1] > 0.9)) bad.push('the stick pulled back: pitch ' + (u.pitch * D).toFixed(1) + ', height ' + u.p[1].toFixed(2) + ' (from 0.6)');
-    await sp.evaluate(() => HOST.ships.debug.place([0, 2.6, 0], 0, 0)); await stk(0, -1); await secs(1.2);
+    await sp.evaluate(() => SHIP.debug.place([0, 2.6, 0], 0, 0)); await stk(0, -1); await secs(1.2);
     const dn = await st();
     if (Math.abs(dn.pitch * D + 60) > 1 || !(dn.p[1] < 2.3)) bad.push('the stick pushed forward: pitch ' + (dn.pitch * D).toFixed(1) + ', height ' + dn.p[1].toFixed(2) + ' (from 2.6)');
-    await sp.evaluate(p => HOST.ships.debug.place([0, 1.5, 0], 0, p), dn.pitch); await stk(0, 0); await secs(1.5);
+    await sp.evaluate(p => SHIP.debug.place([0, 1.5, 0], 0, p), dn.pitch); await stk(0, 0); await secs(1.5);
     const lv = await st();
     if (Math.abs(lv.pitch) > 0.01 || Math.abs(lv.turn) > 1e-9) bad.push('released: pitch ' + (lv.pitch * D).toFixed(2) + ', turn ' + lv.turn);
     // the mapping and the axes read
-    const m = await sp.evaluate(() => { const S = HOST.ships; return [S.stick(0.5, 0).turn, S.stick(0.1, -0.1).turn, S.stick(0, -1).pitch, S.stick(0, 1).pitch, S.stick(1, 0).bank,
+    const m = await sp.evaluate(() => { const S = SHIP; return [S.stick(0.5, 0).turn, S.stick(0.1, -0.1).turn, S.stick(0, -1).pitch, S.stick(0, 1).pitch, S.stick(1, 0).bank,
       S.axes({ axes: [0.3, -0.4] }), S.axes({ axes: [0.9, 0.9, NaN, 1] }), S.axes(null), S.STICK]; });
     if (Math.abs(m[0] - shaped) > 1e-9 || m[1] !== 0 || m[2] !== -60 || m[3] !== 60 || m[4] !== 50 ||
       JSON.stringify(m.slice(5, 8)) !== JSON.stringify([[0.3, -0.4], [0, 1], [0, 0]]) || m[8].dz !== 0.15 || m[8].expo !== 1.5) bad.push('the mapping: ' + JSON.stringify(m));
@@ -21688,36 +21694,36 @@ if (runs('spaceship')) {
   await step('spaceship: no Steering row (the stick alone); the Settings tab fits; a right-stick click pushed past 0.5 counts for nothing, at its middle it lands', async () => {
     const bad = [];
     await fresh();
-    const ids = await sp.evaluate(() => { HOST.collab.panelOpen(true); HOST.collab.menuTab('settings'); window.__wtick(2); const r = HOST.collab.menuFind('ship'); return [HOST.collab.menuIds().includes('shipsteer'), r ? r.label : '']; });
+    const ids = await sp.evaluate(() => { HOST.collab.panelOpen(true); HOST.collab.menuTab('settings'); window.__wtick(2); const r = HOST.collab.menuFind('extra:ships'); return [HOST.collab.menuIds().includes('shipsteer'), r ? r.label : '']; });
     if (ids[0] || ids[1] !== 'Spaceship: land') bad.push('the Settings tab: a Steering row ' + ids[0] + ', the Spaceship row ' + JSON.stringify(ids[1]));
     const vis = await sp.evaluate(() => HOST.collab.menuVis());
     console.log('    the Settings tab with a ship flying: ' + vis + ' px of 1920');
     if (!(vis > 1500 && vis < 1900)) bad.push('the Settings tab is ' + vis + ' px tall (of 1920: little margin left)');
     const tall = await sp.evaluate(() => window.__collabLog.filter(e => e.ev === 'menu too tall').map(e => e.tab + ' ' + e.y));
     if (tall.length) bad.push('a menu tab taller than its canvas (v265): ' + tall.join(', '));
-    await sp.evaluate(() => { HOST.collab.panelOpen(false); HOST.ships.launch(false); window.__wtick(2); }); await tick(2);
+    await sp.evaluate(() => { HOST.collab.panelOpen(false); SHIP.launch(false); window.__wtick(2); }); await tick(2);
     // clicks of the right stick while flying: pushed past 0.5 nothing (two within 0.4 s neither land nor open the menu)
     await hold('R', [0.2, 1.1, -0.3]);
-    await sp.evaluate(() => { HOST.ships.debug.freeze(true); HOST.ships.launch(true); window.__wtick(2); });
+    await sp.evaluate(() => { SHIP.debug.freeze(true); SHIP.launch(true); window.__wtick(2); });
     // (the ignored click is logged at most once a second, counted from the page's start: a fresh page reaches this within it)
     await sp.waitForFunction(() => performance.now() > 1100, null, { timeout: 5000 });
-    const ign0 = await sp.evaluate(() => window.__collabLog.filter(e => e.ev === 'ship stick click ignored').length);
+    const ign0 = await sp.evaluate(() => window.__collabLog.filter(e => e.ev === 'steer stick click ignored').length);
     await stk(0.8, -0.2); await click('R', 2); await stk(0, 0);
     await sp.waitForTimeout(500); await tick(2);
-    const a = await sp.evaluate(() => [HOST.ships.flying(), HOST.collab.menu, window.__collabLog.filter(e => e.ev === 'ship stick click ignored').length]);
+    const a = await sp.evaluate(() => [SHIP.flying(), HOST.collab.menu, window.__collabLog.filter(e => e.ev === 'steer stick click ignored').length]);
     if (!a[0] || a[1] || a[2] < ign0 + 1 || a[2] > ign0 + 2) bad.push('two clicks pushed: flying ' + a[0] + ', the menu ' + a[1] + ', logged ' + (a[2] - ign0) + ' (once or twice: at most once a second)');
     // one pushed, then one at its middle at once: the second a single click (the menu), never paired with the first
     await stk(0, -0.9); await click('R', 1); await stk(0.2, 0.1); await click('R', 1); await stk(0, 0);
     await sp.waitForTimeout(500); await tick(2);
-    const b = await sp.evaluate(() => [HOST.ships.flying(), HOST.collab.menu]);
+    const b = await sp.evaluate(() => [SHIP.flying(), HOST.collab.menu]);
     if (!b[0] || !b[1]) bad.push('a pushed click then one at its middle: flying ' + b[0] + ', the menu ' + b[1] + ' (one menu, still flying)');
     await sp.evaluate(() => HOST.collab.panelOpen(false)); await sp.waitForTimeout(500); await tick(1);
     // two at its middle (within 0.5): it lands
     await stk(0.3, 0.3); await click('R', 2); await stk(0, 0); await tick(2);
     if ((await st()).flying) bad.push('two clicks at the stick\'s middle did not land');
     // down (destroyed, the new ship to come): a pushed stick's clicks count as ever, so two land it
-    await sp.evaluate(() => { HOST.ships.launch(true); window.__wtick(2); }); await tick(2);
-    const dn = await sp.evaluate(() => { HOST.ships.debug.hurt(1000); return HOST.ships.down(); });
+    await sp.evaluate(() => { SHIP.launch(true); window.__wtick(2); }); await tick(2);
+    const dn = await sp.evaluate(() => { SHIP.debug.hurt(1000); return SHIP.down(); });
     await stk(0.8, 0); await click('R', 2); await stk(0, 0); await tick(2);
     if (!dn || (await st()).flying) bad.push('down, two pushed clicks did not land (down ' + dn + ')');
     if (bad.length) errors.push(...bad.map(b => 'spaceship: ' + b));
@@ -21726,7 +21732,7 @@ if (runs('spaceship')) {
   await step('spaceship: speed: cruise 1.2 m/s, half grip slower, full grip slowly backwards; A boosts to 3.2 m/s for 0.8 s, then recharges for 4 s; braking ends a boost', async () => {
     const bad = [];
     await fresh();
-    await sp.evaluate(() => HOST.ships.debug.place([0, 1.5, 0], 0, 0));
+    await sp.evaluate(() => SHIP.debug.place([0, 1.5, 0], 0, 0));
     await secs(0.5);
     const a = await st();
     if (Math.abs(a.speed - 1.2) > 1e-6) bad.push('cruise: ' + a.speed);
@@ -21759,7 +21765,7 @@ if (runs('spaceship')) {
   await step('spaceship: the trigger fires at most 5 bolts a second from the nose, at 8 m/s plus the ship\'s speed, each gone after 1.25 s', async () => {
     const bad = [];
     await fresh();
-    await sp.evaluate(() => { HOST.ships.debug.place([0, 1.5, 0], 0, 0); HOST.ships.debug.freeze(true); });
+    await sp.evaluate(() => { SHIP.debug.place([0, 1.5, 0], 0, 0); SHIP.debug.freeze(true); });
     await tick(2);
     const b0 = (await st()).bolts.filter(b => b.pilot === 'me' || b.by !== 'drone').length;
     await btn('R', 0, 1); await secs(1); await btn('R', 0, 0); await tick(1);
@@ -21779,12 +21785,12 @@ if (runs('spaceship')) {
     await fresh();
     const s0 = await st();
     if (s0.targets.length !== 3 || s0.drones.length !== 2 || !s0.lead || s0.leader !== s0.me) bad.push('alone: ' + s0.targets.length + ' targets, ' + s0.drones.length + ' drones, leading ' + s0.lead);
-    await sp.evaluate(() => { const H = HOST.ships.debug; H.place([0, 1.5, 0], 0, 0); H.target('t1', { p: [0, 1.5, -2.0], v: [0, 0, 0] }); H.drone('d1', { p: [3, 1, 3] }); H.drone('d2', { p: [-3, 1, 3] }); });
+    await sp.evaluate(() => { const H = SHIP.debug; H.place([0, 1.5, 0], 0, 0); H.target('t1', { p: [0, 1.5, -2.0], v: [0, 0, 0] }); H.drone('d1', { p: [3, 1, 3] }); H.drone('d2', { p: [-3, 1, 3] }); });
     await btn('R', 0, 1); await tick(14); await btn('R', 0, 0); await secs(0.5);
     const s1 = await st(), t1 = s1.targets.find(t => t.id === 't1');
     if (!t1 || t1.a || (s1.kills[s1.me] || {}).bots !== 1) bad.push('two bolts at a target: ' + JSON.stringify(t1) + ', kills ' + JSON.stringify(s1.kills));
     // a drone's bolt from 0.6 m ahead, coming at it
-    const hit = () => sp.evaluate(() => { const s = HOST.ships.state(), f = [-Math.sin(s.yaw), 0, -Math.cos(s.yaw)]; HOST.ships.debug.bolt([s.p[0] + f[0] * 0.6, s.p[1], s.p[2] + f[2] * 0.6], [-f[0], 0, -f[2]], 6, 'd1'); });
+    const hit = () => sp.evaluate(() => { const s = SHIP.state(), f = [-Math.sin(s.yaw), 0, -Math.cos(s.yaw)]; SHIP.debug.bolt([s.p[0] + f[0] * 0.6, s.p[1], s.p[2] + f[2] * 0.6], [-f[0], 0, -f[2]], 6, 'd1'); });
     await hit(); await tick(10);
     const s2 = await st(), buzz = await sp.evaluate(() => window.__w.buzz || []);
     if (s2.shield !== 90 || s2.health !== 100) bad.push('a drone\'s bolt: shield ' + s2.shield + ', health ' + s2.health + ' (not 90 and 100)');
@@ -21792,7 +21798,7 @@ if (runs('spaceship')) {
     await secs(1.8); const s3 = await st();
     await secs(0.7); const s4 = await st();
     if (Math.abs(s3.shield - 90) > 1e-6 || s4.shield !== 100) bad.push('the shield refilling: after 1.9 s ' + s3.shield.toFixed(1) + ', after 2.6 s ' + s4.shield.toFixed(1) + ' (not 90, then 100)');
-    await sp.evaluate(() => HOST.ships.debug.hurt(95, 'drone'));
+    await sp.evaluate(() => SHIP.debug.hurt(95, 'drone'));
     await hit(); await tick(10);
     const s5 = await st();
     if (Math.abs(s5.shield) > 1e-6 || s5.health !== 95) bad.push('past the shield: shield ' + s5.shield + ', health ' + s5.health + ' (not 0 and 95)');
@@ -21804,9 +21810,9 @@ if (runs('spaceship')) {
   await step('spaceship: pickups (times shortened): each kind taken by flying through it: boost recharging in 1 s for its time, rapid fire 10 a second for its time, a reinforced shield to 150 used first and never refilled; one fading after its life; at most 2 at once', async () => {
     const bad = [];
     await fresh();
-    await sp.evaluate(() => { HOST.ships.times({ boostUp: 3000, rapid: 2000 }); HOST.ships.debug.next(1e9); HOST.ships.debug.clearPicks(); });
+    await sp.evaluate(() => { SHIP.times({ boostUp: 3000, rapid: 2000 }); SHIP.debug.next(1e9); SHIP.debug.clearPicks(); });
     const through = async kind => {
-      await sp.evaluate(k => { const H = HOST.ships.debug; H.place([0, 1.5, 0], 0, 0); H.pickup(k, [0, 1.5, -0.4]); }, kind);
+      await sp.evaluate(k => { const H = SHIP.debug; H.place([0, 1.5, 0], 0, 0); H.pickup(k, [0, 1.5, -0.4]); }, kind);
       await secs(0.5);
       return st();
     };
@@ -21820,7 +21826,7 @@ if (runs('spaceship')) {
     if (b3.boostUp > 0) bad.push('the boost pickup did not run out after its time');
     const r = await through('r');
     if (!(r.rapid > 1000)) bad.push('the rapid fire pickup: ' + r.rapid);
-    await sp.evaluate(() => HOST.ships.debug.place([0, 1.5, 0], 0, 0));
+    await sp.evaluate(() => SHIP.debug.place([0, 1.5, 0], 0, 0));
     const r0 = await st(), n0 = r0.bolts.length;
     await btn('R', 0, 1); await secs(1); await btn('R', 0, 0); await tick(1);
     const r1 = await st(), n1 = r1.bolts.length;
@@ -21832,28 +21838,28 @@ if (runs('spaceship')) {
     if (r2.rapid > 0) bad.push('rapid fire did not run out after its time');
     const s = await through('s');
     if (s.extra !== 50 || s.shield !== 100) bad.push('the reinforced shield: ' + s.shield + ' + ' + s.extra);
-    await sp.evaluate(() => HOST.ships.debug.hurt(20, 'drone'));
+    await sp.evaluate(() => SHIP.debug.hurt(20, 'drone'));
     const s1 = await st();
     if (s1.extra !== 30 || s1.shield !== 100) bad.push('a hit with the reinforced shield: ' + s1.shield + ' + ' + s1.extra + ' (the extra used first: 100 + 30)');
     await secs(3); const s2 = await st();
     if (s2.extra !== 30) bad.push('the extra refilled: ' + s2.extra);
     // a pickup's life: gone (faded) after it; at most two at once
-    await sp.evaluate(() => { HOST.ships.debug.pickup('b', [3, 1.5, 3], 1500); });
+    await sp.evaluate(() => { SHIP.debug.pickup('b', [3, 1.5, 3], 1500); });
     await secs(1); const l1 = await st(); await secs(0.7); const l2 = await st();
     if (l1.pickups.length !== 1 || l2.pickups.length) bad.push('a pickup living 1.5 s: after 1 s ' + l1.pickups.length + ', after 1.7 s ' + l2.pickups.length);
     // (the ship down meanwhile, so it takes none)
-    await sp.evaluate(() => { HOST.ships.times({ pickMin: 100, pickMax: 200 }); HOST.ships.debug.hurt(250, 'drone'); HOST.ships.debug.next(0); });
+    await sp.evaluate(() => { SHIP.times({ pickMin: 100, pickMax: 200 }); SHIP.debug.hurt(250, 'drone'); SHIP.debug.next(0); });
     let most = 0;
     for (let k = 0; k < 10; k++) { await tick(10); most = Math.max(most, (await st()).pickups.length); }
     if (most !== 2) bad.push('pickups now and then: at most ' + most + ' at once, not 2');
-    await sp.evaluate(() => HOST.ships.times(null));
+    await sp.evaluate(() => SHIP.times(null));
     if (bad.length) errors.push(...bad.map(b => 'spaceship: ' + b));
   });
 
   await step('spaceship: destroyed at 0 health (Destroyed by a drone, the strip counting down), a new ship with full shield and health 5 s later, at the controller', async () => {
     const bad = [];
     await fresh();
-    await sp.evaluate(() => HOST.ships.debug.hurt(250, 'drone'));
+    await sp.evaluate(() => SHIP.debug.hurt(250, 'drone'));
     await tick(2);
     const a = await st(), n = await note();
     if (!a.down || a.killer !== 'drone' || !/^Destroyed by a drone/.test(n) || !a.drawn || a.drawn.ships !== 0 || !a.drawn.hud) bad.push('destroyed: ' + JSON.stringify({ down: a.down, killer: a.killer, n, drawn: a.drawn }));
@@ -21882,17 +21888,17 @@ if (runs('spaceship')) {
     if (!r.right || r.right[0] !== 'shell' || r.right[1] !== 0 || r.right[2] || r.hov[0] || !r.left || !r.left[1] || !r.hov[1]) bad.push('the rays at the menu: ' + JSON.stringify(r));
     await sp.evaluate(() => HOST.collab.panelOpen(false));
     // landed: its presses heard again
-    await sp.evaluate(() => { HOST.ships.launch(false); window.__wtick(2); window.__w.heard.length = 0; window.__w.press(window.__w.R, 'selectstart'); window.__w.press(window.__w.R, 'selectend'); });
+    await sp.evaluate(() => { SHIP.launch(false); window.__wtick(2); window.__w.heard.length = 0; window.__w.press(window.__w.R, 'selectstart'); window.__w.press(window.__w.R, 'selectend'); });
     const h2 = await sp.evaluate(() => window.__w.heard.slice());
     if (h2.filter(([h]) => h === 'right').length !== 2) bad.push('landed, the right controller\'s presses: ' + JSON.stringify(h2));
     // a press begun before the launch (the trigger and the grip that launched it): its end gets through, a new one does not
-    await sp.evaluate(() => { const W = window.__w; W.heard.length = 0; W.press(W.R, 'selectstart'); W.press(W.R, 'squeezestart'); HOST.ships.launch(true); window.__wtick(2);
+    await sp.evaluate(() => { const W = window.__w; W.heard.length = 0; W.press(W.R, 'selectstart'); W.press(W.R, 'squeezestart'); SHIP.launch(true); window.__wtick(2);
       for (const t of ['select', 'selectend', 'squeeze', 'squeezeend', 'selectstart', 'select', 'selectend']) W.press(W.R, t); });
-    const h3 = await sp.evaluate(() => (HOST.ships.state().flying ? window.__w.heard.filter(([h]) => h === 'right').map(x => x[1]) : 'not flying'));
+    const h3 = await sp.evaluate(() => (SHIP.state().flying ? window.__w.heard.filter(([h]) => h === 'right').map(x => x[1]) : 'not flying'));
     if (JSON.stringify(h3) !== JSON.stringify(['selectstart', 'squeezestart', 'select', 'selectend', 'squeeze', 'squeezeend'])) bad.push('a press begun before the launch, what was heard of it and of the next: ' + JSON.stringify(h3));
-    await sp.evaluate(() => { HOST.ships.launch(false); window.__wtick(2); });
+    await sp.evaluate(() => { SHIP.launch(false); window.__wtick(2); });
     // moving with the sticks: flying, a flick of the right stick turns nothing; the left moves you
-    await sp.evaluate(() => { HOST.xr.setWalk(true); HOST.xr.walkReset(); HOST.ships.launch(true); window.__wtick(2); });
+    await sp.evaluate(() => { HOST.xr.setWalk(true); HOST.xr.walkReset(); SHIP.launch(true); window.__wtick(2); });
     const t0 = await sp.evaluate(() => HOST.xr.travel());
     await sp.evaluate(() => { const a = window.__w.R.gamepad.axes; a[2] = 0.9; window.__wtick(10); a[2] = 0; window.__wtick(2); });
     const t1 = await sp.evaluate(() => HOST.xr.travel());
@@ -21915,7 +21921,7 @@ if (runs('spaceship')) {
     const push = async () => { await sp.evaluate(() => { const a = window.__w.R.gamepad.axes; a[2] = 0.8; a[3] = 0.5; window.__wtick(20); a[2] = 0; a[3] = 0; window.__wtick(1); }); };
     const o0 = await orb(); await push(); const o1 = await orb();
     if (!(await st()).flying || JSON.stringify(o1) !== JSON.stringify(o0)) bad.push('flying, the explore view moved: ' + JSON.stringify([o0, o1]));
-    await sp.evaluate(() => { HOST.ships.launch(false); window.__wtick(2); });
+    await sp.evaluate(() => { SHIP.launch(false); window.__wtick(2); });
     await push(); const o2 = await orb();
     if (Math.abs(o2[0] - o1[0]) + Math.abs(o2[1] - o1[1]) < 1 || Math.abs(o2[2] - o1[2]) < 1e-3) bad.push('landed, the right stick did not spin and zoom the explore view: ' + JSON.stringify([o1, o2]));
     if (bad.length) errors.push(...bad.map(b => 'spaceship: ' + b));
@@ -21926,10 +21932,10 @@ if (runs('spaceship')) {
     await fresh();
     const r = await sp.evaluate(() => {
       const n = Math.round(performance.now());
-      HOST.ships.presIn('zz', { lt: 1, p: [0, 1.2, -1], q: [0, 0, 0, 1], s: 100, h: 100 }, n);
-      HOST.ships.fxIn({ e: [{ k: 'b', i: 1, o: [0, 1.2, -1], d: [0, 0, 1], v: 8, t: Math.round(HOST.ships.state().rt || n) }] }, 'zz');
+      SHIP.presIn('zz', { lt: 1, p: [0, 1.2, -1], q: [0, 0, 0, 1], s: 100, h: 100 }, n);
+      SHIP.fxIn({ e: [{ k: 'b', i: 1, o: [0, 1.2, -1], d: [0, 0, 1], v: 8, t: Math.round(SHIP.state().rt || n) }] }, 'zz');
       window.__wtick(2);
-      const s = HOST.ships.state();
+      const s = SHIP.state();
       return { frame: s.frame, remote: s.remote.length, bolts: s.bolts.filter(b => b.pilot === 'zz').length, pilots: s.pilots, leader: s.leader, me: s.me };
     });
     if (r.frame !== 'own' || r.remote || r.bolts || r.pilots.length !== 1 || r.leader !== r.me) bad.push(JSON.stringify(r));
@@ -21941,15 +21947,15 @@ if (runs('spaceship')) {
     await openS('qubits');
     await hold('R', [0.2, 1.1, -0.3]);
     const press = id => sp.evaluate(id => { HOST.collab.panelOpen(true); HOST.collab.menuTab('settings'); window.__wtick(2); const r = HOST.collab.menuFind(id); if (r && r.fn) r.fn(); return !!(r && r.fn); }, id);
-    if (!await press('ship')) bad.push('no Spaceship row to press');
+    if (!await press('extra:ships')) bad.push('no Spaceship row to press');
     await tick(2);
     const a = await st();
     if (!a.flying) bad.push('the row did not launch');
     await sp.evaluate(() => HOST.collab.panelOpen(true)); await tick(2);
-    const lbl = await sp.evaluate(() => { const r = HOST.collab.menuFind('ship'); return r ? r.label || r.text || '' : ''; });
-    await press('ship'); await tick(2);
+    const lbl = await sp.evaluate(() => { const r = HOST.collab.menuFind('extra:ships'); return r ? r.label || r.text || '' : ''; });
+    await press('extra:ships'); await tick(2);
     if ((await st()).flying) bad.push('the row did not land (' + lbl + ')');
-    await press('ship'); await tick(2);
+    await press('extra:ships'); await tick(2);
     // another story: still flying, drawn in its scene
     await sp.evaluate(() => HOST.go('flock'));
     const ok = await sp.waitForFunction(() => HOST.curKey === 'flock' && !HOST.busy && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), null, { timeout: 60000 }).then(() => true, () => false);
@@ -21967,7 +21973,7 @@ if (runs('spaceship')) {
     // heading out along +x from the launch spot, level, the set moving: it flies on past where the arena's edge was
     // (5 m), never turned back, and the set's middle comes after it
     const c = (await st()).c;
-    await sp.evaluate(c => { HOST.ships.debug.place([c[0], 1.5, c[1]], -Math.PI / 2, 0); HOST.ships.debug.freeze(false); }, c);
+    await sp.evaluate(c => { SHIP.debug.place([c[0], 1.5, c[1]], -Math.PI / 2, 0); SHIP.debug.freeze(false); }, c);
     let far = 0, inward = false;
     for (let k = 0; k < 40; k++) {
       await tick(10);
@@ -21976,7 +21982,7 @@ if (runs('spaceship')) {
       if (r > 1 && (-Math.sin(s.yaw) * dx - Math.cos(s.yaw) * dz) < 0) inward = true;
     }
     const sf = await st(), gap = sf.setC ? Math.hypot(sf.p[0] - sf.setC[0], sf.p[2] - sf.setC[1]) : -1, moved = sf.setC ? Math.hypot(sf.setC[0] - c[0], sf.setC[1] - c[1]) : 0;
-    await sp.evaluate(() => HOST.ships.debug.freeze(true));
+    await sp.evaluate(() => SHIP.debug.freeze(true));
     if (far < 6 || inward) bad.push('past the old edge: the furthest ' + far.toFixed(3) + ' m, turned back ' + inward);
     if (!sf.setC || moved < 3 || gap > 4) bad.push('the set\'s middle: moved ' + moved.toFixed(2) + ' m, ' + gap.toFixed(2) + ' m behind the ship (' + JSON.stringify(sf.setC) + ')');
     // the strip and the arrow: the head turned away from the ship
@@ -21993,7 +21999,7 @@ if (runs('spaceship')) {
       const m = new THREE.Matrix4().compose(new THREE.Vector3(1.0, 1.5, 0), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2), new THREE.Vector3(1, 1, 1));
       W.real.set(sp, m);
       W.planes = new Set([{ planeSpace: sp, polygon: [{ x: -2, y: 0, z: -2 }, { x: 2, y: 0, z: -2 }, { x: 2, y: 0, z: 2 }, { x: -2, y: 0, z: 2 }], orientation: 'vertical', semanticLabel: 'wall' }]);
-      HOST.ships.debug.place([0, 1.5, 0], -Math.PI / 2, 0);
+      SHIP.debug.place([0, 1.5, 0], -Math.PI / 2, 0);
       window.__wtick(1);
     });
     let maxX = 0;
@@ -22002,13 +22008,13 @@ if (runs('spaceship')) {
     if (maxX < 1.5 || -Math.sin(w.yaw) < 0.9) bad.push('the wall: the furthest x ' + maxX.toFixed(3) + ', heading x ' + (-Math.sin(w.yaw)).toFixed(2) + ' (stopped or turned by the wall)');
     await sp.evaluate(() => { const W = window.__w; W.planes = null; HOST.mode = 'immersive-vr'; W.s.environmentBlendMode = 'opaque'; W.s.enabledFeatures = []; });
     // additive light only: its colour added, the layer's alpha kept (v134: no black halo round the glows in AR)
-    const look = await sp.evaluate(() => HOST.ships.debug.materials().map(m => ({ t: m.type, tr: !!m.transparent, op: m.opacity, add: m.blending === THREE.CustomBlending && m.blendSrc === THREE.OneFactor && m.blendDst === THREE.OneFactor, keep: m.blendSrcAlpha === THREE.ZeroFactor && m.blendDstAlpha === THREE.OneFactor, old: m.blending === THREE.AdditiveBlending })));
+    const look = await sp.evaluate(() => SHIP.debug.materials().map(m => ({ t: m.type, tr: !!m.transparent, op: m.opacity, add: m.blending === THREE.CustomBlending && m.blendSrc === THREE.OneFactor && m.blendDst === THREE.OneFactor, keep: m.blendSrcAlpha === THREE.ZeroFactor && m.blendDstAlpha === THREE.OneFactor, old: m.blending === THREE.AdditiveBlending })));
     const see = look.filter(m => (m.tr && !(m.add && m.keep)) || m.op < 1 || m.old);
     if (see.length || !look.some(m => m.add)) bad.push('see-through materials (or additive ones that write alpha): ' + JSON.stringify(see));
     // the glows and the shield's ring drawn over a see-through background (alpha 0, as in AR): light added, the alpha
     // left at 0 everywhere, its square's corners too (until v134 the whole square went opaque: a black halo)
     const px = await sp.evaluate(() => {
-      const mats = HOST.ships.debug.materials(), gm = mats.find(m => m.type === 'ShaderMaterial' && /gl_PointCoord/.test(m.fragmentShader)), rm = mats.find(m => m.type === 'MeshBasicMaterial' && m.blending === THREE.CustomBlending);
+      const mats = SHIP.debug.materials(), gm = mats.find(m => m.type === 'ShaderMaterial' && /gl_PointCoord/.test(m.fragmentShader)), rm = mats.find(m => m.type === 'MeshBasicMaterial' && m.blending === THREE.CustomBlending);
       const c = document.createElement('canvas'); c.width = c.height = 64;
       const r = new THREE.WebGLRenderer({ canvas: c, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
       r.setClearColor(0x000000, 0);
@@ -22106,7 +22112,11 @@ if (runs('goggles')) {
     if (await ss('!!XR.ctrls[1].grab')) out.push('the hand still holds them');
     const hid = await ss('[GL.world.visible, XR.main.mesh.visible, XR.foot.mesh.visible]');
     if (hid.some(Boolean)) out.push('the scene or its panels still shown while the game is drawn: ' + hid);
-    if (!await sp.evaluate(() => /Not while you wear the VR goggles/.test(HOST.ships.whyNot()))) out.push('the spaceship is not refused while they are on');
+    // (the controllers the game's through the shell's slot, v373: its holder; the spaceship extra, where it is here, refused)
+    const held = await sp.evaluate(async () => { const S = HOST.extras.get('ships') || (HOST.extras.meta('ships') && await HOST.extras.load('ships') ? HOST.extras.get('ships') : null); return [HOST.extras.holder(), S ? S.whyNot() : null]; });
+    if (held[0] !== 'flight') out.push('the controllers are not the goggles\' game\'s (the shell\'s holder: ' + JSON.stringify(held[0]) + ')');
+    if (held[1] !== null && !/Not while you wear the VR goggles/.test(held[1])) out.push('the spaceship is not refused while they are on: ' + held[1]);
+    if (SHIPS_HERE && held[1] === null) out.push('the spaceship extra is listed but did not load');
     if (!await sp.evaluate(() => HOST.flight.claims(window.__g.R))) out.push('the right controller is not the game\'s');
     if (await sp.evaluate(() => HOST.flight.state().grip) !== 0) out.push('the grip that carried them is a throttle before it is let go');
     // the same grip still held, pulled away: nothing (it must be let go first)
@@ -22125,6 +22135,28 @@ if (runs('goggles')) {
     const rc = await sp.evaluate(() => [HOST.flight.on(), window.__g.ref.ls.length, (HOST.collab.notes().slice(-1)[0] || {}).text || '']);
     if (rc[0] || rc[1] !== 0 || !/origin/.test(rc[2])) out.push('a recentre did not take them off (on, listeners, notice): ' + JSON.stringify(rc));
     await sp.evaluate(() => { const g = window.__g; HOST.cur.peek('xrEnded()'); HOST.session = null; HOST.renderer.xr.getReferenceSpace = g.getRef; });
+    bad(out);
+  });
+  // (v373) goggles naming an extra: the record's game, kept on goggles only; the card's They start row offers the flight and
+  // every extra listed here (the spaceships where they are), and says when the one named is not on this device
+  await step('goggles: a pair naming an extra (the record\'s game): kept on goggles only; the card offers the flight and the extras listed here, and says when the one named is not here', async () => {
+    const out = [];
+    const k = await ss(`[(norm('p', { shape: 'goggles', p: [0, 1, 0], game: 'ships' }) || {}).game, norm('p', { shape: 'cube', p: [0, 1, 0], game: 'ships' }), 'game' in (norm('p', { shape: 'goggles', p: [0, 1, 0], game: 'flight' }) || { game: 1 }), norm('p', { shape: 'goggles', p: [0, 1, 0], game: 'Not A Key' })]`);
+    if (k[0] !== 'ships' || k[1] !== null || k[2] !== false || k[3] !== null) out.push('the record\'s game (kept, on a cube, flight, a bad key): ' + JSON.stringify(k));
+    const id = await ss(`(STU.edit = true, X.tab = "add", renderPanes(), addShape('goggles'))`);
+    const card = () => ss(`(select('${id}'), X.tab = 'item', renderPanes(), document.querySelector("#stuPane") ? document.querySelector("#stuPane").textContent : document.body.textContent)`);
+    const c0 = await card();
+    if (!/They start/.test(c0) || !/The flight/.test(c0) || (SHIPS_HERE && !/Spaceships/.test(c0))) out.push('the card\'s They start row (the flight' + (SHIPS_HERE ? ', the spaceships' : '') + '): ' + c0.slice(0, 300));
+    await ss(`(itemAct('game', 'ships', '${id}'), 0)`);
+    const g1 = await ss(`STU.items.get('${id}').rec.game`), c1 = await card();
+    if (g1 !== 'ships') out.push('the row did not set the game: ' + JSON.stringify(g1));
+    if (SHIPS_HERE && !/to start Spaceships/.test(c1)) out.push('the card does not say they start the spaceships: ' + c1.slice(0, 300));
+    await ss(`(itemAct('game', 'nothere', '${id}'), 0)`);
+    const c2 = await card();
+    if (!/which is not on this device/.test(c2)) out.push('a game not here is not said: ' + c2.slice(0, 300));
+    await ss(`(itemAct('game', '', '${id}'), 0)`);
+    if (await ss(`'game' in STU.items.get('${id}').rec`)) out.push('the flight again did not drop the game from the record');
+    await ss(`(itemAct('del', null, '${id}'), STU.edit = false, 0)`);
     bad(out);
   });
   await step('goggles: the game on a page (the preview): the ppicell package\'s proteins and links, a scan, a link followed, a few draw calls, the bubble\'s fade (0.3 to 0.5 m) and pause (0.4 m), off again', async () => {
@@ -24795,7 +24827,7 @@ if (runs('developer mode')) {
     const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(import.meta.url))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
       // (takes.js: part of the shell since v304, which release.mjs reads; without it the copy's release threw before a word)
-      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
       // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
       // December 2026, when version.json lost its packages block)

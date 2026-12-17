@@ -488,11 +488,14 @@ await group(['shell:menu:story', 'shell:menu:settings', 'shell:menu:circles', 's
     await page.evaluate(() => HOST.collab.panelOpen(false)); await warm(page, 300);
     await scene('shell:fps-readout', async () => { await page.evaluate(() => HOST.xr.setFps(true)); await warm(page, 1200); add('shell:fps-readout', await meas(page), { note: 'qubits playing, the frame-rate read-out on' }); await page.evaluate(() => HOST.xr.setFps(false)); });
     await scene('shell:subtitles', async () => { await page.evaluate(() => HOST.xr.setSubs(true)); await warm(page, 1200); add('shell:subtitles', await meas(page), { note: 'qubits playing, subtitles on' }); await page.evaluate(() => HOST.xr.setSubs(false)); });
+    // (the spaceship extra, extras/ships/, v373: measured when its folder is here; without it, one line says so)
     await scene('shell:spaceship', async () => {
-      await page.evaluate(() => { HOST.ships.debug.place([0, 1.5, 0], 0, 0); HOST.ships.launch(true); }); await warm(page, 1500);
-      const s = await page.evaluate(() => { const x = HOST.ships.state(); return { flying: x.flying, drones: (x.drones || []).length, targets: (x.targets || []).length }; });
+      const here = await page.evaluate(async () => !!(HOST.extras && HOST.extras.meta('ships') && await HOST.extras.load('ships')));
+      if (!here) { add('shell:spaceship', null, { note: 'skipped: no spaceship extra in this copy (extras/ships/)' }); return; }
+      await page.evaluate(() => { const S = HOST.extras.get('ships'); S.debug.place([0, 1.5, 0], 0, 0); S.launch(true); }); await warm(page, 1500);
+      const s = await page.evaluate(() => { const x = HOST.extras.get('ships').state(); return { flying: x.flying, drones: (x.drones || []).length, targets: (x.targets || []).length }; });
       add('shell:spaceship', await meas(page), { note: 'qubits playing, a ship flying with drones and targets', ship: s });
-      await page.evaluate(() => HOST.ships.launch(false));
+      await page.evaluate(() => HOST.extras.get('ships').launch(false));
     });
   } finally { await close(); }
 });

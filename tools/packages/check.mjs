@@ -189,7 +189,7 @@ const RULES = [
   [/\bnew\s+THREE\.WebGLRenderer\b/, 'new THREE.WebGLRenderer: the renderer is made with HOST.makeRenderer'],
   [/\blocation\.href\s*=(?!=)|\blocation\.(?:assign|replace)\s*\(|\bhistory\.pushState\s*\(/, 'navigates the page: a story never does (HOST.go to change story)'],
   [/\bHOST\.start\s*\(/, 'HOST.start: from inside a story, HOST.go(key)'],
-  [/\bbuttons\s*\[\s*4\s*\]/, 'reads buttons[4] (A or X): the spaceship\'s boost'],
+  [/\bbuttons\s*\[\s*4\s*\]/, 'reads buttons[4] (A or X): kept for the extras (extras/, the spaceship\'s boost)'],
   [/\beval\s*\(|\bnew\s+Function\s*\(/, 'eval or new Function outside the engine\'s own peek'],
   // (v297) an address opens only through the shell's gate, HOST.link: https only, no secrets in it, nothing on the bench, a
   // headset's session ended and its place kept. A lint, not a guarantee: it finds window.open( and window['open']( (and

@@ -2724,9 +2724,14 @@ async function narrationRound() {
 // device and the page; a pickup B flies through given to B by A, and one claimed by both at once given once; A lands: B
 // leads and takes the set over where it was (the drones in place, their health and the pickups' times kept); A, back,
 // fires at B: B decides, every device sees shield 80, then B destroyed and A credited (the page's people list too), B back
-// 5 s later full; no room key written by the game, and no effect reaching a story's effect hook
+// 5 s later full; no room key written by the game, and no effect reaching a story's effect hook. Since v373 the ships are
+// an extra (extras/ships/, HOST.extras): their presence part is x.ships, their effects' key x.ships
+// whether this copy lists the spaceship extra (extras/index.json, served by the relay)
+const shipsHere = async () => { try { const r = await fetch(base() + 'extras/index.json', { cache: 'no-store' }); const j = r.ok ? await r.json() : null; return !!(j && Array.isArray(j.extras) && j.extras.some(m => m && m.key === 'ships')); } catch (e) { return false; } };
 async function shipsRound() {
   const K1 = 'qubits', K2 = 'proteins';
+  // (an extra since v373, extras/ships/: a copy without it passes this round over with one line saying so)
+  if (!await shipsHere()) { console.log('  shipsRound: passed over: no spaceship extra in this copy (extras/ships/ is not listed in extras/index.json)'); return; }
   const P = await open('#stories');
   await P.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
   await until(P, () => HOST.collab.status === 'open', null, 10000);
@@ -2736,6 +2741,8 @@ async function shipsRound() {
   const [S1, S2] = await P.evaluate(([a, b]) => [HOST.collab.stations().find(s => s.story === a), HOST.collab.stations().find(s => s.story === b)], [K1, K2]);
   const A = await open('#s=' + rc, { width: 320, height: 200 }), B = await open('#s=' + rc, { width: 320, height: 200 });
   for (const H of [A, B]) { await until(H, () => HOST.collab.status === 'open' && HOST.collab.stations().length === 2, null, 20000); await ready(H, 'airports'); }
+  // (SHIP: the spaceship extra's api in each page, HOST.extras.get('ships'), loaded now as a session's start would)
+  for (const H of [P, A, B]) await H.evaluate(async () => { await HOST.extras.load('ships'); if (!Object.getOwnPropertyDescriptor(window, 'SHIP')) Object.defineProperty(window, 'SHIP', { get: () => HOST.extras.get('ships'), configurable: true }); });
   const pid = await P.evaluate(() => HOST.collab.id), aid = await A.evaluate(() => HOST.collab.id), bid = await B.evaluate(() => HOST.collab.id);
   await P.evaluate(f => HOST.collab.publish([[HOST.room.frameKey('U1'), f]]), frameFor(ROOM, 'U1', pid, Date.now() - 60000));
   await until(P, () => !HOST.collab.internals().pending.size, null, 3000);
@@ -2747,7 +2754,7 @@ async function shipsRound() {
   };
   const both = ms => Promise.all([frames(A, ms), frames(B, ms)]);
   const all3 = ms => Promise.all([frames(A, ms), frames(B, ms), sleep(ms)]);
-  const ss = H => H.evaluate(() => HOST.ships.state());
+  const ss = H => H.evaluate(() => SHIP.state());
   // (the ships' own clocks are the relay's here: frames real time apart)
   const effects = H => H.evaluate(() => { const C = HOST.collab.internals(), h = C.hook; if (h && h.effect && !h.effect.__count) { const f = h.effect; h.effect = function () { window.__fxHook = (window.__fxHook || 0) + 1; return f.apply(this, arguments); }; h.effect.__count = true; } return window.__fxHook || 0; });
   try {
@@ -2766,16 +2773,16 @@ async function shipsRound() {
     const keys0 = (await roomInfo(rc)).keys, seq0 = (await roomInfo(rc)).seq;
     for (const H of [A, B]) await effects(H);
     // ---- A launches (the right stick clicked twice); B sees its ship, smoothed, by the relay's clock
-    await A.evaluate(() => { const X = window.__xr, b = X.R.gamepad.buttons[3]; for (let k = 0; k < 2; k++) { b.pressed = true; X.step(); b.pressed = false; X.step(); } HOST.ships.debug.freeze(true); HOST.ships.debug.track(true); });
-    await B.evaluate(() => HOST.ships.debug.freeze(true));
+    await A.evaluate(() => { const X = window.__xr, b = X.R.gamepad.buttons[3]; for (let k = 0; k < 2; k++) { b.pressed = true; X.step(); b.pressed = false; X.step(); } SHIP.debug.freeze(true); SHIP.debug.track(true); });
+    await B.evaluate(() => SHIP.debug.freeze(true));
     await both(1500);
     const a1 = await ss(A);
     // B's drawn ship against A's own track at the render time B drew it at, over a second of frames
     const errs = [];
     for (let k = 0; k < 8; k++) {
       await both(120);
-      const b = await B.evaluate(() => { const s = HOST.ships.state(); return { rt: s.rt, r: s.remote[0] || null }; });
-      const tr = await A.evaluate(() => HOST.ships.debug.track());
+      const b = await B.evaluate(() => { const s = SHIP.state(); return { rt: s.rt, r: s.remote[0] || null }; });
+      const tr = await A.evaluate(() => SHIP.debug.track());
       if (!b.r || !b.r.p) continue;
       let i = tr.findIndex(x => x[0] >= b.rt);
       if (i <= 0) continue;
@@ -2795,7 +2802,7 @@ async function shipsRound() {
     check('ships: alone in the air, A leads: 2 drones and 3 targets, which B draws where A has them', a1.lead && a1.leader === aid && a1.drones.length === 2 && a1.targets.length === 3 &&
       b1.leader === aid && !b1.lead && same(ad, bd) && same(a1.targets.map(t => [t.id, t.p]), b1.targets.map(t => [t.id, t.p])), JSON.stringify({ a: [a1.leader, ad], b: [b1.leader, bd] }));
     // ---- B launches: a third drone, the set kept (co-op)
-    await B.evaluate(() => HOST.ships.launch(true));
+    await B.evaluate(() => SHIP.launch(true));
     await both(1500);
     const a2 = await ss(A), b2 = await ss(B);
     check('ships: B launches: a third drone, the set kept (the same targets and the first two drones), A still leading',
@@ -2803,16 +2810,16 @@ async function shipsRound() {
       same(a2.targets.map(t => [t.id, t.p]), b2.targets.map(t => [t.id, t.p])), JSON.stringify({ a: a2.drones, b: b2.drones }));
     // ---- A and B hit the same drone: d1 1.4 m ahead of A's ship along -x, 1.4 m ahead of B's along -z
     const c = [0.5, 1.4, 0.5];
-    await A.evaluate(c => { HOST.ships.debug.drone('d1', { p: c }); HOST.ships.debug.target('t1', { p: [c[0] + 3, 2.2, c[2] + 3] }); }, c);
+    await A.evaluate(c => { SHIP.debug.drone('d1', { p: c }); SHIP.debug.target('t1', { p: [c[0] + 3, 2.2, c[2] + 3] }); }, c);
     await both(400);
-    const aim = (H, from, yaw) => H.evaluate(([p, y]) => HOST.ships.debug.place(p, y, 0), [from, yaw]);
+    const aim = (H, from, yaw) => H.evaluate(([p, y]) => SHIP.debug.place(p, y, 0), [from, yaw]);
     // (A out of the way before B shoots: after its own shots A flies on along its line through the drone's spot, where B's
     // bolt could hit A's ship first; 1.2 m above B's line, flying across it)
     const clearA = () => aim(A, [-2, 2.6, 3], Math.PI / 2);
     // (the trigger held until a bolt of this ship's is in the air, a few frames at most: a frame of a page drawing in
     // software may pass without the ship's step; false when none went)
     const shot = H => H.evaluate(async () => {
-      const X = window.__xr, b = X.R.gamepad.buttons[0], me = HOST.ships.state().me, mine = () => HOST.ships.state().bolts.filter(B => B.pilot === me && !B.dr).length, n0 = mine();
+      const X = window.__xr, b = X.R.gamepad.buttons[0], me = SHIP.state().me, mine = () => SHIP.state().bolts.filter(B => B.pilot === me && !B.dr).length, n0 = mine();
       let went = false;
       b.pressed = true; b.value = 1;
       for (let k = 0; k < 8 && !went; k++) { X.step(); went = mine() > n0; if (!went) await new Promise(r => setTimeout(r, 16)); }
@@ -2836,7 +2843,7 @@ async function shipsRound() {
     for (const H of [A, A]) { await aim(H, [c[0] + 1.4, c[1], c[2]], Math.PI / 2); await shot(H); await all3(350); }
     await clearA(); await aim(B, [c[0], c[1], c[2] + 2.4], 0); const went5 = await shot(B);
     await all3(800);
-    const a5 = await ss(A), b5 = await ss(B), p5 = await P.evaluate(([b]) => [HOST.ships.state().kills[b] || null, HOST.ships.person(b)], [bid]);
+    const a5 = await ss(A), b5 = await ss(B), p5 = await P.evaluate(([b]) => [SHIP.state().kills[b] || null, SHIP.person(b)], [bid]);
     const d5 = a5.drones.find(d => d.id === 'd1');
     check('ships: B\'s bolt destroys it: credited to B on A, B and the page (its people list), not to A',
       !!d5 && !d5.a && (a5.kills[bid] || {}).bots === 1 && !(a5.kills[aid] || {}).bots && (b5.kills[bid] || {}).bots === 1 && !!p5[0] && p5[0].bots === 1 && /destroyed 0 ships and 1 drone or target/.test(p5[1]),
@@ -2844,7 +2851,7 @@ async function shipsRound() {
     // ---- B's frames pause 2.6 s (its system menu open) while A flies on: B heard A meanwhile, so its first frame back
     // keeps A the leader (until v134 a pilot's presence was stamped with the frame's time, stale while frames paused)
     await frames(A, 2600);
-    const pause = await B.evaluate(() => { window.__xr.step(); const s = HOST.ships.state(); return { lead: s.lead, leader: s.leader }; });
+    const pause = await B.evaluate(() => { window.__xr.step(); const s = SHIP.state(); return { lead: s.lead, leader: s.leader }; });
     await both(400);
     check('ships: B\'s frames pause 2.6 s while A flies on (B hearing A meanwhile): its first frame back keeps A the leader', !pause.lead && pause.leader === aid, JSON.stringify(pause));
     // ---- B misses A's presence a moment (a Wi-Fi hiccup, A's system menu open; here B's quiet time made 0, so A goes quiet
@@ -2853,25 +2860,25 @@ async function shipsRound() {
     // come (a page drawing in software, a headset busy a moment: the bolt and B's word both in before A's next frame)
     // (a pickup far from both, which B's copy of the set takes with it: given away by A meanwhile, it goes from B's copy
     // too, or it would come back there once B forgets it was given)
-    await A.evaluate(c => HOST.ships.debug.drone('d2', { p: c, s: 30, h: 60, a: true }), c);
-    const kp = await A.evaluate(() => HOST.ships.debug.pickup('b', [-3, 2.5, -3], 60000));
+    await A.evaluate(c => SHIP.debug.drone('d2', { p: c, s: 30, h: 60, a: true }), c);
+    const kp = await A.evaluate(() => SHIP.debug.pickup('b', [-3, 2.5, -3], 60000));
     for (let k = 0; k < 20; k++) { await both(300); if ((await ss(B)).pickups.some(x => x.id === kp)) break; }
-    await B.evaluate(() => HOST.ships.times({ quiet: 0 }));
-    const bLed = await until(B, () => { window.__xr.step(); return HOST.ships.state().lead; }, null, 6000);
+    await B.evaluate(() => SHIP.times({ quiet: 0 }));
+    const bLed = await until(B, () => { window.__xr.step(); return SHIP.state().lead; }, null, 6000);
     const kIn = (await ss(B)).pickups.some(x => x.id === kp);
-    await A.evaluate(id => HOST.ships.debug.claim(id), kp); await frames(A, 400);
-    const kOut = await until(B, id => { window.__xr.step(); const s = HOST.ships.state(); return s.lead && !s.pickups.some(x => x.id === id); }, kp, 4000);
+    await A.evaluate(id => SHIP.debug.claim(id), kp); await frames(A, 400);
+    const kOut = await until(B, id => { window.__xr.step(); const s = SHIP.state(); return s.lead && !s.pickups.some(x => x.id === id); }, kp, 4000);
     // (B 0.5 m behind the drone, so B decides within a frame or two: a bolt the leader first sees more than 2.75 s after it
     // was fired is dropped unswept, and A takes no frames meanwhile)
     await clearA(); await aim(B, [c[0], c[1], c[2] + 0.5], 0); const tShot = Date.now(), went6 = await shot(B);
-    const bSaid = await until(B, () => { window.__xr.step(); const d = HOST.ships.state().drones.find(x => x.id === 'd2'); return !!d && d.s === 10; }, null, 6000);
+    const bSaid = await until(B, () => { window.__xr.step(); const d = SHIP.state().drones.find(x => x.id === 'd2'); return !!d && d.s === 10; }, null, 6000);
     await sleep(250);
     const held = (Date.now() - tShot) / 1000;
     await frames(A, 800);
     const dA = (await ss(A)).drones.find(d => d.id === 'd2');
-    await B.evaluate(() => HOST.ships.times(null));
+    await B.evaluate(() => SHIP.times(null));
     // (A's presence, its ship and its set in it, goes out from its frames)
-    const back = (await Promise.all([frames(A, 4000), until(B, a => { window.__xr.step(); const s = HOST.ships.state(); return s.leader === a && !s.lead; }, aid, 8000)]))[1];
+    const back = (await Promise.all([frames(A, 4000), until(B, a => { window.__xr.step(); const s = SHIP.state(); return s.leader === a && !s.lead; }, aid, 8000)]))[1];
     await both(800);
     const dB = (await ss(B)).drones.find(d => d.id === 'd2');
     check('ships: B, missing A\'s presence a moment, takes itself for the leader; its bolt on a drone still counts on A, the leader (its shield 30 to 10), a pickup A gives away meanwhile goes from B\'s own copy, and once B hears A again A leads on both and B draws it so',
@@ -2879,26 +2886,26 @@ async function shipsRound() {
     // ---- a pickup B flies through: B claims, A gives it to B (rapid fire on B, gone for all)
     // (B at a known place in its arena, flying -z; the pickup 1.4 m ahead of it; none coming by themselves meanwhile; frames
     // until B has flown past it: a page drawing in software takes its frames far apart, and a frame moves at most 0.1 s)
-    await A.evaluate(() => { HOST.ships.debug.clearPicks(); HOST.ships.debug.next(1e9); });
-    await B.evaluate(() => HOST.ships.debug.place([4, 1.5, 3], 0, 0));
-    const kid = await A.evaluate(() => HOST.ships.debug.pickup('r', [4, 1.5, 1.6]));
+    await A.evaluate(() => { SHIP.debug.clearPicks(); SHIP.debug.next(1e9); });
+    await B.evaluate(() => SHIP.debug.place([4, 1.5, 3], 0, 0));
+    const kid = await A.evaluate(() => SHIP.debug.pickup('r', [4, 1.5, 1.6]));
     for (let k = 0; k < 34; k++) { await both(300); const s = await ss(B); if (s.p[2] < 1.2 || s.rapid > 0) break; }
     await both(800);
-    const a6 = await ss(A), b6 = await ss(B), p6 = await P.evaluate(() => HOST.ships.state().pickups.length);
+    const a6 = await ss(A), b6 = await ss(B), p6 = await P.evaluate(() => SHIP.state().pickups.length);
     check('ships: a pickup B flies through is given to B by A: B\'s rapid fire on, the pickup gone for everyone',
       !!kid && b6.rapid > 0 && a6.rapid === 0 && !a6.pickups.some(k => k.id === kid) && !b6.pickups.some(k => k.id === kid) && p6 === 0, JSON.stringify({ kid, rapid: [a6.rapid, b6.rapid], picks: [a6.pickups, b6.pickups, p6] }));
     // both claiming one at once: given to one only
-    const k2 = await A.evaluate(() => HOST.ships.debug.pickup('s', [3.5, 2.8, -3.5]));
+    const k2 = await A.evaluate(() => SHIP.debug.pickup('s', [3.5, 2.8, -3.5]));
     await both(500);
-    await Promise.all([A.evaluate(id => HOST.ships.debug.claim(id), k2), B.evaluate(id => HOST.ships.debug.claim(id), k2)]);
+    await Promise.all([A.evaluate(id => SHIP.debug.claim(id), k2), B.evaluate(id => SHIP.debug.claim(id), k2)]);
     await both(1200);
     const a7 = await ss(A), b7 = await ss(B), given = [a7.extra > 0, b7.extra > 0].filter(Boolean).length;
     check('ships: a pickup claimed by both at once is given to one only', given === 1 && !a7.pickups.some(k => k.id === k2) && !b7.pickups.some(k => k.id === k2), JSON.stringify({ extra: [a7.extra, b7.extra] }));
     // ---- A lands: B leads, taking the set over where it was (the drones in place, their health, the pickups' times)
-    const k3 = await A.evaluate(() => HOST.ships.debug.pickup('b', [-3.5, 2.8, 3.5], 20000));
+    const k3 = await A.evaluate(() => SHIP.debug.pickup('b', [-3.5, 2.8, 3.5], 20000));
     await both(800);
     const before = await ss(B);
-    await A.evaluate(() => HOST.ships.launch(false));
+    await A.evaluate(() => SHIP.launch(false));
     await both(1500);
     const after = await ss(B), aa = await ss(A);
     // (those it keeps: d3 goes with the pilot who brought it; a destroyed one waits where it is until it is back)
@@ -2909,25 +2916,25 @@ async function shipsRound() {
       !aa.flying && after.lead && after.leader === bid && sameD && !!kb && !!ka && Math.abs((kb.left - ka.left) - 2300) < 1200 && after.drones.length === 2,
       JSON.stringify({ before: before.drones, after: after.drones, kb, ka, lead: after.leader }));
     // ---- A, back in the air, fires at B's ship: B decides; shield 80 everywhere; then B destroyed, A credited; back 5 s later
-    await A.evaluate(() => { HOST.ships.launch(true); HOST.ships.debug.freeze(true); });
+    await A.evaluate(() => { SHIP.launch(true); SHIP.debug.freeze(true); });
     await both(600);
-    const behind = async () => { const s = await ss(B), f = [-Math.sin(s.yaw), 0, -Math.cos(s.yaw)]; await A.evaluate(([p, y]) => HOST.ships.debug.place(p, y, 0), [[s.p[0] - f[0] * 0.9, s.p[1], s.p[2] - f[2] * 0.9], s.yaw]); };
-    await B.evaluate(() => HOST.ships.debug.place([0.5, 1.5, 2], 0, 0));
+    const behind = async () => { const s = await ss(B), f = [-Math.sin(s.yaw), 0, -Math.cos(s.yaw)]; await A.evaluate(([p, y]) => SHIP.debug.place(p, y, 0), [[s.p[0] - f[0] * 0.9, s.p[1], s.p[2] - f[2] * 0.9], s.yaw]); };
+    await B.evaluate(() => SHIP.debug.place([0.5, 1.5, 2], 0, 0));
     await behind(); await shot(A);
     await all3(700);
-    const b8 = await ss(B), a8 = await ss(A), p8 = await P.evaluate(b => HOST.ships.person(b), bid), r8 = a8.remote.find(r => r.id === bid);
+    const b8 = await ss(B), a8 = await ss(A), p8 = await P.evaluate(b => SHIP.person(b), bid), r8 = a8.remote.find(r => r.id === bid);
     check('ships: A\'s bolt hits B\'s ship: B decides, and every device shows its shield 80 (A\'s, the page\'s people list)', b8.shield === 80 && b8.health === 100 && !!r8 && r8.s === 80 && /shield 80, health 100/.test(p8),
       JSON.stringify({ b: [b8.shield, b8.health], r8, p8 }));
     // nine more (more if it won a reinforced shield): shield 0, health falling, destroyed by A
     let downAt = 0;
     for (let k = 0; k < 13 && !downAt; k++) {
-      await B.evaluate(() => HOST.ships.debug.place([0.5, 1.5, 2], 0, 0));
+      await B.evaluate(() => SHIP.debug.place([0.5, 1.5, 2], 0, 0));
       await behind(); await shot(A); await all3(260);
       const s = await ss(B);
       if (s.down) downAt = Date.now();
     }
     await all3(600);
-    const b9 = await ss(B), a9 = await ss(A), p9 = await P.evaluate(([a, b]) => [HOST.ships.state().kills[a] || null, HOST.ships.person(a), HOST.ships.person(b)], [aid, bid]);
+    const b9 = await ss(B), a9 = await ss(A), p9 = await P.evaluate(([a, b]) => [SHIP.state().kills[a] || null, SHIP.person(a), SHIP.person(b)], [aid, bid]);
     check('ships: more hits: B\'s shield, then its health gone; B destroyed by A, credited to A on A, B and the page (its people list)',
       !!downAt && b9.down && b9.killer === aid && (a9.kills[aid] || {}).ships === 1 && (b9.kills[aid] || {}).ships === 1 && !!p9[0] && p9[0].ships === 1 && /destroyed 1 ship and/.test(p9[1]) && /destroyed, back soon/.test(p9[2]),
       JSON.stringify({ downAt, b9: { down: b9.down, killer: b9.killer, kills: b9.kills }, ka: a9.kills, p9 }));
@@ -5745,12 +5752,15 @@ async function presRound(dir) {
   const al3 = (await alignedAll([H3]))[0], pp3 = await pulled(H3), n3 = await told(H3), hs3 = [H1, H2, H3];
   // the menu's Spaceship button (a controller in the right hand given, so the ship could fly): greyed on a held headset (a
   // greyed button has no region to press: menuFind finds none), not on the presenter
+  // (the spaceship extra, extras/ships/, HOST.extras since v373: in a copy without it this part of the check is passed over)
+  const shipX = await shipsHere();
   const ship = H => H.evaluate(async () => {
     const X = window.__xr, L = X.session.inputSources, was = L[0];
-    if (!HOST.ships && HOST.mods) await HOST.mods.load('ships');
+    if (!HOST.extras.get('ships')) await HOST.extras.load('ships');
+    const S = HOST.extras.get('ships');
     L[0] = { targetRayMode: 'tracked-pointer', handedness: 'right', gamepad: { axes: [0, 0, 0, 0], buttons: [] }, targetRaySpace: {} };
     HOST.collab.menuLevel({ force: true }); HOST.collab.panelOpen(true); HOST.collab.menuTab('settings'); X.step(); X.step();   // (the full menu, as the others')
-    const r = HOST.collab.menuFind('ship'), out = { loaded: !!HOST.ships, why: HOST.ships ? HOST.ships.whyNot() : 'none', has: !!r, fn: !!(r && r.fn), label: r && r.label, open: HOST.collab.menu };
+    const r = HOST.collab.menuFind('extra:ships'), out = { loaded: !!S, why: S ? S.whyNot() : 'none', has: !!r, fn: !!(r && r.fn), label: r && r.label, open: HOST.collab.menu };
     L[0] = was; HOST.collab.panelOpen(false); X.step(); return out; });
   // explore mode's stick spin (the engine's xrPoint): what a right stick pushed for 20 frames does to the view, against 20
   // frames with it at rest just before (a glide or the room's view may move it meanwhile), and the lock
@@ -5771,7 +5781,7 @@ async function presRound(dir) {
   await Promise.all(hs3.map(H => frames(H, 1500)));   // (the explore view's glide in, ended)
   const k3 = await stick(H3), k2 = await stick(H2);
   check('presenter: a headset joining while it holds is held as soon as it reads the room\'s keys (before it is pulled in), told, and pulled in; on it the menu\'s Spaceship button is greyed and the explore view\'s stick spin locked, on the presenter neither',
-    j0 && al3 && pp3 && n3.includes(T + ': Your menu still works.') && sh3.loaded && sh3.open && !sh3.has && sh3.why === '' && sh2.has && sh2.fn &&
+    j0 && al3 && pp3 && n3.includes(T + ': Your menu still works.') && (!shipX || (sh3.loaded && sh3.open && !sh3.has && sh3.why === '' && sh2.has && sh2.fn)) &&
     ex.mode1 === 'explore' && fx3 && k3.mode === 'explore' && k3.locked && !k3.spun && k2.mode === 'explore' && !k2.locked && k2.spun, JSON.stringify({ j0, al3, pp3, n3, sh3, sh2, ex: { mode0: ex.mode0, mode1: ex.mode1 }, fx3, k3, k2 }));
   // the presenter leaves (its page closed): presenter mode stays on and names it; the other headsets stay held; the dialog's
   // list and line and a headset's one-story page say it has left
