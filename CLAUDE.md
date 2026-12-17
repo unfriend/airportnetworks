@@ -126,13 +126,13 @@ the reply to the owner. A step line in `docs/now.md` older than 24 hours is move
   push; a measurement we need does: commits wait until our measuring job ends. After a push, tools or docs only too,
   wait until `status` shows the headset asking again before sending a job. A measuring job of ours goes before the
   routine parts by itself: do not cancel them for it.
-- A release has reached the headset when its status row matches `| networks-vN |` and, after that first match, three
-  more times in a row. `status` has
-  no JSON mode: with nothing listening it exits 3, so test the exit code before parsing anything.
+- A release has reached the headset when its status row matches `| networks-vN |`, then three more times in a row; a
+  change inside `extras/bench/` (no release) when the `bench` column shows its fingerprint. `status` has no JSON mode
+  and exits 3 with nothing listening: test the exit code before parsing anything.
 - Never `bench.mjs send open --to adb` for a headset whose status says *held* while a page opened from the laptop may
   be on show.
 - The plans that take headsets into a bench room (`run rooms`, `crowd`, `together`, `presenter`) run only when asked or
-  in a plan. The proxy carries no WebSocket upgrades, so a room cannot be driven from the cloud session.
+  in a plan (no room is driven from the cloud: `bench.md`).
 - For a fault of a worn headset outside bench mode, pull the owner's automatic log first (`node tools/notes/notes.mjs
   list`, `pull <id> --out <dir>`): the bench cannot show it.
 
