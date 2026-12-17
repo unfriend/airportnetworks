@@ -4,6 +4,12 @@
 // text. engine.js sets HOST.engine = { api, parts, kit, assemble } and nothing else: no listener, no timer.
 // usage (from anywhere): node tools/engine/pack.mjs          -> writes engine.js (and globe-land.js, AWAY) at the app's root
 //                        node tools/engine/pack.mjs --check  -> exits 1 if one of them is out of date
+//                        node tools/engine/pack.mjs --keep   -> adds the names every packages/*/main.js takes to the kept
+//                                                               list (KEPT_FILE; tools/release.mjs runs it at each release)
+// The engine contract (plan row EC, 16 December 2026; tools/engine/SPEC.md, "The engine contract"): a write and --check
+// both refuse (exit 1, nothing written) an engine that drops or renames a part that a story's main.js names on a //#use
+// line, or that a released story named (the kept list, tools/engine/kept-names.json), unless ALIAS below maps the old
+// name to the part it became; assemble() (late.mjs) reads an alias as that part, and engine.js carries ALIAS.
 // (Not named build.mjs: the relay's --build takes every tools/<dir>/build.mjs for a story's.) engine.js is a shell file
 // loaded on demand (HOST.mods, 'engine'): a change to it, so to any tools/engine/e*.js or kit.js, is a release (a VERSION
 // bump in sw.js, then node tools/release.mjs, which stamps its fingerprint into index.html).
@@ -20,6 +26,15 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here
 // the engine's api: a story's story.json engine (a whole number) asks for at least this; raise it when a story could need
 // what an older engine.js lacks (a new parts file, a new marker)
 export const API = 1;
+// the engine contract's aliases: { <area>: { <old name>: <the part's name now> } }, written by hand when a part a story
+// named is renamed or folded into another (the same area; never an away part: the shell fetches those by name). An alias
+// whose old name is a part again, or whose part is gone, is refused; drop an alias only when no story's main.js and no
+// kept name needs it
+export const ALIAS = {};
+// the kept list: every name a released story's main.js took, by area; only ever added to (--keep), so a story copy that
+// is still out there (an author's package on the relay, a device's cache) finds its parts in a later engine. A name
+// may be taken out by hand only when no released story ever named it (one added on dev and dropped before a release)
+export const KEPT_FILE = path.join(here, 'kept-names.json');
 // the parts kept out of engine.js, by the name of the shell's module (HOST.mods: HOST.<name>) that holds them: its file and
 // its parts by area. A part's name here is no other area's (the shell finds the file by the names on a story's //#use lines)
 export const AWAY = { globeLand: { file: 'globe-land.js', parts: { e2_scene: ['GLOBE_LAND'] } } };
@@ -36,7 +51,52 @@ export const awayFor = txt => Object.keys(AWAY).filter(m => Object.values(AWAY[m
 export function packed() {
   const parts = {};
   for (const f of fs.readdirSync(here).filter(f => /^e\d.*\.js$/.test(f)).sort()) parts[f.slice(0, -3)] = partsOf(fs.readFileSync(path.join(here, f), 'utf8'), f.slice(0, -3));
-  return { parts, kit: kitText(fs.readFileSync(path.join(here, 'kit.js'), 'utf8')) };
+  return { parts, kit: kitText(fs.readFileSync(path.join(here, 'kit.js'), 'utf8')), alias: ALIAS };
+}
+// the names each main.js under packages/ takes, by area, read off its //#from and //#use lines: [{ key, area, name }]
+export function storyNames(dir = root) {
+  const out = [], P = path.join(dir, 'packages');
+  for (const k of fs.existsSync(P) ? fs.readdirSync(P).sort() : []) {
+    const f = path.join(P, k, 'main.js');
+    if (!fs.existsSync(f)) continue;
+    let area = null;
+    for (const l of fs.readFileSync(f, 'utf8').split('\n')) {
+      const m = /^\/\/#from (\S+)[ \t]*$/.exec(l), u = /^\/\/#use (.+)$/.exec(l);
+      if (m) area = m[1];
+      else if (u && area) for (const n of u[1].trim().split(/\s+/)) out.push({ key: k, area, name: n });
+    }
+  }
+  return out;
+}
+// the kept list as { <area>: [names] } ({} with none)
+export function kept() {
+  try { const j = JSON.parse(fs.readFileSync(KEPT_FILE, 'utf8')), o = {}; for (const [a, v] of Object.entries(j)) if (Array.isArray(v)) o[a] = v; return o; }
+  catch (e) { return {}; }
+}
+export function keptText(K) {
+  const about = 'Every part name a released story\'s main.js took, by parts file: tools/engine/pack.mjs refuses an engine that '
+    + 'drops one unless its ALIAS maps it to a part. Only added to, by node tools/engine/pack.mjs --keep (tools/release.mjs runs it at each release).';
+  return `{\n  "about": ${JSON.stringify(about)},\n${Object.keys(K).sort().map(a => `  "${a}": ${JSON.stringify([...new Set(K[a])].sort())}`).join(',\n')}\n}\n`;
+}
+// the engine contract: what an engine made from these sources would break, [] when nothing. Every name a main.js under
+// packages/ takes and every kept name must be a part of its area, or an alias of one; each alias must be needed (its old
+// name no part) and lead to a part that engine.js holds (not an away one)
+export function contract(P = packed(), dir = root, K = kept()) {
+  const bad = [], parts = P.parts, alias = P.alias || {};
+  const has = (a, n) => !!parts[a] && Object.prototype.hasOwnProperty.call(parts[a], n);
+  const finds = (a, n) => has(a, n) || (!!alias[a] && Object.prototype.hasOwnProperty.call(alias[a], n) && has(a, alias[a][n]));
+  const how = (a, n) => `put the part back, or map ${n} to the part it became in tools/engine/pack.mjs's ALIAS (${a}: { ${n}: '<part>' }; tools/engine/SPEC.md, "The engine contract")`;
+  const lost = new Map();
+  for (const u of storyNames(dir)) if (!finds(u.area, u.name)) { const id = u.area + ' ' + u.name; if (!lost.has(id)) lost.set(id, []); lost.get(id).push(u.key); }
+  for (const [id, ks] of lost) { const [a, n] = id.split(' '); bad.push(`${ks.map(k => `packages/${k}/main.js`).join(', ')} take${ks.length > 1 ? '' : 's'} ${n} from ${a}, which tools/engine/${a}.js no longer has: ${how(a, n)}`); }
+  for (const [a, ns] of Object.entries(K)) for (const n of ns) if (!finds(a, n) && !lost.has(a + ' ' + n)) bad.push(`a released story took ${n} from ${a} (tools/engine/kept-names.json), which tools/engine/${a}.js no longer has: ${how(a, n)}`);
+  for (const [a, A] of Object.entries(alias)) for (const [o, to] of Object.entries(A)) {
+    if (!parts[a]) bad.push(`ALIAS names the parts file ${a}, which tools/engine/ does not have`);
+    else if (has(a, o)) bad.push(`ALIAS maps ${a} ${o} to ${to}, but ${o} is a part of ${a} again: drop the alias`);
+    else if (!has(a, to)) bad.push(`ALIAS maps ${a} ${o} to ${to}, which tools/engine/${a}.js does not have`);
+    else if (isAway(a, to)) bad.push(`ALIAS maps ${a} ${o} to ${to}, a part kept out of engine.js (AWAY): the shell fetches its file by the names on a story's //#use lines, so it would not for ${o}; keep the old name a part instead`);
+  }
+  return bad;
 }
 // (packed() is every part, the away ones too: what the builds paste, check.mjs and all.mjs put together; engine.js leaves
 // the away ones out)
@@ -50,7 +110,8 @@ export function engineText() {
 (function () {
 'use strict';
 ${assemble.toString()}
-HOST.engine = { api: ${API}, parts: ${JSON.stringify(parts)}, kit: ${JSON.stringify(kit)}, assemble };
+const alias = ${JSON.stringify(ALIAS)};
+HOST.engine = { api: ${API}, parts: ${JSON.stringify(parts)}, kit: ${JSON.stringify(kit)}, alias, assemble: (text, parts, kit, a) => assemble(text, parts, kit, a || alias) };
 })();
 `;
 }
@@ -112,8 +173,17 @@ export function drift() {
   return bad;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const bad = drift();
-  if (bad.length) { for (const b of bad) console.log(b); process.exit(1); }
+  if (process.argv.includes('--keep')) {
+    // (the kept list: the names every main.js takes now added to it, never one taken out)
+    const K = kept(), had = Object.values(K).reduce((a, v) => a + v.length, 0);
+    for (const u of storyNames()) (K[u.area] = K[u.area] || []).includes(u.name) || K[u.area].push(u.name);
+    const out = keptText(K), now = Object.values(K).reduce((a, v) => a + v.length, 0), was = fs.existsSync(KEPT_FILE) ? fs.readFileSync(KEPT_FILE, 'utf8') : null;
+    if (was !== out) { fs.writeFileSync(KEPT_FILE, out); console.log(`wrote tools/engine/kept-names.json (${now} names kept, ${now - had} new)`); }
+    else console.log(`tools/engine/kept-names.json is current (${now} names kept)`);
+    process.exit(0);
+  }
+  const bad = drift().concat(contract());
+  if (bad.length) { for (const b of bad) console.log(b); console.log('nothing written: the engine would break a story (above)'); process.exit(1); }
   // engine.js, then each file of parts kept out of it
   const files = [['engine.js', engineText()]].concat(Object.entries(AWAY).map(([name, m]) => [m.file, awayText(name)]));
   const check = process.argv.includes('--check');

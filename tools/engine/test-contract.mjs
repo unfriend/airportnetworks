@@ -1,0 +1,94 @@
+// The engine contract and the part reach (plan row EC, 17 December 2026; tools/engine/SPEC.md, "The engine contract" and
+// "The part-reach record"), on made-up changes to the packed parts, nothing written:
+// - contract() (tools/engine/pack.mjs) passes on the sources as they are; a part a story's main.js takes, taken out of the
+//   packed parts, is refused with the stories named; ALIAS mapping it to a part lets it through; a kept name gone is
+//   refused; an alias whose old name is a part again, whose part is gone or is kept apart (AWAY) is refused;
+// - assemble() (late.mjs) reads an alias as its part, and refuses a name that is neither; engine.js's HOST.engine carries
+//   ALIAS and its assemble uses it when the shell passes none;
+// - the reach (tools/engine/reach.mjs): engine.js on disk against the sources is no change; a part's code changed names
+//   the stories whose record takes it, a comment changed names none, the kit changed names every story that takes K.
+// usage: node tools/engine/test-contract.mjs   (about two seconds)
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { fileURLToPath } from 'url';
+import { packed, contract, storyNames, kept, ALIAS, engineText, AWAY } from './pack.mjs';
+import { assemble } from './late.mjs';
+import { engineAt, partsChanged, takers } from './reach.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
+let checks = 0, fails = 0;
+const ok = (c, what, more) => { checks++; if (c) console.log('ok   ' + what); else { fails++; console.log('FAIL ' + what + (more ? '\n     ' + String(more).slice(0, 600) : '')); } };
+const clone = P => ({ parts: Object.fromEntries(Object.entries(P.parts).map(([a, X]) => [a, { ...X }])), kit: P.kit, alias: JSON.parse(JSON.stringify(P.alias || {})) });
+
+const P = packed(), names = storyNames(), K = kept();
+ok(contract(P).length === 0, 'the sources as they are: no story and no kept name left without its part', contract(P).join('\n'));
+ok(names.length > 1000 && names.every(u => /^e\d_\w+$/.test(u.area)), `every main.js's //#use names read by area (${names.length})`);
+ok(Object.keys(K).length >= 7 && Object.values(K).every(v => Array.isArray(v) && v.length), 'the kept list holds names for every parts file');
+ok(JSON.stringify(P.alias) === JSON.stringify(ALIAS), 'packed() carries ALIAS');
+// (a part most stories take, by name: xrPlace of e5_xr)
+const who = names.filter(u => u.area === 'e5_xr' && u.name === 'xrPlace').map(u => u.key);
+ok(who.length > 20, `xrPlace taken by ${who.length} stories`);
+{
+  const Q = clone(P); Q.parts.e5_xr.xrPlace2 = Q.parts.e5_xr.xrPlace; delete Q.parts.e5_xr.xrPlace;
+  const bad = contract(Q, root, {});
+  ok(bad.length === 1 && bad[0].includes('packages/hello/main.js') && bad[0].includes('xrPlace from e5_xr') && bad[0].includes('ALIAS'), 'a part renamed: refused, the stories that take it named, the alias offered', bad.join('\n'));
+  Q.alias = { e5_xr: { xrPlace: 'xrPlace2' } };
+  ok(contract(Q, root, {}).length === 0, 'the same with ALIAS mapping the old name to the new: through');
+  const txt = '//#from e5_xr\n//#use xrPlace\n';
+  ok(assemble(txt, Q.parts, Q.kit, Q.alias) === P.parts.e5_xr.xrPlace + '\n', 'assemble reads the alias as the part it names');
+  let threw = '';
+  try { assemble(txt, Q.parts, Q.kit); } catch (e) { threw = e.message; }
+  ok(/has no part xrPlace/.test(threw), 'without the alias, assemble refuses the old name', threw);
+  try { threw = ''; assemble('//#from e5_xr\n//#use zzNone\n', Q.parts, Q.kit, Q.alias); } catch (e) { threw = e.message; }
+  ok(/has no part zzNone/.test(threw), 'a name neither a part nor an alias: refused');
+}
+{
+  const Q = clone(P); Q.parts.e1_head = { ...Q.parts.e1_head };
+  const bad = contract(Q, root, { e1_head: ['zzReleased'] });
+  ok(bad.length === 1 && /a released story took zzReleased from e1_head/.test(bad[0]), 'a kept name no part answers: refused', bad.join('\n'));
+  Q.alias = { e1_head: { zzReleased: 'K' } };
+  ok(contract(Q, root, { e1_head: ['zzReleased'] }).length === 0, 'the kept name aliased to a part: through');
+}
+{
+  const Q = clone(P);
+  Q.alias = { e1_head: { K: 'D2R' } };
+  ok(contract(Q, root, {}).some(b => /K is a part of e1_head again: drop the alias/.test(b)), 'an alias whose old name is a part: refused');
+  Q.alias = { e1_head: { zzOld: 'zzGone' } };
+  ok(contract(Q, root, {}).some(b => /does not have/.test(b)), 'an alias to no part: refused');
+  const [m] = Object.keys(AWAY), [area] = Object.keys(AWAY[m].parts), away = AWAY[m].parts[area][0];
+  Q.alias = { [area]: { zzOldLand: away } };
+  ok(contract(Q, root, {}).some(b => /kept out of engine\.js/.test(b)), 'an alias to a part kept apart (AWAY): refused');
+  Q.alias = { e9_none: { a: 'b' } };
+  ok(contract(Q, root, {}).some(b => /parts file e9_none/.test(b)), 'an alias in no parts file: refused');
+}
+{
+  // (engine.js as pack.mjs writes it: alias carried, and used when the shell passes three arguments)
+  const ctx = { HOST: {} };
+  vm.runInNewContext(engineText(), ctx, { filename: 'engine.js' });
+  const E = ctx.HOST.engine;
+  ok(JSON.stringify(E.alias) === JSON.stringify(ALIAS) && typeof E.assemble === 'function', 'engine.js carries ALIAS');
+  ok(E.assemble('//#from e1_head\n//#use zzOld\n', E.parts, E.kit, { e1_head: { zzOld: 'D2R' } }) === E.parts.e1_head.D2R + '\n', 'engine.js\'s assemble takes an alias given');
+  const hello = fs.readFileSync(path.join(root, 'packages', 'hello', 'main.js'), 'utf8');
+  ok(E.assemble(hello, E.parts, E.kit) === assemble(hello, P.parts, P.kit, P.alias), 'engine.js\'s assemble with three arguments, as the shell calls it: the same program as late.mjs');
+}
+{
+  const disk = engineAt(null, root);
+  const base = { parts: P.parts, kit: P.kit };
+  ok(disk && partsChanged(disk, base).parts.length === 0 && !partsChanged(disk, base).kit, 'engine.js on disk against the sources: no part changed (comments and spaces aside)');
+  // (a part some stories take and others not: the first of e2_scene taken by between 2 and 20)
+  const cnt = new Map(); for (const u of names) if (u.area === 'e2_scene') cnt.set(u.name, new Set([...(cnt.get(u.name) || []), u.key]));
+  const [pn, ks] = [...cnt].find(([, s]) => s.size >= 2 && s.size <= 20);
+  const Q = clone(P); Q.parts.e2_scene[pn] = Q.parts.e2_scene[pn] + '\nconst zzReach = 1;';
+  const c = partsChanged(base, Q), T = takers(c.parts, c.kit, Q, root);
+  ok(c.parts.length === 1 && c.parts[0].name === pn && c.parts[0].how === 'changed' && !c.kit, `a part's code changed (e2_scene ${pn}): that part, and not the kit`);
+  ok(JSON.stringify([...T.keys()].sort()) === JSON.stringify([...ks].sort()), `the stories reached are exactly those whose record takes it (${[...T.keys()].join(' ')})`);
+  const Cm = clone(P); Cm.parts.e5_xr.xrPlace = '// a comment\n' + Cm.parts.e5_xr.xrPlace;
+  ok(partsChanged(base, Cm).parts.length === 0, 'a comment added to a part: no change');
+  const Kt = clone(P); Kt.kit = Kt.kit + '\nconst zzKit = 1;\n';
+  const ck = partsChanged(base, Kt), TK = takers(ck.parts, ck.kit, Kt, root);
+  ok(ck.kit && TK.size === fs.readdirSync(path.join(root, 'packages')).filter(k => fs.existsSync(path.join(root, 'packages', k, 'src', 'program.json'))).length, `the kit changed: every story with a record (${TK.size}) reached through the part that brings it`);
+  const G = clone(P); delete G.parts.e5_xr.xrPlace;
+  ok(partsChanged(base, G).parts.some(p => p.name === 'xrPlace' && p.how === 'gone'), 'a part taken out: named as gone');
+}
+console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'}`);
+process.exit(fails ? 1 : 0);

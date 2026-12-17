@@ -21,9 +21,10 @@
 // build until COLLAB_V is raised (or added), and --check fails on a missing or stale record. A part that needs XDEF,
 // PANES or SET_ORDER (NEEDS_DECL) fails the build when the story does not declare it.
 // Every story's build also records what its program takes (the part-reach record, 7 December 2026): src/program.json,
-// a fingerprint of the whole program without comments and spaces and the parts its engine files name (programText,
-// below); the write refreshes it, --check fails on a missing or stale one, and tools/engine/all.mjs names the stories whose
-// fingerprint changed with the proofs to run.
+// a fingerprint of the story's own text without comments and spaces and the parts its engine files name (programText,
+// below); the write refreshes it, --check fails on a missing or stale one. Since 17 December 2026 (plan row EC) it holds
+// no fingerprint of the whole program, so a change to a part's text alone rewrites no story's file: tools/engine/all.mjs
+// (tools/engine/reach.mjs) names the stories whose record takes a changed part, with the proofs to run.
 // usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/, or its
 //                       import.meta.url; sets: the list of its set files, 'name' its own and '<key>/<set>' another story's
 //                       (uses, below), or their text as the build made it; engine: the engine files after the head, the
@@ -512,7 +513,7 @@ export function proof(name, sj, own, full, open = []) {
   for (const f of open) bad.push(`engine/${f}.js does not end with a newline: its last line runs into the next file's in the whole program, which a //#from line cannot keep`);
   bad.push(...needsBad(sj, own));
   let a1 = null, a2 = null;
-  try { a1 = assemble(own, P.parts, P.kit); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
+  try { a1 = assemble(own, P.parts, P.kit, P.alias); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
   if (a1 !== null && a1 !== full) bad.push(`assemble(${name}) differs from the program the build pastes (${a1.length} against ${full.length} characters)`);
   const ef = path.join(root, 'engine.js');
   if (!fs.existsSync(ef)) bad.push('no engine.js: run node tools/engine/pack.mjs');
@@ -891,37 +892,39 @@ export function shapeCheck(src, files, sets, sj) {
 }
 // ---- the part-reach record (7 December 2026): src/program.json, beside src/shape.json and like it out of the package's
 // fingerprint (the scan leaves src/ out), so it reaches no device. Every build writes it when it is out of date and
-// --check fails while it is: so a change to a shared part (tools/engine/e*.js, kit.js, a default engine file) shows in
-// git as the records of exactly the stories whose programs it changed, and tools/engine/all.mjs names them with the
-// proofs to run (same, panelsame, xrsame, a whole-story run on the headset). What it holds, nothing else (no times, no
-// paths, LF only): program, a fingerprint of the whole program put together with its comments and spaces left out
-// (tools/engine/hooks.mjs's norm, the text progdiff compares: a comment changed in a part changes no record), and lines,
-// that text's line count; own, the same fingerprint of the story's own text (its engine files as the build reads them,
-// its sets, what it takes from other stories, without the parts and the kit): a change to a shared part changes program
-// and leaves own; defaults, the engine files the story takes from tools/engine/defaults/; takes, the files of other
-// stories its build takes (uses); parts, each engine file's //#use names in order, one line an area.
+// --check fails while it is. What it holds, nothing else (no times, no paths, LF only): own, a fingerprint of the story's
+// own text (its engine files as the build reads them, a default's among them, its sets, what it takes from other stories,
+// without the parts and the kit) with its comments and spaces left out (tools/engine/hooks.mjs's norm, the text progdiff
+// compares); defaults, the engine files the story takes from tools/engine/defaults/; takes, the files of other stories
+// its build takes (uses); parts, each engine file's //#use names in order, one line an area. So the record changes when
+// main.js does, and only then. Until 17 December 2026 it also held program and lines, a fingerprint of the whole program
+// put together: a change to a part's text alone then rewrote every record that took it (32 at once, no main.js among
+// them), a shell change in the stories' folders that a story's branch must not touch (plan row EC). Which stories a
+// part's change reaches is now read from the parts named here against the parts that changed (tools/engine/reach.mjs,
+// which tools/engine/all.mjs runs), with the proofs to run (same, panelsame, xrsame, a whole-story run on the headset).
 export const PROGRAM_FILE = 'program.json';
-// (the line a --check prints for a record whose program changed, or that is missing (m[2]): tools/engine/all.mjs reads it)
-export const PROGRAM_MOVED = /^packages\/([a-z0-9-]+)\/src\/program\.json is (?:out of date \(the program changed|(missing))/gm;
+// (the line a --check prints for a record whose story's own text changed, or that is missing (m[2]): tools/engine/all.mjs
+// reads it)
+export const PROGRAM_MOVED = /^packages\/([a-z0-9-]+)\/src\/program\.json is (?:out of date \(the story's own text changed|(missing))/gm;
 const fp = t => crypto.createHash('sha256').update(norm(t)).digest('hex').slice(0, 16);
-export function programText({ full, own, files }) {
+export function programText({ own, files }) {
   const names = e => [...new Set([...e.text.matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/)))];
   const takes = [...new Set(USED.map(u => u.key + '/' + u.set + (u.upTo ? ' (cut)' : '')))];
   const about = 'What this story\'s program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): '
-    + 'program and own are fingerprints of the whole program and of the story\'s own text, comments and spaces left out. '
-    + 'When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package\'s fingerprint.';
-  return `{\n  "about": ${JSON.stringify(about)},\n  "program": "${fp(full)}",\n  "lines": ${norm(full).split('\n').length},\n`
+    + 'own is a fingerprint of the story\'s own text, comments and spaces left out, and parts the names it takes. A change to a part\'s '
+    + 'text alone changes no record: node tools/engine/reach.mjs names the stories it reaches. Not part of the package\'s fingerprint.';
+  return `{\n  "about": ${JSON.stringify(about)},\n`
     + `  "own": "${fp(own.replace(/^\/\/#(?:use|from) .*\n/gm, ''))}",\n  "defaults": ${JSON.stringify(files.filter(e => e.isDefault).map(e => e.area))},\n`
     // (F2: the defaults the story extends, //#extend files, only where there is one: every record before F2 stays as it was)
     + (files.some(e => e.extends) ? `  "extends": ${JSON.stringify(files.filter(e => e.extends).map(e => e.area))},\n` : '')
     + `  "takes": ${JSON.stringify(takes)},\n  "parts": {\n${files.map(e => `    "${e.area}": ${JSON.stringify(names(e))}`).join(',\n')}\n  }\n}\n`;
 }
-// the record of a build: { text, rec, stale, file } (rec: the program fingerprint recorded, null with none)
+// the record of a build: { text, rec, now, stale, file } (rec: the own fingerprint recorded, null with none)
 export function programCheck(src, T) {
   const file = path.join(src, PROGRAM_FILE), text = programText(T);
   let old = null, rec = null;
-  try { old = fs.readFileSync(file, 'utf8'); rec = JSON.parse(old).program || null; } catch (e) { /* none yet */ }
-  return { text, rec, now: JSON.parse(text).program, stale: old !== text, file };
+  try { old = fs.readFileSync(file, 'utf8'); rec = JSON.parse(old).own || null; } catch (e) { /* none yet */ }
+  return { text, rec, now: JSON.parse(text).own, stale: old !== text, file };
 }
 // whether a story's PANES holds a search row (a row { search: ... }; step 15's fix round): read in the text of its
 // declaration, strings, comments and template text skipped (tokens); the text without its //#use lines
@@ -1417,7 +1420,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     process.exit(0);
   }
   // (the part-reach record, src/program.json: on a write and on --check, as the shape's)
-  const pc = programCheck(src, T), pcLine = `packages/${key}/src/${PROGRAM_FILE} is ${pc.rec ? `out of date (the program ${pc.rec === pc.now ? 'is the same, the record\'s parts or takes are not' : `changed: ${pc.rec} -> ${pc.now}`})` : 'missing'}: run node packages/${key}/src/build.mjs (it records the program's fingerprint and the parts it takes)`;
+  const pc = programCheck(src, T), pcLine = `packages/${key}/src/${PROGRAM_FILE} is ${pc.rec ? `out of date (the story's own text ${pc.rec === pc.now ? 'is the same, the record\'s parts or takes are not' : `changed: ${pc.rec} -> ${pc.now}`})` : 'missing'}: run node packages/${key}/src/build.mjs (it records the own text's fingerprint and the parts it takes)`;
   if (args.includes('--check')) {
     const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
     console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs${USED.length ? ` (it takes ${[...new Set(USED.map(u => u.key + '/' + u.set))].join(' ')}: a change there needs this build too)` : ''}`);
@@ -1430,7 +1433,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
       && resolve(fs.readFileSync(path.join(DEFAULTS, e.area + '.js'), 'utf8'), e.area).text === e.text) console.log(`note: ${e.file} reads as tools/engine/defaults/${e.area}.js does: it may go (a story with no ${e.area}.js takes the default)`);
     if (sc && sc.stale) console.log(`packages/${key}/src/${SHAPE_FILE} is ${sc.rec ? `out of date${sc.seal ? ` (a draft, but story.json's list is ${listOf(sj)}, not "hidden": the build seals it)` : ''}` : 'missing'}: run node packages/${key}/src/build.mjs (it records the shared state's shape with v ${sc.shape.v})`);
     else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v}${sc.draft ? ', a draft while the story is hidden and until it is first published' : ''} (${sc.shape.fields.map(f => f[0]).join(' ') || 'no fields'}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
-    console.log(pc.stale ? pcLine : `packages/${key}: the program is the one src/${PROGRAM_FILE} records (${pc.now})`);
+    console.log(pc.stale ? pcLine : `packages/${key}: the story's own text and parts are the ones src/${PROGRAM_FILE} records (${pc.now})`);
     process.exit(same && !bad.length && !(sc && sc.stale) && !pc.stale ? 0 : 1);
   }
   // (F1, 8 December 2026: the plain build checks needs as --check does, and says the lowest the story can state: a needs
@@ -1444,7 +1447,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     fs.writeFileSync(sc.file, shapeText(sc.shape, sc.draft));
     console.log(`wrote packages/${key}/src/${SHAPE_FILE} (the shared state's shape, v ${sc.shape.v}${sc.draft ? `, a draft: ${sc.changed && sc.rec.v === sc.shape.v ? `changed (${shapeDiff(sc.rec, sc.shape)}) and ` : ''}recorded again under the same v while the story is hidden and until it is first published, which seals it (tools/packages/publish.mjs; a story that reaches other devices another way: drop the line "draft": true first); from then on a changed shape needs a raised COLLAB_V` : sc.seal ? `, sealed: story.json's list is ${listOf(sj)}, not "hidden", so the draft waits no more; from now on a changed shape needs a raised COLLAB_V` : ''})`);
   }
-  if (pc.stale) { fs.writeFileSync(pc.file, pc.text); console.log(`wrote packages/${key}/src/${PROGRAM_FILE} (${pc.rec ? (pc.rec === pc.now ? 'the program the same, its parts or takes recorded anew' : `the program changed: ${pc.rec} -> ${pc.now}`) : `the program ${pc.now}, the first record`})`); }
+  if (pc.stale) { fs.writeFileSync(pc.file, pc.text); console.log(`wrote packages/${key}/src/${PROGRAM_FILE} (${pc.rec ? (pc.rec === pc.now ? 'the own text the same, its parts or takes recorded anew' : `the story's own text changed: ${pc.rec} -> ${pc.now}`) : `the own text ${pc.now}, the first record`})`); }
   fs.writeFileSync(target, out);
   console.log(`wrote ${name} (${(out.length / 1024).toFixed(0)} KB${late ? `, ${(full.length / 1024).toFixed(0)} KB put together` : ''}); then node tools/packages/scan.mjs`);
 }

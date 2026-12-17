@@ -30,10 +30,14 @@
 // 2026) tools/engine/takenby.mjs --check (the who-takes-what tables of tools/engine/SPEC.md current). A run without --check
 // writes those tables too (takenby.mjs, last, with or without files: it rewrites SPEC.md only where a table changed), so
 // after a change to who takes what this one command brings them up to date, as it does the index.
-// 7 December 2026, the part-reach record: each story's build records its program's fingerprint and the parts it takes in
+// 7 December 2026, the part-reach record: each story's build records its own text's fingerprint and the parts it takes in
 // src/program.json (tools/engine/story.mjs); after the builds (or --check's) this names the stories whose program changed
 // and the proofs to run: progdiff (what changed), same, panelsame and xrsame against a copy from before, and the whole
-// story on the headset (bench.mjs whole).
+// story on the headset (bench.mjs whole). Since 17 December 2026 (plan row EC) the record holds no fingerprint of the
+// whole program, so a part's text changed alone rewrites no story's file: the stories it reaches are those whose record
+// names a part whose code differs from engine.js at HEAD (tools/engine/reach.mjs; --since <commit> compares with another),
+// besides those whose own text changed.
+// [--since <commit>]: the commit the parts are compared with (default HEAD).
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -44,10 +48,12 @@ import { packed } from './pack.mjs';
 import { engineFile, hasEngine, GROUPS, groupNames } from './groups.mjs';
 import { usesTable, reaches } from './uses.mjs';
 import { PROGRAM_MOVED, storyFiles } from './story.mjs';
+import { reachSince } from './reach.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
 // (files given: only the builds a change to them reaches, from the who-takes-what table; a file outside packages/ means all)
-const changed = process.argv.slice(2).filter(a => !a.startsWith('--')).map(f => path.relative(root, path.resolve(f)).split(path.sep).join('/'));
+const SI = process.argv.indexOf('--since'), since = SI >= 0 ? process.argv[SI + 1] : 'HEAD';
+const changed = process.argv.slice(2).filter((a, i) => !a.startsWith('--') && !(SI >= 0 && i + 2 === SI + 1)).map(f => path.relative(root, path.resolve(f)).split(path.sep).join('/'));
 // (a file that is not there is refused before anything runs: a misspelt path or package key would otherwise reach no build
 // and pass for done; for a file you deleted, run all.mjs without files)
 const gone = changed.filter(f => !fs.existsSync(path.join(root, f)));
@@ -92,10 +98,16 @@ for (const f of builds) {
 }
 if (!check) for (const k of named) { const a = before.get(k), b = recOf(k); if (b && a && a !== b) moved.add(k); else if (b && !a) first.add(k); }
 if (first.size) console.log(`first part-reach records (src/program.json${check ? ', not written yet' : ''}): ${[...first].join(' ')}`);
+// (the stories that take a part whose code changed since the commit: tools/engine/reach.mjs, their records' parts)
+const R = reachSince(since, root), byPart = [...R.stories.keys()].filter(k => !only || only.has(k));
+if (!R.ok) console.log(`(engine.js at ${since} could not be read: the stories a part's change reaches are not named)`);
+else if (R.parts.length || R.kit) console.log(`parts changed since ${since}: ${R.parts.map(p => `${p.area} ${p.name}${p.how === 'changed' ? '' : ` (${p.how})`}`).join(', ')}${R.kit ? (R.parts.length ? ', ' : '') + 'the kit' : ''}; ${byPart.length ? `taken by ${byPart.join(' ')}` : 'no story takes them'}`);
+const ownMoved = [...moved];
+for (const k of byPart) moved.add(k);
 if (moved.size) {
   const K = [...moved], ks = K.join(','), B = '<before dir>';
-  console.log(`programs changed (src/program.json${check ? ': rebuild them with node tools/engine/all.mjs' : ''}): ${K.join(' ')}\n`
-    + `  against a copy from before the change (git worktree add ${B} <commit>), what changed: node tools/engine/progdiff.mjs ${B} ${K.join(' ')}\n`
+  console.log(`programs changed (${[ownMoved.length ? `the story's own text, src/program.json${check ? ': rebuild them with node tools/engine/all.mjs' : ''}: ${ownMoved.join(' ')}` : '', byPart.length ? `a part they take: ${byPart.join(' ')}` : ''].filter(Boolean).join('; ')}): ${K.join(' ')}\n`
+    + `  against a copy from before the change (git worktree add ${B} ${byPart.length ? since : '<commit>'}), what changed: node tools/engine/progdiff.mjs ${B} ${K.join(' ')}\n`
     + `  then prove each the same: node tools/engine/same.mjs ${B} . --keys ${ks}\n`
     + `                            node tools/engine/panelsame.mjs ${B} . --keys ${ks}\n`
     + `                            node tools/engine/xrsame.mjs ${B} . --keys ${ks}\n`
@@ -126,7 +138,7 @@ if (check && !only) {
     if (m) for (const name of useOf(path.join(SE, f))) shared.push([m[1], name]);
   }
   // (a story put together when it opens, story.json's engine, v276: its main.js is its own code, so the program is read)
-  const PK = packed(), whole = f => { const t = fs.readFileSync(f, 'utf8'), sj = path.join(path.dirname(f), 'story.json'); let e; try { e = JSON.parse(fs.readFileSync(sj, 'utf8')).engine; } catch (x) { /* none */ } return e ? assemble(t, PK.parts, PK.kit) : t; };
+  const PK = packed(), whole = f => { const t = fs.readFileSync(f, 'utf8'), sj = path.join(path.dirname(f), 'story.json'); let e; try { e = JSON.parse(fs.readFileSync(sj, 'utf8')).engine; } catch (x) { /* none */ } return e ? assemble(t, PK.parts, PK.kit, PK.alias) : t; };
   const text = f => { if (!built.has(f)) built.set(f, '\n' + code(whole(f)) + '\n'); return built.get(f); };
   let n = 0, miss = [];
   const per = {};

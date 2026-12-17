@@ -88,7 +88,7 @@ const B = s => Buffer.byteLength(s, 'utf8');
 for (const p of PK) {
   const main = read(`packages/${p.key}/main.js`), rec = JSON.parse(read(`packages/${p.key}/src/program.json`));
   const own = main.replace(/^\/\/#from \S+[ \t]*\n/gm, '').replace(/^\/\/#use .+$/gm, '');
-  const full = p.engine ? assemble(main, ENG.parts, ENG.kit) : main;
+  const full = p.engine ? assemble(main, ENG.parts, ENG.kit, ENG.alias) : main;
   const ln = own.split('\n'), at = new Map(), used = new Set();
   ln.forEach((l, i) => { const t = l.trim(); if (t.length >= 4) { if (!at.has(t)) at.set(t, []); at.get(t).push(i); } });
   let taken = 0;

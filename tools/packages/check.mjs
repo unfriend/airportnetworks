@@ -245,7 +245,7 @@ const W3 = /^https?:\/\/www\.w3\.org$/i;   // (XML namespaces, never fetched)
 const late = sj && Number.isInteger(sj.engine) && sj.engine >= 1 ? await (async () => {
   const { assemble } = await import(new URL('../engine/late.mjs', import.meta.url).href), { packed } = await import(new URL('../engine/pack.mjs', import.meta.url).href);
   const P = packed();
-  return t => assemble(t, P.parts, P.kit);
+  return t => assemble(t, P.parts, P.kit, P.alias);
 })() : null;
 let SRC = null;   // (the sources' lines, for where a warning's line of main.js comes from: srcOf below)
 for (const r of served.filter(r => /\.m?js$/i.test(r))) {
