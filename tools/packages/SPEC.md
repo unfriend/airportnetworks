@@ -210,7 +210,11 @@ true` on anything (v268: only the shell's `home.js` marks its frame loop so, for
 hook (`onBeforeRender`, `onAfterRender`) calling `getWorld*`, `lookAt`, `updateMatrix*`, `applyMatrix4`, `rotate*` or
 `translate*` on the camera it is handed, in its own body or one call deep in a function of the same file (v228: in a
 headset that camera is an eye; read `camera.matrixWorld`); a fetch or
-import of anything not on the app's own origin (`http://`, `https://`, `//` addresses in code); a file over 16 MB, or the
+import of anything not on the app's own origin (`http://`, `https://`, `//` addresses in code); a story that shares its
+state in a room (`collabState`, its own or the shared one by `//#use`) with no `COLLAB_V` (the small faults, plan row MR,
+row 6: except the 16 at version 0 by design since v371, `STATE_V0` in `check.mjs`, a list that only shrinks; a listed story
+that has a `COLLAB_V` now gets a warning that its entry is stale, so its own branch still publishes and the entry goes at
+the next release; `docs/agents/shared-rooms.md`, "A story's state version"); a file over 16 MB, or the
 folder over 64 MB. It warns on a `main.js` over 4 MB and on a folder without `README.md`, and (7 December 2026,
 `tools/packages/lint.mjs`, tested by `node tools/packages/test-check.mjs`) on what the story's own code shows of the rules
 nothing else checks, each a `warn` line with its line in `main.js` and in the source file it came from, never a failure:

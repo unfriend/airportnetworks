@@ -16,6 +16,8 @@
 // - more of a kind on one line: one warning that counts them;
 // - check.mjs itself on a made-up package: the warnings as warn lines with their kind, never a failure (exit 0, "ok, N
 //   warnings"); a main.js built whole (the kit in it) not read, a note said;
+// - check.mjs on a made-up package sharing its state: refused with no COLLAB_V, passed with one; one named as a story at
+//   version 0 (STATE_V0) with a COLLAB_V: its entry said stale (the small faults, plan row MR, row 6);
 // - check.mjs --engine on the engine's own parts: exit 0, its summary, each warning naming its file, its line and the part
 //   that holds that line;
 // - (F1, 8 December 2026; F2; F4) the build on a made-up package from the template with its slider (since F4 XDEF's size,
@@ -186,6 +188,24 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   fs.writeFileSync(path.join(pkg, 'main.js'), story('    cur = { a: Math.random() };').replace("'use strict';", "'use strict';\nfunction makeKit(THREE) { return {}; }"));
   r = run();
   ok(r.code === 0 && /^note \S*lintx\/main\.js: built whole/m.test(r.out) && !/^warn \S*main\.js:\d+: (random|alloc)/m.test(r.out), 'check.mjs: a main.js built whole is not read, and says so', r.out);
+  // (the small faults, plan row MR, row 6) a story that shares its state states a COLLAB_V; the 16 at version 0 are listed,
+  // and a listed one that has one now is said stale
+  const shared = v => story('    cur = S.a_a;', { after: (v ? 'const COLLAB_V = 1;\n' : '') + 'function collabState() { return { ' + (v ? 'v: COLLAB_V, ' : '') + 'tab: 1 }; }' });
+  fs.writeFileSync(path.join(pkg, 'main.js'), shared(false));
+  r = run();
+  ok(r.code === 1 && /^FAIL \S*lintx\/main\.js: shares its state in a room \(collabState\) with no COLLAB_V/m.test(r.out), 'check.mjs: a story sharing its state with no COLLAB_V fails', r.out);
+  fs.writeFileSync(path.join(pkg, 'main.js'), shared(true));
+  r = run();
+  ok(r.code === 0 && !/COLLAB_V/.test(r.out), 'check.mjs: with const COLLAB_V = 1 it passes', r.out);
+  const flock = path.join(TMP, 'flock');
+  fs.mkdirSync(flock);
+  for (const f of ['story.json', 'README.md']) fs.copyFileSync(path.join(pkg, f), path.join(flock, f));
+  fs.writeFileSync(path.join(flock, 'main.js'), shared(true));
+  const rf = spawnSync(process.execPath, [path.join(here, 'check.mjs'), flock], { cwd: ROOT, encoding: 'utf8' }), fo = (rf.stdout || '') + (rf.stderr || '');
+  ok(/^warn \S*flock\/main\.js: flock has a COLLAB_V now: its entry in tools\/packages\/check\.mjs's STATE_V0 is stale/m.test(fo), 'check.mjs: a listed story with a COLLAB_V: its entry said stale', fo);
+  fs.writeFileSync(path.join(flock, 'main.js'), shared(false));
+  const rg = spawnSync(process.execPath, [path.join(here, 'check.mjs'), flock], { cwd: ROOT, encoding: 'utf8' }), go = (rg.stdout || '') + (rg.stderr || '');
+  ok(!/COLLAB_V/.test(go), 'check.mjs: a listed story without one: nothing said', go);
 }
 
 // ---- check.mjs --engine: the engine's shared parts, each by itself

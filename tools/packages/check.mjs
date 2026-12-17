@@ -1,7 +1,8 @@
 // Checks a story package against the rules it keeps (tools/packages/SPEC.md, "The rules a package keeps"): story.json
 // field by field, main.js registering its own key, and the story rules of AGENTS.md that can be read off the code (sound
 // only through HOST.audio, HOST.makeRenderer, never navigating, HOST.go, never reading A or X, no eval but the engine's
-// own peek, nothing fetched from another origin, no draw hook moving the camera it is handed), and the sizes; and warns
+// own peek, nothing fetched from another origin, no draw hook moving the camera it is handed), a story sharing its state
+// with no COLLAB_V (but the ones listed in STATE_V0), and the sizes; and warns
 // (tools/packages/lint.mjs: never a failure) where the story's own code breaks a rule nothing else checks: dice or a clock
 // in a set's update, an allocation or a walk of every object each frame, a timer dispose() does not clear, the clock in
 // a panel signature's first part (tools/packages/AUTHORING.md, section 8), and a key of src/text.json the story names nowhere
@@ -100,6 +101,9 @@ const MB = 1 << 20;
 let fails = 0, warns = 0;
 const fail = (where, m) => { fails++; console.log(`FAIL ${where}: ${m}`); };
 const warn = (where, m) => { warns++; console.log(`warn ${where}: ${m}`); };
+// the 16 stories whose shared state has no COLLAB_V, at version 0 by design since v371 (the review of 17 December 2026
+// counted 15: soil's source names COLLAB_V in a comment only; stateV below): a list that only ever shrinks
+const STATE_V0 = ['endo', 'flock', 'lbi', 'micro', 'mutation', 'nmd', 'ovary', 'pass', 'pet', 'proteins', 'qubits', 'robots', 'soil', 'spatial', 'topo', 'tutorial'];
 // the shell's release of the app this package is checked in and served with (HOST.shell.n): index.html's stamp, written by
 // tools/release.mjs (tools/lib/shell.mjs); null in a copy never stamped (id ''), which the shell holds no package's needs against
 const SHELL = shellRelease(root);
@@ -277,6 +281,14 @@ for (const r of served.filter(r => /\.m?js$/i.test(r))) {
 // is not COLLAB_V, would read as another copy's state and lock the story out of its stations. Warnings (a nested { v: ... }
 // in collabState reads the same here: a // check: allow state-v comment on its line keeps it)
 function stateV(where, code) {
+  // (the small faults, plan row MR, row 6) a story that shares state (collabState, its own or the shared one by //#use)
+  // states a COLLAB_V: a failure without one, so no new story is at version 0. STATE_V0 are the stories at version 0 by
+  // design since v371 (each rolls to COLLAB_V 1 when its state next changes shape); a list that only shrinks, as
+  // tools/engine/hooks.mjs keeps its TODO: a listed story that has a COLLAB_V now is said stale (a warning, so a story's
+  // own branch, which never touches tools/, still publishes: take its entry out at the next release)
+  const hasV = /\bconst\s+COLLAB_V\s*=/.test(code), shares = /\bcollabState\b/.test(code);
+  if (STATE_V0.includes(name)) { if (hasV) warn(where, `${name} has a COLLAB_V now: its entry in tools/packages/check.mjs's STATE_V0 is stale (take it out: the list only shrinks)`); }
+  else if (shares && !hasV) fail(where, `shares its state in a room (collabState) with no COLLAB_V: state const COLLAB_V = 1 (docs/agents/shared-rooms.md, "A story's state version"; tools/packages/AUTHORING.md, "Shared rooms")`);
   const at = i => code.slice(0, i).split('\n').length, lines = code.split('\n'), allowed = ln => /\/\/\s*check:\s*allow\s+state-v\b/.test(lines[ln - 1] || '');
   for (const m of code.matchAll(/\bconst\s+COLLAB_V\s*=\s*([^;,\n]+)/g))
     if (!/^[1-9]\d*$/.test(m[1].trim())) warn(`${where}:${at(m.index)}`, `COLLAB_V = ${m[1].trim()}: a story's state version is a whole number from 1 (docs/agents/shared-rooms.md, "A story's state version")`);
