@@ -1,60 +1,61 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 75: The font, the story list and the cards (7.7 KB)
-- 145: Starting a story: listeners and the renderer (5.9 KB)
-  - 165: The headset's eyes are the shell's (v228) (4.7 KB)
-- 211: The shell's modules on demand (`HOST.mods`, v226) (8.0 KB)
-- 289: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 304: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
-  - 454: What a story states and what it hears (v277) (20.5 KB)
-- 657: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 702: Loading, and taking over a headset session (3.1 KB)
-- 734: The start screen and the address (26.2 KB)
-- 965: Repeat and the slideshow (3.6 KB)
-- 1003: Placement in the headset (8.1 KB)
-- 1078: Labels, cards, free moving and subtitles (3.9 KB)
-- 1115: The frame rate and the refresh rate (4.6 KB)
-- 1157: Automatic quality (10.9 KB)
-- 1258: Sharp text: the modes (4.0 KB)
-- 1298: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1357: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1383: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1438: Moving with the sticks (5.3 KB)
-- 1488: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1535: The sticks while carrying (v270) (6.8 KB)
-- 1597: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1684: Focus mode (3.4 KB)
-- 1716: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1775: Panels per story (4.2 KB)
-- 1821: Developer mode (`HOST.dev`) (9.3 KB)
-- 1905: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 1986: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2101: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2150: The two sound switches and the narration switch (4.4 KB)
-- 2203: What plays when, and the background (2.3 KB)
-- 2236: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2269: Sounds inside the stories (phase 2) (4.5 KB)
-- 2310: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2369: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2433: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2492: The developer notebook (`HOST.notes`, `notes.js`) (23.9 KB)
-  - 2547: Run logs (*Record a run*) (16.1 KB)
-  - 2696: Reading notes in a headset (v148) (2.4 KB)
-- 2722: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
-- 2852: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
-  - 3139: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3214: Extras (`HOST.extras`, `extras/`, v373) (6.7 KB)
-- 3280: How modular things are (read from the code on 17 December 2026, not remeasured) (2.0 KB)
-- 3291: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3380: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3446: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3561: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3606: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3616: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3637: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3752: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3845: From CLAUDE.md (6.1 KB)
+- 76: The font, the story list and the cards (7.7 KB)
+- 146: Starting a story: listeners and the renderer (8.5 KB)
+  - 166: What the shell reads of a story (the declared hook) (2.6 KB)
+  - 194: The headset's eyes are the shell's (v228) (4.7 KB)
+- 240: The shell's modules on demand (`HOST.mods`, v226) (8.0 KB)
+- 318: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 333: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
+  - 483: What a story states and what it hears (v277) (20.5 KB)
+- 686: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 731: Loading, and taking over a headset session (3.1 KB)
+- 763: The start screen and the address (26.2 KB)
+- 994: Repeat and the slideshow (3.6 KB)
+- 1032: Placement in the headset (8.1 KB)
+- 1107: Labels, cards, free moving and subtitles (3.9 KB)
+- 1144: The frame rate and the refresh rate (4.6 KB)
+- 1186: Automatic quality (10.9 KB)
+- 1287: Sharp text: the modes (4.0 KB)
+- 1327: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1386: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1412: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1467: Moving with the sticks (5.3 KB)
+- 1517: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1564: The sticks while carrying (v270) (6.8 KB)
+- 1626: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1713: Focus mode (3.4 KB)
+- 1745: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1804: Panels per story (4.2 KB)
+- 1850: Developer mode (`HOST.dev`) (9.3 KB)
+- 1934: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2015: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2130: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2179: The two sound switches and the narration switch (4.4 KB)
+- 2232: What plays when, and the background (2.3 KB)
+- 2265: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2298: Sounds inside the stories (phase 2) (4.5 KB)
+- 2339: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2398: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2462: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2521: The developer notebook (`HOST.notes`, `notes.js`) (23.9 KB)
+  - 2576: Run logs (*Record a run*) (16.1 KB)
+  - 2725: Reading notes in a headset (v148) (2.4 KB)
+- 2751: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
+- 2881: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
+  - 3168: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3243: Extras (`HOST.extras`, `extras/`, v373) (6.7 KB)
+- 3309: How modular things are (read from the code on 17 December 2026, not remeasured) (2.2 KB)
+- 3321: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3410: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3476: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3591: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3636: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3646: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3667: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3782: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3875: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -161,6 +162,34 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   story change, look here first.
 - Stories must create the renderer with `HOST.makeRenderer(...)`, never
   `new THREE.WebGLRenderer`.
+
+### What the shell reads of a story (the declared hook)
+
+The modularity review's row 7 (17 December 2026). A story's returned object declares what the shell reads of it: `info`,
+small functions read when called, and `openStories(inStory)`, the one write (`tools/engine/SPEC.md`, `storyReturn`).
+
+- `info`: `v` (1), `chapters()` (`CH`), `end()` (`T_END`), `chapterEnds()` (each chapter's end on the narration's
+  clock), `camera()` (`GL.camera`), `building()` (sets still building between frames or waiting for the card),
+  `inXR()`, `stories()` and `inStory()` (the headset's Stories screen: `XR.on`, `XR.stories`, `XR.inStory`).
+  `openStories(inStory)` opens the Stories screen where the shell hosts it (`xrHomeOK()`, else the story's panel) and
+  says whether it is open.
+- The readers: automatic quality (`aqWatch`: `chapters()` once a story, `building()` once a frame), the loading card's
+  fade (`camera()`), `HOST.place` (`inXR() && stories()`, `inStory()`), `HOST.putPlace` (`openStories`), focus mode
+  (`chapters()`, `end()`), live updates (`stories()`, `chapterEnds()`, `camera()` for the ask's panel) and the Stories
+  screen's `storyBusy` in `home.js` (`building()`). Each read keeps its try and catch.
+- The seam: in `HOST.run`, right after the line that makes the story (the only one that sets `HOST.cur` to a story),
+  `legacyInfo(cur)` gives a story object without `info` the same members, read through its `peek` with the strings the
+  shell ran before, `v: 0`. Its `building()` peeks `GL` and `PRIME` until each gives an object and keeps it (a peek that threw,
+  or a `GL` not made yet, is read again; a story without `PRIME` is kept as one without), so an older story costs no peek
+  a frame. Both paths count a set building only when `GL.jobPend === true`, as `buildTurn` sets it. It serves the twelve stories with their own returned object
+  (`INFO_TODO` in `tools/packages/check.mjs`: crowds, dive, drawlab, exposome, flock, pass, ppicell, proteins, robots,
+  spatial, tutorial, zoom), which the owner moves in one batch once the system is stable, and the studio. The seam is the
+  only `.peek(` left in `tools/shell/index/`.
+- `peek` stays for the tests, the bench, the performance run, the developer notebook, the takes and the console.
+- Checks: `tools/packages/check.mjs` refuses a story the engine puts together without `info` and `openStories`, or that
+  declares not `CH`, `T_END`, `narrT`, `GL` and `XR` (`PRIME` and `xrHomeOK` are read with `typeof`); a story of
+  `INFO_TODO` that has them is said stale (the list only shrinks). `tools/spec/contract.mjs` asks the four stories it
+  opens for both; the smoke `engine` block reads them on both paths.
 
 ### The headset's eyes are the shell's (v228)
 
@@ -842,8 +871,8 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
       late, + 1 ms; that shortest frame creeps up 2 % a frame and is never under 0.9 of the session's `frameRate`, so a
       story that runs steadily slow warms at its own pace); 1.5 s after a story's first frame in the session; never while
       the story loads (`HOST.busy`, `HOST.loading.built()` false; its card's fade is through within the wait) or builds or
-      primes its own sets between frames (the engine's `GL.jobPend`, `PRIME.q`, read through a function the story's
-      `peek` makes once a story), while a trigger or grip is held on a controller or a pinch or grip on a hand (the
+      primes its own sets between frames (the engine's `GL.jobPend`, `PRIME.q`, as the story's `info.building()` says:
+      "What the shell reads of a story"), while a trigger or grip is held on a controller or a pinch or grip on a hand (the
       session's select and squeeze events: a press or a carry; since v272 only for `WARM.hold`, 5 s, of one unbroken hold
       on that hand, below), in a shared room away from every station but an All
       stories circle (the cards cannot show there), or before the cards' font (5 s at most). The step due is found first
@@ -1186,11 +1215,11 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
   opened. Since then (all in `aqFrame`, `aqWatch`, `aqWindow`; nothing made a frame):
   - Not judged while a story loads: `HOST.busy`, then until it gives its frame loop (`HOST.loading.ran`), and the first
     3 s of its own frames (a moment, `open`: its first draws compile and upload).
-  - The story's moments, read once a frame from its `APP` and `CH` (`HOST.cur.collab.APP`, `peek('CH')`, taken once a
-    story): its clock moved other than by playing (more than the frame's time plus 0.25 s, or back: a seek, a chapter
+  - The story's moments, read once a frame from its `APP` and `CH` (`HOST.cur.collab.APP`, `info.chapters()`, taken once
+    a story): its clock moved other than by playing (more than the frame's time plus 0.25 s, or back: a seek, a chapter
     jump, an arrangement's skip, the start again), its mode changed (story, explore) or a chapter began (played into).
     The next 2.5 s are not judged, longer while its sets still build between frames (`GL.jobPend`, `buildTurn`'s) or wait
-    to go to the card (`PRIME`'s queue), up to 6 s after the moment. The narration's `seeked()` sees the same jumps but only
+    to go to the card (`PRIME`'s queue), as `info.building()` says (the info kept once a story), up to 6 s after the moment. The narration's `seeked()` sees the same jumps but only
     in a story with a recording; the shell reads the clock instead. A window at 1.5 % just before a moment does not make
     two in a row with one after it (`aqMoment` clears it).
   - A hitch is let pass: a window that would count against the scene (1.5 % late or more) for one or two late frames in
@@ -3282,7 +3311,8 @@ studio's feature, not an extra; they hold the controllers through the same slot.
 A snapshot the owner asked for before the extras (plan row XM; no trials, `wf_05d65792-c00`). Counts are as read then and drift.
 
 - The shell names no story but the studio. The spaceships were one file loaded on demand and are the extra `extras/ships/` since v373; the goggles' flight (`flight.js`) stays one file loaded on demand, the studio's.
-- Left: the shell reads about 60 engine names by `.peek(`, but they are not unchecked: `tools/spec/contract.mjs` checks their roots and members in four stories (`tools/spec/scan.mjs`, `peekFiles`), not in all 32; recounted that day by lines: `bench.js` 27, `notes.js` 11, `index.html` 9 (11 sites in its parts), `perfrun.js` 8, `takes.js` 3; the 16 stories without `COLLAB_V` (soil too; `tools/packages/check.mjs` lists them in `STATE_V0` since v374) are at version 0 by design since v371 (the room compares the versions itself); 14 of the 32 stories copy parts from 9 givers (`node tools/engine/uses.mjs`); five reader stories had no test (endo, micro, ovary, pet, zoom; `readers.mjs` names them); the studio is built into the shell.
+- Left: the shell read about 60 engine names by `.peek(` (since the declared hook, the review's row 7, it reads a story
+  only through `HOST.cur.info` and `openStories`, one `.peek(` left in its seam: "What the shell reads of a story"), but they are not unchecked: `tools/spec/contract.mjs` checks their roots and members in four stories (`tools/spec/scan.mjs`, `peekFiles`), not in all 32; recounted that day by lines: `bench.js` 27, `notes.js` 11, `index.html` 9 (11 sites in its parts), `perfrun.js` 8, `takes.js` 3; the 16 stories without `COLLAB_V` (soil too; `tools/packages/check.mjs` lists them in `STATE_V0` since v374) are at version 0 by design since v371 (the room compares the versions itself); 14 of the 32 stories copy parts from 9 givers (`node tools/engine/uses.mjs`); five reader stories had no test (endo, micro, ovary, pet, zoom; `readers.mjs` names them); the studio is built into the shell.
 - Loaders other than `HOST.mods`: `flight.js`, `bodies.js` and `ik.js`, `output.js`, and, since v373, `HOST.extras`.
   (The one loader, plan row MR, row 10, put the first four on `HOST.mods`'s table the same day.)
 - The ship-line counts of that read (about 70 in `shared.js`) are out of date: v373 moved the ships out.

@@ -270,9 +270,10 @@ HOST.xr = (function () {
   //    - a story loading: HOST.busy, then its build steps between frames until it gives its frame loop
   //      (HOST.loading.ran: every story that built for over about 1.2 s stepped down there before), and the first 3 s of
   //      its own frames;
-  //    - 2.5 s after a moment of the story's, read from its APP and CH (HOST.cur.collab.APP, peek('CH')): its clock
+  //    - 2.5 s after a moment of the story's, read from its APP and CH (HOST.cur.collab.APP, info.chapters()): its clock
   //      jumped (a seek, a chapter jump, the start again; not by playing), its mode changed (story, explore) or a chapter
-  //      began; longer while its sets still build between frames (GL.jobPend) or wait to go to the card (PRIME), up to 6 s;
+  //      began; longer while its sets still build between frames (GL.jobPend) or wait to go to the card (PRIME), as its
+  //      info.building() says, up to 6 s;
   //      a window at 1.5 % before the moment does not make two in a row with one after it;
   //    - a hitch: a window at 1.5 % or more for one or two late frames in one run, its other frames on time (their mean
   //      within 1.1 periods), let pass as a clean window while fewer than 6 of the last 10 judged windows were (a hitch
@@ -305,8 +306,8 @@ HOST.xr = (function () {
     // down, the late frames' run, the last 10 judged windows let pass as hitches (hm, a bit each, the newest lowest),
     // hitch windows let pass (hitches; hitchN since the last 'hitch' line)
     built: false, mo: -1e9, moWhy: '', soft: false, lastLate: false, hm: 0, hitches: 0, hitchN: 0, hitchAt: -1e9,
-    // the story's own, read once a story (HOST.cur): its APP, CH, GL and PRIME; its clock, mode and chapter last frame
-    cur: null, app: null, ch: null, gl: null, pr: null, at: null, tw: 0, mode: '', ci: -1 };
+    // the story's own, read once a story (HOST.cur): its APP, CH and info (building); its clock, mode and chapter last frame
+    cur: null, app: null, ch: null, info: null, at: null, tw: 0, mode: '', ci: -1 };
   // (hitch: a hitch's late frames at most; often: a hitch is let pass while fewer of the last 10 judged windows were; rest:
   // the mean of a window's other frames, in periods, over which it is slow; open: not judged after a story's first frame;
   // moment: after a jump, a mode change or a chapter; build: longer while its sets build, up to; soon: a step down this
@@ -366,17 +367,17 @@ HOST.xr = (function () {
     AQ.skipUntil = Math.max(AQ.skipUntil, t + ms); AQ.mo = t; AQ.moWhy = why; AQ.win = null; AQ.lastLate = false; AQ.bad = false;
   }
   // the story's moments as the shell sees them, once a frame (nothing made): its APP's clock and mode, and its CH's chapter
-  // (chAt as focus mode's); its GL and PRIME for the sets still building. Read from HOST.cur once a story
+  // (chAt as focus mode's); its info for the sets still building. Read from HOST.cur once a story (the declared hook: its
+  // info, the shell's legacyInfo for an older story)
   function aqWatch(t) {
     const c = HOST.cur;
     if (c !== AQ.cur) {
-      AQ.cur = c; AQ.app = AQ.ch = AQ.gl = AQ.pr = null; AQ.at = null; AQ.mode = ''; AQ.ci = -1;
-      const peek = src => { try { return c && typeof c.peek === 'function' ? c.peek(src) : null; } catch (e) { return null; } };   // (a part the story has not: null)
+      AQ.cur = c; AQ.app = AQ.ch = AQ.info = null; AQ.at = null; AQ.mode = ''; AQ.ci = -1;
       try { const A = c && c.collab && c.collab.APP; AQ.app = A && typeof A === 'object' ? A : null; } catch (e) { AQ.app = null; }
-      const ch = AQ.app && peek('CH'), gl = AQ.app && peek('GL'), pr = AQ.app && peek('PRIME');
+      try { const i = AQ.app && c.info; if (i && typeof i.building === 'function') AQ.info = i; } catch (e) { AQ.info = null; }   // (a story without: never building)
+      let ch = null;
+      try { ch = AQ.info && AQ.info.chapters(); } catch (e) { ch = null; }   // (a part the story has not: none)
       if (Array.isArray(ch) && ch.length > 1) AQ.ch = ch;
-      if (gl && typeof gl === 'object') AQ.gl = gl;
-      if (pr && typeof pr === 'object' && Array.isArray(pr.q)) AQ.pr = pr;
     }
     const A = AQ.app;
     if (!A) return;
@@ -391,7 +392,7 @@ HOST.xr = (function () {
     AQ.at = at; AQ.tw = t; AQ.mode = mode; AQ.ci = ci;
   }
   // the story's sets still building between frames (buildTurn's GL.jobPend) or waiting to go to the card (PRIME's queue)
-  const aqBuilding = () => !!((AQ.gl && AQ.gl.jobPend === true) || (AQ.pr && AQ.pr.q.length));
+  const aqBuilding = () => { try { return !!(AQ.info && AQ.info.building()); } catch (e) { return false; } };
   const aqPeriod = s => 1000 / rateNow(s);
   // the frame the session gives (the walk hook, before any callback draws): its time, ms
   function aqFrame(s, t) {

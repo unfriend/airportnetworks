@@ -171,6 +171,12 @@ Experiments set. `version.json` lists no package.
 - A story in more than one language returns `langs()` (`{ list, on, set }`, null until it can switch; the engine's return
   gives it from `src/text.json`): the headset's limited menu shows a button a language, named in itself, and the language
   stays the device's (`docs/agents/shell.md`, "The story's languages in the headset's menu"). Not a `story.json` field.
+- A story returns `info` and `openStories(inStory)` (the declared hook, the modularity review's row 7; the engine's return
+  gives both): `info` is `{ v: 1, chapters, end, chapterEnds, camera, building, inXR, stories, inStory }`, functions read
+  when called; `openStories` opens the headset's Stories screen and says whether it is open. The shell reads a story
+  only through them, never by a `peek` string; a story without them is given both by the shell's seam, `legacyInfo`,
+  through its `peek` (v 0). `tools/packages/check.mjs` refuses a story the engine puts together without them, but the
+  twelve in its `INFO_TODO` (`docs/agents/shell.md`, "What the shell reads of a story").
 - `HOST.live` (a release taking over a running page) reads `packages/index.json` again with `stories/list.js`; a package
   whose `fp` changed is loaded fresh at its next start, exactly as a story whose file changed.
 

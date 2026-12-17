@@ -951,7 +951,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 374, id: '62f6955c94a430f1', format: 'networks-80' },
+  shell: { n: 375, id: '4ff72a0806502980', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -1991,9 +1991,10 @@ HOST.xr = (function () {
   //    - a story loading: HOST.busy, then its build steps between frames until it gives its frame loop
   //      (HOST.loading.ran: every story that built for over about 1.2 s stepped down there before), and the first 3 s of
   //      its own frames;
-  //    - 2.5 s after a moment of the story's, read from its APP and CH (HOST.cur.collab.APP, peek('CH')): its clock
+  //    - 2.5 s after a moment of the story's, read from its APP and CH (HOST.cur.collab.APP, info.chapters()): its clock
   //      jumped (a seek, a chapter jump, the start again; not by playing), its mode changed (story, explore) or a chapter
-  //      began; longer while its sets still build between frames (GL.jobPend) or wait to go to the card (PRIME), up to 6 s;
+  //      began; longer while its sets still build between frames (GL.jobPend) or wait to go to the card (PRIME), as its
+  //      info.building() says, up to 6 s;
   //      a window at 1.5 % before the moment does not make two in a row with one after it;
   //    - a hitch: a window at 1.5 % or more for one or two late frames in one run, its other frames on time (their mean
   //      within 1.1 periods), let pass as a clean window while fewer than 6 of the last 10 judged windows were (a hitch
@@ -2026,8 +2027,8 @@ HOST.xr = (function () {
     // down, the late frames' run, the last 10 judged windows let pass as hitches (hm, a bit each, the newest lowest),
     // hitch windows let pass (hitches; hitchN since the last 'hitch' line)
     built: false, mo: -1e9, moWhy: '', soft: false, lastLate: false, hm: 0, hitches: 0, hitchN: 0, hitchAt: -1e9,
-    // the story's own, read once a story (HOST.cur): its APP, CH, GL and PRIME; its clock, mode and chapter last frame
-    cur: null, app: null, ch: null, gl: null, pr: null, at: null, tw: 0, mode: '', ci: -1 };
+    // the story's own, read once a story (HOST.cur): its APP, CH and info (building); its clock, mode and chapter last frame
+    cur: null, app: null, ch: null, info: null, at: null, tw: 0, mode: '', ci: -1 };
   // (hitch: a hitch's late frames at most; often: a hitch is let pass while fewer of the last 10 judged windows were; rest:
   // the mean of a window's other frames, in periods, over which it is slow; open: not judged after a story's first frame;
   // moment: after a jump, a mode change or a chapter; build: longer while its sets build, up to; soon: a step down this
@@ -2087,17 +2088,17 @@ HOST.xr = (function () {
     AQ.skipUntil = Math.max(AQ.skipUntil, t + ms); AQ.mo = t; AQ.moWhy = why; AQ.win = null; AQ.lastLate = false; AQ.bad = false;
   }
   // the story's moments as the shell sees them, once a frame (nothing made): its APP's clock and mode, and its CH's chapter
-  // (chAt as focus mode's); its GL and PRIME for the sets still building. Read from HOST.cur once a story
+  // (chAt as focus mode's); its info for the sets still building. Read from HOST.cur once a story (the declared hook: its
+  // info, the shell's legacyInfo for an older story)
   function aqWatch(t) {
     const c = HOST.cur;
     if (c !== AQ.cur) {
-      AQ.cur = c; AQ.app = AQ.ch = AQ.gl = AQ.pr = null; AQ.at = null; AQ.mode = ''; AQ.ci = -1;
-      const peek = src => { try { return c && typeof c.peek === 'function' ? c.peek(src) : null; } catch (e) { return null; } };   // (a part the story has not: null)
+      AQ.cur = c; AQ.app = AQ.ch = AQ.info = null; AQ.at = null; AQ.mode = ''; AQ.ci = -1;
       try { const A = c && c.collab && c.collab.APP; AQ.app = A && typeof A === 'object' ? A : null; } catch (e) { AQ.app = null; }
-      const ch = AQ.app && peek('CH'), gl = AQ.app && peek('GL'), pr = AQ.app && peek('PRIME');
+      try { const i = AQ.app && c.info; if (i && typeof i.building === 'function') AQ.info = i; } catch (e) { AQ.info = null; }   // (a story without: never building)
+      let ch = null;
+      try { ch = AQ.info && AQ.info.chapters(); } catch (e) { ch = null; }   // (a part the story has not: none)
       if (Array.isArray(ch) && ch.length > 1) AQ.ch = ch;
-      if (gl && typeof gl === 'object') AQ.gl = gl;
-      if (pr && typeof pr === 'object' && Array.isArray(pr.q)) AQ.pr = pr;
     }
     const A = AQ.app;
     if (!A) return;
@@ -2112,7 +2113,7 @@ HOST.xr = (function () {
     AQ.at = at; AQ.tw = t; AQ.mode = mode; AQ.ci = ci;
   }
   // the story's sets still building between frames (buildTurn's GL.jobPend) or waiting to go to the card (PRIME's queue)
-  const aqBuilding = () => !!((AQ.gl && AQ.gl.jobPend === true) || (AQ.pr && AQ.pr.q.length));
+  const aqBuilding = () => { try { return !!(AQ.info && AQ.info.building()); } catch (e) { return false; } };
   const aqPeriod = s => 1000 / rateNow(s);
   // the frame the session gives (the walk hook, before any callback draws): its time, ms
   function aqFrame(s, t) {
@@ -4195,7 +4196,7 @@ HOST.loading = (() => {
       L.ran = true;
       if (!L.on) return fn;
       L.on = false;
-      try { L.scam = HOST.cur && HOST.cur.peek('GL.camera'); } catch (e) { L.scam = null; }
+      try { L.scam = HOST.cur && HOST.cur.info.camera(); } catch (e) { L.scam = null; }
       if (L.a <= 0 || !L.scam) return fn;
       L.fade = true;
       return (t, f) => { fn(t, f); over(f); };
@@ -4566,6 +4567,30 @@ HOST.start = async function (key, keepHash, place) {
   this.closePicker();
   this.next();
 };
+// (the declared hook, the modularity review's row 7) info and openStories, as the engine's storyReturn part declares them
+// (tools/engine/SPEC.md), for a story object without them, read through its peek with the strings the shell ran before
+// they were declared: v: 0. building, read once a frame by automatic quality, peeks GL and PRIME until each gives an
+// object and keeps it (a peek that threw, and a GL not made yet, read again next time; a story without PRIME is kept as
+// one without it: a story's names never come later), so an older story costs no peek a frame once it is made
+function legacyInfo(cur) {
+  const pk = src => cur.peek(src), K = {};
+  const kept = (k, src, keepNone) => { if (!(k in K)) { let v; try { v = pk(src); } catch (e) { return null; }
+    v = v && typeof v === 'object' ? v : null; if (!v && !keepNone) return null; K[k] = v; } return K[k]; };
+  cur.info = {
+    v: 0,
+    chapters: () => pk('CH'),
+    end: () => pk('T_END'),
+    chapterEnds: () => pk('CH.map(c => narrT(c.b))'),
+    camera: () => pk('GL.camera'),
+    building: () => { const g = kept('gl', 'typeof GL !== \'undefined\' ? GL : null'), p = kept('pr', 'typeof PRIME !== \'undefined\' ? PRIME : null', true);
+      return !!((g && g.jobPend === true) || (p && Array.isArray(p.q) && p.q.length)); },
+    inXR: () => !!pk('XR.on'),
+    stories: () => !!pk('XR.stories'),
+    inStory: () => !!pk('XR.inStory'),
+  };
+  cur.openStories = inStory => !!pk('{ const k = typeof xrHomeOK !== \'function\' || xrHomeOK(); XR.stories = k; XR.inStory = !k || ' + !!inStory + '; } XR.stories');
+  return cur;
+}
 // the story's factory runs (the old story torn down first); a place given goes back once the story is built
 HOST.run = function (meta, keepHash, place) {
   // (v268: from the shell's own Stories screen with no story, HOST.home: it hands the session over first, the place and the
@@ -4589,6 +4614,10 @@ HOST.run = function (meta, keepHash, place) {
   if (this.focus && this.focus.check) this.focus.check();   // (a story to show: focus mode's frames, if it is on)
   this.built = place ? () => this.putPlace(place) : null;
   this.cur = this.factories[meta.key](this);
+  // (the declared hook, the modularity review's row 7) the one seam: a story whose object carries no info of its own (the
+  // older stories with their own copy, INFO_TODO in tools/packages/check.mjs, and the studio) is given it here, read
+  // through its peek. From here on the shell reads a story only through HOST.cur.info and openStories
+  if (this.cur && !this.cur.info && typeof this.cur.peek === 'function') legacyInfo(this.cur);
   this.busy = false;
   // (v145: the code of a story is kept for the one on show and the last two; the others' factories go, and with them
   // everything their closures hold (the studio's is megabytes). HOST.fp stays, so a live update still knows a story was
@@ -4660,7 +4689,7 @@ HOST.place = function () {
     who: (this.collab && this.collab.followingWho && this.collab.followingWho()) || '' };
   try { P.state = c.state ? JSON.parse(JSON.stringify(c.state())) : null; } catch (e) { /* not ready */ }
   try { P.view = c.view ? JSON.parse(JSON.stringify(c.view())) : null; } catch (e) { /* not ready */ }
-  try { P.landing = !!this.cur.peek('XR.on && XR.stories'); P.inStory = !!this.cur.peek('XR.inStory'); } catch (e) { /* no headset code */ }
+  try { const i = this.cur.info; P.landing = !!(i.inXR() && i.stories()); P.inStory = !!i.inStory(); } catch (e) { /* no headset code */ }
   return P;
 };
 // put a place back (HOST.place) once the story is built: its mode and clock, then its explore state and view; at a
@@ -4671,7 +4700,7 @@ HOST.putPlace = function (P) {
   // (v270: a story of this release opens its Stories screen only with the shell's own, HOST.home api 2 (xrHomeOK); with a
   // broken home it opens on the story, playing, D6; a story of an older release has its own cards)
   let land = !!P.landing;
-  if (land && this.session) try { land = !!this.cur.peek('{ const k = typeof xrHomeOK !== \'function\' || xrHomeOK(); XR.stories = k; XR.inStory = !k || ' + !!P.inStory + '; } XR.stories'); } catch (e) { /* no headset code */ }
+  if (land && this.session) try { land = !!this.cur.openStories(P.inStory); } catch (e) { /* no headset code */ }
   const st = this.collab && this.collab.live && this.collab.live();
   if (st && st.story === this.curKey) return;
   if (P.mode === 'explore') { A.t = P.t; if (A.mode !== 'explore') A.enterExplore(); } else A.enterStory(P.t);
@@ -5060,7 +5089,7 @@ HOST.focus = (function () {
   const pressed = (b, on) => { const v = on ? 'true' : 'false'; if (b && b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); };
   // the story's chapters (its CH: key, name, and na and nb on the clock; the pass story's names in the device's language)
   function chapters() {
-    if (F.cur !== HOST.cur) { F.cur = HOST.cur; F.ch = null; try { const c = HOST.cur && HOST.cur.peek('CH'); if (Array.isArray(c) && c.length) F.ch = c; } catch (e) { /* none */ } }
+    if (F.cur !== HOST.cur) { F.cur = HOST.cur; F.ch = null; try { const c = HOST.cur && HOST.cur.info.chapters(); if (Array.isArray(c) && c.length) F.ch = c; } catch (e) { /* none */ } }
     return F.ch;
   }
   const chAt = (ch, t) => { let i = 0; for (let k = 1; k < ch.length; k++) if (t >= ch[k].na) i = k; return i; };
@@ -5071,7 +5100,7 @@ HOST.focus = (function () {
     if (!A || !ch || A.mode !== 'story') return;
     const t = +A.t || 0, i = chAt(ch, t);
     let end = Infinity;
-    try { end = +HOST.cur.peek('T_END'); } catch (e) { /* none */ }
+    try { end = +HOST.cur.info.end(); } catch (e) { /* none */ }
     if (dir < 0) A.seek(t > ch[i].na + 2 || i === 0 ? ch[i].na : ch[i - 1].na);
     else A.seek(i < ch.length - 1 ? ch[i + 1].na : Math.max(ch[i].na, end - 0.01));
   }
@@ -5817,12 +5846,12 @@ HOST.live = (function () {
     // 100 ms or more in front of the person's eyes. Only the Stories screen, being away from every station or the shell's
     // menu open are; otherwise the swap waits, and happens at the first of those or once the session has ended)
     if (HOST.session) {
-      try { if (HOST.cur.peek('XR.stories')) return true; } catch (e) { /* no headset code */ }
+      try { if (HOST.cur.info.stories()) return true; } catch (e) { /* no headset code */ }
       try { if (HOST.room && HOST.room.away && HOST.room.away()) return true; } catch (e) { /* no room */ }
       try { return !!(HOST.collab && HOST.collab.menu); } catch (e) { return false; }
     }
     if (HOST.picking || A.mode !== 'story' || !A.playing) return true;
-    if (L.endsFor !== HOST.cur) { L.endsFor = HOST.cur; try { L.ends = HOST.cur.peek('CH.map(c => narrT(c.b))'); } catch (e) { L.ends = []; } }
+    if (L.endsFor !== HOST.cur) { L.endsFor = HOST.cur; try { L.ends = HOST.cur.info.chapterEnds(); } catch (e) { L.ends = []; } }
     return (L.ends || []).some(e => A.t >= e && A.t < e + 1);
   }
 
@@ -6026,7 +6055,7 @@ HOST.live = (function () {
     const m = panel();
     if (m.parent !== sc) sc.add(m);
     const who = HOST.cur || home;
-    if (XQ.camFor !== who) { XQ.camFor = who; try { XQ.cam = HOST.cur ? HOST.cur.peek('GL.camera') : home.parts().cam; } catch (e) { XQ.cam = null; } }
+    if (XQ.camFor !== who) { XQ.camFor = who; try { XQ.cam = HOST.cur ? HOST.cur.info.camera() : home.parts().cam; } catch (e) { XQ.cam = null; } }
     if (!XQ.cam) return;
     // the head as last drawn (three.js puts the headset's pose on the story's camera as it draws)
     _h.setFromMatrixPosition(XQ.cam.matrixWorld);
@@ -6271,7 +6300,7 @@ HOST.unknown = (function () {
 </script>
 <script src="sfx.js"></script>
 <script src="shared.js"></script>
-<script src="home.js?v=c1f133b82076f270"></script>
+<script src="home.js?v=4f122cb348c687dd"></script>
 <script>
 'use strict';
 // the Stories screen's cards, one per story (again when the list changes while the app runs: HOST.live). A story
