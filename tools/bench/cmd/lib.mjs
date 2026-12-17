@@ -134,14 +134,8 @@ export const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '|' + head
 export const parseVal = v => { try { return JSON.parse(v); } catch (e) { return v; } };
 export const r1 = v => (v === null || v === undefined || !isFinite(v) ? null : Math.round(v * 10) / 10);
 export const r2 = v => (v === null || v === undefined || !isFinite(v) ? null : Math.round(v * 100) / 100);
-// index.html's HOST.fingerprint (tools/packages/scan.mjs's, the relay's)
-export function fingerprint(s) {
-  let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
-}
+// index.html's HOST.fingerprint (tools/packages/scan.mjs's, the relay's): the one in tools/lib/fingerprint.mjs
+export { fingerprint } from '../../lib/fingerprint.mjs';
 // a time of day on this computer's clock
 export const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 // a step's out in a record (an id at the relay or a file a show --json wrote): the first step of cmd that has one

@@ -17,6 +17,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { routeThree, threeArg } from '../lib/three.mjs';
+import { fingerprint } from '../lib/fingerprint.mjs';
 import { XR_SEAT, FPS_FAKE } from '../smoke/fakes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
@@ -207,11 +208,7 @@ let studioRead;
 function studioNow() {
   if (studioRead !== undefined) return studioRead;
   const t = fs.readFileSync(path.join(ROOT, 'stories', 'studio.js'), 'utf8'), m = /const STUDIO_BUILD = '([0-9a-f]{16})';/.exec(t);
-  let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return (studioRead = m ? { fp: (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0'), build: m[1] } : null);
+  return (studioRead = m ? { fp: fingerprint(t), build: m[1] } : null);
 }
 async function page(url, o = {}) {
   // (o.ctx: another page of the same device, its storage shared, the context's scripts as they are; o.limited: no collabMenus
