@@ -8,10 +8,13 @@
 // -j k: blocks at once (default 2: each is a headless Chromium drawing in software; a machine with few cores gets timing
 //   failures beyond that). --shard i/n: only the blocks whose place in the list is i modulo n (0-based), for several
 //   machines or sessions. --blocks: only these ids (comma-separated). --from: the list from this id on. --timeout: seconds
-//   a block may take (default 900; a few long blocks have more, LONG below). --logs: where each block's output goes
+//   a block may take (default 900; a block that needs more declares it with itself, block(id, { timeout }, fn) in
+//   tools/smoke/, read here through node tools/smoke.mjs --block-times). --logs: where each block's output goes
 //   (default a new folder in the system's temporary folder). --list: the ids and their timeouts, nothing run. --help: this.
 //   --three <rev>: passed on to each block (three.js stage 1: the pages' /three.min.js answered with that copy and
 //   three-compat.js; tools/lib/three.mjs).
+// An unknown option, an option without its value (--blocks with no ids after it, for one: it once ran the whole test) or a
+// second address is refused with the usage line, exit 2, nothing run.
 // Exit 1 when any block failed, timed out or ran no step (EMPTY). Timing checks fail under load: run a failed block again alone
 // (`node tools/smoke.mjs <url> --block <id>`) before calling it real.
 import fs from 'node:fs';
@@ -30,13 +33,23 @@ if (A.includes('--help') || A.includes('-h')) {
   console.log(text.slice(0, text.findIndex(l => !l.startsWith('//'))).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(0);
 }
-const FLAGS = new Set(['-j', '--shard', '--blocks', '--from', '--timeout', '--logs', '--three']);
+const FLAGS = new Set(['-j', '--shard', '--blocks', '--from', '--timeout', '--logs', '--three']), BARE = new Set(['--list', '--skip-missing']);
+const USAGE = 'usage: node tools/smoke-all.mjs [url] [-j k] [--shard i/n] [--blocks a,b,...] [--from id] [--timeout s] [--logs dir] [--skip-missing] [--three <rev>] [--list] [--help]';
+{
+  let urls = 0;
+  const refuse = why => { console.log(`tools/smoke-all.mjs: ${why} (nothing ran)\n${USAGE}`); process.exit(2); };
+  for (let i = 0; i < A.length; i++) {
+    const a = A[i];
+    if (FLAGS.has(a)) { if (A[i + 1] === undefined || A[i + 1].startsWith('-')) refuse(`${a} needs a value after it`); i++; }
+    else if (a.startsWith('-')) { if (!BARE.has(a)) refuse(`no such option: ${a}`); }
+    else if (++urls > 1) refuse(`one address at most, and ${a} is a second`);
+  }
+}
 const url = A.find((a, i) => !a.startsWith('-') && !FLAGS.has(A[i - 1]));
 const J = Math.max(1, +val('-j', 2) || 2), TIMEOUT = +val('--timeout', 900) || 900;
-// blocks known to take longer than the default on this kind of machine (seconds)
-const LONG = { 'studio': 1500, 'frame rate': 1200, 'studio examples': 1200, 'studio screens': 1200, 'take all': 1200, 'headset settings': 1500, 'spaceship': 1200 };
-
-let ids = execFileSync(process.execPath, [SMOKE, '--blocks'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+// the blocks in order, each with the seconds it declares when it needs more than the default (0: none)
+const TIMES = new Map(execFileSync(process.execPath, [SMOKE, '--block-times'], { encoding: 'utf8' }).split('\n').filter(Boolean).map(l => l.split('\t')).map(([id, s]) => [id, +s || 0]));
+let ids = [...TIMES.keys()];
 const only = val('--blocks', null);
 if (only) {
   const want = only.split(',').map(s => s.trim()).filter(Boolean), unknown = want.filter(w => !ids.includes(w));
@@ -51,7 +64,7 @@ if (shard) {
   if (!m || +m[1] >= +m[2]) { console.log('--shard i/n, 0 <= i < n'); process.exit(2); }
   ids = ids.filter((id, k) => k % +m[2] === +m[1]);
 }
-const limit = id => Math.max(TIMEOUT, LONG[id] || 0);
+const limit = id => Math.max(TIMEOUT, TIMES.get(id) || 0);
 if (A.includes('--list')) { for (const id of ids) console.log(`${id}\t${limit(id)} s`); process.exit(0); }
 
 const logs = val('--logs', null) || fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-all-'));

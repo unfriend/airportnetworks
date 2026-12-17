@@ -1,4 +1,6 @@
-if (inGroup('start page')) {
+import { EXTRA, STORY_KEYS, base, block, browser, code, errors, group, inGroup, page, runs, startReqs, startSW, step } from './head.mjs';
+import { FPS_FAKE } from './fakes.mjs';
+group('start page', async () => {
 await step('start screen is the landing page', async () => {
   if (!await page.evaluate(() => HOST.picking)) errors.push('start screen not shown on load');
 });
@@ -30,7 +32,7 @@ await step('start page: the cards only, no story fetched or built', async () => 
   await page.evaluate(() => HOST.closePicker());
   if (!await page.evaluate(() => HOST.picking)) errors.push('the Stories screen closed with no story behind it');
 });
-}
+});
 // sound effects (phase 2): one explore action per story and the sound it asks for (code run inside the story, the name);
 // a built story with more than one scene and no entry here is checked with another scene opened (a whoosh), and every
 // story with a scene in its state with that scene applied as from the room (silent)
@@ -45,7 +47,7 @@ const SFX_PICK = {
 // the title, the hint and Back to the story (the rest is the shell's menu's); one card per story in two rows on one arc,
 // the first half of the list (rounded up) in the upper row, each row centred, left to right in the list's order, the
 // rows apart and under the header, all within about 0.65 m of the eyes up and down
-const LAND_CHECK = `{
+export const LAND_CHECK = `{
   const LANDS = HOST.home.parts().land;
   const ids = LANDS[0].regions.map(r => r.id).join();
   if (ids !== 'back') throw new Error('the Stories screen\\'s header has [' + ids + '] (only Back to the story)');
@@ -69,13 +71,13 @@ const LAND_CHECK = `{
 // screen open (no session here) the story holds no cards of its own, its panels and scene are hidden (xrUpdate: the shell's cards
 // stand there), and its built file has none of the landing's parts (xrLandingCards, xrLandingSetup; the second is no
 // engine part since v292, the landing package and its parts gone, so that half is only a guard against its return)
-const STORY_NO_CARDS = `{
+export const STORY_NO_CARDS = `{
   if (XR.land && XR.land.length) throw new Error('the story built its own Stories cards (' + XR.land.length + '; the shell\\'s since v270)');
   if (typeof xrLandingCards !== 'undefined' || typeof xrLandingSetup !== 'undefined') throw new Error('the story still pastes the landing\\'s cards (xrLandingCards, xrLandingSetup)');
   if (XR.main.mesh.visible || XR.foot.mesh.visible || GL.world.visible) throw new Error('the story\\'s panels or scene show behind its Stories screen (the shell\\'s cards stand there)');
 }`;
 // (the load step runs whenever its story's block does: --only tutorial once ran the tutorial's steps on the airports)
-for (const key of STORY_KEYS.filter(k => runs(k) || runs('load ' + k))) {
+code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('load ' + k))) {
   await step(`load ${key}`, async () => {
     await page.evaluate(k => HOST.menu.open(HOST.menu.of(k)), key);
     await page.click(`#picker [data-story="${key}"]`).catch(async () => { await page.click('#btnOther'); await page.evaluate(k => HOST.menu.open(HOST.menu.of(k)), key); await page.click(`#picker [data-story="${key}"]`); });
@@ -1113,14 +1115,14 @@ for (const key of STORY_KEYS.filter(k => runs(k) || runs('load ' + k))) {
     if (out.length) throw new Error(out.join('; '));
   }));
   await page.click('#btnOther');
-}
+} });
 // Each story builds in steps (its LOAD queue, HOST.progress): the reports rise from 0 to the total, the page shows its
 // bar and the step under the loading line and hides them once the story is built, no task of the load runs longer than
 // LOAD_LIMIT (generous: the machine is slow and SwiftShader compiles each shader in software, one at a time; a quiet
 // run's longest was about 0.5 s, a loaded one's 2.9 s), and the shared-room hooks see the scene only once all of it is
 // built. A story picked while another builds stops that one's steps and keeps the headset's controllers and place
 const LOAD_LIMIT = 4000;
-for (const key of [...STORY_KEYS, ...EXTRA]) if (inGroup(key)) await step(`${key}: loads in steps, the page's bar shows and goes`, async () => {
+code(async () => { for (const key of [...STORY_KEYS, ...EXTRA]) if (inGroup(key)) await step(`${key}: loads in steps, the page's bar shows and goes`, async () => {
   const built = k => page.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.collab.scene(), k, { timeout: 60000 });
   if (await page.evaluate(k => HOST.curKey === k, key)) { const o = key === 'flock' ? 'robots' : 'flock'; await page.evaluate(o => HOST.start(o), o); await built(o); }
   const bad = await page.evaluate(async ([k, limit]) => {
@@ -1152,8 +1154,8 @@ for (const key of [...STORY_KEYS, ...EXTRA]) if (inGroup(key)) await step(`${key
     return out;
   }, [key, LOAD_LIMIT]);
   if (bad.length) errors.push(...bad.map(b => `${key} load: ${b}`));
-});
-if (inGroup('switch while loading')) await step('a story picked while another builds: its steps stop, the headset\'s controllers and place stay', async () => {
+}); });
+group('switch while loading', () => step('a story picked while another builds: its steps stop, the headset\'s controllers and place stay', async () => {
   const bad = await page.evaluate(async () => {
     const out = [], sleep = ms => new Promise(r => setTimeout(r, ms)), keep = [HOST.inputs, HOST.xrPose], mark = { mark: 1 }, src = { src: 1 };
     try {
@@ -1172,13 +1174,13 @@ if (inGroup('switch while loading')) await step('a story picked while another bu
     return out;
   });
   if (bad.length) errors.push(...bad.map(b => 'switch while loading: ' + b));
-});
+}));
 // The headset's loading scene with a pretend headset (its frames driven by the test, the renderer's drawing recorded): a
 // story that takes a while to build shows a card with its name and a bar 1.2 m in front of you and a little below your
 // eyes (nothing at the wrist: the watch went in v103), from 0.4 s on, drawn in a scene of its own (never in the story's, its listeners
 // the shell's); it fades out over the story's first frames; in AR the room still shows through (the clear colour stays
 // see-through)
-if (runs('headset')) {
+block('headset', async () => {
   // the main page parked meanwhile (the Stories screen, its story paused and its frame loop stopped): a story left
   // running there shares the GPU process with this page and slowed its frames so much that the card's fade timed out
   // (with --only the main page is still the start page, no story on it since v219)
@@ -1245,7 +1247,7 @@ if (runs('headset')) {
   });
   await hp.close();
   await page.evaluate(() => { if (HOST.cur) { HOST.cur.peek('GL.renderer.setAnimationLoop(frame)'); HOST.closePicker(); } });
-}
+});
 // Enter VR from the start page (HOST.bare, v219) with a pretend Quest (FPS_FAKE, three.js r128's own WebXR path) that
 // announces its controllers by an inputsourceschange a moment after the session starts, as Quest Browser does, long
 // before anything makes its controllers: the trigger still reaches what is pointed at (v220: in v219 three.js had mapped
@@ -1270,7 +1272,7 @@ if (runs('headset')) {
 //      nothing started or asked for, and no such card in developer mode
 // (the pretend headset of these two blocks: FPS_FAKE, its controllers announced 30 ms late, a frame every 15 ms, and the
 // helpers that aim a controller at the home's card k from the seat, point it at nothing and press its trigger)
-async function homeContext() {
+export async function homeContext() {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
   await ctx.addInitScript(FPS_FAKE);
   await ctx.addInitScript(() => {

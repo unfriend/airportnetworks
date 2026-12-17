@@ -1,3 +1,5 @@
+import { SMOKE_URL, base, block, browser, errors, step } from './head.mjs';
+import { FPS_FAKE } from './fakes.mjs';
 // Prefabs (slices P1 and P2, 7 December 2026; docs/agents/studio.md, "Prefabs"): a relay of its own over a temporary copy
 // of the test scene and a second scene, atelier (a box.glb of other content, the same tone.wav and figure, a prefab Crate):
 // Save as prefab... on a group's card (a page's field, the left-out words, Save it again replaces) and on an item's; the
@@ -6,11 +8,11 @@
 // a read-only source; Remove with two presses; another scene's prefab (its files brought in: the same reused, another by
 // that name kept and the prefab's under from-atelier/); P5's linked copies (a prefab of its own, Gadget: placed, moved,
 // duplicated, followed, unlinked, saved from a copy, removed); a pretend headset off the origin (in front, facing it)
-if (runs('studio prefabs')) {
+block('studio prefabs', async () => {
   const { spawn } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
-  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..'), TS = path.join(ROOT, 'tools', 'studio', 'test', 'scenes');
-  const { layoutText } = await import('../relay/scenes.mjs');
+  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL)), '..'), TS = path.join(ROOT, 'tools', 'studio', 'test', 'scenes');
+  const { layoutText } = await import('../../relay/scenes.mjs');
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-prefab-')), SC = path.join(TMP, 'scenes'), AT = path.join(SC, 'atelier');
   fs.cpSync(path.join(TS, 'test'), path.join(SC, 'test'), { recursive: true });
   fs.mkdirSync(path.join(AT, 'prefabs'), { recursive: true });
@@ -678,4 +680,4 @@ if (runs('studio prefabs')) {
     await ctx.close();
     if (RL && RL.proc.exitCode === null) RL.proc.kill();
   }
-}
+});

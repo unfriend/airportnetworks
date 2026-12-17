@@ -1,4 +1,6 @@
-if (runs('start page headset')) {
+import { base, block, errors, group, page, step } from './head.mjs';
+import { LAND_CHECK, homeContext } from './02-start-page-and-headset.mjs';
+block('start page headset', async () => {
   await step('start page headset: Enter VR from the start page opens the shell\'s own Stories screen with no story, the trigger on a card starts its story in the session, leaving or failing is the start page or the cards again; without a home of api 2 the first story plays with no Stories button (v270; before, the landing); in a joined shared room the same home, a story run meanwhile taking the session over (v294, R2)', async () => {
     const ctx = await homeContext(), out = [];
     const shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS.replace(/\/?$/, '/') + name + '.png' }); };
@@ -369,7 +371,7 @@ if (runs('start page headset')) {
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'start page headset: ' + o));
   });
-}
+});
 // The shell's own Stories screen (HOST.home, home.js, v268), bare, as the pretend headset uses it, beyond the way in and
 // out above:
 //  - the headset menu on it: every tab opens with no 'frame failed' or 'home ray failed' line in the room's log, Recenter
@@ -383,7 +385,7 @@ if (runs('start page headset')) {
 //  - the cards the same pixels as the landing's (the pasted drawing and its stand-ins);
 //  - a reload on it: the start page with Enter VR to continue, which opens it again;
 //  - (v294, R2) enterBare in a joined shared room: the home, its cards hidden away from every station
-if (runs('home')) {
+block('home', async () => {
   // the menu, the eye lock, anchors, the pretend hand, the Update question
   await step('home: on the shell\'s own Stories screen the menu opens every tab and Recenter is its own, the eye lock holds, an anchor holds the cards, a pretend hand points, the Update question hangs there; in a joined room enterBare opens it, the cards hidden away from every station (v294, R2)', async () => {
     const ctx = await homeContext(), out = [];
@@ -1072,10 +1074,10 @@ if (runs('home')) {
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'home: open frame: ' + o));
   });
-}
+});
 // The design room was parked at v217 (the owner, 26 November 2026) and its sources deleted on 7 December 2026: not in STORY_EXTRA, no card,
 // and #design, HOST.go('design') and HOST.start('design') behave as any key this device does not know (nothing starts)
-if (inGroup('parked')) await step('parked: the design room is not offered, and asking for it starts nothing', async () => {
+group('parked', () => step('parked: the design room is not offered, and asking for it starts nothing', async () => {
   const r = await page.evaluate(async () => {
     const was = HOST.curKey;
     HOST.start('design'); HOST.go('design');
@@ -1084,4 +1086,4 @@ if (inGroup('parked')) await step('parked: the design room is not offered, and a
   });
   if (r.meta || r.extra !== 'studio' || r.card || r.stories || r.now !== r.was || r.busy) errors.push('parked design room: ' + JSON.stringify(r));
   await page.evaluate(() => HOST.openPicker());
-});
+}));

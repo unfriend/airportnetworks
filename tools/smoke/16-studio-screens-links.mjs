@@ -1,4 +1,6 @@
-if (runs('studio screens')) {
+import { SKIP_MISSING, SMOKE_URL, base, block, browser, errors, step } from './head.mjs';
+import { FPS_FAKE } from './fakes.mjs';
+block('studio screens', { timeout: 1200 }, async () => {
   const { spawnSync } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screens-'));
@@ -420,7 +422,7 @@ if (runs('studio screens')) {
       if (out.length) errors.push(...out.map(b2 => 'studio screens: ' + b2));
     });
   }
-}
+});
 // Link cards (v297; the owner, 6 December 2026: "just one card with a test for now, can go to stories.lbi-netmed.com for
 // now, should be placeable like a story card now but different look since its a link"; docs/agents/studio.md, "Link cards";
 // docs/agents/shell.md, "Links out of the app"): the shell's gate's address rule the same text in index.html and
@@ -433,9 +435,9 @@ if (runs('studio screens')) {
 // ladder not stepped down, also for a session younger than 1.5 s), the place kept and Enter AR to continue bringing the
 // scene back, also after a reload; another story letting the keep go; the hello story paused by a link and playing on after
 // Enter AR to continue; #linkend=keep keeping the session and the story playing; the bench refusing. The stories' site is answered by the test (nothing leaves the machine)
-if (runs('studio links')) {
+block('studio links', async () => {
   const fs = await import('node:fs'), path = await import('node:path'), { fileURLToPath } = await import('node:url');
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SITE = 'https://stories.lbi-netmed.com/';
+  const root = path.resolve(path.dirname(fileURLToPath(SMOKE_URL)), '..'), SITE = 'https://stories.lbi-netmed.com/';
   const SCN = base + 'index.html#studio&scenes=tools/studio/test/scenes&scene=links';
   const lctx = await browser.newContext({ viewport: { width: 1000, height: 640 } });
   await lctx.route('https://stories.lbi-netmed.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Network stories</title><p>the test\'s page</p>' }));
@@ -811,4 +813,4 @@ if (runs('studio links')) {
   });
   bad(herr, 'headset page');
   await hctx.close();
-}
+});

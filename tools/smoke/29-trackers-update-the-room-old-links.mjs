@@ -1,3 +1,4 @@
+import { base, block, browser, errors, group, page, smokeStep, step } from './head.mjs';
 // The PC's trackers (v126, "the PC's trackers" in shared.js; tools/trackers/SPEC.md), in a page of its own, in a room on
 // this device (no relay: the relay's side is relay/test.mjs's, and the whole chain the merged collab --trackers round's).
 // @trk fed as the relay sends it (HOST.collab.trkIn, through the shell's own intake), at times held for the test
@@ -9,7 +10,7 @@
 // SteamVR's space shifts, a head turning fast with the two clocks 30 ms apart adding nothing, lineUp's words, the menu's
 // question answered for it; the pucks (Trackers: shown on the Debug tab, kept); a person's head and hands (body) and
 // presence's grips in the order left, right
-if (runs('trackers')) {
+block('trackers', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 760 } });
   const tp = await ctx.newPage();
@@ -306,14 +307,14 @@ if (runs('trackers')) {
   });
   await tp.evaluate(() => { try { HOST.session = null; } catch (e) { /* gone */ } });
   await ctx.close();
-}
+});
 // Update the room (v136): the Shared dialog's button and the headset menu's (room:reload), two presses within 3 s as Remove
 // (the first arming it for 3 s), Reload this device in a room on this device, Update the room in one on a relay or peer to
 // peer; the order kept for the reload (roomReload: the room, the station, its turn) with livePlace; a real reload by an
 // order coming back with its place, in the room, its shell checked (room reload back); an order heard twice obeyed once.
 // In a page of its own, a room on this device (#...&peer=off), the reload itself replaced by a test hook until the last
 // step
-if (runs('update the room')) {
+block('update the room', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 760 } });
   const up = await ctx.newPage();
@@ -471,12 +472,8 @@ if (runs('update the room')) {
   });
   await up.evaluate(() => { try { sessionStorage.removeItem('roomReload'); HOST.collab.leave(); } catch (e) { /* gone */ } });
   await ctx.close();
-}
-if (inGroup('old links')) await step('old links forward to the app', async () => {
+});
+group('old links', () => step('old links forward to the app', async () => {
   await page.goto(base + 'spatial.html#t=20');
   await page.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'spatial', null, { timeout: 30000 });
-});
-await browser.close();
-if ((ONLY || BLOCK) && !stepsRun) errors.push((BLOCK ? '--block ' + JSON.stringify(BLOCK) : '--only ' + JSON.stringify(ONLY)) + ' matched no block or step. The blocks (--block takes these ids; --list names every step):\n  ' + (await blockIds()).join('\n  '));
-if (errors.length) { console.log('\n' + errors.join('\n\n')); process.exit(1); }
-console.log('\nall good');
+}));

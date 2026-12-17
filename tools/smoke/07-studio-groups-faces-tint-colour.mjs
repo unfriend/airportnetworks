@@ -1,3 +1,4 @@
+import { base, block, browser, errors, step } from './head.mjs';
 // The studio's groups (tools/studio/SPEC.md, "Groups"), on a page of its own: the rig test scene (tools/studio/test/scenes/rig:
 // the dancer, the box, Voice following her head, the cube Curtain) with, put in for these steps, the figure, a sound Free
 // (following nothing), a sound Out following the figure, a cut-out Hole on the box and a cube Lamp showing the box and its
@@ -8,7 +9,7 @@
 // floor and a size past the limits; Duplicate, Ungroup, Delete and Undo; an item moving into another group, a group left
 // with one member going; a cube's pick toggling a whole group; the state and layout.json; a pretend headset's trigger and
 // grips, and the headset's cards
-if (runs('studio groups')) {
+block('studio groups', async () => {
   const gp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   gp.on('pageerror', e => errors.push('studio groups: ' + (e.stack || e.message)));
   gp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio groups: ' + m.text()); });
@@ -410,7 +411,7 @@ if (runs('studio groups')) {
     bad(out);
     await gp.close();
   });
-}
+});
 // The studio's faces (tools/studio/SPEC.md, "Faces"), on a page of its own: the rig test scene's box (a closed 0.5 m box,
 // single sided as its file has it) and Twin, a copy of the same file elsewhere. Pixels read back from a render of the scene
 // prove each setting (the same view drawn with an object and without it): seen from inside, As in the file shows nothing of
@@ -419,7 +420,7 @@ if (runs('studio groups')) {
 // the near side As in the file); Both sides through a cut-out in its near side shows its far inner side, As in the file
 // nothing (lit and as scanned); kept through a rebuild of its file and the figure's switch to its GLB; the state and
 // layout.json; the cards' rows (page and headset)
-if (runs('studio faces')) {
+block('studio faces', async () => {
   const fp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   fp.on('pageerror', e => errors.push('studio faces: ' + (e.stack || e.message)));
   fp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio faces: ' + m.text()); });
@@ -543,14 +544,14 @@ if (runs('studio faces')) {
     bad(out);
     await fp.close();
   });
-}
+});
 // The studio's tint and brightness (v125; tools/studio/SPEC.md, "Tint and brightness"), on a page of its own at the rig
 // test scene: its box and Twin, a copy of the same file beside it. Pixels read back from renders (each one's near side): a
 // red tint makes the box redder, brightness 2 brighter and 0.5 darker, Twin unchanged, lit and as scanned; kept through a
 // rebuild of its file and the figure's switch to its GLB; the state and layout.json, norm's rules; the page's rows
 // (swatches, any colour, Darker, Brighter, Reset; one Undo step each, not refused by a lock), a group's rows setting every
 // object of it at once, and the headset's rows
-if (runs('studio tint')) {
+block('studio tint', async () => {
   const tp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   tp.on('pageerror', e => errors.push('studio tint: ' + (e.stack || e.message)));
   tp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio tint: ' + m.text()); });
@@ -699,13 +700,13 @@ if (runs('studio tint')) {
     bad(out);
     await tp.close();
   });
-}
+});
 // The shared colour picker (v146; the owner, 15 November 2026; tools/studio/engine/e7h_colour.js), on a page of its own at the
 // rig scene (the box and Twin): the page's popover (a hue ring and a square dragged with a real mouse, previewed on the box
 // alone and written when let go, one Undo step a drag; a typed hex; recents kept on the device; swatches; arrow keys; Esc and
 // an outside press), a shape's and the paint colour's; then a pretend headset's block on the card (a drag by the regions as a
 // ray drags them, its strip sent to the texture alone, one Undo step when let go, a ray off the panel, a lost controller)
-if (runs('studio colour')) {
+block('studio colour', async () => {
   const cp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   cp.on('pageerror', e => errors.push('studio colour: ' + (e.stack || e.message)));
   cp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio colour: ' + m.text()); });
@@ -932,7 +933,7 @@ if (runs('studio colour')) {
     bad(out);
   });
   await cp.close();
-}
+});
 // (v299, the room's growing sound-zone cost; the talk and studio live blocks) Web Audio's automation events counted in the
 // page as Chromium keeps them while the audio thread renders nothing (a suspended context, or a "running" one whose clock
 // stands still, as an unworn headset's: the test holds currentTime): each param's list of event times, a write as .value
@@ -940,7 +941,7 @@ if (runs('studio colour')) {
 // or later. Installed on AudioParam.prototype until done(). hi: the most events one param held at any moment (1 when every
 // write clears first; a write that does not, or clears from the wrong time, makes it 2 or more); n(P): P's writes, tg(P)
 // its setTargetAtTime ones, vals(P) the first 200 values set on it as .value. A source string: eval it in the page
-const PARAM_EVENTS = `(clock) => {
+export const PARAM_EVENTS = `(clock) => {
   const P = AudioParam.prototype, D = Object.getOwnPropertyDescriptor(P, 'value'), ev = new Map(), was = {}, rec = q => ev.get(q) || (ev.set(q, { e: [], n: 0, tg: 0, v: [] }), ev.get(q));
   let hi = 0;
   const add = (q, t, k, v) => { const r = rec(q); r.e.push(+t); r.n++; if (k === 'setTargetAtTime') r.tg++; if (k === 'value' && r.v.length < 200) r.v.push(v); if (r.e.length > hi) hi = r.e.length; };

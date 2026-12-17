@@ -1,3 +1,4 @@
+import { base, block, browser, errors, step } from './head.mjs';
 // The studio's compressed textures (v151, tools/studio/SPEC.md, "Compressed textures (KTX2)"; engine/ktx2.js), on a page
 // of its own at the test scene with the page's default texture kind (KTX2 up to 8k: { studioTex: null }): a GLB written in
 // the page from a quad whose colour picture is 4,096 px (with its mips more than the encoder's 12,582,912 texels: encoded in
@@ -10,7 +11,7 @@
 // a plain GLTFLoader reads, a fill record kept; placed in the scene, its card's words; the Upload pane's Textures row and
 // its line, a choice kept on this device; a pretend headset session offering no KTX2 (JPEG/PNG at most 2,048 px, and the
 // words say compressed textures are made on a laptop or desktop)
-if (runs('studio ktx2')) {
+block('studio ktx2', async () => {
   const kp = await browser.newPage({ viewport: { width: 1280, height: 800 }, studioTex: null });
   kp.on('pageerror', e => errors.push('studio ktx2: ' + (e.stack || e.message)));
   kp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio ktx2: ' + m.text()); });
@@ -224,7 +225,7 @@ if (runs('studio ktx2')) {
     bad(out);
   });
   await kp.close();
-}
+});
 
 // The studio's shapes, empties, locks, the scene's settings and the lobby hook (tools/studio/SPEC.md, "Shapes and
 // empties", "Locked in place", "The scene's settings"), on a page of its own at the test scene: the Add pane's four shapes
@@ -235,7 +236,7 @@ if (runs('studio ktx2')) {
 // with a locked member saying which, an object with a locked cut-out not deleted) and Unlock, one Undo step each; the
 // scene's settings rows (page and headset) and the shell's hooks told (stubbed) at a pretend station, away, for another
 // scene and when the studio goes; the lobby hook forgetting what was seen; the state and layout.json with all of it
-if (runs('studio shapes')) {
+block('studio shapes', async () => {
   const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sp.on('pageerror', e => errors.push('studio shapes: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio shapes: ' + m.text()); });
@@ -604,7 +605,7 @@ if (runs('studio shapes')) {
     if (!/\["hide",false\],\["occ",null\]\]$/.test(got)) bad(['the hooks when the studio went: ' + got]);
     await sp.close();
   });
-}
+});
 // The studio's behaviours (tools/studio/SPEC.md, "Behaviours"), on a page of its own at the test scene, with a turned shape
 // that looks, a ball that follows, an empty that keeps away and a cube that follows the ball put in for these steps, and a
 // pretend head moved about (STU.head, and pretend others: BEH.fake), the clock held (behNow): each kind's pose against the
@@ -614,7 +615,7 @@ if (runs('studio shapes')) {
 // pages never counting); going on while selected (editing), resting while carried or paused and starting again from its place; a driver's samples
 // drawn 120 ms behind them (on one page, by a pretend other device's effect); the cards' rows (page and headset, Follow an
 // item... by pointing and by the list), one Undo step each; the state and layout.json, bad values refused, a group's copy
-if (runs('studio behaviours')) {
+block('studio behaviours', async () => {
   const bp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   bp.on('pageerror', e => errors.push('studio behaviours: ' + (e.stack || e.message)));
   bp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio behaviours: ' + m.text()); });
@@ -863,4 +864,4 @@ if (runs('studio behaviours')) {
     bad(r);
     await bp.close();
   });
-}
+});

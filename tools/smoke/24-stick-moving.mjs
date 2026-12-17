@@ -1,3 +1,4 @@
+import { EXTRA, STORY_KEYS, base, block, browser, errors, progIn, step } from './head.mjs';
 // Moving with the sticks in VR (v125: HOST.xr.walk, walking and walkWhy in index.html; a stick clicked twice, shared.js's
 // sticks; the owner, 8 November 2026: "Add Movement in vr mode, maybe with sticks, switchable by double pressing a
 // stick?"). In a page of its own with a pretend VR headset whose frames go first through the session's own
@@ -5,7 +6,7 @@
 // as three.js's would: a reference space that makes offset spaces, a new frame object each tick answering for the head,
 // two controllers with gamepads and an anchor from where they really are. The frames' clock is the test's (60 a second);
 // the clicks' is the page's (0.4 s for a double click)
-if (runs('stick moving')) {
+block('stick moving', async () => {
   const wp = await browser.newPage({ viewport: { width: 640, height: 400 } });
   wp.on('pageerror', e => errors.push('stick moving: ' + (e.stack || e.message)));
   wp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('stick moving: ' + m.text()); });
@@ -1134,4 +1135,4 @@ if (runs('stick moving')) {
     if (real.length) errors.push('stick moving: ' + real.join('; '));
   });
   await wp.close();
-}
+});

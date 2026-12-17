@@ -1,4 +1,6 @@
-if (runs('occlusion')) {
+import { EXTRA, STORY_KEYS, base, block, browser, errors, progIn, smokeStep } from './head.mjs';
+import { OCCL_FAKE } from './fakes.mjs';
+block('occlusion', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } });
   const op = await ctx.newPage();
@@ -453,13 +455,13 @@ if (runs('occlusion')) {
     if (miss.length) errors.push('the session line is missing in ' + miss.join(', '));
   });
   await ctx.close();
-}
+});
 // (v228) the shell's lock on a headset's eyes (--only 'eye lock'): under the pretend headset above, three.js r128's own
 // WebXRManager poses its ArrayCamera and two eye cameras; a draw hook put in the story's scene that calls every
 // recomposing method on the eye camera it is handed (and the scene's hook on the ArrayCamera) must leave each where three.js
 // put it, in VR, after a change of story in the same session (xrAdopt) and in AR. Without the lock (index.html,
 // makeRenderer) the eyes land at the space's origin: the exposome's bug of v212 to v225, done on purpose
-if (runs('eye lock')) {
+block('eye lock', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } });
   const ep = await ctx.newPage();
@@ -543,7 +545,7 @@ if (runs('eye lock')) {
     if (r.join() !== 'true,true,1') errors.push('eye lock: after a frame left the renderer drawing elsewhere: xr.enabled, render target put back, frames mended = ' + r.join());
   });
   await ctx.close();
-}
+});
 // A phone's AR session (v125, --only 'phone ar'): a pretend Android phone (Chrome's user agent, touch, a pretend
 // navigator.xr offering immersive-ar that records what it is asked for; the story's own xrStart through three.js r128's
 // WebXR path, frames driven here; screen taps as Chrome makes them: a transient 'screen' input source, selectstart, a
@@ -625,7 +627,7 @@ function PHONE_FAKE() {
       return s;
     } } });
 }
-if (runs('phone ar')) {
+block('phone ar', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
   const QUEST = 'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/40.2.0.4.30 SamsungBrowser/4.0 Chrome/130.0.0.0 VR Safari/537.36';
@@ -841,4 +843,4 @@ if (runs('phone ar')) {
     await q.evaluate(() => { localStorage.removeItem('xrSteps'); return window.__phone.session && window.__phone.session.end(); });
     await c3.close();
   });
-}
+});

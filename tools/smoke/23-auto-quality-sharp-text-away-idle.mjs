@@ -1,3 +1,5 @@
+import { EXTRA, STORY_KEYS, base, block, browser, errors, page, progIn, smokeStep, step } from './head.mjs';
+import { FPS_FAKE } from './fakes.mjs';
 // Automatic quality (v145, --only 'auto quality'; the owner, 14 November 2026: "auto quality by default", and 72 Hz is
 // acceptable on a Quest 3S): a pretend Quest (FPS_FAKE, whose frame times the test sets) in a page of its own. Frames 22 ms
 // apart at 90 Hz are late: the picture steps down (fixed foveation 0.75, 1; the view's scale 0.9, 0.8, 0.7 where the views
@@ -9,7 +11,7 @@
 // opens is not judged, nor after a chapter or a mode change, longer while sets build, a step down soon after such a moment
 // comes back after fewer clean windows, and the hold after a failed step up is a scene's own (one step with the shipped
 // counts and the shipped times scaled)
-if (runs('auto quality')) {
+block('auto quality', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 320, height: 200 } });
   const fp = await ctx.newPage();
@@ -378,7 +380,7 @@ if (runs('auto quality')) {
     if (bad.length) errors.push(...bad.map(b => 'auto quality: ' + b));
   });
   await ctx.close();
-}
+});
 // Sharp text (v174, on by default v175: the story's two panels as WebXR quad layers, index.html's HOST.xr.sharp). On the pretend Quest
 // (FPS_FAKE) with SHARP_FAKE: a renderState as the spec has it (its baseLayer null once layers are set, both at once
 // refused) and an XRWebGLBinding whose quad layers are real GL textures (getSubImage throws until the layer is in the
@@ -455,7 +457,7 @@ function SHARP_FAKE() {
     return n;
   };
 }
-if (runs('sharp text')) {
+block('sharp text', async () => {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   // (Quest Browser's user agent: Sharp text is on by default only there, v176)
   const QUEST_UA = 'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/40.2.0.4.30 SamsungBrowser/4.0 Chrome/130.0.0.0 VR Safari/537.36';
@@ -798,13 +800,13 @@ if (runs('sharp text')) {
     if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
   });
   await ctx.close();
-}
+});
 // Away from every station (v136): a headset in a shared room that has walked into no circle (HOST.room.away) has its
 // story hidden, paused and silent, and once it has been away a second (its fades done) the story's frame works nothing
 // of it out: xrIdle, the same lines in every story and every page in STORY_EXTRA, right after xrBegin in frame. In a
 // page of its own with a pretend VR headset driving the story's real frame function (three.js's ArrayCamera path), the
 // shell's HOST.room.away and inRoom stubbed: a globe story, one built from sets and a live simulation
-if (runs('away idle')) {
+block('away idle', async () => {
   await step('away idle: every story and page keeps the away lines (xrIdle after xrBegin in frame)', async () => {
     const lines = ['function xrIdle(xr, dt) {', "  XR.awayT = kind ? (XR.awayT || 0) + dt : 0;", '  const idle = XR.awayT > 1;',
       '  if (idle !== (GL.world.updateMatrixWorld === _xrNoWalk)) {',
@@ -928,12 +930,12 @@ if (runs('away idle')) {
     if (bad.length) errors.push(...bad.map(b => `away idle: ${key}: ${b}`));
   });
   await ap.close();
-}
+});
 // What goes to the graphics card (v136): the instance pools of the tissue topology, qubits and mutation stories send
 // only what changed, so a paused story sends no buffer at all (the tower re-sent 630 KB a frame); the robots' cleaned
 // floor goes as the boxes of its trails (texSubImage2D through copyTextureToTexture), not the whole map. In a page of
 // its own, WebGL2's calls counted
-if (runs('uploads')) {
+block('uploads', async () => {
   const up = await browser.newPage({ viewport: { width: 480, height: 300 } });
   up.on('pageerror', e => errors.push('uploads: ' + (e.stack || e.message)));
   up.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('uploads: ' + m.text()); });
@@ -980,4 +982,4 @@ if (runs('uploads')) {
     if (!(r.copies > 0) || r.texB > 300000 || r.px > 60000 * Math.max(1, r.copies)) errors.push('uploads: the robots\' floor: ' + JSON.stringify(r));
   });
   await up.close();
-}
+});

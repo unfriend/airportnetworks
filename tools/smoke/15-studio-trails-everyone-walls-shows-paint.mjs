@@ -1,9 +1,10 @@
+import { SMOKE_URL, base, block, browser, errors, step } from './head.mjs';
 // Trails (v158; tools/output/SPEC.md "v158" section 3, tools/studio/SPEC.md "Trails"), on a page of its own at the test
 // scene with the frame loop stopped and the trails' clock held by the test: a record's trail and the scene's hand trails
 // checked and carried through the state and layout.json; the card's rows and the Scene pane's (page and headset twins, one
 // Undo step each); pixels read back showing a lit ribbon behind a moving shape on the dark sky and none with the trail off;
 // a jump and a hidden item breaking it; the vertex cap; hands from a pretend person at this circle (HOST.collab stubbed)
-if (runs('studio trails')) {
+block('studio trails', async () => {
   const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sp.on('pageerror', e => errors.push('studio trails: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio trails: ' + m.text()); });
@@ -156,13 +157,13 @@ if (runs('studio trails')) {
     bad(out);
   });
   await sp.close();
-}
+});
 // Trigger cubes that work for everyone here (v137, all: true; tools/studio/SPEC.md, "Cubes for everyone"), on two pages of
 // their own at the test scene: pretend heads (BEH.fake: another person's, with the time stamp of its sample) against an
 // each-person cube and an everyone cube, a run it starts put at that sample's room moment on both pages (their own clocks
 // apart, the room's the same), a cube that stays, Reset, ties broken by the entry time then the id; the card's Works for
 // row (page and headset), norm's rules, the state and layout.json
-if (runs('studio everyone')) {
+block('studio everyone', async () => {
   const pages = [];
   const open = async () => {
     const pg = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -269,13 +270,13 @@ if (runs('studio everyone')) {
     bad(out);
     for (const p of pages) await p.close();
   });
-}
+});
 // Things on the room's walls (v137, a behaviour's kind 'wall'; tools/studio/SPEC.md, "Things on walls"), on a page of its
 // own at the test scene: pretend walls (STUDIO.walls: a rectangular 4 x 5 m room's four walls), items in its direction,
 // nearest and following a pretend person, each with its back against its wall and facing into the room, its height held
 // within the wall, easing when the walls change, its placed pose with no walls, the record never changed; the walls read
 // from a pretend AR frame's planes (a door and the floor left out); the card's rows (page and headset), norm, state, layout
-if (runs('studio walls')) {
+block('studio walls', async () => {
   const wp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   wp.on('pageerror', e => errors.push('studio walls: ' + (e.stack || e.message)));
   wp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio walls: ' + m.text()); });
@@ -419,12 +420,12 @@ if (runs('studio walls')) {
     bad(out);
     await wp.close();
   });
-}
+});
 // What shows only in AR or only in VR (v137, a record's shows; tools/studio/SPEC.md, "AR or VR only"), on a page of its own
 // at the test scene: a pretend session's kind (STUDIO.sess) and an object, a sound, a shape and an empty for the other
 // kind not shown or heard there, a page showing what VR shows; while editing drawn as a hidden item is (its edges, its tag
 // "· AR only"), still pointed at and selected; the card's row (page and headset, one Undo step each), norm, state, layout
-if (runs('studio shows')) {
+block('studio shows', async () => {
   const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sp.on('pageerror', e => errors.push('studio shows: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio shows: ' + m.text()); });
@@ -499,7 +500,7 @@ if (runs('studio shows')) {
     bad(out);
     await sp.close();
   });
-}
+});
 // Screens: video and audio players (v143, e6q_screens.js; tools/studio/SPEC.md, "Screens: video and audio players"), on pages
 // of their own at the test scene: three short WebM clips made with ffmpeg (a solid red one of 6 s with a 440 Hz tone, a blue
 // one of 2 s and a green one of 2 s, 160 x 90; Playwright's Chromium has no H.264 or AAC) given to the page as scene files
@@ -510,7 +511,7 @@ if (runs('studio shows')) {
 // order, hidden by a cube, sync own acting here only, who may use the controls, norm, layout.json and the state, the
 // headset's card, and two pages at a pretend station sharing the play state
 // Paintings, drawn in the air (v144, e6r_paint.js; tools/studio/SPEC.md, "Paintings"): on the test scene, no relay
-if (runs('studio paint')) {
+block('studio paint', async () => {
   const pp = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   pp.on('pageerror', e => errors.push('studio paint: ' + (e.stack || e.message)));
   pp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio paint: ' + m.text()); });
@@ -934,7 +935,7 @@ if (runs('studio paint')) {
   {
     const { spawn } = await import('node:child_process');
     const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
-    const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
+    const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(SMOKE_URL)), '..');
     const SC = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-paint-'));
     fs.cpSync(path.join(ROOT, 'tools', 'studio', 'test', 'scenes', 'test'), path.join(SC, 'test'), { recursive: true });
     let RL = null;
@@ -1012,5 +1013,5 @@ if (runs('studio paint')) {
     }
   }
   await pp.close();
-}
+});
 
