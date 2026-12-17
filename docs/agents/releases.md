@@ -2,7 +2,7 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (4.2 KB)
-- 60: Built files (5.2 KB)
+- 60: Built files (5.5 KB)
 - 97: Rebuilding dependants (3.6 KB)
 - 132: The logbook and the md files (1.5 KB)
 - 148: Vendoring: the three tiers (2.6 KB)
@@ -80,8 +80,8 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) | `lowpoly` |
 | the who-takes-what tables in `tools/engine/SPEC.md` | the stories' engine files | `node tools/engine/takenby.mjs` (`--check`; `tools/engine/all.mjs` runs it) | `takenby` |
 | `packages/index.json`; `extras/index.json` (v373) | `packages/*/` (the order: each `story.json`'s `order`); `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it; `--check` names an extra whose folder is gone) | `scan` |
-| `version.json`, `whatsnew/`, `index.html`'s stamps, `tools/engine/kept-names.json` | `sw.js` `VERSION`, `whatsnew.json`, the shell's files | `node tools/release.mjs` (`--check`) | `release` |
-| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `sw.js`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release | `arch` |
+| `version.json`, `whatsnew/`, `index.html`'s stamps, `tools/engine/kept-names.json`; the lists stamped from the app's files (text in files edited by hand): `sw.js` `SHELL`, `index.html`'s `HOST.mods` `FILES` and `MODS_FP`, `relay/server.mjs`'s `APP_FILES`, `APP_DIRS`, `APP_DEEP` and `SHELL_FILES` | `sw.js` `VERSION`, `whatsnew.json`, the shell's files; `tools/app-files.mjs` (and `stories/list.js` for `SHELL`'s story files) | `node tools/release.mjs` (`--check`) | `release` |
+| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `tools/app-files.mjs`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release | `arch` |
 | `three.min.js`, `three-r187.min.js`, `tools/studio/vendor-r187/*.js` (vendored, built) | npm's `three@0.187.0` (`tools/vendor/manifest.json`) | `node tools/vendor/three.mjs core 0.187.0`, `addons 0.187.0` (never for an update without the owner's word; `tools/vendor/vendor.mjs --check`) | `vendor` |
 | `docs/narration.md` | the running stories | `node tools/narration.mjs` (a browser on a served copy; no `--check`) | none |
 | `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` | `test-scenes`, `test-scenes-index` |
