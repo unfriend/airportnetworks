@@ -281,9 +281,9 @@ is GitHub Pages' custom domain for `main`.
    update.
 5b. **Write the release file:** `node tools/release.mjs`, after the `VERSION` bump. It writes `version.json` (the
    release, the format, the shell's fingerprint and per story its file's fingerprint and the oldest shell it needs)
-   and stamps the shell's release into `index.html` (`HOST.shell`) and the fingerprints of `occlusion.js`, `ships.js` and
-   `notes.js` into its `MODS_FP`, so a page runs one of those files only if it is the release's own (after editing any of
-   the three, run it again; it refuses to run if `index.html` has no `MODS_FP` stamp, and `--check` fails while the stamp
+   and stamps the shell's release into `index.html` (`HOST.shell`) and the fingerprints of the shell's modules (`occlusion.js`,
+   `notes.js`, `perfrun.js`, `bench.js`, `takes.js`, `engine.js`, `globe-land.js`) into its `MODS_FP`, so a page runs one of those files only if it is the release's own (after editing any of
+   them, run it again; an extra's files (`extras/<key>/`) are not stamped, `node tools/packages/scan.mjs` fingerprints them; it refuses to run if `index.html` has no `MODS_FP` stamp, and `--check` fails while the stamp
    is stale; `docs/agents/shell.md`, "The shell's modules on demand"); commit both. Running pages read it about once a
    minute and take the release: new and changed stories by themselves (a changed story on show at a quiet moment),
    a new shell or format after asking (Reload now or Later). It refuses a changed shell without a new `VERSION`. A

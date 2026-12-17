@@ -1191,7 +1191,7 @@ rules, each part by itself.
 | --- | --- | --- |
 | The renderer only from `HOST.makeRenderer(...)`, never `new THREE.WebGLRenderer` | the shell owns the one renderer and the headset session, which outlive a story | yes |
 | Never navigate the page; change story with `HOST.go(key)`, never `HOST.start` | several handlers run inside the old story's calls while it changes | yes |
-| Never read A or X (`buttons[4]`) | it is the spaceship's boost | yes |
+| Never read A or X (`buttons[4]`) | it and the right stick's double click are kept for extras (`extras/`) | yes |
 | Sound only through `HOST.audio` (`sfxCue`, `sfxAct`, the narration); never an `AudioContext` | the shell owns sound, the mute buttons and the watchdog that keeps it alive | yes |
 | No hums or backgrounds unasked | the owner's rule: only the flock and the pass story have one | no |
 | A draw hook (`onBeforeRender`) never calls `getWorld*`, `updateWorldMatrix` or the like on the camera it gets | in a headset that camera is an eye; the call put the eye at the room's origin (the exposome, v212 to v226). Read `camera.matrixWorld` | yes |

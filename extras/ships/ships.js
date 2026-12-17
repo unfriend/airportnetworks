@@ -659,7 +659,7 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
   }
 
   // ---------------------------------------------------------------------------------------------- others' ships
-  // a presence from someone (shared.js's onFx): its ship (sh), or none (landed); kept as samples by its ts
+  // a presence from someone (shared.js's onFx): its ship (the `x.ships` part), or none (landed); kept as samples by its ts
   function presIn(id, sh, ts) {
     if (typeof id !== 'string' || id === me() || offRoom()) return;
     if (!sh || typeof sh !== 'object') { if (RS.has(id)) { RS.delete(id); if (L && L.changed) L.changed(); } return; }

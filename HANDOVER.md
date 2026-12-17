@@ -538,7 +538,7 @@ one review round); building the tour with the strongest model throughout took ab
 
 [docs/agents/layout.md](docs/agents/layout.md) (summed up under "Layout" in [AGENTS.md](AGENTS.md)) lists every file and folder. In short:
 
-- The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and three modules loaded on demand, `occlusion.js`, `ships.js` and `notes.js` (`docs/agents/shell.md`, "The shell's modules on demand").
+- The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and the modules loaded on demand (`occlusion.js`, `notes.js`, `perfrun.js`, `bench.js`, `takes.js`; the spaceships were `ships.js` until v373 and are the extra `extras/ships/` now) (`docs/agents/shell.md`, "The shell's modules on demand", "Extras").
 - `packages/`: one folder a story (v187: all of them), `packages/<key>/main.js` built from `packages/<key>/src/` (every
   story since December 2026), its narration `packages/<key>/audio/narration.mp3`; each `story.json`'s `order` their order (the index's, written by the scan).
 - `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; it lists only the studio). The design room was parked at v217 (out of the app) and deleted on 7 December 2026, the owner's word: its built file `stories/design.js` went on 3 December 2026, its sources `tools/design/` then (git history keeps them; its catalogue `props.json` moved to `tools/lowpoly/`).

@@ -717,7 +717,7 @@ Two words used throughout:
 Corrections the check made to the earlier plan, applied below:
 1. **The head position.** The earlier plan wanted to put the user camera back between the eyes. That fix is dropped. On r128 the user camera was already the left eye (r128 `WebXRManager.js:380-381`, `:448`). What moves on r187 is the cameras' group (`getCamera()`): it moves from a point between and behind the eyes to the left eye. By calculation that is about 4 cm **(unverified)**. Labels and near-eye fades read the headset's pose, not the camera (`e5_xr.js:846-850`, `e8_xr.js:975-977`), so they do not move.
 2. **Projection layers without asking for `'layers'`.** r187 makes a projection layer without checking that the session asked for `'layers'` (`WebXRManager.js:438`). Whether the browser then throws is not shown by any source. r187's own WebGPU manager makes projection layers without the feature too (`renderers/common/XRManager.js:386-388`, `:1297`). So the gate in row 1 below is a cheap safeguard, and slice 0 answers the question **(headset only)**.
-3. **More readers of the old layer** than the plan listed: `e2_scene.js:2710` (networks' point size), `ships.js:1067`, `flight.js:741`, `crowds.js:727`. More readers of the reference space too: `flight.js:565`, `:683`, `ships.js:422`.
+3. **More readers of the old layer** than the plan listed: `e2_scene.js:2710` (networks' point size), `ships.js:1067` (the shell's `ships.js` until v373, now `extras/ships/ships.js`; lines as then), `flight.js:741`, `crowds.js:727`. More readers of the reference space too: `flight.js:565`, `:683`, `ships.js:422` (likewise).
 4. **Occlusion's smoke block on r187:** 13 checks pass and 9 fail, of 22.
 5. **GL error 1281 in starter-net** stays a hypothesis. The trial's run with a wrapped GL did not reproduce it.
 6. **Without the `settle()` fix,** the cost is a counter and a warning every frame. The picture is lost only after occlusion's `rawEnd`.
@@ -1301,8 +1301,8 @@ One line each (`tools/docs/arch.mjs` lists these bullets on the architecture pag
 - Mixed Free moving (a note only; `docs/plan-2026-12-07.md`, "A note on mixed Free moving").
 - An automatic line-up check without a person (no input for it but `R.cmp`, which L1 shows).
 - The headset camera's picture in the app (9 December 2026, `docs/headset-runs-2026-12-08.md` part 58): not built. WebXR's `camera-access` is refused on Quest Browser 158, but the webcam route gives both cameras after the wearer allows it. Settled first: what it is for; the cost of uploading a video frame as a texture, measured on q3x with nobody wearing it (part 58 only decoded the video); how to place it without a pose (a calibration of our own); a switch per device, and the picture never sent to a room, a log or a note; the permission question raised once per headset; and whether the question takes a wearer out of AR.
+- What is still not modular (read from the code on 17 December 2026, `docs/agents/shell.md`, "How modular things are"): unchecked engine names the shell reads, stories without `COLLAB_V`, `.peek(` sites, the three other loaders (flight, bodies/ik, output).
 - The clean-up of the shell after the three.js move (row TJ: the `shared.js` split, the skew guards, the empty `MIGRATE`), a row of its own after the flip.
 - Mol* baked models in a story (row MB, done in v372 as a tool only): ppicell's shipped models made by `tools/mol/molstar.mjs` instead of `build.py` once they match its budgets and look right worn (`compare.mjs`; `--into-package`), and a protein's residue contacts from Mol*'s interactions drawn as its own network (`tools/mol/README.md`, "Residue contacts, a next step"); the owner has chosen neither yet.
 
-The trial's throwaway copy is a worktree in the session's scratchpad (`git worktree list`); it holds nothing to keep and
-goes with the machine (`git worktree prune` clears its entry).
+No worktree is left (17 December 2026).

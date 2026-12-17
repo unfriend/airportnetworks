@@ -48,7 +48,7 @@ part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs so
 - `switches`: 38 address switches the tools put in an address (`#s=`, `&dev`, `&bench`, `&t=` ...) still read by the
   shell, 24 more that only stories read (`&tab=`, `&scene=`, `&view=` ...) still read by a story, and
   `#hello&t=30` opening the example story at 30 s, paused.
-- `format`: `FORMAT` `networks-78` in `shared.js`, the stamp in `index.html`, `version.json` and `sw.js`'s `VERSION`
+- `format`: `FORMAT` (`networks-80` since v373) in `shared.js`, the stamp in `index.html`, `version.json` and `sw.js`'s `VERSION`
   agree, the page's `HOST.shell` says the same, the shell's number is at least the highest `needs` (360, written by
   `--write`) and no story needs a newer one. It pins `FORMAT` as a string only: it does not read the room's keys or a
   story's `src/shape.json` (`node tools/collab.mjs` and `node relay/test.mjs` hold those), and a deliberate bump needs

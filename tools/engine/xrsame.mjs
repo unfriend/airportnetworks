@@ -612,7 +612,7 @@ const EX = (key, keep) => `(() => { ${LIB} try {
     PTE('stk-grab-hand', R => stk(R, [0, 0, 0.6, -0.6], () => { aimAt(wc); frm(); xrGrab(c, true); c.src.hand = {}; R.g = pt(); return () => { delete c.src.hand; }; }));
     PTE('stk-walk', R => stk(R, [0, 0, 0.6, -0.6], () => { const X0 = HOST.xr, w0 = X0 ? X0.walking : null; if (X0) X0.walking = () => true; else HOST.xr = { walking: () => true }; return () => { if (X0) X0.walking = w0; else HOST.xr = X0; }; }));
     // (a controller the shell holds, HOST.extras.hold since v373: an extra's spaceship flying with it; an older tree's
-    // HOST.ships.claims, so a copy from before it is held its own way)
+    // HOST.extras.claims since v373, HOST.ships.claims before, so a copy from before it is held its own way)
     PTE('stk-ship', R => stk(R, [0, 0, 0.6, -0.6], () => { const E = HOST.extras; if (E && E.hold) { E.hold('test-hold', { claims: x => x === c.src }); return () => E.release('test-hold'); } const s0 = HOST.ships; HOST.ships = { claims: x => x === c.src }; return () => { HOST.ships = s0; }; }));
     PTE('stk-carry1', R => stk(R, [0, 0, 0.6, -0.6], () => { if (!c1) return null; c1.src = { gamepad: { axes: [0, 0, 0, 0], buttons: [], hapticActuators: [] }, targetRayMode: 'tracked-pointer', handedness: 'left' }; c1.g.visible = false; c1.grab = { target: 'globe' };
       return () => { R.c1 = [c1.grab, c1.hover ? c1.hover.kind : null]; c1.src = null; c1.grab = null; }; }));
