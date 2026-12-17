@@ -395,8 +395,9 @@ if (!process.argv.includes('--no-browser')) {
     if (shell !== null && need > shell) { console.log(`(${key} needs ${need}, this shell is ${shell}: its check.mjs --load waits for that release)`); continue; }
     const r = node([path.join(here, 'check.mjs'), path.join(R, 'packages', key), '--load'], { timeout: 280000 });
     ok(r.code === 0 && new RegExp(`loaded ${key} on a desktop page: \\d+ s of story, played, explored; the headset's panel painted [2-9]`).test(r.out), `${key} (browser): check.mjs --load passes, the headset's panel painted`, r.out);
-    // (T1) the two-language story: the switch on the page and the headset's panel, each language put on and painted
-    if (key === 'duo') ok(/the language switch on the page and the headset's panel, en, de, each put on and painted/.test(r.out), `${key} (browser): the language switch shows on the page and the headset's panel, de put on and painted`, r.out);
+    // (T1) the two-language story: the switch on the page and the headset's panel, each language put on and painted; (plan
+    // row PL) the returned object's langs hook, which the headset menu's language buttons read, the same and its set both ways
+    if (key === 'duo') ok(/the language switch on the page and the headset's panel, en, de, each put on and painted, the langs hook the same and its set both ways/.test(r.out), `${key} (browser): the language switch shows on the page and the headset's panel, de put on and painted; the langs hook gives en and de and its set switches`, r.out);
   }
 } else console.log('(--no-browser: check.mjs --load left out)');
 

@@ -52,10 +52,10 @@
 - 3440: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
 - 3555: Links out of the app (`HOST.link`, v297) (4.5 KB)
 - 3600: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3610: The story's languages in the headset's menu (`langs`, plan row PL) (1.6 KB)
-- 3628: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3736: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3829: From CLAUDE.md (6.1 KB)
+- 3610: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3631: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3739: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3832: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3618,12 +3618,15 @@ return (`storyReturn`, `tools/engine/e7_app.js`) gives the languages of its `src
 it has more than one; the pass story's own return gives `[['en', 'English'], ['de', 'Deutsch']]`.
 
 The limited menu (`limitedPage`, `shared.js`; `langButtons` in `tools/shell/shared/08-headset-menu.js`) then has a row
-after *Subtitles*: a button a language (`lim:lang:<code>`, two a row), each named in itself (the story's name, else
+after *Subtitles*: a button a language (`lim:lang:<code>`, two a row up to four languages, three a row above that, at
+most nine shown with the one on show always among them, so the rows below stay on the panel), each named in itself (the story's name, else
 `Intl.DisplayNames` in that language, else the code), the one on show lit; a press calls `set`. Fewer than two
 languages, no hook, or no story on show (`showing()`): no row. The language stays this device's (the story keeps its
 choice, `passLang` or `<key>Lang`), never in `state()`, `collab.state()` or the room; the menu's signature holds each
 button's code and whether it is lit. Smoke: the `headset settings` block's step *the headset menu's language buttons*
-(pass's two named and pressed, the state unchanged; none for airports or the flock).
+(pass's two named and pressed, the state unchanged; none for airports or the flock); `tools/packages/check.mjs --load`
+checks the hook of every story it loads (the same languages as `LANGS`, its `set` both ways; null in one language), and
+`tools/packages/test-new.mjs` runs that on its two-language story.
 
 ## Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`)
 

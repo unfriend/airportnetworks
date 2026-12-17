@@ -532,8 +532,23 @@ async function load() {
         }
         await p.evaluate(x => HOST.cur.peek(`setLang(${JSON.stringify(x)}, false)`), first);
         await settle(400);
-        langNote = `; the language switch on the page and the headset's panel, ${langs.join(', ')}, each put on and painted`;
-      }
+        // (plan row PL, no story-only code in the shell) the returned object's langs hook, which the headset menu's language
+        // buttons read: the same languages, the one on show, and its set puts another on and back (a fresh page: what it
+        // keeps goes with it)
+        const hook = () => p.evaluate(() => { const L = typeof HOST.cur.langs === 'function' ? HOST.cur.langs() : null;
+          return L ? { list: (L.list || []).map(x => (Array.isArray(x) ? x[0] : x)), on: L.on, set: typeof L.set === 'function', lang: HOST.cur.peek('LANG') } : null; });
+        const h0 = await hook(), other = langs.find(x => x !== first);
+        if (!h0 || h0.list.join() !== langs.join() || h0.on !== first || !h0.set) fail(at, `the langs hook (the headset menu's language buttons) gives ${h0 ? `${h0.list.join(', ')}, on ${h0.on}${h0.set ? '' : ', no set'}` : 'nothing'}, the story's languages ${langs.join(', ')}, on ${first}`);
+        else {
+          await p.evaluate(x => HOST.cur.langs().set(x), other); await settle(400);
+          const h1 = await hook();
+          if (!h1 || h1.lang !== other || h1.on !== other) fail(at, `the langs hook's set(${other}): LANG ${h1 && h1.lang}, the hook's on ${h1 && h1.on}`);
+          await p.evaluate(x => HOST.cur.langs().set(x), first); await settle(400);
+          const h2 = await hook();
+          if (!h2 || h2.lang !== first || h2.on !== first) fail(at, `the langs hook's set(${first}) back: LANG ${h2 && h2.lang}, the hook's on ${h2 && h2.on}`);
+        }
+        langNote = `; the language switch on the page and the headset's panel, ${langs.join(', ')}, each put on and painted, the langs hook the same and its set both ways`;
+      } else if (await p.evaluate(() => { try { return typeof HOST.cur.langs === 'function' && HOST.cur.langs() !== null; } catch (e) { return false; } })) fail(at, 'the langs hook gives languages for a story in one language (the headset menu would show a button for it)');
       console.log(`loaded ${name} on a ${vn} page: ${Math.round(T)} s of story, played, explored; the headset's panel painted ${painted} time${painted === 1 ? '' : 's'} (the story, ${tabs.length} tab${tabs.length === 1 ? '' : 's'})${langNote}`);
     } catch (e) { fail(at, e.message.split('\n')[0]); }
     for (const e of [...new Set(errs)]) fail(at, 'console: ' + e);
