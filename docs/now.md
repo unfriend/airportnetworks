@@ -45,9 +45,9 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
 - **The guard hook** (`.claude/hooks/guard.mjs`, plan row RP step 1) is in **log** mode (`.claude/hooks/guard-mode`). Its
   log, read at 18:33 UTC: one session, 431 commands, none flagged, workflow agents seen, no Agent-tool agent yet. The
   owner, 14 December (multiple choice): *Keep logging*; ask again once an Agent-tool agent has been seen in the log.
-- **The logbook** has 16 December's three.js posts: `2026-12-16-three-every-story` (step 8),
-  `2026-12-16-three-shaders-at-load` (v369), `2026-12-16-three-v369-measured`, `2026-12-16-three-flip` (v370) and
-  `2026-12-16-three-flip-measured`.
+- **The logbook** has 17 December's posts up to v374 (287 posts): `2026-12-17-modularity-review` (the review and the
+  owner's choices), `2026-12-17-group-b-plans` and `2026-12-17-v374`, sent at about 16:50 UTC; before them the day's
+  posts on v371 to v373 and 16 December's three.js posts.
 
 **In flight**
 
