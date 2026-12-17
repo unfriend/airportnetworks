@@ -6,19 +6,19 @@
 - 116: The contract test (three.js stage 1) (2.3 KB)
 - 138: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
 - 182: Cross-checks with pinned libraries (2.4 KB)
-- 202: Listing the tests and the docs' tools (4.9 KB)
-- 256: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
-- 302: The smoke test (`tools/smoke.mjs`) (81.9 KB)
-  - 354: Smoke blocks (47.3 KB)
-  - 438: `--only <words>` and `--block <id>` (2.0 KB)
-  - 460: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 470: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 714: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
-- 812: Other tools (53.5 KB)
-- 884: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 896: Known red results on this machine (31.4 KB)
-- 959: Traps for a test writer (12.1 KB)
-- 1072: Useful URL hashes and the console (4.8 KB)
+- 202: Listing the tests and the docs' tools (5.1 KB)
+- 257: Every own test in one run (`tools/test-own.mjs`) (4.9 KB)
+- 303: The smoke test (`tools/smoke.mjs`) (83.0 KB)
+  - 366: Smoke blocks (47.3 KB)
+  - 450: `--only <words>` and `--block <id>` (2.0 KB)
+  - 472: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 482: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 726: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
+- 824: Other tools (53.5 KB)
+- 896: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 908: Known red results on this machine (31.4 KB)
+- 971: Traps for a test writer (12.1 KB)
+- 1084: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -29,7 +29,7 @@ heading per block, the full old retelling).
 ## When the suites run
 
 There is no unit-test suite. When the suites run (the owner's rule, 7 November 2026: the full suites only before `main` moves): every suite below that a change touches runs before `main` moves, the smoke test always; a push to
-`dev` gets only `node --check` on the changed files, the builds' `--check` (`node tools/engine/all.mjs --check` covers every package with a `src/build.mjs`, the ones without an `order` included, and ends with the scan's `--check`), `node tools/packages/scan.mjs --check` (the story packages' index is current and no folder in `packages/` is left out: `docs/agents/packages.md`), `node tools/paste.mjs --check` (`shared.js`, `index.html` and `tools/smoke.mjs` in step with their parts) and `node tools/release.mjs --check` (which runs it too), and a
+`dev` gets only `node --check` on the changed files, the builds' `--check` (`node tools/engine/all.mjs --check` covers every package with a `src/build.mjs`, the ones without an `order` included, and ends with the scan's `--check`), `node tools/packages/scan.mjs --check` (the story packages' index is current and no folder in `packages/` is left out: `docs/agents/packages.md`), `node tools/paste.mjs --check` (`shared.js` and `index.html` in step with their parts) and `node tools/release.mjs --check` (which runs it too), and a
 red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
 
 Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and (v237) `runAuto` to `off`,
@@ -54,12 +54,12 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
   Playwright with Chromium is needed; WebGL runs in software headlessly, so frame rates are low. A 404 for a
   missing narration MP3 is expected; any other console error fails it.
 - Tests and tools take free ports (`tools/lib/serve.mjs`); `--port` fixes one.
-- `tools/perf.mjs` is a measuring tool, not a test; it reads `FPS_FAKE` and `OCCL_FAKE` out of
-  `tools/smoke.mjs`, so do not rename them.
+- `tools/perf.mjs` is a measuring tool, not a test; it imports `FPS_FAKE` and `OCCL_FAKE` from
+  `tools/smoke/fakes.mjs`, so do not rename them.
 
 | Touched | Run before `main` moves |
 | --- | --- |
-| anything | `node tools/smoke.mjs <url>`, or block by block `node tools/smoke-all.mjs [url]` (row K; two at a time, one table; `node tools/smoke.mjs --block <id>` runs one block, `node tools/smoke.mjs --blocks` and `node tools/smoke-all.mjs --list` print the ids and run nothing; `smoke-all.mjs --blocks <id,id>` takes ids, and a bare `--blocks` starts the whole suite) |
+| anything | `node tools/smoke.mjs <url>`, or block by block `node tools/smoke-all.mjs [url]` (row K; two at a time, one table; `node tools/smoke.mjs --block <id>` runs one block, `node tools/smoke.mjs --blocks` and `node tools/smoke-all.mjs --list` print the ids and run nothing; `smoke-all.mjs --blocks <id,id>` takes ids, and refuses a bare `--blocks`, which once started the whole suite) |
 | sound | `node tools/audio.mjs <url>` |
 | a vendored file, `tools/vendor/` | `node tools/vendor/vendor.mjs --check` (in `test-own.mjs`); a copy or a new version: `--sources` (network) |
 | the science maths a cross-check reads (airports' `NET_B64` or `NETG`, mutation's `mmath.js`, qubits' `qmath.js`) | `node tools/vendor/cross.mjs --only <airports\|mutation\|qubits>` (network once; "Cross-checks with pinned libraries") |
@@ -203,10 +203,11 @@ lock) and a block in the same file; `node tools/vendor/vendor.mjs --outdated` li
 
 The three big tests say what they hold without running (nothing starts: no server, relay or browser):
 
-- `node tools/smoke.mjs --list` - every block (`block <name>`) and step (`step <name>`, indented inside a block),
-  read from the file's text as written (`${key}` left unfilled). `--only <words>` takes these names.
-- `node tools/smoke.mjs --blocks` - every block's id, one a line: the `runs('...')` and `inGroup('...')` blocks and each
-  of the app's stories (the index's order: each `story.json`'s `order`) by its key; `--block <id>` takes them. `--help` - the flags.
+- `node tools/smoke.mjs --list` - every block (`block <name>`) and step (`step <name>`, indented inside a block): the
+  registered blocks in order, each one's step names read from its own function as written (`${key}` left unfilled). `--only <words>` takes these names.
+- `node tools/smoke.mjs --blocks` - every block's id, one a line: the registered `block('...')` and `group('...')` blocks and each
+  of the app's stories (the index's order: each `story.json`'s `order`) by its key; `--block <id>` takes them. `--block-times` - each id with the seconds its block declares (0: none).
+  `--help` - the flags.
 - `node tools/smoke-all.mjs --list` - the same ids with each one's timeout; `--help` its flags.
 - `node tools/live.mjs --help`, `node tools/update.mjs --help` - their usage (nothing runs).
 - `node tools/collab.mjs --list` - every flag with the round it runs and whether that round is in the main run
@@ -301,12 +302,22 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
 
 ## The smoke test (`tools/smoke.mjs`)
 
-**Where a block lives** (16 December 2026): `tools/smoke.mjs` is built from its parts in `tools/smoke/` (a part holds
-whole blocks, named for them; the block `studio` spans two), pasted by `node tools/paste.mjs`. Edit the part, paste, and
-run the built file as before; `grep -lE "(runs|inGroup)\('<id>'\)" tools/smoke/*.mjs` finds a block's part and `node
-tools/paste.mjs --where tools/smoke.mjs:<line>` the part of a line a failure names.
+**Where a block lives** (17 December 2026, the owner: *Yes, plain files*; pasted from 16 December until then):
+`tools/smoke.mjs` is a small runner, and the blocks are plain ES modules in `tools/smoke/`: `NN-words.mjs` (whole
+blocks, named for them), loaded in the order of their names. Each imports what it uses from `head.mjs` (the command
+line, the registry, `setup()`, `step`, `errors`, and `page`, `browser`, `STORY_KEYS` as live bindings set by `setup()`),
+`fakes.mjs` (`XR_SEAT`, `XR_SEATS`, `FPS_FAKE`, `OCCL_FAKE`: plain functions run in the page) or an earlier block file,
+and registers its blocks: `block('<id>', fn)` runs when `runs(id)`, `group('<id>', fn)` when `inGroup(id)`, `code(fn)`
+always (the stories' blocks, which choose their own steps). A block that needs more than smoke-all's 900 s says so
+with itself: `block('<id>', { timeout: 1200 }, fn)`. `--list` and `--blocks` come from the registry (the step names
+from each block's own function text); `--block-times` gives each id with its declared seconds. Edit the block file and
+run `tools/smoke.mjs` as before: nothing is built or pasted, and a failure's stack names the block file and its line.
+`grep -lE "(block|group)\('<id>'" tools/smoke/*.mjs` finds a block's file. A new block goes into the file of its
+neighbours, or a file of its own named between them (`24a-words.mjs`).
 
-`node tools/smoke.mjs <url>` is the one test every change runs before `main` moves. It needs Playwright with
+`node tools/smoke.mjs <url>` is the one test every change runs before `main` moves. It refuses an unknown option, an
+option without its value (`--block` or `--only` with nothing after it would run everything) and a second address
+(usage line, exit 2, nothing run). It needs Playwright with
 Chromium and a plain file server for the folder (not the relay's `--static`, which serves no `tools/`). Since v218: a
 step that throws fails with its message and the run goes on; `--only` that matches no block or step fails (since the
 audit's row K it also prints the block ids); `--list` prints every block and step name and exits; what this machine lacks
@@ -317,19 +328,20 @@ whole run fails on any console error (a 404 for a missing narration MP3 is expec
 **The whole run by block** (row K, 27 November 2026): one process takes about 1.5 h. `node tools/smoke-all.mjs [url]`
 runs every block as `node tools/smoke.mjs <url> --block <id>`, `-j 2` at a time (the default; more on a machine with few
 cores brings timing failures) against one server (its own on a free port, `tools/lib/serve.mjs`, unless a url is given),
-each under its own timeout (900 s, a few long blocks more: `LONG` in the file), and prints one table (block, ok, FAILED or
+each under its own timeout (900 s, a few long blocks more: each declares its own, read through `node tools/smoke.mjs
+--block-times`), and prints one table (block, ok, FAILED or
 TIMEOUT, seconds, steps); each block's output in `--logs <dir>` with `results.json`. `--shard i/n` takes every n-th block
 (for several sessions), `--blocks a,b` some, `--from <id>` the rest of a run. `--timeout <s>` sets the default time-out (900); `--skip-missing` is passed on to each block. A block past its time is stopped with SIGTERM (Playwright then normally closes its browser) and SIGKILL 15 s later, which reaches only the node process: after a TIMEOUT, look for stray chrome/chromium processes before trusting later blocks' timings; stopping them is the person's step (no `kill` by an agent). A block that failed is run again alone
 (`--block <id>`) before it is called real.
 
 **The pretend headsets' seats** (the owner, 27 November 2026, after a headset fault the tests could not see: "put the
 test headsets about 180 cm in each direction around origin so that we catch things like this in future runs"): every
-browser context is one pretend headset at its own seat, `XR_SEATS` in `tools/smoke.mjs` ((1.8, 1.8) turned 37 degrees,
+browser context is one pretend headset at its own seat, `XR_SEATS` in `tools/smoke/fakes.mjs` ((1.8, 1.8) turned 37 degrees,
 (-1.8, 1.8) -128, (1.8, -1.8) 143, (-1.8, -1.8) -52, in turn), its head 1.6 m up. `XR_SEAT` puts `window.__xrSeat` in
 the page before anything else: the one place a fake's head, eyes and controllers come from (`m(mat, lift)`, `p`, `q`,
 `pose`; the controllers in the head's frame, so they move with it). `FPS_FAKE`, `OCCL_FAKE`, `PHONE_FAKE`, `CTRL_FAKE`
-and the pages' own pretend sessions take it; `tools/perf.mjs` reads `FPS_FAKE` and `OCCL_FAKE` without a seat (the
-origin, as before). `browser.newContext({ xrSeat: 'origin' })` gives one check the origin (say why where it asks);
+and the pages' own pretend sessions take it; `tools/perf.mjs` imports `FPS_FAKE` and `OCCL_FAKE` and runs them without a
+seat (the origin, as before). `browser.newContext({ xrSeat: 'origin' })` gives one check the origin (say why where it asks);
 `SMOKE_SEAT=origin` puts every headset back there, to tell a red the seat brings out from one it does not. The
 `trackers` block keeps its own pretend room (a head already off the origin and turned).
 
@@ -381,7 +393,7 @@ tablets, iPhone) and `old links`.
 | `goggles` | own page, 640 x 400, about 1 min | the studio's VR goggles: taken by the grip, on at the face, nothing written, the controllers the shell's holder's (`flight`; the spaceship refused where it is here); `flight.js` loaded; (v373) goggles naming an extra: the record's `game`, the card's *They start* row, one not here said so |
 | `occlusion` | own page | real-world occlusion with a pretend AR depth layer: hidden where nearer, both eyes, smooth edges, sleep and wake, watchdog, context loss; while AR's ladder asks for less (v327) no depth asked for, the Debug line and the row's note saying why (none while the mode hides nothing), the row's press asking for everything again and keeping the mode, then saying to enter AR again; the room scan with nothing in it at its first merge (v327's fix: no *Occlusion: the room* warning, the merge counted, the wall merged once it comes). Depth is never paused. Since plan row OL (16 December 2026) its `occl` events in the run log, through a stand-in run (`HOST.notes`'s `running` and `runEvent` alone) from the short hide to the context's loss: the wake's `renew` and `back`, the Debug line's `state` (granted, stopped, gave up, none at the session's end), the one `gave up`, each `mode` with what changed it (`scene`, `story change`, `menu`) and the new session's `session`. Like the rest of the block, it needs `occlusion.js` to match `MODS_FP` |
 | `eye lock` | own page | (v228) the shell's lock on a headset's eye cameras: a draw hook calling `getWorldDirection` ... `updateWorldMatrix` on them leaves them where three.js put them (VR, after a change of story, AR), and a frame left drawing elsewhere is put back (see the paragraph above the table) |
-| `frame rate` | own page, about 5 min | `FPS_FAKE` pretend Quest: refresh-rate ladder, foveation, the read-out and double B. Do not rename `FPS_FAKE` (perf reads it) |
+| `frame rate` | own page, about 5 min | `FPS_FAKE` pretend Quest: refresh-rate ladder, foveation, the read-out and double B. Do not rename `FPS_FAKE` (perf imports it) |
 | `auto quality` | own page; run on a quiet machine | automatic quality's steps (rate, foveation, viewport scale), `#aq=off`; plan row AQ (8 December 2026): a hitch is not judged (one 40 ms frame, or two in a row, every 2 s at 90 Hz), a stream of 14 ms frames with one late a second (1.4 %, under the old 1.5 %) still steps to 72 Hz, a stall right after a seek is not judged and late frames soon after it step down softly and come back after one clean window (the test's count; three otherwise), a story opened in the session (qubits) is not judged while it loads and builds nor in its first moments, and airports' step up just before holds nothing in qubits (the hold is a scene's own). At 72 Hz the on-time check mixes one 18 ms frame in four of 13.9 ms (a stream all at 17 ms is now slow all through, which steps). The block's `TIMES` keep the new quiet times short and no step soft (`soon` 1 ms). The review's step runs the shipped values (`AQT0`) with every time scaled by 0.4 (0.4 s windows) and the counts as shipped: a step down with no moment is not soft and comes back after exactly 10 clean windows; a seek, a stall, then late frames: a soft step down with no hold (a step up 2 s before), back after exactly 3 clean windows, one of them a hitch (two 30 ms frames at 72 Hz: a hitch counts as clean); hitches lined up with the windows (two 40 ms frames opening each): every other window never steps (6 let pass, `recent` 5), in every window six are let pass (one `hitch` line in 10 s) and the seventh steps (`often` true, `hitch` false, `lateN` 2); a chapter begun (the clock set 0.06 s on past chapter 2's start) and explore and story mode are moments; with `GL.jobPend` set a seek's quiet runs past its 1 s (late frames 2 s after it not judged) and late frames once built step down softly; 1 s windows of jitter with one 25 ms frame each: 9.6 and 12.6 ms frames never step, 12 and 16 ms frames (none late on its own, 1.4 %) step to 72 Hz as slow all through |
 | `sharp text` | own page | the panels and the menu as WebXR quad layers on a pretend Quest (`SHARP_FAKE`); the VR ladder's layers and AR's own ladder (v249, two strikes since v327: an early close a strike, two in a row a step, a session that lasts its 10 s clearing the count, one blurred or hidden for 0.5 s before its end counting nothing unless visible again first, an old stored step forgotten once; checked on a Pico 4's page of its own, since v327's fix never steps it on a Quest); on the Quest's page AR's ladder never stepping (a stored step and strike cleared on load, two early closes counting nothing, depth sensing and the room scan always asked for); *in front*, the panels turned half round (their plain backs shown, plan row PB) put both layers out of sight and turned back put them on again |
 | `perf run` | three own pages, 640 x 400, about 4 min | the performance run (`perfrun.js`) much shortened: on a page three stories (proteins refused by a stubbed `HOST.load`), one chapter, a second or two a segment, the test example `tiny`; the result's shape, the failure passed over, automatic quality pinned off and put back, a reload in the middle picked up (flock recorded as cut by it); then in a pretend Quest (`FPS_FAKE`) the run in the session (its read-out, its results card's regions) and the hands-on part (one step done, one skipped, the AR step passed over in VR); v230: developer mode's two cards on the Experiments set (`perfrun-card`, `handson-card`; a third page): absent with it off, after the Tracker guide and before the card back with it on, their pictures, their lengths from `HOST.perfRun.minutes()`, `HOST.listRev` moving on as it is switched, a page press opening the start card (nothing started), `HOST.stories()` unchanged, and in a pretend Quest the arch's cards added and gone as it is switched, the card's region pressed starting the run-through at once. Like the rest of the block, the cards' lengths need `perfrun.js` to match `MODS_FP` (a released checkout, or a scratch copy stamped by `tools/release.mjs`). `notes.js` stays unloaded until `tools/release.mjs` stamps its fingerprint, so the run log's part is checked by hand (`docs/agents/shell.md`, "The performance run") |
@@ -515,8 +527,8 @@ whole-story records, and the previous release's every-story results are not kept
 run `whole <key>` and `run dev` for a baseline before the push and keep the job ids or the `show --json` files.
 
 `node tools/bench/test.mjs [--shots dir]` (about 6 min) is the bench's own test in headless Chromium: its own relay
-(`--bench`, a random password, a free port), the smoke test's pretend AR headset (`XR_SEAT`, `FPS_FAKE` read out of
-`tools/smoke.mjs`, its frames on the page's clock), and only `tools/bench/bench.mjs` to drive it (script jobs on a second
+(`--bench`, a random password, a free port), the smoke test's pretend AR headset (`XR_SEAT`, `FPS_FAKE` imported from
+`tools/smoke/fakes.mjs`, its frames on the page's clock), and only `tools/bench/bench.mjs` to drive it (script jobs on a second
 relay with `--bench-scripts`, on a page without a session; the fixed view, v233, on a second pretend headset lying
 pitched and rolled near the floor, `XR_LYING`, with offset spaces the smoke fake lacks, `XR_OFFSETS`); `node relay/test.mjs
 --bench` is the relay's part (seconds). Run both after touching `bench.js`, `relay/bench.mjs`, the bench's routes or
@@ -827,7 +839,7 @@ One row a tool; each is a Node script run from the repository's root.
 | `node tools/bench/test.mjs [--shots dir]`, `node relay/test.mjs --bench` | `bench.js`, `relay/bench.mjs`, `tools/bench/bench.mjs` | the headset bench (above, "The headset bench"); the cloud's tool on the real headset is `tools/bench/bench.mjs` |
 | `node tools/bench/test-tool.mjs`, `node tools/notes/test.mjs` | `tools/bench/bench.mjs` and `tools/bench/cmd/`; `notes.js`, `notes/index.html` | the cloud tool's commands; the replay snapshot and the test list (above, "The shorter loop") |
 | `node tools/notes/notes.mjs perfrun <a> [<b>] [--md f]` | (reading, not a test) | the performance run's results as a Markdown table, or two compared segment by segment; each a run log's id on the relay (`NOTES_RELAY`, `NOTES_TOKEN`), its pulled `log.json` or a page's *Download JSON* file. Headless numbers are software drawing: they mean nothing for a headset |
-| `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; reads `FPS_FAKE` and `OCCL_FAKE` out of `tools/smoke.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |
+| `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; imports `FPS_FAKE` and `OCCL_FAKE` from `tools/smoke/fakes.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |
 | `node tools/engine/shot.mjs <key> <set>[,<set>] [--t s] [--cam view] [--params json] [--size WxH] [--out f.png] [--build finish\|slices\|none] [--sim s]`, `<key> --list` | any built story's set (slice P1-4) | a few seconds a picture: the story's build writes its set program (`--sets`), `tools/engine/harness.html` draws the set by itself in headless Chromium (software graphics, 640 x 400), the numbers printed, exit 1 on a page error; a wrong switch, number, set, view or param name is refused in words with no picture; `--list` reads the build alone (no browser). The time stands still unless `--anim`: one command, one picture. Matched soil's and 13 other stories' own harnesses (zoom's with the HTML labels hidden) and hello's story pixel for pixel; not the live simulations' own harnesses (wall-clock steps), the tutorial's guide (its clock adds up `dt`) or the dive (its chain); cannot draw airports', proteins' and spatial's sets (`AM`, `CM` are their engine's own) (`tools/engine/SPEC.md`, "The set harness") |
 | `packages/<key>/src/sweep.mjs`, `test-*.mjs` (and `shot.mjs` for dive, flock, pass, tutorial and zoom; the other stories' were deleted on 7 December 2026: `tools/engine/shot.mjs`) | a story's maths, data or sets | a set harness first (cheap), then the story at a few seconds, then the smoke test; plain Node data tests of a second or two. Each story's own list: its `README.md` |
 | `node tools/studio/scan.mjs <folder> [--check]` | the test scene | writes `index.json` and `files.json` as the relay's API answers them |
@@ -1005,8 +1017,8 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
 - **Arrange all never places Experiments:** collab's main run adds them by hand (`NST` counts them); a round in its own room
   must Add any Experiment it walks to.
 - **A frame can take over 250 ms in software.** So the window for a press's own events coming late is 5 s (`lateMs` in
-  `tools/smoke.mjs`), not 250 ms.
-- **The pretend controllers are held as a Quest's are** (`HOLD` in `tools/smoke.mjs`: grip -z ahead along the hand, +y
+  `tools/smoke/27-focus-standby-perf-run-bench.mjs`), not 250 ms.
+- **The pretend controllers are held as a Quest's are** (`HOLD` in `tools/smoke/20-studio-xp-tour-guide-repeat.mjs`: grip -z ahead along the hand, +y
   up; the raised one straight up): they point as a person's do, palms in (v216).
 - **The output page's live sound starves headlessly.** It reads and encodes the input on the page's main thread, which a
   page drawing in software (frames a hundred ms and more apart) starves: the pace (50 frames a second), the kbit/s and the
@@ -1039,7 +1051,7 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
   shared hook lines (the caption hook, the All stories lines, focus mode's framing, the panels and cards lines, the away
   lines, the session line, `xrWalking`) are in `engine.js`'s parts, not in `main.js`. Six such smoke checks read `main.js`
   and stayed red for every story until 8 December 2026; they now take `window.__prog(key)`, which `progIn(page)` in
-  `tools/smoke.mjs` puts into a page (`HOST.engine.assemble` with the globe's land where a story names it, as
+  `tools/smoke/head.mjs` puts into a page (`HOST.engine.assemble` with the globe's land where a story names it, as
   `HOST.loadLate` does; `stories/studio.js` and `home.js` as fetched; `__prog(null, text)` puts a made-up story together,
   the stick moving step's proof that the check can fail). A new check of a story's lines uses it. When the program cannot be
   had (`engine.js` or the land refused, missing or old, a file that gave 404, a part `assemble` does not know), the check

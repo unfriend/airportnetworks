@@ -82,7 +82,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
 - `tools/bench/` - the headset bench (`bench.mjs`, `SPEC.md`, the adb helper and the fleet tools in `adb/`).
 - `tools/docs/` - `toc.mjs`, `kept.mjs`, `now.mjs`, `arch.mjs`, `rules.mjs`.
 - `tools/spec/`, `docs/spec/` - the three.js move's spec: contract test, keep list, worn-headset list.
-- `tools/` - the tests (`smoke.mjs`, built from `tools/smoke/`; `smoke-all.mjs`, `collab.mjs`, `audio.mjs`, `live.mjs`,
+- `tools/` - the tests (`smoke.mjs`, the runner of the blocks in `tools/smoke/`; `smoke-all.mjs`, `collab.mjs`, `audio.mjs`, `live.mjs`,
   `update.mjs`; their free-port server `lib/serve.mjs`), `release.mjs`, `paste.mjs`, the voice, notes, logbook, trackers
   and output tools.
 - `docs/` - `now.md` (where things stand, one line a step), `plan.md` (the open rows), `headset-runs.md` (the
@@ -266,8 +266,8 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 ### Built files and data
 
 - Never edit a built file by hand: edit its sources and rebuild, and commit both (`--check` says when they are out
-  of step). Every built file with its source and build: `docs/agents/releases.md`, "Built files". `shared.js`,
-  `index.html` and `tools/smoke.mjs` are their parts pasted byte for byte (`node tools/paste.mjs`): edit the parts.
+  of step). Every built file with its source and build: `docs/agents/releases.md`, "Built files". `shared.js`
+  and `index.html` are their parts pasted byte for byte (`node tools/paste.mjs`): edit the parts.
 - No story is hand-written any more. Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs`;
   which builds a file reaches, the shell files among them and their `VERSION` bump: `releases.md`, "Rebuilding
   dependants").
@@ -362,7 +362,7 @@ r128 (`testing.md`).
   they expect from that pose (`window.__xrSeat`, `ownPose`), never from the origin; `{ origin: true }` only where a
   check truly needs it, saying why.
 - Tests and tools take free ports (`tools/lib/serve.mjs`). Do not rename `FPS_FAKE` and `OCCL_FAKE` in
-  `tools/smoke.mjs`: `tools/perf.mjs` reads them.
+  `tools/smoke/fakes.mjs`: `tools/perf.mjs` imports them.
 
 ## Working economically (token budget)
 

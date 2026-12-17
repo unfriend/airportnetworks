@@ -375,13 +375,16 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/test-own.mjs` (7 December 2026) - every story's and tool's own cheap tests in one run (`packages/*/src/test-*.mjs`,
   `tools/engine/test-*.mjs`, `tools/studio/test-*.mjs` and a few more), each under its own timeout, one table; `--no-browser`,
   `--only`, `-j`, `--list`: "Every own test in one run" in Testing.
-- `tools/paste.mjs` (16 December 2026) - pastes `shared.js`, `index.html` and `tools/smoke.mjs` from their parts
-  (`tools/shell/shared/`, `tools/shell/index/`, `tools/smoke/`: files `NN-words.ext` joined in name order, byte for
-  byte, each folder with a `README.md`); `--check`, `--adopt` (an edit of a built file taken into its parts),
+- `tools/paste.mjs` (16 December 2026) - pastes `shared.js` and `index.html` from their parts (`tools/shell/shared/`,
+  `tools/shell/index/`: files `NN-words.ext` joined in name order, byte for byte, each folder with a `README.md`; the
+  smoke test too until 17 December 2026); `--check`, `--adopt` (an edit of a built file taken into its parts),
   `--from-parts`, `--list`, `--where <file>:<line>` (the part holding a built line); `rewrite()` for a tool that writes
   a built file (`tools/release.mjs`'s stamps). Not named `build.mjs`: the relay's `--build` would take it for a story's.
-- `tools/smoke.mjs` - headless smoke test (`--block <id>` runs one block, `--blocks` lists the ids), built from its
-  parts in `tools/smoke/` (a part holds whole blocks; edit the parts); `tools/smoke-all.mjs` - the smoke test block by block, two at a time, one table (`-j`, `--shard i/n`, `--blocks`, `--from`, `--timeout`, `--logs`, `--list`; a block that runs no step is EMPTY); `tools/lib/slow.mjs` - a Playwright whose pages run slowed, for a check red only under load (`PLAYWRIGHT_MODULE`, `SLOW_RATE`; `testing.md`); `tools/lib/serve.mjs` - the tests' kit (`serve`, `freePort`, `portArg`; Node built-ins only), used by smoke-all, live, update and audio; `tools/lib/shell.mjs` - the shell's release an app folder runs, index.html's stamp (`shellStamp`, `shellRelease`; never `sw.js`'s `VERSION`, which can be ahead of it), read by `tools/packages/check.mjs`, `new.mjs`, `test-check.mjs`, `test-new.mjs` and `tools/test-own.mjs`; `tools/audio.mjs` - narration and sound effects test (the three big tests
+- `tools/smoke.mjs` - headless smoke test, a small runner (`--block <id>` runs one block, `--blocks` lists the ids,
+  `--block-times` their timeouts; an unknown option refused) of the blocks in `tools/smoke/`: plain ES modules
+  `NN-words.mjs` that register their blocks, `head.mjs` (the command line, the registry, `setup()`, `step`) and
+  `fakes.mjs` (the pretend devices, which `tools/perf.mjs` and `tools/bench/test.mjs` import too);
+  `tools/smoke/README.md` says how; `tools/smoke-all.mjs` - the smoke test block by block, two at a time, one table (`-j`, `--shard i/n`, `--blocks`, `--from`, `--timeout`, `--logs`, `--list`; a block that runs no step is EMPTY); `tools/lib/slow.mjs` - a Playwright whose pages run slowed, for a check red only under load (`PLAYWRIGHT_MODULE`, `SLOW_RATE`; `testing.md`); `tools/lib/serve.mjs` - the tests' kit (`serve`, `freePort`, `portArg`; Node built-ins only), used by smoke-all, live, update and audio; `tools/lib/shell.mjs` - the shell's release an app folder runs, index.html's stamp (`shellStamp`, `shellRelease`; never `sw.js`'s `VERSION`, which can be ahead of it), read by `tools/packages/check.mjs`, `new.mjs`, `test-check.mjs`, `test-new.mjs` and `tools/test-own.mjs`; `tools/audio.mjs` - narration and sound effects test (the three big tests
   print what they hold with `--list` and exit: "Listing the tests and the docs' tools" in Testing);
   `tools/sfx-cues.mjs` - the stories' sound cues checked without listening (see "Sound effects");
   `tools/update.mjs` - update test for the service worker; `tools/live.mjs` -
