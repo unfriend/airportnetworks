@@ -1,5 +1,5 @@
 // Checks the qubits story's maths (sets/qmath.js) and prints what the example networks give.
-// usage (from the repository root): node packages/qubits/src/test-qmath.mjs     (exits 1 on a failed check; about a second)
+// usage (from the repository root): node packages/qubits/src/test-qmath.mjs     (exits 1 on a failed check; a few seconds)
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const Q = require('./sets/qmath.js');
@@ -51,6 +51,78 @@ for (const L of [1, 2, 3, 4, 5]) {
   ok(['X0', 'X1', 'X2', 'Z2Z1', 'Y2Y1', 'Z1Z0', 'Z2'].every(inside), 'so(7) holds X0 X1 X2 Z2Z1 Z1Z0 Z2 and Y2Y1');
   ok(!['X2X1', 'Z0', 'X1X0'].some(inside), 'so(7) leaves out X2X1, Z0 and X1X0 (gray in the figure)');
   ok(o.gens.map(k => Q.name(k, 3)).join(' ') === 'X0 X1 X2 Z2Z1 Z1Z0 Z2', 'so(7) generators in the circuit\'s order');
+}
+
+// 3a. The slowest modes are the k leading eigenvectors of N = D^-1/2 A D^-1/2, checked without a library: the vectors
+// are orthonormal, each N v - theta v is tiny, and a Sturm count on N (made tridiagonal by Householder reflections) finds
+// exactly k eigenvalues above the smallest Ritz value; the gap to the next eigenvalue then bounds the angle between the
+// modes found and the true ones (Davis-Kahan: sin <= |N V - V Theta| / gap). (Plan row QC, 16 December 2026: 100 rounds
+// of plain subspace iteration left the strong-mixing and random networks' modes up to 63 % off.)
+function tridiag(A, n) {   // the diagonal d and off-diagonal e (e[i] couples i - 1 and i) of a symmetric matrix (A is used up)
+  const d = new Float64Array(n), e = new Float64Array(n);
+  for (let i = n - 1; i > 0; i--) {
+    const l = i - 1; let h = 0, scale = 0;
+    if (l > 0) {
+      for (let k = 0; k <= l; k++) scale += Math.abs(A[i * n + k]);
+      if (scale === 0) e[i] = A[i * n + l];
+      else {
+        for (let k = 0; k <= l; k++) { A[i * n + k] /= scale; h += A[i * n + k] * A[i * n + k]; }
+        let f = A[i * n + l];
+        const g = f >= 0 ? -Math.sqrt(h) : Math.sqrt(h);
+        e[i] = scale * g; h -= f * g; A[i * n + l] = f - g; f = 0;
+        for (let j = 0; j <= l; j++) {
+          let s = 0;
+          for (let k = 0; k <= j; k++) s += A[j * n + k] * A[i * n + k];
+          for (let k = j + 1; k <= l; k++) s += A[k * n + j] * A[i * n + k];
+          e[j] = s / h; f += e[j] * A[i * n + j];
+        }
+        const hh = f / (h + h);
+        for (let j = 0; j <= l; j++) {
+          const fj = A[i * n + j], gj = (e[j] -= hh * fj);
+          for (let k = 0; k <= j; k++) A[j * n + k] -= fj * e[k] + gj * A[i * n + k];
+        }
+      }
+    } else e[i] = A[i * n + l];
+  }
+  for (let i = 0; i < n; i++) d[i] = A[i * n + i];
+  return { d, e };
+}
+// the number of eigenvalues above x (Sturm: the negative pivots of T - x I are the eigenvalues below x)
+const aboveOf = ({ d, e }) => x => { let below = 0, q = 1; for (let i = 0; i < d.length; i++) { q = d[i] - x - (i ? e[i] * e[i] / q : 0); if (q === 0) q = 1e-300; if (q < 0) below++; } return d.length - below; };
+{
+  const n0 = 3, T = tridiag(Float64Array.from([2, 1, 0, 1, 2, 1, 0, 1, 2]), n0), ab = aboveOf(T);   // eigenvalues 2 - sqrt 2, 2, 2 + sqrt 2
+  ok(ab(0.5) === 3 && ab(1) === 2 && ab(2.5) === 1 && ab(3.5) === 0, 'the Sturm count finds the eigenvalues of a small matrix');
+}
+for (const s of Q.NETS) {
+  const net = Q.network(s.key), { n, off, adj, deg } = net, k = 8, info = {};
+  const t0 = performance.now(), V = Q.modes(net, k, { info }), ms = performance.now() - t0;
+  const isd = Float64Array.from(deg, x => (x ? 1 / Math.sqrt(x) : 0)), col = c => V.subarray(c * n, c * n + n);
+  const Nv = v => Float64Array.from({ length: n }, (_, i) => { let t = 0; for (let e = off[i]; e < off[i + 1]; e++) t += isd[adj[e]] * v[adj[e]]; return isd[i] * t; });
+  let orth = 0, R2 = 0; const th = [];
+  for (let a = 0; a < k; a++) {
+    const v = col(a), w = Nv(v);
+    let t = 0; for (let i = 0; i < n; i++) t += v[i] * w[i];
+    th.push(t);
+    for (let i = 0; i < n; i++) R2 += (w[i] - t * v[i]) ** 2;
+    for (let b = 0; b <= a; b++) { const u = col(b); let dd = 0; for (let i = 0; i < n; i++) dd += u[i] * v[i]; orth = Math.max(orth, Math.abs(dd - (a === b ? 1 : 0))); }
+  }
+  const R = Math.sqrt(R2), low = th[k - 1];
+  const A = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) for (let e = off[i]; e < off[i + 1]; e++) A[i * n + adj[e]] += isd[i] * isd[adj[e]];
+  const above = aboveOf(tridiag(A, n));
+  // the next eigenvalue, by bisection on the count
+  let lo = -1.01, hi = low - R;
+  for (let it = 0; it < 60; it++) { const mid = (lo + hi) / 2; if (above(mid) >= k + 1) lo = mid; else hi = mid; }
+  const gap = low - R - lo, sin = R / gap;
+  console.log(`     ${s.key}: modes in ${ms.toFixed(0)} ms (${info.steps} block multiplications), residual ${R.toExponential(1)}, ` +
+    `eighth eigenvalue ${low.toFixed(4)}, ninth ${lo.toFixed(4)}, angle at most ${sin.toExponential(1)}`);
+  ok(orth < 1e-12 && th.every((t, j) => j === 0 || t <= th[j - 1] + 1e-12) && th.every((t, j) => Math.abs(t - info.values[j]) < 1e-12),
+    `  ${s.key}: the modes are orthonormal, in order, with the Ritz values reported`);
+  ok(info.residual < 1e-6 && R < 1e-5, `  ${s.key}: each mode's residual |N v - theta v| is below 1e-6`);
+  ok(above(low - R) === k && sin < 1e-3, `  ${s.key}: they span the ${k} leading eigenvectors (no other eigenvalue above the eighth; angle below 1e-3)`);
+  // and the cut no longer moves when the modes are worked out more closely
+  const tight = Q.cut(net, 3, { tol: 1e-11, max: 4000 }), code = Q.cut(net, 3);
+  ok(tight.every((c, i) => c === code[i]), `  ${s.key}: the cut is the same with the modes worked out to 1e-11`);
 }
 
 // 3. The example networks: the planted cells are found
