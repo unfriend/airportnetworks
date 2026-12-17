@@ -6,18 +6,20 @@
 // #slides=on or #slides=off in a link sets it for every story.
 HOST.slides = (function () {
   let all = false, per = {}, sig = '';
-  try {
-    all = localStorage.getItem('slideshow') === 'on';
-    const p = JSON.parse(localStorage.getItem('slideshowStories') || '{}');
-    for (const s of HOST.list) if (p && typeof p[s.key] === 'boolean') per[s.key] = p[s.key];
-  } catch (e) { /* storage blocked, or a bad value */ }
+  // (each story's own choice: its key's true or false, of the stories in the list)
+  const perOf = p => { const o = {}; for (const s of HOST.list) if (p && typeof p[s.key] === 'boolean') o[s.key] = p[s.key]; return o; };
+  HOST.settings.def({ key: 'slides', store: 'slideshow', def: false, kind: 'bool', on: 'on', off: 'off', link: 'slides', get: () => all, set: v => HOST.slides.setGlobal(v) });
+  HOST.settings.def({ key: 'slidesPer', store: 'slideshowStories', def: {}, kind: 'json',
+    parse: w => { const p = JSON.parse(w), o = {}; if (p) for (const k of Object.keys(p)) if (typeof p[k] === 'boolean') o[k] = p[k]; return o; },
+    get: () => Object.assign({}, per), set: v => { per = perOf(v); save(); } });
+  all = HOST.settings.load('slides'); per = perOf(HOST.settings.load('slidesPer'));
   const shown = () => {
     sig = (all ? 'A' : 'a') + Object.keys(per).sort().map(k => k + (per[k] ? 1 : 0)).join(',');
     const b = document.getElementById('btnSlidesAll');
     if (b) b.setAttribute('aria-pressed', all ? 'true' : 'false');
   };
   const save = () => {
-    try { localStorage.setItem('slideshow', all ? 'on' : 'off'); localStorage.setItem('slideshowStories', JSON.stringify(per)); } catch (e) { /* storage blocked */ }
+    HOST.settings.save('slides', all); HOST.settings.save('slidesPer', per);
     shown();
   };
   shown();
@@ -40,11 +42,13 @@ HOST.slides = (function () {
 // signatures. #panels=shown|controls|hidden in a link sets it for the story the link opens. The Stories screen never
 // changes with it.
 HOST.panels = (function () {
-  const MODES = ['shown', 'controls', 'hidden'], KEY = 'xrPanels', per = {};
-  try {
-    const p = JSON.parse(localStorage.getItem(KEY) || '{}');
-    if (p && typeof p === 'object') for (const k of Object.keys(p)) if (MODES.includes(p[k])) per[k] = p[k];
-  } catch (e) { /* storage blocked, or a bad value */ }
+  const MODES = ['shown', 'controls', 'hidden'], per = {};
+  // (this device's own, a story's key and its mode; at a station in a room the station's shows over it)
+  HOST.settings.def({ key: 'panels', store: 'xrPanels', def: {}, kind: 'json', scope: 'room', link: 'panels',
+    parse: w => { const p = JSON.parse(w), o = {}; if (p && typeof p === 'object') for (const k of Object.keys(p)) if (['shown', 'controls', 'hidden'].includes(p[k])) o[k] = p[k]; return o; },
+    get: () => Object.assign({}, per),
+    set: v => { for (const k of Object.keys(per)) delete per[k]; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (MODES.includes(v[k]) && v[k] !== 'shown') per[k] = v[k]; HOST.settings.save('panels', Object.keys(per).length ? per : null); } });
+  Object.assign(per, HOST.settings.load('panels'));
   // at a station of this story in a shared room: the station's ('shown' when it has none); else null (this device's own)
   const room = key => (HOST.collab && HOST.collab.panels ? HOST.collab.panels(key) : null);
   const get = key => room(key) || per[key] || 'shown';
@@ -55,13 +59,13 @@ HOST.panels = (function () {
       if (!key || !MODES.includes(v)) return false;
       if (HOST.collab && HOST.collab.setPanels && HOST.collab.setPanels(key, v)) return true;   // at its station: for everyone at that circle
       if (v === 'shown') delete per[key]; else per[key] = v;
-      try { localStorage.setItem(KEY, JSON.stringify(per)); } catch (e) { /* storage blocked */ }
+      HOST.settings.save('panels', per);
       return true;
     },
     next: key => MODES[(MODES.indexOf(get(key)) + 1) % MODES.length],   // (each press of the menu's row: the next)
     // (v328, the room's settings reset) this device's own choices forgotten: every story's panels shown again (a station's
     // in a room are the room's)
-    defaults() { for (const k of Object.keys(per)) delete per[k]; try { localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ } },
+    defaults() { HOST.settings.set('panels', null); },
     own: key => per[key] || 'shown',   // (this device's own, also in a room)
     sig: key => get(key),
   };

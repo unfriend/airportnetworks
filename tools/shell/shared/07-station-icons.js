@@ -447,8 +447,9 @@
   // for the people at your circle (their presence's station is your live one: the owner, 29 October 2026, with ten
   // headsets in a room), or for everyone before you have walked into a circle; People: everyone in the menu draws them
   // all (this headset's own setting, kept here and never in the room: for debugging). Pages' room maps show everyone
-  const PEOPLE = { all: get('collabPeople') === 'all' }, peopleAll = () => PEOPLE.all;
-  function setPeopleAll(on) { PEOPLE.all = !!on; put('collabPeople', on ? 'all' : null); log('people', { all: !!on }); changed(); }
+  HOST.settings.def({ key: 'people', store: 'collabPeople', def: false, kind: 'bool', on: 'all', off: null, get: () => PEOPLE.all, set: v => setPeopleAll(v) });
+  const PEOPLE = { all: HOST.settings.load('people') }, peopleAll = () => PEOPLE.all;
+  function setPeopleAll(on) { PEOPLE.all = !!on; HOST.settings.save('people', PEOPLE.all); log('people', { all: !!on }); changed(); }
   // People's bodies (v164; the owner, 18 November 2026: "body with feet possible for everyone even just headset and
   // controllers"): where a head would be drawn, a whole body (bodies.js: the mannequin 'street armour', posed by ik.js's
   // 'head' setup from the head and the grips), all of them in one draw and their glows in one more. Bodies: on / off in
@@ -458,8 +459,9 @@
   // loader (17 December 2026: ik.js first, then bodies.js, each this release's, from the app's root). My body (HOST.xr.body(),
   // index.html: this headset's own, off by default): your own, in VR, from your head and controllers as this frame gives
   // them, the head and neck folded away; in a room or not, never sent
-  const BODIES = { on: get('collabBodies') !== 'off' }, bodiesOn = () => BODIES.on;
-  function setBodiesOn(on) { BODIES.on = !!on; put('collabBodies', on ? null : 'off'); log('bodies', { on: !!on }); changed(); }
+  HOST.settings.def({ key: 'bodies', store: 'collabBodies', def: true, kind: 'bool', on: null, off: 'off', get: () => BODIES.on, set: v => setBodiesOn(v) });
+  const BODIES = { on: HOST.settings.load('bodies') }, bodiesOn = () => BODIES.on;
+  function setBodiesOn(on) { BODIES.on = !!on; HOST.settings.save('bodies', BODIES.on); log('bodies', { on: !!on }); changed(); }
   const BOD = { lib: null, ready: false, err: '', retry: 0, can: null, drawing: false };
   const myBody = () => !!(HOST.xr && HOST.xr.body && HOST.xr.body());
   // (float textures read in a vertex shader: WebGL2, or WebGL1 with OES_texture_float and vertex texture units;
@@ -890,8 +892,9 @@
   // With the circles asked first (the room's setting) no ring is drawn at all, the lobby's and your own too, unless Show all
   // rings is on (the owner, 6 November 2026: "Circles should not show at all when not in all circles on mode since entering
   // them is now done via selection by clicking the card and accepting"): the cards and icons stay, they are what you press
-  const RINGS = { all: get('collabRings') === 'all' }, ringsAll = () => RINGS.all;
-  function setRingsAll(on) { RINGS.all = !!on; put('collabRings', on ? 'all' : null); log('rings', { all: !!on }); changed(); }
+  HOST.settings.def({ key: 'rings', store: 'collabRings', def: false, kind: 'bool', on: 'all', off: null, get: () => RINGS.all, set: v => setRingsAll(v) });
+  const RINGS = { all: HOST.settings.load('rings') }, ringsAll = () => RINGS.all;
+  function setRingsAll(on) { RINGS.all = !!on; HOST.settings.save('rings', RINGS.all); log('rings', { all: !!on }); changed(); }
   // The other circles hidden (HOST.collab.hideOthers, for the studio: a scene of its own in the room): while on and this
   // headset is at a studio station, every other station's ring, card and icon is neither drawn nor pointable (people stay
   // as they are); it lapses when the live station or its story changes (sig: what it was asked for). Pages are as ever

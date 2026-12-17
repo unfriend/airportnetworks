@@ -1,0 +1,17 @@
+{
+  "version": "networks-v378",
+  "date": "2026-12-17",
+  "new": [
+    "Shared rooms: Reset everyone's settings, and Defaults on joining, now reach every other device in the room: pages, phones and the preview camera too, not only headsets. Only the output page and the device that pressed keep their own.",
+    "The reset now puts every setting back to its default. Only anchors and the copy of three.js stay as they were. Newly reset: the page's sound (off until it is turned on there), the sound engine chosen in Sound check (automatic), All rings shown (off), focus mode (as the device has it by default) and the preview camera's speed, keys, mouse, labels and cards. Developer mode goes off on pages too.",
+    "Your own settings stay as you left them after this update. Behind the scenes each headset setting is now written down once, in one table, instead of in many places."
+  ],
+  "test": [
+    "Every setting's stored word and default were checked against the old code before and after, 1,264 checks, and in pretend headsets: labels, cards, sound, refresh rate, sharp text, occlusion, panels, stick moving, focus mode.",
+    "In a pretend room, the reset brought every setting back on a headset and a page, and moving any setting changed nothing a shared room sends."
+  ],
+  "untested": [
+    "Only real headsets, pages, phones and a preview camera in one room can show the reset's new reach; the sound and focus mode changes are unheard and untried on a phone.",
+    "That the settings of a worn headset survive the update is read on a Quest 3 by a small job after this release (sharp text, its size, 90 Hz), not by a person."
+  ]
+}

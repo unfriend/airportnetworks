@@ -1,3 +1,80 @@
+// ------------------------------------------------------------------ settings --
+// HOST.settings: the shell's headset settings, one table (the modularity and code review, plan row MR, row 9;
+// docs/agents/shell.md, "Settings (HOST.settings)"). Each true setting is declared once, beside its owner, with def(): its
+// name (key), its localStorage key (store, the words unchanged since before the table, so installed devices, the bench's
+// put-back and the tests' keys set before a page loads keep working), its default (def: a value, or a function where it
+// depends on the device), kind ('bool': the words on and off, null for a removed key; 'pick': one of values; 'num': min
+// to max, round, clamp; 'json'; 'text'; parse(word) and word(value) where the words are the owner's own), scope ('device',
+// 'room': a shared room's look or a station's for everyone there, 'ownOverRoom': this device's own over the room's
+// default), link (the address's word that sets it, or false) and get and set (the owner's getter and setter, whose
+// names stay). The owners keep their values in memory (labels() and their like are read a dozen times a frame); only
+// their read at boot (load) and their write on a change (save) come here. One try/catch for storage: a blocked storage
+// reads nothing and drops a write; raw() and put() for the remembered keys and test switches that are no settings (null
+// or '' removes; put(k, v, true) keeps a copy for this page, read first, for when storage is blocked). Not here: the
+// three.js chooser (it reads threeRev before HOST exists), the stories' language keys, the studio's store, output.js,
+// the bench and the developer tools' own switches. The room's reset (shared.js, SETTINGS_DEFAULTS) names every def's
+// store key in one row, or in SETTINGS_SKIP (anchors, the copy of three.js); tools/shell/test-settings.mjs checks both
+HOST.settings = (function () {
+  const DEFS = new Map(), STORES = new Map(), MEM = new Map();
+  function raw(store) { if (MEM.has(store)) return MEM.get(store); try { return localStorage.getItem(store); } catch (e) { return null; } }
+  function put(store, v, mem) {
+    const gone = v === null || v === undefined || v === '';
+    if (mem) { if (gone) MEM.delete(store); else MEM.set(store, String(v)); }
+    try { if (gone) localStorage.removeItem(store); else localStorage.setItem(store, String(v)); return true; } catch (e) { return false; /* storage blocked */ }
+  }
+  const spec = key => { const d = DEFS.get(key); if (!d) throw new Error('HOST.settings: no setting ' + key); return d; };
+  const dflt = d => (typeof d.def === 'function' ? (() => { try { return d.def(); } catch (e) { return null; } })() : d.def);
+  // a stored word as the setting's value: the default unless it is a word the setting writes
+  function decode(d, w) {
+    if (d.parse) { let v; try { v = w === null ? undefined : d.parse(w); } catch (e) { v = undefined; } return v === undefined ? dflt(d) : v; }
+    if (d.kind === 'bool') return d.on !== null && w === d.on ? true : d.off !== null && w === d.off ? false : dflt(d);
+    if (d.kind === 'pick') return d.values.includes(w) ? w : dflt(d);
+    if (d.kind === 'text') return w === null ? dflt(d) : w;
+    if (d.kind === 'num') {
+      const x = w === null || w === '' ? NaN : d.round ? Math.round(+w) : parseFloat(w);
+      return !Number.isFinite(x) ? dflt(d) : d.clamp ? Math.min(d.max, Math.max(d.min, x)) : x >= d.min && x <= d.max ? x : dflt(d);
+    }
+    if (d.kind === 'json') { if (w === null) return dflt(d); try { const v = JSON.parse(w); return v === null ? dflt(d) : v; } catch (e) { return dflt(d); } }
+    return dflt(d);
+  }
+  // a value as its word (null: the key removed)
+  function encode(d, v) {
+    if (v === null || v === undefined) return null;
+    if (d.word) return d.word(v);
+    if (d.kind === 'bool') return v ? d.on : d.off;
+    if (d.kind === 'json') return JSON.stringify(v);
+    return String(v);
+  }
+  return {
+    def(s) {
+      if (!s || !s.key || !s.store || DEFS.has(s.key) || STORES.has(s.store)) throw new Error('HOST.settings: a setting declared twice, or without its key: ' + (s && (s.key || s.store)));
+      const d = Object.assign({ kind: 'text', on: null, off: null, scope: 'device', link: false }, s);
+      DEFS.set(d.key, d); STORES.set(d.store, d);
+      return d;
+    },
+    load: key => { const d = spec(key); return decode(d, raw(d.store)); },
+    save(key, v) { const d = spec(key); return put(d.store, encode(d, v), d.mem); },
+    raw, put,
+    byDefault: key => dflt(spec(key)),
+    get(key) { const d = spec(key); return d.get ? d.get() : decode(d, raw(d.store)); },
+    set(key, v) { const d = spec(key); return d.set ? d.set(v) : put(d.store, encode(d, v), d.mem); },
+    has: key => DEFS.has(key),
+    // every def ({ key, store, def (the default now), kind, on, off, values, min, max, scope, link, value, stored }): for the
+    // reset's check, the tests and the Debug tab
+    list: () => [...DEFS.values()].map(d => {
+      let value; try { value = d.get ? d.get() : decode(d, raw(d.store)); } catch (e) { value = null; }
+      return { key: d.key, store: d.store, def: dflt(d), kind: d.kind, on: d.on, off: d.off, values: d.values ? d.values.slice() : null, min: d.min, max: d.max, scope: d.scope, link: d.link, value, stored: raw(d.store) };
+    }),
+  };
+})();
+// the settings of two shell modules loaded later (sfx.js, occlusion.js), declared here so list() is the same before they
+// load: their values and setters stay theirs, the stored word until then
+HOST.settings.def({ key: 'volume', store: 'sfxVolume', def: 0.75, kind: 'num', min: 0, max: 1, clamp: true, word: v => String(Math.round(v * 100) / 100),
+  get: () => (HOST.sfx && HOST.sfx.volume ? HOST.sfx.volume() : HOST.settings.load('volume')), set: v => (HOST.sfx && HOST.sfx.setVolume ? HOST.sfx.setVolume(v) : HOST.settings.save('volume', v)) });
+HOST.settings.def({ key: 'occl', store: 'xrOccl', def: 'depth', kind: 'pick', values: ['both', 'room', 'depth', 'off'], link: 'occl',
+  get: () => (HOST.occlusion && HOST.occlusion.own ? HOST.occlusion.own() : HOST.settings.load('occl')), set: v => (HOST.occlusion && HOST.occlusion.set ? HOST.occlusion.set(v) : HOST.settings.save('occl', v)) });
+HOST.settings.def({ key: 'occlSmooth', store: 'xrOcclSmooth', def: true, kind: 'bool', on: 'on', off: 'off', link: 'occlsmooth',
+  get: () => (HOST.occlusion && HOST.occlusion.smooth ? HOST.occlusion.smooth() : HOST.settings.load('occlSmooth')), set: v => (HOST.occlusion && HOST.occlusion.setSmooth ? HOST.occlusion.setSmooth(v) : HOST.settings.save('occlSmooth', !!v)) });
 // ------------------------------------------------------------------ sound --
 // One sound system for the whole app, owned by the shell; stories only say what should play.
 // Browsers start sound only after a tap or click, and the first one anywhere (Enter VR is
@@ -20,8 +97,11 @@
 HOST.inXR = () => !!HOST.session || !!(HOST.renderer && HOST.renderer.xr && HOST.renderer.xr.isPresenting);
 HOST.audio = (function () {
   const AC = window.AudioContext || window.webkitAudioContext;
-  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
+  const S = HOST.settings;
+  // the Sound button's two mutes (the page's, a headset session's) and the engine chosen in Sound check, this device's own
+  S.def({ key: 'pageMute', store: 'narrationMuted3', def: true, kind: 'bool', on: '1', off: '0', link: 'sound', get: () => A.pmuted, set: v => muteSet(false, v) });
+  S.def({ key: 'xrMute', store: 'xrMuted', def: false, kind: 'bool', on: '1', off: '0', link: 'sound', get: () => A.xmuted, set: v => muteSet(true, v) });
+  S.def({ key: 'engine', store: 'soundEngine', def: 'auto', kind: 'pick', values: ['auto', 'webaudio', 'media'], get: () => A.pref, set: v => { if (v !== A.pref) setEngine(v); } });
   const A = {
     ctx: null, gain: null, hum: null, el: null, elFor: '', elBlob: '', primed: false, priming: false, starting: false, blocked: '', blockedAt: 0,
     // the mute (the Sound button: this device's quick mute of everything), one for the page and one for a headset session
@@ -31,13 +111,13 @@ HOST.audio = (function () {
     // narrationMuted saved a mute when "Play sound" was pressed in the headset; narrationMuted2, sound on by default). A
     // session's (xmuted, v124) is off until it is turned off there (the menu's Sound row), kept as xrMuted; the narration in
     // a session is off by default all the same (HOST.xr.voice)
-    pmuted: get('narrationMuted3') !== '0', xmuted: get('xrMuted') === '1', pref: get('soundEngine') || 'auto', bad: { webaudio: '', media: '' },
+    pmuted: S.load('pageMute'), xmuted: S.load('xrMute'), pref: S.load('engine'), bad: { webaudio: '', media: '' },
     cur: null, session: null, files: new Map(), mediaOn: false, tapped: false, tapAt: -1e9, lastTap: '', ranAt: -1e9,
     tryAt: 0, tryWhy: '', resumeAt: 0, cycleAt: 0, errorAt: 0,
     shown: '', on: 0, checkAt: 0, ct: null, rate: null, stalls: 0, errors: 0, cycling: false, mt: null, mrate: null, mStalls: 0,
     log: [], t0: performance.now(), beep: '', zone: null, pan: null,
   };
-  try { localStorage.removeItem('narrationMuted'); localStorage.removeItem('narrationMuted2'); } catch (e) { /* storage blocked */ }
+  HOST.settings.put('narrationMuted', null); HOST.settings.put('narrationMuted2', null);   // (the old mutes, v109 and before)
   // iPhones: play even when the ring switch is on silent
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
   // a short log for Sound check, in seconds since the page opened
@@ -577,10 +657,19 @@ HOST.audio = (function () {
     on = !!on;
     const xr = HOST.inXR();
     if (on !== muted()) {
-      if (xr) { A.xmuted = on; put('xrMuted', on ? '1' : '0'); } else { A.pmuted = on; put('narrationMuted3', on ? '1' : '0'); }
+      if (xr) { A.xmuted = on; S.save('xrMute', on); } else { A.pmuted = on; S.save('pageMute', on); }
       note((on ? 'sound turned off' : 'sound turned on') + (xr ? ' in the headset' : ''));
     }
     if (on) hush(); else unlock();
+    changed();
+  }
+  // (the settings' table: HOST.settings.set) one of the two mutes as such: the one in use now as the Sound button sets it,
+  // the other kept for its next time
+  function muteSet(xr, on) {
+    on = !!on;
+    if (xr === HOST.inXR()) { mute(on); return; }
+    if (xr) A.xmuted = on; else A.pmuted = on;
+    S.save(xr ? 'xrMute' : 'pageMute', on);
     changed();
   }
 
@@ -617,7 +706,7 @@ HOST.audio = (function () {
   }
   function setEngine(p) {
     A.pref = /^(webaudio|media)$/.test(p) ? p : 'auto';
-    put('soundEngine', A.pref);
+    S.save('engine', A.pref);
     if (A.cur) { A.cur.seek = true; stopSource(A.cur); mediaStop(); }
     note('play through: ' + { auto: 'automatic', webaudio: 'Web Audio', media: 'audio element' }[A.pref]);
     if (A.cur) startDecode(A.cur);
@@ -626,7 +715,7 @@ HOST.audio = (function () {
   // (v328, the room's settings reset: shared.js) a headset session's sound on again, its default; the page's own mute kept
   function xrDefault() {
     if (!A.xmuted) return;
-    A.xmuted = false; put('xrMuted', '0');
+    A.xmuted = false; S.save('xrMute', false);
     note('sound on: settings back to the defaults');
     if (HOST.inXR()) unlock();
     changed();
@@ -634,7 +723,7 @@ HOST.audio = (function () {
   function reset() {
     A.pmuted = false; A.xmuted = false; A.pref = 'auto'; A.bad = { webaudio: '', media: '' };
     A.stalls = 0; A.mStalls = 0; A.errors = 0; A.blocked = '';
-    put('narrationMuted3', '0'); put('xrMuted', '0'); put('soundEngine', 'auto');
+    S.save('pageMute', false); S.save('xrMute', false); S.save('engine', 'auto');
     note('sound settings reset');
     if (A.ctx && A.ctx.state === 'closed') makeContext();
     if (A.cur) startDecode(A.cur);

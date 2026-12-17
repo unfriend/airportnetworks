@@ -9,13 +9,16 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 93**.
+**the next part is 96**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 95 measures v378, the settings table (`HOST.settings`), on q3x (plan row MR; 17 December, UTC): the headset came to the release by itself 2 min 40 s after the push (the bench page in front throughout, nothing sent), posted its short run at once, once, which is v377's within the spread (largest 95th percentile change cdk5 -0.41 ms; one step beyond 0.11 ms in the mean, proteins +0.16 ms, a single 67.9 ms frame; the studio's scene step 10.23 ms against 10.41); the table read right on the real headset: 47 rows, the device defaults, 20 reset rows, the three moves restoring their words, developer mode on kept; the one `disagree` entry (`voice`) is the script pairing it with the headset's own narration getter.
+Part 94 measures v377, the extras' slot learning developer tools, on q3x (plan row MR; 17 December, UTC): the headset's own short run for v377 posted by itself, once (after the page, silent since 20:05, was brought back by one adb open), beside v376's (24 steps; no step beyond part 91's spread in the 95th percentile, largest +0.31 ms cdk5; the studio's scene step 10.41 ms against 10.57, the same as v376), the extras read on the real headset (the ships listed, loaded from the app's root as `?v=<fingerprint>` through the service worker's cache, holding the right stick and A, not flying; `fps()` an object; `tool()` and `HOST.mods.load()` give `null` for an unknown name), and `info.building()` seen true after seeks in endo, micro, ovary (info.v 1) and drawlab (info.v 0), always agreeing with the old expression in 13,358 frames.
+Part 93 measures v376, the one loader, on q3x (plan row MR; 17 December, UTC): the headset's own short run beside v375's (24 steps; no step beyond part 91's spread: largest mean change +0.10 ms, largest 95th percentile change +0.69 ms in the studio's scene step), the loader's `flight`, `bodies` and `out` resolving on the real headset, each file fetched from the app's root as `?v=<fingerprint>` and answered by the service worker's cache (a replay by script, since the page's resource buffer was full), `info.building()` and the old expression never true and never disagreeing in a fresh open of airports (info.v 1) or ppicell (info.v 0; so its true case is still unseen), and the whole airports story with automatic quality on at 90 Hz (mean 11.25 ms, missed 0.12 a second; no quality lines in the result).
 Part 92 measures v375 on q3x (plan row MR, the shell reads a story through a declared hook; 17 December, UTC) against part 91's v374 baselines: the whole airports story twice (mean 8.38 and 8.38 ms, missed 0.59 and 0.59 a second, GPU 76 % both) and the whole ppicell story twice (8.40 and 8.40 ms, 0.97 and 1.02 a second, GPU 70 % both); means and script time are inside the baselines' spread or a hair under it, missed frames are lower than the baselines in both stories, and the only figure that is worse is ppicell's longest frame (61 and 56 ms against 50 and 50), with chapter 1's first run holding 6 frames over 25 ms; the jobs run with automatic quality off, so they do not show how `info.building()` steers it.
 Part 91 measures the baselines for group B of the modularity and code review (plan row MR, networks-v374) on q3x (17 December, UTC): the whole airports story twice (mean 8.39 and 8.38 ms, missed 0.78 and 0.63 a second, GPU 76 % both), the whole ppicell story twice (8.41 and 8.41 ms, 1.18 and 1.17 a second, GPU 70 %) and `run dev` twice (67 measured rows, mean 8.39 ms both, p95 9.22 ms both); the spread between each pair is in the part.
 Part 90 measures v373 on q3x (plan row XM, extras as modules; 17 December, UTC): the whole pass story twice against v371's run of the same morning and v368's, within every mark (mean 8.40 and 8.39 ms against 8.40 and 8.42, missed 0.84 and 0.70 a second against 0.78 and 1.12, script time within 0.1 ms in every chapter); the first run's 6 frames over 25 ms came to 3 in the second, as v368's, so chance; a read-only probe found the spaceships extra listed and loaded in the headset session, owning the right stick's double click and A, not flying; flying, the controls, the sounds and the goggles starting an extra are untested on a headset.
@@ -39,6 +42,520 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 95. v378 on q3x: the headset came to the release by itself, the short run, and the settings table read on the real headset (networks-v378, q3x, plan row MR)
+
+**Why.** v378 (pushed 17 December 20:37:10 UTC) declares each of the shell's 47 headset settings once, in a table (`HOST.settings`:
+storage key, default, kind, scope; `shell.md`, "Settings (HOST.settings)"). Storage keys and stored words are unchanged, values
+stay in their owners' memory, every getter and setter keeps its name; the room's reset reaches more than before (not measured:
+it needs a room). The risk: a wrong word or default would quietly reset a choice on every installed headset. No per-frame code
+changed, so frame times should not move. Two questions beside that: v377 did **not** come by itself (part 94), so how does
+v378 come, the first update handled by v377's own code (`HOST.appRoot()` is now where live updates read the version from); and
+what does the table say on a real Quest 3.
+
+**When and what ran.** q3x only (every job `--hs q3x`), 17 December UTC, 20:37 to 20:50. Nothing was sent to the headset
+between the push and the arrival: no open, no reload, no wake, no setting changed.
+
+**1. How the release arrived: by itself, about 2 min 40 s after the push.** From the push every 20 s: `status` (exit 0
+every time but once), q3x's row, the adb helper's line and its fleet care line, in `/tmp/claude-0/s/554467395500/scratchpad/v378-q3x/timeline.txt`.
+
+| UTC | q3x's row | helper, care line |
+|---|---|---|
+| 20:37:10 | the push of v378 | |
+| 20:37:47 | seen 4 s, idle, why -, AR, story cdk5, `networks-v377`, wake none, job - | helper 1 s ago; 61 C, CPU/GPU 63 C (thermal 0), Wi-Fi -57 dBm, **bench page in front, proximity held** |
+| 20:38:07 | seen 4 s, `networks-v377` | helper 2 s ago; same care line |
+| 20:38:28 | seen 0 s, `networks-v377`, last row of v377 | helper 2 s ago; same |
+| about 20:38:48 | the next `status` call **hung for 60 s and was cut by its `timeout`** (exit 124); no row | |
+| 20:40:09 | seen 19 s, idle, why -, **`networks-v378`**, r187 (0 repairs), wake none, job - (the first match) | helper **58 s ago** (the only slow one); 62 C, CPU/GPU 64 C, page in front, proximity held |
+| 20:40:30 | seen 5 s, `networks-v378`, job 20261217-204010-2dkd (the short run's first part, posted at 20:40:10) | helper 1 s ago; 64 C, CPU/GPU 66 C |
+| 20:40:50 | seen 3 s, `networks-v378` (match 3) | helper 5 s ago; same |
+| 20:41:11 | seen 2 s, `networks-v378` (match 4: reached) | helper 0 s ago; same |
+
+So the page asked on `networks-v377` until 20:38:28 and on `networks-v378` from about 20:39:50 (seen 19 s at 20:40:09): it
+**updated itself within 2 min 40 s of the push, with nothing sent from here**, and the bench page was in front at every look
+(the helper never said another app; proximity held; temperature 61 to 64 C, thermal 0; Wi-Fi -57 dBm). It is the case of
+v375 and v376 ("three to four minutes"), not of v377. The one odd thing is the gap in the window of the update itself: a
+`status` call that took over a minute (the relay busy, or the page and helper reloading) and the helper's line 58 s old at the
+first v378 row; both were over by 20:40:30. Why v377 stopped asking at 20:05 is still not explained by this. Matches of `| networks-v378 |`: 20:40:09, 20:40:30, 20:40:50, 20:41:11 (four in a row).
+
+**2. The short run posted by itself (and once).** Six parts, `why: update: shell 378`, asked 20:40:10 to 20:40:13, within
+a second of the page's first v378 row; part 1 taken 3.4 s later, the last (6 of 6) 338 s later, the run ended by about 20:47.
+At 20:47:32 the job list held exactly those six `from auto` jobs for v378 and nothing queued or running (the long run said
+*dev after shell 378, not begun*). Jobs (prefix `20261217-`): 204010-2dkd, 204011-zr8z, 204011-d5q1, 204012-xvf1, 204012-abcb,
+204013-v63b. Every job done, every step ok; settings before each: fps false, hz 90, auto true, rateStep first, sharp layer,
+walk false, scale auto, fov auto, body false, occl depth, bodies true, labels face, cards fixed, free true, subs false,
+occlSmooth true (the same as part 94's). 24 measured steps, about 600 frames each, against v377's run (part 94: 201703-xtg0,
+201704-jpxx, 201705-e4du, 201705-w6p6, 201706-p2v9, 201706-6su9). Mean ms / 95th percentile ms / missed frames in 5 s:
+
+| step (story) | v377 mean | v378 mean | d | v377 p95 | v378 p95 | d | v377 missed | v378 missed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| airports | 8.34 | 8.35 | +0.01 | 9.02 | 9.09 | +0.07 | 0 | 2 |
+| lbi | 8.33 | 8.33 | +0.00 | 8.89 | 8.95 | +0.06 | 0 | 0 |
+| nmd | 8.42 | 8.33 | -0.09 | 9 | 8.99 | -0.01 | 6 | 0 |
+| endo | 8.39 | 8.37 | -0.02 | 8.95 | 9.08 | +0.13 | 4 | 2 |
+| pet | 8.33 | 8.33 | +0.00 | 9.09 | 9.12 | +0.03 | 0 | 0 |
+| micro | 8.33 | 8.33 | +0.00 | 9.02 | 9.04 | +0.02 | 0 | 0 |
+| ovary | 8.33 | 8.33 | +0.00 | 8.85 | 8.91 | +0.06 | 0 | 0 |
+| qubits | 8.33 | 8.33 | +0.00 | 9.02 | 8.96 | -0.06 | 1 | 0 |
+| mutation | 8.33 | 8.39 | +0.06 | 9 | 8.99 | -0.01 | 0 | 5 |
+| topo | 8.33 | 8.35 | +0.02 | 8.95 | 9.04 | +0.09 | 0 | 2 |
+| pass | 8.33 | 8.37 | +0.04 | 9.21 | 9.35 | +0.14 | 0 | 3 |
+| soil | 8.33 | 8.33 | +0.00 | 8.96 | 8.87 | -0.09 | 0 | 0 |
+| cdk5 | 8.39 | 8.35 | -0.04 | 9.35 | 8.94 | -0.41 | 4 | 1 |
+| exposome | 8.33 | 8.39 | +0.06 | 8.96 | 9.05 | +0.09 | 0 | 5 |
+| proteins | 8.33 | 8.49 | +0.16 | 8.86 | 9.05 | +0.19 | 0 | 12 |
+| spatial | 8.33 | 8.33 | +0.00 | 9 | 8.99 | -0.01 | 0 | 0 |
+| ppicell | 8.42 | 8.35 | -0.07 | 9.14 | 8.98 | -0.16 | 5 | 1 |
+| flock | 8.33 | 8.4 | +0.07 | 9.07 | 9.22 | +0.15 | 0 | 4 |
+| robots | 8.33 | 8.34 | +0.01 | 9.02 | 8.96 | -0.06 | 0 | 0 |
+| tutorial | 8.34 | 8.37 | +0.03 | 9.07 | 9.09 | +0.02 | 0 | 3 |
+| crowds | 8.33 | 8.33 | +0.00 | 9.03 | 9.08 | +0.05 | 0 | 0 |
+| zoom | 8.36 | 8.36 | +0.00 | 9.22 | 9.15 | -0.07 | 2 | 2 |
+| dive | 8.33 | 8.34 | +0.01 | 8.87 | 9.02 | +0.15 | 0 | 0 |
+| studio | 8.48 | 8.43 | -0.05 | 10.41 | 10.23 | -0.18 | 14 | 9 |
+
+Over the 24 steps the mean of the means is 8.351 ms (v377) and 8.359 (v378); the 95th percentile 9.082 and 9.090 ms; the
+missed frames 36 and 51 in all. The steps differ by 0.031 ms on average in the mean and 0.096 ms in the 95th percentile (part
+94: 0.028 and 0.130); the 95th percentile is higher in 14 steps and lower in 10.
+
+**Against the largest spread of part 91** (0.11 ms in the mean, 0.85 ms in the 95th percentile): one step is beyond it, and
+only in the mean; none in the 95th percentile.
+
+- **proteins**: mean 8.49 against 8.33 (+0.16), 95th percentile 9.05 against 8.86 (+0.19), 12 missed frames against 0, 592
+  frames instead of 600, **worst frame 67.91 ms** against 9.23 ms. One stall of 67.9 ms in the 5 s (the table's stall column
+  says 67.9, so a single frame), 8.2 ms over the rest: a one-off hitch of the kind the other stories also show (nmd 37 ms and
+  endo 36 ms at v377, mutation, exposome, flock and pass 3 to 5 missed frames now), not a steady change; the frame
+  budget is 8.33 ms and the 95th percentile (9.05) is level with its neighbours. To look at again at the next release, not a finding.
+- Mean beyond 0.07 otherwise: nmd -0.09 (v377 had 6 missed, now 0), ppicell -0.07 (5 missed, now 1), flock +0.07 (4 missed).
+  All inside the spread.
+- 95th percentile, the largest: **cdk5 -0.41** (9.35 at v377, now 8.94; 4 missed frames now 1; the step that was the one to look
+  at has gone back to level with its neighbours, so v377's +0.31 was noise), proteins +0.19, ppicell -0.16, flock +0.15, dive
+  +0.15, pass +0.14, endo +0.13. Nothing near 0.85.
+- **The studio's scene step** (to watch since v376): 10.23 ms in the 95th percentile (10.41 at v377, 10.57 at v376, 9.88 at v375),
+  mean 8.43 (8.48), missed frames 9 (14), worst frame 16.91 ms (15.67). It is the same as before or a little lower: not higher
+  again. It stays the step with the highest 95th percentile (about 1.2 ms above the explore steps); one 5 s sample does not
+  call it a fault.
+
+So the short run says what was expected: a table of settings cost no frame time.
+
+**3. The settings table on the real headset** (job 20261217-204902-7r60, sent as `node tools/bench/bench.mjs script
+/tmp/claude-0/s/554467395500/scratchpad/settings-table/q3x-settings.js --hs q3x --need any --limit 60 --with asis --view asis
+--json`: `asis` so that the headset's own stored settings were read, not borrowed ones; the builder's script, which is read-only
+except that it sets and puts back hz, fps and automatic quality). The page's session: AR, bench mode, `networks-v378`, Quest 3,
+OculusBrowser 158, not in a room (`inRoom` false). The script's `version` read null (the script's own `HOST.version` field; the
+table itself was there, since the script gave 47 rows).
+
+| what | expected | seen |
+|---|---|---|
+| rows (`HOST.settings.list()`) | 47 | **47** |
+| `disagree` | empty | **`["voice"]`**, a script artefact (below), no other key |
+| device defaults on a Quest | sharp text `layer`, its size `half`, 90 Hz | `layer`, `half`, 90 |
+| hz move (set 72, read back, put back) | ok, word before = word after | ok: before 90 (stored word none), mid 72 (word "72", old getter 72), back 90, word none again |
+| fps move | ok | ok: before false (none), mid true (word "on", old getter true), back false, none again |
+| automatic quality move | ok | ok: before true (none), mid false (word "off", old getter false), back true, none again |
+| skip list of the reset | `[xrAnchor, threeRev]` | `["xrAnchor","threeRev"]` |
+| reset rows (`defaultsList`) | 20 | **20** |
+
+All three moves took their word, were seen by the old getter too, and restored it: raw1 equal to raw0 (none, none) for each,
+so nothing was left written and nothing needs putting back.
+
+**`voice` in `disagree`: a script artefact, not a changed choice.** The script compares the table's `voice` row with the old
+getter `HOST.xr.voice()`. In a headset session `voice()` answers the headset's own narration, `own.xvoice` (the menu's row,
+`xrNarration`, default off), not the page's `narrationOn` that the `voice` row is (default on); the builder's headless trial ran
+on a page, where `voice()` is `narrationOn`. The two rows are both as they should be: `voice` (`narrationOn`) value true =
+default, stored word none, and the table's reading of the stored word true; `xvoice` (`xrNarration`) false = default, stored word
+none, and `HOST.xr.voice()` in the session false, equal to it. So every row's reading of its own stored word agrees with what
+the owner holds; only the script's pairing of `voice` with `xr.voice()` differs in an XR session, and the script should pair
+`xvoice` with it there.
+
+**This headset's own choices (a stored word that is not the default).** Of the 47 rows, 44 had no stored word (the headset
+runs the defaults: 90 Hz, automatic quality on, frame-rate read-out off, sharp text `layer` and `half`, labels face, cards
+fixed, free moving on, subtitles off, walking off, smooth turning, occlusion depth with smooth edges, sound effects on,
+volume 0.75, narration page on, headset narration off, bodies on, my body off, menu sharing off, focus off, three.js none
+chosen (r187)). Three had a word:
+
+| key | stored word | the table reads | default | |
+|---|---|---|---|---|
+| `devMode` (`dev`) | `on` | true | false | **this headset's choice**: developer mode on |
+| `xrAnchor` (`anchor`) | `0` | false | false | the word written, the same as the default |
+| `storyRepeat` (`repeat`) | `off` | `off` | `off` | the word written, the same as the default |
+
+All three survived the update: the status rows and every job's "settings before" line say 90 Hz and automatic quality on
+(both default, no word), the same as at parts 93 and 94; developer mode on is consistent with the shell modules those parts
+saw loaded on this headset (bench, takes, ik, bodies), though no earlier job printed `devMode` itself, so "survived" for that
+one rests on the shell's behaviour, not on a before and after reading. The rate step (`first`), sharp text, walk, scale, fov, body, occlusion, bodies, labels, cards, free and
+subtitles in the jobs' lines are the same as part 94's.
+
+**Chart.** `/tmp/claude-0/s/554467395500/scratchpad/v378-q3x/charts/short-run-part1.png` (airports, lbi, nmd and endo of the
+first part, v377 beside v378: the mean, the 95th percentile, the worst frame and the missed frames a step).
+
+**Not tested.** Nothing only a worn headset or a room of devices can show: the room's reset and its new reach (the 20 reset
+rows and the skip list were counted, not used; `inRoom` false), the focus mode on a phone, sound and voices (unheard), a
+choice made with the controllers or the menu, the hz and quality changes seen by eye. No stored word was changed beyond the
+three put-backs. q3u, q2s and q2c were not used. The shell's own page (not a story) was not measured for frame time beyond
+the short run.
+
+**Verdict.** v378 came to q3x by itself, 2 min 40 s after the push, with the bench page in front throughout and nothing sent
+(one hung `status` call and one slow helper line in the update's own window); the headset posted its short run at once, once.
+The short run is v377's: no step beyond part 91's spread in the 95th percentile (largest cdk5 -0.41, a step that returned to
+level), one step in the mean (proteins +0.16, a single 67.9 ms frame, to look at again), the studio's scene step at 10.23 ms,
+level with before. The settings table read as it should on a real Quest 3: 47 rows, the device defaults right, 20 reset rows,
+the skip list right, every stored word read back as the owners hold it, the three moves restoring their words exactly, and this
+headset's own choice (developer mode on) kept. The one `disagree` entry is the script pairing `voice` with the headset's own
+narration getter.
+
+## 94. v377 on q3x: the short run posted by itself, the extras fetched from the app's root, and `building()` seen true (networks-v377, q3x, plan row MR)
+
+**Why.** v377 (pushed 17 December 20:04 UTC) gives the extras' slot (`HOST.extras`; the spaceships are the one extra) a second
+kind, a developer tool (`dev: true`), which is never started at a headset session; every extra and the extras' index are now
+fetched from the app's one root (`HOST.appRoot()`); and the bench's own signature of a release (`benchSig` in `bench.js`) now
+carries the extras' fingerprints (the shell id, then ` x<fingerprint>`), so that the headset's automatic plan after an update
+also fires when only an extra's folder changes. No per-frame code changed, so frame times should not move. Part 93 left one
+thing open: nobody had seen `info.building()` answer true on a headset.
+
+**When and what ran.** q3x only (every job `--hs q3x`), 17 December UTC, 20:05 to 20:35. **The headset did not come to v377 by
+itself.** Its page stopped asking at about 20:05 (the adb helper's care line said the bench page was *not in front: another
+app*; status said *No headset seen in the last ten minutes* at 20:16). Following `docs/agents/bench.md` ("After a push") I
+sent `send open --to adb --hs q3x` once (job 201641-5czr, 20:16:41: the helper reloaded the open page on the bench address);
+the page came back at 20:16:46 on `networks-v377`, and the status row matched `| networks-v377 |` four times in a row from
+20:16:46 to 20:17:48 (r187, 0 repairs, 83+ % battery). So when v377 "reached" the headset is 20:16:46, and the reload was
+caused by that one open, not by the headset's own update check. Nothing else was woken or reloaded, no job cancelled, no
+setting or storage changed, q3u, q2s and q2c left alone. Job ids (prefix `20261217-`):
+
+| Job | What | Ran (UTC) |
+|---|---|---|
+| 201641-5czr | `send open --to adb` (one reload of the bench page, as bench.md says after ten minutes unseen) | 20:16 |
+| 201703-xtg0, 201704-jpxx, 201705-e4du, 201705-w6p6, 201706-p2v9, 201706-6su9 | the headset's own short run, v377 (`from auto`, 6 parts, 24 measured steps, `why: update: shell 377`) | 20:17 to 20:24 |
+| 202841-tqbn | script: the extras' slot read (`extras.js`) | 20:28 |
+| 202856-yf5a | script: `building()` per XR frame, endo (`building3.js`) | 20:29 |
+| 202942-xr4w | script: the same, drawlab | 20:29 |
+| 203025-32sl | script: the same, micro | 20:30 |
+| 203105-mq08 | script: the same, ovary | 20:31 |
+| 203148-ip3w | script: the same, cdk5 (a story that gave no true frame) | 20:32 |
+
+Every job ended done, every step ok; every page said `networks-v377` (served `networks-v377`), three.js r187. Scripts went
+through `bench.mjs script ... --with asis --view asis`.
+
+**1. The short run posted by itself (and once).** Six parts, `why: update: shell 377`, asked 20:17:03 to 20:17:06, 22 s after
+the page came back; part 1 was taken 3.0 s later, the last (6 of 6) 338 s later (it queued behind the others), and the run
+ended about 20:24. Ten minutes after its end (20:35) the job list held exactly those six `from auto` jobs for v377 and no
+second posting; the long run said *dev after shell 377, not begun, waits 14 more min of quiet* (a measuring job of ours goes
+before its parts). So the headset posted its own short run for v377, once. **What this does not prove:** the reload went
+from v376 to v377, so the shell id changed anyway; the new signature's `x<fingerprint>` part was not tried alone (that needs
+a push that changes only an extra's folder), and the page came back by an adb open, not by itself. The signature changing
+its form did not cause a double posting.
+
+The v376 short run it is read against: jobs 194424-u72y, 194424-mpny, 194425-ugqf, 194425-ccgh, 194426-w77e, 194426-okxt (part
+93). Mean ms / 95th percentile ms / missed frames in 5 s; one explore step of each story, the studio's one a scene step;
+about 600 frames a step:
+
+| step (story) | v376 mean | v377 mean | d | v376 p95 | v377 p95 | d | v376 missed | v377 missed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| airports | 8.46 | 8.34 | -0.12 | 9.15 | 9.02 | -0.13 | 9 | 0 |
+| lbi | 8.33 | 8.33 | +0.00 | 8.99 | 8.89 | -0.10 | 0 | 0 |
+| nmd | 8.36 | 8.42 | +0.06 | 9.1 | 9 | -0.10 | 2 | 6 |
+| endo | 8.39 | 8.39 | +0.00 | 9.19 | 8.95 | -0.24 | 8 | 4 |
+| pet | 8.33 | 8.33 | +0.00 | 9.14 | 9.09 | -0.05 | 0 | 0 |
+| micro | 8.35 | 8.33 | -0.02 | 9.16 | 9.02 | -0.14 | 1 | 0 |
+| ovary | 8.38 | 8.33 | -0.05 | 9.19 | 8.85 | -0.34 | 3 | 0 |
+| qubits | 8.33 | 8.33 | +0.00 | 8.98 | 9.02 | +0.04 | 0 | 1 |
+| mutation | 8.33 | 8.33 | +0.00 | 8.93 | 9 | +0.07 | 0 | 0 |
+| topo | 8.33 | 8.33 | +0.00 | 9.09 | 8.95 | -0.14 | 0 | 0 |
+| pass | 8.35 | 8.33 | -0.02 | 9.31 | 9.21 | -0.10 | 1 | 0 |
+| soil | 8.33 | 8.33 | +0.00 | 8.98 | 8.96 | -0.02 | 0 | 0 |
+| cdk5 | 8.33 | 8.39 | +0.06 | 9.04 | 9.35 | +0.31 | 0 | 4 |
+| exposome | 8.4 | 8.33 | -0.07 | 9.09 | 8.96 | -0.13 | 6 | 0 |
+| proteins | 8.43 | 8.33 | -0.10 | 9.09 | 8.86 | -0.23 | 8 | 0 |
+| spatial | 8.33 | 8.33 | +0.00 | 9.04 | 9 | -0.04 | 0 | 0 |
+| ppicell | 8.33 | 8.42 | +0.09 | 8.96 | 9.14 | +0.18 | 0 | 5 |
+| flock | 8.34 | 8.33 | -0.01 | 9.25 | 9.07 | -0.18 | 0 | 0 |
+| robots | 8.33 | 8.33 | +0.00 | 9.02 | 9.02 | +0.00 | 0 | 0 |
+| tutorial | 8.33 | 8.34 | +0.01 | 9.24 | 9.07 | -0.17 | 0 | 0 |
+| crowds | 8.33 | 8.33 | +0.00 | 8.95 | 9.03 | +0.08 | 0 | 0 |
+| zoom | 8.39 | 8.36 | -0.03 | 9.35 | 9.22 | -0.13 | 4 | 2 |
+| dive | 8.33 | 8.33 | +0.00 | 8.92 | 8.87 | -0.05 | 0 | 0 |
+| studio | 8.5 | 8.48 | -0.02 | 10.57 | 10.41 | -0.16 | 15 | 14 |
+
+Over the 24 steps the mean of the means is 8.360 ms (v376) and 8.351 (v377); the 95th percentile 9.155 and 9.082 ms; the
+missed frames 57 and 36 in all. The steps differ by 0.028 ms on average in the mean (signed -0.009) and 0.130 ms in the 95th
+percentile (signed -0.073).
+
+**Against the largest spread of part 91** (0.11 ms in the mean, 0.85 ms in the 95th percentile): one step is a hair beyond it
+in the mean, none in the 95th percentile.
+
+- Mean beyond 0.11: airports -0.12 (faster; v376's airports step had a 42 ms frame and 9 missed frames, this one 0 missed).
+  Next: proteins -0.10 (v376 had 8 missed frames, this 0), ppicell +0.09 (5 missed, a few slow frames), exposome -0.07, nmd
+  +0.06, cdk5 +0.06 (4 missed). All inside the spread, in both directions.
+- 95th percentile, the largest: ovary -0.34, cdk5 +0.31 (the only one clearly worse, 9.35 ms against 9.04; 4 missed frames
+  against 0), endo -0.24, proteins -0.23, ppicell +0.18, flock -0.18, tutorial -0.17, studio -0.16. Eighteen of 24 are lower, five
+  higher, one level; nothing near 0.85.
+- **The studio's scene step**, the one to watch since v376 (+0.69 ms in the 95th percentile against v375): 10.41 ms now, against
+  10.57 at v376 and 9.88 at v375; mean 8.48 (8.50, 8.43); missed frames 14 (15, 10); worst frame 15.67 ms (15.8, 69.9). So it
+  is **the same as v376, not higher again** and not back to v375's level (+0.53 against v375, still inside the spread). The
+  studio's scene step stays the step with the highest 95th percentile (about 1.4 ms above the explore steps) and the most
+  missed frames in every run so far; one 5 s sample does not call it a fault.
+
+So the short run says what was expected: nothing in the frame time moved because of developer tools, the app's root or the
+signature. The chart: below.
+
+**2. The extras on the real headset** (job 202841-tqbn, a read-only script in the headset session the bench page has: the
+studio's explore page, an AR session, bench mode; no setting or storage changed, no ship started; 0.8 s). `HOST.appRoot()`
+`https://stories.lab.lbi-netmed.com/`, `HOST.appGen` 0:
+
+| call | answer |
+|---|---|
+| `HOST.extras.api`, `state()` | api 1; `read` true, `fail` false; `list` `["ships"]`; `loaded` `["ships"]`; `holder` ''; `said` and `gone` empty |
+| `list()` | one extra: `ships` "Spaceships", `dev` false, not refused, `controls` `["stick2","a"]`, `room` true, fingerprint `92e3269b78495212` (files `extra.json` 2ee39b69..., `ships.js` ba5ca29b..., `sounds.js` 668f1d3b...) |
+| `loaded()`, `get('ships')` | `["ships"]`; the ships' api object is there (`start`, `stop`, `running`, `frame`, `claims`, `out`, `launch`, ... 35 members) |
+| `owner('stick2')`, `owner('a')` | `ships` and `ships`: it holds the right stick's double click and A |
+| `holder()`, `running()` | '' and '': nothing holds the controllers, the ship is not flying (the same after the calls) |
+| `fps()` | `{"ships":"92e3269b78495212"}`, an object of fingerprints by key (not a string; its value is the extra's own `fp`, the one the bench's plans now compare) |
+| `url('ships', 'extra.json')` | `https://stories.lab.lbi-netmed.com/extras/ships/extra.json?v=2ee39b697ab177d4`: under `HOST.appRoot()`, `?v=` the file's fingerprint |
+| resource timing (the page's buffer was full at 250, but these entries were there) | `extras/index.json` (fetch, transfer 0, 1,005 bytes), `extras/ships/sounds.js?v=668f1d3bad86bb7a` (fetch, transfer 0, 4,718), `extras/ships/ships.js?v=ba5ca29bb1e06bf5` (fetch, transfer 0, 90,031): all from the app's root, each once, answered by the service worker's cache (transfer 0) |
+| `tool('ships')` | resolves to `null` at once (the ships are no developer tool: no listed `dev` extra has that global) |
+| `tool('nothing-of-that-name')` | resolves to `null`, 0 ms, no throw |
+| `HOST.mods.load('nothing-of-that-name')` | resolves to nothing (`null`), 0 ms, no throw; `HOST.mods.failed(name)` false; `HOST.mods.loaded()` unchanged (occlusion, notes, perfRun, bench, engine, globeLand, takes, ik, bodies); no `ships` among the shell's modules |
+
+That is what `extras/README.md` ("Developer tools") and `shell.md` ("Extras") say each call should answer; the one thing to
+note is `fps()`, which is an object, not a string. Not tried: a developer tool itself (there is none in the repository yet, so
+`tool(name)` has only the null answers to show), and the ship launched (the double click, A, the menu row).
+
+**3. `building()` seen true on the real headset** (jobs 202856-yf5a, 202942-xr4w, 203025-32sl, 203105-mq08, 203148-ip3w;
+settings before each: auto true, `rateStep first`, 90 Hz asked, occlusion depth; `--with asis`, view as is; an AR session,
+bench mode). Each job (`building3.js`) calls `HOST.start(key)`, waits for the story's object and for `HOST.loading.built()`
+(6 to 32 frames), then jumps the story's own clock the way the bench's `seek` does (`HOST.cur.collab.APP`: `A.seek(t)`, or
+`A.enterStory(t)` when not in story mode; `t` the chapter's start, `na`, plus 0.05 s; paused), to chapters 1, 2, 3 ... one
+after another, every 2.5 s, for 30 s (12 jumps; the chapter list cycles when it is shorter), and reads **once every XR frame**
+(`HOST.session.requestAnimationFrame`; 2,667 to 2,677 frames in 30 s, about 89 a second) `HOST.cur.info.building()` beside the
+old expression through `HOST.cur.peek("(typeof GL !== 'undefined' && GL.jobPend === true) || (typeof PRIME !== 'undefined' && PRIME.q.length > 0)")`.
+Why these stories: `GL.jobPend` and `PRIME.q` belong to the engine, which every built story has, but a seek only makes a set
+build between frames where a set has an `idle` (the micro, ovary, cdk5, soil, pass, drawlab sets) or sends models to the card late
+(`PRIME.q`: micro's organ models, zoom and dive). endo was the lead's "takes PRIME, engine info" case; drawlab the older,
+stop-gap one. All five stories told `info.v` 1 except drawlab (**0**, read through the shell's stop-gap).
+
+| story | job | `info.v` | frames | `info.building()` true | old expression true | disagreed | the jumps with true frames |
+|---|---|---|---:|---:|---:|---:|---|
+| endo | 202856-yf5a | 1 | 2,672 | 298 | 298 | 0 | chapter 1 (11 frames), chapter 2 (all 222), chapter 3 (65); none from chapter 4 on; last true frame 5.8 s in |
+| micro | 203025-32sl | 1 | 2,667 | 728 | 728 | 0 | chapters 1, 2 and 3 (all frames, 217, 223, 223), chapter 4 (65 of 216); none after 8.3 s |
+| ovary | 203105-mq08 | 1 | 2,671 | 450 | 450 | 0 | chapters 1 and 2 (all frames, 215, 223), chapter 5 (12 of 223, the second jump to the last chapter); none for chapters 3 and 4 |
+| drawlab | 202942-xr4w | **0** | 2,677 | 105 | 105 | 0 | its one chapter: the first jump (105 of 206 frames); the later jumps to the same time built nothing |
+| cdk5 | 203148-ip3w | 1 | 2,671 | 0 | 0 | 0 | none in 12 jumps over chapters 1 to 10 (a seek there builds nothing between frames) |
+
+**So `building()` was seen true on a real headset: in endo, micro and ovary (engine, `info.v` 1) and in drawlab (an older story,
+`info.v` 0, read through the stop-gap), 1,581 true frames in all, and the two reads agreed in every one of the 13,358 frames
+sampled (0 disagreements, 0 errors).** The true frames come in the seconds right after a jump that brings a heavy set into use
+(first seen 14 to 34 ms after the jump, i.e. in the next frame or two) and stop within 0.5 to 2.5 s while the sets finish
+building; a repeated jump to a chapter already built gives none (endo and micro's second round, ovary's second and third
+rounds, all 0). cdk5 gave none: its sets are built by the load. What the numbers do not say: how long a true stretch lasts in
+a real session (it is cut by the next jump here), and no automatic-quality step was read beside it (the quality step is a
+matter for `rateStep`, not for this job).
+
+**Chart.** `/tmp/claude-0/s/554467395500/scratchpad/v377-q3x/charts/short-run-part1.png` (airports, lbi, nmd and endo of the
+first part, v376 beside v377: the mean, the 95th percentile, the worst frame and the missed frames a step).
+
+**Not tested.** Nothing only a worn headset can show: a ship flown (the double click, A, the Spaceship menu row), the goggles,
+bodies in a room, the shared room's presence of the extras. A developer tool does not exist yet, so none was loaded or
+refused here. The new signature's extras part was not isolated (the push changed the shell id as well; no push changed only an
+extra's folder). The page's own update of itself was not seen (an adb open reloaded it). The Quest 2s and q3u were not used.
+
+**Verdict.** v377's short run is v376's: no step beyond part 91's spread in the 95th percentile (largest +0.31, cdk5) and one
+hair beyond it in the mean (airports -0.12, faster), the studio's scene step the same as v376 (10.41 against 10.57 ms), so
+developer tools, the app's root and the signature cost no frame time. The headset posted its own short run for v377, once, after
+the page was brought back by an adb open (the page had stopped asking at 20:05). The extras' slot works from the app's root on
+the real headset: the ships are listed, loaded from `extras/ships/...?v=<fingerprint>` through the service worker's cache, own
+the right stick and A, are not flying; `tool()` and `HOST.mods.load()` answer `null` for an unknown name and throw nothing.
+`info.building()` is true on a real headset after a seek that brings a heavy set into use, in an engine story and an older
+one, and always agrees with the old expression.
+
+## 93. v376 on q3x: the short run against v375's, the one loader and `building()` on the real headset (networks-v376, q3x, plan row MR)
+
+**Why.** v376 (pushed 17 December 19:41 UTC) is the one loader: the goggles' flight (`flight.js`), the bodies with their joints
+(`ik.js`, then `bodies.js`) and the output page's library (`output.js`) are now entries of `HOST.mods` (names `flight`, `ik`,
+`bodies`, `out`), each fetched from the app's root as `<file>?v=<fingerprint>` and run only if it is this release's. No
+per-frame code changed, so frame times should not move. Part 92 could not show one thing: its whole-story jobs borrow automatic
+quality off, and a desktop builds too fast, so nobody had seen `info.building()` answer true on its own while sets really build.
+
+**When and what ran.** q3x only (every job `--hs q3x`), 17 December UTC, 19:44 to 20:01. The release had reached the headset
+when its status row matched `| networks-v376 |` and, after the first match, three more times in a row (r187, 0 repairs, 83+ %
+battery; the headset reloaded onto v376 at about 19:44 and posted its own short run, `why: update: shell 376`). That short
+run was not cancelled and not duplicated: it is the measurement of step 1 below. Our jobs were one at a time, after it, and
+the long run (`dev after shell 376`) had not begun when we finished. Nothing was woken, opened or reloaded from outside; no job
+cancelled; no setting or storage changed; q3u, q2s and q2c left alone. Job ids (prefix `20261217-`):
+
+| Job | What | Ran (UTC) |
+|---|---|---|
+| 194424-u72y, 194424-mpny, 194425-ugqf, 194425-ccgh, 194426-w77e, 194426-okxt | the headset's own short run, v376 (`from auto`, 6 parts, 24 measured steps) | 19:44 to 19:52 |
+| 195218-k5bi | script: the loader's own calls (`loader.js`, a read of the page) | 19:52 |
+| 195243-h0em | script: the loader's fetch replayed by hand, resource timing (`loader2.js`) | 19:52 |
+| 195316-jk55 | script: `building()` first try, airports (sampled by the bench's polled `frames`, about 10 a second; no true seen; kept as a note only) | 19:53 |
+| 195417-nzwy | script: `building()` per XR frame, ppicell, first version | 19:54 |
+| 195459-6j2m | script: `building()` per XR frame, airports (the result read below) | 19:55 |
+| 195542-tkxe | script: `building()` per XR frame, ppicell (the result read below) | 19:55 |
+| 195637-cpla | whole airports with automatic quality left on (`--with asis`) | 19:56 to 20:01 |
+
+Every job ended done, every step ok; every page said `networks-v376` (served `networks-v376`) and three.js r187 (0 repairs).
+The v375 short run it is read against: jobs 184819-rzjf, 184820-tete, 184821-ma32, 184821-byg5, 184822-q6s4, 184822-16pn,
+the headset's own short run after v375 (`update: shell 375`), 18:48 to 18:57, the same plan, the same headset settings before
+each job (automatic quality on, 90 Hz asked, occlusion depth). There is no v374 short run to use: the v375 one is the
+nearest completed one before it.
+
+**1. The short run, v375 beside v376** (mean ms / 95th percentile ms / missed frames in 5 s; one step of each story's explore
+mode, the studio's one a scene step; 599 to 601 frames a step):
+
+| step (story) | v375 mean | v376 mean | d | v375 p95 | v376 p95 | d | v375 missed | v376 missed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| airports | 8.36 | 8.46 | 0.10 | 9.38 | 9.15 | -0.23 | 1 | 9 |
+| lbi | 8.33 | 8.33 | 0.00 | 8.87 | 8.99 | 0.12 | 0 | 0 |
+| nmd | 8.45 | 8.36 | -0.09 | 9.13 | 9.1 | -0.03 | 7 | 2 |
+| endo | 8.42 | 8.39 | -0.03 | 9.05 | 9.19 | 0.14 | 6 | 8 |
+| pet | 8.39 | 8.33 | -0.06 | 9.3 | 9.14 | -0.16 | 3 | 0 |
+| micro | 8.33 | 8.35 | 0.02 | 9.19 | 9.16 | -0.03 | 0 | 1 |
+| ovary | 8.33 | 8.38 | 0.05 | 9.05 | 9.19 | 0.14 | 0 | 3 |
+| qubits | 8.33 | 8.33 | 0.00 | 9.03 | 8.98 | -0.05 | 0 | 0 |
+| mutation | 8.33 | 8.33 | 0.00 | 8.91 | 8.93 | 0.02 | 0 | 0 |
+| topo | 8.37 | 8.33 | -0.04 | 9.15 | 9.09 | -0.06 | 3 | 0 |
+| pass | 8.33 | 8.35 | 0.02 | 9.26 | 9.31 | 0.05 | 0 | 1 |
+| soil | 8.33 | 8.33 | 0.00 | 8.87 | 8.98 | 0.11 | 0 | 0 |
+| cdk5 | 8.35 | 8.33 | -0.02 | 9.05 | 9.04 | -0.01 | 1 | 0 |
+| exposome | 8.33 | 8.4 | 0.07 | 9 | 9.09 | 0.09 | 0 | 6 |
+| proteins | 8.35 | 8.43 | 0.08 | 8.99 | 9.09 | 0.10 | 2 | 8 |
+| spatial | 8.35 | 8.33 | -0.02 | 9.02 | 9.04 | 0.02 | 1 | 0 |
+| ppicell | 8.39 | 8.33 | -0.06 | 9.18 | 8.96 | -0.22 | 4 | 0 |
+| flock | 8.33 | 8.34 | 0.01 | 9.19 | 9.25 | 0.06 | 0 | 0 |
+| robots | 8.33 | 8.33 | 0.00 | 9 | 9.02 | 0.02 | 0 | 0 |
+| tutorial | 8.33 | 8.33 | 0.00 | 9.14 | 9.24 | 0.10 | 0 | 0 |
+| crowds | 8.33 | 8.33 | 0.00 | 9.02 | 8.95 | -0.07 | 1 | 0 |
+| zoom | 8.37 | 8.39 | 0.02 | 9.14 | 9.35 | 0.21 | 4 | 4 |
+| dive | 8.34 | 8.33 | -0.01 | 8.97 | 8.92 | -0.05 | 1 | 0 |
+| studio | 8.43 | 8.5 | 0.07 | 9.88 | 10.57 | 0.69 | 10 | 15 |
+
+Over the 24 steps the mean of the means is 8.355 ms (v375) and 8.360 (v376); the 95th percentile 9.115 and 9.155 ms; the
+missed frames 44 and 57 in all (about 0.37 and 0.48 a second over 120 s of measuring; most steps 0 to 3).
+
+**Against the spread of two runs of the same thing** (part 91: the mean differs by about 0.02 ms a step on average and by 0.11
+at most; the 95th percentile by 0.09 on average and 0.85 at most). The 24 steps differ here by 0.032 ms on average in the
+mean (signed average +0.005) and by 0.116 ms in the 95th percentile (signed +0.040). No step is outside the largest spread
+part 91 showed: the biggest mean change is airports +0.10 ms (against 0.11), and the biggest 95th percentile change is the
+studio scene +0.69 ms (against 0.85). Steps beyond the *average* spread, named for the record (mean beyond 0.02 ms, 95th
+percentile beyond 0.09 ms):
+
+- Mean: airports +0.10, nmd -0.09, proteins +0.08, exposome +0.07, studio +0.07, pet -0.06, ppicell -0.06, ovary +0.05, topo
+  -0.04; both directions, no pattern. These are the steps that carry a few slow frames in one of the two runs (airports
+  9 missed against 1 and exposome 6 against 0, proteins 8 against 2: a missed frame is about 8 ms extra in 600, which is 0.01
+  ms of the mean; the means that moved are the ones with a 40 to 70 ms frame, such as nmd's 58 ms in v375 and airports' 42 ms
+  in v376).
+- 95th percentile: studio +0.69, airports -0.23, ppicell -0.22, zoom +0.21, pet -0.16, endo +0.14, ovary +0.14, lbi +0.12,
+  soil +0.11, tutorial +0.10, proteins +0.10; four better, seven worse, the largest the studio's scene step (10.57 ms against
+  9.88; its missed frames 15 against 10, its worst frame 15.8 ms against 22.2 in v375).
+- Missed frames over 4 apart (single 5 s samples of 600 frames, which is noise of this size in every earlier short run): airports
+  1 to 9, exposome 0 to 6, proteins 2 to 8, studio 10 to 15, nmd 7 to 2, pet 3 to 0, topo 3 to 0, ppicell 4 to 0.
+
+So the short run says what was expected: nothing in the frame time moved because of the one loader. The studio's scene step is
+the only step with both a higher mean (+0.07), a higher 95th percentile (+0.69) and more missed frames (+5); it is the step
+nearest the loader's modules (the studio asks for the goggles' flight and the bodies), so it is the one to look at again if
+v377 or a later run shows it too. One 5 s sample of a scene step that was 9.88 ms at the 95th percentile in the v375 run and
+10.57 ms here is no finding. The chart: see below.
+
+**2. The loader on the real headset** (jobs 195218-k5bi and 195243-h0em; the page was the **studio in explore mode**, in an AR
+session, bench mode, `bodies` setting on; `HOST.mods.loaded()` before the job already held occlusion, notes, perfRun, bench,
+engine, globeLand, takes, ik and bodies). `location.pathname` `/`, `HOST.appRoot()`
+`https://stories.lab.lbi-netmed.com/`, `HOST.appGen` 0. The job only read and loaded: for each of `flight`, `bodies`, `out`
+the script awaited `HOST.mods.load(name)` (a script step can await):
+
+| name | resolved | `HOST.<name>` after | time | notes |
+|---|---|---|---|---|
+| `flight` | yes (an object) | yes (it was not there before) | 140 ms | fetched by the loader now |
+| `bodies` | yes (an object) | yes (it was already there, its `ik` first) | 0 ms | already loaded earlier on this page (`ik` and `bodies` were in `loaded()`), so no fetch |
+| `out` | yes (an object) | yes (it was not there before) | 147 ms | fetched by the loader now |
+
+The global `makeIK` was a function before and after (`ik.js` ran with the bodies). `HOST.mods.failed()` false for all three.
+After the job `loaded()` held all eleven entries, the new four (`flight`, `ik`, `bodies`, `out`) among them.
+
+**What the resource entries show, and what they cannot.** The page's resource timing buffer was already full (250 entries), so
+the real fetches of `flight.js` and `output.js` left **no entry** in `performance.getEntriesByType('resource')` (the
+list was empty before and after). That is the page's state, not a loader fault; the bench does not clear it. Work-round, job
+195243-h0em: the script cleared the buffer (a page diagnostic, no setting, no storage), then fetched each file the way the loader does
+(`HOST.appRoot() + file + '?v=' + fingerprint`) and read the entry: this is a **replay of the loader's request by the script, not
+the loader's own**. Result, all four:
+
+| file | URL | status | bytes | entries | transfer | encoded | duration | by |
+|---|---|---|---|---|---|---|---|---|
+| `flight.js` | `https://stories.lab.lbi-netmed.com/flight.js?v=591610af20dee0c3` | 200 | 61,742 | 1 | 0 | 61,751 | 25 ms | the service worker (`workerStart` > 0) |
+| `ik.js` | `.../ik.js?v=5883262744a51d95` | 200 | 55,477 | 1 | 0 | 55,477 | 25 ms | the service worker |
+| `bodies.js` | `.../bodies.js?v=9985b46cb6b10b86` | 200 | 75,883 | 1 | 0 | 75,883 | 25 ms | the service worker |
+| `output.js` | `.../output.js?v=28f826f4223064d6` | 200 | 113,991 | 1 | 0 | 114,019 | 25 ms | the service worker |
+
+Each is at the app's root and carries `?v=`; each one was fetched once (in the replay); the transfer size 0 means the service
+worker's cache answered (about 25 ms, the polled clock's granularity); the fingerprints of `flight.js` and `ik.js` are the
+ones in the page's `MODS_FP` (read from the source), the text's fingerprint came back the same on a second read. What this
+does not show: how many times the loader itself fetched a file, and its own transfer size and time; the loader's own calls took 140 and
+147 ms of wall time (a service worker answering from its cache plus the run), which is in step with that. A page that has not
+filled its buffer (a freshly loaded one) would show the loader's own entries: not tried, since a reload is not ours to send.
+
+**3. `building()` on the real headset, automatic quality left on** (jobs 195317 to 195542; settings before each: auto true,
+`rateStep first`, 90 Hz asked, occlusion depth; `--with asis` so the bench borrowed nothing; the view as is; the headset in an AR
+session, bench mode). The script (`building2.js`, sent through `bench.mjs script --with asis --view asis`) calls `HOST.start(key)`
+itself, then reads **once every XR frame** (`HOST.session.requestAnimationFrame`, about 85 to 90 a second in practice: 2,213 and 2,095
+frames in 25 s) from that moment, from `HOST.cur` once it is the new story's object: `HOST.cur.info.building()` beside the old
+expression through `HOST.cur.peek("typeof GL !== 'undefined' && GL.jobPend === true || (typeof PRIME !== 'undefined' && PRIME.q.length > 0)")`.
+The first try (195316-jk55) used the bench's polled `frames` and read only about 10 frames a second (197 in 20 s); it saw no
+true either, and is not counted.
+
+| story | job | `info.v` | frames sampled | `info.building()` true | old expression true | both true | disagreed | story object after | `loading.built()` true after | `building()` true ever |
+|---|---|---|---|---|---|---|---|---|---|---|
+| airports | 195459-6j2m | 1 | 2,213 (25 s) | 0 | 0 | 0 | 0 | 33 ms | 384 ms | never |
+| ppicell | 195542-tkxe | 0 (the stop-gap's) | 2,095 (25 s) | 0 | 0 | 0 | 0 | 119 ms | 2,321 ms | never |
+
+(An earlier ppicell job, 195417-nzwy, 1,614 frames from the story object on, 0 and 0 and no disagreement, as these.) `info`
+held the keys `v, chapters, end, chapterEnds, camera, building, inXR, stories, inStory` in both; no read threw (0 errors).
+
+**So: the two reads never disagreed, and neither was ever true in a fresh open of either story.** The expected early true frames
+did not come. Why: at the story object's first frame `HOST.busy` is false and `GL.jobPend` and `PRIME.q` already empty; the
+sets that the story builds in its `LOAD` steps (airports in about 0.4 s, ppicell 2.3 s, from `HOST.loading.built()`) are not what
+`GL.jobPend` or `PRIME` mean: `GL.jobPend` is set by `updateSets` when a set has `buildPend` (a set built between frames as it comes
+into use), and the story opened here sits in chapter 1 with its first sets built by `LOAD`. So `building()` could not be shown
+true by a fresh open alone, and **its true case is still not seen on a headset**. What would show it: a jump that brings a heavy set
+into use (a seek to a late chapter, or the next chapter's first seconds in a whole run read once a frame), which is a story control
+and so outside the read-only brief; not done. What is shown: the read is safe on the real headset (no error, one call a frame, the
+two forms agree, ppicell's stop-gap and airports' own hook alike).
+
+**4. Whole airports with automatic quality left on** (job 195637-cpla, `bench.mjs whole airports --hs q3x --with asis`; `--with
+asis` is the bench's own switch, SPEC 6.4: "none of the defaults, only what it names"; `run --dry` said *borrows nothing*; it
+was not an invented flag). The whole-story result carries **no automatic-quality step or moment lines** (the job's output has
+chapters, slices and a `bad` list, no quality log; the quality log, `qlog`, is the performance run's, not the whole-story step's), so
+those lines could not be had here. What the run shows:
+
+| | v376, auto on | v375 run 2 (part 92), auto off |
+|---|---|---|
+| played / measured s | 229 / 185 | 234 / 190 |
+| mean ms | 11.25 | 8.38 |
+| missed frames a second | 0.12 | 0.59 |
+| longest frame ms | 53 | 20 |
+| frames over 25 ms | 4 | 0 |
+| GPU busy (adb VrApi) | 72 % | 76 % |
+| the headset's frame rate (VrApi) | 89.4 fps, minimum 60 | 120 |
+
+The slices read 11.10 to 11.14 ms from the first one (25 of 37 exactly 11.11): the refresh rate was already 90 Hz (this headset's own `hz 90`
+setting with automatic quality on: the short run's settings line said `hz 90, auto true`; the measure rows of those jobs
+ran at 120 Hz, 8.33 ms, in the AR session as the bench asked), so the run is the 90 Hz case, not one where the quality stepped
+down after a moment; the slices that moved are 59 to 71 s (13.37, 13.89 and 11.91 ms, 8 missed in the first, a 53 ms frame, chapters 3 and 4) and the last, at 226 s (11.21 ms, 5 missed). The mean 11.25
+against 8.38 is the refresh rate (90 against 120 Hz), not a slower frame.
+
+**Chart.** `/tmp/claude-0/s/554467395500/scratchpad/v376-q3x/charts/short-run-part1.png` (airports, lbi, nmd and endo, v375
+beside v376: the mean, the 95th percentile, the worst frame and the missed frames a step); the other five parts of the short run
+beside it as `short-run-part2.png` to `short-run-part6.png` in the same folder.
+
+**Not tested.** Nothing only a worn headset can show: the goggles' flight flown, people's bodies in a room, the output page
+open; the loader's modules loaded here by a script on a headset lying on a desk, in the studio, in an AR session in bench mode.
+`building()` true was not seen (above). The loader's own resource entries were not seen (the page's buffer was full; the
+replay stood in). The Quest 2s were not used.
+
+**Verdict.** v376's short run is v375's: no step moved beyond the spread of part 91 (largest mean change +0.10 ms, largest
+95th percentile change +0.69 ms in the studio's scene step, against 0.11 and 0.85), so the one loader costs no frame time. The loader works on the real headset:
+`flight`, `bodies` and `out` resolve, `HOST.flight`, `HOST.bodies`, `HOST.out` and `makeIK` exist, each file is fetched from
+the app's root as `?v=<fingerprint>` and is answered by the service worker's cache. `building()` is read safely and agrees with the
+old expression, but a fresh open of airports or ppicell never makes it true, so its true case is still unseen on a headset; and a
+whole story with automatic quality on gives no quality lines to read.
 
 ## 92. v375 on q3x: the whole airports and ppicell stories twice, against the v374 baselines (networks-v375, q3x, plan row MR)
 

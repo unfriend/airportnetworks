@@ -37,11 +37,12 @@ Object.assign(HOST.xr, (function () {
   const SH = { v: def(navigator.userAgent), full: !QUEST.test(navigator.userAgent), s: null, space: null, binding: null, gl: null, L: [], order: '', mats: new Set(), rs: new WeakMap(), err: '',
     n: 0, ms: 0, sum: 0, cnt: 0, at: 0, pause: 0, clean: true };
   const orderOf = v => (v === 'front' ? 'front' : 'behind');
-  try {
-    const v = localStorage.getItem('xrSharp2'), z = localStorage.getItem('xrSharpSize');
-    if (MODES.includes(v)) SH.v = v;
-    if (z === 'full' || z === 'half') SH.full = z === 'full';
-  } catch (e) { /* storage blocked */ }
+  // (the size as its words: 'half', the half extents Quest Browser takes, or 'full', the spec's)
+  HOST.settings.def({ key: 'sharp', store: 'xrSharp2', def: () => (/OculusBrowser/.test(navigator.userAgent) ? 'layer' : 'off'), kind: 'pick', values: ['off', 'layer', 'text', 'front'], link: 'sharp',
+    get: () => SH.v, set: v => HOST.xr.setSharp(v) });
+  HOST.settings.def({ key: 'sharpSize', store: 'xrSharpSize', def: () => (/OculusBrowser/.test(navigator.userAgent) ? 'half' : 'full'), kind: 'pick', values: ['full', 'half'], link: 'sharpsize',
+    get: () => (SH.full ? 'full' : 'half'), set: v => HOST.xr.setSharpSize(v) });
+  SH.v = HOST.settings.load('sharp'); SH.full = HOST.settings.load('sharpSize') === 'full';
   const can = () => typeof XRWebGLBinding === 'function' && typeof XRRigidTransform === 'function' && typeof XRWebGLBinding.prototype.createQuadLayer === 'function';
   const msg = e => String((e && e.message) || e).slice(0, 80);
   const log = (ev, o) => { try { if (HOST.collab && HOST.collab.log) HOST.collab.log(ev, o); } catch (e) { /* no log */ } };
@@ -243,11 +244,11 @@ Object.assign(HOST.xr, (function () {
     setSharp(v) {
       if (!MODES.includes(v) || v === SH.v) return;
       SH.v = v;
-      try { localStorage.setItem('xrSharp2', v); } catch (e) { /* storage blocked */ }
+      HOST.settings.save('sharp', v);
       if (v !== 'off' && HOST.xr.layersAgain) HOST.xr.layersAgain();   // (set by hand: the layers asked for again, after the VR ladder dropped them)
       if (HOST.session) log('sharp text', { v, live: live() });
     },
-    setSharpSize(v) { SH.full = v === 'full'; try { localStorage.setItem('xrSharpSize', SH.full ? 'full' : 'half'); } catch (e) { /* storage blocked */ } },
+    setSharpSize(v) { SH.full = v === 'full'; HOST.settings.save('sharpSize', SH.full ? 'full' : 'half'); },
     // (v328, the room's settings reset) this browser's default value and size again
     sharpDefaults() { HOST.xr.setSharp(def(navigator.userAgent)); HOST.xr.setSharpSize(QUEST.test(navigator.userAgent) ? 'half' : 'full'); },
     // the default for a browser (its user agent): 'layer' in Quest Browser, else 'off'

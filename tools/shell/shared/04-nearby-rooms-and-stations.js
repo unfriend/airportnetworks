@@ -350,13 +350,15 @@
   // ('want', at most every MSH.ask) and gets the last one made without its being made again (also when a newer one did
   // not fit). Only a headset at that station keeps a picture (the others ask once they come). Drawn by drawMenus; pages
   // draw nothing (the Shared dialog's people list says who shows their menu)
-  const MSH = { type: '@menu', on: get('xrMenuShare') === 'circle', max: 48 * 1024 - 1024, picMs: 1500, hovMs: 4000, poseMs: 200, beat: 1000, gone: 3000, ask: 1500, order: 49.5,
+  const MSH = { type: '@menu', on: false, max: 48 * 1024 - 1024, picMs: 1500, hovMs: 4000, poseMs: 200, beat: 1000, gone: 3000, ask: 1500, order: 49.5,
     steps: [[540, 0.75], [480, 0.66], [420, 0.58], [360, 0.5], [300, 0.42], [240, 0.35], [180, 0.3]],
     st: '', sig: '', full: '', picAt: 0, busy: false, n: 0, img: '', step: 0, want: false, poseAt: 0, last: null, moving: false, master: null, cv: null, failed: '', bad: 0, how: '',
     sent: { pics: 0, poses: 0, closed: 0, most: 0, bytes: 0, at: [], ns: [], cv: [] }, got: 0 };   // (got: pictures taken from others, for tests; at, ns and cv: when each picture went, its number, a want's answer an old one, and the menu's cver it shows)
+  HOST.settings.def({ key: 'menuShare', store: 'xrMenuShare', def: false, kind: 'bool', on: 'circle', off: null, get: () => MSH.on, set: v => setMenuShare(v) });
+  MSH.on = HOST.settings.load('menuShare');
   const MENUS = new Map();   // others' menus shown to their circle, by member: { code, st, at, n, nWant, img, dec, buf, pose, o, ... }
   const menuShareOn = () => MSH.on;
-  function setMenuShare(on) { MSH.on = !!on; put('xrMenuShare', MSH.on ? 'circle' : null); log('menu share', { on: MSH.on }); changed(); }
+  function setMenuShare(on) { MSH.on = !!on; HOST.settings.save('menuShare', MSH.on); log('menu share', { on: MSH.on }); changed(); }
   // where this headset's menu goes: its live station's id, or '' (off, closed, no room, not lined up, no station; and while
   // the relay's password page is open, which shows the password as it is typed: closed for the others meanwhile)
   function menuShareTo() {
