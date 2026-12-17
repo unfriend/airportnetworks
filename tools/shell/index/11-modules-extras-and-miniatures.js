@@ -133,8 +133,9 @@ HOST.flightLoad = () => HOST.mods.load('flight');
 // one HOST member (its global, as notes.js sets HOST.notes) instead of registering. It is loaded only by name (HOST.mods.load
 // of its global, which asks tool() here), never at a headset session; it has no controls, menu row, presence or effects,
 // and the frame, the session, the menu, the Debug tab's lines and the people list pass it by; it is handed shared.js's link
-// its link names ('shell': HOST.shellLink, 'notes': HOST.notesLink). It never replaces a member HOST already has (one
-// there is kept, as HOST.mods keeps a test's stand-in). Its needs is required, so a shell from before developer tools,
+// its link names ('shell': HOST.shellLink, 'notes': HOST.notesLink). It never replaces a member HOST already has: one
+// there at the index's first read (the shell's, or a stand-in set that early) refuses the tool and is given as it is; one
+// set later (a test's stand-in) is kept as the tool, as HOST.mods keeps a stand-in. Either way nothing is fetched. Its needs is required, so a shell from before developer tools,
 // which does not know dev, lists it refused instead of loading it as a game. Every extra's files come from the app's one
 // root (HOST.appRoot), as the modules' do, on a page under s/<n>/ too.
 HOST.extras = (function () {
@@ -188,8 +189,9 @@ HOST.extras = (function () {
       if (!X.fail) for (const o of j.extras) { const m = entry(o); if (m && X.gone[m.key] !== m.fp && !all.some(x => x.key === m.key || (m.dev && x.dev && x.global === m.global))) all.push(m); }
       // (a control claimed twice: the first listed keeps it, as the scan says)
       for (const m of all) m.controls = m.controls.filter(c => !seen[c] && (seen[c] = m.key));
-      // (a developer tool whose global HOST already had at the first read that came is the shell's member, not a stand-in:
-      // refused for this page, one console note; the scan refuses such a global before it gets here)
+      // (a developer tool whose global HOST already had at the first read that came is taken for the shell's member: the
+      // tool refused for this page, one console note, and tool() gives the member as it is; the scan refuses a global the
+      // shell sets before it gets here)
       for (const m of all) {
         if (!m.dev || X.made[m.key]) continue;
         if (!X.ownRead && HOST[m.global] !== undefined) X.own.add(m.global);
@@ -292,12 +294,14 @@ HOST.extras = (function () {
     if (l && E.api && typeof E.api.link === 'function') try { E.api.link(l); } catch (e) { console.warn('The extra ' + E.m.key + ' was not linked in:', e); }
   }
   // a developer tool by its global (HOST.mods.load of a name not in its table): HOST.<name>, loaded first (once, from the
-  // app's root, checked against the index's fingerprint) when it is not here; null when none is listed here (or it is
-  // refused, or did not load)
+  // app's root, checked against the index's fingerprint) when it is not here; null when none is listed here or it did not
+  // load. A refused one gives the member HOST has (one there at the first read: never fetched over), else null
   function tool(name) {
     return (X.read ? Promise.resolve() : first.catch(() => false)).then(() => {
       const m = X.all.find(x => x.dev && x.global === name);
-      return m && !m.refused ? load(m.key).then(api => (api == null ? null : HOST[m.global] || null)) : null;
+      if (!m) return null;
+      if (m.refused) return HOST[name] == null ? null : HOST[name];
+      return load(m.key).then(api => (api == null ? null : HOST[m.global] || null));
     });
   }
   // each extra here, in the index's order (the developer tools passed by: they have no hooks of the slot's)

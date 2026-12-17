@@ -7,19 +7,22 @@ import { SMOKE_ROOT, block, browser, errors, step } from './head.mjs';
 // this one, as an older shell sees every tool). Checked: both listed, devlate refused; nothing of them fetched at a headset
 // session (HOST.mods.xr); no menu row, no control, no Debug line, frame or session hook called; HOST.mods.load('devTry')
 // fetches its file once, from the app's root with its fingerprint, and sets its global, linked; HOST.extras.tool gives it;
-// HOST.mods.load('devLate') fetches nothing; fps() changes when its file changes (the scan run again, the index read
-// again); a copy without the folders offers nothing and throws nothing; and, with the service worker, the tool's file is not
-// taken at install but kept once fetched, so an offline start loads it from the cache. (The fixture's globals are read as
-// HOST['devTry'], so tools/spec/scan.mjs does not take them for HOST members the tools use.)
+// HOST.mods.load('devLate') fetches nothing (and gives HOST's member once one is there); fps() changes when its file
+// changes (the scan run again, the index read again); a copy without the folders offers nothing and throws nothing; and,
+// with the service worker, the tool's file is not taken at install but kept once fetched, so an offline start loads it from
+// the cache. (The fixture's globals are read as HOST['devTry'], so tools/spec/scan.mjs does not take them for HOST
+// members the tools use.)
 block('developer tools', async () => {
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
   const { spawnSync } = await import('node:child_process');
   const { serve } = await import('../lib/serve.mjs');
   const ROOT = SMOKE_ROOT, N = +((/shell: \{ n: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) || [])[1] || 0);
   const scan = M => spawnSync(process.execPath, [path.join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', M], { encoding: 'utf8' });
-  // a copy: M holds what the scan reads (its extras/ real folders), F is what is served (links to this checkout, extras/ to M's)
+  // a copy: M holds what the scan reads (its extras/ real folders), F is what is served (links to this checkout, extras/ to M's);
+  // every copy in one temporary folder (TMP), named in the log at the end and left there (the system's temporary folder)
+  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-devtools-'));
   const copy = dev => {
-    const M = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-devx-')), F = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-devf-'));
+    const M = fs.mkdtempSync(path.join(TMP, 'x-')), F = fs.mkdtempSync(path.join(TMP, 'f-'));
     for (const f of ['stories/list.js', 'tools/packages/SPEC.md', 'index.html', 'shared.js', 'home.js']) { fs.mkdirSync(path.dirname(path.join(M, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(M, f)); }
     fs.mkdirSync(path.join(M, 'extras'));
     if (fs.existsSync(path.join(ROOT, 'extras', 'ships'))) fs.cpSync(path.join(ROOT, 'extras', 'ships'), path.join(M, 'extras', 'ships'), { recursive: true });
@@ -73,9 +76,12 @@ block('developer tools', async () => {
         return { heard: HOST['devTry'].heard.slice(), running: X.running(), start: X.start('devtry', 'goggles') }; });
       if (heard.heard.length || heard.running === 'devtry' || heard.start !== 'a developer tool') throw new Error('the slot called a tool\'s hooks: ' + JSON.stringify(heard));
     });
-    await step('developer tools: one needing a newer shell is not fetched; an unknown name gives null', async () => {
+    await step('developer tools: one needing a newer shell is not fetched (its member, once HOST has it, given as it is); an unknown name gives null', async () => {
       const r = await dp.evaluate(async () => ({ late: await HOST.mods.load('devLate'), tool: await HOST.extras.tool('devLate'), none: await HOST.mods.load('noSuchTool'), set: HOST['devLate'] !== undefined }));
       if (r.late !== null || r.tool !== null || r.none !== null || r.set || asked.some(u => /devlate/.test(u))) throw new Error(JSON.stringify(r) + ' ' + asked.join(' '));
+      // (a refused tool's member, once HOST has it, the shell's or a stand-in: given as it is, never fetched over)
+      const g = await dp.evaluate(async () => { HOST['devLate'] = { stand: true }; const t = await HOST.mods.load('devLate'); const k = !!(t && t.stand); delete HOST['devLate']; return k; });
+      if (!g || asked.some(u => /devlate/.test(u))) throw new Error('a refused tool\'s member HOST has was not given as it is: ' + g + ' ' + asked.join(' '));
     });
     await step('developer tools: fps() changes when the tool\'s file changes (the scan run again, the index read again)', async () => {
       const f1 = await dp.evaluate(() => HOST.extras.fps());
@@ -121,5 +127,6 @@ block('developer tools', async () => {
   } finally {
     await ctx.close();
     await srv.close(); await srv0.close();
+    console.log('developer tools: the copies of the app are left in ' + TMP);
   }
 });

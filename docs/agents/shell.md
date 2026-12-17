@@ -45,17 +45,17 @@
 - 2755: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.5 KB)
 - 2885: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
   - 3172: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3247: Extras (`HOST.extras`, `extras/`, v373) (8.3 KB)
-- 3327: How modular things are (read from the code on 17 December 2026, not remeasured) (2.2 KB)
-- 3339: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3428: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3494: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3609: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3654: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3664: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3685: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3800: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3893: From CLAUDE.md (6.1 KB)
+- 3247: Extras (`HOST.extras`, `extras/`, v373) (8.4 KB)
+- 3328: How modular things are (read from the code on 17 December 2026, not remeasured) (2.2 KB)
+- 3340: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3429: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3495: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3610: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3655: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3665: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3686: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3801: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3894: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3309,11 +3309,12 @@ studio's feature, not an extra; they hold the controllers through the same slot.
 - **Developer tools** (`dev: true`, the developer tools as folders, plan row MR, row 10, its second step; the contract:
   `extras/README.md`, "Developer tools"): an extra whose file sets one `HOST` member, its `global`, instead of
   registering. `tool(name)` (and `HOST.mods.load(name)` for a name not in its table) loads it once by that name, from the
-  app's root, checked against the index's fingerprint, and resolves to `HOST.<global>`; one already there (a test's
-  stand-in) is kept and nothing fetched; it is handed the link its `link` names (`'shell'`: `HOST.shellLink`, `'notes'`:
+  app's root, checked against the index's fingerprint, and resolves to `HOST.<global>`; one already there is kept and
+  nothing fetched (below); it is handed the link its `link` names (`'shell'`: `HOST.shellLink`, `'notes'`:
   `HOST.notesLink`). It is never loaded by `xr()`, never started by name, and `each`, `frame`, `rows`, `lines`,
   `person`, `presIn`, `fxIn`, `out`, `sig` and `running` pass it by. A global the page already had when the index was
-  first read is refused (one console note), as the scan refuses a global the shell sets. `sw.js`'s `takeMains` leaves
+  first read refuses the tool (one console note), as the scan refuses a global the shell sets, and `tool(name)` gives
+  that member as it is; a stand-in set after the first read is kept as the tool. Either way nothing is fetched. `sw.js`'s `takeMains` leaves
   its file out of the install; once fetched it is kept by its fingerprint. `fps()` gives each listed extra's
   fingerprint, `{ key: fp }` (the refused left out, `null` before the index was read): the bench's automatic plans add
   it to the shell's id in their signature (`benchSig`), so a changed extra, a developer tool among them, posts the short

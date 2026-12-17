@@ -26,7 +26,7 @@ just removing or replacing the file should be enough". The shell's side (the slo
 | `desc` | required | what it is, for people (the studio's card, the docs) |
 | `entry` | required | its script (`main.js`, `ships.js` ...) |
 | `sounds` | optional | a script run before `entry` that defines its sounds (below) |
-| `needs` | optional (required for a developer tool) | the shell release it needs (`HOST.shell.n`); an older shell lists it, refused |
+| `needs` | optional (required for a developer tool, 377 or more) | the shell release it needs (`HOST.shell.n`); an older shell lists it, refused |
 | `load` | optional | `"xr"`: fetched as a headset session begins or is asked for (and in idle time on a headset); otherwise only when asked (a control, the menu, the studio's goggles, someone's presence) |
 | `controls` | optional | the controls it claims: `"stick2"` (the right stick clicked twice) and `"a"` (A, the right controller's `buttons[4]`). One extra a control: the scan leaves out a later one that claims a control already claimed (by key), and the shell does the same |
 | `menu` | optional | `{ "label": "...", "note": "..." }` (at most 40 and 300 characters): a row on the headset menu's Settings page |
@@ -44,11 +44,12 @@ An extra with `dev: true` is a developer tool (notes, takes, the performance run
 developer tools as folders, the modularity and code review, plan row MR, row 10). Its file does not register: it sets
 `HOST.<global>`, as the shell's own modules do, and the shell finds it by that name: `HOST.mods.load('<global>')` (or
 `HOST.extras.tool('<global>')`) fetches it once from the app's root, checks it against the index's fingerprint and
-resolves to the member, so a call site never changes when a tool's file moves. A member `HOST` already has is kept and
-nothing is fetched. It has no `controls`, `menu`, `room` or `load: "xr"` (the scan leaves such a folder out): it is never
+resolves to the member, so a call site never changes when a tool's file moves. A member `HOST` already has is never fetched
+over: one there when the index is first read (the shell's own) refuses the tool and is given as it is, and one set
+later (a test's stand-in) is kept as the tool. It has no `controls`, `menu`, `room` or `load: "xr"` (the scan leaves such a folder out): it is never
 fetched at a headset session, and the frame, the session, the menu, the Debug tab, the people list, presence and effects
-pass it by; the studio's goggles never list it. Its `needs` is required, so a shell from before developer tools, which
-does not know `dev`, lists it refused instead of loading it as a game. An installed copy does not take its file at
+pass it by; the studio's goggles never list it. Its `needs` is required, and 377 or more (the first release that knows `dev`), so a shell from before
+developer tools, which does not know `dev`, lists it refused instead of loading it as a game. An installed copy does not take its file at
 install; once fetched it is kept by its fingerprint like any extra's file. Its fingerprint is in `HOST.extras.fps()`, which
 the bench's automatic plans compare.
 
