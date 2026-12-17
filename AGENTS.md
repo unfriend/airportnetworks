@@ -56,7 +56,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
   XR session, loads and swaps stories (`docs/agents/shell.md`). Built from `tools/shell/index/`.
 - `packages/<key>/` - one story each: `story.json` (its `order` is its place on the Stories screen), `main.js`
   (`HOST.register('<key>', function (HOST) { ... })` returning `{ inputs, caption, recenter, panels, xrPose, collab,
-  peek, dispose }`), its sources in `src/`, its narration in `audio/narration.mp3`; `packages/index.json` from
+  info, openStories, peek, dispose }`), its sources in `src/`, its narration in `audio/narration.mp3`; `packages/index.json` from
   `node tools/packages/scan.mjs` (`docs/agents/packages.md`).
 - `stories/` - `list.js` (`STORY_EXTRA`) and the studio's three built files, built from `tools/studio/`.
 - `home.js` - the shell's own headset Stories screen (`HOST.home`), built from `tools/home/` (`shell.md`).
@@ -145,16 +145,14 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
 - The developer logbook: `logbook.html` (`.js`, `.css`), behind the relay's password, its content never in
   the repository (`tools/logbook/README.md`).
 - Networks of up to 100,000 nodes and the shared network viewer (`NETK`, `NETG`, `NETD`, `DRAW`, `NETVS`, `NETV`):
-  `tools/nets/SPEC.md`, `tools/engine/SPEC.md`, `studio.md`; a dataset comes in by the studio's Upload pane or
-  `node tools/nets/convert.mjs`.
+  `tools/nets/SPEC.md`, `tools/engine/SPEC.md`, `studio.md`.
 - The framework every built story stands on (`tools/engine/SPEC.md`, `tools/packages/AUTHORING.md`; each part's
   floor there): drawing parts (`BALLD`, `MOLC`, `LABELD`, `molCoarse`, `MATHS`, `SLICE`), blocks (`@chapters`,
   `@init`), `PANES`, `XDEF`, the timeline as data (`src/timeline.json`, `bake.mjs`), `tlNarration`, the standard story
   (`@story-std`, `@story-end`, `@explore-std`), `src/text.json` and `T()`, `//#extend`, and the checks
   (`src/program.json`, `node tools/test-own.mjs`).
 - A new story: `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data]`
-  writes one from a starter (`AUTHORING.md`, "Quick start" and 13 to 20; the parts behind them: `globeSet`, `netSet`,
-  `CELLK`, `PROTK`, `BODYK`, `ZOOMK`, `DATAK`).
+  writes one from a starter (`AUTHORING.md`, "Quick start" and 13 to 20, with the parts behind them).
 - The studio's prefabs (`studio.md`; `tools/studio/engine/prefab.js`) and takes (`takes.js`, `HOST.takes`: developer
   mode records into a story's copy; `shell.md`, "Takes: record and play").
 - Releases, pushes and the two sites (`main` on GitHub Pages, `dev` the test place): `docs/agents/releases.md`. Work goes
@@ -171,6 +169,8 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
 - Stories create the renderer only with `HOST.makeRenderer(...)`, never `new THREE.WebGLRenderer`.
 - Stories never navigate the page. From inside a story switch with `HOST.go(key)` (deferred), not `HOST.start`:
   several handlers run inside the old story's call stack when switching.
+- The shell reads a story only through `HOST.cur.info` and its named hooks (`openStories`), never by a peek string;
+  the bench, the developer modules and the tests may peek (`shell.md`, "What the shell reads of a story").
 - Links out of the app only through `HOST.link(address)`, never `window.open` (`shell.md`, "Links out of the app").
 - Listeners the shell, `shared.js` or three.js add for themselves (XR sessions, `RTCPeerConnection` and
   `RTCDataChannel`, new audio contexts, `webglcontext*`) are added with `HOST.quiet` set, or a story change
@@ -353,8 +353,7 @@ there is not chased. A builder may run its own block or round once (`--only`). W
 run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a
 three.js step or a shell release, `node tools/spec/contract.mjs` (about 7 s); read `docs/spec/keep.md` before touching
-code one of its rows names. `--three 128` (smoke, collab, same, xrsame, panelsame) and `THREE_REV=128` run a tool on
-r128 (`testing.md`).
+code one of its rows names.
 
 - Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,
   `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: the test kit holds them

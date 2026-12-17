@@ -561,7 +561,7 @@ from the stories into one version") and made each a part.
 | `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 320; airports' `'/'`) opens the tab with the search row and focuses `#q` (pass has its language switch's listener before it) | `@init` (25: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom, topo, tutorial, zoom; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template), pass | endo, lbi, nmd (a `/` key to the search) |
 | `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init` (25: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom, topo, tutorial, zoom; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template), endo, lbi, nmd, pass | none |
 | `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | every story but drawlab, proteins, spatial (29); the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template | none |
-| `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | 20: airports, cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom, topo; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
+| `e7_app` | `storyReturn` | the object the story returns, `info` and `openStories` in it (at the end, after `//#use ARR`) | 20: airports, cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom, topo; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
 | `e1_head` | `smin`, `smax`, `perp` | a set's helpers, for new sets: a `//#use smin smax` line in the story's own `engine/e1_head.js`, before `//@@SETS@@`; such a set is drawn by `tools/engine/shot.mjs` (the set program brings the head's parts), never by a story's own `harness.html` that loads set files with the kit alone; `perp` reads `K.v3`, no drop-in for the copies' own `v3` | none | the copies stay: lbi's body, micro's organs, nmd's motor, the ovary's organ, pet's liver, organs and scan (smin; smax in five of them), cellstress, the exposome (two) and ppicell's cell (perp) |
 
 <!-- /takenby -->
@@ -572,6 +572,17 @@ since step 18 (its `AM` engine kept): `@chapters` with its `data-grow` list fill
 `grow: []` each item gets), its last chapter's lines given a `dur` in its timeline so they go at the chapter's end as
 they did; `@init -initKeys` and its own `/` key (since 7 December 2026 `@init` whole, `SEARCH_KEY`); `initGo`; `storyReturn`. Groups: `@chapters` (`e3_story`:
 `chapterSections chapterItems`) and `@init` (`e7_app`: `initStart initKeys initPlay`), pinned in `test-groups.mjs`.
+
+`storyReturn`'s declared hook (the modularity review's row 7, 17 December 2026): the object carries `info`, made once
+with the object, `{ v: 1, chapters: () => CH, end: () => T_END, chapterEnds: () => CH.map(c => narrT(c.b)), camera: ()
+=> GL.camera, building: () => !!(GL.jobPend || (typeof PRIME !== 'undefined' && PRIME.q.length)), inXR, stories,
+inStory }` (the last three `XR.on`, `XR.stories`, `XR.inStory`), and `openStories(inStory)`, which opens the headset's
+Stories screen as `HOST.putPlace` does (`xrHomeOK()`, else the story's own panel) and says whether it is open. Functions,
+not values: `T_END` is a `let` and `building` changes every frame; nothing is made per read, since automatic quality
+reads `building` once a frame. The shell reads a story only through them (`docs/agents/shell.md`, "What the shell reads
+of a story"); `peek` stays for the tests, the bench, the developer modules and the console. The part reaches the 20
+programs that take it with a shell release alone. A story with its own returned object carries the same lines;
+`tools/packages/check.mjs` refuses one without them, but its shrink-only `INFO_TODO` (the twelve the shell's seam serves).
 
 ### The proof (7 December 2026)
 

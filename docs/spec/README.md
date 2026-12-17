@@ -31,7 +31,9 @@ part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs so
 - `host`: each of those members (84) and forms (564) exists on the page with the type it had; one a module sets (bench.js
   sets `HOST.bench`) is still set by its file; one read behind a guard and never set (`HOST.globe`) stays unset. 145 forms
   hang on a module's member that is not loaded here (`HOST.bench.state` ...): not read.
-- `factory`: the factory's return (`inputs, caption, recenter, panels, xrPose, collab, peek, dispose`, with `arrange`,
+- `factory`: the factory's return (`inputs, caption, recenter, panels, xrPose, collab, info, openStories, peek, dispose`:
+  `info` and `openStories` since the declared hook, the modularity review's row 7, the seam's for ppicell and the
+  studio; with `arrange`,
   and the studio's `out`, `sticks`, `lobby`) and its `collab` object for the four, and that each name the shell reads
   is returned by one of them (`ownSticks` is the one the shell reads that none returns).
 - `peek`: the story globals `peek` reads (`XR`, `APP`, `GL`, `LOAD`, `X`, `CH`, `xrStart` ..., 322 over the four) are
