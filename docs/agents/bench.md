@@ -4,12 +4,12 @@
 - 23: The headset first (1.3 KB)
 - 39: Which headsets (1.3 KB)
 - 54: What the bench cannot show (1.6 KB)
-- 73: The plans run by hand: rooms, crowd, together, presenter (2.3 KB)
-- 96: The shorter loop (0.5 KB)
-- 103: After a push (4.2 KB)
-- 141: Pushes and measurements (1.2 KB)
-- 155: A headset picture hunt (0.5 KB)
-- 162: Charts for the logbook (0.3 KB)
+- 73: The plans run by hand: rooms, crowd, together, presenter (2.6 KB)
+- 98: The shorter loop (0.5 KB)
+- 105: After a push (4.2 KB)
+- 143: Pushes and measurements (1.2 KB)
+- 157: A headset picture hunt (0.5 KB)
+- 164: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -90,8 +90,10 @@ headsets in one bench room the relay makes for them, the first acting, compared 
 switched off at the circles (AC) checked in one bench room, the first headset acting; by hand only, about 8 minutes.
 `node tools/bench/bench.mjs run occl-sleep --hs q3x --sleep 60` (plan row OL, 16 December 2026, `tools/bench/SPEC.md` 45):
 real-world occlusion before and 1, 10 and 60 s after a sleep the adb helper causes (the proximity hold let go for 60 s,
-then the headset woken); needs the helper beside the headset and a relay that knows the `sleep` step; by hand only, about
-3 minutes; `show <id>` gives the probe's readings and its `verdict`.
+then the headset woken; the step fails within about 25 s, *the headset did not sleep*, when neither broadcast nor the
+sleep key lets it); needs the relay and then the helper on the owner's laptop updated to a release that knows the `sleep`
+step (the relay first: an older relay refuses the step, an older helper fails it as *not a helper command: sleep*); by hand only, about 3
+minutes; `show <id>` gives the probe's readings and its `verdict`, the sleep job's `out` which way it slept.
 
 ## The shorter loop
 

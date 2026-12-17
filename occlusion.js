@@ -52,7 +52,7 @@ HOST.occlusion = (HOST.quietly || (fn => fn()))(function () {
   // (Smooth edges on by default since v196; the owner, 24 November 2026: "my defaults would be Real world hides: yes,
   // and Smooth edges on": a stored 'off' stays off, and nothing is written until a person chooses)
   try { smooth = localStorage.getItem('xrOcclSmooth') !== 'off'; } catch (e) { /* storage blocked */ }
-  const O = { over: null, root: null, quad: null, room: null, mats: {}, roomMat: null, warned: {}, lost: false, restored: 0, by: '', rn: 0, st: '', stAt: 0 };
+  const O = { over: null, root: null, quad: null, room: null, mats: {}, roomMat: null, warned: {}, lost: false, restored: 0, by: '', rn: 0, rs: 0, rk: 0, st: '', stAt: 0 };
   let S = null;   // per session: what it was given, the depth this frame, the room's parts
   const msg = e => String((e && e.message) || e).slice(0, 160);
   const warn = (k, e) => { if (!O.warned[k]) { O.warned[k] = true; console.warn('Occlusion: ' + k + (e ? ': ' + msg(e) : '')); } };
@@ -60,14 +60,22 @@ HOST.occlusion = (HOST.quietly || (fn => fn()))(function () {
   const clog = (ev, data) => { try { if (HOST.collab && HOST.collab.log) HOST.collab.log(ev, data); } catch (e) { /* no log */ } rlog(ev.replace(/^occlusion /, ''), data); };
   // (plan row OL, 16 December 2026: the owner, "Occlusion still not working sometimes, why?") the same events, the mode's
   // changes and the Debug line's state also go into the automatic run log (notes.js, HOST.notes.runEvent: one event, occl,
-  // what first), so a worn headset's log says what occlusion did without a room; at most RCAP a session, then one 'cap'
-  const RCAP = 300;
+  // what first), so a worn headset's log says what occlusion did without a room; at most RCAP.all a session, the last of
+  // them one 'cap' event, the shape's renews (every 2 s while it changes) at most RCAP.shape of them; past the cap a reserve
+  // of RCAP.keep for the events that say the most (RKEEP: a new session, gave up, back), so a fault late in a long session
+  // still shows (the review of plan row OL)
+  const RCAP = { all: 300, shape: 50, keep: 20 }, RKEEP = ['session', 'gave up', 'back'];
   function rlog(what, data) {
     try {
       const N = HOST.notes;
       if (!N || !N.runEvent || !(N.running && N.running())) return;
-      if (O.rn > RCAP) return;
-      if (++O.rn > RCAP) { N.runEvent('occl', { what: 'cap', n: RCAP }); return; }
+      if (what === 'renew' && data && data.why === 'shape' && ++O.rs > RCAP.shape) return;
+      if (O.rn < RCAP.all - 1) O.rn++;
+      else {
+        if (O.rn === RCAP.all - 1) { O.rn++; N.runEvent('occl', { what: 'cap', n: RCAP.all, keep: RKEEP.join(', ') }); }
+        if (!RKEEP.includes(what) || O.rk >= RCAP.keep) return;
+        O.rk++;
+      }
       // (the shell log's own what, depth or room, goes as of: back, steady and gave up carry it)
       const x = Object.assign({ what }, data);
       if (data && 'what' in data) { x.what = what; x.of = data.what; }
@@ -324,7 +332,7 @@ void main() {
     S.less = lessWhy();   // (why this session was asked for less, v327: the Debug line says it)
     if (!Q.enabled) Q.why = S.less ? 'not asked for: AR asks for less' : 'not given by the browser';
     else if (Q.usage !== 'cpu-optimized' && !bind()) Q.enabled = false;
-    O.rn = 0; O.st = '';
+    O.rn = 0; O.rs = 0; O.rk = 0; O.st = '';
     rlog('session', { mode: mode(), sm: smooth ? 1 : 0, by: O.by, depth: Q.enabled, usage: Q.usage || '', format: Q.format || '', why: Q.why || '', planes: S.planesOn, meshes: S.meshesOn, less: S.less || '' });
     // a sleep: the session hidden, then visible again (a short glance at the system menu is no sleep); answered on the
     // next frame (step)
@@ -924,8 +932,9 @@ void main() {
       end();
     },
     // (plan row OL) the Debug line's state in a word ({ st, why }: status() above), the depth's age for the run log's rows
-    // (ms since the last frame with depth; -1 none yet this session, null not in AR) and what last changed the mode
-    status, age: () => (S ? (S.lastDepthAt ? Math.round(performance.now() - S.lastDepthAt) : -1) : null), by: () => O.by,
+    // (ms since the last frame with depth; -1 none yet this session; null not in AR, or no depth wanted: the session gave
+    // none, or the mode in use is room or off, so a run without depth reads as no alarm) and what last changed the mode
+    status, age: () => (S && S.depth.enabled && (mode() === 'both' || mode() === 'depth') ? (S.lastDepthAt ? Math.round(performance.now() - S.lastDepthAt) : -1) : null), by: () => O.by,
     // the Debug tab's line
     line() {
       const m = mode(), what = SAY[m] + (O.over ? ' (the scene\'s)' : '');

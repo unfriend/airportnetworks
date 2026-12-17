@@ -5751,17 +5751,28 @@ proximity sensor as covered (9.6, 39.1). This lets one sleep happen on purpose.
 **45.1 The helper's step `sleep`** (`tools/bench/adb/adb.mjs` `sleepStep`; the relay's `ADB_CMDS` and its check in
 `relay/bench.mjs`): `{ cmd: 'sleep', sec (5 to 1800, 60), how ('prox' or 'key', prox), job, step (together or neither: a
 page job's id and the step it waits for, as trace's, `waitForStep`), after (0 to 120 s after that step begins, 5) }`. It
-lets the hold go as the headset taken off (`am broadcast -a com.oculus.vrpowermanager.prox_open`: *Virtual proximity state:
-OPEN*; with `how: 'key'` also `input keyevent KEYCODE_SLEEP`), waits `sec` seconds, then holds it again
-(`prox_close`, or `automation_disable` when the helper holds nothing, `--no-awake`), asked again for up to a minute while
-the link comes back, and presses `KEYCODE_WAKEUP`. Meanwhile the minute's read-back (`proxTick`) holds nothing
-(`SLEEP.on`), and a helper stopped mid-sleep wakes the headset before anything else. `out`: `{ how, sec, after, held, t0,
-t1 (the headset's clock), before (the proximity state), sent, key, asleep: { prox, power } (a few seconds in:
-`dumpsys vrpowermanager`, and `dumpsys power` read as `parsePower`), woke: { ok, tries }, after2: { prox, power } (2 s after
-waking) }`. Refused on a phone. `bench.mjs send sleep sec=60 --to adb --hs <hs>` sends it alone.
+lets the hold go as the headset taken off. Which broadcast does that differs between system software versions (9.6), so it
+sends both: `am broadcast -a com.oculus.vrpowermanager.automation_disable` (the one Meta documents now: the sensor given
+back, so an uncovered sensor reads the headset as off a head) and `...prox_open` (older software: *Virtual proximity
+state: OPEN*); with `how: 'key'` also `input keyevent KEYCODE_SLEEP` at once. Then it reads `dumpsys power` (`parsePower`)
+about every second for up to `sec` x 0.4 s (at most 15 s) until it says asleep (or dozing, or the screen off); still awake,
+the sleep key once (when not already sent) and up to `sec` x 0.2 s (at most 5 s) more. A headset still awake after that
+fails the step at once, *the headset did not sleep (dumpsys power still says Awake after ...)*, woken and held again, so
+neither the sleep's seconds nor much of the probe's wait (45.2) is spent; where `dumpsys power` cannot be read it carries
+on (`slept` null). Otherwise it waits out `sec` seconds from the first broadcast, then holds it again (`prox_close`, or
+`automation_disable` when the helper holds nothing, `--no-awake`), asked again for up to a minute while the link comes
+back, and presses `KEYCODE_WAKEUP`. Meanwhile the minute's read-back (`proxTick`) holds nothing (`SLEEP.on`), and a helper
+stopped mid-sleep wakes the headset before anything else. `out`: `{ how, sec, after, held, t0, t1 (the headset's clock),
+before (the proximity state), sent: [{ what, ok }] (each broadcast or key; ok only says the headset gave no error, not that
+it did anything), slept (true, false or null: not read), by ('prox': the broadcasts, 'key': the sleep key), asleep: { prox,
+power } (the proximity state and the last power reading of the look), woke: { ok, tries }, after2: { prox, power } (2 s
+after waking) }`. Refused on a phone. `bench.mjs send sleep sec=60 --to adb --hs <hs>` sends it alone. Which of the three
+lets q3x sleep is to be written here once tried (`by` and `sent` in the step's `out` say it).
 
 **45.2 The probe `occlsleep`** (`bench/probes/occlsleep.js`): reads occlusion's state (`HOST.occlusion.state()`, its
-`status`, `line()`) and the report's depth (`HOST.bench.depth()`) before; waits up to `wait` s (300) for the session to be
+`status`, `line()`) and the report's depth (`HOST.bench.depth()`) before; waits up to `wait` s (120: the helper lets it
+sleep 5 s into the step and gives up within about 20 s more, so a headset that does not sleep costs two minutes, not five)
+for the session to be
 hidden and up to `back` s (1900) for it to be visible again (this session, or a new one when the sleep ended it), with one
 `visibilitychange` listener on the session for the true times (`events`); then reads them `at` seconds after waking (1, 10
 and 60). Returns `{ before, hid, woke: { slept, same }, after: [...], events, verdict }`, `verdict` `back` (granted at the
@@ -5782,11 +5793,11 @@ helper's `sleep` step for the headset that took it (`job` and `step` the plan's 
 it sleep 5 s into the probe and wakes it `s` seconds later; `show <id>` prints the probe's `out`. A run log does not
 record while the bench is on, so the probe's readings are the record (and the relay's room logs if in a room: never here).
 
-**45.4 Untested** (only q3x can show it): whether `prox_open` makes a Quest 3 hide the session (its display off) as taking
-it off does, and whether a headset whose real sensor is covered then sleeps; whether `KEYCODE_SLEEP` puts it into a deeper
+**45.4 Untested** (only q3x can show it): whether `automation_disable` or `prox_open` makes a Quest 3 hide the session
+(its display off) as taking it off does, and whether its sleep setting (the owner's: four hours) delays that, and whether a headset whose real sensor is covered then sleeps; whether `KEYCODE_SLEEP` puts it into a deeper
 sleep and whether adb over Wi-Fi survives that (the helper asks again for a minute; else put it on or press its power
 button); whether the page's timers run while hidden (the probe's `events` carry the session's own times); whether the
 session survives the sleep or ends (`woke.same`); and what occlusion does after (renew, back, or gave up). The helper's
 part is tested with the stand-in adb (`tools/bench/adb/test.mjs --only sleep`: the order of the broadcasts and keys, held
-and not, from a page job's step, a page job that ended first, Ctrl+C mid-sleep); the probe and the plan are not run
+and not, a build that sleeps only by `automation_disable`, only by the key or never (the stand-in's `care.sleepBy`), from a page job's step, a page job that ended first, Ctrl+C mid-sleep); the probe and the plan are not run
 headless (the bench needs a headset session).

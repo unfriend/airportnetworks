@@ -2,14 +2,14 @@
 // why?"): real-world occlusion across a sleep. It reads occlusion's state and the report's depth before, waits for the
 // headset's session to be hidden (the adb helper's sleep step lets the headset sleep as if taken off: bench.mjs run occl-sleep
 // --sleep 60) and visible again, then reads them 1, 10 and 60 s after waking (args.at). Read-only: one visibilitychange
-// listener on the session while it waits, taken off at the end. args: { wait (s to wait for the hide, 300), back (s to wait
+// listener on the session while it waits, taken off at the end. args: { wait (s to wait for the hide, 120: the helper fails its step within about 25 s when the headset does not sleep), back (s to wait
 // for the wake, 1900), at (seconds after waking, [1, 10, 60]) }. Returns { before, hid, woke, after: [...], verdict }:
 // each reading { at, w, vis, xr, st, why, line, mode, own, smooth, quad, depth, ago, active, renews, roomRenews, redecides,
 // resumes, bindings, tries, gaveUp, hidLast, report }. verdict: 'back' (granted at the last reading), 'stopped', 'gave up',
 // 'no session' or the state the last reading had. Only a real Quest shows any of it (untested until run).
 HOST.bench.probe('occlsleep', async (api, args) => {
   const A = args && typeof args === 'object' ? args : {};
-  const waitS = Math.min(900, Math.max(5, +A.wait || 300)), backS = Math.min(3600, Math.max(5, +A.back || 1900));
+  const waitS = Math.min(900, Math.max(5, +A.wait || 120)), backS = Math.min(3600, Math.max(5, +A.back || 1900));
   const at = (Array.isArray(A.at) ? A.at : [1, 10, 60]).map(Number).filter(x => x >= 0 && x <= 600).slice(0, 8).sort((a, b) => a - b);
   const G = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
   const O = HOST.occlusion;

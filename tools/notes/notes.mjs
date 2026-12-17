@@ -336,8 +336,12 @@ if (cmd === 'list') {
       else if (run) { out.push(run); run = null; }
     }
     if (run) out.push(run);
-    L.push('', rows.length + ' seconds in AR with the depth\'s age; ' + (out.length ? out.length + ' stretches with none for over a second (or none yet):' : 'the depth never over a second old.'));
-    for (const x of out) L.push('  ' + at(x.a) + ' to ' + at(x.b) + '  ' + x.n + ' s, ' + (x.worst < 0 ? 'none yet' : 'up to ' + Math.round(x.worst / 100) / 10 + ' s old'));
+    // (each stretch with the mode and state of the last occl state or mode event before its end, so a stretch while depth
+    // was waiting or had stopped is told from one where the mode changed; rows where no depth was wanted carry null: skipped)
+    const sts = evs.filter(r => r.ev === 'occl' && (r.what === 'state' || r.what === 'mode' || r.what === 'session'));
+    const near = w => { let m = '', st = ''; for (const r of sts) { if (r.w > w) break; if (r.mode) m = r.mode; if (r.what === 'state') st = r.st + (r.why ? ' (' + r.why + ')' : ''); } return (m ? 'mode ' + m : '') + (st ? (m ? ', ' : '') + 'state ' + st : ''); };
+    L.push('', rows.length + ' seconds in AR with depth wanted; ' + (out.length ? out.length + ' stretches with none for over a second (or none yet):' : 'the depth never over a second old.'));
+    for (const x of out) { const n = near(x.b); L.push('  ' + at(x.a) + ' to ' + at(x.b) + '  ' + x.n + ' s, ' + (x.worst < 0 ? 'none yet' : 'up to ' + Math.round(x.worst / 100) / 10 + ' s old') + (n ? '; ' + n : '')); }
   }
   console.log(L.join('\n'));
 } else if (cmd === 'pull' && target) {

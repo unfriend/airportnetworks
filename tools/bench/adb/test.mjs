@@ -1745,13 +1745,30 @@ try {
     };
     const at = (L, re) => L.findIndex((l) => re.test(l));
     let x = await nap([{ cmd: 'sleep', sec: 5, after: 0 }]);
-    let iO = at(x.L, /vrpowermanager\.prox_open/), iD = at(x.L, /vrpowermanager\.automation_disable/), iW = at(x.L, /KEYCODE_WAKEUP/);
-    ok(x.J.state === 'done' && x.o.how === 'prox' && x.o.sec === 5 && x.o.held === false && x.o.sent === true && x.o.asleep && x.o.asleep.prox === 'OPEN' && x.o.woke && x.o.woke.ok && x.o.after2.prox === 'DISABLED' && x.o.t1 - x.o.t0 >= 4500,
-      'no hold (--no-awake): let go as taken off (OPEN while asleep), given back to the sensor and woken after its seconds', JSON.stringify(x.o));
-    ok(iO >= 0 && iD > iO && iW > iD && !x.L.some((l) => /KEYCODE_SLEEP|prox_close/.test(l)), 'in order: prox_open, then automation_disable and the wake-up key; no sleep key, no hold', x.L.join('\n'));
+    let iD0 = at(x.L, /vrpowermanager\.automation_disable/), iO = at(x.L, /vrpowermanager\.prox_open/), iD = x.L.findIndex((l, k) => k > iO && /vrpowermanager\.automation_disable/.test(l)), iW = at(x.L, /KEYCODE_WAKEUP/);
+    ok(x.J.state === 'done' && x.o.how === 'prox' && x.o.sec === 5 && x.o.held === false && Array.isArray(x.o.sent) && x.o.sent.length === 2 && x.o.sent.every((y) => y.ok) && x.o.slept === true && x.o.by === 'prox'
+      && x.o.asleep && x.o.asleep.prox === 'OPEN' && x.o.asleep.power && x.o.asleep.power.asleep && x.o.woke && x.o.woke.ok && x.o.after2.prox === 'DISABLED' && x.o.after2.power && !x.o.after2.power.asleep && x.o.t1 - x.o.t0 >= 4500,
+      'no hold (--no-awake): let go as taken off (OPEN, asleep as dumpsys power says), given back to the sensor and woken after its seconds', JSON.stringify(x.o));
+    ok(iD0 >= 0 && iO > iD0 && iD > iO && iW > iD && !x.L.some((l) => /KEYCODE_SLEEP|prox_close/.test(l)), 'in order: automation_disable and prox_open, then automation_disable again and the wake-up key; no sleep key, no hold', x.L.join('\n'));
+    // (a build that ignores prox_open: automation_disable alone lets it sleep; one that sleeps only by the key: the key once;
+    // one that never sleeps: the step fails at once, saying so, and the headset is woken and given back)
+    setNet({ care: { sleepBy: 'disable' } });
+    x = await nap([{ cmd: 'sleep', sec: 5, after: 0 }]);
+    ok(x.J.state === 'done' && x.o.slept === true && x.o.by === 'prox' && x.o.asleep.prox === 'DISABLED' && !x.L.some((l) => /KEYCODE_SLEEP/.test(l)), 'prox_open ignored: automation_disable lets it sleep, no sleep key', JSON.stringify(x.o));
+    setNet({ care: { sleepBy: 'key' } });
+    x = await nap([{ cmd: 'sleep', sec: 5, after: 0 }]);
+    ok(x.J.state === 'done' && x.o.slept === true && x.o.by === 'key' && x.o.sent.length === 3 && at(x.L, /KEYCODE_SLEEP/) > at(x.L, /prox_open/) && at(x.L, /KEYCODE_WAKEUP/) > at(x.L, /KEYCODE_SLEEP/) && x.o.t1 - x.o.t0 >= 4500,
+      'neither broadcast lets it sleep: the sleep key once, then its seconds and the wake', JSON.stringify(x.o) + '\n' + x.L.join('\n'));
+    setNet({ care: { sleepBy: 'never' } });
+    const tN = Date.now();
+    x = await nap([{ cmd: 'sleep', sec: 60, after: 0 }]);
+    ok(x.J.state === 'failed' && /the headset did not sleep \(dumpsys power still says Awake after .*sleep key\): woken and given back/.test(x.e) && Date.now() - tN < 45000
+      && at(x.L, /KEYCODE_WAKEUP/) > at(x.L, /KEYCODE_SLEEP/) && x.L.findIndex((l, k) => k > at(x.L, /KEYCODE_SLEEP/) && /automation_disable/.test(l)) >= 0,
+      'never asleep: the step fails within the look, not after its 60 s, and the headset is given back and woken', x.e + '\n' + x.L.join('\n'));
+    setNet({});
     x = await nap([{ cmd: 'sleep', sec: 5, after: 0, how: 'key' }], []);
     const iC0 = at(x.L, /prox_close/), iO2 = at(x.L, /prox_open/), iK = at(x.L, /KEYCODE_SLEEP/), iC1 = x.L.findIndex((l, k) => k > iO2 && /prox_close/.test(l)), iW2 = at(x.L, /KEYCODE_WAKEUP/);
-    ok(x.J.state === 'done' && x.o.how === 'key' && x.o.held === true && x.o.key === true && iC0 >= 0 && iO2 > iC0 && iK > iO2 && iC1 > iK && iW2 > iC1 && x.o.after2.prox === 'CLOSE',
+    ok(x.J.state === 'done' && x.o.how === 'key' && x.o.held === true && x.o.slept === true && x.o.by === 'key' && x.o.sent.length === 3 && x.o.sent[2].what === 'sleep key' && iC0 >= 0 && iO2 > iC0 && iK > iO2 && iC1 > iK && iW2 > iC1 && x.o.after2.prox === 'CLOSE',
       'held (watch keeps it awake): how=key also the sleep key; held again (CLOSE) and woken after', JSON.stringify(x.o) + '\n' + x.L.join('\n'));
     // (from a page job's step: nothing until the page job reaches it, then after its seconds)
     const pg = await api('/api/bench/jobs', { v: 1, label: 'page', steps: [{ cmd: 'report' }, { cmd: 'wait', sec: 1 }, { cmd: 'probe', name: 'occlsleep' }] });
@@ -1776,7 +1793,7 @@ try {
     await sleep(1000);
     ws.ch.kill('SIGINT');
     const wr = await ws.done, LS = adbCmds(nS);
-    ok(slept && at(LS, /KEYCODE_WAKEUP/) > at(LS, /prox_open/) && at(LS, /automation_disable/) > at(LS, /prox_open/) && /Woke the headset this helper had let sleep/.test(wr.out), 'Ctrl+C mid-sleep: the headset given back and woken before the helper ends', LS.join('\n') + '\n' + wr.out.slice(-400));
+    ok(slept && at(LS, /KEYCODE_WAKEUP/) > at(LS, /prox_open/) && LS.findIndex((l, k) => k > at(LS, /prox_open/) && /automation_disable/.test(l)) >= 0 && /Woke the headset this helper had let sleep/.test(wr.out), 'Ctrl+C mid-sleep: the headset given back and woken before the helper ends', LS.join('\n') + '\n' + wr.out.slice(-400));
     if (jobs.get(sj.id)) jobs.get(sj.id).state = 'cancelled';
   }
 

@@ -278,7 +278,7 @@ story's frame's means (null when `HOST.perf` measured nothing); `hz` the session
 found from the frames (the fastest tenth of a second's intervals, the highest seen); `q` automatic quality's level in a
 session (`'2'`, `'1r'`: `r` the refresh rate stepped down; '' on a page); `xr` `'vr'`, `'ar'` or ''; `dage` (plan row OL,
 16 December 2026) in AR the depth's age, ms since real-world occlusion's last frame with depth (-1 none yet this session),
-null elsewhere (a run before it has no such column: read by name). About 100 bytes a
+null elsewhere and where no depth is wanted (the session gave none, or occlusion's mode is room or off) (a run before it has no such column: read by name). About 100 bytes a
 row: 15 minutes is about 100 KB. A second without frames has no row.
 
 Events are objects among the rows, `{ w, ev, ... }`: `start` `{ story, mode, xr }`, `story` `{ story, from }`, `mode` `{ mode,

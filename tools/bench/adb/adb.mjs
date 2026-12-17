@@ -714,13 +714,20 @@ const AWAKE = {
   ],
 };
 let awakeOn = false, awakeTimer = null;
-// (plan row OL, 16 December 2026; SPEC 45) the sleep step: the hold let go as the headset taken off (prox_open: "Virtual
-// proximity state: OPEN"; how 'key' also the sleep key), for sec seconds, then held again (or given back to the sensor when
-// this helper holds nothing, --no-awake) and the wake-up key. SLEEP.on keeps the minute's read-back from holding it meanwhile;
-// a helper stopped mid-sleep wakes the headset first
+// (plan row OL, 16 December 2026; SPEC 45) the sleep step: the hold let go as the headset taken off, for sec seconds, then
+// held again (or given back to the sensor when this helper holds nothing, --no-awake) and the wake-up key. Which broadcast
+// lets a Quest sleep differs between system software versions (AWAKE.off above), so both are sent: automation_disable (the
+// one Meta documents now: the sensor given back, so an uncovered sensor reads the headset as off a head) and prox_open
+// (older software: "Virtual proximity state: OPEN"); then dumpsys power is read until it says asleep, and when it does not
+// the sleep key once (how 'key': the key at once too); a headset still awake after that fails the step ("the headset did
+// not sleep") and is held again at once. SLEEP.on keeps the minute's read-back from holding it meanwhile; a helper stopped
+// mid-sleep wakes the headset first. Untested on a Quest: which of the three works there is SPEC 45's to say once tried.
 const SLEEP = { on: false, held: false };
 const SLEEPS = {
-  open: { what: 'proximity sensor let go as taken off', args: ['shell', 'am', 'broadcast', '-a', 'com.oculus.vrpowermanager.prox_open'] },
+  open: [
+    { what: 'proximity sensor given back', args: AWAKE.off[0].args },
+    { what: 'proximity sensor let go as taken off', args: ['shell', 'am', 'broadcast', '-a', 'com.oculus.vrpowermanager.prox_open'] },
+  ],
   key: ['shell', 'input', 'keyevent', 'KEYCODE_SLEEP'], wake: ['shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'],
 };
 async function sleepWake() {
@@ -752,24 +759,40 @@ async function sleepStep(st, job) {
   if (after) await sleep(after * 1000);
   if (quitting) throw new Error('the helper is stopping');
   const out = { how, sec, after, held: awakeOn, t0: hNow(), t1: 0, before: await proxRead().catch(() => null) };
+  const power = () => adb(['shell', 'dumpsys', 'power'], { timeout: 8000 }).then((x) => (x.ok ? parsePower(x.out) : null)).catch(() => null);
+  // (dumpsys power read about every second for up to ms, until it says asleep (or dozing, or its screen off))
+  const asleepIn = async (ms) => { const end = Date.now() + ms; let p = null; for (;;) { p = await power(); if ((p && p.asleep) || quitting || Date.now() >= end) return p; await sleep(Math.min(1000, Math.max(0, end - Date.now()))); } };
+  // (each command's answer: ok means the headset gave no error, not that it did anything; whether it slept is out.slept)
+  const send = async (c) => { const r = await adb(c.args, { timeout: 10000 }); const t = (r.out + ' ' + r.err).trim(); return { what: c.what, ok: r.ok && !/Exception|Error|Security|not allowed/i.test(t) }; };
   SLEEP.on = true; SLEEP.held = awakeOn;
-  let w = null;
+  const T0 = Date.now();
+  let w = null, failed = '';
   try {
-    const r = await adb(SLEEPS.open.args, { timeout: 10000 });
-    out.sent = r.ok && !/Exception|Error|Security|not allowed/i.test(r.out + ' ' + r.err);
-    if (how === 'key') { const k = await adb(SLEEPS.key, { timeout: 10000 }); out.key = k.ok; }
-    // (what the headset says a few seconds in: its proximity state and whether it sleeps)
-    const look = Math.min(5000, sec * 500);
-    await sleep(look);
-    out.asleep = { prox: await proxRead().catch(() => null), power: await adb(['shell', 'dumpsys', 'power'], { timeout: 8000 }).then((x) => (x.ok ? parsePower(x.out) : null)).catch(() => null) };
-    const end = Date.now() + sec * 1000 - look;
-    while (Date.now() < end && !quitting) await sleep(Math.min(1000, end - Date.now()));
+    out.sent = [];
+    for (const c of SLEEPS.open) out.sent.push(await send(c));
+    if (how === 'key') out.sent.push(await send({ what: 'sleep key', args: SLEEPS.key }));
+    // (what the headset says a few seconds in: its proximity state and whether it sleeps; no sleep: the key once, if not sent)
+    let p = await asleepIn(Math.min(15000, sec * 400));
+    out.by = p && p.asleep ? how : '';
+    if (p && !p.asleep && how !== 'key' && !quitting) {
+      out.sent.push(await send({ what: 'sleep key', args: SLEEPS.key }));
+      p = await asleepIn(Math.min(5000, sec * 200));
+      if (p && p.asleep) out.by = 'key';
+    }
+    out.asleep = { prox: await proxRead().catch(() => null), power: p };
+    out.slept = p ? !!p.asleep : null;   // (null: dumpsys power not read, so whether it slept is not known)
+    if (p && !p.asleep) failed = 'the headset did not sleep (dumpsys power still says ' + (p.wake || 'screen ' + p.display) + ' after ' + out.sent.map((x) => x.what + (x.ok ? '' : ' (refused)')).join(', ') + '): woken' + (out.held ? ' and held again' : ' and given back to its sensor');
+    if (!failed) {
+      const end = T0 + sec * 1000;
+      while (Date.now() < end && !quitting) await sleep(Math.min(1000, end - Date.now()));
+    }
   } finally { w = await sleepWake(); }
+  if (failed) { say('Sleep step: ' + failed + '.'); throw new Error(failed); }
   out.t1 = hNow();
   out.woke = w;
   await sleep(2000);
-  out.after2 = { prox: await proxRead().catch(() => null), power: await adb(['shell', 'dumpsys', 'power'], { timeout: 8000 }).then((x) => (x.ok ? parsePower(x.out) : null)).catch(() => null) };
-  say('Slept ' + sec + ' s (' + how + ') and woke the headset' + (w && w.ok ? '' : ' (the wake was not answered: put it on or press its power button)') + '.');
+  out.after2 = { prox: await proxRead().catch(() => null), power: await power() };
+  say((out.slept ? 'Slept ' + sec + ' s (by ' + (out.by === 'key' ? 'the sleep key' : 'the broadcasts') + ')' : 'Let go ' + sec + ' s (whether it slept was not read)') + ' and woke the headset' + (w && w.ok ? '' : ' (the wake was not answered: put it on or press its power button)') + '.');
   return out;
 }
 async function awakeRun(list) {

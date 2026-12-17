@@ -604,7 +604,8 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   // (the frame hook's time: the XR frame's in a session) and HOST.perf's counts of the story's frame, a row a second
   // (RUN_COLS), and events as they happen; sent to the relay in parts every 30 s, on stop and as the page is hidden.
   // (plan row OL, 16 December 2026: dage, the depth's age in AR, ms since real-world occlusion's last frame with depth: -1
-  // none yet this session, null outside AR or occlusion not loaded; occlusion.js adds its own events, occl)
+  // none yet this session, null outside AR, occlusion not loaded or no depth wanted (HOST.occlusion.age()); occlusion.js adds
+  // its own events, occl. 19 columns of the relay's 40, relay/notes.mjs)
   const RUN_COLS = ['w', 'story', 'mode', 't', 'ch', 'sets', 'n', 'avg', 'p95', 'max', 'over', 'tri', 'calls', 'pts', 'js', 'hz', 'q', 'xr', 'dage'];
   // (v330: recMax, a run the room's switch started, Record every device, at most 30 minutes; hands, the hand lines every 10 s)
   const RUNT = { part: 30000, max: 2 * 3600 * 1000, recMax: 30 * 60 * 1000, hands: 10000, keep: 7200, hzs: [30, 45, 48, 50, 60, 72, 75, 80, 90, 100, 120, 144, 165, 240] };

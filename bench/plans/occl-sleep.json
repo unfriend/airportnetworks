@@ -9,7 +9,7 @@
   {"cmd": "report"},
   {"cmd": "open", "story": "airports"},
   {"cmd": "wait", "sec": 8},
-  {"cmd": "probe", "name": "occlsleep", "args": {"wait": 300, "back": 900, "at": [1, 10, 60]}, "label": "occlusion before the sleep, then 1, 10 and 60 s after waking"},
+  {"cmd": "probe", "name": "occlsleep", "args": {"wait": 120, "back": 900, "at": [1, 10, 60]}, "label": "occlusion before the sleep, then 1, 10 and 60 s after waking"},
   {"cmd": "pic", "w": 640, "soft": true},
   {"cmd": "report"}
  ]
