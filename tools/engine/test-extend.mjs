@@ -17,8 +17,10 @@
 //   xrPickSuggestion, the list row's drawList, in the parts files' order after the file's last //#use line with its
 //   comment; to a default and to an //#extend file, never to a whole copy (whose build still fails, naming the line); none
 //   for a name the story declares or a variant it takes (stats~3), none on the page's side (e4_explore.js is the story's);
-// - every real story and both templates: the build adds nothing but to airports, whose added parts are the eight its own
-//   e6_panels.js named before F2, and to both templates numRow (F4: their slider is a field row, { field: 'size' } and
+// - every real story and every template: the build adds nothing but to airports, whose added parts are the eight its own
+//   e6_panels.js named before F2, and to the templates numRow (a starter package, starter-<kind>, reads as its
+//   template-<kind> does, the parts added and the //#extend files alike; red since the starters came on 14 December
+//   2026 until v372 counted them so); template's and template-globe's (F4: their slider is a field row, { field: 'size' } and
 //   { field: 'pinH' }, read as its field's num row); airports' head (an //#extend file) reads as its whole copy did, byte for byte; the
 //   part-reach record names the defaults extended only where there is one.
 import fs from 'fs';
@@ -169,20 +171,27 @@ const lines = t => t.split('\n');
   ok(JSON.stringify(P.extends) === '["e6_panels"]' && !('extends' in P0) && P.parts.e6_panels.includes('numRow') && P0.parts.e6_panels.includes('numRow'), 'the part-reach record: extends only where there is one, the added part among the parts');
 }
 
-// ---- every real story and both templates: nothing added but to airports, its eight, and to the templates, numRow (F4)
+// ---- every real story and every template: nothing added but to airports, its eight, and to the templates, numRow (F4);
+// a starter package (starter-<kind>, written by new.mjs from template-<kind>) reads exactly as its template does
 {
   const AIR = ['numRow', 'searchField', 'KROWS', 'drawKeyboard', 'drawList', 'drawSeg', 'drawPlot', 'drawEnds'];
   const keys = fs.readdirSync(path.join(ROOT, 'packages')).sort().filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'engine', 'e3_story.js')));
-  const takers = [...keys.map(k => [k, path.join(ROOT, 'packages', k, 'src')]), ['template', TPL], ['template-globe', path.join(ROOT, 'tools', 'packages', 'template-globe')]];
-  const added = [];
+  const tpls = fs.readdirSync(path.join(ROOT, 'tools', 'packages')).sort().filter(t => /^template(-|$)/.test(t) && fs.existsSync(path.join(ROOT, 'tools', 'packages', t, 'engine')));
+  const takers = [...keys.map(k => [k, path.join(ROOT, 'packages', k, 'src')]), ...tpls.map(t => [t, path.join(ROOT, 'tools', 'packages', t)])];
+  const added = {}, isStarter = k => k.startsWith('starter-'), isTpl = k => tpls.includes(k);
   for (const [k, src] of takers) {
     let F;
     try { F = storyFiles(src, k); } catch (e) { ok(false, `${k}: its engine files read`, e.message); continue; }
-    for (const e of F) if (e.added) added.push(`${k} ${e.area}: ${e.added.join(' ')}`);
+    added[k] = F.filter(e => e.added).map(e => `${e.area}: ${e.added.join(' ')}`).join(' ; ');
   }
-  ok(added.join(' | ') === `airports e6_panels: ${AIR.join(' ')} | template e6_panels: numRow | template-globe e6_panels: numRow`, 'the build adds parts to airports, the eight its own panel named before F2, and numRow to both templates (F4: their field rows\' sliders), to no other story', added.join(' | '));
-  const ext = takers.filter(([k, src]) => ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app'].some(f => fs.existsSync(path.join(src, 'engine', f + '.js')) && engineFile(src, f).extends)).map(([k]) => k);
-  ok(ext.join(' ') === 'airports template-globe', 'the //#extend files: airports\' and the globe template\'s', ext.join(' '));
+  const own = Object.keys(added).filter(k => added[k] && !isStarter(k) && !isTpl(k)).map(k => `${k} ${added[k]}`);
+  ok(own.join(' | ') === `airports e6_panels: ${AIR.join(' ')}` && added.template === 'e6_panels: numRow' && added['template-globe'] === 'e6_panels: numRow', 'the build adds parts to airports, the eight its own panel named before F2, and numRow to both templates (F4: their field rows\' sliders), to no other story', own.join(' | ') + ` || template: ${added.template} || template-globe: ${added['template-globe']}`);
+  const starters = keys.filter(isStarter), odd = starters.filter(k => !isTpl('template-' + k.slice(8)) || added[k] !== added['template-' + k.slice(8)]);
+  ok(starters.length > 0 && !odd.length, 'each starter package: the parts the build adds are its template\'s', odd.map(k => `${k}: ${added[k]} (template: ${added['template-' + k.slice(8)]})`).join(' | '));
+  const extOf = ([k, src]) => ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app'].some(f => fs.existsSync(path.join(src, 'engine', f + '.js')) && engineFile(src, f).extends);
+  const ext = new Set(takers.filter(extOf).map(([k]) => k)), extOwn = [...ext].filter(k => !isStarter(k) && !isTpl(k));
+  const extOdd = starters.filter(k => ext.has(k) !== ext.has('template-' + k.slice(8)));
+  ok(extOwn.join(' ') === 'airports' && ext.has('template-globe') && !ext.has('template') && !extOdd.length, 'the //#extend files: airports\' and the globe template\'s (and the other kinds\' templates and their starters alike)', [...ext].join(' ') + (extOdd.length ? ' ; starters unlike their template: ' + extOdd.join(' ') : ''));
   const A1 = engineFile(path.join(ROOT, 'packages', 'airports', 'src'), 'e1_head');
   ok(A1.extends && A1.text === DEF('e1_head').replace('//#use D2R $ fmt esc css K d_smooth_clamp\n', m => m + A1.raw.split('//#use D2R $ fmt esc css K d_smooth_clamp\n')[1].split('// the package\'s key')[0]) && /^\/\/#use MATHS NETG$/m.test(A1.text), 'airports\' head: the default with MATHS and NETG after its //#use line, as its whole copy read');
 }

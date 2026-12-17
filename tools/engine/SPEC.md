@@ -441,7 +441,8 @@ adds them itself where the file is not the story's own whole copy (`tools/engine
   none took the default `e6_panels.js` but the templates, whose rows asked for nothing more, and every story's rows had
   their parts; `tools/engine/test-extend.mjs` proves on every story and both templates that the build adds parts to
   airports alone, the eight its own panel named before (`numRow searchField KROWS drawKeyboard drawList drawSeg drawPlot
-  drawEnds`); since F4 both templates get `numRow` too (their field rows' sliders). Tools that read a story's engine files as its build does (`takenby.mjs`, the `parts.mjs` report, the
+  drawEnds`); since F4 both templates get `numRow` too (their field rows' sliders); since v372 it reads every template, and each
+  `starter-<kind>` package must take what its `template-<kind>` does. Tools that read a story's engine files as its build does (`takenby.mjs`, the `parts.mjs` report, the
   studio's shared-parts check in `all.mjs`) read the added parts too (`storyFiles`).
 
 ### The duplicate-name check
