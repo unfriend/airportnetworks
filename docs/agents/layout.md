@@ -324,7 +324,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   every review finding), `audit-2026-11/` (the November audit's `findings/` and its two software measurements; its
   README, digest, proposal and run plan stay in `docs/audit-2026-11/`), `dive-look/` (the dive's three look reviews; the
   rest stays in `docs/dive-look/`), `stories-screen/` (design A, the landing package's design; the other plans stay in
-  `docs/stories-screen/`), `multiview-2026-12.md` (the multiview experiment's Quest numbers, three.js r128 against r187),
+  `docs/stories-screen/`), `review-2026-12-17/` (the modularity and code review's print-out of 17 December 2026, an area a file: shell, rooms, engine, stories, modules, studio, relay, tools; the ranked list is in `docs/plan.md`), `multiview-2026-12.md` (the multiview experiment's Quest numbers, three.js r128 against r187),
   `releases.md`, `decided.md`, `shared-spaces-test-log.md`, `setup-and-release-old.md`, `readme-files-table.md`, `agents-map-2026-12.md` (`AGENTS.md`'s map until 14 December 2026, word for word), `steps-<YYYY-MM>.md`
   (the running record's step lines once more than 24 hours old, a month a file, written by `tools/docs/now.mjs`). `docs/history.md`
   is the index of the owner's words behind the rules.

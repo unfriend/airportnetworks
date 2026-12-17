@@ -45,16 +45,16 @@
 - 2827: The headset bench (`HOST.bench`, `bench.js`, v232) (39.5 KB)
   - 3114: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
 - 3189: Extras (`HOST.extras`, `extras/`, v373) (6.4 KB)
-- 3252: How modular things are (read from the code on 17 December 2026, not remeasured) (1.0 KB)
-- 3261: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3350: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3416: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3531: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3576: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3586: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3607: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3722: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 3815: From CLAUDE.md (6.1 KB)
+- 3252: How modular things are (read from the code on 17 December 2026, not remeasured) (1.5 KB)
+- 3262: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3351: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3417: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3532: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3577: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3587: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3608: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3723: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 3816: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3254,9 +3254,10 @@ studio's feature, not an extra; they hold the controllers through the same slot.
 A snapshot the owner asked for before the extras (plan row XM; no trials, `wf_05d65792-c00`). Counts are as read then and drift.
 
 - The shell names no story but the studio. The spaceships were one file loaded on demand and are the extra `extras/ships/` since v373; the goggles' flight (`flight.js`) stays one file loaded on demand, the studio's.
-- Left: the shell reads about 60 engine names by name, unchecked (its `.peek(` sites: `bench.js` about 25, `notes.js` and `index.html` about 10 each, `perfrun.js` 8, `takes.js` 3); 15 stories have no `COLLAB_V`; 14 of the 32 stories copy parts from 9 givers (`node tools/engine/uses.mjs`); five reader stories had no test (endo, micro, ovary, pet, zoom; `readers.mjs` names them); the studio is built into the shell.
+- Left: the shell reads about 60 engine names by `.peek(`, but they are not unchecked: `tools/spec/contract.mjs` checks their roots and members in four stories (`tools/spec/scan.mjs`, `peekFiles`), not in all 32; recounted that day by lines: `bench.js` 27, `notes.js` 11, `index.html` 9 (11 sites in its parts), `perfrun.js` 8, `takes.js` 3; the 15 stories without `COLLAB_V` are at version 0 by design since v371 (the room compares the versions itself); 14 of the 32 stories copy parts from 9 givers (`node tools/engine/uses.mjs`); five reader stories had no test (endo, micro, ovary, pet, zoom; `readers.mjs` names them); the studio is built into the shell.
 - Loaders other than `HOST.mods`: `flight.js`, `bodies.js` and `ik.js`, `output.js`, and, since v373, `HOST.extras`.
 - The ship-line counts of that read (about 70 in `shared.js`) are out of date: v373 moved the ships out.
+- A fuller review the same day (plan row MR in `docs/plan.md`, the print-out `docs/history/review-2026-12-17/`) ranks what is left, 21 rows, and says what it found right as it is.
 
 ## VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197)
 

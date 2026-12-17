@@ -45,6 +45,7 @@ is all good from my side, was just an idea a friend had"). The older pages, `doc
 | QR | **QR codes for anchors, a cheap trial first** (the owner, 16 December: "if its cheap lets try and test"). Quest Browser gives a page both passthrough cameras (part 58) but no lens data, no camera pose and no WebXR `camera-access`. Bench scripts on q3u: `BarcodeDetector`, decode time (jsQR in a Worker, never added to the app), frame time while decoding, capture timing; a print page for the owner's range test later. Anchors from codes are decided after the numbers. **Trial done** (headset runs part 88, 16 December): codes can be read only with our own decoder (`BarcodeDetector` is present but has no QR service), jsQR at 640 px costs about 0.2 ms a frame while reading 5 times a second, capture times are on the XR clock (each read can be paired with a head pose), no lens or pose data. **Next, the owner's range test**: the print page (three codes, 160, 108 and 71 mm) stood in front of q3u at 0.5, 1, 2 and 3 m, then `qr-range.js` (`tools/bench/camera/README.md`, "The QR trial"). Anchors from codes are decided after it. | `qr-trial` | 0.5 to 1M |
 | XM | **Extras as modules: the spaceships first** (the owner, 17 December: "i want the planes functionality to be independent modules, like the stories they should be easy to remove or swap out without a lot of code changes, just removing or replacing the file should be enough"; chose *extras/<name>* "since it can be anything not just a game", the right stick's double click and A *stay for games* (stories never read them), the goggles start *any game they name*, and "spaceships need to be modular, not sure about the flight since that is a studio feature to me"). Each extra a folder `extras/<key>/` (its `extra.json`, code, sounds, tests, README), listed in `extras/index.json` by the scan with fingerprints, cached like a package, so a change to one needs no new `VERSION`; the shell's generic slot `HOST.extras` (load on demand, the two controls, the controllers held by one at a time, a menu entry, presence and effects under the extra's key, presenter mode, the debug line) replaces every `HOST.ships` line in the shell, the engine and the studio; deleting the folder leaves the shell offering nothing, without errors. The flight stays the studio's, its ties to the ships made generic; a goggles item may name an extra to start (the flight by default). `FORMAT` bump (presence, effects, the goggles record). Proof: a copy without `extras/ships/` passes every cheap check, the scan and a headset smoke block. **Released in v373** (17 December, `wf_a292fea0-225`, 0.6M tokens as the run counted them; `FORMAT` networks-80): the slot, the index, the ships moved with their sounds, the goggles' optional `game`, the three copies proven headless (without the folder, a stale index, the starter swapped in). Measured on q3x (headset runs part 90: the whole pass story within every mark; the extra loads in a headset session). Next: the owner's try in a headset (controls, the Spaceship row, goggles starting an extra, a shared room). | `extras` | 4 to 6M |
 | OL | **Occlusion: find out first** (the owner, 16 December: "Occlusion still not working sometimes, why?"; chose *Log it, test sleep*; "i will check with r187 first and then we discuss again"). Occlusion's state, renews and gives-up into the automatic run logs; a sleep-and-wake bench job on q3x; W5's expected result in `docs/spec/worn.md` corrected (a Sharp-text panel is never hidden by a hand); the setting's note says what is never hidden. Fixes after the owner's worn check on r187. **Logging released** (v371, 17 December: occlusion's events and the depth's age in the run logs, the setting's note, W5 corrected, the bench's sleep step and plan `occl-sleep`); **Sleep job done on q3x** (17 December, headset runs part 89): occlusion came back granted and renewed after both a 60 s and a 300 s sleep, 0 errors, so waking from sleep does not explain the failures. Next the owner's worn check on r187, then the discussion. | - | 1 to 1.5M |
+| MR | **The modularity and code review** (the owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want to reach first"). **Read and ranked on 17 December**, read only (`wf_cf55ba85-a02`, `wf_50e3616a-cae`): 82 findings with a checker's verdict each (`docs/history/review-2026-12-17/`), a ranked list of 21 rows in five groups, what we want to reach and the standing choices discussed; its section is below. Nothing is built: **the owner chooses the rows** (*Ranked list, then you choose*). | none yet | the review 1.77M (3 to 4M said); each row's size in its section |
 
 TJ was paused at 20:15 on 14 December 2026 by the late handover's clock ("i need some time to rethink the whole three js
 move plan"); that evening the owner chose two stages, and stage 1 (the spec test) started at about 21:20. Its section
@@ -1289,6 +1290,201 @@ Asked later, each at its own point:
 
 The evidence: `/tmp/claude-0/s/752934113924/scratchpad/threejs/` (scratch, lost when the machine is reclaimed; workflow `wf_3f113a11-499`, 2.13M tokens). The estimate of 10 December it replaces is in git history (`docs/plan-2026-12-08.md` before 14 December).
 
+## The modularity and code review (MR): read on 17 December 2026; the owner chooses the rows
+
+The owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want
+to reach first, start now, make sure git is current".
+
+**How it was read.** Read only, at commit `fb3646e` on `dev`: eight areas (the shell page, `shared.js`, the engine and
+the package tools, the story packages, the shell's modules and the extras, the studio, the relay, the tools and tests),
+each with one Sonnet reader and one Sonnet checker who tried to refute every finding against the code
+(`wf_cf55ba85-a02`, `wf_50e3616a-cae`: 16 agents, 1.77M tokens; 3 to 4M was said). 82 findings, each with the checker's
+verdict, and 19 more that the checkers added. The print-out, an area a file: `docs/history/review-2026-12-17/<area>.md`
+(Grep it; the ids below, such as shell-6, are its headings). Counts are as read that day; where the checker corrected
+the reader, the checker's count is used here.
+
+**The owner's answers** (multiple choice, 17 December, about 14:55 UTC):
+
+- What the review aims for: all four, *Work on one part alone*, *Parts removed by their folder*, *Cheaper, safer
+  sessions*, *Ready to hand over*.
+- How far: *Ranked list, then you choose*. Nothing is built before the owner picks rows.
+- The standing choices (no build step for the app, `index.html` and `shared.js` pasted from parts, built files in git):
+  "if you think anything is not smart or future proof please discuss, long term this should be a place for story telling
+  like the stories that we have with good modules to support that but also have the studio that gives a lot of freedom
+  and options and spatial alignement etc. if anything can be done better we are free to discuss it".
+- Risk to how the app behaves in a headset: "small risk is fine to iterate faster then we can still try to reach at
+  least very similar output".
+
+### What we want to reach (proposed from the owner's words; the owner confirms or corrects)
+
+One platform with two front doors, the stories and the studio, on the same services.
+
+- **The platform (the shell)**: the session and its quality, sound, loading and the cache, the settings, the headset
+  menu, the shared rooms, and spatial alignment (the room's frame, the anchors, where this headset is). Each is a unit
+  with a written surface; none names a story, and the studio only through a page's contract.
+- **Stories**: packages on one framework. An author reads the package and `AUTHORING.md`, nothing else; the shell reads a
+  story only through declared hooks, never through names inside its closure.
+- **The studio**: a page on the same services, its records described once as data, its item kinds registered, so
+  freedom there does not mean a new special case in the room code.
+- **Extras and developer tools**: folders, removed by their folder alone.
+- **The relay**: a file a family of endpoints. **Tools and tests**: one kit, one command that checks everything, and
+  pure logic tested in Node in seconds.
+- **How we know**: the traced changes go from dear to fair or cheap (today dear: a new headset setting, a new room key,
+  a new item kind in the studio, a new built file, a change to how a package is fetched; fair: a new shell module, a
+  new menu page, a new smoke block, a release; cheap: a new story from a starter, a new effect, a new shared drawing
+  part), and each rule in `AGENTS.md` that only keeps copies alike goes when its copy goes (the readers named about a
+  dozen: the file lists, the seats of the pretend headsets, the test pages' settings, the hooks and sound-effect lines
+  kept identical, `FPS_FAKE`, a bare `--blocks`).
+
+### What is good and stays the model
+
+- The shell page's modules are real: each `HOST.<module>` is its own closure and calls go through `HOST`; no globals on
+  `window`, no inline handlers.
+- `HOST.mods` (one table, a fingerprint, a refusal of another release's file) and the extras' contract (a folder is the
+  whole unit).
+- `three-compat.js`: one file that runs on a page and in Node, with its own test. The same shape in the studio
+  (`makeConverter`, `makePREF`, `makeImages`) and the relay (`makeTrackers`, `makeOsc`, `makeOverlay`).
+- The engine's guards made from data, not from habit: `late.mjs` (the same `assemble` in Node and on the page),
+  `kept-names.json`, `hooks.mjs` (a shrink-only list of what stories still replace), `uses.mjs`, the kits that run a
+  part's own text in a test.
+- The studio's one choke point for records (`norm`, `setRec`, Undo); the relay's generic key check (a new room key
+  needs no server change); `tools/bench/` (a dispatcher and a file a command); `smoke-all.mjs` (a block a process).
+- Almost no `TODO`, comments that say why.
+
+### The ranked list
+
+Sizes: S hours, M a day or two for one builder, L several days, XL a project of its own. Each L and XL row starts with
+a design step, and its size is firm only after it. Ids in brackets are the print-out's.
+
+**A. One source instead of lists and copies. Cheap, tools and tests only, nothing a headset can show.**
+
+1. **One list of the app's files** (S to M; shell-6, modules-3, relay-4, engine-6). A shell module's file name is
+   written in seven places (`sw.js` `SHELL`, the relay's `APP_FILES` and `SHELL_FILES`, `release.mjs`, `live.mjs`, the
+   spec scan, `arch.mjs`, the page's `FILES`) and one test holds them together; `release.mjs` keeps a third copy of the
+   module table; the fingerprint function exists at least six times outside the tests. One manifest the tools read and
+   stamp, one `fingerprint.mjs`.
+2. **One kit for the tests** (M; tools-1). The browser's launch is copied in 10 tools, the pretend headset in about 7
+   places, and smoke's `XR_SEATS` and collab's `SPOTS` are two seat tables with different numbers; three rules in
+   `AGENTS.md` exist to keep them alike. The launch kit first, one seat table second, one pretend headset last.
+3. **One command that checks everything, and arguments that refuse** (S to M; tools-3, tools-6, engine-5). About 20
+   tools carry a `--check`, two tools each run a different half, and the order is written only in the docs; the big
+   tools ignore an unknown flag, and a flag without its value starts the whole suite (the rule about a bare
+   `--blocks`). One table (`test-own.mjs` already holds half of one), one runner, declared flags.
+4. **The smoke test as plain files with a runner, no pasted copy** (M; tools-4, tools-9). `tools/smoke.mjs` is a Node
+   tool no site serves and is run a block a process; pasting it means 2.5 MB committed twice and blocks found by a
+   regex over the file's own text. This takes back 16 December's pasting for the smoke test only: **the owner's call**.
+5. **The shell's parts named and cut by module** (S; shell-9). Story loading sits in the part named for the sticks;
+   part 06 is 1,521 lines holding some 25 things. A pure move: the pasted bytes stay the same, so no release.
+6. **Small faults in waiting** (S each; rooms-7, rooms-6, relay-7, relay-5, stories-3). The room code reads whether the
+   studio is busy by a string run inside the studio's closure (a rename there quietly lets a reload cut an upload): a
+   hook instead. The extras' effect hook swallows an error with no log line. The relay's `log()` should scrub tokens
+   itself rather than each caller; the relay has no handler for an uncaught error. `check.mjs` should warn when a new
+   story shares state with no `COLLAB_V`.
+
+**B. Declared contracts between the shell and what it carries. Small risk; one shell release each.**
+
+7. **A declared hook instead of strings run inside a story** (M for the shell and the engine, L with the tests;
+   shell-3, engine-8, modules-4, stories-7, tools-5). The shell reads a story's insides by evaluated strings at 11
+   sites (one of them writes the story's state), the developer modules at 49, the stories' sweeps at 50, the tests at
+   several hundred. A small read-only `info()` on every story and a named hook for the one that writes; `peek` stays
+   for the console and the bench. The contract test, which checks these names in four stories today, checks all 32.
+8. **`HOST` written down in three groups** (S to M; shell-4, rooms-10): what a story may use (52 names today), what is
+   the shell's own, what is for tools and tests; the contract test refuses a story that uses a name outside its group.
+   The same for `HOST.collab` (about 400 lines of forwards with the three audiences mixed).
+9. **One table of settings** (L; shell-2). A headset setting is a string in about eight places (its getter and setter,
+   its storage key, the menu rows, a second menu for camera mode and phone AR, the reset list, the Debug tab, the
+   docs, the rule that keeps it out of `state()`). One definition (key, default, this device or the room, reset) that
+   the menu, the reset and the Debug tab read. The menu is drawn on a canvas, so a worn check.
+10. **One loader, and the developer tools out of every visitor's cache** (M; modules-2, modules-1, modules-7,
+    shell-5). The flight, the bodies and the output page have three hand-written loaders beside `HOST.mods`; the bench,
+    the performance run, the takes and the notebook (490 KB) are cached by every phone and headset, and the copy
+    editor and developer mode (about 95 KB, not recounted) are in every page. Through `HOST.mods`, or as extras with a
+    `dev` mark: **the owner's call which**.
+
+**C. Real units inside the big closures. Larger; a design step first; small to medium risk in a headset.**
+
+11. **`shared.js` as units with written surfaces, inside the same pasted file** (XL in all, L for the first two
+    steps; rooms-1, rooms-3, rooms-4). 16,782 lines in one closure, 1,458 top-level names, one state object with 140
+    fields used 2,184 times; more than half is not the room (the menu 1,795 lines, the room's frame and anchors 1,818,
+    talk 1,216, camera mode 1,204, the notes' test list 1,045, subtitles and pointing 993, getting around and trackers
+    968, phone AR 952, the set-up guide 741). First a measurement (which part reads whose names); then out come the
+    ones that already talk through hook objects (talk, the trackers), then camera mode and phone AR, then alignment
+    (the room's frame and anchors, the service both front doors need), the menu last, its pages as data (`drawPanel`
+    is 753 lines with 51 comparisons of the page's name).
+12. **The studio's records described once, then its kinds registered** (L and L; studio-2, studio-1, studio-3,
+    studio-7). The record's shape is written by hand in `layoutOut`, `LAYOUT_LISTS`, `ITEM_KEY`, `roomState` and the
+    prefab's tables; a field added to one and not another loads and is lost on Save (the checker rates this high).
+    A description a kind, from which those derive, proved by reading and writing the example layouts byte for byte.
+    Then a registry of kinds (651 tests of a kind's letter; the link card's kind is in 11 files); at once and cheap,
+    the build's guard against a name declared twice widened to all 2,302 top-level names.
+13. **The studio as a page with a contract, not special cases in the room code** (L; studio-6): about 120 mentions in
+    `shared.js`, 35 in the relay. With row 11.
+14. **The relay by family** (L; relay-1, relay-3, relay-6): the handlers (the bench's is 280 lines) move into their
+    helper files in the shape three helpers already have; a table of routes answers 404, 405, the password and the
+    body limit once. The relay's own test judges it; no headset.
+15. **`collab.mjs` as rounds with a runner** (L after row 2; tools-2, rated high by the checker for reading and merge
+    cost): 14,242 lines in one scope, 44 flag constants, four places to edit for a new round.
+16. **`HOST.xr` by concern** (L; shell-1): about 1,300 lines holding the session's ladders, the look, the refresh
+    rate, automatic quality, the sticks and sharp text. Frame pacing, so a run on q3x.
+
+**D. The stories on one way of building. XL, a story at a time; the ear and a headset judge.**
+
+17. **The older stories onto the standard story** (XL; stories-1, stories-2, engine-1). 8 of the 32 packages keep
+    their chapters and words as data (airports, hello, the six starters); 24 keep chapters, panel text and the voice's
+    words inside one function of 200 to 540 lines, and 26 carry their own panel and app files, held alike by
+    comparing tools. **The owner's call**: move each when it is next touched, move them now in a chosen order, or
+    freeze the older ones by word.
+18. **Sets that three or more stories take become engine parts** (L; stories-5): lbi's body, micro's organs, ppicell's
+    cell and balls; the two copies kept by hand become real takes.
+19. **Big data out of the code files** (L; stories-4): zoom's `main.js` is 2.1 MB because it pastes 1.5 MB of
+    ppicell's data, so a change to that data makes devices fetch zoom again; the committed `main.js` files weigh
+    16.6 MB. Data as the package's own files, fetched at the load step; the load time measured on q3x.
+
+**E. Legacy out. On the owner's word for r128 (plan row TJ, step 11).**
+
+20. **r128's removal done whole** (M; shell-10, studio-5, tools-9): the chooser in the page, `three-r128.min.js`,
+    `three-r187.min.js` (byte for byte `three.min.js`), compat's r128 half, the studio's r128 twins (303 KB in every
+    cache) and its 34 `R187` branches, the empty `STORY_LIST`.
+21. **History out of the comments** (M, low; shell-5, rooms-5, relay-8): about a third of the page's script bytes are
+    comments (not recounted), with 183 version tags and owner's words that `docs/history.md` already holds. Keep the
+    why, move the when. Last, since it changes every built byte and nothing else.
+
+Also noted, small: 12 stories have no test of their own (stories-8); `sweep.mjs` is copied into 16 packages
+(stories-6); the central build tools `release.mjs` and `paste.mjs` have no test (tools-7).
+
+### The standing choices, discussed
+
+- **No build step at run time, no framework, a folder copied to a host: keep.** No finding traces to it, and it is the
+  reason the app will still open in ten years.
+- **Pasted parts: keep for `index.html` and `shared.js`, and see them for what they are, a filing system.** A boundary
+  comes from a closure with a written surface, and several of those fit inside one pasted file. Native ES modules would
+  not do that work for us: untangling the shared state is the cost either way, and the stories' assembly by name needs
+  one closure. For the smoke test the pasting buys nothing (row 4).
+- **Built files in git: keep for what the sites serve** (a build on the host would be a new moving part). Lower the
+  weight instead: data out of code (row 19), r128's twins out (row 20), the smoke test's copy out (row 4).
+- **The engine's pasting by name: keep.** It is a home-made module system, but a guarded one. Its weak side is that the
+  shell, the developer modules and the tests read a story by strings (row 7).
+- **Not future-proof as they stand**: two generations of stories side by side, so every rule has to hold twice (row
+  17); the studio's records implied by code in hand-kept lists, in the half where growth is wanted (row 12); the studio
+  and alignment living inside the room's closure (rows 11 and 13); a setting spread over eight places (row 9).
+
+### What the review found right as it is (no row)
+
+- The empty `MIGRATE` in `shared.js` is a seam that is reached, not dead code: it stays.
+- The relay keeps no second table of room keys.
+- The 15 stories without `COLLAB_V` are at version 0 by design since v371 (the room compares the versions itself); no
+  bump for all of them, only the warning in row 6.
+- `engine.js` as one shell file (a part's change is a shell release) is the price of putting stories together when
+  they open; the kept names only ever grow on purpose.
+- `HOST.audio.fx()` and the one-line helpers copied between modules (`clamp`) are fine as they are.
+- The names the shell reads by `.peek(` are checked by `tools/spec/contract.mjs`, in four stories: the read of
+  17 December called them unchecked.
+
+### Waiting for the owner
+
+Which rows go into the plan, and the three calls named above: the smoke test without its pasted copy (row 4), the
+older stories (row 17), whether more item kinds are coming in the studio (row 12).
+
 ## Left for later
 
 One line each (`tools/docs/arch.mjs` lists these bullets on the architecture page, "What is left").
@@ -1301,8 +1497,8 @@ One line each (`tools/docs/arch.mjs` lists these bullets on the architecture pag
 - Mixed Free moving (a note only; `docs/plan-2026-12-07.md`, "A note on mixed Free moving").
 - An automatic line-up check without a person (no input for it but `R.cmp`, which L1 shows).
 - The headset camera's picture in the app (9 December 2026, `docs/headset-runs-2026-12-08.md` part 58): not built. WebXR's `camera-access` is refused on Quest Browser 158, but the webcam route gives both cameras after the wearer allows it. Settled first: what it is for; the cost of uploading a video frame as a texture, measured on q3x with nobody wearing it (part 58 only decoded the video); how to place it without a pose (a calibration of our own); a switch per device, and the picture never sent to a room, a log or a note; the permission question raised once per headset; and whether the question takes a wearer out of AR.
-- What is still not modular (read from the code on 17 December 2026, `docs/agents/shell.md`, "How modular things are"): unchecked engine names the shell reads, stories without `COLLAB_V`, `.peek(` sites, the three other loaders (flight, bodies/ik, output).
-- The clean-up of the shell after the three.js move (row TJ: the `shared.js` split, the skew guards, the empty `MIGRATE`), a row of its own after the flip.
+- What is still not modular (read from the code on 17 December 2026, `docs/agents/shell.md`, "How modular things are"): unchecked engine names the shell reads, stories without `COLLAB_V`, `.peek(` sites, the three other loaders (flight, bodies/ik, output). Ranked with the rest in the modularity and code review's section (plan row MR), rows 7, 8 and 10; its read of the same day corrects two of these counts (the names read by `.peek(` are checked in four stories; a story without `COLLAB_V` is at version 0 by design).
+- The clean-up of the shell after the three.js move (row TJ: the `shared.js` split, the skew guards, the empty `MIGRATE`), a row of its own after the flip. Now rows 11, 13 and 20 of the modularity and code review's section (plan row MR); the review found the empty `MIGRATE` a seam that is reached, to keep.
 - Mol* baked models in a story (row MB, done in v372 as a tool only): ppicell's shipped models made by `tools/mol/molstar.mjs` instead of `build.py` once they match its budgets and look right worn (`compare.mjs`; `--into-package`), and a protein's residue contacts from Mol*'s interactions drawn as its own network (`tools/mol/README.md`, "Residue contacts, a next step"); the owner has chosen neither yet.
 
 No worktree is left (17 December 2026).
