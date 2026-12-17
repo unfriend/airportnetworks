@@ -470,7 +470,11 @@ function probeFile(file) {
 // UP.entries: what was dropped ({ path in the dropped folders, file, ext, name }); UP.rows: the plan, one row per thing it
 // will make ({ kind: 'model' | 'sound' | 'keep', main, src: entries, out: paths, notes, state, p, msg, dl })
 const UP = { convert: store.get('studioUpConvert') === 'on', vid: null, vidFor: '', keepAll: null, scene: '', newOpen: false, newName: '', making: false, newNote: '', entries: [], rows: [], left: [], quest: true, replace: false, busy: false, ran: false, note: '', gen: 0, have: null, haveFor: '', planning: false, rev: 0, blobs: [], sent: new Set(), given: new Map(), sets: [], cut: 0 };
-const SOUND_EXT = ['mp3', 'ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm', 'aif', 'aiff', 'aifc'];
+// Whether this device is in the middle of something a room reload must not cut (an upload or a conversion here, a
+// recording, a lighter model's or a new texture's save: e6f_path.js, e7d_lite.js); the shell asks through HOST.cur.busy()
+// (e10_app.js) before it reloads the page for a room (shared.js), so the names stay the studio's own
+function studioBusy() { return !!(UP.busy || CV.busy || REC || FT.saving || CT.saving); }
+const SOUND_EXT = ['mp3','ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm', 'aif', 'aiff', 'aifc'];
 const VIDEO_EXT = ['mp4', 'm4v', 'mov', 'mkv'];
 const KEEP_AS_IS = ['mp3', 'm4a', 'aac', 'ogg', 'oga'];
 const JUNK = /^(\.|thumbs\.db$|desktop\.ini$)/i;

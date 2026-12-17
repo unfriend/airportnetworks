@@ -492,6 +492,9 @@ return {
   // walking into the room's Back to the lobby circle (the shell asks, where the headsets charge): this device forgets what
   // it has seen, so the scene starts afresh next time (e6d_shapes.js); nothing is written to the room
   lobby: () => studioLobby(),
+  // busy (the shell asks before a room reloads the page, shared.js): an upload, a conversion, a recording or a save under
+  // way here (studioBusy, e7b_upload.js); no story has it, so the room asks only the studio
+  busy: () => studioBusy(),
   // the sticks (e8_xr.js): the studio's own (walk, turn, steer what you carry, scroll) while the shell's moving with the
   // sticks is off, moving you while it is on (the left stick clicked twice switches them, VR only): the studio moves you itself
   // (stickMove: its scene, as its own walk does), in a shared room too and while a grip is held (what is carried comes
