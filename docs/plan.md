@@ -1497,8 +1497,15 @@ tools and tests: row 4 (branch `smoke-files`), then row 2, then row 3. The shell
 bytes unchanged) and row 6 (`small-faults`, one shell release), then row 1, then B's rows 7 to 10, each of B's with a
 design step first. Said before the start: about 4M tokens for the first three, 16 to 18M for A and B together.
 
-**Still the owner's call**: row 10 (the developer tools through `HOST.mods`, or as extras with a `dev` mark), and how
-far the building goes in one run.
+**Two more answers** (17 December, about 15:29 UTC, multiple choice):
+
+- **How far this run goes**: *All of A, then B as plans*. Rows 1 to 6 are built, merged and released on `dev` (about
+  8 to 9M tokens said); B's four rows (7 to 10) are designed and brought to the owner as plans before any of B is built.
+- **Row 10, the developer tools**: *Folders, the bench last*. The notebook, the takes and the performance run become
+  folders with a developer mark, fetched when developer mode first needs them and removed by their folder alone; the
+  bench moves last, once a run on q3x shows the same numbers.
+
+The first three builds run as `wf_1c6deb98-521` (rows 4, 5 and 6).
 
 ## Left for later
 
