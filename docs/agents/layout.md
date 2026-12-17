@@ -397,6 +397,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   a built file (`tools/release.mjs`'s stamps). Not named `build.mjs`: the relay's `--build` would take it for a story's.
   Its test `tools/test-paste.mjs` (a tree of its own: the parts' order, whole lines, an edit adopted, a change across
   parts refused).
+- `tools/shell/test-settings.mjs` (17 December 2026) - the shell's settings' table (`HOST.settings`): the round trip of
+  every def against the old code's words, and every def in one row of the room's reset or its skip list (`shell.md`,
+  "Settings (`HOST.settings`)"). Node only, under a second.
 - `tools/smoke.mjs` - headless smoke test, a small runner (`--block <id>` runs one block, `--blocks` lists the ids,
   `--block-times` their timeouts; an unknown option refused) of the blocks in `tools/smoke/`: plain ES modules
   `NN-words.mjs` that register their blocks and `head.mjs` (the command line, the registry, `setup()`, `step`); the

@@ -206,7 +206,7 @@ HOST.reloadIfUpdated = function () {
 HOST.offline = (function () {
   const O = { msg: null, at: 0, want: false, none: 0 };
   const SW = 'serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:' ? navigator.serviceWorker : null;
-  const on = () => { try { return localStorage.getItem('pkgAll') === 'on'; } catch (e) { return false; } };
+  const on = () => HOST.settings.raw('pkgAll') === 'on';
   const installed = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
   const mb = b => Math.max(1, Math.round((+b || 0) / 1048576));
   // what the button says
@@ -238,7 +238,7 @@ HOST.offline = (function () {
   async function take(byHand) {
     if (!SW) return false;
     if (byHand) {
-      try { localStorage.setItem('pkgAll', 'on'); } catch (e) { /* storage blocked: this time only */ }
+      HOST.settings.put('pkgAll', 'on');   // (storage blocked: this time only)
       try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* not offered here */ }
     }
     O.want = true; O.at = Date.now();

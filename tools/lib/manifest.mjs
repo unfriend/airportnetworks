@@ -97,6 +97,9 @@ export const CHECKS = [
   { name: 'contract', what: 'the names the stories and tools rely on, on the page as served', writes: ['tools/spec/host.json', 'tools/spec/page.json'], reads: ['the app as served'],
     build: 'node tools/spec/contract.mjs --write', check: ['tools/spec/contract.mjs'], browser: true, s: 10,
     doc: ['`tools/spec/host.json`, `page.json`', 'the app as served (three.js move\'s contract)', '`node tools/spec/contract.mjs --write`, after a deliberate change (the check: without flags)'] },
+  // (the modularity and code review, plan row MR, row 9) the shell's settings: the table's stored words, defaults and reset rows held to the old
+  // getters and setters, in Node, under a second; one of test-own's tests too
+  { name: 'settings', what: 'the shell\'s headset settings (HOST.settings): every def\'s stored words and default as the old getters and setters had them, each def in one reset row or skipped', build: null, check: ['tools/shell/test-settings.mjs'], s: 0.5, test: true, timeout: 120 },
   // (the modularity and code review, plan row MR, row 8) HOST's groups: no page, so one of the cheap checks
   { name: 'groups', what: 'HOST\'s groups (tools/spec/surface.json): each file uses only what its audience may, each name in a group', build: null, check: ['tools/spec/contract.mjs', '--only', 'groups'], s: 0.5 },
   { name: 'surface', what: 'HOST\'s groups as tables: the story group in tools/packages/SPEC.md, HOST.collab\'s in docs/agents/shared-rooms.md', writes: ['tools/packages/SPEC.md (its story group table)', 'docs/agents/shared-rooms.md (its HOST.collab table)'],

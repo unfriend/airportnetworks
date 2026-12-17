@@ -25,16 +25,17 @@ HOST.anchor = (function () {
   // the scene's turn and the panel's rotation (free moving) as [x, y, z, w]: from a story's xrPose (quaternions) or a
   // save (arrays); none (older saves, or nothing turned): null
   const quat = q => { const a = !q ? null : Array.isArray(q) ? q.slice(0, 4) : [q.x, q.y, q.z, q.w]; return a && a.length === 4 && a.every(Number.isFinite) ? a : null; };
+  // (anchored placement: the one setting the room's reset never reaches, with the copy of three.js; xrPlace, where the
+  // scene was placed, is remembered, no setting)
+  HOST.settings.def({ key: 'anchor', store: 'xrAnchor', def: false, kind: 'bool', on: '1', off: '0', link: 'anchor', get: () => N.on, set: v => HOST.anchor.set(v) });
+  N.on = HOST.settings.load('anchor');
   try {
-    N.on = localStorage.getItem('xrAnchor') === '1';
-    const s = JSON.parse(localStorage.getItem('xrPlace') || 'null');
+    const s = JSON.parse(HOST.settings.raw('xrPlace') || 'null');
     if (s) Object.assign(N, { uuid: s.uuid || '', old: s.old || [], off: s.off || null, s: +s.s || 1, pp: s.pp || null, pr: +s.pr || 0, q: quat(s.q), pq: quat(s.pq) });
   } catch (e) { /* storage blocked */ }
   function store() {
-    try {
-      localStorage.setItem('xrAnchor', N.on ? '1' : '0');
-      localStorage.setItem('xrPlace', JSON.stringify({ uuid: N.uuid, old: N.old, off: N.off, s: N.s, pp: N.pp, pr: N.pr, q: N.q, pq: N.pq }));
-    } catch (e) { /* storage blocked */ }
+    HOST.settings.save('anchor', N.on);
+    HOST.settings.put('xrPlace', JSON.stringify({ uuid: N.uuid, old: N.old, off: N.off, s: N.s, pp: N.pp, pr: N.pr, q: N.q, pq: N.pq }));
   }
   // a saved handle we no longer need: delete it now, or at the start of the next headset session
   function forget(u) {

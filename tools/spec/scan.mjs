@@ -220,6 +220,8 @@ export function idRefs(src) {
 export function storageKeys(src) {
   const out = new Set();
   for (const m of src.matchAll(/(?:(?:localStorage|sessionStorage|\bls|\bLS)\.(?:getItem|setItem|removeItem)|\bses\.(?:get|put)|\b(?:getJ|setJ))\(\s*['"`]([A-Za-z][\w.-]*)['"`]/g)) out.add(m[1]);
+  // (the shell's settings, one table: a def's store key, and HOST.settings's raw store by name)
+  for (const m of src.matchAll(/(?:\bstore:\s*|\bsettings\.(?:raw|put)\(\s*)['"`]([A-Za-z][\w.-]*)['"`]/g)) out.add(m[1]);
   return out;
 }
 // the address switches a text names in an address: #x, &x, ?x followed by = & or the end of the string

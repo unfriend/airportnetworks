@@ -17,7 +17,7 @@ must stay after it.
 | `01-head-and-style.html` | the head and the shell's CSS |
 | `02-body.html` | the page's DOM, the script tags before the shell's script, and its opening |
 | `03-host-and-renderer.js` | the `HOST` object (the list, `shell`, `makeRenderer`) and `HOST_REC`, the story's listeners recorded |
-| `04-sound.js` | `HOST.inXR` and the sound system, `HOST.audio` |
+| `04-sound.js` | the settings' table `HOST.settings` (its store and the defs of `sfx.js` and `occlusion.js`), `HOST.inXR` and the sound system, `HOST.audio` |
 | `05-headset-session-and-quality.js` | `HOST.xr`: what a session asks for, the look and narration settings, refresh rate, automatic quality |
 | `06-sticks.js` | moving with the sticks in VR (added to `HOST.xr`) and the bench's fixed view |
 | `07-sharp-text.js` | sharp text, the panels as WebXR layers (added to `HOST.xr`) |

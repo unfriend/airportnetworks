@@ -1074,7 +1074,8 @@
     // the story on show, once built (its frame loop given), not behind a Stories screen (page or headset), nor in a shared
     // room while the headset is away from every station (the story hidden)
     bed: () => (H.cur && H.curKey && !H.busy && H.loading && H.loading.ran && !H.picking && !H.onStories && !(H.room && H.room.away && H.room.away()) ? H.curKey : ''),
-    get: k => localStorage.getItem(k), put: (k, v) => localStorage.setItem(k, v),
+    // (this device's settings through the shell's one store: the volume's def is HOST.settings's volume, the switch HOST.xr's)
+    get: k => H.settings.raw(k), put: (k, v) => H.settings.put(k, v),
   });
   H.sfx = Object.assign(E, {
     // a story has loaded (HOST.loading: its frame loop given): a soft chime, unless it loaded behind the Stories screen
