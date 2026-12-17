@@ -15,10 +15,10 @@ line says where.
 ## What stands
 
 Written at 20:15 UTC on 14 December 2026, as the docs split was merged into `dev`; the `dev`, three.js, logbook,
-in-flight, waiting and clean-up lines brought up to date on 16 December, about 20:40 UTC (v370, the flip, measured). Before it: the end of
+in-flight, waiting and clean-up lines brought up to date on 16 December, about 20:40 UTC (v370, the flip, measured); the `dev` and in-flight lines on 17 December, about 06:30 UTC (v371). Before it: the end of
 `docs/handover-2026-12-08-late.md`, whose last entry, 22:50 by its clock, is 19:25 UTC.
 
-- **`dev`** is **networks-v370** (shell 370, `FORMAT` `networks-78`, unchanged) since 16 December: **the flip**, three.js r187 the default for every device on `dev` (`three.min.js`), r128 a developer-mode device's choice (`three-r128.min.js`, the Debug tab's three.js row; never on the main site) until step 11, on the owner's word; measured on q3x that evening (headset runs part 87). Before it, v369: on r187 every shader is built at load and the camera a story draws with keeps its own lens in a headset (the protein crowd as detailed as on r128); before it, v368: r187's standard
+- **`dev`** is **networks-v371** (shell 371, `FORMAT` `networks-79`) since 17 December: the room's story lock (RL), the panels' plain backs (PB), a story's languages in the headset menu with no pass-only shell code (PL), a story's state version beside `FORMAT` (SF) and occlusion in the run logs with the bench's sleep step (OL); not yet measured on a headset. Before it, v370 (16 December): **the flip**, three.js r187 the default for every device on `dev` (`three.min.js`), r128 a developer-mode device's choice (`three-r128.min.js`, the Debug tab's three.js row; never on the main site) until step 11, on the owner's word; measured on q3x that evening (headset runs part 87). Before it, v369: on r187 every shader is built at load and the camera a story draws with keeps its own lens in a headset (the protein crowd as detailed as on r128); before it, v368: r187's standard
   material as bright as r128's and r128's order of the eyes on r187 behind a switch (`COMPAT.eyeOrder`, off) for the
   bench to judge; with it v367, the studio's editing tags drawn right on r187 (v366's headset look found them garbled on
   both Quest 3s). Before them, v366 (15 December, about
@@ -53,9 +53,9 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
 
 - Nothing of three.js stage 1 is in flight: the flip is released and measured; step 11 waits for the owner.
 - The post-event discussion's first run (`wf_3ed32371-c4b`): the big files split and the QR trial are merged into `dev`;
-  the event kit's step 1 is merged too (plan row EK). Next, on the split parts: the room lock
-  (RL), the panel back (PB), occlusion's logging (OL), the vendor script and cross-checks (VL), the Mol* baker (MB), the
-  qubits mode finder (QC), and the four independence steps (IR, EC, PL, SF).
+  the event kit's step 1 is merged too (plan row EK). The room lock (RL), the panel back (PB),
+  occlusion's logging (OL), PL and SF are released as v371. Next: the vendor script and cross-checks (VL), the Mol* baker
+  (MB), the qubits mode finder (QC), and the two independence steps left (IR, EC).
 - The aging ovary's cold-open fix (plan row M5): merged into `dev` (`9b9f97e1`, package only) and measured (headset
   runs part 76): the worst frame on a first opening 36 to 59 ms down to 22 to 25 ms, the 6 s run gone in 5 of 6 tries.
   Left, later: the early 45 to 76 ms frames at 1.8 to 3.6 s (cause not named) and the section's `stain()` and `noise3`
@@ -63,7 +63,7 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
 
 **Waiting for the owner**
 
-- Occlusion (plan row OL): the owner checks it worn on r187 first ("i will check with r187 first and then we discuss
+- Occlusion (plan row OL): the logging is out (v371); the sleep job on q3x (`bench.mjs run occl-sleep`) next, and the owner checks it worn on r187 first ("i will check with r187 first and then we discuss
   again"); the fixes are discussed after.
 - The three.js move (plan row TJ): the owner's worn check of the flip on q3u (`docs/spec/worn.md`: comfort, the Debug
   tab's three.js row, the studio offline, sound), then r128's removal (step 11) one release later, on the owner's word;
@@ -88,6 +88,12 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-17 06:30 UTC** Release **v371** on `dev` (`FORMAT` networks-79): the merges of `occl-log`, `panel-back`, `story-lang` and `rl-sf` in that order, each after its Opus builder, Sonnet review and Opus fix round; generated files settled by their builds, the detail files' tables by `toc.mjs`. Checks: smoke `occlusion`, `panel back`, `sharp text`, `headset settings`, `update the room` ok; collab `--circles` and `--storyv` ok; `relay/test.mjs --logs` 47 ok; the contract all kept; every `--check` current. Headset measurements next: the panel back on q3x, the occlusion sleep job on q3x, a whole run of pass.
+- **2026-12-17 06:30 UTC** The room's story lock released in v371 (plan row RL, done, left the plan): the room key `storylock`, *Everything*, *Panels only*, *Scenes only*, above each circle's own lock, in the menu's Circles tab and the Shared dialog (`docs/agents/shared-rooms.md`, "Two locks"). The presenter is held by it too (the fix round's open question, for the owner if he wants the presenter exempt).
+- **2026-12-17 06:30 UTC** A story's state version released in v371 (plan row SF, done, left the plan): the room compares each story's `COLLAB_V` itself; `FORMAT` moves only for the room's keys, the studio's records and stories with no `COLLAB_V`; an older copy sends nothing and asks, a newer one takes the station over (`shared-rooms.md`, "A story's state version"; `docs/history.md`, networks-79).
+- **2026-12-17 06:30 UTC** The panels' plain backs released in v371 (plan row PB, done, left the plan): a plain back with the story's name behind every story panel and the studio's, drawn only from behind, sent at the first headset frame (`docs/agents/shell.md`, "Panels per story"). To measure on q3x.
+- **2026-12-17 06:30 UTC** No story-only code in the shell released in v371 (plan row PL, done, left the plan): any story states its languages (`langs()`), the headset menu shows a button each; the settings page's sound line names no story; proteins and spatial draw their keyboards with the shared part (`shell.md`, "The story's languages in the headset's menu").
+- **2026-12-17 06:30 UTC** Occlusion's logging released in v371 (plan row OL stays: the sleep job on q3x and the owner's worn check on r187 next): occlusion's events and the depth's age in the run logs (`notes.mjs occl`), the setting's note on what is never hidden, W5 corrected, the bench's `sleep` step and plan `occl-sleep` (`tools/bench/SPEC.md` 45; the relay first, then the helper on the owner's laptop).
 - **2026-12-17 04:34 UTC** The event kit takes its files from `main`, not `dev` (plan row EK; the owner, 17 December: "The main branch"; one Opus builder, one Sonnet review with five low findings, one Opus fix): the launchers, `kit.mjs` and the shortcut take `main`, pinned to one commit a run; a kit change is tried with the dev trial lines (SPEC 42.15, the runbook's "Where the kit comes from"). `main` (v362) does not hold the kit yet: the line says so until the owner moves `main`. PowerShell read, not run; tools only, no release.
 - **2026-12-16 23:22 UTC** The event kit, step 1, merged into `dev` (plan row EK; one Opus builder, one Sonnet review with two medium findings, one Opus fix): `tools/bench/adb/kit/` (`event-kit.sh` for macOS and Linux, `event-kit.ps1` and `.cmd` for Windows, `kit.mjs`, `manifest.txt`), the console's `--open-browser`, Start a room, End of day and the passwords line (SPEC 42.15; `docs/event-runbook.md`, "The launcher"). Run for real on Linux only; macOS, Windows and headsets untested. Tools only, no release.
 - **2026-12-16 23:20 UTC** The big files split merged into `dev` (the owner's review, "Break up the big files"; done, so plan row BF left the plan): `shared.js` (18 parts, `tools/shell/shared/`), `index.html` (10, `tools/shell/index/`) and `tools/smoke.mjs` (29, `tools/smoke/`) are built from parts by `node tools/paste.mjs` (`--check`, `--adopt`, `--where`), byte for byte the files they were (sha256 unchanged), so no release; `release.mjs` stamps into the parts; `rules.mjs` warns on a built file edited by hand; CLAUDE.md and AGENTS.md say so (`docs/agents/releases.md`, "Built files"). One Opus builder, one Sonnet review (two low findings), one Opus fix.

@@ -410,6 +410,14 @@ In a shared room the headset's menu is a short one for visitors (play, start
 again, sound, subtitles, leave the circle, line up again) unless the Shared
 dialog's switch says Menus: full; staff unlock one headset by holding both
 sticks down for 2 seconds (the same again locks it).
+A shared room can lock every story at once (v371; the full menu's Circles tab, or
+the Shared dialog beside Lock circles): Everything (nobody moves a scene or a
+panel), Panels only (the scenes can still be carried) or Scenes only (the panels
+can still be carried); while it holds, a circle's own lock reads Room lock holds.
+Behind a story panel there is a plain back with the story's name (v371), so a
+panel facing away is easy to find. A story in more than one language (today
+Networks for everyone, English and Deutsch) has a button for each in the
+headset's menu, after Subtitles; the choice stays on that headset.
 The start screen is the landing page (no hash, or #stories). Press VR or AR there and
 the headset opens the Stories screen with no story loaded behind it (v268; in a shared
 room too since v294, where its cards stay hidden away from every circle and a circle's
