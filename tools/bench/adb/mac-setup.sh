@@ -2,6 +2,7 @@
 # A Mac made ready for the event's headset tools (fleet setup, console, ready, open, mirror: docs/event-runbook.md,
 # "The headsets from the laptop"). The owner, 11 December 2026: "can you put all of this into a bash script".
 #
+# (the old way, on dev; the event kit takes main: docs/event-runbook.md, "Where the kit comes from")
 #   curl -fsSL -o ~/mac-setup.sh https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/mac-setup.sh
 #   bash ~/mac-setup.sh
 #

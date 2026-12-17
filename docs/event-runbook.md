@@ -140,7 +140,11 @@ its path (`<kit folder>/fleet`, on Windows `fleet.cmd`).
 
 **Where the kit comes from** (the owner, 17 December 2026: "The main branch"). The line, the shortcut and every tool come from
 the `main` branch, which moves only when the owner says: a change to the kit reaches the laptops only once `main` moves. On 17
-December 2026 `main` did not hold the kit yet: until the owner moves it, the line fails with a 404 (*Not Found*).
+December 2026 `main` did not hold the kit yet: until the owner moves it, the line fails with a 404 (*Not Found*), and a laptop
+whose kit takes `main` says *The kit could not be fetched from the main branch (it may not hold the kit yet): using the copy
+there was* (online; the kit goes on as it was). A laptop set up while `dev` was the default moves to `main` at its second
+launch: the first brings its own launcher up to date from `dev`. The trial lines below are typed into a console window each
+time, never kept as a permanent user setting (a user variable `EVENT_KIT_BASE` would pair `main`'s launcher with `dev`'s files).
 To try a change to the kit before `main` moves (a developer's laptop, never an event laptop on the day), run `dev`'s kit once by
 setting `EVENT_KIT_BASE` to `dev`'s files:
 
@@ -607,7 +611,7 @@ tools/bench/adb/README.md, "At an event"; the design: tools/bench/SPEC.md, part 
 **The launcher first** (16 December 2026): one line, then the console in the browser (section 1, *The launcher*). The
 steps below are the same tools run by hand; with the launcher, `fleet` is the kit's (`<kit folder>/fleet`).
 
-**A fresh Mac in one go, the old way** (the owner, 11 December 2026): `curl -fsSL -o ~/mac-setup.sh https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/mac-setup.sh`, then `bash ~/mac-setup.sh`: Homebrew, git, Node 22, adb and scrcpy, this repository on `dev`, the passwords file opened in nano for you to fill in (the script never writes a password), a `fleet` shortcut, then on your yes `fleet setup`, your own headset marked, `fleet ready` and the console. It asks before each step and may be run again. Untested on a real Mac when written (a syntax check and its line report only).
+**A fresh Mac in one go, the old way** (the owner, 11 December 2026; this way takes `dev`, not the event kit's `main`): `curl -fsSL -o ~/mac-setup.sh https://raw.githubusercontent.com/unfriend/airportnetworks/dev/tools/bench/adb/mac-setup.sh`, then `bash ~/mac-setup.sh`: Homebrew, git, Node 22, adb and scrcpy, this repository on `dev`, the passwords file opened in nano for you to fill in (the script never writes a password), a `fleet` shortcut, then on your yes `fleet setup`, your own headset marked, `fleet ready` and the console. It asks before each step and may be run again. Untested on a real Mac when written (a syntax check and its line report only).
 
 **What the laptop needs:** Android's `adb` (platform-tools) and Node 22; scrcpy 4.0 or newer only for mirroring (`brew
 install scrcpy`, `winget install --exact Genymobile.scrcpy`: open a **new** terminal after winget, or scrcpy is not found

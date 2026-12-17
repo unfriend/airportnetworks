@@ -61,7 +61,10 @@
   try { Get-File ($from + 'tools/bench/adb/kit/manifest.txt') ($man + '.new'); Move-Item -Force ($man + '.new') $man }
   catch {
     Remove-Item -Force -ErrorAction SilentlyContinue ($man + '.new')
-    if (Test-Path $man) { $offline = $true; Write-Host '  Offline: the kit as it was.' }
+    # (GitHub's API answered but the manifest did not come: online, and the branch does not hold the kit, such as main before it moves)
+    if ((Test-Path $man) -and $commit) { $offline = $true; Write-Host ('  The kit could not be fetched from the ' + $br + ' branch (it may not hold the kit yet): using the copy there was.') }
+    elseif (Test-Path $man) { $offline = $true; Write-Host '  Offline: the kit as it was.' }
+    elseif ($commit) { Stop-Kit ('the kit could not be fetched from the ' + $br + ' branch (it may not hold the kit yet).'); return }
     else { Stop-Kit ('the kit could not be downloaded from ' + $base + ' (' + $_.Exception.Message + '): is this computer online?'); return }
   }
   $nv = $null

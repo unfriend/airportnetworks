@@ -253,8 +253,9 @@ function writeIfNew(file, text, mode) {
 }
 export function shortcuts(kit, { base, desktop, defaultKit }) {
   const app = path.join(kit, 'app', 'tools', 'bench', 'adb'), out = [];
-  // (another base is kept in the shortcut, but never dev's: a trial on dev is the line each time, and a laptop set up while the
-  // kit's default was dev, whose launcher still gives dev's base, goes over to main at its next launch rather than stay on dev)
+  // (another base is kept in the shortcut, but never dev's: a trial on dev is the line each time, never written down. A laptop
+  // set up while dev was the default has no base in its shortcut; its kept launcher still defaults to dev, refreshes itself from
+  // dev at the next launch and defaults to main only from then: it moves to main at its second launch, once dev holds this kit)
   const keepBase = base !== DEFAULT_BASE && base !== DEV_BASE;
   const env = (kit !== defaultKit ? 'EVENT_KIT_HOME=' + shq(kit) + ' ' : '') + (keepBase ? 'EVENT_KIT_BASE=' + shq(base) + ' ' : '');
   if (WIN) {

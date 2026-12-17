@@ -55,7 +55,11 @@ event_kit_main() {
   fi
   offline=
   if fetch "${FROM}tools/bench/adb/kit/manifest.txt" "$KIT/manifest.new"; then mv -f "$KIT/manifest.new" "$KIT/manifest.txt"
-  elif [ -f "$KIT/manifest.txt" ]; then rm -f "$KIT/manifest.new"; offline=1; printf '  Offline: the kit as it was.\n'
+  # (GitHub's API answered but the manifest did not come: online, and the branch does not hold the kit, such as main before it moves)
+  elif [ -f "$KIT/manifest.txt" ]; then rm -f "$KIT/manifest.new"; offline=1
+    if [ -n "$COMMIT" ]; then printf '  The kit could not be fetched from the %s branch (it may not hold the kit yet): using the copy there was.\n' "$BR"
+    else printf '  Offline: the kit as it was.\n'; fi
+  elif [ -n "$COMMIT" ]; then rm -f "$KIT/manifest.new"; stop "the kit could not be fetched from the $BR branch (it may not hold the kit yet)."; return 1
   else rm -f "$KIT/manifest.new"; stop "the kit could not be downloaded from $BASE: is this computer online?"; return 1; fi
   NV=$(sed -n 's/^node[[:space:]][[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$/\1/p' "$KIT/manifest.txt" | head -n 1)
   [ -n "$NV" ] || { stop "the manifest names no Node version."; return 1; }
