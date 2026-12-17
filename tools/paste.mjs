@@ -1,7 +1,7 @@
 // The three big hand-edited files pasted from their parts (the owner, 16 December 2026: "Break up the big files. Use the
 // existing paste-parts build for shared.js, index.html and the smoke test."):
 //   shared.js        from tools/shell/shared/   (the shared-room client and the headset menu, cut at its sections)
-//   index.html       from tools/shell/index/    (the shell: its head and style, the page, the script cut at its sections)
+//   index.html       from tools/shell/index/    (the shell: its head and style, the page, the script cut at its modules)
 //   tools/smoke.mjs  from tools/smoke/          (the smoke test, cut at its blocks)
 // A built file is its parts joined in the order of their names, byte for byte: no header and nothing between them, so the
 // built files are what they were before the split and stay committed (GitHub Pages serves the folder with no build step;
