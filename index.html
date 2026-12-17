@@ -3615,14 +3615,16 @@ HOST.appRoot = () => new URL(HOST.appGen ? '../../' : './', location.href).href;
 // had loaders of their own. Each is in sw.js's SHELL, so it is there offline, and is fetched from the app's root
 // (HOST.appRoot), on a page under s/<n>/ too. Until it has come HOST.<name> is unset, and every call site already asks
 // for it first.
-// Each file runs inside HOST.quietly (its listeners are the shell's) and is linked in to shared.js as it comes
+// Each file runs as inline script, not inside HOST.quietly (a module sets HOST.quiet itself around the listeners that
+// are the shell's, as occlusion.js and flight.js do), and is linked in to shared.js as it comes
 // (HOST.shellLink, HOST.notesLink). load(name) resolves to the module or null. Review of v226: each is fetched as
 // <file>?v=<its fingerprint>, stamped below by tools/release.mjs as stories/list.js's is, hashed as HOST.load hashes a
 // story and run as inline script only when it is this release's: the service worker serves these files network first and
 // a new one takes over at once, so a page that asks late (a headset entering VR an hour on) would otherwise run the next
 // release's file against this release's shell; one of another release is refused for the page's life (HOST.live offers
 // the reload). A failed fetch, or a file that ran and made no HOST.<name>, is tried again 30 s on at the earliest (so a
-// room's presences do not fetch it at every message)
+// room's presences do not fetch it at every message; since the one loader this holds for the goggles' flight, the bodies
+// and the output page too, whose own loaders asked again at the next call)
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
   // (stamped from tools/app-files.mjs by node tools/release.mjs: never edited by hand)

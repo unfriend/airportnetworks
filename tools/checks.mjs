@@ -48,6 +48,8 @@ const docNow = root => {
 // ---- the checks run inside this file
 const INTERNAL = {
   // node --check on every script changed since the base (and not committed, and new): a syntax error found before a push
+  // (a part of shared.js, tools/shell/shared/, is checked as the pasted shared.js: its first and last parts open and close
+  // the file's closure and never parse alone)
   syntax(root, o) {
     const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     let base = o.since;
@@ -56,6 +58,7 @@ const INTERNAL = {
     let files;
     try { files = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMR', base).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])]; }
     catch (e) { return { ok: true, last: 'no git here: nothing to compare (skipped)' }; }
+    files = [...new Set(files.map(f => (/^tools\/shell\/shared\/[^/]+\.js$/.test(f) ? 'shared.js' : f)))];
     files = files.filter(f => /\.(m?js|cjs)$/.test(f) && fs.existsSync(path.join(root, f))).sort();
     const bad = [];
     for (const f of files) {

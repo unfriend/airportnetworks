@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (2.8 KB)
-- 59: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 113: Which suite after which change (23.1 KB)
-- 183: The contract test (three.js stage 1) (2.3 KB)
-- 205: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 249: Cross-checks with pinned libraries (2.4 KB)
-- 269: Listing the tests and the docs' tools (6.3 KB)
-- 336: Every own test in one run (`tools/test-own.mjs`) (5.4 KB)
-- 386: The smoke test (`tools/smoke.mjs`) (83.1 KB)
-  - 449: Smoke blocks (47.3 KB)
-  - 533: `--only <words>` and `--block <id>` (2.0 KB)
-  - 555: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 565: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 809: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.3 KB)
-- 907: Other tools (54.0 KB)
-- 980: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 992: Known red results on this machine (31.4 KB)
-- 1055: Traps for a test writer (12.1 KB)
-- 1168: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (3.0 KB)
+- 60: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 114: Which suite after which change (23.1 KB)
+- 184: The contract test (three.js stage 1) (2.3 KB)
+- 206: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
+- 250: Cross-checks with pinned libraries (2.4 KB)
+- 270: Listing the tests and the docs' tools (6.3 KB)
+- 337: Every own test in one run (`tools/test-own.mjs`) (5.4 KB)
+- 387: The smoke test (`tools/smoke.mjs`) (83.3 KB)
+  - 450: Smoke blocks (47.5 KB)
+  - 534: `--only <words>` and `--block <id>` (2.0 KB)
+  - 556: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 566: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 810: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.3 KB)
+- 908: Other tools (54.0 KB)
+- 981: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 993: Known red results on this machine (31.4 KB)
+- 1056: Traps for a test writer (12.1 KB)
+- 1169: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -39,7 +39,8 @@ the uses, takenby and ends with the scan's `--check`: the story packages' index 
 is left out, `docs/agents/packages.md`), `node tools/release.mjs --check`, the architecture page, the vendored files, the
 studio's test scenes and the examples that need no browser, the Cardinal patch, the bench's take, the draw lab's plans,
 the docs' tables of contents and rules (`docs/now.md`'s old step lines only warn), `node --check` on the scripts changed
-since `origin/dev` (`syntax`; `--since <commit>`) and `docs/agents/releases.md`'s "Built files" table against the
+since `origin/dev` (`syntax`; `--since <commit>`; a changed part of `shared.js` is checked as the pasted
+`shared.js`, since its first and last parts never parse alone) and `docs/agents/releases.md`'s "Built files" table against the
 generators' table (`built-files`). `--all` adds the checks that need a browser or take long (the examples made in a
 page, the spatial layout, the contract test, the draw lab's page: on this machine the tour, Small World and the tracker
 guide fail for want of the DejaVu fonts). A red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
@@ -486,7 +487,7 @@ tablets, iPhone) and `old links`.
 | `phone ar` | three own pages, 1-2 min | a pretend Android phone's AR through `dom-overlay`, the round button, screen taps as Chrome makes them; while AR asks for less (v327), the sheet's Real world hides row saying so and its press keeping the mode |
 | `controllers after standby` | own page, 1-2 min | `HOST.inputsGuard`: controllers back after a standby, before the story's frame |
 | `trackers` | own page in a room on this device, 1-2 min | Vive trackers through `HOST.collab.trkIn`: smoothing, extrapolation, bad rows, the pose kept when not seen |
-| `bodies` | own page, a room on this device | people's bodies with a pretend Quest (`FPS_FAKE`) in a room on this device; what a body costs a frame; (v299) bodies out of view neither solved nor drawn: behind and 3 m to the side not, ahead and one beside the view whose hand reaches into it drawn |
+| `bodies` | own page, a room on this device | people's bodies with a pretend Quest (`FPS_FAKE`) in a room on this device; what a body costs a frame; (v299) bodies out of view neither solved nor drawn: behind and 3 m to the side not, ahead and one beside the view whose hand reaches into it drawn; (the one loader, plan row MR, row 10) `ik.js` then `bodies.js` through `HOST.mods` from the app's root with their fingerprints, and a `bodies.js` of another release refused and asked for once |
 | `talk` | five own contexts, 1-2 min | Talk's functions, off by default; counts `getUserMedia` and `AudioContext` calls; (v299) the sound zone with the context suspended: no param keeps more than one automation event over 600 calls (`PARAM_EVENTS`, events counted as Chromium keeps them), a call no dearer after 6,000; in the pretend headset, the clock held 700 ms: Talk's voice and listener, a spatial drone and the effects' listener keep one each |
 | `studio` | `#studio&scenes=tools/studio/test/scenes&scene=test&edit`, no relay | the studio's main block and its numbered pages: files and sizes, clips, cards, the layout, items and their features |
 | `studio textures` | `&scene=textures` | the texture ladder (TIFF, PSD, DDS read in the page), refused pictures, the cards' lines |
