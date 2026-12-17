@@ -41,10 +41,14 @@ HOST.menu = (function () {
       desc: 'Lets the cloud run tests on this device by itself: open stories, measure, take pictures. Never in a shared room.', get len() { return HOST.bench && HOST.bench.on() ? 'On: press to switch off' : 'Off: press to switch on'; },
       svg: '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="8" fill="#10223a" stroke="#ffb43b" stroke-opacity=".45"/><rect x="8" y="14" width="28" height="14" rx="7" fill="#3c5072"/><circle cx="16" cy="21" r="4" fill="#ffb43b"/><circle cx="28" cy="21" r="4" fill="#ffb43b"/><path d="M14 33h16" stroke="#9db4ff" stroke-width="3" stroke-linecap="round"/><path d="M22 6v6" stroke="#ffb43b" stroke-width="3" stroke-linecap="round"/></svg>' },
   ];
+  // (the developer tools as folders, plan row MR, row 10, step 4: the performance run is a developer tool in extras/perfrun/,
+  // and its two cards show only while the extras' index lists it, HOST.extras.listed: a copy without the folder offers
+  // neither. Its load waits for the index, so the cards are made again once it is read, whether the run came or not)
+  const NORUN = TOOLS.filter(l => !l.run);
   const tools = () => {
     if (!(HOST.dev && HOST.dev.on())) return [];
-    if (!HOST.perfRun && !M.prAsked && HOST.mods) { M.prAsked = true; HOST.mods.load('perfRun').then(P => { if (P) { HOST.listRev++; if (HOST.cards) HOST.cards(); } }); }   // (its length)
-    return TOOLS;
+    if (!HOST.perfRun && !M.prAsked && HOST.mods) { M.prAsked = true; HOST.mods.load('perfRun').then(() => { HOST.listRev++; if (HOST.cards) HOST.cards(); }); }   // (its length)
+    return HOST.extras && HOST.extras.listed && HOST.extras.listed('perfRun') ? TOOLS : NORUN;
   };
   const exps = () => (HOST.packages ? HOST.packages.experiments() : []);
   const which = key => (key === EXP.key || key === 'experiments' ? 'experiments' : 'main');

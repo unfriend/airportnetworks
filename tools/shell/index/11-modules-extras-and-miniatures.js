@@ -147,7 +147,7 @@ HOST.extras = (function () {
   // gone: key -> the fingerprint of an entry whose files the server does not have (404: its folder deleted, the index
   // not scanned again), left out for this page
   // own: the globals HOST already had when the index was first read (a developer tool naming one is refused)
-  const X = { all: [], read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {}, own: new Set(), ownRead: false };
+  const X = { all: [], tools: '', read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {}, own: new Set(), ownRead: false };
   // (a hook's throw, 'name failed: ...', also goes into the room's log, window.__collabLog, through shared.js's link: once
   // for each extra's key and hook, at most 64, so one that throws on every frame or message cannot fill its 1000 entries)
   const note = (key, why) => {
@@ -199,10 +199,13 @@ HOST.extras = (function () {
       }
       if (!X.fail) X.ownRead = true;
       const was = JSON.stringify(X.all);
-      X.all = all; X.read = true;
+      X.all = all; X.read = true; toolsNow();
       return was !== JSON.stringify(all);
     })());
   }
+  // (the developer tools listed here and not refused, by their globals: listed(name), and the menu's signature, which redraws
+  // an open menu as the index is read or a tool's files are found gone; the developer tools as folders, row 10, step 4)
+  function toolsNow() { X.tools = X.all.filter(m => m.dev && !m.refused).map(m => m.global).join(','); }
   const first = read();
   const meta = key => X.all.find(m => m.key === key) || null;
   const url = (key, f) => { const m = meta(key), fp = m && m.files[f]; return HOST.appRoot() + 'extras/' + key + '/' + f + (fp ? '?v=' + fp : ''); };
@@ -229,7 +232,7 @@ HOST.extras = (function () {
         let txt;
         let st = 0;
         try { const res = await fetch(url(key, f)); st = res.status; if (!res.ok) throw new Error(String(st)); txt = await res.text(); } catch (e) {
-          if (st === 404 || st === 410) { X.gone[key] = m.fp; X.all = X.all.filter(x => x !== m); }
+          if (st === 404 || st === 410) { X.gone[key] = m.fp; X.all = X.all.filter(x => x !== m); toolsNow(); }
           return fail('did not load (' + f + (st ? ', ' + st : '') + ')');
         }
         if (X.made[key] || (m.dev && devMade(m))) break;   // (registered or set meanwhile: a test's stand-in)
@@ -380,6 +383,11 @@ HOST.extras = (function () {
     list: () => X.all.map(m => Object.assign({}, m)), meta: key => { const m = meta(key); return m ? Object.assign({}, m) : null; },
     get: key => (X.made[key] ? X.made[key].api : null),
     load, xr, register, url, owner, press, tool,
+    // is a developer tool with this global here to be loaded (listed and not refused), or is HOST.<name> already here (a
+    // stand-in, or one a refused tool leaves as it is)? So the shell offers a tool only where it can come: developer mode's
+    // cards and the headset menu's buttons offer the performance run only when it is listed (the developer tools as folders,
+    // plan row MR, row 10, step 4). false before the index was first read (the menu's signature redraws once it is)
+    listed: name => HOST[name] != null || X.all.some(m => m.dev && !m.refused && m.global === name),
     // each listed extra's fingerprint here, { key: fp } (the refused ones left out; null before the index was first read):
     // the bench's automatic plans compare them with the shell's id, so a changed extra, a developer tool among them, posts
     // the short run
@@ -455,7 +463,7 @@ HOST.extras = (function () {
     // the Debug tab's lines, the Shared dialog's people list (what each extra says of someone), the menu's signature part
     lines: () => { const out = []; each((api, m) => { const l = call(api, 'line', [], m.key); if (typeof l === 'string' && l) out.push(m.title + ': ' + l); }); return out; },
     person: id => { const out = []; each((api, m) => { const p = call(api, 'person', [id], m.key); if (typeof p === 'string' && p) out.push(p); }); return out.join(' · '); },
-    sig: () => Object.keys(X.made).filter(k => !X.made[k].m.dev).join(',') + '|' + (X.hold ? X.hold.key : ''),
+    sig: () => Object.keys(X.made).filter(k => !X.made[k].m.dev).join(',') + '|' + (X.hold ? X.hold.key : '') + '|' + X.tools,
     // shared.js links itself in at its end (its link: xsend, pres, presSay besides the shell link's own); a developer tool
     // here is handed the link its link names
     link(L) {
