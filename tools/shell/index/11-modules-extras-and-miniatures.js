@@ -181,13 +181,19 @@ HOST.extras = (function () {
     if (o.api > API || (Number.isInteger(o.needs) && !!me.id && o.needs > me.n)) m.refused = true;
     return m;
   }
+  // (a fetch that gives up after ms, its body read included: a connection that stalls instead of failing ends as a
+  // failure like any other, so the bench's start, which asks again only once a load has ended, is never left waiting)
+  const timed = async (u, o, ms, body) => {
+    const c = typeof AbortController === 'function' ? new AbortController() : null, t = c ? setTimeout(() => c.abort(), ms) : 0;
+    try { const r = await fetch(u, c ? Object.assign({}, o, { signal: c.signal }) : o); return { r, b: r.ok ? await r[body]() : null }; } finally { clearTimeout(t); }
+  };
   // read extras/index.json (again): true when the list changed. One already registered here stays as it runs
   function read() {
     if (X.reading) return X.reading;
     if (location.protocol === 'file:') return Promise.resolve(false);
     return (X.reading = (async () => {
       let j = null;
-      try { const r = await fetch(HOST.appRoot() + 'extras/index.json', { cache: 'no-store' }); if (r.ok) j = await r.json(); } catch (e) { /* no extras here */ }
+      try { const { r, b } = await timed(HOST.appRoot() + 'extras/index.json', { cache: 'no-store' }, 20000, 'json'); if (r.ok) j = b; } catch (e) { /* no extras here, or no answer in 20 s */ }
       X.reading = null;
       X.fail = !(j && typeof j === 'object' && Array.isArray(j.extras));
       if (X.fail && X.read) return false;   // (offline, or a failed fetch: the list as last read)
@@ -238,9 +244,9 @@ HOST.extras = (function () {
       for (const f of [m.sounds, m.entry].filter(Boolean)) {
         let txt;
         let st = 0;
-        try { const res = await fetch(url(key, f)); st = res.status; if (!res.ok) throw new Error(String(st)); txt = await res.text(); } catch (e) {
+        try { const { r: res, b } = await timed(url(key, f), {}, 60000, 'text'); st = res.status; if (!res.ok) throw new Error(String(st)); txt = b; } catch (e) {
           if (st === 404 || st === 410) { X.gone[key] = m.fp; if (m.dev) X.goneDev[key] = m.global; X.all = X.all.filter(x => x !== m); toolsNow(); }
-          return fail('did not load (' + f + (st ? ', ' + st : '') + ')');
+          return fail('did not load (' + f + (st ? ', ' + st : e && e.name === 'AbortError' ? ', no answer in 60 s' : '') + ')');
         }
         if (X.made[key] || (m.dev && devMade(m))) break;   // (registered or set meanwhile: a test's stand-in)
         if (HOST.fingerprint(txt) !== m.files[f]) return fail('is not the one the index names (' + f + '): not run');

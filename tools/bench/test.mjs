@@ -2200,6 +2200,20 @@ async function startRound() {
     await after(S, 'the index late', t0);
     await S.ctx.close();
   }
+  // 1b. a connection that stalls instead of failing (the bench's review, finding 1): the index's first ask and then the bench
+  // file's first ask never answered. The slot gives a fetch up after 20 s (the index) and 60 s (a file), the start asks
+  // again, and the bench comes; meanwhile bench mode and the id stay stored
+  for (const [tag, glob, ms] of [['index', '**/extras/index.json*', 20000], ['file', '**/extras/bench/bench.js*', 60000]]) {
+    const S = await seeded('stall ' + tag);
+    let n = 0;
+    await S.ctx.route(glob, route => (++n === 1 ? undefined : route.continue()));   // (the first ask left unanswered)
+    const t0 = Date.now();
+    await S.p.goto(`${BASE}/index.html#dev=on`);
+    const ok1 = await came(S.p, ms + 40000), k = await kept(S.p), s = ok1 ? await state(S.p) : {}, sec = (Date.now() - t0) / 1000;
+    ok(ok1 && n >= 2 && sec >= ms / 1000 && k.bench && !k.bar && k.id === KEEP && s.hs === KEEP && JSON.parse(k.on || '{}').until > Date.now() + 3000e3,
+      'the ' + tag + '\'s first ask never answered: given up after ' + ms / 1000 + ' s, asked again, the bench came (' + sec.toFixed(1) + ' s, ' + n + ' asks), bench mode and the id still stored (' + JSON.stringify(Object.assign(k, { hs: s.hs })) + ')');
+    await S.ctx.close();
+  }
   // 2. the index answering 404 once, then 200, with a bench room's marker stored: kept while it waits, asked again
   {
     const S = await seeded('index404', { mark: true });

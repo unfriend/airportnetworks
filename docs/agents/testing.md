@@ -9,17 +9,17 @@
 - 260: Cross-checks with pinned libraries (2.4 KB)
 - 280: Listing the tests and the docs' tools (6.3 KB)
 - 347: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 398: The smoke test (`tools/smoke.mjs`) (87.1 KB)
+- 398: The smoke test (`tools/smoke.mjs`) (87.2 KB)
   - 461: Smoke blocks (49.9 KB)
   - 546: `--only <words>` and `--block <id>` (2.1 KB)
   - 568: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 578: The headset bench: testing on the real Quest from the cloud (v232) (28.2 KB)
-- 835: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
-- 933: Other tools (54.1 KB)
-- 1006: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1018: Known red results on this machine (31.4 KB)
-- 1081: Traps for a test writer (12.1 KB)
-- 1194: Useful URL hashes and the console (4.8 KB)
+  - 578: The headset bench: testing on the real Quest from the cloud (v232) (28.3 KB)
+- 836: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
+- 934: Other tools (54.1 KB)
+- 1007: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1019: Known red results on this machine (31.4 KB)
+- 1082: Traps for a test writer (12.1 KB)
+- 1195: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -759,9 +759,10 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   after the review's fixes, on three pretend Quests in a scratch copy of `togetherRound`'s set-up (about 90 and 100 s,
   every step ok, the soft ones too).
   Its checks are the probe `bench/probes/presenter.js` (a script step never runs in a room).
-- `node tools/bench/test.mjs --only start` (the developer tools as folders, plan row MR, row 10, step 6, about a minute;
+- `node tools/bench/test.mjs --only start` (the developer tools as folders, plan row MR, row 10, step 6, about three minutes;
   the whole test runs it too; `tools/bench/SPEC.md` 46): the bench's start from `extras/bench/`, on pages seeded as a
-  bench headset (its id, bench mode kept): the extras' index served 8 s late, the index 404 then 200 (with a bench room's
+  bench headset (its id, bench mode kept): the extras' index served 8 s late, the index's and then the bench file's first
+  ask left unanswered (the slot gives up after 20 s and 60 s), the index 404 then 200 (with a bench room's
   marker), the bench's file 404 then 200 and 503 twice then 200, every `extras/` request failing as with no network and
   back: in each bench mode, the marker (while it waits) and the id are kept, the bar and `HOST.benchWait()` say why in
   plain words, and the bench comes by itself; three pages not in bench mode ask the relay nothing; under a service worker

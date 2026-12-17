@@ -46,17 +46,17 @@
 - 2834: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
 - 2970: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
   - 3273: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3348: Extras (`HOST.extras`, `extras/`, v373) (9.4 KB)
-- 3437: How modular things are (read from the code on 17 December 2026, not remeasured) (2.6 KB)
-- 3453: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3542: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3608: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3726: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3771: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3781: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3802: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3917: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4010: From CLAUDE.md (6.1 KB)
+- 3348: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3439: How modular things are (read from the code on 17 December 2026, not remeasured) (2.6 KB)
+- 3455: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3544: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3610: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3728: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3773: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3783: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3804: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3919: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4012: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3426,7 +3426,9 @@ studio's feature, not an extra; they hold the controllers through the same slot.
   the performance run (`extras/perfrun/`), row 10's fourth step, and the bench (`extras/bench/`), its sixth and last ("The
   headset bench" below). `why(name)` says in plain words why a developer tool is not here yet (the index not read or not
   loaded, not listed, its file 404 or another failure; the bench's start shows it). `tool(name, fresh)` with `fresh` reads
-  the index anew, forgets a 404 of that tool's files and passes the 30 s after a failed fetch by. The smoke block *developer tools* tries the slot with a
+  the index anew, forgets a 404 of that tool's files and passes the 30 s after a failed fetch by. The slot gives up a fetch
+  that stalls instead of failing (the index after 20 s, an extra's file after 60 s, its body included), so every load ends
+  and the bench's start, which asks again when one has ended, is never left waiting. The smoke block *developer tools* tries the slot with a
   throwaway tool in a copy of the app, never under `extras/`, and a copy without the takes and the performance run.
 - **One root**: every extra's files, and the index, come from `HOST.appRoot()`, as the modules do, on a page under
   `s/<n>/` too (the same addresses `sw.js` keys its packages' cache on, from its scope).

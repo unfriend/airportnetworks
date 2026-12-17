@@ -5888,7 +5888,8 @@ the cable helper opens the page again. So the page's start (`tools/shell/index/2
 - asks again by itself, 3 s on, then 6, 12, 24 and every 30 s, for as long as bench mode is wanted:
   `HOST.mods.load('bench', true)`, which is the slot's `tool('bench', true)`: the index read anew (no-store), a 404 of the
   bench's files forgotten (the slot otherwise leaves an extra whose files answered 404 out for the page's life) and the
-  slot's 30 s after a failed fetch passed by;
+  slot's 30 s after a failed fetch passed by; a try always ends, since the slot gives up a fetch that stalls instead of
+  failing (the index after 20 s, the bench's file after 60 s, its body included: `timed` in part 11);
 - says what it waits for, in plain words (`HOST.benchWait()`, from `HOST.extras.why('bench')`): a bar at the top of the
   page after 2 s (`#benchWait`, the bench bar's colours) and a line on the headset menu's Debug tab, such as *Bench mode
   waits for the bench: its file did not load (bench.js, 503); asking again in 12 s (3 tries).*;
@@ -5913,7 +5914,8 @@ sends that list as `mods`, and the relay keeps the report as it comes. `bench.mj
 first 8 characters of that fingerprint, which is `extras/index.json`'s `fp` for the key `bench`; `shell` for a page from
 before the move, `-` for none said. The other columns keep their order.
 
-**46.5 Tests.** `tools/bench/test.mjs --only start` (19 checks, about a minute): the index served 8 s late, the index 404
+**46.5 Tests.** `tools/bench/test.mjs --only start` (21 checks, about three minutes): the index served 8 s late, the index's
+first ask and then the bench file's first ask left unanswered (given up after 20 s and 60 s, asked again), the index 404
 then 200 (with a bench room's marker), the bench's file 404 then 200 and 503 twice then 200, the network gone at the start
 and back, three pages not in bench mode, offline from the worker's cache, a newer bench over the cached one.
 `--only folder`: a copy of the app under a relay of its own with `--watch`, a comment added to its bench and the scan run
