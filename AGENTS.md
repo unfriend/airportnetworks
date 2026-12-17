@@ -66,9 +66,9 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
   from `tools/shell/shared/`.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.
-- `sfx.js` and the shell's modules (`occlusion.js`, `notes.js`, `perfrun.js`, `bench.js`, `takes.js`,
-  loaded on demand by `HOST.mods` and run only when they match `MODS_FP`: after editing one, run
-  `node tools/release.mjs`); `bodies.js`, `ik.js`, `flight.js`, `output.js` - loaded on demand.
+- `sfx.js` and the shell's modules (`occlusion.js`, `notes.js`, `perfrun.js`, `bench.js`, `takes.js`, `flight.js`,
+  `ik.js`, `bodies.js`, `output.js`), loaded on demand by `HOST.mods` and run only when they match `MODS_FP`: after
+  editing one, run `node tools/release.mjs`.
 - `extras/<key>/` - the extras (`HOST.extras`): modules such as games, the spaceships first (`extras/ships/`), each
   removed or swapped by its folder alone; `extras/index.json` from `node tools/packages/scan.mjs`; the contract
   `extras/README.md`, a starter `tools/extras/template/` (`shell.md`, "Extras").

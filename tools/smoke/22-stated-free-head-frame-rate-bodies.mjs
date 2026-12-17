@@ -853,6 +853,29 @@ block('bodies', async () => {
     }
     if (bad.length) errors.push(...bad.map(b => 'bodies: ' + b));
   });
+  // The one loader (17 December 2026, plan row MR, row 10): bodies.js comes through HOST.mods after ik.js, from the app's
+  // root with its fingerprint; one of another release (here a byte added on its way) is refused as the other modules'
+  // are: null, no HOST.bodies, not counted as failed, and not asked for again
+  await step('bodies: through the one loader, ik.js then bodies.js from the app\'s root with their fingerprints; a bodies.js of another release refused, asked for once', async () => {
+    // (a context of its own with no service worker, which would answer before the route)
+    const bad = [], lc = await browser.newContext({ viewport: { width: 320, height: 200 }, serviceWorkers: 'block' }), sp = await lc.newPage(), asked = [], warns = [];
+    await sp.route(/\/bodies\.js(\?|$)/, async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()) + '\n// another release\n' }); });
+    sp.on('request', r => { if (/\/(ik|bodies)\.js(\?|$)/.test(r.url())) asked.push(r.url()); });
+    sp.on('console', m => { if (m.type() === 'warning') warns.push(m.text()); });
+    await sp.goto(base + 'index.html#stories', { timeout: 90000 });
+    await sp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.mods, null, { timeout: 60000 });
+    const r = await sp.evaluate(async () => {
+      const x = await HOST.mods.load('bodies'), again = await HOST.mods.load('bodies');
+      return { x: x === null, again: again === null, bodies: !!HOST.bodies, ik: typeof self.makeIK === 'function', failed: HOST.mods.failed('bodies'), loaded: HOST.mods.loaded() };
+    });
+    await lc.close();
+    const fp = /\?v=[0-9a-f]{16}$/, root = new URL(base).href, at = f => asked.findIndex(u => u.startsWith(root + f + '?v='));
+    if (!(r.x && r.again && !r.bodies && !r.failed && !r.loaded.includes('bodies'))) bad.push('a bodies.js of another release not refused (want null twice, no HOST.bodies, not failed): ' + JSON.stringify(r));
+    if (!r.ik || !r.loaded.includes('ik')) bad.push('ik.js (makeIK) not loaded first: ' + JSON.stringify(r));
+    if (asked.length !== 2 || !asked.every(u => fp.test(u)) || at('ik.js') !== 0 || at('bodies.js') !== 1) bad.push(`want ik.js then bodies.js, once each, from ${root} with ?v=<fingerprint>: ${JSON.stringify(asked)}`);
+    if (!warns.some(w => /bodies\.js on the server is of another release/.test(w))) bad.push('no warning that bodies.js is of another release');
+    if (bad.length) errors.push(...bad.map(b => 'bodies: ' + b));
+  });
   await bp.evaluate(async () => { const s = HOST.session; if (s) await s.end(); }).catch(() => 0);
   await ctx.close();
 });

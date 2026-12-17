@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (2.8 KB)
-- 59: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 113: Which suite after which change (23.1 KB)
-- 183: The contract test (three.js stage 1) (2.4 KB)
-- 206: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 250: Cross-checks with pinned libraries (2.4 KB)
-- 270: Listing the tests and the docs' tools (6.3 KB)
-- 337: Every own test in one run (`tools/test-own.mjs`) (5.4 KB)
-- 387: The smoke test (`tools/smoke.mjs`) (84.0 KB)
-  - 450: Smoke blocks (48.3 KB)
-  - 534: `--only <words>` and `--block <id>` (2.0 KB)
-  - 556: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 566: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 810: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.2 KB)
-- 908: Other tools (54.0 KB)
-- 981: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 993: Known red results on this machine (31.4 KB)
-- 1056: Traps for a test writer (12.1 KB)
-- 1169: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (3.0 KB)
+- 60: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 114: Which suite after which change (23.1 KB)
+- 184: The contract test (three.js stage 1) (2.4 KB)
+- 207: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
+- 251: Cross-checks with pinned libraries (2.4 KB)
+- 271: Listing the tests and the docs' tools (6.3 KB)
+- 338: Every own test in one run (`tools/test-own.mjs`) (5.4 KB)
+- 388: The smoke test (`tools/smoke.mjs`) (84.2 KB)
+  - 451: Smoke blocks (48.4 KB)
+  - 535: `--only <words>` and `--block <id>` (2.0 KB)
+  - 557: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 567: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 811: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.3 KB)
+- 909: Other tools (54.0 KB)
+- 982: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 994: Known red results on this machine (31.4 KB)
+- 1057: Traps for a test writer (12.1 KB)
+- 1170: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -39,7 +39,8 @@ the uses, takenby and ends with the scan's `--check`: the story packages' index 
 is left out, `docs/agents/packages.md`), `node tools/release.mjs --check`, the architecture page, the vendored files, the
 studio's test scenes and the examples that need no browser, the Cardinal patch, the bench's take, the draw lab's plans,
 the docs' tables of contents and rules (`docs/now.md`'s old step lines only warn), `node --check` on the scripts changed
-since `origin/dev` (`syntax`; `--since <commit>`) and `docs/agents/releases.md`'s "Built files" table against the
+since `origin/dev` (`syntax`; `--since <commit>`; a changed part of `shared.js` is checked as the pasted
+`shared.js`, since its first and last parts never parse alone) and `docs/agents/releases.md`'s "Built files" table against the
 generators' table (`built-files`). `--all` adds the checks that need a browser or take long (the examples made in a
 page, the spatial layout, the contract test, the draw lab's page: on this machine the tour, Small World and the tracker
 guide fail for want of the DejaVu fonts). A red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
@@ -487,7 +488,7 @@ tablets, iPhone) and `old links`.
 | `phone ar` | three own pages, 1-2 min | a pretend Android phone's AR through `dom-overlay`, the round button, screen taps as Chrome makes them; while AR asks for less (v327), the sheet's Real world hides row saying so and its press keeping the mode |
 | `controllers after standby` | own page, 1-2 min | `HOST.inputsGuard`: controllers back after a standby, before the story's frame |
 | `trackers` | own page in a room on this device, 1-2 min | Vive trackers through `HOST.collab.trkIn`: smoothing, extrapolation, bad rows, the pose kept when not seen |
-| `bodies` | own page, a room on this device | people's bodies with a pretend Quest (`FPS_FAKE`) in a room on this device; what a body costs a frame; (v299) bodies out of view neither solved nor drawn: behind and 3 m to the side not, ahead and one beside the view whose hand reaches into it drawn |
+| `bodies` | own page, a room on this device | people's bodies with a pretend Quest (`FPS_FAKE`) in a room on this device; what a body costs a frame; (v299) bodies out of view neither solved nor drawn: behind and 3 m to the side not, ahead and one beside the view whose hand reaches into it drawn; (the one loader, plan row MR, row 10) `ik.js` then `bodies.js` through `HOST.mods` from the app's root with their fingerprints, and a `bodies.js` of another release refused and asked for once |
 | `talk` | five own contexts, 1-2 min | Talk's functions, off by default; counts `getUserMedia` and `AudioContext` calls; (v299) the sound zone with the context suspended: no param keeps more than one automation event over 600 calls (`PARAM_EVENTS`, events counted as Chromium keeps them), a call no dearer after 6,000; in the pretend headset, the clock held 700 ms: Talk's voice and listener, a spatial drone and the effects' listener keep one each |
 | `studio` | `#studio&scenes=tools/studio/test/scenes&scene=test&edit`, no relay | the studio's main block and its numbered pages: files and sizes, clips, cards, the layout, items and their features |
 | `studio textures` | `&scene=textures` | the texture ladder (TIFF, PSD, DDS read in the page), refused pictures, the cards' lines |
@@ -895,7 +896,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--smallworld` | `smallWorldRound` (main), under 1 min | the studio's networks (Small World, v259): two pretend headsets and a page at a studio circle name the same referee (the lower member id of the headsets; a page never) and nodes; a thread only the referee writes; the page's stone press gives game 1 everywhere, the same phase and board words at the same room moments, the thread again exactly a hold after the weave began; the referee leaves the room and the other headset takes over and writes; a late page sees the same outcome and words; Forget from the page clears the threads everywhere; the outcome only in the station's state (`nr.<id>`) |
 | `--datanet` | `dnetRound` (main), under 1 min, a relay of its own with `--scenes` (the test scene `datanet`, read only) | the studio's data networks shared (slice N2): three pages at a studio circle, two with the same pack and the third with another (its `net.bin` routed to the small tables packed); A's selection reaches B (its lit nodes and card), C keeps it unselected and says *the network changed*; the room holds `wr.<id>` with `fp`, `n` and `at` only; B's Clear reaches A and takes C's card away; a fourth page joining after a selection sees it at once; Each person: B sees nothing of A's, A's own selection never in the room, B's own press stays on B, a selection A holds for the room meanwhile never in its state or the room; back to everyone, what A shows becomes the circle's; NA (networks-73): node size and link thickness set on A reach B and C, each drawing them in place on the same network (links thick), and ×1 again reaches B; V2 (networks-75): B with editing off carries the network and changes its view, each reaching A and C; B's hand carries the card 0.2 m up (`h: 1` while held, then `ts` and no `h`, never drawn again), the place reaching A (drawn there) and C; Back on A reaches B; *Only while editing* set on A refuses B's view change (B may still move it); the card of your own: B's press is the room's selection on A, each device's own its own last press, C none, never in a state or the room |
 | `--trackers` | `trackersRound` (main), 3-5 min | the PC's Vive trackers: bridge, shell and studio through a relay; relays on free ports |
-| `--output` | `outputRound` (main), 4-5 min | the output page, MIDI and OSC, to a UDP listener |
+| `--output` | `outputRound` (main), 4-5 min | the output page, MIDI and OSC, to a UDP listener; first, a page under `s/5/` loads `output.js` through `HOST.mods` once, from the app's root with its fingerprint (the one loader, plan row MR, row 10) |
 | `--home` | `homeRound` (main), under 1 min | the relay the main site offers (the site's names resolved to this machine) |
 | `--token` | `tokenRound` (not in the main run) | the relay's password: the dialog's field, a wrong one refused, nothing in a log |
 | `--arr` | `arrRound` (not in the main run) | a story's copy on the relay (*Copy to relay*, the editor) |

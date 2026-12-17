@@ -1,6 +1,6 @@
 // The lists of the app's files, read from the one list a person edits, tools/app-files.mjs (17 December 2026, the
 // modularity and code review, plan row MR, row 1), and the text tools/release.mjs stamps from it into the files that
-// cannot import it: sw.js's SHELL, index.html's HOST.mods FILES (its MODS_FP is stamped in release.mjs, beside the other
+// cannot import it: sw.js's SHELL, index.html's HOST.mods FILES and HOW (its MODS_FP is stamped in release.mjs, beside the other
 // fingerprints) and relay/server.mjs's APP_FILES, APP_DIRS with APP_DEEP and SHELL_FILES.
 //   import { ... } from './lib/app-files.mjs';
 //   storyRun(root)        { list, extra, files }: stories/list.js's STORY_LIST and STORY_EXTRA, and the story files they
@@ -13,7 +13,8 @@
 //   scanFiles(root)       the shell's code the three.js spec's scan reads (tools/spec/scan.mjs)
 //   roles()               { file: [gives, when] } for the architecture page
 //   STAMPS                each stamped text: { file, what, find, text(root) }; stamp(file, text, root) writes them all
-//                         into that file's text; problems(root) what is wrong with the list or the page's linked()
+//                         into that file's text; problems(root) what is wrong with the list or the page's linked();
+//                         how() each module's HOW entry as the page's table holds it
 // Node built-ins only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,11 +53,16 @@ export const scanFiles = root => FILES.filter(e => e.scan).flatMap(e => (e.stori
 export const roles = () => Object.assign({}, ...FILES.map(e => (e.stories ? e.roles : e.role ? { [e.file]: e.role } : {})));
 
 const STAMPED = '(stamped by tools/release.mjs from tools/app-files.mjs, where each file\'s reason is: edit that, then run it)';
+// (the line above sw.js's SHELL and the page's module table, written with them: a stamp's own comment says so where a
+// person reads the text, 17 December 2026)
+const ABOVE = '(stamped from tools/app-files.mjs by node tools/release.mjs: never edited by hand)';
+// each module's HOW in the page: what it needs first (after), the global it makes (makes), the HOST.<link> it is handed
+export const how = () => Object.fromEntries(MODULES.filter(m => m.after || m.makes || m.link).map(m => [m.key, Object.fromEntries(['after', 'makes', 'link'].filter(k => m[k]).map(k => [k, m[k]]))]));
 export const STAMPS = [
-  { file: 'sw.js', what: 'SHELL', find: /const SHELL = \[[^\]]*\];/,
-    text: root => `const SHELL = [${shellLines(root).map(l => l.map(f => q('./' + f)).join(', ')).join(',\n  ')}];` },
-  { file: 'index.html', what: "HOST.mods's FILES", find: /const FILES = \{[^}\n]*\}/,
-    text: () => `const FILES = { ${MODULES.map(m => `${m.key}: ${q(m.file)}`).join(', ')} }` },
+  { file: 'sw.js', what: 'SHELL', find: /^(?:\/\/ \(stamped from [^\n]*\n)?const SHELL = \[[^\]]*\];/m,
+    text: root => `// ${ABOVE}\nconst SHELL = [${shellLines(root).map(l => l.map(f => q('./' + f)).join(', ')).join(',\n  ')}];` },
+  { file: 'index.html', what: "HOST.mods's FILES and HOW", find: /^[ \t]*(?:\/\/ \(stamped from [^\n]*\n[ \t]*)?const FILES = \{[^}\n]*\};\n[ \t]*const HOW = [^\n]*;$/m,
+    text: () => `  // ${ABOVE}\n  const FILES = { ${MODULES.map(m => `${m.key}: ${q(m.file)}`).join(', ')} };\n  const HOW = ${JSON.stringify(how())};` },
   { file: 'relay/server.mjs', what: 'APP_FILES', find: /^const APP_FILES = new Set\(\[[^\]]*\]\);[^\n]*/m,
     text: () => `const APP_FILES = new Set([${relayFiles().map(q).join(', ')}]);   // ${STAMPED}` },
   { file: 'relay/server.mjs', what: 'APP_DIRS and APP_DEEP', find: /^const APP_DIRS = new Set\(\[[^\]]*\]\), APP_DEEP = new Set\(\[[^\]]*\]\);[^\n]*/m,
@@ -96,13 +102,14 @@ export function problems(root, index) {
     const f = FILES.find(e => e.file === m.file);
     if (!f || !f.cache) out.push(`tools/app-files.mjs: the module ${m.key}'s file ${m.file} is not a cached file in FILES`);
     for (const n of m.needs || []) if (!MODULES.some(x => x.key === n)) out.push(`tools/app-files.mjs: the module ${m.key} needs ${n}, which is no module`);
+    // (after: loaded first by HOST.mods, so each must be a module before this one, and never itself)
+    for (const n of m.after || []) if (!MODULES.slice(0, MODULES.indexOf(m)).some(x => x.key === n)) out.push(`tools/app-files.mjs: the module ${m.key} comes after ${n}, which is no module before it`);
+    for (const k of ['makes', 'link']) if (m[k] !== undefined && !(typeof m[k] === 'string' && /^[A-Za-z_$][\w$]*$/.test(m[k]))) out.push(`tools/app-files.mjs: the module ${m.key}'s ${k} is no name`);
   }
   if (index !== undefined) {
-    // (linked() hands a module its link by a line of its own; the loaders' row moves this into a table)
-    const has = [...index.matchAll(/if \(name === '(\w+)' && m && m\.link && HOST\.(\w+)\) m\.link\(HOST\.(\w+)\);/g)].map(x => x[2] === x[3] ? `${x[1]}:${x[2]}` : `${x[1]}:?`);
-    const want = MODULES.filter(m => m.link).map(m => `${m.key}:${m.link}`);
-    for (const w of want) if (!has.includes(w)) out.push(`index.html's linked() hands ${w.split(':')[0]} no HOST.${w.split(':')[1]} (tools/app-files.mjs says it is linked): add its line (tools/shell/index/11-modules-extras-and-miniatures.js)`);
-    for (const h of has) if (!want.includes(h)) out.push(`index.html's linked() hands ${h.split(':')[0]} a link tools/app-files.mjs does not name (${h.split(':')[1]})`);
+    // (linked() hands a module the HOST.<link> the stamped HOW names: its one line must be there, reading the table, 17
+    // December 2026; before that each link had a line of its own)
+    if (MODULES.some(m => m.link) && !/if \(l && m && m\.link && HOST\[l\]\) m\.link\(HOST\[l\]\);/.test(index)) out.push("index.html's linked() does not hand a module the link HOW names (its line: if (l && m && m.link && HOST[l]) m.link(HOST[l]);, tools/shell/index/11-modules-extras-and-miniatures.js)");
   }
   return out;
 }

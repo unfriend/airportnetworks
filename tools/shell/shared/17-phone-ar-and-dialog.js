@@ -870,20 +870,15 @@
   // (relay/server.mjs --osc-out, --osc-in), and takes MIDI and OSC back in as the room's actions. Its code is output.js,
   // loaded the first time it starts (as peerjs.min.js is): HOST.out. Here only what the shell keeps: offered, started
   // (the Shared dialog's button, a link with &output, a reload while it ran: its address has &output, v161), its hello and
-  // presence (out: 1, never a person), the relay's @osc handed to it, and its socket's osc and osc-cfg messages. Not a
+  // presence (out: 1, never a person), the relay's @osc handed to it, and its socket's osc and osc-cfg messages. output.js
+  // comes by HOST.mods (17 December 2026, the one loader: this release's file, from the app's root). Not a
   // camera: it writes the studio's state as any page following a station does
   const outOffered = () => !!(DEV === 'screen' && C.code && !C.local && !CAM.on);
   let OUTLIB = null;
   function outLib() {
     if (HOST.out && HOST.out.start) return Promise.resolve(HOST.out);
     if (OUTLIB) return OUTLIB;
-    return (OUTLIB = new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = appRoot() + 'output.js'; s.async = true;
-      s.onload = () => (HOST.out && HOST.out.start ? res(HOST.out) : rej(new Error('output.js did not load')));
-      s.onerror = () => rej(new Error('output.js did not load'));
-      document.head.appendChild(s);
-    }).catch(e => { OUTLIB = null; throw e; }));
+    return (OUTLIB = HOST.mods.load('out').then(O => { if (O && O.start) return O; throw new Error('output.js did not load'); }).catch(e => { OUTLIB = null; throw e; }));
   }
   // started: a computer's page in a room (a room on this device too, by the link: MIDI only), not a camera, not in a session
   function outStart(why) {

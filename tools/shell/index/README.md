@@ -24,7 +24,7 @@ must stay after it.
 | `08-session-and-anchors.js` | the `HOST.session` setter and anchored placement, `HOST.anchor` |
 | `09-story-loading.js` | a story's file loaded: `HOST.fingerprint`, `HOST.fp`, `HOST.load`, `HOST.loadSrc`, `HOST.loadLate` |
 | `10-story-packages.js` | `HOST.storyApi` and the story packages, `HOST.packages` |
-| `11-modules-extras-and-miniatures.js` | `HOST.flightLoad`, `HOST.quietly`, the modules on demand (`HOST.mods`), the extras (`HOST.extras`), `HOST.pkgUrl`, the miniatures (`HOST.lowpoly`, `HOST.lowpolyUrl`) |
+| `11-modules-extras-and-miniatures.js` | the app's root (`HOST.appGen`, `HOST.appRoot`), `HOST.quietly`, the modules on demand (`HOST.mods`) and `HOST.flightLoad`, the extras (`HOST.extras`), `HOST.pkgUrl`, the miniatures (`HOST.lowpoly`, `HOST.lowpolyUrl`) |
 | `12-loading-card.js` | the loading card and scene, `HOST.loading`, and `HOST.progress` |
 | `13-inputs-guard-and-frame-counts.js` | controllers after standby, `HOST.inputsGuard`, and the story's frame counted, `HOST.perf` |
 | `14-starting-and-swapping-stories.js` | `HOST.teardown`, `stories`, `stage`, `meta`, `start`, `run`, `next`, `swap`, `rerun`, `place`, `putPlace`, `go` |

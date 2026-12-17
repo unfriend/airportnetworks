@@ -62,7 +62,7 @@
   - 2326: The menu's hover (0.8 KB)
   - 2336: People's names (1.3 KB)
   - 2349: Other people in a headset (5.0 KB)
-- 2400: People's bodies (13.0 KB)
+- 2400: People's bodies (13.1 KB)
   - 2494: A story's own figures (3.2 KB)
 - 2526: At a station: the scene, the panel and the first question (6.0 KB)
   - 2571: No Stories screen in a shared room (1.2 KB)
@@ -1604,8 +1604,8 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
   MIDI (the browser's Web MIDI, one output port) and as OSC (over its own room socket to the relay, which sends UDP
   only to its `--osc-out` targets), and takes MIDI (one input port) and OSC (the relay's `--osc-in`) back in as the
   room's actions.
-  - Its code is `output.js` (`HOST.out`), loaded on demand from `appRoot()` the first time it starts, as `peerjs.min.js`
-    is (in `sw.js` `SHELL` and the relay's `APP_FILES`). `shared.js` keeps only the shell's part ("the output page":
+  - Its code is `output.js` (`HOST.out`), loaded on demand the first time it starts, by `HOST.mods` (`out`: this
+    release's file, from the app's root, `HOST.appRoot()`; in `sw.js` `SHELL` and the relay's `APP_FILES`). `shared.js` keeps only the shell's part ("the output page":
     `OUT`, `outOffered`, `outStart`, `outStop`, `outMark`, `outResume`, `osc`, `oscCfg`, `oscPing`, `persons`).
   - Started: the Shared dialog's *Output page (MIDI and OSC)* (a computer's page, `DEV` `'screen'`, in a room not on this
     device; `.sh-outp`; the same button stops it), a link with `&output` (a computer's page only: a phone or a headset
@@ -2479,8 +2479,8 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
     - The renderer cannot read floats in a vertex shader (`capabilities.floatVertexTextures`, WebGL1 without
       `OES_texture_float` or vertex texture units): never loaded, heads and hands (the Debug tab's row says *Bodies:
       heads only*).
-  - Loading: `bodies.js` and `ik.js` are loaded by `shared.js` the first time a body is wanted (someone with a head in a
-    room, or My body in VR), as `output.js` is; heads and hands meanwhile; its two programs compiled once as it arrives
+  - Loading: `bodies.js` and `ik.js` are loaded the first time a body is wanted (someone with a head in a room, or My
+    body in VR), by `HOST.mods` (`bodies`, after `ik`), as `output.js` is; heads and hands meanwhile; its two programs compiled once as it arrives
     (`HOST.bodies.warm`); a failure logged (`bodies failed`) and tried again a minute later. Phones never load it unless a
     camera there draws someone.
   - My body (`HOST.xr.body()`, `setBody(on)` in `index.html`; `xrBody` in `localStorage`, off by default, `#body=on|off`;

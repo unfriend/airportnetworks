@@ -12,6 +12,7 @@ const VERSION = 'networks-v375';
 // runs r187. three-r128.min.js is not (r128 is a developer-mode device's choice, fetched online: offline the chooser
 // falls back to r187), nor three-r187.min.js (r187's bytes again, kept for the shells from before the flip); the r128
 // parts stay until r128 goes, step 11)
+// (stamped from tools/app-files.mjs by node tools/release.mjs: never edited by hand)
 const SHELL = ['./', './index.html', './sfx.js', './occlusion.js', './notes.js', './perfrun.js', './bench.js', './takes.js', './shared.js', './home.js', './engine.js', './globe-land.js', './ik.js', './bodies.js', './flight.js', './proteins.html', './spatial.html', './stories/list.js', './stories/studio.js', './lowpoly.js', './three.min.js', './three-compat.js', './peerjs.min.js', './output.js', './stories/studio-convert.js', './stories/studio-edit.js', './stories/studio-core187.js', './stories/studio-convert187.js', './stories/studio-edit187.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   './fonts/B612-Regular.woff2', './fonts/B612-Bold.woff2', './fonts/B612-Italic.woff2'];
@@ -49,7 +50,8 @@ async function pkgIndex(p) {
   const hit = await caches.open(PKG).then(c => c.match(u));
   return hit ? hit.json().catch(() => null) : null;
 }
-// a file's fingerprint, as tools/packages/scan.mjs computes it for the index (index.html's HOST.fingerprint of the text)
+// a file's fingerprint, as tools/packages/scan.mjs computes it for the index: a copy of tools/lib/fingerprint.mjs, the one
+// source, which tools/release.mjs --check holds it to (as index.html's HOST.fingerprint and relay/server.mjs's)
 function fingerprint(s) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }

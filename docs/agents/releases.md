@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (4.2 KB)
-- 60: Built files (5.5 KB)
-- 97: Rebuilding dependants (3.6 KB)
-- 132: The logbook and the md files (1.5 KB)
-- 148: Vendoring: the three tiers (2.6 KB)
-- 177: Files a build rewrites (1.6 KB)
-- 195: Git steps (0.7 KB)
+- 61: Built files (5.5 KB)
+- 98: Rebuilding dependants (3.6 KB)
+- 133: The logbook and the md files (1.5 KB)
+- 149: Vendoring: the three tiers (2.6 KB)
+- 178: Files a build rewrites (1.6 KB)
+- 196: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -27,18 +27,19 @@ December 2026)" and "House rules and the owner's working words".
 - **The app's files** (17 December 2026, the modularity and code review, plan row MR, row 1): `tools/app-files.mjs` is
   the one list a person edits: each file outside the packages with whether the service worker caches it or only the relay
   serves it (and why), its place in the shell's fingerprint, its role on the architecture page; the modules `HOST.mods`
-  loads (key, file, the link it is handed, developer-only, what it needs first); the folders the relay serves. The Node
+  loads (key, file, the link it is handed, developer-only, what it needs beside it and first, the global it makes); the
+  folders the relay serves. The Node
   tools import it through `tools/lib/app-files.mjs` (`release.mjs`, `live.mjs`, `tools/spec/scan.mjs`,
   `tools/docs/arch.mjs`, the bench's overlay, smoke's release step). What cannot import it is stamped from it by
   `node tools/release.mjs`: `sw.js` `SHELL` (the story files in their place, from `stories/list.js`), the page's
-  `HOST.mods` `FILES` and `MODS_FP`, and the relay's `APP_FILES`, `APP_DIRS` with `APP_DEEP` and `SHELL_FILES` (the
+  `HOST.mods` `FILES`, `HOW` and `MODS_FP`, and the relay's `APP_FILES`, `APP_DIRS` with `APP_DEEP` and `SHELL_FILES` (the
   relay's image holds no `tools/`: `.dockerignore`). `--check` is red when a stamp is out of step, when an app file the
-  list names is not there, or when the page's `linked()` hands a module a link the list does not name (or misses one).
+  list names is not there, or when the page's `linked()` no longer hands a module the link its `HOW` names (since the one
+  loader, plan row MR, row 10, `linked()` reads the stamped table: a module handed a link needs no line of its own).
   A new file the app needs: its entry, `node tools/release.mjs`, a new `VERSION`. A new module: its file's entry and its
-  line in `MODULES`, the release, and the call site (`HOST.mods.load('<key>')`; one handed a link also its line in
-  `linked()`, until the loaders' row makes that a table). `node relay/test.mjs` still checks every file `SHELL` names
-  is served. Never edit `SHELL`, the page's `FILES` or the relay's lists by hand: the next release writes over them, and
-  `sw.js` and the page do not yet say so in a comment (it waits for a release that changes those files anyway). Lists
+  line in `MODULES`, the release, and the call site (`HOST.mods.load('<key>')`). `node relay/test.mjs` still checks
+  every file `SHELL` names is served. Never edit `SHELL`, the page's `FILES` and `HOW` or the relay's lists by hand: the
+  next release writes over them, as the comment the stamp writes above `SHELL` and the page's table says. Lists
   left by hand on purpose: `tools/spec/scan.mjs`'s `peekFiles` (the files that read `peek`, not the app's files) and
   `tools/collab.mjs`'s reload round `FILES` (what old releases held).
 - **One fingerprint**: `tools/lib/fingerprint.mjs`, imported by every Node tool and test. The three copies that run where
@@ -80,7 +81,7 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) | `lowpoly` |
 | the who-takes-what tables in `tools/engine/SPEC.md` | the stories' engine files | `node tools/engine/takenby.mjs` (`--check`; `tools/engine/all.mjs` runs it) | `takenby` |
 | `packages/index.json`; `extras/index.json` (v373) | `packages/*/` (the order: each `story.json`'s `order`); `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it; `--check` names an extra whose folder is gone) | `scan` |
-| `version.json`, `whatsnew/`, `index.html`'s stamps, `tools/engine/kept-names.json`; the lists stamped from the app's files (text in files edited by hand): `sw.js` `SHELL`, `index.html`'s `HOST.mods` `FILES` and `MODS_FP`, `relay/server.mjs`'s `APP_FILES`, `APP_DIRS`, `APP_DEEP` and `SHELL_FILES` | `sw.js` `VERSION`, `whatsnew.json`, the shell's files; `tools/app-files.mjs` (and `stories/list.js` for `SHELL`'s story files) | `node tools/release.mjs` (`--check`) | `release` |
+| `version.json`, `whatsnew/`, `index.html`'s stamps, `tools/engine/kept-names.json`; the lists stamped from the app's files (text in files edited by hand): `sw.js` `SHELL`, `index.html`'s `HOST.mods` `FILES`, `HOW` and `MODS_FP`, `relay/server.mjs`'s `APP_FILES`, `APP_DIRS`, `APP_DEEP` and `SHELL_FILES` | `sw.js` `VERSION`, `whatsnew.json`, the shell's files; `tools/app-files.mjs` (and `stories/list.js` for `SHELL`'s story files) | `node tools/release.mjs` (`--check`) | `release` |
 | `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `tools/app-files.mjs`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release | `arch` |
 | `three.min.js`, `three-r187.min.js`, `tools/studio/vendor-r187/*.js` (vendored, built) | npm's `three@0.187.0` (`tools/vendor/manifest.json`) | `node tools/vendor/three.mjs core 0.187.0`, `addons 0.187.0` (never for an update without the owner's word; `tools/vendor/vendor.mjs --check`) | `vendor` |
 | `docs/narration.md` | the running stories | `node tools/narration.mjs` (a browser on a served copy; no `--check`) | none |
