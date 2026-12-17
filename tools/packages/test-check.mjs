@@ -420,12 +420,12 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
 // ---- (the developer tools as folders, plan row MR, row 10) the scan's word on a developer tool (extra.json's dev: true):
 // in a made-up copy (stories/list.js, SPEC.md, the page and shared.js, which say what the shell sets, and extras/ alone),
 // one listed with its global, link and needs; and left out, each with its line: controls, a menu row, the room or load
-// 'xr' on one, one without needs, without global, a global the shell sets (a module of HOST.mods's table, a HOST.<name> =
+// 'xr' on one, one without needs or with a needs below 377 (the first shell that knows dev), without global, a global the shell sets (a module of HOST.mods's table, a HOST.<name> =
 // of shared.js, a key of the page's HOST object), the second of two with one global, a global on an extra that is no tool
 {
   const XR = tmp('scanx-');
   for (const f of ['stories/list.js', 'tools/packages/SPEC.md', 'index.html', 'shared.js']) { fs.mkdirSync(path.dirname(path.join(XR, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(XR, f)); }
-  const tool = o => Object.assign({ api: 1, title: 'A tool', desc: 'A developer tool for the test.', entry: 'main.js', dev: true, global: 'devTry', needs: 1 }, o);
+  const tool = o => Object.assign({ api: 1, title: 'A tool', desc: 'A developer tool for the test.', entry: 'main.js', dev: true, global: 'devTry', needs: 377 }, o);
   const scanX = all => {
     const X = path.join(XR, 'extras');
     fs.rmSync(X, { recursive: true, force: true });
@@ -444,6 +444,8 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   }
   r = scanX({ devtry: tool({ needs: undefined }) });
   ok(r.code === 1 && r.keys && !r.keys.length && /left out extras\/devtry\/: a developer tool \(dev: true\) needs needs/.test(r.out), 'scan: a developer tool without needs left out (an older shell would load it as a game)', r.out);
+  r = scanX({ devtry: tool({ needs: 376 }) });
+  ok(r.code === 1 && r.keys && !r.keys.length && /left out extras\/devtry\/: a developer tool \(dev: true\) needs a needs of 377 or more/.test(r.out), 'scan: a developer tool whose needs is below the first shell that knows dev left out', r.out);
   r = scanX({ devtry: tool({ global: undefined }) });
   ok(r.code === 1 && r.keys && !r.keys.length && /needs global/.test(r.out), 'scan: a developer tool without global left out', r.out);
   for (const g of ['notes', 'makeIK', 'collab', 'shell', 'extras']) {

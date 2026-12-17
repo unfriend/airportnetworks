@@ -125,11 +125,15 @@ const list = entries.map(e => e.key + (e.list === 'hidden' || e.list === 'experi
 // when its extra.json is missing or wrong, its key is reserved or differs from the folder's name, a file it names is not
 // there, or a control it claims is another's (the first by key keeps it). --check also names an entry whose folder is gone.
 // A developer tool (dev: true, the developer tools as folders, plan row MR, row 10) names the HOST member its file sets
-// (global) and may name the link it is handed (link); its needs is required (a shell from before developer tools lists it
-// refused, instead of loading it as a game at a headset session), and it may not claim controls, a menu row, the room or
+// (global) and may name the link it is handed (link); its needs is required, and at least DEV_SINCE, the first shell
+// release that knows dev (a shell from before developer tools then lists it refused, instead of loading it as a game at a
+// headset session; a lower needs would let such a shell load it), and it may not claim controls, a menu row, the room or
 // load: 'xr'. Its global is left out when the shell sets that member itself (shellSets below) or an earlier extra (by
 // key) names it.
 const xdir = path.join(root, 'extras'), xout = path.join(xdir, 'index.json'), XAPI = 1, xleft = [], xentries = [];
+// (DEV_SINCE: the release that brings developer tools into the extras' slot; if it is released under another number,
+// set it to that one)
+const DEV_SINCE = 377;
 const SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a'], XRESERVED = new Set(['flight', 'index', 'shell', 'story', 'stories', 'none']);
 const XFIELDS = {
   key: str, api: v => Number.isInteger(v) && v >= 1, title: v => full(v) && v.length <= 60, desc: full, entry: v => str(v) && SCRIPT.test(v),
@@ -175,6 +179,7 @@ for (const name of xdirs) {
     const no = ['controls', 'menu', 'room'].filter(k => xj[k] !== undefined).concat(xj.load === 'xr' ? ['load'] : []);
     if (no.length) { why(`a developer tool (dev: true) has no ${no.join(', ')}`); continue; }
     if (xj.global === undefined || xj.needs === undefined) { why(`a developer tool (dev: true) needs ${[xj.global === undefined && 'global', xj.needs === undefined && 'needs'].filter(Boolean).join(' and ')}`); continue; }
+    if (xj.needs < DEV_SINCE) { why(`a developer tool (dev: true) needs a needs of ${DEV_SINCE} or more (an older shell does not know dev and would load it as a game)`); continue; }
     if (shellSets.has(xj.global)) { why(`global ${xj.global} is a HOST member the shell sets itself`); continue; }
     if (globals[xj.global]) { why(`global ${xj.global} is ${globals[xj.global]}'s (one extra a global: the first by key keeps it)`); continue; }
   } else if (xj.global !== undefined || xj.link !== undefined) { why('global and link are only for a developer tool (dev: true)'); continue; }
