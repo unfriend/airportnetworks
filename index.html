@@ -3670,9 +3670,11 @@ HOST.mods = (function () {
   }
   // (now: a file that failed is asked for again at once, not after AGAIN: HOST.loadLate's engine, as a story opens. A
   // module whose HOW names others it comes after (bodies.js after ik.js) loads them first; one of them missing is its
-  // failure too)
+  // failure too. A name not in this table is asked of the extras' slot: a developer tool, an extra that sets HOST.<name>
+  // (HOST.extras.tool, the developer tools as folders, plan row MR, row 10), so HOST.mods.load('<name>') and
+  // HOST.<name> stay the one seam wherever its file lives)
   function load(name, now) {
-    if (!FILES[name]) return Promise.resolve(null);
+    if (!FILES[name]) return HOST.extras && HOST.extras.tool ? HOST.extras.tool(name) : Promise.resolve(null);
     const r = M[name] || (M[name] = { p: null, done: false, failed: 0, refused: false });
     if (r.done || made(name)) { r.done = true; return Promise.resolve(made(name) || null); }   // (one already there, a test's stand-in among them: kept)
     if (r.p) return r.p;
@@ -3726,14 +3728,24 @@ HOST.flightLoad = () => HOST.mods.load('flight');
 // presenter mode's stop, the Debug tab's line, the people list's words and start and stop by name (the studio's
 // goggles). The shell, the engine and the studio ask only this slot, never a named extra: with extras/ empty, or an
 // extra's folder gone (its entry still listed: left out, one console note), nothing is offered and nothing fails.
+// Developer tools (extra.json's dev: true, the developer tools as folders, plan row MR, row 10): an extra whose file sets
+// one HOST member (its global, as notes.js sets HOST.notes) instead of registering. It is loaded only by name (HOST.mods.load
+// of its global, which asks tool() here), never at a headset session; it has no controls, menu row, presence or effects,
+// and the frame, the session, the menu, the Debug tab's lines and the people list pass it by; it is handed shared.js's link
+// its link names ('shell': HOST.shellLink, 'notes': HOST.notesLink). It never replaces a member HOST already has (one
+// there is kept, as HOST.mods keeps a test's stand-in). Its needs is required, so a shell from before developer tools,
+// which does not know dev, lists it refused instead of loading it as a game. Every extra's files come from the app's one
+// root (HOST.appRoot), as the modules' do, on a page under s/<n>/ too.
 HOST.extras = (function () {
   const API = 1, AGAIN = 30000, KEY = /^[a-z][a-z0-9-]{1,30}$/, HEX = /^[0-9a-f]{16}$/, SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a'];
+  const GLOBAL = /^[A-Za-z_$][\w$]{0,40}$/, LINKS = ['shell', 'notes'];
   // all: the index's entries; made: the extras registered here, key -> { m, api }; ld: each load; hold: the controllers'
   // holder; L: shared.js's link (HOST.extras.link); wait: a control's press waiting for its extra to come; aWas: A as last
   // seen, per controller; said: the console notes given (one an extra); logged: the hooks' throws put in the room's log;
   // gone: key -> the fingerprint of an entry whose files the server does not have (404: its folder deleted, the index
   // not scanned again), left out for this page
-  const X = { all: [], read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {} };
+  // own: the globals HOST already had when the index was first read (a developer tool naming one is refused)
+  const X = { all: [], read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {}, own: new Set(), ownRead: false };
   // (a hook's throw, 'name failed: ...', also goes into the room's log, window.__collabLog, through shared.js's link: once
   // for each extra's key and hook, at most 64, so one that throws on every frame or message cannot fill its 1000 entries)
   const note = (key, why) => {
@@ -3752,6 +3764,11 @@ HOST.extras = (function () {
     const m = { key: o.key, title: str(o.title, 60), desc: str(o.desc, 600, ''), entry: o.entry, sounds: o.sounds || '', fp: o.fp, files, api: o.api,
       controls: Array.isArray(o.controls) ? o.controls.filter(c => CONTROLS.includes(c)) : [], room: o.room === true,
       menu: mu && str(mu.label, 40) ? { label: str(mu.label, 40), note: str(mu.note, 300, '') } : null };
+    // (a developer tool: its global, its link, its needs required; no control, menu row or room part, whatever it says)
+    if (o.dev === true) {
+      if (!GLOBAL.test(o.global || '') || !Number.isInteger(o.needs) || (o.link !== undefined && !LINKS.includes(o.link))) return null;
+      Object.assign(m, { dev: true, global: o.global, link: o.link || '', controls: [], menu: null, room: false });
+    }
     if (o.api > API || (Number.isInteger(o.needs) && !!me.id && o.needs > me.n)) m.refused = true;
     return m;
   }
@@ -3761,14 +3778,23 @@ HOST.extras = (function () {
     if (location.protocol === 'file:') return Promise.resolve(false);
     return (X.reading = (async () => {
       let j = null;
-      try { const r = await fetch('extras/index.json', { cache: 'no-store' }); if (r.ok) j = await r.json(); } catch (e) { /* no extras here */ }
+      try { const r = await fetch(HOST.appRoot() + 'extras/index.json', { cache: 'no-store' }); if (r.ok) j = await r.json(); } catch (e) { /* no extras here */ }
       X.reading = null;
       X.fail = !(j && typeof j === 'object' && Array.isArray(j.extras));
       if (X.fail && X.read) return false;   // (offline, or a failed fetch: the list as last read)
       const all = [], seen = {};
-      if (!X.fail) for (const o of j.extras) { const m = entry(o); if (m && X.gone[m.key] !== m.fp && !all.some(x => x.key === m.key)) all.push(m); }
+      // (two developer tools with one global: the first listed keeps it, as the scan says)
+      if (!X.fail) for (const o of j.extras) { const m = entry(o); if (m && X.gone[m.key] !== m.fp && !all.some(x => x.key === m.key || (m.dev && x.dev && x.global === m.global))) all.push(m); }
       // (a control claimed twice: the first listed keeps it, as the scan says)
       for (const m of all) m.controls = m.controls.filter(c => !seen[c] && (seen[c] = m.key));
+      // (a developer tool whose global HOST already had at the first read that came is the shell's member, not a stand-in:
+      // refused for this page, one console note; the scan refuses such a global before it gets here)
+      for (const m of all) {
+        if (!m.dev || X.made[m.key]) continue;
+        if (!X.ownRead && HOST[m.global] !== undefined) X.own.add(m.global);
+        if (X.own.has(m.global)) { m.refused = true; note(m.key, 'sets HOST.' + m.global + ', which the shell has: refused'); }
+      }
+      if (!X.fail) X.ownRead = true;
       const was = JSON.stringify(X.all);
       X.all = all; X.read = true;
       return was !== JSON.stringify(all);
@@ -3776,7 +3802,7 @@ HOST.extras = (function () {
   }
   const first = read();
   const meta = key => X.all.find(m => m.key === key) || null;
-  const url = (key, f) => { const m = meta(key), fp = m && m.files[f]; return 'extras/' + key + '/' + f + (fp ? '?v=' + fp : ''); };
+  const url = (key, f) => { const m = meta(key), fp = m && m.files[f]; return HOST.appRoot() + 'extras/' + key + '/' + f + (fp ? '?v=' + fp : ''); };
   // the extra that claims a control ('stick2', 'a'), listed and not refused here, or ''
   const owner = c => { const m = X.all.find(x => !x.refused && x.controls.includes(c)); return m ? m.key : ''; };
   // load an extra (its sounds' file first, then its entry, which registers it): resolves to its api, or null. A file
@@ -3784,10 +3810,13 @@ HOST.extras = (function () {
   // again AGAIN on at the earliest, with one console note. One the server does not have (404 or 410: its folder gone,
   // the index not scanned again) is left out for this page, as if not listed (an index scanned again with it brings it
   // back): one console note, no notice, nothing else
+  // A developer tool's file sets HOST.<its global> instead (devMade: one already there, a test's stand-in, is kept and
+  // nothing fetched)
   function load(key) {
     const m = meta(key);
     if (!m || m.refused) return Promise.resolve(null);
     if (X.made[key]) return Promise.resolve(X.made[key].api);
+    if (m.dev && devMade(m)) return Promise.resolve(X.made[key].api);
     const r = X.ld[key] || (X.ld[key] = { p: null, failed: 0 });
     if (r.p) return r.p;
     if (r.failed && performance.now() - r.failed < AGAIN) return Promise.resolve(null);
@@ -3800,21 +3829,22 @@ HOST.extras = (function () {
           if (st === 404 || st === 410) { X.gone[key] = m.fp; X.all = X.all.filter(x => x !== m); }
           return fail('did not load (' + f + (st ? ', ' + st : '') + ')');
         }
-        if (X.made[key]) break;   // (registered meanwhile: a test's stand-in)
+        if (X.made[key] || (m.dev && devMade(m))) break;   // (registered or set meanwhile: a test's stand-in)
         if (HOST.fingerprint(txt) !== m.files[f]) return fail('is not the one the index names (' + f + '): not run');
         const s = document.createElement('script');
-        s.textContent = txt + '\n//# sourceURL=' + new URL(url(key, f), location.href).href;
+        s.textContent = txt + '\n//# sourceURL=' + url(key, f);
         X.cur = key;   // (an entry that registers without its key is the one running now: register(factory))
         try { document.head.appendChild(s); } finally { X.cur = ''; }
         s.remove();
       }
+      if (m.dev && !X.made[key] && !devMade(m)) return fail('ran but set no HOST.' + m.global);
       if (!X.made[key]) return fail('ran but did not register');
       r.p = null;
       return X.made[key].api;
     })());
   }
-  // a headset session begins or is asked for (HOST.mods.xr): every listed extra, after the index
-  const xr = () => first.then(() => Promise.all(X.all.filter(m => !m.refused).map(m => load(m.key))));
+  // a headset session begins or is asked for (HOST.mods.xr): every listed extra, after the index (no developer tool)
+  const xr = () => first.then(() => Promise.all(X.all.filter(m => !m.refused && !m.dev).map(m => load(m.key))));
   // the link an extra is given (its link hook): shared.js's (now, rt, id, name, colour, member, room, roomM, code,
   // notice, log, camera, phone, changed), with send(v) for its own effects' key
   function linkFor(key) {
@@ -3838,6 +3868,7 @@ HOST.extras = (function () {
   function register(key, factory) {
     if (typeof key === 'function') { factory = key; key = X.cur; }
     const m = meta(key);
+    if (m && m.dev) { note(key, 'is a developer tool: it sets HOST.' + m.global + ', it does not register'); return null; }
     if (!m || m.refused || typeof factory !== 'function') { note(key, 'registered but the index does not list it here'); return null; }
     if (X.made[key]) return X.made[key].api;
     let api = null;
@@ -3847,11 +3878,32 @@ HOST.extras = (function () {
     if (X.L && typeof api.link === 'function') try { api.link(linkFor(key)); } catch (e) { console.warn('The extra ' + key + ' was not linked in:', e); }
     return api;
   }
-  // each extra here, in the index's order
-  const each = fn => { for (const m of X.all) { const E = X.made[m.key]; if (E) fn(E.api, m); } };
+  // a developer tool's member, once HOST has it: kept as made and handed its link (devLink)
+  function devMade(m) {
+    const api = HOST[m.global];
+    if (api === undefined || api === null) return false;
+    if (!X.made[m.key]) { X.made[m.key] = { m, api }; devLink(X.made[m.key]); }
+    return true;
+  }
+  // (shared.js's link a developer tool's link names: 'shell' the extras' own, HOST.shellLink; 'notes' HOST.notesLink)
+  function devLink(E) {
+    const l = E.m.link === 'notes' ? HOST.notesLink : E.m.link === 'shell' ? X.L || HOST.shellLink : null;
+    if (l && E.api && typeof E.api.link === 'function') try { E.api.link(l); } catch (e) { console.warn('The extra ' + E.m.key + ' was not linked in:', e); }
+  }
+  // a developer tool by its global (HOST.mods.load of a name not in its table): HOST.<name>, loaded first (once, from the
+  // app's root, checked against the index's fingerprint) when it is not here; null when none is listed here (or it is
+  // refused, or did not load)
+  function tool(name) {
+    return (X.read ? Promise.resolve() : first.catch(() => false)).then(() => {
+      const m = X.all.find(x => x.dev && x.global === name);
+      return m && !m.refused ? load(m.key).then(api => (api == null ? null : HOST[m.global] || null)) : null;
+    });
+  }
+  // each extra here, in the index's order (the developer tools passed by: they have no hooks of the slot's)
+  const each = fn => { for (const m of X.all) { const E = X.made[m.key]; if (E && !m.dev) fn(E.api, m); } };
   // (a hook of one, its throw noted once and never in the way; nothing made a call: the frame's hooks go through it)
   const NONE = [], call = (api, name, args, key) => { if (typeof api[name] !== 'function') return undefined; try { return api[name].apply(api, args || NONE); } catch (e) { note(key, name + ' failed: ' + (e && e.message)); return undefined; } };
-  const runs = key => { const E = X.made[key]; return !!(E && call(E.api, 'running', NONE, key)); };
+  const runs = key => { const E = X.made[key]; return !!(E && !E.m.dev && call(E.api, 'running', NONE, key)); };
   // ---- the controllers' holder: one at a time (an extra flying, the flight's goggles). h: { claims(src, kind), steers(src),
   // why (said to an extra that asks while this one holds them), let(by) (another took them, or the shell stops it) }
   function hold(key, h) {
@@ -3922,7 +3974,11 @@ HOST.extras = (function () {
     // the listed extras (a copy each), one's entry, the api of one registered here (null: not here)
     list: () => X.all.map(m => Object.assign({}, m)), meta: key => { const m = meta(key); return m ? Object.assign({}, m) : null; },
     get: key => (X.made[key] ? X.made[key].api : null),
-    load, xr, register, url, owner, press,
+    load, xr, register, url, owner, press, tool,
+    // each listed extra's fingerprint here, { key: fp } (the refused ones left out; null before the index was first read):
+    // the bench's automatic plans compare them with the shell's id, so a changed extra, a developer tool among them, posts
+    // the short run
+    fps: () => (X.read ? Object.fromEntries(X.all.filter(m => !m.refused).map(m => [m.key, m.fp])) : null),
     loaded: () => Object.keys(X.made),
     // the holder of the controllers (its key, '' none), and what it claims: a source's presses (kind 'select' or
     // 'squeeze', or any), its ray and stick (HOST.inputsGuard, shared.js's ray and sticks, the engine, the studio)
@@ -3934,6 +3990,7 @@ HOST.extras = (function () {
     start(key, why) {
       const m = meta(key), L = X.L, say = (t, x) => { if (L && L.notice) L.notice(t, x, 4000); return x; };
       if (!m) return say('Not on this device', 'This headset has no extra called ' + key + '.');
+      if (m.dev) return 'a developer tool';   // (never started by name: the studio's goggles do not list one)
       if (m.refused) return say(m.title, m.title + ' needs a newer version of the app.');
       if (L && L.pres && L.pres()) { if (L.presSay) L.presSay(); return 'presenter'; }
       if (!X.made[key]) { load(key).then(api => { if (api) HOST.extras.start(key, why); else if (X.gone[key] === m.fp) say('Not on this device', 'This headset has no extra called ' + key + '.'); else say(m.title, m.title + ' did not load: check the connection, or reload the page.'); }); return ''; }
@@ -3946,7 +4003,7 @@ HOST.extras = (function () {
     frame(s, t, f) {
       aStep(s);
       for (let i = 0; i < X.all.length; i++) {
-        const E = X.made[X.all[i].key];
+        const E = X.all[i].dev ? null : X.made[X.all[i].key];
         if (E && typeof E.api.frame === 'function') try { E.api.frame(s, t, f); } catch (e) { note(E.m.key, 'frame failed: ' + (e && e.message)); }
       }
     },
@@ -3993,9 +4050,14 @@ HOST.extras = (function () {
     // the Debug tab's lines, the Shared dialog's people list (what each extra says of someone), the menu's signature part
     lines: () => { const out = []; each((api, m) => { const l = call(api, 'line', [], m.key); if (typeof l === 'string' && l) out.push(m.title + ': ' + l); }); return out; },
     person: id => { const out = []; each((api, m) => { const p = call(api, 'person', [id], m.key); if (typeof p === 'string' && p) out.push(p); }); return out.join(' · '); },
-    sig: () => Object.keys(X.made).join(',') + '|' + (X.hold ? X.hold.key : ''),
-    // shared.js links itself in at its end (its link: xsend, pres, presSay besides the shell link's own)
-    link(L) { X.L = L || null; each((api, m) => { if (typeof api.link === 'function') call(api, 'link', [linkFor(m.key)], m.key); }); },
+    sig: () => Object.keys(X.made).filter(k => !X.made[k].m.dev).join(',') + '|' + (X.hold ? X.hold.key : ''),
+    // shared.js links itself in at its end (its link: xsend, pres, presSay besides the shell link's own); a developer tool
+    // here is handed the link its link names
+    link(L) {
+      X.L = L || null;
+      each((api, m) => { if (typeof api.link === 'function') call(api, 'link', [linkFor(m.key)], m.key); });
+      for (const m of X.all) if (m.dev && X.made[m.key]) devLink(X.made[m.key]);
+    },
     state: () => ({ read: X.read, fail: X.fail, list: X.all.map(m => m.key), loaded: Object.keys(X.made), holder: X.hold ? X.hold.key : '', said: Object.keys(X.said), gone: Object.keys(X.gone) }),   // (for tests)
   };
 })();
@@ -5757,8 +5819,9 @@ HOST.live = (function () {
   const KEY = /^[a-z][a-z0-9-]{0,31}$/;
   const known = key => !!HOST.meta(key);   // (a story, or a page that is not one: STORY_EXTRA's studio)
   const title = key => { const m = HOST.meta(key) || (self.STORY_LIST || []).find(s => s && s.key === key); return m ? m.title : key; };
-  // the app's root: the relay serves it under s/<n>/ too (a room's fresh shared space, shared.js)
-  const root = () => new URL(/\/s\/\d{1,4}\/(?:index\.html)?$/.test(location.pathname) ? '../../' : './', location.href).href;
+  // the app's root: the relay serves it under s/<n>/ too (a room's fresh shared space, shared.js); the shell's one test of
+  // it, HOST.appRoot (the modules and extras' loading)
+  const root = () => HOST.appRoot();
   // (the app's own list, as version.json's list: the story packages are HOST.packages')
   const listFp = () => HOST.fingerprint(JSON.stringify(HOST.list.filter(s => !s.pkg)));
   // (v276 review) does the site serve a newer shell than this page runs? A story put together when it opens (engine) is

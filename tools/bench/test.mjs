@@ -1986,7 +1986,11 @@ async function autoSections() {
     const api = (p, b) => fetch(BASE + p, { method: b ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + PASS, ...(b ? { 'Content-Type': 'application/json' } : {}) }, body: b ? JSON.stringify(b) : undefined }).then(x => x.json());
     const IDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8')), FPS = {};
     for (const p of IDX.packages) if (p.list !== 'hidden') FPS[p.key] = p.fp;
-    const SHELL = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).shell.id;
+    // (the signature's shell: the shell's id and, since the developer tools as folders (plan row MR, row 10), the listed
+    // extras' fingerprints, HOST.extras.fps(): those not refused here, by the index's order)
+    const VJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')), XI = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'extras', 'index.json'), 'utf8')).extras || []; } catch (e) { return []; } })();
+    const XF = Object.fromEntries(XI.filter(m => m && m.api <= 1 && !(Number.isInteger(m.needs) && m.needs > VJ.shell.n)).map(m => [m.key, m.fp]));
+    const SHELL = VJ.shell.id + (Object.keys(XF).length ? ' x' + fingerprint(JSON.stringify(XF)) : '');
     const DEV = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'dev.json'), 'utf8'));
     const devGroup = k => { const i = DEV.steps.findIndex(s => s.cmd === 'open' && s.story === k), j = DEV.steps.findIndex((s, n) => n > i && s.cmd === 'open'); return DEV.steps.slice(i, j < 0 ? undefined : j); };
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });

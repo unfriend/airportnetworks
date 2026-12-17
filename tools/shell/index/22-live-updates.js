@@ -32,8 +32,9 @@ HOST.live = (function () {
   const KEY = /^[a-z][a-z0-9-]{0,31}$/;
   const known = key => !!HOST.meta(key);   // (a story, or a page that is not one: STORY_EXTRA's studio)
   const title = key => { const m = HOST.meta(key) || (self.STORY_LIST || []).find(s => s && s.key === key); return m ? m.title : key; };
-  // the app's root: the relay serves it under s/<n>/ too (a room's fresh shared space, shared.js)
-  const root = () => new URL(/\/s\/\d{1,4}\/(?:index\.html)?$/.test(location.pathname) ? '../../' : './', location.href).href;
+  // the app's root: the relay serves it under s/<n>/ too (a room's fresh shared space, shared.js); the shell's one test of
+  // it, HOST.appRoot (the modules and extras' loading)
+  const root = () => HOST.appRoot();
   // (the app's own list, as version.json's list: the story packages are HOST.packages')
   const listFp = () => HOST.fingerprint(JSON.stringify(HOST.list.filter(s => !s.pkg)));
   // (v276 review) does the site serve a newer shell than this page runs? A story put together when it opens (engine) is

@@ -45,6 +45,9 @@
 //   e6_panels.js; the headset's panel painted on every tab; a shell of 341 or later, F4),
 //   fails once a row's headset drawing throws, naming the tab, and fails, once, where there is no headset panel to paint
 //   (XR.main taken away: a story the engine puts together always has one); skipped with --no-browser.
+// - (the developer tools as folders, plan row MR, row 10) the scan on made-up extras: a developer tool (dev: true) listed
+//   with its global, link and needs; left out with controls, a menu row, the room, load 'xr', without needs or global, with a
+//   global the shell sets, as the second with one global, and a global or a link that is wrong or on an extra that is no tool.
 // usage: node tools/packages/test-check.mjs [--no-browser]   (exits 1 on a failure)
 import fs from 'fs';
 import os from 'os';
@@ -412,6 +415,47 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   fs.writeFileSync(e6, '//#extend\n');
   r = build();
   ok(r.code === 0 && added() && main() === was, 'F2: an //#extend e6_panels.js (no lines of its own) builds as the default does, numRow added', r.out);
+}
+
+// ---- (the developer tools as folders, plan row MR, row 10) the scan's word on a developer tool (extra.json's dev: true):
+// in a made-up copy (stories/list.js, SPEC.md, the page and shared.js, which say what the shell sets, and extras/ alone),
+// one listed with its global, link and needs; and left out, each with its line: controls, a menu row, the room or load
+// 'xr' on one, one without needs, without global, a global the shell sets (a module of HOST.mods's table, a HOST.<name> =
+// of shared.js, a key of the page's HOST object), the second of two with one global, a global on an extra that is no tool
+{
+  const XR = tmp('scanx-');
+  for (const f of ['stories/list.js', 'tools/packages/SPEC.md', 'index.html', 'shared.js']) { fs.mkdirSync(path.dirname(path.join(XR, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(XR, f)); }
+  const tool = o => Object.assign({ api: 1, title: 'A tool', desc: 'A developer tool for the test.', entry: 'main.js', dev: true, global: 'devTry', needs: 1 }, o);
+  const scanX = all => {
+    const X = path.join(XR, 'extras');
+    fs.rmSync(X, { recursive: true, force: true });
+    for (const [k, j] of Object.entries(all)) { fs.mkdirSync(path.join(X, k), { recursive: true }); fs.writeFileSync(path.join(X, k, 'extra.json'), JSON.stringify(j)); fs.writeFileSync(path.join(X, k, 'main.js'), 'HOST.x = 1;\n'); }
+    const r = spawnSync(process.execPath, [path.join(here, 'scan.mjs'), '--root', XR], { encoding: 'utf8' });
+    let ix = null;
+    try { ix = JSON.parse(fs.readFileSync(path.join(X, 'index.json'), 'utf8')); } catch (e) { /* none written */ }
+    return { code: r.status, out: r.stdout + r.stderr, keys: ix ? ix.extras.map(e => e.key) : null, ix };
+  };
+  let r = scanX({ devtry: tool({ link: 'notes', needs: 377 }) });
+  const e = r.ix && r.ix.extras[0];
+  ok(r.code === 0 && e && e.dev === true && e.global === 'devTry' && e.link === 'notes' && e.needs === 377 && /^[0-9a-f]{16}$/.test(e.fp), 'scan: a developer tool listed with dev, global, link and needs', r.out);
+  for (const [o, why] of [[{ controls: ['a'] }, 'controls'], [{ menu: { label: 'Tool' } }, 'menu'], [{ room: true }, 'room'], [{ load: 'xr' }, 'load']]) {
+    r = scanX({ devtry: tool(o) });
+    ok(r.code === 1 && r.keys && !r.keys.length && new RegExp(`left out extras/devtry/: a developer tool \\(dev: true\\) has no ${why}`).test(r.out), `scan: a developer tool with ${why} left out, saying why`, r.out);
+  }
+  r = scanX({ devtry: tool({ needs: undefined }) });
+  ok(r.code === 1 && r.keys && !r.keys.length && /left out extras\/devtry\/: a developer tool \(dev: true\) needs needs/.test(r.out), 'scan: a developer tool without needs left out (an older shell would load it as a game)', r.out);
+  r = scanX({ devtry: tool({ global: undefined }) });
+  ok(r.code === 1 && r.keys && !r.keys.length && /needs global/.test(r.out), 'scan: a developer tool without global left out', r.out);
+  for (const g of ['notes', 'makeIK', 'collab', 'shell', 'extras']) {
+    r = scanX({ devtry: tool({ global: g }) });
+    ok(r.code === 1 && r.keys && !r.keys.length && new RegExp(`global ${g} is a HOST member the shell sets itself`).test(r.out), `scan: a developer tool whose global is the shell's (${g}) left out`, r.out);
+  }
+  r = scanX({ deva: tool(), devb: tool() });
+  ok(r.code === 1 && r.keys && r.keys.join() === 'deva' && /left out extras\/devb\/: global devTry is deva's/.test(r.out), 'scan: two developer tools with one global: the first by key kept, the second left out', r.out);
+  r = scanX({ game: tool({ dev: undefined }) });
+  ok(r.code === 1 && r.keys && !r.keys.length && /global and link are only for a developer tool/.test(r.out), 'scan: a global on an extra that is no developer tool left out', r.out);
+  r = scanX({ devtry: tool({ link: 'room' }) });
+  ok(r.code === 1 && r.keys && !r.keys.length && /link is wrong/.test(r.out), 'scan: a link other than shell or notes left out', r.out);
 }
 
 console.log(bad ? `${checks - bad} of ${checks} checks passed, ${bad} FAILED` : `${checks} of ${checks} checks passed`);
