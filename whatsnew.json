@@ -1,16 +1,16 @@
 {
-  "version": "networks-v375",
+  "version": "networks-v376",
   "date": "2026-12-17",
   "new": [
-    "Nothing should look or behave differently. Behind the scenes, the app now asks each story for what it needs (its chapters, its end, its camera, whether it is still building, its Stories screen) through a small declared hook instead of running pieces of code inside the story.",
-    "The older stories that carry their own code (Back into the cell among them) are read through one stop-gap in the app until they are moved over together."
+    "The goggles' flight, people's bodies and the output page now load through the app's one loader: each file is checked as this release's before it runs, and always fetched from the app's own address, on a page in a fresh shared space too.",
+    "If one of these files fails to load, it is asked for again after half a minute, as the other parts of the app are. Before, it was asked for again at the next try.",
+    "Nothing else should look or behave differently."
   ],
   "test": [
-    "The Stories button and the cards from inside a story and after a change of story, and automatic quality while a story builds, were checked in pretend headsets on both paths: Network theory through its own hook, Back into the cell through the stop-gap.",
-    "Pictures and headset code before and after are the same in Network theory, the example package and Back into the cell.",
-    "The package check now asks every story built on the engine for the hook."
+    "A page in a fresh shared space loads the output page's library once, from the app's own address, and bodies loaded after their joints; a file from another release is refused. Checked in headless pages and pretend headsets.",
+    "The smoke blocks for bodies, the goggles, the headset and the start page's headset pass, and the relay's own test."
   ],
   "untested": [
-    "The Stories screen after a live update in a headset session, and automatic quality's moments while sets build on the Quest 3. Both stories are being played whole on a Quest 3 after this release, against runs taken just before it."
+    "The goggles' flight in a worn headset, people's bodies in a room of two or more headsets, the output page with real MIDI or OSC hardware, and these files offline. The release's short run on a Quest 3 follows."
   ]
 }

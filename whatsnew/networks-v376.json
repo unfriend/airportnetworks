@@ -1,0 +1,16 @@
+{
+  "version": "networks-v376",
+  "date": "2026-12-17",
+  "new": [
+    "The goggles' flight, people's bodies and the output page now load through the app's one loader: each file is checked as this release's before it runs, and always fetched from the app's own address, on a page in a fresh shared space too.",
+    "If one of these files fails to load, it is asked for again after half a minute, as the other parts of the app are. Before, it was asked for again at the next try.",
+    "Nothing else should look or behave differently."
+  ],
+  "test": [
+    "A page in a fresh shared space loads the output page's library once, from the app's own address, and bodies loaded after their joints; a file from another release is refused. Checked in headless pages and pretend headsets.",
+    "The smoke blocks for bodies, the goggles, the headset and the start page's headset pass, and the relay's own test."
+  ],
+  "untested": [
+    "The goggles' flight in a worn headset, people's bodies in a room of two or more headsets, the output page with real MIDI or OSC hardware, and these files offline. The release's short run on a Quest 3 follows."
+  ]
+}
