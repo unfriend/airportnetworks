@@ -117,7 +117,12 @@ server an id joining, coming back, refused, leaving or timing out and an id that
 address or its network's id. With `--public` (or its parts) the start lines also say what it allows, refusals are
 counted (`sockets refused: origin not allowed (3)`, one line per kind every few seconds, never an address) and no line
 names a member (no names on the hello lines), and the lines with addresses to open on a LAN are left out. It stops
-cleanly on SIGTERM (telling every member, close code 1001).
+cleanly on SIGTERM (telling every member, close code 1001). Every line goes through one scrub (`log()` and `say()` in
+`server.mjs`): a string, a string in an array or plain object it prints, an error's message and stack lose `?token=`,
+`key=` and the key in `/peerjs/<key>/` (shown as `***`), whoever wrote the line. A promise that fails with nobody to hear
+it is said (`error unhandled: ...`) and the relay goes on; an exception nobody caught is said (`error uncaught: ...`,
+scrubbed, also with `--quiet`) and the relay ends with exit code 1, so its container starts it afresh (Coolify's
+restart; with `--keep` the rooms come back as last written, at most 5 s old).
 
 Headsets need a secure context for WebXR (`https://`, or `http://localhost`), and a page on `https://` can only
 open `wss://` sockets. `--lan` takes care of both on a local network: it makes a certificate of its own for
@@ -155,8 +160,8 @@ asdf10k-collab-backend](docs/protocol.md#compared-with-asdf10k-collab-backend) l
   device behind an event's router shares one address). Nor is an unknown room code asked with the right password: the
   password is the gate, and after a relay restart every kept room is unknown for a moment, so ten headsets bringing their
   rooms back would lock their own address out (`--guesses` still limits unknown codes under `--public`).
-- **Never logged:** the start line says a password is needed, never which; a URL in an error line loses `?token=`, `key=`
-  and the key in `/peerjs/<key>/`; the headsets' logs never hold it (the app strips it).
+- **Never logged:** the start line says a password is needed, never which; every log line loses `?token=`, `key=`
+  and the key in `/peerjs/<key>/` (the log scrubs each line itself, not each caller); the headsets' logs never hold it (the app strips it).
 - **In the app** (docs/agents/shared-rooms.md, "Shared rooms"): each device enters it once, on a page in the Shared dialog (*This relay
   needs its password*, a password field and **Use**; *That is not this relay's password* after a wrong one; **Forget the
   password** in its relay part), in a headset under the menu's **Circles** tab, **Relay password** (a keypad page of the
