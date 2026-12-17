@@ -262,7 +262,7 @@
   const DEF_X = { reset: 'The room\'s reset: this device\'s settings are the defaults again, and developer mode is off.',
     join: 'This room starts every device from the defaults: this device\'s settings are the defaults again, and developer mode is off.',
     link: 'The room\'s link starts a device from the defaults: this device\'s settings are the defaults again, and developer mode is off.' };
-  // a headset (what the reset reaches): a headset's browser by its user agent (IS_HEADSET: a Quest's flat page too), or any
+  // a headset (what the reset reached until the settings' table; now the asking's and the tests' word): a headset's browser by its user agent (IS_HEADSET: a Quest's flat page too), or any
   // device in a headset session now (a PC's VR; the tests' pretend headsets); never a phone, a camera or the output page
   const headsetDev = () => !OUT.on && !CAM.on && (IS_HEADSET || (!!HOST.session && !phoneDev()));
   // what the reset reaches (the owner, 17 December 2026: *Every true setting*, on pages and preview cameras too): every
