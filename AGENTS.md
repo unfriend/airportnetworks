@@ -248,8 +248,9 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 - Bump `VERSION` in `sw.js` whenever an app file outside a package changes, or installed copies (and headsets)
   keep serving the old cache; then run `node tools/release.mjs`, commit what it writes and rewrite `whatsnew.json`.
-- A new file the app needs goes into `sw.js` `SHELL` and into `relay/server.mjs` `APP_FILES` or `APP_DIRS`
-  (a package's files are its own); `node relay/test.mjs` checks every file `SHELL` names.
+- A new file the app needs goes into `tools/app-files.mjs` (a package's files are its own); `node tools/release.mjs`
+  stamps `sw.js` `SHELL`, the page's `HOST.mods` table and the relay's lists from it, and its `--check` says when one is
+  out of step (`docs/agents/releases.md`, "The app's files").
 - A story's branch touches only `packages/<key>/` and `packages/index.json` (written by the scan; a conflict in it is
   settled by running `node tools/packages/scan.mjs` again, never by hand). The story table here, `README.txt`,
   `docs/agents/*` and `docs/narration-timings.txt` are brought up to date at a release, never in a story's branch; a

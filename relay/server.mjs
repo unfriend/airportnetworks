@@ -1903,23 +1903,13 @@ function contentTag(file, st) {
 }
 const ROOT = OPT.static ? path.resolve(OPT.static) : '';
 const REAL = ROOT ? fs.realpathSync(ROOT) : '';
-// Only the app's own files are served, not the rest of the repository (the authors' data in ikerdata/,
-// tools/, docs/, the relay's certificate): these files at the top, and the files directly inside these
-// folders. Everything index.html, sw.js (SHELL, AUDIO) and the stories load is here; add what the app gains.
-// (p2p/ is the peer-to-peer test page, at /p2p/: with &peer= it can use this relay's introduction server; room-test/ is
-// the room and depth test page for a Quest 3, at /room-test/. Neither is part of the app. examples/ holds the studio's
-// example scenes, v137: scene folders with their listings as tools/studio/scan.mjs writes them, so deeper, as a scene's
-// files are: examples/<scene>/<at most 4 folders>/<file>. basis/ holds Basis Universal's encoder and transcoder, v151:
-// the studio's KTX2 textures, written in its pages' workers and transcoded as a model loads; tools/studio/engine/ktx2.js.
-// packages/ holds the story packages, served deep as examples/ is: packages/<key>/<at most 4 folders>/<file>, and their
-// index; tools/packages/SPEC.md. extras/ holds the extras, v373 (the spaceships), served deep as packages/ is, with their
-// index: extras/README.md. fonts/ holds the app's font, B612, v213. Like every app folder it is only ever read here: no endpoint writes to it)
-const APP_FILES = new Set(['index.html', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'three.LICENSE.txt',
-  'peerjs.min.js', 'PEERJS-LICENSE.txt', 'proteins.html', 'spatial.html', 'README.txt', 'version.json', 'whatsnew.json', 'lowpoly.js', 'output.js',
-  'LICENSE', 'NOTICE.md',   // (the project's licence and notices go with every copy of the app it serves)
-  'logbook.html', 'logbook.js', 'logbook.css',   // (the developer logbook's page, not the app's and not in sw.js: it reads the scene logbook, behind the password; tools/logbook/)
-  'headsets.html', 'headsets.js', 'headsets.css',   // (the headset overview (HO), a page for a laptop or tablet beside the logbook, not the app's and not in sw.js: it reads /api/bench behind the password; tools/bench/SPEC.md 41)
-  'architecture.html']);   // (the architecture page, a public page beside the app, not in sw.js: written by tools/docs/arch.mjs, static)
+// Only the app's own files are served, not the rest of the repository (the authors' data in ikerdata/, tools/, docs/, the
+// relay's certificate): these files at the top, and the files directly inside these folders (APP_DIRS; deeper in APP_DEEP:
+// examples/<scene>/, packages/<key>/, extras/<key>/ and bench/, at most five folders further). The lists are stamped from
+// tools/app-files.mjs by tools/release.mjs (the relay's image holds no tools/, so it cannot read that file as it starts),
+// which says why each file and folder is here and which of them sw.js caches. Every folder is only ever read here: no
+// endpoint writes to it
+const APP_FILES = new Set(['index.html', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'ik.js', 'bodies.js', 'flight.js', 'proteins.html', 'spatial.html', 'lowpoly.js', 'three.min.js', 'three-compat.js', 'peerjs.min.js', 'output.js', 'manifest.webmanifest', 'sw.js', 'three-r128.min.js', 'three-r187.min.js', 'three.LICENSE.txt', 'PEERJS-LICENSE.txt', 'README.txt', 'version.json', 'whatsnew.json', 'LICENSE', 'NOTICE.md', 'logbook.html', 'logbook.js', 'logbook.css', 'headsets.html', 'headsets.js', 'headsets.css', 'architecture.html']);   // (stamped by tools/release.mjs from tools/app-files.mjs, where each file's reason is: edit that, then run it)
 // the logbook's page as this relay sends it: a narrower policy than its own meta (which must also serve a copy on another
 // host): connections only to this relay and its R2 bucket's signed links, and never inside another page's frame
 const LOGBOOK_HEAD = { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'" +
@@ -1933,7 +1923,7 @@ const HEADSETS_HEAD = { 'Content-Security-Policy': "default-src 'none'; script-s
 // the architecture page as this relay sends it: no script at all (the page has none), its one inline style element, its
 // font from fonts/, nothing fetched from elsewhere
 const ARCH_HEAD = { 'Content-Security-Policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'" };
-const APP_DIRS = new Set(['stories', 'icons', 'p2p', 'room-test', 'examples', 'notes', 'whatsnew', 'basis', 'packages', 'extras', 'fonts', 'bench']), APP_DEEP = new Set(['examples', 'packages', 'extras', 'bench']);
+const APP_DIRS = new Set(['stories', 'icons', 'p2p', 'room-test', 'examples', 'notes', 'whatsnew', 'basis', 'packages', 'extras', 'fonts', 'bench']), APP_DEEP = new Set(['examples', 'packages', 'extras', 'bench']);   // (stamped by tools/release.mjs from tools/app-files.mjs, where each file's reason is: edit that, then run it)
 const appFile = segs => ((segs.length === 1 && APP_FILES.has(segs[0])) || (segs.length === 2 && APP_DIRS.has(segs[0])) || (segs.length > 2 && segs.length <= 7 && APP_DEEP.has(segs[0])));
 
 async function serve(req, res, url) {
@@ -2053,6 +2043,7 @@ async function sendBuf(req, res, buf, type, fp, extra = {}) {
 // 'extras/index.json', fp }: the pages reload, and so fetch the extras it names afresh); with --build a change to a file
 // in an extra's folder runs tools/packages/scan.mjs, which writes that index (an extra's file runs only when the index
 // names its fingerprint).
+// (a copy of tools/lib/fingerprint.mjs, which the relay's image does not hold: node tools/release.mjs --check holds it to that)
 function fingerprint(s) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
@@ -2061,7 +2052,7 @@ function fingerprint(s) {
   return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
 }
 const WATCH = OPT.watch ? fs.realpathSync(path.resolve(OPT.watch === true ? OPT.static : OPT.watch)) : '';
-const SHELL_FILES = ['index.html', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'sw.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js'];   // (three-r128.min.js, three-r187.min.js: the copies a page's chooser writes, three.js stage 1; output.js: the output page's, loaded on demand as peerjs.min.js is; ik.js and bodies.js: people's bodies, likewise, v164; flight.js: the VR goggles' game, v197)
+const SHELL_FILES = ['index.html', 'shared.js', 'home.js', 'three.min.js', 'three-r128.min.js', 'three-r187.min.js', 'three-compat.js', 'peerjs.min.js', 'output.js', 'sfx.js', 'occlusion.js', 'notes.js', 'perfrun.js', 'bench.js', 'engine.js', 'globe-land.js', 'takes.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js'];   // (stamped by tools/release.mjs from tools/app-files.mjs, where each file's reason is: edit that, then run it)
 const STORY_FILE = /^([a-z][a-z0-9-]{0,31})\.js$/;
 const W = { fps: new Map(), timers: new Map(), clients: new Set(), builds: new Map(), queue: new Set(), building: '', buildT: 0,
   // (--build, slice P1-8: the who-takes-what table as last read, every file it names, whether a newer one is being read and

@@ -31,6 +31,7 @@ import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { strip, lint } from './lint.mjs';
 import { shellRelease } from '../lib/shell.mjs';
+import { fingerprint } from '../lib/fingerprint.mjs';
 // (the build's warnings on XDEF's controls, ctlWarnings: none where tools/engine/story.mjs cannot be read)
 const CTL_WARN = await import('../engine/story.mjs').then(m => m.ctlWarnings, () => null);
 // (T1) the story's words: the keys main.js names nowhere (tools/engine/text.mjs)
@@ -410,14 +411,7 @@ function playwrightFix(msg) {
     : 'install it there, npm i --no-save playwright && npx playwright install chromium, or set PLAYWRIGHT_MODULE to a copy\'s index.mjs'} (tools/packages/AUTHORING.md, section 10)`;
 }
 async function load() {
-  // the index of this package alone, fingerprinted as tools/packages/scan.mjs does
-  function fingerprint(s) {
-    let a = 0xdeadbeef, b = 0x41c6ce57;
-    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-    return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
-  }
+  // the index of this package alone, fingerprinted as tools/packages/scan.mjs does (tools/lib/fingerprint.mjs)
   const TEXT = /\.(js|mjs|json|md|txt|css|html|svg|csv|tsv|xml|gltf|obj|mtl|glsl|vert|frag|ya?ml)$/i;
   const files = {};
   for (const r of served.filter(r => r.split('/').length <= 5).sort()) { const b = fs.readFileSync(path.join(base, r)); files[r] = fingerprint(TEXT.test(r) ? b.toString('utf8').replace(/^﻿/, '') : b.toString('latin1')); }

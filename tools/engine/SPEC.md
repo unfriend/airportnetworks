@@ -2064,9 +2064,10 @@ only for a story whose text names it.
   load*, and the next opening asks again). With the service worker installed both are in its cache from the install
   (`SHELL`), and `sw.js`'s `fresh()` answers a shell file from that copy when the network fails or has not answered in
   4 s, so only a page without its worker yet (a first visit) meets the network alone. To measure on the next headset run.
-- In `sw.js` `SHELL` (so it is there offline: the install takes it with the shell), the relay's `APP_FILES` and
-  `SHELL_FILES`, `release.mjs`'s `MODS` and the shell's id, the overlay's `APP_TOP`, `tools/live.mjs`'s and the smoke's
-  release-step copies. A change to the land is a shell release, as a change to a part is.
+- In `tools/app-files.mjs` (the list of the app's files, since 17 December 2026): from it `sw.js` `SHELL` (so it is there
+  offline: the install takes it with the shell), the relay's `APP_FILES` and `SHELL_FILES`, the page's `HOST.mods` table,
+  the shell's id, the overlay's `APP_TOP`, `tools/live.mjs`'s and the smoke's release-step copies. A change to the land
+  is a shell release, as a change to a part is.
 - `tools/engine/story.mjs`'s proof (each build's `--check`) runs `engine.js` and then each file `awayFor` names, joins
   their parts as the shell does, and puts the story together with that: airports, pass and the exposome are their whole
   programs byte for byte.

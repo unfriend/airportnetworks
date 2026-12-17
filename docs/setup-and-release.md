@@ -270,19 +270,18 @@ is GitHub Pages' custom domain for `main`.
 4. **Bump `VERSION` in `sw.js`** (`sed -n 3p sw.js` prints the current one; a change to
    one package's files alone needs no new `VERSION` since v193: `node tools/release.mjs` with the same one updates
    `version.json`, `docs/agents/packages.md`) after any change to a file the app
-   serves (the list of those files is `SHELL` in `sw.js`, and `APP_FILES` and `APP_DIRS` in `relay/server.mjs` for the relay). For a new
-   file the app needs, add it to `SHELL` in `sw.js` (`node tools/release.mjs` writes its story files); a package's files
-   are its own (`packages/`, its own cache) and a story's narration is in its package (`packages/<key>/audio/`) since
-   v187. If the new file is not directly inside `stories/` or `icons/` (or in `packages/`), also add it to `APP_FILES` in
-   `relay/server.mjs`. A new story is a package since v187 (`tools/packages/SPEC.md`), its place an `order` in its own `story.json`.
+   serves (the list of those files is `tools/app-files.mjs`). For a new file the app needs, add its entry to `FILES` in
+   `tools/app-files.mjs` (a module loaded on demand also its line in `MODULES`), then run `node tools/release.mjs`, which
+   stamps `sw.js` `SHELL`, the page's `HOST.mods` table and the relay's lists from it; never edit those lists by hand
+   (`docs/agents/releases.md`, "The app's files"). A package's files are its own (`packages/`, its own cache) and a
+   story's narration is in its package (`packages/<key>/audio/`) since v187. A new story is a package since v187 (`tools/packages/SPEC.md`), its place an `order` in its own `story.json`.
 5. **Bump `FORMAT` in `shared.js`** (`grep -n "FORMAT = " shared.js | head -2` prints it) when the shared keys, or the shape of a story's
    `collab.state()`, change. A room refuses pages that have another format, so every device in a room has to update
    together. A new story alone no longer needs it: a device that does not know it yet shows its station as needing an
    update.
 5b. **Write the release file:** `node tools/release.mjs`, after the `VERSION` bump. It writes `version.json` (the
    release, the format, the shell's fingerprint and per story its file's fingerprint and the oldest shell it needs)
-   and stamps the shell's release into `index.html` (`HOST.shell`) and the fingerprints of the shell's modules (`occlusion.js`,
-   `notes.js`, `perfrun.js`, `bench.js`, `takes.js`, `engine.js`, `globe-land.js`) into its `MODS_FP`, so a page runs one of those files only if it is the release's own (after editing any of
+   and stamps the shell's release into `index.html` (`HOST.shell`) and the fingerprints of the shell's modules (`MODULES` in `tools/app-files.mjs`) into its `MODS_FP`, so a page runs one of those files only if it is the release's own (after editing any of
    them, run it again; an extra's files (`extras/<key>/`) are not stamped, `node tools/packages/scan.mjs` fingerprints them; it refuses to run if `index.html` has no `MODS_FP` stamp, and `--check` fails while the stamp
    is stale; `docs/agents/shell.md`, "The shell's modules on demand"); commit both. Running pages read it about once a
    minute and take the release: new and changed stories by themselves (a changed story on show at a quiet moment),

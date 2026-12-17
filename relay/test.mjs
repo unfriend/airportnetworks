@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stories as storiesOf } from '../tools/stories.mjs';
 import { loadThree, threeFile, threeRev } from '../tools/lib/three.mjs';
+import { fingerprint } from '../tools/lib/fingerprint.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -3081,13 +3082,7 @@ async function benchRelaySteps(rq, B, H, T, PASS) {
 // script jobs, with its request helper, the bench relay's port, the password's headers and its scratch folder
 async function benchLoopSteps(rq, B, H, T, PASS) {
   const HSQ = 'ques0001', HSP = 'phon0001';
-  const fpOf = s => {   // (index.html's HOST.fingerprint, as tools/packages/scan.mjs and the relay compute it)
-    let a = 0xdeadbeef, b = 0x41c6ce57;
-    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-    return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
-  };
+  const fpOf = fingerprint;   // (tools/lib/fingerprint.mjs: index.html's HOST.fingerprint, as tools/packages/scan.mjs and the relay compute it)
   await step('bench: the shorter loop\'s steps (ab, budget, replay, trace, record) and kind, accepted and refused', async () => {
     const bad = async (b, re, what) => { const r = await rq(B, 'POST', '/api/bench/jobs', b); ok(r.status === 400 && re.test(r.json().error), what + ' (' + r.status + ' ' + r.text.slice(0, 100) + ')'); };
     const good = async (b, what) => { const r = await rq(B, 'POST', '/api/bench/jobs', b); ok(r.status === 201, what + ' (' + r.status + ' ' + r.text.slice(0, 100) + ')'); if (r.status === 201) await rq(B, 'POST', `/api/bench/jobs/${r.json().id}/delete`, {}); return r.status === 201 ? r.json().id : ''; };
@@ -4195,13 +4190,6 @@ try {
 
   await step('--watch: ping says so, /api/watch streams hello, story, list and shell; --build builds a story', async () => {
     ok(!(await req('GET', '/api/ping')).json().watch && (await req('GET', '/api/watch')).status === 404, 'not watching: no watch in ping, /api/watch 404');
-    const fingerprint = s => {   // (index.html's HOST.fingerprint)
-      let a = 0xdeadbeef, b = 0x41c6ce57;
-      for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-      a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-      b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-      return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
-    };
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-watch-')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t); };
     put('index.html', '<!doctype html><title>t</title>'); put('shared.js', '// s'); put('sw.js', '// w'); put('stories/a.js', '// a'); put('stories/list.js', 'self.STORY_LIST = [];');
     // a built story: tools/a/build.mjs writes stories/a.js from its source; tools/b's build fails
@@ -4260,13 +4248,6 @@ try {
   });
 
   await step('--build: the files another story\'s build takes (tools/engine/uses.mjs --json): a taken file, in src/ or not, rebuilds its taker; a change seen before the table came is done again when it comes', async () => {
-    const fingerprint = s => {   // (index.html's HOST.fingerprint)
-      let a = 0xdeadbeef, b = 0x41c6ce57;
-      for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-      a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-      b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-      return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
-    };
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-uses-')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t); };
     put('index.html', '<!doctype html><title>t</title>'); put('shared.js', '// s'); put('sw.js', '// w'); put('stories/list.js', 'self.STORY_LIST = [];');
     // (a stand-in table, slow on purpose, 3 s: a change made at once comes while it is being read) the taker takes the

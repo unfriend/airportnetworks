@@ -224,6 +224,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `EXTRA_TESTS`, `LEFT_TESTS`, read by `tools/test-own.mjs`).
 - `tools/checks.mjs` (plan row MR) - every cheap check of that table in one command, a line each and a total (`--all`,
   `--list`, `<name>`, `--write-doc` for `releases.md`'s "Built files" table); its test `tools/test-checks.mjs`.
+- `tools/lib/app-files.mjs` - reads `tools/app-files.mjs` for the tools (`swShell`, `shellIdFiles`, `relayFiles`,
+  `appFiles`, `scanFiles`, `roles`) and holds the stamps `tools/release.mjs` writes and checks (`STAMPS`, `stamp`,
+  `problems`). `tools/lib/fingerprint.mjs` - the one fingerprint of the Node tools (`fingerprint`), and `copies(root)`,
+  which `release.mjs --check` uses to hold the three text copies (the page's, `sw.js`'s, the relay's) to it.
 - `tools/lib/three.mjs` - which copy a tool loads (`THREE_REV`, `--three`, `loadThree`, `routeThree`, `threeArg`,
   `threeFile(rev, root)` and `defaultRev(root)`: r187 by default, a tree from before the flip known by its files).
   `tools/three/` - `vendor.mjs` (since 16 December 2026 it runs `tools/vendor/three.mjs`), `README.md` (compat's full list, the repairs left for later steps),
@@ -402,8 +406,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/sfx-cues.mjs` - the stories' sound cues checked without listening (see "Sound effects");
   `tools/update.mjs` - update test for the service worker; `tools/live.mjs` -
   hot reload and live updates test; `tools/release.mjs` - writes `version.json`
-  (a release step), stamps `index.html`'s `MODS_FP` (the fingerprints of `occlusion.js`, `notes.js`, `perfrun.js`, `bench.js`, `engine.js`, `globe-land.js` and `takes.js`; it refuses to run without the stamp, `--check` fails while it is stale; "The shell's modules on demand" in shell.md), and `sw.js`'s story files (`SHELL`: the studio, from `stories/list.js`; the design room's until v217) and narrations (`AUDIO`:
-  empty since v187, there is no `audio/` folder; each story's narration is in its package); `tools/collab.mjs` -
+  (a release step), stamps `index.html`'s `MODS_FP` (the fingerprints of the modules `tools/app-files.mjs` lists; it refuses to run without the stamp, `--check` fails while it is stale; "The shell's modules on demand" in shell.md), and the lists stamped from `tools/app-files.mjs`: `sw.js` `SHELL` (its story files from `stories/list.js`), the page's `HOST.mods` `FILES` and the relay's `APP_FILES`, `APP_DIRS` and `SHELL_FILES` (`releases.md`, "The app's files");
+  `tools/app-files.mjs` - the list of the app's files a person edits: each file outside the packages (cached by the
+  service worker or served by the relay only, and why; its place in the shell's fingerprint; its role on the
+  architecture page), the modules `HOST.mods` loads, the folders the relay serves (17 December 2026); `tools/collab.mjs` -
   shared rooms test (see Testing); `tools/narration.mjs` - writes
   `docs/narration.md` from the running stories; `tools/pace.mjs` - writes the
   `NARRATION_SYNC` that paces a story without a recording (see "Inside a story").
