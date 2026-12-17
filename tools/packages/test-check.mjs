@@ -254,7 +254,7 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   ok(r.code === 1 && /^FAIL \S*grpx\/src\/sets\/a\.js:3: uses HOST\.cards, which is in the shell group, not the story group: a story's own code uses only HOST's story group/m.test(r.out)
     && /^FAIL \S*grpx\/src\/sets\/a\.js:4: uses HOST\.collab\.internals, which is in the tools group/m.test(r.out) && /^FAIL \S*grpx\/src\/sets\/a\.js:5: uses HOST\.notes\.runEvent, which is only for drawlab/m.test(r.out)
     && !/HOST\.room/.test(r.out), 'check.mjs: a story\'s own source using a shell name, a tools member and another story\'s only name fails, each with its line; a story name passes', r.out);
-  grp(gx, "HOST.room.inRoom(); HOST.made.up();\n");
+  grp(gx, 'HOST.room.inRoom(); HOST' + '.made.up();\n');   // (written apart, so the groups check of this file does not read a name in no group)
   r = runIn(gx);
   ok(r.code === 1 && /uses HOST\.made, which is in no group of tools\/spec\/surface\.json/.test(r.out), 'check.mjs: a name in no group fails', r.out);
   grp(dl, "if (HOST.notes) HOST.notes.runEvent('x');\n");

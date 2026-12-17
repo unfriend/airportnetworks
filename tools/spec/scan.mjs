@@ -387,7 +387,7 @@ const RANK = { story: 0, shell: 1, tools: 2 };
 export const FILES_SEED = {
   'packages/*/src/**': 'story:<package>',
   'tools/engine/**/*.js': 'story',
-  'tools/packages/template*/src/**': 'story',
+  'tools/packages/template*/engine/**': 'story', 'tools/packages/template*/sets/**': 'story',
   'tools/studio/engine/**': 'story:studio',
   'tools/studio/sets/**': 'story:studio',
   'index.html': 'skip', 'shared.js': 'skip', 'home.js': 'skip', 'engine.js': 'skip', 'globe-land.js': 'skip', 'stories/studio*.js': 'skip',

@@ -103,7 +103,9 @@ const say = t => A[t] || t;
 const sayAll = t => { const p = String(t).split('|'); return p.length === 1 ? say(p[0]) : p.slice(0, -1).map(say).join(', ') + ' or ' + say(p[p.length - 1]) + ' (by state)'; };
 
 // ---- the sources (static)
-const scan = S.scanAll(ROOT), pageScan = S.scanPage(ROOT);
+// (read only where a check needs them: --only groups, one of the cheap checks, reads neither)
+const needScan = WRITE || needPage || on('scan') || on('storage');
+const scan = needScan ? S.scanAll(ROOT) : null, pageScan = needScan ? S.scanPage(ROOT) : null;
 const shellNames = S.shellFiles(ROOT);
 const shellText = Object.fromEntries(shellNames.map(f => [f, read(f)]));
 // the shell file that sets HOST.<name> (a module's member: bench.js sets HOST.bench), or ''

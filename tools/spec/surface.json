@@ -3,7 +3,8 @@
  "files": {
   "packages/*/src/**": "story:<package>",
   "tools/engine/**/*.js": "story",
-  "tools/packages/template*/src/**": "story",
+  "tools/packages/template*/engine/**": "story",
+  "tools/packages/template*/sets/**": "story",
   "tools/studio/engine/**": "story:studio",
   "tools/studio/sets/**": "story:studio",
   "index.html": "skip",
