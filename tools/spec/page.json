@@ -4,10 +4,11 @@
   "arrBar": "html",
   "arrEd": "index.html",
   "bar": "html",
-  "benchBar": "bench.js",
-  "benchCard": "bench.js",
-  "benchEnter": "bench.js",
-  "benchOff": "bench.js",
+  "benchBar": "extras/bench/bench.js",
+  "benchCard": "extras/bench/bench.js",
+  "benchEnter": "extras/bench/bench.js",
+  "benchOff": "extras/bench/bench.js",
+  "benchWait": "index.html",
   "btnAR": "html",
   "btnDev": "html",
   "btnFocus": "html",
@@ -103,6 +104,7 @@
   "aqLevels",
   "arInvite",
   "benchBorrow",
+  "benchId",
   "benchLong",
   "benchOn",
   "benchPlan",
@@ -190,32 +192,32 @@
    "index.html"
   ],
   "benchAuto": [
-   "bench.js"
+   "extras/bench/bench.js"
   ],
   "benchBorrow": [
-   "bench.js",
+   "extras/bench/bench.js",
    "index.html"
   ],
   "benchJob": [
-   "bench.js",
+   "extras/bench/bench.js",
    "index.html"
   ],
   "benchLong": [
-   "bench.js"
+   "extras/bench/bench.js"
   ],
   "benchOn": [
-   "bench.js",
+   "extras/bench/bench.js",
    "index.html"
   ],
   "benchRoom": [
-   "bench.js",
+   "extras/bench/bench.js",
    "index.html"
   ],
   "benchSig": [
-   "bench.js"
+   "extras/bench/bench.js"
   ],
   "benchWant": [
-   "bench.js"
+   "extras/bench/bench.js"
   ],
   "collabAutoAll": [
    "index.html"
@@ -228,7 +230,7 @@
    "shared.js"
   ],
   "collabHere": [
-   "bench.js"
+   "extras/bench/bench.js"
   ],
   "collabNet": [
    "shared.js"
@@ -258,7 +260,7 @@
    "shared.js"
   ],
   "collabRoom.": [
-   "bench.js"
+   "extras/bench/bench.js"
   ],
   "devChecks": [
    "extras/notebook/notes.js"
@@ -279,7 +281,7 @@
    "index.html"
   ],
   "liveReloadAt": [
-   "bench.js",
+   "extras/bench/bench.js",
    "index.html"
   ],
   "liveSound": [
@@ -354,7 +356,7 @@
    "shared.js"
   ],
   "threeRev": [
-   "bench.js",
+   "extras/bench/bench.js",
    "index.html"
   ],
   "tutorialHold": [
@@ -547,6 +549,22 @@
   "order": "tools/packages/scan.mjs (the Stories screen's order, written into packages/index.json)"
  },
  "extrasOwn": {
+  "bench": {
+   "storage": [
+    "benchId",
+    "benchLong",
+    "benchPlan",
+    "benchSig"
+   ],
+   "settings": [
+    "benchAuto",
+    "benchLong",
+    "benchSig",
+    "benchWant",
+    "collabHere",
+    "collabRoom."
+   ]
+  },
   "notebook": {
    "storage": [
     "devReplay",
