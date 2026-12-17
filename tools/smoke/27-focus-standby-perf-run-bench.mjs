@@ -741,6 +741,11 @@ block('perf run', async () => {
     const TWO = ['perfrun-card', 'handson-card'], ALL = TWO.concat('bench-card');   // (v232: the headset bench's card after them)
     try {
       await xp.goto(base + 'index.html#experiments');
+      // (headless Chromium fires no requestAnimationFrame for about 30 s after this block's second step, the pretend headset's
+      // run-through, on a fresh blank page too; Playwright's click (its "stable" check) and waitForFunction's default polling
+      // both wait on a frame, so this step timed out or found no length on the card. It waits here until frames run, polled
+      // by time (polling: 1000, a timer in the page, which needs no frame) and answered by a frame: docs/agents/testing.md)
+      await xp.waitForFunction(() => new Promise(r => requestAnimationFrame(() => r(true))), null, { timeout: 120000, polling: 1000 });
       await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.dev && HOST.picking && HOST.menu.at === 'experiments' && document.querySelector('#picker .card[data-story="stories"]'), null, { timeout: 60000 });
       const page = () => xp.evaluate(() => [...document.querySelectorAll('#picker .card')].map(c => c.dataset.story));
       const st0 = await xp.evaluate(() => HOST.stories().map(m => m.key).join());

@@ -5,21 +5,21 @@
 - 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
 - 117: Which suite after which change (23.4 KB)
 - 188: The contract test (three.js stage 1) (2.8 KB)
-- 213: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 257: Cross-checks with pinned libraries (2.4 KB)
-- 277: Listing the tests and the docs' tools (6.3 KB)
-- 344: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 395: The smoke test (`tools/smoke.mjs`) (85.7 KB)
-  - 458: Smoke blocks (49.9 KB)
-  - 543: `--only <words>` and `--block <id>` (2.1 KB)
-  - 565: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 575: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 819: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
-- 917: Other tools (54.0 KB)
-- 990: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1002: Known red results on this machine (31.4 KB)
-- 1065: Traps for a test writer (12.1 KB)
-- 1178: Useful URL hashes and the console (4.8 KB)
+- 213: The two copies of three.js (TJ stage 1, v364) (4.7 KB)
+- 260: Cross-checks with pinned libraries (2.4 KB)
+- 280: Listing the tests and the docs' tools (6.3 KB)
+- 347: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 398: The smoke test (`tools/smoke.mjs`) (85.7 KB)
+  - 461: Smoke blocks (49.9 KB)
+  - 546: `--only <words>` and `--block <id>` (2.1 KB)
+  - 568: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 578: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 822: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
+- 920: Other tools (54.0 KB)
+- 993: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1005: Known red results on this machine (31.4 KB)
+- 1068: Traps for a test writer (12.1 KB)
+- 1181: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -250,9 +250,12 @@ Since the flip (step 10, v370) r187 is the default (`three.min.js`) and r128 the
   to 13 %); live simulations (pass, flock, robots) and label text (topo, cdk5 explore under 0.8 %).
 - **`xrsame --exact`:** starter-protein's 87 values (`.a.pts.1`, sixth decimal) differ before against before too (its
   real-time motion). **`panelsame`:** drawlab's one moment is its panel's "read in N ms".
-- **smoke `perf run` is flaky in headless Chromium:** it stops firing `requestAnimationFrame` for more than a second, so
-  the cards step fails (*no length from perfrun.js on the card*) or a page times out after 60 s. It failed 5 in 6 on the
-  changed tree and 1 in 3 on a byte-identical copy of the old one: the machine's, not a regression; run it again.
+- **smoke `perf run`, the cards step (third), was red on this machine until 17 December 2026:** after the block's second
+  step (the pretend headset's run-through) headless Chromium fires no `requestAnimationFrame` for about 30 s, on a fresh
+  blank page too, and Playwright's click (its "stable" check) and `waitForFunction`'s default polling both wait on a frame,
+  so the step timed out or said *no length from perfrun.js on the card*. The step now waits first until a frame runs,
+  polled by time (`polling: 1000`, which needs no frame), up to 120 s; green three times in a row since. Why the browser
+  goes without frames for that long is not known: a step that waits on frames after a headset run-through waits the same way.
 
 ## Cross-checks with pinned libraries
 
