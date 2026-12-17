@@ -517,6 +517,10 @@ link with &fresh (#s=XYZ&fresh) starts the headset that opens it from the
 defaults. Laptops, phones, cameras, the output page and the device that pressed
 keep their own; the relay's password, the bench, places, anchors and the room's
 alignment are never reset. Shared rooms use format networks-70 since then.
+Since the settings' table (December 2026) the reset and Defaults on joining
+reach every other device in the room, pages, phones and the preview camera too,
+and every setting but anchors and the copy of three.js; only the output page
+and the device that pressed keep their own.
 Join and leave sounds (v329, developer mode, in a shared room): the headset
 menu's Debug tab (beside Defaults on joining) and a page's Shared dialog (its own
 row) turn the two soft notes for someone joining or leaving off or on for

@@ -1905,11 +1905,11 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
 ## Developer mode (`HOST.dev`)
 
 - Everyone's settings back to the defaults (v328, developer mode, in a shared room): the Debug tab's *Reset everyone's
-  settings* and *Defaults on joining*, and the Shared dialog's row, put every other headset's settings (everything its
-  menu's Settings tab shows, this headset's own Debug rows) back to the app's defaults and developer mode off, live through
-  the setters the menu uses (`HOST.xr.ownDefaults`, `HOST.audio.xrDefault`, `HOST.xr.sharpDefaults`, `HOST.panels.defaults`,
-  `HOST.occlusion.defaults`, then `HOST.dev.set(false)`); the list of what is reset and kept is `SETTINGS_DEFAULTS` in
-  `shared.js`: `docs/agents/shared-rooms.md`, "Everyone's settings back to the defaults (developer mode)".
+  settings* and *Defaults on joining*, and the Shared dialog's row, put every other device's settings (headsets, pages,
+  phones and the preview camera; never the output page) back to the app's defaults and developer mode off: every true
+  setting of the table (`HOST.settings`) but anchors and the copy of three.js, live through the owners' setters (the same
+  side effects as a person's change), then `HOST.dev.set(false)`; the rows are `SETTINGS_DEFAULTS` and the two kept
+  `SETTINGS_SKIP` in `shared.js`: `docs/agents/shared-rooms.md`, "Everyone's settings back to the defaults (developer mode)".
 - Developer mode (`HOST.dev` in `index.html`, `NEWS` in `shared.js`: a box at the start of a session with the latest changes and what to test). This device's own, off by default (`devMode` in `localStorage`, `#dev=on|off`
   in a link); its switch is at the Stories screen's foot (`#btnDev`, small, beside *What is new*, `#btnNews`), in More
   (focus mode's and a narrow top bar's) and on the headset menu's Settings tab (*Developer mode: on/off*, under Frame
